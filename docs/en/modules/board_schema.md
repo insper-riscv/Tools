@@ -4,7 +4,7 @@ Reads and checks the files of the board catalog: the `board.yaml` and the `pins.
 
 ## 1. Where the files are
 
-The catalog is found from the project root.
+The catalog is found from the project root. The folder of the boards, `boards/` in the table below, is `Platform/boards/` when the root mounts the common base `Platform` as a folder, and `boards/` when it does not. The same rule holds for the project generation, the GPIO and display blocks of the `platform.yaml`, the board identification and `new-project`.
 
 | File | Path | Schema |
 | :--- | :--- | :--- |

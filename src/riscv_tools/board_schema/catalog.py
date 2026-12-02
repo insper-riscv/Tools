@@ -1,7 +1,8 @@
 """Find and read the files of the board catalog.
 
 The catalog lives in two places. The boards and the families are in the
-`boards/` folder of the repository that owns the platforms, and the
+`boards/` folder of the repository that owns the platforms (or of the
+`Platform` folder it mounts), and the
 chips are in the `chips/` folder of the memory repository, which is the
 owner of the controllers that read their timings. The chip files name
 their base chip with `extends: <chip>`, the same key the config files
@@ -27,6 +28,7 @@ from riscv_tools.board_schema.model import (
 )
 from riscv_tools.board_schema.pins import conflict_pins, parse_pins
 from riscv_tools.board_schema.video import parse_video_modes
+from riscv_tools.catalog_location import boards_folder
 from riscv_tools.config_files import read_with_bases
 
 NON_BOARD_FOLDERS = frozenset({"families", "calibration"})
@@ -154,11 +156,13 @@ class Catalog:
         Returns
         -------
         Catalog
-            The folders; a `Memory/chips` folder wins over `chips`.
+            The folders; `Platform/boards` wins over `boards`, and
+            `Memory/chips` wins over `chips`.
         """
         mounted = root / "Memory" / "chips"
         return cls(
-            root / "boards", mounted if mounted.is_dir() else root / "chips"
+            boards_folder(root),
+            mounted if mounted.is_dir() else root / "chips",
         )
 
     def board_names(self) -> list[str]:
