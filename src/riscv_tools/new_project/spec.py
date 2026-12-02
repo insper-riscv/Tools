@@ -8,6 +8,8 @@ from riscv_tools.new_project.naming import check_slug, check_title
 
 SECTOR_BYTES = 4096
 BANK_COUNT = 2
+TARGETS = ("fpga", "simulation", "asic")
+AVAILABLE_TARGETS = ("fpga",)
 _SIZE = re.compile(r"(\d+)([KM]?)")
 _UNITS = {"": 1, "K": 1024, "M": 1024 * 1024}
 _OFF_WORDS = ("off", "0", "no")
@@ -17,7 +19,7 @@ _OFF_WORDS = ("off", "0", "no")
 class ProjectSpec:
     """What the person chose for the new project.
 
-    A field left at None keeps the value of the template platform.
+    A field left at None takes the default of the board.
 
     Parameters
     ----------
@@ -41,9 +43,12 @@ class ProjectSpec:
         The name of the project as the person typed it; None means the
         identifier.
     peripherals : tuple of str
-        The peripherals asked for (the table of
-        `riscv_tools.new_project.peripherals`); none leaves
-        `peripherals: {}`.
+        The peripherals asked for, among the ones the board offers;
+        the UART of the console is always listed.
+    target : str
+        What the project is for: `fpga`, `simulation` or `asic`.
+    software : bool
+        Whether the project compiles C programs.
     """
 
     name: str
@@ -55,6 +60,8 @@ class ProjectSpec:
     dcache_bits: int | None = None
     title: str | None = None
     peripherals: tuple[str, ...] = ()
+    target: str = "fpga"
+    software: bool = True
 
     @property
     def display(self) -> str:
@@ -134,6 +141,11 @@ def validate(
         With the first problem found, naming what is accepted.
     """
     check_slug(spec.name)
+    if spec.target not in AVAILABLE_TARGETS:
+        raise ValueError(
+            f"the target {spec.target!r} is not available yet; use one "
+            f"of: {', '.join(AVAILABLE_TARGETS)}"
+        )
     if spec.title is not None:
         check_title(spec.title)
     if spec.board not in boards:

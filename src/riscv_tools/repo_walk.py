@@ -56,6 +56,36 @@ def tree_config(root: Path) -> dict[str, Any]:
     return cast("dict[str, Any]", section)
 
 
+def _submodule_sections(root: Path) -> list[dict[str, str]]:
+    """Read the sections of the `.gitmodules` of a root.
+
+    Parameters
+    ----------
+    root : Path
+        The repository root.
+
+    Returns
+    -------
+    list of dict of {str: str}
+        The keys of each section; empty when there is no `.gitmodules`
+        or it cannot be read.
+    """
+    gitmodules = root / ".gitmodules"
+    if not gitmodules.is_file():
+        return []
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        parser.read_string(gitmodules.read_text())
+    except configparser.Error:
+        return []
+    return [dict(parser.items(name)) for name in parser.sections()]
+
+
+def _module_path(section: dict[str, str]) -> str:
+    """Normalize the `path` of a section of `.gitmodules`."""
+    return Path(section["path"]).as_posix().strip("/")
+
+
 def submodule_paths(root: Path) -> frozenset[str]:
     """Read the submodule paths declared in the `.gitmodules` of a root.
 
@@ -70,19 +100,32 @@ def submodule_paths(root: Path) -> frozenset[str]:
         The paths, relative to the root and with `/` separators; empty
         when there is no `.gitmodules` or it cannot be read.
     """
-    gitmodules = root / ".gitmodules"
-    if not gitmodules.is_file():
-        return frozenset()
-    parser = configparser.ConfigParser(interpolation=None, strict=False)
-    try:
-        parser.read_string(gitmodules.read_text())
-    except configparser.Error:
-        return frozenset()
     return frozenset(
-        Path(parser.get(section, "path")).as_posix().strip("/")
-        for section in parser.sections()
-        if parser.has_option(section, "path")
+        _module_path(section)
+        for section in _submodule_sections(root)
+        if "path" in section
     )
+
+
+def submodule_urls(root: Path) -> dict[str, str]:
+    """Read the address of each submodule of a root.
+
+    Parameters
+    ----------
+    root : Path
+        The repository root.
+
+    Returns
+    -------
+    dict of {str: str}
+        The address by submodule path; a section without a `path` or a
+        `url` is left out.
+    """
+    return {
+        _module_path(section): section["url"]
+        for section in _submodule_sections(root)
+        if "path" in section and "url" in section
+    }
 
 
 def directories(root: Path, under: str = ".") -> Iterator[Path]:

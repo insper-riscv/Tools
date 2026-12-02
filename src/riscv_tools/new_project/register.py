@@ -1,160 +1,101 @@
-"""List the new platform where the repository keeps its platforms."""
+"""List the components of a new platform in `paths.yaml`."""
 
 import re
-from pathlib import Path
-
-from riscv_tools.new_project.template import Template, rename_text, snake
+from dataclasses import dataclass
 
 PATHS_FILE = "paths.yaml"
-SOURCES_SCRIPT = "scripts/generate_sources.py"
-_TOP_LEVEL = re.compile(r"^\S")
-_COMPONENT = re.compile(r"^  \S")
+_HEADER = (
+    "# Componentes das plataformas deste projeto, escritos por\n"
+    "# `riscv-tools new-project`. A lista de fontes de uma plataforma é o\n"
+    "# fecho do componente `top` dela (`riscv-tools sources`).\n"
+)
+_PROVIDES = re.compile(r"^provides:[ \t]*(\{\})?[ \t]*\n", re.MULTILINE)
+_TOP_LEVEL = re.compile(r"^[^\s#]", re.MULTILINE)
 
 
-def _block(lines: list[str], key: str) -> tuple[int, int]:
-    """Find a component of `paths.yaml`.
+@dataclass(frozen=True)
+class NewComponent:
+    """A component to list.
 
     Parameters
     ----------
-    lines : list of str
-        The lines of the file.
-    key : str
+    name : str
         Name of the component.
-
-    Returns
-    -------
-    tuple of (int, int)
-        Index of its first line and of the line after its last.
-
-    Raises
-    ------
-    ValueError
-        If the file has no such component.
+    requires : tuple of str
+        The components it needs.
+    sources : tuple of str
+        Its files, from the workspace root.
     """
-    start = next(
-        (i for i, line in enumerate(lines) if line == f"  {key}:\n"), None
+
+    name: str
+    requires: tuple[str, ...]
+    sources: tuple[str, ...] = ()
+
+
+def _block(component: NewComponent) -> str:
+    """Write one component of `provides`."""
+    sources = (
+        "    sources: []\n"
+        if not component.sources
+        else "    sources:\n"
+        + "".join(f"      - {path}\n" for path in component.sources)
     )
-    if start is None:
-        raise ValueError(f"{PATHS_FILE} has no component {key}")
-    end = start + 1
-    while end < len(lines) and not (
-        _COMPONENT.match(lines[end]) or _TOP_LEVEL.match(lines[end])
-    ):
-        end += 1
-    return start, end
+    return (
+        f"  {component.name}:\n"
+        f"    requires: [{', '.join(component.requires)}]\n{sources}"
+    )
 
 
-def register_paths(text: str, template: Template, new: str) -> str:
-    """Add the new platform to the text of `paths.yaml`.
-
-    The platform joins the list of platforms, and copies of the three
-    components of the template (the map, the board top and the
-    simulation top) follow the originals under the new names.
+def new_paths(repository: str) -> str:
+    """Write an empty `paths.yaml` of a workspace.
 
     Parameters
     ----------
-    text : str
-        The text of `paths.yaml`.
-    template : Template
-        The platform the new one was copied from.
-    new : str
-        Name of the new platform.
+    repository : str
+        Name the manifests use for the workspace itself.
 
     Returns
     -------
     str
-        The text with the new platform listed.
-
-    Raises
-    ------
-    ValueError
-        If the list of platforms or a component is missing.
+        The file.
     """
-    old_us = snake(template.name)
-    old_file = f"{template.folder.as_posix()}/platform.yaml"
-    new_file = f"{template.folder.parent.as_posix()}/{new}/platform.yaml"
-    pattern = rf"^(  - \{{name: platforms, paths: \[.*?){re.escape(old_file)}"
-    text, count = re.subn(
-        pattern,
-        lambda m: f"{m[1]}{old_file}, {new_file}",
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-    if count == 0:
-        raise ValueError(f"{PATHS_FILE} does not list the platforms")
-    lines = text.splitlines(keepends=True)
-    board = template.top.removeprefix("Insper-RISC-V/")
-    for key in (f"{old_us}_sim_top", board, f"{old_us}_map"):
-        start, end = _block(lines, key)
-        copy = rename_text(
-            "".join(lines[start:end]), template.name, new, template.board
-        )
-        lines[end:end] = copy.splitlines(keepends=True)
-    return "".join(lines)
+    return f"{_HEADER}repository: {repository}\nprovides:\n"
 
 
-def register_sources(text: str, template: Template, new: str) -> str | None:
-    """Add the new configuration to the script of source lists.
+def register_paths(text: str, components: tuple[NewComponent, ...]) -> str:
+    """Add components to the text of a `paths.yaml`.
 
     Parameters
     ----------
     text : str
-        The text of `scripts/generate_sources.py`.
-    template : Template
-        The platform the new one was copied from.
-    new : str
-        Name of the new platform.
+        The text of the file.
+    components : tuple of NewComponent
+        What to add, at the end of `provides`.
 
     Returns
     -------
-    str or None
-        The text with a copy of the template's line, or None when the
-        script has no such line.
+    str
+        The new text.
+
+    Raises
+    ------
+    ValueError
+        If the file has no `provides` section.
+    FileExistsError
+        If a component of the same name is already listed.
     """
-    old_us = snake(template.name)
-    line = (
-        rf'^(\s*)Saida\(\s*"{re.escape(template.folder.as_posix())}'
-        rf'/config\.yaml",\s*\("{old_us}_sim_top",\)\s*\),\n'
-    )
-    found = re.search(line, text, flags=re.MULTILINE)
+    found = _PROVIDES.search(text)
     if found is None:
-        return None
-    copy = rename_text(found[0], template.name, new, template.board)
-    return text[: found.end()] + copy + text[found.end() :]
-
-
-def registration_edits(
-    repo: Path, template: Template, new: str
-) -> tuple[dict[Path, str], bool]:
-    """Work out the edits that register the new platform.
-
-    Nothing is written, so a repository whose files do not have the
-    shape the edits need is left as it was.
-
-    Parameters
-    ----------
-    repo : Path
-        Root of the `Insper-RISC-V` checkout.
-    template : Template
-        The platform the new one was copied from.
-    new : str
-        Name of the new platform.
-
-    Returns
-    -------
-    tuple of (dict of {Path: str}, bool)
-        The new text of each file to change, and whether the script of
-        source lists is among them (False when it has no line to copy
-        and the person must add one).
-    """
-    paths = repo / PATHS_FILE
-    edits = {paths: register_paths(paths.read_text(), template, new)}
-    script = repo / SOURCES_SCRIPT
-    if not script.is_file():
-        return edits, False
-    edited = register_sources(script.read_text(), template, new)
-    if edited is None:
-        return edits, False
-    edits[script] = edited
-    return edits, True
+        raise ValueError(f"{PATHS_FILE} has no `provides` section")
+    for component in components:
+        if re.search(rf"^  {component.name}:", text, re.MULTILINE):
+            raise FileExistsError(
+                f"{PATHS_FILE} already has the component {component.name}"
+            )
+    after = _TOP_LEVEL.search(text, found.end())
+    end = len(text) if after is None else after.start()
+    section = text[found.end() : end]
+    if section and not section.endswith("\n"):
+        section += "\n"
+    added = "".join(_block(component) for component in components)
+    return text[: found.start()] + "provides:\n" + section + added + text[end:]

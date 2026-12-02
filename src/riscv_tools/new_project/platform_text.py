@@ -1,413 +1,371 @@
-"""Write the `platform.yaml` of a new project from the template's.
+"""Write the `platform.yaml` of a new project.
 
-The template's file is edited line by line, so its comments and its
-layout stay. A line the edit needs but the template does not have is
-an error: the template then has a shape this module does not know.
+The file is built from the choices and the board: no existing
+platform is read. The clocks are the ones every board closes (a 50 MHz
+core, delayed against the instruction fetch), and the memories are the
+ones of `riscv_tools.new_project.board_defaults`.
+The console is the JTAG UART, which is a peripheral of the table, so the
+platform always lists the `uart`.
 """
 
-import re
-from collections.abc import Callable
-from typing import Any, cast
+from dataclasses import dataclass
 
-import yaml
-
-from riscv_tools.memory_map import evaluate
-from riscv_tools.memory_map.core_profile import EXTRAS, legacy_to_core
+from riscv_tools.board_schema import Board
+from riscv_tools.memory_map.core_profile import legacy_to_core
+from riscv_tools.new_project.board_defaults import (
+    SDRAM,
+    BoardDefaults,
+)
 from riscv_tools.new_project.layout import (
+    Bank,
     flash_banks,
     reserved_bases,
     size_text,
 )
-from riscv_tools.new_project.peripherals import block_text
+from riscv_tools.new_project.naming import snake
+from riscv_tools.new_project.offered import block_text
 from riscv_tools.new_project.spec import SECTOR_BYTES, ProjectSpec
-from riscv_tools.new_project.template import CREATED_MARK
 
-_RESERVED = ("stdout", "tohost", "fromhost")
-
-
-def _core_text(profile: str, extras: list[str]) -> str:
-    """Write the `core` block of a profile.
-
-    Parameters
-    ----------
-    profile : str
-        The name of the profile.
-    extras : list of str
-        The extras of the template, which the new profile keeps.
-
-    Returns
-    -------
-    str
-        The block, `core:` and its three keys, ending in a line break.
-    """
-    core = legacy_to_core(profile, extras)
-    listed = "".join(f"    - {name}\n" for name in core["extensions"])
-    return (
-        f"core:\n  type: {core['type']}\n  base: {core['base']}\n"
-        f"  extensions:{'\n' + listed if listed else ' []\n'}"
-    )
+REPOSITORY = "Project"
+CREATED_MARK = "created by `riscv-tools new-project`"
+FLASH_BASE = 0x1000
+RAM_BASE = 0x40000000
+DEFAULT_CACHE_BITS = 32768
+# O vídeo entra reduzido: o framebuffer da resolução do modo não cabe
+# nos blocos de RAM das placas menores.
+_VIDEO_IO = (
+    "io:\n  video: {pixel_format: indexed, fb_width: 320, fb_height: 200}\n"
+)
+_EXTENSIONS = (
+    "Zifencei",
+    "M",
+    "Zicclsm",
+    "Zicntr",
+    "Zihpm",
+    "Zimop",
+    "Zicond",
+)
+_HINTS = ("Zihintntl", "Zihintpause")
+_ZICSR_TOKENS = ("zicsr", "zicntr", "zihpm")
 
 
-def _set_core(text: str, platform: dict[str, Any], profile: str) -> str:
-    """Replace the `core` block of the template by the one of a profile.
+@dataclass(frozen=True)
+class Layout:
+    """Where the new platform lives.
 
     Parameters
     ----------
-    text : str
-        The file.
-    platform : dict of {str: Any}
-        The template platform, parsed.
-    profile : str
-        The name of the new profile.
-
-    Returns
-    -------
-    str
-        The file with the block replaced; the extras of the template
-        (Zihintntl, Interrupts and the like) stay in it.
-
-    Raises
-    ------
-    ValueError
-        If the template has no `core` block.
-    """
-    block = cast("dict[str, Any]", platform.get("core") or {})
-    kept = [
-        str(name)
-        for name in cast("list[Any]", block.get("extensions") or [])
-        if str(name).lower() in {e.lower() for e in EXTRAS}
-    ]
-    new, count = re.subn(
-        r"^core:[^\n]*\n(?:[ \t][^\n]*\n)*",
-        lambda _: _core_text(profile, kept),
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-    if count == 0:
-        raise ValueError("the template platform has no `core` block")
-    return new
-
-
-def _replace(
-    text: str, pattern: str, edit: Callable[[re.Match[str]], str]
-) -> str:
-    """Apply an edit to the one line a pattern finds.
-
-    Parameters
-    ----------
-    text : str
-        The file.
-    pattern : str
-        A regular expression; it is matched per line.
-    edit : Callable
-        Builds the new text of the match.
-
-    Returns
-    -------
-    str
-        The file with the line changed.
-
-    Raises
-    ------
-    ValueError
-        If the pattern finds no line.
-    """
-    new, count = re.subn(pattern, edit, text, count=1, flags=re.MULTILINE)
-    if count == 0:
-        raise ValueError(f"platform.yaml has no line like {pattern!r}")
-    return new
-
-
-def _segment_of(platform: dict[str, Any], side: str) -> dict[str, Any]:
-    """Read the segment of `instructions` or `data` of the template.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        The template, parsed.
-    side : str
-        `instructions` or `data`.
-
-    Returns
-    -------
-    dict of {str: Any}
-        The one segment of the side.
-
-    Raises
-    ------
-    ValueError
-        If the template has no segment on the side.
-    """
-    memory = cast(dict[str, Any], platform.get("memory") or {})
-    items = cast(list[dict[str, Any]], memory.get(side) or [])
-    if len(items) != 1:
-        raise ValueError(f"the template needs one segment in memory.{side}")
-    return items[0]
-
-
-def _base_of(platform: dict[str, Any], side: str) -> int:
-    """Read the base address of a side.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        The template, parsed.
-    side : str
-        `instructions` or `data`.
-
-    Returns
-    -------
-    int
-        The base address.
-    """
-    return int(evaluate(_segment_of(platform, side)["base"]))
-
-
-def _edit_side(text: str, side: str, edit: Callable[[str], str]) -> str:
-    """Edit the text of the segment of one side of `memory`.
-
-    Parameters
-    ----------
-    text : str
-        The file.
-    side : str
-        `instructions` or `data`.
-    edit : Callable
-        Builds the new text of the segment (its lines, indented below
-        `<side>:`).
-
-    Returns
-    -------
-    str
-        The file with the segment changed.
-
-    Raises
-    ------
-    ValueError
-        If the file has no such side.
-    """
-    pattern = rf"^(  {side}:\n)((?:    [^\n]*\n|[ \t]*\n)*)"
-    found = re.search(pattern, text, flags=re.MULTILINE)
-    if found is None:
-        raise ValueError(f"platform.yaml has no `{side}:` block in memory")
-    return text[: found.start(2)] + edit(found[2]) + text[found.end(2) :]
-
-
-def _set_region_size(text: str, side: str, size: int) -> str:
-    """Change the size written in the segment of a side.
-
-    Parameters
-    ----------
-    text : str
-        The file.
-    side : str
-        `instructions` or `data`.
-    size : int
-        New size in bytes.
-
-    Returns
-    -------
-    str
-        The file with the segment resized.
+    family : str
+        Device family of the board, the folder under `src/`.
+    slug : str
+        Name of the platform.
     """
 
-    def edit(block: str) -> str:
-        new, count = re.subn(
-            r"^(      size: )[^\n#]*",
-            lambda m: f"{m[1]}{size_text(size)}",
-            block,
-            count=1,
-            flags=re.MULTILINE,
-        )
-        if count == 0:
-            raise ValueError(f"memory.{side} has no `size:` line")
-        return new
+    family: str
+    slug: str
 
-    return _edit_side(text, side, edit)
+    @property
+    def folder(self) -> str:
+        """The folder of the platform, from the workspace root."""
+        return f"src/{self.family}/{self.slug}"
 
+    @property
+    def package(self) -> str:
+        """Name of the VHDL package of the memory map."""
+        return f"{snake(self.slug)}_map_pkg"
 
-def _set_reserved(text: str, bases: dict[str, int]) -> str:
-    """Move the `stdout`, `tohost` and `fromhost` words.
+    @property
+    def board_component(self) -> str:
+        """Name of the component of the board top in `paths.yaml`."""
+        return f"{snake(self.slug)}_board"
 
-    Parameters
-    ----------
-    text : str
-        The file.
-    bases : dict of {str: int}
-        The new base of each word.
-
-    Returns
-    -------
-    str
-        The file with the three words moved.
-    """
-    for word in _RESERVED:
-        text = _replace(
-            text,
-            rf"^(  {word}:\n    base: )0x[0-9A-Fa-f]+",
-            lambda m, word=word: f"{m[1]}0x{bases[word]:08X}",
-        )
-    return text
+    @property
+    def map_component(self) -> str:
+        """Name of the component of the packages in `paths.yaml`."""
+        return f"{snake(self.slug)}_map"
 
 
-def _set_banks(text: str, platform: dict[str, Any], size: int) -> str:
-    """Re-split the FLASH banks for a new FLASH size.
+def _extensions(spec: ProjectSpec) -> list[str]:
+    """List the extensions of the core.
 
     Parameters
     ----------
-    text : str
-        The file.
-    platform : dict of {str: Any}
-        The template, parsed.
-    size : int
-        New size of the instruction segment in bytes.
-
-    Returns
-    -------
-    str
-        The file with the banks moved; unchanged when the template has
-        no `flash` section.
-    """
-    if "flash" not in platform:
-        return text
-    segment = _segment_of(platform, "instructions")
-    sector = int(segment.get("sector_bytes", SECTOR_BYTES))
-    for bank in flash_banks(_base_of(platform, "instructions"), size, sector):
-        text = _replace(
-            text,
-            rf"^(\s*- \{{name: {bank.name},\s*base: )0x[0-9A-Fa-f]+"
-            r"(, size: )[^}]+",
-            lambda m, bank=bank: (
-                f"{m[1]}0x{bank.base:08X}{m[2]}{size_text(bank.size)}"
-            ),
-        )
-    return text
-
-
-def _set_cache(text: str, side: str, bits: int) -> str:
-    """Turn the cache of a side on with a size, or off.
-
-    Parameters
-    ----------
-    text : str
-        The file.
-    side : str
-        `instructions` or `data`.
-    bits : int
-        Size in bits; 0 turns the cache off.
-
-    Returns
-    -------
-    str
-        The file with the `cache` block of the segment changed.
-    """
-
-    def edit(block: str) -> str:
-        bare = re.sub(
-            r"^      cache:\n(?:        [^\n]*\n)*", "", block, flags=re.M
-        )
-        if not bits:
-            return bare
-        cache = f"      cache:\n        size_bits: {bits}\n"
-        new, count = re.subn(
-            r"^(      on_bus: [^\n]*\n)",
-            lambda m: m[1] + cache,
-            bare,
-            count=1,
-            flags=re.MULTILINE,
-        )
-        return new if count else bare + cache
-
-    return _edit_side(text, side, edit)
-
-
-def _set_peripherals(text: str, names: tuple[str, ...]) -> str:
-    """Replace the `peripherals` block by the ones asked for.
-
-    Parameters
-    ----------
-    text : str
-        The file.
-    names : tuple of str
-        The peripherals asked for; none writes `peripherals: {}`.
-
-    Returns
-    -------
-    str
-        The file with the block replaced; without the CLINT the
-        `interrupts` section and the `Interrupts` and `Sscofpmf`
-        extensions go away, since the section needs the CLINT.
-
-    Raises
-    ------
-    ValueError
-        If the template has no `peripherals` block.
-    """
-    new, count = re.subn(
-        r"^peripherals:[^\n]*\n(?:[ \t][^\n]*\n|\n(?=[ \t]))*",
-        lambda _: block_text(names),
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-    if count == 0:
-        raise ValueError("the template platform has no `peripherals` block")
-    if "clint" in names:
-        return new
-    new = re.sub(
-        r"^interrupts:\n(?:[ \t][^\n]*\n|\n(?=[ \t]))*",
-        "",
-        new,
-        flags=re.MULTILINE,
-    )
-    return re.sub(
-        r"^    - (?:Interrupts|Sscofpmf)\n", "", new, flags=re.MULTILINE
-    )
-
-
-def rewrite_platform(
-    text: str, spec: ProjectSpec, template: str, top: str
-) -> str:
-    """Write the new platform's file from the template's.
-
-    Parameters
-    ----------
-    text : str
-        The template's `platform.yaml`.
     spec : ProjectSpec
-        The choices of the project.
-    template : str
-        Name of the template platform, for the header.
-    top : str
-        The `top` component of the new platform.
+        The choices.
+
+    Returns
+    -------
+    list of str
+        The ones of the profile (or the default set), Zifencei, which
+        an instruction memory on the bus needs, the hints and, with the
+        CLINT and a core with CSRs, the interrupts and what depends on
+        them.
+    """
+    if spec.profile is None:
+        found = [*_EXTENSIONS]
+        tokens = [name.lower() for name in found]
+    else:
+        found = list(legacy_to_core(spec.profile, [])["extensions"])
+        tokens = spec.profile.lower().split("_")[1:]
+    if "zifencei" not in tokens:
+        found.append("Zifencei")
+    found += _HINTS
+    has_csr = any(token in _ZICSR_TOKENS for token in tokens)
+    if "clint" in spec.peripherals and has_csr:
+        found += ["Interrupts", "AccessFaults"]
+        if "zihpm" in tokens:
+            found.append("Sscofpmf")
+    return found
+
+
+def _peripherals(spec: ProjectSpec) -> tuple[str, ...]:
+    """List the peripherals of the platform, the console included."""
+    if "uart" in spec.peripherals:
+        return spec.peripherals
+    return ("uart", *spec.peripherals)
+
+
+def _core(spec: ProjectSpec) -> str:
+    """Write the `core` block.
+
+    Parameters
+    ----------
+    spec : ProjectSpec
+        The choices.
 
     Returns
     -------
     str
-        The new file.
+        The block, `core:` and `profiles:`.
     """
-    platform = cast(dict[str, Any], yaml.safe_load(text))
-    text = _replace(text, r"^(platform: ).*$", lambda m: f"{m[1]}{spec.name}")
-    text = _replace(text, r"^(top: ).*$", lambda m: f"{m[1]}{top}")
+    base = "I"
+    width = 32
     if spec.profile is not None:
-        text = _set_core(text, platform, spec.profile)
-    if spec.rom_bytes is not None:
-        text = _set_region_size(text, "instructions", spec.rom_bytes)
-        text = _set_banks(text, platform, spec.rom_bytes)
-    if spec.ram_bytes is not None:
-        text = _set_region_size(text, "data", spec.ram_bytes)
-        text = _set_reserved(
-            text, reserved_bases(_base_of(platform, "data"), spec.ram_bytes)
-        )
-    text = _set_peripherals(text, spec.peripherals)
-    if spec.icache_bits is not None:
-        text = _set_cache(text, "instructions", spec.icache_bits)
-    if spec.dcache_bits is not None:
-        text = _set_cache(text, "data", spec.dcache_bits)
+        core = legacy_to_core(spec.profile, [])
+        base, width = core["base"], core["type"]
+    listed = "".join(f"    - {name}\n" for name in _extensions(spec))
+    return (
+        f"core:\n  type: {width}\n  base: {base}\n"
+        f"  extensions:\n{listed}"
+        "profiles: ../../../Core/profiles/matrix.yaml\n"
+    )
+
+
+def _cache(bits: int) -> str:
+    """Write the `cache` of a segment; nothing when it is off."""
+    return f"      cache:\n        size_bits: {bits}\n" if bits else ""
+
+
+def _memory(spec: ProjectSpec, defaults: BoardDefaults) -> str:
+    """Write the `memory` block.
+
+    Parameters
+    ----------
+    spec : ProjectSpec
+        The choices.
+    defaults : BoardDefaults
+        The memories of the board.
+
+    Returns
+    -------
+    str
+        The BOOT_MEMORY, the emulated FLASH and the RAM.
+    """
+    icache = spec.icache_bits
+    dcache = spec.dcache_bits
+    return (
+        "memory:\n  boot:\n    base: 0x00000000\n    size: 4K\n"
+        "  instructions:\n    - type: emulated\n"
+        f"      base: 0x{FLASH_BASE:08X}\n"
+        f"      size: {size_text(spec.rom_bytes or defaults.flash_bytes)}\n"
+        "      on_bus: true\n"
+        "      latency: {first: 24, next: 4}\n"
+        f"      sector_bytes: {SECTOR_BYTES}\n"
+        f"{_cache(DEFAULT_CACHE_BITS if icache is None else icache)}"
+        f"  data:\n    - type: {defaults.ram_kind}\n"
+        f"      base: 0x{RAM_BASE:08X}\n"
+        f"      size: {size_text(spec.ram_bytes or defaults.ram_bytes)}\n"
+        "      on_bus: true\n"
+        f"{_cache(DEFAULT_CACHE_BITS if dcache is None else dcache)}"
+    )
+
+
+def banks_of(spec: ProjectSpec, defaults: BoardDefaults) -> tuple[Bank, ...]:
+    """Split the FLASH of a project into its two banks.
+
+    Parameters
+    ----------
+    spec : ProjectSpec
+        The choices.
+    defaults : BoardDefaults
+        The memories of the board.
+
+    Returns
+    -------
+    tuple of Bank
+        Banks A and B.
+    """
+    size = spec.rom_bytes or defaults.flash_bytes
+    return flash_banks(FLASH_BASE, size, SECTOR_BYTES)
+
+
+def _reserved(spec: ProjectSpec, defaults: BoardDefaults) -> str:
+    """Write the words the host shares with the program and the boot."""
+    words = reserved_bases(RAM_BASE, spec.ram_bytes or defaults.ram_bytes)
+    banks = "".join(
+        f"    - {{name: {bank.name}, base: 0x{bank.base:08X}, "
+        f"size: {size_text(bank.size)}}}\n"
+        for bank in banks_of(spec, defaults)
+    )
+    return (
+        "reserved:\n"
+        f"  stdout:   {{base: 0x{words['stdout']:08X}, size: 1K+8}}\n"
+        f"  tohost:   {{base: 0x{words['tohost']:08X}, size: 8}}\n"
+        f"  fromhost: {{base: 0x{words['fromhost']:08X}, size: 8}}\n"
+        f"boot:\n  entry: 0x{FLASH_BASE:08X}\n"
+        "  wait_restart: 0x00000100\n"
+        f"flash:\n  region: FLASH\n  banks:\n{banks}"
+        "strict_periph: true\n"
+    )
+
+
+def _clocks(spec: ProjectSpec, defaults: BoardDefaults) -> str:
+    """Write the clocks, the console and the `io` section.
+
+    Parameters
+    ----------
+    spec : ProjectSpec
+        The choices.
+    defaults : BoardDefaults
+        The memories of the board.
+
+    Returns
+    -------
+    str
+        The blocks. The SDRAM controller has its own clock. The `io`
+        section only holds the video output: a role of the SoC listed
+        there needs a window the platform does not have, and the pins
+        of the `gpio` and `seg_display` blocks follow from the blocks.
+    """
+    memory = "  mem:   {mhz: 100}\n" if defaults.ram_kind == SDRAM else ""
+    io = _VIDEO_IO if "video" in spec.peripherals else "io: {}\n"
+    return (
+        "clocks:\n  core:  {mhz: 50, phase_ps: 8250}\n"
+        f"  fetch: {{mhz: 50, phase_ps: 0}}\n{memory}"
+        f"console: jtag\n{io}"
+    )
+
+
+def _interrupts(spec: ProjectSpec) -> str:
+    """Write the `interrupts` section, for a core that takes them.
+
+    Parameters
+    ----------
+    spec : ProjectSpec
+        The choices.
+
+    Returns
+    -------
+    str
+        The section, empty when the core has no interrupts.
+    """
+    if "Interrupts" not in _extensions(spec):
+        return ""
+    text = "interrupts:\n  mtime_hz: 1000000\n"
+    if "plic" not in spec.peripherals:
+        return text
+    return text + (
+        "  plic: {priority_bits: 3}\n"
+        "  sources:\n    - {name: UART_JTAG, id: 2}\n"
+    )
+
+
+def _generate(spec: ProjectSpec, layout: Layout) -> str:
+    """Write what `generate-memory-map` writes from the platform.
+
+    Parameters
+    ----------
+    spec : ProjectSpec
+        The choices.
+    layout : Layout
+        Where the platform lives.
+
+    Returns
+    -------
+    str
+        The `generate` section and, for a project with programs, the
+        `config` one.
+    """
+    folder = layout.folder
+    vhdl = (
+        f"  vhdl: {{path: {folder}/{layout.package}.vhd, "
+        f"package: {layout.package}, rom: FLASH, ram: RAM}}\n"
+        f"  config_pkg: {{path: {folder}/config_pkg.vhd}}\n"
+    )
+    if not spec.software:
+        return f"generate:\n{vhdl}"
+    runtime = f"{folder}/runtime"
+    specs = "rom: {rom}, ram: RAM, ram_limit: stdout}}"
+    banks = "".join(
+        f"    - {{path: {runtime}/rv32im-fpga-bank-{bank}.specs, "
+        + specs.format(rom=f"BANK_{bank.upper()}_PAYLOAD")
+        + "\n"
+        for bank in ("a", "b")
+    )
+    return (
+        "generate:\n"
+        f"  specs: {{path: {runtime}/rv32im-fpga.specs, "
+        + specs.format(rom="FLASH")
+        + f"\n  bank_specs:\n{banks}"
+        f"  banks_h: {{path: {runtime}/flash_banks.h}}\n"
+        f"  boot_ld: {{path: {runtime}/boot_memory.ld}}\n"
+        f"  boot_config_h: {{path: {runtime}/boot_config.h}}\n"
+        f"  runtime: {{path: {runtime}/memory_map.h, ram: RAM}}\n"
+        f"{vhdl}"
+        "config:\n  rom: FLASH\n  ram: RAM\n  addr_widths: [boot_memory]\n"
+    )
+
+
+def platform_text(
+    spec: ProjectSpec,
+    defaults: BoardDefaults,
+    layout: Layout,
+    board: Board,
+) -> str:
+    """Write the platform file of a new project.
+
+    Parameters
+    ----------
+    spec : ProjectSpec
+        The choices.
+    defaults : BoardDefaults
+        The memories of the board.
+    layout : Layout
+        Where the platform lives.
+    board : Board
+        The board, which names the peripherals.
+
+    Returns
+    -------
+    str
+        The file.
+    """
     header = (
-        f"# Platform {spec.display} ({spec.name}), {CREATED_MARK} "
-        f"from {template}.\n"
+        f"# Platform {spec.display} ({spec.name}), {CREATED_MARK}.\n"
         "# Edit this file and run `riscv-tools generate-memory-map` again.\n"
     )
-    return header + text
+    return "".join(
+        (
+            header,
+            f"platform: {spec.name}\nboard: auto\n"
+            f"boards: [{spec.board}]\n"
+            f"top: {REPOSITORY}/{layout.board_component}\n",
+            _core(spec),
+            _memory(spec, defaults),
+            _reserved(spec, defaults),
+            _clocks(spec, defaults),
+            block_text(_peripherals(spec), board),
+            _interrupts(spec),
+            _generate(spec, layout),
+        )
+    )

@@ -1,95 +1,100 @@
 # `new_project`
 
-Creates a project for a known board. Inside the `dev_tools` image, one command downloads the `Insper-RISC-V` repository with its submodules, copies the platform of the board under the new name, writes the `platform.yaml` from the choices, registers the platform in the repository, generates the files that follow from it and prints a short help with tips to change the project.
+Creates a project for a board of the catalog without copying any platform. Inside the `dev_tools` image, one command downloads the common base `Platform` and the four modules, writes the platform from the choices and the board, registers it in the project, generates the files that follow from it and prints a short help with tips to change the project.
 
-## Usage
+## 1. Usage
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/w/.home \
   -v "$PWD":/w -w /w ghcr.io/insper-riscv/dev_tools:latest \
-  riscv-tools new-project --new "de0-cv-64k" --board de0-cv \
-  --profile rv32im_zicclsm_zicntr_zihpm \
-  --rom 64K --ram 64K --icache 32768 --dcache 32768
+  riscv-tools new-project --new "Meu Projeto" --board de0-cv \
+  --peripherals clint,plic,ledr
 ```
 
-The project is left in `./de0-cv-64k/Insper-RISC-V`, inside the mounted folder, and stays after the container ends. A name such as `--new "Meu Projeto de Teste"` is left in `./meu-projeto-de-teste/Insper-RISC-V`. It does not need `--config`.
+The project is left in `./meu-projeto`, inside the mounted folder, with the workspace in `./meu-projeto/hardware`. It does not need `--config`.
 
-## Options
+## 2. Options
 
 | Option | Effect |
 | :--- | :--- |
 | `--new` | Name of the project, required: letters (upper and lower case, with accents), digits, spaces, hyphens and underscores; empty, only spaces or any other character is refused |
-| `--board` | Board of the catalog (`boards/`); an unknown board is refused with the list of known ones |
-| `--profile` | Profile of the core; without it, the starting platform's profile stands |
-| `--peripherals` | Peripherals to write, separated by commas: `ledr`, `sw`, `key`, `hex`, `uart`, `clint`, `plic`; without it the platform starts with `peripherals: {}` (without `clint` the `interrupts` section goes too) |
-| `--rom`, `--ram` | Size of the FLASH region and of the RAM, such as `64K` or `1M` |
-| `--icache`, `--dcache` | Size of the cache in bits, or `off` |
+| `--board` | Board of the catalog; an unknown board is refused with the list of known ones |
+| `--target` | What the project is for, `fpga` (default); `simulation` and `asic` are refused |
+| `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |
+| `--profile` | Profile of the core; without it the core gets `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. `Zifencei` joins any profile, since the instruction memory is on the bus |
+| `--peripherals` | Peripherals, separated by commas, among the ones the board offers (section 5); the UART of the console is always listed |
+| `--rom`, `--ram` | Size of the FLASH region and of the RAM, such as `64K` or `1M`; without it the default of the board applies (section 4) |
+| `--icache`, `--dcache` | Size of the cache in bits, or `off` (default 32768) |
 | `--dir` | Folder the project is created in (default `.`) |
-| `--source` | Address of the `Insper-RISC-V` repository to download |
-| `--repo` | Uses an existing clone instead of downloading one |
+| `--source` | Address of the `Platform` repository to download |
+| `--repo` | Uses an existing workspace instead of downloading one |
 | `--no-generate` | Writes the platform and does not generate the files that follow from it |
 | `--lang` | Language of the printed help, `pt` or `en` (default `pt`) |
 
-A memory option that is not given keeps the value of the starting platform.
+## 3. The generated project
 
-## What the command does
-
-1. Downloads the repository with its submodules, or uses the clone of `--repo`.
-2. Checks the name (and derives the identifier), the board, the profile and the sizes. The profile must be among those that `Core/profiles/matrix.yaml` expands, the ROM must be a multiple of two 4 KiB sectors (two banks) and the RAM a multiple of 4 KiB.
-3. Picks the starting platform: the only one outside `calibration/` that lists the board and has a `top`.
-4. Works out the new `platform.yaml` and the edits of `paths.yaml` before writing anything, so a repository that does not have the expected shape does not get a half-made folder.
-5. Copies the platform folder, renames files and VHDL names and gives the simulation top an entity of its own.
-6. Writes the `platform.yaml` and registers the platform in `paths.yaml` (the list of platforms and the components of the map, the board top and the simulation top) and in the script of source lists.
-7. Generates the memory map and the source lists, checks the map and writes the Quartus project.
-8. Writes the `project.yaml`, the `README.md` and the `rt` script into the project folder, which the `project` module uses ([docs/modules/project.md](project.md)).
-9. Prints the help.
-
-## Edits to `platform.yaml`
-
-The file of the starting platform is edited line by line, and its comments stay. A header above everything marks the file as created by the command, so a created platform is never picked as the start of another.
-
-| Choice | Lines changed |
+| Path | Content |
 | :--- | :--- |
-| Name | `platform` and `top` |
-| `--profile` | block `core` (`type`, `base`, `extensions`) |
-| `--rom` | Size of the FLASH region and the two `flash` banks, split in whole sectors |
-| `--ram` | Size of the RAM region and the `stdout`, `tohost` and `fromhost` words at its top |
-| `--icache`, `--dcache` | The cache line in `memory`, with `enabled: false` for `off` |
+| `project.yaml`, `rt`, `README.md` | What the `project` module uses ([project.md](project.md)) |
+| `hardware/.gitignore` | Ignores `build/` and `logs/` |
+| `hardware/.gitmodules` | `Platform`, `Common-Components`, `Core`, `Memory` and `Peripherals` as submodules |
+| `hardware/paths.yaml` | Repository `Project`, with the components `<name>_map` and `<name>_board` |
+| `hardware/src/<family>/<name>/platform.yaml` | The platform |
+| `.../config.yaml`, `.../runtime/boot_memory.S` | Only with `--software` |
 
-The clocks, inputs and outputs and interrupts come from the starting platform; the peripherals come from `--peripherals` (without it, `peripherals: {}`). A starting platform that lacks one of the expected lines is refused, naming the line.
+The workspace is a git repository without commits. The commit of each module is the one the `Platform` records for it, and the module addresses, read from the `Platform`, must be `https`.
 
-## Tests
+The command does, in this order:
 
-| Test | What it verifies |
+1. Checks the name and the sizes, before downloading anything.
+2. Downloads the workspace, or uses the one of `--repo`.
+3. Checks the board, the profile (among the ones `Core/profiles/matrix.yaml` expands) and the peripherals.
+4. Writes the platform folder.
+5. Renders the board top in memory and, from the entities and packages it uses, derives the `requires` of the `<name>_board` component. If the top cannot be rendered, the folder is removed.
+6. Generates the memory map, checks it and writes the Quartus project.
+
+The `requires` are computed at creation. An external peripheral added by hand later must also join that component.
+
+## 4. Memories and clocks of the board
+
+| Board | Emulated FLASH | RAM |
+| :--- | :--- | :--- |
+| SDRAM with a known clock phase and 128 RAM blocks or more | 124 KiB | the whole SDRAM |
+| SDRAM with a known phase and fewer blocks | 28 KiB | the whole SDRAM |
+| No usable SDRAM and 128 blocks or more | 124 KiB | 64 KiB emulated |
+| No usable SDRAM and fewer blocks | 12 KiB | 8 KiB emulated |
+
+The ROM of `--rom` must be a multiple of two 4 KiB sectors (the two banks) and the RAM of `--ram` a multiple of 4 KiB. The core and the instruction fetch run at 50 MHz, the core delayed by 8250 ps, and the SDRAM at 100 MHz.
+
+## 5. Offered peripherals
+
+| Names | When the board offers them |
 | :--- | :--- |
-| `tests/test_new_project.py::test_sizes_are_read_in_bytes` | `64K`, `1M` and numbers become bytes |
-| `tests/test_new_project.py::test_a_malformed_size_is_refused` | Malformed sizes are refused |
-| `tests/test_new_project.py::test_caches_are_a_size_or_off` | A cache is a number of bits or `off` |
-| `tests/test_new_project.py::test_the_choices_are_checked_against_the_catalog` | An invalid name, board, profile or size is refused |
-| `tests/test_new_project.py::test_a_profile_without_zifencei_is_accepted` | Zifencei is not required: `fence.i` only exists with the extension |
-| `tests/test_new_project.py::test_the_host_words_sit_at_the_top_of_the_ram` | The host words follow the end of the RAM |
-| `tests/test_new_project.py::test_the_flash_splits_into_two_banks_of_whole_sectors` | The banks fill whole sectors |
-| `tests/test_new_project.py::test_the_platform_file_follows_the_choices` | The `platform.yaml` reflects every choice and keeps the comments |
-| `tests/test_new_project.py::test_a_choice_left_out_keeps_the_template_value` | An omitted choice keeps the starting value |
-| `tests/test_new_project.py::test_a_template_without_the_expected_line_is_refused` | A missing expected line is an error |
-| `tests/test_new_project.py::test_names_are_renamed_in_text` | Folder, VHDL names and project names are renamed, without duplicating |
-| `tests/test_new_project.py::test_the_template_is_the_platform_of_the_board` | The start is the only platform of the board |
-| `tests/test_new_project.py::test_paths_gain_the_platform_and_its_three_components` | `paths.yaml` gains the platform and the three components |
-| `tests/test_new_project.py::test_the_script_gains_a_line_or_reports_none` | The script gains the line, or the command warns there is none to copy |
-| `tests/test_new_project.py::test_the_platform_is_created_and_registered` | Files, entity and registrations change |
-| `tests/test_new_project.py::test_nothing_is_copied_when_the_repository_cannot_be_edited` | No half-made folder is left |
-| `tests/test_new_project.py::test_an_existing_platform_is_not_overwritten` | An existing platform is not overwritten |
-| `tests/test_new_project.py::test_the_command_prints_the_help_and_runs_without_config` | The command runs without `--config` and prints the help |
-| `tests/test_new_project.py::test_the_help_can_be_printed_in_english` | `--lang en` prints the help in English |
-| `tests/test_new_project.py::test_the_command_refuses_an_unknown_board` | An unknown board exits with status 1 |
-| `tests/test_new_project.py::test_a_name_gives_a_slug` | Case, accents, spaces, underscores and hyphens become an identifier |
-| `tests/test_new_project.py::test_a_name_with_forbidden_characters_is_refused` | Empty, only spaces, slash, dot, quotes, control, shell and YAML are refused |
-| `tests/test_new_project.py::test_a_name_whose_slug_does_not_start_with_a_letter` | The identifier passes the same check as before |
-| `tests/test_new_project.py::test_the_name_goes_to_the_header_manifest_help_and_readme` | The typed name shows in the header, manifest, help and README |
-| `tests/test_new_project.py::test_a_dangerous_name_is_refused_before_anything_is_written` | A dangerous name exits with status 1 and creates nothing |
-| `tests/test_new_project.py::test_two_names_with_one_slug_collide_and_say_the_slug` | Two names with one identifier collide and the message names it |
-| `tests/test_new_project.py::test_an_existing_project_folder_is_refused_with_the_slug` | An existing identifier folder is refused |
-| `tests/test_new_project.py::test_the_positional_name_is_gone` | The positional argument no longer exists |
+| `uart`, `clint`, `plic` | Always |
+| `ledr`, `sw`, `key`, `hex`, `gpio` | With the matching input or output role |
+| `kbd`, `mouse`, `sd`, `ir`, `lcd`, `usb`, `i2c`, `i2c1`, `audio`, `eth`, `eth1`, `tv`, `adc`, `spi`, `accel`, `hdmi`, `hdmi_audio`, `serial`, `wifi`, `mipi` | With the role in `buses`; a second name needs the second copy of the pins |
+| `video` | With a VGA output; the framebuffer is 320x200 with 8-bit indices |
+
+With the `clint`, a core with CSRs gets `Interrupts` and `AccessFaults` (and `Sscofpmf` with `Zihpm`) and the `interrupts` section. Two peripherals that share pins on the board are refused by the project generation.
+
+## 6. What the `Platform` must hold
+
+| Path | Use |
+| :--- | :--- |
+| `boards/` | Catalog of boards, families, calibration and video modes |
+| `paths.yaml` | `repository: Platform` and the `soc` component, with what it requires |
+| `config/sdram.yaml`, `config/internal.yaml` | Base of the `config.yaml` of a project with programs, by kind of RAM |
+| `src/boot/boot_core.S` | The loader the `boot_memory.S` includes |
+| `.gitmodules` and submodules | The four modules, whose commits the project adopts |
+
+The configuration base brings the toolchain, `isa`, `paths` (`sources`, `build_dir`, `c_dir` and `asm_dir`), `emulator` and the `quartus` keys that do not depend on the platform. The `config.yaml` of the project extends it and writes the rest.
+
+## 7. Tests
+
+| Test | What it checks |
+| :--- | :--- |
+| `tests/test_new_project_board.py` | Memories and peripherals that follow from the board catalog |
+| `tests/test_new_project.py` | Choices, names, written files, registration in `paths.yaml`, `requires`, workspace download and the command |
 
 ---
 

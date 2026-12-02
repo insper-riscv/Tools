@@ -61,6 +61,31 @@ def probe_jtag() -> str:
     return (done.stdout + done.stderr).strip()
 
 
+def _compiles_programs(platform: Path) -> bool:
+    """Tell whether a platform needs a `config.yaml`.
+
+    Parameters
+    ----------
+    platform : Path
+        The `platform.yaml`.
+
+    Returns
+    -------
+    bool
+        False only for a hardware project: its `generate` section does
+        not write the `specs` of a linker.
+    """
+    if not platform.is_file():
+        return True
+    data: Any = yaml.safe_load(platform.read_text(encoding="utf-8"))
+    generate: Any = (
+        cast("dict[str, Any]", data).get("generate")
+        if isinstance(data, dict)
+        else None
+    )
+    return not isinstance(generate, dict) or "specs" in generate
+
+
 def check_files(project: Path, manifest: Manifest) -> list[Check]:
     """Check the files of the platform.
 
@@ -77,7 +102,9 @@ def check_files(project: Path, manifest: Manifest) -> list[Check]:
         One check per file the commands read.
     """
     repo = manifest.repo_path(project)
-    names = ("platform.yaml", "config.yaml")
+    names = ["platform.yaml"]
+    if _compiles_programs(repo / manifest.platform / "platform.yaml"):
+        names.append("config.yaml")
     return [
         Check(
             f"{manifest.platform}/{name}",
@@ -123,7 +150,7 @@ def board_idcode(repo: Path, board: str) -> str | None:
     Parameters
     ----------
     repo : Path
-        The `Insper-RISC-V` checkout.
+        The workspace.
     board : str
         A board of the catalog.
 

@@ -1,10 +1,11 @@
 """Register the subcommand that creates a project."""
 
+import argparse
 from typing import Any
 
 from riscv_tools.cli.new_project_cmd import cmd_new_project
 from riscv_tools.cli.parser_util import add_command
-from riscv_tools.new_project import DEFAULT_SOURCE, LANGUAGES
+from riscv_tools.new_project import DEFAULT_SOURCE, LANGUAGES, TARGETS
 
 
 def add_new_project_command(sub: Any) -> None:
@@ -19,8 +20,9 @@ def add_new_project_command(sub: Any) -> None:
         sub,
         cmd_new_project,
         "new-project",
-        description="Create a project: download the repository, build the "
-        "platform of a known board from the choices and print a short help",
+        description="Create a project: download the Platform and the "
+        "modules, build the platform of a known board from the choices and "
+        "print a short help",
     )
     p.add_argument(
         "--new",
@@ -41,14 +43,16 @@ def add_new_project_command(sub: Any) -> None:
         "--profile",
         dest="project_profile",
         help="Profile of the core, such as rv32im_zicclsm_zicntr_zihpm "
-        "(default: the template's)",
+        "(default: every extension of the core)",
     )
     p.add_argument(
         "--peripherals",
         dest="project_peripherals",
         metavar="LIST",
-        help="Peripherals to write, separated by commas: ledr, sw, key, "
-        "hex, uart, clint, plic (default: none, `peripherals: {}`)",
+        help="Peripherals to write, separated by commas, among the ones "
+        "the board offers (uart, clint, plic, ledr, sw, key, hex, gpio and "
+        "the ones of its buses); the uart of the console is always "
+        "listed",
     )
     p.add_argument("--rom", help="ROM (FLASH) size, such as 64K")
     p.add_argument("--ram", help="RAM size, such as 64K")
@@ -62,11 +66,25 @@ def add_new_project_command(sub: Any) -> None:
     p.add_argument(
         "--source",
         default=DEFAULT_SOURCE,
-        help="Address of the Insper-RISC-V repository to download",
+        help="Address of the Platform repository to download",
     )
     p.add_argument(
         "--repo",
-        help="Use this Insper-RISC-V checkout instead of downloading one",
+        help="Use this workspace (the folder that mounts the Platform and "
+        "the modules) instead of downloading one",
+    )
+    p.add_argument(
+        "--target",
+        choices=TARGETS,
+        default="fpga",
+        help="What the project is for (default: fpga; simulation and asic "
+        "are not available yet)",
+    )
+    p.add_argument(
+        "--software",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Write what compiles C programs (default: --software)",
     )
     p.add_argument(
         "--no-generate",
