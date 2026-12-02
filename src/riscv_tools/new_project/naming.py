@@ -126,3 +126,19 @@ def check_slug(slug: str) -> str:
             "and hyphens"
         )
     return slug
+
+
+def snake(name: str) -> str:
+    """Turn a platform name into its VHDL form.
+
+    Parameters
+    ----------
+    name : str
+        Name with hyphens.
+
+    Returns
+    -------
+    str
+        The same name with underscores.
+    """
+    return name.replace("-", "_")
