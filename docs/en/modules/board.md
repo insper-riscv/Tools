@@ -50,7 +50,7 @@ Without the file, a board with a single candidate is still identified, and the `
 | `board lock <select options> [--wait [S]] (-- command \| --hold)` | Selects, locks and runs the command under the lock, or holds the lock until standard input closes |
 | `board doctor [--json]` | Checks cable, chain, processes and the special boards, changing nothing |
 
-The location options are `--boards-dir` (repeatable, the `boards/` folder of a catalog, besides `RISCV_TOOLS_BOARDS`, `<root>/boards` and `<root>/Insper-RISC-V/boards`), `--inventory` and `--host`.
+The location options are `--boards-dir` (repeatable, the `boards/` folder of a catalog, besides `RISCV_TOOLS_BOARDS` and the catalogs of the root and of `<root>/Insper-RISC-V`, each in `Platform/boards` or in `boards`), `--inventory` and `--host`.
 
 The output of `select` carries `board`, `id`, `cable`, `device` (the `@N: name (0xIDCODE)` identity of the FPGA on the chain, in the format of `quartus.jtag_device`), `idcode`, `port`, `lock_file`, `warnings` and `free`. The exit code is 2 for a selection error, with the case number, and 3 when every board is busy.
 

@@ -50,7 +50,7 @@ Sem o arquivo, uma placa com uma só candidata ainda é identificada, e o `host`
 | `board lock <opções de select> [--wait [S]] (-- comando \| --hold)` | Escolhe, trava e roda o comando sob a trava, ou segura a trava até a entrada padrão fechar |
 | `board doctor [--json]` | Verifica cabo, cadeia, processos e as placas especiais, sem alterar nada |
 
-As opções de local são `--boards-dir` (repetível, pasta `boards/` de um catálogo, além de `RISCV_TOOLS_BOARDS`, `<raiz>/boards` e `<raiz>/Insper-RISC-V/boards`), `--inventory` e `--host`.
+As opções de local são `--boards-dir` (repetível, pasta `boards/` de um catálogo, além de `RISCV_TOOLS_BOARDS` e dos catálogos da raiz e de `<raiz>/Insper-RISC-V`, cada um em `Platform/boards` ou em `boards`), `--inventory` e `--host`.
 
 A saída de `select` traz `board`, `id`, `cable`, `device` (a identidade `@N: nome (0xIDCODE)` do FPGA na cadeia, no formato de `quartus.jtag_device`), `idcode`, `port`, `lock_file`, `warnings` e `free`. O código de saída é 2 para erro de seleção, com o número do caso, e 3 quando todas as placas estão ocupadas.
 

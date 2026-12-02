@@ -42,6 +42,7 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.catalog_location import find_boards_folder
 from riscv_tools.memory_map.kinds import is_group_block
 
 ROLES = (
@@ -245,26 +246,6 @@ def off_pins(groups: list[list[int]], count: int) -> list[int]:
     """
     used = {pin for group in groups for pin in group}
     return [pin for pin in range(count) if pin not in used]
-
-
-def find_catalog(platform_file: Path) -> Path | None:
-    """Find the `boards/` folder above a platform file.
-
-    Parameters
-    ----------
-    platform_file : Path
-        The platform YAML.
-
-    Returns
-    -------
-    Path or None
-        The nearest `boards` folder that has a `families` folder, going
-        up from the file; None when there is none.
-    """
-    for folder in platform_file.resolve().parents:
-        if (folder / "boards" / "families").is_dir():
-            return folder / "boards"
-    return None
 
 
 def _span_count(spec: str) -> int:
@@ -600,7 +581,7 @@ def resolve(data: dict[str, Any], platform_file: Path) -> None:
     if not entries:
         return
     boards = [str(b) for b in cast("list[Any]", data.get("boards") or [])]
-    catalog = find_catalog(platform_file)
+    catalog = find_boards_folder(platform_file)
     for entry in entries:
         entry["plan"] = dict[str, Any]()
     if boards and catalog is not None:

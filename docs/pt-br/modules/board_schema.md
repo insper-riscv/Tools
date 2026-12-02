@@ -4,7 +4,7 @@ Lê e confere os arquivos do catálogo de placas: o `board.yaml` e o `pins.yaml`
 
 ## 1. Onde ficam os arquivos
 
-O catálogo é achado a partir da raiz do projeto.
+O catálogo é achado a partir da raiz do projeto. A pasta das placas, `boards/` na tabela abaixo, é `Platform/boards/` quando a raiz monta a base comum `Platform` como pasta, e `boards/` quando não monta. A mesma regra vale para a geração do projeto, para os blocos de GPIO e de display do `platform.yaml`, para a identificação de placas e para o `new-project`.
 
 | Arquivo | Caminho | Esquema |
 | :--- | :--- | :--- |
