@@ -7,6 +7,7 @@ GHDL.
 """
 
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 ENTITY_DECL_RE = re.compile(r"\bentity\s+(\w+)\s+is\b", re.IGNORECASE)
@@ -49,6 +50,19 @@ def _scan_file(
     deps.update(m.group(1).lower() for m in USE_DEP_RE.finditer(text))
 
 
+def _local_deps(
+    file: Path,
+    unit_file: dict[str, Path],
+    file_deps: dict[Path, set[str]],
+    file_set: set[Path],
+) -> Iterator[Path]:
+    """Yield the other files of `file_set` that `file` depends on."""
+    for dep_name in file_deps.get(file, set()):
+        dep_file = unit_file.get(dep_name)
+        if dep_file is not None and dep_file != file and dep_file in file_set:
+            yield dep_file
+
+
 def _dependency_order(
     files: list[Path],
     unit_file: dict[str, Path],
@@ -80,10 +94,8 @@ def _dependency_order(
         if f in visited or f in visiting:
             return
         visiting.add(f)
-        for dep_name in file_deps.get(f, set()):
-            dep_file = unit_file.get(dep_name)
-            if dep_file is not None and dep_file != f and dep_file in file_set:
-                visit(dep_file)
+        for dep_file in _local_deps(f, unit_file, file_deps, file_set):
+            visit(dep_file)
         visiting.discard(f)
         visited.add(f)
         result.append(f)
