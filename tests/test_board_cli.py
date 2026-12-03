@@ -3,6 +3,7 @@
 import json
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 from board_support import FIXTURES
@@ -218,3 +219,60 @@ def test_the_link_of_a_project_without_jtag_device_comes_from_the_board(
         link.device_name, "@1: 10CL120(Y|Z)/EP3C120/.. (0x020F70DD)", "device"
     )
     check_equal(link.sdram_instance, 1, "instance")
+
+
+class Choice(NamedTuple):
+    """One way of naming the board of a `board select`."""
+
+    before: tuple[str, ...]
+    after: tuple[str, ...]
+    environment: tuple[tuple[str, str], ...]
+    cable: str
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        Choice(("--board", "de2-115"), (), (), "[1-3]"),
+        Choice((), (), (("RISCV_TOOLS_BOARD", "de10-lite"),), "[1-6]"),
+        Choice((), (), (("RISCV_TOOLS_CABLE", "USB-Blaster [1-3]"),), "[1-3]"),
+        Choice(
+            ("--board", "de2-115"),
+            ("--board", "de0-cv"),
+            (("RISCV_TOOLS_BOARD", "de10-lite"),),
+            "[1-2]",
+        ),
+    ],
+)
+def test_select_follows_the_global_options_and_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    case: Choice,
+) -> None:
+    """The option of `select` wins, then the global, then the env."""
+    for name, value in case.environment:
+        monkeypatch.setenv(name, value)
+    argv = ["board", "select", *_common(tmp_path), *case.after, "--json"]
+    code = _run(monkeypatch, tmp_path, "four-cables", *case.before, *argv)
+    check_equal(code, 0, "status")
+    chosen = json.loads(capsys.readouterr().out)["cable"]
+    check_equal(chosen, f"USB-Blaster {case.cable}", "cable")
+
+
+def test_lock_takes_the_board_of_the_global_option(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`riscv-tools --board X board lock` locks X."""
+    out = tmp_path / "env.txt"
+    script = (
+        "import os,sys;"
+        "open(sys.argv[1],'w').write(os.environ['RISCV_TOOLS_BOARD'])"
+    )
+    command = [sys.executable, "-c", script, str(out)]
+    lock = ["board", "lock", *_common(tmp_path), "--", *command]
+    code = _run(
+        monkeypatch, tmp_path, "four-cables", "--board", "de2-115", *lock
+    )
+    check_equal(code, 0, "status")
+    check_equal(out.read_text(), "de2-115", "board")

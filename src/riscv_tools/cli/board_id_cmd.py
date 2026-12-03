@@ -22,6 +22,7 @@ from riscv_tools.board.register import MOVED, register
 from riscv_tools.board.runtime import (
     boards_directories,
     build_environment,
+    override_request,
     platform_choice,
 )
 from riscv_tools.board.select import (
@@ -48,13 +49,18 @@ def _environment(args: argparse.Namespace) -> Environment:
 
 
 def _request(args: argparse.Namespace) -> Request:
-    """Build the selection request from the options."""
+    """Build the selection request from the options.
+
+    Each choice the subcommand leaves open comes from the global option
+    or from its environment variable.
+    """
+    override = override_request()
     platform = Path(args.platform) if args.platform else None
     board, allowed = platform_choice(platform)
     return Request(
-        cable=args.cable,
-        board_id=args.board_id,
-        board=args.board,
+        cable=args.cable or override.cable,
+        board_id=args.board_id or override.board_id,
+        board=args.board or override.board,
         platform_board=board,
         allowed=allowed,
         free=args.free,
