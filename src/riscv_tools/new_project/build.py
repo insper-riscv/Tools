@@ -8,18 +8,15 @@ from pathlib import Path
 
 from riscv_tools.board_generate.core import GenerateRequest, generate
 from riscv_tools.board_schema import Board, Catalog
-from riscv_tools.new_project.board_defaults import (
-    BoardDefaults,
-    board_defaults,
-)
 from riscv_tools.new_project.config_text import (
     boot_memory_text,
     config_text,
 )
 from riscv_tools.new_project.naming import snake
-from riscv_tools.new_project.offered import check_offered
+from riscv_tools.new_project.offered import check_offered, offered
 from riscv_tools.new_project.platform_text import (
     REPOSITORY,
+    Choices,
     Layout,
     platform_text,
 )
@@ -31,6 +28,10 @@ from riscv_tools.new_project.register import (
 )
 from riscv_tools.new_project.requires import top_requires
 from riscv_tools.new_project.spec import ProjectSpec, validate
+from riscv_tools.new_project.target_data import (
+    load_board_defaults,
+    load_target,
+)
 from riscv_tools.profiles import expand, load_spec
 
 MATRIX = "Core/profiles/matrix.yaml"
@@ -58,7 +59,7 @@ class Created:
         return self.folder / "platform.yaml"
 
 
-def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Catalog, Board]:
+def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Board, Choices]:
     """Check the choices against the workspace.
 
     Parameters
@@ -70,28 +71,34 @@ def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Catalog, Board]:
 
     Returns
     -------
-    tuple of (Catalog, Board)
-        The catalog and the board of the project.
+    tuple of (Board, Choices)
+        The board of the project and what its platform is written from.
 
     Raises
     ------
     ValueError
-        If a choice is not accepted.
+        If a choice is not accepted or the `Platform` lacks its data.
     """
     catalog = Catalog.for_root(workspace)
     names = [p.name for p in expand(load_spec(workspace / MATRIX))]
     validate(spec, catalog.board_names(), names)
     board = catalog.load_board(spec.board)
-    check_offered(spec.peripherals, board)
-    return catalog, board
+    target = load_target(workspace, spec.target)
+    offers = offered(board, target)
+    check_offered(spec.peripherals, offers, f"board {spec.board}")
+    choices = Choices(
+        spec, target, load_board_defaults(workspace, spec.board), offers
+    )
+    if choices.console == "pinos" and not board.console.uart:
+        raise ValueError(
+            f"board {spec.board} has no UART on pins (console.uart); use "
+            "the console jtag"
+        )
+    return board, choices
 
 
 def _write_platform(
-    workspace: Path,
-    spec: ProjectSpec,
-    board: Board,
-    defaults: BoardDefaults,
-    layout: Layout,
+    workspace: Path, board: Board, choices: Choices, layout: Layout
 ) -> None:
     """Write the files of the new platform that a person edits.
 
@@ -99,20 +106,21 @@ def _write_platform(
     ----------
     workspace : Path
         Root of the workspace.
-    spec : ProjectSpec
-        The choices.
     board : Board
         The board.
-    defaults : BoardDefaults
-        The memories of the board.
+    choices : Choices
+        What the platform is written from.
     layout : Layout
         Where the platform lives.
     """
+    spec = choices.spec
     folder = workspace / layout.folder
     folder.mkdir(parents=True)
-    files = {"platform.yaml": platform_text(spec, defaults, layout, board)}
+    files = {"platform.yaml": platform_text(choices, layout)}
     if spec.software:
-        files["config.yaml"] = config_text(board, defaults.ram_kind, layout)
+        files["config.yaml"] = config_text(
+            board, choices.board.ram_kind, layout, choices.console
+        )
         files["runtime/boot_memory.S"] = boot_memory_text(spec.name)
         (folder / "runtime").mkdir()
     for name, text in files.items():
@@ -185,7 +193,7 @@ def create_platform(workspace: Path, spec: ProjectSpec) -> Created:
     FileExistsError
         If the platform already exists.
     """
-    catalog, board = _checked(workspace, spec)
+    board, choices = _checked(workspace, spec)
     layout = Layout(board.family, spec.name)
     if (workspace / layout.folder).exists():
         raise FileExistsError(
@@ -201,8 +209,7 @@ def create_platform(workspace: Path, spec: ProjectSpec) -> Created:
     )
     # Um nome já registrado é recusado antes de escrever a pasta.
     register_paths(text, (NewComponent(f"{snake(spec.name)}_map", ()),))
-    defaults = board_defaults(board, catalog)
-    _write_platform(workspace, spec, board, defaults, layout)
+    _write_platform(workspace, board, choices, layout)
     try:
         components = _components(workspace, spec, layout)
         updated = register_paths(text, components)

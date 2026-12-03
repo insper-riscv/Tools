@@ -11,6 +11,9 @@ Turns the reference clock, the reset, the I/O roles, the console on pins and the
 | Rule | Effect |
 | :--- | :--- |
 | Bus formats | `LEDR[3]` and `LEDR3` form the vector `LEDR`; a stem with a single member without brackets stays scalar |
+| One-bit signal with an index | The port turns the brackets into a suffix (`bMKR_D[12]` becomes `bMKR_D_12`), since brackets are not valid VHDL, and the `.qsf` uses the same name |
+| Expansion pin used by an external peripheral | The port of the `gpio` role splits into one-bit ports, and the used pin stays out of the top and of the bank, which keeps its numbering; a group that lists it is refused |
+| Bidirectional role | The ports are `inout`, except those of pins the `pins.yaml` says are input only, which stay `in` |
 | Display | One 7-bit `HEX<d>` port per digit, from `HEX[5:0][6:0]` |
 | Memory | Signals with the group prefix and `_` (`DRAM_`) form one port per stem; `signals` may be a list of prefixes |
 | Video | Does not become a role port: the video pins arrive with the `video` peripheral (one port for each signal of the prefix, `VGA_R`, `VGA_HS` and so on) |

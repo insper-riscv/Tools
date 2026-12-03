@@ -9,6 +9,7 @@ from riscv_tools.new_project.naming import check_slug, check_title
 SECTOR_BYTES = 4096
 BANK_COUNT = 2
 TARGETS = ("fpga", "simulation", "asic")
+CONSOLES = ("jtag", "pinos")
 AVAILABLE_TARGETS = ("fpga",)
 _SIZE = re.compile(r"(\d+)([KM]?)")
 _UNITS = {"": 1, "K": 1024, "M": 1024 * 1024}
@@ -49,6 +50,9 @@ class ProjectSpec:
         What the project is for: `fpga`, `simulation` or `asic`.
     software : bool
         Whether the project compiles C programs.
+    console : str or None
+        `jtag` or `pinos` (the UART on two pins of the board); None
+        takes the one of the target.
     """
 
     name: str
@@ -62,6 +66,7 @@ class ProjectSpec:
     peripherals: tuple[str, ...] = ()
     target: str = "fpga"
     software: bool = True
+    console: str | None = None
 
     @property
     def display(self) -> str:
@@ -119,6 +124,14 @@ def parse_cache(text: str) -> int:
     return int(word)
 
 
+def _check_console(console: str | None) -> None:
+    """Refuse a console that is not one of `CONSOLES`."""
+    if console is not None and console not in CONSOLES:
+        raise ValueError(
+            f"unknown console {console!r}; use one of: {', '.join(CONSOLES)}"
+        )
+
+
 def validate(
     spec: ProjectSpec,
     boards: Collection[str],
@@ -141,6 +154,7 @@ def validate(
         With the first problem found, naming what is accepted.
     """
     check_slug(spec.name)
+    _check_console(spec.console)
     if spec.target not in AVAILABLE_TARGETS:
         raise ValueError(
             f"the target {spec.target!r} is not available yet; use one "

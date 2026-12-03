@@ -20,6 +20,7 @@ from riscv_tools.new_project.naming import check_slug, check_title, slugify
 from riscv_tools.new_project.offered import parse_peripherals
 from riscv_tools.new_project.readme import write_readme
 from riscv_tools.new_project.spec import (
+    CONSOLES,
     TARGETS,
     ProjectSpec,
     parse_cache,
@@ -28,6 +29,7 @@ from riscv_tools.new_project.spec import (
 )
 
 __all__ = [
+    "CONSOLES",
     "DEFAULT_SOURCE",
     "LANGUAGES",
     "TARGETS",

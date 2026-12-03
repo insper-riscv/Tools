@@ -5,33 +5,26 @@ from typing import Any, cast
 
 import pytest
 import yaml
-from new_project_support import CHIP, vga
+from new_project_support import vga, write_platform_data
 from support import check_equal, check_in, check_not_in
 
-from riscv_tools.board_schema import Board, Catalog, parse_board
-from riscv_tools.new_project.board_defaults import (
-    KIB,
-    board_defaults,
-    sdram_bytes,
-)
+from riscv_tools.board_schema import Board, parse_board
 from riscv_tools.new_project.naming import snake
 from riscv_tools.new_project.offered import (
+    Offer,
     block_text,
     check_offered,
+    json_block,
     offered,
     parse_peripherals,
 )
+from riscv_tools.new_project.target_data import (
+    Target,
+    load_board_defaults,
+    load_target,
+)
 
 BOARDS = Path(__file__).parent / "fixtures" / "boards"
-
-
-def _catalog(tmp_path: Path) -> Catalog:
-    """Monta um catálogo com as placas de teste e um chip de SDRAM."""
-    for name in ("IS42S16320D-7", "IS42S16160B-7", "IS42S16320B-7"):
-        (tmp_path / f"{name}.yaml").write_text(
-            yaml.safe_dump({**CHIP, "chip": name})
-        )
-    return Catalog(BOARDS, tmp_path)
 
 
 # Os papéis de `buses` que os testes põem nas placas de teste, que não
@@ -86,77 +79,92 @@ def _board(name: str) -> Board:
     return parse_board(data, name)
 
 
-def test_the_sdram_is_the_ram_when_the_clock_phase_is_known(
-    tmp_path: Path,
-) -> None:
-    """A DE0-CV usa a SDRAM inteira e a FLASH emulada grande."""
-    catalog = _catalog(tmp_path)
-    found = board_defaults(_board("de0-cv"), catalog)
+def _target(tmp_path: Path) -> Target:
+    """Lê o alvo de placa de uma `Platform` de teste."""
+    write_platform_data(tmp_path, "de0-cv")
+    return load_target(tmp_path, "fpga")
+
+
+def test_the_memories_come_from_the_board_file(tmp_path: Path) -> None:
+    """Tamanhos e tipos são os do `defaults.yaml` da placa."""
+    write_platform_data(tmp_path, "de0-cv")
+    found = load_board_defaults(tmp_path / ".", "de0-cv")
     check_equal(
-        (found.ram_kind, found.flash_bytes, found.ram_bytes),
-        ("sdram", 124 * KIB, 64 * KIB * KIB),
+        (found.rom_bytes, found.ram_kind, found.ram_bytes),
+        (124 * 1024, "sdram", 64 * 1024 * 1024),
     )
-
-
-def test_a_small_board_with_sdram_keeps_a_small_flash(
-    tmp_path: Path,
-) -> None:
-    """A DE0-Nano tem poucos blocos de RAM."""
-    found = board_defaults(_board("de0-nano"), _catalog(tmp_path))
-    check_equal((found.ram_kind, found.flash_bytes), ("sdram", 28 * KIB))
 
 
 @pytest.mark.parametrize(
-    ("name", "flash", "ram"),
-    [("de10-nano", 124, 64), ("mkr-vidor-4000", 12, 8)],
+    ("text", "message"),
+    [
+        (None, "has no such file"),
+        ("[1]", "not a YAML mapping"),
+        ("memory: {instructions: {type: emulated}}", "data must be"),
+        (
+            "memory:\n  instructions: {type: sdram, size: 4K}\n"
+            "  data: {type: sdram, size: 4K}\n",
+            "emulated instruction memory",
+        ),
+    ],
 )
-def test_without_a_usable_sdram_both_memories_are_emulated(
-    name: str, flash: int, ram: int, tmp_path: Path
+def test_a_bad_board_file_names_the_problem(
+    tmp_path: Path, text: str | None, message: str
 ) -> None:
-    """Sem SDRAM no FPGA, ou sem a fase do relógio dela, emula tudo."""
-    catalog = _catalog(tmp_path)
-    check_equal(sdram_bytes(_board(name), catalog), 0)
-    found = board_defaults(_board(name), catalog)
-    check_equal(
-        (found.ram_kind, found.flash_bytes, found.ram_bytes),
-        ("emulated", flash * KIB, ram * KIB),
-    )
+    """A mensagem diz o arquivo e o campo."""
+    if text is not None:
+        folder = tmp_path / "boards" / "x"
+        folder.mkdir(parents=True)
+        (folder / "defaults.yaml").write_text(text)
+    with pytest.raises(ValueError, match=message):
+        load_board_defaults(tmp_path, "x")
 
 
-def test_the_peripherals_follow_the_board() -> None:
+def test_the_peripherals_follow_the_board(tmp_path: Path) -> None:
     """Os nomes oferecidos vêm dos papéis de E/S e de `buses`."""
-    names = offered(_board("de0-cv"))
+    target = _target(tmp_path)
+    names = offered(_board("de0-cv"), target)
     for name in ("uart", "clint", "plic", "ledr", "kbd", "mouse", "sd"):
         check_in(name, names)
     check_in("video", names)
     check_not_in("i2c", names)
-    mkr = offered(_board("mkr-vidor-4000"))
+    check_equal(names["kbd"].signals, ("PS2_CLK", "PS2_DAT"))
+    check_equal(names["ledr"].signals, ("LEDR[9:0]",))
+    mkr = offered(_board("mkr-vidor-4000"), target)
     check_not_in("ledr", mkr)
     check_in("serial", mkr)
 
 
-def test_the_pins_of_a_bus_set_its_fields() -> None:
+def test_the_pins_of_a_bus_set_its_fields(tmp_path: Path) -> None:
     """Chip do ADC, três fios do acelerômetro e cópias do papel."""
-    nano = offered(_board("de0-nano"))
-    check_in("chip: adc128s022", nano["adc"].fields)
-    check_in("three_wire: true", nano["accel"].fields)
-    de2 = offered(_board("de2-115"))
-    check_in("device: mouse", de2["mouse"].fields)
+    target = _target(tmp_path)
+    nano = offered(_board("de0-nano"), target)
+    check_equal(nano["adc"].block["chip"], "adc128s022")
+    check_equal(nano["accel"].block["three_wire"], True)
+    de2 = offered(_board("de2-115"), target)
+    check_equal(de2["mouse"].block["device"], "mouse")
     check_equal(de2["i2c1"].key, "I2C1")
+    check_equal(json_block(de2["mouse"].block)["base"], "0x80007100")
 
 
-def test_the_block_is_written_in_the_order_asked() -> None:
+def test_the_block_is_written_in_the_order_asked(tmp_path: Path) -> None:
     """A ordem dos blocos é a dos índices."""
-    board = _board("de0-cv")
-    text = block_text(("uart", "ledr"), board)
-    check_equal(list(yaml.safe_load(text)["peripherals"]), ["UART", "LEDR"])
-    check_equal(block_text((), board), "peripherals: {}\n")
+    offers = offered(_board("de0-cv"), _target(tmp_path))
+    groups = Offer("GPIO", {"kind": "gpio", "groups": [[0, 1], [2]]})
+    text = block_text(("uart", "gpio", "ledr"), {**offers, "gpio": groups})
+    data = yaml.safe_load(text)["peripherals"]
+    check_equal(list(data), ["UART", "GPIO", "LEDR"])
+    check_equal(data["GPIO"]["groups"], [[0, 1], [2]])
+    check_equal(data["LEDR"]["groups"], "solo")
+    check_in("base: 0xC0000000", text)
+    check_equal(block_text((), offers), "peripherals: {}\n")
 
 
-def test_a_peripheral_the_board_lacks_is_refused() -> None:
+def test_a_peripheral_the_board_lacks_is_refused(tmp_path: Path) -> None:
     """A mensagem diz o que a placa oferece."""
+    offers = offered(_board("de0-cv"), _target(tmp_path))
     with pytest.raises(ValueError, match="it offers: uart"):
-        check_offered(("lcd",), _board("de0-cv"))
+        check_offered(("lcd",), offers, "board de0-cv")
     with pytest.raises(ValueError, match="listed twice"):
         parse_peripherals("uart,UART")
 

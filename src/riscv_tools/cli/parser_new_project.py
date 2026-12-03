@@ -5,7 +5,12 @@ from typing import Any
 
 from riscv_tools.cli.new_project_cmd import cmd_new_project
 from riscv_tools.cli.parser_util import add_command
-from riscv_tools.new_project import DEFAULT_SOURCE, LANGUAGES, TARGETS
+from riscv_tools.new_project import (
+    CONSOLES,
+    DEFAULT_SOURCE,
+    LANGUAGES,
+    TARGETS,
+)
 
 
 def add_new_project_command(sub: Any) -> None:
@@ -79,6 +84,12 @@ def add_new_project_command(sub: Any) -> None:
         default="fpga",
         help="What the project is for (default: fpga; simulation and asic "
         "are not available yet)",
+    )
+    p.add_argument(
+        "--console",
+        choices=CONSOLES,
+        help="Console of the programs: jtag or pinos (the UART on two pins "
+        "of the board); default: the one of the target",
     )
     p.add_argument(
         "--software",

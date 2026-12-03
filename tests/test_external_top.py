@@ -1,5 +1,6 @@
 """Tests of the top of a board with external peripherals."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,31 @@ def test_every_example_generates_its_instance(
     check_in("i_ext_irq => ext_irq", text)
     check_in("u_", text)
     check_in("o_ext_re => ext_re", text)
+
+
+@pytest.mark.parametrize("kind", GENERATED)
+def test_no_local_signal_repeats_the_name_of_a_port(
+    kind: str, tmp_path: Path
+) -> None:
+    """VHDL ignores case: `sd_dat` would collide with `SD_DAT`."""
+    text, _ = _top(tmp_path, kind)
+    ports = {
+        name.lower()
+        for name in re.findall(r"(\w+) : (?:in|out|inout) std_logic", text)
+    }
+    signals = {
+        name.strip().lower()
+        for line in re.findall(r"signal ([\w ,]+) :", text)
+        for name in line.split(",")
+    }
+    check_equal(ports & signals, set[str]())
+
+
+def test_the_hdmi_clock_line_is_not_read_back(tmp_path: Path) -> None:
+    """The transmitter has no input for SCL."""
+    text, _ = _top(tmp_path, "hdmi")
+    check_not_in(" i_i2c_scl => ", text)
+    check_in(" i_i2c_sda => ", text)
 
 
 def test_ps2_keyboard_and_mouse_take_the_two_channels(

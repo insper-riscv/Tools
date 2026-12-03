@@ -21,6 +21,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `--board` | Placa do catálogo; uma placa desconhecida é recusada com a lista das conhecidas |
 | `--target` | Alvo do projeto, `fpga` (padrão); `simulation` e `asic` são recusados |
 | `--software`, `--no-software` | Escreve ou não o que compila programas em C (padrão `--software`) |
+| `--console` | Console dos programas, `jtag` ou `pinos` (a UART em dois pinos, só nas placas que a declaram em `console.uart`); sem a opção vale o do alvo |
 | `--profile` | Perfil do núcleo; sem a opção entram `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` e `Zicond`. `Zifencei` entra em qualquer perfil, porque a memória de instruções fica no barramento |
 | `--peripherals` | Periféricos, separados por vírgulas, entre os que a placa oferece (seção 5); a UART do console entra sempre |
 | `--rom`, `--ram` | Tamanho da região de FLASH e da RAM, como `64K` ou `1M`; sem a opção vale o padrão da placa (seção 4) |
@@ -55,45 +56,51 @@ O comando faz, nesta ordem:
 
 Os `requires` são calculados na criação. Um periférico externo acrescentado depois à mão precisa entrar também nesse componente.
 
-## 4. Memórias e relógios da placa
+## 4. Memórias, relógios e console
 
-| Placa | FLASH emulada | RAM |
-| :--- | :--- | :--- |
-| Com SDRAM de fase de relógio conhecida e 128 blocos de RAM ou mais | 124 KiB | toda a SDRAM |
-| Com SDRAM de fase conhecida e menos blocos | 28 KiB | toda a SDRAM |
-| Sem SDRAM utilizável e 128 blocos ou mais | 124 KiB | 64 KiB emulada |
-| Sem SDRAM utilizável e menos blocos | 12 KiB | 8 KiB emulada |
+Nenhum padrão de projeto está no Tools: todos vêm da `Platform`.
 
-A ROM pedida em `--rom` precisa ser múltiplo de dois setores de 4 KiB (as duas bancas) e a RAM de `--ram` múltiplo de 4 KiB. O núcleo e a busca de instruções rodam a 50 MHz, o núcleo atrasado de 8250 ps, e a SDRAM a 100 MHz.
+| Dado | Arquivo |
+| :--- | :--- |
+| Tipo e tamanho das memórias de instruções e de dados | `boards/<placa>/defaults.yaml` |
+| Núcleo, caches, relógios, endereços, console, interrupções, vídeo e periféricos | `targets/fpga.yaml` |
+
+A memória de instruções é emulada, e a de dados é emulada ou a SDRAM. A ROM pedida em `--rom` precisa ser múltiplo de dois setores de 4 KiB (as duas bancas) e a RAM de `--ram` múltiplo de 4 KiB. O relógio `mem` do alvo só é escrito com a SDRAM.
+
+O console escolhe a fonte do PLIC da UART (`UART_JTAG` ou `UART`) e o `stdio.c` que o `config.yaml` compila, junto do `_exit.c` comum.
 
 ## 5. Periféricos oferecidos
 
-| Nomes | Quando a placa os oferece |
-| :--- | :--- |
-| `uart`, `clint`, `plic` | Sempre |
-| `ledr`, `sw`, `key`, `hex`, `gpio` | Com o papel de entrada e saída correspondente |
-| `kbd`, `mouse`, `sd`, `ir`, `lcd`, `usb`, `i2c`, `i2c1`, `audio`, `eth`, `eth1`, `tv`, `adc`, `spi`, `accel`, `hdmi`, `hdmi_audio`, `serial`, `wifi`, `mipi` | Com o papel em `buses`; um segundo nome exige a segunda cópia dos pinos |
-| `video` | Com saída de vídeo VGA; o framebuffer entra com 320x200 de 8 bits indexados |
+`peripherals` do alvo dá, para cada nome, o bloco, a base e o que a placa precisa ter.
 
-Com o `clint`, um núcleo com CSRs ganha `Interrupts` e `AccessFaults` (e `Sscofpmf` com `Zihpm`) e a seção `interrupts`. Dois periféricos que dividem pinos na placa são recusados pela geração do projeto.
+| Campo do alvo | A placa oferece quando |
+| :--- | :--- |
+| nenhum | Sempre |
+| `io` | Tem o papel de entrada e saída |
+| `bus` e `copy` | Tem essa cópia do papel em `buses` |
+| `output` | Tem saída de vídeo desse tipo |
+
+Os campos que seguem os pinos (o chip do ADC, os três fios do acelerômetro, o modo RGMII, o controle de fluxo da UART serial e o dispositivo PS/2) são preenchidos pelo Tools. Com o `clint`, um núcleo com CSRs ganha `Interrupts` e `AccessFaults` (e `Sscofpmf` com `Zihpm`) e a seção `interrupts`. Dois periféricos que dividem pinos na placa são recusados pela geração do projeto.
 
 ## 6. O que a `Platform` precisa ter
 
 | Caminho | Uso |
 | :--- | :--- |
-| `boards/` | Catálogo de placas, famílias, calibração e modos de vídeo |
+| `boards/` | Catálogo de placas, famílias, calibração, modos de vídeo e o `defaults.yaml` de cada placa |
+| `targets/fpga.yaml` | Os padrões comuns e os periféricos |
 | `paths.yaml` | `repository: Platform` e o componente `soc`, com o que ele requer |
 | `config/sdram.yaml`, `config/internal.yaml` | Base do `config.yaml` de um projeto com programas, conforme a RAM |
+| `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | O suporte de execução, com um `stdio.c` por console |
 | `src/boot/boot_core.S` | O carregador que o `boot_memory.S` inclui |
 | `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota |
 
-A base de configuração traz a toolchain, `isa`, `paths` (`sources`, `build_dir`, `c_dir` e `asm_dir`), `emulator` e as chaves de `quartus` que não dependem da plataforma. O `config.yaml` do projeto a estende e escreve o resto.
+A base de configuração traz a toolchain, `isa`, `paths` (`sources` só com o `_exit.c`, `build_dir`, `c_dir` e `asm_dir`), `emulator` e as chaves de `quartus` que não dependem da plataforma. O `config.yaml` do projeto a estende e escreve o resto.
 
 ## 7. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
-| `tests/test_new_project_board.py` | Memórias e periféricos que saem do catálogo de placas |
+| `tests/test_new_project_board.py` | Dados da `Platform` e os periféricos que cada placa oferece |
 | `tests/test_new_project.py` | Escolhas, nomes, arquivos escritos, registro no `paths.yaml`, `requires`, download do espaço de trabalho e o comando |
 
 ---

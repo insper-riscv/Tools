@@ -21,6 +21,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `--board` | Board of the catalog; an unknown board is refused with the list of known ones |
 | `--target` | What the project is for, `fpga` (default); `simulation` and `asic` are refused |
 | `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |
+| `--console` | Console of the programs, `jtag` or `pinos` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
 | `--profile` | Profile of the core; without it the core gets `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. `Zifencei` joins any profile, since the instruction memory is on the bus |
 | `--peripherals` | Peripherals, separated by commas, among the ones the board offers (section 5); the UART of the console is always listed |
 | `--rom`, `--ram` | Size of the FLASH region and of the RAM, such as `64K` or `1M`; without it the default of the board applies (section 4) |
@@ -55,45 +56,51 @@ The command does, in this order:
 
 The `requires` are computed at creation. An external peripheral added by hand later must also join that component.
 
-## 4. Memories and clocks of the board
+## 4. Memories, clocks and console
 
-| Board | Emulated FLASH | RAM |
-| :--- | :--- | :--- |
-| SDRAM with a known clock phase and 128 RAM blocks or more | 124 KiB | the whole SDRAM |
-| SDRAM with a known phase and fewer blocks | 28 KiB | the whole SDRAM |
-| No usable SDRAM and 128 blocks or more | 124 KiB | 64 KiB emulated |
-| No usable SDRAM and fewer blocks | 12 KiB | 8 KiB emulated |
+No project default is in the Tools: all come from the `Platform`.
 
-The ROM of `--rom` must be a multiple of two 4 KiB sectors (the two banks) and the RAM of `--ram` a multiple of 4 KiB. The core and the instruction fetch run at 50 MHz, the core delayed by 8250 ps, and the SDRAM at 100 MHz.
+| Data | File |
+| :--- | :--- |
+| Kind and size of the instruction and data memories | `boards/<board>/defaults.yaml` |
+| Core, caches, clocks, addresses, console, interrupts, video and peripherals | `targets/fpga.yaml` |
+
+The instruction memory is emulated, and the data memory is emulated or the SDRAM. The ROM of `--rom` must be a multiple of two 4 KiB sectors (the two banks) and the RAM of `--ram` a multiple of 4 KiB. The `mem` clock of the target is only written with the SDRAM.
+
+The console picks the PLIC source of the UART (`UART_JTAG` or `UART`) and the `stdio.c` the `config.yaml` compiles, beside the common `_exit.c`.
 
 ## 5. Offered peripherals
 
-| Names | When the board offers them |
-| :--- | :--- |
-| `uart`, `clint`, `plic` | Always |
-| `ledr`, `sw`, `key`, `hex`, `gpio` | With the matching input or output role |
-| `kbd`, `mouse`, `sd`, `ir`, `lcd`, `usb`, `i2c`, `i2c1`, `audio`, `eth`, `eth1`, `tv`, `adc`, `spi`, `accel`, `hdmi`, `hdmi_audio`, `serial`, `wifi`, `mipi` | With the role in `buses`; a second name needs the second copy of the pins |
-| `video` | With a VGA output; the framebuffer is 320x200 with 8-bit indices |
+`peripherals` of the target gives, for each name, the block, the base and what the board must have.
 
-With the `clint`, a core with CSRs gets `Interrupts` and `AccessFaults` (and `Sscofpmf` with `Zihpm`) and the `interrupts` section. Two peripherals that share pins on the board are refused by the project generation.
+| Field of the target | The board offers it when |
+| :--- | :--- |
+| none | Always |
+| `io` | It has the input or output role |
+| `bus` and `copy` | It has that copy of the role in `buses` |
+| `output` | It has a video output of that kind |
+
+The fields that follow from the pins (the ADC chip, the three wires of the accelerometer, the RGMII mode, the flow control of the serial UART and the PS/2 device) are filled by the Tools. With the `clint`, a core with CSRs gets `Interrupts` and `AccessFaults` (and `Sscofpmf` with `Zihpm`) and the `interrupts` section. Two peripherals that share pins on the board are refused by the project generation.
 
 ## 6. What the `Platform` must hold
 
 | Path | Use |
 | :--- | :--- |
-| `boards/` | Catalog of boards, families, calibration and video modes |
+| `boards/` | Catalog of boards, families, calibration, video modes and the `defaults.yaml` of each board |
+| `targets/fpga.yaml` | The shared defaults and the peripherals |
 | `paths.yaml` | `repository: Platform` and the `soc` component, with what it requires |
 | `config/sdram.yaml`, `config/internal.yaml` | Base of the `config.yaml` of a project with programs, by kind of RAM |
+| `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | The runtime, with one `stdio.c` per console |
 | `src/boot/boot_core.S` | The loader the `boot_memory.S` includes |
 | `.gitmodules` and submodules | The four modules, whose commits the project adopts |
 
-The configuration base brings the toolchain, `isa`, `paths` (`sources`, `build_dir`, `c_dir` and `asm_dir`), `emulator` and the `quartus` keys that do not depend on the platform. The `config.yaml` of the project extends it and writes the rest.
+The configuration base brings the toolchain, `isa`, `paths` (`sources` with the `_exit.c` only, `build_dir`, `c_dir` and `asm_dir`), `emulator` and the `quartus` keys that do not depend on the platform. The `config.yaml` of the project extends it and writes the rest.
 
 ## 7. Tests
 
 | Test | What it checks |
 | :--- | :--- |
-| `tests/test_new_project_board.py` | Memories and peripherals that follow from the board catalog |
+| `tests/test_new_project_board.py` | Data of the `Platform` and the peripherals each board offers |
 | `tests/test_new_project.py` | Choices, names, written files, registration in `paths.yaml`, `requires`, workspace download and the command |
 
 ---
