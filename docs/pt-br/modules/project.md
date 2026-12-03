@@ -20,7 +20,7 @@ Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt
 ```bash
 ./rt project doctor
 ./rt project build
-./rt project flash Tests/build-de0-cv-64k/arithmetic-add.mif
+./rt project flash hardware/build/real/meu-programa.mif
 ./rt project help
 ```
 
@@ -28,8 +28,8 @@ Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt
 | :--- | :--- |
 | `doctor` | Confere os arquivos da plataforma, as ferramentas do Quartus no `PATH` e o cabo JTAG; termina com status 1 se faltar um arquivo ou uma ferramenta, e só avisa se não houver cabo |
 | `build` | Compila o projeto do Quartus até o passo de `--stop-after` (`map`, `fit` ou `sta`, padrão `sta`), sem gravar a placa |
-| `flash ARQUIVO.mif` | Reserva a placa, compila, grava o bitstream e embute o programa, na configuração do `Tests` (`Tests/tools/riscv_build/config.<nome>.yaml`, criada pelo passo 3 do `help`); espera na fila se outra pessoa estiver com a placa |
-| `help` | Imprime como rodar os testes e compilar um programa seu, com os endereços desta plataforma |
+| `flash ARQUIVO.mif` | Reserva a placa, compila, grava o bitstream e embute o programa, na configuração do próprio projeto; um projeto antigo, com o clone do `Insper-RISC-V`, usa a do `Tests` (`Tests/tools/riscv_build/config.<nome>.yaml`). Espera na fila se outra pessoa estiver com a placa; um projeto sem placa (simulação ou ASIC) é recusado |
+| `help` | Imprime como compilar e rodar um programa seu, conforme o alvo do projeto |
 
 O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pastas acima dela. Não precisa de `--config`.
 
@@ -43,9 +43,11 @@ O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pasta
 | `repo` | Pasta do espaço de trabalho (`hardware`), a partir do projeto; um projeto antigo guarda o clone do `Insper-RISC-V` |
 | `platform` | Pasta da plataforma, a partir do espaço de trabalho |
 
-## O help dos testes
+## O `help`
 
-A ação `help` explica, na ordem, como baixar o repositório `Tests`, apontá-lo para a plataforma do projeto, gerar a configuração derivada e o cabeçalho do mapa, compilar e rodar os testes existentes e compilar um programa em C seu. Os endereços do cabeçalho do mapa saem do `platform.yaml` do projeto, calculados no momento: o fim da RAM, as palavras do hospedeiro e as duas bancas da FLASH.
+Num projeto sobre a base `Platform`, a ação `help` explica como criar um programa em C em `tests/c`, compilá-lo e rodá-lo: na placa (Spike, `build`, `flash` e `console`), na simulação (`sim` e `spike-run`) ou no ASIC (`sim` e `asic check`).
+
+Num projeto antigo, com o clone do `Insper-RISC-V`, ela explica como baixar o repositório `Tests`, apontá-lo para a plataforma do projeto, gerar a configuração derivada e o cabeçalho do mapa e compilar e rodar os testes. Os endereços do cabeçalho do mapa saem do `platform.yaml` do projeto: o fim da RAM, as palavras do hospedeiro e as duas bancas da FLASH.
 
 ## Testes
 
@@ -70,6 +72,10 @@ A ação `help` explica, na ordem, como baixar o repositório `Tests`, apontá-l
 | `tests/test_project.py::test_flash_without_an_image_exits_with_status_one` | O `flash` exige o `.mif` |
 | `tests/test_project.py::test_the_project_command_needs_a_project` | Fora de um projeto, o erro indica o `new-project` |
 | `tests/test_project.py::test_the_project_command_prints_the_tests_help` | O `help` imprime os valores da plataforma |
+| `tests/test_project.py::test_flash_on_the_platform_base_needs_no_tests` | Na base `Platform`, o `flash` usa a configuração do projeto |
+| `tests/test_project.py::test_a_project_without_a_board_cannot_flash` | Sem placa, o `flash` é recusado |
+| `tests/test_project.py::test_the_base_help_follows_the_target` | Cada alvo tem os próprios passos, sem o `Tests` |
+| `tests/test_project.py::test_the_project_command_prints_the_base_help` | Na base `Platform`, o `help` mostra como compilar |
 | `tests/test_new_project.py::test_the_command_writes_the_manifest_and_the_launcher` | O `new-project` grava o `project.yaml` e o `rt` |
 
 ---

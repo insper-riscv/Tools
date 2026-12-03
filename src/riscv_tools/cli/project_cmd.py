@@ -46,7 +46,7 @@ def _run(command: list[str], cwd: Path) -> None:
 
 
 def _flash(folder: Path, manifest: project.Manifest, image: Path) -> None:
-    """Program the board with an image, from the `Tests` folder.
+    """Program the board with an image.
 
     Parameters
     ----------
@@ -59,10 +59,10 @@ def _flash(folder: Path, manifest: project.Manifest, image: Path) -> None:
     """
     try:
         command = project.flash_command(folder, manifest, image)
-    except FileNotFoundError as error:
+    except (FileNotFoundError, ValueError) as error:
         print(f"project: {error}", file=sys.stderr)
         sys.exit(1)
-    _run(command, folder / project.TESTS_FOLDER)
+    _run(command, project.flash_folder(folder, manifest))
 
 
 def _doctor(folder: Path, manifest: project.Manifest) -> None:
@@ -96,8 +96,8 @@ def cmd_project(args: argparse.Namespace) -> None:
     it: `build` compiles the Quartus project without programming the
     board, `flash` programs the board with an image while holding the
     lock of the board, `doctor` checks the files, the Quartus tools
-    and the JTAG cable, and `help` prints how to run the tests and
-    compile a program. Doesn't touch args.config.
+    and the JTAG cable, and `help` prints how to compile and run a
+    program. Doesn't touch args.config.
 
     Parameters
     ----------
@@ -118,7 +118,12 @@ def cmd_project(args: argparse.Namespace) -> None:
         platform = memory_map.load_platform(
             repo / manifest.platform / "platform.yaml"
         )
-        print(project.render_tests_help(args.lang, manifest, platform))
+        render = (
+            project.render_base_help
+            if manifest.has_platform_base(folder)
+            else project.render_tests_help
+        )
+        print(render(args.lang, manifest, platform))
     elif args.action == "build":
         _run(project.build_command(folder, manifest, args.stop_after), repo)
     elif args.target is None or not Path(args.target).is_file():
