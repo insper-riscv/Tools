@@ -8,6 +8,8 @@ O Spike precisa manter o módulo de debug longe do endereço 0, o que o Spike da
 
 Um teste `RV32_TEST_KIND: memory` precisa de um golden JSON: o valor de byte esperado em cada endereço que o [`mem_validator`](modules/mem_validator.md) confere depois que o teste roda (veja [creating-a-c-test.md](creating-a-c-test.md#testes-unit-versus-memory)). Em vez de calcular esses valores à mão, o `golden_generator` roda o teste compilado no Spike (o simulador de referência RISC-V) e os lê de volta do dump de memória dele.
 
+Num teste em C o `compile` gera o golden a cada compilação, a partir do global `results`, e um `golden.json` ao lado do `src.c` não é lido. Num teste em assembly o golden é o `golden.json` versionado ao lado do `src.S`, que se gera com o comando abaixo.
+
 ## Como funciona
 
 O `crt0.S`/`link.ld` do seu projeto definem `tohost`/`fromhost` (HTIF: Host-Target InterFace, a convenção padrão que o Spike/`riscv-tests` usam) e terminam o teste com uma escrita em `tohost` (veja a seção de HTIF na doc do seu projeto, ou [creating-an-asm-test.md](creating-an-asm-test.md) se você escreve o teste em assembly).
@@ -32,15 +34,16 @@ uv run riscv-tools --config <project>/config.yaml generate-golden \
     build/real/my_test.elf \
     --march rv32im \
     --start 0x10 --end 0x20 \
-    --out c/my_test/golden.json
+    --out asm/my_test/golden.json
 ```
 
 - `--march` deve combinar com o march do próprio teste (o cabeçalho `RV32_EXT`, resolvido do mesmo jeito que o `compile` o resolve: veja [creating-a-c-test.md](creating-a-c-test.md#comentários-de-cabeçalho)).
-- `--start`/`--end` são endereços de byte (hex ou decimal funcionam): o intervalo semiaberto `[start, end)` a capturar, arredondado para palavras inteiras de 32 bits.
+- `--start`/`--end` são endereços de byte absolutos (hex ou decimal): o intervalo semiaberto `[start, end)` a capturar, arredondado para palavras inteiras de 32 bits.
+- `--symbol NOME` substitui os dois e captura o dado desse símbolo.
 - `--word-bytes 4|8` (opcional) escreve uma entrada por palavra em vez de uma por byte: a chave é o endereço do primeiro byte da palavra e o valor junta os 4 (32 bits) ou 8 (64 bits) bytes em little-endian. O `--start` precisa ser múltiplo desse tamanho e o intervalo sobe até palavras inteiras. O `mem_validator` lê só o formato por byte.
 - `--out` é onde o golden JSON é escrito, no formato exato que o [`mem_validator`](modules/mem_validator.md) espera.
 
-O arquivo resultante é um mapa JSON simples `{endereço de byte em hex: valor de byte inteiro}`, seguro para versionar e para editar à mão depois, se precisar (por exemplo, para relaxar uma checagem de propósito).
+O arquivo resultante é um mapa JSON simples `{endereço de byte em hex, relativo à RAM: valor de byte inteiro}`, seguro para versionar e para editar à mão depois, se precisar (por exemplo, para relaxar uma checagem de propósito).
 
 ## Verificando que funciona no seu setup
 

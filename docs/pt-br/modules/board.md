@@ -56,7 +56,7 @@ A saída de `select` traz `board`, `id`, `cable`, `device` (a identidade `@N: no
 
 ## 5. Precedência da seleção
 
-Da fonte mais forte para a mais fraca vale `--cable`, `--board-id`, `--board`, o `board:` do `platform.yaml` e `auto`. Os mesmos três primeiros existem como opções globais (`riscv-tools --board X run`) e como variáveis `RISCV_TOOLS_CABLE`, `RISCV_TOOLS_BOARD_ID` e `RISCV_TOOLS_BOARD`.
+Da fonte mais forte para a mais fraca vale `--cable`, `--board-id`, `--board`, o `board:` do `platform.yaml` e `auto`. Os mesmos três primeiros existem como opções globais (`riscv-tools --board X run`) e como variáveis `RISCV_TOOLS_CABLE`, `RISCV_TOOLS_BOARD_ID` e `RISCV_TOOLS_BOARD`. Em `board scan`, `select`, `lock` e `doctor` só valem as opções escritas depois do subcomando; as globais e essas três variáveis são ignoradas.
 
 | Fonte | Efeito |
 | :--- | :--- |

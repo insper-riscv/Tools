@@ -25,6 +25,7 @@ It is designed to run on a workstation with all the tools installed, or inside t
 | `flash_loader`       | Write the one-copy internal FLASH through the JTAG loader   | [docs/modules/flash_loader.md](docs/en/modules/flash_loader.md) |
 | `flash_image`        | Packs a program into the image of a FLASH bank (header, CRC, version), checks the image and sends it over the JTAG UART | [docs/modules/flash_image.md](docs/en/modules/flash_image.md) |
 | `rom_writer`         | JTAG-write a ROM image without reprogramming                | [docs/modules/rom_writer.md](docs/en/modules/rom_writer.md) |
+| `nor_program`        | Writes bank A of the NOR FLASH by a program the host leaves in the SDRAM     | [docs/modules/nor_program.md](docs/en/modules/nor_program.md) |
 | `ram_zero`           | JTAG-zero the whole RAM without reprogramming                | [docs/modules/ram_zero.md](docs/en/modules/ram_zero.md) |
 | `ram_target`         | Where the RAM lives (FPGA instance or SDRAM debug port)      | [docs/modules/ram_target.md](docs/en/modules/ram_target.md) |
 | `ram_load`           | Load files into the SDRAM through the debug port, verify and launch | [docs/modules/ram_load.md](docs/en/modules/ram_load.md) |
@@ -41,7 +42,7 @@ It is designed to run on a workstation with all the tools installed, or inside t
 | `spike_exec`         | Prepares and launches Spike runs: preflight, ELF symbols, command line (shared by `golden_generator` and `spike_run`) | [docs/modules/spike_exec.md](docs/en/modules/spike_exec.md) |
 | `spike_run`          | Runs each compiled test to completion under Spike and reports PASS/FAIL from its HTIF verdict, with no hardware | [docs/modules/spike_run.md](docs/en/modules/spike_run.md) |
 | `orchestrator`       | Composes the above into a full real-hardware test-suite run | [docs/modules/orchestrator.md](docs/en/modules/orchestrator.md) |
-| `sim_runner`         | Drives cocotb/GHDL simulation: the sim-side counterpart to `orchestrator` (needs the `sim` extra) | [docs/modules/sim_runner.md](docs/en/modules/sim_runner.md) |
+| `sim_runner`         | Drives cocotb/GHDL simulation: the sim-side counterpart to `orchestrator` (needs GHDL on `PATH`) | [docs/modules/sim_runner.md](docs/en/modules/sim_runner.md) |
 | `certify`            | Builds and runs the ACT4 architectural certification suite under cocotb/GHDL | [docs/modules/certify.md](docs/en/modules/certify.md) |
 | `vhdl_sort`          | Topologically sort VHDL sources by entity/package dependency, for GHDL `-a` | [docs/modules/vhdl_sort.md](docs/en/modules/vhdl_sort.md) |
 | `memory_map`         | Checks that every hand-written copy of the memory map agrees with the platform YAML | [docs/modules/memory_map.md](docs/en/modules/memory_map.md) |
@@ -50,9 +51,9 @@ It is designed to run on a workstation with all the tools installed, or inside t
 | `sources`            | Prints the ordered list of the files of a target, read from the `provides` manifests of the repositories | [docs/modules/sources.md](docs/en/modules/sources.md) |
 | `asic`               | Writes the top, the `.sdc` and the macro list of the ASIC target and checks the netlist of Yosys | [docs/modules/asic.md](docs/en/modules/asic.md) |
 | `ipxact` | Generates and checks the IP-XACT descriptions (IEEE 1685-2022) of the VHDL blocks: extracts ports and generics with GHDL, writes the `ipxact:component` and validates it against the Accellera schema and the semantic rules of the standard | [docs/modules/ipxact.md](docs/en/modules/ipxact.md) |
-| `vhdl_style`         | Runs the VSG with the configuration and the five local rules of the project (header, libraries, no `component`, `port map` by name, a docstring per declaration) and brings the `vsg-config`, `vsg-rules` and `vhdl-files` subcommands; leaves out `vendor/` and the Quartus IPs | [docs/modules/vhdl_style.md](docs/en/modules/vhdl_style.md) |
+| `vhdl_style`         | Runs the VSG with the configuration and the six local rules of the project (header, libraries, no `component`, `port map` by name, a docstring per declaration and, only with `--full`, the `p_` prefix of processes) and brings the `vsg-config`, `vsg-rules` and `vhdl-files` subcommands; leaves out `vendor/`, the submodules and what `paths.yaml` excludes | [docs/modules/vhdl_style.md](docs/en/modules/vhdl_style.md) |
 | `board_schema`       | Reads and checks the `board.yaml`, the `pins.yaml`, the family and the chip of the board catalog and the new `platform.yaml` fields | [docs/modules/board_schema.md](docs/en/modules/board_schema.md) |
-| `board_check`        | Checks what the platform requires against what the boards offer (rules V1 to V22) | [docs/modules/board_check.md](docs/en/modules/board_check.md) |
+| `board_check`        | Checks what the platform requires against what the boards offer (rules V1 to V25) | [docs/modules/board_check.md](docs/en/modules/board_check.md) |
 | `platform_sync`      | Writes the `config.yaml` of a platform for the project that consumes it, with the submodule folder in front of each of its paths | [docs/modules/platform_sync.md](docs/en/modules/platform_sync.md) |
 | `new_project`        | Creates a project for a board of the catalog: downloads the `Platform` and the four modules, writes the platform from the choices and the board, registers it in the project, generates the files and prints a short help (`riscv-tools new-project`) | [docs/modules/new_project.md](docs/en/modules/new_project.md) |
 | `app_api` | JSON interface of the PlatformApp: `describe`, `base`, `new-project --spec` and `platform show`, `apply` and `check` | [docs/modules/app_api.md](docs/en/modules/app_api.md) |
@@ -101,14 +102,13 @@ uv run riscv-tools --config /path/to/project/config.yaml run --exclude test-a,te
 uv run riscv-tools --config /path/to/project/config.yaml generate-golden \
     build/real/some_test.elf --march rv32im --start 0x10 --end 0x20 --out golden/some_test.json
 
-# Simulation (needs the "sim" extra: cocotb + cocotb-tools, and GHDL on PATH)
-uv sync
+# Simulation (needs GHDL on PATH; cocotb comes with the package)
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit hex
 uv run riscv-tools --config /path/to/project/config.yaml sim
 uv run riscv-tools --config /path/to/project/config.yaml sim --only test-a,test-b
 ```
 
-See `riscv-tools --help` for the full subcommand list (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, and `board generate`).
+See `riscv-tools --help` for the full subcommand list (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` and `board generate|scan|select|lock|doctor`).
 
 ```bash
 # vhdl-sort needs no --config; pure file-content analysis, e.g. wired
@@ -154,8 +154,9 @@ docker build --build-arg TOOLCHAIN_IMAGE=ghcr.io/insper-riscv/ci-elf:sha-<commit
     -t riscv-tools-tests .
 ```
 
-The `tests` workflow builds this image and runs the whole suite on every push
-and pull request.
+The `unit-tests` job of the `ci` workflow builds this image and runs the suite on
+every pull request and push to `main`; it is skipped when the same inputs already
+passed, as in a documentation-only change.
 
 ---
 

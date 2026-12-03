@@ -4,11 +4,11 @@ Identifies the live JTAG connection and runs this package's bundled `.tcl` scrip
 
 ## Identifying a connection: `JtagLink`
 
-A JTAG connection needs two identifiers, and they behave differently over time:
+The fields of a JTAG connection behave differently over time:
 
 | Field | What it is | Stability |
 | :--- | :--- | :--- |
-| `hardware_name` | The `"USB-Blaster [<bus>-<port>]"` cable name | Drifts across reboots/hub renumbering, so it's always live-detected via `detect_jtag_hardware()`, never read from config; it takes the cable whose chain lists the IDCODE of `jtag_device` (PC1 has four cables). The identification of the board, with the USB port as the tie-break, is in [`board`](board.md). |
+| `hardware_name` | The `"USB-Blaster [<bus>-<port>]"` cable name | Drifts across reboots/hub renumbering, so it's always live-detected via `detect_jtag_hardware()`, never read from config; it takes the cable whose chain lists the IDCODE of `jtag_device`. The identification of the board, with the USB port as the tie-break, is in [`board`](board.md). |
 | `device_name` | The target chip's JTAG identity string | Stable across reboots; comes from a project's own config (`quartus.jtag_device`). |
 | `sdram_instance` | The index of the Virtual JTAG instance of the SDRAM debug port | Fixed in the top of the platform (`sld_instance_index`); comes from the config (`quartus.sdram_debug_instance`) and reaches the `sdram_dbg.tcl` script through the environment variable `RV32_SDRAM_DEBUG_INSTANCE`. |
 

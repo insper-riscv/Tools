@@ -27,7 +27,7 @@ An output file with the extension `.bin` receives the bytes, and any other exten
 
 ## 4. Tests
 
-No automated test in this repository. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
+`tests/test_flash_load.py` covers reading a region and the `.bin` and `.mif` output against a model of the board. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
 
 ## 5. Usage
 

@@ -11,7 +11,7 @@ Gera e confere as descrições IP-XACT ([IEEE Std 1685-2022](https://standards.i
 | `riscv-tools --root <repositório> ipxact generate --check` | Não escreve; falha quando um documento versionado difere do que o VHDL gera |
 | `riscv-tools --root <repositório> ipxact check` | Falha quando falta um documento, sobra um, algum difere do VHDL ou o padrão rejeita algum |
 
-Nenhum deles precisa de `--config`. O `generate` e o `check` saem com status 1 diante de qualquer problema e com status 2 quando o repositório não tem manifesto `provides`.
+Nenhum deles precisa de `--config`. Um problema encontrado sai com status 1. Sem manifesto `provides`, o `extract` e o `generate` saem com status 2 e o `check` com 1.
 
 ## 2. Extração do VHDL
 

@@ -4,7 +4,7 @@ Compara um dump de RAM (um `.mif`, uma palavra de 32 bits por linha, veja [`ram_
 
 ## Formato do golden JSON
 
-Um objeto JSON plano que mapeia strings de endereço de byte para valores de byte esperados (0-255), por exemplo `{"0": 18, "1": 52, "2": 86}`. Produzido à mão e versionado no diretório do próprio teste, ou gerado dinamicamente pelo [`golden_generator`](golden_generator.md) ao rodar o teste no Spike.
+Um objeto JSON plano que mapeia endereços de byte relativos à RAM, em hexadecimal, para valores de byte esperados (0-255), por exemplo `{"0x00000010": 18, "0x00000011": 52}`. Uma chave sem `0x` também é lida em hexadecimal. Um teste assembly o versiona na própria pasta; o de um teste C é gerado pelo [`golden_generator`](golden_generator.md) a cada compilação.
 
 ## Configuração
 

@@ -12,7 +12,7 @@ Com `quartus.rom_write_method` igual a `jtag_loader`, a imagem vai para a única
 
 | Chave | Significado |
 | :--- | :--- |
-| `quartus.rom_write_method` | `mem_edit` (padrão) grava cada instância listada pelo In-System Memory Content Editor; `jtag_loader` usa o carregador JTAG da FLASH; `nor_program` grava o chip NOR; `sdram_debug` grava a janela da FLASH na SDRAM. |
+| `quartus.rom_write_method` | `mem_edit` (padrão) grava cada instância listada pelo In-System Memory Content Editor; `jtag_loader` usa o carregador JTAG da FLASH; [`nor_program`](nor_program.md) grava o chip NOR; `sdram_debug` grava a janela da FLASH na SDRAM. |
 | `quartus.rom_mem_names` | Nomes (`INSTANCE_NAME` do IP, por exemplo `[FLASH, FLASH_MEM]`) das instâncias da ROM; o host os converte nos índices da placa uma vez por sessão. Vale mais que `quartus.rom_mem_instances`. |
 | `quartus.rom_mem_instances` | Índice(s) de instância que o In-System Memory Content Editor do Quartus atribui ao(s) tap(s) de debug da ROM, na ordem de declaração no projeto. `[0]` é o caso comum (uma única ROM instanciada primeiro). |
 | `memory.rom_words` | Profundidade da ROM em palavras, específica do projeto. Usada para validar/formatar o `.mif` de um programa antes de escrevê-lo. |

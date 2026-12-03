@@ -123,18 +123,14 @@ An unknown role, a pin the role does not have, a missing required pin and a `chi
 | Field | Rule |
 | :--- | :--- |
 | `board`, `boards` | `auto` or a board name, and the list of boards the platform is built on |
-| `memory.<rom or ram>.backend` | `emulado` or `dispositivo`, required with `external: true` |
-| `memory.<rom or ram>.device` | Only with `dispositivo`, and of the kind of the region (`nor`, `flash-interna`, `serial` for the ROM; `sdram`, `sram` for the RAM) |
-| `memory.<rom or ram>.latency` | `{first, next}`, only with `emulado` |
-| `memory.ram.fetch` | Optional boolean, only with `dispositivo` and `sdram`: the instruction port of the core also reaches the RAM (execution from data), off by default |
-| `memory.rom.sector_bytes` | Power of 2, only in an `emulado` FLASH |
-| `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; `core` is required and `mem` is required with a `dispositivo` backend |
+| `memory.instructions`, `memory.data` | The segment of each memory (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), in the format of section 7 of [memory_map](memory_map.md). `latency` is only valid for the `emulated` type, `sector_bytes` only in an emulated `instructions` and `fetch` only in `data` in the `sdram` |
+| `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; `core` is required and `mem` is required with a `flash`, `sdram` or `sram` memory; `phase_ps` is optional |
 | `console` | `jtag` (default) or `pinos` |
 | `io.<role>` | `{count, need}` with `need` equal to `required` or `optional` |
 | `io.video` | Every field is optional. `width` and `height` (together), `aspect` (`4:3` or `16:9`, quoted or not), `refresh_hz`, `channel_bits` (`4` or `8`), `fb_width` and `fb_height` (together), `pixel_format` (`indexed`, the default, or `direct`), `scale`, `scale_y` (a vertical ratio `NUM/DEN` in lowest terms, such as `12/5`, with `NUM` up to 15 and `DEN` up to 7), `h_front_porch`, `h_back_porch`, `v_front_porch` and `v_back_porch` (integers that replace the porches of the mode; written alone, the other porch of the axis takes what keeps the total, and a sum that changes the total is an error) and `outside_manual`. Writing an empty `io.video`, or listing the `VIDEO` peripheral, asks for the default mode of the board |
 | `top` | Component, or list of components, whose `requires` closure gathers the `needs` for the validator |
 
-The fields of the map (regions, peripherals, profile) are still read and checked by the `memory_map` module.
+The fields of the map (memories, peripherals, core) are read and checked by the `memory_map` module.
 
 ## 5. Checking the catalog
 

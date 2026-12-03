@@ -74,6 +74,16 @@ Entre dois deslocamentos o hospedeiro volta à instrução 1 e lê o status até
 
 O botão de reset da placa reinicia apenas o núcleo. O `HOLD` e o acumulador do CRC só voltam ao valor inicial com a perda do travamento do PLL.
 
+### 3.4. O protocolo `memory-v0.6`
+
+Quem usa o pacote como biblioteca pode abrir a conexão JTAG com `sdram_protocol="memory-v0.6"`, para o mestre de depuração do Memory v0.6, que não tem `INFO`. Nenhuma opção da linha de comando nem chave de configuração o seleciona; o padrão é `capabilities`, sem troca automática.
+
+| Operação | Comportamento |
+| :--- | :--- |
+| Capacidades | Prende o núcleo, confere o bit de status, compara o CRC de uma palavra com o calculado no hospedeiro e restaura o `HOLD`; a sondagem pausa a CPU e pode reiniciar o programa |
+| `HOLD` e CRC | Subcomandos 0 e 1 da operação 7; cada troca do `HOLD` é confirmada |
+| Rajada | Não há; as palavras vão uma a uma, em sessões de até 1024 |
+
 ## 4. Pré-requisitos
 
 - Quartus Prime Lite no `PATH` (`quartus_stp`) e uma placa com USB-Blaster cujo projeto tenha a porta de debug.
@@ -84,24 +94,4 @@ O botão de reset da placa reinicia apenas o núcleo. O `HOLD` e o acumulador do
 
 ---
 
-Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).
-
-## Compatibilidade explícita com Memory v0.6
-
-`JtagLink(..., sdram_protocol="memory-v0.6")` seleciona os comandos implementados
-pelo mestre SDRAM dessa versão: controle 0 para hold, 1 para CRC e 2 para seek.
-O protocolo padrão continua sendo `capabilities`; não há fallback automático.
-
-Como essa interface não possui INFO, o adaptador verifica hold pelo bit de
-status e confere o CRC de uma palavra contra um cálculo independente no host,
-sem escrever na SDRAM. O estado anterior de hold é restaurado após a sondagem.
-Cada transição posterior de hold também é confirmada antes da transferência.
-A sondagem pausa a CPU e pode reiniciar o programa quando libera o reset; ela
-é usada como preparação do carregamento, não como consulta inofensiva durante
-a execução de uma aplicação.
-
-A moldura de rajada é diferente nessa versão, portanto o adaptador usa sessões
-de até 1024 palavras com os comandos de palavra existentes. A imagem de banco
-é validada antes da escrita, tem tamanho limitado pelo cabeçalho e recebe o
-cabeçalho por último. O CRC da imagem completa é conferido na placa. Hardware
-que não confirma hold ou CRC é recusado.
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

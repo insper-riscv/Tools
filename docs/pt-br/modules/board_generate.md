@@ -24,20 +24,20 @@ O `generate_ip.sh` chama o `ip/generate.sh` do `Peripherals` (Platform Designer 
 
 Quando a plataforma pede vídeo (`io.video`), a geração resolve o modo pelo [board_video](board_video.md) e recusa um pedido impossível com a mensagem da regra V20. O plano resolvido fica em `Generated.video`, e a conferência de V21 e V22 roda junto com a do cabimento.
 
-O módulo `project` (`build`) é o único caminho da geração: o `board generate`, o `program` (com a chave `quartus.generate` da configuração) e o orquestrador de testes na placa, antes de reconfigurá-la, escrevem o projeto e o mapa de memória por ele, e nunca por um segundo código.
+A geração tem um só caminho: o `board generate`, o `program` e o `run` (com a chave `quartus.generate` da configuração, antes de reconfigurar a placa) escrevem o projeto e o mapa de memória por ele, e nunca por um segundo código.
 
 ## 3. Uso
 
 ```bash
-uv run riscv-tools --root <espaço de trabalho> board generate \
-    --platform <plataforma>.yaml --board de0-cv --out build \
+uv run riscv-tools --root <espaço de trabalho> --board de0-cv board generate \
+    --platform <plataforma>.yaml --out build \
     --target de0_cv_map --target soc --target Memory/flash_chip
 ```
 
 | Opção | Efeito |
 | :--- | :--- |
-| `--board` (global) | Placa; sem ela vale o campo `board` ou a única entrada de `boards` |
-| `--boards-dir`, `--chips-dir` | Padrões `<raiz>/boards` e `<raiz>/Memory/chips` |
+| `--board` (global, antes de `board generate`) | Placa; sem ela vale o campo `board` ou a única entrada de `boards`. Escrita depois de `generate`, ela é lida como abreviação de `--boards-dir` |
+| `--boards-dir`, `--chips-dir` | Padrões `<raiz>/Platform/boards` (ou `<raiz>/boards`) e `<raiz>/Memory/chips` |
 | `--target` | Componente cujo fecho de fontes entra no `.qsf`; repetível; sem ele vale o campo `top` do `platform.yaml` |
 | `--seed` | Semente do `.qsf`, padrão 5 |
 | `--accept-inferred-pins` | Aceita construir com pino `inferred` |

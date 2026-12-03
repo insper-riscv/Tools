@@ -60,10 +60,12 @@ A tabela de uma família é o ajuste de um dispositivo e de um topo. `calibrate 
 ## 6. Comando
 
 ```bash
-riscv-tools --root <Insper-RISC-V> calibrate run --profiles boards/calibration/profiles/cyclone-v.yaml --raw boards/calibration/raw/cyclone-v [--only id1,id2] [--stop-after map|fit] [--riscv-tools "<comando>"] [--work-dir PASTA] [--lock ARQUIVO] [--keep]
+riscv-tools --root <Insper-RISC-V> calibrate run --profiles boards/calibration/profiles/cyclone-v.yaml --raw boards/calibration/raw/cyclone-v [--only id1,id2] [--stop-after map|fit] [--riscv-tools "<comando>"] [--work-dir PASTA] [--lock ARQUIVO] [--keep] [--quartus-sh PROG]
 riscv-tools --root <Insper-RISC-V> calibrate fit --profiles boards/calibration/profiles/cyclone-v.yaml --raw boards/calibration/raw/cyclone-v --table boards/calibration/cyclone-v.yaml
 riscv-tools --root <Insper-RISC-V> calibrate verify --profiles boards/calibration/profiles/verify-de0-nano.yaml --raw boards/calibration/raw/verify-de0-nano --table boards/calibration/cyclone-iv-e.yaml --output boards/calibration/verification/de0-nano.yaml [--anchor p1_rv32i]
 ```
+
+O `calibrate fit` exige `--table`, e o `verify` exige `--table` e `--output`. O `--quartus-sh` (padrão `quartus_sh`) troca o executável da medida.
 
 ## 7. Testes
 

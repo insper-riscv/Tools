@@ -1,45 +1,77 @@
 # `certify`
 
-Builds and runs the ACT4 (RISC-V Architectural Certification Tests) suite under cocotb/GHDL, validating against the official `riscv-arch-test` suite rather than a project's own hand-picked tests. Never touches real hardware: ACT4 tests have no golden JSON of their own and signal completion via HTIF `tohost`.
+Builds and runs the ACT4 (RISC-V Architectural Certification Tests) suite, the official `riscv-arch-test`, instead of a project's own hand-picked tests. The ACT4 ELFs check themselves, without golden JSON, and signal completion through the HTIF `tohost`. `certify` runs them under cocotb/GHDL and `certify-board` on the board.
 
-Two stages, owned by different tools:
+## 1. Stages of `certify`
 
-1. `build_elfs` shells out to ACT4's own `make` (in the vendored `vendor/riscv-arch-test`) to compile self-checking ELFs for a project's own ACT4 target. ACT4 owns test generation/compilation entirely; the consuming project only supplies DUT-specific config (target config YAML, UDB YAML, macros header, linker script).
-2. `run_suite` converts each built ELF the same way [`compiler`](compiler.md) converts a project's own tests (`objcopy` to raw `.bin`, then [`bin_to_image`](bin_to_image.md) to `.hex`), then drives it through the same cocotb/GHDL toplevel [`sim_runner`](sim_runner.md) uses for the regular suite, reusing `sim.vhdl_sources`/`sim.toplevel`/`sim.ghdl_std` from `config.yaml` directly. Only `test_module` differs, since it is the ACT4 one, which reads `tohost` the way the ACT4 model writes it.
+1. ACT4's own `make` (in `act.vendor_dir`) builds the ELFs of the project's target. The project only supplies the DUT configuration (target YAML, UDB YAML, macros header, linker script).
+2. Each ELF is split by address into the images of the table below (`.hex`, one word per line) and runs on the `sim.toplevel` toplevel, with `sim.vhdl_sources` (or `sim.targets`) and `sim.ghdl_std`.
 
-Needs a RISC-V GCC on `PATH` for ACT4's own build (the `compile_exe` in the ACT4 target's `test_config.yaml`) and `toolchain.objcopy` for the second stage. No Spike is involved.
+| Keys set | Platform | Images (names used in the generics) | Test module of the project |
+| :--- | :--- | :--- | :--- |
+| `act.ram_base` and `act.boot_memory_bytes` | Code below the RAM | `{boot_hex_path}`, `{hex_path}`, `{ram_hex_path}` | `tools.riscv_build.act.sim.test_act` |
+| `act.sdram_base` | Everything in the SDRAM | `{boot_hex_path}`, `{sdram_hex_path}`, `{hex_path}` (same as the boot one) | `tools.riscv_build.act.sim.test_act_sdram` |
+| `act.flash_base` and `act.sdram_base` | Code in the FLASH, data in the SDRAM | `{boot_hex_path}`, `{hex_path}`, `{sdram_hex_path}` | `tools.riscv_build.act.sim.test_act_sdram` |
 
-## Configuration
+The test module names are fixed, and the project supplies them. The generics come from `sim.parameters` with `act.sim_parameters` on top, and accept only the image names of the row in use.
+
+## 2. On the board (`certify-board`)
+
+The board must already be programmed with the SDRAM platform, with the core parked. For each ELF the host zeroes the SDRAM region, loads the ELF through the debug port, restarts the core through `fromhost` and waits for `tohost`. With `act.flash_base` the code goes to the FLASH storage and the data to the SDRAM. Without it, the FLASH receives once a jump to `act.sdram_base`.
+
+| Option | Effect |
+| :--- | :--- |
+| `--only A,B` | Runs only the named ELFs |
+| `--extensions LIST` | Replaces `act.extensions` (also valid in `certify`) |
+| `--build-only` | Builds the ELFs and stops, with no board |
+| `--skip-build` | Uses the ELFs of an earlier build |
+
+## 3. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
-| `act.vendor_dir` | Path to the vendored ACT4 framework itself (default `vendor/riscv-arch-test`). |
-| `act.target_config` | The project's own ACT4 target config file. No default. |
-| `act.extensions` | Comma-separated extension list forwarded to ACT4's own `make ... EXTENSIONS=` (default `"I,M"`). |
-| `act.jobs` | `make`'s own parallelism (default `0`, ACT4's own auto-detect). |
-| `act.sim_parameters` | Merged on top of `sim.parameters`; only needed to override something ACT4's own, typically larger images need sized differently than the project's real-hardware budget (e.g. `rom_addr_width`/`ram_addr_width`). Empty by default. |
-| `act.flash_base` | First address of the FLASH, when the code of the ELF sits in it and the data in the SDRAM (the platform with the FLASH behind the caches). The FLASH image starts there, the SDRAM one at `act.sdram_base`, and the boot memory only jumps to the FLASH. No default. |
-| `act.flash_bank` and `act.flash_entry` | For a platform whose boot memory runs only a bank with a valid header (`flash.banks`): the bank name and the address the code of the ELF is linked at, after the header page and the payload. The FLASH image becomes the header, a two-instruction payload that jumps to the entry, and the code. Board only. |
-| `act.flash_words` | Words of the FLASH storage in the FPGA: an ELF with larger code is reported, not run. Used only on the board. |
-| `act.ram_tests` | Names of the ELFs that rewrite their own code and so run from a variant of the target, with the body of the test in the RAM (empty by default). The report has one entry per test. |
-| `act.ram_target_config` | The `test_config.yaml` of the variant, whose linker script puts the body of the test in writable memory. Required with `act.ram_tests`. |
-| `act.ram_extensions` | Extensions that the variant builds; those of `act.extensions` when empty. |
+| `act.vendor_dir` | Vendored ACT4 framework (default `vendor/riscv-arch-test`). |
+| `act.target_config` | The `test_config.yaml` of the project's ACT4 target. Required. |
+| `act.extensions` | Extensions forwarded to `make ... EXTENSIONS=` (default `"I,M"`). |
+| `act.jobs` | Parallelism of `make` (default `0`, ACT4's auto-detect). |
+| `act.sim_parameters` | Merged over `sim.parameters`, for example for larger memories (`rom_addr_width`). Empty by default. |
+| `act.ram_base`, `act.boot_memory_bytes` | First address of the RAM and size of the boot memory. Required without `act.sdram_base`. |
+| `act.sdram_base` | First address of the SDRAM, 4 KiB aligned. Required by `certify-board` and with `act.flash_base`. |
+| `act.flash_base` | First address of the FLASH, when the code sits in it. |
+| `act.sdram_region_bytes` | Board: SDRAM bytes zeroed before each ELF (default `0x100000`). |
+| `act.board_timeout_s` | Board: seconds to wait per ELF (default `30`). |
+| `act.board_display` | Board: shows `AC` and the ELF number on the display and keeps the first red LED lit after a failure (default `false`). |
+| `act.flash_words` | Board: words of the FLASH storage, required with `act.flash_base`; an ELF with larger code is an error. |
+| `act.flash_bank`, `act.flash_entry` | Board: for a boot memory that only runs a valid bank (`flash.banks`), the bank name and the address the code is linked at. |
+| `act.ram_tests` | ELFs that rewrite their own code and come from a variant of the target, with the body of the test in the RAM (empty by default). |
+| `act.ram_target_config` | The `test_config.yaml` of the variant. Required with `act.ram_tests`. |
+| `act.ram_extensions` | Extensions of the variant; empty means `act.extensions`. |
 
-## Prerequisites
+`certify-board` also uses `memory.ram_base`, `memory.fromhost_addr` and the `quartus` keys of the writing and of the RAM.
 
-- The RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/GCC_SETUP.md`, for ACT4's own build.
-- The `sim` extra (`uv sync`) and GHDL on `PATH`.
-- ACT4's Ruby, Bundler and UDB toolchain, and the ACT4 checkout the `act.vendor_dir` key points at.
+## 4. Prerequisites
 
-## Tests
+- The RISC-V GCC toolchain on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/GCC_SETUP.md`.
+- GHDL on `PATH` (cocotb is already a dependency of the package).
+- ACT4's Ruby, Bundler and UDB toolchain and the checkout `act.vendor_dir` points at.
+- For `certify-board`, Quartus and the board.
 
-No automated test in this repository. A consuming project's certification workflow runs it.
+## 5. Tests
 
-## Usage
+| Test | What it checks |
+| :--- | :--- |
+| `tests/test_certify_images.py` | The images and the jump of the boot memory |
+| `tests/test_certify_suite_elfs.py` | The choice between the target ELFs and the variant ones |
+| `tests/test_certify_board.py` | The jump in the FLASH, the bank image, the display and the write method |
+
+No test runs ACT4 itself.
+
+## 6. Usage
 
 ```bash
-uv sync
 uv run riscv-tools --config /path/to/project/config.yaml certify
+uv run riscv-tools --config /path/to/project/config.yaml certify-board --build-only
+uv run riscv-tools --config /path/to/project/config.yaml certify-board --skip-build
 ```
 
 ---

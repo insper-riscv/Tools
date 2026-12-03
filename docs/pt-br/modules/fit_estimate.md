@@ -59,7 +59,7 @@ Cada kind externo da plataforma (seção 9.6 de [memory_map](memory_map.md)) som
 riscv-tools --root . check-fit --reports <pasta com *.fit.summary> --board boards/<placa>/board.yaml
 ```
 
-Lista todos os recursos que passam da capacidade e sai com status 1 quando há erro.
+Lista todos os recursos que passam da capacidade, sai com status 1 quando há erro e com status 2 quando os relatórios ou a placa não podem ser lidos.
 
 ## 6. Testes
 

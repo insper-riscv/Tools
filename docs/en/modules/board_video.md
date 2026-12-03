@@ -76,7 +76,16 @@ The `video` peripheral of the generated top receives the generics of the entity,
 
 ## 5. Pixel clock
 
-When an external peripheral with the pixel clock port (`video`, `hdmi` or `hdmi_tmds`) is in `peripherals`, the `board_generate` resolves the video and asks the PLL for the `pixel` output, with the frequency of the mode. The top declares the `clk_pixel` signal and wires the `i_pixel_clk` of the entities, and the `.sdc` treats the pixel as its own domain.
+When an external peripheral with the pixel clock port (`video`, `hdmi` or `hdmi_tmds`) is in `peripherals`, `board_generate` resolves the video and asks the PLL for the `pixel` output, with the frequency of the mode. A platform with that peripheral and no `io.video` takes the default mode of the board, if it has `io.video`. The frequency has two sources, the resolved mode and the `pixel_clock_khz` written in the peripheral. If both exist and differ, the generation fails; if only the field exists, it holds. The top declares the `clk_pixel` signal and wires the `i_pixel_clk` of the entities, and the `.sdc` treats the pixel as its own domain. A clock that the PLL cannot make together with the other clocks of the platform fails with the message of the [pll_generator](pll_generator.md) calculation.
+
+The table lists the video outputs of the Terasic boards and the modes each one offers.
+
+| Board | Output | Modes of the board |
+| :--- | :--- | :--- |
+| DE0-CV | VGA | 640x480 |
+| DE10-Lite | VGA | 640x480 |
+| DE2-115 | VGA (ADV7123) | 640x480 to 1280x1024 |
+| DE10-Nano | HDMI (ADV7513) | 640x480 to 1920x1080 |
 
 ## 6. Tests
 

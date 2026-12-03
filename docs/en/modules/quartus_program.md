@@ -53,7 +53,7 @@ The `.mif` is required only when the board is programmed. With `--compile-only` 
 | :--- | :--- |
 | `tests/test_program_options.py` | `compile.tcl` records the same calls as `de0-cv_synth.tcl`, the compile-and-program chain, `program_only` against `de0-cv_program.sh` and `cmd_program` with the new options |
 
-The old scripts stay as test fixtures (`tests/fixtures/multifpga/handwritten/`), run under `tclsh` with the Quartus commands replaced by recorders.
+The scripts that `compile.tcl` replaces are test fixtures (`tests/fixtures/multifpga/handwritten/`), run under `tclsh` with the Quartus commands replaced by recorders.
 
 ## 6. Usage
 

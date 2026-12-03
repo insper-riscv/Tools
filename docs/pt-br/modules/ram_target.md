@@ -19,4 +19,4 @@ Uma RAM de 64 MB não cabe num dump inteiro por JTAG, e o golden só confere pou
 
 ---
 
-Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

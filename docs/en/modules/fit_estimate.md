@@ -59,7 +59,7 @@ Each external kind of the platform (section 9.6 of [memory_map](memory_map.md)) 
 riscv-tools --root . check-fit --reports <folder with *.fit.summary> --board boards/<board>/board.yaml
 ```
 
-Lists every resource over the capacity and exits with status 1 when there is an error.
+Lists every resource over the capacity, exits with status 1 when there is an error and with status 2 when the reports or the board cannot be read.
 
 ## 6. Tests
 
