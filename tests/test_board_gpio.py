@@ -105,3 +105,115 @@ def test_disjoint_banks_share_one_physical_port_without_duplicate_ports() -> (
     check_in("motor_gpio_inst", body)
     check_in("second_gpio_inst", body)
     check_in("ext_we(SECOND_EXT_POS)", body)
+
+
+def _loose_pins() -> TopSpec:
+    """Build a role of scalar pins, one indexed and one input only."""
+    inputs = inputs_of("de0-cv")
+    item: dict[str, Any] = {
+        "name": "PEX",
+        "kind": "gpio",
+        "roles": ["gpio"],
+        "base": 0x80001000,
+        "size": 64,
+        "groups": [[0, 1, 2]],
+    }
+    names = ["bMKR_D[12]", "bPEX_PIN6", "iPEX_PIN11"]
+    role = {"signals": names[0], "groups": names, "bidirectional": True}
+    signals = dict(inputs.signals)
+    for i, name in enumerate(names):
+        signals[name] = replace(
+            signals[f"SW[{i}]"],
+            name=name,
+            direction="in" if name.startswith("i") else "inout",
+        )
+    inputs = replace(
+        inputs,
+        board={**inputs.board, "io": {**inputs.board["io"], "gpio": role}},
+        signals=signals,
+        platform={
+            **inputs.platform,
+            "peripherals": [*inputs.platform["peripherals"], item],
+        },
+    )
+    ports = build_ports(inputs).ports
+    return TopSpec(
+        inputs.platform, clock_plan(inputs), ports, "pll", "top", {}
+    )
+
+
+def test_scalar_and_input_only_pins_join_the_bank() -> None:
+    """Scalar ports connect bit by bit and input pins are only read."""
+    spec = _loose_pins()
+    found = {p.name: p.direction for p in spec.ports if p.role == "gpio"}
+    check_equal(
+        found,
+        {"bMKR_D_12": "inout", "bPEX_PIN6": "inout", "iPEX_PIN11": "in"},
+    )
+    top = external_top(spec)
+    body = "\n".join(top.body)
+    check_in("io_gpio_pins(0) => bMKR_D_12", body)
+    check_in("io_gpio_pins(2) => pex_ipex_pin11_pad", body)
+    check_in("pex_ipex_pin11_pad <= iPEX_PIN11;", body)
+    check_in('pin_dirs => "010000"', body)
+    check_in("signal pex_ipex_pin11_pad : std_logic;", "\n".join(top.signals))
+
+
+def _shared_pin(groups: list[list[int]]) -> TopSpec:
+    """Build a four-pin role whose pin 2 is the clock of a PS/2 port."""
+    spec_inputs = inputs_of("de0-cv")
+    signals = dict(spec_inputs.signals)
+    for i in range(4):
+        signals[f"GPIO_0[{i}]"] = replace(
+            signals[f"SW[{i}]"], name=f"GPIO_0[{i}]", direction="inout"
+        )
+    signals["KBD_DAT"] = replace(signals["SW[4]"], name="KBD_DAT")
+    role = {
+        "signals": "GPIO_0[3:0]",
+        "groups": ["GPIO_0[3:0]"],
+        "bidirectional": True,
+    }
+    items: list[dict[str, Any]] = [
+        {
+            "name": "BANK",
+            "kind": "gpio",
+            "roles": ["gpio"],
+            "base": 0x80001000,
+            "size": 64,
+            "groups": groups,
+        },
+        {"name": "KBD", "kind": "ps2", "base": 0x80007000, "size": 16},
+    ]
+    inputs = replace(
+        spec_inputs,
+        board={
+            **spec_inputs.board,
+            "io": {**spec_inputs.board["io"], "gpio": role},
+            "buses": {
+                "ps2": [{"pins": {"clk": "GPIO_0[2]", "dat": "KBD_DAT"}}]
+            },
+        },
+        signals=signals,
+        platform={
+            **spec_inputs.platform,
+            "peripherals": [*spec_inputs.platform["peripherals"], *items],
+        },
+    )
+    ports = build_ports(inputs).ports
+    return TopSpec(
+        inputs.platform, clock_plan(inputs), ports, "pll", "top", {}
+    )
+
+
+def test_a_pin_of_a_peripheral_leaves_the_bank() -> None:
+    """The bank keeps its numbering and does not drive that pin."""
+    spec = _shared_pin([[0, 1], [3]])
+    held = {p.name: p.alias for p in spec.ports if p.role == "gpio"}
+    check_equal(held["GPIO_0_2"], "open")
+    check_equal(held["GPIO_0_3"], "")
+    body = "\n".join(external_top(spec).body)
+    check_in("io_gpio_pins(3) => GPIO_0_3", body)
+    check_in("io_gpio_pins(2) => bank_gpio_0_2_pad", body)
+    check_in('pin_dirs => "00010000"', body)
+    with pytest.raises(InputError, match="used by an external peripheral"):
+        external_top(_shared_pin([[0, 1, 2]]))
