@@ -6,7 +6,7 @@ from typing import Any, cast
 
 import pytest
 import yaml
-from new_project_support import CHIP
+from new_project_support import CHIP, write_platform_data
 from support import (
     check,
     check_equal,
@@ -98,6 +98,7 @@ def _workspace(root: Path) -> Path:
         "    sources: [boot_memory.vhd]\n",
     )
     _write(root / "Memory/boot_memory.vhd", "entity boot_memory is end;\n")
+    write_platform_data(root, "de0-cv")
     return root
 
 
@@ -209,6 +210,10 @@ def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
         (root / created.folder / "config.yaml").read_text()
     )
     check_equal(config["extends"], "../../../Platform/config/sdram.yaml")
+    check_equal(
+        config["paths"]["sources"],
+        ["Platform/runtime/_exit.c", "Platform/runtime/jtag/stdio.c"],
+    )
 
 
 def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
@@ -224,6 +229,44 @@ def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
         check_in(name, data["core"]["extensions"])
     check_equal(data["interrupts"]["sources"][0]["name"], "UART_JTAG")
     check_equal(list(data["peripherals"]), ["UART", "CLINT", "PLIC"])
+
+
+def test_the_console_on_pins_takes_its_stdio(tmp_path: Path) -> None:
+    """The console picks the `stdio` and the source of the PLIC."""
+    root = _workspace(tmp_path)
+    board = root / "Platform/boards/de0-cv/board.yaml"
+    board.write_text(
+        board.read_text().replace(
+            "default: jtag",
+            "default: jtag\n  uart: {rx: GPIO_0, tx: GPIO_1}",
+        )
+    )
+    spec = ProjectSpec(
+        name="pins",
+        board="de0-cv",
+        console="pinos",
+        peripherals=("clint", "plic"),
+    )
+    folder = create_platform(root, spec).folder
+    data = _platform(root, folder)
+    check_equal(data["console"], "pinos")
+    check_equal(data["interrupts"]["sources"][0], {"name": "UART", "id": 1})
+    config = yaml.safe_load((root / folder / "config.yaml").read_text())
+    check_in("Platform/runtime/pinos/stdio.c", config["paths"]["sources"])
+
+
+@pytest.mark.parametrize(
+    ("console", "message"),
+    [("pinos", "no UART on pins"), ("serial", "unknown console")],
+)
+def test_a_console_the_board_cannot_have_is_refused(
+    tmp_path: Path, console: str, message: str
+) -> None:
+    """The DE0-CV has no UART on pins."""
+    root = _workspace(tmp_path)
+    spec = ProjectSpec(name="x", board="de0-cv", console=console)
+    with pytest.raises(ValueError, match=message):
+        create_platform(root, spec)
 
 
 def test_a_core_without_csrs_has_no_interrupts(tmp_path: Path) -> None:
