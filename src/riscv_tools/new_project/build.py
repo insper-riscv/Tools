@@ -8,7 +8,9 @@ from pathlib import Path
 
 from riscv_tools.board_generate.core import GenerateRequest, generate
 from riscv_tools.board_schema import Board, Catalog
+from riscv_tools.new_project.asic_design import load_design
 from riscv_tools.new_project.config_text import (
+    asic_config_text,
     boot_memory_text,
     config_text,
     simulation_config_text,
@@ -29,6 +31,8 @@ from riscv_tools.new_project.register import (
 )
 from riscv_tools.new_project.requires import top_requires
 from riscv_tools.new_project.spec import (
+    ASIC,
+    FPGA,
     SIMULATION,
     ChoiceError,
     ProjectSpec,
@@ -39,6 +43,7 @@ from riscv_tools.new_project.target_data import (
     load_target,
 )
 from riscv_tools.profiles import expand, load_spec
+from riscv_tools.top_generator.asic import render_asic_top
 
 MATRIX = "Core/profiles/matrix.yaml"
 SOC = "Platform/soc"
@@ -63,6 +68,12 @@ class Created:
     def platform(self) -> Path:
         """The `platform.yaml` of the new platform."""
         return self.folder / "platform.yaml"
+
+
+def _offerer(spec: ProjectSpec) -> str:
+    """Name who offers the peripherals of a project."""
+    named = {SIMULATION: "the simulation", ASIC: "asic"}
+    return named.get(spec.target, f"board {spec.board}")
 
 
 def _checked(
@@ -96,14 +107,11 @@ def _checked(
         raise
     except ValueError as error:
         raise ChoiceError("invalid_spec", str(error)) from error
-    board = (
-        None if spec.target == SIMULATION else catalog.load_board(spec.board)
-    )
+    board = catalog.load_board(spec.board) if spec.target == FPGA else None
     target = load_target(workspace, spec.target)
     offers = offered(board, target)
-    what = f"board {spec.board}" if board else "the simulation"
     try:
-        check_offered(spec.peripherals, offers, what)
+        check_offered(spec.peripherals, offers, _offerer(spec))
     except ValueError as error:
         raise ChoiceError("invalid_spec", str(error)) from error
     memories = target.memories if board is None else None
@@ -134,6 +142,15 @@ def _program_files(
         return {
             "config.yaml": config,
             "runtime/boot_memory.S": boot_memory_text(name),
+        }
+    if choices.spec.target == ASIC:
+        clocks = {
+            role: (clock.mhz, clock.phase_ps or 0)
+            for role, clock in choices.target.clocks.items()
+        }
+        return {
+            "config.yaml": asic_config_text(layout, choices.console, clocks),
+            "runtime/boot_memory.S": boot_memory_text(name, banks=False),
         }
     parameters = tuple(
         entry.parameter
@@ -185,7 +202,8 @@ def _components(
     """Derive the components of a platform from its rendered top.
 
     A simulation has only the packages: its top is the one of the
-    `Platform`.
+    `Platform`. The top of an ASIC project is a file of the platform
+    folder.
 
     Parameters
     ----------
@@ -210,6 +228,8 @@ def _components(
     )
     if spec.target == SIMULATION:
         return (packages,)
+    if spec.target == ASIC:
+        return (packages, _asic_component(workspace, layout))
     rendered = generate(
         GenerateRequest(
             workspace / layout.folder / "platform.yaml",
@@ -225,6 +245,20 @@ def _components(
             layout.board_component,
             top_requires(workspace, rendered.files, own),
         ),
+    )
+
+
+def _asic_component(workspace: Path, layout: Layout) -> NewComponent:
+    """List the component of the top of an ASIC platform."""
+    design = load_design(
+        workspace, workspace / layout.folder / "platform.yaml"
+    )
+    text = render_asic_top(design.top)
+    own = (SOC, layout.map_component)
+    return NewComponent(
+        f"{snake(layout.slug)}_asic",
+        top_requires(workspace, {f"{design.top.entity}.vhd": text}, own),
+        (f"{layout.folder}/{design.top.entity}.vhd",),
     )
 
 
@@ -252,7 +286,7 @@ def create_platform(workspace: Path, spec: ProjectSpec) -> Created:
         If the platform already exists.
     """
     board, choices = _checked(workspace, spec)
-    family = SIMULATION if board is None else board.family
+    family = spec.target if board is None else board.family
     layout = Layout(family, spec.name)
     if (workspace / layout.folder).exists():
         raise FileExistsError(
@@ -291,8 +325,8 @@ def generation_steps(
     created : Created
         The new platform.
     board : str
-        The board of the project; empty for a simulation, which has no
-        Quartus project.
+        The board of the project; empty for a target without one, which
+        has no Quartus project.
 
     Returns
     -------
@@ -317,6 +351,14 @@ def generation_steps(
             [*tool, "check-memory-map", "--platform", platform],
         ),
     ]
+    if created.folder.parent.name == ASIC:
+        return [
+            *steps,
+            (
+                "ASIC files",
+                [*tool, "asic", "generate", "--platform", platform],
+            ),
+        ]
     if not board:
         return steps
     return [

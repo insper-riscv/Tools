@@ -56,7 +56,23 @@ def _interrupt_generics(spec: TopSpec) -> list[str]:
 
 
 def soc_generics(spec: TopSpec) -> list[str]:
-    """Monta os generics do SoC.
+    """Monta os generics do SoC de um topo de placa.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+
+    Returns
+    -------
+    list of str
+        As associações de generic.
+    """
+    return core_generics(spec) + _role_generics(spec)
+
+
+def core_generics(spec: TopSpec) -> list[str]:
+    """Monta os generics do SoC que não dependem dos pinos.
 
     As extensões de ISA não são generics do SoC; ele as lê do
     `config_pkg` da plataforma.
@@ -91,7 +107,7 @@ def soc_generics(spec: TopSpec) -> list[str]:
     generics += _dcache_generics(spec)
     if "zihpm" in str(spec.platform.get("profile", "")).lower():
         generics += ["hpm_counters => HPM_COUNTERS", "hpm_width => HPM_WIDTH"]
-    return generics + _timing_generics(spec) + _role_generics(spec)
+    return generics + _timing_generics(spec)
 
 
 def _dcache_generics(spec: TopSpec) -> list[str]:

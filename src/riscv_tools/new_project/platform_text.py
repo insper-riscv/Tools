@@ -17,7 +17,12 @@ from riscv_tools.new_project.layout import (
 )
 from riscv_tools.new_project.naming import snake
 from riscv_tools.new_project.offered import Offer, block_text
-from riscv_tools.new_project.spec import SIMULATION, ProjectSpec
+from riscv_tools.new_project.spec import (
+    ASIC,
+    FPGA,
+    SIMULATION,
+    ProjectSpec,
+)
 from riscv_tools.new_project.target_data import (
     SIM_KIND,
     BoardDefaults,
@@ -313,7 +318,7 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     )
     if not spec.software:
         return f"generate:\n{vhdl}"
-    simulated = spec.target == SIMULATION
+    boardless = spec.target != FPGA
     runtime = f"{folder}/runtime"
     specs = "rom: {rom}, ram: RAM, ram_limit: stdout}}"
     banks = "".join(
@@ -324,7 +329,7 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     )
     banked = (
         ""
-        if simulated
+        if boardless
         else f"  bank_specs:\n{banks}"
         f"  banks_h: {{path: {runtime}/flash_banks.h}}\n"
     )
@@ -338,7 +343,7 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
         f"  runtime: {{path: {runtime}/memory_map.h, ram: RAM}}\n"
         f"{vhdl}"
         "config:\n  rom: FLASH\n  ram: RAM\n"
-        f"  addr_widths: [{'' if simulated else 'boot_memory'}]\n"
+        f"  addr_widths: [{'' if boardless else 'boot_memory'}]\n"
     )
 
 
@@ -380,6 +385,31 @@ def _simulated_memory(choices: Choices) -> str:
     )
 
 
+def _asic_pins(choices: Choices) -> str:
+    """Write the `asic` section: the width of each role with pins."""
+    listed = [
+        (name, choices.target.peripherals[name].width)
+        for name in ("sw", "key", "display")
+        if name in choices.target.peripherals
+    ]
+    roles = {"sw": "switches", "key": "keys", "display": "display"}
+    return "asic:\n" + "".join(
+        f"  {roles[name]}: {width}\n" for name, width in listed if width
+    )
+
+
+def _boardless_parts(choices: Choices) -> tuple[str, str]:
+    """Write the memories and the clocks of a target without a board."""
+    clocks = f"console: {choices.console}\n"
+    if choices.spec.target == ASIC:
+        listed = "".join(
+            _clock(name, clock)
+            for name, clock in choices.target.clocks.items()
+        )
+        clocks = f"clocks:\n{listed}{clocks}{_asic_pins(choices)}"
+    return _simulated_memory(choices), clocks
+
+
 def platform_text(choices: Choices, layout: Layout) -> str:
     """Write the platform file of a new project.
 
@@ -400,10 +430,9 @@ def platform_text(choices: Choices, layout: Layout) -> str:
         f"# Platform {spec.display} ({spec.name}), {CREATED_MARK}.\n"
         "# Edit this file and run `riscv-tools generate-memory-map` again.\n"
     )
-    if spec.target == SIMULATION:
-        first = f"platform: {spec.name}\ntarget: {SIMULATION}\n"
-        memory = _simulated_memory(choices)
-        clocks = f"console: {choices.console}\n"
+    if spec.target in (SIMULATION, ASIC):
+        first = f"platform: {spec.name}\ntarget: {spec.target}\n"
+        memory, clocks = _boardless_parts(choices)
     else:
         first = (
             f"platform: {spec.name}\nboard: auto\n"

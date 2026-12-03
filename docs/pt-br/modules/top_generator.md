@@ -49,6 +49,10 @@ A memória de instruções é uma escolha da plataforma entre quatro opções qu
 | c | `sdram` | `true` | Janela do chip de SDRAM desta seção |
 | d | `flash` | `true` | `nor_flash_ctrl`, o chip NOR da placa |
 
+### 2.2. O topo ASIC
+
+Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
+
 ## 3. O que o topo não liga
 
 Um backend sem entidade (`flash-interna` e `serial`) não gera instância: o topo avisa e deixa a região parada. O SoC não exporta o papel de LEDs: os pinos de LED ficam no nível apagado, menos o primeiro, que acende com a bandeira de falha que o hospedeiro grava no display (nó Virtual JTAG de índice 2). O texto de cada backend fica em `templates/`, com os nomes e as portas reais das entidades do Memory.

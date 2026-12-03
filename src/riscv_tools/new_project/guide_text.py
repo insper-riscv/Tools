@@ -108,6 +108,26 @@ Next steps (in the project folder, on the computer with Quartus)
 
 
 # Os próximos passos de um projeto simulado, no lugar dos da placa.
+_ASIC = {
+    "pt": (
+        "Próximos passos",
+        """Próximos passos (na pasta {repo}; um programa fica em
+tests/c/<nome>/src.c)
+  riscv-tools --root . asic check --platform {folder}/platform.yaml
+  riscv-tools --config {folder}/config.yaml compile --emit mif
+  riscv-tools --config {folder}/config.yaml sim
+""",
+    ),
+    "en": (
+        "Next steps",
+        """Next steps (in the folder {repo}; a program lives in
+tests/c/<name>/src.c)
+  riscv-tools --root . asic check --platform {folder}/platform.yaml
+  riscv-tools --config {folder}/config.yaml compile --emit mif
+  riscv-tools --config {folder}/config.yaml sim
+""",
+    ),
+}
 _SIMULATION = {
     "pt": (
         "Próximos passos",
@@ -261,9 +281,11 @@ def render_help(language: str, summary: Summary) -> str:
         memories=_memories(platform),
         peripherals=_peripherals(platform),
     )
-    if platform.get("target") != "simulation":
+    by_target = {"simulation": _SIMULATION, "asic": _ASIC}
+    target = str(platform.get("target"))
+    if target not in by_target:
         return text
-    heading, steps = _SIMULATION["pt" if language == "pt" else "en"]
+    heading, steps = by_target[target]["pt" if language == "pt" else "en"]
     return text[: text.index(heading)] + steps.format(
         repo=summary.repo, folder=summary.folder
     )

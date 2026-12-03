@@ -24,6 +24,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 | `platform show --platform FILE` | The platform document, its revision and what it resolves to |
 | `platform check --platform FILE` | Map, board rules and the board top rendered in memory |
 | `platform apply --platform FILE --changes FILE [--dry-run] [--generate]` | Changes the platform keeping its comments |
+| `asic generate\|check --platform FILE` | The files and the netlist check of an ASIC platform ([asic.md](asic.md)) |
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
 
