@@ -267,14 +267,14 @@ Uma plataforma com as interrupções de máquina liga a extensão `Interrupts` e
 ```yaml
 core: {type: 32, base: I, extensions: [Zicsr, Interrupts]}
 peripherals:
-  - {name: CLINT,   base: 0xE0000000, size: 64K}
-  - {name: EXT_IRQ, base: 0xF0000000, size: 16}
+  CLINT:   {base: 0xE0000000, size: 64K}
+  EXT_IRQ: {base: 0xF0000000, size: 16}
 interrupts:
   clock_hz: 50000000   # relógio do domínio do núcleo e do CLINT
   mtime_hz: 1000000    # taxa com que o mtime do CLINT conta
 ```
 
-O `mtime` do CLINT é um contador próprio, ajustado por `mtime_hz`, e é independente do CSR `time` da Zicntr, que o núcleo atende. Com `clocks.core` na plataforma o `clock_hz` é omitido e vale o relógio do núcleo arredondado para um número inteiro de ciclos por incremento; escrito, ele precisa ser esse valor. O `clock_hz` precisa ser múltiplo de `mtime_hz`, o perfil precisa ligar `has_interrupts`, e a lista `peripherals` precisa ter o `CLINT`; a ausência de qualquer um deles é um erro antes de gerar e no `check-memory-map`.
+O `mtime` do CLINT é um contador próprio, ajustado por `mtime_hz`, e é independente do CSR `time` da Zicntr, que o núcleo atende. Com `clocks.core` na plataforma o `clock_hz` é omitido e vale o relógio do núcleo arredondado para um número inteiro de ciclos por incremento; escrito, ele precisa ser esse valor. O `clock_hz` precisa ser múltiplo de `mtime_hz`, o núcleo precisa ter `Interrupts`, e `peripherals` precisa ter o `CLINT`; a ausência de qualquer um deles é um erro antes de gerar e no `check-memory-map`.
 
 | Saída | Constantes |
 | :--- | :--- |
@@ -289,7 +289,7 @@ Uma plataforma com PLIC o lista em `peripherals` com um `size` (a janela que ele
 
 ```yaml
 peripherals:
-  - {name: PLIC, base: 0xF0000000, size: 4M}
+  PLIC: {base: 0xF0000000, size: 4M}
 interrupts:
   plic: {priority_bits: 3}
   sources:                 # identificadores das linhas ligadas ao PLIC
@@ -394,7 +394,7 @@ memory:
 | `fetch` | booleano | Só em `data` com `type: sdram`: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false` |
 | `latency` | `first` e `next` | Só na memória `emulated`: ciclos do primeiro acesso e dos seguintes |
 | `sector_bytes` | potência de dois | Setor de apagamento da FLASH emulada |
-| `cache` | `size_bits` | Presente: existe a cache do segmento (de instruções em `instructions`, de dados em `data`); `size_bits` é potência de dois de pelo menos 256 |
+| `cache` | `size_bits` e, só em `data`, `write_buffer`, `scratch_kib` e `scratch_base` | Presente: existe a cache do segmento (de instruções em `instructions`, de dados em `data`); `size_bits` é potência de dois de pelo menos 256. `write_buffer` é a fila de escrita em palavras (0 a 16), e `scratch_kib` e `scratch_base` dão o tamanho em KiB e o endereço de uma memória interna da cache de dados, passados ao SoC pelo topo gerado |
 
 As chaves antigas são recusadas com a migração: a lista `regions` (`BOOT_MEMORY`, `FLASH` e `RAM` viram `boot`, `instructions` e `data`, e `kind` e `exec` deixam de existir), `memory.rom` e `memory.ram` (viram os segmentos, com `external` virando `on_bus` e `backend` e `device` virando `type`) e `memory.icache` e `memory.dcache` (viram `cache` do segmento). A `peripherals` em lista também é recusada: ela é um mapa por nome, na ordem dos índices.
 
@@ -406,12 +406,12 @@ O pacote VHDL ganha as constantes abaixo. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem qu
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `FLASH_ON_BUS` | boolean | `memory.rom.external` |
-| `RAM_ON_BUS` | boolean | `memory.ram.external` |
-| `HAS_ICACHE` | boolean | `memory.icache.enabled` |
-| `HAS_DCACHE` | boolean | `memory.dcache.enabled` |
-| `ICACHE_SIZE_BITS` | positive | `memory.icache.size_bits`, ou 256 sem a cache |
-| `DCACHE_SIZE_BITS` | positive | `memory.dcache.size_bits`, ou 256 sem a cache |
+| `FLASH_ON_BUS` | boolean | `on_bus` de `instructions` |
+| `RAM_ON_BUS` | boolean | `on_bus` de `data` |
+| `HAS_ICACHE` | boolean | `instructions` tem `cache` |
+| `HAS_DCACHE` | boolean | `data` tem `cache` |
+| `ICACHE_SIZE_BITS` | positive | `cache.size_bits` de `instructions`, ou 256 sem a cache |
+| `DCACHE_SIZE_BITS` | positive | `cache.size_bits` de `data`, ou 256 sem a cache |
 | `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que a FLASH e a RAM cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo |
 
 No `config.yaml` os valores chegam como `sim.parameters` com os nomes `ROM_EXTERNAL`, `RAM_EXTERNAL`, `HAS_ICACHE`, `HAS_DCACHE`, `ICACHE_SIZE_BITS` e `DCACHE_SIZE_BITS`, e com `CACHE_WINDOW_BITS` só quando passa de 26, e o topo de simulação precisa declarar os genéricos correspondentes. Sem `config.addr_widths` na plataforma, as larguras de endereço vêm da escolha, e saem a `boot_memory` e cada memória interna, já que uma memória externa é um chip dimensionado pelo próprio topo. Com `config.addr_widths` listado, a lista vale.
@@ -420,16 +420,16 @@ No `config.yaml` os valores chegam como `sim.parameters` com os nomes `ROM_EXTER
 
 | Regra | Condição | Resultado |
 | :--- | :--- | :--- |
-| V1 | Os quatro booleanos existem e não há chave desconhecida | Erro |
+| V1 | `on_bus` nos dois segmentos ou em nenhum, e nenhuma chave desconhecida | Erro |
 | V2 | `size_bits` é potência de dois e vale pelo menos 256 | Erro |
 | V3 | Com alguma cache, a FLASH e a RAM cabem cada uma numa janela alinhada de até 512 MiB (a tag das caches guarda os bits abaixo da janela) | Erro |
-| V4 | Com a FLASH no barramento, o tamanho dela cabe na janela de 1024 KiB do roteador | Erro |
+| V4 | Com a FLASH no barramento e fora da SDRAM e da SRAM, o tamanho dela cabe na janela de 1024 KiB do roteador | Erro |
 | V9 | Plataforma com periféricos | Nota |
 | V10 | Com alguma cache, `reserved.fromhost` existe e está na última página de 4 KiB da RAM, a que a cache ignora | Erro |
-| V-C1 | `icache.enabled` com `rom.external: false`: a cache de instruções exige `FLASH_ON_BUS` | Erro |
-| V-C2 | `dcache.enabled` com `ram.external: false`: a cache de dados exige `RAM_ON_BUS` | Erro |
+| V-C1 | Cache em `instructions` sem `on_bus: true` (a cache de instruções exige `FLASH_ON_BUS`) | Erro |
+| V-C2 | Cache em `data` sem `on_bus: true` (a cache de dados exige `RAM_ON_BUS`) | Erro |
 
-Das 16 combinações de `rom.external`, `ram.external`, `icache.enabled` e `dcache.enabled`, 9 são válidas e 7 são recusadas pela V-C1 e pela V-C2. FLASH no barramento sem cache de instruções é válida. A nota sai em `NOTE` no erro padrão do `generate-memory-map`, e os erros impedem a geração.
+Das 16 combinações de `on_bus` e `cache` nos dois segmentos, 9 são válidas e 7 são recusadas pela V-C1 e pela V-C2. FLASH no barramento sem cache de instruções é válida. A nota sai em `NOTE` no erro padrão do `generate-memory-map`, e os erros impedem a geração.
 
 ### 7.3. A opção `--memory`
 
@@ -510,7 +510,7 @@ O campo de topo `address_bits` do `platform.yaml` é um inteiro de 16 a `XLEN` (
 address_bits: 24      # opcional, 32 por padrão
 core: {type: 32, base: I, extensions: [M]}
 peripherals:          # base absoluta e size em bytes de registradores
-  - {name: UART, base: 0xC00000, size: 16}
+  UART: {base: 0xC00000, size: 16}
 ```
 
 ### 9.2. A janela de cada periférico
@@ -519,7 +519,7 @@ O núcleo só conhece a BOOT_MEMORY, a FLASH e a RAM, e todo endereço fora dela
 
 $$ \text{janela} = \max\left(16,\ 2^{\lceil \log_2 \text{size} \rceil}\right), \quad \text{o periférico } i \text{ responde quando } (\text{endereço} \wedge \text{máscara}_i) = \text{base}_i $$
 
-A máscara de um periférico tem os bits do endereço acima da janela, então um periférico de 64 KiB com 32 bits de endereço tem a máscara `0xFFFF0000`. Não há janela fixa de periféricos, teto de quantidade nem identificador de slot, e a posição de cada periférico na lista `peripherals` é o `<NOME>_INDEX` dele nas tabelas.
+A máscara de um periférico tem os bits do endereço acima da janela, então um periférico de 64 KiB com 32 bits de endereço tem a máscara `0xFFFF0000`. Não há janela fixa de periféricos, teto de quantidade nem identificador de slot, e a posição de cada periférico em `peripherals` é o `<NOME>_INDEX` dele nas tabelas.
 
 ### 9.3. Validações
 
@@ -531,7 +531,7 @@ Cada validação é um problema `platform` antes de gerar e no `check-memory-map
 | V-A2 | `address_bits` maior que `XLEN` (32 com `type: 32`, 64 com `type: 64`), mensagem "ADDR_BITS maior que XLEN" |
 | V-A3 | Uma região (`base + size`) passa de $2^{\text{address\_bits}}$ bytes |
 | V-A4 | A janela de um periférico passa de $2^{\text{address\_bits}}$ bytes |
-| V-A5 | `address_bits` abaixo de `xlen` sem `has_access_faults` no perfil (o acesso acima da janela precisa gerar falha de acesso) |
+| V-A5 | `address_bits` abaixo de `xlen` sem `AccessFaults` no núcleo (o acesso acima da janela precisa gerar falha de acesso) |
 | V-A6 | `boot.entry` ou `boot.wait_restart` fora de $2^{\text{address\_bits}}$ |
 | V-M1 | A BOOT_MEMORY (a primeira região) não começa no endereço 0 |
 | V-M2 | A BOOT_MEMORY termina depois do começo da FLASH |
@@ -548,15 +548,15 @@ Cada entrada de `peripherals` dá o endereço absoluto `base` e o `size`, os byt
 ```yaml
 address_bits: 32
 peripherals:
-  - {name: DISPLAY,  base: 0x80001000, size: 4}
-  - {name: SWITCHES, base: 0x80003000, size: 64}
-  - {name: CLINT,    base: 0xE0000000, size: 64K}
+  DISPLAY:  {base: 0x80001000, size: 4}
+  SWITCHES: {base: 0x80003000, size: 64}
+  CLINT:    {base: 0xE0000000, size: 64K}
 ```
 
 | Campo | Significado |
 | :--- | :--- |
 | `base` | Endereço absoluto do começo da janela, alinhado ao tamanho dela |
-| `size` | Bytes de registradores. O que sobra da janela depois deles é o antigo padding |
+| `size` | Bytes de registradores. O que sobra da janela depois deles segue `strict_periph` |
 | `id`, `offset`, `padding` | Recusados com a mensagem de migração: a entrada dá a `base` que o `id` dava (`id: 5` vira `base: 0xD0000000`) e o `size` |
 
 | Regra | Condição de rejeição |
@@ -572,7 +572,7 @@ peripherals:
 | V-P10 | Um temporizador está preso numa linha fixa do SoC (1, 2, 3, 4 ou 6) |
 | V-S1 | A chave `strict_periph`, quando dada, não é um booleano |
 
-A chave `strict_periph` da plataforma, verdadeira quando ausente, é uma política do interconector: com ela ligada, um acesso ao que sobra da janela depois do `size` termina com erro, e com `strict_periph: false` esse acesso lê zero e ignora a escrita. Ela sai como `STRICT_PERIPH` no pacote do mapa, e não no `config_pkg`.
+A chave `strict_periph` da plataforma, verdadeira quando ausente, é uma política do interconector. Com ela ligada, um acesso ao que sobra da janela depois do `size` termina com erro, e com `strict_periph: false` esse acesso lê zero e ignora a escrita. Ela sai como `STRICT_PERIPH` no pacote do mapa, e não no `config_pkg`.
 
 Os símbolos dos `checks` de um periférico são `<NOME>.base`, `<NOME>.size`, `<NOME>.window` e `<NOME>.index`. O pacote do mapa ganha, de cada periférico, `<NOME>_BASE` (do tipo `addr_t`) e `<NOME>_INDEX`, e as tabelas abaixo.
 
@@ -584,36 +584,6 @@ Os símbolos dos `checks` de um periférico são `<NOME>.base`, `<NOME>.size`, `
 | `PERIPH_BASES` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | A `base` de cada periférico, indexada por `<NOME>_INDEX` |
 | `PERIPH_MASKS` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | A máscara da janela de cada periférico |
 
-
-O pacote VHDL ganha as constantes abaixo. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, dentro ou fora do chip, e não pela porta direta do núcleo. Uma cache só existe sobre uma memória no barramento.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `FLASH_ON_BUS` | boolean | `memory.rom.external` |
-| `RAM_ON_BUS` | boolean | `memory.ram.external` |
-| `HAS_ICACHE` | boolean | `memory.icache.enabled` |
-| `HAS_DCACHE` | boolean | `memory.dcache.enabled` |
-| `ICACHE_SIZE_BITS` | positive | `memory.icache.size_bits`, ou 256 sem a cache |
-| `DCACHE_SIZE_BITS` | positive | `memory.dcache.size_bits`, ou 256 sem a cache |
-| `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que a FLASH e a RAM cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo |
-
-No `config.yaml` os valores chegam como `sim.parameters` com os nomes `ROM_EXTERNAL`, `RAM_EXTERNAL`, `HAS_ICACHE`, `HAS_DCACHE`, `ICACHE_SIZE_BITS` e `DCACHE_SIZE_BITS`, e com `CACHE_WINDOW_BITS` só quando passa de 26, e o topo de simulação precisa declarar os genéricos correspondentes. Sem `config.addr_widths` na plataforma, as larguras de endereço vêm da escolha, e saem a `boot_memory` e cada memória interna, já que uma memória externa é um chip dimensionado pelo próprio topo. Com `config.addr_widths` listado, a lista vale.
-
-### 7.2. Validação
-
-| Regra | Condição | Resultado |
-| :--- | :--- | :--- |
-| V1 | Os quatro booleanos existem e não há chave desconhecida | Erro |
-| V2 | `size_bits` é potência de dois e vale pelo menos 256 | Erro |
-| V3 | Com alguma cache, a FLASH e a RAM cabem cada uma numa janela alinhada de até 512 MiB (a tag das caches guarda os bits abaixo da janela) | Erro |
-| V4 | Com a FLASH no barramento, o tamanho dela cabe na janela de 1024 KiB do roteador | Erro |
-| V5 | Região `exec` na RAM exige RAM e FLASH no barramento | Erro |
-| V9 | Plataforma com periféricos | Nota |
-| V10 | Com alguma cache, `reserved.fromhost` existe e está na última página de 4 KiB da RAM, a que a cache ignora | Erro |
-| V-C1 | `icache.enabled` com `rom.external: false`: a cache de instruções exige `FLASH_ON_BUS` | Erro |
-| V-C2 | `dcache.enabled` com `ram.external: false`: a cache de dados exige `RAM_ON_BUS` | Erro |
-
-Das 16 combinações de `rom.external`, `ram.external`, `icache.enabled` e `dcache.enabled`, 9 são válidas e 7 são recusadas pela V-C1 e pela V-C2. FLASH no barramento sem cache de instruções é válida. A nota sai em `NOTE` no erro padrão do `generate-memory-map`, e os erros impedem a geração.
 ### 9.5. Blocos de GPIO e de display, com grupos
 
 Um periférico com `kind: gpio` ou `kind: seg_display` é um bloco que reúne os pinos de um ou mais papéis da placa em grupos, cada grupo com o seu arquivo de registradores. O `size` não se escreve, porque a janela é derivada dos grupos.
@@ -791,7 +761,7 @@ O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a parti
 | Compostas | `HAS_MULTIPLICATION` (`HAS_M or HAS_ZMMUL`), `HAS_ANY_COUNTER` (`HAS_ZICNTR or HAS_ZIHPM`) e `HAS_SSCOF` (`HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS`) |
 | Funções | `isa_string`, o texto da ISA (`rv32im_zicsr_zicntr`), e `check_isa`, que falha na elaboração se uma dependência entre constantes não vale |
 
-O `map_addr_t` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `memory.rom.external` e o `memory.ram.external` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da FLASH), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
+O `map_addr_t` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da FLASH), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
 
 A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
 
@@ -883,7 +853,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_cxx_generate.py` | `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`. |
 | `tests/test_interrupts.py` | O pacote traz `HAS_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES`, o cabeçalho traz os registradores do CLINT e a taxa do `mtime`, e uma seção inconsistente (taxa, CLINT ausente, perfil sem as interrupções) é rejeitada. |
 | `tests/test_timers.py` | Zero, um, três e oito temporizadores dão as tabelas, as linhas e o cabeçalho, as fontes dos outros periféricos nunca mudam, o nome `TIMER` continua válido, e um tipo, tamanho, nome, alinhamento, sobreposição ou linha fixa errados é rejeitado. |
-| `tests/test_memory_choice.py` | A seção `memory` e a opção `--memory` geram as 9 combinações válidas como 9 pacotes diferentes e recusam as 7 inválidas, as constantes e os parâmetros da simulação saem da escolha, e as regras V1 a V5, V7 e V10 falham com mensagem clara. |
+| `tests/test_memory_choice.py` | A seção `memory` e a opção `--memory` geram as 9 combinações válidas como 9 pacotes diferentes e recusam as 7 inválidas, as constantes e os parâmetros da simulação saem da escolha, e as regras da seção 7.2 falham com mensagem clara. |
 | `tests/test_config_from_platform.py` | As chaves de `memory`, o ambiente do `tohost` e do `stdout` e as larguras de endereço saem do mapa, e o mapa vale mais que o arquivo e os seus `extends`. |
 
 ## 12. Uso

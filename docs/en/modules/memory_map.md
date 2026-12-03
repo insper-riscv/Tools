@@ -267,14 +267,14 @@ A platform with the machine interrupts turns on the `Interrupts` extension of `c
 ```yaml
 core: {type: 32, base: I, extensions: [Zicsr, Interrupts]}
 peripherals:
-  - {name: CLINT,   base: 0xE0000000, size: 64K}
-  - {name: EXT_IRQ, base: 0xF0000000, size: 16}
+  CLINT:   {base: 0xE0000000, size: 64K}
+  EXT_IRQ: {base: 0xF0000000, size: 16}
 interrupts:
   clock_hz: 50000000   # clock of the domain of the core and the CLINT
   mtime_hz: 1000000    # rate at which the mtime of the CLINT counts
 ```
 
-The `mtime` of the CLINT is a counter of its own, set by `mtime_hz`, and it is independent of the CSR `time` of Zicntr, which the core serves. With `clocks.core` in the platform `clock_hz` is left out and is the core clock rounded to a whole number of cycles per increment; when written, it must be that value. `clock_hz` must be a multiple of `mtime_hz`, the profile must turn on `has_interrupts`, and the `peripherals` list must have the `CLINT`; the absence of any of them is an error before generating and in `check-memory-map`.
+The `mtime` of the CLINT is a counter of its own, set by `mtime_hz`, and it is independent of the CSR `time` of Zicntr, which the core serves. With `clocks.core` in the platform `clock_hz` is left out and is the core clock rounded to a whole number of cycles per increment; when written, it must be that value. `clock_hz` must be a multiple of `mtime_hz`, the core must have `Interrupts`, and `peripherals` must have the `CLINT`; the absence of any of them is an error before generating and in `check-memory-map`.
 
 | Output | Constants |
 | :--- | :--- |
@@ -289,7 +289,7 @@ A platform with a PLIC lists it in `peripherals` with a `size` (the window it de
 
 ```yaml
 peripherals:
-  - {name: PLIC, base: 0xF0000000, size: 4M}
+  PLIC: {base: 0xF0000000, size: 4M}
 interrupts:
   plic: {priority_bits: 3}
   sources:                 # ids of the lines wired to the PLIC
@@ -394,7 +394,7 @@ memory:
 | `fetch` | boolean | Only in `data` with `type: sdram`: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false` |
 | `latency` | `first` and `next` | Only in the `emulated` memory: cycles of the first access and of the following ones |
 | `sector_bytes` | power of two | Erase sector of the emulated FLASH |
-| `cache` | `size_bits` | Present: the cache of the segment exists (instruction cache in `instructions`, data cache in `data`); `size_bits` is a power of two of at least 256 |
+| `cache` | `size_bits` and, only in `data`, `write_buffer`, `scratch_kib` and `scratch_base` | Present: the cache of the segment exists (instruction cache in `instructions`, data cache in `data`); `size_bits` is a power of two of at least 256. `write_buffer` is the write queue in words (0 to 16), and `scratch_kib` and `scratch_base` give the size in KiB and the address of an internal memory of the data cache, passed to the SoC by the generated top |
 
 The old keys are refused with the migration: the `regions` list (`BOOT_MEMORY`, `FLASH` and `RAM` become `boot`, `instructions` and `data`, and `kind` and `exec` no longer exist), `memory.rom` and `memory.ram` (they become the segments, with `external` becoming `on_bus` and `backend` and `device` becoming `type`) and `memory.icache` and `memory.dcache` (they become the `cache` of the segment). A `peripherals` list is refused too: it is a mapping by name, in the order of the indexes.
 
@@ -406,12 +406,12 @@ The VHDL package gains the constants below. `FLASH_ON_BUS` and `RAM_ON_BUS` say 
 
 | Constant | Type | Value |
 | :--- | :--- | :--- |
-| `FLASH_ON_BUS` | boolean | `memory.rom.external` |
-| `RAM_ON_BUS` | boolean | `memory.ram.external` |
-| `HAS_ICACHE` | boolean | `memory.icache.enabled` |
-| `HAS_DCACHE` | boolean | `memory.dcache.enabled` |
-| `ICACHE_SIZE_BITS` | positive | `memory.icache.size_bits`, or 256 without the cache |
-| `DCACHE_SIZE_BITS` | positive | `memory.dcache.size_bits`, or 256 without the cache |
+| `FLASH_ON_BUS` | boolean | `on_bus` of `instructions` |
+| `RAM_ON_BUS` | boolean | `on_bus` of `data` |
+| `HAS_ICACHE` | boolean | `instructions` has a `cache` |
+| `HAS_DCACHE` | boolean | `data` has a `cache` |
+| `ICACHE_SIZE_BITS` | positive | `cache.size_bits` of `instructions`, or 256 without the cache |
+| `DCACHE_SIZE_BITS` | positive | `cache.size_bits` of `data`, or 256 without the cache |
 | `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Smallest width from 26 to 29 such that the FLASH and the RAM each fit one aligned window of $2^{\text{width}}$ bytes (26 is 64 MiB, 27 is 128 MiB), derived from the regions; both have the same value |
 
 In the `config.yaml` the values arrive as `sim.parameters` named `ROM_EXTERNAL`, `RAM_EXTERNAL`, `HAS_ICACHE`, `HAS_DCACHE`, `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
@@ -420,16 +420,16 @@ In the `config.yaml` the values arrive as `sim.parameters` named `ROM_EXTERNAL`,
 
 | Rule | Condition | Result |
 | :--- | :--- | :--- |
-| V1 | The four booleans exist and there is no unknown key | Error |
+| V1 | `on_bus` in both segments or in none, and no unknown key | Error |
 | V2 | `size_bits` is a power of two and at least 256 | Error |
 | V3 | With any cache, the FLASH and the RAM each fit one aligned window of up to 512 MiB (the tag of the caches keeps the bits below the window) | Error |
-| V4 | With the FLASH on the bus, its size fits the 1024 KiB window of the router | Error |
+| V4 | With the FLASH on the bus and outside the SDRAM and the SRAM, its size fits the 1024 KiB window of the router | Error |
 | V9 | A platform with peripherals | Note |
 | V10 | With any cache, `reserved.fromhost` exists and sits in the last 4 KiB page of the RAM, the one the cache skips | Error |
-| V-C1 | `icache.enabled` with `rom.external: false`: the instruction cache needs `FLASH_ON_BUS` | Error |
-| V-C2 | `dcache.enabled` with `ram.external: false`: the data cache needs `RAM_ON_BUS` | Error |
+| V-C1 | A cache in `instructions` without `on_bus: true` (the instruction cache needs `FLASH_ON_BUS`) | Error |
+| V-C2 | A cache in `data` without `on_bus: true` (the data cache needs `RAM_ON_BUS`) | Error |
 
-Of the 16 combinations of `rom.external`, `ram.external`, `icache.enabled` and `dcache.enabled`, 9 are valid and 7 are refused by V-C1 and V-C2. The FLASH on the bus without an instruction cache is valid. The note comes out as `NOTE` on the standard error of `generate-memory-map`, and the errors stop the generation.
+Of the 16 combinations of `on_bus` and `cache` over the two segments, 9 are valid and 7 are refused by V-C1 and V-C2. The FLASH on the bus without an instruction cache is valid. The note comes out as `NOTE` on the standard error of `generate-memory-map`, and the errors stop the generation.
 
 ### 7.3. The `--memory` option
 
@@ -511,7 +511,7 @@ The top-level `address_bits` field of the `platform.yaml` is an integer from 16 
 address_bits: 24      # optional, 32 by default
 core: {type: 32, base: I, extensions: [M]}
 peripherals:          # absolute base and size in bytes of registers
-  - {name: UART, base: 0xC00000, size: 16}
+  UART: {base: 0xC00000, size: 16}
 ```
 
 ### 9.2. The window of each peripheral
@@ -520,7 +520,7 @@ The core only knows the BOOT_MEMORY, the FLASH and the RAM, and every address ou
 
 $$ \text{window} = \max\left(16,\ 2^{\lceil \log_2 \text{size} \rceil}\right), \quad \text{peripheral } i \text{ answers when } (\text{address} \wedge \text{mask}_i) = \text{base}_i $$
 
-The mask of a peripheral has the address bits above its window, so a 64 KiB peripheral with 32 address bits has the mask `0xFFFF0000`. There is no fixed peripheral window, no cap on the count and no slot identifier, and the position of a peripheral in the `peripherals` list is its `<NAME>_INDEX` in the tables.
+The mask of a peripheral has the address bits above its window, so a 64 KiB peripheral with 32 address bits has the mask `0xFFFF0000`. There is no fixed peripheral window, no cap on the count and no slot identifier, and the position of a peripheral in `peripherals` is its `<NAME>_INDEX` in the tables.
 
 ### 9.3. Validations
 
@@ -532,7 +532,7 @@ Each validation is a `platform` problem before generation and in `check-memory-m
 | V-A2 | `address_bits` greater than `XLEN` (32 with `type: 32`, 64 with `type: 64`), message "ADDR_BITS maior que XLEN" |
 | V-A3 | A region (`base + size`) goes past $2^{\text{address\_bits}}$ bytes |
 | V-A4 | The window of a peripheral goes past $2^{\text{address\_bits}}$ bytes |
-| V-A5 | `address_bits` below `xlen` without `has_access_faults` in the profile (an access above the window must raise an access fault) |
+| V-A5 | `address_bits` below `xlen` without `AccessFaults` in the core (an access above the window must raise an access fault) |
 | V-A6 | `boot.entry` or `boot.wait_restart` outside $2^{\text{address\_bits}}$ |
 | V-M1 | The BOOT_MEMORY (the first region) does not start at address 0 |
 | V-M2 | The BOOT_MEMORY ends after the start of the FLASH |
@@ -549,15 +549,15 @@ Each `peripherals` entry gives the absolute address `base` and the `size`, the b
 ```yaml
 address_bits: 32
 peripherals:
-  - {name: DISPLAY,  base: 0x80001000, size: 4}
-  - {name: SWITCHES, base: 0x80003000, size: 64}
-  - {name: CLINT,    base: 0xE0000000, size: 64K}
+  DISPLAY:  {base: 0x80001000, size: 4}
+  SWITCHES: {base: 0x80003000, size: 64}
+  CLINT:    {base: 0xE0000000, size: 64K}
 ```
 
 | Field | Meaning |
 | :--- | :--- |
 | `base` | Absolute address of the start of the window, aligned to its size |
-| `size` | Bytes of registers. What is left of the window after them is the former padding |
+| `size` | Bytes of registers. What is left of the window after them follows `strict_periph` |
 | `id`, `offset`, `padding` | Refused with the migration message: the entry gives the `base` that the `id` used to give (`id: 5` becomes `base: 0xD0000000`) and the `size` |
 
 | Rule | Rejection condition |
@@ -585,36 +585,6 @@ The symbols of a peripheral in the `checks` are `<NAME>.base`, `<NAME>.size`, `<
 | `PERIPH_BASES` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | The `base` of each peripheral, indexed by `<NAME>_INDEX` |
 | `PERIPH_MASKS` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | The window mask of each peripheral |
 
-
-The VHDL package gains the constants below. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, inside or outside the chip, and not through the direct port of the core. A cache only exists over a memory on the bus.
-
-| Constant | Type | Value |
-| :--- | :--- | :--- |
-| `FLASH_ON_BUS` | boolean | `memory.rom.external` |
-| `RAM_ON_BUS` | boolean | `memory.ram.external` |
-| `HAS_ICACHE` | boolean | `memory.icache.enabled` |
-| `HAS_DCACHE` | boolean | `memory.dcache.enabled` |
-| `ICACHE_SIZE_BITS` | positive | `memory.icache.size_bits`, or 256 without the cache |
-| `DCACHE_SIZE_BITS` | positive | `memory.dcache.size_bits`, or 256 without the cache |
-| `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Smallest width from 26 to 29 such that the FLASH and the RAM each fit one aligned window of $2^{\text{width}}$ bytes (26 is 64 MiB, 27 is 128 MiB), derived from the regions; both have the same value |
-
-In the `config.yaml` the values arrive as `sim.parameters` named `ROM_EXTERNAL`, `RAM_EXTERNAL`, `HAS_ICACHE`, `HAS_DCACHE`, `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
-
-### 7.2. Validation
-
-| Rule | Condition | Result |
-| :--- | :--- | :--- |
-| V1 | The four booleans exist and there is no unknown key | Error |
-| V2 | `size_bits` is a power of two and at least 256 | Error |
-| V3 | With any cache, the FLASH and the RAM each fit one aligned window of up to 512 MiB (the tag of the caches keeps the bits below the window) | Error |
-| V4 | With the FLASH on the bus, its size fits the 1024 KiB window of the router | Error |
-| V5 | An `exec` region in the RAM needs the RAM and the FLASH on the bus | Error |
-| V9 | A platform with peripherals | Note |
-| V10 | With any cache, `reserved.fromhost` exists and sits in the last 4 KiB page of the RAM, the one the cache skips | Error |
-| V-C1 | `icache.enabled` with `rom.external: false`: the instruction cache needs `FLASH_ON_BUS` | Error |
-| V-C2 | `dcache.enabled` with `ram.external: false`: the data cache needs `RAM_ON_BUS` | Error |
-
-Of the 16 combinations of `rom.external`, `ram.external`, `icache.enabled` and `dcache.enabled`, 9 are valid and 7 are refused by V-C1 and V-C2. The FLASH on the bus without an instruction cache is valid. The note comes out as `NOTE` on the standard error of `generate-memory-map`, and the errors stop the generation.
 ### 9.5. Blocks of the GPIO and of the display, with groups
 
 A peripheral with `kind: gpio` or `kind: seg_display` is a block that gathers the pins of one or more roles of the board into groups, each group with its own register file. `size` is not written, because the window is derived from the groups.
@@ -722,7 +692,7 @@ Each entity with an interrupt line gets a PLIC source by the same rule as the ti
 | Rule | Rejection condition |
 | :--- | :--- |
 | V-P11 | The `size` is smaller than the registers of the entity |
-| V-P12 | The field that picks the entity (`device`, `chip`) is missing or is not one of the values of the registry |
+| V-P12 | The field that picks the entity (`device`, `chip`, `mode`) is missing or is not one of the values of the registry |
 | V-P13 | Two peripherals take the same copy of the same role |
 | V-P10 | A source of `interrupts.sources` pinned to a fixed line of the SoC (1, 2, 3, 4 or 6) |
 
@@ -746,7 +716,7 @@ Each field of a kind is the generic of the entity with the same name, and only t
 | `hex` | Hexadecimal digits, in a multiple of four | The quoted string |
 | `addr7` | An integer from 0 to 127 | The 7-bit string |
 
-A field that exists in only one entity of a kind (`rx_fifo_depth` of the PS/2 keyboard, `scan_freq` of `max10_adc_shell`) is refused when the `device` or the `chip` written is the other one.
+A field that exists in only one entity of a kind (`rx_fifo_depth` of the PS/2 keyboard, `scan_freq` of `max10_adc_shell`) is refused when the `device`, the `chip` or the `mode` written is another one.
 
 | Kind | Integer fields | Fields of another type |
 | :--- | :--- | :--- |
@@ -792,7 +762,7 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 | Composite | `HAS_MULTIPLICATION` (`HAS_M or HAS_ZMMUL`), `HAS_ANY_COUNTER` (`HAS_ZICNTR or HAS_ZIHPM`) and `HAS_SSCOF` (`HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS`) |
 | Functions | `isa_string`, the ISA text (`rv32im_zicsr_zicntr`), and `check_isa`, which fails at elaboration when a dependency between constants does not hold |
 
-`map_addr_t` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are `memory.rom.external` and `memory.ram.external` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
+`map_addr_t` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
 
 `check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` is from 16 to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the FLASH and the RAM inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
 
@@ -873,7 +843,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_memory_map.py::test_cmd_check_memory_map_exit_status` | The command prints OK, or exits 1 listing the mismatches. |
 | `tests/test_interrupts.py` | The package has `HAS_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`, the header has the registers of the CLINT and the rate of `mtime`, and an inconsistent section (rate, missing CLINT, profile without the interrupts) is rejected. |
 | `tests/test_timers.py` | Zero, one, three and eight timers give the tables, the lines and the header, the sources of the other peripherals never move, the name `TIMER` stays valid, and a wrong kind, size, name, alignment, overlap or fixed line is rejected. |
-| `tests/test_memory_choice.py` | The `memory` section and the `--memory` option generate the 9 valid combinations as 9 different packages and refuse the 7 invalid ones, the constants and the simulation parameters come from the choice, and rules V1 to V5, V7 and V10 fail with a clear message. |
+| `tests/test_memory_choice.py` | The `memory` section and the `--memory` option generate the 9 valid combinations as 9 different packages and refuse the 7 invalid ones, the constants and the simulation parameters come from the choice, and the rules of section 7.2 fail with a clear message. |
 | `tests/test_config_from_platform.py` | The `memory` keys, the `tohost` and `stdout` environment and the address widths come from the map, and the map wins over the file and its `extends`. |
 | `tests/test_groups.py` | The `gpio` and `seg_display` blocks: the size of 64 bytes per group for `solo`, `all`, `pairs`, `trios` and the explicit list, the off pins, `roles`, rules G-0 to G-6 against each board, the size that is not written, `RV32_<NAME>_G<k>_BASE` and the generated `rv32_platform.h`. |
 | `tests/test_layout.py` | The `memory` block becomes the regions and the four choices, two segments are refused ("vários segmentos ainda não são suportados"), the old keys (`regions`, `memory.rom`, `kind`, `exec`) are refused with the migration, and `on_bus` comes in both segments or in none. `tests/test_peripheral_offsets.py` proves that the order of the peripherals in the file is the order of the indexes. |
