@@ -458,8 +458,29 @@ def _adxl(inst: str, p: dict[str, Port]) -> Wiring:
     return _merge(parts)
 
 
+def _dac_clock(port: Port | None) -> Wiring:
+    """Leva o relógio de pixel, invertido, ao pino do DAC de vídeo.
+
+    A entidade lança os dados na subida do `clk_pixel` e o DAC (ADV7123)
+    os amostra na subida do relógio dele, então a inversão põe a
+    amostragem no meio da janela do dado.
+    """
+    if port is None:
+        return Wiring()
+    return Wiring(
+        body=[
+            "-- O DAC amostra no meio do dado: relógio de pixel invertido.",
+            f"{port.name} <= not clk_pixel;",
+        ]
+    )
+
+
 def _video(_inst: str, p: dict[str, Port]) -> Wiring:
-    """Liga a saída VGA; o apagamento e o sincronismo são opcionais."""
+    """Liga a saída VGA.
+
+    O apagamento, o sincronismo composto e o relógio do DAC são
+    opcionais.
+    """
     return _merge(
         [
             _direct("o_vga_r", p["r"]),
@@ -469,6 +490,7 @@ def _video(_inst: str, p: dict[str, Port]) -> Wiring:
             _direct("o_vga_vs", p["vs"]),
             _direct("o_vga_blank_n", p.get("blank_n")),
             _direct("o_vga_sync_n", p.get("sync_n")),
+            _dac_clock(p.get("clk")),
         ]
     )
 

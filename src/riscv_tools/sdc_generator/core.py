@@ -14,6 +14,7 @@ from riscv_tools.sdc_generator.adc import adc_section
 from riscv_tools.sdc_generator.eth import eth_section
 from riscv_tools.sdc_generator.mipi import mipi_section
 from riscv_tools.sdc_generator.tmds import tmds_section
+from riscv_tools.sdc_generator.vga import vga_section
 from riscv_tools.sdc_generator.wifi import wifi_section
 
 # Frequência do relógio da JTAG só entra como domínio; o nome é o do
@@ -496,6 +497,8 @@ def render_sdc(
         lines += _memory_section(plan, ports, delays, pattern)
     lines += _domains(plan, pattern, has_mem)
     lines += _video_domains(plan, pattern)
+    if plan.get("pixel") is not None:
+        lines += vga_section(ports, _node(pattern, plan.node_index("pixel")))
     lines += _vendor_sections(plan, ports, pattern)
     lines += _false_paths(ports)
     return "\n".join(lines) + "\n"

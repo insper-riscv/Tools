@@ -124,3 +124,46 @@ def test_the_tmds_kind_asks_the_pll_for_the_serial_clock(
         "set video_clocks [get_clocks [list $clk_pixel $clk_pixel_x5]]", sdc
     )
     check_in("set_max_delay -from $video_clocks -to $core_clocks", sdc)
+
+
+def _with_dac_clock(tmp_path: Path) -> Generated:
+    """Generate the video example on a board with a video DAC clock."""
+    req = request(tmp_path, "video")
+    pins = req.boards_dir / "example" / "pins.yaml"
+    extra = "".join(
+        f'  - {{name: "VGA_{stem}", pin: "FX{900 + number}", '
+        'io_standard: "3.3-V LVTTL", direction: "out", '
+        'source: "fixture de teste", confirmed: "inferred"}\n'
+        for number, stem in enumerate(("CLK", "BLANK_N", "SYNC_N"))
+    )
+    text = pins.read_text(encoding="utf-8")
+    pins.write_text(
+        text.replace('  - {name: "VGA_HS"', extra + '  - {name: "VGA_HS"'),
+        encoding="utf-8",
+    )
+    return generate(req)
+
+
+def test_the_dac_clock_pin_gets_the_inverted_pixel_clock(
+    tmp_path: Path,
+) -> None:
+    """The DAC samples in the middle of the data and is constrained."""
+    result = _with_dac_clock(tmp_path)
+    top = " ".join(_file(result, "_top.vhd").split())
+    check_in("VGA_CLK <= not clk_pixel;", top)
+    check_in("o_vga_blank_n => VGA_BLANK_N", top)
+    sdc = _file(result, ".sdc")
+    check_in("create_generated_clock -name VGA_CLK_pin -source", sdc)
+    check_in("-invert [get_ports VGA_CLK]", sdc)
+    data = "[get_ports {VGA_R[*] VGA_G[*] VGA_B[*] VGA_BLANK_N}]"
+    check_in(f"set_output_delay -clock VGA_CLK_pin -max 1.5 {data}", sdc)
+    check_in(f"set_output_delay -clock VGA_CLK_pin -min -2.5 {data}", sdc)
+
+
+def test_a_video_without_a_dac_clock_pin_has_no_clock_output(
+    tmp_path: Path,
+) -> None:
+    """A resistor DAC takes no clock, so nothing is added."""
+    result = generate(request(tmp_path, "video"))
+    check_not_in("not clk_pixel", _file(result, "_top.vhd"))
+    check_not_in("set_output_delay -clock VGA", _file(result, ".sdc"))
