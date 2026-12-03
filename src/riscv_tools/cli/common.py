@@ -28,7 +28,8 @@ def jtag_link(cfg: dict[str, Any]) -> JtagLink:
     ----------
     cfg : dict of {str: Any}
         The merged project config, uses quartus.jtag_device,
-        quartus.board, quartus.boards and quartus.sdram_debug_instance.
+        quartus.board, quartus.boards, quartus.sdram_debug_instance and
+        quartus.sdram_debug_protocol.
 
     Returns
     -------
@@ -37,6 +38,7 @@ def jtag_link(cfg: dict[str, Any]) -> JtagLink:
         name of the chip.
     """
     quartus = cfg["quartus"]
+    protocol = quartus.get("sdram_debug_protocol", "capabilities")
     request = override_request()
     named = request.board_id or request.board
     if quartus["jtag_device"] is None or named:
@@ -46,6 +48,7 @@ def jtag_link(cfg: dict[str, Any]) -> JtagLink:
             device_name=selection.device,
             sdram_instance=quartus["sdram_debug_instance"],
             display_digits=quartus.get("display_digits", 6),
+            sdram_protocol=protocol,
         )
     return JtagLink(
         hardware_name=detect_jtag_hardware(
@@ -54,6 +57,7 @@ def jtag_link(cfg: dict[str, Any]) -> JtagLink:
         device_name=quartus["jtag_device"],
         sdram_instance=quartus["sdram_debug_instance"],
         display_digits=quartus.get("display_digits", 6),
+        sdram_protocol=protocol,
     )
 
 
