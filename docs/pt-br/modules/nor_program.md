@@ -29,7 +29,7 @@ A gravação falha se o BOOT_MEMORY não consome a magia em 10 s (núcleo preso:
 | `memory.ram_base`, `ram_words`, `tohost_addr`, `rom_base` | O mapa da gravação |
 | `flash_image.bank` | Ausente ou `A`; outra banca é recusada |
 
-O programador é procurado em `paths.build_dir` relativo à pasta atual, então rode os comandos a partir da raiz do projeto.
+O `write-rom` e o `run` procuram o programador em `paths.build_dir` dentro da raiz do projeto (`--root`).
 
 ## 3. Pré-requisitos
 

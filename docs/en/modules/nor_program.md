@@ -29,7 +29,7 @@ The write fails if the BOOT_MEMORY does not consume the magic within 10 s (stuck
 | `memory.ram_base`, `ram_words`, `tohost_addr`, `rom_base` | The map of the write |
 | `flash_image.bank` | Absent or `A`; another bank is refused |
 
-The programmer is looked up under `paths.build_dir` relative to the current folder, so run the commands from the project root.
+`write-rom` and `run` look for the programmer under `paths.build_dir` inside the project root (`--root`).
 
 ## 3. Prerequisites
 
