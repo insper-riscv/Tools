@@ -45,7 +45,7 @@ The command looks for the `project.yaml` in the folder of `--dir` (default `.`) 
 
 ## The `help`
 
-In a project on the `Platform` base, the `help` action explains how to create a C program in `tests/c`, compile it and run it: on the board (Spike, `build`, `flash` and `console`), in simulation (`sim` and `spike-run`) or on the ASIC (`sim` and `asic check`).
+In a project on the `Platform` base, the `help` action explains how to create a C program in `tests/c`, compile it and run it: on the board (Spike, `build`, `flash`, `run` and `console`), in simulation (`sim` and `spike-run`) or on the ASIC (`sim` and `asic check`).
 
 In a project holding the `Insper-RISC-V` clone, it explains how to download the `Tests` repository, point it at the project's platform, write the derived configuration and the header of the map and compile and run the tests. The addresses of the map header come from the project's `platform.yaml`: the end of the RAM, the host words and the two FLASH banks.
 
