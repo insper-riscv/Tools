@@ -62,6 +62,7 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`: todo teste em `
 | `board` | opcional | `jtag`: identificador da placa ou `auto`; vale quando `jtag_device` não está definido |
 | `boards` | opcional | `jtag`: lista de placas que `auto` pode tomar |
 | `sdram_debug_instance` | `0` | `jtag`: índice da instância do Virtual JTAG da porta de depuração da SDRAM; uma plataforma que também tem o carregador da FLASH dá outro índice à porta |
+| `sdram_debug_protocol` | `capabilities` | `jtag`: protocolo da porta de depuração da SDRAM; `memory-v0.6` para o mestre sem `INFO` (ver [`sdram_debug`](modules/sdram_debug.md)) |
 | `project_dir` | **obrigatória** | `quartus_program`: caminho do diretório do projeto Quartus |
 | `project_name` | **obrigatória** | `quartus_program`: passado a `quartus_sh --flow compile` |
 | `sof_file` | **obrigatória** | `quartus_program`: caminho (relativo a `project_dir`) do `.sof` compilado, passado ao `quartus_pgm` |
