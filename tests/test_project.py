@@ -27,9 +27,11 @@ from riscv_tools.project import (
     config_of_tests,
     find_manifest,
     flash_command,
+    flash_folder,
     passed,
     read_manifest,
     render,
+    render_base_help,
     render_tests_help,
     write_launcher,
     write_manifest,
@@ -143,6 +145,69 @@ def test_flash_needs_the_tests_to_be_prepared(tmp_path: Path) -> None:
     """Without the Tests config, flash says how to prepare it."""
     with pytest.raises(FileNotFoundError, match="project help"):
         flash_command(tmp_path, MANIFEST, tmp_path / "p.mif")
+
+
+def _base(root: Path) -> Manifest:
+    """Make the workspace of a project mount the Platform base."""
+    manifest = Manifest("Demo", "demo", "demo-board", "hardware", "src/f/demo")
+    (root / "hardware/Platform").mkdir(parents=True)
+    (root / "hardware/Platform/paths.yaml").write_text("{}\n")
+    return manifest
+
+
+def test_flash_on_the_platform_base_needs_no_tests(tmp_path: Path) -> None:
+    """The project programs on its own configuration."""
+    manifest = _base(tmp_path)
+    command = flash_command(tmp_path, manifest, tmp_path / "p.mif")
+    inner = command[command.index("--") + 1 :]
+    check_equal(inner[inner.index("--root") + 1], str(tmp_path / "hardware"))
+    check_equal(inner[inner.index("--config") + 1], "src/f/demo/config.yaml")
+    check_equal(flash_folder(tmp_path, manifest), tmp_path / "hardware")
+
+
+def test_a_project_without_a_board_cannot_flash(tmp_path: Path) -> None:
+    """A simulation or an ASIC has nothing to program."""
+    manifest = Manifest("Sim", "sim", "", "hardware", "src/simulation/sim")
+    with pytest.raises(ValueError, match="no board"):
+        flash_command(tmp_path, manifest, tmp_path / "p.mif")
+
+
+@pytest.mark.parametrize(
+    ("target", "present", "absent"),
+    [
+        (None, "./rt project flash", "asic check"),
+        ("simulation", "sim --only", "project flash"),
+        ("asic", "asic check", "project flash"),
+    ],
+)
+def test_the_base_help_follows_the_target(
+    target: str | None, present: str, absent: str
+) -> None:
+    """Each target gets its own steps, and none asks for Tests."""
+    platform: dict[str, Any] = {"target": target} if target else {}
+    for language, program in (("pt", "meu-programa"), ("en", "my-program")):
+        text = render_base_help(language, MANIFEST, platform)
+        check_in(present, text)
+        check_in(f"tests/c/{program}/src.c", text)
+        check_not_in(absent, text)
+        check_not_in("Tests", text)
+
+
+def test_the_project_command_prints_the_base_help(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """On the Platform base, `help` shows how to compile a program."""
+    write_manifest(tmp_path, _base(tmp_path))
+    folder = tmp_path / "hardware/src/f/demo"
+    folder.mkdir(parents=True)
+    (folder / "platform.yaml").write_text("platform: demo\n" + MEMORY_TEXT)
+    argv = ["riscv-tools", "project", "help", "--dir", str(tmp_path)]
+    monkeypatch.setattr("sys.argv", argv)
+    cli.main()
+    out = capsys.readouterr().out
+    check_in("--config hardware/src/f/demo/config.yaml compile", out)
 
 
 def test_the_files_of_the_platform_are_checked(tmp_path: Path) -> None:

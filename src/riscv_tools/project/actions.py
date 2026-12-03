@@ -97,12 +97,34 @@ def config_of_tests(project: Path, manifest: Manifest) -> Path:
     )
 
 
+def flash_folder(project: Path, manifest: Manifest) -> Path:
+    """Locate the folder the programming of the board runs in.
+
+    Parameters
+    ----------
+    project : Path
+        The project folder.
+    manifest : Manifest
+        The project.
+
+    Returns
+    -------
+    Path
+        The workspace of a project on the Platform base, or the `Tests`
+        folder of an older one.
+    """
+    if manifest.has_platform_base(project):
+        return manifest.repo_path(project)
+    return project / TESTS_FOLDER
+
+
 def flash_command(project: Path, manifest: Manifest, image: Path) -> list[str]:
     """Build the command that programs the board with an image.
 
     The board is locked while it runs, waiting if someone else has it.
-    The program runs on the configuration of `Tests`, which names the
-    build folder the `.mif` is merged in.
+    A project on the Platform base programs on its own configuration;
+    an older one on the configuration of `Tests`, which names the build
+    folder the `.mif` is merged in.
 
     Parameters
     ----------
@@ -116,20 +138,29 @@ def flash_command(project: Path, manifest: Manifest, image: Path) -> list[str]:
     Returns
     -------
     list of str
-        The command; run it with `Tests` as the working folder.
+        The command; run it in the folder `flash_folder` names.
 
     Raises
     ------
     FileNotFoundError
-        If the `Tests` configuration of the platform does not exist
+        If the `Tests` configuration of an older project does not exist
         yet.
+    ValueError
+        If the project has no board, as a simulation or an ASIC.
     """
-    config = config_of_tests(project, manifest)
-    if not config.is_file():
-        raise FileNotFoundError(
-            f"{config} does not exist; prepare Tests first "
-            "(`riscv-tools project help`, steps 1 to 3)"
-        )
+    if not manifest.board:
+        raise ValueError("this project has no board to program")
+    folder = flash_folder(project, manifest)
+    if manifest.has_platform_base(project):
+        config = manifest.config_path()
+    else:
+        tests = config_of_tests(project, manifest)
+        if not tests.is_file():
+            raise FileNotFoundError(
+                f"{tests} does not exist; prepare Tests first "
+                "(`riscv-tools project help`, steps 1 to 3)"
+            )
+        config = str(tests)
     return [
         *_MODULE,
         "board",
@@ -140,9 +171,9 @@ def flash_command(project: Path, manifest: Manifest, image: Path) -> list[str]:
         "--",
         *_MODULE,
         "--root",
-        str(project / TESTS_FOLDER),
+        str(folder),
         "--config",
-        str(config),
+        config,
         "--board",
         manifest.board,
         "program",

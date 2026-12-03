@@ -51,6 +51,24 @@ class Manifest:
         """
         return project / self.repo
 
+    def has_platform_base(self, project: Path) -> bool:
+        """Tell whether the workspace mounts the Platform base.
+
+        Such a project compiles and programs on its own `config.yaml`;
+        an older one holds an `Insper-RISC-V` clone and uses `Tests`.
+
+        Parameters
+        ----------
+        project : Path
+            The project folder.
+
+        Returns
+        -------
+        bool
+            True when `Platform/paths.yaml` is in the workspace.
+        """
+        return (self.repo_path(project) / "Platform/paths.yaml").is_file()
+
     def config_path(self) -> str:
         """Name the `config.yaml` of the platform, from the checkout.
 

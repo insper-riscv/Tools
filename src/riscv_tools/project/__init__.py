@@ -6,7 +6,9 @@ from riscv_tools.project.actions import (
     build_command,
     config_of_tests,
     flash_command,
+    flash_folder,
 )
+from riscv_tools.project.base_help import render_base_help
 from riscv_tools.project.doctor import (
     Check,
     board_idcode,
@@ -41,9 +43,11 @@ __all__ = [
     "config_of_tests",
     "find_manifest",
     "flash_command",
+    "flash_folder",
     "passed",
     "read_manifest",
     "render",
+    "render_base_help",
     "render_tests_help",
     "write_launcher",
     "write_manifest",

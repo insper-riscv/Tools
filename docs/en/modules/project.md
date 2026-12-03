@@ -20,7 +20,7 @@ Any subcommand goes through the script, for example `./rt project build` or `./r
 ```bash
 ./rt project doctor
 ./rt project build
-./rt project flash Tests/build-de0-cv-64k/arithmetic-add.mif
+./rt project flash hardware/build/real/my-program.mif
 ./rt project help
 ```
 
@@ -28,8 +28,8 @@ Any subcommand goes through the script, for example `./rt project build` or `./r
 | :--- | :--- |
 | `doctor` | Checks the platform files, the Quartus tools on the `PATH` and the JTAG cable; exits with status 1 when a file or a tool is missing, and only warns when there is no cable |
 | `build` | Builds the Quartus project up to the `--stop-after` step (`map`, `fit` or `sta`, default `sta`), without programming the board |
-| `flash FILE.mif` | Locks the board, compiles, programs the bitstream and embeds the program, on the configuration of `Tests` (`Tests/tools/riscv_build/config.<slug>.yaml`, written by step 3 of `help`); waits in line if someone else has the board |
-| `help` | Prints how to run the tests and compile a program of your own, with this platform's addresses |
+| `flash FILE.mif` | Locks the board, compiles, programs the bitstream and embeds the program, on the project's own configuration; an older project, holding the `Insper-RISC-V` clone, uses the one of `Tests` (`Tests/tools/riscv_build/config.<slug>.yaml`). Waits in line if someone else has the board; a project with no board (simulation or ASIC) is refused |
+| `help` | Prints how to compile and run a program of your own, for the target of the project |
 
 The command looks for the `project.yaml` in the folder of `--dir` (default `.`) and in the folders above it. It does not need `--config`.
 
@@ -43,9 +43,11 @@ The command looks for the `project.yaml` in the folder of `--dir` (default `.`) 
 | `repo` | Folder of the workspace (`hardware`), from the project; an older project holds the `Insper-RISC-V` clone |
 | `platform` | Folder of the platform, from the workspace |
 
-## The tests help
+## The `help`
 
-The `help` action explains, in order, how to download the `Tests` repository, point it at the project's platform, write the derived configuration and the header of the map, compile and run the existing tests and compile a C program of your own. The addresses of the map header come from the project's `platform.yaml`, worked out on the spot: the end of the RAM, the host words and the two FLASH banks.
+In a project on the `Platform` base, the `help` action explains how to create a C program in `tests/c`, compile it and run it: on the board (Spike, `build`, `flash` and `console`), in simulation (`sim` and `spike-run`) or on the ASIC (`sim` and `asic check`).
+
+In an older project, holding the `Insper-RISC-V` clone, it explains how to download the `Tests` repository, point it at the project's platform, write the derived configuration and the header of the map and compile and run the tests. The addresses of the map header come from the project's `platform.yaml`: the end of the RAM, the host words and the two FLASH banks.
 
 ## Tests
 
@@ -70,6 +72,10 @@ The `help` action explains, in order, how to download the `Tests` repository, po
 | `tests/test_project.py::test_flash_without_an_image_exits_with_status_one` | The `flash` requires the `.mif` |
 | `tests/test_project.py::test_the_project_command_needs_a_project` | Outside a project, the error points to `new-project` |
 | `tests/test_project.py::test_the_project_command_prints_the_tests_help` | The `help` prints the platform's values |
+| `tests/test_project.py::test_flash_on_the_platform_base_needs_no_tests` | On the `Platform` base, `flash` uses the project's configuration |
+| `tests/test_project.py::test_a_project_without_a_board_cannot_flash` | With no board, `flash` is refused |
+| `tests/test_project.py::test_the_base_help_follows_the_target` | Each target has its own steps, without `Tests` |
+| `tests/test_project.py::test_the_project_command_prints_the_base_help` | On the `Platform` base, `help` shows how to compile |
 | `tests/test_new_project.py::test_the_command_writes_the_manifest_and_the_launcher` | `new-project` writes the `project.yaml` and the `rt` |
 
 ---
