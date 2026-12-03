@@ -15,7 +15,7 @@ sem um erro de digitação recolocá-los silenciosamente na suíte genérica.
 Um valor de filtro explicitamente vazio também é rejeitado, para uma variável
 vazia de CI não transformar `--only` numa execução completa no hardware.
 
-Se o `tohost` de um teste nunca muda, três níveis de recuperação rodam em ordem, cada um só tentado se o anterior não resolveu:
+Um teste cujo `tohost` nunca muda, ou cuja gravação o núcleo não atende (um núcleo preso não inicia o programador da NOR), passa pela recuperação. Três níveis de recuperação rodam em ordem, cada um só tentado se o anterior não resolveu:
 
 1. **Nova tentativa de recarga por JTAG**: tenta a mesma recarga de ROM mais uma vez, caso a tentativa anterior tenha sido um problema isolado.
 2. **Reprogramar a partir do `.sof` existente**: barato (~10s), seguro só se o fonte VHDL não mudou desde que esse `.sof` foi gerado (veja o `program_only` do [`quartus_program`](quartus_program.md)).

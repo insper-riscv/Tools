@@ -1,5 +1,7 @@
 """nor_program: the map of the programmer and the image of a bank."""
 
+from typing import Any, cast
+
 import pytest
 from support import check_equal
 
@@ -51,3 +53,29 @@ def test_the_words_of_a_block_are_padded_with_ff() -> None:
     check_equal(
         core.words_of(b"\x01\x02\x03\x04\x05"), [0x04030201, 0xFFFFFF05]
     )
+
+
+def _magic_reads(monkeypatch: pytest.MonkeyPatch, word: int) -> None:
+    """Make every read of the RAM answer the same word."""
+
+    def read(*_: object) -> list[int]:
+        return [word]
+
+    monkeypatch.setattr(core.ram_target, "read_words", read)
+
+
+def test_a_taken_magic_returns_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The boot memory erased the magic, so the core is running."""
+    _magic_reads(monkeypatch, 0)
+    core.wait_until_taken(cast(Any, None), 0, 0, timeout_s=0)
+
+
+def test_a_magic_that_stays_is_a_stuck_core(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A core that never restarts is reported in seconds."""
+    _magic_reads(monkeypatch, core.RAM_BOOT_MAGIC)
+    with pytest.raises(TimeoutError, match="did not start"):
+        core.wait_until_taken(cast(Any, None), 0, 0, timeout_s=0)

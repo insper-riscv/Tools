@@ -15,7 +15,7 @@ silently putting them back into the generic suite.
 An explicitly empty filter value is also rejected, so an empty CI variable
 cannot turn `--only` into a full hardware run.
 
-If a test's `tohost` never changes, three recovery tiers run in order, each only attempted if the one before it didn't already succeed:
+A test whose `tohost` never changes, or whose write the core does not serve (a stuck core does not start the NOR programmer), goes through recovery. Three recovery tiers run in order, each only attempted if the one before it didn't already succeed:
 
 1. **JTAG reload retry**: try the same ROM reload once more, in case the previous attempt was a one-off glitch.
 2. **Reprogram from the existing `.sof`**: cheap (~10s), safe only if the VHDL source hasn't changed since that `.sof` was built (see [`quartus_program`](quartus_program.md)'s `program_only`).

@@ -143,6 +143,11 @@ def _try_jtag(
     except subprocess.CalledProcessError as exc:
         raise_if_hardware_failure(exc)
         return None
+    except TimeoutError as exc:
+        # Um núcleo preso não toma o programador da NOR; o nível 2 o
+        # reinicia.
+        print(f"{entry['name']}: {exc}")
+        return None
 
 
 def _try_reprogram(
@@ -173,11 +178,17 @@ def _try_reprogram(
             project_dir=project_dir,
             sof_file=cfg["quartus"]["sof_file"],
         )
+        # Um pedido deixado na RAM é atendido assim que o núcleo
+        # reinicia; ele termina antes de a RAM receber o próximo.
+        time.sleep(cfg["quartus"]["program_wait_seconds"])
         return run_test_via_jtag(cfg, link, entry, root), False
     except FileNotFoundError:
         return None, True
     except subprocess.CalledProcessError as exc:
         raise_if_hardware_failure(exc)
+        return None, False
+    except TimeoutError as exc:
+        print(f"{entry['name']}: {exc}")
         return None, False
 
 
