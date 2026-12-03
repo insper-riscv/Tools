@@ -17,7 +17,9 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 
 | Option | Effect |
 | :--- | :--- |
-| `--new` | Name of the project, required: letters (upper and lower case, with accents), digits, spaces, hyphens and underscores; empty, only spaces or any other character is refused |
+| `--new` | Name of the project, required without `--spec`: letters (upper and lower case, with accents), digits, spaces, hyphens and underscores; empty, only spaces or any other character is refused |
+| `--spec` | JSON document with the choices (`-` reads stdin), in place of the options; the answer is JSON too ([app_api.md](app_api.md)) |
+| `--base` | Copies the local base of `base fetch` instead of downloading |
 | `--board` | Board of the catalog; an unknown board is refused with the list of known ones |
 | `--target` | What the project is for, `fpga` (default); `simulation` and `asic` are refused |
 | `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |

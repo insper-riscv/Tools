@@ -32,7 +32,6 @@ def add_new_project_command(sub: Any) -> None:
     p.add_argument(
         "--new",
         dest="project_title",
-        required=True,
         metavar="NAME",
         help="Name of the new project: letters, digits, spaces, hyphens "
         "and underscores; the identifier for the folder and the platform "
@@ -41,7 +40,6 @@ def add_new_project_command(sub: Any) -> None:
     p.add_argument(
         "--board",
         dest="project_board",
-        required=True,
         help="Board of the catalog the platform is built on",
     )
     p.add_argument(
@@ -96,6 +94,16 @@ def add_new_project_command(sub: Any) -> None:
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Write what compiles C programs (default: --software)",
+    )
+    p.add_argument(
+        "--spec",
+        metavar="FILE",
+        help="JSON document with the choices (- reads stdin); the answer "
+        "is a JSON document and the other choices are not read",
+    )
+    p.add_argument(
+        "--base",
+        help="Copy this local base (`base fetch`) instead of downloading",
     )
     p.add_argument(
         "--no-generate",

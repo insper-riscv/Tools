@@ -27,7 +27,11 @@ from riscv_tools.new_project.register import (
     register_paths,
 )
 from riscv_tools.new_project.requires import top_requires
-from riscv_tools.new_project.spec import ProjectSpec, validate
+from riscv_tools.new_project.spec import (
+    ChoiceError,
+    ProjectSpec,
+    validate,
+)
 from riscv_tools.new_project.target_data import (
     load_board_defaults,
     load_target,
@@ -81,18 +85,27 @@ def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Board, Choices]:
     """
     catalog = Catalog.for_root(workspace)
     names = [p.name for p in expand(load_spec(workspace / MATRIX))]
-    validate(spec, catalog.board_names(), names)
+    try:
+        validate(spec, catalog.board_names(), names)
+    except ChoiceError:
+        raise
+    except ValueError as error:
+        raise ChoiceError("invalid_spec", str(error)) from error
     board = catalog.load_board(spec.board)
     target = load_target(workspace, spec.target)
     offers = offered(board, target)
-    check_offered(spec.peripherals, offers, f"board {spec.board}")
+    try:
+        check_offered(spec.peripherals, offers, f"board {spec.board}")
+    except ValueError as error:
+        raise ChoiceError("invalid_spec", str(error)) from error
     choices = Choices(
         spec, target, load_board_defaults(workspace, spec.board), offers
     )
     if choices.console == "pinos" and not board.console.uart:
-        raise ValueError(
+        raise ChoiceError(
+            "invalid_spec",
             f"board {spec.board} has no UART on pins (console.uart); use "
-            "the console jtag"
+            "the console jtag",
         )
     return board, choices
 

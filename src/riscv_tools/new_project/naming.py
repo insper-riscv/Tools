@@ -3,7 +3,8 @@
 import re
 import unicodedata
 
-_SLUG = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+SLUG_PATTERN = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
+_SLUG = re.compile(SLUG_PATTERN)
 _DIGITS = "0123456789"
 _SEPARATORS = re.compile(r"[\s_-]+")
 

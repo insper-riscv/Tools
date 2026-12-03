@@ -6,6 +6,12 @@ from riscv_tools.new_project.build import (
     generation_steps,
     run_steps,
 )
+from riscv_tools.new_project.create import (
+    GenerationError,
+    Project,
+    Request,
+    create_project,
+)
 from riscv_tools.new_project.fetch import (
     DEFAULT_SOURCE,
     WORKSPACE_FOLDER,
@@ -22,6 +28,7 @@ from riscv_tools.new_project.readme import write_readme
 from riscv_tools.new_project.spec import (
     CONSOLES,
     TARGETS,
+    ChoiceError,
     ProjectSpec,
     parse_cache,
     parse_size,
@@ -34,12 +41,17 @@ __all__ = [
     "LANGUAGES",
     "TARGETS",
     "WORKSPACE_FOLDER",
+    "ChoiceError",
     "Created",
+    "GenerationError",
+    "Project",
     "ProjectSpec",
+    "Request",
     "Summary",
     "check_slug",
     "check_title",
     "create_platform",
+    "create_project",
     "fetch_workspace",
     "generation_steps",
     "parse_cache",

@@ -1,19 +1,21 @@
 """Tests for new_project and the `new-project` subcommand."""
 
-import subprocess
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 import yaml
-from new_project_support import CHIP, write_platform_data
+from new_project_support import (
+    git,
+    platform_source,
+    workspace_of,
+)
 from support import (
     check,
     check_equal,
     check_false,
     check_in,
     check_not_in,
-    profile_matrix,
 )
 
 from riscv_tools import cli
@@ -62,44 +64,6 @@ begin
     pll_inst : component demo_pll;
 end architecture;
 """
-
-
-def _write(path: Path, text: str) -> None:
-    """Write a file, creating its folders."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
-
-
-def _workspace(root: Path) -> Path:
-    """Write a small workspace: Platform, Memory and Core."""
-    board = BOARDS / "de0-cv" / "board.yaml"
-    _write(root / "Platform/boards/de0-cv/board.yaml", board.read_text())
-    _write(root / "Platform/boards/families/cyclone-v.yaml", "")
-    _write(root / "Memory/chips/IS42S16320D-7.yaml", yaml.safe_dump(CHIP))
-    matrix = yaml.safe_dump(profile_matrix("rv32i"))
-    _write(root / "Core/profiles/matrix.yaml", matrix)
-    _write(
-        root / ".gitmodules",
-        "".join(
-            f'[submodule "{n}"]\n\tpath = {n}\n\turl = x\n'
-            for n in ("Platform", "Memory")
-        ),
-    )
-    _write(
-        root / "Platform/paths.yaml",
-        "repository: Platform\nprovides:\n"
-        "  soc:\n    requires: []\n    sources: [src/soc/soc.vhd]\n",
-    )
-    _write(root / "Platform/src/soc/soc.vhd", "entity soc is end;\n")
-    _write(
-        root / "Memory/paths.yaml",
-        "repository: Memory\nprovides:\n"
-        "  boot_memory:\n    requires: []\n"
-        "    sources: [boot_memory.vhd]\n",
-    )
-    _write(root / "Memory/boot_memory.vhd", "entity boot_memory is end;\n")
-    write_platform_data(root, "de0-cv")
-    return root
 
 
 @pytest.fixture(autouse=True)
@@ -185,7 +149,7 @@ def test_the_flash_splits_into_two_banks_of_whole_sectors() -> None:
 
 def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
     """No platform is read: the file follows the spec and the board."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     created = create_platform(root, SPEC)
     check_equal(created.folder, Path("src/cyclone-v/demo-64k"))
     data = _platform(root, created.folder)
@@ -218,7 +182,7 @@ def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
 
 def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
     """With the CLINT, a core with CSRs takes interrupts."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     spec = ProjectSpec(
         name="demo-i",
         board="de0-cv",
@@ -233,7 +197,7 @@ def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
 
 def test_the_console_on_pins_takes_its_stdio(tmp_path: Path) -> None:
     """The console picks the `stdio` and the source of the PLIC."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     board = root / "Platform/boards/de0-cv/board.yaml"
     board.write_text(
         board.read_text().replace(
@@ -263,7 +227,7 @@ def test_a_console_the_board_cannot_have_is_refused(
     tmp_path: Path, console: str, message: str
 ) -> None:
     """The DE0-CV has no UART on pins."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     spec = ProjectSpec(name="x", board="de0-cv", console=console)
     with pytest.raises(ValueError, match=message):
         create_platform(root, spec)
@@ -271,7 +235,7 @@ def test_a_console_the_board_cannot_have_is_refused(
 
 def test_a_core_without_csrs_has_no_interrupts(tmp_path: Path) -> None:
     """The CLINT stays as a window; Zifencei is always there."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     spec = ProjectSpec(
         name="small",
         board="de0-cv",
@@ -286,7 +250,7 @@ def test_a_core_without_csrs_has_no_interrupts(tmp_path: Path) -> None:
 
 def test_a_hardware_project_has_no_program_files(tmp_path: Path) -> None:
     """Without software there is no config, runtime or boot source."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     spec = ProjectSpec(name="hw", board="de0-cv", software=False)
     folder = root / create_platform(root, spec).folder
     check_false((folder / "config.yaml").exists())
@@ -302,7 +266,7 @@ def test_a_hardware_project_has_no_program_files(tmp_path: Path) -> None:
 
 def test_the_components_follow_the_rendered_top(tmp_path: Path) -> None:
     """`requires` lists what the top instantiates, after the SoC."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     create_platform(root, SPEC)
     data = yaml.safe_load((root / "paths.yaml").read_text())
     check_equal(data["repository"], "Project")
@@ -320,7 +284,7 @@ def test_a_unit_declared_by_the_files_is_not_required(
     tmp_path: Path,
 ) -> None:
     """A package the project generates asks for no component."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     (root / "paths.yaml").write_text(new_paths("Project"))
     files = {
         "top.vhd": "use work.boot_memory.all;",
@@ -331,7 +295,7 @@ def test_a_unit_declared_by_the_files_is_not_required(
 
 def test_a_second_platform_joins_the_same_paths(tmp_path: Path) -> None:
     """Two platforms share one `paths.yaml`."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     create_platform(root, SPEC)
     create_platform(root, ProjectSpec(name="other", board="de0-cv"))
     data = yaml.safe_load((root / "paths.yaml").read_text())
@@ -352,7 +316,7 @@ def test_a_component_is_not_listed_twice() -> None:
 
 def test_an_existing_platform_is_not_overwritten(tmp_path: Path) -> None:
     """A second run with the same name fails."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     create_platform(root, SPEC)
     with pytest.raises(FileExistsError, match="demo-64k"):
         create_platform(root, SPEC)
@@ -369,7 +333,7 @@ def test_nothing_is_written_when_a_choice_is_refused(
     tmp_path: Path, change: dict[str, Any], message: str
 ) -> None:
     """The workspace stays as it was."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
     spec = ProjectSpec(**{**SPEC.__dict__, **change})
     with pytest.raises(ValueError, match=message):
         create_platform(root, spec)
@@ -381,7 +345,7 @@ def test_a_failed_rendering_leaves_no_platform(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The folder is removed when the board project cannot be made."""
-    root = _workspace(tmp_path)
+    root = workspace_of(tmp_path)
 
     def fail(request: GenerateRequest) -> Generated:
         raise ValueError(f"no pins for {request.board}")
@@ -393,68 +357,17 @@ def test_a_failed_rendering_leaves_no_platform(
     check_false((root / "paths.yaml").exists())
 
 
-def _git(folder: Path, *args: str) -> str:
-    """Run `git` with a fixed identity and no signature."""
-    done = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(folder),
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@example.com",
-            "-c",
-            "commit.gpgsign=false",
-            *args,
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    return done.stdout.strip()
-
-
-def _repository(folder: Path, name: str) -> str:
-    """Create a repository with one commit and give its hash."""
-    _write(folder / name, name)
-    _git(folder, "init", "--quiet", "--initial-branch=main")
-    _git(folder, "add", ".")
-    _git(folder, "commit", "--quiet", "-m", name)
-    return _git(folder, "rev-parse", "HEAD")
-
-
-def _platform_source(root: Path, url: str | None = None) -> dict[str, str]:
-    """Create a local Platform that records the four modules."""
-    shas = {name: _repository(root / name, name) for name in MODULES}
-    platform = root / "Platform"
-    _repository(platform, "paths.yaml")
-    _write(
-        platform / ".gitmodules",
-        "".join(
-            f'[submodule "{n}"]\n\tpath = {n}\n\turl = {url or root / n}\n'
-            for n in MODULES
-        ),
-    )
-    for name, sha in shas.items():
-        entry = f"160000,{sha},{name}"
-        _git(platform, "update-index", "--add", "--cacheinfo", entry)
-    _git(platform, "add", ".gitmodules")
-    _git(platform, "commit", "--quiet", "-m", "modules")
-    return shas
-
-
 def test_the_workspace_takes_the_modules_the_platform_records(
     tmp_path: Path,
 ) -> None:
     """Each module is checked out at the commit of the Platform."""
-    shas = _platform_source(tmp_path / "remote")
+    shas = platform_source(tmp_path / "remote")
     target = tmp_path / "project" / "hardware"
     fetch_workspace(str(tmp_path / "remote/Platform"), target)
     for name, sha in shas.items():
-        check_equal(_git(target / name, "rev-parse", "HEAD"), sha)
+        check_equal(git(target / name, "rev-parse", "HEAD"), sha)
         check((target / name / name).is_file())
-    status = _git(target, "submodule", "status")
+    status = git(target, "submodule", "status")
     check_equal(len(status.splitlines()), 1 + len(MODULES))
     check_not_in("\n-", f"\n{status}")
     check_in("path = Platform", (target / ".gitmodules").read_text())
@@ -469,7 +382,7 @@ def test_a_module_address_that_is_not_https_is_refused(
     tmp_path: Path, url: str
 ) -> None:
     """The addresses of a downloaded file are not trusted."""
-    _platform_source(tmp_path / "remote", url)
+    platform_source(tmp_path / "remote", url)
     with pytest.raises(ValueError, match="https"):
         fetch_workspace(
             str(tmp_path / "remote/Platform"), tmp_path / "hardware"
@@ -501,7 +414,7 @@ def test_the_command_prints_the_help(
 ) -> None:
     """The help names the files, in the language asked for."""
     lang, heading, absent = case
-    root = _workspace(tmp_path / "hardware")
+    root = workspace_of(tmp_path / "hardware")
     _run(monkeypatch, root, NAME, "--profile", "rv32im", "--lang", lang)
     out = capsys.readouterr().out
     check_in(heading, out)
@@ -513,7 +426,7 @@ def test_the_command_writes_the_manifest_and_the_launcher(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The name as typed is shown; the slug names every file."""
-    root = _workspace(tmp_path / "hardware")
+    root = workspace_of(tmp_path / "hardware")
     _run(monkeypatch, root, "Meu Projeto Ação", "--profile", "rv32im")
     folder = root / "src/cyclone-v/meu-projeto-acao"
     text = (folder / "platform.yaml").read_text(encoding="utf-8")
@@ -541,7 +454,7 @@ def test_a_dangerous_name_is_refused_before_anything_is_written(
     name: str,
 ) -> None:
     """The command exits with status 1 and creates nothing."""
-    root = _workspace(tmp_path / "hardware")
+    root = workspace_of(tmp_path / "hardware")
     with pytest.raises(SystemExit) as stop:
         _run(monkeypatch, root, name)
     check_equal(stop.value.code, 1)

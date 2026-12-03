@@ -6,7 +6,6 @@ from riscv_tools.cli.boot_size_cmd import cmd_check_boot_size
 from riscv_tools.cli.config_pkg_cmd import cmd_generate_config_pkg
 from riscv_tools.cli.flash_image_cmd import cmd_flash_image
 from riscv_tools.cli.parser_util import add_command
-from riscv_tools.cli.platform_cmd import cmd_platform
 from riscv_tools.cli.sources_cmd import cmd_sources
 from riscv_tools.cli.tools_cmd import (
     cmd_check_memory_map,
@@ -272,39 +271,6 @@ def add_tool_commands(sub: Any) -> None:
         action="store_true",
         help="List the top-levels of the board (cyclone-v/) instead of "
         "the other files",
-    )
-
-    p = add_command(
-        sub,
-        cmd_platform,
-        "platform",
-        description=(
-            "Write the config of a platform with its paths rebased onto the "
-            "project that consumes it"
-        ),
-    )
-    p.add_argument("action", choices=["sync"], help="What to do with it")
-    p.add_argument(
-        "--source",
-        required=True,
-        help="Platform config.yaml (relative to --root), its extends chain "
-        "is resolved",
-    )
-    p.add_argument(
-        "--prefix",
-        required=True,
-        help="Folder of the platform repository in the consumer, put in "
-        "front of the platform's paths",
-    )
-    p.add_argument(
-        "--output",
-        required=True,
-        help="File to write (relative to --root)",
-    )
-    p.add_argument(
-        "--check",
-        action="store_true",
-        help="Write nothing and fail when the file is missing or differs",
     )
 
     p = add_command(

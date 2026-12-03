@@ -99,3 +99,34 @@ def register_paths(text: str, components: tuple[NewComponent, ...]) -> str:
         section += "\n"
     added = "".join(_block(component) for component in components)
     return text[: found.start()] + "provides:\n" + section + added + text[end:]
+
+
+def replace_requires(
+    text: str, name: str, requires: tuple[str, ...]
+) -> str | None:
+    """Write new `requires` for a component of `paths.yaml`.
+
+    Parameters
+    ----------
+    text : str
+        The text of the file.
+    name : str
+        The component.
+    requires : tuple of str
+        What it needs.
+
+    Returns
+    -------
+    str or None
+        The new text; None when the file lists no such component with
+        `requires` in one line.
+    """
+    pattern = rf"^(  {re.escape(name)}:\n    requires: )\[[^\]\n]*\]"
+    new, count = re.subn(
+        pattern,
+        lambda found: f"{found[1]}[{', '.join(requires)}]",
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    return new if count else None

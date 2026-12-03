@@ -16,6 +16,23 @@ _UNITS = {"": 1, "K": 1024, "M": 1024 * 1024}
 _OFF_WORDS = ("off", "0", "no")
 
 
+class ChoiceError(ValueError):
+    """A choice that is not accepted, with a code the app understands.
+
+    Parameters
+    ----------
+    code : str
+        `invalid_spec`, `unknown_board` or `unavailable_target`.
+    message : str
+        What is not accepted.
+    """
+
+    def __init__(self, code: str, message: str) -> None:
+        """Keep the code."""
+        super().__init__(message)
+        self.code = code
+
+
 @dataclass(frozen=True)
 class ProjectSpec:
     """What the person chose for the new project.
@@ -156,15 +173,18 @@ def validate(
     check_slug(spec.name)
     _check_console(spec.console)
     if spec.target not in AVAILABLE_TARGETS:
-        raise ValueError(
+        raise ChoiceError(
+            "unavailable_target",
             f"the target {spec.target!r} is not available yet; use one "
-            f"of: {', '.join(AVAILABLE_TARGETS)}"
+            f"of: {', '.join(AVAILABLE_TARGETS)}",
         )
     if spec.title is not None:
         check_title(spec.title)
     if spec.board not in boards:
-        raise ValueError(
-            f"unknown board {spec.board!r}; known: {', '.join(sorted(boards))}"
+        raise ChoiceError(
+            "unknown_board",
+            f"unknown board {spec.board!r}; known: "
+            f"{', '.join(sorted(boards))}",
         )
     if spec.profile is not None and spec.profile not in profiles:
         raise ValueError(
