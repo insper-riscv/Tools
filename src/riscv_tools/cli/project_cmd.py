@@ -65,6 +65,26 @@ def _flash(folder: Path, manifest: project.Manifest, image: Path) -> None:
     _run(command, project.flash_folder(folder, manifest))
 
 
+def _build(folder: Path, manifest: project.Manifest, stop_after: str) -> None:
+    """Compile the Quartus project of a project with a board.
+
+    Parameters
+    ----------
+    folder : Path
+        The project folder.
+    manifest : Manifest
+        The project.
+    stop_after : str
+        The last Quartus step to run.
+    """
+    try:
+        command = project.build_command(folder, manifest, stop_after)
+    except ValueError as error:
+        print(f"project: {error}", file=sys.stderr)
+        sys.exit(1)
+    _run(command, manifest.repo_path(folder))
+
+
 def _doctor(folder: Path, manifest: project.Manifest) -> None:
     """Print the checks of the project and exit 1 if one fails.
 
@@ -125,7 +145,7 @@ def cmd_project(args: argparse.Namespace) -> None:
         )
         print(render(args.lang, manifest, platform))
     elif args.action == "build":
-        _run(project.build_command(folder, manifest, args.stop_after), repo)
+        _build(folder, manifest, args.stop_after)
     elif args.target is None or not Path(args.target).is_file():
         print("project: flash needs the .mif of a program", file=sys.stderr)
         sys.exit(1)

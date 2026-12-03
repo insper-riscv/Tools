@@ -27,7 +27,7 @@ Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt
 | Ação | O que faz |
 | :--- | :--- |
 | `doctor` | Confere os arquivos da plataforma, as ferramentas do Quartus no `PATH` e o cabo JTAG; termina com status 1 se faltar um arquivo ou uma ferramenta, e só avisa se não houver cabo |
-| `build` | Compila o projeto do Quartus até o passo de `--stop-after` (`map`, `fit` ou `sta`, padrão `sta`), sem gravar a placa |
+| `build` | Compila o projeto do Quartus até o passo de `--stop-after` (`map`, `fit` ou `sta`, padrão `sta`), sem gravar a placa; um projeto sem placa é recusado |
 | `flash ARQUIVO.mif` | Reserva a placa, compila, grava o bitstream e embute o programa, na configuração do próprio projeto; um projeto com o clone do `Insper-RISC-V` usa a do `Tests` (`Tests/tools/riscv_build/config.<nome>.yaml`). Espera na fila se outra pessoa estiver com a placa; um projeto sem placa (simulação ou ASIC) é recusado |
 | `help` | Imprime como compilar e rodar um programa seu, conforme o alvo do projeto; `--lang pt\|en` escolhe o idioma (padrão `pt`) |
 

@@ -387,3 +387,27 @@ def test_a_manifest_slug_that_is_not_an_identifier_is_refused(
     )
     with pytest.raises(ValueError, match="identifier"):
         read_manifest(path)
+
+
+def test_a_project_without_a_board_cannot_build(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A simulation or an ASIC has no Quartus project to compile."""
+    write_manifest(
+        tmp_path,
+        Manifest("Sim", "sim", "", "hardware", "src/simulation/sim"),
+    )
+
+    def fake(command: list[str], **_kw: Any) -> Any:
+        return subprocess.CompletedProcess[str](command, 0)
+
+    monkeypatch.setattr("riscv_tools.cli.project_cmd.subprocess.run", fake)
+    monkeypatch.setattr(
+        "sys.argv", ["riscv-tools", "project", "build", "--dir", str(tmp_path)]
+    )
+    with pytest.raises(SystemExit) as stop:
+        cli.main()
+    check_equal(stop.value.code, 1)
+    check_in("no board", capsys.readouterr().err)
