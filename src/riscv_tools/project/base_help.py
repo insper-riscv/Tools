@@ -41,7 +41,8 @@ _BOARD_PT = """\
 
 4. Com a placa já gravada, carregue o programa pela JTAG e confira o
    resultado dele, sem compilar a FPGA de novo:
-     ./rt --root {repo} --config {config} run --skip-reconfigure --skip-recompile --only {program}
+     ./rt --root {repo} --config {config} run --skip-reconfigure \
+--skip-recompile --only {program}
 
 5. Um programa que fica imprimindo pode ser acompanhado ao vivo. O que
    ele escreve antes de o console conectar não aparece:
@@ -59,7 +60,8 @@ _BOARD_EN = """\
 
 4. With the board already programmed, load the program over JTAG and
    check its result, without building the FPGA again:
-     ./rt --root {repo} --config {config} run --skip-reconfigure --skip-recompile --only {program}
+     ./rt --root {repo} --config {config} run --skip-reconfigure \
+--skip-recompile --only {program}
 
 5. A program that keeps printing can be followed live. What it writes
    before the console connects does not show:
