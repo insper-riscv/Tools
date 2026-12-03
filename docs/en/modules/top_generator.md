@@ -83,6 +83,7 @@ The instance wires `i_clk` to the core clock and `i_rst` to the SoC reset, and t
 | `sd_native` | `cmd` and each bit of `dat` go out through `'Z'` with the enable of the entity |
 | `eth_rgmii_mac` | `i_tx_clk` takes `clk_eth_tx` and `i_tx_clk_dly` takes `clk_eth_tx_dly` (or `clk_eth_tx` with `shifted_txc` false); `GTX_CLK`, `TXD` and `TX_CTL` leave directly, `RXC`, `RXD` and `RX_CTL` enter directly, and the MDIO leaves with enable |
 | `lcd`, `usb_bridge`, `eth` (MDIO), `hdmi_tx` (I2C), `adxl345` (`mosi`) | Output with enable, `'Z'` when disabled, and a signal back with the read of the pin |
+| `video` | Colors, `HS`, `VS`, `BLANK_N` and `SYNC_N` direct, the last two when the board has them. The `clk` pin of the DAC (`VGA_CLK` of the DE2-115) takes the inverted `clk_pixel`, which rises in the middle of the window of each data word |
 | `i2c_master` | Open drain, `'0'` when the entity asks for low and `'Z'` otherwise |
 | `audio` | The FPGA is the master of the codec clocks, and the inputs `i_bclk`, `i_adclrck` and `i_daclrck` stay at `'0'` |
 | `hdmi_audio` | Four output lines (`o_mclk`, `o_sclk`, `o_lrclk`, `o_i2s0`), the entity being the I2S master |
@@ -103,6 +104,7 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | `tests/test_top_generics_and_clocks.py` | The cast of the window tables, the floor of 6 PLIC sources, switches and keys only with a window and the node of the merged PLL clock |
 | `tests/test_sdram_split_top.py` | One controller for the FLASH and the RAM in the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the `hold`, the reset, the `fetch` and the options a, b, c and d of the instruction memory |
 | `tests/test_board_video_generate.py` | The video generics reach the `TopSpec` without changing the top |
+| `tests/test_video_clocks.py` | The pixel clock and the inverted clock on the DAC pin |
 | `tests/test_external_top.py` | The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
 | `tests/test_eth_rgmii.py` | The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |
 

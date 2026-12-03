@@ -83,6 +83,7 @@ A instância liga `i_clk` ao relógio do núcleo e `i_rst` ao reset do SoC, e os
 | `sd_native` | `cmd` e cada bit de `dat` saem por `'Z'` com a habilitação da entidade |
 | `eth_rgmii_mac` | `i_tx_clk` recebe `clk_eth_tx` e `i_tx_clk_dly` recebe `clk_eth_tx_dly` (ou `clk_eth_tx` com `shifted_txc` falso); `GTX_CLK`, `TXD` e `TX_CTL` saem direto, `RXC`, `RXD` e `RX_CTL` entram direto, e o MDIO sai com habilitação |
 | `lcd`, `usb_bridge`, `eth` (MDIO), `hdmi_tx` (I2C), `adxl345` (`mosi`) | Saída com habilitação: `'Z'` quando desabilitada, e um sinal de volta com a leitura do pino |
+| `video` | Cores, `HS`, `VS`, `BLANK_N` e `SYNC_N` direto, os dois últimos quando a placa os tem. O pino `clk` do DAC (`VGA_CLK` da DE2-115) recebe o `clk_pixel` invertido, que sobe no meio da janela de cada dado |
 | `i2c_master` | Open drain: `'0'` quando a entidade pede baixo, senão `'Z'` |
 | `audio` | O FPGA é o mestre dos relógios do codec, e as entradas `i_bclk`, `i_adclrck` e `i_daclrck` ficam em `'0'` |
 | `hdmi_audio` | Quatro linhas de saída (`o_mclk`, `o_sclk`, `o_lrclk`, `o_i2s0`), com a entidade como mestre I2S |
@@ -103,6 +104,7 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_top_generics_and_clocks.py` | A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
 | `tests/test_sdram_split_top.py` | Um controlador para a FLASH e a RAM nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
 | `tests/test_board_video_generate.py` | Os generics de vídeo chegam ao `TopSpec` sem alterar o topo |
+| `tests/test_video_clocks.py` | O relógio de pixel e o relógio invertido no pino do DAC |
 | `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
 | `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
 
