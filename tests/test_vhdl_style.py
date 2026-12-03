@@ -466,6 +466,19 @@ def test_vendor_primitive_component_declaration_is_accepted(
     check_equal(_rule_lines(tmp_path, text, "component_900"), [])
 
 
+@pytest.mark.parametrize(
+    "name", ["rom_1r", "sram_1rw", "sram_2rw", "io_pad_bidir"]
+)
+def test_asic_macro_component_needs_no_library(
+    tmp_path: Path, name: str
+) -> None:
+    """A macro of the ASIC target has no VHDL unit and no library."""
+    text = GOOD.replace(
+        "u_sub : entity work.other", f"u_sub : component {name}"
+    )
+    check_equal(_rule_lines(tmp_path, text, "component_900"), [])
+
+
 def test_generated_pll_component_needs_no_library(tmp_path: Path) -> None:
     """`sdram_platform_pll` passes in a file with no `altera_mf`."""
     text = GOOD.replace(
