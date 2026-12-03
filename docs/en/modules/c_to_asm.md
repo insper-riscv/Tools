@@ -20,7 +20,7 @@ No automated test in this repository. `compile --emit asm` is not covered by a t
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit asm
 ```
 
-Writes one `.s` file per discovered test, alongside the normal `.mif`/`.hex` build output, for reading rather than running.
+Writes only one `.s` file per discovered test, in `<build_dir>/asm/`, for reading rather than running. It writes no `.mif`, `.hex` or manifest. The compile uses `-ffreestanding -nostdlib` and `paths.include_dir`, without `toolchain.specs` or `toolchain.libc`.
 
 ---
 

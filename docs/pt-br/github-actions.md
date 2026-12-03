@@ -164,19 +164,19 @@ jobs:
 
       - name: Regenerate every existing golden
         run: |
+          ram_base=0x00000000   # memory.ram_base do config.yaml
           for golden in asm/*/golden.json; do
             [ -f "$golden" ] || continue
             name=$(basename "$(dirname "$golden")")
             elf="build/real/$name.elf"
             march=$(jq -r --arg n "$name" '.[] | select(.name == $n) | .march' build/real/manifest.json)
-            # As chaves têm sempre a mesma largura, preenchidas com zeros
-            # (o formato em que um golden JSON é escrito), então o
-            # mínimo/máximo lexicográfico já é igual ao numérico. Só o
-            # "+1" do fim exclusivo precisa de aritmética de verdade, que
-            # o bash faz nativamente com literais 0x.
-            start=$(jq -r 'keys | min' "$golden")
+            # As chaves são relativas à RAM e o --start/--end são
+            # absolutos. Com largura fixa, o mínimo e o máximo
+            # lexicográficos das chaves são os numéricos.
+            min_key=$(jq -r 'keys | min' "$golden")
             max_key=$(jq -r 'keys | max' "$golden")
-            end=$(printf '0x%X' $((max_key + 1)))
+            start=$(printf '0x%X' $((ram_base + min_key)))
+            end=$(printf '0x%X' $((ram_base + max_key + 1)))
             riscv-tools --config config.yaml generate-golden "$elf" \
                 --march "$march" --start "$start" --end "$end" --out "$golden"
           done
