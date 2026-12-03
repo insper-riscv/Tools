@@ -51,60 +51,31 @@ segment starts. Two segments that share the chip give it in both (see
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,
 `icache`, `dcache`) and the list `peripherals`, so `normalize_layout`
-derives them. The old keys are refused with the way to migrate.
+derives them. `FLASH` and `RAM` are the envelopes of the segments of
+each side, which `riscv_tools.memory_map.segments` reads and the
+platform keeps in `_segments`. The old keys are refused with the way to
+migrate.
 """
 
 from typing import Any, cast
 
 from riscv_tools.memory_map import external_entry, groups, kinds
+from riscv_tools.memory_map.segments import (
+    SEGMENTS_KEY,
+    envelope,
+    mapping,
+    read_segments,
+)
 
 BOOT = "BOOT_MEMORY"
 FLASH = "FLASH"
 RAM = "RAM"
-TYPES = ("flash", "sdram", "sram", "onchip", "emulated")
 _DEVICE = {"flash": "nor", "sdram": "sdram", "sram": "sram"}
 _OF_DEVICE = {value: key for key, value in _DEVICE.items()}
-_SEGMENT_KEYS = (
-    "type",
-    "base",
-    "size",
-    "on_bus",
-    "cache",
-    "latency",
-    "sector_bytes",
-    "offset",
-    "fetch",
-)
 _SIDES = (("instructions", "rom", "icache"), ("data", "ram", "dcache"))
 _OLD_MEMORY = ("rom", "ram", "icache", "dcache")
 # The fields of a data cache that the layout carries to the segment.
 _CACHE_KEYS = ("size_bits", "write_buffer", "scratch_kib", "scratch_base")
-_MAX_SEGMENTS = 1
-
-
-def _mapping(value: Any, what: str) -> dict[str, Any]:
-    """Check that a value is a mapping.
-
-    Parameters
-    ----------
-    value : Any
-        The value.
-    what : str
-        What it is, for the message.
-
-    Returns
-    -------
-    dict of {str: Any}
-        The value.
-
-    Raises
-    ------
-    ValueError
-        If it is not a mapping.
-    """
-    if not isinstance(value, dict):
-        raise ValueError(f"{what} must be a mapping")
-    return cast("dict[str, Any]", value)
 
 
 def _boot(raw: Any) -> dict[str, Any]:
@@ -126,7 +97,7 @@ def _boot(raw: Any) -> dict[str, Any]:
     ValueError
         If it has other keys than `base` and `size`.
     """
-    block = _mapping(raw, "memory.boot")
+    block = mapping(raw, "memory.boot")
     for old in ("kind", "exec"):
         if old in block:
             raise ValueError(
@@ -137,82 +108,6 @@ def _boot(raw: Any) -> dict[str, Any]:
     if extra or len(block) != len(("base", "size")):
         raise ValueError("memory.boot takes exactly base and size")
     return {"name": BOOT, **block, "kind": "rom", "exec": True}
-
-
-def _check_keys(seg: dict[str, Any], where: str) -> None:
-    """Check the keys of a segment.
-
-    Parameters
-    ----------
-    seg : dict of {str: Any}
-        The segment.
-    where : str
-        `memory.instructions` or `memory.data`, for the message.
-
-    Raises
-    ------
-    ValueError
-        If the segment has an old key (`kind`, `exec`, `external`,
-        `backend`, `device`), an unknown key or lacks `type`, `base` or
-        `size`.
-    """
-    for old in ("kind", "exec", "external", "backend", "device"):
-        if old in seg:
-            raise ValueError(
-                f"{where}.{old} no longer exists: use `type` and `on_bus`"
-            )
-    extra = sorted(str(key) for key in seg if key not in _SEGMENT_KEYS)
-    if extra:
-        raise ValueError(f"{where} has unknown keys {extra}")
-    missing = [key for key in ("type", "base", "size") if key not in seg]
-    if missing:
-        raise ValueError(f"{where}.{missing[0]} is required")
-
-
-def _segment(raw: Any, side: str) -> dict[str, Any]:
-    """Read the one segment of `instructions` or `data`.
-
-    Parameters
-    ----------
-    raw : Any
-        The list of segments.
-    side : str
-        `instructions` or `data`.
-
-    Returns
-    -------
-    dict of {str: Any}
-        The segment.
-
-    Raises
-    ------
-    ValueError
-        If the list does not have exactly one segment, or the segment
-        lacks `type`, `base` or `size`, has an unknown key or a type
-        that does not exist.
-    """
-    where = f"memory.{side}"
-    if not isinstance(raw, list):
-        raise ValueError(f"{where} must be a list of segments")
-    items = cast("list[Any]", raw)
-    if len(items) > _MAX_SEGMENTS:
-        raise ValueError(f"{where}: vários segmentos ainda não são suportados")
-    if not items:
-        raise ValueError(f"{where} needs one segment")
-    seg = _mapping(items[0], f"{where}[0]")
-    _check_keys(seg, where)
-    if side == "instructions" and "fetch" in seg:
-        raise ValueError(f"{where}.fetch only belongs to the data segment")
-    if seg["type"] not in TYPES:
-        raise ValueError(
-            f"{where}.type {seg['type']!r} must be one of {list(TYPES)}"
-        )
-    if side == "data" and seg["type"] == "flash":
-        raise ValueError(
-            "memory.data.type flash is not allowed: flash is not data "
-            "memory, the CPU does not write it by ordinary access"
-        )
-    return seg
 
 
 def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
@@ -256,7 +151,7 @@ def _declared(segments: list[dict[str, Any]]) -> bool:
     Parameters
     ----------
     segments : list of dict of {str: Any}
-        The segment of `instructions` and the one of `data`.
+        The segments of `instructions` and of `data`.
 
     Returns
     -------
@@ -279,13 +174,13 @@ def _declared(segments: list[dict[str, Any]]) -> bool:
     return True
 
 
-def _memory(segments: list[dict[str, Any]]) -> dict[str, Any] | None:
+def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
     """Write the section `memory` of the four choices.
 
     Parameters
     ----------
-    segments : list of dict of {str: Any}
-        The segment of `instructions` and the one of `data`.
+    sides : list of list of dict of {str: Any}
+        The segments of `instructions` and the ones of `data`.
 
     Returns
     -------
@@ -299,16 +194,18 @@ def _memory(segments: list[dict[str, Any]]) -> dict[str, Any] | None:
         If only one segment gives `on_bus`, or a segment is outside the
         core without it.
     """
-    if not _declared(segments):
+    if not _declared([seg for listed in sides for seg in listed]):
         return None
     out: dict[str, Any] = {}
-    for seg, (side, old, cache) in zip(segments, _SIDES, strict=True):
-        out[old] = _side(seg, f"memory.{side}")
-        have = seg.get("cache")
+    for listed, (side, old, cache) in zip(sides, _SIDES, strict=True):
+        # A escolha e a cache são do lado, e o primeiro segmento as dá.
+        entries = [_side(seg, f"memory.{side}") for seg in listed]
+        out[old] = entries[0]
+        have = listed[0].get("cache")
         if have is None:
             out[cache] = {"enabled": False}
         else:
-            block = _mapping(have, f"memory.{side}.cache")
+            block = mapping(have, f"memory.{side}.cache")
             out[cache] = {"enabled": True, **block}
     return out
 
@@ -484,9 +381,9 @@ def _peripherals(raw: Any) -> list[dict[str, Any]]:
             "`UART:` with `base:` and `size:` below it, in the order of "
             "the indexes"
         )
-    block = _mapping(raw, "peripherals")
+    block = mapping(raw, "peripherals")
     return [
-        _peripheral(str(name), _mapping(value, f"peripherals.{name}"))
+        _peripheral(str(name), mapping(value, f"peripherals.{name}"))
         for name, value in block.items()
     ]
 
@@ -515,7 +412,7 @@ def normalize_layout(data: dict[str, Any]) -> None:
         data["peripherals"] = _peripherals(data["peripherals"])
     if "memory" not in data:
         return
-    block = _mapping(data["memory"], "memory")
+    block = mapping(data["memory"], "memory")
     old = [key for key in _OLD_MEMORY if key in block]
     if old:
         raise ValueError(
@@ -528,26 +425,20 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if unknown or len(block) != len(("boot", "instructions", "data")):
         raise ValueError("memory takes boot, instructions and data")
     boot = _boot(block["boot"])
-    inst = _segment(block["instructions"], "instructions")
-    data_seg = _segment(block["data"], "data")
+    sides = {side: read_segments(block[side], side) for side, _, _ in _SIDES}
+    inst = envelope(sides["instructions"], "instructions")
+    ram = envelope(sides["data"], "data")
     data["regions"] = [
         boot,
-        {"name": FLASH, **_region(inst), "kind": "rom", "exec": True},
-        {"name": RAM, **_region(data_seg), "kind": "ram"},
+        {"name": FLASH, **inst, "kind": "rom", "exec": True},
+        {"name": RAM, **ram, "kind": "ram"},
     ]
-    choice = _memory([inst, data_seg])
+    data[SEGMENTS_KEY] = sides
+    choice = _memory(list(sides.values()))
     if choice is None:
         del data["memory"]
     else:
         data["memory"] = choice
-
-
-def _region(seg: dict[str, Any]) -> dict[str, Any]:
-    """Give the `base` and `size` of a segment."""
-    out = {"base": seg["base"], "size": seg["size"]}
-    if "offset" in seg:
-        out["offset"] = seg["offset"]
-    return out
 
 
 def _carried(source: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
@@ -681,7 +572,8 @@ def to_layout(platform: dict[str, Any]) -> dict[str, Any]:
     dict of {str: Any}
         A copy with `memory` in blocks and `peripherals` as a mapping.
     """
-    out = {k: v for k, v in platform.items() if k != "regions"}
+    derived = ("regions", SEGMENTS_KEY)
+    out = {k: v for k, v in platform.items() if k not in derived}
     regions = cast("list[dict[str, Any]]", platform.get("regions") or [])
     if regions:
         out["memory"] = _memory_block(regions, platform.get("memory"))

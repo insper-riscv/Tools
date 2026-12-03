@@ -470,6 +470,10 @@ def region_span(
 ) -> tuple[str, int, int] | None:
     """Find the region the platform names as its ROM or its RAM.
 
+    The default regions, `FLASH` and `RAM`, are the envelopes of the
+    segments of `memory.instructions` and `memory.data` (see
+    `riscv_tools.memory_map.segments`).
+
     Parameters
     ----------
     platform : dict of {str: Any}
