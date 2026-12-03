@@ -1,10 +1,10 @@
-"""The options of the command line: no prefixes."""
+"""The options of the command line: no prefixes, help up to date."""
 
 import argparse
 import sys
 
 import pytest
-from support import check_equal, check_in, check_is
+from support import check_equal, check_in, check_is, check_not_in
 
 from riscv_tools.cli import parser_board_group
 from riscv_tools.cli.parser import main
@@ -59,3 +59,17 @@ def test_an_option_prefix_is_refused(
         main()
     check_equal(caught.value.code, 2)
     check_in("error:", capsys.readouterr().err)
+
+
+def test_the_help_lists_the_commands_that_need_no_config(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The help follows the list the parser checks."""
+    monkeypatch.setenv("COLUMNS", "1000")
+    monkeypatch.setattr(sys, "argv", ["riscv-tools", "--help"])
+    with pytest.raises(SystemExit):
+        main()
+    out = capsys.readouterr().out
+    check_in("calibrate, check-boards, check-boot-size", out)
+    check_in("project, sources", out)
+    check_not_in("`profile:`", out)

@@ -49,17 +49,15 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "sources",
     }
 )
-_DESCRIPTION = """Command-line entry point of ``riscv-tools``.
+_WITHOUT_CONFIG_TEXT = ", ".join(sorted(_COMMANDS_WITHOUT_CONFIG))
+_DESCRIPTION = f"""Command-line entry point of ``riscv-tools``.
 
 Usage: ``riscv-tools --config <config.yaml> <subcommand> ...``.
 
-Every subcommand takes --config, pointing at the CONSUMING project's
-own config.yaml (memory map, Quartus project paths, toolchain, etc.),
-except `vhdl-sort`, `check-memory-map`, `check-boot-size`,
-`generate-memory-map`, `generate-config-pkg`, `check-paths`,
-`check-boards`, `check-tree`, `sources`, `platform`, `asic` and `flash-image`
-(except `send`), which read only files and need no project config at
-all.
+--config is the CONSUMING project's own config.yaml (memory map,
+Quartus project paths, toolchain, etc.). These subcommands run without
+it: {_WITHOUT_CONFIG_TEXT}.
+Of those, `flash-image send` still needs it.
 """
 
 
@@ -89,10 +87,8 @@ def main() -> None:
     parser.add_argument(
         "--config",
         default=None,
-        help="Path to the consuming project's config.yaml "
-        "(required for every subcommand except vhdl-sort, check-memory-map, "
-        "check-paths, check-tree, sources, generate-memory-map, "
-        "generate-config-pkg and platform)",
+        help="Path to the consuming project's config.yaml (not needed by: "
+        f"{_WITHOUT_CONFIG_TEXT}; `flash-image send` needs it)",
     )
     parser.add_argument(
         "--root",
@@ -102,17 +98,18 @@ def main() -> None:
     parser.add_argument(
         "--profile",
         default=None,
-        help="Profile of the platform (rv32im, rv32em_zicsr, ...) in place "
-        "of the `profile:` of its platform.yaml; it sets the base ISA, "
-        "the generics of the simulation and the generated VHDL package",
+        help="Profile (rv32im, rv32em_zicsr, ...) in place of the one the "
+        "`core` block of the platform.yaml stands for, whose extensions "
+        "outside the specification stay; it sets the base ISA, the "
+        "generics of the simulation and the generated VHDL package",
     )
     parser.add_argument(
         "--memory",
         default=None,
-        help="Memories and caches of the platform, in place of fields of "
-        "its `memory:` section: a comma list such as "
-        "rom=ext,ram=int,icache=on,dcache=4096 (rom and ram take int or "
-        "ext; icache and dcache take on, off or a size in bits)",
+        help="Memories and caches in place of the ones of the platform: a "
+        "comma list such as rom=ext,ram=int,icache=on,dcache=4096 (rom, "
+        "the instructions, and ram, the data, take int or ext; icache and "
+        "dcache take on, off or a size in bits)",
     )
     parser.add_argument(
         "--board",
