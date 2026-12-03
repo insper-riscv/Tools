@@ -34,6 +34,8 @@ _IMAGE_OFFSET = 0x01000000
 _PAGE = 256
 _HEADER_PAYLOAD_WORD = 1
 _HEADER_BYTES = 256
+# O BOOT_MEMORY apaga a magia logo ao reiniciar; este tempo é folgado.
+_START_TIMEOUT_S = 10.0
 
 
 @dataclass(frozen=True)
@@ -197,6 +199,43 @@ def words_of(data: bytes) -> list[int]:
     ]
 
 
+def wait_until_taken(
+    link: JtagLink,
+    target: ram_target.RamTarget,
+    magic_word: int,
+    timeout_s: float = _START_TIMEOUT_S,
+) -> None:
+    """Espera o BOOT_MEMORY apagar a magia da entrada de RAM.
+
+    A magia intacta quer dizer que o núcleo não passou pelo BOOT_MEMORY:
+    ele está preso num programa que não volta a `rv32_wait_restart`.
+
+    Parameters
+    ----------
+    link : JtagLink
+        A placa.
+    target : RamTarget
+        Como a RAM é alcançada.
+    magic_word : int
+        Palavra da RAM que guarda a magia.
+    timeout_s : float, optional
+        Quanto esperar.
+
+    Raises
+    ------
+    TimeoutError
+        Se a magia continuar lá.
+    """
+    deadline = time.monotonic() + timeout_s
+    while ram_target.read_words(link, target, magic_word)[0] == RAM_BOOT_MAGIC:
+        if time.monotonic() >= deadline:
+            raise TimeoutError(
+                "the core did not start the NOR programmer: it is not "
+                "waiting for a restart, reprogram the bitstream"
+            )
+        time.sleep(0.5)
+
+
 def program_bank(
     link: JtagLink,
     cfg: dict[str, Any],
@@ -252,6 +291,7 @@ def program_bank(
     ram_target.write_word(link, target, entry_word - 2, RAM_BOOT_MAGIC)
     htif.clear_tohost_configured(link, cfg)
     htif.pulse_fromhost_configured(link, cfg)
+    wait_until_taken(link, target, entry_word - 2)
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         value = htif.read_tohost_configured(link, cfg)
