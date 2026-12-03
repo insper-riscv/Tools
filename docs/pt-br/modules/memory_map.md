@@ -360,6 +360,8 @@ Todo relógio declarado precisa de `mhz` positivo, e `clocks.mem` precisa ser um
 
 A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0 e `size`). `instructions` e `data` são listas de segmentos, e nesta fase cada uma tem exatamente um segmento; um segundo é recusado com "vários segmentos ainda não são suportados". O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `FLASH` e `RAM`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
 
+As regiões `FLASH` e `RAM` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. O `riscv_tools.memory_map.segments` também calcula o envelope de segmentos em endereços seguidos (base do primeiro e soma dos tamanhos, sem `offset`) e recusa um segmento que não começa onde o anterior termina. A plataforma lida guarda as duas listas na chave `_segments`.
+
 ```yaml
 memory:
   boot:

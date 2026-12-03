@@ -360,6 +360,8 @@ Every declared clock needs a positive `mhz`, and `clocks.mem` must be a whole nu
 
 The `memory` section of the `platform.yaml` describes the three memories of the core in blocks with fixed names and picks four independent things per platform, and 9 of the 16 combinations are valid. `boot` is a single block (`base` 0 and `size`). `instructions` and `data` are lists of segments, and in this phase each has exactly one segment; a second one is refused with "vários segmentos ainda não são suportados". `boot` and `instructions` are executable and `data` is not, and the names of the regions in the package are fixed (`BOOT_MEMORY`, `FLASH` and `RAM`). The module `riscv_tools.memory_map.layout` reads the block.
 
+The `FLASH` and `RAM` regions are the envelope of each list, the address range its segments occupy. With one segment, the envelope repeats `base`, `size` and `offset` as written. `riscv_tools.memory_map.segments` also computes the envelope of segments at contiguous addresses (base of the first and sum of the sizes, without `offset`) and refuses a segment that does not start where the one before it ends. The loaded platform keeps both lists under the `_segments` key.
+
 ```yaml
 memory:
   boot:
