@@ -9,7 +9,7 @@ Generic In-System Memory Content Editor primitives, shared by [`rom_writer`](rom
 | `write_full` | Overwrite a memory instance's entire depth from a `.mif`. |
 | `write_full_multi` | Same, but writes the same `.mif` to several instances in one call (a design with more than one physical copy of the same content, kept in sync). |
 | `write_word` | Overwrite a single word at a given offset. |
-| `read_words` | Read back a range of words. |
+| `read_words` | Read back a range of words, in address order, also when the editor returns them glued in one string of bits. |
 | `dump` | Save an instance's entire content to a `.mif`. |
 | `instances` | List the instances of the programmed board (index, depth, width and name), asking the board once per cable and keeping the list. |
 | `invalidate` | Forget the kept lists; it runs whenever the board is programmed again, because the indices may change. |
@@ -39,7 +39,7 @@ It takes a `JtagLink` (see [`jtag`](jtag.md)), an instance index, and paths/addr
 
 ## Tests
 
-No automated test in this repository. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
+The decoding of the words read has an automated test. The board access has none: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place that access is exercised.
 
 ## Usage
 

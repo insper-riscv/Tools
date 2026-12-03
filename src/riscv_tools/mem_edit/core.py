@@ -10,6 +10,8 @@ from pathlib import Path
 
 from riscv_tools.jtag import JtagLink, run_tcl
 
+_WORD_BITS = 32
+
 
 def write_full(link: JtagLink, instance: int, mif_path: Path) -> None:
     """Overwrite a memory instance's ENTIRE depth from a .mif.
@@ -118,10 +120,53 @@ def read_words(
     result = run_tcl(link, "read_words.tcl", instance, word_offset, word_count)
     for line in result.stdout.splitlines():
         if line.startswith("WORDS="):
-            return [int(w) for w in line.split("=", 1)[1].split()]
+            return _decode_words(line.split("=", 1)[1].split(), word_count)
     raise RuntimeError(
         f"read_words.tcl produced no WORDS= line:\n{result.stdout}"
     )
+
+
+def _decode_words(tokens: list[str], word_count: int) -> list[int]:
+    """Decode the words the memory editor returns.
+
+    The editor answers with strings of bits, one bit per character, in
+    which several words come glued together with the highest address
+    first. Any other reply is read as one decimal number per word.
+
+    Parameters
+    ----------
+    tokens : list of str
+        The values of the `WORDS=` line.
+    word_count : int
+        How many words were asked for.
+
+    Returns
+    -------
+    list of int
+        The words in address order.
+
+    Raises
+    ------
+    RuntimeError
+        The reply does not hold `word_count` words.
+    """
+    packed = bool(tokens) and all(
+        set(token) <= {"0", "1"} and len(token) % _WORD_BITS == 0
+        for token in tokens
+    )
+    if packed:
+        bits = "".join(tokens)
+        words = [
+            int(bits[start : start + _WORD_BITS], 2)
+            for start in range(len(bits) - _WORD_BITS, -1, -_WORD_BITS)
+        ]
+    else:
+        words = [int(token) for token in tokens]
+    if len(words) != word_count:
+        raise RuntimeError(
+            f"the memory editor returned {len(words)} words, not {word_count}"
+        )
+    return words
 
 
 def dump(link: JtagLink, instance: int, out_mif: Path) -> None:

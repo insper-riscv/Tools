@@ -9,7 +9,7 @@ Primitivas genéricas do In-System Memory Content Editor, compartilhadas por [`r
 | `write_full` | Sobrescreve a profundidade inteira de uma instância de memória a partir de um `.mif`. |
 | `write_full_multi` | O mesmo, mas escreve o mesmo `.mif` em várias instâncias numa só chamada (um design com mais de uma cópia física do mesmo conteúdo, mantidas em sincronia). |
 | `write_word` | Sobrescreve uma única palavra num dado offset. |
-| `read_words` | Lê de volta um intervalo de palavras. |
+| `read_words` | Lê de volta um intervalo de palavras, na ordem dos endereços, mesmo quando o editor as devolve coladas em uma cadeia de bits. |
 | `dump` | Salva o conteúdo inteiro de uma instância num `.mif`. |
 | `instances` | Lista as instâncias da placa programada (índice, profundidade, largura e nome), consultando a placa uma vez por cabo e guardando a lista. |
 | `invalidate` | Esquece as listas guardadas; roda sempre que a placa é programada de novo, porque os índices podem mudar. |
@@ -39,7 +39,7 @@ Recebe um `JtagLink` (veja [`jtag`](jtag.md)), um índice de instância e caminh
 
 ## Testes
 
-Não há teste automatizado neste repositório. Um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde este módulo é exercitado.
+A decodificação das palavras lidas tem teste automatizado. O acesso à placa não tem: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde esse acesso é exercitado.
 
 ## Uso
 
