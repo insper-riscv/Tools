@@ -18,8 +18,8 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
     args : argparse.Namespace
         Parsed CLI arguments: uses args.project_title,
         args.project_board,
-        args.project_profile, args.rom, args.ram, args.icache and
-        args.dcache.
+        args.project_profile, args.rom, args.ram, args.icache,
+        args.dcache, args.target and args.software.
 
     Returns
     -------
@@ -36,6 +36,8 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
         name=new_project.slugify(title),
         title=title,
         board=args.project_board,
+        target=args.target,
+        software=args.software,
         profile=args.project_profile,
         rom_bytes=None
         if args.rom is None
@@ -61,8 +63,8 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
     )
 
 
-def _checkout(args: argparse.Namespace, slug: str) -> tuple[Path, Path]:
-    """Get the folder of the project and the checkout in it.
+def _workspace(args: argparse.Namespace, slug: str) -> tuple[Path, Path]:
+    """Get the folder of the project and the workspace in it.
 
     Parameters
     ----------
@@ -74,12 +76,12 @@ def _checkout(args: argparse.Namespace, slug: str) -> tuple[Path, Path]:
     Returns
     -------
     tuple of (Path, Path)
-        The folder of the project and the `Insper-RISC-V` checkout:
-        the one `--repo` names, or a new clone under `--dir`.
+        The folder of the project and the workspace: the one `--repo`
+        names, or a new one under `--dir`.
     """
     if args.repo:
-        repo = Path(args.repo).resolve()
-        return repo.parent, repo
+        workspace = Path(args.repo).resolve()
+        return workspace.parent, workspace
     project = Path(args.dir).resolve() / slug
     if project.exists():
         raise FileExistsError(
@@ -87,19 +89,18 @@ def _checkout(args: argparse.Namespace, slug: str) -> tuple[Path, Path]:
             "taken; names that differ only in case, accents, spaces or "
             "underscores give the same identifier)"
         )
-    repo = project / new_project.REPO_FOLDER
-    new_project.clone(args.source, repo)
-    return project, repo
+    workspace = project / new_project.WORKSPACE_FOLDER
+    new_project.fetch_workspace(args.source, workspace)
+    return project, workspace
 
 
 def cmd_new_project(args: argparse.Namespace) -> None:
     """Implement `riscv-tools new-project`.
 
-    Downloads the `Insper-RISC-V` repository (or takes the checkout of
-    `--repo`), copies the platform of the board under the new name,
-    writes its `platform.yaml` from the choices, lists it in the
-    repository, generates the files that follow from it and prints a
-    short help. Doesn't touch args.config.
+    Downloads the `Platform` and the modules (or takes the workspace of
+    `--repo`), writes the platform of the board from the choices, lists
+    it in `paths.yaml`, generates the files that follow from it and
+    prints a short help. Doesn't touch args.config.
 
     Parameters
     ----------
@@ -107,8 +108,8 @@ def cmd_new_project(args: argparse.Namespace) -> None:
         Parsed CLI arguments: uses args.project_title,
         args.project_board,
         args.project_profile, args.rom, args.ram, args.icache,
-        args.dcache, args.dir, args.source, args.repo,
-        args.no_generate and args.lang.
+        args.dcache, args.target, args.software, args.dir,
+        args.source, args.repo, args.no_generate and args.lang.
 
     Returns
     -------
@@ -124,7 +125,7 @@ def cmd_new_project(args: argparse.Namespace) -> None:
             [spec.board],
             [spec.profile] if spec.profile else [],
         )
-        project, repo = _checkout(args, spec.name)
+        project, repo = _workspace(args, spec.name)
         created = new_project.create_platform(repo, spec)
         if not args.no_generate:
             new_project.run_steps(
@@ -161,12 +162,6 @@ def cmd_new_project(args: argparse.Namespace) -> None:
     ) as error:
         print(f"new-project: {error}", file=sys.stderr)
         sys.exit(1)
-    if not created.script_edited:
-        print(
-            "NOTE scripts/generate_sources.py has no line to copy: add the "
-            f"{created.folder}/config.yaml entry by hand",
-            file=sys.stderr,
-        )
     platform = memory_map.load_platform(repo / created.platform)
     print(
         new_project.render_help(
@@ -175,7 +170,6 @@ def cmd_new_project(args: argparse.Namespace) -> None:
                 project,
                 repo,
                 created.folder,
-                created.template.name,
                 spec.board,
                 platform,
                 spec.display,

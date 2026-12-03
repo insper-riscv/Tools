@@ -40,8 +40,8 @@ O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pasta
 | `name` | Nome do projeto, como foi digitado |
 | `slug` | Identificador derivado do nome; nomeia a pasta, a plataforma e os arquivos |
 | `board` | Placa do catálogo |
-| `repo` | Pasta do clone do `Insper-RISC-V`, a partir do projeto |
-| `platform` | Pasta da plataforma, a partir do clone |
+| `repo` | Pasta do espaço de trabalho (`hardware`), a partir do projeto; um projeto antigo guarda o clone do `Insper-RISC-V` |
+| `platform` | Pasta da plataforma, a partir do espaço de trabalho |
 
 ## O help dos testes
 

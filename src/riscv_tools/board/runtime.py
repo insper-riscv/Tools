@@ -78,12 +78,13 @@ def boards_directories(explicit: list[str], root: Path) -> list[Path]:
     -------
     list of Path
         The explicit ones, those of `RISCV_TOOLS_BOARDS`, then the
-        catalog (`Platform/boards` or `boards`) of the root and of
-        `<root>/Insper-RISC-V`.
+        catalog (`Platform/boards` or `boards`) of the root, of the
+        workspace `<root>/hardware` and of `<root>/Insper-RISC-V`.
     """
     env = [p for p in os.environ.get(BOARDS_ENV, "").split(os.pathsep) if p]
     return [Path(p) for p in [*explicit, *env]] + [
         Catalog.for_root(root).boards,
+        Catalog.for_root(root / "hardware").boards,
         Catalog.for_root(root / "Insper-RISC-V").boards,
     ]
 

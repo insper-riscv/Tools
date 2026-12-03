@@ -40,8 +40,8 @@ The command looks for the `project.yaml` in the folder of `--dir` (default `.`) 
 | `name` | Name of the project, as typed |
 | `slug` | Identifier derived from the name; names the folder, the platform and the files |
 | `board` | Board of the catalog |
-| `repo` | Folder of the `Insper-RISC-V` clone, from the project |
-| `platform` | Folder of the platform, from the clone |
+| `repo` | Folder of the workspace (`hardware`), from the project; an older project holds the `Insper-RISC-V` clone |
+| `platform` | Folder of the platform, from the workspace |
 
 ## The tests help
 

@@ -14,7 +14,7 @@ _PT = """\
 Projeto '{name}' pronto em {project}
 
 Plataforma  {platform}
-            (copiada de {template}, placa {board})
+            (placa {board})
 Perfil      {profile}
 Memórias    {memories}
 Periféricos
@@ -41,9 +41,9 @@ Como mudar o projeto
                índices), com `base`
                (endereço absoluto) e `size` (bytes de registradores);
                a janela é a menor potência de dois, de 16 bytes ou
-               mais, e a base fica alinhada a ela. A ligação
-               do VHDL de um periférico novo está no capítulo 11 de
-               docs/pt-br/guide/nova-arquitetura.md
+               mais, e a base fica alinhada a ela. Um periférico
+               externo novo precisa entrar também nos `requires` do
+               componente da placa em paths.yaml
 
 Próximos passos (na pasta do projeto, no computador com o Quartus)
   ./rt project doctor   confere arquivos, Quartus e cabo JTAG
@@ -62,7 +62,7 @@ _EN = """\
 Project '{name}' ready in {project}
 
 Platform    {platform}
-            (copied from {template}, board {board})
+            (board {board})
 Profile     {profile}
 Memories    {memories}
 Peripherals
@@ -90,9 +90,9 @@ How to change the project
                indexes), with `base` (absolute
                address) and `size` (bytes of registers); the window
                is the smallest power of two, at least 16 bytes, and
-               the base is aligned to it. The VHDL wiring
-               of a new peripheral is in chapter 11 of
-               docs/en/guide/nova-arquitetura.md
+               the base is aligned to it. A new external peripheral
+               also goes in the `requires` of the board component in
+               paths.yaml
 
 Next steps (in the project folder, on the computer with Quartus)
   ./rt project doctor   checks files, Quartus and the JTAG cable
@@ -116,11 +116,9 @@ class Summary:
     project : Path
         The folder of the project.
     repo : Path
-        The `Insper-RISC-V` checkout.
+        The workspace.
     folder : Path
         Folder of the new platform, from the repository root.
-    template : str
-        Name of the platform it was copied from.
     board : str
         The board of the project.
     platform : dict of {str: Any}
@@ -132,7 +130,6 @@ class Summary:
     project: Path
     repo: Path
     folder: Path
-    template: str
     board: str
     platform: dict[str, Any]
     title: str | None = None
@@ -234,7 +231,6 @@ def render_help(language: str, summary: Summary) -> str:
         repo=summary.repo,
         folder=summary.folder,
         platform=summary.folder / "platform.yaml",
-        template=summary.template,
         board=summary.board,
         profile=_core(platform),
         memories=_memories(platform),

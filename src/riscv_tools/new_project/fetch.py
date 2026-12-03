@@ -1,41 +1,193 @@
-"""Download the repository a new project is built in."""
+"""Download the workspace a new project is built in.
 
+The workspace puts the common base `Platform` and the four modules side
+by side, listed as submodules. The commit of each module is the one the
+`Platform` records for it, which is the lock of a new project.
+"""
+
+import re
 import subprocess
 from pathlib import Path
 
-DEFAULT_SOURCE = "https://github.com/insper-riscv/Insper-RISC-V.git"
-REPO_FOLDER = "Insper-RISC-V"
+from riscv_tools.catalog_location import PLATFORM_FOLDER
+from riscv_tools.repo_walk import submodule_urls
+
+DEFAULT_SOURCE = "https://github.com/insper-riscv/Platform.git"
+WORKSPACE_FOLDER = "hardware"
+MODULES = ("Common-Components", "Core", "Memory", "Peripherals")
+_SHA = re.compile(r"[0-9a-f]{40}")
 
 
-def clone(url: str, target: Path) -> None:
-    """Clone a repository with its submodules.
+def _git(folder: Path, *args: str) -> str:
+    """Run one `git` command in a folder and give what it prints.
+
+    Parameters
+    ----------
+    folder : Path
+        The working folder.
+    *args : str
+        The arguments of `git`.
+
+    Returns
+    -------
+    str
+        The standard output.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        If `git` fails.
+    """
+    done = subprocess.run(
+        ["git", "-C", str(folder), *args],
+        check=True,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    return done.stdout
+
+
+def _module_url(url: str, source: str) -> str:
+    """Check the address the `Platform` gives for a module.
 
     Parameters
     ----------
     url : str
-        Address of the repository (a URL or a local path).
-    target : Path
+        The address in the `.gitmodules` of the `Platform`.
+    source : str
+        The address the `Platform` itself came from.
+
+    Returns
+    -------
+    str
+        The same address.
+
+    Raises
+    ------
+    ValueError
+        If it is not an `https` address and the `Platform` did not come
+        from a folder of this computer.
+    """
+    local = Path(source).is_dir() and Path(url).is_dir()
+    if url.startswith("https://") or local:
+        return url
+    raise ValueError(
+        f"the Platform names {url!r} for a module; only https addresses "
+        "are accepted"
+    )
+
+
+def pinned_modules(platform: Path, source: str) -> dict[str, tuple[str, str]]:
+    """Read the modules the `Platform` records.
+
+    Parameters
+    ----------
+    platform : Path
+        The checkout of the `Platform`.
+    source : str
+        The address it came from.
+
+    Returns
+    -------
+    dict of {str: tuple of (str, str)}
+        For each module, its address and its commit.
+
+    Raises
+    ------
+    ValueError
+        If a module is not a submodule of the `Platform`.
+    """
+    urls = submodule_urls(platform)
+    found: dict[str, tuple[str, str]] = {}
+    for name in MODULES:
+        entry = _git(platform, "ls-tree", "HEAD", "--", name).split()
+        sha = entry[2] if entry[:2] == ["160000", "commit"] else ""
+        if name not in urls or _SHA.fullmatch(sha) is None:
+            raise ValueError(f"the Platform has no submodule {name}")
+        found[name] = (_module_url(urls[name], source), sha)
+    return found
+
+
+def _checkout(folder: Path, url: str, sha: str) -> None:
+    """Download one commit of a repository, with its submodules.
+
+    Parameters
+    ----------
+    folder : Path
         Folder to create.
+    url : str
+        Address of the repository.
+    sha : str
+        The commit.
+    """
+    folder.mkdir()
+    _git(folder, "init", "--quiet")
+    _git(folder, "remote", "add", "origin", "--", url)
+    _git(folder, "fetch", "--quiet", "--depth", "1", "origin", sha)
+    _git(folder, "checkout", "--quiet", "--detach", "FETCH_HEAD")
+    _git(
+        folder,
+        "submodule",
+        "--quiet",
+        "update",
+        "--init",
+        "--recursive",
+        "--depth",
+        "1",
+    )
+
+
+def _gitmodules(modules: dict[str, str]) -> str:
+    """Write the `.gitmodules` of the workspace."""
+    return "".join(
+        f'[submodule "{name}"]\n\tpath = {name}\n\turl = {url}\n'
+        for name, url in modules.items()
+    )
+
+
+def fetch_workspace(source: str, target: Path) -> None:
+    """Create the workspace of a new project.
+
+    Parameters
+    ----------
+    source : str
+        Address of the `Platform` repository (a URL or a local path).
+    target : Path
+        Folder to create, a new git repository without commits.
 
     Raises
     ------
     FileExistsError
         If the folder already exists.
+    ValueError
+        If the `Platform` does not record the four modules.
     subprocess.CalledProcessError
         If `git` fails.
     """
     if target.exists():
         raise FileExistsError(f"{target} already exists")
+    target.mkdir(parents=True)
+    _git(target, "init", "--quiet")
+    platform = target / PLATFORM_FOLDER
     subprocess.run(
-        [
-            "git",
-            "clone",
-            "--depth",
-            "1",
-            "--recurse-submodules",
-            "--shallow-submodules",
-            url,
-            str(target),
-        ],
+        ["git", "clone", "--quiet", "--depth", "1", "--", source, platform],
         check=True,
     )
+    modules = pinned_modules(platform, source)
+    for name, (url, sha) in modules.items():
+        _checkout(target / name, url, sha)
+    urls = {PLATFORM_FOLDER: source} | {n: u for n, (u, _) in modules.items()}
+    (target / ".gitmodules").write_text(_gitmodules(urls), encoding="utf-8")
+    (target / ".gitignore").write_text("build/\nlogs/\n", encoding="utf-8")
+    _git(
+        target,
+        "-c",
+        "advice.addEmbeddedRepo=false",
+        "add",
+        "--",
+        ".gitignore",
+        ".gitmodules",
+        *urls,
+    )
+    _git(target, "submodule", "--quiet", "absorbgitdirs")
+    _git(target, "submodule", "--quiet", "init")

@@ -25,7 +25,7 @@ class Manifest:
     board : str
         Board of the catalog the platform is built on.
     repo : str
-        Folder of the `Insper-RISC-V` checkout, from the project.
+        Folder of the workspace, from the project.
     platform : str
         Folder of the platform, from the checkout.
     """
@@ -47,7 +47,7 @@ class Manifest:
         Returns
         -------
         Path
-            The `Insper-RISC-V` checkout.
+            The workspace.
         """
         return project / self.repo
 

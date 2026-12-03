@@ -1,10 +1,12 @@
 """Tests for new_project and the `new-project` subcommand."""
 
+import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import yaml
+from new_project_support import CHIP
 from support import (
     check,
     check_equal,
@@ -15,153 +17,105 @@ from support import (
 )
 
 from riscv_tools import cli
+from riscv_tools.board_generate.core import Generated, GenerateRequest
 from riscv_tools.new_project import (
     ProjectSpec,
     check_title,
     create_platform,
     parse_cache,
-    parse_peripherals,
     parse_size,
     slugify,
     validate,
 )
+from riscv_tools.new_project import build as build_module
+from riscv_tools.new_project.fetch import MODULES, fetch_workspace
 from riscv_tools.new_project.layout import flash_banks, reserved_bases
-from riscv_tools.new_project.platform_text import rewrite_platform
 from riscv_tools.new_project.register import (
+    NewComponent,
+    new_paths,
     register_paths,
-    register_sources,
 )
-from riscv_tools.new_project.template import (
-    Template,
-    find_template,
-    rename_text,
-)
+from riscv_tools.new_project.requires import top_requires
+from riscv_tools.project.doctor import check_files
+from riscv_tools.project.manifest import Manifest
 
-PLATFORM = """\
-# The fpga-demo platform.
-platform: fpga-demo
-board: auto
-boards: [demo-board]
-top: Insper-RISC-V/fpga_demo_board
-core:
-  type: 32
-  base: I
-  extensions: []
-memory:
-  boot:
-    base: 0x00000000
-    size: 4K
-  instructions:
-    - type: emulated
-      base: 0x00001000
-      size: 252K
-      on_bus: true
-      sector_bytes: 4096
-      cache:
-        size_bits: 32768
-  data:
-    - type: sdram   # the SDRAM
-      base: 0x40000000
-      size: 64M
-      on_bus: true
-      cache:
-        size_bits: 32768
-reserved:
-  stdout:
-    base: 0x43FFFBE0
-    size: 1K+8
-  tohost:
-    base: 0x43FFFFE8
-    size: 8
-  fromhost:
-    base: 0x43FFFFF0
-    size: 8
-flash:
-  region: FLASH
-  banks:
-    - {name: A, base: 0x00001000, size: 124K}
-    - {name: B, base: 0x00020000, size: 128K}
-peripherals:
-  UART:
-    base: 0xC0000000
-    size: 1K
-"""
-CONFIG = """\
-toolchain:
-  specs: src/fam/fpga-demo/runtime/rv32im-fpga.specs
-sim:
-  toplevel: old_sim_test
-quartus:
-  project_dir: build/fpga-demo-demo-board
-  project_name: fpga_demo_demo_board
-"""
-SIM_TOP = "entity old_sim_test is\nend entity;\n-- fpga_demo_map_pkg\n"
-PATHS = """\
-tree:
-  other: 1
-  - {name: platforms, paths: [src/fam/fpga-demo/platform.yaml, src/x/y.yaml]}
-components:
-  fpga_demo_map:
-    requires: [Common-Components/utils]
-    sources:
-      - src/fam/fpga-demo/config_pkg.vhd
-  fpga_demo_board:
-    requires: [sdram_board, fpga_demo_map]
-    sources: []
-  fpga_demo_sim_top:
-    requires: [fpga_demo_map, Core/core]
-    sources:
-      - src/fam/fpga-demo/fpga-demo_sim_top.vhd
-  other:
-    sources: []
-"""
-SCRIPT = (
-    "YAMLS = (\n"
-    '    Saida("src/fam/fpga-demo/config.yaml", ("fpga_demo_sim_top",)),\n'
-    ")\n"
-)
+BOARDS = Path(__file__).parent / "fixtures" / "boards"
 NAME = "Demo 64K"
-
 SPEC = ProjectSpec(
     name="demo-64k",
     title=NAME,
-    board="demo-board",
+    board="de0-cv",
     profile="rv32im",
     rom_bytes=64 * 1024,
     ram_bytes=64 * 1024,
     icache_bits=0,
     dcache_bits=16384,
 )
+TOP = """\
+library ieee;
+use work.demo_64k_map_pkg.all;
+entity top is end entity;
+architecture rtl of top is
+begin
+    soc_inst : entity work.soc;
+    boot_inst : entity work.boot_memory;
+    pll_inst : component demo_pll;
+end architecture;
+"""
 
 
-def _repo(root: Path, *, script: str = SCRIPT) -> Path:
-    """Write a small Insper-RISC-V checkout with one platform."""
-    folder = root / "src/fam/fpga-demo"
-    (folder / "runtime").mkdir(parents=True)
-    (folder / "platform.yaml").write_text(PLATFORM)
-    (folder / "config.yaml").write_text(CONFIG)
-    (folder / "fpga_demo_map_pkg.vhd").write_text("-- map\n")
-    (folder / "fpga-demo_sim_top.vhd").write_text(SIM_TOP)
-    (folder / "runtime/memory_map.h").write_text("/* fpga-demo */\n")
-    (root / "Core/profiles").mkdir(parents=True)
-    (root / "Core/profiles/matrix.yaml").write_text(
-        yaml.safe_dump(profile_matrix("rv32i"))
+def _write(path: Path, text: str) -> None:
+    """Write a file, creating its folders."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def _workspace(root: Path) -> Path:
+    """Write a small workspace: Platform, Memory and Core."""
+    board = BOARDS / "de0-cv" / "board.yaml"
+    _write(root / "Platform/boards/de0-cv/board.yaml", board.read_text())
+    _write(root / "Platform/boards/families/cyclone-v.yaml", "")
+    _write(root / "Memory/chips/IS42S16320D-7.yaml", yaml.safe_dump(CHIP))
+    matrix = yaml.safe_dump(profile_matrix("rv32i"))
+    _write(root / "Core/profiles/matrix.yaml", matrix)
+    _write(
+        root / ".gitmodules",
+        "".join(
+            f'[submodule "{n}"]\n\tpath = {n}\n\turl = x\n'
+            for n in ("Platform", "Memory")
+        ),
     )
-    (root / "boards/demo-board").mkdir(parents=True)
-    (root / "boards/demo-board/board.yaml").write_text("board: demo-board\n")
-    (root / "paths.yaml").write_text(PATHS)
-    (root / "scripts").mkdir()
-    (root / "scripts/generate_sources.py").write_text(script)
+    _write(
+        root / "Platform/paths.yaml",
+        "repository: Platform\nprovides:\n"
+        "  soc:\n    requires: []\n    sources: [src/soc/soc.vhd]\n",
+    )
+    _write(root / "Platform/src/soc/soc.vhd", "entity soc is end;\n")
+    _write(
+        root / "Memory/paths.yaml",
+        "repository: Memory\nprovides:\n"
+        "  boot_memory:\n    requires: []\n"
+        "    sources: [boot_memory.vhd]\n",
+    )
+    _write(root / "Memory/boot_memory.vhd", "entity boot_memory is end;\n")
     return root
 
 
-def _template() -> Template:
-    """Describe the platform of the small checkout."""
-    return Template(
-        Path("src/fam/fpga-demo"),
-        "demo-board",
-        "Insper-RISC-V/fpga_demo_board",
-    )
+@pytest.fixture(autouse=True)
+def fake_top(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replace the rendering of the board project by a small top."""
+
+    def render(request: GenerateRequest) -> Generated:
+        check(request.platform_file.is_file())
+        return Generated("n", "f", {"top.vhd": TOP}, [], None)
+
+    monkeypatch.setattr(build_module, "generate", render)
+
+
+def _platform(root: Path, folder: Path) -> dict[str, Any]:
+    """Read the `platform.yaml` of a created platform."""
+    text = (root / folder / "platform.yaml").read_text(encoding="utf-8")
+    return cast("dict[str, Any]", yaml.safe_load(text))
 
 
 def test_sizes_are_read_in_bytes() -> None:
@@ -189,13 +143,14 @@ def test_caches_are_a_size_or_off() -> None:
 
 def test_the_choices_are_checked_against_the_catalog() -> None:
     """A bad name, board, profile or size is refused."""
-    boards, profiles = ["demo-board"], ["rv32im"]
+    boards, profiles = ["de0-cv"], ["rv32im"]
     validate(SPEC, boards, profiles)
     bad: list[tuple[dict[str, Any], str]] = [
         ({"name": "Demo"}, "lower case"),
         ({"title": "a/b"}, "character"),
-        ({"board": "other"}, "demo-board"),
+        ({"board": "other"}, "de0-cv"),
         ({"profile": "rv32x"}, "unknown profile"),
+        ({"target": "asic"}, "not available yet"),
         ({"rom_bytes": 12288}, "multiple of 8192"),
         ({"ram_bytes": 1000}, "multiple of 4096"),
     ]
@@ -227,214 +182,329 @@ def test_the_flash_splits_into_two_banks_of_whole_sectors() -> None:
     check_equal([b.size for b in odd], [32768, 28672])
 
 
-def test_the_platform_file_follows_the_choices() -> None:
-    """Sizes, words, banks, caches, profile and names are rewritten."""
-    top = "Insper-RISC-V/demo_64k_board"
-    text = rewrite_platform(PLATFORM, SPEC, "fpga-demo", top)
-    data = yaml.safe_load(text)
-    check_equal(data["platform"], "demo-64k")
-    check_equal(data["top"], top)
-    check_equal(data["core"], {"type": 32, "base": "I", "extensions": ["M"]})
-    memory = data["memory"]
-    sizes = (memory["instructions"][0]["size"], memory["data"][0]["size"])
-    check_equal(sizes, ("64K", "64K"))
+def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
+    """No platform is read: the file follows the spec and the board."""
+    root = _workspace(tmp_path)
+    created = create_platform(root, SPEC)
+    check_equal(created.folder, Path("src/cyclone-v/demo-64k"))
+    data = _platform(root, created.folder)
+    check_equal(data["boards"], ["de0-cv"])
+    check_equal(data["top"], "Project/demo_64k_board")
+    instructions = data["memory"]["instructions"][0]
+    check_equal(instructions["size"], "64K")
+    check_not_in("cache", instructions)
+    ram = data["memory"]["data"][0]
+    check_equal((ram["type"], ram["size"]), ("sdram", "64K"))
+    check_equal(ram["cache"]["size_bits"], 16384)
     check_equal(data["reserved"]["tohost"]["base"], 0x4000FFE8)
-    banks = {b["name"]: (b["base"], b["size"]) for b in data["flash"]["banks"]}
-    check_equal(banks, {"A": (0x1000, "32K"), "B": (0x9000, "32K")})
-    check_not_in("cache", memory["instructions"][0])
-    check_equal(memory["data"][0]["cache"], {"size_bits": 16384})
-    check_equal(memory["data"][0]["on_bus"], True)
-    check_in("# The fpga-demo platform.", text)
-    check_in("# the SDRAM", text)
-
-
-def test_a_choice_left_out_keeps_the_template_value() -> None:
-    """A field at None changes nothing in the template's file."""
-    spec = ProjectSpec(name="demo-keep", board="demo-board")
-    data = yaml.safe_load(rewrite_platform(PLATFORM, spec, "fpga-demo", "t"))
-    check_equal(data["core"], {"type": 32, "base": "I", "extensions": []})
-    check_equal(data["memory"]["data"][0]["size"], "64M")
-    inst = data["memory"]["instructions"][0]
-    check_equal(inst["cache"]["size_bits"], 32768)
-
-
-def test_a_template_without_the_expected_line_is_refused() -> None:
-    """A missing size line is an error, not a silent skip."""
-    text = PLATFORM.replace("      size: 252K\n", "")
-    with pytest.raises(ValueError, match="no `size:` line"):
-        rewrite_platform(text, SPEC, "fpga-demo", "t")
-
-
-def test_names_are_renamed_in_text() -> None:
-    """Folder, VHDL names, file names and project names change."""
-    text = (
-        "src/fam/fpga-demo/runtime/x.S fpga_demo_map_pkg fpga-demo_sim_top\n"
-        "build/fpga-demo-demo-board fpga_demo_demo_board demo-board\n"
+    check_equal(data["clocks"]["mem"]["mhz"], 100)
+    check_equal(list(data["peripherals"]), ["UART"])
+    check_equal(data["io"], {})
+    check_not_in("interrupts", data)
+    check_not_in("Interrupts", data["core"]["extensions"])
+    check_in("bank_specs", data["generate"])
+    boot = root / created.folder / "runtime/boot_memory.S"
+    check_in('"../../../../Platform/src/boot/boot_core.S"', boot.read_text())
+    config = yaml.safe_load(
+        (root / created.folder / "config.yaml").read_text()
     )
-    out = rename_text(text, "fpga-demo", "new-1", "demo-board")
-    check_in("src/fam/new-1/runtime/x.S", out)
-    check_in("new_1_map_pkg", out)
-    check_in("new-1_sim_top", out)
-    check_in("build/new-1-demo-board", out)
-    check_in("new_1_demo_board", out)
-    check_equal(rename_text(out, "fpga-demo", "new-1", "demo-board"), out)
+    check_equal(config["extends"], "../../../Platform/config/sdram.yaml")
 
 
-def test_the_template_is_the_platform_of_the_board(tmp_path: Path) -> None:
-    """One platform lists the board; none or two is an error."""
-    repo = _repo(tmp_path)
-    check_equal(find_template(repo, "demo-board").name, "fpga-demo")
-    with pytest.raises(ValueError, match="exactly one"):
-        find_template(repo, "other-board")
+def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
+    """With the CLINT, a core with CSRs takes interrupts."""
+    root = _workspace(tmp_path)
+    spec = ProjectSpec(
+        name="demo-i",
+        board="de0-cv",
+        peripherals=("uart", "clint", "plic"),
+    )
+    data = _platform(root, create_platform(root, spec).folder)
+    for name in ("Interrupts", "Sscofpmf", "AccessFaults"):
+        check_in(name, data["core"]["extensions"])
+    check_equal(data["interrupts"]["sources"][0]["name"], "UART_JTAG")
+    check_equal(list(data["peripherals"]), ["UART", "CLINT", "PLIC"])
 
 
-def test_paths_gain_the_platform_and_its_three_components() -> None:
-    """The list and copies of the map, board and simulation top."""
-    text = register_paths(PATHS, _template(), "new-1")
-    data = yaml.safe_load(text.replace("  - {name", "  other2: {name", 1))
-    check_in("src/fam/new-1/platform.yaml", text)
-    components = data["components"]
-    for name in ("new_1_map", "new_1_board", "new_1_sim_top"):
-        check_in(name, components)
+def test_a_core_without_csrs_has_no_interrupts(tmp_path: Path) -> None:
+    """The CLINT stays as a window; Zifencei is always there."""
+    root = _workspace(tmp_path)
+    spec = ProjectSpec(
+        name="small",
+        board="de0-cv",
+        profile="rv32i",
+        peripherals=("clint", "plic"),
+    )
+    data = _platform(root, create_platform(root, spec).folder)
+    check_in("Zifencei", data["core"]["extensions"])
+    check_not_in("Interrupts", data["core"]["extensions"])
+    check_not_in("interrupts", data)
+
+
+def test_a_hardware_project_has_no_program_files(tmp_path: Path) -> None:
+    """Without software there is no config, runtime or boot source."""
+    root = _workspace(tmp_path)
+    spec = ProjectSpec(name="hw", board="de0-cv", software=False)
+    folder = root / create_platform(root, spec).folder
+    check_false((folder / "config.yaml").exists())
+    check_false((folder / "runtime").exists())
+    data = yaml.safe_load((folder / "platform.yaml").read_text())
+    check_equal(sorted(data["generate"]), ["config_pkg", "vhdl"])
+    manifest = Manifest("hw", "hw", "de0-cv", ".", "src/cyclone-v/hw")
+    found = check_files(root, manifest)
     check_equal(
-        components["new_1_board"]["requires"], ["sdram_board", "new_1_map"]
+        [item.name for item in found], ["src/cyclone-v/hw/platform.yaml"]
+    )
+
+
+def test_the_components_follow_the_rendered_top(tmp_path: Path) -> None:
+    """`requires` lists what the top instantiates, after the SoC."""
+    root = _workspace(tmp_path)
+    create_platform(root, SPEC)
+    data = yaml.safe_load((root / "paths.yaml").read_text())
+    check_equal(data["repository"], "Project")
+    check_equal(
+        data["provides"]["demo_64k_board"]["requires"],
+        ["Platform/soc", "demo_64k_map", "Memory/boot_memory"],
     )
     check_equal(
-        components["new_1_sim_top"]["sources"],
-        ["src/fam/new-1/new-1_sim_top.vhd"],
-    )
-    check_in("fpga_demo_sim_top", components)
-
-
-def test_the_script_gains_a_line_or_reports_none() -> None:
-    """A copy of the template's line, or None when it is absent."""
-    out = register_sources(SCRIPT, _template(), "new-1")
-    check(out is not None)
-    check_in(
-        'Saida("src/fam/new-1/config.yaml", ("new_1_sim_top",))', out or ""
-    )
-    check(register_sources("YAMLS = ()\n", _template(), "new-1") is None)
-
-
-def test_the_platform_is_created_and_registered(tmp_path: Path) -> None:
-    """Files, names, the entity, paths.yaml and the script change."""
-    repo = _repo(tmp_path)
-    created = create_platform(repo, SPEC)
-    folder = repo / created.folder
-    check_equal(created.folder, Path("src/fam/demo-64k"))
-    check(created.script_edited)
-    check((folder / "demo_64k_map_pkg.vhd").is_file())
-    check((folder / "demo-64k_sim_top.vhd").is_file())
-    config = yaml.safe_load((folder / "config.yaml").read_text())
-    check_equal(config["sim"]["toplevel"], "demo_64k_sim_test")
-    check_equal(config["quartus"]["project_name"], "demo_64k_demo_board")
-    check_in(
-        "entity demo_64k_sim_test",
-        (folder / "demo-64k_sim_top.vhd").read_text(),
-    )
-    check_in("demo_64k_board", (repo / "paths.yaml").read_text())
-    check_in("demo-64k", (repo / "scripts/generate_sources.py").read_text())
-    check_equal(
-        (repo / "src/fam/fpga-demo/platform.yaml").read_text(), PLATFORM
+        data["provides"]["demo_64k_map"]["sources"][0],
+        "src/cyclone-v/demo-64k/config_pkg.vhd",
     )
 
 
-def test_nothing_is_copied_when_the_repository_cannot_be_edited(
+def test_a_unit_declared_by_the_files_is_not_required(
     tmp_path: Path,
 ) -> None:
-    """A paths.yaml without the platform list leaves no new folder."""
-    repo = _repo(tmp_path)
-    (repo / "paths.yaml").write_text("tree: {}\n")
-    with pytest.raises(ValueError, match="platforms"):
-        create_platform(repo, SPEC)
-    check_false((repo / "src/fam/demo-64k").exists())
+    """A package the project generates asks for no component."""
+    root = _workspace(tmp_path)
+    (root / "paths.yaml").write_text(new_paths("Project"))
+    files = {
+        "top.vhd": "use work.boot_memory.all;",
+        "pkg.vhd": "package boot_memory is end;",
+    }
+    check_equal(top_requires(root, files, ("x",)), ("x",))
+
+
+def test_a_second_platform_joins_the_same_paths(tmp_path: Path) -> None:
+    """Two platforms share one `paths.yaml`."""
+    root = _workspace(tmp_path)
+    create_platform(root, SPEC)
+    create_platform(root, ProjectSpec(name="other", board="de0-cv"))
+    data = yaml.safe_load((root / "paths.yaml").read_text())
+    check_equal(len(data["provides"]), 4)
+
+
+def test_a_component_is_not_listed_twice() -> None:
+    """A listed name is refused, and so is a missing section."""
+    text = new_paths("Project") + "tree: {}\n"
+    once = register_paths(text, (NewComponent("a_map", ()),))
+    check_in("tree: {}", once)
+    check_equal(list(yaml.safe_load(once)["provides"]), ["a_map"])
+    with pytest.raises(FileExistsError):
+        register_paths(once, (NewComponent("a_map", ()),))
+    with pytest.raises(ValueError, match="provides"):
+        register_paths("repository: x\n", ())
 
 
 def test_an_existing_platform_is_not_overwritten(tmp_path: Path) -> None:
-    """Creating the same name twice fails the second time."""
-    repo = _repo(tmp_path)
-    create_platform(repo, SPEC)
+    """A second run with the same name fails."""
+    root = _workspace(tmp_path)
+    create_platform(root, SPEC)
+    with pytest.raises(FileExistsError, match="demo-64k"):
+        create_platform(root, SPEC)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"peripherals": ("lcd",)}, "offers"),
+        ({"board": "other"}, "unknown board"),
+    ],
+)
+def test_nothing_is_written_when_a_choice_is_refused(
+    tmp_path: Path, change: dict[str, Any], message: str
+) -> None:
+    """The workspace stays as it was."""
+    root = _workspace(tmp_path)
+    spec = ProjectSpec(**{**SPEC.__dict__, **change})
+    with pytest.raises(ValueError, match=message):
+        create_platform(root, spec)
+    check_false((root / "src").exists())
+    check_false((root / "paths.yaml").exists())
+
+
+def test_a_failed_rendering_leaves_no_platform(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The folder is removed when the board project cannot be made."""
+    root = _workspace(tmp_path)
+
+    def fail(request: GenerateRequest) -> Generated:
+        raise ValueError(f"no pins for {request.board}")
+
+    monkeypatch.setattr(build_module, "generate", fail)
+    with pytest.raises(ValueError, match="no pins"):
+        create_platform(root, SPEC)
+    check_false((root / "src/cyclone-v/demo-64k").exists())
+    check_false((root / "paths.yaml").exists())
+
+
+def _git(folder: Path, *args: str) -> str:
+    """Run `git` with a fixed identity and no signature."""
+    done = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(folder),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return done.stdout.strip()
+
+
+def _repository(folder: Path, name: str) -> str:
+    """Create a repository with one commit and give its hash."""
+    _write(folder / name, name)
+    _git(folder, "init", "--quiet", "--initial-branch=main")
+    _git(folder, "add", ".")
+    _git(folder, "commit", "--quiet", "-m", name)
+    return _git(folder, "rev-parse", "HEAD")
+
+
+def _platform_source(root: Path, url: str | None = None) -> dict[str, str]:
+    """Create a local Platform that records the four modules."""
+    shas = {name: _repository(root / name, name) for name in MODULES}
+    platform = root / "Platform"
+    _repository(platform, "paths.yaml")
+    _write(
+        platform / ".gitmodules",
+        "".join(
+            f'[submodule "{n}"]\n\tpath = {n}\n\turl = {url or root / n}\n'
+            for n in MODULES
+        ),
+    )
+    for name, sha in shas.items():
+        entry = f"160000,{sha},{name}"
+        _git(platform, "update-index", "--add", "--cacheinfo", entry)
+    _git(platform, "add", ".gitmodules")
+    _git(platform, "commit", "--quiet", "-m", "modules")
+    return shas
+
+
+def test_the_workspace_takes_the_modules_the_platform_records(
+    tmp_path: Path,
+) -> None:
+    """Each module is checked out at the commit of the Platform."""
+    shas = _platform_source(tmp_path / "remote")
+    target = tmp_path / "project" / "hardware"
+    fetch_workspace(str(tmp_path / "remote/Platform"), target)
+    for name, sha in shas.items():
+        check_equal(_git(target / name, "rev-parse", "HEAD"), sha)
+        check((target / name / name).is_file())
+    status = _git(target, "submodule", "status")
+    check_equal(len(status.splitlines()), 1 + len(MODULES))
+    check_not_in("\n-", f"\n{status}")
+    check_in("path = Platform", (target / ".gitmodules").read_text())
     with pytest.raises(FileExistsError):
-        create_platform(repo, SPEC)
+        fetch_workspace(str(tmp_path / "remote/Platform"), target)
 
 
-def _run(monkeypatch: pytest.MonkeyPatch, repo: Path, *extra: str) -> None:
-    """Run `riscv-tools new-project` on a checkout, not generating."""
-    argv = ["riscv-tools", "new-project", "--new", NAME]
-    argv += ["--board", "demo-board", "--profile", "rv32im"]
-    argv += ["--rom", "64K", "--ram", "64K", "--icache", "off"]
-    argv += ["--repo", str(repo), "--no-generate", *extra]
-    monkeypatch.setattr("sys.argv", argv)
+@pytest.mark.parametrize(
+    "url", ["ext::sh -c id", "git://example.com/x.git", "../x"]
+)
+def test_a_module_address_that_is_not_https_is_refused(
+    tmp_path: Path, url: str
+) -> None:
+    """The addresses of a downloaded file are not trusted."""
+    _platform_source(tmp_path / "remote", url)
+    with pytest.raises(ValueError, match="https"):
+        fetch_workspace(
+            str(tmp_path / "remote/Platform"), tmp_path / "hardware"
+        )
+
+
+def _run(
+    monkeypatch: pytest.MonkeyPatch, root: Path, name: str, *extra: str
+) -> None:
+    """Run `new-project --new NAME` on a workspace, not generating."""
+    argv = ["riscv-tools", "new-project", "--new", name]
+    argv += ["--board", "de0-cv", "--repo", str(root), "--no-generate"]
+    monkeypatch.setattr("sys.argv", [*argv, *extra])
     cli.main()
 
 
-def test_the_command_prints_the_help_and_runs_without_config(
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("pt", "Como mudar o projeto", "How to change"),
+        ("en", "How to change the project", "Como mudar"),
+    ],
+)
+def test_the_command_prints_the_help(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    case: tuple[str, str, str],
 ) -> None:
-    """The help names the files and the peripherals, in Portuguese."""
-    repo = _repo(tmp_path / "Insper-RISC-V")
-    _run(monkeypatch, repo)
+    """The help names the files, in the language asked for."""
+    lang, heading, absent = case
+    root = _workspace(tmp_path / "hardware")
+    _run(monkeypatch, root, NAME, "--profile", "rv32im", "--lang", lang)
     out = capsys.readouterr().out
-    check_in("Projeto 'Demo 64K' pronto", out)
-    check_in("src/fam/demo-64k/platform.yaml", out)
-    check_in("FLASH 64K, RAM 64K, icache off", out)
-    check_in("UART", out)
-    check_in("Como mudar o projeto", out)
-
-
-def test_the_help_can_be_printed_in_english(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """`--lang en` prints the English help."""
-    repo = _repo(tmp_path / "Insper-RISC-V")
-    _run(monkeypatch, repo, "--lang", "en")
-    out = capsys.readouterr().out
-    check_in("How to change the project", out)
-    check_not_in("Como mudar", out)
-
-
-def test_the_command_refuses_an_unknown_board(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """An unknown board exits with status 1 and lists the known ones."""
-    repo = _repo(tmp_path / "Insper-RISC-V")
-    argv = ["riscv-tools", "new-project", "--new", NAME]
-    argv += ["--board", "nope"]
-    argv += ["--repo", str(repo), "--no-generate"]
-    monkeypatch.setattr("sys.argv", argv)
-    with pytest.raises(SystemExit) as stop:
-        cli.main()
-    check_equal(stop.value.code, 1)
-    check_in("demo-board", capsys.readouterr().err)
+    check_in(heading, out)
+    check_not_in(absent, out)
+    check_in("src/cyclone-v/demo-64k/platform.yaml", out)
 
 
 def test_the_command_writes_the_manifest_and_the_launcher(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The project folder gets `project.yaml` and the `rt` script."""
-    repo = _repo(tmp_path / "Insper-RISC-V")
-    _run(monkeypatch, repo)
-    project = tmp_path
-    data = yaml.safe_load((project / "project.yaml").read_text())
-    check_equal(data["board"], "demo-board")
-    check_equal(data["platform"], "src/fam/demo-64k")
-    check_equal(data["repo"], "Insper-RISC-V")
-    check((project / "rt").is_file())
+    """The name as typed is shown; the slug names every file."""
+    root = _workspace(tmp_path / "hardware")
+    _run(monkeypatch, root, "Meu Projeto Ação", "--profile", "rv32im")
+    folder = root / "src/cyclone-v/meu-projeto-acao"
+    text = (folder / "platform.yaml").read_text(encoding="utf-8")
+    check_in("# Platform Meu Projeto Ação (meu-projeto-acao)", text)
+    data = yaml.safe_load((tmp_path / "project.yaml").read_text("utf-8"))
+    check_equal(data["name"], "Meu Projeto Ação")
+    check_equal(data["slug"], "meu-projeto-acao")
+    check_equal(data["repo"], "hardware")
+    check_equal(data["platform"], "src/cyclone-v/meu-projeto-acao")
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    check_in("# Meu Projeto Ação", readme)
+    check((tmp_path / "rt").is_file())
+    config = yaml.safe_load((folder / "config.yaml").read_text())
+    check_equal(config["quartus"]["project_name"], "meu_projeto_acao_de0_cv")
+    check_equal(config["quartus"]["display_digits"], 6)
 
 
-def test_a_profile_without_zifencei_is_accepted(tmp_path: Path) -> None:
-    """Zifencei is not required: `fence.i` exists only with it."""
-    repo = _repo(tmp_path)
-    boot = repo / "src/fam/fpga-demo/runtime/boot_memory.S"
-    boot.write_text("    .word 0x0000100F  // fence.i\n")
-    created = create_platform(repo, SPEC)
-    check_equal(created.folder, Path("src/fam/demo-64k"))
+@pytest.mark.parametrize(
+    "name", ["a/b", "x: y", "$(touch pwned)", "a\nb", "..", ""]
+)
+def test_a_dangerous_name_is_refused_before_anything_is_written(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+) -> None:
+    """The command exits with status 1 and creates nothing."""
+    root = _workspace(tmp_path / "hardware")
+    with pytest.raises(SystemExit) as stop:
+        _run(monkeypatch, root, name)
+    check_equal(stop.value.code, 1)
+    check_in("project name", capsys.readouterr().err)
+    check_false((tmp_path / "project.yaml").exists())
+    check_false((root / "src").exists())
 
 
 @pytest.mark.parametrize(
@@ -495,77 +565,6 @@ def test_a_name_whose_slug_does_not_start_with_a_letter(title: str) -> None:
         slugify(title)
 
 
-def _run_named(
-    monkeypatch: pytest.MonkeyPatch, repo: Path, name: str, *extra: str
-) -> None:
-    """Run `new-project --new NAME` on a checkout, not generating."""
-    argv = ["riscv-tools", "new-project", "--new", name]
-    argv += ["--board", "demo-board", "--repo", str(repo), "--no-generate"]
-    monkeypatch.setattr("sys.argv", [*argv, *extra])
-    cli.main()
-
-
-def test_the_name_goes_to_the_header_manifest_help_and_readme(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """The name as typed is shown; the slug names every file."""
-    repo = _repo(tmp_path / "Insper-RISC-V")
-    _run_named(monkeypatch, repo, "Meu Projeto Ação")
-    out = capsys.readouterr().out
-    check_in("Projeto 'Meu Projeto Ação' pronto", out)
-    folder = repo / "src/fam/meu-projeto-acao"
-    text = (folder / "platform.yaml").read_text(encoding="utf-8")
-    check_in("# Platform Meu Projeto Ação (meu-projeto-acao)", text)
-    check_equal(yaml.safe_load(text)["platform"], "meu-projeto-acao")
-    data = yaml.safe_load((tmp_path / "project.yaml").read_text("utf-8"))
-    check_equal(data["name"], "Meu Projeto Ação")
-    check_equal(data["slug"], "meu-projeto-acao")
-    check_equal(data["platform"], "src/fam/meu-projeto-acao")
-    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
-    check_in("# Meu Projeto Ação", readme)
-    check_in("`meu-projeto-acao`", readme)
-    check((folder / "meu_projeto_acao_map_pkg.vhd").is_file())
-    config = yaml.safe_load((folder / "config.yaml").read_text())
-    check_equal(
-        config["quartus"]["project_name"], "meu_projeto_acao_demo_board"
-    )
-
-
-@pytest.mark.parametrize(
-    "name", ["a/b", "x: y", "$(touch pwned)", "a\nb", "..", ""]
-)
-def test_a_dangerous_name_is_refused_before_anything_is_written(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    name: str,
-) -> None:
-    """The command exits with status 1 and creates nothing."""
-    repo = _repo(tmp_path / "Insper-RISC-V")
-    with pytest.raises(SystemExit) as stop:
-        _run_named(monkeypatch, repo, name)
-    check_equal(stop.value.code, 1)
-    check_in("project name", capsys.readouterr().err)
-    check_false((tmp_path / "project.yaml").exists())
-    check_equal(
-        sorted(p.name for p in (repo / "src/fam").iterdir()), ["fpga-demo"]
-    )
-
-
-def test_two_names_with_one_slug_collide_and_say_the_slug(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The second name is refused with the identifier in the message."""
-    repo = _repo(tmp_path / "Insper-RISC-V")
-    _run_named(monkeypatch, repo, "Meu Projeto")
-    with pytest.raises(FileExistsError, match="meu-projeto"):
-        create_platform(
-            repo, ProjectSpec(name=slugify("meu_projeto"), board="demo-board")
-        )
-
-
 def test_an_existing_project_folder_is_refused_with_the_slug(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -574,7 +573,7 @@ def test_an_existing_project_folder_is_refused_with_the_slug(
     """`--dir` plus a name whose slug folder exists fails, naming it."""
     (tmp_path / "meu-projeto").mkdir()
     argv = ["riscv-tools", "new-project", "--new", "Meu  Projeto"]
-    argv += ["--board", "demo-board", "--dir", str(tmp_path)]
+    argv += ["--board", "de0-cv", "--dir", str(tmp_path)]
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit) as stop:
         cli.main()
@@ -586,63 +585,7 @@ def test_the_positional_name_is_gone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The name comes only from `--new`."""
-    argv = ["riscv-tools", "new-project", "demo", "--board", "demo-board"]
+    argv = ["riscv-tools", "new-project", "demo", "--board", "de0-cv"]
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit):
         cli.main()
-
-
-def test_a_yaml_looking_name_stays_a_comment(tmp_path: Path) -> None:
-    """The header holds the name; the data of the file is untouched."""
-    repo = _repo(tmp_path)
-    spec = ProjectSpec(
-        name="x-y", title="x y", board="demo-board", profile="rv32im"
-    )
-    created = create_platform(repo, spec)
-    text = (repo / created.platform).read_text(encoding="utf-8")
-    data = yaml.safe_load(text)
-    check_equal(data["platform"], "x-y")
-    check_equal(text.splitlines()[0].count("\n"), 0)
-
-
-def test_the_peripherals_start_clean_without_the_option() -> None:
-    """No `--peripherals` writes `peripherals: {}`."""
-    text = rewrite_platform(PLATFORM, SPEC, "fpga-demo", "t")
-    data = yaml.safe_load(text)
-    check_equal(data["peripherals"], {})
-
-
-def test_the_peripherals_asked_for_are_written_in_order() -> None:
-    """The names become blocks, in the order of the option."""
-    spec = ProjectSpec(
-        name="demo-p",
-        board="demo-board",
-        peripherals=parse_peripherals("hex,ledr,uart"),
-    )
-    data = yaml.safe_load(rewrite_platform(PLATFORM, spec, "fpga-demo", "t"))
-    check_equal(list(data["peripherals"]), ["HEX", "LEDR", "UART"])
-    check_equal(data["peripherals"]["LEDR"]["groups"], "solo")
-    check_equal(data["peripherals"]["HEX"]["kind"], "seg_display")
-
-
-def test_without_the_clint_the_interrupts_go_away() -> None:
-    """The `interrupts` section needs the CLINT, so it goes with it."""
-    text = PLATFORM.replace(
-        "peripherals:",
-        "interrupts:\n  mtime_hz: 1000000\nperipherals:",
-    ).replace("  extensions: []", "  extensions:\n    - Interrupts")
-    clean = yaml.safe_load(rewrite_platform(text, SPEC, "fpga-demo", "t"))
-    check_not_in("interrupts", clean)
-    check_not_in("Interrupts", clean["core"]["extensions"])
-    spec = ProjectSpec(
-        name="demo-c", board="demo-board", peripherals=("clint",)
-    )
-    kept = yaml.safe_load(rewrite_platform(text, spec, "fpga-demo", "t"))
-    check_in("interrupts", kept)
-
-
-@pytest.mark.parametrize("text", ["nope", "ledr,ledr"])
-def test_a_bad_peripherals_list_is_refused(text: str) -> None:
-    """An unknown or repeated name is an error."""
-    with pytest.raises(ValueError, match="peripheral"):
-        parse_peripherals(text)

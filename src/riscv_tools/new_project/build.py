@@ -1,26 +1,40 @@
-"""Create the platform of a new project inside a checkout."""
+"""Create the platform of a new project inside a workspace."""
 
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from riscv_tools.board_schema import Catalog
-from riscv_tools.new_project.clone import copy_platform
-from riscv_tools.new_project.platform_text import rewrite_platform
-from riscv_tools.new_project.register import registration_edits
-from riscv_tools.new_project.spec import ProjectSpec, validate
-from riscv_tools.new_project.template import (
-    TOP_PREFIX,
-    Template,
-    find_template,
-    rename_text,
-    snake,
+from riscv_tools.board_generate.core import GenerateRequest, generate
+from riscv_tools.board_schema import Board, Catalog
+from riscv_tools.new_project.board_defaults import (
+    BoardDefaults,
+    board_defaults,
 )
+from riscv_tools.new_project.config_text import (
+    boot_memory_text,
+    config_text,
+)
+from riscv_tools.new_project.naming import snake
+from riscv_tools.new_project.offered import check_offered
+from riscv_tools.new_project.platform_text import (
+    REPOSITORY,
+    Layout,
+    platform_text,
+)
+from riscv_tools.new_project.register import (
+    PATHS_FILE,
+    NewComponent,
+    new_paths,
+    register_paths,
+)
+from riscv_tools.new_project.requires import top_requires
+from riscv_tools.new_project.spec import ProjectSpec, validate
 from riscv_tools.profiles import expand, load_spec
 
 MATRIX = "Core/profiles/matrix.yaml"
-SOURCES_SCRIPT = "scripts/generate_sources.py"
+SOC = "Platform/soc"
 
 
 @dataclass(frozen=True)
@@ -29,17 +43,14 @@ class Created:
 
     Parameters
     ----------
-    template : Template
-        The platform the new one was copied from.
     folder : Path
-        Folder of the new platform, from the repository root.
-    script_edited : bool
-        True when `scripts/generate_sources.py` got a line for it.
+        Folder of the new platform, from the workspace root.
+    components : tuple of NewComponent
+        The components listed in `paths.yaml`.
     """
 
-    template: Template
     folder: Path
-    script_edited: bool
+    components: tuple[NewComponent, ...]
 
     @property
     def platform(self) -> Path:
@@ -47,13 +58,118 @@ class Created:
         return self.folder / "platform.yaml"
 
 
-def create_platform(repo: Path, spec: ProjectSpec) -> Created:
-    """Copy, edit and register the platform of a project.
+def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Catalog, Board]:
+    """Check the choices against the workspace.
 
     Parameters
     ----------
-    repo : Path
-        Root of the `Insper-RISC-V` checkout.
+    workspace : Path
+        Root of the workspace.
+    spec : ProjectSpec
+        The choices.
+
+    Returns
+    -------
+    tuple of (Catalog, Board)
+        The catalog and the board of the project.
+
+    Raises
+    ------
+    ValueError
+        If a choice is not accepted.
+    """
+    catalog = Catalog.for_root(workspace)
+    names = [p.name for p in expand(load_spec(workspace / MATRIX))]
+    validate(spec, catalog.board_names(), names)
+    board = catalog.load_board(spec.board)
+    check_offered(spec.peripherals, board)
+    return catalog, board
+
+
+def _write_platform(
+    workspace: Path,
+    spec: ProjectSpec,
+    board: Board,
+    defaults: BoardDefaults,
+    layout: Layout,
+) -> None:
+    """Write the files of the new platform that a person edits.
+
+    Parameters
+    ----------
+    workspace : Path
+        Root of the workspace.
+    spec : ProjectSpec
+        The choices.
+    board : Board
+        The board.
+    defaults : BoardDefaults
+        The memories of the board.
+    layout : Layout
+        Where the platform lives.
+    """
+    folder = workspace / layout.folder
+    folder.mkdir(parents=True)
+    files = {"platform.yaml": platform_text(spec, defaults, layout, board)}
+    if spec.software:
+        files["config.yaml"] = config_text(board, defaults.ram_kind, layout)
+        files["runtime/boot_memory.S"] = boot_memory_text(spec.name)
+        (folder / "runtime").mkdir()
+    for name, text in files.items():
+        (folder / name).write_text(text, encoding="utf-8")
+
+
+def _components(
+    workspace: Path, spec: ProjectSpec, layout: Layout
+) -> tuple[NewComponent, ...]:
+    """Derive the components of a platform from its rendered top.
+
+    Parameters
+    ----------
+    workspace : Path
+        Root of the workspace.
+    spec : ProjectSpec
+        The choices.
+    layout : Layout
+        Where the platform lives.
+
+    Returns
+    -------
+    tuple of NewComponent
+        The component of the packages and the one of the board top.
+    """
+    rendered = generate(
+        GenerateRequest(
+            workspace / layout.folder / "platform.yaml",
+            spec.board,
+            Catalog.for_root(workspace).boards,
+            Catalog.for_root(workspace).chips,
+        )
+    )
+    own = (SOC, layout.map_component)
+    sources = (
+        f"{layout.folder}/config_pkg.vhd",
+        f"{layout.folder}/{layout.package}.vhd",
+    )
+    return (
+        NewComponent(
+            layout.map_component, ("Common-Components/utils",), sources
+        ),
+        NewComponent(
+            layout.board_component,
+            top_requires(workspace, rendered.files, own),
+        ),
+    )
+
+
+def create_platform(workspace: Path, spec: ProjectSpec) -> Created:
+    """Write and register the platform of a project.
+
+    Parameters
+    ----------
+    workspace : Path
+        Root of the workspace: the folder that mounts the `Platform`
+        and the modules.
     spec : ProjectSpec
         The choices of the project.
 
@@ -65,44 +181,47 @@ def create_platform(repo: Path, spec: ProjectSpec) -> Created:
     Raises
     ------
     ValueError
-        If a choice is not accepted or the template has a shape the
-        edits do not know; nothing is copied in the first case.
+        If a choice is not accepted; nothing is written.
     FileExistsError
         If the platform already exists.
     """
-    names = [p.name for p in expand(load_spec(repo / MATRIX))]
-    validate(spec, Catalog.for_root(repo).board_names(), names)
-    template = find_template(repo, spec.board)
-    top = f"{TOP_PREFIX}{snake(spec.name)}_board"
-    source = repo / template.folder / "platform.yaml"
-    text = rewrite_platform(
-        rename_text(
-            source.read_text(encoding="utf-8"),
-            template.name,
-            spec.name,
-            template.board,
-        ),
-        spec,
-        template.name,
-        top,
+    catalog, board = _checked(workspace, spec)
+    layout = Layout(board.family, spec.name)
+    if (workspace / layout.folder).exists():
+        raise FileExistsError(
+            f"{layout.folder} already exists (the identifier "
+            f"{spec.name!r} is taken; names that differ only in case, "
+            "accents, spaces or underscores give the same identifier)"
+        )
+    paths = workspace / PATHS_FILE
+    text = (
+        paths.read_text(encoding="utf-8")
+        if paths.is_file()
+        else new_paths(REPOSITORY)
     )
-    edits, edited = registration_edits(repo, template, spec.name)
-    folder = copy_platform(repo, template, spec.name)
-    (repo / folder / "platform.yaml").write_text(text, encoding="utf-8")
-    for path, content in edits.items():
-        path.write_text(content)
-    return Created(template, folder, edited)
+    # Um nome já registrado é recusado antes de escrever a pasta.
+    register_paths(text, (NewComponent(f"{snake(spec.name)}_map", ()),))
+    defaults = board_defaults(board, catalog)
+    _write_platform(workspace, spec, board, defaults, layout)
+    try:
+        components = _components(workspace, spec, layout)
+        updated = register_paths(text, components)
+    except Exception:
+        shutil.rmtree(workspace / layout.folder)
+        raise
+    paths.write_text(updated, encoding="utf-8")
+    return Created(Path(layout.folder), components)
 
 
 def generation_steps(
-    repo: Path, created: Created, board: str
+    workspace: Path, created: Created, board: str
 ) -> list[tuple[str, list[str]]]:
     """List the commands that generate everything for the platform.
 
     Parameters
     ----------
-    repo : Path
-        Root of the `Insper-RISC-V` checkout.
+    workspace : Path
+        Root of the workspace.
     created : Created
         The new platform.
     board : str
@@ -113,14 +232,19 @@ def generation_steps(
     list of tuple of (str, list of str)
         A label and a command for each step, in the order they run.
     """
-    tool = [sys.executable, "-m", "riscv_tools.cli", "--root", str(repo)]
+    tool = [
+        sys.executable,
+        "-m",
+        "riscv_tools.cli",
+        "--root",
+        str(workspace),
+    ]
     platform = str(created.platform)
     return [
         (
             "memory map",
             [*tool, "generate-memory-map", "--platform", platform],
         ),
-        ("source lists", [sys.executable, SOURCES_SCRIPT]),
         (
             "memory map check",
             [*tool, "check-memory-map", "--platform", platform],
@@ -142,13 +266,13 @@ def generation_steps(
     ]
 
 
-def run_steps(repo: Path, steps: list[tuple[str, list[str]]]) -> None:
+def run_steps(workspace: Path, steps: list[tuple[str, list[str]]]) -> None:
     """Run the generation steps, stopping at the first that fails.
 
     Parameters
     ----------
-    repo : Path
-        Root of the `Insper-RISC-V` checkout; the working folder.
+    workspace : Path
+        Root of the workspace; the working folder.
     steps : list of tuple of (str, list of str)
         The labelled commands.
 
@@ -159,6 +283,6 @@ def run_steps(repo: Path, steps: list[tuple[str, list[str]]]) -> None:
     """
     for label, command in steps:
         print(f"==> {label}", flush=True)
-        done = subprocess.run(command, cwd=repo, check=False)
+        done = subprocess.run(command, cwd=workspace, check=False)
         if done.returncode:
             raise RuntimeError(f"step failed: {label}")

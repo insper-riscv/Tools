@@ -20,7 +20,7 @@ def _host_options(p: argparse.ArgumentParser) -> None:
         default=[],
         help="directory of the board packages (<dir>/<board>/board.yaml); "
         "repeatable; RISCV_TOOLS_BOARDS and the catalog of <root> and of "
-        "<root>/Insper-RISC-V also count",
+        "<root>/hardware and <root>/Insper-RISC-V also count",
     )
     p.add_argument(
         "--inventory",
