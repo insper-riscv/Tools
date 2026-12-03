@@ -181,8 +181,10 @@ def test_the_top_has_no_vendor_unit(tmp_path: Path) -> None:
 def test_a_platform_without_pins_omits_their_ports(tmp_path: Path) -> None:
     """A role that is not listed has no port."""
     text = render_asic_top(_design(tmp_path, peripherals=()).top)
-    check_not_in("io_switches", text)
+    check_not_in("io_switches => ", text)
     check_not_in("o_display_hex", text)
+    check_in("switches_width => 0", text)
+    check_in("keys_width => 0", text)
     check_in("has_display => false", text)
 
 

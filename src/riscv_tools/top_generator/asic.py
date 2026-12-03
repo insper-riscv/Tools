@@ -129,9 +129,12 @@ def _role_generics(top: AsicTop) -> list[str]:
     pins = top.pins
     out: list[str] = []
     for role, width in (("switches", pins.switches), ("keys", pins.keys)):
-        out.append(f"has_{role} => {str(width > 0).lower()}")
-        if width:
-            out.append(f"{role}_width => {width}")
+        # Largura zero num papel ausente: o SoC não pode ficar com um
+        # `inout` solto de largura padrão, que o Yosys recusa.
+        out += [
+            f"has_{role} => {str(width > 0).lower()}",
+            f"{role}_width => {width}",
+        ]
     out.append(f"has_display => {str(pins.display > 0).lower()}")
     if pins.display:
         out.append(f"display_digits => {pins.display}")
