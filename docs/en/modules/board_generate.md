@@ -36,7 +36,7 @@ uv run riscv-tools --root <workspace> --board de0-cv board generate \
 
 | Option | Effect |
 | :--- | :--- |
-| `--board` (global, before `board generate`) | Board; without it the `board` field or the single entry of `boards` counts. Written after `generate`, it is read as an abbreviation of `--boards-dir` |
+| `--board` (global or after `generate`) | Board; without it the `board` field or the single entry of `boards` counts |
 | `--boards-dir`, `--chips-dir` | Defaults `<root>/Platform/boards` (or `<root>/boards`) and `<root>/Memory/chips` |
 | `--target` | Component whose source closure goes in the `.qsf`; repeatable; without it the `top` field of the `platform.yaml` applies |
 | `--seed` | Seed of the `.qsf`, default 5 |

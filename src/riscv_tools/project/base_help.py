@@ -39,7 +39,13 @@ _BOARD_PT = """\
      ./rt project build
      ./rt project flash {repo}/build/real/{program}.mif
 
-4. Leia o que o programa escreve:
+4. Com a placa já gravada, carregue o programa pela JTAG e confira o
+   resultado dele, sem compilar a FPGA de novo:
+     ./rt --root {repo} --config {config} run --skip-reconfigure \
+--skip-recompile --only {program}
+
+5. Um programa que fica imprimindo pode ser acompanhado ao vivo. O que
+   ele escreve antes de o console conectar não aparece:
      ./rt --root {repo} --config {config} console
 """
 
@@ -52,7 +58,13 @@ _BOARD_EN = """\
      ./rt project build
      ./rt project flash {repo}/build/real/{program}.mif
 
-4. Read what the program writes:
+4. With the board already programmed, load the program over JTAG and
+   check its result, without building the FPGA again:
+     ./rt --root {repo} --config {config} run --skip-reconfigure \
+--skip-recompile --only {program}
+
+5. A program that keeps printing can be followed live. What it writes
+   before the console connects does not show:
      ./rt --root {repo} --config {config} console
 """
 

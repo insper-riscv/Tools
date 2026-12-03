@@ -69,10 +69,18 @@ class Clock:
         The frequency.
     phase_ps : int
         The phase against the reference, in picoseconds.
+    cas_latency : int or None
+        The CAS latency of the SDRAM (`mem` only); None keeps the
+        default of the controller.
+    pin_phase_ps : int or None
+        The phase of the SDRAM pin clock (`mem` only); None keeps the
+        one of the board.
     """
 
     mhz: float
     phase_ps: int
+    cas_latency: int | None = None
+    pin_phase_ps: int | None = None
 
 
 @dataclass(frozen=True)
@@ -258,6 +266,9 @@ def _memory_use(parent: Section, key: str) -> MemoryUse | None:
     entry = parent.section(key, required=False)
     if entry is None:
         return None
+    # As mensagens citam o segmento como o platform.yaml o escreve.
+    side = "instructions" if key == "rom" else "data"
+    entry.label = f"{parent.label}.{side}"
     external = entry.flag("external")
     backend = entry.text("backend", required=False, choices=BACKENDS)
     device = entry.text("device", required=False, choices=DEVICES[key])
@@ -269,6 +280,25 @@ def _memory_use(parent: Section, key: str) -> MemoryUse | None:
     use = MemoryUse(external, backend, device, latency, sector, fetch)
     _check_combination(entry, key, use)
     return use
+
+
+def _mem_clock(entry: Section) -> tuple[int | None, int | None]:
+    """Read the fields that only the `mem` clock has.
+
+    Parameters
+    ----------
+    entry : Section
+        The `clocks.mem` section.
+
+    Returns
+    -------
+    tuple of (int or None, int or None)
+        The CAS latency and the phase of the SDRAM pin clock.
+    """
+    return (
+        entry.integer("cas_latency", required=False, minimum=2),
+        entry.integer("pin_phase_ps", required=False, minimum=0),
+    )
 
 
 def _clocks(top: Section) -> dict[str, Clock]:
@@ -294,9 +324,10 @@ def _clocks(top: Section) -> dict[str, Clock]:
             continue
         mhz = entry.number("mhz", minimum=0)
         phase = entry.integer("phase_ps", required=False)
+        cas, pin_phase = _mem_clock(entry) if name == "mem" else (None, None)
         entry.done()
         if mhz is not None:
-            found[name] = Clock(mhz, phase or 0)
+            found[name] = Clock(mhz, phase or 0, cas, pin_phase)
     section.done()
     return found
 

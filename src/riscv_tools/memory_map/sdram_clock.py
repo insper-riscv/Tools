@@ -53,6 +53,30 @@ def _mhz(platform: dict[str, Any], clock: str) -> Fraction | None:
         return None
 
 
+def _period_ps(hertz: Fraction) -> int | None:
+    """Give the whole period in ps of a whole frequency in hertz.
+
+    A frequency such as 133333333 Hz stands for a period of 7500 ps: the
+    period is accepted when it gives the frequency back within 1 Hz.
+
+    Parameters
+    ----------
+    hertz : Fraction
+        The frequency.
+
+    Returns
+    -------
+    int or None
+        The period, or None when the frequency has no whole period.
+    """
+    if hertz.denominator != 1:
+        return None
+    period = round(PS_PER_S / hertz)
+    if period < 1 or abs(Fraction(PS_PER_S, period) - hertz) >= 1:
+        return None
+    return period
+
+
 def declared(platform: dict[str, Any]) -> bool:
     """Tell whether the platform has a `clocks.mem` clock.
 
@@ -111,7 +135,7 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
     if found or not declared(platform):
         return found
     clock = (_mhz(platform, "mem") or Fraction(1)) * HZ_PER_MHZ
-    if clock.denominator != 1 or PS_PER_S % int(clock):
+    if _period_ps(clock) is None:
         found.append(
             Mismatch("clocks", "", f"mem {clock} Hz has no whole period in ps")
         )
@@ -145,7 +169,7 @@ def symbols(platform: dict[str, Any]) -> dict[str, int]:
     if declared(platform):
         clock = int((_mhz(platform, "mem") or Fraction(0)) * HZ_PER_MHZ)
         out["CLOCKS.mem_mhz"] = clock // HZ_PER_MHZ
-        out["CLOCKS.mem_tck_ps"] = PS_PER_S // clock
+        out["CLOCKS.mem_tck_ps"] = round(PS_PER_S / clock)
     return out
 
 
@@ -171,5 +195,5 @@ def vhdl_lines(platform: dict[str, Any]) -> str:
         f"\tconstant SDRAM_CLOCK_HZ : positive := {clock};\n"
         "\t-- Período desse clock, em picossegundos: a base da conversão dos "
         "tempos do chip em ciclos.\n"
-        f"\tconstant SDRAM_TCK_PS   : positive := {PS_PER_S // clock};\n"
+        f"\tconstant SDRAM_TCK_PS   : positive := {round(PS_PER_S / clock)};\n"
     )

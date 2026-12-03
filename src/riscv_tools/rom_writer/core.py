@@ -133,7 +133,10 @@ def write_rom(
 
 
 def write_rom_configured(
-    link: JtagLink, cfg: dict[str, Any], mif_path: Path
+    link: JtagLink,
+    cfg: dict[str, Any],
+    mif_path: Path,
+    root: Path | None = None,
 ) -> bool:
     """Write the ROM the way the merged project config asks.
 
@@ -149,6 +152,9 @@ def write_rom_configured(
         can write it).
     mif_path : Path
         Path to the .mif whose content replaces the ROM.
+    root : Path, optional
+        The project root, where "nor_program" finds the programmer;
+        the current directory when omitted.
 
     Returns
     -------
@@ -162,7 +168,7 @@ def write_rom_configured(
     """
     method = method_from_config(cfg)
     if method == NOR_PROGRAM:
-        return write_nor(link, cfg, mif_path)
+        return write_nor(link, cfg, mif_path, root or Path())
     if method == SDRAM_DEBUG:
         return write_sdram_flash(link, cfg, mif_path)
     # O carregador não usa o editor: não lista a placa à toa.
@@ -172,7 +178,9 @@ def write_rom_configured(
     return write_rom(link, instances, mif_path, method)
 
 
-def write_nor(link: JtagLink, cfg: dict[str, Any], mif_path: Path) -> bool:
+def write_nor(
+    link: JtagLink, cfg: dict[str, Any], mif_path: Path, root: Path
+) -> bool:
     """Write the program of a FLASH `.mif` into bank A of the NOR chip.
 
     The core is left parked in `rv32_wait_restart`, so the caller pulses
@@ -185,9 +193,11 @@ def write_nor(link: JtagLink, cfg: dict[str, Any], mif_path: Path) -> bool:
     cfg : dict of {str: Any}
         The merged project config; the programmer was built by
         `compile` into `<build_dir>/nor_programmer/nor_programmer.bin`,
-        relative to the current directory (the project root).
+        relative to `root`.
     mif_path : Path
         The `.mif` of the FLASH, the bank image at `memory.rom_base`.
+    root : Path
+        The project root.
 
     Returns
     -------
@@ -207,7 +217,8 @@ def write_nor(link: JtagLink, cfg: dict[str, Any], mif_path: Path) -> bool:
         raise ValueError("nor_program writes bank A of the NOR chip")
     dest = int(memory["rom_base"])
     programmer = (
-        Path(cfg["paths"]["build_dir"])
+        root
+        / cfg["paths"]["build_dir"]
         / "nor_programmer"
         / "nor_programmer.bin"
     )

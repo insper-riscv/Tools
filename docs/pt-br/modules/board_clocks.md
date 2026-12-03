@@ -13,7 +13,7 @@ O PLL, o `.sdc` e o topo leem o mesmo plano, de modo que cada relógio é decidi
 | `core` | `clocks.core.mhz` da plataforma | `clocks.core.phase_ps` |
 | `fetch` | `clocks.fetch.mhz`; sem o campo o papel usa o relógio do `core` | `clocks.fetch.phase_ps` |
 | `mem` | O menor entre `clocks.mem.mhz` e o `max_mhz` dos chips usados; acima do teto é erro V7 | 0 |
-| `mem_pin` | A do `mem` | `memories.sdram.clk_phase_ps` da placa; `null` vira 0 com aviso |
+| `mem_pin` | A do `mem` | `clocks.mem.pin_phase_ps` da plataforma ou, sem ele, `memories.sdram.clk_phase_ps` da placa; `null` vira 0 com aviso |
 | `eth_tx` | 125 MHz, o relógio livre do envio do Ethernet RGMII | 0 |
 | `eth_tx_dly` | 125 MHz, o relógio que sai por `GTX_CLK`, deslocado de um quarto de ciclo | 2000 ps |
 | `pixel` | O `pixel_clock_mhz` do modo resolvido de `io.video`, ou o `pixel_clock_khz` escrito no periférico; os dois têm de coincidir | 0 |

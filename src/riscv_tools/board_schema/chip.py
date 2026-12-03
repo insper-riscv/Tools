@@ -110,6 +110,7 @@ def parse_chip(raw: Any, label: str = "chip") -> Chip:
     kind = top.text("kind", choices=CHIP_KINDS)
     organization = _organization(top, kind)
     cas = top.integer("cas_latency", required=False, minimum=1)
+    tck_cl2 = top.integer("tck_cl2_ps", required=False, minimum=1)
     timing = _numbers(top, "timing", True)
     io_timing = _numbers(top, "io_timing", False)
     max_mhz = top.number("max_mhz", required=False, minimum=0)
@@ -129,4 +130,5 @@ def parse_chip(raw: Any, label: str = "chip") -> Chip:
         sector,
         boot,
         present(source),
+        tck_cl2,
     )

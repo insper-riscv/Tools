@@ -49,6 +49,10 @@ _DEFAULT_TIMEOUT_S = 30
 VERDICTS = {True: "PASS", False: "FAIL", None: "TIMEOUT"}
 
 
+class CodeTooLargeError(ValueError):
+    """The code of an ELF does not fit in the FLASH storage."""
+
+
 @dataclass(frozen=True)
 class SdramRegion:
     """Where and for how long an ELF runs in the SDRAM."""
@@ -175,14 +179,15 @@ def run_elf_flash(
 
     Raises
     ------
-    ValueError
-        The code of the ELF does not fit in the FLASH storage.
+    CodeTooLargeError
+        The code of the ELF does not fit in the FLASH storage; the board
+        is not touched.
     """
     flash_words = int(cfg["act"]["flash_words"])
     image = flash_code(cfg, elf, region.base)
     if len(image) > flash_words * 4:
-        raise ValueError(
-            f"{elf.stem}: the code takes {len(image)} bytes, "
+        raise CodeTooLargeError(
+            f"the code takes {len(image)} bytes, "
             f"the FLASH storage {flash_words * 4}"
         )
     bin_path = build_dir / "flash_image.bin"
@@ -366,17 +371,51 @@ def _run_elfs(
     for index, elf in enumerate(elfs):
         if show_display:
             display.write_display(link, display.encode_act(index + 1))
-        if cfg["act"].get("flash_base") is not None:
-            passed, words, seconds = run_elf_flash(
-                link, cfg, elf, region, run.build_dir
-            )
-        else:
-            passed, words, seconds = run_elf(link, cfg, elf, region)
+        passed, detail = _run_one(link, cfg, elf, region, run.build_dir)
         results[elf.stem] = passed
         if show_display and passed is not True:
             # the first red LED stays lit once any ELF has failed or
             # timed out
             display.write_fail(link, True)
-        verdict = VERDICTS[passed]
-        print(f"{elf.stem}: {verdict} ({words * 4} bytes, {seconds:.1f}s)")
+        print(f"{elf.stem}: {VERDICTS[passed]} ({detail})")
     return results
+
+
+def _run_one(
+    link: JtagLink,
+    cfg: dict[str, Any],
+    elf: Path,
+    region: SdramRegion,
+    build_dir: Path,
+) -> tuple[bool | None, str]:
+    """Run one ELF of the suite and describe the run.
+
+    Parameters
+    ----------
+    link : JtagLink
+        Which JTAG cable/chip to use.
+    cfg : dict of {str: Any}
+        The merged project config.
+    elf : Path
+        The ACT4 ELF.
+    region : SdramRegion
+        Where the ELF is loaded and how long it may run.
+    build_dir : Path
+        Where the FLASH image goes.
+
+    Returns
+    -------
+    tuple of (bool or None, str)
+        The verdict (False for an ELF too large for the FLASH, which is
+        not run) and the text shown beside it.
+    """
+    try:
+        if cfg["act"].get("flash_base") is not None:
+            passed, words, seconds = run_elf_flash(
+                link, cfg, elf, region, build_dir
+            )
+        else:
+            passed, words, seconds = run_elf(link, cfg, elf, region)
+    except CodeTooLargeError as error:
+        return False, f"not run: {error}"
+    return passed, f"{words * 4} bytes, {seconds:.1f}s"

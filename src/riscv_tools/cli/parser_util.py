@@ -29,7 +29,7 @@ def add_command(
     argparse.ArgumentParser
         The parser of the subcommand, ready for add_argument.
     """
-    parser = sub.add_parser(name, help=description)
+    parser = sub.add_parser(name, help=description, allow_abbrev=False)
     parser.set_defaults(func=func)
     return parser
 
@@ -56,7 +56,7 @@ def add_group(sub: Any, name: str, description: str) -> Any:
     """
     groups: dict[str, Any] = sub.__dict__.setdefault("_riscv_groups", {})
     if name not in groups:
-        parser = sub.add_parser(name, help=description)
+        parser = sub.add_parser(name, help=description, allow_abbrev=False)
         groups[name] = parser.add_subparsers(
             dest=f"{name}_command", required=True
         )

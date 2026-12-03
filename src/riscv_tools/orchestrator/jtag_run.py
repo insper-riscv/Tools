@@ -53,7 +53,9 @@ def run_test_via_jtag(
     # The FLASH loader restarts the core by itself (from the boot
     # memory, which clears tohost again); the other method needs the
     # pulse.
-    if not rom_writer.write_rom_configured(link, cfg, root / entry["mif"]):
+    if not rom_writer.write_rom_configured(
+        link, cfg, root / entry["mif"], root
+    ):
         htif.pulse_fromhost_configured(link, cfg)
 
     poll_s = cfg["quartus"]["poll_interval_seconds"]

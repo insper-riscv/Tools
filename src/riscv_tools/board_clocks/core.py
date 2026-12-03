@@ -230,6 +230,49 @@ def _mem_mhz(inputs: BoardInputs, requested: Fraction) -> Fraction:
     return requested
 
 
+_CAS_DEFAULT = 3
+_CAS_SHORT = 2
+
+
+def _check_cas_latency(inputs: BoardInputs, mem: Fraction, cas: Any) -> None:
+    """Confere a latência CAS pedida contra o catálogo da memória.
+
+    Parameters
+    ----------
+    inputs : BoardInputs
+        Os dados da placa.
+    mem : Fraction
+        O relógio do controlador, em MHz.
+    cas : Any
+        O `clocks.mem.cas_latency` da plataforma, ou None.
+
+    Raises
+    ------
+    InputError
+        Se a latência não é 2 nem 3, ou se o chip não declara a
+        latência 2 no período pedido.
+    """
+    if cas is None or cas == _CAS_DEFAULT:
+        return
+    if cas != _CAS_SHORT:
+        raise InputError(f"E clocks.mem.cas_latency {cas}: only 2 or 3")
+    period = round(1_000_000 / mem)
+    for name, chip in inputs.chips.items():
+        if chip.get("kind") != "sdram":
+            continue
+        shortest = chip.get("tck_cl2_ps")
+        if shortest is None:
+            raise InputError(
+                f"E chip {name} does not state tck_cl2_ps; CAS latency 2 "
+                "is not allowed"
+            )
+        if period < int(shortest):
+            raise InputError(
+                f"E clocks.mem period {period} ps is shorter than chip "
+                f"{name} allows at CAS latency 2 ({shortest} ps)"
+            )
+
+
 def _mem_roles(
     inputs: BoardInputs, wanted: dict[str, Any], warnings: list[str]
 ) -> list[ClockRole]:
@@ -255,8 +298,9 @@ def _mem_roles(
     mem = _mem_mhz(inputs, _fraction(wanted["mem"]["mhz"], "clocks.mem"))
     roles = [ClockRole("mem", mem, 0)]
     if "sdram" in devices:
+        _check_cas_latency(inputs, mem, wanted["mem"].get("cas_latency"))
         sdram = cast(dict[str, Any], inputs.board["memories"]["sdram"])
-        phase = sdram.get("clk_phase_ps")
+        phase = wanted["mem"].get("pin_phase_ps", sdram.get("clk_phase_ps"))
         if phase is None:
             warnings.append(
                 "W memories.sdram.clk_phase_ps is null; DRAM_CLK phase "

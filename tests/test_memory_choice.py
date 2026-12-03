@@ -190,7 +190,7 @@ def test_the_override_without_a_section_needs_the_four_keys(
     check_in("FLASH_ON_BUS        : boolean  := true;", text)
     check_in("ICACHE_SIZE_BITS    : positive := 4096;", text)
     set_memory_override("rom=ext")
-    with pytest.raises(ValueError, match=r"memory\.ram\.external"):
+    with pytest.raises(ValueError, match=r"memory\.data\.on_bus"):
         _render(tmp_path, _platform(memory=None))
 
 
@@ -277,26 +277,29 @@ def _bad(section: dict[str, Any], **changes: Any) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("platform", "message"),
     [
-        (_bad({"rom": None}), r"memory\.rom\.external is required"),
-        (_bad({"dcache": {}}), r"memory\.dcache\.enabled is required"),
-        (_bad({"ram": {"external": "yes"}}), r"memory\.ram\.external"),
+        (_bad({"rom": None}), r"memory\.instructions\.on_bus is required"),
+        (_bad({"dcache": {}}), r"memory\.data\.cache is not declared"),
+        (_bad({"ram": {"external": "yes"}}), r"memory\.data\.on_bus"),
         (_bad({"flash": {}}), r"memory\.flash is not a memory choice"),
-        (_bad({"rom": {"external": True, "x": 1}}), r"memory\.rom\.x"),
+        (
+            _bad({"rom": {"external": True, "x": 1}}),
+            r"memory\.instructions\.x",
+        ),
         (
             _bad({"icache": {"enabled": True}}),
-            r"icache\.size_bits is required when enabled",
+            r"instructions\.cache\.size_bits is required when enabled",
         ),
         (
             _bad({"icache": {"enabled": True, "size_bits": 3000}}),
-            r"icache\.size_bits \(3000\) must be a power of two",
+            r"instructions\.cache\.size_bits \(3000\) must be a power of two",
         ),
         (
             _bad({"dcache": {"enabled": True, "size_bits": 128}}),
-            r"dcache\.size_bits \(128\)",
+            r"data\.cache\.size_bits \(128\)",
         ),
         (
             _bad({"icache": {"enabled": False, "size_bits": 100}}),
-            r"icache\.size_bits \(100\)",
+            r"instructions\.cache\.size_bits \(100\)",
         ),
     ],
 )
@@ -547,5 +550,6 @@ def test_a_write_buffer_outside_zero_to_sixteen_is_rejected(
     memory["dcache"]["write_buffer"] = depth
     problems = [str(p) for p in validate_platform(_platform(memory=memory))]
     check(
-        any("memory.dcache.write_buffer" in p for p in problems), str(problems)
+        any("memory.data.cache.write_buffer" in p for p in problems),
+        str(problems),
     )

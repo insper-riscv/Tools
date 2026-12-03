@@ -48,7 +48,7 @@
 
 	sdram_ctrl_inst : entity work.sdram_ctrl
 		generic map (
-			tck_ps => {tck_ps},
+			tck_ps => {tck_ps},{cas_generic}
 			init_cycles => work.sdram_pkg.cycles(work.{chip}.T_INIT_PS, {tck_ps}),
 			refresh_cycles => work.sdram_pkg.cycles(work.{chip}.T_REFI_PS, {tck_ps}) * 9 / 10,
 			capture_extra => 0, sync_req => false,

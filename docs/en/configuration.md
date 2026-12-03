@@ -62,6 +62,7 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`
 | `board` | optional | `jtag`: board identifier or `auto`; applies when `jtag_device` is not set |
 | `boards` | optional | `jtag`: list of boards that `auto` may take |
 | `sdram_debug_instance` | `0` | `jtag`: index of the Virtual JTAG instance of the SDRAM debug port; a platform that also has the FLASH loader gives the port another index |
+| `sdram_debug_protocol` | `capabilities` | `jtag`: protocol of the SDRAM debug port; `memory-v0.6` for the master without `INFO` (see [`sdram_debug`](modules/sdram_debug.md)) |
 | `project_dir` | **required** | `quartus_program`: path to the Quartus project directory |
 | `project_name` | **required** | `quartus_program`: passed to `quartus_sh --flow compile` |
 | `sof_file` | **required** | `quartus_program`: path (relative to `project_dir`) to the compiled `.sof`, passed to `quartus_pgm` |
@@ -78,7 +79,7 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`
 | `display_digits` | `6` | `display`: seven-segment digits of the board |
 | `poll_interval_seconds` | `0.5` | `htif` / `orchestrator`: how often to poll `tohost` while waiting on a test |
 | `program_wait_seconds` | `15` | `orchestrator`: how long to wait after a full reconfigure (fallback path only) before reading `tohost` |
-| `default_timeout_s` | `15` | `compiler` / `orchestrator` / `spike_run`: per-test timeout without the `RV32_TIMEOUT_S` header; `compile` writes it to the manifest |
+| `default_timeout_s` | `15` | `compiler` / `orchestrator`: per-test timeout without the `RV32_TIMEOUT_S` header; `compile` writes it to the manifest |
 
 ### `memory:` (no generic default; depends on your RAM/ROM)
 
@@ -111,7 +112,7 @@ With `flash_image` the image starts at the base of the bank: the 256-byte header
 | Key | Default | Used by |
 |---|---|---|
 | `spike_bin` | `spike` | `golden_generator`: name/path of the `spike` binary. It must keep its debug module away from address 0 (see [generating-a-golden.md](generating-a-golden.md#requirements)) |
-| `timeout_s` | `60` | `golden_generator`: seconds for a test to write `tohost` before the generation fails; `spike-run` only uses it for a manifest entry without `timeout_s` |
+| `timeout_s` | `60` | `golden_generator`: seconds for a test to write `tohost` before the generation fails; in `spike-run`, the limit of a test without the `RV32_TIMEOUT_S` header |
 | `tohost_symbol` | `tohost` | `golden_generator`: the HTIF symbol Spike watches for a nonzero write. Standard convention; rarely needs overriding |
 | `entry_symbol` | `_start` | `golden_generator`, `spike_run`: the symbol whose address Spike starts executing at. The usual `crt0` entry label; change it only if your boot code names it differently |
 | `sources` | `[]` | `golden_generator`, `spike_run`: source files (relative to the project root) linked into the ELF Spike runs and not into the test's own image. For an image that ends in code living elsewhere on the hardware (a boot memory routine at a fixed address): a stand-in for it, plus the `tohost` and `fromhost` symbols Spike needs. With it empty, Spike runs the test's own image |

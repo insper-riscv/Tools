@@ -13,6 +13,7 @@ from riscv_tools.cli.common import start_real_run
 from riscv_tools.cli.discovery import discover_tests
 from riscv_tools.cli.project import spike_elf
 from riscv_tools.cli.toolchain import spike_target
+from riscv_tools.compiler.headers import header_timeout_s
 
 
 def _entry_detail(entry: dict[str, Any], root: Path, build_dir: Path) -> str:
@@ -93,6 +94,25 @@ def _print_failure_output(result: spike_run.SpikeRunResult) -> None:
         print(result.output.rstrip())
 
 
+def _timeout_s(source: Path, default_s: float) -> float:
+    """Give the seconds Spike may run one test.
+
+    Parameters
+    ----------
+    source : Path
+        The source of the test.
+    default_s : float
+        emulator.timeout_s, for a source without `RV32_TIMEOUT_S`.
+
+    Returns
+    -------
+    float
+        The header's seconds, else default_s.
+    """
+    own = header_timeout_s(source.read_text(encoding="utf-8"))
+    return default_s if own is None else own
+
+
 def _spike_run_all(
     cfg: dict[str, Any],
     root: Path,
@@ -131,7 +151,8 @@ def _spike_run_all(
         result = spike_run.run_elf(
             spike_target(cfg, entry["march"], emulator["entry_symbol"]),
             spike_elf(cfg, name, build_dir, root, sources[name]),
-            timeout_s=entry.get("timeout_s", emulator["timeout_s"]),
+            # O `timeout_s` do manifest é o limite da placa.
+            timeout_s=_timeout_s(sources[name], emulator["timeout_s"]),
         )
         durations[name] = time.monotonic() - started
         results[name] = result.passed

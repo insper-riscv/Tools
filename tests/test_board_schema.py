@@ -243,38 +243,38 @@ PLATFORM_CASES: list[tuple[tuple[str, ...], str, object, str]] = [
         ("memory", "ram"),
         "backend",
         _DELETE,
-        "platform.memory.ram.backend is required when external is true",
+        "platform.memory.data.backend is required when external is true",
     ),
     (
         ("memory", "ram"),
         "device",
         "nor",
-        "platform.memory.ram.device must be one of sdram, sram",
+        "platform.memory.data.device must be one of sdram, sram",
     ),
     (
         ("memory", "rom"),
         "device",
         "mram",
-        "platform.memory.rom.device must be one of "
+        "platform.memory.instructions.device must be one of "
         "nor, flash-interna, serial, sdram",
     ),
     (
         ("memory", "ram"),
         "latency",
         {"first": 1},
-        "platform.memory.ram.latency.next is required",
+        "platform.memory.data.latency.next is required",
     ),
     (
         ("memory", "rom"),
         "sector_bytes",
         3000,
-        "platform.memory.rom.sector_bytes must be a power of 2",
+        "platform.memory.instructions.sector_bytes must be a power of 2",
     ),
     (
         ("memory", "rom"),
         "device",
         "nor",
-        "platform.memory.rom.device is only valid with the backend"
+        "platform.memory.instructions.device is only valid with the backend"
         " dispositivo",
     ),
     (

@@ -125,3 +125,30 @@ def test_a_forced_cable_must_list_the_idcode(
         detect_jtag_hardware("x (0x02B050DD)", "USB-Blaster [1-3]")
     with pytest.raises(RuntimeError, match="not listed"):
         detect_jtag_hardware("x (0x02B050DD)", "USB-Blaster [9-9]")
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        ({}, "capabilities"),
+        ({"sdram_debug_protocol": "memory-v0.6"}, "memory-v0.6"),
+    ],
+)
+def test_the_config_gives_the_debug_protocol_to_the_link(
+    monkeypatch: pytest.MonkeyPatch,
+    extra: dict[str, str],
+    expected: str,
+) -> None:
+    """quartus.sdram_debug_protocol becomes the sdram_protocol field."""
+
+    def cable(_device: str, _forced: str | None) -> str:
+        return "cable"
+
+    monkeypatch.setattr("riscv_tools.cli.common.detect_jtag_hardware", cable)
+    quartus: dict[str, object] = {
+        "jtag_device": "chip",
+        "sdram_debug_instance": 3,
+        **extra,
+    }
+    made = jtag_link({"quartus": quartus})
+    check_equal(made.sdram_protocol, expected, "sdram_protocol")

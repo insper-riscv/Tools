@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from support import build_elf, check_equal
+from support import build_elf, check_equal, check_in
 
 from riscv_tools import flash_image, rom_writer
 from riscv_tools.certify import board, flash
@@ -246,3 +246,51 @@ def testflash_code_of_a_bank_starts_at_the_storage_origin(
     check_equal(len(image), 0x1200 + 16)
     check_equal(image[0x1200:], code)
     check_equal(image[:0x1000], bytes(0x1000))
+
+
+def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Code that does not fit the FLASH is reported, not raised."""
+
+    def done(*_a: object) -> list[int]:
+        return [1]
+
+    def nothing(*_a: object) -> None:
+        return None
+
+    def write_rom(*_a: object) -> bool:
+        return True
+
+    monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
+    monkeypatch.setattr(board.sdram_debug, "fill", nothing)
+    monkeypatch.setattr(board.sdram_debug, "load_words", nothing)
+    monkeypatch.setattr(board.sdram_debug, "read_words", done)
+    elfs: list[Path] = []
+    for name, size in (("big", 128), ("small", 8)):
+        elf = tmp_path / f"{name}.elf"
+        segments = [(0x1000, bytes(size)), (SDRAM_BASE + 0x20, bytes(8))]
+        elf.write_bytes(build_elf(segments, {"tohost": SDRAM_BASE + 0x20}))
+        elfs.append(elf)
+
+    def find_elfs(*_a: object, **_k: object) -> list[Path]:
+        return elfs
+
+    monkeypatch.setattr(board, "find_elfs", find_elfs)
+    cfg: dict[str, Any] = {
+        "quartus": {},
+        "act": {
+            "sdram_base": "0x40000000",
+            "flash_base": "0x1000",
+            "flash_words": 16,
+        },
+    }
+    result = board.run_suite_on_board(
+        cfg, tmp_path, tmp_path / "b", cast(JtagLink, None)
+    )
+    check_equal(result, {"big": False, "small": True})
+    out = capsys.readouterr().out
+    check_in("big: FAIL (not run:", out)
+    check_in("small: PASS", out)

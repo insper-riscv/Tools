@@ -1,11 +1,13 @@
 """nor_program: the map of the programmer and the image of a bank."""
 
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
 from support import check_equal
 
-from riscv_tools import nor_program
+from riscv_tools import bin_to_image, cli, nor_program
+from riscv_tools.cli import board_cmd
 from riscv_tools.nor_program import core
 
 CFG = {
@@ -79,3 +81,42 @@ def test_a_magic_that_stays_is_a_stuck_core(
     _magic_reads(monkeypatch, core.RAM_BOOT_MAGIC)
     with pytest.raises(TimeoutError, match="did not start"):
         core.wait_until_taken(cast(Any, None), 0, 0, timeout_s=0)
+
+
+def test_write_rom_finds_the_programmer_under_the_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`--root` places the programmer, not the current folder."""
+    seen: list[Path] = []
+
+    def program_bank(
+        _link: object, _cfg: object, programmer: Path, _job: object
+    ) -> int:
+        seen.append(programmer)
+        return 1
+
+    def image(*_args: object) -> bytes:
+        return b""
+
+    def link(_cfg: object) -> None:
+        return None
+
+    monkeypatch.setattr(nor_program, "program_bank", program_bank)
+    monkeypatch.setattr(nor_program, "load_bank_image", image)
+    monkeypatch.setattr(board_cmd, "jtag_link", link)
+    (tmp_path / "config.yaml").write_text(
+        "quartus: {rom_write_method: nor_program}\n"
+        "paths: {build_dir: build}\n"
+        "memory: {rom_base: 4096}\n"
+    )
+    (tmp_path / "p.bin").write_bytes(bytes(4))
+    bin_to_image.bin_to_mif(tmp_path / "p.bin", tmp_path / "p.mif", depth=1)
+    argv = ["riscv-tools", "--root", str(tmp_path)]
+    argv += ["--config", str(tmp_path / "config.yaml")]
+    argv += ["write-rom", str(tmp_path / "p.mif")]
+    monkeypatch.setattr("sys.argv", argv)
+
+    cli.main()
+
+    programmer = tmp_path / "build/nor_programmer/nor_programmer.bin"
+    check_equal(seen, [programmer])
