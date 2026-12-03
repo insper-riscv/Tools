@@ -12,7 +12,7 @@ With `quartus.rom_write_method` set to `jtag_loader`, the image goes into the si
 
 | Key | Meaning |
 | :--- | :--- |
-| `quartus.rom_write_method` | `mem_edit` (default) writes each listed instance through the In-System Memory Content Editor; `jtag_loader` uses the JTAG loader of the FLASH; `nor_program` writes the NOR chip; `sdram_debug` writes the FLASH window in the SDRAM. |
+| `quartus.rom_write_method` | `mem_edit` (default) writes each listed instance through the In-System Memory Content Editor; `jtag_loader` uses the JTAG loader of the FLASH; [`nor_program`](nor_program.md) writes the NOR chip; `sdram_debug` writes the FLASH window in the SDRAM. |
 | `quartus.rom_mem_names` | Names (the IP's `INSTANCE_NAME`, e.g. `[FLASH, FLASH_MEM]`) of the ROM instances; the host turns them into the board's indices once per session. It wins over `quartus.rom_mem_instances`. |
 | `quartus.rom_mem_instances` | Instance index/indices Quartus' In-System Memory Content Editor assigns to the ROM debug tap(s), in declaration order in the project. `[0]` is the common case (a single ROM instantiated first). |
 | `memory.rom_words` | ROM depth in words, project-specific. Used to validate/format a program's `.mif` before writing it. |

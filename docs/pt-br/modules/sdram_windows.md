@@ -22,7 +22,7 @@ do chip. Uma região sem `offset` mantém o endereço do SoC, e o byte do chip �
 
 | Origem | Função | Quando |
 | :--- | :--- | :--- |
-| `platform.yaml` | `windows_from_platform`, `windows_from_platform_file` | Os comandos recebem `--platform` |
+| `platform.yaml` | `windows_from_platform`, `windows_from_platform_file` | `load-flash` e `dump-ram --region` com `--platform` (o `load-ram` não tem essa opção) |
 | `memory.sdram_windows` do `config.yaml` | `windows_from_config` | Sem `--platform`; a seção repete os números da plataforma |
 | `memory.ram_base` e `memory.ram_words` | `windows_from_config` | Sem a seção; a RAM é uma janela no byte 0 do chip |
 

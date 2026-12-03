@@ -1,6 +1,6 @@
 # `run_log`
 
-Rotates and tees a run's full console output into a persistent per-kind log history. `run`/`sim`/`certify` (see [`orchestrator`](orchestrator.md), [`sim_runner`](sim_runner.md), [`certify`](certify.md)) print a lot of progress output that's otherwise gone the moment a terminal scrolls past it or the session ends; this module writes everything to `<root>/<run_log.logs_dir>/<kind>/latest.log` too, so there's always a `tail -f` target for the run in progress plus a rotated history of every run before it.
+Rotates and tees a run's full console output into a persistent per-kind log history. `run`, `sim`, `spike-run`, `certify` and `certify-board` (see [`orchestrator`](orchestrator.md), [`sim_runner`](sim_runner.md), [`spike_run`](spike_run.md), [`certify`](certify.md)) print a lot of progress output that's otherwise gone the moment a terminal scrolls past it or the session ends; this module writes everything to `<root>/<run_log.logs_dir>/<kind>/latest.log` too, so there's always a `tail -f` target for the run in progress plus a rotated history of every run before it.
 
 A stale `latest.log` from a previous run is archived under its own recorded start timestamp before a new one begins, rather than silently overwritten.
 
@@ -20,7 +20,7 @@ No automated test in this repository. `tests/test_cli_compile.py` replaces it wi
 
 ## Usage
 
-Not its own CLI subcommand: automatic on every `run`/`sim`/`certify` invocation. Nothing to configure to get it; only `run_log.logs_dir` is worth overriding, and only if a project wants log history somewhere other than the default.
+Not its own CLI subcommand: automatic on every invocation of those five subcommands. Nothing to configure to get it; only `run_log.logs_dir` is worth overriding, and only if a project wants log history somewhere other than the default.
 
 ---
 
