@@ -18,6 +18,7 @@ from riscv_tools.sim_runner.libraries import (
     expand_env,
     extend_python_path,
 )
+from riscv_tools.sim_runner.sim_sources import sim_sources
 
 _READABLE_NAME_LIMIT = 48
 
@@ -182,7 +183,10 @@ def run_suite(
         root=root,
         profile_build_dir=profile_build_dir,
         vhdl_sources=with_profile_config_pkg(
-            [str(root / expand_env(src)) for src in sim_cfg["vhdl_sources"]],
+            [
+                str(root / expand_env(src))
+                for src in sim_sources(sim_cfg, root)
+            ],
             sim_cfg.get("config_pkg", ""),
             profile_build_dir / "config_pkg",
         ),

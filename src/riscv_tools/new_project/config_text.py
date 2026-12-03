@@ -11,12 +11,15 @@ from riscv_tools.board_schema import Board, role_count
 from riscv_tools.new_project.naming import snake
 from riscv_tools.new_project.platform_text import (
     CREATED_MARK,
+    REPOSITORY,
     SDRAM,
     Layout,
 )
 
 BOOT_CORE = "Platform/src/boot/boot_core.S"
 RUNTIME = "Platform/runtime"
+SIM_CONFIG = "Platform/config/simulation.yaml"
+SIM_TOP = "Platform/modular_sim_top"
 _UP = "../../../.."
 
 
@@ -54,23 +57,72 @@ def runtime_sources(console: str) -> tuple[str, str]:
     return (f"{RUNTIME}/_exit.c", f"{RUNTIME}/{console}/stdio.c")
 
 
-def boot_memory_text(name: str) -> str:
-    """Write the `boot_memory.S` of a platform.
+def simulation_config_text(
+    layout: Layout, console: str, parameters: tuple[str, ...]
+) -> str:
+    """Write the `config.yaml` of a simulated platform.
 
     Parameters
     ----------
-    name : str
-        Name of the platform.
+    layout : Layout
+        Where the platform lives.
+    console : str
+        `jtag` or `pinos`.
+    parameters : tuple of str
+        The generics of the simulation top that turn on the
+        peripherals of the platform.
 
     Returns
     -------
     str
         The file.
     """
+    folder = layout.folder
+    up = "../" * (folder.count("/") + 1)
+    sources = "".join(f"    - {path}\n" for path in runtime_sources(console))
+    turned = "".join(f'    {name}: "true"\n' for name in parameters)
+    return (
+        f"# Configuração da plataforma {layout.slug}, {CREATED_MARK}.\n"
+        f"extends: {up}{SIM_CONFIG}\n\n"
+        "toolchain:\n"
+        f"  specs: {folder}/runtime/rv32im-fpga.specs\n"
+        "memory_map: platform.yaml\n"
+        "paths:\n"
+        f"  sources:\n{sources}"
+        f"  include_dir: {folder}/runtime\n"
+        f"  boot_memory: {folder}/runtime/boot_memory.S\n"
+        f"  boot_memory_linker_script: {folder}/runtime/boot_memory.ld\n"
+        "sim:\n"
+        f"  targets: [{', '.join(sim_targets(layout))}]\n"
+        + (f"  parameters:\n{turned}" if turned else "")
+    )
+
+
+def sim_targets(layout: Layout) -> tuple[str, str]:
+    """List the components a simulation analyzes."""
+    return (f"{REPOSITORY}/{layout.map_component}", SIM_TOP)
+
+
+def boot_memory_text(name: str, *, banks: bool = True) -> str:
+    """Write the `boot_memory.S` of a platform.
+
+    Parameters
+    ----------
+    name : str
+        Name of the platform.
+    banks : bool
+        Whether the platform has FLASH banks.
+
+    Returns
+    -------
+    str
+        The file.
+    """
+    listed = '#include "flash_banks.h"\n' if banks else ""
     return (
         f"/* boot_memory.S da plataforma {name}, {CREATED_MARK}. */\n\n"
         '#include "memory_map.h"\n'
-        '#include "flash_banks.h"\n'
+        f"{listed}"
         '#include "boot_config.h"\n\n'
         f'#include "{_UP}/{BOOT_CORE}"\n'
     )

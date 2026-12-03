@@ -28,6 +28,7 @@ def vga() -> dict[str, Any]:
 
 BOARDS = Path(__file__).parent / "fixtures" / "boards"
 TARGET_FILE = Path(__file__).parent / "fixtures/platform_data/fpga.yaml"
+SIMULATION_FILE = TARGET_FILE.with_name("simulation.yaml")
 # Memórias de um projeto novo em cada placa de teste.
 DEFAULTS: dict[str, tuple[str, str, str]] = {
     "de0-cv": ("124K", "sdram", "64M"),
@@ -43,6 +44,8 @@ def write_platform_data(workspace: Path, board: str) -> None:
     target = workspace / "Platform/targets/fpga.yaml"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(TARGET_FILE.read_text())
+    simulation = target.with_name("simulation.yaml")
+    simulation.write_text(SIMULATION_FILE.read_text())
     folder = workspace / "Platform/boards" / board
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "defaults.yaml").write_text(

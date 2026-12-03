@@ -79,43 +79,59 @@ def _on_bus(entry: PeripheralDefault, board: Board) -> Offer | None:
     )
 
 
-def _on_board(entry: PeripheralDefault, board: Board) -> Offer | None:
+def _signals(entry: PeripheralDefault, board: Board) -> tuple[str, ...] | None:
+    """Give the signals a block of `io` or of video takes.
+
+    Returns
+    -------
+    tuple of str or None
+        Empty for a block that needs no pins; None when the board lacks
+        what the block needs.
+    """
+    if entry.io:
+        role = board.io.get(entry.io)
+        return None if role is None else role.all_groups
+    if not entry.output:
+        return ()
+    video = board.video
+    if video is None or video.kind != entry.output:
+        return None
+    return (video.signals,)
+
+
+def _on_board(entry: PeripheralDefault, board: Board | None) -> Offer | None:
     """Give the offer of one block of the target on a board.
 
     Parameters
     ----------
     entry : PeripheralDefault
         The block of the target.
-    board : Board
-        The board.
+    board : Board or None
+        The board; None for a target without one.
 
     Returns
     -------
     Offer or None
         None when the board lacks what the block needs.
     """
+    if board is None:
+        needs = entry.io or entry.bus or entry.output
+        return None if needs else Offer(entry.key, dict(entry.block))
     if entry.bus:
         return _on_bus(entry, board)
-    signals: tuple[str, ...] | None = ()
-    if entry.io:
-        role = board.io.get(entry.io)
-        signals = None if role is None else role.all_groups
-    elif entry.output:
-        video = board.video
-        found = video is not None and video.kind == entry.output
-        signals = (video.signals,) if video and found else None
+    signals = _signals(entry, board)
     if signals is None:
         return None
     return Offer(entry.key, dict(entry.block), signals)
 
 
-def offered(board: Board, target: Target) -> dict[str, Offer]:
+def offered(board: Board | None, target: Target) -> dict[str, Offer]:
     """List the peripherals a new platform of a board can ask for.
 
     Parameters
     ----------
-    board : Board
-        The board.
+    board : Board or None
+        The board; None for a target without one.
     target : Target
         The defaults of the target.
 

@@ -1,0 +1,31 @@
+# Padrões de um projeto simulado (alvo `simulation`), no topo `modular_sim_top`, sem placa.
+target: simulation
+
+core:
+  type: 32
+  base: I
+  extensions: [Zifencei, M, Zicclsm, Zicntr, Zihpm, Zimop, Zicond]
+  hints: [Zihintntl, Zihintpause]
+
+# As memórias simuladas ficam no núcleo, sem cache.
+cache: {instructions_bits: 0, data_bits: 0}
+
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions: {type: onchip, base: 0x00001000, size: 64K}
+  data: {type: onchip, base: 0x00100000, size: 64K}
+boot: {wait_restart: 0x00000100}
+
+console: jtag
+
+interrupts: {clock_hz: 10000000, mtime_hz: 10000000, plic_priority_bits: 3}
+
+# Só os periféricos que o `modular_sim_top` modela; `parameter` é o generic do topo que os liga.
+peripherals:
+  uart:    {key: UART,     parameter: HAS_UART_JTAG, block: {base: 0xC0000000, size: 1K}}
+  clint:   {key: CLINT,    block: {base: 0xE0000000, size: 64K}}
+  plic:    {key: PLIC,     block: {base: 0xF0000000, size: 4M}}
+  timer:   {key: TIMER0,   parameter: HAS_TIMER,    block: {kind: timer, base: 0x80000000, size: 32}}
+  sw:      {key: SWITCHES, parameter: HAS_SWITCHES, block: {base: 0x90000000, size: 64}}
+  key:     {key: KEYS,     parameter: HAS_KEYS,     block: {base: 0xA0000000, size: 64}}
+  display: {key: DISPLAY,  parameter: HAS_DISPLAY,  block: {base: 0xD0000000, size: 1K}}

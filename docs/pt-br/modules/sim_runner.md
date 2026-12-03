@@ -18,6 +18,7 @@ variável vazia de CI transforme `--only` numa execução da suíte inteira.
 | :--- | :--- |
 | `sim.toplevel` | Entidade VHDL de topo que o GHDL elabora e à qual o cocotb se conecta. Sem padrão; específica do projeto. |
 | `sim.vhdl_sources` | Fontes VHDL, em ordem de dependência (veja [`vhdl_sort`](vhdl_sort.md)). Sem padrão. |
+| `sim.targets` | Componentes dos manifestos `provides` cujos arquivos, em ordem de dependência, são as fontes, no lugar de `sim.vhdl_sources` (por exemplo `[Project/x_map, Platform/modular_sim_top]`). Vazio por padrão. |
 | `sim.test_module` | O módulo de teste cocotb do próprio projeto. Sem padrão; é a peça que conhece os nomes de sinal do DUT e consulta o `tohost` dele. |
 | `sim.ghdl_std` | Padrão VHDL contra o qual o GHDL analisa (padrão `"08"`, VHDL-2008). |
 | `sim.parameters` | Generics VHDL definidos no toplevel na etapa de execução do GHDL, por exemplo um modelo de ROM só de simulação que carrega a imagem por um generic em vez de uma variável de ambiente. Vazio por padrão. |

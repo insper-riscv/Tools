@@ -484,3 +484,22 @@ def test_new_project_with_a_spec_answers_in_json(
         str(root),
     )
     check_equal((status, found["error"]["code"]), (1, "unknown_board"))
+
+
+@pytest.mark.usefixtures("passing")
+def test_a_simulation_turns_its_generics_with_the_peripherals(
+    tmp_path: Path,
+) -> None:
+    """`apply` keeps `sim.parameters` of a simulated project."""
+    root = _project(tmp_path)
+    (root / FILE).write_text(
+        PLATFORM.replace("boards: [de0-cv]", "target: simulation")
+    )
+    config = root / FOLDER / "config.yaml"
+    config.write_text(
+        "# created by `riscv-tools new-project`\n"
+        "sim:\n  targets: [a]\n  parameters:\n    HAS_KEYS: 'true'\n"
+    )
+    _apply(root, _set("peripherals.SWITCHES", {"base": "0x90000000"}))
+    found = yaml.safe_load(config.read_text())["sim"]["parameters"]
+    check_equal(found, {"HAS_SWITCHES": "true", "HAS_UART_JTAG": "true"})

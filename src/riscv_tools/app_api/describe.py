@@ -251,17 +251,46 @@ def _kinds() -> list[dict[str, Any]]:
     ]
 
 
-def _targets() -> list[dict[str, Any]]:
-    """List the targets of a project."""
-    available = project_spec.AVAILABLE_TARGETS
-    return [
-        {
-            "name": name,
-            "available": name in available,
-            "needs_board": name == "fpga",
-        }
-        for name in project_spec.TARGETS
-    ]
+def _simulation(workspace: Path) -> dict[str, Any]:
+    """Describe what a simulated project starts with and can have."""
+    target = load_target(workspace, project_spec.SIMULATION)
+    memories = target.memories
+    return {
+        "defaults": {
+            "rom_bytes": memories.rom_bytes if memories else None,
+            "ram_bytes": memories.ram_bytes if memories else None,
+            "icache_bits": target.icache_bits,
+            "dcache_bits": target.dcache_bits,
+        },
+        "peripherals": [
+            {
+                "offer": name,
+                "key": offer.key,
+                "kind": offer.block.get("kind"),
+                "block": json_block(offer.block),
+                "signals": [],
+            }
+            for name, offer in offered(None, target).items()
+        ],
+    }
+
+
+def _targets(workspace: Path) -> list[dict[str, Any]]:
+    """List the targets of a project.
+
+    The simulation is available when the `Platform` has its file.
+    """
+    simulation = workspace / PLATFORM_FOLDER / "targets/simulation.yaml"
+    found: list[dict[str, Any]] = []
+    for name in project_spec.TARGETS:
+        available = name in project_spec.AVAILABLE_TARGETS
+        entry: dict[str, Any] = {"name": name, "needs_board": name == "fpga"}
+        if name == project_spec.SIMULATION:
+            available = available and simulation.is_file()
+            if available:
+                entry |= _simulation(workspace)
+        found.append({**entry, "available": available})
+    return found
 
 
 def describe(workspace: Path, kind: str, board: str | None) -> Reply:
@@ -292,7 +321,7 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                     workspace / PLATFORM_FOLDER
                 ),
             },
-            "targets": _targets(),
+            "targets": _targets(workspace),
             "limits": {
                 "rom_multiple_bytes": _ROM_MULTIPLE,
                 "ram_multiple_bytes": project_spec.SECTOR_BYTES,

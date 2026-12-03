@@ -17,6 +17,7 @@ accidentally turn `--only` into a full-suite run.
 | :--- | :--- |
 | `sim.toplevel` | Top-level VHDL entity GHDL elaborates and cocotb attaches to. No default; project-specific. |
 | `sim.vhdl_sources` | VHDL source files, in dependency order (see [`vhdl_sort`](vhdl_sort.md)). No default. |
+| `sim.targets` | Components of the `provides` manifests whose files, in dependency order, are the sources, in place of `sim.vhdl_sources` (for example `[Project/x_map, Platform/modular_sim_top]`). Empty by default. |
 | `sim.test_module` | The project's own cocotb test module. No default; it's the piece that knows the DUT's signal names and polls its `tohost`. |
 | `sim.ghdl_std` | VHDL standard GHDL analyzes against (default `"08"`, VHDL-2008). |
 | `sim.parameters` | VHDL generics set on the toplevel at GHDL's run step, e.g. a sim-only ROM model that loads its image via a generic rather than an env var. Empty by default. |

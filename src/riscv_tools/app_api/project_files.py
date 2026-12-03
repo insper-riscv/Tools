@@ -23,6 +23,8 @@ from riscv_tools.new_project.platform_text import (
 )
 from riscv_tools.new_project.register import PATHS_FILE, replace_requires
 from riscv_tools.new_project.requires import top_requires
+from riscv_tools.new_project.spec import SIMULATION
+from riscv_tools.new_project.target_data import load_target
 
 _BOARD = "_board"
 
@@ -88,6 +90,28 @@ def _ram_kind(document: dict[str, Any]) -> str:
     return str(listed[0].get("type", "")) if listed else ""
 
 
+def _parameters(config: Any, root: Path, document: dict[str, Any]) -> None:
+    """Turn on in the simulation top what the platform lists."""
+    peripherals = cast("dict[str, Any]", document.get("peripherals") or {})
+    target = load_target(root, SIMULATION)
+    sim: Any = config.get("sim") or {}
+    parameters: Any = sim.get("parameters") or yaml_doc.to_yaml({})
+    generics = {
+        entry.parameter: entry.key
+        for entry in target.peripherals.values()
+        if entry.parameter
+    }
+    for parameter, key in generics.items():
+        parameters.pop(parameter, None)
+        if key in peripherals:
+            parameters[parameter] = "true"
+    if parameters:
+        sim["parameters"] = parameters
+    else:
+        sim.pop("parameters", None)
+    config["sim"] = sim
+
+
 def config_update(
     platform: Path, root: Path, document: dict[str, Any]
 ) -> str | None:
@@ -115,15 +139,17 @@ def config_update(
     if not created_here(text):
         return None
     config = yaml_doc.load(text)
-    folder = platform.parent.relative_to(root).as_posix()
-    up = "../" * (folder.count("/") + 1)
-    extends = f"{up}{base_config(_ram_kind(document))}"
+    before = yaml_doc.to_json(config)
     console = str(document.get("console", "jtag"))
-    sources = list(runtime_sources(console))
     paths: Any = config.get("paths") or {}
-    if config.get("extends") == extends and paths.get("sources") == sources:
-        return None
-    config["extends"] = extends
-    paths["sources"] = yaml_doc.to_yaml(sources)
+    paths["sources"] = yaml_doc.to_yaml(list(runtime_sources(console)))
     config["paths"] = paths
+    if document.get("target") == SIMULATION:
+        _parameters(config, root, document)
+    else:
+        folder = platform.parent.relative_to(root).as_posix()
+        up = "../" * (folder.count("/") + 1)
+        config["extends"] = f"{up}{base_config(_ram_kind(document))}"
+    if yaml_doc.to_json(config) == before:
+        return None
     return yaml_doc.dump(config)

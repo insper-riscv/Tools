@@ -11,6 +11,7 @@ from riscv_tools.app_api.envelope import Problem
 from riscv_tools.board_generate.core import GenerateRequest, generate
 from riscv_tools.board_schema import Catalog
 from riscv_tools.memory_map.core import peripheral_list
+from riscv_tools.new_project.spec import SIMULATION
 
 _CODE = re.compile(r"^(?:ERROR \w+: )?([VG]-?[A-Z]?\d+)\b")
 _PERIPHERAL = re.compile(r"\bperipheral (\w+)")
@@ -64,8 +65,8 @@ def problem(message: str, severity: str = "error", code: str = "") -> Problem:
 
 
 def _console_problems(loaded: Mapping[str, Any]) -> list[Problem]:
-    """Check that a board platform has the UART of its console."""
-    if not loaded.get("boards"):
+    """Check that a project platform has the UART of its console."""
+    if not loaded.get("boards") and loaded.get("target") != SIMULATION:
         return []
     names = {str(item["name"]) for item in peripheral_list(dict(loaded))}
     if "UART" in names:
@@ -73,7 +74,7 @@ def _console_problems(loaded: Mapping[str, Any]) -> list[Problem]:
     console = loaded.get("console", "jtag")
     message = (
         f"the console {console} needs the peripheral UART; the board top "
-        "does not elaborate without it"
+        "does not elaborate and the programs do not compile without it"
     )
     return [Problem("error", message, "console", ("peripherals", "UART"))]
 
@@ -93,8 +94,13 @@ def _map_problems(platform: Path, root: Path) -> list[Problem]:
 
 
 def _render(platform: Path, root: Path) -> Checked:
-    """Render the map files and the board project, in memory."""
+    """Render the map files and the board project, in memory.
+
+    A simulation has no board project.
+    """
     memory_map.render_all(platform, root)
+    if memory_map.load_platform(platform).get("target") == SIMULATION:
+        return Checked(())
     catalog = Catalog.for_root(root)
     done = generate(
         GenerateRequest(platform, None, catalog.boards, catalog.chips)

@@ -40,6 +40,7 @@ from riscv_tools.new_project.register import (
 from riscv_tools.new_project.requires import top_requires
 from riscv_tools.project.doctor import check_files
 from riscv_tools.project.manifest import Manifest
+from riscv_tools.sim_runner import sim_sources
 
 BOARDS = Path(__file__).parent / "fixtures" / "boards"
 NAME = "Demo 64K"
@@ -116,6 +117,7 @@ def test_the_choices_are_checked_against_the_catalog() -> None:
         ({"board": "other"}, "de0-cv"),
         ({"profile": "rv32x"}, "unknown profile"),
         ({"target": "asic"}, "not available yet"),
+        ({"target": "simulation"}, "no board"),
         ({"rom_bytes": 12288}, "multiple of 8192"),
         ({"ram_bytes": 1000}, "multiple of 4096"),
     ]
@@ -545,3 +547,75 @@ def test_the_positional_name_is_gone(
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit):
         cli.main()
+
+
+def test_a_simulation_has_no_board_and_names_the_sim_targets(
+    tmp_path: Path,
+) -> None:
+    """The memories are in the core and the peripherals are generics."""
+    root = workspace_of(tmp_path)
+    spec = ProjectSpec(
+        name="sim",
+        board="",
+        target="simulation",
+        peripherals=("sw", "clint", "plic", "timer"),
+        ram_bytes=32 * 1024,
+    )
+    created = create_platform(root, spec)
+    check_equal(created.folder, Path("src/simulation/sim"))
+    data = _platform(root, created.folder)
+    check_equal(data["target"], "simulation")
+    check_not_in("boards", data)
+    check_equal(data["memory"]["data"][0]["type"], "onchip")
+    check_equal(data["memory"]["data"][0]["size"], "32K")
+    check_not_in("flash", data)
+    check_equal(data["interrupts"]["clock_hz"], 10000000)
+    check_not_in("bank_specs", data["generate"])
+    config = yaml.safe_load(
+        (root / created.folder / "config.yaml").read_text()
+    )
+    check_equal(config["extends"], "../../../Platform/config/simulation.yaml")
+    check_equal(
+        config["sim"]["targets"],
+        ["Project/sim_map", "Platform/modular_sim_top"],
+    )
+    check_equal(
+        sorted(config["sim"]["parameters"]),
+        ["HAS_SWITCHES", "HAS_TIMER", "HAS_UART_JTAG"],
+    )
+    boot = (root / created.folder / "runtime/boot_memory.S").read_text()
+    check_not_in("flash_banks.h", boot)
+    paths = yaml.safe_load((root / "paths.yaml").read_text())
+    check_equal(list(paths["provides"]), ["sim_map"])
+    check_in(
+        "src/simulation/sim/modular_map_pkg.vhd",
+        paths["provides"]["sim_map"]["sources"],
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"console": "pinos"}, "console jtag"),
+        ({"icache_bits": 4096}, "without caches"),
+        ({"peripherals": ("ledr",)}, "the simulation"),
+    ],
+)
+def test_what_a_simulation_does_not_have_is_refused(
+    tmp_path: Path, change: dict[str, Any], message: str
+) -> None:
+    """No board, no pins console, no caches and no board peripherals."""
+    root = workspace_of(tmp_path)
+    base: dict[str, Any] = {"name": "s", "board": "", "target": "simulation"}
+    with pytest.raises(ValueError, match=message):
+        create_platform(root, ProjectSpec(**{**base, **change}))
+
+
+def test_the_sim_sources_follow_the_targets(tmp_path: Path) -> None:
+    """`sim.targets` resolves to the files of the components."""
+    root = workspace_of(tmp_path)
+    check_equal(
+        sim_sources({"targets": ["Memory/boot_memory"]}, root),
+        ["Memory/boot_memory.vhd"],
+    )
+    check_equal(sim_sources({"vhdl_sources": ["a.vhd"]}, root), ["a.vhd"])

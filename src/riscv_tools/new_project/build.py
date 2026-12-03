@@ -11,6 +11,7 @@ from riscv_tools.board_schema import Board, Catalog
 from riscv_tools.new_project.config_text import (
     boot_memory_text,
     config_text,
+    simulation_config_text,
 )
 from riscv_tools.new_project.naming import snake
 from riscv_tools.new_project.offered import check_offered, offered
@@ -28,6 +29,7 @@ from riscv_tools.new_project.register import (
 )
 from riscv_tools.new_project.requires import top_requires
 from riscv_tools.new_project.spec import (
+    SIMULATION,
     ChoiceError,
     ProjectSpec,
     validate,
@@ -63,7 +65,9 @@ class Created:
         return self.folder / "platform.yaml"
 
 
-def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Board, Choices]:
+def _checked(
+    workspace: Path, spec: ProjectSpec
+) -> tuple[Board | None, Choices]:
     """Check the choices against the workspace.
 
     Parameters
@@ -75,8 +79,9 @@ def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Board, Choices]:
 
     Returns
     -------
-    tuple of (Board, Choices)
-        The board of the project and what its platform is written from.
+    tuple of (Board or None, Choices)
+        The board of the project, None for a simulation, and what its
+        platform is written from.
 
     Raises
     ------
@@ -91,17 +96,24 @@ def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Board, Choices]:
         raise
     except ValueError as error:
         raise ChoiceError("invalid_spec", str(error)) from error
-    board = catalog.load_board(spec.board)
+    board = (
+        None if spec.target == SIMULATION else catalog.load_board(spec.board)
+    )
     target = load_target(workspace, spec.target)
     offers = offered(board, target)
+    what = f"board {spec.board}" if board else "the simulation"
     try:
-        check_offered(spec.peripherals, offers, f"board {spec.board}")
+        check_offered(spec.peripherals, offers, what)
     except ValueError as error:
         raise ChoiceError("invalid_spec", str(error)) from error
+    memories = target.memories if board is None else None
     choices = Choices(
-        spec, target, load_board_defaults(workspace, spec.board), offers
+        spec,
+        target,
+        memories or load_board_defaults(workspace, spec.board),
+        offers,
     )
-    if choices.console == "pinos" and not board.console.uart:
+    if board and choices.console == "pinos" and not board.console.uart:
         raise ChoiceError(
             "invalid_spec",
             f"board {spec.board} has no UART on pins (console.uart); use "
@@ -110,8 +122,38 @@ def _checked(workspace: Path, spec: ProjectSpec) -> tuple[Board, Choices]:
     return board, choices
 
 
+def _program_files(
+    board: Board | None, choices: Choices, layout: Layout
+) -> dict[str, str]:
+    """Write the config and the boot memory source of a project."""
+    name = choices.spec.name
+    if board is not None:
+        config = config_text(
+            board, choices.board.ram_kind, layout, choices.console
+        )
+        return {
+            "config.yaml": config,
+            "runtime/boot_memory.S": boot_memory_text(name),
+        }
+    parameters = tuple(
+        entry.parameter
+        for entry in choices.target.peripherals.values()
+        if entry.parameter
+        and entry.key in {choices.offers[n].key for n in choices.peripherals}
+    )
+    return {
+        "config.yaml": simulation_config_text(
+            layout, choices.console, parameters
+        ),
+        "runtime/boot_memory.S": boot_memory_text(name, banks=False),
+    }
+
+
 def _write_platform(
-    workspace: Path, board: Board, choices: Choices, layout: Layout
+    workspace: Path,
+    board: Board | None,
+    choices: Choices,
+    layout: Layout,
 ) -> None:
     """Write the files of the new platform that a person edits.
 
@@ -119,8 +161,8 @@ def _write_platform(
     ----------
     workspace : Path
         Root of the workspace.
-    board : Board
-        The board.
+    board : Board or None
+        The board; None for a simulation.
     choices : Choices
         What the platform is written from.
     layout : Layout
@@ -131,10 +173,7 @@ def _write_platform(
     folder.mkdir(parents=True)
     files = {"platform.yaml": platform_text(choices, layout)}
     if spec.software:
-        files["config.yaml"] = config_text(
-            board, choices.board.ram_kind, layout, choices.console
-        )
-        files["runtime/boot_memory.S"] = boot_memory_text(spec.name)
+        files |= _program_files(board, choices, layout)
         (folder / "runtime").mkdir()
     for name, text in files.items():
         (folder / name).write_text(text, encoding="utf-8")
@@ -144,6 +183,9 @@ def _components(
     workspace: Path, spec: ProjectSpec, layout: Layout
 ) -> tuple[NewComponent, ...]:
     """Derive the components of a platform from its rendered top.
+
+    A simulation has only the packages: its top is the one of the
+    `Platform`.
 
     Parameters
     ----------
@@ -159,6 +201,15 @@ def _components(
     tuple of NewComponent
         The component of the packages and the one of the board top.
     """
+    sources = (
+        f"{layout.folder}/config_pkg.vhd",
+        f"{layout.folder}/{layout.package}.vhd",
+    )
+    packages = NewComponent(
+        layout.map_component, ("Common-Components/utils",), sources
+    )
+    if spec.target == SIMULATION:
+        return (packages,)
     rendered = generate(
         GenerateRequest(
             workspace / layout.folder / "platform.yaml",
@@ -168,14 +219,8 @@ def _components(
         )
     )
     own = (SOC, layout.map_component)
-    sources = (
-        f"{layout.folder}/config_pkg.vhd",
-        f"{layout.folder}/{layout.package}.vhd",
-    )
     return (
-        NewComponent(
-            layout.map_component, ("Common-Components/utils",), sources
-        ),
+        packages,
         NewComponent(
             layout.board_component,
             top_requires(workspace, rendered.files, own),
@@ -207,7 +252,8 @@ def create_platform(workspace: Path, spec: ProjectSpec) -> Created:
         If the platform already exists.
     """
     board, choices = _checked(workspace, spec)
-    layout = Layout(board.family, spec.name)
+    family = SIMULATION if board is None else board.family
+    layout = Layout(family, spec.name)
     if (workspace / layout.folder).exists():
         raise FileExistsError(
             f"{layout.folder} already exists (the identifier "
@@ -245,7 +291,8 @@ def generation_steps(
     created : Created
         The new platform.
     board : str
-        The board of the project.
+        The board of the project; empty for a simulation, which has no
+        Quartus project.
 
     Returns
     -------
@@ -260,7 +307,7 @@ def generation_steps(
         str(workspace),
     ]
     platform = str(created.platform)
-    return [
+    steps = [
         (
             "memory map",
             [*tool, "generate-memory-map", "--platform", platform],
@@ -269,6 +316,11 @@ def generation_steps(
             "memory map check",
             [*tool, "check-memory-map", "--platform", platform],
         ),
+    ]
+    if not board:
+        return steps
+    return [
+        *steps,
         (
             "Quartus project",
             [
