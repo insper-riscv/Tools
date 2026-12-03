@@ -42,7 +42,7 @@ uv run riscv-tools --config /path/to/project/config.yaml generate-golden \
     build/real/some_test.elf --march rv32im --start 0x10 --end 0x20 --out golden/some_test.json
 ```
 
-Also called internally by `compile` for every `memory`-kind C test that doesn't already have a checked-in `golden.json`, and by [`orchestrator`](orchestrator.md) when re-running a suite that needs one regenerated.
+`compile` also calls it for every C test of kind `memory`.
 
 ---
 

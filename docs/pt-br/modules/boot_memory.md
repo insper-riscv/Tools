@@ -1,6 +1,6 @@
 # `boot_memory`
 
-Compila o bootloader fixo e compartilhado (o `boot_memory.S`/`boot_memory.ld` do próprio projeto) num binário plano e o converte em `.hex`. É compilado uma vez por execução, e não uma vez por teste: a BOOT_MEMORY não tem fonte de teste, nem par com `crt0`, e não faz parte do manifest de nenhum teste. Todo consumidor que precisa da imagem dela ([`sim_runner`](sim_runner.md) para o GHDL, [`rom_writer`](rom_writer.md)/[`orchestrator`](orchestrator.md) para o hardware real) chama `build_boot_memory` uma vez e reaproveita o resultado, do mesmo jeito que a imagem compilada de um teste é reaproveitada no laço de testes de um manifest em vez de ser recompilada a cada teste.
+Compila o bootloader fixo e compartilhado (o `boot_memory.S`/`boot_memory.ld` do próprio projeto) num binário plano e o converte em `.hex` (o `program` usa o binário para o `.mif`). É compilado uma vez por execução, e não uma vez por teste: a BOOT_MEMORY não tem fonte de teste, nem par com `crt0`, e não faz parte do manifest de nenhum teste. Quem a compila é o `sim` (sempre que há `paths.boot_memory`) e o `program` (com um `.mif` e `quartus.boot_memory_mif_target`, convertendo para `.mif` para embuti-la no bitstream). O `run` e a gravação de ROM por JTAG não a recompilam.
 
 ## 1. Configuração
 
@@ -16,7 +16,7 @@ Não há teste automatizado neste repositório. As suítes de hardware real e de
 
 ## 4. Uso
 
-Não é um subcomando próprio da CLI: é chamado uma vez no início de uma execução em hardware real (antes do `quartus_sh`/`quartus_pgm` inicial, veja [`quartus_program`](quartus_program.md)) ou de uma execução de simulação (veja [`sim_runner`](sim_runner.md)), nunca por teste.
+Não é um subcomando próprio da CLI: roda uma vez dentro do `sim` e do `program` (ver [`sim_runner`](sim_runner.md) e [`quartus_program`](quartus_program.md)).
 
 ---
 

@@ -10,6 +10,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 | Exit status | `0` with `ok` true, `1` with `ok` false, `2` with an invalid command line |
 | Envelope | `schema_version` 1, `command`, `tools_version`, `ok`, `data`, `problems` and, on failure, `error` with `code` and `message` |
 | Finding | `severity` (`error`, `warning` or `note`), `code`, `message` and `path` in the platform document |
+| `error.code` | `invalid_request`, `unsupported_schema`, `invalid_spec`, `invalid_platform`, `check_failed`, `generation_failed`, `git_failed`, `base_missing`, `exists`, `not_found` or `stale_revision` |
 | Addresses | As in the file, as `0x` text; `*_bytes` fields are numbers |
 
 ## 2. Commands
@@ -27,6 +28,21 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 | `asic generate\|check --platform FILE` | The files and the netlist check of an ASIC platform ([asic.md](asic.md)) |
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
+
+### 2.1. The `new-project --spec` document
+
+An unknown field is refused, and `null` counts as absent.
+
+| Field | Value |
+| :--- | :--- |
+| `schema_version`, `name`, `target` | Required; `target` is `fpga`, `simulation` or `asic` |
+| `board` | Board of the catalog |
+| `software`, `generate` | Booleans, default `true` |
+| `console` | `jtag` or `pinos` |
+| `profile` | Core profile |
+| `rom`, `ram` | Number of bytes or text such as `"64K"` |
+| `icache_bits`, `dcache_bits` | Integers; `0` turns the cache off |
+| `peripherals` | List of names, without repeats |
 
 ## 3. `platform apply`
 

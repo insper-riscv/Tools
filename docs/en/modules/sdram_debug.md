@@ -74,6 +74,16 @@ Between two shifts the host goes back to instruction 1 and reads the status unti
 
 The reset button of the board restarts only the core. `HOLD` and the CRC accumulator only return to their initial value when the PLL lock is lost.
 
+### 3.4. The `memory-v0.6` protocol
+
+Code that uses the package as a library can open the JTAG link with `sdram_protocol="memory-v0.6"`, for the debug master of Memory v0.6, which has no `INFO`. No command-line option or configuration key selects it; the default is `capabilities`, with no automatic switch.
+
+| Operation | Behavior |
+| :--- | :--- |
+| Capabilities | Holds the core, checks the status bit, compares the CRC of one word with the one computed on the host and restores `HOLD`; the probe pauses the CPU and may restart the program |
+| `HOLD` and CRC | Sub-commands 0 and 1 of operation 7; each change of `HOLD` is confirmed |
+| Burst | None; words go one by one, in sessions of up to 1024 |
+
 ## 4. Prerequisites
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`) and a board with a USB-Blaster whose project has the debug port.

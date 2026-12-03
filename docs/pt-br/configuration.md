@@ -1,12 +1,14 @@
 # Configuração
 
-Todo comando do `riscv-tools` recebe `--config <path>`, apontando para o `config.yaml` **do próprio projeto consumidor**: este pacote nunca traz os valores de um projeto específico, só padrões.
+Os comandos que compilam, simulam ou usam a placa recebem `--config <path>`, o `config.yaml` **do próprio projeto consumidor**; os que só leem arquivos (como `check-tree`, `sources` e `generate-memory-map`) não o pedem. Este pacote nunca traz os valores de um projeto específico, só padrões.
 
 ## Como é montada
 
 Cada módulo traz um pequeno conjunto de padrões embutidos. O `riscv-tools` mescla todos eles e depois aplica o `config.yaml` do seu projeto por cima: o seu config.yaml sempre vence. Uma chave sem um padrão razoável entre projetos (um endereço de memória, um caminho dentro do seu repositório) é `None` nos padrões embutidos, o que significa que o seu `config.yaml` **precisa** defini-la: toda chave assim está marcada como "**obrigatória**" abaixo.
 
 Um arquivo de configuração pode partir de outro com `extends: <caminho>` (relativo ao arquivo que o declara). O arquivo é mesclado por cima da sua base com as mesmas regras: uma seção presente nos dois é mesclada chave a chave, e qualquer outro valor (inclusive uma lista) substitui o da base. Uma variante lista só o que muda, por exemplo um perfil de simulação que altera o `sim:` e mantém o resto. Uma cadeia que volta a si mesma é um erro.
+
+A chave de topo `memory_map: <caminho do platform.yaml>`, relativa ao arquivo que a declara, preenche a partir da plataforma os endereços e tamanhos de `memory`, `isa.base`, parâmetros de `sim` e, quando o arquivo não os escreve, `toolchain.specs` e `paths.boot_memory_linker_script` (ver [memory_map](modules/memory_map.md), seção 8).
 
 ## Referência
 
@@ -19,6 +21,9 @@ O seu `config.yaml` é um YAML aninhado com estas seções de nível superior. Q
 | `gcc` | `riscv32-unknown-elf-gcc` | `compiler`, `c_to_asm`, `boot_memory` |
 | `objcopy` | `riscv32-unknown-elf-objcopy` | `compiler`, `boot_memory`, `certify`, `golden_generator` |
 | `nm` | `riscv32-unknown-elf-nm` | `golden_generator` (`generate-golden`) |
+| `cxx` | `false` | `compiler`: liga o C++ (ver [compiler.md](modules/compiler.md#c)) |
+| `gxx` | o `gcc` com `g++` | `compiler`: o driver de C++ |
+| `cxx_options` | `[]` | `compiler`: flags só para fontes C++ |
 | `libc` | `none` | `compiler`: a biblioteca C com que os testes linkam. `none` passa `-nostdlib`, então o projeto fornece o que precisar (como `malloc`) por `paths.syscalls`. `picolibc` passa `--specs=picolibc.specs` (e `-Wl,--no-gc-sections`, veja [compiler.md](modules/compiler.md#biblioteca-c)) para um GCC configurado com picolibc, como o que o `manual/GCC_SETUP.md` do Infra compila |
 | `specs` | não definida | `compiler`: caminho (relativo à raiz do projeto) de um arquivo de especificação do GCC que descreve a sua plataforma. Ele inclui o `picolibc.specs` e acrescenta o mapa de memória (`--defsym=__flash=...`, `__ram=...`) e o `crt0` a usar, então os testes linkam com o `crt0` e o `picolibc.ld` da própria toolchain e não precisam de `crt0.S` nem de linker script seu. Os testes são então compilados como programas hospedados (o `main` pode retornar), e `libc` é ignorada. Veja [compiler.md](modules/compiler.md#arquivo-de-especificação-da-plataforma) |
 
@@ -28,11 +33,10 @@ O seu `config.yaml` é um YAML aninhado com estas seções de nível superior. Q
 |---|---|---|
 | `base` | `i` | `compiler`, `c_to_asm`: a letra da ISA base, sempre implícita mesmo quando um teste não tem o cabeçalho `RV32_EXT` |
 | `canonical_order` | `MAFDQLCBJTPVNH` | `compiler`, `c_to_asm`: a ordem das letras em que as extensões de `RV32_EXT` de um teste são ordenadas (veja [creating-a-c-test.md](creating-a-c-test.md#comentários-de-cabeçalho)) |
-| `default_ext` | `""` | **não é lida por nenhum caminho de código atualmente**: declarada aqui só para documentação; um teste sem o cabeçalho `RV32_EXT` sempre resolve para a `base` pura, independentemente do valor definido aqui |
 
 ### `paths:` (sem padrão genérico; caminhos dentro do SEU repositório)
 
-Todas são **obrigatórias**, exceto `crt0`, `linker_script` e `sources`.
+São **obrigatórias** `include_dir`, `build_dir`, `c_dir` e `asm_dir`; `crt0` e `linker_script` só sem `toolchain.specs`; as demais são opcionais.
 
 | Chave | Significado |
 |---|---|
@@ -43,6 +47,10 @@ Todas são **obrigatórias**, exceto `crt0`, `linker_script` e `sources`.
 | `build_dir` | Onde os artefatos compilados (`.elf`/`.bin`/`.mif`/`.hex`/`manifest.json`) são escritos |
 | `c_dir` | Diretório com uma pasta `<name>/src.c` por teste em C (veja [creating-a-c-test.md](creating-a-c-test.md)) |
 | `asm_dir` | Diretório com uma pasta `<name>/src.S` por teste em assembly (veja [creating-an-asm-test.md](creating-an-asm-test.md)) |
+| `boot_memory`, `boot_memory_linker_script` | Fonte e linker script da memória de boot de um projeto que a separa da FLASH (ver [boot_memory](modules/boot_memory.md)) |
+| `syscalls` | Arquivo C compilado em todo teste com as chamadas que o `libc: none` não traz |
+| `golden_linker_script` | Linker script que liga o teste junto de `boot_memory` num ELF só para o Spike, quando `emulator.sources` não é usado |
+| `nor_programmer` | Fonte do programador da FLASH NOR (ver [nor_program](modules/nor_program.md)) |
 
 Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`: todo teste em `c_dir`/`asm_dir` é compilado tanto para `compile --emit mif` (real) quanto para `--emit hex` (sim), qualquer que seja o tipo: os `results` de um teste `RV32_TEST_KIND: memory` são comparados com o golden.json da mesma forma nos dois (veja [creating-a-c-test.md](creating-a-c-test.md#testes-unit-versus-memory): `memory` é `unit`, expandido: PASS no `tohost` primeiro, depois a comparação com o golden). O mapa `{endereço de byte: valor de byte}` esperado de um teste `memory` fica em `<name>/golden.json`, ao lado do `src.c`/`src.S`, e não num diretório de goldens separado.
 
@@ -58,29 +66,34 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`: todo teste em `
 | `project_name` | **obrigatória** | `quartus_program`: passado a `quartus_sh --flow compile` |
 | `sof_file` | **obrigatória** | `quartus_program`: caminho (relativo a `project_dir`) do `.sof` compilado, passado ao `quartus_pgm` |
 | `rom_mif_target` | **obrigatória** | `quartus_program`: caminho (relativo a `project_dir`) de onde a megafunção da ROM lê o `init_file` na compilação |
-| `generate` | opcional | `program`: `platform`, `out` e, se preciso, `boards_dir`, `chips_dir` e `accept_inferred_pins`; com ela o `program` roda o `board generate` da plataforma antes de compilar, e `project_dir` aponta o projeto gerado em `out` |
+| `boot_memory_mif_target` | opcional | `program`: caminho (relativo a `project_dir`) do `init_file` do BOOT_MEMORY; com `paths.boot_memory`, o `program` compila a memória de boot e a embute |
+| `generate` | opcional | `program` e `run`: `platform`, `out` e, se preciso, `boards_dir`, `chips_dir` e `accept_inferred_pins`; com ela o `program` roda o `board generate` da plataforma antes de compilar, e `project_dir` aponta o projeto gerado em `out` |
 | `stale_cache_dirs` | `[db, incremental_db, output_files, simulation]` | `quartus_program`: diretórios (relativos a `project_dir`) apagados antes de toda compilação, já que o `init_file` de uma ROM não é um fonte rastreado do projeto |
 | `rom_mem_instances` | `[0]` | `rom_writer`: índice(s) da instância do In-System Memory Content Editor da ROM (uma lista; um projeto com mais de uma cópia física da ROM, por exemplo uma por porta de leitura quando uma memória dual-port verdadeira não está disponível, lista todas, mantidas em sincronia a cada escrita) |
-| `rom_write_method` | `mem_edit` | `rom_writer`: `mem_edit` grava cada instância pelo In-System Memory Content Editor e exige o pulso do `fromhost` depois; `jtag_loader` grava a única cópia da FLASH pelo [carregador JTAG](modules/flash_loader.md) com o núcleo parado e o reinicia sozinho; `nor_program` grava o chip NOR; `sdram_debug` grava a janela da FLASH na SDRAM pelo [`flash_load`](modules/flash_load.md) e reinicia o núcleo sozinho |
+| `rom_write_method` | `mem_edit` | `rom_writer`: `mem_edit` grava cada instância pelo In-System Memory Content Editor e exige o pulso do `fromhost` depois; `jtag_loader` grava a única cópia da FLASH pelo [carregador JTAG](modules/flash_loader.md) com o núcleo parado e o reinicia sozinho; `nor_program` grava o chip NOR ([nor_program](modules/nor_program.md)); `sdram_debug` grava a janela da FLASH na SDRAM pelo [`flash_load`](modules/flash_load.md) e reinicia o núcleo sozinho |
 | `ram_mem_instance` | `1` | `ram_zero`, `ram_dump`, `htif`: o mesmo, para a RAM |
 | `rom_mem_names` | ausente | `rom_writer`: nomes (`INSTANCE_NAME` do IP, por exemplo `[FLASH, FLASH_MEM]`) das instâncias da ROM; o host consulta a placa e converte cada nome no índice atual. Vale mais que `rom_mem_instances` quando as duas aparecem |
 | `ram_mem_name` | ausente | `ram_zero`, `ram_dump`, `htif`: o mesmo, para a RAM (por exemplo `RAM`); vale mais que `ram_mem_instance` |
+| `ram_backend` | `ismce` | `ram_zero`, `ram_dump`, `htif`: `ismce` (instância de memória da FPGA) ou `sdram_debug` (porta de depuração da SDRAM, ver [ram_target](modules/ram_target.md)) |
+| `display_digits` | `6` | `display`: dígitos de sete segmentos da placa |
 | `poll_interval_seconds` | `0.5` | `htif` / `orchestrator`: de quanto em quanto tempo consultar o `tohost` enquanto espera um teste |
 | `program_wait_seconds` | `15` | `orchestrator`: quanto esperar após uma reconfiguração completa (só no caminho de fallback) antes de ler o `tohost` |
-| `default_timeout_s` | `15` | `compiler` / `orchestrator`: timeout padrão por teste se o teste não tem o cabeçalho `RV32_TIMEOUT_S` |
+| `default_timeout_s` | `15` | `compiler` / `orchestrator` / `spike_run`: timeout por teste sem o cabeçalho `RV32_TIMEOUT_S`; o `compile` o grava no manifest |
 
-### `memory:` (todas **obrigatórias**, sem padrão genérico; dependem da profundidade da sua RAM/ROM)
+### `memory:` (sem padrão genérico; dependem da sua RAM/ROM)
 
 | Chave | Significado |
 |---|---|
-| `ram_base` | Endereço de byte base da RAM |
+| `ram_base` | Endereço de byte base da RAM. Obrigatória, como `ram_words`, `rom_base`, `rom_words`, `tohost_addr` e `fromhost_addr` |
 | `tohost_addr` | Endereço de byte do `tohost` do HTIF (8 bytes) |
 | `fromhost_addr` | Endereço de byte do `fromhost` (8 bytes), em que o host escreve para reiniciar o núcleo |
 | `ram_words` | Profundidade da RAM em palavras: usada para zerar a RAM inteira e validar o `.mif` de um programa |
 | `rom_base` | Endereço de byte em que a imagem do programa é linkada (0 para uma ROM que começa no endereço 0). O `.mif`/`.hex` de um teste linkado acima de 0 recebe `rom_base / 4` palavras zero à esquerda, porque a memória é endereçada de forma crua, sem subtrair uma base |
 | `rom_origin` | Endereço de byte que a primeira palavra do armazenamento da FLASH tem (padrão 0). Com ele o preenchimento à esquerda do `.mif`/`.hex` passa a ser `(rom_base - rom_origin) / 4` palavras e as regiões de memória do Spike começam nele: uma FLASH atrás das caches começa na própria base e não tem preenchimento |
 | `rom_words` | Profundidade da ROM em palavras: usada para validar/formatar o `.mif` de um programa |
-| `sdram_windows` | Opcional. Mapa `FLASH` e `RAM`, cada um com `base`, `size` e `offset` (a janela de cada região no chip de SDRAM, ver [`sdram_windows`](modules/sdram_windows.md)); repete os números do `platform.yaml` e vale quando os comandos não recebem `--platform`. Sem ele a RAM é uma janela no byte 0 do chip |
+| `sdram_windows` | Opcional. Mapa `FLASH` e `RAM`, cada um com `base`, `size` e `offset` (a janela de cada região no chip de SDRAM, ver [`sdram_windows`](modules/sdram_windows.md)); vale quando os comandos não recebem `--platform`. Com `memory_map`, sai da plataforma quando uma região não começa no byte 0 do chip. Sem ele a RAM é uma janela no byte 0 do chip |
+| `boot_memory_words` | Profundidade do BOOT_MEMORY em palavras, para o `.mif` dele (`program` e `sim` com `image: mif`) |
+| `launch_addr` | Palavra de partida que o `load-ram` escreve por último (ver [ram_load](modules/ram_load.md)) |
 
 ### `flash:` e `flash_image:` (opcionais; plataforma com bancas na FLASH)
 
@@ -98,7 +111,7 @@ Com `flash_image` a imagem começa na base da banca: o cabeçalho de 256 bytes e
 | Chave | Padrão | Usada por |
 |---|---|---|
 | `spike_bin` | `spike` | `golden_generator`: nome/caminho do binário `spike`. Ele precisa manter o módulo de debug longe do endereço 0 (veja [generating-a-golden.md](generating-a-golden.md#requisitos)) |
-| `timeout_s` | `60` | `golden_generator`: segundos de espera até um teste escrever `tohost`, antes de a geração falhar |
+| `timeout_s` | `60` | `golden_generator`: segundos até um teste escrever `tohost`, antes de a geração falhar; o `spike-run` só o usa numa entrada do manifest sem `timeout_s` |
 | `tohost_symbol` | `tohost` | `golden_generator`: o símbolo HTIF que o Spike observa até uma escrita diferente de zero. Convenção padrão; raramente precisa ser alterado |
 | `entry_symbol` | `_start` | `golden_generator`, `spike_run`: o símbolo cujo endereço é onde o Spike começa a executar. O rótulo de entrada usual do `crt0`; só mude se o seu código de boot o nomear de outro jeito |
 | `sources` | `[]` | `golden_generator`, `spike_run`: arquivos-fonte (relativos à raiz do projeto) linkados no ELF que o Spike executa e não na imagem do próprio teste. Para uma imagem que termina em código que, no hardware, fica em outro lugar (uma rotina da memória de boot num endereço fixo): um substituto dela, mais os símbolos `tohost` e `fromhost` de que o Spike precisa. Vazia, o Spike executa a imagem do próprio teste |
@@ -109,7 +122,9 @@ Com `flash_image` a imagem começa na base da banca: o cabeçalho de 256 bytes e
 | Chave | Padrão | Usada por |
 |---|---|---|
 | `toplevel` | **obrigatória** | `sim_runner`: nome da entidade VHDL de topo que o GHDL elabora e à qual o cocotb se conecta |
-| `vhdl_sources` | **obrigatória** | `sim_runner`: lista de caminhos de fontes VHDL (relativos à raiz do seu projeto), em ordem de dependência |
+| `vhdl_sources` | **obrigatória** sem `targets` | `sim_runner`: lista de caminhos de fontes VHDL (relativos à raiz do seu projeto), em ordem de dependência |
+| `targets`, `variant` | `[]`, `""` | `sim_runner`: componentes dos manifestos `provides` cujos arquivos são as fontes, no lugar de `vhdl_sources`, e a variante deles (ver [sources](modules/sources.md)) |
+| `config_pkg` | `""` | `sim_runner`: texto do `config_pkg` do perfil, escrito pelo `platform sync`, que substitui o `config_pkg.vhd` das fontes |
 | `test_module` | **obrigatória** | `sim_runner`: o módulo de teste cocotb do seu projeto (por exemplo `sim.test_c_program`), que conhece a hierarquia real de sinais do DUT e consulta o `tohost`, a mesma convenção que o `htif` usa no hardware real, só que lendo direto os sinais simulados em vez de JTAG |
 | `ghdl_std` | `08` | `sim_runner`: valor do `--std=` do GHDL. VHDL-2008 (IEEE Std 1076-2008) por padrão, acompanhando o teto do próprio Quartus: o Quartus (mesmo o mais recente, 25.1std) só aceita `VHDL93`/`VHDL_2008` em `VHDL_INPUT_VERSION`, e `VHDL_2019` é rejeitado de cara, então isso mantém simulação e síntese no mesmo dialeto |
 | `parameters` | `{}` | `sim_runner`: generics VHDL a definir no `toplevel` na etapa de execução do GHDL, por exemplo `{"ROM_FILE": "{hex_path}"}` para um projeto cujo modelo de ROM só de simulação carrega a imagem do programa por um generic VHDL, em vez de ler a variável de ambiente `ROM_HEX` do próprio `sim_runner`. `"{hex_path}"` é substituído pelo caminho do `.hex` compilado de cada teste; qualquer outro valor é repassado como está (por exemplo um generic de profundidade de memória fixa). Vazio por padrão: a maioria dos toplevels não precisa sobrescrever generics |
@@ -120,6 +135,8 @@ Com `flash_image` a imagem começa na base da banca: o cabeçalho de 256 bytes e
 | `run_files` | `{}` | `sim_runner`: arquivos copiados para o diretório de execução de cada teste antes de ele rodar, como `{nome do arquivo: origem}`, para um projeto que abre um arquivo por um nome fixo, por exemplo o `init_file` de um `altsyncram`. A origem aceita os mesmos modelos que `parameters` |
 | `env` | `{}` | `sim_runner`: variáveis de ambiente extras para o módulo de teste cocotb, como `{nome: modelo}`, com os mesmos modelos que `parameters` |
 | `python_path` | `[]` | `sim_runner`: diretórios (relativos à raiz do seu projeto) colocados no caminho de módulos da simulação, para que o `test_module` possa ficar fora do seu projeto, por exemplo no repositório da plataforma que um `extends:` da configuração usa |
+
+Um parâmetro desligado (`false`) que o `toplevel` não declara não vai ao GHDL; os demais sempre vão.
 
 Os modelos de `parameters`, `run_files` e `env` são `{hex_path}` e `{mif_path}` (a imagem do teste, a que o `image` seleciona; a outra fica vazia), e `{boot_memory_hex_path}` e `{boot_memory_mif_path}` (as da memória de boot, iguais para todos os testes).
 
@@ -133,6 +150,7 @@ Os modelos de `parameters`, `run_files` e `env` são `{hex_path}` e `{mif_path}`
 | `jobs` | `0` | `certify`: paralelismo do `make` do ACT4 (`0` deixa o ACT4 detectar) |
 | `sim_parameters` | `{}` | `certify`: mesclado por cima de `sim.parameters`, para dimensionar as memórias para as imagens maiores do ACT4 (por exemplo `rom_addr_width`/`ram_addr_width`) |
 | `board_display` | `false` | `certify-board`: mostra `AC` e o número do ELF no display de sete segmentos enquanto os ELFs rodam, e mantém o primeiro LED vermelho aceso depois de uma falha |
+| `ram_base`, `boot_memory_bytes`, `sdram_base`, `flash_*`, `sdram_region_bytes`, `board_timeout_s`, `ram_*` | conforme a plataforma | `certify` e `certify-board`, descritas em [certify.md](modules/certify.md#3-configuração) |
 
 ### `orchestrator:` (opcional)
 
@@ -143,11 +161,11 @@ Os modelos de `parameters`, `run_files` e `env` são `{hex_path}` e `{mif_path}`
 
 ### `run_log:`
 
-Onde `run`/`sim`/`certify` mantêm, cada um, o próprio histórico de logs persistente e ignorado pelo git.
+Onde `run`, `sim`, `spike-run`, `certify` e `certify-board` guardam o histórico de logs, ignorado pelo git.
 
 | Chave | Padrão | Usada por |
 |---|---|---|
-| `logs_dir` | `logs` | `run`/`sim`/`certify`: caminho (relativo à raiz do seu projeto) com um subdiretório por subcomando (`real`/`sim`/`certification`), cada um com um `latest.log` da execução em andamento mais toda execução anterior arquivada sob o próprio timestamp de início. Adicione `logs/` ao `.gitignore` do seu projeto |
+| `logs_dir` | `logs` | Caminho (relativo à raiz do projeto) com um subdiretório por subcomando (`real`, `sim`, `spike`, `certification`, `certification-board`), cada um com o `latest.log` e as execuções anteriores arquivadas pelo horário de início. Adicione `logs/` ao `.gitignore` |
 
 ## Exemplo
 

@@ -7,7 +7,7 @@ Converte um `.bin` plano já compilado em formatos que o hardware ou a simulaç�
 | Formato | Função | Usado por |
 | :--- | :--- | :--- |
 | `.mif` (Intel/Altera Memory Initialization File) | `bin_to_mif` | Hardware real: embutido num projeto Quartus como o `init_file` de uma instância de ROM/RAM, ou gravado por JTAG pelo [`rom_writer`](rom_writer.md). |
-| `.hex` (texto simples, uma palavra de 32 bits por linha; o padrão `sim.hex_format: words`) | `bin_to_hex` | Simulação: carregado pelo testbench VHDL do [`sim_runner`](sim_runner.md) e pela execução do Spike do [`golden_generator`](golden_generator.md). |
+| `.hex` (texto simples, uma palavra de 32 bits por linha; o padrão `sim.hex_format: words`) | `bin_to_hex` | Simulação: carregado pelo testbench VHDL do [`sim_runner`](sim_runner.md). |
 
 Os dois completam o binário com palavras zero até uma profundidade de palavras fixa (o tamanho de memória do projeto), então um programa menor que a memória de destino ainda produz uma imagem com a profundidade completa.
 

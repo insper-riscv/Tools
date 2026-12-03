@@ -10,7 +10,7 @@ c/
     └── src.c
 ```
 
-O `riscv-tools compile` encontra automaticamente toda pasta `<c_dir>/<name>/src.c`: o nome da pasta vira o nome do teste no manifest; não há mais nada a registrar.
+O `riscv-tools compile` encontra automaticamente toda pasta `<c_dir>/<name>/src.c` (ou `src.cc`/`src.cpp`, com `toolchain.cxx`): o nome da pasta vira o nome do teste no manifest. Uma pasta com um arquivo `.off` é pulada, e o conteúdo dele é impresso como motivo.
 
 ## Comentários de cabeçalho
 
@@ -18,10 +18,10 @@ Três comentários `//` opcionais no topo do `src.c` configuram como o [`compile
 
 | Cabeçalho | Significado |
 | :--- | :--- |
-| `RV32_EXT: M` | Extensões ACRESCENTADAS à base `rv32i` implícita. Separadas por vírgula; a ordem não importa (`M,A` e `A,M` viram `rv32ima`). |
+| `RV32_EXT: M` | Extensões acrescentadas à base `rv32i` implícita, separadas por vírgula, em qualquer ordem (`M,A` e `A,M` viram `rv32ima`). As `Z*` entram com `_` (`M,Zicsr` vira `rv32im_zicsr`). |
 | `RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (PASS ou FAIL). Compila para hardware real e para sim. Veja [testes `unit` versus `memory`](#testes-unit-versus-memory) abaixo. |
 | `RV32_TEST_KIND: memory` | Um teste `unit` expandido: além disso, um global `results` é comparado com o golden.json depois que o `tohost` lê PASS. Veja [testes `unit` versus `memory`](#testes-unit-versus-memory) abaixo. |
-| `RV32_TIMEOUT_S: 5` | Só para testes reais: quanto o orchestrator espera o `tohost` deste teste antes de recorrer a uma reprogramação completa com nova tentativa. O padrão é `quartus.default_timeout_s`. Mantenha baixo para testes unit simples; dê mais tempo aos testes lentos ou de memória. |
+| `RV32_TIMEOUT_S: 5` | No `run` e no `spike-run`: quanto esperar o `tohost` deste teste (no `run`, antes da recuperação). O padrão é `quartus.default_timeout_s`. Mantenha baixo para testes unit simples; dê mais tempo aos testes lentos ou de memória. |
 
 ```c
 // RV32_EXT: M

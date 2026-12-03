@@ -10,7 +10,7 @@ Each rule looks at one aspect of the tree and applies to some kinds of repositor
 | :--- | :--- | :--- |
 | `standard-files` | The files every repository of the kind has: licence, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` and `.github/workflows`; in the VHDL ones also `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` and `tests/python/`; in those with proofs, `formal/run.sh` | all |
 | `language-pairs` | `README`, `CONTRIBUTING` and `AUTHORS` exist in both languages, and every `.md` of `docs/pt-br/` has its mirror in `docs/en/` with the same path | all |
-| `vhdl-location` | No `.vhd` outside `src/` and `tests/vhdl/` | VHDL |
+| `vhdl-location` | No `.vhd` outside `src/`, `base/src/` and `tests/vhdl/` | VHDL |
 | `common-submodule` | Common-Components is mounted at `src/common` | `core`, `memory`, `peripherals` |
 | `folder-names` | Folder names in lowercase letters, digits, hyphen, dot and underscore, with no space or accent | VHDL |
 
@@ -28,7 +28,7 @@ The `purity` rule is optional too and only runs when `--only` names it, because 
 
 | Rule | What it checks | Kinds |
 | :--- | :--- | :--- |
-| `purity` | No board, FPGA family, device or vendor primitive name in a file outside the vendor folders (see [Purity](#purity)) | VHDL |
+| `purity` | No board, FPGA family, device or vendor primitive name in a file outside the vendor folders (see [Purity](#3-purity)) | VHDL |
 
 The coverage rule leaves out simulation models (folders `sim` and `tests`), `vendor/` code and Quartus IPs. The proof of an entity is `formal/<name>.sv`, `formal/<name>_props.sv` or `formal/<name>/props.sv`, or the files the `formal` table names for it. An exception excuses only the entity test, never the proof.
 

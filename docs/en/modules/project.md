@@ -28,8 +28,8 @@ Any subcommand goes through the script, for example `./rt project build` or `./r
 | :--- | :--- |
 | `doctor` | Checks the platform files, the Quartus tools on the `PATH` and the JTAG cable; exits with status 1 when a file or a tool is missing, and only warns when there is no cable |
 | `build` | Builds the Quartus project up to the `--stop-after` step (`map`, `fit` or `sta`, default `sta`), without programming the board |
-| `flash FILE.mif` | Locks the board, compiles, programs the bitstream and embeds the program, on the project's own configuration; an older project, holding the `Insper-RISC-V` clone, uses the one of `Tests` (`Tests/tools/riscv_build/config.<slug>.yaml`). Waits in line if someone else has the board; a project with no board (simulation or ASIC) is refused |
-| `help` | Prints how to compile and run a program of your own, for the target of the project |
+| `flash FILE.mif` | Locks the board, compiles, programs the bitstream and embeds the program, on the project's own configuration; a project holding the `Insper-RISC-V` clone uses the one of `Tests` (`Tests/tools/riscv_build/config.<slug>.yaml`). Waits in line if someone else has the board; a project with no board (simulation or ASIC) is refused |
+| `help` | Prints how to compile and run a program of your own, for the target of the project; `--lang pt\|en` picks the language (default `pt`) |
 
 The command looks for the `project.yaml` in the folder of `--dir` (default `.`) and in the folders above it. It does not need `--config`.
 
@@ -40,14 +40,14 @@ The command looks for the `project.yaml` in the folder of `--dir` (default `.`) 
 | `name` | Name of the project, as typed |
 | `slug` | Identifier derived from the name; names the folder, the platform and the files |
 | `board` | Board of the catalog |
-| `repo` | Folder of the workspace (`hardware`), from the project; an older project holds the `Insper-RISC-V` clone |
+| `repo` | Folder of the workspace (`hardware`), from the project; a project on `Insper-RISC-V` holds its clone |
 | `platform` | Folder of the platform, from the workspace |
 
 ## The `help`
 
 In a project on the `Platform` base, the `help` action explains how to create a C program in `tests/c`, compile it and run it: on the board (Spike, `build`, `flash`, `run` and `console`), in simulation (`sim` and `spike-run`) or on the ASIC (`sim` and `asic check`).
 
-In an older project, holding the `Insper-RISC-V` clone, it explains how to download the `Tests` repository, point it at the project's platform, write the derived configuration and the header of the map and compile and run the tests. The addresses of the map header come from the project's `platform.yaml`: the end of the RAM, the host words and the two FLASH banks.
+In a project holding the `Insper-RISC-V` clone, it explains how to download the `Tests` repository, point it at the project's platform, write the derived configuration and the header of the map and compile and run the tests. The addresses of the map header come from the project's `platform.yaml`: the end of the RAM, the host words and the two FLASH banks.
 
 ## Tests
 

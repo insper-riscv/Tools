@@ -28,8 +28,8 @@ Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt
 | :--- | :--- |
 | `doctor` | Confere os arquivos da plataforma, as ferramentas do Quartus no `PATH` e o cabo JTAG; termina com status 1 se faltar um arquivo ou uma ferramenta, e só avisa se não houver cabo |
 | `build` | Compila o projeto do Quartus até o passo de `--stop-after` (`map`, `fit` ou `sta`, padrão `sta`), sem gravar a placa |
-| `flash ARQUIVO.mif` | Reserva a placa, compila, grava o bitstream e embute o programa, na configuração do próprio projeto; um projeto antigo, com o clone do `Insper-RISC-V`, usa a do `Tests` (`Tests/tools/riscv_build/config.<nome>.yaml`). Espera na fila se outra pessoa estiver com a placa; um projeto sem placa (simulação ou ASIC) é recusado |
-| `help` | Imprime como compilar e rodar um programa seu, conforme o alvo do projeto |
+| `flash ARQUIVO.mif` | Reserva a placa, compila, grava o bitstream e embute o programa, na configuração do próprio projeto; um projeto com o clone do `Insper-RISC-V` usa a do `Tests` (`Tests/tools/riscv_build/config.<nome>.yaml`). Espera na fila se outra pessoa estiver com a placa; um projeto sem placa (simulação ou ASIC) é recusado |
+| `help` | Imprime como compilar e rodar um programa seu, conforme o alvo do projeto; `--lang pt\|en` escolhe o idioma (padrão `pt`) |
 
 O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pastas acima dela. Não precisa de `--config`.
 
@@ -40,14 +40,14 @@ O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pasta
 | `name` | Nome do projeto, como foi digitado |
 | `slug` | Identificador derivado do nome; nomeia a pasta, a plataforma e os arquivos |
 | `board` | Placa do catálogo |
-| `repo` | Pasta do espaço de trabalho (`hardware`), a partir do projeto; um projeto antigo guarda o clone do `Insper-RISC-V` |
+| `repo` | Pasta do espaço de trabalho (`hardware`), a partir do projeto; um projeto sobre o `Insper-RISC-V` guarda o clone dele |
 | `platform` | Pasta da plataforma, a partir do espaço de trabalho |
 
 ## O `help`
 
 Num projeto sobre a base `Platform`, a ação `help` explica como criar um programa em C em `tests/c`, compilá-lo e rodá-lo: na placa (Spike, `build`, `flash`, `run` e `console`), na simulação (`sim` e `spike-run`) ou no ASIC (`sim` e `asic check`).
 
-Num projeto antigo, com o clone do `Insper-RISC-V`, ela explica como baixar o repositório `Tests`, apontá-lo para a plataforma do projeto, gerar a configuração derivada e o cabeçalho do mapa e compilar e rodar os testes. Os endereços do cabeçalho do mapa saem do `platform.yaml` do projeto: o fim da RAM, as palavras do hospedeiro e as duas bancas da FLASH.
+Num projeto com o clone do `Insper-RISC-V`, ela explica como baixar o repositório `Tests`, apontá-lo para a plataforma do projeto, gerar a configuração derivada e o cabeçalho do mapa e compilar e rodar os testes. Os endereços do cabeçalho do mapa saem do `platform.yaml` do projeto: o fim da RAM, as palavras do hospedeiro e as duas bancas da FLASH.
 
 ## Testes
 

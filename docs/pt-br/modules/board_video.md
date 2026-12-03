@@ -76,7 +76,7 @@ O periférico `video` do topo gerado recebe os generics da entidade, com os nome
 
 ## 5. Relógio de pixel
 
-Quando um periférico externo com a porta do relógio de pixel (`video`, `hdmi` ou `hdmi_tmds`) consta em `peripherals`, o `board_generate` resolve o vídeo e pede ao PLL a saída `pixel`, com a frequência do modo. Uma plataforma com esse periférico e sem `io.video` toma o modo padrão da placa, se ela tem `io.video`. O `pixel_request` junta as duas fontes da frequência: o modo resolvido e o `pixel_clock_khz` escrito no periférico. Se os dois existem e divergem, a geração falha; se só o campo existe, ele vale. O topo declara o sinal `clk_pixel` e liga o `i_pixel_clk` das entidades, e o `.sdc` trata o pixel como domínio próprio. Um relógio que o PLL não faz com os demais da plataforma falha com a mensagem do cálculo do [pll_generator](pll_generator.md).
+Quando um periférico externo com a porta do relógio de pixel (`video`, `hdmi` ou `hdmi_tmds`) consta em `peripherals`, o `board_generate` resolve o vídeo e pede ao PLL a saída `pixel`, com a frequência do modo. Uma plataforma com esse periférico e sem `io.video` toma o modo padrão da placa, se ela tem `io.video`. A frequência tem duas fontes, o modo resolvido e o `pixel_clock_khz` escrito no periférico. Se os dois existem e divergem, a geração falha; se só o campo existe, ele vale. O topo declara o sinal `clk_pixel` e liga o `i_pixel_clk` das entidades, e o `.sdc` trata o pixel como domínio próprio. Um relógio que o PLL não faz com os demais da plataforma falha com a mensagem do cálculo do [pll_generator](pll_generator.md).
 
 A tabela lista as saídas de vídeo das placas Terasic e os modos que cada uma oferece.
 

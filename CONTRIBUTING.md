@@ -122,7 +122,7 @@ uv run pytest                        # Suíte de testes
 uv run riscv-tools --root . check-tree --kind tools                                    # Árvore do repositório
 ```
 
-O job `tree`, de um workflow à parte, confere a árvore do repositório com `riscv-tools check-tree`.
+O job `tree`, de um workflow à parte, roda `riscv-tools check-tree --kind tools` e `riscv-tools check-vhdl-style`. Um PR que muda código ou configuração sobe a versão do `pyproject.toml` e do `uv.lock` acima da `main` (job `version-bump`); um que muda só documentação, arquivos de CI ou ponteiros de submódulo não precisa.
 
 O CI roda em todo pull request e em todo push na `main`, e executa esses comandos em dois jobs, `python-static-analysis` (todas as verificações de análise estática, uma por passo) e `unit-tests` (a suíte de testes, numa imagem que o Docker do runner constrói a partir do `Dockerfile`). Os nomes dos dois jobs são os checks que o ruleset da branch padrão exige, então não os renomeie.
 

@@ -24,20 +24,20 @@ The memory map (VHDL package, linker script, `.specs` and headers) is not genera
 
 When the platform asks for video (`io.video`), the generation resolves the mode through [board_video](board_video.md) and refuses an impossible request with the message of rule V20. The resolved plan is kept in `Generated.video`, and the V21 and V22 checks run together with the fit check.
 
-The `project` module (`build`) is the single generation path: `board generate`, `program` (with the `quartus.generate` key of the configuration) and the board test orchestrator, before reconfiguring the board, write the project and the memory map through it, never through a second piece of code.
+Generation has a single path: `board generate`, `program` and `run` (with the `quartus.generate` key of the configuration, before reconfiguring the board) write the project and the memory map through it, never through a second piece of code.
 
 ## 3. Usage
 
 ```bash
-uv run riscv-tools --root <workspace> board generate \
-    --platform <platform>.yaml --board de0-cv --out build \
+uv run riscv-tools --root <workspace> --board de0-cv board generate \
+    --platform <platform>.yaml --out build \
     --target de0_cv_map --target soc --target Memory/flash_chip
 ```
 
 | Option | Effect |
 | :--- | :--- |
-| `--board` (global) | Board; without it the `board` field or the single `boards` entry applies |
-| `--boards-dir`, `--chips-dir` | Defaults `<root>/boards` and `<root>/Memory/chips` |
+| `--board` (global, before `board generate`) | Board; without it the `board` field or the single entry of `boards` counts. Written after `generate`, it is read as an abbreviation of `--boards-dir` |
+| `--boards-dir`, `--chips-dir` | Defaults `<root>/Platform/boards` (or `<root>/boards`) and `<root>/Memory/chips` |
 | `--target` | Component whose source closure goes in the `.qsf`; repeatable; without it the `top` field of the `platform.yaml` applies |
 | `--seed` | Seed of the `.qsf`, default 5 |
 | `--accept-inferred-pins` | Accept building with an `inferred` pin |

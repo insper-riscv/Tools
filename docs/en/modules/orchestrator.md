@@ -4,6 +4,8 @@ Composes every other real-hardware module into a full test-suite run. The real-h
 
 ## Running a suite
 
+Before the first test, `run` compiles the project with its image and programs the board.
+
 For each test in a manifest: reload its ROM image over JTAG (see [`rom_writer`](rom_writer.md)), write `fromhost` to restart (see [`htif`](htif.md)), wait for `tohost`, and for `memory`-kind tests, dump and validate RAM (see [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
 
 The CLI runs the entire manifest by default. `--only` selects named tests and
@@ -15,6 +17,12 @@ silently putting them back into the generic suite.
 An explicitly empty filter value is also rejected, so an empty CI variable
 cannot turn `--only` into a full hardware run.
 
+| Option | Effect |
+| :--- | :--- |
+| `--skip-reconfigure` | Neither compiles nor programs before the suite. Only with the board already programmed with a compatible bitstream |
+| `--skip-recompile` | Programs the already built `.sof` without recompiling. Only if the VHDL did not change |
+| `--wait-for-hardware` | On a hardware failure, waits for the board to come back instead of stopping |
+
 A test whose `tohost` never changes, or whose write the core does not serve (a stuck core does not start the NOR programmer), goes through recovery. Three recovery tiers run in order, each only attempted if the one before it didn't already succeed:
 
 1. **JTAG reload retry**: try the same ROM reload once more, in case the previous attempt was a one-off glitch.
@@ -23,9 +31,9 @@ A test whose `tohost` never changes, or whose write the core does not serve (a s
 
 ## When no automated retry can help
 
-A failure whose own error text matches a known hardware/cable signature (e.g. `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) raises `NeedsHumanInterventionError` immediately, skipping the remaining tiers: none of them can fix a JTAG chain that's physically down, and grinding through recompiles at ~4-5 minutes each has been observed to recover nothing in this situation.
+A failure whose own error text matches a known hardware/cable signature (e.g. `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) skips the remaining tiers: none of them can fix a JTAG chain that's physically down, and grinding through recompiles at ~4-5 minutes each has been observed to recover nothing in this situation.
 
-By default, this stops the suite and returns, saving progress so a plain re-run afterward resumes from the failed step instead of repeating completed tests. Passing `wait_for_hardware=True` instead makes it print the same message and poll `jtag.jtag_chain_healthy` (see [`jtag`](jtag.md)) every few seconds until the chain recovers on its own, e.g. after someone physically power-cycles the board, then automatically resume without a separate re-invocation. Meant for an interactive session someone is actively watching; CI keeps the default stop-and-exit behavior, since nothing there could power-cycle a board on its own anyway.
+By default the suite stops and the command exits with status 2, leaving `<build_dir>/real/run_progress.json`; repeating the same command resumes from the failed test. With `--wait-for-hardware` the command polls the JTAG chain every few seconds (see [`jtag`](jtag.md)) and resumes by itself when it comes back, for example after someone power-cycles the board. It is for an interactive session; CI keeps the default. A failed test in a completed suite exits with status 1.
 
 ## Configuration
 
@@ -37,7 +45,6 @@ By default, this stops the suite and returns, saving progress so a plain re-run 
 ## Prerequisites
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG.
-- The RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/GCC_SETUP.md`, for the boot memory build.
 
 ## Tests
 
@@ -48,6 +55,7 @@ No automated test in this repository. A self-hosted runner set up as in Infra's 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml run
 uv run riscv-tools --config /path/to/project/config.yaml run --wait-for-hardware
+uv run riscv-tools --config /path/to/project/config.yaml run --skip-recompile
 uv run riscv-tools --config /path/to/project/config.yaml run --only test-a,test-b
 uv run riscv-tools --config /path/to/project/config.yaml run --exclude uart-echo,uart-tx
 ```

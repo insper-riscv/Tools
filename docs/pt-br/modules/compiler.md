@@ -8,7 +8,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 
 | Cabeçalho | Significado |
 | :--- | :--- |
-| `// RV32_EXT: M` | Compilado com `-march=rv32im` (as letras de extensão se somam à base `rv32i` implícita; separadas por vírgula, a ordem não importa, normalizadas por `isa.canonical_order`). Omitido por completo significa `rv32i` puro. |
+| `// RV32_EXT: M` | Compilado com `-march=rv32im` (as extensões se somam à base `rv32i` implícita, separadas por vírgula, em qualquer ordem). As letras seguem `isa.canonical_order`; as extensões `Z*` vêm depois, em ordem alfabética, cada uma com `_` (`M,Zicsr` vira `rv32im_zicsr`). Sem o cabeçalho vale `rv32i`. |
 | `// RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (veja [`htif`](htif.md)). |
 | `// RV32_TEST_KIND: memory` | Também faz o dump da RAM e a compara com um golden JSON (veja [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | Quanto o [`orchestrator`](orchestrator.md) espera o `tohost` deste teste antes de recorrer a uma reprogramação completa. O padrão é o `default_timeout_s` do `orchestrator`. |
@@ -20,9 +20,9 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 | Valor | Flags | Uso |
 | :--- | :--- | :--- |
 | `none` (padrão) | `-nostdlib` | Funciona com qualquer toolchain. Um teste que precisa de `malloc` ou algo parecido o obtém do `paths.syscalls` do próprio projeto. |
-| `picolibc` | `--specs=picolibc.specs -Wl,--no-gc-sections` | Para um GCC configurado com picolibc, como o que o `manual/GCC_SETUP.md` do Infra compila para `rv32im`/`ilp32`. `strlen`, `memcpy`, `printf` e o resto vêm da picolibc. |
+| `picolibc` | `--specs=picolibc.specs -Wl,--no-gc-sections` | Para um GCC configurado com picolibc, como o que o `manual/GCC_SETUP.md` do Infra compila. `strlen`, `memcpy`, `printf` e o resto vêm da picolibc. |
 
-O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. Essa toolchain tem uma única variante de biblioteca (`rv32im`/`ilp32`), então um teste compilado para um `-march` mais estreito linka código de biblioteca que pode usar instruções que o seu núcleo não tem, como multiplicação e divisão no `printf`.
+O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. A biblioteca linkada é o multilib que o `-march` e o `-mabi` do teste selecionam (ver [`memory_map`](memory_map.md), seção 4.1). Sem um multilib para o par, ela pode usar instruções que o núcleo não tem.
 
 ## C++
 
@@ -108,9 +108,9 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 | `toolchain.specs` | Caminho opcional do arquivo de especificação da plataforma; com ele, `paths.crt0` e `paths.linker_script` não são necessários (veja Arquivo de especificação da plataforma). |
 | `paths.sources` | Lista opcional de arquivos-fonte compilados em todo teste (o `_exit` da plataforma, por exemplo). |
 | `isa.base` | Letra da ISA base, sempre `i`, nunca escrita no cabeçalho do próprio teste. |
-| `isa.default_ext` | String de extensões usada quando um teste não tem o cabeçalho `RV32_EXT`. Vazia por padrão (`rv32i` puro). |
 | `isa.canonical_order` | Ordem fixa de letras em que as extensões são ordenadas antes de serem acrescentadas à string da ISA base, de modo que `RV32_EXT: A,M` e `RV32_EXT: M,A` normalizam para o mesmo valor de `-march=`. |
-| `paths.include_dir`, `paths.crt0`, `paths.linker_script`, `paths.build_dir`, `paths.c_dir`, `paths.asm_dir` | Todos são caminhos específicos do projeto, dentro do repositório consumidor; sem padrão, todo projeto precisa defini-los. |
+| `paths.include_dir`, `paths.build_dir`, `paths.c_dir`, `paths.asm_dir` | Caminhos do repositório consumidor, sem padrão e obrigatórios. |
+| `paths.crt0`, `paths.linker_script` | Startup e linker script do projeto; ficam sem definir com `toolchain.specs`. |
 
 ## Pré-requisitos
 
@@ -134,7 +134,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 | `tests/test_cli_compile.py::test_cmd_compile_hex_uses_the_verilog_format_when_configured` | `sim.hex_format: verilog` escreve o layout do `objcopy`. |
 | `tests/test_compiler_hex.py::test_elf_to_verilog_hex_keeps_the_real_word_address` | Uma imagem linkada em `0x800` começa em `@00000200`, sem preenchimento de zeros. |
 | `tests/test_compiler_libc.py::test_libc_flags_defaults_to_no_libc` | Sem `toolchain.libc`, os testes linkam com `-nostdlib`. |
-| `tests/test_compiler_libc.py::test_libc_flags_picolibc_keeps_sections_the_link_script_does_not_reach` | `picolibc` seleciona as specs e desliga a coleta de lixo de seções. |
+| `tests/test_compiler_libc.py::test_libc_flags_picolibc_keeps_sections_the_script_does_not_reach` | `picolibc` seleciona as specs e desliga a coleta de lixo de seções. |
 | `tests/test_compiler_libc.py::test_libc_flags_rejects_an_unknown_library` | Um valor desconhecido levanta um erro que cita a chave. |
 | `tests/test_compiler_libc.py::test_picolibc_provides_libc_functions` | Um teste que chama `strlen` linka com `picolibc` (pulado sem um GCC configurado com picolibc). |
 | `tests/test_compiler_libc.py::test_no_libc_leaves_libc_functions_undefined` | O mesmo teste falha no link com `none` (pulado sem um GCC configurado com picolibc). |
@@ -161,6 +161,12 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 ## Uso
 
 Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#uso) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
+
+| Opção do `compile` | Efeito |
+| :--- | :--- |
+| `--only A,B` | Compila só os testes nomeados |
+| `--manifest ARQUIVO` | Caminho do manifest combinado |
+| `--manifest-per-test "pasta/{name}.json"` | Grava também um manifest por teste, trocando `{name}` pelo nome |
 
 ---
 

@@ -1,6 +1,6 @@
 # `boot_memory`
 
-Builds the fixed, shared bootloader (a project's own `boot_memory.S`/`boot_memory.ld`) into a flat binary and converts it to `.hex`. Built once per invocation, not once per test: BOOT_MEMORY has no test source, no `crt0` pairing, and isn't part of any test's own manifest. Every consumer that needs its image ([`sim_runner`](sim_runner.md) for GHDL, [`rom_writer`](rom_writer.md)/[`orchestrator`](orchestrator.md) for real hardware) calls `build_boot_memory` once and reuses the result, the same way a test's own compiled image gets reused across a manifest's test loop rather than rebuilt per test.
+Builds the fixed, shared bootloader (a project's own `boot_memory.S`/`boot_memory.ld`) into a flat binary and converts it to `.hex` (`program` uses the binary for the `.mif`). Built once per invocation, not once per test: BOOT_MEMORY has no test source, no `crt0` pairing, and isn't part of any test's own manifest. `sim` builds it (whenever `paths.boot_memory` is set) and so does `program` (with a `.mif` and `quartus.boot_memory_mif_target`, converting it to `.mif` to embed it in the bitstream). `run` and the JTAG ROM write do not rebuild it.
 
 ## 1. Configuration
 
@@ -16,7 +16,7 @@ No automated test in this repository. A consuming project's real-hardware and si
 
 ## 4. Usage
 
-Not its own CLI subcommand: called once at the start of a real-hardware run (before the initial `quartus_sh`/`quartus_pgm`, see [`quartus_program`](quartus_program.md)) or a simulation run (see [`sim_runner`](sim_runner.md)), never per test.
+Not its own CLI subcommand: it runs once inside `sim` and `program` (see [`sim_runner`](sim_runner.md) and [`quartus_program`](quartus_program.md)).
 
 ---
 

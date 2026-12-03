@@ -1,6 +1,6 @@
 # `run_log`
 
-Rotaciona e replica (tee) toda a saída de console de uma execução num histórico de logs persistente por tipo. `run`/`sim`/`certify` (veja [`orchestrator`](orchestrator.md), [`sim_runner`](sim_runner.md), [`certify`](certify.md)) imprimem muita saída de progresso que, de outro modo, some assim que o terminal rola ou a sessão termina; este módulo escreve tudo também em `<root>/<run_log.logs_dir>/<kind>/latest.log`, de modo que sempre há um alvo de `tail -f` para a execução em andamento, mais um histórico rotacionado de toda execução anterior.
+Rotaciona e replica (tee) toda a saída de console de uma execução num histórico de logs persistente por tipo. `run`, `sim`, `spike-run`, `certify` e `certify-board` (veja [`orchestrator`](orchestrator.md), [`sim_runner`](sim_runner.md), [`spike_run`](spike_run.md), [`certify`](certify.md)) imprimem muita saída de progresso que, de outro modo, some assim que o terminal rola ou a sessão termina; este módulo escreve tudo também em `<root>/<run_log.logs_dir>/<kind>/latest.log`, com `<kind>` igual a `real`, `sim`, `spike`, `certification` ou `certification-board`, de modo que sempre há um alvo de `tail -f` para a execução em andamento, mais um histórico rotacionado de toda execução anterior.
 
 Um `latest.log` antigo de uma execução anterior é arquivado sob o próprio timestamp de início registrado, antes de um novo começar, em vez de ser sobrescrito em silêncio.
 
@@ -20,7 +20,7 @@ Não há teste automatizado neste repositório. O `tests/test_cli_compile.py` o 
 
 ## Uso
 
-Não é um subcomando próprio da CLI: é automático em toda invocação de `run`/`sim`/`certify`. Nada a configurar para tê-lo; só o `run_log.logs_dir` vale ser sobrescrito, e só se um projeto quiser o histórico de logs em outro lugar que não o padrão.
+Não é um subcomando próprio da CLI: é automático em toda invocação desses cinco subcomandos. Nada a configurar para tê-lo; só o `run_log.logs_dir` vale ser sobrescrito, e só se um projeto quiser o histórico de logs em outro lugar que não o padrão.
 
 ---
 

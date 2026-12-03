@@ -123,18 +123,14 @@ Um papel desconhecido, um pino que o papel não tem, um pino obrigatório ausent
 | Campo | Regra |
 | :--- | :--- |
 | `board`, `boards` | `auto` ou um nome de placa, e a lista de placas em que a plataforma é construída |
-| `memory.<rom ou ram>.backend` | `emulado` ou `dispositivo`, obrigatório com `external: true` |
-| `memory.<rom ou ram>.device` | Só com `dispositivo`, e do tipo da região (`nor`, `flash-interna`, `serial` para a ROM; `sdram`, `sram` para a RAM) |
-| `memory.<rom ou ram>.latency` | `{first, next}`, só com `emulado` |
-| `memory.ram.fetch` | Booleano opcional, só com `dispositivo` e `sdram`: a porta de instruções do núcleo também alcança a RAM (execução a partir dos dados), desligada por padrão |
-| `memory.rom.sector_bytes` | Potência de 2, só na FLASH `emulado` |
-| `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; o `core` é obrigatório e o `mem` é obrigatório com um backend `dispositivo` |
+| `memory.instructions`, `memory.data` | O segmento de cada memória (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), no formato da seção 7 de [memory_map](memory_map.md). `latency` só vale no tipo `emulated`, `sector_bytes` só em `instructions` emulada e `fetch` só em `data` na `sdram` |
+| `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; o `core` é obrigatório e o `mem` é obrigatório com uma memória `flash`, `sdram` ou `sram`; `phase_ps` é opcional |
 | `console` | `jtag` (padrão) ou `pinos` |
 | `io.<papel>` | `{count, need}` com `need` igual a `required` ou `optional` |
 | `io.video` | Todos os campos são opcionais. `width` e `height` (juntos), `aspect` (`4:3` ou `16:9`, entre aspas ou não), `refresh_hz`, `channel_bits` (`4` ou `8`), `fb_width` e `fb_height` (juntos), `pixel_format` (`indexed`, o padrão, ou `direct`), `scale`, `scale_y` (razão vertical `NUM/DEN` irredutível, como `12/5`, com `NUM` até 15 e `DEN` até 7), `h_front_porch`, `h_back_porch`, `v_front_porch` e `v_back_porch` (inteiros que trocam os porches do modo; escrito um só, o outro do mesmo eixo recebe o que mantém o total, e uma soma que altera o total é erro) e `outside_manual`. Escrever `io.video` vazio, ou listar o periférico `VIDEO`, pede o modo padrão da placa |
 | `top` | Componente, ou lista de componentes, cujo fecho de `requires` reúne os `needs` do validador |
 
-Os campos do mapa (regiões, periféricos, perfil) continuam sendo lidos e conferidos pelo módulo `memory_map`.
+Os campos do mapa (memórias, periféricos, núcleo) são lidos e conferidos pelo módulo `memory_map`.
 
 ## 5. Conferência do catálogo
 

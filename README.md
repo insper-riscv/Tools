@@ -25,6 +25,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `flash_loader`       | Grava a FLASH interna de uma só cópia pelo carregador JTAG   | [docs/modules/flash_loader.md](docs/pt-br/modules/flash_loader.md) |
 | `flash_image`        | Empacota um programa na imagem de uma banca da FLASH (cabeçalho, CRC, versão), confere a imagem e a envia pela UART JTAG | [docs/modules/flash_image.md](docs/pt-br/modules/flash_image.md) |
 | `rom_writer`         | Grava uma imagem de ROM via JTAG sem reprogramar            | [docs/modules/rom_writer.md](docs/pt-br/modules/rom_writer.md) |
+| `nor_program`        | Grava a banca A da FLASH NOR por um programa que o hospedeiro deixa na SDRAM | [docs/modules/nor_program.md](docs/pt-br/modules/nor_program.md) |
 | `ram_zero`           | Zera a RAM inteira via JTAG sem reprogramar                 | [docs/modules/ram_zero.md](docs/pt-br/modules/ram_zero.md) |
 | `ram_target`         | Onde fica a RAM (instância da FPGA ou porta de debug da SDRAM) | [docs/modules/ram_target.md](docs/pt-br/modules/ram_target.md) |
 | `ram_load`           | Carrega arquivos na SDRAM pela porta de debug, confere e dispara | [docs/modules/ram_load.md](docs/pt-br/modules/ram_load.md) |
@@ -41,7 +42,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `spike_exec`         | Prepara e dispara execuções do Spike: preflight, símbolos do ELF, linha de comando (compartilhado por `golden_generator` e `spike_run`) | [docs/modules/spike_exec.md](docs/pt-br/modules/spike_exec.md) |
 | `spike_run`          | Roda cada teste compilado até o fim no Spike e reporta PASS/FAIL pelo veredito HTIF, sem hardware | [docs/modules/spike_run.md](docs/pt-br/modules/spike_run.md) |
 | `orchestrator`       | Compõe os módulos acima numa rodada completa de testes em hardware real | [docs/modules/orchestrator.md](docs/pt-br/modules/orchestrator.md) |
-| `sim_runner`         | Dirige a simulação cocotb/GHDL: a contraparte de simulação do `orchestrator` (precisa do extra `sim`) | [docs/modules/sim_runner.md](docs/pt-br/modules/sim_runner.md) |
+| `sim_runner`         | Dirige a simulação cocotb/GHDL: a contraparte de simulação do `orchestrator` (precisa do GHDL no `PATH`) | [docs/modules/sim_runner.md](docs/pt-br/modules/sim_runner.md) |
 | `certify`            | Compila e roda a suíte de certificação arquitetural ACT4 sob cocotb/GHDL | [docs/modules/certify.md](docs/pt-br/modules/certify.md) |
 | `vhdl_sort`          | Ordena topologicamente fontes VHDL por dependência de entidade/pacote, para o `-a` do GHDL | [docs/modules/vhdl_sort.md](docs/pt-br/modules/vhdl_sort.md) |
 | `memory_map`         | Confere que todas as cópias escritas à mão do mapa de memória concordam com o YAML da plataforma | [docs/modules/memory_map.md](docs/pt-br/modules/memory_map.md) |
@@ -50,9 +51,9 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `sources`            | Emite a lista ordenada dos arquivos de um alvo, lida dos manifestos `provides` dos repositórios | [docs/modules/sources.md](docs/pt-br/modules/sources.md) |
 | `asic`               | Escreve o topo, o `.sdc` e a lista de macros do alvo ASIC e confere a netlist do Yosys | [docs/modules/asic.md](docs/pt-br/modules/asic.md) |
 | `ipxact` | Gera e confere as descrições IP-XACT (IEEE 1685-2022) dos blocos VHDL: extrai portas e generics com o GHDL, escreve o `ipxact:component` e valida contra o esquema da Accellera e as regras semânticas do padrão | [docs/modules/ipxact.md](docs/pt-br/modules/ipxact.md) |
-| `vhdl_style`         | Roda o VSG com a configuração e as cinco regras locais do projeto (cabeçalho, bibliotecas, sem `component`, `port map` por nome, docstring por declaração) e traz os subcomandos `vsg-config`, `vsg-rules` e `vhdl-files`; deixa de fora `vendor/` e os IPs do Quartus | [docs/modules/vhdl_style.md](docs/pt-br/modules/vhdl_style.md) |
+| `vhdl_style`         | Roda o VSG com a configuração e as seis regras locais do projeto (cabeçalho, bibliotecas, sem `component`, `port map` por nome, docstring por declaração e, só com `--full`, o prefixo `p_` dos processos) e traz os subcomandos `vsg-config`, `vsg-rules` e `vhdl-files`; deixa de fora `vendor/`, os submódulos e o que o `paths.yaml` exclui | [docs/modules/vhdl_style.md](docs/pt-br/modules/vhdl_style.md) |
 | `board_schema`       | Lê e confere o `board.yaml`, o `pins.yaml`, a família e o chip do catálogo de placas e os campos novos do `platform.yaml` | [docs/modules/board_schema.md](docs/pt-br/modules/board_schema.md) |
-| `board_check`        | Confere o que a plataforma exige contra o que as placas oferecem (regras V1 a V22) | [docs/modules/board_check.md](docs/pt-br/modules/board_check.md) |
+| `board_check`        | Confere o que a plataforma exige contra o que as placas oferecem (regras V1 a V25) | [docs/modules/board_check.md](docs/pt-br/modules/board_check.md) |
 | `platform_sync`      | Escreve o `config.yaml` de uma plataforma para o projeto que a consome, com a pasta do submódulo na frente de cada caminho dela | [docs/modules/platform_sync.md](docs/pt-br/modules/platform_sync.md) |
 | `new_project`        | Cria um projeto para uma placa do catálogo: baixa a `Platform` e os quatro módulos, escreve a plataforma a partir das escolhas e da placa, registra-a no projeto, gera os arquivos e imprime um help curto (`riscv-tools new-project`) | [docs/modules/new_project.md](docs/pt-br/modules/new_project.md) |
 | `app_api` | Interface JSON do PlatformApp: `describe`, `base`, `new-project --spec` e `platform show`, `apply` e `check` | [docs/modules/app_api.md](docs/pt-br/modules/app_api.md) |
@@ -101,14 +102,13 @@ uv run riscv-tools --config /path/to/project/config.yaml run --exclude test-a,te
 uv run riscv-tools --config /path/to/project/config.yaml generate-golden \
     build/real/some_test.elf --march rv32im --start 0x10 --end 0x20 --out golden/some_test.json
 
-# Simulação (precisa do extra "sim": cocotb + cocotb-tools, e do GHDL no PATH)
-uv sync
+# Simulação (precisa do GHDL no PATH; o cocotb vem com o pacote)
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit hex
 uv run riscv-tools --config /path/to/project/config.yaml sim
 uv run riscv-tools --config /path/to/project/config.yaml sim --only test-a,test-b
 ```
 
-Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `board generate`, `calibrate` e `check-fit`).
+Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` e `board generate|scan|select|lock|doctor`).
 
 ```bash
 # vhdl-sort não precisa de --config; é só análise do conteúdo dos arquivos,
@@ -154,8 +154,9 @@ docker build --build-arg TOOLCHAIN_IMAGE=ghcr.io/insper-riscv/ci-elf:sha-<commit
     -t riscv-tools-tests .
 ```
 
-O workflow `tests` monta esta imagem e roda a suíte inteira a cada push e pull
-request.
+O job `unit-tests` do workflow `ci` monta esta imagem e roda a suíte em cada pull
+request e push na `main`; ele é pulado quando as mesmas entradas já passaram, como
+numa mudança só de documentação.
 
 ---
 

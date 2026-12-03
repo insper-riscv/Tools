@@ -2,7 +2,7 @@
 
 Dirige a simulação cocotb/GHDL, a contraparte de simulação do [`orchestrator`](orchestrator.md), que dirige o hardware real por JTAG. Não tem conhecimento específico de DUT: o `test_module` cocotb do próprio projeto (veja Configuração abaixo) conhece a hierarquia real de sinais VHDL e consulta o `tohost` direto dos sinais simulados, a mesma convenção que o [`htif`](htif.md) usa no hardware real.
 
-Precisa do extra opcional `sim` (`cocotb` + `cocotb-tools`, mais o GHDL no `PATH`); não é uma dependência obrigatória do pacote, então projetos que só usam o lado de hardware real não precisam instalá-lo.
+Precisa do GHDL no `PATH`; o cocotb já é dependência do pacote.
 
 A CLI `sim` roda todas as entradas do manifest por padrão. `--only` seleciona
 testes pelo nome e `--exclude` omite testes pelo nome; as duas opções podem ser
@@ -48,12 +48,11 @@ A chave `extends:` da configuração do projeto permite que isso seja um segundo
 ## Pré-requisitos
 
 - O GHDL no `PATH`.
-- O extra `sim` (`uv sync`): `cocotb` e `cocotb-tools`.
 - Com `sim.libraries`: as fontes da biblioteca de simulação do fornecedor.
 
 ## Testes
 
-Os testes são pulados quando o GHDL ou o cocotb não estão disponíveis.
+Os testes são pulados quando o GHDL não está disponível.
 
 | Teste | O que verifica |
 | :--- | :--- |

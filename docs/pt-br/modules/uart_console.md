@@ -14,8 +14,10 @@ O console varre a UART em sequência; cada varredura traz até quatro bytes. A U
 ## Comando
 
 ```bash
-riscv-tools --config <config.yaml> console [--seconds N] [--send TEXTO]
+riscv-tools --config <config.yaml> console [--seconds N] [--send TEXTO] [--interactive]
 ```
+
+Com `--interactive` o programa recebe cada linha digitada, e o console termina com o fim da entrada (Ctrl-D); o `--send` não é usado.
 
 Um programa só imprime na UART depois que um host a varreu, então inicie o console antes ou durante a execução; um programa que não encontra ninguém ouvindo não espera por ninguém. Quando o programa imprime mais rápido que o console lê (cerca de quatro bytes por varredura), ele espera espaço na fila até um limite e então descarta o byte; o buffer de stdout na SDRAM guarda todos os bytes até o tamanho dele.
 
@@ -29,4 +31,4 @@ Um programa só imprime na UART depois que um host a varreu, então inicie o con
 
 ---
 
-Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

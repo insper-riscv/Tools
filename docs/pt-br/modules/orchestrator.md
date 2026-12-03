@@ -4,6 +4,8 @@ Compõe todos os outros módulos de hardware real numa rodada completa de testes
 
 ## Rodando uma suíte
 
+Antes do primeiro teste o `run` compila o projeto com a imagem dele e programa a placa.
+
 Para cada teste de um manifest: recarrega a imagem de ROM dele por JTAG (veja [`rom_writer`](rom_writer.md)), escreve o `fromhost` para reiniciar (veja [`htif`](htif.md)), espera o `tohost` e, nos testes do tipo `memory`, faz o dump da RAM e a valida (veja [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
 
 A CLI roda o manifest inteiro por padrão. `--only` seleciona testes pelo nome e
@@ -15,6 +17,12 @@ sem um erro de digitação recolocá-los silenciosamente na suíte genérica.
 Um valor de filtro explicitamente vazio também é rejeitado, para uma variável
 vazia de CI não transformar `--only` numa execução completa no hardware.
 
+| Opção | Efeito |
+| :--- | :--- |
+| `--skip-reconfigure` | Não compila nem programa antes da suíte. Só com a placa já programada com um bitstream compatível |
+| `--skip-recompile` | Programa o `.sof` já gerado sem recompilar. Só se o VHDL não mudou |
+| `--wait-for-hardware` | Diante de uma falha de hardware, espera a placa voltar em vez de parar |
+
 Um teste cujo `tohost` nunca muda, ou cuja gravação o núcleo não atende (um núcleo preso não inicia o programador da NOR), passa pela recuperação. Três níveis de recuperação rodam em ordem, cada um só tentado se o anterior não resolveu:
 
 1. **Nova tentativa de recarga por JTAG**: tenta a mesma recarga de ROM mais uma vez, caso a tentativa anterior tenha sido um problema isolado.
@@ -23,9 +31,9 @@ Um teste cujo `tohost` nunca muda, ou cuja gravação o núcleo não atende (um 
 
 ## Quando nenhuma nova tentativa automática ajuda
 
-Uma falha cujo próprio texto de erro combina com uma assinatura conhecida de hardware/cabo (por exemplo `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) levanta `NeedsHumanInterventionError` imediatamente, pulando os níveis restantes: nenhum deles conserta uma chain JTAG fisicamente caída, e passar por recompilações de ~4-5 minutos cada, nessa situação, já se observou não recuperar nada.
+Uma falha cujo próprio texto de erro combina com uma assinatura conhecida de hardware/cabo (por exemplo `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) pula os níveis restantes: nenhum deles conserta uma chain JTAG fisicamente caída, e passar por recompilações de ~4-5 minutos cada, nessa situação, já se observou não recuperar nada.
 
-Por padrão, isso interrompe a suíte e retorna, salvando o progresso para que uma nova execução simples depois retome do passo que falhou em vez de repetir os testes já concluídos. Passar `wait_for_hardware=True` faz, em vez disso, imprimir a mesma mensagem e consultar o `jtag.jtag_chain_healthy` (veja [`jtag`](jtag.md)) a cada poucos segundos até a chain se recuperar sozinha, por exemplo depois de alguém desligar e ligar fisicamente a placa, e então retomar automaticamente sem uma nova invocação separada. Pensado para uma sessão interativa que alguém está acompanhando; o CI mantém o comportamento padrão de parar e sair, já que nada ali conseguiria desligar e ligar uma placa por conta própria.
+Por padrão a suíte para e o comando sai com status 2, deixando `<build_dir>/real/run_progress.json`; repetir o mesmo comando retoma do teste que falhou. Com `--wait-for-hardware` o comando consulta a chain JTAG a cada poucos segundos (ver [`jtag`](jtag.md)) e retoma sozinho quando ela volta, por exemplo depois de alguém desligar e ligar a placa. É para uma sessão interativa; no CI fica o padrão. Um teste reprovado numa suíte completa sai com status 1.
 
 ## Configuração
 
@@ -37,7 +45,6 @@ Por padrão, isso interrompe a suíte e retorna, salvando o progresso para que u
 ## Pré-requisitos
 
 - O Quartus Prime Lite no `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), instalado como no `QUARTUS_INSTALL.md` do Infra, e uma placa com um USB-Blaster conectado por JTAG.
-- A toolchain GCC RISC-V (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) no `PATH`, que a imagem `ci-elf` do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) já traz, ou instalada como no `manual/GCC_SETUP.md` dele, para o build da memória de boot.
 
 ## Testes
 
@@ -48,6 +55,7 @@ Não há teste automatizado neste repositório. Um runner self-hosted preparado 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml run
 uv run riscv-tools --config /path/to/project/config.yaml run --wait-for-hardware
+uv run riscv-tools --config /path/to/project/config.yaml run --skip-recompile
 uv run riscv-tools --config /path/to/project/config.yaml run --only test-a,test-b
 uv run riscv-tools --config /path/to/project/config.yaml run --exclude uart-echo,uart-tx
 ```
