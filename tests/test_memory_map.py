@@ -11,6 +11,7 @@ from support import check, check_equal, check_in, dump_platform
 from riscv_tools import cli
 from riscv_tools.memory_map import (
     check_memory_map,
+    config_from_platform,
     evaluate,
     load_platform,
     symbols,
@@ -320,3 +321,32 @@ def test_a_negative_offset_is_reported_with_its_sign(tmp_path: Path) -> None:
         "found -12 (-0xC), expected last_word.base - RAM.end (-0x4)",
         str(problems[0]),
     )
+
+
+@pytest.mark.parametrize(
+    ("offset", "expected"),
+    [
+        (None, None),
+        ("32M", {"base": 0x40000000, "size": 0x2000000, "offset": 0x2000000}),
+    ],
+)
+def test_config_carries_the_windows_of_a_split_sdram(
+    tmp_path: Path,
+    offset: str | None,
+    expected: dict[str, int] | None,
+) -> None:
+    """The host needs the windows only when the RAM is not at byte 0."""
+    ram: dict[str, Any] = {"name": "RAM", "base": 0x40000000, "size": "32M"}
+    if offset:
+        ram["offset"] = offset
+    regions = [
+        {"name": "BOOT_MEMORY", "base": 0, "size": "4K"},
+        {"name": "FLASH", "base": 0x1000, "size": "60K"},
+        ram,
+    ]
+    spec: dict[str, Any] = {"rom": "FLASH", "ram": "RAM", "addr_widths": []}
+    path = tmp_path / "platform.yaml"
+    platform = {"platform": "split", "regions": regions, "config": spec}
+    path.write_text(dump_platform(platform))
+    windows = config_from_platform(path)["memory"].get("sdram_windows", {})
+    check_equal(windows.get("RAM"), expected)

@@ -91,7 +91,7 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`: todo teste em `
 | `rom_base` | Endereço de byte em que a imagem do programa é linkada (0 para uma ROM que começa no endereço 0). O `.mif`/`.hex` de um teste linkado acima de 0 recebe `rom_base / 4` palavras zero à esquerda, porque a memória é endereçada de forma crua, sem subtrair uma base |
 | `rom_origin` | Endereço de byte que a primeira palavra do armazenamento da FLASH tem (padrão 0). Com ele o preenchimento à esquerda do `.mif`/`.hex` passa a ser `(rom_base - rom_origin) / 4` palavras e as regiões de memória do Spike começam nele: uma FLASH atrás das caches começa na própria base e não tem preenchimento |
 | `rom_words` | Profundidade da ROM em palavras: usada para validar/formatar o `.mif` de um programa |
-| `sdram_windows` | Opcional. Mapa `FLASH` e `RAM`, cada um com `base`, `size` e `offset` (a janela de cada região no chip de SDRAM, ver [`sdram_windows`](modules/sdram_windows.md)); repete os números do `platform.yaml` e vale quando os comandos não recebem `--platform`. Sem ele a RAM é uma janela no byte 0 do chip |
+| `sdram_windows` | Opcional. Mapa `FLASH` e `RAM`, cada um com `base`, `size` e `offset` (a janela de cada região no chip de SDRAM, ver [`sdram_windows`](modules/sdram_windows.md)); vale quando os comandos não recebem `--platform`. Com `memory_map`, sai da plataforma quando uma região não começa no byte 0 do chip. Sem ele a RAM é uma janela no byte 0 do chip |
 | `boot_memory_words` | Profundidade do BOOT_MEMORY em palavras, para o `.mif` dele (`program` e `sim` com `image: mif`) |
 | `launch_addr` | Palavra de partida que o `load-ram` escreve por último (ver [ram_load](modules/ram_load.md)) |
 
