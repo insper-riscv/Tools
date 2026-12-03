@@ -15,6 +15,21 @@ from riscv_tools.cli.project import spike_elf
 from riscv_tools.cli.toolchain import spike_target
 
 
+def _entry_detail(entry: dict[str, Any], root: Path, build_dir: Path) -> str:
+    """Describe one manifest entry: ``lang, kind[, golden: ...]``."""
+    kind = entry.get("kind", "?")
+    detail = f"{entry.get('lang', '?')}, {kind}"
+    if kind != "memory" or "golden" not in entry:
+        return detail
+    # Same test/repo distinction as generate_c_golden's own ephemeral
+    # build/real/<name>.golden.json vs an asm test's checked-in
+    # <test_dir>/golden.json, whichever one this test's golden path
+    # actually resolves under.
+    golden_path = root / entry["golden"]
+    origin = "spike" if golden_path.is_relative_to(build_dir) else "checked-in"
+    return f"{detail}, golden: {origin}"
+
+
 def print_run_summary(
     results: dict[str, bool],
     manifest_by_name: dict[str, dict[str, Any]],
@@ -29,22 +44,7 @@ def print_run_summary(
     print("\n=== Summary ===")
     name_width = max((len(name) for name in results), default=0)
     for name, ok in results.items():
-        entry = manifest_by_name.get(name, {})
-        kind = entry.get("kind", "?")
-        lang = entry.get("lang", "?")
-        detail = f"{lang}, {kind}"
-        if kind == "memory" and "golden" in entry:
-            # Same test/repo distinction as generate_c_golden's own
-            # ephemeral build/real/<name>.golden.json vs an asm test's
-            # checked-in <test_dir>/golden.json, whichever one this
-            # test's golden path actually resolves under.
-            golden_path = root / entry["golden"]
-            origin = (
-                "spike"
-                if golden_path.is_relative_to(build_dir)
-                else "checked-in"
-            )
-            detail = f"{lang}, {kind}, golden: {origin}"
+        detail = _entry_detail(manifest_by_name.get(name, {}), root, build_dir)
         if name in durations:
             detail = f"{detail}, {durations[name]:.1f}s"
         print(
