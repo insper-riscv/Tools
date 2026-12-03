@@ -1,0 +1,306 @@
+"""`describe`: everything the app needs to know about the base."""
+
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from riscv_tools import profiles
+from riscv_tools.app_api import base as app_base
+from riscv_tools.app_api.envelope import Problem, Reply
+from riscv_tools.board_schema import Board, Catalog, role_count
+from riscv_tools.catalog_location import PLATFORM_FOLDER
+from riscv_tools.memory_map.core_profile import EXTRAS
+from riscv_tools.memory_map.kinds import (
+    EXTERNAL,
+    GROUP_KINDS,
+    KIND_TIMER,
+    ExternalKind,
+)
+from riscv_tools.new_project import spec as project_spec
+from riscv_tools.new_project.build import MATRIX
+from riscv_tools.new_project.naming import SLUG_PATTERN
+from riscv_tools.new_project.offered import json_block, offered
+from riscv_tools.new_project.target_data import (
+    BoardDefaults,
+    Target,
+    load_board_defaults,
+    load_target,
+)
+
+_ROM_MULTIPLE = project_spec.SECTOR_BYTES * project_spec.BANK_COUNT
+_GROUP_ROLES = ("leds", "switches", "keys", "display", "gpio")
+
+
+def _memories(board: Board, catalog: Catalog) -> dict[str, Any]:
+    """Describe the memories of a board with their bytes."""
+    found: dict[str, Any] = {}
+    for kind, memory in board.memories.items():
+        size = memory.bytes
+        if kind == "sdram" and memory.chip:
+            chip = catalog.load_chip(memory.chip)
+            size = chip.words * chip.width // 8 * memory.chips
+        found[kind] = {
+            "chip": memory.chip,
+            "chips": memory.chips,
+            "bytes": size,
+        }
+    return found
+
+
+def _defaults(target: Target, memories: BoardDefaults) -> dict[str, Any]:
+    """Describe what a new project of a board starts with."""
+    clocks = {
+        name: {
+            key: value
+            for key, value in asdict(clock).items()
+            if value is not None
+        }
+        for name, clock in target.clocks.items()
+        if name != "mem" or memories.ram_kind == "sdram"
+    }
+    return {
+        "core": {
+            "type": target.xlen,
+            "base": target.base,
+            "extensions": [*target.extensions, *target.hints],
+        },
+        "memory": {
+            "instructions": {
+                "type": memories.rom_kind,
+                "size_bytes": memories.rom_bytes,
+            },
+            "data": {
+                "type": memories.ram_kind,
+                "size_bytes": memories.ram_bytes,
+            },
+        },
+        "cache": {
+            "icache_bits": target.icache_bits,
+            "dcache_bits": target.dcache_bits,
+        },
+        "clocks": clocks,
+        "console": target.console,
+    }
+
+
+def _offers(board: Board, target: Target) -> list[dict[str, Any]]:
+    """List the peripherals a board offers."""
+    return [
+        {
+            "offer": name,
+            "key": offer.key,
+            "kind": offer.block.get("kind"),
+            "block": json_block(offer.block),
+            "signals": list(offer.signals),
+        }
+        for name, offer in offered(board, target).items()
+    ]
+
+
+def _io(board: Board) -> dict[str, Any]:
+    """Describe the roles of inputs and outputs."""
+    return {
+        name: {
+            "signals": list(role.all_groups),
+            "count": role_count(role),
+            "active": role.active,
+        }
+        for name, role in board.io.items()
+    }
+
+
+def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
+    """Describe what the catalog says of a board."""
+    resources = board.resources
+    video = board.video
+    return {
+        "name": board.board,
+        "title": board.name,
+        "family": board.family,
+        "device": board.device,
+        "speed_grade": board.speed_grade,
+        "target_level": board.target_level,
+        "resources": {
+            "logic": {
+                "unit": resources.logic.kind,
+                "total": resources.logic.total,
+            },
+            "block_ram": {
+                "kind": resources.block_ram.kind,
+                "blocks": resources.block_ram.total,
+                "bits_per_block": resources.block_ram.bits_per_block,
+            },
+        },
+        "io": _io(board),
+        "memories": _memories(board, catalog),
+        "video": None
+        if video is None
+        else {
+            "kind": video.kind,
+            "default_mode": video.default_mode,
+            "modes": list(video.modes),
+        },
+        "console": {
+            "default": board.console.default,
+            "uart_pins": bool(board.console.uart),
+        },
+    }
+
+
+def _pins(catalog: Catalog, board: Board) -> dict[str, Any]:
+    """Describe the pins of a board and its notes."""
+    shared = catalog.load_conflicts(board.board, board)
+    return {
+        "pins": [
+            {
+                "name": pin.name,
+                "pin": pin.pin,
+                "direction": pin.direction,
+                "confirmed": pin.confirmed,
+                "conflict": pin.pin in shared,
+            }
+            for pin in catalog.load_pins(board.board, board)
+        ],
+        "notes": list(board.notes),
+    }
+
+
+def _boards(
+    workspace: Path, target: Target, detailed: str | None
+) -> tuple[list[dict[str, Any]], list[Problem]]:
+    """Describe every board of the catalog."""
+    catalog = Catalog.for_root(workspace)
+    found: list[dict[str, Any]] = []
+    problems: list[Problem] = []
+    for name in catalog.board_names():
+        board = catalog.load_board(name)
+        entry = _board(catalog, board)
+        entry["peripherals"] = _offers(board, target)
+        try:
+            memories = load_board_defaults(workspace, name)
+            entry["defaults"] = _defaults(target, memories)
+        except ValueError as error:
+            entry["defaults"] = None
+            problems.append(Problem("warning", str(error), "defaults"))
+        if name == detailed:
+            entry |= _pins(catalog, board)
+        found.append(entry)
+    return found, problems
+
+
+def _profiles(workspace: Path) -> dict[str, Any]:
+    """Describe the profiles of the core."""
+    matrix = profiles.load_spec(workspace / MATRIX)
+    names = {e.generic: e.name for e in matrix.extensions if e.generic}
+    return {
+        "bases": [base.name for base in matrix.bases],
+        "extensions": [
+            {
+                "name": extension.name,
+                "implies": [names.get(g, g) for g in extension.implies],
+            }
+            for extension in matrix.extensions
+        ],
+        "extras": list(EXTRAS),
+        "mutually_exclusive": [
+            list(group) for group in matrix.mutually_exclusive
+        ],
+        "valid": [profile.name for profile in profiles.expand(matrix)],
+    }
+
+
+def _fields(kind: ExternalKind) -> list[dict[str, Any]]:
+    """Describe the fields a kind of external peripheral accepts."""
+    found: list[dict[str, Any]] = []
+    if kind.variant_field:
+        found.append(
+            {
+                "name": kind.variant_field,
+                "type": "choice",
+                "choices": list(kind.variants),
+                "default": kind.default_variant or None,
+            }
+        )
+    for field in kind.fields:
+        entry: dict[str, Any] = {"name": field.name, "type": field.type}
+        if field.type == "int":
+            entry["minimum"] = field.minimum
+            entry["maximum"] = field.maximum or None
+        if field.choices:
+            entry["choices"] = list(field.choices)
+        if field.only:
+            entry["only"] = list(field.only)
+        found.append(entry)
+    return found
+
+
+def _kinds() -> list[dict[str, Any]]:
+    """Describe the kinds `peripherals` accepts."""
+    found: list[dict[str, Any]] = [
+        {
+            "kind": kind,
+            "roles": list(_GROUP_ROLES) if kind == "gpio" else ["display"],
+            "fields": [],
+        }
+        for kind in GROUP_KINDS
+    ]
+    found.append({"kind": KIND_TIMER, "roles": [], "fields": []})
+    return found + [
+        {"kind": name, "roles": [kind.role], "fields": _fields(kind)}
+        for name, kind in EXTERNAL.items()
+    ]
+
+
+def _targets() -> list[dict[str, Any]]:
+    """List the targets of a project."""
+    available = project_spec.AVAILABLE_TARGETS
+    return [
+        {
+            "name": name,
+            "available": name in available,
+            "needs_board": name == "fpga",
+        }
+        for name in project_spec.TARGETS
+    ]
+
+
+def describe(workspace: Path, kind: str, board: str | None) -> Reply:
+    """Describe a base or the base of a project.
+
+    Parameters
+    ----------
+    workspace : Path
+        Folder that mounts the `Platform` and the modules.
+    kind : str
+        `base` or `workspace`.
+    board : str or None
+        A board whose pins and notes are added.
+
+    Returns
+    -------
+    Reply
+        The fields of the contract.
+    """
+    target = load_target(workspace, "fpga")
+    boards, problems = _boards(workspace, target, board)
+    return Reply(
+        {
+            "source": {
+                "kind": kind,
+                "path": str(workspace.resolve()),
+                "platform_commit": app_base.commit_of(
+                    workspace / PLATFORM_FOLDER
+                ),
+            },
+            "targets": _targets(),
+            "limits": {
+                "rom_multiple_bytes": _ROM_MULTIPLE,
+                "ram_multiple_bytes": project_spec.SECTOR_BYTES,
+                "name_pattern": f"^{SLUG_PATTERN}$",
+            },
+            "boards": boards,
+            "profiles": _profiles(workspace),
+            "peripheral_kinds": _kinds(),
+        },
+        tuple(problems),
+    )
