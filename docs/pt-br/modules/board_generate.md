@@ -36,7 +36,7 @@ uv run riscv-tools --root <espaço de trabalho> --board de0-cv board generate \
 
 | Opção | Efeito |
 | :--- | :--- |
-| `--board` (global, antes de `board generate`) | Placa; sem ela vale o campo `board` ou a única entrada de `boards`. Escrita depois de `generate`, ela é lida como abreviação de `--boards-dir` |
+| `--board` (global ou depois de `generate`) | Placa; sem ela vale o campo `board` ou a única entrada de `boards` |
 | `--boards-dir`, `--chips-dir` | Padrões `<raiz>/Platform/boards` (ou `<raiz>/boards`) e `<raiz>/Memory/chips` |
 | `--target` | Componente cujo fecho de fontes entra no `.qsf`; repetível; sem ele vale o campo `top` do `platform.yaml` |
 | `--seed` | Semente do `.qsf`, padrão 5 |

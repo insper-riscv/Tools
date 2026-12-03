@@ -162,8 +162,8 @@ def test_v3_device_the_board_lacks(tmp_path: Path) -> None:
     check_equal(
         _texts(_run(tmp_path, platform, board)),
         [
-            "E memory.rom.device nor is not provided by board 'bd'"
-            " (provides: sdram); use backend emulado"
+            "E memory.instructions.type flash is not provided by board 'bd'"
+            " (provides: sdram); use type: emulated"
         ],
     )
 
@@ -279,7 +279,7 @@ def test_v9_emulated_sector(tmp_path: Path) -> None:
         _texts(_run(tmp_path, platform)),
         [
             "E flash bank B base 0x10800 is not a multiple of the emulated"
-            " sector 0x1000 (memory.rom.sector_bytes)"
+            " sector 0x1000 (memory.instructions.sector_bytes)"
         ],
     )
 
@@ -490,7 +490,7 @@ def test_a_device_the_board_lacks_does_not_break_the_other_rules(
     check_equal(
         messages,
         [
-            "E memory.ram.device sdram is not provided by board 'bd'"
-            " (provides: nor); use backend emulado"
+            "E memory.data.type sdram is not provided by board 'bd'"
+            " (provides: nor); use type: emulated"
         ],
     )

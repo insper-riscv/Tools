@@ -44,7 +44,9 @@ def cmd_write_rom(args: argparse.Namespace) -> None:
     """
     cfg = load_config(args.config)
     link = jtag_link(cfg)
-    rom_writer.write_rom_configured(link, cfg, Path(args.mif))
+    rom_writer.write_rom_configured(
+        link, cfg, Path(args.mif), project_root(args)
+    )
 
 
 def cmd_zero_ram(args: argparse.Namespace) -> None:

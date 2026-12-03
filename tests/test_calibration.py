@@ -10,6 +10,7 @@ import yaml
 from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools import calibration as cal
+from riscv_tools import cli
 from riscv_tools import fit_estimate as fe
 from riscv_tools.calibration import harness
 
@@ -562,3 +563,29 @@ def test_a_profile_outside_the_domain_is_neither_fitted_nor_counted(
     content = cal.fit_table(plan, records)
     check_equal(content["error"]["outside"], ["ic128"])
     check(content["error"]["rms_pct"] < 1.0)
+
+
+@pytest.mark.parametrize(
+    ("command", "missing"),
+    [
+        (["fit"], "--table"),
+        (["verify"], "--table"),
+        (["verify", "--table", "t.yaml"], "--output"),
+    ],
+)
+def test_fit_and_verify_ask_for_the_files_they_need(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: list[str],
+    missing: str,
+) -> None:
+    """A missing file option is a message, not a traceback."""
+    write_plan(tmp_path)
+    argv = ["riscv-tools", "--root", str(tmp_path), "calibrate", *command]
+    argv += ["--profiles", "plan.yaml", "--raw", "raw"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit) as stop:
+        cli.main()
+    check_equal(stop.value.code, 1)
+    check_in(f"{command[0]} needs {missing}", capsys.readouterr().err)

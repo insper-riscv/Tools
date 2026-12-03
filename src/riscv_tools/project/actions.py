@@ -62,8 +62,11 @@ def build_command(
     Raises
     ------
     ValueError
-        If `stop_after` is not a known step.
+        If `stop_after` is not a known step, or the project has no
+        board, as a simulation or an ASIC.
     """
+    if not manifest.board:
+        raise ValueError("this project has no board to build for")
     if stop_after not in STOP_AFTER:
         raise ValueError(
             f"--stop-after must be one of {', '.join(STOP_AFTER)}"

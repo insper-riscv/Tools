@@ -22,11 +22,12 @@ from support import (
     write_rv32_header,
 )
 
-from riscv_tools import flash_image, run_log
+from riscv_tools import flash_image, run_log, spike_run
 from riscv_tools.cli import (
     cmd_compile,
     cmd_spike_run,
     discover_tests,
+    spike_cmd,
 )
 
 GCC = "riscv32-unknown-elf-gcc"
@@ -275,3 +276,40 @@ def test_cmd_compile_packs_the_image_of_the_bank(tmp_path: Path) -> None:
 
     mif = (tmp_path / "build" / "real" / "add.mif").read_text().upper()
     check_in(f"{0x1000 // 4:04X} : {flash_image.MAGIC:08X}", mif)
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [("", 60), ("// RV32_TIMEOUT_S: 7\n", 7)],
+)
+def test_cmd_spike_run_times_out_by_header_or_emulator(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    header: str,
+    expected: float,
+) -> None:
+    """The board timeout in the manifest does not limit Spike."""
+    seen: list[float] = []
+
+    def run_elf(
+        _target: object, _elf: object, timeout_s: float
+    ) -> spike_run.SpikeRunResult:
+        seen.append(timeout_s)
+        return spike_run.SpikeRunResult(True, 0, "")
+
+    def elf(*_args: object) -> Path:
+        return tmp_path / "add.elf"
+
+    monkeypatch.setattr(run_log, "start", _no_log)
+    monkeypatch.setattr(spike_run, "run_elf", run_elf)
+    monkeypatch.setattr(spike_cmd, "spike_elf", elf)
+    _make_project(tmp_path)
+    (tmp_path / "c" / "add" / "src.c").write_text(header + C_ADD_SOURCE)
+    manifest = tmp_path / "build" / "real" / "manifest.json"
+    manifest.parent.mkdir(parents=True)
+    entry = {"name": "add", "march": "rv32i", "timeout_s": 5}
+    manifest.write_text(json.dumps([entry]))
+
+    cmd_spike_run(compile_args(tmp_path, "mif", only="add"))
+
+    check_equal(seen, [expected])

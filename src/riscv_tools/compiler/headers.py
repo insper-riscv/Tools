@@ -72,6 +72,23 @@ def canonical_march(isa_cfg: dict[str, Any], ext_csv: str) -> str:
     return base + sorted_ext + sorted_multi
 
 
+def header_timeout_s(text: str) -> float | None:
+    """Read the `RV32_TIMEOUT_S` header of a test source.
+
+    Parameters
+    ----------
+    text : str
+        The full source file contents.
+
+    Returns
+    -------
+    float or None
+        The seconds of the header, or None without one.
+    """
+    match = TIMEOUT_RE.search(text)
+    return float(match.group(1)) if match else None
+
+
 def parse_header(
     isa_cfg: dict[str, Any], default_timeout_s: float, text: str
 ) -> tuple[str, str, float]:
@@ -102,11 +119,9 @@ def parse_header(
     ext_csv = ext_match.group(1) if ext_match else ""
     kind_match = KIND_RE.search(text)
     kind = kind_match.group(1) if kind_match else "unit"
-    timeout_match = TIMEOUT_RE.search(text)
+    own_timeout = header_timeout_s(text)
     timeout_s = (
-        float(timeout_match.group(1))
-        if timeout_match
-        else float(default_timeout_s)
+        float(default_timeout_s) if own_timeout is None else own_timeout
     )
     march = canonical_march(isa_cfg, ext_csv)
     return march, kind, timeout_s

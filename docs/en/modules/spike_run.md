@@ -19,8 +19,7 @@ The test's `crt0.S` writes `1` to HTIF `tohost` for a pass and `3` for a fail. S
 | `emulator.spike_bin` | Name or path of the `spike` binary (default `spike`); see [golden_generator](golden_generator.md) for its requirements. |
 | `emulator.tohost_symbol` | Symbol the test writes its verdict to (default `tohost`). |
 | `emulator.entry_symbol` | Symbol execution starts at (default `_start`). |
-| `quartus.default_timeout_s` | Seconds to wait for a test without the `RV32_TIMEOUT_S` header (default `15`). `compile --emit mif` writes the limit of each test to the manifest. |
-| `emulator.timeout_s` | Limit of a manifest entry without `timeout_s` (default `60`). |
+| `emulator.timeout_s` | Seconds to wait for a test without the `RV32_TIMEOUT_S` header (default `60`). The header of the test takes precedence. |
 | `toolchain.nm`, `toolchain.objcopy` | Resolve the entry and `tohost` symbols and add `fromhost` to a temporary ELF copy when the link script doesn't define it. |
 | `memory.*` | The ROM and RAM regions handed to Spike's `-m`, the same ones [golden_generator](golden_generator.md) uses. |
 

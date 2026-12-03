@@ -19,6 +19,25 @@ BACKEND_WIDTHS = {"sdram": (16, 32), "sram": (16, 32), "nor": (8, 16)}
 WORD_BITS = 32
 
 
+def _written_type(key: str, device: str) -> str:
+    """Name a device the way the platform.yaml writes it.
+
+    Parameters
+    ----------
+    key : str
+        `rom` or `ram`.
+    device : str
+        The device of the memory.
+
+    Returns
+    -------
+    str
+        The segment and its `type`.
+    """
+    segment = {"rom": "instructions", "ram": "data"}[key]
+    return f"memory.{segment}.type {'flash' if device == 'nor' else device}"
+
+
 def rule_v3(ctx: Context) -> list[Finding]:
     """Report a backend that asks for a device the board lacks.
 
@@ -37,9 +56,8 @@ def rule_v3(ctx: Context) -> list[Finding]:
     return [
         error(
             "V3",
-            f"memory.{key}.device {use.device} is not provided by board "
-            f"'{ctx.board.board}' (provides: {listing}); "
-            "use backend emulado",
+            f"{_written_type(key, str(use.device))} is not provided by board "
+            f"'{ctx.board.board}' (provides: {listing}); use type: emulated",
         )
         for key, use in ctx.used_devices().items()
         if BOARD_KEY[str(use.device)] not in ctx.board.memories
@@ -228,7 +246,10 @@ def _sector(ctx: Context) -> tuple[int, str] | None:
         if chip is not None and chip.sector_bytes is not None:
             return chip.sector_bytes, f"NOR sector {{}} of chip {chip.chip}"
     if rom.backend == "emulado" and rom.sector_bytes is not None:
-        return rom.sector_bytes, "emulated sector {} (memory.rom.sector_bytes)"
+        return (
+            rom.sector_bytes,
+            "emulated sector {} (memory.instructions.sector_bytes)",
+        )
     return None
 
 

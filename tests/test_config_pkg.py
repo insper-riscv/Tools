@@ -453,7 +453,7 @@ def test_on_bus_is_the_external_flag_of_the_memory(
                 "icache": {"enabled": True, "size_bits": 4096},
                 "dcache": {"enabled": False},
             },
-            "V-C1 icache needs memory.rom.external",
+            "V-C1 icache needs memory.instructions.on_bus",
         ),
         (
             {
@@ -462,7 +462,7 @@ def test_on_bus_is_the_external_flag_of_the_memory(
                 "icache": {"enabled": False},
                 "dcache": {"enabled": True, "size_bits": 4096},
             },
-            "V-C2 dcache needs memory.ram.external",
+            "V-C2 dcache needs memory.data.on_bus",
         ),
     ],
 )
