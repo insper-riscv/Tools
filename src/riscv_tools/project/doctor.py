@@ -9,6 +9,7 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.catalog_location import boards_folder
 from riscv_tools.project.manifest import Manifest
 
 TOOLS = ("quartus_sh", "quartus_pgm", "jtagconfig")
@@ -132,7 +133,7 @@ def board_idcode(repo: Path, board: str) -> str | None:
         The IDCODE of the chain entry marked `fpga`, or None when the
         board file is missing or lists none.
     """
-    path = repo / "boards" / board / "board.yaml"
+    path = boards_folder(repo) / board / "board.yaml"
     if not path.is_file():
         return None
     data = cast(dict[str, Any], yaml.safe_load(path.read_text()) or {})

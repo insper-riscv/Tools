@@ -19,8 +19,8 @@ def _host_options(p: argparse.ArgumentParser) -> None:
         action="append",
         default=[],
         help="directory of the board packages (<dir>/<board>/board.yaml); "
-        "repeatable; RISCV_TOOLS_BOARDS and <root>/Insper-RISC-V/boards "
-        "also count",
+        "repeatable; RISCV_TOOLS_BOARDS and the catalog of <root> and of "
+        "<root>/Insper-RISC-V also count",
     )
     p.add_argument(
         "--inventory",

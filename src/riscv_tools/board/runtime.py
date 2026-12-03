@@ -78,7 +78,7 @@ def boards_directories(explicit: list[str], root: Path) -> list[Path]:
     -------
     list of Path
         The explicit ones, those of `RISCV_TOOLS_BOARDS`, then the
-        `boards/` folder of the catalog at the root and at
+        catalog (`Platform/boards` or `boards`) of the root and of
         `<root>/Insper-RISC-V`.
     """
     env = [p for p in os.environ.get(BOARDS_ENV, "").split(os.pathsep) if p]

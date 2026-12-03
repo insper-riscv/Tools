@@ -23,6 +23,7 @@ from riscv_tools.board_generate.core import (
 from riscv_tools.board_inputs import InputError, resolve_board_name
 from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
+from riscv_tools.catalog_location import boards_folder
 from riscv_tools.sources import ordered_sources
 
 # Os nomes que as IPs de memória leem na pasta do projeto: a FLASH e a
@@ -45,7 +46,8 @@ class ProjectRequest:
     board : str or None
         A placa; `None` usa a da plataforma.
     boards_dir : str or None
-        A pasta `boards/`; `None` é `boards`.
+        A pasta `boards/`; `None` é `Platform/boards`, quando ela
+        existe, ou `boards`.
     chips_dir : str or None
         O catálogo de chips; `None` é `Memory/chips`.
     targets : tuple of str
@@ -90,6 +92,25 @@ class ProjectResult:
     folder: Path
     problems: list[str] = field(default_factory=list[str])
     map_files: list[Path] = field(default_factory=list[Path])
+
+
+def _boards_dir(request: ProjectRequest) -> Path:
+    """Escolhe a pasta do catálogo de placas de um pedido.
+
+    Parameters
+    ----------
+    request : ProjectRequest
+        O pedido.
+
+    Returns
+    -------
+    Path
+        A pasta pedida em `boards_dir` ou o catálogo do espaço de
+        trabalho.
+    """
+    if request.boards_dir:
+        return request.root / request.boards_dir
+    return boards_folder(request.root)
 
 
 def sources_of(
@@ -230,7 +251,7 @@ def _with_capacity(
     """
     data = read_platform_file(platform)
     catalog = Catalog(
-        request.root / (request.boards_dir or "boards"),
+        _boards_dir(request),
         request.root / (request.chips_dir or "Memory/chips"),
     )
     report, findings = board_check.fit_report(
@@ -305,7 +326,7 @@ def build(request: ProjectRequest) -> ProjectResult:
     base = GenerateRequest(
         platform,
         request.board,
-        root / (request.boards_dir or "boards"),
+        _boards_dir(request),
         root / (request.chips_dir or "Memory/chips"),
     )
     probe = generate(base)
