@@ -10,7 +10,7 @@ c/
     └── src.c
 ```
 
-`riscv-tools compile` picks up every `<c_dir>/<name>/src.c` folder automatically: the folder name becomes the test's name in the manifest; there's nothing else to register.
+`riscv-tools compile` picks up every `<c_dir>/<name>/src.c` folder automatically (or `src.cc`/`src.cpp`, with `toolchain.cxx`): the folder name becomes the test's name in the manifest. A folder with a `.off` file is skipped, and its content is printed as the reason.
 
 ## Header comments
 
@@ -18,10 +18,10 @@ Three optional `//` comments at the top of `src.c` configure how [`compiler`](mo
 
 | Header | Meaning |
 | :--- | :--- |
-| `RV32_EXT: M` | Extensions ADDED to the implicit `rv32i` base. Comma-separated; order doesn't matter (`M,A` and `A,M` both become `rv32ima`). |
+| `RV32_EXT: M` | Extensions added to the implicit `rv32i` base, comma-separated, in any order (`M,A` and `A,M` become `rv32ima`). `Z*` ones are appended with `_` (`M,Zicsr` becomes `rv32im_zicsr`). |
 | `RV32_TEST_KIND: unit` | Default if omitted. Checked via `tohost` (PASS or FAIL) only. Builds for both real hardware and sim. See [`unit` vs `memory` tests](#unit-vs-memory-tests) below. |
 | `RV32_TEST_KIND: memory` | A `unit` test, expanded: also gets a `results` global checked against golden.json after `tohost` reads PASS. See [`unit` vs `memory` tests](#unit-vs-memory-tests) below. |
-| `RV32_TIMEOUT_S: 5` | Real tests only: how long the orchestrator waits for this test's `tohost` before falling back to a full reprogram+retry. Defaults to `quartus.default_timeout_s`. Keep simple unit tests low; give slower/memory tests more. |
+| `RV32_TIMEOUT_S: 5` | In `run` and `spike-run`: how long to wait for this test's `tohost` (in `run`, before recovery). Defaults to `quartus.default_timeout_s`. Keep simple unit tests low; give slower/memory tests more. |
 
 ```c
 // RV32_EXT: M
