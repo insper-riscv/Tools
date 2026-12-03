@@ -82,6 +82,7 @@ def main() -> None:
     prepend_to_path()
     parser = argparse.ArgumentParser(
         prog="riscv-tools",
+        allow_abbrev=False,
         description=_DESCRIPTION,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

@@ -1,5 +1,6 @@
 """Registra `board generate` no grupo `board`."""
 
+import argparse
 from typing import Any
 
 from riscv_tools.cli.board_generate_cmd import cmd_board_generate
@@ -23,6 +24,13 @@ def add_board_group(sub: Any) -> None:
     )
     p.add_argument("--platform", required=True, help="platform.yaml")
     p.add_argument("--out", required=True, help="output (build) folder")
+    # Sem valor padrão, para não apagar o `--board` global.
+    p.add_argument(
+        "--board",
+        dest="select_board",
+        default=argparse.SUPPRESS,
+        help="board identifier, as the global --board",
+    )
     p.add_argument("--boards-dir", default=None)
     p.add_argument("--chips-dir", default=None)
     p.add_argument(
