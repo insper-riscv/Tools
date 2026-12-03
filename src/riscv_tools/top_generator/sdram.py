@@ -272,6 +272,29 @@ def _template_lines(name: str, wanted: bool) -> list[str]:
     return backends.template(name).rstrip().split("\n") if wanted else []
 
 
+_CAS_SHORT = 2
+
+
+def _cas_generic(spec: TopSpec) -> str:
+    """Escreve o generic da latência CAS quando a plataforma pede a 2.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+
+    Returns
+    -------
+    str
+        A linha do `generic map`, ou vazio com a latência padrão do
+        controlador.
+    """
+    clocks = cast(dict[str, Any], spec.platform.get("clocks") or {})
+    mem = cast(dict[str, Any], clocks.get("mem") or {})
+    short = mem.get("cas_latency") == _CAS_SHORT
+    return "\n\t\t\tcas_ck => 2," if short else ""
+
+
 def _fields(
     spec: TopSpec, pin_map: dict[str, Port], rom: bool
 ) -> dict[str, Any]:
@@ -304,6 +327,7 @@ def _fields(
         "dqm": dq.width // 8,
         "tck_ps": round(float(mem.period_ns) * 1000) if mem else 0,
         "chip": spec.chip_packages.get("sdram", ""),
+        "cas_generic": _cas_generic(spec),
         "pins": pins,
         "dq_name": dq.name,
         "dq_hi": dq.width - 1,

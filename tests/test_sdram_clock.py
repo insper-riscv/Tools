@@ -52,6 +52,14 @@ def test_the_package_has_the_clock_and_the_period(tmp_path: Path) -> None:
     check_in("constant SDRAM_TCK_PS   : positive := 10000;", text)
 
 
+def test_a_rounded_frequency_has_its_whole_period(tmp_path: Path) -> None:
+    """133.333333 MHz stands for the period of 7500 ps."""
+    path = _write(tmp_path, clocks={"mem": {"mhz": 133.333333}})
+    text = render_all(path, tmp_path)[tmp_path / "gen/clk_pkg.vhd"]
+    check_in("constant SDRAM_CLOCK_HZ : positive := 133333333;", text)
+    check_in("constant SDRAM_TCK_PS   : positive := 7500;", text)
+
+
 def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
     """Without `clocks.mem` there are no constants."""
     files = render_all(_write(tmp_path, clocks=None), tmp_path)
