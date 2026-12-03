@@ -184,6 +184,7 @@ def chip_view(chip: Chip) -> dict[str, Any]:
         "io_timing": dict(chip.io_timing),
         "max_mhz": chip.max_mhz,
         "cas_latency": chip.cas_latency,
+        "tck_cl2_ps": chip.tck_cl2_ps,
         "sector_bytes": chip.sector_bytes,
         "boot_sector_bytes": chip.boot_sector_bytes,
     }

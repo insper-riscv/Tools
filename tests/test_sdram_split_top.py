@@ -9,6 +9,7 @@ from multifpga_support import BOARDS, CHIPS, platform_file
 from support import check_equal, check_in, check_not_in
 
 from riscv_tools.board_generate import GenerateRequest, generate
+from riscv_tools.board_inputs import InputError
 
 MIB = 1 << 20
 CACHE = {"size_bits": 32768}
@@ -287,3 +288,50 @@ def test_a_platform_without_offset_keeps_the_address(
     check_in("rd_addr_c <= rd_addr;", top)
     check_equal("SDRAM_BYTE_BITS - " in top, False)
     check_equal("sdram_instruction_bridge" in top, fetch)
+
+
+def _with_mem_clock(tmp_path: Path, **mem: Any) -> str:
+    """Generate the DE0-CV top with the given `clocks.mem` entry."""
+    platform = yaml.safe_load(platform_file("de0-cv").read_text("utf-8"))
+    platform["clocks"]["core"] = {"mhz": 100}
+    platform["clocks"].pop("fetch", None)
+    platform["clocks"]["mem"] = mem
+    path = tmp_path / "platform.yaml"
+    path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
+    result = generate(
+        GenerateRequest(path, None, BOARDS, CHIPS, accept_inferred=True)
+    )
+    top = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
+    return " ".join(top.split())
+
+
+def test_cas_latency_two_reaches_the_controller(tmp_path: Path) -> None:
+    """CAS latency 2 at 7500 ps sets the generic of the controller."""
+    top = _with_mem_clock(
+        tmp_path, mhz=133.333333, cas_latency=2, pin_phase_ps=3750
+    )
+    check_in("tck_ps => 7500, cas_ck => 2,", top)
+
+
+@pytest.mark.parametrize("extra", [{}, {"cas_latency": 3}])
+def test_the_default_cas_latency_adds_no_generic(
+    tmp_path: Path, extra: dict[str, int]
+) -> None:
+    """Without latency 2 the top is the same as before."""
+    top = _with_mem_clock(tmp_path, mhz=100, **extra)
+    check_not_in("cas_ck", top)
+
+
+@pytest.mark.parametrize(
+    ("mem", "message"),
+    [
+        ({"mhz": 142.857142857, "cas_latency": 2}, "shorter than chip"),
+        ({"mhz": 100, "cas_latency": 4}, "only 2 or 3"),
+    ],
+)
+def test_a_cas_latency_the_chip_cannot_do_is_refused(
+    tmp_path: Path, mem: dict[str, Any], message: str
+) -> None:
+    """A latency out of the catalog limits is an error."""
+    with pytest.raises(InputError, match=message):
+        _with_mem_clock(tmp_path, **mem)

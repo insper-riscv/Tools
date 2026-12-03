@@ -107,7 +107,10 @@ def pll_outputs(ctx: Context) -> int:
         use.device == "sdram" for use in ctx.used_devices().values()
     )
     if mem is not None and sdram is not None and uses_sdram:
-        outputs.add((mem.mhz, sdram.clk_phase_ps or 0))
+        phase = mem.pin_phase_ps
+        if phase is None:
+            phase = sdram.clk_phase_ps or 0
+        outputs.add((mem.mhz, phase))
     return len(outputs)
 
 

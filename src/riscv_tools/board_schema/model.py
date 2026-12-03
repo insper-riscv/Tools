@@ -103,6 +103,9 @@ class Chip:
         The clock ceiling of the speed grade.
     cas_latency : int or None
         The CAS latency of the SDRAM.
+    tck_cl2_ps : int or None
+        The shortest clock period of the SDRAM at CAS latency 2; None
+        when the catalog does not state it.
     sector_bytes : int or None
         The erase sector of the NOR.
     boot_sector_bytes : int or None
@@ -123,6 +126,7 @@ class Chip:
     sector_bytes: int | None
     boot_sector_bytes: int | None
     source: str
+    tck_cl2_ps: int | None = None
 
     @property
     def capacity_bytes(self) -> int:

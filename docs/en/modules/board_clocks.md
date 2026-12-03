@@ -13,7 +13,7 @@ The PLL, the `.sdc` and the top read the same plan, so every clock is decided on
 | `core` | `clocks.core.mhz` of the platform | `clocks.core.phase_ps` |
 | `fetch` | `clocks.fetch.mhz`; without the field the role uses the `core` clock | `clocks.fetch.phase_ps` |
 | `mem` | The lower of `clocks.mem.mhz` and the `max_mhz` of the chips in use; above the cap is error V7 | 0 |
-| `mem_pin` | That of `mem` | `memories.sdram.clk_phase_ps` of the board; `null` becomes 0 with a warning |
+| `mem_pin` | That of `mem` | `clocks.mem.pin_phase_ps` of the platform or, without it, `memories.sdram.clk_phase_ps` of the board; `null` becomes 0 with a warning |
 | `eth_tx` | 125 MHz, the free transmit clock of the RGMII Ethernet | 0 |
 | `eth_tx_dly` | 125 MHz, the clock that leaves by `GTX_CLK`, shifted by a quarter of a cycle | 2000 ps |
 | `pixel` | The `pixel_clock_mhz` of the resolved mode of `io.video`, or the `pixel_clock_khz` written on the peripheral; the two must agree | 0 |
