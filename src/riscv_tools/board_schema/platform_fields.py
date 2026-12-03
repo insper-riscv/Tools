@@ -258,6 +258,9 @@ def _memory_use(parent: Section, key: str) -> MemoryUse | None:
     entry = parent.section(key, required=False)
     if entry is None:
         return None
+    # As mensagens citam o segmento como o platform.yaml o escreve.
+    side = "instructions" if key == "rom" else "data"
+    entry.label = f"{parent.label}.{side}"
     external = entry.flag("external")
     backend = entry.text("backend", required=False, choices=BACKENDS)
     device = entry.text("device", required=False, choices=DEVICES[key])

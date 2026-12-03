@@ -68,6 +68,13 @@ _FIELDS = {
         "scratch_base",
     ),
 }
+# Where each choice is written in the `memory` block of a platform.
+_WRITTEN = {
+    "rom": "instructions",
+    "ram": "data",
+    "icache": "instructions.cache",
+    "dcache": "data.cache",
+}
 _LOCATIONS = {
     "int": False,
     "internal": False,
@@ -275,8 +282,11 @@ def _flag(
     fields = cast(dict[str, Any], entry) if isinstance(entry, dict) else {}
     value = fields.get(field)
     if not isinstance(value, bool):
+        written = f"memory.{_WRITTEN[key]}"
         problems.append(
-            _problem(f"memory.{key}.{field} is required (true or false)")
+            _problem(f"{written}.on_bus is required (true or false)")
+            if field == "external"
+            else _problem(f"{written} is not declared (--memory {key}=...)")
         )
         return False
     return value
@@ -309,7 +319,10 @@ def _bits(
     if value is None:
         if enabled:
             problems.append(
-                _problem(f"memory.{key}.size_bits is required when enabled")
+                _problem(
+                    f"memory.{_WRITTEN[key]}.size_bits is required when "
+                    "enabled"
+                )
             )
         return MIN_CACHE_BITS
     if (
@@ -320,8 +333,8 @@ def _bits(
     ):
         problems.append(
             _problem(
-                f"memory.{key}.size_bits ({value!r}) must be a power of "
-                f"two of at least {MIN_CACHE_BITS}"
+                f"memory.{_WRITTEN[key]}.size_bits ({value!r}) must be a "
+                f"power of two of at least {MIN_CACHE_BITS}"
             )
         )
         return MIN_CACHE_BITS
@@ -353,8 +366,8 @@ def _buffer(raw: dict[str, Any], problems: list[Mismatch]) -> int:
     ):
         problems.append(
             _problem(
-                f"memory.dcache.write_buffer ({value!r}) must be an integer "
-                f"from 0 to {MAX_WRITE_BUFFER}"
+                f"memory.data.cache.write_buffer ({value!r}) must be an "
+                f"integer from 0 to {MAX_WRITE_BUFFER}"
             )
         )
         return 0
@@ -383,7 +396,10 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
         entry = raw.get(key)
         if isinstance(entry, dict):
             problems += [
-                _problem(f"memory.{key}.{field} is not a field of {key}")
+                _problem(
+                    f"memory.{_WRITTEN[key]}.{field} is not a field of "
+                    f"memory.{_WRITTEN[key]}"
+                )
                 for field in cast(dict[str, Any], entry)
                 if field not in fields
             ]
@@ -593,18 +609,18 @@ def _bus_problems(memory: Memory) -> list[Mismatch]:
         (`FLASH_ON_BUS`, `RAM_ON_BUS`).
     """
     return [
-        _problem(f"{code} {name} needs memory.{region}.external to be true")
-        for code, name, region, wrong in (
+        _problem(f"{code} {name} needs memory.{side}.on_bus: true")
+        for code, name, side, wrong in (
             (
                 "V-C1",
                 "icache",
-                "rom",
+                "instructions",
                 memory.has_icache and not memory.rom_external,
             ),
             (
                 "V-C2",
                 "dcache",
-                "ram",
+                "data",
                 memory.has_dcache and not memory.ram_external,
             ),
         )
