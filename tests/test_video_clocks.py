@@ -147,16 +147,23 @@ def _with_dac_clock(tmp_path: Path) -> Generated:
 def test_the_dac_clock_pin_gets_the_inverted_pixel_clock(
     tmp_path: Path,
 ) -> None:
-    """The DAC samples in the middle of the data."""
+    """The DAC samples in the middle of the data and is constrained."""
     result = _with_dac_clock(tmp_path)
     top = " ".join(_file(result, "_top.vhd").split())
     check_in("VGA_CLK <= not clk_pixel;", top)
     check_in("o_vga_blank_n => VGA_BLANK_N", top)
+    sdc = _file(result, ".sdc")
+    check_in("create_generated_clock -name VGA_CLK_pin -source", sdc)
+    check_in("-invert [get_ports VGA_CLK]", sdc)
+    data = "[get_ports {VGA_R[*] VGA_G[*] VGA_B[*] VGA_BLANK_N}]"
+    check_in(f"set_output_delay -clock VGA_CLK_pin -max 1.5 {data}", sdc)
+    check_in(f"set_output_delay -clock VGA_CLK_pin -min -2.5 {data}", sdc)
 
 
 def test_a_video_without_a_dac_clock_pin_has_no_clock_output(
     tmp_path: Path,
 ) -> None:
-    """A resistor DAC takes no clock, so the top gains nothing."""
+    """A resistor DAC takes no clock, so nothing is added."""
     result = generate(request(tmp_path, "video"))
     check_not_in("not clk_pixel", _file(result, "_top.vhd"))
+    check_not_in("set_output_delay -clock VGA", _file(result, ".sdc"))

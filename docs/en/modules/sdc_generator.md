@@ -14,12 +14,13 @@ Writes the timing constraints of a platform on a board from the clock plan, the 
 | 2 | Generated clock of the SDRAM pin and the chip I/O delays |
 | 3 | Memory read path (multicycle 2 and 1) |
 | 4 | Crossings between the `mem`, `core` and `fetch` domains, and between them and the JTAG clock |
-| 5 | RGMII Ethernet clocks: the 125 MHz `RXC` as an input clock, `GTX_CLK` as a generated clock of the PLL node, a group asynchronous to the SoC and false paths of MDC, MDIO, INT_N and RESET_N |
-| 6 | The 10 MHz `ADC_CLK_10` clock of the MAX 10 ADC, with the group asynchronous to the SoC |
-| 7 | The `CLK` clock of the MIPI camera as a 200 MHz input clock (a ceiling of 400 Mbit/s per lane), with the group asynchronous to the SoC |
-| 8 | False paths of the pins of the Wi-Fi module, which are slow and asynchronous to the core |
-| 9 | False paths of the pairs and the `hpd` of the direct TMDS HDMI output, which leave from the DDR register of the serial clock and have no timing requirement |
-| 10 | False paths of the reset, switches, keys, LEDs, displays and the pins of the NOR FLASH and the SRAM |
+| 5 | Clock of the video DAC pin and output delays of the colors and `BLANK_N` (section 4.1) |
+| 6 | RGMII Ethernet clocks: the 125 MHz `RXC` as an input clock, `GTX_CLK` as a generated clock of the PLL node, a group asynchronous to the SoC and false paths of MDC, MDIO, INT_N and RESET_N |
+| 7 | The 10 MHz `ADC_CLK_10` clock of the MAX 10 ADC, with the group asynchronous to the SoC |
+| 8 | The `CLK` clock of the MIPI camera as a 200 MHz input clock (a ceiling of 400 Mbit/s per lane), with the group asynchronous to the SoC |
+| 9 | False paths of the pins of the Wi-Fi module, which are slow and asynchronous to the core |
+| 10 | False paths of the pairs and the `hpd` of the direct TMDS HDMI output, which leave from the DDR register of the serial clock and have no timing requirement |
+| 11 | False paths of the reset, switches, keys, LEDs, displays and the pins of the NOR FLASH and the SRAM |
 
 ## 3. Crossing bound
 
@@ -33,6 +34,19 @@ which gives 10 ns for the DE0-CV at 50 MHz core and 100 MHz controller, and foll
 
 With the `pixel` output in the plan, the `.sdc` declares the pixel clock node and bounds the two crossings with the core domain by the smaller of the pixel period and the bound of section 3. `pixel_x5` is one more node, from the same PLL, and joins the pixel in the `video_clocks` set, so the two crossings with the core hold for both clocks.
 
+### 4.1. Output to a clocked DAC
+
+When the video output has the `clk` pin (the ADV7123 of the DE2-115), the `.sdc` declares a generated clock on it, inverted with respect to the pixel clock, and constrains the colors and `BLANK_N` against that clock with the setup and hold of the DAC. The maximum and minimum output delays are
+
+$$ d_{max} = t_{su} \qquad d_{min} = -t_{h} $$
+
+| Parameter | Value (ns) |
+| :--- | ---: |
+| $t_{su}$ | 1.5 |
+| $t_{h}$ | 2.5 |
+
+The calculation assumes traces of equal length for clock and data on the board. `HS` and `VS` go straight to the connector and `SYNC_N` is constant, so the three have no output delay. Without the `clk` pin (the resistor DAC of the DE0-CV and the DE10-Lite) the `.sdc` gains none of these lines.
+
 ## 5. PLL clock nodes
 
 The node name comes from the family field `pll.clock_node_pattern`, with `<instance>` and `[N]`, replaced by the PLL instance name and the output index. A family without the pattern (`altpll` still unmeasured) fails with `SdcError`.
@@ -43,7 +57,7 @@ Two PLL outputs with the same frequency and phase are the same clock, and Quartu
 
 | Test | What it checks |
 | :--- | :--- |
-| `tests/test_video_clocks.py` | The pixel clock domain, the crossings |
+| `tests/test_video_clocks.py` | The pixel clock domain, the crossings, the DAC pin clock and the output delays |
 | `tests/test_board_equivalence.py` | The generated DE0-CV `.sdc` has the constraints of the hand-written `de0-cv.sdc` |
 | `tests/test_board_generate.py` | `.sdc` of the boards with a test PLL |
 | `tests/test_top_generics_and_clocks.py` | The cast of the window tables, the floor of 6 PLIC sources, switches and keys only with a window and the node of the merged PLL clock |
