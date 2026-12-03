@@ -12,6 +12,7 @@ from typing import Any, cast
 from riscv_tools import memory_map
 from riscv_tools.app_api import project_files, yaml_doc
 from riscv_tools.app_api.auto_base import AUTO, free_base
+from riscv_tools.app_api.bank_choice import has_banks, place_banks
 from riscv_tools.app_api.derive import Derivation, derive
 from riscv_tools.app_api.envelope import ApiError, Problem, Reply
 from riscv_tools.app_api.problems import Checked, check_platform, problem
@@ -217,6 +218,7 @@ def _changed(
     before = cast("dict[str, Any]", yaml_doc.to_json(document))
     for change in request.changes:
         yaml_doc.apply_change(document, _with_address(document, change))
+    place_banks(document)
     derived: list[list[str]] = []
     if request.derive:
         target = load_target(root, str(before.get("target", "fpga")))
@@ -244,14 +246,23 @@ def _candidate(path: Path, text: str) -> Generator[Path]:
 def _write(root: Path, path: Path, new: str, found: Checked) -> list[str]:
     """Write the platform and the files that follow from it."""
     document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(new)))
+    old = yaml_doc.load(path.read_text(encoding="utf-8"))
+    switched = has_banks(document) != has_banks(
+        cast("dict[str, Any]", yaml_doc.to_json(old))
+    )
     files: dict[Path, str] = {path: new}
     if project_files.created_here(new):
         paths = project_files.requires_update(root, document, found.files)
         if paths is not None:
             files[root / PATHS_FILE] = paths
-        config = project_files.config_update(path, root.resolve(), document)
+        config = project_files.config_update(
+            path, root.resolve(), document, switched=switched
+        )
         if config is not None:
             files[path.parent / "config.yaml"] = config
+        boot = project_files.boot_memory_update(path, document, switched)
+        if boot is not None:
+            files[path.parent / project_files.BOOT_SOURCE] = boot
     for target, text in files.items():
         target.write_text(text, encoding="utf-8")
     return [

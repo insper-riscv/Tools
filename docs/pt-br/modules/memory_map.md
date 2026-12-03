@@ -113,7 +113,7 @@ O `toolchain.cxx` do projeto liga o lado do compilador (veja [`compiler`](compil
 
 ## 3. As bancas da FLASH
 
-A seção `flash` do `platform.yaml` divide a FLASH em bancas, cada uma com uma imagem no formato do [`flash_image`](flash_image.md), para a atualização de programa em campo.
+A seção `flash` do `platform.yaml` divide a FLASH em bancas, cada uma com uma imagem no formato do [`flash_image`](flash_image.md), para a atualização de programa em campo. A seção é opcional: sem `flash.banks`, o programa é ligado na FLASH inteira e o boot salta para `boot.entry`. O `platform apply` liga e desliga as bancas ([`app_api`](app_api.md)).
 
 ```yaml
 flash:
