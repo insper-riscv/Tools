@@ -12,6 +12,15 @@ Os manifestos lidos são o da própria raiz e os dos repositórios montados abai
 
 O `config_pkg.vhd` do Common-Components é o pacote padrão de constantes, e a plataforma gera outro com o mesmo nome de unidade (ver [memory_map](memory_map.md)). A lista mantém um só arquivo com esse nome, o de um repositório que não é o Common-Components, na posição em que o padrão estaria, de modo que toda unidade que o usa vem depois dele. Sem um gerado na lista, o padrão fica.
 
+## Variantes
+
+`--variant asic` troca componentes inteiros pelos do alvo ASIC antes de seguir os `requires` deles. Os componentes que dependem do trocado não mudam.
+
+| Componente | Na variante `asic` |
+| :--- | :--- |
+| `Memory/block_ram` | `Memory/block_ram_asic` |
+| `Peripherals/gpio_pads` | `Peripherals/gpio_pads_asic` |
+
 ## Recursos de placa
 
 O componente pode declarar em `needs` os tipos de recurso de placa de que depende (`block_ram`, `sdram`, `sram`, `nor`, `onchip_flash`, `serial_flash`, `vjtag`). A listagem de arquivos ignora a chave. O validador de placas percorre o mesmo fecho e une os `needs` dos componentes alcançados (ver [board_check](board_check.md)).
