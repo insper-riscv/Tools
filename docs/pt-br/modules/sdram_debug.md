@@ -76,7 +76,7 @@ O botão de reset da placa reinicia apenas o núcleo. O `HOLD` e o acumulador do
 
 ### 3.4. O protocolo `memory-v0.6`
 
-Quem usa o pacote como biblioteca pode abrir a conexão JTAG com `sdram_protocol="memory-v0.6"`, para o mestre de depuração do Memory v0.6, que não tem `INFO`. Nenhuma opção da linha de comando nem chave de configuração o seleciona; o padrão é `capabilities`, sem troca automática.
+O mestre de depuração do Memory v0.6 não tem `INFO`. A linha de comando o usa com `quartus.sdram_debug_protocol: memory-v0.6` na configuração da plataforma, e quem usa o pacote como biblioteca abre a conexão JTAG com `sdram_protocol="memory-v0.6"`. O padrão é `capabilities`, sem troca automática.
 
 | Operação | Comportamento |
 | :--- | :--- |

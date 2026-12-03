@@ -76,7 +76,7 @@ The reset button of the board restarts only the core. `HOLD` and the CRC accumul
 
 ### 3.4. The `memory-v0.6` protocol
 
-Code that uses the package as a library can open the JTAG link with `sdram_protocol="memory-v0.6"`, for the debug master of Memory v0.6, which has no `INFO`. No command-line option or configuration key selects it; the default is `capabilities`, with no automatic switch.
+The debug master of Memory v0.6 has no `INFO`. The command line uses it with `quartus.sdram_debug_protocol: memory-v0.6` in the platform configuration, and code that uses the package as a library opens the JTAG link with `sdram_protocol="memory-v0.6"`. The default is `capabilities`, with no automatic switch.
 
 | Operation | Behavior |
 | :--- | :--- |
