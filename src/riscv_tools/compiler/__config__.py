@@ -34,7 +34,6 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "isa": {
         "base": "i",  # always implied, never written in a test's header
-        "default_ext": "",  # no "// RV32_EXT:" header -> plain rv32i
         # Canonical order standard RISC-V extension letters get sorted
         # into before being appended to the base ISA string, so
         # "// RV32_EXT: A,M" and "// RV32_EXT: M,A" both normalize to
