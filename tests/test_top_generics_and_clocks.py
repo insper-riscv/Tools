@@ -66,7 +66,8 @@ def test_switches_and_keys_need_a_window_in_the_platform(
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
     check_in("has_switches => false", top)
     check_in("has_keys => false", top)
-    check_not_in("switches_width", top)
+    check_in("switches_width => 10", top)
+    check_in("keys_width => 4", top)
     check_not_in("switches_index", top)
 
 

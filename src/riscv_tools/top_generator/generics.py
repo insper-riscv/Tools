@@ -296,12 +296,14 @@ def _role_generics(spec: TopSpec) -> list[str]:
     for role in ("switches", "keys"):
         ports = _mapped_ports(spec, role)
         out.append(f"has_{role} => {str(bool(ports)).lower()}")
+        # Os pinos são ligados à porta do SoC mesmo sem o papel, então a
+        # largura vai sempre: o padrão dele é o da DE0-CV.
+        pins = role_ports(spec, role)
+        if pins:
+            out.append(f"{role}_width => {pins[0].width}")
         if ports:
-            out += [
-                f"{role}_width => {ports[0].width}",
-                f"{role}_active_low => "
-                f"{str(ports[0].active == 'low').lower()}",
-            ]
+            low = str(ports[0].active == "low").lower()
+            out.append(f"{role}_active_low => {low}")
     digits = role_ports(spec, "display")
     out += [
         f"has_display => {str(bool(digits)).lower()}",
