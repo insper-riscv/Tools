@@ -61,20 +61,43 @@ With `derive`, what follows from the changes is updated, except what the request
 | Change | Updates |
 | :--- | :--- |
 | Base or size of the RAM | The `reserved` words |
-| Base or size of the FLASH | `boot.entry` and the banks |
+| Base or size of the FLASH | `boot.entry` and the banks, when the platform has them |
+| Banks turned on or off | What section 3.1 lists |
 | Kind of the RAM | The `mem` clock and the base of `config.yaml` |
 | CLINT, PLIC, UART, CSRs or console | The interrupt extensions and the `interrupts` section |
 | Video comes or goes | `io.video` |
 | Console | The `stdio.c` of `config.yaml` |
 | Board top | The `requires` of the component in `paths.yaml` |
 
-The result is checked before writing. With an error nothing is written, and the findings are in the reply. The project files (`paths.yaml` and `config.yaml`) are only touched for platforms `new-project` created. A board platform without the `UART` peripheral is an error, since the top does not elaborate without the console UART.
+The result is checked before writing. With an error nothing is written, and the findings are in the reply. The project files (`paths.yaml`, `config.yaml` and `runtime/boot_memory.S`) are only touched for platforms `new-project` created. A board platform without the `UART` peripheral is an error, since the top does not elaborate without the console UART.
+
+### 3.1. FLASH banks A and B
+
+A platform has banks while `flash.banks` lists them, and `new-project` creates them for a board. That section is the only change a request needs to make.
+
+| Request | Operation |
+| :--- | :--- |
+| Turn off | `{"op": "delete", "path": ["flash", "banks"]}`, or the same on `["flash"]` |
+| Turn on | `{"op": "set", "path": ["flash", "banks"], "value": "auto"}` |
+
+The value `auto` becomes the banks A and B, side by side and in whole sectors, of the instruction memory as it is after all the changes. It applies even without `derive`, and a platform without a board refuses it. With `derive`, the switch updates the rest.
+
+| Item | Without banks | With banks |
+| :--- | :--- | :--- |
+| `flash` | Removed, if it only names the region | `region` and `banks` |
+| `boot.entry` | FLASH base, where the boot jumps to | FLASH base |
+| `generate.bank_specs` and `generate.banks_h` | Removed | One specs file per bank and the header, beside `generate.specs` |
+| `config.yaml` | No `flash_image`, with the specs file that uses the whole FLASH | `flash_image` on bank A, with its specs file |
+| `runtime/boot_memory.S` | Does not include the banks header | Includes the banks header |
+
+Bank files already generated stay on disk when the banks go. Nothing includes or checks them, and the next generation with banks rewrites them.
 
 ## 4. Tests
 
 | Test | What it checks |
 | :--- | :--- |
 | `tests/test_app_api.py` | Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
+| `tests/test_bank_choice.py` | Banks turned off and on again in a created project, with the map generated and checked, the FLASH size changing and the leftover files |
 
 ---
 

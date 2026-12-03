@@ -9,6 +9,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, cast
 
+from riscv_tools.app_api.bank_choice import (
+    entry_address,
+    generated_entries,
+    has_banks,
+)
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
 from riscv_tools.memory_map import evaluate
 from riscv_tools.new_project.layout import (
@@ -118,7 +123,7 @@ def _flash(change: Derivation) -> None:
     document = change.after
     if "boot" in document and not change.wrote("boot"):
         change.put(f"0x{base:08X}", "boot", "entry")
-    if "flash" not in document or change.wrote("flash"):
+    if not has_banks(document) or change.wrote("flash"):
         return
     segment = _segment(document, "instructions")
     sector = int(segment.get("sector_bytes", _SECTOR))
@@ -127,7 +132,7 @@ def _flash(change: Derivation) -> None:
 
 def _banks(change: Derivation, banks: tuple[Bank, ...]) -> None:
     """Move the listed banks in place, keeping their layout."""
-    listed: Any = change.document["flash"].get("banks") or []
+    listed: Any = change.document["flash"]["banks"]
     wanted = {bank.name: bank for bank in banks}
     for entry in listed:
         bank = wanted.get(str(entry.get("name")))
@@ -135,6 +140,53 @@ def _banks(change: Derivation, banks: tuple[Bank, ...]) -> None:
             entry["base"] = to_yaml(f"0x{bank.base:08X}")
             entry["size"] = to_yaml(size_text(bank.size))
     change.derived.append(["flash", "banks"])
+
+
+def _empty_flash(change: Derivation) -> None:
+    """Drop a `flash` section that only names a region."""
+    section: dict[str, Any] = change.after.get("flash") or {}
+    only_region = set(section) <= {"region", "banks"}
+    if only_region and not change.wrote("flash", "region"):
+        change.drop("flash")
+
+
+def _bank_files(change: Derivation, banks: bool) -> None:
+    """Add or remove the files of the banks in `generate`."""
+    if change.wrote("generate"):
+        return
+    if not banks:
+        change.drop("generate", "bank_specs")
+        change.drop("generate", "banks_h")
+        return
+    generate: dict[str, Any] = change.after.get("generate") or {}
+    if "specs" not in generate:
+        return
+    section: Any = change.document["generate"]
+    entries = generated_entries(generate["specs"])
+    # Logo depois de `specs`, onde o `new-project` os escreve.
+    for offset, (key, value) in enumerate(entries.items(), start=1):
+        section.pop(key, None)
+        section.insert(list(section).index("specs") + offset, key, value)
+        change.derived.append(["generate", key])
+
+
+def _bank_switch(change: Derivation) -> None:
+    """Follow the banks of the FLASH when they turn on or off.
+
+    Without banks the boot jumps to `boot.entry`, which is the base of
+    the FLASH; with them the same address is kept.
+    """
+    banks = has_banks(change.after)
+    if banks == has_banks(change.before):
+        return
+    if not banks:
+        _empty_flash(change)
+    boot: dict[str, Any] = change.after.get("boot") or {}
+    if boot and not change.wrote("boot"):
+        entry = entry_address(change.after)
+        if boot.get("entry") != entry:
+            change.put(entry, "boot", "entry")
+    _bank_files(change, banks)
 
 
 def _mem_clock(change: Derivation) -> None:
@@ -274,6 +326,7 @@ def _video(change: Derivation) -> None:
 _STEPS: tuple[Callable[[Derivation], None], ...] = (
     _reserved,
     _flash,
+    _bank_switch,
     _mem_clock,
     _interrupts,
     _video,

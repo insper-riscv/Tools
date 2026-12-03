@@ -113,7 +113,7 @@ The project's `toolchain.cxx` turns on the compiler side (see [`compiler`](compi
 
 ## 3. The FLASH banks
 
-The `flash` section of the `platform.yaml` splits the FLASH into banks, each holding an image in the format of [`flash_image`](flash_image.md), for the program update in the field.
+The `flash` section of the `platform.yaml` splits the FLASH into banks, each holding an image in the format of [`flash_image`](flash_image.md), for the program update in the field. The section is optional: without `flash.banks`, the program is linked in the whole FLASH and the boot jumps to `boot.entry`. `platform apply` turns the banks on and off ([`app_api`](app_api.md)).
 
 ```yaml
 flash:

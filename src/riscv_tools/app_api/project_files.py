@@ -1,8 +1,9 @@
 """The files `new-project` wrote beside a platform, kept up to date.
 
 Only a platform `new-project` created is touched: the `requires` of its
-board component in `paths.yaml`, and the base and the `stdio` of its
-`config.yaml`.
+board component in `paths.yaml`, the base, the `stdio` and the FLASH
+bank of its `config.yaml`, and the header of the banks in its
+`boot_memory.S`.
 """
 
 from collections.abc import Mapping
@@ -12,6 +13,11 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools.app_api import yaml_doc
+from riscv_tools.app_api.bank_choice import (
+    follow_boot_memory,
+    follow_config,
+    has_banks,
+)
 from riscv_tools.new_project.asic_design import section
 from riscv_tools.new_project.build import SOC
 from riscv_tools.new_project.config_text import (
@@ -29,6 +35,7 @@ from riscv_tools.new_project.spec import ASIC, SIMULATION
 from riscv_tools.new_project.target_data import load_target
 
 _BOARD = "_board"
+BOOT_SOURCE = "runtime/boot_memory.S"
 
 
 def created_here(text: str) -> bool:
@@ -131,8 +138,42 @@ def _clock_env(config: Any, document: dict[str, Any]) -> None:
     config["sim"] = sim
 
 
+def boot_memory_update(
+    platform: Path, document: dict[str, Any], switched: bool
+) -> str | None:
+    """Work out the new `boot_memory.S` when the banks turn on or off.
+
+    Parameters
+    ----------
+    platform : Path
+        The platform file.
+    document : dict of {str: Any}
+        The platform, as JSON.
+    switched : bool
+        Whether the banks just turned on or off.
+
+    Returns
+    -------
+    str or None
+        The new text, None when there is no `boot_memory.S` of
+        `new-project` or nothing has to change.
+    """
+    path = platform.parent / BOOT_SOURCE
+    if not switched or not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    if not created_here(text):
+        return None
+    new = follow_boot_memory(text, has_banks(document))
+    return None if new == text else new
+
+
 def config_update(
-    platform: Path, root: Path, document: dict[str, Any]
+    platform: Path,
+    root: Path,
+    document: dict[str, Any],
+    *,
+    switched: bool = False,
 ) -> str | None:
     """Work out the new `config.yaml` of a platform.
 
@@ -144,6 +185,8 @@ def config_update(
         The workspace root.
     document : dict of {str: Any}
         The platform, as JSON.
+    switched : bool, optional
+        Whether the banks of the FLASH just turned on or off.
 
     Returns
     -------
@@ -171,6 +214,8 @@ def config_update(
         folder = platform.parent.relative_to(root).as_posix()
         up = "../" * (folder.count("/") + 1)
         config["extends"] = f"{up}{base_config(_ram_kind(document))}"
+    if switched:
+        follow_config(config, document)
     if yaml_doc.to_json(config) == before:
         return None
     return yaml_doc.dump(config)
