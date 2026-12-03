@@ -80,8 +80,8 @@ def add_new_project_command(sub: Any) -> None:
         "--target",
         choices=TARGETS,
         default="fpga",
-        help="What the project is for (default: fpga; a simulation has no "
-        "board; asic is not available yet)",
+        help="What the project is for (default: fpga; simulation and asic "
+        "have no board)",
     )
     p.add_argument(
         "--console",

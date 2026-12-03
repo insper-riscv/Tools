@@ -17,6 +17,10 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         # sources, in dependency order, in place of vhdl_sources (e.g.
         # [Project/x_map, Platform/modular_sim_top]).
         "targets": [],
+        # Variant of the components of `targets` (`asic` swaps the
+        # memories and the pins for the ones made of macros); empty
+        # takes them as listed.
+        "variant": "",
         # The project's own cocotb test module (e.g.
         # "sim.test_c_program"); it knows the DUT's actual signal
         # hierarchy (ROM/RAM memory array handles, clk/rst names), which

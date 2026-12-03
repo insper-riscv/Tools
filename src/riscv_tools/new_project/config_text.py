@@ -15,11 +15,16 @@ from riscv_tools.new_project.platform_text import (
     SDRAM,
     Layout,
 )
+from riscv_tools.new_project.spec import ASIC
+from riscv_tools.top_generator.asic import entity_name
 
 BOOT_CORE = "Platform/src/boot/boot_core.S"
 RUNTIME = "Platform/runtime"
 SIM_CONFIG = "Platform/config/simulation.yaml"
 SIM_TOP = "Platform/modular_sim_top"
+ASIC_CONFIG = "Platform/config/asic.yaml"
+# Os modelos das macros, que só a simulação analisa.
+ASIC_MODELS = ("Memory/asic_macro_models", "Peripherals/asic_pad_models")
 _UP = "../../../.."
 
 
@@ -95,6 +100,83 @@ def simulation_config_text(
         "sim:\n"
         f"  targets: [{', '.join(sim_targets(layout))}]\n"
         + (f"  parameters:\n{turned}" if turned else "")
+    )
+
+
+def asic_clock_env(
+    clocks: dict[str, tuple[float, int]],
+) -> dict[str, str]:
+    """Give the clock settings of the simulation of an ASIC top.
+
+    Parameters
+    ----------
+    clocks : dict of {str: tuple of (float, int)}
+        Frequency in MHz and phase in picoseconds of `core` and
+        `fetch`.
+
+    Returns
+    -------
+    dict of {str: str}
+        The period and how long after the fetch clock the core clock
+        starts, in nanoseconds.
+    """
+    mhz, fetch_ps = clocks["fetch"]
+    period = 1000 / mhz
+    delay = ((clocks["core"][1] - fetch_ps) / 1000) % period
+    return {
+        "SIM_CLOCK_PERIOD_NS": f"{period:g}",
+        "SIM_DELAYED_CLOCK_NS": f"{delay:g}",
+    }
+
+
+def asic_sim_targets(layout: Layout) -> tuple[str, ...]:
+    """List the components a simulation of an ASIC top analyzes."""
+    own = f"{REPOSITORY}/{snake(layout.slug)}"
+    return (*ASIC_MODELS, f"{own}_map", f"{own}_asic")
+
+
+def asic_config_text(
+    layout: Layout, console: str, clocks: dict[str, tuple[float, int]]
+) -> str:
+    """Write the `config.yaml` of an ASIC platform.
+
+    Parameters
+    ----------
+    layout : Layout
+        Where the platform lives.
+    console : str
+        `pinos`.
+    clocks : dict of {str: tuple of (float, int)}
+        Frequency and phase of `core` and `fetch`.
+
+    Returns
+    -------
+    str
+        The file.
+    """
+    folder = layout.folder
+    up = "../" * (folder.count("/") + 1)
+    sources = "".join(f"    - {path}\n" for path in runtime_sources(console))
+    env = "".join(
+        f'    {name}: "{value}"\n'
+        for name, value in asic_clock_env(clocks).items()
+    )
+    return (
+        f"# Configuração da plataforma {layout.slug}, {CREATED_MARK}.\n"
+        f"extends: {up}{ASIC_CONFIG}\n\n"
+        "toolchain:\n"
+        f"  specs: {folder}/runtime/rv32im-fpga.specs\n"
+        "memory_map: platform.yaml\n"
+        "paths:\n"
+        f"  sources:\n{sources}"
+        f"  include_dir: {folder}/runtime\n"
+        f"  boot_memory: {folder}/runtime/boot_memory.S\n"
+        f"  boot_memory_linker_script: {folder}/runtime/boot_memory.ld\n"
+        "sim:\n"
+        f"  toplevel: {entity_name(layout.slug)}\n"
+        f"  targets: [{', '.join(asic_sim_targets(layout))}]\n"
+        f"  variant: {ASIC}\n"
+        f"  env:\n{env}"
     )
 
 

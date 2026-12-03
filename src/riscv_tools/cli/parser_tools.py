@@ -22,6 +22,7 @@ from riscv_tools.cli.vhdl_style_cmd import (
     cmd_vsg_config,
     cmd_vsg_rules,
 )
+from riscv_tools.sources import VARIANTS
 from riscv_tools.tree_check import KINDS
 
 _DEFAULT_NPATHS = 30
@@ -223,6 +224,12 @@ def add_tool_commands(sub: Any) -> None:
         nargs="+",
         help="Component to build, as <repository>/<component>; a bare "
         "name is a component of the repository at --root",
+    )
+    p.add_argument(
+        "--variant",
+        choices=list(VARIANTS),
+        help="Swap the components the variant replaces (asic: memories "
+        "and pins made of macros)",
     )
 
     p = add_command(

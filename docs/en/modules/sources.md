@@ -12,6 +12,15 @@ The manifests read are the one of the root itself and the ones of the repositori
 
 The `config_pkg.vhd` of the Common-Components is the default package of constants, and the platform generates another with the same unit name (see [memory_map](memory_map.md)). The list keeps a single file with that name, the one from a repository that is not the Common-Components, at the position where the default would be, so every unit that uses it comes after it. With no generated one in the list the default stays.
 
+## Variants
+
+`--variant asic` replaces whole components with the ones of the ASIC target before following their `requires`. The components that depend on the replaced one do not change.
+
+| Component | In the `asic` variant |
+| :--- | :--- |
+| `Memory/block_ram` | `Memory/block_ram_asic` |
+| `Peripherals/gpio_pads` | `Peripherals/gpio_pads_asic` |
+
 ## Board resources
 
 A component may declare in `needs` the board resource types it depends on (`block_ram`, `sdram`, `sram`, `nor`, `onchip_flash`, `serial_flash`, `vjtag`). The file listing ignores the key. The board validator walks the same closure and unites the `needs` of the components it reaches (see [board_check](board_check.md)).

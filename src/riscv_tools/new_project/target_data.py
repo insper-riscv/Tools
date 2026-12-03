@@ -15,6 +15,8 @@ from riscv_tools.new_project.data_file import Node, read_data
 from riscv_tools.new_project.spec import parse_size
 
 TARGETS_FOLDER = "targets"
+# O nome do arquivo de um alvo quando não é o do próprio alvo.
+TARGET_FILES = {"asic": "asic-generic"}
 BOARD_FILE = "defaults.yaml"
 MEMORY_KINDS = ("emulated", "sdram")
 SIM_KIND = "onchip"
@@ -57,6 +59,9 @@ class PeripheralDefault:
     parameter : str
         The generic of the simulation top that turns it on; empty for
         none.
+    width : int
+        Pins (or digits) of the role on a target without a board; 0 for
+        a block without pins.
     """
 
     key: str
@@ -66,6 +71,7 @@ class PeripheralDefault:
     copy: int = 0
     output: str = ""
     parameter: str = ""
+    width: int = 0
 
 
 @dataclass(frozen=True)
@@ -231,9 +237,20 @@ def _peripheral(node: Node) -> PeripheralDefault:
         if key in node.values
     }
     copy = node.number("copy") if "copy" in node.values else 0
+    width = node.number("width") if "width" in node.values else 0
     return PeripheralDefault(
-        node.text("key"), node.mapping("block"), copy=copy, **optional
+        node.text("key"),
+        node.mapping("block"),
+        copy=copy,
+        width=width,
+        **optional,
     )
+
+
+def target_file(workspace: Path, target: str) -> Path:
+    """Give the file of the `Platform` with the defaults of a target."""
+    name = TARGET_FILES.get(target, target)
+    return workspace / PLATFORM_FOLDER / TARGETS_FOLDER / f"{name}.yaml"
 
 
 def load_target(workspace: Path, target: str) -> Target:
@@ -244,7 +261,7 @@ def load_target(workspace: Path, target: str) -> Target:
     workspace : Path
         Root of the workspace.
     target : str
-        `fpga` or `simulation`.
+        `fpga`, `simulation` or `asic`.
 
     Returns
     -------
@@ -256,8 +273,7 @@ def load_target(workspace: Path, target: str) -> Target:
     ValueError
         If the file is missing or lacks a field.
     """
-    path = workspace / PLATFORM_FOLDER / TARGETS_FOLDER / f"{target}.yaml"
-    data = read_data(path)
+    data = read_data(target_file(workspace, target))
     core = data.node("core")
     cache = data.node("cache")
     interrupts = data.node("interrupts")

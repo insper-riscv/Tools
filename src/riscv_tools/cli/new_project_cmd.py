@@ -37,7 +37,7 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
         If the name or the board is missing, or a size or a cache is
         malformed.
     """
-    needs_board = args.target != "simulation"
+    needs_board = args.target == "fpga"
     if args.project_title is None or (
         needs_board and args.project_board is None
     ):

@@ -11,7 +11,9 @@ from riscv_tools.app_api.envelope import Problem
 from riscv_tools.board_generate.core import GenerateRequest, generate
 from riscv_tools.board_schema import Catalog
 from riscv_tools.memory_map.core import peripheral_list
-from riscv_tools.new_project.spec import SIMULATION
+from riscv_tools.new_project.asic_design import load_design
+from riscv_tools.new_project.spec import ASIC, SIMULATION
+from riscv_tools.top_generator.asic import render_asic_top
 
 _CODE = re.compile(r"^(?:ERROR \w+: )?([VG]-?[A-Z]?\d+)\b")
 _PERIPHERAL = re.compile(r"\bperipheral (\w+)")
@@ -66,7 +68,8 @@ def problem(message: str, severity: str = "error", code: str = "") -> Problem:
 
 def _console_problems(loaded: Mapping[str, Any]) -> list[Problem]:
     """Check that a project platform has the UART of its console."""
-    if not loaded.get("boards") and loaded.get("target") != SIMULATION:
+    boardless = (SIMULATION, ASIC)
+    if not loaded.get("boards") and loaded.get("target") not in boardless:
         return []
     names = {str(item["name"]) for item in peripheral_list(dict(loaded))}
     if "UART" in names:
@@ -96,10 +99,15 @@ def _map_problems(platform: Path, root: Path) -> list[Problem]:
 def _render(platform: Path, root: Path) -> Checked:
     """Render the map files and the board project, in memory.
 
-    A simulation has no board project.
+    A simulation has no board project, and an ASIC platform has only
+    its top, rendered to find what it refuses.
     """
     memory_map.render_all(platform, root)
-    if memory_map.load_platform(platform).get("target") == SIMULATION:
+    target = memory_map.load_platform(platform).get("target")
+    if target == SIMULATION:
+        return Checked(())
+    if target == ASIC:
+        render_asic_top(load_design(root, platform).top)
         return Checked(())
     catalog = Catalog.for_root(root)
     done = generate(

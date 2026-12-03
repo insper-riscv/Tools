@@ -24,6 +24,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 | `platform show --platform ARQUIVO` | O documento da plataforma, a revisão e o que ela resolve |
 | `platform check --platform ARQUIVO` | Mapa, regras da placa e topo gerado em memória |
 | `platform apply --platform ARQUIVO --changes ARQUIVO [--dry-run] [--generate]` | Muda a plataforma mantendo os comentários |
+| `asic generate\|check --platform ARQUIVO` | Os arquivos e a conferência da netlist de uma plataforma ASIC ([asic.md](asic.md)) |
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
 
