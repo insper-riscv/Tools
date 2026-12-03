@@ -39,8 +39,29 @@ def _run(args: argparse.Namespace, root: Path, plan: Any) -> None:
     calibration.run_all(plan, settings, only)
 
 
+def _require(args: argparse.Namespace, *options: str) -> None:
+    """Refuse an action that lacks one of its file options.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments: uses args.action and each option.
+    *options : str
+        Names of the options the action needs.
+
+    Raises
+    ------
+    ValueError
+        If one of them was not given.
+    """
+    for option in options:
+        if getattr(args, option) is None:
+            raise ValueError(f"{args.action} needs --{option}")
+
+
 def _fit(args: argparse.Namespace, root: Path, plan: Any) -> None:
     """Write the table of the family (`calibrate fit`)."""
+    _require(args, "table")
     records = calibration.load_records(root / args.raw)
     content = calibration.fit_table(plan, records)
     calibration.write_table(content, root / args.table)
@@ -53,6 +74,7 @@ def _fit(args: argparse.Namespace, root: Path, plan: Any) -> None:
 
 def _verify(args: argparse.Namespace, root: Path, plan: Any) -> None:
     """Compare the table with another device (`calibrate verify`)."""
+    _require(args, "table", "output")
     table = fit_estimate.load_table(
         root / args.table, fit_estimate.DEFAULT_VOCABULARY
     )
