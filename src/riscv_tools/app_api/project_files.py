@@ -12,8 +12,10 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools.app_api import yaml_doc
+from riscv_tools.new_project.asic_design import section
 from riscv_tools.new_project.build import SOC
 from riscv_tools.new_project.config_text import (
+    asic_clock_env,
     base_config,
     runtime_sources,
 )
@@ -23,7 +25,7 @@ from riscv_tools.new_project.platform_text import (
 )
 from riscv_tools.new_project.register import PATHS_FILE, replace_requires
 from riscv_tools.new_project.requires import top_requires
-from riscv_tools.new_project.spec import SIMULATION
+from riscv_tools.new_project.spec import ASIC, SIMULATION
 from riscv_tools.new_project.target_data import load_target
 
 _BOARD = "_board"
@@ -112,6 +114,23 @@ def _parameters(config: Any, root: Path, document: dict[str, Any]) -> None:
     config["sim"] = sim
 
 
+def _clock_env(config: Any, document: dict[str, Any]) -> None:
+    """Follow the clocks of an ASIC platform in its simulation."""
+    clocks = section(document, "clocks")
+    wanted = {
+        role: (
+            float(section(clocks, role).get("mhz", 0)),
+            int(section(clocks, role).get("phase_ps", 0)),
+        )
+        for role in ("core", "fetch")
+    }
+    sim: Any = config.get("sim") or {}
+    env: Any = sim.get("env") or yaml_doc.to_yaml({})
+    env.update(asic_clock_env(wanted))
+    sim["env"] = env
+    config["sim"] = sim
+
+
 def config_update(
     platform: Path, root: Path, document: dict[str, Any]
 ) -> str | None:
@@ -146,6 +165,8 @@ def config_update(
     config["paths"] = paths
     if document.get("target") == SIMULATION:
         _parameters(config, root, document)
+    elif document.get("target") == ASIC:
+        _clock_env(config, document)
     else:
         folder = platform.parent.relative_to(root).as_posix()
         up = "../" * (folder.count("/") + 1)

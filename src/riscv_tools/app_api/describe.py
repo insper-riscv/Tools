@@ -25,6 +25,7 @@ from riscv_tools.new_project.target_data import (
     Target,
     load_board_defaults,
     load_target,
+    target_file,
 )
 
 _ROM_MULTIPLE = project_spec.SECTOR_BYTES * project_spec.BANK_COUNT
@@ -251,9 +252,9 @@ def _kinds() -> list[dict[str, Any]]:
     ]
 
 
-def _simulation(workspace: Path) -> dict[str, Any]:
-    """Describe what a simulated project starts with and can have."""
-    target = load_target(workspace, project_spec.SIMULATION)
+def _boardless(workspace: Path, name: str) -> dict[str, Any]:
+    """Describe what a project without a board starts with and has."""
+    target = load_target(workspace, name)
     memories = target.memories
     return {
         "defaults": {
@@ -278,17 +279,18 @@ def _simulation(workspace: Path) -> dict[str, Any]:
 def _targets(workspace: Path) -> list[dict[str, Any]]:
     """List the targets of a project.
 
-    The simulation is available when the `Platform` has its file.
+    A target without a board is available when the `Platform` has its
+    file.
     """
-    simulation = workspace / PLATFORM_FOLDER / "targets/simulation.yaml"
     found: list[dict[str, Any]] = []
     for name in project_spec.TARGETS:
         available = name in project_spec.AVAILABLE_TARGETS
-        entry: dict[str, Any] = {"name": name, "needs_board": name == "fpga"}
-        if name == project_spec.SIMULATION:
-            available = available and simulation.is_file()
+        needs_board = name == project_spec.FPGA
+        entry: dict[str, Any] = {"name": name, "needs_board": needs_board}
+        if not needs_board:
+            available = available and target_file(workspace, name).is_file()
             if available:
-                entry |= _simulation(workspace)
+                entry |= _boardless(workspace, name)
         found.append({**entry, "available": available})
     return found
 

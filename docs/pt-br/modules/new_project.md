@@ -21,7 +21,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `--spec` | Documento JSON com as escolhas (`-` lê a entrada padrão), no lugar das opções; a resposta também é JSON ([app_api.md](app_api.md)) |
 | `--base` | Copia a base local de `base fetch` no lugar de baixar |
 | `--board` | Placa do catálogo; uma placa desconhecida é recusada com a lista das conhecidas |
-| `--target` | Alvo do projeto, `fpga` (padrão) ou `simulation` (seção 7); `asic` é recusado |
+| `--target` | Alvo do projeto, `fpga` (padrão), `simulation` (seção 7) ou `asic` (seção 8) |
 | `--software`, `--no-software` | Escreve ou não o que compila programas em C (padrão `--software`) |
 | `--console` | Console dos programas, `jtag` ou `pinos` (a UART em dois pinos, só nas placas que a declaram em `console.uart`); sem a opção vale o do alvo |
 | `--profile` | Perfil do núcleo; sem a opção entram `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` e `Zicond`. `Zifencei` entra em qualquer perfil, porque a memória de instruções fica no barramento |
@@ -114,7 +114,24 @@ A base de configuração traz a toolchain, `isa`, `paths` (`sources` só com o `
 
 Um programa em `tests/c/<nome>/src.c` roda com `compile --emit hex` seguido de `sim`, e com `compile --emit mif` seguido de `spike-run`. A `Platform` precisa ter `targets/simulation.yaml`, `config/simulation.yaml`, o componente `modular_sim_top` e a pasta `testbench/`.
 
-## 8. Testes
+## 8. Projeto ASIC
+
+`--target asic` cria um projeto sem placa para o alvo de [asic.md](asic.md).
+
+| Parte | Projeto ASIC |
+| :--- | :--- |
+| Pasta | `src/asic/<nome>` |
+| Padrões | `targets/asic-generic.yaml` da `Platform` |
+| Memórias | No núcleo, sem cache; a BOOT_MEMORY e a FLASH em ROM de máscara, a RAM em SRAM |
+| Console | `pinos` |
+| Periféricos | Só os de dentro do SoC; a seção `asic` da plataforma guarda a quantidade de pinos de chaves, botões e dígitos |
+| Relógios | `clocks.core` e `clocks.fetch`, de mesma frequência e fases diferentes, entram por pinos |
+| `paths.yaml` | O componente do mapa e o `<nome>_asic`, com o topo |
+| `config.yaml` | Estende `config/asic.yaml`, com `sim.variant` `asic` e os modelos das macros em `sim.targets` |
+
+Um programa em `tests/c/<nome>/src.c` roda no topo com `compile --emit mif` seguido de `sim`. A UART transmite a 115200 baud com o núcleo a 50 MHz, porque o divisor é fixo em hardware.
+
+## 9. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |

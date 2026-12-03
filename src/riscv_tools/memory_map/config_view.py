@@ -112,8 +112,11 @@ def _parameters(
         The address widths and the generics of the memories and caches
         (see `memory.parameters`). The base and the extensions are not
         generics of the top: they reach the core through the
-        `config_pkg` (see `_config_pkg`).
+        `config_pkg`. Empty for an ASIC platform, whose top takes
+        every size from the package of the map.
     """
+    if platform.get("target") == "asic":
+        return {}
     words = {
         "boot_memory": memory["boot_memory_words"],
         "rom": memory["rom_words"],

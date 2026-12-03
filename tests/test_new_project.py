@@ -116,7 +116,7 @@ def test_the_choices_are_checked_against_the_catalog() -> None:
         ({"title": "a/b"}, "character"),
         ({"board": "other"}, "de0-cv"),
         ({"profile": "rv32x"}, "unknown profile"),
-        ({"target": "asic"}, "not available yet"),
+        ({"target": "asic"}, "no board"),
         ({"target": "simulation"}, "no board"),
         ({"rom_bytes": 12288}, "multiple of 8192"),
         ({"ram_bytes": 1000}, "multiple of 4096"),

@@ -12,6 +12,11 @@ default package of constants) and the one the platform generates. The
 list keeps one file for each such name, the generated one, in the place
 where the default would have been analyzed, so every unit that uses the
 package still comes after it.
+
+A variant swaps whole components for the ones of a target that cannot
+use the default: the `asic` variant takes the memories and the I/O pins
+made of macros in place of the ones made of FPGA or behavioural code.
+The components that require the swapped one do not change.
 """
 
 import os
@@ -29,6 +34,14 @@ from riscv_tools.tree_check.manifest import (
 # componentes comuns, e o repositório que traz o padrão.
 SWAPPABLE = frozenset({"config_pkg.vhd"})
 DEFAULT_REPOSITORY = "Common-Components"
+# Para cada variante, o componente que entra no lugar de outro do mesmo
+# repositório.
+VARIANTS: dict[str, dict[tuple[str, str], str]] = {
+    "asic": {
+        ("Memory", "block_ram"): "block_ram_asic",
+        ("Peripherals", "gpio_pads"): "gpio_pads_asic",
+    },
+}
 
 
 class SourcesError(ValueError):
@@ -146,7 +159,10 @@ class _Walk:
     """The depth-first walk over the components of the manifests."""
 
     def __init__(
-        self, repositories: dict[str, tuple[Path, Provides]], root: Path
+        self,
+        repositories: dict[str, tuple[Path, Provides]],
+        root: Path,
+        swaps: dict[tuple[str, str], str],
     ) -> None:
         """Start a walk with nothing visited.
 
@@ -156,7 +172,10 @@ class _Walk:
             The folder and the manifest of each repository.
         root : Path
             The workspace root, which the paths are relative to.
+        swaps : dict of tuple of (str, str) to str
+            The components the variant replaces.
         """
+        self.swaps = swaps
         self.repositories = repositories
         self.root = root
         self.result: list[str] = []
@@ -208,6 +227,7 @@ class _Walk:
         SourcesError
             If the component is missing or part of a cycle.
         """
+        component = self.swaps.get((repository, component), component)
         key = (repository, component)
         if key in self.done:
             return
@@ -225,7 +245,18 @@ class _Walk:
             self._add(relative.as_posix(), repository)
 
 
-def _walked(root: Path, targets: list[str]) -> _Walk:
+def _swaps(variant: str) -> dict[tuple[str, str], str]:
+    """Give the replacements of a variant; none for an empty one."""
+    if not variant:
+        return {}
+    if variant not in VARIANTS:
+        raise SourcesError(
+            f"unknown variant {variant!r}; known: {', '.join(VARIANTS)}"
+        )
+    return VARIANTS[variant]
+
+
+def _walked(root: Path, targets: list[str], variant: str = "") -> _Walk:
     """Walk the components of the targets, dependencies first.
 
     Parameters
@@ -251,13 +282,15 @@ def _walked(root: Path, targets: list[str]) -> _Walk:
     if not repositories:
         raise SourcesError(f"no provides manifest found under {root}")
     own = next(iter(repositories))
-    walk = _Walk(repositories, root)
+    walk = _Walk(repositories, root, _swaps(variant))
     for target in targets:
         walk.visit(*_split(target, own))
     return walk
 
 
-def ordered_sources(root: Path, targets: list[str]) -> list[str]:
+def ordered_sources(
+    root: Path, targets: list[str], variant: str = ""
+) -> list[str]:
     """List the files of the targets, dependencies first.
 
     Parameters
@@ -267,6 +300,8 @@ def ordered_sources(root: Path, targets: list[str]) -> list[str]:
     targets : list of str
         Components as `<repository>/<component>`; a bare name means the
         repository of the root.
+    variant : str, optional
+        A key of `VARIANTS`; empty takes the components as listed.
 
     Returns
     -------
@@ -276,9 +311,10 @@ def ordered_sources(root: Path, targets: list[str]) -> list[str]:
     Raises
     ------
     SourcesError
-        If a repository or component is not found or a cycle is met.
+        If a repository or component is not found, a cycle is met or
+        the variant is unknown.
     """
-    return _walked(root, targets).result
+    return _walked(root, targets, variant).result
 
 
 def closure_needs(root: Path, targets: list[str]) -> list[str]:

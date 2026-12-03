@@ -4,6 +4,7 @@ import argparse
 
 from riscv_tools.board.runtime import set_override as set_board_override
 from riscv_tools.cli.parser_app import add_app_commands
+from riscv_tools.cli.parser_asic import add_asic_commands
 from riscv_tools.cli.parser_board import add_board_commands
 from riscv_tools.cli.parser_board_group import add_board_group
 from riscv_tools.cli.parser_board_id import add_board_id_commands
@@ -23,6 +24,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
     {
         "board",
         "vhdl-sort",
+        "asic",
         "check-boards",
         "check-memory-map",
         "check-boot-size",
@@ -55,7 +57,7 @@ Every subcommand takes --config, pointing at the CONSUMING project's
 own config.yaml (memory map, Quartus project paths, toolchain, etc.),
 except `vhdl-sort`, `check-memory-map`, `check-boot-size`,
 `generate-memory-map`, `generate-config-pkg`, `check-paths`,
-`check-boards`, `check-tree`, `sources`, `platform` and `flash-image`
+`check-boards`, `check-tree`, `sources`, `platform`, `asic` and `flash-image`
 (except `send`), which read only files and need no project config at
 all.
 """
@@ -143,6 +145,7 @@ def main() -> None:
     add_ipxact_commands(sub)
     add_new_project_command(sub)
     add_app_commands(sub)
+    add_asic_commands(sub)
     add_project_command(sub)
 
     args = parser.parse_args()

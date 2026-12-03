@@ -21,7 +21,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `--spec` | JSON document with the choices (`-` reads stdin), in place of the options; the answer is JSON too ([app_api.md](app_api.md)) |
 | `--base` | Copies the local base of `base fetch` instead of downloading |
 | `--board` | Board of the catalog; an unknown board is refused with the list of known ones |
-| `--target` | What the project is for, `fpga` (default) or `simulation` (section 7); `asic` is refused |
+| `--target` | What the project is for, `fpga` (default), `simulation` (section 7) or `asic` (section 8) |
 | `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |
 | `--console` | Console of the programs, `jtag` or `pinos` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
 | `--profile` | Profile of the core; without it the core gets `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. `Zifencei` joins any profile, since the instruction memory is on the bus |
@@ -114,7 +114,24 @@ The configuration base brings the toolchain, `isa`, `paths` (`sources` with the 
 
 A program in `tests/c/<name>/src.c` runs with `compile --emit hex` followed by `sim`, and with `compile --emit mif` followed by `spike-run`. The `Platform` needs `targets/simulation.yaml`, `config/simulation.yaml`, the `modular_sim_top` component and the `testbench/` folder.
 
-## 8. Tests
+## 8. ASIC project
+
+`--target asic` creates a project without a board for the target of [asic.md](asic.md).
+
+| Part | ASIC project |
+| :--- | :--- |
+| Folder | `src/asic/<name>` |
+| Defaults | `targets/asic-generic.yaml` of the `Platform` |
+| Memories | In the core, without caches; the BOOT_MEMORY and the FLASH in mask ROM, the RAM in SRAM |
+| Console | `pinos` |
+| Peripherals | Only the ones inside the SoC; the `asic` section of the platform holds the number of switch and key pins and of digits |
+| Clocks | `clocks.core` and `clocks.fetch`, of the same frequency and different phases, come in on pins |
+| `paths.yaml` | The map component and `<name>_asic`, with the top |
+| `config.yaml` | Extends `config/asic.yaml`, with `sim.variant` `asic` and the models of the macros in `sim.targets` |
+
+A program in `tests/c/<name>/src.c` runs on the top with `compile --emit mif` followed by `sim`. The UART transmits at 115200 baud with the core at 50 MHz, because the divisor is fixed in hardware.
+
+## 9. Tests
 
 | Test | What it checks |
 | :--- | :--- |

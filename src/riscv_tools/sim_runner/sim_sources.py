@@ -19,8 +19,8 @@ def sim_sources(sim_cfg: dict[str, Any], root: Path) -> list[str]:
     Returns
     -------
     list of str
-        The closure of `sim.targets` when it has any, else
-        `sim.vhdl_sources` as written.
+        The closure of `sim.targets` when it has any, in the variant
+        of `sim.variant`, else `sim.vhdl_sources` as written.
 
     Raises
     ------
@@ -30,5 +30,5 @@ def sim_sources(sim_cfg: dict[str, Any], root: Path) -> list[str]:
     listed: list[Any] = sim_cfg.get("targets") or []
     targets = [str(name) for name in listed]
     if targets:
-        return ordered_sources(root, targets)
+        return ordered_sources(root, targets, str(sim_cfg.get("variant", "")))
     return [str(path) for path in sim_cfg["vhdl_sources"]]

@@ -10,8 +10,10 @@ SECTOR_BYTES = 4096
 BANK_COUNT = 2
 TARGETS = ("fpga", "simulation", "asic")
 CONSOLES = ("jtag", "pinos")
-AVAILABLE_TARGETS = ("fpga", "simulation")
+AVAILABLE_TARGETS = TARGETS
+FPGA = "fpga"
 SIMULATION = "simulation"
+ASIC = "asic"
 _SIZE = re.compile(r"(\d+)([KM]?)")
 _UNITS = {"": 1, "K": 1024, "M": 1024 * 1024}
 _OFF_WORDS = ("off", "0", "no")
@@ -162,6 +164,37 @@ def _check_simulation(spec: ProjectSpec) -> None:
         )
 
 
+def _check_asic(spec: ProjectSpec) -> None:
+    """Refuse what an ASIC project does not have."""
+    if spec.board:
+        raise ValueError("an asic project has no board")
+    if spec.console == "jtag":
+        raise ValueError(
+            "an asic project has the console pinos; there is no Virtual JTAG"
+        )
+    if spec.icache_bits or spec.dcache_bits:
+        raise ValueError("an asic project has no caches")
+
+
+_BOARDLESS = {SIMULATION: _check_simulation, ASIC: _check_asic}
+
+
+def _check_sizes(spec: ProjectSpec) -> None:
+    """Refuse memory sizes the target cannot split into sectors."""
+    # Só a FPGA divide a ROM em duas bancas.
+    banks = BANK_COUNT if spec.target != ASIC else 1
+    unit = SECTOR_BYTES * banks
+    if spec.rom_bytes is not None and spec.rom_bytes % unit:
+        raise ValueError(
+            f"the ROM holds two banks of whole {SECTOR_BYTES}-byte "
+            f"sectors, so its size must be a multiple of {unit} bytes"
+        )
+    if spec.ram_bytes is not None and spec.ram_bytes % SECTOR_BYTES:
+        raise ValueError(
+            f"the RAM size must be a multiple of {SECTOR_BYTES} bytes"
+        )
+
+
 def validate(
     spec: ProjectSpec,
     boards: Collection[str],
@@ -191,8 +224,8 @@ def validate(
             f"the target {spec.target!r} is not available yet; use one "
             f"of: {', '.join(AVAILABLE_TARGETS)}",
         )
-    if spec.target == SIMULATION:
-        _check_simulation(spec)
+    if spec.target in _BOARDLESS:
+        _BOARDLESS[spec.target](spec)
         boards = ("",)
     if spec.title is not None:
         check_title(spec.title)
@@ -208,13 +241,4 @@ def validate(
             "`riscv-tools profiles --spec Core/profiles/matrix.yaml "
             "--format names`"
         )
-    unit = SECTOR_BYTES * BANK_COUNT
-    if spec.rom_bytes is not None and spec.rom_bytes % unit:
-        raise ValueError(
-            f"the ROM holds two banks of whole {SECTOR_BYTES}-byte "
-            f"sectors, so its size must be a multiple of {unit} bytes"
-        )
-    if spec.ram_bytes is not None and spec.ram_bytes % SECTOR_BYTES:
-        raise ValueError(
-            f"the RAM size must be a multiple of {SECTOR_BYTES} bytes"
-        )
+    _check_sizes(spec)

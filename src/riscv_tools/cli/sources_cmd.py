@@ -17,7 +17,8 @@ def cmd_sources(args: argparse.Namespace) -> None:
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.target and args.root.
+        Parsed CLI arguments: uses args.target, args.variant and
+        args.root.
 
     Returns
     -------
@@ -27,7 +28,9 @@ def cmd_sources(args: argparse.Namespace) -> None:
     """
     root = project_root(args)
     try:
-        paths = ordered_sources(root, args.target)
+        paths = ordered_sources(
+            root, args.target, getattr(args, "variant", None) or ""
+        )
     except SourcesError as error:
         print(f"sources: {error}", file=sys.stderr)
         sys.exit(2)

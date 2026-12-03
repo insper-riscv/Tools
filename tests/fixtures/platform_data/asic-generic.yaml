@@ -1,0 +1,38 @@
+# Padrões de um projeto ASIC (alvo `asic`), sem placa e sem biblioteca de processo. A BOOT_MEMORY e a FLASH são ROMs de
+# máscara e a RAM é SRAM, todas caixas-pretas; os pinos bidirecionais são células de E/S.
+target: asic
+
+core:
+  type: 32
+  base: I
+  extensions: [Zifencei, M, Zicntr]
+  hints: []
+
+# Sem caches: as memórias ficam no núcleo.
+cache: {instructions_bits: 0, data_bits: 0}
+
+# Os dois relógios entram por pinos; o do núcleo é defasado do de busca.
+clocks:
+  core:  {mhz: 50, phase_ps: 8250}
+  fetch: {mhz: 50, phase_ps: 0}
+
+# A BOOT_MEMORY e a FLASH juntas formam uma potência de dois, o tamanho da ROM de instruções.
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions: {type: onchip, base: 0x00001000, size: 60K}
+  data: {type: onchip, base: 0x00100000, size: 64K}
+boot: {wait_restart: 0x00000100}
+
+console: pinos
+
+interrupts: {mtime_hz: 1000000, plic_priority_bits: 3}
+
+# Só os periféricos de dentro do SoC; `width` é a quantidade de pinos (ou de dígitos) do topo.
+peripherals:
+  uart:    {key: UART,     block: {base: 0xC0000000, size: 1K}}
+  clint:   {key: CLINT,    block: {base: 0xE0000000, size: 64K}}
+  plic:    {key: PLIC,     block: {base: 0xF0000000, size: 4M}}
+  timer:   {key: TIMER0,   block: {kind: timer, base: 0x80000000, size: 32}}
+  sw:      {key: SWITCHES, width: 10, block: {base: 0x90000000, size: 64}}
+  key:     {key: KEYS,     width: 4,  block: {base: 0xA0000000, size: 64}}
+  display: {key: DISPLAY,  width: 6,  block: {base: 0xD0000000, size: 1K}}

@@ -1,5 +1,5 @@
-# Primitivas de fabricante e IP gerado que o projeto instancia por `component`, três nomes: altsyncram,
-# sld_virtual_jtag e sdram_platform_pll. Nenhuma tem unidade primária de entidade visível ao VHDL do Quartus Lite
+# Primitivas de fabricante e IP gerado que o projeto instancia por `component`: altsyncram, sld_virtual_jtag,
+# sdram_platform_pll e as macros do alvo ASIC (rom_1r, sram_1rw, sram_2rw e io_pad_bidir). Nenhuma tem unidade primária de entidade visível ao VHDL do Quartus Lite
 # (`entity` é rejeitado pelo quartus_map 25.1 com Error 10481), então só o `component` é aceito. A component_900
 # aceita a declaração e a instância destes nomes. Se a entrada tem `requires_library`, a biblioteca precisa estar
 # visível no arquivo (`library <biblioteca>;` ou `use <biblioteca>.<pacote>.all;`); sem o campo, vale em qualquer
@@ -14,3 +14,11 @@ primitives:
     reason: Megafunção de JTAG virtual do Quartus, exposta só pelo pacote altera_mf_components (sem entidade visível).
   - name: sdram_platform_pll
     reason: IP gerado pelo Quartus em Verilog, sem entidade VHDL visível na biblioteca work; só se instancia por component (Error 10481 em `entity work.sdram_platform_pll`), documentado como gerado.
+  - name: rom_1r
+    reason: Macro de ROM de máscara do fluxo de ASIC, sem arquitetura para a síntese a manter como caixa-preta.
+  - name: sram_1rw
+    reason: Macro de SRAM de uma porta do fluxo de ASIC, sem arquitetura para a síntese a manter como caixa-preta.
+  - name: sram_2rw
+    reason: Macro de SRAM de duas portas do fluxo de ASIC, sem arquitetura para a síntese a manter como caixa-preta.
+  - name: io_pad_bidir
+    reason: Célula de E/S da biblioteca do ASIC, sem arquitetura para a síntese a manter como caixa-preta.
