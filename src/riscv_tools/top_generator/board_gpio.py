@@ -3,6 +3,7 @@
 from typing import Any
 
 from riscv_tools.board_inputs import InputError
+from riscv_tools.board_ports import Port
 from riscv_tools.memory_map.groups import expand, problems
 from riscv_tools.top_generator.spec import TopSpec, role_ports
 
@@ -45,8 +46,146 @@ def gpio_address_bits(spec: TopSpec, items: list[dict[str, Any]]) -> int:
     return bits
 
 
-def gpio_lines(spec: TopSpec, item: dict[str, Any]) -> list[str]:
-    """Instantiate the register bank and connect physical ports."""
+def _read_only(port: Port) -> bool:
+    """Diz se o banco não pode dirigir os pinos de uma porta."""
+    return port.direction == "in" or bool(port.alias)
+
+
+def _port_wiring(name: str, port: Port, offset: int) -> tuple[str, list[str]]:
+    """Liga uma porta da placa aos pinos do banco a partir de `offset`.
+
+    Parameters
+    ----------
+    name : str
+        O nome do bloco, em minúsculas.
+    port : Port
+        A porta da placa.
+    offset : int
+        O número do primeiro pino dela no banco.
+
+    Returns
+    -------
+    tuple of (str, list of str)
+        A associação do `port map` e, numa porta só de entrada, as
+        linhas do sinal local.
+
+    Raises
+    ------
+    InputError
+        Se a porta é só de saída ou ativa em nível baixo.
+    """
+    if port.direction == "out" or port.active != "high":
+        raise InputError(
+            f"GPIO {name.upper()}: expected active-high inout or input "
+            "expansion pins"
+        )
+    pins = (
+        f"({offset + port.width - 1} downto {offset})"
+        if port.vector
+        else f"({offset})"
+    )
+    if not _read_only(port):
+        return f"io_gpio_pins{pins} => {port.name}", []
+    # Uma porta `in` não liga num formal `inout`: o banco lê um sinal
+    # local, que ele nunca dirige. O pino que um periférico usa também
+    # vira um sinal local, sem ligação.
+    pad = f"{name}_{port.name.lower()}_pad"
+    kind = (
+        f"std_logic_vector({port.width - 1} downto 0)"
+        if port.vector
+        else "std_logic"
+    )
+    feed = [] if port.alias else [f"{pad} <= {port.name};"]
+    return f"io_gpio_pins{pins} => {pad}", [f"signal {pad} : {kind};", *feed]
+
+
+def _pin_wiring(
+    name: str, ports: list[Port]
+) -> tuple[list[str], list[str], list[bool]]:
+    """Liga os pinos do banco às portas da placa.
+
+    Parameters
+    ----------
+    name : str
+        O nome do bloco, em minúsculas.
+    ports : list of Port
+        As portas do papel `gpio`, na ordem em que os pinos são
+        numerados.
+
+    Returns
+    -------
+    tuple of (list of str, list of str, list of bool)
+        As associações do `port map`, as linhas que levam as portas só
+        de entrada a um sinal local e, para cada pino, se ele é só de
+        entrada.
+    """
+    maps: list[str] = []
+    local: list[str] = []
+    inputs: list[bool] = []
+    for port in ports:
+        line, extra = _port_wiring(name, port, len(inputs))
+        maps.append(line)
+        local += extra
+        inputs += [_read_only(port)] * port.width
+    return maps, local, inputs
+
+
+def _pin_dirs(inputs: list[bool]) -> str:
+    """Escreve o generic de direção fixa dos pinos (2 bits por pino).
+
+    Parameters
+    ----------
+    inputs : list of bool
+        Para cada pino, se ele é só de entrada.
+
+    Returns
+    -------
+    str
+        O agregado de zeros (pinos livres) ou o vetor com `01` nos
+        pinos só de entrada.
+    """
+    if not any(inputs):
+        return f"({2 * len(inputs) - 1} downto 0 => '0')"
+    bits = "".join("01" if only else "00" for only in reversed(inputs))
+    return f'"{bits}"'
+
+
+def _refuse_taken(name: str, ports: list[Port], members: list[int]) -> None:
+    """Recusa um grupo com um pino que um periférico externo usa.
+
+    Parameters
+    ----------
+    name : str
+        O nome do bloco.
+    ports : list of Port
+        As portas do papel `gpio`.
+    members : list of int
+        Os pinos listados nos grupos do bloco.
+
+    Raises
+    ------
+    InputError
+        Se um grupo lista um pino em uso.
+    """
+    taken = [bool(port.alias) for port in ports for _ in port.signals]
+    used = sorted(pin for pin in members if taken[pin])
+    if used:
+        raise InputError(
+            f"GPIO {name}: pins {used} are used by an external peripheral"
+        )
+
+
+def gpio_lines(
+    spec: TopSpec, item: dict[str, Any]
+) -> tuple[list[str], list[str]]:
+    """Instantiate the register bank and connect physical ports.
+
+    Returns
+    -------
+    tuple of (list of str, list of str)
+        The lines of the body, and the declarations and assignments of
+        the local signals of the input-only pins.
+    """
     ports = role_ports(spec, "gpio")
     count = sum(p.width for p in ports)
     groups = gpio_groups(spec, item)
@@ -67,21 +206,9 @@ def gpio_lines(spec: TopSpec, item: dict[str, Any]) -> list[str]:
         # No interrupt source is declared for expansion GPIO yet.
         "o_irq => open",
     ]
-    offset = 0
-    for port in ports:
-        if (
-            not port.vector
-            or port.direction != "inout"
-            or port.active != "high"
-        ):
-            raise InputError(
-                f"GPIO {name}: expected active-high inout expansion vectors"
-            )
-        maps.append(
-            f"io_gpio_pins({offset + port.width - 1} downto {offset})"
-            f" => {port.name}"
-        )
-        offset += port.width
+    _refuse_taken(name, ports, members)
+    pin_maps, local, inputs = _pin_wiring(name.lower(), ports)
+    maps += pin_maps
     return [
         f"\t{name.lower()}_gpio_inst : entity work.gpio",
         "\t\tgeneric map (",
@@ -89,7 +216,7 @@ def gpio_lines(spec: TopSpec, item: dict[str, Any]) -> list[str]:
         f"\t\t\tmember_count => {len(members)},",
         f'\t\t\tgroup_sizes => x"{sizes_hex}",',
         f'\t\t\tgroup_members => x"{members_hex}",',
-        f"\t\t\tpin_dirs => ({2 * count - 1} downto 0 => '0'),",
+        f"\t\t\tpin_dirs => {_pin_dirs(inputs)},",
         f"\t\t\tpin_active_low => ({count - 1} downto 0 => '0')",
         "\t\t)",
         "\t\tport map (",
@@ -97,4 +224,4 @@ def gpio_lines(spec: TopSpec, item: dict[str, Any]) -> list[str]:
         "\t\t);",
         f"\text_irq({pos}) <= '0';",
         "",
-    ]
+    ], local

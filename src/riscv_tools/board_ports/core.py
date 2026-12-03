@@ -96,6 +96,23 @@ class PortPlan:
     warnings: list[str] = field(default_factory=list[str])
 
 
+def _port_name(signal: str) -> str:
+    """Escreve o nome VHDL da porta de um sinal de um bit.
+
+    Parameters
+    ----------
+    signal : str
+        O nome no `pins.yaml` (`CLOCK_50` ou `bMKR_D[12]`).
+
+    Returns
+    -------
+    str
+        O mesmo nome, com o índice entre colchetes trocado por um
+        sufixo (`bMKR_D_12`), pois colchetes não são válidos em VHDL.
+    """
+    return _BRACKET.sub(r"\1_\2", signal)
+
+
 def _signal(inputs: BoardInputs, name: str) -> PinSignal:
     """Busca um sinal no `pins.yaml` ou falha com o nome ausente.
 
@@ -177,7 +194,8 @@ def _vector_port(
     found = _VECTOR.match(spec)
     if found is None:
         sig = _signal(inputs, spec)
-        return [Port(spec, role, sig.direction, (sig,), False, active)]
+        name = _port_name(spec)
+        return [Port(name, role, sig.direction, (sig,), False, active)]
     name, high, low = found.group(1), int(found[2]), int(found[3])
     bits = tuple(
         _first(inputs, [f"{name}[{i}]", f"{name}{i}"])
@@ -231,6 +249,16 @@ def _display_ports(inputs: BoardInputs, spec: str, active: str) -> list[Port]:
     return ports
 
 
+def _both_ways(port: Port) -> Port:
+    """Faz `inout` a porta de um papel bidirecional.
+
+    A porta de um pino só de entrada do dispositivo continua `in`.
+    """
+    if port.direction == "in":
+        return port
+    return replace(port, direction="inout")
+
+
 def _role_ports(
     inputs: BoardInputs, role: str, found: dict[str, Any]
 ) -> list[Port]:
@@ -250,7 +278,8 @@ def _role_ports(
     Returns
     -------
     list of Port
-        As portas do papel; `inout` quando o papel é bidirecional.
+        As portas do papel; `inout` quando o papel é bidirecional,
+        salvo os pinos que o `pins.yaml` diz serem só de entrada.
     """
     active = str(found.get("active", "high"))
     groups = [str(g) for g in found.get("groups") or [found["signals"]]]
@@ -262,7 +291,7 @@ def _role_ports(
         for port in _vector_port(inputs, role, spec, active)
     ]
     if found.get("bidirectional"):
-        ports = [replace(port, direction="inout") for port in ports]
+        ports = [_both_ways(port) for port in ports]
     return ports
 
 
@@ -468,7 +497,7 @@ def _scalar(sig: PinSignal, role: str) -> Port:
     Port
         A porta, com o nome do sinal.
     """
-    return Port(sig.name, role, sig.direction, (sig,), False)
+    return Port(_port_name(sig.name), role, sig.direction, (sig,), False)
 
 
 def _used_devices(inputs: BoardInputs) -> list[str]:
@@ -716,6 +745,64 @@ def _bus_ports(inputs: BoardInputs) -> PortPlan:
     return PortPlan(tuple(ports), warnings)
 
 
+def _split_shared(port: Port, taken: set[str]) -> list[Port]:
+    """Divide uma porta de expansão que tem pinos de um periférico.
+
+    Parameters
+    ----------
+    port : Port
+        Uma porta do papel `gpio`.
+    taken : set of str
+        Os pinos do dispositivo que os periféricos externos usam.
+
+    Returns
+    -------
+    list of Port
+        A própria porta, quando nenhum pino dela está em uso; senão uma
+        porta de um bit por pino, e as dos pinos em uso ficam com o
+        apelido `open`, sem porta no topo nem atribuição de pino.
+    """
+    if not any(sig.pin in taken for sig in port.signals):
+        return [port]
+    return [
+        replace(
+            port,
+            name=_port_name(sig.name),
+            direction=port.direction,
+            signals=(sig,),
+            vector=False,
+            alias="open" if sig.pin in taken else "",
+        )
+        for sig in port.signals
+    ]
+
+
+def _yield_to_buses(ports: list[Port], buses: tuple[Port, ...]) -> list[Port]:
+    """Tira das portas de expansão os pinos dos periféricos externos.
+
+    Parameters
+    ----------
+    ports : list of Port
+        As portas dos papéis de E/S.
+    buses : tuple of Port
+        As portas dos periféricos externos.
+
+    Returns
+    -------
+    list of Port
+        As mesmas portas, com as de `gpio` divididas onde um periférico
+        usa um pino delas.
+    """
+    taken = {sig.pin for port in buses for sig in port.signals}
+    return [
+        part
+        for port in ports
+        for part in (
+            _split_shared(port, taken) if port.role == "gpio" else [port]
+        )
+    ]
+
+
 def build_ports(inputs: BoardInputs) -> PortPlan:
     """Monta todas as portas do topo de uma plataforma numa placa.
 
@@ -761,7 +848,11 @@ def build_ports(inputs: BoardInputs) -> PortPlan:
     ]
     buses = _bus_ports(inputs)
     return PortPlan(
-        tuple(head + list(io.ports) + _uart_ports(inputs))
+        tuple(
+            head
+            + _yield_to_buses(list(io.ports), buses.ports)
+            + _uart_ports(inputs)
+        )
         + tuple(_memory_ports(inputs))
         + buses.ports,
         io.warnings + buses.warnings,
