@@ -8,7 +8,7 @@ The timings of a chip exist only in its catalog file. This module writes them as
 
 ## 2. Constants
 
-Catalog keys `t<name>_<unit>` become `T_<NAME>_<UNIT>` (`trcd_ps` becomes `T_RCD_PS`), with the same names `sdram_pkg.vhd` has today. The other keys become the upper-case name.
+Catalog keys `t<name>_<unit>` become `T_<NAME>_<UNIT>` (`trcd_ps` becomes `T_RCD_PS`), with the same names as `sdram_pkg.vhd`. The other keys become the upper-case name.
 
 | Source | Constants |
 | :--- | :--- |

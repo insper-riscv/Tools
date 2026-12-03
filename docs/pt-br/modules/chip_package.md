@@ -8,7 +8,7 @@ Os tempos de um chip existem só no seu arquivo do catálogo. Este módulo os es
 
 ## 2. Constantes
 
-As chaves `t<nome>_<unidade>` do catálogo viram `T_<NOME>_<UNIDADE>` (`trcd_ps` vira `T_RCD_PS`), com os mesmos nomes que o `sdram_pkg.vhd` tem hoje. As demais viram o nome em maiúsculas.
+As chaves `t<nome>_<unidade>` do catálogo viram `T_<NOME>_<UNIDADE>` (`trcd_ps` vira `T_RCD_PS`), com os mesmos nomes do `sdram_pkg.vhd`. As demais viram o nome em maiúsculas.
 
 | Origem | Constantes |
 | :--- | :--- |

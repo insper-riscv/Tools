@@ -10,7 +10,7 @@ Cada regra olha um aspecto da árvore e vale para alguns tipos de repositório. 
 | :--- | :--- | :--- |
 | `standard-files` | Os arquivos que todo repositório do tipo tem: licença, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` e `.github/workflows`; nos de VHDL também `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` e `tests/python/`; nos que têm provas, `formal/run.sh` | todos |
 | `language-pairs` | `README`, `CONTRIBUTING` e `AUTHORS` existem nas duas línguas, e todo `.md` de `docs/pt-br/` tem o espelho em `docs/en/` com o mesmo caminho | todos |
-| `vhdl-location` | Nenhum `.vhd` fora de `src/` e `tests/vhdl/` | VHDL |
+| `vhdl-location` | Nenhum `.vhd` fora de `src/`, `base/src/` e `tests/vhdl/` | VHDL |
 | `common-submodule` | O Common-Components está montado em `src/common` | `core`, `memory`, `peripherals` |
 | `folder-names` | Nomes de pasta em minúsculas, dígitos, hífen, ponto e sublinhado, sem espaço nem acento | VHDL |
 | `entity-coverage` | Toda entidade de RTL de `src/` tem uma entrada em `tests/python/tests.json` com ela (ou o testbench `<nome>_tb`) como `toplevel` e o arquivo dela em `sources`; toda entidade da tabela `formal` tem a prova em `formal/` | VHDL |
@@ -27,7 +27,7 @@ A regra `purity` também é opcional e só roda quando o `--only` a nomeia, porq
 
 | Regra | O que confere | Tipos |
 | :--- | :--- | :--- |
-| `purity` | Nenhum nome de placa, de família FPGA, de dispositivo ou de primitiva de fornecedor em arquivo fora das pastas de fornecedor (ver [Pureza](#pureza)) | VHDL |
+| `purity` | Nenhum nome de placa, de família FPGA, de dispositivo ou de primitiva de fornecedor em arquivo fora das pastas de fornecedor (ver [Pureza](#3-pureza)) | VHDL |
 
 A regra de cobertura deixa de fora os modelos de simulação (pastas `sim` e `tests`), o código de `vendor/` e os IPs do Quartus. A prova de uma entidade é `formal/<nome>.sv`, `formal/<nome>_props.sv` ou `formal/<nome>/props.sv`, ou os arquivos que a tabela `formal` nomeia para ela. Uma exceção dispensa só o teste de entidade, nunca a prova.
 

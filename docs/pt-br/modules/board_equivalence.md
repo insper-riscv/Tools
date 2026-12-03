@@ -4,7 +4,7 @@ Compara o projeto gerado com os arquivos escritos à mão: pinos, restrições, 
 
 ## 1. Função
 
-Mostra o que a geração perde, muda ou acrescenta contra os arquivos de hoje, sem substituí-los. A comparação é normalizada.
+Mostra o que a geração perde, muda ou acrescenta contra os arquivos escritos à mão, sem substituí-los. A comparação é normalizada.
 
 ## 2. Seções
 
@@ -21,7 +21,7 @@ Cada seção lista o que só existe à mão, o que só existe no gerado e o que 
 
 ## 3. Resultado na DE0-CV
 
-Contra o `de0-cv.qsf`, o `de0-cv.sdc` e o `sdram_platform_pll.v` de hoje, `pins`, `assignments`, `project`, `constraints` e `pll` são equivalentes. São 107 pinos atribuídos. O gerado acrescenta dois caminhos falsos (chaves e botões, que o topo atual não liga). `sources` só difere pelo topo, pelo PLL, pelo pacote do chip e pelas fontes do fecho dos `provides`.
+Contra o `de0-cv.qsf`, o `de0-cv.sdc` e o `sdram_platform_pll.v` escritos à mão, `pins`, `assignments`, `project`, `constraints` e `pll` são equivalentes. São 107 pinos atribuídos. O gerado acrescenta dois caminhos falsos (chaves e botões, que o topo escrito à mão não liga). `sources` só difere pelo topo, pelo PLL, pelo pacote do chip e pelas fontes do fecho dos `provides`.
 
 ## 4. Testes
 

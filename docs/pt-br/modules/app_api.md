@@ -10,6 +10,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 | Código de saída | `0` com `ok` verdadeiro, `1` com `ok` falso, `2` com a linha de comando inválida |
 | Envelope | `schema_version` 1, `command`, `tools_version`, `ok`, `data`, `problems` e, na falha, `error` com `code` e `message` |
 | Achado | `severity` (`error`, `warning` ou `note`), `code`, `message` e `path` no documento da plataforma |
+| `error.code` | `invalid_request`, `unsupported_schema`, `invalid_spec`, `invalid_platform`, `check_failed`, `generation_failed`, `git_failed`, `base_missing`, `exists`, `not_found` ou `stale_revision` |
 | Endereços | Como no arquivo, em texto `0x`; campos `*_bytes` são números |
 
 ## 2. Comandos
@@ -27,6 +28,21 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 | `asic generate\|check --platform ARQUIVO` | Os arquivos e a conferência da netlist de uma plataforma ASIC ([asic.md](asic.md)) |
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
+
+### 2.1. O documento de `new-project --spec`
+
+Um campo desconhecido é recusado, e `null` vale como ausente.
+
+| Campo | Valor |
+| :--- | :--- |
+| `schema_version`, `name`, `target` | Obrigatórios; `target` é `fpga`, `simulation` ou `asic` |
+| `board` | Placa do catálogo |
+| `software`, `generate` | Booleanos, padrão `true` |
+| `console` | `jtag` ou `pinos` |
+| `profile` | Perfil do núcleo |
+| `rom`, `ram` | Número de bytes ou texto como `"64K"` |
+| `icache_bits`, `dcache_bits` | Inteiros; `0` desliga a cache |
+| `peripherals` | Lista de nomes, sem repetição |
 
 ## 3. `platform apply`
 
