@@ -78,7 +78,7 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`: todo teste em `
 | `display_digits` | `6` | `display`: dígitos de sete segmentos da placa |
 | `poll_interval_seconds` | `0.5` | `htif` / `orchestrator`: de quanto em quanto tempo consultar o `tohost` enquanto espera um teste |
 | `program_wait_seconds` | `15` | `orchestrator`: quanto esperar após uma reconfiguração completa (só no caminho de fallback) antes de ler o `tohost` |
-| `default_timeout_s` | `15` | `compiler` / `orchestrator` / `spike_run`: timeout por teste sem o cabeçalho `RV32_TIMEOUT_S`; o `compile` o grava no manifest |
+| `default_timeout_s` | `15` | `compiler` / `orchestrator`: timeout por teste sem o cabeçalho `RV32_TIMEOUT_S`; o `compile` o grava no manifest |
 
 ### `memory:` (sem padrão genérico; dependem da sua RAM/ROM)
 
@@ -111,7 +111,7 @@ Com `flash_image` a imagem começa na base da banca: o cabeçalho de 256 bytes e
 | Chave | Padrão | Usada por |
 |---|---|---|
 | `spike_bin` | `spike` | `golden_generator`: nome/caminho do binário `spike`. Ele precisa manter o módulo de debug longe do endereço 0 (veja [generating-a-golden.md](generating-a-golden.md#requisitos)) |
-| `timeout_s` | `60` | `golden_generator`: segundos até um teste escrever `tohost`, antes de a geração falhar; o `spike-run` só o usa numa entrada do manifest sem `timeout_s` |
+| `timeout_s` | `60` | `golden_generator`: segundos até um teste escrever `tohost`, antes de a geração falhar; no `spike-run`, o limite de um teste sem o cabeçalho `RV32_TIMEOUT_S` |
 | `tohost_symbol` | `tohost` | `golden_generator`: o símbolo HTIF que o Spike observa até uma escrita diferente de zero. Convenção padrão; raramente precisa ser alterado |
 | `entry_symbol` | `_start` | `golden_generator`, `spike_run`: o símbolo cujo endereço é onde o Spike começa a executar. O rótulo de entrada usual do `crt0`; só mude se o seu código de boot o nomear de outro jeito |
 | `sources` | `[]` | `golden_generator`, `spike_run`: arquivos-fonte (relativos à raiz do projeto) linkados no ELF que o Spike executa e não na imagem do próprio teste. Para uma imagem que termina em código que, no hardware, fica em outro lugar (uma rotina da memória de boot num endereço fixo): um substituto dela, mais os símbolos `tohost` e `fromhost` de que o Spike precisa. Vazia, o Spike executa a imagem do próprio teste |

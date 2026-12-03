@@ -21,7 +21,7 @@ Três comentários `//` opcionais no topo do `src.c` configuram como o [`compile
 | `RV32_EXT: M` | Extensões acrescentadas à base `rv32i` implícita, separadas por vírgula, em qualquer ordem (`M,A` e `A,M` viram `rv32ima`). As `Z*` entram com `_` (`M,Zicsr` vira `rv32im_zicsr`). |
 | `RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (PASS ou FAIL). Compila para hardware real e para sim. Veja [testes `unit` versus `memory`](#testes-unit-versus-memory) abaixo. |
 | `RV32_TEST_KIND: memory` | Um teste `unit` expandido: além disso, um global `results` é comparado com o golden.json depois que o `tohost` lê PASS. Veja [testes `unit` versus `memory`](#testes-unit-versus-memory) abaixo. |
-| `RV32_TIMEOUT_S: 5` | No `run` e no `spike-run`: quanto esperar o `tohost` deste teste (no `run`, antes da recuperação). O padrão é `quartus.default_timeout_s`. Mantenha baixo para testes unit simples; dê mais tempo aos testes lentos ou de memória. |
+| `RV32_TIMEOUT_S: 5` | No `run` e no `spike-run`: quanto esperar o `tohost` deste teste (no `run`, antes da recuperação). O padrão é `quartus.default_timeout_s` no `run` e `emulator.timeout_s` no `spike-run`. Mantenha baixo para testes unit simples; dê mais tempo aos testes lentos ou de memória. |
 
 ```c
 // RV32_EXT: M
