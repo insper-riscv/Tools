@@ -15,6 +15,9 @@ The base ISA of the platform's `profile` (`i` or `e`) becomes
 `isa.base`, which picks `-march` and `-mabi` of the programs and of the
 boot memory. A platform with an `address_bits` other than 32 also gives
 `memory.addr_bits`, and one with an `rv64` profile gives `isa.xlen`.
+A platform whose SDRAM regions do not start at byte 0 of the chip
+also gives `memory.sdram_windows`.
+
 The values come out as the `memory` keys the tools read
 (`boot_memory_base`, `boot_memory_words`, `rom_base`, `rom_words`,
 `ram_base`, `ram_words`, `tohost_addr` and `fromhost_addr`), as the
@@ -28,6 +31,7 @@ then lists the boot memory and each internal memory.
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.banks import bank_list
 from riscv_tools.memory_map.config_pkg import render_variant
@@ -156,6 +160,38 @@ def _config_pkg(platform: dict[str, Any], platform_file: Path) -> str:
     return render_variant(platform, platform_file, platform_file.parent)
 
 
+def _sdram_windows(
+    platform: dict[str, Any],
+) -> dict[str, dict[str, int]]:
+    """Give the `memory.sdram_windows` of a split SDRAM chip.
+
+    Without the key the host takes the RAM from the first byte of the
+    chip, so the table is written only when a region starts elsewhere.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        The loaded platform.
+
+    Returns
+    -------
+    dict of {str: dict of {str: int}}
+        `base`, `size` and `offset` of each region that writes an
+        `offset`; empty when all of them are at byte 0 of the chip.
+    """
+    found = chip_split.windows(platform)
+    if not any(window.offset for window in found.values()):
+        return {}
+    return {
+        name: {
+            "base": window.base,
+            "size": window.size,
+            "offset": window.offset,
+        }
+        for name, window in found.items()
+    }
+
+
 def config_from_platform(platform_file: Path) -> dict[str, Any]:
     """Build the config keys that the platform map fixes.
 
@@ -167,8 +203,9 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
     Returns
     -------
     dict of {str: Any}
-        A partial config with `isa`, `memory` and `sim` (the `env` of
-        the host words and the `parameters` of the simulation top).
+        A partial config with `isa`, `memory` (with `sdram_windows`
+        when the platform splits the SDRAM chip) and `sim` (the `env`
+        of the host words and the `parameters` of the simulation top).
     """
     platform = load_platform(platform_file)
     table = symbols(platform)
@@ -188,8 +225,9 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
     config_pkg = _config_pkg(platform, platform_file)
     if config_pkg:
         sim["config_pkg"] = config_pkg
+    windows = _sdram_windows(platform)
     config: dict[str, Any] = {
-        "memory": memory,
+        "memory": {**memory, "sdram_windows": windows} if windows else memory,
         "isa": {"base": base},
         "sim": sim,
     }
@@ -197,7 +235,7 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
     # as chaves novas, de modo que as demais geram o mesmo arquivo.
     bits = address_bits(platform)
     if bits != DEFAULT_ADDRESS_BITS:
-        memory["addr_bits"] = bits
+        config["memory"]["addr_bits"] = bits
     if xlen != DEFAULT_XLEN:
         config["isa"]["xlen"] = xlen
     banks = bank_list(platform)
