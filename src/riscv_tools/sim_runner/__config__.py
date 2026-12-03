@@ -13,6 +13,10 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         # VHDL source files, in dependency order, project-specific,
         # no sane default.
         "vhdl_sources": None,
+        # Components of the `provides` manifests whose files are the
+        # sources, in dependency order, in place of vhdl_sources (e.g.
+        # [Project/x_map, Platform/modular_sim_top]).
+        "targets": [],
         # The project's own cocotb test module (e.g.
         # "sim.test_c_program"); it knows the DUT's actual signal
         # hierarchy (ROM/RAM memory array handles, clk/rst names), which

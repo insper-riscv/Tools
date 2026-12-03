@@ -17,6 +17,7 @@ from riscv_tools.new_project.spec import parse_size
 TARGETS_FOLDER = "targets"
 BOARD_FILE = "defaults.yaml"
 MEMORY_KINDS = ("emulated", "sdram")
+SIM_KIND = "onchip"
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,9 @@ class PeripheralDefault:
         Which copy of the role of `buses`, from 0.
     output : str
         The kind of video output it needs; empty for none.
+    parameter : str
+        The generic of the simulation top that turns it on; empty for
+        none.
     """
 
     key: str
@@ -61,6 +65,7 @@ class PeripheralDefault:
     bus: str = ""
     copy: int = 0
     output: str = ""
+    parameter: str = ""
 
 
 @dataclass(frozen=True)
@@ -76,9 +81,9 @@ class MemoryMap:
     ram_base : int
         First address of the RAM.
     first_latency, next_latency : int
-        Cycles of an emulated FLASH.
+        Cycles of an emulated FLASH; 0 without one.
     sector_bytes : int
-        Erase sector of the FLASH.
+        Erase sector of the FLASH; 0 without one.
     wait_restart : int
         Address of the wait routine of the loader.
     """
@@ -91,6 +96,28 @@ class MemoryMap:
     next_latency: int
     sector_bytes: int
     wait_restart: int
+
+
+@dataclass(frozen=True)
+class BoardDefaults:
+    """The memories a new project of a board starts with.
+
+    Parameters
+    ----------
+    rom_kind : str
+        Kind of the instruction memory.
+    rom_bytes : int
+        Its size.
+    ram_kind : str
+        `sdram` or `emulated`.
+    ram_bytes : int
+        Size of the RAM.
+    """
+
+    rom_kind: str
+    rom_bytes: int
+    ram_kind: str
+    ram_bytes: int
 
 
 @dataclass(frozen=True)
@@ -117,6 +144,9 @@ class Target:
         The console of the platform.
     mtime_hz : int
         Frequency of the `mtime` of the CLINT.
+    clock_hz : int
+        Frequency of the clock of the interrupts, when the target has
+        no clocks of its own; 0 takes the one of `clocks`.
     plic_priority_bits : int
         Width of the priority of the PLIC.
     video : dict of {str: Any}
@@ -138,28 +168,8 @@ class Target:
     plic_priority_bits: int
     video: dict[str, Any]
     peripherals: dict[str, PeripheralDefault]
-
-
-@dataclass(frozen=True)
-class BoardDefaults:
-    """The memories a new project of a board starts with.
-
-    Parameters
-    ----------
-    rom_kind : str
-        Kind of the instruction memory.
-    rom_bytes : int
-        Its size.
-    ram_kind : str
-        `sdram` or `emulated`.
-    ram_bytes : int
-        Size of the RAM.
-    """
-
-    rom_kind: str
-    rom_bytes: int
-    ram_kind: str
-    ram_bytes: int
+    clock_hz: int = 0
+    memories: BoardDefaults | None = None
 
 
 def _size(node: Node, key: str) -> int:
@@ -184,16 +194,32 @@ def _memory_map(data: Node) -> MemoryMap:
     memory = data.node("memory")
     boot = memory.node("boot")
     rom = memory.node("instructions")
-    latency = rom.node("latency")
+    first, following, sector = 0, 0, 0
+    if "latency" in rom.values:
+        latency = rom.node("latency")
+        first, following = latency.number("first"), latency.number("next")
+        sector = rom.number("sector_bytes")
     return MemoryMap(
         boot.number("base"),
         _size(boot, "size"),
         rom.number("base"),
         memory.node("data").number("base"),
-        latency.number("first"),
-        latency.number("next"),
-        rom.number("sector_bytes"),
+        first,
+        following,
+        sector,
         data.node("boot").number("wait_restart"),
+    )
+
+
+def _sim_memories(data: Node) -> BoardDefaults | None:
+    """Read the memories a target without boards gives itself."""
+    memory = data.node("memory")
+    sides = [memory.node(name) for name in ("instructions", "data")]
+    if "size" not in sides[0].values:
+        return None
+    rom, ram = (_size(side, "size") for side in sides)
+    return BoardDefaults(
+        sides[0].text("type"), rom, sides[1].text("type"), ram
     )
 
 
@@ -201,7 +227,7 @@ def _peripheral(node: Node) -> PeripheralDefault:
     """Read one entry of `peripherals`."""
     optional = {
         key: node.text(key)
-        for key in ("io", "bus", "output")
+        for key in ("io", "bus", "output", "parameter")
         if key in node.values
     }
     copy = node.number("copy") if "copy" in node.values else 0
@@ -243,7 +269,7 @@ def load_target(workspace: Path, target: str) -> Target:
         core.names("hints"),
         cache.number("instructions_bits"),
         cache.number("data_bits"),
-        _clocks(data.node("clocks")),
+        _clocks(data.node("clocks")) if "clocks" in data.values else {},
         _memory_map(data),
         data.text("console"),
         interrupts.number("mtime_hz"),
@@ -253,6 +279,10 @@ def load_target(workspace: Path, target: str) -> Target:
             name: _peripheral(peripherals.node(name))
             for name in peripherals.values
         },
+        interrupts.number("clock_hz")
+        if "clock_hz" in interrupts.values
+        else 0,
+        _sim_memories(data),
     )
 
 

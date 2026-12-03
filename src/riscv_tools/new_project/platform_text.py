@@ -17,14 +17,16 @@ from riscv_tools.new_project.layout import (
 )
 from riscv_tools.new_project.naming import snake
 from riscv_tools.new_project.offered import Offer, block_text
-from riscv_tools.new_project.spec import ProjectSpec
+from riscv_tools.new_project.spec import SIMULATION, ProjectSpec
 from riscv_tools.new_project.target_data import (
+    SIM_KIND,
     BoardDefaults,
     Clock,
     Target,
 )
 
 REPOSITORY = "Project"
+SIM_PACKAGE = "modular_map_pkg"
 CREATED_MARK = "created by `riscv-tools new-project`"
 SDRAM = "sdram"
 _ZICSR_TOKENS = ("zicsr", "zicntr", "zihpm")
@@ -55,7 +57,13 @@ class Layout:
 
     @property
     def package(self) -> str:
-        """Name of the VHDL package of the memory map."""
+        """Name of the VHDL package of the memory map.
+
+        The simulation top of the `Platform` uses the package by a fixed
+        name, so every simulated platform generates it under that name.
+        """
+        if self.family == SIMULATION:
+            return SIM_PACKAGE
         return f"{snake(self.slug)}_map_pkg"
 
     @property
@@ -269,7 +277,9 @@ def _interrupts(choices: Choices) -> str:
     """Write the `interrupts` section, for a core that takes them."""
     if "Interrupts" not in extensions(choices):
         return ""
-    text = f"interrupts:\n  mtime_hz: {choices.target.mtime_hz}\n"
+    clock = choices.target.clock_hz
+    text = "interrupts:\n" + (f"  clock_hz: {clock}\n" if clock else "")
+    text += f"  mtime_hz: {choices.target.mtime_hz}\n"
     if "plic" not in choices.spec.peripherals:
         return text
     name, number = UART_SOURCES[choices.console]
@@ -303,6 +313,7 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     )
     if not spec.software:
         return f"generate:\n{vhdl}"
+    simulated = spec.target == SIMULATION
     runtime = f"{folder}/runtime"
     specs = "rom: {rom}, ram: RAM, ram_limit: stdout}}"
     banks = "".join(
@@ -311,17 +322,61 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
         + "\n"
         for bank in ("a", "b")
     )
+    banked = (
+        ""
+        if simulated
+        else f"  bank_specs:\n{banks}"
+        f"  banks_h: {{path: {runtime}/flash_banks.h}}\n"
+    )
     return (
         "generate:\n"
         f"  specs: {{path: {runtime}/rv32im-fpga.specs, "
         + specs.format(rom="FLASH")
-        + f"\n  bank_specs:\n{banks}"
-        f"  banks_h: {{path: {runtime}/flash_banks.h}}\n"
+        + f"\n{banked}"
         f"  boot_ld: {{path: {runtime}/boot_memory.ld}}\n"
         f"  boot_config_h: {{path: {runtime}/boot_config.h}}\n"
         f"  runtime: {{path: {runtime}/memory_map.h, ram: RAM}}\n"
         f"{vhdl}"
-        "config:\n  rom: FLASH\n  ram: RAM\n  addr_widths: [boot_memory]\n"
+        "config:\n  rom: FLASH\n  ram: RAM\n"
+        f"  addr_widths: [{'' if simulated else 'boot_memory'}]\n"
+    )
+
+
+def _simulated_memory(choices: Choices) -> str:
+    """Write the memories, the host words and the boot of a simulation.
+
+    Parameters
+    ----------
+    choices : Choices
+        The choices.
+
+    Returns
+    -------
+    str
+        `memory` with the memories in the core, `reserved`, `boot` and
+        `strict_periph`.
+    """
+    memory = choices.target.memory
+    words = reserved_bases(memory.ram_base, choices.ram_bytes)
+    sides = (
+        ("instructions", memory.rom_base, choices.rom_bytes),
+        ("data", memory.ram_base, choices.ram_bytes),
+    )
+    segments = "".join(
+        f"  {side}:\n    - type: {SIM_KIND}\n      base: 0x{base:08X}\n"
+        f"      size: {size_text(size)}\n      on_bus: false\n"
+        for side, base, size in sides
+    )
+    return (
+        f"memory:\n  boot:\n    base: 0x{memory.boot_base:08X}\n"
+        f"    size: {size_text(memory.boot_bytes)}\n{segments}"
+        "reserved:\n"
+        f"  stdout:   {{base: 0x{words['stdout']:08X}, size: 1K+8}}\n"
+        f"  tohost:   {{base: 0x{words['tohost']:08X}, size: 8}}\n"
+        f"  fromhost: {{base: 0x{words['fromhost']:08X}, size: 8}}\n"
+        f"boot:\n  entry: 0x{memory.rom_base:08X}\n"
+        f"  wait_restart: 0x{memory.wait_restart:08X}\n"
+        "strict_periph: true\n"
     )
 
 
@@ -345,16 +400,25 @@ def platform_text(choices: Choices, layout: Layout) -> str:
         f"# Platform {spec.display} ({spec.name}), {CREATED_MARK}.\n"
         "# Edit this file and run `riscv-tools generate-memory-map` again.\n"
     )
+    if spec.target == SIMULATION:
+        first = f"platform: {spec.name}\ntarget: {SIMULATION}\n"
+        memory = _simulated_memory(choices)
+        clocks = f"console: {choices.console}\n"
+    else:
+        first = (
+            f"platform: {spec.name}\nboard: auto\n"
+            f"boards: [{spec.board}]\n"
+            f"top: {REPOSITORY}/{layout.board_component}\n"
+        )
+        memory = _memory(choices) + _reserved(choices)
+        clocks = _clocks(choices)
     return "".join(
         (
             header,
-            f"platform: {spec.name}\nboard: auto\n"
-            f"boards: [{spec.board}]\n"
-            f"top: {REPOSITORY}/{layout.board_component}\n",
+            first,
             _core(choices),
-            _memory(choices),
-            _reserved(choices),
-            _clocks(choices),
+            memory,
+            clocks,
             block_text(choices.peripherals, choices.offers),
             _interrupts(choices),
             _generate(spec, layout),

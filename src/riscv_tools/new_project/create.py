@@ -165,7 +165,7 @@ def create_project(request: Request) -> Project:
         {
             "title": spec.display,
             "slug": spec.name,
-            "board": spec.board,
+            "board": spec.board or spec.target,
             "repo": project.workspace.name,
             "platform": project.created.folder.as_posix(),
         },

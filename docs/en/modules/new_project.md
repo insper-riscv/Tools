@@ -21,7 +21,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `--spec` | JSON document with the choices (`-` reads stdin), in place of the options; the answer is JSON too ([app_api.md](app_api.md)) |
 | `--base` | Copies the local base of `base fetch` instead of downloading |
 | `--board` | Board of the catalog; an unknown board is refused with the list of known ones |
-| `--target` | What the project is for, `fpga` (default); `simulation` and `asic` are refused |
+| `--target` | What the project is for, `fpga` (default) or `simulation` (section 7); `asic` is refused |
 | `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |
 | `--console` | Console of the programs, `jtag` or `pinos` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
 | `--profile` | Profile of the core; without it the core gets `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. `Zifencei` joins any profile, since the instruction memory is on the bus |
@@ -98,7 +98,23 @@ The fields that follow from the pins (the ADC chip, the three wires of the accel
 
 The configuration base brings the toolchain, `isa`, `paths` (`sources` with the `_exit.c` only, `build_dir`, `c_dir` and `asm_dir`), `emulator` and the `quartus` keys that do not depend on the platform. The `config.yaml` of the project extends it and writes the rest.
 
-## 7. Tests
+## 7. Simulated project
+
+`--target simulation` creates a project without a board, simulated with GHDL and cocotb and checked on Spike.
+
+| Part | Simulated project |
+| :--- | :--- |
+| Folder | `src/simulation/<name>` |
+| Memories | In the core, without caches, with the sizes of `targets/simulation.yaml` |
+| Peripherals | Only the ones the simulation top models, each turned on by a generic in `sim.parameters` |
+| Console | `jtag` |
+| Map package | `modular_map_pkg`, the name the top uses |
+| `paths.yaml` | Only the map component |
+| `config.yaml` | Extends `config/simulation.yaml`, with `sim.targets` naming the map and `modular_sim_top` |
+
+A program in `tests/c/<name>/src.c` runs with `compile --emit hex` followed by `sim`, and with `compile --emit mif` followed by `spike-run`. The `Platform` needs `targets/simulation.yaml`, `config/simulation.yaml`, the `modular_sim_top` component and the `testbench/` folder.
+
+## 8. Tests
 
 | Test | What it checks |
 | :--- | :--- |

@@ -355,7 +355,7 @@ def run_suite(
         return {}
 
     vhdl_sources = sim_runner.with_profile_config_pkg(
-        [str(root / src) for src in cfg["sim"]["vhdl_sources"]],
+        [str(root / src) for src in sim_runner.sim_sources(cfg["sim"], root)],
         cfg["sim"].get("config_pkg", ""),
         build_dir / "config_pkg",
     )

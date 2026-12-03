@@ -107,6 +107,31 @@ Next steps (in the project folder, on the computer with Quartus)
 """
 
 
+# Os próximos passos de um projeto simulado, no lugar dos da placa.
+_SIMULATION = {
+    "pt": (
+        "Próximos passos",
+        """Próximos passos (na pasta {repo}; um programa fica em
+tests/c/<nome>/src.c)
+  riscv-tools --config {folder}/config.yaml compile --emit hex
+  riscv-tools --config {folder}/config.yaml sim
+  riscv-tools --config {folder}/config.yaml compile --emit mif
+  riscv-tools --config {folder}/config.yaml spike-run
+""",
+    ),
+    "en": (
+        "Next steps",
+        """Next steps (in the folder {repo}; a program lives in
+tests/c/<name>/src.c)
+  riscv-tools --config {folder}/config.yaml compile --emit hex
+  riscv-tools --config {folder}/config.yaml sim
+  riscv-tools --config {folder}/config.yaml compile --emit mif
+  riscv-tools --config {folder}/config.yaml spike-run
+""",
+    ),
+}
+
+
 @dataclass(frozen=True)
 class Summary:
     """What the help tells about a project that was just created.
@@ -225,7 +250,7 @@ def render_help(language: str, summary: Summary) -> str:
         The help text.
     """
     platform = summary.platform
-    return (_PT if language == "pt" else _EN).format(
+    text = (_PT if language == "pt" else _EN).format(
         name=summary.title or platform["platform"],
         project=summary.project,
         repo=summary.repo,
@@ -235,4 +260,10 @@ def render_help(language: str, summary: Summary) -> str:
         profile=_core(platform),
         memories=_memories(platform),
         peripherals=_peripherals(platform),
+    )
+    if platform.get("target") != "simulation":
+        return text
+    heading, steps = _SIMULATION["pt" if language == "pt" else "en"]
+    return text[: text.index(heading)] + steps.format(
+        repo=summary.repo, folder=summary.folder
     )

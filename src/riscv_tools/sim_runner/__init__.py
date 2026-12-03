@@ -7,6 +7,7 @@ from riscv_tools.sim_runner.libraries import (
     expand_env,
     extend_python_path,
 )
+from riscv_tools.sim_runner.sim_sources import sim_sources
 from riscv_tools.sim_runner.suite import run_suite
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "extend_python_path",
     "run_suite",
     "run_test",
+    "sim_sources",
     "with_profile_config_pkg",
 ]

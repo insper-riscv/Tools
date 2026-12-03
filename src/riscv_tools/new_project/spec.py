@@ -10,7 +10,8 @@ SECTOR_BYTES = 4096
 BANK_COUNT = 2
 TARGETS = ("fpga", "simulation", "asic")
 CONSOLES = ("jtag", "pinos")
-AVAILABLE_TARGETS = ("fpga",)
+AVAILABLE_TARGETS = ("fpga", "simulation")
+SIMULATION = "simulation"
 _SIZE = re.compile(r"(\d+)([KM]?)")
 _UNITS = {"": 1, "K": 1024, "M": 1024 * 1024}
 _OFF_WORDS = ("off", "0", "no")
@@ -149,6 +150,18 @@ def _check_console(console: str | None) -> None:
         )
 
 
+def _check_simulation(spec: ProjectSpec) -> None:
+    """Refuse what a simulated project does not have."""
+    if spec.board:
+        raise ValueError("a simulation project has no board")
+    if spec.console == "pinos":
+        raise ValueError("a simulation project has the console jtag")
+    if spec.icache_bits or spec.dcache_bits:
+        raise ValueError(
+            "the simulated memories are in the core, without caches"
+        )
+
+
 def validate(
     spec: ProjectSpec,
     boards: Collection[str],
@@ -178,6 +191,9 @@ def validate(
             f"the target {spec.target!r} is not available yet; use one "
             f"of: {', '.join(AVAILABLE_TARGETS)}",
         )
+    if spec.target == SIMULATION:
+        _check_simulation(spec)
+        boards = ("",)
     if spec.title is not None:
         check_title(spec.title)
     if spec.board not in boards:

@@ -37,13 +37,16 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
         If the name or the board is missing, or a size or a cache is
         malformed.
     """
-    if args.project_title is None or args.project_board is None:
+    needs_board = args.target != "simulation"
+    if args.project_title is None or (
+        needs_board and args.project_board is None
+    ):
         raise ValueError("give --new and --board, or --spec")
     title = new_project.check_title(args.project_title)
     return ProjectSpec(
         name=new_project.slugify(title),
         title=title,
-        board=args.project_board,
+        board=args.project_board or "",
         target=args.target,
         software=args.software,
         console=args.console,
@@ -206,7 +209,7 @@ def cmd_new_project(args: argparse.Namespace) -> None:
                 project.folder,
                 project.workspace,
                 created.folder,
-                spec.board,
+                spec.board or spec.target,
                 platform,
                 spec.display,
             ),
