@@ -41,7 +41,7 @@ A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo p
 | `act.sdram_region_bytes` | Placa: bytes da SDRAM zerados antes de cada ELF (padrão `0x100000`). |
 | `act.board_timeout_s` | Placa: segundos de espera por ELF (padrão `30`). |
 | `act.board_display` | Placa: mostra `AC` e o número do ELF no display e mantém o primeiro LED vermelho aceso após uma falha (padrão `false`). |
-| `act.flash_words` | Placa: palavras do armazenamento da FLASH, obrigatória com `act.flash_base`; um ELF com código maior é um erro. |
+| `act.flash_words` | Placa: palavras do armazenamento da FLASH, obrigatória com `act.flash_base`; um ELF com código maior é reportado como FAIL sem rodar, e a suíte segue. |
 | `act.flash_bank`, `act.flash_entry` | Placa: para a memória de boot que só executa uma banca válida (`flash.banks`), o nome da banca e o endereço em que o código é ligado. |
 | `act.ram_tests` | ELFs que reescrevem o próprio código e vêm de uma variante do alvo, com o corpo do teste na RAM (padrão vazio). |
 | `act.ram_target_config` | O `test_config.yaml` da variante. Obrigatória com `act.ram_tests`. |
