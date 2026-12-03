@@ -7,6 +7,28 @@ from riscv_tools.compiler import BuildSetup, LinkSetup
 from riscv_tools.spike_exec import SpikeTarget
 
 
+def _rom_regions(mem: dict[str, Any]) -> list[tuple[int, int]]:
+    """Cover the storage of the ROM and the place it is linked at.
+
+    Parameters
+    ----------
+    mem : dict of {str: Any}
+        The `memory` keys of the config.
+
+    Returns
+    -------
+    list of (int, int)
+        One region when the two touch, else the storage that starts at
+        `rom_origin` and then the ROM at `rom_base`.
+    """
+    origin = int(mem.get("rom_origin") or 0)
+    size = int(mem["rom_words"]) * 4
+    base = int(mem.get("rom_base", origin))
+    if base < origin or base > origin + size:
+        return [(origin, size), (base, size)]
+    return [(origin, base - origin + size)]
+
+
 def _spike_mem_regions(cfg: dict[str, Any]) -> list[tuple[int, int]]:
     """Build the mem_regions of generate_golden from a config.
 
@@ -16,25 +38,17 @@ def _spike_mem_regions(cfg: dict[str, Any]) -> list[tuple[int, int]]:
     ----------
     cfg : dict of {str: Any}
         The merged project config: uses memory.rom_words/ram_base/
-        ram_words and, optionally, memory.rom_origin.
+        ram_words and, optionally, memory.rom_origin and rom_base.
 
     Returns
     -------
     list of (int, int)
-        [(rom_origin, rom_bytes), (ram_base, ram_bytes)]; this
-        project's real ROM+RAM layout, byte-sized. Spike needs this
-        to even load a bare-metal ELF linked to run at/near address 0
-        (see generate_golden's own mem_regions doc); ROM and RAM are
-        listed as two regions rather than one spanning both, since
-        nothing here guarantees they're contiguous for every project
-        that uses this package.
+        The regions of the ROM and then the one of the RAM, byte-sized.
+        Spike needs the ROM both from `rom_origin`, where a bare-metal
+        ELF may be linked, and at `rom_base`, where the map puts it.
     """
     mem = cfg["memory"]
-    rom_origin = mem.get("rom_origin") or 0
-    return [
-        (rom_origin, mem["rom_words"] * 4),
-        (mem["ram_base"], mem["ram_words"] * 4),
-    ]
+    return [*_rom_regions(mem), (mem["ram_base"], mem["ram_words"] * 4)]
 
 
 def spike_target(
