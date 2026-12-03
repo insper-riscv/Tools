@@ -122,11 +122,14 @@ def top_requires(
     wanted = used_units(vhdl) - declared_units(vhdl)
     index = providers(root)
     found = list(own)
+    # Um componente já listado em `own`, com ou sem o nome do
+    # repositório, não entra outra vez.
+    listed = {name.rpartition("/")[2] for name in own}
     for unit in sorted(wanted):
         options = index.get(unit)
         if not options:
             continue
         best = min(options)[1]
-        if best not in found:
+        if best not in found and best.rpartition("/")[2] not in listed:
             found.append(best)
     return tuple(found)

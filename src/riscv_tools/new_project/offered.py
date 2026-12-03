@@ -1,15 +1,20 @@
 """The peripherals a board offers to a new project, by name.
 
-`--peripherals` names what the new platform lists in `peripherals`.
-The names follow from the board: the roles of `io`, the roles of
-`buses` and the video output. Each one is a block of `peripherals`
-with a fixed base, so two projects of a board agree on the addresses.
+The names, the blocks and their bases come from the target of the
+`Platform`; what depends on the board is whether it has the pins and the
+fields that follow from them.
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
+
+import yaml
 
 from riscv_tools.board_schema import Board, BusInstance
+from riscv_tools.new_project.target_data import PeripheralDefault, Target
+
+_HEX_FIELDS = ("base",)
 
 
 @dataclass(frozen=True)
@@ -20,182 +25,110 @@ class Offer:
     ----------
     key : str
         The name of the block in the platform file.
-    fields : tuple of str
-        The lines of the block, below the key.
+    block : dict of {str: Any}
+        The fields of the block.
+    signals : tuple of str
+        The signals of the board the block uses.
     """
 
     key: str
-    fields: tuple[str, ...]
+    block: dict[str, Any]
+    signals: tuple[str, ...] = ()
 
 
-# Blocos que não dependem da placa.
-_COMMON = {
-    "uart": Offer("UART", ("base: 0xC0000000", "size: 1K")),
-    "clint": Offer("CLINT", ("base: 0xE0000000", "size: 64K")),
-    "plic": Offer("PLIC", ("base: 0xF0000000", "size: 4M")),
-}
-# Nome pedido, papel de `io` da placa e o bloco.
-_IO = {
-    "ledr": (
-        "leds",
-        Offer(
-            "LEDR",
-            ("kind: gpio", "role: leds", "base: 0x80002000", "groups: solo"),
-        ),
-    ),
-    "sw": (
-        "switches",
-        Offer(
-            "SW",
-            (
-                "kind: gpio",
-                "role: switches",
-                "base: 0x80003000",
-                "groups: all",
-            ),
-        ),
-    ),
-    "key": (
-        "keys",
-        Offer(
-            "KEY",
-            ("kind: gpio", "role: keys", "base: 0x80004000", "groups: all"),
-        ),
-    ),
-    "hex": (
-        "display",
-        Offer("HEX", ("kind: seg_display", "base: 0x80005000", "groups: all")),
-    ),
-    "gpio": (
-        "gpio",
-        Offer(
-            "GPIO",
-            (
-                "kind: gpio",
-                "role: gpio",
-                "base: 0x80001000",
-                "groups: [[0, 1, 2, 3, 4, 5, 6, 7]]",
-            ),
-        ),
-    ),
-}
-# Papel de `buses`: o nome pedido, o bloco, o `kind` e a base de cada
-# cópia que a placa pode ter.
-_BUSES: dict[str, tuple[tuple[str, str, str, int], ...]] = {
-    "ps2": (
-        ("kbd", "KBD", "ps2", 0x80007000),
-        ("mouse", "MOUSE", "ps2", 0x80007100),
-    ),
-    "sd": (("sd", "SD", "sd_native", 0x80008000),),
-    "ir": (("ir", "IR", "ir", 0x80009000),),
-    "lcd": (("lcd", "LCD", "lcd", 0x8000A000),),
-    "usb": (("usb", "USB", "usb", 0x8000B000),),
-    "i2c": (
-        ("i2c", "I2C0", "i2c", 0x8000C000),
-        ("i2c1", "I2C1", "i2c", 0x8000C100),
-    ),
-    "audio": (("audio", "AUDIO", "audio", 0x8000D000),),
-    "eth": (
-        ("eth", "ETH0", "eth", 0x8000E000),
-        ("eth1", "ETH1", "eth", 0x8000E100),
-    ),
-    "tv": (("tv", "TV", "tv", 0x8000F000),),
-    "adc": (("adc", "ADC0", "adc", 0x80010000),),
-    "spi": (("spi", "SPI0", "spi", 0x80011000),),
-    "adxl345": (("accel", "ACCEL", "adxl345", 0x80012000),),
-    "hdmi": (("hdmi", "HDMI", "hdmi", 0x80200000),),
-    "serial": (("serial", "SERIAL", "uart", 0x80220000),),
-    "hdmi_audio": (("hdmi_audio", "HDMI_AUDIO", "hdmi_audio", 0x80240000),),
-    "hdmi_tmds": (("hdmi_tmds", "HDMI_TMDS", "hdmi_tmds", 0x80200000),),
-    "wifi": (("wifi", "WIFI", "wifi", 0x80013000),),
-    "mipi": (("mipi", "MIPI", "mipi", 0x80014000),),
-}
-_VIDEO = Offer("VIDEO", ("kind: video", "base: 0x80100000"))
-_MII_PIN = "tx_clk"
-
-
-def _extra(role: str, index: int, bus: BusInstance) -> list[str]:
+def _pin_fields(entry: PeripheralDefault, bus: BusInstance) -> dict[str, Any]:
     """Give the fields of a bus block that follow from its pins.
 
     Parameters
     ----------
-    role : str
-        The role of `buses`.
-    index : int
-        Which copy of the role.
+    entry : PeripheralDefault
+        The block of the target.
     bus : BusInstance
-        The pins of that copy.
+        The pins of the copy of the role.
 
     Returns
     -------
-    list of str
-        The extra lines of the block.
+    dict of {str: Any}
+        The extra fields.
     """
-    fields = {
-        "ps2": f"device: {'mouse' if index else 'keyboard'}",
-        "adc": f"chip: {bus.chip}",
-        "adxl345": f"three_wire: {str(bus.signal('miso') is None).lower()}",
-        "spi": "cs_count: 1",
+    role = entry.bus
+    fixed: dict[str, dict[str, Any]] = {
+        "ps2": {"device": "mouse" if entry.copy else "keyboard"},
+        "adc": {"chip": bus.chip},
+        "adxl345": {"three_wire": bus.signal("miso") is None},
     }
-    if role in fields:
-        return [fields[role]]
-    if role == "eth" and bus.signal(_MII_PIN) is None:
-        return ["mode: rgmii"]
+    if role in fixed:
+        return fixed[role]
+    if role == "eth" and bus.signal("tx_clk") is None:
+        return {"mode": "rgmii"}
     if role == "serial" and bus.signal("cts") is not None:
-        return ["has_flow_control: true"]
-    return []
+        return {"has_flow_control": True}
+    return {}
 
 
-def _bus_offers(board: Board) -> dict[str, Offer]:
-    """List the blocks of the roles of `buses` of a board.
+def _on_bus(entry: PeripheralDefault, board: Board) -> Offer | None:
+    """Give the offer of a block of a role of `buses`, if it fits."""
+    copies = board.buses.get(entry.bus, ())
+    if len(copies) <= entry.copy:
+        return None
+    bus = copies[entry.copy]
+    return Offer(
+        entry.key,
+        {**entry.block, **_pin_fields(entry, bus)},
+        tuple(signal for _, signal in bus.pins),
+    )
+
+
+def _on_board(entry: PeripheralDefault, board: Board) -> Offer | None:
+    """Give the offer of one block of the target on a board.
 
     Parameters
     ----------
+    entry : PeripheralDefault
+        The block of the target.
     board : Board
         The board.
 
     Returns
     -------
-    dict of {str: Offer}
-        The blocks by name. A board with one pair of PS/2 pins offers
-        the keyboard only.
+    Offer or None
+        None when the board lacks what the block needs.
     """
-    found: dict[str, Offer] = {}
-    for role, copies in _BUSES.items():
-        for index, (bus, entry) in enumerate(
-            zip(board.buses.get(role, ()), copies, strict=False)
-        ):
-            name, key, kind, base = entry
-            fields = [f"kind: {kind}", *_extra(role, index, bus)]
-            found[name] = Offer(key, (*fields, f"base: 0x{base:08X}"))
-    return found
+    if entry.bus:
+        return _on_bus(entry, board)
+    signals: tuple[str, ...] | None = ()
+    if entry.io:
+        role = board.io.get(entry.io)
+        signals = None if role is None else role.all_groups
+    elif entry.output:
+        video = board.video
+        found = video is not None and video.kind == entry.output
+        signals = (video.signals,) if video and found else None
+    if signals is None:
+        return None
+    return Offer(entry.key, dict(entry.block), signals)
 
 
-def offered(board: Board) -> dict[str, Offer]:
+def offered(board: Board, target: Target) -> dict[str, Offer]:
     """List the peripherals a new platform of a board can ask for.
 
     Parameters
     ----------
     board : Board
         The board.
+    target : Target
+        The defaults of the target.
 
     Returns
     -------
     dict of {str: Offer}
         The blocks by the name `--peripherals` takes.
     """
-    found = dict(_COMMON)
-    found.update(
-        {
-            name: offer
-            for name, (role, offer) in _IO.items()
-            if role in board.io
-        }
-    )
-    found.update(_bus_offers(board))
-    if board.video is not None and board.video.kind == "vga":
-        found["video"] = _VIDEO
-    return found
+    found = {
+        name: _on_board(entry, board)
+        for name, entry in target.peripherals.items()
+    }
+    return {name: offer for name, offer in found.items() if offer is not None}
 
 
 def parse_peripherals(text: str) -> tuple[str, ...]:
@@ -223,39 +156,67 @@ def parse_peripherals(text: str) -> tuple[str, ...]:
     return names
 
 
-def check_offered(names: Iterable[str], board: Board) -> None:
-    """Refuse a peripheral the board does not offer.
+def check_offered(
+    names: Iterable[str], offers: dict[str, Offer], what: str
+) -> None:
+    """Refuse a peripheral that is not offered.
 
     Parameters
     ----------
     names : iterable of str
         The names asked for.
-    board : Board
-        The board.
+    offers : dict of {str: Offer}
+        What is offered.
+    what : str
+        The board or the target, for the message.
 
     Raises
     ------
     ValueError
-        Naming the first unknown one and what the board offers.
+        Naming the first unknown one and what is offered.
     """
-    known = offered(board)
-    unknown = [name for name in names if name not in known]
+    unknown = [name for name in names if name not in offers]
     if unknown:
         raise ValueError(
-            f"board {board.board} has no peripheral {unknown[0]!r}; it "
-            f"offers: {', '.join(known)}"
+            f"{what} has no peripheral {unknown[0]!r}; it offers: "
+            f"{', '.join(offers)}"
         )
 
 
-def block_text(names: Iterable[str], board: Board) -> str:
+def json_block(block: dict[str, Any]) -> dict[str, Any]:
+    """Write the values of a block as the platform file shows them.
+
+    Parameters
+    ----------
+    block : dict of {str: Any}
+        The block.
+
+    Returns
+    -------
+    dict of {str: Any}
+        The same fields, with the addresses as `0x` texts.
+    """
+    return {
+        name: f"0x{value:08X}" if name in _HEX_FIELDS else value
+        for name, value in block.items()
+    }
+
+
+def _value(value: Any) -> str:
+    """Write one value of a block in YAML."""
+    text = yaml.safe_dump(value, default_flow_style=True, width=1000)
+    return text.removesuffix("\n...\n").strip()
+
+
+def block_text(names: Iterable[str], offers: dict[str, Offer]) -> str:
     """Write the `peripherals` block of the platform file.
 
     Parameters
     ----------
     names : iterable of str
         The names of the blocks; none gives `peripherals: {}`.
-    board : Board
-        The board.
+    offers : dict of {str: Offer}
+        What is offered.
 
     Returns
     -------
@@ -263,12 +224,15 @@ def block_text(names: Iterable[str], board: Board) -> str:
         The block, ending in a line break, in the order of the names
         (which is the order of the indexes).
     """
-    known = offered(board)
-    entries = [known[name] for name in names]
+    entries = [offers[name] for name in names]
     if not entries:
         return "peripherals: {}\n"
     lines = ["peripherals:"]
     for entry in entries:
         lines.append(f"  {entry.key}:")
-        lines += [f"    {field}" for field in entry.fields]
+        lines += [
+            f"    {name}: "
+            + (f"0x{value:08X}" if name in _HEX_FIELDS else _value(value))
+            for name, value in entry.block.items()
+        ]
     return "\n".join(lines) + "\n"

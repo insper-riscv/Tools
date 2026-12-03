@@ -1,21 +1,14 @@
 """Write the `platform.yaml` of a new project.
 
-The file is built from the choices and the board: no existing
-platform is read. The clocks are the ones every board closes (a 50 MHz
-core, delayed against the instruction fetch), and the memories are the
-ones of `riscv_tools.new_project.board_defaults`.
-The console is the JTAG UART, which is a peripheral of the table, so the
-platform always lists the `uart`.
+The file is built from the choices, from the board and from the defaults
+the `Platform` holds: no existing platform is read. The console is a
+UART of the table of peripherals, through the JTAG or on two pins, so
+the platform always lists the `uart`.
 """
 
 from dataclasses import dataclass
 
-from riscv_tools.board_schema import Board
 from riscv_tools.memory_map.core_profile import legacy_to_core
-from riscv_tools.new_project.board_defaults import (
-    SDRAM,
-    BoardDefaults,
-)
 from riscv_tools.new_project.layout import (
     Bank,
     flash_banks,
@@ -23,30 +16,21 @@ from riscv_tools.new_project.layout import (
     size_text,
 )
 from riscv_tools.new_project.naming import snake
-from riscv_tools.new_project.offered import block_text
-from riscv_tools.new_project.spec import SECTOR_BYTES, ProjectSpec
+from riscv_tools.new_project.offered import Offer, block_text
+from riscv_tools.new_project.spec import ProjectSpec
+from riscv_tools.new_project.target_data import (
+    BoardDefaults,
+    Clock,
+    Target,
+)
 
 REPOSITORY = "Project"
 CREATED_MARK = "created by `riscv-tools new-project`"
-FLASH_BASE = 0x1000
-RAM_BASE = 0x40000000
-DEFAULT_CACHE_BITS = 32768
-# O vídeo entra reduzido: o framebuffer da resolução do modo não cabe
-# nos blocos de RAM das placas menores.
-_VIDEO_IO = (
-    "io:\n  video: {pixel_format: indexed, fb_width: 320, fb_height: 200}\n"
-)
-_EXTENSIONS = (
-    "Zifencei",
-    "M",
-    "Zicclsm",
-    "Zicntr",
-    "Zihpm",
-    "Zimop",
-    "Zicond",
-)
-_HINTS = ("Zihintntl", "Zihintpause")
+SDRAM = "sdram"
 _ZICSR_TOKENS = ("zicsr", "zicntr", "zihpm")
+# A fonte do PLIC de cada console, fixa no SoC (`LINE_UART` e
+# `LINE_UART_JTAG`).
+UART_SOURCES = {"jtag": ("UART_JTAG", 2), "pinos": ("UART", 1)}
 
 
 @dataclass(frozen=True)
@@ -85,12 +69,56 @@ class Layout:
         return f"{snake(self.slug)}_map"
 
 
-def _extensions(spec: ProjectSpec) -> list[str]:
-    """List the extensions of the core.
+@dataclass(frozen=True)
+class Choices:
+    """Everything the new platform file is written from.
 
     Parameters
     ----------
     spec : ProjectSpec
+        The choices of the person.
+    target : Target
+        The defaults of the target.
+    board : BoardDefaults
+        The memories of the board.
+    offers : dict of {str: Offer}
+        The peripherals the board offers.
+    """
+
+    spec: ProjectSpec
+    target: Target
+    board: BoardDefaults
+    offers: dict[str, Offer]
+
+    @property
+    def rom_bytes(self) -> int:
+        """Size of the FLASH."""
+        return self.spec.rom_bytes or self.board.rom_bytes
+
+    @property
+    def ram_bytes(self) -> int:
+        """Size of the RAM."""
+        return self.spec.ram_bytes or self.board.ram_bytes
+
+    @property
+    def console(self) -> str:
+        """The console of the platform."""
+        return self.spec.console or self.target.console
+
+    @property
+    def peripherals(self) -> tuple[str, ...]:
+        """The peripherals of the platform, the console included."""
+        if "uart" in self.spec.peripherals:
+            return self.spec.peripherals
+        return ("uart", *self.spec.peripherals)
+
+
+def extensions(choices: Choices) -> list[str]:
+    """List the extensions of the core.
+
+    Parameters
+    ----------
+    choices : Choices
         The choices.
 
     Returns
@@ -101,49 +129,31 @@ def _extensions(spec: ProjectSpec) -> list[str]:
         CLINT and a core with CSRs, the interrupts and what depends on
         them.
     """
-    if spec.profile is None:
-        found = [*_EXTENSIONS]
+    profile = choices.spec.profile
+    if profile is None:
+        found = list(choices.target.extensions)
         tokens = [name.lower() for name in found]
     else:
-        found = list(legacy_to_core(spec.profile, [])["extensions"])
-        tokens = spec.profile.lower().split("_")[1:]
+        found = list(legacy_to_core(profile, [])["extensions"])
+        tokens = profile.lower().split("_")[1:]
     if "zifencei" not in tokens:
         found.append("Zifencei")
-    found += _HINTS
+    found += choices.target.hints
     has_csr = any(token in _ZICSR_TOKENS for token in tokens)
-    if "clint" in spec.peripherals and has_csr:
+    if "clint" in choices.spec.peripherals and has_csr:
         found += ["Interrupts", "AccessFaults"]
         if "zihpm" in tokens:
             found.append("Sscofpmf")
     return found
 
 
-def _peripherals(spec: ProjectSpec) -> tuple[str, ...]:
-    """List the peripherals of the platform, the console included."""
-    if "uart" in spec.peripherals:
-        return spec.peripherals
-    return ("uart", *spec.peripherals)
-
-
-def _core(spec: ProjectSpec) -> str:
-    """Write the `core` block.
-
-    Parameters
-    ----------
-    spec : ProjectSpec
-        The choices.
-
-    Returns
-    -------
-    str
-        The block, `core:` and `profiles:`.
-    """
-    base = "I"
-    width = 32
-    if spec.profile is not None:
-        core = legacy_to_core(spec.profile, [])
+def _core(choices: Choices) -> str:
+    """Write the `core` block and where the profiles are."""
+    base, width = choices.target.base, choices.target.xlen
+    if choices.spec.profile is not None:
+        core = legacy_to_core(choices.spec.profile, [])
         base, width = core["base"], core["type"]
-    listed = "".join(f"    - {name}\n" for name in _extensions(spec))
+    listed = "".join(f"    - {name}\n" for name in extensions(choices))
     return (
         f"core:\n  type: {width}\n  base: {base}\n"
         f"  extensions:\n{listed}"
@@ -156,127 +166,116 @@ def _cache(bits: int) -> str:
     return f"      cache:\n        size_bits: {bits}\n" if bits else ""
 
 
-def _memory(spec: ProjectSpec, defaults: BoardDefaults) -> str:
+def _memory(choices: Choices) -> str:
     """Write the `memory` block.
 
     Parameters
     ----------
-    spec : ProjectSpec
+    choices : Choices
         The choices.
-    defaults : BoardDefaults
-        The memories of the board.
 
     Returns
     -------
     str
-        The BOOT_MEMORY, the emulated FLASH and the RAM.
+        The BOOT_MEMORY, the FLASH and the RAM.
     """
-    icache = spec.icache_bits
-    dcache = spec.dcache_bits
+    memory = choices.target.memory
+    icache = choices.spec.icache_bits
+    dcache = choices.spec.dcache_bits
     return (
-        "memory:\n  boot:\n    base: 0x00000000\n    size: 4K\n"
-        "  instructions:\n    - type: emulated\n"
-        f"      base: 0x{FLASH_BASE:08X}\n"
-        f"      size: {size_text(spec.rom_bytes or defaults.flash_bytes)}\n"
+        f"memory:\n  boot:\n    base: 0x{memory.boot_base:08X}\n"
+        f"    size: {size_text(memory.boot_bytes)}\n"
+        f"  instructions:\n    - type: {choices.board.rom_kind}\n"
+        f"      base: 0x{memory.rom_base:08X}\n"
+        f"      size: {size_text(choices.rom_bytes)}\n"
         "      on_bus: true\n"
-        "      latency: {first: 24, next: 4}\n"
-        f"      sector_bytes: {SECTOR_BYTES}\n"
-        f"{_cache(DEFAULT_CACHE_BITS if icache is None else icache)}"
-        f"  data:\n    - type: {defaults.ram_kind}\n"
-        f"      base: 0x{RAM_BASE:08X}\n"
-        f"      size: {size_text(spec.ram_bytes or defaults.ram_bytes)}\n"
+        f"      latency: {{first: {memory.first_latency}, "
+        f"next: {memory.next_latency}}}\n"
+        f"      sector_bytes: {memory.sector_bytes}\n"
+        f"{_cache(choices.target.icache_bits if icache is None else icache)}"
+        f"  data:\n    - type: {choices.board.ram_kind}\n"
+        f"      base: 0x{memory.ram_base:08X}\n"
+        f"      size: {size_text(choices.ram_bytes)}\n"
         "      on_bus: true\n"
-        f"{_cache(DEFAULT_CACHE_BITS if dcache is None else dcache)}"
+        f"{_cache(choices.target.dcache_bits if dcache is None else dcache)}"
     )
 
 
-def banks_of(spec: ProjectSpec, defaults: BoardDefaults) -> tuple[Bank, ...]:
-    """Split the FLASH of a project into its two banks.
-
-    Parameters
-    ----------
-    spec : ProjectSpec
-        The choices.
-    defaults : BoardDefaults
-        The memories of the board.
-
-    Returns
-    -------
-    tuple of Bank
-        Banks A and B.
-    """
-    size = spec.rom_bytes or defaults.flash_bytes
-    return flash_banks(FLASH_BASE, size, SECTOR_BYTES)
+def banks_of(choices: Choices) -> tuple[Bank, ...]:
+    """Split the FLASH of a project into its two banks."""
+    memory = choices.target.memory
+    return flash_banks(memory.rom_base, choices.rom_bytes, memory.sector_bytes)
 
 
-def _reserved(spec: ProjectSpec, defaults: BoardDefaults) -> str:
+def _reserved(choices: Choices) -> str:
     """Write the words the host shares with the program and the boot."""
-    words = reserved_bases(RAM_BASE, spec.ram_bytes or defaults.ram_bytes)
+    memory = choices.target.memory
+    words = reserved_bases(memory.ram_base, choices.ram_bytes)
     banks = "".join(
         f"    - {{name: {bank.name}, base: 0x{bank.base:08X}, "
         f"size: {size_text(bank.size)}}}\n"
-        for bank in banks_of(spec, defaults)
+        for bank in banks_of(choices)
     )
     return (
         "reserved:\n"
         f"  stdout:   {{base: 0x{words['stdout']:08X}, size: 1K+8}}\n"
         f"  tohost:   {{base: 0x{words['tohost']:08X}, size: 8}}\n"
         f"  fromhost: {{base: 0x{words['fromhost']:08X}, size: 8}}\n"
-        f"boot:\n  entry: 0x{FLASH_BASE:08X}\n"
-        "  wait_restart: 0x00000100\n"
+        f"boot:\n  entry: 0x{memory.rom_base:08X}\n"
+        f"  wait_restart: 0x{memory.wait_restart:08X}\n"
         f"flash:\n  region: FLASH\n  banks:\n{banks}"
         "strict_periph: true\n"
     )
 
 
-def _clocks(spec: ProjectSpec, defaults: BoardDefaults) -> str:
+def _clock(name: str, clock: Clock) -> str:
+    """Write one clock."""
+    phase = "" if clock.phase_ps is None else f", phase_ps: {clock.phase_ps}"
+    return f"  {name}: {{mhz: {clock.mhz}{phase}}}\n"
+
+
+def _clocks(choices: Choices) -> str:
     """Write the clocks, the console and the `io` section.
 
     Parameters
     ----------
-    spec : ProjectSpec
+    choices : Choices
         The choices.
-    defaults : BoardDefaults
-        The memories of the board.
 
     Returns
     -------
     str
-        The blocks. The SDRAM controller has its own clock. The `io`
-        section only holds the video output: a role of the SoC listed
-        there needs a window the platform does not have, and the pins
-        of the `gpio` and `seg_display` blocks follow from the blocks.
+        The blocks. The SDRAM controller has its own clock, `mem`. The
+        `io` section only holds the video output: a role of the SoC
+        listed there needs a window the platform does not have, and the
+        pins of the `gpio` and `seg_display` blocks follow from them.
     """
-    memory = "  mem:   {mhz: 100}\n" if defaults.ram_kind == SDRAM else ""
-    io = _VIDEO_IO if "video" in spec.peripherals else "io: {}\n"
-    return (
-        "clocks:\n  core:  {mhz: 50, phase_ps: 8250}\n"
-        f"  fetch: {{mhz: 50, phase_ps: 0}}\n{memory}"
-        f"console: jtag\n{io}"
+    sdram = choices.board.ram_kind == SDRAM
+    clocks = "".join(
+        _clock(name, clock)
+        for name, clock in choices.target.clocks.items()
+        if name != "mem" or sdram
     )
+    io = "io: {}\n"
+    if "video" in choices.spec.peripherals:
+        fields = ", ".join(
+            f"{name}: {value}" for name, value in choices.target.video.items()
+        )
+        io = f"io:\n  video: {{{fields}}}\n"
+    return f"clocks:\n{clocks}console: {choices.console}\n{io}"
 
 
-def _interrupts(spec: ProjectSpec) -> str:
-    """Write the `interrupts` section, for a core that takes them.
-
-    Parameters
-    ----------
-    spec : ProjectSpec
-        The choices.
-
-    Returns
-    -------
-    str
-        The section, empty when the core has no interrupts.
-    """
-    if "Interrupts" not in _extensions(spec):
+def _interrupts(choices: Choices) -> str:
+    """Write the `interrupts` section, for a core that takes them."""
+    if "Interrupts" not in extensions(choices):
         return ""
-    text = "interrupts:\n  mtime_hz: 1000000\n"
-    if "plic" not in spec.peripherals:
+    text = f"interrupts:\n  mtime_hz: {choices.target.mtime_hz}\n"
+    if "plic" not in choices.spec.peripherals:
         return text
+    name, number = UART_SOURCES[choices.console]
     return text + (
-        "  plic: {priority_bits: 3}\n"
-        "  sources:\n    - {name: UART_JTAG, id: 2}\n"
+        f"  plic: {{priority_bits: {choices.target.plic_priority_bits}}}\n"
+        f"  sources:\n    - {{name: {name}, id: {number}}}\n"
     )
 
 
@@ -326,30 +325,22 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     )
 
 
-def platform_text(
-    spec: ProjectSpec,
-    defaults: BoardDefaults,
-    layout: Layout,
-    board: Board,
-) -> str:
+def platform_text(choices: Choices, layout: Layout) -> str:
     """Write the platform file of a new project.
 
     Parameters
     ----------
-    spec : ProjectSpec
-        The choices.
-    defaults : BoardDefaults
-        The memories of the board.
+    choices : Choices
+        What the file is written from.
     layout : Layout
         Where the platform lives.
-    board : Board
-        The board, which names the peripherals.
 
     Returns
     -------
     str
         The file.
     """
+    spec = choices.spec
     header = (
         f"# Platform {spec.display} ({spec.name}), {CREATED_MARK}.\n"
         "# Edit this file and run `riscv-tools generate-memory-map` again.\n"
@@ -360,12 +351,12 @@ def platform_text(
             f"platform: {spec.name}\nboard: auto\n"
             f"boards: [{spec.board}]\n"
             f"top: {REPOSITORY}/{layout.board_component}\n",
-            _core(spec),
-            _memory(spec, defaults),
-            _reserved(spec, defaults),
-            _clocks(spec, defaults),
-            block_text(_peripherals(spec), board),
-            _interrupts(spec),
+            _core(choices),
+            _memory(choices),
+            _reserved(choices),
+            _clocks(choices),
+            block_text(choices.peripherals, choices.offers),
+            _interrupts(choices),
             _generate(spec, layout),
         )
     )

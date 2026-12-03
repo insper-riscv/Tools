@@ -1,0 +1,9 @@
+from typing import SupportsInt
+
+class ScalarInt(int): ...
+class HexInt(ScalarInt): ...
+
+class HexCapsInt(ScalarInt):
+    def __new__(
+        cls, value: SupportsInt, width: int | None = None
+    ) -> HexCapsInt: ...

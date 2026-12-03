@@ -5,7 +5,12 @@ from typing import Any
 
 from riscv_tools.cli.new_project_cmd import cmd_new_project
 from riscv_tools.cli.parser_util import add_command
-from riscv_tools.new_project import DEFAULT_SOURCE, LANGUAGES, TARGETS
+from riscv_tools.new_project import (
+    CONSOLES,
+    DEFAULT_SOURCE,
+    LANGUAGES,
+    TARGETS,
+)
 
 
 def add_new_project_command(sub: Any) -> None:
@@ -27,7 +32,6 @@ def add_new_project_command(sub: Any) -> None:
     p.add_argument(
         "--new",
         dest="project_title",
-        required=True,
         metavar="NAME",
         help="Name of the new project: letters, digits, spaces, hyphens "
         "and underscores; the identifier for the folder and the platform "
@@ -36,7 +40,6 @@ def add_new_project_command(sub: Any) -> None:
     p.add_argument(
         "--board",
         dest="project_board",
-        required=True,
         help="Board of the catalog the platform is built on",
     )
     p.add_argument(
@@ -81,10 +84,26 @@ def add_new_project_command(sub: Any) -> None:
         "are not available yet)",
     )
     p.add_argument(
+        "--console",
+        choices=CONSOLES,
+        help="Console of the programs: jtag or pinos (the UART on two pins "
+        "of the board); default: the one of the target",
+    )
+    p.add_argument(
         "--software",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Write what compiles C programs (default: --software)",
+    )
+    p.add_argument(
+        "--spec",
+        metavar="FILE",
+        help="JSON document with the choices (- reads stdin); the answer "
+        "is a JSON document and the other choices are not read",
+    )
+    p.add_argument(
+        "--base",
+        help="Copy this local base (`base fetch`) instead of downloading",
     )
     p.add_argument(
         "--no-generate",

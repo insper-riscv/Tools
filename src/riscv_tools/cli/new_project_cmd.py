@@ -3,11 +3,16 @@
 import argparse
 import subprocess
 import sys
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 from riscv_tools import memory_map, new_project
+from riscv_tools.app_api import base as app_base
+from riscv_tools.app_api import envelope, spec_file
+from riscv_tools.app_api.envelope import ApiError, Reply
 from riscv_tools.new_project import ProjectSpec
-from riscv_tools.project import Manifest, write_launcher, write_manifest
 
 
 def _spec(args: argparse.Namespace) -> ProjectSpec:
@@ -19,7 +24,7 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
         Parsed CLI arguments: uses args.project_title,
         args.project_board,
         args.project_profile, args.rom, args.ram, args.icache,
-        args.dcache, args.target and args.software.
+        args.dcache, args.target, args.console and args.software.
 
     Returns
     -------
@@ -29,8 +34,11 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
     Raises
     ------
     ValueError
-        If a size or a cache is malformed.
+        If the name or the board is missing, or a size or a cache is
+        malformed.
     """
+    if args.project_title is None or args.project_board is None:
+        raise ValueError("give --new and --board, or --spec")
     title = new_project.check_title(args.project_title)
     return ProjectSpec(
         name=new_project.slugify(title),
@@ -38,6 +46,7 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
         board=args.project_board,
         target=args.target,
         software=args.software,
+        console=args.console,
         profile=args.project_profile,
         rom_bytes=None
         if args.rom is None
@@ -63,112 +72,139 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
     )
 
 
-def _workspace(args: argparse.Namespace, slug: str) -> tuple[Path, Path]:
-    """Get the folder of the project and the workspace in it.
+def _workspace_maker(args: argparse.Namespace) -> Callable[[Path], None]:
+    """Choose how the workspace of the project is made.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.repo, args.dir and args.source.
-    slug : str
-        Identifier of the project, the name of its folder.
+        Parsed CLI arguments: uses args.base and args.source.
 
     Returns
     -------
-    tuple of (Path, Path)
-        The folder of the project and the workspace: the one `--repo`
-        names, or a new one under `--dir`.
+    Callable of Path
+        Copies the local base of `--base`, or downloads from
+        `--source`.
     """
-    if args.repo:
-        workspace = Path(args.repo).resolve()
-        return workspace.parent, workspace
-    project = Path(args.dir).resolve() / slug
-    if project.exists():
-        raise FileExistsError(
-            f"{project} already exists (the identifier {slug!r} is "
-            "taken; names that differ only in case, accents, spaces or "
-            "underscores give the same identifier)"
+    if args.base:
+        return partial(app_base.copy_base, Path(args.base))
+    return partial(new_project.fetch_workspace, args.source)
+
+
+def _request(
+    args: argparse.Namespace, spec: ProjectSpec, *, generate: bool
+) -> new_project.Request:
+    """Build the request of a project from the command line."""
+    return new_project.Request(
+        spec,
+        Path(args.dir),
+        _workspace_maker(args),
+        Path(args.repo) if args.repo else None,
+        generate,
+        args.lang,
+    )
+
+
+def _paths(project: new_project.Project) -> dict[str, Any]:
+    """Describe a project as the contract does."""
+    folder = project.created.folder
+    config = folder / "config.yaml"
+    return {
+        "project": str(project.folder),
+        "workspace": str(project.workspace),
+        "slug": folder.name,
+        "platform": project.created.platform.as_posix(),
+        "config": config.as_posix()
+        if (project.workspace / config).is_file()
+        else None,
+    }
+
+
+def _from_spec(args: argparse.Namespace) -> Reply:
+    """Make the project a spec document asks for.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments: uses args.spec and the ones of the
+        folders.
+
+    Returns
+    -------
+    Reply
+        The paths of the project.
+
+    Raises
+    ------
+    ApiError
+        If the document or a choice is not accepted, or a step fails.
+    """
+    text = (
+        sys.stdin.read()
+        if args.spec == "-"
+        else Path(args.spec).read_text(encoding="utf-8")
+    )
+    asked = spec_file.read_spec(text)
+    spec = asked.spec
+    data: dict[str, Any] = {"target": spec.target, "board": spec.board or None}
+    try:
+        project = new_project.create_project(
+            _request(args, spec, generate=asked.generate)
         )
-    workspace = project / new_project.WORKSPACE_FOLDER
-    new_project.fetch_workspace(args.source, workspace)
-    return project, workspace
+    except new_project.GenerationError as error:
+        data |= _paths(error.project) | {"generated": False}
+        raise ApiError("generation_failed", str(error), data=data) from error
+    except new_project.ChoiceError as error:
+        raise ApiError(error.code, str(error)) from error
+    return Reply(data | _paths(project) | {"generated": asked.generate})
 
 
 def cmd_new_project(args: argparse.Namespace) -> None:
     """Implement `riscv-tools new-project`.
 
-    Downloads the `Platform` and the modules (or takes the workspace of
-    `--repo`), writes the platform of the board from the choices, lists
-    it in `paths.yaml`, generates the files that follow from it and
-    prints a short help. Doesn't touch args.config.
+    Downloads the `Platform` and the modules (or copies the base of
+    `--base`, or takes the workspace of `--repo`), writes the platform
+    of the board from the choices, lists it in `paths.yaml`, generates
+    the files that follow from it and prints a short help. With
+    `--spec` the choices come from a JSON document and the answer is
+    one too. Doesn't touch args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.project_title,
-        args.project_board,
-        args.project_profile, args.rom, args.ram, args.icache,
-        args.dcache, args.target, args.software, args.dir,
-        args.source, args.repo, args.no_generate and args.lang.
+        Parsed CLI arguments of `new-project`.
 
     Returns
     -------
     None
-        Prints the help; exits the process with status 1 when a choice
-        is not accepted, the download fails or a generation step
+        Prints the help or the document; exits with status 1 when a
+        choice is not accepted, the download fails or a generation step
         fails.
     """
+    if args.spec:
+        envelope.run("new-project", partial(_from_spec, args))
     try:
         spec = _spec(args)
-        new_project.validate(
-            spec,
-            [spec.board],
-            [spec.profile] if spec.profile else [],
-        )
-        project, repo = _workspace(args, spec.name)
-        created = new_project.create_platform(repo, spec)
-        if not args.no_generate:
-            new_project.run_steps(
-                repo,
-                new_project.generation_steps(repo, created, spec.board),
-            )
-        write_manifest(
-            project,
-            Manifest(
-                spec.display,
-                spec.name,
-                spec.board,
-                repo.name,
-                created.folder.as_posix(),
-            ),
-        )
-        write_launcher(project)
-        new_project.write_readme(
-            project,
-            args.lang,
-            {
-                "title": spec.display,
-                "slug": spec.name,
-                "board": spec.board,
-                "repo": repo.name,
-                "platform": created.folder.as_posix(),
-            },
+        project = new_project.create_project(
+            _request(args, spec, generate=not args.no_generate)
         )
     except (
         ValueError,
         OSError,
         RuntimeError,
+        ApiError,
         subprocess.CalledProcessError,
     ) as error:
         print(f"new-project: {error}", file=sys.stderr)
         sys.exit(1)
-    platform = memory_map.load_platform(repo / created.platform)
+    created = project.created
+    platform = memory_map.load_platform(project.workspace / created.platform)
     print(
         new_project.render_help(
             args.lang,
             new_project.Summary(
-                project,
-                repo,
+                project.folder,
+                project.workspace,
                 created.folder,
                 spec.board,
                 platform,

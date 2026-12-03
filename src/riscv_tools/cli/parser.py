@@ -3,6 +3,7 @@
 import argparse
 
 from riscv_tools.board.runtime import set_override as set_board_override
+from riscv_tools.cli.parser_app import add_app_commands
 from riscv_tools.cli.parser_board import add_board_commands
 from riscv_tools.cli.parser_board_group import add_board_group
 from riscv_tools.cli.parser_board_id import add_board_id_commands
@@ -38,6 +39,8 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "generate-memory-map",
         "ipxact",
         "new-project",
+        "describe",
+        "base",
         "platform",
         "profiles",
         "project",
@@ -139,6 +142,7 @@ def main() -> None:
     add_fit_commands(sub)
     add_ipxact_commands(sub)
     add_new_project_command(sub)
+    add_app_commands(sub)
     add_project_command(sub)
 
     args = parser.parse_args()

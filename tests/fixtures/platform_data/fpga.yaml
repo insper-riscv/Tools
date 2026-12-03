@@ -1,0 +1,66 @@
+# Padrões de um projeto de placa (alvo `fpga`), lidos pelo `riscv-tools new-project` e pelo `describe`.
+# Os tamanhos e o tipo das memórias de cada placa estão em boards/<placa>/defaults.yaml.
+target: fpga
+
+# O núcleo de um projeto sem perfil pedido. `hints` entram sempre; as extensões de interrupção entram com o CLINT.
+core:
+  type: 32
+  base: I
+  extensions: [Zifencei, M, Zicclsm, Zicntr, Zihpm, Zimop, Zicond]
+  hints: [Zihintntl, Zihintpause]
+
+cache: {instructions_bits: 32768, data_bits: 32768}
+
+# O núcleo atrasado contra a busca de instrução; `mem` é o relógio da SDRAM e só vale com ela.
+clocks:
+  core:  {mhz: 50, phase_ps: 8250}
+  fetch: {mhz: 50, phase_ps: 0}
+  mem:   {mhz: 100}
+
+# A FLASH emulada fica no barramento, atrás da cache, logo depois da BOOT_MEMORY.
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions: {base: 0x00001000, latency: {first: 24, next: 4}, sector_bytes: 4096}
+  data: {base: 0x40000000}
+boot: {wait_restart: 0x00000100}
+
+console: jtag
+
+interrupts: {mtime_hz: 1000000, plic_priority_bits: 3}
+
+# O framebuffer reduzido: o da resolução do modo não cabe nos blocos de RAM das placas menores.
+video: {pixel_format: indexed, fb_width: 320, fb_height: 200}
+
+# Os periféricos que um projeto pode pedir pelo nome. `io` é um papel de `io` do board.yaml; `bus` é um papel de
+# `buses`, e `copy` a cópia dele (0 é a primeira); `output` é o tipo da saída de vídeo. Sem os três, toda placa oferece.
+peripherals:
+  uart:       {key: UART,       block: {base: 0xC0000000, size: 1K}}
+  clint:      {key: CLINT,      block: {base: 0xE0000000, size: 64K}}
+  plic:       {key: PLIC,       block: {base: 0xF0000000, size: 4M}}
+  ledr:       {key: LEDR,       io: leds,     block: {kind: gpio, role: leds, base: 0x80002000, groups: solo}}
+  sw:         {key: SW,         io: switches, block: {kind: gpio, role: switches, base: 0x80003000, groups: all}}
+  key:        {key: KEY,        io: keys,     block: {kind: gpio, role: keys, base: 0x80004000, groups: all}}
+  hex:        {key: HEX,        io: display,  block: {kind: seg_display, base: 0x80005000, groups: all}}
+  gpio:       {key: GPIO,       io: gpio,     block: {kind: gpio, role: gpio, base: 0x80001000, groups: [[0, 1, 2, 3, 4, 5, 6, 7]]}}
+  kbd:        {key: KBD,        bus: ps2,     block: {kind: ps2, base: 0x80007000}}
+  mouse:      {key: MOUSE,      bus: ps2, copy: 1, block: {kind: ps2, base: 0x80007100}}
+  sd:         {key: SD,         bus: sd,      block: {kind: sd_native, base: 0x80008000}}
+  ir:         {key: IR,         bus: ir,      block: {kind: ir, base: 0x80009000}}
+  lcd:        {key: LCD,        bus: lcd,     block: {kind: lcd, base: 0x8000A000}}
+  usb:        {key: USB,        bus: usb,     block: {kind: usb, base: 0x8000B000}}
+  i2c:        {key: I2C0,       bus: i2c,     block: {kind: i2c, base: 0x8000C000}}
+  i2c1:       {key: I2C1,       bus: i2c, copy: 1, block: {kind: i2c, base: 0x8000C100}}
+  audio:      {key: AUDIO,      bus: audio,   block: {kind: audio, base: 0x8000D000}}
+  eth:        {key: ETH0,       bus: eth,     block: {kind: eth, base: 0x8000E000}}
+  eth1:       {key: ETH1,       bus: eth, copy: 1, block: {kind: eth, base: 0x8000E100}}
+  tv:         {key: TV,         bus: tv,      block: {kind: tv, base: 0x8000F000}}
+  adc:        {key: ADC0,       bus: adc,     block: {kind: adc, base: 0x80010000}}
+  spi:        {key: SPI0,       bus: spi,     block: {kind: spi, base: 0x80011000, cs_count: 1}}
+  accel:      {key: ACCEL,      bus: adxl345, block: {kind: adxl345, base: 0x80012000}}
+  wifi:       {key: WIFI,       bus: wifi,    block: {kind: wifi, base: 0x80013000}}
+  mipi:       {key: MIPI,       bus: mipi,    block: {kind: mipi, base: 0x80014000}}
+  hdmi:       {key: HDMI,       bus: hdmi,    block: {kind: hdmi, base: 0x80200000}}
+  hdmi_tmds:  {key: HDMI_TMDS,  bus: hdmi_tmds, block: {kind: hdmi_tmds, base: 0x80200000}}
+  serial:     {key: SERIAL,     bus: serial,  block: {kind: uart, base: 0x80220000}}
+  hdmi_audio: {key: HDMI_AUDIO, bus: hdmi_audio, block: {kind: hdmi_audio, base: 0x80240000}}
+  video:      {key: VIDEO,      output: vga,  block: {kind: video, base: 0x80100000}}

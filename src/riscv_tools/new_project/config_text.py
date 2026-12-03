@@ -8,11 +8,15 @@ loader of the `Platform`.
 """
 
 from riscv_tools.board_schema import Board, role_count
-from riscv_tools.new_project.board_defaults import SDRAM
 from riscv_tools.new_project.naming import snake
-from riscv_tools.new_project.platform_text import CREATED_MARK, Layout
+from riscv_tools.new_project.platform_text import (
+    CREATED_MARK,
+    SDRAM,
+    Layout,
+)
 
 BOOT_CORE = "Platform/src/boot/boot_core.S"
+RUNTIME = "Platform/runtime"
 _UP = "../../../.."
 
 
@@ -31,6 +35,23 @@ def base_config(ram_kind: str) -> str:
     """
     memory = SDRAM if ram_kind == SDRAM else "internal"
     return f"Platform/config/{memory}.yaml"
+
+
+def runtime_sources(console: str) -> tuple[str, str]:
+    """List the sources of the runtime of a console.
+
+    Parameters
+    ----------
+    console : str
+        `jtag` or `pinos`.
+
+    Returns
+    -------
+    tuple of (str, str)
+        The common `_exit` and the `stdio` of the console, from the
+        workspace root.
+    """
+    return (f"{RUNTIME}/_exit.c", f"{RUNTIME}/{console}/stdio.c")
 
 
 def boot_memory_text(name: str) -> str:
@@ -63,7 +84,9 @@ def _jtag_device(board: Board) -> str:
     return ""
 
 
-def config_text(board: Board, ram_kind: str, layout: Layout) -> str:
+def config_text(
+    board: Board, ram_kind: str, layout: Layout, console: str
+) -> str:
     """Write the `config.yaml` of a platform.
 
     Parameters
@@ -74,12 +97,15 @@ def config_text(board: Board, ram_kind: str, layout: Layout) -> str:
         `sdram` or `emulated`.
     layout : Layout
         Where the platform lives.
+    console : str
+        `jtag` or `pinos`, which picks the `stdio` of the runtime.
 
     Returns
     -------
     str
         The file.
     """
+    sources = "".join(f"    - {path}\n" for path in runtime_sources(console))
     folder = layout.folder
     project = f"{layout.slug}-{board.board}"
     name = f"{snake(layout.slug)}_{snake(board.board)}"
@@ -96,6 +122,7 @@ def config_text(board: Board, ram_kind: str, layout: Layout) -> str:
         "flash_image: {bank: A, version: 1}\n"
         "memory_map: platform.yaml\n"
         "paths:\n"
+        f"  sources:\n{sources}"
         f"  include_dir: {folder}/runtime\n"
         f"  boot_memory: {folder}/runtime/boot_memory.S\n"
         f"  boot_memory_linker_script: {folder}/runtime/boot_memory.ld\n"

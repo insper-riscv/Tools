@@ -1,0 +1,320 @@
+"""`platform show|apply|check`: read and change a platform file."""
+
+import hashlib
+import os
+import tempfile
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, cast
+
+from riscv_tools import memory_map
+from riscv_tools.app_api import project_files, yaml_doc
+from riscv_tools.app_api.auto_base import AUTO, free_base
+from riscv_tools.app_api.derive import Derivation, derive
+from riscv_tools.app_api.envelope import ApiError, Problem, Reply
+from riscv_tools.app_api.problems import Checked, check_platform, problem
+from riscv_tools.memory_map.core import peripheral_list
+from riscv_tools.new_project.build import (
+    Created,
+    generation_steps,
+    run_steps,
+)
+from riscv_tools.new_project.register import PATHS_FILE
+from riscv_tools.new_project.target_data import load_target
+
+
+def platform_file(root: Path, relative: str) -> Path:
+    """Locate a platform file inside the workspace.
+
+    Parameters
+    ----------
+    root : Path
+        The workspace root.
+    relative : str
+        The file, from the root.
+
+    Returns
+    -------
+    Path
+        The file.
+
+    Raises
+    ------
+    ApiError
+        `not_found` when there is no such file inside the workspace.
+    """
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root.resolve()) or not path.is_file():
+        raise ApiError("not_found", f"no platform file {relative}")
+    return path
+
+
+def revision(text: str) -> str:
+    """Name the content of a file, to detect a change under the app."""
+    return f"sha256:{hashlib.sha256(text.encode()).hexdigest()}"
+
+
+def _resolved(platform: Path) -> dict[str, Any]:
+    """Give the profile, the regions and the windows of a platform."""
+    try:
+        loaded = memory_map.load_platform(platform)
+    except (ValueError, KeyError, TypeError) as error:
+        found = [problem(part) for part in str(error).split("; ")]
+        raise ApiError(
+            "invalid_platform", "the platform does not load", found
+        ) from error
+    regions = [
+        {
+            "name": region["name"],
+            "base": f"0x{memory_map.evaluate(region['base']):08X}",
+            "size_bytes": memory_map.evaluate(region["size"]),
+        }
+        for region in loaded.get("regions", [])
+    ]
+    peripherals = [
+        {
+            "name": item["name"],
+            "kind": item.get("kind"),
+            "index": index,
+            "base": f"0x{memory_map.evaluate(item['base']):08X}",
+            "size_bytes": memory_map.evaluate(item["size"]),
+        }
+        for index, item in enumerate(peripheral_list(loaded))
+    ]
+    return {
+        "profile": loaded.get("profile"),
+        "regions": regions,
+        "peripherals": peripherals,
+    }
+
+
+def _board_of(document: dict[str, Any]) -> str | None:
+    """Give the board of a platform, None when it has none."""
+    listed = cast("list[Any]", document.get("boards") or [])
+    return str(listed[0]) if listed else None
+
+
+def show(root: Path, relative: str) -> Reply:
+    """Describe a platform file.
+
+    Parameters
+    ----------
+    root : Path
+        The workspace root.
+    relative : str
+        The file, from the root.
+
+    Returns
+    -------
+    Reply
+        The document, its revision and what it resolves to.
+    """
+    path = platform_file(root, relative)
+    text = path.read_text(encoding="utf-8")
+    document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(text)))
+    resolved = _resolved(path)
+    return Reply(
+        {
+            "platform": relative,
+            "revision": revision(text),
+            "target": document.get("target", "fpga"),
+            "board": _board_of(document),
+            "profile": resolved.pop("profile"),
+            "document": document,
+            "resolved": resolved,
+        }
+    )
+
+
+def _stale(root: Path, path: Path, found: Checked) -> list[Problem]:
+    """Warn when `paths.yaml` no longer lists what the top needs."""
+    text = path.read_text(encoding="utf-8")
+    document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(text)))
+    if not project_files.created_here(text) or (
+        project_files.requires_update(root, document, found.files) is None
+    ):
+        return []
+    message = (
+        f"{PATHS_FILE} does not list what the board top needs; apply writes it"
+    )
+    return [problem(message, "warning", "requires")]
+
+
+def check(root: Path, relative: str) -> Reply:
+    """Check a platform file.
+
+    Parameters
+    ----------
+    root : Path
+        The workspace root.
+    relative : str
+        The file, from the root.
+
+    Returns
+    -------
+    Reply
+        Whether it passed, and every finding.
+    """
+    path = platform_file(root, relative)
+    text = path.read_text(encoding="utf-8")
+    found = check_platform(path, root)
+    problems = [*found.problems, *_stale(root, path, found)]
+    return Reply(
+        {"revision": revision(text), "passed": found.passed}, tuple(problems)
+    )
+
+
+@dataclass(frozen=True)
+class ApplyRequest:
+    """What `platform apply` was asked.
+
+    Parameters
+    ----------
+    changes : tuple of Change
+        The operations, in order.
+    revision : str or None
+        The revision the app read, if it says.
+    derive : bool
+        Whether to update what follows from the changes.
+    dry_run : bool
+        Do everything but write.
+    generate : bool
+        Run the generation after writing.
+    """
+
+    changes: tuple[yaml_doc.Change, ...]
+    revision: str | None = None
+    derive: bool = True
+    dry_run: bool = False
+    generate: bool = False
+
+
+def _with_address(document: Any, change: yaml_doc.Change) -> yaml_doc.Change:
+    """Replace a `base: auto` of a change by a free address."""
+    value = change.value
+    path = change.path
+    if change.op != "set" or path[:-1] != ("peripherals",):
+        return change
+    block = cast("dict[str, Any]", value) if isinstance(value, dict) else {}
+    if block.get("base") != AUTO:
+        return change
+    current = cast(
+        "dict[str, Any]",
+        yaml_doc.to_json(document.get("peripherals") or {}),
+    )
+    current.pop(str(path[1]), None)
+    placed = {**block, "base": free_base(current, block)}
+    return yaml_doc.Change(change.op, path, placed)
+
+
+def _changed(
+    root: Path, text: str, request: ApplyRequest
+) -> tuple[str, list[list[str]]]:
+    """Apply the changes to the text of a platform file."""
+    document = yaml_doc.load(text)
+    before = cast("dict[str, Any]", yaml_doc.to_json(document))
+    for change in request.changes:
+        yaml_doc.apply_change(document, _with_address(document, change))
+    derived: list[list[str]] = []
+    if request.derive:
+        target = load_target(root, str(before.get("target", "fpga")))
+        touched = tuple(change.path for change in request.changes)
+        derived = derive(Derivation(document, before, touched, target))
+    return yaml_doc.dump(document), derived
+
+
+@contextmanager
+def _candidate(path: Path, text: str) -> Generator[Path]:
+    """Hold the new text beside the platform, where its paths work."""
+    handle, name = tempfile.mkstemp(
+        prefix=".candidate-", suffix=".yaml", dir=path.parent
+    )
+    candidate = Path(name)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(text)
+        candidate.chmod(path.stat().st_mode)
+        yield candidate
+    finally:
+        candidate.unlink(missing_ok=True)
+
+
+def _write(root: Path, path: Path, new: str, found: Checked) -> list[str]:
+    """Write the platform and the files that follow from it."""
+    document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(new)))
+    files: dict[Path, str] = {path: new}
+    if project_files.created_here(new):
+        paths = project_files.requires_update(root, document, found.files)
+        if paths is not None:
+            files[root / PATHS_FILE] = paths
+        config = project_files.config_update(path, root.resolve(), document)
+        if config is not None:
+            files[path.parent / "config.yaml"] = config
+    for target, text in files.items():
+        target.write_text(text, encoding="utf-8")
+    return [
+        target.resolve().relative_to(root.resolve()).as_posix()
+        for target in files
+    ]
+
+
+def _generate(root: Path, relative: str, board: str | None) -> None:
+    """Run the generation of a platform that was written."""
+    created = Created(Path(relative).parent, ())
+    try:
+        run_steps(root, generation_steps(root, created, board or ""))
+    except RuntimeError as error:
+        raise ApiError("generation_failed", str(error)) from error
+
+
+def apply(root: Path, relative: str, request: ApplyRequest) -> Reply:
+    """Change a platform file, keeping its comments.
+
+    Parameters
+    ----------
+    root : Path
+        The workspace root.
+    relative : str
+        The file, from the root.
+    request : ApplyRequest
+        The changes and how to make them.
+
+    Returns
+    -------
+    Reply
+        The new document and what was written.
+
+    Raises
+    ------
+    ApiError
+        `stale_revision` when the file changed since the app read it;
+        `check_failed`, with the findings, when the result has errors,
+        and then nothing is written.
+    """
+    path = platform_file(root, relative)
+    text = path.read_text(encoding="utf-8")
+    if request.revision not in (None, revision(text)):
+        raise ApiError("stale_revision", f"{relative} changed; read it again")
+    new, derived = _changed(root, text, request)
+    with _candidate(path, new) as candidate:
+        found = check_platform(candidate, root)
+    if not found.passed:
+        raise ApiError("check_failed", "the result has errors", found.problems)
+    document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(new)))
+    written: list[str] = []
+    if not request.dry_run:
+        written = _write(root, path, new, found)
+    if request.generate and written:
+        _generate(root, relative, _board_of(document))
+    return Reply(
+        {
+            "applied": not request.dry_run,
+            "revision": revision(new),
+            "document": document,
+            "derived": derived,
+            "files": written,
+        },
+        found.problems,
+    )

@@ -1,0 +1,298 @@
+"""Update what follows from a change of the platform.
+
+The app changes what the person chose; the addresses and sections that
+follow from it are the Tools' to keep. A field the request itself wrote
+is never touched.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, cast
+
+from riscv_tools.app_api.yaml_doc import to_json, to_yaml
+from riscv_tools.memory_map import evaluate
+from riscv_tools.new_project.layout import (
+    Bank,
+    flash_banks,
+    reserved_bases,
+    size_text,
+)
+from riscv_tools.new_project.platform_text import SDRAM, UART_SOURCES
+from riscv_tools.new_project.target_data import Target
+
+_CSR = ("zicsr", "zicntr", "zihpm")
+_SECTOR = 4096
+
+
+@dataclass
+class Derivation:
+    """The document being changed and what was derived in it.
+
+    Parameters
+    ----------
+    document : Any
+        The document, already with the changes of the request.
+    before : dict of {str: Any}
+        The document before them, as JSON.
+    touched : tuple of tuple
+        The paths the request wrote.
+    target : Target
+        The defaults of the target.
+    """
+
+    document: Any
+    before: dict[str, Any]
+    touched: tuple[tuple[str | int, ...], ...]
+    target: Target
+    derived: list[list[str]] = field(default_factory=list[list[str]])
+
+    def wrote(self, *path: str) -> bool:
+        """Tell whether the request wrote at or under a path."""
+        return any(done[: len(path)] == path for done in self.touched)
+
+    @property
+    def after(self) -> dict[str, Any]:
+        """The document as it is now, as JSON."""
+        return cast("dict[str, Any]", to_json(self.document))
+
+    def put(self, value: Any, *path: str) -> None:
+        """Write a derived value, creating the mappings on the way."""
+        node = self.document
+        for key in path[:-1]:
+            if key not in node:
+                node[key] = to_yaml({})
+            node = node[key]
+        node[path[-1]] = to_yaml(value)
+        self.derived.append(list(path))
+
+    def drop(self, *path: str) -> None:
+        """Remove a derived section when it is there."""
+        node: Any = self.document
+        for key in path[:-1]:
+            node = node.get(key)
+            if node is None:
+                return
+        if path[-1] in node:
+            del node[path[-1]]
+            self.derived.append(list(path))
+
+
+def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
+    """Give the one segment of a side of `memory`, or nothing."""
+    memory: dict[str, Any] = document.get("memory") or {}
+    listed: list[Any] = memory.get(side) or []
+    first: Any = listed[0] if listed else {}
+    return cast("dict[str, Any]", first) if isinstance(first, dict) else {}
+
+
+def _range(segment: dict[str, Any]) -> tuple[int, int] | None:
+    """Give base and size of a segment, None when it has neither."""
+    if "base" not in segment or "size" not in segment:
+        return None
+    return int(evaluate(segment["base"])), int(evaluate(segment["size"]))
+
+
+def _moved(change: Derivation, side: str) -> tuple[int, int] | None:
+    """Give the new range of a side when it changed."""
+    new = _range(_segment(change.after, side))
+    return None if new == _range(_segment(change.before, side)) else new
+
+
+def _reserved(change: Derivation) -> None:
+    """Move the words of the host with the end of the RAM."""
+    new = _moved(change, "data")
+    words: dict[str, Any] = change.after.get("reserved") or {}
+    if new is None or change.wrote("reserved"):
+        return
+    for word, base in reserved_bases(*new).items():
+        if word in words:
+            change.put(f"0x{base:08X}", "reserved", word, "base")
+
+
+def _flash(change: Derivation) -> None:
+    """Move the entry and the banks with the FLASH."""
+    new = _moved(change, "instructions")
+    if new is None:
+        return
+    base, size = new
+    document = change.after
+    if "boot" in document and not change.wrote("boot"):
+        change.put(f"0x{base:08X}", "boot", "entry")
+    if "flash" not in document or change.wrote("flash"):
+        return
+    segment = _segment(document, "instructions")
+    sector = int(segment.get("sector_bytes", _SECTOR))
+    _banks(change, flash_banks(base, size, sector))
+
+
+def _banks(change: Derivation, banks: tuple[Bank, ...]) -> None:
+    """Move the listed banks in place, keeping their layout."""
+    listed: Any = change.document["flash"].get("banks") or []
+    wanted = {bank.name: bank for bank in banks}
+    for entry in listed:
+        bank = wanted.get(str(entry.get("name")))
+        if bank is not None:
+            entry["base"] = to_yaml(f"0x{bank.base:08X}")
+            entry["size"] = to_yaml(size_text(bank.size))
+    change.derived.append(["flash", "banks"])
+
+
+def _mem_clock(change: Derivation) -> None:
+    """Give the SDRAM its clock, and take it away without it."""
+    old = _segment(change.before, "data").get("type")
+    new = _segment(change.after, "data").get("type")
+    if old == new or change.wrote("clocks"):
+        return
+    clock = change.target.clocks.get("mem")
+    if new == SDRAM and clock is not None:
+        change.put({"mhz": clock.mhz}, "clocks", "mem")
+    elif old == SDRAM and new != SDRAM:
+        change.drop("clocks", "mem")
+
+
+def _extensions(document: dict[str, Any]) -> list[str]:
+    """List the extensions of the core."""
+    core: dict[str, Any] = document.get("core") or {}
+    listed: list[Any] = core.get("extensions") or []
+    return [str(name) for name in listed]
+
+
+def _peripherals(document: dict[str, Any]) -> dict[str, Any]:
+    """Give the `peripherals` of a document."""
+    return cast("dict[str, Any]", document.get("peripherals") or {})
+
+
+def _takes_interrupts(document: dict[str, Any]) -> bool:
+    """Tell whether the core has CSRs and there is a CLINT."""
+    csr = any(name.lower() in _CSR for name in _extensions(document))
+    return csr and "CLINT" in _peripherals(document)
+
+
+def _with_interrupts(names: list[str], wanted: bool) -> list[str]:
+    """Add or remove the interrupt extensions of a list."""
+    if not wanted:
+        return [n for n in names if n not in ("Interrupts", "Sscofpmf")]
+    added = ["Interrupts", "AccessFaults"]
+    if any(name.lower() == "zihpm" for name in names):
+        added.append("Sscofpmf")
+    return names + [name for name in added if name not in names]
+
+
+def _core_interrupts(change: Derivation, wanted: bool) -> None:
+    """Add or remove the interrupt extensions of the core."""
+    if change.wrote("core"):
+        return
+    names = _extensions(change.after)
+    updated = _with_interrupts(names, wanted)
+    if updated != names:
+        change.put(updated, "core", "extensions")
+
+
+def _sources(change: Derivation) -> list[dict[str, Any]]:
+    """List the sources of the PLIC the peripherals allow."""
+    document = change.after
+    peripherals = _peripherals(document)
+    section: dict[str, Any] = document.get("interrupts") or {}
+    console = str(document.get("console", "jtag"))
+    uart = {name for name, _ in UART_SOURCES.values()}
+    kept = [
+        item
+        for item in cast("list[dict[str, Any]]", section.get("sources") or [])
+        if item.get("name") not in uart
+        and (item.get("name") != "FLASH" or "FLASH_CTRL" in peripherals)
+    ]
+    if "UART" not in peripherals or console not in UART_SOURCES:
+        return kept
+    name, number = UART_SOURCES[console]
+    return [{"name": name, "id": number}, *kept]
+
+
+def _interrupt_section(change: Derivation) -> None:
+    """Keep the `interrupts` section as the platform allows."""
+    document = change.after
+    if change.wrote("interrupts"):
+        return
+    if "Interrupts" not in _extensions(document):
+        change.drop("interrupts")
+        return
+    if "interrupts" not in document:
+        change.put(change.target.mtime_hz, "interrupts", "mtime_hz")
+    if "PLIC" not in _peripherals(document):
+        change.drop("interrupts", "plic")
+        change.drop("interrupts", "sources")
+        return
+    section: dict[str, Any] = document.get("interrupts") or {}
+    if "plic" not in section:
+        bits = change.target.plic_priority_bits
+        change.put({"priority_bits": bits}, "interrupts", "plic")
+    wanted = _sources(change)
+    if wanted != section.get("sources", []):
+        change.put(wanted, "interrupts", "sources")
+
+
+def _interrupt_key(document: dict[str, Any]) -> tuple[Any, ...]:
+    """Give what the interrupts of a platform follow from."""
+    peripherals = _peripherals(document)
+    return (
+        _takes_interrupts(document),
+        tuple(n in peripherals for n in ("PLIC", "UART", "FLASH_CTRL")),
+        str(document.get("console", "jtag")),
+    )
+
+
+def _interrupts(change: Derivation) -> None:
+    """Update the interrupts when what they follow from changed."""
+    old = _interrupt_key(change.before)
+    new = _interrupt_key(change.after)
+    if old == new:
+        return
+    if old[0] != new[0]:
+        _core_interrupts(change, new[0])
+    _interrupt_section(change)
+
+
+def _has_video(document: dict[str, Any]) -> bool:
+    """Tell whether a peripheral drives the video output."""
+    return any(
+        isinstance(block, dict)
+        and cast("dict[str, Any]", block).get("kind") == "video"
+        for block in _peripherals(document).values()
+    )
+
+
+def _video(change: Derivation) -> None:
+    """Keep `io.video` while there is a video peripheral."""
+    old, new = _has_video(change.before), _has_video(change.after)
+    if old == new or change.wrote("io"):
+        return
+    if new and "video" not in (change.after.get("io") or {}):
+        change.put(change.target.video, "io", "video")
+    elif not new:
+        change.drop("io", "video")
+
+
+_STEPS: tuple[Callable[[Derivation], None], ...] = (
+    _reserved,
+    _flash,
+    _mem_clock,
+    _interrupts,
+    _video,
+)
+
+
+def derive(change: Derivation) -> list[list[str]]:
+    """Update what follows from the changes.
+
+    Parameters
+    ----------
+    change : Derivation
+        The changed document.
+
+    Returns
+    -------
+    list of list of str
+        The paths that were derived.
+    """
+    for step in _STEPS:
+        step(change)
+    return change.derived
