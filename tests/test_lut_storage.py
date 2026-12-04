@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 import yaml
 from multifpga_support import BOARDS, CHIPS, platform_file
-from multimem_support import generated, top_of, without_flash
+from several_support import generate_project as generated
+from several_support import top_of, without_flash
 from support import check_equal, check_in, check_not_in
 
 from riscv_tools import board_check, fit_estimate, ram_target

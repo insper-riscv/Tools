@@ -33,7 +33,7 @@ def needed(spec: TopSpec) -> bool:
     choice = memory.resolve(spec.platform)
     if choice is None or choice.has_icache:
         return False
-    entry = cast("dict[str, Any]", spec.platform["memory"].get("ram") or {})
+    entry = cast(dict[str, Any], spec.platform["memory"].get("ram") or {})
     if not entry.get("fetch"):
         return False
     several = bool(data_parts(spec.platform))

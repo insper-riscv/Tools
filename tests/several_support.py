@@ -41,6 +41,22 @@ def board_changes(end: int) -> dict[str, Any]:
     }
 
 
+def without_flash(platform: dict[str, Any]) -> None:
+    """Tira da plataforma os bancos e o controlador de FLASH.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida do arquivo, mudada no lugar.
+    """
+    platform.pop("flash", None)
+    platform.setdefault("peripherals", {}).pop("FLASH_CTRL", None)
+    interrupts: dict[str, Any] = platform.get("interrupts") or {}
+    sources: list[dict[str, Any]] = interrupts.get("sources") or []
+    if sources:
+        interrupts["sources"] = [s for s in sources if s["name"] != "FLASH"]
+
+
 def write_platform(
     tmp_path: Path,
     memory: dict[str, list[dict[str, Any]]],
@@ -67,12 +83,7 @@ def write_platform(
     """
     platform = yaml.safe_load(platform_file(board).read_text("utf-8"))
     platform["memory"] |= memory
-    platform.pop("flash", None)
-    platform.setdefault("peripherals", {}).pop("FLASH_CTRL", None)
-    interrupts: dict[str, Any] = platform.get("interrupts") or {}
-    sources: list[dict[str, Any]] = interrupts.get("sources") or []
-    if sources:
-        interrupts["sources"] = [s for s in sources if s["name"] != "FLASH"]
+    without_flash(platform)
     platform.update(changes)
     path = tmp_path / "platform.yaml"
     path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
