@@ -118,7 +118,7 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | Campo | Conteúdo |
 | :--- | :--- |
 | `features` | O que há além do contrato inicial; `project.migrate` é o comando `project migrate` ([migrate.md](migrate.md)) |
-| `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` (seção 3) |
+| `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` ([memory_map.md](memory_map.md), seção 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, ou `["block", "lut"]` quando o Memory da base traz a memória em lógica |
 | `limits.onchip_first_with_bus` | Verdadeiro quando a primeira memória de instruções pode ser `onchip` com as seguintes no barramento |
 | `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |

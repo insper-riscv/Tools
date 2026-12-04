@@ -118,7 +118,7 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 | Field | Content |
 | :--- | :--- |
 | `features` | What exists beyond the initial contract; `project.migrate` is the command `project migrate` ([migrate.md](migrate.md)) |
-| `limits.peripheral_pins` | True when an external peripheral takes `pins` (section 3) |
+| `limits.peripheral_pins` | True when an external peripheral takes `pins` ([memory_map.md](memory_map.md), section 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, or `["block", "lut"]` when the Memory of the base provides the memory in logic |
 | `limits.onchip_first_with_bus` | True when the first instruction memory may be `onchip` with the others on the bus |
 | `boards[].memory_support` | The memory types of each side on a board (section 5.2) |
