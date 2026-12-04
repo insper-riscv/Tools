@@ -1,0 +1,36 @@
+# `instruction_images`
+
+🌐 [Português](instruction_images.md) · [English](../../en/modules/instruction_images.md)
+
+Reparte a imagem do programa entre várias memórias de instrução.
+
+## 1. Função
+
+Com várias memórias de instrução (seção 7.6 de [memory_map](memory_map.md)), o programa é ligado no conjunto delas e o `.mif` dele tem a palavra 0 no endereço 0 do mapa. Este módulo dá a cada bloco do FPGA o seu arquivo e limita a gravação em execução.
+
+## 2. Imagens do projeto
+
+O `board generate` lê o `init.mif` ao lado do `platform.yaml` e escreve na pasta do projeto os arquivos abaixo. Sem o `init.mif`, eles saem em zeros.
+
+| Arquivo | Memória | Conteúdo |
+| :--- | :--- | :--- |
+| `init.mif` | A primeira, quando emulada | Do endereço 0 do mapa até o fim dela, na profundidade do armazenamento |
+| `init_flash<posição>.mif` | Cada emulada depois da primeira | Só a faixa dela, a partir da palavra 0 |
+
+A FLASH NOR e a SDRAM não têm arquivo no bitstream.
+
+A compilação completa que embute um programa (`program` e `project flash`) reparte o `.mif` dele de novo nos mesmos arquivos, a partir de `memory.rom_emulated` da configuração derivada.
+
+## 3. Gravação em execução
+
+O `write-rom` e o `program` só gravam a primeira memória. Um `.mif` só com zeros depois dela é cortado numa cópia `<nome>.first.mif` e gravado pelo método da plataforma. Um programa com alguma palavra depois da primeira memória é recusado antes de a placa ser tocada.
+
+| Memória depois da primeira | Como recebe o conteúdo |
+| :--- | :--- |
+| Emulada | Reconstruir o projeto com o `init.mif` do programa |
+| FLASH NOR | Gravar o chip por fora |
+| SDRAM | `load-flash` com `--address` na faixa dela |
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).
