@@ -75,7 +75,14 @@ generate:
     ram: RAM
 ```
 
-`FLASH_STORAGE_BYTES` e `RAM_STORAGE_BYTES` são a menor potência de dois que cobre o fim da FLASH e o tamanho da RAM, e `RAM_LAST_PAGE` são os bits 31:12 da última página de 4 KiB da RAM.
+`RAM_STORAGE_BYTES` é a menor potência de dois que cobre o tamanho da RAM. `FLASH_STORAGE_BYTES` é a menor potência de dois que cobre da origem do armazenamento ao fim da FLASH. A origem depende da base e do tamanho $T$ da FLASH, com $P$ a menor potência de dois maior ou igual a $T$:
+
+| Base | Origem |
+| :--- | :--- |
+| menor que $P$ | 0 |
+| maior ou igual a $P$ | o múltiplo de $P$ logo abaixo da base |
+
+Com uma origem diferente de zero, o config ganha `memory.rom_origin` e o generic `ROM_STORAGE_ORIGIN_KIB` do topo de simulação, e as imagens contam dela. Já `RAM_LAST_PAGE` são os bits 31:12 da última página de 4 KiB da RAM.
 
 A seção `specs` e cada entrada de `bank_specs` aceitam duas chaves opcionais.
 

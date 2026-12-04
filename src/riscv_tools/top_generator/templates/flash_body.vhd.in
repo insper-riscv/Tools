@@ -3,7 +3,7 @@
 		generic map (first_latency => {first}, next_latency => {nxt}, size_bytes => FLASH_STORAGE_BYTES)
 		port map (
 			i_clk => clk_core, i_rst => soc_rst,
-			i_addr => fl_addr, i_rden => fl_rden, i_line => fl_line, i_advance => fl_adv,
+			i_addr => {chip_addr}, i_rden => fl_rden, i_line => fl_line, i_advance => fl_adv,
 			o_ready => fl_ready, o_busy => fl_busy, o_rdata => fl_rdata, o_rdata_x => fl_rdx,
 			o_mem_addr => fl_mem_addr, i_mem_data => fl_mem_data
 		);

@@ -3,7 +3,6 @@
 from typing import Any, cast
 
 from riscv_tools.board_clocks import ClockPlan
-from riscv_tools.board_inputs import InputError
 from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.timers import has_timer
@@ -209,12 +208,6 @@ def _timing_generics(spec: TopSpec) -> list[str]:
         da RAM fora da cache de dados, falhas de acesso com as janelas
         válidas do mapa e controlador de FLASH. Os generics de uma cache
         só saem quando ela existe, porque o SoC os recusa sem ela.
-
-    Raises
-    ------
-    InputError
-        Se o relógio de busca tem a fase do núcleo sem cache de
-        instruções, o que o SoC não atende.
     """
     staggered = spec.plan.get("fetch") is not None
     aligned = fetch_aligned(spec.plan)
@@ -222,12 +215,6 @@ def _timing_generics(spec: TopSpec) -> list[str]:
     caches = memory_choice.read(spec.platform)[0]
     icache = caches is None or caches.has_icache
     dcache = caches is None or caches.has_dcache
-    if aligned and not icache:
-        raise InputError(
-            "E clocks.fetch has the frequency and phase of clocks.core, "
-            "which needs an instruction cache; enable it or give "
-            "clocks.core.phase_ps another phase than clocks.fetch"
-        )
     out = [
         "registered_irqs => true",
         "strict_periph => STRICT_PERIPH",

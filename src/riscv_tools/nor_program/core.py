@@ -163,9 +163,9 @@ def load_bank_image(words: list[int], rom_base: int) -> bytes:
     Parameters
     ----------
     words : list of int
-        As palavras do FLASH desde o endereço 0.
+        As palavras do FLASH desde a origem da imagem.
     rom_base : int
-        O endereço do início da região FLASH, onde a banca A começa.
+        O byte da imagem em que a região FLASH e a banca A começam.
 
     Returns
     -------

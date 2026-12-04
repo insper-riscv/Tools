@@ -75,7 +75,14 @@ generate:
     ram: RAM
 ```
 
-`FLASH_STORAGE_BYTES` and `RAM_STORAGE_BYTES` are the smallest power of two that covers the end of the FLASH and the size of the RAM, and `RAM_LAST_PAGE` is bits 31:12 of the last 4 KiB page of the RAM.
+`RAM_STORAGE_BYTES` is the smallest power of two that covers the RAM size. `FLASH_STORAGE_BYTES` is the smallest power of two that covers from the origin of the storage to the end of the FLASH. The origin depends on the base and on the size $T$ of the FLASH, with $P$ the smallest power of two greater than or equal to $T$:
+
+| Base | Origin |
+| :--- | :--- |
+| below $P$ | 0 |
+| $P$ or above | the multiple of $P$ just below the base |
+
+With an origin other than zero, the config gets `memory.rom_origin` and the generic `ROM_STORAGE_ORIGIN_KIB` of the simulation top, and the images count from it. `RAM_LAST_PAGE` is bits 31:12 of the last 4 KiB page of the RAM.
 
 The `specs` section and each entry of `bank_specs` accept two optional keys.
 

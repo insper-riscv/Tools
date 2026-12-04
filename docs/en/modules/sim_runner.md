@@ -46,16 +46,7 @@ The `extends:` key of the project's config lets this be a short second config fi
 
 ## Simulation memory
 
-The simulated memories are signal arrays, which GHDL allocates on the stack. Before simulating, the runner raises the stack limit of the process to the maximum the system allows. The FLASH storage covers every address from zero to the end of the FLASH, and the host spends about 3 KiB of memory per byte:
-
-| FLASH storage | Host memory |
-| :--- | :--- |
-| 1 MiB | 3 GiB |
-| 2 MiB | 6 GiB |
-| 4 MiB | 12 GiB |
-| 8 MiB (limit) | 24 GiB |
-
-Above the limit `sim` ends with an error that asks for the instruction memory at a lower address.
+The simulated memories are signal arrays, which GHDL allocates on the stack. Before simulating, the runner raises the stack limit of the process to the maximum the system allows.
 
 ## Prerequisites
 
@@ -82,7 +73,7 @@ The tests skip when GHDL is missing.
 | `tests/test_sim_runner.py::test_expand_env_replaces_variables` | `$VAR` and `${VAR}` in a path are replaced from the environment. |
 | `tests/test_sim_runner.py::test_expand_env_rejects_an_unset_variable` | An unset variable is an error that names it. |
 | `tests/test_sim_runner.py::test_run_suite_isolates_work_directories_by_simulation_profile` | Different `sim` configurations that share a top-level use different GHDL work directories, while repeating the same profile reuses its stable path. |
-| `tests/test_sim_memories.py` | The stack limit goes up to the maximum and a FLASH storage above the limit is refused. |
+| `tests/test_sim_memories.py` | The stack limit goes up to the maximum. |
 | `tests/test_config_extends.py` | `extends:` merges over the base, replaces lists, is relative to the file that names it, rejects a loop, and leaves a config without it unchanged. |
 
 ## Usage

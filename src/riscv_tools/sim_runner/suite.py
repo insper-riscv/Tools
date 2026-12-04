@@ -18,7 +18,6 @@ from riscv_tools.sim_runner.libraries import (
     expand_env,
     extend_python_path,
 )
-from riscv_tools.sim_runner.memories import check_flash_storage
 from riscv_tools.sim_runner.sim_sources import sim_sources
 
 _READABLE_NAME_LIMIT = 48
@@ -167,11 +166,6 @@ def run_suite(
     -------
     dict of {str: bool}
         {test_name: passed}, in manifest order.
-
-    Raises
-    ------
-    SystemExit
-        The FLASH storage of the map is too large to simulate.
     """
     # sim.test_module is a root-relative dotted path (e.g.
     # "tools.riscv_build.sim.test_c_program"): the cocotb subprocess
@@ -199,7 +193,6 @@ def run_suite(
         libraries_dir=_build_suite_libraries(sim_cfg, root, profile_build_dir),
         boot_memories=boot_memories,
     )
-    check_flash_storage(suite.vhdl_sources)
     return {str(entry["name"]): suite.run_entry(entry) for entry in manifest}
 
 

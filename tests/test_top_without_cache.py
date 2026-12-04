@@ -3,12 +3,9 @@
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
 from multifpga_support import platform_file, top_of
 from support import check_in, check_not_in
-
-from riscv_tools.board_inputs import InputError
 
 
 def _top(
@@ -45,13 +42,14 @@ def test_a_top_without_instruction_cache_has_no_fast_select(
     check_in("has_dcache_bypass => true", top)
 
 
-def test_aligned_fetch_without_instruction_cache_is_refused(
+def test_aligned_fetch_without_instruction_cache_reads_ahead(
     tmp_path: Path,
 ) -> None:
-    """Without the cache the fetch memories need their own phase."""
+    """The boot memory reads the next PC with or without the cache."""
     aligned = {"core": {"mhz": 76.923077, "phase_ps": 0}}
-    with pytest.raises(InputError, match="needs an instruction cache"):
-        _top(tmp_path, "de0-cv", uncached=("instructions",), clocks=aligned)
+    top = _top(tmp_path, "de0-cv", uncached=("instructions",), clocks=aligned)
+    check_in("early_fetch_addr => true", top)
+    check_not_in("fast_icache_select", top)
 
 
 def test_a_nor_without_flash_ctrl_ties_the_commands(tmp_path: Path) -> None:

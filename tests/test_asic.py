@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -443,3 +444,16 @@ def test_a_failed_synthesis_leaves_no_old_netlist(
     done = synthesis.synthesize(tmp_path, ("a.vhd",), "top", out)
     check(done.netlist is None)
     check(not (out / "netlist.v").exists())
+
+
+def test_a_misaligned_flash_shifts_the_word_address(
+    tmp_path: Path,
+) -> None:
+    """The storage origin inside the macro is taken out of the index."""
+    top = _design(tmp_path).top
+    regions = [dict(region) for region in top.platform["regions"]]
+    regions[1] |= {"base": 0x30000, "size": 0x1F000}
+    moved = replace(top, platform=top.platform | {"regions": regions})
+    text = render_asic_top(moved)
+    check_in("- to_unsigned(32768 mod (FLASH_STORAGE_BYTES / 4), ", text)
+    check_not_in("to_unsigned(32768", render_asic_top(top))

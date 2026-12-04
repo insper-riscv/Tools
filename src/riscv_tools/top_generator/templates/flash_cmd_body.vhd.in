@@ -5,10 +5,10 @@
 
 	-- Chip de comandos da FLASH (apagar, gravar, proteger), alcançado pelo controlador da janela FLASH_CTRL.
 	flash_cmd_inst : entity work.flash_cmd_port
-		generic map (size_bytes => FLASH_STORAGE_BYTES, sector_bytes => {sector}, base_addr => (others => '0'))
+		generic map (size_bytes => FLASH_STORAGE_BYTES, sector_bytes => {sector}, base_addr => {base_addr})
 		port map (
 			i_clk => clk_core, i_rst => soc_rst,
-			i_cmd_valid => fcmd_valid, i_cmd_op => fcmd_op, i_cmd_addr => fcmd_addr,
+			i_cmd_valid => fcmd_valid, i_cmd_op => fcmd_op, i_cmd_addr => {cmd_addr},
 			o_busy => fcmd_busy, o_wel => fcmd_wel, o_refused => fcmd_refused,
 			o_buf_idx => fcmd_buf_idx, i_buf_data => fcmd_buf_data,
 			o_mem_addr => fcmd_b_addr, o_mem_we => fcmd_b_we, o_mem_wdata => fcmd_b_wdata, i_mem_data => fl_b_data,

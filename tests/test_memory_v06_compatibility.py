@@ -63,7 +63,7 @@ class SdramCompatibilityTest(unittest.TestCase):
             [x for c in load.call_args_list for x in c.args[2]], words
         )
 
-    def check_bank(self, corrupt: bool) -> None:
+    def check_bank(self, corrupt: bool, origin: int = 0) -> None:
         """Check bounds and corruption with a padded MIF."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -73,13 +73,17 @@ class SdramCompatibilityTest(unittest.TestCase):
             binary = root / "image.bin"
             binary.write_bytes(packed)
             mif = root / "image.mif"
-            bin_to_image.bin_to_mif(binary, mif, depth=17408, pad_words=1024)
+            pad = (4096 - origin) // 4
+            bin_to_image.bin_to_mif(
+                binary, mif, depth=pad + 16384, pad_words=pad
+            )
             cfg = {
                 "flash_image": {"bank": "A"},
                 "memory": {
+                    "rom_origin": origin,
                     "sdram_windows": {
                         "FLASH": {"base": 4096, "size": 65536, "offset": 4096}
-                    }
+                    },
                 },
             }
             with patch.object(writer.flash_load, "load_flash") as load:
@@ -99,6 +103,10 @@ class SdramCompatibilityTest(unittest.TestCase):
     def test_bank_padding_is_not_transferred_and_header_is_written_last(self):
         """Keep bank metadata and omit unused memory padding."""
         self.check_bank(False)
+
+    def test_an_image_counted_from_an_origin_is_found_there(self):
+        """A .mif that starts at `rom_origin` loads the same bank."""
+        self.check_bank(False, origin=4096)
 
     def test_corrupt_bank_is_rejected_before_hardware_write(self):
         """Reject a damaged bank before invoking the hardware writer."""
