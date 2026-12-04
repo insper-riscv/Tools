@@ -28,6 +28,8 @@ class TopSpec:
         Nome do pacote de tempos por tipo de memória.
     video : VideoPlan or None
         O vídeo resolvido; `None` quando a plataforma não pede vídeo.
+    has_mlab : bool
+        A FPGA tem MLAB, o que a memória `storage: lut` com escrita usa.
     """
 
     platform: dict[str, Any]
@@ -37,6 +39,7 @@ class TopSpec:
     entity: str
     chip_packages: dict[str, str]
     video: VideoPlan | None = None
+    has_mlab: bool = True
 
 
 @dataclass(frozen=True)

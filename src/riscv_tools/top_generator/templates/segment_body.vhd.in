@@ -1,0 +1,22 @@
+	-- Memória de instruções {index}: modelo de chip com latência sobre blocos do FPGA, endereçado pelo deslocamento
+	-- dentro dela. O conteúdo é o de init_flash{index}.mif, gravado no bitstream.
+	{face}_offset <= std_logic_vector(unsigned({face}_addr) - to_unsigned({base}, 32));
+
+	{face}_chip_inst : entity work.flash_chip
+		generic map (first_latency => {first}, next_latency => {nxt}, size_bytes => {storage})
+		port map (
+			i_clk => clk_core, i_rst => soc_rst,
+			i_addr => {face}_offset, i_rden => {face}_rden, i_line => {face}_line, i_advance => {face}_adv,
+			o_ready => {face}_ready, o_busy => {face}_busy, o_rdata => {face}_rdata, o_rdata_x => {face}_rdx,
+			o_mem_addr => {face}_mem_addr, i_mem_data => {face}_mem_data
+		);
+
+	{face}_store_inst : entity work.block_ram
+		generic map (
+			operation_mode => "SINGLE_PORT", word_count => {words}, address_width => {bits},
+			init_file => "./init_flash{index}.mif", block_depth => {depth}
+		)
+		port map (
+			i_clk_a => clk_core, i_address_a => {face}_mem_addr({high} downto 2),
+			i_rden_a => '1', o_q_a => {face}_mem_data
+		);

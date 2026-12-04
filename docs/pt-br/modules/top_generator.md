@@ -49,9 +49,34 @@ A memória de instruções é uma escolha da plataforma entre quatro opções qu
 | c | `sdram` | `true` | Janela do chip de SDRAM desta seção |
 | d | `flash` | `true` | `nor_flash_ctrl`, o chip NOR da placa |
 
-### 2.2. O topo ASIC
+### 2.2. Várias memórias de instrução
+
+Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de FLASH do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM. Cada memória fica numa face própria do decodificador, com o backend abaixo.
+
+| Memória | Backend | Endereço que recebe |
+| :--- | :--- | :--- |
+| Emulada em primeiro | O da FLASH emulada única, com o armazenamento do tamanho dela | O do mapa |
+| Emulada depois | `flash_chip` sobre um `block_ram` só de leitura, iniciado por `init_flash<posição>.mif` | O deslocamento dentro dela |
+| `flash` (NOR) | `nor_flash_ctrl` | O deslocamento dentro dela; sem `FLASH_CTRL`, ou depois da primeira, a face de comandos fica em zero |
+| `sdram` | O da SDRAM, que também atende a RAM quando as duas dividem o chip | O do mapa ou o do `offset` |
+
+O reset do SoC soma o pedido do carregador da FLASH emulada e o da depuração da SDRAM. Um chip que a placa não tem como ligar é um erro, porque a faixa dele ficaria sem resposta. O SoC e o núcleo não mudam.
+
+### 2.3. O topo ASIC
 
 Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
+
+### 2.4. A memória emulada em lógica
+
+Com `storage: lut` o modelo de latência, o carregador e as ligações são os mesmos, e só o armazenamento passa a ser a `lut_ram` do Memory, que a geração do projeto acrescenta às fontes.
+
+| Memória | Armazenamento | Famílias | Conteúdo |
+| :--- | :--- | :--- | :--- |
+| Primeira de instruções | Duas leituras, escrita pela porta do carregador | Só com MLAB (Cyclone V) | Bitstream e JTAG |
+| Outras de instruções | ROM em tabelas de consulta | Todas | Bitstream |
+| Dados | Uma porta com habilita de byte, em MLAB ou em registradores | Todas | Nasce zerada |
+
+A primeira memória fica fora das famílias sem MLAB porque os registradores não recebem o conteúdo de um arquivo. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.ram_storage` e o [ram_target](ram_target.md) recusa o acesso.
 
 ## 3. O que o topo não liga
 
@@ -107,6 +132,7 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_video_clocks.py` | O relógio de pixel e o relógio invertido no pino do DAC |
 | `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
 | `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
+| `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
 
 ---
 

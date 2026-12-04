@@ -5,6 +5,17 @@ memória. O resto do `riscv-tools` enxerga cada lado como uma só faixa de
 endereços, o envelope, de onde saem as regiões `FLASH` e `RAM`. A
 plataforma lida guarda as duas listas em `SEGMENTS_KEY`, com os nomes
 `instructions` e `data`.
+
+As instruções aceitam várias memórias, só de leitura e atrás de um
+decodificador de faixas no topo da placa; os dados têm uma só.
+
+- Os tipos são `emulated`, `flash` (o chip NOR) e `sdram`, no máximo um
+  `flash` e um `sdram`, porque cada chip existe uma vez na placa.
+- Todas ficam no barramento (`on_bus: true`).
+- Ficam em endereços seguidos; a `base` omitida é calculada (a primeira
+  começa onde a BOOT_MEMORY termina) e o `size` é múltiplo de 4 KiB.
+- Só o primeiro segmento declara `cache`, a única cache de instruções.
+- O boot e os bancos A e B ficam no primeiro segmento.
 """
 
 from itertools import pairwise
@@ -25,9 +36,22 @@ _SEGMENT_KEYS = (
     "sector_bytes",
     "offset",
     "fetch",
+    "storage",
 )
-# O topo gerado e o SoC ainda atendem uma só memória por lado.
-_MAX_SEGMENTS = 1
+# Onde o FPGA guarda uma memória emulada: em blocos de RAM (o padrão)
+# ou em lógica (LUT ou MLAB).
+STORAGES = ("block", "lut")
+# Os tipos que o decodificador de faixas junta; os dois últimos são um
+# chip da placa.
+_SEVERAL = ("emulated", "flash", "sdram")
+_CHIPS = ("flash", "sdram")
+# Chaves que só um tipo de segmento entende.
+_ONLY_OF = {
+    "latency": "emulated",
+    "sector_bytes": "emulated",
+    "offset": "sdram",
+}
+PAGE = 4096
 
 
 def mapping(value: Any, what: str) -> dict[str, Any]:
@@ -70,7 +94,7 @@ def _check_keys(seg: dict[str, Any], where: str) -> None:
     ValueError
         Se o segmento tiver uma chave antiga (`kind`, `exec`,
         `external`, `backend`, `device`) ou desconhecida, ou não tiver
-        `type`, `base` ou `size`.
+        `type` ou `size`, ou, nos dados, `base`.
     """
     for old in ("kind", "exec", "external", "backend", "device"):
         if old in seg:
@@ -80,9 +104,38 @@ def _check_keys(seg: dict[str, Any], where: str) -> None:
     extra = sorted(str(key) for key in seg if key not in _SEGMENT_KEYS)
     if extra:
         raise ValueError(f"{where} has unknown keys {extra}")
-    missing = [key for key in ("type", "base", "size") if key not in seg]
+    needed = ("type", "size")
+    if where == "memory.data":
+        needed = ("type", "base", "size")
+    missing = [key for key in needed if key not in seg]
     if missing:
         raise ValueError(f"{where}.{missing[0]} is required")
+
+
+def _check_storage(seg: dict[str, Any], where: str) -> None:
+    """Confere o `storage` de um segmento.
+
+    Parameters
+    ----------
+    seg : dict of {str: Any}
+        O segmento.
+    where : str
+        `memory.instructions` ou `memory.data`, para a mensagem.
+
+    Raises
+    ------
+    ValueError
+        Se o segmento não for `emulated` ou o valor não existir.
+    """
+    if "storage" not in seg:
+        return
+    if seg["type"] != "emulated":
+        raise ValueError(f"{where}.storage is only valid with type emulated")
+    if seg["storage"] not in STORAGES:
+        raise ValueError(
+            f"{where}.storage {seg['storage']!r} must be one of "
+            f"{list(STORAGES)}"
+        )
 
 
 def _segment(raw: Any, side: str, index: int) -> dict[str, Any]:
@@ -117,6 +170,7 @@ def _segment(raw: Any, side: str, index: int) -> dict[str, Any]:
         raise ValueError(
             f"{where}.type {seg['type']!r} must be one of {list(TYPES)}"
         )
+    _check_storage(seg, where)
     if side == "data" and seg["type"] == "flash":
         raise ValueError(
             "memory.data.type flash is not allowed: flash is not data "
@@ -125,7 +179,108 @@ def _segment(raw: Any, side: str, index: int) -> dict[str, Any]:
     return seg
 
 
-def read_segments(raw: Any, side: str) -> list[dict[str, Any]]:
+def _several_problem(seg: dict[str, Any], index: int) -> str | None:
+    """Diz por que um segmento não pode estar numa lista de vários.
+
+    Parameters
+    ----------
+    seg : dict of {str: Any}
+        O segmento, com as chaves já conferidas.
+    index : int
+        A posição na lista.
+
+    Returns
+    -------
+    str or None
+        O problema, ou None.
+    """
+    kind = seg["type"]
+    if kind not in _SEVERAL:
+        return (
+            f"type {kind} cannot share the side with other memories "
+            f"(use one of {list(_SEVERAL)})"
+        )
+    if seg.get("on_bus") is not True:
+        return "needs on_bus: true, as every segment of several"
+    if index and "cache" in seg:
+        return (
+            "has a cache: the side has one instruction cache, declared "
+            "in the first segment"
+        )
+    size = evaluate(seg["size"])
+    if size <= 0 or size % PAGE:
+        return f"size must be a multiple of {PAGE} bytes"
+    wrong = [
+        f"{key} is only valid with type {only}"
+        for key, only in _ONLY_OF.items()
+        if key in seg and kind != only
+    ]
+    return wrong[0] if wrong else None
+
+
+def _check_several(listed: list[dict[str, Any]]) -> None:
+    """Confere os limites de uma lista de várias memórias de instrução.
+
+    Parameters
+    ----------
+    listed : list of dict of {str: Any}
+        Os segmentos, dois ou mais.
+
+    Raises
+    ------
+    ValueError
+        Se um segmento não puder estar na lista ou um chip se repetir.
+    """
+    for index, seg in enumerate(listed):
+        problem = _several_problem(seg, index)
+        if problem is not None:
+            raise ValueError(f"memory.instructions[{index}] {problem}")
+    kinds = [seg["type"] for seg in listed]
+    for chip in _CHIPS:
+        if kinds.count(chip) > 1:
+            raise ValueError(
+                f"memory.instructions has two segments of type {chip}: "
+                "the board has one such chip"
+            )
+
+
+def _placed(
+    listed: list[dict[str, Any]], start: int | None
+) -> list[dict[str, Any]]:
+    """Calcula as bases que o arquivo omite.
+
+    Parameters
+    ----------
+    listed : list of dict of {str: Any}
+        Os segmentos.
+    start : int or None
+        Onde o primeiro começa sem `base`.
+
+    Returns
+    -------
+    list of dict of {str: Any}
+        Os segmentos, todos com `base`.
+
+    Raises
+    ------
+    ValueError
+        Se a primeira base faltar e não houver de onde tirá-la.
+    """
+    placed: list[dict[str, Any]] = []
+    for seg in listed:
+        if "base" in seg:
+            placed.append(seg)
+        elif start is None:
+            raise ValueError("memory.instructions.base is required")
+        else:
+            placed.append({"type": seg["type"], "base": start, **seg})
+        start = evaluate(placed[-1]["base"]) + evaluate(seg["size"])
+    return placed
+
+
+def read_segments(
+    raw: Any, side: str, start: int | None = None
+) -> list[dict[str, Any]]:
     """Lê a lista de segmentos de um lado.
 
     Parameters
@@ -134,27 +289,36 @@ def read_segments(raw: Any, side: str) -> list[dict[str, Any]]:
         O valor de `memory.instructions` ou de `memory.data`.
     side : str
         `instructions` ou `data`.
+    start : int or None, optional
+        Onde começa a primeira memória de instruções sem `base`: o fim
+        da BOOT_MEMORY.
 
     Returns
     -------
     list of dict of {str: Any}
-        Os segmentos, na ordem do arquivo.
+        Os segmentos, na ordem do arquivo, com a `base` calculada nas
+        instruções que a omitem.
 
     Raises
     ------
     ValueError
-        Se o valor não for uma lista, estiver vazia, tiver mais de um
-        segmento ou um deles não valer.
+        Se o valor não for uma lista, estiver vazia, os dados tiverem
+        mais de um segmento ou um deles não valer.
     """
     where = f"memory.{side}"
     if not isinstance(raw, list):
         raise ValueError(f"{where} must be a list of segments")
     items = cast("list[Any]", raw)
-    if len(items) > _MAX_SEGMENTS:
-        raise ValueError(f"{where}: vários segmentos ainda não são suportados")
     if not items:
         raise ValueError(f"{where} needs one segment")
-    return [_segment(item, side, index) for index, item in enumerate(items)]
+    if side == "data" and len(items) > 1:
+        raise ValueError(f"{where}: vários segmentos ainda não são suportados")
+    listed = [_segment(item, side, index) for index, item in enumerate(items)]
+    if side == "data":
+        return listed
+    if len(listed) > 1:
+        _check_several(listed)
+    return _placed(listed, start)
 
 
 def envelope(listed: list[dict[str, Any]], side: str) -> dict[str, Any]:

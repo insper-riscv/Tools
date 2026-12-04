@@ -1,0 +1,297 @@
+"""Compõe várias memórias de instrução atrás do decodificador de faixas.
+
+Cada memória tem a sua face (os sinais do contrato do chip de FLASH) e o
+`mem_range_decoder` do Memory as junta na única face de FLASH do SoC. A
+FLASH NOR e a SDRAM existem uma vez e têm as faces `fx` e `sf`, e cada
+emulada tem `em<posição>`; nenhuma usa `fl`, que o VHDL confundiria com
+os pinos `FL_` da NOR. Os blocos de uma memória são os mesmos do topo de
+uma memória só; este módulo troca os nomes que colidiriam e liga as
+faces.
+"""
+
+from dataclasses import dataclass
+
+from riscv_tools.memory_map import memory
+from riscv_tools.memory_map.parts import Part, parts
+from riscv_tools.top_generator import backends, lut
+from riscv_tools.top_generator.spec import TopSpec
+
+# Um bloco de memória M10K no modo 2048x5, como o da FLASH única.
+_BLOCK_DEPTH = 2048
+_DEFAULT_FIRST = 24
+_DEFAULT_NEXT = 4
+# O que o bloco da NOR conta a partir do início da FLASH, que é o da
+# primeira memória.
+_NOR_BASE = "FLASH_BASE_KIB * 1024"
+_NOR_IDLE = (
+    "\t-- Sem controlador de FLASH nesta NOR, os comandos ficam parados.\n"
+    "\t{cmd}_valid <= '0';\n"
+    "\t{cmd}_op <= (others => '0');\n"
+    "\t{cmd}_addr <= (others => '0');\n"
+    "\t{cmd}_buf_data <= (others => '0');\n\n"
+)
+
+
+@dataclass(frozen=True)
+class Block:
+    """Os sinais e o corpo que o backend de uma memória escreveu.
+
+    Parameters
+    ----------
+    signals : list of str
+        As declarações.
+    body : str
+        As instâncias e as atribuições.
+    """
+
+    signals: list[str]
+    body: str
+
+
+def face(part: Part) -> str:
+    """Dá o prefixo dos sinais da face de uma memória.
+
+    Parameters
+    ----------
+    part : Part
+        A memória.
+
+    Returns
+    -------
+    str
+        `fx` (NOR), `sf` (SDRAM) ou `em<posição>`.
+    """
+    named = {"nor": "fx", "sdram": "sf"}
+    return named.get(part.device or "", f"em{part.index}")
+
+
+def _renamed(block: Block, pairs: tuple[tuple[str, str], ...]) -> Block:
+    """Troca nomes de sinais e de constantes num bloco."""
+    signals = "\n".join(block.signals)
+    body = block.body
+    for old, new in pairs:
+        signals = signals.replace(old, new)
+        body = body.replace(old, new)
+    return Block(signals.split("\n"), body)
+
+
+def first_emulated(block: Block, part: Part) -> Block:
+    """Adapta o backend da FLASH emulada à primeira memória.
+
+    O bloco é o da FLASH única, com o carregador da JTAG e o chip de
+    comandos, sobre um armazenamento do tamanho da primeira memória.
+
+    Parameters
+    ----------
+    block : Block
+        O backend da FLASH emulada.
+    part : Part
+        A primeira memória.
+
+    Returns
+    -------
+    Block
+        Com a face `em0`, o seu tamanho e o seu pedido de reset.
+    """
+    renamed = _renamed(
+        block,
+        (
+            ("fl_", f"{face(part)}_"),
+            ("FLASH_STORAGE_BYTES", "FLASH0_STORAGE_BYTES"),
+            ("flash_halt", "em0_halt"),
+        ),
+    )
+    size = (
+        f"\tconstant FLASH0_STORAGE_BYTES : positive := {part.storage_bytes};"
+    )
+    return Block([size, *renamed.signals], renamed.body)
+
+
+def emulated(part: Part) -> Block:
+    """Escreve o backend de uma memória emulada depois da primeira.
+
+    Parameters
+    ----------
+    part : Part
+        A memória.
+
+    Returns
+    -------
+    Block
+        O chip com latência sobre um bloco iniciado pelo bitstream.
+    """
+    words = part.storage_bytes // 4
+    bits = (words - 1).bit_length()
+    fields = {
+        "index": part.index,
+        "face": face(part),
+        "base": part.base,
+        "first": part.latency.get("first", _DEFAULT_FIRST),
+        "nxt": part.latency.get("next", _DEFAULT_NEXT),
+        "storage": part.storage_bytes,
+        "words": words,
+        "bits": bits,
+        "high": bits + 1,
+        "depth": _BLOCK_DEPTH if words >= _BLOCK_DEPTH else 0,
+    }
+    body = backends.template("segment_body").format(**fields)
+    if part.storage == "lut":
+        label = f"{face(part)}_store_inst"
+        body = lut.swap(body, label, "lut_segment_store", **fields)
+    return Block(
+        backends.template("segment_signals")
+        .format(**fields)
+        .rstrip()
+        .split("\n"),
+        body,
+    )
+
+
+def nor(block: Block, part: Part, commanded: bool) -> Block:
+    """Adapta o backend da FLASH NOR à posição dela.
+
+    Como primeira memória ele conta o deslocamento a partir do início da
+    FLASH, como o da FLASH única. Depois dela, conta a partir do início
+    da própria faixa e não recebe os comandos do controlador de FLASH,
+    que só alcança a primeira memória. Sem comandos, a face deles fica
+    em zero.
+
+    Parameters
+    ----------
+    block : Block
+        O backend da NOR.
+    part : Part
+        A memória.
+    commanded : bool
+        A plataforma tem o controlador de FLASH.
+
+    Returns
+    -------
+    Block
+        O bloco adaptado.
+    """
+    if part.index == 0:
+        idle = "" if commanded else _NOR_IDLE.format(cmd="fcmd")
+        return Block(block.signals, idle + block.body)
+    renamed = _renamed(
+        block, ((_NOR_BASE, str(part.base)), ("fcmd_", "ncmd_"))
+    )
+    return Block(renamed.signals, _NOR_IDLE.format(cmd="ncmd") + renamed.body)
+
+
+def sdram(block: Block) -> Block:
+    """Separa os nomes da SDRAM dos das outras memórias.
+
+    Parameters
+    ----------
+    block : Block
+        O backend da SDRAM.
+
+    Returns
+    -------
+    Block
+        Com a face `sf` e `sd_halt` no lugar de `flash_halt`.
+    """
+    return _renamed(block, (("fl_", "sf_"), ("flash_halt", "sd_halt")))
+
+
+def _halt(blocks: list[Block]) -> Block:
+    """Junta os pedidos de reset do núcleo dos carregadores."""
+    declared = "\n".join(line for block in blocks for line in block.signals)
+    asked = [name for name in ("em0_halt", "sd_halt") if name in declared]
+    if not asked:
+        return Block([], "")
+    return Block(
+        ["\tsignal flash_halt : std_logic;"],
+        f"\tflash_halt <= {' or '.join(asked)};\n\n",
+    )
+
+
+def _glue(part: Part) -> str:
+    """Liga a face de uma memória às saídas do decodificador."""
+    name, i = face(part), part.index
+    return (
+        f"\t{name}_addr <= rs_addr;\n"
+        f"\t{name}_line <= rs_line;\n"
+        f"\t{name}_rden <= rs_rden({i});\n"
+        f"\t{name}_adv <= rs_adv({i});\n"
+        f"\trs_ready({i}) <= {name}_ready;\n"
+        f"\trs_busy({i}) <= {name}_busy;\n"
+        f"\trs_rdata({32 * i + 31} downto {32 * i}) <= {name}_rdata;\n"
+        f"\trs_rdx({96 * i + 95} downto {96 * i}) <= {name}_rdx;\n"
+    )
+
+
+def _decoder(spec: TopSpec, several: list[Part]) -> Block:
+    """Escreve o decodificador de faixas e as ligações das faces."""
+    window = max(
+        memory.MIN_WINDOW_BITS, memory.cache_window_bits(spec.platform)
+    )
+    count = len(several)
+    signals = backends.template("range_signals").format(
+        high=count - 1, data_high=32 * count - 1, line_high=96 * count - 1
+    )
+    # A SDRAM só troca o dado lido na borda do avanço.
+    late = (str(p.device == "sdram").lower() for p in several)
+    body = backends.template("range_body").format(
+        slaves=count,
+        window=window,
+        base_kib=(several[0].base % (1 << window)) // 1024,
+        sizes=", ".join(str(p.size // 1024) for p in several),
+        late=", ".join(late),
+    )
+    glue = "\n".join(_glue(part) for part in several)
+    return Block(signals.rstrip().split("\n"), f"{body}\n{glue}")
+
+
+def compose(spec: TopSpec, blocks: list[Block]) -> Block:
+    """Junta os backends das memórias ao decodificador.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    blocks : list of Block
+        Um backend por memória, na ordem delas, já adaptado.
+
+    Returns
+    -------
+    Block
+        Os sinais e o corpo do lado de instruções.
+    """
+    found = [_decoder(spec, parts(spec.platform)), _halt(blocks), *blocks]
+    return Block(
+        [line for block in found for line in block.signals],
+        "\n".join(block.body for block in found if block.body),
+    )
+
+
+def notes_of(several: list[Part]) -> list[str]:
+    """Avisa como cada memória depois da primeira recebe o conteúdo.
+
+    Parameters
+    ----------
+    several : list of Part
+        As memórias.
+
+    Returns
+    -------
+    list of str
+        Um aviso por memória emulada ou NOR depois da primeira.
+    """
+    text = {
+        "emulated": (
+            "is loaded only by the bitstream (init_flash{index}.mif): "
+            "rebuild to change it"
+        ),
+        "flash": (
+            "is a NOR chip after the first memory: no tool writes it, "
+            "program the chip beforehand"
+        ),
+    }
+    return [
+        f"W instruction memory {part.index} "
+        + text[part.kind].format(index=part.index)
+        for part in several[1:]
+        if part.kind in text
+    ]

@@ -391,6 +391,7 @@ def generate(request: GenerateRequest) -> Generated:
             top,
             packages,
             video,
+            has_mlab=bool(inputs.board["mlab"]),
         )
     )
     files = {

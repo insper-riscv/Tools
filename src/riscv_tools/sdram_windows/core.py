@@ -29,6 +29,7 @@ from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map.core import platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.parts import sdram_part
 
 WORD_BYTES = 4
 _REGIONS = (("rom", FLASH), ("ram", RAM))
@@ -166,7 +167,17 @@ def windows_from_platform(platform: dict[str, Any]) -> dict[str, Window]:
         window = declared.get(name)
         offset = window.offset if window else _default_offset(base, size)
         found[name] = Window(name, base, size, offset)
-    return found
+    part = sdram_part(platform)
+    if part is None:
+        return found
+    # Entre várias memórias de instrução, a janela da FLASH é a do
+    # segmento da SDRAM; sem `offset`, o chip vê o endereço do SoC.
+    window = declared.get(FLASH)
+    offset = window.offset if window else part.base
+    return {
+        FLASH: Window(FLASH, part.base, part.size, offset),
+        **{key: value for key, value in found.items() if key != FLASH},
+    }
 
 
 def windows_from_platform_file(path: Path) -> dict[str, Window]:

@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from riscv_tools import profiles
+from riscv_tools import profiles, sources
 from riscv_tools.app_api import base as app_base
 from riscv_tools.app_api.envelope import Problem, Reply
 from riscv_tools.board_schema import Board, Catalog, role_count
@@ -16,6 +16,7 @@ from riscv_tools.memory_map.kinds import (
     KIND_TIMER,
     ExternalKind,
 )
+from riscv_tools.memory_map.segments import STORAGES
 from riscv_tools.new_project import spec as project_spec
 from riscv_tools.new_project.build import MATRIX
 from riscv_tools.new_project.naming import SLUG_PATTERN
@@ -295,6 +296,19 @@ def _targets(workspace: Path) -> list[dict[str, Any]]:
     return found
 
 
+def _storages(workspace: Path) -> list[str]:
+    """List where a base can keep an emulated memory.
+
+    `lut` needs a `Memory` that provides the memory in logic.
+    """
+    try:
+        found = sources.workspace(workspace).get("Memory")
+    except sources.SourcesError:
+        return ["block"]
+    has_lut = found is not None and "lut_ram" in found[1].components
+    return list(STORAGES) if has_lut else ["block"]
+
+
 def describe(workspace: Path, kind: str, board: str | None) -> Reply:
     """Describe a base or the base of a project.
 
@@ -325,6 +339,7 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
             },
             "targets": _targets(workspace),
             "limits": {
+                "emulated_storage": _storages(workspace),
                 "rom_multiple_bytes": _ROM_MULTIPLE,
                 "ram_multiple_bytes": project_spec.SECTOR_BYTES,
                 "name_pattern": f"^{SLUG_PATTERN}$",

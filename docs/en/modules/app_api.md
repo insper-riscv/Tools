@@ -29,6 +29,8 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
 
+In `describe`, `limits.emulated_storage` lists where the base can keep an `emulated` memory: `block`, and also `lut` when its Memory provides the memory in logic. What each board accepts is checked by `platform check` and `platform apply`.
+
 ### 2.1. The `new-project --spec` document
 
 An unknown field is refused, and `null` counts as absent.

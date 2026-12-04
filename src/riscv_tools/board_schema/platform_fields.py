@@ -18,6 +18,7 @@ from riscv_tools.board_schema.platform_video import (
     parse_platform_video,
 )
 from riscv_tools.config_files import read_config
+from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.platform_format import normalize
 
 BACKENDS = ("emulado", "dispositivo")
@@ -49,6 +50,9 @@ class MemoryUse:
     fetch : bool
         Whether the instruction port of the core also reaches the RAM
         (execution from the data memory).
+    storage : str
+        Where the FPGA keeps an emulated memory: `block` (blocks of
+        RAM) or `lut` (logic).
     """
 
     external: bool
@@ -57,6 +61,7 @@ class MemoryUse:
     latency: tuple[int, int] | None = None
     sector_bytes: int | None = None
     fetch: bool = False
+    storage: str = "block"
 
 
 @dataclass(frozen=True)
@@ -277,7 +282,18 @@ def _memory_use(parent: Section, key: str) -> MemoryUse | None:
     if sector is not None and not _is_power_of_two(sector):
         entry.fail("sector_bytes", "must be a power of 2")
     fetch = entry.flag("fetch", required=False)
-    use = MemoryUse(external, backend, device, latency, sector, fetch)
+    storage = entry.text("storage", required=False, choices=("block", "lut"))
+    if storage is not None and backend != "emulado":
+        entry.fail("storage", "is only valid with the backend emulado")
+    use = MemoryUse(
+        external,
+        backend,
+        device,
+        latency,
+        sector,
+        fetch,
+        storage or "block",
+    )
     _check_combination(entry, key, use)
     return use
 
@@ -363,18 +379,49 @@ def _io(top: Section) -> dict[str, IoNeed]:
     return found
 
 
-def _memories(top: Section) -> dict[str, MemoryUse]:
+def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
+    """List the instruction memories after the first.
+
+    The first one is `memory.rom`. `memory_map.segments` already checked
+    the type of each of the others.
+
+    Parameters
+    ----------
+    platform : dict of str to Any
+        The loaded platform.
+
+    Returns
+    -------
+    dict of str to MemoryUse
+        The memories, keyed `rom1`, `rom2` and so on; empty with one
+        instruction memory.
+    """
+    return {
+        f"rom{part.index}": MemoryUse(
+            True,
+            "emulado" if part.device is None else "dispositivo",
+            part.device,
+            storage=part.storage,
+        )
+        for part in parts(platform)[1:]
+    }
+
+
+def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
     """Read the external memories of the `memory` section.
 
     Parameters
     ----------
     top : Section
         The platform.
+    platform : dict of str to Any
+        The loaded platform, for the other instruction memories.
 
     Returns
     -------
     dict of str to MemoryUse
-        The memories, keyed `rom` and `ram`.
+        The memories, keyed `rom`, `ram` and the ones of
+        `_more_memories`.
     """
     memory = top.section("memory")
     found: dict[str, MemoryUse] = {}
@@ -384,7 +431,7 @@ def _memories(top: Section) -> dict[str, MemoryUse]:
         use = _memory_use(memory, key)
         if use is not None:
             found[key] = use
-    return found
+    return found | _more_memories(platform)
 
 
 def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
@@ -413,7 +460,7 @@ def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
     name = top.text("platform", required=False) or ""
     board = top.text("board", required=False) or "auto"
     boards = top.texts("boards", required=False)
-    memories = _memories(top)
+    memories = _memories(top, platform)
     clocks = _clocks(top)
     console = top.text("console", required=False, choices=CONSOLES) or "jtag"
     roles = _io(top)

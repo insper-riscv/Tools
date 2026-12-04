@@ -8,7 +8,7 @@ memory:
   boot:                  # executable, always at address 0
     base: 0x00000000
     size: 4K
-  instructions:          # executable; one segment in this phase
+  instructions:          # executable; one or several segments
     - type: emulated     # flash, sdram, sram, onchip or emulated
       base: 0x00001000
       size: 252K
@@ -17,6 +17,7 @@ memory:
         first: 24
         next: 4
       sector_bytes: 4096
+      storage: lut       # the emulated memory only; omitted means block
       offset: 0x1000     # sdram only: byte of the chip where it starts
       cache:             # present: the instruction cache exists
         size_bits: 32768
@@ -48,6 +49,11 @@ or in none (the choice then comes from `--memory`).
 segment starts. Two segments that share the chip give it in both (see
 `riscv_tools.memory_map.chip_split`).
 
+`instructions` takes several memories, within the limits that
+`riscv_tools.memory_map.segments` states; the first `base` it leaves out
+follows the boot memory and the others follow the segment before.
+`data` has one segment.
+
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,
 `icache`, `dcache`) and the list `peripherals`, so `normalize_layout`
@@ -60,6 +66,7 @@ migrate.
 from typing import Any, cast
 
 from riscv_tools.memory_map import external_entry, groups, kinds
+from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.segments import (
     SEGMENTS_KEY,
     envelope,
@@ -142,6 +149,10 @@ def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
     for key in ("latency", "sector_bytes", "fetch"):
         if key in seg:
             entry[key] = seg[key]
+    # `block` é o padrão e não é levado, para uma plataforma que o
+    # escreve gerar o mesmo que uma que o omite.
+    if seg.get("storage") == "lut":
+        entry["storage"] = "lut"
     return entry
 
 
@@ -425,7 +436,11 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if unknown or len(block) != len(("boot", "instructions", "data")):
         raise ValueError("memory takes boot, instructions and data")
     boot = _boot(block["boot"])
-    sides = {side: read_segments(block[side], side) for side, _, _ in _SIDES}
+    after_boot = evaluate(boot["base"]) + evaluate(boot["size"])
+    sides = {
+        side: read_segments(block[side], side, after_boot)
+        for side, _, _ in _SIDES
+    }
     inst = envelope(sides["instructions"], "instructions")
     ram = envelope(sides["data"], "data")
     data["regions"] = [
@@ -477,7 +492,7 @@ def _segment_of(
     elif device in _OF_DEVICE:
         seg["type"] = _OF_DEVICE[device]
     seg["on_bus"] = entry["external"]
-    seg |= _carried(entry, ("latency", "sector_bytes", "fetch"))
+    seg |= _carried(entry, ("latency", "sector_bytes", "fetch", "storage"))
     if cache and cache.get("enabled"):
         seg["cache"] = _carried(cache, _CACHE_KEYS)
     return seg

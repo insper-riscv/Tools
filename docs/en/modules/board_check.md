@@ -42,8 +42,11 @@ The `needs` key sits beside `sources` and `requires` in the `paths.yaml` of the 
 | V23 | E or W | An external peripheral the board does not serve (role, copy or chip missing in `buses`); an error when `need` is `required`, a warning and an omitted peripheral when it is `optional` |
 | V24 | E | A pin the entity needs and the board role does not wire (`gtx_clk` of the RGMII, `miso` of the `adxl345` with `three_wire` false, `lanes` of the `mipi` different from the width of the pin `d`, or the pin `tmds` of the `hdmi_tmds` with a width other than three) |
 | V25 | E | A signal of the board that two peripherals wire (the `I2C_SCLK` and `I2C_SDAT` pair of the DE0-Nano on the EEPROM and the ADXL345); the platform keeps only one |
+| V26 | E or W | `storage: lut` in the first instruction memory of an FPGA without MLAB (E) or in the data memory, which JTAG does not reach (W) |
 
 Rules V11 to V13 run the estimator of [fit_estimate](fit_estimate.md) on the profile, the caches, the peripherals and the memories of the platform, with the calibration table of the family of the board. An emulated region counts a power of two of bytes, because the address width decides the blocks. Without the `core` block in the platform, or without the table, nothing is estimated. V14 (pins and PLLs) stays with the report of the Quartus. Rules V20 to V22, for the video, are described in [board_video](board_video.md).
+
+A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) uses 8 of each 10 bits of an M10K block, or of each 9 of an M9K, and is counted so. A `storage: lut` memory counts no block. Its logic enters the estimate, and what exceeds the MLAB blocks (V11) or the logic of the board (V12) is an error even without a calibration of the family.
 
 ### 3.1. Details
 
