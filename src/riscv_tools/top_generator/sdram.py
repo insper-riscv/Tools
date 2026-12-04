@@ -27,6 +27,7 @@ from typing import Any, cast
 from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map.chip_split import ChipWindow
+from riscv_tools.memory_map.parts import sdram_part
 from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.spec import TopSpec, external, role_ports
 
@@ -157,7 +158,10 @@ def _uses(spec: TopSpec) -> tuple[bool, bool, bool]:
         (`fetch`) está ligada.
     """
     regions = external(spec)
-    rom = regions.get("rom", ("", ""))[1] == "sdram"
+    rom = (
+        regions.get("rom", ("", ""))[1] == "sdram"
+        or sdram_part(spec.platform) is not None
+    )
     ram = regions.get("ram", ("", ""))[1] == "sdram"
     memory = cast(dict[str, Any], spec.platform.get("memory") or {})
     entry = cast(dict[str, Any], memory.get("ram") or {})

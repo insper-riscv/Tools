@@ -14,6 +14,7 @@ from riscv_tools.board_inputs import BoardInputs, InputError, PinSignal
 from riscv_tools.board_ports.placement import Placement, placements
 from riscv_tools.board_schema.board import IO_ROLES
 from riscv_tools.memory_map.board_gpio import board_gpio_list
+from riscv_tools.memory_map.parts import part_devices
 
 _SEGMENTS = 7
 # Papéis de E/S, na ordem em que viram portas.
@@ -522,7 +523,7 @@ def _used_devices(inputs: BoardInputs) -> list[str]:
         for r in regions
         if r.get("backend") == "dispositivo"
         and r.get("device") in _MEMORY_KEYS
-    ]
+    ] + part_devices(inputs.platform)
 
 
 def _memory_ports(inputs: BoardInputs) -> list[Port]:

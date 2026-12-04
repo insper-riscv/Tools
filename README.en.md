@@ -25,6 +25,7 @@ It is designed to run on a workstation with all the tools installed, or inside t
 | `flash_loader`       | Write the one-copy internal FLASH through the JTAG loader   | [docs/modules/flash_loader.md](docs/en/modules/flash_loader.md) |
 | `flash_image`        | Packs a program into the image of a FLASH bank (header, CRC, version), checks the image and sends it over the JTAG UART | [docs/modules/flash_image.md](docs/en/modules/flash_image.md) |
 | `rom_writer`         | JTAG-write a ROM image without reprogramming                | [docs/modules/rom_writer.md](docs/en/modules/rom_writer.md) |
+| `instruction_images` | Splits the program image among several instruction memories and bounds the writes to the first | [docs/modules/instruction_images.md](docs/en/modules/instruction_images.md) |
 | `nor_program`        | Writes bank A of the NOR FLASH by a program the host leaves in the SDRAM     | [docs/modules/nor_program.md](docs/en/modules/nor_program.md) |
 | `ram_zero`           | JTAG-zero the whole RAM without reprogramming                | [docs/modules/ram_zero.md](docs/en/modules/ram_zero.md) |
 | `ram_target`         | Where the RAM lives (FPGA instance or SDRAM debug port)      | [docs/modules/ram_target.md](docs/en/modules/ram_target.md) |

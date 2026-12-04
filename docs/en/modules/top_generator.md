@@ -51,7 +51,20 @@ The instruction memory is a choice of the platform among four options that coexi
 | c | `sdram` | `true` | Window of the SDRAM chip of this section |
 | d | `flash` | `true` | `nor_flash_ctrl`, the NOR chip of the board |
 
-### 2.2. The ASIC top
+### 2.2. Several instruction memories
+
+With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the FLASH port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory, the size of each one in KiB and `late_rdata` true only for the SDRAM. With holes between the memories, or out of address order, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory sits on its own face of the decoder, with the backend below.
+
+| Memory | Backend | Address it receives |
+| :--- | :--- | :--- |
+| Emulated, first | The one of the single emulated FLASH, with a storage of its size | The one of the map |
+| Emulated, later | `flash_chip` over a read-only `block_ram`, initialized by `init_flash<position>.mif` | The offset inside it |
+| `flash` (NOR) | `nor_flash_ctrl` | The offset inside it; without `FLASH_CTRL`, or after the first, the command face is tied to zero |
+| `sdram` | The one of the SDRAM, which also serves the RAM when both share the chip | The one of the map or of the `offset` |
+
+The reset of the SoC adds the request of the loader of the emulated FLASH and the one of the SDRAM debug. A chip the board cannot wire is an error, because its range would get no answer. The SoC and the core do not change.
+
+### 2.3. The ASIC top
 
 A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
@@ -111,6 +124,7 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | `tests/test_video_clocks.py` | The pixel clock and the inverted clock on the DAC pin |
 | `tests/test_external_top.py` | The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
 | `tests/test_eth_rgmii.py` | The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |
+| `tests/test_instruction_memories.py` | The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
 
 ---
 

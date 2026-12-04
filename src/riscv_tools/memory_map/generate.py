@@ -91,6 +91,7 @@ from riscv_tools.memory_map.march import (
     add_self_spec,
     platform_core,
 )
+from riscv_tools.memory_map.parts import linked_bytes
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.profile import SWITCHES, resolve, xlen_of
@@ -418,10 +419,13 @@ def render_specs(
     limit = spec.get("ram_limit")
     ram_top = table[f"{limit}.base"] if limit else table[f"{spec['ram']}.end"]
     wait = table.get("boot.wait_restart")
+    rom_size = table[f"{spec['rom']}.size"]
+    if spec["rom"] == FLASH:
+        rom_size = linked_bytes(platform or {}, rom_size)
     text = _SPECS.format(
         source=source,
         rom_base=_hex(table[f"{spec['rom']}.base"]),
-        rom_size=_hex(table[f"{spec['rom']}.size"]),
+        rom_size=_hex(rom_size),
         ram_base=_hex(ram_base),
         ram_size=_hex(ram_top - ram_base),
         wait_flag=""

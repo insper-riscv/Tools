@@ -8,7 +8,7 @@ memory:
   boot:                  # executable, always at address 0
     base: 0x00000000
     size: 4K
-  instructions:          # executable; one segment in this phase
+  instructions:          # executable; one or several segments
     - type: emulated     # flash, sdram, sram, onchip or emulated
       base: 0x00001000
       size: 252K
@@ -48,6 +48,13 @@ or in none (the choice then comes from `--memory`).
 segment starts. Two segments that share the chip give it in both (see
 `riscv_tools.memory_map.chip_split`).
 
+The first instruction memory starts where the boot memory ends (with
+the A and B banks also at the next flash sector), and a `base` that
+leaves a hole there is refused. `instructions` takes several memories,
+within the limits that `riscv_tools.memory_map.segments` states: the
+others may sit anywhere above without overlapping, and a `base` left
+out follows the segment before. `data` has one segment.
+
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,
 `icache`, `dcache`) and the list `peripherals`, so `normalize_layout`
@@ -60,6 +67,7 @@ migrate.
 from typing import Any, cast
 
 from riscv_tools.memory_map import external_entry, groups, kinds
+from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.segments import (
     SEGMENTS_KEY,
     envelope,
@@ -425,7 +433,14 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if unknown or len(block) != len(("boot", "instructions", "data")):
         raise ValueError("memory takes boot, instructions and data")
     boot = _boot(block["boot"])
-    sides = {side: read_segments(block[side], side) for side, _, _ in _SIDES}
+    flash = cast("dict[str, Any]", data.get("flash") or {})
+    boot_end = evaluate(boot["base"]) + evaluate(boot["size"])
+    sides = {
+        side: read_segments(
+            block[side], side, boot_end, bool(flash.get("banks"))
+        )
+        for side, _, _ in _SIDES
+    }
     inst = envelope(sides["instructions"], "instructions")
     ram = envelope(sides["data"], "data")
     data["regions"] = [

@@ -7,11 +7,14 @@ from riscv_tools.board_check.context import (
     DEVICE_LABEL,
     DEVICE_OF,
     Context,
+    Region,
 )
 from riscv_tools.board_check.findings import Finding, error, size_text
+from riscv_tools.board_schema.platform_fields import MemoryUse
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.validation import hex_text
 
 # As larguras de dado (bits) que o controlador de cada dispositivo liga.
@@ -34,7 +37,7 @@ def _written_type(key: str, device: str) -> str:
     str
         The segment and its `type`.
     """
-    segment = {"rom": "instructions", "ram": "data"}[key]
+    segment = "data" if key == "ram" else "instructions"
     return f"memory.{segment}.type {'flash' if device == 'nor' else device}"
 
 
@@ -175,6 +178,46 @@ def rule_v2(ctx: Context) -> list[Finding]:
     return found
 
 
+def _window(
+    ctx: Context,
+    chip: dict[str, chip_split.ChipWindow],
+    region: Region,
+    use: MemoryUse | None,
+) -> chip_split.ChipWindow | None:
+    """Find where a region sits in its chip.
+
+    Only the SDRAM has a window. Among several instruction memories it
+    is the one of the FLASH, whatever segment is in the SDRAM, and
+    without a declared one the chip sees the address of the map.
+
+    Parameters
+    ----------
+    ctx : Context
+        The platform against one board.
+    chip : dict of str to ChipWindow
+        The declared windows, by region name.
+    region : Region
+        The region.
+    use : MemoryUse or None
+        How the region is realized.
+
+    Returns
+    -------
+    ChipWindow or None
+        The window; None without one.
+    """
+    if use is None or use.device != "sdram":
+        return None
+    if region.memory == "ram":
+        return chip.get(region.name)
+    found = chip.get("FLASH")
+    if found is not None or not parts(ctx.platform):
+        return found
+    return chip_split.ChipWindow(
+        region.name, region.base, region.size, region.base, 0, 0
+    )
+
+
 def rule_v10(ctx: Context) -> list[Finding]:
     """Report a region bigger than its device, or past the end of it.
 
@@ -194,7 +237,7 @@ def rule_v10(ctx: Context) -> list[Finding]:
     for region in ctx.regions:
         use = used.get(region.memory)
         capacity = None if use is None else ctx.capacity(str(use.device))
-        window = chip.get(region.name)
+        window = _window(ctx, chip, region, use)
         if (
             use is not None
             and capacity is not None

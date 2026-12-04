@@ -10,6 +10,7 @@ from riscv_tools import (
     board_generate,
     boot_memory,
     htif,
+    instruction_images,
     quartus_program,
     ram_dump,
     ram_target,
@@ -367,7 +368,9 @@ def cmd_program(args: argparse.Namespace) -> None:
         ),
         rom=(
             quartus_program.MifInit(
-                target=quartus["rom_mif_target"], path=Path(args.mif)
+                target=quartus["rom_mif_target"],
+                path=Path(args.mif),
+                emulated=tuple(instruction_images.emulated_of(cfg)),
             )
             if args.mif
             else None
