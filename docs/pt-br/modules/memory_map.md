@@ -804,6 +804,31 @@ Uma chave que o kind não conhece, um campo do tipo errado e um `need` que não 
 | Cabeçalho do runtime (`runtime`) | `RV32_<NOME>_BASE` e, para quem tem linha, `RV32_IRQ_<NOME>` |
 | Topo da placa (`board generate`) | A instância de cada periférico e os pinos dele, ver [top_generator](top_generator.md) |
 
+#### 9.6.1. Pinos escolhidos pela plataforma
+
+O campo opcional `pins` de um periférico externo diz que sinal do `pins.yaml` liga cada pino da entidade. Ele vale sobre a seção `buses` da placa, pino a pino, e permite usar o periférico numa placa que não tem o papel, como a UART nos conectores de expansão da DE0-CV.
+
+```yaml
+peripherals:
+  UART2:
+    kind: uart
+    base: 0x80009000
+    pins:
+      rx: "GPIO_0[0]"
+      tx: "GPIO_0[1]"
+```
+
+| Aspecto | Comportamento |
+| :--- | :--- |
+| Valor | Um sinal; um pino de vários bits aceita um grupo (`GPIO_0[3:0]`) ou uma lista de sinais, do bit 0 em diante |
+| Pino não escrito | Vale o da cópia do papel da placa, quando há |
+| Cópia do papel | Os periféricos sem `pins` tomam as cópias primeiro |
+| Direção | Saída pede sinal `out` ou `inout`, entrada pede `in` ou `inout` e bidirecional pede `inout` |
+| Várias placas | Os sinais precisam existir em todas as placas de `boards` |
+| `video` | Não aceita `pins`, porque os pinos vêm de `io.video` |
+
+A UART do console com `console: pinos` continua nos pinos de `console.uart`. As conferências são as regras V26 a V28 do [board_check](board_check.md).
+
 ### 9.7. Campos dos kinds
 
 Cada campo de um kind é o generic de mesmo nome da entidade, e só os campos escritos na plataforma entram no `generic map` do topo; os omitidos ficam com o padrão da entidade. O registro de campos (`memory_map/kind_fields.py`) dá a cada um destes tipos, e a leitura da plataforma recusa o valor que não serve.

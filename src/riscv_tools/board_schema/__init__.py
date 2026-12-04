@@ -17,6 +17,7 @@ from riscv_tools.board_schema.model import (
     VideoMode,
     VideoRole,
 )
+from riscv_tools.board_schema.pin_uses import PinUse, pin_uses
 from riscv_tools.board_schema.pins import (
     bracketed,
     expand_group,
@@ -47,6 +48,7 @@ __all__ = [
     "IoRole",
     "NotFoundError",
     "Pin",
+    "PinUse",
     "PlatformBoardFields",
     "PlatformVideo",
     "SchemaError",
@@ -64,6 +66,7 @@ __all__ = [
     "parse_pins",
     "parse_platform_fields",
     "parse_video_modes",
+    "pin_uses",
     "read_platform_video",
     "role_count",
     "role_signals",

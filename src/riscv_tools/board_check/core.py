@@ -27,7 +27,8 @@ from riscv_tools.board_check.rules_devices import (
     rule_v19,
 )
 from riscv_tools.board_check.rules_fit import capacity_report, rule_fit
-from riscv_tools.board_check.rules_lut import rule_v26
+from riscv_tools.board_check.rules_lut import rule_v29
+from riscv_tools.board_check.rules_pins import rule_pins
 from riscv_tools.board_check.rules_roles import rule_io, rule_v4
 from riscv_tools.board_check.rules_video import rule_video
 from riscv_tools.board_schema import (
@@ -63,7 +64,8 @@ RULES = (
     rule_fit,
     rule_video,
     rule_buses,
-    rule_v26,
+    rule_v29,
+    rule_pins,
 )
 KNOWN_SHOWN = 12
 

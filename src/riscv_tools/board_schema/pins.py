@@ -34,7 +34,8 @@ def _span(high: str, low: str) -> range:
 def expand_group(spec: str) -> list[str]:
     """List the signals of a group written as a board names it.
 
-    A group is a signal (`CLOCK_50`, `KEY[0]`), a bus (`LEDR[9:0]`,
+    A group is a signal (`CLOCK_50`, `KEY[0]`), several signals
+    separated by commas, a bus (`LEDR[9:0]`,
     which is `LEDR[0]` to `LEDR[9]`) or a bus of buses
     (`HEX[5:0][6:0]`, which is `HEX0[0]` to `HEX5[6]`, a bus per
     digit).
@@ -47,8 +48,11 @@ def expand_group(spec: str) -> list[str]:
     Returns
     -------
     list of str
-        The signals, in ascending order.
+        The signals, in ascending order; the ones of a list keep the
+        order written.
     """
+    if "," in spec:
+        return [n for part in spec.split(",") for n in expand_group(part)]
     flat = _BUS_2D.match(spec)
     if flat is not None:
         base, hi_a, lo_a, hi_b, lo_b = flat.groups()

@@ -31,6 +31,15 @@ A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-to
 
 Em `describe`, `limits.emulated_storage` lista onde a base guarda uma memória `emulated`: `block`, e também `lut` quando o Memory dela traz a memória em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
 
+O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 9.6.1).
+
+| Campo | Conteúdo |
+| :--- | :--- |
+| `limits.peripheral_pins` | Verdadeiro quando a plataforma aceita `pins` |
+| `peripheral_kinds[].pins` | Por valor que escolhe a entidade (vazio quando há uma só), cada pino com `name`, `direction`, `accepts` (as direções de sinal que servem), `required`, `width` (0 quando é variável) e `when`, o campo que o liga |
+| `boards[].buses` e `boards[].console.uart` | Os sinais que a placa dá por padrão |
+| `boards[].pins[]`, com `--board` | `direction`, `io_standard`, `conflict`, `free` (conector de expansão), `header`, `header_index` (o número que os blocos GPIO usam) e `component`, o componente da placa que ocupa o sinal |
+
 ### 2.1. O documento de `new-project --spec`
 
 Um campo desconhecido é recusado, e `null` vale como ausente.

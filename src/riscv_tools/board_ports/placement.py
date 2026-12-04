@@ -5,9 +5,10 @@ mesma resposta: para cada periférico externo, que cópia do papel da
 placa ele usa e quais sinais ela dá, ou por que a placa não o atende.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, cast
 
+from riscv_tools.board_schema import expand_group
 from riscv_tools.memory_map import external
 from riscv_tools.memory_map.kinds import EXTERNAL, ExternalKind, Variant
 
@@ -36,6 +37,9 @@ class Placement:
         Por que a placa não atende; vazio quando `pins` existe.
     item : dict of {str: Any}
         A entrada completa de `peripherals`.
+    custom : dict of {str: tuple of str}
+        Os sinais, bit a bit, dos pinos que o `pins` da entrada escolhe;
+        eles substituem os da cópia da placa.
     """
 
     name: str
@@ -46,6 +50,35 @@ class Placement:
     need: str
     reason: str
     item: dict[str, Any]
+    custom: dict[str, tuple[str, ...]] = field(
+        default_factory=dict[str, tuple[str, ...]]
+    )
+
+
+def custom_pins(item: dict[str, Any]) -> dict[str, tuple[str, ...]]:
+    """Lê o `pins` de um periférico externo, bit a bit.
+
+    Parameters
+    ----------
+    item : dict of {str: Any}
+        A entrada de `peripherals`.
+
+    Returns
+    -------
+    dict of {str: tuple of str}
+        Por pino do papel, os sinais do `pins.yaml` do bit 0 em diante;
+        vazio sem `pins`.
+    """
+    chosen = cast("dict[str, Any]", item.get("pins") or {})
+    found: dict[str, tuple[str, ...]] = {}
+    for pin, value in chosen.items():
+        listed = (
+            cast("list[Any]", value) if isinstance(value, list) else [value]
+        )
+        found[pin] = tuple(
+            name for spec in listed for name in expand_group(str(spec))
+        )
+    return found
 
 
 def _copy(
@@ -120,6 +153,10 @@ def placements(
         kind = EXTERNAL[str(item["kind"])]
         name = str(item["name"])
         pins, reason = _copy(kind, item, numbers[name], board)
+        custom = custom_pins(item)
+        if custom:
+            joined = {pin: ",".join(names) for pin, names in custom.items()}
+            pins, reason = {**(pins or {}), **joined}, ""
         found.append(
             Placement(
                 name,
@@ -130,6 +167,7 @@ def placements(
                 str(item.get("need", "required")),
                 reason,
                 item,
+                custom,
             )
         )
     return found
