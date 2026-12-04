@@ -32,6 +32,7 @@ from riscv_tools.memory_map.parts import (
     Part,
     data_parts,
     data_sdram_part,
+    direct_window,
     parts,
     sdram_part,
 )
@@ -712,6 +713,8 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
         Se a placa não tem como ligar o chip, porque a faixa dele
         ficaria sem resposta.
     """
+    if part.direct:
+        return internal.first_of_several()
     if part.device is None and part.index:
         return segments.emulated(part)
     if part.device == "sram":
@@ -728,7 +731,23 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
     block = segments.Block(signals, body)
     if part.device == "sdram":
         return segments.sdram(block)
-    return segments.nor(block, part, flash_ctrl_index(spec) is not None)
+    return segments.nor(
+        block,
+        part,
+        flash_ctrl_index(spec) is not None,
+        _first_on_bus(spec),
+    )
+
+
+def _first_on_bus(spec: TopSpec) -> int:
+    """Dá a posição da primeira memória de instruções no barramento."""
+    return 0 if direct_window(spec.platform) is None else 1
+
+
+def _commanded(spec: TopSpec, several: list[Part]) -> bool:
+    """Diz se o barramento atende o controlador de FLASH."""
+    first = several[_first_on_bus(spec)]
+    return first.device == "nor"
 
 
 def _instruction_memories(
@@ -752,7 +771,8 @@ def _instruction_memories(
     blocks = [_part_block(spec, part, notes) for part in several]
     notes += segments.notes_of(several)
     found = segments.compose(spec, blocks)
-    return found.signals, found.body
+    idle = internal.no_flash_chip(spec, _commanded(spec, several))
+    return [*found.signals, *idle.signals], f"{found.body}{idle.body}"
 
 
 def _region_backend(
@@ -928,6 +948,9 @@ def render_top(spec: TopSpec) -> RenderedTop:
         bodies.append(inside.body)
     declared = "\n".join(signals)
     halts = [n for n in ("flash_halt", sram_chip.HALT) if n in declared]
+    # Com a primeira memória dentro do núcleo, o bloco do boot só
+    # entrega o dado à escolha entre os dois.
+    boot_q = "boot_data" if direct_window(spec.platform) is None else "boot_q"
     package = _package(spec.platform)
     header = [
         "-- " + "=" * 77,
@@ -959,7 +982,7 @@ def render_top(spec: TopSpec) -> RenderedTop:
         "\t\t\ti_address => if_addr(log2_exact(BOOT_MEMORY_SIZE_BYTES) - 3 "
         "downto 0), i_clk => clk_fetch,",
         "\t\t\ti_rden => if_rden, i_wren => '0', "
-        "i_data => (others => '0'), o_q => boot_data",
+        f"i_data => (others => '0'), o_q => {boot_q}",
         "\t\t);",
         "",
         *_io_wiring(spec),

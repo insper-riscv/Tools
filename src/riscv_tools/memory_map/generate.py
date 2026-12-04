@@ -91,7 +91,7 @@ from riscv_tools.memory_map.march import (
     add_self_spec,
     platform_core,
 )
-from riscv_tools.memory_map.parts import linked_bytes
+from riscv_tools.memory_map.parts import direct_vhdl_lines, linked_bytes
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.profile import SWITCHES, resolve, xlen_of
@@ -238,7 +238,7 @@ package {package} is
 \tconstant FLASH_END_KIB       : natural  := {flash_end};
 {flash_storage_comment}
 \tconstant FLASH_STORAGE_BYTES : positive := {flash_storage};
-{flash_on_bus}\t-- Base da RAM, em KiB.
+{direct}{flash_on_bus}\t-- Base da RAM, em KiB.
 \tconstant RAM_BASE_KIB        : natural  := {ram_base};
 \t-- Fim exclusivo da RAM, em KiB.
 \tconstant RAM_END_KIB         : natural  := {ram_end};
@@ -761,6 +761,7 @@ def render_vhdl(
         flash_end=_kib(table[f"{rom}.end"], f"{rom} end"),
         flash_storage_comment=storage_comment(storage.origin),
         flash_storage=storage.size,
+        direct=direct_vhdl_lines(platform),
         flash_on_bus=_external_line("FLASH", rom_external),
         ram_base=_kib(table[f"{ram}.base"], f"{ram} base"),
         ram_end=_kib(table[f"{ram}.end"], f"{ram} end"),

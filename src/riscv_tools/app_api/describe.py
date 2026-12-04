@@ -397,6 +397,9 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                 "ram_multiple_bytes": project_spec.SECTOR_BYTES,
                 "name_pattern": f"^{SLUG_PATTERN}$",
                 "peripheral_pins": True,
+                # A primeira memória de instruções pode ficar dentro do
+                # núcleo com as seguintes no barramento.
+                "onchip_first_with_bus": True,
             },
             "boards": boards,
             "profiles": _profiles(workspace),

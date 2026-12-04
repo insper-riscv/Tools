@@ -12,7 +12,12 @@ faces.
 from dataclasses import dataclass
 
 from riscv_tools.memory_map import memory
-from riscv_tools.memory_map.parts import Part, contiguous, parts
+from riscv_tools.memory_map.parts import (
+    Part,
+    contiguous,
+    direct_window,
+    parts,
+)
 from riscv_tools.top_generator import backends, lut
 from riscv_tools.top_generator.spec import TopSpec
 
@@ -150,15 +155,18 @@ def emulated(part: Part) -> Block:
     )
 
 
-def nor(block: Block, part: Part, commanded: bool) -> Block:
+def nor(
+    block: Block, part: Part, commanded: bool, first_on_bus: int = 0
+) -> Block:
     """Adapta o backend da FLASH NOR à posição dela.
 
     Como primeira memória ele conta o deslocamento a partir do início da
     FLASH, como o da FLASH única. Depois dela, conta a partir do início
-    da própria faixa e não recebe os comandos do controlador de FLASH,
-    que só alcança a primeira memória. Sem comandos, a face deles fica
-    em zero, e os zeros só são escritos aqui quando o backend não os
-    escreveu, porque um sinal não pode ter dois drivers.
+    da própria faixa. O controlador de FLASH só alcança a primeira
+    memória do barramento: nas demais posições a face dos comandos fica
+    em zero, como na primeira sem o controlador, e os zeros só são
+    escritos aqui quando o backend não os escreveu, porque um sinal não
+    pode ter dois drivers.
 
     Parameters
     ----------
@@ -168,6 +176,9 @@ def nor(block: Block, part: Part, commanded: bool) -> Block:
         A memória.
     commanded : bool
         A plataforma tem o controlador de FLASH.
+    first_on_bus : int, optional
+        A posição da primeira memória do barramento: 1 quando a primeira
+        está dentro do núcleo.
 
     Returns
     -------
@@ -175,12 +186,12 @@ def nor(block: Block, part: Part, commanded: bool) -> Block:
         O bloco adaptado.
     """
     cmd = "fcmd"
+    reached = commanded and part.index == first_on_bus
     if part.index:
-        cmd = "ncmd"
-        block = _renamed(
-            block, ((_NOR_BASE, str(part.base)), ("fcmd_", f"{cmd}_"))
-        )
-    reached = commanded and not part.index
+        block = _renamed(block, ((_NOR_BASE, str(part.base)),))
+        if not reached:
+            cmd = "ncmd"
+            block = _renamed(block, (("fcmd_", f"{cmd}_"),))
     if reached or f"{cmd}_valid <=" in block.body:
         return block
     return Block(block.signals, _NOR_IDLE.format(cmd=cmd) + block.body)
@@ -214,9 +225,9 @@ def _halt(blocks: list[Block]) -> Block:
     )
 
 
-def _glue(part: Part) -> str:
-    """Liga a face de uma memória às saídas do decodificador."""
-    name, i = face(part), part.index
+def _glue(part: Part, i: int) -> str:
+    """Liga a face de uma memória à posição `i` do decodificador."""
+    name = face(part)
     return (
         f"\t{name}_addr <= rs_addr;\n"
         f"\t{name}_line <= rs_line;\n"
@@ -238,24 +249,40 @@ def _decoder(spec: TopSpec, several: list[Part]) -> Block:
     signals = backends.template("range_signals").format(
         high=count - 1, data_high=32 * count - 1, line_high=96 * count - 1
     )
-    # A SDRAM e a SRAM só trocam o dado lido na borda do avanço.
-    late = (str(p.device in ("sdram", "sram")).lower() for p in several)
+    # A SRAM só troca o dado lido na borda do avanço, e a ponte da SDRAM
+    # só quando há cache de instruções (ver
+    # `riscv_tools.top_generator.sdram`).
+    choice = memory.resolve(spec.platform)
+    cached = choice is not None and choice.has_icache
+    late = [
+        str(p.device == "sram" or (cached and p.device == "sdram")).lower()
+        for p in several
+    ]
     starts = [(p.base % (1 << window)) // 1024 for p in several]
-    # Sem buracos o decodificador deduz as faixas dos tamanhos.
+    # Sem buracos o decodificador deduz as faixas dos tamanhos. Depois
+    # de uma memória dentro do núcleo, a FLASH começa no fim da janela.
+    direct = direct_window(spec.platform)
     loose = ""
-    if not contiguous(several):
-        listed = ", ".join(map(str, starts))
+    if not contiguous(several) or direct not in (None, several[0].base):
+        listed = _vector([str(start) for start in starts])
         loose = f"bases_kib => ({listed}), hole_wait => {_HOLE_WAIT}, "
     body = backends.template("range_body").format(
         slaves=count,
         window=window,
         base_kib=starts[0],
         loose=loose,
-        sizes=", ".join(str(p.size // 1024) for p in several),
-        late=", ".join(late),
+        sizes=_vector([str(p.size // 1024) for p in several]),
+        late=_vector(late),
     )
-    glue = "\n".join(_glue(part) for part in several)
+    glue = "\n".join(_glue(part, i) for i, part in enumerate(several))
     return Block(signals.rstrip().split("\n"), f"{body}\n{glue}")
+
+
+def _vector(values: list[str]) -> str:
+    """Escreve um vetor; o de um elemento precisa do índice."""
+    if len(values) == 1:
+        return f"0 => {values[0]}"
+    return ", ".join(values)
 
 
 def compose(spec: TopSpec, blocks: list[Block]) -> Block:
@@ -266,14 +293,16 @@ def compose(spec: TopSpec, blocks: list[Block]) -> Block:
     spec : TopSpec
         O topo.
     blocks : list of Block
-        Um backend por memória, na ordem delas, já adaptado.
+        Um backend por memória, na ordem delas, já adaptado; o da
+        primeira dentro do núcleo não é escravo do decodificador.
 
     Returns
     -------
     Block
         Os sinais e o corpo do lado de instruções.
     """
-    found = [_decoder(spec, parts(spec.platform)), _halt(blocks), *blocks]
+    on_bus = [p for p in parts(spec.platform) if not p.direct]
+    found = [_decoder(spec, on_bus), _halt(blocks), *blocks]
     return Block(
         [line for block in found for line in block.signals],
         "\n".join(block.body for block in found if block.body),

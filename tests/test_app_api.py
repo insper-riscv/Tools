@@ -451,6 +451,7 @@ def test_describe_lists_the_boards_and_the_profiles(
     write(root / "Memory/lut_ram.vhd", "entity lut_ram is end;\n")
     _, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
     check_equal(found["data"]["limits"]["emulated_storage"], ["block", "lut"])
+    check_equal(data["limits"]["onchip_first_with_bus"], True)
 
 
 def test_a_failure_is_a_document_too(

@@ -260,7 +260,7 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
         config["memory"]["rom_first_end"] = several[0].end
         # Cada emulada tem o seu arquivo de conteúdo no bitstream.
         config["memory"]["rom_emulated"] = [
-            {"index": p.index, "base": p.base, "size": p.size}
+            {"index": p.index, "base": p.base, "size": p.end - p.base}
             for p in several
             if p.device is None
         ]

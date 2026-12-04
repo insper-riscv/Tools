@@ -17,7 +17,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 
 | Comando | Efeito |
 | :--- | :--- |
-| `describe [--base DIR] [--board PLACA]` | Placas, alvos, limites, perfis, periféricos e tipos de campo da base local, ou do projeto de `--root`; `--board` acrescenta os pinos e as notas |
+| `describe [--base DIR] [--board PLACA]` | Placas, alvos, limites (entre eles `onchip_first_with_bus`, a primeira memória de instruções dentro do núcleo com as demais no barramento), perfis, periféricos e tipos de campo da base local, ou do projeto de `--root`; `--board` acrescenta os pinos e as notas |
 | `base status [--base DIR] [--no-remote]` | Commits da cópia local e se há versão nova |
 | `base fetch [--base DIR] [--source URL]` | Baixa uma cópia local nova |
 | `base update [--base DIR]` | Baixa ao lado e troca no fim, de modo que uma falha mantém a cópia anterior |

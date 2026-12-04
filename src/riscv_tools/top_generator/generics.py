@@ -5,6 +5,7 @@ from typing import Any, cast
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import memory as memory_choice
+from riscv_tools.memory_map.parts import direct_window
 from riscv_tools.memory_map.timers import has_timer
 from riscv_tools.top_generator.spec import (
     TopSpec,
@@ -89,8 +90,12 @@ def core_generics(spec: TopSpec) -> list[str]:
         As associações de generic.
     """
     regions = external(spec)
+    # Com a primeira memória de instruções dentro do núcleo, a
+    # BOOT_MEMORY do SoC é a janela direta.
+    direct = direct_window(spec.platform) is not None
+    boot = "DIRECT_MEMORY" if direct else "BOOT_MEMORY"
     generics = [
-        "boot_memory_size_bytes => BOOT_MEMORY_SIZE_BYTES",
+        f"boot_memory_size_bytes => {boot}_SIZE_BYTES",
         "rom_end_kib => FLASH_END_KIB",
         "ram_base_kib => RAM_BASE_KIB",
         "ram_end_kib => RAM_END_KIB",

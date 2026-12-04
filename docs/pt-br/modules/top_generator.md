@@ -54,13 +54,13 @@ A memória de instruções é uma escolha da plataforma entre cinco opções que
 
 ### 2.2. Várias memórias de instrução
 
-Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de FLASH do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM. Com buracos entre as memórias, ou fora da ordem dos endereços, o topo também passa o começo de cada uma em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), porque as caches copiam a linha nos quatro ciclos seguintes ao avanço e um zero imediato chegaria no meio da cópia. Cada memória fica numa face própria do decodificador, com o backend abaixo.
+Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de FLASH do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória do barramento, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM com a cache de instruções. Com buracos entre as memórias, fora da ordem dos endereços, ou com a primeira do barramento depois do fim da janela direta, o topo também passa o começo de cada uma em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), porque as caches copiam a linha nos quatro ciclos seguintes ao avanço e um zero imediato chegaria no meio da cópia. Cada memória do barramento fica numa face própria do decodificador, com o backend abaixo.
 
 | Memória | Backend | Endereço que recebe |
 | :--- | :--- | :--- |
 | Emulada em primeiro | O da FLASH emulada única, com o armazenamento do tamanho dela | O do mapa |
 | Emulada depois | `flash_chip` sobre um `block_ram` só de leitura, iniciado por `init_flash<posição>.mif` | O deslocamento dentro dela |
-| `flash` (NOR) | `nor_flash_ctrl` | O deslocamento dentro dela; sem `FLASH_CTRL`, ou depois da primeira, a face de comandos fica em zero |
+| `flash` (NOR) | `nor_flash_ctrl` | O deslocamento dentro dela; sem `FLASH_CTRL`, ou depois da primeira do barramento, a face de comandos fica em zero |
 | `sdram` | O da SDRAM, que também atende a RAM quando as duas dividem o chip | O do mapa ou o do `offset` |
 
 O reset do SoC soma o pedido do carregador da FLASH emulada e o da depuração da SDRAM. Um chip que a placa não tem como ligar é um erro, porque a faixa dele ficaria sem resposta. O SoC e o núcleo não mudam.
@@ -90,11 +90,13 @@ Com a SRAM guardando instruções, ou como uma entre várias memórias de dados,
 
 O hospedeiro usa a casca JTAG e o mestre de depuração da SDRAM, no índice de instância 4 (o da SDRAM é o 3). O controlador, a porta e o mestre só saem do reset com o travamento do PLL, e o pedido de parada do mestre soma-se ao reset do SoC quando o chip guarda instruções. Cada memória emulada de dados entre várias é uma instância do editor de memória, de nome `RM<posição>`.
 
-### 2.5. O topo ASIC
+### 2.5. A primeira memória de instruções dentro do núcleo
 
-Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
+Com a primeira memória dentro do núcleo (seção 7.7 de [memory_map](memory_map.md)), ela não é escrava do decodificador. O topo dá a ela um bloco de duas portas, a de busca no relógio de busca e a de dado no do núcleo, com o carregador da JTAG, e junta a saída dele à do bloco do boot por um seletor registrado na borda do endereço. O SoC recebe os dois como uma só BOOT_MEMORY de $W$ bytes.
 
-### 2.4. A memória emulada em lógica
+Sem a cache de instruções, a ponte de instruções da SDRAM leva `early_rdata`, que mostra a palavra lida já no ciclo do `ready`, onde a busca sem cache a toma.
+
+### 2.6. A memória emulada em lógica
 
 Com `storage: lut` o modelo de latência, o carregador e as ligações são os mesmos, e só o armazenamento passa a ser a `lut_ram` do Memory, que a geração do projeto acrescenta às fontes.
 
@@ -105,6 +107,10 @@ Com `storage: lut` o modelo de latência, o carregador e as ligações são os m
 | Dados | Uma porta com habilita de byte, em MLAB ou em registradores | Todas | Nasce zerada |
 
 A primeira memória fica fora das famílias sem MLAB porque os registradores não recebem o conteúdo de um arquivo. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.ram_storage` e o [ram_target](ram_target.md) recusa o acesso.
+
+### 2.7. O topo ASIC
+
+Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
 
 ## 3. O que o topo não liga
 
@@ -165,6 +171,7 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_data_memories.py` | Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
 | `tests/test_sram_memories.py` | O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
 | `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
+| `tests/test_onchip_first.py` | A primeira memória dentro do núcleo: a janela direta, os pacotes, o topo, o controlador de FLASH e a SDRAM sem cache |
 
 ---
 

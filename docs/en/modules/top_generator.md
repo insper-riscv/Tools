@@ -54,13 +54,13 @@ The instruction memory is a choice of the platform among five options that coexi
 
 ### 2.2. Several instruction memories
 
-With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the FLASH port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory, the size of each one in KiB and `late_rdata` true only for the SDRAM. With holes between the memories, or out of address order, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory sits on its own face of the decoder, with the backend below.
+With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the FLASH port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory on the bus, the size of each one in KiB and `late_rdata` true only for the SDRAM with the instruction cache. With holes between the memories, out of address order, or with the first one on the bus after the end of the direct window, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory on the bus sits on its own face of the decoder, with the backend below.
 
 | Memory | Backend | Address it receives |
 | :--- | :--- | :--- |
 | Emulated, first | The one of the single emulated FLASH, with a storage of its size | The one of the map |
 | Emulated, later | `flash_chip` over a read-only `block_ram`, initialized by `init_flash<position>.mif` | The offset inside it |
-| `flash` (NOR) | `nor_flash_ctrl` | The offset inside it; without `FLASH_CTRL`, or after the first, the command face is tied to zero |
+| `flash` (NOR) | `nor_flash_ctrl` | The offset inside it; without `FLASH_CTRL`, or after the first on the bus, the command face is tied to zero |
 | `sdram` | The one of the SDRAM, which also serves the RAM when both share the chip | The one of the map or of the `offset` |
 
 The reset of the SoC adds the request of the loader of the emulated FLASH and the one of the SDRAM debug. A chip the board cannot wire is an error, because its range would get no answer. The SoC and the core do not change.
@@ -90,11 +90,13 @@ With the SRAM holding instructions, or as one among several data memories, the t
 
 The host uses the JTAG shell and the debug master of the SDRAM, at instance index 4 (the one of the SDRAM is 3). The controller, the port and the master only leave reset with the lock of the PLL, and the hold request of the master is added to the reset of the SoC when the chip holds instructions. Each emulated data memory among several is an instance of the memory editor, named `RM<position>`.
 
-### 2.5. The ASIC top
+### 2.5. The first instruction memory inside the core
 
-A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
+With the first memory inside the core (section 7.7 of [memory_map](memory_map.md)), it is not a slave of the decoder. The top gives it a dual-port block, the fetch port on the fetch clock and the data port on the core clock, with the JTAG loader, and joins its output to the one of the boot block through a selector registered on the edge of the address. The SoC receives both as one BOOT_MEMORY of $W$ bytes.
 
-### 2.4. The emulated memory kept in logic
+Without the instruction cache, the instruction bridge of the SDRAM takes `early_rdata`, which shows the read word in the cycle of `ready`, where the fetch without a cache takes it.
+
+### 2.6. The emulated memory kept in logic
 
 With `storage: lut` the latency model, the loader and the wiring are the same, and only the storage becomes the `lut_ram` of Memory, which the project generation adds to the sources.
 
@@ -105,6 +107,10 @@ With `storage: lut` the latency model, the loader and the wiring are the same, a
 | Data | One port with byte enables, in MLAB or in registers | All | Starts zeroed |
 
 The first memory is left out of the families without MLAB because registers do not take the content of a file. A data memory in logic is out of reach of JTAG, so the configuration of the platform carries `memory.ram_storage` and [ram_target](ram_target.md) refuses the access.
+
+### 2.7. The ASIC top
+
+A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
 ## 3. What the top does not wire
 
@@ -165,6 +171,7 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | `tests/test_data_memories.py` | The limits of several data memories, the two decoders, the arbiters and the bridges in the top, the windows and the refusal of the host access |
 | `tests/test_sram_memories.py` | The SRAM subsystem, the split of the chip, the access of the host, the write of the program and `memory_support` |
 | `tests/test_instruction_memories.py` | The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
+| `tests/test_onchip_first.py` | The first memory inside the core: the direct window, the packages, the top, the FLASH controller and the SDRAM without cache |
 
 ---
 
