@@ -49,11 +49,15 @@ class BusPin:
         `in`, `out` or `inout`, seen from the top of the board.
     required : bool
         Whether the role must name it.
+    width : int
+        The bits of the signal in the entity; 0 when the board or the
+        platform says how many there are.
     """
 
     name: str
     direction: str
     required: bool = True
+    width: int = 1
 
 
 @dataclass(frozen=True)
@@ -156,7 +160,9 @@ def _pins(spec: str) -> tuple[BusPin, ...]:
     ----------
     spec : str
         Names separated by spaces, each with a prefix for the direction
-        (`>` out, `<` in, `=` inout) and a trailing `?` when optional.
+        (`>` out, `<` in, `=` inout), an optional `:` with the width in
+        bits (1 when not written, 0 for a variable one) and a trailing
+        `?` when optional.
 
     Returns
     -------
@@ -167,8 +173,9 @@ def _pins(spec: str) -> tuple[BusPin, ...]:
     out: list[BusPin] = []
     for word in spec.split():
         optional = word.endswith("?")
-        name = word.lstrip("<>=").rstrip("?")
-        out.append(BusPin(name, way[word[0]], not optional))
+        name, _, width = word.lstrip("<>=").rstrip("?").partition(":")
+        bits = int(width) if width else 1
+        out.append(BusPin(name, way[word[0]], not optional, bits))
     return tuple(out)
 
 
@@ -245,14 +252,14 @@ EXTERNAL: dict[str, ExternalKind] = {
             "sd_spi",
             "sd",
             True,
-            _one("sd_spi", 3, ">clk =cmd =dat", "clock_hz"),
+            _one("sd_spi", 3, ">clk =cmd =dat:4", "clock_hz"),
             fields=ints("init_sclk_hz rx_fifo_depth tx_fifo_depth", 1),
         ),
         ExternalKind(
             "sd_native",
             "sd",
             True,
-            _one("sd_native", 4, ">clk =cmd =dat", "clock_hz"),
+            _one("sd_native", 4, ">clk =cmd =dat:4", "clock_hz"),
             fields=ints("init_clk_hz default_timeout input_sync_stages", 1),
         ),
         ExternalKind(
@@ -270,7 +277,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             "lcd",
             "lcd",
             True,
-            _one("lcd", 3, "=data >rs >rw >en >power >blon?", "clk_freq_hz"),
+            _one("lcd", 3, "=data:8 >rs >rw >en >power >blon?", "clk_freq_hz"),
             fields=(
                 *ints("fifo_depth", 1),
                 *bools("has_rw auto_init"),
@@ -287,7 +294,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             _one(
                 "usb_bridge",
                 4,
-                ">addr =data >cs_n >rd_n >wr_n >rst_n <int <dreq? >dack?",
+                ">addr:2 =data:16 >cs_n >rd_n >wr_n >rst_n <int <dreq? >dack?",
             ),
             fields=(
                 *(
@@ -339,7 +346,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                     "eth",
                     6,
                     _pins(
-                        "<rx_clk <rxd <rx_dv <rx_er <tx_clk >txd >tx_en "
+                        "<rx_clk <rxd:4 <rx_dv <rx_er <tx_clk >txd:4 >tx_en "
                         ">tx_er >mdc =mdio <int_n? >rst_n"
                     ),
                     "clk_freq_hz",
@@ -350,7 +357,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                     "eth_rgmii_mac",
                     6,
                     _pins(
-                        ">gtx_clk <rx_clk <rxd <rx_dv >txd >tx_en >mdc "
+                        ">gtx_clk <rx_clk <rxd:4 <rx_dv >txd:4 >tx_en >mdc "
                         "=mdio <int_n? >rst_n"
                     ),
                     "clk_freq_hz",
@@ -395,7 +402,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             _one(
                 "hdmi_tx",
                 16,
-                ">d >clk >de >hs >vs <int =scl =sda",
+                ">d:24 >clk >de >hs >vs <int =scl =sda",
                 "clk_freq",
             ),
             fields=(
@@ -441,7 +448,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             "tv",
             "tv",
             True,
-            _one("tv", 4, "<data <clk27 >reset_n"),
+            _one("tv", 4, "<data:8 <clk27 >reset_n"),
             fields=(
                 *ints("fb_width fb_height src_width src_height", 1),
                 *ints("present_cycles", 1),
@@ -489,7 +496,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             "spi",
             "spi",
             True,
-            _one("spi", 3, ">sclk >mosi <miso >cs_n", "clock_hz"),
+            _one("spi", 3, ">sclk >mosi <miso >cs_n:0", "clock_hz"),
             fields=(
                 ranged("cs_count", 1, 64),
                 ranged("word_width", 1, 32),
@@ -503,7 +510,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             "hdmi_tmds",
             "hdmi_tmds",
             True,
-            _one("hdmi_tmds_tx", 16, ">tmds >clk <hpd?"),
+            _one("hdmi_tmds_tx", 16, ">tmds:3 >clk <hpd?"),
             fields=_VIDEO_FIELDS,
         ),
         ExternalKind(
@@ -549,7 +556,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             "mipi",
             "mipi",
             True,
-            _one("mipi", 4, "<clk <d"),
+            _one("mipi", 4, "<clk <d:0"),
             fields=(
                 ranged("lanes", 1, 4),
                 *ints("fb_line_bytes", 4),

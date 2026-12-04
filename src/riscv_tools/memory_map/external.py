@@ -115,7 +115,9 @@ def instances(platform: dict[str, Any]) -> dict[str, int]:
     -------
     dict of {str: int}
         By name, `instance` when written, else the least number of the
-        role that no earlier peripheral of the role took.
+        role that no earlier peripheral of the role took. The
+        peripherals with `pins` take theirs after the others, so a
+        copy of the board goes first to who has no other pins.
     """
     taken: dict[str, set[int]] = {}
     found: dict[str, int] = {}
@@ -124,7 +126,7 @@ def instances(platform: dict[str, Any]) -> dict[str, int]:
         kind = kinds.EXTERNAL[str(item["kind"])]
         if "instance" in item:
             taken.setdefault(kind.role, set()).add(int(item["instance"]))
-    for item in items:
+    for item in sorted(items, key=lambda i: "pins" in i):
         kind = kinds.EXTERNAL[str(item["kind"])]
         used = taken.setdefault(kind.role, set())
         if "instance" in item:

@@ -706,6 +706,31 @@ A key the kind does not know, a field of the wrong type and a `need` that is nei
 | Runtime header (`runtime`) | `RV32_<NAME>_BASE` and, for those with a line, `RV32_IRQ_<NAME>` |
 | Top of the board (`board generate`) | The instance of each peripheral and its pins, see [top_generator](top_generator.md) |
 
+#### 9.6.1. Pins chosen by the platform
+
+The optional field `pins` of an external peripheral says which signal of `pins.yaml` wires each pin of the entity. It takes precedence over the `buses` section of the board, pin by pin, and lets a board that lacks the role use the peripheral, as the UART on the expansion headers of the DE0-CV.
+
+```yaml
+peripherals:
+  UART2:
+    kind: uart
+    base: 0x80009000
+    pins:
+      rx: "GPIO_0[0]"
+      tx: "GPIO_0[1]"
+```
+
+| Aspect | Behavior |
+| :--- | :--- |
+| Value | One signal; a pin of several bits takes a group (`GPIO_0[3:0]`) or a list of signals, from bit 0 up |
+| Pin not written | The one of the copy of the board role applies, when there is one |
+| Copy of the role | Peripherals without `pins` take the copies first |
+| Direction | An output needs an `out` or `inout` signal, an input needs `in` or `inout` and a bidirectional pin needs `inout` |
+| Several boards | The signals must exist on every board of `boards` |
+| `video` | Does not accept `pins`, since its pins come from `io.video` |
+
+The console UART with `console: pinos` stays on the pins of `console.uart`. The checks are the rules V26 to V28 of [board_check](board_check.md).
+
 ### 9.7. Fields of the kinds
 
 Each field of a kind is the generic of the entity with the same name, and only the fields written in the platform enter the `generic map` of the top; the omitted ones keep the default of the entity. The field registry (`memory_map/kind_fields.py`) gives each one of these types, and reading the platform refuses a value that does not fit.

@@ -11,6 +11,10 @@ from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
 from riscv_tools.board_inputs import BoardInputs, InputError, PinSignal
+from riscv_tools.board_ports.overrides import (
+    missing_problems,
+    signal_problems,
+)
 from riscv_tools.board_ports.placement import Placement, placements
 from riscv_tools.board_schema.board import IO_ROLES
 from riscv_tools.memory_map.board_gpio import board_gpio_list
@@ -670,6 +674,32 @@ def _video_ports(inputs: BoardInputs, place: Placement) -> list[Port]:
     ]
 
 
+def _chosen_port(inputs: BoardInputs, place: Placement, pin: str) -> Port:
+    """Monta a porta de um pino cujos sinais o `pins` escolheu.
+
+    Parameters
+    ----------
+    inputs : BoardInputs
+        Os dados da placa.
+    place : Placement
+        O periférico.
+    pin : str
+        O pino do papel.
+
+    Returns
+    -------
+    Port
+        Com um sinal, a porta leva o nome dele. Com vários, que podem
+        vir de barramentos diferentes, leva o do periférico e do pino.
+    """
+    signals = tuple(_signal(inputs, n) for n in place.custom[pin])
+    if len(signals) == 1:
+        name = _port_name(signals[0].name)
+    else:
+        name = f"{place.name}_{pin}_pins"
+    return Port(name, place.kind.role, "", signals, len(signals) > 1)
+
+
 def _placement_ports(inputs: BoardInputs, place: Placement) -> list[Port]:
     """Monta as portas de um periférico externo.
 
@@ -693,6 +723,11 @@ def _placement_ports(inputs: BoardInputs, place: Placement) -> list[Port]:
     for pin in place.variant.pins if place.variant else ():
         if pin.name not in wired:
             continue
+        made = (
+            [_chosen_port(inputs, place, pin.name)]
+            if pin.name in place.custom
+            else _vector_port(inputs, place.kind.role, wired[pin.name], "high")
+        )
         ports += [
             replace(
                 port,
@@ -700,9 +735,7 @@ def _placement_ports(inputs: BoardInputs, place: Placement) -> list[Port]:
                 owner=place.name,
                 pin=pin.name,
             )
-            for port in _vector_port(
-                inputs, place.kind.role, wired[pin.name], "high"
-            )
+            for port in made
         ]
     return ports
 
@@ -730,6 +763,11 @@ def _bus_ports(inputs: BoardInputs) -> PortPlan:
     warnings: list[str] = []
     name = inputs.board.get("board")
     for place in placements(inputs.platform, inputs.board):
+        refused = missing_problems(place) + signal_problems(
+            place, inputs.signals
+        )
+        if refused:
+            raise InputError(f"E {refused[0]}")
         if place.pins is not None:
             ports += _placement_ports(inputs, place)
         elif place.need == "required":

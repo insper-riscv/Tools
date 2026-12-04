@@ -29,6 +29,15 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
 
+`describe` carries what is needed to choose the pins of a peripheral ([memory_map.md](memory_map.md), section 9.6.1).
+
+| Field | Content |
+| :--- | :--- |
+| `limits.peripheral_pins` | True when the platform accepts `pins` |
+| `peripheral_kinds[].pins` | By the value that picks the entity (empty when there is only one), each pin with `name`, `direction`, `accepts` (the signal directions that fit), `required`, `width` (0 when variable) and `when`, the field that turns it on |
+| `boards[].buses` and `boards[].console.uart` | The signals the board gives by default |
+| `boards[].pins[]`, with `--board` | `direction`, `io_standard`, `conflict`, `free` (expansion header), `header`, `header_index` (the number the GPIO blocks use) and `component`, the component of the board that occupies the signal |
+
 ### 2.1. The `new-project --spec` document
 
 An unknown field is refused, and `null` counts as absent.
