@@ -1,6 +1,7 @@
 """Load a new ROM image into an already-programmed board over JTAG."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -14,6 +15,7 @@ from riscv_tools import (
     nor_program,
     sdram_windows,
 )
+from riscv_tools.bin_to_image import mif_text
 from riscv_tools.jtag import JtagLink
 
 MEM_EDIT = "mem_edit"
@@ -169,6 +171,11 @@ def write_rom_configured(
     """
     method = method_from_config(cfg)
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    if "sram_code" in memory:
+        remaining = _write_sram_code(link, cfg, mif_path)
+        if remaining is None:
+            return True
+        mif_path = remaining
     if "rom_first_end" in memory:
         end = int(memory["rom_first_end"])
         mif_path = instruction_images.first_only(mif_path, end)
@@ -267,7 +274,21 @@ def write_sdram_flash(
     window = sdram_windows.window_named(
         sdram_windows.windows_from_config(cfg), "FLASH"
     )
-    words = mif_words(mif_path)
+    _load_window(link, cfg, window, mif_words(mif_path))
+    return True
+
+
+def _load_window(
+    link: JtagLink,
+    cfg: dict[str, Any],
+    window: sdram_windows.Window,
+    words: Sequence[int],
+) -> None:
+    """Write the words of a window of a chip with the core held.
+
+    The words count from the address 0 of the SoC. With `flash_image`,
+    only the header and the program of the bank are written.
+    """
     data = b"".join(w.to_bytes(4, "little") for w in words)
     start = window.base
     payload = data[start:]
@@ -279,4 +300,61 @@ def write_sdram_flash(
     flash_load.load_flash(
         link, window, flash_load.FlashImage(start, payload, header_size)
     )
-    return True
+
+
+def _write_sram_code(
+    link: JtagLink, cfg: dict[str, Any], mif_path: Path
+) -> Path | None:
+    """Write the part of a program that lives in the SRAM.
+
+    The SRAM is written through its debug port, which holds the core and
+    checks the CRC of the board.
+
+    Parameters
+    ----------
+    link : JtagLink
+        Which JTAG cable/chip to write to.
+    cfg : dict of {str: Any}
+        The merged project config; `memory.sram_code` gives where the
+        instructions in the SRAM are.
+    mif_path : Path
+        The `.mif` of the FLASH, word 0 at the address 0 of the SoC.
+
+    Returns
+    -------
+    Path or None
+        None when the SRAM is the first instruction memory, which holds
+        the whole program, so the core restarted by itself; otherwise a
+        copy of the `.mif` with the words of the SRAM in zero, for the
+        method that writes the first memory.
+
+    Raises
+    ------
+    ValueError
+        The program goes past an SRAM that is the first memory.
+    """
+    memory = cfg["memory"]
+    code = memory["sram_code"]
+    window = sdram_windows.Window(
+        "FLASH", int(code["base"]), int(code["size"]), int(code["offset"])
+    )
+    words = mif_words(mif_path)
+    low, high = window.base // 4, window.end // 4
+    alone = window.base == int(memory.get("rom_base", window.base))
+    if alone and any(words[high:]):
+        raise ValueError("the program goes past the instructions in the SRAM")
+    if len(words[low:high]):
+        _load_window(
+            replace(link, sdram_instance=int(code["instance"])),
+            # O cabeçalho de banco só existe na primeira memória.
+            cfg if alone else {},
+            window,
+            words[:high],
+        )
+    if alone:
+        return None
+    rest = words[:low] + [0] * len(words[low:high]) + words[high:]
+    copy = mif_path.with_name(f"{mif_path.stem}.nosram.mif")
+    lines = [f"    {i:04X} : {w:08X};" for i, w in enumerate(rest)]
+    copy.write_text(mif_text(len(rest), lines), "utf-8")
+    return copy

@@ -48,7 +48,8 @@ def _decoder_details(
             f"{wide} MiB window",
         ),
         # A ponte da SDRAM só troca o dado na borda do avanço, e a busca
-        # sem cache o toma na borda do ready.
+        # sem cache o toma na borda do ready. A SRAM, de mesmo contrato,
+        # é de `riscv_tools.memory_map.sram_split`.
         (
             not choice.has_icache and sdram_part(platform) is not None,
             "several instruction memories with one in the sdram need the "

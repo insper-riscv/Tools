@@ -2,27 +2,24 @@
 
 Um `mem_range_decoder` do Memory fica na porta de dados de RAM do SoC e
 outro, só com `fetch`, na de instruções. Cada memória recebe o endereço
-menos o início da própria faixa. A SDRAM, que tem uma ponte por porta no
-seu árbitro, liga-se direto aos dois, e a SRAM e a RAM emulada, de uma
-porta, passam pelo `ram_port_arbiter`. As faces do SoC são `rd_` e
-`ri_`, os barramentos dos decodificadores `rsd_` e `rsi_`, as da SDRAM
-`sdd_` e `sdi_`, e o chip de uma porta da memória na posição `n` é
-`cm<n>_`.
+menos o início da própria faixa. A SDRAM, que tem uma ponte por porta
+no seu árbitro, liga-se direto aos dois, a SRAM vai ao subsistema dela
+e a RAM emulada, de uma porta, passa pelo `ram_port_arbiter`. As faces
+do SoC são `rd_` e `ri_`, os barramentos dos decodificadores `rsd_` e
+`rsi_`, as da SDRAM `sdd_` e `sdi_`, as da SRAM `sxd_` e `sxi_`, e o
+chip emulado da memória na posição `n` é `cm<n>_`.
 
 Todo chip de RAM só troca o dado lido na borda do avanço, então os
 decodificadores têm `late_rdata` em todas as faixas e `late_outside`.
 """
 
-import re
-
-from riscv_tools.board_inputs import InputError
-from riscv_tools.memory_map import memory
+from riscv_tools.memory_map import memory, sram_split
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.parts import Part, data_parts
 from riscv_tools.top_generator import backends
+from riscv_tools.top_generator.address import minus
 from riscv_tools.top_generator.segments import Block
 from riscv_tools.top_generator.spec import TopSpec
-from riscv_tools.top_generator.sram import sram_backend
 
 # A face de instruções do árbitro quando a busca não alcança a RAM.
 _NO_FETCH = (
@@ -54,59 +51,55 @@ def _slice(index: int, width: int) -> tuple[int, int]:
     return width * index + width - 1, width * index
 
 
-def _minus(signal: str, delta: int) -> str:
-    """Escreve o endereço menos uma constante de 32 bits.
-
-    A constante é escrita em hexadecimal porque uma base alta não cabe
-    num `natural` do VHDL.
-    """
-    if not delta:
-        return signal
-    sign = "-" if delta > 0 else "+"
-    return (
-        f"std_logic_vector(unsigned({signal}) {sign} "
-        f'unsigned\'(x"{abs(delta):08X}"))'
-    )
-
-
 def _offset(part: Part) -> int:
     """Dá o byte do chip onde o segmento começa, 0 sem `offset`."""
     return 0 if part.offset is None else evaluate(part.offset)
+
+
+def _chip_glue(
+    spec: TopSpec, index: int, delta: int, chip: str, title: str
+) -> Block:
+    """Liga uma faixa às faces de um chip com as duas portas.
+
+    `chip` é o prefixo do chip (`sd` ou `sx`): `<chip>d_` é a face de
+    dados e `<chip>i_` a de instruções, que só existe com `fetch`.
+    """
+    high, low = _slice(index, 32)
+    x_high, x_low = _slice(index, 96)
+    d, i = f"{chip}d", f"{chip}i"
+    body = (
+        f"\t-- Memória de dados {index}, {title}.\n"
+        f"\t{d}_addr <= {minus('rsd_addr', delta)};\n"
+        f"\t{d}_wdata <= rsd_wdata;\n"
+        f"\t{d}_be <= rsd_be;\n"
+        f"\t{d}_rden <= rsd_rden({index});\n"
+        f"\t{d}_wren <= rsd_wren({index});\n"
+        f"\t{d}_line <= rsd_line;\n"
+        f"\t{d}_wdx <= rsd_wdx;\n"
+        f"\t{d}_adv <= rsd_adv({index});\n"
+        f"\trsd_ready({index}) <= {d}_ready;\n"
+        f"\trsd_rdata({high} downto {low}) <= {d}_rdata;\n"
+        f"\trsd_rdx({x_high} downto {x_low}) <= {d}_rdx;\n"
+    )
+    if fetches(spec):
+        body += (
+            f"\t{i}_addr <= {minus('rsi_addr', delta)};\n"
+            f"\t{i}_rden <= rsi_rden({index});\n"
+            f"\t{i}_line <= rsi_line;\n"
+            f"\t{i}_adv <= rsi_adv({index});\n"
+            f"\trsi_ready({index}) <= {i}_ready;\n"
+            f"\trsi_rdata({high} downto {low}) <= {i}_rdata;\n"
+            f"\trsi_rdx({x_high} downto {x_low}) <= {i}_rdx;\n"
+        )
+    return Block([], body)
 
 
 def _sdram_glue(spec: TopSpec, part: Part) -> Block:
     """Liga as pontes da SDRAM aos decodificadores."""
     # O byte do chip é o `offset` mais a posição dentro da faixa.
     delta = part.base - _offset(part)
-    i = part.index
-    high, low = _slice(i, 32)
-    x_high, x_low = _slice(i, 96)
-    body = (
-        f"\t-- Memória de dados {i}, SDRAM: as pontes recebem o endereço já "
-        "no chip.\n"
-        f"\tsdd_addr <= {_minus('rsd_addr', delta)};\n"
-        "\tsdd_wdata <= rsd_wdata;\n"
-        "\tsdd_be <= rsd_be;\n"
-        f"\tsdd_rden <= rsd_rden({i});\n"
-        f"\tsdd_wren <= rsd_wren({i});\n"
-        "\tsdd_line <= rsd_line;\n"
-        "\tsdd_wdx <= rsd_wdx;\n"
-        f"\tsdd_adv <= rsd_adv({i});\n"
-        f"\trsd_ready({i}) <= sdd_ready;\n"
-        f"\trsd_rdata({high} downto {low}) <= sdd_rdata;\n"
-        f"\trsd_rdx({x_high} downto {x_low}) <= sdd_rdx;\n"
-    )
-    if fetches(spec):
-        body += (
-            f"\tsdi_addr <= {_minus('rsi_addr', delta)};\n"
-            f"\tsdi_rden <= rsi_rden({i});\n"
-            "\tsdi_line <= rsi_line;\n"
-            f"\tsdi_adv <= rsi_adv({i});\n"
-            f"\trsi_ready({i}) <= sdi_ready;\n"
-            f"\trsi_rdata({high} downto {low}) <= sdi_rdata;\n"
-            f"\trsi_rdx({x_high} downto {x_low}) <= sdi_rdx;\n"
-        )
-    return Block([], body)
+    title = "SDRAM: as pontes recebem o endereço já no chip"
+    return _chip_glue(spec, part.index, delta, "sd", title)
 
 
 def _arbiter(spec: TopSpec, part: Part) -> Block:
@@ -115,9 +108,9 @@ def _arbiter(spec: TopSpec, part: Part) -> Block:
     high, low = _slice(i, 32)
     x_high, x_low = _slice(i, 96)
     fetch = _NO_FETCH
-    lines = f"\tdm{i}_addr <= {_minus('rsd_addr', part.base)};\n"
+    lines = f"\tdm{i}_addr <= {minus('rsd_addr', part.base)};\n"
     if fetches(spec):
-        lines += f"\tim{i}_addr <= {_minus('rsi_addr', part.base)};\n"
+        lines += f"\tim{i}_addr <= {minus('rsi_addr', part.base)};\n"
         fetch = (
             f"i_b_addr => im{i}_addr, i_b_rden => rsi_rden({i}), "
             f"i_b_line => rsi_line, i_b_advance => rsi_adv({i}),\n"
@@ -156,28 +149,11 @@ def _emulated(part: Part) -> Block:
     )
 
 
-def _sram(spec: TopSpec, part: Part, notes: list[str]) -> Block:
-    """Escreve o controlador da SRAM atrás do árbitro.
-
-    O bloco é o da SRAM única, com a face do chip renomeada e sem a face
-    de instruções do SoC.
-    """
-    signals, body = sram_backend(spec, notes, shared=True)
-    if not body:
-        raise InputError(f"E data memory {part.index}: {notes[-1]}")
-    face = f"cm{part.index}_"
-    kept = [
-        re.sub(r"\brd_", face, line)
-        for line in signals
-        if "signal ri_" not in line
-    ]
-    return Block(kept, re.sub(r"\brd_", face, body))
-
-
-def _one_port(spec: TopSpec, part: Part, notes: list[str]) -> list[Block]:
-    """Escreve o árbitro e o chip de uma memória de uma porta."""
-    chip = _sram(spec, part, notes) if part.kind == "sram" else _emulated(part)
-    return [_arbiter(spec, part), chip]
+def _sram_glue(spec: TopSpec, part: Part) -> Block:
+    """Liga a faixa da SRAM às faces do subsistema do chip."""
+    use = sram_split.uses(spec.platform)["ram"]
+    title = "SRAM: as faces recebem o endereço já no chip"
+    return _chip_glue(spec, part.index, part.base - use.offset, "sx", title)
 
 
 def _decoders(spec: TopSpec, several: list[Part]) -> list[Block]:
@@ -221,7 +197,7 @@ def _decoders(spec: TopSpec, several: list[Part]) -> list[Block]:
     return found
 
 
-def compose(spec: TopSpec, controller: Block, notes: list[str]) -> Block:
+def compose(spec: TopSpec, controller: Block) -> Block:
     """Junta as memórias de dados aos decodificadores de faixas.
 
     Parameters
@@ -231,26 +207,21 @@ def compose(spec: TopSpec, controller: Block, notes: list[str]) -> Block:
     controller : Block
         O controlador da SDRAM, quando o lado de instruções ainda não o
         escreveu; vazio caso contrário.
-    notes : list of str
-        Recebe os avisos.
 
     Returns
     -------
     Block
         Os sinais e o corpo do lado de dados.
-
-    Raises
-    ------
-    InputError
-        Se a placa não tem como ligar um chip.
     """
     several = data_parts(spec.platform)
     found = [*_decoders(spec, several), controller]
     for part in several:
         if part.kind == "sdram":
             found.append(_sdram_glue(spec, part))
+        elif part.kind == "sram":
+            found.append(_sram_glue(spec, part))
         else:
-            found += _one_port(spec, part, notes)
+            found += [_arbiter(spec, part), _emulated(part)]
     return Block(
         [line for block in found for line in block.signals],
         "\n".join(block.body for block in found if block.body),

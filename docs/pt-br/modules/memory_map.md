@@ -506,11 +506,11 @@ memory:
 
 | Limite | Recusa |
 | :--- | :--- |
-| Tipos | Só `emulated`, `flash` e `sdram`, com no máximo um `flash` e um `sdram`; a memória emulada pode repetir |
+| Tipos | Só `emulated`, `flash`, `sdram` e `sram`, com no máximo um de cada chip; a memória emulada pode repetir |
 | Barramento | Todas com `on_bus: true`, e o `--memory rom=int` é recusado |
 | Endereços | Seguidos, na ordem da lista; a primeira base é múltiplo de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
-| Cache | Só no primeiro segmento, e obrigatória quando um segmento é `sdram` |
-| Chaves por tipo | `latency` e `sector_bytes` só em `emulated`, `offset` só em `sdram` |
+| Cache | Só no primeiro segmento, e obrigatória quando um segmento é `sdram` ou `sram` |
+| Chaves por tipo | `latency` e `sector_bytes` só em `emulated`, `offset` só em `sdram` e `sram` |
 | Bancos A e B | Inteiros dentro do primeiro segmento |
 | Alvo | Um alvo `asic` tem uma só memória de instruções |
 
@@ -544,13 +544,36 @@ reserved:
 | Barramento | Todas com `on_bus: true`, e o `--memory ram=int` é recusado |
 | Endereços | Seguidos, na ordem da lista; a primeira declara a `base`, múltipla de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
 | Cache e `fetch` | Só no primeiro segmento, e valem para o lado todo |
-| Chaves por tipo | `latency` só em `emulated`, `offset` só em `sdram`, sem `sector_bytes` |
+| Chaves por tipo | `latency` só em `emulated`, `offset` só em `sdram` e `sram`, sem `sector_bytes` |
 | Palavras do hospedeiro | `reserved.tohost`, `fromhost` e `stdout` na última memória, onde também fica a pilha |
 | Alvo | Um alvo `asic` tem uma só memória de dados |
 
 A capacidade de cada chip é conferida contra o seu segmento, e o bloco de cada memória emulada entra separado no cabimento. Uma SDRAM dividida com as instruções declara o `offset` nos dois segmentos, como na seção 7.4. Sem `offset`, o byte 0 do chip é o começo da faixa.
 
-A configuração derivada traz `memory.ram_several`. Com ela, o acesso do hospedeiro à RAM pela JTAG (`tohost`, `fromhost`, carga e dump da RAM) é recusado ([ram_target](ram_target.md)).
+A configuração derivada traz `memory.ram_segments`, a faixa e o caminho do hospedeiro até cada memória ([ram_target](ram_target.md)).
+
+### 7.8. A SRAM
+
+A SRAM guarda dados, instruções ou os dois, e como memória de instruções serve sozinha ou entre várias. O hospedeiro grava e lê o chip pela JTAG quando ele guarda instruções ou é uma entre várias memórias de dados. A SRAM que é a única memória de dados, sem instruções no chip, é ligada direto à porta de dados do SoC e o hospedeiro não a alcança.
+
+| Regra | Especificação |
+| :--- | :--- |
+| Divisão | Com os dois lados na SRAM, cada segmento declara `offset`, o byte do chip onde começa; os dois não se sobrepõem |
+| Valores | `offset` e `size` múltiplos de 4 KiB, com o fim dentro do chip da placa |
+| Cache | Instruções na SRAM exigem a cache de instruções, porque o controlador só troca a palavra lida na borda do avanço |
+| `fetch` | Com os dados na SRAM dividida, o primeiro segmento de dados pode ligar `fetch` |
+
+```yaml
+memory:
+  instructions:
+    - {type: sram, size: 1M, offset: 0, on_bus: true,
+       cache: {size_bits: 32768}}
+  data:
+    - {type: sram, base: 0x40000000, size: 1M, offset: 1M, on_bus: true,
+       cache: {size_bits: 32768}}
+```
+
+Com instruções na SRAM, a configuração derivada traz `memory.sram_code` (faixa no mapa, byte do chip e índice da porta), por onde o programa é gravado ([rom_writer](rom_writer.md)).
 
 ## 8. Ler a configuração do mapa
 

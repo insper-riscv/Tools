@@ -185,6 +185,9 @@ def _declared(
     found: list[tuple[str, str, int, int, Any]] = []
     for key, name, _ in _SIDES:
         region = regions.get(name)
+        # A divisão da SRAM é de `riscv_tools.memory_map.sram_split`.
+        if _device(platform, key) == "sram":
+            continue
         if region is not None and "offset" in region:
             found.append(
                 (

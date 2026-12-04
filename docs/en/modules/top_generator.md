@@ -48,7 +48,7 @@ The instruction memory is a choice of the platform among five options that coexi
 | b | `emulated` | `true` | `flash_chip` and `flash` with the requested latency |
 | c | `sdram` | `true` | Window of the SDRAM chip of this section |
 | d | `flash` | `true` | `nor_flash_ctrl`, the NOR chip of the board |
-| e | `sram` | `true` | `sram_ctrl`, read only; needs the instruction cache and the RAM off the SRAM, and no tool writes the chip, which is volatile |
+| e | `sram` | `true` | `sram_ctrl` with the loader of section 2.4; needs the instruction cache |
 
 ### 2.2. Several instruction memories
 
@@ -70,12 +70,25 @@ With several memories in `data` (section 7.7 of [memory_map](memory_map.md)), th
 | Memory | Wiring to the decoders |
 | :--- | :--- |
 | `sdram` | One bridge for the data and one for the instructions, on the arbiter of the SDRAM, which also serves the FLASH when both share the chip |
-| `sram` | `ram_port_arbiter` and the SRAM controller |
+| `sram` | The subsystem of section 2.4 |
 | Emulated | `ram_port_arbiter`, `onchip_ram_port` and a `block_ram` of its own |
 
 Without `fetch`, the RAM instruction port gets no answer and the arbiter of each single-port chip serves the data only. The SoC and the core do not change.
 
-### 2.4. The ASIC top
+### 2.4. The SRAM with the loader
+
+With the SRAM holding instructions, or as one among several data memories, the top writes one subsystem for the chip.
+
+| Stage | What it does |
+| :--- | :--- |
+| `flash_arbiter` | Joins the FLASH fetch and the fetch in the RAM, when both use the chip |
+| `ram_port_arbiter` | Joins the data and the instruction reads |
+| `ram_dbg_port` | Puts the host in front of the chip |
+| `sram_ctrl` | Drives the pins |
+
+The host uses the JTAG shell and the debug master of the SDRAM, at instance index 4 (the one of the SDRAM is 3). The controller, the port and the master only leave reset with the lock of the PLL, and the hold request of the master is added to the reset of the SoC when the chip holds instructions. Each emulated data memory among several is an instance of the memory editor, named `RM<position>`.
+
+### 2.5. The ASIC top
 
 A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
@@ -134,6 +147,7 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | `tests/test_external_top.py` | The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
 | `tests/test_eth_rgmii.py` | The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |
 | `tests/test_data_memories.py` | The limits of several data memories, the two decoders, the arbiters and the bridges in the top, the windows and the refusal of the host access |
+| `tests/test_sram_memories.py` | The SRAM subsystem, the split of the chip, the access of the host, the write of the program and `memory_support` |
 | `tests/test_instruction_memories.py` | The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
 
 ---
