@@ -26,8 +26,13 @@ from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
 from riscv_tools.board_inputs import InputError
-from riscv_tools.memory_map.parts import Part, parts, sdram_part
-from riscv_tools.top_generator import backends, segments
+from riscv_tools.memory_map.parts import (
+    Part,
+    direct_window,
+    parts,
+    sdram_part,
+)
+from riscv_tools.top_generator import backends, internal, segments
 from riscv_tools.top_generator.external import ExternalTop, external_top
 from riscv_tools.top_generator.generics import soc_generics
 from riscv_tools.top_generator.sdram import sdram_backend
@@ -357,7 +362,7 @@ def _soc_ports(spec: TopSpec) -> list[str]:
             "i_rami_rdata => ri_rdata",
             "i_rami_rdata_x => ri_rdx",
         ]
-    return maps + _role_ports(spec)
+    return maps + internal.soc_ports(spec) + _role_ports(spec)
 
 
 def _role_ports(spec: TopSpec) -> list[str]:
@@ -646,6 +651,8 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
         Se a placa não tem como ligar o chip, porque a faixa dele
         ficaria sem resposta.
     """
+    if part.direct:
+        return internal.first_of_several()
     if part.device is None and part.index:
         return segments.emulated(part)
     if part.device is None:
@@ -659,7 +666,23 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
     block = segments.Block(signals, body)
     if part.device == "sdram":
         return segments.sdram(block)
-    return segments.nor(block, part, flash_ctrl_index(spec) is not None)
+    return segments.nor(
+        block,
+        part,
+        flash_ctrl_index(spec) is not None,
+        _first_on_bus(spec),
+    )
+
+
+def _first_on_bus(spec: TopSpec) -> int:
+    """Dá a posição da primeira memória de instruções no barramento."""
+    return 0 if direct_window(spec.platform) is None else 1
+
+
+def _commanded(spec: TopSpec, several: list[Part]) -> bool:
+    """Diz se o barramento atende o controlador de FLASH."""
+    first = several[_first_on_bus(spec)]
+    return first.device == "nor"
 
 
 def _instruction_memories(
@@ -683,7 +706,8 @@ def _instruction_memories(
     blocks = [_part_block(spec, part, notes) for part in several]
     notes += segments.notes_of(several)
     found = segments.compose(spec, blocks)
-    return found.signals, found.body
+    idle = internal.no_flash_chip(spec, _commanded(spec, several))
+    return [*found.signals, *idle.signals], f"{found.body}{idle.body}"
 
 
 def _region_backend(
@@ -783,6 +807,13 @@ def render_top(spec: TopSpec) -> RenderedTop:
         sigs, body = _side_backend(spec, region, notes)
         signals += sigs
         bodies.append(body)
+    inside = internal.blocks(spec)
+    signals += inside.signals
+    if inside.body:
+        bodies.append(inside.body)
+    # Com a primeira memória dentro do núcleo, o bloco do boot só
+    # entrega o dado à escolha entre os dois.
+    boot_q = "boot_data" if direct_window(spec.platform) is None else "boot_q"
     has_halt = "flash_halt" in "\n".join(signals)
     package = _package(spec.platform)
     header = [
@@ -815,7 +846,7 @@ def render_top(spec: TopSpec) -> RenderedTop:
         "\t\t\ti_address => if_addr(log2_exact(BOOT_MEMORY_SIZE_BYTES) - 3 "
         "downto 0), i_clk => clk_fetch,",
         "\t\t\ti_rden => if_rden, i_wren => '0', "
-        "i_data => (others => '0'), o_q => boot_data",
+        f"i_data => (others => '0'), o_q => {boot_q}",
         "\t\t);",
         "",
         *_io_wiring(spec),

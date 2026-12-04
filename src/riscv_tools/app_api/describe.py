@@ -328,6 +328,9 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                 "rom_multiple_bytes": _ROM_MULTIPLE,
                 "ram_multiple_bytes": project_spec.SECTOR_BYTES,
                 "name_pattern": f"^{SLUG_PATTERN}$",
+                # A primeira memória de instruções pode ficar dentro do
+                # núcleo com as seguintes no barramento.
+                "onchip_first_with_bus": True,
             },
             "boards": boards,
             "profiles": _profiles(workspace),

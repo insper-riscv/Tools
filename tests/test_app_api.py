@@ -432,6 +432,7 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_in("rv32im", data["profiles"]["valid"])
     check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
     check_equal(data["source"]["kind"], "workspace")
+    check_equal(data["limits"]["onchip_first_with_bus"], True)
 
 
 def test_a_failure_is_a_document_too(

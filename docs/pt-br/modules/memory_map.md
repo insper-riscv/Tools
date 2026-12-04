@@ -425,7 +425,6 @@ No `config.yaml` os valores chegam como `sim.parameters` com os nomes `ROM_EXTER
 | V1 | `on_bus` nos dois segmentos ou em nenhum, e nenhuma chave desconhecida | Erro |
 | V2 | `size_bits` é potência de dois e vale pelo menos 256 | Erro |
 | V3 | Com alguma cache, a FLASH e a RAM cabem cada uma numa janela alinhada de até 512 MiB (a tag das caches guarda os bits abaixo da janela) | Erro |
-| V4 | Com a FLASH no barramento e fora da SDRAM e da SRAM, o tamanho dela cabe na janela de 1024 KiB do roteador | Erro |
 | V9 | Plataforma com periféricos | Nota |
 | V10 | Com alguma cache, `reserved.fromhost` existe e está na última página de 4 KiB da RAM, a que a cache ignora | Erro |
 | V-C1 | Cache em `instructions` sem `on_bus: true` (a cache de instruções exige `FLASH_ON_BUS`) | Erro |
@@ -489,7 +488,7 @@ Estas constantes só entram no `config_pkg` quando a plataforma declara `offset`
 
 ### 7.6. Várias memórias de instrução
 
-`instructions` pode listar várias memórias só de leitura. A primeira fica logo depois do `boot`, e as demais em qualquer endereço acima dela, abaixo da RAM. O núcleo, as caches e o SoC continuam vendo uma FLASH, do começo da primeira ao fim da mais alta, e o topo gerado põe um decodificador de faixas entre a porta de FLASH do SoC e as memórias ([top_generator](top_generator.md)).
+`instructions` pode listar várias memórias só de leitura. A primeira fica logo depois do `boot`, e as demais em qualquer endereço acima dela, abaixo da RAM. O núcleo, as caches e o SoC continuam vendo uma FLASH no barramento, até o fim da mais alta, e o topo gerado põe um decodificador de faixas entre a porta de FLASH do SoC e as memórias ([top_generator](top_generator.md)).
 
 ```yaml
 memory:
@@ -506,20 +505,48 @@ memory:
 
 | Limite | Recusa |
 | :--- | :--- |
-| Tipos | Só `emulated`, `flash` e `sdram`, com no máximo um `flash` e um `sdram`; a memória emulada pode repetir |
-| Barramento | Todas com `on_bus: true`, e o `--memory rom=int` é recusado |
+| Tipos | No barramento, só `emulated`, `flash` e `sdram`, com no máximo um `flash` e um `sdram`; a memória emulada pode repetir. Só a primeira pode ser `onchip` |
+| Barramento | Todas com `on_bus: true`, menos uma primeira `onchip`, com `on_bus: false`; o `--memory rom=int` é recusado |
 | Endereços | Sem sobreposição, abaixo da RAM e em qualquer ordem depois da primeira; cada base é múltiplo de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
 | SDRAM sem `offset` | O chip vê o endereço do mapa, então o segmento precisa terminar dentro da capacidade dele |
-| Cache | Só no primeiro segmento |
+| Cache | Só no primeiro segmento do barramento |
 | Chaves por tipo | `latency` e `sector_bytes` só em `emulated`, `offset` só em `sdram` |
 | Bancos A e B | Inteiros dentro do primeiro segmento |
 | Alvo | Um alvo `asic` tem uma só memória de instruções |
 
-A cópia dos bits de bloco de cada memória emulada entra separada no cabimento, e a capacidade de cada chip é conferida contra o seu segmento. O limite de 1024 KiB da regra V4 não se aplica, porque o roteador cobre o conjunto inteiro.
+A cópia dos bits de bloco de cada memória de blocos da FPGA entra separada no cabimento, e a capacidade de cada chip é conferida contra o seu segmento.
 
 Um endereço entre duas memórias está na região FLASH e não tem chip. Ele lê zero, sem falha de acesso, e uma escrita é descartada. Um salto para lá busca a palavra zero, que é uma instrução ilegal; ela só gera exceção num núcleo com CSRs (Zicsr), e sem eles o núcleo a atravessa como se nada fizesse. O arquivo de specs liga o programa só no trecho sem buracos a partir da primeira memória, e o que vai além dele precisa de um linker script próprio.
 
-O boot salta para o começo da primeira memória, e o controlador de FLASH (`FLASH_CTRL`) só comanda ela. A configuração derivada traz `memory.rom_first_end`, o primeiro byte depois dela, que limita a gravação em execução ([instruction_images](instruction_images.md)).
+O boot salta para o começo da primeira memória, e o controlador de FLASH (`FLASH_CTRL`) só comanda a primeira memória do barramento. A configuração derivada traz `memory.rom_first_end`, o primeiro byte depois da primeira memória, que limita a gravação em execução ([instruction_images](instruction_images.md)).
+
+### 7.7. A primeira memória dentro do núcleo
+
+A primeira memória pode ficar nos blocos da FPGA, lida pela porta direta do núcleo, com as seguintes no barramento.
+
+```yaml
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions:
+    - type: onchip         # boot do programa e menu
+      size: 60K
+      on_bus: false
+    - type: sdram          # base calculada: o fim da janela direta
+      size: 1M
+      on_bus: true
+      cache: {size_bits: 32768}
+```
+
+O núcleo lê direto o que está abaixo do fim da BOOT_MEMORY do `config_pkg`, que é uma potência de dois. A janela direta vai de zero até a primeira potência de dois que cobre a BOOT_MEMORY e a primeira memória, e as seguintes começam no fim dela ou depois. A primeira ocupa a janela inteira, mesmo com um `size` menor.
+
+$$W = 2^{\lceil \log_2(\text{boot} + \text{primeira}) \rceil}$$
+
+| Quem lê | BOOT_MEMORY | FLASH |
+| :--- | :--- | :--- |
+| Programa (ligador, cabeçalhos, boot) | O `size` de `boot` | Do fim do boot ao fim da última memória |
+| `config_pkg` e SoC | A janela $W$ | De $W$ ao fim da última memória, no barramento |
+
+O pacote do mapa ganha `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` e `DIRECT_MEMORY_END_KIB`, só nesse caso. Os blocos da memória direta ocupam $W$ bytes. A RAM do programa, a pilha e as constantes seguem as regras de sempre, e um acesso desalinhado dentro da janela direta gera exceção, como na memória de instruções interna.
 
 ## 8. Ler a configuração do mapa
 

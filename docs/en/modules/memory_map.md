@@ -425,7 +425,6 @@ In the `config.yaml` the values arrive as `sim.parameters` named `ROM_EXTERNAL`,
 | V1 | `on_bus` in both segments or in none, and no unknown key | Error |
 | V2 | `size_bits` is a power of two and at least 256 | Error |
 | V3 | With any cache, the FLASH and the RAM each fit one aligned window of up to 512 MiB (the tag of the caches keeps the bits below the window) | Error |
-| V4 | With the FLASH on the bus and outside the SDRAM and the SRAM, its size fits the 1024 KiB window of the router | Error |
 | V9 | A platform with peripherals | Note |
 | V10 | With any cache, `reserved.fromhost` exists and sits in the last 4 KiB page of the RAM, the one the cache skips | Error |
 | V-C1 | A cache in `instructions` without `on_bus: true` (the instruction cache needs `FLASH_ON_BUS`) | Error |
@@ -489,7 +488,7 @@ These constants only enter the `config_pkg` when the platform declares `offset`.
 
 ### 7.6. Several instruction memories
 
-`instructions` may list several read-only memories. The first sits right after `boot`, and the others at any address above it, below the RAM. The core, the caches and the SoC keep seeing one FLASH, from the start of the first memory to the end of the highest one, and the generated top puts a range decoder between the FLASH port of the SoC and the memories ([top_generator](top_generator.md)).
+`instructions` may list several read-only memories. The first sits right after `boot`, and the others at any address above it, below the RAM. The core, the caches and the SoC keep seeing one FLASH on the bus, up to the end of the highest memory, and the generated top puts a range decoder between the FLASH port of the SoC and the memories ([top_generator](top_generator.md)).
 
 ```yaml
 memory:
@@ -506,20 +505,48 @@ memory:
 
 | Limit | Refusal |
 | :--- | :--- |
-| Types | Only `emulated`, `flash` and `sdram`, with at most one `flash` and one `sdram`; the emulated memory may repeat |
-| Bus | All with `on_bus: true`, and `--memory rom=int` is refused |
+| Types | On the bus, only `emulated`, `flash` and `sdram`, with at most one `flash` and one `sdram`; the emulated memory may repeat. Only the first one may be `onchip` |
+| Bus | All with `on_bus: true`, except a first `onchip` one, with `on_bus: false`; `--memory rom=int` is refused |
 | Addresses | Without overlap, below the RAM and in any order after the first; each base is a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
 | SDRAM without `offset` | The chip sees the address of the map, so the segment must end within its capacity |
-| Cache | Only in the first segment |
+| Cache | Only in the first segment on the bus |
 | Keys by type | `latency` and `sector_bytes` only in `emulated`, `offset` only in `sdram` |
 | Banks A and B | Whole inside the first segment |
 | Target | An `asic` target has one instruction memory only |
 
-The block RAM of each emulated memory counts separately in the fit, and the capacity of each chip is checked against its segment. The 1024 KiB limit of rule V4 does not apply, because the router covers the whole set.
+The block RAM of each memory made of FPGA blocks counts separately in the fit, and the capacity of each chip is checked against its segment.
 
 An address between two memories is in the FLASH region and has no chip. It reads zero, without an access fault, and a write is dropped. A jump there fetches the zero word, which is an illegal instruction; it only raises an exception in a core with CSRs (Zicsr), and without them the core runs through it as if it did nothing. The specs file links the program only in the stretch without holes from the first memory, and what goes beyond needs a linker script of its own.
 
-The boot jumps to the start of the first memory, and the FLASH controller (`FLASH_CTRL`) only commands that one. The derived configuration carries `memory.rom_first_end`, the first byte after it, which bounds the writes at run time ([instruction_images](instruction_images.md)).
+The boot jumps to the start of the first memory, and the FLASH controller (`FLASH_CTRL`) only commands the first memory on the bus. The derived configuration carries `memory.rom_first_end`, the first byte after the first memory, which bounds the writes at run time ([instruction_images](instruction_images.md)).
+
+### 7.7. The first memory inside the core
+
+The first memory may sit in the blocks of the FPGA, read through the direct port of the core, with the others on the bus.
+
+```yaml
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions:
+    - type: onchip         # program entry and menu
+      size: 60K
+      on_bus: false
+    - type: sdram          # computed base: the end of the direct window
+      size: 1M
+      on_bus: true
+      cache: {size_bits: 32768}
+```
+
+The core reads directly what is below the end of the BOOT_MEMORY of the `config_pkg`, which is a power of two. The direct window goes from zero to the first power of two that covers the BOOT_MEMORY and the first memory, and the following ones start at its end or later. The first one takes the whole window, even with a smaller `size`.
+
+$$W = 2^{\lceil \log_2(\text{boot} + \text{first}) \rceil}$$
+
+| Reader | BOOT_MEMORY | FLASH |
+| :--- | :--- | :--- |
+| Program (linker, headers, boot) | The `size` of `boot` | From the end of the boot to the end of the last memory |
+| `config_pkg` and SoC | The window $W$ | From $W$ to the end of the last memory, on the bus |
+
+The map package gains `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` and `DIRECT_MEMORY_END_KIB`, in this case only. The blocks of the direct memory take $W$ bytes. The RAM of the program, the stack and the constants follow the usual rules, and a misaligned access inside the direct window raises an exception, as in an internal instruction memory.
 
 ## 8. Reading the configuration from the map
 

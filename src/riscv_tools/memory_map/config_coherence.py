@@ -91,6 +91,13 @@ def _disagrees(
         kind, is not compared.
     """
     found: list[tuple[str, str, int | bool, int | bool]] = []
+    # Com a janela direta, o config_pkg traz a visão do hardware: a
+    # janela como BOOT_MEMORY e a FLASH a partir do fim dela.
+    if "DIRECT_MEMORY_BITS" in old:
+        old = old | {
+            "BOOT_MEMORY_BITS": old["DIRECT_MEMORY_BITS"],
+            "FLASH_BASE_KIB": old.get("DIRECT_MEMORY_END_KIB", ""),
+        }
     for old_name, new_name, factor in COHERENT_PAIRS:
         a = _number(old.get(old_name, ""))
         b = _number(new.get(new_name, ""))

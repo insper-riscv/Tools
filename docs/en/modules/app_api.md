@@ -17,7 +17,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 
 | Command | Effect |
 | :--- | :--- |
-| `describe [--base DIR] [--board BOARD]` | Boards, targets, limits, profiles, peripherals and field types of the local base, or of the project of `--root`; `--board` adds the pins and notes |
+| `describe [--base DIR] [--board BOARD]` | Boards, targets, limits (among them `onchip_first_with_bus`, the first instruction memory inside the core with the others on the bus), profiles, peripherals and field types of the local base, or of the project of `--root`; `--board` adds the pins and notes |
 | `base status [--base DIR] [--no-remote]` | Commits of the local copy and whether a newer one exists |
 | `base fetch [--base DIR] [--source URL]` | Downloads a new local copy |
 | `base update [--base DIR]` | Downloads beside and swaps at the end, so a failure keeps the old copy |

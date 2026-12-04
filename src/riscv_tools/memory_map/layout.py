@@ -67,6 +67,7 @@ migrate.
 from typing import Any, cast
 
 from riscv_tools.memory_map import external_entry, groups, kinds
+from riscv_tools.memory_map.direct import is_direct
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.segments import (
     SEGMENTS_KEY,
@@ -210,6 +211,11 @@ def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
         entries = [_side(seg, f"memory.{side}") for seg in listed]
         out[old] = entries[0]
         have = listed[0].get("cache")
+        if len(listed) > 1 and is_direct(listed[0]):
+            # O lado está no barramento, com a cache do segundo; o bloco
+            # de dentro do núcleo é gravado como a FLASH emulada.
+            out[old] = {"external": True, "backend": "emulado"}
+            have = listed[1].get("cache")
         if have is None:
             out[cache] = {"enabled": False}
         else:

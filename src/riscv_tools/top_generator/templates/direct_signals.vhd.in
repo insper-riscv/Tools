@@ -1,0 +1,13 @@
+	-- Memória de instruções dentro do núcleo: as duas portas diretas do SoC, o bloco de duas portas e o carregador.
+	signal rom_data, rom_data2 : std_logic_vector(31 downto 0);
+	signal rom_addr2 : std_logic_vector(29 downto 0);
+	signal rom_rden2 : std_logic;
+	signal {halt} : std_logic;
+	signal st_address_b, ld_address_b : std_logic_vector(log2_exact({size}) - 3 downto 0);
+	signal st_rden_b, st_wren_b, ld_rden_b, ld_wren_b : std_logic;
+	signal ld_data_b : std_logic_vector(31 downto 0);
+	signal flash_cmd_tog, flash_done_tog : std_logic;
+	signal flash_op : std_logic_vector(3 downto 0);
+	signal flash_cmd_addr, flash_rsp_addr : std_logic_vector(23 downto 0);
+	signal flash_cmd_data, flash_rsp_data : std_logic_vector(31 downto 0);
+	signal flash_rsp_status : std_logic_vector(7 downto 0);

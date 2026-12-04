@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import Any, cast
 
+from riscv_tools.memory_map.direct import DIRECT_TYPE, window_end
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.segments import SEGMENTS_KEY
 
@@ -27,9 +28,9 @@ class Part:
     Parameters
     ----------
     index : int
-        A posição na lista; a 0 é a do boot, dos bancos e da cache.
+        A posição na lista; a 0 é a do boot e dos bancos.
     kind : str
-        `emulated`, `flash` ou `sdram`.
+        `emulated`, `flash`, `sdram` ou, na primeira, `onchip`.
     base : int
         O primeiro endereço de byte no mapa.
     size : int
@@ -54,9 +55,11 @@ class Part:
         Returns
         -------
         int
-            `base + size`.
+            `base + size`; na memória dentro do núcleo, o fim da janela
+            direta, que ela ocupa inteira.
         """
-        return self.base + self.size
+        end = self.base + self.size
+        return window_end(end) if self.direct else end
 
     @property
     def device(self) -> str | None:
@@ -65,9 +68,20 @@ class Part:
         Returns
         -------
         str or None
-            `nor` ou `sdram`; None na memória emulada.
+            `nor` ou `sdram`; None na memória de blocos da FPGA.
         """
         return _DEVICE.get(self.kind)
+
+    @property
+    def direct(self) -> bool:
+        """Diz se o núcleo lê a memória pela porta direta.
+
+        Returns
+        -------
+        bool
+            Verdadeiro na memória `onchip`, que só a primeira pode ser.
+        """
+        return self.kind == DIRECT_TYPE
 
     @property
     def storage_bytes(self) -> int:
@@ -194,3 +208,54 @@ def sdram_part(platform: dict[str, Any]) -> Part | None:
         A memória; None com um segmento só ou sem nenhuma na SDRAM.
     """
     return next((p for p in parts(platform) if p.kind == "sdram"), None)
+
+
+def direct_window(platform: dict[str, Any]) -> int | None:
+    """Dá os bytes da janela direta de uma plataforma com várias.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    int or None
+        O fim da janela que o núcleo lê pela porta direta, quando a
+        primeira de várias memórias de instrução está dentro dele; None
+        nos demais casos.
+    """
+    several = parts(platform)
+    if not several or not several[0].direct:
+        return None
+    return several[0].storage_bytes
+
+
+def direct_vhdl_lines(platform: dict[str, Any]) -> str:
+    """Escreve a janela direta no pacote do mapa.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    str
+        O tamanho, o expoente e o fim da janela que o núcleo lê direto
+        (ver `direct`), que o `config_pkg` escreve como BOOT_MEMORY e
+        base da FLASH; vazio sem ela.
+    """
+    window = direct_window(platform)
+    if window is None:
+        return ""
+    return (
+        "\t-- Janela que o núcleo lê pela porta direta: o boot e a\n"
+        "\t-- primeira memória de instruções. É a BOOT_MEMORY do\n"
+        "\t-- config_pkg, e a FLASH dele começa no fim dela.\n"
+        f"\tconstant DIRECT_MEMORY_SIZE_BYTES : positive := {window};\n"
+        "\tconstant DIRECT_MEMORY_BITS       : natural  := "
+        f"{(window - 1).bit_length()};\n"
+        "\tconstant DIRECT_MEMORY_END_KIB    : natural  := "
+        f"{window // 1024};\n"
+    )

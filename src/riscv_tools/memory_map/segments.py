@@ -11,11 +11,15 @@ decodificador de faixas no topo da placa; os dados têm uma só.
 
 - Os tipos são `emulated`, `flash` (o chip NOR) e `sdram`, no máximo um
   `flash` e um `sdram`, porque cada chip existe uma vez na placa.
-- Todas ficam no barramento (`on_bus: true`).
+- A primeira pode ficar dentro do núcleo (`onchip`, `on_bus: false`);
+  as demais ficam no barramento (`on_bus: true`).
 - As demais têm a base livre, sem sobreposição, em qualquer ordem; a
   `base` omitida cola o segmento no anterior da lista. A `base` é
-  múltipla de 1 KiB e o `size`, de 4 KiB.
-- Só o primeiro segmento declara `cache`, a única cache de instruções.
+  múltipla de 1 KiB e o `size`, de 4 KiB. Depois de uma primeira dentro
+  do núcleo, nenhuma começa antes do fim da janela direta (ver
+  `riscv_tools.memory_map.direct`), e é lá que cola a base omitida.
+- Um só segmento declara `cache`, a única cache de instruções: o
+  primeiro que está no barramento.
 - O boot e os bancos A e B ficam no primeiro segmento.
 
 A primeira memória de instruções, uma só ou várias, começa onde a
@@ -29,6 +33,11 @@ from itertools import pairwise
 from typing import Any, cast
 
 from riscv_tools.flash_image import SECTOR_SIZE
+from riscv_tools.memory_map.direct import (
+    DIRECT_TYPE,
+    is_direct,
+    window_end,
+)
 from riscv_tools.memory_map.expressions import evaluate
 
 # Chave interna da plataforma lida com os segmentos de cada lado.
@@ -211,7 +220,74 @@ def _segment(raw: Any, side: str, index: int) -> dict[str, Any]:
     return seg
 
 
-def _several_problem(seg: dict[str, Any], index: int) -> str | None:
+def _bus_problem(seg: dict[str, Any], index: int, cached: int) -> str | None:
+    """Diz o que falta a um segmento do barramento numa lista de vários.
+
+    Parameters
+    ----------
+    seg : dict of {str: Any}
+        O segmento.
+    index : int
+        A posição na lista.
+    cached : int
+        A posição do segmento que declara a cache.
+
+    Returns
+    -------
+    str or None
+        O problema, ou None.
+    """
+    kind = seg["type"]
+    if kind == DIRECT_TYPE:
+        if index == 0:
+            return "is inside the core: write on_bus: false"
+        return "is inside the core: only the first memory can be there"
+    if kind not in _SEVERAL:
+        return (
+            f"type {kind} cannot share the side with other memories "
+            f"(use one of {list(_SEVERAL)})"
+        )
+    if seg.get("on_bus") is not True:
+        return "needs on_bus: true, as every memory on the bus"
+    if index != cached and "cache" in seg:
+        return (
+            "has a cache: the side has one instruction cache, declared "
+            f"in segment {cached}, the first on the bus"
+        )
+    return None
+
+
+def _path_problem(seg: dict[str, Any], index: int, cached: int) -> str | None:
+    """Diz o que não vale no caminho até um segmento de vários.
+
+    Parameters
+    ----------
+    seg : dict of {str: Any}
+        O segmento, com as chaves já conferidas.
+    index : int
+        A posição na lista.
+    cached : int
+        A posição do segmento que declara a cache.
+
+    Returns
+    -------
+    str or None
+        O problema da memória dentro do núcleo ou da no barramento, ou
+        None.
+    """
+    if index or not is_direct(seg):
+        return _bus_problem(seg, index, cached)
+    if "cache" in seg:
+        return (
+            "has a cache: a memory inside the core is read directly; "
+            "declare the cache in segment 1"
+        )
+    return None
+
+
+def _several_problem(
+    seg: dict[str, Any], index: int, cached: int
+) -> str | None:
     """Diz por que um segmento não pode estar numa lista de vários.
 
     Parameters
@@ -220,6 +296,8 @@ def _several_problem(seg: dict[str, Any], index: int) -> str | None:
         O segmento, com as chaves já conferidas.
     index : int
         A posição na lista.
+    cached : int
+        A posição do segmento que declara a cache.
 
     Returns
     -------
@@ -227,18 +305,9 @@ def _several_problem(seg: dict[str, Any], index: int) -> str | None:
         O problema, ou None.
     """
     kind = seg["type"]
-    if kind not in _SEVERAL:
-        return (
-            f"type {kind} cannot share the side with other memories "
-            f"(use one of {list(_SEVERAL)})"
-        )
-    if seg.get("on_bus") is not True:
-        return "needs on_bus: true, as every segment of several"
-    if index and "cache" in seg:
-        return (
-            "has a cache: the side has one instruction cache, declared "
-            "in the first segment"
-        )
+    problem = _path_problem(seg, index, cached)
+    if problem is not None:
+        return problem
     size = evaluate(seg["size"])
     if size <= 0 or size % PAGE:
         return f"size must be a multiple of {PAGE} bytes"
@@ -262,9 +331,13 @@ def _check_places(listed: list[dict[str, Any]]) -> None:
     ------
     ValueError
         Se uma base não for múltipla de 1 KiB, um segmento começar antes
-        do primeiro ou dois se sobrepuserem.
+        do primeiro ou dois se sobrepuserem. Uma primeira memória dentro
+        do núcleo ocupa até o fim da janela direta.
     """
     spans = [(evaluate(s["base"]), evaluate(s["size"])) for s in listed]
+    if is_direct(listed[0]):
+        base, size = spans[0]
+        spans[0] = (base, window_end(base + size) - base)
     for index, (base, size) in enumerate(spans):
         where = f"memory.instructions[{index}]"
         if base % KIB:
@@ -297,8 +370,9 @@ def _check_several(listed: list[dict[str, Any]]) -> None:
     ValueError
         Se um segmento não puder estar na lista ou um chip se repetir.
     """
+    cached = 1 if is_direct(listed[0]) else 0
     for index, seg in enumerate(listed):
-        problem = _several_problem(seg, index)
+        problem = _several_problem(seg, index, cached)
         if problem is not None:
             raise ValueError(f"memory.instructions[{index}] {problem}")
     kinds = [seg["type"] for seg in listed]
@@ -341,6 +415,8 @@ def _placed(
         else:
             placed.append({"type": seg["type"], "base": start, **seg})
         start = evaluate(placed[-1]["base"]) + evaluate(seg["size"])
+        if len(placed) == 1 and is_direct(seg):
+            start = window_end(start)
     return placed
 
 
