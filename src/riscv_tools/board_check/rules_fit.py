@@ -22,12 +22,15 @@ from riscv_tools.fit_estimate import (
     ProfileSpec,
     estimate,
 )
+from riscv_tools.fit_estimate.lut_cost import lut_check
+from riscv_tools.fit_estimate.policy import Finding as PolicyFinding
 from riscv_tools.fit_estimate.table import CalibrationTable
 from riscv_tools.memory_map.core import platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.external import external_list
 from riscv_tools.memory_map.kinds import EXTERNAL
-from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.parts import Part, parts
+from riscv_tools.memory_map.storage import lut_memories
 
 BITS_PER_KBIT = 1024
 # Peripherals of the platform that the calibration table separates.
@@ -80,12 +83,15 @@ def _cache_kbit(platform: dict[str, Any], key: str) -> float | None:
     return float(evaluate(entry["size_bits"])) / BITS_PER_KBIT
 
 
-def _emulated_bytes(platform: dict[str, Any]) -> tuple[int, ...]:
+def _memory_bytes(
+    platform: dict[str, Any],
+) -> tuple[tuple[int, ...], tuple[int, ...]]:
     """List the memories the FPGA holds in blocks of RAM.
 
     The boot memory is always inside the core, and an emulated region
     stores a whole power of two of bytes because the address width, and
-    not the size, decides the blocks.
+    not the size, decides the blocks. A memory kept in logic
+    (`storage: lut`) takes no block.
 
     Parameters
     ----------
@@ -94,24 +100,40 @@ def _emulated_bytes(platform: dict[str, Any]) -> tuple[int, ...]:
 
     Returns
     -------
-    tuple of int
-        The bytes of each memory.
+    tuple of (tuple of int, tuple of int)
+        The bytes of each emulated instruction memory, and of each
+        memory of 32-bit words (boot, data and on-chip).
     """
     regions = platform_list(platform, "regions")
     memory = cast(dict[str, Any], platform.get("memory") or {})
-    sizes = [evaluate(regions[0]["size"])] if regions else []
+    words = [evaluate(regions[0]["size"])] if regions else []
     # Entre várias memórias de instrução, cada emulada tem o seu bloco.
     several = parts(platform)
-    sizes += [p.storage_bytes for p in several if p.device is None]
+    emulated = [p.storage_bytes for p in several if _emulated_part(p)]
     rest = regions[1:]
     if several:
         rest = [r for r in rest if r.get("kind") == "ram"]
     for region in rest:
         kind = "ram" if region.get("kind") == "ram" else "rom"
         entry = cast(dict[str, Any], memory.get(kind) or {})
-        if not entry.get("external") or entry.get("backend") == "emulado":
-            sizes.append(_power_of_two(evaluate(region["size"])))
-    return tuple(sizes)
+        size = _block_bytes(region, entry)
+        wide = kind == "ram" or not entry.get("external")
+        (words if wide else emulated).extend(size)
+    return tuple(emulated), tuple(words)
+
+
+def _emulated_part(part: Part) -> bool:
+    """Tell whether an instruction memory is emulated in blocks."""
+    return part.device is None and part.storage != "lut"
+
+
+def _block_bytes(region: dict[str, Any], entry: dict[str, Any]) -> list[int]:
+    """Give the bytes a region takes in blocks, none or one value."""
+    if entry.get("storage") == "lut":
+        return []
+    if entry.get("external") and entry.get("backend") != "emulado":
+        return []
+    return [_power_of_two(evaluate(region["size"]))]
 
 
 def _backends(ctx: Context) -> tuple[str, ...]:
@@ -154,10 +176,11 @@ def profile_spec(ctx: Context) -> ProfileSpec:
     -------
     ProfileSpec
         Base, extensions, extras, Zihpm size, caches, peripherals,
-        backends and emulated memories.
+        backends and memories, in blocks and in logic.
     """
     platform = ctx.platform
     base, extensions = parse_profile_name(str(platform["profile"]))
+    emulated, words = _memory_bytes(platform)
     names = {
         str(item["name"]) for item in platform_list(platform, "peripherals")
     }
@@ -179,7 +202,9 @@ def profile_spec(ctx: Context) -> ProfileSpec:
         )
         | external,
         backends=_backends(ctx),
-        emulated_bytes=_emulated_bytes(platform),
+        emulated_bytes=emulated,
+        word_bytes=words,
+        lut_memories=tuple(lut_memories(platform)),
     )
 
 
@@ -242,6 +267,29 @@ def estimate_context(ctx: Context) -> tuple[Estimate, Capacity] | None:
     )
 
 
+def _unpriced_lut(ctx: Context) -> list[PolicyFinding]:
+    """Check the memories in logic when nothing else is estimated.
+
+    Their logic is measured, so a family without calibration still
+    refuses what does not fit.
+
+    Parameters
+    ----------
+    ctx : Context
+        The platform against one board.
+
+    Returns
+    -------
+    list of PolicyFinding
+        The errors of the memories alone.
+    """
+    capacity = capacity_of(ctx.board)
+    if capacity is None:
+        return []
+    memories = lut_memories(ctx.platform)
+    return lut_check(memories, 0, capacity, ctx.board.board)[1]
+
+
 def rule_fit(ctx: Context) -> list[Finding]:
     """Check that the profile fits the board (V11 to V13).
 
@@ -257,11 +305,9 @@ def rule_fit(ctx: Context) -> list[Finding]:
         and the V18 of a coefficient the table lacks.
     """
     result = estimate_context(ctx)
-    if result is None:
-        return []
+    found = _unpriced_lut(ctx) if result is None else result[0].findings
     return [
-        Finding(item.code, item.severity, item.message[2:])
-        for item in result[0].findings
+        Finding(item.code, item.severity, item.message[2:]) for item in found
     ]
 
 

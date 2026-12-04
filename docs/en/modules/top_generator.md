@@ -66,6 +66,18 @@ The reset of the SoC adds the request of the loader of the emulated FLASH and th
 
 A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
+### 2.4. The emulated memory kept in logic
+
+With `storage: lut` the latency model, the loader and the wiring are the same, and only the storage becomes the `lut_ram` of Memory, which the project generation adds to the sources.
+
+| Memory | Storage | Families | Content |
+| :--- | :--- | :--- | :--- |
+| First instruction memory | Two reads, written through the port of the loader | With MLAB only (Cyclone V) | Bitstream and JTAG |
+| Other instruction memories | ROM in look-up tables | All | Bitstream |
+| Data | One port with byte enables, in MLAB or in registers | All | Starts zeroed |
+
+The first memory is left out of the families without MLAB because registers do not take the content of a file. A data memory in logic is out of reach of JTAG, so the configuration of the platform carries `memory.ram_storage` and [ram_target](ram_target.md) refuses the access.
+
 ## 3. What the top does not wire
 
 A backend without an entity (`flash-interna` and `serial`) generates no instance: the top warns and leaves the region idle. The SoC does not export the LED role: the LED pins stay at the off level, except the first one, which lights with the failure flag the host writes to the display (Virtual JTAG node of index 2). The text of each backend lives in `templates/`, with the real names and ports of the Memory entities.

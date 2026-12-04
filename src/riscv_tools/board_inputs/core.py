@@ -87,6 +87,8 @@ def board_view(board: Board) -> dict[str, Any]:
         "board": board.board,
         "family": board.family,
         "device": board.device,
+        # Só as famílias que contam a lógica em ALM têm MLAB.
+        "mlab": board.resources.logic.kind == "alm",
         "clocks": {
             "inputs": [
                 {"name": c.name, "signal": c.signal, "mhz": c.mhz}

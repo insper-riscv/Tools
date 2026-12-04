@@ -36,7 +36,11 @@ _SEGMENT_KEYS = (
     "sector_bytes",
     "offset",
     "fetch",
+    "storage",
 )
+# Onde o FPGA guarda uma memória emulada: em blocos de RAM (o padrão)
+# ou em lógica (LUT ou MLAB).
+STORAGES = ("block", "lut")
 # Os tipos que o decodificador de faixas junta; os dois últimos são um
 # chip da placa.
 _SEVERAL = ("emulated", "flash", "sdram")
@@ -108,6 +112,32 @@ def _check_keys(seg: dict[str, Any], where: str) -> None:
         raise ValueError(f"{where}.{missing[0]} is required")
 
 
+def _check_storage(seg: dict[str, Any], where: str) -> None:
+    """Confere o `storage` de um segmento.
+
+    Parameters
+    ----------
+    seg : dict of {str: Any}
+        O segmento.
+    where : str
+        `memory.instructions` ou `memory.data`, para a mensagem.
+
+    Raises
+    ------
+    ValueError
+        Se o segmento não for `emulated` ou o valor não existir.
+    """
+    if "storage" not in seg:
+        return
+    if seg["type"] != "emulated":
+        raise ValueError(f"{where}.storage is only valid with type emulated")
+    if seg["storage"] not in STORAGES:
+        raise ValueError(
+            f"{where}.storage {seg['storage']!r} must be one of "
+            f"{list(STORAGES)}"
+        )
+
+
 def _segment(raw: Any, side: str, index: int) -> dict[str, Any]:
     """Lê um segmento da lista de um lado.
 
@@ -140,6 +170,7 @@ def _segment(raw: Any, side: str, index: int) -> dict[str, Any]:
         raise ValueError(
             f"{where}.type {seg['type']!r} must be one of {list(TYPES)}"
         )
+    _check_storage(seg, where)
     if side == "data" and seg["type"] == "flash":
         raise ValueError(
             "memory.data.type flash is not allowed: flash is not data "

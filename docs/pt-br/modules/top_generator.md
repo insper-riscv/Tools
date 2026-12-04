@@ -66,6 +66,18 @@ O reset do SoC soma o pedido do carregador da FLASH emulada e o da depuração d
 
 Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
 
+### 2.4. A memória emulada em lógica
+
+Com `storage: lut` o modelo de latência, o carregador e as ligações são os mesmos, e só o armazenamento passa a ser a `lut_ram` do Memory, que a geração do projeto acrescenta às fontes.
+
+| Memória | Armazenamento | Famílias | Conteúdo |
+| :--- | :--- | :--- | :--- |
+| Primeira de instruções | Duas leituras, escrita pela porta do carregador | Só com MLAB (Cyclone V) | Bitstream e JTAG |
+| Outras de instruções | ROM em tabelas de consulta | Todas | Bitstream |
+| Dados | Uma porta com habilita de byte, em MLAB ou em registradores | Todas | Nasce zerada |
+
+A primeira memória fica fora das famílias sem MLAB porque os registradores não recebem o conteúdo de um arquivo. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.ram_storage` e o [ram_target](ram_target.md) recusa o acesso.
+
 ## 3. O que o topo não liga
 
 Um backend sem entidade (`flash-interna` e `serial`) não gera instância: o topo avisa e deixa a região parada. O SoC não exporta o papel de LEDs: os pinos de LED ficam no nível apagado, menos o primeiro, que acende com a bandeira de falha que o hospedeiro grava no display (nó Virtual JTAG de índice 2). O texto de cada backend fica em `templates/`, com os nomes e as portas reais das entidades do Memory.

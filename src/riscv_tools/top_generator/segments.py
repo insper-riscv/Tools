@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from riscv_tools.memory_map import memory
 from riscv_tools.memory_map.parts import Part, parts
-from riscv_tools.top_generator import backends
+from riscv_tools.top_generator import backends, lut
 from riscv_tools.top_generator.spec import TopSpec
 
 # Um bloco de memória M10K no modo 2048x5, como o da FLASH única.
@@ -134,12 +134,16 @@ def emulated(part: Part) -> Block:
         "high": bits + 1,
         "depth": _BLOCK_DEPTH if words >= _BLOCK_DEPTH else 0,
     }
+    body = backends.template("segment_body").format(**fields)
+    if part.storage == "lut":
+        label = f"{face(part)}_store_inst"
+        body = lut.swap(body, label, "lut_segment_store", **fields)
     return Block(
         backends.template("segment_signals")
         .format(**fields)
         .rstrip()
         .split("\n"),
-        backends.template("segment_body").format(**fields),
+        body,
     )
 
 

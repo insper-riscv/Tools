@@ -50,6 +50,9 @@ class MemoryUse:
     fetch : bool
         Whether the instruction port of the core also reaches the RAM
         (execution from the data memory).
+    storage : str
+        Where the FPGA keeps an emulated memory: `block` (blocks of
+        RAM) or `lut` (logic).
     """
 
     external: bool
@@ -58,6 +61,7 @@ class MemoryUse:
     latency: tuple[int, int] | None = None
     sector_bytes: int | None = None
     fetch: bool = False
+    storage: str = "block"
 
 
 @dataclass(frozen=True)
@@ -278,7 +282,18 @@ def _memory_use(parent: Section, key: str) -> MemoryUse | None:
     if sector is not None and not _is_power_of_two(sector):
         entry.fail("sector_bytes", "must be a power of 2")
     fetch = entry.flag("fetch", required=False)
-    use = MemoryUse(external, backend, device, latency, sector, fetch)
+    storage = entry.text("storage", required=False, choices=("block", "lut"))
+    if storage is not None and backend != "emulado":
+        entry.fail("storage", "is only valid with the backend emulado")
+    use = MemoryUse(
+        external,
+        backend,
+        device,
+        latency,
+        sector,
+        fetch,
+        storage or "block",
+    )
     _check_combination(entry, key, use)
     return use
 
@@ -386,6 +401,7 @@ def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
             True,
             "emulado" if part.device is None else "dispositivo",
             part.device,
+            storage=part.storage,
         )
         for part in parts(platform)[1:]
     }

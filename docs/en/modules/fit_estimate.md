@@ -24,6 +24,18 @@ The estimated logic only fails when the family is validated, that is, the maximu
 | V14 | fit report exceeds resources; all are listed at once (logic, RAM bits and blocks, multipliers, PLLs, pins) | error; warning in the 85 % to 100 % band |
 | V18 | family without calibration, or coefficient without measurement | warning |
 
+### 2.1. The memories in logic
+
+The blocks of a memory of 32-bit words count only $2^{\lfloor \log_2 b_{block} \rfloor}$ bits of each block. A `storage: lut` memory of $s$ bytes counts no block and costs what follows, measured in the Quartus fit of the memory alone.
+
+| Memory | ALM (Cyclone V) | LE (without MLAB) | MLAB blocks |
+| :--- | :--- | :--- | :--- |
+| First instruction memory | 16 per MLAB block | not accepted | $4 \lceil s / 128 \rceil$ |
+| Data | 14 per MLAB block | 1.3 per bit | $4 \lceil s / 128 \rceil$ |
+| Other instruction memories (ROM, worst case) | 21.1 per kbit | 106 per kbit | none |
+
+The MLAB blocks available are taken as 23 for each thousand ALM, a little below the 484 of the 5CEBA4.
+
 ## 3. Calibration table
 
 `boards/calibration/<family>.yaml` holds the unit (`alm` or `le`), the coefficients, the error (`rms_pct`, `max_pct`, validation profiles and `map_to_fit_ratio`) and the Fmax by grade. A `null` coefficient is a measurement not yet made and makes the estimator emit V18. The keys of extensions, extras, peripherals and controllers come from the vocabulary of the catalogs, and a key outside it is refused.

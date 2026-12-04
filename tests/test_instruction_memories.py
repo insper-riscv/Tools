@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 import yaml
 from multifpga_support import BOARDS, CHIPS, platform_file
+from multimem_support import generated, top_of, without_flash
 from support import check_equal, check_in, check_not_in
 from test_board_fit import TABLE
 
@@ -17,7 +18,6 @@ from riscv_tools import (
     quartus_program,
 )
 from riscv_tools.app_api.bank_choice import entry_address
-from riscv_tools.board_generate import Generated, GenerateRequest, generate
 from riscv_tools.board_inputs import InputError
 from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
@@ -62,29 +62,11 @@ def _write(
         "tohost": {"base": 0x4000FFE8, "size": 8},
         "fromhost": {"base": 0x4000FFF0, "size": 8},
     }
-    platform.pop("flash", None)
-    platform.setdefault("peripherals", {}).pop("FLASH_CTRL", None)
-    interrupts: dict[str, Any] = platform.get("interrupts") or {}
-    sources: list[dict[str, Any]] = interrupts.get("sources") or []
-    if sources:
-        interrupts["sources"] = [s for s in sources if s["name"] != "FLASH"]
+    without_flash(platform)
     platform.update(changes)
     path = tmp_path / "platform.yaml"
     path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
     return path
-
-
-def _generate(path: Path) -> Generated:
-    """Gera o projeto da plataforma."""
-    return generate(
-        GenerateRequest(path, None, BOARDS, CHIPS, accept_inferred=True)
-    )
-
-
-def _top(result: Generated) -> str:
-    """Dá o topo com os brancos juntados."""
-    top = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
-    return " ".join(top.split())
 
 
 def _problems(path: Path) -> str:
@@ -198,8 +180,8 @@ def _clocks(**more: int) -> dict[str, Any]:
 
 def test_two_emulated_memories_get_the_decoder(tmp_path: Path) -> None:
     """O SoC fala com o decodificador, um bloco por memória."""
-    result = _generate(_write(tmp_path, _emulated_pair(), "de0-cv"))
-    top = _top(result)
+    result = generated(_write(tmp_path, _emulated_pair(), "de0-cv"))
+    top = top_of(result)
     expected = (
         "o_flash_addr => fm_addr",
         "slaves => 2, window_bits => 26, base_kib => 4, "
@@ -221,7 +203,7 @@ def test_a_nor_first_keeps_the_nor_backend(tmp_path: Path) -> None:
     """A NOR em primeiro conta o deslocamento a partir da FLASH."""
     listed = [_first("flash"), _segment("emulated", "64K")]
     path = _write(tmp_path, listed, clocks=_clocks(mem=100))
-    top = _top(_generate(path))
+    top = top_of(generated(path))
     check_in("unsigned(fx_addr) - to_unsigned(FLASH_BASE_KIB * 1024", top)
     check_in("size_kib => (64, 64)", top)
     check_in("rs_ready(0) <= fx_ready;", top)
@@ -233,8 +215,8 @@ def test_a_nor_after_the_first_takes_no_commands(tmp_path: Path) -> None:
     """A NOR depois da primeira conta da própria faixa, sem comandos."""
     listed = [_first("emulated"), _segment("flash", "64K")]
     path = _write(tmp_path, listed, clocks=_clocks(mem=100))
-    result = _generate(path)
-    top = _top(result)
+    result = generated(path)
+    top = top_of(result)
     check_in("unsigned(fx_addr) - to_unsigned(69632, 32)", top)
     check_in("ncmd_valid <= '0';", top)
     check_in("i_cmd_valid => ncmd_valid", top)
@@ -263,7 +245,7 @@ def test_the_sdram_segment_has_its_face_and_its_halt(
 ) -> None:
     """A SDRAM entra no decodificador como dado atrasado."""
     platform = _emulated_and_sdram(tmp_path)
-    top = _top(_generate(tmp_path / "platform.yaml"))
+    top = top_of(generated(tmp_path / "platform.yaml"))
     check_in("late_rdata => (false, true)", top)
     check_in("rs_ready(1) <= sf_ready;", top)
     check_in("flash_halt <= em0_halt or sd_halt;", top)
@@ -280,7 +262,7 @@ def test_the_sdram_segment_shares_the_chip_with_the_ram(
 ) -> None:
     """Um controlador só, com os deslocamentos de cada um."""
     platform = _emulated_and_sdram(tmp_path, data="sdram")
-    top = _top(_generate(tmp_path / "platform.yaml"))
+    top = top_of(generated(tmp_path / "platform.yaml"))
     check_equal(top.count("entity work.sdram_ctrl"), 1)
     check_in("i_addr => rd_addr_c", top)
     windows = windows_from_platform(platform)
@@ -293,7 +275,7 @@ def test_a_board_without_the_chip_is_refused(tmp_path: Path) -> None:
     listed = [_first("emulated"), _segment("flash", "64K")]
     path = _write(tmp_path, listed, "de0-cv", clocks=_clocks(mem=100))
     with pytest.raises(InputError, match="nor"):
-        _generate(path)
+        generated(path)
 
 
 def test_each_emulated_memory_counts_in_the_fit(tmp_path: Path) -> None:

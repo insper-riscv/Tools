@@ -17,6 +17,7 @@ memory:
         first: 24
         next: 4
       sector_bytes: 4096
+      storage: lut       # the emulated memory only; omitted means block
       offset: 0x1000     # sdram only: byte of the chip where it starts
       cache:             # present: the instruction cache exists
         size_bits: 32768
@@ -148,6 +149,10 @@ def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
     for key in ("latency", "sector_bytes", "fetch"):
         if key in seg:
             entry[key] = seg[key]
+    # `block` é o padrão e não é levado, para uma plataforma que o
+    # escreve gerar o mesmo que uma que o omite.
+    if seg.get("storage") == "lut":
+        entry["storage"] = "lut"
     return entry
 
 
@@ -487,7 +492,7 @@ def _segment_of(
     elif device in _OF_DEVICE:
         seg["type"] = _OF_DEVICE[device]
     seg["on_bus"] = entry["external"]
-    seg |= _carried(entry, ("latency", "sector_bytes", "fetch"))
+    seg |= _carried(entry, ("latency", "sector_bytes", "fetch", "storage"))
     if cache and cache.get("enabled"):
         seg["cache"] = _carried(cache, _CACHE_KEYS)
     return seg

@@ -396,6 +396,7 @@ memory:
 | `fetch` | boolean | Only in `data` with `type: sdram`: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false` |
 | `latency` | `first` and `next` | Only in the `emulated` memory: cycles of the first access and of the following ones |
 | `sector_bytes` | power of two | Erase sector of the emulated FLASH |
+| `storage` | `block` or `lut` | `emulated` memory only: where the FPGA keeps the content, in blocks of RAM (`block`, the default) or in logic, LUT or MLAB (`lut`). The limits of `lut` are in [top_generator](top_generator.md), section 2.4 |
 | `cache` | `size_bits` and, only in `data`, `write_buffer`, `scratch_kib` and `scratch_base` | Present: the cache of the segment exists (instruction cache in `instructions`, data cache in `data`); `size_bits` is a power of two of at least 256. `write_buffer` is the write queue in words (0 to 16), and `scratch_kib` and `scratch_base` give the size in KiB and the address of an internal memory of the data cache, passed to the SoC by the generated top |
 
 The old keys are refused with the migration: the `regions` list (`BOOT_MEMORY`, `FLASH` and `RAM` become `boot`, `instructions` and `data`, and `kind` and `exec` no longer exist), `memory.rom` and `memory.ram` (they become the segments, with `external` becoming `on_bus` and `backend` and `device` becoming `type`) and `memory.icache` and `memory.dcache` (they become the `cache` of the segment). A `peripherals` list is refused too: it is a mapping by name, in the order of the indexes.

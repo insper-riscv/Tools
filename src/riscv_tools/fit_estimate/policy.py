@@ -280,6 +280,62 @@ def logic_finding(
     return None
 
 
+def lut_findings(
+    mlabs: int,
+    available: int,
+    logic: tuple[int, int],
+    capacity: Capacity,
+    board: str,
+) -> list[Finding]:
+    """Check the memories kept in logic (V11 and V12).
+
+    Parameters
+    ----------
+    mlabs : int
+        MLAB blocks the memories need.
+    available : int
+        MLAB blocks of the board.
+    logic : tuple of (int, int)
+        Logic of the memories and estimated logic of the rest (0 when
+        the family has no calibration).
+    capacity : Capacity
+        Capacities of the board.
+    board : str
+        Name of the board, for the message.
+
+    Returns
+    -------
+    list of Finding
+        The V11 of the MLAB blocks and the V12 of the logic; empty
+        without memories in logic or when they fit.
+    """
+    memories, rest = logic
+    if not memories:
+        return []
+    found: list[Finding] = []
+    if mlabs > available:
+        found.append(
+            Finding(
+                "V11",
+                "E",
+                f"E memory in logic (storage: lut) needs {_fmt(mlabs)} MLAB "
+                f"blocks above the {_fmt(available)} available on '{board}'",
+            )
+        )
+    if memories + rest > capacity.logic:
+        unit = UNIT_NAMES.get(capacity.logic_unit, capacity.logic_unit)
+        found.append(
+            Finding(
+                "V12",
+                "E",
+                f"E memory in logic (storage: lut) needs {_fmt(memories)} "
+                f"{unit}, {_fmt(memories + rest)} {unit} with the rest, above "
+                f"the {_fmt(capacity.logic)} {unit} of '{board}'",
+            )
+        )
+    return found
+
+
 def uncalibrated_finding(family: str, reason: str | None = None) -> Finding:
     """Word V18: the family or a coefficient has no measurement.
 

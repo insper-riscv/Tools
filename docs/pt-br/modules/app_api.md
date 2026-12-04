@@ -29,6 +29,8 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
 
+Em `describe`, `limits.emulated_storage` lista onde a base guarda uma memória `emulated`: `block`, e também `lut` quando o Memory dela traz a memória em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
+
 ### 2.1. O documento de `new-project --spec`
 
 Um campo desconhecido é recusado, e `null` vale como ausente.

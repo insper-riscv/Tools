@@ -25,11 +25,14 @@ from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.catalog_location import boards_folder
 from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.storage import uses_lut
 from riscv_tools.sources import ordered_sources
 
 # Os nomes que as IPs de memória leem na pasta do projeto: a FLASH e a
 # BOOT_MEMORY.
 MEMORY_IMAGES = ("init.mif", "boot_memory_init.mif")
+# O componente do Memory com a memória em LUT ou MLAB.
+_LUT_COMPONENT = "Memory/lut_ram"
 
 
 @dataclass(frozen=True)
@@ -182,14 +185,20 @@ def targets_of(platform: Path, given: tuple[str, ...]) -> list[str]:
     Returns
     -------
     list of str
-        Os alvos dados ou, sem eles, o `top` da plataforma.
+        Os alvos dados ou, sem eles, o `top` da plataforma; com uma
+        memória `storage: lut`, também a memória em lógica.
     """
-    if given:
-        return list(given)
-    top: Any = memory_map.load_platform(platform).get("top") or []
-    if isinstance(top, str):
-        return [top]
-    return [str(item) for item in cast("list[Any]", top)]
+    loaded = memory_map.load_platform(platform)
+    top: Any = list(given) or loaded.get("top") or []
+    listed: list[Any] = (
+        [top] if isinstance(top, str) else cast("list[Any]", top)
+    )
+    found = [str(item) for item in listed]
+    # O `top` da plataforma não cita a memória em lógica, que só entra
+    # no projeto quando um segmento a pede.
+    if found and uses_lut(loaded):
+        found.append(_LUT_COMPONENT)
+    return found
 
 
 def _memory_map(
