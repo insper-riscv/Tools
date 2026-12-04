@@ -1,4 +1,4 @@
-"""A regra da memória emulada em lógica (`storage: lut`): V26.
+"""A regra da memória emulada em lógica (`storage: lut`): V29.
 
 O cabimento dela é do estimador (V11 e V12). Aqui ficam as combinações
 que a lógica não atende.
@@ -9,7 +9,7 @@ from riscv_tools.board_check.findings import Finding, error, warning
 from riscv_tools.memory_map.storage import LOADED, RAM, lut_memories
 
 
-def rule_v26(ctx: Context) -> list[Finding]:
+def rule_v29(ctx: Context) -> list[Finding]:
     """Confere o que a memória em lógica pede da placa.
 
     Parameters
@@ -28,7 +28,7 @@ def rule_v26(ctx: Context) -> list[Finding]:
     if LOADED in uses and ctx.board.resources.logic.kind != "alm":
         found.append(
             error(
-                "V26",
+                "V29",
                 "memory.instructions storage lut is not possible in the "
                 f"first memory on board '{ctx.board.board}': it is written "
                 "through JTAG and starts with the program, and without MLAB "
@@ -38,7 +38,7 @@ def rule_v26(ctx: Context) -> list[Finding]:
     if RAM in uses:
         found.append(
             warning(
-                "V26",
+                "V29",
                 "memory.data storage lut cannot be reached through JTAG: "
                 "tests, tohost, ram load, dump and zero need storage: block",
             )
