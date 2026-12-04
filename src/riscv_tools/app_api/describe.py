@@ -7,7 +7,8 @@ from typing import Any
 from riscv_tools import profiles
 from riscv_tools.app_api import base as app_base
 from riscv_tools.app_api.envelope import Problem, Reply
-from riscv_tools.board_schema import Board, Catalog, role_count
+from riscv_tools.board_ports.overrides import ACCEPTED
+from riscv_tools.board_schema import Board, Catalog, pin_uses, role_count
 from riscv_tools.catalog_location import PLATFORM_FOLDER
 from riscv_tools.memory_map.core_profile import EXTRAS
 from riscv_tools.memory_map.kinds import (
@@ -15,6 +16,7 @@ from riscv_tools.memory_map.kinds import (
     GROUP_KINDS,
     KIND_TIMER,
     ExternalKind,
+    Variant,
 )
 from riscv_tools.new_project import spec as project_spec
 from riscv_tools.new_project.build import MATRIX
@@ -30,6 +32,9 @@ from riscv_tools.new_project.target_data import (
 
 _ROM_MULTIPLE = project_spec.SECTOR_BYTES * project_spec.BANK_COUNT
 _GROUP_ROLES = ("leds", "switches", "keys", "display", "gpio")
+# Os pinos de controle de fluxo, que só valem com o campo ligado.
+_FLOW_PINS = ("cts", "rts")
+_FLOW_FIELD = "has_flow_control"
 
 
 def _memories(board: Board, catalog: Catalog) -> dict[str, Any]:
@@ -144,6 +149,13 @@ def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
         "console": {
             "default": board.console.default,
             "uart_pins": bool(board.console.uart),
+            "uart": list(board.console.uart),
+        },
+        "buses": {
+            role: [
+                {"chip": copy.chip, "pins": dict(copy.pins)} for copy in copies
+            ]
+            for role, copies in board.buses.items()
         },
     }
 
@@ -151,16 +163,23 @@ def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
 def _pins(catalog: Catalog, board: Board) -> dict[str, Any]:
     """Describe the pins of a board and its notes."""
     shared = catalog.load_conflicts(board.board, board)
+    pins = catalog.load_pins(board.board, board)
+    uses = pin_uses(board, pins)
     return {
         "pins": [
             {
                 "name": pin.name,
                 "pin": pin.pin,
                 "direction": pin.direction,
+                "io_standard": pin.io_standard,
                 "confirmed": pin.confirmed,
                 "conflict": pin.pin in shared,
+                "free": uses[pin.name].free,
+                "header": uses[pin.name].header,
+                "header_index": uses[pin.name].index,
+                "component": uses[pin.name].component,
             }
-            for pin in catalog.load_pins(board.board, board)
+            for pin in pins
         ],
         "notes": list(board.notes),
     }
@@ -235,6 +254,33 @@ def _fields(kind: ExternalKind) -> list[dict[str, Any]]:
     return found
 
 
+def _pin_list(kind: ExternalKind, variant: Variant) -> list[dict[str, Any]]:
+    """Describe the pins of one entity of a kind."""
+    flags = {field.name for field in kind.fields}
+    found: list[dict[str, Any]] = []
+    for pin in variant.pins:
+        entry: dict[str, Any] = {
+            "name": pin.name,
+            "direction": pin.direction,
+            "accepts": list(ACCEPTED[pin.direction]),
+            "required": pin.required,
+            "width": pin.width,
+        }
+        if pin.name in _FLOW_PINS and _FLOW_FIELD in flags:
+            entry["when"] = _FLOW_FIELD
+        found.append(entry)
+    return found
+
+
+def _pins_by_variant(kind: ExternalKind) -> dict[str, list[dict[str, Any]]]:
+    """Describe the pins of a kind, by the value of the variant."""
+    return {
+        name: _pin_list(kind, variant)
+        for name, variant in kind.variants.items()
+        if variant.pins
+    }
+
+
 def _kinds() -> list[dict[str, Any]]:
     """Describe the kinds `peripherals` accepts."""
     found: list[dict[str, Any]] = [
@@ -247,7 +293,12 @@ def _kinds() -> list[dict[str, Any]]:
     ]
     found.append({"kind": KIND_TIMER, "roles": [], "fields": []})
     return found + [
-        {"kind": name, "roles": [kind.role], "fields": _fields(kind)}
+        {
+            "kind": name,
+            "roles": [kind.role],
+            "fields": _fields(kind),
+            "pins": _pins_by_variant(kind),
+        }
         for name, kind in EXTERNAL.items()
     ]
 
@@ -328,6 +379,7 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                 "rom_multiple_bytes": _ROM_MULTIPLE,
                 "ram_multiple_bytes": project_spec.SECTOR_BYTES,
                 "name_pattern": f"^{SLUG_PATTERN}$",
+                "peripheral_pins": True,
             },
             "boards": boards,
             "profiles": _profiles(workspace),

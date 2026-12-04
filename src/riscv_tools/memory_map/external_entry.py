@@ -5,13 +5,13 @@ entries without importing `core` back.
 """
 
 import re
-from typing import Any
+from typing import Any, cast
 
 from riscv_tools.memory_map import kinds
 from riscv_tools.memory_map.kind_fields import ADDR7_MAX, HEX_GROUP, FieldSpec
 
 NEEDS = ("required", "optional")
-_COMMON = {"kind", "base", "size", "instance", "need"}
+_COMMON = {"kind", "base", "size", "instance", "need", "pins"}
 _HEX = re.compile(r"[0-9A-Fa-f]*")
 
 
@@ -122,6 +122,41 @@ def _check_fields(
             raise ValueError(text)
 
 
+def _is_signals(value: Any) -> bool:
+    """Tell whether a value names one signal, a group or a list."""
+    items = cast("list[Any]", value) if isinstance(value, list) else [value]
+    return bool(items) and all(isinstance(i, str) and i for i in items)
+
+
+def _check_pins(
+    where: str, kind: kinds.ExternalKind, value: dict[str, Any]
+) -> None:
+    """Check `pins`: the signals of the board chosen for the entity."""
+    if "pins" not in value:
+        return
+    if kind.role == "video":
+        raise ValueError(
+            f"{where}.pins does not apply to kind {kind.name}, whose pins "
+            "come from io.video of the board"
+        )
+    chosen = value["pins"]
+    if not isinstance(chosen, dict):
+        raise ValueError(f"{where}.pins must map a pin to a board signal")
+    variant = kind.variant(value)
+    known = [pin.name for pin in variant.pins] if variant else []
+    for pin, signals in cast("dict[Any, Any]", chosen).items():
+        if variant and pin not in known:
+            raise ValueError(
+                f"{where}.pins has unknown pin {pin!r}; {variant.entity} "
+                f"has {known}"
+            )
+        if not _is_signals(signals):
+            raise ValueError(
+                f"{where}.pins.{pin} must be a board signal or a list of "
+                "signals"
+            )
+
+
 def entry(name: str, value: dict[str, Any]) -> dict[str, Any]:
     """Read one entry of an external kind.
 
@@ -148,6 +183,7 @@ def entry(name: str, value: dict[str, Any]) -> dict[str, Any]:
     kind = kinds.EXTERNAL[str(value["kind"])]
     _check_keys(where, kind, value)
     _check_fields(where, kind, value)
+    _check_pins(where, kind, value)
     found = {"name": name, **value}
     if "size" not in found:
         variant = kind.variant(found)
