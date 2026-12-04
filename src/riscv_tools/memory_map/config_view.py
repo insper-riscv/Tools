@@ -49,7 +49,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_storage import flash_storage
-from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.profile import resolve
 from riscv_tools.memory_map.storage import LUT, RAM, lut_memories
 
@@ -70,6 +70,18 @@ def _width(words: int) -> str:
         The bits of the word address, as the generic string.
     """
     return str(max(words - 1, 0).bit_length())
+
+
+def _rom_origin(platform: dict[str, Any], base: int, size: int) -> int:
+    """Dá o endereço da primeira palavra do armazenamento da FLASH.
+
+    Com várias memórias de instrução é o da primeira, a única gravada em
+    execução.
+    """
+    several = parts(platform)
+    if several:
+        return several[0].storage_origin
+    return flash_storage(base, size).origin
 
 
 def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
@@ -99,7 +111,7 @@ def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
         "ram_base": table[f"{ram}.base"],
         "ram_words": table[f"{ram}.words"],
     }
-    origin = flash_storage(table[f"{rom}.base"], table[f"{rom}.size"]).origin
+    origin = _rom_origin(platform, table[f"{rom}.base"], table[f"{rom}.size"])
     if origin:
         memory["rom_origin"] = origin
     for key in ("tohost", "fromhost", "launch"):
@@ -252,7 +264,9 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
     if xlen != DEFAULT_XLEN:
         config["isa"]["xlen"] = xlen
     # A RAM em lógica não é uma memória que a JTAG alcança.
-    if any(item.use == RAM for item in lut_memories(platform)):
+    in_logic = any(item.use == RAM for item in lut_memories(platform))
+    # Entre várias, `ram_segments` diz quais a JTAG não alcança.
+    if in_logic and not data_parts(platform):
         config["memory"]["ram_storage"] = LUT
     several = parts(platform)
     if several:

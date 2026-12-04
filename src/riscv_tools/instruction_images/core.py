@@ -1,11 +1,12 @@
 """Reparte a imagem do programa entre várias memórias de instrução.
 
 O programa é ligado no envelope das memórias e o seu `.mif` tem a
-palavra 0 no endereço 0 do mapa. Cada bloco do FPGA lê o seu arquivo no
+palavra 0 na origem do armazenamento (`memory.rom_origin`, 0 por
+padrão). Cada bloco do FPGA lê o seu arquivo no
 bitstream:
 
-- `init.mif`, o da primeira memória emulada, continua endereçado pelo
-  mapa, como o da FLASH única;
+- `init.mif`, o da primeira memória emulada, conta da origem, como o
+  da FLASH única;
 - `init_flash<posição>.mif`, o de cada emulada depois dela, começa na
   base dela.
 
@@ -50,7 +51,9 @@ def _mif(words: list[int], depth: int) -> str:
     return bin_to_image.mif_text(depth, content)
 
 
-def split(several: list[Part], words: list[int]) -> dict[str, str]:
+def split(
+    several: list[Part], words: list[int], origin: int = 0
+) -> dict[str, str]:
     """Reparte as palavras do programa pelos arquivos do bitstream.
 
     Parameters
@@ -58,7 +61,10 @@ def split(several: list[Part], words: list[int]) -> dict[str, str]:
     several : list of Part
         As memórias de instrução.
     words : list of int
-        O programa, palavra 0 no endereço 0 do mapa; vazio zera tudo.
+        O programa, palavra 0 em `origin`; vazio zera tudo.
+    origin : int, optional
+        O endereço da primeira palavra do programa (`rom_origin`),
+        da configuração; 0 por padrão.
 
     Returns
     -------
@@ -70,10 +76,12 @@ def split(several: list[Part], words: list[int]) -> dict[str, str]:
         if part.device is not None:
             continue
         depth = part.storage_bytes // _WORD
+        last = (part.end - origin) // _WORD
         if part.index == 0:
-            files[FIRST_IMAGE] = _mif(words[: part.end // _WORD], depth)
+            # A primeira conta da origem, que é a do próprio programa.
+            files[FIRST_IMAGE] = _mif(words[:last], depth)
         else:
-            own = words[part.base // _WORD : part.end // _WORD]
+            own = words[(part.base - origin) // _WORD : last]
             files[f"init_flash{part.index}.mif"] = _mif(own, depth)
     return files
 
@@ -100,7 +108,9 @@ def emulated_of(cfg: dict[str, Any]) -> list[Part]:
     ]
 
 
-def write(folder: Path, several: list[Part], mif_path: Path) -> None:
+def write(
+    folder: Path, several: list[Part], mif_path: Path, origin: int = 0
+) -> None:
     """Grava na pasta do projeto os arquivos de cada memória.
 
     Parameters
@@ -111,10 +121,12 @@ def write(folder: Path, several: list[Part], mif_path: Path) -> None:
         As memórias emuladas; vazia não grava nada.
     mif_path : Path
         O `.mif` do programa inteiro.
+    origin : int, optional
+        O endereço da primeira palavra do `.mif`.
     """
     if not several:
         return
-    for name, text in split(several, words_of(mif_path)).items():
+    for name, text in split(several, words_of(mif_path), origin).items():
         (folder / name).write_text(text, encoding="utf-8")
 
 

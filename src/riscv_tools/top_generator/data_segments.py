@@ -16,7 +16,7 @@ decodificadores têm `late_rdata` em todas as faixas e `late_outside`.
 from riscv_tools.memory_map import memory, sram_split
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.parts import Part, data_parts
-from riscv_tools.top_generator import backends
+from riscv_tools.top_generator import backends, lut
 from riscv_tools.top_generator.address import minus
 from riscv_tools.top_generator.segments import Block
 from riscv_tools.top_generator.spec import TopSpec
@@ -130,7 +130,7 @@ def _arbiter(spec: TopSpec, part: Part) -> Block:
     return Block(signals.rstrip().split("\n"), f"{lines}\n{body}")
 
 
-def _emulated(part: Part) -> Block:
+def _emulated(spec: TopSpec, part: Part) -> Block:
     """Escreve o chip de uma memória emulada sobre um bloco."""
     words = part.storage_bytes // 4
     bits = (words - 1).bit_length()
@@ -143,10 +143,13 @@ def _emulated(part: Part) -> Block:
         "latency": part.latency.get("first", 0),
     }
     signals = backends.template("data_chip_signals").format(**fields)
-    return Block(
-        signals.rstrip().split("\n"),
-        backends.template("data_emulated_body").format(**fields),
-    )
+    body = backends.template("data_emulated_body").format(**fields)
+    if part.storage == "lut":
+        style = lut.ram_style(spec.has_mlab)
+        label = f"dm{part.index}_store_inst"
+        found = fields | {"style": style}
+        body = lut.swap(body, label, "lut_data_store", **found)
+    return Block(signals.rstrip().split("\n"), body)
 
 
 def _sram_glue(spec: TopSpec, part: Part) -> Block:
@@ -221,7 +224,7 @@ def compose(spec: TopSpec, controller: Block) -> Block:
         elif part.kind == "sram":
             found.append(_sram_glue(spec, part))
         else:
-            found += [_arbiter(spec, part), _emulated(part)]
+            found += [_arbiter(spec, part), _emulated(spec, part)]
     return Block(
         [line for block in found for line in block.signals],
         "\n".join(block.body for block in found if block.body),

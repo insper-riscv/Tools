@@ -27,7 +27,11 @@ from typing import Any, cast
 from riscv_tools.board_clocks import PLL_INSTANCE
 from riscv_tools.board_inputs import InputError
 from riscv_tools.memory_map import sram_split
-from riscv_tools.memory_map.flash_storage import storage_of
+from riscv_tools.memory_map.flash_storage import (
+    FlashStorage,
+    flash_storage,
+    storage_of,
+)
 from riscv_tools.memory_map.parts import (
     Part,
     data_parts,
@@ -600,7 +604,10 @@ def _nor_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
 
 
 def _flash_backend(
-    spec: TopSpec, fields: dict[str, Any], latency: dict[str, Any]
+    spec: TopSpec,
+    fields: dict[str, Any],
+    latency: dict[str, Any],
+    sized: FlashStorage | None = None,
 ) -> tuple[list[str], str]:
     """Escreve o backend emulado da FLASH.
 
@@ -616,6 +623,8 @@ def _flash_backend(
         O `memory.rom` da plataforma.
     latency : dict of {str: Any}
         A latência da FLASH emulada.
+    sized : FlashStorage, optional
+        O armazenamento; sem ele, o da região da FLASH.
 
     Returns
     -------
@@ -623,7 +632,7 @@ def _flash_backend(
         Sinais e corpo.
     """
     updatable = flash_ctrl_index(spec) is not None
-    storage = storage_of(spec.platform)
+    storage = sized or storage_of(spec.platform)
     # As leituras chegam ao chip também pelo alias das caches, que só
     # guarda os bits baixos; os comandos chegam no endereço do mapa.
     chip = offsets.offset("fl_addr", "fl_chip_addr", storage.chip_offset)
@@ -722,7 +731,8 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
         return segments.Block(*_sram_code("sr", part.base - use.offset))
     if part.device is None:
         fields = cast(dict[str, Any], spec.platform["memory"]["rom"])
-        found = _flash_backend(spec, fields, part.latency)
+        sized = flash_storage(part.base, part.size)
+        found = _flash_backend(spec, fields, part.latency, sized)
         return segments.first_emulated(segments.Block(*found), part)
     maker = sdram_backend if part.device == "sdram" else _nor_backend
     signals, body = maker(spec, notes)

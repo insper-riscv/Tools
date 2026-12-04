@@ -102,6 +102,7 @@ def reconfigure_with_rom(
             target=cfg["quartus"]["rom_mif_target"],
             path=mif_path,
             emulated=tuple(instruction_images.emulated_of(cfg)),
+            origin=int(cfg.get("memory", {}).get("rom_origin") or 0),
         ),
     )
 

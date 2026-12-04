@@ -313,7 +313,8 @@ def _with_images(result: Generated, platform: Path) -> Generated:
     if several:
         source = platform.parent / instruction_images.FIRST_IMAGE
         words = instruction_images.words_of(source) if source.is_file() else []
-        images |= instruction_images.split(several, words)
+        origin = several[0].storage_origin
+        images |= instruction_images.split(several, words, origin)
     if not images:
         return result
     return replace(result, files={**result.files, **images})

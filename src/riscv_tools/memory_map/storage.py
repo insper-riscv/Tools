@@ -11,7 +11,8 @@ from typing import Any, cast
 
 from riscv_tools.memory_map.core import Mismatch, platform_list
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.flash_origin import flash_storage
+from riscv_tools.memory_map.parts import data_parts, parts
 
 LUT = "lut"
 # O que a memória faz, que decide como ela é construída em lógica:
@@ -53,8 +54,8 @@ def _entry(platform: dict[str, Any], key: str) -> dict[str, Any]:
 def lut_memories(platform: dict[str, Any]) -> list[LutMemory]:
     """Lista as memórias da plataforma que ficam em lógica.
 
-    A primeira de instruções é endereçada pelo endereço do mapa, então
-    ocupa até o fim dela; a de dados, o tamanho dela.
+    A primeira de instruções ocupa o armazenamento de uma FLASH
+    (`flash_storage`); a de dados, o tamanho dela.
 
     Parameters
     ----------
@@ -74,18 +75,31 @@ def lut_memories(platform: dict[str, Any]) -> list[LutMemory]:
         if several:
             size = several[0].storage_bytes
         else:
-            end = evaluate(regions[1]["base"]) + evaluate(regions[1]["size"])
-            size = _power_of_two(end)
+            base = evaluate(regions[1]["base"])
+            size = flash_storage(base, evaluate(regions[1]["size"])).size
         found.append(LutMemory(LOADED, size))
     found += [
         LutMemory(ROM, part.storage_bytes)
         for part in several[1:]
         if part.storage == LUT
     ]
-    if _entry(platform, "ram").get("storage") == LUT:
-        size = _power_of_two(evaluate(regions[2]["size"]))
-        found.append(LutMemory(RAM, size))
-    return found
+    return found + _data_memories(platform, regions)
+
+
+def _data_memories(
+    platform: dict[str, Any], regions: list[dict[str, Any]]
+) -> list[LutMemory]:
+    """Lista as memórias de dados em lógica, uma ou entre várias."""
+    listed = data_parts(platform)
+    if listed:
+        return [
+            LutMemory(RAM, part.storage_bytes)
+            for part in listed
+            if part.storage == LUT
+        ]
+    if _entry(platform, "ram").get("storage") != LUT:
+        return []
+    return [LutMemory(RAM, _power_of_two(evaluate(regions[2]["size"])))]
 
 
 def uses_lut(platform: dict[str, Any]) -> bool:

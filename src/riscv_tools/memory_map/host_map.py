@@ -6,7 +6,7 @@ A configuração derivada de uma plataforma ganha, quando precisa:
   dividida: cada memória, a faixa dela e o caminho até ela. A SDRAM e a
   SRAM são alcançadas pela porta de depuração, cada uma no seu índice de
   instância, e a emulada é uma instância do editor de memória, pelo
-  nome;
+  nome; a emulada em lógica (`storage: lut`) não tem caminho;
 - `sram_code`, com instruções na SRAM: a faixa delas no mapa e o byte do
   chip onde começam, por onde o programa é gravado.
 """
@@ -43,6 +43,9 @@ def _data_segment(platform: dict[str, Any], part: Part) -> dict[str, Any]:
             "instance": SRAM_INSTANCE,
             "chip_word": offset // 4,
         }
+    if part.storage == "lut":
+        # A memória em lógica não tem instância no editor.
+        return entry | {"backend": "lut"}
     return entry | {
         "backend": "ismce",
         "name": EMULATED_NAME.format(index=part.index),

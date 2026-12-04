@@ -1,5 +1,6 @@
 """Clear every word of a RAM instance over JTAG."""
 
+import sys
 import tempfile
 from pathlib import Path
 
@@ -59,6 +60,14 @@ def zero_ram(
     """
     if isinstance(ram_mem_instance, ram_target.SegmentedRam):
         for part in ram_mem_instance.parts:
+            if part.target is None:
+                # A memória em lógica só zera ao programar o FPGA.
+                print(
+                    f"ram zero: the memory at word {part.first:#x} is kept "
+                    "in logic (storage: lut) and was not zeroed",
+                    file=sys.stderr,
+                )
+                continue
             zero_ram(link, part.target, part.words)
         return
     if isinstance(ram_mem_instance, ram_target.SdramDebugRam):

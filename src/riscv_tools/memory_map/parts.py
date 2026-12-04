@@ -13,6 +13,7 @@ from typing import Any, cast
 
 from riscv_tools.memory_map.direct import DIRECT_TYPE, window_end
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.flash_origin import flash_storage
 from riscv_tools.memory_map.segments import SEGMENTS_KEY
 
 # Menos memórias que isto é o caminho de uma só.
@@ -92,19 +93,42 @@ class Part:
         return self.kind == DIRECT_TYPE
 
     @property
+    def _first_on_bus_blocks(self) -> bool:
+        """Diz se é a 1a de instruções, em blocos no barramento."""
+        return not (self.index or self.data or self.direct)
+
+    @property
+    def storage_origin(self) -> int:
+        """Dá o endereço que a primeira palavra do armazenamento tem.
+
+        Returns
+        -------
+        int
+            A origem de `flash_storage` na primeira memória de
+            instruções, de onde o `.mif` do programa também conta; 0 nas
+            demais e na memória dentro do núcleo.
+        """
+        if not self._first_on_bus_blocks:
+            return 0
+        return flash_storage(self.base, self.size).origin
+
+    @property
     def storage_bytes(self) -> int:
         """Dá os bytes de bloco da FPGA de uma memória emulada.
 
-        A primeira memória de instruções é endereçada pelo endereço do
-        mapa, como a FLASH única, e as demais, e todas as de dados,
-        pelo deslocamento dentro delas.
+        A primeira memória de instruções é dimensionada como a FLASH
+        única (`flash_storage`), a que fica dentro do núcleo vai do
+        endereço 0 ao fim dela, e as demais, e todas as de dados, são
+        endereçadas pelo deslocamento dentro delas.
 
         Returns
         -------
         int
             A menor potência de dois que cobre o que se endereça.
         """
-        needed = self.size if self.index or self.data else self.end
+        if self._first_on_bus_blocks:
+            return flash_storage(self.base, self.size).size
+        needed = self.end if self.direct else self.size
         return 1 << (needed - 1).bit_length()
 
 

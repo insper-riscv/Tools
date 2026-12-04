@@ -215,11 +215,14 @@ class MifInit:
     emulated : tuple of Part, optional
         The emulated memories among several instruction memories: the
         program is split into one file for each, beside `target`.
+    origin : int, optional
+        The address of word 0 of `path` (memory.rom_origin).
     """
 
     target: str
     path: Path
     emulated: tuple[Part, ...] = ()
+    origin: int = 0
 
 
 def full_reconfigure(
@@ -264,7 +267,7 @@ def full_reconfigure(
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(init.path, target)
             instruction_images.write(
-                target.parent, list(init.emulated), init.path
+                target.parent, list(init.emulated), init.path, init.origin
             )
 
     for stale in project.stale_cache_dirs:

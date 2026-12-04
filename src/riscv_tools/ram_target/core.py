@@ -50,13 +50,14 @@ class RamPart:
         Word offset from the RAM base where the memory starts.
     words : int
         Its words.
-    target : int or SdramDebugRam
-        How it is reached.
+    target : int, SdramDebugRam or None
+        How it is reached; None for a memory kept in logic, which
+        JTAG does not reach.
     """
 
     first: int
     words: int
-    target: int | SdramDebugRam
+    target: int | SdramDebugRam | None
 
 
 @dataclass(frozen=True)
@@ -131,10 +132,38 @@ def spans(
         raise ValueError(f"word {word_offset:#x} is outside the RAM")
 
 
+def reachable(part: RamPart) -> int | SdramDebugRam:
+    """Give how the host reaches one memory of a SegmentedRam.
+
+    Parameters
+    ----------
+    part : RamPart
+        The memory.
+
+    Returns
+    -------
+    int or SdramDebugRam
+        Its target.
+
+    Raises
+    ------
+    ValueError
+        The memory is kept in logic (memory.data storage: lut).
+    """
+    if part.target is None:
+        raise ValueError(
+            f"the data memory at word {part.first:#x} of the RAM is kept in "
+            "logic (storage: lut) and JTAG cannot reach it"
+        )
+    return part.target
+
+
 def _segment(cfg: dict[str, Any], link: JtagLink | None, raw: Any) -> RamPart:
     """Read one entry of memory.ram_segments."""
     first = (int(raw["base"]) - int(cfg["memory"]["ram_base"])) // _WORD
     words = int(raw["size"]) // _WORD
+    if raw["backend"] == "lut":
+        return RamPart(first, words, None)
     if raw["backend"] == "sdram_debug":
         chip = SdramDebugRam(int(raw["chip_word"]), int(raw["instance"]))
         return RamPart(first, words, chip)
@@ -236,7 +265,7 @@ def read_words(
     if isinstance(target, SegmentedRam):
         found: list[int] = []
         for part, first, count in spans(target, word_offset, word_count):
-            found += read_words(link, part.target, first, count)
+            found += read_words(link, reachable(part), first, count)
         return found
     if isinstance(target, SdramDebugRam):
         return sdram_debug.read_words(
@@ -269,7 +298,7 @@ def write_word(
     """
     if isinstance(target, SegmentedRam):
         for part, first, _ in spans(target, word_offset, 1):
-            write_word(link, part.target, first, value)
+            write_word(link, reachable(part), first, value)
     elif isinstance(target, SdramDebugRam):
         sdram_debug.write_word(
             debug_link(link, target), target.chip_words + word_offset, value
@@ -321,7 +350,9 @@ def write_words(
     if isinstance(target, SegmentedRam):
         done = 0
         for part, first, count in spans(target, word_offset, len(words)):
-            write_words(link, part.target, first, words[done : done + count])
+            write_words(
+                link, reachable(part), first, words[done : done + count]
+            )
             done += count
     elif isinstance(target, SdramDebugRam):
         sdram_debug.load_words(

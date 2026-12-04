@@ -371,6 +371,7 @@ def cmd_program(args: argparse.Namespace) -> None:
                 target=quartus["rom_mif_target"],
                 path=Path(args.mif),
                 emulated=tuple(instruction_images.emulated_of(cfg)),
+                origin=int(cfg.get("memory", {}).get("rom_origin") or 0),
             )
             if args.mif
             else None

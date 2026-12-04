@@ -36,7 +36,9 @@ def available(context: Context, side: str) -> list[str]:
     """Lista os tipos que a placa nova oferece a um lado."""
     found = ["emulated", "onchip"]
     wanted = (
-        ("flash", "sdram") if side == "instructions" else ("sdram", "sram")
+        ("flash", "sdram", "sram")
+        if side == "instructions"
+        else ("sdram", "sram")
     )
     return found + [
         kind for kind in wanted if CHIP_OF[kind] in context.board.memories

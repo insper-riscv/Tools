@@ -120,11 +120,16 @@ def _memory_bytes(
     regions = platform_list(platform, "regions")
     memory = cast(dict[str, Any], platform.get("memory") or {})
     words = [evaluate(regions[0]["size"])] if regions else []
-    # Entre várias memórias de um lado, cada emulada tem o seu bloco, e
-    # os de dados têm palavras de 32 bits.
-    emulated = [p.storage_bytes for p in parts(platform) if _emulated_part(p)]
+    # Entre várias memórias de um lado, cada uma em blocos tem o seu.
+    # As de dados e a de dentro do núcleo têm palavras de 32 bits.
+    several = parts(platform)
+    emulated = [
+        p.storage_bytes for p in several if _emulated_part(p) and not p.direct
+    ]
     words += [
-        p.storage_bytes for p in data_parts(platform) if _emulated_part(p)
+        p.storage_bytes
+        for p in several + data_parts(platform)
+        if _emulated_part(p) and (p.direct or p.data)
     ]
     for region in _single(platform, regions[1:]):
         kind = _side_of(region)

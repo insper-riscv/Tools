@@ -178,6 +178,7 @@ def write_rom_configured(
         mif_path = remaining
     if "rom_first_end" in memory:
         end = int(memory["rom_first_end"])
+        end -= int(memory.get("rom_origin") or 0)
         mif_path = instruction_images.first_only(mif_path, end)
     if method == NOR_PROGRAM:
         return write_nor(link, cfg, mif_path, root or Path())
@@ -320,7 +321,8 @@ def _write_sram_code(
         The merged project config; `memory.sram_code` gives where the
         instructions in the SRAM are.
     mif_path : Path
-        The `.mif` of the FLASH, word 0 at the address 0 of the SoC.
+        The `.mif` of the FLASH, word 0 at `memory.rom_origin` (0 by
+        default).
 
     Returns
     -------
@@ -341,6 +343,9 @@ def _write_sram_code(
         "FLASH", int(code["base"]), int(code["size"]), int(code["offset"])
     )
     words = mif_words(mif_path)
+    # Daqui em diante as palavras contam do endereço 0 do SoC.
+    lead = int(memory.get("rom_origin") or 0) // 4
+    words = [0] * lead + words
     low, high = window.base // 4, window.end // 4
     alone = window.base == int(memory.get("rom_base", window.base))
     if alone and any(words[high:]):
@@ -349,7 +354,9 @@ def _write_sram_code(
         _load_window(
             replace(link, sdram_instance=int(code["instance"])),
             # O cabeçalho de banco só existe na primeira memória.
-            cfg if alone else {},
+            cfg | {"memory": memory | {"rom_origin": 0}}
+            if alone
+            else {"memory": {}},
             window,
             words[:high],
         )
@@ -357,6 +364,6 @@ def _write_sram_code(
         return None
     rest = words[:low] + [0] * len(words[low:high]) + words[high:]
     copy = mif_path.with_name(f"{mif_path.stem}.nosram.mif")
-    lines = [f"    {i:04X} : {w:08X};" for i, w in enumerate(rest)]
-    copy.write_text(mif_text(len(rest), lines), "utf-8")
+    lines = [f"    {i:04X} : {w:08X};" for i, w in enumerate(rest[lead:])]
+    copy.write_text(mif_text(len(rest) - lead, lines), "utf-8")
     return copy

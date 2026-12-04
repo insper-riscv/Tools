@@ -141,12 +141,12 @@ def test_the_first_memory_in_logic_needs_mlab(tmp_path: Path) -> None:
 
 
 def test_the_memories_in_logic_are_listed(tmp_path: Path) -> None:
-    """A primeira ocupa até o fim dela no mapa."""
+    """Cada uma ocupa o armazenamento dela."""
     path = written(tmp_path, "de0-cv", lut_pair(), data_of(storage="lut"))
     check_equal(
         lut_memories(load_platform(path)),
         [
-            LutMemory("loaded", 8 * KIB),
+            LutMemory("loaded", 4 * KIB),
             LutMemory("rom", 4 * KIB),
             LutMemory("ram", 4 * KIB),
         ],
@@ -154,14 +154,14 @@ def test_the_memories_in_logic_are_listed(tmp_path: Path) -> None:
 
 
 def test_more_mlab_than_the_board_has_is_refused(tmp_path: Path) -> None:
-    """Duas memórias com escrita de 8 KiB passam dos blocos MLAB."""
+    """A memória com escrita de 4 KiB e a de 16 KiB passam dos MLAB."""
     path = written(
         tmp_path,
         "de0-cv",
         [first("4K", storage="lut")],
-        data_of("8K", storage="lut"),
+        data_of("16K", storage="lut"),
     )
-    check_in("needs 512 MLAB blocks above the 425", findings(path))
+    check_in("MLAB blocks above the 425", findings(path))
 
 
 def test_a_lut_memory_takes_logic_and_no_block() -> None:
