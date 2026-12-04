@@ -77,12 +77,13 @@ def _modules(old: Path, new: Path) -> list[Pending]:
     return found
 
 
-def _extra(old: Path, platform: Path) -> list[str]:
+def _extra(old: Path, platform: Path, carried: list[Path]) -> list[str]:
     """Lista os arquivos que a pessoa pôs no espaço de trabalho."""
     found = [
         entry.name
         for entry in sorted(old.iterdir())
         if entry.name not in _EXPECTED
+        and not any(folder.parts[0] == entry.name for folder in carried)
     ]
     source = old / "src"
     found += [
@@ -104,7 +105,11 @@ def _components(old: Path, own: tuple[str, ...]) -> list[str]:
 
 
 def reports(
-    old: Path, new: Path, platform: Path, own: tuple[str, ...]
+    old: Path,
+    new: Path,
+    platform: Path,
+    own: tuple[str, ...],
+    carried: list[Path],
 ) -> list[Pending]:
     """Relata o que do espaço de trabalho original não foi levado.
 
@@ -118,6 +123,8 @@ def reports(
         A pasta da plataforma original, a partir do espaço de trabalho.
     own : tuple of str
         Os componentes de `paths.yaml` da plataforma original.
+    carried : list of Path
+        As pastas que a migração já levou.
 
     Returns
     -------
@@ -125,7 +132,7 @@ def reports(
         O que a pessoa precisa saber.
     """
     found = _modules(old, new)
-    extra = _extra(old, platform)
+    extra = _extra(old, platform, carried)
     if extra:
         found.append(
             _note(

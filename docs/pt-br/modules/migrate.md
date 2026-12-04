@@ -26,6 +26,7 @@ As regras vêm do `board.yaml` das duas placas e dos padrões da placa nova na b
 | :--- | :--- |
 | Núcleo e extensões | Vão como estão |
 | Aplicações | `software/<linguagem>` e o `rv32.toml` da raiz, sem as saídas de compilação; o `project.config` passa a apontar a plataforma nova |
+| Programas | A pasta `tests/` do espaço de trabalho e as que `paths.c_dir` e `paths.asm_dir` nomearem; um arquivo que o projeto novo já tem com outro conteúdo é mantido, e o do original fica ao lado com o sufixo `.original` |
 | Arquivos da pessoa | Os da pasta do projeto e os postos na pasta da plataforma |
 | `config.yaml` | O que o `new-project` escreveria na placa nova, mais o que a pessoa mudou |
 | Memórias | O mesmo tipo e tamanho quando a placa tem o chip e ele comporta |
@@ -50,6 +51,7 @@ O que não pode ser levado vira uma pendência. A plataforma nova recebe um valo
 | `video_mode`, `video_missing`, `video_bits`, `video_framebuffer`, `io_missing` | O vídeo ou um papel de E/S não vale na placa |
 | `app_config`, `app_cable`, `app_drivers` | Uma aplicação precisa de conferência |
 | `config_custom`, `config_board`, `boot_memory`, `platform_files` | Um arquivo mudado pela pessoa |
+| `program_conflict` | Um programa do original difere de um arquivo que o projeto novo já tem |
 | `modules_changed`, `base_version`, `workspace_files`, `components`, `top` | O que do espaço de trabalho original não vai |
 | `check` | Um erro da conferência que a migração não sabe resolver |
 
@@ -71,7 +73,7 @@ O `platform apply` resolve uma pendência quando o pedido a cita em `resolve` ou
 
 | Teste | O que verifica |
 | :--- | :--- |
-| `tests/test_migrate.py` | O original intacto, as pendências de memória, periférico, console e vídeo, os arquivos levados, o `--dry-run`, as recusas, o `apply` das pendências e o bloqueio da geração |
+| `tests/test_migrate.py` | O original intacto, as pendências de memória, periférico, console e vídeo, os arquivos levados, o `--dry-run`, as recusas, o `apply` das pendências, o bloqueio da geração e os programas levados |
 
 ---
 

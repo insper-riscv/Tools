@@ -26,6 +26,7 @@ The rules come from the `board.yaml` of both boards and from the defaults of the
 | :--- | :--- |
 | Core and extensions | Carried as they are |
 | Applications | `software/<language>` and the `rv32.toml` of the root, without the build outputs; `project.config` is pointed at the new platform |
+| Programs | The `tests/` folder of the workspace and the ones `paths.c_dir` and `paths.asm_dir` name; a file the new project already has with another content is kept, and the original one stays beside it with the suffix `.original` |
 | Files of the person | The ones of the project folder and the ones put in the platform folder |
 | `config.yaml` | What `new-project` would write on the new board, plus what the person changed |
 | Memories | Same type and size when the board has the chip and it holds them |
@@ -50,6 +51,7 @@ What cannot be carried becomes a pending item. The new platform gets a value the
 | `video_mode`, `video_missing`, `video_bits`, `video_framebuffer`, `io_missing` | The video or an I/O role does not hold on the board |
 | `app_config`, `app_cable`, `app_drivers` | An application needs a check |
 | `config_custom`, `config_board`, `boot_memory`, `platform_files` | A file the person changed |
+| `program_conflict` | A program of the original differs from a file the new project already has |
 | `modules_changed`, `base_version`, `workspace_files`, `components`, `top` | What of the original workspace is not carried |
 | `check` | An error of the check the migration cannot settle |
 
@@ -71,7 +73,7 @@ The pending items live in `migration.yaml`, beside `platform.yaml`. While one of
 
 | Test | What it checks |
 | :--- | :--- |
-| `tests/test_migrate.py` | The untouched original, the items of memory, peripheral, console and video, the carried files, `--dry-run`, the refusals, the `apply` of the items and the blocked generation |
+| `tests/test_migrate.py` | The untouched original, the items of memory, peripheral, console and video, the carried files, `--dry-run`, the refusals, the `apply` of the items, the blocked generation and the carried programs |
 
 ---
 

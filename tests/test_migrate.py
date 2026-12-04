@@ -8,11 +8,13 @@ from typing import Any, cast
 import pytest
 import yaml
 from migrate_support import (
+    FOLDER,
     PLATFORM,
     base_of,
     project_of,
     snapshot,
 )
+from new_project_support import write
 from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools import cli
@@ -26,6 +28,7 @@ from riscv_tools.memory_map import load_platform
 from riscv_tools.migrate import build as migrate_build
 from riscv_tools.migrate import origin, pending
 from riscv_tools.migrate.command import MigrateRequest, migrate
+from riscv_tools.migrate.programs import carry_programs, program_folders
 
 
 def _passes(platform: Path, root: Path) -> Checked:
@@ -341,3 +344,51 @@ def test_the_command_needs_a_board_and_a_folder(
     check_equal(left.value.code, 1)
     found = json.loads(capsys.readouterr().out)
     check_equal(found["error"]["code"], "invalid_request")
+
+
+def test_the_programs_go_along(tmp_path: Path) -> None:
+    """A pasta `tests/` e a que o `config.yaml` nomeia vão."""
+    request = _request(tmp_path, "de0-cv")
+    old = request.source / "hardware"
+    files = {
+        "tests/c/ola/src.c": "int main(void) { return 0; }\n",
+        "tests/asm/soma/src.S": "nop\n",
+        "meus/prog/src.c": "int main(void) { return 1; }\n",
+        "notas/x.txt": "fora\n",
+    }
+    for name, text in files.items():
+        write(old / name, text)
+    config = old / FOLDER / "config.yaml"
+    config.write_text(
+        "paths:\n  c_dir: meus\n  asm_dir: ../fora\n  sources: []\n"
+    )
+    before = snapshot(request.source)
+    reply = migrate(request)
+    new = Path(reply.data["workspace"])
+    for name in ("tests/c/ola/src.c", "tests/asm/soma/src.S"):
+        check_equal((new / name).read_bytes(), (old / name).read_bytes())
+    check((new / "meus/prog/src.c").is_file())
+    check_false((new / "notas").exists())
+    items = _items(reply)
+    check_not_in("program_conflict", items)
+    check_not_in("tests", items["workspace_files"]["message"].split())
+    check_in("notas", items["workspace_files"]["message"])
+    check_equal(snapshot(request.source), before)
+
+
+def test_a_program_in_conflict_is_not_overwritten(tmp_path: Path) -> None:
+    """O arquivo do projeto novo fica, e o do original ao lado."""
+    old, new = tmp_path / "old", tmp_path / "new"
+    write(old / "tests/c/ola/src.c", "meu\n")
+    write(old / "tests/c/igual/src.c", "igual\n")
+    write(new / "tests/c/ola/src.c", "novo\n")
+    write(new / "tests/c/igual/src.c", "igual\n")
+    folders = program_folders(old, old / "config.yaml")
+    found = carry_programs(old, new, folders)
+    check_equal([item.code for item in found], ["program_conflict"])
+    check_in("tests/c/ola/src.c", found[0].message)
+    check_not_in("igual", found[0].message)
+    check_equal((new / "tests/c/ola/src.c").read_text(), "novo\n")
+    beside = new / "tests/c/ola/src.c.original"
+    check_equal(beside.read_text(), "meu\n")
+    check_false((new / "tests/c/igual/src.c.original").exists())

@@ -21,6 +21,7 @@ from riscv_tools.migrate.files import (
 )
 from riscv_tools.migrate.origin import Origin
 from riscv_tools.migrate.pending import Ledger, Pending, keep, write
+from riscv_tools.migrate.programs import carry_programs, program_folders
 from riscv_tools.migrate.repair import settle
 from riscv_tools.migrate.workspace import reports
 from riscv_tools.new_project.build import SOC
@@ -288,16 +289,22 @@ class Build:
     def files(self) -> list[Pending]:
         """Leva tudo o que não é a plataforma e relata o que ficou."""
         old = self.old_layout
+        programs = program_folders(
+            self.origin.workspace,
+            self.origin.workspace / self.origin.folder / CONFIG_FILE,
+        )
         return [
             *self._config(),
             *self._boot_memory(),
             *self._platform_files(),
             *self._project_files(),
+            *carry_programs(self.origin.workspace, self.workspace, programs),
             *reports(
                 self.origin.workspace,
                 self.workspace,
                 self.origin.folder,
                 (old.map_component, old.board_component),
+                programs,
             ),
         ]
 
