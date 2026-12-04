@@ -3,9 +3,14 @@
 import argparse
 import subprocess
 import sys
+from functools import partial
 from pathlib import Path
 
 from riscv_tools import memory_map, project
+from riscv_tools.app_api import base as app_base
+from riscv_tools.app_api import envelope
+from riscv_tools.app_api.envelope import ApiError, Reply
+from riscv_tools.migrate.command import MigrateRequest, migrate
 
 
 def _find(args: argparse.Namespace) -> tuple[Path, project.Manifest]:
@@ -109,6 +114,39 @@ def _doctor(folder: Path, manifest: project.Manifest) -> None:
         sys.exit(1)
 
 
+def _migrate(args: argparse.Namespace) -> Reply:
+    """Run `project migrate` from the command line.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments: uses args.dir, args.migrate_board,
+        args.to, args.base and args.dry_run.
+
+    Returns
+    -------
+    Reply
+        The new project and what is pending.
+
+    Raises
+    ------
+    ApiError
+        If an option is missing or the migration is refused.
+    """
+    if not args.migrate_board or not args.to:
+        raise ApiError("invalid_request", "migrate needs --board and --to")
+    base = Path(args.base) if args.base else app_base.default_base()
+    return migrate(
+        MigrateRequest(
+            Path(args.dir),
+            args.migrate_board,
+            Path(args.to),
+            base,
+            args.dry_run,
+        )
+    )
+
+
 def cmd_project(args: argparse.Namespace) -> None:
     """Implement `riscv-tools project`.
 
@@ -117,19 +155,23 @@ def cmd_project(args: argparse.Namespace) -> None:
     board, `flash` programs the board with an image while holding the
     lock of the board, `doctor` checks the files, the Quartus tools
     and the JTAG cable, and `help` prints how to compile and run a
-    program. Doesn't touch args.config.
+    program. `migrate` answers a JSON document: it makes the project
+    of another board in a new folder and never writes the original.
+    Doesn't touch args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
         Parsed CLI arguments: uses args.action, args.target, args.dir,
-        args.stop_after and args.lang.
+        args.stop_after, args.lang and the ones of `migrate`.
 
     Returns
     -------
     None
         Exits the process with the status of the command that failed.
     """
+    if args.action == "migrate":
+        envelope.run("project.migrate", partial(_migrate, args))
     folder, manifest = _find(args)
     repo = manifest.repo_path(folder)
     if args.action == "doctor":

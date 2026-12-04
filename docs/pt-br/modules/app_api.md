@@ -25,6 +25,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 | `platform show --platform ARQUIVO` | O documento da plataforma, a revisão e o que ela resolve |
 | `platform check --platform ARQUIVO` | Mapa, regras da placa e topo gerado em memória |
 | `platform apply --platform ARQUIVO --changes ARQUIVO [--dry-run] [--generate]` | Muda a plataforma mantendo os comentários |
+| `project migrate --dir PASTA --board PLACA --to PASTA [--base DIR] [--dry-run]` | Cria o projeto de outra placa a partir de um e lista as pendências ([migrate.md](migrate.md)) |
 | `asic generate\|check --platform ARQUIVO` | Os arquivos e a conferência da netlist de uma plataforma ASIC ([asic.md](asic.md)) |
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
@@ -57,7 +58,7 @@ Um campo desconhecido é recusado, e `null` vale como ausente.
 
 ## 3. `platform apply`
 
-O pedido tem `schema_version`, `changes`, e opcionalmente `revision` e `derive`.
+O pedido tem `schema_version`, `changes`, e opcionalmente `revision`, `derive` e `resolve` (os `id` das pendências de uma migração que o pedido dá por resolvidas). A resposta traz em `pending` as que continuam abertas, `platform show` as devolve em `migration` e `platform check` as repete em `problems` com o código `migration` ([migrate.md](migrate.md)). O `describe` lista em `features` o que há além do contrato inicial (`project.migrate`).
 
 | Operação | Efeito |
 | :--- | :--- |
@@ -74,7 +75,7 @@ Com `derive`, o que decorre das mudanças é atualizado, salvo o que o próprio 
 | Base ou tamanho da RAM | As palavras `reserved` |
 | Base ou tamanho da FLASH | `boot.entry` e as bancas, quando a plataforma as tem |
 | Bancas ligadas ou desligadas | O que a seção 3.1 lista |
-| Tipo da RAM | O relógio `mem` e a base do `config.yaml` |
+| Tipo da RAM | O relógio `mem` (que fica enquanto uma memória usa um chip) e a base do `config.yaml` |
 | CLINT, PLIC, UART, CSRs ou console | As extensões de interrupção e a seção `interrupts` |
 | Vídeo entra ou sai | `io.video` |
 | Console | O `stdio.c` do `config.yaml` |

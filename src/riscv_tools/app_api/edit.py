@@ -10,13 +10,14 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import memory_map
-from riscv_tools.app_api import project_files, yaml_doc
+from riscv_tools.app_api import migration, project_files, yaml_doc
 from riscv_tools.app_api.auto_base import AUTO, free_base
 from riscv_tools.app_api.bank_choice import has_banks, place_banks
 from riscv_tools.app_api.derive import Derivation, derive
 from riscv_tools.app_api.envelope import ApiError, Problem, Reply
 from riscv_tools.app_api.problems import Checked, check_platform, problem
 from riscv_tools.memory_map.core import peripheral_list
+from riscv_tools.migrate import pending
 from riscv_tools.new_project.build import (
     Created,
     generation_steps,
@@ -110,12 +111,14 @@ def show(root: Path, relative: str) -> Reply:
     Returns
     -------
     Reply
-        The document, its revision and what it resolves to.
+        The document, its revision, what it resolves to and, for a
+        migrated project, what is still pending.
     """
     path = platform_file(root, relative)
     text = path.read_text(encoding="utf-8")
     document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(text)))
     resolved = _resolved(path)
+    ledger = migration.ledger_of(path)
     return Reply(
         {
             "platform": relative,
@@ -125,6 +128,7 @@ def show(root: Path, relative: str) -> Reply:
             "profile": resolved.pop("profile"),
             "document": document,
             "resolved": resolved,
+            "migration": None if ledger is None else ledger.as_json(),
         }
     )
 
@@ -161,9 +165,15 @@ def check(root: Path, relative: str) -> Reply:
     path = platform_file(root, relative)
     text = path.read_text(encoding="utf-8")
     found = check_platform(path, root)
-    problems = [*found.problems, *_stale(root, path, found)]
+    ledger = migration.ledger_of(path)
+    problems = [
+        *found.problems,
+        *_stale(root, path, found),
+        *migration.problems(ledger),
+    ]
+    passed = found.passed and not migration.blocked(ledger)
     return Reply(
-        {"revision": revision(text), "passed": found.passed}, tuple(problems)
+        {"revision": revision(text), "passed": passed}, tuple(problems)
     )
 
 
@@ -183,6 +193,8 @@ class ApplyRequest:
         Do everything but write.
     generate : bool
         Run the generation after writing.
+    resolve : tuple of str
+        Pending items of a migration the request settles.
     """
 
     changes: tuple[yaml_doc.Change, ...]
@@ -190,6 +202,7 @@ class ApplyRequest:
     derive: bool = True
     dry_run: bool = False
     generate: bool = False
+    resolve: tuple[str, ...] = ()
 
 
 def _with_address(document: Any, change: yaml_doc.Change) -> yaml_doc.Change:
@@ -280,6 +293,36 @@ def _generate(root: Path, relative: str, board: str | None) -> None:
         raise ApiError("generation_failed", str(error)) from error
 
 
+def _settle(
+    root: Path,
+    relative: str,
+    request: ApplyRequest,
+    ledger: pending.Ledger | None,
+) -> tuple[list[str], list[Problem]]:
+    """Record what is still pending and generate when nothing blocks.
+
+    Returns
+    -------
+    tuple of (list of str, list of Problem)
+        The pending file, when written, and why the generation waits.
+    """
+    path = platform_file(root, relative)
+    written: list[str] = []
+    if ledger is not None:
+        file = pending.write(path, ledger).resolve()
+        written.append(file.relative_to(root.resolve()).as_posix())
+    if not request.generate:
+        return written, []
+    if migration.blocked(ledger):
+        message = "the hardware waits for the pending items of the migration"
+        return written, [Problem("warning", message, migration.CODE)]
+    document = yaml_doc.to_json(
+        yaml_doc.load(path.read_text(encoding="utf-8"))
+    )
+    _generate(root, relative, _board_of(cast("dict[str, Any]", document)))
+    return written, []
+
+
 def apply(root: Path, relative: str, request: ApplyRequest) -> Reply:
     """Change a platform file, keeping its comments.
 
@@ -309,16 +352,19 @@ def apply(root: Path, relative: str, request: ApplyRequest) -> Reply:
     if request.revision not in (None, revision(text)):
         raise ApiError("stale_revision", f"{relative} changed; read it again")
     new, derived = _changed(root, text, request)
+    changed = [change.path for change in request.changes]
+    ledger = migration.after(path, request.resolve, changed)
     with _candidate(path, new) as candidate:
         found = check_platform(candidate, root)
     if not found.passed:
         raise ApiError("check_failed", "the result has errors", found.problems)
     document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(new)))
     written: list[str] = []
+    waiting: list[Problem] = []
     if not request.dry_run:
         written = _write(root, path, new, found)
-    if request.generate and written:
-        _generate(root, relative, _board_of(document))
+        recorded, waiting = _settle(root, relative, request, ledger)
+        written += recorded
     return Reply(
         {
             "applied": not request.dry_run,
@@ -326,6 +372,7 @@ def apply(root: Path, relative: str, request: ApplyRequest) -> Reply:
             "document": document,
             "derived": derived,
             "files": written,
+            "pending": migration.items(ledger),
         },
-        found.problems,
+        (*found.problems, *waiting),
     )

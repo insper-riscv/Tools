@@ -36,24 +36,22 @@ class Offer:
     signals: tuple[str, ...] = ()
 
 
-def _pin_fields(entry: PeripheralDefault, bus: BusInstance) -> dict[str, Any]:
-    """Give the fields of a bus block that follow from its pins.
+def board_fields(role: str, bus: BusInstance) -> dict[str, Any]:
+    """Give the fields of a bus block that the board decides.
 
     Parameters
     ----------
-    entry : PeripheralDefault
-        The block of the target.
+    role : str
+        The role of `buses`.
     bus : BusInstance
         The pins of the copy of the role.
 
     Returns
     -------
     dict of {str: Any}
-        The extra fields.
+        The fields that follow from the pins.
     """
-    role = entry.bus
     fixed: dict[str, dict[str, Any]] = {
-        "ps2": {"device": "mouse" if entry.copy else "keyboard"},
         "adc": {"chip": bus.chip},
         "adxl345": {"three_wire": bus.signal("miso") is None},
     }
@@ -64,6 +62,13 @@ def _pin_fields(entry: PeripheralDefault, bus: BusInstance) -> dict[str, Any]:
     if role == "serial" and bus.signal("cts") is not None:
         return {"has_flow_control": True}
     return {}
+
+
+def _pin_fields(entry: PeripheralDefault, bus: BusInstance) -> dict[str, Any]:
+    """Give the extra fields of a block of a role of `buses`."""
+    if entry.bus == "ps2":
+        return {"device": "mouse" if entry.copy else "keyboard"}
+    return board_fields(entry.bus, bus)
 
 
 def _on_bus(entry: PeripheralDefault, board: Board) -> Offer | None:
