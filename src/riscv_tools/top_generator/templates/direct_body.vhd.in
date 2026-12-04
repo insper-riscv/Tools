@@ -1,0 +1,35 @@
+	-- Bloco da memória dentro do núcleo, endereçado pelo mapa: a porta A é a busca e a porta B é a leitura de dado,
+	-- que o carregador da JTAG toma com o núcleo parado. O conteúdo inicial é o do init.mif, gravado no bitstream.
+	st_address_b <= ld_address_b when {halt} = '1' else rom_addr2(log2_exact({size}) - 3 downto 0);
+	st_rden_b <= ld_rden_b when {halt} = '1' else rom_rden2;
+	st_wren_b <= ld_wren_b when {halt} = '1' else '0';
+
+	direct_store_inst : entity work.flash
+		generic map (size_bytes => {size})
+		port map (
+			i_clk_a => clk_fetch,
+			i_address_a => if_addr(log2_exact({size}) - 3 downto 0),
+			i_rden_a => if_rden, o_q_a => {fetched},
+			i_clk_b => clk_core, i_address_b => st_address_b,
+			i_rden_b => st_rden_b, i_wren_b => st_wren_b, i_data_b => ld_data_b, o_q_b => rom_data2
+		);
+
+	flash_loader_inst : entity work.flash_loader
+		generic map (addr_width => log2_exact({size}) - 2)
+		port map (
+			i_clk => clk_core, i_rst => not pll_locked,
+			i_cmd_tog => flash_cmd_tog, o_done_tog => flash_done_tog,
+			i_op => flash_op, i_addr => flash_cmd_addr, i_data => flash_cmd_data,
+			o_rsp_addr => flash_rsp_addr, o_rsp_data => flash_rsp_data, o_rsp_status => flash_rsp_status,
+			o_halt => {halt},
+			i_mem_address => (others => '0'), i_mem_rden => '0',
+			o_address_b => ld_address_b, o_rden_b => ld_rden_b, o_wren_b => ld_wren_b,
+			o_data_b => ld_data_b, i_q_b => rom_data2
+		);
+
+	flash_jtag_inst : entity work.flash_jtag_shell
+		port map (
+			o_cmd_tog => flash_cmd_tog, o_op => flash_op, o_addr => flash_cmd_addr, o_data => flash_cmd_data,
+			i_done_tog => flash_done_tog, i_rsp_addr => flash_rsp_addr,
+			i_rsp_data => flash_rsp_data, i_rsp_status => flash_rsp_status
+		);

@@ -25,7 +25,7 @@ import re
 from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
-from riscv_tools.top_generator import backends
+from riscv_tools.top_generator import backends, internal
 from riscv_tools.top_generator.external import ExternalTop, external_top
 from riscv_tools.top_generator.generics import soc_generics
 from riscv_tools.top_generator.sdram import sdram_backend
@@ -352,7 +352,7 @@ def _soc_ports(spec: TopSpec) -> list[str]:
             "i_rami_rdata => ri_rdata",
             "i_rami_rdata_x => ri_rdx",
         ]
-    return maps + _role_ports(spec)
+    return maps + internal.soc_ports(spec) + _role_ports(spec)
 
 
 def _role_ports(spec: TopSpec) -> list[str]:
@@ -687,6 +687,10 @@ def render_top(spec: TopSpec) -> RenderedTop:
         sigs, body = _region_backend(spec, region, notes)
         signals += sigs
         bodies.append(body)
+    inside = internal.blocks(spec)
+    signals += inside.signals
+    if inside.body:
+        bodies.append(inside.body)
     has_halt = "flash_halt" in "\n".join(signals)
     package = _package(spec.platform)
     header = [

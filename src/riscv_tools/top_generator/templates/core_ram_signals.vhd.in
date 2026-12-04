@@ -1,0 +1,4 @@
+	-- RAM dentro do núcleo: a porta direta do SoC.
+	signal ram_addr, ram_wdata, ram_rdata : std_logic_vector(31 downto 0);
+	signal ram_byteena : std_logic_vector(3 downto 0);
+	signal ram_en, ram_wren, ram_rden, ram_we_gated, ram_re_gated : std_logic;
