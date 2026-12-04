@@ -2,12 +2,13 @@
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from riscv_tools import (
     flash_image,
     flash_load,
     flash_loader,
+    instruction_images,
     mem_edit,
     mem_validator,
     nor_program,
@@ -167,6 +168,10 @@ def write_rom_configured(
         The method is "mem_edit" and the ROM has no editor instance.
     """
     method = method_from_config(cfg)
+    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    if "rom_first_end" in memory:
+        end = int(memory["rom_first_end"])
+        mif_path = instruction_images.first_only(mif_path, end)
     if method == NOR_PROGRAM:
         return write_nor(link, cfg, mif_path, root or Path())
     if method == SDRAM_DEBUG:

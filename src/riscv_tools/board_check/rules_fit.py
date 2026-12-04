@@ -27,6 +27,7 @@ from riscv_tools.memory_map.core import platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.external import external_list
 from riscv_tools.memory_map.kinds import EXTERNAL
+from riscv_tools.memory_map.parts import parts
 
 BITS_PER_KBIT = 1024
 # Peripherals of the platform that the calibration table separates.
@@ -99,7 +100,13 @@ def _emulated_bytes(platform: dict[str, Any]) -> tuple[int, ...]:
     regions = platform_list(platform, "regions")
     memory = cast(dict[str, Any], platform.get("memory") or {})
     sizes = [evaluate(regions[0]["size"])] if regions else []
-    for region in regions[1:]:
+    # Entre várias memórias de instrução, cada emulada tem o seu bloco.
+    several = parts(platform)
+    sizes += [p.storage_bytes for p in several if p.device is None]
+    rest = regions[1:]
+    if several:
+        rest = [r for r in rest if r.get("kind") == "ram"]
+    for region in rest:
         kind = "ram" if region.get("kind") == "ram" else "rom"
         entry = cast(dict[str, Any], memory.get(kind) or {})
         if not entry.get("external") or entry.get("backend") == "emulado":

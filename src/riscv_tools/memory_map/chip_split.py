@@ -40,6 +40,7 @@ from typing import Any, cast
 from riscv_tools.memory_map.core import Mismatch, platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.parts import sdram_part
 
 # Dispositivo que aceita o campo `offset`.
 OFFSET_DEVICE = "sdram"
@@ -147,8 +148,11 @@ def _device(platform: dict[str, Any], key: str) -> str | None:
     Returns
     -------
     str or None
-        The `device` of `memory.<key>`; None without one.
+        The `device` of `memory.<key>`; None without one. With several
+        instruction memories, `rom` is `sdram` when one of them is.
     """
+    if key == "rom" and sdram_part(platform) is not None:
+        return OFFSET_DEVICE
     entry = platform_dict(platform, "memory").get(key)
     if not isinstance(entry, dict):
         return None
@@ -186,6 +190,11 @@ def _declared(
                     region["offset"],
                 )
             )
+    # Entre várias memórias de instrução, a janela é a do segmento da
+    # SDRAM, e o envelope não tem `offset`.
+    part = sdram_part(platform)
+    if part is not None and part.offset is not None:
+        found.append(("rom", FLASH, part.base, part.size, part.offset))
     return found
 
 

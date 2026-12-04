@@ -27,6 +27,7 @@ from riscv_tools.memory_map.core import (
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.validation import overlaps, span
 
 _HEADER = """\
@@ -162,8 +163,9 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
     -------
     list of Mismatch
         Missing region, banks that are not sector aligned, have no room
-        for a program, fall outside the FLASH region, overlap, or share
-        a name; empty when the platform has no banks.
+        for a program, fall outside the FLASH region (its first memory,
+        when there are several), overlap, or share a name; empty when
+        the platform has no banks.
     """
     banks = bank_list(platform)
     if not banks:
@@ -186,6 +188,10 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
     names = [str(b["name"]) for b in banks]
     if len(set(names)) != len(names):
         out.append(Mismatch("platform", "", "flash banks share a name"))
+    several = parts(platform)
+    if several:
+        # O boot salta para os bancos, que ficam na primeira memória.
+        rom = (several[0].base, several[0].size)
     for bank in banks:
         out += _bank_problems(bank, rom)
     spans = [

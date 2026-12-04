@@ -7,6 +7,7 @@ from typing import Any
 from riscv_tools import (
     board_generate,
     htif,
+    instruction_images,
     quartus_program,
     rom_writer,
 )
@@ -100,6 +101,7 @@ def reconfigure_with_rom(
         rom=quartus_program.MifInit(
             target=cfg["quartus"]["rom_mif_target"],
             path=mif_path,
+            emulated=tuple(instruction_images.emulated_of(cfg)),
         ),
     )
 
