@@ -44,6 +44,7 @@ from riscv_tools.memory_map.core import (
     symbols,
 )
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.profile import resolve
 
 DEFAULT_XLEN = 32
@@ -238,6 +239,19 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
         config["memory"]["addr_bits"] = bits
     if xlen != DEFAULT_XLEN:
         config["isa"]["xlen"] = xlen
+    several = parts(platform)
+    if several:
+        # Só a primeira memória de instruções é gravada em execução.
+        config["memory"]["rom_first_end"] = several[0].end
+        # Cada emulada tem o seu arquivo de conteúdo no bitstream.
+        config["memory"]["rom_emulated"] = [
+            {"index": p.index, "base": p.base, "size": p.size}
+            for p in several
+            if p.device is None
+        ]
+    if data_parts(platform):
+        # O hospedeiro ainda não alcança várias memórias de dados.
+        config["memory"]["ram_several"] = True
     banks = bank_list(platform)
     if banks:
         config["flash"] = {

@@ -1,0 +1,7 @@
+	-- Várias memórias de instrução: face de FLASH do SoC e as faces das memórias atrás do decodificador de faixas.
+	signal fm_addr, fm_rdata, rs_addr : std_logic_vector(31 downto 0);
+	signal fm_rden, fm_line, fm_adv, fm_ready, fm_busy, rs_line : std_logic;
+	signal fm_rdx : std_logic_vector(95 downto 0);
+	signal rs_rden, rs_adv, rs_ready, rs_busy : std_logic_vector({high} downto 0);
+	signal rs_rdata : std_logic_vector({data_high} downto 0);
+	signal rs_rdx : std_logic_vector({line_high} downto 0);

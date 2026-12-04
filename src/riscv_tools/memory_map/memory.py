@@ -45,6 +45,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.parts import parts
 
 MIN_CACHE_BITS = 256
 DEFAULT_CACHE_BITS = 4096
@@ -792,9 +793,10 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
         return found
     rom = region_span(platform, "rom")
     ram = region_span(platform, "ram")
+    router_as = "sdram" if parts(platform) else _rom_device(platform)
     return (
         _legacy_problems(platform)
-        + _cache_problems(memory, rom, ram, _rom_device(platform))
+        + _cache_problems(memory, rom, ram, router_as)
         + _host_problems(memory, platform, ram)
         + _flash_ctrl_problems(platform)
     )

@@ -83,24 +83,51 @@ class Derivation:
 
 
 def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
-    """Give the one segment of a side of `memory`, or nothing."""
+    """Give the first segment of a side of `memory`, or nothing.
+
+    The first instruction memory holds the boot entry and the banks, and
+    the first memory of a side holds its cache.
+    """
     memory: dict[str, Any] = document.get("memory") or {}
     listed: list[Any] = memory.get(side) or []
     first: Any = listed[0] if listed else {}
     return cast("dict[str, Any]", first) if isinstance(first, dict) else {}
 
 
-def _range(segment: dict[str, Any]) -> tuple[int, int] | None:
-    """Give base and size of a segment, None when it has neither."""
-    if "base" not in segment or "size" not in segment:
+def _after_boot(document: dict[str, Any]) -> int | None:
+    """Give where the first instruction memory without a base starts."""
+    memory: dict[str, Any] = document.get("memory") or {}
+    boot: dict[str, Any] = memory.get("boot") or {}
+    if "base" not in boot or "size" not in boot:
         return None
-    return int(evaluate(segment["base"])), int(evaluate(segment["size"]))
+    return int(evaluate(boot["base"])) + int(evaluate(boot["size"]))
+
+
+def _range(document: dict[str, Any], side: str) -> tuple[int, int] | None:
+    """Give base and size of a side, None when it has neither.
+
+    The data memories are one RAM, with the words of the host at the end
+    of the last one; the instructions are the first memory, which holds
+    the entry and the banks.
+    """
+    segment = _segment(document, side)
+    base = segment.get("base")
+    if base is None and side == "instructions":
+        base = _after_boot(document)
+    if base is None or "size" not in segment:
+        return None
+    memory: dict[str, Any] = document.get("memory") or {}
+    listed: list[dict[str, Any]] = memory.get(side) or []
+    sizes = listed if side == "data" else [segment]
+    if any("size" not in item for item in sizes):
+        return None
+    return int(evaluate(base)), sum(int(evaluate(i["size"])) for i in sizes)
 
 
 def _moved(change: Derivation, side: str) -> tuple[int, int] | None:
     """Give the new range of a side when it changed."""
-    new = _range(_segment(change.after, side))
-    return None if new == _range(_segment(change.before, side)) else new
+    new = _range(change.after, side)
+    return None if new == _range(change.before, side) else new
 
 
 def _reserved(change: Derivation) -> None:
@@ -189,17 +216,34 @@ def _bank_switch(change: Derivation) -> None:
     _bank_files(change, banks)
 
 
+def _needs_mem_clock(document: dict[str, Any]) -> bool:
+    """Tell whether a memory of the platform takes the clock `mem`.
+
+    The data memory does in the SDRAM; among several memories of a side,
+    a chip does too.
+    """
+    memory: dict[str, Any] = document.get("memory") or {}
+    listed: list[dict[str, Any]] = memory.get("instructions") or []
+    chips = len(listed) > 1 and any(
+        item.get("type") in (SDRAM, "flash") for item in listed
+    )
+    data: list[dict[str, Any]] = memory.get("data") or []
+    if len(data) > 1:
+        return chips or any(i.get("type") in (SDRAM, "sram") for i in data)
+    return chips or _segment(document, "data").get("type") == SDRAM
+
+
 def _mem_clock(change: Derivation) -> None:
     """Give the SDRAM its clock, and take it away without it."""
-    old = _segment(change.before, "data").get("type")
-    new = _segment(change.after, "data").get("type")
+    old = _needs_mem_clock(change.before)
+    new = _needs_mem_clock(change.after)
     if old == new or change.wrote("clocks"):
         return
     clock = change.target.clocks.get("mem")
-    if new == SDRAM and clock is not None:
-        change.put({"mhz": clock.mhz}, "clocks", "mem")
-    elif old == SDRAM and new != SDRAM:
+    if not new:
         change.drop("clocks", "mem")
+    elif clock is not None:
+        change.put({"mhz": clock.mhz}, "clocks", "mem")
 
 
 def _extensions(document: dict[str, Any]) -> list[str]:

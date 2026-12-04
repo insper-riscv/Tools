@@ -49,7 +49,9 @@ def sram_key(name: str) -> str:
     return re.sub(r"^sram_?", "", name.lower())
 
 
-def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
+def sram_backend(
+    spec: TopSpec, notes: list[str], shared: bool = False
+) -> tuple[list[str], str]:
     """Escreve o backend de dispositivo da SRAM.
 
     Parameters
@@ -58,6 +60,10 @@ def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
         O topo.
     notes : list of str
         Recebe os avisos.
+    shared : bool, optional
+        A SRAM é uma entre várias memórias de dados: o controlador
+        recebe o endereço já dentro do chip e a face de instruções não é
+        amarrada aqui.
 
     Returns
     -------
@@ -92,8 +98,10 @@ def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
             for key, formal in SRAM_PIN_MAP.items()
         ),
         "dq_name": pin_map["dq"].name,
+        "base": "0" if shared else "RAM_BASE_KIB mod 65536",
     }
+    tie = "" if shared else backends.template("sram_instr_tie")
     return (
         backends.template("sram_signals").rstrip().split("\n"),
-        backends.template("sram_body").format(**fields),
+        backends.template("sram_body").format(**fields) + tie,
     )

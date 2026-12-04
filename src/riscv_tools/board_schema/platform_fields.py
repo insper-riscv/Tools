@@ -18,6 +18,7 @@ from riscv_tools.board_schema.platform_video import (
     parse_platform_video,
 )
 from riscv_tools.config_files import read_config
+from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.platform_format import normalize
 
 BACKENDS = ("emulado", "dispositivo")
@@ -203,7 +204,9 @@ def _latency(entry: Section) -> tuple[int, int] | None:
     return None if first is None or following is None else (first, following)
 
 
-def _check_combination(entry: Section, key: str, use: MemoryUse) -> None:
+def _check_combination(
+    entry: Section, key: str, use: MemoryUse, several: bool
+) -> None:
     """Check which fields may appear together in a memory.
 
     Parameters
@@ -214,6 +217,8 @@ def _check_combination(entry: Section, key: str, use: MemoryUse) -> None:
         `rom` or `ram`.
     use : MemoryUse
         What was read.
+    several : bool
+        The platform has several data memories.
     """
     if use.external and use.backend is None:
         entry.fail("backend", "is required when external is true")
@@ -223,10 +228,12 @@ def _check_combination(entry: Section, key: str, use: MemoryUse) -> None:
         entry.fail("device", "is required with the backend dispositivo")
     if use.backend != "dispositivo" and "device" in entry.raw:
         entry.fail("device", "is only valid with the backend dispositivo")
-    _check_emulated_only(entry, key, use)
+    _check_emulated_only(entry, key, use, several)
 
 
-def _check_emulated_only(entry: Section, key: str, use: MemoryUse) -> None:
+def _check_emulated_only(
+    entry: Section, key: str, use: MemoryUse, several: bool
+) -> None:
     """Check the fields that only an emulated memory may have.
 
     Parameters
@@ -237,10 +244,13 @@ def _check_emulated_only(entry: Section, key: str, use: MemoryUse) -> None:
         `rom` or `ram`.
     use : MemoryUse
         What was read.
+    several : bool
+        The platform has several data memories.
     """
     if use.backend != "emulado" and "latency" in entry.raw:
         entry.fail("latency", "is only valid with the backend emulado")
-    if "fetch" in entry.raw and (key != "ram" or use.device != "sdram"):
+    reached = key == "ram" and (several or use.device == "sdram")
+    if "fetch" in entry.raw and not reached:
         entry.fail("fetch", "is only valid for the RAM (ram) in the sdram")
     if key == "ram" and "sector_bytes" in entry.raw:
         entry.fail("sector_bytes", "is only valid for the FLASH (rom)")
@@ -248,7 +258,9 @@ def _check_emulated_only(entry: Section, key: str, use: MemoryUse) -> None:
         entry.fail("sector_bytes", "is only valid with the backend emulado")
 
 
-def _memory_use(parent: Section, key: str) -> MemoryUse | None:
+def _memory_use(
+    parent: Section, key: str, several: bool = False
+) -> MemoryUse | None:
     """Read `memory.rom` or `memory.ram`.
 
     Parameters
@@ -257,6 +269,8 @@ def _memory_use(parent: Section, key: str) -> MemoryUse | None:
         The `memory` section.
     key : str
         `rom` or `ram`.
+    several : bool, optional
+        The platform has several data memories.
 
     Returns
     -------
@@ -278,7 +292,7 @@ def _memory_use(parent: Section, key: str) -> MemoryUse | None:
         entry.fail("sector_bytes", "must be a power of 2")
     fetch = entry.flag("fetch", required=False)
     use = MemoryUse(external, backend, device, latency, sector, fetch)
-    _check_combination(entry, key, use)
+    _check_combination(entry, key, use, several)
     return use
 
 
@@ -363,28 +377,64 @@ def _io(top: Section) -> dict[str, IoNeed]:
     return found
 
 
-def _memories(top: Section) -> dict[str, MemoryUse]:
+def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
+    """List the memories of each side after the first.
+
+    The first ones are `memory.rom` and `memory.ram`.
+    `memory_map.segments` already checked the type of each of the
+    others.
+
+    Parameters
+    ----------
+    platform : dict of str to Any
+        The loaded platform.
+
+    Returns
+    -------
+    dict of str to MemoryUse
+        The memories, keyed `rom1`, `ram1` and so on; empty with one
+        memory per side.
+    """
+    return {
+        f"{key}{part.index}": MemoryUse(
+            True,
+            "emulado" if part.device is None else "dispositivo",
+            part.device,
+        )
+        for key, listed in (
+            ("rom", parts(platform)),
+            ("ram", data_parts(platform)),
+        )
+        for part in listed[1:]
+    }
+
+
+def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
     """Read the external memories of the `memory` section.
 
     Parameters
     ----------
     top : Section
         The platform.
+    platform : dict of str to Any
+        The loaded platform, for the other memories of each side.
 
     Returns
     -------
     dict of str to MemoryUse
-        The memories, keyed `rom` and `ram`.
+        The memories, keyed `rom`, `ram` and the ones of
+        `_more_memories`.
     """
     memory = top.section("memory")
     found: dict[str, MemoryUse] = {}
     if memory is None:
         return found
     for key in DEVICES:
-        use = _memory_use(memory, key)
+        # Com várias memórias de dados, `fetch` vale para todas.
+        use = _memory_use(memory, key, bool(data_parts(platform)))
         if use is not None:
             found[key] = use
-    return found
+    return found | _more_memories(platform)
 
 
 def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
@@ -413,7 +463,7 @@ def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
     name = top.text("platform", required=False) or ""
     board = top.text("board", required=False) or "auto"
     boards = top.texts("boards", required=False)
-    memories = _memories(top)
+    memories = _memories(top, platform)
     clocks = _clocks(top)
     console = top.text("console", required=False, choices=CONSOLES) or "jtag"
     roles = _io(top)
