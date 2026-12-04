@@ -44,6 +44,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `hardware/paths.yaml` | Repository `Project`, with the components `<name>_map` and `<name>_board` |
 | `hardware/src/<family>/<name>/platform.yaml` | The platform |
 | `.../config.yaml`, `.../runtime/boot_memory.S` | Only with `--software` |
+| `hardware/tests/c/ola/src.c` | Only with `--software`: a program that prints through the `stdio` of the project and ends in success; nothing is written if the workspace already has an `ola` program |
 
 The workspace is a git repository without commits. The commit of each module is the one the `Platform` records for it, and the module addresses, read from the `Platform`, must be `https`.
 
@@ -137,6 +138,7 @@ A program in `tests/c/<name>/src.c` runs on the top with `compile --emit mif` fo
 | :--- | :--- |
 | `tests/test_new_project_board.py` | Data of the `Platform` and the peripherals each board offers |
 | `tests/test_new_project.py` | Choices, names, written files, registration in `paths.yaml`, `requires`, workspace download and the command |
+| `tests/test_starter_program.py` | When the starter program is written and that it never overwrites an existing one |
 
 ---
 

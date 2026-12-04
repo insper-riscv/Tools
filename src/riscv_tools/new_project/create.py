@@ -14,6 +14,7 @@ from riscv_tools.new_project.build import (
 from riscv_tools.new_project.fetch import WORKSPACE_FOLDER
 from riscv_tools.new_project.readme import write_readme
 from riscv_tools.new_project.spec import ProjectSpec, validate
+from riscv_tools.new_project.starter import write_starter
 from riscv_tools.project import Manifest, write_launcher, write_manifest
 
 
@@ -148,6 +149,8 @@ def create_project(request: Request) -> Project:
     # depois do espaço de trabalho.
     validate(spec, [spec.board], [spec.profile] if spec.profile else [])
     project = _platform(request)
+    if spec.software:
+        write_starter(project.workspace)
     write_manifest(
         project.folder,
         Manifest(
