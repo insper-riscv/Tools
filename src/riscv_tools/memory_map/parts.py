@@ -41,6 +41,8 @@ class Part:
         O byte do chip onde o segmento começa (`sdram`), como escrito.
     data : bool
         A memória é de dados.
+    storage : str, optional
+        `block` ou `lut`, onde o FPGA guarda a memória emulada.
     """
 
     index: int
@@ -50,6 +52,7 @@ class Part:
     latency: dict[str, Any]
     offset: int | str | None = None
     data: bool = False
+    storage: str = "block"
 
     @property
     def end(self) -> int:
@@ -105,6 +108,7 @@ def _listed(platform: dict[str, Any], side: str) -> list[Part]:
             cast("dict[str, Any]", seg.get("latency") or {}),
             seg.get("offset"),
             side == "data",
+            str(seg.get("storage", "block")),
         )
         for index, seg in enumerate(listed)
     ]

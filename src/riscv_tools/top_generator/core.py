@@ -39,6 +39,7 @@ from riscv_tools.top_generator import (
     backends,
     data_segments,
     internal,
+    lut,
     offsets,
     segments,
     sram_chip,
@@ -637,6 +638,16 @@ def _flash_backend(
         data_b=data,
         chip_addr=chip.name,
     )
+    if fields.get("storage") == "lut":
+        body = lut.swap(
+            body,
+            "flash_store_inst",
+            "lut_flash_store",
+            style=lut.ram_style(spec.has_mlab),
+            addr_b=addr,
+            wren_b=wren,
+            data_b=data,
+        )
     signals = backends.template("flash_signals").rstrip().split("\n")
     if updatable:
         body += "\n" + backends.template("flash_cmd_body").format(
@@ -772,6 +783,13 @@ def _region_backend(
         body = backends.template("ram_body").format(
             latency=latency.get("first", 0)
         )
+        if fields.get("storage") == "lut":
+            body = lut.swap(
+                body,
+                "ram_store_inst",
+                "lut_ram_store",
+                style=lut.ram_style(spec.has_mlab),
+            )
         return backends.template("ram_signals").rstrip().split("\n"), body
     rom_device = external(spec).get("rom", ("", ""))[1]
     if (region, device) == ("ram", "sdram") and rom_device == "sdram":

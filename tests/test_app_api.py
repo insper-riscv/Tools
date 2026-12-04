@@ -6,7 +6,7 @@ from typing import Any, cast
 
 import pytest
 import yaml
-from new_project_support import git, platform_source, workspace_of
+from new_project_support import git, platform_source, workspace_of, write
 from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools import cli
@@ -444,6 +444,13 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_in("rv32im", data["profiles"]["valid"])
     check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
     check_equal(data["source"]["kind"], "workspace")
+    check_equal(data["limits"]["emulated_storage"], ["block"])
+    paths = root / "Memory/paths.yaml"
+    lut = "  lut_ram:\n    requires: []\n    sources: [lut_ram.vhd]\n"
+    paths.write_text(paths.read_text() + lut)
+    write(root / "Memory/lut_ram.vhd", "entity lut_ram is end;\n")
+    _, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
+    check_equal(found["data"]["limits"]["emulated_storage"], ["block", "lut"])
 
 
 def test_a_failure_is_a_document_too(

@@ -10,6 +10,7 @@ the fit and the estimate cannot disagree about what a term means.
 import math
 from dataclasses import dataclass, field
 
+from riscv_tools.fit_estimate.lut_cost import lut_check
 from riscv_tools.fit_estimate.policy import (
     Capacity,
     Finding,
@@ -18,6 +19,7 @@ from riscv_tools.fit_estimate.policy import (
     uncalibrated_finding,
 )
 from riscv_tools.fit_estimate.table import CalibrationTable
+from riscv_tools.memory_map.storage import LutMemory
 
 BITS_PER_KBIT = 1024
 CSR_EXTENSIONS = ("Zicsr", "Zicntr", "Zihpm")
@@ -53,6 +55,11 @@ class ProfileSpec:
         Bytes of each emulated memory.
     register_blocks : int
         Blocks of RAM used by register files and buffers.
+    word_bytes : tuple of int
+        Bytes of each memory of 32-bit words in blocks that use only a
+        power of two of the bits of a block.
+    lut_memories : tuple of LutMemory
+        Memories kept in logic.
     """
 
     base: str = "rv32i"
@@ -66,6 +73,8 @@ class ProfileSpec:
     backends: tuple[str, ...] = ()
     emulated_bytes: tuple[int, ...] = ()
     register_blocks: int = 0
+    word_bytes: tuple[int, ...] = ()
+    lut_memories: tuple[LutMemory, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -101,6 +110,18 @@ def _has(spec: ProfileSpec, name: str) -> bool:
     return name in spec.extensions or name in spec.extras
 
 
+def _memory_blocks(spec: ProfileSpec, bits_per_block: int) -> int:
+    """Count the blocks of the memories of a profile.
+
+    A memory of 32-bit words uses 8 of each 10 bits of an M10K block (8
+    of each 9 of an M9K), as the Quartus reports for ``block_ram``.
+    """
+    word_bits = 1 << (bits_per_block.bit_length() - 1)
+    return sum(
+        math.ceil(8 * size / bits_per_block) for size in spec.emulated_bytes
+    ) + sum(math.ceil(8 * size / word_bits) for size in spec.word_bytes)
+
+
 def terms(
     spec: ProfileSpec, bits_per_block: int | None = None
 ) -> dict[str, float]:
@@ -133,13 +154,8 @@ def terms(
     out.update(_cache_terms(spec))
     out.update({f"peripherals.{name}": 1.0 for name in spec.peripherals})
     out.update({f"backends.{name}": 1.0 for name in spec.backends})
-    if bits_per_block and spec.emulated_bytes:
-        out["per_block_glue"] = float(
-            sum(
-                math.ceil(8 * size / bits_per_block)
-                for size in spec.emulated_bytes
-            )
-        )
+    if bits_per_block and (spec.emulated_bytes or spec.word_bytes):
+        out["per_block_glue"] = float(_memory_blocks(spec, bits_per_block))
     return out
 
 
@@ -202,9 +218,7 @@ def blocks_needed(spec: ProfileSpec, bits_per_block: int) -> int:
         Blocks of the emulated memories, of the caches and of the
         registers.
     """
-    memories = sum(
-        math.ceil(8 * size / bits_per_block) for size in spec.emulated_bytes
-    )
+    memories = _memory_blocks(spec, bits_per_block)
     caches = sum(
         math.ceil(kbit * BITS_PER_KBIT / bits_per_block)
         for kbit in (spec.icache_kbit, spec.dcache_kbit)
@@ -258,7 +272,8 @@ def estimate(
     There is no option to force a result: the thresholds are constants
     of the policy. The logic is only an error when the family is
     validated (maximum error up to 10 %); until then the check gives
-    V18 and the fit decides.
+    V18 and the fit decides. Memories kept in logic that need more MLAB
+    blocks or logic than the board has are always an error.
 
     Parameters
     ----------
@@ -283,11 +298,17 @@ def estimate(
         findings.append(block_issue)
     total, missing = estimate_logic(spec, table, capacity.bits_per_block)
     known = any(v is not None for v in table.coefficients.values())
+    core = total * (table.map_to_fit_ratio or 1.0) if known else 0.0
+    # A lógica das memórias é medida no fit, então o que ela não deixa
+    # caber é erro mesmo numa família sem tabela validada.
+    in_logic, excess = lut_check(
+        spec.lut_memories, round(core), capacity, board
+    )
+    findings.extend(excess)
     if not known:
         findings.append(uncalibrated_finding(table.family))
         return Estimate(None, blocks, findings, missing)
-    ratio = table.map_to_fit_ratio or 1.0
-    logic = total * ratio
+    logic = core + in_logic
     if missing:
         findings.append(uncalibrated_finding(table.family, ", ".join(missing)))
     if not table.logic_error_enabled:
@@ -300,6 +321,9 @@ def estimate(
     issue = logic_finding(
         round(logic), capacity, board, table.error.get("max_pct")
     )
+    # O V12 das memórias em lógica já diz o que não cabe.
+    if "V12" in [item.code for item in excess]:
+        issue = None
     if issue and not (missing and issue.severity == "W"):
         findings.append(issue)
     return Estimate(logic, blocks, findings, missing)

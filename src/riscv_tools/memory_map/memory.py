@@ -402,7 +402,7 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
                     f"memory.{_WRITTEN[key]}"
                 )
                 for field in cast(dict[str, Any], entry)
-                if field not in fields
+                if field not in fields and field != "storage"
             ]
     return problems
 

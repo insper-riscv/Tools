@@ -7,6 +7,7 @@ from riscv_tools.memory_map import (
     memory,
     several,
     sram_split,
+    storage,
     timers,
 )
 from riscv_tools.memory_map.core import (
@@ -299,6 +300,7 @@ def validate_platform(
     problems += _address_problems(platform, bits, spans, generics, xlen)
     problems += memory.problems(platform) + several.problems(platform)
     problems += sram_split.problems(platform)
+    problems += storage.problems(platform)
     problems += _strict_problems(platform) + _removed_problems(platform)
     problems += [
         Mismatch("platform", "", text)

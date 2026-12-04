@@ -403,6 +403,7 @@ memory:
 | `fetch` | booleano | Só em `data`, com `type: sdram` ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false` |
 | `latency` | `first` e `next` | Só na memória `emulated`: ciclos do primeiro acesso e dos seguintes |
 | `sector_bytes` | potência de dois | Setor de apagamento da FLASH emulada |
+| `storage` | `block` ou `lut` | Só na memória `emulated`: onde o FPGA guarda o conteúdo, em blocos de RAM (`block`, o padrão) ou em lógica, LUT ou MLAB (`lut`). Os limites de `lut` estão em [top_generator](top_generator.md), seção 2.4 |
 | `cache` | `size_bits` e, só em `data`, `write_buffer`, `scratch_kib` e `scratch_base` | Presente: existe a cache do segmento (de instruções em `instructions`, de dados em `data`); `size_bits` é potência de dois de pelo menos 256. `write_buffer` é a fila de escrita em palavras (0 a 16), e `scratch_kib` e `scratch_base` dão o tamanho em KiB e o endereço de uma memória interna da cache de dados, passados ao SoC pelo topo gerado |
 
 As chaves antigas são recusadas com a migração: a lista `regions` (`BOOT_MEMORY`, `FLASH` e `RAM` viram `boot`, `instructions` e `data`, e `kind` e `exec` deixam de existir), `memory.rom` e `memory.ram` (viram os segmentos, com `external` virando `on_bus` e `backend` e `device` virando `type`) e `memory.icache` e `memory.dcache` (viram `cache` do segmento). A `peripherals` em lista também é recusada: ela é um mapa por nome, na ordem dos índices.

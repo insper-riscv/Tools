@@ -182,10 +182,18 @@ def target_from_config(
     ------
     ValueError
         quartus.ram_backend is not one of the two backends, or the RAM
-        is given by name and no link was passed.
+        is given by name and no link was passed, or the data memory is
+        kept in logic (memory.ram_storage).
     mem_edit.MemNameError
         The name of the RAM is not on the board.
     """
+    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    if memory.get("ram_storage") == "lut":
+        raise ValueError(
+            "the data memory is kept in logic (memory.data storage: lut) "
+            "and JTAG cannot reach it: tests, tohost, ram load, dump and "
+            "zero need storage: block"
+        )
     segmented = _segmented(cfg, link)
     if segmented is not None:
         return segmented

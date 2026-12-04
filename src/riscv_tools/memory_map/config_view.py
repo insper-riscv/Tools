@@ -19,6 +19,8 @@ A platform whose SDRAM regions do not start at byte 0 of the chip
 also gives `memory.sdram_windows`. A FLASH whose storage does not start
 at the address 0 (see `flash_storage`) gives `memory.rom_origin` and the
 generic `ROM_STORAGE_ORIGIN_KIB`.
+also gives `memory.sdram_windows`, and one whose data memory is kept in
+logic (`storage: lut`) gives `memory.ram_storage`.
 
 The values come out as the `memory` keys the tools read
 (`boot_memory_base`, `boot_memory_words`, `rom_base`, `rom_words`,
@@ -49,6 +51,7 @@ from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_storage import flash_storage
 from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.profile import resolve
+from riscv_tools.memory_map.storage import LUT, RAM, lut_memories
 
 DEFAULT_XLEN = 32
 
@@ -248,6 +251,9 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
         config["memory"]["addr_bits"] = bits
     if xlen != DEFAULT_XLEN:
         config["isa"]["xlen"] = xlen
+    # A RAM em lógica não é uma memória que a JTAG alcança.
+    if any(item.use == RAM for item in lut_memories(platform)):
+        config["memory"]["ram_storage"] = LUT
     several = parts(platform)
     if several:
         # Só a primeira memória de instruções é gravada em execução.
