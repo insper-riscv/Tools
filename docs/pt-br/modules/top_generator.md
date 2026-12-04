@@ -20,10 +20,10 @@ O topo gerado não tem lógica além do reset. Ele liga, nesta ordem, as portas 
 | I2C do `hdmi` | O SCL só é dirigido, pois o transmissor não tem a entrada de leitura dele |
 | Backend `emulado` da FLASH | `flash_chip` (latências de `latency` do segmento `instructions`), `flash` de duas portas, `flash_loader` e `flash_jtag_shell`; o carregador segura o SoC em reset enquanto escreve |
 | Atualização de programa | Com o periférico `FLASH_CTRL`, o SoC leva o controlador (`has_flash_ctrl`) e o backend da FLASH acrescenta o `flash_cmd_port` na porta B do armazenamento, que o carregador toma com o núcleo parado, e devolve a região regravada ao SoC para derrubar as linhas das caches |
-| Cortes de caminho crítico | O topo liga `registered_irqs`, `fast_icache_select` (com o relógio de busca definido), `early_fetch_addr` (quando o relógio de busca tem a frequência e a fase de `core`) e a página do topo da RAM fora da cache de dados (`RAM_LAST_PAGE`), os mesmos cortes do topo escrito à mão |
+| Cortes de caminho crítico | O topo liga `registered_irqs`, `fast_icache_select` (com o relógio de busca definido e cache de instruções), `early_fetch_addr` (quando o relógio de busca tem a frequência e a fase de `core`) e a página do topo da RAM fora da cache de dados (`RAM_LAST_PAGE`, só com a cache de dados), os mesmos cortes do topo escrito à mão; sem cache de instruções, um relógio de busca com a fase de `core` é recusado |
 | Backend `emulado` da RAM | `onchip_ram_port` sobre o bloco `ram`, com a latência pedida |
 | Backend `dispositivo/sdram` | Um controlador só para as duas regiões (seção 2.1): `sdram_arbiter`, `sdram_dbg_master`, `sdram_jtag_shell`, `sdram_ctrl` e um `tristate_buffer_1bit` por bit do dado em um `generate`; a ponte de dados existe quando a RAM está na SDRAM e a ponte de instruções quando a FLASH está, ou quando a RAM tem `fetch`; a largura de 16 ou 32 bits e os bits de linha, coluna e banco vêm do chip e de `memories.sdram.chips` |
-| Backend `dispositivo/nor` | `nor_flash_ctrl` de 8 bits com leitura em página e os comandos da atualização de programa, e o anel de pinos da FLASH |
+| Backend `dispositivo/nor` | `nor_flash_ctrl` de 8 bits com leitura em página e os comandos da atualização de programa, que ficam em zero sem o `FLASH_CTRL`, e o anel de pinos da FLASH |
 | Backend `dispositivo/sram` | `sram_ctrl` na porta de dados do SoC, com os pinos `ADDR` (20 bits), `CE#`, `OE#`, `WE#`, `LB#` e `UB#` ligados direto, um `tristate_buffer_1bit` por bit do `DQ` de 16 bits, o tamanho do pacote do chip e os tempos do `chip_timing_pkg`; a porta de instruções da RAM fica sem resposta, como na RAM emulada |
 
 ### 2.1. A SDRAM compartilhada
@@ -104,6 +104,7 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_top_generics_and_clocks.py` | A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
 | `tests/test_sdram_split_top.py` | Um controlador para a FLASH e a RAM nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
 | `tests/test_board_video_generate.py` | Os generics de vídeo chegam ao `TopSpec` sem alterar o topo |
+| `tests/test_top_without_cache.py` | Sem cada cache os generics dela saem do topo, o relógio de busca alinhado sem cache é recusado e a NOR sem `FLASH_CTRL` tem os comandos em zero |
 | `tests/test_video_clocks.py` | O relógio de pixel e o relógio invertido no pino do DAC |
 | `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
 | `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |

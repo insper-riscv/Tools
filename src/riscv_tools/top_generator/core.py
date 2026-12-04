@@ -569,10 +569,12 @@ def _nor_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
         "pins": pins,
         "dq_name": pin_map["dq"].name,
     }
-    return (
-        backends.template("nor_signals").rstrip().split("\n"),
-        backends.template("nor_body").format(**fields),
-    )
+    body = backends.template("nor_body").format(**fields)
+    if flash_ctrl_index(spec) is None:
+        # Sem o controlador de FLASH o SoC não liga os comandos, e uma
+        # entrada sem driver trava o controlador na simulação.
+        body = backends.template("nor_idle") + "\n" + body
+    return backends.template("nor_signals").rstrip().split("\n"), body
 
 
 def _flash_backend(
