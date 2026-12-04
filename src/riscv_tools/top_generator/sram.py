@@ -49,21 +49,20 @@ def sram_key(name: str) -> str:
     return re.sub(r"^sram_?", "", name.lower())
 
 
-def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
-    """Escreve o backend de dispositivo da SRAM.
+def chip_fields(spec: TopSpec, notes: list[str]) -> dict[str, object]:
+    """Monta os campos do controlador a partir dos pinos e do chip.
 
     Parameters
     ----------
     spec : TopSpec
         O topo.
     notes : list of str
-        Recebe os avisos.
+        Recebe o aviso da placa sem os pinos do chip.
 
     Returns
     -------
-    tuple of (list of str, str)
-        Os sinais e o corpo; vazios, com aviso, quando a placa não tem
-        os pinos do chip ou as larguras dele.
+    dict of {str: object}
+        Os campos dos modelos; vazio sem os pinos ou as larguras.
     """
     pin_map = {sram_key(p.name): p for p in role_ports(spec, "sram")}
     missing = [
@@ -80,10 +79,10 @@ def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
             f"{SRAM_ADDR_WIDTH} address and {SRAM_DQ_WIDTH} data bits; "
             "no SRAM backend was instantiated"
         )
-        return [], ""
+        return {}
     core = spec.plan.get("core")
     chip = spec.chip_packages.get("sram", "")
-    fields = {
+    return {
         "period_ns": math.floor(float(core.period_ns)) if core else 20,
         "margin_ns": SRAM_MARGIN_NS,
         "size": f"work.{chip}.SIZE_BYTES" if chip else SRAM_DEFAULT_BYTES,
@@ -93,7 +92,36 @@ def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
         ),
         "dq_name": pin_map["dq"].name,
     }
+
+
+def sram_backend(
+    spec: TopSpec, notes: list[str], shared: bool = False
+) -> tuple[list[str], str]:
+    """Escreve o backend de dispositivo da SRAM.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    notes : list of str
+        Recebe os avisos.
+    shared : bool, optional
+        A SRAM é uma entre várias memórias de dados: o controlador
+        recebe o endereço já dentro do chip e a face de instruções não é
+        amarrada aqui.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Os sinais e o corpo; vazios, com aviso, quando a placa não tem
+        os pinos do chip ou as larguras dele.
+    """
+    fields = chip_fields(spec, notes)
+    if not fields:
+        return [], ""
+    fields["base"] = "0" if shared else "RAM_BASE_KIB mod 65536"
+    tie = "" if shared else backends.template("sram_instr_tie")
     return (
         backends.template("sram_signals").rstrip().split("\n"),
-        backends.template("sram_body").format(**fields),
+        backends.template("sram_body").format(**fields) + tie,
     )

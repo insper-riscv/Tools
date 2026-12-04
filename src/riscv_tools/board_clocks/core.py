@@ -12,6 +12,7 @@ from typing import Any, cast
 
 from riscv_tools.board_clocks.eth import eth_requests
 from riscv_tools.board_inputs import BoardInputs, InputError
+from riscv_tools.memory_map.parts import part_devices
 
 # Nome único da instância do PLL em todos os topos gerados; o `.sdc`
 # não varia com ele.
@@ -197,7 +198,7 @@ def _device_memories(inputs: BoardInputs) -> list[str]:
             fields = cast(dict[str, Any], region)
             if fields.get("backend") == "dispositivo":
                 out.append(str(fields.get("device")))
-    return out
+    return out + part_devices(inputs.platform)
 
 
 def _mem_mhz(inputs: BoardInputs, requested: Fraction) -> Fraction:

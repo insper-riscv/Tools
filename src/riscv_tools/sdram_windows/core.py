@@ -29,6 +29,11 @@ from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map.core import platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.parts import (
+    data_parts,
+    data_sdram_part,
+    sdram_part,
+)
 
 WORD_BYTES = 4
 _REGIONS = (("rom", FLASH), ("ram", RAM))
@@ -135,6 +140,26 @@ def _default_offset(base: int, size: int) -> int:
     return base % (1 << chip_split.low_bits(base, size))
 
 
+def _data_window(
+    platform: dict[str, Any],
+    found: dict[str, Window],
+    declared: dict[str, chip_split.ChipWindow],
+) -> dict[str, Window]:
+    """Troca a janela da RAM pela do segmento entre várias de dados.
+
+    Sem `offset`, o chip vê o endereço menos o início do segmento.
+    """
+    if not data_parts(platform):
+        return found
+    rest = {key: value for key, value in found.items() if key != RAM}
+    part = data_sdram_part(platform)
+    if part is None:
+        return rest
+    window = declared.get(RAM)
+    offset = window.offset if window else 0
+    return rest | {RAM: Window(RAM, part.base, part.size, offset)}
+
+
 def windows_from_platform(platform: dict[str, Any]) -> dict[str, Window]:
     """Monta a tabela das regiões que estão na SDRAM.
 
@@ -166,7 +191,18 @@ def windows_from_platform(platform: dict[str, Any]) -> dict[str, Window]:
         window = declared.get(name)
         offset = window.offset if window else _default_offset(base, size)
         found[name] = Window(name, base, size, offset)
-    return found
+    found = _data_window(platform, found, declared)
+    part = sdram_part(platform)
+    if part is None:
+        return found
+    # Entre várias memórias de instrução, a janela da FLASH é a do
+    # segmento da SDRAM; sem `offset`, o chip vê o endereço do SoC.
+    window = declared.get(FLASH)
+    offset = window.offset if window else part.base
+    return {
+        FLASH: Window(FLASH, part.base, part.size, offset),
+        **{key: value for key, value in found.items() if key != FLASH},
+    }
 
 
 def windows_from_platform_file(path: Path) -> dict[str, Window]:

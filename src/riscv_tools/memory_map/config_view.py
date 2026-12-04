@@ -31,7 +31,7 @@ then lists the boot memory and each internal memory.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools.memory_map import chip_split
+from riscv_tools.memory_map import chip_split, host_map
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.banks import bank_list
 from riscv_tools.memory_map.config_pkg import render_variant
@@ -44,6 +44,7 @@ from riscv_tools.memory_map.core import (
     symbols,
 )
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.profile import resolve
 
 DEFAULT_XLEN = 32
@@ -238,6 +239,17 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
         config["memory"]["addr_bits"] = bits
     if xlen != DEFAULT_XLEN:
         config["isa"]["xlen"] = xlen
+    several = parts(platform)
+    if several:
+        # Só a primeira memória de instruções é gravada em execução.
+        config["memory"]["rom_first_end"] = several[0].end
+        # Cada emulada tem o seu arquivo de conteúdo no bitstream.
+        config["memory"]["rom_emulated"] = [
+            {"index": p.index, "base": p.base, "size": p.size}
+            for p in several
+            if p.device is None
+        ]
+    config["memory"] |= host_map.memory_keys(platform)
     banks = bank_list(platform)
     if banks:
         config["flash"] = {

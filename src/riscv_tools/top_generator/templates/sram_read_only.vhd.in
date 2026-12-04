@@ -1,0 +1,12 @@
+	sxm_addr <= sxb_addr;
+	sxm_rden <= sxb_rden;
+	sxm_line <= sxb_line;
+	sxm_adv <= sxb_adv;
+	sxm_wren <= '0';
+	sxm_wdata <= (others => '0');
+	sxm_be <= (others => '0');
+	sxm_wdx <= (others => '0');
+	sxb_ready <= sxm_ready;
+	sxb_rdata <= sxm_rdata;
+	sxb_rdx <= sxm_rdx;
+

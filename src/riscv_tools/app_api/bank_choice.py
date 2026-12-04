@@ -38,17 +38,24 @@ def _flow(values: dict[str, Any]) -> CommentedMap:
 
 
 def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
-    """Give base, size and sector of the instruction memory."""
+    """Give base, size and sector of the first instruction memory.
+
+    A base left out is the end of the boot memory.
+    """
     memory = cast("dict[str, Any]", document.get("memory") or {})
     listed = cast("list[dict[str, Any]]", memory.get("instructions") or [{}])
     first = listed[0]
-    if "base" not in first or "size" not in first:
+    boot = cast("dict[str, Any]", memory.get("boot") or {})
+    base = first.get("base")
+    if base is None and "base" in boot and "size" in boot:
+        base = int(evaluate(boot["base"])) + int(evaluate(boot["size"]))
+    if base is None or "size" not in first:
         raise ApiError(
             "invalid_request",
             "flash.banks: auto needs memory.instructions with base and size",
         )
     return (
-        int(evaluate(first["base"])),
+        int(evaluate(base)),
         int(evaluate(first["size"])),
         int(first.get("sector_bytes", _SECTOR)),
     )

@@ -1,0 +1,9 @@
+	-- Memória de dados {index}, emulada: face do chip, depois do árbitro, e o bloco do FPGA.
+	signal cm{index}_addr, cm{index}_wdata, cm{index}_rdata : std_logic_vector(31 downto 0);
+	signal cm{index}_be : std_logic_vector(3 downto 0);
+	signal cm{index}_rden, cm{index}_wren, cm{index}_line, cm{index}_adv, cm{index}_ready : std_logic;
+	signal cm{index}_wdx, cm{index}_rdx : std_logic_vector(95 downto 0);
+	signal cm{index}_mem_addr : std_logic_vector({word_high} downto 0);
+	signal cm{index}_mem_wdata, cm{index}_mem_q : std_logic_vector(31 downto 0);
+	signal cm{index}_mem_be : std_logic_vector(3 downto 0);
+	signal cm{index}_mem_rden, cm{index}_mem_wren : std_logic;

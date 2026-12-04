@@ -15,6 +15,7 @@ from riscv_tools.board_schema.platform_fields import MemoryUse
 from riscv_tools.fit_estimate.table import CalibrationTable
 from riscv_tools.memory_map.core import platform_list
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import Part, data_parts, parts
 
 # A chave de `memories` do board.yaml para cada dispositivo do platform.
 BOARD_KEY = {
@@ -158,6 +159,23 @@ class Context:
         return None if chip is None else chip.capacity_bytes * memory.chips
 
 
+def _split(
+    found: list[Region], memory: str, name: str, listed: list[Part]
+) -> list[Region]:
+    """Put the memories of a side in place of its envelope."""
+    if not listed:
+        return [r for r in found if r.memory == memory]
+    return [
+        Region(
+            f"{name}{part.index or ''}",
+            part.base,
+            part.size,
+            f"{memory}{part.index or ''}",
+        )
+        for part in listed
+    ]
+
+
 def external_regions(platform: dict[str, Any]) -> list[Region]:
     """List the regions that sit behind the external memories.
 
@@ -172,9 +190,12 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
     Returns
     -------
     list of Region
-        The regions after the boot memory.
+        The regions after the boot memory. With several memories on a
+        side, one per memory in place of their envelope: `FLASH` of
+        `rom`, then `FLASH1` of `rom1` and so on, and `RAM` of `ram`,
+        then `RAM1` of `ram1`.
     """
-    return [
+    found = [
         Region(
             str(item["name"]),
             evaluate(item["base"]),
@@ -183,3 +204,6 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
         )
         for item in platform_list(platform, "regions")[1:]
     ]
+    return _split(found, "rom", "FLASH", parts(platform)) + _split(
+        found, "ram", "RAM", data_parts(platform)
+    )

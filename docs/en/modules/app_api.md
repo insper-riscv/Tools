@@ -99,6 +99,20 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 | `tests/test_app_api.py` | Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
 | `tests/test_bank_choice.py` | Banks turned off and on again in a created project, with the map generated and checked, the FLASH size changing and the leftover files |
 
+## 5. Memory support in `describe`
+
+Each board carries `memory_support`, with `instructions`, `data` and `shared_chips` (the chips both sides split, each with its `offset`). Each side has `max_memories` (null is no fixed limit) and the list `types`.
+
+| Field of a type | Meaning |
+| :--- | :--- |
+| `type` | `emulated`, `flash`, `sdram` or `sram` |
+| `max` | Most of this type on the side; null is no fixed limit |
+| `alone` | Valid as the only memory of the side |
+| `combined` | Valid among several memories of the side |
+| `needs_cache` | `always`, `combined` (only among several) or null |
+| `loader` | On instructions: `any` (written at any position), `first` (only as the first) or null |
+| `host_access` | On data: `always`, `combined` (among several or sharing the chip) or null |
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

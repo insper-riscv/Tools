@@ -1,0 +1,5 @@
+
+	-- O controlador da SRAM atende só a porta de dados: a busca de instrução na RAM não tem backend, e a porta fica sem resposta.
+	ri_ready <= '0';
+	ri_rdata <= (others => '0');
+	ri_rdx <= (others => '0');

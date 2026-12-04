@@ -1,0 +1,4 @@
+	signal sxd_addr, sxd_wdata, sxd_rdata : std_logic_vector(31 downto 0);
+	signal sxd_be : std_logic_vector(3 downto 0);
+	signal sxd_rden, sxd_wren, sxd_line, sxd_adv, sxd_ready : std_logic;
+	signal sxd_wdx, sxd_rdx : std_logic_vector(95 downto 0);

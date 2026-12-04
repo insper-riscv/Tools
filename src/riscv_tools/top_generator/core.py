@@ -25,7 +25,21 @@ import re
 from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
-from riscv_tools.top_generator import backends
+from riscv_tools.board_inputs import InputError
+from riscv_tools.memory_map import sram_split
+from riscv_tools.memory_map.parts import (
+    Part,
+    data_parts,
+    data_sdram_part,
+    parts,
+    sdram_part,
+)
+from riscv_tools.top_generator import (
+    backends,
+    data_segments,
+    segments,
+    sram_chip,
+)
 from riscv_tools.top_generator.external import ExternalTop, external_top
 from riscv_tools.top_generator.generics import soc_generics
 from riscv_tools.top_generator.sdram import sdram_backend
@@ -230,15 +244,15 @@ def _declarations(spec: TopSpec) -> list[str]:
     return lines
 
 
-def _pll_and_reset(spec: TopSpec, has_halt: bool) -> list[str]:
+def _pll_and_reset(spec: TopSpec, halts: list[str]) -> list[str]:
     """Escreve a instância do PLL e a lógica de reset.
 
     Parameters
     ----------
     spec : TopSpec
         O topo.
-    has_halt : bool
-        Se o carregador da FLASH segura o núcleo em reset.
+    halts : list of str
+        Os sinais dos carregadores que seguram o núcleo em reset.
 
     Returns
     -------
@@ -259,7 +273,7 @@ def _pll_and_reset(spec: TopSpec, has_halt: bool) -> list[str]:
         for role in ("fetch", "mem")
         if spec.plan.get(role) is None
     ]
-    halt = " or flash_halt" if has_halt else ""
+    halt = "".join(f" or {name}" for name in halts)
     return [
         f"\treset_active <= {expr};",
         *aliases,
@@ -305,8 +319,11 @@ def _soc_ports(spec: TopSpec) -> list[str]:
     ]
     if "rom" in regions:
         # Com a FLASH NOR o prefixo é `fx_`, porque `FL_ADDR` e `FL_DQ`
-        # são portas da placa e o VHDL não distingue maiúsculas.
+        # são portas da placa e o VHDL não distingue maiúsculas. Com
+        # várias memórias o SoC fala com o decodificador de faixas.
         fl = "fx" if regions["rom"][1] == "nor" else "fl"
+        if parts(spec.platform):
+            fl = "fm"
         maps += [
             f"o_flash_addr => {fl}_addr",
             f"o_flash_rden => {fl}_rden",
@@ -618,6 +635,100 @@ def _flash_backend(
     return signals, body
 
 
+def _sram_code(face: str, delta: int) -> tuple[list[str], str]:
+    """Declara a face de leitura de instruções e a liga à SRAM.
+
+    Parameters
+    ----------
+    face : str
+        `fl` com uma memória de instruções, `sr` entre várias.
+    delta : int
+        O endereço do SoC menos o byte do chip.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Os sinais e o corpo.
+    """
+    signals = backends.template("code_face_signals").format(face=face)
+    return signals.rstrip().split("\n"), sram_chip.code_glue(face, delta)
+
+
+def _sram_side(spec: TopSpec, region: str) -> tuple[list[str], str]:
+    """Liga um lado de uma memória só que está na SRAM compartilhada."""
+    use = sram_split.uses(spec.platform)[region]
+    if region == "rom":
+        return _sram_code("fl", use.base - use.offset)
+    signals = backends.template("soc_ram_signals").rstrip().split("\n")
+    return signals, sram_chip.data_glue(spec, use.base - use.offset)
+
+
+def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
+    """Escreve o backend de uma das várias memórias de instrução.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    part : Part
+        A memória.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    segments.Block
+        Os sinais e o corpo, com os nomes da face da memória.
+
+    Raises
+    ------
+    InputError
+        Se a placa não tem como ligar o chip, porque a faixa dele
+        ficaria sem resposta.
+    """
+    if part.device is None and part.index:
+        return segments.emulated(part)
+    if part.device == "sram":
+        use = sram_split.uses(spec.platform)["rom"]
+        return segments.Block(*_sram_code("sr", part.base - use.offset))
+    if part.device is None:
+        fields = cast(dict[str, Any], spec.platform["memory"]["rom"])
+        found = _flash_backend(spec, fields, part.latency)
+        return segments.first_emulated(segments.Block(*found), part)
+    maker = sdram_backend if part.device == "sdram" else _nor_backend
+    signals, body = maker(spec, notes)
+    if not body:
+        raise InputError(f"E instruction memory {part.index}: {notes[-1]}")
+    block = segments.Block(signals, body)
+    if part.device == "sdram":
+        return segments.sdram(block)
+    return segments.nor(block, part, flash_ctrl_index(spec) is not None)
+
+
+def _instruction_memories(
+    spec: TopSpec, notes: list[str]
+) -> tuple[list[str], str]:
+    """Escreve várias memórias de instrução e o decodificador delas.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Os sinais e o corpo.
+    """
+    several = parts(spec.platform)
+    blocks = [_part_block(spec, part, notes) for part in several]
+    notes += segments.notes_of(several)
+    found = segments.compose(spec, blocks)
+    return found.signals, found.body
+
+
 def _region_backend(
     spec: TopSpec, region: str, notes: list[str]
 ) -> tuple[list[str], str]:
@@ -666,6 +777,102 @@ def _region_backend(
     return [], ""
 
 
+def _data_memories(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
+    """Escreve várias memórias de dados e os decodificadores delas.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Os sinais e o corpo.
+
+    Raises
+    ------
+    InputError
+        Se a placa não tem como ligar a SDRAM.
+    """
+    controller = segments.Block([], "")
+    rom_device = external(spec).get("rom", ("", ""))[1]
+    # Com a FLASH na SDRAM, o lado de instruções já escreveu o
+    # controlador, com as faces dos dados.
+    written = rom_device == "sdram" or sdram_part(spec.platform) is not None
+    if data_sdram_part(spec.platform) is not None and not written:
+        signals, body = sdram_backend(spec, notes)
+        if not body:
+            raise InputError(f"E data memory: {notes[-1]}")
+        controller = segments.Block(signals, body)
+    found = data_segments.compose(spec, controller)
+    return found.signals, found.body
+
+
+def _side_backend(
+    spec: TopSpec, region: str, notes: list[str]
+) -> tuple[list[str], str]:
+    """Escreve o backend de um lado, de uma ou de várias memórias.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    region : str
+        `rom` ou `ram`.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Sinais e corpo; vazios na RAM da SDRAM que já saiu com as
+        memórias de instrução.
+    """
+    if region == "rom" and parts(spec.platform):
+        return _instruction_memories(spec, notes)
+    if region == "ram" and data_parts(spec.platform):
+        return _data_memories(spec, notes)
+    if region in sram_split.uses(spec.platform):
+        return _sram_side(spec, region)
+    shared = sdram_part(spec.platform) is not None
+    if region == "ram" and external(spec)[region][1] == "sdram" and shared:
+        return [], ""
+    return _region_backend(spec, region, notes)
+
+
+def _memory_backends(
+    spec: TopSpec, notes: list[str]
+) -> tuple[list[str], list[str]]:
+    """Escreve o backend de cada lado e o subsistema da SRAM.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    tuple of (list of str, list of str)
+        Os sinais e os corpos.
+    """
+    signals: list[str] = []
+    bodies: list[str] = []
+    for region in external(spec):
+        sigs, body = _side_backend(spec, region, notes)
+        signals += sigs
+        bodies.append(body)
+    sram_signals, sram_body = sram_chip.system(spec, notes)
+    # Um corpo vazio poria uma linha em branco no topo de quem não usa.
+    if sram_body:
+        bodies.append(sram_body)
+    return signals + sram_signals, bodies
+
+
 def render_top(spec: TopSpec) -> RenderedTop:
     """Escreve o topo da placa.
 
@@ -680,14 +887,10 @@ def render_top(spec: TopSpec) -> RenderedTop:
         O texto do arquivo `.vhd` e os avisos.
     """
     notes: list[str] = []
-    signals: list[str] = []
-    bodies: list[str] = []
     ext = external_top(spec)
-    for region in external(spec):
-        sigs, body = _region_backend(spec, region, notes)
-        signals += sigs
-        bodies.append(body)
-    has_halt = "flash_halt" in "\n".join(signals)
+    signals, bodies = _memory_backends(spec, notes)
+    declared = "\n".join(signals)
+    halts = [n for n in ("flash_halt", sram_chip.HALT) if n in declared]
     package = _package(spec.platform)
     header = [
         "-- " + "=" * 77,
@@ -710,7 +913,7 @@ def render_top(spec: TopSpec) -> RenderedTop:
         *ext.signals,
         "begin",
         "",
-        *_pll_and_reset(spec, has_halt),
+        *_pll_and_reset(spec, halts),
         *_soc_instance(spec, ext),
         "\t-- Boot memory: bloco do FPGA lido pela busca de instrução.",
         "\tboot_inst : entity work.boot_memory",
