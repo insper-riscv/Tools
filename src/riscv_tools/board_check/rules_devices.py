@@ -36,7 +36,7 @@ def _written_type(key: str, device: str) -> str:
     str
         The segment and its `type`.
     """
-    segment = "data" if key == "ram" else "instructions"
+    segment = "data" if key.startswith("ram") else "instructions"
     return f"memory.{segment}.type {'flash' if device == 'nor' else device}"
 
 
@@ -184,8 +184,8 @@ def _window(
 ) -> chip_split.ChipWindow | None:
     """Find where a region sits in its chip.
 
-    Only the SDRAM has a window. Among several instruction memories it
-    is the one of the FLASH, whatever segment is in the SDRAM.
+    Only the SDRAM has a window. Among several memories of a side it is
+    the one of the side, whatever segment is in the SDRAM.
 
     Parameters
     ----------
@@ -203,7 +203,10 @@ def _window(
     """
     if use is None or use.device != "sdram":
         return None
-    return chip.get(region.name if region.memory == "ram" else "FLASH")
+    data = region.memory.startswith("ram")
+    if region.memory == "ram":
+        return chip.get(region.name)
+    return chip.get("RAM" if data else "FLASH")
 
 
 def rule_v10(ctx: Context) -> list[Finding]:

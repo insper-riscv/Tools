@@ -26,8 +26,14 @@ from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
 from riscv_tools.board_inputs import InputError
-from riscv_tools.memory_map.parts import Part, parts, sdram_part
-from riscv_tools.top_generator import backends, segments
+from riscv_tools.memory_map.parts import (
+    Part,
+    data_parts,
+    data_sdram_part,
+    parts,
+    sdram_part,
+)
+from riscv_tools.top_generator import backends, data_segments, segments
 from riscv_tools.top_generator.external import ExternalTop, external_top
 from riscv_tools.top_generator.generics import soc_generics
 from riscv_tools.top_generator.sdram import sdram_backend
@@ -734,6 +740,40 @@ def _region_backend(
     return [], ""
 
 
+def _data_memories(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
+    """Escreve várias memórias de dados e os decodificadores delas.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Os sinais e o corpo.
+
+    Raises
+    ------
+    InputError
+        Se a placa não tem como ligar a SDRAM.
+    """
+    controller = segments.Block([], "")
+    rom_device = external(spec).get("rom", ("", ""))[1]
+    # Com a FLASH na SDRAM, o lado de instruções já escreveu o
+    # controlador, com as faces dos dados.
+    written = rom_device == "sdram" or sdram_part(spec.platform) is not None
+    if data_sdram_part(spec.platform) is not None and not written:
+        signals, body = sdram_backend(spec, notes)
+        if not body:
+            raise InputError(f"E data memory: {notes[-1]}")
+        controller = segments.Block(signals, body)
+    found = data_segments.compose(spec, controller, notes)
+    return found.signals, found.body
+
+
 def _side_backend(
     spec: TopSpec, region: str, notes: list[str]
 ) -> tuple[list[str], str]:
@@ -756,6 +796,8 @@ def _side_backend(
     """
     if region == "rom" and parts(spec.platform):
         return _instruction_memories(spec, notes)
+    if region == "ram" and data_parts(spec.platform):
+        return _data_memories(spec, notes)
     shared = sdram_part(spec.platform) is not None
     if region == "ram" and external(spec)[region][1] == "sdram" and shared:
         return [], ""

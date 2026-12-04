@@ -44,7 +44,7 @@ from riscv_tools.memory_map.core import (
     symbols,
 )
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.profile import resolve
 
 DEFAULT_XLEN = 32
@@ -249,6 +249,9 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
             for p in several
             if p.device is None
         ]
+    if data_parts(platform):
+        # O hospedeiro ainda não alcança várias memórias de dados.
+        config["memory"]["ram_several"] = True
     banks = bank_list(platform)
     if banks:
         config["flash"] = {

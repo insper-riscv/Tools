@@ -1,0 +1,12 @@
+	-- Árbitro das duas portas de RAM do SoC sobre o chip de uma porta da memória de dados {index}.
+	dm{index}_arbiter_inst : entity work.ram_port_arbiter
+		port map (
+			i_clk => clk_core, i_rst => soc_rst,
+			i_a_addr => dm{index}_addr, i_a_rden => rsd_rden({index}), i_a_wren => rsd_wren({index}), i_a_wdata => rsd_wdata,
+			i_a_byteena => rsd_be, i_a_line => rsd_line, i_a_wdata_x => rsd_wdx, i_a_advance => rsd_adv({index}),
+			o_a_ready => rsd_ready({index}), o_a_rdata => rsd_rdata({data_high} downto {data_low}), o_a_rdata_x => rsd_rdx({line_high} downto {line_low}),
+			{fetch},
+			o_addr => cm{index}_addr, o_rden => cm{index}_rden, o_wren => cm{index}_wren, o_wdata => cm{index}_wdata,
+			o_byteena => cm{index}_be, o_line => cm{index}_line, o_wdata_x => cm{index}_wdx, o_advance => cm{index}_adv,
+			i_ready => cm{index}_ready, i_rdata => cm{index}_rdata, i_rdata_x => cm{index}_rdx
+		);

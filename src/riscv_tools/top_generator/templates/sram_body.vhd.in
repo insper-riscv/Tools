@@ -2,7 +2,7 @@
 	sram_ctrl_inst : entity work.sram_ctrl
 		generic map (
 			clk_period_ns => {period_ns}, margin_ns => {margin_ns},
-			size_bytes => {size}, base_kib => RAM_BASE_KIB mod 65536
+			size_bytes => {size}, base_kib => {base}
 		)
 		port map (
 			i_clk => clk_core, i_rst => soc_rst,
@@ -20,8 +20,3 @@
 			port map (i_d => sram_dq_out(i), i_enable => sram_dq_oe, o_d => {dq_name}(i));
 	end generate;
 	sram_dq_in <= {dq_name};
-
-	-- O controlador da SRAM atende só a porta de dados: a busca de instrução na RAM não tem backend, e a porta fica sem resposta.
-	ri_ready <= '0';
-	ri_rdata <= (others => '0');
-	ri_rdx <= (others => '0');

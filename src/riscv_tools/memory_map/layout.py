@@ -20,7 +20,7 @@ memory:
       offset: 0x1000     # sdram only: byte of the chip where it starts
       cache:             # present: the instruction cache exists
         size_bits: 32768
-  data:                  # not executable; one segment in this phase
+  data:                  # not executable; one or several segments
     - type: sdram
       base: 0x40000000
       size: 64M
@@ -48,10 +48,10 @@ or in none (the choice then comes from `--memory`).
 segment starts. Two segments that share the chip give it in both (see
 `riscv_tools.memory_map.chip_split`).
 
-`instructions` takes several memories, within the limits that
-`riscv_tools.memory_map.segments` states; the first `base` it leaves out
-follows the boot memory and the others follow the segment before.
-`data` has one segment.
+Both sides take several memories, within the limits that
+`riscv_tools.memory_map.segments` states. A `base` left out follows the
+segment before; the first of `instructions` follows the boot memory and
+the first of `data` gives it.
 
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,

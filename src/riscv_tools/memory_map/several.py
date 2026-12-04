@@ -1,4 +1,4 @@
-"""Check what several instruction memories need from the map.
+"""Check what several memories of a side need from the map.
 
 The limits of each segment are of `riscv_tools.memory_map.segments`,
 which refuses them while reading. These are the ones that depend on the
@@ -12,11 +12,15 @@ of one memory does not apply to them (see `memory.problems`).
 from typing import Any
 
 from riscv_tools.memory_map import memory as memory_choice
-from riscv_tools.memory_map.core import Mismatch
-from riscv_tools.memory_map.parts import parts, sdram_part
+from riscv_tools.memory_map.core import Mismatch, platform_dict
+from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import data_parts, parts, sdram_part
 
 # O decodificador conta a primeira base em KiB.
 _KIB = 1024
+# As palavras que o hospedeiro e o programa dividem, na última memória
+# de dados, onde também fica a pilha.
+_HOST_WORDS = ("tohost", "fromhost", "stdout")
 
 
 def _decoder_details(
@@ -54,8 +58,49 @@ def _decoder_details(
     return [detail for wrong, detail in checks if wrong]
 
 
+def _host_words(platform: dict[str, Any]) -> list[str]:
+    """List the host words that sit in a RAM before the last memory."""
+    listed = data_parts(platform)
+    first, last = listed[0], listed[-1]
+    reserved = platform_dict(platform, "reserved")
+    return [
+        f"reserved.{word} is not in the last data memory, which starts at "
+        f"{last.base:#x} and holds the host words and the stack"
+        for word in _HOST_WORDS
+        if word in reserved
+        and first.base <= evaluate(reserved[word]["base"]) < last.base
+    ]
+
+
+def _data_details(
+    choice: memory_choice.Memory, platform: dict[str, Any]
+) -> list[str]:
+    """List what the RAM range decoders need and the platform lacks."""
+    ram = memory_choice.region_span(platform, "ram")
+    wide = 1 << (memory_choice.MAX_WINDOW_BITS - 20)
+    checks = (
+        (
+            platform.get("target") == "asic",
+            "an ASIC platform has one data memory only",
+        ),
+        (
+            ram is not None and ram[1] % _KIB != 0,
+            "the first data memory starts on a 1 KiB bound",
+        ),
+        (
+            not choice.ram_external,
+            "several data memories need the RAM on the bus",
+        ),
+        (
+            ram is not None and memory_choice.window_bits(None, ram) is None,
+            f"the data memories do not fit one aligned {wide} MiB window",
+        ),
+    )
+    return [d for wrong, d in checks if wrong] + _host_words(platform)
+
+
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check several instruction memories against the memory choice.
+    """Check several memories of a side against the memory choice.
 
     Parameters
     ----------
@@ -65,18 +110,20 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
     Returns
     -------
     list of Mismatch
-        A `--memory` that takes the ROM off the bus, an ASIC target,
-        whose top has no decoder, a first base that is not a multiple of
-        1 KiB, an envelope that does not fit one aligned window and a
-        SDRAM without the instruction cache; empty with one memory, or
-        when the choice is missing or malformed, which `memory` reports.
+        A `--memory` that takes a side with several memories off the
+        bus, an ASIC target, whose top has no decoder, a first base that
+        is not a multiple of 1 KiB, an envelope that does not fit one
+        aligned window, a SDRAM among the instruction memories without
+        the instruction cache and a host word before the last data
+        memory; empty with one memory per side, or when the choice is
+        missing or malformed, which `memory` reports.
     """
-    if not parts(platform):
+    if not (parts(platform) or data_parts(platform)):
         return []
     choice, found = memory_choice.read(platform)
     if choice is None or found:
         return []
-    return [
-        Mismatch("memory", "", detail)
-        for detail in _decoder_details(choice, platform)
-    ]
+    details = _decoder_details(choice, platform) if parts(platform) else []
+    if data_parts(platform):
+        details += _data_details(choice, platform)
+    return [Mismatch("memory", "", detail) for detail in details]

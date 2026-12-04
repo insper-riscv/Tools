@@ -86,7 +86,7 @@ def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
     """Give the first segment of a side of `memory`, or nothing.
 
     The first instruction memory holds the boot entry and the banks, and
-    the data side has one segment.
+    the first memory of a side holds its cache.
     """
     memory: dict[str, Any] = document.get("memory") or {}
     listed: list[Any] = memory.get(side) or []
@@ -104,14 +104,24 @@ def _after_boot(document: dict[str, Any]) -> int | None:
 
 
 def _range(document: dict[str, Any], side: str) -> tuple[int, int] | None:
-    """Give base and size of a side, None when it has neither."""
+    """Give base and size of a side, None when it has neither.
+
+    The data memories are one RAM, with the words of the host at the end
+    of the last one; the instructions are the first memory, which holds
+    the entry and the banks.
+    """
     segment = _segment(document, side)
     base = segment.get("base")
     if base is None and side == "instructions":
         base = _after_boot(document)
     if base is None or "size" not in segment:
         return None
-    return int(evaluate(base)), int(evaluate(segment["size"]))
+    memory: dict[str, Any] = document.get("memory") or {}
+    listed: list[dict[str, Any]] = memory.get(side) or []
+    sizes = listed if side == "data" else [segment]
+    if any("size" not in item for item in sizes):
+        return None
+    return int(evaluate(base)), sum(int(evaluate(i["size"])) for i in sizes)
 
 
 def _moved(change: Derivation, side: str) -> tuple[int, int] | None:
@@ -209,14 +219,17 @@ def _bank_switch(change: Derivation) -> None:
 def _needs_mem_clock(document: dict[str, Any]) -> bool:
     """Tell whether a memory of the platform takes the clock `mem`.
 
-    The data memory does in the SDRAM; among several instruction
-    memories, a chip does too.
+    The data memory does in the SDRAM; among several memories of a side,
+    a chip does too.
     """
     memory: dict[str, Any] = document.get("memory") or {}
     listed: list[dict[str, Any]] = memory.get("instructions") or []
     chips = len(listed) > 1 and any(
         item.get("type") in (SDRAM, "flash") for item in listed
     )
+    data: list[dict[str, Any]] = memory.get("data") or []
+    if len(data) > 1:
+        return chips or any(i.get("type") in (SDRAM, "sram") for i in data)
     return chips or _segment(document, "data").get("type") == SDRAM
 
 

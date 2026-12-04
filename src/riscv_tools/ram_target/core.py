@@ -33,6 +33,30 @@ class SdramDebugRam:
 RamTarget = int | SdramDebugRam
 
 
+def check_one_memory(cfg: dict[str, Any]) -> None:
+    """Refuse the host access to a platform of several data memories.
+
+    The word offsets of the host count from the RAM base, and each
+    memory has its own storage, so an access would reach the wrong word.
+
+    Parameters
+    ----------
+    cfg : dict of {str: Any}
+        The merged project config.
+
+    Raises
+    ------
+    ValueError
+        memory.ram_several is true.
+    """
+    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    if memory.get("ram_several"):
+        raise ValueError(
+            "the host cannot reach the RAM of a platform with several data "
+            "memories yet; use the console"
+        )
+
+
 def target_from_config(
     cfg: dict[str, Any], link: JtagLink | None = None
 ) -> RamTarget:
@@ -57,11 +81,13 @@ def target_from_config(
     Raises
     ------
     ValueError
-        quartus.ram_backend is not one of the two backends, or the RAM
-        is given by name and no link was passed.
+        quartus.ram_backend is not one of the two backends, the RAM is
+        given by name and no link was passed, or the platform has
+        several data memories.
     mem_edit.MemNameError
         The name of the RAM is not on the board.
     """
+    check_one_memory(cfg)
     quartus = cfg["quartus"]
     backend = quartus.get("ram_backend", "ismce")
     if backend == "sdram_debug":
