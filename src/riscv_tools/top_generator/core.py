@@ -867,7 +867,10 @@ def _memory_backends(
         signals += sigs
         bodies.append(body)
     sram_signals, sram_body = sram_chip.system(spec, notes)
-    return signals + sram_signals, [*bodies, sram_body]
+    # Um corpo vazio poria uma linha em branco no topo de quem não usa.
+    if sram_body:
+        bodies.append(sram_body)
+    return signals + sram_signals, bodies
 
 
 def render_top(spec: TopSpec) -> RenderedTop:

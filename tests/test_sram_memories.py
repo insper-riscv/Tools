@@ -287,3 +287,19 @@ def test_describe_lists_what_each_side_takes() -> None:
     check_equal(names, ["emulated", "sdram", "sram"])
     small = of_board(catalog.load_board("de0-cv"))
     check_equal(small["shared_chips"], ["sdram"])
+
+
+def test_a_top_without_the_subsystem_gets_no_blank_line(
+    tmp_path: Path,
+) -> None:
+    """Sem SRAM o topo sai como antes dela existir."""
+    path = _write(
+        tmp_path,
+        [_segment("emulated")],
+        [_segment("emulated")],
+        RAM + 64 * KIB,
+    )
+    result = generate_project(path)
+    text = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
+    check_not_in("\n\n\nend architecture", text)
+    check_not_in("sram", text.lower())
