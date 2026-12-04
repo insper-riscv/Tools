@@ -16,6 +16,7 @@ from typing import Any
 
 from riscv_tools.board_clocks import ClockPlan, ClockRole
 from riscv_tools.top_generator.generics import core_generics, fetch_aligned
+from riscv_tools.top_generator.internal import FETCH_PORTS, RAM_PORTS
 from riscv_tools.top_generator.spec import TopSpec, peripheral_index
 
 
@@ -250,17 +251,8 @@ def _soc_ports(top: AsicTop) -> list[str]:
         "o_if_addr => if_addr",
         "o_if_rden => if_rden",
         "i_boot_data => boot_data",
-        "i_rom_data => rom_data",
-        "o_rom_addr2 => rom_addr2",
-        "o_rom_rden2 => rom_rden2",
-        "i_rom_data2 => rom_data2",
-        "o_ram_en => ram_en",
-        "o_ram_wren => ram_wren",
-        "o_ram_rden => ram_rden",
-        "o_ram_addr => ram_addr",
-        "o_ram_wdata => ram_wdata",
-        "o_ram_byteena => ram_byteena",
-        "i_ram_rdata => ram_rdata",
+        *FETCH_PORTS,
+        *RAM_PORTS,
         "i_uart_rx => i_uart_rx",
         "o_uart_tx => o_uart_tx",
     ]

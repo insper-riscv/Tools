@@ -358,7 +358,7 @@ Every declared clock needs a positive `mhz`, and `clocks.mem` must be a whole nu
 
 ## 7. The memories and caches of the platform
 
-The `memory` section of the `platform.yaml` describes the three memories of the core in blocks with fixed names and picks four independent things per platform, and 9 of the 16 combinations are valid. `boot` is a single block (`base` 0 and `size`). `instructions` and `data` are lists of segments, and in this phase each has exactly one segment; a second one is refused with "vários segmentos ainda não são suportados". `boot` and `instructions` are executable and `data` is not, and the names of the regions in the package are fixed (`BOOT_MEMORY`, `FLASH` and `RAM`). The module `riscv_tools.memory_map.layout` reads the block.
+The `memory` section of the `platform.yaml` describes the three memories of the core in blocks with fixed names and picks four independent things per platform, and 9 of the 16 combinations are valid. `boot` is a single block (`base` 0 and `size`). `instructions` and `data` are lists of segments. `instructions` takes several memories (section 7.6) and `data` has exactly one segment; a second one is refused with "vários segmentos ainda não são suportados". `boot` and `instructions` are executable and `data` is not, and the names of the regions in the package are fixed (`BOOT_MEMORY`, `FLASH` and `RAM`). The module `riscv_tools.memory_map.layout` reads the block.
 
 The `FLASH` and `RAM` regions are the envelope of each list, the address range its segments occupy. With one segment, the envelope repeats `base`, `size` and `offset` as written. `riscv_tools.memory_map.segments` also computes the envelope of segments at contiguous addresses (base of the first and sum of the sizes, without `offset`) and refuses a segment that does not start where the one before it ends. The loaded platform keeps both lists under the `_segments` key.
 
@@ -390,7 +390,7 @@ memory:
 | Segment field | Type | Meaning |
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` or `emulated` | What the memory is: a NOR chip, the SDRAM or the SRAM of the board, memory blocks of the FPGA, or FPGA blocks with the latency of a chip (`emulated`). `instructions` takes the five types and `data` takes all but `flash`, which the CPU does not write by an ordinary access |
-| `base`, `size` | address and size | Where the segment sits; required |
+| `base`, `size` | address and size | Where the segment sits. `size` is required; `base` is required in `data` and, in `instructions`, is computed when left out. The first of `instructions` starts where `boot` ends, and a `base` that leaves a hole there is refused; with the A and B banks the next 4 KiB sector is valid too and is the computed base. The others, when left out, start where the one before in the list ends |
 | `on_bus` | boolean | `false` is the memory read straight from the port of the CPU, without going through the bus, and `true` is the memory that the CPU reads through the bus (`FLASH_ON_BUS` and `RAM_ON_BUS`). `onchip` is `on_bus: false`, and `emulated`, `sdram`, `sram` and `flash` need `on_bus: true`. It is given in both segments or in none, and without it the choice comes from `--memory` |
 | `offset` | bytes, multiple of 4096 | Only with `type: sdram`: the byte of the chip where the segment starts (section 7.4) |
 | `fetch` | boolean | Only in `data` with `type: sdram`: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false` |
@@ -425,7 +425,6 @@ In the `config.yaml` the values arrive as `sim.parameters` named `ROM_EXTERNAL`,
 | V1 | `on_bus` in both segments or in none, and no unknown key | Error |
 | V2 | `size_bits` is a power of two and at least 256 | Error |
 | V3 | With any cache, the FLASH and the RAM each fit one aligned window of up to 512 MiB (the tag of the caches keeps the bits below the window) | Error |
-| V4 | With the FLASH on the bus and outside the SDRAM and the SRAM, its size fits the 1024 KiB window of the router | Error |
 | V9 | A platform with peripherals | Note |
 | V10 | With any cache, `reserved.fromhost` exists and sits in the last 4 KiB page of the RAM, the one the cache skips | Error |
 | V-C1 | A cache in `instructions` without `on_bus: true` (the instruction cache needs `FLASH_ON_BUS`) | Error |
@@ -486,6 +485,68 @@ The constants package (`config_pkg`) and the `rv32_platform.h` header carry the 
 | `<R>_CHIP_HIGH` | The constant of the high bits, valid when aligned |
 
 These constants only enter the `config_pkg` when the platform declares `offset`. The `rv32_platform.h` carries them as `RV32_<R>_CHIP_OFFSET`, `RV32_<R>_CHIP_LOW_BITS`, `RV32_<R>_CHIP_HIGH` and `RV32_FLASH_WINDOW_KIB`.
+
+### 7.6. Several instruction memories
+
+`instructions` may list several read-only memories. The first sits right after `boot`, and the others at any address above it, below the RAM. The core, the caches and the SoC keep seeing one FLASH on the bus, up to the end of the highest memory, and the generated top puts a range decoder between the FLASH port of the SoC and the memories ([top_generator](top_generator.md)).
+
+```yaml
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions:
+    - type: flash          # boot, banks and cache
+      size: 256K
+      on_bus: true
+      cache: {size_bits: 32768}
+    - type: emulated       # computed base
+      size: 64K
+      on_bus: true
+```
+
+| Limit | Refusal |
+| :--- | :--- |
+| Types | On the bus, only `emulated`, `flash` and `sdram`, with at most one `flash` and one `sdram`; the emulated memory may repeat. Only the first one may be `onchip` |
+| Bus | All with `on_bus: true`, except a first `onchip` one, with `on_bus: false`; `--memory rom=int` is refused |
+| Addresses | Without overlap, below the RAM and in any order after the first; each base is a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
+| SDRAM without `offset` | The chip sees the address of the map, so the segment must end within its capacity |
+| Cache | Only in the first segment on the bus |
+| Keys by type | `latency` and `sector_bytes` only in `emulated`, `offset` only in `sdram` |
+| Banks A and B | Whole inside the first segment |
+| Target | An `asic` target has one instruction memory only |
+
+The block RAM of each memory made of FPGA blocks counts separately in the fit, and the capacity of each chip is checked against its segment.
+
+An address between two memories is in the FLASH region and has no chip. It reads zero, without an access fault, and a write is dropped. A jump there fetches the zero word, which is an illegal instruction; it only raises an exception in a core with CSRs (Zicsr), and without them the core runs through it as if it did nothing. The specs file links the program only in the stretch without holes from the first memory, and what goes beyond needs a linker script of its own.
+
+The boot jumps to the start of the first memory, and the FLASH controller (`FLASH_CTRL`) only commands the first memory on the bus. The derived configuration carries `memory.rom_first_end`, the first byte after the first memory, which bounds the writes at run time ([instruction_images](instruction_images.md)).
+
+### 7.7. The first memory inside the core
+
+The first memory may sit in the blocks of the FPGA, read through the direct port of the core, with the others on the bus.
+
+```yaml
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions:
+    - type: onchip         # program entry and menu
+      size: 60K
+      on_bus: false
+    - type: sdram          # computed base: the end of the direct window
+      size: 1M
+      on_bus: true
+      cache: {size_bits: 32768}
+```
+
+The core reads directly what is below the end of the BOOT_MEMORY of the `config_pkg`, which is a power of two. The direct window goes from zero to the first power of two that covers the BOOT_MEMORY and the first memory, and the following ones start at its end or later. The first one takes the whole window, even with a smaller `size`.
+
+$$W = 2^{\lceil \log_2(\text{boot} + \text{first}) \rceil}$$
+
+| Reader | BOOT_MEMORY | FLASH |
+| :--- | :--- | :--- |
+| Program (linker, headers, boot) | The `size` of `boot` | From the end of the boot to the end of the last memory |
+| `config_pkg` and SoC | The window $W$ | From $W$ to the end of the last memory, on the bus |
+
+The map package gains `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` and `DIRECT_MEMORY_END_KIB`, in this case only. The blocks of the direct memory take $W$ bytes. The RAM of the program, the stack and the constants follow the usual rules, and a misaligned access inside the direct window raises an exception, as in an internal instruction memory.
 
 ## 8. Reading the configuration from the map
 
@@ -848,7 +909,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_memory_choice.py` | The `memory` section and the `--memory` option generate the 9 valid combinations as 9 different packages and refuse the 7 invalid ones, the constants and the simulation parameters come from the choice, and the rules of section 7.2 fail with a clear message. |
 | `tests/test_config_from_platform.py` | The `memory` keys, the `tohost` and `stdout` environment and the address widths come from the map, and the map wins over the file and its `extends`. |
 | `tests/test_groups.py` | The `gpio` and `seg_display` blocks: the size of 64 bytes per group for `solo`, `all`, `pairs`, `trios` and the explicit list, the off pins, `roles`, rules G-0 to G-6 against each board, the size that is not written, `RV32_<NAME>_G<k>_BASE` and the generated `rv32_platform.h`. |
-| `tests/test_layout.py` | The `memory` block becomes the regions and the four choices, two segments are refused ("vários segmentos ainda não são suportados"), the old keys (`regions`, `memory.rom`, `kind`, `exec`) are refused with the migration, and `on_bus` comes in both segments or in none. `tests/test_peripheral_offsets.py` proves that the order of the peripherals in the file is the order of the indexes. |
+| `tests/test_layout.py` | The `memory` block becomes the regions and the four choices, two data segments are refused ("vários segmentos ainda não são suportados"), the old keys (`regions`, `memory.rom`, `kind`, `exec`) are refused with the migration, and `on_bus` comes in both segments or in none. `tests/test_peripheral_offsets.py` proves that the order of the peripherals in the file is the order of the indexes. |
 | `tests/test_chip_split.py` | The `offset` of the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the overlap and the missing `offset` in the same chip, `FLASH_CTRL` over the FLASH of the SDRAM, `data` without `flash` and with the other types, `instructions` with the five, the `on_bus` of each type, `fetch`, the constants of the header and the window table of the host |
 | `tests/test_core_profile.py` | The `core` block and the inferred profile (matrix order, `Zicsr` beside `Zicntr`, extras), `--profile` keeping the extras, each error (unknown or repeated extension, refused combination, `type: 64` without an `rv64` base, `isa` in place of `base`), the refusal of `profile:` and `extras:` with the migration, and the name without a matrix. |
 | `tests/test_march.py` | The `-march`, the `-mabi` and the multilib of the 480 profiles of the matrix of the Core, with and without `Zihintntl` and `Zihintpause` (960 cases), against the measured table of the six variants, and, when `riscv32-unknown-elf-gcc` is on the `PATH`, the compiler accepting each pair and choosing the library of the table, with `libc.a` and `crt0-hosted.o`. |

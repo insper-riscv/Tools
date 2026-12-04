@@ -6,6 +6,8 @@ Um projeto com mais de uma cópia física do mesmo conteúdo de ROM (veja o `rom
 
 Com `quartus.rom_write_method` igual a `sdram_debug`, a FLASH é uma janela da SDRAM e o [`flash_load`](flash_load.md) a grava pela porta de debug, com o núcleo preso e conferido pelo CRC-32 da placa; o núcleo reinicia sozinho e o chamador não escreve o `fromhost`. A janela vem de `memory.sdram_windows`.
 
+Com várias memórias de instrução, só a primeira é gravada, e um programa que passa dela é recusado (veja [`instruction_images`](instruction_images.md)).
+
 Com `quartus.rom_write_method` igual a `jtag_loader`, a imagem vai para a única cópia da FLASH pelo [`flash_loader`](flash_loader.md), com o núcleo parado, e o próprio carregador reinicia o núcleo pela BOOT_MEMORY. Nesse método o chamador não escreve o `fromhost`.
 
 ## Configuração

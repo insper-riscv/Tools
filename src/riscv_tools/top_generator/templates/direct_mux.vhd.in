@@ -1,0 +1,15 @@
+	-- O núcleo recebe o bloco do boot e o da memória de dentro dele como uma só BOOT_MEMORY. A escolha é registrada na
+	-- mesma borda em que os blocos registram o endereço, e só olha os bits entre o tamanho do boot e o da janela.
+	direct_select : process (clk_fetch)
+	begin
+		if rising_edge(clk_fetch) then
+			if if_rden = '1' then
+				if unsigned(if_addr(log2_exact({size}) - 3 downto log2_exact(BOOT_MEMORY_SIZE_BYTES) - 2)) = 0 then
+					direct_sel <= '0';
+				else
+					direct_sel <= '1';
+				end if;
+			end if;
+		end if;
+	end process;
+	boot_data <= direct_data when direct_sel = '1' else boot_q;

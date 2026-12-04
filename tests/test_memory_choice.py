@@ -395,19 +395,6 @@ def test_the_simulation_gets_the_window_only_when_it_is_wide(
     check_equal(parameters["CACHE_WINDOW_BITS"], "27")
 
 
-def test_the_rom_must_fit_the_router_window(tmp_path: Path) -> None:
-    """V4: the region router sees 1024 KiB of ROM."""
-    regions = deepcopy(MAP_REGIONS)
-    regions[1] |= {"size": "2M"}
-    regions[2] |= {"base": "0x300000"}
-    reserved = {"fromhost": {"base": "0x327FF0", "size": "8"}}
-    platform = _platform(regions=regions, reserved=reserved)
-    with pytest.raises(ValueError, match="window of the region router"):
-        _render(tmp_path, platform)
-    set_memory_override(_choice("int", "int", "off", "off"))
-    _render(tmp_path, platform)
-
-
 def _big_rom(device: str) -> dict[str, Any]:
     """Build a platform whose ROM is 2 MiB of the given device.
 
@@ -434,18 +421,22 @@ def _big_rom(device: str) -> dict[str, Any]:
     return _platform(regions=regions, reserved=reserved, memory=memory)
 
 
-def test_a_chip_rom_keeps_the_router_window(tmp_path: Path) -> None:
-    """V4: a NOR chip is held to the 1024 KiB the router sees."""
-    with pytest.raises(ValueError, match="window of the region router"):
-        _render(tmp_path, _big_rom("nor"))
+def test_a_rom_above_one_mebibyte_is_accepted(tmp_path: Path) -> None:
+    """The window of the region router follows the end of the ROM."""
+    regions = deepcopy(MAP_REGIONS)
+    regions[1] |= {"size": "2M"}
+    regions[2] |= {"base": "0x300000"}
+    reserved = {"fromhost": {"base": "0x327FF0", "size": "8"}}
+    platform = _platform(regions=regions, reserved=reserved)
+    check_in("FLASH", _render(tmp_path, platform))
 
 
-def test_an_sdram_rom_is_not_held_to_the_router_window(
-    tmp_path: Path,
+@pytest.mark.parametrize("device", ["nor", "sdram"])
+def test_a_chip_rom_above_one_mebibyte_is_accepted(
+    tmp_path: Path, device: str
 ) -> None:
-    """V4: the SDRAM is read as the RAM is, with no 1024 KiB window."""
-    text = _render(tmp_path, _big_rom("sdram"))
-    check_in("FLASH", text)
+    """A chip is not held to a size either."""
+    check_in("FLASH", _render(tmp_path, _big_rom(device)))
 
 
 def test_a_cache_needs_the_bypassed_host_words(tmp_path: Path) -> None:

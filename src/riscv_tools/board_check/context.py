@@ -15,6 +15,7 @@ from riscv_tools.board_schema.platform_fields import MemoryUse
 from riscv_tools.fit_estimate.table import CalibrationTable
 from riscv_tools.memory_map.core import platform_list
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import parts
 
 # A chave de `memories` do board.yaml para cada dispositivo do platform.
 BOARD_KEY = {
@@ -172,9 +173,11 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
     Returns
     -------
     list of Region
-        The regions after the boot memory.
+        The regions after the boot memory. With several instruction
+        memories, one per memory in place of their envelope: `FLASH` of
+        `rom`, then `FLASH1` of `rom1` and so on.
     """
-    return [
+    found = [
         Region(
             str(item["name"]),
             evaluate(item["base"]),
@@ -183,3 +186,15 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
         )
         for item in platform_list(platform, "regions")[1:]
     ]
+    several = [
+        Region(
+            f"FLASH{part.index or ''}",
+            part.base,
+            part.size,
+            f"rom{part.index or ''}",
+        )
+        for part in parts(platform)
+    ]
+    if not several:
+        return found
+    return several + [r for r in found if r.memory == "ram"]

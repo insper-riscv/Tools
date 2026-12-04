@@ -26,7 +26,9 @@ from typing import Any, cast
 
 from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import chip_split
+from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.chip_split import ChipWindow
+from riscv_tools.memory_map.parts import sdram_part
 from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.spec import TopSpec, external, role_ports
 
@@ -157,7 +159,10 @@ def _uses(spec: TopSpec) -> tuple[bool, bool, bool]:
         (`fetch`) está ligada.
     """
     regions = external(spec)
-    rom = regions.get("rom", ("", ""))[1] == "sdram"
+    rom = (
+        regions.get("rom", ("", ""))[1] == "sdram"
+        or sdram_part(spec.platform) is not None
+    )
     ram = regions.get("ram", ("", ""))[1] == "sdram"
     memory = cast(dict[str, Any], spec.platform.get("memory") or {})
     entry = cast(dict[str, Any], memory.get("ram") or {})
@@ -332,7 +337,30 @@ def _fields(
         "dq_name": dq.name,
         "dq_hi": dq.width - 1,
         "hold_port": _HOLD_PORT if rom else "",
+        "early": _early_generic(spec),
     }
+
+
+def _early_generic(spec: TopSpec) -> str:
+    """Escreve o generic que a busca sem cache pede à ponte.
+
+    A ponte só troca o dado lido na borda do avanço, e a busca sem a
+    cache de instruções o toma na borda do `ready`.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+
+    Returns
+    -------
+    str
+        `, early_rdata => true` sem cache de instruções, ou vazio.
+    """
+    choice = memory_choice.resolve(spec.platform)
+    if choice is None or choice.has_icache:
+        return ""
+    return ", early_rdata => true"
 
 
 def _windows_used(
@@ -412,7 +440,11 @@ def _body(
         + addr
         + backends.template(data)
         + instr
-        + (backends.template("sdram_instr_bridge") if (rom or fetch) else "")
+        + (
+            backends.template("sdram_instr_bridge").format(**fields)
+            if (rom or fetch)
+            else ""
+        )
         + flash_face
         + (backends.template("sdram_hold") if rom else "")
         + backends.template("sdram_body").format(**fields)
