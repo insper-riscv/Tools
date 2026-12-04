@@ -25,7 +25,14 @@ import re
 from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
-from riscv_tools.top_generator import backends, internal
+from riscv_tools.board_inputs import InputError
+from riscv_tools.memory_map.parts import (
+    Part,
+    direct_window,
+    parts,
+    sdram_part,
+)
+from riscv_tools.top_generator import backends, internal, segments
 from riscv_tools.top_generator.external import ExternalTop, external_top
 from riscv_tools.top_generator.generics import soc_generics
 from riscv_tools.top_generator.sdram import sdram_backend
@@ -305,8 +312,11 @@ def _soc_ports(spec: TopSpec) -> list[str]:
     ]
     if "rom" in regions:
         # Com a FLASH NOR o prefixo é `fx_`, porque `FL_ADDR` e `FL_DQ`
-        # são portas da placa e o VHDL não distingue maiúsculas.
+        # são portas da placa e o VHDL não distingue maiúsculas. Com
+        # várias memórias o SoC fala com o decodificador de faixas.
         fl = "fx" if regions["rom"][1] == "nor" else "fl"
+        if parts(spec.platform):
+            fl = "fm"
         maps += [
             f"o_flash_addr => {fl}_addr",
             f"o_flash_rden => {fl}_rden",
@@ -618,6 +628,88 @@ def _flash_backend(
     return signals, body
 
 
+def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
+    """Escreve o backend de uma das várias memórias de instrução.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    part : Part
+        A memória.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    segments.Block
+        Os sinais e o corpo, com os nomes da face da memória.
+
+    Raises
+    ------
+    InputError
+        Se a placa não tem como ligar o chip, porque a faixa dele
+        ficaria sem resposta.
+    """
+    if part.direct:
+        return internal.first_of_several()
+    if part.device is None and part.index:
+        return segments.emulated(part)
+    if part.device is None:
+        fields = cast(dict[str, Any], spec.platform["memory"]["rom"])
+        found = _flash_backend(spec, fields, part.latency)
+        return segments.first_emulated(segments.Block(*found), part)
+    maker = sdram_backend if part.device == "sdram" else _nor_backend
+    signals, body = maker(spec, notes)
+    if not body:
+        raise InputError(f"E instruction memory {part.index}: {notes[-1]}")
+    block = segments.Block(signals, body)
+    if part.device == "sdram":
+        return segments.sdram(block)
+    return segments.nor(
+        block,
+        part,
+        flash_ctrl_index(spec) is not None,
+        _first_on_bus(spec),
+    )
+
+
+def _first_on_bus(spec: TopSpec) -> int:
+    """Dá a posição da primeira memória de instruções no barramento."""
+    return 0 if direct_window(spec.platform) is None else 1
+
+
+def _commanded(spec: TopSpec, several: list[Part]) -> bool:
+    """Diz se o barramento atende o controlador de FLASH."""
+    first = several[_first_on_bus(spec)]
+    return first.device == "nor"
+
+
+def _instruction_memories(
+    spec: TopSpec, notes: list[str]
+) -> tuple[list[str], str]:
+    """Escreve várias memórias de instrução e o decodificador delas.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Os sinais e o corpo.
+    """
+    several = parts(spec.platform)
+    blocks = [_part_block(spec, part, notes) for part in several]
+    notes += segments.notes_of(several)
+    found = segments.compose(spec, blocks)
+    idle = internal.no_flash_chip(spec, _commanded(spec, several))
+    return [*found.signals, *idle.signals], f"{found.body}{idle.body}"
+
+
 def _region_backend(
     spec: TopSpec, region: str, notes: list[str]
 ) -> tuple[list[str], str]:
@@ -666,6 +758,34 @@ def _region_backend(
     return [], ""
 
 
+def _side_backend(
+    spec: TopSpec, region: str, notes: list[str]
+) -> tuple[list[str], str]:
+    """Escreve o backend de um lado, de uma ou de várias memórias.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    region : str
+        `rom` ou `ram`.
+    notes : list of str
+        Recebe os avisos.
+
+    Returns
+    -------
+    tuple of (list of str, str)
+        Sinais e corpo; vazios na RAM da SDRAM que já saiu com as
+        memórias de instrução.
+    """
+    if region == "rom" and parts(spec.platform):
+        return _instruction_memories(spec, notes)
+    shared = sdram_part(spec.platform) is not None
+    if region == "ram" and external(spec)[region][1] == "sdram" and shared:
+        return [], ""
+    return _region_backend(spec, region, notes)
+
+
 def render_top(spec: TopSpec) -> RenderedTop:
     """Escreve o topo da placa.
 
@@ -684,13 +804,16 @@ def render_top(spec: TopSpec) -> RenderedTop:
     bodies: list[str] = []
     ext = external_top(spec)
     for region in external(spec):
-        sigs, body = _region_backend(spec, region, notes)
+        sigs, body = _side_backend(spec, region, notes)
         signals += sigs
         bodies.append(body)
     inside = internal.blocks(spec)
     signals += inside.signals
     if inside.body:
         bodies.append(inside.body)
+    # Com a primeira memória dentro do núcleo, o bloco do boot só
+    # entrega o dado à escolha entre os dois.
+    boot_q = "boot_data" if direct_window(spec.platform) is None else "boot_q"
     has_halt = "flash_halt" in "\n".join(signals)
     package = _package(spec.platform)
     header = [
@@ -723,7 +846,7 @@ def render_top(spec: TopSpec) -> RenderedTop:
         "\t\t\ti_address => if_addr(log2_exact(BOOT_MEMORY_SIZE_BYTES) - 3 "
         "downto 0), i_clk => clk_fetch,",
         "\t\t\ti_rden => if_rden, i_wren => '0', "
-        "i_data => (others => '0'), o_q => boot_data",
+        f"i_data => (others => '0'), o_q => {boot_q}",
         "\t\t);",
         "",
         *_io_wiring(spec),
