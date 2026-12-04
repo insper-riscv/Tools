@@ -28,6 +28,9 @@ from riscv_tools.new_project.target_data import (
     target_file,
 )
 
+# O que este Tools sabe fazer além do contrato inicial, para o app só
+# oferecer o que existe.
+FEATURES = ("project.migrate",)
 _ROM_MULTIPLE = project_spec.SECTOR_BYTES * project_spec.BANK_COUNT
 _GROUP_ROLES = ("leds", "switches", "keys", "display", "gpio")
 
@@ -323,6 +326,7 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                     workspace / PLATFORM_FOLDER
                 ),
             },
+            "features": list(FEATURES),
             "targets": _targets(workspace),
             "limits": {
                 "rom_multiple_bytes": _ROM_MULTIPLE,
