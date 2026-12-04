@@ -43,7 +43,7 @@ def _read_face(name: str, source: str, delta: int, index: str = "") -> str:
     )
 
 
-def code_glue(source: str, delta: int) -> str:
+def code_glue(source: str, delta: int, cached: bool = True) -> str:
     """Liga a face de FLASH do SoC, ou a do decodificador, à SRAM.
 
     Parameters
@@ -52,12 +52,19 @@ def code_glue(source: str, delta: int) -> str:
         O prefixo da face (`fl` ou `sr`).
     delta : int
         O endereço do SoC menos o byte do chip.
+    cached : bool, optional
+        A busca passa pela cache de instruções; sem ela um registro
+        entrega o dado no ciclo seguinte ao do chip.
 
     Returns
     -------
     str
         As atribuições.
     """
+    if not cached:
+        template = backends.template("sram_code_late")
+        address = minus(f"{source}_addr", delta)
+        return template.format(source=source, address=address)
     return (
         f"\t-- Instruções na SRAM: a face {source} entra no subsistema do "
         "chip.\n"

@@ -517,7 +517,7 @@ memory:
 | Barramento | Todas com `on_bus: true`, menos uma primeira `onchip`, com `on_bus: false`; o `--memory rom=int` é recusado |
 | Endereços | Sem sobreposição, abaixo da RAM e em qualquer ordem depois da primeira; cada base é múltiplo de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
 | SDRAM sem `offset` | O chip vê o endereço do mapa, então o segmento precisa terminar dentro da capacidade dele |
-| Cache | Só no primeiro segmento do barramento, e obrigatória quando um segmento de instruções é `sram` |
+| Cache | Só no primeiro segmento do barramento |
 | Chaves por tipo | `latency` e `sector_bytes` só em `emulated`, `offset` só em `sdram` e `sram` |
 | Bancos A e B | Inteiros dentro do primeiro segmento |
 | Alvo | Um alvo `asic` tem uma só memória de instruções |
@@ -592,14 +592,14 @@ A configuração derivada traz `memory.ram_segments`, a faixa e o caminho do hos
 
 ### 7.8. A SRAM
 
-A SRAM guarda dados, instruções ou os dois, e como memória de instruções serve sozinha ou entre várias. O hospedeiro grava e lê o chip pela JTAG quando ele guarda instruções ou é uma entre várias memórias de dados. A SRAM que é a única memória de dados, sem instruções no chip, é ligada direto à porta de dados do SoC e o hospedeiro não a alcança.
+A SRAM guarda dados, instruções ou os dois, e como memória de instruções serve sozinha ou entre várias. O hospedeiro grava e lê o chip pela JTAG em todos os casos, inclusive quando ele é a única memória de dados. Sem a cache de instruções a busca na SRAM leva um ciclo a mais por palavra.
 
 | Regra | Especificação |
 | :--- | :--- |
 | Divisão | Com os dois lados na SRAM, cada segmento declara `offset`, o byte do chip onde começa; os dois não se sobrepõem |
 | Valores | `offset` e `size` múltiplos de 4 KiB, com o fim dentro do chip da placa |
-| Cache | Instruções na SRAM exigem a cache de instruções, porque o controlador só troca a palavra lida na borda do avanço |
-| `fetch` | Com os dados na SRAM dividida, o primeiro segmento de dados pode ligar `fetch` |
+| Cache | Instruções na SRAM valem com e sem a cache de instruções. Sem ela, como o controlador só troca a palavra lida na borda do avanço, um registro do topo entrega o dado à busca um ciclo depois |
+| `fetch` | Com os dados na SRAM, o primeiro segmento de dados pode ligar `fetch` |
 
 ```yaml
 memory:

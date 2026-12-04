@@ -13,6 +13,8 @@ from typing import Any
 
 from riscv_tools.board_schema import Board
 
+_ONCHIP = "onchip"
+
 
 def _type(
     kind: str,
@@ -28,6 +30,8 @@ def _type(
         "max": most,
         "alone": single,
         "combined": combined,
+        "position": more.get("position"),
+        "cache": kind != _ONCHIP,
         "needs_cache": more.get("needs_cache"),
         "loader": more.get("loader"),
         "host_access": more.get("host_access"),
@@ -40,31 +44,24 @@ def _instructions(chips: set[str]) -> list[dict[str, Any]]:
         _type(
             "emulated", single=True, combined=True, most=None, loader="first"
         ),
+        # Dentro do núcleo, só como a primeira.
+        _type(
+            _ONCHIP,
+            single=True,
+            combined=True,
+            position="first",
+            loader="first",
+        ),
     ]
     if "nor" in chips:
         found.append(
             _type("flash", single=True, combined=True, loader="first")
         )
-    if "sdram" in chips:
-        found.append(
-            _type(
-                "sdram",
-                single=True,
-                combined=True,
-                needs_cache="combined",
-                loader="any",
-            )
-        )
-    if "sram" in chips:
-        found.append(
-            _type(
-                "sram",
-                single=True,
-                combined=True,
-                needs_cache="always",
-                loader="any",
-            )
-        )
+    found += [
+        _type(kind, single=True, combined=True, loader="any")
+        for kind in ("sdram", "sram")
+        if kind in chips
+    ]
     return found
 
 
@@ -78,15 +75,13 @@ def _data(chips: set[str]) -> list[dict[str, Any]]:
             most=None,
             host_access="always",
         ),
+        _type(_ONCHIP, single=True, combined=False, host_access="always"),
     ]
-    if "sdram" in chips:
-        found.append(
-            _type("sdram", single=True, combined=True, host_access="always")
-        )
-    if "sram" in chips:
-        found.append(
-            _type("sram", single=True, combined=True, host_access="combined")
-        )
+    found += [
+        _type(kind, single=True, combined=True, host_access="always")
+        for kind in ("sdram", "sram")
+        if kind in chips
+    ]
     return found
 
 

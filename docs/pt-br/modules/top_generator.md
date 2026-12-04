@@ -50,7 +50,7 @@ A memória de instruções é uma escolha da plataforma entre cinco opções que
 | b | `emulated` | `true` | `flash_chip` e `flash` com a latência pedida |
 | c | `sdram` | `true` | Janela do chip de SDRAM desta seção |
 | d | `flash` | `true` | `nor_flash_ctrl`, o chip NOR da placa |
-| e | `sram` | `true` | `sram_ctrl` com o carregador da seção 2.4; exige a cache de instruções |
+| e | `sram` | `true` | `sram_ctrl` com o carregador da seção 2.4; sem a cache a face entrega o dado um ciclo depois do chip |
 
 ### 2.2. Várias memórias de instrução
 
@@ -79,7 +79,7 @@ Sem `fetch`, a porta de instruções de RAM fica sem resposta e o árbitro de ca
 
 ### 2.4. A SRAM com o carregador
 
-Com a SRAM guardando instruções, ou como uma entre várias memórias de dados, o topo escreve um subsistema só para o chip.
+Toda SRAM, guarde instruções, dados ou os dois, tem um subsistema próprio no topo, também quando é a única memória de dados.
 
 | Estágio | O que faz |
 | :--- | :--- |

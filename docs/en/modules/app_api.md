@@ -113,17 +113,33 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 
 ## 5. Memory support in `describe`
 
+### 5.1. Fields that say what the base accepts
+
+| Field | Content |
+| :--- | :--- |
+| `features` | What exists beyond the initial contract; `project.migrate` is the command `project migrate` ([migrate.md](migrate.md)) |
+| `limits.peripheral_pins` | True when an external peripheral takes `pins` (section 3) |
+| `limits.emulated_storage` | `["block"]`, or `["block", "lut"]` when the Memory of the base provides the memory in logic |
+| `limits.onchip_first_with_bus` | True when the first instruction memory may be `onchip` with the others on the bus |
+| `boards[].memory_support` | The memory types of each side on a board (section 5.2) |
+
+### 5.2. `memory_support`
+
 Each board carries `memory_support`, with `instructions`, `data` and `shared_chips` (the chips both sides split, each with its `offset`). Each side has `max_memories` (null is no fixed limit) and the list `types`.
 
 | Field of a type | Meaning |
 | :--- | :--- |
-| `type` | `emulated`, `flash`, `sdram` or `sram` |
+| `type` | `emulated`, `onchip`, `flash`, `sdram` or `sram` |
 | `max` | Most of this type on the side; null is no fixed limit |
 | `alone` | Valid as the only memory of the side |
 | `combined` | Valid among several memories of the side |
-| `needs_cache` | `always`, `combined` (only among several) or null |
+| `position` | `first` when, among several, it is only valid as the first; null otherwise |
+| `cache` | The segment takes `cache`; false for `onchip`, which the core reads directly |
+| `needs_cache` | Null: no type requires a cache |
 | `loader` | On instructions: `any` (written at any position), `first` (only as the first) or null |
-| `host_access` | On data: `always`, `combined` (among several or sharing the chip) or null |
+| `host_access` | On data: `always` |
+
+JTAG does not reach an `emulated` segment with `storage: lut`, and the `onchip` segments take `on_bus: false`.
 
 ---
 

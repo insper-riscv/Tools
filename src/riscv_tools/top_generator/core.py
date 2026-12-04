@@ -26,6 +26,7 @@ from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
 from riscv_tools.board_inputs import InputError
+from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map import sram_split
 from riscv_tools.memory_map.flash_storage import (
     FlashStorage,
@@ -60,7 +61,6 @@ from riscv_tools.top_generator.spec import (
     flash_ctrl_index,
     role_ports,
 )
-from riscv_tools.top_generator.sram import sram_backend
 
 SOC_ENTITY = "soc"
 # Índice do nó Virtual JTAG da UART; o 0 é o carregador da FLASH e o 3
@@ -671,11 +671,13 @@ def _flash_backend(
     return signals + chip.signals, chip.body + body
 
 
-def _sram_code(face: str, delta: int) -> tuple[list[str], str]:
+def _sram_code(spec: TopSpec, face: str, delta: int) -> tuple[list[str], str]:
     """Declara a face de leitura de instruções e a liga à SRAM.
 
     Parameters
     ----------
+    spec : TopSpec
+        O topo.
     face : str
         `fl` com uma memória de instruções, `sr` entre várias.
     delta : int
@@ -687,14 +689,24 @@ def _sram_code(face: str, delta: int) -> tuple[list[str], str]:
         Os sinais e o corpo.
     """
     signals = backends.template("code_face_signals").format(face=face)
-    return signals.rstrip().split("\n"), sram_chip.code_glue(face, delta)
+    declared = signals.rstrip().split("\n")
+    cached = _cached(spec)
+    if not cached:
+        declared.append("\tsignal sxc_served : std_logic;")
+    return declared, sram_chip.code_glue(face, delta, cached)
+
+
+def _cached(spec: TopSpec) -> bool:
+    """Diz se a busca passa pela cache de instruções."""
+    choice = memory_choice.resolve(spec.platform)
+    return choice is None or choice.has_icache
 
 
 def _sram_side(spec: TopSpec, region: str) -> tuple[list[str], str]:
     """Liga um lado de uma memória só que está na SRAM compartilhada."""
     use = sram_split.uses(spec.platform)[region]
     if region == "rom":
-        return _sram_code("fl", use.base - use.offset)
+        return _sram_code(spec, "fl", use.base - use.offset)
     signals = backends.template("soc_ram_signals").rstrip().split("\n")
     return signals, sram_chip.data_glue(spec, use.base - use.offset)
 
@@ -728,7 +740,8 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
         return segments.emulated(part)
     if part.device == "sram":
         use = sram_split.uses(spec.platform)["rom"]
-        return segments.Block(*_sram_code("sr", part.base - use.offset))
+        found = _sram_code(spec, "sr", part.base - use.offset)
+        return segments.Block(*found)
     if part.device is None:
         fields = cast(dict[str, Any], spec.platform["memory"]["rom"])
         sized = flash_storage(part.base, part.size)
@@ -828,7 +841,6 @@ def _region_backend(
     maker = {
         ("rom", "sdram"): sdram_backend,
         ("ram", "sdram"): sdram_backend,
-        ("ram", "sram"): sram_backend,
         ("rom", "nor"): _nor_backend,
     }.get((region, device))
     if maker is not None:

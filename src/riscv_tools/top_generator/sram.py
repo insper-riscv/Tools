@@ -1,16 +1,15 @@
-"""Escreve o backend de dispositivo da RAM em SRAM assíncrona.
+"""Lê os pinos e os tempos da SRAM assíncrona de uma placa.
 
-O backend é o `sram_ctrl` do Memory, que atende a porta de dados do SoC
-com o contrato do `ram_chip` e comanda os pinos de uma SRAM de 1M x 16
+O `sram_ctrl` do Memory comanda os pinos de uma SRAM de 1M x 16
 (endereço, `CE#`, `OE#`, `WE#`, `LB#` e `UB#`). Os tempos do chip são os
 padrões do `chip_timing_pkg`, e o topo só informa o período do relógio,
-a margem de pino e o tamanho do chip.
+a margem de pino e o tamanho do chip. Quem escreve o controlador é o
+`riscv_tools.top_generator.sram_chip`.
 """
 
 import math
 import re
 
-from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.spec import TopSpec, role_ports
 
 # Pino do chip e porta do controlador que o recebe.
@@ -92,36 +91,3 @@ def chip_fields(spec: TopSpec, notes: list[str]) -> dict[str, object]:
         ),
         "dq_name": pin_map["dq"].name,
     }
-
-
-def sram_backend(
-    spec: TopSpec, notes: list[str], shared: bool = False
-) -> tuple[list[str], str]:
-    """Escreve o backend de dispositivo da SRAM.
-
-    Parameters
-    ----------
-    spec : TopSpec
-        O topo.
-    notes : list of str
-        Recebe os avisos.
-    shared : bool, optional
-        A SRAM é uma entre várias memórias de dados: o controlador
-        recebe o endereço já dentro do chip e a face de instruções não é
-        amarrada aqui.
-
-    Returns
-    -------
-    tuple of (list of str, str)
-        Os sinais e o corpo; vazios, com aviso, quando a placa não tem
-        os pinos do chip ou as larguras dele.
-    """
-    fields = chip_fields(spec, notes)
-    if not fields:
-        return [], ""
-    fields["base"] = "0" if shared else "RAM_BASE_KIB mod 65536"
-    tie = "" if shared else backends.template("sram_instr_tie")
-    return (
-        backends.template("sram_signals").rstrip().split("\n"),
-        backends.template("sram_body").format(**fields) + tie,
-    )

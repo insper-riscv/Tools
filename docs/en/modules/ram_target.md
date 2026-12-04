@@ -11,7 +11,7 @@ Where a project's RAM lives, and how the host reaches it over JTAG. `htif`, `ram
 
 `target_from_config(cfg, link)` picks one from `quartus.ram_backend` (`ismce`, the default, with `quartus.ram_mem_name` or, without a name, `quartus.ram_mem_instance`, or `sdram_debug`).
 
-With `memory.ram_segments` (several data memories, or the data in the shared SRAM) the target is the list of the memories, and each word goes to the one that holds it: the SDRAM and the SRAM through the debug port, each at its instance index, and the emulated one through the instance of the memory editor, by name. Reads, writes, zeroing, sparse dumps and `load-ram` cross the borders.
+With `memory.ram_segments` (several data memories, or the data in the SRAM) the target is the list of the memories, and each word goes to the one that holds it: the SDRAM and the SRAM through the debug port, each at its instance index, and the emulated one through the instance of the memory editor, by name. Reads, writes, zeroing, sparse dumps and `load-ram` cross the borders.
 
 A data memory kept in logic (`memory.ram_storage` set to `lut`, which comes from `storage: lut` in the platform) has no target: the function refuses it with `ValueError`, and with it `htif`, `ram_load`, `ram_dump`, `ram_zero` and the tests on the board.
 

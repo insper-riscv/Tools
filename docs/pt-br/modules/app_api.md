@@ -113,17 +113,33 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 
 ## 5. Suporte de memória no `describe`
 
+### 5.1. Campos que dizem o que a base aceita
+
+| Campo | Conteúdo |
+| :--- | :--- |
+| `features` | O que há além do contrato inicial; `project.migrate` é o comando `project migrate` ([migrate.md](migrate.md)) |
+| `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` (seção 3) |
+| `limits.emulated_storage` | `["block"]`, ou `["block", "lut"]` quando o Memory da base traz a memória em lógica |
+| `limits.onchip_first_with_bus` | Verdadeiro quando a primeira memória de instruções pode ser `onchip` com as seguintes no barramento |
+| `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |
+
+### 5.2. `memory_support`
+
 Cada placa traz `memory_support`, com `instructions`, `data` e `shared_chips` (os chips que os dois lados dividem, cada um com o seu `offset`). Cada lado tem `max_memories` (nulo é sem limite fixo) e a lista `types`.
 
 | Campo de um tipo | Significado |
 | :--- | :--- |
-| `type` | `emulated`, `flash`, `sdram` ou `sram` |
+| `type` | `emulated`, `onchip`, `flash`, `sdram` ou `sram` |
 | `max` | Máximo desse tipo no lado; nulo é sem limite fixo |
 | `alone` | Vale como a única memória do lado |
 | `combined` | Vale entre várias memórias do lado |
-| `needs_cache` | `always`, `combined` (só entre várias) ou nulo |
+| `position` | `first` quando, entre várias, só vale como a primeira; nulo nos demais |
+| `cache` | O segmento aceita `cache`; falso no `onchip`, lido direto pelo núcleo |
+| `needs_cache` | Nulo: nenhum tipo exige cache |
 | `loader` | Nas instruções: `any` (gravado em qualquer posição), `first` (só como primeira) ou nulo |
-| `host_access` | Nos dados: `always`, `combined` (entre várias ou dividindo o chip) ou nulo |
+| `host_access` | Nos dados: `always` |
+
+Um segmento `emulated` com `storage: lut` não é alcançado pela JTAG, e os segmentos `onchip` usam `on_bus: false`.
 
 ---
 

@@ -281,10 +281,10 @@ def test_describe_lists_what_each_side_takes() -> None:
     sram = found["instructions"]["types"][-1]
     check_equal(
         (sram["type"], sram["max"], sram["loader"], sram["needs_cache"]),
-        ("sram", 1, "any", "always"),
+        ("sram", 1, "any", None),
     )
     names = [t["type"] for t in found["data"]["types"]]
-    check_equal(names, ["emulated", "sdram", "sram"])
+    check_equal(names, ["emulated", "onchip", "sdram", "sram"])
     small = of_board(catalog.load_board("de0-cv"))
     check_equal(small["shared_chips"], ["sdram"])
 

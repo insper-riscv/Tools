@@ -249,14 +249,14 @@ def _decoder(spec: TopSpec, several: list[Part]) -> Block:
     signals = backends.template("range_signals").format(
         high=count - 1, data_high=32 * count - 1, line_high=96 * count - 1
     )
-    # A SRAM só troca o dado lido na borda do avanço, e a ponte da SDRAM
-    # só quando há cache de instruções (ver
-    # `riscv_tools.top_generator.sdram`).
+    # A ponte da SDRAM e a SRAM só trocam o dado lido na borda do avanço
+    # quando há cache de instruções. Sem ela a ponte mostra o dado no
+    # ready (ver `riscv_tools.top_generator.sdram`) e a face da SRAM o
+    # entrega um ciclo depois.
     choice = memory.resolve(spec.platform)
     cached = choice is not None and choice.has_icache
     late = [
-        str(p.device == "sram" or (cached and p.device == "sdram")).lower()
-        for p in several
+        str(cached and p.device in ("sdram", "sram")).lower() for p in several
     ]
     starts = [(p.base % (1 << window)) // 1024 for p in several]
     # Sem buracos o decodificador deduz as faixas dos tamanhos. Depois

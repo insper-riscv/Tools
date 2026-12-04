@@ -50,7 +50,7 @@ The instruction memory is a choice of the platform among five options that coexi
 | b | `emulated` | `true` | `flash_chip` and `flash` with the requested latency |
 | c | `sdram` | `true` | Window of the SDRAM chip of this section |
 | d | `flash` | `true` | `nor_flash_ctrl`, the NOR chip of the board |
-| e | `sram` | `true` | `sram_ctrl` with the loader of section 2.4; needs the instruction cache |
+| e | `sram` | `true` | `sram_ctrl` with the loader of section 2.4; without the cache the face delivers the data one cycle after the chip |
 
 ### 2.2. Several instruction memories
 
@@ -79,7 +79,7 @@ Without `fetch`, the RAM instruction port gets no answer and the arbiter of each
 
 ### 2.4. The SRAM with the loader
 
-With the SRAM holding instructions, or as one among several data memories, the top writes one subsystem for the chip.
+Every SRAM, holding instructions, data or both, has its own subsystem in the top, also when it is the only data memory.
 
 | Stage | What it does |
 | :--- | :--- |

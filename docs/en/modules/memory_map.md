@@ -517,7 +517,7 @@ memory:
 | Bus | All with `on_bus: true`, except a first `onchip` one, with `on_bus: false`; `--memory rom=int` is refused |
 | Addresses | Without overlap, below the RAM and in any order after the first; each base is a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
 | SDRAM without `offset` | The chip sees the address of the map, so the segment must end within its capacity |
-| Cache | Only in the first segment on the bus, and required when an instruction segment is `sram` |
+| Cache | Only in the first segment on the bus |
 | Keys by type | `latency` and `sector_bytes` only in `emulated`, `offset` only in `sdram` and `sram` |
 | Banks A and B | Whole inside the first segment |
 | Target | An `asic` target has one instruction memory only |
@@ -592,14 +592,14 @@ The derived configuration carries `memory.ram_segments`, the range and the path 
 
 ### 7.8. The SRAM
 
-The SRAM holds data, instructions or both, and as an instruction memory it serves alone or among several. The host writes and reads the chip over JTAG when it holds instructions or is one among several data memories. A SRAM that is the only data memory, with no instructions in the chip, is wired straight to the data port of the SoC and the host does not reach it.
+The SRAM holds data, instructions or both, and as an instruction memory it serves alone or among several. The host writes and reads the chip over JTAG in every case, including when it is the only data memory. Without the instruction cache a fetch from the SRAM takes one more cycle per word.
 
 | Rule | Specification |
 | :--- | :--- |
 | Split | With both sides in the SRAM, each segment declares `offset`, the byte of the chip where it starts; the two do not overlap |
 | Values | `offset` and `size` multiples of 4 KiB, ending inside the chip of the board |
-| Cache | Instructions in the SRAM need the instruction cache, because the controller only changes the read word on the edge of the advance |
-| `fetch` | With the data in the shared SRAM, the first data segment may turn `fetch` on |
+| Cache | Instructions in the SRAM work with and without the instruction cache. Without it, as the controller only changes the read word on the edge of the advance, a register of the top delivers the data to the fetch one cycle later |
+| `fetch` | With the data in the SRAM, the first data segment may turn `fetch` on |
 
 ```yaml
 memory:
