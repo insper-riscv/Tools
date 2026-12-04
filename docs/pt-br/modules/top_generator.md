@@ -96,6 +96,8 @@ Com a primeira memória dentro do núcleo (seção 7.7 de [memory_map](memory_ma
 
 Sem a cache de instruções, a ponte de instruções da SDRAM leva `early_rdata`, que mostra a palavra lida já no ciclo do `ready`, onde a busca sem cache a toma.
 
+A busca sem cache toma o dado no ciclo do `ready`. A SRAM, a RAM emulada e o decodificador de faixas só trocam o dado na borda do avanço, então, com várias memórias de dados ou com a RAM na SRAM e `fetch`, um registro entre o SoC e a porta de instruções de RAM avança a memória e entrega o dado no ciclo seguinte. A face de instruções na SRAM faz o mesmo.
+
 ### 2.6. A memória emulada em lógica
 
 Com `storage: lut` o modelo de latência, o carregador e as ligações são os mesmos, e só o armazenamento passa a ser a `lut_ram` do Memory, que a geração do projeto acrescenta às fontes.

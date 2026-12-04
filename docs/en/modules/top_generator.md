@@ -96,6 +96,8 @@ With the first memory inside the core (section 7.7 of [memory_map](memory_map.md
 
 Without the instruction cache, the instruction bridge of the SDRAM takes `early_rdata`, which shows the read word in the cycle of `ready`, where the fetch without a cache takes it.
 
+A fetch without a cache takes the data in the cycle of `ready`. The SRAM, the emulated RAM and the range decoder only change the data on the edge of the advance, so, with several data memories or with the RAM in the SRAM and `fetch`, a register between the SoC and the RAM instruction port advances the memory and delivers the data in the next cycle. The instruction face of the SRAM does the same.
+
 ### 2.6. The emulated memory kept in logic
 
 With `storage: lut` the latency model, the loader and the wiring are the same, and only the storage becomes the `lut_ram` of Memory, which the project generation adds to the sources.

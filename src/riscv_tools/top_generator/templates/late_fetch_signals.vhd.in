@@ -1,0 +1,4 @@
+	-- Busca na RAM sem a cache de instruções: a face do SoC (rf_) e o estado do adaptador.
+	signal rf_addr, rf_rdata : std_logic_vector(31 downto 0);
+	signal rf_rden, rf_line, rf_adv, rf_ready, rf_served : std_logic;
+	signal rf_rdx : std_logic_vector(95 downto 0);

@@ -45,6 +45,7 @@ from riscv_tools.top_generator import (
     backends,
     data_segments,
     internal,
+    late_fetch,
     lut,
     offsets,
     segments,
@@ -358,6 +359,7 @@ def _soc_ports(spec: TopSpec) -> list[str]:
                 "i_inval_last => fcmd_inval_last",
             ]
     if "ram" in regions:
+        ri = late_fetch.soc_face(spec)
         maps += [
             "o_ramd_addr => rd_addr",
             "o_ramd_wdata => rd_wdata",
@@ -370,13 +372,13 @@ def _soc_ports(spec: TopSpec) -> list[str]:
             "i_ramd_ready => rd_ready",
             "i_ramd_rdata => rd_rdata",
             "i_ramd_rdata_x => rd_rdx",
-            "o_rami_addr => ri_addr",
-            "o_rami_rden => ri_rden",
-            "o_rami_line => ri_line",
-            "o_rami_advance => ri_adv",
-            "i_rami_ready => ri_ready",
-            "i_rami_rdata => ri_rdata",
-            "i_rami_rdata_x => ri_rdx",
+            f"o_rami_addr => {ri}_addr",
+            f"o_rami_rden => {ri}_rden",
+            f"o_rami_line => {ri}_line",
+            f"o_rami_advance => {ri}_adv",
+            f"i_rami_ready => {ri}_ready",
+            f"i_rami_rdata => {ri}_rdata",
+            f"i_rami_rdata_x => {ri}_rdx",
         ]
     return maps + internal.soc_ports(spec) + _role_ports(spec)
 
@@ -964,6 +966,10 @@ def render_top(spec: TopSpec) -> RenderedTop:
     notes: list[str] = []
     ext = external_top(spec)
     signals, bodies = _memory_backends(spec, notes)
+    aligned = late_fetch.block(spec)
+    signals += aligned.signals
+    if aligned.body:
+        bodies.append(aligned.body)
     inside = internal.blocks(spec)
     signals += inside.signals
     if inside.body:

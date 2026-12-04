@@ -3,6 +3,7 @@
 from fractions import Fraction
 from pathlib import Path
 
+import yaml
 from multifpga_support import (
     BOARDS,
     CHIPS,
@@ -110,3 +111,22 @@ def test_a_board_without_the_sram_pins_warns() -> None:
     notes: list[str] = []
     check_equal(chip_fields(spec, notes), {})
     check(len(notes) == 1 and "no SRAM backend" in notes[0])
+
+
+def test_a_fetch_from_the_sram_without_icache_is_delayed(
+    tmp_path: Path,
+) -> None:
+    """The fetch bridge takes the data one cycle after the chip."""
+    path = _sram_platform(tmp_path)
+    platform = yaml.safe_load(path.read_text("utf-8"))
+    del platform["memory"]["instructions"][0]["cache"]
+    platform["memory"]["data"][0]["fetch"] = True
+    path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
+    result = generate(
+        GenerateRequest(path, None, BOARDS, CHIPS, accept_inferred=True)
+    )
+    text = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
+    top = " ".join(text.split())
+    check_in("o_rami_rden => rf_rden", top)
+    check_in("ri_rden <= rf_rden and not rf_served;", top)
+    check_in("sxi_adv <= ri_adv;", top)
