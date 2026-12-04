@@ -24,6 +24,7 @@ from riscv_tools.board_inputs import InputError, resolve_board_name
 from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.catalog_location import boards_folder
+from riscv_tools.migrate import pending
 from riscv_tools.sources import ordered_sources
 
 # Os nomes que as IPs de memória leem na pasta do projeto: a FLASH e a
@@ -301,6 +302,32 @@ def _with_images(result: Generated, platform: Path) -> Generated:
     return replace(result, files={**result.files, **images})
 
 
+def _check_migration(platform: Path) -> None:
+    """Recusa o hardware de um projeto migrado com pendências.
+
+    Parameters
+    ----------
+    platform : Path
+        O `platform.yaml`.
+
+    Raises
+    ------
+    InputError
+        Enquanto uma pendência da migração impede a geração.
+    """
+    try:
+        ledger = pending.read(platform)
+    except ValueError as bad:
+        raise InputError(str(bad)) from bad
+    if ledger is None or not ledger.blocking:
+        return
+    listed = ", ".join(str(item["id"]) for item in ledger.blocking)
+    raise InputError(
+        f"the migration of this project has pending items ({listed}); "
+        "resolve them with `riscv-tools platform apply`"
+    )
+
+
 def build(request: ProjectRequest) -> ProjectResult:
     """Gera o projeto e o mapa de memória de uma plataforma.
 
@@ -322,6 +349,7 @@ def build(request: ProjectRequest) -> ProjectResult:
     """
     root = request.root
     platform = root / request.platform
+    _check_migration(platform)
     out = root / request.out
     base = GenerateRequest(
         platform,

@@ -25,6 +25,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 | `platform show --platform FILE` | The platform document, its revision and what it resolves to |
 | `platform check --platform FILE` | Map, board rules and the board top rendered in memory |
 | `platform apply --platform FILE --changes FILE [--dry-run] [--generate]` | Changes the platform keeping its comments |
+| `project migrate --dir FOLDER --board BOARD --to FOLDER [--base DIR] [--dry-run]` | Creates the project of another board from one and lists the pending items ([migrate.md](migrate.md)) |
 | `asic generate\|check --platform FILE` | The files and the netlist check of an ASIC platform ([asic.md](asic.md)) |
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
@@ -46,7 +47,7 @@ An unknown field is refused, and `null` counts as absent.
 
 ## 3. `platform apply`
 
-The request has `schema_version`, `changes`, and optionally `revision` and `derive`.
+The request has `schema_version`, `changes`, and optionally `revision`, `derive` and `resolve` (the `id`s of the pending items of a migration the request settles). The reply has the ones still open in `pending`, `platform show` returns them in `migration` and `platform check` repeats them in `problems` with the code `migration` ([migrate.md](migrate.md)). `describe` lists in `features` what exists beyond the initial contract (`project.migrate`).
 
 | Operation | Effect |
 | :--- | :--- |
@@ -63,7 +64,7 @@ With `derive`, what follows from the changes is updated, except what the request
 | Base or size of the RAM | The `reserved` words |
 | Base or size of the FLASH | `boot.entry` and the banks, when the platform has them |
 | Banks turned on or off | What section 3.1 lists |
-| Kind of the RAM | The `mem` clock and the base of `config.yaml` |
+| Kind of the RAM | The `mem` clock (kept while a memory uses a chip) and the base of `config.yaml` |
 | CLINT, PLIC, UART, CSRs or console | The interrupt extensions and the `interrupts` section |
 | Video comes or goes | `io.video` |
 | Console | The `stdio.c` of `config.yaml` |

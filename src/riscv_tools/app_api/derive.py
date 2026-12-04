@@ -26,6 +26,7 @@ from riscv_tools.new_project.platform_text import SDRAM, UART_SOURCES
 from riscv_tools.new_project.target_data import Target
 
 _CSR = ("zicsr", "zicntr", "zihpm")
+_CHIPS = ("flash", SDRAM, "sram")
 _SECTOR = 4096
 
 
@@ -198,8 +199,18 @@ def _mem_clock(change: Derivation) -> None:
     clock = change.target.clocks.get("mem")
     if new == SDRAM and clock is not None:
         change.put({"mhz": clock.mhz}, "clocks", "mem")
-    elif old == SDRAM and new != SDRAM:
+    elif old == SDRAM and not _uses_chip(change.after):
         change.drop("clocks", "mem")
+
+
+def _uses_chip(document: dict[str, Any]) -> bool:
+    """Tell whether a memory is on a chip outside the FPGA."""
+    memory: dict[str, Any] = document.get("memory") or {}
+    return any(
+        cast("dict[str, Any]", segment).get("type") in _CHIPS
+        for side in ("instructions", "data")
+        for segment in cast("list[Any]", memory.get(side) or [])
+    )
 
 
 def _extensions(document: dict[str, Any]) -> list[str]:
