@@ -62,7 +62,19 @@ Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.
 
 O reset do SoC soma o pedido do carregador da FLASH emulada e o da depuração da SDRAM. Um chip que a placa não tem como ligar é um erro, porque a faixa dele ficaria sem resposta. O SoC e o núcleo não mudam.
 
-### 2.3. O topo ASIC
+### 2.3. Várias memórias de dados
+
+Com várias memórias em `data` (seção 7.7 de [memory_map](memory_map.md)), a porta de dados de RAM do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip de RAM só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa.
+
+| Memória | Ligação aos decodificadores |
+| :--- | :--- |
+| `sdram` | Uma ponte para os dados e outra para as instruções, no árbitro da SDRAM, que também atende a FLASH quando as duas dividem o chip |
+| `sram` | `ram_port_arbiter` e o controlador da SRAM |
+| Emulada | `ram_port_arbiter`, `onchip_ram_port` e um `block_ram` próprio |
+
+Sem `fetch`, a porta de instruções de RAM fica sem resposta e o árbitro de cada chip de uma porta atende só os dados. O SoC e o núcleo não mudam.
+
+### 2.4. O topo ASIC
 
 Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
 
@@ -120,6 +132,7 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_video_clocks.py` | O relógio de pixel e o relógio invertido no pino do DAC |
 | `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
 | `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
+| `tests/test_data_memories.py` | Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
 | `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
 
 ---
