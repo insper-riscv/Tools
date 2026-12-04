@@ -16,6 +16,7 @@ from several_support import (
 from support import check_equal, check_in, check_not_in
 
 from riscv_tools import memory_map, ram_target
+from riscv_tools.board_inputs import InputError
 from riscv_tools.memory_map import (
     chip_split,
     config_from_platform,
@@ -287,3 +288,48 @@ def test_the_host_does_not_reach_several_data_memories(
     cfg["quartus"] = dict[str, Any]()
     with pytest.raises(ValueError, match="several data memories"):
         ram_target.target_from_config(cfg)
+
+
+def _in_sram(
+    tmp_path: Path, data: str = "emulated", cached: bool = True
+) -> Path:
+    """Uma plataforma com as instruções na SRAM."""
+    path = _write(tmp_path, [_first(data)])
+    platform = yaml.safe_load(path.read_text("utf-8"))
+    code = _segment("sram", "64K", base=0x1000)
+    if cached:
+        code["cache"] = CACHE
+    platform["memory"]["instructions"] = [code]
+    path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
+    return path
+
+
+def test_the_instructions_in_the_sram_get_the_controller(
+    tmp_path: Path,
+) -> None:
+    """O controlador só lê, e o aviso diz que nada grava a SRAM."""
+    result = generate_project(_in_sram(tmp_path))
+    expected = (
+        "o_flash_addr => fl_addr",
+        "sram_rom_inst : entity work.sram_ctrl",
+        "i_rden => fl_rden, i_wren => '0'",
+        "fl_busy <= fl_rden and not fl_ready;",
+    )
+    check_equal(_missing(top_of(result), expected), [])
+    check_in("no tool or loader writes it", " ".join(result.warnings))
+
+
+@pytest.mark.parametrize(
+    ("data", "cached", "message"),
+    [
+        ("emulated", False, "needs the instruction cache"),
+        ("sram", True, "cannot share the sram"),
+    ],
+)
+def test_the_instructions_in_the_sram_have_limits(
+    tmp_path: Path, data: str, cached: bool, message: str
+) -> None:
+    """Sem cache ou com os dados no chip, a geração recusa."""
+    path = _in_sram(tmp_path, data, cached)
+    with pytest.raises(InputError, match=message):
+        generate_project(path)

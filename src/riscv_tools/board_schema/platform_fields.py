@@ -23,7 +23,7 @@ from riscv_tools.memory_map.platform_format import normalize
 
 BACKENDS = ("emulado", "dispositivo")
 DEVICES = {
-    "rom": ("nor", "flash-interna", "serial", "sdram"),
+    "rom": ("nor", "flash-interna", "serial", "sdram", "sram"),
     "ram": ("sdram", "sram"),
 }
 CONSOLES = ("jtag", "pinos")

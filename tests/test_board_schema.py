@@ -256,7 +256,7 @@ PLATFORM_CASES: list[tuple[tuple[str, ...], str, object, str]] = [
         "device",
         "mram",
         "platform.memory.instructions.device must be one of "
-        "nor, flash-interna, serial, sdram",
+        "nor, flash-interna, serial, sdram, sram",
     ),
     (
         ("memory", "ram"),
