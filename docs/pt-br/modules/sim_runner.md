@@ -45,6 +45,19 @@ O clock e o PLL não fazem parte disso: o modelo de simulação de um PLL em ger
 
 A chave `extends:` da configuração do projeto permite que isso seja um segundo arquivo curto ao lado do padrão, e o `--config` escolhe qual usar.
 
+## Memória da simulação
+
+As memórias simuladas são vetores de sinais, que o GHDL aloca na pilha. Antes de simular, o runner sobe o limite de pilha do processo até o máximo permitido pelo sistema. O armazenamento da FLASH cobre todo endereço de zero até o fim dela, e o hospedeiro gasta cerca de 3 KiB de memória por byte:
+
+| Armazenamento da FLASH | Memória do hospedeiro |
+| :--- | :--- |
+| 1 MiB | 3 GiB |
+| 2 MiB | 6 GiB |
+| 4 MiB | 12 GiB |
+| 8 MiB (limite) | 24 GiB |
+
+Acima do limite o `sim` termina com um erro que pede a memória de instruções num endereço mais baixo.
+
 ## Pré-requisitos
 
 - O GHDL no `PATH`.
@@ -70,6 +83,7 @@ Os testes são pulados quando o GHDL não está disponível.
 | `tests/test_sim_runner.py::test_expand_env_replaces_variables` | `$VAR` e `${VAR}` num caminho são substituídos a partir do ambiente. |
 | `tests/test_sim_runner.py::test_expand_env_rejects_an_unset_variable` | Uma variável não definida é um erro que a nomeia. |
 | `tests/test_sim_runner.py::test_run_suite_isolates_work_directories_by_simulation_profile` | Configurações `sim` diferentes que compartilham um toplevel usam diretórios de trabalho distintos do GHDL, enquanto repetir o mesmo perfil reaproveita seu caminho estável. |
+| `tests/test_sim_memories.py` | O limite de pilha sobe até o máximo e um armazenamento de FLASH acima do limite é recusado. |
 | `tests/test_config_extends.py` | O `extends:` mescla por cima da base, substitui listas, é relativo ao arquivo que o declara, rejeita um laço e deixa uma configuração sem ele inalterada. |
 
 ## Uso

@@ -12,6 +12,8 @@ from typing import Any, NotRequired, Required, TypedDict, Unpack
 from cocotb_tools.check_results import get_results
 from cocotb_tools.runner import VHDL, get_runner
 
+from riscv_tools.sim_runner.memories import raise_stack_limit
+
 
 class RunOptions(TypedDict):
     """The keyword settings of `run_test` besides the design itself."""
@@ -91,6 +93,7 @@ def run_test(
         ghdl_std, options.get("ghdl_flags"), options.get("libraries_dir")
     )
 
+    raise_stack_limit()
     runner = get_runner("ghdl")
     runner.build(
         sources=[VHDL(Path(p)) for p in vhdl_sources],
