@@ -40,7 +40,7 @@ With the FLASH and `fetch` both on, a `flash_arbiter` joins the two origins befo
 
 With the FLASH in the SDRAM the top also wires the `o_core_hold` output of `sdram_dbg_master`, takes the level to the core clock through two flip-flops and adds it to the reset of the SoC, so that the JTAG writes the FLASH with the core held. The reset of the controller depends only on the PLL lock, and the reset button of the board restarts only the core, so the content of the SDRAM survives it. That platform has no `FLASH_CTRL` nor its PLIC line, and the top does not instantiate `flash_cmd_port`, `flash_loader` nor the storage of the emulated FLASH.
 
-The instruction memory is a choice of the platform among four options that coexist with the data RAM in any of the combinations.
+The instruction memory is a choice of the platform among five options that coexist with the data RAM in any of the combinations.
 
 | Option | `instructions.type` | `on_bus` | Backend |
 | :--- | :--- | :--- | :--- |
@@ -48,6 +48,7 @@ The instruction memory is a choice of the platform among four options that coexi
 | b | `emulated` | `true` | `flash_chip` and `flash` with the requested latency |
 | c | `sdram` | `true` | Window of the SDRAM chip of this section |
 | d | `flash` | `true` | `nor_flash_ctrl`, the NOR chip of the board |
+| e | `sram` | `true` | `sram_ctrl`, read only; needs the instruction cache and the RAM off the SRAM, and no tool writes the chip, which is volatile |
 
 ### 2.2. Several instruction memories
 

@@ -40,7 +40,7 @@ Com a FLASH e o `fetch` ligados, um `flash_arbiter` junta as duas origens antes 
 
 Com a FLASH na SDRAM o topo também liga a saída `o_core_hold` do `sdram_dbg_master`, leva o nível ao relógio do núcleo por dois flip-flops e o soma ao reset do SoC, para a JTAG escrever a FLASH com o núcleo preso. O reset do controlador depende só do travamento do PLL, e o botão de reset da placa reinicia apenas o núcleo, então o conteúdo da SDRAM sobrevive a ele. Essa plataforma não tem `FLASH_CTRL` nem a linha do PLIC dele, e o topo não instancia `flash_cmd_port`, `flash_loader` nem o armazenamento da FLASH emulada.
 
-A memória de instruções é uma escolha da plataforma entre quatro opções que coexistem com a RAM de dados em qualquer uma das combinações.
+A memória de instruções é uma escolha da plataforma entre cinco opções que coexistem com a RAM de dados em qualquer uma das combinações.
 
 | Opção | `instructions.type` | `on_bus` | Backend |
 | :--- | :--- | :--- | :--- |
@@ -48,6 +48,7 @@ A memória de instruções é uma escolha da plataforma entre quatro opções qu
 | b | `emulated` | `true` | `flash_chip` e `flash` com a latência pedida |
 | c | `sdram` | `true` | Janela do chip de SDRAM desta seção |
 | d | `flash` | `true` | `nor_flash_ctrl`, o chip NOR da placa |
+| e | `sram` | `true` | `sram_ctrl` só de leitura; exige a cache de instruções e a RAM fora da SRAM, e nenhuma ferramenta grava o chip, que é volátil |
 
 ### 2.2. Várias memórias de instrução
 
