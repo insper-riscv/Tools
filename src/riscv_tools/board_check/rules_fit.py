@@ -27,7 +27,7 @@ from riscv_tools.memory_map.core import platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.external import external_list
 from riscv_tools.memory_map.kinds import EXTERNAL
-from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.parts import data_parts, parts
 
 BITS_PER_KBIT = 1024
 # Peripherals of the platform that the calibration table separates.
@@ -80,6 +80,19 @@ def _cache_kbit(platform: dict[str, Any], key: str) -> float | None:
     return float(evaluate(entry["size_bits"])) / BITS_PER_KBIT
 
 
+def _side_of(region: dict[str, Any]) -> str:
+    """Name the side of a region: `ram` or `rom`."""
+    return "ram" if region.get("kind") == "ram" else "rom"
+
+
+def _single(
+    platform: dict[str, Any], regions: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Keep the regions of the sides that have one memory only."""
+    split = {"ram": bool(data_parts(platform)), "rom": bool(parts(platform))}
+    return [r for r in regions if not split[_side_of(r)]]
+
+
 def _emulated_bytes(platform: dict[str, Any]) -> tuple[int, ...]:
     """List the memories the FPGA holds in blocks of RAM.
 
@@ -100,14 +113,14 @@ def _emulated_bytes(platform: dict[str, Any]) -> tuple[int, ...]:
     regions = platform_list(platform, "regions")
     memory = cast(dict[str, Any], platform.get("memory") or {})
     sizes = [evaluate(regions[0]["size"])] if regions else []
-    # Entre várias memórias de instrução, cada emulada tem o seu bloco.
-    several = parts(platform)
-    sizes += [p.storage_bytes for p in several if p.device is None]
-    rest = regions[1:]
-    if several:
-        rest = [r for r in rest if r.get("kind") == "ram"]
-    for region in rest:
-        kind = "ram" if region.get("kind") == "ram" else "rom"
+    # Entre várias memórias de um lado, cada emulada tem o seu bloco.
+    sizes += [
+        p.storage_bytes
+        for p in parts(platform) + data_parts(platform)
+        if p.device is None
+    ]
+    for region in _single(platform, regions[1:]):
+        kind = _side_of(region)
         entry = cast(dict[str, Any], memory.get(kind) or {})
         if not entry.get("external") or entry.get("backend") == "emulado":
             sizes.append(_power_of_two(evaluate(region["size"])))

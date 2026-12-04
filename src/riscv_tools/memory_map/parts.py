@@ -1,10 +1,10 @@
-"""As várias memórias de instrução de uma plataforma lida.
+"""As várias memórias de cada lado de uma plataforma lida.
 
 Quem trata um lado como uma só memória usa as regiões e a seção
 `memory`, que vêm do primeiro segmento e do envelope. Quem precisa de
-cada memória (o topo, a placa, o cabimento e as imagens) pergunta aqui.
-Com um segmento só a lista é vazia, e o caminho de uma memória fica o
-mesmo.
+cada memória (o topo, a placa, o cabimento e as imagens) pergunta aqui:
+`parts` as de instruções e `data_parts` as de dados. Com um segmento só
+a lista é vazia, e o caminho de uma memória fica o mesmo.
 """
 
 from dataclasses import dataclass
@@ -17,19 +17,20 @@ from riscv_tools.memory_map.segments import SEGMENTS_KEY
 # Menos memórias que isto é o caminho de uma só.
 _SEVERAL = 2
 # O dispositivo da placa de cada tipo que é um chip.
-_DEVICE = {"flash": "nor", "sdram": "sdram"}
+_DEVICE = {"flash": "nor", "sdram": "sdram", "sram": "sram"}
 
 
 @dataclass(frozen=True)
 class Part:
-    """Uma das memórias de instrução.
+    """Uma das várias memórias de um lado.
 
     Parameters
     ----------
     index : int
-        A posição na lista; a 0 é a do boot, dos bancos e da cache.
+        A posição na lista; a 0 é a da cache e, nas instruções, a do
+        boot e dos bancos.
     kind : str
-        `emulated`, `flash` ou `sdram`.
+        `emulated`, `flash`, `sdram` ou `sram`.
     base : int
         O primeiro endereço de byte no mapa.
     size : int
@@ -38,6 +39,8 @@ class Part:
         `first` e `next` da memória emulada; vazio sem eles.
     offset : int or str or None
         O byte do chip onde o segmento começa (`sdram`), como escrito.
+    data : bool
+        A memória é de dados.
     """
 
     index: int
@@ -46,6 +49,7 @@ class Part:
     size: int
     latency: dict[str, Any]
     offset: int | str | None = None
+    data: bool = False
 
     @property
     def end(self) -> int:
@@ -65,7 +69,7 @@ class Part:
         Returns
         -------
         str or None
-            `nor` ou `sdram`; None na memória emulada.
+            `nor`, `sdram` ou `sram`; None na memória emulada.
         """
         return _DEVICE.get(self.kind)
 
@@ -73,16 +77,37 @@ class Part:
     def storage_bytes(self) -> int:
         """Dá os bytes de bloco da FPGA de uma memória emulada.
 
-        A primeira memória é endereçada pelo endereço do mapa, como a
-        FLASH única, e as demais pelo deslocamento dentro delas.
+        A primeira memória de instruções é endereçada pelo endereço do
+        mapa, como a FLASH única, e as demais, e todas as de dados,
+        pelo deslocamento dentro delas.
 
         Returns
         -------
         int
             A menor potência de dois que cobre o que se endereça.
         """
-        needed = self.size if self.index else self.end
+        needed = self.size if self.index or self.data else self.end
         return 1 << (needed - 1).bit_length()
+
+
+def _listed(platform: dict[str, Any], side: str) -> list[Part]:
+    """Lista as memórias de um lado quando há mais de uma."""
+    sides = cast("dict[str, Any]", platform.get(SEGMENTS_KEY) or {})
+    listed = cast("list[dict[str, Any]]", sides.get(side) or [])
+    if len(listed) < _SEVERAL:
+        return []
+    return [
+        Part(
+            index,
+            str(seg["type"]),
+            evaluate(seg["base"]),
+            evaluate(seg["size"]),
+            cast("dict[str, Any]", seg.get("latency") or {}),
+            seg.get("offset"),
+            side == "data",
+        )
+        for index, seg in enumerate(listed)
+    ]
 
 
 def parts(platform: dict[str, Any]) -> list[Part]:
@@ -99,21 +124,23 @@ def parts(platform: dict[str, Any]) -> list[Part]:
         As memórias, na ordem do arquivo, a primeira a de menor
         endereço; vazia com uma só.
     """
-    sides = cast("dict[str, Any]", platform.get(SEGMENTS_KEY) or {})
-    listed = cast("list[dict[str, Any]]", sides.get("instructions") or [])
-    if len(listed) < _SEVERAL:
-        return []
-    return [
-        Part(
-            index,
-            str(seg["type"]),
-            evaluate(seg["base"]),
-            evaluate(seg["size"]),
-            cast("dict[str, Any]", seg.get("latency") or {}),
-            seg.get("offset"),
-        )
-        for index, seg in enumerate(listed)
-    ]
+    return _listed(platform, "instructions")
+
+
+def data_parts(platform: dict[str, Any]) -> list[Part]:
+    """Lista as memórias de dados quando há mais de uma.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    list of Part
+        As memórias, na ordem dos endereços; vazia com uma só.
+    """
+    return _listed(platform, "data")
 
 
 def contiguous(several: list[Part]) -> bool:
@@ -163,9 +190,10 @@ def linked_bytes(platform: dict[str, Any], size: int) -> int:
 
 
 def part_devices(platform: dict[str, Any]) -> list[str]:
-    """Lista os chips das memórias de instrução depois da primeira.
+    """Lista os chips das memórias depois da primeira de cada lado.
 
-    A primeira é a de `memory.rom`, que quem pergunta já lê.
+    As primeiras são as de `memory.rom` e `memory.ram`, que quem
+    pergunta já lê.
 
     Parameters
     ----------
@@ -175,9 +203,11 @@ def part_devices(platform: dict[str, Any]) -> list[str]:
     Returns
     -------
     list of str
-        `nor` e `sdram`, na ordem das memórias.
+        `nor`, `sdram` e `sram`, na ordem das memórias, as de instruções
+        antes.
     """
-    return [part.device for part in parts(platform)[1:] if part.device]
+    rest = parts(platform)[1:] + data_parts(platform)[1:]
+    return [part.device for part in rest if part.device]
 
 
 def sdram_part(platform: dict[str, Any]) -> Part | None:
@@ -194,3 +224,19 @@ def sdram_part(platform: dict[str, Any]) -> Part | None:
         A memória; None com um segmento só ou sem nenhuma na SDRAM.
     """
     return next((p for p in parts(platform) if p.kind == "sdram"), None)
+
+
+def data_sdram_part(platform: dict[str, Any]) -> Part | None:
+    """Acha a memória de dados na SDRAM entre várias.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    Part or None
+        A memória; None com um segmento só ou sem nenhuma na SDRAM.
+    """
+    return next((p for p in data_parts(platform) if p.kind == "sdram"), None)

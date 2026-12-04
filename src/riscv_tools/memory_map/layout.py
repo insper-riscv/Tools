@@ -20,7 +20,7 @@ memory:
       offset: 0x1000     # sdram only: byte of the chip where it starts
       cache:             # present: the instruction cache exists
         size_bits: 32768
-  data:                  # not executable; one segment in this phase
+  data:                  # not executable; one or several segments
     - type: sdram
       base: 0x40000000
       size: 64M
@@ -50,10 +50,11 @@ segment starts. Two segments that share the chip give it in both (see
 
 The first instruction memory starts where the boot memory ends (with
 the A and B banks also at the next flash sector), and a `base` that
-leaves a hole there is refused. `instructions` takes several memories,
-within the limits that `riscv_tools.memory_map.segments` states: the
-others may sit anywhere above without overlapping, and a `base` left
-out follows the segment before. `data` has one segment.
+leaves a hole there is refused. Both sides take several memories, within
+the limits that `riscv_tools.memory_map.segments` states. The
+instruction memories may sit anywhere above without overlapping, and the
+data memories are contiguous, the first giving its `base`; a `base` left
+out follows the segment before.
 
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,

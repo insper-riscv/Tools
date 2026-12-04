@@ -64,7 +64,19 @@ With several memories in `instructions` (section 7.6 of [memory_map](memory_map.
 
 The reset of the SoC adds the request of the loader of the emulated FLASH and the one of the SDRAM debug. A chip the board cannot wire is an error, because its range would get no answer. The SoC and the core do not change.
 
-### 2.3. The ASIC top
+### 2.3. Several data memories
+
+With several memories in `data` (section 7.7 of [memory_map](memory_map.md)), the RAM data port of the SoC goes to a `mem_range_decoder` of the Memory, with writes, and the instruction port to another, read only, which exists with `fetch`. Both have `late_rdata` true in every range and `late_outside`, because every RAM chip only changes the read data on the edge of the advance. Each memory receives the address minus the start of its own range.
+
+| Memory | Wiring to the decoders |
+| :--- | :--- |
+| `sdram` | One bridge for the data and one for the instructions, on the arbiter of the SDRAM, which also serves the FLASH when both share the chip |
+| `sram` | `ram_port_arbiter` and the SRAM controller |
+| Emulated | `ram_port_arbiter`, `onchip_ram_port` and a `block_ram` of its own |
+
+Without `fetch`, the RAM instruction port gets no answer and the arbiter of each single-port chip serves the data only. The SoC and the core do not change.
+
+### 2.4. The ASIC top
 
 A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
@@ -124,6 +136,7 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | `tests/test_video_clocks.py` | The pixel clock and the inverted clock on the DAC pin |
 | `tests/test_external_top.py` | The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
 | `tests/test_eth_rgmii.py` | The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |
+| `tests/test_data_memories.py` | The limits of several data memories, the two decoders, the arbiters and the bridges in the top, the windows and the refusal of the host access |
 | `tests/test_instruction_memories.py` | The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
 
 ---

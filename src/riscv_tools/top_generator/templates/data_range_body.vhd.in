@@ -1,0 +1,15 @@
+	-- Decodificador de faixas dos dados: as memórias ficam em endereços seguidos e o SoC vê uma só RAM.
+	ram_range_inst : entity work.mem_range_decoder
+		generic map (
+			slaves => {slaves}, window_bits => {window}, base_kib => {base_kib},
+			size_kib => ({sizes}), late_rdata => ({late}), late_outside => true
+		)
+		port map (
+			i_clk => clk_core, i_rst => soc_rst,
+			i_addr => rd_addr, i_rden => rd_rden, i_line => rd_line, i_advance => rd_adv,
+			o_ready => rd_ready, o_busy => open, o_rdata => rd_rdata, o_rdata_x => rd_rdx,
+			o_s_addr => rsd_addr, o_s_line => rsd_line, o_s_rden => rsd_rden, o_s_advance => rsd_adv,
+			i_s_ready => rsd_ready, i_s_rdata => rsd_rdata, i_s_rdata_x => rsd_rdx,
+			i_wren => rd_wren, i_wdata => rd_wdata, i_byteena => rd_be, i_wdata_x => rd_wdx,
+			o_s_wren => rsd_wren, o_s_wdata => rsd_wdata, o_s_byteena => rsd_be, o_s_wdata_x => rsd_wdx
+		);

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from riscv_tools import ram_load, sdram_windows
+from riscv_tools import ram_load, ram_target, sdram_windows
 from riscv_tools.cli.common import jtag_link
 from riscv_tools.settings import load_config
 
@@ -86,6 +86,10 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
     None
     """
     cfg = load_config(args.config)
+    try:
+        ram_target.check_one_memory(cfg)
+    except ValueError as error:
+        sys.exit(f"load-ram: {error}")
     memory = cfg.get("memory", {})
     base = int(memory["ram_base"])
     words = memory.get("ram_words")

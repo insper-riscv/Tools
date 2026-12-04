@@ -11,11 +11,13 @@ Where a project's RAM lives, and how the host reaches it over JTAG. `htif`, `ram
 
 `target_from_config(cfg, link)` picks one from `quartus.ram_backend` (`ismce`, the default, with `quartus.ram_mem_name` or, without a name, `quartus.ram_mem_instance`, or `sdram_debug`).
 
+A platform with several data memories (`memory.ram_several`) is refused, and so is `load-ram`, because the offsets of the host count from the RAM base and each memory has its own storage.
+
 A RAM of 64 MB cannot be dumped whole over JTAG, and a golden only checks a few words. For the SDRAM, `ram_dump` saves a sparse `.mif` with just the words the golden names (`mem_validator.golden_word_offsets`), which `mem_validator` reads like any other dump. `riscv-tools dump-ram --start-word N --words M` does the same by hand.
 
 ## Tests
 
-`tests/test_sdram_debug.py` and `tests/test_flash_load.py` (`SdramDebugRam` with the window of the RAM).
+`tests/test_sdram_debug.py` and `tests/test_flash_load.py` (`SdramDebugRam` with the window of the RAM) and `tests/test_data_memories.py` (the refusal).
 
 ---
 

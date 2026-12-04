@@ -365,7 +365,7 @@ Todo relógio declarado precisa de `mhz` positivo, e `clocks.mem` precisa ser um
 
 ## 7. As memórias e as caches da plataforma
 
-A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0 e `size`). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 7.6) e `data` tem exatamente um segmento; um segundo é recusado com "vários segmentos ainda não são suportados". O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `FLASH` e `RAM`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
+A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0 e `size`). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 7.6) e `data` também (seção 7.7). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `FLASH` e `RAM`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
 
 As regiões `FLASH` e `RAM` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. O `riscv_tools.memory_map.segments` também calcula o envelope de segmentos em endereços seguidos (base do primeiro e soma dos tamanhos, sem `offset`) e recusa um segmento que não começa onde o anterior termina. A plataforma lida guarda as duas listas na chave `_segments`.
 
@@ -397,10 +397,10 @@ memory:
 | Campo do segmento | Tipo | Significado |
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` ou `emulated` | O que a memória é: um chip NOR, a SDRAM ou a SRAM da placa, blocos de memória do FPGA, ou blocos do FPGA com a latência de um chip (`emulated`). `instructions` aceita os cinco tipos e `data` aceita todos menos `flash`, que a CPU não escreve por um acesso comum |
-| `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório; a `base` é obrigatória em `data` e, em `instructions`, é calculada quando omitida. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. As demais, omitidas, começam onde a anterior da lista termina |
+| `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório. A `base` é obrigatória no primeiro segmento de `data` e é calculada quando omitida nos demais casos. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. As demais, omitidas, começam onde a anterior da lista termina |
 | `on_bus` | booleano | `false` é a memória lida direto da porta da CPU, sem passar pelo barramento, e `true` é a memória que a CPU lê pelo barramento (`FLASH_ON_BUS` e `RAM_ON_BUS`). `onchip` é `on_bus: false`, e `emulated`, `sdram`, `sram` e `flash` exigem `on_bus: true`. Vale nos dois segmentos ou em nenhum, e sem ele a escolha vem do `--memory` |
 | `offset` | bytes, múltiplo de 4096 | Só com `type: sdram`: o byte do chip onde o segmento começa (seção 7.4) |
-| `fetch` | booleano | Só em `data` com `type: sdram`: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false` |
+| `fetch` | booleano | Só em `data`, com `type: sdram` ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false` |
 | `latency` | `first` e `next` | Só na memória `emulated`: ciclos do primeiro acesso e dos seguintes |
 | `sector_bytes` | potência de dois | Setor de apagamento da FLASH emulada |
 | `cache` | `size_bits` e, só em `data`, `write_buffer`, `scratch_kib` e `scratch_base` | Presente: existe a cache do segmento (de instruções em `instructions`, de dados em `data`); `size_bits` é potência de dois de pelo menos 256. `write_buffer` é a fila de escrita em palavras (0 a 16), e `scratch_kib` e `scratch_base` dão o tamanho em KiB e o endereço de uma memória interna da cache de dados, passados ao SoC pelo topo gerado |
@@ -527,6 +527,40 @@ A cópia dos bits de bloco de cada memória emulada entra separada no cabimento,
 Um endereço entre duas memórias está na região FLASH e não tem chip. Ele lê zero, sem falha de acesso, e uma escrita é descartada. Um salto para lá busca a palavra zero, que é uma instrução ilegal; ela só gera exceção num núcleo com CSRs (Zicsr), e sem eles o núcleo a atravessa como se nada fizesse. O arquivo de specs liga o programa só no trecho sem buracos a partir da primeira memória, e o que vai além dele precisa de um linker script próprio.
 
 O boot salta para o começo da primeira memória, e o controlador de FLASH (`FLASH_CTRL`) só comanda ela. A configuração derivada traz `memory.rom_first_end`, o primeiro byte depois dela, que limita a gravação em execução ([instruction_images](instruction_images.md)).
+
+### 7.7. Várias memórias de dados
+
+`data` pode listar várias memórias em endereços seguidos. O núcleo, a cache e o SoC continuam vendo uma RAM, do começo da primeira ao fim da última, e o topo gerado põe um decodificador de faixas entre as portas de RAM do SoC e as memórias ([top_generator](top_generator.md)). O tamanho do conjunto não precisa ser potência de dois.
+
+```yaml
+memory:
+  data:
+    - type: sdram          # base, cache e fetch do lado
+      base: 0x40000000
+      size: 128M
+      on_bus: true
+      fetch: true
+      cache: {size_bits: 32768}
+    - type: sram           # última: tohost, fromhost, stdout e pilha
+      size: 2M
+      on_bus: true
+reserved:
+  tohost: {base: 0x481FFFE8, size: 8}
+```
+
+| Limite | Recusa |
+| :--- | :--- |
+| Tipos | Só `emulated`, `sdram` e `sram`, com no máximo um `sdram` e um `sram`; a memória emulada pode repetir |
+| Barramento | Todas com `on_bus: true`, e o `--memory ram=int` é recusado |
+| Endereços | Seguidos, na ordem da lista; a primeira declara a `base`, múltipla de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
+| Cache e `fetch` | Só no primeiro segmento, e valem para o lado todo |
+| Chaves por tipo | `latency` só em `emulated`, `offset` só em `sdram`, sem `sector_bytes` |
+| Palavras do hospedeiro | `reserved.tohost`, `fromhost` e `stdout` na última memória, onde também fica a pilha |
+| Alvo | Um alvo `asic` tem uma só memória de dados |
+
+A capacidade de cada chip é conferida contra o seu segmento, e o bloco de cada memória emulada entra separado no cabimento. Uma SDRAM dividida com as instruções declara o `offset` nos dois segmentos, como na seção 7.4. Sem `offset`, o byte 0 do chip é o começo da faixa.
+
+A configuração derivada traz `memory.ram_several`. Com ela, o acesso do hospedeiro à RAM pela JTAG (`tohost`, `fromhost`, carga e dump da RAM) é recusado ([ram_target](ram_target.md)).
 
 ## 8. Ler a configuração do mapa
 
@@ -884,7 +918,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_memory_map.py::test_load_platform_rejects_a_non_mapping` | Um arquivo que não é mapeamento é rejeitado. |
 | `tests/test_memory_map.py::test_cmd_check_memory_map_exit_status` | O comando imprime OK, ou sai com 1 listando as divergências. |
 | `tests/test_groups.py` | Os blocos `gpio` e `seg_display`: o tamanho de 64 bytes por grupo para `solo`, `all`, `pairs`, `trios` e a lista explícita, os pinos desligados, `roles`, as regras G-0 a G-6 contra cada placa, o tamanho que não se escreve, o `RV32_<NOME>_G<k>_BASE` e o `rv32_platform.h` gerado. |
-| `tests/test_layout.py` | O bloco `memory` vira as regiões e as quatro escolhas, dois segmentos de dados são recusados ("vários segmentos ainda não são suportados"), as chaves antigas (`regions`, `memory.rom`, `kind`, `exec`) são recusadas com a migração, e `on_bus` vem nos dois segmentos ou em nenhum. O `tests/test_peripheral_offsets.py` prova que a ordem dos periféricos no arquivo é a ordem dos índices. |
+| `tests/test_layout.py` | O bloco `memory` vira as regiões e as quatro escolhas, um chip repetido nos dados é recusado, as chaves antigas (`regions`, `memory.rom`, `kind`, `exec`) são recusadas com a migração, e `on_bus` vem nos dois segmentos ou em nenhum. O `tests/test_peripheral_offsets.py` prova que a ordem dos periféricos no arquivo é a ordem dos índices. |
 | `tests/test_chip_split.py` | O `offset` das divisões de 32 e 32, 48 e 16, 16 e 48 MiB, a sobreposição e a falta de `offset` no mesmo chip, `FLASH_CTRL` sobre a FLASH da SDRAM, `data` sem `flash` e com os outros tipos, `instructions` com os cinco, o `on_bus` de cada tipo, o `fetch`, as constantes do cabeçalho e a tabela de janelas do hospedeiro |
 | `tests/test_core_profile.py` | O bloco `core` e o perfil inferido (ordem da matriz, `Zicsr` junto de `Zicntr`, extras), `--profile` que mantém os extras, cada erro (extensão desconhecida ou repetida, combinação recusada, `type: 64` sem base `rv64`, `isa` no lugar de `base`), a recusa de `profile:` e `extras:` com a migração e o nome sem matriz. |
 | `tests/test_march.py` | O `-march`, o `-mabi` e o multilib dos 480 perfis da matriz do Core, com e sem `Zihintntl` e `Zihintpause` (960 casos), contra a tabela medida das seis variantes, e, quando o `riscv32-unknown-elf-gcc` está no `PATH`, o compilador aceitando cada par e escolhendo a biblioteca da tabela, com `libc.a` e `crt0-hosted.o`. |

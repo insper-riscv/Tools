@@ -65,14 +65,14 @@ def test_the_block_gives_the_regions_and_the_four_choices(
     check_equal([str(p) for p in validate_platform(platform)], [])
 
 
-def test_two_segments_are_refused_in_this_phase(tmp_path: Path) -> None:
-    """The second segment waits for the tables of ranges."""
+def test_a_chip_twice_in_the_data_is_refused(tmp_path: Path) -> None:
+    """The board has one SDRAM."""
     memory = dict(MEMORY)
     memory["data"] = [
         *MEMORY["data"],
         dict(MEMORY["data"][0], base=0x50000000),
     ]
-    with pytest.raises(ValueError, match="vários segmentos ainda não") as e:
+    with pytest.raises(ValueError, match="two segments of type sdram") as e:
         _load(tmp_path, memory=memory)
     check_in("memory.data", str(e.value))
 

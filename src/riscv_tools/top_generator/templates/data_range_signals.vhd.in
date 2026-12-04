@@ -1,0 +1,15 @@
+	-- Várias memórias de dados: as faces de RAM do SoC e os barramentos dos dois decodificadores de faixas.
+	signal rd_addr, rd_wdata, rd_rdata : std_logic_vector(31 downto 0);
+	signal rd_be : std_logic_vector(3 downto 0);
+	signal rd_rden, rd_wren, rd_line, rd_adv, rd_ready : std_logic;
+	signal rd_wdx, rd_rdx : std_logic_vector(95 downto 0);
+	signal ri_addr, ri_rdata : std_logic_vector(31 downto 0);
+	signal ri_rden, ri_line, ri_adv, ri_ready : std_logic;
+	signal ri_rdx : std_logic_vector(95 downto 0);
+	signal rsd_addr, rsd_wdata : std_logic_vector(31 downto 0);
+	signal rsd_be : std_logic_vector(3 downto 0);
+	signal rsd_line : std_logic;
+	signal rsd_wdx : std_logic_vector(95 downto 0);
+	signal rsd_rden, rsd_wren, rsd_adv, rsd_ready : std_logic_vector({high} downto 0);
+	signal rsd_rdata : std_logic_vector({data_high} downto 0);
+	signal rsd_rdx : std_logic_vector({line_high} downto 0);

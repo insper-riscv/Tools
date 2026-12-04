@@ -230,6 +230,18 @@ def test_the_clint_and_the_video_bring_their_sections(
 
 
 @pytest.mark.usefixtures("passing")
+def test_the_host_words_follow_the_last_data_memory(tmp_path: Path) -> None:
+    """Com várias memórias de dados, as palavras seguem a última."""
+    root = _project(tmp_path)
+    first = {"type": "emulated", "base": "0x40000000", "size": "64K"}
+    second = {"type": "sdram", "size": "64K"}
+    _apply(root, _set("memory.data", [first, second]))
+    data = yaml.safe_load((root / FILE).read_text())
+    check_equal(data["reserved"]["tohost"]["base"], 0x4001FFE8)
+    check_in("mem", data["clocks"])
+
+
+@pytest.mark.usefixtures("passing")
 def test_a_field_the_request_wrote_is_not_derived(tmp_path: Path) -> None:
     """A escolha explícita vence a derivada."""
     root = _project(tmp_path)
