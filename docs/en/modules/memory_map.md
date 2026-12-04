@@ -513,12 +513,12 @@ memory:
 
 | Limit | Refusal |
 | :--- | :--- |
-| Types | Only `emulated`, `flash` and `sdram`, with at most one `flash` and one `sdram`; the emulated memory may repeat |
+| Types | Only `emulated`, `flash`, `sdram` and `sram`, with at most one of each chip; the emulated memory may repeat |
 | Bus | All with `on_bus: true`, and `--memory rom=int` is refused |
 | Addresses | Without overlap, below the RAM and in any order after the first; each base is a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
 | SDRAM without `offset` | The chip sees the address of the map, so the segment must end within its capacity |
-| Cache | Only in the first segment |
-| Keys by type | `latency` and `sector_bytes` only in `emulated`, `offset` only in `sdram` |
+| Cache | Only in the first segment, and required when an instruction segment is `sram` |
+| Keys by type | `latency` and `sector_bytes` only in `emulated`, `offset` only in `sdram` and `sram` |
 | Banks A and B | Whole inside the first segment |
 | Target | An `asic` target has one instruction memory only |
 
@@ -554,13 +554,36 @@ reserved:
 | Bus | All with `on_bus: true`, and `--memory ram=int` is refused |
 | Addresses | Contiguous, in the order of the list; the first declares `base`, a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
 | Cache and `fetch` | Only in the first segment, and they hold for the whole side |
-| Keys by type | `latency` only in `emulated`, `offset` only in `sdram`, no `sector_bytes` |
+| Keys by type | `latency` only in `emulated`, `offset` only in `sdram` and `sram`, no `sector_bytes` |
 | Host words | `reserved.tohost`, `fromhost` and `stdout` in the last memory, where the stack also sits |
 | Target | An `asic` target has one data memory only |
 
 The capacity of each chip is checked against its segment, and the block RAM of each emulated memory counts separately in the fit. A SDRAM shared with the instructions declares `offset` in both segments, as in section 7.4. Without `offset`, byte 0 of the chip is the start of the range.
 
-The derived configuration carries `memory.ram_several`. With it, the access of the host to the RAM over JTAG (`tohost`, `fromhost`, load and dump of the RAM) is refused ([ram_target](ram_target.md)).
+The derived configuration carries `memory.ram_segments`, the range and the path of the host to each memory ([ram_target](ram_target.md)).
+
+### 7.8. The SRAM
+
+The SRAM holds data, instructions or both, and as an instruction memory it serves alone or among several. The host writes and reads the chip over JTAG when it holds instructions or is one among several data memories. A SRAM that is the only data memory, with no instructions in the chip, is wired straight to the data port of the SoC and the host does not reach it.
+
+| Rule | Specification |
+| :--- | :--- |
+| Split | With both sides in the SRAM, each segment declares `offset`, the byte of the chip where it starts; the two do not overlap |
+| Values | `offset` and `size` multiples of 4 KiB, ending inside the chip of the board |
+| Cache | Instructions in the SRAM need the instruction cache, because the controller only changes the read word on the edge of the advance |
+| `fetch` | With the data in the shared SRAM, the first data segment may turn `fetch` on |
+
+```yaml
+memory:
+  instructions:
+    - {type: sram, size: 1M, offset: 0, on_bus: true,
+       cache: {size_bits: 32768}}
+  data:
+    - {type: sram, base: 0x40000000, size: 1M, offset: 1M, on_bus: true,
+       cache: {size_bits: 32768}}
+```
+
+With instructions in the SRAM, the derived configuration carries `memory.sram_code` (range in the map, byte of the chip and instance of the port), through which the program is written ([rom_writer](rom_writer.md)).
 
 ## 8. Reading the configuration from the map
 

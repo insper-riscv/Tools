@@ -10,6 +10,8 @@ Com várias memórias de instrução, só a primeira é gravada, e um programa q
 
 Com `quartus.rom_write_method` igual a `jtag_loader`, a imagem vai para a única cópia da FLASH pelo [`flash_loader`](flash_loader.md), com o núcleo parado, e o próprio carregador reinicia o núcleo pela BOOT_MEMORY. Nesse método o chamador não escreve o `fromhost`.
 
+Com `memory.sram_code`, as palavras das instruções na SRAM vão pela porta de depuração do chip, com o núcleo preso e conferidas pelo CRC-32 da placa. Com a SRAM como primeira memória é só isso, e o núcleo reinicia sozinho; com ela depois da primeira, o resto do programa segue pelo método da plataforma.
+
 ## Configuração
 
 | Chave | Significado |

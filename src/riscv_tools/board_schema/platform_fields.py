@@ -18,12 +18,13 @@ from riscv_tools.board_schema.platform_video import (
     parse_platform_video,
 )
 from riscv_tools.config_files import read_config
+from riscv_tools.memory_map import sram_split
 from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.platform_format import normalize
 
 BACKENDS = ("emulado", "dispositivo")
 DEVICES = {
-    "rom": ("nor", "flash-interna", "serial", "sdram"),
+    "rom": ("nor", "flash-interna", "serial", "sdram", "sram"),
     "ram": ("sdram", "sram"),
 }
 CONSOLES = ("jtag", "pinos")
@@ -245,7 +246,8 @@ def _check_emulated_only(
     use : MemoryUse
         What was read.
     several : bool
-        The platform has several data memories.
+        The platform has several data memories, or the data shares the
+        sram with the instructions.
     """
     if use.backend != "emulado" and "latency" in entry.raw:
         entry.fail("latency", "is only valid with the backend emulado")
@@ -429,9 +431,11 @@ def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
     found: dict[str, MemoryUse] = {}
     if memory is None:
         return found
+    # Com várias memórias de dados, ou com os dados na SRAM dividida,
+    # a busca alcança a RAM qualquer que seja o tipo.
+    reached = bool(data_parts(platform)) or "ram" in sram_split.uses(platform)
     for key in DEVICES:
-        # Com várias memórias de dados, `fetch` vale para todas.
-        use = _memory_use(memory, key, bool(data_parts(platform)))
+        use = _memory_use(memory, key, reached)
         if use is not None:
             found[key] = use
     return found | _more_memories(platform)

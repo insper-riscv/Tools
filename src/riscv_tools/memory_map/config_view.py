@@ -33,7 +33,7 @@ then lists the boot memory and each internal memory.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools.memory_map import chip_split
+from riscv_tools.memory_map import chip_split, host_map
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.banks import bank_list
 from riscv_tools.memory_map.config_pkg import render_variant
@@ -258,9 +258,7 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
             for p in several
             if p.device is None
         ]
-    if data_parts(platform):
-        # O hospedeiro ainda não alcança várias memórias de dados.
-        config["memory"]["ram_several"] = True
+    config["memory"] |= host_map.memory_keys(platform)
     banks = bank_list(platform)
     if banks:
         config["flash"] = {

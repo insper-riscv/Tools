@@ -1,0 +1,12 @@
+	sxm_addr <= sxd_addr;
+	sxm_rden <= sxd_rden;
+	sxm_wren <= sxd_wren;
+	sxm_wdata <= sxd_wdata;
+	sxm_be <= sxd_be;
+	sxm_line <= sxd_line;
+	sxm_wdx <= sxd_wdx;
+	sxm_adv <= sxd_adv;
+	sxd_ready <= sxm_ready;
+	sxd_rdata <= sxm_rdata;
+	sxd_rdx <= sxm_rdx;
+

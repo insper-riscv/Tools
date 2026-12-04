@@ -62,9 +62,9 @@ def face(part: Part) -> str:
     Returns
     -------
     str
-        `fx` (NOR), `sf` (SDRAM) ou `em<posição>`.
+        `fx` (NOR), `sf` (SDRAM), `sr` (SRAM) ou `em<posição>`.
     """
-    named = {"nor": "fx", "sdram": "sf"}
+    named = {"nor": "fx", "sdram": "sf", "sram": "sr"}
     return named.get(part.device or "", f"em{part.index}")
 
 
@@ -234,8 +234,8 @@ def _decoder(spec: TopSpec, several: list[Part]) -> Block:
     signals = backends.template("range_signals").format(
         high=count - 1, data_high=32 * count - 1, line_high=96 * count - 1
     )
-    # A SDRAM só troca o dado lido na borda do avanço.
-    late = (str(p.device == "sdram").lower() for p in several)
+    # A SDRAM e a SRAM só trocam o dado lido na borda do avanço.
+    late = (str(p.device in ("sdram", "sram")).lower() for p in several)
     starts = [(p.base % (1 << window)) // 1024 for p in several]
     # Sem buracos o decodificador deduz as faixas dos tamanhos.
     loose = ""

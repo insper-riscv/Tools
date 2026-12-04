@@ -17,7 +17,7 @@ memory:
         first: 24
         next: 4
       sector_bytes: 4096
-      offset: 0x1000     # sdram only: byte of the chip where it starts
+      offset: 0x1000     # sdram or sram: byte of the chip it starts at
       cache:             # present: the instruction cache exists
         size_bits: 32768
   data:                  # not executable; one or several segments

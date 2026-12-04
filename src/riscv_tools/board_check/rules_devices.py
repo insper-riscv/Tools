@@ -11,7 +11,7 @@ from riscv_tools.board_check.context import (
 )
 from riscv_tools.board_check.findings import Finding, error, size_text
 from riscv_tools.board_schema.platform_fields import MemoryUse
-from riscv_tools.memory_map import chip_split
+from riscv_tools.memory_map import chip_split, sram_split
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.parts import parts
@@ -184,10 +184,10 @@ def _window(
     region: Region,
     use: MemoryUse | None,
 ) -> chip_split.ChipWindow | None:
-    """Find where a region sits in its chip.
+    """Find where a region sits in its SDRAM.
 
-    Only the SDRAM has a window. Among several memories of a side it is
-    the one of the side, whatever segment is in the SDRAM, and an
+    Only the SDRAM has a window here. Among several memories of a side
+    it is the one of the side, whatever segment is in the SDRAM, and an
     instruction memory without a declared one sees the address of the
     map.
 
@@ -221,6 +221,17 @@ def _window(
     )
 
 
+def _sram_window(ctx: Context, region: Region) -> chip_split.ChipWindow | None:
+    """Find where a region sits in the sram it may share."""
+    side = "ram" if region.memory.startswith("ram") else "rom"
+    use = sram_split.uses(ctx.platform).get(side)
+    if use is None or region.memory != f"{side}{use.index or ''}":
+        return None
+    return chip_split.ChipWindow(
+        region.name, use.base, use.size, use.offset, 0, 0
+    )
+
+
 def rule_v10(ctx: Context) -> list[Finding]:
     """Report a region bigger than its device, or past the end of it.
 
@@ -240,7 +251,7 @@ def rule_v10(ctx: Context) -> list[Finding]:
     for region in ctx.regions:
         use = used.get(region.memory)
         capacity = None if use is None else ctx.capacity(str(use.device))
-        window = _window(ctx, chip, region, use)
+        window = _window(ctx, chip, region, use) or _sram_window(ctx, region)
         if (
             use is not None
             and capacity is not None

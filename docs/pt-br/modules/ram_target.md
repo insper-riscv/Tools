@@ -11,13 +11,13 @@ O `SdramDebugRam` carrega `chip_words`, a palavra do chip onde a RAM começa (o 
 
 `target_from_config(cfg, link)` escolhe um a partir de `quartus.ram_backend` (`ismce`, o padrão, com `quartus.ram_mem_name` ou, sem nome, `quartus.ram_mem_instance`, ou `sdram_debug`).
 
-Uma plataforma com várias memórias de dados (`memory.ram_several`) é recusada, e o `load-ram` também, porque os deslocamentos do hospedeiro contam a partir da base da RAM e cada memória tem o seu armazenamento.
+Com `memory.ram_segments` (várias memórias de dados, ou os dados na SRAM dividida) o alvo é a lista das memórias, e cada palavra vai à que a guarda: a SDRAM e a SRAM pela porta de depuração, cada uma no seu índice de instância, e a emulada pela instância do editor de memória, pelo nome. Leitura, escrita, zeragem, dump esparso e `load-ram` atravessam as fronteiras.
 
 Uma RAM de 64 MB não cabe num dump inteiro por JTAG, e o golden só confere poucas palavras. Para a SDRAM, o `ram_dump` salva um `.mif` esparso com só as palavras que o golden nomeia (`mem_validator.golden_word_offsets`), que o `mem_validator` lê como qualquer outro dump. `riscv-tools dump-ram --start-word N --words M` faz o mesmo à mão.
 
 ## Testes
 
-`tests/test_sdram_debug.py` e `tests/test_flash_load.py` (o `SdramDebugRam` com a janela da RAM) e `tests/test_data_memories.py` (a recusa).
+`tests/test_sdram_debug.py` e `tests/test_flash_load.py` (o `SdramDebugRam` com a janela da RAM) e `tests/test_sram_memories.py` (as memórias por partes).
 
 ---
 

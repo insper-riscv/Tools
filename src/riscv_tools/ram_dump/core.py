@@ -45,7 +45,7 @@ def dump_ram(
     ValueError
         The RAM is in the SDRAM and no words were given.
     """
-    if isinstance(ram_mem_instance, ram_target.SdramDebugRam):
+    if not isinstance(ram_mem_instance, int):
         if words is None:
             raise ValueError(
                 "the RAM is the SDRAM: it is too big to dump whole, "

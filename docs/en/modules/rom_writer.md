@@ -10,6 +10,8 @@ With several instruction memories only the first one is written, and a program t
 
 With `quartus.rom_write_method` set to `jtag_loader`, the image goes into the single FLASH copy through [`flash_loader`](flash_loader.md), with the core halted, and the loader itself restarts the core from the BOOT_MEMORY. With that method the caller does not write `fromhost`.
 
+With `memory.sram_code`, the words of the instructions in the SRAM go through the debug port of the chip, with the core held and checked by the CRC-32 of the board. With the SRAM as the first memory that is all, and the core restarts by itself; with it after the first, the rest of the program goes by the method of the platform.
+
 ## Configuration
 
 | Key | Meaning |

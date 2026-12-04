@@ -2,7 +2,13 @@
 
 from typing import Any, cast
 
-from riscv_tools.memory_map import external, memory, several, timers
+from riscv_tools.memory_map import (
+    external,
+    memory,
+    several,
+    sram_split,
+    timers,
+)
 from riscv_tools.memory_map.core import (
     DEFAULT_ADDRESS_BITS,
     Mismatch,
@@ -292,6 +298,7 @@ def validate_platform(
     problems += _boot_problems(platform_dict(platform, "boot"), spans, execs)
     problems += _address_problems(platform, bits, spans, generics, xlen)
     problems += memory.problems(platform) + several.problems(platform)
+    problems += sram_split.problems(platform)
     problems += _strict_problems(platform) + _removed_problems(platform)
     problems += [
         Mismatch("platform", "", text)

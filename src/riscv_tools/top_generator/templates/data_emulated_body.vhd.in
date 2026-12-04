@@ -12,7 +12,7 @@
 		);
 
 	dm{index}_store_inst : entity work.block_ram
-		generic map (operation_mode => "SINGLE_PORT", word_count => {words}, address_width => {bits}, byte_lanes => 4)
+		generic map (operation_mode => "SINGLE_PORT", word_count => {words}, address_width => {bits}, byte_lanes => 4, instance_name => "RM{index}")
 		port map (
 			i_clk_a => clk_core, i_address_a => cm{index}_mem_addr, i_byteena_a => cm{index}_mem_be,
 			i_data_a => cm{index}_mem_wdata, i_rden_a => cm{index}_mem_rden, i_wren_a => cm{index}_mem_wren,

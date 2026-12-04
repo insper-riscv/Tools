@@ -3,10 +3,11 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from riscv_tools import ram_load, ram_target, sdram_windows
 from riscv_tools.cli.common import jtag_link
+from riscv_tools.jtag import JtagLink
 from riscv_tools.settings import load_config
 
 DEFAULT_MAGIC = 0x4D4F4F44
@@ -68,6 +69,30 @@ def _segments(args: argparse.Namespace, base: int) -> list[Any]:
     return segments
 
 
+def _where(
+    cfg: dict[str, Any], link: JtagLink
+) -> tuple[ram_target.SegmentedRam | None, int]:
+    """Diz como a carga chega à RAM.
+
+    Parameters
+    ----------
+    cfg : dict of {str: Any}
+        A configuração do projeto.
+    link : JtagLink
+        A placa, para as instâncias de memória.
+
+    Returns
+    -------
+    tuple of (SegmentedRam or None, int)
+        A RAM por partes, ou None e a palavra da SDRAM onde ela começa.
+    """
+    if cfg.get("memory", {}).get("ram_segments"):
+        target = ram_target.target_from_config(cfg, link)
+        return cast("ram_target.SegmentedRam", target), 0
+    window = sdram_windows.windows_from_config(cfg).get("RAM")
+    return None, 0 if window is None else window.offset // 4
+
+
 def cmd_load_ram(args: argparse.Namespace) -> None:
     """Implement `riscv-tools load-ram`.
 
@@ -86,17 +111,13 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
     None
     """
     cfg = load_config(args.config)
-    try:
-        ram_target.check_one_memory(cfg)
-    except ValueError as error:
-        sys.exit(f"load-ram: {error}")
     memory = cfg.get("memory", {})
     base = int(memory["ram_base"])
     words = memory.get("ram_words")
     segments = _segments(args, base)
     launch = _launch(args, memory)
-    window = sdram_windows.windows_from_config(cfg).get("RAM")
     link = jtag_link(cfg)
+    target, chip_words = _where(cfg, link)
     try:
         ram_load.load_ram(
             link,
@@ -106,8 +127,9 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
             ram_load.LoadOptions(
                 ram_bytes=None if words is None else int(words) * 4,
                 verify=not args.no_verify,
-                chip_words=0 if window is None else window.offset // 4,
+                chip_words=chip_words,
                 report=print,
+                target=target,
             ),
         )
     except (ram_load.LoadError, ram_load.VerifyError) as error:

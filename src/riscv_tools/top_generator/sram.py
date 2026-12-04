@@ -49,6 +49,51 @@ def sram_key(name: str) -> str:
     return re.sub(r"^sram_?", "", name.lower())
 
 
+def chip_fields(spec: TopSpec, notes: list[str]) -> dict[str, object]:
+    """Monta os campos do controlador a partir dos pinos e do chip.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    notes : list of str
+        Recebe o aviso da placa sem os pinos do chip.
+
+    Returns
+    -------
+    dict of {str: object}
+        Os campos dos modelos; vazio sem os pinos ou as larguras.
+    """
+    pin_map = {sram_key(p.name): p for p in role_ports(spec, "sram")}
+    missing = [
+        key for key in (*SRAM_PIN_MAP, "addr", "dq") if key not in pin_map
+    ]
+    shape = (
+        missing
+        or pin_map["addr"].width != SRAM_ADDR_WIDTH
+        or pin_map["dq"].width != SRAM_DQ_WIDTH
+    )
+    if shape:
+        notes.append(
+            f"W sram pins {missing or 'widths'} missing or not "
+            f"{SRAM_ADDR_WIDTH} address and {SRAM_DQ_WIDTH} data bits; "
+            "no SRAM backend was instantiated"
+        )
+        return {}
+    core = spec.plan.get("core")
+    chip = spec.chip_packages.get("sram", "")
+    return {
+        "period_ns": math.floor(float(core.period_ns)) if core else 20,
+        "margin_ns": SRAM_MARGIN_NS,
+        "size": f"work.{chip}.SIZE_BYTES" if chip else SRAM_DEFAULT_BYTES,
+        "pins": ",\n".join(
+            f"\t\t\t{formal} => {pin_map[key].name}"
+            for key, formal in SRAM_PIN_MAP.items()
+        ),
+        "dq_name": pin_map["dq"].name,
+    }
+
+
 def sram_backend(
     spec: TopSpec, notes: list[str], shared: bool = False
 ) -> tuple[list[str], str]:
@@ -71,35 +116,10 @@ def sram_backend(
         Os sinais e o corpo; vazios, com aviso, quando a placa não tem
         os pinos do chip ou as larguras dele.
     """
-    pin_map = {sram_key(p.name): p for p in role_ports(spec, "sram")}
-    missing = [
-        key for key in (*SRAM_PIN_MAP, "addr", "dq") if key not in pin_map
-    ]
-    shape = (
-        missing
-        or pin_map["addr"].width != SRAM_ADDR_WIDTH
-        or pin_map["dq"].width != SRAM_DQ_WIDTH
-    )
-    if shape:
-        notes.append(
-            f"W sram pins {missing or 'widths'} missing or not "
-            f"{SRAM_ADDR_WIDTH} address and {SRAM_DQ_WIDTH} data bits; "
-            "no SRAM backend was instantiated"
-        )
+    fields = chip_fields(spec, notes)
+    if not fields:
         return [], ""
-    core = spec.plan.get("core")
-    chip = spec.chip_packages.get("sram", "")
-    fields = {
-        "period_ns": math.floor(float(core.period_ns)) if core else 20,
-        "margin_ns": SRAM_MARGIN_NS,
-        "size": f"work.{chip}.SIZE_BYTES" if chip else SRAM_DEFAULT_BYTES,
-        "pins": ",\n".join(
-            f"\t\t\t{formal} => {pin_map[key].name}"
-            for key, formal in SRAM_PIN_MAP.items()
-        ),
-        "dq_name": pin_map["dq"].name,
-        "base": "0" if shared else "RAM_BASE_KIB mod 65536",
-    }
+    fields["base"] = "0" if shared else "RAM_BASE_KIB mod 65536"
     tie = "" if shared else backends.template("sram_instr_tie")
     return (
         backends.template("sram_signals").rstrip().split("\n"),

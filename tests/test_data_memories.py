@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 import yaml
 from several_support import (
+    board_changes,
     check_board_finds,
     check_refused,
     generate_project,
@@ -15,10 +16,9 @@ from several_support import (
 )
 from support import check_equal, check_in, check_not_in
 
-from riscv_tools import memory_map, ram_target
+from riscv_tools import memory_map
 from riscv_tools.memory_map import (
     chip_split,
-    config_from_platform,
     load_platform,
     validate_platform,
 )
@@ -59,18 +59,9 @@ def _write(
         ],
         "data": data,
     }
-    fixed: dict[str, Any] = {
-        "reserved": {
-            "tohost": {"base": end - 0x18, "size": 8},
-            "fromhost": {"base": end - 0x10, "size": 8},
-        },
-        "clocks": {
-            "core": {"mhz": 50, "phase_ps": 8250},
-            "fetch": {"mhz": 50, "phase_ps": 0},
-            "mem": {"mhz": 100},
-        },
-    }
-    return write_platform(tmp_path, memory, board, fixed | changes)
+    return write_platform(
+        tmp_path, memory, board, board_changes(end) | changes
+    )
 
 
 def _top(path: Path) -> str:
@@ -121,7 +112,7 @@ def test_the_first_data_memory_needs_its_base(tmp_path: Path) -> None:
         (_segment("emulated", "64K", fetch=True), "has fetch"),
         (_segment("emulated", "64K", sector_bytes=4096), "sector_bytes"),
         (_segment("emulated", "6K"), "multiple of 4096"),
-        (_segment("sram", "64K", offset=0), "only valid with"),
+        (_segment("emulated", "64K", offset=0), "only valid with"),
         (_segment("sram", "64K", latency={"first": 2}), "only valid with"),
         ({"type": "emulated", "size": "64K"}, "on_bus: true"),
         (_segment("emulated", "64K", base=0x50000000), "must be 0x40010000"),
@@ -183,12 +174,14 @@ def test_one_port_memories_get_decoders_and_arbiters(
         "o_s_wren => open",
         "dm1_addr <= std_logic_vector(unsigned(rsd_addr) - unsigned'(x\""
         '40010000"));',
-        "dm0_arbiter_inst : entity work.ram_port_arbiter",
+        "sram_port_inst : entity work.ram_port_arbiter",
+        "rsd_ready(0) <= sxd_ready;",
+        "sxi_rden <= rsi_rden(0);",
         "dm1_arbiter_inst : entity work.ram_port_arbiter",
         "i_b_rden => rsi_rden(1)",
         "size_bytes => work.chip_",
         "base_kib => 0",
-        "i_addr => cm0_addr",
+        "i_addr => sxk_addr",
         "size_bytes => 32768, base_kib => 0, latency => 0",
         "o_ramd_addr => rd_addr",
         "o_rami_addr => ri_addr",
@@ -275,15 +268,3 @@ def test_a_data_memory_bigger_than_its_chip_is_refused(
     data = [_first("emulated"), _segment("sram", "4M")]
     path = _write(tmp_path, data)
     check_board_finds(path, tmp_path, "region RAM1 4")
-
-
-def test_the_host_does_not_reach_several_data_memories(
-    tmp_path: Path,
-) -> None:
-    """O acesso pela JTAG é recusado em vez de ler a palavra errada."""
-    data = [_first("emulated"), _segment("emulated", "64K")]
-    path = _write(tmp_path, data, config={"rom": "FLASH", "ram": "RAM"})
-    cfg = config_from_platform(path)
-    cfg["quartus"] = dict[str, Any]()
-    with pytest.raises(ValueError, match="several data memories"):
-        ram_target.target_from_config(cfg)

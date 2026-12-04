@@ -15,6 +15,32 @@ from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.memory_map import load_platform, validate_platform
 
 
+def board_changes(end: int) -> dict[str, Any]:
+    """Dá as palavras do hospedeiro no fim da RAM e os relógios.
+
+    Parameters
+    ----------
+    end : int
+        O primeiro byte depois da RAM.
+
+    Returns
+    -------
+    dict of {str: Any}
+        `reserved` e `clocks`, com o relógio de memória.
+    """
+    return {
+        "reserved": {
+            "tohost": {"base": end - 0x18, "size": 8},
+            "fromhost": {"base": end - 0x10, "size": 8},
+        },
+        "clocks": {
+            "core": {"mhz": 50, "phase_ps": 8250},
+            "fetch": {"mhz": 50, "phase_ps": 0},
+            "mem": {"mhz": 100},
+        },
+    }
+
+
 def write_platform(
     tmp_path: Path,
     memory: dict[str, list[dict[str, Any]]],

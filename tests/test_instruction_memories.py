@@ -99,7 +99,6 @@ def test_one_memory_has_no_parts(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("second", "message"),
     [
-        (_segment("sram", "64K"), "cannot share the side"),
         (_segment("onchip", "64K"), "cannot share the side"),
         (_segment("emulated", "64K", cache=CACHE), "has a cache"),
         (_segment("emulated", "6K"), "multiple of 4096"),

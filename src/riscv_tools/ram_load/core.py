@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
-from riscv_tools import sdram_debug
+from riscv_tools import ram_target, sdram_debug
 from riscv_tools.jtag import JtagLink
 
 WORD_BYTES = 4
@@ -71,6 +71,8 @@ class LoadOptions:
     chip_words: int = 0
     # Recebe uma linha de progresso por etapa.
     report: Callable[[str], None] = _silent
+    # A RAM por partes; None é a SDRAM, pelo endereço de palavra dela.
+    target: ram_target.SegmentedRam | None = None
 
 
 @dataclass(frozen=True)
@@ -210,12 +212,50 @@ def _word_address(address: int, ram_base: int, chip_words: int = 0) -> int:
     return chip_words + (address - ram_base) // WORD_BYTES
 
 
+def _read(
+    link: JtagLink,
+    target: ram_target.SegmentedRam | None,
+    first: int,
+    count: int,
+) -> list[int]:
+    """Lê palavras da SDRAM ou da RAM por partes."""
+    if target is None:
+        return sdram_debug.read_words(link, first, count)
+    return ram_target.read_words(link, target, first, count)
+
+
+def _write_word(
+    link: JtagLink,
+    target: ram_target.SegmentedRam | None,
+    first: int,
+    value: int,
+) -> None:
+    """Escreve uma palavra na SDRAM ou na RAM por partes."""
+    if target is None:
+        sdram_debug.write_word(link, first, value)
+    else:
+        ram_target.write_word(link, target, first, value)
+
+
+def _write_words(
+    link: JtagLink,
+    target: ram_target.SegmentedRam | None,
+    first: int,
+    words: Sequence[int],
+) -> None:
+    """Escreve um bloco na SDRAM ou na RAM por partes."""
+    if target is None:
+        sdram_debug.load_words(link, first, words)
+    else:
+        ram_target.write_words(link, target, first, words)
+
+
 def verify_segment(
     link: JtagLink,
     segment: Segment,
     ram_base: int,
     expected: Sequence[int],
-    chip_words: int = 0,
+    where: int | ram_target.SegmentedRam = 0,
 ) -> None:
     """Lê o segmento de volta e compara com as palavras escritas.
 
@@ -229,18 +269,21 @@ def verify_segment(
         Endereço de byte da base da SDRAM.
     expected : sequence of int
         As palavras que foram escritas.
-    chip_words : int, optional
-        Palavra do chip onde a RAM começa.
+    where : int or SegmentedRam, optional
+        A palavra do chip da SDRAM onde a RAM começa, ou a RAM por
+        partes.
 
     Raises
     ------
     VerifyError
         Uma palavra lida difere da escrita; a mensagem dá a primeira.
     """
+    target = where if isinstance(where, ram_target.SegmentedRam) else None
+    chip_words = where if isinstance(where, int) else 0
     first = _word_address(segment.address, ram_base, chip_words)
     for start in range(0, len(expected), VERIFY_CHUNK_WORDS):
         want = expected[start : start + VERIFY_CHUNK_WORDS]
-        got = sdram_debug.read_words(link, first + start, len(want))
+        got = _read(link, target, first + start, len(want))
         if len(got) != len(want):
             raise VerifyError(
                 f"{segment.name}: pediu {len(want)} palavras e vieram "
@@ -287,25 +330,23 @@ def load_ram(
     """
     chosen = options or LoadOptions()
     verify, say = chosen.verify, chosen.report
-    chip = chosen.chip_words
+    chip, target = chosen.chip_words, chosen.target
     check_layout(segments, ram_base, chosen.ram_bytes, launch)
     if launch is not None:
-        sdram_debug.write_word(
-            link, _word_address(launch.address, ram_base, chip), 0
+        _write_word(
+            link, target, _word_address(launch.address, ram_base, chip), 0
         )
     for segment in segments:
         words = pack_words(segment.data)
         say(
             f"{segment.name}: {len(words)} palavras em 0x{segment.address:08x}"
         )
-        sdram_debug.load_words(
-            link, _word_address(segment.address, ram_base, chip), words
-        )
+        first = _word_address(segment.address, ram_base, chip)
+        _write_words(link, target, first, words)
         if verify:
-            verify_segment(link, segment, ram_base, words, chip)
+            verify_segment(link, segment, ram_base, words, target or chip)
             say(f"{segment.name}: conferido")
     if launch is not None:
-        sdram_debug.write_word(
-            link, _word_address(launch.address, ram_base, chip), launch.magic
-        )
+        first = _word_address(launch.address, ram_base, chip)
+        _write_word(link, target, first, launch.magic)
         say(f"magia 0x{launch.magic:08x} em 0x{launch.address:08x}")

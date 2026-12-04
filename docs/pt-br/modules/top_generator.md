@@ -42,7 +42,7 @@ Com a FLASH e o `fetch` ligados, um `flash_arbiter` junta as duas origens antes 
 
 Com a FLASH na SDRAM o topo também liga a saída `o_core_hold` do `sdram_dbg_master`, leva o nível ao relógio do núcleo por dois flip-flops e o soma ao reset do SoC, para a JTAG escrever a FLASH com o núcleo preso. O reset do controlador depende só do travamento do PLL, e o botão de reset da placa reinicia apenas o núcleo, então o conteúdo da SDRAM sobrevive a ele. Essa plataforma não tem `FLASH_CTRL` nem a linha do PLIC dele, e o topo não instancia `flash_cmd_port`, `flash_loader` nem o armazenamento da FLASH emulada.
 
-A memória de instruções é uma escolha da plataforma entre quatro opções que coexistem com a RAM de dados em qualquer uma das combinações.
+A memória de instruções é uma escolha da plataforma entre cinco opções que coexistem com a RAM de dados em qualquer uma das combinações.
 
 | Opção | `instructions.type` | `on_bus` | Backend |
 | :--- | :--- | :--- | :--- |
@@ -50,6 +50,7 @@ A memória de instruções é uma escolha da plataforma entre quatro opções qu
 | b | `emulated` | `true` | `flash_chip` e `flash` com a latência pedida |
 | c | `sdram` | `true` | Janela do chip de SDRAM desta seção |
 | d | `flash` | `true` | `nor_flash_ctrl`, o chip NOR da placa |
+| e | `sram` | `true` | `sram_ctrl` com o carregador da seção 2.4; exige a cache de instruções |
 
 ### 2.2. Várias memórias de instrução
 
@@ -71,12 +72,25 @@ Com várias memórias em `data` (seção 7.7 de [memory_map](memory_map.md)), a 
 | Memória | Ligação aos decodificadores |
 | :--- | :--- |
 | `sdram` | Uma ponte para os dados e outra para as instruções, no árbitro da SDRAM, que também atende a FLASH quando as duas dividem o chip |
-| `sram` | `ram_port_arbiter` e o controlador da SRAM |
+| `sram` | O subsistema da seção 2.4 |
 | Emulada | `ram_port_arbiter`, `onchip_ram_port` e um `block_ram` próprio |
 
 Sem `fetch`, a porta de instruções de RAM fica sem resposta e o árbitro de cada chip de uma porta atende só os dados. O SoC e o núcleo não mudam.
 
-### 2.4. O topo ASIC
+### 2.4. A SRAM com o carregador
+
+Com a SRAM guardando instruções, ou como uma entre várias memórias de dados, o topo escreve um subsistema só para o chip.
+
+| Estágio | O que faz |
+| :--- | :--- |
+| `flash_arbiter` | Junta a busca da FLASH e a busca na RAM, quando as duas usam o chip |
+| `ram_port_arbiter` | Junta os dados e a leitura de instruções |
+| `ram_dbg_port` | Põe o hospedeiro na frente do chip |
+| `sram_ctrl` | Comanda os pinos |
+
+O hospedeiro usa a casca JTAG e o mestre de depuração da SDRAM, no índice de instância 4 (o da SDRAM é o 3). O controlador, a porta e o mestre só saem do reset com o travamento do PLL, e o pedido de parada do mestre soma-se ao reset do SoC quando o chip guarda instruções. Cada memória emulada de dados entre várias é uma instância do editor de memória, de nome `RM<posição>`.
+
+### 2.5. O topo ASIC
 
 Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
 
@@ -137,6 +151,7 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
 | `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
 | `tests/test_data_memories.py` | Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
+| `tests/test_sram_memories.py` | O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
 | `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
 
 ---

@@ -6,6 +6,7 @@ from typing import Any
 
 from riscv_tools import profiles
 from riscv_tools.app_api import base as app_base
+from riscv_tools.app_api import memory_support
 from riscv_tools.app_api.envelope import Problem, Reply
 from riscv_tools.board_schema import Board, Catalog, role_count
 from riscv_tools.catalog_location import PLATFORM_FOLDER
@@ -134,6 +135,7 @@ def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
         },
         "io": _io(board),
         "memories": _memories(board, catalog),
+        "memory_support": memory_support.of_board(board),
         "video": None
         if video is None
         else {

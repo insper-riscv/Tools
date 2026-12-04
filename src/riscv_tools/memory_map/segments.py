@@ -9,9 +9,10 @@ plataforma lida guarda as duas listas em `SEGMENTS_KEY`, com os nomes
 Os dois lados aceitam várias memórias, atrás de decodificadores de
 faixas no topo da placa.
 
-- Os tipos das instruções são `emulated`, `flash` (o chip NOR) e
-  `sdram`; os dos dados são `emulated`, `sdram` e `sram`. Há no máximo
-  um de cada chip por lado, porque cada chip existe uma vez na placa.
+- Os tipos das instruções são `emulated`, `flash` (o chip NOR),
+  `sdram` e `sram`; os dos dados são `emulated`, `sdram` e `sram`. Há
+  no máximo um de cada chip por lado, porque cada chip existe uma vez
+  na placa.
 - Todas ficam no barramento (`on_bus: true`).
 - Nos dados ficam em endereços seguidos, e a primeira declara a
   `base`. Nas instruções a primeira começa onde a BOOT_MEMORY termina e
@@ -53,16 +54,16 @@ _SEGMENT_KEYS = (
 # Os tipos que o decodificador de faixas junta em cada lado, e os que
 # são um chip da placa.
 _SEVERAL = {
-    "instructions": ("emulated", "flash", "sdram"),
+    "instructions": ("emulated", "flash", "sdram", "sram"),
     "data": ("emulated", "sdram", "sram"),
 }
 _CHIPS = ("flash", "sdram", "sram")
 _CACHE_NAME = {"instructions": "instruction", "data": "data"}
 # Chaves que só um tipo de segmento entende.
 _ONLY_OF = {
-    "latency": "emulated",
-    "sector_bytes": "emulated",
-    "offset": "sdram",
+    "latency": ("emulated",),
+    "sector_bytes": ("emulated",),
+    "offset": ("sdram", "sram"),
 }
 PAGE = 4096
 # A granularidade das faixas do decodificador.
@@ -286,9 +287,9 @@ def _several_problem(seg: dict[str, Any], side: str, index: int) -> str | None:
     if size <= 0 or size % PAGE:
         return f"size must be a multiple of {PAGE} bytes"
     wrong = [
-        f"{key} is only valid with type {only}"
+        f"{key} is only valid with type {' or '.join(only)}"
         for key, only in _ONLY_OF.items()
-        if key in seg and kind != only
+        if key in seg and kind not in only
     ]
     return wrong[0] if wrong else None
 

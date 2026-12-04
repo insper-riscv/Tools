@@ -99,6 +99,20 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | `tests/test_app_api.py` | Edição com comentários, derivações, gravação, revisão, cópia local, documentos de `describe` e as recusas |
 | `tests/test_bank_choice.py` | Bancas desligadas e religadas num projeto criado, com o mapa gerado e conferido, o tamanho da FLASH mudando e os arquivos que sobram |
 
+## 5. Suporte de memória no `describe`
+
+Cada placa traz `memory_support`, com `instructions`, `data` e `shared_chips` (os chips que os dois lados dividem, cada um com o seu `offset`). Cada lado tem `max_memories` (nulo é sem limite fixo) e a lista `types`.
+
+| Campo de um tipo | Significado |
+| :--- | :--- |
+| `type` | `emulated`, `flash`, `sdram` ou `sram` |
+| `max` | Máximo desse tipo no lado; nulo é sem limite fixo |
+| `alone` | Vale como a única memória do lado |
+| `combined` | Vale entre várias memórias do lado |
+| `needs_cache` | `always`, `combined` (só entre várias) ou nulo |
+| `loader` | Nas instruções: `any` (gravado em qualquer posição), `first` (só como primeira) ou nulo |
+| `host_access` | Nos dados: `always`, `combined` (entre várias ou dividindo o chip) ou nulo |
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).
