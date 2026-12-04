@@ -5,10 +5,9 @@ from typing import Any
 
 import pytest
 import yaml
-from multifpga_support import BOARDS, CHIPS, platform_file
+from multifpga_support import platform_file, top_of
 from support import check_equal, check_in, check_not_in
 
-from riscv_tools.board_generate import GenerateRequest, generate
 from riscv_tools.board_inputs import InputError
 
 MIB = 1 << 20
@@ -46,13 +45,7 @@ def _top(
     if "sources" in irq and drop:
         sources: list[dict[str, Any]] = irq["sources"]
         irq["sources"] = [s for s in sources if s["name"] != "FLASH"]
-    path = tmp_path / "platform.yaml"
-    path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
-    result = generate(
-        GenerateRequest(path, None, BOARDS, CHIPS, accept_inferred=True)
-    )
-    top = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
-    return " ".join(top.split()), result.warnings
+    return top_of(tmp_path, platform)
 
 
 def _split(
@@ -296,13 +289,7 @@ def _with_mem_clock(tmp_path: Path, **mem: Any) -> str:
     platform["clocks"]["core"] = {"mhz": 100}
     platform["clocks"].pop("fetch", None)
     platform["clocks"]["mem"] = mem
-    path = tmp_path / "platform.yaml"
-    path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
-    result = generate(
-        GenerateRequest(path, None, BOARDS, CHIPS, accept_inferred=True)
-    )
-    top = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
-    return " ".join(top.split())
+    return top_of(tmp_path, platform)[0]
 
 
 def test_cas_latency_two_reaches_the_controller(tmp_path: Path) -> None:

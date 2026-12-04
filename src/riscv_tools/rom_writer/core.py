@@ -210,8 +210,9 @@ def write_nor(
         The programmer did not report success.
     """
     memory = cfg["memory"]
+    origin = int(memory.get("rom_origin") or 0)
     image = nor_program.load_bank_image(
-        mif_words(mif_path), int(memory["rom_base"])
+        mif_words(mif_path), int(memory["rom_base"]) - origin
     )
     if cfg.get("flash_image", {}).get("bank", "A") != "A":
         raise ValueError("nor_program writes bank A of the NOR chip")
@@ -245,7 +246,8 @@ def write_sdram_flash(
         The merged project config; `memory.sdram_windows` gives the
         window of the FLASH.
     mif_path : Path
-        The `.mif` of the FLASH, word 0 at the address 0 of the SoC.
+        The `.mif` of the FLASH, word 0 at `memory.rom_origin` (0 by
+        default).
 
     Returns
     -------
@@ -265,7 +267,7 @@ def write_sdram_flash(
     words = mif_words(mif_path)
     data = b"".join(w.to_bytes(4, "little") for w in words)
     start = window.base
-    payload = data[start:]
+    payload = data[start - int(cfg["memory"].get("rom_origin") or 0) :]
     header_size = 0
     if cfg.get("flash_image"):
         header = flash_image.verify(payload)
