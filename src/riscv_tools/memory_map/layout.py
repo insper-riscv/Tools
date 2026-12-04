@@ -189,6 +189,32 @@ def _declared(segments: list[dict[str, Any]]) -> bool:
     return True
 
 
+def _behind_the_decoder(
+    listed: list[dict[str, Any]],
+) -> tuple[dict[str, Any], Any]:
+    """Write the entry of a side of several whose first is `onchip`.
+
+    The side sits on the bus, with the cache of the first segment that
+    is not `onchip`; the block of the FPGA is an emulated memory. The
+    `fetch`, of the data only, stays the one of the first segment.
+
+    Parameters
+    ----------
+    listed : list of dict of {str: Any}
+        The segments, two or more.
+
+    Returns
+    -------
+    tuple of (dict of {str: Any}, Any)
+        The entry and the cache, None without one.
+    """
+    entry: dict[str, Any] = {"external": True, "backend": "emulado"}
+    if "fetch" in listed[0]:
+        entry["fetch"] = listed[0]["fetch"]
+    bus = (s for s in listed if not is_direct(s))
+    return entry, next(bus, listed[0]).get("cache")
+
+
 def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
     """Write the section `memory` of the four choices.
 
@@ -218,10 +244,7 @@ def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
         out[old] = entries[0]
         have = listed[0].get("cache")
         if len(listed) > 1 and is_direct(listed[0]):
-            # O lado está no barramento, com a cache do segundo; o bloco
-            # de dentro do núcleo é gravado como a FLASH emulada.
-            out[old] = {"external": True, "backend": "emulado"}
-            have = listed[1].get("cache")
+            out[old], have = _behind_the_decoder(listed)
         if have is None:
             out[cache] = {"enabled": False}
         else:

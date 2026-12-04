@@ -10,9 +10,11 @@ Os dois lados aceitam várias memórias, atrás de decodificadores de
 faixas no topo da placa.
 
 - Os tipos das instruções no barramento são `emulated`, `flash` (o
-  chip NOR), `sdram` e `sram`; os dos dados são `emulated`, `sdram` e
-  `sram`. Há no máximo um de cada chip por lado, porque cada chip
-  existe uma vez na placa.
+  chip NOR), `sdram` e `sram`; os dos dados são `emulated`, `sdram`,
+  `sram` e `onchip`. Há no máximo um de cada chip por lado, porque cada
+  chip existe uma vez na placa.
+- Um `onchip` entre várias memórias de dados (`on_bus: false`) é um
+  bloco do FPGA atrás do mesmo decodificador, sem espera.
 - A primeira de instruções pode ficar dentro do núcleo (`onchip`,
   `on_bus: false`); as demais ficam no barramento (`on_bus: true`).
 - Nos dados ficam em endereços seguidos, e a primeira declara a
@@ -23,7 +25,8 @@ faixas no topo da placa.
   começa antes do fim da janela direta (ver
   `riscv_tools.memory_map.direct`), e é lá que cola a base omitida.
 - Um só segmento de cada lado declara `cache`, a única cache dele: o
-  primeiro que está no barramento. O `fetch`, na primeira memória de
+  primeiro que está no barramento (nos dados, o primeiro que não é
+  `onchip`). O `fetch`, na primeira memória de
   dados, vale para todas.
 - O boot e os bancos A e B ficam na primeira memória de instruções, e
   as palavras do hospedeiro e a pilha na última de dados.
@@ -299,6 +302,37 @@ def _first_only_problem(
     return None
 
 
+def _block_problem(
+    seg: dict[str, Any], side: str, index: int, cached: int
+) -> str | None:
+    """Diz o que não vale num `onchip` que não é a primeira instrução.
+
+    Parameters
+    ----------
+    seg : dict of {str: Any}
+        O segmento.
+    side : str
+        `instructions` ou `data`.
+    index : int
+        A posição na lista.
+    cached : int
+        A posição do segmento que declara a cache.
+
+    Returns
+    -------
+    str or None
+        O problema, ou None: nos dados ele é um bloco do FPGA atrás do
+        decodificador, sem espera.
+    """
+    if side == "instructions":
+        if index == 0:
+            return "is inside the core: write on_bus: false"
+        return "is inside the core: only the first memory can be there"
+    if seg.get("on_bus") is not False:
+        return "is a block of the FPGA: write on_bus: false"
+    return _first_only_problem(seg, side, index, cached)
+
+
 def _bus_problem(
     seg: dict[str, Any], side: str, index: int, cached: int
 ) -> str | None:
@@ -321,10 +355,8 @@ def _bus_problem(
         O problema, ou None.
     """
     kind = seg["type"]
-    if side == "instructions" and kind == DIRECT_TYPE:
-        if index == 0:
-            return "is inside the core: write on_bus: false"
-        return "is inside the core: only the first memory can be there"
+    if kind == DIRECT_TYPE:
+        return _block_problem(seg, side, index, cached)
     allowed = _SEVERAL[side]
     if kind not in allowed:
         return (
@@ -442,6 +474,15 @@ def _check_apart(
             raise ValueError(f"{where} overlaps memory.instructions[{other}]")
 
 
+def _cached_index(listed: list[dict[str, Any]], side: str) -> int:
+    """Dá a posição do segmento que declara a cache do lado."""
+    if side == "instructions":
+        return int(is_direct(listed[0]))
+    # Nos dados, o primeiro que não é um bloco `onchip`.
+    kinds = (i for i, s in enumerate(listed) if s["type"] != DIRECT_TYPE)
+    return next(kinds, 0)
+
+
 def _check_several(listed: list[dict[str, Any]], side: str) -> None:
     """Confere os limites de uma lista de várias memórias.
 
@@ -457,7 +498,7 @@ def _check_several(listed: list[dict[str, Any]], side: str) -> None:
     ValueError
         Se um segmento não puder estar na lista ou um chip se repetir.
     """
-    cached = int(side == "instructions" and is_direct(listed[0]))
+    cached = _cached_index(listed, side)
     for index, seg in enumerate(listed):
         problem = _several_problem(seg, side, index, cached)
         if problem is not None:
@@ -472,7 +513,7 @@ def _check_several(listed: list[dict[str, Any]], side: str) -> None:
 
 
 def _placed(
-    listed: list[dict[str, Any]], start: int | None
+    listed: list[dict[str, Any]], start: int | None, direct: bool = False
 ) -> list[dict[str, Any]]:
     """Calcula as bases que o arquivo omite.
 
@@ -482,6 +523,9 @@ def _placed(
         Os segmentos.
     start : int or None
         Onde o primeiro começa sem `base`.
+    direct : bool, optional
+        São as instruções, em que a seguinte a uma primeira dentro do
+        núcleo cola no fim da janela direta.
 
     Returns
     -------
@@ -502,7 +546,7 @@ def _placed(
         else:
             placed.append({"type": seg["type"], "base": start, **seg})
         start = evaluate(placed[-1]["base"]) + evaluate(seg["size"])
-        if len(placed) == 1 and is_direct(seg):
+        if direct and len(placed) == 1 and is_direct(seg):
             start = window_end(start)
     return placed
 
@@ -548,9 +592,10 @@ def read_segments(
     if side == "data":
         return _placed(listed, None)
     if boot_end is None:
-        placed = _placed(listed, None)
+        placed = _placed(listed, None, direct=True)
     else:
-        placed = _placed(listed, instructions_start(boot_end, banked))
+        start = instructions_start(boot_end, banked)
+        placed = _placed(listed, start, direct=True)
         _check_glued(evaluate(placed[0]["base"]), boot_end, banked)
     if len(placed) > 1:
         _check_places(placed)

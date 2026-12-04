@@ -75,7 +75,13 @@ def _data(chips: set[str]) -> list[dict[str, Any]]:
             most=None,
             host_access="always",
         ),
-        _type(_ONCHIP, single=True, combined=False, host_access="always"),
+        _type(
+            _ONCHIP,
+            single=True,
+            combined=True,
+            most=None,
+            host_access="always",
+        ),
     ]
     found += [
         _type(kind, single=True, combined=True, host_access="always")

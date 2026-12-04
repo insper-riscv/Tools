@@ -88,9 +88,10 @@ class Part:
         Returns
         -------
         bool
-            Verdadeiro na memória `onchip`, que só a primeira pode ser.
+            Verdadeiro na memória `onchip` de instruções, que só a
+            primeira pode ser.
         """
-        return self.kind == DIRECT_TYPE
+        return self.kind == DIRECT_TYPE and not self.data
 
     @property
     def _first_on_bus_blocks(self) -> bool:

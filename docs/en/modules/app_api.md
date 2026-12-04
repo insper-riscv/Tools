@@ -134,7 +134,7 @@ Each board carries `memory_support`, with `instructions`, `data` and `shared_chi
 | `alone` | Valid as the only memory of the side |
 | `combined` | Valid among several memories of the side |
 | `position` | `first` when, among several, it is only valid as the first; null otherwise |
-| `cache` | The segment takes `cache`; false for `onchip`, which the core reads directly |
+| `cache` | The segment takes `cache`; false for `onchip`, which has no cache of its own |
 | `needs_cache` | Null: no type requires a cache |
 | `loader` | On instructions: `any` (written at any position), `first` (only as the first) or null |
 | `host_access` | On data: `always` |

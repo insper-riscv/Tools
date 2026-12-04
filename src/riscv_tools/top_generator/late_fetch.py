@@ -28,7 +28,7 @@ def needed(spec: TopSpec) -> bool:
     -------
     bool
         True sem a cache de instruções, com `fetch` nos dados e a RAM em
-        várias memórias ou na SRAM.
+        várias memórias, emulada ou na SRAM.
     """
     choice = memory.resolve(spec.platform)
     if choice is None or choice.has_icache:
@@ -37,6 +37,7 @@ def needed(spec: TopSpec) -> bool:
     if not entry.get("fetch"):
         return False
     several = bool(data_parts(spec.platform))
+    several = several or entry.get("backend") == "emulado"
     return several or "ram" in sram_split.uses(spec.platform)
 
 

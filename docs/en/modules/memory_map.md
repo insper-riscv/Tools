@@ -400,7 +400,7 @@ memory:
 | `base`, `size` | address and size | Where the segment sits. `size` is required. `base` is required in the first segment of `data` and computed when left out elsewhere. The first of `instructions` starts where `boot` ends, and a `base` that leaves a hole there is refused; with the A and B banks the next 4 KiB sector is valid too and is the computed base. The others, when left out, start where the one before in the list ends |
 | `on_bus` | boolean | `false` is the memory read straight from the port of the CPU, without going through the bus, and `true` is the memory that the CPU reads through the bus (`FLASH_ON_BUS` and `RAM_ON_BUS`). `onchip` is `on_bus: false`, and `emulated`, `sdram`, `sram` and `flash` need `on_bus: true`. It is given in both segments or in none, and without it the choice comes from `--memory` |
 | `offset` | bytes, multiple of 4096 | Only with `type: sdram`: the byte of the chip where the segment starts (section 7.4) |
-| `fetch` | boolean | Only in `data`, with `type: sdram` or, in the first of several segments, for the whole side: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false` |
+| `fetch` | boolean | Only in `data` on the bus, one memory or, in the first of several segments, for the whole side: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false`. The `onchip` RAM that is the only data memory and the `asic` target with a single memory do not take it |
 | `latency` | `first` and `next` | Only in the `emulated` memory: cycles of the first access and of the following ones |
 | `sector_bytes` | power of two | Erase sector of the emulated FLASH |
 | `storage` | `block` or `lut` | `emulated` memory only: where the FPGA keeps the content, in blocks of RAM (`block`, the default) or in logic, LUT or MLAB (`lut`). The limits of `lut` are in [top_generator](top_generator.md), section 2.6 |
@@ -556,7 +556,7 @@ $$W = 2^{\lceil \log_2(\text{boot} + \text{first}) \rceil}$$
 
 The map package gains `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` and `DIRECT_MEMORY_END_KIB`, in this case only. The blocks of the direct memory take $W$ bytes. The RAM of the program, the stack and the constants follow the usual rules, and a misaligned access inside the direct window raises an exception, as in an internal instruction memory.
 
-### 7.7. Several data memories
+### 7.8. Several data memories
 
 `data` may list several memories at contiguous addresses. The core, the cache and the SoC keep seeing one RAM, from the start of the first memory to the end of the last one, and the generated top puts a range decoder between the RAM ports of the SoC and the memories ([top_generator](top_generator.md)). The size of the whole set does not have to be a power of two.
 
@@ -578,19 +578,22 @@ reserved:
 
 | Limit | Refusal |
 | :--- | :--- |
-| Types | Only `emulated`, `sdram` and `sram`, with at most one `sdram` and one `sram`; the emulated memory may repeat |
-| Bus | All with `on_bus: true`, and `--memory ram=int` is refused |
+| Types | Only `emulated`, `onchip`, `sdram` and `sram`, with at most one `sdram` and one `sram`; `emulated` and `onchip` may repeat |
+| Bus | All with `on_bus: true`, except `onchip`, written with `on_bus: false`; `--memory ram=int` is refused |
 | Addresses | Contiguous, in the order of the list; the first declares `base`, a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
-| Cache and `fetch` | Only in the first segment, and they hold for the whole side |
+| `fetch` | Only in the first segment, and it holds for the whole side |
+| Cache | One for the whole side, in the first segment that is not `onchip` |
 | Keys by type | `latency` only in `emulated`, `offset` only in `sdram` and `sram`, no `sector_bytes` |
 | Host words | `reserved.tohost`, `fromhost` and `stdout` in the last memory, where the stack also sits |
 | Target | An `asic` target has one data memory only |
 
 The capacity of each chip is checked against its segment, and the block RAM of each emulated memory counts separately in the fit. A SDRAM shared with the instructions declares `offset` in both segments, as in section 7.4. Without `offset`, byte 0 of the chip is the start of the range.
 
+An `onchip` segment among several is a block of the FPGA behind the same decoder, with no wait cycles: it is not read through the direct port of the core, which exists only when the whole RAM sits inside it. The host reaches it through the memory editor, like an emulated memory.
+
 The derived configuration carries `memory.ram_segments`, the range and the path of the host to each memory ([ram_target](ram_target.md)).
 
-### 7.8. The SRAM
+### 7.9. The SRAM
 
 The SRAM holds data, instructions or both, and as an instruction memory it serves alone or among several. The host writes and reads the chip over JTAG in every case, including when it is the only data memory. Without the instruction cache a fetch from the SRAM takes one more cycle per word.
 

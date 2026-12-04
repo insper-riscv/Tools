@@ -107,7 +107,7 @@ def test_the_first_data_memory_needs_its_base(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("second", "message"),
     [
-        (_segment("onchip", "64K"), "cannot share the side"),
+        (_segment("onchip", "64K"), "write on_bus: false"),
         (_segment("emulated", "64K", cache=CACHE), "one data cache"),
         (_segment("emulated", "64K", fetch=True), "has fetch"),
         (_segment("emulated", "64K", sector_bytes=4096), "sector_bytes"),

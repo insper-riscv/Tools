@@ -47,6 +47,7 @@ from riscv_tools.top_generator import (
     late_fetch,
     lut,
     offsets,
+    ram_fetch,
     segments,
     sram_chip,
     sram_faces,
@@ -785,17 +786,7 @@ def _region_backend(
     if region == "rom" and backend == "emulado":
         return _flash_backend(spec, fields, latency)
     if region == "ram" and backend == "emulado":
-        body = backends.template("ram_body").format(
-            latency=latency.get("first", 0)
-        )
-        if fields.get("storage") == "lut":
-            body = lut.swap(
-                body,
-                "ram_store_inst",
-                "lut_ram_store",
-                style=lut.ram_style(spec.has_mlab),
-            )
-        return backends.template("ram_signals").rstrip().split("\n"), body
+        return ram_fetch.backend(spec, fields)
     rom_device = external(spec).get("rom", ("", ""))[1]
     if (region, device) == ("ram", "sdram") and rom_device == "sdram":
         # A FLASH e a RAM dividem um só controlador, o da FLASH.

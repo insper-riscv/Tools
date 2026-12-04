@@ -21,12 +21,12 @@ O topo gerado não tem lógica além do reset. Ele liga, nesta ordem, as portas 
 | Backend `emulado` da FLASH | `flash_chip` (latências de `latency` do segmento `instructions`), `flash` de duas portas, `flash_loader` e `flash_jtag_shell`; o carregador segura o SoC em reset enquanto escreve |
 | Atualização de programa | Com o periférico `FLASH_CTRL`, o SoC leva o controlador (`has_flash_ctrl`) e o backend da FLASH acrescenta o `flash_cmd_port` na porta B do armazenamento, que o carregador toma com o núcleo parado, e devolve a região regravada ao SoC para derrubar as linhas das caches |
 | Cortes de caminho crítico | O topo liga `registered_irqs`, `fast_icache_select` (com o relógio de busca definido e cache de instruções), `early_fetch_addr` (quando o relógio de busca tem a frequência e a fase de `core`) e a página do topo da RAM fora da cache de dados (`RAM_LAST_PAGE`, só com a cache de dados), os mesmos cortes do topo escrito à mão; sem cache de instruções o `early_fetch_addr` vale para a BOOT_MEMORY |
-| Backend `emulado` da RAM | `onchip_ram_port` sobre o bloco `ram`, com a latência pedida |
+| Backend `emulado` da RAM | `onchip_ram_port` sobre o bloco `ram`, com a latência pedida; com `fetch`, um `ram_port_arbiter` junta as portas de dados e de instruções |
 | Instruções dentro do núcleo | Com o segmento `instructions` lido direto (`on_bus: false`), o `flash` de duas portas ligado às portas diretas do SoC, iniciado pelo bitstream, e o `flash_loader` com o `flash_jtag_shell`, que toma a porta de dado com o núcleo parado |
 | Dados dentro do núcleo | Com o segmento `data` lido direto (`on_bus: false`), o bloco `ram` ligado à porta de RAM do SoC, no relógio do núcleo |
 | Backend `dispositivo/sdram` | Um controlador só para as duas regiões (seção 2.1): `sdram_arbiter`, `sdram_dbg_master`, `sdram_jtag_shell`, `sdram_ctrl` e um `tristate_buffer_1bit` por bit do dado em um `generate`; a ponte de dados existe quando a RAM está na SDRAM e a ponte de instruções quando a FLASH está, ou quando a RAM tem `fetch`; a largura de 16 ou 32 bits e os bits de linha, coluna e banco vêm do chip e de `memories.sdram.chips` |
 | Backend `dispositivo/nor` | `nor_flash_ctrl` de 8 bits com leitura em página e os comandos da atualização de programa, que ficam em zero sem o `FLASH_CTRL`, e o anel de pinos da FLASH |
-| Backend `dispositivo/sram` | `sram_ctrl` na porta de dados do SoC, com os pinos `ADDR` (20 bits), `CE#`, `OE#`, `WE#`, `LB#` e `UB#` ligados direto, um `tristate_buffer_1bit` por bit do `DQ` de 16 bits, o tamanho do pacote do chip e os tempos do `chip_timing_pkg`; a porta de instruções da RAM fica sem resposta, como na RAM emulada |
+| Backend `dispositivo/sram` | O subsistema da seção 2.4 |
 
 ### 2.1. A SDRAM compartilhada
 
@@ -67,13 +67,13 @@ O reset do SoC soma o pedido do carregador da FLASH emulada e o da depuração d
 
 ### 2.3. Várias memórias de dados
 
-Com várias memórias em `data` (seção 7.7 de [memory_map](memory_map.md)), a porta de dados de RAM do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip de RAM só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa.
+Com várias memórias em `data` (seção 7.8 de [memory_map](memory_map.md)), a porta de dados de RAM do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip de RAM só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa.
 
 | Memória | Ligação aos decodificadores |
 | :--- | :--- |
 | `sdram` | Uma ponte para os dados e outra para as instruções, no árbitro da SDRAM, que também atende a FLASH quando as duas dividem o chip |
 | `sram` | O subsistema da seção 2.4 |
-| Emulada | `ram_port_arbiter`, `onchip_ram_port` e um `block_ram` próprio |
+| Emulada e `onchip` | `ram_port_arbiter`, `onchip_ram_port` e um `block_ram` próprio; a `onchip` não tem espera |
 
 Sem `fetch`, a porta de instruções de RAM fica sem resposta e o árbitro de cada chip de uma porta atende só os dados. O SoC e o núcleo não mudam.
 
@@ -96,7 +96,7 @@ Com a primeira memória dentro do núcleo (seção 7.7 de [memory_map](memory_ma
 
 Sem a cache de instruções, a ponte de instruções da SDRAM leva `early_rdata`, que mostra a palavra lida já no ciclo do `ready`, onde a busca sem cache a toma.
 
-A busca sem cache toma o dado no ciclo do `ready`. A SRAM, a RAM emulada e o decodificador de faixas só trocam o dado na borda do avanço, então, com várias memórias de dados ou com a RAM na SRAM e `fetch`, um registro entre o SoC e a porta de instruções de RAM avança a memória e entrega o dado no ciclo seguinte. A face de instruções na SRAM faz o mesmo.
+A busca sem cache toma o dado no ciclo do `ready`. A SRAM, a RAM emulada e o decodificador de faixas só trocam o dado na borda do avanço, então, com `fetch` e a RAM em várias memórias, na SRAM ou emulada, um registro entre o SoC e a porta de instruções de RAM avança a memória e entrega o dado no ciclo seguinte. A face de instruções na SRAM faz o mesmo.
 
 ### 2.6. A memória emulada em lógica
 

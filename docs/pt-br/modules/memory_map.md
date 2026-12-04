@@ -400,7 +400,7 @@ memory:
 | `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório. A `base` é obrigatória no primeiro segmento de `data` e é calculada quando omitida nos demais casos. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. As demais, omitidas, começam onde a anterior da lista termina |
 | `on_bus` | booleano | `false` é a memória lida direto da porta da CPU, sem passar pelo barramento, e `true` é a memória que a CPU lê pelo barramento (`FLASH_ON_BUS` e `RAM_ON_BUS`). `onchip` é `on_bus: false`, e `emulated`, `sdram`, `sram` e `flash` exigem `on_bus: true`. Vale nos dois segmentos ou em nenhum, e sem ele a escolha vem do `--memory` |
 | `offset` | bytes, múltiplo de 4096 | Só com `type: sdram`: o byte do chip onde o segmento começa (seção 7.4) |
-| `fetch` | booleano | Só em `data`, com `type: sdram` ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false` |
+| `fetch` | booleano | Só em `data` no barramento, uma memória ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false`. A RAM `onchip` que é a única memória de dados e o alvo `asic` com uma só memória não a aceitam |
 | `latency` | `first` e `next` | Só na memória `emulated`: ciclos do primeiro acesso e dos seguintes |
 | `sector_bytes` | potência de dois | Setor de apagamento da FLASH emulada |
 | `storage` | `block` ou `lut` | Só na memória `emulated`: onde o FPGA guarda o conteúdo, em blocos de RAM (`block`, o padrão) ou em lógica, LUT ou MLAB (`lut`). Os limites de `lut` estão em [top_generator](top_generator.md), seção 2.6 |
@@ -556,7 +556,7 @@ $$W = 2^{\lceil \log_2(\text{boot} + \text{primeira}) \rceil}$$
 
 O pacote do mapa ganha `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` e `DIRECT_MEMORY_END_KIB`, só nesse caso. Os blocos da memória direta ocupam $W$ bytes. A RAM do programa, a pilha e as constantes seguem as regras de sempre, e um acesso desalinhado dentro da janela direta gera exceção, como na memória de instruções interna.
 
-### 7.7. Várias memórias de dados
+### 7.8. Várias memórias de dados
 
 `data` pode listar várias memórias em endereços seguidos. O núcleo, a cache e o SoC continuam vendo uma RAM, do começo da primeira ao fim da última, e o topo gerado põe um decodificador de faixas entre as portas de RAM do SoC e as memórias ([top_generator](top_generator.md)). O tamanho do conjunto não precisa ser potência de dois.
 
@@ -578,19 +578,22 @@ reserved:
 
 | Limite | Recusa |
 | :--- | :--- |
-| Tipos | Só `emulated`, `sdram` e `sram`, com no máximo um `sdram` e um `sram`; a memória emulada pode repetir |
-| Barramento | Todas com `on_bus: true`, e o `--memory ram=int` é recusado |
+| Tipos | Só `emulated`, `onchip`, `sdram` e `sram`, com no máximo um `sdram` e um `sram`; `emulated` e `onchip` podem repetir |
+| Barramento | Todas com `on_bus: true`, menos a `onchip`, escrita com `on_bus: false`; o `--memory ram=int` é recusado |
 | Endereços | Seguidos, na ordem da lista; a primeira declara a `base`, múltipla de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
-| Cache e `fetch` | Só no primeiro segmento, e valem para o lado todo |
+| `fetch` | Só no primeiro segmento, e vale para o lado todo |
+| Cache | Uma para o lado todo, no primeiro segmento que não é `onchip` |
 | Chaves por tipo | `latency` só em `emulated`, `offset` só em `sdram` e `sram`, sem `sector_bytes` |
 | Palavras do hospedeiro | `reserved.tohost`, `fromhost` e `stdout` na última memória, onde também fica a pilha |
 | Alvo | Um alvo `asic` tem uma só memória de dados |
 
 A capacidade de cada chip é conferida contra o seu segmento, e o bloco de cada memória emulada entra separado no cabimento. Uma SDRAM dividida com as instruções declara o `offset` nos dois segmentos, como na seção 7.4. Sem `offset`, o byte 0 do chip é o começo da faixa.
 
+Um segmento `onchip` entre várias é um bloco do FPGA atrás do mesmo decodificador, sem ciclos de espera: ele não é lido pela porta direta do núcleo, que só existe quando a RAM inteira fica dentro dele. O hospedeiro o alcança pelo editor de memória, como uma memória emulada.
+
 A configuração derivada traz `memory.ram_segments`, a faixa e o caminho do hospedeiro até cada memória ([ram_target](ram_target.md)).
 
-### 7.8. A SRAM
+### 7.9. A SRAM
 
 A SRAM guarda dados, instruções ou os dois, e como memória de instruções serve sozinha ou entre várias. O hospedeiro grava e lê o chip pela JTAG em todos os casos, inclusive quando ele é a única memória de dados. Sem a cache de instruções a busca na SRAM leva um ciclo a mais por palavra.
 

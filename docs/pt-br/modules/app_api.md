@@ -134,7 +134,7 @@ Cada placa traz `memory_support`, com `instructions`, `data` e `shared_chips` (o
 | `alone` | Vale como a única memória do lado |
 | `combined` | Vale entre várias memórias do lado |
 | `position` | `first` quando, entre várias, só vale como a primeira; nulo nos demais |
-| `cache` | O segmento aceita `cache`; falso no `onchip`, lido direto pelo núcleo |
+| `cache` | O segmento aceita `cache`; falso no `onchip`, que não tem cache própria |
 | `needs_cache` | Nulo: nenhum tipo exige cache |
 | `loader` | Nas instruções: `any` (gravado em qualquer posição), `first` (só como primeira) ou nulo |
 | `host_access` | Nos dados: `always` |

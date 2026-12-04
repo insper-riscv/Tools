@@ -18,7 +18,6 @@ from riscv_tools.board_schema.platform_video import (
     parse_platform_video,
 )
 from riscv_tools.config_files import read_config
-from riscv_tools.memory_map import sram_split
 from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.platform_format import normalize
 
@@ -223,7 +222,7 @@ def _check_combination(
     use : MemoryUse
         What was read.
     several : bool
-        The platform has several data memories.
+        The fetch reaches an external RAM whatever its type is.
     """
     if use.external and use.backend is None:
         entry.fail("backend", "is required when external is true")
@@ -250,12 +249,12 @@ def _check_emulated_only(
     use : MemoryUse
         What was read.
     several : bool
-        The platform has several data memories, or the data shares the
-        sram with the instructions.
+        The fetch reaches an external RAM whatever its type is.
     """
     if use.backend != "emulado" and "latency" in entry.raw:
         entry.fail("latency", "is only valid with the backend emulado")
-    reached = key == "ram" and (several or use.device == "sdram")
+    through = several or use.device == "sdram"
+    reached = key == "ram" and use.external and through
     if "fetch" in entry.raw and not reached:
         entry.fail("fetch", "is only valid for the RAM (ram) in the sdram")
     if key == "ram" and "sector_bytes" in entry.raw:
@@ -276,7 +275,7 @@ def _memory_use(
     key : str
         `rom` or `ram`.
     several : bool, optional
-        The platform has several data memories.
+        The fetch reaches an external RAM whatever its type is.
 
     Returns
     -------
@@ -447,9 +446,9 @@ def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
     found: dict[str, MemoryUse] = {}
     if memory is None:
         return found
-    # Com várias memórias de dados, ou com os dados na SRAM dividida,
-    # a busca alcança a RAM qualquer que seja o tipo.
-    reached = bool(data_parts(platform)) or "ram" in sram_split.uses(platform)
+    # A busca alcança qualquer RAM no barramento; o alvo ASIC só liga a
+    # porta de instruções de RAM com várias memórias, que ele não tem.
+    reached = platform.get("target") != "asic"
     for key in DEVICES:
         use = _memory_use(memory, key, reached)
         if use is not None:
