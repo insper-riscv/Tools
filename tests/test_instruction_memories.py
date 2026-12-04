@@ -364,8 +364,8 @@ def test_later_memories_may_sit_anywhere_above(tmp_path: Path) -> None:
     check_equal([p.base for p in parts(platform)], [0x1000, 0x80000, 0x40000])
     check_equal(platform["regions"][1]["size"], 0x88000 - 0x1000)
     check_equal(linked_bytes(platform, 0x87000), 64 * KIB)
-    check_equal(_problems(path), "")
-    top = _top(_generate(path))
+    check_equal(map_problems(path), "")
+    top = top_of(generate_project(path))
     check_in(
         "bases_kib => (4, 512, 256), hole_wait => 3, size_kib => (64, 32, 32)",
         top,
@@ -376,7 +376,7 @@ def test_a_memory_above_the_ram_is_refused(tmp_path: Path) -> None:
     """A FLASH fica abaixo da RAM."""
     high = _segment("emulated", "4K", base=0x40000000)
     path = _write(tmp_path, [_first("emulated"), high])
-    check_in("overlap", _problems(path))
+    check_in("overlap", map_problems(path))
 
 
 def test_the_linker_takes_the_whole_run_without_holes(

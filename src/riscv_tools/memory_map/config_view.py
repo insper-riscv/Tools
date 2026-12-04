@@ -49,7 +49,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_storage import flash_storage
-from riscv_tools.memory_map.parts import data_parts, parts
+from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.profile import resolve
 from riscv_tools.memory_map.storage import LUT, RAM, lut_memories
 

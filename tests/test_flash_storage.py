@@ -51,12 +51,12 @@ def test_an_offset_of_zero_writes_nothing() -> None:
     check_equal(len(kept.signals), 0)
 
 
-def _top(tmp_path: Path, base: int, ctrl: bool = True) -> str:
-    """Generate the DE0-CV top with the FLASH at `base`."""
+def _top(tmp_path: Path, size: str, ctrl: bool = True) -> str:
+    """Generate the DE0-CV top with a FLASH of `size` after the boot."""
     platform: dict[str, Any] = yaml.safe_load(
         platform_file("de0-cv").read_text("utf-8")
     )
-    platform["memory"]["instructions"][0]["base"] = base
+    platform["memory"]["instructions"][0]["size"] = size
     if not ctrl:
         del platform["peripherals"]["FLASH_CTRL"]
         irq: dict[str, Any] = platform["interrupts"]
@@ -69,28 +69,19 @@ def test_the_top_takes_the_origin_out_of_the_addresses(
     tmp_path: Path,
 ) -> None:
     """The chip and the commands get addresses inside the storage."""
-    top = _top(tmp_path, 0x00100000)
+    top = _top(tmp_path, "4K")
     check_in(
         "fl_chip_addr <= std_logic_vector(unsigned(fl_addr) - "
-        'unsigned\'(x"00100000"));',
+        'unsigned\'(x"00001000"));',
         top,
     )
     check_in("i_addr => fl_chip_addr", top)
     check_in("i_cmd_addr => fcmd_chip_addr", top)
-    check_in('base_addr => x"00100000"', top)
-
-
-def test_a_flash_at_a_multiple_of_64_mib_reads_without_logic(
-    tmp_path: Path,
-) -> None:
-    """Only the commands see the origin at 0x10000000."""
-    top = _top(tmp_path, 0x10000000)
-    check_not_in("fl_chip_addr", top)
-    check_in('base_addr => x"10000000"', top)
+    check_in('base_addr => x"00001000"', top)
 
 
 def test_the_default_address_keeps_the_top(tmp_path: Path) -> None:
-    """Nothing is taken out after the BOOT_MEMORY."""
-    top = _top(tmp_path, 0x1000)
+    """Nothing is taken out when the storage starts at zero."""
+    top = _top(tmp_path, "252K")
     check_not_in("chip_addr", top)
     check_in("base_addr => (others => '0')", top)

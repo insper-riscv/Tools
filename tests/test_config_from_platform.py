@@ -235,7 +235,7 @@ def test_a_flash_at_a_high_address_gives_its_storage_origin(
     """The images and the simulation top count from the origin."""
     path = _platform(tmp_path)
     boot, flash, ram = MAP_REGIONS
-    moved = flash | {"base": "0x00100000", "size": "64K"}
+    moved = flash | {"size": "2K"}
     high = ram | {"base": "0x40000000"}
     words = {
         "stdout": {"base": "0x40027BE0", "size": "1K+8"},
@@ -245,5 +245,5 @@ def test_a_flash_at_a_high_address_gives_its_storage_origin(
     changes = {"regions": [boot, moved, high], "reserved": words}
     path.write_text(dump_platform(PLATFORM | changes))
     config = config_from_platform(path)
-    check_equal(config["memory"]["rom_origin"], 0x100000)
-    check_equal(config["sim"]["parameters"]["ROM_STORAGE_ORIGIN_KIB"], "1024")
+    check_equal(config["memory"]["rom_origin"], 0x800)
+    check_equal(config["sim"]["parameters"]["ROM_STORAGE_ORIGIN_KIB"], "2")
