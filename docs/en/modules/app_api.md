@@ -17,7 +17,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 
 | Command | Effect |
 | :--- | :--- |
-| `describe [--base DIR] [--board BOARD]` | Boards, targets, limits, profiles, peripherals and field types of the local base, or of the project of `--root`; `--board` adds the pins and notes |
+| `describe [--base DIR] [--board BOARD]` | Boards, targets, limits (among them `onchip_first_with_bus`, the first instruction memory inside the core with the others on the bus), profiles, peripherals and field types of the local base, or of the project of `--root`; `--board` adds the pins and notes |
 | `base status [--base DIR] [--no-remote]` | Commits of the local copy and whether a newer one exists |
 | `base fetch [--base DIR] [--source URL]` | Downloads a new local copy |
 | `base update [--base DIR]` | Downloads beside and swaps at the end, so a failure keeps the old copy |
@@ -25,9 +25,21 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 | `platform show --platform FILE` | The platform document, its revision and what it resolves to |
 | `platform check --platform FILE` | Map, board rules and the board top rendered in memory |
 | `platform apply --platform FILE --changes FILE [--dry-run] [--generate]` | Changes the platform keeping its comments |
+| `project migrate --dir FOLDER --board BOARD --to FOLDER [--base DIR] [--dry-run]` | Creates the project of another board from one and lists the pending items ([migrate.md](migrate.md)) |
 | `asic generate\|check --platform FILE` | The files and the netlist check of an ASIC platform ([asic.md](asic.md)) |
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
+
+In `describe`, `limits.emulated_storage` lists where the base can keep an `emulated` memory: `block`, and also `lut` when its Memory provides the memory in logic. What each board accepts is checked by `platform check` and `platform apply`.
+
+`describe` carries what is needed to choose the pins of a peripheral ([memory_map.md](memory_map.md), section 9.6.1).
+
+| Field | Content |
+| :--- | :--- |
+| `limits.peripheral_pins` | True when the platform accepts `pins` |
+| `peripheral_kinds[].pins` | By the value that picks the entity (empty when there is only one), each pin with `name`, `direction`, `accepts` (the signal directions that fit), `required`, `width` (0 when variable) and `when`, the field that turns it on |
+| `boards[].buses` and `boards[].console.uart` | The signals the board gives by default |
+| `boards[].pins[]`, with `--board` | `direction`, `io_standard`, `conflict`, `free` (expansion header), `header`, `header_index` (the number the GPIO blocks use) and `component`, the component of the board that occupies the signal |
 
 ### 2.1. The `new-project --spec` document
 
@@ -46,7 +58,7 @@ An unknown field is refused, and `null` counts as absent.
 
 ## 3. `platform apply`
 
-The request has `schema_version`, `changes`, and optionally `revision` and `derive`.
+The request has `schema_version`, `changes`, and optionally `revision`, `derive` and `resolve` (the `id`s of the pending items of a migration the request settles). The reply has the ones still open in `pending`, `platform show` returns them in `migration` and `platform check` repeats them in `problems` with the code `migration` ([migrate.md](migrate.md)). `describe` lists in `features` what exists beyond the initial contract (`project.migrate`).
 
 | Operation | Effect |
 | :--- | :--- |
@@ -63,7 +75,7 @@ With `derive`, what follows from the changes is updated, except what the request
 | Base or size of the RAM | The `reserved` words |
 | Base or size of the FLASH | `boot.entry` and the banks, when the platform has them |
 | Banks turned on or off | What section 3.1 lists |
-| Kind of the RAM | The `mem` clock and the base of `config.yaml` |
+| Kind of the RAM | The `mem` clock (kept while a memory uses a chip) and the base of `config.yaml` |
 | CLINT, PLIC, UART, CSRs or console | The interrupt extensions and the `interrupts` section |
 | Video comes or goes | `io.video` |
 | Console | The `stdio.c` of `config.yaml` |
@@ -98,6 +110,36 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 | :--- | :--- |
 | `tests/test_app_api.py` | Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
 | `tests/test_bank_choice.py` | Banks turned off and on again in a created project, with the map generated and checked, the FLASH size changing and the leftover files |
+
+## 5. Memory support in `describe`
+
+### 5.1. Fields that say what the base accepts
+
+| Field | Content |
+| :--- | :--- |
+| `features` | What exists beyond the initial contract; `project.migrate` is the command `project migrate` ([migrate.md](migrate.md)) |
+| `limits.peripheral_pins` | True when an external peripheral takes `pins` ([memory_map.md](memory_map.md), section 9.6.1) |
+| `limits.emulated_storage` | `["block"]`, or `["block", "lut"]` when the Memory of the base provides the memory in logic |
+| `limits.onchip_first_with_bus` | True when the first instruction memory may be `onchip` with the others on the bus |
+| `boards[].memory_support` | The memory types of each side on a board (section 5.2) |
+
+### 5.2. `memory_support`
+
+Each board carries `memory_support`, with `instructions`, `data` and `shared_chips` (the chips both sides split, each with its `offset`). Each side has `max_memories` (null is no fixed limit) and the list `types`.
+
+| Field of a type | Meaning |
+| :--- | :--- |
+| `type` | `emulated`, `onchip`, `flash`, `sdram` or `sram` |
+| `max` | Most of this type on the side; null is no fixed limit |
+| `alone` | Valid as the only memory of the side |
+| `combined` | Valid among several memories of the side |
+| `position` | `first` when, among several, it is only valid as the first; null otherwise |
+| `cache` | The segment takes `cache`; false for `onchip`, which has no cache of its own |
+| `needs_cache` | Null: no type requires a cache |
+| `loader` | On instructions: `any` (written at any position), `first` (only as the first) or null |
+| `host_access` | On data: `always` |
+
+JTAG does not reach an `emulated` segment with `storage: lut`, and the `onchip` segments take `on_bus: false`.
 
 ---
 

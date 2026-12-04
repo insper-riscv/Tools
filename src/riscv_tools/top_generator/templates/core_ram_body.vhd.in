@@ -1,0 +1,10 @@
+	-- RAM dentro do núcleo: um bloco do FPGA no relógio do núcleo.
+	ram_we_gated <= ram_wren and ram_en;
+	ram_re_gated <= ram_rden and ram_en;
+
+	core_ram_inst : entity work.ram
+		generic map (size_bytes => RAM_STORAGE_BYTES, word_count => RAM_STORAGE_BYTES / 4)
+		port map (
+			i_address => ram_addr(log2_exact(RAM_STORAGE_BYTES) - 1 downto 2), i_byteena => ram_byteena,
+			i_clk => clk_core, i_data => ram_wdata, i_rden => ram_re_gated, i_wren => ram_we_gated, o_q => ram_rdata
+		);

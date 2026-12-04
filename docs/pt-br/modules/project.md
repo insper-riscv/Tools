@@ -31,6 +31,8 @@ Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt
 | `flash ARQUIVO.mif` | Reserva a placa, compila, grava o bitstream e embute o programa, na configuração do próprio projeto; um projeto com o clone do `Insper-RISC-V` usa a do `Tests` (`Tests/tools/riscv_build/config.<nome>.yaml`). Espera na fila se outra pessoa estiver com a placa; um projeto sem placa (simulação ou ASIC) é recusado |
 | `help` | Imprime como compilar e rodar um programa seu, conforme o alvo do projeto; `--lang pt\|en` escolhe o idioma (padrão `pt`) |
 
+A ação `migrate`, que cria o projeto de outra placa, está em [migrate.md](migrate.md).
+
 O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pastas acima dela. Não precisa de `--config`.
 
 ## O `project.yaml`

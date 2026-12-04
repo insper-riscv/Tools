@@ -13,6 +13,7 @@ from ruamel.yaml.comments import CommentedMap
 from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
 from riscv_tools.memory_map import evaluate
+from riscv_tools.memory_map.segments import instructions_start
 from riscv_tools.new_project.layout import flash_banks, size_text
 from riscv_tools.new_project.spec import ASIC, SIMULATION
 
@@ -37,18 +38,44 @@ def _flow(values: dict[str, Any]) -> CommentedMap:
     return cast("CommentedMap", made)
 
 
+def default_base(document: dict[str, Any]) -> int | None:
+    """Give where the first instruction memory without a base starts.
+
+    Parameters
+    ----------
+    document : dict of {str: Any}
+        The platform, as JSON.
+
+    Returns
+    -------
+    int or None
+        The end of the boot memory, or the next flash sector with the
+        banks; None without a boot memory.
+    """
+    memory = cast("dict[str, Any]", document.get("memory") or {})
+    boot = cast("dict[str, Any]", memory.get("boot") or {})
+    if "base" not in boot or "size" not in boot:
+        return None
+    end = int(evaluate(boot["base"])) + int(evaluate(boot["size"]))
+    return instructions_start(end, has_banks(document))
+
+
 def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
-    """Give base, size and sector of the instruction memory."""
+    """Give base, size and sector of the first instruction memory.
+
+    A base left out is where `memory_map.segments` puts it.
+    """
     memory = cast("dict[str, Any]", document.get("memory") or {})
     listed = cast("list[dict[str, Any]]", memory.get("instructions") or [{}])
     first = listed[0]
-    if "base" not in first or "size" not in first:
+    base = first.get("base", default_base(document))
+    if base is None or "size" not in first:
         raise ApiError(
             "invalid_request",
             "flash.banks: auto needs memory.instructions with base and size",
         )
     return (
-        int(evaluate(first["base"])),
+        int(evaluate(base)),
         int(evaluate(first["size"])),
         int(first.get("sector_bytes", _SECTOR)),
     )

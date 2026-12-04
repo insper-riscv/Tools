@@ -15,7 +15,9 @@ from fractions import Fraction
 from typing import Any
 
 from riscv_tools.board_clocks import ClockPlan, ClockRole
+from riscv_tools.memory_map.flash_storage import storage_of
 from riscv_tools.top_generator.generics import core_generics, fetch_aligned
+from riscv_tools.top_generator.internal import FETCH_PORTS, RAM_PORTS
 from riscv_tools.top_generator.spec import TopSpec, peripheral_index
 
 
@@ -250,17 +252,8 @@ def _soc_ports(top: AsicTop) -> list[str]:
         "o_if_addr => if_addr",
         "o_if_rden => if_rden",
         "i_boot_data => boot_data",
-        "i_rom_data => rom_data",
-        "o_rom_addr2 => rom_addr2",
-        "o_rom_rden2 => rom_rden2",
-        "i_rom_data2 => rom_data2",
-        "o_ram_en => ram_en",
-        "o_ram_wren => ram_wren",
-        "o_ram_rden => ram_rden",
-        "o_ram_addr => ram_addr",
-        "o_ram_wdata => ram_wdata",
-        "o_ram_byteena => ram_byteena",
-        "i_ram_rdata => ram_rdata",
+        *FETCH_PORTS,
+        *RAM_PORTS,
         "i_uart_rx => i_uart_rx",
         "o_uart_tx => o_uart_tx",
     ]
@@ -337,6 +330,37 @@ _RESET = """\
 """
 
 
+def _memories(top: AsicTop) -> str:
+    """Escreve a BOOT_MEMORY, a FLASH e a RAM do topo.
+
+    Parameters
+    ----------
+    top : AsicTop
+        A plataforma, o nome e os pinos.
+
+    Returns
+    -------
+    str
+        As instâncias; com a origem do armazenamento da FLASH dentro
+        dele, os endereços de palavra dela saem descontados.
+    """
+    shift = storage_of(top.platform).index_offset // 4
+    text = _MEMORIES
+    if not shift:
+        return text
+    for name in ("if_addr", "rom_addr2"):
+        index = f"{name}(log2_exact(FLASH_STORAGE_BYTES) - 3 downto 0)"
+        moved = (
+            f"std_logic_vector(unsigned({name}(log2_exact("
+            "FLASH_STORAGE_BYTES) - 3 downto 0)) - "
+            f"to_unsigned({shift} mod (FLASH_STORAGE_BYTES / 4), "
+            "log2_exact(FLASH_STORAGE_BYTES) - 2))"
+        )
+        head, flash = text.split("u_flash :")
+        text = f"{head}u_flash :{flash.replace(index, moved)}"
+    return text
+
+
 def render_asic_top(top: AsicTop) -> str:
     """Escreve o topo ASIC.
 
@@ -395,7 +419,7 @@ def render_asic_top(top: AsicTop) -> str:
         f"\t\tgeneric map (\n{generics}\n\t\t)",
         f"\t\tport map (\n{ports}\n\t\t);",
         "",
-        _MEMORIES,
+        _memories(top),
         "end architecture structural;",
         "",
     ]

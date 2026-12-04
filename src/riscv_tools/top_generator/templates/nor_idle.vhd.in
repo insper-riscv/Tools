@@ -1,0 +1,5 @@
+	-- Sem controlador de FLASH, os comandos do chip ficam parados.
+	fcmd_valid <= '0';
+	fcmd_op <= (others => '0');
+	fcmd_addr <= (others => '0');
+	fcmd_buf_data <= (others => '0');

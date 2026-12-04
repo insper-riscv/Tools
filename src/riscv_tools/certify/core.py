@@ -14,7 +14,6 @@ No hardware is involved, and there is no golden: each test checks
 itself.
 """
 
-import resource
 from pathlib import Path
 from typing import Any
 
@@ -215,18 +214,6 @@ def suite_elfs(
     return sorted(kept + ram_elfs, key=lambda e: e.name)
 
 
-def _raise_stack_limit() -> None:
-    """Raise the soft stack limit of this process to the hard one.
-
-    The simulation memories of the ACT4 target are big arrays (millions
-    of words), and GHDL allocates them on the stack of the simulation;
-    with the default limit it ends with exit code 255 and no message.
-    The simulation processes inherit the limit.
-    """
-    _soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
-    resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))
-
-
 def _write_elf_images(
     act_cfg: dict[str, Any], elf: Path, test_build_dir: Path
 ) -> dict[str, Path]:
@@ -344,7 +331,6 @@ def run_suite(
     dict of {str: bool}
         {elf stem: passed}, in sorted order.
     """
-    _raise_stack_limit()
     sim_runner.extend_python_path(
         root, [".", *(cfg["sim"].get("python_path") or [])]
     )

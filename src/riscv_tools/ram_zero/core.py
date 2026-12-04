@@ -1,5 +1,6 @@
 """Clear every word of a RAM instance over JTAG."""
 
+import sys
 import tempfile
 from pathlib import Path
 
@@ -47,9 +48,9 @@ def zero_ram(
     ----------
     link : JtagLink
         Which JTAG cable/chip to write to.
-    ram_mem_instance : int or SdramDebugRam
-        How the RAM is reached: an instance index, or SdramDebugRam for
-        the SDRAM.
+    ram_mem_instance : RamTarget
+        How the RAM is reached: an instance index, SdramDebugRam for a
+        chip, or the parts of a SegmentedRam.
     ram_words : int
         Word depth of the RAM; every word in [0, ram_words) is cleared.
 
@@ -57,8 +58,25 @@ def zero_ram(
     -------
     None
     """
+    if isinstance(ram_mem_instance, ram_target.SegmentedRam):
+        for part in ram_mem_instance.parts:
+            if part.target is None:
+                # A memória em lógica só zera ao programar o FPGA.
+                print(
+                    f"ram zero: the memory at word {part.first:#x} is kept "
+                    "in logic (storage: lut) and was not zeroed",
+                    file=sys.stderr,
+                )
+                continue
+            zero_ram(link, part.target, part.words)
+        return
     if isinstance(ram_mem_instance, ram_target.SdramDebugRam):
-        sdram_debug.fill(link, ram_mem_instance.chip_words, ram_words, 0)
+        sdram_debug.fill(
+            ram_target.debug_link(link, ram_mem_instance),
+            ram_mem_instance.chip_words,
+            ram_words,
+            0,
+        )
         return
     blank = _blank_mif(ram_words)
     try:

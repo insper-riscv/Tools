@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import board_check, memory_map
+from riscv_tools import board_check, instruction_images, memory_map
 from riscv_tools.board_generate.core import (
     Generated,
     GenerateRequest,
@@ -24,11 +24,16 @@ from riscv_tools.board_inputs import InputError, resolve_board_name
 from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.catalog_location import boards_folder
+from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.storage import uses_lut
+from riscv_tools.migrate import pending
 from riscv_tools.sources import ordered_sources
 
 # Os nomes que as IPs de memória leem na pasta do projeto: a FLASH e a
 # BOOT_MEMORY.
 MEMORY_IMAGES = ("init.mif", "boot_memory_init.mif")
+# O componente do Memory com a memória em LUT ou MLAB.
+_LUT_COMPONENT = "Memory/lut_ram"
 
 
 @dataclass(frozen=True)
@@ -181,14 +186,20 @@ def targets_of(platform: Path, given: tuple[str, ...]) -> list[str]:
     Returns
     -------
     list of str
-        Os alvos dados ou, sem eles, o `top` da plataforma.
+        Os alvos dados ou, sem eles, o `top` da plataforma; com uma
+        memória `storage: lut`, também a memória em lógica.
     """
-    if given:
-        return list(given)
-    top: Any = memory_map.load_platform(platform).get("top") or []
-    if isinstance(top, str):
-        return [top]
-    return [str(item) for item in cast("list[Any]", top)]
+    loaded = memory_map.load_platform(platform)
+    top: Any = list(given) or loaded.get("top") or []
+    listed: list[Any] = (
+        [top] if isinstance(top, str) else cast("list[Any]", top)
+    )
+    found = [str(item) for item in listed]
+    # O `top` da plataforma não cita a memória em lógica, que só entra
+    # no projeto quando um segmento a pede.
+    if found and uses_lut(loaded):
+        found.append(_LUT_COMPONENT)
+    return found
 
 
 def _memory_map(
@@ -289,16 +300,50 @@ def _with_images(result: Generated, platform: Path) -> Generated:
     Generated
         O projeto com uma cópia de cada imagem que existe ao lado do
         `platform.yaml`, ou ele mesmo quando a plataforma não tem
-        nenhuma.
+        nenhuma. Com várias memórias de instrução, o `init.mif` é
+        repartido num arquivo por memória emulada, todos escritos (em
+        zeros sem a imagem).
     """
     images = {
         name: (platform.parent / name).read_text(encoding="utf-8")
         for name in MEMORY_IMAGES
         if (platform.parent / name).is_file()
     }
+    several = parts(memory_map.load_platform(platform))
+    if several:
+        source = platform.parent / instruction_images.FIRST_IMAGE
+        words = instruction_images.words_of(source) if source.is_file() else []
+        origin = several[0].storage_origin
+        images |= instruction_images.split(several, words, origin)
     if not images:
         return result
     return replace(result, files={**result.files, **images})
+
+
+def _check_migration(platform: Path) -> None:
+    """Recusa o hardware de um projeto migrado com pendências.
+
+    Parameters
+    ----------
+    platform : Path
+        O `platform.yaml`.
+
+    Raises
+    ------
+    InputError
+        Enquanto uma pendência da migração impede a geração.
+    """
+    try:
+        ledger = pending.read(platform)
+    except ValueError as bad:
+        raise InputError(str(bad)) from bad
+    if ledger is None or not ledger.blocking:
+        return
+    listed = ", ".join(str(item["id"]) for item in ledger.blocking)
+    raise InputError(
+        f"the migration of this project has pending items ({listed}); "
+        "resolve them with `riscv-tools platform apply`"
+    )
 
 
 def build(request: ProjectRequest) -> ProjectResult:
@@ -322,6 +367,7 @@ def build(request: ProjectRequest) -> ProjectResult:
     """
     root = request.root
     platform = root / request.platform
+    _check_migration(platform)
     out = root / request.out
     base = GenerateRequest(
         platform,

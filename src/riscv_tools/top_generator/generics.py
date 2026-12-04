@@ -4,6 +4,8 @@ from typing import Any, cast
 
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.board_ports import Port
+from riscv_tools.memory_map import memory as memory_choice
+from riscv_tools.memory_map.parts import direct_window
 from riscv_tools.memory_map.timers import has_timer
 from riscv_tools.top_generator.spec import (
     TopSpec,
@@ -88,8 +90,12 @@ def core_generics(spec: TopSpec) -> list[str]:
         As associações de generic.
     """
     regions = external(spec)
+    # Com a primeira memória de instruções dentro do núcleo, a
+    # BOOT_MEMORY do SoC é a janela direta.
+    direct = direct_window(spec.platform) is not None
+    boot = "DIRECT_MEMORY" if direct else "BOOT_MEMORY"
     generics = [
-        "boot_memory_size_bytes => BOOT_MEMORY_SIZE_BYTES",
+        f"boot_memory_size_bytes => {boot}_SIZE_BYTES",
         "rom_end_kib => FLASH_END_KIB",
         "ram_base_kib => RAM_BASE_KIB",
         "ram_end_kib => RAM_END_KIB",
@@ -205,19 +211,24 @@ def _timing_generics(spec: TopSpec) -> list[str]:
         endereço do PC do ciclo seguinte quando o de busca tem a fase do
         núcleo), página
         da RAM fora da cache de dados, falhas de acesso com as janelas
-        válidas do mapa e controlador de FLASH.
+        válidas do mapa e controlador de FLASH. Os generics de uma cache
+        só saem quando ela existe, porque o SoC os recusa sem ela.
     """
     staggered = spec.plan.get("fetch") is not None
     aligned = fetch_aligned(spec.plan)
+    # Sem a seção `memory` não há escolha de cache a respeitar.
+    caches = memory_choice.read(spec.platform)[0]
+    icache = caches is None or caches.has_icache
+    dcache = caches is None or caches.has_dcache
     out = [
         "registered_irqs => true",
         "strict_periph => STRICT_PERIPH",
     ]
-    if staggered:
+    if staggered and icache:
         out.append("fast_icache_select => true")
     if aligned:
         out.append("early_fetch_addr => true")
-    if "ram" in external(spec):
+    if "ram" in external(spec) and dcache:
         out += ["has_dcache_bypass => true", "bypass_page => RAM_LAST_PAGE"]
     ctrl = flash_ctrl_index(spec)
     if ctrl is not None:

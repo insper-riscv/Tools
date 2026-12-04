@@ -44,6 +44,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `hardware/paths.yaml` | Repositório `Project`, com os componentes `<nome>_map` e `<nome>_board` |
 | `hardware/src/<família>/<nome>/platform.yaml` | A plataforma |
 | `.../config.yaml`, `.../runtime/boot_memory.S` | Só com `--software` |
+| `hardware/tests/c/ola/src.c` | Só com `--software`: um programa que imprime pelo `stdio` do projeto e termina com sucesso; nada é escrito se o espaço de trabalho já tem um programa `ola` |
 
 O espaço de trabalho é um repositório git sem commits. O commit de cada módulo é o que a `Platform` registra para ele, e os endereços dos módulos, lidos da `Platform`, precisam ser `https`.
 
@@ -137,6 +138,7 @@ Um programa em `tests/c/<nome>/src.c` roda no topo com `compile --emit mif` segu
 | :--- | :--- |
 | `tests/test_new_project_board.py` | Dados da `Platform` e os periféricos que cada placa oferece |
 | `tests/test_new_project.py` | Escolhas, nomes, arquivos escritos, registro no `paths.yaml`, `requires`, download do espaço de trabalho e o comando |
+| `tests/test_starter_program.py` | Quando o programa inicial é escrito e que ele nunca sobrescreve um existente |
 
 ---
 

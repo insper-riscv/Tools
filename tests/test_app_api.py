@@ -6,7 +6,7 @@ from typing import Any, cast
 
 import pytest
 import yaml
-from new_project_support import git, platform_source, workspace_of
+from new_project_support import git, platform_source, workspace_of, write
 from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools import cli
@@ -230,6 +230,18 @@ def test_the_clint_and_the_video_bring_their_sections(
 
 
 @pytest.mark.usefixtures("passing")
+def test_the_host_words_follow_the_last_data_memory(tmp_path: Path) -> None:
+    """Com várias memórias de dados, as palavras seguem a última."""
+    root = _project(tmp_path)
+    first = {"type": "emulated", "base": "0x40000000", "size": "64K"}
+    second = {"type": "sdram", "size": "64K"}
+    _apply(root, _set("memory.data", [first, second]))
+    data = yaml.safe_load((root / FILE).read_text())
+    check_equal(data["reserved"]["tohost"]["base"], 0x4001FFE8)
+    check_in("mem", data["clocks"])
+
+
+@pytest.mark.usefixtures("passing")
 def test_a_field_the_request_wrote_is_not_derived(tmp_path: Path) -> None:
     """A escolha explícita vence a derivada."""
     root = _project(tmp_path)
@@ -432,6 +444,14 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_in("rv32im", data["profiles"]["valid"])
     check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
     check_equal(data["source"]["kind"], "workspace")
+    check_equal(data["limits"]["emulated_storage"], ["block"])
+    paths = root / "Memory/paths.yaml"
+    lut = "  lut_ram:\n    requires: []\n    sources: [lut_ram.vhd]\n"
+    paths.write_text(paths.read_text() + lut)
+    write(root / "Memory/lut_ram.vhd", "entity lut_ram is end;\n")
+    _, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
+    check_equal(found["data"]["limits"]["emulated_storage"], ["block", "lut"])
+    check_equal(data["limits"]["onchip_first_with_bus"], True)
 
 
 def test_a_failure_is_a_document_too(

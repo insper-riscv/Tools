@@ -294,3 +294,25 @@ def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
     out = capsys.readouterr().out
     check_in("big: FAIL (not run:", out)
     check_in("small: PASS", out)
+
+
+def test_flash_stub_counts_from_the_storage_origin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With `rom_origin` the stub is not padded up to its address."""
+    written: list[Path] = []
+
+    def write_rom(_link: object, _cfg: object, mif: Path) -> bool:
+        written.append(mif)
+        return False
+
+    monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
+    cfg = {
+        "memory": {
+            "rom_base": 0x100000,
+            "rom_origin": 0x100000,
+            "rom_words": 4,
+        }
+    }
+    flash.write_flash_stub(cast(JtagLink, None), cfg, tmp_path, SDRAM_BASE)
+    check_in("DEPTH=4;", written[0].read_text())

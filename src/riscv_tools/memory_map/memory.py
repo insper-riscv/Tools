@@ -50,8 +50,7 @@ MIN_CACHE_BITS = 256
 DEFAULT_CACHE_BITS = 4096
 MIN_WINDOW_BITS = 26
 MAX_WINDOW_BITS = 29
-ROUTER_WINDOW_KIB = 1024
-# The ROM devices the router does not hold to its window.
+# The ROM devices the core cannot erase or program.
 WINDOWLESS_ROM_DEVICES = ("sdram", "sram")
 PAGE = 4096
 MAX_WRITE_BUFFER = 16
@@ -401,7 +400,7 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
                     f"memory.{_WRITTEN[key]}"
                 )
                 for field in cast(dict[str, Any], entry)
-                if field not in fields
+                if field not in fields and field != "storage"
             ]
     return problems
 
@@ -636,9 +635,11 @@ def _cache_problems(
     memory: Memory,
     rom: tuple[str, int, int] | None,
     ram: tuple[str, int, int] | None,
-    rom_device: str | None = None,
 ) -> list[Mismatch]:
-    """Check what the tags of the caches and the router impose (V3, V4).
+    """Check what the memories on the bus and the tags impose (V3).
+
+    The window of the region router of the SoC follows the end of the
+    ROM, so the size of the ROM has no limit of its own.
 
     Parameters
     ----------
@@ -648,32 +649,14 @@ def _cache_problems(
         The ROM region, when named.
     ram : tuple of (str, int, int) or None
         The RAM region, when named.
-    rom_device : str or None, optional
-        The device of the ROM (`nor`, `sdram`), when it is named.
 
     Returns
     -------
     list of Mismatch
-        A region that fits no aligned window of the cache tag, and a ROM
-        larger than the window of the router. A chip with a window (NOR,
-        not: the router sends the region to them as to the RAM.
-        not, because the router sends the region to them as to the RAM.
+        A cache over a memory off the bus and a region that fits no
+        aligned window of the cache tag.
     """
-    problems = _bus_problems(memory) + _window_problems(memory, rom, ram)
-    windowed = rom_device not in WINDOWLESS_ROM_DEVICES
-    if (
-        windowed
-        and memory.rom_external
-        and rom
-        and rom[2] > ROUTER_WINDOW_KIB * 1024
-    ):
-        problems.append(
-            _problem(
-                f"ROM {rom[0]} is larger than the {ROUTER_WINDOW_KIB} "
-                "KiB window of the region router"
-            )
-        )
-    return problems
+    return _bus_problems(memory) + _window_problems(memory, rom, ram)
 
 
 def _host_problems(
@@ -794,7 +777,7 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
     ram = region_span(platform, "ram")
     return (
         _legacy_problems(platform)
-        + _cache_problems(memory, rom, ram, _rom_device(platform))
+        + _cache_problems(memory, rom, ram)
         + _host_problems(memory, platform, ram)
         + _flash_ctrl_problems(platform)
     )

@@ -41,6 +41,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.parts import direct_window
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.profile import (
     RV32_XLEN,
@@ -356,6 +357,32 @@ def _bus_problem(flags: dict[str, bool], flash: bool, ram: bool) -> str:
     return ""
 
 
+def _hardware_view(
+    platform: dict[str, Any], boot_bits: int, addresses: dict[str, int]
+) -> tuple[int, dict[str, int]]:
+    """Give the BOOT_MEMORY and the FLASH base that the core decodes.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        The loaded platform.
+    boot_bits : int
+        The exponent of the BOOT_MEMORY of the map.
+    addresses : dict of {str: int}
+        The addresses of the map (see `_addresses`).
+
+    Returns
+    -------
+    tuple of (int, dict of {str: int})
+        The same two values; with the first instruction memory inside
+        the core, the direct window as BOOT_MEMORY and as FLASH base.
+    """
+    window = direct_window(platform)
+    if window is None:
+        return boot_bits, addresses
+    return (window - 1).bit_length(), addresses | {"FLASH_BASE": window}
+
+
 def build_config(
     platform: dict[str, Any],
     platform_file: Path,
@@ -409,6 +436,11 @@ def build_config(
     bad = _bus_problem(flags, bool(flash), bool(ram))
     if bad:
         raise ValueError(bad)
+    boot_bits, addresses = _hardware_view(
+        platform,
+        (table[f"{boot}.size"] - 1).bit_length(),
+        _addresses(platform, table),
+    )
     return Config(
         is_64=xlen == RV64_XLEN,
         is_e=bool(overrides.get("IS_E", base == "e")),
@@ -416,9 +448,9 @@ def build_config(
         flags=flags,
         flash_on_bus=bool(flash),
         ram_on_bus=bool(ram),
-        boot_bits=(table[f"{boot}.size"] - 1).bit_length(),
+        boot_bits=boot_bits,
         cache_window_bits=memory_choice.cache_window_bits(platform),
-        addresses=_addresses(platform, table),
+        addresses=addresses,
         windows=chip_split.windows(platform),
         sizes=_sizes(platform, table),
     )
