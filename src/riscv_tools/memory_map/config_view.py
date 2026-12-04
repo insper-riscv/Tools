@@ -16,7 +16,9 @@ The base ISA of the platform's `profile` (`i` or `e`) becomes
 boot memory. A platform with an `address_bits` other than 32 also gives
 `memory.addr_bits`, and one with an `rv64` profile gives `isa.xlen`.
 A platform whose SDRAM regions do not start at byte 0 of the chip
-also gives `memory.sdram_windows`.
+also gives `memory.sdram_windows`. A FLASH whose storage does not start
+at the address 0 (see `flash_storage`) gives `memory.rom_origin` and the
+generic `ROM_STORAGE_ORIGIN_KIB`.
 
 The values come out as the `memory` keys the tools read
 (`boot_memory_base`, `boot_memory_words`, `rom_base`, `rom_words`,
@@ -44,6 +46,7 @@ from riscv_tools.memory_map.core import (
     symbols,
 )
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.flash_storage import flash_storage
 from riscv_tools.memory_map.profile import resolve
 
 DEFAULT_XLEN = 32
@@ -92,6 +95,9 @@ def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
         "ram_base": table[f"{ram}.base"],
         "ram_words": table[f"{ram}.words"],
     }
+    origin = flash_storage(table[f"{rom}.base"], table[f"{rom}.size"]).origin
+    if origin:
+        memory["rom_origin"] = origin
     for key in ("tohost", "fromhost", "launch"):
         if f"{key}.base" in table:
             memory[f"{key}_addr"] = table[f"{key}.base"]
@@ -131,6 +137,9 @@ def _parameters(
         for name in memory_choice.addr_width_names(platform)
     }
     parameters |= memory_choice.parameters(platform)
+    if "rom_origin" in memory:
+        kib = memory["rom_origin"] // 1024
+        parameters["ROM_STORAGE_ORIGIN_KIB"] = str(kib)
     return parameters
 
 

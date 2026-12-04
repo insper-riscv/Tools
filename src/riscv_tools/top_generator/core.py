@@ -25,7 +25,8 @@ import re
 from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
-from riscv_tools.top_generator import backends
+from riscv_tools.memory_map.flash_storage import storage_of
+from riscv_tools.top_generator import backends, offsets
 from riscv_tools.top_generator.external import ExternalTop, external_top
 from riscv_tools.top_generator.generics import soc_generics
 from riscv_tools.top_generator.sdram import sdram_backend
@@ -569,10 +570,12 @@ def _nor_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
         "pins": pins,
         "dq_name": pin_map["dq"].name,
     }
-    return (
-        backends.template("nor_signals").rstrip().split("\n"),
-        backends.template("nor_body").format(**fields),
-    )
+    body = backends.template("nor_body").format(**fields)
+    if flash_ctrl_index(spec) is None:
+        # Sem o controlador de FLASH o SoC não liga os comandos, e uma
+        # entrada sem driver trava o controlador na simulação.
+        body = backends.template("nor_idle") + "\n" + body
+    return backends.template("nor_signals").rstrip().split("\n"), body
 
 
 def _flash_backend(
@@ -599,6 +602,11 @@ def _flash_backend(
         Sinais e corpo.
     """
     updatable = flash_ctrl_index(spec) is not None
+    storage = storage_of(spec.platform)
+    # As leituras chegam ao chip também pelo alias das caches, que só
+    # guarda os bits baixos; os comandos chegam no endereço do mapa.
+    chip = offsets.offset("fl_addr", "fl_chip_addr", storage.chip_offset)
+    cmd = offsets.offset("fcmd_addr", "fcmd_chip_addr", storage.origin)
     names = ("st_address_b", "st_wren_b", "st_data_b")
     plain = ("ld_address_b", "ld_wren_b", "ld_data_b")
     addr, wren, data = names if updatable else plain
@@ -608,14 +616,19 @@ def _flash_backend(
         addr_b=addr,
         wren_b=wren,
         data_b=data,
+        chip_addr=chip.name,
     )
     signals = backends.template("flash_signals").rstrip().split("\n")
     if updatable:
         body += "\n" + backends.template("flash_cmd_body").format(
-            sector=int(fields.get("sector_bytes", 4096))
+            sector=int(fields.get("sector_bytes", 4096)),
+            cmd_addr=cmd.name,
+            base_addr=cmd.base,
         )
         signals += backends.template("flash_cmd_signals").rstrip().split("\n")
-    return signals, body
+        signals += cmd.signals
+        body = cmd.body + body
+    return signals + chip.signals, chip.body + body
 
 
 def _region_backend(

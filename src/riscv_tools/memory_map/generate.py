@@ -79,6 +79,10 @@ from riscv_tools.memory_map.core import (
     strict_periph,
 )
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.flash_storage import (
+    flash_storage,
+    storage_comment,
+)
 from riscv_tools.memory_map.groups import GROUP_BYTES
 from riscv_tools.memory_map.kinds import is_group_block
 from riscv_tools.memory_map.layout import FLASH, RAM
@@ -231,8 +235,7 @@ package {package} is
 \tconstant FLASH_BASE_KIB      : natural  := {flash_base};
 \t-- Fim exclusivo da FLASH, em KiB.
 \tconstant FLASH_END_KIB       : natural  := {flash_end};
-\t-- Armazenamento da FLASH, em bytes: a menor potência de dois que cobre
-\t-- [0, fim da FLASH).
+{flash_storage_comment}
 \tconstant FLASH_STORAGE_BYTES : positive := {flash_storage};
 {flash_on_bus}\t-- Base da RAM, em KiB.
 \tconstant RAM_BASE_KIB        : natural  := {ram_base};
@@ -743,6 +746,7 @@ def render_vhdl(
     rom, ram = spec.get("rom", FLASH), spec.get("ram", RAM)
     choice = memory_choice.resolve(platform)
     rom_external, ram_external = memory_choice.externals(spec, choice)
+    storage = flash_storage(table[f"{rom}.base"], table[f"{rom}.size"])
     return _VHDL.format(
         source=source,
         package=spec["package"],
@@ -751,7 +755,8 @@ def render_vhdl(
         boot_bytes=table[f"{boot}.size"],
         flash_base=_kib(table[f"{rom}.base"], f"{rom} base"),
         flash_end=_kib(table[f"{rom}.end"], f"{rom} end"),
-        flash_storage=_power_of_two(table[f"{rom}.end"]),
+        flash_storage_comment=storage_comment(storage.origin),
+        flash_storage=storage.size,
         flash_on_bus=_external_line("FLASH", rom_external),
         ram_base=_kib(table[f"{ram}.base"], f"{ram} base"),
         ram_end=_kib(table[f"{ram}.end"], f"{ram} end"),
