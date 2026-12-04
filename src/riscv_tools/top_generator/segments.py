@@ -12,7 +12,7 @@ faces.
 from dataclasses import dataclass
 
 from riscv_tools.memory_map import memory
-from riscv_tools.memory_map.parts import Part, parts
+from riscv_tools.memory_map.parts import Part, contiguous, parts
 from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.spec import TopSpec
 
@@ -20,6 +20,9 @@ from riscv_tools.top_generator.spec import TopSpec
 _BLOCK_DEPTH = 2048
 _DEFAULT_FIRST = 24
 _DEFAULT_NEXT = 4
+# As caches copiam a linha nos quatro ciclos depois do avanço, então a
+# resposta de um buraco, que zera o dado, espera como um chip.
+_HOLE_WAIT = 3
 # O que o bloco da NOR conta a partir do início da FLASH, que é o da
 # primeira memória.
 _NOR_BASE = "FLASH_BASE_KIB * 1024"
@@ -150,7 +153,8 @@ def nor(block: Block, part: Part, commanded: bool) -> Block:
     FLASH, como o da FLASH única. Depois dela, conta a partir do início
     da própria faixa e não recebe os comandos do controlador de FLASH,
     que só alcança a primeira memória. Sem comandos, a face deles fica
-    em zero.
+    em zero, e os zeros só são escritos aqui quando o backend não os
+    escreveu, porque um sinal não pode ter dois drivers.
 
     Parameters
     ----------
@@ -166,13 +170,16 @@ def nor(block: Block, part: Part, commanded: bool) -> Block:
     Block
         O bloco adaptado.
     """
-    if part.index == 0:
-        idle = "" if commanded else _NOR_IDLE.format(cmd="fcmd")
-        return Block(block.signals, idle + block.body)
-    renamed = _renamed(
-        block, ((_NOR_BASE, str(part.base)), ("fcmd_", "ncmd_"))
-    )
-    return Block(renamed.signals, _NOR_IDLE.format(cmd="ncmd") + renamed.body)
+    cmd = "fcmd"
+    if part.index:
+        cmd = "ncmd"
+        block = _renamed(
+            block, ((_NOR_BASE, str(part.base)), ("fcmd_", f"{cmd}_"))
+        )
+    reached = commanded and not part.index
+    if reached or f"{cmd}_valid <=" in block.body:
+        return block
+    return Block(block.signals, _NOR_IDLE.format(cmd=cmd) + block.body)
 
 
 def sdram(block: Block) -> Block:
@@ -229,10 +236,17 @@ def _decoder(spec: TopSpec, several: list[Part]) -> Block:
     )
     # A SDRAM só troca o dado lido na borda do avanço.
     late = (str(p.device == "sdram").lower() for p in several)
+    starts = [(p.base % (1 << window)) // 1024 for p in several]
+    # Sem buracos o decodificador deduz as faixas dos tamanhos.
+    loose = ""
+    if not contiguous(several):
+        listed = ", ".join(map(str, starts))
+        loose = f"bases_kib => ({listed}), hole_wait => {_HOLE_WAIT}, "
     body = backends.template("range_body").format(
         slaves=count,
         window=window,
-        base_kib=(several[0].base % (1 << window)) // 1024,
+        base_kib=starts[0],
+        loose=loose,
         sizes=", ".join(str(p.size // 1024) for p in several),
         late=", ".join(late),
     )

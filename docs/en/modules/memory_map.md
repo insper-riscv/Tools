@@ -390,7 +390,7 @@ memory:
 | Segment field | Type | Meaning |
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` or `emulated` | What the memory is: a NOR chip, the SDRAM or the SRAM of the board, memory blocks of the FPGA, or FPGA blocks with the latency of a chip (`emulated`). `instructions` takes the five types and `data` takes all but `flash`, which the CPU does not write by an ordinary access |
-| `base`, `size` | address and size | Where the segment sits. `size` is required; `base` is required in `data` and, in `instructions`, is computed when left out (the first starts where `boot` ends and the others where the one before ends) |
+| `base`, `size` | address and size | Where the segment sits. `size` is required; `base` is required in `data` and, in `instructions`, is computed when left out. The first of `instructions` starts where `boot` ends, and a `base` that leaves a hole there is refused; with the A and B banks the next 4 KiB sector is valid too and is the computed base. The others, when left out, start where the one before in the list ends |
 | `on_bus` | boolean | `false` is the memory read straight from the port of the CPU, without going through the bus, and `true` is the memory that the CPU reads through the bus (`FLASH_ON_BUS` and `RAM_ON_BUS`). `onchip` is `on_bus: false`, and `emulated`, `sdram`, `sram` and `flash` need `on_bus: true`. It is given in both segments or in none, and without it the choice comes from `--memory` |
 | `offset` | bytes, multiple of 4096 | Only with `type: sdram`: the byte of the chip where the segment starts (section 7.4) |
 | `fetch` | boolean | Only in `data` with `type: sdram`: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false` |
@@ -489,7 +489,7 @@ These constants only enter the `config_pkg` when the platform declares `offset`.
 
 ### 7.6. Several instruction memories
 
-`instructions` may list several read-only memories at contiguous addresses. The core, the caches and the SoC keep seeing one FLASH, from the start of the first memory to the end of the last one, and the generated top puts a range decoder between the FLASH port of the SoC and the memories ([top_generator](top_generator.md)).
+`instructions` may list several read-only memories. The first sits right after `boot`, and the others at any address above it, below the RAM. The core, the caches and the SoC keep seeing one FLASH, from the start of the first memory to the end of the highest one, and the generated top puts a range decoder between the FLASH port of the SoC and the memories ([top_generator](top_generator.md)).
 
 ```yaml
 memory:
@@ -508,13 +508,16 @@ memory:
 | :--- | :--- |
 | Types | Only `emulated`, `flash` and `sdram`, with at most one `flash` and one `sdram`; the emulated memory may repeat |
 | Bus | All with `on_bus: true`, and `--memory rom=int` is refused |
-| Addresses | Contiguous, in the order of the list; the first base is a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
-| Cache | Only in the first segment, and required when a segment is `sdram` |
+| Addresses | Without overlap, below the RAM and in any order after the first; each base is a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
+| SDRAM without `offset` | The chip sees the address of the map, so the segment must end within its capacity |
+| Cache | Only in the first segment |
 | Keys by type | `latency` and `sector_bytes` only in `emulated`, `offset` only in `sdram` |
 | Banks A and B | Whole inside the first segment |
 | Target | An `asic` target has one instruction memory only |
 
-The cache is required with the SDRAM because its bridge only changes the read word on the edge of the advance, and the fetch without a cache takes it on the edge before. The block RAM of each emulated memory counts separately in the fit, and the capacity of each chip is checked against its segment. The 1024 KiB limit of rule V4 does not apply, because the router covers the whole set.
+The block RAM of each emulated memory counts separately in the fit, and the capacity of each chip is checked against its segment. The 1024 KiB limit of rule V4 does not apply, because the router covers the whole set.
+
+An address between two memories is in the FLASH region and has no chip. It reads zero, without an access fault, and a write is dropped. A jump there fetches the zero word, which is an illegal instruction; it only raises an exception in a core with CSRs (Zicsr), and without them the core runs through it as if it did nothing. The specs file links the program only in the stretch without holes from the first memory, and what goes beyond needs a linker script of its own.
 
 The boot jumps to the start of the first memory, and the FLASH controller (`FLASH_CTRL`) only commands that one. The derived configuration carries `memory.rom_first_end`, the first byte after it, which bounds the writes at run time ([instruction_images](instruction_images.md)).
 

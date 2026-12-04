@@ -27,7 +27,7 @@ from riscv_tools.memory_map import (
     load_platform,
     validate_platform,
 )
-from riscv_tools.memory_map.parts import parts
+from riscv_tools.memory_map.parts import linked_bytes, parts
 from riscv_tools.quartus_program import core as program_core
 from riscv_tools.sdram_windows import windows_from_platform
 
@@ -125,7 +125,9 @@ def test_one_memory_has_no_parts(tmp_path: Path) -> None:
         (_segment("flash", "64K", latency={"first": 2}), "only valid with"),
         (_segment("emulated", "64K", offset=0), "only valid with"),
         ({"type": "emulated", "size": "64K"}, "on_bus: true"),
-        (_segment("emulated", "64K", base=0x20000), "must be 0x11000"),
+        (_segment("emulated", "64K", base=0x10000), "overlaps"),
+        (_segment("emulated", "4K", base=0), "starts before the first"),
+        (_segment("emulated", "4K", base=0x20200), "multiple of 1024"),
     ],
 )
 def test_a_second_memory_outside_the_limits_is_refused(
@@ -143,15 +145,6 @@ def test_a_chip_appears_once(tmp_path: Path, kind: str) -> None:
     path = _write(tmp_path, [_first(kind), _segment(kind, "64K")])
     with pytest.raises(ValueError, match=f"two segments of type {kind}"):
         load_platform(path)
-
-
-def test_a_sdram_without_the_instruction_cache_is_refused(
-    tmp_path: Path,
-) -> None:
-    """A ponte da SDRAM entrega o dado depois da busca sem cache."""
-    listed = [_segment("emulated", "64K"), _segment("sdram", "64K")]
-    path = _write(tmp_path, listed, clocks=_clocks(mem=100))
-    check_in("need the instruction cache", _problems(path))
 
 
 def test_an_asic_has_one_instruction_memory(tmp_path: Path) -> None:
@@ -381,6 +374,72 @@ def test_a_full_compile_splits_the_program_again(
     )
     second = (tmp_path / "init_flash1.mif").read_text("utf-8")
     check_in("0000 : 00000022;", second)
+
+
+def _loose() -> list[dict[str, Any]]:
+    """Três emuladas soltas, as duas últimas fora de ordem."""
+    return [
+        _first("emulated"),
+        _segment("emulated", "32K", base=0x80000),
+        _segment("emulated", "32K", base=0x40000),
+    ]
+
+
+def test_later_memories_may_sit_anywhere_above(tmp_path: Path) -> None:
+    """O envelope vai até a mais alta e o topo diz as bases."""
+    path = _write(tmp_path, _loose())
+    platform = load_platform(path)
+    check_equal([p.base for p in parts(platform)], [0x1000, 0x80000, 0x40000])
+    check_equal(platform["regions"][1]["size"], 0x88000 - 0x1000)
+    check_equal(linked_bytes(platform, 0x87000), 64 * KIB)
+    check_equal(_problems(path), "")
+    top = _top(_generate(path))
+    check_in(
+        "bases_kib => (4, 512, 256), hole_wait => 3, size_kib => (64, 32, 32)",
+        top,
+    )
+
+
+def test_a_memory_above_the_ram_is_refused(tmp_path: Path) -> None:
+    """A FLASH fica abaixo da RAM."""
+    high = _segment("emulated", "4K", base=0x40000000)
+    path = _write(tmp_path, [_first("emulated"), high])
+    check_in("overlap", _problems(path))
+
+
+def test_the_linker_takes_the_whole_run_without_holes(
+    tmp_path: Path,
+) -> None:
+    """Sem buracos o linker usa todas as memórias."""
+    platform = load_platform(_write(tmp_path, _emulated_pair()))
+    check_equal(linked_bytes(platform, 96 * KIB), 96 * KIB)
+
+
+@pytest.mark.parametrize(("banked", "base"), [(False, 0x800), (True, 0x1000)])
+def test_the_first_memory_follows_the_boot(
+    tmp_path: Path, banked: bool, base: int
+) -> None:
+    """Colada na BOOT; com bancos, a calculada é o setor seguinte."""
+    first: dict[str, Any] = {"type": "onchip", "size": "64K"}
+    memory = {
+        "boot": {"base": 0, "size": "2K"},
+        "instructions": [first],
+        "data": [{"type": "onchip", "base": 0x100000, "size": "64K"}],
+    }
+    platform: dict[str, Any] = {"memory": memory}
+    if banked:
+        platform["flash"] = {"banks": [{"name": "A"}]}
+    path = tmp_path / "platform.yaml"
+    path.write_text(yaml.safe_dump(platform), "utf-8")
+    check_equal(load_platform(path)["regions"][1]["base"], base)
+    # Colada continua válida com os bancos.
+    first["base"] = 0x800
+    path.write_text(yaml.safe_dump(platform), "utf-8")
+    check_equal(load_platform(path)["regions"][1]["base"], 0x800)
+    first["base"] = 0x2000
+    path.write_text(yaml.safe_dump(platform), "utf-8")
+    with pytest.raises(ValueError, match=rf"must be {base:#x}"):
+        load_platform(path)
 
 
 def test_the_entry_without_a_base_is_after_the_boot() -> None:

@@ -14,6 +14,7 @@ from riscv_tools.board_schema.platform_fields import MemoryUse
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.validation import hex_text
 
 # As larguras de dado (bits) que o controlador de cada dispositivo liga.
@@ -178,6 +179,7 @@ def rule_v2(ctx: Context) -> list[Finding]:
 
 
 def _window(
+    ctx: Context,
     chip: dict[str, chip_split.ChipWindow],
     region: Region,
     use: MemoryUse | None,
@@ -185,10 +187,13 @@ def _window(
     """Find where a region sits in its chip.
 
     Only the SDRAM has a window. Among several instruction memories it
-    is the one of the FLASH, whatever segment is in the SDRAM.
+    is the one of the FLASH, whatever segment is in the SDRAM, and
+    without a declared one the chip sees the address of the map.
 
     Parameters
     ----------
+    ctx : Context
+        The platform against one board.
     chip : dict of str to ChipWindow
         The declared windows, by region name.
     region : Region
@@ -203,7 +208,14 @@ def _window(
     """
     if use is None or use.device != "sdram":
         return None
-    return chip.get(region.name if region.memory == "ram" else "FLASH")
+    if region.memory == "ram":
+        return chip.get(region.name)
+    found = chip.get("FLASH")
+    if found is not None or not parts(ctx.platform):
+        return found
+    return chip_split.ChipWindow(
+        region.name, region.base, region.size, region.base, 0, 0
+    )
 
 
 def rule_v10(ctx: Context) -> list[Finding]:
@@ -225,7 +237,7 @@ def rule_v10(ctx: Context) -> list[Finding]:
     for region in ctx.regions:
         use = used.get(region.memory)
         capacity = None if use is None else ctx.capacity(str(use.device))
-        window = _window(chip, region, use)
+        window = _window(ctx, chip, region, use)
         if (
             use is not None
             and capacity is not None

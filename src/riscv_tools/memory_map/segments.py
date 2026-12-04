@@ -12,15 +12,23 @@ decodificador de faixas no topo da placa; os dados têm uma só.
 - Os tipos são `emulated`, `flash` (o chip NOR) e `sdram`, no máximo um
   `flash` e um `sdram`, porque cada chip existe uma vez na placa.
 - Todas ficam no barramento (`on_bus: true`).
-- Ficam em endereços seguidos; a `base` omitida é calculada (a primeira
-  começa onde a BOOT_MEMORY termina) e o `size` é múltiplo de 4 KiB.
+- As demais têm a base livre, sem sobreposição, em qualquer ordem; a
+  `base` omitida cola o segmento no anterior da lista. A `base` é
+  múltipla de 1 KiB e o `size`, de 4 KiB.
 - Só o primeiro segmento declara `cache`, a única cache de instruções.
 - O boot e os bancos A e B ficam no primeiro segmento.
+
+A primeira memória de instruções, uma só ou várias, começa onde a
+BOOT_MEMORY termina, porque o SoC conta a FLASH a partir dali: um
+buraco entre as duas é recusado. Com os bancos A e B ela também pode
+começar no setor seguinte, que é a base calculada, porque um banco
+conta os setores a partir do começo do chip.
 """
 
 from itertools import pairwise
 from typing import Any, cast
 
+from riscv_tools.flash_image import SECTOR_SIZE
 from riscv_tools.memory_map.expressions import evaluate
 
 # Chave interna da plataforma lida com os segmentos de cada lado.
@@ -48,6 +56,61 @@ _ONLY_OF = {
     "offset": "sdram",
 }
 PAGE = 4096
+# A granularidade das faixas do decodificador.
+KIB = 1024
+
+
+def _check_glued(base: int, boot_end: int, banked: bool) -> None:
+    """Recusa um buraco entre a BOOT_MEMORY e a primeira memória.
+
+    Uma base abaixo do fim da BOOT_MEMORY é uma sobreposição, que a
+    conferência do mapa recusa.
+
+    Parameters
+    ----------
+    base : int
+        A base escrita na primeira memória de instruções.
+    boot_end : int
+        O primeiro byte depois da BOOT_MEMORY.
+    banked : bool
+        A FLASH é dividida nos bancos A e B.
+
+    Raises
+    ------
+    ValueError
+        Se a base deixa um buraco.
+    """
+    allowed = instructions_start(boot_end, banked)
+    if base > boot_end and base not in (_aligned(boot_end, KIB), allowed):
+        raise ValueError(
+            f"memory.instructions[0].base must be {allowed:#x}, right after "
+            "the boot memory; leave it out to have it computed"
+        )
+
+
+def _aligned(address: int, step: int) -> int:
+    """Dá o primeiro múltiplo de `step` a partir de um endereço."""
+    return -(-address // step) * step
+
+
+def instructions_start(boot_end: int, banked: bool) -> int:
+    """Dá onde a primeira memória de instruções sem `base` começa.
+
+    Parameters
+    ----------
+    boot_end : int
+        O primeiro byte depois da BOOT_MEMORY.
+    banked : bool
+        A FLASH é dividida nos bancos A e B.
+
+    Returns
+    -------
+    int
+        O primeiro múltiplo de 1 KiB a partir de `boot_end`, a unidade
+        em que o SoC conta a base; com bancos, o primeiro múltiplo do
+        setor da FLASH.
+    """
+    return _aligned(boot_end, SECTOR_SIZE if banked else KIB)
 
 
 def mapping(value: Any, what: str) -> dict[str, Any]:
@@ -187,6 +250,40 @@ def _several_problem(seg: dict[str, Any], index: int) -> str | None:
     return wrong[0] if wrong else None
 
 
+def _check_places(listed: list[dict[str, Any]]) -> None:
+    """Confere que as várias memórias não se sobrepõem.
+
+    Parameters
+    ----------
+    listed : list of dict of {str: Any}
+        Os segmentos, todos com `base`, o primeiro no começo.
+
+    Raises
+    ------
+    ValueError
+        Se uma base não for múltipla de 1 KiB, um segmento começar antes
+        do primeiro ou dois se sobrepuserem.
+    """
+    spans = [(evaluate(s["base"]), evaluate(s["size"])) for s in listed]
+    for index, (base, size) in enumerate(spans):
+        where = f"memory.instructions[{index}]"
+        if base % KIB:
+            raise ValueError(f"{where}.base must be a multiple of {KIB}")
+        if base < spans[0][0]:
+            raise ValueError(f"{where} starts before the first segment")
+        _check_apart(where, (base, size), spans[:index])
+
+
+def _check_apart(
+    where: str, span: tuple[int, int], others: list[tuple[int, int]]
+) -> None:
+    """Confere que uma memória não se sobrepõe às que vêm antes dela."""
+    base, size = span
+    for other, (start, length) in enumerate(others):
+        if base < start + length and start < base + size:
+            raise ValueError(f"{where} overlaps memory.instructions[{other}]")
+
+
 def _check_several(listed: list[dict[str, Any]]) -> None:
     """Confere os limites de uma lista de várias memórias de instrução.
 
@@ -248,7 +345,7 @@ def _placed(
 
 
 def read_segments(
-    raw: Any, side: str, start: int | None = None
+    raw: Any, side: str, boot_end: int | None = None, banked: bool = False
 ) -> list[dict[str, Any]]:
     """Lê a lista de segmentos de um lado.
 
@@ -258,9 +355,11 @@ def read_segments(
         O valor de `memory.instructions` ou de `memory.data`.
     side : str
         `instructions` ou `data`.
-    start : int or None, optional
-        Onde começa a primeira memória de instruções sem `base`: o fim
-        da BOOT_MEMORY.
+    boot_end : int or None, optional
+        O primeiro byte depois da BOOT_MEMORY, de onde sai a base da
+        primeira memória de instruções.
+    banked : bool, optional
+        A FLASH é dividida nos bancos A e B.
 
     Returns
     -------
@@ -287,16 +386,24 @@ def read_segments(
         return listed
     if len(listed) > 1:
         _check_several(listed)
-    return _placed(listed, start)
+    if boot_end is None:
+        placed = _placed(listed, None)
+    else:
+        placed = _placed(listed, instructions_start(boot_end, banked))
+        _check_glued(evaluate(placed[0]["base"]), boot_end, banked)
+    if len(placed) > 1:
+        _check_places(placed)
+    return placed
 
 
 def envelope(listed: list[dict[str, Any]], side: str) -> dict[str, Any]:
     """Dá a faixa de endereços que os segmentos de um lado ocupam.
 
     Com um só segmento, o envelope repete o `base`, o `size` e o
-    `offset` como foram escritos. Com vários, eles têm de estar em
-    endereços seguidos, na ordem da lista; o `base` é o do primeiro, o
-    `size` é a soma e não há `offset`, que pertence a cada chip.
+    `offset` como foram escritos. Com vários, o `base` é o do primeiro e
+    não há `offset`, que pertence a cada chip. Nas instruções o `size`
+    vai até o fim do segmento mais alto, com os buracos entre eles; nos
+    dados os segmentos têm de estar em endereços seguidos.
 
     Parameters
     ----------
@@ -320,6 +427,9 @@ def envelope(listed: list[dict[str, Any]], side: str) -> dict[str, Any]:
         keys = ("base", "size", "offset")
         return {key: first[key] for key in keys if key in first}
     spans = [(evaluate(s["base"]), evaluate(s["size"])) for s in listed]
+    if side == "instructions":
+        end = max(base + size for base, size in spans)
+        return {"base": first["base"], "size": end - spans[0][0]}
     for index, (before, after) in enumerate(pairwise(spans), start=1):
         end = before[0] + before[1]
         if after[0] != end:

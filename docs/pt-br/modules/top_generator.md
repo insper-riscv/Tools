@@ -51,7 +51,7 @@ A memória de instruções é uma escolha da plataforma entre quatro opções qu
 
 ### 2.2. Várias memórias de instrução
 
-Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de FLASH do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM. Cada memória fica numa face própria do decodificador, com o backend abaixo.
+Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de FLASH do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM. Com buracos entre as memórias, ou fora da ordem dos endereços, o topo também passa o começo de cada uma em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), porque as caches copiam a linha nos quatro ciclos seguintes ao avanço e um zero imediato chegaria no meio da cópia. Cada memória fica numa face própria do decodificador, com o backend abaixo.
 
 | Memória | Backend | Endereço que recebe |
 | :--- | :--- | :--- |

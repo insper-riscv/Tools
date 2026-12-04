@@ -48,10 +48,12 @@ or in none (the choice then comes from `--memory`).
 segment starts. Two segments that share the chip give it in both (see
 `riscv_tools.memory_map.chip_split`).
 
-`instructions` takes several memories, within the limits that
-`riscv_tools.memory_map.segments` states; the first `base` it leaves out
-follows the boot memory and the others follow the segment before.
-`data` has one segment.
+The first instruction memory starts where the boot memory ends (with
+the A and B banks also at the next flash sector), and a `base` that
+leaves a hole there is refused. `instructions` takes several memories,
+within the limits that `riscv_tools.memory_map.segments` states: the
+others may sit anywhere above without overlapping, and a `base` left
+out follows the segment before. `data` has one segment.
 
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,
@@ -431,9 +433,12 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if unknown or len(block) != len(("boot", "instructions", "data")):
         raise ValueError("memory takes boot, instructions and data")
     boot = _boot(block["boot"])
-    after_boot = evaluate(boot["base"]) + evaluate(boot["size"])
+    flash = cast("dict[str, Any]", data.get("flash") or {})
+    boot_end = evaluate(boot["base"]) + evaluate(boot["size"])
     sides = {
-        side: read_segments(block[side], side, after_boot)
+        side: read_segments(
+            block[side], side, boot_end, bool(flash.get("banks"))
+        )
         for side, _, _ in _SIDES
     }
     inst = envelope(sides["instructions"], "instructions")

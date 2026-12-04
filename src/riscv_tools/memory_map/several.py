@@ -13,7 +13,7 @@ from typing import Any
 
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.core import Mismatch
-from riscv_tools.memory_map.parts import parts, sdram_part
+from riscv_tools.memory_map.parts import parts
 
 # O decodificador conta a primeira base em KiB.
 _KIB = 1024
@@ -43,13 +43,6 @@ def _decoder_details(
             "the instruction memories do not fit one aligned "
             f"{wide} MiB window",
         ),
-        # A ponte da SDRAM só troca o dado na borda do avanço, e a busca
-        # sem cache o toma na borda do ready.
-        (
-            not choice.has_icache and sdram_part(platform) is not None,
-            "several instruction memories with one in the sdram need the "
-            "instruction cache (memory.instructions[0].cache)",
-        ),
     )
     return [detail for wrong, detail in checks if wrong]
 
@@ -67,9 +60,9 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
     list of Mismatch
         A `--memory` that takes the ROM off the bus, an ASIC target,
         whose top has no decoder, a first base that is not a multiple of
-        1 KiB, an envelope that does not fit one aligned window and a
-        SDRAM without the instruction cache; empty with one memory, or
-        when the choice is missing or malformed, which `memory` reports.
+        1 KiB and an envelope that does not fit one aligned window;
+        empty with one memory, or when the choice is missing or
+        malformed, which `memory` reports.
     """
     if not parts(platform):
         return []

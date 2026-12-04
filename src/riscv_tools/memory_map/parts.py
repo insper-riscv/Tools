@@ -8,6 +8,7 @@ mesmo.
 """
 
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any, cast
 
 from riscv_tools.memory_map.expressions import evaluate
@@ -95,7 +96,8 @@ def parts(platform: dict[str, Any]) -> list[Part]:
     Returns
     -------
     list of Part
-        As memórias, na ordem dos endereços; vazia com uma só.
+        As memórias, na ordem do arquivo, a primeira a de menor
+        endereço; vazia com uma só.
     """
     sides = cast("dict[str, Any]", platform.get(SEGMENTS_KEY) or {})
     listed = cast("list[dict[str, Any]]", sides.get("instructions") or [])
@@ -112,6 +114,52 @@ def parts(platform: dict[str, Any]) -> list[Part]:
         )
         for index, seg in enumerate(listed)
     ]
+
+
+def contiguous(several: list[Part]) -> bool:
+    """Diz se cada memória começa onde a anterior da lista termina.
+
+    Parameters
+    ----------
+    several : list of Part
+        As memórias.
+
+    Returns
+    -------
+    bool
+        True sem buracos e na ordem dos endereços.
+    """
+    return all(a.end == b.base for a, b in pairwise(several))
+
+
+def linked_bytes(platform: dict[str, Any], size: int) -> int:
+    """Dá os bytes da FLASH que o linker pode usar.
+
+    Um programa é ligado como um bloco só, então ele fica no trecho sem
+    buracos a partir da primeira memória.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+    size : int
+        Os bytes da região FLASH.
+
+    Returns
+    -------
+    int
+        `size` com uma memória só; com várias, os bytes até o primeiro
+        buraco.
+    """
+    several = sorted(parts(platform), key=lambda p: p.base)
+    if not several:
+        return size
+    end = several[0].base
+    for part in several:
+        if part.base != end:
+            break
+        end = part.end
+    return min(size, end - several[0].base)
 
 
 def part_devices(platform: dict[str, Any]) -> list[str]:

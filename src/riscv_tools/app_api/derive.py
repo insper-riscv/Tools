@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from riscv_tools.app_api.bank_choice import (
+    default_base,
     entry_address,
     generated_entries,
     has_banks,
@@ -94,21 +95,12 @@ def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
     return cast("dict[str, Any]", first) if isinstance(first, dict) else {}
 
 
-def _after_boot(document: dict[str, Any]) -> int | None:
-    """Give where the first instruction memory without a base starts."""
-    memory: dict[str, Any] = document.get("memory") or {}
-    boot: dict[str, Any] = memory.get("boot") or {}
-    if "base" not in boot or "size" not in boot:
-        return None
-    return int(evaluate(boot["base"])) + int(evaluate(boot["size"]))
-
-
 def _range(document: dict[str, Any], side: str) -> tuple[int, int] | None:
     """Give base and size of a side, None when it has neither."""
     segment = _segment(document, side)
     base = segment.get("base")
     if base is None and side == "instructions":
-        base = _after_boot(document)
+        base = default_base(document)
     if base is None or "size" not in segment:
         return None
     return int(evaluate(base)), int(evaluate(segment["size"]))

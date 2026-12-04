@@ -51,7 +51,7 @@ The instruction memory is a choice of the platform among four options that coexi
 
 ### 2.2. Several instruction memories
 
-With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the FLASH port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory, the size of each one in KiB and `late_rdata` true only for the SDRAM. Each memory sits on its own face of the decoder, with the backend below.
+With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the FLASH port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory, the size of each one in KiB and `late_rdata` true only for the SDRAM. With holes between the memories, or out of address order, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory sits on its own face of the decoder, with the backend below.
 
 | Memory | Backend | Address it receives |
 | :--- | :--- | :--- |
