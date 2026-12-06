@@ -1,6 +1,6 @@
 	-- A busca sem cache toma o dado já no ready, e a SRAM, a RAM emulada e o decodificador só o trocam na borda
 	-- do avanço, então as memórias são avançadas aqui e o SoC vê o ready no ciclo seguinte, com o dado novo.
-	p_rf_served : process (clk_core) is
+	proc_rf_served : process (clk_core) is
 	begin
 		if rising_edge(clk_core) then
 			if soc_rst = '1' or rf_adv = '1' then
@@ -9,7 +9,7 @@
 				rf_served <= '1';
 			end if;
 		end if;
-	end process p_rf_served;
+	end process proc_rf_served;
 
 	ri_addr <= rf_addr;
 	ri_rden <= rf_rden and not rf_served;

@@ -707,13 +707,13 @@ peripherals:
 
 The `strict_periph` key of the platform, true when absent, is a policy of the interconnect: when on, an access to what is left of the window after the `size` ends with an error, and with `strict_periph: false` that access reads zero and ignores the write. It comes out as `STRICT_PERIPH` in the map package, not in the `config_pkg`.
 
-The symbols of a peripheral in the `checks` are `<NAME>.base`, `<NAME>.size`, `<NAME>.window` and `<NAME>.index`. The map package gains, for each peripheral, `<NAME>_BASE` (of type `addr_t`) and `<NAME>_INDEX`, and the tables below.
+The symbols of a peripheral in the `checks` are `<NAME>.base`, `<NAME>.size`, `<NAME>.window` and `<NAME>.index`. The map package gains, for each peripheral, `<NAME>_BASE` (of type `addr_st`) and `<NAME>_INDEX`, and the tables below.
 
 | Constant | Type | Value |
 | :--- | :--- | :--- |
 | `PERIPH_COUNT` | natural | Number of `peripherals` entries |
 | `STRICT_PERIPH` | boolean | The `strict_periph` key |
-| `periph_addr_array_t` | type | `array (natural range <>) of addr_t` |
+| `periph_addr_array_t` | type | `array (natural range <>) of addr_st` |
 | `PERIPH_BASES` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | The `base` of each peripheral, indexed by `<NAME>_INDEX` |
 | `PERIPH_MASKS` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | The window mask of each peripheral |
 
@@ -911,15 +911,15 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 
 | Group | Constants |
 | :--- | :--- |
-| Base and widths | `IS_64`, `IS_E`, `ADDR_BITS`, `XLEN`, `REG_BITS`, `NUM_REGS` and the subtypes `word_t`, `reg_t`, `addr_t` and `map_addr_t` |
+| Base and widths | `IS_64`, `IS_E`, `ADDR_BITS`, `XLEN`, `REG_BITS`, `NUM_REGS` and the subtypes `word_st`, `reg_st`, `addr_st` and `map_addr_st` |
 | Memory system | `HAS_ICACHE`, `HAS_DCACHE`, `FLASH_ON_BUS` and `RAM_ON_BUS` |
 | Extensions | One `HAS_<EXTENSION>` per profile key (`HAS_ZICCLSM` to `HAS_ZIHINTPAUSE`) |
 | Chip split | `FLASH_WINDOW_KIB` and, per region, `<R>_CHIP_OFFSET`, `<R>_CHIP_LOW_BITS`, `<R>_CHIP_ALIGNED` and `<R>_CHIP_HIGH`, only when the platform declares `offset` (section 7.5) |
-| Memory | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` and `BOOT_MEMORY_END` (from 0 to $2^{\text{BOOT\_MEMORY\_BITS}}$), `FLASH_BASE`, `FLASH_END`, `RAM_BASE` and `RAM_END` of type `map_addr_t`, and `I_CACHE_WINDOW_BITS` and `D_CACHE_WINDOW_BITS` |
+| Memory | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` and `BOOT_MEMORY_END` (from 0 to $2^{\text{BOOT\_MEMORY\_BITS}}$), `FLASH_BASE`, `FLASH_END`, `RAM_BASE` and `RAM_END` of type `map_addr_st`, and `I_CACHE_WINDOW_BITS` and `D_CACHE_WINDOW_BITS` |
 | Composite | `HAS_MULTIPLICATION` (`HAS_M or HAS_ZMMUL`), `HAS_ANY_COUNTER` (`HAS_ZICNTR or HAS_ZIHPM`) and `HAS_SSCOF` (`HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS`) |
 | Functions | `isa_string`, the ISA text (`rv32im_zicsr_zicntr`), and `check_isa`, which fails at elaboration when a dependency between constants does not hold |
 
-`map_addr_t` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
+`map_addr_st` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
 
 `check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` is from 16 to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the FLASH and the RAM inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
 
@@ -945,7 +945,7 @@ The `config_pkg` sits next to the map package. The constants that both carry mus
 | `HAS_<EXTENSION>`, `HAS_ICACHE`, `HAS_DCACHE`, `FLASH_ON_BUS`, `RAM_ON_BUS`, `BOOT_MEMORY_BITS`, `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | The same |
 | `FLASH_BASE_KIB`, `FLASH_END_KIB`, `RAM_BASE_KIB`, `RAM_END_KIB` | `FLASH_BASE`, `FLASH_END`, `RAM_BASE`, `RAM_END`, in bytes |
 
-Only the map package has `BOOT_MEMORY_SIZE_BYTES`, the `*_STORAGE_BYTES`, `RAM_LAST_PAGE`, the cache sizes, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables, `<NAME>_BASE` and `<NAME>_INDEX` of each peripheral and the constants of the CLINT, the PLIC and the SDRAM clock. Only the `config_pkg` has the base and the widths, the types, the composites, the `HAS_` constants of the peripherals of the core and the functions. The map package uses `addr_t` and `ADDR_BITS` of the `config_pkg`, so the `config_pkg` comes first in the compilation order. A map package does not write a KiB value that does not fit a `natural`, nor the last page of the RAM above 32 bits.
+Only the map package has `BOOT_MEMORY_SIZE_BYTES`, the `*_STORAGE_BYTES`, `RAM_LAST_PAGE`, the cache sizes, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables, `<NAME>_BASE` and `<NAME>_INDEX` of each peripheral and the constants of the CLINT, the PLIC and the SDRAM clock. Only the `config_pkg` has the base and the widths, the types, the composites, the `HAS_` constants of the peripherals of the core and the functions. The map package uses `addr_st` and `ADDR_BITS` of the `config_pkg`, so the `config_pkg` comes first in the compilation order. A map package does not write a KiB value that does not fit a `natural`, nor the last page of the RAM above 32 bits.
 
 When the platform asks for both files, `check-memory-map` reads both from disk and fails with `config-pkg` for a missing file or for a constant with different values in the two.
 

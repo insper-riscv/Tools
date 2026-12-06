@@ -224,7 +224,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 use work.config_pkg.ADDR_BITS;
-use work.config_pkg.addr_t;
+use work.config_pkg.addr_st;
 
 package {package} is
 
@@ -540,7 +540,7 @@ def render_runtime(
 
 
 def _vector(value: int, bits: int) -> str:
-    """Write an address as a VHDL `addr_t` expression.
+    """Write an address as a VHDL `addr_st` expression.
 
     Parameters
     ----------
@@ -565,7 +565,7 @@ def _vector(value: int, bits: int) -> str:
 def _table_lines(
     name: str, comment: str, values: list[tuple[str, str]]
 ) -> str:
-    """Write one table of the peripherals, an array of `addr_t`.
+    """Write one table of the peripherals, an array of `addr_st`.
 
     Parameters
     ----------
@@ -622,7 +622,7 @@ def _peripheral_lines(platform: dict[str, Any]) -> str:
         f"\tconstant STRICT_PERIPH : boolean := "
         f"{str(strict_periph(platform)).lower()};\n"
         "\t-- Tabela de endereços, um por periférico.\n"
-        "\ttype periph_addr_array_t is array (natural range <>) of addr_t;\n"
+        "\ttype periph_addr_array_t is array (natural range <>) of addr_st;\n"
     )
     values: list[tuple[str, str, str]] = []
     for periph in periphs:
@@ -630,7 +630,7 @@ def _peripheral_lines(platform: dict[str, Any]) -> str:
         base, window = int(periph["base"]), int(periph["window"])
         lines += (
             f"\n\t-- Endereço base do periférico {periph['name']}.\n"
-            f"\tconstant {name}_BASE : addr_t := {_vector(base, bits)};\n"
+            f"\tconstant {name}_BASE : addr_st := {_vector(base, bits)};\n"
             f"\t-- Índice do periférico {periph['name']} nas tabelas"
             f" PERIPH_BASES e PERIPH_MASKS.\n"
             f"\tconstant {name}_INDEX : natural := {int(periph['index'])};\n"

@@ -3,7 +3,7 @@
 --
 -- Espelho único, em VHDL, do que o platform.yaml escolhe: a base da ISA
 -- (IS_64, IS_E), a largura do endereço físico (ADDR_BITS), os tipos
--- derivados (word_t, reg_t, addr_t, map_addr_t), uma constante HAS_* por
+-- derivados (word_st, reg_st, addr_st, map_addr_st), uma constante HAS_* por
 -- extensão, cache e periférico que interage com o núcleo, e o mapa de
 -- memória em bytes. Todo módulo lê estas constantes e usa generate sobre
 -- elas; extensão desligada não gera lógica.
@@ -50,16 +50,16 @@ package config_pkg is
     -- Definições de tipos derivados da configuração base
 
     -- Palavra de dados de XLEN bits.
-    subtype word_t is std_logic_vector((XLEN - 1) downto 0);
+    subtype word_st is std_logic_vector((XLEN - 1) downto 0);
 
     -- Índice de registrador de uso geral de REG_BITS bits.
-    subtype reg_t is std_logic_vector((REG_BITS - 1) downto 0);
+    subtype reg_st is std_logic_vector((REG_BITS - 1) downto 0);
 
     -- Endereço físico de ADDR_BITS bits.
-    subtype addr_t is std_logic_vector((ADDR_BITS - 1) downto 0);
+    subtype addr_st is std_logic_vector((ADDR_BITS - 1) downto 0);
 
     -- Endereço de mapa em bytes, com um bit a mais para representar o fim exclusivo 2**ADDR_BITS.
-    subtype map_addr_t is unsigned(ADDR_BITS downto 0);
+    subtype map_addr_st is unsigned(ADDR_BITS downto 0);
 
     -- Ajuste do sistema de memória
 
@@ -131,27 +131,27 @@ package config_pkg is
     -- Expoente do tamanho da BOOT_MEMORY, que ocupa os endereços [0, 2**BOOT_MEMORY_BITS).
     constant BOOT_MEMORY_BITS  : natural    := 12;
     -- Base da BOOT_MEMORY em bytes, sempre o endereço 0.
-    constant BOOT_MEMORY_BASE  : map_addr_t := to_unsigned(0, ADDR_BITS + 1);
+    constant BOOT_MEMORY_BASE  : map_addr_st := to_unsigned(0, ADDR_BITS + 1);
     -- Fim exclusivo da BOOT_MEMORY em bytes, 2**BOOT_MEMORY_BITS.
-    constant BOOT_MEMORY_END   : map_addr_t := shift_left(to_unsigned(1, ADDR_BITS + 1), BOOT_MEMORY_BITS);
+    constant BOOT_MEMORY_END   : map_addr_st := shift_left(to_unsigned(1, ADDR_BITS + 1), BOOT_MEMORY_BITS);
 
     -- Configurações da FLASH (memória de instruções)
 
     -- Largura em bits da janela de endereços da cache de instruções, se cache estiver habilitada (12 = 4 KiB).
     constant I_CACHE_WINDOW_BITS : natural    := 12;
     -- Base da FLASH em bytes, logo depois da BOOT_MEMORY.
-    constant FLASH_BASE          : map_addr_t := resize(unsigned'(x"00001000"), ADDR_BITS + 1);
+    constant FLASH_BASE          : map_addr_st := resize(unsigned'(x"00001000"), ADDR_BITS + 1);
     -- Fim exclusivo da FLASH em bytes.
-    constant FLASH_END           : map_addr_t := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
+    constant FLASH_END           : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
 
     -- Configurações da RAM (memória de dados)
 
     -- Largura em bits da janela de endereços da cache de dados, se cache estiver habilitada (12 = 4 KiB).
     constant D_CACHE_WINDOW_BITS : natural    := 12;
     -- Base da RAM em bytes.
-    constant RAM_BASE            : map_addr_t := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
+    constant RAM_BASE            : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
     -- Fim exclusivo da RAM em bytes.
-    constant RAM_END             : map_addr_t := resize(unsigned'(x"40000000"), ADDR_BITS + 1);
+    constant RAM_END             : map_addr_st := resize(unsigned'(x"40000000"), ADDR_BITS + 1);
 
     -- Devolve o nome da ISA configurada, como rv32im_zicclsm, na ordem canônica das extensões.
     function isa_string return string;
@@ -226,10 +226,10 @@ package body config_pkg is
 
     function check_isa return boolean is
 
-        -- Um, na largura de map_addr_t, base das potências de dois do mapa.
-        constant ONE       : map_addr_t := to_unsigned(1, ADDR_BITS + 1);
+        -- Um, na largura de map_addr_st, base das potências de dois do mapa.
+        constant ONE       : map_addr_st := to_unsigned(1, ADDR_BITS + 1);
         -- Fim do espaço de endereços físico em bytes, 2**ADDR_BITS.
-        constant SPACE_END : map_addr_t := shift_left(ONE, ADDR_BITS);
+        constant SPACE_END : map_addr_st := shift_left(ONE, ADDR_BITS);
 
     begin
 

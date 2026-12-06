@@ -214,22 +214,22 @@ _SIGNALS = (
         "Palavra buscada.",
     ),
     ("if_rden", "std_logic", "Habilita a busca."),
-    ("boot_data", "word_t", "Instrução da BOOT_MEMORY."),
-    ("rom_data", "word_t", "Instrução da FLASH."),
+    ("boot_data", "word_st", "Instrução da BOOT_MEMORY."),
+    ("rom_data", "word_st", "Instrução da FLASH."),
     (
         "rom_addr2",
         "std_logic_vector(ADDR_BITS - 3 downto 0)",
         "Palavra da FLASH lida como dado.",
     ),
     ("rom_rden2", "std_logic", "Habilita a leitura de dado da FLASH."),
-    ("rom_data2", "word_t", "Dado lido da FLASH."),
+    ("rom_data2", "word_st", "Dado lido da FLASH."),
     ("ram_en", "std_logic", "Habilitação geral da RAM."),
     ("ram_wren", "std_logic", "Escrita na RAM."),
     ("ram_rden", "std_logic", "Leitura da RAM."),
-    ("ram_addr", "addr_t", "Endereço de byte do acesso à RAM."),
-    ("ram_wdata", "word_t", "Dado a escrever na RAM."),
+    ("ram_addr", "addr_st", "Endereço de byte do acesso à RAM."),
+    ("ram_wdata", "word_st", "Dado a escrever na RAM."),
     ("ram_byteena", "std_logic_vector(3 downto 0)", "Bytes da escrita."),
-    ("ram_rdata", "word_t", "Dado lido da RAM."),
+    ("ram_rdata", "word_st", "Dado lido da RAM."),
     ("ram_we_gated", "std_logic", "Escrita efetiva na RAM."),
     ("ram_re_gated", "std_logic", "Leitura efetiva na RAM."),
 )
@@ -267,7 +267,7 @@ def _soc_ports(top: AsicTop) -> list[str]:
 
 
 _MEMORIES = """\
-\tu_boot_memory : entity work.boot_memory
+\tinst_boot_memory : entity work.boot_memory
 \t\tgeneric map (size_bytes => BOOT_MEMORY_SIZE_BYTES)
 \t\tport map (
 \t\t\ti_address => if_addr(log2_exact(BOOT_MEMORY_SIZE_BYTES) - 3 downto 0),
@@ -279,7 +279,7 @@ _MEMORIES = """\
 \t\t);
 
 \t-- A FLASH é uma ROM de máscara: a porta de escrita fica desligada.
-\tu_flash : entity work.flash
+\tinst_flash : entity work.flash
 \t\tgeneric map (size_bytes => FLASH_STORAGE_BYTES)
 \t\tport map (
 \t\t\ti_clk_a     => i_clk_fetch,
@@ -297,7 +297,7 @@ _MEMORIES = """\
 \tram_we_gated <= ram_wren and ram_en;
 \tram_re_gated <= ram_rden and ram_en;
 
-\tu_ram : entity work.ram
+\tinst_ram : entity work.ram
 \t\tgeneric map (
 \t\t\tsize_bytes => RAM_STORAGE_BYTES,
 \t\t\tword_count => RAM_STORAGE_BYTES / 4
@@ -324,7 +324,7 @@ _RESET = """\
 \t\t\trst_sr <= rst_sr(0) & '0';
 \t\tend if;
 
-\tend process p_reset;
+\tend process proc_reset;
 
 \tsoc_rst <= rst_sr(1);
 """
@@ -356,8 +356,8 @@ def _memories(top: AsicTop) -> str:
             f"to_unsigned({shift} mod (FLASH_STORAGE_BYTES / 4), "
             "log2_exact(FLASH_STORAGE_BYTES) - 2))"
         )
-        head, flash = text.split("u_flash :")
-        text = f"{head}u_flash :{flash.replace(index, moved)}"
+        head, flash = text.split("inst_flash :")
+        text = f"{head}inst_flash :{flash.replace(index, moved)}"
     return text
 
 
@@ -402,8 +402,8 @@ def render_asic_top(top: AsicTop) -> str:
         "use ieee.std_logic_1164.all;",
         "use ieee.numeric_std.all;",
         "use work.config_pkg.ADDR_BITS;",
-        "use work.config_pkg.addr_t;",
-        "use work.config_pkg.word_t;",
+        "use work.config_pkg.addr_st;",
+        "use work.config_pkg.word_st;",
         "use work.utils_pkg.all;",
         f"use work.{top.package}.all;",
         "",
@@ -415,7 +415,7 @@ def render_asic_top(top: AsicTop) -> str:
         "begin",
         "",
         _RESET,
-        "\tu_soc : entity work.soc",
+        "\tinst_soc : entity work.soc",
         f"\t\tgeneric map (\n{generics}\n\t\t)",
         f"\t\tport map (\n{ports}\n\t\t);",
         "",

@@ -65,7 +65,7 @@ def test_mii_asks_for_no_clock() -> None:
 def test_the_top_instantiates_the_rgmii_mac(tmp_path: Path) -> None:
     """The entity, its generics, the pins and the two PLL clocks."""
     text = _text(_generated(tmp_path), "_top.vhd")
-    check_in("u_eth0 : entity work.eth_rgmii_mac", text)
+    check_in("inst_eth0 : entity work.eth_rgmii_mac", text)
     check_in("clk_freq_hz => 50000000", text)
     check_in("shifted_txc => true", text)
     check_in("i_tx_clk => clk_eth_tx, i_tx_clk_dly => clk_eth_tx_dly", text)
