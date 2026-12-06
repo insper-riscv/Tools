@@ -2,7 +2,7 @@
 
 Composes every other real-hardware module into a full test-suite run. The real-hardware counterpart to [`sim_runner`](sim_runner.md), which drives the same kind of run against cocotb/GHDL simulation instead of a physical board.
 
-## Running a suite
+## 1. Running a suite
 
 Before the first test, `run` compiles the project with its image and programs the board.
 
@@ -29,28 +29,28 @@ A test whose `tohost` never changes, or whose write the core does not serve (a s
 2. **Reprogram from the existing `.sof`**: cheap (~10s), safe only if the VHDL source hasn't changed since that `.sof` was built (see [`quartus_program`](quartus_program.md)'s `program_only`).
 3. **Full recompile + reprogram**: the slow path, only attempted if tier 2 failed specifically because the `.sof` doesn't exist yet, not because the board was simply unreachable. A full recompile produces the same bitstream tier 2 already tried, so retrying it when the board itself is the problem wastes minutes without recovering anything.
 
-## When no automated retry can help
+## 2. When no automated retry can help
 
 A failure whose own error text matches a known hardware/cable signature (e.g. `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) skips the remaining tiers: none of them can fix a JTAG chain that's physically down, and grinding through recompiles at ~4-5 minutes each has been observed to recover nothing in this situation.
 
 By default the suite stops and the command exits with status 2, leaving `<build_dir>/real/run_progress.json`; repeating the same command resumes from the failed test. With `--wait-for-hardware` the command polls the JTAG chain every few seconds (see [`jtag`](jtag.md)) and resumes by itself when it comes back, for example after someone power-cycles the board. It is for an interactive session; CI keeps the default. A failed test in a completed suite exits with status 1.
 
-## Configuration
+## 3. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
 | `quartus.program_wait_seconds` | How long to wait after a full reconfigure (fallback path only) before reading `tohost` (default `15`). |
 | `quartus.default_timeout_s` | Default per-test timeout if a test doesn't set its own `RV32_TIMEOUT_S` header (default `15`; see [`compiler`](compiler.md)). |
 
-## Prerequisites
+## 4. Prerequisites
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG.
 
-## Tests
+## 5. Tests
 
 No automated test in this repository. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
 
-## Usage
+## 6. Usage
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml run

@@ -2,7 +2,7 @@
 
 Identifies the live JTAG connection and runs this package's bundled `.tcl` scripts against it. The shared plumbing every other JTAG-touching module ([`mem_edit`](mem_edit.md), [`rom_writer`](rom_writer.md), [`ram_zero`](ram_zero.md), [`ram_dump`](ram_dump.md), [`htif`](htif.md), [`quartus_program`](quartus_program.md)) builds on.
 
-## Identifying a connection: `JtagLink`
+## 1. Identifying a connection: `JtagLink`
 
 The fields of a JTAG connection behave differently over time:
 
@@ -12,15 +12,15 @@ The fields of a JTAG connection behave differently over time:
 | `device_name` | The target chip's JTAG identity string | Stable across reboots; comes from a project's own config (`quartus.jtag_device`). |
 | `sdram_instance` | The index of the Virtual JTAG instance of the SDRAM debug port | Fixed in the top of the platform (`sld_instance_index`); comes from the config (`quartus.sdram_debug_instance`) and reaches the `sdram_dbg.tcl` script through the environment variable `RV32_SDRAM_DEBUG_INSTANCE`. |
 
-## Reading `jtagconfig`
+## 2. Reading `jtagconfig`
 
 `read_cables()` runs `jtagconfig` once and returns every cable, each with its name, the devices of the chain (position, IDCODE and name) and the error that `jtagconfig` printed in place of the chain. `parse_jtagconfig()` does the same reading over a text, and the tests use it with fixtures. `same_idcode()` compares two IDCODEs without the 4 version bits. No other module or repository reads `jtagconfig`; the [`board`](board.md) module and the Tests runner start from this reading.
 
-## Chain health
+## 3. Chain health
 
 `jtag_chain_healthy()` runs `jtagconfig` and returns `False` if its output contains "chain broken" (case-insensitive) or if `jtagconfig` itself fails to run at all (cable unplugged, driver issue); `True` otherwise. Meant to be polled in a loop, e.g. while waiting for someone to physically power-cycle a wedged board (see [`orchestrator`](orchestrator.md)).
 
-## Configuration
+## 4. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
@@ -29,15 +29,15 @@ The fields of a JTAG connection behave differently over time:
 | `quartus.boards` | List of boards that `auto` may take. |
 | `quartus.sdram_debug_instance` | The index of the Virtual JTAG instance of the SDRAM debug port. The default is 0; a platform that also has the FLASH loader gives the debug port another index. |
 
-## Prerequisites
+## 5. Prerequisites
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG.
 
-## Tests
+## 6. Tests
 
 The reading of `jtagconfig` and the cable choice are tested with fixtures in `tests/test_jtag_link.py` and `tests/test_board_*.py`. Access to the cable itself has no automated test here; a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
 
-## Usage
+## 7. Usage
 
 Not its own CLI subcommand: every other JTAG-touching module takes a `JtagLink` as an argument rather than constructing one itself, and calls `jtag.run`/`jtag.run_tcl` to actually invoke a `.tcl` script against it.
 

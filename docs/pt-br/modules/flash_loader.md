@@ -4,7 +4,7 @@ Grava e lê a FLASH interna de uma só cópia pelo carregador JTAG dela: o equiv
 
 Um endereço de palavra conta palavras de 32 bits a partir do início do IP da FLASH. O [`rom_writer`](rom_writer.md) escolhe entre este módulo e o `mem_edit` pela chave `quartus.rom_write_method`.
 
-## Funções
+## 1. Funções
 
 | Função | Faz |
 | :--- | :--- |
@@ -16,17 +16,17 @@ Um endereço de palavra conta palavras de 32 bits a partir do início do IP da F
 
 $$\text{soma} = \sum_{i} \left( \text{palavra}_i + \text{endereço}_i \right) \bmod 2^{32}$$
 
-## Configuração
+## 2. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
 | `quartus.rom_write_method` | `jtag_loader` faz do `rom_writer` um chamador deste módulo; o padrão, `mem_edit`, usa o In-System Memory Content Editor |
 
-## Pré-requisitos
+## 3. Pré-requisitos
 
 - Quartus Prime Lite no `PATH` (`quartus_stp`) e uma placa com USB-Blaster cujo projeto tenha o carregador da FLASH (a plataforma `internal-mem` do Insper-RISC-V).
 
-## Testes
+## 4. Testes
 
 `tests/test_flash_loader.py` roda o módulo contra um substituto do script. Na placa, a suíte de hardware da plataforma `internal-mem` passa por ele.
 

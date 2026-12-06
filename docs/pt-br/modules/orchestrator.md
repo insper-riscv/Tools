@@ -2,7 +2,7 @@
 
 Compõe todos os outros módulos de hardware real numa rodada completa de testes. É a contraparte em hardware real do [`sim_runner`](sim_runner.md), que dirige o mesmo tipo de execução contra a simulação cocotb/GHDL em vez de uma placa física.
 
-## Rodando uma suíte
+## 1. Rodando uma suíte
 
 Antes do primeiro teste o `run` compila o projeto com a imagem dele e programa a placa.
 
@@ -29,28 +29,28 @@ Um teste cujo `tohost` nunca muda, ou cuja gravação o núcleo não atende (um 
 2. **Reprogramar a partir do `.sof` existente**: barato (~10s), seguro só se o fonte VHDL não mudou desde que esse `.sof` foi gerado (veja o `program_only` do [`quartus_program`](quartus_program.md)).
 3. **Recompilação completa + reprogramação**: o caminho lento, só tentado se o nível 2 falhou especificamente porque o `.sof` ainda não existe, e não porque a placa simplesmente estava inacessível. Uma recompilação completa gera o mesmo bitstream que o nível 2 já tentou, então repeti-la quando o problema é a própria placa gasta minutos sem recuperar nada.
 
-## Quando nenhuma nova tentativa automática ajuda
+## 2. Quando nenhuma nova tentativa automática ajuda
 
 Uma falha cujo próprio texto de erro combina com uma assinatura conhecida de hardware/cabo (por exemplo `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) pula os níveis restantes: nenhum deles conserta uma chain JTAG fisicamente caída, e passar por recompilações de ~4-5 minutos cada, nessa situação, já se observou não recuperar nada.
 
 Por padrão a suíte para e o comando sai com status 2, deixando `<build_dir>/real/run_progress.json`; repetir o mesmo comando retoma do teste que falhou. Com `--wait-for-hardware` o comando consulta a chain JTAG a cada poucos segundos (ver [`jtag`](jtag.md)) e retoma sozinho quando ela volta, por exemplo depois de alguém desligar e ligar a placa. É para uma sessão interativa; no CI fica o padrão. Um teste reprovado numa suíte completa sai com status 1.
 
-## Configuração
+## 3. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
 | `quartus.program_wait_seconds` | Quanto esperar após uma reconfiguração completa (só no caminho de fallback) antes de ler o `tohost` (padrão `15`). |
 | `quartus.default_timeout_s` | Timeout padrão por teste se o teste não define o próprio cabeçalho `RV32_TIMEOUT_S` (padrão `15`; veja [`compiler`](compiler.md)). |
 
-## Pré-requisitos
+## 4. Pré-requisitos
 
 - O Quartus Prime Lite no `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), instalado como no `QUARTUS_INSTALL.md` do Infra, e uma placa com um USB-Blaster conectado por JTAG.
 
-## Testes
+## 5. Testes
 
 Não há teste automatizado neste repositório. Um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde este módulo é exercitado.
 
-## Uso
+## 6. Uso
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml run

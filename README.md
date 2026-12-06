@@ -10,7 +10,7 @@ O pacote tem um módulo por responsabilidade, cada um com o seu `__config__.py` 
 
 Ele foi projetado para rodar em uma workstation com todas as ferramentas instaladas, ou dentro das imagens Docker de CI do repositório [Infra](https://github.com/insper-riscv/Infra).
 
-## Módulos
+## 1. Módulos
 
 | Módulo               | Responsabilidade                                            | Doc |
 |----------------------|--------------------------------------------------------------|-----|
@@ -80,7 +80,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `board_generate` | Compõe os geradores no projeto Quartus de uma plataforma numa placa (`riscv-tools board generate`) | [docs/modules/board_generate.md](docs/pt-br/modules/board_generate.md) |
 | `board_equivalence` | Compara o projeto gerado com os arquivos escritos à mão: pinos, restrições, PLL, fontes e atribuições | [docs/modules/board_equivalence.md](docs/pt-br/modules/board_equivalence.md) |
 
-## Docs
+## 2. Docs
 
 - [AUTHORS.md](AUTHORS.md): autores com commits no repositório, com nome e conta do GitHub.
 - [CONTRIBUTING.md](CONTRIBUTING.md): regras obrigatórias de contribuição e verificação antes de abrir Pull Request.
@@ -92,7 +92,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 - [Criando um workflow do GitHub Actions por tarefa](docs/pt-br/github-actions.md)
 - [Adicionando uma placa nova](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/guide/adicionar-placa.md), guia do Insper-RISC-V que usa os comandos `check-boards`, `check-memory-map`, `board`, `program` e `calibrate`
 
-## Uso
+## 3. Uso
 
 ```bash
 uv sync
@@ -118,7 +118,7 @@ Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `gene
 uv run riscv-tools vhdl-sort src/**/*.vhd
 ```
 
-## Desenvolvimento
+## 4. Desenvolvimento
 
 ```bash
 uv sync --group dev
@@ -133,7 +133,7 @@ testes que o cobrem. Os testes verificam o tooling deste pacote; o processador
 `tests/test_static_analysis.py` roda `ruff`, `pyright` e `deptry` sobre o
 pacote inteiro, por isso não pertence a nenhum módulo em particular.
 
-### Rodando os testes no Docker
+### 4.1. Rodando os testes no Docker
 
 O `Dockerfile` parte da imagem `ci-elf` que o
 [insper-riscv/Infra](https://github.com/insper-riscv/Infra) publica

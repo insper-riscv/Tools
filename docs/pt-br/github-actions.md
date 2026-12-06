@@ -37,7 +37,7 @@ O `submodules: recursive` traz os submódulos do projeto, como o Insper-RISC-V e
 
 ## 2. Testes só de simulação
 
-O mais barato de rodar: sem hardware e sem runner self-hosted. O `sim` dirige o cocotb/GHDL contra o `.hex` de cada teste, consultando a mesma convenção de `tohost` do hardware real (veja [configuration.md](configuration.md#sim) para as chaves de `sim:`). O seu projeto ainda fornece o próprio `sim.test_module`, o teste cocotb que conhece os nomes reais dos sinais VHDL do projeto sob teste.
+O mais barato de rodar: sem hardware e sem runner self-hosted. O `sim` dirige o cocotb/GHDL contra o `.hex` de cada teste, consultando a mesma convenção de `tohost` do hardware real (veja [configuration.md](configuration.md#28-sim) para as chaves de `sim:`). O seu projeto ainda fornece o próprio `sim.test_module`, o teste cocotb que conhece os nomes reais dos sinais VHDL do projeto sob teste.
 
 ```yaml
 name: sim

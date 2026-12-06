@@ -10,7 +10,7 @@ The package has one module per responsibility, each with its own `__config__.py`
 
 It is designed to run on a workstation with all the tools installed, or inside the CI Docker images of the [Infra](https://github.com/insper-riscv/Infra) repository.
 
-## Modules
+## 1. Modules
 
 | Module              | Responsibility                                              | Doc |
 |----------------------|--------------------------------------------------------------|-----|
@@ -80,7 +80,7 @@ It is designed to run on a workstation with all the tools installed, or inside t
 | `board_generate` | Composes the generators into the Quartus project of a platform on a board (`riscv-tools board generate`) | [docs/modules/board_generate.md](docs/en/modules/board_generate.md) |
 | `board_equivalence` | Compares the generated project with the hand-written files: pins, constraints, PLL, sources and assignments | [docs/modules/board_equivalence.md](docs/en/modules/board_equivalence.md) |
 
-## Docs
+## 2. Docs
 
 - [AUTHORS.en.md](AUTHORS.en.md): authors with commits in the repository, with name and GitHub account.
 - [CONTRIBUTING.en.md](CONTRIBUTING.en.md): mandatory contribution rules and verification before opening a Pull Request.
@@ -92,7 +92,7 @@ It is designed to run on a workstation with all the tools installed, or inside t
 - [Creating a GitHub Actions workflow per task](docs/en/github-actions.md)
 - [Adding a new board](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/guide/adicionar-placa.md), an Insper-RISC-V guide (in Portuguese) that uses the commands `check-boards`, `check-memory-map`, `board`, `program` and `calibrate`
 
-## Usage
+## 3. Usage
 
 ```bash
 uv sync
@@ -118,7 +118,7 @@ See `riscv-tools --help` for the full subcommand list (`compile`, `generate-head
 uv run riscv-tools vhdl-sort src/**/*.vhd
 ```
 
-## Development
+## 4. Development
 
 ```bash
 uv sync --group dev
@@ -133,7 +133,7 @@ consuming project's suites.
 `tests/test_static_analysis.py` runs `ruff`, `pyright` and `deptry` over the whole
 package, so it belongs to no single module.
 
-### Running the tests in Docker
+### 4.1. Running the tests in Docker
 
 The `Dockerfile` starts from the `ci-elf` image that
 [insper-riscv/Infra](https://github.com/insper-riscv/Infra) publishes

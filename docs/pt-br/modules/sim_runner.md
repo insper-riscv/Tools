@@ -12,7 +12,7 @@ vazia são erros.
 Um valor de filtro explicitamente vazio também é erro, impedindo que uma
 variável vazia de CI transforme `--only` numa execução da suíte inteira.
 
-## Configuração
+## 1. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
@@ -32,7 +32,7 @@ variável vazia de CI transforme `--only` numa execução da suíte inteira.
 
 As quatro últimas usam modelos: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` e `{boot_memory_mif_path}` são substituídos por teste (veja [configuration.md](../configuration.md)).
 
-## Simulando com as memórias do hardware
+## 2. Simulando com as memórias do hardware
 
 Por padrão a simulação carrega imagens `.hex` em modelos de memória feitos de arrays VHDL simples. Um projeto cujo topo de hardware instancia a IP de memória do fornecedor (o `altsyncram` do Quartus) pode ser simulado com essa IP, para que as memórias simuladas se comportem como as da FPGA. As peças são todas configuração:
 
@@ -45,16 +45,16 @@ O clock e o PLL não fazem parte disso: o modelo de simulação de um PLL em ger
 
 A chave `extends:` da configuração do projeto permite que isso seja um segundo arquivo curto ao lado do padrão, e o `--config` escolhe qual usar.
 
-## Memória da simulação
+## 3. Memória da simulação
 
 As memórias simuladas são vetores de sinais, que o GHDL aloca na pilha. Antes de simular, o runner sobe o limite de pilha do processo até o máximo permitido pelo sistema.
 
-## Pré-requisitos
+## 4. Pré-requisitos
 
 - O GHDL no `PATH`.
 - Com `sim.libraries`: as fontes da biblioteca de simulação do fornecedor.
 
-## Testes
+## 5. Testes
 
 Os testes são pulados quando o GHDL não está disponível.
 
@@ -77,7 +77,7 @@ Os testes são pulados quando o GHDL não está disponível.
 | `tests/test_sim_memories.py` | O limite de pilha sobe até o máximo. |
 | `tests/test_config_extends.py` | O `extends:` mescla por cima da base, substitui listas, é relativo ao arquivo que o declara, rejeita um laço e deixa uma configuração sem ele inalterada. |
 
-## Uso
+## 6. Uso
 
 ```bash
 uv sync

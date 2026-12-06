@@ -1,6 +1,6 @@
 # Creating a RISC-V test in C
 
-## Where it goes
+## 1. Where it goes
 
 Create a folder under the consuming project's `paths.c_dir` (typically `c/`), named for what the test does, containing a `src.c`:
 
@@ -12,15 +12,15 @@ c/
 
 `riscv-tools compile` picks up every `<c_dir>/<name>/src.c` folder automatically (or `src.cc`/`src.cpp`, with `toolchain.cxx`): the folder name becomes the test's name in the manifest. A folder with a `.off` file is skipped, and its content is printed as the reason.
 
-## Header comments
+## 2. Header comments
 
 Three optional `//` comments at the top of `src.c` configure how [`compiler`](modules/compiler.md) builds and runs the test:
 
 | Header | Meaning |
 | :--- | :--- |
 | `RV32_EXT: M` | Extensions added to the implicit `rv32i` base, comma-separated, in any order (`M,A` and `A,M` become `rv32ima`). `Z*` ones are appended with `_` (`M,Zicsr` becomes `rv32im_zicsr`). |
-| `RV32_TEST_KIND: unit` | Default if omitted. Checked via `tohost` (PASS or FAIL) only. Builds for both real hardware and sim. See [`unit` vs `memory` tests](#unit-vs-memory-tests) below. |
-| `RV32_TEST_KIND: memory` | A `unit` test, expanded: also gets a `results` global checked against golden.json after `tohost` reads PASS. See [`unit` vs `memory` tests](#unit-vs-memory-tests) below. |
+| `RV32_TEST_KIND: unit` | Default if omitted. Checked via `tohost` (PASS or FAIL) only. Builds for both real hardware and sim. See [`unit` vs `memory` tests](#4-unit-vs-memory-tests) below. |
+| `RV32_TEST_KIND: memory` | A `unit` test, expanded: also gets a `results` global checked against golden.json after `tohost` reads PASS. See [`unit` vs `memory` tests](#4-unit-vs-memory-tests) below. |
 | `RV32_TIMEOUT_S: 5` | In `run` and `spike-run`: how long to wait for this test's `tohost` (in `run`, before recovery). Defaults to `quartus.default_timeout_s` in `run` and `emulator.timeout_s` in `spike-run`. Keep simple unit tests low; give slower/memory tests more. |
 
 ```c
@@ -29,7 +29,7 @@ Three optional `//` comments at the top of `src.c` configure how [`compiler`](mo
 // RV32_TIMEOUT_S: 5
 ```
 
-## Writing the test
+## 3. Writing the test
 
 ```c
 // c/example-mem/src.c
@@ -61,7 +61,7 @@ Writes to `<paths.include_dir>/rv32_test.h` by default (`--out` to override). `r
 
 Avoid `(volatile unsigned int *)0x0`: GCC treats a literal null pointer as undefined behavior and may optimize the whole access away regardless of `volatile`. Pick a nonzero address for anything at the start of RAM/ROM.
 
-## `unit` vs `memory` tests
+## 4. `unit` vs `memory` tests
 
 `memory` is `unit`, expanded, not a separate, unrelated kind: take any working `unit` test, add a `results` global it writes its answer into, change the header comment to `memory`, and it's now a `memory` test. Nothing about its `RV32_PASS()`/`RV32_FAIL()` logic changes.
 
@@ -92,7 +92,7 @@ Avoid `(volatile unsigned int *)0x0`: GCC treats a literal null pointer as undef
 
   Both `compile --emit mif` (real) and `--emit hex` (sim) build and fully verify a `memory` test now: the golden compare against Spike runs the same way for both, so a wrong computed value is caught on the fast per-push GHDL suite, not just once run for real.
 
-## Building, inspecting, running
+## 5. Building, inspecting, running
 
 ```bash
 uv run riscv-tools --config <project>/config.yaml compile --emit mif   # real/FPGA, every test

@@ -2,7 +2,7 @@
 
 Lista todos os perfis válidos de um core a partir de uma especificação. Um perfil é um conjunto de extensões opcionais sobre a ISA base, e escrever a lista à mão deixa passar uma combinação impossível: M junto com Zmmul, ou um contador de desempenho (Zihpm) sem os CSRs (Zicsr). A especificação declara as extensões e as regras entre elas, e este módulo gera as combinações que obedecem a todas.
 
-## Especificação
+## 1. Especificação
 
 Sem seção no `config.yaml`: um arquivo YAML é passado com `--spec`. Dois formatos declaram os mesmos perfis. O formato com letra dá à base nenhuma letra e declara I e E como extensões.
 
@@ -47,7 +47,7 @@ As letras do nome seguem a ordem das extensões. Cada base se combina com todos 
 
 Uma extensão sem `base_letter` nem `absent_token` acrescenta `_<nome em minúsculas>` ao nome do perfil. Uma regra que cita uma extensão que não está na lista, um nome repetido ou uma extensão sem `generic` nem `base_letter` falha ao ler a especificação. Um nome que as regras excluem, como `rv32` quando `requires_any` exige I ou E, não é um perfil.
 
-## Uso
+## 2. Uso
 
 ```bash
 uv run riscv-tools profiles --spec profiles/matrix.yaml                    # um nome por linha
@@ -57,7 +57,7 @@ uv run riscv-tools profiles --spec profiles/matrix.yaml --format json      # nom
 
 Dentro de cada base, os perfis saem ordenados pelo número de extensões e, em empate, pela ordem delas na especificação.
 
-## Testes
+## 3. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |

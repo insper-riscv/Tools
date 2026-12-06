@@ -2,7 +2,7 @@
 
 Confere que todo caminho de arquivo que a configuração de um projeto referencia existe. Mover um arquivo VHDL entre repositórios quebra toda lista que o cita: a lista de fontes da simulação, o `tests.json` dos testes, as linhas `VHDL_FILE` do projeto Quartus. Cada uma só quebra quando algo a executa. Este módulo lê essas listas e falha quando um caminho listado não existe, então uma mudança é conferida antes de qualquer build.
 
-## Configuração
+## 1. Configuração
 
 Sem seção no `config.yaml`: um manifesto lista as referências, passado com `--manifest`.
 
@@ -23,7 +23,7 @@ references:
 - Um valor com variável de ambiente (`$QUARTUS_ROOTDIR/...`) é ignorado: depende da máquina.
 - Uma referência que não produz nenhum caminho falha, então uma lista renomeada ou reformatada é notada; `optional: true` a permite.
 
-## Testes
+## 2. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
@@ -37,7 +37,7 @@ references:
 | `tests/test_path_check.py::test_check_reports_an_unreadable_file_and_a_bad_entry` | Um arquivo ausente e uma entrada malformada são reportados. |
 | `tests/test_path_check.py::test_cmd_check_paths_exit_status` | O comando imprime OK, ou sai com 1 listando os problemas. |
 
-## Uso
+## 3. Uso
 
 ```bash
 uv run riscv-tools --root <projeto> check-paths --manifest paths.yaml

@@ -17,7 +17,7 @@ Uma memória de dados em lógica (`memory.ram_storage` com `lut`, que vem de `st
 
 Uma RAM de 64 MB não cabe num dump inteiro por JTAG, e o golden só confere poucas palavras. Para a SDRAM, o `ram_dump` salva um `.mif` esparso com só as palavras que o golden nomeia (`mem_validator.golden_word_offsets`), que o `mem_validator` lê como qualquer outro dump. `riscv-tools dump-ram --start-word N --words M` faz o mesmo à mão.
 
-## Testes
+## 1. Testes
 
 `tests/test_sdram_debug.py` e `tests/test_flash_load.py` (o `SdramDebugRam` com a janela da RAM) e `tests/test_sram_memories.py` (as memórias por partes).
 

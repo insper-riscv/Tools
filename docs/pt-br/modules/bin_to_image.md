@@ -2,7 +2,7 @@
 
 Converte um `.bin` plano já compilado em formatos que o hardware ou a simulação conseguem carregar.
 
-## O que produz
+## 1. O que produz
 
 | Formato | Função | Usado por |
 | :--- | :--- | :--- |
@@ -11,11 +11,11 @@ Converte um `.bin` plano já compilado em formatos que o hardware ou a simulaç�
 
 Os dois completam o binário com palavras zero até uma profundidade de palavras fixa (o tamanho de memória do projeto), então um programa menor que a memória de destino ainda produz uma imagem com a profundidade completa.
 
-## Configuração
+## 2. Configuração
 
 Nenhuma: recebe o caminho do binário, o caminho de saída e a profundidade em palavras como argumentos diretos de quem o chama; não tem seção própria no `config.yaml`.
 
-## Testes
+## 3. Testes
 
 Não há teste dedicado. Ele é exercitado pelo `compile`:
 
@@ -24,7 +24,7 @@ Não há teste dedicado. Ele é exercitado pelo `compile`:
 | `tests/test_cli_compile.py::test_cmd_compile_mif_builds_every_kind` | O `.mif` de cada teste é escrito a partir do binário compilado. |
 | `tests/test_cli_compile.py::test_cmd_compile_hex_builds_every_kind` | O `.hex` de cada teste é escrito a partir do binário compilado. |
 
-## Uso
+## 4. Uso
 
 Não é um subcomando próprio da CLI: é chamado internamente por `compile --emit mif` e `compile --emit hex` (veja o [README](../../../README.md#uso) principal) logo depois de o [`compiler`](compiler.md) produzir o `.bin`.
 
