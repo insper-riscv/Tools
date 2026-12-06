@@ -120,7 +120,9 @@ def _io(board: Board) -> dict[str, Any]:
     }
 
 
-def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
+def _board(
+    catalog: Catalog, board: Board, storages: list[str]
+) -> dict[str, Any]:
     """Describe what the catalog says of a board."""
     resources = board.resources
     video = board.video
@@ -144,7 +146,7 @@ def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
         },
         "io": _io(board),
         "memories": _memories(board, catalog),
-        "memory_support": memory_support.of_board(board),
+        "memory_support": memory_support.of_board(board, storages),
         "video": None
         if video is None
         else {
@@ -192,7 +194,10 @@ def _pins(catalog: Catalog, board: Board) -> dict[str, Any]:
 
 
 def _boards(
-    workspace: Path, target: Target, detailed: str | None
+    workspace: Path,
+    target: Target,
+    detailed: str | None,
+    storages: list[str],
 ) -> tuple[list[dict[str, Any]], list[Problem]]:
     """Describe every board of the catalog."""
     catalog = Catalog.for_root(workspace)
@@ -200,7 +205,7 @@ def _boards(
     problems: list[Problem] = []
     for name in catalog.board_names():
         board = catalog.load_board(name)
-        entry = _board(catalog, board)
+        entry = _board(catalog, board, storages)
         entry["peripherals"] = _offers(board, target)
         try:
             memories = load_board_defaults(workspace, name)
@@ -353,15 +358,18 @@ def _targets(workspace: Path) -> list[dict[str, Any]]:
 
 
 def _storages(workspace: Path) -> list[str]:
-    """List where a base can keep an emulated memory.
+    """List where a base can keep an emulated or on-chip memory.
 
-    `lut` needs a `Memory` that provides the memory in logic.
+    `lut` needs a `Memory` that provides the memory in logic and the
+    FLASH in logic.
     """
     try:
         found = sources.workspace(workspace).get("Memory")
     except sources.SourcesError:
         return ["block"]
-    has_lut = found is not None and "lut_ram" in found[1].components
+    has_lut = found is not None and {"lut_ram", "lut_flash"} <= set(
+        found[1].components
+    )
     return list(STORAGES) if has_lut else ["block"]
 
 
@@ -383,7 +391,8 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
         The fields of the contract.
     """
     target = load_target(workspace, "fpga")
-    boards, problems = _boards(workspace, target, board)
+    storages = _storages(workspace)
+    boards, problems = _boards(workspace, target, board, storages)
     return Reply(
         {
             "source": {
@@ -396,7 +405,9 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
             "features": list(FEATURES),
             "targets": _targets(workspace),
             "limits": {
-                "emulated_storage": _storages(workspace),
+                "emulated_storage": storages,
+                "onchip_storage": storages,
+                "boot_storage": storages,
                 "rom_multiple_bytes": _ROM_MULTIPLE,
                 "ram_multiple_bytes": project_spec.SECTOR_BYTES,
                 "name_pattern": f"^{SLUG_PATTERN}$",

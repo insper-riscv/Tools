@@ -445,13 +445,43 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
     check_equal(data["source"]["kind"], "workspace")
     check_equal(data["limits"]["emulated_storage"], ["block"])
+    check_equal(data["limits"]["onchip_storage"], ["block"])
+    check_equal(data["limits"]["boot_storage"], ["block"])
+    support = board["memory_support"]
+    check_equal(support["boot"], {"storage": ["block"]})
+    check_equal(support["logic"], None)
+    check_equal(data["limits"]["onchip_first_with_bus"], True)
+
+
+def test_describe_offers_the_memory_in_logic_with_both_components(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    """`lut` só aparece com a memória em lógica e a FLASH em lógica."""
+    root = workspace_of(tmp_path)
     paths = root / "Memory/paths.yaml"
     lut = "  lut_ram:\n    requires: []\n    sources: [lut_ram.vhd]\n"
+    flash = "  lut_flash:\n    requires: [lut_ram]\n    sources: [lf.vhd]\n"
     paths.write_text(paths.read_text() + lut)
     write(root / "Memory/lut_ram.vhd", "entity lut_ram is end;\n")
     _, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
-    check_equal(found["data"]["limits"]["emulated_storage"], ["block", "lut"])
-    check_equal(data["limits"]["onchip_first_with_bus"], True)
+    check_equal(found["data"]["limits"]["emulated_storage"], ["block"])
+    paths.write_text(paths.read_text() + flash)
+    write(root / "Memory/lf.vhd", "entity lut_flash is end;\n")
+    _, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
+    both = ["block", "lut"]
+    limits = found["data"]["limits"]
+    for key in ("emulated_storage", "onchip_storage", "boot_storage"):
+        check_equal(limits[key], both)
+    support = found["data"]["boards"][0]["memory_support"]
+    check_equal(support["boot"], {"storage": both})
+    types = {t["type"]: t["storage"] for t in support["data"]["types"]}
+    check_equal(types["onchip"], both)
+    check_equal(types["emulated"], both)
+    check_equal(types["sdram"], ["block"])
+    check_equal(support["logic"]["mlab"], True)
+    check_equal(support["logic"]["data_host_access"], False)
 
 
 def test_a_failure_is_a_document_too(

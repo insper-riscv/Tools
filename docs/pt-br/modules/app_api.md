@@ -30,7 +30,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
 
-Em `describe`, `limits.emulated_storage` lista onde a base guarda uma memória `emulated`: `block`, e também `lut` quando o Memory dela traz a memória em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
+Em `describe`, `limits.emulated_storage`, `limits.onchip_storage` e `limits.boot_storage` listam onde a base guarda uma memória `emulated`, uma `onchip` e a BOOT_MEMORY: `block`, e também `lut` quando o Memory dela traz a memória em lógica e a FLASH em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
 
 O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 9.6.1).
 
@@ -120,12 +120,14 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | `features` | O que há além do contrato inicial; `project.migrate` é o comando `project migrate` ([migrate.md](migrate.md)) |
 | `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` ([memory_map.md](memory_map.md), seção 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, ou `["block", "lut"]` quando o Memory da base traz a memória em lógica |
+| `limits.onchip_storage` | O mesmo para a memória `onchip`, de instruções ou de dados, dentro do núcleo |
+| `limits.boot_storage` | O mesmo para a BOOT_MEMORY (`memory.boot.storage`) |
 | `limits.onchip_first_with_bus` | Verdadeiro quando a primeira memória de instruções pode ser `onchip` com as seguintes no barramento |
 | `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |
 
 ### 5.2. `memory_support`
 
-Cada placa traz `memory_support`, com `instructions`, `data` e `shared_chips` (os chips que os dois lados dividem, cada um com o seu `offset`). Cada lado tem `max_memories` (nulo é sem limite fixo) e a lista `types`.
+Cada placa traz `memory_support`, com `instructions`, `data`, `boot`, `logic` e `shared_chips` (os chips que os dois lados dividem, cada um com o seu `offset`). Cada lado tem `max_memories` (nulo é sem limite fixo) e a lista `types`.
 
 | Campo de um tipo | Significado |
 | :--- | :--- |
@@ -138,8 +140,20 @@ Cada placa traz `memory_support`, com `instructions`, `data` e `shared_chips` (o
 | `needs_cache` | Nulo: nenhum tipo exige cache |
 | `loader` | Nas instruções: `any` (gravado em qualquer posição), `first` (só como primeira) ou nulo |
 | `host_access` | Nos dados: `always` |
+| `storage` | Onde o FPGA pode guardar o tipo: `["block"]` nos chips da placa, e `["block", "lut"]` em `emulated` e `onchip` quando `limits.onchip_storage` traz `lut` |
 
-Um segmento `emulated` com `storage: lut` não é alcançado pela JTAG, e os segmentos `onchip` usam `on_bus: false`.
+Um segmento `emulated` ou `onchip` com `storage: lut` não é alcançado pela JTAG nos dados, e os segmentos `onchip` usam `on_bus: false`.
+
+| Campo de `memory_support` | Significado |
+| :--- | :--- |
+| `boot.storage` | Onde a BOOT_MEMORY pode ficar, `["block"]` ou `["block", "lut"]` |
+| `logic` | Nulo sem a memória em lógica na base; senão, o que a placa oferece para ela |
+| `logic.mlab` | A família tem MLAB (Cyclone V): a memória com escrita usa blocos MLAB; sem ele usa registradores |
+| `logic.logic_unit`, `logic.logic_total` | A unidade da lógica da placa (`alm` ou `le`) e o total |
+| `logic.writable_bytes_estimate` | Estimativa dos bytes de memória com escrita que cabem em MLAB; o `fit` decide, e a conta de uma memória está em [fit_estimate](fit_estimate.md) |
+| `logic.first_instructions_loader` | Verdadeiro com MLAB, e então o carregador da JTAG regrava a primeira memória de instruções em lógica; falso sem MLAB, e então são duas ROMs e o programa só muda gerando o bitstream de novo |
+| `logic.rom_from_bitstream` | Verdadeiro: as demais memórias de instruções e a BOOT_MEMORY em lógica só recebem o conteúdo do bitstream |
+| `logic.data_host_access` | Falso: a JTAG não alcança a RAM de dados em lógica, então testes, `tohost`, carga, despejo e zerar pedem `block` |
 
 ---
 
