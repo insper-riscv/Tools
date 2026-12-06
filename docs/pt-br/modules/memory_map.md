@@ -706,13 +706,13 @@ peripherals:
 
 A chave `strict_periph` da plataforma, verdadeira quando ausente, é uma política do interconector. Com ela ligada, um acesso ao que sobra da janela depois do `size` termina com erro, e com `strict_periph: false` esse acesso lê zero e ignora a escrita. Ela sai como `STRICT_PERIPH` no pacote do mapa, e não no `config_pkg`.
 
-Os símbolos dos `checks` de um periférico são `<NOME>.base`, `<NOME>.size`, `<NOME>.window` e `<NOME>.index`. O pacote do mapa ganha, de cada periférico, `<NOME>_BASE` (do tipo `addr_t`) e `<NOME>_INDEX`, e as tabelas abaixo.
+Os símbolos dos `checks` de um periférico são `<NOME>.base`, `<NOME>.size`, `<NOME>.window` e `<NOME>.index`. O pacote do mapa ganha, de cada periférico, `<NOME>_BASE` (do tipo `addr_st`) e `<NOME>_INDEX`, e as tabelas abaixo.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `PERIPH_COUNT` | natural | Quantidade de entradas de `peripherals` |
 | `STRICT_PERIPH` | boolean | A chave `strict_periph` |
-| `periph_addr_array_t` | tipo | `array (natural range <>) of addr_t` |
+| `periph_addr_array_t` | tipo | `array (natural range <>) of addr_st` |
 | `PERIPH_BASES` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | A `base` de cada periférico, indexada por `<NOME>_INDEX` |
 | `PERIPH_MASKS` | `periph_addr_array_t(0 to PERIPH_COUNT - 1)` | A máscara da janela de cada periférico |
 
@@ -910,15 +910,15 @@ O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a parti
 
 | Grupo | Constantes |
 | :--- | :--- |
-| Base e larguras | `IS_64`, `IS_E`, `ADDR_BITS`, `XLEN`, `REG_BITS`, `NUM_REGS` e os subtipos `word_t`, `reg_t`, `addr_t` e `map_addr_t` |
+| Base e larguras | `IS_64`, `IS_E`, `ADDR_BITS`, `XLEN`, `REG_BITS`, `NUM_REGS` e os subtipos `word_st`, `reg_st`, `addr_st` e `map_addr_st` |
 | Sistema de memória | `HAS_ICACHE`, `HAS_DCACHE`, `FLASH_ON_BUS` e `RAM_ON_BUS` |
 | Extensões | Uma `HAS_<EXTENSÃO>` por chave do perfil (`HAS_ZICCLSM` a `HAS_ZIHINTPAUSE`) |
 | Divisão do chip | `FLASH_WINDOW_KIB` e, por região, `<R>_CHIP_OFFSET`, `<R>_CHIP_LOW_BITS`, `<R>_CHIP_ALIGNED` e `<R>_CHIP_HIGH`, só quando a plataforma declara `offset` (seção 7.5) |
-| Memória | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` e `BOOT_MEMORY_END` (de 0 a $2^{\text{BOOT\_MEMORY\_BITS}}$), `FLASH_BASE`, `FLASH_END`, `RAM_BASE` e `RAM_END` no tipo `map_addr_t`, e `I_CACHE_WINDOW_BITS` e `D_CACHE_WINDOW_BITS` |
+| Memória | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` e `BOOT_MEMORY_END` (de 0 a $2^{\text{BOOT\_MEMORY\_BITS}}$), `FLASH_BASE`, `FLASH_END`, `RAM_BASE` e `RAM_END` no tipo `map_addr_st`, e `I_CACHE_WINDOW_BITS` e `D_CACHE_WINDOW_BITS` |
 | Compostas | `HAS_MULTIPLICATION` (`HAS_M or HAS_ZMMUL`), `HAS_ANY_COUNTER` (`HAS_ZICNTR or HAS_ZIHPM`) e `HAS_SSCOF` (`HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS`) |
 | Funções | `isa_string`, o texto da ISA (`rv32im_zicsr_zicntr`), e `check_isa`, que falha na elaboração se uma dependência entre constantes não vale |
 
-O `map_addr_t` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da FLASH), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
+O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da FLASH), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
 
 A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
 
@@ -944,7 +944,7 @@ O `config_pkg` fica ao lado do pacote do mapa. As constantes que os dois trazem 
 | `HAS_<EXTENSÃO>`, `HAS_ICACHE`, `HAS_DCACHE`, `FLASH_ON_BUS`, `RAM_ON_BUS`, `BOOT_MEMORY_BITS`, `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | A mesma |
 | `FLASH_BASE_KIB`, `FLASH_END_KIB`, `RAM_BASE_KIB`, `RAM_END_KIB` | `FLASH_BASE`, `FLASH_END`, `RAM_BASE`, `RAM_END`, em bytes |
 
-Só o pacote do mapa tem `BOOT_MEMORY_SIZE_BYTES`, as `*_STORAGE_BYTES`, `RAM_LAST_PAGE`, os tamanhos das caches, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, `<NOME>_BASE` e `<NOME>_INDEX` de cada periférico e as constantes do CLINT, do PLIC e do clock da SDRAM. Só o `config_pkg` tem a base e as larguras, os tipos, as compostas, as `HAS_` dos periféricos do núcleo e as funções. O pacote do mapa usa `addr_t` e `ADDR_BITS` do `config_pkg`, então o `config_pkg` vem antes dele na ordem de compilação. Um pacote do mapa não escreve um valor em KiB que não cabe num `natural`, nem a última página da RAM acima de 32 bits.
+Só o pacote do mapa tem `BOOT_MEMORY_SIZE_BYTES`, as `*_STORAGE_BYTES`, `RAM_LAST_PAGE`, os tamanhos das caches, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, `<NOME>_BASE` e `<NOME>_INDEX` de cada periférico e as constantes do CLINT, do PLIC e do clock da SDRAM. Só o `config_pkg` tem a base e as larguras, os tipos, as compostas, as `HAS_` dos periféricos do núcleo e as funções. O pacote do mapa usa `addr_st` e `ADDR_BITS` do `config_pkg`, então o `config_pkg` vem antes dele na ordem de compilação. Um pacote do mapa não escreve um valor em KiB que não cabe num `natural`, nem a última página da RAM acima de 32 bits.
 
 Quando a plataforma pede os dois arquivos, o `check-memory-map` lê os dois no disco e falha com `config-pkg` para um arquivo ausente ou para uma constante com valores diferentes nos dois.
 

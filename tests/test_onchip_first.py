@@ -129,7 +129,7 @@ def test_the_config_pkg_has_the_hardware_view(tmp_path: Path) -> None:
     check_in("constant DIRECT_MEMORY_END_KIB : natural := 64;", vhdl)
     check_in("constant BOOT_MEMORY_BITS : natural := 16;", config)
     check_in(
-        'FLASH_BASE : map_addr_t := resize(unsigned\'(x"00010000")', config
+        'FLASH_BASE : map_addr_st := resize(unsigned\'(x"00010000")', config
     )
     check_in("constant FLASH_ON_BUS : boolean := true;", config)
 

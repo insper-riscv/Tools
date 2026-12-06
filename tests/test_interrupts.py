@@ -45,7 +45,7 @@ def test_the_package_has_the_tick_and_the_switch(tmp_path: Path) -> None:
     check_in("constant CLOCK_HZ          : positive := 50000000;", text)
     check_in("constant MTIME_HZ          : positive := 1000000;", text)
     check_in("constant CLINT_TICK_CYCLES : positive := 50;", text)
-    check_in("constant CLINT_BASE : addr_t", text)
+    check_in("constant CLINT_BASE : addr_st", text)
     check_in("constant EXT_IRQ_INDEX : natural := 1;", text)
 
 

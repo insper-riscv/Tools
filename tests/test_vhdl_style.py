@@ -65,7 +65,7 @@ architecture rtl of mux_2x1 is
 begin
 
     -- A palavra component aparece só neste comentário.
-    u_sub : entity work.other
+    inst_sub : entity work.other
         port map (
             i_a => i_d0,
             o_b => o_out
@@ -249,8 +249,10 @@ def test_component_has_no_exception_for_generated_wrappers(
 
 
 def test_component_instance_is_forbidden(tmp_path: Path) -> None:
-    """The instance `u_x : component x` fails as well."""
-    text = GOOD.replace("u_sub : entity work.other", "u_sub : component other")
+    """The instance `inst_x : component x` fails as well."""
+    text = GOOD.replace(
+        "inst_sub : entity work.other", "inst_sub : component other"
+    )
     check_equal(
         _rule_lines(tmp_path, text, "component_900"),
         [_line_of(text, "component other")],
@@ -344,7 +346,7 @@ def test_real_insper_signals_after_the_fix_fail(tmp_path: Path) -> None:
 def test_ports_and_names_come_from_the_vsg_rules(tmp_path: Path) -> None:
     """Prefixes, constants, types and labels use the VSG rules."""
     text = GOOD.replace("i_sel", "sel_i").replace("WIDTH_MAX", "width_max")
-    text = text.replace("state_t", "state").replace("u_sub", "sub")
+    text = text.replace("state_t", "state").replace("inst_sub", "sub")
     problems = _violations(tmp_path, text)
     for rule in ("port_600", "constant_004", "type_600", "instantiation_601"):
         check(_lines_of(problems, rule), rule)
@@ -367,13 +369,13 @@ def test_quartus_megafunction_files_are_listed(tmp_path: Path) -> None:
 
 PROCESS_GOOD = GOOD.replace(
     "end architecture rtl;",
-    "    -- Registrador\n    p_x : process (i_d0) is\n    begin\n"
-    "    end process p_x;\n\nend architecture rtl;",
+    "    -- Registrador\n    proc_x : process (i_d0) is\n    begin\n"
+    "    end process proc_x;\n\nend architecture rtl;",
 )
 
 MEGAFUNCTION = GOOD.replace(
     "library ieee;", "library altera_mf;\nlibrary ieee;"
-).replace("u_sub : entity work.other", "u_sub : component {name}")
+).replace("inst_sub : entity work.other", "inst_sub : component {name}")
 
 
 def _full(tmp_path: Path, text: str) -> list[str]:
@@ -382,50 +384,49 @@ def _full(tmp_path: Path, text: str) -> list[str]:
     return check_vhdl_style(tmp_path, full=True)
 
 
-@pytest.mark.parametrize("label", ["p_x", "p_x_proc"])
+@pytest.mark.parametrize("label", ["proc_x", "proc_x_proc"])
 def test_process_label_with_the_prefix_passes(
     tmp_path: Path, label: str
 ) -> None:
-    """A label that starts with `p_` passes, `_proc` tail or not."""
-    text = PROCESS_GOOD.replace("p_x", label)
+    """A label that starts with `proc_` passes, `_proc` tail or not."""
+    text = PROCESS_GOOD.replace("proc_x", label)
     problems = _full(tmp_path, text)
-    check_equal(_lines_of(problems, "process_900"), [])
+    check_equal(_lines_of(problems, "process_036"), [])
     check_equal(_lines_of(problems, "process_600"), [])
 
 
-@pytest.mark.parametrize("label", ["x", "proc_p"])
+@pytest.mark.parametrize("label", ["x", "p_x"])
 def test_process_label_without_the_prefix_fails(
     tmp_path: Path, label: str
 ) -> None:
     """Both the label and the one of `end process` are reported."""
-    text = PROCESS_GOOD.replace("p_x", label)
+    text = PROCESS_GOOD.replace("proc_x", label)
     problems = _full(tmp_path, text)
     check_equal(
-        _lines_of(problems, "process_900"),
+        _lines_of(problems, "process_036"),
         [_line_of(text, "process (i_d0)"), _line_of(text, "end process")],
     )
-    check_in("CONTRIBUTING", "\n".join(problems))
 
 
 def test_process_without_a_label_fails(tmp_path: Path) -> None:
     """The unlabeled process is reported by `process_016`."""
-    text = PROCESS_GOOD.replace("p_x : process", "process").replace(
-        "end process p_x", "end process"
+    text = PROCESS_GOOD.replace("proc_x : process", "process").replace(
+        "end process proc_x", "end process"
     )
     check(_lines_of(_full(tmp_path, text), "process_016"), "process_016")
 
 
 def test_the_other_prefix_rules_apply_their_prefix(tmp_path: Path) -> None:
     """Ports, instances and generates honour the configured prefix."""
-    text = GOOD.replace("i_sel", "sel_i").replace("u_sub", "gen_sub")
+    text = GOOD.replace("i_sel", "sel_i").replace("inst_sub", "gen_sub")
     text = text.replace("o_out", "i_out")
     problems = _full(tmp_path, text)
     for rule in ("port_600", "port_601", "instantiation_601"):
         check(_lines_of(problems, rule), rule)
     text = GOOD.replace(
-        "    u_sub",
+        "    inst_sub",
         "    g_x : for k in 0 to 1 generate\n    end generate g_x;\n\n"
-        "    u_sub",
+        "    inst_sub",
     )
     check(_lines_of(_full(tmp_path, text), "generate_017"), "generate_017")
     text = text.replace("g_x", "gen_x")
@@ -446,11 +447,11 @@ def test_vendor_primitive_component_is_accepted(
 def test_vendor_primitive_instance_without_keyword_is_accepted(
     tmp_path: Path,
 ) -> None:
-    """`u_x : altsyncram` passes with `use altera_mf...` visible."""
+    """`inst_x : altsyncram` passes with `use altera_mf...` visible."""
     text = GOOD.replace(
         "library ieee;",
         "library ieee;\nuse altera_mf.altera_mf_components.all;",
-    ).replace("u_sub : entity work.other", "u_sub : altsyncram")
+    ).replace("inst_sub : entity work.other", "inst_sub : altsyncram")
     check_equal(_rule_lines(tmp_path, text, "component_900"), [])
 
 
@@ -474,7 +475,7 @@ def test_asic_macro_component_needs_no_library(
 ) -> None:
     """A macro of the ASIC target has no VHDL unit and no library."""
     text = GOOD.replace(
-        "u_sub : entity work.other", f"u_sub : component {name}"
+        "inst_sub : entity work.other", f"inst_sub : component {name}"
     )
     check_equal(_rule_lines(tmp_path, text, "component_900"), [])
 
@@ -482,7 +483,8 @@ def test_asic_macro_component_needs_no_library(
 def test_generated_pll_component_needs_no_library(tmp_path: Path) -> None:
     """`sdram_platform_pll` passes in a file with no `altera_mf`."""
     text = GOOD.replace(
-        "u_sub : entity work.other", "u_sub : component sdram_platform_pll"
+        "inst_sub : entity work.other",
+        "inst_sub : component sdram_platform_pll",
     )
     check_equal(_rule_lines(tmp_path, text, "component_900"), [])
 
@@ -490,7 +492,7 @@ def test_generated_pll_component_needs_no_library(tmp_path: Path) -> None:
 def test_vendor_primitive_needs_the_library(tmp_path: Path) -> None:
     """Without `altera_mf` visible the primitive is reported."""
     text = GOOD.replace(
-        "u_sub : entity work.other", "u_sub : component altsyncram"
+        "inst_sub : entity work.other", "inst_sub : component altsyncram"
     )
     check_equal(
         _rule_lines(tmp_path, text, "component_900"),
@@ -524,8 +526,10 @@ def test_aligned_others_arrow_is_not_reported(tmp_path: Path) -> None:
 
 
 def test_instance_by_component_name_is_forbidden(tmp_path: Path) -> None:
-    """The instance `u_x : name` with no `entity` is a component."""
-    text = GOOD.replace("u_sub : entity work.other", "u_sub : altsyncram")
+    """The instance `inst_x : name` with no `entity` is a component."""
+    text = GOOD.replace(
+        "inst_sub : entity work.other", "inst_sub : altsyncram"
+    )
     check_equal(
         _rule_lines(tmp_path, text, "component_900"),
         [_line_of(text, "altsyncram")],
@@ -613,7 +617,6 @@ def test_the_packaged_data_exist() -> None:
             "component_900.py",
             "port_map_900.py",
             "docstring_900.py",
-            "process_900.py",
         },
     )
 

@@ -75,7 +75,7 @@ def _three(tmp_path: Path) -> Path:
 def test_three_timers_get_a_window_and_a_line_each(tmp_path: Path) -> None:
     """The tables list the timers in the order of `peripherals`."""
     text = render_all(_three(tmp_path), tmp_path)[tmp_path / "gen/map_pkg.vhd"]
-    check_in("constant TIMER0_BASE : addr_t", text)
+    check_in("constant TIMER0_BASE : addr_st", text)
     check_in("constant TIMER2_INDEX : natural := 3;", text)
     check_in("constant TIMER_COUNT : natural := 3;", text)
     check_in("0 => TIMER0_INDEX,\n\t\t1 => TIMER1_INDEX,", text)

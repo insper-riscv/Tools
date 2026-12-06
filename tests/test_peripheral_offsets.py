@@ -169,7 +169,7 @@ def test_the_tables_follow_the_order_of_the_platform(tmp_path: Path) -> None:
         "constant PERIPH_COUNT : natural := 2;",
         "constant UART_INDEX : natural := 0;",
         "constant PLIC_INDEX : natural := 1;",
-        "type periph_addr_array_t is array (natural range <>) of addr_t;",
+        "type periph_addr_array_t is array (natural range <>) of addr_st;",
         "UART_INDEX => UART_BASE,\n\t\tPLIC_INDEX => PLIC_BASE",
         'std_logic_vector(resize(unsigned\'(x"FFFFFFF0"), ADDR_BITS)),',
         'std_logic_vector(resize(unsigned\'(x"FFC00000"), ADDR_BITS))\n',

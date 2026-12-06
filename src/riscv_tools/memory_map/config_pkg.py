@@ -457,7 +457,7 @@ def build_config(
 
 
 def _address(value: int, bits: int) -> str:
-    """Write a byte address as a `map_addr_t` literal.
+    """Write a byte address as a `map_addr_st` literal.
 
     Parameters
     ----------
@@ -471,7 +471,7 @@ def _address(value: int, bits: int) -> str:
     str
         The expression: a hexadecimal literal of the digits that `bits`
         take (eight for 32 bits) or the value needs, resized to the
-        `bits + 1` bits of `map_addr_t`.
+        `bits + 1` bits of `map_addr_st`.
     """
     digits = max((bits + 3) // 4, len(f"{value:X}"))
     return f'resize(unsigned\'(x"{value:0{digits}X}"), ADDR_BITS + 1)'

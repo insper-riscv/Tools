@@ -118,7 +118,7 @@ def test_vhdl_package_has_the_generics_in_kib(tmp_path: Path) -> None:
         "constant PERIPH_COUNT : natural := 1;",
         "constant STRICT_PERIPH : boolean := true;",
         "constant UART_INDEX : natural := 0;",
-        "constant UART_BASE : addr_t := "
+        "constant UART_BASE : addr_st := "
         'std_logic_vector(resize(unsigned\'(x"C0000000"), ADDR_BITS));',
         "UART_INDEX => UART_BASE",
         'UART_INDEX => std_logic_vector(resize(unsigned\'(x"FFFFFFF0"), '
