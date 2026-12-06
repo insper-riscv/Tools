@@ -12,7 +12,7 @@ Uses the same `toolchain.gcc`/`toolchain.objcopy` settings as [`compiler`](compi
 
 ## 3. Tests
 
-No automated test in this repository. A consuming project's real-hardware and simulation suites build its boot memory (`riscv-tools program`, `riscv-tools sim`), and its `sim` workflow runs it on every push.
+The `tests/test_cli_filters.py` checks that `sim` rejects an invalid filter before building the boot memory, and the `tests/test_boot_size.py` measures its size, in eight tests, with the same compiler arguments (the `e` base becomes `rv32e`, the linker script is required and `boot-size` exits with 1 when it goes over the limit). The build itself runs in the real-hardware and simulation suites of a consuming project (`riscv-tools program`, `riscv-tools sim`), and its `sim` workflow runs it on every push.
 
 ## 4. Usage
 

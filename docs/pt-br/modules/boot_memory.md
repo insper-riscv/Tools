@@ -12,7 +12,7 @@ Usa as mesmas configurações `toolchain.gcc`/`toolchain.objcopy` do [`compiler`
 
 ## 3. Testes
 
-Não há teste automatizado neste repositório. As suítes de hardware real e de simulação de um projeto consumidor compilam a memória de boot dele (`riscv-tools program`, `riscv-tools sim`), e o workflow `sim` dele a roda a cada push.
+O `tests/test_cli_filters.py` confere que o `sim` recusa um filtro inválido antes de montar a memória de boot, e o `tests/test_boot_size.py` mede, em oito testes, o tamanho dela com os mesmos argumentos do compilador (a base `e` vira `rv32e`, o script do linker é obrigatório e o `boot-size` sai com 1 quando ela passa do limite). A compilação em si roda nas suítes de hardware real e de simulação de um projeto consumidor (`riscv-tools program`, `riscv-tools sim`), e o workflow `sim` dele a roda a cada push.
 
 ## 4. Uso
 
