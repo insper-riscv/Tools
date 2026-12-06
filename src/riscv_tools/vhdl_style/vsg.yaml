@@ -22,19 +22,19 @@ rule:
   port_600: {disable: false, prefixes: [i_]}
   port_601: {disable: false, prefixes: [o_]}
   port_602: {disable: false, prefixes: [io_]}
-  # Tipos e subtipos com sufixo _t.
+  # Tipos com sufixo _t e subtipos com sufixo _st (padrões do VSG, guia de VHDL da organização).
   type_600: {disable: false, suffixes: [_t]}
-  subtype_600: {disable: false, suffixes: [_t]}
-  # Rótulo de instância com u_ e de generate com gen_.
-  instantiation_601: {disable: false, prefixes: [u_]}
+  subtype_600: {disable: false, suffixes: [_st]}
+  # Rótulo de instância com inst_ e de generate com gen_ (padrões do VSG).
+  instantiation_601: {disable: false, prefixes: [inst_]}
   generate_017: {disable: false, prefixes: [gen_]}
-  # Rótulo de processo obrigatório (process_016 e process_018) e com prefixo p_, no mesmo espírito do u_ das
-  # instâncias e do gen_ dos generates. A process_016 não é corrigível sozinha: o rótulo se escreve à mão; a
-  # process_018 repete o rótulo no end process automaticamente.
+  # Rótulo de processo obrigatório (process_016 e process_018) e com prefixo proc_ (process_036, padrão do VSG), no
+  # mesmo espírito do inst_ das instâncias e do gen_ dos generates. A process_016 não é corrigível sozinha: o rótulo
+  # se escreve à mão; a process_018 repete o rótulo no end process automaticamente.
   process_016: {disable: false}
   process_018: {disable: false}
-  # process_600 DESATIVADA: a regra do VSG 3.36.0 só tem `suffixes` (padrão _proc) e ignora a opção `prefixes`, então
-  # com `prefixes: [p_]` ela acusava todo rótulo p_*. O prefixo p_ é conferido pela regra local process_900.
+  process_036: {disable: false, prefixes: [proc_]}
+  # process_600 DESATIVADA: a regra só tem `suffixes` (padrão _proc) e o prefixo é conferido pela process_036.
   process_600: {disable: true}
   # constant_014 (indentação das linhas de continuação de uma constante de várias linhas que não é array): com o
   # padrão do VSG o --fix oscilava uma coluna por passada (Memory e Insper-RISC-V). Com align_left sim e align_paren não
@@ -50,7 +50,7 @@ rule:
   # vendor_primitives.yaml (altsyncram, sld_virtual_jtag), que o Quartus Lite expõe só como component; a
   # instantiation_034 não conhece essa lista e as acusaria, por isso fica DESATIVADA.
   instantiation_034: {disable: true}
-  # Seção 1: u_nome : entity work.nome, sem arquitetura entre parênteses. action: remove aponta o uso de work.x(rtl).
+  # Seção 1: inst_nome : entity work.nome, sem arquitetura entre parênteses. action: remove aponta o uso de work.x(rtl).
   instantiation_036: {action: remove}
   # Estilo majoritário do código: if sem parênteses (cerca de 85% das ocorrências nos 5 repositórios).
   if_002: {parenthesis: remove}

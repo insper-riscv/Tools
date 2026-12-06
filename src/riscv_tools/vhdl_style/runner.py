@@ -37,6 +37,7 @@ GATE_RULES = (
     "type_600",
     "subtype_600",
     "instantiation_601",
+    "process_036",
 )
 
 
