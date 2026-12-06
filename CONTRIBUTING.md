@@ -109,7 +109,7 @@ Qualquer alteração em código, configuração ou documentação deve passar se
 uv run ruff check .                  # Análise estática e estilo
 uv run ruff format . --check         # Formatação
 uvx pycodestyle --max-line-length=79 --max-doc-length=72 --ignore=E203,W503 src tests  # Estilo PEP 8 (E203 e W503 contradizem o próprio PEP 8)
-uvx pydocstyle --convention=pep257 src tests  # Docstrings PEP 257
+uvx pydocstyle --convention=numpy src tests  # Docstrings, convenção NumPy
 uv run pylint .                      # Análise estática, nota mínima 10
 uv run pyright                       # Tipos em modo estrito
 uvx pyrefly check                    # Segundo verificador de tipos em modo estrito
