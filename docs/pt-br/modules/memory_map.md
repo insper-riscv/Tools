@@ -367,7 +367,7 @@ Todo relógio declarado precisa de `mhz` positivo, e `clocks.mem` precisa ser um
 
 A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0, `size` e `storage`, que é opcional). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 7.6) e `data` também (seção 7.7). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `FLASH` e `RAM`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
 
-As regiões `FLASH` e `RAM` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. O `riscv_tools.memory_map.segments` também calcula o envelope de segmentos em endereços seguidos (base do primeiro e soma dos tamanhos, sem `offset`) e recusa um segmento que não começa onde o anterior termina. A plataforma lida guarda as duas listas na chave `_segments`.
+As regiões `FLASH` e `RAM` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. Com vários segmentos o envelope vai da menor `base` ao maior fim, sem `offset`, e os buracos entre as memórias ficam dentro dele (seções 7.6 e 7.8). O `riscv_tools.memory_map.segments` o calcula e recusa dois segmentos que se sobrepõem. A plataforma lida guarda as duas listas na chave `_segments`.
 
 ```yaml
 memory:
@@ -398,7 +398,7 @@ memory:
 | Campo do segmento | Tipo | Significado |
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` ou `emulated` | O que a memória é: um chip NOR, a SDRAM ou a SRAM da placa, blocos de memória do FPGA, ou blocos do FPGA com a latência de um chip (`emulated`). `instructions` aceita os cinco tipos e `data` aceita todos menos `flash`, que a CPU não escreve por um acesso comum |
-| `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório. A `base` é obrigatória no primeiro segmento de `data` e é calculada quando omitida nos demais casos. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. As demais, omitidas, começam onde a anterior da lista termina |
+| `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório e a `base` é opcional em todo segmento. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. A primeira de `data`, omitida, começa em `0x40000000` ou, se as instruções passam dele, no próximo MiB depois delas. As demais, omitidas, começam onde a anterior da lista termina; escrita, a `base` põe a memória onde se quiser (seções 7.6 e 7.8) |
 | `on_bus` | booleano | `false` é a memória lida direto da porta da CPU, sem passar pelo barramento, e `true` é a memória que a CPU lê pelo barramento (`FLASH_ON_BUS` e `RAM_ON_BUS`). `onchip` é `on_bus: false`, e `emulated`, `sdram`, `sram` e `flash` exigem `on_bus: true`. Vale nos dois segmentos ou em nenhum, e sem ele a escolha vem do `--memory` |
 | `offset` | bytes, múltiplo de 4096 | Só com `type: sdram`: o byte do chip onde o segmento começa (seção 7.4) |
 | `fetch` | booleano | Só em `data` no barramento, uma memória ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false`. A RAM `onchip` que é a única memória de dados e o alvo `asic` com uma só memória não a aceitam |
@@ -559,7 +559,7 @@ O pacote do mapa ganha `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` e `DIREC
 
 ### 7.8. Várias memórias de dados
 
-`data` pode listar várias memórias em endereços seguidos. O núcleo, a cache e o SoC continuam vendo uma RAM, do começo da primeira ao fim da última, e o topo gerado põe um decodificador de faixas entre as portas de RAM do SoC e as memórias ([top_generator](top_generator.md)). O tamanho do conjunto não precisa ser potência de dois.
+`data` pode listar várias memórias, cada uma com a `base` livre, como as instruções e os periféricos. A única regra de endereçamento é que todas as de dados ficam acima de todas as de instruções (o núcleo vê uma zona de instruções e uma de dados). O núcleo, a cache e o SoC continuam vendo uma RAM, da menor base ao maior fim, e o topo gerado põe um decodificador de faixas entre as portas de RAM do SoC e as memórias ([top_generator](top_generator.md)). O tamanho do conjunto não precisa ser potência de dois.
 
 ```yaml
 memory:
@@ -570,22 +570,43 @@ memory:
       on_bus: true
       fetch: true
       cache: {size_bits: 32768}
-    - type: sram           # última: tohost, fromhost, stdout e pilha
+    - type: sram           # base omitida: segue a SDRAM; de maior endereço, guarda tohost, fromhost, stdout e pilha
       size: 2M
       on_bus: true
 reserved:
   tohost: {base: 0x481FFFE8, size: 8}
 ```
 
+Com a `base` da SRAM mais acima, o que fica entre as duas é um buraco. O exemplo abaixo, para a DE2-115, põe uma SDRAM de dados no byte 0 do chip e a SRAM mais acima, com um buraco de 64 MiB entre elas.
+
+```yaml
+memory:
+  data:
+    - type: sdram
+      base: 0x40000000
+      size: 64K
+      offset: 0
+      on_bus: true
+      cache: {size_bits: 32768}
+    - type: sram
+      base: 0x44000000     # buraco de 0x40010000 a 0x44000000
+      size: 64K
+      on_bus: true
+reserved:
+  stdout:   {base: 0x4400FBE0, size: 1K+8}
+  tohost:   {base: 0x4400FFE8, size: 8}
+  fromhost: {base: 0x4400FFF0, size: 8}
+```
+
 | Limite | Recusa |
 | :--- | :--- |
 | Tipos | Só `emulated`, `onchip`, `sdram` e `sram`, com no máximo um `sdram` e um `sram`; `emulated` e `onchip` podem repetir |
 | Barramento | Todas com `on_bus: true`, menos a `onchip`, escrita com `on_bus: false`; o `--memory ram=int` é recusado |
-| Endereços | Seguidos, na ordem da lista; a primeira declara a `base`, múltipla de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
-| `fetch` | Só no primeiro segmento, e vale para o lado todo |
-| Cache | Uma para o lado todo, no primeiro segmento que não é `onchip` |
+| Endereços | `base` livre e em qualquer ordem, sem sobreposição, múltipla de 1 KiB; cada `size` é múltiplo de 4 KiB, o conjunto fica acima das instruções e cabe numa só janela alinhada de até 512 MiB (a etiqueta das caches guarda os bits abaixo da janela) |
+| `fetch` | Só no primeiro segmento da lista, e vale para o lado todo |
+| Cache | Uma para o lado todo, no primeiro segmento da lista que não é `onchip` |
 | Chaves por tipo | `latency` só em `emulated`, `offset` só em `sdram` e `sram`, sem `sector_bytes` |
-| Palavras do hospedeiro | `reserved.tohost`, `fromhost` e `stdout` na última memória, onde também fica a pilha |
+| Palavras do hospedeiro | `reserved.tohost`, `fromhost` e `stdout` na memória de maior endereço, onde também fica a pilha |
 | Alvo | Um alvo `asic` tem uma só memória de dados |
 
 A capacidade de cada chip é conferida contra o seu segmento, e o bloco de cada memória emulada entra separado no cabimento. Uma SDRAM dividida com as instruções declara o `offset` nos dois segmentos, como na seção 7.4. Sem `offset`, o byte 0 do chip é o começo da faixa.
@@ -593,6 +614,32 @@ A capacidade de cada chip é conferida contra o seu segmento, e o bloco de cada 
 Um segmento `onchip` entre várias é um bloco do FPGA atrás do mesmo decodificador, sem ciclos de espera: ele não é lido pela porta direta do núcleo, que só existe quando a RAM inteira fica dentro dele. O hospedeiro o alcança pelo editor de memória, como uma memória emulada.
 
 A configuração derivada traz `memory.ram_segments`, a faixa e o caminho do hospedeiro até cada memória ([ram_target](ram_target.md)).
+
+#### 7.8.1. Buracos
+
+O que fica entre duas memórias de dados, dentro do envelope da RAM, é um buraco. Um acesso a ele responde sempre e nunca pendura o núcleo, porque o decodificador de faixas espera 3 ciclos (`hole_wait`) e então devolve zero. A escrita é descartada e não chega a nenhuma memória, e não há falha de acesso. Com a cache de dados ligada, a linha lida de um buraco vem zerada e uma escrita nele fica na linha da cache até ela ser trocada, quando o decodificador a descarta; até lá a leitura do mesmo endereço devolve o valor escrito.
+
+O buraco é parte da região `RAM`, então um periférico ou uma palavra `reserved` dentro dele é recusado (V-P5 e a regra das palavras do hospedeiro). O acesso do hospedeiro pela JTAG a uma palavra de buraco é recusado com a mensagem de que nenhuma memória a guarda.
+
+Quando as memórias estão em endereços seguidos e na ordem da lista, o topo gerado, o arquivo de specs e o cabeçalho saem como sempre foram, sem nenhuma chave nova.
+
+#### 7.8.2. Papéis das memórias
+
+Com as memórias soltas, cada papel tem uma regra fixa.
+
+| Papel | Memória |
+| :--- | :--- |
+| `tohost`, `fromhost`, `stdout` e a pilha | A de maior endereço, que é a última da lista quando elas estão em ordem. A cache ignora a última página de 4 KiB do envelope, então `reserved.fromhost` fica nela |
+| Cache de dados | A primeira da lista que não é `onchip` |
+| `fetch` | A primeira da lista, para o lado todo |
+| RAM do programa (`__ram` e `__ram_size` do specs, `ram_limit` incluso) | A corrente de memórias coladas que termina na de maior endereço, onde a pilha fica no topo; sem buracos é a RAM inteira |
+| Memórias fora dessa corrente | Cada uma tem os símbolos `__data<n>` e `__data<n>_size` no specs (`--defsym`) e as macros `RV32_DATA<n>_BASE` e `RV32_DATA<n>_SIZE` no `rv32_platform.h`, com `n` a posição em `memory.data` |
+
+Um programa usa uma memória fora da RAM dele pelos símbolos, por exemplo `extern char __data0[];` para pôr o WAD de um jogo numa SDRAM à parte, ou pelo endereço fixo. O linker não coloca seção nela.
+
+#### 7.8.3. Mapa de cada memória no app
+
+O `platform show` traz em `resolved` a lista `memories`, com o lado, a posição, o tipo, a `base`, o `end` e o `size_bytes` de cada memória já calculados, `holes`, os buracos de cada lado, e `data_roles`, a posição em `memory.data` de quem guarda as palavras do hospedeiro e a pilha (`host_words_and_stack`), a cache (`cache`) e o `fetch` ([app_api](app_api.md)).
 
 ### 7.9. A SRAM
 

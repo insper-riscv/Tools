@@ -27,7 +27,7 @@ _DEFAULT_FIRST = 24
 _DEFAULT_NEXT = 4
 # As caches copiam a linha nos quatro ciclos depois do avanço, então a
 # resposta de um buraco, que zera o dado, espera como um chip.
-_HOLE_WAIT = 3
+HOLE_WAIT = 3
 # O que o bloco da NOR conta a partir do início da FLASH, que é o da
 # primeira memória.
 _NOR_BASE = "FLASH_BASE_KIB * 1024"
@@ -265,7 +265,7 @@ def _decoder(spec: TopSpec, several: list[Part]) -> Block:
     loose = ""
     if not contiguous(several) or direct not in (None, several[0].base):
         listed = _vector([str(start) for start in starts])
-        loose = f"bases_kib => ({listed}), hole_wait => {_HOLE_WAIT}, "
+        loose = f"bases_kib => ({listed}), hole_wait => {HOLE_WAIT}, "
     body = backends.template("range_body").format(
         slaves=count,
         window=window,

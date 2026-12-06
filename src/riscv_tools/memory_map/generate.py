@@ -95,6 +95,7 @@ from riscv_tools.memory_map.parts import direct_vhdl_lines, linked_bytes
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.profile import SWITCHES, resolve, xlen_of
+from riscv_tools.memory_map.specs_ram import ram_span
 from riscv_tools.memory_map.symbol_table import symbol_table
 
 KIB = 1024
@@ -415,10 +416,12 @@ def render_specs(
     ValueError
         If `march` is asked for without the platform.
     """
-    ram_base = table[f"{spec['ram']}.base"]
+    ram_base, ram_end, flags = ram_span(platform or {}, spec["ram"], table)
     limit = spec.get("ram_limit")
-    ram_top = table[f"{limit}.base"] if limit else table[f"{spec['ram']}.end"]
+    ram_top = table[f"{limit}.base"] if limit else ram_end
     wait = table.get("boot.wait_restart")
+    if wait is not None:
+        flags += f" %{{!DRV32_SPIKE:--defsym=rv32_wait_restart={_hex(wait)}}}"
     rom_size = table[f"{spec['rom']}.size"]
     if spec["rom"] == FLASH:
         rom_size = linked_bytes(platform or {}, rom_size)
@@ -428,9 +431,7 @@ def render_specs(
         rom_size=_hex(rom_size),
         ram_base=_hex(ram_base),
         ram_size=_hex(ram_top - ram_base),
-        wait_flag=""
-        if wait is None
-        else f" %{{!DRV32_SPIKE:--defsym=rv32_wait_restart={_hex(wait)}}}",
+        wait_flag=flags,
     )
     if cxx_runtime.wants_cxx(spec):
         text = cxx_runtime.cxx_specs(text)

@@ -99,22 +99,42 @@ def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
 def _range(document: dict[str, Any], side: str) -> tuple[int, int] | None:
     """Give base and size of a side, None when it has neither.
 
-    The data memories are one RAM, with the words of the host at the end
-    of the last one; the instructions are the first memory, which holds
-    the entry and the banks.
+    The data memories are one RAM, from the lowest base to the highest
+    end, with the words of the host at the end of the highest memory;
+    the instructions are the first memory, which holds the entry and the
+    banks.
     """
     segment = _segment(document, side)
+    if side == "data":
+        return _data_range(document)
     base = segment.get("base")
-    if base is None and side == "instructions":
+    if base is None:
         base = default_base(document)
     if base is None or "size" not in segment:
         return None
+    return int(evaluate(base)), int(evaluate(segment["size"]))
+
+
+def _data_range(document: dict[str, Any]) -> tuple[int, int] | None:
+    """Give base and size of the data memories, None when unknown.
+
+    A base left out follows the end of the memory before it.
+    """
     memory: dict[str, Any] = document.get("memory") or {}
-    listed: list[dict[str, Any]] = memory.get(side) or []
-    sizes = listed if side == "data" else [segment]
-    if any("size" not in item for item in sizes):
+    listed: list[dict[str, Any]] = memory.get("data") or []
+    if not listed or any("size" not in item for item in listed):
         return None
-    return int(evaluate(base)), sum(int(evaluate(i["size"])) for i in sizes)
+    spans: list[tuple[int, int]] = []
+    end: int | None = None
+    for item in listed:
+        base = item.get("base", end)
+        if base is None:
+            return None
+        start = int(evaluate(base))
+        end = start + int(evaluate(item["size"]))
+        spans.append((start, end))
+    low = min(start for start, _ in spans)
+    return low, max(stop for _, stop in spans) - low
 
 
 def _moved(change: Derivation, side: str) -> tuple[int, int] | None:

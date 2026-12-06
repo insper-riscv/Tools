@@ -2,7 +2,7 @@
 	ram_fetch_range_inst : entity work.mem_range_decoder
 		generic map (
 			slaves => {slaves}, window_bits => {window}, base_kib => {base_kib},
-			size_kib => ({sizes}), late_rdata => ({late}), late_outside => true
+			{loose}size_kib => ({sizes}), late_rdata => ({late}), late_outside => true
 		)
 		port map (
 			i_clk => clk_core, i_rst => soc_rst,
