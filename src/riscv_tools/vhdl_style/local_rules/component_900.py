@@ -22,7 +22,7 @@ VENDOR_PRIMITIVES = (
 )
 _MESSAGE = (
     "Não use `component`; instancie a entidade direto, "
-    "`u_x : entity work.x` (CONTRIBUTING, seção 1)"
+    "`inst_x : entity work.x` (CONTRIBUTING, seção 1)"
 )
 
 
@@ -92,7 +92,7 @@ def _uses(tokens: list[Tok]) -> list[tuple[int, str]]:
 
 
 class rule_component_900(LocalRule):
-    """Forbid `component`: the instance is `u_x : entity work.x`.
+    """Forbid `component`: the instance is `inst_x : entity work.x`.
 
     The rule has no exception for generated IP (PLLs), which the
     repository leaves out of the check in `paths.yaml`. The only
@@ -101,8 +101,8 @@ class rule_component_900(LocalRule):
     Quartus Lite exposes only as a component, and for the entries that
     name a `requires_library` only in a file that makes it visible.
     The rule reports the instance written with the name of a component
-    and no `entity` (`u_x : name port map`) when the name is not in the
-    list; the instance of an entity never has that form.
+    and no `entity` (`inst_x : name port map`) when the name is not in
+    the list; the instance of an entity never has that form.
     """
 
     group = "component"
