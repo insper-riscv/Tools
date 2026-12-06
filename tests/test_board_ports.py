@@ -163,3 +163,21 @@ def test_an_unmeasured_phase_is_a_warning() -> None:
     plan = clock_plan(inputs_of("de2-115"))
     check_equal(_clock(plan, "mem_pin").phase_ps, 0)
     check(plan.warnings)
+
+
+def test_a_chip_the_platform_does_not_use_does_not_cap_the_clock() -> None:
+    """V7: the unused 100 MHz SRAM does not cap the 133 MHz SDRAM."""
+    inputs = inputs_of("de2-115")
+    clocks = dict(inputs.platform["clocks"]) | {
+        "mem": {"mhz": "133.333", "cas_latency": 2}
+    }
+    plan = clock_plan(with_platform(inputs, clocks=clocks))
+    check_equal(_clock(plan, "mem").mhz, Fraction("133.333"))
+
+
+def test_the_clock_above_the_chip_in_use_still_fails() -> None:
+    """V7: the SDRAM in use still caps the clock, with SRAM aboard."""
+    inputs = inputs_of("de2-115")
+    clocks = dict(inputs.platform["clocks"]) | {"mem": {"mhz": 150}}
+    with pytest.raises(InputError, match="exceeds chip IS42S16320B-7"):
+        clock_plan(with_platform(inputs, clocks=clocks))
