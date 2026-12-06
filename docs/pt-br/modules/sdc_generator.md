@@ -49,7 +49,7 @@ A conta supõe trilhas de mesmo comprimento entre o relógio e os dados na placa
 
 ## 5. Nó dos relógios do PLL
 
-O nome do nó vem do campo `pll.clock_node_pattern` da família, com `<instance>` e `[N]`, trocados pelo nome da instância do PLL e pelo índice da saída. Uma família sem o padrão (`altpll` ainda sem medição) falha com `SdcError`.
+O nome do nó vem do campo `pll.clock_node_pattern` da família, com `<instance>` e `[N]`, trocados pelo nome da instância do PLL e pelo índice da saída. Uma família sem o padrão (como a `altpll`) falha com `SdcError`.
 
 Duas saídas do PLL com a mesma frequência e a mesma fase são o mesmo relógio, e o Quartus as funde na de menor índice; o `.sdc` cita o nó dessa saída para todos os papéis envolvidos, e o cruzamento entre o controlador e o núcleo deixa de fora o domínio que coincide com o do controlador.
 

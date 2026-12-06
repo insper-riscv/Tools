@@ -2,7 +2,7 @@
 
 Checks that every file path a project's configuration references exists. Moving a VHDL file between repositories breaks every list that names it: the simulation's source list, the tests' `tests.json`, the Quartus project's `VHDL_FILE` lines. Each breaks only when something runs it. This module reads those lists and fails when a listed path does not exist, so a move is checked before anything is built.
 
-## Configuration
+## 1. Configuration
 
 No `config.yaml` section: a manifest lists the references, passed with `--manifest`.
 
@@ -23,7 +23,7 @@ references:
 - A value with an environment variable (`$QUARTUS_ROOTDIR/...`) is skipped: it depends on the machine.
 - A reference that yields no path fails, so a list renamed or reformatted out of reach is noticed; `optional: true` allows it.
 
-## Tests
+## 2. Tests
 
 | Test | What it verifies |
 | :--- | :--- |
@@ -37,7 +37,7 @@ references:
 | `tests/test_path_check.py::test_check_reports_an_unreadable_file_and_a_bad_entry` | An absent file and a malformed entry are reported. |
 | `tests/test_path_check.py::test_cmd_check_paths_exit_status` | The command prints OK, or exits 1 listing the problems. |
 
-## Usage
+## 3. Usage
 
 ```bash
 uv run riscv-tools --root <project> check-paths --manifest paths.yaml

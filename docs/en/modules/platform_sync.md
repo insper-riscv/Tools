@@ -2,7 +2,7 @@
 
 Writes the `config.yaml` of a platform for the project that consumes it. A platform keeps the paths of its `config.yaml` from the root of the repository that owns it, but the project that runs tests on it (Tests, Certification) has that repository as a submodule, and the same paths start one folder deeper. Writing the prefix by hand in each config makes the path of one file change in dozens of places when the platform is reorganized. This module resolves the `extends:` chain of the platform, puts the folder of the submodule in front of each path it owns and writes one complete file, which the variant config of the consumer extends.
 
-## Keys that get the prefix
+## 1. Keys that get the prefix
 
 | Key | Content |
 | :--- | :--- |
@@ -15,7 +15,7 @@ Writes the `config.yaml` of a platform for the project that consumes it. A platf
 
 The consumer's paths (`paths.include_dir`, `paths.build_dir`, `paths.c_dir` and `paths.asm_dir`) and the names (`quartus.project_name`) stay as they are. So does an absolute path.
 
-## Usage
+## 2. Usage
 
 ```bash
 uv run riscv-tools --root <consumer> platform sync \
@@ -30,7 +30,7 @@ With `--check` nothing is written, and the command exits with status 1 when the 
 
 It does not need `--config`.
 
-## Tests
+## 3. Tests
 
 | Test | What it verifies |
 | :--- | :--- |

@@ -2,7 +2,7 @@
 
 Compila um fonte de teste bare-metal (`.c`, `.cc`, `.cpp` ou `.S`) num `.elf`/`.bin` linkado. É o que o `compile --emit mif|hex|asm` (veja Uso abaixo) chama uma vez por teste descoberto no `c_dir`/`asm_dir` de um projeto.
 
-## Convenções de cabeçalho por teste
+## 1. Convenções de cabeçalho por teste
 
 O fonte de cada teste declara os requisitos de build/execução em comentários no topo, lidos por este módulo:
 
@@ -13,7 +13,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 | `// RV32_TEST_KIND: memory` | Também faz o dump da RAM e a compara com um golden JSON (veja [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | Quanto o [`orchestrator`](orchestrator.md) espera o `tohost` deste teste antes de recorrer a uma reprogramação completa. O padrão é o `default_timeout_s` do `orchestrator`. |
 
-## Biblioteca C
+## 2. Biblioteca C
 
 `toolchain.libc` seleciona com o que um teste linka:
 
@@ -24,7 +24,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 
 O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. A biblioteca linkada é o multilib que o `-march` e o `-mabi` do teste selecionam (ver [`memory_map`](memory_map.md), seção 4.1). Sem um multilib para o par, ela pode usar instruções que o núcleo não tem.
 
-## C++
+## 3. C++
 
 `toolchain.cxx: true` (padrão `false`) deixa um teste ser escrito em C++, no `src.cc` ou no `src.cpp` da pasta dele em `c_dir`. Ele exige `toolchain.libc: picolibc` ou um `toolchain.specs`, e uma toolchain construída com a `libstdc++` da variante do teste.
 
@@ -47,15 +47,15 @@ A `libstdc++` pede ao runtime `getentropy`, `read`, `open` e `close` (pelo `std:
 
 Os atômicos ficam fora do escopo. O GCC não constrói a `libatomic` para `riscv32-unknown-elf`, então um `std::atomic` de 8 bytes, e qualquer `std::atomic` numa variante sem a extensão A, fica com `__atomic_*` sem definição na ligação.
 
-## Norma C23
+## 4. Norma C23
 
 Todo fonte C compilado por este pacote segue a ISO/IEC 9899:2024 (C23). O compile de um teste, o `c_to_asm`, a memória de boot e o programador de NOR passam ao GCC `-std=c23` (e não `-std=gnu23`) e `-Wall -Wextra -Wpedantic -Werror`, de modo que qualquer aviso interrompe o build. As flags ficam na constante `C_STANDARD_FLAGS`, já incluída em `optimize_flags`. O `rv32_test.h` gerado declara `rv32_wait_restart` com o atributo padrão `[[noreturn]]`, e não com `__attribute__`.
 
-## Arquivo de especificação da plataforma
+## 5. Arquivo de especificação da plataforma
 
 Com `toolchain.specs`, o projeto não tem `crt0.S` nem linker script. O arquivo de especificação é a descrição inteira da plataforma, e a toolchain faz o resto:
 
-```
+```text
 %include <picolibc.specs>
 %rename link rv32imfpga_picolibc_link
 
@@ -78,15 +78,15 @@ O linker script da toolchain descarta as seções que nada referencia (`--gc-sec
 
 O mesmo arquivo serve a qualquer comando `gcc`, fora deste pacote: `gcc --specs=rv32im-fpga.specs main.c _exit.c`.
 
-### Imagem para o Spike
+### 5.1. Imagem para o Spike
 
 Quando a imagem de um programa termina em código que, no hardware, fica em outro lugar, o Spike não consegue executá-la como está. `emulator.sources` e `emulator.gcc_flags` montam um segundo ELF para o Spike, a partir das mesmas fontes mais um substituto: no exemplo acima, o `rv32_wait_restart` do hardware é uma rotina da memória de boot no endereço `0x100`, e o ELF do Spike é compilado com `-DRV32_SPIKE`, que tira esse endereço fixo do link, e com um arquivo que define o `rv32_wait_restart` como código comum (ela só espera, pois o teste já escreveu o `tohost`) e os símbolos `tohost` e `fromhost`. Sem `emulator.sources`, o Spike executa a imagem do próprio teste.
 
-## Formato do arquivo hex
+## 6. Formato do arquivo hex
 
 Com `sim.hex_format: verilog`, o `.hex` de simulação vem direto do ELF linkado, por `objcopy -O verilog --verilog-data-width=4`, em vez de vir do binário plano. O arquivo mantém os endereços de palavra reais da imagem:
 
-```
+```text
 @00000200
 00100293 00200313 FF9FF06F
 @00000203
@@ -95,14 +95,14 @@ DEADBEEF
 
 Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), então não precisa de palavras zero à esquerda, e uma lacuna entre seções vira uma nova linha `@`. O formato padrão `words` mantém uma palavra de 32 bits por linha.
 
-## Configuração
+## 7. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
 | `toolchain.gcc` | Nome/caminho do binário do GCC (padrão `riscv32-unknown-elf-gcc`). |
 | `toolchain.objcopy` | Nome/caminho do binário do objcopy (padrão `riscv32-unknown-elf-objcopy`). |
-| `toolchain.libc` | `none` ou `picolibc` (padrão `none`); veja [Biblioteca C](#biblioteca-c). |
-| `toolchain.cxx` | `true` liga o C++ (padrão `false`); veja [C++](#c). |
+| `toolchain.libc` | `none` ou `picolibc` (padrão `none`); veja [Biblioteca C](#2-biblioteca-c). |
+| `toolchain.cxx` | `true` liga o C++ (padrão `false`); veja [C++](#3-c). |
 | `toolchain.gxx` | Nome ou caminho do `g++`; o padrão é o `gcc` com `g++` no lugar. |
 | `toolchain.cxx_options` | Lista de flags só para fontes C++ (padrão vazia). |
 | `toolchain.specs` | Caminho opcional do arquivo de especificação da plataforma; com ele, `paths.crt0` e `paths.linker_script` não são necessários (veja Arquivo de especificação da plataforma). |
@@ -112,11 +112,11 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 | `paths.include_dir`, `paths.build_dir`, `paths.c_dir`, `paths.asm_dir` | Caminhos do repositório consumidor, sem padrão e obrigatórios. |
 | `paths.crt0`, `paths.linker_script` | Startup e linker script do projeto; ficam sem definir com `toolchain.specs`. |
 
-## Pré-requisitos
+## 8. Pré-requisitos
 
 - A toolchain GCC RISC-V (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) no `PATH`, que a imagem `ci-elf` do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) já traz, ou instalada como no `manual/GCC_SETUP.md` dele.
 
-## Testes
+## 9. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
@@ -158,7 +158,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 | `tests/test_cxx_runtime.py::test_throw_and_catch_run_the_destructors` | Um `throw` é capturado e destrói os locais, pelos quadros que o `crtbegin` registra. |
 | `tests/test_cxx_runtime.py::test_no_exceptions_no_rtti_runs` | `-fno-exceptions -fno-rtti` ainda liga e roda. |
 
-## Uso
+## 10. Uso
 
 Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#uso) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
 

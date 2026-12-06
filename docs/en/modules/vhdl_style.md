@@ -56,7 +56,7 @@ None needs `--config`.
 | `vhdl-files` | Lists the files checked, one per line; with `--board`, the board top-levels |
 | `check-vhdl-style` | Shortcut that runs the VSG with the configuration and the rules of the project over those files |
 
-`check-vhdl-style` applies the rules that the CI demands today, the five local ones plus the port prefixes, the constants, the types, the subtypes and the instance and process labels. With `--full` it applies every rule of `vsg.yaml`, including indentation, alignment, case and length. It exits with status 1 when the VSG reports a deviation.
+`check-vhdl-style` applies the rules that the CI demands, the five local ones plus the port prefixes, the constants, the types, the subtypes and the instance and process labels. With `--full` it applies every rule of `vsg.yaml`, including indentation, alignment, case and length. It exits with status 1 when the VSG reports a deviation.
 
 ## 5. Usage
 

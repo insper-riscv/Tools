@@ -2,11 +2,11 @@
 
 Sorts VHDL sources into GHDL-analyzable dependency order. GHDL's `-a` (analyze) phase needs a design unit's dependencies (entities it instantiates, packages it `use`s) analyzed before the unit itself; feeding files in the wrong order fails with `"primary unit ... not found"`. Hand-ordering a project's VHDL file list is tedious and breaks silently the moment a new dependency is added, so this derives the order from the files' own content instead, via lightweight regex parsing (no GHDL invocation, no real VHDL parser).
 
-## Configuration
+## 1. Configuration
 
 None: takes a list of file paths and returns them reordered; no `config.yaml` section of its own, and no project context needed at all.
 
-## Tests
+## 2. Tests
 
 | Test | What it verifies |
 | :--- | :--- |
@@ -18,7 +18,7 @@ None: takes a list of file paths and returns them reordered; no `config.yaml` se
 | `tests/test_vhdl_sort.py::test_topo_sort_skips_unreadable_file` | An unreadable file is skipped. |
 | `tests/test_vhdl_sort.py::test_topo_sort_ignores_dependency_outside_input_set` | A dependency outside the input set is ignored. |
 
-## Usage
+## 3. Usage
 
 ```bash
 uv run riscv-tools vhdl-sort src/**/*.vhd

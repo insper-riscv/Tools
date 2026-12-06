@@ -2,11 +2,11 @@
 
 Lê o `tohost` do HTIF, a palavra de 64 bits em que um teste escreve o resultado ao terminar, e escreve no `fromhost` para dizer ao núcleo parado que reinicie a partir do ponto de entrada. Também gera o `rv32_test.h`, o header C que um teste inclui para terminar, a partir do `config.yaml` do próprio projeto (assim o projeto consumidor nunca escreve à mão nem mantém uma cópia que poderia sair de sincronia com o seu `memory.tohost_addr` real).
 
-## Convenção do `tohost`
+## 1. Convenção do `tohost`
 
 A palavra baixa de `tohost` vale `0` enquanto o teste roda. Um teste que passou escreve `1`. Um teste que falhou escreve `(código << 1) | 1`, com `código` diferente de zero, e o número da chamada `RV32_FAIL(código)` que falhou fica na palavra. O host reconhece o fim pelo bit 0 em `1`. O `fromhost` fica 8 bytes acima de `tohost`, e o reinício é um valor diferente de zero escrito nele.
 
-## Offsets de palavra: relativo versus absoluto
+## 2. Offsets de palavra: relativo versus absoluto
 
 Um endereço de byte pode ser convertido em offset de palavra de duas formas diferentes e não intercambiáveis sempre que `ram_base != 0`:
 
@@ -15,7 +15,7 @@ Um endereço de byte pode ser convertido em offset de palavra de duas formas dif
 | Relativo (padrão) | `(addr - ram_base) // 4` | As primitivas JTAG do [`mem_edit`](mem_edit.md), já que o In-System Memory Content Editor endereça a RAM pelo próprio índice interno de palavra, a partir de 0, e não pelo endereço de byte da CPU. |
 | Absoluto | `addr // 4` | Qualquer coisa que raciocine sobre a visão da memória por endereço de byte da própria CPU. |
 
-## Configuração
+## 3. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
@@ -26,15 +26,15 @@ Um endereço de byte pode ser convertido em offset de palavra de duas formas dif
 | `memory.tohost_addr` | Endereço de byte do `tohost` (8 bytes). Sem padrão; específico do projeto. |
 | `memory.fromhost_addr` | Endereço de byte do `fromhost` (8 bytes). Sem padrão; específico do projeto. |
 
-## Pré-requisitos
+## 4. Pré-requisitos
 
 - O Quartus Prime Lite no `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), instalado como no `QUARTUS_INSTALL.md` do Infra, e uma placa com um USB-Blaster conectado por JTAG, com as instâncias do In-System Memory Content Editor que o design do projeto expõe.
 
-## Testes
+## 5. Testes
 
 O `tests/test_header.py` cobre o cabeçalho que o módulo gera, em cinco testes: os endereços (o `fromhost` fica 8 bytes acima do `tohost`), a codificação da falha como `(código << 1) | 1` e as macros do modelo, o atributo padrão do `noreturn`, a escrita do arquivo e a compilação do cabeçalho. O `tests/test_sdram_debug.py` confere a leitura do `tohost`, o pulso do `fromhost` e a limpeza do `tohost` quando a RAM é a SDRAM, e o `tests/test_flash_loader.py` usa o módulo por um simulador. A leitura e o reinício pela placa só rodam na suíte de hardware real: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de um projeto consumidor (`riscv-tools run`).
 
-## Uso
+## 6. Uso
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml htif read

@@ -4,21 +4,21 @@ Rotaciona e replica (tee) toda a saída de console de uma execução num histór
 
 Um `latest.log` antigo de uma execução anterior é arquivado sob o próprio timestamp de início registrado, antes de um novo começar, em vez de ser sobrescrito em silêncio.
 
-## Configuração
+## 1. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
 | `run_log.logs_dir` | Onde o histórico de logs é mantido, relativo à raiz do projeto (padrão `"logs"`). De propósito não fica em `paths.build_dir`, já que o `compile` pode apagar e regenerar o diretório de build à vontade, enquanto o histórico de logs de uma execução vale ser mantido independentemente disso. |
 
-## Pré-requisitos
+## 2. Pré-requisitos
 
 - `tee` (GNU coreutils).
 
-## Testes
+## 3. Testes
 
 O módulo não tem teste próprio. O `tests/test_cli_compile.py`, o `tests/test_cli_filters.py` e o `tests/test_platform_runtime.py` o substituem por uma função vazia, porque ele redireciona a saída padrão do processo, e a captura do próprio pytest não consegue compartilhá-la.
 
-## Uso
+## 4. Uso
 
 Não é um subcomando próprio da CLI: é automático em toda invocação desses cinco subcomandos. Nada a configurar para tê-lo; só o `run_log.logs_dir` vale ser sobrescrito, e só se um projeto quiser o histórico de logs em outro lugar que não o padrão.
 

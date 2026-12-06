@@ -2,7 +2,7 @@
 
 Comandos curtos para trabalhar num projeto criado por `new-project`, sem digitar as opções do `riscv-tools` nem as do Quartus. O projeto lembra a própria placa e a própria plataforma num arquivo `project.yaml`, e um script `rt` na pasta do projeto roda o `riscv-tools` na imagem `dev_tools` com o Quartus do computador.
 
-## O script `rt`
+## 1. O script `rt`
 
 O `new-project` escreve o `rt` na pasta do projeto. Ele monta a pasta do projeto, o Quartus do computador (somente leitura) e a rede do computador no contêiner, e roda o `riscv-tools` lá dentro. Antes disso ele chama o `jtagconfig` do computador, que inicia o `jtagd` que o contêiner alcança pela rede; sem esse servidor o contêiner não enxerga o cabo USB-Blaster.
 
@@ -15,7 +15,7 @@ O `new-project` escreve o `rt` na pasta do projeto. Ele monta a pasta do projeto
 
 Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt profiles --spec ...`. Num daemon do Docker com remapeamento de usuários, o `--network host` é recusado a menos que a execução também use `--userns=host`.
 
-## Uso
+## 2. Uso
 
 ```bash
 ./rt project doctor
@@ -35,7 +35,7 @@ A ação `migrate`, que cria o projeto de outra placa, está em [migrate.md](mig
 
 O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pastas acima dela. Não precisa de `--config`.
 
-## O `project.yaml`
+## 3. O `project.yaml`
 
 | Campo | Conteúdo |
 | :--- | :--- |
@@ -45,13 +45,13 @@ O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pasta
 | `repo` | Pasta do espaço de trabalho (`hardware`), a partir do projeto; um projeto sobre o `Insper-RISC-V` guarda o clone dele |
 | `platform` | Pasta da plataforma, a partir do espaço de trabalho |
 
-## O `help`
+## 4. O `help`
 
 Num projeto sobre a base `Platform`, a ação `help` explica como criar um programa em C em `tests/c`, compilá-lo e rodá-lo: na placa (Spike, `build`, `flash`, `run` e `console`), na simulação (`sim` e `spike-run`) ou no ASIC (`sim` e `asic check`).
 
 Num projeto com o clone do `Insper-RISC-V`, ela explica como baixar o repositório `Tests`, apontá-lo para a plataforma do projeto, gerar a configuração derivada e o cabeçalho do mapa e compilar e rodar os testes. Os endereços do cabeçalho do mapa saem do `platform.yaml` do projeto: o fim da RAM, as palavras do hospedeiro e as duas bancas da FLASH.
 
-## Testes
+## 5. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |

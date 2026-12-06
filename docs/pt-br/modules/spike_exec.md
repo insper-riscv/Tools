@@ -2,7 +2,7 @@
 
 Prepara e dispara execuções do Spike. É a etapa compartilhada por trás do [`golden_generator`](golden_generator.md) e do [`spike_run`](spike_run.md): nenhum dos dois monta por conta própria uma linha de comando do Spike nem mexe num ELF.
 
-## O que faz
+## 1. O que faz
 
 | Etapa | Comportamento |
 | :--- | :--- |
@@ -10,7 +10,7 @@ Prepara e dispara execuções do Spike. É a etapa compartilhada por trás do [`
 | Preparação do ELF | Copia o ELF para um diretório temporário e, com `objcopy --add-symbol`, define o que o Spike precisa: `fromhost` logo depois de `tohost` quando o link script não o define (sem os dois, o Spike avisa e nunca termina ao concluir), um alias `tohost` quando `emulator.tohost_symbol` usa outro nome, e quaisquer símbolos extras que quem chama pedir (como `begin_signature`). O ELF original nunca é modificado. |
 | Linha de comando | `--isa`, um `-m` por região de memória real, `--disable-dtb` e `--pc`. A memória padrão do próprio Spike fica em `0x80000000` e o vetor de reset dele passa por uma memória de boot em `0x1000`, e os dois colidem com um alvo cuja memória começa perto do endereço 0. |
 
-## Configuração
+## 2. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
@@ -18,12 +18,12 @@ Prepara e dispara execuções do Spike. É a etapa compartilhada por trás do [`
 | `emulator.tohost_symbol` | Símbolo em que o programa escreve ao terminar (padrão `tohost`). |
 | `toolchain.nm`, `toolchain.objcopy` | Resolvem endereços de símbolos e acrescentam símbolos à cópia do ELF. |
 
-## Pré-requisitos
+## 3. Pré-requisitos
 
 - O `spike` no `PATH`, que a imagem `ci-elf` do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) já traz, ou instalado como no `manual/SPIKE_SETUP.md` dele (o build mantém o módulo de debug do Spike longe do endereço 0).
 - A toolchain GCC RISC-V (`riscv32-unknown-elf-nm` e `-objcopy`) no `PATH`, que a imagem `ci-elf` do Infra já traz, ou instalada como no `manual/GCC_SETUP.md` dele.
 
-## Testes
+## 4. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |

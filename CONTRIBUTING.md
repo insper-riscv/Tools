@@ -37,17 +37,7 @@ alterar código:
 
 ## 3. Regras de Documentação Markdown
 
-Todo `README` e todo `CONTRIBUTING` e `AUTHORS` mantêm versões espelhadas em português (`*.md`) e em inglês (`*.en.md`), obedecendo às seguintes regras:
-
-1. **Seletor de idioma e rodapé de licença:** todo `README.md` e `README.en.md` traz no topo o seletor `🌐 [Português](...) · [English](...)`, e todo arquivo `.md` encerra com o rodapé de copyright e link para `LICENSE`.
-2. **Seções numeradas e progressivas:** todas as seções a partir de `##` devem ser numeradas (`## 1.`, `### 1.1.`, `## 2.`) em ordem lógica de leitura.
-3. **Pontuação direta:**
-   - **Proibido o uso de travessão** em prosa ou tabelas; utilize vírgula, parênteses, ponto e vírgula ou dois-pontos conforme a relação sintática real.
-   - **Proibidos dois-pontos encadeados** (mais de um `:` na mesma frase ou célula de tabela).
-4. **Explicação de comportamento:** nunca cite o nome de um arquivo, módulo ou sinal interno como se o próprio nome explicasse o que o sistema faz; descreva sempre a operação realizada.
-5. **Tabelas e LaTeX sem redundância:** dados estruturados devem estar em tabelas Markdown e expressões matemáticas/lógicas em blocos LaTeX (`$$ ... $$` ou `$ ... $`), sem repetir em prosa o que a tabela ou equação já enuncia.
-6. **Sem histórico ou pendências na documentação técnica:** documentos de arquitetura e contratos descrevem exclusivamente o estado atual, sem changelogs internos nem listas de tarefas futuras.
-7. **Guias de uso apenas instruem:** instruções de instalação e execução dizem como fazer, sem justificar a escolha do método.
+As regras de todo arquivo `.md` estão no [guia de Markdown da organização](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/markdown.md) e valem aqui sem alteração. Todo `README`, `CONTRIBUTING` e `AUTHORS` mantém as versões `*.md` e `*.en.md`.
 
 ## 4. Verificação Obrigatória Antes de Abrir Pull Request
 

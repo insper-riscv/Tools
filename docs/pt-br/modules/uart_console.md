@@ -4,14 +4,14 @@ Mostra o que um programa imprime enquanto roda, pela UART JTAG da plataforma: um
 
 O console varre a UART em sequência; cada varredura traz até quatro bytes. A UART é a segunda instância de JTAG virtual do projeto; a porta de debug da SDRAM é a primeira.
 
-## Funções
+## 1. Funções
 
 | Função | Faz |
 | :--- | :--- |
 | `read_console(link, on_bytes, seconds, send)` | escuta por `seconds` segundos (0 até ser interrompido), chama `on_bytes` com cada trecho assim que chega, entrega ao programa antes os bytes de `send`, e devolve tudo o que leu |
 | `decode_line(line)` | decodifica uma linha de saída do script em bytes, ou `None` para uma linha sem dados |
 
-## Comando
+## 2. Comando
 
 ```bash
 riscv-tools --config <config.yaml> console [--seconds N] [--send TEXTO] [--interactive]
@@ -21,11 +21,11 @@ Com `--interactive` o programa recebe cada linha digitada, e o console termina c
 
 Um programa só imprime na UART depois que um host a varreu, então inicie o console antes ou durante a execução; um programa que não encontra ninguém ouvindo não espera por ninguém. Quando o programa imprime mais rápido que o console lê (cerca de quatro bytes por varredura), ele espera espaço na fila até um limite e então descarta o byte; o buffer de stdout na SDRAM guarda todos os bytes até o tamanho dele.
 
-## Pré-requisitos
+## 3. Pré-requisitos
 
 - Quartus Prime Lite no `PATH` (`quartus_stp`) e uma placa com USB-Blaster cujo projeto tenha a UART JTAG (a plataforma `de0-cv` do Insper-RISC-V).
 
-## Testes
+## 4. Testes
 
 `tests/test_uart_console.py` roda o módulo contra um substituto do script. Em simulação, a plataforma `de0-cv` do Insper-RISC-V lê a UART do mesmo jeito durante cada programa e compara o fluxo com o buffer de stdout.
 

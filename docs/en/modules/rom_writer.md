@@ -12,7 +12,7 @@ With `quartus.rom_write_method` set to `jtag_loader`, the image goes into the si
 
 With `memory.sram_code`, the words of the instructions in the SRAM go through the debug port of the chip, with the core held and checked by the CRC-32 of the board. With the SRAM as the first memory that is all, and the core restarts by itself; with it after the first, the rest of the program goes by the method of the platform.
 
-## Configuration
+## 1. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
@@ -21,15 +21,15 @@ With `memory.sram_code`, the words of the instructions in the SRAM go through th
 | `quartus.rom_mem_instances` | Instance index/indices Quartus' In-System Memory Content Editor assigns to the ROM debug tap(s), in declaration order in the project. `[0]` is the common case (a single ROM instantiated first). |
 | `memory.rom_words` | ROM depth in words, project-specific. Used to validate/format a program's `.mif` before writing it. |
 
-## Prerequisites
+## 2. Prerequisites
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG, with the ROM instances the project's design exposes.
 
-## Tests
+## 3. Tests
 
 `tests/test_flash_loader.py` covers the choice of the method against a stand-in for the script. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which exercises the module on the board.
 
-## Usage
+## 4. Usage
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml write-rom <path-to.mif>

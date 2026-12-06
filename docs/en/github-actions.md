@@ -37,7 +37,7 @@ steps:
 
 ## 2. Simulation-only tests
 
-The cheapest to run: no hardware and no self-hosted runner. `sim` drives cocotb/GHDL against the `.hex` of every test, polling the same `tohost` convention as real hardware (see [configuration.md](configuration.md#sim) for the `sim:` keys). Your project still supplies its own `sim.test_module`, the cocotb test that knows the real VHDL signal names of the design under test.
+The cheapest to run: no hardware and no self-hosted runner. `sim` drives cocotb/GHDL against the `.hex` of every test, polling the same `tohost` convention as real hardware (see [configuration.md](configuration.md#28-sim) for the `sim:` keys). Your project still supplies its own `sim.test_module`, the cocotb test that knows the real VHDL signal names of the design under test.
 
 ```yaml
 name: sim

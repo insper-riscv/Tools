@@ -2,7 +2,7 @@
 
 Roda o ELF de um teste compilado até o fim no Spike e reporta PASS ou FAIL, sem hardware e sem simulador. É uma checagem de software rápida para rodar antes de uma suíte de hardware real ou de simulação: o `riscv-tools spike-run` lê o manifest que o `compile --emit mif` escreveu e roda todos os testes dele.
 
-## Como o veredito é lido
+## 1. Como o veredito é lido
 
 O `crt0.S` do teste escreve `1` no HTIF `tohost` para um pass e `3` para um fail. O Spike termina com esse valor deslocado um bit para a direita, então:
 
@@ -12,7 +12,7 @@ O `crt0.S` do teste escreve `1` no HTIF `tohost` para um pass e `3` para um fail
 | `3` | `1` | FAIL |
 | nunca escrito | (morto no timeout) | FAIL, reportado como estouro de tempo |
 
-## Configuração
+## 2. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
@@ -25,12 +25,12 @@ O `crt0.S` do teste escreve `1` no HTIF `tohost` para um pass e `3` para um fail
 
 Um projeto com memória de boot separada (`paths.golden_linker_script` e `paths.boot_memory`) roda pelo mesmo ELF autocontido que o gerador de goldens compila, já que a imagem só de FLASH não tem ponto de entrada de onde o Spike consiga partir.
 
-## Pré-requisitos
+## 3. Pré-requisitos
 
 - O `spike` no `PATH`, que a imagem `ci-elf` do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) já traz, ou instalado como no `manual/SPIKE_SETUP.md` dele (o build mantém o módulo de debug do Spike longe do endereço 0).
 - A toolchain GCC RISC-V (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) no `PATH`, que a imagem `ci-elf` do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) já traz, ou instalada como no `manual/GCC_SETUP.md` dele (`nm` e `objcopy`; o `gcc` compila as fixtures).
 
-## Testes
+## 4. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
@@ -40,7 +40,7 @@ Um projeto com memória de boot separada (`paths.golden_linker_script` e `paths.
 | `tests/test_cli_compile.py::test_cmd_spike_run_passes_compiled_tests` | O `spike-run` reporta PASS para testes compilados a partir de um manifest. |
 | `tests/test_cli_compile.py::test_cmd_spike_run_rejects_a_test_missing_from_the_manifest` | `--only` com um nome desconhecido termina com erro. |
 
-## Uso
+## 5. Uso
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif

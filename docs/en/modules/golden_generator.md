@@ -2,7 +2,7 @@
 
 Generates a golden JSON dynamically by running a compiled test's ELF under Spike (RISC-V International's reference simulator) until it signals completion through HTIF `tohost`, then reading the requested memory range from the signature file Spike writes, instead of a human working out expected memory values by hand. Full mechanism and requirements: [docs/generating-a-golden.md](../generating-a-golden.md).
 
-## Configuration
+## 1. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
@@ -13,12 +13,12 @@ Generates a golden JSON dynamically by running a compiled test's ELF under Spike
 | `emulator.tohost_symbol` | HTIF symbol a test writes a nonzero value to on completion, which Spike watches to know when to snapshot memory (default `tohost`, the standard Spike/riscv-tests convention). |
 | `emulator.entry_symbol` | Symbol Spike starts execution at (default `_start`), overridable for a project whose real entry point is something else, e.g. a shared bootloader's own reset vector. |
 
-## Prerequisites
+## 2. Prerequisites
 
 - The RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/GCC_SETUP.md` (`gcc` builds the fixtures, `nm` and `objcopy` prepare the ELF).
 - `spike` on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/SPIKE_SETUP.md` (the build keeps Spike's debug module away from address 0).
 
-## Tests
+## 3. Tests
 
 | Test | What it verifies |
 | :--- | :--- |
@@ -35,7 +35,7 @@ Generates a golden JSON dynamically by running a compiled test's ELF under Spike
 | `tests/test_cli_compile.py::test_cmd_compile_mif_builds_every_kind` | `compile` generates the golden of a C memory test under Spike. |
 | `tests/test_cli_compile.py::test_cmd_compile_hex_builds_every_kind` | The same for the simulation build. |
 
-## Usage
+## 4. Usage
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml generate-golden \

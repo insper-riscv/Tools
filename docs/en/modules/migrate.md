@@ -4,7 +4,7 @@ Takes a project from one board to another. The result is a new project in anothe
 
 ## 1. Command
 
-```
+```bash
 riscv-tools project migrate --dir <project> --board <board> --to <folder> [--base DIR] [--dry-run]
 ```
 

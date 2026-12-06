@@ -49,17 +49,6 @@ class NotFoundError(LookupError):
     """
 
     def __init__(self, kind: str, name: str, known: list[str]) -> None:
-        """Keep what was asked and what exists.
-
-        Parameters
-        ----------
-        kind : str
-            `board`, `family` or `chip`.
-        name : str
-            What was asked for.
-        known : list of str
-            What the catalog has.
-        """
         super().__init__(f"{kind} '{name}' not found")
         self.kind = kind
         self.name = name

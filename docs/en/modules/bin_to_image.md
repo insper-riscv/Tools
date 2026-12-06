@@ -2,7 +2,7 @@
 
 Converts an already-compiled flat `.bin` into hardware/simulation-loadable formats.
 
-## What it produces
+## 1. What it produces
 
 | Format | Function | Used by |
 | :--- | :--- | :--- |
@@ -11,11 +11,11 @@ Converts an already-compiled flat `.bin` into hardware/simulation-loadable forma
 
 Both pad the binary to a fixed word depth (project-specific memory size) with zero words, so a program shorter than the target memory still produces a full-depth image.
 
-## Configuration
+## 2. Configuration
 
 None: takes the binary path, output path, and word depth as direct arguments from its caller; no `config.yaml` section of its own.
 
-## Tests
+## 3. Tests
 
 No dedicated test. It is exercised through `compile`:
 
@@ -24,7 +24,7 @@ No dedicated test. It is exercised through `compile`:
 | `tests/test_cli_compile.py::test_cmd_compile_mif_builds_every_kind` | The `.mif` of every test is written from the compiled binary. |
 | `tests/test_cli_compile.py::test_cmd_compile_hex_builds_every_kind` | The `.hex` of every test is written from the compiled binary. |
 
-## Usage
+## 4. Usage
 
 Not its own CLI subcommand: called internally by `compile --emit mif` and `compile --emit hex` (see the top-level [README](../../../README.en.md#usage)) right after [`compiler`](compiler.md) produces the `.bin`.
 

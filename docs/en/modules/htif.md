@@ -2,11 +2,11 @@
 
 Reads the HTIF `tohost`, the 64-bit word a test writes its result to on completion, and writes `fromhost` to tell the parked core to restart from its entry point. Also generates `rv32_test.h`, the C header a test `#include`s to finish, from a project's own `config.yaml` (so a consuming project never hand-writes and maintains a copy that could drift out of sync with its actual `memory.tohost_addr`).
 
-## The `tohost` convention
+## 1. The `tohost` convention
 
 The low word of `tohost` is `0` while the test runs. A test that passed writes `1`. A test that failed writes `(code << 1) | 1`, with a nonzero `code`, the number of the `RV32_FAIL(code)` call that failed. The host sees the end by bit 0 set. `fromhost` sits 8 bytes above `tohost`, and a restart is any nonzero value written to it.
 
-## Word offsets: relative vs. absolute
+## 2. Word offsets: relative vs. absolute
 
 A byte address can be converted to a word offset two different, non-interchangeable ways whenever `ram_base != 0`:
 
@@ -15,7 +15,7 @@ A byte address can be converted to a word offset two different, non-interchangea
 | Relative (default) | `(addr - ram_base) // 4` | [`mem_edit`](mem_edit.md)'s JTAG primitives, since the In-System Memory Content Editor addresses RAM through its own 0-based internal word index, not the CPU's byte address. |
 | Absolute | `addr // 4` | Anything reasoning about the CPU's own byte-addressed view of memory. |
 
-## Configuration
+## 3. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
@@ -26,15 +26,15 @@ A byte address can be converted to a word offset two different, non-interchangea
 | `memory.tohost_addr` | Byte address of `tohost` (8 bytes). No default; project-specific. |
 | `memory.fromhost_addr` | Byte address of `fromhost` (8 bytes). No default; project-specific. |
 
-## Prerequisites
+## 4. Prerequisites
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG, with the In-System Memory Content Editor instances the project's design exposes.
 
-## Tests
+## 5. Tests
 
 The `tests/test_header.py` covers the header the module generates, in five tests: the addresses (`fromhost` sits 8 bytes above `tohost`), the encoding of a failure as `(code << 1) | 1` and the model macros, the standard `noreturn` attribute, the writing of the file and the compilation of the header. The `tests/test_sdram_debug.py` checks the read of `tohost`, the pulse of `fromhost` and the clearing of `tohost` when the RAM is the SDRAM, and the `tests/test_flash_loader.py` uses the module through a simulator. The read and the restart through the board run only in the real-hardware suite: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the suite of a consuming project (`riscv-tools run`).
 
-## Usage
+## 6. Usage
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml htif read

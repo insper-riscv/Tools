@@ -77,7 +77,6 @@ class GenerationError(RuntimeError):
     """
 
     def __init__(self, message: str, project: Project) -> None:
-        """Keep the project that stays on disk."""
         super().__init__(message)
         self.project = project
 

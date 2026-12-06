@@ -1,16 +1,16 @@
 # Generating a golden JSON via Spike
 
-## Requirements
+## 1. Requirements
 
 Spike and the RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, which the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra) already carries (or installed with its `manual/GCC_SETUP.md` and `manual/SPIKE_SETUP.md` guides). This package does not build either of them.
 
 The Spike has to keep its debug module away from address 0, which the Spike of the image and the one of Infra's manual guide do. Without that, Spike aborts at startup with `devices at [0, 1000) and [0, 10000) overlap` for any target whose ROM starts at address 0. `generate-golden` runs a one-time probe for this before its first Spike run and stops with a pointer to Infra's `manual/SPIKE_SETUP.md` when it fails.
 
-A `RV32_TEST_KIND: memory` test needs a golden JSON: the expected byte value at each address [`mem_validator`](modules/mem_validator.md) checks after the test runs (see [creating-a-c-test.md](creating-a-c-test.md#unit-vs-memory-tests)). Instead of working out those values by hand, `golden_generator` runs the compiled test under Spike (the RISC-V reference simulator) and reads them back from its memory dump.
+A `RV32_TEST_KIND: memory` test needs a golden JSON: the expected byte value at each address [`mem_validator`](modules/mem_validator.md) checks after the test runs (see [creating-a-c-test.md](creating-a-c-test.md#4-unit-vs-memory-tests)). Instead of working out those values by hand, `golden_generator` runs the compiled test under Spike (the RISC-V reference simulator) and reads them back from its memory dump.
 
 For a C test `compile` generates the golden on every build, from the `results` global, and a `golden.json` next to `src.c` is not read. For an assembly test the golden is the versioned `golden.json` next to `src.S`, generated with the command below.
 
-## How it works
+## 2. How it works
 
 Your project's `crt0.S`/`link.ld` define `tohost`/`fromhost` (HTIF: Host-Target InterFace, the standard convention Spike/`riscv-tests` use) and end a test with a write to `tohost` (see the HTIF section of your project's own docs, or [creating-an-asm-test.md](creating-an-asm-test.md) if you're writing the test in assembly).
 
@@ -25,7 +25,7 @@ The step is bounded by `emulator.timeout_s`: a test that never writes `tohost` f
 
 This never touches real hardware: it is a full software simulation, useful specifically because it's fast and doesn't need a board or a JTAG cable connected.
 
-## Generating a golden JSON
+## 3. Generating a golden JSON
 
 ```bash
 uv run riscv-tools --config <project>/config.yaml compile --emit mif   # produces the .elf
@@ -37,7 +37,7 @@ uv run riscv-tools --config <project>/config.yaml generate-golden \
     --out asm/my_test/golden.json
 ```
 
-- `--march` should match the test's own march (the `RV32_EXT` header, resolved the same way `compile` resolves it: see [creating-a-c-test.md](creating-a-c-test.md#header-comments)).
+- `--march` should match the test's own march (the `RV32_EXT` header, resolved the same way `compile` resolves it: see [creating-a-c-test.md](creating-a-c-test.md#2-header-comments)).
 - `--start`/`--end` are absolute byte addresses (hex or decimal): the half-open range `[start, end)` to snapshot, rounded up to whole 32-bit words.
 - `--symbol NAME` replaces both and snapshots the data of that symbol.
 - `--word-bytes 4|8` (optional) writes one entry per word instead of one per byte: the key is the address of the word's first byte and the value joins its 4 (32 bits) or 8 (64 bits) bytes little-endian. `--start` must be a multiple of that size and the range goes up to whole words. `mem_validator` reads only the per-byte format.
@@ -45,7 +45,7 @@ uv run riscv-tools --config <project>/config.yaml generate-golden \
 
 The resulting file is a plain JSON `{RAM-relative hex byte address: int byte value}` map, safe to check in, and to hand-edit afterward if you need to (e.g. to intentionally relax a check).
 
-## Verifying it works on your setup
+## 4. Verifying it works on your setup
 
 `tests/test_generate_golden.py` (in this package's own repo) is a real end-to-end test of this whole path: it compiles two tiny fixture programs (one C, one hand-written asm; see `tests/fixtures/htif_min/`), runs them through `generate_golden` against the installed Spike, and checks the bytes that come back are exactly right, little-endian order included. Run it yourself to confirm your Spike works before trusting a golden it produces:
 

@@ -4,7 +4,7 @@ Leva um projeto de uma placa para outra. O resultado é um projeto novo em outra
 
 ## 1. Comando
 
-```
+```bash
 riscv-tools project migrate --dir <projeto> --board <placa> --to <pasta> [--base DIR] [--dry-run]
 ```
 

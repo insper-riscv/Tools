@@ -29,14 +29,14 @@ A word address counts 32-bit words from the start of the chip, and not from the 
 
 This section is the contract that the `sdram_dbg_master` and the `sdram_jtag_core` of the Memory fulfil so that the host writes the FLASH in bursts. The host only uses an operation that the capability word (section 3.1) announces, and a bitstream that does not announce it keeps working with the functions of section 1 that already existed.
 
-The `DEBUG` register (instruction 1 of the virtual JTAG node) keeps today's 64-bit format.
+The `DEBUG` register (instruction 1 of the virtual JTAG node) keeps the 64-bit format.
 
 | Direction | Fields |
 | :--- | :--- |
 | Input | `op` in bits 63 to 60, `be` in bits 59 to 56, word in bits 55 to 32, data in bits 31 to 0 |
 | Output | status in bits 63 to 56, last word in bits 55 to 32, data read in bits 31 to 0 |
 
-Bit 24 of the word address travels in bit 3 of `op`, as in the other operations. The status has `busy` (bit 0), `error` (bit 1), `SDRAM initialized` (bit 2) and `overrun` (bit 3). Operation 7, free today, becomes `CONTROL`, and the `be` field chooses the sub-command.
+Bit 24 of the word address travels in bit 3 of `op`, as in the other operations. The status has `busy` (bit 0), `error` (bit 1), `SDRAM initialized` (bit 2) and `overrun` (bit 3). Operation 7 is `CONTROL`, and the `be` field chooses the sub-command.
 
 | `be` | Sub-command | Input | Effect and answer |
 | :--- | :--- | :--- | :--- |

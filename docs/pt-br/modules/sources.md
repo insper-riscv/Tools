@@ -2,17 +2,17 @@
 
 Emite a lista ordenada dos arquivos de um alvo, lida dos manifestos `provides` dos repositórios. As listas de fontes dos `config*.yaml`, do `tests.json` e do projeto do Quartus repetem os mesmos caminhos em vários lugares, e acrescentar um arquivo exigia editar todas. Com o manifesto, cada arquivo é declarado uma vez no repositório que o tem, e este módulo monta a lista de qualquer alvo a partir dele.
 
-## Resolução
+## 1. Resolução
 
 O alvo é um componente, escrito como `<repositório>/<componente>`; um nome sem prefixo é um componente do repositório da raiz. A saída traz os componentes de `requires` antes do alvo, em profundidade e na ordem em que o manifesto os lista, e depois os `sources` do próprio componente na ordem declarada. Nenhum arquivo aparece duas vezes, e os caminhos saem relativos à raiz, também para os arquivos de repositórios montados abaixo dela.
 
 Os manifestos lidos são o da própria raiz e os dos repositórios montados abaixo dela: os submódulos do `.gitmodules` e o `src/common`. Um repositório visto duas vezes fica com a primeira pasta encontrada. Os arquivos de um submódulo nunca vêm da listagem de pastas da raiz, só do manifesto do próprio submódulo, e um `requires: <repositório>/<componente>` segue para esse manifesto quando o outro repositório declara `provides`. O formato do manifesto está em [tree_check](tree_check.md).
 
-## Pacote de configuração gerado
+## 2. Pacote de configuração gerado
 
 O `config_pkg.vhd` do Common-Components é o pacote padrão de constantes, e a plataforma gera outro com o mesmo nome de unidade (ver [memory_map](memory_map.md)). A lista mantém um só arquivo com esse nome, o de um repositório que não é o Common-Components, na posição em que o padrão estaria, de modo que toda unidade que o usa vem depois dele. Sem um gerado na lista, o padrão fica.
 
-## Variantes
+## 3. Variantes
 
 `--variant asic` troca componentes inteiros pelos do alvo ASIC antes de seguir os `requires` deles. Os componentes que dependem do trocado não mudam.
 
@@ -21,15 +21,15 @@ O `config_pkg.vhd` do Common-Components é o pacote padrão de constantes, e a p
 | `Memory/block_ram` | `Memory/block_ram_asic` |
 | `Peripherals/gpio_pads` | `Peripherals/gpio_pads_asic` |
 
-## Recursos de placa
+## 4. Recursos de placa
 
 O componente pode declarar em `needs` os tipos de recurso de placa de que depende (`block_ram`, `sdram`, `sram`, `nor`, `onchip_flash`, `serial_flash`, `vjtag`). A listagem de arquivos ignora a chave. O validador de placas percorre o mesmo fecho e une os `needs` dos componentes alcançados (ver [board_check](board_check.md)).
 
-## Erros
+## 5. Erros
 
 O comando sai com status 2 e uma linha `sources:` quando um manifesto está malformado, quando o repositório ou o componente de um alvo ou de um `requires` não é encontrado e quando os requisitos formam um ciclo.
 
-## Testes
+## 6. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
@@ -41,7 +41,7 @@ O comando sai com status 2 e uma linha `sources:` quando um manifesto está malf
 | `tests/test_sources_config_pkg.py` | O `config_pkg` gerado toma o lugar do padrão, em qualquer ordem de `requires`, e sem ele o padrão fica. |
 | `tests/test_sources_workspace.py::test_a_leaf_reaches_the_common_components_at_src_common` | Um repositório que monta o Common-Components em `src/common` o encontra ali. |
 
-## Uso
+## 7. Uso
 
 ```bash
 uv run riscv-tools --root <repositório> sources core

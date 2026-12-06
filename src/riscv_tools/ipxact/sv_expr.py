@@ -96,20 +96,21 @@ def _sized(token: str) -> int:
 
 
 class _Parser:
-    """A recursive-descent evaluator over the tokens."""
+    """A recursive-descent evaluator over the tokens.
+
+    The evaluation starts at the first token.
+
+    Parameters
+    ----------
+    tokens : list of str
+        The tokens of the expression.
+    lookup : Callable
+        Gives the value of a parameter name.
+    """
 
     def __init__(
         self, tokens: list[str], lookup: Callable[[str], int]
     ) -> None:
-        """Start at the first token.
-
-        Parameters
-        ----------
-        tokens : list of str
-            The tokens of the expression.
-        lookup : Callable
-            Gives the value of a parameter name.
-        """
         self.tokens = tokens
         self.lookup = lookup
         self.position = 0

@@ -2,7 +2,7 @@
 
 Gera um golden JSON dinamicamente rodando o ELF de um teste compilado no Spike (o simulador de referência da RISC-V International) até ele sinalizar a conclusão pelo HTIF `tohost`, e então lendo o intervalo de memória pedido do arquivo de assinatura que o Spike escreve, em vez de uma pessoa calcular à mão os valores de memória esperados. Mecanismo completo e requisitos: [docs/generating-a-golden.md](../generating-a-golden.md).
 
-## Configuração
+## 1. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
@@ -13,12 +13,12 @@ Gera um golden JSON dinamicamente rodando o ELF de um teste compilado no Spike (
 | `emulator.tohost_symbol` | Símbolo HTIF em que um teste escreve um valor diferente de zero ao terminar, e que o Spike observa para saber quando capturar a memória (padrão `tohost`, a convenção padrão do Spike/riscv-tests). |
 | `emulator.entry_symbol` | Símbolo em que o Spike começa a execução (padrão `_start`), que pode ser sobrescrito para um projeto cujo ponto de entrada real seja outro, por exemplo o vetor de reset do bootloader compartilhado. |
 
-## Pré-requisitos
+## 2. Pré-requisitos
 
 - A toolchain GCC RISC-V (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) no `PATH`, que a imagem `ci-elf` do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) já traz, ou instalada como no `manual/GCC_SETUP.md` dele (o `gcc` compila as fixtures; o `nm` e o `objcopy` preparam o ELF).
 - O `spike` no `PATH`, que a imagem `ci-elf` do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) já traz, ou instalado como no `manual/SPIKE_SETUP.md` dele (o build mantém o módulo de debug do Spike longe do endereço 0).
 
-## Testes
+## 3. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
@@ -35,7 +35,7 @@ Gera um golden JSON dinamicamente rodando o ELF de um teste compilado no Spike (
 | `tests/test_cli_compile.py::test_cmd_compile_mif_builds_every_kind` | O `compile` gera o golden de um teste C de memória no Spike. |
 | `tests/test_cli_compile.py::test_cmd_compile_hex_builds_every_kind` | O mesmo para o build de simulação. |
 
-## Uso
+## 4. Uso
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml generate-golden \

@@ -2,19 +2,19 @@
 
 Compiles a single C source straight to human-readable RISC-V assembly (`gcc -S`), for inspecting or debugging codegen. A `.S` source is already assembly and is copied through unchanged rather than reprocessed.
 
-## Configuration
+## 1. Configuration
 
 Shares the same toolchain/ISA settings as [`compiler`](compiler.md) (`toolchain.gcc`, `isa.base`, `isa.canonical_order`), since it's the same compiler and the same `RV32_EXT` header convention, only a different output format.
 
-## Prerequisites
+## 2. Prerequisites
 
 - The RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/GCC_SETUP.md`.
 
-## Tests
+## 3. Tests
 
 No automated test in this repository. `compile --emit asm` is not covered by a test here; a project can check the output by hand.
 
-## Usage
+## 4. Usage
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit asm
