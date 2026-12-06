@@ -90,12 +90,6 @@ select = [
     "ARG",  # flake8-arg-names (unused-arguments)
 ]
 
-# PEP 257 rules the numpy convention turns off.
-extend-select = [
-    "D107",  # docstring in __init__
-    "D402",  # summary line must not repeat the signature
-]
-
 ignore = [
     "S603",
     "S607",
