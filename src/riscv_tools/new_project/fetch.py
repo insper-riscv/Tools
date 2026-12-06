@@ -109,7 +109,11 @@ def pinned_modules(platform: Path, source: str) -> dict[str, tuple[str, str]]:
 
 
 def _checkout(folder: Path, url: str, sha: str) -> None:
-    """Download one commit of a repository, with its submodules.
+    """Download one commit of a repository, without its submodules.
+
+    The submodules of a module are the `Common-Components`, which the
+    workspace already holds once next to the modules; a copy inside each
+    module would be a duplicate, so their folders are removed.
 
     Parameters
     ----------
@@ -125,16 +129,34 @@ def _checkout(folder: Path, url: str, sha: str) -> None:
     _git(folder, "remote", "add", "origin", "--", url)
     _git(folder, "fetch", "--quiet", "--depth", "1", "origin", sha)
     _git(folder, "checkout", "--quiet", "--detach", "FETCH_HEAD")
-    _git(
-        folder,
-        "submodule",
-        "--quiet",
-        "update",
-        "--init",
-        "--recursive",
-        "--depth",
-        "1",
+    _hide_submodules(folder)
+
+
+def _hide_submodules(folder: Path) -> None:
+    """Remove the empty folders of the submodules of a clone.
+
+    A clone has an empty folder for each submodule it records. They
+    would look like a second copy of what the workspace already holds,
+    so they are removed and git is told to ignore their absence.
+
+    Parameters
+    ----------
+    folder : Path
+        The clone.
+    """
+    if not (folder / ".gitmodules").is_file():
+        return
+    listed = _git(
+        folder, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$"
     )
+    for line in listed.splitlines():
+        key, _, path = line.partition(" ")
+        name = key.removeprefix("submodule.").removesuffix(".path")
+        mount = folder / path
+        if mount.is_dir() and not any(mount.iterdir()):
+            mount.rmdir()
+        _git(folder, "config", f"submodule.{name}.ignore", "all")
+        _git(folder, "update-index", "--skip-worktree", "--", path)
 
 
 def _gitmodules(modules: dict[str, str]) -> str:
@@ -174,6 +196,7 @@ def fetch_workspace(source: str, target: Path) -> None:
         check=True,
     )
     modules = pinned_modules(platform, source)
+    _hide_submodules(platform)
     for name, (url, sha) in modules.items():
         _checkout(target / name, url, sha)
     urls = {PLATFORM_FOLDER: source} | {n: u for n, (u, _) in modules.items()}

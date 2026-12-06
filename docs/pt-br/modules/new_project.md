@@ -95,7 +95,7 @@ Os campos que seguem os pinos (o chip do ADC, os três fios do acelerômetro, o 
 | `config/sdram.yaml`, `config/internal.yaml` | Base do `config.yaml` de um projeto com programas, conforme a RAM |
 | `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | O suporte de execução, com um `stdio.c` por console |
 | `src/boot/boot_core.S` | O carregador que o `boot_memory.S` inclui |
-| `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota |
+| `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota, sem os submódulos aninhados deles |
 
 A base de configuração traz a toolchain, `isa`, `paths` (`sources` só com o `_exit.c`, `build_dir`, `c_dir` e `asm_dir`), `emulator` e as chaves de `quartus` que não dependem da plataforma. O `config.yaml` do projeto a estende e escreve o resto.
 

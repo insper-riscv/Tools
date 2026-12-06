@@ -373,6 +373,9 @@ def test_the_workspace_takes_the_modules_the_platform_records(
     check_equal(len(status.splitlines()), 1 + len(MODULES))
     check_not_in("\n-", f"\n{status}")
     check_in("path = Platform", (target / ".gitmodules").read_text())
+    for name in MODULES:
+        check_false((target / "Platform" / name).exists())
+    check_equal(git(target / "Platform", "status", "--short"), "")
     with pytest.raises(FileExistsError):
         fetch_workspace(str(tmp_path / "remote/Platform"), target)
 
