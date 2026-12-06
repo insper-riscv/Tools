@@ -322,7 +322,7 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     runtime = f"{folder}/runtime"
     specs = "rom: {rom}, ram: RAM, ram_limit: stdout}}"
     banks = "".join(
-        f"    - {{path: {runtime}/rv32im-fpga-bank-{bank}.specs, "
+        f"    - {{path: {runtime}/rv-fpga-bank-{bank}.specs, "
         + specs.format(rom=f"BANK_{bank.upper()}_PAYLOAD")
         + "\n"
         for bank in ("a", "b")
@@ -335,7 +335,7 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     )
     return (
         "generate:\n"
-        f"  specs: {{path: {runtime}/rv32im-fpga.specs, "
+        f"  specs: {{path: {runtime}/rv-fpga.specs, "
         + specs.format(rom="FLASH")
         + f"\n{banked}"
         f"  boot_ld: {{path: {runtime}/boot_memory.ld}}\n"

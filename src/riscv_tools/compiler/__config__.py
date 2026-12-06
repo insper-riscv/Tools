@@ -26,7 +26,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         # A GCC specs file (path relative to the project root) that
         # describes the platform: it includes picolibc.specs and adds
         # the memory map and the crt0 to use (see insper-riscv/Testes'
-        # rv32im-fpga.specs). When set, tests are compiled as hosted
+        # rv-fpga.specs). When set, tests are compiled as hosted
         # programs with `--specs=<file>` and link against the
         # toolchain's own crt0 and linker script, so paths.crt0 and
         # paths.linker_script are not needed, and `libc` is ignored.
