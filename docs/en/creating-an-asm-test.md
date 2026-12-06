@@ -6,7 +6,7 @@ Useful when you need to pin down an exact instruction sequence or addressing mod
 
 A folder under `paths.asm_dir` (typically `asm/`), named for what the test does, containing a `src.S`:
 
-```
+```text
 asm/
 └── section6-loadstore/
     └── src.S

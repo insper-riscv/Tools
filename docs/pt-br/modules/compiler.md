@@ -55,7 +55,7 @@ Todo fonte C compilado por este pacote segue a ISO/IEC 9899:2024 (C23). O compil
 
 Com `toolchain.specs`, o projeto não tem `crt0.S` nem linker script. O arquivo de especificação é a descrição inteira da plataforma, e a toolchain faz o resto:
 
-```
+```text
 %include <picolibc.specs>
 %rename link rv32imfpga_picolibc_link
 
@@ -86,7 +86,7 @@ Quando a imagem de um programa termina em código que, no hardware, fica em outr
 
 Com `sim.hex_format: verilog`, o `.hex` de simulação vem direto do ELF linkado, por `objcopy -O verilog --verilog-data-width=4`, em vez de vir do binário plano. O arquivo mantém os endereços de palavra reais da imagem:
 
-```
+```text
 @00000200
 00100293 00200313 FF9FF06F
 @00000203

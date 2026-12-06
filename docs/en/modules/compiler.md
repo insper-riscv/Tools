@@ -55,7 +55,7 @@ Every C source compiled by this package follows ISO/IEC 9899:2024 (C23). The tes
 
 With `toolchain.specs`, the project has no `crt0.S` and no linker script. The specs file is the whole description of the platform, and the toolchain does the rest:
 
-```
+```text
 %include <picolibc.specs>
 %rename link rv32imfpga_picolibc_link
 
@@ -86,7 +86,7 @@ When a program's image ends in code that lives elsewhere on the hardware, Spike 
 
 With `sim.hex_format: verilog`, the simulation `.hex` comes straight from the linked ELF through `objcopy -O verilog --verilog-data-width=4` instead of from the flat binary. The file keeps the image's real word addresses:
 
-```
+```text
 @00000200
 00100293 00200313 FF9FF06F
 @00000203

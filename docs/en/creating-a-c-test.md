@@ -4,7 +4,7 @@
 
 Create a folder under the consuming project's `paths.c_dir` (typically `c/`), named for what the test does, containing a `src.c`:
 
-```
+```text
 c/
 └── example-add/
     └── src.c

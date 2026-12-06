@@ -6,7 +6,7 @@
 
 Uma pasta em `paths.asm_dir` (normalmente `asm/`), com o nome do que o teste faz, contendo um `src.S`:
 
-```
+```text
 asm/
 └── section6-loadstore/
     └── src.S
