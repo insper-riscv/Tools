@@ -67,7 +67,7 @@ The reset of the SoC adds the request of the loader of the emulated FLASH and th
 
 ### 2.3. Several data memories
 
-With several memories in `data` (section 7.8 of [memory_map](memory_map.md)), the RAM data port of the SoC goes to a `mem_range_decoder` of the Memory, with writes, and the instruction port to another, read only, which exists with `fetch`. Both have `late_rdata` true in every range and `late_outside`, because every RAM chip only changes the read data on the edge of the advance. Each memory receives the address minus the start of its own range.
+With several memories in `data` (section 7.8 of [memory_map](memory_map.md)), the RAM data port of the SoC goes to a `mem_range_decoder` of the Memory, with writes, and the instruction port to another, read only, which exists with `fetch`. Both have `late_rdata` true in every range and `late_outside`, because every RAM chip only changes the read data on the edge of the advance. Each memory receives the address minus the start of its own range. With holes between the memories, or out of the order of the addresses, the top also passes the start of each range in `bases_kib` and delays by 3 cycles the answer outside every range (`hole_wait`), as on the instruction side; the hole reads zero and drops the write. Without holes and in order the two decoders keep the generics they always had.
 
 | Memory | Wiring to the decoders |
 | :--- | :--- |
@@ -173,6 +173,7 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | `tests/test_external_top.py` | The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
 | `tests/test_eth_rgmii.py` | The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |
 | `tests/test_data_memories.py` | The limits of several data memories, the two decoders, the arbiters and the bridges in the top, the windows and the refusal of the host access |
+| `tests/test_data_free_base.py` | The free base of the data memories, the free order, the hole in the decoder, the specs and the header of the loose memories, the contiguous project without new keys and the map of `platform show` |
 | `tests/test_sram_memories.py` | The SRAM subsystem, the split of the chip, the access of the host, the write of the program and `memory_support` |
 | `tests/test_instruction_memories.py` | The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
 | `tests/test_onchip_first.py` | The first memory inside the core: the direct window, the packages, the top, the FLASH controller and the SDRAM without cache |

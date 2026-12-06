@@ -367,7 +367,7 @@ Every declared clock needs a positive `mhz`, and `clocks.mem` must be a whole nu
 
 The `memory` section of the `platform.yaml` describes the three memories of the core in blocks with fixed names and picks four independent things per platform, and 9 of the 16 combinations are valid. `boot` is a single block (`base` 0, `size` and the optional `storage`). `instructions` and `data` are lists of segments. `instructions` takes several memories (section 7.6) and so does `data` (section 7.7). `boot` and `instructions` are executable and `data` is not, and the names of the regions in the package are fixed (`BOOT_MEMORY`, `FLASH` and `RAM`). The module `riscv_tools.memory_map.layout` reads the block.
 
-The `FLASH` and `RAM` regions are the envelope of each list, the address range its segments occupy. With one segment, the envelope repeats `base`, `size` and `offset` as written. `riscv_tools.memory_map.segments` also computes the envelope of segments at contiguous addresses (base of the first and sum of the sizes, without `offset`) and refuses a segment that does not start where the one before it ends. The loaded platform keeps both lists under the `_segments` key.
+The `FLASH` and `RAM` regions are the envelope of each list, the address range its segments occupy. With one segment, the envelope repeats `base`, `size` and `offset` as written. With several segments the envelope runs from the lowest `base` to the highest end, without `offset`, and the holes between the memories lie inside it (sections 7.6 and 7.8). `riscv_tools.memory_map.segments` computes it and refuses two segments that overlap. The loaded platform keeps both lists under the `_segments` key.
 
 ```yaml
 memory:
@@ -398,7 +398,7 @@ memory:
 | Segment field | Type | Meaning |
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` or `emulated` | What the memory is: a NOR chip, the SDRAM or the SRAM of the board, memory blocks of the FPGA, or FPGA blocks with the latency of a chip (`emulated`). `instructions` takes the five types and `data` takes all but `flash`, which the CPU does not write by an ordinary access |
-| `base`, `size` | address and size | Where the segment sits. `size` is required. `base` is required in the first segment of `data` and computed when left out elsewhere. The first of `instructions` starts where `boot` ends, and a `base` that leaves a hole there is refused; with the A and B banks the next 4 KiB sector is valid too and is the computed base. The others, when left out, start where the one before in the list ends |
+| `base`, `size` | address and size | Where the segment sits. `size` is required and `base` is optional in every segment. The first of `instructions` starts where `boot` ends, and a `base` that leaves a hole there is refused; with the A and B banks the next 4 KiB sector is valid too and is the computed base. The first of `data`, when left out, starts at `0x40000000` or, if the instructions go past it, at the next MiB after them. The others, when left out, start where the one before in the list ends; written, `base` puts the memory wherever you want (sections 7.6 and 7.8) |
 | `on_bus` | boolean | `false` is the memory read straight from the port of the CPU, without going through the bus, and `true` is the memory that the CPU reads through the bus (`FLASH_ON_BUS` and `RAM_ON_BUS`). `onchip` is `on_bus: false`, and `emulated`, `sdram`, `sram` and `flash` need `on_bus: true`. It is given in both segments or in none, and without it the choice comes from `--memory` |
 | `offset` | bytes, multiple of 4096 | Only with `type: sdram`: the byte of the chip where the segment starts (section 7.4) |
 | `fetch` | boolean | Only in `data` on the bus, one memory or, in the first of several segments, for the whole side: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false`. The `onchip` RAM that is the only data memory and the `asic` target with a single memory do not take it |
@@ -559,7 +559,7 @@ The map package gains `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` and `DIRE
 
 ### 7.8. Several data memories
 
-`data` may list several memories at contiguous addresses. The core, the cache and the SoC keep seeing one RAM, from the start of the first memory to the end of the last one, and the generated top puts a range decoder between the RAM ports of the SoC and the memories ([top_generator](top_generator.md)). The size of the whole set does not have to be a power of two.
+`data` may list several memories, each with a free `base`, like the instructions and the peripherals. The only addressing rule is that all the data memories sit above all the instruction memories (the core sees one instruction zone and one data zone). The core, the cache and the SoC keep seeing one RAM, from the lowest base to the highest end, and the generated top puts a range decoder between the RAM ports of the SoC and the memories ([top_generator](top_generator.md)). The size of the whole set does not have to be a power of two.
 
 ```yaml
 memory:
@@ -570,22 +570,43 @@ memory:
       on_bus: true
       fetch: true
       cache: {size_bits: 32768}
-    - type: sram           # last: tohost, fromhost, stdout and stack
+    - type: sram           # base left out: follows the SDRAM; highest, so it holds tohost, fromhost, stdout and stack
       size: 2M
       on_bus: true
 reserved:
   tohost: {base: 0x481FFFE8, size: 8}
 ```
 
+With a higher `base` for the SRAM, what lies between the two is a hole. The example below, for the DE2-115, puts a data SDRAM at byte 0 of the chip and the SRAM higher up, with a 64 MiB hole between them.
+
+```yaml
+memory:
+  data:
+    - type: sdram
+      base: 0x40000000
+      size: 64K
+      offset: 0
+      on_bus: true
+      cache: {size_bits: 32768}
+    - type: sram
+      base: 0x44000000     # hole from 0x40010000 to 0x44000000
+      size: 64K
+      on_bus: true
+reserved:
+  stdout:   {base: 0x4400FBE0, size: 1K+8}
+  tohost:   {base: 0x4400FFE8, size: 8}
+  fromhost: {base: 0x4400FFF0, size: 8}
+```
+
 | Limit | Refusal |
 | :--- | :--- |
 | Types | Only `emulated`, `onchip`, `sdram` and `sram`, with at most one `sdram` and one `sram`; `emulated` and `onchip` may repeat |
 | Bus | All with `on_bus: true`, except `onchip`, written with `on_bus: false`; `--memory ram=int` is refused |
-| Addresses | Contiguous, in the order of the list; the first declares `base`, a multiple of 1 KiB, each `size` is a multiple of 4 KiB and the whole set fits one aligned window of up to 512 MiB |
-| `fetch` | Only in the first segment, and it holds for the whole side |
-| Cache | One for the whole side, in the first segment that is not `onchip` |
+| Addresses | Free `base` in any order, no overlap, a multiple of 1 KiB; each `size` is a multiple of 4 KiB, the set sits above the instructions and fits one aligned window of up to 512 MiB (the tag of the caches keeps the bits below the window) |
+| `fetch` | Only in the first segment of the list, and it holds for the whole side |
+| Cache | One for the whole side, in the first segment of the list that is not `onchip` |
 | Keys by type | `latency` only in `emulated`, `offset` only in `sdram` and `sram`, no `sector_bytes` |
-| Host words | `reserved.tohost`, `fromhost` and `stdout` in the last memory, where the stack also sits |
+| Host words | `reserved.tohost`, `fromhost` and `stdout` in the memory of the highest address, where the stack also sits |
 | Target | An `asic` target has one data memory only |
 
 The capacity of each chip is checked against its segment, and the block RAM of each emulated memory counts separately in the fit. A SDRAM shared with the instructions declares `offset` in both segments, as in section 7.4. Without `offset`, byte 0 of the chip is the start of the range.
@@ -593,6 +614,32 @@ The capacity of each chip is checked against its segment, and the block RAM of e
 An `onchip` segment among several is a block of the FPGA behind the same decoder, with no wait cycles: it is not read through the direct port of the core, which exists only when the whole RAM sits inside it. The host reaches it through the memory editor, like an emulated memory.
 
 The derived configuration carries `memory.ram_segments`, the range and the path of the host to each memory ([ram_target](ram_target.md)).
+
+#### 7.8.1. Holes
+
+What lies between two data memories, inside the envelope of the RAM, is a hole. An access to it always answers and never hangs the core, because the range decoder waits 3 cycles (`hole_wait`) and then returns zero. A write is discarded and reaches no memory, and there is no access fault. With the data cache on, the line read from a hole comes back zeroed, and a write to it stays in the cache line until the line is replaced, when the decoder drops it; until then a read of the same address returns the value written.
+
+The hole belongs to the `RAM` region, so a peripheral or a `reserved` word inside it is refused (V-P5 and the rule of the host words). A host access over JTAG to a word in a hole is refused with the message that no memory holds it.
+
+When the memories sit at contiguous addresses in the order of the list, the generated top, the specs file and the header come out as they always did, with no new key.
+
+#### 7.8.2. Roles of the memories
+
+With loose memories, each role follows a fixed rule.
+
+| Role | Memory |
+| :--- | :--- |
+| `tohost`, `fromhost`, `stdout` and the stack | The one of the highest address, which is the last of the list when they are in order. The cache ignores the last 4 KiB page of the envelope, so `reserved.fromhost` sits in it |
+| Data cache | The first of the list that is not `onchip` |
+| `fetch` | The first of the list, for the whole side |
+| RAM of the program (`__ram` and `__ram_size` of the specs, `ram_limit` included) | The chain of memories glued together that ends at the one of the highest address, with the stack at its top; without holes it is the whole RAM |
+| Memories outside that chain | Each has the symbols `__data<n>` and `__data<n>_size` in the specs (`--defsym`) and the macros `RV32_DATA<n>_BASE` and `RV32_DATA<n>_SIZE` in `rv32_platform.h`, `n` being the position in `memory.data` |
+
+A program uses a memory outside its RAM through the symbols, for instance `extern char __data0[];` to put the WAD of a game in a separate SDRAM, or through a fixed address. The linker places no section in it.
+
+#### 7.8.3. Map of each memory in the app
+
+`platform show` carries in `resolved` the list `memories`, with the side, the position, the type, the `base`, the `end` and the `size_bytes` of each memory already computed, `holes`, the holes of each side, and `data_roles`, the position in `memory.data` of the memory that holds the host words and the stack (`host_words_and_stack`), the cache (`cache`) and the `fetch` ([app_api](app_api.md)).
 
 ### 7.9. The SRAM
 

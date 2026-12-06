@@ -182,7 +182,8 @@ def data_parts(platform: dict[str, Any]) -> list[Part]:
     Returns
     -------
     list of Part
-        As memórias, na ordem dos endereços; vazia com uma só.
+        As memórias, na ordem do arquivo, com os endereços que cada
+        uma tem; vazia com uma só.
     """
     return _listed(platform, "data")
 
@@ -201,6 +202,95 @@ def contiguous(several: list[Part]) -> bool:
         True sem buracos e na ordem dos endereços.
     """
     return all(a.end == b.base for a, b in pairwise(several))
+
+
+def host_part(platform: dict[str, Any]) -> Part | None:
+    """Acha a memória de dados das palavras do hospedeiro e da pilha.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    Part or None
+        A memória de maior endereço, a última quando elas estão em
+        ordem; None com uma só.
+    """
+    return max(data_parts(platform), key=lambda p: p.base, default=None)
+
+
+def program_run(platform: dict[str, Any]) -> tuple[int, int] | None:
+    """Dá a faixa da RAM que o programa liga.
+
+    Um programa é ligado como um bloco só, com a pilha no topo, então a
+    RAM dele é a corrente de memórias coladas que termina na de maior
+    endereço.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    tuple of (int, int) or None
+        Base e fim da faixa; None com uma só memória de dados, que é a
+        região RAM inteira.
+    """
+    ordered = sorted(data_parts(platform), key=lambda p: p.base)
+    if not ordered:
+        return None
+    base = ordered[-1].base
+    for part in reversed(ordered[:-1]):
+        if part.end != base:
+            break
+        base = part.base
+    return base, ordered[-1].end
+
+
+def loose_parts(platform: dict[str, Any]) -> list[Part]:
+    """Lista as memórias de dados fora da RAM que o programa liga.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    list of Part
+        As memórias soltas, na ordem do arquivo; vazia quando as de
+        dados formam uma faixa só, sem buracos.
+    """
+    run = program_run(platform)
+    if run is None:
+        return []
+    return [p for p in data_parts(platform) if p.end <= run[0]]
+
+
+def loose_defsyms(platform: dict[str, Any]) -> str:
+    """Escreve os símbolos das memórias de dados fora da RAM ligada.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma lida.
+
+    Returns
+    -------
+    str
+        ` --defsym=__data<n>=<base> --defsym=__data<n>_size=<size>` de
+        cada memória que a RAM do programa deixa de fora, `n` a posição
+        em `memory.data`; vazio quando as de dados formam uma faixa só,
+        que é todo projeto de memórias seguidas.
+    """
+    return "".join(
+        f" --defsym=__data{part.index}=0x{part.base:X}"
+        f" --defsym=__data{part.index}_size=0x{part.size:X}"
+        for part in loose_parts(platform)
+    )
 
 
 def linked_bytes(platform: dict[str, Any], size: int) -> int:

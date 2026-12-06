@@ -15,10 +15,10 @@ decodificadores têm `late_rdata` em todas as faixas e `late_outside`.
 
 from riscv_tools.memory_map import memory, sram_split
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.parts import Part, data_parts
+from riscv_tools.memory_map.parts import Part, contiguous, data_parts
 from riscv_tools.top_generator import backends, lut
 from riscv_tools.top_generator.address import minus
-from riscv_tools.top_generator.segments import Block
+from riscv_tools.top_generator.segments import HOLE_WAIT, Block
 from riscv_tools.top_generator.spec import TopSpec
 
 # A face de instruções do árbitro quando a busca não alcança a RAM.
@@ -170,10 +170,19 @@ def _decoders(spec: TopSpec, several: list[Part]) -> list[Block]:
         "data_high": 32 * count - 1,
         "line_high": 96 * count - 1,
     }
+    starts = [(p.base % (1 << window)) // 1024 for p in several]
+    # Em endereços seguidos e na ordem da lista o decodificador deduz as
+    # faixas dos tamanhos; senão cada uma leva o seu início, e o que
+    # fica entre elas é um buraco que lê zero e descarta a escrita.
+    loose = ""
+    if not contiguous(several):
+        listed = ", ".join(str(start) for start in starts)
+        loose = f"bases_kib => ({listed}), hole_wait => {HOLE_WAIT}, "
     fields = {
         "slaves": count,
         "window": window,
-        "base_kib": (several[0].base % (1 << window)) // 1024,
+        "base_kib": min(starts),
+        "loose": loose,
         "sizes": ", ".join(str(p.size // 1024) for p in several),
         "late": ", ".join(["true"] * count),
     }

@@ -27,6 +27,7 @@ from riscv_tools.memory_map.core import peripheral_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.groups import GROUP_BYTES
 from riscv_tools.memory_map.kinds import is_group_block
+from riscv_tools.memory_map.parts import loose_parts
 
 _HEAD = """\
 /* O mapa de memória da plataforma {platform}, como números simples que um
@@ -83,6 +84,32 @@ def _define(name: str, value: int, comment: str = "") -> str:
     """
     text = f"#define {name} 0x{value:08X}"
     return f"{text}   /* {comment} */" if comment else text
+
+
+def _loose_lines(platform: dict[str, Any]) -> list[str]:
+    """Write the data memories that the program RAM leaves out.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        The loaded platform.
+
+    Returns
+    -------
+    list of str
+        `RV32_DATA<n>_BASE` and `RV32_DATA<n>_SIZE` for each data
+        memory outside the run that holds the stack (`n` is its
+        position in `memory.data`); empty when the data memories form
+        one run.
+    """
+    lines: list[str] = []
+    for part in loose_parts(platform):
+        name = f"RV32_DATA{part.index}"
+        lines += [
+            _define(f"{name}_BASE", part.base, f"data memory {part.index}"),
+            _define(f"{name}_SIZE", part.size),
+        ]
+    return lines
 
 
 def _peripheral_lines(platform: dict[str, Any]) -> list[str]:
@@ -205,6 +232,7 @@ def render_platform_h(
     ):
         if word in table:
             lines.append(_define(macro, table[word]))
+    lines += _loose_lines(platform)
     lines += _chip_lines(platform, table)
     lines += ["", *_peripheral_lines(platform), *_bank_lines(table)]
     if interrupts.declared(platform):

@@ -17,19 +17,25 @@ faixas no topo da placa.
   bloco do FPGA atrás do mesmo decodificador, sem espera.
 - A primeira de instruções pode ficar dentro do núcleo (`onchip`,
   `on_bus: false`); as demais ficam no barramento (`on_bus: true`).
-- Nos dados ficam em endereços seguidos, e a primeira declara a
-  `base`. Nas instruções a primeira começa onde a BOOT_MEMORY termina e
-  as demais têm a base livre, sem sobreposição, múltipla de 1 KiB. A
-  `base` omitida cola o segmento no anterior da lista e o `size` é
-  múltiplo de 4 KiB. Depois de uma primeira dentro do núcleo, nenhuma
-  começa antes do fim da janela direta (ver
-  `riscv_tools.memory_map.direct`), e é lá que cola a base omitida.
+- Nas instruções a primeira começa onde a BOOT_MEMORY termina e as
+  demais têm a base livre, sem sobreposição, múltipla de 1 KiB. A `base`
+  omitida cola o segmento no anterior da lista e o `size` é múltiplo de
+  4 KiB. Depois de uma primeira dentro do núcleo, nenhuma começa antes
+  do fim da janela direta (ver `riscv_tools.memory_map.direct`), e é lá
+  que cola a base omitida.
+- Nos dados toda memória tem a `base` livre, na ordem que o arquivo
+  quiser, sem sobreposição, múltipla de 1 KiB, e o que fica entre duas
+  é um buraco (lê zero, a escrita é descartada). A `base` omitida cola
+  a memória no fim da anterior da lista; a da primeira, omitida, vale
+  `DATA_BASE` ou, se as instruções passam dele, o próximo MiB depois
+  delas. O envelope vai da menor base ao maior fim.
 - Um só segmento de cada lado declara `cache`, a única cache dele: o
   primeiro que está no barramento (nos dados, o primeiro que não é
   `onchip`). O `fetch`, na primeira memória de
   dados, vale para todas.
 - O boot e os bancos A e B ficam na primeira memória de instruções, e
-  as palavras do hospedeiro e a pilha na última de dados.
+  as palavras do hospedeiro e a pilha na memória de dados de maior
+  endereço (a última, quando as memórias estão em ordem).
 
 A primeira memória de instruções, uma só ou várias, começa onde a
 BOOT_MEMORY termina, porque o SoC conta a FLASH a partir dali: um
@@ -38,7 +44,6 @@ começar no setor seguinte, que é a base calculada, porque um banco
 conta os setores a partir do começo do chip.
 """
 
-from itertools import pairwise
 from typing import Any, cast
 
 from riscv_tools.flash_image import SECTOR_SIZE
@@ -87,6 +92,10 @@ _ONLY_OF = {
 PAGE = 4096
 # A granularidade das faixas do decodificador.
 KIB = 1024
+MIB = 1024 * KIB
+# Onde a primeira memória de dados sem `base` começa, quando as
+# instruções terminam antes.
+DATA_BASE = 0x40000000
 
 
 def _check_glued(base: int, boot_end: int, banked: bool) -> None:
@@ -167,7 +176,7 @@ def mapping(value: Any, what: str) -> dict[str, Any]:
     return cast("dict[str, Any]", value)
 
 
-def _check_keys(seg: dict[str, Any], where: str, first: bool) -> None:
+def _check_keys(seg: dict[str, Any], where: str) -> None:
     """Confere as chaves de um segmento.
 
     Parameters
@@ -176,15 +185,13 @@ def _check_keys(seg: dict[str, Any], where: str, first: bool) -> None:
         O segmento.
     where : str
         `memory.instructions` ou `memory.data`, para a mensagem.
-    first : bool
-        É o primeiro segmento da lista.
 
     Raises
     ------
     ValueError
         Se o segmento tiver uma chave antiga (`kind`, `exec`,
         `external`, `backend`, `device`) ou desconhecida, ou não tiver
-        `type` ou `size`, ou, no primeiro dos dados, `base`.
+        `type` ou `size`.
     """
     for old in ("kind", "exec", "external", "backend", "device"):
         if old in seg:
@@ -194,10 +201,7 @@ def _check_keys(seg: dict[str, Any], where: str, first: bool) -> None:
     extra = sorted(str(key) for key in seg if key not in _SEGMENT_KEYS)
     if extra:
         raise ValueError(f"{where} has unknown keys {extra}")
-    needed = ("type", "size")
-    if where == "memory.data" and first:
-        needed = ("type", "base", "size")
-    missing = [key for key in needed if key not in seg]
+    missing = [key for key in ("type", "size") if key not in seg]
     if missing:
         raise ValueError(f"{where}.{missing[0]} is required")
 
@@ -255,7 +259,7 @@ def _segment(raw: Any, side: str, index: int) -> dict[str, Any]:
     """
     where = f"memory.{side}"
     seg = mapping(raw, f"{where}[{index}]")
-    _check_keys(seg, where, index == 0)
+    _check_keys(seg, where)
     if side == "instructions" and "fetch" in seg:
         raise ValueError(f"{where}.fetch only belongs to the data segment")
     if seg["type"] not in TYPES:
@@ -441,42 +445,48 @@ def _several_problem(
     return wrong[0] if wrong else None
 
 
-def _check_places(listed: list[dict[str, Any]]) -> None:
+def _check_places(listed: list[dict[str, Any]], side: str) -> None:
     """Confere que as várias memórias não se sobrepõem.
 
     Parameters
     ----------
     listed : list of dict of {str: Any}
-        Os segmentos, todos com `base`, o primeiro no começo.
+        Os segmentos, todos com `base`.
+    side : str
+        `instructions` ou `data`.
 
     Raises
     ------
     ValueError
-        Se uma base não for múltipla de 1 KiB, um segmento começar antes
-        do primeiro ou dois se sobrepuserem. Uma primeira memória dentro
-        do núcleo ocupa até o fim da janela direta.
+        Se uma base não for múltipla de 1 KiB, dois segmentos se
+        sobrepuserem ou, nas instruções, um começar antes do primeiro.
+        Uma primeira memória de instruções dentro do núcleo ocupa até o
+        fim da janela direta.
     """
     spans = [(evaluate(s["base"]), evaluate(s["size"])) for s in listed]
-    if is_direct(listed[0]):
+    if side == "instructions" and is_direct(listed[0]):
         base, size = spans[0]
         spans[0] = (base, window_end(base + size) - base)
     for index, (base, size) in enumerate(spans):
-        where = f"memory.instructions[{index}]"
+        where = f"memory.{side}[{index}]"
         if base % KIB:
             raise ValueError(f"{where}.base must be a multiple of {KIB}")
-        if base < spans[0][0]:
+        if side == "instructions" and base < spans[0][0]:
             raise ValueError(f"{where} starts before the first segment")
-        _check_apart(where, (base, size), spans[:index])
+        _check_apart(where, side, (base, size), spans[:index])
 
 
 def _check_apart(
-    where: str, span: tuple[int, int], others: list[tuple[int, int]]
+    where: str,
+    side: str,
+    span: tuple[int, int],
+    others: list[tuple[int, int]],
 ) -> None:
     """Confere que uma memória não se sobrepõe às que vêm antes dela."""
     base, size = span
     for other, (start, length) in enumerate(others):
         if base < start + length and start < base + size:
-            raise ValueError(f"{where} overlaps memory.instructions[{other}]")
+            raise ValueError(f"{where} overlaps memory.{side}[{other}]")
 
 
 def _cached_index(listed: list[dict[str, Any]], side: str) -> int:
@@ -518,7 +528,10 @@ def _check_several(listed: list[dict[str, Any]], side: str) -> None:
 
 
 def _placed(
-    listed: list[dict[str, Any]], start: int | None, direct: bool = False
+    listed: list[dict[str, Any]],
+    start: int | None,
+    side: str,
+    direct: bool = False,
 ) -> list[dict[str, Any]]:
     """Calcula as bases que o arquivo omite.
 
@@ -528,6 +541,8 @@ def _placed(
         Os segmentos.
     start : int or None
         Onde o primeiro começa sem `base`.
+    side : str
+        `instructions` ou `data`, para a mensagem.
     direct : bool, optional
         São as instruções, em que a seguinte a uma primeira dentro do
         núcleo cola no fim da janela direta.
@@ -547,7 +562,7 @@ def _placed(
         if "base" in seg:
             placed.append(seg)
         elif start is None:
-            raise ValueError("memory.instructions.base is required")
+            raise ValueError(f"memory.{side}.base is required")
         else:
             placed.append({"type": seg["type"], "base": start, **seg})
         start = evaluate(placed[-1]["base"]) + evaluate(seg["size"])
@@ -556,8 +571,31 @@ def _placed(
     return placed
 
 
+def data_start(code_end: int | None) -> int | None:
+    """Dá onde a primeira memória de dados sem `base` começa.
+
+    Parameters
+    ----------
+    code_end : int or None
+        O primeiro byte depois das instruções, ou None sem elas.
+
+    Returns
+    -------
+    int or None
+        `DATA_BASE` quando as instruções terminam antes dele; senão o
+        próximo múltiplo de 1 MiB depois delas. None sem instruções.
+    """
+    if code_end is None:
+        return None
+    return max(DATA_BASE, _aligned(code_end, MIB))
+
+
 def read_segments(
-    raw: Any, side: str, boot_end: int | None = None, banked: bool = False
+    raw: Any,
+    side: str,
+    boot_end: int | None = None,
+    banked: bool = False,
+    code_end: int | None = None,
 ) -> list[dict[str, Any]]:
     """Lê a lista de segmentos de um lado.
 
@@ -572,6 +610,9 @@ def read_segments(
         primeira memória de instruções.
     banked : bool, optional
         A FLASH é dividida nos bancos A e B.
+    code_end : int or None, optional
+        O primeiro byte depois das instruções, de onde sai a base da
+        primeira memória de dados que a omite (ver `data_start`).
 
     Returns
     -------
@@ -595,15 +636,15 @@ def read_segments(
     if len(listed) > 1:
         _check_several(listed, side)
     if side == "data":
-        return _placed(listed, None)
-    if boot_end is None:
-        placed = _placed(listed, None, direct=True)
+        placed = _placed(listed, data_start(code_end), side)
+    elif boot_end is None:
+        placed = _placed(listed, None, side, direct=True)
     else:
         start = instructions_start(boot_end, banked)
-        placed = _placed(listed, start, direct=True)
+        placed = _placed(listed, start, side, direct=True)
         _check_glued(evaluate(placed[0]["base"]), boot_end, banked)
     if len(placed) > 1:
-        _check_places(placed)
+        _check_places(placed, side)
     return placed
 
 
@@ -611,41 +652,30 @@ def envelope(listed: list[dict[str, Any]], side: str) -> dict[str, Any]:
     """Dá a faixa de endereços que os segmentos de um lado ocupam.
 
     Com um só segmento, o envelope repete o `base`, o `size` e o
-    `offset` como foram escritos. Com vários, o `base` é o do primeiro e
-    não há `offset`, que pertence a cada chip. Nas instruções o `size`
-    vai até o fim do segmento mais alto, com os buracos entre eles; nos
-    dados os segmentos têm de estar em endereços seguidos.
+    `offset` como foram escritos. Com vários, não há `offset`, que
+    pertence a cada chip, e o `size` vai até o fim do segmento mais
+    alto, com os buracos entre eles. Nas instruções o `base` é o do
+    primeiro; nos dados é o da memória de menor endereço.
 
     Parameters
     ----------
     listed : list of dict of {str: Any}
-        Os segmentos, pelo menos um.
+        Os segmentos, pelo menos um, todos com `base`.
     side : str
-        `instructions` ou `data`, para a mensagem.
+        `instructions` ou `data`.
 
     Returns
     -------
     dict of {str: Any}
         `base`, `size` e, com um só segmento que o tenha, `offset`.
-
-    Raises
-    ------
-    ValueError
-        Se um segmento não começar onde o anterior termina.
     """
     first = listed[0]
     if len(listed) == 1:
         keys = ("base", "size", "offset")
         return {key: first[key] for key in keys if key in first}
     spans = [(evaluate(s["base"]), evaluate(s["size"])) for s in listed]
-    if side == "instructions":
-        end = max(base + size for base, size in spans)
-        return {"base": first["base"], "size": end - spans[0][0]}
-    for index, (before, after) in enumerate(pairwise(spans), start=1):
-        end = before[0] + before[1]
-        if after[0] != end:
-            raise ValueError(
-                f"memory.{side}[{index}].base must be {end:#x}, where the "
-                "segment before it ends"
-            )
-    return {"base": first["base"], "size": sum(size for _, size in spans)}
+    if side == "data":
+        first = min(listed, key=lambda s: evaluate(s["base"]))
+    start = evaluate(first["base"])
+    end = max(base + size for base, size in spans)
+    return {"base": first["base"], "size": end - start}

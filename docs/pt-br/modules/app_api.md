@@ -123,6 +123,19 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | `limits.onchip_storage` | O mesmo para a memória `onchip`, de instruções ou de dados, dentro do núcleo |
 | `limits.boot_storage` | O mesmo para a BOOT_MEMORY (`memory.boot.storage`) |
 | `limits.onchip_first_with_bus` | Verdadeiro quando a primeira memória de instruções pode ser `onchip` com as seguintes no barramento |
+| `limits.data_free_base` | Verdadeiro: cada memória de `memory.data` aceita `base` (omitida, segue a anterior) e pode ficar em qualquer ordem, desde que acima das instruções e sem sobreposição |
+| `limits.data_holes` | Verdadeiro: o que fica entre duas memórias de dados é um buraco que lê zero e descarta a escrita ([memory_map.md](memory_map.md), seção 7.8.1) |
+
+Em `platform show`, `resolved` traz o mapa já calculado de cada memória, para o app não somar tamanhos.
+
+| Campo de `resolved` | Conteúdo |
+| :--- | :--- |
+| `memories[]` | Uma por segmento de `instructions` e de `data`, com `side`, `index` (a posição na lista), `type`, `base` e `end` (texto `0x...`), `size_bytes` e `on_bus` |
+| `holes.instructions[]`, `holes.data[]` | Os buracos entre as memórias de cada lado, por endereço, com `base` e `size_bytes` |
+| `data_roles.host_words_and_stack` | A posição em `memory.data` da memória de maior endereço, que guarda `tohost`, `fromhost`, `stdout` e a pilha |
+| `data_roles.cache`, `data_roles.fetch` | A posição da memória que declara a cache de dados (a primeira que não é `onchip`) e a do `fetch` (`null` desligado) |
+
+Com `derive`, a mudança da base ou do tamanho de uma memória de dados move as palavras `reserved` para o fim da memória de maior endereço.
 | `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |
 
 ### 5.2. `memory_support`

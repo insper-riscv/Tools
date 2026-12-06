@@ -96,12 +96,11 @@ def test_the_bases_left_out_follow_one_another(tmp_path: Path) -> None:
     check_equal(part_devices(platform), ["sram"])
 
 
-def test_the_first_data_memory_needs_its_base(tmp_path: Path) -> None:
-    """Sem a primeira base não há de onde calcular."""
+def test_the_first_base_left_out_has_a_default(tmp_path: Path) -> None:
+    """Sem a primeira base ela vale a base padrão dos dados."""
     data = [_segment("emulated", "64K"), _segment("emulated", "64K")]
     path = _write(tmp_path, data, end=RAM + 128 * KIB)
-    with pytest.raises(ValueError, match="base is required"):
-        load_platform(path)
+    check_equal(data_parts(load_platform(path))[0].base, RAM)
 
 
 @pytest.mark.parametrize(
@@ -115,7 +114,6 @@ def test_the_first_data_memory_needs_its_base(tmp_path: Path) -> None:
         (_segment("emulated", "64K", offset=0), "only valid with"),
         (_segment("sram", "64K", latency={"first": 2}), "only valid with"),
         ({"type": "emulated", "size": "64K"}, "on_bus: true"),
-        (_segment("emulated", "64K", base=0x50000000), "must be 0x40010000"),
     ],
 )
 def test_a_second_memory_outside_the_limits_is_refused(

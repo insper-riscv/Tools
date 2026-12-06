@@ -92,12 +92,14 @@ def test_contiguous_segments_make_one_range() -> None:
     )
 
 
-@pytest.mark.parametrize("base", [0xF000, 0x11000])
-def test_a_gap_or_an_overlap_is_refused(base: int) -> None:
-    """O segundo segmento começa onde o primeiro termina."""
+@pytest.mark.parametrize("base", [0x10000, 0x20000])
+def test_a_gap_is_a_hole_and_the_envelope_covers_it(base: int) -> None:
+    """Os dados não precisam de endereços seguidos."""
     listed = [
         {"base": 0x1000, "size": "60K"},
         {"base": base, "size": "64K"},
     ]
-    with pytest.raises(ValueError, match=r"data\[1\]\.base must be 0x10000"):
-        envelope(listed, "data")
+    check_equal(
+        envelope(listed, "data"),
+        {"base": 0x1000, "size": base + 0x10000 - 0x1000},
+    )

@@ -62,12 +62,13 @@ class RamPart:
 
 @dataclass(frozen=True)
 class SegmentedRam:
-    """The RAM is several memories at contiguous addresses.
+    """The RAM is several memories, with holes between them allowed.
 
     Parameters
     ----------
     parts : tuple of RamPart
-        The memories, in address order.
+        The memories, in address order. A word that no memory holds
+        (a hole) is outside the RAM for the host.
     """
 
     parts: tuple[RamPart, ...]
@@ -129,7 +130,10 @@ def spans(
             yield part, low - part.first, high - low
             word_offset = high
     if word_offset < end:
-        raise ValueError(f"word {word_offset:#x} is outside the RAM")
+        raise ValueError(
+            f"word {word_offset:#x} is outside the RAM: no data memory "
+            "holds it (a hole between memories)"
+        )
 
 
 def reachable(part: RamPart) -> int | SdramDebugRam:
@@ -181,7 +185,8 @@ def _segmented(
     listed = cast("list[Any]", memory.get("ram_segments") or [])
     if not listed:
         return None
-    return SegmentedRam(tuple(_segment(cfg, link, raw) for raw in listed))
+    found = [_segment(cfg, link, raw) for raw in listed]
+    return SegmentedRam(tuple(sorted(found, key=lambda part: part.first)))
 
 
 def target_from_config(

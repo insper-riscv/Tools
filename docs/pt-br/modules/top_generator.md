@@ -67,7 +67,7 @@ O reset do SoC soma o pedido do carregador da FLASH emulada e o da depuração d
 
 ### 2.3. Várias memórias de dados
 
-Com várias memórias em `data` (seção 7.8 de [memory_map](memory_map.md)), a porta de dados de RAM do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip de RAM só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa.
+Com várias memórias em `data` (seção 7.8 de [memory_map](memory_map.md)), a porta de dados de RAM do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip de RAM só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa. Com buracos entre as memórias, ou fora da ordem dos endereços, o topo também passa o começo de cada faixa em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), como no lado de instruções; o buraco lê zero e descarta a escrita. Sem buracos e em ordem, os dois decodificadores mantêm os generics que sempre tiveram.
 
 | Memória | Ligação aos decodificadores |
 | :--- | :--- |
@@ -173,6 +173,7 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
 | `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
 | `tests/test_data_memories.py` | Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
+| `tests/test_data_free_base.py` | A base livre das memórias de dados, a ordem livre, o buraco no decodificador, o specs e o cabeçalho das memórias soltas, o projeto contíguo sem chaves novas e o mapa de `platform show` |
 | `tests/test_sram_memories.py` | O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
 | `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
 | `tests/test_onchip_first.py` | A primeira memória dentro do núcleo: a janela direta, os pacotes, o topo, o controlador de FLASH e a SDRAM sem cache |
