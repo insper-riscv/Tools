@@ -8,7 +8,7 @@ Cada regra olha um aspecto da árvore e vale para alguns tipos de repositório. 
 
 | Regra | O que confere | Tipos |
 | :--- | :--- | :--- |
-| `standard-files` | Os arquivos que todo repositório do tipo tem: licença, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` e `.github/workflows`; nos de VHDL também `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` e `tests/python/`; nos que têm provas, `formal/run.sh` | todos |
+| `standard-files` | Os arquivos que todo repositório do tipo tem: licença, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` e `.github/workflows`; nos de VHDL também `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` e `tests/python/`; nos que têm provas, `formal/run.py` (o `formal/run.sh` antigo ainda vale, para os repositórios migrarem um de cada vez) | todos |
 | `language-pairs` | `README`, `CONTRIBUTING` e `AUTHORS` existem nas duas línguas, e todo `.md` de `docs/pt-br/` tem o espelho em `docs/en/` com o mesmo caminho | todos |
 | `vhdl-location` | Nenhum `.vhd` fora de `src/`, `base/src/` e `tests/vhdl/` | VHDL |
 | `common-submodule` | O Common-Components está montado em `src/common` | `core`, `memory`, `peripherals` |
@@ -105,7 +105,9 @@ A opção `--only` restringe a verificação às regras listadas. Uma regra que 
 | :--- | :--- |
 | `tests/test_tree_check.py::test_a_conforming_tree_has_no_problem` | Uma árvore que cumpre todas as regras passa. |
 | `tests/test_tree_check.py::test_standard_files_reports_each_missing_file` | Cada arquivo padrão ausente é reportado pelo nome. |
-| `tests/test_tree_check.py::test_common_components_needs_no_formal_folder` | O tipo sem provas não precisa de `formal/run.sh`. |
+| `tests/test_tree_check.py::test_common_components_needs_no_formal_folder` | O tipo sem provas não precisa de `formal/run.py`. |
+| `tests/test_tree_check.py::test_the_shell_runner_still_counts_during_the_move` | Um repositório que ainda tem `formal/run.sh` passa. |
+| `tests/test_tree_check.py::test_a_formal_kind_without_any_runner_is_reported` | Sem `run.py` nem `run.sh`, o problema reportado cita `formal/run.py`. |
 | `tests/test_tree_check.py::test_language_pairs_reports_a_missing_half` | Um `README` sem a metade em inglês é reportado. |
 | `tests/test_tree_check.py::test_language_pairs_reports_a_document_without_its_mirror` | Um documento sem o espelho na outra língua é reportado nos dois sentidos. |
 | `tests/test_tree_check.py::test_vhdl_location_reports_a_file_outside_src` | Um `.vhd` fora de `src/` e `tests/vhdl/` falha. |

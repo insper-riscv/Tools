@@ -97,7 +97,10 @@ VHDL_FILES = (
     "tests/python/tests.json",
     "tests/python/unittests",
 )
-FORMAL_FILES = ("formal/run.sh",)
+FORMAL_FILES = ("formal/run.py",)
+# The shell runner the proofs had before `run.py`; still accepted so the
+# repositories can move one at a time.
+FORMAL_LEGACY_FILES = ("formal/run.sh",)
 _LANGUAGE_PAIRS = ("README", "CONTRIBUTING", "AUTHORS")
 _DOCS = Path("docs")
 _PT = "pt-br"
@@ -132,11 +135,13 @@ def _rule_standard_files(
     required: list[str] = list(STANDARD_FILES)
     if kind in _VHDL_KINDS:
         required.extend(VHDL_FILES)
-    if kind in _FORMAL_KINDS:
-        required.extend(FORMAL_FILES)
-    return [
+    problems = [
         f"missing {path}" for path in required if not (root / path).exists()
     ]
+    runners = (*FORMAL_FILES, *FORMAL_LEGACY_FILES)
+    if kind in _FORMAL_KINDS and not any((root / p).exists() for p in runners):
+        problems.extend(f"missing {path}" for path in FORMAL_FILES)
+    return problems
 
 
 def _markdown(folder: Path) -> set[str]:
