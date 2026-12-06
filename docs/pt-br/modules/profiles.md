@@ -80,3 +80,7 @@ Dentro de cada base, os perfis saem ordenados pelo número de extensões e, em e
 | `tests/test_profiles.py::test_an_extension_without_generic_or_letter_fails` | Uma extensão sem `generic` nem `base_letter` falha |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | A letra da base acompanha a letra do nome no formato com letra |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | Um nome sem `i` nem `e` não é um perfil |
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

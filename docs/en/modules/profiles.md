@@ -80,3 +80,7 @@ Within each base, profiles come out ordered by their number of extensions and, o
 | `tests/test_profiles.py::test_an_extension_without_generic_or_letter_fails` | An extension with neither `generic` nor `base_letter` fails |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | The base letter follows the letter of the name in the letter format |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | A name with neither `i` nor `e` is not a profile |
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).
