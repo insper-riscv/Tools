@@ -77,12 +77,16 @@ def _apply_request(args: argparse.Namespace) -> edit.ApplyRequest:
     revision: Any = fields.get("revision")
     if not isinstance(changes, list):
         raise ApiError("invalid_request", "changes must be a list")
+    resolve: Any = fields.get("resolve", [])
+    if not isinstance(resolve, list):
+        raise ApiError("invalid_request", "resolve must be a list")
     return edit.ApplyRequest(
         tuple(read_change(item) for item in cast("list[Any]", changes)),
         None if revision is None else str(revision),
         bool(fields.get("derive", True)),
         args.dry_run,
         args.generate,
+        tuple(str(item) for item in cast("list[Any]", resolve)),
     )
 
 

@@ -1,0 +1,12 @@
+	-- A FLASH e a busca na RAM dividem o mestre de leitura da SRAM, um pedido por vez.
+	sram_reader_inst : entity work.flash_arbiter
+		port map (
+			i_clk => clk_core, i_rst => soc_rst,
+			i_a_addr => sxc_addr, i_a_rden => sxc_rden, i_a_line => sxc_line, i_a_advance => sxc_adv,
+			o_a_ready => sxc_ready, o_a_rdata => sxc_rdata, o_a_rdata_x => sxc_rdx,
+			i_b_addr => sxi_addr, i_b_rden => sxi_rden, i_b_line => sxi_line, i_b_advance => sxi_adv,
+			o_b_ready => sxi_ready, o_b_rdata => sxi_rdata, o_b_rdata_x => sxi_rdx,
+			o_addr => sxb_addr, o_rden => sxb_rden, o_line => sxb_line, o_advance => sxb_adv,
+			i_ready => sxb_ready, i_rdata => sxb_rdata, i_rdata_x => sxb_rdx
+		);
+

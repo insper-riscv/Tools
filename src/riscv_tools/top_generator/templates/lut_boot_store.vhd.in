@@ -1,0 +1,11 @@
+	-- Boot memory em lógica (storage: lut): ROM em tabelas de consulta, com o conteúdo do bitstream.
+	boot_inst : entity work.lut_ram
+		generic map (
+			operation_mode => "ROM", word_count => BOOT_MEMORY_SIZE_BYTES / 4,
+			address_width => log2_exact(BOOT_MEMORY_SIZE_BYTES) - 2, init_file => "./boot_memory_init.mif"
+		)
+		port map (
+			i_clk_a => clk_fetch,
+			i_address_a => if_addr(log2_exact(BOOT_MEMORY_SIZE_BYTES) - 3 downto 0),
+			i_rden_a => if_rden, o_q_a => {fetched}
+		);

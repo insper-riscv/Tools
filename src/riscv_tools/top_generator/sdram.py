@@ -26,12 +26,21 @@ from typing import Any, cast
 
 from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import chip_split
+from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.chip_split import ChipWindow
+from riscv_tools.memory_map.parts import (
+    data_parts,
+    data_sdram_part,
+    sdram_part,
+)
 from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.spec import TopSpec, external, role_ports
 
 _ACTIVE_LOW = ("cas", "ras", "we", "cs")
 _HOLD_PORT = ",\n\t\t\to_core_hold => core_hold"
+# Entre várias memórias de dados, `rd_` e `ri_` são as faces do SoC, e
+# as da SDRAM ganham outro prefixo.
+_SHARED_FACES = ((r"\brd_", "sdd_"), (r"\bri_", "sdi_"))
 
 
 def sdram_key(name: str) -> str:
@@ -157,8 +166,13 @@ def _uses(spec: TopSpec) -> tuple[bool, bool, bool]:
         (`fetch`) está ligada.
     """
     regions = external(spec)
-    rom = regions.get("rom", ("", ""))[1] == "sdram"
+    rom = (
+        regions.get("rom", ("", ""))[1] == "sdram"
+        or sdram_part(spec.platform) is not None
+    )
     ram = regions.get("ram", ("", ""))[1] == "sdram"
+    if data_parts(spec.platform):
+        ram = data_sdram_part(spec.platform) is not None
     memory = cast(dict[str, Any], spec.platform.get("memory") or {})
     entry = cast(dict[str, Any], memory.get("ram") or {})
     return rom, ram, ram and bool(entry.get("fetch"))
@@ -332,7 +346,30 @@ def _fields(
         "dq_name": dq.name,
         "dq_hi": dq.width - 1,
         "hold_port": _HOLD_PORT if rom else "",
+        "early": _early_generic(spec),
     }
+
+
+def _early_generic(spec: TopSpec) -> str:
+    """Escreve o generic que a busca sem cache pede à ponte.
+
+    A ponte só troca o dado lido na borda do avanço, e a busca sem a
+    cache de instruções o toma na borda do `ready`.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+
+    Returns
+    -------
+    str
+        `, early_rdata => true` sem cache de instruções, ou vazio.
+    """
+    choice = memory_choice.resolve(spec.platform)
+    if choice is None or choice.has_icache:
+        return ""
+    return ", early_rdata => true"
 
 
 def _windows_used(
@@ -356,10 +393,13 @@ def _windows_used(
     dict of {str: ChipWindow}
         As janelas usadas, por região.
     """
+    # Entre várias memórias de dados, o endereço chega já no chip.
+    translated = bool(data_parts(spec.platform))
     windows = {
         name: window
         for name, window in chip_split.windows(spec.platform).items()
-        if (name == "FLASH" and rom) or (name == "RAM" and ram)
+        if (name == "FLASH" and rom)
+        or (name == "RAM" and ram and not translated)
     }
     notes += [
         f"W sdram region {name}: the offset is not a multiple of its "
@@ -412,7 +452,11 @@ def _body(
         + addr
         + backends.template(data)
         + instr
-        + (backends.template("sdram_instr_bridge") if (rom or fetch) else "")
+        + (
+            backends.template("sdram_instr_bridge").format(**fields)
+            if (rom or fetch)
+            else ""
+        )
         + flash_face
         + (backends.template("sdram_hold") if rom else "")
         + backends.template("sdram_body").format(**fields)
@@ -452,4 +496,9 @@ def sdram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
     clk = pin_map.get("clk")
     extra = [f"\t{clk.name} <= clk_mem_pin;"] if clk else []
     dqm_lines = _dqm_assignments(pin_map)
-    return signals, body + "\n".join([*dqm_lines, *extra]) + "\n"
+    body += "\n".join([*dqm_lines, *extra]) + "\n"
+    if data_parts(spec.platform):
+        for pattern, face in _SHARED_FACES:
+            signals = [re.sub(pattern, face, line) for line in signals]
+            body = re.sub(pattern, face, body)
+    return signals, body

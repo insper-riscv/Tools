@@ -1,0 +1,18 @@
+	-- SRAM: o mestre do chip, o chip, o carregador pela JTAG e os pinos separados.
+	signal sxm_addr, sxm_wdata, sxm_rdata : std_logic_vector(31 downto 0);
+	signal sxm_be : std_logic_vector(3 downto 0);
+	signal sxm_rden, sxm_wren, sxm_line, sxm_adv, sxm_ready : std_logic;
+	signal sxm_wdx, sxm_rdx : std_logic_vector(95 downto 0);
+	signal sxk_addr, sxk_wdata, sxk_rdata : std_logic_vector(31 downto 0);
+	signal sxk_be : std_logic_vector(3 downto 0);
+	signal sxk_rden, sxk_wren, sxk_line, sxk_adv, sxk_ready : std_logic;
+	signal sxk_wdx, sxk_rdx : std_logic_vector(95 downto 0);
+	signal sl_rst : std_logic;
+	signal sl_cmd_tog, sl_done_tog, sl_req, sl_ack, sl_we : std_logic;
+	signal sl_op, sl_cmd_be, sl_be : std_logic_vector(3 downto 0);
+	signal sl_cmd_addr, sl_rsp_addr : std_logic_vector(23 downto 0);
+	signal sl_cmd_data, sl_rsp_data, sl_wdata, sl_rdata : std_logic_vector(31 downto 0);
+	signal sl_rsp_status : std_logic_vector(7 downto 0);
+	signal sl_addr : std_logic_vector(22 downto 0);
+	signal sram_dq_out, sram_dq_in : std_logic_vector(15 downto 0);
+	signal sram_dq_oe : std_logic;

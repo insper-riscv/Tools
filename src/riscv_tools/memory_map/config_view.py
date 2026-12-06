@@ -16,7 +16,11 @@ The base ISA of the platform's `profile` (`i` or `e`) becomes
 boot memory. A platform with an `address_bits` other than 32 also gives
 `memory.addr_bits`, and one with an `rv64` profile gives `isa.xlen`.
 A platform whose SDRAM regions do not start at byte 0 of the chip
-also gives `memory.sdram_windows`.
+also gives `memory.sdram_windows`. A FLASH whose storage does not start
+at the address 0 (see `flash_storage`) gives `memory.rom_origin` and the
+generic `ROM_STORAGE_ORIGIN_KIB`.
+also gives `memory.sdram_windows`, and one whose data memory is kept in
+logic (`storage: lut`) gives `memory.ram_storage`.
 
 The values come out as the `memory` keys the tools read
 (`boot_memory_base`, `boot_memory_words`, `rom_base`, `rom_words`,
@@ -31,7 +35,7 @@ then lists the boot memory and each internal memory.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools.memory_map import chip_split
+from riscv_tools.memory_map import chip_split, host_map
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.banks import bank_list
 from riscv_tools.memory_map.config_pkg import render_variant
@@ -44,7 +48,10 @@ from riscv_tools.memory_map.core import (
     symbols,
 )
 from riscv_tools.memory_map.expressions import evaluate
+from riscv_tools.memory_map.flash_storage import flash_storage
+from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.profile import resolve
+from riscv_tools.memory_map.storage import LUT, RAM, lut_memories
 
 DEFAULT_XLEN = 32
 
@@ -63,6 +70,18 @@ def _width(words: int) -> str:
         The bits of the word address, as the generic string.
     """
     return str(max(words - 1, 0).bit_length())
+
+
+def _rom_origin(platform: dict[str, Any], base: int, size: int) -> int:
+    """Dá o endereço da primeira palavra do armazenamento da FLASH.
+
+    Com várias memórias de instrução é o da primeira, a única gravada em
+    execução.
+    """
+    several = parts(platform)
+    if several:
+        return several[0].storage_origin
+    return flash_storage(base, size).origin
 
 
 def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
@@ -92,6 +111,9 @@ def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
         "ram_base": table[f"{ram}.base"],
         "ram_words": table[f"{ram}.words"],
     }
+    origin = _rom_origin(platform, table[f"{rom}.base"], table[f"{rom}.size"])
+    if origin:
+        memory["rom_origin"] = origin
     for key in ("tohost", "fromhost", "launch"):
         if f"{key}.base" in table:
             memory[f"{key}_addr"] = table[f"{key}.base"]
@@ -131,6 +153,9 @@ def _parameters(
         for name in memory_choice.addr_width_names(platform)
     }
     parameters |= memory_choice.parameters(platform)
+    if "rom_origin" in memory:
+        kib = memory["rom_origin"] // 1024
+        parameters["ROM_STORAGE_ORIGIN_KIB"] = str(kib)
     return parameters
 
 
@@ -238,6 +263,22 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
         config["memory"]["addr_bits"] = bits
     if xlen != DEFAULT_XLEN:
         config["isa"]["xlen"] = xlen
+    # A RAM em lógica não é uma memória que a JTAG alcança.
+    in_logic = any(item.use == RAM for item in lut_memories(platform))
+    # Entre várias, `ram_segments` diz quais a JTAG não alcança.
+    if in_logic and not data_parts(platform):
+        config["memory"]["ram_storage"] = LUT
+    several = parts(platform)
+    if several:
+        # Só a primeira memória de instruções é gravada em execução.
+        config["memory"]["rom_first_end"] = several[0].end
+        # Cada emulada tem o seu arquivo de conteúdo no bitstream.
+        config["memory"]["rom_emulated"] = [
+            {"index": p.index, "base": p.base, "size": p.end - p.base}
+            for p in several
+            if p.device is None
+        ]
+    config["memory"] |= host_map.memory_keys(platform)
     banks = bank_list(platform)
     if banks:
         config["flash"] = {

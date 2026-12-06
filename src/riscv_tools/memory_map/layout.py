@@ -8,7 +8,8 @@ memory:
   boot:                  # executable, always at address 0
     base: 0x00000000
     size: 4K
-  instructions:          # executable; one segment in this phase
+    storage: lut         # omitted means block (the blocks of RAM)
+  instructions:          # executable; one or several segments
     - type: emulated     # flash, sdram, sram, onchip or emulated
       base: 0x00001000
       size: 252K
@@ -17,10 +18,11 @@ memory:
         first: 24
         next: 4
       sector_bytes: 4096
-      offset: 0x1000     # sdram only: byte of the chip where it starts
+      storage: lut       # emulated or onchip; omitted means block
+      offset: 0x1000     # sdram or sram: byte of the chip it starts at
       cache:             # present: the instruction cache exists
         size_bits: 32768
-  data:                  # not executable; one segment in this phase
+  data:                  # not executable; one or several segments
     - type: sdram
       base: 0x40000000
       size: 64M
@@ -48,6 +50,14 @@ or in none (the choice then comes from `--memory`).
 segment starts. Two segments that share the chip give it in both (see
 `riscv_tools.memory_map.chip_split`).
 
+The first instruction memory starts where the boot memory ends (with
+the A and B banks also at the next flash sector), and a `base` that
+leaves a hole there is refused. Both sides take several memories, within
+the limits that `riscv_tools.memory_map.segments` states. The
+instruction memories may sit anywhere above without overlapping, and the
+data memories are contiguous, the first giving its `base`; a `base` left
+out follows the segment before.
+
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,
 `icache`, `dcache`) and the list `peripherals`, so `normalize_layout`
@@ -60,8 +70,11 @@ migrate.
 from typing import Any, cast
 
 from riscv_tools.memory_map import external_entry, groups, kinds
+from riscv_tools.memory_map.direct import is_direct
+from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.segments import (
     SEGMENTS_KEY,
+    STORAGES,
     envelope,
     mapping,
     read_segments,
@@ -95,7 +108,8 @@ def _boot(raw: Any) -> dict[str, Any]:
     Raises
     ------
     ValueError
-        If it has other keys than `base` and `size`.
+        If it has other keys than `base`, `size` and `storage`, or the
+        `storage` is not one of `STORAGES`.
     """
     block = mapping(raw, "memory.boot")
     for old in ("kind", "exec"):
@@ -104,10 +118,19 @@ def _boot(raw: Any) -> dict[str, Any]:
                 f"memory.boot.{old} no longer exists: boot and "
                 "instructions are executable and data is not"
             )
-    extra = sorted(set(block) - {"base", "size"})
-    if extra or len(block) != len(("base", "size")):
-        raise ValueError("memory.boot takes exactly base and size")
-    return {"name": BOOT, **block, "kind": "rom", "exec": True}
+    extra = sorted(set(block) - {"base", "size", "storage"})
+    if extra or not {"base", "size"} <= set(block):
+        raise ValueError("memory.boot takes base, size and storage")
+    if block.get("storage", "block") not in STORAGES:
+        raise ValueError(
+            f"memory.boot.storage {block['storage']!r} must be one of "
+            f"{list(STORAGES)}"
+        )
+    # `block` é o padrão e não é levado, como nos segmentos.
+    region = {k: v for k, v in block.items() if k != "storage"}
+    if block.get("storage") == "lut":
+        region["storage"] = "lut"
+    return {"name": BOOT, **region, "kind": "rom", "exec": True}
 
 
 def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
@@ -142,6 +165,10 @@ def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
     for key in ("latency", "sector_bytes", "fetch"):
         if key in seg:
             entry[key] = seg[key]
+    # `block` é o padrão e não é levado, para uma plataforma que o
+    # escreve gerar o mesmo que uma que o omite.
+    if seg.get("storage") == "lut":
+        entry["storage"] = "lut"
     return entry
 
 
@@ -174,6 +201,36 @@ def _declared(segments: list[dict[str, Any]]) -> bool:
     return True
 
 
+def _behind_the_decoder(
+    listed: list[dict[str, Any]],
+) -> tuple[dict[str, Any], Any]:
+    """Write the entry of a side of several whose first is `onchip`.
+
+    The side sits on the bus, with the cache of the first segment that
+    is not `onchip`; the block of the FPGA is an emulated memory. The
+    `fetch`, of the data only, stays the one of the first segment.
+
+    Parameters
+    ----------
+    listed : list of dict of {str: Any}
+        The segments, two or more.
+
+    Returns
+    -------
+    tuple of (dict of {str: Any}, Any)
+        The entry and the cache, None without one.
+    """
+    entry: dict[str, Any] = {"external": True, "backend": "emulado"}
+    if "fetch" in listed[0]:
+        entry["fetch"] = listed[0]["fetch"]
+    # A memória dentro do núcleo é a primeira, e é ela que fica em
+    # lógica.
+    if listed[0].get("storage") == "lut":
+        entry["storage"] = "lut"
+    bus = (s for s in listed if not is_direct(s))
+    return entry, next(bus, listed[0]).get("cache")
+
+
 def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
     """Write the section `memory` of the four choices.
 
@@ -202,6 +259,8 @@ def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
         entries = [_side(seg, f"memory.{side}") for seg in listed]
         out[old] = entries[0]
         have = listed[0].get("cache")
+        if len(listed) > 1 and is_direct(listed[0]):
+            out[old], have = _behind_the_decoder(listed)
         if have is None:
             out[cache] = {"enabled": False}
         else:
@@ -425,7 +484,14 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if unknown or len(block) != len(("boot", "instructions", "data")):
         raise ValueError("memory takes boot, instructions and data")
     boot = _boot(block["boot"])
-    sides = {side: read_segments(block[side], side) for side, _, _ in _SIDES}
+    flash = cast("dict[str, Any]", data.get("flash") or {})
+    boot_end = evaluate(boot["base"]) + evaluate(boot["size"])
+    sides = {
+        side: read_segments(
+            block[side], side, boot_end, bool(flash.get("banks"))
+        )
+        for side, _, _ in _SIDES
+    }
     inst = envelope(sides["instructions"], "instructions")
     ram = envelope(sides["data"], "data")
     data["regions"] = [
@@ -477,7 +543,7 @@ def _segment_of(
     elif device in _OF_DEVICE:
         seg["type"] = _OF_DEVICE[device]
     seg["on_bus"] = entry["external"]
-    seg |= _carried(entry, ("latency", "sector_bytes", "fetch"))
+    seg |= _carried(entry, ("latency", "sector_bytes", "fetch", "storage"))
     if cache and cache.get("enabled"):
         seg["cache"] = _carried(cache, _CACHE_KEYS)
     return seg
@@ -501,7 +567,7 @@ def _memory_block(
         `boot`, `instructions` and `data`.
     """
     old = cast("dict[str, Any]", choice or {})
-    boot = {"base": regions[0]["base"], "size": regions[0]["size"]}
+    boot = _carried(regions[0], ("base", "size", "storage"))
     return {
         "boot": boot,
         "instructions": [

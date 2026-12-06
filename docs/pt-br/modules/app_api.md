@@ -17,7 +17,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 
 | Comando | Efeito |
 | :--- | :--- |
-| `describe [--base DIR] [--board PLACA]` | Placas, alvos, limites, perfis, periféricos e tipos de campo da base local, ou do projeto de `--root`; `--board` acrescenta os pinos e as notas |
+| `describe [--base DIR] [--board PLACA]` | Placas, alvos, limites (entre eles `onchip_first_with_bus`, a primeira memória de instruções dentro do núcleo com as demais no barramento), perfis, periféricos e tipos de campo da base local, ou do projeto de `--root`; `--board` acrescenta os pinos e as notas |
 | `base status [--base DIR] [--no-remote]` | Commits da cópia local e se há versão nova |
 | `base fetch [--base DIR] [--source URL]` | Baixa uma cópia local nova |
 | `base update [--base DIR]` | Baixa ao lado e troca no fim, de modo que uma falha mantém a cópia anterior |
@@ -25,9 +25,21 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 | `platform show --platform ARQUIVO` | O documento da plataforma, a revisão e o que ela resolve |
 | `platform check --platform ARQUIVO` | Mapa, regras da placa e topo gerado em memória |
 | `platform apply --platform ARQUIVO --changes ARQUIVO [--dry-run] [--generate]` | Muda a plataforma mantendo os comentários |
+| `project migrate --dir PASTA --board PLACA --to PASTA [--base DIR] [--dry-run]` | Cria o projeto de outra placa a partir de um e lista as pendências ([migrate.md](migrate.md)) |
 | `asic generate\|check --platform ARQUIVO` | Os arquivos e a conferência da netlist de uma plataforma ASIC ([asic.md](asic.md)) |
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
+
+Em `describe`, `limits.emulated_storage`, `limits.onchip_storage` e `limits.boot_storage` listam onde a base guarda uma memória `emulated`, uma `onchip` e a BOOT_MEMORY: `block`, e também `lut` quando o Memory dela traz a memória em lógica e a FLASH em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
+
+O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 9.6.1).
+
+| Campo | Conteúdo |
+| :--- | :--- |
+| `limits.peripheral_pins` | Verdadeiro quando a plataforma aceita `pins` |
+| `peripheral_kinds[].pins` | Por valor que escolhe a entidade (vazio quando há uma só), cada pino com `name`, `direction`, `accepts` (as direções de sinal que servem), `required`, `width` (0 quando é variável) e `when`, o campo que o liga |
+| `boards[].buses` e `boards[].console.uart` | Os sinais que a placa dá por padrão |
+| `boards[].pins[]`, com `--board` | `direction`, `io_standard`, `conflict`, `free` (conector de expansão), `header`, `header_index` (o número que os blocos GPIO usam) e `component`, o componente da placa que ocupa o sinal |
 
 ### 2.1. O documento de `new-project --spec`
 
@@ -46,7 +58,7 @@ Um campo desconhecido é recusado, e `null` vale como ausente.
 
 ## 3. `platform apply`
 
-O pedido tem `schema_version`, `changes`, e opcionalmente `revision` e `derive`.
+O pedido tem `schema_version`, `changes`, e opcionalmente `revision`, `derive` e `resolve` (os `id` das pendências de uma migração que o pedido dá por resolvidas). A resposta traz em `pending` as que continuam abertas, `platform show` as devolve em `migration` e `platform check` as repete em `problems` com o código `migration` ([migrate.md](migrate.md)). O `describe` lista em `features` o que há além do contrato inicial (`project.migrate`).
 
 | Operação | Efeito |
 | :--- | :--- |
@@ -63,7 +75,7 @@ Com `derive`, o que decorre das mudanças é atualizado, salvo o que o próprio 
 | Base ou tamanho da RAM | As palavras `reserved` |
 | Base ou tamanho da FLASH | `boot.entry` e as bancas, quando a plataforma as tem |
 | Bancas ligadas ou desligadas | O que a seção 3.1 lista |
-| Tipo da RAM | O relógio `mem` e a base do `config.yaml` |
+| Tipo da RAM | O relógio `mem` (que fica enquanto uma memória usa um chip) e a base do `config.yaml` |
 | CLINT, PLIC, UART, CSRs ou console | As extensões de interrupção e a seção `interrupts` |
 | Vídeo entra ou sai | `io.video` |
 | Console | O `stdio.c` do `config.yaml` |
@@ -98,6 +110,50 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | :--- | :--- |
 | `tests/test_app_api.py` | Edição com comentários, derivações, gravação, revisão, cópia local, documentos de `describe` e as recusas |
 | `tests/test_bank_choice.py` | Bancas desligadas e religadas num projeto criado, com o mapa gerado e conferido, o tamanho da FLASH mudando e os arquivos que sobram |
+
+## 5. Suporte de memória no `describe`
+
+### 5.1. Campos que dizem o que a base aceita
+
+| Campo | Conteúdo |
+| :--- | :--- |
+| `features` | O que há além do contrato inicial; `project.migrate` é o comando `project migrate` ([migrate.md](migrate.md)) |
+| `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` ([memory_map.md](memory_map.md), seção 9.6.1) |
+| `limits.emulated_storage` | `["block"]`, ou `["block", "lut"]` quando o Memory da base traz a memória em lógica |
+| `limits.onchip_storage` | O mesmo para a memória `onchip`, de instruções ou de dados, dentro do núcleo |
+| `limits.boot_storage` | O mesmo para a BOOT_MEMORY (`memory.boot.storage`) |
+| `limits.onchip_first_with_bus` | Verdadeiro quando a primeira memória de instruções pode ser `onchip` com as seguintes no barramento |
+| `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |
+
+### 5.2. `memory_support`
+
+Cada placa traz `memory_support`, com `instructions`, `data`, `boot`, `logic` e `shared_chips` (os chips que os dois lados dividem, cada um com o seu `offset`). Cada lado tem `max_memories` (nulo é sem limite fixo) e a lista `types`.
+
+| Campo de um tipo | Significado |
+| :--- | :--- |
+| `type` | `emulated`, `onchip`, `flash`, `sdram` ou `sram` |
+| `max` | Máximo desse tipo no lado; nulo é sem limite fixo |
+| `alone` | Vale como a única memória do lado |
+| `combined` | Vale entre várias memórias do lado |
+| `position` | `first` quando, entre várias, só vale como a primeira; nulo nos demais |
+| `cache` | O segmento aceita `cache`; falso no `onchip`, que não tem cache própria |
+| `needs_cache` | Nulo: nenhum tipo exige cache |
+| `loader` | Nas instruções: `any` (gravado em qualquer posição), `first` (só como primeira) ou nulo |
+| `host_access` | Nos dados: `always` |
+| `storage` | Onde o FPGA pode guardar o tipo: `["block"]` nos chips da placa, e `["block", "lut"]` em `emulated` e `onchip` quando `limits.onchip_storage` traz `lut` |
+
+Um segmento `emulated` ou `onchip` com `storage: lut` não é alcançado pela JTAG nos dados, e os segmentos `onchip` usam `on_bus: false`.
+
+| Campo de `memory_support` | Significado |
+| :--- | :--- |
+| `boot.storage` | Onde a BOOT_MEMORY pode ficar, `["block"]` ou `["block", "lut"]` |
+| `logic` | Nulo sem a memória em lógica na base; senão, o que a placa oferece para ela |
+| `logic.mlab` | A família tem MLAB (Cyclone V): a memória com escrita usa blocos MLAB; sem ele usa registradores |
+| `logic.logic_unit`, `logic.logic_total` | A unidade da lógica da placa (`alm` ou `le`) e o total |
+| `logic.writable_bytes_estimate` | Estimativa dos bytes de memória com escrita que cabem em MLAB; o `fit` decide, e a conta de uma memória está em [fit_estimate](fit_estimate.md) |
+| `logic.first_instructions_loader` | Verdadeiro com MLAB, e então o carregador da JTAG regrava a primeira memória de instruções em lógica; falso sem MLAB, e então são duas ROMs e o programa só muda gerando o bitstream de novo |
+| `logic.rom_from_bitstream` | Verdadeiro: as demais memórias de instruções e a BOOT_MEMORY em lógica só recebem o conteúdo do bitstream |
+| `logic.data_host_access` | Falso: a JTAG não alcança a RAM de dados em lógica, então testes, `tohost`, carga, despejo e zerar pedem `block` |
 
 ---
 

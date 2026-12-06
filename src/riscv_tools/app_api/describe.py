@@ -4,10 +4,12 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from riscv_tools import profiles
+from riscv_tools import profiles, sources
 from riscv_tools.app_api import base as app_base
+from riscv_tools.app_api import memory_support
 from riscv_tools.app_api.envelope import Problem, Reply
-from riscv_tools.board_schema import Board, Catalog, role_count
+from riscv_tools.board_ports.overrides import ACCEPTED
+from riscv_tools.board_schema import Board, Catalog, pin_uses, role_count
 from riscv_tools.catalog_location import PLATFORM_FOLDER
 from riscv_tools.memory_map.core_profile import EXTRAS
 from riscv_tools.memory_map.kinds import (
@@ -15,7 +17,9 @@ from riscv_tools.memory_map.kinds import (
     GROUP_KINDS,
     KIND_TIMER,
     ExternalKind,
+    Variant,
 )
+from riscv_tools.memory_map.segments import STORAGES
 from riscv_tools.new_project import spec as project_spec
 from riscv_tools.new_project.build import MATRIX
 from riscv_tools.new_project.naming import SLUG_PATTERN
@@ -28,8 +32,14 @@ from riscv_tools.new_project.target_data import (
     target_file,
 )
 
+# O que este Tools sabe fazer além do contrato inicial, para o app só
+# oferecer o que existe.
+FEATURES = ("project.migrate",)
 _ROM_MULTIPLE = project_spec.SECTOR_BYTES * project_spec.BANK_COUNT
 _GROUP_ROLES = ("leds", "switches", "keys", "display", "gpio")
+# Os pinos de controle de fluxo, que só valem com o campo ligado.
+_FLOW_PINS = ("cts", "rts")
+_FLOW_FIELD = "has_flow_control"
 
 
 def _memories(board: Board, catalog: Catalog) -> dict[str, Any]:
@@ -110,7 +120,9 @@ def _io(board: Board) -> dict[str, Any]:
     }
 
 
-def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
+def _board(
+    catalog: Catalog, board: Board, storages: list[str]
+) -> dict[str, Any]:
     """Describe what the catalog says of a board."""
     resources = board.resources
     video = board.video
@@ -134,6 +146,7 @@ def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
         },
         "io": _io(board),
         "memories": _memories(board, catalog),
+        "memory_support": memory_support.of_board(board, storages),
         "video": None
         if video is None
         else {
@@ -144,6 +157,13 @@ def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
         "console": {
             "default": board.console.default,
             "uart_pins": bool(board.console.uart),
+            "uart": list(board.console.uart),
+        },
+        "buses": {
+            role: [
+                {"chip": copy.chip, "pins": dict(copy.pins)} for copy in copies
+            ]
+            for role, copies in board.buses.items()
         },
     }
 
@@ -151,23 +171,33 @@ def _board(catalog: Catalog, board: Board) -> dict[str, Any]:
 def _pins(catalog: Catalog, board: Board) -> dict[str, Any]:
     """Describe the pins of a board and its notes."""
     shared = catalog.load_conflicts(board.board, board)
+    pins = catalog.load_pins(board.board, board)
+    uses = pin_uses(board, pins)
     return {
         "pins": [
             {
                 "name": pin.name,
                 "pin": pin.pin,
                 "direction": pin.direction,
+                "io_standard": pin.io_standard,
                 "confirmed": pin.confirmed,
                 "conflict": pin.pin in shared,
+                "free": uses[pin.name].free,
+                "header": uses[pin.name].header,
+                "header_index": uses[pin.name].index,
+                "component": uses[pin.name].component,
             }
-            for pin in catalog.load_pins(board.board, board)
+            for pin in pins
         ],
         "notes": list(board.notes),
     }
 
 
 def _boards(
-    workspace: Path, target: Target, detailed: str | None
+    workspace: Path,
+    target: Target,
+    detailed: str | None,
+    storages: list[str],
 ) -> tuple[list[dict[str, Any]], list[Problem]]:
     """Describe every board of the catalog."""
     catalog = Catalog.for_root(workspace)
@@ -175,7 +205,7 @@ def _boards(
     problems: list[Problem] = []
     for name in catalog.board_names():
         board = catalog.load_board(name)
-        entry = _board(catalog, board)
+        entry = _board(catalog, board, storages)
         entry["peripherals"] = _offers(board, target)
         try:
             memories = load_board_defaults(workspace, name)
@@ -235,6 +265,33 @@ def _fields(kind: ExternalKind) -> list[dict[str, Any]]:
     return found
 
 
+def _pin_list(kind: ExternalKind, variant: Variant) -> list[dict[str, Any]]:
+    """Describe the pins of one entity of a kind."""
+    flags = {field.name for field in kind.fields}
+    found: list[dict[str, Any]] = []
+    for pin in variant.pins:
+        entry: dict[str, Any] = {
+            "name": pin.name,
+            "direction": pin.direction,
+            "accepts": list(ACCEPTED[pin.direction]),
+            "required": pin.required,
+            "width": pin.width,
+        }
+        if pin.name in _FLOW_PINS and _FLOW_FIELD in flags:
+            entry["when"] = _FLOW_FIELD
+        found.append(entry)
+    return found
+
+
+def _pins_by_variant(kind: ExternalKind) -> dict[str, list[dict[str, Any]]]:
+    """Describe the pins of a kind, by the value of the variant."""
+    return {
+        name: _pin_list(kind, variant)
+        for name, variant in kind.variants.items()
+        if variant.pins
+    }
+
+
 def _kinds() -> list[dict[str, Any]]:
     """Describe the kinds `peripherals` accepts."""
     found: list[dict[str, Any]] = [
@@ -247,7 +304,12 @@ def _kinds() -> list[dict[str, Any]]:
     ]
     found.append({"kind": KIND_TIMER, "roles": [], "fields": []})
     return found + [
-        {"kind": name, "roles": [kind.role], "fields": _fields(kind)}
+        {
+            "kind": name,
+            "roles": [kind.role],
+            "fields": _fields(kind),
+            "pins": _pins_by_variant(kind),
+        }
         for name, kind in EXTERNAL.items()
     ]
 
@@ -295,6 +357,22 @@ def _targets(workspace: Path) -> list[dict[str, Any]]:
     return found
 
 
+def _storages(workspace: Path) -> list[str]:
+    """List where a base can keep an emulated or on-chip memory.
+
+    `lut` needs a `Memory` that provides the memory in logic and the
+    FLASH in logic.
+    """
+    try:
+        found = sources.workspace(workspace).get("Memory")
+    except sources.SourcesError:
+        return ["block"]
+    has_lut = found is not None and {"lut_ram", "lut_flash"} <= set(
+        found[1].components
+    )
+    return list(STORAGES) if has_lut else ["block"]
+
+
 def describe(workspace: Path, kind: str, board: str | None) -> Reply:
     """Describe a base or the base of a project.
 
@@ -313,7 +391,8 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
         The fields of the contract.
     """
     target = load_target(workspace, "fpga")
-    boards, problems = _boards(workspace, target, board)
+    storages = _storages(workspace)
+    boards, problems = _boards(workspace, target, board, storages)
     return Reply(
         {
             "source": {
@@ -323,11 +402,19 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                     workspace / PLATFORM_FOLDER
                 ),
             },
+            "features": list(FEATURES),
             "targets": _targets(workspace),
             "limits": {
+                "emulated_storage": storages,
+                "onchip_storage": storages,
+                "boot_storage": storages,
                 "rom_multiple_bytes": _ROM_MULTIPLE,
                 "ram_multiple_bytes": project_spec.SECTOR_BYTES,
                 "name_pattern": f"^{SLUG_PATTERN}$",
+                "peripheral_pins": True,
+                # A primeira memória de instruções pode ficar dentro do
+                # núcleo com as seguintes no barramento.
+                "onchip_first_with_bus": True,
             },
             "boards": boards,
             "profiles": _profiles(workspace),

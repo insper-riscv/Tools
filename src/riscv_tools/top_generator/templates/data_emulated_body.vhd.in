@@ -1,0 +1,20 @@
+	-- Memória de dados {index}, emulada: porta de memória sobre um bloco do FPGA, endereçada pelo deslocamento dentro dela.
+	dm{index}_port_inst : entity work.onchip_ram_port
+		generic map (size_bytes => {storage}, base_kib => 0, latency => {latency})
+		port map (
+			i_clk => clk_core, i_rst => soc_rst,
+			i_addr => cm{index}_addr, i_wdata => cm{index}_wdata, i_byteena => cm{index}_be,
+			i_rden => cm{index}_rden, i_wren => cm{index}_wren, i_mem_advance => cm{index}_adv,
+			o_ready => cm{index}_ready, o_rdata => cm{index}_rdata,
+			i_line => cm{index}_line, i_wdata_x => cm{index}_wdx, o_rdata_x => cm{index}_rdx,
+			o_mem_addr => cm{index}_mem_addr, o_mem_wdata => cm{index}_mem_wdata, o_mem_byteena => cm{index}_mem_be,
+			o_mem_rden => cm{index}_mem_rden, o_mem_wren => cm{index}_mem_wren, i_mem_q => cm{index}_mem_q
+		);
+
+	dm{index}_store_inst : entity work.block_ram
+		generic map (operation_mode => "SINGLE_PORT", word_count => {words}, address_width => {bits}, byte_lanes => 4, instance_name => "RM{index}")
+		port map (
+			i_clk_a => clk_core, i_address_a => cm{index}_mem_addr, i_byteena_a => cm{index}_mem_be,
+			i_data_a => cm{index}_mem_wdata, i_rden_a => cm{index}_mem_rden, i_wren_a => cm{index}_mem_wren,
+			o_q_a => cm{index}_mem_q
+		);

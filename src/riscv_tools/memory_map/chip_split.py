@@ -40,6 +40,11 @@ from typing import Any, cast
 from riscv_tools.memory_map.core import Mismatch, platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.parts import (
+    data_parts,
+    data_sdram_part,
+    sdram_part,
+)
 
 # Dispositivo que aceita o campo `offset`.
 OFFSET_DEVICE = "sdram"
@@ -147,8 +152,12 @@ def _device(platform: dict[str, Any], key: str) -> str | None:
     Returns
     -------
     str or None
-        The `device` of `memory.<key>`; None without one.
+        The `device` of `memory.<key>`; None without one. With several
+        memories on a side, its key is `sdram` when one of them is.
     """
+    part = sdram_part if key == "rom" else data_sdram_part
+    if part(platform) is not None:
+        return OFFSET_DEVICE
     entry = platform_dict(platform, "memory").get(key)
     if not isinstance(entry, dict):
         return None
@@ -176,6 +185,9 @@ def _declared(
     found: list[tuple[str, str, int, int, Any]] = []
     for key, name, _ in _SIDES:
         region = regions.get(name)
+        # A divisão da SRAM é de `riscv_tools.memory_map.sram_split`.
+        if _device(platform, key) == "sram":
+            continue
         if region is not None and "offset" in region:
             found.append(
                 (
@@ -186,6 +198,14 @@ def _declared(
                     region["offset"],
                 )
             )
+    # Entre várias memórias de um lado, a janela é a do segmento da
+    # SDRAM, e o envelope não tem `offset`.
+    for key, name, part in (
+        ("rom", FLASH, sdram_part(platform)),
+        ("ram", RAM, data_sdram_part(platform)),
+    ):
+        if part is not None and part.offset is not None:
+            found.append((key, name, part.base, part.size, part.offset))
     return found
 
 
@@ -273,6 +293,9 @@ def _sharing_problems(platform: dict[str, Any]) -> list[Mismatch]:
         the two ranges of the chip.
     """
     devices = [_device(platform, key) for key, _, _ in _SIDES]
+    # Várias memórias de dados sem SDRAM não dividem o chip.
+    if data_parts(platform) and data_sdram_part(platform) is None:
+        return []
     if devices != [OFFSET_DEVICE, OFFSET_DEVICE]:
         return []
     given = {name: raw for _, name, _, _, raw in _declared(platform)}

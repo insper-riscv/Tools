@@ -6,6 +6,10 @@ from riscv_tools.board_ports.core import (
     build_ports,
     memory_clock_port,
 )
+from riscv_tools.board_ports.overrides import (
+    missing_problems,
+    signal_problems,
+)
 from riscv_tools.board_ports.placement import Placement, placements
 
 __all__ = [
@@ -14,5 +18,7 @@ __all__ = [
     "PortPlan",
     "build_ports",
     "memory_clock_port",
+    "missing_problems",
     "placements",
+    "signal_problems",
 ]

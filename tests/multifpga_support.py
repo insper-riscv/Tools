@@ -4,6 +4,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from riscv_tools.board_generate import Generated, GenerateRequest, generate
 from riscv_tools.board_inputs import BoardInputs, load_inputs
 
@@ -42,6 +44,20 @@ def generated(name: str, accept: bool = True) -> Generated:
             accept_inferred=accept,
         )
     )
+
+
+def top_of(tmp_path: Path, platform: dict[str, Any]) -> tuple[str, list[str]]:
+    """Gera o topo de uma plataforma montada no teste.
+
+    Devolve o topo, com os brancos reduzidos a um, e os avisos.
+    """
+    path = tmp_path / "platform.yaml"
+    path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
+    result = generate(
+        GenerateRequest(path, None, BOARDS, CHIPS, accept_inferred=True)
+    )
+    top = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
+    return " ".join(top.split()), result.warnings
 
 
 def with_platform(inputs: BoardInputs, **changes: Any) -> BoardInputs:

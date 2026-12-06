@@ -1,5 +1,5 @@
 	sdram_instruction_bridge : entity work.sdram_cpu_bridge
-		generic map (addr_bits => SDRAM_ADDR_BITS)
+		generic map (addr_bits => SDRAM_ADDR_BITS{early})
 		port map (
 			i_clk_cpu => clk_core, i_rst_cpu => soc_rst,
 			i_addr => ins_addr, i_wdata => (others => '0'), i_byteena => (others => '0'),

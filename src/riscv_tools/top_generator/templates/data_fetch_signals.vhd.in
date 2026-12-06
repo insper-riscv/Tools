@@ -1,0 +1,5 @@
+	signal rsi_addr : std_logic_vector(31 downto 0);
+	signal rsi_line : std_logic;
+	signal rsi_rden, rsi_adv, rsi_ready : std_logic_vector({high} downto 0);
+	signal rsi_rdata : std_logic_vector({data_high} downto 0);
+	signal rsi_rdx : std_logic_vector({line_high} downto 0);

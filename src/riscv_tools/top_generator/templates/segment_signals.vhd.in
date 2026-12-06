@@ -1,0 +1,5 @@
+	-- Memória de instruções {index}, emulada: face do decodificador e armazenamento só de leitura.
+	signal {face}_addr, {face}_offset, {face}_mem_addr, {face}_mem_data : std_logic_vector(31 downto 0);
+	signal {face}_rden, {face}_line, {face}_adv, {face}_ready, {face}_busy : std_logic;
+	signal {face}_rdata : std_logic_vector(31 downto 0);
+	signal {face}_rdx : std_logic_vector(95 downto 0);

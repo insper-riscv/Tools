@@ -110,7 +110,8 @@ def write_flash_stub(
     # The FLASH is addressed raw by the instruction bus, so the stub
     # sits at the word index of memory.rom_base, where the boot memory
     # jumps to (the same padding `compile` gives an image).
-    pad_words = int(cfg["memory"]["rom_base"]) // 4
+    origin = int(cfg["memory"].get("rom_origin") or 0)
+    pad_words = (int(cfg["memory"]["rom_base"]) - origin) // 4
     bin_to_image.bin_to_mif(
         bin_path,
         mif_path,

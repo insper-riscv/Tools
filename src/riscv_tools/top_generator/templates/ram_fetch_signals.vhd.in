@@ -1,0 +1,5 @@
+	-- RAM emulada com a busca: a face do chip, depois do árbitro.
+	signal cm_addr, cm_wdata, cm_rdata : std_logic_vector(31 downto 0);
+	signal cm_be : std_logic_vector(3 downto 0);
+	signal cm_rden, cm_wren, cm_line, cm_adv, cm_ready : std_logic;
+	signal cm_wdx, cm_rdx : std_logic_vector(95 downto 0);

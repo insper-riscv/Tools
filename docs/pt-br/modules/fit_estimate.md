@@ -24,6 +24,18 @@ A lógica estimada só falha quando a família está validada, isto é, o erro m
 | V14 | relatório do ajuste estoura recursos; todos são listados de uma vez (lógica, bits e blocos de RAM, multiplicadores, PLLs, pinos) | erro; aviso na faixa de 85 % a 100 % |
 | V18 | família sem calibração, ou coeficiente sem medida | aviso |
 
+### 2.1. As memórias em lógica
+
+Os blocos de uma memória de 32 bits contam só $2^{\lfloor \log_2 b_{bloco} \rfloor}$ bits de cada bloco. Uma memória `storage: lut` de $s$ bytes não conta bloco e custa o que segue, medido no ajuste do Quartus com a memória sozinha.
+
+| Memória | ALM (Cyclone V) | LE (sem MLAB) | Blocos MLAB |
+| :--- | :--- | :--- | :--- |
+| Primeira de instruções | 16 por bloco MLAB | 211 por kbit (duas ROMs) | $4 \lceil s / 128 \rceil$ |
+| Dados | 14 por bloco MLAB | 1,3 por bit | $4 \lceil s / 128 \rceil$ |
+| Outras de instruções e BOOT_MEMORY (ROM, pior caso) | 21,1 por kbit | 106 por kbit | nenhum |
+
+Os blocos MLAB disponíveis são tomados como 23 para cada mil ALM, um pouco abaixo dos 484 da 5CEBA4.
+
 ## 3. Tabela de calibração
 
 `boards/calibration/<família>.yaml` traz a unidade (`alm` ou `le`), os coeficientes, o erro (`rms_pct`, `max_pct`, perfis de validação e `map_to_fit_ratio`) e o Fmax por grau. Um coeficiente `null` é uma medida ainda não feita e faz o estimador emitir V18. As chaves de extensões, extras, periféricos e controladores vêm do vocabulário dos catálogos, e uma chave fora dele é recusada.

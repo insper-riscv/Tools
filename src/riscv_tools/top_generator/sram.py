@@ -1,16 +1,15 @@
-"""Escreve o backend de dispositivo da RAM em SRAM assíncrona.
+"""Lê os pinos e os tempos da SRAM assíncrona de uma placa.
 
-O backend é o `sram_ctrl` do Memory, que atende a porta de dados do SoC
-com o contrato do `ram_chip` e comanda os pinos de uma SRAM de 1M x 16
+O `sram_ctrl` do Memory comanda os pinos de uma SRAM de 1M x 16
 (endereço, `CE#`, `OE#`, `WE#`, `LB#` e `UB#`). Os tempos do chip são os
 padrões do `chip_timing_pkg`, e o topo só informa o período do relógio,
-a margem de pino e o tamanho do chip.
+a margem de pino e o tamanho do chip. Quem escreve o controlador é o
+`riscv_tools.top_generator.sram_chip`.
 """
 
 import math
 import re
 
-from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.spec import TopSpec, role_ports
 
 # Pino do chip e porta do controlador que o recebe.
@@ -49,21 +48,20 @@ def sram_key(name: str) -> str:
     return re.sub(r"^sram_?", "", name.lower())
 
 
-def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
-    """Escreve o backend de dispositivo da SRAM.
+def chip_fields(spec: TopSpec, notes: list[str]) -> dict[str, object]:
+    """Monta os campos do controlador a partir dos pinos e do chip.
 
     Parameters
     ----------
     spec : TopSpec
         O topo.
     notes : list of str
-        Recebe os avisos.
+        Recebe o aviso da placa sem os pinos do chip.
 
     Returns
     -------
-    tuple of (list of str, str)
-        Os sinais e o corpo; vazios, com aviso, quando a placa não tem
-        os pinos do chip ou as larguras dele.
+    dict of {str: object}
+        Os campos dos modelos; vazio sem os pinos ou as larguras.
     """
     pin_map = {sram_key(p.name): p for p in role_ports(spec, "sram")}
     missing = [
@@ -80,10 +78,10 @@ def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
             f"{SRAM_ADDR_WIDTH} address and {SRAM_DQ_WIDTH} data bits; "
             "no SRAM backend was instantiated"
         )
-        return [], ""
+        return {}
     core = spec.plan.get("core")
     chip = spec.chip_packages.get("sram", "")
-    fields = {
+    return {
         "period_ns": math.floor(float(core.period_ns)) if core else 20,
         "margin_ns": SRAM_MARGIN_NS,
         "size": f"work.{chip}.SIZE_BYTES" if chip else SRAM_DEFAULT_BYTES,
@@ -93,7 +91,3 @@ def sram_backend(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
         ),
         "dq_name": pin_map["dq"].name,
     }
-    return (
-        backends.template("sram_signals").rstrip().split("\n"),
-        backends.template("sram_body").format(**fields),
-    )

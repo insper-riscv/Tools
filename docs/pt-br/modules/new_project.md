@@ -44,6 +44,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `hardware/paths.yaml` | Repositório `Project`, com os componentes `<nome>_map` e `<nome>_board` |
 | `hardware/src/<família>/<nome>/platform.yaml` | A plataforma |
 | `.../config.yaml`, `.../runtime/boot_memory.S` | Só com `--software` |
+| `hardware/tests/c/ola/src.c` | Só com `--software`: um programa que imprime pelo `stdio` do projeto e termina com sucesso; nada é escrito se o espaço de trabalho já tem um programa `ola` |
 
 O espaço de trabalho é um repositório git sem commits. O commit de cada módulo é o que a `Platform` registra para ele, e os endereços dos módulos, lidos da `Platform`, precisam ser `https`.
 
@@ -94,7 +95,7 @@ Os campos que seguem os pinos (o chip do ADC, os três fios do acelerômetro, o 
 | `config/sdram.yaml`, `config/internal.yaml` | Base do `config.yaml` de um projeto com programas, conforme a RAM |
 | `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | O suporte de execução, com um `stdio.c` por console |
 | `src/boot/boot_core.S` | O carregador que o `boot_memory.S` inclui |
-| `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota |
+| `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota, sem os submódulos aninhados deles |
 
 A base de configuração traz a toolchain, `isa`, `paths` (`sources` só com o `_exit.c`, `build_dir`, `c_dir` e `asm_dir`), `emulator` e as chaves de `quartus` que não dependem da plataforma. O `config.yaml` do projeto a estende e escreve o resto.
 
@@ -137,6 +138,7 @@ Um programa em `tests/c/<nome>/src.c` roda no topo com `compile --emit mif` segu
 | :--- | :--- |
 | `tests/test_new_project_board.py` | Dados da `Platform` e os periféricos que cada placa oferece |
 | `tests/test_new_project.py` | Escolhas, nomes, arquivos escritos, registro no `paths.yaml`, `requires`, download do espaço de trabalho e o comando |
+| `tests/test_starter_program.py` | Quando o programa inicial é escrito e que ele nunca sobrescreve um existente |
 
 ---
 

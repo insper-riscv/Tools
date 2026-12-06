@@ -6,7 +6,8 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from riscv_tools import mem_edit
+from riscv_tools import instruction_images, mem_edit
+from riscv_tools.memory_map.parts import Part
 from riscv_tools.proc import run_streaming
 
 # Thin alias: this module's own callers/docs refer to "_run_captured";
@@ -211,10 +212,17 @@ class MifInit:
         compiling.
     path : Path
         Path to the .mif to bake in as the memory's initial content.
+    emulated : tuple of Part, optional
+        The emulated memories among several instruction memories: the
+        program is split into one file for each, beside `target`.
+    origin : int, optional
+        The address of word 0 of `path` (memory.rom_origin).
     """
 
     target: str
     path: Path
+    emulated: tuple[Part, ...] = ()
+    origin: int = 0
 
 
 def full_reconfigure(
@@ -258,6 +266,9 @@ def full_reconfigure(
             target = project_dir / init.target
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(init.path, target)
+            instruction_images.write(
+                target.parent, list(init.emulated), init.path, init.origin
+            )
 
     for stale in project.stale_cache_dirs:
         shutil.rmtree(project_dir / stale, ignore_errors=True)

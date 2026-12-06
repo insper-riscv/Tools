@@ -227,3 +227,23 @@ def test_the_flash_banks_of_the_map_reach_the_config(tmp_path: Path) -> None:
 def test_a_map_without_banks_adds_no_flash_key(tmp_path: Path) -> None:
     """A platform with a single image has no `flash` in its config."""
     check_not_in("flash", config_from_platform(_platform(tmp_path)))
+
+
+def test_a_flash_at_a_high_address_gives_its_storage_origin(
+    tmp_path: Path,
+) -> None:
+    """The images and the simulation top count from the origin."""
+    path = _platform(tmp_path)
+    boot, flash, ram = MAP_REGIONS
+    moved = flash | {"size": "2K"}
+    high = ram | {"base": "0x40000000"}
+    words = {
+        "stdout": {"base": "0x40027BE0", "size": "1K+8"},
+        "tohost": {"base": "0x40027FE8", "size": "8"},
+        "fromhost": {"base": "0x40027FF0", "size": "8"},
+    }
+    changes = {"regions": [boot, moved, high], "reserved": words}
+    path.write_text(dump_platform(PLATFORM | changes))
+    config = config_from_platform(path)
+    check_equal(config["memory"]["rom_origin"], 0x800)
+    check_equal(config["sim"]["parameters"]["ROM_STORAGE_ORIGIN_KIB"], "2")

@@ -1,0 +1,10 @@
+	-- Armazenamento em lógica (storage: lut): duas leituras e escrita pela porta B, ou duas ROMs sem MLAB.
+	flash_store_inst : entity work.lut_flash
+		generic map (size_bytes => FLASH_STORAGE_BYTES, ram_style => "{style}")
+		port map (
+			i_clk_a => clk_core,
+			i_address_a => fl_mem_addr(log2_exact(FLASH_STORAGE_BYTES) - 1 downto 2),
+			i_rden_a => '1', o_q_a => fl_mem_data,
+			i_clk_b => clk_core, i_address_b => {addr_b},
+			i_rden_b => '1', i_wren_b => {wren_b}, i_data_b => {data_b}, o_q_b => fl_b_data
+		);

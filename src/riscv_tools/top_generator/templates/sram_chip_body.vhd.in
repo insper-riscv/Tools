@@ -1,0 +1,58 @@
+	-- Carregador da SRAM pela JTAG, com o protocolo da SDRAM: a casca, o mestre de depuração e a porta do
+	-- hospedeiro na frente do chip. Só o travamento do PLL os reinicia.
+	sl_rst <= not pll_locked;
+
+	sram_jtag_inst : entity work.sdram_jtag_shell
+		generic map (instance_index => {instance}, auto_instance_index => "NO")
+		port map (
+			o_cmd_tog => sl_cmd_tog, o_op => sl_op, o_be => sl_cmd_be, o_addr => sl_cmd_addr, o_data => sl_cmd_data,
+			i_done_tog => sl_done_tog, i_rsp_addr => sl_rsp_addr, i_rsp_data => sl_rsp_data, i_rsp_status => sl_rsp_status
+		);
+
+	sram_dbg_inst : entity work.sdram_dbg_master
+		generic map (addr_bits => 23)
+		port map (
+			i_clk => clk_core, i_rst => sl_rst,
+			i_cmd_tog => sl_cmd_tog, o_done_tog => sl_done_tog, i_op => sl_op, i_be => sl_cmd_be,
+			i_addr => sl_cmd_addr, i_data => sl_cmd_data,
+			o_rsp_addr => sl_rsp_addr, o_rsp_data => sl_rsp_data, o_rsp_status => sl_rsp_status,
+			i_init_done => '1',
+			o_b_req_tog => sl_req, i_b_ack_tog => sl_ack, o_b_we => sl_we, o_b_addr => sl_addr,
+			o_b_wdata => sl_wdata, o_b_be => sl_be, i_b_rdata => sl_rdata, o_core_hold => {hold}
+		);
+
+	sram_dbg_port_inst : entity work.ram_dbg_port
+		generic map (addr_bits => 23)
+		port map (
+			i_clk => clk_core, i_rst => sl_rst, i_cpu_rst => soc_rst,
+			i_addr => sxm_addr, i_rden => sxm_rden, i_wren => sxm_wren, i_wdata => sxm_wdata, i_byteena => sxm_be,
+			i_line => sxm_line, i_wdata_x => sxm_wdx, i_advance => sxm_adv,
+			o_ready => sxm_ready, o_rdata => sxm_rdata, o_rdata_x => sxm_rdx,
+			i_dbg_req_tog => sl_req, o_dbg_ack_tog => sl_ack, i_dbg_we => sl_we, i_dbg_addr => sl_addr,
+			i_dbg_wdata => sl_wdata, i_dbg_be => sl_be, o_dbg_rdata => sl_rdata,
+			o_addr => sxk_addr, o_rden => sxk_rden, o_wren => sxk_wren, o_wdata => sxk_wdata, o_byteena => sxk_be,
+			o_line => sxk_line, o_wdata_x => sxk_wdx, o_advance => sxk_adv,
+			i_ready => sxk_ready, i_rdata => sxk_rdata, i_rdata_x => sxk_rdx
+		);
+
+	sram_ctrl_inst : entity work.sram_ctrl
+		generic map (
+			clk_period_ns => {period_ns}, margin_ns => {margin_ns},
+			size_bytes => {size}, base_kib => 0
+		)
+		port map (
+			i_clk => clk_core, i_rst => sl_rst,
+			i_addr => sxk_addr, i_wdata => sxk_wdata, i_byteena => sxk_be,
+			i_rden => sxk_rden, i_wren => sxk_wren, i_advance => sxk_adv,
+			o_ready => sxk_ready, o_rdata => sxk_rdata,
+			i_line => sxk_line, i_wdata_x => sxk_wdx, o_rdata_x => sxk_rdx,
+{pins},
+			o_sram_dq => sram_dq_out, o_sram_dq_oe => sram_dq_oe, i_sram_dq => sram_dq_in
+		);
+
+	-- Anel de pinos: um buffer de três estados por bit de {dq_name}.
+	gen_sram_dq : for i in 0 to 15 generate
+		sram_dq_tri : entity work.tristate_buffer_1bit
+			port map (i_d => sram_dq_out(i), i_enable => sram_dq_oe, o_d => {dq_name}(i));
+	end generate;
+	sram_dq_in <= {dq_name};

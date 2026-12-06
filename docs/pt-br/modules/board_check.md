@@ -42,8 +42,14 @@ A chave `needs` mora ao lado de `sources` e `requires` no `paths.yaml` do reposi
 | V23 | E ou W | Periférico externo que a placa não atende (papel, cópia ou chip ausente em `buses`); erro se `need` é `required`, aviso e periférico omitido se é `optional` |
 | V24 | E | Pino que a entidade pede e o papel da placa não liga (`gtx_clk` do RGMII, `miso` do `adxl345` com `three_wire` falso, `lanes` da `mipi` diferente da largura do pino `d`, ou pino `tmds` do `hdmi_tmds` com largura diferente de três) |
 | V25 | E | Sinal da placa que dois periféricos ligam (o par `I2C_SCLK` e `I2C_SDAT` da DE0-Nano na EEPROM e no ADXL345); a plataforma fica com um só |
+| V26 | E | Sinal escolhido em `pins` que a placa não tem, cuja direção não serve ao pino ou em número diferente da largura dele |
+| V27 | E | Pino do dispositivo escolhido em `pins` e já usado por outro periférico, por um bloco GPIO, pelo relógio, pelo reset, por um papel pedido, pelo console, por uma memória ou pelo vídeo |
+| V28 | W | Sinal escolhido em `pins` que a placa liga a um componente dela |
+| V29 | W | Memória `storage: lut` na primeira memória de instruções de uma FPGA sem MLAB, que são duas ROMs sem regravação pela JTAG, ou na memória de dados, que a JTAG não alcança |
 
 As regras V11 a V13 rodam o estimador de [fit_estimate](fit_estimate.md) sobre o perfil, as caches, os periféricos e as memórias da plataforma, com a tabela de calibração da família da placa. A região emulada conta uma potência de dois de bytes, porque a largura do endereço decide os blocos. Sem o bloco `core` na plataforma, ou sem a tabela, nada é estimado. A V14 (pinos e PLLs) fica com o relatório do Quartus. As regras V20 a V22, do vídeo, estão em [board_video](board_video.md).
+
+Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 10 bits do bloco M10K, ou de cada 9 do M9K, e é contada assim. Uma memória `storage: lut`, também a `onchip` e a BOOT_MEMORY, não conta bloco. A lógica dela entra na estimativa, e o que passa dos blocos MLAB (V11) ou da lógica da placa (V12) é erro mesmo sem calibração da família.
 
 ### 3.1. Detalhes
 

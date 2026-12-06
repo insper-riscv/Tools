@@ -31,6 +31,8 @@ Any subcommand goes through the script, for example `./rt project build` or `./r
 | `flash FILE.mif` | Locks the board, compiles, programs the bitstream and embeds the program, on the project's own configuration; a project holding the `Insper-RISC-V` clone uses the one of `Tests` (`Tests/tools/riscv_build/config.<slug>.yaml`). Waits in line if someone else has the board; a project with no board (simulation or ASIC) is refused |
 | `help` | Prints how to compile and run a program of your own, for the target of the project; `--lang pt\|en` picks the language (default `pt`) |
 
+The action `migrate`, which creates the project of another board, is in [migrate.md](migrate.md).
+
 The command looks for the `project.yaml` in the folder of `--dir` (default `.`) and in the folders above it. It does not need `--config`.
 
 ## The `project.yaml`

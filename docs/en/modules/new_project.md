@@ -44,6 +44,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `hardware/paths.yaml` | Repository `Project`, with the components `<name>_map` and `<name>_board` |
 | `hardware/src/<family>/<name>/platform.yaml` | The platform |
 | `.../config.yaml`, `.../runtime/boot_memory.S` | Only with `--software` |
+| `hardware/tests/c/ola/src.c` | Only with `--software`: a program that prints through the `stdio` of the project and ends in success; nothing is written if the workspace already has an `ola` program |
 
 The workspace is a git repository without commits. The commit of each module is the one the `Platform` records for it, and the module addresses, read from the `Platform`, must be `https`.
 
@@ -94,7 +95,7 @@ The fields that follow from the pins (the ADC chip, the three wires of the accel
 | `config/sdram.yaml`, `config/internal.yaml` | Base of the `config.yaml` of a project with programs, by kind of RAM |
 | `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | The runtime, with one `stdio.c` per console |
 | `src/boot/boot_core.S` | The loader the `boot_memory.S` includes |
-| `.gitmodules` and submodules | The four modules, whose commits the project adopts |
+| `.gitmodules` and submodules | The four modules, whose commits the project adopts, without their nested submodules |
 
 The configuration base brings the toolchain, `isa`, `paths` (`sources` with the `_exit.c` only, `build_dir`, `c_dir` and `asm_dir`), `emulator` and the `quartus` keys that do not depend on the platform. The `config.yaml` of the project extends it and writes the rest.
 
@@ -137,6 +138,7 @@ A program in `tests/c/<name>/src.c` runs on the top with `compile --emit mif` fo
 | :--- | :--- |
 | `tests/test_new_project_board.py` | Data of the `Platform` and the peripherals each board offers |
 | `tests/test_new_project.py` | Choices, names, written files, registration in `paths.yaml`, `requires`, workspace download and the command |
+| `tests/test_starter_program.py` | When the starter program is written and that it never overwrites an existing one |
 
 ---
 
