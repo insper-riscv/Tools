@@ -25,10 +25,19 @@ class VhdlFile(Protocol):
 
 
 class Place:
-    """Where a violation sits, in the form the VSG asks for."""
+    """Where a violation sits, in the form the VSG asks for.
+
+    Parameters
+    ----------
+    position : int
+        The position of the first token in the file.
+    line : int
+        The line of the first token.
+    items : list of Any
+        The tokens of the violation.
+    """
 
     def __init__(self, position: int, line: int, items: list[Any]) -> None:
-        """Keep the tokens of the violation and where they start."""
         self.position = position
         self.line = line
         self.items = items
@@ -116,13 +125,13 @@ class LocalRule(rule.Rule):
 
     Subclasses set `group` and `number` (the rule is `<group>_<number>`)
     and implement `find`, which returns `(line, message)` pairs.
+    The rule is named by its group and put in the first phase.
     """
 
     group = ""
     number = ""
 
     def __init__(self) -> None:
-        """Name the rule and put it in the first phase."""
         super().__init__()
         self.name = self.group
         self.identifier = self.number

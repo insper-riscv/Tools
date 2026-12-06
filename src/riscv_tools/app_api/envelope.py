@@ -67,7 +67,6 @@ class ApiError(Exception):
         problems: Sequence[Problem] = (),
         data: dict[str, Any] | None = None,
     ) -> None:
-        """Keep what the document of the failure holds."""
         super().__init__(message)
         self.code = code
         self.problems = tuple(problems)

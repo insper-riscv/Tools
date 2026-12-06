@@ -123,7 +123,19 @@ def is_free(path: Path) -> bool:
 
 
 class BoardLock:
-    """The exclusive lock of one board, as a context manager."""
+    """The exclusive lock of one board, as a context manager.
+
+    Nothing is taken until `acquire`.
+
+    Parameters
+    ----------
+    path : Path
+        The lock file.
+    wait_s : float
+        How long to wait for a busy lock; 0 fails at once.
+    poll_s : float
+        The pause between tries.
+    """
 
     def __init__(
         self,
@@ -131,17 +143,6 @@ class BoardLock:
         wait_s: float = 0,
         poll_s: float = POLL_S,
     ) -> None:
-        """Prepare the lock; nothing is taken until `acquire`.
-
-        Parameters
-        ----------
-        path : Path
-            The lock file.
-        wait_s : float
-            How long to wait for a busy lock; 0 fails at once.
-        poll_s : float
-            The pause between tries.
-        """
         self.path = path
         self.wait_s = wait_s
         self.poll_s = poll_s
