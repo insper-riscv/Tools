@@ -16,7 +16,7 @@ A stale `latest.log` from a previous run is archived under its own recorded star
 
 ## 3. Tests
 
-No automated test in this repository. `tests/test_cli_compile.py` replaces it with a no-op in the `spike-run` tests, because it redirects the process's standard output, which pytest's own capture cannot share.
+The module has no test of its own. `tests/test_cli_compile.py`, `tests/test_cli_filters.py` and `tests/test_platform_runtime.py` replace it with a no-op, because it redirects the standard output of the process, and the pytest capture itself cannot share it.
 
 ## 4. Usage
 

@@ -32,7 +32,7 @@ A byte address can be converted to a word offset two different, non-interchangea
 
 ## 5. Tests
 
-No automated test in this repository. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
+The `tests/test_header.py` covers the header the module generates, in five tests: the addresses (`fromhost` sits 8 bytes above `tohost`), the encoding of a failure as `(code << 1) | 1` and the model macros, the standard `noreturn` attribute, the writing of the file and the compilation of the header. The `tests/test_sdram_debug.py` checks the read of `tohost`, the pulse of `fromhost` and the clearing of `tohost` when the RAM is the SDRAM, and the `tests/test_flash_loader.py` uses the module through a simulator. The read and the restart through the board run only in the real-hardware suite: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the suite of a consuming project (`riscv-tools run`).
 
 ## 6. Usage
 

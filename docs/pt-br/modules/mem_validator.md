@@ -12,7 +12,7 @@ Nenhuma: recebe o caminho do dump e o caminho do golden JSON como argumentos dir
 
 ## 3. Testes
 
-Não há teste automatizado neste repositório. A execução em hardware real de um projeto consumidor e o testbench de simulação dele comparam a memória com goldens usando este módulo.
+O `tests/test_sdram_debug.py` cobre o módulo com a SDRAM: o golden indica as palavras a ler (`golden_word_offsets`), e um dump esparso volta pelo `parse_mif_words` e é comparado com o golden pelo `compare`, que acusa a diferença. A execução em hardware real de um projeto consumidor e o testbench de simulação dele também comparam a memória com goldens usando este módulo.
 
 ## 4. Uso
 

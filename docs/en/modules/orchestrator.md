@@ -48,7 +48,7 @@ By default the suite stops and the command exits with status 2, leaving `<build_
 
 ## 5. Tests
 
-No automated test in this repository. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
+The `tests/test_recovery.py` checks that a stuck core is reprogrammed and the test runs again, the `tests/test_runner_display.py` checks that the display shows the number of each program (and nothing when it is off), and the `tests/test_flash_loader.py` checks `run_test_via_jtag`: with the loader the core restarts by itself and the host does not pulse `fromhost`, which only follows the write by the editor. The whole suite runs on the board: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the suite of a consuming project (`riscv-tools run`).
 
 ## 6. Usage
 

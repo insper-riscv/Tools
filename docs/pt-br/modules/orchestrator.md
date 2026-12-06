@@ -48,7 +48,7 @@ Por padrão a suíte para e o comando sai com status 2, deixando `<build_dir>/re
 
 ## 5. Testes
 
-Não há teste automatizado neste repositório. Um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde este módulo é exercitado.
+O `tests/test_recovery.py` confere que um núcleo travado é reprogramado e o teste roda de novo, o `tests/test_runner_display.py` confere que o display mostra o número de cada programa (e nada quando está desligado), e o `tests/test_flash_loader.py` confere o `run_test_via_jtag`: com o carregador o núcleo reinicia sozinho e o host não dá o pulso do `fromhost`, que só vem depois da escrita pelo editor. A suíte inteira roda na placa: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de um projeto consumidor (`riscv-tools run`).
 
 ## 6. Uso
 

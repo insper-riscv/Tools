@@ -16,7 +16,7 @@ Um `latest.log` antigo de uma execução anterior é arquivado sob o próprio ti
 
 ## 3. Testes
 
-Não há teste automatizado neste repositório. O `tests/test_cli_compile.py` o substitui por uma função vazia nos testes do `spike-run`, porque ele redireciona a saída padrão do processo, e a captura do próprio pytest não consegue compartilhá-la.
+O módulo não tem teste próprio. O `tests/test_cli_compile.py`, o `tests/test_cli_filters.py` e o `tests/test_platform_runtime.py` o substituem por uma função vazia, porque ele redireciona a saída padrão do processo, e a captura do próprio pytest não consegue compartilhá-la.
 
 ## 4. Uso
 

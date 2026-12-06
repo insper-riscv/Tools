@@ -16,7 +16,7 @@ Zera todas as palavras de uma instância de RAM por JTAG, sem reprogramar a plac
 
 ## 3. Testes
 
-Não há teste automatizado neste repositório. Um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde este módulo é exercitado.
+Três testes chamam `zero_ram`: o `tests/test_sdram_debug.py` confere que a SDRAM é preenchida com zeros por uma única chamada, o `tests/test_flash_load.py` confere que a palavra do alvo com janela volta a zero, e o `tests/test_sram_memories.py` confere que cada memória de uma RAM em pedaços é zerada. A execução em placa real roda na suíte de hardware: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de um projeto consumidor (`riscv-tools run`).
 
 ## 4. Uso
 
