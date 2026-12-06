@@ -39,7 +39,7 @@ checks:                       # onde mora cada cópia
     yaml: memory.ram_base                     # caminho com pontos, ou:
     expect: RAM.base
   - name: specs ram size
-    file: rv32im-fpga.specs
+    file: rv-fpga.specs
     pattern: '--defsym=__ram_size=(\S+)'      # um grupo de captura
     expect: RAM.size - (RAM.end - stdout.base)
 ```
@@ -65,7 +65,7 @@ O mesmo YAML pode dizer, na seção `generate`, quais arquivos saem dele, de mod
 
 ```yaml
 generate:
-  specs: {path: runtime/rv32im-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout}
+  specs: {path: runtime/rv-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout}
   boot_ld: {path: runtime/boot_memory.ld}
   runtime: {path: runtime/memory_map.h, ram: RAM}
   vhdl:
@@ -104,14 +104,14 @@ Com `--check` nada é escrito, e o comando sai com status 1 se um arquivo faltar
 
 ### 2.1. C++ na plataforma
 
-Um programa C++ precisa de duas coisas a mais do que um C no `rv32im-fpga.specs`.
+Um programa C++ precisa de duas coisas a mais do que um C no `rv-fpga.specs`.
 
 1. `cxx: true` na seção `specs` (ou numa entrada de `bank_specs`) gera o arquivo com `*startfile: crt0-hosted%O%s crtbegin%O%s` e `*endfile: crtend%O%s`. O `picolibc.specs` deixa os dois objetos de fora, então nada registraria os quadros de desenrolamento e um `throw` falharia. Como o `*startfile` é redefinido, a opção `--crt0=` do `picolibc.specs` deixa de valer, e por isso o arquivo já escolhe o `crt0-hosted`. O arquivo também faz do `picolibcpp.ld` o linker script padrão, por um `*self_spec` que só age quando o comando não traz `-T`. Sem `cxx`, o arquivo é o de C, byte a byte.
 2. `syscalls: {path: ...}` escreve o arquivo C com `getentropy`, `read`, `open` e `close`, que a `libstdc++` pede e a picolibc não dá. O arquivo entra em `paths.sources` do projeto, ao lado do `_exit.c` e do `stdio.c`.
 
 ```yaml
 generate:
-  specs: {path: runtime/rv32im-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout, cxx: true}
+  specs: {path: runtime/rv-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout, cxx: true}
   syscalls: {path: runtime/syscalls.c}
 ```
 
