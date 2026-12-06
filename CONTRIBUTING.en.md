@@ -4,69 +4,17 @@
 
 This document defines the mandatory coding, structural organization, documentation, and verification rules for any contribution to the `Tools` repository.
 
-## 1. Python Standards
+## 1. Language Guides
 
-The code follows [PEP 8](https://peps.python.org/pep-0008) (style) and [PEP 257](https://peps.python.org/pep-0257) (docstrings); `ruff` checks both (rules `E`, `W`, `N`, and `D`).
+The per-language coding rules live in the [organization contribution guides](https://github.com/insper-riscv/.github/tree/main/contributing/en) and apply here unchanged. The `Tools` repository uses the languages below.
 
-### 1.1. Code Style (PEP 8)
+| Language | Where it is used | Guide |
+| :--- | :--- | :--- |
+| Python | The whole `riscv_tools` package and the tests | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
+| VHDL | The files checked by the `vhdl_style` module | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/vhdl.md) |
+| Dockerfile | The `Dockerfile` at the root | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/dockerfile.md) |
 
-> **Deviation from PEP 8.** PEP 8 asks for comments in English, and this project writes them in **Portuguese**. Every other PEP 8 recommendation on comments still applies, namely complete sentences, kept up to date, and never restating what the code already says. Identifiers stay in English.
-
-| Rule | Specification |
-| :--- | :--- |
-| Indentation | 4 spaces per level; tabs prohibited |
-| Encoding | UTF-8, with no encoding declaration in the file |
-| Line length | At most 79 characters for code; 72 for docstrings and comments; limits set in `pyproject.toml` |
-| Naming | `snake_case` for functions, methods, variables, and modules; `PascalCase` for classes; `UPPER_SNAKE_CASE` for constants; `_` prefix for internal names |
-| Imports | At the top of the file, one per line, in three groups separated by a blank line (standard library, third party, project), each group sorted alphabetically; absolute imports only (relative imports prohibited); `import *` prohibited |
-| Blank lines | Two between module-level definitions; one between methods |
-| Whitespace | One space around operators and after commas; none before a call's `(`, inside brackets, or at the end of a line |
-| Comparisons | `is` and `is not` for `None`; `if seq:` instead of `if len(seq):`; never `== True` or `== False` |
-| Exceptions | `except` always names the specific exception; bare `except:` prohibited |
-| Comments | **In Portuguese** (deviation from PEP 8); complete sentences, capitalized, on their own line or after two spaces at the end of code, starting with `# `; they explain why, not what the code does |
-| Language | Identifiers in **English**; comments in **Portuguese** |
-
-### 1.2. Docstrings (PEP 257)
-
-| Rule | Specification |
-| :--- | :--- |
-| Scope | Every public module, class, function, and method has a docstring |
-| Delimiter | Triple double quotes (`"""`), including one-line docstrings |
-| Summary | First line on the same line as the opening quotes, in the imperative mood, ending with a period |
-| One-line docstring | Closing quotes on the same line, no blank line before or after the text |
-| Multi-line docstring | Summary, blank line, detailed description; closing quotes alone on the last line |
-| Classes | Docstring on the class, not on `__init__`; blank line after the docstring |
-| Sections | NumPy style (`Parameters`, `Returns`, `Raises`, `Examples`), with the type repeating the annotation |
-| Language | Portuguese |
-
-```python
-def fetch_user(user_id: str, include_roles: bool = False) -> User:
-    """Busca um usuário pelo identificador.
-
-    Parameters
-    ----------
-    user_id : str
-        Identificador único do usuário.
-    include_roles : bool, optional
-        Inclui a lista de papéis na resposta, por padrão False.
-
-    Returns
-    -------
-    User
-        Dados do usuário.
-    """
-```
-
-### 1.3. Tooling and Process
-
-| Rule | Specification |
-| :--- | :--- |
-| Package manager | `uv` (`uv add`, `uv sync`, `uv run`); `pip`, `pip install`, and `python -m pip` are prohibited |
-| Tests | `pytest`; every new behavior comes with a test |
-| Typing | Complete annotations, checked by Pyright and Pyrefly, both in `strict` mode |
-| Style and quality | `ruff` for lint and formatting; `pylint` with a minimum score of 10; `deptry` for declared and used dependencies |
-| Complexity and duplication | `complexipy` with a maximum of 10 per function; `codeclone` for duplicated code |
-| Security | `semgrep` for static analysis; `uv audit` for dependency vulnerabilities |
+The commands the CI runs for these languages are in section 4, and this repository's VSG configuration is in section 5.
 
 ## 2. Module Organization
 
