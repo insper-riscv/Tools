@@ -29,14 +29,14 @@ Um endereço de palavra conta palavras de 32 bits a partir do início do chip, e
 
 Esta seção é o contrato que o `sdram_dbg_master` e o `sdram_jtag_core` do Memory cumprem para o hospedeiro gravar a FLASH em rajada. O hospedeiro só usa uma operação que a palavra de capacidades (seção 3.1) anuncia, e um bitstream que não a anuncia continua funcionando com as funções da seção 1 que já existiam.
 
-O registrador `DEBUG` (instrução 1 do nó de JTAG virtual) mantém o formato de 64 bits de hoje.
+O registrador `DEBUG` (instrução 1 do nó de JTAG virtual) mantém o formato de 64 bits.
 
 | Sentido | Campos |
 | :--- | :--- |
 | Entrada | `op` nos bits 63 a 60, `be` nos bits 59 a 56, palavra nos bits 55 a 32, dado nos bits 31 a 0 |
 | Saída | status nos bits 63 a 56, última palavra nos bits 55 a 32, dado lido nos bits 31 a 0 |
 
-O bit 24 do endereço de palavra viaja no bit 3 do `op`, como nas outras operações. O status tem `ocupado` (bit 0), `erro` (bit 1), `SDRAM inicializada` (bit 2) e `sobrecarga` (bit 3). A operação 7, hoje livre, passa a ser `CONTROLE`, e o campo `be` escolhe o subcomando.
+O bit 24 do endereço de palavra viaja no bit 3 do `op`, como nas outras operações. O status tem `ocupado` (bit 0), `erro` (bit 1), `SDRAM inicializada` (bit 2) e `sobrecarga` (bit 3). A operação 7 é a `CONTROLE`, e o campo `be` escolhe o subcomando.
 
 | `be` | Subcomando | Entrada | Efeito e resposta |
 | :--- | :--- | :--- | :--- |
