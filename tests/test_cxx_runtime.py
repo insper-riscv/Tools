@@ -6,6 +6,7 @@ repository, with C++), and Spike. The specs file and the system
 calls come from the generator, as a project gets them.
 """
 
+import copy
 import shutil
 import subprocess
 from pathlib import Path
@@ -59,6 +60,15 @@ PLATFORM: dict[str, Any] = {
         "syscalls": {"path": "out/syscalls.c"},
     },
 }
+
+# Keeps the optimizer from removing an allocation whose result is only
+# compared with null: C++ may drop `new` and `malloc` when nothing reads
+# the block, which would hide the failure the test is after.
+SINK = (
+    "static inline void sink(void *p) {\n"
+    '    asm volatile("" :: "r"(p) : "memory");\n'
+    "}\n"
+)
 
 # Every program returns 0 when it behaves as C++ must, and a code that
 # says what failed otherwise: _exit hands it to Spike.
@@ -122,6 +132,53 @@ int main() {
     return (caught == 42 && destroyed == 2) ? 0 : 1;
 }
 """,
+    "bad_alloc_is_thrown": "#include <new>\n"
+    + SINK
+    + """\
+int main() {
+    try {
+        char *p = new char[1u << 30];
+        sink(p);
+        delete[] p;
+        return 1;
+    } catch (const std::bad_alloc &) {
+        return 0;
+    }
+}
+""",
+    "nothrow_returns_null": "#include <new>\n"
+    + SINK
+    + """\
+int main() {
+    char *p = new (std::nothrow) char[1u << 30];
+    sink(p);
+    return p == nullptr ? 0 : 2;
+}
+""",
+    "malloc_sets_enomem": "#include <errno.h>\n#include <stdlib.h>\n"
+    + SINK
+    + """\
+int main() {
+    errno = 0;
+    void *p = malloc(1u << 30);
+    sink(p);
+    return (p == nullptr && errno == ENOMEM) ? 0 : 3;
+}
+""",
+    "heap_ends_with_the_ram": "#include <stdlib.h>\n"
+    + SINK
+    + """\
+int main() {
+    int blocks = 0;
+    for (;;) {
+        void *p = malloc(1024);
+        sink(p);
+        if (p == nullptr) break;
+        ++blocks;
+    }
+    return (blocks > 32 && blocks < 64) ? 0 : 4;
+}
+""",
     "no_exceptions": """\
 static int live;
 struct Base {
@@ -150,6 +207,20 @@ DEFSYMS = [
 ]
 
 VARIANTS = {"rv32i": "", "rv32im": "// RV32_EXT: M\n"}
+
+
+def _small_ram() -> dict[str, Any]:
+    """Make a platform with 64 KiB of RAM."""
+    small = copy.deepcopy(PLATFORM)
+    for region in small["regions"]:
+        if region["name"] == "RAM":
+            region["size"] = "64K"
+    small["reserved"] = {
+        "stdout": {"base": "0x10FBE0", "size": "1K+8"},
+        "tohost": {"base": "0x10FFE8", "size": "8"},
+        "fromhost": {"base": "0x10FFF0", "size": "8"},
+    }
+    return small
 
 
 def _has_libstdcxx(march: str) -> bool:
@@ -189,14 +260,17 @@ def _run(
     variant: str,
     *flags: str,
     own_specs: bool = True,
+    platform: dict[str, Any] | None = None,
 ) -> int:
     """Compile a program with the generated files, run it in Spike.
 
     With `own_specs` false the program links through `picolibcpp.specs`
     and the memory map comes from `--defsym` flags, not the generated
-    specs file.
+    specs file. `platform` replaces the memory map of the program.
     """
-    (tmp_path / "platform.yaml").write_text(dump_platform(PLATFORM))
+    (tmp_path / "platform.yaml").write_text(
+        dump_platform(platform or PLATFORM)
+    )
     write_all(tmp_path / "platform.yaml", tmp_path)
     src = tmp_path / name / "src.cc"
     src.parent.mkdir()
@@ -282,5 +356,31 @@ def test_cxx_links_without_a_specs_file(tmp_path: Path, variant: str) -> None:
     """`libc: picolibc` with `cxx` alone catches an exception too."""
     check_equal(
         _run(tmp_path, "throw_catch", variant, own_specs=False),
+        0,
+    )
+
+
+@pytest.mark.parametrize("variant", sorted(VARIANTS))
+@pytest.mark.parametrize(
+    "name",
+    ["bad_alloc_is_thrown", "nothrow_returns_null", "malloc_sets_enomem"],
+)
+def test_an_allocation_beyond_the_ram_fails_as_cxx_says(
+    tmp_path: Path, name: str, variant: str
+) -> None:
+    """`new` throws, `nothrow` gives null and `malloc` sets ENOMEM."""
+    check_equal(_run(tmp_path, name, variant), 0)
+
+
+@pytest.mark.parametrize("variant", sorted(VARIANTS))
+def test_the_heap_ends_with_the_ram(tmp_path: Path, variant: str) -> None:
+    """A RAM of 64 KiB holds fewer than 64 blocks of 1 KiB, and some."""
+    check_equal(
+        _run(
+            tmp_path,
+            "heap_ends_with_the_ram",
+            variant,
+            platform=_small_ram(),
+        ),
         0,
     )
