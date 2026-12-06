@@ -20,13 +20,6 @@ class SchemaError(ValueError):
     """
 
     def __init__(self, problems: list[str]) -> None:
-        """Keep the problems and join them as the message.
-
-        Parameters
-        ----------
-        problems : list of str
-            One line per problem.
-        """
         super().__init__("; ".join(problems))
         self.problems = problems
 
@@ -89,17 +82,6 @@ class Section:
     """
 
     def __init__(self, label: str, raw: Any, problems: list[str]) -> None:
-        """Wrap a parsed value, reporting it when it is not a mapping.
-
-        Parameters
-        ----------
-        label : str
-            The dotted path of the mapping.
-        raw : Any
-            The parsed value.
-        problems : list of str
-            Receives the problems.
-        """
         self.label = label
         self.problems = problems
         self.seen: set[str] = set()

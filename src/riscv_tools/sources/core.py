@@ -156,7 +156,19 @@ def _lookup(
 
 
 class _Walk:
-    """The depth-first walk over the components of the manifests."""
+    """The depth-first walk over the components of the manifests.
+
+    A walk starts with nothing visited.
+
+    Parameters
+    ----------
+    repositories : dict of str to tuple of (Path, Provides)
+        The folder and the manifest of each repository.
+    root : Path
+        The workspace root, which the paths are relative to.
+    swaps : dict of tuple of (str, str) to str
+        The components the variant replaces.
+    """
 
     def __init__(
         self,
@@ -164,17 +176,6 @@ class _Walk:
         root: Path,
         swaps: dict[tuple[str, str], str],
     ) -> None:
-        """Start a walk with nothing visited.
-
-        Parameters
-        ----------
-        repositories : dict of str to tuple of (Path, Provides)
-            The folder and the manifest of each repository.
-        root : Path
-            The workspace root, which the paths are relative to.
-        swaps : dict of tuple of (str, str) to str
-            The components the variant replaces.
-        """
         self.swaps = swaps
         self.repositories = repositories
         self.root = root

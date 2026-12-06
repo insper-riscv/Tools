@@ -16,10 +16,15 @@ from riscv_tools.new_project.target_data import Target
 
 
 class Draft:
-    """A plataforma nova enquanto as regras a montam."""
+    """A plataforma nova enquanto as regras a montam.
+
+    Parameters
+    ----------
+    text : str
+        O texto do `platform.yaml` original, de onde a montagem parte.
+    """
 
     def __init__(self, text: str) -> None:
-        """Parta do texto do `platform.yaml` original."""
         self.text = text
         self.original = _json(yaml_doc.load(text))
         self.changes: list[yaml_doc.Change] = []

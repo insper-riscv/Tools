@@ -65,16 +65,17 @@ class UnresolvedError(ExpressionError):
 
 
 class _Parameters:
-    """The parameters of a component and the value of each one."""
+    """The parameters of a component and the value of each one.
+
+    The parameters are indexed by `parameterId`.
+
+    Parameters
+    ----------
+    root : Element
+        The component element.
+    """
 
     def __init__(self, root: Element) -> None:
-        """Index the parameters by `parameterId`.
-
-        Parameters
-        ----------
-        root : Element
-            The component element.
-        """
         self.nodes: dict[str, Element] = {}
         self.module_ids: set[str] = set()
         self.problems: list[str] = []

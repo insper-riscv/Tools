@@ -81,10 +81,19 @@ def _generated(document: dict[str, Any], folder: str) -> list[Path]:
 
 
 class Build:
-    """O projeto novo enquanto é montado."""
+    """O projeto novo enquanto é montado.
+
+    Parameters
+    ----------
+    origin : Origin
+        O projeto original.
+    board : str
+        A placa.
+    target : Path
+        A pasta nova.
+    """
 
     def __init__(self, origin: Origin, board: str, target: Path) -> None:
-        """Aponte o original, a placa e a pasta nova."""
         self.origin = origin
         self.board = board
         self.target = target

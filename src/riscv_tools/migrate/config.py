@@ -95,10 +95,17 @@ def _drop(config: Any, path: Leaf) -> None:
 
 
 class _Merge:
-    """A mistura do original com o que a placa nova pede."""
+    """A mistura do original com o que a placa nova pede.
+
+    Parameters
+    ----------
+    old : Side
+        O que o `new-project` daria à ponta original.
+    new : Side
+        O que o `new-project` daria à ponta nova.
+    """
 
     def __init__(self, old: Side, new: Side) -> None:
-        """Parta do que o `new-project` daria a cada ponta."""
         self.old = old.layout.folder
         self.new = new.layout.folder
         self.before = _leaves(_json(_written(old)))
