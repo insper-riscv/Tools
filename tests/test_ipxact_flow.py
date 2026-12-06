@@ -120,7 +120,7 @@ end entity;
 
 architecture rtl of demo_vendor is
 begin
-  u_ram : altsyncram port map (clock0 => i_clk);
+  inst_ram : altsyncram port map (clock0 => i_clk);
 end architecture;
 """
 INTEGER_PORT = """\

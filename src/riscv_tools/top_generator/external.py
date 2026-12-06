@@ -286,7 +286,7 @@ def _instance(
     if variant.entity in SERIAL_ENTITIES:
         maps.append("i_serial_clk => clk_pixel_x5")
     text = [
-        f"\tu_{name.lower()} : entity work.{variant.entity}",
+        f"\tinst_{name.lower()} : entity work.{variant.entity}",
     ]
     if generics:
         text.append("\t\tgeneric map (" + ", ".join(generics) + ")")

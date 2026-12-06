@@ -63,9 +63,9 @@ def test_ps2_keyboard_and_mouse_take_the_two_channels(
 ) -> None:
     """Each PS/2 peripheral uses the pins of its own copy."""
     text, warnings = _top(tmp_path, "ps2")
-    check_in("u_kbd : entity work.ps2_keyboard", text)
+    check_in("inst_kbd : entity work.ps2_keyboard", text)
     check_in("io_ps2_clk => PS2_CLK, io_ps2_dat => PS2_DAT", text)
-    check_in("u_mouse : entity work.ps2_mouse_top", text)
+    check_in("inst_mouse : entity work.ps2_mouse_top", text)
     check_in("io_ps2_clk => PS2_CLK2, io_ps2_dat => PS2_DAT2", text)
     check_in("i_write => ext_we(KBD_EXT_POS)", text)
     check_in("o_irq => ext_irq(MOUSE_EXT_POS)", text)
@@ -105,7 +105,7 @@ def test_the_sd_card_in_spi_mode_uses_clk_cmd_and_dat(
     """MOSI goes on CMD, MISO is DAT(0) and CS is DAT(3)."""
     text, _ = _top(tmp_path, "sd_spi")
     check_in(
-        "u_sd : entity work.sd_spi generic map (clock_hz => 50000000)", text
+        "inst_sd : entity work.sd_spi generic map (clock_hz => 50000000)", text
     )
     check_in("SD_CMD <= sd_mosi;", text)
     check_in("SD_DAT <= (3 => sd_cs_n, others => 'Z');", text)
@@ -138,11 +138,11 @@ def test_the_usb_bridge_gets_its_polarity_and_tristate(
 def test_the_adc_picks_the_entity_by_chip(tmp_path: Path) -> None:
     """Each chip has its entity, the ADC with its pin."""
     text, warnings = _top(tmp_path, "adc")
-    check_in("u_adc0 : entity work.adc128s022", text)
+    check_in("inst_adc0 : entity work.adc128s022", text)
     check_in("o_adc_saddr => ADC_SADDR", text)
-    check_in("u_adc1 : entity work.ltc2308", text)
+    check_in("inst_adc1 : entity work.ltc2308", text)
     check_in("o_adc_convst => ADC_CONVST", text)
-    check_in("u_adc2 : entity work.max10_adc_shell", text)
+    check_in("inst_adc2 : entity work.max10_adc_shell", text)
     check_in("i_adc_clk_10 => ADC_CLK_10", text)
     check_in("o_irq => ext_irq(ADC2_EXT_POS)", text)
     check_equal([w for w in warnings if "ADC2" in w], [])
@@ -158,7 +158,7 @@ def test_video_gets_the_pixel_clock_and_its_generics(tmp_path: Path) -> None:
     )
     check_in("signal clk_pixel : std_logic;", text)
     check_in("outclk_3 => clk_pixel", text)
-    check_in("u_video : entity work.video generic map (", text)
+    check_in("inst_video : entity work.video generic map (", text)
     check_in('pixel_format => "indexed"', text)
     check_in("fb_width => 320", text)
     check_in("scale => 2", text)
@@ -188,7 +188,7 @@ def test_hdmi_audio_wires_the_i2s_pins_and_its_generics(
 ) -> None:
     """The I2S entity gets the four pins and each field as a generic."""
     text, _ = _top(tmp_path, "hdmi_audio")
-    check_in("u_hdmi_audio : entity work.hdmi_audio", text)
+    check_in("inst_hdmi_audio : entity work.hdmi_audio", text)
     for generic in (
         "clk_freq => 50000000",
         "sample_rate => 44100",
@@ -245,7 +245,7 @@ def test_hdmi_audio_is_left_out_when_the_board_lacks_the_role(
 def test_the_uart_wires_the_flow_control_lines(tmp_path: Path) -> None:
     """RTS and CTS reach the pins and the queue depths are generics."""
     text, _ = _top(tmp_path, "uart")
-    check_in("u_serial : entity work.uart", text)
+    check_in("inst_serial : entity work.uart", text)
     for generic in (
         "has_flow_control => true",
         "rx_fifo_depth => 32",
@@ -305,7 +305,7 @@ def _sdc(tmp_path: Path, kind: str) -> str:
 def test_the_wifi_wires_control_spi_and_uart(tmp_path: Path) -> None:
     """GPIO0 is tri-stated by the enable, the rest goes to the pins."""
     text, warnings = _top(tmp_path, "wifi")
-    check_in("u_wifi : entity work.wifi", text)
+    check_in("inst_wifi : entity work.wifi", text)
     for generic in (
         "clock_hz => 50000000",
         "reset_pulse_ms => 20",
@@ -380,13 +380,13 @@ def test_the_camera_samples_the_lanes_in_a_ddr_register(
     """The entity gets the camera clock and two bits of each lane."""
     text, warnings = _top(tmp_path, "mipi")
     for found in (
-        "u_camera : entity work.mipi generic map (lanes => 2",
+        "inst_camera : entity work.mipi generic map (lanes => 2",
         "fb_line_bytes => 512",
         "default_dt => 42",
         "i_mipi_clk => MIPI_CLK",
         "i_mipi_early => camera_early",
         "i_mipi_late => camera_late",
-        "u_camera_ddr : entity work.mipi_ddr_in generic map (width => 2) "
+        "inst_camera_ddr : entity work.mipi_ddr_in generic map (width => 2) "
         "port map (i_clk => MIPI_CLK, i_d => MIPI_D, "
         "o_q_early => camera_early, o_q_late => camera_late);",
         "i_address => ext_addr(3 downto 0)",
@@ -401,7 +401,7 @@ def test_the_camera_i2c_is_the_third_copy_of_the_i2c_role(
 ) -> None:
     """The entity has no I2C, so the bus is an `i2c` peripheral."""
     text, _ = _top(tmp_path, "mipi")
-    check_in("u_camera_i2c : entity work.i2c_master", text)
+    check_in("inst_camera_i2c : entity work.i2c_master", text)
     check_in("MIPI_SCL <= '0' when camera_i2c_scl_low = '1'", text)
     check_in("MIPI_SDA <= '0' when camera_i2c_sda_low = '1'", text)
 
@@ -454,7 +454,7 @@ def test_the_tmds_output_wires_pairs_clocks_and_hot_plug(
     """The pairs, the three clocks and `hpd` reach the wrapper."""
     text, warnings = _top(tmp_path, "hdmi_tmds")
     for found in (
-        "u_hdmi : entity work.hdmi_tmds_tx generic map (fb_width => 320",
+        "inst_hdmi : entity work.hdmi_tmds_tx generic map (fb_width => 320",
         "o_tmds_d => TMDS",
         "o_tmds_clk => TMDS_CLK",
         "i_hpd => TMDS_HPD",
@@ -466,7 +466,9 @@ def test_the_tmds_output_wires_pairs_clocks_and_hot_plug(
     ):
         check_in(found, text)
     check_not_in("i_read => ext_re(HDMI_EXT_POS)", text)
-    wrapper = text.split("u_hdmi_ddc", maxsplit=1)[0].split("u_hdmi :")[1]
+    wrapper = text.split("inst_hdmi_ddc", maxsplit=1)[0].split("inst_hdmi :")[
+        1
+    ]
     check_not_in("clk_freq", wrapper)
     check_equal([w for w in warnings if "HDMI" in w], [])
 
@@ -474,10 +476,10 @@ def test_the_tmds_output_wires_pairs_clocks_and_hot_plug(
 def test_the_tmds_ddc_is_a_separate_i2c_master(tmp_path: Path) -> None:
     """The wrapper has no DDC, so `scl` and `sda` go to an `i2c`."""
     text, _ = _top(tmp_path, "hdmi_tmds")
-    check_in("u_hdmi_ddc : entity work.i2c_master", text)
+    check_in("inst_hdmi_ddc : entity work.i2c_master", text)
     check_in("TMDS_SCL <= '0' when hdmi_ddc_scl_low = '1'", text)
     check_in("TMDS_SDA <= '0' when hdmi_ddc_sda_low = '1'", text)
-    check_not_in("i_i2c_scl", text.split("u_hdmi_ddc", maxsplit=1)[0])
+    check_not_in("i_i2c_scl", text.split("inst_hdmi_ddc", maxsplit=1)[0])
 
 
 def test_the_tmds_without_hpd_ties_it_to_zero(tmp_path: Path) -> None:

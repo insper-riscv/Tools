@@ -545,7 +545,7 @@ def _mipi(inst: str, p: dict[str, Port]) -> Wiring:
         sigs.append(f"signal {source} : {lanes};")
         body.append(f"{source}(0) <= {data.name};")
     body += [
-        f"u_{inst}_ddr : entity work.mipi_ddr_in",
+        f"inst_{inst}_ddr : entity work.mipi_ddr_in",
         f"\tgeneric map (width => {data.width})",
         f"\tport map (i_clk => {clk.name}, i_d => {source}, "
         f"o_q_early => {early}, o_q_late => {late});",

@@ -113,7 +113,7 @@ def test_the_window_defaults_to_the_registers(tmp_path: Path) -> None:
     """`size` is optional and takes the registers of the entity."""
     path = _platform(tmp_path, [_entry("ETH0", "eth", 0x80008100)])
     text = render_all(path, tmp_path)[tmp_path / "gen/ext_map_pkg.vhd"]
-    check_in("constant ETH0_BASE : addr_t", text)
+    check_in("constant ETH0_BASE : addr_st", text)
 
 
 def test_a_variant_field_is_checked(tmp_path: Path) -> None:

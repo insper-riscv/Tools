@@ -1,7 +1,7 @@
 	-- Instruções na SRAM sem a cache: a face {source} entra no subsistema do chip. A busca toma o dado já no
 	-- ready, e a SRAM só o troca na borda do avanço, então o chip é avançado aqui e o SoC vê o ready no ciclo
 	-- seguinte, com o dado novo.
-	p_sxc_served : process (clk_core) is
+	proc_sxc_served : process (clk_core) is
 	begin
 		if rising_edge(clk_core) then
 			if soc_rst = '1' or {source}_adv = '1' then
@@ -10,7 +10,7 @@
 				sxc_served <= '1';
 			end if;
 		end if;
-	end process p_sxc_served;
+	end process proc_sxc_served;
 
 	sxc_addr <= {address};
 	sxc_rden <= {source}_rden and not sxc_served;
