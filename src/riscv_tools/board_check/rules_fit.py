@@ -119,7 +119,7 @@ def _memory_bytes(
     """
     regions = platform_list(platform, "regions")
     memory = cast(dict[str, Any], platform.get("memory") or {})
-    words = [evaluate(regions[0]["size"])] if regions else []
+    words = _boot_words(regions)
     # Entre várias memórias de um lado, cada uma em blocos tem o seu.
     # As de dados e a de dentro do núcleo têm palavras de 32 bits.
     several = parts(platform)
@@ -138,6 +138,13 @@ def _memory_bytes(
         wide = kind == "ram" or not entry.get("external")
         (words if wide else emulated).extend(size)
     return tuple(emulated), tuple(words)
+
+
+def _boot_words(regions: list[dict[str, Any]]) -> list[int]:
+    """Give the boot bytes kept in blocks, none when in logic."""
+    if not regions or regions[0].get("storage") == "lut":
+        return []
+    return [evaluate(regions[0]["size"])]
 
 
 def _emulated_part(part: Part) -> bool:

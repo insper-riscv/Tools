@@ -30,9 +30,9 @@ The blocks of a memory of 32-bit words count only $2^{\lfloor \log_2 b_{block} \
 
 | Memory | ALM (Cyclone V) | LE (without MLAB) | MLAB blocks |
 | :--- | :--- | :--- | :--- |
-| First instruction memory | 16 per MLAB block | not accepted | $4 \lceil s / 128 \rceil$ |
+| First instruction memory | 16 per MLAB block | 211 per kbit (two ROMs) | $4 \lceil s / 128 \rceil$ |
 | Data | 14 per MLAB block | 1.3 per bit | $4 \lceil s / 128 \rceil$ |
-| Other instruction memories (ROM, worst case) | 21.1 per kbit | 106 per kbit | none |
+| Other instruction memories and BOOT_MEMORY (ROM, worst case) | 21.1 per kbit | 106 per kbit | none |
 
 The MLAB blocks available are taken as 23 for each thousand ALM, a little below the 484 of the 5CEBA4.
 

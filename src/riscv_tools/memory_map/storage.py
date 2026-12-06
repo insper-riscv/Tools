@@ -1,9 +1,10 @@
-"""As memórias emuladas que o FPGA guarda em lógica (`storage: lut`).
+"""As memórias que o FPGA guarda em lógica (`storage: lut`).
 
-`storage` é uma chave do segmento `emulated` de `memory.instructions` e
-de `memory.data`. Sem ela, ou com `block`, a memória fica em blocos de
-RAM. Com `lut` ela fica em LUT ou MLAB, e quem gera o topo, confere o
-cabimento ou alcança a RAM pela JTAG pergunta aqui.
+`storage` é uma chave do segmento `emulated` ou `onchip` de
+`memory.instructions` e de `memory.data`, e de `memory.boot`. Sem ela,
+ou com `block`, a memória fica em blocos de RAM. Com `lut` ela fica em
+LUT ou MLAB, e quem gera o topo, confere o cabimento ou alcança a RAM
+pela JTAG pergunta aqui.
 """
 
 from dataclasses import dataclass
@@ -17,8 +18,8 @@ from riscv_tools.memory_map.parts import data_parts, parts
 LUT = "lut"
 # O que a memória faz, que decide como ela é construída em lógica:
 # a primeira de instruções é regravada pela JTAG (RAM com duas
-# leituras), as demais de instruções são ROM e a de dados é RAM com
-# habilita de byte.
+# leituras), as demais de instruções e a BOOT_MEMORY são ROM e a de
+# dados é RAM com habilita de byte.
 LOADED = "loaded"
 ROM = "rom"
 RAM = "ram"
@@ -55,7 +56,8 @@ def lut_memories(platform: dict[str, Any]) -> list[LutMemory]:
     """Lista as memórias da plataforma que ficam em lógica.
 
     A primeira de instruções ocupa o armazenamento de uma FLASH
-    (`flash_storage`); a de dados, o tamanho dela.
+    (`flash_storage`); a de dados, o tamanho dela; a BOOT_MEMORY, o
+    tamanho dela.
 
     Parameters
     ----------
@@ -65,12 +67,15 @@ def lut_memories(platform: dict[str, Any]) -> list[LutMemory]:
     Returns
     -------
     list of LutMemory
-        A primeira de instruções, as outras e a de dados, só as que
-        pedem `storage: lut`.
+        A BOOT_MEMORY, a primeira de instruções, as outras e a de dados,
+        só as que pedem `storage: lut`.
     """
     regions = platform_list(platform, "regions")
     several = parts(platform)
     found: list[LutMemory] = []
+    if regions and regions[0].get("storage") == LUT:
+        size = _power_of_two(evaluate(regions[0]["size"]))
+        found.append(LutMemory(ROM, size))
     if _entry(platform, "rom").get("storage") == LUT:
         if several:
             size = several[0].storage_bytes

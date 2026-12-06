@@ -98,17 +98,19 @@ Without the instruction cache, the instruction bridge of the SDRAM takes `early_
 
 A fetch without a cache takes the data in the cycle of `ready`. The SRAM, the emulated RAM and the range decoder only change the data on the edge of the advance, so, with `fetch` and the RAM in several memories, in the SRAM or emulated, a register between the SoC and the RAM instruction port advances the memory and delivers the data in the next cycle. The instruction face of the SRAM does the same.
 
-### 2.6. The emulated memory kept in logic
+### 2.6. The memories kept in logic
 
-With `storage: lut` the latency model, the loader and the wiring are the same, and only the storage becomes the `lut_ram` of Memory, which the project generation adds to the sources.
+With `storage: lut` the storage becomes the memory in logic of Memory, which the project generation adds to the sources. It applies to the `emulated` memory, which keeps the latency model, the loader and the wiring, to the `onchip` memory inside the core, of instructions or of data, and to the BOOT_MEMORY.
 
 | Memory | Storage | Families | Content |
 | :--- | :--- | :--- | :--- |
-| First instruction memory | Two reads, written through the port of the loader | With MLAB only (Cyclone V) | Bitstream and JTAG |
+| First instruction memory (`emulated` or `onchip`) | `lut_flash`: two reads, written through the port of the loader | With MLAB (Cyclone V) | Bitstream and JTAG |
+| First instruction memory, without MLAB | `lut_flash`: two ROMs, one per read port | Cyclone IV E and MAX 10 | Bitstream only |
 | Other instruction memories | ROM in look-up tables | All | Bitstream |
-| Data | One port with byte enables, in MLAB or in registers | All | Starts zeroed |
+| BOOT_MEMORY | ROM in look-up tables | All | Bitstream |
+| Data (`emulated` or `onchip`) | One port with byte enables, in MLAB or in registers | All | Starts zeroed |
 
-The first memory is left out of the families without MLAB because registers do not take the content of a file. A data memory in logic is out of reach of JTAG, so the configuration of the platform carries `memory.ram_storage` and [ram_target](ram_target.md) refuses the access.
+Without MLAB registers do not take the content of a file, so the first memory is two ROMs and the JTAG loader does not rewrite it. The program changes by generating the bitstream again, and V29 warns. A data memory in logic is out of reach of JTAG, so the configuration of the platform carries `memory.ram_storage` and [ram_target](ram_target.md) refuses the access. In every case the capacity is small, and the physical limit is the one of the fit (V11 and V12).
 
 ### 2.7. The ASIC top
 

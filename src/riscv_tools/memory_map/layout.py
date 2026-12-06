@@ -8,6 +8,7 @@ memory:
   boot:                  # executable, always at address 0
     base: 0x00000000
     size: 4K
+    storage: lut         # omitted means block (the blocks of RAM)
   instructions:          # executable; one or several segments
     - type: emulated     # flash, sdram, sram, onchip or emulated
       base: 0x00001000
@@ -17,7 +18,7 @@ memory:
         first: 24
         next: 4
       sector_bytes: 4096
-      storage: lut       # the emulated memory only; omitted means block
+      storage: lut       # emulated or onchip; omitted means block
       offset: 0x1000     # sdram or sram: byte of the chip it starts at
       cache:             # present: the instruction cache exists
         size_bits: 32768
@@ -73,6 +74,7 @@ from riscv_tools.memory_map.direct import is_direct
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.segments import (
     SEGMENTS_KEY,
+    STORAGES,
     envelope,
     mapping,
     read_segments,
@@ -106,7 +108,8 @@ def _boot(raw: Any) -> dict[str, Any]:
     Raises
     ------
     ValueError
-        If it has other keys than `base` and `size`.
+        If it has other keys than `base`, `size` and `storage`, or the
+        `storage` is not one of `STORAGES`.
     """
     block = mapping(raw, "memory.boot")
     for old in ("kind", "exec"):
@@ -115,10 +118,19 @@ def _boot(raw: Any) -> dict[str, Any]:
                 f"memory.boot.{old} no longer exists: boot and "
                 "instructions are executable and data is not"
             )
-    extra = sorted(set(block) - {"base", "size"})
-    if extra or len(block) != len(("base", "size")):
-        raise ValueError("memory.boot takes exactly base and size")
-    return {"name": BOOT, **block, "kind": "rom", "exec": True}
+    extra = sorted(set(block) - {"base", "size", "storage"})
+    if extra or not {"base", "size"} <= set(block):
+        raise ValueError("memory.boot takes base, size and storage")
+    if block.get("storage", "block") not in STORAGES:
+        raise ValueError(
+            f"memory.boot.storage {block['storage']!r} must be one of "
+            f"{list(STORAGES)}"
+        )
+    # `block` é o padrão e não é levado, como nos segmentos.
+    region = {k: v for k, v in block.items() if k != "storage"}
+    if block.get("storage") == "lut":
+        region["storage"] = "lut"
+    return {"name": BOOT, **region, "kind": "rom", "exec": True}
 
 
 def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
@@ -211,6 +223,10 @@ def _behind_the_decoder(
     entry: dict[str, Any] = {"external": True, "backend": "emulado"}
     if "fetch" in listed[0]:
         entry["fetch"] = listed[0]["fetch"]
+    # A memória dentro do núcleo é a primeira, e é ela que fica em
+    # lógica.
+    if listed[0].get("storage") == "lut":
+        entry["storage"] = "lut"
     bus = (s for s in listed if not is_direct(s))
     return entry, next(bus, listed[0]).get("cache")
 
@@ -551,7 +567,7 @@ def _memory_block(
         `boot`, `instructions` and `data`.
     """
     old = cast("dict[str, Any]", choice or {})
-    boot = {"base": regions[0]["base"], "size": regions[0]["size"]}
+    boot = _carried(regions[0], ("base", "size", "storage"))
     return {
         "boot": boot,
         "instructions": [

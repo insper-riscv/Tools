@@ -30,7 +30,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
 
-In `describe`, `limits.emulated_storage` lists where the base can keep an `emulated` memory: `block`, and also `lut` when its Memory provides the memory in logic. What each board accepts is checked by `platform check` and `platform apply`.
+In `describe`, `limits.emulated_storage`, `limits.onchip_storage` and `limits.boot_storage` list where the base can keep an `emulated` memory, an `onchip` one and the BOOT_MEMORY: `block`, and also `lut` when its Memory provides the memory in logic and the FLASH in logic. What each board accepts is checked by `platform check` and `platform apply`.
 
 `describe` carries what is needed to choose the pins of a peripheral ([memory_map.md](memory_map.md), section 9.6.1).
 
@@ -120,12 +120,14 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 | `features` | What exists beyond the initial contract; `project.migrate` is the command `project migrate` ([migrate.md](migrate.md)) |
 | `limits.peripheral_pins` | True when an external peripheral takes `pins` ([memory_map.md](memory_map.md), section 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, or `["block", "lut"]` when the Memory of the base provides the memory in logic |
+| `limits.onchip_storage` | The same for the `onchip` memory, of instructions or of data, inside the core |
+| `limits.boot_storage` | The same for the BOOT_MEMORY (`memory.boot.storage`) |
 | `limits.onchip_first_with_bus` | True when the first instruction memory may be `onchip` with the others on the bus |
 | `boards[].memory_support` | The memory types of each side on a board (section 5.2) |
 
 ### 5.2. `memory_support`
 
-Each board carries `memory_support`, with `instructions`, `data` and `shared_chips` (the chips both sides split, each with its `offset`). Each side has `max_memories` (null is no fixed limit) and the list `types`.
+Each board carries `memory_support`, with `instructions`, `data`, `boot`, `logic` and `shared_chips` (the chips both sides split, each with its `offset`). Each side has `max_memories` (null is no fixed limit) and the list `types`.
 
 | Field of a type | Meaning |
 | :--- | :--- |
@@ -138,8 +140,20 @@ Each board carries `memory_support`, with `instructions`, `data` and `shared_chi
 | `needs_cache` | Null: no type requires a cache |
 | `loader` | On instructions: `any` (written at any position), `first` (only as the first) or null |
 | `host_access` | On data: `always` |
+| `storage` | Where the FPGA can keep the type: `["block"]` on the chips of the board, and `["block", "lut"]` on `emulated` and `onchip` when `limits.onchip_storage` has `lut` |
 
-JTAG does not reach an `emulated` segment with `storage: lut`, and the `onchip` segments take `on_bus: false`.
+JTAG does not reach an `emulated` or `onchip` data segment with `storage: lut`, and the `onchip` segments take `on_bus: false`.
+
+| Field of `memory_support` | Meaning |
+| :--- | :--- |
+| `boot.storage` | Where the BOOT_MEMORY can be, `["block"]` or `["block", "lut"]` |
+| `logic` | Null when the base has no memory in logic; otherwise what the board offers for it |
+| `logic.mlab` | The family has MLAB (Cyclone V), so the memory with writes uses MLAB blocks; without it, registers |
+| `logic.logic_unit`, `logic.logic_total` | The logic unit of the board (`alm` or `le`) and its total |
+| `logic.writable_bytes_estimate` | Estimate of the bytes of memory with writes that fit in MLAB; the fit decides, and the cost of a memory is in [fit_estimate](fit_estimate.md) |
+| `logic.first_instructions_loader` | True with MLAB, so the JTAG loader rewrites the first instruction memory in logic; false without MLAB, so it is two ROMs and the program only changes by generating the bitstream again |
+| `logic.rom_from_bitstream` | True: the other instruction memories and the BOOT_MEMORY in logic only take their content from the bitstream |
+| `logic.data_host_access` | False: JTAG does not reach the data RAM in logic, so tests, `tohost`, load, dump and zero need `block` |
 
 ---
 

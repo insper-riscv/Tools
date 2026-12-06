@@ -365,7 +365,7 @@ Todo relógio declarado precisa de `mhz` positivo, e `clocks.mem` precisa ser um
 
 ## 7. As memórias e as caches da plataforma
 
-A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0 e `size`). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 7.6) e `data` também (seção 7.7). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `FLASH` e `RAM`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
+A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0, `size` e `storage`, que é opcional). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 7.6) e `data` também (seção 7.7). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `FLASH` e `RAM`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
 
 As regiões `FLASH` e `RAM` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. O `riscv_tools.memory_map.segments` também calcula o envelope de segmentos em endereços seguidos (base do primeiro e soma dos tamanhos, sem `offset`) e recusa um segmento que não começa onde o anterior termina. A plataforma lida guarda as duas listas na chave `_segments`.
 
@@ -374,6 +374,7 @@ memory:
   boot:
     base: 0x00000000
     size: 4K
+    storage: lut         # opcional: block (padrão) ou lut
   instructions:
     - type: emulated
       base: 0x00001000
@@ -403,7 +404,7 @@ memory:
 | `fetch` | booleano | Só em `data` no barramento, uma memória ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false`. A RAM `onchip` que é a única memória de dados e o alvo `asic` com uma só memória não a aceitam |
 | `latency` | `first` e `next` | Só na memória `emulated`: ciclos do primeiro acesso e dos seguintes |
 | `sector_bytes` | potência de dois | Setor de apagamento da FLASH emulada |
-| `storage` | `block` ou `lut` | Só na memória `emulated`: onde o FPGA guarda o conteúdo, em blocos de RAM (`block`, o padrão) ou em lógica, LUT ou MLAB (`lut`). Os limites de `lut` estão em [top_generator](top_generator.md), seção 2.6 |
+| `storage` | `block` ou `lut` | Só na memória `emulated` ou `onchip`: onde o FPGA guarda o conteúdo, em blocos de RAM (`block`, o padrão) ou em lógica, LUT ou MLAB (`lut`). O `boot` aceita a mesma chave. Os limites de `lut` estão em [top_generator](top_generator.md), seção 2.6 |
 | `cache` | `size_bits` e, só em `data`, `write_buffer`, `scratch_kib` e `scratch_base` | Presente: existe a cache do segmento (de instruções em `instructions`, de dados em `data`); `size_bits` é potência de dois de pelo menos 256. `write_buffer` é a fila de escrita em palavras (0 a 16), e `scratch_kib` e `scratch_base` dão o tamanho em KiB e o endereço de uma memória interna da cache de dados, passados ao SoC pelo topo gerado |
 
 As chaves antigas são recusadas com a migração: a lista `regions` (`BOOT_MEMORY`, `FLASH` e `RAM` viram `boot`, `instructions` e `data`, e `kind` e `exec` deixam de existir), `memory.rom` e `memory.ram` (viram os segmentos, com `external` virando `on_bus` e `backend` e `device` virando `type`) e `memory.icache` e `memory.dcache` (viram `cache` do segmento). A `peripherals` em lista também é recusada: ela é um mapa por nome, na ordem dos índices.

@@ -365,7 +365,7 @@ Every declared clock needs a positive `mhz`, and `clocks.mem` must be a whole nu
 
 ## 7. The memories and caches of the platform
 
-The `memory` section of the `platform.yaml` describes the three memories of the core in blocks with fixed names and picks four independent things per platform, and 9 of the 16 combinations are valid. `boot` is a single block (`base` 0 and `size`). `instructions` and `data` are lists of segments. `instructions` takes several memories (section 7.6) and so does `data` (section 7.7). `boot` and `instructions` are executable and `data` is not, and the names of the regions in the package are fixed (`BOOT_MEMORY`, `FLASH` and `RAM`). The module `riscv_tools.memory_map.layout` reads the block.
+The `memory` section of the `platform.yaml` describes the three memories of the core in blocks with fixed names and picks four independent things per platform, and 9 of the 16 combinations are valid. `boot` is a single block (`base` 0, `size` and the optional `storage`). `instructions` and `data` are lists of segments. `instructions` takes several memories (section 7.6) and so does `data` (section 7.7). `boot` and `instructions` are executable and `data` is not, and the names of the regions in the package are fixed (`BOOT_MEMORY`, `FLASH` and `RAM`). The module `riscv_tools.memory_map.layout` reads the block.
 
 The `FLASH` and `RAM` regions are the envelope of each list, the address range its segments occupy. With one segment, the envelope repeats `base`, `size` and `offset` as written. `riscv_tools.memory_map.segments` also computes the envelope of segments at contiguous addresses (base of the first and sum of the sizes, without `offset`) and refuses a segment that does not start where the one before it ends. The loaded platform keeps both lists under the `_segments` key.
 
@@ -374,6 +374,7 @@ memory:
   boot:
     base: 0x00000000
     size: 4K
+    storage: lut         # optional: block (default) or lut
   instructions:
     - type: emulated
       base: 0x00001000
@@ -403,7 +404,7 @@ memory:
 | `fetch` | boolean | Only in `data` on the bus, one memory or, in the first of several segments, for the whole side: the instruction port of the core also reaches the RAM, to execute code from it; the default is `false`. The `onchip` RAM that is the only data memory and the `asic` target with a single memory do not take it |
 | `latency` | `first` and `next` | Only in the `emulated` memory: cycles of the first access and of the following ones |
 | `sector_bytes` | power of two | Erase sector of the emulated FLASH |
-| `storage` | `block` or `lut` | `emulated` memory only: where the FPGA keeps the content, in blocks of RAM (`block`, the default) or in logic, LUT or MLAB (`lut`). The limits of `lut` are in [top_generator](top_generator.md), section 2.6 |
+| `storage` | `block` or `lut` | `emulated` or `onchip` memory only: where the FPGA keeps the content, in blocks of RAM (`block`, the default) or in logic, LUT or MLAB (`lut`). `boot` takes the same key. The limits of `lut` are in [top_generator](top_generator.md), section 2.6 |
 | `cache` | `size_bits` and, only in `data`, `write_buffer`, `scratch_kib` and `scratch_base` | Present: the cache of the segment exists (instruction cache in `instructions`, data cache in `data`); `size_bits` is a power of two of at least 256. `write_buffer` is the write queue in words (0 to 16), and `scratch_kib` and `scratch_base` give the size in KiB and the address of an internal memory of the data cache, passed to the SoC by the generated top |
 
 The old keys are refused with the migration: the `regions` list (`BOOT_MEMORY`, `FLASH` and `RAM` become `boot`, `instructions` and `data`, and `kind` and `exec` no longer exist), `memory.rom` and `memory.ram` (they become the segments, with `external` becoming `on_bus` and `backend` and `device` becoming `type`) and `memory.icache` and `memory.dcache` (they become the `cache` of the segment). A `peripherals` list is refused too: it is a mapping by name, in the order of the indexes.

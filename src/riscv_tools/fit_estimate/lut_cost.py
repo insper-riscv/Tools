@@ -8,7 +8,8 @@ menos.
 - Com MLAB, a memória com escrita usa um bloco MLAB para cada 8
   palavras: quatro faixas de byte (dados) ou duas cópias de 32 bits (a
   primeira de instruções, que tem duas leituras).
-- Sem MLAB, a de dados usa um registrador por bit.
+- Sem MLAB, a de dados usa um registrador por bit, e a primeira de
+  instruções usa duas ROMs, uma por porta de leitura.
 """
 
 import math
@@ -81,6 +82,10 @@ def _one(item: LutMemory, unit: str) -> float:
     bits = 8 * item.storage_bytes
     if item.use == ROM:
         return _ROM_PER_KBIT[unit] * bits / _KIB_BITS
+    if unit != "alm" and item.use == LOADED:
+        # Sem MLAB a primeira de instruções são duas ROMs, uma por
+        # porta de leitura.
+        return 2 * _ROM_PER_KBIT[unit] * bits / _KIB_BITS
     if unit != "alm":
         return _LE_PER_BIT * bits
     use = "loaded" if item.use == LOADED else "ram"

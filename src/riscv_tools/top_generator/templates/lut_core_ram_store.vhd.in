@@ -1,0 +1,11 @@
+	-- Armazenamento em lógica (storage: lut), fora do alcance do In-System Memory Content Editor.
+	core_ram_inst : entity work.lut_ram
+		generic map (
+			operation_mode => "SINGLE_PORT", word_count => RAM_STORAGE_BYTES / 4,
+			address_width => log2_exact(RAM_STORAGE_BYTES) - 2, byte_lanes => 4, ram_style => "{style}"
+		)
+		port map (
+			i_clk_a => clk_core, i_address_a => ram_addr(log2_exact(RAM_STORAGE_BYTES) - 1 downto 2),
+			i_byteena_a => ram_byteena, i_data_a => ram_wdata,
+			i_rden_a => ram_re_gated, i_wren_a => ram_we_gated, o_q_a => ram_rdata
+		);

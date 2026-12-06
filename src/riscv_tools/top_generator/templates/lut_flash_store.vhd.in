@@ -1,10 +1,6 @@
-	-- Armazenamento em lógica (storage: lut): uma cópia por porta de leitura, escrita pela porta B.
-	flash_store_inst : entity work.lut_ram
-		generic map (
-			operation_mode => "DUAL_PORT", word_count => FLASH_STORAGE_BYTES / 4,
-			address_width => log2_exact(FLASH_STORAGE_BYTES) - 2,
-			init_file => "./init.mif", ram_style => "{style}"
-		)
+	-- Armazenamento em lógica (storage: lut): duas leituras e escrita pela porta B, ou duas ROMs sem MLAB.
+	flash_store_inst : entity work.lut_flash
+		generic map (size_bytes => FLASH_STORAGE_BYTES, ram_style => "{style}")
 		port map (
 			i_clk_a => clk_core,
 			i_address_a => fl_mem_addr(log2_exact(FLASH_STORAGE_BYTES) - 1 downto 2),

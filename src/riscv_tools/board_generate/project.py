@@ -25,15 +25,17 @@ from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.catalog_location import boards_folder
 from riscv_tools.memory_map.parts import parts
-from riscv_tools.memory_map.storage import uses_lut
+from riscv_tools.memory_map.storage import LOADED, lut_memories
 from riscv_tools.migrate import pending
 from riscv_tools.sources import ordered_sources
 
 # Os nomes que as IPs de memória leem na pasta do projeto: a FLASH e a
 # BOOT_MEMORY.
 MEMORY_IMAGES = ("init.mif", "boot_memory_init.mif")
-# O componente do Memory com a memória em LUT ou MLAB.
+# Os componentes do Memory com a memória em LUT ou MLAB e com a FLASH
+# interna em lógica.
 _LUT_COMPONENT = "Memory/lut_ram"
+_LUT_FLASH_COMPONENT = "Memory/lut_flash"
 
 
 @dataclass(frozen=True)
@@ -197,8 +199,11 @@ def targets_of(platform: Path, given: tuple[str, ...]) -> list[str]:
     found = [str(item) for item in listed]
     # O `top` da plataforma não cita a memória em lógica, que só entra
     # no projeto quando um segmento a pede.
-    if found and uses_lut(loaded):
+    in_logic = lut_memories(loaded)
+    if found and in_logic:
         found.append(_LUT_COMPONENT)
+        if any(item.use == LOADED for item in in_logic):
+            found.append(_LUT_FLASH_COMPONENT)
     return found
 
 
