@@ -11,7 +11,7 @@ Unknown names and an empty final selection are errors.
 An explicitly empty filter value is also an error, so an empty CI variable cannot
 accidentally turn `--only` into a full-suite run.
 
-## Configuration
+## 1. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
@@ -31,7 +31,7 @@ accidentally turn `--only` into a full-suite run.
 
 The last four are templates: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` and `{boot_memory_mif_path}` are replaced per test (see [configuration.md](../configuration.md)).
 
-## Simulating with the hardware memories
+## 2. Simulating with the hardware memories
 
 By default the simulation loads `.hex` images into plain VHDL array models of the memories. A design whose hardware top instantiates the vendor's memory IP (Quartus `altsyncram`) can be simulated with that IP instead, so the simulated memories behave as the ones on the FPGA do. The pieces, all configuration:
 
@@ -44,16 +44,16 @@ The clock and PLL are not part of this: a PLL's simulation model is usually not 
 
 The `extends:` key of the project's config lets this be a short second config file next to the default one, and `--config` picks it.
 
-## Simulation memory
+## 3. Simulation memory
 
 The simulated memories are signal arrays, which GHDL allocates on the stack. Before simulating, the runner raises the stack limit of the process to the maximum the system allows.
 
-## Prerequisites
+## 4. Prerequisites
 
 - GHDL on `PATH`.
 - With `sim.libraries`: the vendor's simulation library sources.
 
-## Tests
+## 5. Tests
 
 The tests skip when GHDL is missing.
 
@@ -76,7 +76,7 @@ The tests skip when GHDL is missing.
 | `tests/test_sim_memories.py` | The stack limit goes up to the maximum. |
 | `tests/test_config_extends.py` | `extends:` merges over the base, replaces lists, is relative to the file that names it, rejects a loop, and leaves a config without it unchanged. |
 
-## Usage
+## 6. Usage
 
 ```bash
 uv sync

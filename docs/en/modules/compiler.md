@@ -2,7 +2,7 @@
 
 Compiles one bare-metal test source (`.c`, `.cc`, `.cpp` or `.S`) into a linked `.elf`/`.bin`. This is what `compile --emit mif|hex|asm` (see Usage below) calls once per test discovered in a project's `c_dir`/`asm_dir`.
 
-## Per-test header conventions
+## 1. Per-test header conventions
 
 A test's own source file declares its build/run requirements in comments at the top, parsed by this module:
 
@@ -13,7 +13,7 @@ A test's own source file declares its build/run requirements in comments at the 
 | `// RV32_TEST_KIND: memory` | Also dumps RAM and compares it against a golden JSON (see [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | How long [`orchestrator`](orchestrator.md) waits for this test's `tohost` before falling back to a full reprogram. Defaults to `orchestrator`'s `default_timeout_s`. |
 
-## C library
+## 2. C library
 
 `toolchain.libc` selects what a test links against:
 
@@ -24,7 +24,7 @@ A test's own source file declares its build/run requirements in comments at the 
 
 The startup code stays the project's own `crt0.S` (`-nostartfiles` in both cases). `picolibc.specs` turns on `--gc-sections`, which drops every section a link script neither keeps nor reaches from its entry, so it is switched off again. The library linked is the multilib that the test's `-march` and `-mabi` select (see [`memory_map`](memory_map.md), section 4.1). Without a multilib for the pair, it may use instructions the core lacks.
 
-## C++
+## 3. C++
 
 `toolchain.cxx: true` (default `false`) lets a test be written in C++, as the `src.cc` or `src.cpp` of its folder under `c_dir`. It needs `toolchain.libc: picolibc` or a `toolchain.specs`, and a toolchain built with the `libstdc++` of the test's variant.
 
@@ -47,15 +47,15 @@ Before compiling, the compile checks that the toolchain has the `libstdc++.a` of
 
 Atomics are out of scope. GCC does not build `libatomic` for `riscv32-unknown-elf`, so an 8-byte `std::atomic`, and any `std::atomic` on a variant without the A extension, ends with `__atomic_*` undefined at link time.
 
-## C23 standard
+## 4. C23 standard
 
 Every C source compiled by this package follows ISO/IEC 9899:2024 (C23). The test compile, `c_to_asm`, the boot memory and the NOR programmer pass GCC `-std=c23` (not `-std=gnu23`) and `-Wall -Wextra -Wpedantic -Werror`, so any warning stops the build. The flags live in the `C_STANDARD_FLAGS` constant, already included in `optimize_flags`. The generated `rv32_test.h` declares `rv32_wait_restart` with the standard `[[noreturn]]` attribute, not `__attribute__`.
 
-## Platform specs file
+## 5. Platform specs file
 
 With `toolchain.specs`, the project has no `crt0.S` and no linker script. The specs file is the whole description of the platform, and the toolchain does the rest:
 
-```
+```text
 %include <picolibc.specs>
 %rename link rv32imfpga_picolibc_link
 
@@ -78,15 +78,15 @@ The toolchain's linker script drops sections nothing references (`--gc-sections`
 
 The same specs file serves any `gcc` command, outside this package: `gcc --specs=rv32im-fpga.specs main.c _exit.c`.
 
-### Image for Spike
+### 5.1. Image for Spike
 
 When a program's image ends in code that lives elsewhere on the hardware, Spike cannot run it as is. `emulator.sources` and `emulator.gcc_flags` build a second ELF for Spike from the same sources plus a stand-in: in the example above, the hardware's `rv32_wait_restart` is a boot memory routine at address `0x100`, and the Spike ELF is built with `-DRV32_SPIKE`, which leaves that fixed address out of the link, and with a source that defines `rv32_wait_restart` as ordinary code (it only waits, since the test has already written `tohost`) and the `tohost` and `fromhost` symbols. Without `emulator.sources`, Spike runs the test's own image.
 
-## Hex file format
+## 6. Hex file format
 
 With `sim.hex_format: verilog`, the simulation `.hex` comes straight from the linked ELF through `objcopy -O verilog --verilog-data-width=4` instead of from the flat binary. The file keeps the image's real word addresses:
 
-```
+```text
 @00000200
 00100293 00200313 FF9FF06F
 @00000203
@@ -95,14 +95,14 @@ DEADBEEF
 
 A program linked at `0x800` starts at `@00000200` (word address), so it needs no leading zero words, and a gap between sections becomes a new `@` line. The default `words` format keeps one 32-bit word per line.
 
-## Configuration
+## 7. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
 | `toolchain.gcc` | GCC binary name/path (default `riscv32-unknown-elf-gcc`). |
 | `toolchain.objcopy` | objcopy binary name/path (default `riscv32-unknown-elf-objcopy`). |
-| `toolchain.libc` | `none` or `picolibc` (default `none`); see [C library](#c-library). |
-| `toolchain.cxx` | `true` turns C++ on (default `false`); see [C++](#c). |
+| `toolchain.libc` | `none` or `picolibc` (default `none`); see [C library](#2-c-library). |
+| `toolchain.cxx` | `true` turns C++ on (default `false`); see [C++](#3-c). |
 | `toolchain.gxx` | `g++` binary name/path; by default the `gcc` one with `g++` in its place. |
 | `toolchain.cxx_options` | List of flags for C++ sources only (empty by default). |
 | `isa.base` | Base ISA letter, always `i`, never written in a test's own header. |
@@ -112,11 +112,11 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 | `paths.include_dir`, `paths.build_dir`, `paths.c_dir`, `paths.asm_dir` | Paths inside the consuming repository, with no default and required. |
 | `paths.crt0`, `paths.linker_script` | Startup file and linker script of the project; left unset with `toolchain.specs`. |
 
-## Prerequisites
+## 8. Prerequisites
 
 - The RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/GCC_SETUP.md`.
 
-## Tests
+## 9. Tests
 
 | Test | What it verifies |
 | :--- | :--- |
@@ -158,7 +158,7 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 | `tests/test_cxx_runtime.py::test_throw_and_catch_run_the_destructors` | A `throw` is caught and destroys the locals, through the frames `crtbegin` registers. |
 | `tests/test_cxx_runtime.py::test_no_exceptions_no_rtti_runs` | `-fno-exceptions -fno-rtti` still links and runs. |
 
-## Usage
+## 10. Usage
 
 Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#usage)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), [`c_to_asm`](c_to_asm.md) (for `.S` inspection), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden).
 

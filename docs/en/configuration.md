@@ -2,7 +2,7 @@
 
 Commands that compile, simulate or use the board take `--config <path>`, the **consuming project's own** `config.yaml`; those that only read files (such as `check-tree`, `sources` and `generate-memory-map`) do not ask for it. This package never ships a specific project's values, only defaults.
 
-## How it's assembled
+## 1. How it's assembled
 
 Each module ships a small set of built-in defaults. `riscv-tools` merges all of them together, then layers your project's `config.yaml` on top: your config.yaml always wins. A key with no sane cross-project default (a memory address, a path inside your repo) is `None` in the built-in defaults, meaning your `config.yaml` **must** set it: every such key is marked "**required**" below.
 
@@ -10,31 +10,31 @@ A config file can start from another one with `extends: <path>` (relative to the
 
 The top-level key `memory_map: <path to platform.yaml>`, relative to the file that names it, fills from the platform the addresses and sizes of `memory`, `isa.base`, `sim` parameters and, when the file does not write them, `toolchain.specs` and `paths.boot_memory_linker_script` (see [memory_map](modules/memory_map.md), section 8).
 
-## Reference
+## 2. Reference
 
 Your `config.yaml` is a nested YAML file with these top-level sections. Any key you omit falls back to the built-in default shown.
 
-### `toolchain:`
+### 2.1. `toolchain:`
 
 | Key | Default | Used by |
 |---|---|---|
 | `gcc` | `riscv32-unknown-elf-gcc` | `compiler`, `c_to_asm`, `boot_memory` |
 | `objcopy` | `riscv32-unknown-elf-objcopy` | `compiler`, `boot_memory`, `certify`, `golden_generator` |
 | `nm` | `riscv32-unknown-elf-nm` | `golden_generator` (`generate-golden`) |
-| `cxx` | `false` | `compiler`: turns on C++ (see [compiler.md](modules/compiler.md#c)) |
+| `cxx` | `false` | `compiler`: turns on C++ (see [compiler.md](modules/compiler.md#3-c)) |
 | `gxx` | `gcc` with `g++` | `compiler`: the C++ driver |
 | `cxx_options` | `[]` | `compiler`: flags for C++ sources only |
-| `libc` | `none` | `compiler`: the C library tests link against. `none` passes `-nostdlib`, so a project supplies what it needs (such as `malloc`) through `paths.syscalls`. `picolibc` passes `--specs=picolibc.specs` (and `-Wl,--no-gc-sections`, see [compiler.md](modules/compiler.md#c-library)) for a GCC configured with picolibc, such as the one Infra's `manual/GCC_SETUP.md` builds (and its `ci-elf` image carries) |
-| `specs` | unset | `compiler`: path (relative to your project root) of a GCC specs file that describes your platform. It includes `picolibc.specs` and adds the memory map (`--defsym=__flash=...`, `__ram=...`) and the crt0 to use, so tests link against the toolchain's own crt0 and `picolibc.ld` and need no `crt0.S` or linker script of yours. Tests are then compiled as hosted programs (`main` may return), and `libc` is ignored. See [compiler.md](modules/compiler.md#platform-specs-file) |
+| `libc` | `none` | `compiler`: the C library tests link against. `none` passes `-nostdlib`, so a project supplies what it needs (such as `malloc`) through `paths.syscalls`. `picolibc` passes `--specs=picolibc.specs` (and `-Wl,--no-gc-sections`, see [compiler.md](modules/compiler.md#2-c-library)) for a GCC configured with picolibc, such as the one Infra's `manual/GCC_SETUP.md` builds (and its `ci-elf` image carries) |
+| `specs` | unset | `compiler`: path (relative to your project root) of a GCC specs file that describes your platform. It includes `picolibc.specs` and adds the memory map (`--defsym=__flash=...`, `__ram=...`) and the crt0 to use, so tests link against the toolchain's own crt0 and `picolibc.ld` and need no `crt0.S` or linker script of yours. Tests are then compiled as hosted programs (`main` may return), and `libc` is ignored. See [compiler.md](modules/compiler.md#5-platform-specs-file) |
 
-### `isa:`
+### 2.2. `isa:`
 
 | Key | Default | Used by |
 |---|---|---|
 | `base` | `i` | `compiler`, `c_to_asm`: the base ISA letter, always implied even when a test has no `RV32_EXT` header |
-| `canonical_order` | `MAFDQLCBJTPVNH` | `compiler`, `c_to_asm`: the letter order a test's `RV32_EXT` extensions get sorted into (see [creating-a-c-test.md](creating-a-c-test.md#header-comments)) |
+| `canonical_order` | `MAFDQLCBJTPVNH` | `compiler`, `c_to_asm`: the letter order a test's `RV32_EXT` extensions get sorted into (see [creating-a-c-test.md](creating-a-c-test.md#2-header-comments)) |
 
-### `paths:` (no generic default; paths inside YOUR repo)
+### 2.3. `paths:` (no generic default; paths inside YOUR repo)
 
 `include_dir`, `build_dir`, `c_dir` and `asm_dir` are **required**; `crt0` and `linker_script` only without `toolchain.specs`; the others are optional.
 
@@ -52,9 +52,9 @@ Your `config.yaml` is a nested YAML file with these top-level sections. Any key 
 | `golden_linker_script` | Linker script that links the test together with `boot_memory` into one ELF for Spike, when `emulator.sources` is not used |
 | `nor_programmer` | Source of the NOR FLASH programmer (see [nor_program](modules/nor_program.md)) |
 
-No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`/`asm_dir` builds for both `compile --emit mif` (real) and `--emit hex` (sim), regardless of kind: a `RV32_TEST_KIND: memory` test's `results` are checked against golden.json the same way on both (see [creating-a-c-test.md](creating-a-c-test.md#unit-vs-memory-tests): `memory` is `unit`, expanded, `tohost` PASS first, then the golden compare). A `memory` test's expected `{byte address: byte value}` map lives at `<name>/golden.json`, next to its `src.c`/`src.S`, not in a separate golden directory.
+No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`/`asm_dir` builds for both `compile --emit mif` (real) and `--emit hex` (sim), regardless of kind: a `RV32_TEST_KIND: memory` test's `results` are checked against golden.json the same way on both (see [creating-a-c-test.md](creating-a-c-test.md#4-unit-vs-memory-tests): `memory` is `unit`, expanded, `tohost` PASS first, then the golden compare). A `memory` test's expected `{byte address: byte value}` map lives at `<name>/golden.json`, next to its `src.c`/`src.S`, not in a separate golden directory.
 
-### `quartus:`
+### 2.4. `quartus:`
 
 | Key | Default | Used by |
 |---|---|---|
@@ -81,7 +81,7 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`
 | `program_wait_seconds` | `15` | `orchestrator`: how long to wait after a full reconfigure (fallback path only) before reading `tohost` |
 | `default_timeout_s` | `15` | `compiler` / `orchestrator`: per-test timeout without the `RV32_TIMEOUT_S` header; `compile` writes it to the manifest |
 
-### `memory:` (no generic default; depends on your RAM/ROM)
+### 2.5. `memory:` (no generic default; depends on your RAM/ROM)
 
 | Key | Meaning |
 |---|---|
@@ -96,7 +96,7 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`
 | `boot_memory_words` | Depth of the BOOT_MEMORY in words, for its `.mif` (`program`, and `sim` with `image: mif`) |
 | `launch_addr` | Launch word that `load-ram` writes last (see [ram_load](modules/ram_load.md)) |
 
-### `flash:` and `flash_image:` (optional; platform with banks in the FLASH)
+### 2.6. `flash:` and `flash_image:` (optional; platform with banks in the FLASH)
 
 `flash.banks` comes from the `platform.yaml` (`flash.banks`, see [`memory_map`](modules/memory_map.md)) and lists, for each bank, `name`, `base` and `size` in bytes. Nobody writes it by hand. `flash_image` chooses the bank the programs of the project run in, and `compile` packs each binary into the image of that bank before converting it to `.mif` or `.hex`.
 
@@ -107,18 +107,18 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`
 
 With `flash_image` the image starts at the base of the bank: the 256-byte header and then the program, which the linker places at `base + 256`. This is what the boot memory of a platform with banks requires to run the program (see [`flash_image`](modules/flash_image.md)). Without `flash_image`, `compile` delivers the binary as the linker produced it.
 
-### `emulator:`
+### 2.7. `emulator:`
 
 | Key | Default | Used by |
 |---|---|---|
-| `spike_bin` | `spike` | `golden_generator`: name/path of the `spike` binary. It must keep its debug module away from address 0 (see [generating-a-golden.md](generating-a-golden.md#requirements)) |
+| `spike_bin` | `spike` | `golden_generator`: name/path of the `spike` binary. It must keep its debug module away from address 0 (see [generating-a-golden.md](generating-a-golden.md#1-requirements)) |
 | `timeout_s` | `60` | `golden_generator`: seconds for a test to write `tohost` before the generation fails; in `spike-run`, the limit of a test without the `RV32_TIMEOUT_S` header |
 | `tohost_symbol` | `tohost` | `golden_generator`: the HTIF symbol Spike watches for a nonzero write. Standard convention; rarely needs overriding |
 | `entry_symbol` | `_start` | `golden_generator`, `spike_run`: the symbol whose address Spike starts executing at. The usual `crt0` entry label; change it only if your boot code names it differently |
 | `sources` | `[]` | `golden_generator`, `spike_run`: source files (relative to the project root) linked into the ELF Spike runs and not into the test's own image. For an image that ends in code living elsewhere on the hardware (a boot memory routine at a fixed address): a stand-in for it, plus the `tohost` and `fromhost` symbols Spike needs. With it empty, Spike runs the test's own image |
 | `gcc_flags` | `[]` | `golden_generator`, `spike_run`: extra gcc arguments for that ELF, for example a `-D` that makes the specs file leave the hardware's fixed address out |
 
-### `sim:`
+### 2.8. `sim:`
 
 | Key | Default | Used by |
 |---|---|---|
@@ -129,7 +129,7 @@ With `flash_image` the image starts at the base of the bank: the 256-byte header
 | `test_module` | **required** | `sim_runner`: your project's own cocotb test module (e.g. `sim.test_c_program`), which knows the DUT's actual signal hierarchy and polls `tohost`, the same convention `htif` uses for real hardware, just reading simulated signals directly instead of JTAG |
 | `ghdl_std` | `08` | `sim_runner`: GHDL `--std=` value. VHDL-2008 (IEEE Std 1076-2008) by default, matching Quartus' own ceiling: Quartus (even the latest, 25.1std) only accepts `VHDL93`/`VHDL_2008` for `VHDL_INPUT_VERSION`, `VHDL_2019` is rejected outright, so this keeps simulation and synthesis on the same dialect |
 | `parameters` | `{}` | `sim_runner`: VHDL generics to set on `toplevel` at GHDL's run step, e.g. `{"ROM_FILE": "{hex_path}"}` for a project whose sim-only ROM model loads its program image via a VHDL generic rather than reading `sim_runner`'s own `ROM_HEX` env var. `"{hex_path}"` is substituted with each test's compiled `.hex` path; any other value is passed through as-is (e.g. a fixed memory-depth generic). Empty by default: most toplevels need no generic overrides |
-| `hex_format` | `words` | `compile --emit hex`, `sim`, `certify`: layout of the `.hex` a simulation loads. `words` is one 32-bit word per line with leading zero words for a program linked above address 0. `verilog` is what `objcopy -O verilog` writes (see [compiler.md](modules/compiler.md#hex-file-format)), so the memory model that loads it must handle `@<word address>` lines and four words per line |
+| `hex_format` | `words` | `compile --emit hex`, `sim`, `certify`: layout of the `.hex` a simulation loads. `words` is one 32-bit word per line with leading zero words for a program linked above address 0. `verilog` is what `objcopy -O verilog` writes (see [compiler.md](modules/compiler.md#6-hex-file-format)), so the memory model that loads it must handle `@<word address>` lines and four words per line |
 | `image` | `hex` | `sim`: which image a simulation loads. `hex` reads `<build_dir>/sim/manifest.json` (from `compile --emit hex`). `mif` reads `<build_dir>/real/manifest.json` (from `compile --emit mif`), the same images the hardware loads, and also builds the boot memory's `.mif` |
 | `ghdl_flags` | `[]` | `sim_runner`: extra GHDL arguments for the analyze, elaborate and run steps, e.g. `["-fsynopsys", "-fexplicit"]` for a vendor simulation library |
 | `libraries` | `{}` | `sim_runner`: VHDL libraries analyzed once per `sim` run before `vhdl_sources`, as `{library: [files]}`, e.g. Quartus' `altera_mf` for a toplevel that instantiates its memory IP. Paths are relative to the project root, and `$VAR` or `${VAR}` is replaced from the environment (an unset variable is an error) |
@@ -141,7 +141,7 @@ A parameter switched off (`false`) that the `toplevel` does not declare is not p
 
 The templates of `parameters`, `run_files` and `env` are `{hex_path}` and `{mif_path}` (the test's image, for whichever `image` selects; the other is empty), and `{boot_memory_hex_path}` and `{boot_memory_mif_path}` (the boot memory's, the same for every test).
 
-### `act:` (only needed for `riscv-tools certify` and `certify-board`)
+### 2.9. `act:` (only needed for `riscv-tools certify` and `certify-board`)
 
 | Key | Default | Used by |
 |---|---|---|
@@ -153,14 +153,14 @@ The templates of `parameters`, `run_files` and `env` are `{hex_path}` and `{mif_
 | `board_display` | `false` | `certify-board`: shows `AC` and the ELF number on the seven-segment display while the ELFs run, and keeps the first red LED lit after a failure |
 | `ram_base`, `boot_memory_bytes`, `sdram_base`, `flash_*`, `sdram_region_bytes`, `board_timeout_s`, `ram_*` | depends on the platform | `certify` and `certify-board`, described in [certify.md](modules/certify.md#3-configuration) |
 
-### `orchestrator:` (optional)
+### 2.10. `orchestrator:` (optional)
 
 | Key | Default | Used by |
 |---|---|---|
 | `interactive` | `[]` | `run`: names of manifest tests that wait for a host to talk to them. They would only time out inside a suite, so `run` skips them unless `--only` names them |
 | `board_display` | `false` | `run`: shows the number of the running test (decimal, six digits) on the seven-segment display and keeps the first red LED lit once any test has failed |
 
-### `run_log:`
+### 2.11. `run_log:`
 
 Where `run`, `sim`, `spike-run`, `certify` and `certify-board` keep their gitignored log history.
 
@@ -168,7 +168,7 @@ Where `run`, `sim`, `spike-run`, `certify` and `certify-board` keep their gitign
 |---|---|---|
 | `logs_dir` | `logs` | Path (relative to the project root) with one subdirectory per subcommand (`real`, `sim`, `spike`, `certification`, `certification-board`), each with `latest.log` and the earlier runs archived by start time. Add `logs/` to `.gitignore` |
 
-## Example
+## 3. Example
 
 A minimal `config.yaml` covering every required key:
 

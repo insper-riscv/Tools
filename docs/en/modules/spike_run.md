@@ -2,7 +2,7 @@
 
 Runs a compiled test's ELF to completion under Spike and reports PASS or FAIL, with no hardware and no simulator involved. It is a fast software check to run before a real-hardware or simulation suite: `riscv-tools spike-run` reads the manifest `compile --emit mif` wrote and runs every test in it.
 
-## How a verdict is read
+## 1. How a verdict is read
 
 The test's `crt0.S` writes `1` to HTIF `tohost` for a pass and `3` for a fail. Spike exits with that value shifted right by one, so:
 
@@ -12,7 +12,7 @@ The test's `crt0.S` writes `1` to HTIF `tohost` for a pass and `3` for a fail. S
 | `3` | `1` | FAIL |
 | never written | (killed at the timeout) | FAIL, reported as timed out |
 
-## Configuration
+## 2. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
@@ -25,12 +25,12 @@ The test's `crt0.S` writes `1` to HTIF `tohost` for a pass and `3` for a fail. S
 
 A project with a separate boot memory (`paths.golden_linker_script` and `paths.boot_memory`) is run through the same self-contained ELF the golden generator builds, since the FLASH-only image has no entry point Spike can start from.
 
-## Prerequisites
+## 3. Prerequisites
 
 - `spike` on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/SPIKE_SETUP.md` (the build keeps Spike's debug module away from address 0).
 - The RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, provided by the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra), or installed as in its `manual/GCC_SETUP.md` (`nm` and `objcopy`; `gcc` builds the fixtures).
 
-## Tests
+## 4. Tests
 
 | Test | What it verifies |
 | :--- | :--- |
@@ -40,7 +40,7 @@ A project with a separate boot memory (`paths.golden_linker_script` and `paths.b
 | `tests/test_cli_compile.py::test_cmd_spike_run_passes_compiled_tests` | `spike-run` reports PASS for compiled tests from a manifest. |
 | `tests/test_cli_compile.py::test_cmd_spike_run_rejects_a_test_missing_from_the_manifest` | `--only` with an unknown name exits with an error. |
 
-## Usage
+## 5. Usage
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif

@@ -2,7 +2,7 @@
 
 Primitivas genéricas do In-System Memory Content Editor, compartilhadas por [`rom_writer`](rom_writer.md), [`ram_zero`](ram_zero.md), [`ram_dump`](ram_dump.md) e [`htif`](htif.md). Só mecanismo, sem política: cada um desses módulos decide qual instância, endereço ou conteúdo usar; este módulo só sabe ler e escrever uma instância de memória por JTAG.
 
-## Funções
+## 1. Funções
 
 | Função | O que faz |
 | :--- | :--- |
@@ -16,7 +16,7 @@ Primitivas genéricas do In-System Memory Content Editor, compartilhadas por [`r
 | `rom_instances` | Devolve os índices da ROM: converte `quartus.rom_mem_names` ou, sem nomes, usa `quartus.rom_mem_instances`. |
 | `ram_instance` | Devolve o índice da RAM: converte `quartus.ram_mem_name` ou, sem nome, usa `quartus.ram_mem_instance`. |
 
-## Resolução por nome
+## 2. Resolução por nome
 
 O índice de uma instância muda quando o design ganha ou perde uma memória com `ENABLE_RUNTIME_MOD`, e o `INSTANCE_NAME` do IP continua o mesmo; por isso o `config.yaml` nomeia as memórias e o host acha os índices na placa.
 
@@ -29,19 +29,19 @@ O índice de uma instância muda quando o design ganha ou perde uma memória com
 
 O editor guarda só os quatro primeiros caracteres de um `INSTANCE_NAME`: `FLASH` aparece como `FLAS`. Um nome listado com quatro caracteres vale para todo nome pedido que começa por ele, então `FLASH` e `FLASH_MEM` apontam para as instâncias listadas como `FLAS`, e a ROM escreve a mesma imagem em todas. Para a RAM, o nome precisa diferir dos outros já nos quatro primeiros caracteres.
 
-## Configuração
+## 3. Configuração
 
 Recebe um `JtagLink` (veja [`jtag`](jtag.md)), um índice de instância e caminhos/endereços como argumentos diretos; as chaves `quartus.rom_mem_names`, `quartus.ram_mem_name`, `quartus.rom_mem_instances` e `quartus.ram_mem_instance` são lidas por `rom_instances` e `ram_instance`. Quem o chama decide qual índice de instância e profundidade se aplicam ao próprio caso de uso.
 
-## Pré-requisitos
+## 4. Pré-requisitos
 
 - O Quartus Prime Lite no `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), instalado como no `QUARTUS_INSTALL.md` do Infra, e uma placa com um USB-Blaster conectado por JTAG, com as instâncias do In-System Memory Content Editor que o design do projeto expõe.
 
-## Testes
+## 5. Testes
 
 A decodificação das palavras lidas tem teste automatizado. O acesso à placa não tem: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde esse acesso é exercitado.
 
-## Uso
+## 6. Uso
 
 Não é um subcomando próprio da CLI: é o mecanismo que [`rom_writer`](rom_writer.md), [`ram_zero`](ram_zero.md), [`ram_dump`](ram_dump.md) e [`htif`](htif.md) chamam para de fato conversar com uma instância de memória por JTAG.
 

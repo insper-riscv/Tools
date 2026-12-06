@@ -1,10 +1,10 @@
 # Criando um teste RISC-V em C
 
-## Onde ele fica
+## 1. Onde ele fica
 
 Crie uma pasta em `paths.c_dir` do projeto consumidor (normalmente `c/`), com o nome do que o teste faz, contendo um `src.c`:
 
-```
+```text
 c/
 └── example-add/
     └── src.c
@@ -12,15 +12,15 @@ c/
 
 O `riscv-tools compile` encontra automaticamente toda pasta `<c_dir>/<name>/src.c` (ou `src.cc`/`src.cpp`, com `toolchain.cxx`): o nome da pasta vira o nome do teste no manifest. Uma pasta com um arquivo `.off` é pulada, e o conteúdo dele é impresso como motivo.
 
-## Comentários de cabeçalho
+## 2. Comentários de cabeçalho
 
 Três comentários `//` opcionais no topo do `src.c` configuram como o [`compiler`](modules/compiler.md) compila e roda o teste:
 
 | Cabeçalho | Significado |
 | :--- | :--- |
 | `RV32_EXT: M` | Extensões acrescentadas à base `rv32i` implícita, separadas por vírgula, em qualquer ordem (`M,A` e `A,M` viram `rv32ima`). As `Z*` entram com `_` (`M,Zicsr` vira `rv32im_zicsr`). |
-| `RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (PASS ou FAIL). Compila para hardware real e para sim. Veja [testes `unit` versus `memory`](#testes-unit-versus-memory) abaixo. |
-| `RV32_TEST_KIND: memory` | Um teste `unit` expandido: além disso, um global `results` é comparado com o golden.json depois que o `tohost` lê PASS. Veja [testes `unit` versus `memory`](#testes-unit-versus-memory) abaixo. |
+| `RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (PASS ou FAIL). Compila para hardware real e para sim. Veja [testes `unit` versus `memory`](#4-testes-unit-versus-memory) abaixo. |
+| `RV32_TEST_KIND: memory` | Um teste `unit` expandido: além disso, um global `results` é comparado com o golden.json depois que o `tohost` lê PASS. Veja [testes `unit` versus `memory`](#4-testes-unit-versus-memory) abaixo. |
 | `RV32_TIMEOUT_S: 5` | No `run` e no `spike-run`: quanto esperar o `tohost` deste teste (no `run`, antes da recuperação). O padrão é `quartus.default_timeout_s` no `run` e `emulator.timeout_s` no `spike-run`. Mantenha baixo para testes unit simples; dê mais tempo aos testes lentos ou de memória. |
 
 ```c
@@ -29,7 +29,7 @@ Três comentários `//` opcionais no topo do `src.c` configuram como o [`compile
 // RV32_TIMEOUT_S: 5
 ```
 
-## Escrevendo o teste
+## 3. Escrevendo o teste
 
 ```c
 // c/example-mem/src.c
@@ -61,7 +61,7 @@ Escreve em `<paths.include_dir>/rv32_test.h` por padrão (`--out` para sobrescre
 
 Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como comportamento indefinido e pode otimizar o acesso inteiro para fora, independentemente do `volatile`. Escolha um endereço diferente de zero para qualquer coisa no começo da RAM/ROM.
 
-## Testes `unit` versus `memory`
+## 4. Testes `unit` versus `memory`
 
 `memory` é `unit` expandido, e não um tipo separado e sem relação: pegue qualquer teste `unit` que funcione, adicione um global `results` em que ele escreve a resposta, troque o comentário de cabeçalho para `memory`, e ele agora é um teste `memory`. Nada na lógica de `RV32_PASS()`/`RV32_FAIL()` muda.
 
@@ -92,7 +92,7 @@ Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como 
 
   Tanto `compile --emit mif` (real) quanto `--emit hex` (sim) compilam e verificam por completo um teste `memory` agora: a comparação do golden com o Spike roda igual nos dois, então um valor calculado errado é pego na suíte rápida de GHDL a cada push, e não só quando roda de verdade.
 
-## Compilando, inspecionando, rodando
+## 5. Compilando, inspecionando, rodando
 
 ```bash
 uv run riscv-tools --config <project>/config.yaml compile --emit mif   # real/FPGA, todos os testes

@@ -2,7 +2,7 @@
 
 Short commands to work on a project made by `new-project`, without typing the options of `riscv-tools` or of Quartus. The project remembers its own board and platform in a `project.yaml` file, and a script `rt` in the project folder runs `riscv-tools` in the `dev_tools` image with the computer's Quartus.
 
-## The `rt` script
+## 1. The `rt` script
 
 `new-project` writes `rt` into the project folder. It mounts the project folder, the computer's Quartus (read only) and the computer's network into the container, and runs `riscv-tools` there. Before that it calls the computer's `jtagconfig`, which starts the `jtagd` that the container reaches over the network; without that server the container does not see the USB-Blaster cable.
 
@@ -15,7 +15,7 @@ Short commands to work on a project made by `new-project`, without typing the op
 
 Any subcommand goes through the script, for example `./rt project build` or `./rt profiles --spec ...`. On a Docker daemon with user remapping, `--network host` is refused unless the run also uses `--userns=host`.
 
-## Usage
+## 2. Usage
 
 ```bash
 ./rt project doctor
@@ -35,7 +35,7 @@ The action `migrate`, which creates the project of another board, is in [migrate
 
 The command looks for the `project.yaml` in the folder of `--dir` (default `.`) and in the folders above it. It does not need `--config`.
 
-## The `project.yaml`
+## 3. The `project.yaml`
 
 | Field | Content |
 | :--- | :--- |
@@ -45,13 +45,13 @@ The command looks for the `project.yaml` in the folder of `--dir` (default `.`) 
 | `repo` | Folder of the workspace (`hardware`), from the project; a project on `Insper-RISC-V` holds its clone |
 | `platform` | Folder of the platform, from the workspace |
 
-## The `help`
+## 4. The `help`
 
 In a project on the `Platform` base, the `help` action explains how to create a C program in `tests/c`, compile it and run it: on the board (Spike, `build`, `flash`, `run` and `console`), in simulation (`sim` and `spike-run`) or on the ASIC (`sim` and `asic check`).
 
 In a project holding the `Insper-RISC-V` clone, it explains how to download the `Tests` repository, point it at the project's platform, write the derived configuration and the header of the map and compile and run the tests. The addresses of the map header come from the project's `platform.yaml`: the end of the RAM, the host words and the two FLASH banks.
 
-## Tests
+## 5. Tests
 
 | Test | What it verifies |
 | :--- | :--- |

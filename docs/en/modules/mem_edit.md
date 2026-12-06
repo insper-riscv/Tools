@@ -2,7 +2,7 @@
 
 Generic In-System Memory Content Editor primitives, shared by [`rom_writer`](rom_writer.md), [`ram_zero`](ram_zero.md), [`ram_dump`](ram_dump.md), and [`htif`](htif.md). Pure mechanism, no policy: each of those modules decides which instance, address, or content to use; this module only knows how to read/write a memory instance over JTAG.
 
-## Functions
+## 1. Functions
 
 | Function | Does |
 | :--- | :--- |
@@ -16,7 +16,7 @@ Generic In-System Memory Content Editor primitives, shared by [`rom_writer`](rom
 | `rom_instances` | Return the ROM indices: it converts `quartus.rom_mem_names` or, without names, uses `quartus.rom_mem_instances`. |
 | `ram_instance` | Return the RAM index: it converts `quartus.ram_mem_name` or, without a name, uses `quartus.ram_mem_instance`. |
 
-## Resolution by name
+## 2. Resolution by name
 
 The index of an instance changes when the design gains or loses a memory with `ENABLE_RUNTIME_MOD`, while the IP's `INSTANCE_NAME` stays; so `config.yaml` names the memories and the host finds the indices on the board.
 
@@ -29,19 +29,19 @@ The index of an instance changes when the design gains or loses a memory with `E
 
 The editor keeps only the first four characters of an `INSTANCE_NAME`: `FLASH` is listed as `FLAS`. A name listed with four characters fits every wanted name that starts with it, so `FLASH` and `FLASH_MEM` point to the instances listed as `FLAS`, and the ROM writes the same image to all of them. For the RAM, the name must differ from the others within the first four characters.
 
-## Configuration
+## 3. Configuration
 
 It takes a `JtagLink` (see [`jtag`](jtag.md)), an instance index, and paths/addresses as direct arguments; `rom_instances` and `ram_instance` read the keys `quartus.rom_mem_names`, `quartus.ram_mem_name`, `quartus.rom_mem_instances` and `quartus.ram_mem_instance`. Callers decide which instance index and depth apply to their own use case.
 
-## Prerequisites
+## 4. Prerequisites
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG, with the In-System Memory Content Editor instances the project's design exposes.
 
-## Tests
+## 5. Tests
 
 The decoding of the words read has an automated test. The board access has none: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place that access is exercised.
 
-## Usage
+## 6. Usage
 
 Not its own CLI subcommand: it's the mechanism [`rom_writer`](rom_writer.md), [`ram_zero`](ram_zero.md), [`ram_dump`](ram_dump.md), and [`htif`](htif.md) each call to actually talk to a memory instance over JTAG.
 

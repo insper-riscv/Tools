@@ -56,7 +56,7 @@ Nenhum precisa de `--config`.
 | `vhdl-files` | Lista os arquivos conferidos, um por linha; com `--board`, os topos de placa |
 | `check-vhdl-style` | Atalho que roda o VSG com a configuração e as regras do projeto sobre esses arquivos |
 
-O `check-vhdl-style` aplica as regras que o CI exige hoje, as cinco locais mais os prefixos de porta, as constantes, os tipos, os subtipos e os rótulos de instância e de processo. Com `--full` aplica todas as regras do `vsg.yaml`, inclusive indentação, alinhamento, caixa e comprimento. Sai com status 1 quando o VSG acusa algum desvio.
+O `check-vhdl-style` aplica as regras que o CI exige, as cinco locais mais os prefixos de porta, as constantes, os tipos, os subtipos e os rótulos de instância e de processo. Com `--full` aplica todas as regras do `vsg.yaml`, inclusive indentação, alinhamento, caixa e comprimento. Sai com status 1 quando o VSG acusa algum desvio.
 
 ## 5. Uso
 

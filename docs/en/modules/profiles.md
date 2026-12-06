@@ -2,7 +2,7 @@
 
 Lists every valid core profile of a specification. A profile is a set of optional extensions on top of the base ISA, and writing the list by hand lets an impossible combination slip in: M together with Zmmul, or a performance counter (Zihpm) without the CSRs (Zicsr). The specification declares the extensions and the rules between them, and this module generates the combinations that obey every rule.
 
-## Specification
+## 1. Specification
 
 No `config.yaml` section: a YAML file is passed with `--spec`. Two formats declare the same profiles. The letter format gives the base no letter and declares I and E as extensions.
 
@@ -47,7 +47,7 @@ The letters of the name follow the order of the extensions. Each base is combine
 
 An extension with neither `base_letter` nor `absent_token` adds `_<name in lowercase>` to the profile name. A rule that names an extension that is not listed, a repeated name, or an extension with neither `generic` nor `base_letter` fails when the specification is read. A name that the rules leave out, such as `rv32` when `requires_any` demands I or E, is not a profile.
 
-## Usage
+## 2. Usage
 
 ```bash
 uv run riscv-tools profiles --spec profiles/matrix.yaml                    # one name per line
@@ -57,7 +57,7 @@ uv run riscv-tools profiles --spec profiles/matrix.yaml --format json      # nam
 
 Within each base, profiles come out ordered by their number of extensions and, on a tie, by the order of the extensions in the specification.
 
-## Tests
+## 3. Tests
 
 | Test | What it checks |
 | :--- | :--- |
@@ -80,3 +80,7 @@ Within each base, profiles come out ordered by their number of extensions and, o
 | `tests/test_profiles.py::test_an_extension_without_generic_or_letter_fails` | An extension with neither `generic` nor `base_letter` fails |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | The base letter follows the letter of the name in the letter format |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | A name with neither `i` nor `e` is not a profile |
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

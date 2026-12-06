@@ -2,7 +2,7 @@
 
 Escreve o `config.yaml` de uma plataforma para o projeto que a consome. Uma plataforma guarda os caminhos do `config.yaml` a partir da raiz do repositório que a tem, mas o projeto que roda testes nela (Tests, Certification) tem esse repositório como submódulo, e os mesmos caminhos começam uma pasta mais fundo. Escrever o prefixo à mão em cada config faz o caminho de um arquivo mudar em dezenas de lugares quando a plataforma se reorganiza. Este módulo resolve a cadeia `extends:` da plataforma, põe a pasta do submódulo na frente de cada caminho que ela possui e escreve um arquivo completo, que o config de variante do consumidor estende.
 
-## Chaves que ganham o prefixo
+## 1. Chaves que ganham o prefixo
 
 | Chave | Conteúdo |
 | :--- | :--- |
@@ -15,7 +15,7 @@ Escreve o `config.yaml` de uma plataforma para o projeto que a consome. Uma plat
 
 Os caminhos do consumidor (`paths.include_dir`, `paths.build_dir`, `paths.c_dir` e `paths.asm_dir`) e os nomes (`quartus.project_name`) ficam como estão. Um caminho absoluto também.
 
-## Uso
+## 2. Uso
 
 ```bash
 uv run riscv-tools --root <consumidor> platform sync \
@@ -30,7 +30,7 @@ Com `--check` nada é escrito, e o comando termina com status 1 quando o arquivo
 
 Não precisa de `--config`.
 
-## Testes
+## 3. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
