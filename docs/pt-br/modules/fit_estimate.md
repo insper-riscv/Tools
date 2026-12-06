@@ -30,9 +30,9 @@ Os blocos de uma memória de 32 bits contam só $2^{\lfloor \log_2 b_{bloco} \rf
 
 | Memória | ALM (Cyclone V) | LE (sem MLAB) | Blocos MLAB |
 | :--- | :--- | :--- | :--- |
-| Primeira de instruções | 16 por bloco MLAB | não é aceita | $4 \lceil s / 128 \rceil$ |
+| Primeira de instruções | 16 por bloco MLAB | 211 por kbit (duas ROMs) | $4 \lceil s / 128 \rceil$ |
 | Dados | 14 por bloco MLAB | 1,3 por bit | $4 \lceil s / 128 \rceil$ |
-| Outras de instruções (ROM, pior caso) | 21,1 por kbit | 106 por kbit | nenhum |
+| Outras de instruções e BOOT_MEMORY (ROM, pior caso) | 21,1 por kbit | 106 por kbit | nenhum |
 
 Os blocos MLAB disponíveis são tomados como 23 para cada mil ALM, um pouco abaixo dos 484 da 5CEBA4.
 

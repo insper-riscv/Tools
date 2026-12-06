@@ -45,11 +45,11 @@ The `needs` key sits beside `sources` and `requires` in the `paths.yaml` of the 
 | V26 | E | A signal chosen in `pins` that the board lacks, whose direction does not fit the pin or in a number other than its width |
 | V27 | E | A pin of the device chosen in `pins` and already used by another peripheral, a GPIO block, the clock, the reset, a requested role, the console, a memory or the video |
 | V28 | W | A signal chosen in `pins` that the board wires to one of its components |
-| V29 | E or W | `storage: lut` in the first instruction memory of an FPGA without MLAB (E) or in the data memory, which JTAG does not reach (W) |
+| V29 | W | `storage: lut` in the first instruction memory of an FPGA without MLAB, which is two ROMs the JTAG does not rewrite, or in the data memory, which JTAG does not reach |
 
 Rules V11 to V13 run the estimator of [fit_estimate](fit_estimate.md) on the profile, the caches, the peripherals and the memories of the platform, with the calibration table of the family of the board. An emulated region counts a power of two of bytes, because the address width decides the blocks. Without the `core` block in the platform, or without the table, nothing is estimated. V14 (pins and PLLs) stays with the report of the Quartus. Rules V20 to V22, for the video, are described in [board_video](board_video.md).
 
-A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) uses 8 of each 10 bits of an M10K block, or of each 9 of an M9K, and is counted so. A `storage: lut` memory counts no block. Its logic enters the estimate, and what exceeds the MLAB blocks (V11) or the logic of the board (V12) is an error even without a calibration of the family.
+A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) uses 8 of each 10 bits of an M10K block, or of each 9 of an M9K, and is counted so. A `storage: lut` memory, also an `onchip` one and the BOOT_MEMORY, counts no block. Its logic enters the estimate, and what exceeds the MLAB blocks (V11) or the logic of the board (V12) is an error even without a calibration of the family.
 
 ### 3.1. Details
 

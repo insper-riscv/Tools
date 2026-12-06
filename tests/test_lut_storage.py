@@ -113,13 +113,17 @@ def test_the_top_keeps_the_memories_in_logic(tmp_path: Path) -> None:
     """Cada face troca só o armazenamento pela `lut_ram`."""
     path = written(tmp_path, "de0-cv", lut_pair(), data_of(storage="lut"))
     top = top_of(generated(path))
-    check_in('operation_mode => "DUAL_PORT"', top)
+    check_in("entity work.lut_flash", top)
+    check_in('ram_style => "MLAB, no_rw_check"', top)
     check_in('operation_mode => "ROM"', top)
     check_in('init_file => "./init_flash1.mif"', top)
     check_in('byte_lanes => 4, ram_style => "MLAB, no_rw_check"', top)
     for gone in ("work.flash ", "work.block_ram", "work.ram "):
         check_not_in(gone, top)
-    check_equal(targets_of(path, ("soc",)), ["soc", "Memory/lut_ram"])
+    check_equal(
+        targets_of(path, ("soc",)),
+        ["soc", "Memory/lut_ram", "Memory/lut_flash"],
+    )
 
 
 def test_a_family_without_mlab_uses_registers_for_the_data(
@@ -133,12 +137,20 @@ def test_a_family_without_mlab_uses_registers_for_the_data(
     check_not_in("E memory", found)
 
 
-def test_the_first_memory_in_logic_needs_mlab(tmp_path: Path) -> None:
-    """Sem MLAB a primeira memória não nasce com o programa."""
+def test_the_first_memory_in_logic_without_mlab_is_two_roms(
+    tmp_path: Path,
+) -> None:
+    """Sem MLAB a primeira memória são duas ROMs, e não é recusada."""
     path = written(
         tmp_path, "de2-115", [first("4K", storage="lut")], data_of()
     )
-    check_in("not possible in the first memory", findings(path))
+    found = findings(path)
+    check_in("W memory.instructions storage lut in the first memory", found)
+    check_in("two ROMs", found)
+    check_not_in("E memory", found)
+    top = top_of(generated(path))
+    check_in("entity work.lut_flash", top)
+    check_in('ram_style => "logic"', top)
 
 
 def test_the_memories_in_logic_are_listed(tmp_path: Path) -> None:

@@ -98,17 +98,19 @@ Sem a cache de instruções, a ponte de instruções da SDRAM leva `early_rdata`
 
 A busca sem cache toma o dado no ciclo do `ready`. A SRAM, a RAM emulada e o decodificador de faixas só trocam o dado na borda do avanço, então, com `fetch` e a RAM em várias memórias, na SRAM ou emulada, um registro entre o SoC e a porta de instruções de RAM avança a memória e entrega o dado no ciclo seguinte. A face de instruções na SRAM faz o mesmo.
 
-### 2.6. A memória emulada em lógica
+### 2.6. As memórias em lógica
 
-Com `storage: lut` o modelo de latência, o carregador e as ligações são os mesmos, e só o armazenamento passa a ser a `lut_ram` do Memory, que a geração do projeto acrescenta às fontes.
+Com `storage: lut` o armazenamento passa a ser a memória em lógica do Memory, que a geração do projeto acrescenta às fontes. Vale na memória `emulated`, que mantém o modelo de latência, o carregador e as ligações, na memória `onchip` dentro do núcleo, de instruções ou de dados, e na BOOT_MEMORY.
 
 | Memória | Armazenamento | Famílias | Conteúdo |
 | :--- | :--- | :--- | :--- |
-| Primeira de instruções | Duas leituras, escrita pela porta do carregador | Só com MLAB (Cyclone V) | Bitstream e JTAG |
+| Primeira de instruções (`emulated` ou `onchip`) | `lut_flash`: duas leituras e escrita pela porta do carregador | Com MLAB (Cyclone V) | Bitstream e JTAG |
+| Primeira de instruções, sem MLAB | `lut_flash`: duas ROMs, uma por porta de leitura | Cyclone IV E e MAX 10 | Só o bitstream |
 | Outras de instruções | ROM em tabelas de consulta | Todas | Bitstream |
-| Dados | Uma porta com habilita de byte, em MLAB ou em registradores | Todas | Nasce zerada |
+| BOOT_MEMORY | ROM em tabelas de consulta | Todas | Bitstream |
+| Dados (`emulated` ou `onchip`) | Uma porta com habilita de byte, em MLAB ou em registradores | Todas | Nasce zerada |
 
-A primeira memória fica fora das famílias sem MLAB porque os registradores não recebem o conteúdo de um arquivo. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.ram_storage` e o [ram_target](ram_target.md) recusa o acesso.
+Sem MLAB os registradores não recebem o conteúdo de um arquivo, então a primeira memória são duas ROMs e o carregador da JTAG não a regrava. O programa muda gerando o bitstream de novo, e a V29 avisa. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.ram_storage` e o [ram_target](ram_target.md) recusa o acesso. Em todos os casos a capacidade é pequena, e o limite físico é o do `fit` (V11 e V12).
 
 ### 2.7. O topo ASIC
 

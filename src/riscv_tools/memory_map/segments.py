@@ -67,6 +67,9 @@ _SEGMENT_KEYS = (
 # Onde o FPGA guarda uma memória emulada: em blocos de RAM (o padrão)
 # ou em lógica (LUT ou MLAB).
 STORAGES = ("block", "lut")
+# Os tipos que o FPGA guarda em blocos ou em lógica: os chips da placa
+# não escolhem.
+_STORED = ("emulated", "onchip")
 # Os tipos que o decodificador de faixas junta em cada lado, e os que
 # são um chip da placa.
 _SEVERAL = {
@@ -212,12 +215,14 @@ def _check_storage(seg: dict[str, Any], where: str) -> None:
     Raises
     ------
     ValueError
-        Se o segmento não for `emulated` ou o valor não existir.
+        Se o segmento for um chip da placa ou o valor não existir.
     """
     if "storage" not in seg:
         return
-    if seg["type"] != "emulated":
-        raise ValueError(f"{where}.storage is only valid with type emulated")
+    if seg["type"] not in _STORED:
+        raise ValueError(
+            f"{where}.storage is only valid with type emulated or onchip"
+        )
     if seg["storage"] not in STORAGES:
         raise ValueError(
             f"{where}.storage {seg['storage']!r} must be one of "

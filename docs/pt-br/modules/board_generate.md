@@ -26,7 +26,7 @@ Quando a plataforma pede vídeo (`io.video`), a geração resolve o modo pelo [b
 
 A geração tem um só caminho: o `board generate`, o `program` e o `run` (com a chave `quartus.generate` da configuração, antes de reconfigurar a placa) escrevem o projeto e o mapa de memória por ele, e nunca por um segundo código.
 
-As fontes do projeto vêm do `top` da plataforma. Com uma memória `storage: lut`, a geração acrescenta o componente `Memory/lut_ram`.
+As fontes do projeto vêm do `top` da plataforma. Com uma memória `storage: lut`, a geração acrescenta o componente `Memory/lut_ram` e, com a primeira memória de instruções em lógica, também o `Memory/lut_flash`.
 
 ## 3. Uso
 

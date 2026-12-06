@@ -297,8 +297,11 @@ def _memory_use(
         entry.fail("sector_bytes", "must be a power of 2")
     fetch = entry.flag("fetch", required=False)
     storage = entry.text("storage", required=False, choices=("block", "lut"))
-    if storage is not None and backend != "emulado":
-        entry.fail("storage", "is only valid with the backend emulado")
+    if storage is not None and external and backend != "emulado":
+        entry.fail(
+            "storage",
+            "is only valid with the backend emulado or inside the core",
+        )
     use = MemoryUse(
         external,
         backend,

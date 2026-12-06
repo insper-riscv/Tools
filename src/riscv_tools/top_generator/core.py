@@ -698,7 +698,7 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
         ficaria sem resposta.
     """
     if part.direct:
-        return internal.first_of_several()
+        return internal.first_of_several(spec, part)
     if part.device is None and part.index:
         return segments.emulated(part)
     if part.device == "sram":
@@ -954,16 +954,7 @@ def render_top(spec: TopSpec) -> RenderedTop:
         "",
         *_pll_and_reset(spec, halts),
         *_soc_instance(spec, ext),
-        "\t-- Boot memory: bloco do FPGA lido pela busca de instrução.",
-        "\tboot_inst : entity work.boot_memory",
-        "\t\tgeneric map (size_bytes => BOOT_MEMORY_SIZE_BYTES)",
-        "\t\tport map (",
-        "\t\t\ti_address => if_addr(log2_exact(BOOT_MEMORY_SIZE_BYTES) - 3 "
-        "downto 0), i_clk => clk_fetch,",
-        "\t\t\ti_rden => if_rden, i_wren => '0', "
-        f"i_data => (others => '0'), o_q => {boot_q}",
-        "\t\t);",
-        "",
+        *internal.boot_lines(spec, boot_q),
         *_io_wiring(spec),
         *bodies,
         *ext.body,

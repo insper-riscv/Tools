@@ -22,7 +22,7 @@ The `generate_ip.sh` calls the `ip/generate.sh` of `Peripherals` (Platform Desig
 
 The memory map (VHDL package, linker script, `.specs` and headers) is not generated here: the command calls the same code as `generate-memory-map` for the platform and writes the files at the paths of `generate`. The project lives in `<out>/<platform>-<board>/`. The compile command is `program` (see [quartus_program](quartus_program.md)).
 
-The sources of the project come from the `top` of the platform. With a `storage: lut` memory the generation adds the `Memory/lut_ram` component.
+The sources of the project come from the `top` of the platform. With a `storage: lut` memory the generation adds the `Memory/lut_ram` component and, with the first instruction memory in logic, also `Memory/lut_flash`.
 
 When the platform asks for video (`io.video`), the generation resolves the mode through [board_video](board_video.md) and refuses an impossible request with the message of rule V20. The resolved plan is kept in `Generated.video`, and the V21 and V22 checks run together with the fit check.
 

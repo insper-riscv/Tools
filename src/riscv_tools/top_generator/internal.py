@@ -7,8 +7,10 @@ primeira de várias: então o SoC a recebe junto do bloco do boot como uma
 só BOOT_MEMORY (ver `riscv_tools.memory_map.direct`).
 """
 
-from riscv_tools.memory_map.parts import direct_window
-from riscv_tools.top_generator import backends
+from typing import Any
+
+from riscv_tools.memory_map.parts import Part, direct_window
+from riscv_tools.top_generator import backends, lut
 from riscv_tools.top_generator.segments import Block
 from riscv_tools.top_generator.spec import (
     TopSpec,
@@ -92,18 +94,45 @@ def soc_ports(spec: TopSpec) -> list[str]:
     return ports
 
 
-def _instructions(size: str, halt: str, fetched: str) -> Block:
-    """Escreve o bloco das instruções dentro do núcleo."""
+def _in_logic(spec: TopSpec, key: str) -> bool:
+    """Diz se a memória única `rom` ou `ram` fica em lógica."""
+    memory: dict[str, Any] = spec.platform.get("memory") or {}
+    entry: dict[str, Any] = memory.get(key) or {}
+    return entry.get("storage") == "lut"
+
+
+def _instructions(
+    size: str, halt: str, fetched: str, style: str | None = None
+) -> Block:
+    """Escreve o bloco das instruções dentro do núcleo.
+
+    Com `style`, o armazenamento é a `lut_flash` do Memory nesse estilo
+    de RAM em lógica, e não o bloco de RAM da `flash`.
+    """
     fields = {"size": size, "halt": halt, "fetched": fetched}
     signals = backends.template("direct_signals").format(**fields)
-    return Block(
-        signals.rstrip().split("\n"),
-        backends.template("direct_body").format(**fields),
-    )
+    body = backends.template("direct_body").format(**fields)
+    if style is not None:
+        body = lut.swap(
+            body,
+            "direct_store_inst",
+            "lut_direct_store",
+            style=style,
+            size=size,
+            fetched=fetched,
+        )
+    return Block(signals.rstrip().split("\n"), body)
 
 
-def first_of_several() -> Block:
+def first_of_several(spec: TopSpec, part: Part) -> Block:
     """Escreve a primeira de várias memórias, dentro do núcleo.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    part : Part
+        A memória, que fica em lógica com `storage: lut`.
 
     Returns
     -------
@@ -113,7 +142,8 @@ def first_of_several() -> Block:
         `em0_halt`.
     """
     size = "DIRECT_MEMORY_SIZE_BYTES"
-    found = _instructions(size, "em0_halt", "direct_data")
+    style = lut.ram_style(spec.has_mlab) if part.storage == "lut" else None
+    found = _instructions(size, "em0_halt", "direct_data", style)
     signals = [
         *found.signals,
         "\tsignal boot_q, direct_data : std_logic_vector(31 downto 0);",
@@ -164,14 +194,60 @@ def blocks(spec: TopSpec) -> Block:
         RAM nele; vazio com tudo no barramento.
     """
     found: list[Block] = []
+    style = lut.ram_style(spec.has_mlab)
     if has_core_rom(spec):
         found.append(
-            _instructions("FLASH_STORAGE_BYTES", "flash_halt", "rom_data")
+            _instructions(
+                "FLASH_STORAGE_BYTES",
+                "flash_halt",
+                "rom_data",
+                style if _in_logic(spec, "rom") else None,
+            )
         )
     if "ram" not in external(spec):
         signals = backends.template("core_ram_signals").rstrip().split("\n")
-        found.append(Block(signals, backends.template("core_ram_body")))
+        body = backends.template("core_ram_body")
+        if _in_logic(spec, "ram"):
+            body = lut.swap(
+                body, "core_ram_inst", "lut_core_ram_store", style=style
+            )
+        found.append(Block(signals, body))
     return Block(
         [line for block in found for line in block.signals],
         "\n".join(block.body for block in found),
     )
+
+
+def boot_lines(spec: TopSpec, fetched: str) -> list[str]:
+    """Escreve a instância da BOOT_MEMORY.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    fetched : str
+        O sinal que recebe o dado lido pela busca.
+
+    Returns
+    -------
+    list of str
+        O bloco do FPGA lido pela busca de instrução, ou, com
+        `storage: lut` na BOOT_MEMORY, a ROM em lógica com o mesmo
+        conteúdo.
+    """
+    regions: list[dict[str, Any]] = spec.platform["regions"]
+    if regions[0].get("storage") == "lut":
+        text = backends.template("lut_boot_store").format(fetched=fetched)
+        return [*text.rstrip().split("\n"), ""]
+    return [
+        "\t-- Boot memory: bloco do FPGA lido pela busca de instrução.",
+        "\tboot_inst : entity work.boot_memory",
+        "\t\tgeneric map (size_bytes => BOOT_MEMORY_SIZE_BYTES)",
+        "\t\tport map (",
+        "\t\t\ti_address => if_addr(log2_exact(BOOT_MEMORY_SIZE_BYTES) - 3 "
+        "downto 0), i_clk => clk_fetch,",
+        "\t\t\ti_rden => if_rden, i_wren => '0', "
+        f"i_data => (others => '0'), o_q => {fetched}",
+        "\t\t);",
+        "",
+    ]
