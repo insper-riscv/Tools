@@ -201,7 +201,9 @@ def _device_memories(inputs: BoardInputs) -> list[str]:
     return out + part_devices(inputs.platform)
 
 
-def _mem_mhz(inputs: BoardInputs, requested: Fraction) -> Fraction:
+def _mem_mhz(
+    inputs: BoardInputs, requested: Fraction, devices: list[str]
+) -> Fraction:
     """Limita o relógio do controlador pelo teto dos chips usados.
 
     Parameters
@@ -210,6 +212,8 @@ def _mem_mhz(inputs: BoardInputs, requested: Fraction) -> Fraction:
         Os dados da placa.
     requested : Fraction
         O `clocks.mem.mhz` da plataforma.
+    devices : list of str
+        Os tipos de dispositivo usados; só os chips deles limitam.
 
     Returns
     -------
@@ -222,6 +226,8 @@ def _mem_mhz(inputs: BoardInputs, requested: Fraction) -> Fraction:
         Se o pedido passa do teto de um chip (regra V7).
     """
     for name, chip in inputs.chips.items():
+        if chip.get("kind") not in devices:
+            continue
         limit = chip.get("max_mhz")
         if limit is not None and requested > _fraction(limit, name):
             raise InputError(
@@ -296,7 +302,9 @@ def _mem_roles(
     devices = _device_memories(inputs)
     if not devices:
         return []
-    mem = _mem_mhz(inputs, _fraction(wanted["mem"]["mhz"], "clocks.mem"))
+    mem = _mem_mhz(
+        inputs, _fraction(wanted["mem"]["mhz"], "clocks.mem"), devices
+    )
     roles = [ClockRole("mem", mem, 0)]
     if "sdram" in devices:
         _check_cas_latency(inputs, mem, wanted["mem"].get("cas_latency"))

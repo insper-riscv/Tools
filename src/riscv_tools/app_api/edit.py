@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import memory_map
-from riscv_tools.app_api import migration, project_files, yaml_doc
+from riscv_tools.app_api import memories, migration, project_files, yaml_doc
 from riscv_tools.app_api.auto_base import AUTO, free_base
 from riscv_tools.app_api.bank_choice import has_banks, place_banks
 from riscv_tools.app_api.derive import Derivation, derive
@@ -89,6 +89,7 @@ def _resolved(platform: Path) -> dict[str, Any]:
         "profile": loaded.get("profile"),
         "regions": regions,
         "peripherals": peripherals,
+        **memories.memory_map(loaded),
     }
 
 

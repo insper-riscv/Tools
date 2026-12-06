@@ -79,6 +79,9 @@ FOLDER = "src/cyclone-v/x"
 FILE = f"{FOLDER}/platform.yaml"
 
 
+_BUS = {"on_bus": True}
+
+
 def _project(tmp_path: Path) -> Path:
     """Monta um espaço de trabalho com uma plataforma criada."""
     root = workspace_of(tmp_path)
@@ -239,6 +242,26 @@ def test_the_host_words_follow_the_last_data_memory(tmp_path: Path) -> None:
     data = yaml.safe_load((root / FILE).read_text())
     check_equal(data["reserved"]["tohost"]["base"], 0x4001FFE8)
     check_in("mem", data["clocks"])
+
+
+@pytest.mark.usefixtures("passing")
+def test_the_host_words_follow_the_highest_data_memory(
+    tmp_path: Path,
+) -> None:
+    """Com as bases soltas, as palavras seguem a de maior endereço."""
+    root = _project(tmp_path)
+    low = {"type": "emulated", "base": "0x40000000", "size": "64K"}
+    high = {"type": "sdram", "base": "0x44000000", "size": "64K"}
+    _apply(
+        root,
+        _set("memory.instructions.0.on_bus", True),
+        _set("memory.data", [high | _BUS, low | _BUS]),
+    )
+    data = yaml.safe_load((root / FILE).read_text())
+    check_equal(data["reserved"]["tohost"]["base"], 0x4400FFE8)
+    shown = edit.show(root, FILE).data
+    roles = shown["resolved"]["data_roles"]
+    check_equal(roles["host_words_and_stack"], 0)
 
 
 @pytest.mark.usefixtures("passing")
@@ -451,6 +474,8 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_equal(support["boot"], {"storage": ["block"]})
     check_equal(support["logic"], None)
     check_equal(data["limits"]["onchip_first_with_bus"], True)
+    check_equal(data["limits"]["data_free_base"], True)
+    check_equal(data["limits"]["data_holes"], True)
 
 
 def test_describe_offers_the_memory_in_logic_with_both_components(

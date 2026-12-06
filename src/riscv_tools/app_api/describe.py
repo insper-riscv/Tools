@@ -415,6 +415,10 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                 # A primeira memória de instruções pode ficar dentro do
                 # núcleo com as seguintes no barramento.
                 "onchip_first_with_bus": True,
+                # Cada memória de dados tem a base livre, em qualquer
+                # ordem, com buracos (leem zero).
+                "data_free_base": True,
+                "data_holes": True,
             },
             "boards": boards,
             "profiles": _profiles(workspace),

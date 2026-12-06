@@ -54,9 +54,10 @@ The first instruction memory starts where the boot memory ends (with
 the A and B banks also at the next flash sector), and a `base` that
 leaves a hole there is refused. Both sides take several memories, within
 the limits that `riscv_tools.memory_map.segments` states. The
-instruction memories may sit anywhere above without overlapping, and the
-data memories are contiguous, the first giving its `base`; a `base` left
-out follows the segment before.
+instruction memories may sit anywhere above without overlapping, and so
+may the data memories, which sit above all of them; a `base` left out
+follows the segment before, and what lies between two memories is a hole
+that reads zero.
 
 The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
 `RAM`), the section `memory` of the four choices (`rom`, `ram`,
@@ -486,13 +487,18 @@ def normalize_layout(data: dict[str, Any]) -> None:
     boot = _boot(block["boot"])
     flash = cast("dict[str, Any]", data.get("flash") or {})
     boot_end = evaluate(boot["base"]) + evaluate(boot["size"])
+    banked = bool(flash.get("banks"))
+    code = read_segments(
+        block["instructions"], "instructions", boot_end, banked
+    )
+    inst = envelope(code, "instructions")
+    code_end = evaluate(inst["base"]) + evaluate(inst["size"])
     sides = {
-        side: read_segments(
-            block[side], side, boot_end, bool(flash.get("banks"))
-        )
-        for side, _, _ in _SIDES
+        "instructions": code,
+        "data": read_segments(
+            block["data"], "data", boot_end, banked, code_end
+        ),
     }
-    inst = envelope(sides["instructions"], "instructions")
     ram = envelope(sides["data"], "data")
     data["regions"] = [
         boot,

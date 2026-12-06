@@ -14,7 +14,7 @@ from typing import Any
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.core import Mismatch, platform_dict
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.parts import data_parts, parts
+from riscv_tools.memory_map.parts import data_parts, host_part, parts
 
 # O decodificador conta a primeira base em KiB.
 _KIB = 1024
@@ -52,16 +52,18 @@ def _decoder_details(
 
 
 def _host_words(platform: dict[str, Any]) -> list[str]:
-    """List the host words that sit in a RAM before the last memory."""
-    listed = data_parts(platform)
-    first, last = listed[0], listed[-1]
+    """List the host words that sit outside the highest data memory."""
+    top = host_part(platform)
+    if top is None:
+        return []
     reserved = platform_dict(platform, "reserved")
     return [
-        f"reserved.{word} is not in the last data memory, which starts at "
-        f"{last.base:#x} and holds the host words and the stack"
+        f"reserved.{word} is not in the last data memory, the one of the "
+        f"highest address, which starts at {top.base:#x} and holds the "
+        "host words and the stack"
         for word in _HOST_WORDS
         if word in reserved
-        and first.base <= evaluate(reserved[word]["base"]) < last.base
+        and not top.base <= evaluate(reserved[word]["base"]) < top.end
     ]
 
 
