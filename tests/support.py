@@ -543,3 +543,29 @@ MEMORY_TEXT = (
     "  data:\n"
     "    - type: onchip\n      base: 0x40000000\n      size: 64K\n"
 )
+
+
+def ghdl_syntax_errors(source: Path) -> list[str]:
+    """Give the syntax errors GHDL finds in one VHDL file.
+
+    The packages and entities of the project are not in the work
+    library, so only the errors that are not about missing units count.
+    The test is skipped when GHDL is not installed.
+    """
+    ghdl = shutil.which("ghdl")
+    if ghdl is None:
+        pytest.skip("ghdl not installed")
+    done = subprocess.run(
+        [ghdl, "-s", "--std=08", str(source)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return [
+        line
+        for line in (done.stdout + done.stderr).splitlines()
+        if "error" in line
+        and "not found in library" not in line
+        and "no unit" not in line
+        and "was not analysed" not in line
+    ]

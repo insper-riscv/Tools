@@ -315,7 +315,7 @@ _MEMORIES = """\
 
 _RESET = """\
 \t-- O reset assenta na hora e sai dois ciclos depois, no relógio do núcleo.
-\tp_reset : process (i_clk_core, i_rst) is
+\tproc_reset : process (i_clk_core, i_rst) is
 \tbegin
 
 \t\tif i_rst = '1' then

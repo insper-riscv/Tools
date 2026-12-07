@@ -1,12 +1,16 @@
 """Tests for board_generate and the generators it composes."""
 
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 from multifpga_support import BOARD_NAMES, generated
-from support import check, check_equal, check_in, check_not_in
+from support import (
+    check,
+    check_equal,
+    check_in,
+    check_not_in,
+    ghdl_syntax_errors,
+)
 
 from riscv_tools.board_generate import write_project
 
@@ -234,29 +238,10 @@ def test_the_chip_package_of_the_nor_has_its_size() -> None:
 
 def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
     """GHDL accepts the syntax of every generated top."""
-    ghdl = shutil.which("ghdl")
-    if ghdl is None:
-        pytest.skip("ghdl not installed")
     for name in BOARD_NAMES:
         source = tmp_path / f"{name}_top.vhd"
         source.write_text(_top(name))
-        done = subprocess.run(
-            [ghdl, "-s", "--std=08", str(source)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        # Os pacotes e as entidades do projeto não estão no espaço de
-        # trabalho: só os erros de sintaxe contam.
-        errors = [
-            line
-            for line in (done.stdout + done.stderr).splitlines()
-            if "error" in line
-            and "not found in library" not in line
-            and "no unit" not in line
-            and "was not analysed" not in line
-        ]
-        check_equal(errors, [], name)
+        check_equal(ghdl_syntax_errors(source), [], name)
 
 
 @pytest.mark.parametrize("board", CYCLONE_V)
