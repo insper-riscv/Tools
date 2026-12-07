@@ -39,8 +39,8 @@ class Clock:
 
 
 @dataclass(frozen=True)
-class PeripheralDefault:
-    """A peripheral a project can ask for by name.
+class _PeripheralNeeds:
+    """The block of a peripheral and the board roles it needs.
 
     Parameters
     ----------
@@ -54,6 +54,24 @@ class PeripheralDefault:
         The role of `buses` it needs; empty for none.
     copy : int
         Which copy of the role of `buses`, from 0.
+    """
+
+    key: str
+    block: dict[str, Any]
+    io: str = ""
+    bus: str = ""
+    copy: int = 0
+
+
+@dataclass(frozen=True)
+class PeripheralDefault(_PeripheralNeeds):
+    """A peripheral a project can ask for by name.
+
+    Besides the fields of `_PeripheralNeeds` (key, block, io, bus and
+    copy), it holds the following.
+
+    Parameters
+    ----------
     output : str
         The kind of video output it needs; empty for none.
     parameter : str
@@ -64,18 +82,13 @@ class PeripheralDefault:
         a block without pins.
     """
 
-    key: str
-    block: dict[str, Any]
-    io: str = ""
-    bus: str = ""
-    copy: int = 0
     output: str = ""
     parameter: str = ""
     width: int = 0
 
 
 @dataclass(frozen=True)
-class MemoryMap:
+class _Placement:
     """Where the memories of a new project start.
 
     Parameters
@@ -86,6 +99,23 @@ class MemoryMap:
         First address of the FLASH, where the program starts.
     ram_base : int
         First address of the RAM.
+    """
+
+    boot_base: int
+    boot_bytes: int
+    rom_base: int
+    ram_base: int
+
+
+@dataclass(frozen=True)
+class MemoryMap(_Placement):
+    """Where the memories of a new project start and how the FLASH acts.
+
+    Besides the fields of `_Placement` (the BOOT_MEMORY, the FLASH and
+    the RAM), it holds the following.
+
+    Parameters
+    ----------
     first_latency, next_latency : int
         Cycles of an emulated FLASH; 0 without one.
     sector_bytes : int
@@ -94,10 +124,6 @@ class MemoryMap:
         Address of the wait routine of the loader.
     """
 
-    boot_base: int
-    boot_bytes: int
-    rom_base: int
-    ram_base: int
     first_latency: int
     next_latency: int
     sector_bytes: int
@@ -127,8 +153,8 @@ class BoardDefaults:
 
 
 @dataclass(frozen=True)
-class Target:
-    """What the projects of a target share.
+class _CoreChoice:
+    """The core a target gives a project.
 
     Parameters
     ----------
@@ -142,23 +168,6 @@ class Target:
         The extensions every project gets.
     icache_bits, dcache_bits : int
         Size of each cache.
-    clocks : dict of {str: Clock}
-        The clocks by role.
-    memory : MemoryMap
-        Where the memories start.
-    console : str
-        The console of the platform.
-    mtime_hz : int
-        Frequency of the `mtime` of the CLINT.
-    clock_hz : int
-        Frequency of the clock of the interrupts, when the target has
-        no clocks of its own; 0 takes the one of `clocks`.
-    plic_priority_bits : int
-        Width of the priority of the PLIC.
-    video : dict of {str: Any}
-        The `io.video` of a project with video.
-    peripherals : dict of {str: PeripheralDefault}
-        The peripherals by the name `--peripherals` takes.
     """
 
     xlen: int
@@ -167,6 +176,33 @@ class Target:
     hints: tuple[str, ...]
     icache_bits: int
     dcache_bits: int
+
+
+@dataclass(frozen=True)
+class _Surroundings(_CoreChoice):
+    """The core of a target and what surrounds it.
+
+    Besides the fields of `_CoreChoice` (width, base, extensions and
+    caches), it holds the following.
+
+    Parameters
+    ----------
+    clocks : dict of {str: Clock}
+        The clocks by role.
+    memory : MemoryMap
+        Where the memories start.
+    console : str
+        The console of the platform.
+    mtime_hz : int
+        Frequency of the `mtime` of the CLINT.
+    plic_priority_bits : int
+        Width of the priority of the PLIC.
+    video : dict of {str: Any}
+        The `io.video` of a project with video.
+    peripherals : dict of {str: PeripheralDefault}
+        The peripherals by the name `--peripherals` takes.
+    """
+
     clocks: dict[str, Clock]
     memory: MemoryMap
     console: str
@@ -174,6 +210,24 @@ class Target:
     plic_priority_bits: int
     video: dict[str, Any]
     peripherals: dict[str, PeripheralDefault]
+
+
+@dataclass(frozen=True)
+class Target(_Surroundings):
+    """What the projects of a target share.
+
+    Besides the fields of `_CoreChoice` and `_Surroundings`, it holds
+    the following.
+
+    Parameters
+    ----------
+    clock_hz : int
+        Frequency of the clock of the interrupts, when the target has
+        no clocks of its own; 0 takes the one of `clocks`.
+    memories : BoardDefaults or None
+        The memories a project of a board starts with.
+    """
+
     clock_hz: int = 0
     memories: BoardDefaults | None = None
 
