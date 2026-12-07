@@ -49,6 +49,8 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `memory_map`         | Confere que todas as cópias escritas à mão do mapa de memória concordam com o YAML da plataforma | [docs/pt-br/modules/memory_map.md](docs/pt-br/modules/memory_map.md) |
 | `path_check`         | Falha quando um caminho de arquivo listado na configuração do projeto não existe (antes e depois de mover arquivos) | [docs/pt-br/modules/path_check.md](docs/pt-br/modules/path_check.md) |
 | `tree_check`         | Falha quando a árvore de um repositório sai do layout que todos compartilham: arquivos padrão, pares de idioma, `.vhd` em `src/`, Common-Components em `src/common`, nomes de pasta, o manifesto `provides` e a cobertura de testes e provas | [docs/pt-br/modules/tree_check.md](docs/pt-br/modules/tree_check.md) |
+| `guides`              | Confere o repositório contra os guias de contribuição da organização (`riscv-tools check-guides`): Python, VHDL, C e C++, Rust, Bash, Dockerfile, Markdown e Dart, com a configuração do `.github` | [docs/pt-br/modules/guides.md](docs/pt-br/modules/guides.md) |
+| `markdown_style`     | Confere os `.md` contra as regras do guia de Markdown que uma máquina confere: travessão, dois-pontos, seções numeradas, seletor, rodapé, cercas e pares espelhados | [docs/pt-br/modules/markdown_style.md](docs/pt-br/modules/markdown_style.md) |
 | `sources`            | Emite a lista ordenada dos arquivos de um alvo, lida dos manifestos `provides` dos repositórios | [docs/pt-br/modules/sources.md](docs/pt-br/modules/sources.md) |
 | `asic`               | Escreve o topo, o `.sdc` e a lista de macros do alvo ASIC e confere a netlist do Yosys | [docs/pt-br/modules/asic.md](docs/pt-br/modules/asic.md) |
 | `ipxact` | Gera e confere as descrições IP-XACT (IEEE 1685-2022) dos blocos VHDL: extrai portas e generics com o GHDL, escreve o `ipxact:component` e valida contra o esquema da Accellera e as regras semânticas do padrão | [docs/pt-br/modules/ipxact.md](docs/pt-br/modules/ipxact.md) |
@@ -96,7 +98,6 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 
 ```bash
 uv sync
-uv run riscv-tools --version
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif --only test-a,test-b
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit asm
@@ -111,9 +112,7 @@ uv run riscv-tools --config /path/to/project/config.yaml sim
 uv run riscv-tools --config /path/to/project/config.yaml sim --only test-a,test-b
 ```
 
-`riscv-tools --version` (ou `-V`) imprime a versão instalada e não exige subcomando nem `--config`.
-
-Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` e `board generate|scan|select|lock|doctor`).
+Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` e `board generate|scan|select|lock|doctor`).
 
 ```bash
 # vhdl-sort não precisa de --config; é só análise do conteúdo dos arquivos,

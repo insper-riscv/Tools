@@ -5,6 +5,7 @@ from typing import Any
 from riscv_tools.cli.boot_size_cmd import cmd_check_boot_size
 from riscv_tools.cli.config_pkg_cmd import cmd_generate_config_pkg
 from riscv_tools.cli.flash_image_cmd import cmd_flash_image
+from riscv_tools.cli.guides_cmd import cmd_check_guides
 from riscv_tools.cli.parser_util import add_command
 from riscv_tools.cli.sources_cmd import cmd_sources
 from riscv_tools.cli.tools_cmd import (
@@ -246,6 +247,38 @@ def add_tool_commands(sub: Any) -> None:
         action="store_true",
         help="Apply every rule of vsg.yaml (default: the rules the CI "
         "gate demands)",
+    )
+
+    p = add_command(
+        sub,
+        cmd_check_guides,
+        "check-guides",
+        description="Check the repository against the contribution guides "
+        "of the organization (Python, VHDL, C and C++, Rust, Bash, "
+        "Dockerfile, Markdown, Dart)",
+    )
+    p.add_argument(
+        "--lang",
+        default=None,
+        help="Languages to check, separated by commas (default: the ones "
+        "the repository has)",
+    )
+    p.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Report for a person or for the CI",
+    )
+    p.add_argument(
+        "--fix",
+        action="store_true",
+        help="Apply the formatters, then check again",
+    )
+    p.add_argument(
+        "--list",
+        action="store_true",
+        help="List the languages found and the tools of each, and the "
+        "ones the image lacks, without running any",
     )
 
     p = add_command(

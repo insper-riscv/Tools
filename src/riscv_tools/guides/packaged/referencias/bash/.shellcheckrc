@@ -1,0 +1,2 @@
+# Configuração de referência do ShellCheck (guia de Bash, seção 5): todo script é Bash.
+shell=bash

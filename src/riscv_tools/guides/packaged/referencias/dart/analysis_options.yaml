@@ -1,0 +1,12 @@
+# Configuração de referência do analisador do Dart sem Flutter (guia de Dart, seção 6).
+# O repositório a copia como `analysis_options.yaml`.
+include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+
+formatter:
+  page_width: 80

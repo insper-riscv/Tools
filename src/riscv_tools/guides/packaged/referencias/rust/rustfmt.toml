@@ -1,0 +1,3 @@
+# Configuração de referência do rustfmt (guia de Rust, seção 2): o padrão da comunidade, sem opções que o alterem.
+# A largura (100) e a indentação (4 espaços) são os padrões do rustfmt.
+edition = "2024"

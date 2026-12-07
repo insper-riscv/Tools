@@ -1,0 +1,65 @@
+# Configuração de referência do Ruff da organização (guia de Python, seções 2, 3 e 5).
+# Cada repositório a usa com `ruff check --config <este arquivo>`, e só acrescenta
+# ao `pyproject.toml` o que é dele (caminhos, `per-file-ignores`).
+target-version = "py314"
+line-length = 79
+
+[lint]
+select = [
+    # Núcleo
+    "E",    # erros do pycodestyle
+    "W",    # avisos do pycodestyle
+    "F",    # pyflakes
+
+    # Segurança
+    "S",    # flake8-bandit
+    "BLE",  # flake8-blind-except
+
+    # Ordem dos imports e aspas
+    "I",    # isort
+    "Q",    # flake8-quotes
+    "D",    # pydocstyle
+
+    # Padrões e modernização
+    "UP",   # pyupgrade
+    "N",    # pep8-naming
+    "PTH",  # flake8-use-pathlib
+    "TID",  # flake8-tidy-imports (só imports absolutos)
+
+    # Qualidade e simplificação
+    "B",    # flake8-bugbear
+    "G",    # flake8-logging-format
+    "PERF", # perflint
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "RET",  # flake8-return
+    "PL",   # pylint
+    "RUF",  # regras próprias do Ruff
+
+    # Código sem uso
+    "ERA",  # eradicate
+    "ARG",  # argumentos sem uso
+]
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[lint.pycodestyle]
+max-line-length = 79
+max-doc-length = 72
+
+[lint.pydocstyle]
+convention = "numpy"
+
+[lint.pylint]
+max-args = 5
+max-statements = 50
+max-returns = 6
+max-branches = 12
+max-locals = 15
+max-public-methods = 10
+
+[format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-line-length = 72
