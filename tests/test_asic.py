@@ -1,6 +1,7 @@
 """Tests for the ASIC target: top, files, netlist reading and check."""
 
 import json
+import re
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -9,7 +10,13 @@ from typing import Any, cast
 import pytest
 import yaml
 from new_project_support import workspace_of, write
-from support import check, check_equal, check_in, check_not_in
+from support import (
+    check,
+    check_equal,
+    check_in,
+    check_not_in,
+    ghdl_syntax_errors,
+)
 
 from riscv_tools import cli, memory_map
 from riscv_tools.asic import check as check_module
@@ -457,3 +464,20 @@ def test_a_misaligned_flash_shifts_the_word_address(
     text = render_asic_top(moved)
     check_in("- to_unsigned(32768 mod (FLASH_STORAGE_BYTES / 4), ", text)
     check_not_in("to_unsigned(32768", render_asic_top(top))
+
+
+def test_every_process_closes_with_its_own_label(tmp_path: Path) -> None:
+    """Each `end process X;` closes a process opened with label X."""
+    text = render_asic_top(_design(tmp_path).top)
+    opened = re.findall(r"^\s*(\w+)\s*:\s*process\b", text, re.MULTILINE)
+    closed = re.findall(r"^\s*end\s+process\s+(\w+)\s*;", text, re.MULTILINE)
+    check(len(opened) > 0, "the top has no labelled process")
+    check_equal(opened, closed)
+    check_in("proc_reset : process", text)
+
+
+def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
+    """GHDL accepts the syntax of the generated ASIC top."""
+    source = tmp_path / "asic_top.vhd"
+    source.write_text(render_asic_top(_design(tmp_path).top))
+    check_equal(ghdl_syntax_errors(source), [])
