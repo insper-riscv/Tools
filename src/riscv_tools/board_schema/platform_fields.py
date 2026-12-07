@@ -9,9 +9,10 @@ the new ones, with the same checks of type as the other catalog files.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from riscv_tools.board_schema.board import GENERAL_ROLES, role_section
+from riscv_tools.board_schema.delegate import Delegate
 from riscv_tools.board_schema.fields import Section, raise_if
 from riscv_tools.board_schema.platform_video import (
     PlatformVideo,
@@ -105,25 +106,56 @@ class IoNeed:
 
 
 @dataclass(frozen=True)
+class PlatformTargets:
+    """The boards a platform is built on.
+
+    Parameters
+    ----------
+    board : str
+        `auto` or a board name.
+    boards : tuple of str
+        The boards the platform is built on.
+    """
+
+    board: str
+    boards: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PlatformConsoleIo:
+    """The console and the inputs and outputs of a platform.
+
+    Parameters
+    ----------
+    console : str
+        `jtag` or `pinos`.
+    io : dict of str to IoNeed
+        The roles of inputs and outputs.
+    """
+
+    console: str
+    io: dict[str, IoNeed]
+
+
+@dataclass(frozen=True)
 class PlatformBoardFields:
     """The board fields of a platform.
+
+    Every field of `targets` and `wiring` is also a read-only attribute
+    (`fields.board` reads `fields.targets.board`).
 
     Parameters
     ----------
     name : str
         The platform name.
-    board : str
-        `auto` or a board name.
-    boards : tuple of str
-        The boards the platform is built on.
+    targets : PlatformTargets
+        The `board` and the `boards` of the platform.
     memories : dict of str to MemoryUse
         The external memories, keyed `rom` and `ram`.
     clocks : dict of str to Clock
         The clocks, keyed `core`, `fetch` and `mem`.
-    console : str
-        `jtag` or `pinos`.
-    io : dict of str to IoNeed
-        The roles of inputs and outputs.
+    wiring : PlatformConsoleIo
+        The console and the roles of inputs and outputs.
     top : tuple of str
         The components whose closure holds the `needs`.
     video : PlatformVideo or None
@@ -132,14 +164,17 @@ class PlatformBoardFields:
     """
 
     name: str
-    board: str
-    boards: tuple[str, ...]
+    targets: PlatformTargets
     memories: dict[str, MemoryUse]
     clocks: dict[str, Clock]
-    console: str
-    io: dict[str, IoNeed]
+    wiring: PlatformConsoleIo
     top: tuple[str, ...]
     video: PlatformVideo | None = None
+
+    board: ClassVar[Delegate[str]] = Delegate("targets")
+    boards: ClassVar[Delegate[tuple[str, ...]]] = Delegate("targets")
+    console: ClassVar[Delegate[str]] = Delegate("wiring")
+    io: ClassVar[Delegate[dict[str, IoNeed]]] = Delegate("wiring")
 
     def candidates(self) -> tuple[str, ...]:
         """List the boards the platform has to be checked against.
@@ -500,12 +535,10 @@ def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
     raise_if(problems)
     return PlatformBoardFields(
         name,
-        board,
-        tuple(boards),
+        PlatformTargets(board, tuple(boards)),
         memories,
         clocks,
-        console,
-        roles,
+        PlatformConsoleIo(console, roles),
         needed,
         video,
     )

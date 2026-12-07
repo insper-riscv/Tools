@@ -1,7 +1,7 @@
 """What the rules compare: the platform, one board and its catalog."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 from riscv_tools.board_schema import (
     Board,
@@ -11,6 +11,7 @@ from riscv_tools.board_schema import (
     PlatformBoardFields,
     VideoMode,
 )
+from riscv_tools.board_schema.delegate import Delegate
 from riscv_tools.board_schema.platform_fields import MemoryUse
 from riscv_tools.fit_estimate.table import CalibrationTable
 from riscv_tools.memory_map.core import platform_list
@@ -58,8 +59,42 @@ class Region:
 
 
 @dataclass(frozen=True)
+class BoardCatalog:
+    """What the catalog says about the board the platform is checked on.
+
+    Parameters
+    ----------
+    family : Family
+        The family of the board.
+    chips : dict of str to Chip
+        The chips the board carries, keyed by name.
+    pins : list of Pin or None
+        The signals of the board; None when the file was not read.
+    calibrated : bool
+        Whether the calibration file of the family exists.
+    table : CalibrationTable or None
+        The calibration table of the family; None without the file.
+    video_modes : dict of str to VideoMode
+        The catalog of video modes, read when the platform asks for
+        video.
+    """
+
+    family: Family
+    chips: dict[str, Chip]
+    pins: list[Pin] | None = None
+    calibrated: bool = False
+    table: CalibrationTable | None = None
+    video_modes: dict[str, VideoMode] = field(
+        default_factory=dict[str, VideoMode]
+    )
+
+
+@dataclass(frozen=True)
 class Context:
     """A platform against one board.
+
+    Every field of `catalog` is also a read-only attribute of the
+    context (`ctx.family` reads `ctx.catalog.family`).
 
     Parameters
     ----------
@@ -69,41 +104,31 @@ class Context:
         The board fields of the platform.
     board : Board
         The board.
-    family : Family
-        The family of the board.
-    chips : dict of str to Chip
-        The chips the board carries, keyed by name.
+    catalog : BoardCatalog
+        The family, the chips, the pins, the calibration and the video
+        modes of the board.
     needs : tuple of str
         The board resource types the closure of the top needs.
-    pins : list of Pin or None
-        The signals of the board; None when the file was not read.
-    calibrated : bool
-        Whether the calibration file of the family exists.
     accept_inferred_pins : bool
         Whether a pin that is only inferred may be used.
     regions : list of Region
         The regions behind the external memories.
-    table : CalibrationTable or None
-        The calibration table of the family; None without the file.
-    video_modes : dict of str to VideoMode
-        The catalog of video modes, read when the platform asks for
-        video.
     """
 
     platform: dict[str, Any]
     fields: PlatformBoardFields
     board: Board
-    family: Family
-    chips: dict[str, Chip]
+    catalog: BoardCatalog
     needs: tuple[str, ...] = ()
-    pins: list[Pin] | None = None
-    calibrated: bool = False
     accept_inferred_pins: bool = False
     regions: list[Region] = field(default_factory=list[Region])
-    table: CalibrationTable | None = None
-    video_modes: dict[str, VideoMode] = field(
-        default_factory=dict[str, VideoMode]
-    )
+
+    family: ClassVar[Delegate[Family]] = Delegate("catalog")
+    chips: ClassVar[Delegate[dict[str, Chip]]] = Delegate("catalog")
+    pins: ClassVar[Delegate[list[Pin] | None]] = Delegate("catalog")
+    calibrated: ClassVar[Delegate[bool]] = Delegate("catalog")
+    table: ClassVar[Delegate[CalibrationTable | None]] = Delegate("catalog")
+    video_modes: ClassVar[Delegate[dict[str, VideoMode]]] = Delegate("catalog")
 
     def used_devices(self) -> dict[str, MemoryUse]:
         """List the memories the platform realizes with a device.

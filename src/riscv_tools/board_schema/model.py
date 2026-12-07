@@ -1,6 +1,9 @@
 """The typed records the board catalog files are read into."""
 
 from dataclasses import dataclass, field
+from typing import ClassVar
+
+from riscv_tools.board_schema.delegate import Delegate
 
 
 @dataclass(frozen=True)
@@ -26,8 +29,8 @@ class PllSpec:
 
 
 @dataclass(frozen=True)
-class Family:
-    """What holds for every device of a family.
+class FamilyNames:
+    """The names of a device family.
 
     Parameters
     ----------
@@ -37,23 +40,42 @@ class Family:
         The family as Quartus writes it (`Cyclone V`).
     logic_unit : str
         `alm` or `le`.
-    pll : PllSpec
-        The PLL of the family.
-    block_ram_kind : str
+    """
+
+    family: str
+    quartus_family: str
+    logic_unit: str
+
+
+@dataclass(frozen=True)
+class BlockRam:
+    """The memory blocks of a device family.
+
+    Parameters
+    ----------
+    kind : str
         The kind of the memory block (`m10k`).
-    block_ram_bits : int
+    bits : int
         The bits of one memory block.
     memory_ip : str
         The IP that infers the memories.
+    """
+
+    kind: str
+    bits: int
+    memory_ip: str
+
+
+@dataclass(frozen=True)
+class FamilyFeatures:
+    """What a device family has or accepts.
+
+    Parameters
+    ----------
     virtual_jtag : bool
         Whether the family has the Virtual JTAG node.
     onchip_flash : str or None
         The IP of the internal FLASH, None when the family has none.
-    fmax_by_grade : dict of str to float or None
-        The core frequency measured for each speed grade, in MHz; None
-        for a grade that was not measured.
-    calibration : str or None
-        The calibration file, relative to the catalog of boards.
     slew_rate : bool
         Whether the family accepts the `SLEW_RATE` option on the
         3.3 V LVTTL pins (the MAX 10 fitter refuses it).
@@ -63,31 +85,61 @@ class Family:
         have an initial content).
     """
 
-    family: str
-    quartus_family: str
-    logic_unit: str
-    pll: PllSpec
-    block_ram_kind: str
-    block_ram_bits: int
-    memory_ip: str
     virtual_jtag: bool
     onchip_flash: str | None
-    fmax_by_grade: dict[str, float | None]
-    calibration: str | None
     slew_rate: bool = True
     qsf: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
-class Chip:
-    """A memory chip of the catalog, with its `extends` resolved.
+class Family:
+    """What holds for every device of a family.
+
+    Every field of the groups is also a read-only attribute of the
+    family (`family.logic_unit` reads `family.names.logic_unit`).
 
     Parameters
     ----------
-    chip : str
-        The name.
-    kind : str
-        `sdram`, `sram` or `nor`.
+    names : FamilyNames
+        The identifier, the Quartus name and the logic unit.
+    pll : PllSpec
+        The PLL of the family.
+    ram : BlockRam
+        The memory blocks.
+    features : FamilyFeatures
+        What the family has or accepts.
+    fmax_by_grade : dict of str to float or None
+        The core frequency measured for each speed grade, in MHz; None
+        for a grade that was not measured.
+    calibration : str or None
+        The calibration file, relative to the catalog of boards.
+    """
+
+    names: FamilyNames
+    pll: PllSpec
+    ram: BlockRam
+    features: FamilyFeatures
+    fmax_by_grade: dict[str, float | None]
+    calibration: str | None
+
+    family: ClassVar[Delegate[str]] = Delegate("names")
+    quartus_family: ClassVar[Delegate[str]] = Delegate("names")
+    logic_unit: ClassVar[Delegate[str]] = Delegate("names")
+    block_ram_kind: ClassVar[Delegate[str]] = Delegate("ram", "kind")
+    block_ram_bits: ClassVar[Delegate[int]] = Delegate("ram", "bits")
+    memory_ip: ClassVar[Delegate[str]] = Delegate("ram")
+    virtual_jtag: ClassVar[Delegate[bool]] = Delegate("features")
+    onchip_flash: ClassVar[Delegate[str | None]] = Delegate("features")
+    slew_rate: ClassVar[Delegate[bool]] = Delegate("features")
+    qsf: ClassVar[Delegate[tuple[str, ...]]] = Delegate("features")
+
+
+@dataclass(frozen=True)
+class ChipShape:
+    """The size and the organization of a memory chip.
+
+    Parameters
+    ----------
     words : int
         The words of the chip.
     width : int
@@ -95,6 +147,19 @@ class Chip:
     organization : dict of str to int
         Every field of the organization (banks and the address bits of
         the SDRAM included).
+    """
+
+    words: int
+    width: int
+    organization: dict[str, int]
+
+
+@dataclass(frozen=True)
+class ChipTiming:
+    """The timings and limits of a memory chip.
+
+    Parameters
+    ----------
     timing : dict of str to float
         The timings, with the names of the datasheet.
     io_timing : dict of str to float
@@ -106,27 +171,71 @@ class Chip:
     tck_cl2_ps : int or None
         The shortest clock period of the SDRAM at CAS latency 2; None
         when the catalog does not state it.
+    """
+
+    timing: dict[str, float]
+    io_timing: dict[str, float]
+    max_mhz: float | None
+    cas_latency: int | None
+    tck_cl2_ps: int | None = None
+
+
+@dataclass(frozen=True)
+class ChipSectors:
+    """The erase sectors of a NOR chip.
+
+    Parameters
+    ----------
     sector_bytes : int or None
         The erase sector of the NOR.
     boot_sector_bytes : int or None
         The boot sector of the NOR.
+    """
+
+    sector_bytes: int | None
+    boot_sector_bytes: int | None
+
+
+@dataclass(frozen=True)
+class Chip:
+    """A memory chip of the catalog, with its `extends` resolved.
+
+    Every field of the groups is also a read-only attribute of the chip
+    (`chip.words` reads `chip.shape.words`).
+
+    Parameters
+    ----------
+    chip : str
+        The name.
+    kind : str
+        `sdram`, `sram` or `nor`.
+    shape : ChipShape
+        The words, the width and the organization.
+    timings : ChipTiming
+        The timings and the limits.
+    sectors : ChipSectors
+        The sectors of a NOR.
     source : str
         `datasheet` or `inferido`.
     """
 
     chip: str
     kind: str
-    words: int
-    width: int
-    organization: dict[str, int]
-    timing: dict[str, float]
-    io_timing: dict[str, float]
-    max_mhz: float | None
-    cas_latency: int | None
-    sector_bytes: int | None
-    boot_sector_bytes: int | None
+    shape: ChipShape
+    timings: ChipTiming
+    sectors: ChipSectors
     source: str
-    tck_cl2_ps: int | None = None
+
+    words: ClassVar[Delegate[int]] = Delegate("shape")
+    width: ClassVar[Delegate[int]] = Delegate("shape")
+    organization: ClassVar[Delegate[dict[str, int]]] = Delegate("shape")
+    timing: ClassVar[Delegate[dict[str, float]]] = Delegate("timings")
+    io_timing: ClassVar[Delegate[dict[str, float]]] = Delegate("timings")
+    max_mhz: ClassVar[Delegate[float | None]] = Delegate("timings")
+    cas_latency: ClassVar[Delegate[int | None]] = Delegate("timings")
+    tck_cl2_ps: ClassVar[Delegate[int | None]] = Delegate("timings")
+    sector_bytes: ClassVar[Delegate[int | None]] = Delegate("sectors")
+    boot_sector_bytes: ClassVar[Delegate[int | None]] = Delegate("sectors")
 
     @property
     def capacity_bytes(self) -> int:
@@ -498,8 +607,8 @@ class BusInstance:
 
 
 @dataclass(frozen=True)
-class Board:
-    """What a board offers, from its `board.yaml`.
+class BoardIdentity:
+    """Who a board is.
 
     Parameters
     ----------
@@ -515,28 +624,6 @@ class Board:
         The speed grade.
     target_level : str or None
         The support level aimed at, `N0` to `N4`.
-    jtag : Jtag
-        The cable and the chain.
-    resources : Resources
-        The capacities of the device.
-    clocks : Clocks
-        The clocks and the reset.
-    io : dict of str to IoRole
-        The roles of inputs and outputs, except the video.
-    memories : dict of str to MemoryDevice
-        The memories, keyed `sdram`, `sram`, `nor`, `onchip_flash`,
-        `serial_flash`.
-    console : Console
-        The default console and the UART.
-    pins : str
-        The pins file, relative to the board folder.
-    notes : tuple of str
-        The traps of the board.
-    video : VideoRole or None
-        The video output; None when the board has none.
-    buses : dict of str to tuple of BusInstance
-        The pins of each role of the external peripherals (`ps2`, `sd`,
-        `i2c` and so on), one instance for each copy the board has.
     """
 
     board: str
@@ -545,18 +632,100 @@ class Board:
     device: str
     speed_grade: str
     target_level: str | None
-    jtag: Jtag
-    resources: Resources
-    clocks: Clocks
+
+
+@dataclass(frozen=True)
+class BoardIo:
+    """The inputs, outputs and memories a board offers.
+
+    Parameters
+    ----------
+    io : dict of str to IoRole
+        The roles of inputs and outputs, except the video.
+    memories : dict of str to MemoryDevice
+        The memories, keyed `sdram`, `sram`, `nor`, `onchip_flash`,
+        `serial_flash`.
+    console : Console
+        The default console and the UART.
+    video : VideoRole or None
+        The video output; None when the board has none.
+    buses : dict of str to tuple of BusInstance
+        The pins of each role of the external peripherals (`ps2`, `sd`,
+        `i2c` and so on), one instance for each copy the board has.
+    """
+
     io: dict[str, IoRole]
     memories: dict[str, MemoryDevice]
     console: Console
-    pins: str = "pins.yaml"
-    notes: tuple[str, ...] = field(default_factory=tuple)
     video: VideoRole | None = None
     buses: dict[str, tuple[BusInstance, ...]] = field(
         default_factory=dict[str, tuple[BusInstance, ...]]
     )
+
+
+@dataclass(frozen=True)
+class BoardFiles:
+    """The pins file of a board and the notes about it.
+
+    Parameters
+    ----------
+    pins : str
+        The pins file, relative to the board folder.
+    notes : tuple of str
+        The traps of the board.
+    """
+
+    pins: str = "pins.yaml"
+    notes: tuple[str, ...] = field(default_factory=tuple)
+
+
+@dataclass(frozen=True)
+class Board:
+    """What a board offers, from its `board.yaml`.
+
+    Every field of the groups is also a read-only attribute of the
+    board (`board.device` reads `board.identity.device`).
+
+    Parameters
+    ----------
+    identity : BoardIdentity
+        Who the board is: identifier, name, family, device, speed grade
+        and support level.
+    jtag : Jtag
+        The cable and the chain.
+    resources : Resources
+        The capacities of the device.
+    clocks : Clocks
+        The clocks and the reset.
+    offers : BoardIo
+        The roles of inputs and outputs, the memories, the console, the
+        video and the buses.
+    files : BoardFiles
+        The pins file and the notes.
+    """
+
+    identity: BoardIdentity
+    jtag: Jtag
+    resources: Resources
+    clocks: Clocks
+    offers: BoardIo
+    files: BoardFiles = field(default_factory=BoardFiles)
+
+    board: ClassVar[Delegate[str]] = Delegate("identity")
+    name: ClassVar[Delegate[str]] = Delegate("identity")
+    family: ClassVar[Delegate[str]] = Delegate("identity")
+    device: ClassVar[Delegate[str]] = Delegate("identity")
+    speed_grade: ClassVar[Delegate[str]] = Delegate("identity")
+    target_level: ClassVar[Delegate[str | None]] = Delegate("identity")
+    io: ClassVar[Delegate[dict[str, IoRole]]] = Delegate("offers")
+    memories: ClassVar[Delegate[dict[str, MemoryDevice]]] = Delegate("offers")
+    console: ClassVar[Delegate[Console]] = Delegate("offers")
+    video: ClassVar[Delegate[VideoRole | None]] = Delegate("offers")
+    buses: ClassVar[Delegate[dict[str, tuple[BusInstance, ...]]]] = Delegate(
+        "offers"
+    )
+    pins: ClassVar[Delegate[str]] = Delegate("files")
+    notes: ClassVar[Delegate[tuple[str, ...]]] = Delegate("files")
 
 
 @dataclass(frozen=True)

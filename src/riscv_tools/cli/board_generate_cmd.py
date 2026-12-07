@@ -7,6 +7,8 @@ from pathlib import Path
 from riscv_tools.board_equivalence import HandWritten, compare
 from riscv_tools.board_generate import (
     Generated,
+    ProjectCatalogs,
+    ProjectOptions,
     ProjectRequest,
     build,
 )
@@ -81,13 +83,17 @@ def cmd_board_generate(args: argparse.Namespace) -> None:
                 root=root,
                 platform=args.platform,
                 out=args.out,
-                board=args.select_board,
-                boards_dir=args.boards_dir,
-                chips_dir=args.chips_dir,
-                targets=tuple(args.target),
-                seed=args.seed,
-                accept_inferred=args.accept_inferred_pins,
-                check=args.check,
+                catalogs=ProjectCatalogs(
+                    board=args.select_board,
+                    boards_dir=args.boards_dir,
+                    chips_dir=args.chips_dir,
+                ),
+                options=ProjectOptions(
+                    targets=tuple(args.target),
+                    seed=args.seed,
+                    accept_inferred=args.accept_inferred_pins,
+                    check=args.check,
+                ),
             )
         )
     except (InputError, PinError, PllError, SdcError, SourcesError) as error:

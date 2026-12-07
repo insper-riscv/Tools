@@ -10,7 +10,7 @@ import json
 import os
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 
 from riscv_tools import board_check, instruction_images, memory_map
 from riscv_tools.board_generate.core import (
@@ -22,6 +22,7 @@ from riscv_tools.board_generate.core import (
 )
 from riscv_tools.board_inputs import InputError, resolve_board_name
 from riscv_tools.board_schema import Catalog
+from riscv_tools.board_schema.delegate import Delegate
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.catalog_location import boards_folder
 from riscv_tools.memory_map.parts import parts
@@ -39,17 +40,11 @@ _LUT_FLASH_COMPONENT = "Memory/lut_flash"
 
 
 @dataclass(frozen=True)
-class ProjectRequest:
-    """O pedido de um projeto.
+class ProjectCatalogs:
+    """A placa e os catálogos de um pedido de projeto.
 
     Attributes
     ----------
-    root : Path
-        A raiz do espaço de trabalho.
-    platform : str
-        O `platform.yaml`, relativo à raiz.
-    out : str
-        A pasta de saída, relativa à raiz.
     board : str or None
         A placa; `None` usa a da plataforma.
     boards_dir : str or None
@@ -57,6 +52,19 @@ class ProjectRequest:
         existe, ou `boards`.
     chips_dir : str or None
         O catálogo de chips; `None` é `Memory/chips`.
+    """
+
+    board: str | None = None
+    boards_dir: str | None = None
+    chips_dir: str | None = None
+
+
+@dataclass(frozen=True)
+class ProjectOptions:
+    """As opções de um pedido de projeto.
+
+    Attributes
+    ----------
     targets : tuple of str
         Componentes do `.qsf`; vazio usa o campo `top` da plataforma.
     seed : int
@@ -67,16 +75,47 @@ class ProjectRequest:
         Só confere o disco, sem escrever.
     """
 
-    root: Path
-    platform: str
-    out: str
-    board: str | None = None
-    boards_dir: str | None = None
-    chips_dir: str | None = None
     targets: tuple[str, ...] = ()
     seed: int = 5
     accept_inferred: bool = False
     check: bool = False
+
+
+@dataclass(frozen=True)
+class ProjectRequest:
+    """O pedido de um projeto.
+
+    Os campos de `catalogs` e de `options` também são atributos de
+    leitura do pedido (`request.seed` lê `request.options.seed`).
+
+    Attributes
+    ----------
+    root : Path
+        A raiz do espaço de trabalho.
+    platform : str
+        O `platform.yaml`, relativo à raiz.
+    out : str
+        A pasta de saída, relativa à raiz.
+    catalogs : ProjectCatalogs
+        A placa, a pasta das placas e o catálogo de chips.
+    options : ProjectOptions
+        Os componentes do `.qsf`, a semente, os pinos inferidos e o
+        modo de só conferir.
+    """
+
+    root: Path
+    platform: str
+    out: str
+    catalogs: ProjectCatalogs = field(default_factory=ProjectCatalogs)
+    options: ProjectOptions = field(default_factory=ProjectOptions)
+
+    board: ClassVar[Delegate[str | None]] = Delegate("catalogs")
+    boards_dir: ClassVar[Delegate[str | None]] = Delegate("catalogs")
+    chips_dir: ClassVar[Delegate[str | None]] = Delegate("catalogs")
+    targets: ClassVar[Delegate[tuple[str, ...]]] = Delegate("options")
+    seed: ClassVar[Delegate[int]] = Delegate("options")
+    accept_inferred: ClassVar[Delegate[bool]] = Delegate("options")
+    check: ClassVar[Delegate[bool]] = Delegate("options")
 
 
 @dataclass(frozen=True)
@@ -440,9 +479,13 @@ def request_from_config(
         root=root,
         platform=str(generate_cfg["platform"]),
         out=str(generate_cfg.get("out", "build")),
-        board=board,
-        boards_dir=generate_cfg.get("boards_dir"),
-        chips_dir=generate_cfg.get("chips_dir"),
-        seed=seed,
-        accept_inferred=bool(generate_cfg.get("accept_inferred_pins")),
+        catalogs=ProjectCatalogs(
+            board=board,
+            boards_dir=generate_cfg.get("boards_dir"),
+            chips_dir=generate_cfg.get("chips_dir"),
+        ),
+        options=ProjectOptions(
+            seed=seed,
+            accept_inferred=bool(generate_cfg.get("accept_inferred_pins")),
+        ),
     )
