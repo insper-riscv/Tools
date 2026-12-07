@@ -1,0 +1,3 @@
+# Configuração de referência do Pyrefly (guia de Python, seção 4): segundo verificador de tipos, em modo estrito.
+preset = "strict"
+python-version = "3.14"

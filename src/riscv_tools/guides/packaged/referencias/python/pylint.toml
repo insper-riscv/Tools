@@ -1,0 +1,3 @@
+# Configuração de referência do Pylint (guia de Python, seção 5): nota mínima 10.
+[tool.pylint.main]
+fail-under = 10

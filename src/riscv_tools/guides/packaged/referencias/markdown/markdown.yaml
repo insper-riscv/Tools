@@ -1,0 +1,21 @@
+# Configuração de referência do verificador de Markdown (guia de Markdown, seção 5).
+# O `riscv-tools check-guides` a lê para conferir cada regra que uma máquina consegue conferir.
+rules:
+  # Nenhum travessão (U+2014) fora de bloco de código.
+  no-em-dash: true
+  # No máximo um ":" por frase de prosa ou célula de tabela; ficam de fora código, URL, horário e o rótulo em negrito.
+  one-colon-per-sentence: true
+  # Todo título "##" e "###" começa com número, em sequência.
+  numbered-sections: true
+  # Seletor de idioma no topo de README e CONTRIBUTING, e rodapé de direito autoral em todo arquivo.
+  language-selector: true
+  footer: true
+  # Toda cerca de abertura de bloco de código traz a linguagem.
+  code-fence-language: true
+  # `X.md` e `X.en.md` têm o mesmo número de seções, tabelas e blocos de código.
+  mirrored-pairs:
+    files: [README, CONTRIBUTING, AUTHORS]
+    suffix: ".en.md"
+exclude:
+  - "**/vendor/**"
+  - "**/node_modules/**"

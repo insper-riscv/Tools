@@ -1,0 +1,2 @@
+# Configuração de referência do Clippy (guia de Rust, seção 5): os limites padrão.
+# O nível dos avisos vem da linha de comando (`cargo clippy -- -D warnings`), e não deste arquivo.
