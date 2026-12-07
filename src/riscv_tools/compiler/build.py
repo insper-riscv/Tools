@@ -3,7 +3,7 @@
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from riscv_tools.compiler.cxx import (
     CXX_STANDARD_FLAGS,
@@ -131,6 +131,9 @@ class BuildSetup:
         passed through to headers.parse_header.
     include_dir : Path
         Passed as `-I`, where `rv32_test.h` lives.
+    include_dirs : list of Path
+        More `-I` folders, after `include_dir` (the headers of a library
+        the project builds, such as an RTOS kernel). Empty by default.
     link : LinkSetup
         Startup file, linker script and extra link inputs. The
         defaults use the toolchain's own.
@@ -140,6 +143,7 @@ class BuildSetup:
     isa_cfg: dict[str, Any]
     default_timeout_s: float
     include_dir: Path
+    include_dirs: list[Path] = field(default_factory=list[Path])
     link: LinkSetup = field(default_factory=LinkSetup)
 
 
@@ -192,6 +196,55 @@ def optimize_flags(march: str, cxx: bool = False) -> list[str]:
         f"-mabi={abi_for(march)}",
         "-Os",
         *(CXX_STANDARD_FLAGS if cxx else C_STANDARD_FLAGS),
+    ]
+
+
+def c_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
+    """Read `toolchain.cflags`, the flags of C and assembly sources.
+
+    Parameters
+    ----------
+    toolchain_cfg : dict of {str: Any}
+        The project's `toolchain:` config section.
+
+    Returns
+    -------
+    list of str
+        The flags, such as `-DCONFIG_X=1`, in the order they were
+        written (empty when absent). They go to the compile of every C
+        and assembly source of a test: the test and `paths.sources`.
+        The C++ test itself takes `cxx_options` instead, and the boot
+        memory, the C-to-assembly listing and the NOR programmer take
+        neither.
+
+    Raises
+    ------
+    ValueError
+        `cflags` is not a list of strings.
+    """
+    flags = cast("object", toolchain_cfg.get("cflags") or [])
+    if not isinstance(flags, list) or not all(
+        isinstance(flag, str) for flag in cast("list[object]", flags)
+    ):
+        raise ValueError("toolchain.cflags must be a list of strings")
+    return list(cast("list[str]", flags))
+
+
+def include_flags(setup: BuildSetup) -> list[str]:
+    """Give the `-I` flags of a project.
+
+    Parameters
+    ----------
+    setup : BuildSetup
+        The build settings; uses `include_dir` and `include_dirs`.
+
+    Returns
+    -------
+    list of str
+        `-I` for `include_dir`, then one for each of `include_dirs`.
+    """
+    return [
+        f"-I{folder}" for folder in (setup.include_dir, *setup.include_dirs)
     ]
 
 
@@ -296,11 +349,11 @@ def compile_test(
         else toolchain_cfg,
         [
             *optimize_flags(march, cxx),
-            *(cxx_options(toolchain_cfg) if cxx else []),
+            *(cxx_options(toolchain_cfg) if cxx else c_flags(toolchain_cfg)),
             *runtime_flags,
             # Own startup file: the toolchain's are turned off.
             *(["-nostartfiles"] if crt0 is not None else []),
-            f"-I{setup.include_dir}",
+            *include_flags(setup),
             *_linker_script_flags(setup.link.linker),
             # A memory test is checked through its `results` array,
             # which it may only declare (a test that just checks .bss
@@ -410,7 +463,8 @@ def _compile_extras(
             [
                 *optimize_flags(march),
                 *runtime_flags,
-                f"-I{setup.include_dir}",
+                *without_cxx_only_flags(c_flags(setup.toolchain_cfg)),
+                *include_flags(setup),
                 *without_cxx_only_flags(setup.link.link_flags),
                 "-c",
                 str(source),

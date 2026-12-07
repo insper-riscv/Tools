@@ -23,6 +23,11 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         # Extra flags for C++ sources only, such as ["-fno-exceptions",
         # "-fno-rtti"] for a smaller program.
         "cxx_options": [],
+        # Extra flags for the C and assembly sources of a test (the test
+        # and paths.sources), such as ["-DCONFIG_X=1"] or a warning
+        # flag; never for the C++ test itself (see cxx_options) nor for
+        # the boot memory.
+        "cflags": [],
         # A GCC specs file (path relative to the project root) that
         # describes the platform: it includes picolibc.specs and adds
         # the memory map and the crt0 to use (see insper-riscv/Testes'
@@ -44,6 +49,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         # All project-specific (paths inside the CONSUMING repo, not
         # this package), no sane generic default.
         "include_dir": None,
+        # Optional: more -I folders after include_dir, relative to the
+        # project root (the headers of a library the project builds).
+        "include_dirs": [],
         # Optional: a project's own startup file and linker script.
         # Leave both unset with toolchain.specs, which selects the
         # toolchain's.

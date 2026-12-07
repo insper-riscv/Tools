@@ -24,6 +24,7 @@ O seu `config.yaml` é um YAML aninhado com estas seções de nível superior. Q
 | `cxx` | `false` | `compiler`: liga o C++ (ver [compiler.md](modules/compiler.md#3-c)) |
 | `gxx` | o `gcc` com `g++` | `compiler`: o driver de C++ |
 | `cxx_options` | `[]` | `compiler`: flags só para fontes C++ |
+| `cflags` | `[]` | `compiler`: flags e `-D` das fontes C e assembly de todo teste (o teste e `paths.sources`), como `["-DCONFIG_X=1"]`. O teste em C++ usa `cxx_options`; a memória de boot, o `c-to-asm` e o programador de NOR não recebem as flags |
 | `libc` | `none` | `compiler`: a biblioteca C com que os testes linkam. `none` passa `-nostdlib`, então o projeto fornece o que precisar (como `malloc`) por `paths.syscalls`. `picolibc` passa `--specs=picolibc.specs` (e `-Wl,--no-gc-sections`, veja [compiler.md](modules/compiler.md#2-biblioteca-c)) para um GCC configurado com picolibc, como o que o `manual/GCC_SETUP.md` do Infra compila |
 | `specs` | não definida | `compiler`: caminho (relativo à raiz do projeto) de um arquivo de especificação do GCC que descreve a sua plataforma. Ele inclui o `picolibc.specs` e acrescenta o mapa de memória (`--defsym=__flash=...`, `__ram=...`) e o `crt0` a usar, então os testes linkam com o `crt0` e o `picolibc.ld` da própria toolchain e não precisam de `crt0.S` nem de linker script seu. Os testes são então compilados como programas hospedados (o `main` pode retornar), e `libc` é ignorada. Veja [compiler.md](modules/compiler.md#5-arquivo-de-especificação-da-plataforma) |
 
@@ -41,6 +42,7 @@ São **obrigatórias** `include_dir`, `build_dir`, `c_dir` e `asm_dir`; `crt0` e
 | Chave | Significado |
 |---|---|
 | `include_dir` | Passado como `-I` ao gcc: onde fica o seu `rv32_test.h` |
+| `include_dirs` | Lista opcional de pastas (relativas à raiz do projeto), cada uma um `-I` depois do `include_dir`, para os cabeçalhos de uma biblioteca que o projeto compila. Vale para o teste e para `paths.sources`, em C e em C++ |
 | `crt0` | Caminho do `crt0.S` do seu projeto, compilado e linkado em todo teste. Deixe sem definir com `toolchain.specs`, que seleciona o `crt0` da toolchain |
 | `linker_script` | Caminho do linker script do seu projeto. Deixe sem definir com `toolchain.specs`: o driver do GCC então acrescenta o `picolibc.ld` da toolchain |
 | `sources` | Lista de arquivos-fonte (relativos à raiz do projeto) compilados em todo teste: as partes do runtime que são da plataforma, como o `_exit` em que o `crt0` da toolchain termina. Vazia por padrão |
