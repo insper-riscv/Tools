@@ -140,7 +140,7 @@ def test_rust_clippy_reads_the_reference_folder(tmp_path: Path) -> None:
 def test_pylint_skips_the_ignored_folders_and_gets_the_source_roots(
     tmp_path: Path,
 ) -> None:
-    """Pylint takes `ignore` and `source-roots` of `[tool.pylint.main]`."""
+    """Pylint takes the `ignore` and `source-roots` of the pyproject."""
     root = tmp_path / "repo"
     root.mkdir()
     (root / "pyproject.toml").write_text(
