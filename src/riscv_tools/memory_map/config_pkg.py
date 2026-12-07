@@ -69,8 +69,8 @@ _HEADER = """\
 
 
 @dataclass(frozen=True)
-class Config:
-    """The choices of one platform that the `config_pkg` mirrors.
+class BaseChoice:
+    """The base ISA and the width of the address.
 
     Parameters
     ----------
@@ -80,18 +80,41 @@ class Config:
         The base is E (16 registers).
     address_bits : int
         The width of the physical address.
-    flags : dict of {str: bool}
-        Every `HAS_*` constant, in the order of the package: the
-        extensions, the caches and the peripherals of the core.
+    """
+
+    is_64: bool
+    is_e: bool
+    address_bits: int
+
+
+@dataclass(frozen=True)
+class BusChoice:
+    """How the FLASH, the RAM and the caches meet the bus.
+
+    Parameters
+    ----------
     flash_on_bus : bool
         The FLASH is reached through the bus (`FLASH_ON_BUS`).
     ram_on_bus : bool
         The RAM is reached through the bus (`RAM_ON_BUS`).
-    boot_bits : int
-        The exponent of the size of the BOOT_MEMORY.
     cache_window_bits : int
         The width of the window of the tag of the caches, the same for
         `I_CACHE_WINDOW_BITS` and `D_CACHE_WINDOW_BITS`.
+    """
+
+    flash_on_bus: bool
+    ram_on_bus: bool
+    cache_window_bits: int
+
+
+@dataclass(frozen=True)
+class MemoryChoice:
+    """The sizes and the addresses of the memories.
+
+    Parameters
+    ----------
+    boot_bits : int
+        The exponent of the size of the BOOT_MEMORY.
     addresses : dict of {str: int}
         `FLASH_BASE`, `FLASH_END`, `RAM_BASE` and `RAM_END`, in bytes.
     windows : dict of {str: ChipWindow}
@@ -100,19 +123,35 @@ class Config:
         The bytes of the `FLASH` and of the `RAM`.
     """
 
-    is_64: bool
-    is_e: bool
-    address_bits: int
-    flags: dict[str, bool]
-    flash_on_bus: bool
-    ram_on_bus: bool
     boot_bits: int
-    cache_window_bits: int
     addresses: dict[str, int]
     windows: dict[str, ChipWindow] = field(
         default_factory=dict[str, ChipWindow]
     )
     sizes: dict[str, int] = field(default_factory=dict[str, int])
+
+
+@dataclass(frozen=True)
+class Config:
+    """The choices of one platform that the `config_pkg` mirrors.
+
+    Parameters
+    ----------
+    base : BaseChoice
+        The base ISA and the width of the address.
+    flags : dict of {str: bool}
+        Every `HAS_*` constant, in the order of the package: the
+        extensions, the caches and the peripherals of the core.
+    bus : BusChoice
+        How the FLASH, the RAM and the caches meet the bus.
+    memory : MemoryChoice
+        The sizes and the addresses of the memories.
+    """
+
+    base: BaseChoice
+    flags: dict[str, bool]
+    bus: BusChoice
+    memory: MemoryChoice
 
 
 def _override_value(item: str, name: str, text: str) -> bool | int:
@@ -442,17 +481,23 @@ def build_config(
         _addresses(platform, table),
     )
     return Config(
-        is_64=xlen == RV64_XLEN,
-        is_e=bool(overrides.get("IS_E", base == "e")),
-        address_bits=address_bits(platform),
+        base=BaseChoice(
+            is_64=xlen == RV64_XLEN,
+            is_e=bool(overrides.get("IS_E", base == "e")),
+            address_bits=address_bits(platform),
+        ),
         flags=flags,
-        flash_on_bus=bool(flash),
-        ram_on_bus=bool(ram),
-        boot_bits=boot_bits,
-        cache_window_bits=memory_choice.cache_window_bits(platform),
-        addresses=addresses,
-        windows=chip_split.windows(platform),
-        sizes=_sizes(platform, table),
+        bus=BusChoice(
+            flash_on_bus=bool(flash),
+            ram_on_bus=bool(ram),
+            cache_window_bits=memory_choice.cache_window_bits(platform),
+        ),
+        memory=MemoryChoice(
+            boot_bits=boot_bits,
+            addresses=addresses,
+            windows=chip_split.windows(platform),
+            sizes=_sizes(platform, table),
+        ),
     )
 
 
@@ -503,24 +548,24 @@ def render_config_pkg(
         f"\n-- Variante: {key}={str(value).lower()}."
         for key, value in (overrides or {}).items()
     )
-    bits = config.address_bits
+    bits = config.base.address_bits
     fields: dict[str, str] = {
         key.lower(): str(value).lower() for key, value in config.flags.items()
     }
     fields |= {
-        "is_64": str(config.is_64).lower(),
-        "is_e": str(config.is_e).lower(),
+        "is_64": str(config.base.is_64).lower(),
+        "is_e": str(config.base.is_e).lower(),
         "addr_bits": str(bits),
-        "boot_memory_bits": str(config.boot_bits),
-        "i_cache_window_bits": str(config.cache_window_bits),
-        "d_cache_window_bits": str(config.cache_window_bits),
-        "flash_on_bus": str(config.flash_on_bus).lower(),
-        "ram_on_bus": str(config.ram_on_bus).lower(),
+        "boot_memory_bits": str(config.memory.boot_bits),
+        "i_cache_window_bits": str(config.bus.cache_window_bits),
+        "d_cache_window_bits": str(config.bus.cache_window_bits),
+        "flash_on_bus": str(config.bus.flash_on_bus).lower(),
+        "ram_on_bus": str(config.bus.ram_on_bus).lower(),
     }
     fields |= _chip_fields(config)
     fields |= {
         key.lower(): _address(value, bits)
-        for key, value in config.addresses.items()
+        for key, value in config.memory.addresses.items()
     }
     body = TEMPLATE.read_text(encoding="utf-8").format(**fields)
     return _HEADER.format(source=source, variant=variant) + body
@@ -668,9 +713,9 @@ def _flash_window(config: Config) -> str:
         takes as its window; empty when the platform declares no
         `offset`, so the package stays the default one.
     """
-    if not config.windows:
+    if not config.memory.windows:
         return ""
-    kib = -(-config.sizes.get(FLASH, 0) // 1024)
+    kib = -(-config.memory.sizes.get(FLASH, 0) // 1024)
     return (
         "\n    -- Janela da FLASH que o roteador de regiões cobre, em KiB "
         "(o tamanho da região).\n"
@@ -693,6 +738,6 @@ def _chip_fields(config: Config) -> dict[str, str]:
     """
     return {
         "flash_chip": _flash_window(config)
-        + _chip_lines("FLASH", config.windows.get(FLASH)),
-        "ram_chip": _chip_lines("RAM", config.windows.get(RAM)),
+        + _chip_lines("FLASH", config.memory.windows.get(FLASH)),
+        "ram_chip": _chip_lines("RAM", config.memory.windows.get(RAM)),
     }

@@ -8,7 +8,13 @@ from riscv_tools.board_schema.fields import (
     open_section,
     present,
 )
-from riscv_tools.board_schema.model import Family, PllSpec
+from riscv_tools.board_schema.model import (
+    BlockRam,
+    Family,
+    FamilyFeatures,
+    FamilyNames,
+    PllSpec,
+)
 
 LOGIC_UNITS = ("alm", "le")
 PLL_IPS = ("altera_pll", "altpll")
@@ -142,15 +148,10 @@ def parse_family(raw: Any, label: str = "family") -> Family:
     options = _options(top)
     finish(top, problems)
     return Family(
-        present(name),
-        present(quartus),
-        present(unit),
+        FamilyNames(present(name), present(quartus), present(unit)),
         present(pll),
-        present(ram[0]),
-        present(ram[1]),
-        present(memory_ip),
-        jtag,
-        flash,
+        BlockRam(present(ram[0]), present(ram[1]), present(memory_ip)),
+        FamilyFeatures(jtag, flash, options[1], options[2]),
         fmax,
-        *options,
+        options[0],
     )

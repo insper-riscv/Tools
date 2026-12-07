@@ -8,7 +8,7 @@ barramento, `LEDR[3]` e `LEDR3`; a porta é sempre um vetor `LEDR`.
 
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 
 from riscv_tools.board_inputs import BoardInputs, InputError, PinSignal
 from riscv_tools.board_ports.overrides import (
@@ -17,6 +17,7 @@ from riscv_tools.board_ports.overrides import (
 )
 from riscv_tools.board_ports.placement import Placement, placements
 from riscv_tools.board_schema.board import IO_ROLES
+from riscv_tools.board_schema.delegate import Delegate
 from riscv_tools.memory_map.board_gpio import board_gpio_list
 from riscv_tools.memory_map.parts import part_devices
 
@@ -33,8 +34,32 @@ _FLAT = re.compile(r"^(.*[A-Za-z_])(\d+)$")
 
 
 @dataclass(frozen=True)
+class PortLink:
+    """O que liga uma porta a outra coisa que não o pino dela.
+
+    Attributes
+    ----------
+    alias : str
+        Expressão VHDL de um bit de outra porta que a porta usa no
+        lugar de um pino próprio (o reset em `KEY[0]`); vazio quando a
+        porta tem pino.
+    owner : str
+        O periférico externo dono da porta; vazio nas demais.
+    pin : str
+        O pino do papel que a porta liga no periférico (`clk`).
+    """
+
+    alias: str = ""
+    owner: str = ""
+    pin: str = ""
+
+
+@dataclass(frozen=True)
 class Port:
     """Uma porta do topo da placa.
+
+    O `alias`, o `owner` e o `pin` ficam em `link`, e cada um também é
+    um atributo de leitura da porta (`port.owner` lê `port.link.owner`).
 
     Attributes
     ----------
@@ -52,14 +77,8 @@ class Port:
         Verdadeiro quando a porta é `std_logic_vector`.
     active : str
         Polaridade do papel de E/S, `high` ou `low`.
-    alias : str
-        Expressão VHDL de um bit de outra porta que esta porta usa no
-        lugar de um pino próprio (o reset em `KEY[0]`); vazio quando a
-        porta tem pino.
-    owner : str
-        O periférico externo dono da porta; vazio nas demais.
-    pin : str
-        O pino do papel que a porta liga no periférico (`clk`).
+    link : PortLink
+        O alias, o periférico dono e o pino do papel da porta.
     """
 
     name: str
@@ -68,9 +87,11 @@ class Port:
     signals: tuple[PinSignal, ...]
     vector: bool
     active: str = "high"
-    alias: str = ""
-    owner: str = ""
-    pin: str = ""
+    link: PortLink = field(default_factory=PortLink)
+
+    alias: ClassVar[Delegate[str]] = Delegate("link")
+    owner: ClassVar[Delegate[str]] = Delegate("link")
+    pin: ClassVar[Delegate[str]] = Delegate("link")
 
     @property
     def width(self) -> int:
@@ -642,7 +663,8 @@ def _reset_port(
         for port in io:
             if port.vector and name in port.bit_names:
                 alias = f"{port.name}({bracket.group(2)})"
-                return Port(name, "reset", "in", (sig,), False, active, alias)
+                link = PortLink(alias=alias)
+                return Port(name, "reset", "in", (sig,), False, active, link)
         name = f"{bracket.group(1)}_{bracket.group(2)}"
     return Port(name, "reset", "in", (sig,), False, active)
 
@@ -668,8 +690,9 @@ def _video_ports(inputs: BoardInputs, place: Placement) -> list[Port]:
         replace(
             port,
             direction="out",
-            owner=place.name,
-            pin=port.name[len(prefix) + 1 :].lower(),
+            link=PortLink(
+                owner=place.name, pin=port.name[len(prefix) + 1 :].lower()
+            ),
         )
         for port in made
     ]
@@ -733,8 +756,7 @@ def _placement_ports(inputs: BoardInputs, place: Placement) -> list[Port]:
             replace(
                 port,
                 direction=pin.direction,
-                owner=place.name,
-                pin=pin.name,
+                link=PortLink(owner=place.name, pin=pin.name),
             )
             for port in made
         ]
@@ -810,7 +832,7 @@ def _split_shared(port: Port, taken: set[str]) -> list[Port]:
             direction=port.direction,
             signals=(sig,),
             vector=False,
-            alias="open" if sig.pin in taken else "",
+            link=replace(port.link, alias="open" if sig.pin in taken else ""),
         )
         for sig in port.signals
     ]

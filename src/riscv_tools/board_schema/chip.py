@@ -8,7 +8,12 @@ from riscv_tools.board_schema.fields import (
     open_section,
     present,
 )
-from riscv_tools.board_schema.model import Chip
+from riscv_tools.board_schema.model import (
+    Chip,
+    ChipSectors,
+    ChipShape,
+    ChipTiming,
+)
 
 CHIP_KINDS = ("sdram", "sram", "nor", "serial_flash")
 SOURCES = ("datasheet", "inferido")
@@ -120,15 +125,8 @@ def parse_chip(raw: Any, label: str = "chip") -> Chip:
     return Chip(
         present(name),
         present(kind),
-        organization["words"],
-        organization["width"],
-        organization,
-        timing,
-        io_timing,
-        max_mhz,
-        cas,
-        sector,
-        boot,
+        ChipShape(organization["words"], organization["width"], organization),
+        ChipTiming(timing, io_timing, max_mhz, cas, tck_cl2),
+        ChipSectors(sector, boot),
         present(source),
-        tck_cl2,
     )

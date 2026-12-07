@@ -59,7 +59,6 @@ O mesmo YAML pode dizer, na seção `generate`, quais arquivos saem dele, de mod
 | `boot_ld` | Linker script da memória de boot | A memória `boot_memory` na primeira região e o `RESET_RESERVED` de `boot.wait_restart` |
 | `runtime` | Cabeçalho do runtime (`.h`, também incluído por `.S`) | `RV32_RAM_END` (fim da RAM `ram`), `RV32_TOHOST_ADDR`, `RV32_FROMHOST_ADDR` e `RV32_STDOUT_BASE`, das faixas `reserved` que o mapa tem, `RV32_BOOT_ENTRY` (para onde a memória de boot salta) e `RV32_<NOME>_BASE` de cada periférico; o runtime em C e em assembly (`_exit.c`, `stdio.c`, `boot_memory.S`, `spike_exit.S`) usa esses nomes no lugar de endereços escritos à mão |
 | `syscalls` | Arquivo C com as chamadas de sistema da `libstdc++` | `getentropy`, `read`, `open` e `close`, cada uma devolvendo -1 com `errno = ENOSYS`. Só vale com `cxx: true` em algum arquivo de specs, e não colide com o `_exit.c` nem com o `stdio.c` |
-| `freertos` | Linker script, `crt0` e chamadas `__atomic_*` de um alvo com FreeRTOS | Os tamanhos da ROM, da RAM, da pilha e do heap saem do mapa (seção 2.2) |
 | `config_pkg` | Pacote VHDL de constantes da plataforma | O `config_pkg` da seção 10, ao lado do pacote do mapa |
 | `boot_config_h` | Cabeçalho (`.h`, também incluído por `.S`) | Um `RV32_HAS_<EXTENSÃO>` por extensão e extra do bloco `core` (0 ou 1), `RV32_IS_E` e `RV32_TEST_WAIT` (seção 4.2) |
 | `vhdl` | Pacote VHDL | As constantes `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `FLASH_BASE_KIB`, `FLASH_END_KIB`, `FLASH_STORAGE_BYTES`, `RAM_BASE_KIB`, `RAM_END_KIB`, `RAM_STORAGE_BYTES` e `RAM_LAST_PAGE`, as flags `FLASH_ON_BUS` e `RAM_ON_BUS` (de `generate.vhdl` ou da seção `memory`), as constantes das caches da seção `memory`, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS` e, de cada periférico, `<NOME>_BASE` e `<NOME>_INDEX` |
@@ -116,53 +115,7 @@ generate:
   syscalls: {path: runtime/syscalls.c}
 ```
 
-O `toolchain.cxx` do projeto liga o lado do compilador (veja [`compiler`](compiler.md)). A `libatomic` está fora do escopo da chave `syscalls`; a chave `freertos` (seção 2.2) dá as chamadas `__atomic_*` de um núcleo sem a extensão A.
-
-
-### 2.2. FreeRTOS na plataforma
-
-A chave `freertos` escreve os arquivos que um alvo com FreeRTOS precisa, com todo tamanho vindo do mapa. Cada caminho é opcional, e só os arquivos nomeados são escritos.
-
-| Campo | Efeito |
-| :--- | :--- |
-| `ld` | O linker script. A ROM (`rom`) guarda o código, o `.rodata` e a imagem de carga do `.data`; a RAM (`ram`, até o `ram_limit`) guarda `.data`, o bloco de TLS, `.bss`, o heap e, no topo, a pilha |
-| `crt0` | O código de partida em assembly (`_start`) |
-| `atomics` | O arquivo C com as chamadas `__atomic_*` e `__sync_*` de um núcleo sem a extensão A |
-| `stack_size` | O tamanho da pilha, em bytes ou como expressão (`8K`). Sem ele, a pilha é um dezesseis avos da RAM, arredondado para 16 bytes |
-| `heap_size` | O tamanho do heap da libc. Sem ele, o heap vai do fim do `.bss` até a base da pilha |
-| `tls` | Com `false`, o `crt0` não ajusta o `tp`. O padrão é `true` |
-
-```yaml
-generate:
-  specs: {path: runtime/rv-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout}
-  freertos:
-    ld: runtime/freertos.ld
-    crt0: runtime/freertos_crt0.S
-    atomics: runtime/freertos_atomics.c
-    rom: FLASH
-    ram: RAM
-    ram_limit: stdout
-    stack_size: 8K
-```
-
-O linker script usa os símbolos da picolibc, para o `_set_tls` e o `__libc_init_array` dela funcionarem, e acrescenta o nome da pilha.
-
-| Símbolo | Significado |
-| :--- | :--- |
-| `__stack_top`, `__stack` | O topo da pilha, que é também o topo da RAM do programa e a pilha inicial das interrupções |
-| `__stack_size`, `__stack_bottom` | O tamanho e a base da pilha |
-| `__heap_start`, `__heap_end`, `__heap_size` | O heap da libc, abaixo da pilha |
-| `__data_start`, `__data_end`, `__data_source` | O `.data` e o `.tdata` na RAM e a imagem na ROM (endereço de carga) |
-| `__bss_start`, `__bss_end` | O que o `crt0` zera, o `.tbss` e o `.bss` |
-| `__global_pointer$` | O valor do `gp` |
-| `__tls_base`, `__tdata_size`, `__tbss_size`, `__tls_size` | O bloco de TLS da thread principal |
-
-O heap do `heap_4` do FreeRTOS é um vetor do lado do programa, então o heap do linker script só atende o `malloc` da libc.
-
-A fronteira com a memória de boot é esta. O `boot_core.S` entra no programa com `a0` igual ao hart e não ajusta `sp`, `gp`, `tp`, `.data` nem `.bss`. O `crt0` ajusta todos, guarda o hart em `__boot_hart`, chama `__libc_init_array` e `main`, e termina em `exit`, que acaba no `_exit` do projeto (a escrita em `tohost`). Ele não instala `mtvec`, pois o port do FreeRTOS o faz quando o escalonador começa.
-
-O arquivo `atomics` define `__atomic_load_N`, `__atomic_store_N`, `__atomic_exchange_N`, `__atomic_compare_exchange_N`, `__atomic_fetch_<op>_N`, `__atomic_<op>_fetch_N` e os `__sync_*` equivalentes, com N de 1, 2, 4 e 8. Cada chamada desliga o bit MIE do `mstatus`, faz a operação e o restaura como o encontrou, o que basta num núcleo só. A variante com spinlock em `lr/sc` fica reservada, e definir `RV32_ATOMICS_SPINLOCK` hoje para a compilação com um erro. Ligar o arquivo exige a extensão Zicsr no `-march`.
-
+O `toolchain.cxx` do projeto liga o lado do compilador (veja [`compiler`](compiler.md)). A `libatomic` está fora do escopo: um `std::atomic` de 8 bytes, e qualquer um numa variante sem a extensão A, fica sem definição.
 
 
 ## 3. As bancas da FLASH
@@ -575,6 +528,8 @@ A cópia dos bits de bloco de cada memória de blocos da FPGA entra separada no 
 Um endereço entre duas memórias está na região FLASH e não tem chip. Ele lê zero, sem falha de acesso, e uma escrita é descartada. Um salto para lá busca a palavra zero, que é uma instrução ilegal; ela só gera exceção num núcleo com CSRs (Zicsr), e sem eles o núcleo a atravessa como se nada fizesse. O arquivo de specs liga o programa só no trecho sem buracos a partir da primeira memória, e o que vai além dele precisa de um linker script próprio.
 
 O boot salta para o começo da primeira memória, e o controlador de FLASH (`FLASH_CTRL`) só comanda a primeira memória do barramento. A configuração derivada traz `memory.rom_first_end`, o primeiro byte depois da primeira memória, que limita a gravação em execução ([instruction_images](instruction_images.md)).
+
+Cada memória é um `Part`, com `index`, `kind`, `extent`, `latency`, `data` e `storage`. O `extent` (`Extent`) reúne `base`, `size` e `offset`, que as propriedades de mesmo nome do `Part` leem.
 
 ### 7.7. A primeira memória dentro do núcleo
 
@@ -996,6 +951,8 @@ O `lanes` da `mipi` é o número de bits do pino `d` do papel `mipi`; omitido, o
 
 O `hdmi_tmds` não tem os campos do sequenciador do ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nem relógio do núcleo como generic. O canal DDC do conector (`SCL` e `SDA`) também fica fora da entidade, então a leitura da EDID usa um periférico `i2c` à parte, que toma a cópia do papel `i2c` ligada a esses dois pinos (campo `instance`).
 
+Cada campo de uma entrada de `peripherals` é um `FieldSpec`, com `name`, `type`, `generic`, `group`, `choices`, `only` e os `limits` (`Limits`: `minimum` e `maximum`); as propriedades `minimum` e `maximum` do `FieldSpec` leem os `limits`.
+
 ## 10. O `config_pkg`
 
 ### 10.1. Conteúdo
@@ -1015,6 +972,8 @@ O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a parti
 O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da FLASH), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
 
 A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
+
+As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`: `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`: `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`: `boot_bits`, `addresses`, `windows` e `sizes`).
 
 ### 10.2. Gerar junto com o mapa
 
@@ -1102,8 +1061,6 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_config_pkg.py` | O `config_pkg` para 32, 24 e 40 bits, a base E, as variantes e o que elas recusam, as `HAS_` dos periféricos do núcleo, `FLASH_ON_BUS` e `RAM_ON_BUS`, a regra de cache (V-C1 e V-C2), a ordem do mapa do núcleo (V-M), a escrita com o mapa e o `--check`, a coerência entre os dois pacotes, o comando e a prova de que o pacote do mapa e o `config_pkg` do DE0-CV não mudam. |
 | `tests/test_generate_memory_map.py` | Specs, linker script e pacote VHDL saem do mapa; `--check` pega arquivo ausente ou editado; endereço fora de KiB, janela de periférico sobre uma região e chave removida são rejeitados; o comando escreve e confere. |
 | `tests/test_cxx_generate.py` | `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`. |
-| `tests/test_freertos_generate.py` | A chave `freertos` escreve os três arquivos, as memórias e os tamanhos vêm do mapa, os símbolos existem, e uma chave desconhecida ou um tamanho nulo é recusado. |
-| `tests/test_freertos_runtime.py` | O programa gerado liga e roda no Spike com e sem a extensão A (dados, bss, TLS, pilha e atômicos), e o heap e a pilha ficam onde o mapa diz. |
 | `tests/test_interrupts.py` | O pacote traz `HAS_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES`, o cabeçalho traz os registradores do CLINT e a taxa do `mtime`, e uma seção inconsistente (taxa, CLINT ausente, perfil sem as interrupções) é rejeitada. |
 | `tests/test_timers.py` | Zero, um, três e oito temporizadores dão as tabelas, as linhas e o cabeçalho, as fontes dos outros periféricos nunca mudam, o nome `TIMER` continua válido, e um tipo, tamanho, nome, alinhamento, sobreposição ou linha fixa errados é rejeitado. |
 | `tests/test_memory_choice.py` | A seção `memory` e a opção `--memory` geram as 9 combinações válidas como 9 pacotes diferentes e recusam as 7 inválidas, as constantes e os parâmetros da simulação saem da escolha, e as regras da seção 7.2 falham com mensagem clara. |

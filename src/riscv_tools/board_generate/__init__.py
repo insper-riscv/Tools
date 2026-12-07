@@ -8,6 +8,8 @@ from riscv_tools.board_generate.core import (
     write_project,
 )
 from riscv_tools.board_generate.project import (
+    ProjectCatalogs,
+    ProjectOptions,
     ProjectRequest,
     ProjectResult,
     build,
@@ -20,6 +22,8 @@ from riscv_tools.board_generate.project import (
 __all__ = [
     "GenerateRequest",
     "Generated",
+    "ProjectCatalogs",
+    "ProjectOptions",
     "ProjectRequest",
     "ProjectResult",
     "build",

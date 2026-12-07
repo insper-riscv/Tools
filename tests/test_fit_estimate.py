@@ -79,8 +79,10 @@ def test_capacity_needs_every_resource() -> None:
 def test_the_terms_apply_the_isa_implications() -> None:
     """Zicntr implies Zicsr, M implies Zmmul, Sscofpmf needs a base."""
     spec = fe.ProfileSpec(
-        extensions=frozenset({"M", "Zicntr"}),
-        extras=frozenset({"Sscofpmf"}),
+        isa=fe.IsaSpec(
+            extensions=frozenset({"M", "Zicntr"}),
+            extras=frozenset({"Sscofpmf"}),
+        )
     )
     values = fe.terms(spec)
     check_in("extensions.Zicsr", values)
@@ -92,11 +94,9 @@ def test_the_terms_apply_the_isa_implications() -> None:
 def test_the_estimate_adds_the_terms_of_the_table() -> None:
     """The estimate adds the terms of the table."""
     spec = fe.ProfileSpec(
-        extensions=frozenset({"M", "Zihpm"}),
-        hpm_counters=4,
-        hpm_width=40,
-        icache_kbit=32,
-        dcache_kbit=32,
+        isa=fe.IsaSpec(extensions=frozenset({"M", "Zihpm"})),
+        hpm=fe.HpmSpec(counters=4, width=40),
+        caches=fe.CacheSpec(icache_kbit=32, dcache_kbit=32),
     )
     total, missing = fe.estimate_logic(spec, fictional_table(), 9216)
     expected = 6000 + 300 + 500 + 900 + (100 + 80 + 160) + 64 + 96
@@ -108,7 +108,7 @@ def test_a_null_coefficient_is_reported_as_missing() -> None:
     """A null coefficient is reported as missing."""
     table = fictional_table()
     table.coefficients["extensions.Zicsr"] = None
-    spec = fe.ProfileSpec(extensions=frozenset({"Zicsr"}))
+    spec = fe.ProfileSpec(isa=fe.IsaSpec(extensions=frozenset({"Zicsr"})))
     _, missing = fe.estimate_logic(spec, table, 9216)
     check_equal(missing, ("extensions.Zicsr",))
 
@@ -116,9 +116,8 @@ def test_a_null_coefficient_is_reported_as_missing() -> None:
 def test_blocks_follow_the_formula() -> None:
     """Blocks are the memory ceilings plus caches and registers."""
     spec = fe.ProfileSpec(
-        emulated_bytes=(4096, 1000),
-        icache_kbit=32,
-        register_blocks=2,
+        caches=fe.CacheSpec(icache_kbit=32),
+        memories=fe.MemorySpec(emulated_bytes=(4096, 1000), register_blocks=2),
     )
     # 32768 bits = 4 blocks de 9216 (3,55), 8000 = 1, 32768 = 4, + 2
     check_equal(fe.blocks_needed(spec, 9216), 4 + 1 + 4 + 2)
@@ -126,7 +125,7 @@ def test_blocks_follow_the_formula() -> None:
 
 def test_logic_above_capacity_is_v12_and_fails() -> None:
     """Estimated logic above the capacity is V12, an error."""
-    spec = fe.ProfileSpec(extensions=frozenset({"M"}))
+    spec = fe.ProfileSpec(isa=fe.IsaSpec(extensions=frozenset({"M"})))
     table = fictional_table(core=25100.0)
     result = fe.estimate(spec, table, CAPACITY, "de0-nano")
     check(not result.ok)
@@ -149,7 +148,7 @@ def test_logic_between_85_and_100_percent_is_v13() -> None:
 
 def test_emulated_memory_over_the_blocks_is_v11() -> None:
     """Emulated memory over the blocks of the device is V11."""
-    spec = fe.ProfileSpec(emulated_bytes=(75 * 1152,))
+    spec = fe.ProfileSpec(memories=fe.MemorySpec(emulated_bytes=(75 * 1152,)))
     result = fe.estimate(spec, fictional_table(), CAPACITY, "de0-nano")
     first = result.findings[0]
     check_equal(first.code, "V11")

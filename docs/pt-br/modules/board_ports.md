@@ -6,6 +6,8 @@ Monta as portas do topo de uma placa (nome, largura, direção e pino de cada bi
 
 Transforma o relógio de referência, o reset, os papéis de E/S, o console por pinos e as memórias de dispositivo em portas. Os geradores de pinos, de `.sdc` e de topo leem as mesmas portas, de modo que nome, largura e pino de cada sinal nascem uma só vez.
 
+A `Port` guarda o `alias`, o `owner` e o `pin` em `link` (`PortLink`), e a `Placement` guarda `pins`, `reason` e `custom` em `wiring` (`PlacementPins`); cada campo segue legível pelo nome plano (`port.owner`, `place.pins`).
+
 ## 2. Regras
 
 | Regra | Efeito |

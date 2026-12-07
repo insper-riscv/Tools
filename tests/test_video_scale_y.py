@@ -38,7 +38,7 @@ def _request(text: str) -> PlatformVideo | None:
 def _plan(**fields: Any) -> VideoPlan:
     """Resolve a request on the 640x480 role of the tests."""
     modes = parse_video_modes(video_modes())
-    return plan_video(ROLE, modes, PlatformVideo(**fields))
+    return plan_video(ROLE, modes, PlatformVideo.of(**fields))
 
 
 def test_scale_y_is_read_as_a_ratio() -> None:

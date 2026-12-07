@@ -65,6 +65,8 @@ Cada kind externo da plataforma (seção 9.6 de [memory_map](memory_map.md)) som
 | `capacity_from_resources(mapa)`, `load_capacity(arquivo)` | capacidades a partir do `resources` de um `board.yaml` |
 | `load_table(arquivo, vocabulário)`, `table_from_mapping`, `empty_table` | tabela de calibração |
 
+O `ProfileSpec` reúne o que a estimativa lê em seis grupos: `isa` (`IsaSpec`: `base`, `extensions` e `extras`), `hpm` (`HpmSpec`: `counters` e `width`), `caches` (`CacheSpec`: `icache_kbit` e `dcache_kbit`), `peripherals`, `backends` e `memories` (`MemorySpec`: `emulated_bytes`, `register_blocks`, `word_bytes` e `lut_memories`). Todos têm valor padrão vazio.
+
 ## 5. Comando
 
 ```bash

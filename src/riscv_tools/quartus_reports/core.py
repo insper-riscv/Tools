@@ -97,8 +97,46 @@ class Entity:
 
 
 @dataclass(frozen=True)
+class RamUsage:
+    """The block memory of one compilation step.
+
+    Parameters
+    ----------
+    bits : Quantity or None
+        Bits of block memory.
+    blocks : Quantity or None
+        Blocks of RAM (M10K, M9K).
+    """
+
+    bits: Quantity | None = None
+    blocks: Quantity | None = None
+
+
+@dataclass(frozen=True)
+class DedicatedUsage:
+    """The dedicated blocks and pins of one compilation step.
+
+    Parameters
+    ----------
+    multipliers : Quantity or None
+        DSP blocks or embedded multiplier elements.
+    plls : Quantity or None
+        PLLs.
+    pins : Quantity or None
+        Pins.
+    """
+
+    multipliers: Quantity | None = None
+    plls: Quantity | None = None
+    pins: Quantity | None = None
+
+
+@dataclass(frozen=True)
 class ResourceUsage:
     """The resources of one compilation step, by kind.
+
+    The properties ``ram_bits``, ``ram_blocks``, ``multipliers``,
+    ``plls`` and ``pins`` read the groups ``ram`` and ``dedicated``.
 
     Parameters
     ----------
@@ -106,16 +144,10 @@ class ResourceUsage:
         ``"alm"`` or ``"le"``, the unit of ``logic``.
     logic : Quantity or None
         ALMs or logic elements.
-    ram_bits : Quantity or None
-        Bits of block memory.
-    ram_blocks : Quantity or None
-        Blocks of RAM (M10K, M9K).
-    multipliers : Quantity or None
-        DSP blocks or embedded multiplier elements.
-    plls : Quantity or None
-        PLLs.
-    pins : Quantity or None
-        Pins.
+    ram : RamUsage
+        Bits and blocks of block memory.
+    dedicated : DedicatedUsage
+        DSP blocks, PLLs and pins.
     registers : int or None
         Dedicated logic registers.
     meta : dict of {str: str}
@@ -127,14 +159,36 @@ class ResourceUsage:
 
     logic_unit: str | None = None
     logic: Quantity | None = None
-    ram_bits: Quantity | None = None
-    ram_blocks: Quantity | None = None
-    multipliers: Quantity | None = None
-    plls: Quantity | None = None
-    pins: Quantity | None = None
+    ram: RamUsage = RamUsage()
+    dedicated: DedicatedUsage = DedicatedUsage()
     registers: int | None = None
     meta: dict[str, str] = field(default_factory=dict[str, str])
     entities: tuple[Entity, ...] = ()
+
+    @property
+    def ram_bits(self) -> Quantity | None:
+        """Give the bits of block memory."""
+        return self.ram.bits
+
+    @property
+    def ram_blocks(self) -> Quantity | None:
+        """Give the blocks of RAM (M10K, M9K)."""
+        return self.ram.blocks
+
+    @property
+    def multipliers(self) -> Quantity | None:
+        """Give the DSP blocks or embedded multiplier elements."""
+        return self.dedicated.multipliers
+
+    @property
+    def plls(self) -> Quantity | None:
+        """Give the PLLs."""
+        return self.dedicated.plls
+
+    @property
+    def pins(self) -> Quantity | None:
+        """Give the pins."""
+        return self.dedicated.pins
 
 
 def parse_quantity(text: str) -> Quantity | None:
@@ -240,11 +294,12 @@ def _usage_of_pairs(
     return ResourceUsage(
         logic_unit=unit,
         logic=fields.get("logic"),
-        ram_bits=fields.get("ram_bits"),
-        ram_blocks=fields.get("ram_blocks"),
-        multipliers=fields.get("multipliers"),
-        plls=fields.get("plls"),
-        pins=fields.get("pins"),
+        ram=RamUsage(fields.get("ram_bits"), fields.get("ram_blocks")),
+        dedicated=DedicatedUsage(
+            fields.get("multipliers"),
+            fields.get("plls"),
+            fields.get("pins"),
+        ),
         registers=registers,
         meta=meta,
         entities=entities,

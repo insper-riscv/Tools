@@ -11,7 +11,11 @@ from typing import Any
 
 import yaml
 
-from riscv_tools.board_check.context import Context, external_regions
+from riscv_tools.board_check.context import (
+    BoardCatalog,
+    Context,
+    external_regions,
+)
 from riscv_tools.board_check.findings import Finding, error
 from riscv_tools.board_check.rules_board import (
     rule_v16,
@@ -337,15 +341,17 @@ def _context(
         platform,
         fields,
         board,
-        family,
-        chips,
+        BoardCatalog(
+            family,
+            chips,
+            pins,
+            _calibrated(catalog, family),
+            table,
+            modes,
+        ),
         (),
-        pins,
-        _calibrated(catalog, family),
         accept_inferred_pins,
         external_regions(platform),
-        table,
-        modes,
     )
     return ctx, problems
 
