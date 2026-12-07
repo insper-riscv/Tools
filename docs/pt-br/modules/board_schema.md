@@ -22,6 +22,8 @@ Cada campo é lido com o tipo esperado (texto, inteiro, número, booleano, mapa 
 
 O catálogo reaproveita o mecanismo `extends` dos arquivos de configuração. Um chip diz `extends: <chip>` e herda o chip nomeado, que o leitor procura na mesma pasta; os campos do chip que estende vencem os do herdado, com a mesma regra de mistura recursiva que os `config.yaml` usam. Um ciclo de `extends` é recusado. A plataforma também lê o `extends` pelo mesmo leitor de configuração.
 
+Os registros com muitos campos guardam os campos em grupos congelados, e cada campo continua legível pelo nome plano. O `Family` tem `names`, `pll`, `ram`, `features`, `fmax_by_grade` e `calibration` (`family.logic_unit` lê `family.names.logic_unit`). O `Chip` tem `chip`, `kind`, `shape`, `timings`, `sectors` e `source`. O `Board` tem `identity`, `jtag`, `resources`, `clocks`, `offers` e `files`. O `PlatformBoardFields` tem `name`, `targets`, `memories`, `clocks`, `wiring`, `top` e `video`. O `PlatformVideo` tem `mode`, `framebuffer`, `porches`, `channel_bits` e `outside_manual`, e `PlatformVideo.of(width=..., fb_width=..., h_front_porch=...)` o monta pelos nomes planos do `io.video`. A leitura plana é feita pelo `Delegate` de `board_schema.delegate`, um atributo somente de leitura que não é campo do registro, de modo que `==`, `hash` e `repr` seguem os grupos.
+
 ## 3. Campos aceitos pela placa
 
 Além dos campos do esquema do documento de arquitetura, o `board.yaml` aceita os campos que o pacote de placas usa.
@@ -143,6 +145,9 @@ O comando `check-boards` lê todo o catálogo e confere cada arquivo contra o es
 | `tests/test_board_schema.py::test_a_chip_extends_another_by_name` | O chip que estende mantém o que não diz e sobrescreve o resto |
 | `tests/test_board_schema.py::test_a_chip_extends_loop_is_refused` | Um ciclo de `extends` falha |
 | `tests/test_board_schema.py::test_a_chip_file_must_carry_its_own_name` | O nome do arquivo e o do chip coincidem |
+| `tests/test_board_schema_groups.py::test_a_family_answers_to_the_flat_names_of_its_groups` | Cada campo de um grupo da família lê-se pelo nome plano |
+| `tests/test_board_schema_groups.py::test_a_delegate_read_from_the_class_is_the_delegate` | O atributo plano não é campo do registro |
+| `tests/test_board_schema_groups.py::test_a_video_request_built_from_flat_names_groups_them` | `PlatformVideo.of` põe cada nome plano no seu grupo |
 | `tests/test_board_schema.py::test_unknown_names_list_what_exists` | Placa, família e chip ausentes dizem o que existe |
 | `tests/test_board_schema.py::test_the_catalog_reads_a_board_with_its_pins` | Placa, família e pinos carregam juntos |
 | `tests/test_board_schema.py::test_chip_problems_are_all_reported` | Todos os campos errados do chip aparecem de uma vez |

@@ -6,6 +6,8 @@ Resolves the video that a platform asks for on a board: it chooses the mode and 
 
 The board package declares what the video output offers (`io.video` of the `board.yaml`), the catalog `boards/video-modes.yaml` keeps the timing of each mode once, and the platform asks for what it wants in `io.video` of the `platform.yaml`. This module joins the three and produces a `VideoPlan`, with the mode, the channel width and the framebuffer size. The three files are read by [board_schema](board_schema.md).
 
+The `VideoPlan` keeps the size, the pixel format and the enlargement of the framebuffer in `framebuffer` (`FramebufferPlan`), and `plan.fb_width`, `plan.scale` and the others stay readable by their flat name.
+
 ## 2. Mode choice
 
 The table lists the requests in order of precedence.

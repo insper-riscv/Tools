@@ -6,6 +6,8 @@ Resolve o vídeo que uma plataforma pede numa placa: escolhe o modo, confere a p
 
 O pacote de placa declara o que a saída de vídeo oferece (`io.video` do `board.yaml`), o catálogo `boards/video-modes.yaml` guarda a temporização de cada modo uma só vez, e a plataforma pede o que quer em `io.video` do `platform.yaml`. Este módulo junta os três e produz um `VideoPlan`, com o modo, a largura do canal e o tamanho do framebuffer. A leitura dos três arquivos é a do [board_schema](board_schema.md).
 
+O `VideoPlan` guarda o tamanho, o formato de pixel e a ampliação do framebuffer em `framebuffer` (`FramebufferPlan`), e `plan.fb_width`, `plan.scale` e os demais seguem legíveis pelo nome plano.
+
 ## 2. Escolha do modo
 
 A tabela lista os pedidos em ordem de precedência.

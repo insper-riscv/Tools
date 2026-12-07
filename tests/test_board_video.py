@@ -155,9 +155,9 @@ def test_an_empty_video_request_takes_the_board_default() -> None:
 def test_an_unquoted_aspect_is_understood() -> None:
     """YAML reads 16:9 as a number; the reader still gets the aspect."""
     wide = _platform_video("io: {video: {aspect: 16:9}}")
-    check_equal(wide, PlatformVideo(aspect="16:9"))
+    check_equal(wide, PlatformVideo.of(aspect="16:9"))
     classic = _platform_video("io: {video: {aspect: '4:3'}}")
-    check_equal(classic, PlatformVideo(aspect="4:3"))
+    check_equal(classic, PlatformVideo.of(aspect="4:3"))
 
 
 def test_the_other_request_fields_are_read() -> None:
@@ -169,7 +169,15 @@ def test_the_other_request_fields_are_read() -> None:
     )
     check_equal(
         request,
-        PlatformVideo(1280, 720, None, 60, 4, 320, 200, True),
+        PlatformVideo.of(
+            width=1280,
+            height=720,
+            refresh_hz=60,
+            channel_bits=4,
+            fb_width=320,
+            fb_height=200,
+            outside_manual=True,
+        ),
     )
 
 
@@ -193,7 +201,7 @@ def test_a_wrong_request_is_reported(text: str, message: str) -> None:
 def test_the_video_role_does_not_become_a_count_and_need() -> None:
     """`io.video` is not read as `{count, need}`."""
     fields = parse_platform_fields(video_platform(aspect="4:3"))
-    check_equal(fields.video, PlatformVideo(aspect="4:3"))
+    check_equal(fields.video, PlatformVideo.of(aspect="4:3"))
     check("video" not in fields.io)
 
 
@@ -207,31 +215,33 @@ def test_the_default_mode_is_the_board_default() -> None:
 
 def test_an_aspect_picks_the_largest_mode_of_the_board() -> None:
     """The board lists 800x600 as 4:3 and 1280x720 as 16:9."""
-    check_equal(_plan(PlatformVideo(aspect="4:3")).mode.name, "800x600@60")
-    check_equal(_plan(PlatformVideo(aspect="16:9")).mode.name, "1280x720@60")
+    check_equal(_plan(PlatformVideo.of(aspect="4:3")).mode.name, "800x600@60")
+    check_equal(
+        _plan(PlatformVideo.of(aspect="16:9")).mode.name, "1280x720@60"
+    )
 
 
 def test_an_aspect_ignores_the_modes_the_board_does_not_list() -> None:
     """1024x768 is 4:3 in the catalog but not in the board modes."""
     role = VideoRole("vga", 8, "VGA", "640x480@60", ("640x480@60",))
     with pytest.raises(VideoError) as bad:
-        _plan(PlatformVideo(aspect="16:9"), role)
+        _plan(PlatformVideo.of(aspect="16:9"), role)
     check_in("has no mode among the modes of the board", str(bad.value))
     check_in("640x480@60 (4:3)", str(bad.value))
 
 
 def test_a_size_finds_the_mode_in_the_catalog() -> None:
     """The size 800x600 gives the mode of the catalog."""
-    plan = _plan(PlatformVideo(width=800, height=600))
+    plan = _plan(PlatformVideo.of(width=800, height=600))
     check_equal(plan.mode.name, "800x600@60")
 
 
 def test_a_size_prefers_the_default_and_the_listed_refresh() -> None:
     """Two refresh rates of one size: the one the board lists wins."""
     check_equal(
-        _plan(PlatformVideo(width=640, height=480)).mode.name, "640x480@60"
+        _plan(PlatformVideo.of(width=640, height=480)).mode.name, "640x480@60"
     )
-    request = PlatformVideo(
+    request = PlatformVideo.of(
         width=640, height=480, refresh_hz=85, outside_manual=True
     )
     check_equal(_plan(request).mode.name, "640x480@85")
@@ -240,14 +250,14 @@ def test_a_size_prefers_the_default_and_the_listed_refresh() -> None:
 def test_a_size_that_is_not_in_the_catalog_lists_the_known_modes() -> None:
     """The message names what the catalog has."""
     with pytest.raises(VideoError) as bad:
-        _plan(PlatformVideo(width=320, height=200))
+        _plan(PlatformVideo.of(width=320, height=200))
     check_in("io.video 320x200 is not in video-modes.yaml", str(bad.value))
     check_in("640x480@60", str(bad.value))
 
 
 def test_the_aspect_must_match_the_size() -> None:
     """1280x720 is 16:9, so asking 4:3 for it is refused."""
-    request = PlatformVideo(width=1280, height=720, aspect="4:3")
+    request = PlatformVideo.of(width=1280, height=720, aspect="4:3")
     with pytest.raises(VideoError) as bad:
         _plan(request)
     check_equal(str(bad.value), "io.video 1280x720 is 16:9, not 4:3")
@@ -261,12 +271,12 @@ def test_the_aspect_is_reduced_to_lowest_terms() -> None:
 
 def test_a_mode_outside_the_manual_needs_the_mark() -> None:
     """1024x768 exists in the catalog but the board does not list it."""
-    request = PlatformVideo(width=1024, height=768)
+    request = PlatformVideo.of(width=1024, height=768)
     with pytest.raises(VideoError) as bad:
         _plan(request)
     check_in("not in the modes of the board", str(bad.value))
     check_in("outside_manual: true", str(bad.value))
-    marked = PlatformVideo(width=1024, height=768, outside_manual=True)
+    marked = PlatformVideo.of(width=1024, height=768, outside_manual=True)
     plan = _plan(marked)
     check_equal(plan.mode.name, "1024x768@60")
     check_in("outside the manual of the board", plan.warnings[0])
@@ -276,31 +286,31 @@ def test_the_channel_bits_cannot_exceed_the_board() -> None:
     """A 4 bit board refuses 8 bits per channel."""
     role = VideoRole("vga", 4, "VGA", "640x480@60", ("640x480@60",))
     with pytest.raises(VideoError) as bad:
-        _plan(PlatformVideo(channel_bits=8), role)
+        _plan(PlatformVideo.of(channel_bits=8), role)
     check_equal(
         str(bad.value),
         "io.video channel_bits 8 exceeds the 4 bits per channel of the board",
     )
-    check_equal(_plan(PlatformVideo(channel_bits=4), role).channel_bits, 4)
-    check_equal(_plan(PlatformVideo(channel_bits=4)).channel_bits, 4)
+    check_equal(_plan(PlatformVideo.of(channel_bits=4), role).channel_bits, 4)
+    check_equal(_plan(PlatformVideo.of(channel_bits=4)).channel_bits, 4)
 
 
 def test_the_framebuffer_cannot_exceed_the_visible_area() -> None:
     """A 800x600 framebuffer does not fit a 640x480 mode."""
     with pytest.raises(VideoError) as bad:
-        _plan(PlatformVideo(fb_width=800, fb_height=600))
+        _plan(PlatformVideo.of(fb_width=800, fb_height=600))
     check_in("framebuffer 800x600 is larger", str(bad.value))
 
 
 def test_the_refresh_alone_cannot_choose_a_mode() -> None:
     """The refresh rate only narrows a size or an aspect."""
     with pytest.raises(VideoError):
-        resolve_mode(ROLE, _modes(), PlatformVideo(refresh_hz=60))
+        resolve_mode(ROLE, _modes(), PlatformVideo.of(refresh_hz=60))
 
 
 def test_the_generics_describe_the_timing() -> None:
     """The top gets the totals, the sync, the polarity and the frame."""
-    plan = _plan(PlatformVideo(aspect="16:9", fb_width=320, fb_height=200))
+    plan = _plan(PlatformVideo.of(aspect="16:9", fb_width=320, fb_height=200))
     generics = dict(line.split(" => ") for line in plan.generics())
     check_equal(generics["video_kind"], '"vga"')
     check_equal(generics["video_channel_bits"], "8")
@@ -449,7 +459,7 @@ def test_v22_the_framebuffer_must_fit_the_window(tmp_path: Path) -> None:
 
 def test_the_indexed_format_is_the_default() -> None:
     """Eight bits per pixel and a palette of 256 colors."""
-    plan = _plan(PlatformVideo(fb_width=320, fb_height=200))
+    plan = _plan(PlatformVideo.of(fb_width=320, fb_height=200))
     check_equal(plan.pixel_format, "indexed")
     check_equal(plan.pixel_bits, 8)
     check_equal(plan.framebuffer_bits, 320 * 200 * 8)
@@ -460,11 +470,13 @@ def test_the_indexed_format_is_the_default() -> None:
 def test_the_direct_format_has_the_storage_of_the_entity() -> None:
     """Three channels in 16 bits when they fit, else 32; no palette."""
     narrow = VideoRole("vga", 4, "VGA", "640x480@60", ("640x480@60",))
-    four = _plan(PlatformVideo(pixel_format="direct", channel_bits=4), narrow)
+    four = _plan(
+        PlatformVideo.of(pixel_format="direct", channel_bits=4), narrow
+    )
     check_equal(four.pixel_bits, 16)
     check_equal(four.palette_bits, 0)
     check_equal(four.framebuffer_bits, 640 * 480 * 16)
-    eight = _plan(PlatformVideo(pixel_format="direct"))
+    eight = _plan(PlatformVideo.of(pixel_format="direct"))
     check_equal(eight.pixel_bits, 32)
     check_equal(eight.memory_bits, 640 * 480 * 32)
 
@@ -472,33 +484,33 @@ def test_the_direct_format_has_the_storage_of_the_entity() -> None:
 def test_the_indexed_palette_follows_the_channel_width() -> None:
     """The palette of a 4 bit board has 12 bit entries."""
     narrow = VideoRole("vga", 4, "VGA", "640x480@60", ("640x480@60",))
-    plan = _plan(PlatformVideo(fb_width=320, fb_height=200), narrow)
+    plan = _plan(PlatformVideo.of(fb_width=320, fb_height=200), narrow)
     check_equal(plan.pixel_bits, 8)
     check_equal(plan.palette_bits, 256 * 12)
 
 
 def test_the_scale_is_the_largest_that_fits() -> None:
     """320x200 doubles in 640x480; the default 640x480 stays at one."""
-    check_equal(_plan(PlatformVideo(fb_width=320, fb_height=200)).scale, 2)
+    check_equal(_plan(PlatformVideo.of(fb_width=320, fb_height=200)).scale, 2)
     check_equal(_plan(PlatformVideo()).scale, 1)
-    wide = _plan(PlatformVideo(aspect="16:9", fb_width=320, fb_height=200))
+    wide = _plan(PlatformVideo.of(aspect="16:9", fb_width=320, fb_height=200))
     check_equal(wide.scale, 3)
 
 
 def test_a_scale_is_taken_when_it_fits() -> None:
     """A smaller scale is honored; a larger one is refused."""
     check_equal(
-        _plan(PlatformVideo(fb_width=320, fb_height=200, scale=1)).scale, 1
+        _plan(PlatformVideo.of(fb_width=320, fb_height=200, scale=1)).scale, 1
     )
     with pytest.raises(VideoError) as bad:
-        _plan(PlatformVideo(fb_width=320, fb_height=200, scale=3))
+        _plan(PlatformVideo.of(fb_width=320, fb_height=200, scale=3))
     check_in("scale 3 makes the 320x200 framebuffer larger", str(bad.value))
 
 
 def test_the_format_and_the_scale_are_read_from_the_platform() -> None:
     """`pixel_format` and `scale` land in the request."""
     request = _platform_video("io: {video: {pixel_format: direct, scale: 2}}")
-    check_equal(request, PlatformVideo(pixel_format="direct", scale=2))
+    check_equal(request, PlatformVideo.of(pixel_format="direct", scale=2))
     with pytest.raises(SchemaError) as bad:
         _platform_video("io: {video: {pixel_format: rgb}}")
     check(any("pixel_format" in problem for problem in bad.value.problems))
@@ -506,7 +518,7 @@ def test_the_format_and_the_scale_are_read_from_the_platform() -> None:
 
 def test_the_entity_generics_use_the_names_of_the_video_entity() -> None:
     """The names are the generics of `video` in the Peripherals."""
-    plan = _plan(PlatformVideo(fb_width=320, fb_height=200))
+    plan = _plan(PlatformVideo.of(fb_width=320, fb_height=200))
     generics = dict(line.split(" => ") for line in plan.entity_generics())
     check_equal(generics["pixel_format"], '"indexed"')
     check_equal(generics["scale"], "2")
