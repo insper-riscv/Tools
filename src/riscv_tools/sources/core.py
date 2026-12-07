@@ -21,6 +21,7 @@ The components that require the swapped one do not change.
 
 import os
 import posixpath
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from riscv_tools.repo_walk import submodule_paths
@@ -155,6 +156,44 @@ def _lookup(
     return folder, provides.components[component]
 
 
+@dataclass
+class _Listing:
+    """The files listed so far and the slots of the swappable ones.
+
+    A file of `SWAPPABLE` shares one slot with the others of its name:
+    a file of another repository than the default one takes the slot of
+    the default, and the default never takes the slot of another.
+    """
+
+    paths: list[str] = field(default_factory=list[str])
+    slots: dict[str, tuple[int, str]] = field(
+        default_factory=dict[str, tuple[int, str]]
+    )
+
+    def add(self, path: str, repository: str) -> None:
+        """Add a file, unless it is listed already.
+
+        Parameters
+        ----------
+        path : str
+            The path relative to the workspace root, in POSIX form.
+        repository : str
+            The repository of the component that lists the file.
+        """
+        name = posixpath.basename(path)
+        if name not in SWAPPABLE:
+            if path not in self.paths:
+                self.paths.append(path)
+            return
+        if name not in self.slots:
+            self.slots[name] = (len(self.paths), repository)
+            self.paths.append(path)
+        elif repository != DEFAULT_REPOSITORY:
+            index = self.slots[name][0]
+            self.paths[index] = path
+            self.slots[name] = (index, repository)
+
+
 class _Walk:
     """The depth-first walk over the components of the manifests.
 
@@ -179,39 +218,15 @@ class _Walk:
         self.swaps = swaps
         self.repositories = repositories
         self.root = root
-        self.result: list[str] = []
+        self.listing = _Listing()
         self.needs: set[str] = set()
         self.done: set[tuple[str, str]] = set()
         self.active: list[tuple[str, str]] = []
-        self.slots: dict[str, tuple[int, str]] = {}
 
-    def _add(self, path: str, repository: str) -> None:
-        """Add a file, unless it is listed already.
-
-        A file of `SWAPPABLE` shares one slot with the others of its
-        name: a file of another repository than the default one takes
-        the slot of the default, and the default never takes the slot of
-        another.
-
-        Parameters
-        ----------
-        path : str
-            The path relative to the workspace root, in POSIX form.
-        repository : str
-            The repository of the component that lists the file.
-        """
-        name = posixpath.basename(path)
-        if name not in SWAPPABLE:
-            if path not in self.result:
-                self.result.append(path)
-            return
-        if name not in self.slots:
-            self.slots[name] = (len(self.result), repository)
-            self.result.append(path)
-        elif repository != DEFAULT_REPOSITORY:
-            index = self.slots[name][0]
-            self.result[index] = path
-            self.slots[name] = (index, repository)
+    @property
+    def result(self) -> list[str]:
+        """The files listed, dependencies first."""
+        return self.listing.paths
 
     def files(self) -> list[str]:
         """List the files of the walk.
@@ -254,7 +269,7 @@ class _Walk:
         self.needs.update(item.needs)
         for path in item.sources:
             relative = Path(os.path.relpath(folder / path, self.root))
-            self._add(relative.as_posix(), repository)
+            self.listing.add(relative.as_posix(), repository)
 
 
 def _swaps(variant: str) -> dict[tuple[str, str], str]:

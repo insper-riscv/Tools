@@ -76,8 +76,8 @@ Parser = Callable[[str], list[Finding]]
 
 
 @dataclass(frozen=True)
-class ToolSpec:
-    """How to run one tool and read what it says.
+class _ToolCommand:
+    """What it takes to run one tool and read what it says.
 
     Attributes
     ----------
@@ -92,6 +92,25 @@ class ToolSpec:
         The command line, run from the repository root.
     parse : Parser
         Turns the combined output into findings.
+    """
+
+    name: str
+    language: str
+    binary: str
+    command: list[str]
+    parse: Parser
+
+
+@dataclass(frozen=True)
+class ToolSpec(_ToolCommand):
+    """How to run one tool and read what it says.
+
+    Besides the fields of `_ToolCommand` (name, language, binary,
+    command and parse), it tells how to fix, whether it needs the
+    network and what to run in place of the command.
+
+    Attributes
+    ----------
     fix : list of str or None
         The command that applies the changes of a formatter; None for a
         tool that only reads.
@@ -102,11 +121,6 @@ class ToolSpec:
         in this package; it returns the findings.
     """
 
-    name: str
-    language: str
-    binary: str
-    command: list[str]
-    parse: Parser
     fix: list[str] | None = None
     network: bool = False
     call: Callable[[], list[Finding]] | None = None

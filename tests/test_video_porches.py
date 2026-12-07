@@ -27,7 +27,7 @@ from riscv_tools.board_video import VideoError, VideoPlan, plan_video
 def _plan(**fields: Any) -> VideoPlan:
     """Resolve a request on the 640x480 role of the tests."""
     modes = parse_video_modes(video_modes())
-    return plan_video(ROLE, modes, PlatformVideo(**fields))
+    return plan_video(ROLE, modes, PlatformVideo.of(**fields))
 
 
 def _generics(plan: VideoPlan) -> dict[str, str]:

@@ -17,8 +17,12 @@ from riscv_tools.calibration.profiles import (
     parse_profile_name,
 )
 from riscv_tools.fit_estimate import (
+    CacheSpec,
     Capacity,
     Estimate,
+    HpmSpec,
+    IsaSpec,
+    MemorySpec,
     ProfileSpec,
     estimate,
 )
@@ -215,21 +219,25 @@ def profile_spec(ctx: Context) -> ProfileSpec:
         if (variant := EXTERNAL[str(item["kind"])].variant(item)) is not None
     )
     return ProfileSpec(
-        base=base,
-        extensions=extensions,
-        extras=frozenset(str(x) for x in platform.get("extras") or ()),
-        hpm_counters=DEFAULT_HPM_COUNTERS,
-        hpm_width=DEFAULT_HPM_WIDTH,
-        icache_kbit=_cache_kbit(platform, "icache"),
-        dcache_kbit=_cache_kbit(platform, "dcache"),
+        isa=IsaSpec(
+            base,
+            extensions,
+            frozenset(str(x) for x in platform.get("extras") or ()),
+        ),
+        hpm=HpmSpec(DEFAULT_HPM_COUNTERS, DEFAULT_HPM_WIDTH),
+        caches=CacheSpec(
+            _cache_kbit(platform, "icache"), _cache_kbit(platform, "dcache")
+        ),
         peripherals=frozenset(
             term for name, term in TABLE_PERIPHERALS.items() if name in names
         )
         | external,
         backends=_backends(ctx),
-        emulated_bytes=emulated,
-        word_bytes=words,
-        lut_memories=tuple(lut_memories(platform)),
+        memories=MemorySpec(
+            emulated_bytes=emulated,
+            word_bytes=words,
+            lut_memories=tuple(lut_memories(platform)),
+        ),
     )
 
 

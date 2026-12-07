@@ -22,6 +22,8 @@ Each field is read with its expected type (string, integer, number, boolean, map
 
 The catalog reuses the `extends` mechanism of the config files. A chip says `extends: <chip>` and inherits the named chip, which the reader looks up in the same folder; the fields of the extending chip win over the inherited ones, with the same recursive merge the `config.yaml` files use. A cycle of `extends` is refused. The platform also reads its `extends` through the same config reader.
 
+The records with many fields keep them in frozen groups, and each field stays readable by its flat name. `Family` has `names`, `pll`, `ram`, `features`, `fmax_by_grade` and `calibration` (`family.logic_unit` reads `family.names.logic_unit`). `Chip` has `chip`, `kind`, `shape`, `timings`, `sectors` and `source`. `Board` has `identity`, `jtag`, `resources`, `clocks`, `offers` and `files`. `PlatformBoardFields` has `name`, `targets`, `memories`, `clocks`, `wiring`, `top` and `video`. `PlatformVideo` has `mode`, `framebuffer`, `porches`, `channel_bits` and `outside_manual`, and `PlatformVideo.of(width=..., fb_width=..., h_front_porch=...)` builds it from the flat names of `io.video`. The flat read is done by the `Delegate` of `board_schema.delegate`, a read-only attribute that is not a field of the record, so `==`, `hash` and `repr` follow the groups.
+
 ## 3. Fields the board accepts
 
 Besides the fields of the schema in the architecture document, the `board.yaml` accepts the fields the boards package uses.
@@ -143,6 +145,9 @@ The `check-boards` command reads the whole catalog and checks each file against 
 | `tests/test_board_schema.py::test_a_chip_extends_another_by_name` | The extending chip keeps what it does not say and overrides the rest |
 | `tests/test_board_schema.py::test_a_chip_extends_loop_is_refused` | A cycle of `extends` fails |
 | `tests/test_board_schema.py::test_a_chip_file_must_carry_its_own_name` | The file name and the chip name match |
+| `tests/test_board_schema_groups.py::test_a_family_answers_to_the_flat_names_of_its_groups` | Each field of a group of the family reads by its flat name |
+| `tests/test_board_schema_groups.py::test_a_delegate_read_from_the_class_is_the_delegate` | The flat attribute is not a field of the record |
+| `tests/test_board_schema_groups.py::test_a_video_request_built_from_flat_names_groups_them` | `PlatformVideo.of` puts each flat name in its group |
 | `tests/test_board_schema.py::test_unknown_names_list_what_exists` | A missing board, family or chip says what exists |
 | `tests/test_board_schema.py::test_the_catalog_reads_a_board_with_its_pins` | Board, family and pins load together |
 | `tests/test_board_schema.py::test_chip_problems_are_all_reported` | Every wrong field of the chip shows at once |

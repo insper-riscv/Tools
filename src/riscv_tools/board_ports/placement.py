@@ -6,16 +6,44 @@ placa ele usa e quais sinais ela dá, ou por que a placa não o atende.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 
 from riscv_tools.board_schema import expand_group
+from riscv_tools.board_schema.delegate import Delegate
 from riscv_tools.memory_map import external
 from riscv_tools.memory_map.kinds import EXTERNAL, ExternalKind, Variant
 
 
 @dataclass(frozen=True)
+class PlacementPins:
+    """Os pinos que a placa dá a um periférico externo.
+
+    Attributes
+    ----------
+    pins : dict of {str: str} or None
+        O sinal do `pins.yaml` de cada pino do papel; `None` quando a
+        placa não atende o periférico.
+    reason : str
+        Por que a placa não atende; vazio quando `pins` existe.
+    custom : dict of {str: tuple of str}
+        Os sinais, bit a bit, dos pinos que o `pins` da entrada escolhe;
+        eles substituem os da cópia da placa.
+    """
+
+    pins: dict[str, str] | None
+    reason: str
+    custom: dict[str, tuple[str, ...]] = field(
+        default_factory=dict[str, tuple[str, ...]]
+    )
+
+
+@dataclass(frozen=True)
 class Placement:
     """Um periférico externo e a cópia do papel que ele usa.
+
+    O `pins`, o `reason` e o `custom` ficam em `wiring`, e cada um
+    também é um atributo de leitura da colocação (`place.pins` lê
+    `place.wiring.pins`).
 
     Attributes
     ----------
@@ -28,31 +56,26 @@ class Placement:
         validação do mapa já o recusa).
     instance : int
         A cópia do papel que ele usa.
-    pins : dict of {str: str} or None
-        O sinal do `pins.yaml` de cada pino do papel; `None` quando a
-        placa não atende o periférico.
     need : str
         `required` ou `optional`.
-    reason : str
-        Por que a placa não atende; vazio quando `pins` existe.
     item : dict of {str: Any}
         A entrada completa de `peripherals`.
-    custom : dict of {str: tuple of str}
-        Os sinais, bit a bit, dos pinos que o `pins` da entrada escolhe;
-        eles substituem os da cópia da placa.
+    wiring : PlacementPins
+        Os pinos da placa, o motivo de não haver e os pinos escolhidos
+        pela entrada.
     """
 
     name: str
     kind: ExternalKind
     variant: Variant | None
     instance: int
-    pins: dict[str, str] | None
     need: str
-    reason: str
     item: dict[str, Any]
-    custom: dict[str, tuple[str, ...]] = field(
-        default_factory=dict[str, tuple[str, ...]]
-    )
+    wiring: PlacementPins
+
+    pins: ClassVar[Delegate[dict[str, str] | None]] = Delegate("wiring")
+    reason: ClassVar[Delegate[str]] = Delegate("wiring")
+    custom: ClassVar[Delegate[dict[str, tuple[str, ...]]]] = Delegate("wiring")
 
 
 def custom_pins(item: dict[str, Any]) -> dict[str, tuple[str, ...]]:
@@ -163,11 +186,9 @@ def placements(
                 kind,
                 kind.variant(item),
                 numbers[name],
-                pins,
                 str(item.get("need", "required")),
-                reason,
                 item,
-                custom,
+                PlacementPins(pins, reason, custom),
             )
         )
     return found

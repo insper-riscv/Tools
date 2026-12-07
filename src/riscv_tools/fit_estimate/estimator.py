@@ -28,8 +28,8 @@ FLAG_EXTRAS = ("Zihintntl", "Zihintpause", "Interrupts")
 
 
 @dataclass(frozen=True)
-class ProfileSpec:
-    """What the estimate needs to know about a profile.
+class IsaSpec:
+    """The ISA of a profile.
 
     Parameters
     ----------
@@ -39,18 +39,51 @@ class ProfileSpec:
         Extensions of the profile, as the Core's matrix names them.
     extras : frozenset of str
         ``extras`` of the platform.
-    hpm_counters : int
+    """
+
+    base: str = "rv32i"
+    extensions: frozenset[str] = frozenset()
+    extras: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
+class HpmSpec:
+    """The size of the Zihpm of a profile.
+
+    Parameters
+    ----------
+    counters : int
         Counters of the Zihpm (0 to 29).
-    hpm_width : int
+    width : int
         Bits of each counter.
+    """
+
+    counters: int = 0
+    width: int = 0
+
+
+@dataclass(frozen=True)
+class CacheSpec:
+    """The caches of a profile.
+
+    Parameters
+    ----------
     icache_kbit : float or None
         Instruction cache in kbit, None without it.
     dcache_kbit : float or None
         Data cache in kbit, None without it.
-    peripherals : frozenset of str
-        Peripherals counted by the table (those it separates).
-    backends : tuple of str
-        Controllers of device (``sdram_16``, ``nor``, ...).
+    """
+
+    icache_kbit: float | None = None
+    dcache_kbit: float | None = None
+
+
+@dataclass(frozen=True)
+class MemorySpec:
+    """The memories of a profile that take blocks of RAM or logic.
+
+    Parameters
+    ----------
     emulated_bytes : tuple of int
         Bytes of each emulated memory.
     register_blocks : int
@@ -62,19 +95,39 @@ class ProfileSpec:
         Memories kept in logic.
     """
 
-    base: str = "rv32i"
-    extensions: frozenset[str] = frozenset()
-    extras: frozenset[str] = frozenset()
-    hpm_counters: int = 0
-    hpm_width: int = 0
-    icache_kbit: float | None = None
-    dcache_kbit: float | None = None
-    peripherals: frozenset[str] = frozenset()
-    backends: tuple[str, ...] = ()
     emulated_bytes: tuple[int, ...] = ()
     register_blocks: int = 0
     word_bytes: tuple[int, ...] = ()
     lut_memories: tuple[LutMemory, ...] = ()
+
+
+@dataclass(frozen=True)
+class ProfileSpec:
+    """What the estimate needs to know about a profile.
+
+    Parameters
+    ----------
+    isa : IsaSpec
+        The base, the extensions and the extras.
+    hpm : HpmSpec
+        The counters of the Zihpm.
+    caches : CacheSpec
+        The instruction and data caches.
+    peripherals : frozenset of str
+        Peripherals counted by the table (those it separates).
+    backends : tuple of str
+        Controllers of device (``sdram_16``, ``nor``, ...).
+    memories : MemorySpec
+        The emulated memories, the register blocks and the memories
+        kept in logic.
+    """
+
+    isa: IsaSpec = IsaSpec()
+    hpm: HpmSpec = HpmSpec()
+    caches: CacheSpec = CacheSpec()
+    peripherals: frozenset[str] = frozenset()
+    backends: tuple[str, ...] = ()
+    memories: MemorySpec = MemorySpec()
 
 
 @dataclass(frozen=True)
@@ -107,7 +160,7 @@ class Estimate:
 
 def _has(spec: ProfileSpec, name: str) -> bool:
     """Tell whether an extension is on, whichever list names it."""
-    return name in spec.extensions or name in spec.extras
+    return name in spec.isa.extensions or name in spec.isa.extras
 
 
 def _memory_blocks(spec: ProfileSpec, bits_per_block: int) -> int:
@@ -118,8 +171,11 @@ def _memory_blocks(spec: ProfileSpec, bits_per_block: int) -> int:
     """
     word_bits = 1 << (bits_per_block.bit_length() - 1)
     return sum(
-        math.ceil(8 * size / bits_per_block) for size in spec.emulated_bytes
-    ) + sum(math.ceil(8 * size / word_bits) for size in spec.word_bytes)
+        math.ceil(8 * size / bits_per_block)
+        for size in spec.memories.emulated_bytes
+    ) + sum(
+        math.ceil(8 * size / word_bits) for size in spec.memories.word_bytes
+    )
 
 
 def terms(
@@ -144,7 +200,7 @@ def terms(
     dict of {str: float}
         Coefficient path to the value it multiplies.
     """
-    out: dict[str, float] = {f"core.{spec.base}": 1.0}
+    out: dict[str, float] = {f"core.{spec.isa.base}": 1.0}
     out.update(_isa_terms(spec))
     out.update(
         {f"extensions.{n}": 1.0 for n in FLAG_EXTENSIONS if _has(spec, n)}
@@ -154,7 +210,9 @@ def terms(
     out.update(_cache_terms(spec))
     out.update({f"peripherals.{name}": 1.0 for name in spec.peripherals})
     out.update({f"backends.{name}": 1.0 for name in spec.backends})
-    if bits_per_block and (spec.emulated_bytes or spec.word_bytes):
+    if bits_per_block and (
+        spec.memories.emulated_bytes or spec.memories.word_bytes
+    ):
         out["per_block_glue"] = float(_memory_blocks(spec, bits_per_block))
     return out
 
@@ -163,8 +221,8 @@ def _cache_terms(spec: ProfileSpec) -> dict[str, float]:
     """Return the two terms of each cache the profile has."""
     out: dict[str, float] = {}
     for cache, kbit in (
-        ("icache", spec.icache_kbit),
-        ("dcache", spec.dcache_kbit),
+        ("icache", spec.caches.icache_kbit),
+        ("dcache", spec.caches.dcache_kbit),
     ):
         if kbit is not None:
             out[f"cache.{cache}.c0"] = 1.0
@@ -175,12 +233,12 @@ def _cache_terms(spec: ProfileSpec) -> dict[str, float]:
 def _isa_terms(spec: ProfileSpec) -> dict[str, float]:
     """Return the terms of Zicsr, Zicntr, Zmmul and M."""
     out: dict[str, float] = {}
-    has_m = "M" in spec.extensions
-    if any(name in spec.extensions for name in CSR_EXTENSIONS):
+    has_m = "M" in spec.isa.extensions
+    if any(name in spec.isa.extensions for name in CSR_EXTENSIONS):
         out["extensions.Zicsr"] = 1.0
-    if "Zicntr" in spec.extensions:
+    if "Zicntr" in spec.isa.extensions:
         out["extensions.Zicntr"] = 1.0
-    if has_m or "Zmmul" in spec.extensions:
+    if has_m or "Zmmul" in spec.isa.extensions:
         out["extensions.Zmmul"] = 1.0
     if has_m:
         out["extensions.M"] = 1.0
@@ -189,13 +247,13 @@ def _isa_terms(spec: ProfileSpec) -> dict[str, float]:
 
 def _hpm_terms(spec: ProfileSpec) -> dict[str, float]:
     """Return the terms of the Zihpm counters and of Sscofpmf."""
-    if "Zihpm" not in spec.extensions:
+    if "Zihpm" not in spec.isa.extensions:
         return {}
-    count = float(spec.hpm_counters)
+    count = float(spec.hpm.counters)
     out = {
         "zihpm.a0": 1.0,
         "zihpm.a1": count,
-        "zihpm.a2": count * spec.hpm_width,
+        "zihpm.a2": count * spec.hpm.width,
     }
     if _has(spec, "Sscofpmf") and _has(spec, "Interrupts"):
         out["extras.Sscofpmf"] = 1.0
@@ -221,10 +279,10 @@ def blocks_needed(spec: ProfileSpec, bits_per_block: int) -> int:
     memories = _memory_blocks(spec, bits_per_block)
     caches = sum(
         math.ceil(kbit * BITS_PER_KBIT / bits_per_block)
-        for kbit in (spec.icache_kbit, spec.dcache_kbit)
+        for kbit in (spec.caches.icache_kbit, spec.caches.dcache_kbit)
         if kbit is not None
     )
-    return memories + caches + spec.register_blocks
+    return memories + caches + spec.memories.register_blocks
 
 
 def estimate_logic(
@@ -302,7 +360,7 @@ def estimate(
     # A lógica das memórias é medida no fit, então o que ela não deixa
     # caber é erro mesmo numa família sem tabela validada.
     in_logic, excess = lut_check(
-        spec.lut_memories, round(core), capacity, board
+        spec.memories.lut_memories, round(core), capacity, board
     )
     findings.extend(excess)
     if not known:

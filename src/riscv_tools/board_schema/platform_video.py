@@ -1,9 +1,9 @@
 """Read the `io.video` request of a `platform.yaml`."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import gcd
-from typing import Any, cast
+from typing import Any, TypedDict, Unpack, cast
 
 from riscv_tools.board_schema.fields import Section, raise_if
 from riscv_tools.board_schema.video import CHANNEL_BITS, read_aspect
@@ -20,11 +20,8 @@ MAX_RATIO_DEN = 7
 
 
 @dataclass(frozen=True)
-class PlatformVideo:
-    """What the platform asks of the video output.
-
-    Every field is optional, and a request with no field takes the
-    default mode of the board.
+class ModeRequest:
+    """The size and the rate that pick a mode of the board.
 
     Parameters
     ----------
@@ -36,15 +33,24 @@ class PlatformVideo:
         `4:3` or `16:9`.
     refresh_hz : int or None
         The refresh rate, to tell two modes of one size apart.
-    channel_bits : int or None
-        The bits of each color channel; the board value when None.
-    fb_width : int or None
+    """
+
+    width: int | None = None
+    height: int | None = None
+    aspect: str | None = None
+    refresh_hz: int | None = None
+
+
+@dataclass(frozen=True)
+class FramebufferRequest:
+    """The framebuffer the platform asks for.
+
+    Parameters
+    ----------
+    width : int or None
         The columns of the framebuffer; the visible columns when None.
-    fb_height : int or None
+    height : int or None
         The lines of the framebuffer; the visible lines when None.
-    outside_manual : bool
-        Whether a mode that the manual of the board does not list may be
-        used.
     pixel_format : str or None
         `indexed` (8 bits per pixel and a palette of 256 colors, the
         default) or `direct` (the color in the pixel).
@@ -55,32 +61,194 @@ class PlatformVideo:
         The rational vertical enlargement `NUM/DEN` (as written in
         `scale_y: 12/5`), with `scale` as the horizontal one; None keeps
         the integer enlargement `scale` in y.
-    h_front_porch : int or None
-        The front porch in pixels; None keeps that of the mode. Written
-        alone, the back porch takes what keeps the total.
-    h_back_porch : int or None
-        The back porch in pixels, with the same rule.
-    v_front_porch : int or None
-        The front porch in lines, with the same rule.
-    v_back_porch : int or None
-        The back porch in lines, with the same rule.
     """
 
     width: int | None = None
     height: int | None = None
-    aspect: str | None = None
-    refresh_hz: int | None = None
-    channel_bits: int | None = None
-    fb_width: int | None = None
-    fb_height: int | None = None
-    outside_manual: bool = False
     pixel_format: str | None = None
     scale: int | None = None
     scale_y: tuple[int, int] | None = None
-    h_front_porch: int | None = None
-    h_back_porch: int | None = None
-    v_front_porch: int | None = None
-    v_back_porch: int | None = None
+
+
+@dataclass(frozen=True)
+class PorchRequest:
+    """The porches the platform asks for, in pixels and in lines.
+
+    Parameters
+    ----------
+    h_front : int or None
+        The front porch in pixels; None keeps that of the mode. Written
+        alone, the back porch takes what keeps the total.
+    h_back : int or None
+        The back porch in pixels, with the same rule.
+    v_front : int or None
+        The front porch in lines, with the same rule.
+    v_back : int or None
+        The back porch in lines, with the same rule.
+    """
+
+    h_front: int | None = None
+    h_back: int | None = None
+    v_front: int | None = None
+    v_back: int | None = None
+
+
+class VideoFields(TypedDict, total=False):
+    """The flat names `PlatformVideo.of` takes."""
+
+    width: int | None
+    height: int | None
+    aspect: str | None
+    refresh_hz: int | None
+    channel_bits: int | None
+    fb_width: int | None
+    fb_height: int | None
+    outside_manual: bool
+    pixel_format: str | None
+    scale: int | None
+    scale_y: tuple[int, int] | None
+    h_front_porch: int | None
+    h_back_porch: int | None
+    v_front_porch: int | None
+    v_back_porch: int | None
+
+
+@dataclass(frozen=True)
+class PlatformVideo:
+    """What the platform asks of the video output.
+
+    Every field is optional, and a request with no field takes the
+    default mode of the board. `PlatformVideo.of` builds one from the
+    flat names of `io.video` (`width`, `height`, `aspect`, `refresh_hz`,
+    `channel_bits`, `fb_width`, `fb_height`, `outside_manual`,
+    `pixel_format`, `scale`, `scale_y`, `h_front_porch`, `h_back_porch`,
+    `v_front_porch` and `v_back_porch`), and each of them is also a
+    read-only attribute of the request.
+
+    Parameters
+    ----------
+    mode : ModeRequest
+        The size and the rate of the mode.
+    framebuffer : FramebufferRequest
+        The framebuffer.
+    porches : PorchRequest
+        The porches.
+    channel_bits : int or None
+        The bits of each color channel; the board value when None.
+    outside_manual : bool
+        Whether a mode that the manual of the board does not list may be
+        used.
+    """
+
+    mode: ModeRequest = field(default_factory=ModeRequest)
+    framebuffer: FramebufferRequest = field(default_factory=FramebufferRequest)
+    porches: PorchRequest = field(default_factory=PorchRequest)
+    channel_bits: int | None = None
+    outside_manual: bool = False
+
+    @classmethod
+    def of(cls, **given: Unpack[VideoFields]) -> PlatformVideo:
+        """Build a request from the flat names of `io.video`.
+
+        Parameters
+        ----------
+        **given : Unpack[VideoFields]
+            The fields written; each one left out is None (False for
+            `outside_manual`).
+
+        Returns
+        -------
+        PlatformVideo
+            The request.
+        """
+        return cls(
+            ModeRequest(
+                given.get("width"),
+                given.get("height"),
+                given.get("aspect"),
+                given.get("refresh_hz"),
+            ),
+            FramebufferRequest(
+                given.get("fb_width"),
+                given.get("fb_height"),
+                given.get("pixel_format"),
+                given.get("scale"),
+                given.get("scale_y"),
+            ),
+            PorchRequest(
+                given.get("h_front_porch"),
+                given.get("h_back_porch"),
+                given.get("v_front_porch"),
+                given.get("v_back_porch"),
+            ),
+            given.get("channel_bits"),
+            given.get("outside_manual", False),
+        )
+
+    @property
+    def width(self) -> int | None:
+        """The visible columns of the mode."""
+        return self.mode.width
+
+    @property
+    def height(self) -> int | None:
+        """The visible lines of the mode."""
+        return self.mode.height
+
+    @property
+    def aspect(self) -> str | None:
+        """The aspect of the mode."""
+        return self.mode.aspect
+
+    @property
+    def refresh_hz(self) -> int | None:
+        """The refresh rate of the mode."""
+        return self.mode.refresh_hz
+
+    @property
+    def fb_width(self) -> int | None:
+        """The columns of the framebuffer."""
+        return self.framebuffer.width
+
+    @property
+    def fb_height(self) -> int | None:
+        """The lines of the framebuffer."""
+        return self.framebuffer.height
+
+    @property
+    def pixel_format(self) -> str | None:
+        """The pixel format."""
+        return self.framebuffer.pixel_format
+
+    @property
+    def scale(self) -> int | None:
+        """The enlargement of each framebuffer pixel."""
+        return self.framebuffer.scale
+
+    @property
+    def scale_y(self) -> tuple[int, int] | None:
+        """The rational vertical enlargement."""
+        return self.framebuffer.scale_y
+
+    @property
+    def h_front_porch(self) -> int | None:
+        """The horizontal front porch."""
+        return self.porches.h_front
+
+    @property
+    def h_back_porch(self) -> int | None:
+        """The horizontal back porch."""
+        return self.porches.h_back
+
+    @property
+    def v_front_porch(self) -> int | None:
+        """The vertical front porch."""
+        return self.porches.v_front
+
+    @property
+    def v_back_porch(self) -> int | None:
+        """The vertical back porch."""
+        return self.porches.v_back
 
 
 def _ratio(entry: Section) -> tuple[int, int] | None:
@@ -179,19 +347,22 @@ def _read(entry: Section) -> PlatformVideo:
         entry.fail("width", "and height must be written together")
     if (fb_width is None) != (fb_height is None):
         entry.fail("fb_width", "and fb_height must be written together")
-    return PlatformVideo(
-        width,
-        height,
-        aspect,
-        refresh,
-        bits,
-        fb_width,
-        fb_height,
-        outside,
-        pixel_format,
-        scale,
-        scale_y,
-        *porches,
+    return PlatformVideo.of(
+        width=width,
+        height=height,
+        aspect=aspect,
+        refresh_hz=refresh,
+        channel_bits=bits,
+        fb_width=fb_width,
+        fb_height=fb_height,
+        outside_manual=outside,
+        pixel_format=pixel_format,
+        scale=scale,
+        scale_y=scale_y,
+        h_front_porch=porches[0],
+        h_back_porch=porches[1],
+        v_front_porch=porches[2],
+        v_back_porch=porches[3],
     )
 
 

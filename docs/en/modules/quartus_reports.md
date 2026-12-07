@@ -29,6 +29,8 @@ Reads the resource summaries that the Quartus writes at the end of the synthesis
 | `parse_quantity(text)` | reads `8,058 / 18,480 ( 44 % )` or `4638`; `N/A` gives `None` |
 | `succeeded(usage)` | true when the status of the step starts with `Successful` |
 
+The `ResourceUsage` returned keeps `logic_unit`, `logic`, `registers`, `meta` and `entities`, and the groups `ram` (`RamUsage`: `bits` and `blocks`) and `dedicated` (`DedicatedUsage`: `multipliers`, `plls` and `pins`). The properties `ram_bits`, `ram_blocks`, `multipliers`, `plls` and `pins` read the groups.
+
 ## 4. Tests
 
 `tests/test_quartus_reports.py` reads the real files of a synthesis and of a fit of the Cyclone V (`tests/fixtures/quartus_reports/cyclone-v`) and a summary of a logic element family, and checks the error of a file with no resources.

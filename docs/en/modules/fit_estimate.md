@@ -65,6 +65,8 @@ Each external kind of the platform (section 9.6 of [memory_map](memory_map.md)) 
 | `capacity_from_resources(map)`, `load_capacity(file)` | capacities from the `resources` of a `board.yaml` |
 | `load_table(file, vocabulary)`, `table_from_mapping`, `empty_table` | calibration table |
 
+The `ProfileSpec` gathers what the estimate reads in six groups: `isa` (`IsaSpec`: `base`, `extensions` and `extras`), `hpm` (`HpmSpec`: `counters` and `width`), `caches` (`CacheSpec`: `icache_kbit` and `dcache_kbit`), `peripherals`, `backends` and `memories` (`MemorySpec`: `emulated_bytes`, `register_blocks`, `word_bytes` and `lut_memories`). Each one has an empty default.
+
 ## 5. Command
 
 ```bash

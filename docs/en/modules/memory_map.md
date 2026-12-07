@@ -529,6 +529,8 @@ An address between two memories is in the FLASH region and has no chip. It reads
 
 The boot jumps to the start of the first memory, and the FLASH controller (`FLASH_CTRL`) only commands the first memory on the bus. The derived configuration carries `memory.rom_first_end`, the first byte after the first memory, which bounds the writes at run time ([instruction_images](instruction_images.md)).
 
+Each memory is a `Part`, with `index`, `kind`, `extent`, `latency`, `data` and `storage`. The `extent` (`Extent`) gathers `base`, `size` and `offset`, which the properties of the same names of the `Part` read.
+
 ### 7.7. The first memory inside the core
 
 The first memory may sit in the blocks of the FPGA, read through the direct port of the core, with the others on the bus.
@@ -950,6 +952,8 @@ The `lanes` of the `mipi` is the number of bits of the pin `d` of the `mipi` rol
 
 The `hdmi_tmds` has neither the sequencer fields of the ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nor the core clock as a generic. The DDC channel of the connector (`SCL` and `SDA`) is also outside the entity, so the EDID is read through a separate `i2c` peripheral that takes the copy of the `i2c` role wired to those two pins (field `instance`).
 
+Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `generic`, `group`, `choices`, `only` and the `limits` (`Limits`: `minimum` and `maximum`); the properties `minimum` and `maximum` of the `FieldSpec` read the `limits`.
+
 ## 10. The `config_pkg`
 
 ### 10.1. Contents
@@ -969,6 +973,8 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 `map_addr_st` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
 
 `check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` is from 16 to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the FLASH and the RAM inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
+
+The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`: `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`: `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`: `boot_bits`, `addresses`, `windows` and `sizes`).
 
 ### 10.2. Generating it with the map
 

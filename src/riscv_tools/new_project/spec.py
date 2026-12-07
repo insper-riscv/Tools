@@ -36,8 +36,8 @@ class ChoiceError(ValueError):
 
 
 @dataclass(frozen=True)
-class ProjectSpec:
-    """What the person chose for the new project.
+class _Named:
+    """The name, the board and the profile of a new project.
 
     A field left at None takes the default of the board.
 
@@ -51,6 +51,19 @@ class ProjectSpec:
         A board of the catalog.
     profile : str or None
         Profile of the core (`rv32im_zicclsm_zicntr_zihpm`).
+    """
+
+    name: str
+    board: str
+    profile: str | None = None
+
+
+@dataclass(frozen=True)
+class _Sizes(_Named):
+    """The sizes of the memories of a new project.
+
+    Parameters
+    ----------
     rom_bytes : int or None
         Size of the ROM (the FLASH region), in bytes.
     ram_bytes : int or None
@@ -59,6 +72,24 @@ class ProjectSpec:
         Size of the instruction cache in bits; 0 turns it off.
     dcache_bits : int or None
         Size of the data cache in bits; 0 turns it off.
+    """
+
+    rom_bytes: int | None = None
+    ram_bytes: int | None = None
+    icache_bits: int | None = None
+    dcache_bits: int | None = None
+
+
+@dataclass(frozen=True)
+class ProjectSpec(_Sizes):
+    """What the person chose for the new project.
+
+    A field left at None takes the default of the board. Besides the
+    fields of `_Named` and `_Sizes` (name, board, profile and the sizes
+    of the memories), it holds the following.
+
+    Parameters
+    ----------
     title : str or None
         The name of the project as the person typed it; None means the
         identifier.
@@ -74,13 +105,6 @@ class ProjectSpec:
         takes the one of the target.
     """
 
-    name: str
-    board: str
-    profile: str | None = None
-    rom_bytes: int | None = None
-    ram_bytes: int | None = None
-    icache_bits: int | None = None
-    dcache_bits: int | None = None
     title: str | None = None
     peripherals: tuple[str, ...] = ()
     target: str = "fpga"

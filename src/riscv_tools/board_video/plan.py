@@ -1,7 +1,7 @@
 """The resolved video of a platform on a board, ready for the top."""
 
 from dataclasses import dataclass, replace
-from typing import cast
+from typing import ClassVar, cast
 
 from riscv_tools.board_schema import (
     PlatformVideo,
@@ -9,6 +9,7 @@ from riscv_tools.board_schema import (
     VideoMode,
     VideoRole,
 )
+from riscv_tools.board_schema.delegate import Delegate
 from riscv_tools.board_video.resolve import VideoError, resolve_mode
 
 # Uma cor tem três canais.
@@ -24,23 +25,15 @@ HALF_WORD_BITS = 16
 
 
 @dataclass(frozen=True)
-class VideoPlan:
-    """The video the generated top is built with.
+class FramebufferPlan:
+    """The framebuffer of the resolved video.
 
     Parameters
     ----------
-    kind : str
-        `vga` or `hdmi`.
-    mode : VideoMode
-        The resolved mode.
-    channel_bits : int
-        The bits of each color channel.
-    fb_width : int
+    width : int
         The columns of the framebuffer.
-    fb_height : int
+    height : int
         The lines of the framebuffer.
-    warnings : tuple of str
-        The warnings found while resolving.
     pixel_format : str
         `indexed` (a byte that indexes the palette) or `direct` (the
         color in the pixel).
@@ -52,15 +45,48 @@ class VideoPlan:
         lines to 480); None when y uses the integer `scale`.
     """
 
-    kind: str
-    mode: VideoMode
-    channel_bits: int
-    fb_width: int
-    fb_height: int
-    warnings: tuple[str, ...] = ()
+    width: int
+    height: int
     pixel_format: str = INDEXED
     scale: int = 1
     scale_y: tuple[int, int] | None = None
+
+
+@dataclass(frozen=True)
+class VideoPlan:
+    """The video the generated top is built with.
+
+    Every field of `framebuffer` is also a read-only attribute of the
+    plan (`plan.fb_width` reads `plan.framebuffer.width`).
+
+    Parameters
+    ----------
+    kind : str
+        `vga` or `hdmi`.
+    mode : VideoMode
+        The resolved mode.
+    channel_bits : int
+        The bits of each color channel.
+    framebuffer : FramebufferPlan
+        The size, the pixel format and the enlargement of the
+        framebuffer.
+    warnings : tuple of str
+        The warnings found while resolving.
+    """
+
+    kind: str
+    mode: VideoMode
+    channel_bits: int
+    framebuffer: FramebufferPlan
+    warnings: tuple[str, ...] = ()
+
+    fb_width: ClassVar[Delegate[int]] = Delegate("framebuffer", "width")
+    fb_height: ClassVar[Delegate[int]] = Delegate("framebuffer", "height")
+    pixel_format: ClassVar[Delegate[str]] = Delegate("framebuffer")
+    scale: ClassVar[Delegate[int]] = Delegate("framebuffer")
+    scale_y: ClassVar[Delegate[tuple[int, int] | None]] = Delegate(
+        "framebuffer"
+    )
 
     @property
     def indexed(self) -> bool:
@@ -339,12 +365,14 @@ def plan_video(
         role.kind,
         mode,
         bits,
-        width,
-        height,
+        FramebufferPlan(
+            width,
+            height,
+            request.pixel_format or INDEXED,
+            scale,
+            request.scale_y,
+        ),
         tuple(warnings),
-        request.pixel_format or INDEXED,
-        scale,
-        request.scale_y,
     )
 
 

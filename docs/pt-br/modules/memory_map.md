@@ -529,6 +529,8 @@ Um endereço entre duas memórias está na região FLASH e não tem chip. Ele l�
 
 O boot salta para o começo da primeira memória, e o controlador de FLASH (`FLASH_CTRL`) só comanda a primeira memória do barramento. A configuração derivada traz `memory.rom_first_end`, o primeiro byte depois da primeira memória, que limita a gravação em execução ([instruction_images](instruction_images.md)).
 
+Cada memória é um `Part`, com `index`, `kind`, `extent`, `latency`, `data` e `storage`. O `extent` (`Extent`) reúne `base`, `size` e `offset`, que as propriedades de mesmo nome do `Part` leem.
+
 ### 7.7. A primeira memória dentro do núcleo
 
 A primeira memória pode ficar nos blocos da FPGA, lida pela porta direta do núcleo, com as seguintes no barramento.
@@ -949,6 +951,8 @@ O `lanes` da `mipi` é o número de bits do pino `d` do papel `mipi`; omitido, o
 
 O `hdmi_tmds` não tem os campos do sequenciador do ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nem relógio do núcleo como generic. O canal DDC do conector (`SCL` e `SDA`) também fica fora da entidade, então a leitura da EDID usa um periférico `i2c` à parte, que toma a cópia do papel `i2c` ligada a esses dois pinos (campo `instance`).
 
+Cada campo de uma entrada de `peripherals` é um `FieldSpec`, com `name`, `type`, `generic`, `group`, `choices`, `only` e os `limits` (`Limits`: `minimum` e `maximum`); as propriedades `minimum` e `maximum` do `FieldSpec` leem os `limits`.
+
 ## 10. O `config_pkg`
 
 ### 10.1. Conteúdo
@@ -968,6 +972,8 @@ O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a parti
 O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da FLASH), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
 
 A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
+
+As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`: `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`: `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`: `boot_bits`, `addresses`, `windows` e `sizes`).
 
 ### 10.2. Gerar junto com o mapa
 

@@ -94,11 +94,15 @@ class Build:
         self.origin = origin
         self.board = board
         self.target = target
-        self.workspace = target / WORKSPACE_FOLDER
         self.context: Context
         self.layout: Layout
         self.problems: tuple[Problem, ...] = ()
         self.document: dict[str, Any] = {}
+
+    @property
+    def workspace(self) -> Path:
+        """A pasta de trabalho dentro da pasta nova."""
+        return self.target / WORKSPACE_FOLDER
 
     @property
     def folder(self) -> Path:

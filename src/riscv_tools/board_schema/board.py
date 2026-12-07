@@ -7,6 +7,9 @@ from riscv_tools.board_schema.buses import parse_buses
 from riscv_tools.board_schema.fields import Section, raise_if
 from riscv_tools.board_schema.model import (
     Board,
+    BoardFiles,
+    BoardIdentity,
+    BoardIo,
     Capacity,
     ClockInput,
     Clocks,
@@ -473,4 +476,24 @@ def parse_board(raw: Any, label: str = "board") -> Board:
     }
     top.done()
     raise_if(problems)
-    return Board(**values)
+    return Board(
+        BoardIdentity(
+            values["board"],
+            values["name"],
+            values["family"],
+            values["device"],
+            values["speed_grade"],
+            values["target_level"],
+        ),
+        values["jtag"],
+        values["resources"],
+        values["clocks"],
+        BoardIo(
+            values["io"],
+            values["memories"],
+            values["console"],
+            values["video"],
+            values["buses"],
+        ),
+        BoardFiles(values["pins"], values["notes"]),
+    )

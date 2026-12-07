@@ -154,7 +154,7 @@ def test_the_spec_takes_hpm_from_the_generics() -> None:
         generics={"HPM_COUNTERS": 4, "HPM_WIDTH": 40},
     )
     spec = cal.spec_of(definition)
-    check_equal((spec.hpm_counters, spec.hpm_width), (4, 40))
+    check_equal((spec.hpm.counters, spec.hpm.width), (4, 40))
 
 
 def test_apply_profile_drops_the_interrupts_without_the_extra(
@@ -163,7 +163,9 @@ def test_apply_profile_drops_the_interrupts_without_the_extra(
     """Without Interrupts the section and the CLINT and PLIC go away."""
     path = tmp_path / "platform.yaml"
     path.write_text(yaml.safe_dump(PLATFORM), encoding="utf-8")
-    definition = cal.ProfileDef("x", 1, "rv32i", icache_kbit=8, dcache_kbit=16)
+    definition = cal.ProfileDef(
+        "x", 1, "rv32i", caches=cal.CacheSizes(icache_kbit=8, dcache_kbit=16)
+    )
     harness.apply_profile(path, definition)
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     check_equal(data["core"], {"type": 32, "base": "I", "extensions": []})
@@ -361,9 +363,8 @@ def test_the_harness_measures_and_resumes(tmp_path: Path) -> None:
         work_dir=tmp_path / "work",
         out_dir=tmp_path / "raw",
         lock=tmp_path / "q.lock",
-        riscv_tools=tuple(riscv_tools),
-        quartus_sh=str(quartus),
-        log=messages.append,
+        tools=cal.Tools(tuple(riscv_tools), str(quartus)),
+        run=cal.RunOptions(log=messages.append),
     )
     first = cal.run_all(plan, settings, ["base"])
     check_equal(first, {"base": "measured"})
@@ -401,9 +402,8 @@ def test_a_generated_project_is_compiled_with_the_single_script(
         work_dir=tmp_path / "work",
         out_dir=tmp_path / "raw",
         lock=tmp_path / "q.lock",
-        riscv_tools=tuple(riscv_tools),
-        quartus_sh=str(quartus),
-        stop_after="fit",
+        tools=cal.Tools(tuple(riscv_tools), str(quartus)),
+        run=cal.RunOptions(stop_after="fit"),
     )
     check_equal(cal.run_all(plan, settings, ["base"]), {"base": "measured"})
     record = yaml.safe_load((tmp_path / "raw" / "base.yaml").read_text())
@@ -418,8 +418,7 @@ def test_a_generated_project_is_compiled_with_the_single_script(
         work_dir=settings.work_dir,
         out_dir=settings.out_dir,
         lock=settings.lock,
-        riscv_tools=settings.riscv_tools,
-        quartus_sh=settings.quartus_sh,
+        tools=settings.tools,
     )
     check_equal(cal.run_all(plan, settings_map, ["base"]), {"base": "current"})
 
@@ -471,8 +470,7 @@ def test_a_failed_synthesis_names_the_profile(tmp_path: Path) -> None:
         work_dir=tmp_path / "work",
         out_dir=tmp_path / "raw",
         lock=tmp_path / "q.lock",
-        riscv_tools=tuple(riscv_tools),
-        quartus_sh=str(broken),
+        tools=cal.Tools(tuple(riscv_tools), str(broken)),
     )
     with pytest.raises(RuntimeError, match="base: synthesis failed"):
         cal.run_all(plan, settings, ["base"])

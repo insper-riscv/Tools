@@ -9,12 +9,15 @@ from riscv_tools.calibration.fit import (
     write_table,
 )
 from riscv_tools.calibration.harness import (
+    RunOptions,
     Settings,
+    Tools,
     machine_lock,
     measure,
     run_all,
 )
 from riscv_tools.calibration.profiles import (
+    CacheSizes,
     ProfileDef,
     ProfileList,
     load_profile_list,
@@ -23,9 +26,12 @@ from riscv_tools.calibration.profiles import (
 )
 
 __all__ = [
+    "CacheSizes",
     "ProfileDef",
     "ProfileList",
+    "RunOptions",
     "Settings",
+    "Tools",
     "fit_ratio_check",
     "fit_table",
     "known_fit_check",
