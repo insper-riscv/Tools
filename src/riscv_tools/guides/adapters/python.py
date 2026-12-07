@@ -228,6 +228,34 @@ def _files(ctx: Context) -> list[str]:
     return ctx.files.get(LANGUAGE, [])
 
 
+def _pylint_inputs(ctx: Context) -> tuple[list[str], list[str]]:
+    """Give the options and the files of the Pylint run.
+
+    Parameters
+    ----------
+    ctx : Context
+        The repository and the guides folder.
+
+    Returns
+    -------
+    tuple of list of str and list of str
+        The `--source-roots` option the repository adds and the files
+        to lint: those with no part of the path in `ignore` of
+        `[tool.pylint.main]`, which Pylint skips only when it walks a
+        folder, not for a file named on the command line.
+    """
+    table = _table(ctx.root, "pylint", "main")
+    ignored = {
+        str(item) for item in cast("list[object]", table.get("ignore", []))
+    }
+    roots = _absolute(ctx.root, table.get("source-roots", []))
+    options = [f"--source-roots={','.join(roots)}"] if roots else []
+    files = [
+        path for path in _files(ctx) if ignored.isdisjoint(Path(path).parts)
+    ]
+    return options, files
+
+
 def _runner(ctx: Context) -> list[str]:
     """Give the prefix of the tools that need the project environment.
 
@@ -320,6 +348,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
     ref = ctx.reference
     run = _runner(ctx)
     ruff = _ruff_options(ctx)
+    pylint_options, pylint_files = _pylint_inputs(ctx)
     built = [
         _spec(
             ctx,
@@ -365,7 +394,8 @@ def specs(ctx: Context) -> list[ToolSpec]:
                 "pylint",
                 f"--rcfile={ref(LANGUAGE, 'pylint.toml')}",
                 "--msg-template={path}:{line}: {msg_id} {msg}",
-                *files,
+                *pylint_options,
+                *pylint_files,
             ],
             parsers.colon_lines,
         ),

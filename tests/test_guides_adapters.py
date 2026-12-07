@@ -135,3 +135,22 @@ def test_rust_clippy_reads_the_reference_folder(tmp_path: Path) -> None:
     check_equal(clippy.binary, "cargo")
     check_in("-D", clippy.command)
     check_equal(tools["cargo-audit"].network, True)
+
+
+def test_pylint_skips_the_ignored_folders_and_gets_the_source_roots(
+    tmp_path: Path,
+) -> None:
+    """Pylint takes `ignore` and `source-roots` of `[tool.pylint.main]`."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "pyproject.toml").write_text(
+        '[tool.pylint.main]\nignore = ["stubs"]\n'
+        'source-roots = ["src", "tests"]\n'
+    )
+    files = ["src/a.py", "stubs/b.py", "tests/c.py"]
+    context = _context(root, tmp_path / "scratch", {"python": files})
+    command = _by_name(ADAPTERS["python"](context))["pylint"].command
+    check_in("src/a.py", command)
+    check_in("tests/c.py", command)
+    check_not_in("stubs/b.py", command)
+    check_in(f"--source-roots={root / 'src'},{root / 'tests'}", command)
