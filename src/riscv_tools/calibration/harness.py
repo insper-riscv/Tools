@@ -58,6 +58,43 @@ def _no_log(_: str) -> None:
 
 
 @dataclass(frozen=True)
+class Tools:
+    """The commands the harness starts.
+
+    Parameters
+    ----------
+    riscv_tools : tuple of str
+        Command that starts ``riscv-tools``.
+    quartus_sh : str
+        The ``quartus_sh`` executable.
+    """
+
+    riscv_tools: tuple[str, ...] = ("riscv-tools",)
+    quartus_sh: str = "quartus_sh"
+
+
+@dataclass(frozen=True)
+class RunOptions:
+    """How a run behaves.
+
+    Parameters
+    ----------
+    keep : bool
+        Keep the work copies (for debugging).
+    log : callable
+        Receives progress messages.
+    stop_after : str
+        ``"map"`` (synthesis only) or ``"fit"``; with ``"fit"`` the
+        record also carries what the fitter reported, to measure the
+        ratio between the two.
+    """
+
+    keep: bool = False
+    log: Log = field(default=_no_log)
+    stop_after: str = "map"
+
+
+@dataclass(frozen=True)
 class Settings:
     """Where the harness works and which tools it calls.
 
@@ -71,29 +108,18 @@ class Settings:
         Directory of the raw records.
     lock : Path
         Lock file of the machine's Quartus.
-    riscv_tools : tuple of str
-        Command that starts ``riscv-tools``.
-    quartus_sh : str
-        The ``quartus_sh`` executable.
-    keep : bool
-        Keep the work copies (for debugging).
-    log : callable
-        Receives progress messages.
-    stop_after : str
-        ``"map"`` (synthesis only) or ``"fit"``; with ``"fit"`` the
-        record also carries what the fitter reported, to measure the
-        ratio between the two.
+    tools : Tools
+        The commands of ``riscv-tools`` and ``quartus_sh``.
+    run : RunOptions
+        Whether to keep the copies, where to log and where to stop.
     """
 
     project: Path
     work_dir: Path
     out_dir: Path
     lock: Path
-    riscv_tools: tuple[str, ...] = ("riscv-tools",)
-    quartus_sh: str = "quartus_sh"
-    keep: bool = False
-    log: Log = field(default=_no_log)
-    stop_after: str = "map"
+    tools: Tools = Tools()
+    run: RunOptions = RunOptions()
 
 
 @contextmanager
@@ -474,20 +500,20 @@ def run_synthesis(
             CompileOptions(
                 seed=plan.seed,
                 generics=tuple(definition.generics.items()),
-                stop_after=settings.stop_after,
+                stop_after=settings.run.stop_after,
                 compile_only=True,
             ),
         )
-        command[0] = settings.quartus_sh
+        command[0] = settings.tools.quartus_sh
     else:
         script = work / plan.synth
         folder = script.parent
         command = [
-            settings.quartus_sh,
+            settings.tools.quartus_sh,
             "-t",
             script.name,
             str(plan.seed),
-            settings.stop_after,
+            settings.run.stop_after,
             *(f"{k}={v}" for k, v in definition.generics.items()),
         ]
     try:
@@ -713,7 +739,7 @@ def measure(
     try:
         return _measure_in(plan, definition, settings, work)
     finally:
-        if not settings.keep:
+        if not settings.run.keep:
             shutil.rmtree(work, ignore_errors=True)
 
 
@@ -724,8 +750,8 @@ def _measure_in(
     work: Path,
 ) -> str:
     """Measure a profile in its project copy and write the record."""
-    added = materialize(plan, definition, work, settings.riscv_tools)
-    project = _project(plan, work, settings.riscv_tools)
+    added = materialize(plan, definition, work, settings.tools.riscv_tools)
+    project = _project(plan, work, settings.tools.riscv_tools)
     digest = sources_hash(work, project[2], [work / plan.platform])
     target = settings.out_dir / f"{definition.id}.yaml"
     if is_current(
@@ -733,7 +759,7 @@ def _measure_in(
         plan.seed,
         digest,
         definition.generics,
-        settings.stop_after == "fit",
+        settings.run.stop_after == "fit",
     ):
         return "current"
     usage, fitted, command, elapsed = _synthesize(
@@ -772,7 +798,7 @@ def _synthesize(
     """
     folder, revision, _ = project
     started = time.monotonic()
-    with machine_lock(settings.lock, settings.log):
+    with machine_lock(settings.lock, settings.run.log):
         command, _ = run_synthesis(
             plan,
             definition,
@@ -781,7 +807,7 @@ def _synthesize(
             (folder, revision) if plan.board else None,
         )
     usage = read_synthesis(folder)
-    fitted = read_fit(folder) if settings.stop_after == "fit" else None
+    fitted = read_fit(folder) if settings.run.stop_after == "fit" else None
     return usage, fitted, command, round(time.monotonic() - started)
 
 
@@ -824,7 +850,7 @@ def run_all(
     for definition in plan.profiles:
         if only and definition.id not in only:
             continue
-        settings.log(f"profile {definition.id}")
+        settings.run.log(f"profile {definition.id}")
         outcome[definition.id] = measure(plan, definition, settings)
-        settings.log(f"  {outcome[definition.id]}")
+        settings.run.log(f"  {outcome[definition.id]}")
     return outcome

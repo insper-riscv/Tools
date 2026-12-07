@@ -57,6 +57,8 @@ A tabela de uma família é o ajuste de um dispositivo e de um topo. `calibrate 
 | `verify_table(plano, tabela, registros, âncora)` | compara a tabela com os registros de outro dispositivo |
 | `fit_ratio_check(plano, registros)` | razão ajuste sobre síntese medida nos registros com `fit_result` |
 
+Os dados do plano têm grupos. O `ProfileDef` guarda `id`, `group`, `profile`, `extras` e `generics`, e os grupos `caches` (`CacheSizes`: `icache_kbit` e `dcache_kbit`) e `role` (`Role`: `holdout` e `outside`). O `ProfileList` guarda `family`, `unit`, `seed` e `profiles`, e os grupos `project` (`ProjectFiles`: `platform`, `synth`, `qsf`, `board` e `targets`) e `model` (`ModelTerms`: `bits_per_block`, `reference_kbit`, `fixed` e `known_fit`). As `Settings` guardam os quatro caminhos e os grupos `tools` (`Tools`: `riscv_tools` e `quartus_sh`) e `run` (`RunOptions`: `keep`, `log` e `stop_after`). Os nomes de antes continuam como propriedades de leitura no `ProfileDef` e no `ProfileList`.
+
 ## 6. Comando
 
 ```bash

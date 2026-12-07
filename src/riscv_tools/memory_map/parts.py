@@ -23,8 +23,29 @@ _DEVICE = {"flash": "nor", "sdram": "sdram", "sram": "sram"}
 
 
 @dataclass(frozen=True)
+class Extent:
+    """Onde uma memória fica no mapa.
+
+    Parameters
+    ----------
+    base : int
+        O primeiro endereço de byte no mapa.
+    size : int
+        Os bytes.
+    offset : int or str or None
+        O byte do chip onde o segmento começa (`sdram`), como escrito.
+    """
+
+    base: int
+    size: int
+    offset: int | str | None = None
+
+
+@dataclass(frozen=True)
 class Part:
     """Uma das várias memórias de um lado.
+
+    As propriedades `base`, `size` e `offset` leem o `extent`.
 
     Parameters
     ----------
@@ -34,14 +55,10 @@ class Part:
     kind : str
         `emulated`, `flash`, `sdram`, `sram` ou, na primeira de
         instruções, `onchip`.
-    base : int
-        O primeiro endereço de byte no mapa.
-    size : int
-        Os bytes.
+    extent : Extent
+        Onde a memória fica: a base, os bytes e o `offset` no chip.
     latency : dict of {str: Any}
         `first` e `next` da memória emulada; vazio sem eles.
-    offset : int or str or None
-        O byte do chip onde o segmento começa (`sdram`), como escrito.
     data : bool
         A memória é de dados.
     storage : str, optional
@@ -50,12 +67,25 @@ class Part:
 
     index: int
     kind: str
-    base: int
-    size: int
+    extent: Extent
     latency: dict[str, Any]
-    offset: int | str | None = None
     data: bool = False
     storage: str = "block"
+
+    @property
+    def base(self) -> int:
+        """Dá o primeiro endereço de byte da memória no mapa."""
+        return self.extent.base
+
+    @property
+    def size(self) -> int:
+        """Dá os bytes da memória."""
+        return self.extent.size
+
+    @property
+    def offset(self) -> int | str | None:
+        """Dá o byte do chip onde o segmento começa, como escrito."""
+        return self.extent.offset
 
     @property
     def end(self) -> int:
@@ -143,10 +173,10 @@ def _listed(platform: dict[str, Any], side: str) -> list[Part]:
         Part(
             index,
             str(seg["type"]),
-            evaluate(seg["base"]),
-            evaluate(seg["size"]),
+            Extent(
+                evaluate(seg["base"]), evaluate(seg["size"]), seg.get("offset")
+            ),
             cast("dict[str, Any]", seg.get("latency") or {}),
-            seg.get("offset"),
             side == "data",
             str(seg.get("storage", "block")),
         )

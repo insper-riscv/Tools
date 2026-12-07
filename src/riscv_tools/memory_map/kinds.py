@@ -19,6 +19,7 @@ from typing import Any
 
 from riscv_tools.memory_map.kind_fields import (
     FieldSpec,
+    Limits,
     bools,
     ints,
     ranged,
@@ -483,7 +484,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                     "channel_latency",
                     "int",
                     "channel_latency",
-                    maximum=1,
+                    limits=Limits(maximum=1),
                     only=("adc128s022", "ltc2308"),
                 ),
                 *ints(

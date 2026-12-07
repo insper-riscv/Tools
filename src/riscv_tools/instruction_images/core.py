@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import bin_to_image, mem_validator
-from riscv_tools.memory_map.parts import Part
+from riscv_tools.memory_map.parts import Extent, Part
 
 FIRST_IMAGE = "init.mif"
 _WORD = 4
@@ -103,7 +103,12 @@ def emulated_of(cfg: dict[str, Any]) -> list[Part]:
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
     listed = cast("list[dict[str, int]]", memory.get("rom_emulated") or [])
     return [
-        Part(item["index"], "emulated", item["base"], item["size"], {})
+        Part(
+            item["index"],
+            "emulated",
+            Extent(item["base"], item["size"]),
+            {},
+        )
         for item in listed
     ]
 

@@ -29,11 +29,13 @@ def _run(args: argparse.Namespace, root: Path, plan: Any) -> None:
             args.lock
             or Path(tempfile.gettempdir()) / f"quartus-{_host()}.lock"
         ),
-        riscv_tools=tuple(shlex.split(args.riscv_tools)),
-        quartus_sh=args.quartus_sh,
-        keep=args.keep,
-        stop_after=args.stop_after,
-        log=_log,
+        tools=calibration.Tools(
+            riscv_tools=tuple(shlex.split(args.riscv_tools)),
+            quartus_sh=args.quartus_sh,
+        ),
+        run=calibration.RunOptions(
+            keep=args.keep, log=_log, stop_after=args.stop_after
+        ),
     )
     only: list[str] = args.only.split(",") if args.only else []
     calibration.run_all(plan, settings, only)

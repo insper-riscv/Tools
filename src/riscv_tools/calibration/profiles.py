@@ -15,7 +15,12 @@ from typing import Any, cast
 
 import yaml
 
-from riscv_tools.fit_estimate import ProfileSpec
+from riscv_tools.fit_estimate import (
+    CacheSpec,
+    HpmSpec,
+    IsaSpec,
+    ProfileSpec,
+)
 from riscv_tools.memory_map.core_profile import NAME_ORDER
 
 DEFAULT_HPM_COUNTERS = 29
@@ -27,8 +32,45 @@ GENERIC_HPM_WIDTH = "HPM_WIDTH"
 
 
 @dataclass(frozen=True)
+class CacheSizes:
+    """The caches of a profile.
+
+    Parameters
+    ----------
+    icache_kbit : int
+        Instruction cache in kbit.
+    dcache_kbit : int
+        Data cache in kbit.
+    """
+
+    icache_kbit: int = 32
+    dcache_kbit: int = 32
+
+
+@dataclass(frozen=True)
+class Role:
+    """What a profile is for in the fit.
+
+    Parameters
+    ----------
+    holdout : bool
+        Left out of the fit, to validate it.
+    outside : bool
+        Measured but outside the linear domain of the model (for
+        instance a cache the synthesis turns into registers): neither
+        fitted nor counted in the errors.
+    """
+
+    holdout: bool = False
+    outside: bool = False
+
+
+@dataclass(frozen=True)
 class ProfileDef:
     """One profile to measure.
+
+    The properties ``icache_kbit``, ``dcache_kbit``, ``holdout`` and
+    ``outside`` read the groups ``caches`` and ``role``.
 
     Parameters
     ----------
@@ -40,41 +82,49 @@ class ProfileDef:
         Name of the profile of the Core's matrix.
     extras : tuple of str
         ``extras`` of the platform for this run.
-    icache_kbit : int
-        Instruction cache in kbit.
-    dcache_kbit : int
-        Data cache in kbit.
+    caches : CacheSizes
+        Instruction and data caches in kbit.
     generics : dict of {str: int}
         Generics of the top passed to the compile command.
-    holdout : bool
-        Left out of the fit, to validate it.
-    outside : bool
-        Measured but outside the linear domain of the model (for
-        instance a cache the synthesis turns into registers): neither
-        fitted nor counted in the errors.
+    role : Role
+        Whether the profile is held out of the fit or outside the model.
     """
 
     id: str
     group: int
     profile: str
     extras: tuple[str, ...] = ()
-    icache_kbit: int = 32
-    dcache_kbit: int = 32
+    caches: CacheSizes = CacheSizes()
     generics: dict[str, int] = field(default_factory=dict[str, int])
-    holdout: bool = False
-    outside: bool = False
+    role: Role = Role()
+
+    @property
+    def icache_kbit(self) -> int:
+        """Give the instruction cache in kbit."""
+        return self.caches.icache_kbit
+
+    @property
+    def dcache_kbit(self) -> int:
+        """Give the data cache in kbit."""
+        return self.caches.dcache_kbit
+
+    @property
+    def holdout(self) -> bool:
+        """Tell whether the profile is left out of the fit."""
+        return self.role.holdout
+
+    @property
+    def outside(self) -> bool:
+        """Tell whether the profile is outside the linear domain."""
+        return self.role.outside
 
 
 @dataclass(frozen=True)
-class ProfileList:
-    """The measurement plan of one family.
+class ProjectFiles:
+    """What the project measured is made of.
 
     Parameters
     ----------
-    family : str
-        Identifier of the family.
-    unit : str
-        ``"alm"`` or ``"le"``.
     platform : str
         Platform YAML of the project, relative to its root.
     synth : str
@@ -83,18 +133,6 @@ class ProfileList:
     qsf : str
         Quartus settings file, relative to its root; empty with
         ``board``.
-    seed : int
-        Seed of the placement passed to the script.
-    bits_per_block : int
-        Bits of a block of RAM of the family.
-    reference_kbit : int
-        Cache size that the base term already contains.
-    fixed : dict of {str: float}
-        Terms held at a value (the ones the fixed top absorbs).
-    known_fit : dict of {str: Any}
-        ``profile`` and ``alms`` (a range) known after the fit.
-    profiles : tuple of ProfileDef
-        The profiles.
     board : str
         Board of ``boards/``; when set the harness writes the project
         with ``board generate`` and compiles it with the single compile
@@ -104,19 +142,111 @@ class ProfileList:
         project (``--target``), plus the package of the memory map.
     """
 
-    family: str
-    unit: str
     platform: str
-    synth: str
-    qsf: str
-    seed: int
+    synth: str = ""
+    qsf: str = ""
+    board: str = ""
+    targets: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ModelTerms:
+    """What the model of the family is fitted with.
+
+    Parameters
+    ----------
+    bits_per_block : int
+        Bits of a block of RAM of the family.
+    reference_kbit : int
+        Cache size that the base term already contains.
+    fixed : dict of {str: float}
+        Terms held at a value (the ones the fixed top absorbs).
+    known_fit : dict of {str: Any}
+        ``profile`` and ``alms`` (a range) known after the fit.
+    """
+
     bits_per_block: int
     reference_kbit: int
     fixed: dict[str, float]
     known_fit: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ProfileList:
+    """The measurement plan of one family.
+
+    The properties ``platform``, ``synth``, ``qsf``, ``board``,
+    ``targets``, ``bits_per_block``, ``reference_kbit``, ``fixed`` and
+    ``known_fit`` read the groups ``project`` and ``model``.
+
+    Parameters
+    ----------
+    family : str
+        Identifier of the family.
+    unit : str
+        ``"alm"`` or ``"le"``.
+    seed : int
+        Seed of the placement passed to the script.
+    project : ProjectFiles
+        The platform, the scripts and the board of the project.
+    model : ModelTerms
+        The terms of the model: block size, reference cache, fixed
+        terms and the fit already known.
+    profiles : tuple of ProfileDef
+        The profiles.
+    """
+
+    family: str
+    unit: str
+    seed: int
+    project: ProjectFiles
+    model: ModelTerms
     profiles: tuple[ProfileDef, ...]
-    board: str = ""
-    targets: tuple[str, ...] = ()
+
+    @property
+    def platform(self) -> str:
+        """Give the platform YAML of the project."""
+        return self.project.platform
+
+    @property
+    def synth(self) -> str:
+        """Give the compile script of the project."""
+        return self.project.synth
+
+    @property
+    def qsf(self) -> str:
+        """Give the Quartus settings file."""
+        return self.project.qsf
+
+    @property
+    def board(self) -> str:
+        """Give the board the project is generated for."""
+        return self.project.board
+
+    @property
+    def targets(self) -> tuple[str, ...]:
+        """Give the components ``board generate`` lists."""
+        return self.project.targets
+
+    @property
+    def bits_per_block(self) -> int:
+        """Give the bits of a block of RAM of the family."""
+        return self.model.bits_per_block
+
+    @property
+    def reference_kbit(self) -> int:
+        """Give the cache size that the base term already contains."""
+        return self.model.reference_kbit
+
+    @property
+    def fixed(self) -> dict[str, float]:
+        """Give the terms held at a value."""
+        return self.model.fixed
+
+    @property
+    def known_fit(self) -> dict[str, Any]:
+        """Give the fit known after the fit."""
+        return self.model.known_fit
 
 
 def parse_profile_name(name: str) -> tuple[str, frozenset[str]]:
@@ -174,17 +304,16 @@ def spec_of(definition: ProfileDef) -> ProfileSpec:
     """
     base, extensions = parse_profile_name(definition.profile)
     return ProfileSpec(
-        base=base,
-        extensions=extensions,
-        extras=frozenset(definition.extras),
-        hpm_counters=definition.generics.get(
-            GENERIC_HPM_COUNTERS, DEFAULT_HPM_COUNTERS
+        isa=IsaSpec(base, extensions, frozenset(definition.extras)),
+        hpm=HpmSpec(
+            definition.generics.get(
+                GENERIC_HPM_COUNTERS, DEFAULT_HPM_COUNTERS
+            ),
+            definition.generics.get(GENERIC_HPM_WIDTH, DEFAULT_HPM_WIDTH),
         ),
-        hpm_width=definition.generics.get(
-            GENERIC_HPM_WIDTH, DEFAULT_HPM_WIDTH
+        caches=CacheSpec(
+            float(definition.icache_kbit), float(definition.dcache_kbit)
         ),
-        icache_kbit=float(definition.icache_kbit),
-        dcache_kbit=float(definition.dcache_kbit),
     )
 
 
@@ -196,11 +325,15 @@ def _profile(entry: Mapping[str, Any]) -> ProfileDef:
         group=int(entry["group"]),
         profile=str(entry["profile"]),
         extras=tuple(str(item) for item in entry.get("extras") or ()),
-        icache_kbit=int(entry.get("icache_kbit", 32)),
-        dcache_kbit=int(entry.get("dcache_kbit", 32)),
+        caches=CacheSizes(
+            int(entry.get("icache_kbit", 32)),
+            int(entry.get("dcache_kbit", 32)),
+        ),
         generics={str(k): int(v) for k, v in generics.items()},
-        holdout=bool(entry.get("holdout", False)),
-        outside=bool(entry.get("outside", False)),
+        role=Role(
+            bool(entry.get("holdout", False)),
+            bool(entry.get("outside", False)),
+        ),
     )
 
 
@@ -238,19 +371,25 @@ def load_profile_list(path: Path) -> ProfileList:
         plan = ProfileList(
             family=str(data["family"]),
             unit=str(data["unit"]),
-            platform=str(project["platform"]),
-            synth=str(project.get("synth", "")),
-            qsf=str(project.get("qsf", "")),
             seed=int(project.get("seed", 5)),
-            bits_per_block=int(data["bits_per_block"]),
-            reference_kbit=int(data.get("reference_kbit", 0)),
-            fixed=_floats(data.get("fixed")),
-            known_fit=dict(
-                cast("Mapping[str, Any]", data.get("known_fit") or {})
+            project=ProjectFiles(
+                platform=str(project["platform"]),
+                synth=str(project.get("synth", "")),
+                qsf=str(project.get("qsf", "")),
+                board=str(project.get("board", "")),
+                targets=tuple(
+                    str(item) for item in project.get("targets") or ()
+                ),
+            ),
+            model=ModelTerms(
+                bits_per_block=int(data["bits_per_block"]),
+                reference_kbit=int(data.get("reference_kbit", 0)),
+                fixed=_floats(data.get("fixed")),
+                known_fit=dict(
+                    cast("Mapping[str, Any]", data.get("known_fit") or {})
+                ),
             ),
             profiles=profiles,
-            board=str(project.get("board", "")),
-            targets=tuple(str(item) for item in project.get("targets") or ()),
         )
         if not plan.board and not (plan.synth and plan.qsf):
             msg = "the project names neither a board nor synth and qsf"
