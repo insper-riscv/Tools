@@ -9,8 +9,8 @@ from riscv_tools.board_video import VideoPlan
 
 
 @dataclass(frozen=True)
-class TopSpec:
-    """O que o topo precisa além das portas.
+class _TopBase:
+    """O que o topo precisa além das portas, sem o vídeo e a MLAB.
 
     Attributes
     ----------
@@ -26,10 +26,6 @@ class TopSpec:
         Nome da entidade do topo.
     chip_packages : dict of {str: str}
         Nome do pacote de tempos por tipo de memória.
-    video : VideoPlan or None
-        O vídeo resolvido; `None` quando a plataforma não pede vídeo.
-    has_mlab : bool
-        A FPGA tem MLAB, o que a memória `storage: lut` com escrita usa.
     """
 
     platform: dict[str, Any]
@@ -38,6 +34,23 @@ class TopSpec:
     pll_module: str
     entity: str
     chip_packages: dict[str, str]
+
+
+@dataclass(frozen=True)
+class TopSpec(_TopBase):
+    """O que o topo precisa além das portas.
+
+    Além dos campos de `_TopBase` (plataforma, relógios, portas, módulo
+    do PLL, entidade e pacotes dos chips), traz o vídeo e a MLAB.
+
+    Attributes
+    ----------
+    video : VideoPlan or None
+        O vídeo resolvido; `None` quando a plataforma não pede vídeo.
+    has_mlab : bool
+        A FPGA tem MLAB, o que a memória `storage: lut` com escrita usa.
+    """
+
     video: VideoPlan | None = None
     has_mlab: bool = True
 
