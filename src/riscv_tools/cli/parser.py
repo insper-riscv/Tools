@@ -1,6 +1,7 @@
 """The argument parser and the `main` entry point."""
 
 import argparse
+from importlib.metadata import version
 
 from riscv_tools.board.runtime import set_override as set_board_override
 from riscv_tools.cli.parser_app import add_app_commands
@@ -84,6 +85,13 @@ def main() -> None:
         allow_abbrev=False,
         description=_DESCRIPTION,
         formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=version("riscv-tools"),
+        help="Print the installed version of riscv-tools and exit",
     )
     parser.add_argument(
         "--config",
