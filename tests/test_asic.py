@@ -2,7 +2,6 @@
 
 import json
 import re
-import shutil
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -11,7 +10,13 @@ from typing import Any, cast
 import pytest
 import yaml
 from new_project_support import workspace_of, write
-from support import check, check_equal, check_in, check_not_in
+from support import (
+    check,
+    check_equal,
+    check_in,
+    check_not_in,
+    ghdl_syntax_errors,
+)
 
 from riscv_tools import cli, memory_map
 from riscv_tools.asic import check as check_module
@@ -473,23 +478,6 @@ def test_every_process_closes_with_its_own_label(tmp_path: Path) -> None:
 
 def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
     """GHDL accepts the syntax of the generated ASIC top."""
-    ghdl = shutil.which("ghdl")
-    if ghdl is None:
-        pytest.skip("ghdl not installed")
     source = tmp_path / "asic_top.vhd"
     source.write_text(render_asic_top(_design(tmp_path).top))
-    done = subprocess.run(
-        [ghdl, "-s", "--std=08", str(source)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    errors = [
-        line
-        for line in (done.stdout + done.stderr).splitlines()
-        if "error" in line
-        and "not found in library" not in line
-        and "no unit" not in line
-        and "was not analysed" not in line
-    ]
-    check_equal(errors, [])
+    check_equal(ghdl_syntax_errors(source), [])
