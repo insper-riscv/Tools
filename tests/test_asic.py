@@ -1,6 +1,8 @@
 """Tests for the ASIC target: top, files, netlist reading and check."""
 
 import json
+import re
+import shutil
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -457,3 +459,37 @@ def test_a_misaligned_flash_shifts_the_word_address(
     text = render_asic_top(moved)
     check_in("- to_unsigned(32768 mod (FLASH_STORAGE_BYTES / 4), ", text)
     check_not_in("to_unsigned(32768", render_asic_top(top))
+
+
+def test_every_process_closes_with_its_own_label(tmp_path: Path) -> None:
+    """Each `end process X;` closes a process opened with label X."""
+    text = render_asic_top(_design(tmp_path).top)
+    opened = re.findall(r"^\s*(\w+)\s*:\s*process\b", text, re.MULTILINE)
+    closed = re.findall(r"^\s*end\s+process\s+(\w+)\s*;", text, re.MULTILINE)
+    check(len(opened) > 0, "the top has no labelled process")
+    check_equal(opened, closed)
+    check_in("proc_reset : process", text)
+
+
+def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
+    """GHDL accepts the syntax of the generated ASIC top."""
+    ghdl = shutil.which("ghdl")
+    if ghdl is None:
+        pytest.skip("ghdl not installed")
+    source = tmp_path / "asic_top.vhd"
+    source.write_text(render_asic_top(_design(tmp_path).top))
+    done = subprocess.run(
+        [ghdl, "-s", "--std=08", str(source)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    errors = [
+        line
+        for line in (done.stdout + done.stderr).splitlines()
+        if "error" in line
+        and "not found in library" not in line
+        and "no unit" not in line
+        and "was not analysed" not in line
+    ]
+    check_equal(errors, [])
