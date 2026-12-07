@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from support import check_equal, check_in, check_not_in
 
 from riscv_tools.guides import config
@@ -154,3 +155,19 @@ def test_pylint_skips_the_ignored_folders_and_gets_the_source_roots(
     check_in("tests/c.py", command)
     check_not_in("stubs/b.py", command)
     check_in(f"--source-roots={root / 'src'},{root / 'tests'}", command)
+
+
+def test_pyrefly_gets_the_python_of_the_repository_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pyrefly runs from a scratch folder, so it is told the `.venv`."""
+    monkeypatch.delenv("UV_PROJECT_ENVIRONMENT", raising=False)
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    root = tmp_path / "repo"
+    (root / ".venv" / "bin").mkdir(parents=True)
+    python = root / ".venv" / "bin" / "python"
+    python.write_text("")
+    context = _context(root, tmp_path / "scratch", {"python": ["a.py"]})
+    ADAPTERS["python"](context)
+    written = (context.scratch / "pyrefly.toml").read_text()
+    check_in(f'python-interpreter-path = "{python}"', written)

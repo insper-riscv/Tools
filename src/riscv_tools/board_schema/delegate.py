@@ -5,9 +5,11 @@ each class holds few attributes, and still answers to the flat name of
 every field: `board.device` reads `board.identity.device`.
 """
 
+from dataclasses import dataclass
 from typing import Any, cast
 
 
+@dataclass
 class Delegate[Value]:
     """The attribute `name` of the group `group` of the owner.
 
@@ -20,9 +22,8 @@ class Delegate[Value]:
         None.
     """
 
-    def __init__(self, group: str, name: str | None = None) -> None:
-        self._group = group
-        self._name = name
+    group: str
+    name: str | None = None
 
     def __set_name__(self, owner: type, name: str) -> None:
         """Take the name the class binds this attribute to.
@@ -35,8 +36,8 @@ class Delegate[Value]:
             The name of the attribute in the class.
         """
         del owner
-        if self._name is None:
-            self._name = name
+        if self.name is None:
+            self.name = name
 
     def __get__(self, instance: object | None, owner: type) -> Value:
         """Read the field of the group.
@@ -57,6 +58,6 @@ class Delegate[Value]:
         del owner
         if instance is None:
             return cast("Value", self)
-        group: Any = getattr(instance, self._group)
-        value: Value = getattr(group, str(self._name))
+        group: Any = getattr(instance, self.group)
+        value: Value = getattr(group, str(self.name))
         return value
