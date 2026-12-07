@@ -133,8 +133,9 @@ Each module's doc lists its prerequisites and the tests that cover it. The
 tests check this package's own tooling; the processor is verified by the
 consuming project's suites.
 
-`tests/test_static_analysis.py` runs `ruff`, `pyright` and `deptry` over the whole
-package, so it belongs to no single module.
+`tests/test_static_analysis.py` runs `deptry` over the whole package, so it
+belongs to no single module. Style and types follow the configuration of the
+organization and are checked by `riscv-tools check-guides`.
 
 ### 4.1. Running the tests in Docker
 

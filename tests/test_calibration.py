@@ -449,13 +449,13 @@ def test_the_ratio_comes_from_the_records_with_a_fit(tmp_path: Path) -> None:
         "mul": record("mul", 2000, 1700),
         "csr": record("csr", 3000, None),
     }
-    check = cal.fit_ratio_check(plan, records)
-    if check is None:
+    ratio_check = cal.fit_ratio_check(plan, records)
+    if ratio_check is None:
         pytest.fail("no ratio from the records with a fit")
-    check_equal(check["ratio_low"], 0.8)
-    check_equal(check["ratio_high"], 0.85)
-    check_equal(check["ratio_mid"], 0.825)
-    check_equal(sorted(check["profiles"]), ["base", "mul"])
+    check_equal(ratio_check["ratio_low"], 0.8)
+    check_equal(ratio_check["ratio_high"], 0.85)
+    check_equal(ratio_check["ratio_mid"], 0.825)
+    check_equal(sorted(ratio_check["profiles"]), ["base", "mul"])
     check_equal(cal.fit_ratio_check(plan, {"csr": records["csr"]}), None)
 
 

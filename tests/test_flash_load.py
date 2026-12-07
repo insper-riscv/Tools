@@ -2,6 +2,7 @@
 
 import struct
 import zlib
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,7 @@ RAM = Window("RAM", 0x40000000, 0x2000000, 0x2000000)
 BURST = 32
 
 
+@dataclass
 class Board:
     """Stands for the board: answers the two scripts like the hardware.
 
@@ -37,15 +39,13 @@ class Board:
     the contract of `sdram_debug.md`.
     """
 
-    def __init__(self, info: int = 0x30000 | (BURST << 8)) -> None:
-        """Start with an empty chip."""
-        self.info = info
-        self.memory: dict[int, int] = {}
-        self.hold = False
-        self.holds: list[bool] = []
-        self.bursts: list[int] = []
-        self.crc_fault = False
-        self.calls: list[tuple[Any, ...]] = []
+    info: int = 0x30000 | (BURST << 8)
+    memory: dict[int, int] = field(default_factory=dict[int, int])
+    hold: bool = False
+    holds: list[bool] = field(default_factory=list[bool])
+    bursts: list[int] = field(default_factory=list[int])
+    crc_fault: bool = False
+    calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
 
     def run(self, _link: JtagLink, script: str, *args: Any) -> Any:
         """Record the call and answer it."""
@@ -101,8 +101,8 @@ class Board:
         return "OK"
 
 
-@pytest.fixture
-def board(monkeypatch: pytest.MonkeyPatch) -> Board:
+@pytest.fixture(name="board")
+def _board_fixture(monkeypatch: pytest.MonkeyPatch) -> Board:
     """Replace the quartus scripts by the model of the board."""
     model = Board()
     monkeypatch.setattr(sdram_core, "run_tcl", model.run)

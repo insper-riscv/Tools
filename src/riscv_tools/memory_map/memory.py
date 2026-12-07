@@ -257,7 +257,7 @@ def _problem(detail: str) -> Mismatch:
 
 
 def _flag(
-    raw: dict[str, Any], key: str, field: str, problems: list[Mismatch]
+    raw: dict[str, Any], key: str, field: str, found: list[Mismatch]
 ) -> bool:
     """Read one boolean field of the section.
 
@@ -269,7 +269,7 @@ def _flag(
         `rom`, `ram`, `icache` or `dcache`.
     field : str
         `external` or `enabled`.
-    problems : list of Mismatch
+    found : list of Mismatch
         Where a missing or malformed field is reported.
 
     Returns
@@ -282,7 +282,7 @@ def _flag(
     value = fields.get(field)
     if not isinstance(value, bool):
         written = f"memory.{_WRITTEN[key]}"
-        problems.append(
+        found.append(
             _problem(f"{written}.on_bus is required (true or false)")
             if field == "external"
             else _problem(f"{written} is not declared (--memory {key}=...)")
@@ -292,7 +292,7 @@ def _flag(
 
 
 def _bits(
-    raw: dict[str, Any], key: str, enabled: bool, problems: list[Mismatch]
+    raw: dict[str, Any], key: str, enabled: bool, found: list[Mismatch]
 ) -> int:
     """Read the size of a cache.
 
@@ -304,7 +304,7 @@ def _bits(
         `icache` or `dcache`.
     enabled : bool
         Whether the cache exists.
-    problems : list of Mismatch
+    found : list of Mismatch
         Where a missing or invalid size is reported.
 
     Returns
@@ -317,7 +317,7 @@ def _bits(
     value = fields.get("size_bits")
     if value is None:
         if enabled:
-            problems.append(
+            found.append(
                 _problem(
                     f"memory.{_WRITTEN[key]}.size_bits is required when "
                     "enabled"
@@ -330,7 +330,7 @@ def _bits(
         or value < MIN_CACHE_BITS
         or value & (value - 1)
     ):
-        problems.append(
+        found.append(
             _problem(
                 f"memory.{_WRITTEN[key]}.size_bits ({value!r}) must be a "
                 f"power of two of at least {MIN_CACHE_BITS}"
@@ -340,14 +340,14 @@ def _bits(
     return value if enabled else MIN_CACHE_BITS
 
 
-def _buffer(raw: dict[str, Any], problems: list[Mismatch]) -> int:
+def _buffer(raw: dict[str, Any], found: list[Mismatch]) -> int:
     """Read the write buffer of the data cache.
 
     Parameters
     ----------
     raw : dict of {str: Any}
         The merged section.
-    problems : list of Mismatch
+    found : list of Mismatch
         Where an invalid depth is reported.
 
     Returns
@@ -363,7 +363,7 @@ def _buffer(raw: dict[str, Any], problems: list[Mismatch]) -> int:
         or not isinstance(value, int)
         or not 0 <= value <= MAX_WRITE_BUFFER
     ):
-        problems.append(
+        found.append(
             _problem(
                 f"memory.data.cache.write_buffer ({value!r}) must be an "
                 f"integer from 0 to {MAX_WRITE_BUFFER}"
@@ -386,7 +386,7 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
     list of Mismatch
         One per unknown key.
     """
-    problems = [
+    found = [
         _problem(f"memory.{key} is not a memory choice")
         for key in raw
         if key not in _FIELDS
@@ -394,7 +394,7 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
     for key, fields in _FIELDS.items():
         entry = raw.get(key)
         if isinstance(entry, dict):
-            problems += [
+            found += [
                 _problem(
                     f"memory.{_WRITTEN[key]}.{field} is not a field of "
                     f"memory.{_WRITTEN[key]}"
@@ -402,7 +402,7 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
                 for field in cast(dict[str, Any], entry)
                 if field not in fields and field != "storage"
             ]
-    return problems
+    return found
 
 
 def read(platform: dict[str, Any]) -> tuple[Memory | None, list[Mismatch]]:
@@ -425,19 +425,19 @@ def read(platform: dict[str, Any]) -> tuple[Memory | None, list[Mismatch]]:
     if not isinstance(raw, dict):
         return None, [_problem("memory must be a mapping")]
     section = cast(dict[str, Any], raw)
-    problems = _unknown(section)
-    has_i = _flag(section, "icache", "enabled", problems)
-    has_d = _flag(section, "dcache", "enabled", problems)
+    found = _unknown(section)
+    has_i = _flag(section, "icache", "enabled", found)
+    has_d = _flag(section, "dcache", "enabled", found)
     memory = Memory(
-        rom_external=_flag(section, "rom", "external", problems),
-        ram_external=_flag(section, "ram", "external", problems),
+        rom_external=_flag(section, "rom", "external", found),
+        ram_external=_flag(section, "ram", "external", found),
         has_icache=has_i,
         has_dcache=has_d,
-        icache_size_bits=_bits(section, "icache", has_i, problems),
-        dcache_size_bits=_bits(section, "dcache", has_d, problems),
-        dcache_write_buffer=_buffer(section, problems),
+        icache_size_bits=_bits(section, "icache", has_i, found),
+        dcache_size_bits=_bits(section, "dcache", has_d, found),
+        dcache_write_buffer=_buffer(section, found),
     )
-    return memory, problems
+    return memory, found
 
 
 def resolve(platform: dict[str, Any]) -> Memory | None:
@@ -458,9 +458,9 @@ def resolve(platform: dict[str, Any]) -> Memory | None:
     ValueError
         If a field is missing or invalid.
     """
-    memory, problems = read(platform)
-    if problems:
-        raise ValueError("; ".join(str(p) for p in problems))
+    memory, found = read(platform)
+    if found:
+        raise ValueError("; ".join(str(p) for p in found))
     return memory
 
 

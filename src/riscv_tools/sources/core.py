@@ -213,6 +213,17 @@ class _Walk:
             self.result[index] = path
             self.slots[name] = (index, repository)
 
+    def files(self) -> list[str]:
+        """List the files of the walk.
+
+        Returns
+        -------
+        list of str
+            A copy of the paths relative to the workspace root, in the
+            order the walk reached them.
+        """
+        return list(self.result)
+
     def visit(self, repository: str, component: str) -> None:
         """Add a component after its dependencies.
 
@@ -315,7 +326,7 @@ def ordered_sources(
         If a repository or component is not found, a cycle is met or
         the variant is unknown.
     """
-    return _walked(root, targets, variant).result
+    return _walked(root, targets, variant).files()
 
 
 def closure_needs(root: Path, targets: list[str]) -> list[str]:

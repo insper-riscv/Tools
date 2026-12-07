@@ -1,5 +1,6 @@
 """The JTAG link: its command line and the SDRAM debug instance."""
 
+from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
@@ -10,13 +11,12 @@ from riscv_tools.jtag import JtagLink, detect_jtag_hardware, link
 from riscv_tools.jtag.hardware import idcode_of
 
 
+@dataclass
 class FakeRun:
     """Stands for run: records the command and the environment."""
 
-    def __init__(self) -> None:
-        """Start with no call."""
-        self.cmd: list[str] = []
-        self.env: dict[str, str] = {}
+    cmd: list[str] = field(default_factory=list[str])
+    env: dict[str, str] = field(default_factory=dict[str, str])
 
     def __call__(self, cmd: list[str], **kw: Any) -> object:
         """Record the call."""
@@ -25,8 +25,8 @@ class FakeRun:
         return object()
 
 
-@pytest.fixture
-def fake_run(monkeypatch: pytest.MonkeyPatch) -> FakeRun:
+@pytest.fixture(name="fake_run")
+def _fake_run_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeRun:
     """Replace run of the link module."""
     fake = FakeRun()
     monkeypatch.setattr(link, "run", fake)

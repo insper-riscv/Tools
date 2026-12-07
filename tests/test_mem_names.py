@@ -1,5 +1,6 @@
 """Finding the memory editor instances by name instead of by index."""
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -24,13 +25,12 @@ SPLIT = (
 )
 
 
+@dataclass
 class FakeListing:
     """Stands for run_tcl: counts the calls and answers the listing."""
 
-    def __init__(self, text: str) -> None:
-        """Start with the text the script prints and no calls."""
-        self.text = text
-        self.calls: list[tuple[Any, ...]] = []
+    text: str
+    calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
 
     def __call__(self, _link: JtagLink, script: str, *args: Any) -> Any:
         """Record the call and answer it like the script would."""

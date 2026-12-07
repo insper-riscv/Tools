@@ -1,6 +1,6 @@
 [project]
 name = "riscv-tools"
-version = "1.68.2"
+version = "1.69.1"
 description = "CLI do Insper-RISC-V: Compila, simula (GHDL/cocotb), testa e certifica (ACT4) os módulos do core RISC-V RV32 a partir de manifestos YAML."
 license = "Apache-2.0"
 # Capped at <3.15: 3.14 is the newest Python version that cocotb run on.
@@ -40,120 +40,34 @@ dev = [
 [tool.deptry]
 known_first_party = ["riscv_tools", "capstone_rule"]
 
+# What the repository adds to the reference configuration of the
+# organization (contributing/referencias/python of insper-riscv/.github):
+# paths and exceptions of its own, never a rule set.
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
 stubPath = "stubs"
-extraPaths = ["src", "src/riscv_tools/vhdl_style/local_rules"]
-pythonVersion = "3.14"
-typeCheckingMode = "strict"
-reportMissingModuleSource = "none"
-
-[tool.ruff]
-target-version = "py314"
-line-length = 79
-
-[tool.ruff.lint]
-select = [
-    # Core
-    "E",    # pycodestyle errors
-    "W",    # pycodestyle warnings
-    "F",    # pyflakes
-
-    # Security
-    "S",    # flake8-bandit (Security Scanning/SAST)
-    "BLE",  # flake8-blind-except
-
-    # Import orders and formatting
-    "I",    # isort
-    "Q",    # flake8-quotes
-    "D",    # pydocstyle
-
-    # Standards and Moderization
-    "UP",   # update-checker
-    "N",    # pep8-naming,
-    "PTH",  # flake8-pathlib
-    "TID",  # flake8-tidy-imports (absolute imports only)
-
-    # Quality and Simplification
-    "B",    # flake8-bugbear
-    "G",    # flake8-logging-format
-    "PERF", # perflint
-    "C4",   # flake8-comprehensions
-    "SIM",  # flake8-simplify
-    "RET",  # flake8-return
-    "PL",   # pylint
-    "RUF",  # ruff linting rules
-
-    # Cleanup and Unused Code
-    "ERA",  # flake8-eradicate
-    "ARG",  # flake8-arg-names (unused-arguments)
-]
-
-ignore = [
-    "S603",
-    "S607",
-]
+extraPaths = ["src", "tests", "src/riscv_tools/vhdl_style/local_rules"]
 
 [tool.ruff.lint.per-file-ignores]
+# The tools runs the programs of the toolchain (GHDL, Quartus, GCC, ...) with
+# argument lists it builds itself and never through a shell.
+"src/riscv_tools/**" = ["S603", "S607"]
+"tests/**" = ["S603", "S607"]
 # The VSG fixes the names its API uses (oFile, lAllObjects, rule_*).
 "src/riscv_tools/vhdl_style/local_rules/*" = ["N801", "N802", "N803", "N815"]
 "stubs/**" = ["N", "D", "PLR0913"]
-
-[tool.ruff.lint.flake8-tidy-imports]
-ban-relative-imports = "all"
-
-[tool.ruff.lint.pycodestyle]
-max-line-length = 79
-max-doc-length = 72
-
-[tool.ruff.lint.pydocstyle]
-convention = "numpy"
-
-[tool.ruff.lint.pylint]
-max-args = 5
-max-statements = 50
-max-returns = 6
-max-branches = 12
-max-locals = 15
-max-public-methods = 10
-
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
-docstring-code-line-length = 72
 
 [tool.pytest.ini_options]
 norecursedirs = ["tests/fixtures"]
 
 [tool.complexipy]
 paths = ["src", "tests"]
-max-complexity-allowed = 10
 
 [tool.pyrefly]
-preset = "strict"
 project-includes = ["src", "tests"]
 search-path = ["tests", "stubs", "src/riscv_tools/vhdl_style/local_rules"]
-python-version = "3.14"
 
 [tool.pylint.main]
-ignore = [".venv", "stubs"]
-fail-under = 10
-source-roots = ["src"]
-# The test modules import their helpers (support.py) as top-level modules.
-init-hook = "import sys; sys.path.extend(['tests', 'src/riscv_tools/vhdl_style/local_rules'])"
-
-# The records of the board catalog have one field for each key of a schema.
-[tool.pylint.design]
-max-attributes = 15
-
-[tool.pylint.basic]
-# The VSG loads the classes whose name starts with `rule_`.
-class-rgx = "([A-Z_][a-zA-Z0-9]+|rule_[a-z0-9_]+)$"
-
-[tool.pylint.messages_control]
-disable = [
-    "redefined-outer-name",   # pytest fixtures are injected by parameter name
-    "too-few-public-methods", # stubs and small data holders in tests
-    "too-many-instance-attributes", # records of the reports and the plans
-]
+ignore = [".venv", "stubs", "local_rules"]
+source-roots = ["src", "tests", "src/riscv_tools/vhdl_style/local_rules"]
