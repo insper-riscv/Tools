@@ -622,3 +622,22 @@ def test_the_sim_sources_follow_the_targets(tmp_path: Path) -> None:
         ["Memory/boot_memory.vhd"],
     )
     check_equal(sim_sources({"vhdl_sources": ["a.vhd"]}, root), ["a.vhd"])
+
+
+def test_the_specs_names_do_not_state_the_core(tmp_path: Path) -> None:
+    """Os `.specs` do projeto novo se chamam `rv-fpga`, sem RV32."""
+    root = workspace_of(tmp_path)
+    created = create_platform(root, SPEC)
+    data = _platform(root, created.folder)
+    runtime = f"{created.folder.as_posix()}/runtime"
+    specs = data["generate"]["specs"]["path"]
+    check_equal(specs, f"{runtime}/rv-fpga.specs")
+    banks = [bank["path"] for bank in data["generate"]["bank_specs"]]
+    check_equal(
+        banks,
+        [f"{runtime}/rv-fpga-bank-a.specs", f"{runtime}/rv-fpga-bank-b.specs"],
+    )
+    config = yaml.safe_load(
+        (root / created.folder / "config.yaml").read_text()
+    )
+    check_equal(config["toolchain"]["specs"], banks[0])

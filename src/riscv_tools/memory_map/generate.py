@@ -13,7 +13,7 @@ and the tables of windows that the interconnect decodes, and the
 ```yaml
 generate:
   specs:
-    path: runtime/rv32im-fpga.specs
+    path: runtime/rv-fpga.specs
     rom: FLASH
     ram: RAM
     ram_limit: stdout

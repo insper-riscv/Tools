@@ -517,3 +517,27 @@ def test_gcc_takes_the_core_and_the_cxx_linker_script(
     )
     check_in("picolibcpp.ld", own)
     check_not_in("rv32im_zicsr_zicntr", own)
+
+
+@pytest.mark.parametrize(
+    ("profile", "pair"),
+    [
+        ("rv32e", "-march=rv32e -mabi=ilp32e"),
+        ("rv32em", "-march=rv32em -mabi=ilp32e"),
+        ("rv64im", "-march=rv64im -mabi=lp64"),
+    ],
+)
+def test_the_neutral_specs_name_follows_the_core(
+    tmp_path: Path, profile: str, pair: str
+) -> None:
+    """O `rv-fpga.specs` leva o `-march` e o `-mabi` do núcleo.
+
+    O nome do arquivo não diz RV32 nem M: quem manda é o bloco `core`.
+    """
+    platform = _with_march()
+    platform["generate"]["specs"]["path"] = "out/runtime/rv-fpga.specs"
+    platform |= {"profile": profile, "extras": []}
+    if profile.startswith("rv64"):
+        platform["address_bits"] = 64
+    text = _render(tmp_path, platform)["out/runtime/rv-fpga.specs"]
+    check_in(pair + "}", text)

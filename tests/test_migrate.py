@@ -392,3 +392,33 @@ def test_a_program_in_conflict_is_not_overwritten(tmp_path: Path) -> None:
     beside = new / "tests/c/ola/src.c.original"
     check_equal(beside.read_text(), "meu\n")
     check_false((new / "tests/c/igual/src.c.original").exists())
+
+
+@pytest.mark.parametrize("stem", ["rv32im-fpga", "rv-fpga"])
+def test_the_specs_files_are_read_from_the_platform(
+    tmp_path: Path, stem: str
+) -> None:
+    """Os `.specs` gerados saem pelo nome que o `platform.yaml` declara.
+
+    O nome antigo (`rv32im-fpga`) e o neutro (`rv-fpga`) valem igual:
+    nenhum dos dois é uma lista fixa do Tools.
+    """
+    runtime = f"{FOLDER}/runtime"
+    platform = PLATFORM.replace(
+        "generate:\n",
+        "generate:\n"
+        f"  specs: {{path: {runtime}/{stem}.specs, rom: FLASH, ram: RAM}}\n"
+        f"  bank_specs:\n    - {{path: {runtime}/{stem}-bank-a.specs}}\n",
+        1,
+    )
+    request = _request(tmp_path, "de0-cv", platform)
+    old = request.source / "hardware" / FOLDER / "runtime"
+    for name in (f"{stem}.specs", f"{stem}-bank-a.specs", "mine.specs"):
+        (old / name).parent.mkdir(parents=True, exist_ok=True)
+        (old / name).write_text("%rename link x\n")
+    reply = migrate(request)
+    target = Path(reply.data["project"])
+    runtime_dir = target / "hardware/src/cyclone-v/x/runtime"
+    check((runtime_dir / "mine.specs").is_file())
+    check_false((runtime_dir / f"{stem}.specs").exists())
+    check_false((runtime_dir / f"{stem}-bank-a.specs").exists())
