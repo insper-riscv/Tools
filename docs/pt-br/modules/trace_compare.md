@@ -29,7 +29,7 @@ JSON Lines, um objeto por instrução retirada, na ordem de retirada. Números s
 | `pc`, `insn` | Endereço e codificação (obrigatórios; uma instrução comprimida mantém os 16 bits). |
 | `rd`, `rd_value` | Registrador destino e valor escrito; `rd` 0 ou ausente é "não escreve". |
 | `mem` | `{"op": "r" ou "w", "addr": byte, "size": 1, 2 ou 4, "value": só na escrita}`. |
-| `event` | `"trap"` numa instrução que trapou; `"intr"` na primeira instrução de um tratador de interrupção. |
+| `event` | `"trap"` numa instrução que trapou (o Spike não a registra, então o comparador a pula e a conta); `"intr"` na primeira instrução de um tratador de interrupção. |
 
 O leitor do registro de instruções retiradas do Core converte o leiaute dele para este formato; o comparador não conhece o leiaute do hardware.
 
@@ -64,6 +64,7 @@ Um valor mascarado contamina os registradores que dependem dele: o endereço e o
 | `tests/test_trace_compare.py::test_branch_on_a_masked_value_explains_the_pc_divergence` | A nota num desvio sobre valor mascarado. |
 | `tests/test_trace_compare.py::test_masked_mmio_load_is_counted` | A máscara de periféricos. |
 | `tests/test_trace_compare.py::test_interrupt_handler_is_skipped_up_to_mret` | A máscara de interrupções. |
+| `tests/test_trace_compare.py::test_trapped_instruction_of_the_design_is_skipped` | O registro `trap` do projeto, que o Spike não tem, é pulado e contado. |
 | `tests/test_trace_compare.py::test_cli_exit_status` | Os status de saída do comando. |
 
 ---

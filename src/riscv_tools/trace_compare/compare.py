@@ -25,7 +25,7 @@ class CompareResult:
         The first difference, None when the traces agree.
     masked : dict of {str: int}
         How many values were left out, by reason: `csr`, `mmio`,
-        `derived` (computed from a masked value) and `interrupt`.
+        `derived` (computed from a masked value), `interrupt` and `trap`.
     hw_extra : int
         Instructions the design retired after the reference ended.
     """
@@ -247,7 +247,13 @@ def compare_traces(
     pos = skipped = 0
     skipping = False
     for index, ref in enumerate(spike):
-        while pos < len(hw) and masks.interrupts:
+        while pos < len(hw):
+            if hw[pos].event == "trap":
+                state.count("trap")
+                pos += 1
+                continue
+            if not masks.interrupts:
+                break
             if hw[pos].event == "intr":
                 skipping = True
             if not skipping:

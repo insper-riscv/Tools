@@ -304,3 +304,23 @@ def test_cli_exit_status(
     check_equal(_run(monkeypatch, tmp_path), 1)
     check_in("first divergence", capsys.readouterr().out)
     check_equal(_run(monkeypatch, tmp_path, "--mask-csr", "nope"), 2)
+
+
+def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
+    """Spike commits nothing for a trap, so the design's record is skipped."""
+    log = _write(
+        tmp_path,
+        "s.log",
+        "core   0: 3 0x00000000 (0x00000013)\n"
+        "core   0: 3 0x00000100 (0x00000013)\n",
+    )
+    lines = [
+        {"pc": 0, "insn": 0x13},
+        {"pc": 4, "insn": 0x73, "event": "trap"},
+        {"pc": 0x100, "insn": 0x13},
+    ]
+    result = compare_traces(
+        parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
+    )
+    check_is(result.divergence, None)
+    check_equal(result.masked, {"trap": 1})

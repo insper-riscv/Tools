@@ -29,7 +29,7 @@ JSON Lines, one object per retired instruction, in retirement order. Numbers are
 | `pc`, `insn` | Address and encoding (required; a compressed instruction keeps its 16 bits). |
 | `rd`, `rd_value` | Destination register and the value written; `rd` 0 or absent means no write. |
 | `mem` | `{"op": "r" or "w", "addr": byte, "size": 1, 2 or 4, "value": on a write only}`. |
-| `event` | `"trap"` on an instruction that trapped; `"intr"` on the first instruction of an interrupt handler. |
+| `event` | `"trap"` on an instruction that trapped (Spike logs none, so the comparison skips and counts it); `"intr"` on the first instruction of an interrupt handler. |
 
 The reader of the Core's retired-instruction record converts its layout to this format; the comparison knows nothing of the hardware layout.
 
@@ -64,6 +64,7 @@ A masked value taints the registers that depend on it: the address and value of 
 | `tests/test_trace_compare.py::test_branch_on_a_masked_value_explains_the_pc_divergence` | The note on a branch over a masked value. |
 | `tests/test_trace_compare.py::test_masked_mmio_load_is_counted` | The peripheral mask. |
 | `tests/test_trace_compare.py::test_interrupt_handler_is_skipped_up_to_mret` | The interrupt mask. |
+| `tests/test_trace_compare.py::test_trapped_instruction_of_the_design_is_skipped` | The design's `trap` record, which Spike lacks, is skipped and counted. |
 | `tests/test_trace_compare.py::test_cli_exit_status` | The exit statuses of the command. |
 
 ---
