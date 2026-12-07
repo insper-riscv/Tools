@@ -96,6 +96,7 @@ It is designed to run on a workstation with all the tools installed, or inside t
 
 ```bash
 uv sync
+uv run riscv-tools --version
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif --only test-a,test-b
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit asm
@@ -109,6 +110,8 @@ uv run riscv-tools --config /path/to/project/config.yaml compile --emit hex
 uv run riscv-tools --config /path/to/project/config.yaml sim
 uv run riscv-tools --config /path/to/project/config.yaml sim --only test-a,test-b
 ```
+
+`riscv-tools --version` (or `-V`) prints the installed version and needs neither a subcommand nor `--config`.
 
 See `riscv-tools --help` for the full subcommand list (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` and `board generate|scan|select|lock|doctor`).
 
