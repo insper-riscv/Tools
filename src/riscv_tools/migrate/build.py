@@ -49,9 +49,6 @@ _GENERATED = (
     "runtime/boot_memory.ld",
     "runtime/flash_banks.h",
     "runtime/memory_map.h",
-    "runtime/rv32im-fpga.specs",
-    "runtime/rv32im-fpga-bank-a.specs",
-    "runtime/rv32im-fpga-bank-b.specs",
 )
 
 

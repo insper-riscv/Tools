@@ -8,7 +8,7 @@ start and end objects of the GCC that register the unwind frames, and
 ```yaml
 generate:
   specs:
-    path: runtime/rv32im-fpga.specs
+    path: runtime/rv-fpga.specs
     rom: FLASH
     ram: RAM
     cxx: true

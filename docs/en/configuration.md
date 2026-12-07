@@ -102,7 +102,7 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split: every test under `c_dir`
 
 | Key | Meaning |
 |---|---|
-| `flash_image.bank` | Name of the bank (from `flash.banks`) the programs are linked for, with `rv32im-fpga-bank-<name>.specs` in `toolchain.specs` |
+| `flash_image.bank` | Name of the bank (from `flash.banks`) the programs are linked for, with `rv-fpga-bank-<name>.specs` in `toolchain.specs` |
 | `flash_image.version` | Version written to the image header (default 1) |
 
 With `flash_image` the image starts at the base of the bank: the 256-byte header and then the program, which the linker places at `base + 256`. This is what the boot memory of a platform with banks requires to run the program (see [`flash_image`](modules/flash_image.md)). Without `flash_image`, `compile` delivers the binary as the linker produced it.

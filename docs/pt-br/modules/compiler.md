@@ -76,7 +76,7 @@ Um teste compilado assim é um programa hospedado: o `-ffreestanding` não é pa
 
 O linker script da toolchain descarta as seções que nada referencia (`--gc-sections`). Um teste C do tipo `memory` é conferido pelo array `results`, que ele pode apenas declarar (um teste que só confere que o `.bss` é zerado nunca o lê), então o compile passa `-Wl,--undefined=results` nesses testes para mantê-lo.
 
-O mesmo arquivo serve a qualquer comando `gcc`, fora deste pacote: `gcc --specs=rv32im-fpga.specs main.c _exit.c`.
+O mesmo arquivo serve a qualquer comando `gcc`, fora deste pacote: `gcc --specs=rv-fpga.specs main.c _exit.c`.
 
 ### 5.1. Imagem para o Spike
 
