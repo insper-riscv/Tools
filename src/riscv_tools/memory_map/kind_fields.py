@@ -24,6 +24,22 @@ HEX_GROUP = 4
 
 
 @dataclass(frozen=True)
+class Limits:
+    """The range of the value of an `int` field.
+
+    Parameters
+    ----------
+    minimum : int
+        The least value of an `int` (1 for a `positive` generic).
+    maximum : int
+        The greatest value of an `int`; zero for no limit.
+    """
+
+    minimum: int = 0
+    maximum: int = 0
+
+
+@dataclass(frozen=True)
 class FieldSpec:
     """A field of an entry of `peripherals`, written as a generic.
 
@@ -38,10 +54,9 @@ class FieldSpec:
     group : str
         The part of the entity the field belongs to (`mac`, `mdio`),
         empty for a field with no part.
-    minimum : int
-        The least value of an `int` (1 for a `positive` generic).
-    maximum : int
-        The greatest value of an `int`; zero for no limit.
+    limits : Limits
+        The least and the greatest value of an `int`; the properties
+        `minimum` and `maximum` read them.
     choices : tuple of str
         The values of a `choice`.
     only : tuple of str
@@ -53,10 +68,19 @@ class FieldSpec:
     type: str
     generic: str
     group: str = ""
-    minimum: int = 0
-    maximum: int = 0
+    limits: Limits = Limits()
     choices: tuple[str, ...] = ()
     only: tuple[str, ...] = ()
+
+    @property
+    def minimum(self) -> int:
+        """Give the least value of an `int`."""
+        return self.limits.minimum
+
+    @property
+    def maximum(self) -> int:
+        """Give the greatest value of an `int`; zero for no limit."""
+        return self.limits.maximum
 
 
 def ints(
@@ -79,7 +103,7 @@ def ints(
         One field for each name.
     """
     return tuple(
-        FieldSpec(n, "int", n, minimum=minimum, only=only)
+        FieldSpec(n, "int", n, limits=Limits(minimum), only=only)
         for n in names.split()
     )
 
@@ -101,7 +125,7 @@ def ranged(name: str, minimum: int, maximum: int) -> FieldSpec:
     FieldSpec
         The field.
     """
-    return FieldSpec(name, "int", name, minimum=minimum, maximum=maximum)
+    return FieldSpec(name, "int", name, limits=Limits(minimum, maximum))
 
 
 def bools(names: str, only: tuple[str, ...] = ()) -> tuple[FieldSpec, ...]:

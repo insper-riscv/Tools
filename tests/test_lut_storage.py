@@ -180,7 +180,11 @@ def test_more_mlab_than_the_board_has_is_refused(tmp_path: Path) -> None:
 def test_a_lut_memory_takes_logic_and_no_block() -> None:
     """A estimativa conta a lógica e o limite vale sem tabela."""
     capacity = fit_estimate.Capacity("le", 1000, 100, 9216, 4, 4, None)
-    spec = fit_estimate.ProfileSpec(lut_memories=(LutMemory("ram", 4 * KIB),))
+    spec = fit_estimate.ProfileSpec(
+        memories=fit_estimate.MemorySpec(
+            lut_memories=(LutMemory("ram", 4 * KIB),)
+        )
+    )
     result = fit_estimate.estimate(
         spec, fit_estimate.empty_table("fam", "le"), capacity, "x"
     )
@@ -190,7 +194,9 @@ def test_a_lut_memory_takes_logic_and_no_block() -> None:
 
 def test_words_of_32_bits_use_part_of_each_block() -> None:
     """256 KiB de dados são 256 blocos M10K, como no Quartus."""
-    spec = fit_estimate.ProfileSpec(word_bytes=(256 * KIB,))
+    spec = fit_estimate.ProfileSpec(
+        memories=fit_estimate.MemorySpec(word_bytes=(256 * KIB,))
+    )
     check_equal(fit_estimate.blocks_needed(spec, 10240), 256)
 
 

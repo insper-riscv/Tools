@@ -244,7 +244,11 @@ def test_more_logic_than_the_board_has_is_refused_by_the_fit(
 def test_no_block_is_counted_for_a_memory_in_logic() -> None:
     """A BOOT_MEMORY em lógica custa lógica e nenhum bloco."""
     capacity = fit_estimate.Capacity("alm", 18480, 308, 10240, 66, 4, None)
-    spec = fit_estimate.ProfileSpec(lut_memories=(LutMemory("rom", 4 * KIB),))
+    spec = fit_estimate.ProfileSpec(
+        memories=fit_estimate.MemorySpec(
+            lut_memories=(LutMemory("rom", 4 * KIB),)
+        )
+    )
     result = fit_estimate.estimate(
         spec, fit_estimate.empty_table("fam", "alm"), capacity, "x"
     )

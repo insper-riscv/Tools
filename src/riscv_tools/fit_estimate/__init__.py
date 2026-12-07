@@ -1,7 +1,11 @@
 """Estimate whether a profile fits a board, and judge the result."""
 
 from riscv_tools.fit_estimate.estimator import (
+    CacheSpec,
     Estimate,
+    HpmSpec,
+    IsaSpec,
+    MemorySpec,
     ProfileSpec,
     blocks_needed,
     estimate,
@@ -31,11 +35,15 @@ from riscv_tools.fit_estimate.table import (
 
 __all__ = [
     "DEFAULT_VOCABULARY",
+    "CacheSpec",
     "CalibrationTable",
     "Capacity",
     "Estimate",
     "Finding",
+    "HpmSpec",
+    "IsaSpec",
     "Level",
+    "MemorySpec",
     "ProfileSpec",
     "Vocabulary",
     "allowed_paths",

@@ -59,7 +59,6 @@ The same YAML can say, in the `generate` section, which files come out of it, so
 | `boot_ld` | Boot memory linker script | The `boot_memory` memory in the first region and the `RESET_RESERVED` from `boot.wait_restart` |
 | `runtime` | Runtime header (`.h`, also included by `.S`) | `RV32_RAM_END` (end of the `ram` region), `RV32_TOHOST_ADDR`, `RV32_FROMHOST_ADDR` and `RV32_STDOUT_BASE`, from the `reserved` ranges the map has, `RV32_BOOT_ENTRY` (where the boot memory jumps) and `RV32_<NAME>_BASE` for each peripheral; the runtime in C and assembly (`_exit.c`, `stdio.c`, `boot_memory.S`, `spike_exit.S`) uses these names instead of hand-written addresses |
 | `syscalls` | C file with the system calls of `libstdc++` | `getentropy`, `read`, `open` and `close`, each returning -1 with `errno = ENOSYS`. Valid only with `cxx: true` in some specs file, and it does not clash with `_exit.c` or `stdio.c` |
-| `freertos` | Linker script, `crt0` and `__atomic_*` calls of a FreeRTOS target | The sizes of the ROM, the RAM, the stack and the heap come from the map (section 2.2) |
 | `config_pkg` | VHDL package of the constants of the platform | The `config_pkg` of section 10, next to the map package |
 | `boot_config_h` | Header (`.h`, also included by `.S`) | One `RV32_HAS_<EXTENSION>` per extension and extra of the `core` block (0 or 1), `RV32_IS_E` and `RV32_TEST_WAIT` (section 4.2) |
 | `vhdl` | VHDL package | The constants `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `FLASH_BASE_KIB`, `FLASH_END_KIB`, `FLASH_STORAGE_BYTES`, `RAM_BASE_KIB`, `RAM_END_KIB`, `RAM_STORAGE_BYTES` and `RAM_LAST_PAGE`, the `FLASH_ON_BUS` and `RAM_ON_BUS` flags (from `generate.vhdl` or from the `memory` section), the cache constants of the `memory` section, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables and, for each peripheral, `<NAME>_BASE` and `<NAME>_INDEX` |
@@ -116,53 +115,7 @@ generate:
   syscalls: {path: runtime/syscalls.c}
 ```
 
-The project's `toolchain.cxx` turns on the compiler side (see [`compiler`](compiler.md)). `libatomic` is out of scope of the `syscalls` key; the `freertos` key (section 2.2) gives the `__atomic_*` calls of a core without the A extension.
-
-
-### 2.2. FreeRTOS on the platform
-
-The `freertos` key writes the files a FreeRTOS target needs, with every size coming from the map. Each path is optional, and only the files named are written.
-
-| Field | Effect |
-| :--- | :--- |
-| `ld` | The linker script. The ROM (`rom`) holds the code, `.rodata` and the load image of `.data`; the RAM (`ram`, up to `ram_limit`) holds `.data`, the TLS block, `.bss`, the heap and, at the top, the stack |
-| `crt0` | The start-up code in assembly (`_start`) |
-| `atomics` | The C file with the `__atomic_*` and `__sync_*` calls of a core without the A extension |
-| `stack_size` | The size of the stack, in bytes or as an expression (`8K`). Without it, the stack is a sixteenth of the RAM, rounded to 16 bytes |
-| `heap_size` | The size of the libc heap. Without it, the heap runs from the end of `.bss` to the base of the stack |
-| `tls` | With `false`, the `crt0` leaves `tp` alone. The default is `true` |
-
-```yaml
-generate:
-  specs: {path: runtime/rv-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout}
-  freertos:
-    ld: runtime/freertos.ld
-    crt0: runtime/freertos_crt0.S
-    atomics: runtime/freertos_atomics.c
-    rom: FLASH
-    ram: RAM
-    ram_limit: stdout
-    stack_size: 8K
-```
-
-The linker script uses the symbols of picolibc, so its `_set_tls` and `__libc_init_array` work, and adds the names of the stack.
-
-| Symbol | Meaning |
-| :--- | :--- |
-| `__stack_top`, `__stack` | The top of the stack, which is also the top of the RAM of the program and the initial stack of the interrupts |
-| `__stack_size`, `__stack_bottom` | The size and the base of the stack |
-| `__heap_start`, `__heap_end`, `__heap_size` | The libc heap, below the stack |
-| `__data_start`, `__data_end`, `__data_source` | `.data` and `.tdata` in the RAM and their image in the ROM (load address) |
-| `__bss_start`, `__bss_end` | What the `crt0` zeroes, `.tbss` and `.bss` |
-| `__global_pointer$` | The value of `gp` |
-| `__tls_base`, `__tdata_size`, `__tbss_size`, `__tls_size` | The TLS block of the main thread |
-
-The `heap_4` heap of FreeRTOS is an array on the program side, so the heap of the linker script serves only the `malloc` of the libc.
-
-The boundary with the boot memory is this. `boot_core.S` enters the program with `a0` equal to the hart and sets none of `sp`, `gp`, `tp`, `.data` or `.bss`. The `crt0` sets all of them, keeps the hart in `__boot_hart`, calls `__libc_init_array` and `main`, and ends in `exit`, which ends in the `_exit` of the project (the write to `tohost`). It installs no `mtvec`, because the FreeRTOS port does it when the scheduler starts.
-
-The `atomics` file defines `__atomic_load_N`, `__atomic_store_N`, `__atomic_exchange_N`, `__atomic_compare_exchange_N`, `__atomic_fetch_<op>_N`, `__atomic_<op>_fetch_N` and the equivalent `__sync_*`, with N of 1, 2, 4 and 8. Each call clears the MIE bit of `mstatus`, does the operation and restores the bit as it found it, which is enough on a single core. The variant with a spinlock on `lr/sc` is reserved, and defining `RV32_ATOMICS_SPINLOCK` today stops the build with an error. Linking the file needs the Zicsr extension in `-march`.
-
+The project's `toolchain.cxx` turns on the compiler side (see [`compiler`](compiler.md)). `libatomic` is out of scope: an 8-byte `std::atomic`, and any on a variant without the A extension, ends up undefined.
 
 
 ## 3. The FLASH banks
@@ -575,6 +528,8 @@ The block RAM of each memory made of FPGA blocks counts separately in the fit, a
 An address between two memories is in the FLASH region and has no chip. It reads zero, without an access fault, and a write is dropped. A jump there fetches the zero word, which is an illegal instruction; it only raises an exception in a core with CSRs (Zicsr), and without them the core runs through it as if it did nothing. The specs file links the program only in the stretch without holes from the first memory, and what goes beyond needs a linker script of its own.
 
 The boot jumps to the start of the first memory, and the FLASH controller (`FLASH_CTRL`) only commands the first memory on the bus. The derived configuration carries `memory.rom_first_end`, the first byte after the first memory, which bounds the writes at run time ([instruction_images](instruction_images.md)).
+
+Each memory is a `Part`, with `index`, `kind`, `extent`, `latency`, `data` and `storage`. The `extent` (`Extent`) gathers `base`, `size` and `offset`, which the properties of the same names of the `Part` read.
 
 ### 7.7. The first memory inside the core
 
@@ -997,6 +952,8 @@ The `lanes` of the `mipi` is the number of bits of the pin `d` of the `mipi` rol
 
 The `hdmi_tmds` has neither the sequencer fields of the ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nor the core clock as a generic. The DDC channel of the connector (`SCL` and `SDA`) is also outside the entity, so the EDID is read through a separate `i2c` peripheral that takes the copy of the `i2c` role wired to those two pins (field `instance`).
 
+Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `generic`, `group`, `choices`, `only` and the `limits` (`Limits`: `minimum` and `maximum`); the properties `minimum` and `maximum` of the `FieldSpec` read the `limits`.
+
 ## 10. The `config_pkg`
 
 ### 10.1. Contents
@@ -1016,6 +973,8 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 `map_addr_st` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
 
 `check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` is from 16 to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the FLASH and the RAM inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
+
+The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`: `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`: `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`: `boot_bits`, `addresses`, `windows` and `sizes`).
 
 ### 10.2. Generating it with the map
 
@@ -1107,8 +1066,6 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_config_pkg.py` | The `config_pkg` for 32, 24 and 40 bits, the E base, the variants and what they refuse, the `HAS_` constants of the peripherals of the core, `FLASH_ON_BUS` and `RAM_ON_BUS`, the cache rule (V-C1 and V-C2), the order of the map of the core (V-M), writing with the map and `--check`, the coherence between the two packages, the command and the proof that the map package and the `config_pkg` of the DE0-CV do not change. |
 | `tests/test_generate_memory_map.py` | The specs, the linker script and the VHDL package come out of the map; `--check` catches a missing or edited file; an address off a KiB, a peripheral window over a region and a removed key are rejected; the command writes and checks. |
 | `tests/test_cxx_generate.py` | `cxx: true` replaces `*startfile`, adds `*endfile` and `*self_spec`; without it the file does not change; `syscalls` writes the four functions and is valid only with `cxx`. |
-| `tests/test_freertos_generate.py` | The `freertos` key writes the three files, the memories and sizes come from the map, the symbols exist, and an unknown key or a zero size is refused. |
-| `tests/test_freertos_runtime.py` | The generated program links and runs in Spike with and without the A extension (data, bss, TLS, stack and atomics), and the heap and the stack lie where the map says. |
 
 ## 12. Usage
 
