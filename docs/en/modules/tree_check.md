@@ -8,7 +8,7 @@ Each rule looks at one aspect of the tree and applies to some kinds of repositor
 
 | Rule | What it checks | Kinds |
 | :--- | :--- | :--- |
-| `standard-files` | The files every repository of the kind has: licence, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` and `.github/workflows`; in the VHDL ones also `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` and `tests/python/`; in those with proofs, `formal/run.sh` | all |
+| `standard-files` | The files every repository of the kind has: licence, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` and `.github/workflows`; in the VHDL ones also `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` and `tests/python/`; in those with proofs, `formal/run.py` (the old `formal/run.sh` still counts, so the repositories can move one at a time) | all |
 | `language-pairs` | `README`, `CONTRIBUTING` and `AUTHORS` exist in both languages, and every `.md` of `docs/pt-br/` has its mirror in `docs/en/` with the same path | all |
 | `vhdl-location` | No `.vhd` outside `src/`, `base/src/` and `tests/vhdl/` | VHDL |
 | `common-submodule` | Common-Components is mounted at `src/common` | `core`, `memory`, `peripherals` |
@@ -106,7 +106,9 @@ The `--only` option restricts the check to the listed rules. A rule that does no
 | :--- | :--- |
 | `tests/test_tree_check.py::test_a_conforming_tree_has_no_problem` | A tree that meets every rule passes. |
 | `tests/test_tree_check.py::test_standard_files_reports_each_missing_file` | Each missing standard file is reported by name. |
-| `tests/test_tree_check.py::test_common_components_needs_no_formal_folder` | The kind without proofs does not need `formal/run.sh`. |
+| `tests/test_tree_check.py::test_common_components_needs_no_formal_folder` | The kind without proofs does not need `formal/run.py`. |
+| `tests/test_tree_check.py::test_the_shell_runner_still_counts_during_the_move` | A repository that still has `formal/run.sh` passes. |
+| `tests/test_tree_check.py::test_a_formal_kind_without_any_runner_is_reported` | With neither `run.py` nor `run.sh`, the reported problem names `formal/run.py`. |
 | `tests/test_tree_check.py::test_language_pairs_reports_a_missing_half` | A `README` without its English half is reported. |
 | `tests/test_tree_check.py::test_language_pairs_reports_a_document_without_its_mirror` | A document without its mirror in the other language is reported both ways. |
 | `tests/test_tree_check.py::test_vhdl_location_reports_a_file_outside_src` | A `.vhd` outside `src/` and `tests/vhdl/` fails. |

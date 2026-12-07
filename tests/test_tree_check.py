@@ -70,22 +70,40 @@ def test_standard_files_reports_each_missing_file(tmp_path: Path) -> None:
     """A missing standard file is reported by name."""
     _conforming(tmp_path)
     (tmp_path / "CITATION.cff").unlink()
-    (tmp_path / "formal" / "run.sh").unlink()
+    (tmp_path / "formal" / "run.py").unlink()
     problems = check_tree(tmp_path, "core", ["standard-files"])
     check_equal(
         problems,
         [
             "standard-files missing CITATION.cff",
-            "standard-files missing formal/run.sh",
+            "standard-files missing formal/run.py",
         ],
     )
 
 
 def test_common_components_needs_no_formal_folder(tmp_path: Path) -> None:
-    """The kind without proofs is not asked for `formal/run.sh`."""
+    """The kind without proofs is not asked for `formal/run.py`."""
     _conforming(tmp_path)
-    (tmp_path / "formal" / "run.sh").unlink()
+    (tmp_path / "formal" / "run.py").unlink()
     check_false(check_tree(tmp_path, "common-components"))
+
+
+def test_the_shell_runner_still_counts_during_the_move(tmp_path: Path) -> None:
+    """A repository that still has `formal/run.sh` passes."""
+    _conforming(tmp_path)
+    (tmp_path / "formal" / "run.py").unlink()
+    _write(tmp_path / "formal" / "run.sh")
+    check_false(check_tree(tmp_path, "core"))
+
+
+def test_a_formal_kind_without_any_runner_is_reported(tmp_path: Path) -> None:
+    """Without `run.py` and `run.sh`, the problem names `run.py`."""
+    _conforming(tmp_path)
+    (tmp_path / "formal" / "run.py").unlink()
+    check_equal(
+        check_tree(tmp_path, "core", ["standard-files"]),
+        ["standard-files missing formal/run.py"],
+    )
 
 
 def test_language_pairs_reports_a_missing_half(tmp_path: Path) -> None:
