@@ -42,6 +42,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `golden_generator`   | Gera um golden JSON dinamicamente rodando um ELF no Spike   | [docs/pt-br/modules/golden_generator.md](docs/pt-br/modules/golden_generator.md) |
 | `spike_exec`         | Prepara e dispara execuções do Spike: preflight, símbolos do ELF, linha de comando (compartilhado por `golden_generator` e `spike_run`) | [docs/pt-br/modules/spike_exec.md](docs/pt-br/modules/spike_exec.md) |
 | `spike_run`          | Roda cada teste compilado até o fim no Spike e reporta PASS/FAIL pelo veredito HTIF, sem hardware | [docs/pt-br/modules/spike_run.md](docs/pt-br/modules/spike_run.md) |
+| `trace_compare`      | Compara o que o Spike e o projeto retiraram, instrução a instrução, e aponta a primeira divergência | [docs/pt-br/modules/trace_compare.md](docs/pt-br/modules/trace_compare.md) |
 | `orchestrator`       | Compõe os módulos acima numa rodada completa de testes em hardware real | [docs/pt-br/modules/orchestrator.md](docs/pt-br/modules/orchestrator.md) |
 | `sim_runner`         | Dirige a simulação cocotb/GHDL: a contraparte de simulação do `orchestrator` (precisa do GHDL no `PATH`) | [docs/pt-br/modules/sim_runner.md](docs/pt-br/modules/sim_runner.md) |
 | `certify`            | Compila e roda a suíte de certificação arquitetural ACT4 sob cocotb/GHDL | [docs/pt-br/modules/certify.md](docs/pt-br/modules/certify.md) |

@@ -45,6 +45,7 @@ def run_elf(
     target: SpikeTarget,
     elf_path: Path,
     timeout_s: float = 60.0,
+    extra_args: tuple[str, ...] = (),
 ) -> SpikeRunResult:
     """Run elf_path under Spike until it writes tohost or times out.
 
@@ -57,6 +58,9 @@ def run_elf(
         Compiled test ELF to run.
     timeout_s : float, optional
         Seconds to wait before declaring the test hung.
+    extra_args : tuple of str, optional
+        Spike arguments placed before the ELF, such as the ones of the
+        commit log.
 
     Returns
     -------
@@ -73,7 +77,7 @@ def run_elf(
     with prepared_elf(
         spike.objcopy_bin, spike.nm_bin, elf_path, spike.tohost_symbol
     ) as elf:
-        cmd = spike_command(spike, entry_pc, elf)
+        cmd = spike_command(spike, entry_pc, elf, extra_args)
         try:
             proc = run_spike(cmd, timeout_s)
         except subprocess.TimeoutExpired:

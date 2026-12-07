@@ -1,0 +1,124 @@
+"""Read the retirement trace of the design (JSON Lines).
+
+One object by retired instruction, in retirement order. Numbers are
+integers or `"0x..."` strings; absent fields mean "none":
+
+    {"pc": "0x0", "insn": "0x000012b7", "rd": 5, "rd_value": "0x1000"}
+    {"pc": "0x8", "insn": "0x0062a023",
+     "mem": {"op": "w", "addr": "0x1000", "size": 4, "value": "0x2a"}}
+
+`rd` 0 means no write. `event` is "trap" or "intr" (see Retired).
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from riscv_tools.trace_compare.model import MemAccess, Retired
+
+
+class TraceFormatError(ValueError):
+    """The trace file doesn't follow the format."""
+
+
+def _number(value: Any, what: str, line: int) -> int:
+    """Convert an integer or a `0x` string to an int.
+
+    Parameters
+    ----------
+    value : Any
+        What the file holds.
+    what : str
+        The field name, for the error.
+    line : int
+        The line of the file, for the error.
+
+    Returns
+    -------
+    int
+        The number.
+
+    Raises
+    ------
+    TraceFormatError
+        The value isn't a number.
+    """
+    try:
+        if isinstance(value, bool):
+            raise ValueError(what)
+        return int(value, 0) if isinstance(value, str) else int(value)
+    except (TypeError, ValueError) as err:
+        raise TraceFormatError(f"line {line}: bad {what}: {value!r}") from err
+
+
+def _mem(raw: dict[str, Any] | None, line: int) -> MemAccess | None:
+    """Read the `mem` object of a line.
+
+    Parameters
+    ----------
+    raw : dict or None
+        The object, None when the instruction has no data access.
+    line : int
+        The line of the file, for the error.
+
+    Returns
+    -------
+    MemAccess or None
+        The access.
+    """
+    if raw is None:
+        return None
+    write = raw.get("op") == "w"
+    value = raw.get("value")
+    return MemAccess(
+        write=write,
+        address=_number(raw.get("addr"), "mem.addr", line),
+        size=_number(raw.get("size", 4), "mem.size", line),
+        value=_number(value, "mem.value", line) if write else None,
+    )
+
+
+def parse_hw_trace(path: Path) -> list[Retired]:
+    """Read a retirement trace of the design.
+
+    Parameters
+    ----------
+    path : Path
+        The JSON Lines file.
+
+    Returns
+    -------
+    list of Retired
+        The instructions in retirement order.
+
+    Raises
+    ------
+    TraceFormatError
+        A line isn't a JSON object with `pc` and `insn`.
+    """
+    records: list[Retired] = []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for number, text in enumerate(lines, start=1):
+        if not text.strip():
+            continue
+        try:
+            raw = json.loads(text)
+        except json.JSONDecodeError as err:
+            raise TraceFormatError(f"line {number}: {err.msg}") from err
+        if not isinstance(raw, dict) or "pc" not in raw or "insn" not in raw:
+            raise TraceFormatError(f"line {number}: needs pc and insn")
+        rd = _number(raw.get("rd", 0), "rd", number) or None
+        records.append(
+            Retired(
+                index=len(records),
+                pc=_number(raw["pc"], "pc", number),
+                insn=_number(raw["insn"], "insn", number),
+                rd=rd,
+                rd_value=(
+                    _number(raw.get("rd_value", 0), "rd_value", number) if rd else None
+                ),
+                mem=_mem(raw.get("mem"), number),
+                event=str(raw.get("event", "")),
+            )
+        )
+    return records
