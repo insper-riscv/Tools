@@ -1,0 +1,260 @@
+"""The `check-guides` command: languages, exit codes and reports."""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from support import check_equal, check_false, check_in
+
+from riscv_tools import guides
+from riscv_tools.cli.parser import main
+from riscv_tools.guides import config
+from riscv_tools.guides.adapters import bash
+
+FOOTER = "Copyright 2026 Insper. [Apache License](../LICENSE)"
+
+
+def _repository(root: Path, files: dict[str, str]) -> Path:
+    """Create a git repository with some tracked files."""
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    for name, text in files.items():
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+    return root
+
+
+def _tool(folder: Path, name: str, body: str) -> None:
+    """Write a fake tool that the check will find on the PATH."""
+    path = folder / name
+    path.write_text(f"#!/bin/sh\n{body}\n")
+    path.chmod(0o755)
+
+
+@pytest.fixture(name="bin_dir")
+def _bin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Give a PATH that holds only the fake tools of a test."""
+    folder = tmp_path / "bin"
+    folder.mkdir()
+    (folder / "git").symlink_to(str(shutil.which("git")))
+    monkeypatch.setenv("PATH", str(folder))
+    return folder
+
+
+def test_a_folder_without_git_is_a_wrong_use(tmp_path: Path) -> None:
+    """No `.git` gives status 2 and says so."""
+    report = guides.check_guides(tmp_path)
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in("not a git repository", report.problems[0])
+
+
+def test_an_unknown_language_is_a_wrong_use(tmp_path: Path) -> None:
+    """A name outside the list of languages gives status 2."""
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    report = guides.check_guides(root, ["cobol"])
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in("cobol", report.problems[0])
+
+
+def test_a_missing_tool_is_status_3_and_is_named(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """Every missing program is listed, and nothing runs."""
+    del bin_dir
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_MISSING_TOOL)
+    check_in("shellcheck (needed by bash)", " ".join(report.problems))
+    check_in("shfmt (needed by bash)", " ".join(report.problems))
+
+
+def test_a_language_the_repository_lacks_needs_no_tool(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """A repository with no Bash file is not asked for `shellcheck`."""
+    del bin_dir
+    root = _repository(tmp_path / "r", {"notes.txt": "x\n"})
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_OK)
+
+
+def test_violations_are_status_1_and_clean_is_status_0(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """The fake tools decide the result, read by the parsers."""
+    _tool(
+        bin_dir, "shellcheck", "echo 'a.sh:1:1: warning: x [SC2086]'; exit 1"
+    )
+    _tool(bin_dir, "shfmt", "exit 0")
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_VIOLATIONS)
+    check_equal(
+        [(v.tool, v.path, v.line, v.code) for v in report.violations],
+        [("shellcheck", "a.sh", 1, "SC2086")],
+    )
+    _tool(bin_dir, "shellcheck", "exit 0")
+    check_equal(guides.check_guides(root).status, guides.EXIT_OK)
+
+
+def test_a_tool_that_fails_with_no_known_line_keeps_its_tail(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """The output that no parser reads is not lost."""
+    _tool(bin_dir, "shellcheck", "echo 'boom' >&2; exit 2")
+    _tool(bin_dir, "shfmt", "exit 0")
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    report = guides.check_guides(root)
+    check_equal(report.violations[0].code, "exit")
+    check_equal(report.violations[0].message, "boom")
+
+
+def test_a_script_longer_than_the_limit_is_reported(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """The lines count after `shfmt`, not in the file as written."""
+    _tool(bin_dir, "shellcheck", "exit 0")
+    _tool(
+        bin_dir,
+        "shfmt",
+        'case "$*" in *" -l "*) exit 0;; esac; i=0; '
+        "while [ $i -lt 101 ]; do echo x; i=$((i+1)); done",
+    )
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    found = guides.check_guides(root).violations
+    check_equal([(v.tool, v.code) for v in found], [("bash-length", "length")])
+
+
+def test_fix_runs_the_formatter_before_checking(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """With `fix`, `shfmt -w` runs and then the check."""
+    log = tmp_path / "calls.txt"
+    _tool(bin_dir, "shellcheck", "exit 0")
+    _tool(bin_dir, "shfmt", f'echo "$*" >> {log}; exit 0')
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    guides.check_guides(root, fix=True)
+    calls = log.read_text().splitlines()
+    check_in("-w a.sh", calls[0])
+    check_in("-l a.sh", calls[1])
+
+
+def test_list_shows_the_tools_without_running_them(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """`--list` fills the tools and reports the missing ones."""
+    del bin_dir
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    report = guides.check_guides(root, only_list=True)
+    check_equal(report.tools, {"bash": ["shellcheck", "shfmt", "bash-length"]})
+    check_in("missing shellcheck", " ".join(report.problems))
+    check_equal(report.violations, [])
+
+
+def test_markdown_runs_in_process_without_any_tool(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """The Markdown check needs no program from the image."""
+    del bin_dir
+    root = _repository(tmp_path / "r", {"docs/a.md": "# T — x\n"})
+    report = guides.check_guides(root, ["markdown"])
+    check_equal(report.status, guides.EXIT_VIOLATIONS)
+    check_in("no-em-dash", {v.code for v in report.violations})
+
+
+def test_third_party_files_are_left_out(tmp_path: Path) -> None:
+    """Vendor code and submodules are not the organization's files."""
+    root = _repository(
+        tmp_path / "r",
+        {
+            "vendor/x.md": "# T — x\n",
+            "sub/y.md": "# T — y\n",
+            ".gitmodules": '[submodule "s"]\n\tpath = sub\n\turl = x\n',
+        },
+    )
+    report = guides.check_guides(root, ["markdown"])
+    check_equal(report.status, guides.EXIT_OK)
+
+
+def test_a_local_copy_that_differs_from_the_guide_is_refused(
+    tmp_path: Path,
+) -> None:
+    """A `.clang-format` unlike the reference gives status 2."""
+    root = _repository(
+        tmp_path / "r",
+        {".clang-format": "BasedOnStyle: LLVM\n", "a.c": "int x;\n"},
+    )
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in(".clang-format differs", report.problems[0])
+
+
+def test_a_local_copy_equal_to_the_guide_is_accepted(tmp_path: Path) -> None:
+    """The same file as the reference passes."""
+    guide, _packaged = config.guides_folder()
+    reference = guide / "referencias" / "c-cpp" / ".clang-format"
+    root = _repository(
+        tmp_path / "r",
+        {".clang-format": reference.read_text(), "a.c": "int x;\n"},
+    )
+    report = guides.check_guides(root, only_list=True)
+    check_equal(report.status, guides.EXIT_OK)
+
+
+def test_a_rule_set_in_pyproject_is_refused(tmp_path: Path) -> None:
+    """`select` in `[tool.ruff.lint]` is a rule set of its own."""
+    text = (
+        "[tool.ruff]\nexclude = ['x']\n[tool.ruff.lint]\nselect = ['E']\n"
+        "per-file-ignores = {}\n"
+    )
+    root = _repository(
+        tmp_path / "r", {"pyproject.toml": text, "a.py": "x = 1\n"}
+    )
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_equal(
+        report.problems, ["pyproject.toml [tool.ruff.lint] sets select"]
+    )
+
+
+def test_the_environment_chooses_the_folder_of_the_guides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`ORG_GUIDES_DIR` wins; else the copy of the package."""
+    (tmp_path / "referencias").mkdir()
+    monkeypatch.setenv(config.ENVIRONMENT, str(tmp_path))
+    check_equal(config.guides_folder(), (tmp_path, False))
+    monkeypatch.setenv(config.ENVIRONMENT, str(tmp_path / "none"))
+    check_equal(config.guides_folder(), (config.PACKAGED, True))
+
+
+def test_shfmt_options_come_from_the_editorconfig() -> None:
+    """The reference `.editorconfig` gives `-i 2 -ln bash -ci -bn`."""
+    guide, _packaged = config.guides_folder()
+    flags = bash.shfmt_flags(guide / "referencias" / "bash" / ".editorconfig")
+    check_equal(flags, ["-i", "2", "-ln", "bash", "-ci", "-bn"])
+
+
+def test_the_command_prints_json_and_exits_with_the_status(
+    tmp_path: Path,
+    bin_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`check-guides --format json` writes the report and exits 1."""
+    del bin_dir
+    root = _repository(tmp_path / "r", {"docs/a.md": "# T — x\n"})
+    words = ["check-guides", "--lang", "markdown", "--format", "json"]
+    monkeypatch.setattr(sys, "argv", ["riscv-tools", f"--root={root}", *words])
+    with pytest.raises(SystemExit) as stop:
+        main()
+    check_equal(stop.value.code, guides.EXIT_VIOLATIONS)
+    error = capsys.readouterr().err
+    data = json.loads(error[error.index("{") :])
+    check_equal(data["status"], 1)
+    check_in("markdown/markdown-style", data["summary"])
+    check_false(data["packaged"] and not data["guides"])

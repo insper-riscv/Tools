@@ -27,6 +27,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "vhdl-sort",
         "asic",
         "check-boards",
+        "check-guides",
         "check-memory-map",
         "check-boot-size",
         "calibrate",

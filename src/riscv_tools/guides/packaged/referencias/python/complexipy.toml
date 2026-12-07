@@ -1,0 +1,2 @@
+# Configuração de referência do complexipy (guia de Python, seção 5): complexidade cognitiva máxima de 10 por função.
+max-complexity-allowed = 10
