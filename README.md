@@ -135,8 +135,9 @@ ferramenta não existe. A doc de cada módulo lista seus pré-requisitos e os
 testes que o cobrem. Os testes verificam o tooling deste pacote; o processador
 é verificado pelas suítes do projeto consumidor.
 
-`tests/test_static_analysis.py` roda `ruff`, `pyright` e `deptry` sobre o
-pacote inteiro, por isso não pertence a nenhum módulo em particular.
+`tests/test_static_analysis.py` roda o `deptry` sobre o pacote inteiro, por
+isso não pertence a nenhum módulo em particular. O estilo e os tipos seguem a
+configuração da organização e são conferidos pelo `riscv-tools check-guides`.
 
 ### 4.1. Rodando os testes no Docker
 

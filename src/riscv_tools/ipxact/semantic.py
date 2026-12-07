@@ -100,6 +100,16 @@ class _Parameters:
             if module:
                 self.module_ids.add(identifier)
 
+    def report(self) -> list[str]:
+        """List the problems found while the parameters were indexed.
+
+        Returns
+        -------
+        list of str
+            A copy of the problems, in the order they were found.
+        """
+        return list(self.problems)
+
     def value_of(self, identifier: str) -> int:
         """Evaluate a parameter, following the ones it names.
 
@@ -287,7 +297,7 @@ def check_component(path: Path) -> list[str]:
     if name not in LEGAL_ROOTS:
         return [f"SCR 1.10: {path.name}: {name} is not a document type"]
     params = _Parameters(root)
-    found = list(params.problems)
+    found = params.report()
     for node in root.iter(_tag("parameter")):
         found.extend(_parameter_problems(node, params))
     found.extend(_vector_problems(root, params))

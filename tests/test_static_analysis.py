@@ -1,9 +1,14 @@
-"""Static quality gate: ruff, pyright and deptry must be clean.
+"""Static quality gate: deptry must be clean.
 
-Runs the same checks CI/a human would run by hand, as real subprocess
-invocations against this repo's actual source (not a lint-rule unit
-test), so a lint/type/dependency regression fails `pytest`, not just
-a separately-remembered `uv run ruff check` step.
+Runs the same check CI/a human would run by hand, as a real subprocess
+invocation against this repo's actual source (not a lint-rule unit
+test), so a dependency regression fails `pytest`, not just a
+separately-remembered `uv run deptry .` step.
+
+The style and the types (ruff, pyright and the others) follow the
+configuration of the organization and are checked by `riscv-tools
+check-guides`, which CI runs; a test here would need that copy of the
+guides, so it does not repeat them.
 """
 
 import subprocess
@@ -12,9 +17,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # Resolved relative to sys.executable rather than left as a bare name
-# on PATH, guarantees we run *this* venv's ruff/pyright/deptry (the
-# dev-group versions pinned in pyproject.toml), regardless of what
-# invoked pytest.
+# on PATH, guarantees we run *this* venv's deptry (the dev-group version
+# pinned in pyproject.toml), regardless of what invoked pytest.
 _BIN_DIR = Path(sys.executable).parent
 
 
@@ -32,21 +36,6 @@ def _run(cmd: list[str]) -> None:
             f"{' '.join(cmd)} failed (exit {proc.returncode}):\n"
             f"{proc.stdout}{proc.stderr}"
         )
-
-
-def test_ruff_check() -> None:
-    """Ruff check."""
-    _run([_tool("ruff"), "check", "src", "tests"])
-
-
-def test_ruff_format() -> None:
-    """Ruff format."""
-    _run([_tool("ruff"), "format", "--check", "src", "tests"])
-
-
-def test_pyright() -> None:
-    """Pyright."""
-    _run([_tool("pyright")])
 
 
 def test_deptry() -> None:

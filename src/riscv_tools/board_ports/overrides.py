@@ -6,9 +6,9 @@ diferente da da entidade e o pino obrigatório sem sinal.
 """
 
 from collections.abc import Mapping
-from typing import Protocol
 
 from riscv_tools.board_ports.placement import Placement
+from riscv_tools.board_schema import Pin
 from riscv_tools.memory_map.kinds import BusPin
 
 # Direções do `pins.yaml` que servem a cada direção de um pino do papel.
@@ -19,20 +19,11 @@ ACCEPTED = {
 }
 
 
-class Signal(Protocol):
-    """O que a conferência lê de um sinal do `pins.yaml`."""
-
-    @property
-    def direction(self) -> str:
-        """`in`, `out` ou `inout`."""
-        ...
-
-
 def _direction_problems(
     where: str,
     pin: BusPin,
     names: tuple[str, ...],
-    signals: Mapping[str, Signal],
+    signals: Mapping[str, Pin],
 ) -> list[str]:
     """Confere a existência e a direção dos sinais de um pino."""
     found: list[str] = []
@@ -48,16 +39,14 @@ def _direction_problems(
     return found
 
 
-def signal_problems(
-    place: Placement, signals: Mapping[str, Signal]
-) -> list[str]:
+def signal_problems(place: Placement, signals: Mapping[str, Pin]) -> list[str]:
     """Confere os sinais escolhidos de um periférico.
 
     Parameters
     ----------
     place : Placement
         O periférico.
-    signals : Mapping of {str: Signal}
+    signals : Mapping of {str: Pin}
         Os sinais do `pins.yaml` por nome.
 
     Returns

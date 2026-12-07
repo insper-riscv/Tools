@@ -1,5 +1,6 @@
 """display: the pieces that need no board."""
 
+from dataclasses import dataclass
 from typing import cast
 
 import pytest
@@ -60,12 +61,13 @@ def test_fail_flag_is_read_from_the_flag_line(
 ) -> None:
     """Fail flag is read from the flag line."""
 
+    @dataclass
     class Done:
         """Stands for the CompletedProcess of the display script."""
 
-        returncode = 0
-        stdout = "Info: x\nFLAG=1\n"
-        stderr = ""
+        returncode: int = 0
+        stdout: str = "Info: x\nFLAG=1\n"
+        stderr: str = ""
 
     def fake_run(*_a: object, **_k: object) -> Done:
         return Done()

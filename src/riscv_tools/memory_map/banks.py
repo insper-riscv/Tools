@@ -126,9 +126,9 @@ def _bank_problems(
     """
     name = f"flash bank {bank['name']}"
     base, size = evaluate(bank["base"]), evaluate(bank["size"])
-    problems: list[Mismatch] = []
+    found: list[Mismatch] = []
     if base % SECTOR_SIZE or size % SECTOR_SIZE:
-        problems.append(
+        found.append(
             Mismatch(
                 "platform",
                 "",
@@ -137,18 +137,18 @@ def _bank_problems(
             )
         )
     if size <= HEADER_SIZE:
-        problems.append(
+        found.append(
             Mismatch("platform", "", f"{name} has no room for a program")
         )
     if rom is not None and not rom[0] <= base <= base + size <= sum(rom):
-        problems.append(
+        found.append(
             Mismatch(
                 "platform",
                 "",
                 f"{name} ({span(base, size)}) is not inside the FLASH",
             )
         )
-    return problems
+    return found
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:

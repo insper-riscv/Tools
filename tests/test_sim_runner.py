@@ -41,8 +41,8 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-@pytest.fixture
-def dummy_hex(tmp_path: Path) -> Path:
+@pytest.fixture(name="dummy_hex")
+def _dummy_hex_fixture(tmp_path: Path) -> Path:
     """Return the path of a placeholder hex file."""
     hex_path = tmp_path / "dummy.hex"
     hex_path.write_text("00000000\n")

@@ -28,6 +28,7 @@ nothing, is a problem.
 
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, cast
@@ -42,6 +43,7 @@ _NOT_A_LETTER = r"(?![^\W\d_])"
 _SEPARATOR = "[-_ ]?"
 
 
+@dataclass
 class _Term:
     """One forbidden term, compiled.
 
@@ -54,9 +56,13 @@ class _Term:
         boundary on the right.
     """
 
-    def __init__(self, group: str, text: str) -> None:
-        self.group = group
-        self.text = text
+    group: str
+    text: str
+    pattern: re.Pattern[str] = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Compile the pattern of the term."""
+        text = self.text
         body = text.removesuffix("*")
         parts = [
             _SEPARATOR if char in "- " else re.escape(char) for char in body

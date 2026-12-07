@@ -169,6 +169,33 @@ def _pyright_config(ctx: Context) -> Path:
     return target
 
 
+def _interpreter(root: Path) -> Path | None:
+    """Find the Python of the environment the repository installs.
+
+    Parameters
+    ----------
+    root : Path
+        The repository root.
+
+    Returns
+    -------
+    Path or None
+        The `bin/python` of the environment `uv sync` built: the one in
+        `UV_PROJECT_ENVIRONMENT` or `VIRTUAL_ENV`, else `.venv` of the
+        repository; None when there is none.
+    """
+    named = [
+        Path(os.environ[name])
+        for name in ("UV_PROJECT_ENVIRONMENT", "VIRTUAL_ENV")
+        if name in os.environ
+    ]
+    for folder in [*named, root / ".venv"]:
+        python = folder / "bin" / "python"
+        if python.is_file():
+            return python
+    return None
+
+
 def _pyrefly_config(ctx: Context) -> Path:
     """Write the Pyrefly configuration of the run.
 
@@ -181,7 +208,9 @@ def _pyrefly_config(ctx: Context) -> Path:
     -------
     Path
         A `pyrefly.toml` in the scratch folder: the reference plus the
-        search paths of the repository, with absolute paths.
+        search paths of the repository, with absolute paths, and the
+        Python of the environment the repository installs, which Pyrefly
+        would not find from the scratch folder.
     """
     text = ctx.reference(LANGUAGE, "pyrefly.toml").read_text()
     local = _table(ctx.root, "pyrefly")
@@ -189,6 +218,9 @@ def _pyrefly_config(ctx: Context) -> Path:
         if key in local:
             paths = _toml_inline(_absolute(ctx.root, local[key]))
             text += f"\n{key} = {paths}\n"
+    python = _interpreter(ctx.root)
+    if python is not None:
+        text += f"\npython-interpreter-path = {_toml_inline(str(python))}\n"
     target = ctx.scratch / "pyrefly.toml"
     target.write_text(text)
     return target

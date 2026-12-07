@@ -207,7 +207,7 @@ def test_check_passes_when_every_copy_agrees(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("file", "old", "new", "check"),
+    ("file", "old", "new", "raised"),
     [
         ("config.yaml", "0x8000", "0x9000", "config ram base"),
         ("x.specs", "160K-1056", "160K-1040", "specs ram size"),
@@ -222,13 +222,13 @@ def test_check_passes_when_every_copy_agrees(tmp_path: Path) -> None:
     ],
 )
 def test_check_fails_when_one_copy_diverges(
-    tmp_path: Path, file: str, old: str, new: str, check: str
+    tmp_path: Path, file: str, old: str, new: str, raised: str
 ) -> None:
     """Check fails when one copy diverges."""
     path = _project(tmp_path)
     (tmp_path / file).write_text(COPIES[file].replace(old, new))
     _, problems = check_memory_map(path, tmp_path)
-    check_equal([p.check for p in problems], [check])
+    check_equal([p.check for p in problems], [raised])
 
 
 def test_check_reports_every_divergent_match_of_one_pattern(

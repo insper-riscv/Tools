@@ -1,5 +1,6 @@
 """The SDRAM debug backend: RAM target, JTAG helpers, sparse dump."""
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -22,13 +23,12 @@ from riscv_tools.sdram_debug import core as sdram_core
 LINK = JtagLink(hardware_name="cable", device_name="device")
 
 
+@dataclass
 class FakeTcl:
     """Stands for run_tcl: records calls, answers reads from a dict."""
 
-    def __init__(self, memory: dict[int, int] | None = None) -> None:
-        """Start with no calls and the given memory contents."""
-        self.calls: list[tuple[Any, ...]] = []
-        self.memory = memory or {}
+    memory: dict[int, int] = field(default_factory=dict[int, int])
+    calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
 
     def __call__(self, _link: JtagLink, script: str, *args: Any) -> Any:
         """Record the call and answer it like the script would."""
@@ -42,8 +42,8 @@ class FakeTcl:
         return type("Completed", (), {"stdout": stdout})()
 
 
-@pytest.fixture
-def fake(monkeypatch: pytest.MonkeyPatch) -> FakeTcl:
+@pytest.fixture(name="fake")
+def _fake_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeTcl:
     """Fake."""
     tcl = FakeTcl({0x10: 7, 0x11: 8, 0x12: 9, 0x40: 1})
     monkeypatch.setattr(sdram_core, "run_tcl", tcl)

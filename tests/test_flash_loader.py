@@ -1,5 +1,6 @@
 """The FLASH loader: host side and the choice of the write method."""
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -15,13 +16,12 @@ from riscv_tools.rom_writer import core as writer_core
 LINK = JtagLink(hardware_name="cable", device_name="device")
 
 
+@dataclass
 class FakeTcl:
     """Stands for run_tcl: records calls, answers reads from a list."""
 
-    def __init__(self) -> None:
-        """Start with no calls and no image."""
-        self.calls: list[tuple[Any, ...]] = []
-        self.image: list[int] = []
+    calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
+    image: list[int] = field(default_factory=list[int])
 
     def __call__(self, _link: JtagLink, script: str, *args: Any) -> Any:
         """Record the call and answer it like the script would."""
@@ -40,8 +40,8 @@ class FakeTcl:
         return type("Completed", (), {"stdout": stdout})()
 
 
-@pytest.fixture
-def fake(monkeypatch: pytest.MonkeyPatch) -> FakeTcl:
+@pytest.fixture(name="fake")
+def _fake_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeTcl:
     """Replace run_tcl of the loader module."""
     tcl = FakeTcl()
     monkeypatch.setattr(loader_core, "run_tcl", tcl)

@@ -1,5 +1,6 @@
 """Testes da SRAM com o carregador, dividida e entre várias memórias."""
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
@@ -169,12 +170,11 @@ def _config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     return cfg
 
 
+@dataclass
 class _Chips:
     """Responde ao script de depuração com um chip por instância."""
 
-    def __init__(self) -> None:
-        """Começa sem chamadas."""
-        self.calls: list[tuple[Any, ...]] = []
+    calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
 
     def __call__(self, link: JtagLink, _script: str, *args: Any) -> Any:
         """Anota a instância e responde zeros."""

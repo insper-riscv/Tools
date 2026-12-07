@@ -44,25 +44,14 @@ As regras de todo arquivo `.md` estão no [guia de Markdown da organização](ht
 Qualquer alteração em código, configuração ou documentação deve passar sem erros pelos comandos abaixo antes do envio. Supressões (`# noqa`, `# type: ignore`, `# nosec`) são proibidas; corrija a causa raiz.
 
 ```bash
-uv run ruff check .                  # Análise estática e estilo
-uv run ruff format . --check         # Formatação
-uvx pycodestyle --max-line-length=79 --max-doc-length=72 --ignore=E203,W503 src tests  # Estilo PEP 8 (E203 e W503 contradizem o próprio PEP 8)
-uvx pydocstyle --convention=numpy src tests  # Docstrings, convenção NumPy
-uv run pylint .                      # Análise estática, nota mínima 10
-uv run pyright                       # Tipos em modo estrito
-uvx pyrefly check                    # Segundo verificador de tipos em modo estrito
-uv run deptry .                      # Dependências declaradas e usadas
-uvx complexipy .                     # Complexidade cognitiva máxima de 10 por função
-uvx codeclone . --fail-on-new        # Código duplicado novo
-uvx semgrep scan --config p/python --error .  # Análise de segurança
-uv audit                             # Vulnerabilidades nas dependências
+uv run riscv-tools --root . check-guides --lang python  # Verificações de Python dos guias da org: ruff, pycodestyle, pydocstyle, pylint, pyright e pyrefly em modo estrito, deptry, complexipy, codeclone, semgrep e uv audit
 uv run pytest                        # Suíte de testes
 uv run riscv-tools --root . check-tree --kind tools                                    # Árvore do repositório
 ```
 
 O job `tree`, de um workflow à parte, roda `riscv-tools check-tree --kind tools` e `riscv-tools check-vhdl-style`. Um PR que muda código ou configuração sobe a versão do `pyproject.toml` e do `uv.lock` acima da `main` (job `version-bump`); um que muda só documentação, arquivos de CI ou ponteiros de submódulo não precisa.
 
-O CI roda em todo pull request e em todo push na `main`, e executa esses comandos em dois jobs, `python-static-analysis` (todas as verificações de análise estática, uma por passo) e `unit-tests` (a suíte de testes, numa imagem que o Docker do runner constrói a partir do `Dockerfile`). Os nomes dos dois jobs são os checks que o ruleset da branch padrão exige, então não os renomeie.
+O CI roda em todo pull request e em todo push na `main`, e executa esses comandos em dois jobs, `python-static-analysis` (o `check-guides` do próprio repositório, depois do `uv sync --locked`, e não o `riscv-tools` da imagem, para a verificação usar o código sob teste) e `unit-tests` (a suíte de testes, numa imagem que o Docker do runner constrói a partir do `Dockerfile`). Os nomes dos dois jobs são os checks que o ruleset da branch padrão exige, então não os renomeie.
 
 Ao adicionar, renomear ou remover qualquer arquivo versionado, atualize imediatamente:
 - `docs/pt-br/` e `docs/en/`

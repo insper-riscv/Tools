@@ -21,6 +21,7 @@ The components that require the swapped one do not change.
 
 import os
 import posixpath
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from riscv_tools.repo_walk import submodule_paths
@@ -155,6 +156,7 @@ def _lookup(
     return folder, provides.components[component]
 
 
+@dataclass
 class _Listing:
     """The files listed so far and the slots of the swappable ones.
 
@@ -163,9 +165,10 @@ class _Listing:
     the default, and the default never takes the slot of another.
     """
 
-    def __init__(self) -> None:
-        self.paths: list[str] = []
-        self.slots: dict[str, tuple[int, str]] = {}
+    paths: list[str] = field(default_factory=list[str])
+    slots: dict[str, tuple[int, str]] = field(
+        default_factory=dict[str, tuple[int, str]]
+    )
 
     def add(self, path: str, repository: str) -> None:
         """Add a file, unless it is listed already.
@@ -224,6 +227,17 @@ class _Walk:
     def result(self) -> list[str]:
         """The files listed, dependencies first."""
         return self.listing.paths
+
+    def files(self) -> list[str]:
+        """List the files of the walk.
+
+        Returns
+        -------
+        list of str
+            A copy of the paths relative to the workspace root, in the
+            order the walk reached them.
+        """
+        return list(self.result)
 
     def visit(self, repository: str, component: str) -> None:
         """Add a component after its dependencies.
@@ -327,7 +341,7 @@ def ordered_sources(
         If a repository or component is not found, a cycle is met or
         the variant is unknown.
     """
-    return _walked(root, targets, variant).result
+    return _walked(root, targets, variant).files()
 
 
 def closure_needs(root: Path, targets: list[str]) -> list[str]:

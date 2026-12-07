@@ -14,8 +14,8 @@ from riscv_tools.cli.board_generate_cmd import cmd_board_generate
 from riscv_tools.memory_map import Mismatch
 
 
-@pytest.fixture(autouse=True)
-def written(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+@pytest.fixture(name="written", autouse=True)
+def _written_fixture(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     """Stand in for the memory map files."""
     platforms: list[Path] = []
 
