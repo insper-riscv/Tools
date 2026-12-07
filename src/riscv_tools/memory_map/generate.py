@@ -83,6 +83,7 @@ from riscv_tools.memory_map.flash_storage import (
     flash_storage,
     storage_comment,
 )
+from riscv_tools.memory_map.freertos import freertos_files
 from riscv_tools.memory_map.groups import GROUP_BYTES
 from riscv_tools.memory_map.kinds import is_group_block
 from riscv_tools.memory_map.layout import FLASH, RAM
@@ -935,6 +936,7 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
             platform, spec, table, source
         )
     out |= cxx_runtime.syscalls_file(wanted, source, root)
+    out |= freertos_files(wanted, platform, table, (source, root))
     if "vhdl" in wanted:
         spec = cast(dict[str, Any], wanted["vhdl"])
         out[root / spec["path"]] = render_vhdl(

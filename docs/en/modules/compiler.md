@@ -105,10 +105,12 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 | `toolchain.cxx` | `true` turns C++ on (default `false`); see [C++](#3-c). |
 | `toolchain.gxx` | `g++` binary name/path; by default the `gcc` one with `g++` in its place. |
 | `toolchain.cxx_options` | List of flags for C++ sources only (empty by default). |
+| `toolchain.cflags` | List of flags and `-D` for the C and assembly sources of every test (empty by default); it applies to the test and to `paths.sources`, and the C sources of a C++ test leave out the flags only C++ takes. It does not apply to the boot memory, `c-to-asm` or the NOR programmer. |
 | `isa.base` | Base ISA letter, always `i`, never written in a test's own header. |
 | `isa.canonical_order` | Fixed letter order extension letters get sorted into before being appended to the base ISA string, so `RV32_EXT: A,M` and `RV32_EXT: M,A` both normalize to the same `-march=` value. |
 | `toolchain.specs` | Optional path of the platform's GCC specs file; with it, `paths.crt0` and `paths.linker_script` are not needed (see Platform specs file). |
 | `paths.sources` | Optional list of source files compiled into every test (the platform's `_exit`, for instance). |
+| `paths.include_dirs` | Optional list of folders (relative to the project root), each one a `-I` after `paths.include_dir`. |
 | `paths.include_dir`, `paths.build_dir`, `paths.c_dir`, `paths.asm_dir` | Paths inside the consuming repository, with no default and required. |
 | `paths.crt0`, `paths.linker_script` | Startup file and linker script of the project; left unset with `toolchain.specs`. |
 
@@ -149,6 +151,10 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 | `tests/test_compiler_cxx.py::test_a_variant_without_the_library_is_refused_by_name` | The refusal names the variant and says the toolchain needs `libstdc++`. |
 | `tests/test_compiler_cxx.py::test_a_cxx_source_refuses_a_project_crt0` | `paths.crt0` with C++ is refused before any compiler runs. |
 | `tests/test_compiler_cxx.py::test_c_extras_drop_the_flags_only_cpp_takes` | The C sources of a C++ test are compiled without the C++-only flags. |
+| `tests/test_compiler_project_flags.py::test_cflags_must_be_a_list_of_strings` | A `toolchain.cflags` or `paths.include_dirs` that is not a list of strings is refused, naming the key. |
+| `tests/test_compiler_project_flags.py::test_a_c_test_gets_the_cflags_and_every_include` | The C test and the sources of `paths.sources` come out of one gcc line, with the `cflags` and every `-I`. |
+| `tests/test_compiler_project_flags.py::test_a_cxx_test_gives_the_cflags_to_its_c_extras_only` | In a C++ test the `cflags` go to the extra C sources only (without the C++-only flags), and the C++ source keeps `cxx_options`. |
+| `tests/test_compiler_project_flags.py::test_a_project_without_the_keys_builds_the_same_line` | Without the two keys, the gcc line has only the `-I` of `include_dir`. |
 | `tests/test_compiler_cxx.py::test_discovery_finds_cc_and_cpp_tests` | A folder with `src.cc` or `src.cpp` is a test. |
 | `tests/test_cxx_generate.py::test_cxx_specs_register_the_unwind_frames` | The specs file with `cxx: true` links `crtbegin` and `crtend` and picks the `crt0` outright. |
 | `tests/test_cxx_generate.py::test_cxx_false_is_the_c_specs_file` | With `cxx` false the specs file is identical to the C one. |

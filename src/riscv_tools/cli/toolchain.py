@@ -1,7 +1,7 @@
 """Read the toolchain and build settings from the project config."""
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from riscv_tools.compiler import BuildSetup, LinkSetup
 from riscv_tools.spike_exec import SpikeTarget
@@ -157,6 +157,35 @@ def syscalls_sources(cfg: dict[str, Any], root: Path) -> list[Path]:
     ]
 
 
+def include_dirs(cfg: dict[str, Any], root: Path) -> list[Path]:
+    """Resolve `paths.include_dirs` against the project root.
+
+    Parameters
+    ----------
+    cfg : dict of {str: Any}
+        The merged project config.
+    root : Path
+        The consuming project's root directory.
+
+    Returns
+    -------
+    list of Path
+        The folders under the project root, in the order written (empty
+        when the key is absent).
+
+    Raises
+    ------
+    ValueError
+        `paths.include_dirs` is not a list of strings.
+    """
+    listed = cast("object", cfg.get("paths", {}).get("include_dirs") or [])
+    if not isinstance(listed, list) or not all(
+        isinstance(item, str) for item in cast("list[object]", listed)
+    ):
+        raise ValueError("paths.include_dirs must be a list of strings")
+    return [root / item for item in cast("list[str]", listed)]
+
+
 def build_setup(cfg: dict[str, Any], root: Path) -> BuildSetup:
     """Build the compile settings shared by every test of a project.
 
@@ -178,6 +207,7 @@ def build_setup(cfg: dict[str, Any], root: Path) -> BuildSetup:
         isa_cfg=cfg["isa"],
         default_timeout_s=cfg["quartus"]["default_timeout_s"],
         include_dir=root / cfg["paths"]["include_dir"],
+        include_dirs=include_dirs(cfg, root),
         link=LinkSetup(
             crt0=optional_path(cfg, root, "crt0"),
             linker=optional_path(cfg, root, "linker_script"),
