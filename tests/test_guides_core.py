@@ -248,20 +248,8 @@ def test_the_command_prints_json_and_exits_with_the_status(
     """`check-guides --format json` writes the report and exits 1."""
     del bin_dir
     root = _repository(tmp_path / "r", {"docs/a.md": "# T — x\n"})
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "riscv-tools",
-            "--root",
-            str(root),
-            "check-guides",
-            "--lang",
-            "markdown",
-            "--format",
-            "json",
-        ],
-    )
+    words = ["check-guides", "--lang", "markdown", "--format", "json"]
+    monkeypatch.setattr(sys, "argv", ["riscv-tools", f"--root={root}", *words])
     with pytest.raises(SystemExit) as stop:
         main()
     check_equal(stop.value.code, guides.EXIT_VIOLATIONS)
