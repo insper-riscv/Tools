@@ -3,7 +3,7 @@
 import json
 import os
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
 from riscv_tools.guides import parsers
@@ -224,6 +224,34 @@ def _pyrefly_config(ctx: Context) -> Path:
     target = ctx.scratch / "pyrefly.toml"
     target.write_text(text)
     return target
+
+
+def _pyrefly_files(ctx: Context) -> list[str]:
+    """Leave out of the Pyrefly run the files its exclusions name.
+
+    Pyrefly checks the files given on the command line even when
+    `project-excludes` names them, so the exclusions of the repository
+    are applied here, as Pylint and Pyright do.
+
+    Parameters
+    ----------
+    ctx : Context
+        The repository and the guides folder.
+
+    Returns
+    -------
+    list of str
+        The Python files that no exclusion matches.
+    """
+    patterns = _table(ctx.root, "pyrefly").get("project-excludes", [])
+    if not isinstance(patterns, list):
+        return _files(ctx)
+    globs = [str(item) for item in cast("list[object]", patterns)]
+    return [
+        path
+        for path in _files(ctx)
+        if not any(PurePosixPath(path).full_match(glob) for glob in globs)
+    ]
 
 
 def _complexity(ctx: Context) -> list[str]:
@@ -447,7 +475,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
                 str(_pyrefly_config(ctx)),
                 "--output-format",
                 "min-text",
-                *files,
+                *_pyrefly_files(ctx),
             ],
             parsers.pyrefly_lines,
         ),
