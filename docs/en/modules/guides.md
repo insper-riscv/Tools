@@ -28,7 +28,7 @@ Code 3 applies only to a language the repository has. An absent language does no
 
 ## 2. Languages and tools
 
-The detection uses the tracked files and leaves out submodules, hidden folders, `vendor`, `node_modules`, `build`, `sim_build`, `third_party` and the paths that the `tree.guides.exclude` section of `paths.yaml` names (generated files and copies of other projects).
+The detection uses the tracked files and leaves out submodules, hidden folders (except `.github`, whose scripts and documents are checked like the others), `vendor`, `node_modules`, `build`, `sim_build`, `third_party` and the paths that the `tree.guides.exclude` section of `paths.yaml` names (generated files and copies of other projects).
 
 | Language | Files | Tools |
 | :--- | :--- | :--- |
