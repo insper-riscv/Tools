@@ -322,3 +322,15 @@ def test_the_subcommand_is_registered_without_a_config(
         monkeypatch, tmp_path, "core", "standard-files,language-pairs"
     )
     check_in("rules standard-files, language-pairs", capsys.readouterr().out)
+
+
+def test_language_pairs_ignores_en_twins_inside_a_language_folder(
+    tmp_path: Path,
+) -> None:
+    """A `README.en.md` in `docs/<lang>/` needs no mirror."""
+    _conforming(tmp_path)
+    _write(tmp_path / "docs" / "pt-br" / "boards" / "README.md")
+    _write(tmp_path / "docs" / "pt-br" / "boards" / "README.en.md")
+    _write(tmp_path / "docs" / "en" / "boards" / "README.md")
+    problems = check_tree(tmp_path, "core", ["language-pairs"])
+    check_equal(problems, [])

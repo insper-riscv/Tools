@@ -17,6 +17,8 @@ _SUFFIXES: dict[str, tuple[str, ...]] = {
     "markdown": (".md",),
     "dart": (".dart",),
 }
+# The only hidden folder the organization writes code in (CI scripts).
+_CI_FOLDER = ".github"
 _THIRD_PARTY = frozenset(
     {"vendor", "node_modules", "build", "sim_build", "third_party"}
 )
@@ -164,7 +166,8 @@ def _is_ours(path: str, skipped: tuple[str, ...], globs: list[str]) -> bool:
         the globs name.
     """
     parts = path.split("/")
-    if any(part in _THIRD_PARTY or part.startswith(".") for part in parts):
+    hidden = parts[1:] if parts[0] == _CI_FOLDER else parts
+    if any(part in _THIRD_PARTY or part.startswith(".") for part in hidden):
         return False
     if any(path.startswith(f"{folder}/") for folder in skipped):
         return False

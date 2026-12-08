@@ -13,6 +13,7 @@ from riscv_tools import guides
 from riscv_tools.cli.parser import main
 from riscv_tools.guides import config
 from riscv_tools.guides.adapters import bash
+from riscv_tools.guides.files import guide_files
 
 FOOTER = "Copyright 2026 Insper. [Apache License](../LICENSE)"
 
@@ -283,3 +284,28 @@ def test_a_repository_with_no_tracked_file_is_a_wrong_use(
     report = guides.check_guides(root)
     check_equal(report.status, guides.EXIT_USAGE)
     check_in("tracks no file", report.problems[0])
+
+
+def test_the_ci_folder_is_covered_and_other_hidden_ones_are_not(
+    tmp_path: Path,
+) -> None:
+    """Scripts of `.github` follow the guides; `.venv` and such not."""
+    root = _repository(
+        tmp_path / "r",
+        {
+            ".github/scripts/ci.sh": "true\n",
+            ".github/actions/plan/plan.sh": "true\n",
+            ".github/vendor/x.sh": "true\n",
+            ".venv/lib/x.sh": "true\n",
+            "scripts/run.sh": "true\n",
+        },
+    )
+    found = guide_files(root)
+    check_equal(
+        found["bash"],
+        [
+            ".github/actions/plan/plan.sh",
+            ".github/scripts/ci.sh",
+            "scripts/run.sh",
+        ],
+    )

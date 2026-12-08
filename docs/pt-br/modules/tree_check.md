@@ -9,7 +9,7 @@ Cada regra olha um aspecto da árvore e vale para alguns tipos de repositório. 
 | Regra | O que confere | Tipos |
 | :--- | :--- | :--- |
 | `standard-files` | Os arquivos que todo repositório do tipo tem: licença, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` e `.github/workflows`; nos de VHDL também `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` e `tests/python/`; nos que têm provas, `formal/run.py` (o `formal/run.sh` antigo ainda vale, para os repositórios migrarem um de cada vez) | todos |
-| `language-pairs` | `README`, `CONTRIBUTING` e `AUTHORS` existem nas duas línguas, e todo `.md` de `docs/pt-br/` tem o espelho em `docs/en/` com o mesmo caminho | todos |
+| `language-pairs` | `README`, `CONTRIBUTING` e `AUTHORS` existem nas duas línguas, e todo `.md` de `docs/pt-br/` tem o espelho em `docs/en/` com o mesmo caminho, salvo os pares `.en.md`, que uma pasta de idioma não exige | todos |
 | `vhdl-location` | Nenhum `.vhd` fora de `src/`, `base/src/` e `tests/vhdl/` | VHDL |
 | `common-submodule` | O Common-Components está montado em `src/common` | `core`, `memory`, `peripherals` |
 | `folder-names` | Nomes de pasta em minúsculas, dígitos, hífen, ponto e sublinhado, sem espaço nem acento | VHDL |

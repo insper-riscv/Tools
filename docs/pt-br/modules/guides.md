@@ -28,7 +28,7 @@ O código 3 vale só para uma linguagem que o repositório tem. Uma linguagem au
 
 ## 2. Linguagens e ferramentas
 
-A detecção usa os arquivos versionados e deixa de fora os submódulos, as pastas ocultas, `vendor`, `node_modules`, `build`, `sim_build`, `third_party` e os caminhos que a seção `tree.guides.exclude` do `paths.yaml` nomeia (arquivos gerados e cópias de outros projetos).
+A detecção usa os arquivos versionados e deixa de fora os submódulos, as pastas ocultas (menos a `.github`, cujos scripts e documentos são conferidos como os demais), `vendor`, `node_modules`, `build`, `sim_build`, `third_party` e os caminhos que a seção `tree.guides.exclude` do `paths.yaml` nomeia (arquivos gerados e cópias de outros projetos).
 
 | Linguagem | Arquivos | Ferramentas |
 | :--- | :--- | :--- |
