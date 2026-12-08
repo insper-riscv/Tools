@@ -1,6 +1,6 @@
 [project]
 name = "riscv-tools"
-version = "1.73.1"
+version = "1.74.0"
 description = "CLI do Insper-RISC-V: Compila, simula (GHDL/cocotb), testa e certifica (ACT4) os módulos do core RISC-V RV32 a partir de manifestos YAML."
 license = "Apache-2.0"
 # Capped at <3.15: 3.14 is the newest Python version that cocotb run on.
@@ -50,10 +50,9 @@ stubPath = "stubs"
 extraPaths = ["src", "tests", "src/riscv_tools/vhdl_style/local_rules"]
 
 [tool.ruff.lint.per-file-ignores]
-# The tools runs the programs of the toolchain (GHDL, Quartus, GCC, ...) with
-# argument lists it builds itself and never through a shell.
-"src/riscv_tools/**" = ["S603", "S607"]
-"tests/**" = ["S603", "S607"]
+# The one place that starts a subprocess: the argument list is checked
+# there (name, type, NUL, timeout, no shell), and no shell reads it.
+"src/riscv_tools/process.py" = ["S603"]
 # The VSG fixes the names its API uses (oFile, lAllObjects, rule_*).
 "src/riscv_tools/vhdl_style/local_rules/*" = ["N801", "N802", "N803", "N815"]
 "stubs/**" = ["N", "D", "PLR0913"]

@@ -15,10 +15,11 @@ from support import (
     check_equal,
     check_in,
     check_not_in,
+    fake_which,
     ghdl_syntax_errors,
 )
 
-from riscv_tools import cli, memory_map
+from riscv_tools import cli, memory_map, process
 from riscv_tools.asic import check as check_module
 from riscv_tools.asic import generate_files, netlist, synthesis
 from riscv_tools.asic.macros import grouped, key
@@ -447,7 +448,8 @@ def test_a_failed_synthesis_leaves_no_old_netlist(
         return "yosys"
 
     monkeypatch.setattr(synthesis.shutil, "which", found)
-    monkeypatch.setattr(synthesis.subprocess, "run", failed)
+    monkeypatch.setattr(process.subprocess, "run", failed)
+    fake_which(monkeypatch)
     done = synthesis.synthesize(tmp_path, ("a.vhd",), "top", out)
     check(done.netlist is None)
     check(not (out / "netlist.v").exists())

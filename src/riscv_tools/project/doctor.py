@@ -1,7 +1,6 @@
 """Check that a project has what it needs to build and program."""
 
 import shutil
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +9,7 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools.catalog_location import boards_folder
+from riscv_tools.process import ToolTimeoutError, run_tool
 from riscv_tools.project.manifest import Manifest
 
 TOOLS = ("quartus_sh", "quartus_pgm", "jtagconfig")
@@ -49,14 +49,14 @@ def probe_jtag() -> str:
         The text `jtagconfig` printed, or why it could not run.
     """
     try:
-        done = subprocess.run(
+        done = run_tool(
             ["jtagconfig"],
             check=False,
             capture_output=True,
             text=True,
             timeout=JTAG_TIMEOUT_S,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except (OSError, ToolTimeoutError) as error:
         return f"jtagconfig did not run: {error}"
     return (done.stdout + done.stderr).strip()
 

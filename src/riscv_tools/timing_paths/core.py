@@ -8,9 +8,10 @@ shows up at once. Pure mechanism, no policy.
 """
 
 import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 TCL_FILE = Path(__file__).parent / "tcl" / "paths.tcl"
 PATH_PREFIX = "PATH\t"
@@ -233,8 +234,14 @@ def run_timing_paths(
         str(npaths),
         model,
     ]
-    done = subprocess.run(
-        cmd, cwd=project_dir, capture_output=True, text=True, check=False
+    done = run_tool(
+        cmd,
+        cwd=project_dir,
+        capture_output=True,
+        text=True,
+        check=False,
+        allowed=allow_only(cmd[0]),
+        timeout=NO_LIMIT,
     )
     if done.returncode != 0:
         raise RuntimeError(

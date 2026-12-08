@@ -3,11 +3,12 @@
 import json
 import re
 import shutil
-import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 _PROBLEMS = re.compile(r"Found and reported (\d+) problems")
 _RESIZED = re.compile(r"Resizing cell port (\S+) from (\d+) bits to (\d+)")
@@ -133,12 +134,14 @@ def synthesize(
     with tempfile.TemporaryDirectory(prefix="asic-") as work:
         shutil.copyfile(_MACROS, Path(work) / "macros.v")
         commands = script(sources, top).replace("$OUT", work)
-        done = subprocess.run(
+        done = run_tool(
             [yosys, "-m", "ghdl", "-Q", "-T", "-p", commands],
             cwd=root,
             capture_output=True,
             text=True,
             check=False,
+            allowed=allow_only(yosys),
+            timeout=NO_LIMIT,
         )
         log = done.stdout + done.stderr
         (out / "yosys.log").write_text(log, encoding="utf-8")

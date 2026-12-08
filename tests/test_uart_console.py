@@ -5,11 +5,10 @@ import time
 from typing import Any, override
 
 import pytest
-from support import check_equal, check_is
+from support import check_equal, check_is, fake_which
 
 from riscv_tools import uart_console
 from riscv_tools.jtag import JtagLink
-from riscv_tools.uart_console import core
 
 LINK = JtagLink(hardware_name="cable", device_name="device")
 
@@ -48,7 +47,8 @@ def _popen(fake: FakeProcess, monkeypatch: pytest.MonkeyPatch) -> None:
         fake.cmd = cmd
         return fake
 
-    monkeypatch.setattr(core.subprocess, "Popen", popen)
+    monkeypatch.setattr("riscv_tools.process.subprocess.Popen", popen)
+    fake_which(monkeypatch)
 
 
 def test_decode_line_reads_data_lines_only() -> None:

@@ -3,7 +3,6 @@
 import json
 import os
 import shutil
-import subprocess
 import tempfile
 from collections import Counter
 from dataclasses import dataclass, field
@@ -29,6 +28,7 @@ from riscv_tools.guides.model import (
     Violation,
 )
 from riscv_tools.guides.parsers import raw_tail
+from riscv_tools.process import NO_LIMIT, run_tool
 
 
 @dataclass
@@ -148,13 +148,14 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
     """
     if spec.call is not None:
         return spec.call()
-    done = subprocess.run(
+    done = run_tool(
         spec.command,
         cwd=root,
         capture_output=True,
         text=True,
         check=False,
         env={**os.environ, "NO_COLOR": "1"},
+        timeout=NO_LIMIT,
     )
     if not done.returncode:
         return []
@@ -362,8 +363,12 @@ def _run(
         return report
     for spec in specs:
         if fix and spec.fix:
-            subprocess.run(
-                spec.fix, cwd=root, check=False, capture_output=True
+            run_tool(
+                spec.fix,
+                cwd=root,
+                check=False,
+                capture_output=True,
+                timeout=NO_LIMIT,
             )
         report.violations.extend(_normalized(spec, _execute(spec, root), root))
     report.status = EXIT_VIOLATIONS if report.violations else EXIT_OK

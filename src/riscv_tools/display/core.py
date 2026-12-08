@@ -7,10 +7,10 @@ policy.
 """
 
 import os
-import subprocess
 
 from riscv_tools.jtag import JtagLink
 from riscv_tools.jtag.link import TCL_DIR
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 VALUE_PREFIX = "VALUE="
 FLAG_PREFIX = "FLAG="
@@ -128,8 +128,14 @@ def _run(link: JtagLink, *args: str) -> int:
         link.device_name,
         *args,
     ]
-    done = subprocess.run(
-        cmd, capture_output=True, text=True, check=False, env=_env(link)
+    done = run_tool(
+        cmd,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_env(link),
+        allowed=allow_only(cmd[0]),
+        timeout=NO_LIMIT,
     )
     if done.returncode != 0:
         raise RuntimeError(
@@ -167,8 +173,14 @@ def check_display(link: JtagLink, count: int) -> int:
         "check",
         str(count),
     ]
-    done = subprocess.run(
-        cmd, capture_output=True, text=True, check=False, env=_env(link)
+    done = run_tool(
+        cmd,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_env(link),
+        allowed=allow_only(cmd[0]),
+        timeout=NO_LIMIT,
     )
     if done.returncode != 0:
         raise RuntimeError(
@@ -237,8 +249,14 @@ def _run_fail(link: JtagLink, action: str) -> bool:
         "fail",
         action,
     ]
-    done = subprocess.run(
-        cmd, capture_output=True, text=True, check=False, env=_env(link)
+    done = run_tool(
+        cmd,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_env(link),
+        allowed=allow_only(cmd[0]),
+        timeout=NO_LIMIT,
     )
     if done.returncode != 0:
         raise RuntimeError(

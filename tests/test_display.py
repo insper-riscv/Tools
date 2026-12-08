@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import cast
 
 import pytest
-from support import check_equal, check_is
+from support import check_equal, check_is, fake_which
 
 from riscv_tools import display
 from riscv_tools.jtag import JtagLink
@@ -72,7 +72,8 @@ def test_fail_flag_is_read_from_the_flag_line(
     def fake_run(*_a: object, **_k: object) -> Done:
         return Done()
 
-    monkeypatch.setattr("riscv_tools.display.core.subprocess.run", fake_run)
+    monkeypatch.setattr("riscv_tools.process.subprocess.run", fake_run)
+    fake_which(monkeypatch)
     link = cast(
         JtagLink, type("L", (), {"hardware_name": "h", "device_name": "d"})()
     )

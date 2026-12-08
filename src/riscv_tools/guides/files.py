@@ -1,11 +1,11 @@
 """List the files of a repository that each guide covers."""
 
 import fnmatch
-import subprocess
 from pathlib import Path
 from typing import cast
 
 from riscv_tools.guides.model import LANGUAGES
+from riscv_tools.process import QUICK, run_tool
 from riscv_tools.repo_walk import submodule_paths, tree_config
 
 _SUFFIXES: dict[str, tuple[str, ...]] = {
@@ -133,10 +133,11 @@ def git_files(root: Path) -> list[str]:
         owns (`safe.directory`), which would otherwise look like a
         repository with nothing to check.
     """
-    done = subprocess.run(
+    done = run_tool(
         ["git", "-C", str(root), "ls-files", "-z"],
         capture_output=True,
         check=False,
+        timeout=QUICK,
     )
     if done.returncode:
         message = done.stderr.decode(errors="replace").strip()

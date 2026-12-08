@@ -7,10 +7,10 @@ status is a fail. No hardware is involved, which makes this a fast
 software check to run before a real-hardware or simulation suite.
 """
 
-import subprocess
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from riscv_tools.process import ToolTimeoutError
 from riscv_tools.spike_exec import (
     SpikeTarget,
     prepared_elf,
@@ -80,7 +80,7 @@ def run_elf(
         cmd = spike_command(spike, entry_pc, elf, extra_args)
         try:
             proc = run_spike(cmd, timeout_s)
-        except subprocess.TimeoutExpired:
+        except ToolTimeoutError:
             return SpikeRunResult(False, None, f"timed out after {timeout_s}s")
     return SpikeRunResult(
         proc.returncode == 0, proc.returncode, proc.stdout + proc.stderr

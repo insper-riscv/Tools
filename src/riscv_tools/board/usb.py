@@ -7,9 +7,10 @@ feed fixtures instead of the real host.
 import os
 import re
 import shutil
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+from riscv_tools.process import QUICK, run_tool
 
 USB_BLASTER = "09fb:6001"
 USB_BLASTER_II_COLD = "09fb:6010"
@@ -70,8 +71,8 @@ def read_usb() -> list[UsbDevice]:
     """
     if shutil.which("lsusb") is None:
         return []
-    out = subprocess.run(
-        ["lsusb"], check=False, capture_output=True, text=True
+    out = run_tool(
+        ["lsusb"], check=False, capture_output=True, text=True, timeout=QUICK
     )
     return parse_lsusb(out.stdout)
 
@@ -98,11 +99,12 @@ def port_path(bus_port: str) -> str | None:
     if not node.exists():
         return None
     if shutil.which("udevadm") is not None:
-        out = subprocess.run(
+        out = run_tool(
             ["udevadm", "info", "-q", "property", "-p", str(node)],
             check=False,
             capture_output=True,
             text=True,
+            timeout=QUICK,
         ).stdout
         for line in out.splitlines():
             if line.startswith("ID_PATH="):

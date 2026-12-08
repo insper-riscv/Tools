@@ -14,6 +14,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
+
 # `nm`'s default output has exactly 3 whitespace-separated fields per
 # symbol line: address, type, name.
 _NM_LINE_FIELDS = 3
@@ -58,6 +60,34 @@ class SpikeTarget:
     objcopy_bin: str = "riscv32-unknown-elf-objcopy"
 
 
+def nm_listing(nm_bin: str, elf_path: Path, *flags: str) -> str:
+    """Give the symbol listing that `nm` prints for an ELF.
+
+    Parameters
+    ----------
+    nm_bin : str
+        The `nm` of the toolchain.
+    elf_path : Path
+        The ELF to read.
+    *flags : str
+        Options for `nm`, such as `-S`.
+
+    Returns
+    -------
+    str
+        What `nm` printed.
+    """
+    done = run_tool(
+        [nm_bin, *flags, str(elf_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+        allowed=allow_only(nm_bin),
+        timeout=NO_LIMIT,
+    )
+    return str(done.stdout)
+
+
 def symbol_address(nm_bin: str, elf_path: Path, symbol: str) -> int:
     """Resolve a symbol's address from an ELF's symbol table.
 
@@ -81,9 +111,7 @@ def symbol_address(nm_bin: str, elf_path: Path, symbol: str) -> int:
     RuntimeError
         symbol isn't present in elf_path's symbol table.
     """
-    out = subprocess.run(
-        [nm_bin, str(elf_path)], check=True, capture_output=True, text=True
-    ).stdout
+    out = nm_listing(nm_bin, elf_path)
     for line in out.splitlines():
         parts = line.split()
         if len(parts) == _NM_LINE_FIELDS and parts[2] == symbol:
@@ -124,7 +152,7 @@ def require_spike(spike_bin: str) -> str:
     if found is None:
         raise FileNotFoundError(f"{spike_bin!r} not found: {_SETUP_HINT}")
 
-    probe = subprocess.run(
+    probe = run_tool(
         [
             found,
             "--isa=rv32i",
@@ -136,6 +164,8 @@ def require_spike(spike_bin: str) -> str:
         check=False,
         capture_output=True,
         text=True,
+        allowed=allow_only(found),
+        timeout=NO_LIMIT,
     )
     if "overlap" in probe.stdout + probe.stderr:
         raise RuntimeError(
@@ -211,11 +241,12 @@ def run_spike(
     subprocess.TimeoutExpired
         Spike was still running after timeout_s.
     """
-    return subprocess.run(
+    return run_tool(
         cmd,
         check=False,
         capture_output=True,
         text=True,
+        allowed=allow_only(cmd[0]),
         timeout=timeout_s,
     )
 
@@ -275,5 +306,10 @@ def prepared_elf(
         cmd = [objcopy_bin]
         for name, addr in symbols.items():
             cmd += ["--add-symbol", f"{name}={addr:#x},global"]
-        subprocess.run([*cmd, str(elf_path), str(out)], check=True)
+        run_tool(
+            [*cmd, str(elf_path), str(out)],
+            check=True,
+            allowed=allow_only(cmd[0]),
+            timeout=NO_LIMIT,
+        )
         yield out

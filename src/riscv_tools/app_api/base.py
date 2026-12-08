@@ -13,6 +13,7 @@ from riscv_tools.new_project.fetch import (
     MODULES,
     fetch_workspace,
 )
+from riscv_tools.process import run_tool
 
 BASE_ENV = "RISCV_TOOLS_BASE"
 _REMOTE_TIMEOUT_S = 30
@@ -37,7 +38,7 @@ def default_base() -> Path:
 def _git(folder: Path, *args: str) -> str | None:
     """Run a `git` query, giving None when it cannot answer."""
     try:
-        done = subprocess.run(
+        done = run_tool(
             ["git", "-C", str(folder), *args],
             check=True,
             capture_output=True,

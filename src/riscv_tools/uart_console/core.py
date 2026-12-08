@@ -14,6 +14,7 @@ from typing import IO, TextIO
 
 from riscv_tools.jtag import JtagLink
 from riscv_tools.jtag.link import TCL_DIR
+from riscv_tools.process import start_tool
 
 BYTES_PREFIX = "BYTES="
 
@@ -121,7 +122,7 @@ def read_console(
     elif send:
         cmd.append(send.hex())
     received = bytearray()
-    with subprocess.Popen(
+    with start_tool(
         cmd,
         stdin=subprocess.PIPE if typed is not None else None,
         stdout=subprocess.PIPE,

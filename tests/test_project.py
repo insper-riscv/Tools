@@ -13,9 +13,11 @@ from support import (
     check_false,
     check_in,
     check_not_in,
+    fake_which,
 )
 
 from riscv_tools import cli
+from riscv_tools.process import QUICK, run_tool
 from riscv_tools.project import (
     Check,
     Manifest,
@@ -112,7 +114,7 @@ def test_the_launcher_mounts_the_quartus_and_shares_the_network(
     check_in("QUARTUS_VERSION:-25.1std", text)
     check_in("-e QUARTUS_ROOT -e QUARTUS_VERSION", text)
     check_in("$QUARTUS_VERSION/quartus/bin", text)
-    done = subprocess.run(["sh", "-n", str(path)], check=False)
+    done = run_tool(["sh", "-n", str(path)], check=False, timeout=QUICK)
     check_equal(done.returncode, 0)
 
 
@@ -275,7 +277,8 @@ def test_the_project_command_runs_build_in_the_checkout(
         seen["command"], seen["cwd"] = command, kw["cwd"]
         return subprocess.CompletedProcess[str](command, 0)
 
-    monkeypatch.setattr("riscv_tools.cli.project_cmd.subprocess.run", fake)
+    monkeypatch.setattr("riscv_tools.process.subprocess.run", fake)
+    fake_which(monkeypatch)
     monkeypatch.setattr(
         "sys.argv", ["riscv-tools", "project", "build", "--dir", str(tmp_path)]
     )
@@ -403,7 +406,8 @@ def test_a_project_without_a_board_cannot_build(
     def fake(command: list[str], **_kw: Any) -> Any:
         return subprocess.CompletedProcess[str](command, 0)
 
-    monkeypatch.setattr("riscv_tools.cli.project_cmd.subprocess.run", fake)
+    monkeypatch.setattr("riscv_tools.process.subprocess.run", fake)
+    fake_which(monkeypatch)
     monkeypatch.setattr(
         "sys.argv", ["riscv-tools", "project", "build", "--dir", str(tmp_path)]
     )

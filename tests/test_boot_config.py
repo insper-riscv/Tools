@@ -1,7 +1,6 @@
 """Tests for `boot_config.h`, the specs `-march` and the refusals."""
 
 import shutil
-import subprocess
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -27,6 +26,7 @@ from riscv_tools.memory_map import (
     set_override,
 )
 from riscv_tools.memory_map.march import march_of, platform_core
+from riscv_tools.process import NO_LIMIT, run_tool
 
 PLATFORM: dict[str, Any] = {
     "profile": "rv32im_zicntr",
@@ -208,11 +208,12 @@ def test_an_assembly_file_can_include_the_header(tmp_path: Path) -> None:
         "    #error wrong switches\n"
         "#endif\n"
     )
-    done = subprocess.run(
+    done = run_tool(
         [GCC, "-E", "-x", "assembler-with-cpp", str(source)],
         check=False,
         capture_output=True,
         text=True,
+        timeout=NO_LIMIT,
     )
     check_equal(done.returncode, 0, done.stderr)
     check_in("nop", done.stdout)
@@ -329,7 +330,9 @@ def _gcc_default() -> str:
 
 def _run(command: list[str], stream: str = "stdout") -> str:
     """Run a command and return one of its streams."""
-    done = subprocess.run(command, check=False, capture_output=True, text=True)
+    done = run_tool(
+        command, check=False, capture_output=True, text=True, timeout=NO_LIMIT
+    )
     check_equal(done.returncode, 0, done.stderr)
     return (done.stderr if stream == "stderr" else done.stdout).strip()
 

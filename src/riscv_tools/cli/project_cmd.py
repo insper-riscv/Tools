@@ -1,7 +1,6 @@
 """The subcommand that works on a project made by `new-project`."""
 
 import argparse
-import subprocess
 import sys
 from functools import partial
 from pathlib import Path
@@ -11,6 +10,7 @@ from riscv_tools.app_api import base as app_base
 from riscv_tools.app_api import envelope
 from riscv_tools.app_api.envelope import ApiError, Reply
 from riscv_tools.migrate.command import MigrateRequest, migrate
+from riscv_tools.process import NO_LIMIT, run_tool
 
 
 def _find(args: argparse.Namespace) -> tuple[Path, project.Manifest]:
@@ -45,7 +45,9 @@ def _run(command: list[str], cwd: Path) -> None:
         The working folder.
     """
     print("+", " ".join(command), flush=True)
-    status = subprocess.run(command, cwd=cwd, check=False).returncode
+    status = run_tool(
+        command, cwd=cwd, check=False, timeout=NO_LIMIT
+    ).returncode
     if status:
         sys.exit(status)
 

@@ -11,9 +11,10 @@ check-guides`, which CI runs; a test here would need that copy of the
 guides, so it does not repeat them.
 """
 
-import subprocess
 import sys
 from pathlib import Path
+
+from riscv_tools.process import NO_LIMIT, run_tool
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # Resolved relative to sys.executable rather than left as a bare name
@@ -28,8 +29,13 @@ def _tool(name: str) -> str:
 
 
 def _run(cmd: list[str]) -> None:
-    proc = subprocess.run(
-        cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=False
+    proc = run_tool(
+        cmd,
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=NO_LIMIT,
     )
     if proc.returncode != 0:
         raise AssertionError(

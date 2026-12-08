@@ -2,7 +2,6 @@
 
 import json
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -14,18 +13,19 @@ from riscv_tools.cli.parser import main
 from riscv_tools.guides import config
 from riscv_tools.guides.adapters import bash
 from riscv_tools.guides.files import guide_files
+from riscv_tools.process import QUICK, run_tool
 
 FOOTER = "Copyright 2026 Insper. [Apache License](../LICENSE)"
 
 
 def _repository(root: Path, files: dict[str, str]) -> Path:
     """Create a git repository with some tracked files."""
-    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    run_tool(["git", "init", "-q", str(root)], check=True, timeout=QUICK)
     for name, text in files.items():
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text)
-    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+    run_tool(["git", "-C", str(root), "add", "-A"], check=True, timeout=QUICK)
     return root
 
 

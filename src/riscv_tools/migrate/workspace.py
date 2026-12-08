@@ -14,6 +14,7 @@ from riscv_tools.catalog_location import PLATFORM_FOLDER
 from riscv_tools.migrate.pending import Pending, keep
 from riscv_tools.new_project.fetch import MODULES
 from riscv_tools.new_project.register import PATHS_FILE
+from riscv_tools.process import QUICK, run_tool
 
 _FOLDERS = (PLATFORM_FOLDER, *MODULES)
 _EXPECTED = (
@@ -33,11 +34,12 @@ def _git(folder: Path, *args: str) -> str | None:
     if not (folder / ".git").exists():
         return None
     try:
-        done = subprocess.run(
+        done = run_tool(
             ["git", "--no-optional-locks", "-C", str(folder), *args],
             check=True,
             capture_output=True,
             text=True,
+            timeout=QUICK,
         )
     except OSError, subprocess.SubprocessError:
         return None

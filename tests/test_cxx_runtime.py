@@ -30,6 +30,8 @@ from riscv_tools.compiler import (
     require_libstdcxx,
 )
 from riscv_tools.memory_map import write_all
+from riscv_tools.process import run_tool
+from riscv_tools.spike_exec import nm_listing
 
 NM = "riscv32-unknown-elf-nm"
 SPIKE = "spike"
@@ -244,9 +246,7 @@ pytestmark = pytest.mark.skipif(
 
 def _entry(elf: Path) -> int:
     """Read the address of `_start`."""
-    out = subprocess.run(
-        [NM, str(elf)], check=True, capture_output=True, text=True
-    ).stdout
+    out = nm_listing(NM, elf)
     for line in out.splitlines():
         fields = line.split()
         if fields[-1] == "_start":
@@ -298,7 +298,7 @@ def _run(
     )
     compile_test(setup, src, f"{name}_{variant}", tmp_path / "build")
     elf = tmp_path / "build" / f"{name}_{variant}.elf"
-    done = subprocess.run(
+    done = run_tool(
         [
             SPIKE,
             "--isa=rv32im",

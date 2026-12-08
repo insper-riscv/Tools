@@ -1,7 +1,6 @@
 """Create the platform of a new project inside a workspace."""
 
 import shutil
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,6 +41,7 @@ from riscv_tools.new_project.target_data import (
     load_board_defaults,
     load_target,
 )
+from riscv_tools.process import NO_LIMIT, run_tool
 from riscv_tools.profiles import expand, load_spec
 from riscv_tools.top_generator.asic import render_asic_top
 
@@ -397,6 +397,6 @@ def run_steps(workspace: Path, steps: list[tuple[str, list[str]]]) -> None:
     """
     for label, command in steps:
         print(f"==> {label}", flush=True)
-        done = subprocess.run(command, cwd=workspace, check=False)
+        done = run_tool(command, cwd=workspace, check=False, timeout=NO_LIMIT)
         if done.returncode:
             raise RuntimeError(f"step failed: {label}")

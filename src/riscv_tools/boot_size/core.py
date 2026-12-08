@@ -14,7 +14,6 @@ The `boot_memory.S` is the sibling of the generated linker script
 """
 
 import re
-import subprocess
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -24,6 +23,7 @@ from riscv_tools.boot_memory import boot_gcc_args
 from riscv_tools.memory_map import core as map_core
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.march import abi_of, platform_core
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 # Bytes de uma instrução da BOOT, que é só da base (sem a extensão C).
 INSTRUCTION_BYTES = 4
@@ -111,8 +111,13 @@ def _run(command: list[str]) -> str:
         If the tool fails; the message has its error output.
     """
     try:
-        done = subprocess.run(
-            command, check=False, capture_output=True, text=True
+        done = run_tool(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            allowed=allow_only(command[0]),
+            timeout=NO_LIMIT,
         )
     except FileNotFoundError as error:
         raise ValueError(f"{command[0]} is not on the PATH") from error

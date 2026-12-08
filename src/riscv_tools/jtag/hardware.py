@@ -5,6 +5,8 @@ import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from riscv_tools.process import QUICK, run_tool
+
 _CABLE_LINE = re.compile(r"^\s*\d+\)\s+(\S.*?)\s*$")
 _DEVICE_LINE = re.compile(r"^\s+([0-9A-Fa-f]{8})\s+(\S.*?)\s*$")
 _BUS_PORT = re.compile(r"\[(\d+-[\d.]+)\]\s*$")
@@ -173,8 +175,12 @@ def parse_jtagconfig(text: str) -> list[Cable]:
 
 def _run_jtagconfig(*, check: bool) -> subprocess.CompletedProcess[str]:
     """Run `jtagconfig` once, capturing its output as text."""
-    return subprocess.run(
-        ["jtagconfig"], check=check, capture_output=True, text=True
+    return run_tool(
+        ["jtagconfig"],
+        check=check,
+        capture_output=True,
+        text=True,
+        timeout=QUICK,
     )
 
 

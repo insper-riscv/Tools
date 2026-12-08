@@ -14,6 +14,7 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 from riscv_tools.vhdl_style.files import vhdl_files
 
 _HERE = Path(__file__).parent
@@ -145,8 +146,14 @@ def _run_group(
         "-f",
         *files,
     ]
-    return subprocess.run(
-        command, cwd=root, capture_output=True, text=True, check=False
+    return run_tool(
+        command,
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+        allowed=allow_only(command[0]),
+        timeout=NO_LIMIT,
     )
 
 

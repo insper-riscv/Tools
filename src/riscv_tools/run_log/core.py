@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 from typing import IO, cast
 
+from riscv_tools.process import start_tool
+
 # Written as latest.log's very first line by start() below, and read
 # back by _rotate() the NEXT time start() runs for the same kind, so a
 # stale latest.log can be archived under the timestamp it actually
@@ -87,7 +89,7 @@ def _spawn_tee(latest: Path) -> subprocess.Popen[bytes]:
     subprocess.Popen
         The running tee, with a pipe on its stdin.
     """
-    return subprocess.Popen(["tee", "-a", str(latest)], stdin=subprocess.PIPE)
+    return start_tool(["tee", "-a", str(latest)], stdin=subprocess.PIPE)
 
 
 def start(root: Path, kind: str, logs_dir: str = "logs") -> Path:

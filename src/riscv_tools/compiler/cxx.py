@@ -8,9 +8,10 @@ the `libstdc++` the toolchain carries for the ISA of the test.
 
 import functools
 import os
-import subprocess
 from pathlib import Path
 from typing import Any, cast
+
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 #: Suffixes of the sources compiled as C++.
 CXX_SUFFIXES = (".cc", ".cpp")
@@ -228,7 +229,7 @@ def _driver_answer(gcc: str, march: str, abi: str, query: str) -> str:
     str
         What the driver prints, stripped.
     """
-    done = subprocess.run(
+    done = run_tool(
         [
             gcc,
             f"-march={march}",
@@ -239,6 +240,8 @@ def _driver_answer(gcc: str, march: str, abi: str, query: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        allowed=allow_only(gcc),
+        timeout=NO_LIMIT,
     )
     return done.stdout.strip()
 

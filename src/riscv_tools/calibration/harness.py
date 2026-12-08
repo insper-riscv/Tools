@@ -14,7 +14,6 @@ import fcntl
 import hashlib
 import re
 import shutil
-import subprocess
 import time
 from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
@@ -27,6 +26,13 @@ import yaml
 
 from riscv_tools.calibration.profiles import ProfileDef, ProfileList
 from riscv_tools.memory_map.core_profile import legacy_to_core
+from riscv_tools.process import (
+    NO_LIMIT,
+    QUICK,
+    ToolTimeoutError,
+    allow_only,
+    run_tool,
+)
 from riscv_tools.quartus_program.core import CompileOptions, compile_command
 from riscv_tools.quartus_reports import (
     ResourceUsage,
@@ -269,11 +275,12 @@ def sources_hash(project: Path, qsf: Path, extra: Sequence[Path]) -> str:
 
 def _git(root: Path, *args: str) -> str | None:
     """Run git in ``root``; None when it fails."""
-    done = subprocess.run(
+    done = run_tool(
         ["git", "-C", str(root), *args],
         capture_output=True,
         text=True,
         check=False,
+        timeout=QUICK,
     )
     return done.stdout if done.returncode == 0 else None
 
@@ -324,7 +331,7 @@ def run_generate(
     RuntimeError
         When the generator fails.
     """
-    done = subprocess.run(
+    done = run_tool(
         [
             *riscv_tools,
             "--root",
@@ -336,6 +343,8 @@ def run_generate(
         capture_output=True,
         text=True,
         check=False,
+        allowed=allow_only(riscv_tools[0]),
+        timeout=NO_LIMIT,
     )
     if done.returncode != 0:
         msg = f"generate-memory-map failed: {done.stdout}{done.stderr}"
@@ -413,7 +422,7 @@ def generate_project(
         When the generator fails or leaves no project file.
     """
     out = work / "build"
-    done = subprocess.run(
+    done = run_tool(
         [
             *riscv_tools,
             "--root",
@@ -432,6 +441,8 @@ def generate_project(
         capture_output=True,
         text=True,
         check=False,
+        allowed=allow_only(riscv_tools[0]),
+        timeout=NO_LIMIT,
     )
     projects = sorted(out.glob("*/*.qpf"))
     if done.returncode != 0 or len(projects) != 1:
@@ -517,15 +528,16 @@ def run_synthesis(
             *(f"{k}={v}" for k, v in definition.generics.items()),
         ]
     try:
-        done = subprocess.run(
+        done = run_tool(
             command,
             cwd=folder,
             capture_output=True,
             text=True,
             check=False,
+            allowed=allow_only(command[0]),
             timeout=QUARTUS_TIMEOUT_S,
         )
-    except subprocess.TimeoutExpired as error:
+    except ToolTimeoutError as error:
         msg = f"{definition.id}: synthesis timed out"
         raise RuntimeError(msg) from error
     if done.returncode != 0:
