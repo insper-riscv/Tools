@@ -16,6 +16,7 @@ from riscv_tools.cli.tools_cmd import (
     cmd_timing_paths,
     cmd_vhdl_sort,
 )
+from riscv_tools.cli.trace_cmd import cmd_trace_compare
 from riscv_tools.cli.tree_cmd import cmd_check_tree
 from riscv_tools.cli.vhdl_style_cmd import (
     cmd_check_vhdl_style,
@@ -247,6 +248,51 @@ def add_tool_commands(sub: Any) -> None:
         action="store_true",
         help="Apply every rule of vsg.yaml (default: the rules the CI "
         "gate demands)",
+    )
+
+    p = add_command(
+        sub,
+        cmd_trace_compare,
+        "trace-compare",
+        description="Compare the instructions Spike retired with the ones "
+        "the design retired and report the first divergence",
+    )
+    p.add_argument("--spike-log", required=True, help="Spike -l --log-commits")
+    p.add_argument(
+        "--hw-trace", required=True, help="Retirement trace (JSON Lines)"
+    )
+    p.add_argument("--hart", type=int, default=0, help="Hart of the Spike log")
+    p.add_argument(
+        "--mask-csr",
+        default=None,
+        metavar="NAME[,NAME...]",
+        help="CSRs (name or number) whose reads aren't compared, such as "
+        "time,mcycle",
+    )
+    p.add_argument(
+        "--mask-mmio",
+        action="append",
+        default=[],
+        metavar="BASE:SIZE",
+        help="Range whose loads aren't compared (peripherals Spike lacks; "
+        "map it to Spike as memory), repeatable",
+    )
+    p.add_argument(
+        "--mask-interrupts",
+        action="store_true",
+        help="Skip each interrupt handler of the design (from the record "
+        "marked intr to its mret)",
+    )
+    p.add_argument(
+        "--strict-length",
+        action="store_true",
+        help="Fail when the design retires more than Spike",
+    )
+    p.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Report for a person or for the CI",
     )
 
     p = add_command(

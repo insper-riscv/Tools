@@ -309,7 +309,7 @@ wheels = [
 
 [[package]]
 name = "riscv-tools"
-version = "1.71.6"
+version = "1.72.0"
 source = { editable = "." }
 dependencies = [
     { name = "cocotb" },

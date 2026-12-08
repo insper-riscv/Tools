@@ -28,6 +28,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "asic",
         "check-boards",
         "check-guides",
+        "trace-compare",
         "check-memory-map",
         "check-boot-size",
         "calibrate",
