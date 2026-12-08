@@ -9,7 +9,7 @@ skipped. Whatever is computed from a skipped value is skipped too
 
 from dataclasses import dataclass
 
-from riscv_tools.trace_compare.model import Retired
+from riscv_tools.trace_compare.model import Retired, is_compressed
 
 CSR_NAMES = {
     "cycle": 0xC00,
@@ -117,7 +117,7 @@ def csr_read(record: Retired) -> int | None:
         *_CSR_REG_FORMS,
         *_CSR_IMM_FORMS,
     )
-    if not is_csr or record.rd is None or record.insn & 3 != 3:
+    if not is_csr or record.rd is None or is_compressed(record.insn):
         return None
     return record.insn >> 20
 
@@ -155,11 +155,10 @@ def sources(insn: int) -> tuple[int, ...]:
     """
     opcode, funct3 = insn & 0x7F, (insn >> 12) & 7
     rs1, rs2 = (insn >> 15) & 31, (insn >> 20) & 31
+    csr_reg = opcode == _SYSTEM and funct3 in _CSR_REG_FORMS
     if opcode in (_OP, _STORE, _BRANCH, _AMO):
         regs: tuple[int, ...] = (rs1, rs2)
-    elif opcode in (_OP_IMM, _LOAD, _JALR):
-        regs = (rs1,)
-    elif opcode == _SYSTEM and funct3 in _CSR_REG_FORMS:
+    elif opcode in (_OP_IMM, _LOAD, _JALR) or csr_reg:
         regs = (rs1,)
     else:
         regs = ()

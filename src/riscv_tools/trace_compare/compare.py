@@ -10,7 +10,13 @@ from riscv_tools.trace_compare.masks import (
     is_branch,
     sources,
 )
-from riscv_tools.trace_compare.model import Divergence, Retired
+from riscv_tools.trace_compare.model import (
+    Divergence,
+    Retired,
+    is_compressed,
+)
+
+_Found = tuple[str, str]
 
 
 @dataclass(frozen=True)
@@ -25,14 +31,14 @@ class CompareResult:
         The first difference, None when the traces agree.
     masked : dict of {str: int}
         How many values were left out, by reason: `csr`, `mmio`,
-        `derived` (computed from a masked value), `interrupt` and `trap`.
+        `derived` (from a masked value), `interrupt` and `trap`.
     hw_extra : int
         Instructions the design retired after the reference ended.
     """
 
     matched: int
     divergence: Divergence | None
-    masked: dict[str, int] = field(default_factory=dict)
+    masked: dict[str, int] = field(default_factory=dict[str, int])
     hw_extra: int = 0
 
 
@@ -51,7 +57,7 @@ def _same_insn(spike: Retired, hw: Retired) -> bool:
     bool
         True when they are the same instruction.
     """
-    bits = 0xFFFF_FFFF if spike.insn & 3 == 3 else 0xFFFF
+    bits = 0xFFFF if is_compressed(spike.insn) else 0xFFFF_FFFF
     return spike.insn == hw.insn & bits
 
 
@@ -95,7 +101,7 @@ class _State:
             The registers; for a compressed instruction, all of the
             masked ones, as its sources aren't decoded.
         """
-        if record.insn & 3 != 3:
+        if is_compressed(record.insn):
             return sorted(self.tainted)
         return [reg for reg in sources(record.insn) if reg in self.tainted]
 
@@ -126,8 +132,47 @@ class _State:
             return "mmio"
         return "derived" if derived else ""
 
+    def follow(self, record: Retired, reason: str) -> None:
+        """Update the masked registers with a record.
 
-def _diff(spike: Retired, hw: Retired, state: _State) -> tuple[str, str] | None:
+        Parameters
+        ----------
+        record : Retired
+            The reference record.
+        reason : str
+            Why its value isn't compared, "" when it is.
+        """
+        if reason:
+            self.count(reason)
+        if record.rd is None:
+            return
+        if reason:
+            self.tainted.add(record.rd)
+        else:
+            self.tainted.discard(record.rd)
+
+
+def _branch_note(record: Retired, derived: list[int]) -> str:
+    """Explain a later pc divergence by a branch on a masked value.
+
+    Parameters
+    ----------
+    record : Retired
+        The reference record.
+    derived : list of int
+        The masked registers it reads.
+
+    Returns
+    -------
+    str
+        The note, "" when the record isn't such a branch.
+    """
+    if derived and is_branch(record.insn):
+        return f"the previous branch read masked x{derived[0]}"
+    return ""
+
+
+def _diff(spike: Retired, hw: Retired, state: _State) -> _Found | None:
     """Find the first field where two records differ.
 
     Parameters
@@ -150,25 +195,16 @@ def _diff(spike: Retired, hw: Retired, state: _State) -> tuple[str, str] | None:
         return "insn", ""
     derived = state.derived(spike)
     reason = state.reason(spike, derived)
-    state.pending_note = (
-        f"the previous branch read masked x{derived[0]}"
-        if derived and is_branch(spike.insn)
-        else ""
-    )
+    state.pending_note = _branch_note(spike, derived)
     if spike.rd != hw.rd:
         return "rd", ""
-    if reason:
-        state.count(reason)
-        if spike.rd is not None:
-            state.tainted.add(spike.rd)
-    elif spike.rd is not None:
-        state.tainted.discard(spike.rd)
-        if spike.rd_value != hw.rd_value:
-            return "rd_value", ""
+    state.follow(spike, reason)
+    if not reason and spike.rd is not None and spike.rd_value != hw.rd_value:
+        return "rd_value", ""
     return _diff_mem(spike, hw, bool(derived))
 
 
-def _diff_mem(spike: Retired, hw: Retired, derived: bool) -> tuple[str, str] | None:
+def _diff_mem(spike: Retired, hw: Retired, derived: bool) -> _Found | None:
     """Compare the data accesses of two records.
 
     Parameters
@@ -214,13 +250,111 @@ def _spin_tail(spike: list[Retired], start: int) -> bool:
         True when they all repeat the pc of the last compared one,
         which is what Spike does until it reads `tohost`.
     """
-    return start > 0 and all(rec.pc == spike[start - 1].pc for rec in spike[start:])
+    last = spike[start - 1].pc
+    return start > 0 and all(rec.pc == last for rec in spike[start:])
+
+
+class _Design:
+    """A cursor on the design trace that skips what is left out."""
+
+    def __init__(self, hw: list[Retired], state: _State) -> None:
+        """Place the cursor on the first record.
+
+        Parameters
+        ----------
+        hw : list of Retired
+            The trace of the design.
+        state : _State
+            Where the skipped traps are counted.
+        """
+        self.hw = hw
+        self.state = state
+        self.pos = 0
+        self.skipped = 0
+        self._in_handler = False
+
+    def _skips(self, record: Retired) -> bool:
+        """Tell whether a record is left out of the comparison.
+
+        Parameters
+        ----------
+        record : Retired
+            The record under the cursor.
+
+        Returns
+        -------
+        bool
+            True for an instruction that trapped and for the ones of
+            an interrupt handler, when those are masked.
+        """
+        if record.event == "trap":
+            self.state.count("trap")
+            return True
+        if not self.state.masks.interrupts:
+            return False
+        if record.event == "intr":
+            self._in_handler = True
+        if not self._in_handler:
+            return False
+        self._in_handler = record.insn != MRET
+        self.skipped += 1
+        return True
+
+    def current(self) -> Retired | None:
+        """Move past what is left out and give the next record.
+
+        Returns
+        -------
+        Retired or None
+            The record to compare, None at the end of the trace.
+        """
+        while self.pos < len(self.hw) and self._skips(self.hw[self.pos]):
+            self.pos += 1
+        return self.hw[self.pos] if self.pos < len(self.hw) else None
+
+    def step(self) -> None:
+        """Move the cursor past the record that was compared."""
+        self.pos += 1
+
+
+def _walk(
+    spike: list[Retired], design: _Design, state: _State
+) -> tuple[int, Divergence | None]:
+    """Compare the records until one differs or the reference ends.
+
+    Parameters
+    ----------
+    spike : list of Retired
+        The reference trace.
+    design : _Design
+        The cursor on the trace of the design.
+    state : _State
+        The masked registers.
+
+    Returns
+    -------
+    tuple
+        The records compared and the first divergence, if any.
+    """
+    for index, ref in enumerate(spike):
+        other = design.current()
+        if other is None:
+            if _spin_tail(spike, index):
+                break
+            return index, Divergence(
+                index, "length", ref, None, "design trace ended"
+            )
+        found = _diff(ref, other, state)
+        if found is not None:
+            return index, Divergence(index, found[0], ref, other, found[1])
+        design.step()
+    return len(spike), None
 
 
 def compare_traces(
     spike: list[Retired],
     hw: list[Retired],
-    masks: Masks = Masks(),
+    masks: Masks | None = None,
     strict_length: bool = False,
 ) -> CompareResult:
     """Compare the two traces instruction by instruction.
@@ -231,8 +365,8 @@ def compare_traces(
         The reference trace.
     hw : list of Retired
         The trace of the design.
-    masks : Masks, optional
-        What not to compare.
+    masks : Masks or None, optional
+        What not to compare; nothing by default.
     strict_length : bool, optional
         Fail when the design retires more than the reference; by
         default they are counted, as the simulation may run on a few
@@ -243,46 +377,23 @@ def compare_traces(
     CompareResult
         The first divergence, if any, and the counts.
     """
-    state = _State(masks)
-    pos = skipped = 0
-    skipping = False
-    for index, ref in enumerate(spike):
-        while pos < len(hw):
-            if hw[pos].event == "trap":
-                state.count("trap")
-                pos += 1
-                continue
-            if not masks.interrupts:
-                break
-            if hw[pos].event == "intr":
-                skipping = True
-            if not skipping:
-                break
-            skipping = hw[pos].insn != MRET
-            pos += 1
-            skipped += 1
-        if pos >= len(hw):
-            if _spin_tail(spike, index):
-                break
-            div = Divergence(index, "length", ref, None, "design trace ended")
-            return _result(index, div, state, skipped, 0)
-        found = _diff(ref, hw[pos], state)
-        if found is not None:
-            div = Divergence(index, found[0], ref, hw[pos], found[1])
-            return _result(index, div, state, skipped, 0)
-        pos += 1
-    extra = len(hw) - pos
+    state = _State(masks or Masks())
+    design = _Design(hw, state)
+    matched, div = _walk(spike, design, state)
+    if div is not None:
+        return _result(matched, div, design, 0)
+    extra = len(hw) - design.pos
     if strict_length and extra:
-        div = Divergence(len(spike), "length", None, hw[pos], "extra records")
-        return _result(len(spike), div, state, skipped, extra)
-    return _result(len(spike), None, state, skipped, extra)
+        div = Divergence(
+            matched, "length", None, hw[design.pos], "extra records"
+        )
+    return _result(matched, div, design, extra)
 
 
 def _result(
     matched: int,
     divergence: Divergence | None,
-    state: _State,
-    skipped: int,
+    design: _Design,
     extra: int,
 ) -> CompareResult:
     """Build the result from the state of the comparison.
@@ -293,10 +404,8 @@ def _result(
         Records compared before the end.
     divergence : Divergence or None
         The difference found.
-    state : _State
-        Holds the counts of masked values.
-    skipped : int
-        Records of interrupt handlers left out.
+    design : _Design
+        Holds the counts of what was left out.
     extra : int
         Records the design retired after the reference.
 
@@ -305,7 +414,7 @@ def _result(
     CompareResult
         The outcome.
     """
-    counts = dict(state.counts)
-    if skipped:
-        counts["interrupt"] = skipped
+    counts = dict(design.state.counts)
+    if design.skipped:
+        counts["interrupt"] = design.skipped
     return CompareResult(matched, divergence, counts, extra)

@@ -48,10 +48,42 @@ def _mem_size(insn: int, digits: int | None) -> int:
     return 4
 
 
+def _parse_mem(
+    insn: int, tokens: list[str], pos: int
+) -> tuple[MemAccess, int]:
+    """Read the memory access that starts at a `mem` word.
+
+    Parameters
+    ----------
+    insn : int
+        The encoding of the instruction.
+    tokens : list of str
+        The words of the line after the encoding.
+    pos : int
+        Where the `mem` word is.
+
+    Returns
+    -------
+    tuple
+        The access and the position of the word after it.
+    """
+    address = int(tokens[pos + 1], 16)
+    has_value = pos + 2 < len(tokens) and tokens[pos + 2].startswith("0x")
+    text = tokens[pos + 2] if has_value else None
+    digits = None if text is None else len(text) - 2
+    access = MemAccess(
+        write=text is not None,
+        address=address,
+        size=_mem_size(insn, digits),
+        value=None if text is None else int(text, 16),
+    )
+    return access, pos + (3 if has_value else 2)
+
+
 def _parse_rest(
     insn: int, tokens: list[str]
 ) -> tuple[int | None, int | None, MemAccess | None]:
-    """Read what an instruction wrote from the tokens after its encoding.
+    """Read what an instruction wrote from the words after its code.
 
     Parameters
     ----------
@@ -69,20 +101,10 @@ def _parse_rest(
     mem = None
     pos = 0
     while pos < len(tokens):
-        word = tokens[pos]
-        if word == "mem":
-            address = int(tokens[pos + 1], 16)
-            has_value = pos + 2 < len(tokens) and tokens[pos + 2].startswith("0x")
-            text = tokens[pos + 2] if has_value else None
-            mem = MemAccess(
-                write=has_value,
-                address=address,
-                size=_mem_size(insn, None if text is None else len(text) - 2),
-                value=None if text is None else int(text, 16),
-            )
-            pos += 3 if has_value else 2
+        if tokens[pos] == "mem":
+            mem, pos = _parse_mem(insn, tokens, pos)
             continue
-        match = _REG.match(word)
+        match = _REG.match(tokens[pos])
         if match is not None and int(match.group(1)) != 0:
             rd, rd_value = int(match.group(1)), int(tokens[pos + 1], 16)
         pos += 2
@@ -112,6 +134,13 @@ def parse_spike_log(path: Path, hart: int = 0) -> list[Retired]:
         insn = int(match.group("insn"), 16)
         rd, rd_value, mem = _parse_rest(insn, match.group("rest").split())
         records.append(
-            Retired(len(records), int(match.group("pc"), 16), insn, rd, rd_value, mem)
+            Retired(
+                len(records),
+                int(match.group("pc"), 16),
+                insn,
+                rd,
+                rd_value,
+                mem,
+            )
         )
     return records

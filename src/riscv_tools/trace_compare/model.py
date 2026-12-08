@@ -82,3 +82,22 @@ class Divergence:
     spike: Retired | None
     hw: Retired | None
     note: str = ""
+
+
+_LENGTH_BITS = 0b11
+
+
+def is_compressed(insn: int) -> bool:
+    """Tell whether an encoding is a 16-bit instruction.
+
+    Parameters
+    ----------
+    insn : int
+        The encoding; only its low two bits are read.
+
+    Returns
+    -------
+    bool
+        True when the low two bits aren't both set.
+    """
+    return insn & _LENGTH_BITS != _LENGTH_BITS
