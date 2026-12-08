@@ -952,7 +952,7 @@ The `lanes` of the `mipi` is the number of bits of the pin `d` of the `mipi` rol
 
 The `hdmi_tmds` has neither the sequencer fields of the ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nor the core clock as a generic. The DDC channel of the connector (`SCL` and `SDA`) is also outside the entity, so the EDID is read through a separate `i2c` peripheral that takes the copy of the `i2c` role wired to those two pins (field `instance`).
 
-Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `generic`, `group`, `choices`, `only` and the `limits` (`Limits`: `minimum` and `maximum`); the properties `minimum` and `maximum` of the `FieldSpec` read the `limits`.
+Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `generic`, `group`, `choices`, `only` and the `limits` (`Limits`, with `minimum` and `maximum`); the properties `minimum` and `maximum` of the `FieldSpec` read the `limits`.
 
 ## 10. The `config_pkg`
 
@@ -974,7 +974,7 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 
 `check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` is from 16 to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the FLASH and the RAM inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
 
-The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`: `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`: `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`: `boot_bits`, `addresses`, `windows` and `sizes`).
+The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`, with `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`, with `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`, with `boot_bits`, `addresses`, `windows` and `sizes`).
 
 ### 10.2. Generating it with the map
 

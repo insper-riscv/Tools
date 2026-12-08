@@ -951,7 +951,7 @@ O `lanes` da `mipi` é o número de bits do pino `d` do papel `mipi`; omitido, o
 
 O `hdmi_tmds` não tem os campos do sequenciador do ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nem relógio do núcleo como generic. O canal DDC do conector (`SCL` e `SDA`) também fica fora da entidade, então a leitura da EDID usa um periférico `i2c` à parte, que toma a cópia do papel `i2c` ligada a esses dois pinos (campo `instance`).
 
-Cada campo de uma entrada de `peripherals` é um `FieldSpec`, com `name`, `type`, `generic`, `group`, `choices`, `only` e os `limits` (`Limits`: `minimum` e `maximum`); as propriedades `minimum` e `maximum` do `FieldSpec` leem os `limits`.
+Cada campo de uma entrada de `peripherals` é um `FieldSpec`, com `name`, `type`, `generic`, `group`, `choices`, `only` e os `limits` (`Limits`, com `minimum` e `maximum`); as propriedades `minimum` e `maximum` do `FieldSpec` leem os `limits`.
 
 ## 10. O `config_pkg`
 
@@ -973,7 +973,7 @@ O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para repres
 
 A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
 
-As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`: `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`: `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`: `boot_bits`, `addresses`, `windows` e `sizes`).
+As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`, com `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`, com `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`, com `boot_bits`, `addresses`, `windows` e `sizes`).
 
 ### 10.2. Gerar junto com o mapa
 

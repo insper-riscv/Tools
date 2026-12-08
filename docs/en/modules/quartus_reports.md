@@ -29,7 +29,7 @@ Reads the resource summaries that the Quartus writes at the end of the synthesis
 | `parse_quantity(text)` | reads `8,058 / 18,480 ( 44 % )` or `4638`; `N/A` gives `None` |
 | `succeeded(usage)` | true when the status of the step starts with `Successful` |
 
-The `ResourceUsage` returned keeps `logic_unit`, `logic`, `registers`, `meta` and `entities`, and the groups `ram` (`RamUsage`: `bits` and `blocks`) and `dedicated` (`DedicatedUsage`: `multipliers`, `plls` and `pins`). The properties `ram_bits`, `ram_blocks`, `multipliers`, `plls` and `pins` read the groups.
+The `ResourceUsage` returned keeps `logic_unit`, `logic`, `registers`, `meta` and `entities`, and the groups `ram` (`RamUsage`, with `bits` and `blocks`) and `dedicated` (`DedicatedUsage`, with `multipliers`, `plls` and `pins`). The properties `ram_bits`, `ram_blocks`, `multipliers`, `plls` and `pins` read the groups.
 
 ## 4. Tests
 

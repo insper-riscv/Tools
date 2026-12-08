@@ -45,7 +45,7 @@ The signals of `io.<role>` follow the grammar of the `pins.yaml`: `LEDR[9:0]` ar
 | :--- | :--- | :--- |
 | `leds`, `switches`, `keys`, `display`, `video` | The basic roles | `active` is required (except for `video`) |
 | `leds_green` | Green LEDs (`LEDG[8:0]`) | `active` required |
-| `gpio` | General-use headers (DE2-115: `GPIO[35:0]`; DE0-CV: `GPIO_0[35:0]` and `GPIO_1[35:0]`) | No polarity |
+| `gpio` | General-use headers (DE2-115 with `GPIO[35:0]`; DE0-CV with `GPIO_0[35:0]` and `GPIO_1[35:0]`) | No polarity |
 | `ex_io` | `EX_IO[6:0]` (DE2-115) | No polarity |
 | `hsmc` | The 82 `HSMC_*` pins (DE2-115) | No polarity |
 | `clock_extra` | `CLOCK2_50`, `CLOCK3_50`, `SMA_CLKIN` (input) and `SMA_CLKOUT` (output) | No polarity |

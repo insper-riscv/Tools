@@ -20,7 +20,7 @@ Identical convention to C tests (`RV32_EXT`, `RV32_TEST_KIND`, `RV32_TIMEOUT_S`)
 
 ## 3. Entry point
 
-`crt0.S` (in the consuming project) calls a symbol named `main` after `.data`/`.bss` setup: your `.S` file must define exactly that:
+`crt0.S` (in the consuming project) calls a symbol named `main` after `.data`/`.bss` setup, so your `.S` file must define exactly that:
 
 ```asm
     .section .text
