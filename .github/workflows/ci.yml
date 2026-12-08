@@ -136,3 +136,34 @@ jobs:
 
       - name: Python guides of the organization
         run: uv run riscv-tools --root . check-guides --lang python
+
+  # Cheap lint of the other languages of the repository (Markdown, Bash, Dockerfile and VHDL), in one job:
+  # one checkout and one `uv sync` serve every guide, instead of a job (and its checkout) per language.
+  # Python keeps its own job above, because the default-branch ruleset (Only-PR) requires `Python: Lint`.
+  # C and C++ are left out until the test fixtures under tests/fixtures pass the clang-format and
+  # clang-tidy guides (they declare linker symbols and picolibc names that the guides' rules reject); then
+  # the `--lang` filter goes away and this job runs the whole check-guides.
+  # This job is not a gate of the reuse job: a lint is cheap and its result must always be shown.
+  repository-guides:
+    name: "Repository: Guides"
+    needs: reuse
+    if: ${{ needs.reuse.outputs.skip != 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    container:
+      image: ${{ fromJSON(needs.reuse.outputs.images)['ci-vhdl'] }}
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install the project
+        run: uv sync --locked
+
+      # Same reason as in the Python: Lint job (the container checkout has another owner than the user).
+      - name: Trust the workspace for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # From the project itself (uv run), so the code under test decides what passes; vsg comes from the
+      # project environment.
+      - name: Guides of the organization (Markdown, Bash, Dockerfile and VHDL)
+        run: uv run riscv-tools --root . check-guides --lang markdown,bash,dockerfile,vhdl

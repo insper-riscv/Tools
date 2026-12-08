@@ -45,6 +45,7 @@ The rules for every `.md` file are in the [organization Markdown guide](https://
 Any change to code, configuration, or documentation must pass all commands below without errors before submission. Suppressions (`# noqa`, `# type: ignore`, `# nosec`) are prohibited; fix the root cause.
 
 ```bash
+uv run riscv-tools --root . check-guides --lang markdown,bash,dockerfile,vhdl  # Markdown, Bash, Dockerfile and VHDL checks of the org guides (C and C++ join when the fixtures under `tests/fixtures` pass)
 uv run riscv-tools --root . check-guides --lang python  # Python checks of the org guides: ruff, pycodestyle, pydocstyle, pylint, strict pyright and pyrefly, deptry, complexipy, codeclone, semgrep and uv audit
 uv run pytest                        # Test suite
 uv run riscv-tools --root . check-tree --kind tools                                    # Repository tree
@@ -52,7 +53,7 @@ uv run riscv-tools --root . check-tree --kind tools                             
 
 The `Repository: Tree` job, in its own workflow, runs `riscv-tools check-tree --kind tools` and `riscv-tools check-vhdl-style`. A PR that changes code or configuration raises the version in `pyproject.toml` and `uv.lock` above `main` (job `Repository: Version-Bump`); one that changes only documentation, CI files or submodule pointers does not.
 
-The CI runs on every pull request and every push to `main`, and executes these commands in two jobs, `Python: Lint` (the `check-guides` of the repository itself, after `uv sync --locked`, and not the `riscv-tools` of the image, so the check runs the code under test) and `Python: Unit-Test` (the test suite, in an image the runner's Docker builds from the `Dockerfile`). The names of the two jobs are the checks the default-branch Only-PR ruleset requires, so renaming one of them means updating the ruleset too.
+The CI runs on every pull request and every push to `main`, and executes these commands in three jobs, `Repository: Guides` (the `check-guides` of Markdown, Bash, Dockerfile and VHDL, in a single job with a single checkout, after `uv sync --locked`), `Python: Lint` (the `check-guides` of the repository itself, after `uv sync --locked`, and not the `riscv-tools` of the image, so the check runs the code under test) and `Python: Unit-Test` (the test suite, in an image the runner's Docker builds from the `Dockerfile`). The names of the `Python: Lint` and `Python: Unit-Test` jobs are the checks the default-branch Only-PR ruleset requires, so renaming one of them means updating the ruleset too.
 
 When adding, renaming, or removing any versioned file, immediately update:
 - `docs/pt-br/` e `docs/en/`
