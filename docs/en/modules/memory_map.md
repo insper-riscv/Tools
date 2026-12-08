@@ -59,6 +59,7 @@ The same YAML can say, in the `generate` section, which files come out of it, so
 | `boot_ld` | Boot memory linker script | The `boot_memory` memory in the first region and the `RESET_RESERVED` from `boot.wait_restart` |
 | `runtime` | Runtime header (`.h`, also included by `.S`) | `RV32_RAM_END` (end of the `ram` region), `RV32_TOHOST_ADDR`, `RV32_FROMHOST_ADDR` and `RV32_STDOUT_BASE`, from the `reserved` ranges the map has, `RV32_BOOT_ENTRY` (where the boot memory jumps) and `RV32_<NAME>_BASE` for each peripheral; the runtime in C and assembly (`_exit.c`, `stdio.c`, `boot_memory.S`, `spike_exit.S`) uses these names instead of hand-written addresses |
 | `syscalls` | C file with the system calls of `libstdc++` | `getentropy`, `read`, `open` and `close`, each returning -1 with `errno = ENOSYS`. Valid only with `cxx: true` in some specs file, and it does not clash with `_exit.c` or `stdio.c` |
+| `freertos` | Linker script, start-up code and `__atomic_*` calls of a FreeRTOS program | Section 2.2 |
 | `config_pkg` | VHDL package of the constants of the platform | The `config_pkg` of section 10, next to the map package |
 | `boot_config_h` | Header (`.h`, also included by `.S`) | One `RV32_HAS_<EXTENSION>` per extension and extra of the `core` block (0 or 1), `RV32_IS_E` and `RV32_TEST_WAIT` (section 4.2) |
 | `vhdl` | VHDL package | The constants `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `FLASH_BASE_KIB`, `FLASH_END_KIB`, `FLASH_STORAGE_BYTES`, `RAM_BASE_KIB`, `RAM_END_KIB`, `RAM_STORAGE_BYTES` and `RAM_LAST_PAGE`, the `FLASH_ON_BUS` and `RAM_ON_BUS` flags (from `generate.vhdl` or from the `memory` section), the cache constants of the `memory` section, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables and, for each peripheral, `<NAME>_BASE` and `<NAME>_INDEX` |
@@ -116,6 +117,38 @@ generate:
 ```
 
 The project's `toolchain.cxx` turns on the compiler side (see [`compiler`](compiler.md)). `libatomic` is out of scope: an 8-byte `std::atomic`, and any on a variant without the A extension, ends up undefined.
+
+### 2.2. FreeRTOS on the platform
+
+The key `generate.freertos` (`memory_map/freertos.py`) writes the three files a FreeRTOS program needs from the map, so no size is typed by hand.
+
+```yaml
+generate:
+  freertos:
+    ld: runtime/freertos.ld
+    crt0: runtime/freertos_crt0.S
+    atomics: runtime/freertos_atomics.c
+    rom: FLASH
+    ram: RAM
+    ram_limit: stdout
+    stack_size: 8K
+    heap_size: 64K
+    tls: true
+```
+
+| Key | Meaning |
+| :--- | :--- |
+| `ld` | Path of the linker script. The ROM holds `.text`, `.rodata` and the load image of `.data`; the RAM holds `.data`, `.tdata`, `.tbss`, `.bss`, the heap and, at its top, the stack. It defines the symbols of the picolibc and `__stack_top` and `__stack_bottom`. |
+| `crt0` | Path of the start-up code: it sets `sp`, `gp`, `tp`, `.data` and `.bss`, keeps the hart in `__boot_hart` and installs no `mtvec`, because the FreeRTOS port does it when the scheduler starts. |
+| `atomics` | Path of the C file with the `__atomic_*` calls of a core without the A extension; each one switches the interrupts off around the access. |
+| `rom`, `ram` | The regions of the program, as in `generate.specs`. Both are needed when `ld` is named. |
+| `ram_limit` | The reserved range where the RAM ends, as in `generate.specs`. |
+| `stack_size`, `heap_size` | Sizes, as a number or an expression such as `8K`. Without `stack_size` the stack is a sixteenth of the RAM; without `heap_size` the heap is what lies between the end of the `.bss` and the stack. A size must be positive and the stack cannot be the whole RAM. |
+| `tls` | `false` leaves the thread pointer alone. |
+
+Each path is optional and only the files named are written. A key outside this table is refused, and a platform without the section writes nothing. `--check` compares the files like the others.
+
+The boundary with the boot memory is that `BOOT_MEMORY` (`boot_core.S`) jumps to the program with `a0` holding the hart and sets none of `sp`, `gp`, `tp`, `.data` or `.bss`; the `crt0` generated here does all of them. The `_exit` of the project, which writes to `tohost`, is the one `exit` ends in.
 
 
 ## 3. The FLASH banks
@@ -615,7 +648,7 @@ The capacity of each chip is checked against its segment, and the block RAM of e
 
 An `onchip` segment among several is a block of the FPGA behind the same decoder, with no wait cycles: it is not read through the direct port of the core, which exists only when the whole RAM sits inside it. The host reaches it through the memory editor, like an emulated memory.
 
-The derived configuration carries `memory.ram_segments`, the range and the path of the host to each memory ([ram_target](ram_target.md)).
+The derived configuration carries `memory.ram_segments`, the range and the path of the host to each memory ([ram_target](ram_target.md)), which `memory_map/host_map.py` works out from the platform.
 
 #### 7.8.1. Holes
 
@@ -664,7 +697,7 @@ memory:
        cache: {size_bits: 32768}}
 ```
 
-With instructions in the SRAM, the derived configuration carries `memory.sram_code` (range in the map, byte of the chip and instance of the port), through which the program is written ([rom_writer](rom_writer.md)).
+With instructions in the SRAM, the derived configuration carries `memory.sram_code` (range in the map, byte of the chip and instance of the port), through which the program is written ([rom_writer](rom_writer.md)), also derived by `memory_map/host_map.py`.
 
 ## 8. Reading the configuration from the map
 
@@ -808,6 +841,8 @@ The pins of a role are numbered from 0, and a pin that is in no group is off. Ea
 | G-6 | The boards of `boards` give the same block a different number of groups, and the window would differ |
 
 The off pins come out as notes (`NOTE`) of `generate-memory-map`, and a `required` role of `io` whose blocks have no group at all comes out as a warning. The map package gains `<NAME>_BASE`, `<NAME>_INDEX` and the entries of the `PERIPH_BASES` and `PERIPH_MASKS` tables as for the other peripherals, and `memory_map.h` gains `RV32_<NAME>_G<k>_BASE`, the base plus $64k$ bytes.
+
+The expansion banks are the `gpio` blocks whose `roles` is only `["gpio"]`, listed by `memory_map/board_gpio.py`; the top-level generator, the board checks and the board ports wire them to the external expansion pins of the board.
 
 The key `generate.platform_h` writes the `rv32_platform.h` of the test programs from the platform: `RV32_RAM_BASE`, `RV32_RAM_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, the `RV32_<NAME>_BASE` of each peripheral, the `RV32_<NAME>_G<k>_BASE`, the FLASH banks, `RV32_TICK_CYCLES` and the macros `RVMODEL_HALT_PASS` and `RVMODEL_HALT_FAIL`.
 
@@ -1066,6 +1101,8 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_config_pkg.py` | The `config_pkg` for 32, 24 and 40 bits, the E base, the variants and what they refuse, the `HAS_` constants of the peripherals of the core, `FLASH_ON_BUS` and `RAM_ON_BUS`, the cache rule (V-C1 and V-C2), the order of the map of the core (V-M), writing with the map and `--check`, the coherence between the two packages, the command and the proof that the map package and the `config_pkg` of the DE0-CV do not change. |
 | `tests/test_generate_memory_map.py` | The specs, the linker script and the VHDL package come out of the map; `--check` catches a missing or edited file; an address off a KiB, a peripheral window over a region and a removed key are rejected; the command writes and checks. |
 | `tests/test_cxx_generate.py` | `cxx: true` replaces `*startfile`, adds `*endfile` and `*self_spec`; without it the file does not change; `syscalls` writes the four functions and is valid only with `cxx`. |
+| `tests/test_freertos_generate.py` | The three files come out of the map and only the ones named are written; the RAM follows `ram_limit`; the stack is a sixteenth of the RAM unless `stack_size` says otherwise and the heap lies below it; the symbols of the runtime; the `crt0` sets what the boot memory does not; `tls: false`; the atomic calls switch the interrupts off; an unknown key, a missing region, a size that is not positive, a stack as large as the RAM and a `tls` that is not a boolean are refused; `--check`. |
+| `tests/test_freertos_runtime.py` | A program linked with the generated files runs with and without the A extension, a core without A does not link without the `atomics` file, the stack ends at the top of the RAM and the heap lies between the `.bss` and the stack, bounded by `heap_size`. |
 
 ## 12. Usage
 
