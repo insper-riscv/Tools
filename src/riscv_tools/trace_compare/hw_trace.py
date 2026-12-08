@@ -12,7 +12,7 @@ integers or `"0x..."` strings; absent fields mean "none":
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from riscv_tools.trace_compare.model import MemAccess, Retired
 
@@ -78,6 +78,36 @@ def _mem(raw: dict[str, Any] | None, line: int) -> MemAccess | None:
     )
 
 
+def _record(raw: dict[str, Any], number: int, index: int) -> Retired:
+    """Read one line of the trace.
+
+    Parameters
+    ----------
+    raw : dict
+        The JSON object of the line.
+    number : int
+        The line of the file, for the error.
+    index : int
+        Position of the record in the trace.
+
+    Returns
+    -------
+    Retired
+        The instruction.
+    """
+    rd = _number(raw.get("rd", 0), "rd", number) or None
+    value = _number(raw.get("rd_value", 0), "rd_value", number) if rd else None
+    return Retired(
+        index=index,
+        pc=_number(raw["pc"], "pc", number),
+        insn=_number(raw["insn"], "insn", number),
+        rd=rd,
+        rd_value=value,
+        mem=_mem(raw.get("mem"), number),
+        event=str(raw.get("event", "")),
+    )
+
+
 def parse_hw_trace(path: Path) -> list[Retired]:
     """Read a retirement trace of the design.
 
@@ -102,23 +132,12 @@ def parse_hw_trace(path: Path) -> list[Retired]:
         if not text.strip():
             continue
         try:
-            raw = json.loads(text)
+            raw: Any = json.loads(text)
         except json.JSONDecodeError as err:
             raise TraceFormatError(f"line {number}: {err.msg}") from err
         if not isinstance(raw, dict) or "pc" not in raw or "insn" not in raw:
             raise TraceFormatError(f"line {number}: needs pc and insn")
-        rd = _number(raw.get("rd", 0), "rd", number) or None
         records.append(
-            Retired(
-                index=len(records),
-                pc=_number(raw["pc"], "pc", number),
-                insn=_number(raw["insn"], "insn", number),
-                rd=rd,
-                rd_value=(
-                    _number(raw.get("rd_value", 0), "rd_value", number) if rd else None
-                ),
-                mem=_mem(raw.get("mem"), number),
-                event=str(raw.get("event", "")),
-            )
+            _record(cast("dict[str, Any]", raw), number, len(records))
         )
     return records

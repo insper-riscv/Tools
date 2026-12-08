@@ -1,6 +1,7 @@
 """Tests for trace_compare."""
 
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
@@ -66,8 +67,10 @@ def _hw_lines(spike_log: Path) -> list[dict[str, object]]:
     return out
 
 
-def _hw(tmp_path: Path, lines: list[dict[str, object]]) -> Path:
-    return _write(tmp_path, "hw.jsonl", "\n".join(json.dumps(x) for x in lines))
+def _hw(tmp_path: Path, lines: Sequence[Mapping[str, object]]) -> Path:
+    return _write(
+        tmp_path, "hw.jsonl", "\n".join(json.dumps(x) for x in lines)
+    )
 
 
 def test_spike_log_reads_registers_memory_and_sizes(tmp_path: Path) -> None:
@@ -76,9 +79,11 @@ def test_spike_log_reads_registers_memory_and_sizes(tmp_path: Path) -> None:
     check_equal([r.pc for r in records], SPIKE_PCS)
     check_equal((records[0].rd, records[0].rd_value), (5, 0x1000))
     store, load, byte_store = records[2].mem, records[3].mem, records[4].mem
-    check(store is not None and store.write and store.size == 4)
-    check(load is not None and not load.write and load.size == 4)
-    check(byte_store is not None and byte_store.size == 1)
+    check(store is not None and store.write)
+    check_equal(store.size if store else None, 4)
+    check(load is not None and not load.write)
+    check_equal(load.size if load else None, 4)
+    check_equal(byte_store.size if byte_store else None, 1)
     check_equal(byte_store.value if byte_store else None, 0x2A)
     check_is(records[6].rd, None)
 
@@ -86,10 +91,12 @@ def test_spike_log_reads_registers_memory_and_sizes(tmp_path: Path) -> None:
 def test_equal_traces_agree_and_the_spin_tail_is_ignored(
     tmp_path: Path,
 ) -> None:
-    """A design that stops before Spike's wait loop ends still agrees."""
+    """A design that stops before the wait loop of Spike agrees."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)[:8]
-    result = compare_traces(parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines)))
+    result = compare_traces(
+        parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
+    )
     check_is(result.divergence, None)
     check_equal(result.matched, 9)
 
@@ -110,7 +117,9 @@ def test_first_divergence_names_the_field(
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)
     lines[index].update(change)
-    result = compare_traces(parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines)))
+    result = compare_traces(
+        parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
+    )
     div = result.divergence
     check(div is not None)
     check_equal((div.index, div.field) if div else None, (index, field))
@@ -124,7 +133,9 @@ def test_store_value_and_load_address_are_compared(tmp_path: Path) -> None:
     lines = _hw_lines(log)
     lines[2]["mem"] = {"op": "w", "addr": 0x1000, "size": 4, "value": 7}
     first = compare_traces(spike, parse_hw_trace(_hw(tmp_path, lines)))
-    check_equal(first.divergence.field if first.divergence else "", "mem_value")
+    check_equal(
+        first.divergence.field if first.divergence else "", "mem_value"
+    )
     lines = _hw_lines(log)
     lines[3]["mem"] = {"op": "r", "addr": 0x1004, "size": 4}
     second = compare_traces(spike, parse_hw_trace(_hw(tmp_path, lines)))
@@ -137,12 +148,14 @@ def test_a_design_that_stops_early_is_a_length_divergence(
     """Missing records before the end of the program diverge."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)[:4]
-    result = compare_traces(parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines)))
+    result = compare_traces(
+        parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
+    )
     check_equal(result.divergence.field if result.divergence else "", "length")
 
 
 def test_extra_records_fail_only_in_strict_length(tmp_path: Path) -> None:
-    """The records after the reference are counted, or fail if strict."""
+    """Records after the reference are counted, or fail if strict."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     spike = parse_spike_log(log)
     lines = _hw_lines(log) + [{"pc": 0x1C, "insn": 0x6F}] * 3
@@ -155,7 +168,7 @@ def test_extra_records_fail_only_in_strict_length(tmp_path: Path) -> None:
 
 
 def test_masked_csr_read_and_what_depends_on_it(tmp_path: Path) -> None:
-    """A masked CSR read is counted and its dependants are not compared."""
+    """A masked CSR read is counted, its dependants aren't compared."""
     log = _write(
         tmp_path,
         "s.log",
@@ -237,7 +250,8 @@ def test_interrupt_handler_is_skipped_up_to_mret(tmp_path: Path) -> None:
     log = _write(
         tmp_path,
         "s.log",
-        "core   0: 3 0x00000000 (0x00000013)\ncore   0: 3 0x00000004 (0x00000013)\n",
+        "core   0: 3 0x00000000 (0x00000013)\n"
+        "core   0: 3 0x00000004 (0x00000013)\n",
     )
     lines = [
         {"pc": 0, "insn": 0x13},
@@ -254,7 +268,7 @@ def test_interrupt_handler_is_skipped_up_to_mret(tmp_path: Path) -> None:
 
 
 def test_hw_trace_rejects_a_malformed_line(tmp_path: Path) -> None:
-    """A line without `pc` and `insn` is an error that names the line."""
+    """A line lacking `pc` and `insn` is an error that names it."""
     with pytest.raises(TraceFormatError, match="line 2"):
         parse_hw_trace(_write(tmp_path, "h", '{"pc": 0, "insn": 1}\n{"x": 1}'))
 
@@ -264,7 +278,9 @@ def test_json_report_carries_the_divergence(tmp_path: Path) -> None:
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)
     lines[1]["rd_value"] = 1
-    result = compare_traces(parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines)))
+    result = compare_traces(
+        parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
+    )
     body = json.loads(as_json(result))
     check_equal(body["agree"], False)
     check_equal(body["divergence"]["field"], "rd_value")
@@ -307,7 +323,7 @@ def test_cli_exit_status(
 
 
 def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
-    """Spike commits nothing for a trap, so the design's record is skipped."""
+    """Spike commits nothing for a trap, so the record is skipped."""
     log = _write(
         tmp_path,
         "s.log",

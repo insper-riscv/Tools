@@ -68,6 +68,60 @@ def _add_check_boot_size(sub: Any) -> None:
     )
 
 
+def _add_trace_compare(sub: Any) -> None:
+    """Register `trace-compare`.
+
+    Parameters
+    ----------
+    sub : Any
+        The subparsers of the main parser.
+    """
+    p = add_command(
+        sub,
+        cmd_trace_compare,
+        "trace-compare",
+        description="Compare the instructions Spike retired with the ones "
+        "the design retired and report the first divergence",
+    )
+    p.add_argument("--spike-log", required=True, help="Spike -l --log-commits")
+    p.add_argument(
+        "--hw-trace", required=True, help="Retirement trace (JSON Lines)"
+    )
+    p.add_argument("--hart", type=int, default=0, help="Hart of the Spike log")
+    p.add_argument(
+        "--mask-csr",
+        default=None,
+        metavar="NAME[,NAME...]",
+        help="CSRs (name or number) whose reads aren't compared, such as "
+        "time,mcycle",
+    )
+    p.add_argument(
+        "--mask-mmio",
+        action="append",
+        default=[],
+        metavar="BASE:SIZE",
+        help="Range whose loads aren't compared (peripherals Spike lacks; "
+        "map it to Spike as memory), repeatable",
+    )
+    p.add_argument(
+        "--mask-interrupts",
+        action="store_true",
+        help="Skip each interrupt handler of the design (from the record "
+        "marked intr to its mret)",
+    )
+    p.add_argument(
+        "--strict-length",
+        action="store_true",
+        help="Fail when the design retires more than Spike",
+    )
+    p.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Report for a person or for the CI",
+    )
+
+
 def add_tool_commands(sub: Any) -> None:
     """Register the subcommands that only read files or run small tools.
 
@@ -250,50 +304,7 @@ def add_tool_commands(sub: Any) -> None:
         "gate demands)",
     )
 
-    p = add_command(
-        sub,
-        cmd_trace_compare,
-        "trace-compare",
-        description="Compare the instructions Spike retired with the ones "
-        "the design retired and report the first divergence",
-    )
-    p.add_argument("--spike-log", required=True, help="Spike -l --log-commits")
-    p.add_argument(
-        "--hw-trace", required=True, help="Retirement trace (JSON Lines)"
-    )
-    p.add_argument("--hart", type=int, default=0, help="Hart of the Spike log")
-    p.add_argument(
-        "--mask-csr",
-        default=None,
-        metavar="NAME[,NAME...]",
-        help="CSRs (name or number) whose reads aren't compared, such as "
-        "time,mcycle",
-    )
-    p.add_argument(
-        "--mask-mmio",
-        action="append",
-        default=[],
-        metavar="BASE:SIZE",
-        help="Range whose loads aren't compared (peripherals Spike lacks; "
-        "map it to Spike as memory), repeatable",
-    )
-    p.add_argument(
-        "--mask-interrupts",
-        action="store_true",
-        help="Skip each interrupt handler of the design (from the record "
-        "marked intr to its mret)",
-    )
-    p.add_argument(
-        "--strict-length",
-        action="store_true",
-        help="Fail when the design retires more than Spike",
-    )
-    p.add_argument(
-        "--format",
-        choices=["text", "json"],
-        default="text",
-        help="Report for a person or for the CI",
-    )
+    _add_trace_compare(sub)
 
     p = add_command(
         sub,

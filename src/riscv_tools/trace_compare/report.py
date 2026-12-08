@@ -45,7 +45,8 @@ def _side(name: str, record: Retired | None, field: str) -> str:
         "rd": "none" if record.rd is None else f"x{record.rd}",
         "rd_value": f"x{record.rd} = {_hex(record.rd_value)}",
     }.get(field, _mem_text(record.mem))
-    return f"  {name:<5} {shown}  (pc {_hex(record.pc)}, insn {_hex(record.insn)})"
+    where = f"pc {_hex(record.pc)}, insn {_hex(record.insn)}"
+    return f"  {name:<5} {shown}  ({where})"
 
 
 def as_text(result: CompareResult) -> str:
@@ -61,7 +62,7 @@ def as_text(result: CompareResult) -> str:
     str
         The lines of the report.
     """
-    lines = []
+    lines: list[str] = []
     div = result.divergence
     if div is None:
         lines.append(f"traces agree: {result.matched} instructions")
