@@ -11,7 +11,12 @@ from pathlib import Path
 
 from riscv_tools.guides import config
 from riscv_tools.guides.adapters import ADAPTERS
-from riscv_tools.guides.files import extra_arguments, git_files, guide_files
+from riscv_tools.guides.files import (
+    GitListingError,
+    extra_arguments,
+    git_files,
+    guide_files,
+)
 from riscv_tools.guides.model import (
     EXIT_MISSING_TOOL,
     EXIT_OK,
@@ -298,13 +303,21 @@ def check_guides(
         report.problems.append(f"{root} is not a git repository")
         report.status = EXIT_USAGE
         return report
+    try:
+        tracked = git_files(root)
+    except GitListingError as err:
+        report.problems.append(str(err))
+        report.status = EXIT_USAGE
+        return report
+    if not tracked:
+        report.problems.append(f"git tracks no file in {root}")
+        report.status = EXIT_USAGE
+        return report
     files, unknown = _selected(root, languages)
     if unknown:
         report.problems.append(f"unknown language: {', '.join(unknown)}")
     report.problems.extend(
-        config.divergent_copies(
-            root, git_files(root), guides, frozenset(files)
-        )
+        config.divergent_copies(root, tracked, guides, frozenset(files))
     )
     if "python" in files:
         report.problems.extend(config.divergent_tables(root))

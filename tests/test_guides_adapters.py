@@ -171,3 +171,19 @@ def test_pyrefly_gets_the_python_of_the_repository_environment(
     ADAPTERS["python"](context)
     written = (context.scratch / "pyrefly.toml").read_text()
     check_in(f'python-interpreter-path = "{python}"', written)
+
+
+def test_pyrefly_skips_the_files_its_exclusions_name(tmp_path: Path) -> None:
+    """Pyrefly checks what it gets, so the exclusions apply here."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "pyproject.toml").write_text(
+        '[tool.pyrefly]\nproject-excludes = ["scripts/**", "**/gen_*.py"]\n'
+    )
+    files = ["src/a.py", "scripts/s.py", "src/gen_x.py", "tests/t.py"]
+    context = _context(root, tmp_path / "scratch", {"python": files})
+    command = _by_name(ADAPTERS["python"](context))["pyrefly"].command
+    check_in("src/a.py", command)
+    check_in("tests/t.py", command)
+    check_not_in("scripts/s.py", command)
+    check_not_in("src/gen_x.py", command)

@@ -30,7 +30,7 @@ exclude:
   - "**/vendor/**"
 ```
 
-A chave `exclude` lista os globs dos arquivos que as regras ignoram. O `mirrored-pairs` recebe os nomes sem extensão e o sufixo da versão em inglês.
+A chave `exclude` lista os globs dos arquivos que as regras ignoram. O `mirrored-pairs` recebe os nomes sem extensão e o sufixo da versão em inglês. Um arquivo numa pasta de um idioma (`docs/pt-br`, `docs/en`) já é de um só idioma e não tem par `.en.md`; as duas árvores se espelham entre si.
 
 ## 3. Uso
 
@@ -55,6 +55,7 @@ Cada achado é um `Issue` com o arquivo, a linha (0 quando vale para o arquivo i
 | `tests/test_markdown_style.py::test_footer_is_the_last_line` | O rodapé é a última linha |
 | `tests/test_markdown_style.py::test_fences_need_a_language` | Só a cerca de abertura precisa da linguagem |
 | `tests/test_markdown_style.py::test_mirrored_pairs_report_a_missing_or_different_half` | Falta a metade ou o formato difere |
+| `tests/test_markdown_style.py::test_a_readme_in_a_language_folder_has_no_twin` | Um README em `docs/pt-br` não precisa de `.en.md`. |
 | `tests/test_markdown_style.py::test_excluded_files_are_not_checked` | Os globs de `exclude` deixam o arquivo de fora |
 | `tests/test_markdown_style.py::test_an_unknown_rule_is_an_error` | Uma regra desconhecida é recusada |
 

@@ -145,3 +145,12 @@ def test_an_unknown_rule_is_an_error(tmp_path: Path) -> None:
     _write(tmp_path, "markdown.yaml", "rules:\n  no-such-rule: true\n")
     with pytest.raises(ValueError, match="no-such-rule"):
         load_rules(tmp_path / "markdown.yaml")
+
+
+def test_a_readme_in_a_language_folder_has_no_twin(tmp_path: Path) -> None:
+    """A README in `docs/pt-br` needs no `.en.md` twin."""
+    body = f"# T\n\n{SELECTOR}\n## 1. A\n\n{FOOTER}\n"
+    _write(tmp_path, "docs/pt-br/README.md", body)
+    _write(tmp_path, "markdown.yaml", SETTINGS)
+    settings = tmp_path / "markdown.yaml"
+    check_false(check_markdown(tmp_path, ["docs/pt-br/README.md"], settings))

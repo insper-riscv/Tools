@@ -8,6 +8,9 @@ from riscv_tools.markdown_style import rules as rule
 from riscv_tools.markdown_style.config import Pairs, Rules, load_rules
 
 _SELECTOR_FILES = ("README", "CONTRIBUTING")
+# A file in these folders is of one language, so it has no `.en.md`
+# twin beside it; the two trees mirror each other instead.
+_LANGUAGE_FOLDERS = frozenset({"pt-br", "en"})
 
 
 class Issue(NamedTuple):
@@ -77,9 +80,12 @@ def _mirror(path: str, pairs: Pairs) -> str | None:
     Returns
     -------
     str or None
-        The path of the twin, or None when the file is not in a pair.
+        The path of the twin, or None when the file is not in a pair or
+        is in the folder of one language (`docs/pt-br`, `docs/en`).
     """
     folder, _, name = path.rpartition("/")
+    if _LANGUAGE_FOLDERS.intersection(folder.split("/")):
+        return None
     stem = name.removesuffix(".md")
     if name.endswith(pairs.suffix) or stem not in pairs.files:
         return None
