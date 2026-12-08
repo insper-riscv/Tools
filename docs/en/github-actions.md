@@ -35,6 +35,14 @@ steps:
 
 `submodules: recursive` brings the submodules of the project, such as Insper-RISC-V and, inside it, Core, Memory, Peripherals and Common-Components. If the project's config refers to sibling repositories, the job also clones them next to the checkout, since a bare CI checkout has no parent directory with them.
 
+A job that runs `check-guides` (or any command that lists files with git) must allow the folder first, because `actions/checkout` inside a container leaves the folder with another owner and git refuses with `dubious ownership`:
+
+```yaml
+- run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+```
+
+Without this step `check-guides` exits with `2` and says why, instead of passing with nothing checked.
+
 ## 2. Simulation-only tests
 
 The cheapest to run: no hardware and no self-hosted runner. `sim` drives cocotb/GHDL against the `.hex` of every test, polling the same `tohost` convention as real hardware (see [configuration.md](configuration.md#28-sim) for the `sim:` keys). Your project still supplies its own `sim.test_module`, the cocotb test that knows the real VHDL signal names of the design under test.

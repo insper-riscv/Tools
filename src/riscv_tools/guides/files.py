@@ -107,6 +107,10 @@ def _excluded(root: Path) -> list[str]:
     return [str(glob) for glob in cast("list[object]", listed)]
 
 
+class GitListingError(RuntimeError):
+    """Git could not list the files of the repository."""
+
+
 def git_files(root: Path) -> list[str]:
     """List the files git tracks in a repository.
 
@@ -118,8 +122,14 @@ def git_files(root: Path) -> list[str]:
     Returns
     -------
     list of str
-        The tracked paths, relative to the root; empty when `root` is
-        not a git repository.
+        The tracked paths, relative to the root.
+
+    Raises
+    ------
+    GitListingError
+        Git failed, such as when it refuses a folder that another user
+        owns (`safe.directory`), which would otherwise look like a
+        repository with nothing to check.
     """
     done = subprocess.run(
         ["git", "-C", str(root), "ls-files", "-z"],
@@ -127,7 +137,10 @@ def git_files(root: Path) -> list[str]:
         check=False,
     )
     if done.returncode:
-        return []
+        message = done.stderr.decode(errors="replace").strip()
+        raise GitListingError(
+            f"git ls-files failed in {root}: {message or done.returncode}"
+        )
     names = done.stdout.decode(errors="replace").split("\0")
     return [name for name in names if name and (root / name).is_file()]
 

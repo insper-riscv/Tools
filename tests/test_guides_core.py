@@ -258,3 +258,28 @@ def test_the_command_prints_json_and_exits_with_the_status(
     check_equal(data["status"], 1)
     check_in("markdown/markdown-style", data["summary"])
     check_false(data["packaged"] and not data["guides"])
+
+
+def test_a_git_that_cannot_list_is_a_wrong_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A repository git refuses is status 2, not a clean empty run."""
+    root = _repository(tmp_path / "r", {"a.md": "# T\n"})
+    (tmp_path / "bin").mkdir()
+    refuse = tmp_path / "bin" / "git"
+    refuse.write_text("#!/bin/sh\necho 'dubious ownership' >&2\nexit 128\n")
+    refuse.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    report = guides.check_guides(root, ["markdown"])
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in("dubious ownership", report.problems[0])
+
+
+def test_a_repository_with_no_tracked_file_is_a_wrong_use(
+    tmp_path: Path,
+) -> None:
+    """Nothing to check is told, not reported as a pass."""
+    root = _repository(tmp_path / "r", {})
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in("tracks no file", report.problems[0])

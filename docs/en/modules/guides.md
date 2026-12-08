@@ -15,7 +15,7 @@ riscv-tools --root <repo> check-guides [--lang <list>] [--format text|json] [--f
 | `--fix` | Applies only the formatters (`ruff format`, `clang-format`, `shfmt`, `cargo fmt`, `dart format`) and checks again |
 | `--list` | Shows the languages detected, the tools of each and the ones the image lacks, without running any |
 
-It does not need `--config`. The repository must be a git repository, because the files come from `git ls-files`.
+It does not need `--config`. The repository must be a git repository, because the files come from `git ls-files`. If git cannot list them, for example in a container where another user owns the folder and `git config --global --add safe.directory <folder>` is missing, or if it lists no file, the command exits with `2` and says why, instead of passing with nothing checked.
 
 | Exit code | Means |
 | :--- | :--- |
@@ -63,7 +63,7 @@ The repository does not replace the reference configuration. What is its own sta
 
 | Place | What it may contain |
 | :--- | :--- |
-| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes`; of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude` |
+| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes` (which the adapter applies to the files before calling `pyrefly`, which checks what it gets on the command line); of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude` |
 | `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks |
 | `paths.yaml`, `tree.guides.arguments` | Arguments added to the command line of a tool, by name (`pylint`, `clang-tidy`) |
 
@@ -93,6 +93,9 @@ With `--format json`, the report is an object with the fields below.
 | `tests/test_guides_core.py::test_a_missing_tool_is_status_3_and_is_named` | A missing tool gives code 3 and is named |
 | `tests/test_guides_core.py::test_violations_are_status_1_and_clean_is_status_0` | The result of the tools decides code 0 or 1 |
 | `tests/test_guides_core.py::test_a_local_copy_that_differs_from_the_guide_is_refused` | A local copy different from the reference gives code 2 |
+| `tests/test_guides_core.py::test_a_git_that_cannot_list_is_a_wrong_use` | A git that refuses the folder gives code 2 with the reason |
+| `tests/test_guides_core.py::test_a_repository_with_no_tracked_file_is_a_wrong_use` | A repository with no tracked file gives code 2 |
+| `tests/test_guides_adapters.py::test_pyrefly_skips_the_files_its_exclusions_name` | `project-excludes` takes the files off the `pyrefly` command |
 | `tests/test_guides_core.py::test_a_rule_set_in_pyproject_is_refused` | A rule of its own in `pyproject.toml` gives code 2 |
 | `tests/test_guides_core.py::test_a_script_longer_than_the_limit_is_reported` | The Bash limit counts after `shfmt` |
 | `tests/test_guides_core.py::test_fix_runs_the_formatter_before_checking` | `--fix` runs the formatter and checks again |

@@ -30,7 +30,7 @@ exclude:
   - "**/vendor/**"
 ```
 
-The `exclude` key lists the globs of the files the rules ignore. `mirrored-pairs` takes the names without extension and the suffix of the English version.
+The `exclude` key lists the globs of the files the rules ignore. `mirrored-pairs` takes the names without extension and the suffix of the English version. A file in the folder of one language (`docs/pt-br`, `docs/en`) is already of one language and has no `.en.md` twin; the two trees mirror each other.
 
 ## 3. Use
 
@@ -55,6 +55,7 @@ Each finding is an `Issue` with the file, the line (0 when it applies to the who
 | `tests/test_markdown_style.py::test_footer_is_the_last_line` | The footer is the last line |
 | `tests/test_markdown_style.py::test_fences_need_a_language` | Only the opening fence needs the language |
 | `tests/test_markdown_style.py::test_mirrored_pairs_report_a_missing_or_different_half` | A half is missing or the shape differs |
+| `tests/test_markdown_style.py::test_a_readme_in_a_language_folder_has_no_twin` | A README in `docs/pt-br` needs no `.en.md`. |
 | `tests/test_markdown_style.py::test_excluded_files_are_not_checked` | The globs of `exclude` leave the file out |
 | `tests/test_markdown_style.py::test_an_unknown_rule_is_an_error` | An unknown rule is refused |
 

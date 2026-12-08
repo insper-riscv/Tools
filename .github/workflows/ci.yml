@@ -127,5 +127,10 @@ jobs:
       # repository is riscv-tools, so the code under test is the one that decides what passes. It runs ruff,
       # ruff format, pycodestyle, pydocstyle, pylint, pyright, pyrefly, deptry, complexipy, codeclone,
       # semgrep and uv audit with the configuration of the organization (network needed by the last two).
+      # The container job runs as another owner than the checkout: without this, git refuses the repository
+      # (dubious ownership) and check-guides cannot list the files.
+      - name: Trust the workspace for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Python guides of the organization
         run: uv run riscv-tools --root . check-guides --lang python
