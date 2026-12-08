@@ -46,9 +46,10 @@ A project with a separate boot memory (`paths.golden_linker_script` and `paths.b
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif
 uv run riscv-tools --config /path/to/project/config.yaml spike-run
 uv run riscv-tools --config /path/to/project/config.yaml spike-run --only add,mem
+uv run riscv-tools --config /path/to/project/config.yaml spike-run --manifest build/real/manifest.json
 ```
 
-The exit status is `1` when any test fails, which makes it usable as a CI gate. The full output is also written to `<run_log.logs_dir>/spike/latest.log`.
+`--manifest` names another manifest; by default it is `<build_dir>/real/manifest.json`, the one `compile --emit mif` writes. The exit status is `1` when any test fails, which makes it usable as a CI gate. The full output is also written to `<run_log.logs_dir>/spike/latest.log`.
 
 ---
 

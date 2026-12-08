@@ -51,7 +51,7 @@ int main(void) {
 
 `RV32_PASS()` writes `1` to `tohost`. `RV32_FAIL()` reports failure code 1 and `RV32_FAIL(n)` reports code `n` (a code of 0 is reported as 1), written as `(n << 1) | 1`; `run` prints it as `FAIL (code n)`, so each failed check can use its own code.
 
-`rv32_test.h` is generated from your `config.yaml`'s `memory.tohost_addr`: don't hand-write it, generate (or regenerate, after changing that address) with:
+`rv32_test.h` is generated from your `config.yaml`'s `memory.tohost_addr`, so don't hand-write it; generate (or regenerate, after changing that address) with:
 
 ```bash
 uv run riscv-tools --config <project>/config.yaml generate-header
@@ -68,7 +68,7 @@ Avoid `(volatile unsigned int *)0x0`: GCC treats a literal null pointer as undef
 - `unit` (the default): passing means `tohost` reads PASS. Good enough when the test can fully judge itself with an `if`. Builds for both `compile --emit mif` (real) and `--emit hex` (sim).
 - `memory`: `tohost` PASS, **and then** a `results` global is checked against golden.json, on both real hardware (a JTAG RAM dump) and sim (the same check, done live off the RAM write bus instead, since sim has no way to dump a memory array directly; see a project's own `sim/test_c_program.py`). A test signaling FAIL, or timing out, never reaches that second check at all, the same as a `unit` test failing the same way. This is what catches a test that reached `RV32_PASS()` with a wrong computed value (e.g. a sum that came out off by one): `tohost` alone can't tell "ran to completion" apart from "ran to completion and got the wrong answer."
 
-  Unlike an asm memory test (see [creating-an-asm-test.md](creating-an-asm-test.md)), a C memory test carries **no checked-in golden.json**: declare a `results` global instead:
+  Unlike an asm memory test (see [creating-an-asm-test.md](creating-an-asm-test.md)), a C memory test carries **no checked-in golden.json**, so declare a `results` global instead:
 
   ```c
   // RV32_TEST_KIND: memory

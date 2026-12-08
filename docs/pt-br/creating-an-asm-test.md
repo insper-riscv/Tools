@@ -20,7 +20,7 @@ Convenção idêntica à dos testes em C (`RV32_EXT`, `RV32_TEST_KIND`, `RV32_TI
 
 ## 3. Ponto de entrada
 
-O `crt0.S` (no projeto consumidor) chama um símbolo chamado `main` depois de preparar `.data`/`.bss`: o seu arquivo `.S` precisa definir exatamente esse símbolo:
+O `crt0.S` (no projeto consumidor) chama um símbolo chamado `main` depois de preparar `.data`/`.bss`, então o seu arquivo `.S` precisa definir exatamente esse símbolo:
 
 ```asm
     .section .text

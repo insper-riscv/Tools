@@ -45,7 +45,7 @@ Os sinais de `io.<papel>` seguem a gramática do `pins.yaml`: `LEDR[9:0]` são o
 | :--- | :--- | :--- |
 | `leds`, `switches`, `keys`, `display`, `video` | Os papéis básicos | `active` é obrigatório (menos no `video`) |
 | `leds_green` | LEDs verdes (`LEDG[8:0]`) | `active` obrigatório |
-| `gpio` | Cabeçalhos de uso geral (DE2-115: `GPIO[35:0]`; DE0-CV: `GPIO_0[35:0]` e `GPIO_1[35:0]`) | Sem polaridade |
+| `gpio` | Cabeçalhos de uso geral (DE2-115 com `GPIO[35:0]`; DE0-CV com `GPIO_0[35:0]` e `GPIO_1[35:0]`) | Sem polaridade |
 | `ex_io` | `EX_IO[6:0]` (DE2-115) | Sem polaridade |
 | `hsmc` | Os 82 pinos `HSMC_*` (DE2-115) | Sem polaridade |
 | `clock_extra` | `CLOCK2_50`, `CLOCK3_50`, `SMA_CLKIN` (entrada) e `SMA_CLKOUT` (saída) | Sem polaridade |

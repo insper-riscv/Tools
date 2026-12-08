@@ -68,7 +68,7 @@ Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como 
 - `unit` (o padrão): passar significa o `tohost` ler PASS. Basta quando o teste consegue se julgar por inteiro com um `if`. Compila tanto para `compile --emit mif` (real) quanto para `--emit hex` (sim).
 - `memory`: PASS no `tohost`, **e depois** um global `results` é comparado com o golden.json, tanto no hardware real (um dump da RAM por JTAG) quanto na sim (a mesma checagem, feita ao vivo pelo barramento de escrita da RAM, já que a sim não tem como fazer dump de um array de memória diretamente; veja o `sim/test_c_program.py` do próprio projeto). Um teste que sinaliza FAIL, ou estoura o timeout, nunca chega a essa segunda checagem, igual a um teste `unit` que falha do mesmo jeito. É isso que pega um teste que chegou a `RV32_PASS()` com um valor calculado errado (por exemplo uma soma que saiu com erro de um): só o `tohost` não distingue "rodou até o fim" de "rodou até o fim e errou a resposta".
 
-  Diferente de um teste de memória em asm (veja [creating-an-asm-test.md](creating-an-asm-test.md)), um teste de memória em C **não traz golden.json versionado**: declare um global `results`:
+  Diferente de um teste de memória em asm (veja [creating-an-asm-test.md](creating-an-asm-test.md)), um teste de memória em C **não traz golden.json versionado**, então declare um global `results`:
 
   ```c
   // RV32_TEST_KIND: memory

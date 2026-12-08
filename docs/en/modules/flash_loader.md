@@ -1,6 +1,6 @@
 # `flash_loader`
 
-Writes and reads the one-copy internal FLASH through its JTAG loader: the equivalent of [`mem_edit`](mem_edit.md) for a dual-port FLASH, which Quartus Lite does not let the In-System Memory Content Editor rewrite. The loader is a Virtual JTAG instance in front of port B of the FLASH (the protocol is in `docs/en/rom/flash_loader.md` of Memory) and writes only while the core is halted.
+Writes and reads the one-copy internal FLASH through its JTAG loader: the equivalent of [`mem_edit`](mem_edit.md) for a dual-port FLASH, which Quartus Lite does not let the In-System Memory Content Editor rewrite. The loader is a Virtual JTAG instance in front of port B of the FLASH (the protocol is in `docs/en/rom/flash_loader.md` of the Memory repository) and writes only while the core is halted.
 
 A word address counts 32-bit words from the start of the FLASH IP. [`rom_writer`](rom_writer.md) chooses between this module and `mem_edit` through the `quartus.rom_write_method` key.
 
