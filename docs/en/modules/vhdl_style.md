@@ -78,7 +78,7 @@ To deviate locally, create a `vsg.local.yaml` at the root and pass it after `vsg
 
 ## 6. CI step
 
-Each VHDL repository calls the subcommand in a step of the `vhdl-syntax` job, after setting up the environment.
+Each VHDL repository calls the subcommand in a step of the `VHDL: Syntax` job, after setting up the environment.
 
 ```yaml
       - name: VHDL style

@@ -78,7 +78,7 @@ Quem quiser um desvio local cria um `vsg.local.yaml` na raiz e o passa depois do
 
 ## 6. Passo de CI
 
-Cada repositório de VHDL chama o subcomando num passo do job `vhdl-syntax`, depois de montar o ambiente.
+Cada repositório de VHDL chama o subcomando num passo do job `VHDL: Syntax`, depois de montar o ambiente.
 
 ```yaml
       - name: VHDL style

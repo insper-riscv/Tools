@@ -164,7 +164,7 @@ docker build --build-arg TOOLCHAIN_IMAGE=ghcr.io/insper-riscv/ci-elf:sha-<commit
     -t riscv-tools-tests .
 ```
 
-The `unit-tests` job of the `ci` workflow builds this image and runs the suite on
+The `Python: Unit-Test` job of the `ci` workflow builds this image and runs the suite on
 every pull request and push to `main`; it is skipped when the same inputs already
 passed, as in a documentation-only change.
 
