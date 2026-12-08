@@ -54,6 +54,7 @@ def _args(root: Path, **changes: object) -> argparse.Namespace:
         "seed": 5,
         "accept_inferred_pins": False,
         "check": False,
+        "no_boot_image": True,
         "hand_qsf": None,
         "hand_sdc": None,
         "hand_pll": None,
@@ -274,3 +275,34 @@ def test_a_consumer_root_writes_the_map_files_in_the_platform_repo(
         )
     )
     check_equal(roots, [repo])
+
+
+def test_a_platform_without_the_boot_image_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A missing `boot_memory_init.mif` stops the command with 2."""
+    root = _root(tmp_path)
+    with pytest.raises(SystemExit) as stop:
+        cmd_board_generate(_args(root, no_boot_image=False))
+    check_equal(stop.value.code, 2)
+    check_in("boot_memory_init.mif is missing", capsys.readouterr().err)
+    check(not (root / "build").exists())
+
+
+def test_the_boot_image_next_to_the_platform_lets_it_go_on(
+    tmp_path: Path,
+) -> None:
+    """With the file beside the platform the project is written."""
+    root = _root(tmp_path)
+    (root / "platforms" / project.BOOT_IMAGE).write_text(
+        "DEPTH = 1;\n", encoding="utf-8"
+    )
+    cmd_board_generate(_args(root, no_boot_image=False))
+    check(any((root / "build").glob("*/*.qpf")))
+
+
+def test_no_boot_image_goes_on_without_the_file(tmp_path: Path) -> None:
+    """The option is the explicit way to skip the image."""
+    root = _root(tmp_path)
+    cmd_board_generate(_args(root, no_boot_image=True))
+    check(any((root / "build").glob("*/*.qpf")))

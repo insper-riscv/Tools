@@ -32,7 +32,8 @@ from riscv_tools.sources import ordered_sources
 
 # Os nomes que as IPs de memória leem na pasta do projeto: a FLASH e a
 # BOOT_MEMORY.
-MEMORY_IMAGES = ("init.mif", "boot_memory_init.mif")
+BOOT_IMAGE = "boot_memory_init.mif"
+MEMORY_IMAGES = ("init.mif", BOOT_IMAGE)
 # Os componentes do Memory com a memória em LUT ou MLAB e com a FLASH
 # interna em lógica.
 _LUT_COMPONENT = "Memory/lut_ram"
@@ -73,12 +74,17 @@ class ProjectOptions:
         Aceita construir com pino `inferred`.
     check : bool
         Só confere o disco, sem escrever.
+    require_boot_image : bool
+        Recusa a plataforma sem `boot_memory_init.mif` ao lado do
+        `platform.yaml`. Quem grava a imagem depois (o `program`) ou só
+        mede o projeto deixa desligado.
     """
 
     targets: tuple[str, ...] = ()
     seed: int = 5
     accept_inferred: bool = False
     check: bool = False
+    require_boot_image: bool = False
 
 
 @dataclass(frozen=True)
@@ -116,6 +122,7 @@ class ProjectRequest:
     seed: ClassVar[Delegate[int]] = Delegate("options")
     accept_inferred: ClassVar[Delegate[bool]] = Delegate("options")
     check: ClassVar[Delegate[bool]] = Delegate("options")
+    require_boot_image: ClassVar[Delegate[bool]] = Delegate("options")
 
 
 @dataclass(frozen=True)
@@ -390,6 +397,34 @@ def _check_migration(platform: Path) -> None:
     )
 
 
+def _check_boot_image(platform: Path) -> None:
+    """Recusa a plataforma cuja BOOT_MEMORY ficaria sem conteúdo.
+
+    A IP da BOOT_MEMORY lê `./boot_memory_init.mif` do projeto. Sem o
+    arquivo ao lado do `platform.yaml` o Quartus só avisa (127003) e o
+    bitstream sai com a memória zerada, e a placa não passa do boot.
+
+    Parameters
+    ----------
+    platform : Path
+        O `platform.yaml`.
+
+    Raises
+    ------
+    InputError
+        Quando `boot_memory_init.mif` não existe ao lado dele.
+    """
+    if (platform.parent / BOOT_IMAGE).is_file():
+        return
+    raise InputError(
+        f"{BOOT_IMAGE} is missing next to {platform.name}: the "
+        "BOOT_MEMORY would go into the bitstream empty and the board "
+        "would not boot; build the image (see gen_boot_memory_mifs.py) "
+        "or pass --no-boot-image for a project that is only measured "
+        "or that gets the image later"
+    )
+
+
 def build(request: ProjectRequest) -> ProjectResult:
     """Gera o projeto e o mapa de memória de uma plataforma.
 
@@ -407,11 +442,14 @@ def build(request: ProjectRequest) -> ProjectResult:
     Raises
     ------
     InputError, PinError, PllError, SdcError, SourcesError
-        Se uma entrada é inválida.
+        Se uma entrada é inválida, ou se o pedido exige a imagem da
+        BOOT_MEMORY e ela não existe.
     """
     root = request.root
     platform = root / request.platform
     _check_migration(platform)
+    if request.require_boot_image:
+        _check_boot_image(platform)
     out = root / request.out
     base = GenerateRequest(
         platform,

@@ -48,6 +48,14 @@ def add_board_group(sub: Any) -> None:
         help="write nothing; fail when the project or the memory map "
         "files on disk differ from what would be generated",
     )
+    p.add_argument(
+        "--no-boot-image",
+        action="store_true",
+        help="do not fail when boot_memory_init.mif is missing next to the "
+        "platform (a project that is only measured, or whose image is "
+        "written later); without the file the BOOT_MEMORY of the "
+        "bitstream is empty",
+    )
     p.add_argument("--hand-qsf", default=None)
     p.add_argument("--hand-sdc", default=None)
     p.add_argument("--hand-pll", default=None)

@@ -43,10 +43,13 @@ uv run riscv-tools --root <workspace> --board de0-cv board generate \
 | `--target` | Component whose source closure goes in the `.qsf`; repeatable; without it the `top` field of the `platform.yaml` applies |
 | `--seed` | Seed of the `.qsf`, default 5 |
 | `--accept-inferred-pins` | Accept building with an `inferred` pin |
+| `--no-boot-image` | Do not fail when `boot_memory_init.mif` is missing next to the `platform.yaml` (a project that is only measured, or whose image is written later); see below |
 | `--check` | Write nothing; exit with status 1 when the project or a memory map file on disk differs from what would be generated |
 | `--hand-qsf`, `--hand-sdc`, `--hand-pll`, `--ignore-source` | Print the [board_equivalence](board_equivalence.md) report against the hand-written files |
 
 The source list starts from the checkout of the repository that holds the platform: the closest folder above the `platform.yaml` that has a `paths.yaml`. In a consumer project such as Tests the platform is in a submodule, and the repositories the components need are submodules of it, not of the consumer root. The memory map files are also written in that checkout.
+
+Without `boot_memory_init.mif` next to the `platform.yaml` the command exits with status 2, because the BOOT_MEMORY IP would read nothing: Quartus only warns (127003) and the bitstream goes out with the boot memory zeroed, which makes the board stop at the first fetch. Build the image with the boot memory flow (`gen_boot_memory_mifs.py` in the platform repository) or, for a project that is only measured (the calibration does it) or that gets the image after the generation (`program`, `run`), say so with `--no-boot-image`. `program` and `run` call the generator through the code, not through the option, and write the image themselves.
 
 Warnings (unmeasured `DRAM_CLK` phase, missing optional role, backend without an entity) go to `stderr`. Exits with status 2 when an input is invalid, and with status 1 when the equivalence report finds a loss.
 
@@ -57,7 +60,7 @@ The project gets a `capacity.json` (estimate of logic and RAM blocks, with the w
 | Test | What it checks |
 | :--- | :--- |
 | `tests/test_board_generate.py` | Files of the six boards (the `altpll` ones with a test writer), `.qsf`, determinism and writing |
-| `tests/test_board_generate_cli.py` | The command writes the folder, prints the report and exits with 2 on an invalid input |
+| `tests/test_board_generate_cli.py` | The command writes the folder, prints the report, exits with 2 on an invalid input and on a platform without `boot_memory_init.mif` (unless `--no-boot-image`) |
 | `tests/test_generator_uniqueness.py` | Each kind of generated text has a single writer module |
 
 ---
