@@ -35,6 +35,7 @@ from riscv_tools.board.select import (
 from riscv_tools.board.usb import list_cable_users, read_usb
 from riscv_tools.board.usb_only import UsbOnly, usb_only
 from riscv_tools.cli.common import project_root
+from riscv_tools.process import NO_LIMIT, run_tool
 
 
 def _environment(args: argparse.Namespace) -> Environment:
@@ -209,7 +210,15 @@ def _run_command(selection: Selection, command: list[str]) -> int:
     env = dict(os.environ)
     env["RISCV_TOOLS_CABLE"] = selection.cable
     env["RISCV_TOOLS_BOARD"] = selection.board
-    return subprocess.run(command, env=env, check=False).returncode
+    # The person typed the command after `--`, so its name is the one
+    # allowed.
+    return run_tool(
+        command,
+        allowed=[Path(command[0]).name],
+        env=env,
+        check=False,
+        timeout=NO_LIMIT,
+    ).returncode
 
 
 def cmd_board_lock(args: argparse.Namespace) -> None:

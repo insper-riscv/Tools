@@ -13,6 +13,7 @@ from support import GCC, check_equal, check_in
 from riscv_tools import profiles
 from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.memory_map.march import abi_of, march_of, multilib_of
+from riscv_tools.process import NO_LIMIT, run_tool
 
 MATRIX = (
     Path(__file__).resolve().parent
@@ -169,8 +170,12 @@ def test_a_64_bit_core_has_an_abi_and_a_multilib() -> None:
 
 def _gcc(args: list[str]) -> str:
     """Run the gcc with the args and return what it prints."""
-    done = subprocess.run(
-        [GCC, *args], check=True, capture_output=True, text=True
+    done = run_tool(
+        [GCC, *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=NO_LIMIT,
     )
     return done.stdout.strip()
 

@@ -10,7 +10,6 @@ apaga e grava a banca e para em `rv32_wait_restart`.
 """
 
 import json
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +18,7 @@ from typing import Any
 from riscv_tools import htif, ram_target, sdram_debug
 from riscv_tools.compiler.build import C_STANDARD_FLAGS, elf_to_bin, run_gcc
 from riscv_tools.jtag import JtagLink
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 # 'RAMB': a magia da entrada de RAM do BOOT_MEMORY.
 RAM_BOOT_MAGIC = 0x52414D42
@@ -143,8 +143,13 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
     )
     binary = elf.with_suffix(".bin")
     elf_to_bin(toolchain, elf, binary)
-    entry = subprocess.run(
-        [toolchain["nm"], str(elf)], capture_output=True, text=True, check=True
+    entry = run_tool(
+        [toolchain["nm"], str(elf)],
+        capture_output=True,
+        text=True,
+        check=True,
+        allowed=allow_only(toolchain["nm"]),
+        timeout=NO_LIMIT,
     )
     start = next(
         int(line.split()[0], 16)

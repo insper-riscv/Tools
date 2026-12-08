@@ -1,10 +1,10 @@
 """Bash: shellcheck, shfmt and the length limit of a script."""
 
-import subprocess
 from pathlib import Path
 
 from riscv_tools.guides import parsers
 from riscv_tools.guides.model import Context, Finding, ToolSpec
+from riscv_tools.process import QUICK, run_tool
 
 LANGUAGE = "bash"
 MAX_LINES = 100
@@ -60,12 +60,13 @@ def _too_long(ctx: Context, flags: list[str]) -> list[Finding]:
     """
     found: list[Finding] = []
     for path in ctx.files.get(LANGUAGE, []):
-        done = subprocess.run(
+        done = run_tool(
             ["shfmt", *flags, path],
             cwd=ctx.root,
             capture_output=True,
             text=True,
             check=False,
+            timeout=QUICK,
         )
         lines = len(done.stdout.splitlines())
         if lines > MAX_LINES:

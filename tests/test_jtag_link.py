@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-from support import check_equal
+from support import check_equal, fake_which
 
 from riscv_tools.cli.common import jtag_link
 from riscv_tools.jtag import JtagLink, detect_jtag_hardware, link
@@ -77,7 +77,8 @@ def _fake_jtagconfig(monkeypatch: pytest.MonkeyPatch) -> None:
     def run(*_a: object, **_k: object) -> object:
         return type("Done", (), {"stdout": JTAGCONFIG})()
 
-    monkeypatch.setattr("riscv_tools.jtag.hardware.subprocess.run", run)
+    monkeypatch.setattr("riscv_tools.process.subprocess.run", run)
+    fake_which(monkeypatch)
 
 
 def test_the_cable_is_chosen_by_the_idcode(

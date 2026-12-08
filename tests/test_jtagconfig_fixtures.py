@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from support import check_equal
+from support import check_equal, fake_which
 
 from riscv_tools.jtag import detect_jtag_hardware, jtag_chain_healthy
 
@@ -18,7 +18,8 @@ def _serve(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     def run(*_a: object, **_k: object) -> object:
         return type("Done", (), {"stdout": text, "stderr": ""})()
 
-    monkeypatch.setattr("riscv_tools.jtag.hardware.subprocess.run", run)
+    monkeypatch.setattr("riscv_tools.process.subprocess.run", run)
+    fake_which(monkeypatch)
 
 
 def _manifest() -> list[dict[str, str]]:

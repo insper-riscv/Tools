@@ -21,7 +21,8 @@ from support import (
 )
 
 from riscv_tools.memory_map import write_all
-from riscv_tools.spike_exec import run_spike
+from riscv_tools.process import NO_LIMIT, run_tool
+from riscv_tools.spike_exec import nm_listing, run_spike
 
 NM = "riscv32-unknown-elf-nm"
 SPIKE = "spike"
@@ -48,7 +49,7 @@ def _link(
     sources = [tmp_path / "out" / "crt0.S", MAIN]
     if atomics:
         sources.append(tmp_path / "out" / "atomics.c")
-    return subprocess.run(
+    return run_tool(
         [
             GCC,
             f"-march={march}",
@@ -67,14 +68,13 @@ def _link(
         check=False,
         capture_output=True,
         text=True,
+        timeout=NO_LIMIT,
     )
 
 
 def _symbols(elf: Path) -> dict[str, int]:
     """Read the symbols of an ELF."""
-    out = subprocess.run(
-        [NM, str(elf)], check=True, capture_output=True, text=True
-    ).stdout
+    out = nm_listing(NM, elf)
     found: dict[str, int] = {}
     for line in out.splitlines():
         fields = line.split()

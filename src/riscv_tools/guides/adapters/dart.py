@@ -1,11 +1,11 @@
 """Dart and Flutter: `dart format` and `dart analyze`."""
 
 import shutil
-import subprocess
 from pathlib import Path
 
 from riscv_tools.guides import parsers
 from riscv_tools.guides.model import Context, Finding, ToolSpec
+from riscv_tools.process import QUICK, run_tool
 
 LANGUAGE = "dart"
 
@@ -78,12 +78,13 @@ def _analyze(ctx: Context, package: str) -> list[Finding]:
             options,
         )
     try:
-        done = subprocess.run(
+        done = run_tool(
             ["dart", "analyze", "--fatal-infos"],
             cwd=folder,
             capture_output=True,
             text=True,
             check=False,
+            timeout=QUICK,
         )
     finally:
         if placed:

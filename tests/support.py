@@ -4,7 +4,6 @@ import argparse
 import json
 import shutil
 import struct
-import subprocess
 from collections.abc import Container, Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -17,6 +16,7 @@ from riscv_tools.htif import write_header
 from riscv_tools.memory_map import set_override
 from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.memory_map.layout import to_layout
+from riscv_tools.process import NO_LIMIT, run_tool
 
 GCC = "riscv32-unknown-elf-gcc"
 OBJCOPY = "riscv32-unknown-elf-objcopy"
@@ -98,7 +98,7 @@ def has_picolibc() -> bool:
     """Tell whether the gcc on PATH was configured with picolibc."""
     if shutil.which(GCC) is None:
         return False
-    probe = subprocess.run(
+    probe = run_tool(
         [
             GCC,
             "--specs=picolibc.specs",
@@ -111,6 +111,7 @@ def has_picolibc() -> bool:
         ],
         check=False,
         capture_output=True,
+        timeout=NO_LIMIT,
     )
     return probe.returncode == 0
 
@@ -124,7 +125,7 @@ def link_bare(
     flags: Sequence[str] = (),
 ) -> None:
     """Link sources with the script ld into elf, without a libc."""
-    subprocess.run(
+    run_tool(
         [
             GCC,
             f"-march={march}",
@@ -139,6 +140,7 @@ def link_bare(
             str(elf),
         ],
         check=True,
+        timeout=NO_LIMIT,
     )
 
 
@@ -555,11 +557,12 @@ def ghdl_syntax_errors(source: Path) -> list[str]:
     ghdl = shutil.which("ghdl")
     if ghdl is None:
         pytest.skip("ghdl not installed")
-    done = subprocess.run(
+    done = run_tool(
         [ghdl, "-s", "--std=08", str(source)],
         capture_output=True,
         text=True,
         check=False,
+        timeout=NO_LIMIT,
     )
     return [
         line
@@ -569,3 +572,12 @@ def ghdl_syntax_errors(source: Path) -> list[str]:
         and "no unit" not in line
         and "was not analysed" not in line
     ]
+
+
+def fake_which(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let `Tool` find every program, as a test fakes the run."""
+
+    def found(name: str) -> str:
+        return name if name.startswith("/") else f"/usr/bin/{name}"
+
+    monkeypatch.setattr("riscv_tools.process.shutil.which", found)

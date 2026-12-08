@@ -7,7 +7,6 @@ as fixtures: the new path must do what they do.
 import argparse
 import os
 import shutil
-import subprocess
 import textwrap
 from pathlib import Path
 
@@ -25,6 +24,7 @@ from riscv_tools import board_generate, quartus_program
 from riscv_tools.board_generate import Generated, ProjectRequest, ProjectResult
 from riscv_tools.cli import board_cmd
 from riscv_tools.jtag import JtagLink
+from riscv_tools.process import NO_LIMIT, run_tool
 from riscv_tools.quartus_program import (
     CompileOptions,
     QuartusProject,
@@ -66,12 +66,13 @@ def _tcl_log(script: Path, args: str, tmp: Path) -> list[str]:
     """Run a Quartus Tcl script under tclsh with recording stubs."""
     driver = tmp / "driver.tcl"
     driver.write_text(DRIVER)
-    done = subprocess.run(
+    done = run_tool(
         [_tclsh(), str(driver)],
         capture_output=True,
         text=True,
         check=False,
         env={**os.environ, "ARGS": args, "SCRIPT": str(script)},
+        timeout=NO_LIMIT,
     )
     check_equal(done.returncode, 0, done.stdout + done.stderr)
     return done.stdout.splitlines()
@@ -128,7 +129,7 @@ def test_the_compile_script_refuses_bad_arguments(
     """Seed, stop point, generics and arity are validated."""
     driver = tmp_path / "driver.tcl"
     driver.write_text(DRIVER)
-    done = subprocess.run(
+    done = run_tool(
         [_tclsh(), str(driver)],
         capture_output=True,
         text=True,
@@ -138,6 +139,7 @@ def test_the_compile_script_refuses_bad_arguments(
             "ARGS": args,
             "SCRIPT": str(program_core.COMPILE_TCL),
         },
+        timeout=NO_LIMIT,
     )
     check_equal(done.returncode, 2)
     check_in("Erro", done.stdout)
@@ -230,11 +232,12 @@ def test_program_only_runs_what_the_program_script_runs(
     (project / "output_files" / "de0-cv.sof").write_text("sof")
     shutil.copy(HAND / "de0-cv_program.sh", project / "de0-cv_program.sh")
     path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
-    subprocess.run(
+    run_tool(
         ["bash", str(project / "de0-cv_program.sh")],
         check=True,
         capture_output=True,
         env={**os.environ, "PATH": path},
+        timeout=NO_LIMIT,
     )
     _fake_tools(tmp_path / "bin2", new_log)
     monkeypatch.setenv(

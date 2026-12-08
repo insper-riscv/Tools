@@ -10,7 +10,6 @@ where the boot memory jumps.
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +36,7 @@ from support import (
 from riscv_tools import run_log
 from riscv_tools.cli import cmd_compile, cmd_spike_run
 from riscv_tools.compiler import BuildSetup, LinkSetup, compile_test
+from riscv_tools.spike_exec import nm_listing
 
 NM = "riscv32-unknown-elf-nm"
 SPIKE = "spike"
@@ -157,12 +157,9 @@ def _no_log(*_args: object, **_kwargs: object) -> None:
 
 
 def _symbols(elf: Path) -> dict[str, int]:
-    out = subprocess.run(
-        [NM, str(elf)], check=True, capture_output=True, text=True
-    )
+    out = nm_listing(NM, elf)
     return {
-        line.split()[2]: int(line.split()[0], 16)
-        for line in out.stdout.splitlines()
+        line.split()[2]: int(line.split()[0], 16) for line in out.splitlines()
     }
 
 

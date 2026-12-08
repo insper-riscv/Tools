@@ -50,10 +50,9 @@ stubPath = "stubs"
 extraPaths = ["src", "tests", "src/riscv_tools/vhdl_style/local_rules"]
 
 [tool.ruff.lint.per-file-ignores]
-# The tools runs the programs of the toolchain (GHDL, Quartus, GCC, ...) with
-# argument lists it builds itself and never through a shell.
-"src/riscv_tools/**" = ["S603", "S607"]
-"tests/**" = ["S603", "S607"]
+# The one place that starts a subprocess: the argument list is checked
+# there (name, type, NUL, timeout, no shell), and no shell reads it.
+"src/riscv_tools/process.py" = ["S603"]
 # The VSG fixes the names its API uses (oFile, lAllObjects, rule_*).
 "src/riscv_tools/vhdl_style/local_rules/*" = ["N801", "N802", "N803", "N815"]
 "stubs/**" = ["N", "D", "PLR0913"]

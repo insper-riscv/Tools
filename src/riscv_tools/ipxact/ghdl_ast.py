@@ -7,7 +7,6 @@ files it depends on have to be analyzed before, in the order the
 """
 
 import re
-import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
@@ -23,6 +22,7 @@ from riscv_tools.ipxact.expression import (
     target,
 )
 from riscv_tools.ipxact.model import Entity, ExtractError, Generic, Port
+from riscv_tools.process import NO_LIMIT, run_tool
 
 STD = "--std=08"
 DIRECTIONS = {"in": "in", "out": "out", "inout": "inout"}
@@ -67,7 +67,9 @@ def analyze(files: Sequence[Path], workdir: Path) -> None:
     """
     command = ["ghdl", "-a", STD, f"--workdir={workdir}", "-Werror"]
     command.extend(str(path) for path in files)
-    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    done = run_tool(
+        command, capture_output=True, text=True, check=False, timeout=NO_LIMIT
+    )
     if done.returncode != 0:
         raise ExtractError(f"ghdl -a failed: {done.stderr.strip()}")
 
@@ -94,7 +96,9 @@ def dump(files: Sequence[Path], workdir: Path) -> Element:
     """
     command = ["ghdl", "--file-to-xml", STD, f"--workdir={workdir}"]
     command.extend(str(path) for path in files)
-    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    done = run_tool(
+        command, capture_output=True, text=True, check=False, timeout=NO_LIMIT
+    )
     if done.returncode != 0:
         raise ExtractError(f"ghdl --file-to-xml failed: {done.stderr}")
     return ElementTree.fromstring(done.stdout)

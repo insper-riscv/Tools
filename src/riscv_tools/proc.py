@@ -9,6 +9,8 @@ import subprocess
 import sys
 from typing import IO, Any, cast
 
+from riscv_tools.process import start_tool
+
 # Popen options that run_streaming sets itself; a caller cannot override
 # them.
 _FORCED_KWARGS = ("stdout", "stderr", "text", "bufsize", "capture_output")
@@ -44,7 +46,7 @@ def run_streaming(
     print("+", " ".join(str(c) for c in cmd))
     for forced in _FORCED_KWARGS:
         kw.pop(forced, None)
-    with subprocess.Popen(
+    with start_tool(
         cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

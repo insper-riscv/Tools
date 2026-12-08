@@ -12,6 +12,7 @@ from support import check_equal
 
 from riscv_tools.board import BoardBusyError, BoardLock
 from riscv_tools.board.lock import is_free, read_owner
+from riscv_tools.process import start_tool
 
 HOLDER = (
     "import fcntl,sys,time;f=open(sys.argv[1],'a');"
@@ -47,7 +48,7 @@ def test_a_second_taker_fails_naming_the_owner(tmp_path: Path) -> None:
 def plain_flock_holder(path: Path, seconds: int) -> Generator[None]:
     """Hold the lock file with a plain flock, as the agents do."""
     code = HOLDER.replace("time.sleep(30)", f"time.sleep({seconds})")
-    with subprocess.Popen(
+    with start_tool(
         [sys.executable, "-c", code, str(path)],
         stdout=subprocess.PIPE,
         text=True,

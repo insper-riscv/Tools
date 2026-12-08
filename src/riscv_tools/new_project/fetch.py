@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 from riscv_tools.catalog_location import PLATFORM_FOLDER
+from riscv_tools.process import QUICK, External, run_tool
 from riscv_tools.repo_walk import submodule_urls
 
 DEFAULT_SOURCE = "https://github.com/insper-riscv/Platform.git"
@@ -38,11 +39,12 @@ def _git(folder: Path, *args: str) -> str:
     subprocess.CalledProcessError
         If `git` fails.
     """
-    done = subprocess.run(
+    done = run_tool(
         ["git", "-C", str(folder), *args],
         check=True,
         stdout=subprocess.PIPE,
         text=True,
+        timeout=QUICK,
     )
     return done.stdout
 
@@ -191,9 +193,11 @@ def fetch_workspace(source: str, target: Path) -> None:
     target.mkdir(parents=True)
     _git(target, "init", "--quiet")
     platform = target / PLATFORM_FOLDER
-    subprocess.run(
-        ["git", "clone", "--quiet", "--depth", "1", "--", source, platform],
+    run_tool(
+        ["git", "clone", "--quiet", "--depth", "1"],
+        external=External((source, platform), dashdash=True),
         check=True,
+        timeout=QUICK,
     )
     modules = pinned_modules(platform, source)
     _hide_submodules(platform)

@@ -1,13 +1,13 @@
 """Tests for the rv32_test.h generated for the HTIF convention."""
 
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 from support import check_equal, check_in
 
 from riscv_tools.htif import generate_header, write_header
+from riscv_tools.process import NO_LIMIT, run_tool
 
 TOHOST = 0x0002FFF0
 
@@ -58,7 +58,7 @@ def test_header_compiles(tmp_path: Path) -> None:
         "void f(void) { RVMODEL_HALT_FAIL(3); }\n",
         encoding="utf-8",
     )
-    result = subprocess.run(
+    result = run_tool(
         [
             "gcc",
             "-fsyntax-only",
@@ -71,5 +71,6 @@ def test_header_compiles(tmp_path: Path) -> None:
         check=False,
         capture_output=True,
         text=True,
+        timeout=NO_LIMIT,
     )
     check_equal(result.returncode, 0, result.stderr)

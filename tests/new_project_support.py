@@ -1,6 +1,5 @@
 """Dados comuns dos testes do `new-project`."""
 
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +8,7 @@ from catalog_support import SDRAM_CHIP
 from support import profile_matrix
 
 from riscv_tools.new_project.fetch import MODULES
+from riscv_tools.process import QUICK, run_tool
 
 # Chip de SDRAM de 64 MiB com o nome do da DE0-CV.
 CHIP: dict[str, Any] = {**SDRAM_CHIP, "chip": "IS42S16320D-7"}
@@ -103,7 +103,7 @@ def workspace_of(root: Path) -> Path:
 
 def git(folder: Path, *args: str) -> str:
     """Run `git` with a fixed identity and no signature."""
-    done = subprocess.run(
+    done = run_tool(
         [
             "git",
             "-C",
@@ -119,6 +119,7 @@ def git(folder: Path, *args: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        timeout=QUICK,
     )
     return done.stdout.strip()
 

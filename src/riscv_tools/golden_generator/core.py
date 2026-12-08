@@ -9,13 +9,16 @@ program left in the range, whether it signalled pass or fail.
 """
 
 import json
-import subprocess
 import tempfile
 from dataclasses import replace
 from pathlib import Path
 
+from riscv_tools.process import (
+    ToolTimeoutError,
+)
 from riscv_tools.spike_exec import (
     SpikeTarget,
+    nm_listing,
     prepared_elf,
     require_spike,
     run_spike,
@@ -62,12 +65,7 @@ def symbol_range(nm_bin: str, elf_path: Path, symbol: str) -> tuple[int, int]:
         recorded size of 0 (e.g. it's a code label, not a sized data
         object; `nm -S` only reports real sizes for the latter).
     """
-    out = subprocess.run(
-        [nm_bin, "-S", str(elf_path)],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
+    out = nm_listing(nm_bin, elf_path, "-S")
     for line in out.splitlines():
         parts = line.split()
         if len(parts) == _NM_SIZED_LINE_FIELDS and parts[3] == symbol:
@@ -271,7 +269,7 @@ def _signature_words(
         )
         try:
             proc = run_spike(cmd, timeout_s)
-        except subprocess.TimeoutExpired as exc:
+        except ToolTimeoutError as exc:
             raise RuntimeError(
                 f"{elf_path} did not write {spike.tohost_symbol} "
                 f"within {timeout_s}s"

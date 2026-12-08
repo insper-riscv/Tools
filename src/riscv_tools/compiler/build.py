@@ -1,6 +1,5 @@
 """Compiles one bare-metal test source (.c or .S) into a flat binary."""
 
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
@@ -16,6 +15,7 @@ from riscv_tools.compiler.cxx import (
     without_cxx_only_flags,
 )
 from riscv_tools.compiler.headers import parse_header
+from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 _LIBC_FLAGS = {
     # No libc: a project needing malloc() and friends supplies its own
@@ -263,7 +263,12 @@ def run_gcc(toolchain_cfg: dict[str, Any], args: list[str]) -> None:
     subprocess.CalledProcessError
         gcc exited non-zero.
     """
-    subprocess.run([str(toolchain_cfg["gcc"]), *args], check=True)
+    run_tool(
+        [str(toolchain_cfg["gcc"]), *args],
+        check=True,
+        allowed=allow_only(toolchain_cfg["gcc"]),
+        timeout=NO_LIMIT,
+    )
 
 
 def elf_to_bin(toolchain_cfg: dict[str, Any], elf: Path, bin_: Path) -> None:
@@ -283,9 +288,11 @@ def elf_to_bin(toolchain_cfg: dict[str, Any], elf: Path, bin_: Path) -> None:
     subprocess.CalledProcessError
         `objcopy` failed.
     """
-    subprocess.run(
+    run_tool(
         [str(toolchain_cfg["objcopy"]), "-O", "binary", str(elf), str(bin_)],
         check=True,
+        allowed=allow_only(toolchain_cfg["objcopy"]),
+        timeout=NO_LIMIT,
     )
 
 
@@ -504,7 +511,7 @@ def elf_to_verilog_hex(
     subprocess.CalledProcessError
         `objcopy` failed.
     """
-    subprocess.run(
+    run_tool(
         [
             str(toolchain_cfg["objcopy"]),
             "-O",
@@ -514,4 +521,6 @@ def elf_to_verilog_hex(
             str(hex_path),
         ],
         check=True,
+        allowed=allow_only(toolchain_cfg["objcopy"]),
+        timeout=NO_LIMIT,
     )

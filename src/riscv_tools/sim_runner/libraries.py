@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from riscv_tools.process import NO_LIMIT, run_tool
+
 
 def expand_env(text: str) -> str:
     """Replace `$VAR` and `${VAR}` in text from the environment.
@@ -69,7 +71,7 @@ def build_libraries(
 
     for name, sources in libraries.items():
         print(f"Analyzing library {name} ({len(sources)} file(s))")
-        subprocess.run(
+        run_tool(
             [
                 "ghdl",
                 "-a",
@@ -81,6 +83,7 @@ def build_libraries(
             cwd=libraries_dir,
             check=True,
             stdout=subprocess.DEVNULL,
+            timeout=NO_LIMIT,
         )
 
 
