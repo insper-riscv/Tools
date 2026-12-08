@@ -50,9 +50,9 @@ uv run pytest                        # Test suite
 uv run riscv-tools --root . check-tree --kind tools                                    # Repository tree
 ```
 
-The `tree` job, in its own workflow, runs `riscv-tools check-tree --kind tools` and `riscv-tools check-vhdl-style`. A PR that changes code or configuration raises the version in `pyproject.toml` and `uv.lock` above `main` (job `version-bump`); one that changes only documentation, CI files or submodule pointers does not.
+The `Repository: Tree` job, in its own workflow, runs `riscv-tools check-tree --kind tools` and `riscv-tools check-vhdl-style`. A PR that changes code or configuration raises the version in `pyproject.toml` and `uv.lock` above `main` (job `Repository: Version-Bump`); one that changes only documentation, CI files or submodule pointers does not.
 
-The CI runs on every pull request and every push to `main`, and executes these commands in two jobs, `python-static-analysis` (the `check-guides` of the repository itself, after `uv sync --locked`, and not the `riscv-tools` of the image, so the check runs the code under test) and `unit-tests` (the test suite, in an image the runner's Docker builds from the `Dockerfile`). The names of the two jobs are the checks the default-branch ruleset requires, so do not rename them.
+The CI runs on every pull request and every push to `main`, and executes these commands in two jobs, `Python: Lint` (the `check-guides` of the repository itself, after `uv sync --locked`, and not the `riscv-tools` of the image, so the check runs the code under test) and `Python: Unit-Test` (the test suite, in an image the runner's Docker builds from the `Dockerfile`). The names of the two jobs are the checks the default-branch Only-PR ruleset requires, so renaming one of them means updating the ruleset too.
 
 When adding, renaming, or removing any versioned file, immediately update:
 - `docs/pt-br/` e `docs/en/`

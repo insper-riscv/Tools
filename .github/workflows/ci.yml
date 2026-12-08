@@ -20,7 +20,7 @@ jobs:
   # the tree that was tested, because main did not move in between; the jobs below are skipped.
   # Any doubt (no match, API error) runs everything.
   reuse:
-    name: reuse
+    name: "CI: Reuse"
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -69,9 +69,10 @@ jobs:
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
-  # The job id and name are the status check the default-branch ruleset requires, so they must not change.
+  # The job name is the status check the default-branch ruleset (Only-PR) requires, so changing it means updating
+  # the ruleset too. The job id (unit-tests) is also the gate key used by the reuse job, so it must not change.
   unit-tests:
-    name: unit-tests
+    name: "Python: Unit-Test"
     needs: reuse
     if: ${{ needs.reuse.outputs.skip != 'true' && fromJSON(needs.reuse.outputs.gates)['unit-tests'].skip != 'true' }}
     # The image carries GHDL, the RISC-V GCC and a patched Spike, so the whole
@@ -105,9 +106,10 @@ jobs:
           path: ci-pass.txt
           overwrite: true
 
-  # The job id and name are the status check the default-branch ruleset requires, so they must not change.
+  # The job name is the status check the default-branch ruleset (Only-PR) requires, so changing it means updating
+  # the ruleset too. The job id (python-static-analysis) must not change.
   python-static-analysis:
-    name: python-static-analysis
+    name: "Python: Lint"
     needs: reuse
     if: ${{ needs.reuse.outputs.skip != 'true' }}
     runs-on: ubuntu-26.04
