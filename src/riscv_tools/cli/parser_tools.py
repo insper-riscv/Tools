@@ -87,6 +87,13 @@ def _add_trace_compare(sub: Any) -> None:
     p.add_argument(
         "--hw-trace", required=True, help="Retirement trace (JSON Lines)"
     )
+    p.add_argument(
+        "--hw-format",
+        choices=["jsonl", "rvfi"],
+        default="jsonl",
+        help="Layout of --hw-trace: the JSON Lines of the project or the "
+        "file of the Core testbench (RVFI)",
+    )
     p.add_argument("--hart", type=int, default=0, help="Hart of the Spike log")
     p.add_argument(
         "--mask-csr",

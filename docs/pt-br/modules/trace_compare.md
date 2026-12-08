@@ -31,7 +31,15 @@ JSON Lines, um objeto por instrução retirada, na ordem de retirada. Números s
 | `mem` | `{"op": "r" ou "w", "addr": byte, "size": 1, 2 ou 4, "value": só na escrita}`. |
 | `event` | `"trap"` numa instrução que trapou (o Spike não a registra, então o comparador a pula e a conta); `"intr"` na primeira instrução de um tratador de interrupção. |
 
-O leitor do registro de instruções retiradas do Core converte o leiaute dele para este formato; o comparador não conhece o leiaute do hardware.
+`--hw-format rvfi` lê o arquivo que o testbench do Core escreve (ver `docs/pt-br/pipeline/TRACE.md` no repositório do Core): uma linha por ciclo que retira ou trapa, 21 colunas separadas por um espaço, em hexadecimal minúsculo sem `0x`, na ordem `order valid insn trap halt intr mode ixl rs1_addr rs2_addr rs1_rdata rs2_rdata rd_addr rd_wdata pc_rdata pc_wdata mem_addr mem_rmask mem_wmask mem_rdata mem_wdata`. A conversão para os registros acima é:
+
+| RVFI | Registro |
+| :--- | :--- |
+| `pc_rdata`, `insn` | `pc`, `insn`. |
+| `rd_addr`, `rd_wdata` | `rd`, `rd_value`; `rd_addr` 0 significa que não escreve. |
+| `mem_wmask` ou `mem_rmask` diferente de zero | `mem`: o tamanho é o número de bits da máscara, o valor é `mem_wdata` deslocado até o menor bit da máscara, só na escrita. |
+| `trap` sem `valid` | `event` `"trap"`. |
+| `intr` | `event` `"intr"`. |
 
 ## 3. O que é comparado
 
@@ -65,6 +73,9 @@ Um valor mascarado contamina os registradores que dependem dele: o endereço e o
 | `tests/test_trace_compare.py::test_masked_mmio_load_is_counted` | A máscara de periféricos. |
 | `tests/test_trace_compare.py::test_interrupt_handler_is_skipped_up_to_mret` | A máscara de interrupções. |
 | `tests/test_trace_compare.py::test_trapped_instruction_of_the_design_is_skipped` | O registro `trap` do projeto, que o Spike não tem, é pulado e contado. |
+| `tests/test_trace_compare.py::test_rvfi_file_gives_register_access_and_events` | O leitor RVFI: registrador, tamanho e valor pela máscara, `trap` e `intr`. |
+| `tests/test_trace_compare.py::test_rvfi_file_with_a_bad_line_names_the_line` | Uma linha malformada é nomeada. |
+| `tests/test_trace_compare.py::test_cli_reads_the_rvfi_file` | `--hw-format rvfi` na linha de comando. |
 | `tests/test_trace_compare.py::test_cli_exit_status` | Os status de saída do comando. |
 
 ---
