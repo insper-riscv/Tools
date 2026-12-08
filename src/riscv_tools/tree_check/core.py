@@ -155,13 +155,16 @@ def _markdown(folder: Path) -> set[str]:
     Returns
     -------
     set of str
-        The relative paths in POSIX form; empty when the folder is
-        absent.
+        The relative paths in POSIX form, without the `.en.md` twins
+        (inside a language folder a document needs none, as in
+        `check-guides`); empty when the folder is absent.
     """
     if not folder.is_dir():
         return set()
     return {
-        path.relative_to(folder).as_posix() for path in folder.rglob("*.md")
+        path.relative_to(folder).as_posix()
+        for path in folder.rglob("*.md")
+        if not path.name.endswith(".en.md")
     }
 
 
