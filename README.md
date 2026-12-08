@@ -51,6 +51,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `path_check`         | Falha quando um caminho de arquivo listado na configuração do projeto não existe (antes e depois de mover arquivos) | [docs/pt-br/modules/path_check.md](docs/pt-br/modules/path_check.md) |
 | `tree_check`         | Falha quando a árvore de um repositório sai do layout que todos compartilham: arquivos padrão, pares de idioma, `.vhd` em `src/`, Common-Components em `src/common`, nomes de pasta, o manifesto `provides` e a cobertura de testes e provas | [docs/pt-br/modules/tree_check.md](docs/pt-br/modules/tree_check.md) |
 | `guides`              | Confere o repositório contra os guias de contribuição da organização (`riscv-tools check-guides`): Python, VHDL, C e C++, Rust, Bash, Dockerfile, Markdown e Dart, com a configuração do `.github` | [docs/pt-br/modules/guides.md](docs/pt-br/modules/guides.md) |
+| `cli`                 | A linha de comando: o analisador, as opções globais e o tratador de cada subcomando | [docs/pt-br/modules/cli.md](docs/pt-br/modules/cli.md) |
 | `markdown_style`     | Confere os `.md` contra as regras do guia de Markdown que uma máquina confere: travessão, dois-pontos, seções numeradas, seletor, rodapé, cercas e pares espelhados | [docs/pt-br/modules/markdown_style.md](docs/pt-br/modules/markdown_style.md) |
 | `sources`            | Emite a lista ordenada dos arquivos de um alvo, lida dos manifestos `provides` dos repositórios | [docs/pt-br/modules/sources.md](docs/pt-br/modules/sources.md) |
 | `asic`               | Escreve o topo, o `.sdc` e a lista de macros do alvo ASIC e confere a netlist do Yosys | [docs/pt-br/modules/asic.md](docs/pt-br/modules/asic.md) |
@@ -116,7 +117,7 @@ uv run riscv-tools --config /path/to/project/config.yaml sim --only test-a,test-
 
 `riscv-tools --version` (ou `-V`) imprime a versão instalada e não exige subcomando nem `--config`.
 
-Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` e `board generate|scan|select|lock|doctor`).
+Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` e `board generate|scan|select|lock|doctor`).
 
 ```bash
 # vhdl-sort não precisa de --config; é só análise do conteúdo dos arquivos,
@@ -144,7 +145,7 @@ configuração da organização e são conferidos pelo `riscv-tools check-guides
 
 O `Dockerfile` parte da imagem `ci-elf` que o
 [insper-riscv/Infra](https://github.com/insper-riscv/Infra) publica
-(`ghcr.io/insper-riscv/ci-elf`, veja o `docs/pt-br/docker/ci-elf.md` dele):
+(`ghcr.io/insper-riscv/ci-elf`, veja o `docs/pt-br/docker/ci-elf.md` do repositório Infra):
 GHDL, o GCC RISC-V com picolibc, o Spike com o módulo de debug longe do endereço 0
 e o `uv`. Ele acrescenta as dependências deste projeto, de modo que nada é pulado e
 nada é compilado:

@@ -1,6 +1,6 @@
 # `flash_loader`
 
-Grava e lê a FLASH interna de uma só cópia pelo carregador JTAG dela: o equivalente do [`mem_edit`](mem_edit.md) para uma FLASH de duas portas, que o Quartus Lite não deixa regravar pelo In-System Memory Content Editor. O carregador é uma instância de JTAG virtual diante da porta B da FLASH (o protocolo está em `docs/pt-br/rom/flash_loader.md` do Memory) e só escreve com o núcleo parado.
+Grava e lê a FLASH interna de uma só cópia pelo carregador JTAG dela: o equivalente do [`mem_edit`](mem_edit.md) para uma FLASH de duas portas, que o Quartus Lite não deixa regravar pelo In-System Memory Content Editor. O carregador é uma instância de JTAG virtual diante da porta B da FLASH (o protocolo está em `docs/pt-br/rom/flash_loader.md` do repositório Memory) e só escreve com o núcleo parado.
 
 Um endereço de palavra conta palavras de 32 bits a partir do início do IP da FLASH. O [`rom_writer`](rom_writer.md) escolhe entre este módulo e o `mem_edit` pela chave `quartus.rom_write_method`.
 

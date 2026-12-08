@@ -46,9 +46,10 @@ Um projeto com memória de boot separada (`paths.golden_linker_script` e `paths.
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit mif
 uv run riscv-tools --config /path/to/project/config.yaml spike-run
 uv run riscv-tools --config /path/to/project/config.yaml spike-run --only add,mem
+uv run riscv-tools --config /path/to/project/config.yaml spike-run --manifest build/real/manifest.json
 ```
 
-O status de saída é `1` quando algum teste falha, o que o torna utilizável como portão de CI. A saída completa também é escrita em `<run_log.logs_dir>/spike/latest.log`.
+`--manifest` indica outro manifesto; por padrão é `<build_dir>/real/manifest.json`, o que o `compile --emit mif` escreve. O status de saída é `1` quando algum teste falha, o que o torna utilizável como portão de CI. A saída completa também é escrita em `<run_log.logs_dir>/spike/latest.log`.
 
 ---
 
