@@ -31,7 +31,15 @@ JSON Lines, one object per retired instruction, in retirement order. Numbers are
 | `mem` | `{"op": "r" or "w", "addr": byte, "size": 1, 2 or 4, "value": on a write only}`. |
 | `event` | `"trap"` on an instruction that trapped (Spike logs none, so the comparison skips and counts it); `"intr"` on the first instruction of an interrupt handler. |
 
-The reader of the Core's retired-instruction record converts its layout to this format; the comparison knows nothing of the hardware layout.
+`--hw-format rvfi` reads the file the Core testbench writes (see `docs/pt-br/pipeline/TRACE.md` in the Core repository): one line by cycle that retires or traps, 21 columns separated by a space, in lower-case hexadecimal without `0x`, in the order `order valid insn trap halt intr mode ixl rs1_addr rs2_addr rs1_rdata rs2_rdata rd_addr rd_wdata pc_rdata pc_wdata mem_addr mem_rmask mem_wmask mem_rdata mem_wdata`. The conversion to the records above is:
+
+| RVFI | Record |
+| :--- | :--- |
+| `pc_rdata`, `insn` | `pc`, `insn`. |
+| `rd_addr`, `rd_wdata` | `rd`, `rd_value`; `rd_addr` 0 means no write. |
+| `mem_wmask` or `mem_rmask` not zero | `mem`: the size is the number of bits of the mask, the value is `mem_wdata` shifted down to the lowest bit of the mask, on a write only. |
+| `trap` with no `valid` | `event` `"trap"`. |
+| `intr` | `event` `"intr"`. |
 
 ## 3. What is compared
 
@@ -65,6 +73,9 @@ A masked value taints the registers that depend on it: the address and value of 
 | `tests/test_trace_compare.py::test_masked_mmio_load_is_counted` | The peripheral mask. |
 | `tests/test_trace_compare.py::test_interrupt_handler_is_skipped_up_to_mret` | The interrupt mask. |
 | `tests/test_trace_compare.py::test_trapped_instruction_of_the_design_is_skipped` | The design's `trap` record, which Spike lacks, is skipped and counted. |
+| `tests/test_trace_compare.py::test_rvfi_file_gives_register_access_and_events` | The RVFI reader: register, size and value from the mask, `trap` and `intr`. |
+| `tests/test_trace_compare.py::test_rvfi_file_with_a_bad_line_names_the_line` | A malformed line is named. |
+| `tests/test_trace_compare.py::test_cli_reads_the_rvfi_file` | `--hw-format rvfi` on the command line. |
 | `tests/test_trace_compare.py::test_cli_exit_status` | The exit statuses of the command. |
 
 ---

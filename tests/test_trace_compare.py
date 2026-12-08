@@ -10,6 +10,7 @@ from support import check, check_equal, check_in, check_is
 from riscv_tools.cli.parser import main
 from riscv_tools.trace_compare import (
     Masks,
+    Retired,
     TraceFormatError,
     as_json,
     as_text,
@@ -17,6 +18,7 @@ from riscv_tools.trace_compare import (
     parse_csrs,
     parse_hw_trace,
     parse_range,
+    parse_rvfi_trace,
     parse_spike_log,
 )
 
@@ -340,3 +342,93 @@ def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
     )
     check_is(result.divergence, None)
     check_equal(result.masked, {"trap": 1})
+
+
+def _rvfi(**fields: int) -> str:
+    """Write one line of the Core testbench file."""
+    widths = [
+        ("order", 16), ("valid", 1), ("insn", 8), ("trap", 1),
+        ("halt", 1), ("intr", 1), ("mode", 1), ("ixl", 1),
+        ("rs1_addr", 2), ("rs2_addr", 2), ("rs1_rdata", 8),
+        ("rs2_rdata", 8), ("rd_addr", 2), ("rd_wdata", 8),
+        ("pc_rdata", 8), ("pc_wdata", 8), ("mem_addr", 8),
+        ("mem_rmask", 1), ("mem_wmask", 1), ("mem_rdata", 8),
+        ("mem_wdata", 8),
+    ]  # fmt: skip
+    return " ".join(
+        f"{fields.get(name, 0):0{width}x}" for name, width in widths
+    )
+
+
+def test_rvfi_file_gives_register_access_and_events(
+    tmp_path: Path,
+) -> None:
+    """The byte mask gives the size and the shifted value of a store."""
+    text = "\n".join(
+        [
+            _rvfi(valid=1, insn=0x500093, mode=3, ixl=1, rd_addr=1,
+                  rd_wdata=5, pc_wdata=4),
+            _rvfi(valid=1, insn=0x00A00023, mem_addr=0x1001,
+                  mem_wmask=0b0010, mem_wdata=0x2A00, pc_rdata=4),
+            _rvfi(valid=1, insn=0x00100503, rd_addr=10, rd_wdata=0x2A,
+                  mem_addr=0x1001, mem_rmask=0b0010, mem_rdata=0x2A00,
+                  pc_rdata=8),
+            _rvfi(trap=1, insn=0x00000073, pc_rdata=12),
+            _rvfi(valid=1, intr=1, insn=0x13, pc_rdata=0x100),
+        ]
+    )  # fmt: skip
+    records = parse_rvfi_trace(_write(tmp_path, "rvfi.txt", text))
+    check_equal([r.event for r in records], ["", "", "", "trap", "intr"])
+    check_equal((records[0].rd, records[0].rd_value), (1, 5))
+    store, load = records[1].mem, records[2].mem
+    check_equal(
+        (store.write, store.size, store.address, store.value)
+        if store
+        else None,
+        (True, 1, 0x1001, 0x2A),
+    )
+    check_equal(
+        (load.write, load.size, load.value) if load else None,
+        (False, 1, None),
+    )
+    check_is(records[3].mem, None)
+    check_equal(records[3].pc, 12)
+
+
+def test_rvfi_file_with_a_bad_line_names_the_line(tmp_path: Path) -> None:
+    """A line without the 21 hexadecimal columns is an error."""
+    short = _write(tmp_path, "a.txt", _rvfi(valid=1) + "\n0 1 2")
+    with pytest.raises(TraceFormatError, match="line 2"):
+        parse_rvfi_trace(short)
+    bad = _write(tmp_path, "b.txt", _rvfi(valid=1).replace("0", "z", 1))
+    with pytest.raises(TraceFormatError, match="line 1"):
+        parse_rvfi_trace(bad)
+
+
+def _rvfi_row(rec: Retired) -> str:
+    """Write the line of the Core file for a Spike record."""
+    mem = rec.mem
+    mask = 0 if mem is None else ((1 << mem.size) - 1)
+    write = mem is not None and mem.write
+    return _rvfi(
+        valid=1,
+        insn=rec.insn,
+        rd_addr=rec.rd or 0,
+        rd_wdata=rec.rd_value or 0,
+        pc_rdata=rec.pc,
+        mem_addr=mem.address if mem else 0,
+        mem_wmask=mask if write else 0,
+        mem_rmask=0 if write else mask,
+        mem_wdata=(mem.value or 0) if mem and write else 0,
+    )
+
+
+def test_cli_reads_the_rvfi_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`--hw-format rvfi` compares the Core file with the Spike log."""
+    _write(tmp_path, "s.log", SPIKE_LOG)
+    spike = parse_spike_log(tmp_path / "s.log")
+    rows = [_rvfi_row(rec) for rec in spike]
+    _write(tmp_path, "hw.jsonl", "\n".join(rows))
+    check_equal(_run(monkeypatch, tmp_path, "--hw-format", "rvfi"), 0)
