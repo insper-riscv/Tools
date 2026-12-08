@@ -63,7 +63,9 @@ def cmd_board_generate(args: argparse.Namespace) -> None:
     asks for under `generate`; with `--check` it writes nothing and
     fails when a file on disk differs. With `--hand-qsf`, `--hand-sdc`
     and `--hand-pll` it also prints the equivalence report against the
-    hand-written files. Doesn't touch args.config.
+    hand-written files. It fails when `boot_memory_init.mif` is missing
+    next to the platform, unless `--no-boot-image` says the project is
+    only measured or gets the image later. Doesn't touch args.config.
 
     Parameters
     ----------
@@ -93,6 +95,7 @@ def cmd_board_generate(args: argparse.Namespace) -> None:
                     seed=args.seed,
                     accept_inferred=args.accept_inferred_pins,
                     check=args.check,
+                    require_boot_image=not args.no_boot_image,
                 ),
             )
         )

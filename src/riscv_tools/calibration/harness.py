@@ -436,6 +436,7 @@ def generate_project(
             "--out",
             str(out),
             "--accept-inferred-pins",
+            "--no-boot-image",
             *(item for name in plan.targets for item in ("--target", name)),
         ],
         capture_output=True,
