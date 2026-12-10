@@ -55,7 +55,7 @@ The command does, in this order:
 3. Checks the board, the profile (among the ones `Core/profiles/matrix.yaml` expands) and the peripherals.
 4. Writes the platform folder.
 5. Renders the board top in memory and, from the entities and packages it uses, derives the `requires` of the `<name>_board` component. If the top cannot be rendered, the folder is removed.
-6. Generates the memory map, checks it and writes the Quartus project.
+6. Generates the memory map, checks it and writes the Quartus project. A new project has no BOOT_MEMORY image yet, so the Quartus project is generated with `--no-boot-image`.
 
 The `requires` are computed at creation. An external peripheral added by hand later must also join that component.
 

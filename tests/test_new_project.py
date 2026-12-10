@@ -24,6 +24,7 @@ from riscv_tools.new_project import (
     ProjectSpec,
     check_title,
     create_platform,
+    generation_steps,
     parse_cache,
     parse_size,
     slugify,
@@ -641,3 +642,13 @@ def test_the_specs_names_do_not_state_the_core(tmp_path: Path) -> None:
         (root / created.folder / "config.yaml").read_text()
     )
     check_equal(config["toolchain"]["specs"], banks[0])
+
+
+def test_the_board_project_is_generated_without_the_boot_image(
+    tmp_path: Path,
+) -> None:
+    """O projeto novo ainda não tem a imagem da BOOT_MEMORY."""
+    root = workspace_of(tmp_path)
+    created = create_platform(root, SPEC)
+    steps = dict(generation_steps(root, created, SPEC.board))
+    check_equal("--no-boot-image" in steps["Quartus project"], True)
