@@ -375,6 +375,7 @@ def generation_steps(
                 platform,
                 "--out",
                 "build",
+                "--no-boot-image",
             ],
         ),
     ]
