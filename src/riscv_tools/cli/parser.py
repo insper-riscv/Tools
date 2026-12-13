@@ -13,6 +13,7 @@ from riscv_tools.cli.parser_build import add_build_commands
 from riscv_tools.cli.parser_catalog import add_catalog_commands
 from riscv_tools.cli.parser_fit import add_fit_commands
 from riscv_tools.cli.parser_ipxact import add_ipxact_commands
+from riscv_tools.cli.parser_multilib import add_multilib_commands
 from riscv_tools.cli.parser_new_project import add_new_project_command
 from riscv_tools.cli.parser_project import add_project_command
 from riscv_tools.cli.parser_run import add_run_commands
@@ -31,6 +32,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "trace-compare",
         "check-memory-map",
         "check-boot-size",
+        "check-multilib",
         "calibrate",
         "check-fit",
         "check-paths",
@@ -148,6 +150,7 @@ def main() -> None:
     add_board_id_commands(sub)
     add_run_commands(sub)
     add_tool_commands(sub)
+    add_multilib_commands(sub)
     add_catalog_commands(sub)
     add_fit_commands(sub)
     add_ipxact_commands(sub)
