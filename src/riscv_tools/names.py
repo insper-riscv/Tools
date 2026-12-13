@@ -11,7 +11,7 @@ away (`HAS_MULTIPLICATION`, `HAS_SSCOF`) has no new name.
 """
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 # Constants of the `config_pkg` and of the package of the map.
 CONSTANTS: dict[str, str] = {
@@ -154,3 +154,33 @@ def spelled(block: Mapping[str, Any], name: str) -> str:
     """
     new = PERIPHERAL_FIELDS.get(name, name)
     return new if new in block else name
+
+
+def current_peripherals(block: Mapping[str, Any]) -> dict[str, Any]:
+    """Give the fields of every peripheral their current names.
+
+    Parameters
+    ----------
+    block : mapping of {str: Any}
+        The `peripherals` of a platform, by name.
+
+    Returns
+    -------
+    dict of {str: Any}
+        A copy with each field under its current name.
+
+    Raises
+    ------
+    ValueError
+        If the two names of a field have different values.
+    """
+    return {
+        name: with_current_keys(
+            cast("dict[str, Any]", entry),
+            PERIPHERAL_FIELDS,
+            f"peripheral {name}",
+        )
+        if isinstance(entry, dict)
+        else entry
+        for name, entry in block.items()
+    }

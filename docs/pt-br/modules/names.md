@@ -28,6 +28,8 @@ Os dois nomes valem em tudo o que se escreve para o Tools. Dois nomes da mesma c
 | Matriz de perfis (`generics`, `generic` e `implies`) | `{name: M, generic: isa_m, base_letter: m}` |
 | Campos de um periférico no `platform.yaml` | `opt_flow_control: true` |
 
+O `platform show` e o `platform apply` devolvem os campos com o nome que o `describe` oferece, o atual, e o `apply` grava com o nome que o arquivo já escreve.
+
 ## 3. Arquivos gerados
 
 O que o Tools escreve precisa compilar com o RTL que está ao lado, antes e depois de ele adotar os nomes novos.

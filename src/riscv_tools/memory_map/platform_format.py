@@ -45,15 +45,7 @@ def normalize(
 def _current_peripheral_fields(data: dict[str, Any]) -> None:
     """Give the fields of the peripherals their current names."""
     block: Any = data.get("peripherals")
-    if not isinstance(block, dict):
-        return
-    data["peripherals"] = {
-        name: names.with_current_keys(
-            cast("dict[str, Any]", entry),
-            names.PERIPHERAL_FIELDS,
-            f"peripheral {name}",
+    if isinstance(block, dict):
+        data["peripherals"] = names.current_peripherals(
+            cast("dict[str, Any]", block)
         )
-        if isinstance(entry, dict)
-        else entry
-        for name, entry in cast("dict[str, object]", block).items()
-    }

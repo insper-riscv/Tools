@@ -28,6 +28,8 @@ Both names work in everything written for the Tools. Two names of one switch wit
 | Matrix of profiles (`generics`, `generic` and `implies`) | `{name: M, generic: isa_m, base_letter: m}` |
 | Fields of a peripheral in `platform.yaml` | `opt_flow_control: true` |
 
+`platform show` and `platform apply` give the fields under the name that `describe` offers, the current one, and `apply` writes the name the file already uses.
+
 ## 3. Generated files
 
 What the Tools write has to compile with the RTL next to it, before and after that RTL takes the new names.
