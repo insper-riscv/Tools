@@ -493,6 +493,12 @@ def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
     moved = {**PLATFORM, "regions": [late, *MAP_REGIONS[1:]]}
     with pytest.raises(ValueError, match="V-M1"):
         _config(tmp_path, moved)
+    inside = {**MAP_REGIONS[1], "base": "0x400"}
+    long = {**MAP_REGIONS[1], "size": "32K"}
+    for region, rule in ((inside, "V-M2"), (long, "V-M4")):
+        regions = [MAP_REGIONS[0], region, MAP_REGIONS[2]]
+        with pytest.raises(ValueError, match=rule):
+            _config(tmp_path, {**PLATFORM, "regions": regions})
 
 
 def _split_platform() -> dict[str, Any]:
@@ -593,3 +599,19 @@ def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
     }
     with pytest.raises(ValueError, match=f"{extra} needs HAS_ZICSR"):
         _config(tmp_path, platform, **{extra: True})
+
+
+def test_a_variant_needs_what_sscofpmf_counts_on(tmp_path: Path) -> None:
+    """Sscofpmf needs Zihpm and the interrupts, as in `check_isa`."""
+    with pytest.raises(ValueError, match="HAS_SSCOFPMF needs HAS_ZIHPM"):
+        _config(tmp_path, PLATFORM, HAS_SSCOFPMF=True)
+    text = _config(tmp_path, PLATFORM, HAS_ZIHPM=True, HAS_SSCOFPMF=True)
+    _has(text, "constant HAS_SSCOFPMF      : boolean := true;")
+    with pytest.raises(ValueError, match="HAS_SSCOFPMF needs HAS_ZIHPM"):
+        _config(
+            tmp_path,
+            PLATFORM,
+            HAS_ZIHPM=True,
+            HAS_SSCOFPMF=True,
+            HAS_INTERRUPTS=False,
+        )

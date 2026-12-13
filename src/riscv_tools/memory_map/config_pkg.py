@@ -59,6 +59,7 @@ PACKAGE = "config_pkg"
 _NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("HAS_INTERRUPTS", ("HAS_ZICSR",)),
     ("HAS_ACCESS_FAULTS", ("HAS_ZICSR",)),
+    ("HAS_SSCOFPMF", ("HAS_ZIHPM", "HAS_INTERRUPTS")),
 )
 # O lugar do template onde os nomes novos entram, depois dos atuais.
 _ALIASES_HERE = "\0"

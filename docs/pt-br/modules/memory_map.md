@@ -1020,6 +1020,19 @@ O `config_pkg` é fiel à ISA: a extensão escolhida liga as que ela contém ou 
 
 O nome do perfil e o `isa_string` não mudam, e `rv32im` continua `rv32im`. O pacote do mapa leva os mesmos valores, porque o `check-memory-map` compara os dois.
 
+Cada `assert` da `check_isa` tem uma recusa no Tools antes de qualquer arquivo.
+
+| `assert` da `check_isa` | Recusa do Tools |
+| :--- | :--- |
+| Zicntr e Zihpm exigem Zicsr | Não ocorre, porque o Tools liga o Zicsr |
+| Interrupções e falhas de acesso exigem Zicsr | Na leitura da plataforma e nas variantes de `--set` (seção 4.3) |
+| Sscofpmf exige Zihpm e interrupções | No perfil da plataforma e nas variantes de `--set` |
+| `ADDR_BITS` de 16 a 64 e até `XLEN` | V-A1 e V-A2 |
+| `BOOT_MEMORY_BITS` menor que `ADDR_BITS` | V-A3 com V-M2 e V-M3 |
+| BOOT_MEMORY no endereço 0 e antes da FLASH | V-M1 e V-M2, com V-B1 para o tamanho em potência de dois |
+| FLASH e RAM em ordem, com tamanho positivo e dentro do espaço | V-M3, V-M4 e V-M5 |
+| Cache exige a memória no barramento | V-C1 e V-C2 |
+
 ### 10.2. Gerar junto com o mapa
 
 A chave `generate.config_pkg` pede o arquivo, e o `generate-memory-map` o escreve (e o `--check` o compara) com os demais.
