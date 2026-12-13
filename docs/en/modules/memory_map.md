@@ -62,6 +62,8 @@ The same YAML can say, in the `generate` section, which files come out of it, so
 | `freertos` | Linker script, start-up code and `__atomic_*` calls of a FreeRTOS program | Section 2.2 |
 | `config_pkg` | VHDL package of the constants of the platform | The `config_pkg` of section 10, next to the map package |
 | `boot_config_h` | Header (`.h`, also included by `.S`) | One `RV32_HAS_<EXTENSION>` per extension and extra of the `core` block (0 or 1), `RV32_IS_E` and `RV32_TEST_WAIT` (section 4.2) |
+| `platform_h` | Header of the test programs (`rv32_platform.h`) | Section 9.5 |
+| `bank_specs` and `banks_h` | One specs per FLASH bank and the header of the banks | Section 3 |
 | `vhdl` | VHDL package | The constants `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `FLASH_BASE_KIB`, `FLASH_END_KIB`, `FLASH_STORAGE_BYTES`, `RAM_BASE_KIB`, `RAM_END_KIB`, `RAM_STORAGE_BYTES` and `RAM_LAST_PAGE`, the `FLASH_ON_BUS` and `RAM_ON_BUS` flags (from `generate.vhdl` or from the `memory` section), the cache constants of the `memory` section, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables and, for each peripheral, `<NAME>_BASE` and `<NAME>_INDEX` |
 
 ```yaml

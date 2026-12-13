@@ -24,10 +24,10 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `--target` | What the project is for, `fpga` (default), `simulation` (section 7) or `asic` (section 8) |
 | `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |
 | `--console` | Console of the programs, `jtag` or `pinos` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
-| `--profile` | Profile of the core; without it the core gets `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. `Zifencei` joins any profile, since the instruction memory is on the bus |
+| `--profile` | Profile of the core; without it the core gets the `extensions` of the `core` of the target, today `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. Any profile gets `Zifencei`, since the instruction memory is on the bus, and the `hints` of the target, today `Zihintntl` and `Zihintpause` |
 | `--peripherals` | Peripherals, separated by commas, among the ones the board offers (section 5); the UART of the console is always listed |
 | `--rom`, `--ram` | Size of the FLASH region and of the RAM, such as `64K` or `1M`; without it the default of the board applies (section 4) |
-| `--icache`, `--dcache` | Size of the cache in bits, or `off` (default 32768) |
+| `--icache`, `--dcache` | Size of the cache in bits, or `off`; without it the `cache` of the target applies, today 4096 in `fpga`. The `simulation` and `asic` targets take no cache |
 | `--dir` | Folder the project is created in (default `.`) |
 | `--source` | Address of the `Platform` repository to download |
 | `--repo` | Uses an existing workspace instead of downloading one |
