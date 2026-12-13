@@ -14,9 +14,9 @@ generate:
 It holds one `RV32_HAS_<EXTENSION>` per extension and extra of the
 block (1 when the core has it, 0 when it does not), `RV32_IS_E` for the
 base E and `RV32_TEST_WAIT`. `Zicntr` and `Zihpm` imply `Zicsr`, so
-`RV32_HAS_ZICSR` is 1 with either. `M` does not turn on
-`RV32_HAS_ZMMUL`, which follows `Zmmul` alone, as the `HAS_ZMMUL` of the
-`config_pkg` does.
+`RV32_HAS_ZICSR` is 1 with either. `RV32_HAS_ZMMUL` follows `Zmmul`
+alone, and also `M`, which contains it, in the header that carries the
+new names.
 
 `RV32_TEST_WAIT` separates the two builds of the boot memory. With
 `boot.wait_restart` it is 1: the boot memory is the one of the tests,
@@ -28,6 +28,7 @@ application, and the wait point is not assembled.
 import re
 from typing import Any
 
+from riscv_tools import names
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.core_profile import EXTRAS, KNOWN
 from riscv_tools.memory_map.march import extension_names, platform_core
@@ -87,7 +88,29 @@ def flags_of(core: dict[str, Any]) -> dict[str, bool]:
     return {name: name.lower() in listed for name in FLAGGED}
 
 
-def render_boot_config(platform: dict[str, Any], source: str) -> str:
+def alias_of(macro: str) -> str:
+    """Name the new macro of a current one.
+
+    Parameters
+    ----------
+    macro : str
+        `RV32_HAS_<EXTENSION>` or `RV32_IS_E`.
+
+    Returns
+    -------
+    str
+        `RV_ISA_<EXTENSION>`, `RV_PRIV_M_INTERRUPTS`,
+        `RV_PRIV_ACCESS_FAULTS` or `RV_RVE`.
+    """
+    if macro == "RV32_IS_E":
+        return "RV_RVE"
+    name = macro.removeprefix("RV32_")
+    return f"RV_{names.CONSTANTS[name]}"
+
+
+def render_boot_config(
+    platform: dict[str, Any], source: str, *, aliases: bool = False
+) -> str:
     """Render the header with the extensions of the core.
 
     Parameters
@@ -96,6 +119,9 @@ def render_boot_config(platform: dict[str, Any], source: str) -> str:
         The loaded platform.
     source : str
         The platform file, for the header.
+    aliases : bool, optional
+        Define also the new names of the macros
+        (`riscv_tools.rtl_names`).
 
     Returns
     -------
@@ -108,10 +134,13 @@ def render_boot_config(platform: dict[str, Any], source: str) -> str:
         macro_of(name): int(flag) for name, flag in flags_of(core).items()
     }
     values["RV32_IS_E"] = int(core["base"] == "E")
-    values["RV32_TEST_WAIT"] = int(
-        "wait_restart" in platform_dict(platform, "boot")
-    )
-    defines = "\n".join(
-        f"#define {macro} {value}" for macro, value in values.items()
-    )
+    lines = [f"#define {macro} {value}" for macro, value in values.items()]
+    if aliases:
+        # Com os nomes novos, o cabeçalho é fiel à ISA: M contém Zmmul.
+        values["RV32_HAS_ZMMUL"] |= values["RV32_HAS_M"]
+        lines = [f"#define {m} {value}" for m, value in values.items()]
+        lines += [f"#define {alias_of(macro)} {macro}" for macro in values]
+    wait = int("wait_restart" in platform_dict(platform, "boot"))
+    lines.append(f"#define RV32_TEST_WAIT {wait}")
+    defines = "\n".join(lines)
     return _HEADER.format(source=source, defines=defines)

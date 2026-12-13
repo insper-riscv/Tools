@@ -151,5 +151,6 @@ def load_design(root: Path, platform_file: Path) -> AsicDesign:
         entity_name(platform_file.parent.name),
         str(package),
         _pins(platform),
+        platform_file.parent,
     )
     return AsicDesign(root, platform_file, top)

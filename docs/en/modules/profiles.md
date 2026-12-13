@@ -47,6 +47,8 @@ The letters of the name follow the order of the extensions. Each base is combine
 
 An extension with neither `base_letter` nor `absent_token` adds `_<name in lowercase>` to the profile name. A rule that names an extension that is not listed, a repeated name, or an extension with neither `generic` nor `base_letter` fails when the specification is read. A name that the rules leave out, such as `rv32` when `requires_any` demands I or E, is not a profile.
 
+The exclusion between M and Zmmul, or between Zicsr and the counters, is about naming: each combination has one name. The `config_pkg` of a profile turns on what the chosen extension contains ([memory_map](memory_map.md)).
+
 ## 2. Usage
 
 ```bash

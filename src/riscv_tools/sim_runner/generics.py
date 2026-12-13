@@ -7,84 +7,25 @@ a generic the entity does not have, so the runner leaves out a parameter
 that is off and that the toplevel does not declare. An enabled parameter
 is always passed, and an undeclared one then fails in GHDL with its own
 message.
+
+A switch the platform writes with one of its two names
+(`riscv_tools.names`) goes to GHDL with the one the toplevel declares.
 """
 
-import re
-from collections.abc import Iterable, Mapping
-from pathlib import Path
+from collections.abc import Mapping
 from typing import Any
 
+from riscv_tools import names
+from riscv_tools.rtl_names import declared_generics
+
+__all__ = [
+    "declared_generics",
+    "merged_to_declared",
+    "to_declared",
+    "without_undeclared_off",
+]
+
 _OFF = ("false", "off")
-_NAMES = re.compile(r"^\s*(\w+(?:\s*,\s*\w+)*)\s*:", re.MULTILINE)
-
-
-def _generic_clause(text: str, toplevel: str) -> str | None:
-    """Return the text of the generic clause of an entity.
-
-    Parameters
-    ----------
-    text : str
-        The VHDL source, comments already removed.
-    toplevel : str
-        The entity to look for.
-
-    Returns
-    -------
-    str or None
-        The clause (up to its `port` or the end of the entity); None
-        when the source does not hold the entity.
-    """
-    start = re.search(rf"\bentity\s+{re.escape(toplevel)}\s+is\b", text, re.I)
-    if start is None:
-        return None
-    body = text[start.end() :]
-    end = re.search(r"^\s*end\b", body, re.I | re.MULTILINE)
-    body = body[: end.start()] if end else body
-    port = re.search(r"^\s*port\s*\(", body, re.I | re.MULTILINE)
-    return body[: port.start()] if port else body
-
-
-def _vhdl_text(path: Path) -> str:
-    """Read a VHDL file without comments; empty for anything else."""
-    if path.suffix.lower() not in (".vhd", ".vhdl") or not path.is_file():
-        return ""
-    text = path.read_text(encoding="utf-8", errors="replace")
-    return re.sub(r"--[^\n]*", "", text)
-
-
-def _names_of(clause: str) -> set[str]:
-    """List the names a generic clause declares, in lowercase."""
-    return {
-        name.strip().lower()
-        for group in _NAMES.findall(clause)
-        for name in group.split(",")
-    }
-
-
-def declared_generics(
-    sources: Iterable[str], toplevel: str
-) -> set[str] | None:
-    """List the generics of the toplevel entity, in lowercase.
-
-    Parameters
-    ----------
-    sources : iterable of str
-        The VHDL files of the simulation.
-    toplevel : str
-        The toplevel entity.
-
-    Returns
-    -------
-    set of str or None
-        The generic names; None when no file declares the entity, so
-        nothing is assumed about it.
-    """
-    for source in sources:
-        text = _vhdl_text(Path(source))
-        clause = _generic_clause(text, toplevel) if text else None
-        if clause is not None:
-            return _names_of(clause)
-    return None
 
 
 def _is_off(value: Any) -> bool:
@@ -117,3 +58,90 @@ def without_undeclared_off(
         for name, value in parameters.items()
         if name.lower() in declared or not _is_off(value)
     }
+
+
+def _other_spellings(name: str) -> list[str]:
+    """List the other names of a generic, in lower case."""
+    low = name.lower()
+    new = names.GENERICS.get(names.current_name(low, names.GENERICS))
+    if new is None:
+        return []
+    spellings = [new, *(k for k, v in names.GENERICS.items() if v == new)]
+    return [spelling for spelling in spellings if spelling != low]
+
+
+def to_declared(
+    parameters: Mapping[str, Any], declared: set[str] | None
+) -> dict[str, Any]:
+    """Give the parameters of a simulation the names the top declares.
+
+    Parameters
+    ----------
+    parameters : mapping of {str: Any}
+        The `sim.parameters`, with either spelling of each switch.
+    declared : set of str or None
+        The generics of the toplevel, in lower case; None keeps every
+        parameter as written.
+
+    Returns
+    -------
+    dict of {str: Any}
+        The parameters, each switch under its name in the toplevel.
+
+    Raises
+    ------
+    ValueError
+        If two names of one switch have different values.
+    """
+    if declared is None:
+        return dict(parameters)
+    found: dict[str, Any] = {}
+    for name, value in parameters.items():
+        target = name
+        if name.lower() not in declared:
+            target = next(
+                (s for s in _other_spellings(name) if s in declared), name
+            )
+        previous = next(
+            (key for key in found if key.lower() == target.lower()), None
+        )
+        if previous is None:
+            found[target] = value
+        elif str(found[previous]).lower() != str(value).lower():
+            raise ValueError(
+                f"sim.parameters: two names of {target.lower()} have "
+                "different values"
+            )
+    return found
+
+
+def merged_to_declared(
+    defaults: Mapping[str, Any],
+    own: Mapping[str, Any],
+    declared: set[str] | None,
+) -> dict[str, Any]:
+    """Join two sets of parameters under the names the top declares.
+
+    Parameters
+    ----------
+    defaults : mapping of {str: Any}
+        The parameters of the `sim` section.
+    own : mapping of {str: Any}
+        The ones that win over them, such as `act.sim_parameters`,
+        even when they write a switch with its other name.
+    declared : set of str or None
+        The generics of the toplevel (`to_declared`).
+
+    Returns
+    -------
+    dict of {str: Any}
+        Both, each switch once.
+    """
+    winners = to_declared(own, declared)
+    taken = {name.lower() for name in winners}
+    kept = {
+        name: value
+        for name, value in to_declared(defaults, declared).items()
+        if name.lower() not in taken
+    }
+    return kept | winners

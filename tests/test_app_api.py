@@ -578,3 +578,30 @@ def test_a_simulation_turns_its_generics_with_the_peripherals(
     _apply(root, _set("peripherals.SWITCHES", {"base": "0x90000000"}))
     found = yaml.safe_load(config.read_text())["sim"]["parameters"]
     check_equal(found, {"HAS_SWITCHES": "true", "HAS_UART_JTAG": "true"})
+
+
+@pytest.mark.usefixtures("passing")
+def test_the_app_reads_and_writes_a_field_with_its_new_name(
+    tmp_path: Path,
+) -> None:
+    """`describe` gives `has_flow_control`; the file may say `opt_`."""
+    root = _project(tmp_path)
+    file = root / FILE
+    bus = "\n      on_bus: true\n"
+    reached = PLATFORM.replace("- type: emulated\n", "- type: emulated" + bus)
+    reached = reached.replace("# the SDRAM\n", "# the SDRAM" + bus)
+    file.write_text(
+        reached
+        + "  SERIAL:\n    kind: uart\n    base: 0xA0000000\n"
+        + "    opt_flow_control: true\n"
+    )
+    shown = edit.show(root, FILE).data["document"]["peripherals"]["SERIAL"]
+    check_equal(shown["has_flow_control"], True)
+    done = _apply(
+        root, _set("peripherals.SERIAL.has_flow_control", value=False)
+    )
+    entry = done["document"]["peripherals"]["SERIAL"]
+    check_equal(entry["has_flow_control"], False)
+    written = yaml.safe_load(file.read_text())["peripherals"]["SERIAL"]
+    check_equal(written["opt_flow_control"], False)
+    check_not_in("has_flow_control", written)

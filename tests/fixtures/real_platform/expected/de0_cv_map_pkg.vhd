@@ -20,7 +20,7 @@ package de0_cv_map_pkg is
 	-- A extensão M está no perfil.
 	constant HAS_M               : boolean  := true;
 	-- A extensão Zmmul está no perfil.
-	constant HAS_ZMMUL           : boolean  := false;
+	constant HAS_ZMMUL           : boolean  := true;
 	-- A extensão Zicsr está no perfil.
 	constant HAS_ZICSR           : boolean  := true;
 	-- A extensão Zicntr está no perfil.

@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools import names
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.chip_split import ChipWindow
@@ -48,10 +49,20 @@ from riscv_tools.memory_map.profile import (
     RV64_XLEN,
     SWITCHES,
     resolve,
+    with_implied,
 )
 from riscv_tools.memory_map.symbol_table import symbol_table
+from riscv_tools.rtl_names import alias_lines, declares_new_names
 
 PACKAGE = "config_pkg"
+# O que a `check_isa` exige de cada constante que uma variante escreve.
+_NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("HAS_INTERRUPTS", ("HAS_ZICSR",)),
+    ("HAS_ACCESS_FAULTS", ("HAS_ZICSR",)),
+    ("HAS_SSCOFPMF", ("HAS_ZIHPM", "HAS_INTERRUPTS")),
+)
+# O lugar do template onde os nomes novos entram, depois dos atuais.
+_ALIASES_HERE = "\0"
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "config_pkg.vhd.in"
 
 _HEADER = """\
@@ -192,7 +203,8 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int]:
     ----------
     items : list of str
         The pairs: `ADDR_BITS` takes an integer and every other name a
-        boolean (`true` or `false`).
+        boolean (`true` or `false`). A constant takes its current name
+        or its new one (`riscv_tools.names`).
 
     Returns
     -------
@@ -202,17 +214,19 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int]:
     Raises
     ------
     ValueError
-        If a pair is malformed or a value is not of the type of its
-        name.
+        If a pair is malformed, a value is not of the type of its name
+        or the two names of a constant have different values.
     """
-    found: dict[str, bool | int] = {}
+    written: dict[str, bool | int] = {}
     for item in items:
         name, sep, text = item.partition("=")
         name, text = name.strip().upper(), text.strip().lower()
         if not sep or not name:
             raise ValueError(f"--set {item!r} must be NAME=VALUE")
-        found[name] = _override_value(item, name, text)
-    return found
+        written[name] = _override_value(
+            item, names.current_name(name, names.CONSTANTS), text
+        )
+    return names.with_current_keys(written, names.CONSTANTS, "--set")
 
 
 def _vhdl_spec(platform: dict[str, Any]) -> dict[str, Any]:
@@ -301,6 +315,40 @@ def _apply(
     return flags | {
         key: bool(value) for key, value in overrides.items() if key in flags
     }
+
+
+def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
+    """Write the package faithful to the ISA (`with_implied`)."""
+    closed = with_implied({key.lower(): value for key, value in flags.items()})
+    return {key: bool(closed[key.lower()]) for key in flags}
+
+
+def _dependency_problem(
+    flags: dict[str, bool], overrides: dict[str, bool | int]
+) -> str:
+    """Name what a variant turns on without what it needs.
+
+    Only the rules of a constant the variant writes are checked: the
+    platform was checked when it was read, and `--profile` alone keeps
+    the extras of the platform.
+
+    Parameters
+    ----------
+    flags : dict of {str: bool}
+        The flags, with the variant applied.
+    overrides : dict of {str: bool or int}
+        The variant.
+
+    Returns
+    -------
+    str
+        The message of the first rule broken; empty when none is.
+    """
+    for name, needs in _NEEDS:
+        written = {name, *needs} & set(overrides)
+        if written and flags[name] and not all(flags[n] for n in needs):
+            return f"{name} needs {' and '.join(needs)}"
+    return ""
 
 
 def _addresses(
@@ -467,12 +515,14 @@ def build_config(
     if problems:
         raise ValueError("; ".join(str(p) for p in problems))
     table = symbol_table(platform)
-    flags = _apply(_flags(platform, generics), overrides)
+    flags = _with_implied(_apply(_flags(platform, generics), overrides))
     boot = platform_list(platform, "regions")[0]["name"]
     flash, ram = memory_choice.externals(
         _vhdl_spec(platform), memory_choice.resolve(platform)
     )
-    bad = _bus_problem(flags, bool(flash), bool(ram))
+    bad = _dependency_problem(flags, overrides) or _bus_problem(
+        flags, bool(flash), bool(ram)
+    )
     if bad:
         raise ValueError(bad)
     boot_bits, addresses = _hardware_view(
@@ -526,6 +576,8 @@ def render_config_pkg(
     config: Config,
     source: str,
     overrides: dict[str, bool | int] | None = None,
+    *,
+    aliases: bool = False,
 ) -> str:
     """Render the `config_pkg` of a platform.
 
@@ -537,6 +589,9 @@ def render_config_pkg(
         The platform file, for the header.
     overrides : dict of {str: bool or int}, optional
         The variant, named in the header.
+    aliases : bool, optional
+        Declare also the new names of the constants
+        (`riscv_tools.rtl_names`).
 
     Returns
     -------
@@ -567,7 +622,11 @@ def render_config_pkg(
         key.lower(): _address(value, bits)
         for key, value in config.memory.addresses.items()
     }
-    body = TEMPLATE.read_text(encoding="utf-8").format(**fields)
+    body = TEMPLATE.read_text(encoding="utf-8").format(
+        **fields, aliases=_ALIASES_HERE
+    )
+    block = alias_lines(body) if aliases else ""
+    body = body.replace(_ALIASES_HERE, f"\n{block}" if block else "")
     return _HEADER.format(source=source, variant=variant) + body
 
 
@@ -624,7 +683,10 @@ def render_variant(
     """
     config = build_config(platform, platform_file, overrides)
     return render_config_pkg(
-        config, source_name(platform_file, root), overrides
+        config,
+        source_name(platform_file, root),
+        overrides,
+        aliases=declares_new_names(platform_file.parent, root),
     )
 
 

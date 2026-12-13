@@ -75,7 +75,7 @@ package config_pkg is
     -- Extensões MISA
 
     -- Extensão Zmmul (só multiplicação) presente.
-    constant HAS_ZMMUL         : boolean := false;
+    constant HAS_ZMMUL         : boolean := true;
     -- Extensão M (multiplicação e divisão) presente; se true, Zmmul é ignorada.
     constant HAS_M             : boolean := true;
 

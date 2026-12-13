@@ -31,6 +31,8 @@ accidentally turn `--only` into a full-suite run.
 
 The last four are templates: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` and `{boot_memory_mif_path}` are replaced per test (see [configuration.md](../configuration.md)).
 
+A switch the platform writes with one of its two names ([names](names.md)) reaches GHDL with the one the toplevel declares.
+
 ## 2. Simulating with the hardware memories
 
 By default the simulation loads `.hex` images into plain VHDL array models of the memories. A design whose hardware top instantiates the vendor's memory IP (Quartus `altsyncram`) can be simulated with that IP instead, so the simulated memories behave as the ones on the FPGA do. The pieces, all configuration:

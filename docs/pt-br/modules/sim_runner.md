@@ -32,6 +32,8 @@ variável vazia de CI transforme `--only` numa execução da suíte inteira.
 
 As quatro últimas usam modelos: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` e `{boot_memory_mif_path}` são substituídos por teste (veja [configuration.md](../configuration.md)).
 
+Uma chave que a plataforma escreve com um dos dois nomes ([names](names.md)) chega ao GHDL com o nome que o toplevel declara.
+
 ## 2. Simulando com as memórias do hardware
 
 Por padrão a simulação carrega imagens `.hex` em modelos de memória feitos de arrays VHDL simples. Um projeto cujo topo de hardware instancia a IP de memória do fornecedor (o `altsyncram` do Quartus) pode ser simulado com essa IP, para que as memórias simuladas se comportem como as da FPGA. As peças são todas configuração:

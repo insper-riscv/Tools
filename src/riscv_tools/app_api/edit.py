@@ -5,11 +5,13 @@ import os
 import tempfile
 from collections.abc import Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import memory_map
+from ruamel.yaml.comments import CommentedMap
+
+from riscv_tools import memory_map, names
 from riscv_tools.app_api import memories, migration, project_files, yaml_doc
 from riscv_tools.app_api.auto_base import AUTO, free_base
 from riscv_tools.app_api.bank_choice import has_banks, place_banks
@@ -25,6 +27,9 @@ from riscv_tools.new_project.build import (
 )
 from riscv_tools.new_project.register import PATHS_FILE
 from riscv_tools.new_project.target_data import load_target
+
+# A posição do campo em `peripherals.<nome>.<campo>`.
+_FIELD = 2
 
 
 def platform_file(root: Path, relative: str) -> Path:
@@ -56,6 +61,34 @@ def platform_file(root: Path, relative: str) -> Path:
 def revision(text: str) -> str:
     """Name the content of a file, to detect a change under the app."""
     return f"sha256:{hashlib.sha256(text.encode()).hexdigest()}"
+
+
+def _as_described(document: dict[str, Any]) -> dict[str, Any]:
+    """Give the document with the field names that `describe` offers."""
+    block: Any = document.get("peripherals")
+    if not isinstance(block, dict):
+        return document
+    peripherals = names.current_peripherals(cast("dict[str, Any]", block))
+    return document | {"peripherals": peripherals}
+
+
+def _as_written(
+    document: CommentedMap, change: yaml_doc.Change
+) -> yaml_doc.Change:
+    """Change a peripheral field under the name the file writes."""
+    path = change.path
+    if len(path) <= _FIELD or path[0] != "peripherals":
+        return change
+    block: Any = yaml_doc.to_json(document.get("peripherals") or {})
+    entry: Any = cast("dict[str, Any]", block).get(str(path[1]))
+    if not isinstance(entry, dict):
+        return change
+    sent = str(path[_FIELD])
+    current = names.current_name(sent, names.PERIPHERAL_FIELDS)
+    spelled = names.spelled(cast("dict[str, Any]", entry), current)
+    if spelled not in cast("dict[str, Any]", entry):
+        return change
+    return replace(change, path=(*path[:_FIELD], spelled, *path[_FIELD + 1 :]))
 
 
 def _resolved(platform: Path) -> dict[str, Any]:
@@ -119,6 +152,7 @@ def show(root: Path, relative: str) -> Reply:
     text = path.read_text(encoding="utf-8")
     document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(text)))
     resolved = _resolved(path)
+    document = _as_described(document)
     ledger = migration.ledger_of(path)
     return Reply(
         {
@@ -231,7 +265,8 @@ def _changed(
     document = yaml_doc.load(text)
     before = cast("dict[str, Any]", yaml_doc.to_json(document))
     for change in request.changes:
-        yaml_doc.apply_change(document, _with_address(document, change))
+        written = _as_written(document, change)
+        yaml_doc.apply_change(document, _with_address(document, written))
     place_banks(document)
     derived: list[list[str]] = []
     if request.derive:
@@ -370,7 +405,7 @@ def apply(root: Path, relative: str, request: ApplyRequest) -> Reply:
         {
             "applied": not request.dry_run,
             "revision": revision(new),
-            "document": document,
+            "document": _as_described(document),
             "derived": derived,
             "files": written,
             "pending": migration.items(ledger),

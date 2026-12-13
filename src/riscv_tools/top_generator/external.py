@@ -278,6 +278,7 @@ def _instance(
     generics = instance_generics(spec, item, variant, kind)
     if variant.entity == "mipi":
         generics += _lanes_generic(item, pins["d"].width)
+    generics = spec.rtl.associations(variant.entity, generics)
     maps = _bus_maps(variant, name, variant.addr_bits) + wired.maps
     if kind.irq:
         maps.append(f"o_irq => ext_irq({name.upper()}_EXT_POS)")

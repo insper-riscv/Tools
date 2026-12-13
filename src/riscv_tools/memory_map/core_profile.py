@@ -29,7 +29,10 @@ which `--profile NAME` does not replace.
 does not cite it. An unknown or repeated extension, a combination that
 the specification refuses (`M` with `Zmmul`), the extension `Q` (no
 compiler of the image supports it) and a `type: 64` without an `rv64`
-base in the specification are errors.
+base in the specification are errors. So is `Interrupts` or
+`AccessFaults` without `Zicsr`, `Zicntr` or `Zihpm`; `--profile`
+replaces the base under the extras of the platform, and that case is
+left to the profile it names.
 
 `profile:` and `extras:` are refused with the block that replaces them.
 """
@@ -70,6 +73,9 @@ NAME_ORDER = (
     "Zmmul",
 )
 IMPLYING_ZICSR = ("Zicntr", "Zihpm")
+# Os extras que o núcleo só tem com o Zicsr. Ele nunca é ligado por
+# causa deles: falta dele é erro.
+NEEDS_ZICSR = ("Interrupts", "AccessFaults")
 # Extensão que o GCC da imagem recusa no `-march` (lower case).
 UNSUPPORTED = "q"
 KEYS = ("type", "base", "extensions")
@@ -271,6 +277,17 @@ def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
     return found
 
 
+def _require_zicsr(found: list[str]) -> None:
+    """Refuse the extras that need `Zicsr` in a block without it."""
+    alone = [name for name in NEEDS_ZICSR if name in found]
+    if alone and not {"Zicsr", *IMPLYING_ZICSR} & set(found):
+        raise ValueError(
+            f"core.extensions: {' and '.join(alone)} "
+            f"need{'s' if len(alone) == 1 else ''} Zicsr; add Zicsr (or "
+            "Zicntr or Zihpm, which carry it) or remove the extension"
+        )
+
+
 def _profile(
     kind: int, base: str, wanted: list[str], spec: profiles.Spec
 ) -> str:
@@ -417,6 +434,8 @@ def infer(
     listed = tuple(e.name for e in spec.extensions) if spec else KNOWN
     known = _canonical(listed + KNOWN + EXTRAS)
     kind, base, found = _read(core, known)
+    if check_profile:
+        _require_zicsr(found)
     wanted, extras = _split(found, listed)
     if spec is None:
         return _plain_name(kind, base, wanted, check_profile), extras

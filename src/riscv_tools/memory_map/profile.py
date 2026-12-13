@@ -22,7 +22,7 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import profiles
+from riscv_tools import names, profiles
 
 NUM_REGS = {"i": 32, "e": 16}
 SWITCHES = (
@@ -41,6 +41,11 @@ SWITCHES = (
     "has_sscofpmf",
     "has_access_faults",
 )
+
+# As extensões que cada uma contém ou exige, como na ISA. O nome do
+# perfil não muda: a matriz segue excluindo M com Zmmul e Zicsr com os
+# contadores só para dar um nome a cada combinação.
+_IMPLIED = (("m", "zmmul"), ("zicntr", "zicsr"), ("zihpm", "zicsr"))
 
 RV32_XLEN = 32
 RV64_XLEN = 64
@@ -152,6 +157,29 @@ def _apply_extras(
         )
 
 
+def with_implied(
+    switches: dict[str, bool | int],
+) -> dict[str, bool | int]:
+    """Turn on the extensions that the ones chosen carry along.
+
+    Parameters
+    ----------
+    switches : dict of {str: bool or int}
+        The `has_*` switches.
+
+    Returns
+    -------
+    dict of {str: bool or int}
+        A copy with `has_zmmul` on when `has_m` is, and `has_zicsr` on
+        when `has_zicntr` or `has_zihpm` is.
+    """
+    found = dict(switches)
+    for chosen, implied in _IMPLIED:
+        if found.get(f"has_{chosen}"):
+            found[f"has_{implied}"] = True
+    return found
+
+
 def resolve(
     platform: dict[str, Any], platform_file: Path
 ) -> tuple[str, dict[str, bool | int], int]:
@@ -195,7 +223,9 @@ def resolve(
     }
     if name not in found:
         raise ValueError(f"{name!r} is not a profile of {spec_ref}")
-    generics = dict.fromkeys(SWITCHES, False) | dict(found[name].generics)
+    generics = dict.fromkeys(SWITCHES, False) | names.with_current_keys(
+        found[name].generics, names.GENERICS, str(spec_ref)
+    )
     _apply_extras(generics, platform)
     base, xlen = _base_of(name)
     return base, generics, xlen

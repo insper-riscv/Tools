@@ -60,9 +60,9 @@ def test_the_extensions_the_matrix_lacks_are_the_extras(
     tmp_path: Path,
 ) -> None:
     """Zihintpause, Interrupts and the like stay on."""
-    ext = ["Interrupts", "M", "Zihintpause", "AccessFaults"]
+    ext = ["Interrupts", "M", "Zicsr", "Zihintpause", "AccessFaults"]
     platform = _load(tmp_path, _block(ext))
-    check_equal(platform["profile"], "rv32im")
+    check_equal(platform["profile"], "rv32im_zicsr")
     check_equal(
         platform["extras"], ["Zihintpause", "Interrupts", "AccessFaults"]
     )

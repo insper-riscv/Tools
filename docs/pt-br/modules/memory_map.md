@@ -254,7 +254,7 @@ O GCC põe o `-march` padrão na linha de comando antes de ler qualquer spec, e 
 
 ### 4.2. O `boot_config.h`
 
-A memória de boot é montada com um fragmento por extensão, e um `.S` escolhe os fragmentos pelo pré-processador. O cabeçalho sai do bloco `core`, então nenhuma chave é escrita duas vezes.
+A memória de boot é montada com um fragmento por extensão, e um `.S` escolhe os fragmentos pelo pré-processador. O cabeçalho sai do bloco `core`, então nenhuma chave é escrita duas vezes. As macros novas (`RV_ISA_M` e as demais) entram como apelidos quando o projeto já declara os nomes novos ([names](names.md)).
 
 ```yaml
 generate:
@@ -265,7 +265,7 @@ generate:
 | Macro | Vale 1 quando |
 | :--- | :--- |
 | `RV32_HAS_M` | `M` está na lista |
-| `RV32_HAS_ZMMUL` | `Zmmul` está na lista (`M` não a liga, como no `HAS_ZMMUL` do `config_pkg`) |
+| `RV32_HAS_ZMMUL` | `Zmmul` está na lista, ou `M` quando o cabeçalho leva os nomes novos ([names](names.md)) |
 | `RV32_HAS_ZICSR` | `Zicsr`, `Zicntr` ou `Zihpm` está na lista |
 | `RV32_HAS_ZICNTR`, `RV32_HAS_ZIHPM`, `RV32_HAS_ZIFENCEI`, `RV32_HAS_ZICCLSM`, `RV32_HAS_ZIMOP`, `RV32_HAS_ZICOND` | A extensão está na lista |
 | `RV32_HAS_ZIHINTNTL`, `RV32_HAS_ZIHINTPAUSE`, `RV32_HAS_INTERRUPTS`, `RV32_HAS_SSCOFPMF`, `RV32_HAS_ACCESS_FAULTS` | O extra está na lista |
@@ -285,6 +285,8 @@ Cada regra é um problema da plataforma, achado antes de gerar qualquer arquivo 
 | V-I2 | A plataforma tem cache de instruções, memória de instruções no barramento ou uma RAM que a busca alcança (`fetch`), e `core.extensions` não tem `Zifencei` |
 
 A extensão `Q` é recusada já na leitura do bloco `core`, porque o GCC 16.1.0 não a suporta. A imagem tem os multilibs de 32 e de 64 bits, então nenhuma largura é recusada pelo toolchain.
+
+`Interrupts` e `AccessFaults` exigem `Zicsr`, `Zicntr` ou `Zihpm` em `core.extensions`, e sem um deles a plataforma é recusada antes de qualquer arquivo. O Tools não liga o `Zicsr` por causa delas. Uma variante de `--set` que deixa uma delas sem `HAS_ZICSR` também é recusada. O `--profile` troca a base sem trocar os extras da plataforma, e essa combinação segue o perfil pedido. Nela a exceção da tabela da seção 10.1 vale.
 
 A V-I2 existe porque o `fence.i` é a instrução que faz a busca enxergar o que a BOOT gravou, e ele só tem efeito quando a busca pode guardar uma cópia do código ou ler uma memória que a escrita não alcança de imediato.
 
@@ -992,7 +994,7 @@ Cada campo de uma entrada de `peripherals` é um `FieldSpec`, com `name`, `type`
 
 ### 10.1. Conteúdo
 
-O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a partir do `platform.yaml`. Tem o contrato do pacote padrão do Common-Components (`src/config_pkg.vhd`), com o mesmo nome de unidade, as mesmas constantes, tipos e funções, e só os valores mudam, então a versão gerada ocupa o lugar dele na lista de fontes. Com os valores padrão (RV32I com Zicclsm, 32 bits de endereço, sem periféricos) o texto é idêntico ao do Common-Components, exceto o cabeçalho de geração e a janela das caches. É um pacote de constantes, e não genérico, porque o Quartus Lite recusa o pacote genérico.
+O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a partir do `platform.yaml`. Tem o contrato do pacote padrão do Common-Components (`src/config_pkg.vhd`), com o mesmo nome de unidade, as mesmas constantes, tipos e funções, e só os valores mudam, então a versão gerada ocupa o lugar dele na lista de fontes. Com os valores padrão (RV32I com Zicclsm, 32 bits de endereço, sem periféricos) o texto é idêntico ao do Common-Components, exceto o cabeçalho de geração e a janela das caches. É um pacote de constantes, e não genérico, porque o Quartus Lite recusa o pacote genérico. Os nomes novos das constantes entram como apelidos quando o projeto já os declara ([names](names.md)).
 
 | Grupo | Constantes |
 | :--- | :--- |
@@ -1009,6 +1011,29 @@ O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para repres
 A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
 
 As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`, com `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`, com `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`, com `boot_bits`, `addresses`, `windows` e `sizes`).
+
+O `config_pkg` é fiel à ISA: a extensão escolhida liga as que ela contém ou exige, inclusive quando uma variante de `--set` escreve o contrário.
+
+| Escolha | Liga |
+| :--- | :--- |
+| `HAS_M` | `HAS_ZMMUL` |
+| `HAS_ZICNTR` | `HAS_ZICSR` |
+| `HAS_ZIHPM` | `HAS_ZICSR` |
+
+O nome do perfil e o `isa_string` não mudam, e `rv32im` continua `rv32im`. O pacote do mapa leva os mesmos valores, porque o `check-memory-map` compara os dois.
+
+Cada `assert` da `check_isa` tem uma recusa no Tools antes de qualquer arquivo, com uma exceção. O `--profile` de uma base sem `Zicsr` sobre uma plataforma que lista `Interrupts` ou `AccessFaults` não é recusado, porque os extras da plataforma sobrevivem à troca do perfil. O pacote sai com `HAS_INTERRUPTS` ou `HAS_ACCESS_FAULTS` verdadeiro e `HAS_ZICSR` falso, e a `check_isa` falha na elaboração se quem o usa não desligar esses extras.
+
+| `assert` da `check_isa` | Recusa do Tools |
+| :--- | :--- |
+| Zicntr e Zihpm exigem Zicsr | Não ocorre, porque o Tools liga o Zicsr |
+| Interrupções e falhas de acesso exigem Zicsr | Na leitura da plataforma e nas variantes de `--set` (seção 4.3), com a exceção do `--profile` |
+| Sscofpmf exige Zihpm e interrupções | No perfil da plataforma e nas variantes de `--set` |
+| `ADDR_BITS` de 16 a 64 e até `XLEN` | V-A1 e V-A2 |
+| `BOOT_MEMORY_BITS` menor que `ADDR_BITS` | V-A3 com V-M2 e V-M3 |
+| BOOT_MEMORY no endereço 0 e antes da FLASH | V-M1 e V-M2, com V-B1 para o tamanho em potência de dois |
+| FLASH e RAM em ordem, com tamanho positivo e dentro do espaço | V-M3, V-M4 e V-M5 |
+| Cache exige a memória no barramento | V-C1 e V-C2 |
 
 ### 10.2. Gerar junto com o mapa
 
@@ -1049,7 +1074,7 @@ uv run riscv-tools --root <projeto> generate-config-pkg --platform src/platform/
 | Opção | Efeito |
 | :--- | :--- |
 | `--platform` | O `platform.yaml` de que o pacote sai |
-| `--set NOME=VALOR` | Troca `IS_64`, `IS_E` ou uma `HAS_*` (`true` ou `false`) ou `ADDR_BITS` (inteiro). Repetível |
+| `--set NOME=VALOR` | Troca `IS_64`, `IS_E` ou uma `HAS_*` (`true` ou `false`) ou `ADDR_BITS` (inteiro). A constante vale pelo nome atual ou pelo novo ([names](names.md)). Repetível |
 | `--output` | Arquivo a escrever. Sem ele, o pacote vai para a saída padrão |
 
 A variante é validada como uma plataforma própria, com V-A1 a V-A6 para o `ADDR_BITS` e o `IS_64` dela, e os periféricos da metade superior do espaço vão para a metade superior da nova largura, no mesmo slot de 1/16 do espaço e no mesmo deslocamento dentro dele. Um nome que não é constante do pacote é um erro, e uma variante com `HAS_ICACHE` ou `HAS_DCACHE` sobre uma memória que não está no barramento também. O cabeçalho do arquivo lista a variante.

@@ -25,6 +25,10 @@ from riscv_tools.certify.images import (
     write_images,
     write_sdram_images,
 )
+from riscv_tools.sim_runner.generics import (
+    declared_generics,
+    merged_to_declared,
+)
 
 _ACT_TEST_MODULE = "tools.riscv_build.act.sim.test_act"
 
@@ -345,10 +349,11 @@ def run_suite(
         cfg["sim"].get("config_pkg", ""),
         build_dir / "config_pkg",
     )
-    parameter_templates: dict[str, Any] = {
-        **(cfg["sim"].get("parameters") or {}),
-        **(act_cfg.get("sim_parameters") or {}),
-    }
+    parameter_templates = merged_to_declared(
+        cfg["sim"].get("parameters") or {},
+        act_cfg.get("sim_parameters") or {},
+        declared_generics(vhdl_sources, str(cfg["sim"]["toplevel"])),
+    )
 
     results: dict[str, bool] = {}
     for elf in elfs:

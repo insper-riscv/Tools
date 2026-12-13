@@ -98,7 +98,7 @@ package config_pkg is
     -- Algum contador de hardware presente, Zicntr ou Zihpm.
     constant HAS_ANY_COUNTER    : boolean := HAS_ZICNTR or HAS_ZIHPM;
     -- Interrupção de estouro de contador (Sscofpmf) ativa, o que exige Zihpm e interrupções.
-    constant HAS_SSCOF          : boolean := HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS;
+    constant HAS_SSCOF          : boolean := HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS;{aliases}
 
     -- Configurações das memórias principais (BOOT, $I, FLASH, $D e RAM).
 

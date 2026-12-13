@@ -6,6 +6,7 @@ from typing import Any, cast
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.board_ports import Port
 from riscv_tools.board_video import VideoPlan
+from riscv_tools.rtl_names import RtlNames
 
 
 @dataclass(frozen=True)
@@ -49,10 +50,13 @@ class TopSpec(_TopBase):
         O vídeo resolvido; `None` quando a plataforma não pede vídeo.
     has_mlab : bool
         A FPGA tem MLAB, o que a memória `storage: lut` com escrita usa.
+    rtl : RtlNames
+        Os nomes que as entidades do projeto declaram.
     """
 
     video: VideoPlan | None = None
     has_mlab: bool = True
+    rtl: RtlNames = field(default_factory=RtlNames)
 
 
 @dataclass(frozen=True)
