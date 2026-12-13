@@ -286,7 +286,7 @@ Cada regra é um problema da plataforma, achado antes de gerar qualquer arquivo 
 
 A extensão `Q` é recusada já na leitura do bloco `core`, porque o GCC 16.1.0 não a suporta. A imagem tem os multilibs de 32 e de 64 bits, então nenhuma largura é recusada pelo toolchain.
 
-A V-I2 existe porque o `fence.i` é a instrução que faz a busca enxergar o que a BOOT gravou, e ele só tem efeito quando a busca pode guardar uma cópia do código ou ler uma memória que a escrita não alcança de imediato.
+`Interrupts` e `AccessFaults` exigem `Zicsr`, `Zicntr` ou `Zihpm` em `core.extensions`, e sem um deles a plataforma é recusada antes de qualquer arquivo. O Tools não liga o `Zicsr` por causa delas. Uma variante de `--set` que deixa uma delas sem `HAS_ZICSR` também é recusada. O `--profile` troca a base sem trocar os extras da plataforma, e essa combinação segue o perfil pedido.\n\nA V-I2 existe porque o `fence.i` é a instrução que faz a busca enxergar o que a BOOT gravou, e ele só tem efeito quando a busca pode guardar uma cópia do código ou ler uma memória que a escrita não alcança de imediato.
 
 | A plataforma tem | `Zifencei` |
 | :--- | :--- |

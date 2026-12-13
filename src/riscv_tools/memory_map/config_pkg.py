@@ -55,6 +55,11 @@ from riscv_tools.memory_map.symbol_table import symbol_table
 from riscv_tools.rtl_names import alias_lines, declares_new_names
 
 PACKAGE = "config_pkg"
+# O que a `check_isa` exige de cada constante que uma variante escreve.
+_NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("HAS_INTERRUPTS", ("HAS_ZICSR",)),
+    ("HAS_ACCESS_FAULTS", ("HAS_ZICSR",)),
+)
 # O lugar do template onde os nomes novos entram, depois dos atuais.
 _ALIASES_HERE = "\0"
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "config_pkg.vhd.in"
@@ -317,6 +322,34 @@ def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
     return {key: bool(closed[key.lower()]) for key in flags}
 
 
+def _dependency_problem(
+    flags: dict[str, bool], overrides: dict[str, bool | int]
+) -> str:
+    """Name what a variant turns on without what it needs.
+
+    Only the rules of a constant the variant writes are checked: the
+    platform was checked when it was read, and `--profile` alone keeps
+    the extras of the platform.
+
+    Parameters
+    ----------
+    flags : dict of {str: bool}
+        The flags, with the variant applied.
+    overrides : dict of {str: bool or int}
+        The variant.
+
+    Returns
+    -------
+    str
+        The message of the first rule broken; empty when none is.
+    """
+    for name, needs in _NEEDS:
+        written = {name, *needs} & set(overrides)
+        if written and flags[name] and not all(flags[n] for n in needs):
+            return f"{name} needs {' and '.join(needs)}"
+    return ""
+
+
 def _addresses(
     platform: dict[str, Any], table: dict[str, int]
 ) -> dict[str, int]:
@@ -486,7 +519,9 @@ def build_config(
     flash, ram = memory_choice.externals(
         _vhdl_spec(platform), memory_choice.resolve(platform)
     )
-    bad = _bus_problem(flags, bool(flash), bool(ram))
+    bad = _dependency_problem(flags, overrides) or _bus_problem(
+        flags, bool(flash), bool(ram)
+    )
     if bad:
         raise ValueError(bad)
     boot_bits, addresses = _hardware_view(

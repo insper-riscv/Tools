@@ -310,7 +310,10 @@ def test_extras_turn_on_what_the_matrix_omits(
         "constant HAS_ZIHINTPAUSE     : boolean  := true;",
         "constant HAS_ZIHINTNTL       : boolean  := false;",
     )
-    small["extras"] = ["AccessFaults"]
+    spec = yaml.safe_load((tmp_path / "matrix.yaml").read_text())
+    spec["extensions"].append({"name": "Zicsr", "generic": "has_zicsr"})
+    (tmp_path / "matrix.yaml").write_text(yaml.safe_dump(spec))
+    small = _profiled("rv32im_zicsr", extras=["AccessFaults"])
     text = _map_package(tmp_path, small)
     check_in("constant HAS_ACCESS_FAULTS   : boolean  := true;", text)
 

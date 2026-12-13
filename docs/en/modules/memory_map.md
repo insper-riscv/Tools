@@ -1,4 +1,4 @@
-# `memory_map`
+`Interrupts` and `AccessFaults` need `Zicsr`, `Zicntr` or `Zihpm` in `core.extensions`, and without one of them the platform is refused before any file. The Tools do not turn `Zicsr` on for them. A `--set` variant that leaves one of them without `HAS_ZICSR` is refused too. `--profile` replaces the base and not the extras of the platform, and that combination follows the profile asked for.\n\n# `memory_map`
 
 Checks that every hand-written copy of a platform's memory map agrees. The map (region bases and sizes, the words the boot memory reserves at the top of RAM, the boot entry points, the peripheral windows) is needed in many files: linker flags, boot memory, C runtime, VHDL, Quartus IPs, the project's `config.yaml`. Each copy is only noticed when it disagrees on the board. One YAML file, the platform, is the source of truth; this module reads each copy and reports every disagreement.
 

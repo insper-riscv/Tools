@@ -23,6 +23,7 @@ from riscv_tools.memory_map import (
     check_memory_map,
     load_platform,
     render_all,
+    set_override,
     write_all,
 )
 from riscv_tools.memory_map.config_pkg import (
@@ -547,3 +548,48 @@ def test_a_platform_without_offset_keeps_the_default_package(
     config = (tmp_path / "out/config_pkg.vhd").read_text()
     check_not_in("CHIP_OFFSET", config)
     check_not_in("FLASH_WINDOW_KIB", config)
+
+
+@pytest.mark.parametrize("extra", ["Interrupts", "AccessFaults"])
+def test_an_extra_that_needs_zicsr_is_refused_without_it(
+    tmp_path: Path, extra: str
+) -> None:
+    """The platform is refused: nothing turns `Zicsr` on for it."""
+    platform: dict[str, Any] = {
+        **PLATFORM,
+        "profile": "rv32im_zifencei",
+        "extras": [extra],
+    }
+    with pytest.raises(ValueError, match=f"{extra} needs Zicsr"):
+        _config(tmp_path, platform)
+
+
+def test_a_counter_is_enough_zicsr_for_the_extras(tmp_path: Path) -> None:
+    """The implied extensions are applied before the refusal."""
+    _has(_config(tmp_path, PLATFORM), "constant HAS_ZICSR         : boolean")
+
+
+def test_a_profile_override_keeps_the_extras_of_the_platform(
+    tmp_path: Path,
+) -> None:
+    """`--profile` without Zicsr over such a platform is not refused."""
+    set_override("rv32im_zifencei")
+    try:
+        text = _config(tmp_path, PLATFORM)
+    finally:
+        set_override(None)
+    _has(text, "constant HAS_ZICSR         : boolean := false;")
+
+
+@pytest.mark.parametrize("extra", ["HAS_INTERRUPTS", "HAS_ACCESS_FAULTS"])
+def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
+    tmp_path: Path, extra: str
+) -> None:
+    """`--set` is checked as `check_isa` would."""
+    platform: dict[str, Any] = {
+        **PLATFORM,
+        "profile": "rv32im_zifencei",
+        "extras": list[str](),
+    }
+    with pytest.raises(ValueError, match=f"{extra} needs HAS_ZICSR"):
+        _config(tmp_path, platform, **{extra: True})
