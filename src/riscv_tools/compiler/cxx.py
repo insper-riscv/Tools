@@ -16,8 +16,6 @@ from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 #: Suffixes of the sources compiled as C++.
 CXX_SUFFIXES = (".cc", ".cpp")
 
-#: The standard every C++ source is held to, with every diagnostic as an
-#: error (the C++ counterpart of `build.C_STANDARD_FLAGS`).
 #: Flags that only a C++ compile accepts: a C compile of the same line
 #: stops at them, with every diagnostic an error.
 CXX_ONLY_FLAGS = (
@@ -32,13 +30,9 @@ CXX_ONLY_FLAGS = (
     "-fcoroutines",
 )
 
-CXX_STANDARD_FLAGS = [
-    "-std=c++23",
-    "-Wall",
-    "-Wextra",
-    "-Wpedantic",
-    "-Werror",
-]
+#: Flags de todo fonte C++: o C++23 com as extensões do GCC (gnu++23) e
+#: todo aviso como erro, o par de `build.C_STANDARD_FLAGS`.
+CXX_STANDARD_FLAGS = ["-std=gnu++23", "-Wall", "-Wextra", "-Werror"]
 
 #: The linker script of picolibc for C++ (the C one is `picolibc.ld`).
 CXX_LINKER_SCRIPT = "picolibcpp.ld"

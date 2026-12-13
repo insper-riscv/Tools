@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from support import check_equal, check_in
 
+from riscv_tools.compiler.build import C_STANDARD_FLAGS
 from riscv_tools.htif import generate_header, write_header
 from riscv_tools.process import NO_LIMIT, run_tool
 
@@ -62,8 +63,7 @@ def test_header_compiles(tmp_path: Path) -> None:
         [
             "gcc",
             "-fsyntax-only",
-            "-Wall",
-            "-Werror",
+            *C_STANDARD_FLAGS,
             "-I",
             str(tmp_path),
             str(src),

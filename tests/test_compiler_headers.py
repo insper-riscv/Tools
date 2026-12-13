@@ -82,9 +82,8 @@ def test_abi_follows_the_base_isa():
     )
 
 
-def test_c_standard_flags_hold_c23_and_no_warning():
-    """Every C compile asks for ISO C23 and fails on any warning."""
+def test_c_standard_flags_hold_gnu23_and_no_warning():
+    """Todo compile C pede o gnu23 e falha em qualquer aviso."""
     check_equal(
-        C_STANDARD_FLAGS,
-        ["-std=c23", "-Wall", "-Wextra", "-Wpedantic", "-Werror"],
+        C_STANDARD_FLAGS, ["-std=gnu23", "-Wall", "-Wextra", "-Werror"]
     )
