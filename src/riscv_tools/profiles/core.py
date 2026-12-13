@@ -52,6 +52,8 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.names import GENERICS, current_name, with_current_keys
+
 
 @dataclass(frozen=True)
 class Extension:
@@ -212,8 +214,18 @@ def _generics(
     for e in spec.extensions:
         if e.name in present:
             for implied in e.implies:
-                generics[implied] = True
+                generics[_key_of(generics, implied)] = True
+    with_current_keys(generics, GENERICS, "profile specification")
     return generics
+
+
+def _key_of(generics: Mapping[str, bool | int], name: str) -> str:
+    """Give the key of a switch, whichever spelling the file uses."""
+    wanted = current_name(name, GENERICS)
+    return next(
+        (key for key in generics if current_name(key, GENERICS) == wanted),
+        name,
+    )
 
 
 def _valid(present: frozenset[str], spec: Spec) -> bool:

@@ -22,7 +22,7 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import profiles
+from riscv_tools import names, profiles
 
 NUM_REGS = {"i": 32, "e": 16}
 SWITCHES = (
@@ -195,7 +195,9 @@ def resolve(
     }
     if name not in found:
         raise ValueError(f"{name!r} is not a profile of {spec_ref}")
-    generics = dict.fromkeys(SWITCHES, False) | dict(found[name].generics)
+    generics = dict.fromkeys(SWITCHES, False) | names.with_current_keys(
+        found[name].generics, names.GENERICS, str(spec_ref)
+    )
     _apply_extras(generics, platform)
     base, xlen = _base_of(name)
     return base, generics, xlen

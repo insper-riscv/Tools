@@ -1050,7 +1050,7 @@ uv run riscv-tools --root <project> generate-config-pkg --platform src/platform/
 | Option | Effect |
 | :--- | :--- |
 | `--platform` | The `platform.yaml` the package comes from |
-| `--set NAME=VALUE` | Replaces `IS_64`, `IS_E` or a `HAS_*` (`true` or `false`) or `ADDR_BITS` (integer). Repeatable |
+| `--set NAME=VALUE` | Replaces `IS_64`, `IS_E` or a `HAS_*` (`true` or `false`) or `ADDR_BITS` (integer). A constant takes its current name or its new one ([names](names.md)). Repeatable |
 | `--output` | File to write. Without it the package goes to the standard output |
 
 The variant is validated as a platform of its own, with V-A1 to V-A6 for its `ADDR_BITS` and `IS_64`, and the peripherals of the upper half of the space move to the upper half of the new width, in the same 1/16 slot of the space and at the same offset inside it. A name that is not a constant of the package is an error, and so is a variant with `HAS_ICACHE` or `HAS_DCACHE` over a memory that is not on the bus. The header of the file lists the variant.

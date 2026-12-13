@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools import names
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.chip_split import ChipWindow
@@ -192,7 +193,8 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int]:
     ----------
     items : list of str
         The pairs: `ADDR_BITS` takes an integer and every other name a
-        boolean (`true` or `false`).
+        boolean (`true` or `false`). A constant takes its current name
+        or its new one (`riscv_tools.names`).
 
     Returns
     -------
@@ -202,17 +204,19 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int]:
     Raises
     ------
     ValueError
-        If a pair is malformed or a value is not of the type of its
-        name.
+        If a pair is malformed, a value is not of the type of its name
+        or the two names of a constant have different values.
     """
-    found: dict[str, bool | int] = {}
+    written: dict[str, bool | int] = {}
     for item in items:
         name, sep, text = item.partition("=")
         name, text = name.strip().upper(), text.strip().lower()
         if not sep or not name:
             raise ValueError(f"--set {item!r} must be NAME=VALUE")
-        found[name] = _override_value(item, name, text)
-    return found
+        written[name] = _override_value(
+            item, names.current_name(name, names.CONSTANTS), text
+        )
+    return names.with_current_keys(written, names.CONSTANTS, "--set")
 
 
 def _vhdl_spec(platform: dict[str, Any]) -> dict[str, Any]:

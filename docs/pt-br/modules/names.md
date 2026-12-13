@@ -1,0 +1,39 @@
+# `names`
+
+Os dois nomes de cada chave que liga um recurso. Os prefixos `HAS_` e `IS_` dão lugar a prefixos que dizem o que o nome liga, um repositório de cada vez, e nesse intervalo o Tools lê os dois.
+
+## 1. Tabela
+
+| Nome atual | Nome novo |
+| :--- | :--- |
+| `IS_64`, `IS_E` | `RV64`, `RVE` |
+| `HAS_M` e as demais extensões | `ISA_M` e `ISA_<EXTENSÃO>` |
+| `HAS_INTERRUPTS`, `HAS_ACCESS_FAULTS` | `PRIV_M_INTERRUPTS`, `PRIV_ACCESS_FAULTS` |
+| `HAS_ICACHE`, `HAS_DCACHE` | `MEM_L1I`, `MEM_L1D` |
+| `HAS_ANY_COUNTER` | `CAP_COUNTERS` |
+| `has_dcache_bypass`, `has_trace`, `has_e` | `mem_l1d_bypass`, `dbg_trace`, `rve` |
+| `has_uart`, `has_uart_jtag`, `has_uart_pins`, `has_timer`, `has_switches`, `has_keys`, `has_display`, `has_peripherals` | O mesmo com `soc_` no lugar de `has_` |
+| `has_flash_ctrl`, `has_flash_controller` | `soc_flash_ctrl` |
+| `has_dp`, `has_rw`, `has_tone`, `has_flow_control` | `opt_dp`, `opt_rw`, `opt_tone`, `opt_flow_control` |
+
+As constantes ficam em maiúsculas e os generics em minúsculas, com o mesmo prefixo. `HAS_MULTIPLICATION` e `HAS_SSCOF` não têm nome novo, porque são derivados que o RTL deixa de usar.
+
+## 2. Entradas
+
+Os dois nomes valem em tudo o que se escreve para o Tools. Dois nomes da mesma chave com valores diferentes são um erro, que cita os dois.
+
+| Entrada | Exemplo com o nome novo |
+| :--- | :--- |
+| `--set` do `generate-config-pkg` | `--set RV64=true --set ISA_M=true` |
+| Matriz de perfis (`generics`, `generic` e `implies`) | `{name: M, generic: isa_m, base_letter: m}` |
+| Campos de um periférico no `platform.yaml` | `opt_flow_control: true` |
+
+## 3. Testes
+
+| Teste | O que cobre |
+| :--- | :--- |
+| `tests/test_names.py` | A leitura dos dois nomes em `--set`, na matriz e nos periféricos, e a recusa de valores diferentes |
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

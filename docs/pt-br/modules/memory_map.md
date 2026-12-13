@@ -1049,7 +1049,7 @@ uv run riscv-tools --root <projeto> generate-config-pkg --platform src/platform/
 | Opção | Efeito |
 | :--- | :--- |
 | `--platform` | O `platform.yaml` de que o pacote sai |
-| `--set NOME=VALOR` | Troca `IS_64`, `IS_E` ou uma `HAS_*` (`true` ou `false`) ou `ADDR_BITS` (inteiro). Repetível |
+| `--set NOME=VALOR` | Troca `IS_64`, `IS_E` ou uma `HAS_*` (`true` ou `false`) ou `ADDR_BITS` (inteiro). A constante vale pelo nome atual ou pelo novo ([names](names.md)). Repetível |
 | `--output` | Arquivo a escrever. Sem ele, o pacote vai para a saída padrão |
 
 A variante é validada como uma plataforma própria, com V-A1 a V-A6 para o `ADDR_BITS` e o `IS_64` dela, e os periféricos da metade superior do espaço vão para a metade superior da nova largura, no mesmo slot de 1/16 do espaço e no mesmo deslocamento dentro dele. Um nome que não é constante do pacote é um erro, e uma variante com `HAS_ICACHE` ou `HAS_DCACHE` sobre uma memória que não está no barramento também. O cabeçalho do arquivo lista a variante.
