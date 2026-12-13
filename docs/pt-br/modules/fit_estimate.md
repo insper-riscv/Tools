@@ -12,14 +12,14 @@ As constantes são do Tools e não há opção para forçar o resultado.
 | $0{,}85 < u \le 1{,}00$ | aviso (a estimativa erra algumas unidades percentuais; só o ajuste decide) |
 | $u > 1{,}00$ | erro |
 
-A lógica estimada só falha quando a família está validada, isto é, o erro máximo de validação da tabela é de até 10 %. Antes disso o resultado é o aviso V18 e o ajuste decide.
+A lógica estimada só falha quando a família está validada, isto é, o erro máximo de validação da tabela é de até 10 %. Antes disso o resultado é o aviso V18 e o ajuste decide. As memórias em lógica (seção 2.1) são a exceção, porque o que elas não deixam caber é erro mesmo sem tabela validada.
 
 ## 2. Mensagens
 
 | Regra | Origem | Gravidade |
 | :--- | :--- | :--- |
-| V11 | blocos de RAM da memória emulada e das caches acima do orçamento | erro; aviso entre 85 % e 100 % |
-| V12 | lógica estimada acima da capacidade | erro |
+| V11 | blocos de RAM da memória emulada e das caches acima do orçamento, ou blocos MLAB das memórias em lógica acima dos disponíveis | erro; aviso entre 85 % e 100 % |
+| V12 | lógica estimada, ou a das memórias em lógica, acima da capacidade | erro |
 | V13 | lógica estimada entre 85 % e 100 % | aviso |
 | V14 | relatório do ajuste estoura recursos; todos são listados de uma vez (lógica, bits e blocos de RAM, multiplicadores, PLLs, pinos) | erro; aviso na faixa de 85 % a 100 % |
 | V18 | família sem calibração, ou coeficiente sem medida | aviso |
@@ -30,7 +30,7 @@ Os blocos de uma memória de 32 bits contam só $2^{\lfloor \log_2 b_{bloco} \rf
 
 | Memória | ALM (Cyclone V) | LE (sem MLAB) | Blocos MLAB |
 | :--- | :--- | :--- | :--- |
-| Primeira de instruções | 16 por bloco MLAB | 211 por kbit (duas ROMs) | $4 \lceil s / 128 \rceil$ |
+| Primeira de instruções | 16 por bloco MLAB | 212 por kbit (duas ROMs) | $4 \lceil s / 128 \rceil$ |
 | Dados | 14 por bloco MLAB | 1,3 por bit | $4 \lceil s / 128 \rceil$ |
 | Outras de instruções e BOOT_MEMORY (ROM, pior caso) | 21,1 por kbit | 106 por kbit | nenhum |
 
@@ -38,13 +38,13 @@ Os blocos MLAB disponíveis são tomados como 23 para cada mil ALM, um pouco aba
 
 ## 3. Tabela de calibração
 
-`boards/calibration/<família>.yaml` traz a unidade (`alm` ou `le`), os coeficientes, o erro (`rms_pct`, `max_pct`, perfis de validação e `map_to_fit_ratio`) e o Fmax por grau. Um coeficiente `null` é uma medida ainda não feita e faz o estimador emitir V18. As chaves de extensões, extras, periféricos e controladores vêm do vocabulário dos catálogos, e uma chave fora dele é recusada.
+`boards/calibration/<família>.yaml`, no repositório `Platform`, traz a unidade (`alm` ou `le`), os coeficientes, o erro (`rms_pct`, `max_pct`, perfis de validação e `map_to_fit_ratio`) e o Fmax por grau. Um coeficiente `null` é uma medida ainda não feita e faz o estimador emitir V18. As chaves de extensões, extras, periféricos e controladores vêm do vocabulário dos catálogos, e uma chave fora dele é recusada.
 
 O custo lógico estimado é
 
-$$ \hat{L} = r \left( L_{nucleo} + \sum_e L_e + L_{hpm}(n, w) + \sum_c L_c(s_c) + \sum_p L_p + \sum_b L_b \right) $$
+$$ \hat{L} = r \left( L_{nucleo} + \sum_e L_e + L_{hpm}(n, w) + \sum_c L_c(s_c) + \sum_p L_p + \sum_b L_b + g N_{glue} \right) + L_{lut} $$
 
-com $L_{hpm} = a_0 + a_1 n + a_2 n w$, $L_c = c_0 + c_1 s_c$ e $r$ a razão entre o ajuste e a síntese (`map_to_fit_ratio`, 1 quando não medida). Os blocos de RAM são
+com $L_{hpm} = a_0 + a_1 n + a_2 n w$, $L_c = c_0 + c_1 s_c$ e $r$ a razão entre o ajuste e a síntese (`map_to_fit_ratio`, 1 quando não medida). O termo $g$ é o coeficiente `per_block_glue`, $N_{glue}$ são os blocos das memórias emuladas e de palavras, e $L_{lut}$ é a lógica das memórias em lógica. Os blocos de RAM são
 
 $$ N_{blocos} = \sum_m \left\lceil \frac{8 s_m}{b_{bloco}} \right\rceil + N_{caches} + N_{regs} $$
 
@@ -70,7 +70,7 @@ O `ProfileSpec` reúne o que a estimativa lê em seis grupos: `isa` (`IsaSpec`, 
 ## 5. Comando
 
 ```bash
-riscv-tools --root . check-fit --reports <pasta com *.fit.summary> --board boards/<placa>/board.yaml
+riscv-tools --root <Insper-RISC-V> check-fit --reports <pasta com *.fit.summary> --board Platform/boards/<placa>/board.yaml
 ```
 
 Lista todos os recursos que passam da capacidade, sai com status 1 quando há erro e com status 2 quando os relatórios ou a placa não podem ser lidos.

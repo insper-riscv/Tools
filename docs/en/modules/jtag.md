@@ -18,7 +18,7 @@ The fields of a JTAG connection behave differently over time:
 
 ## 3. Chain health
 
-`jtag_chain_healthy()` runs `jtagconfig` and returns `False` if its output contains "chain broken" (case-insensitive) or if `jtagconfig` itself fails to run at all (cable unplugged, driver issue); `True` otherwise. Meant to be polled in a loop, e.g. while waiting for someone to physically power-cycle a wedged board (see [`orchestrator`](orchestrator.md)).
+`jtag_chain_healthy()` runs `jtagconfig` and returns `False` if its output contains "chain broken" (case-insensitive) or if `jtagconfig` is not found; `True` otherwise, including when no cable is listed. Meant to be polled in a loop, e.g. while waiting for someone to physically power-cycle a wedged board (see [`orchestrator`](orchestrator.md)).
 
 ## 4. Configuration
 
@@ -28,6 +28,8 @@ The fields of a JTAG connection behave differently over time:
 | `quartus.board` | Board identifier or `auto`, the `board:` of the platform. |
 | `quartus.boards` | List of boards that `auto` may take. |
 | `quartus.sdram_debug_instance` | The index of the Virtual JTAG instance of the SDRAM debug port. The default is 0; a platform that also has the FLASH loader gives the debug port another index. |
+| `quartus.sdram_debug_protocol` | Protocol of the SDRAM debug port, `capabilities` (default) or `memory-v0.6` (see [`sdram_debug`](sdram_debug.md)). |
+| `quartus.display_digits` | Digits of the display register, 6 by default (see [`display`](display.md)). |
 
 ## 5. Prerequisites
 

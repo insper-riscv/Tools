@@ -1,6 +1,6 @@
 # `ram_dump`
 
-Saves a RAM instance's entire content to a `.mif` over JTAG. Used for `RV32_TEST_KIND: memory` tests, where the PASS/FAIL result alone isn't enough to prove a test did the right thing (it wrote the right values to memory, not just that it reached its own pass signal): see [`mem_validator`](mem_validator.md), which compares the resulting dump against a golden JSON.
+Saves the RAM content to a `.mif` over JTAG: the whole instance of a RAM inside the FPGA or, for a RAM in the SDRAM, only the words asked for. Used for `RV32_TEST_KIND: memory` tests, where the PASS/FAIL result alone isn't enough to prove a test did the right thing (it wrote the right values to memory, not just that it reached its own pass signal): see [`mem_validator`](mem_validator.md), which compares the resulting dump against a golden JSON.
 
 ## 1. Region in the SDRAM
 
@@ -13,6 +13,8 @@ With `--region FLASH` or `--region RAM` the command reads a range of a region th
 | `--platform` | `platform.yaml` (relative to `--root`) that gives the windows, in place of `memory.sdram_windows` |
 
 An output file with the extension `.bin` receives the bytes, and any other extension receives a `.mif` with one line per word, numbered from the start of the region. The read is valid with the core running, because the data cache is write-through and the SDRAM holds the latest value.
+
+Without `--region`, a RAM in the SDRAM requires `--words N`, the number of words starting at `--start-word` (0 by default). With `--region`, exactly one of `--range` and `--full` is given.
 
 ## 2. Configuration
 
@@ -33,6 +35,8 @@ An output file with the extension `.bin` receives the bytes, and any other exten
 
 ```bash
 uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.mif>
+uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.mif> --start-word 0 --words 64
+uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.bin> --region RAM --full
 ```
 
 Also called internally by [`orchestrator`](orchestrator.md) after each `memory`-kind test, before handing the dump to [`mem_validator`](mem_validator.md).

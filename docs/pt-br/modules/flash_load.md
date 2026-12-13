@@ -18,6 +18,7 @@ O botão de reset da placa reinicia só o núcleo, então o conteúdo da FLASH s
 | :--- | :--- |
 | Conteúdo vazio | `the image is empty` |
 | Endereço ou cabeçalho que não é de palavra | `the address and the header must be words` |
+| Cabeçalho maior que o conteúdo | `the header is larger than the image` |
 | Trecho fora da região `FLASH` | `is outside the FLASH` |
 | Bitstream sem `HOLD` e CRC | `no hold and CRC` |
 | CRC da placa diferente do conteúdo | `CRC-32 of the board` |

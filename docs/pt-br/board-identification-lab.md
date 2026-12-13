@@ -2,7 +2,7 @@
 
 ## 1. Referência
 
-Este documento registra a observação, em hardware, dos nove casos de ambiguidade da seção 5 do documento `03-IDENTIFICACAO-PELO-JTAG.md` do plano Multi-FPGA, com os subcomandos `riscv-tools board scan`, `select`, `lock` e `doctor` descritos em [`board`](modules/board.md). Os comandos só leem: nenhuma placa foi programada, e nenhum cabo foi tocado.
+Este documento registra a observação, em hardware, dos nove casos de ambiguidade da seção 6 de [`board`](modules/board.md), com os subcomandos `riscv-tools board scan`, `select`, `lock` e `doctor`. Os comandos só leem: nenhuma placa foi programada, e nenhum cabo foi tocado.
 
 ## 2. Hardware e método
 
@@ -64,7 +64,7 @@ A trava foi testada com dois e três processos, numa pasta de travas isolada (`l
 | B pede a mesma placa com `--wait 20` e o dono solta em 5 s | Entra após 5,5 s |
 | C pede a DE10-Lite enquanto A segura a DE0-CV | Entra: a trava é por placa, não por cabo nem por host |
 | Dono é um `flock` comum | Falha com `held by an owner that did not record itself (a plain flock)` |
-| `select` enquanto a placa está ocupada | Erro de caso 9 com o dono, ou `free: false` com `--all` |
+| `select` enquanto a placa está ocupada | Com `board: auto` ou `--free`, erro de caso 9 com o dono; com a placa nomeada ou `--all`, a saída traz `free: false` |
 | `doctor` enquanto a placa está ocupada | Mostra o dono da trava |
 | Processo `quartus_stp` estranho em execução | `doctor` avisa `process <pid>` com a dica do caso 9 |
 

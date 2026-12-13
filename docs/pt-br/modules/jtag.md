@@ -18,7 +18,7 @@ Os campos de uma conexão JTAG se comportam de forma diferente ao longo do tempo
 
 ## 3. Saúde da chain
 
-O `jtag_chain_healthy()` roda o `jtagconfig` e devolve `False` se a saída contém "chain broken" (sem diferenciar maiúsculas) ou se o próprio `jtagconfig` nem consegue rodar (cabo desconectado, problema de driver); `True` caso contrário. Feito para ser consultado num laço, por exemplo enquanto se espera alguém desligar e ligar fisicamente uma placa travada (veja o [`orchestrator`](orchestrator.md)).
+O `jtag_chain_healthy()` roda o `jtagconfig` e devolve `False` se a saída contém "chain broken" (sem diferenciar maiúsculas) ou se o `jtagconfig` não é encontrado; `True` caso contrário, inclusive quando nenhum cabo é listado. Feito para ser consultado num laço, por exemplo enquanto se espera alguém desligar e ligar fisicamente uma placa travada (veja o [`orchestrator`](orchestrator.md)).
 
 ## 4. Configuração
 
@@ -28,6 +28,8 @@ O `jtag_chain_healthy()` roda o `jtagconfig` e devolve `False` se a saída cont�
 | `quartus.board` | Identificador da placa ou `auto`, o `board:` da plataforma. |
 | `quartus.boards` | Lista de placas que o `auto` pode tomar. |
 | `quartus.sdram_debug_instance` | O índice da instância do Virtual JTAG da porta de depuração da SDRAM. O padrão é 0; uma plataforma que também tem o carregador da FLASH dá outro índice à porta de depuração. |
+| `quartus.sdram_debug_protocol` | Protocolo da porta de depuração da SDRAM, `capabilities` (padrão) ou `memory-v0.6` (ver [`sdram_debug`](sdram_debug.md)). |
+| `quartus.display_digits` | Dígitos do registrador do display, 6 por padrão (ver [`display`](display.md)). |
 
 ## 5. Pré-requisitos
 

@@ -2,7 +2,7 @@
 
 ## 1. Reference
 
-This document records the observation, on hardware, of the nine ambiguity cases of section 5 of the Multi-FPGA plan's `03-IDENTIFICACAO-PELO-JTAG.md`, with the `riscv-tools board scan`, `select`, `lock` and `doctor` subcommands described in [`board`](modules/board.md). The commands only read: no board was programmed and no cable was touched.
+This document records the observation, on hardware, of the nine ambiguity cases of section 6 of [`board`](modules/board.md), with the `riscv-tools board scan`, `select`, `lock` and `doctor` subcommands. The commands only read: no board was programmed and no cable was touched.
 
 ## 2. Hardware and method
 
@@ -64,7 +64,7 @@ The lock was tested with two and three processes, in an isolated lock folder (`l
 | B asks for the same board with `--wait 20` and the owner lets go in 5 s | Gets in after 5.5 s |
 | C asks for the DE10-Lite while A holds the DE0-CV | Gets in: the lock is per board, not per cable or per host |
 | The owner is a plain `flock` | Fails with `held by an owner that did not record itself (a plain flock)` |
-| `select` while the board is busy | Case 9 error with the owner, or `free: false` with `--all` |
+| `select` while the board is busy | With `board: auto` or `--free`, case 9 error with the owner; with a named board or `--all`, the output shows `free: false` |
 | `doctor` while the board is busy | Shows the lock owner |
 | A stray `quartus_stp` process running | `doctor` warns `process <pid>` with the case 9 hint |
 

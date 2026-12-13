@@ -4,7 +4,7 @@ Descobre qual placa está ligada ao host, escolhe a placa certa para uma platafo
 
 ## 1. Referência
 
-O plano de identificação pelo JTAG (`Plans/Multi-FPGA/03-IDENTIFICACAO-PELO-JTAG.md`) define o algoritmo, os nove casos de ambiguidade e a trava por placa. As placas conhecidas vêm do catálogo lido pelo módulo `board_schema` (`Catalog`, pacotes `boards/<placa>/board.yaml` do Insper-RISC-V); deste módulo só a parte `jtag` é usada.
+O módulo implementa o algoritmo de identificação, os nove casos de ambiguidade (seção 6) e a trava por placa (seção 7). As placas conhecidas vêm do catálogo lido pelo módulo `board_schema` (`Catalog`, pacotes `boards/<placa>/board.yaml` do Insper-RISC-V); deste módulo só a parte `jtag` é usada.
 
 ```yaml
 board: de0-cv
@@ -52,7 +52,7 @@ Sem o arquivo, uma placa com uma só candidata ainda é identificada, e o `host`
 
 As opções de local são `--boards-dir` (repetível, pasta `boards/` de um catálogo, além de `RISCV_TOOLS_BOARDS` e dos catálogos da raiz, de `<raiz>/hardware` e de `<raiz>/Insper-RISC-V`, cada um em `Platform/boards` ou em `boards`), `--inventory` e `--host`.
 
-A saída de `select` traz `board`, `id`, `cable`, `device` (a identidade `@N: nome (0xIDCODE)` do FPGA na cadeia, no formato de `quartus.jtag_device`), `idcode`, `port`, `lock_file`, `warnings` e `free`. O código de saída é 2 para erro de seleção, com o número do caso, e 3 quando todas as placas estão ocupadas.
+A saída de `select` traz `board`, `id`, `cable`, `device` (a identidade `@N: nome (0xIDCODE)` do FPGA na cadeia, no formato de `quartus.jtag_device`), `idcode`, `port`, `lock_file`, `warnings` e `free`. O código de saída é 2 para erro de seleção, com o número do caso, e 3 quando todas as placas estão ocupadas. O `board lock` sai com o código do comando que rodou, e o `board doctor` sai com 1 quando alguma verificação falha.
 
 ## 5. Precedência da seleção
 

@@ -2,13 +2,13 @@
 
 Shows what a program prints while it runs, through the JTAG UART of the platform: a UART whose other end is a Virtual JTAG instance (the registers and the scan protocol are in [`docs/en/UART/jtag_uart.md`](https://github.com/insper-riscv/Peripherals/blob/main/docs/en/UART/jtag_uart.md) of Peripherals). It is the live view next to [`sdram_debug`](sdram_debug.md), which reads the stdout buffer after the fact: the UART shows the output of a program that is still running, or stuck, and gives it input.
 
-The console scans the UART back to back; each scan brings up to four bytes. The UART is the second Virtual JTAG instance of the design; the SDRAM debug port is the first.
+The console scans the UART back to back; each scan brings up to four bytes. The UART is the Virtual JTAG instance of index 1; the display is index 2, and the SDRAM debug port is index 3 in the generated top.
 
 ## 1. Functions
 
 | Function | Does |
 | :--- | :--- |
-| `read_console(link, on_bytes, seconds, send)` | listens for `seconds` seconds (0 until interrupted), calls `on_bytes` with each chunk as it arrives, gives the program the bytes of `send` first, and returns everything read |
+| `read_console(link, on_bytes, seconds, send, typed=None)` | listens for `seconds` seconds (0 until interrupted), calls `on_bytes` with each chunk as it arrives, gives the program the bytes of `send` first, and returns everything read |
 | `decode_line(line)` | decodes one output line of the script into bytes, or `None` for a line that carries no data |
 
 ## 2. Command

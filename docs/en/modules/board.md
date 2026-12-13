@@ -4,7 +4,7 @@ Finds out which board is plugged into the host, chooses the right board for a pl
 
 ## 1. Reference
 
-The JTAG identification plan (`Plans/Multi-FPGA/03-IDENTIFICACAO-PELO-JTAG.md`) defines the algorithm, the nine ambiguity cases and the per-board lock. The known boards come from the catalog read by the `board_schema` module (`Catalog`, packages `boards/<board>/board.yaml` of Insper-RISC-V); only the `jtag` part is used here.
+The module implements the identification algorithm, the nine ambiguity cases (section 6) and the per-board lock (section 7). The known boards come from the catalog read by the `board_schema` module (`Catalog`, packages `boards/<board>/board.yaml` of Insper-RISC-V); only the `jtag` part is used here.
 
 ```yaml
 board: de0-cv
@@ -52,7 +52,7 @@ Without the file, a board with a single candidate is still identified, and the `
 
 The location options are `--boards-dir` (repeatable, the `boards/` folder of a catalog, besides `RISCV_TOOLS_BOARDS` and the catalogs of the root, of `<root>/hardware` and of `<root>/Insper-RISC-V`, each in `Platform/boards` or in `boards`), `--inventory` and `--host`.
 
-The output of `select` carries `board`, `id`, `cable`, `device` (the `@N: name (0xIDCODE)` identity of the FPGA on the chain, in the format of `quartus.jtag_device`), `idcode`, `port`, `lock_file`, `warnings` and `free`. The exit code is 2 for a selection error, with the case number, and 3 when every board is busy.
+The output of `select` carries `board`, `id`, `cable`, `device` (the `@N: name (0xIDCODE)` identity of the FPGA on the chain, in the format of `quartus.jtag_device`), `idcode`, `port`, `lock_file`, `warnings` and `free`. The exit code is 2 for a selection error, with the case number, and 3 when every board is busy. `board lock` exits with the code of the command it ran, and `board doctor` exits with 1 when a check fails.
 
 ## 5. Selection precedence
 
