@@ -8,7 +8,7 @@ Before the first test, `run` compiles the project with its image and programs th
 
 For each test in a manifest: reload its ROM image over JTAG (see [`rom_writer`](rom_writer.md)), write `fromhost` to restart (see [`htif`](htif.md)), wait for `tohost`, and for `memory`-kind tests, dump and validate RAM (see [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
 
-The CLI runs the entire manifest by default. `--only` selects named tests and
+The CLI runs the entire manifest by default, except the programs of `orchestrator.interactive`, which only run when an `--only` is given and names them. `--only` selects named tests and
 `--exclude` omits named tests; both options are repeatable and accept
 comma-separated names. Exclusions are applied after selections, and an unknown
 name or an empty final selection is an error. This safely routes tests that
@@ -39,8 +39,10 @@ By default the suite stops and the command exits with status 2, leaving `<build_
 
 | Key | Meaning |
 | :--- | :--- |
-| `quartus.program_wait_seconds` | How long to wait after a full reconfigure (fallback path only) before reading `tohost` (default `15`). |
+| `quartus.program_wait_seconds` | How long to wait after a reprogram made by the recovery (tiers 2 and 3) before the test goes on (default `15`). |
 | `quartus.default_timeout_s` | Default per-test timeout if a test doesn't set its own `RV32_TIMEOUT_S` header (default `15`; see [`compiler`](compiler.md)). |
+| `orchestrator.interactive` | Names of the programs that wait for a host to talk to them, such as a monitor. A suite without `--only` leaves them out. |
+| `orchestrator.board_display` | `true` shows the number of the running program on the display and keeps the first red LED lit after a failure (see [`display`](display.md)). |
 
 ## 4. Prerequisites
 

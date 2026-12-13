@@ -1,13 +1,13 @@
 # `display`
 
-Lê e escreve o registrador do display de sete segmentos da plataforma pelo JTAG virtual: os seis dígitos são um registrador de 24 bits que o programa ou o hospedeiro escreve (o bloco `seg_display` está no repositório [Peripherals](https://github.com/insper-riscv/Peripherals)). O módulo também guarda a bandeira de falha da sessão, que mantém o primeiro LED vermelho aceso, e é com ele que o `run` e o `certify-board` mostram o programa em execução.
+Lê e escreve o registrador do display de sete segmentos da plataforma pelo JTAG virtual: os dígitos são um registrador de quatro bits cada (`quartus.display_digits`, 6 por padrão, ou seja, 24 bits) que o programa ou o hospedeiro escreve (o bloco `seg_display` está no repositório [Peripherals](https://github.com/insper-riscv/Peripherals)). O módulo também guarda a bandeira de falha da sessão, que mantém o primeiro LED vermelho aceso, e é com ele que o `run` e o `certify-board` mostram o programa em execução.
 
 ## 1. Funções
 
 | Função | Faz |
 | :--- | :--- |
-| `read_display(link)` | lê o valor de 24 bits do registrador |
-| `write_display(link, value)` | escreve um valor de até 24 bits e devolve o que a placa confirma |
+| `read_display(link)` | lê o valor do registrador |
+| `write_display(link, value)` | escreve um valor que caiba no registrador e devolve o que a placa confirma |
 | `write_fail(link, failed)` | acende ou apaga a bandeira de falha (o primeiro LED vermelho) |
 | `check_display(link, count)` | escreve `count` valores pseudoaleatórios e lê cada um de volta, para provar o caminho do JTAG até o registrador |
 | `encode_test(number)` | valor do registrador enquanto roda o programa de número `number` (de 1 a 999999), com os seis dígitos em decimal |

@@ -18,6 +18,7 @@ The reset button of the board restarts only the core, so the content of the FLAS
 | :--- | :--- |
 | Empty content | `the image is empty` |
 | Address or header that is not a word | `the address and the header must be words` |
+| Header larger than the content | `the header is larger than the image` |
 | Range outside the `FLASH` region | `is outside the FLASH` |
 | Bitstream without `HOLD` and CRC | `no hold and CRC` |
 | CRC of the board different from the content | `CRC-32 of the board` |

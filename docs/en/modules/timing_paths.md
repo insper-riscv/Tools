@@ -22,7 +22,7 @@ The project is the one of `quartus.project_dir` and `quartus.project_name` in th
 
 ## 3. Prerequisites
 
-- Quartus Prime Lite on `PATH` (`quartus_sta`) and the database of a full compilation of the project, for example the one from `de0-cv_synth.tcl`.
+- Quartus Prime Lite on `PATH` (`quartus_sta`) and the database of a full compilation of the project, for example the one from `riscv-tools program --compile-only`.
 
 ## 4. Tests
 

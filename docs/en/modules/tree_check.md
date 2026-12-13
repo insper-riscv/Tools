@@ -8,7 +8,7 @@ Each rule looks at one aspect of the tree and applies to some kinds of repositor
 
 | Rule | What it checks | Kinds |
 | :--- | :--- | :--- |
-| `standard-files` | The files every repository of the kind has: licence, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` and `.github/workflows`; in the VHDL ones also `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` and `tests/python/`; in those with proofs, `formal/run.py` (the old `formal/run.sh` still counts, so the repositories can move one at a time) | all |
+| `standard-files` | The files every repository of the kind has: licence, `README`, `CONTRIBUTING`, `AUTHORS`, `CITATION.cff`, `.gitignore` and `.github/workflows`; in the VHDL ones also `Makefile`, `paths.yaml`, `pyproject.toml`, `uv.lock`, `src/` and, in `tests/python/`, `runner.py`, `tests.json` and `unittests/`; in those with proofs, `formal/run.py` (the old `formal/run.sh` still counts, so the repositories can move one at a time) | all |
 | `language-pairs` | `README`, `CONTRIBUTING` and `AUTHORS` exist in both languages, and every `.md` of `docs/pt-br/` has its mirror in `docs/en/` with the same path, except the `.en.md` twins, which a language folder does not need | all |
 | `vhdl-location` | No `.vhd` outside `src/`, `base/src/` and `tests/vhdl/` | VHDL |
 | `common-submodule` | Common-Components is mounted at `src/common` | `core`, `memory`, `peripherals` |

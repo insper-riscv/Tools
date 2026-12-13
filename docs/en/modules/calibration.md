@@ -1,6 +1,6 @@
 # `calibration`
 
-Measures the area of the profiles of a family with the compile command of the project and fits the coefficients of the `fit_estimate` estimator. The module does not synthesize by itself. With a hand-written project it runs the script the project already has (`de0-cv_synth.tcl map`); with a board project (`project.board` in the profile list) it writes the project with `board generate` and runs the single `compile.tcl` of `program`, only up to the synthesis (`quartus_map`) or, with `--stop-after fit`, also up to the fitter.
+Measures the area of the profiles of a family with the compile command of the project and fits the coefficients of the `fit_estimate` estimator. The module does not synthesize by itself. With a hand-written project it runs the script that the profile list names in `project.synth`; with a board project (`project.board` in the profile list) it writes the project with `board generate` and runs the single `compile.tcl` of `program`, only up to the synthesis (`quartus_map`) or, with `--stop-after fit`, also up to the fitter.
 
 ## 1. Measuring a profile
 
@@ -18,7 +18,7 @@ A profile whose record already holds the same hash, seed and generics is skipped
 
 ## 2. Raw record
 
-One file per profile, in `boards/calibration/raw/<family>/<id>.yaml`.
+One file per profile, in `Platform/boards/calibration/raw/<family>/<id>.yaml`.
 
 | Field | Contents |
 | :--- | :--- |
@@ -57,17 +57,19 @@ The table of a family is the fit of one device and one top. `calibrate verify` c
 | `verify_table(plan, table, records, anchor)` | compares the table with the records of another device |
 | `fit_ratio_check(plan, records)` | fit over synthesis ratio measured on the records with `fit_result` |
 
-The data of the plan have groups. The `ProfileDef` keeps `id`, `group`, `profile`, `extras` and `generics`, and the groups `caches` (`CacheSizes`, with `icache_kbit` and `dcache_kbit`) and `role` (`Role`, with `holdout` and `outside`). The `ProfileList` keeps `family`, `unit`, `seed` and `profiles`, and the groups `project` (`ProjectFiles`, with `platform`, `synth`, `qsf`, `board` and `targets`) and `model` (`ModelTerms`, with `bits_per_block`, `reference_kbit`, `fixed` and `known_fit`). The `Settings` keep the four paths and the groups `tools` (`Tools`, with `riscv_tools` and `quartus_sh`) and `run` (`RunOptions`, with `keep`, `log` and `stop_after`). The earlier names stay as read-only properties of the `ProfileDef` and the `ProfileList`.
+The data of the plan have groups. The `ProfileDef` keeps `id`, `group`, `profile`, `extras` and `generics`, and the groups `caches` (`CacheSizes`, with `icache_kbit` and `dcache_kbit`) and `role` (`Role`, with `holdout` and `outside`). The `ProfileList` keeps `family`, `unit`, `seed` and `profiles`, and the groups `project` (`ProjectFiles`, with `platform`, `synth`, `qsf`, `board` and `targets`) and `model` (`ModelTerms`, with `bits_per_block`, `reference_kbit`, `fixed` and `known_fit`). The `Settings` keep the four paths and the groups `tools` (`Tools`, with `riscv_tools` and `quartus_sh`) and `run` (`RunOptions`, with `keep`, `log` and `stop_after`).
 
 ## 6. Command
 
 ```bash
-riscv-tools --root <Insper-RISC-V> calibrate run --profiles boards/calibration/profiles/cyclone-v.yaml --raw boards/calibration/raw/cyclone-v [--only id1,id2] [--stop-after map|fit] [--riscv-tools "<command>"] [--work-dir FOLDER] [--lock FILE] [--keep] [--quartus-sh PROG]
-riscv-tools --root <Insper-RISC-V> calibrate fit --profiles boards/calibration/profiles/cyclone-v.yaml --raw boards/calibration/raw/cyclone-v --table boards/calibration/cyclone-v.yaml
-riscv-tools --root <Insper-RISC-V> calibrate verify --profiles boards/calibration/profiles/verify-de0-nano.yaml --raw boards/calibration/raw/verify-de0-nano --table boards/calibration/cyclone-iv-e.yaml --output boards/calibration/verification/de0-nano.yaml [--anchor p1_rv32i]
+riscv-tools --root <Insper-RISC-V> calibrate run --profiles Platform/boards/calibration/profiles/cyclone-v.yaml --raw Platform/boards/calibration/raw/cyclone-v [--only id1,id2] [--stop-after map|fit] [--riscv-tools "<command>"] [--work-dir FOLDER] [--lock FILE] [--keep] [--quartus-sh PROG]
+riscv-tools --root <Insper-RISC-V> calibrate fit --profiles Platform/boards/calibration/profiles/cyclone-v.yaml --raw Platform/boards/calibration/raw/cyclone-v --table Platform/boards/calibration/cyclone-v.yaml
+riscv-tools --root <Insper-RISC-V> calibrate verify --profiles Platform/boards/calibration/profiles/verify-de0-nano.yaml --raw Platform/boards/calibration/raw/verify-de0-nano --table Platform/boards/calibration/cyclone-iv-e.yaml --output Platform/boards/calibration/verification/de0-nano.yaml [--anchor p1_rv32i]
 ```
 
 `calibrate fit` requires `--table`, and `verify` requires `--table` and `--output`. `--quartus-sh` (default `quartus_sh`) replaces the executable of the measurement.
+
+A measurement, fit or verification that fails ends with status 1.
 
 ## 7. Tests
 

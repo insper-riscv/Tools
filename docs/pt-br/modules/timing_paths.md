@@ -22,7 +22,7 @@ O projeto é o de `quartus.project_dir` e `quartus.project_name` da configuraç�
 
 ## 3. Pré-requisitos
 
-- Quartus Prime Lite no `PATH` (`quartus_sta`) e o banco de dados de uma compilação completa do projeto, por exemplo a de `de0-cv_synth.tcl`.
+- Quartus Prime Lite no `PATH` (`quartus_sta`) e o banco de dados de uma compilação completa do projeto, por exemplo a de `riscv-tools program --compile-only`.
 
 ## 4. Testes
 

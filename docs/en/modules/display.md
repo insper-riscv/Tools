@@ -1,13 +1,13 @@
 # `display`
 
-Reads and writes the seven-segment display register of the platform through the Virtual JTAG: the six digits are a 24-bit register that the program or the host writes (the `seg_display` block is in the [Peripherals](https://github.com/insper-riscv/Peripherals) repository). The module also holds the failure flag of the session, which keeps the first red LED lit, and it is how `run` and `certify-board` show the running program.
+Reads and writes the seven-segment display register of the platform through the Virtual JTAG: the digits are a register of four bits each (`quartus.display_digits`, 6 by default, that is, 24 bits) that the program or the host writes (the `seg_display` block is in the [Peripherals](https://github.com/insper-riscv/Peripherals) repository). The module also holds the failure flag of the session, which keeps the first red LED lit, and it is how `run` and `certify-board` show the running program.
 
 ## 1. Functions
 
 | Function | Does |
 | :--- | :--- |
-| `read_display(link)` | reads the 24-bit value of the register |
-| `write_display(link, value)` | writes a value of up to 24 bits and returns what the board confirms |
+| `read_display(link)` | reads the value of the register |
+| `write_display(link, value)` | writes a value that fits the register and returns what the board confirms |
 | `write_fail(link, failed)` | turns the failure flag (the first red LED) on or off |
 | `check_display(link, count)` | writes `count` pseudo-random values and reads each back, to prove the path from the JTAG to the register |
 | `encode_test(number)` | register value while program number `number` (1 to 999999) runs, with the six digits in decimal |

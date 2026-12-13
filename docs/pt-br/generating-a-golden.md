@@ -27,8 +27,10 @@ Isso nunca toca o hardware real: é uma simulação de software completa, útil 
 
 ## 3. Gerando um golden JSON
 
+Um teste `memory` em assembly só compila com um `golden.json` na pasta dele. Num teste novo, crie antes o arquivo com `{}`, e o `generate-golden` o sobrescreve.
+
 ```bash
-uv run riscv-tools --config <project>/config.yaml compile --emit mif   # produz o .elf
+uv run riscv-tools --config <project>/config.yaml compile --emit mif --only my_test   # produz o .elf
 
 uv run riscv-tools --config <project>/config.yaml generate-golden \
     build/real/my_test.elf \

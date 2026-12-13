@@ -6,7 +6,7 @@ O `riscv-tools` é um pacote Python que compila, simula, executa e certifica pro
 
 Os resultados são conferidos contra referências (goldens), geradas pelo Spike ou versionadas no repositório do projeto.
 
-O pacote tem um módulo por responsabilidade, cada um com o seu `__config__.py` de valores padrão. O `config.yaml` do projeto consumidor sobrescreve esses padrões, e a referência completa está em [docs/pt-br/configuration.md](docs/pt-br/configuration.md).
+O pacote tem um módulo por responsabilidade, e os que têm valores padrão os guardam no seu `__config__.py`. O `config.yaml` do projeto consumidor sobrescreve esses padrões, e a referência completa está em [docs/pt-br/configuration.md](docs/pt-br/configuration.md).
 
 Ele foi projetado para rodar em uma workstation com todas as ferramentas instaladas, ou dentro das imagens Docker de CI do repositório [Infra](https://github.com/insper-riscv/Infra).
 
@@ -59,7 +59,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `sources`            | Emite a lista ordenada dos arquivos de um alvo, lida dos manifestos `provides` dos repositórios | [docs/pt-br/modules/sources.md](docs/pt-br/modules/sources.md) |
 | `asic`               | Escreve o topo, o `.sdc` e a lista de macros do alvo ASIC e confere a netlist do Yosys | [docs/pt-br/modules/asic.md](docs/pt-br/modules/asic.md) |
 | `ipxact` | Gera e confere as descrições IP-XACT (IEEE 1685-2022) dos blocos VHDL: extrai portas e generics com o GHDL, escreve o `ipxact:component` e valida contra o esquema da Accellera e as regras semânticas do padrão | [docs/pt-br/modules/ipxact.md](docs/pt-br/modules/ipxact.md) |
-| `vhdl_style`         | Roda o VSG com a configuração e as seis regras locais do projeto (cabeçalho, bibliotecas, sem `component`, `port map` por nome, docstring por declaração e, só com `--full`, o prefixo `p_` dos processos) e traz os subcomandos `vsg-config`, `vsg-rules` e `vhdl-files`; deixa de fora `vendor/`, os submódulos e o que o `paths.yaml` exclui | [docs/pt-br/modules/vhdl_style.md](docs/pt-br/modules/vhdl_style.md) |
+| `vhdl_style`         | Roda o VSG com a configuração e as cinco regras locais do projeto (cabeçalho, bibliotecas, sem `component`, `port map` por nome e docstring por declaração) e traz os subcomandos `vsg-config`, `vsg-rules` e `vhdl-files`; deixa de fora `vendor/`, os submódulos e o que o `paths.yaml` exclui | [docs/pt-br/modules/vhdl_style.md](docs/pt-br/modules/vhdl_style.md) |
 | `board_schema`       | Lê e confere o `board.yaml`, o `pins.yaml`, a família e o chip do catálogo de placas e os campos novos do `platform.yaml` | [docs/pt-br/modules/board_schema.md](docs/pt-br/modules/board_schema.md) |
 | `board_check`        | Confere o que a plataforma exige contra o que as placas oferecem (regras V1 a V29) | [docs/pt-br/modules/board_check.md](docs/pt-br/modules/board_check.md) |
 | `platform_sync`      | Escreve o `config.yaml` de uma plataforma para o projeto que a consome, com a pasta do submódulo na frente de cada caminho dela | [docs/pt-br/modules/platform_sync.md](docs/pt-br/modules/platform_sync.md) |

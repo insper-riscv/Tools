@@ -18,7 +18,7 @@ Three optional `//` comments at the top of `src.c` configure how [`compiler`](mo
 
 | Header | Meaning |
 | :--- | :--- |
-| `RV32_EXT: M` | Extensions added to the implicit `rv32i` base, comma-separated, in any order (`M,A` and `A,M` become `rv32ima`). `Z*` ones are appended with `_` (`M,Zicsr` becomes `rv32im_zicsr`). |
+| `RV32_EXT: M` | Extensions added to the implicit base (`rv32i`, or `rv32e` for an RV32E profile), comma-separated, in any order (`M,A` and `A,M` become `rv32ima`). `Z*` ones are appended with `_` (`M,Zicsr` becomes `rv32im_zicsr`). |
 | `RV32_TEST_KIND: unit` | Default if omitted. Checked via `tohost` (PASS or FAIL) only. Builds for both real hardware and sim. See [`unit` vs `memory` tests](#4-unit-vs-memory-tests) below. |
 | `RV32_TEST_KIND: memory` | A `unit` test, expanded: also gets a `results` global checked against golden.json after `tohost` reads PASS. See [`unit` vs `memory` tests](#4-unit-vs-memory-tests) below. |
 | `RV32_TIMEOUT_S: 5` | In `run` and `spike-run`: how long to wait for this test's `tohost` (in `run`, before recovery). Defaults to `quartus.default_timeout_s` in `run` and `emulator.timeout_s` in `spike-run`. Keep simple unit tests low; give slower/memory tests more. |
@@ -57,7 +57,7 @@ int main(void) {
 uv run riscv-tools --config <project>/config.yaml generate-header
 ```
 
-Writes to `<paths.include_dir>/rv32_test.h` by default (`--out` to override). `rv32_wait_restart` itself still comes from your project's own `crt0.S`: this package only owns the `tohost` side.
+Writes to `<paths.include_dir>/rv32_test.h` by default (`--out` to override). `rv32_wait_restart` itself comes from your project's boot code (the `crt0.S`, or the address the `toolchain.specs` file fixes): this package only owns the `tohost` side.
 
 Avoid `(volatile unsigned int *)0x0`: GCC treats a literal null pointer as undefined behavior and may optimize the whole access away regardless of `volatile`. Pick a nonzero address for anything at the start of RAM/ROM.
 
@@ -86,7 +86,7 @@ Avoid `(volatile unsigned int *)0x0`: GCC treats a literal null pointer as undef
   }
   ```
 
-  At compile time (both `--emit mif` and `--emit hex`), the golden is generated automatically: it resolves `results`' address/size from the compiled ELF's symbol table (`nm -S`, same mechanism as `generate-golden --symbol`), runs the ELF under Spike (see [golden_generator](modules/golden_generator.md)), and writes a fresh `<build_dir>/<name>.golden.json`, never a file you write or commit. Correctness is validated as "this project's CPU produces the same memory contents Spike does for the same program," not against a value someone worked out by hand once that can silently go stale after an edit. Requires Spike on `PATH` (see [generating-a-golden.md](generating-a-golden.md) for the mechanics if you want to run Spike by hand instead, e.g. to debug a mismatch).
+  At compile time (both `--emit mif` and `--emit hex`), the golden is generated automatically: it resolves `results`' address/size from the compiled ELF's symbol table (`nm -S`, same mechanism as `generate-golden --symbol`), runs the ELF under Spike (see [golden_generator](modules/golden_generator.md)), and writes a fresh `<name>.golden.json` under `<build_dir>/real/` or `<build_dir>/sim/`, never a file you write or commit. Correctness is validated as "this project's CPU produces the same memory contents Spike does for the same program," not against a value someone worked out by hand once that can silently go stale after an edit. Requires Spike on `PATH` (see [generating-a-golden.md](generating-a-golden.md) for the mechanics if you want to run Spike by hand instead, e.g. to debug a mismatch).
 
   `results` can hold whatever the test wants checked (plain values, a small struct, an array); the only requirement is that it's a real, sized global (`volatile`, so the compiler can't optimize the writes away), not a raw pointer to a hardcoded address.
 

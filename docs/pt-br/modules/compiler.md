@@ -8,7 +8,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 
 | Cabeçalho | Significado |
 | :--- | :--- |
-| `// RV32_EXT: M` | Compilado com `-march=rv32im` (as extensões se somam à base `rv32i` implícita, separadas por vírgula, em qualquer ordem). As letras seguem `isa.canonical_order`; as extensões `Z*` vêm depois, em ordem alfabética, cada uma com `_` (`M,Zicsr` vira `rv32im_zicsr`). Sem o cabeçalho vale `rv32i`. |
+| `// RV32_EXT: M` | Compilado com `-march=rv32im` (as extensões se somam à base implícita, `rv32i` ou `rv32e` conforme `isa.base`, separadas por vírgula, em qualquer ordem). As letras seguem `isa.canonical_order`; as extensões `Z*` vêm depois, em ordem alfabética, cada uma com `_` (`M,Zicsr` vira `rv32im_zicsr`). Sem o cabeçalho vale `rv32i`. |
 | `// RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (veja [`htif`](htif.md)). |
 | `// RV32_TEST_KIND: memory` | Também faz o dump da RAM e a compara com um golden JSON (veja [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | Quanto o [`orchestrator`](orchestrator.md) espera o `tohost` deste teste antes de recorrer a uma reprogramação completa. O padrão é o `default_timeout_s` do `orchestrator`. |
@@ -109,7 +109,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 | `toolchain.specs` | Caminho opcional do arquivo de especificação da plataforma; com ele, `paths.crt0` e `paths.linker_script` não são necessários (veja Arquivo de especificação da plataforma). |
 | `paths.sources` | Lista opcional de arquivos-fonte compilados em todo teste (o `_exit` da plataforma, por exemplo). |
 | `paths.include_dirs` | Lista opcional de pastas (relativas à raiz do projeto), cada uma um `-I` depois de `paths.include_dir`. |
-| `isa.base` | Letra da ISA base, sempre `i`, nunca escrita no cabeçalho do próprio teste. |
+| `isa.base` | Letra da ISA base, `i` por padrão e `e` num perfil RV32E (o [`memory_map`](memory_map.md) a preenche), nunca escrita no cabeçalho do próprio teste. A base `e` compila com `-mabi=ilp32e`. |
 | `isa.canonical_order` | Ordem fixa de letras em que as extensões são ordenadas antes de serem acrescentadas à string da ISA base, de modo que `RV32_EXT: A,M` e `RV32_EXT: M,A` normalizam para o mesmo valor de `-march=`. |
 | `paths.include_dir`, `paths.build_dir`, `paths.c_dir`, `paths.asm_dir` | Caminhos do repositório consumidor, sem padrão e obrigatórios. |
 | `paths.crt0`, `paths.linker_script` | Startup e linker script do projeto; ficam sem definir com `toolchain.specs`. |
@@ -166,7 +166,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 
 ## 10. Uso
 
-Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#uso) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
+Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#3-uso) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
 
 | Opção do `compile` | Efeito |
 | :--- | :--- |

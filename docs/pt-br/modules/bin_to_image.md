@@ -26,7 +26,7 @@ Não há teste dedicado. Ele é exercitado pelo `compile`:
 
 ## 4. Uso
 
-Não é um subcomando próprio da CLI: é chamado internamente por `compile --emit mif` e `compile --emit hex` (veja o [README](../../../README.md#uso) principal) logo depois de o [`compiler`](compiler.md) produzir o `.bin`.
+Não é um subcomando próprio da CLI: é chamado internamente por `compile --emit mif` e `compile --emit hex` (veja o [README](../../../README.md#3-uso) principal) logo depois de o [`compiler`](compiler.md) produzir o `.bin`.
 
 ---
 

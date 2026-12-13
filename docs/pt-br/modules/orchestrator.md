@@ -8,7 +8,7 @@ Antes do primeiro teste o `run` compila o projeto com a imagem dele e programa a
 
 Para cada teste de um manifest: recarrega a imagem de ROM dele por JTAG (veja [`rom_writer`](rom_writer.md)), escreve o `fromhost` para reiniciar (veja [`htif`](htif.md)), espera o `tohost` e, nos testes do tipo `memory`, faz o dump da RAM e a valida (veja [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
 
-A CLI roda o manifest inteiro por padrão. `--only` seleciona testes pelo nome e
+A CLI roda o manifest inteiro por padrão, menos os programas de `orchestrator.interactive`, que só rodam quando um `--only` é dado e os nomeia. `--only` seleciona testes pelo nome e
 `--exclude` omite testes pelo nome; as duas opções podem ser repetidas e aceitam
 nomes separados por vírgulas. As exclusões são aplicadas depois das seleções, e
 um nome desconhecido ou uma seleção final vazia é erro. Assim, testes que
@@ -39,8 +39,10 @@ Por padrão a suíte para e o comando sai com status 2, deixando `<build_dir>/re
 
 | Chave | Significado |
 | :--- | :--- |
-| `quartus.program_wait_seconds` | Quanto esperar após uma reconfiguração completa (só no caminho de fallback) antes de ler o `tohost` (padrão `15`). |
+| `quartus.program_wait_seconds` | Quanto esperar após uma reprogramação feita pela recuperação (níveis 2 e 3) antes de continuar o teste (padrão `15`). |
 | `quartus.default_timeout_s` | Timeout padrão por teste se o teste não define o próprio cabeçalho `RV32_TIMEOUT_S` (padrão `15`; veja [`compiler`](compiler.md)). |
+| `orchestrator.interactive` | Nomes dos programas que esperam um host conversar com eles, como um monitor. A suíte sem `--only` os deixa de fora. |
+| `orchestrator.board_display` | `true` mostra no display o número do programa em execução e mantém o primeiro LED vermelho aceso após uma falha (ver [`display`](display.md)). |
 
 ## 4. Pré-requisitos
 

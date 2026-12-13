@@ -20,7 +20,7 @@ Convenção idêntica à dos testes em C (`RV32_EXT`, `RV32_TEST_KIND`, `RV32_TI
 
 ## 3. Ponto de entrada
 
-O `crt0.S` (no projeto consumidor) chama um símbolo chamado `main` depois de preparar `.data`/`.bss`, então o seu arquivo `.S` precisa definir exatamente esse símbolo:
+O código de startup (o `crt0.S` do projeto consumidor, ou o `crt0-hosted` da toolchain com `toolchain.specs`) chama um símbolo chamado `main` depois de preparar `.data`/`.bss`, então o seu arquivo `.S` precisa definir exatamente esse símbolo:
 
 ```asm
     .section .text
@@ -57,7 +57,7 @@ Terminar num loop de spin próprio `1: j 1b` em vez de `j rv32_wait_restart` faz
 
 ## 5. Exemplo completo
 
-Veja [asm/section6-loadstore/src.S no insper-riscv/Testes](https://github.com/insper-riscv/Testes/blob/main/asm/section6-loadstore/src.S) para um exemplo completo (carrega um registrador base, faz um ciclo LUI+SW+LW, e então sinaliza PASS como acima).
+Veja [asm/section6-loadstore/src.S no insper-riscv/Tests](https://github.com/insper-riscv/Tests/blob/main/asm/section6-loadstore/src.S) para um exemplo completo (carrega um registrador base, faz um ciclo LUI+SW+LW, e então sinaliza PASS como acima).
 
 ## 6. Compilando, inspecionando, rodando
 

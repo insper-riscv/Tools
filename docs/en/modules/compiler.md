@@ -8,7 +8,7 @@ A test's own source file declares its build/run requirements in comments at the 
 
 | Header | Meaning |
 | :--- | :--- |
-| `// RV32_EXT: M` | Compiled with `-march=rv32im` (extensions add onto the implicit `rv32i` base, comma-separated, in any order). Letters follow `isa.canonical_order`; `Z*` extensions come after them, alphabetically, each with `_` (`M,Zicsr` becomes `rv32im_zicsr`). Without the header it is `rv32i`. |
+| `// RV32_EXT: M` | Compiled with `-march=rv32im` (extensions add onto the implicit base, `rv32i` or `rv32e` as `isa.base` says, comma-separated, in any order). Letters follow `isa.canonical_order`; `Z*` extensions come after them, alphabetically, each with `_` (`M,Zicsr` becomes `rv32im_zicsr`). Without the header it is `rv32i`. |
 | `// RV32_TEST_KIND: unit` | Default if omitted. Checked through `tohost` only (see [`htif`](htif.md)). |
 | `// RV32_TEST_KIND: memory` | Also dumps RAM and compares it against a golden JSON (see [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | How long [`orchestrator`](orchestrator.md) waits for this test's `tohost` before falling back to a full reprogram. Defaults to `orchestrator`'s `default_timeout_s`. |
@@ -106,7 +106,7 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 | `toolchain.gxx` | `g++` binary name/path; by default the `gcc` one with `g++` in its place. |
 | `toolchain.cxx_options` | List of flags for C++ sources only (empty by default). |
 | `toolchain.cflags` | List of flags and `-D` for the C and assembly sources of every test (empty by default); it applies to the test and to `paths.sources`, and the C sources of a C++ test leave out the flags only C++ takes. It does not apply to the boot memory, `c-to-asm` or the NOR programmer. |
-| `isa.base` | Base ISA letter, always `i`, never written in a test's own header. |
+| `isa.base` | Base ISA letter, `i` by default and `e` for an RV32E profile ([`memory_map`](memory_map.md) fills it in), never written in a test's own header. The `e` base compiles with `-mabi=ilp32e`. |
 | `isa.canonical_order` | Fixed letter order extension letters get sorted into before being appended to the base ISA string, so `RV32_EXT: A,M` and `RV32_EXT: M,A` both normalize to the same `-march=` value. |
 | `toolchain.specs` | Optional path of the platform's GCC specs file; with it, `paths.crt0` and `paths.linker_script` are not needed (see Platform specs file). |
 | `paths.sources` | Optional list of source files compiled into every test (the platform's `_exit`, for instance). |
@@ -166,7 +166,7 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 
 ## 10. Usage
 
-Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#usage)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), [`c_to_asm`](c_to_asm.md) (for `.S` inspection), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden).
+Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#3-usage)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), [`c_to_asm`](c_to_asm.md) (for `.S` inspection), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden).
 
 | `compile` option | Effect |
 | :--- | :--- |

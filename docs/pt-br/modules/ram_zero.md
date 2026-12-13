@@ -1,6 +1,12 @@
 # `ram_zero`
 
-Zera todas as palavras de uma instância de RAM por JTAG, sem reprogramar a placa. Internamente só escreve um `.mif` de profundidade completa todo em zero pelo [`mem_edit.write_full`](mem_edit.md): "zerar" é "escrever este conteúdo específico", e não uma primitiva dedicada de zeragem do lado do Quartus.
+Zera todas as palavras da RAM por JTAG, sem reprogramar a placa. O caminho depende do [alvo de RAM](ram_target.md).
+
+| Alvo | Como zera |
+| :--- | :--- |
+| Instância de memória da FPGA | escreve um `.mif` de profundidade completa em zero pelo [`mem_edit.write_full`](mem_edit.md) |
+| SDRAM | a própria placa preenche o intervalo com zeros pela [`sdram_debug.fill`](sdram_debug.md) |
+| Várias memórias (`memory.ram_segments`) | zera cada uma pelo caminho dela; uma memória em lógica não é alcançada e gera um aviso |
 
 ## 1. Configuração
 
@@ -9,6 +15,7 @@ Zera todas as palavras de uma instância de RAM por JTAG, sem reprogramar a plac
 | `quartus.ram_mem_name` | Nome (`INSTANCE_NAME` do IP, por exemplo `RAM`) da instância da RAM; vale mais que `quartus.ram_mem_instance`. |
 | `quartus.ram_mem_instance` | Índice de instância que o In-System Memory Content Editor do Quartus atribui ao tap de debug da RAM. `1` é o caso comum (RAM instanciada logo depois da ROM). |
 | `memory.ram_words` | Profundidade da RAM em palavras, específica do projeto. |
+| `quartus.ram_backend` | `ismce` (padrão) ou `sdram_debug`, o alvo de RAM. |
 
 ## 2. Pré-requisitos
 

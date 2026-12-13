@@ -20,7 +20,7 @@ Identical convention to C tests (`RV32_EXT`, `RV32_TEST_KIND`, `RV32_TIMEOUT_S`)
 
 ## 3. Entry point
 
-`crt0.S` (in the consuming project) calls a symbol named `main` after `.data`/`.bss` setup, so your `.S` file must define exactly that:
+The startup code (the consuming project's `crt0.S`, or the toolchain's `crt0-hosted` with `toolchain.specs`) calls a symbol named `main` after `.data`/`.bss` setup, so your `.S` file must define exactly that:
 
 ```asm
     .section .text
@@ -57,7 +57,7 @@ Ending in your own `1: j 1b` spin loop instead of `j rv32_wait_restart` will mak
 
 ## 5. Full example
 
-See [asm/section6-loadstore/src.S in insper-riscv/Testes](https://github.com/insper-riscv/Testes/blob/main/asm/section6-loadstore/src.S) for a complete worked example (loads a base register, does a LUI+SW+LW round trip, then signals PASS as above).
+See [asm/section6-loadstore/src.S in insper-riscv/Tests](https://github.com/insper-riscv/Tests/blob/main/asm/section6-loadstore/src.S) for a complete worked example (loads a base register, does a LUI+SW+LW round trip, then signals PASS as above).
 
 ## 6. Building, inspecting, running
 

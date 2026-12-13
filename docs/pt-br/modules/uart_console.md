@@ -2,13 +2,13 @@
 
 Mostra o que um programa imprime enquanto roda, pela UART JTAG da plataforma: uma UART cuja outra ponta é uma instância de JTAG virtual (os registradores e o protocolo de varredura estão em [`docs/pt-br/UART/jtag_uart.md`](https://github.com/insper-riscv/Peripherals/blob/main/docs/pt-br/UART/jtag_uart.md) do Peripherals). É a visão ao vivo ao lado do [`sdram_debug`](sdram_debug.md), que lê o buffer de stdout depois do fato: a UART mostra a saída de um programa que ainda roda, ou que travou, e dá entrada a ele.
 
-O console varre a UART em sequência; cada varredura traz até quatro bytes. A UART é a segunda instância de JTAG virtual do projeto; a porta de debug da SDRAM é a primeira.
+O console varre a UART em sequência; cada varredura traz até quatro bytes. A UART é a instância de JTAG virtual de índice 1; a do display é a 2, e a porta de debug da SDRAM é a 3 no topo gerado.
 
 ## 1. Funções
 
 | Função | Faz |
 | :--- | :--- |
-| `read_console(link, on_bytes, seconds, send)` | escuta por `seconds` segundos (0 até ser interrompido), chama `on_bytes` com cada trecho assim que chega, entrega ao programa antes os bytes de `send`, e devolve tudo o que leu |
+| `read_console(link, on_bytes, seconds, send, typed=None)` | escuta por `seconds` segundos (0 até ser interrompido), chama `on_bytes` com cada trecho assim que chega, entrega ao programa antes os bytes de `send`, e devolve tudo o que leu |
 | `decode_line(line)` | decodifica uma linha de saída do script em bytes, ou `None` para uma linha sem dados |
 
 ## 2. Comando

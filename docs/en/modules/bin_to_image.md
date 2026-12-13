@@ -26,7 +26,7 @@ No dedicated test. It is exercised through `compile`:
 
 ## 4. Usage
 
-Not its own CLI subcommand: called internally by `compile --emit mif` and `compile --emit hex` (see the top-level [README](../../../README.en.md#usage)) right after [`compiler`](compiler.md) produces the `.bin`.
+Not its own CLI subcommand: called internally by `compile --emit mif` and `compile --emit hex` (see the top-level [README](../../../README.en.md#3-usage)) right after [`compiler`](compiler.md) produces the `.bin`.
 
 ---
 
