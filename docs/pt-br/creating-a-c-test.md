@@ -18,7 +18,7 @@ Três comentários `//` opcionais no topo do `src.c` configuram como o [`compile
 
 | Cabeçalho | Significado |
 | :--- | :--- |
-| `RV32_EXT: M` | Extensões acrescentadas à base `rv32i` implícita, separadas por vírgula, em qualquer ordem (`M,A` e `A,M` viram `rv32ima`). As `Z*` entram com `_` (`M,Zicsr` vira `rv32im_zicsr`). |
+| `RV32_EXT: M` | Extensões acrescentadas à base implícita (`rv32i`, ou `rv32e` num perfil RV32E), separadas por vírgula, em qualquer ordem (`M,A` e `A,M` viram `rv32ima`). As `Z*` entram com `_` (`M,Zicsr` vira `rv32im_zicsr`). |
 | `RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (PASS ou FAIL). Compila para hardware real e para sim. Veja [testes `unit` versus `memory`](#4-testes-unit-versus-memory) abaixo. |
 | `RV32_TEST_KIND: memory` | Um teste `unit` expandido: além disso, um global `results` é comparado com o golden.json depois que o `tohost` lê PASS. Veja [testes `unit` versus `memory`](#4-testes-unit-versus-memory) abaixo. |
 | `RV32_TIMEOUT_S: 5` | No `run` e no `spike-run`: quanto esperar o `tohost` deste teste (no `run`, antes da recuperação). O padrão é `quartus.default_timeout_s` no `run` e `emulator.timeout_s` no `spike-run`. Mantenha baixo para testes unit simples; dê mais tempo aos testes lentos ou de memória. |
@@ -57,7 +57,7 @@ O `rv32_test.h` é gerado a partir do `memory.tohost_addr` do seu `config.yaml`:
 uv run riscv-tools --config <project>/config.yaml generate-header
 ```
 
-Escreve em `<paths.include_dir>/rv32_test.h` por padrão (`--out` para sobrescrever). A própria `rv32_wait_restart` continua vindo do `crt0.S` do seu projeto: este pacote só cuida do lado do `tohost`.
+Escreve em `<paths.include_dir>/rv32_test.h` por padrão (`--out` para sobrescrever). A própria `rv32_wait_restart` vem do código de boot do seu projeto (o `crt0.S`, ou o endereço que o arquivo de `toolchain.specs` fixa): este pacote só cuida do lado do `tohost`.
 
 Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como comportamento indefinido e pode otimizar o acesso inteiro para fora, independentemente do `volatile`. Escolha um endereço diferente de zero para qualquer coisa no começo da RAM/ROM.
 
@@ -86,7 +86,7 @@ Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como 
   }
   ```
 
-  Na compilação (tanto `--emit mif` quanto `--emit hex`), o golden é gerado automaticamente: o endereço e o tamanho de `results` são resolvidos pela tabela de símbolos do ELF compilado (`nm -S`, o mesmo mecanismo do `generate-golden --symbol`), o ELF roda no Spike (veja [golden_generator](modules/golden_generator.md)), e um `<build_dir>/<name>.golden.json` novo é escrito, nunca um arquivo que você escreve ou versiona. A correção é validada como "a CPU deste projeto produz o mesmo conteúdo de memória que o Spike produz para o mesmo programa", e não contra um valor que alguém calculou à mão uma vez e que pode ficar defasado em silêncio depois de uma edição. Exige o Spike no `PATH` (veja [generating-a-golden.md](generating-a-golden.md) para a mecânica, se você quiser rodar o Spike à mão, por exemplo para depurar uma divergência).
+  Na compilação (tanto `--emit mif` quanto `--emit hex`), o golden é gerado automaticamente: o endereço e o tamanho de `results` são resolvidos pela tabela de símbolos do ELF compilado (`nm -S`, o mesmo mecanismo do `generate-golden --symbol`), o ELF roda no Spike (veja [golden_generator](modules/golden_generator.md)), e um `<name>.golden.json` novo é escrito em `<build_dir>/real/` ou `<build_dir>/sim/`, nunca um arquivo que você escreve ou versiona. A correção é validada como "a CPU deste projeto produz o mesmo conteúdo de memória que o Spike produz para o mesmo programa", e não contra um valor que alguém calculou à mão uma vez e que pode ficar defasado em silêncio depois de uma edição. Exige o Spike no `PATH` (veja [generating-a-golden.md](generating-a-golden.md) para a mecânica, se você quiser rodar o Spike à mão, por exemplo para depurar uma divergência).
 
   `results` pode guardar o que o teste quiser conferir (valores simples, uma struct pequena, um array); o único requisito é ser um global real e com tamanho (`volatile`, para o compilador não otimizar as escritas para fora), e não um ponteiro cru para um endereço fixo.
 

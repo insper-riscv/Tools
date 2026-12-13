@@ -70,6 +70,8 @@ jobs:
       - run: riscv-tools --config config.yaml generate-header
       - run: riscv-tools --config config.yaml compile --emit hex
       - run: riscv-tools --config config.yaml sim
+        env:
+          WAVES: "1"
 
       - name: Upload waveforms
         if: failure()
@@ -150,7 +152,7 @@ jobs:
 
 Só sob demanda: `workflow_dispatch`, não a cada push. Precisa do Spike e do GCC RISC-V, não de hardware, então roda num runner hospedado, dentro da imagem `ci-elf`.
 
-Os testes `memory` em C não precisam disto, já que o `compile` regenera o golden deles toda vez. Os goldens a regenerar são os versionados, ao lado do `src.S` de um teste em assembly (veja [creating-an-asm-test.md](creating-an-asm-test.md)). Há uma lacuna que a CLI não disfarça: o `generate-golden` precisa de `--start`/`--end` para o intervalo de bytes a capturar, e isso não fica registrado em lugar nenhum para um teste *novo*, então você ainda escolhe à mão na primeira vez. O que o CI *consegue* automatizar por completo é **re**gerar goldens já existentes (por exemplo depois de uma mudança de RTL ou de toolchain, para confirmar que os valores esperados não mudaram), lendo o intervalo de endereços do próprio golden JSON existente:
+Os testes `memory` em C não precisam disto, já que o `compile` regenera o golden deles toda vez. Os goldens a regenerar são os versionados, ao lado do `src.S` de um teste em assembly (veja [creating-an-asm-test.md](creating-an-asm-test.md)). Há uma lacuna que a CLI não disfarça: o `generate-golden` precisa de `--symbol` ou de `--start`/`--end` para o que capturar, e isso não fica registrado em lugar nenhum para um teste *novo*, então você ainda escolhe à mão na primeira vez. O que o CI *consegue* automatizar por completo é **re**gerar goldens já existentes (por exemplo depois de uma mudança de RTL ou de toolchain, para confirmar que os valores esperados não mudaram), lendo o intervalo de endereços do próprio golden JSON existente:
 
 ```yaml
 name: regenerate-goldens

@@ -23,13 +23,15 @@ accidentally turn `--only` into a full-suite run.
 | `sim.ghdl_std` | VHDL standard GHDL analyzes against (default `"08"`, VHDL-2008). |
 | `sim.parameters` | VHDL generics set on the toplevel at GHDL's run step, e.g. a sim-only ROM model that loads its image via a generic rather than an env var. Empty by default. |
 | `sim.config_pkg` | Text of the `config_pkg` of the profile, which `platform sync` writes from the platform. The runner writes it to the directory of the profile and compiles it in place of the `config_pkg.vhd` of `sim.vhdl_sources`, because the base and the extensions of the core are constants of that package and not generics of the top. Empty by default, which keeps the sources as they are. |
+| `sim.hex_format` | `words` (default) or `verilog`: the layout of the `.hex` that `compile --emit hex` writes ([compiler](compiler.md), section 6). |
+| `sim.python_path` | Folders, relative to the project root, put on the simulation's module search path besides the root itself. Empty by default. |
 | `sim.image` | `hex` (default) or `mif`: the image the simulation loads, see Simulating with the hardware memories below. |
 | `sim.ghdl_flags` | Extra GHDL arguments, applied at the analyze, elaborate and run steps. Empty by default. |
 | `sim.libraries` | VHDL libraries analyzed once before the sources, as `{library: [files]}`. Empty by default. |
 | `sim.run_files` | Files copied into each test's run directory, as `{file name: source}`. Empty by default. |
 | `sim.env` | Extra environment variables for the cocotb test module, as `{name: template}`. Empty by default. |
 
-The last four are templates: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` and `{boot_memory_mif_path}` are replaced per test (see [configuration.md](../configuration.md)).
+`sim.parameters`, `sim.run_files` and `sim.env` are templates: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` and `{boot_memory_mif_path}` are replaced per test (see [configuration.md](../configuration.md)).
 
 A switch the platform writes with one of its two names ([names](names.md)) reaches GHDL with the one the toplevel declares.
 
