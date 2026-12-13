@@ -163,19 +163,13 @@ def abi_for(march: str) -> str:
     return "ilp32e" if march.startswith("rv32e") else "ilp32"
 
 
-#: Flags that hold every C source to ISO/IEC 9899:2024 (C23): the
-#: standard mode (not gnu23) and every diagnostic as an error.
-C_STANDARD_FLAGS = [
-    "-std=c23",
-    "-Wall",
-    "-Wextra",
-    "-Wpedantic",
-    "-Werror",
-]
+#: Flags de todo fonte C: a ISO/IEC 9899:2024 (C23) com as extensões do
+#: GCC (gnu23) e todo aviso como erro.
+C_STANDARD_FLAGS = ["-std=gnu23", "-Wall", "-Wextra", "-Werror"]
 
 
 def optimize_flags(march: str, cxx: bool = False) -> list[str]:
-    """Return the gcc flags that pick the ISA, the ABI, -Os and C23.
+    """Return the gcc flags that pick the ISA, the ABI, -Os and GNU23.
 
     Parameters
     ----------

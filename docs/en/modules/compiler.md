@@ -31,7 +31,7 @@ The startup code stays the project's own `crt0.S` (`-nostartfiles` in both cases
 | Part | What changes with `cxx: true` for a `.cc` or `.cpp` test |
 | :--- | :--- |
 | Driver | The toolchain's `g++`: the `gcc` name with `g++` in its place, or `toolchain.gxx`. It adds `-lstdc++` and `-lm` itself |
-| Standard | ISO/IEC 14882:2024 (C++23), `-std=c++23 -Wall -Wextra -Wpedantic -Werror` |
+| Standard | ISO/IEC 14882:2024 (C++23), `-std=gnu++23 -Wall -Wextra -Werror` |
 | Extra flags | `toolchain.cxx_options`, a list for C++ sources only, such as `["-fno-exceptions", "-fno-rtti"]` |
 | Specs, without `toolchain.specs` | `--specs=picolibcpp.specs --crt0=hosted`, which links `crtbegin.o` and `crtend.o` and makes a returning `main` call `exit`, and the `picolibcpp.ld` linker script (`-T`, unless `paths.linker_script`) |
 | Specs, with `toolchain.specs` | The file generated with `cxx: true` (see [`memory_map`](memory_map.md)), which already carries all of it |
@@ -47,9 +47,9 @@ Before compiling, the compile checks that the toolchain has the `libstdc++.a` of
 
 Atomics are out of scope. GCC does not build `libatomic` for `riscv32-unknown-elf`, so an 8-byte `std::atomic`, and any `std::atomic` on a variant without the A extension, ends with `__atomic_*` undefined at link time.
 
-## 4. C23 standard
+## 4. C standard
 
-Every C source compiled by this package follows ISO/IEC 9899:2024 (C23). The test compile, `c_to_asm`, the boot memory and the NOR programmer pass GCC `-std=c23` (not `-std=gnu23`) and `-Wall -Wextra -Wpedantic -Werror`, so any warning stops the build. The flags live in the `C_STANDARD_FLAGS` constant, already included in `optimize_flags`. The generated `rv32_test.h` declares `rv32_wait_restart` with the standard `[[noreturn]]` attribute, not `__attribute__`.
+Every C source compiled by this package follows ISO/IEC 9899:2024 (C23). The test compile, `c_to_asm`, the boot memory and the NOR programmer pass GCC `-std=gnu23`, which is C23 plus the GCC extensions, and `-Wall -Wextra -Werror`, so any warning stops the build. The flags live in the `C_STANDARD_FLAGS` constant, already included in `optimize_flags`. The generated `rv32_test.h` declares `rv32_wait_restart` with the standard `[[noreturn]]` attribute, not `__attribute__`.
 
 ## 5. Platform specs file
 
