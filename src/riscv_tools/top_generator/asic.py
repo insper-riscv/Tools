@@ -12,10 +12,12 @@ o testbench de programas observa na simulação.
 
 from dataclasses import dataclass
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
 from riscv_tools.board_clocks import ClockPlan, ClockRole
 from riscv_tools.memory_map.flash_storage import storage_of
+from riscv_tools.rtl_names import RtlNames
 from riscv_tools.top_generator.generics import core_generics, fetch_aligned
 from riscv_tools.top_generator.internal import FETCH_PORTS, RAM_PORTS
 from riscv_tools.top_generator.spec import TopSpec, peripheral_index
@@ -54,12 +56,15 @@ class AsicTop:
         Pacote do mapa.
     pins : AsicPins
         As larguras dos papéis de E/S.
+    folder : Path or None
+        A pasta da plataforma, de onde o RTL do projeto é procurado.
     """
 
     platform: dict[str, Any]
     entity: str
     package: str
     pins: AsicPins
+    folder: Path | None = None
 
 
 def entity_name(slug: str) -> str:
@@ -386,8 +391,9 @@ def render_asic_top(top: AsicTop) -> str:
         for g in core_generics(_spec(top))
         if not g.startswith("fast_icache_select")
     ]
+    written = [*common, *_role_generics(top)]
     generics = ",\n".join(
-        f"\t\t\t{g}" for g in [*common, *_role_generics(top)]
+        f"\t\t\t{g}" for g in RtlNames(top.folder).associations("soc", written)
     )
     ports = ",\n".join(f"\t\t\t{m}" for m in _soc_ports(top))
     lines = [

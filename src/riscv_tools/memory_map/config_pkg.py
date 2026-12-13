@@ -51,8 +51,11 @@ from riscv_tools.memory_map.profile import (
     resolve,
 )
 from riscv_tools.memory_map.symbol_table import symbol_table
+from riscv_tools.rtl_names import alias_lines, declares_new_names
 
 PACKAGE = "config_pkg"
+# O lugar do template onde os nomes novos entram, depois dos atuais.
+_ALIASES_HERE = "\0"
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "config_pkg.vhd.in"
 
 _HEADER = """\
@@ -530,6 +533,8 @@ def render_config_pkg(
     config: Config,
     source: str,
     overrides: dict[str, bool | int] | None = None,
+    *,
+    aliases: bool = False,
 ) -> str:
     """Render the `config_pkg` of a platform.
 
@@ -541,6 +546,9 @@ def render_config_pkg(
         The platform file, for the header.
     overrides : dict of {str: bool or int}, optional
         The variant, named in the header.
+    aliases : bool, optional
+        Declare also the new names of the constants
+        (`riscv_tools.rtl_names`).
 
     Returns
     -------
@@ -571,7 +579,11 @@ def render_config_pkg(
         key.lower(): _address(value, bits)
         for key, value in config.memory.addresses.items()
     }
-    body = TEMPLATE.read_text(encoding="utf-8").format(**fields)
+    body = TEMPLATE.read_text(encoding="utf-8").format(
+        **fields, aliases=_ALIASES_HERE
+    )
+    block = alias_lines(body) if aliases else ""
+    body = body.replace(_ALIASES_HERE, f"\n{block}" if block else "")
     return _HEADER.format(source=source, variant=variant) + body
 
 
@@ -628,7 +640,10 @@ def render_variant(
     """
     config = build_config(platform, platform_file, overrides)
     return render_config_pkg(
-        config, source_name(platform_file, root), overrides
+        config,
+        source_name(platform_file, root),
+        overrides,
+        aliases=declares_new_names(platform_file.parent, root),
     )
 
 

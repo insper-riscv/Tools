@@ -447,8 +447,9 @@ def _soc_instance(spec: TopSpec, ext: ExternalTop) -> list[str]:
     list of str
         As linhas.
     """
+    written = [*soc_generics(spec), *ext.generics]
     generics = ",\n".join(
-        f"\t\t\t{g}" for g in [*soc_generics(spec), *ext.generics]
+        f"\t\t\t{g}" for g in spec.rtl.associations(SOC_ENTITY, written)
     )
     ports = ",\n".join(f"\t\t\t{m}" for m in [*_soc_ports(spec), *ext.ports])
     return [

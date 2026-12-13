@@ -28,11 +28,26 @@ Os dois nomes valem em tudo o que se escreve para o Tools. Dois nomes da mesma c
 | Matriz de perfis (`generics`, `generic` e `implies`) | `{name: M, generic: isa_m, base_letter: m}` |
 | Campos de um periférico no `platform.yaml` | `opt_flow_control: true` |
 
-## 3. Testes
+## 3. Arquivos gerados
+
+O que o Tools escreve precisa compilar com o RTL que está ao lado, antes e depois de ele adotar os nomes novos.
+
+| Saída | Qual nome sai |
+| :--- | :--- |
+| `config_pkg`, pacote do mapa e `boot_config.h` | O nome atual sempre, e o novo como apelido quando o `config_pkg` padrão do Common-Components do projeto já declara `ISA_M` |
+| Generics do SoC, dos periféricos externos e do topo ASIC | O nome que a entidade do projeto declara; o atual quando ela não é encontrada |
+| `sim.parameters` | O nome que o toplevel declara, qualquer que seja o escrito |
+
+Um apelido é uma constante com o valor da atual, como `constant ISA_M : boolean := HAS_M;`, ou uma macro que aponta para a atual, como `#define RV_ISA_M RV32_HAS_M`. As macros novas não dizem 32, para servirem também ao RV64: `RV_ISA_<EXTENSÃO>`, `RV_PRIV_M_INTERRUPTS`, `RV_PRIV_ACCESS_FAULTS` e `RV_RVE`. Um projeto cujo Common-Components ainda não tem os nomes novos gera os mesmos arquivos de antes.
+
+O `config_pkg` padrão é procurado a partir do arquivo de plataforma, subindo pelas pastas, em `Common-Components/src`, `src/common/src` e `src`. Um generic não aceita apelido, então o Tools lê a entidade nos manifestos `provides` do projeto e dos submódulos dele.
+
+## 4. Testes
 
 | Teste | O que cobre |
 | :--- | :--- |
 | `tests/test_names.py` | A leitura dos dois nomes em `--set`, na matriz e nos periféricos, e a recusa de valores diferentes |
+| `tests/test_rtl_names.py` | Os apelidos, as macros novas, o nome de cada generic conforme a entidade e os parâmetros de simulação |
 
 ---
 

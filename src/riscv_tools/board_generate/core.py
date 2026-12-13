@@ -35,6 +35,7 @@ from riscv_tools.chip_package import (
 from riscv_tools.pin_assignments import render_pins
 from riscv_tools.pll_generator import PllError, RenderedPll, generate_pll
 from riscv_tools.quartus_project import ProjectSpec, render_qpf, render_qsf
+from riscv_tools.rtl_names import RtlNames
 from riscv_tools.sdc_generator import render_sdc
 from riscv_tools.top_generator import TopSpec, render_top, top_name
 
@@ -392,6 +393,7 @@ def generate(request: GenerateRequest) -> Generated:
             packages,
             video,
             has_mlab=bool(inputs.board["mlab"]),
+            rtl=RtlNames(request.platform_file.parent),
         )
     )
     files = {

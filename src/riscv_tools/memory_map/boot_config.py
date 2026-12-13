@@ -28,6 +28,7 @@ application, and the wait point is not assembled.
 import re
 from typing import Any
 
+from riscv_tools import names
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.core_profile import EXTRAS, KNOWN
 from riscv_tools.memory_map.march import extension_names, platform_core
@@ -87,7 +88,29 @@ def flags_of(core: dict[str, Any]) -> dict[str, bool]:
     return {name: name.lower() in listed for name in FLAGGED}
 
 
-def render_boot_config(platform: dict[str, Any], source: str) -> str:
+def alias_of(macro: str) -> str:
+    """Name the new macro of a current one.
+
+    Parameters
+    ----------
+    macro : str
+        `RV32_HAS_<EXTENSION>` or `RV32_IS_E`.
+
+    Returns
+    -------
+    str
+        `RV_ISA_<EXTENSION>`, `RV_PRIV_M_INTERRUPTS`,
+        `RV_PRIV_ACCESS_FAULTS` or `RV_RVE`.
+    """
+    if macro == "RV32_IS_E":
+        return "RV_RVE"
+    name = macro.removeprefix("RV32_")
+    return f"RV_{names.CONSTANTS[name]}"
+
+
+def render_boot_config(
+    platform: dict[str, Any], source: str, *, aliases: bool = False
+) -> str:
     """Render the header with the extensions of the core.
 
     Parameters
@@ -96,6 +119,9 @@ def render_boot_config(platform: dict[str, Any], source: str) -> str:
         The loaded platform.
     source : str
         The platform file, for the header.
+    aliases : bool, optional
+        Define also the new names of the macros
+        (`riscv_tools.rtl_names`).
 
     Returns
     -------
@@ -108,10 +134,10 @@ def render_boot_config(platform: dict[str, Any], source: str) -> str:
         macro_of(name): int(flag) for name, flag in flags_of(core).items()
     }
     values["RV32_IS_E"] = int(core["base"] == "E")
-    values["RV32_TEST_WAIT"] = int(
-        "wait_restart" in platform_dict(platform, "boot")
-    )
-    defines = "\n".join(
-        f"#define {macro} {value}" for macro, value in values.items()
-    )
+    lines = [f"#define {macro} {value}" for macro, value in values.items()]
+    if aliases:
+        lines += [f"#define {alias_of(macro)} {macro}" for macro in values]
+    wait = int("wait_restart" in platform_dict(platform, "boot"))
+    lines.append(f"#define RV32_TEST_WAIT {wait}")
+    defines = "\n".join(lines)
     return _HEADER.format(source=source, defines=defines)

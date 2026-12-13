@@ -28,11 +28,26 @@ Both names work in everything written for the Tools. Two names of one switch wit
 | Matrix of profiles (`generics`, `generic` and `implies`) | `{name: M, generic: isa_m, base_letter: m}` |
 | Fields of a peripheral in `platform.yaml` | `opt_flow_control: true` |
 
-## 3. Tests
+## 3. Generated files
+
+What the Tools write has to compile with the RTL next to it, before and after that RTL takes the new names.
+
+| Output | Which name comes out |
+| :--- | :--- |
+| `config_pkg`, package of the map and `boot_config.h` | The current name always, and the new one as an alias when the default `config_pkg` of the Common-Components of the project already declares `ISA_M` |
+| Generics of the SoC, of the external peripherals and of the ASIC top | The name the entity of the project declares; the current one when it is not found |
+| `sim.parameters` | The name the toplevel declares, whichever one is written |
+
+An alias is a constant worth the current one, such as `constant ISA_M : boolean := HAS_M;`, or a macro that points to the current one, such as `#define RV_ISA_M RV32_HAS_M`. The new macros do not say 32, so that they serve RV64 too: `RV_ISA_<EXTENSION>`, `RV_PRIV_M_INTERRUPTS`, `RV_PRIV_ACCESS_FAULTS` and `RV_RVE`. A project whose Common-Components does not have the new names yet gets the same files as before.
+
+The default `config_pkg` is looked for from the platform file, walking up the folders, in `Common-Components/src`, `src/common/src` and `src`. A generic takes no alias, so the Tools read the entity in the `provides` manifests of the project and of its submodules.
+
+## 4. Tests
 
 | Test | What it covers |
 | :--- | :--- |
 | `tests/test_names.py` | Both names read in `--set`, in the matrix and in the peripherals, and different values refused |
+| `tests/test_rtl_names.py` | The aliases, the new macros, the name of each generic after the entity and the simulation parameters |
 
 ---
 

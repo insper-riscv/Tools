@@ -116,6 +116,8 @@ Without MLAB registers do not take the content of a file, so the first memory is
 
 A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
+Each generic is written with the name the entity of the project declares, the current or the new one ([names](names.md)).
+
 ## 3. What the top does not wire
 
 A backend without an entity (`flash-interna` and `serial`) generates no instance: the top warns and leaves the region idle. The SoC does not export the LED role: the LED pins stay at the off level, except the first one, which lights with the failure flag the host writes to the display (Virtual JTAG node of index 2). The text of each backend lives in `templates/`, with the real names and ports of the Memory entities.

@@ -87,6 +87,7 @@ from riscv_tools.memory_map.freertos import freertos_files
 from riscv_tools.memory_map.groups import GROUP_BYTES
 from riscv_tools.memory_map.kinds import is_group_block
 from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.map_profile import profile_lines, with_new_names
 from riscv_tools.memory_map.march import (
     DEFAULT_MARCH,
     add_self_spec,
@@ -95,9 +96,10 @@ from riscv_tools.memory_map.march import (
 from riscv_tools.memory_map.parts import direct_vhdl_lines, linked_bytes
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
-from riscv_tools.memory_map.profile import SWITCHES, resolve, xlen_of
+from riscv_tools.memory_map.profile import resolve, xlen_of
 from riscv_tools.memory_map.specs_ram import ram_span
 from riscv_tools.memory_map.symbol_table import symbol_table
+from riscv_tools.rtl_names import declares_new_names
 
 KIB = 1024
 PAGE = 4096
@@ -685,39 +687,6 @@ def _external_line(kind: str, value: bool | None) -> str:
     )
 
 
-def _profile_lines(platform: dict[str, Any], platform_file: Path) -> str:
-    """Write the VHDL constants of the platform profile.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        The loaded platform.
-    platform_file : Path
-        The platform YAML, which locates the profile specification.
-
-    Returns
-    -------
-    str
-        `IS_E` (true for the RV32E) and, when the platform names the
-        profile specification, one `HAS_*` switch per extension of the
-        core.
-    """
-    base, generics, _ = resolve(platform, platform_file)
-    lines = (
-        "\t-- O perfil é o RV32E (16 registradores); falso é o RV32I (32).\n"
-        f"\tconstant IS_E                : boolean  := "
-        f"{str(base == 'e').lower()};\n"
-    )
-    for key in SWITCHES:
-        if key in generics:
-            lines += (
-                f"\t-- A extensão {key[4:].capitalize()} está no perfil.\n"
-                f"\tconstant {key.upper():<19} : boolean  := "
-                f"{str(bool(generics[key])).lower()};\n"
-            )
-    return lines
-
-
 def render_vhdl(
     platform: dict[str, Any],
     spec: dict[str, Any],
@@ -753,10 +722,10 @@ def render_vhdl(
     choice = memory_choice.resolve(platform)
     rom_external, ram_external = memory_choice.externals(spec, choice)
     storage = flash_storage(table[f"{rom}.base"], table[f"{rom}.size"])
-    return _VHDL.format(
+    package = _VHDL.format(
         source=source,
         package=spec["package"],
-        profile=_profile_lines(platform, platform_file),
+        profile=profile_lines(platform, platform_file),
         boot_bits=(table[f"{boot}.size"] - 1).bit_length(),
         boot_bytes=table[f"{boot}.size"],
         flash_base=_kib(table[f"{rom}.base"], f"{rom} base"),
@@ -781,6 +750,7 @@ def render_vhdl(
         + external.vhdl_lines(platform)
         + sdram_clock.vhdl_lines(platform),
     )
+    return with_new_names(package, spec["package"], platform_file)
 
 
 def _bank_files(
@@ -883,7 +853,11 @@ def _generated_files(
         out[root / spec["path"]] = render_platform_h(platform, table, source)
     if "boot_config_h" in wanted:
         spec = cast(dict[str, Any], wanted["boot_config_h"])
-        out[root / spec["path"]] = render_boot_config(platform, source)
+        out[root / spec["path"]] = render_boot_config(
+            platform,
+            source,
+            aliases=declares_new_names(platform_file.parent, root),
+        )
     if "config_pkg" in wanted:
         spec = cast(dict[str, Any], wanted["config_pkg"])
         out[root / spec["path"]] = render_variant(

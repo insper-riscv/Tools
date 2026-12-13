@@ -254,7 +254,7 @@ The GCC puts its default `-march` on the command line before it reads any spec, 
 
 ### 4.2. The `boot_config.h`
 
-The boot memory is assembled from one fragment per extension, and a `.S` file picks the fragments with the preprocessor. The header comes out of the `core` block, so no switch is written twice.
+The boot memory is assembled from one fragment per extension, and a `.S` file picks the fragments with the preprocessor. The header comes out of the `core` block, so no switch is written twice. The new macros (`RV_ISA_M` and the others) are added as aliases when the project already declares the new names ([names](names.md)).
 
 ```yaml
 generate:
@@ -993,7 +993,7 @@ Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `
 
 ### 10.1. Contents
 
-The `config_pkg` is the VHDL package of constants of a platform, written from the `platform.yaml`. It has the contract of the default package of the Common-Components (`src/config_pkg.vhd`), with the same unit name, constants, types and functions, and only the values change, so the generated version takes its place in the list of sources. With the default values (RV32I with Zicclsm, 32 address bits, no peripherals) the text is identical to the Common-Components one, except for the generation header and the cache windows. It is a package of constants, not a generic one, because Quartus Lite refuses the generic package.
+The `config_pkg` is the VHDL package of constants of a platform, written from the `platform.yaml`. It has the contract of the default package of the Common-Components (`src/config_pkg.vhd`), with the same unit name, constants, types and functions, and only the values change, so the generated version takes its place in the list of sources. With the default values (RV32I with Zicclsm, 32 address bits, no peripherals) the text is identical to the Common-Components one, except for the generation header and the cache windows. It is a package of constants, not a generic one, because Quartus Lite refuses the generic package. The new names of the constants are added as aliases when the project already declares them ([names](names.md)).
 
 | Group | Constants |
 | :--- | :--- |

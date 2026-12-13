@@ -254,7 +254,7 @@ O GCC põe o `-march` padrão na linha de comando antes de ler qualquer spec, e 
 
 ### 4.2. O `boot_config.h`
 
-A memória de boot é montada com um fragmento por extensão, e um `.S` escolhe os fragmentos pelo pré-processador. O cabeçalho sai do bloco `core`, então nenhuma chave é escrita duas vezes.
+A memória de boot é montada com um fragmento por extensão, e um `.S` escolhe os fragmentos pelo pré-processador. O cabeçalho sai do bloco `core`, então nenhuma chave é escrita duas vezes. As macros novas (`RV_ISA_M` e as demais) entram como apelidos quando o projeto já declara os nomes novos ([names](names.md)).
 
 ```yaml
 generate:
@@ -992,7 +992,7 @@ Cada campo de uma entrada de `peripherals` é um `FieldSpec`, com `name`, `type`
 
 ### 10.1. Conteúdo
 
-O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a partir do `platform.yaml`. Tem o contrato do pacote padrão do Common-Components (`src/config_pkg.vhd`), com o mesmo nome de unidade, as mesmas constantes, tipos e funções, e só os valores mudam, então a versão gerada ocupa o lugar dele na lista de fontes. Com os valores padrão (RV32I com Zicclsm, 32 bits de endereço, sem periféricos) o texto é idêntico ao do Common-Components, exceto o cabeçalho de geração e a janela das caches. É um pacote de constantes, e não genérico, porque o Quartus Lite recusa o pacote genérico.
+O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a partir do `platform.yaml`. Tem o contrato do pacote padrão do Common-Components (`src/config_pkg.vhd`), com o mesmo nome de unidade, as mesmas constantes, tipos e funções, e só os valores mudam, então a versão gerada ocupa o lugar dele na lista de fontes. Com os valores padrão (RV32I com Zicclsm, 32 bits de endereço, sem periféricos) o texto é idêntico ao do Common-Components, exceto o cabeçalho de geração e a janela das caches. É um pacote de constantes, e não genérico, porque o Quartus Lite recusa o pacote genérico. Os nomes novos das constantes entram como apelidos quando o projeto já os declara ([names](names.md)).
 
 | Grupo | Constantes |
 | :--- | :--- |

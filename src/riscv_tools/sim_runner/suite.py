@@ -11,6 +11,7 @@ from riscv_tools.sim_runner.config_pkg import with_profile_config_pkg
 from riscv_tools.sim_runner.core import run_test
 from riscv_tools.sim_runner.generics import (
     declared_generics,
+    to_declared,
     without_undeclared_off,
 )
 from riscv_tools.sim_runner.libraries import (
@@ -99,6 +100,9 @@ class _Suite:
             return value.format(**names) if isinstance(value, str) else value
 
         templates: dict[str, Any] = sim_cfg.get("parameters") or {}
+        declared = declared_generics(
+            self.vhdl_sources, str(sim_cfg["toplevel"])
+        )
         golden_path = (
             self.root / entry["golden"] if "golden" in entry else None
         )
@@ -111,8 +115,10 @@ class _Suite:
             test_name=name,
             build_dir=self.profile_build_dir / name,
             parameters=without_undeclared_off(
-                {k: fill(v) for k, v in templates.items()},
-                declared_generics(self.vhdl_sources, str(sim_cfg["toplevel"])),
+                to_declared(
+                    {k: fill(v) for k, v in templates.items()}, declared
+                ),
+                declared,
             ),
             ram_base=self.cfg["memory"]["ram_base"],
             golden_path=golden_path,
