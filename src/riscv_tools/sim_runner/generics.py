@@ -18,7 +18,12 @@ from typing import Any
 from riscv_tools import names
 from riscv_tools.rtl_names import declared_generics
 
-__all__ = ["declared_generics", "to_declared", "without_undeclared_off"]
+__all__ = [
+    "declared_generics",
+    "merged_to_declared",
+    "to_declared",
+    "without_undeclared_off",
+]
 
 _OFF = ("false", "off")
 
@@ -108,3 +113,35 @@ def to_declared(
                 "different values"
             )
     return found
+
+
+def merged_to_declared(
+    defaults: Mapping[str, Any],
+    own: Mapping[str, Any],
+    declared: set[str] | None,
+) -> dict[str, Any]:
+    """Join two sets of parameters under the names the top declares.
+
+    Parameters
+    ----------
+    defaults : mapping of {str: Any}
+        The parameters of the `sim` section.
+    own : mapping of {str: Any}
+        The ones that win over them, such as `act.sim_parameters`,
+        even when they write a switch with its other name.
+    declared : set of str or None
+        The generics of the toplevel (`to_declared`).
+
+    Returns
+    -------
+    dict of {str: Any}
+        Both, each switch once.
+    """
+    winners = to_declared(own, declared)
+    taken = {name.lower() for name in winners}
+    kept = {
+        name: value
+        for name, value in to_declared(defaults, declared).items()
+        if name.lower() not in taken
+    }
+    return kept | winners

@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from support import check_equal
 
+from riscv_tools import sim_runner
 from riscv_tools.certify import core
 
 
@@ -56,3 +57,40 @@ def test_a_missing_variant_elf_is_reported(tmp_path: Path) -> None:
     cfg = _cfg(ram_tests=["fence"], ram_target_config="flash-ram.yaml")
     with pytest.raises(FileNotFoundError):
         core.suite_elfs(cfg, tmp_path, build=False)
+
+
+def test_the_suite_gives_the_toplevel_the_names_it_declares(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A config with the old names runs a top that has the new ones."""
+    _target(tmp_path, "flash", ["a"])
+    (tmp_path / "top.vhd").write_text(
+        "entity top is\n    generic (\n"
+        "        isa_m : boolean := false;\n"
+        "        mem_l1i : boolean := false\n"
+        "    );\nend entity top;\n"
+    )
+    passed: list[dict[str, Any]] = []
+
+    def images(*_: object) -> dict[str, Path]:
+        return {"hex_path": tmp_path / "a.hex"}
+
+    def elfs(*_: object) -> list[Path]:
+        return [tmp_path / "work" / "flash" / "elfs" / "a.elf"]
+
+    def run(**arguments: Any) -> bool:
+        passed.append(arguments["parameters"])
+        return True
+
+    monkeypatch.setattr(core, "suite_elfs", elfs)
+    monkeypatch.setattr(core, "_write_elf_images", images)
+    monkeypatch.setattr(sim_runner, "run_test", run)
+    cfg = _cfg(sim_parameters={"isa_m": "true"})
+    cfg["sim"] = {
+        "toplevel": "top",
+        "ghdl_std": "08",
+        "vhdl_sources": ["top.vhd"],
+        "parameters": {"HAS_M": "false", "HAS_ICACHE": "true"},
+    }
+    core.run_suite(cfg, tmp_path, tmp_path / "build")
+    check_equal(passed, [{"isa_m": "true", "mem_l1i": "true"}])

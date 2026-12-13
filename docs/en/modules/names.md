@@ -36,7 +36,7 @@ What the Tools write has to compile with the RTL next to it, before and after th
 | :--- | :--- |
 | `config_pkg`, package of the map and `boot_config.h` | The current name always, and the new one as an alias when the default `config_pkg` of the Common-Components of the project already declares `ISA_M` |
 | Generics of the SoC, of the external peripherals and of the ASIC top | The name the entity of the project declares; the current one when it is not found |
-| `sim.parameters` | The name the toplevel declares, whichever one is written |
+| `sim.parameters` and `act.sim_parameters` | The name the toplevel declares, whichever one is written |
 
 An alias is a constant worth the current one, such as `constant ISA_M : boolean := HAS_M;`, or a macro that points to the current one, such as `#define RV_ISA_M RV32_HAS_M`. The new macros do not say 32, so that they serve RV64 too: `RV_ISA_<EXTENSION>`, `RV_PRIV_M_INTERRUPTS`, `RV_PRIV_ACCESS_FAULTS` and `RV_RVE`. A project whose Common-Components does not have the new names yet gets none of them. Values may still change, because the `config_pkg` and the package of the map turn on the extensions that the chosen one carries, such as `HAS_ZMMUL` with `HAS_M` ([memory_map](memory_map.md)).
 
