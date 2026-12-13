@@ -19,6 +19,7 @@ Ele foi projetado para rodar em uma workstation com todas as ferramentas instala
 | `c_to_asm`           | .c -> assembly RISC-V legível (`gcc -S`), para inspecionar a geração de código | [docs/pt-br/modules/c_to_asm.md](docs/pt-br/modules/c_to_asm.md) |
 | `boot_memory`           | Compila o bootloader fixo e compartilhado, uma vez, reutilizado em todos os testes | [docs/pt-br/modules/boot_memory.md](docs/pt-br/modules/boot_memory.md) |
 | `boot_size`             | Monta a BOOT de uma plataforma e mede o seu tamanho contra o da BOOT_MEMORY, antes do hardware | [docs/pt-br/modules/boot_size.md](docs/pt-br/modules/boot_size.md) |
+| `multilib` | Confere em qual biblioteca um `-march` e um `-mabi` caem, lendo a arquitetura gravada nos objetos (`riscv-tools check-multilib`) | [docs/pt-br/modules/multilib.md](docs/pt-br/modules/multilib.md) |
 | `jtag`               | Detecção do cabo JTAG em tempo real, executor genérico de `.tcl` | [docs/pt-br/modules/jtag.md](docs/pt-br/modules/jtag.md) |
 | `board`              | Identificação, seleção e trava da placa pelo JTAG | [docs/pt-br/modules/board.md](docs/pt-br/modules/board.md) |
 | `mem_edit`           | Primitivas genéricas do In-System Memory Content Editor (ler/escrever palavra, escrita completa, dump) | [docs/pt-br/modules/mem_edit.md](docs/pt-br/modules/mem_edit.md) |
@@ -119,7 +120,7 @@ uv run riscv-tools --config /path/to/project/config.yaml sim --only test-a,test-
 
 `riscv-tools --version` (ou `-V`) imprime a versão instalada e não exige subcomando nem `--config`.
 
-Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` e `board generate|scan|select|lock|doctor`).
+Veja `riscv-tools --help` para a lista completa de subcomandos (`compile`, `generate-header`, `generate-golden`, `write-rom`, `zero-ram`, `dump-ram`, `load-ram`, `load-flash`, `console`, `display`, `program`, `htif read|restart`, `run`, `spike-run`, `sim`, `certify`, `certify-board`, `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `check-multilib`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-boards`, `check-tree`, `sources`, `ipxact`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `platform`, `asic generate|check`, `flash-image`, `timing-paths`, `calibrate`, `check-fit`, `new-project`, `project`, `describe`, `base` e `board generate|scan|select|lock|doctor`).
 
 ```bash
 # vhdl-sort não precisa de --config; é só análise do conteúdo dos arquivos,

@@ -22,6 +22,7 @@ from riscv_tools.compiler import (
     require_libstdcxx,
 )
 from riscv_tools.compiler.cxx import (
+    CXX_STANDARD_FLAGS,
     library_is_of_variant,
     without_cxx_only_flags,
 )
@@ -233,6 +234,13 @@ def test_discovery_finds_cc_and_cpp_tests(tmp_path: Path) -> None:
     found = discover_tests(tmp_path, cfg)
 
     check_equal([p.name for p in found], ["src.c", "src.cc", "src.cpp"])
+
+
+def test_cxx_standard_flags_hold_gnu23_and_no_warning() -> None:
+    """Todo compile C++ pede o gnu++23 e falha em qualquer aviso."""
+    check_equal(
+        CXX_STANDARD_FLAGS, ["-std=gnu++23", "-Wall", "-Wextra", "-Werror"]
+    )
 
 
 def test_c_extras_drop_the_flags_only_cpp_takes() -> None:
