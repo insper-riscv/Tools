@@ -265,7 +265,7 @@ generate:
 | Macro | Vale 1 quando |
 | :--- | :--- |
 | `RV32_HAS_M` | `M` está na lista |
-| `RV32_HAS_ZMMUL` | `Zmmul` está na lista (`M` não a liga, como no `HAS_ZMMUL` do `config_pkg`) |
+| `RV32_HAS_ZMMUL` | `Zmmul` está na lista, ou `M` quando o cabeçalho leva os nomes novos ([names](names.md)) |
 | `RV32_HAS_ZICSR` | `Zicsr`, `Zicntr` ou `Zihpm` está na lista |
 | `RV32_HAS_ZICNTR`, `RV32_HAS_ZIHPM`, `RV32_HAS_ZIFENCEI`, `RV32_HAS_ZICCLSM`, `RV32_HAS_ZIMOP`, `RV32_HAS_ZICOND` | A extensão está na lista |
 | `RV32_HAS_ZIHINTNTL`, `RV32_HAS_ZIHINTPAUSE`, `RV32_HAS_INTERRUPTS`, `RV32_HAS_SSCOFPMF`, `RV32_HAS_ACCESS_FAULTS` | O extra está na lista |
@@ -1009,6 +1009,16 @@ O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para repres
 A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
 
 As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`, com `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`, com `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`, com `boot_bits`, `addresses`, `windows` e `sizes`).
+
+O `config_pkg` é fiel à ISA: a extensão escolhida liga as que ela contém ou exige, inclusive quando uma variante de `--set` escreve o contrário.
+
+| Escolha | Liga |
+| :--- | :--- |
+| `HAS_M` | `HAS_ZMMUL` |
+| `HAS_ZICNTR` | `HAS_ZICSR` |
+| `HAS_ZIHPM` | `HAS_ZICSR` |
+
+O nome do perfil e o `isa_string` não mudam, e `rv32im` continua `rv32im`. O pacote do mapa leva os mesmos valores, porque o `check-memory-map` compara os dois.
 
 ### 10.2. Gerar junto com o mapa
 

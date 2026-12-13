@@ -14,9 +14,9 @@ generate:
 It holds one `RV32_HAS_<EXTENSION>` per extension and extra of the
 block (1 when the core has it, 0 when it does not), `RV32_IS_E` for the
 base E and `RV32_TEST_WAIT`. `Zicntr` and `Zihpm` imply `Zicsr`, so
-`RV32_HAS_ZICSR` is 1 with either. `M` does not turn on
-`RV32_HAS_ZMMUL`, which follows `Zmmul` alone, as the `HAS_ZMMUL` of the
-`config_pkg` does.
+`RV32_HAS_ZICSR` is 1 with either. `RV32_HAS_ZMMUL` follows `Zmmul`
+alone, and also `M`, which contains it, in the header that carries the
+new names.
 
 `RV32_TEST_WAIT` separates the two builds of the boot memory. With
 `boot.wait_restart` it is 1: the boot memory is the one of the tests,
@@ -136,6 +136,9 @@ def render_boot_config(
     values["RV32_IS_E"] = int(core["base"] == "E")
     lines = [f"#define {macro} {value}" for macro, value in values.items()]
     if aliases:
+        # Com os nomes novos, o cabeçalho é fiel à ISA: M contém Zmmul.
+        values["RV32_HAS_ZMMUL"] |= values["RV32_HAS_M"]
+        lines = [f"#define {m} {value}" for m, value in values.items()]
         lines += [f"#define {alias_of(macro)} {macro}" for macro in values]
     wait = int("wait_restart" in platform_dict(platform, "boot"))
     lines.append(f"#define RV32_TEST_WAIT {wait}")

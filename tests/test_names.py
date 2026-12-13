@@ -9,7 +9,7 @@ from support import check_equal, profile_matrix
 from riscv_tools import names
 from riscv_tools.memory_map import load_platform
 from riscv_tools.memory_map.config_pkg import parse_overrides
-from riscv_tools.memory_map.profile import resolve
+from riscv_tools.memory_map.profile import resolve, with_implied
 from riscv_tools.profiles import expand, load_spec
 
 _NEW_MATRIX = """
@@ -115,3 +115,26 @@ def test_the_spelling_of_a_block_is_followed() -> None:
     )
     check_equal(names.spelled({}, "has_rw"), "has_rw")
     check_equal(names.spelled({}, "chip"), "chip")
+
+
+@pytest.mark.parametrize(
+    ("switches", "implied"),
+    [
+        ({"has_m": True, "has_zmmul": False}, "has_zmmul"),
+        ({"has_zicntr": True, "has_zicsr": False}, "has_zicsr"),
+        ({"has_zihpm": True}, "has_zicsr"),
+    ],
+)
+def test_an_extension_turns_on_the_ones_it_carries(
+    switches: dict[str, bool | int], implied: str
+) -> None:
+    """M carries Zmmul, and each counter carries Zicsr."""
+    check_equal(with_implied(switches)[implied], True)
+
+
+def test_nothing_is_turned_on_without_the_choice() -> None:
+    """A switch that is off stays off."""
+    check_equal(
+        with_implied({"has_m": False, "has_zmmul": False}),
+        {"has_m": False, "has_zmmul": False},
+    )

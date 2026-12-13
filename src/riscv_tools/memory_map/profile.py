@@ -42,6 +42,11 @@ SWITCHES = (
     "has_access_faults",
 )
 
+# As extensões que cada uma contém ou exige, como na ISA. O nome do
+# perfil não muda: a matriz segue excluindo M com Zmmul e Zicsr com os
+# contadores só para dar um nome a cada combinação.
+_IMPLIED = (("m", "zmmul"), ("zicntr", "zicsr"), ("zihpm", "zicsr"))
+
 RV32_XLEN = 32
 RV64_XLEN = 64
 _XLEN_OF_PREFIX = {"rv32": RV32_XLEN, "rv64": RV64_XLEN}
@@ -150,6 +155,29 @@ def _apply_extras(
             "extra 'Sscofpmf' needs Zihpm in the profile and the "
             "'Interrupts' extra"
         )
+
+
+def with_implied(
+    switches: dict[str, bool | int],
+) -> dict[str, bool | int]:
+    """Turn on the extensions that the ones chosen carry along.
+
+    Parameters
+    ----------
+    switches : dict of {str: bool or int}
+        The `has_*` switches.
+
+    Returns
+    -------
+    dict of {str: bool or int}
+        A copy with `has_zmmul` on when `has_m` is, and `has_zicsr` on
+        when `has_zicntr` or `has_zihpm` is.
+    """
+    found = dict(switches)
+    for chosen, implied in _IMPLIED:
+        if found.get(f"has_{chosen}"):
+            found[f"has_{implied}"] = True
+    return found
 
 
 def resolve(

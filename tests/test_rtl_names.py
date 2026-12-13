@@ -72,9 +72,7 @@ def test_each_renamed_constant_gets_its_new_name() -> None:
 
 def test_the_boot_macros_get_new_names_only_when_asked() -> None:
     """The current macros are always there."""
-    platform = {
-        "core": {"type": 32, "base": "E", "extensions": ["M", "Interrupts"]}
-    }
+    platform = {"profile": "rv32em", "extras": ["Interrupts"]}
     old = render_boot_config(platform, "p.yaml")
     new = render_boot_config(platform, "p.yaml", aliases=True)
     check_not_in("RV_", old)
@@ -86,6 +84,8 @@ def test_the_boot_macros_get_new_names_only_when_asked() -> None:
     ):
         check_in(macro, new)
     check_not_in("PRIV_INTERRUPTS", new)
+    check_in("#define RV32_HAS_ZMMUL 0", old)
+    check_in("#define RV32_HAS_ZMMUL 1", new)
 
 
 def _workspace(root: Path, generics: str) -> rtl_names.RtlNames:

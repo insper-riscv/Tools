@@ -49,6 +49,7 @@ from riscv_tools.memory_map.profile import (
     RV64_XLEN,
     SWITCHES,
     resolve,
+    with_implied,
 )
 from riscv_tools.memory_map.symbol_table import symbol_table
 from riscv_tools.rtl_names import alias_lines, declares_new_names
@@ -310,6 +311,12 @@ def _apply(
     }
 
 
+def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
+    """Write the package faithful to the ISA (`with_implied`)."""
+    closed = with_implied({key.lower(): value for key, value in flags.items()})
+    return {key: bool(closed[key.lower()]) for key in flags}
+
+
 def _addresses(
     platform: dict[str, Any], table: dict[str, int]
 ) -> dict[str, int]:
@@ -474,7 +481,7 @@ def build_config(
     if problems:
         raise ValueError("; ".join(str(p) for p in problems))
     table = symbol_table(platform)
-    flags = _apply(_flags(platform, generics), overrides)
+    flags = _with_implied(_apply(_flags(platform, generics), overrides))
     boot = platform_list(platform, "regions")[0]["name"]
     flash, ram = memory_choice.externals(
         _vhdl_spec(platform), memory_choice.resolve(platform)

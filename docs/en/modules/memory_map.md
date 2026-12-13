@@ -265,7 +265,7 @@ generate:
 | Macro | Value 1 when |
 | :--- | :--- |
 | `RV32_HAS_M` | `M` is in the list |
-| `RV32_HAS_ZMMUL` | `Zmmul` is in the list (`M` does not turn it on, as with the `HAS_ZMMUL` of the `config_pkg`) |
+| `RV32_HAS_ZMMUL` | `Zmmul` is in the list, or `M` when the header carries the new names ([names](names.md)) |
 | `RV32_HAS_ZICSR` | `Zicsr`, `Zicntr` or `Zihpm` is in the list |
 | `RV32_HAS_ZICNTR`, `RV32_HAS_ZIHPM`, `RV32_HAS_ZIFENCEI`, `RV32_HAS_ZICCLSM`, `RV32_HAS_ZIMOP`, `RV32_HAS_ZICOND` | The extension is in the list |
 | `RV32_HAS_ZIHINTNTL`, `RV32_HAS_ZIHINTPAUSE`, `RV32_HAS_INTERRUPTS`, `RV32_HAS_SSCOFPMF`, `RV32_HAS_ACCESS_FAULTS` | The extra is in the list |
@@ -1010,6 +1010,16 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 `check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` is from 16 to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the FLASH and the RAM inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
 
 The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`, with `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`, with `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`, with `boot_bits`, `addresses`, `windows` and `sizes`).
+
+The `config_pkg` is faithful to the ISA: the extension chosen turns on the ones it contains or requires, even when a `--set` variant writes otherwise.
+
+| Choice | Turns on |
+| :--- | :--- |
+| `HAS_M` | `HAS_ZMMUL` |
+| `HAS_ZICNTR` | `HAS_ZICSR` |
+| `HAS_ZIHPM` | `HAS_ZICSR` |
+
+The profile name and `isa_string` do not change, and `rv32im` is still `rv32im`. The package of the map carries the same values, because `check-memory-map` compares the two.
 
 ### 10.2. Generating it with the map
 

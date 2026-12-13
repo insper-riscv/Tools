@@ -9,7 +9,7 @@ package declares them too, as aliases.
 from pathlib import Path
 from typing import Any
 
-from riscv_tools.memory_map.profile import SWITCHES, resolve
+from riscv_tools.memory_map.profile import SWITCHES, resolve, with_implied
 from riscv_tools.rtl_names import alias_lines, declares_new_names
 
 
@@ -31,6 +31,9 @@ def profile_lines(platform: dict[str, Any], platform_file: Path) -> str:
         core.
     """
     base, generics, _ = resolve(platform, platform_file)
+    # O `check-memory-map` compara as `HAS_*` daqui com as do
+    # `config_pkg`, então os dois ligam as mesmas.
+    generics = with_implied(generics)
     lines = (
         "\t-- O perfil é o RV32E (16 registradores); falso é o RV32I (32).\n"
         f"\tconstant IS_E                : boolean  := "
