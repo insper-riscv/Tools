@@ -286,7 +286,9 @@ Cada regra é um problema da plataforma, achado antes de gerar qualquer arquivo 
 
 A extensão `Q` é recusada já na leitura do bloco `core`, porque o GCC 16.1.0 não a suporta. A imagem tem os multilibs de 32 e de 64 bits, então nenhuma largura é recusada pelo toolchain.
 
-`Interrupts` e `AccessFaults` exigem `Zicsr`, `Zicntr` ou `Zihpm` em `core.extensions`, e sem um deles a plataforma é recusada antes de qualquer arquivo. O Tools não liga o `Zicsr` por causa delas. Uma variante de `--set` que deixa uma delas sem `HAS_ZICSR` também é recusada. O `--profile` troca a base sem trocar os extras da plataforma, e essa combinação segue o perfil pedido.\n\nA V-I2 existe porque o `fence.i` é a instrução que faz a busca enxergar o que a BOOT gravou, e ele só tem efeito quando a busca pode guardar uma cópia do código ou ler uma memória que a escrita não alcança de imediato.
+`Interrupts` e `AccessFaults` exigem `Zicsr`, `Zicntr` ou `Zihpm` em `core.extensions`, e sem um deles a plataforma é recusada antes de qualquer arquivo. O Tools não liga o `Zicsr` por causa delas. Uma variante de `--set` que deixa uma delas sem `HAS_ZICSR` também é recusada. O `--profile` troca a base sem trocar os extras da plataforma, e essa combinação segue o perfil pedido. Nela a exceção da tabela da seção 10.1 vale.
+
+A V-I2 existe porque o `fence.i` é a instrução que faz a busca enxergar o que a BOOT gravou, e ele só tem efeito quando a busca pode guardar uma cópia do código ou ler uma memória que a escrita não alcança de imediato.
 
 | A plataforma tem | `Zifencei` |
 | :--- | :--- |
@@ -1020,12 +1022,12 @@ O `config_pkg` é fiel à ISA: a extensão escolhida liga as que ela contém ou 
 
 O nome do perfil e o `isa_string` não mudam, e `rv32im` continua `rv32im`. O pacote do mapa leva os mesmos valores, porque o `check-memory-map` compara os dois.
 
-Cada `assert` da `check_isa` tem uma recusa no Tools antes de qualquer arquivo.
+Cada `assert` da `check_isa` tem uma recusa no Tools antes de qualquer arquivo, com uma exceção. O `--profile` de uma base sem `Zicsr` sobre uma plataforma que lista `Interrupts` ou `AccessFaults` não é recusado, porque os extras da plataforma sobrevivem à troca do perfil. O pacote sai com `HAS_INTERRUPTS` ou `HAS_ACCESS_FAULTS` verdadeiro e `HAS_ZICSR` falso, e a `check_isa` falha na elaboração se quem o usa não desligar esses extras.
 
 | `assert` da `check_isa` | Recusa do Tools |
 | :--- | :--- |
 | Zicntr e Zihpm exigem Zicsr | Não ocorre, porque o Tools liga o Zicsr |
-| Interrupções e falhas de acesso exigem Zicsr | Na leitura da plataforma e nas variantes de `--set` (seção 4.3) |
+| Interrupções e falhas de acesso exigem Zicsr | Na leitura da plataforma e nas variantes de `--set` (seção 4.3), com a exceção do `--profile` |
 | Sscofpmf exige Zihpm e interrupções | No perfil da plataforma e nas variantes de `--set` |
 | `ADDR_BITS` de 16 a 64 e até `XLEN` | V-A1 e V-A2 |
 | `BOOT_MEMORY_BITS` menor que `ADDR_BITS` | V-A3 com V-M2 e V-M3 |

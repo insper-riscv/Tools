@@ -6,8 +6,8 @@ before and after that RTL takes the new names (`riscv_tools.names`).
 - A generated constant can have two names, so a generated package or
   header declares the current one and, when the default `config_pkg` of
   the Common-Components of the workspace already declares the new ones,
-  the new one as an alias. With an older Common-Components the file
-  comes out as before.
+  the new one as an alias. With an older Common-Components no new name
+  is written.
 - A generic of an entity has one name, so the name written is the one
   the entity declares.
 """

@@ -1,4 +1,4 @@
-`Interrupts` and `AccessFaults` need `Zicsr`, `Zicntr` or `Zihpm` in `core.extensions`, and without one of them the platform is refused before any file. The Tools do not turn `Zicsr` on for them. A `--set` variant that leaves one of them without `HAS_ZICSR` is refused too. `--profile` replaces the base and not the extras of the platform, and that combination follows the profile asked for.\n\n# `memory_map`
+# `memory_map`
 
 Checks that every hand-written copy of a platform's memory map agrees. The map (region bases and sizes, the words the boot memory reserves at the top of RAM, the boot entry points, the peripheral windows) is needed in many files: linker flags, boot memory, C runtime, VHDL, Quartus IPs, the project's `config.yaml`. Each copy is only noticed when it disagrees on the board. One YAML file, the platform, is the source of truth; this module reads each copy and reports every disagreement.
 
@@ -285,6 +285,8 @@ Each rule is a problem of the platform, found before any file is generated and b
 | V-I2 | The platform has an instruction cache, instruction memory on the bus or a RAM that the fetch reaches (`fetch`), and `core.extensions` has no `Zifencei` |
 
 The extension `Q` is refused when the `core` block is read, because the GCC 16.1.0 does not support it. The image has the 32-bit and the 64-bit multilibs, so the toolchain refuses no width.
+
+`Interrupts` and `AccessFaults` need `Zicsr`, `Zicntr` or `Zihpm` in `core.extensions`, and without one of them the platform is refused before any file. The Tools do not turn `Zicsr` on for them. A `--set` variant that leaves one of them without `HAS_ZICSR` is refused too. `--profile` replaces the base and not the extras of the platform, and that combination follows the profile asked for. The exception of the table in section 10.1 is that one.
 
 V-I2 exists because `fence.i` is the instruction that makes the fetch see what the boot wrote, and it only has an effect when the fetch can keep a copy of the code or read a memory that the write does not reach at once.
 
@@ -1021,12 +1023,12 @@ The `config_pkg` is faithful to the ISA: the extension chosen turns on the ones 
 
 The profile name and `isa_string` do not change, and `rv32im` is still `rv32im`. The package of the map carries the same values, because `check-memory-map` compares the two.
 
-Each `assert` of `check_isa` has a refusal in the Tools before any file.
+Each `assert` of `check_isa` has a refusal in the Tools before any file, with one exception. A `--profile` of a base without `Zicsr` over a platform that lists `Interrupts` or `AccessFaults` is not refused, because the extras of the platform survive the change of profile. The package comes out with `HAS_INTERRUPTS` or `HAS_ACCESS_FAULTS` true and `HAS_ZICSR` false, and `check_isa` fails at elaboration unless whoever uses it turns those extras off.
 
 | `assert` of `check_isa` | Refusal of the Tools |
 | :--- | :--- |
 | Zicntr and Zihpm need Zicsr | Cannot happen, because the Tools turn Zicsr on |
-| Interrupts and access faults need Zicsr | When the platform is read and in `--set` variants (section 4.3) |
+| Interrupts and access faults need Zicsr | When the platform is read and in `--set` variants (section 4.3), with the `--profile` exception |
 | Sscofpmf needs Zihpm and interrupts | In the profile of the platform and in `--set` variants |
 | `ADDR_BITS` from 16 to 64 and up to `XLEN` | V-A1 and V-A2 |
 | `BOOT_MEMORY_BITS` below `ADDR_BITS` | V-A3 with V-M2 and V-M3 |

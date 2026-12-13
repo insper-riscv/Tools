@@ -38,7 +38,7 @@ O que o Tools escreve precisa compilar com o RTL que está ao lado, antes e depo
 | Generics do SoC, dos periféricos externos e do topo ASIC | O nome que a entidade do projeto declara; o atual quando ela não é encontrada |
 | `sim.parameters` | O nome que o toplevel declara, qualquer que seja o escrito |
 
-Um apelido é uma constante com o valor da atual, como `constant ISA_M : boolean := HAS_M;`, ou uma macro que aponta para a atual, como `#define RV_ISA_M RV32_HAS_M`. As macros novas não dizem 32, para servirem também ao RV64: `RV_ISA_<EXTENSÃO>`, `RV_PRIV_M_INTERRUPTS`, `RV_PRIV_ACCESS_FAULTS` e `RV_RVE`. Um projeto cujo Common-Components ainda não tem os nomes novos gera os mesmos arquivos de antes.
+Um apelido é uma constante com o valor da atual, como `constant ISA_M : boolean := HAS_M;`, ou uma macro que aponta para a atual, como `#define RV_ISA_M RV32_HAS_M`. As macros novas não dizem 32, para servirem também ao RV64: `RV_ISA_<EXTENSÃO>`, `RV_PRIV_M_INTERRUPTS`, `RV_PRIV_ACCESS_FAULTS` e `RV_RVE`. Um projeto cujo Common-Components ainda não tem os nomes novos não ganha nenhum deles. Os valores podem mudar mesmo assim, porque o `config_pkg` e o pacote do mapa ligam as extensões que a escolhida carrega, como `HAS_ZMMUL` com `HAS_M` ([memory_map](memory_map.md)).
 
 O `config_pkg` padrão é procurado a partir do arquivo de plataforma, subindo pelas pastas, em `Common-Components/src`, `src/common/src` e `src`. Um generic não aceita apelido, então o Tools lê a entidade nos manifestos `provides` do projeto e dos submódulos dele.
 
