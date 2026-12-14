@@ -57,6 +57,8 @@ NEEDS_ZICSR = TABLE.needing("Zicsr")
 # Extensão que o GCC da imagem recusa no `-march` (lower case).
 UNSUPPORTED = "q"
 KEYS = ("type", "base", "extensions")
+# Chave que o bloco pode ter além das três.
+PROFILE_KEY = "riscv_profile"
 RV32 = 32
 TYPES = (RV32, 64)
 
@@ -144,7 +146,9 @@ def _keys(core: Any) -> dict[str, Any]:
     block = cast("dict[str, Any]", core)
     if "isa" in block:
         raise ValueError("core.isa: the key is called base")
-    unknown = sorted(str(key) for key in block if key not in KEYS)
+    unknown = sorted(
+        str(key) for key in block if key not in (*KEYS, PROFILE_KEY)
+    )
     if unknown:
         raise ValueError(f"core has unknown keys {unknown}; use {list(KEYS)}")
     missing = [key for key in KEYS if key not in block]
@@ -458,3 +462,6 @@ def normalize(
     data["profile"], data["extras"] = infer(
         data["core"], spec, check_profile=not replaced
     )
+    block = cast("dict[str, Any]", data["core"])
+    if PROFILE_KEY in block:
+        data[PROFILE_KEY] = TABLE.riscv_profile(str(block[PROFILE_KEY])).name

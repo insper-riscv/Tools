@@ -27,7 +27,7 @@ of a variant of it (`--set IS_64=true --set ADDR_BITS=40`), for the
 formal proof and for the matrix of profiles of the Core.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -37,6 +37,7 @@ from riscv_tools.extensions.table import SECTIONS
 from riscv_tools.extensions.vhdl import (
     declarations,
     isa_string_lines,
+    profile_asserts,
     rule_asserts,
     switch_of,
 )
@@ -174,12 +175,15 @@ class Config:
         How the FLASH, the RAM and the caches meet the bus.
     memory : MemoryChoice
         The sizes and the addresses of the memories.
+    riscv_profile : str, optional
+        The RISC-V profile the platform declares, empty without one.
     """
 
     base: BaseChoice
     flags: dict[str, bool]
     bus: BusChoice
     memory: MemoryChoice
+    riscv_profile: str = ""
 
 
 def _override_value(item: str, name: str, text: str) -> bool | int:
@@ -547,24 +551,27 @@ def build_config(
         (table[f"{boot}.size"] - 1).bit_length(),
         _addresses(platform, table),
     )
-    return Config(
-        base=BaseChoice(
-            is_64=xlen == RV64_XLEN,
-            is_e=bool(overrides.get("IS_E", base == "e")),
-            address_bits=address_bits(platform),
+    return _with_profile(
+        Config(
+            base=BaseChoice(
+                is_64=xlen == RV64_XLEN,
+                is_e=bool(overrides.get("IS_E", base == "e")),
+                address_bits=address_bits(platform),
+            ),
+            flags=flags,
+            bus=BusChoice(
+                flash_on_bus=bool(flash),
+                ram_on_bus=bool(ram),
+                cache_window_bits=memory_choice.cache_window_bits(platform),
+            ),
+            memory=MemoryChoice(
+                boot_bits=boot_bits,
+                addresses=addresses,
+                windows=chip_split.windows(platform),
+                sizes=_sizes(platform, table),
+            ),
         ),
-        flags=flags,
-        bus=BusChoice(
-            flash_on_bus=bool(flash),
-            ram_on_bus=bool(ram),
-            cache_window_bits=memory_choice.cache_window_bits(platform),
-        ),
-        memory=MemoryChoice(
-            boot_bits=boot_bits,
-            addresses=addresses,
-            windows=chip_split.windows(platform),
-            sizes=_sizes(platform, table),
-        ),
+        platform,
     )
 
 
@@ -604,6 +611,37 @@ def _table_fields(values: dict[str, str]) -> dict[str, str]:
     fields["isa_string"] = isa_string_lines(TABLE, switch_of)
     fields["isa_rules"] = rule_asserts(TABLE, switch_of, generated=True)
     return fields
+
+
+def _profile_fields(name: str) -> dict[str, str]:
+    """Os trechos do perfil RISC-V, vazios quando não há um."""
+    if not name:
+        return {"isa_profile": "", "profile_rules": ""}
+    rules = profile_asserts(TABLE, switch_of, "IS_64", "IS_E")
+    return {
+        "isa_profile": (
+            "\n    -- Perfil RISC-V que a configuração cumpre.\n"
+            f'    constant ISA_PROFILE : string := "{name}";'
+        ),
+        "profile_rules": f"\n{rules}",
+    }
+
+
+def _with_profile(config: Config, platform: dict[str, Any]) -> Config:
+    """Confere o perfil RISC-V declarado contra a configuração final."""
+    name = str(platform.get("riscv_profile") or "")
+    if not name:
+        return config
+    enabled = {
+        e.name for e in TABLE.extensions if config.flags.get(e.switch.upper())
+    }
+    checked = TABLE.check_riscv_profile(
+        name,
+        64 if config.base.is_64 else 32,
+        "E" if config.base.is_e else "I",
+        enabled,
+    )
+    return replace(config, riscv_profile=checked)
 
 
 def render_config_pkg(
@@ -657,7 +695,10 @@ def render_config_pkg(
         for key, value in config.memory.addresses.items()
     }
     body = TEMPLATE.read_text(encoding="utf-8").format(
-        **fields, **_table_fields(fields), aliases=_ALIASES_HERE
+        **fields,
+        **_table_fields(fields),
+        **_profile_fields(config.riscv_profile),
+        aliases=_ALIASES_HERE,
     )
     block = alias_lines(body) if aliases else ""
     body = body.replace(_ALIASES_HERE, f"\n{block}" if block else "")

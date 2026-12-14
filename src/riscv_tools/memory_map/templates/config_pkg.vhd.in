@@ -12,7 +12,7 @@ package config_pkg is
     -- Base E (16 registradores) quando verdadeiro, base I (32) quando falso.
     constant IS_E : boolean := {is_e};
     -- Largura do endereço físico em bits, de 16 a XLEN (o núcleo não tem MMU, então o endereço efetivo nunca passa de XLEN bits).
-    constant ADDR_BITS : natural := {addr_bits};
+    constant ADDR_BITS : natural := {addr_bits};{isa_profile}
 
     -- Constantes auxiliares derivadas da configuração base
 
@@ -175,7 +175,7 @@ package body config_pkg is
 
     begin
 
-{isa_rules}
+{isa_rules}{profile_rules}
         assert ADDR_BITS >= 16 and ADDR_BITS <= 64
             report "ADDR_BITS fora de 16..64"
             severity failure;

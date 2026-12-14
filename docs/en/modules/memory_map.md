@@ -316,6 +316,8 @@ A platform that lists `Zifencei` without needing it stays valid. V-I2 holds for 
 
 The size of the assembled boot memory against the BOOT_MEMORY is checked before the hardware by `check-boot-size` (section 12), and the generated linker script repeats the check with `ASSERT(. <= ORIGIN + LENGTH)` when someone links the boot memory.
 
+The `core` block also takes the optional key `riscv_profile`, with the name of a RISC-V profile of the table of extensions ([extensions](extensions.md)), today `RVI20U32` (RV32 with the I base). The Tools refuse the platform, or the `--set` variant, that does not turn on everything the profile requires, with the name of what is missing, and write in the `config_pkg` the constant `ISA_PROFILE` with the matching `assert`s. Without the key the package does not change.
+
 ## 5. The interrupts of the platform
 
 A platform with the machine interrupts turns on the `Interrupts` extension of `core` (the core enables them only with `Zicsr`), lists the `CLINT` and, for the external lines, the `EXT_IRQ` among the `peripherals`, and describes the clock in the `interrupts` section.

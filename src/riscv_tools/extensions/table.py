@@ -66,11 +66,81 @@ class Rule:
 
 
 @dataclass(frozen=True)
+class RiscvProfile:
+    """O que um perfil RISC-V obriga."""
+
+    name: str
+    xlen: int
+    base: str
+    requires: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Table:
     """As extensões e as regras, na ordem do arquivo."""
 
     extensions: tuple[Extension, ...]
     rules: tuple[Rule, ...] = field(default=())
+    riscv_profiles: tuple[RiscvProfile, ...] = field(default=())
+
+    def riscv_profile(self, name: str) -> RiscvProfile:
+        """Devolve um perfil RISC-V pelo nome, em qualquer caixa.
+
+        Parameters
+        ----------
+        name : str
+            O nome, como `RVI20U32`.
+
+        Returns
+        -------
+        RiscvProfile
+            O perfil.
+
+        Raises
+        ------
+        ValueError
+            Quando a tabela não tem o perfil.
+        """
+        for profile in self.riscv_profiles:
+            if profile.name.lower() == name.lower():
+                return profile
+        known = ", ".join(p.name for p in self.riscv_profiles)
+        raise ValueError(f"unknown RISC-V profile {name!r}; known: {known}")
+
+    def check_riscv_profile(
+        self, name: str, xlen: int, base: str, enabled: set[str]
+    ) -> str:
+        """Recusa a configuração que não liga o que o perfil obriga.
+
+        Parameters
+        ----------
+        name : str
+            O perfil.
+        xlen : int
+            32 ou 64.
+        base : str
+            `I` ou `E`.
+        enabled : set of str
+            As extensões ligadas, pelos nomes da tabela.
+
+        Returns
+        -------
+        str
+            O nome do perfil como a tabela o escreve.
+
+        Raises
+        ------
+        ValueError
+            Com o nome de tudo o que falta.
+        """
+        profile = self.riscv_profile(name)
+        missing = [f"XLEN {profile.xlen}"] if xlen != profile.xlen else []
+        if base.upper() != profile.base:
+            missing.append(f"base {profile.base}")
+        missing += [n for n in profile.requires if n not in enabled]
+        if missing:
+            raise ValueError(f"{profile.name} needs {', '.join(missing)}")
+        return profile.name
 
     def get(self, name: str) -> Extension:
         """Devolve a linha de uma extensão pelo nome.
@@ -201,6 +271,13 @@ def _refuse_repeated(table: Table) -> None:
             raise ValueError(f"extension table: repeated {key}")
 
 
+def _refuse_unknown_requirements(table: Table) -> None:
+    """Recusa um perfil que pede uma extensão que a tabela não tem."""
+    for profile in table.riscv_profiles:
+        for name in profile.requires:
+            table.get(name)
+
+
 def _checked(table: Table) -> Table:
     """Recusa nomes repetidos e referências a nomes que não existem."""
     _refuse_repeated(table)
@@ -211,7 +288,18 @@ def _checked(table: Table) -> Table:
     for rule in table.rules:
         for name in (*rule.when, *rule.requires):
             table.get(name)
+    _refuse_unknown_requirements(table)
     return table
+
+
+def _riscv_profile(entry: dict[str, Any]) -> RiscvProfile:
+    """Monta um perfil RISC-V da tabela."""
+    return RiscvProfile(
+        name=str(entry["name"]),
+        xlen=int(entry["xlen"]),
+        base=str(entry["base"]),
+        requires=_strings(entry, "requires"),
+    )
 
 
 def load_table(path: Path = TABLE_FILE) -> Table:
@@ -243,7 +331,14 @@ def load_table(path: Path = TABLE_FILE) -> Table:
         for r in cast("list[dict[str, Any]]", raw.get("rules") or [])
     )
     entries = cast("list[dict[str, Any]]", raw["extensions"])
-    return _checked(Table(tuple(_extension(e) for e in entries), rules))
+    profiles = cast("list[dict[str, Any]]", raw.get("riscv_profiles") or [])
+    return _checked(
+        Table(
+            tuple(_extension(e) for e in entries),
+            rules,
+            tuple(_riscv_profile(p) for p in profiles),
+        )
+    )
 
 
 TABLE = load_table()
