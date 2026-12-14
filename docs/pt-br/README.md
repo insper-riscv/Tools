@@ -106,6 +106,7 @@
 | [`platform_sync`](modules/platform_sync.md) | Escreve o `config.yaml` de uma plataforma. |
 | [`app_api`](modules/app_api.md) | Oferece a interface JSON do PlatformApp. |
 | [`profiles`](modules/profiles.md) | Lista os perfis válidos de um núcleo. |
+| [`extensions`](modules/extensions.md) | Guarda a tabela de extensões e confere o que sai dela. |
 
 ## 8. Módulos de análise e verificação
 

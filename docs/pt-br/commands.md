@@ -124,6 +124,7 @@ A ACT4 é a suíte de certificação da arquitetura RISC-V.
 | [`check-vhdl-style`](modules/vhdl_style.md) | não | Confere o estilo dos arquivos VHDL com o VSG. |
 | [`vsg-config`, `vsg-rules`, `vhdl-files`](modules/vhdl_style.md) | não | Mostram a configuração, as regras e os arquivos do VSG. |
 | [`vhdl-sort`](modules/vhdl_sort.md) | não | Ordena arquivos VHDL por dependência para a análise do GHDL. |
+| [`extensions`](modules/extensions.md) | não | Confere o que sai da tabela de extensões e, com `--write`, reescreve. |
 | [`sources`](modules/sources.md) | não | Lista os fontes de um alvo a partir dos manifestos `provides`. |
 | [`ipxact extract`, `generate`, `check`](modules/ipxact.md) | não | Gera e confere as descrições IP-XACT dos blocos VHDL. |
 
