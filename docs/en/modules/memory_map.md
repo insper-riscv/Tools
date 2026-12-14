@@ -737,10 +737,10 @@ config:
 
 ### 9.1. The `address_bits` field
 
-The top-level `address_bits` field of the `platform.yaml` is an integer from 16 to `XLEN` (the `type` of the `core` block: 32 or 64) with the width of the physical address. When absent it is 32, and no platform written for 32 bits needs to change. A `type: 64` turns on `IS_64` of the `config_pkg` and accepts 16 to 64 bits, including fewer than 64.
+The top-level `address_bits` field of the `platform.yaml` is an integer up to `XLEN` (the `type` of the `core` block: 32 or 64) with the width of the physical address, with no fixed minimum, because the map only has to fit in $2^{\text{address\_bits}}$ bytes. When absent it is `XLEN`, that is, 32 on RV32 and 64 on RV64. A `type: 64` turns on `IS_64` of the `config_pkg` and accepts up to 64 bits, including fewer than 64.
 
 ```yaml
-address_bits: 24      # optional, 32 by default
+address_bits: 24      # optional, XLEN by default
 core: {type: 32, base: I, extensions: [M]}
 peripherals:          # absolute base and size in bytes of registers
   UART: {base: 0xC00000, size: 16}
@@ -760,7 +760,7 @@ Each validation is a `platform` problem before generation and in `check-memory-m
 
 | Rule | Rejection condition |
 | :--- | :--- |
-| V-A1 | `address_bits` is not an integer or is outside 16 to 64 |
+| V-A1 | `address_bits` is not an integer or is outside 1 to 64 |
 | V-A2 | `address_bits` greater than `XLEN` (32 with `type: 32`, 64 with `type: 64`), message "ADDR_BITS maior que XLEN" |
 | V-A3 | A region (`base + size`) goes past $2^{\text{address\_bits}}$ bytes |
 | V-A4 | The window of a peripheral goes past $2^{\text{address\_bits}}$ bytes |
@@ -1025,7 +1025,7 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 
 `map_addr_st` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
 
-`check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` is from 16 to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the instruction memory and the data memory inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
+`check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` goes up to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the instruction memory and the data memory inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
 
 The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`, with `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`, with `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`, with `boot_bits`, `addresses`, `windows` and `sizes`).
 
@@ -1046,7 +1046,7 @@ Each `assert` of `check_isa` has a refusal in the Tools before any file, with on
 | Zicntr and Zihpm need Zicsr | Cannot happen, because the Tools turn Zicsr on |
 | Interrupts and access faults need Zicsr | When the platform is read and in `--set` variants (section 4.3), with the `--profile` exception |
 | Sscofpmf needs Zihpm and interrupts | In the profile of the platform and in `--set` variants |
-| `ADDR_BITS` from 16 to 64 and up to `XLEN` | V-A1 and V-A2 |
+| `ADDR_BITS` up to `XLEN` | V-A1 and V-A2 |
 | `BOOT_MEMORY_BITS` below `ADDR_BITS` | V-A3 with V-M2 and V-M3 |
 | BOOT_MEMORY at address 0 and before the instruction memory | V-M1 and V-M2, with V-B1 for the size in a power of two |
 | Instruction and data memories in order, with a positive size and inside the space | V-M3, V-M4 and V-M5 |

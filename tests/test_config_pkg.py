@@ -226,6 +226,7 @@ def test_a_variant_changes_the_width_and_the_base(tmp_path: Path) -> None:
         ({"ADDR_BITS": 40}, "V-A2"),
         ({"ADDR_BITS": 70}, "address_bits must be an integer"),
         ({"ADDR_BITS": 16}, "V-A3"),
+        ({"ADDR_BITS": 2}, "V-A3"),
         ({"HAS_FOO": True}, "HAS_FOO"),
     ],
 )
