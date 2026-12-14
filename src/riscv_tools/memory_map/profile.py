@@ -23,29 +23,20 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import names, profiles
+from riscv_tools.extensions import TABLE
 
 NUM_REGS = {"i": 32, "e": 16}
-SWITCHES = (
-    "has_m",
-    "has_zmmul",
-    "has_zicsr",
-    "has_zicntr",
-    "has_zihpm",
-    "has_zimop",
-    "has_zicond",
-    "has_zihintntl",
-    "has_zihintpause",
-    "has_zifencei",
-    "has_zicclsm",
-    "has_interrupts",
-    "has_sscofpmf",
-    "has_access_faults",
+SWITCHES = tuple(
+    e.switch for e in sorted(TABLE.extensions, key=lambda e: e.map_rank)
 )
 
 # As extensões que cada uma contém ou exige, como na ISA. O nome do
 # perfil não muda: a matriz segue excluindo M com Zmmul e Zicsr com os
 # contadores só para dar um nome a cada combinação.
-_IMPLIED = (("m", "zmmul"), ("zicntr", "zicsr"), ("zihpm", "zicsr"))
+_IMPLIED = tuple(
+    (TABLE.get(chosen).switch, TABLE.get(implied).switch)
+    for chosen, implied in TABLE.implications()
+)
 
 RV32_XLEN = 32
 RV64_XLEN = 64
@@ -148,13 +139,38 @@ def _apply_extras(
         if key not in SWITCHES:
             raise ValueError(f"extra {extra!r} is not one of {SWITCHES}")
         generics[key] = True
-    if generics["has_sscofpmf"] and not (
-        generics["has_zihpm"] and generics["has_interrupts"]
-    ):
-        raise ValueError(
-            "extra 'Sscofpmf' needs Zihpm in the profile and the "
-            "'Interrupts' extra"
-        )
+    _check_extras(generics)
+
+
+def _check_extras(generics: dict[str, bool | int]) -> None:
+    """Confere as regras dos extras ligados."""
+    for rule in TABLE.rules:
+        # Uma exigência só de extensões da matriz cabe ao perfil, que o
+        # `--profile` pode trocar; aqui ficam as que citam outro extra.
+        if all(TABLE.get(n).matrix for n in rule.requires):
+            continue
+        for name in rule.when:
+            row = TABLE.get(name)
+            # As implicações o Tools liga depois (`with_implied`).
+            if row.matrix or not generics[row.switch]:
+                continue
+            _require_all(generics, name, rule.requires)
+
+
+def _require_all(
+    generics: dict[str, bool | int], name: str, needs: tuple[str, ...]
+) -> None:
+    """Recusa o extra ligado sem o que a regra dele exige."""
+    rows = [TABLE.get(n) for n in needs]
+    if all(generics.get(row.switch) for row in rows):
+        return
+    what = " and ".join(
+        f"{row.name} in the profile"
+        if row.matrix
+        else f"the {row.name!r} extra"
+        for row in rows
+    )
+    raise ValueError(f"extra {name!r} needs {what}")
 
 
 def with_implied(
@@ -175,8 +191,8 @@ def with_implied(
     """
     found = dict(switches)
     for chosen, implied in _IMPLIED:
-        if found.get(f"has_{chosen}"):
-            found[f"has_{implied}"] = True
+        if found.get(chosen):
+            found[implied] = True
     return found
 
 

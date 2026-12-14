@@ -28,6 +28,7 @@ and `lp64e` ABIs for 64 bits. The image has both sets (384 variants).
 
 from typing import Any, cast
 
+from riscv_tools.extensions import TABLE
 from riscv_tools.memory_map.core_profile import (
     IMPLYING_ZICSR,
     NAME_ORDER,
@@ -36,7 +37,7 @@ from riscv_tools.memory_map.core_profile import (
 from riscv_tools.memory_map.profile import profile_name
 
 # Extensões que o GCC aceita e que não mudam a biblioteca.
-MARCH_EXTRAS = ("Zihintntl", "Zihintpause")
+MARCH_EXTRAS = tuple(e.name for e in TABLE.ranked() if e.march)
 RV32 = 32
 # -march que o GCC da imagem assume quando o programa não dá nenhum.
 DEFAULT_MARCH = "rv32i"
