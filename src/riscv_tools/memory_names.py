@@ -114,7 +114,7 @@ _VALUED_OPTIONS = frozenset(
 
 
 def current_argv(argv: list[str]) -> list[str]:
-    """Rewrite an earlier command name in the arguments."""
+    """Rewrite an earlier command name in the arguments.
 
     Parameters
     ----------
