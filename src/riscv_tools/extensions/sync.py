@@ -22,6 +22,7 @@ from riscv_tools.extensions.vhdl import (
     declarations,
     isa_string_lines,
     misa_lines,
+    profile_asserts,
     rule_asserts,
 )
 from riscv_tools.vhdl_sort.core import dependency_sorted
@@ -302,7 +303,12 @@ def _config_pkg(table: Table, text: str) -> str:
     text = replace_region(
         text, "isa_string", isa_string_lines(table, constant_of)
     )
-    return replace_region(text, "rules", rule_asserts(table, constant_of))
+    text = replace_region(text, "rules", rule_asserts(table, constant_of))
+    # Os asserts de perfil só cabem no pacote que declara ISA_PROFILE.
+    if not re.search(r"constant\s+ISA_PROFILE\b", text):
+        return text
+    body = profile_asserts(table, constant_of, "RV64", "RVE")
+    return replace_region(text, "profiles", body)
 
 
 def _core_edits(root: Path, table: Table) -> dict[str, Edit]:

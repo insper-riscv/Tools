@@ -316,6 +316,8 @@ Uma plataforma que lista `Zifencei` sem precisar dela continua válida. A V-I2 v
 
 O tamanho da BOOT montada contra o da BOOT_MEMORY é conferido antes do hardware pelo `check-boot-size` (seção 12), e o linker script gerado repete a conferência com o `ASSERT(. <= ORIGIN + LENGTH)` quando alguém liga a BOOT.
 
+O bloco `core` aceita ainda a chave opcional `riscv_profile`, com o nome de um perfil RISC-V da tabela de extensões ([extensions](extensions.md)), hoje `RVI20U32` (RV32 com a base I). O Tools recusa a plataforma, ou a variante de `--set`, que não liga tudo o que o perfil obriga, com o nome do que falta, e escreve no `config_pkg` a constante `ISA_PROFILE` com os `assert` correspondentes. Sem a chave o pacote não muda.
+
 ## 5. As interrupções da plataforma
 
 Uma plataforma com as interrupções de máquina liga a extensão `Interrupts` em `core` (o núcleo só as habilita se tiver `Zicsr`), lista o `CLINT` e, para as linhas externas, o `EXT_IRQ` entre os `peripherals`, e descreve o relógio na seção `interrupts`.

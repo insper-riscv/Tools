@@ -28,6 +28,8 @@ The table is `src/riscv_tools/extensions/table.yaml`. The order of the rows is t
 
 The `rules` list says what each combination requires. With any extension of `when` on, all of `requires` are on too. Each rule is an `assert` of `check_isa`, and the Tools check it when they build the package of a platform.
 
+The `riscv_profiles` list of the same table says what each RISC-V profile requires: `xlen`, `base` and `requires`. From it come the check of `core.riscv_profile` ([memory_map](memory_map.md)) and the `assert`s of `ISA_PROFILE` in the `config_pkg`.
+
 ## 2. What comes from it
 
 | Repository | File | Content |

@@ -172,3 +172,8 @@ rules:
   - {when: [Interrupts], requires: [Zicsr], message: Interrupcoes exigem Zicsr}
   - {when: [Sscofpmf], requires: [Zihpm, Interrupts], message: Sscofpmf exige Zihpm e interrupcoes}
   - {when: [AccessFaults], requires: [Zicsr], message: Falhas de acesso exigem Zicsr}
+
+# Os perfis RISC-V que uma plataforma pode declarar (`core.riscv_profile`):
+# a largura, a base e as extensões que cada um obriga.
+riscv_profiles:
+  - {name: RVI20U32, xlen: 32, base: I, requires: []}

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from riscv_tools.extensions.table import Extension, Table
 
 _WIDTH = 17
+_RV32 = 32
 
 
 def constant_of(extension: Extension) -> str:
@@ -179,3 +180,52 @@ def misa_lines(table: Table) -> str:
         for e in table.extensions
         if e.letter
     )
+
+
+def _assert(condition: str, message: str) -> list[str]:
+    """Um assert do `check_isa`."""
+    return [
+        f"        assert {condition}",
+        f'            report "{message}"',
+        "            severity failure;",
+    ]
+
+
+def profile_asserts(table: Table, spell: Spell, rv64: str, rve: str) -> str:
+    """Escreve os asserts dos perfis RISC-V sobre `ISA_PROFILE`.
+
+    Parameters
+    ----------
+    table : Table
+        A tabela.
+    spell : callable
+        Dá o nome da constante de uma linha.
+    rv64 : str
+        Constante da largura de 64 bits no pacote.
+    rve : str
+        Constante da base E no pacote.
+
+    Returns
+    -------
+    str
+        Um assert para o nome desconhecido e um por item obrigatório.
+    """
+    names = [p.name for p in table.riscv_profiles]
+    known = " or ".join(f'ISA_PROFILE = "{n}"' for n in ["", *names])
+    lines = _assert(known, "ISA_PROFILE desconhecido")
+    for profile in table.riscv_profiles:
+        other = f'ISA_PROFILE /= "{profile.name}" or'
+        wide = profile.xlen != _RV32
+        items = [
+            (rv64 if wide else f"not {rv64}", f"XLEN {profile.xlen}"),
+            (
+                rve if profile.base == "E" else f"not {rve}",
+                f"a base {profile.base}",
+            ),
+        ]
+        items += [(spell(table.get(n)), n) for n in profile.requires]
+        for condition, needed in items:
+            lines += _assert(
+                f"{other} {condition}", f"{profile.name} exige {needed}"
+            )
+    return "\n".join(lines)
