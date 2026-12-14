@@ -15,7 +15,7 @@ A switch the platform writes with one of its two names
 from collections.abc import Mapping
 from typing import Any
 
-from riscv_tools import names
+from riscv_tools import memory_names, names
 from riscv_tools.rtl_names import declared_generics
 
 __all__ = [
@@ -60,13 +60,16 @@ def without_undeclared_off(
     }
 
 
+_GENERICS = names.GENERICS | memory_names.GENERICS
+
+
 def _other_spellings(name: str) -> list[str]:
     """List the other names of a generic, in lower case."""
     low = name.lower()
-    new = names.GENERICS.get(names.current_name(low, names.GENERICS))
+    new = _GENERICS.get(names.current_name(low, _GENERICS))
     if new is None:
         return []
-    spellings = [new, *(k for k, v in names.GENERICS.items() if v == new)]
+    spellings = [new, *(k for k, v in _GENERICS.items() if v == new)]
     return [spelling for spelling in spellings if spelling != low]
 
 

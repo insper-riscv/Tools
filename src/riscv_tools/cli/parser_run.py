@@ -45,7 +45,7 @@ def add_run_commands(sub: Any) -> None:
         "--skip-reconfigure",
         action="store_true",
         help="Skip the initial compile+program step and go straight to "
-        "JTAG-loading each test's ROM, only safe if the board is ALREADY "
+        "JTAG-loading each test's program, only safe if the board is ALREADY "
         "programmed with a compatible bitstream (e.g. re-running a few "
         "tests that failed earlier in the same session). Getting this wrong "
         "looks like every test timing out, not a clean error.",

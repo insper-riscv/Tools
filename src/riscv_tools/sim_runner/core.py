@@ -12,6 +12,7 @@ from typing import Any, NotRequired, Required, TypedDict, Unpack
 from cocotb_tools.check_results import get_results
 from cocotb_tools.runner import VHDL, get_runner
 
+from riscv_tools import memory_names
 from riscv_tools.sim_runner.memories import raise_stack_limit
 
 
@@ -183,10 +184,11 @@ def _test_env(hex_path: Path, options: RunOptions) -> dict[str, str]:
         sim.env plus ROM_HEX, TEST_NAME, RAM_BASE and GOLDEN_PATH.
     """
     golden_path = options.get("golden_path")
-    return {
+    env = {
         **(options.get("extra_env") or {}),
         "ROM_HEX": str(Path(hex_path).resolve()),
         "TEST_NAME": options["test_name"],
         "RAM_BASE": str(options.get("ram_base", 0)),
         "GOLDEN_PATH": str(Path(golden_path).resolve()) if golden_path else "",
     }
+    return memory_names.environment(env)

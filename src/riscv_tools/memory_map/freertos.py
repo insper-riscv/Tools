@@ -588,7 +588,9 @@ def render_ld(
         rom_size = linked_bytes(platform, rom_size)
     stack = _stack_size(spec, ram_size)
     if stack >= ram_size:
-        raise ValueError("generate.freertos.stack_size is the whole RAM")
+        raise ValueError(
+            "generate.freertos.stack_size is the whole data memory"
+        )
     heap_end = "__stack_bottom"
     if "heap_size" in spec:
         heap = _size(spec["heap_size"], "heap_size")

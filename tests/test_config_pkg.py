@@ -487,7 +487,7 @@ def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
     """V-M1 to V-M5: BOOT_MEMORY at 0, then FLASH, then RAM."""
     flash = {"name": "FLASH", "base": "0x800", "size": "0", "exec": True}
     empty = {**PLATFORM, "regions": [MAP_REGIONS[0], flash, MAP_REGIONS[2]]}
-    with pytest.raises(ValueError, match="V-M3 the FLASH FLASH needs"):
+    with pytest.raises(ValueError, match="V-M3 the instruction memory INSTR"):
         _config(tmp_path, empty)
     late = {**MAP_REGIONS[0], "base": "0x100"}
     moved = {**PLATFORM, "regions": [late, *MAP_REGIONS[1:]]}

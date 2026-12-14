@@ -131,7 +131,8 @@ def spans(
             word_offset = high
     if word_offset < end:
         raise ValueError(
-            f"word {word_offset:#x} is outside the RAM: no data memory "
+            f"word {word_offset:#x} is outside the data region: no data "
+            "memory "
             "holds it (a hole between memories)"
         )
 
@@ -156,7 +157,8 @@ def reachable(part: RamPart) -> int | SdramDebugRam:
     """
     if part.target is None:
         raise ValueError(
-            f"the data memory at word {part.first:#x} of the RAM is kept in "
+            f"the data memory at word {part.first:#x} of the data "
+            "region is kept in "
             "logic (storage: lut) and JTAG cannot reach it"
         )
     return part.target
@@ -172,7 +174,7 @@ def _segment(cfg: dict[str, Any], link: JtagLink | None, raw: Any) -> RamPart:
         chip = SdramDebugRam(int(raw["chip_word"]), int(raw["instance"]))
         return RamPart(first, words, chip)
     if link is None:
-        raise ValueError("a RAM instance needs the JTAG link")
+        raise ValueError("a data memory instance needs the JTAG link")
     named = {"quartus": {"ram_mem_name": raw["name"]}}
     return RamPart(first, words, mem_edit.ram_instance(link, named))
 

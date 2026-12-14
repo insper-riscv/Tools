@@ -40,7 +40,7 @@ def _decoder_details(
         ),
         (
             not choice.rom_external,
-            "several instruction memories need the ROM on the bus",
+            "several instruction memories need on_bus: true",
         ),
         (
             rom is not None and memory_choice.window_bits(rom, None) is None,
@@ -84,7 +84,7 @@ def _data_details(
         ),
         (
             not choice.ram_external,
-            "several data memories need the RAM on the bus",
+            "several data memories need on_bus: true",
         ),
         (
             ram is not None and memory_choice.window_bits(None, ram) is None,

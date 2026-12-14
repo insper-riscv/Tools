@@ -155,7 +155,7 @@ def test_the_ram_stays_on_the_bus(tmp_path: Path) -> None:
         found = " ".join(str(p) for p in validate_platform(platform))
     finally:
         memory_map.set_memory_override(None)
-    check_in("need the RAM on the bus", found)
+    check_in("data memories need on_bus: true", found)
 
 
 def test_one_port_memories_get_decoders_and_arbiters(

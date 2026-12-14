@@ -69,6 +69,7 @@ def write_images(
         bin_path.write_bytes(image or bytes(4))
         bin_to_image.bin_to_hex(bin_path, hex_path)
         paths[key] = hex_path
+    paths["data_hex_path"] = paths["ram_hex_path"]
     return paths
 
 

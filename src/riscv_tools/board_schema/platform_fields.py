@@ -291,9 +291,9 @@ def _check_emulated_only(
     through = several or use.device == "sdram"
     reached = key == "ram" and use.external and through
     if "fetch" in entry.raw and not reached:
-        entry.fail("fetch", "is only valid for the RAM (ram) in the sdram")
+        entry.fail("fetch", "is only valid for the data memory in the sdram")
     if key == "ram" and "sector_bytes" in entry.raw:
-        entry.fail("sector_bytes", "is only valid for the FLASH (rom)")
+        entry.fail("sector_bytes", "is only valid for the instruction memory")
     if "sector_bytes" in entry.raw and use.backend != "emulado":
         entry.fail("sector_bytes", "is only valid with the backend emulado")
 

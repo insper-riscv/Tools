@@ -97,4 +97,4 @@ def cmd_load_flash(args: argparse.Namespace) -> None:
         flash_image.ImageError,
         sdram_windows.WindowError,
     ) as error:
-        sys.exit(f"load-flash: {error}")
+        sys.exit(f"load-instr: {error}")

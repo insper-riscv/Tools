@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from riscv_tools import profiles, sources
+from riscv_tools import memory_names, profiles, sources
 from riscv_tools.app_api import base as app_base
 from riscv_tools.app_api import memory_support
 from riscv_tools.app_api.envelope import Problem, Reply
@@ -319,12 +319,14 @@ def _boardless(workspace: Path, name: str) -> dict[str, Any]:
     target = load_target(workspace, name)
     memories = target.memories
     return {
-        "defaults": {
-            "rom_bytes": memories.rom_bytes if memories else None,
-            "ram_bytes": memories.ram_bytes if memories else None,
-            "icache_bits": target.icache_bits,
-            "dcache_bits": target.dcache_bits,
-        },
+        "defaults": memory_names.both_keys(
+            {
+                "rom_bytes": memories.rom_bytes if memories else None,
+                "ram_bytes": memories.ram_bytes if memories else None,
+                "icache_bits": target.icache_bits,
+                "dcache_bits": target.dcache_bits,
+            }
+        ),
         "peripherals": [
             {
                 "offer": name,
@@ -404,22 +406,24 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
             },
             "features": list(FEATURES),
             "targets": _targets(workspace),
-            "limits": {
-                "emulated_storage": storages,
-                "onchip_storage": storages,
-                "boot_storage": storages,
-                "rom_multiple_bytes": _ROM_MULTIPLE,
-                "ram_multiple_bytes": project_spec.SECTOR_BYTES,
-                "name_pattern": f"^{SLUG_PATTERN}$",
-                "peripheral_pins": True,
-                # A primeira memória de instruções pode ficar dentro do
-                # núcleo com as seguintes no barramento.
-                "onchip_first_with_bus": True,
-                # Cada memória de dados tem a base livre, em qualquer
-                # ordem, com buracos (leem zero).
-                "data_free_base": True,
-                "data_holes": True,
-            },
+            "limits": memory_names.both_keys(
+                {
+                    "emulated_storage": storages,
+                    "onchip_storage": storages,
+                    "boot_storage": storages,
+                    "rom_multiple_bytes": _ROM_MULTIPLE,
+                    "ram_multiple_bytes": project_spec.SECTOR_BYTES,
+                    "name_pattern": f"^{SLUG_PATTERN}$",
+                    "peripheral_pins": True,
+                    # A primeira memória de instruções pode ficar no
+                    # núcleo com as seguintes no barramento.
+                    "onchip_first_with_bus": True,
+                    # Cada memória de dados tem a base livre, em
+                    # qualquer ordem, com buracos (leem zero).
+                    "data_free_base": True,
+                    "data_holes": True,
+                }
+            ),
             "boards": boards,
             "profiles": _profiles(workspace),
             "peripheral_kinds": _kinds(),

@@ -2,6 +2,7 @@
 
 from typing import Any, cast
 
+from riscv_tools import memory_names
 from riscv_tools.memory_map import (
     external,
     memory,
@@ -215,19 +216,26 @@ def _core_map_problems(platform: dict[str, Any], bits: int) -> list[Mismatch]:
         ("V-M1", "the BOOT_MEMORY must start at address 0", boot[0] == 0),
         (
             "V-M2",
-            f"the BOOT_MEMORY must end before the FLASH {flash[0]}",
+            "the BOOT_MEMORY must end before the instruction memory "
+            f"{memory_names.shown(flash[0])}",
             sum(boot) <= flash[1],
         ),
-        ("V-M3", f"the FLASH {flash[0]} needs a positive size", flash[2] > 0),
+        (
+            "V-M3",
+            f"the instruction memory {memory_names.shown(flash[0])} needs a "
+            "positive size",
+            flash[2] > 0,
+        ),
         (
             "V-M4",
-            f"the FLASH {flash[0]} must end before the RAM {ram[0]}",
+            f"the instruction memory {memory_names.shown(flash[0])} must end "
+            f"before the data memory {memory_names.shown(ram[0])}",
             flash[1] + flash[2] <= ram[1],
         ),
         (
             "V-M5",
-            f"the RAM {ram[0]} needs a positive size and must fit "
-            f"2**{bits} bytes",
+            f"the data memory {memory_names.shown(ram[0])} needs a positive "
+            f"size and must fit 2**{bits} bytes",
             ram[2] > 0 and ram[1] + ram[2] <= 1 << bits,
         ),
     ]
@@ -291,7 +299,8 @@ def validate_platform(
         Mismatch(
             "platform",
             "",
-            f"reserved {name} ({span(base, size)}) is not inside a RAM region",
+            f"reserved {name} ({span(base, size)}) is not inside "
+            "a data region",
         )
         for name, base, size in reserved
         if not any(b <= base and base + size <= b + s for _, b, s in rams)
@@ -434,7 +443,8 @@ def _address_problems(
         Mismatch(
             "platform",
             "",
-            f"V-A3 region {name} ({span(base, size)}) does not fit "
+            f"V-A3 region {memory_names.shown(name)} "
+            f"({span(base, size)}) does not fit "
             f"address_bits {bits} (2**{bits} = 0x{1 << bits:X} bytes)",
         )
         for name, base, size in spans

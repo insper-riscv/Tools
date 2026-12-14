@@ -126,7 +126,7 @@ def test_v_a3_a_region_must_fit_the_space() -> None:
             ]
         )
     )
-    check(any("V-A3 region RAM" in p for p in problems), str(problems))
+    check(any("V-A3 region DATA" in p for p in problems), str(problems))
 
 
 def test_v_a4_the_window_must_fit_and_the_base_must_be_aligned() -> None:

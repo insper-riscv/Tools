@@ -395,7 +395,10 @@ def render_asic_top(top: AsicTop) -> str:
     generics = ",\n".join(
         f"\t\t\t{g}" for g in RtlNames(top.folder).associations("soc", written)
     )
-    ports = ",\n".join(f"\t\t\t{m}" for m in _soc_ports(top))
+    rtl = RtlNames(top.folder)
+    ports = ",\n".join(
+        f"\t\t\t{m}" for m in rtl.port_maps("soc", _soc_ports(top))
+    )
     lines = [
         "-- " + "=" * 77,
         f"-- Topo ASIC {top.entity} (arquivo gerado, não edite)",
@@ -429,4 +432,4 @@ def render_asic_top(top: AsicTop) -> str:
         "end architecture structural;",
         "",
     ]
-    return "\n".join(lines)
+    return rtl.spelled("\n".join(lines))
