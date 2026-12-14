@@ -32,6 +32,14 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import memory_names, names
+from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.table import SECTIONS
+from riscv_tools.extensions.vhdl import (
+    declarations,
+    isa_string_lines,
+    rule_asserts,
+    switch_of,
+)
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.chip_split import ChipWindow
@@ -60,10 +68,15 @@ from riscv_tools.rtl_names import (
 
 PACKAGE = "config_pkg"
 # O que a `check_isa` exige de cada constante que uma variante escreve.
-_NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("HAS_INTERRUPTS", ("HAS_ZICSR",)),
-    ("HAS_ACCESS_FAULTS", ("HAS_ZICSR",)),
-    ("HAS_SSCOFPMF", ("HAS_ZIHPM", "HAS_INTERRUPTS")),
+_NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
+    (
+        switch_of(TABLE.get(name)),
+        tuple(switch_of(TABLE.get(n)) for n in rule.requires),
+    )
+    for rule in TABLE.rules
+    for name in rule.when
+    # As implicações (M, Zicntr e Zihpm) o Tools liga sozinho.
+    if not TABLE.get(name).implies
 )
 # O lugar do template onde os nomes novos entram, depois dos atuais.
 _ALIASES_HERE = "\0"
@@ -576,6 +589,23 @@ def _address(value: int, bits: int) -> str:
     return f'resize(unsigned\'(x"{value:0{digits}X}"), ADDR_BITS + 1)'
 
 
+def _table_fields(values: dict[str, str]) -> dict[str, str]:
+    """Gera os trechos do template que saem da tabela de extensões."""
+    fields = {
+        f"ext_{section}": declarations(
+            TABLE,
+            section,
+            switch_of,
+            lambda row: values[row.switch],
+            generated=True,
+        )
+        for section in SECTIONS
+    }
+    fields["isa_string"] = isa_string_lines(TABLE, switch_of)
+    fields["isa_rules"] = rule_asserts(TABLE, switch_of, generated=True)
+    return fields
+
+
 def render_config_pkg(
     config: Config,
     source: str,
@@ -627,7 +657,7 @@ def render_config_pkg(
         for key, value in config.memory.addresses.items()
     }
     body = TEMPLATE.read_text(encoding="utf-8").format(
-        **fields, aliases=_ALIASES_HERE
+        **fields, **_table_fields(fields), aliases=_ALIASES_HERE
     )
     block = alias_lines(body) if aliases else ""
     body = body.replace(_ALIASES_HERE, f"\n{block}" if block else "")

@@ -1,0 +1,174 @@
+# A única tabela de extensões do projeto. Dela saem as listas do Tools, as
+# declarações, o isa_string e o check_isa do config_pkg, e as listas de fontes,
+# a matriz de perfis, o misa e os #include de boot que `riscv-tools extensions`
+# confere em cada repositório. O significado de cada chave está em
+# docs/pt-br/extensions.md. A ordem das linhas é a das declarações no
+# config_pkg, `rank` é a ordem no nome de um perfil e no -march, e
+# `map_rank` a do pacote do mapa (sem ele, a linha entra no fim).
+extensions:
+  - name: Zicclsm
+    constant: ISA_ZICCLSM
+    switch: has_zicclsm
+    section: memory
+    default: true
+    comment: Acesso desalinhado à memória principal atendido em hardware (Zicclsm).
+    rank: 10
+    map_rank: 110
+    matrix: true
+    folder: Zicclsm
+    uses: [Common-Components/registers]
+
+  - name: Zifencei
+    constant: ISA_ZIFENCEI
+    switch: has_zifencei
+    section: memory
+    comment: Extensão Zifencei (fence.i) presente.
+    rank: 50
+    map_rank: 100
+    matrix: true
+    folder: Zifencei
+    uses: [Common-Components/registers]
+    boot: 50
+
+  - name: Zimop
+    constant: ISA_ZIMOP
+    switch: has_zimop
+    section: base
+    comment: Extensão Zimop (mop.r.n e mop.rr.n) presente.
+    rank: 60
+    map_rank: 60
+    matrix: true
+    optional: true
+    folder: Zimop
+
+  - name: Zicond
+    constant: ISA_ZICOND
+    switch: has_zicond
+    section: base
+    comment: Extensão Zicond (czero.eqz e czero.nez) presente.
+    rank: 70
+    map_rank: 70
+    matrix: true
+    optional: true
+    folder: Zicond
+
+  - name: Zmmul
+    constant: ISA_ZMMUL
+    switch: has_zmmul
+    section: misa
+    comment: Extensão Zmmul (multiplicação) presente; obrigatória quando há M, que a contém.
+    generated_comment: Extensão Zmmul (só multiplicação) presente.
+    rank: 80
+    map_rank: 20
+    matrix: true
+    hidden_by: M
+
+  - name: M
+    constant: ISA_M
+    switch: has_m
+    section: misa
+    comment: Extensão M (multiplicação e divisão) presente; exige {Zmmul}.
+    generated_comment: Extensão M (multiplicação e divisão) presente; se true, Zmmul é ignorada.
+    rank: 90
+    map_rank: 10
+    matrix: true
+    letter: m
+    implies: [Zmmul]
+    folder: M
+    uses: [Common-Components/adder, Common-Components/registers, Common-Components/mux]
+
+  - name: Zicsr
+    constant: ISA_ZICSR
+    switch: has_zicsr
+    section: control
+    comment: Extensão Zicsr e tratamento de exceções do modo máquina presentes.
+    rank: 20
+    map_rank: 30
+    matrix: true
+    folder: Zicsr
+    uses: [Zicntr, Zihpm, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
+    boot: 10
+
+  - name: Interrupts
+    constant: PRIV_M_INTERRUPTS
+    switch: has_interrupts
+    section: control
+    comment: Interrupções de máquina presentes (mip e mie); exige {Zicsr}.
+    rank: 120
+    map_rank: 120
+    isa: false
+
+  - name: AccessFaults
+    constant: PRIV_ACCESS_FAULTS
+    switch: has_access_faults
+    section: control
+    comment: Falhas de acesso (causas 1, 5 e 7) geradas fora do mapa válido; exige {Zicsr}.
+    rank: 140
+    map_rank: 140
+    isa: false
+
+  - name: Zicntr
+    constant: ISA_ZICNTR
+    switch: has_zicntr
+    section: control
+    comment: Extensão Zicntr (mcycle, minstret, time) presente; exige {Zicsr}.
+    rank: 30
+    map_rank: 40
+    matrix: true
+    implies: [Zicsr]
+    folder: Zicntr
+    uses: [Common-Components/registers, Common-Components/counter64]
+    boot: 20
+
+  - name: Zihpm
+    constant: ISA_ZIHPM
+    switch: has_zihpm
+    section: control
+    comment: Extensão Zihpm (contadores de eventos) presente; exige {Zicsr}.
+    rank: 40
+    map_rank: 50
+    matrix: true
+    implies: [Zicsr]
+    folder: Zihpm
+    uses: [Zicntr, Common-Components/registers, Common-Components/mux, Common-Components/counter64]
+    boot: 30
+
+  - name: Sscofpmf
+    constant: ISA_SSCOFPMF
+    switch: has_sscofpmf
+    section: control
+    comment: Extensão Sscofpmf (estouro de contador de eventos) presente; exige {Zihpm} e {Interrupts}.
+    rank: 130
+    map_rank: 130
+    folder: Sscofpmf
+    boot: 40
+
+  - name: Zihintntl
+    constant: ISA_ZIHINTNTL
+    switch: has_zihintntl
+    section: hint
+    comment: Extensão Zihintntl (dicas ntl.*) presente.
+    rank: 100
+    map_rank: 80
+    march: true
+    folder: Zihintntl
+
+  - name: Zihintpause
+    constant: ISA_ZIHINTPAUSE
+    switch: has_zihintpause
+    section: hint
+    comment: Extensão Zihintpause (dica pause) presente.
+    rank: 110
+    map_rank: 90
+    march: true
+    folder: Zihintpause
+
+# O que cada combinação exige: com qualquer extensão de `when` ligada, todas as
+# de `requires` também estão. Cada regra vira um assert do check_isa.
+rules:
+  # O Tools liga Zmmul junto com M ao escrever o pacote, sem o assert.
+  - {when: [M], requires: [Zmmul], message: M exige Zmmul, generated: false}
+  - {when: [Zicntr, Zihpm], requires: [Zicsr], message: Zicntr e Zihpm exigem Zicsr}
+  - {when: [Interrupts], requires: [Zicsr], message: Interrupcoes exigem Zicsr}
+  - {when: [Sscofpmf], requires: [Zihpm, Interrupts], message: Sscofpmf exige Zihpm e interrupcoes}
+  - {when: [AccessFaults], requires: [Zicsr], message: Falhas de acesso exigem Zicsr}

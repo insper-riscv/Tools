@@ -1,0 +1,249 @@
+"""Lê a tabela de extensões (`table.yaml`) e responde o que ela diz."""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, NamedTuple, cast
+
+import yaml
+
+TABLE_FILE = Path(__file__).resolve().parent / "table.yaml"
+SECTIONS = ("memory", "base", "misa", "control", "hint")
+
+
+class Extension(NamedTuple):
+    """Uma linha da tabela.
+
+    Parameters
+    ----------
+    name : str
+        Nome da extensão, como `Zicond`.
+    constant : str
+        Constante do `config_pkg`, como `ISA_ZICOND`.
+    section : str
+        Grupo da declaração no `config_pkg`, um de `SECTIONS`.
+    comment : str
+        Comentário da declaração; `{Nome}` vira a constante dessa linha.
+    rank : int
+        Posição no nome de um perfil e no `-march`.
+    map_rank : int
+        Posição no pacote do mapa gerado.
+    generated_comment : str
+        Comentário no `config_pkg` que o Tools gera, quando difere.
+    switch : str
+        Chave do Tools (`has_zicond`); em uma extensão nova é o nome da
+        constante em minúsculas.
+    """
+
+    name: str
+    constant: str
+    section: str
+    comment: str
+    rank: int
+    switch: str
+    map_rank: int = 0
+    generated_comment: str = ""
+    default: bool = False
+    matrix: bool = False
+    march: bool = False
+    optional: bool = False
+    isa: bool = True
+    letter: str = ""
+    hidden_by: str = ""
+    implies: tuple[str, ...] = ()
+    folder: str = ""
+    uses: tuple[str, ...] = ()
+    boot: int = 0
+
+
+@dataclass(frozen=True)
+class Rule:
+    """Uma dependência: com algum de `when`, todos de `requires`."""
+
+    when: tuple[str, ...]
+    requires: tuple[str, ...]
+    message: str
+    generated: bool = True
+
+
+@dataclass(frozen=True)
+class Table:
+    """As extensões e as regras, na ordem do arquivo."""
+
+    extensions: tuple[Extension, ...]
+    rules: tuple[Rule, ...] = field(default=())
+
+    def get(self, name: str) -> Extension:
+        """Devolve a linha de uma extensão pelo nome.
+
+        Parameters
+        ----------
+        name : str
+            O nome, como `Zicond`.
+
+        Returns
+        -------
+        Extension
+            A linha.
+
+        Raises
+        ------
+        ValueError
+            Quando a tabela não tem o nome.
+        """
+        for extension in self.extensions:
+            if extension.name == name:
+                return extension
+        raise ValueError(f"extension table: unknown extension {name}")
+
+    def ranked(self) -> tuple[Extension, ...]:
+        """Ordena as linhas pela posição no nome de um perfil.
+
+        Returns
+        -------
+        tuple of Extension
+            As linhas em ordem de `rank`.
+        """
+        return tuple(sorted(self.extensions, key=lambda e: e.rank))
+
+    def matrix_names(self) -> tuple[str, ...]:
+        """Lista as extensões da matriz de perfis do Core.
+
+        Returns
+        -------
+        tuple of str
+            Os nomes, na ordem de um perfil.
+        """
+        return tuple(e.name for e in self.ranked() if e.matrix)
+
+    def extra_names(self) -> tuple[str, ...]:
+        """Lista as extensões que a matriz de perfis não tem.
+
+        Returns
+        -------
+        tuple of str
+            Os nomes, na ordem de um perfil.
+        """
+        return tuple(e.name for e in self.ranked() if not e.matrix)
+
+    def implications(self) -> tuple[tuple[str, str], ...]:
+        """Lista os pares (extensão, extensão que ela liga).
+
+        Returns
+        -------
+        tuple of (str, str)
+            Os pares, na ordem de um perfil.
+        """
+        return tuple(
+            (e.name, implied) for e in self.ranked() for implied in e.implies
+        )
+
+    def needing(self, required: str) -> tuple[str, ...]:
+        """Lista as extensões fora da matriz que exigem `required`.
+
+        Parameters
+        ----------
+        required : str
+            O nome exigido.
+
+        Returns
+        -------
+        tuple of str
+            Os nomes, na ordem de um perfil.
+        """
+        asking = {
+            name
+            for rule in self.rules
+            if required in rule.requires
+            for name in rule.when
+        }
+        return tuple(n for n in self.extra_names() if n in asking)
+
+
+def _strings(entry: dict[str, Any], key: str) -> tuple[str, ...]:
+    """Lê uma lista opcional de textos de uma linha."""
+    return tuple(str(i) for i in cast("list[Any]", entry.get(key) or []))
+
+
+def _extension(entry: dict[str, Any]) -> Extension:
+    """Monta uma linha da tabela."""
+    constant = str(entry["constant"])
+    section = str(entry["section"])
+    if section not in SECTIONS:
+        raise ValueError(f"extension table: unknown section {section}")
+    return Extension(
+        name=str(entry["name"]),
+        constant=constant,
+        section=section,
+        comment=str(entry["comment"]),
+        generated_comment=str(entry.get("generated_comment") or ""),
+        rank=int(entry["rank"]),
+        map_rank=int(entry.get("map_rank", 1000 + int(entry["rank"]))),
+        switch=str(entry.get("switch") or constant.lower()),
+        default=bool(entry.get("default", False)),
+        matrix=bool(entry.get("matrix", False)),
+        march=bool(entry.get("march", False)),
+        optional=bool(entry.get("optional", False)),
+        isa=bool(entry.get("isa", True)),
+        letter=str(entry.get("letter") or ""),
+        hidden_by=str(entry.get("hidden_by") or ""),
+        implies=_strings(entry, "implies"),
+        folder=str(entry.get("folder") or ""),
+        uses=_strings(entry, "uses"),
+        boot=int(entry.get("boot", 0)),
+    )
+
+
+def _refuse_repeated(table: Table) -> None:
+    """Recusa linhas com nome, constante, chave ou posição iguais."""
+    for key in ("name", "constant", "switch", "rank"):
+        values = [getattr(e, key) for e in table.extensions]
+        if len(set(values)) != len(values):
+            raise ValueError(f"extension table: repeated {key}")
+
+
+def _checked(table: Table) -> Table:
+    """Recusa nomes repetidos e referências a nomes que não existem."""
+    _refuse_repeated(table)
+    for extension in table.extensions:
+        for name in (*extension.implies, extension.hidden_by):
+            if name:
+                table.get(name)
+    for rule in table.rules:
+        for name in (*rule.when, *rule.requires):
+            table.get(name)
+    return table
+
+
+def load_table(path: Path = TABLE_FILE) -> Table:
+    """Lê uma tabela de extensões.
+
+    Parameters
+    ----------
+    path : Path, optional
+        O YAML; por padrão a tabela do pacote.
+
+    Returns
+    -------
+    Table
+        As extensões e as regras.
+
+    Raises
+    ------
+    ValueError
+        Quando a tabela tem um nome repetido ou desconhecido.
+    """
+    raw = cast("dict[str, Any]", yaml.safe_load(path.read_text("utf-8")))
+    rules = tuple(
+        Rule(
+            when=_strings(r, "when"),
+            requires=_strings(r, "requires"),
+            message=str(r["message"]),
+            generated=bool(r.get("generated", True)),
+        )
+        for r in cast("list[dict[str, Any]]", raw.get("rules") or [])
+    )
+    entries = cast("list[dict[str, Any]]", raw["extensions"])
+    return _checked(Table(tuple(_extension(e) for e in entries), rules))
+
+
+TABLE = load_table()

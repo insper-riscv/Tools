@@ -12,6 +12,7 @@ from riscv_tools.cli.parser_board_group import add_board_group
 from riscv_tools.cli.parser_board_id import add_board_id_commands
 from riscv_tools.cli.parser_build import add_build_commands
 from riscv_tools.cli.parser_catalog import add_catalog_commands
+from riscv_tools.cli.parser_extensions import add_extensions_command
 from riscv_tools.cli.parser_fit import add_fit_commands
 from riscv_tools.cli.parser_ipxact import add_ipxact_commands
 from riscv_tools.cli.parser_multilib import add_multilib_commands
@@ -43,6 +44,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "vsg-config",
         "vsg-rules",
         "vhdl-files",
+        "extensions",
         "flash-image",
         "generate-config-pkg",
         "generate-memory-map",
@@ -152,6 +154,7 @@ def main() -> None:
     add_board_id_commands(sub)
     add_run_commands(sub)
     add_tool_commands(sub)
+    add_extensions_command(sub)
     add_multilib_commands(sub)
     add_catalog_commands(sub)
     add_fit_commands(sub)

@@ -41,41 +41,19 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import profiles
+from riscv_tools.extensions import TABLE
 
-EXTRAS = (
-    "Zihintntl",
-    "Zihintpause",
-    "Interrupts",
-    "Sscofpmf",
-    "AccessFaults",
-)
-OPTIONAL = ("Zimop", "Zicond")
-KNOWN = (
-    "M",
-    "Zmmul",
-    "Zicsr",
-    "Zicntr",
-    "Zihpm",
-    "Zifencei",
-    "Zicclsm",
-    "Zimop",
-    "Zicond",
-)
+EXTRAS = TABLE.extra_names()
+OPTIONAL = tuple(e.name for e in TABLE.ranked() if e.optional)
+KNOWN = TABLE.matrix_names()
 # Ordem das extensões da matriz do Core no nome de um perfil.
-NAME_ORDER = (
-    "Zicclsm",
-    "Zicsr",
-    "Zicntr",
-    "Zihpm",
-    "Zifencei",
-    "Zimop",
-    "Zicond",
-    "Zmmul",
+NAME_ORDER = tuple(e.name for e in TABLE.ranked() if e.matrix and not e.letter)
+IMPLYING_ZICSR = tuple(
+    name for name, implied in TABLE.implications() if implied == "Zicsr"
 )
-IMPLYING_ZICSR = ("Zicntr", "Zihpm")
 # Os extras que o núcleo só tem com o Zicsr. Ele nunca é ligado por
 # causa deles: falta dele é erro.
-NEEDS_ZICSR = ("Interrupts", "AccessFaults")
+NEEDS_ZICSR = TABLE.needing("Zicsr")
 # Extensão que o GCC da imagem recusa no `-march` (lower case).
 UNSUPPORTED = "q"
 KEYS = ("type", "base", "extensions")

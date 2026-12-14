@@ -124,6 +124,7 @@ ACT4 is the RISC-V architecture certification suite.
 | [`check-vhdl-style`](modules/vhdl_style.md) | no | Checks the style of the VHDL files with VSG. |
 | [`vsg-config`, `vsg-rules`, `vhdl-files`](modules/vhdl_style.md) | no | Show the VSG configuration, rules and files. |
 | [`vhdl-sort`](modules/vhdl_sort.md) | no | Orders VHDL files by dependency for the GHDL analysis. |
+| [`extensions`](modules/extensions.md) | no | Checks what comes from the table of extensions and, with `--write`, rewrites it. |
 | [`sources`](modules/sources.md) | no | Lists the sources of a target from the `provides` manifests. |
 | [`ipxact extract`, `generate`, `check`](modules/ipxact.md) | no | Generates and checks the IP-XACT descriptions of the VHDL blocks. |
 
