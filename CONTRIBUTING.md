@@ -18,7 +18,7 @@ Os comandos que o CI roda para essas linguagens estão na seção 4, e a configu
 
 ## 2. Organização em Módulos
 
-Cada módulo do pacote (a tabela do `README.md` lista todos) tem exatamente um trabalho. Ao adicionar ou
+Cada módulo do pacote (o [índice da documentação](docs/pt-br/README.md) lista todos) tem exatamente um trabalho. Ao adicionar ou
 alterar código:
 
 - Funcionalidade nova que não cabe na responsabilidade de um módulo existente

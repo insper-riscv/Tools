@@ -18,7 +18,7 @@ The commands the CI runs for these languages are in section 4, and this reposito
 
 ## 2. Module Organization
 
-Every module of the package (the table in `README.en.md` lists them all) owns exactly one job. When adding or
+Every module of the package (the [documentation index](docs/en/README.md) lists them all) owns exactly one job. When adding or
 changing code:
 
 - New functionality that doesn't fit an existing module's
