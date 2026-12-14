@@ -1,10 +1,10 @@
 # `sdram_windows`
 
-Dá ao hospedeiro a tabela de janelas do chip de SDRAM: onde a FLASH e a RAM de uma plataforma ficam dentro do chip, para os comandos `load-flash`, `dump-ram --region` e `load-ram` converterem um endereço de byte do SoC na palavra que a porta de debug da SDRAM espera.
+Dá ao hospedeiro a tabela de janelas do chip de SDRAM: onde a memória de instruções e a memória de dados de uma plataforma ficam dentro do chip, para os comandos `load-instr`, `dump-data --region` e `load-data` converterem um endereço de byte do SoC na palavra que a porta de debug da SDRAM espera.
 
 ## 1. A janela
 
-Uma região na SDRAM (`FLASH` ou `RAM`) é uma janela do chip.
+Uma região na SDRAM (`INSTR` ou `DATA`) é uma janela do chip.
 
 | Campo | Significado |
 | :--- | :--- |
@@ -22,15 +22,15 @@ do chip. Uma região sem `offset` mantém o endereço do SoC, e o byte do chip �
 
 | Origem | Função | Quando |
 | :--- | :--- | :--- |
-| `platform.yaml` | `windows_from_platform`, `windows_from_platform_file` | `load-flash` e `dump-ram --region` com `--platform` (o `load-ram` não tem essa opção) |
+| `platform.yaml` | `windows_from_platform`, `windows_from_platform_file` | `load-instr` e `dump-data --region` com `--platform` (o `load-data` não tem essa opção) |
 | `memory.sdram_windows` do `config.yaml` | `windows_from_config` | Sem `--platform`. Num config com `memory_map`, a seção sai da plataforma quando uma região não começa no byte 0 do chip, e o `platform sync` a leva ao arquivo gerado |
-| `memory.ram_base` e `memory.ram_words` | `windows_from_config` | Sem a seção; a RAM é uma janela no byte 0 do chip |
+| `memory.data_base` e `memory.data_words` | `windows_from_config` | Sem a seção; a memória de dados é uma janela no byte 0 do chip |
 
 ```yaml
 memory:
   sdram_windows:
-    FLASH: {base: 0x1000, size: 0x1FFF000, offset: 0x1000}
-    RAM:   {base: 0x40000000, size: 0x2000000, offset: 0x2000000}
+    INSTR: {base: 0x1000, size: 0x1FFF000, offset: 0x1000}
+    DATA:  {base: 0x40000000, size: 0x2000000, offset: 0x2000000}
 ```
 
 ## 3. Funções
@@ -39,7 +39,7 @@ memory:
 | :--- | :--- |
 | `Window.word_address(address)` | Converte o endereço de byte do SoC na palavra do chip, recusando o que não é de palavra ou sai da região |
 | `Window.contains(address, length)` | Diz se um trecho de bytes cabe na região |
-| `window_named(windows, name)` | Acha `FLASH` ou `RAM`, sem diferenciar maiúsculas, ou levanta `WindowError` |
+| `window_named(windows, name)` | Acha `INSTR` ou `DATA`, sem diferenciar maiúsculas, ou levanta `WindowError` |
 
 ## 4. Testes
 

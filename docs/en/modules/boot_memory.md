@@ -1,6 +1,6 @@
 # `boot_memory`
 
-Builds the fixed, shared bootloader (a project's own `boot_memory.S`/`boot_memory.ld`) into a flat binary and converts it to `.hex` (`program` uses the binary for the `.mif`). Built once per invocation, not once per test: BOOT_MEMORY has no test source, no `crt0` pairing, and isn't part of any test's own manifest. `sim` builds it (whenever `paths.boot_memory` is set) and so does `program` (with a `.mif` and `quartus.boot_memory_mif_target`, converting it to `.mif` to embed it in the bitstream). `run` and the JTAG ROM write do not rebuild it.
+Builds the fixed, shared bootloader (a project's own `boot_memory.S`/`boot_memory.ld`) into a flat binary and converts it to `.hex` (`program` uses the binary for the `.mif`). Built once per invocation, not once per test: BOOT_MEMORY has no test source, no `crt0` pairing, and isn't part of any test's own manifest. `sim` builds it (whenever `paths.boot_memory` is set) and so does `program` (with a `.mif` and `quartus.boot_memory_mif_target`, converting it to `.mif` to embed it in the bitstream). `run` and the JTAG write of the instruction memory do not rebuild it.
 
 ## 1. Configuration
 

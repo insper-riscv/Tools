@@ -60,7 +60,7 @@ When the host has a reply, it writes it into `fromhost`, but only after the prog
 Two points differ from Spike.
 
 1. **Reading over JTAG.** On the board there is no `fesvr` to decode the command. The host reads only the low word of `tohost` and considers the test finished when bit 0 is `1`. A `1` is a pass, and `(code << 1) | 1` is a failure with the `code` shown by `run` (`FAIL (code N)`).
-2. **`fromhost` as restart.** After loading the next test's ROM, the host writes a nonzero value into `fromhost`. The project's boot code waits for that value and then returns to the entry point, which lets many tests run on the same bitstream without reprogramming the board.
+2. **`fromhost` as restart.** After loading the next test's instruction memory, the host writes a nonzero value into `fromhost`. The project's boot code waits for that value and then returns to the entry point, which lets many tests run on the same bitstream without reprogramming the board.
 
 Before each test the host zeroes both words of `tohost`, because the previous test's result is still there. Without that, the host would read a stale value and declare the new test passed before it ran.
 

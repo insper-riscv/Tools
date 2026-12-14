@@ -96,11 +96,11 @@ uv run riscv-tools --config config.yaml run --exclude test-a,test-b
 
 | Command | `--config` | What it does |
 | :--- | :--- | :--- |
-| [`write-rom`](modules/rom_writer.md) | yes | Writes a `.mif` into the instruction memory without reprogramming the FPGA. |
-| [`zero-ram`](modules/ram_zero.md) | yes | Zeroes the data memory. |
-| [`dump-ram`](modules/ram_dump.md) | yes | Copies the data memory, or an SDRAM region, into a file. |
-| [`load-ram`](modules/ram_load.md) | yes | Loads a binary into the SDRAM, checks it and starts the program. |
-| [`load-flash`](modules/flash_load.md) | yes | Writes a program into the instruction memory held in the SDRAM. |
+| [`write-instr`](modules/rom_writer.md) | yes | Writes a `.mif` into the instruction memory without reprogramming the FPGA. |
+| [`zero-data`](modules/ram_zero.md) | yes | Zeroes the data memory. |
+| [`dump-data`](modules/ram_dump.md) | yes | Copies the data memory, or an SDRAM region, into a file. |
+| [`load-data`](modules/ram_load.md) | yes | Loads a binary into the SDRAM, checks it and starts the program. |
+| [`load-instr`](modules/flash_load.md) | yes | Writes a program into the instruction memory held in the SDRAM. |
 | [`flash-image pack`, `verify`, `send`](modules/flash_image.md) | `send` | Packs, checks and sends the image of a program. |
 
 ## 6. Certify

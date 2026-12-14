@@ -1,10 +1,10 @@
 # `ram_dump`
 
-Saves the RAM content to a `.mif` over JTAG: the whole instance of a RAM inside the FPGA or, for a RAM in the SDRAM, only the words asked for. Used for `RV32_TEST_KIND: memory` tests, where the PASS/FAIL result alone isn't enough to prove a test did the right thing (it wrote the right values to memory, not just that it reached its own pass signal): see [`mem_validator`](mem_validator.md), which compares the resulting dump against a golden JSON.
+Saves the content of the data memory to a `.mif` over JTAG: the whole instance of a data memory inside the FPGA or, for a data memory in the SDRAM, only the words asked for. Used for `RV32_TEST_KIND: memory` tests, where the PASS/FAIL result alone isn't enough to prove a test did the right thing (it wrote the right values to memory, not just that it reached its own pass signal): see [`mem_validator`](mem_validator.md), which compares the resulting dump against a golden JSON.
 
 ## 1. Region in the SDRAM
 
-With `--region FLASH` or `--region RAM` the command reads a range of a region that sits in the SDRAM, in its window of the chip ([`sdram_windows`](sdram_windows.md)), instead of the RAM instance of the FPGA.
+With `--region INSTR` or `--region DATA` the command reads a range of a region that sits in the SDRAM, in its window of the chip ([`sdram_windows`](sdram_windows.md)), instead of the data memory instance of the FPGA.
 
 | Option | Effect |
 | :--- | :--- |
@@ -14,18 +14,18 @@ With `--region FLASH` or `--region RAM` the command reads a range of a region th
 
 An output file with the extension `.bin` receives the bytes, and any other extension receives a `.mif` with one line per word, numbered from the start of the region. The read is valid with the core running, because the data cache is write-through and the SDRAM holds the latest value.
 
-Without `--region`, a RAM in the SDRAM requires `--words N`, the number of words starting at `--start-word` (0 by default). With `--region`, exactly one of `--range` and `--full` is given.
+Without `--region`, a data memory in the SDRAM requires `--words N`, the number of words starting at `--start-word` (0 by default). With `--region`, exactly one of `--range` and `--full` is given.
 
 ## 2. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
-| `quartus.ram_mem_name` | Name (the IP's `INSTANCE_NAME`, e.g. `RAM`) of the RAM instance; it wins over `quartus.ram_mem_instance`. |
-| `quartus.ram_mem_instance` | Instance index Quartus' In-System Memory Content Editor assigns to the RAM debug tap. `1` is the common case. |
+| `quartus.data_mem_name` | Name (the IP's `INSTANCE_NAME`, e.g. `DATA`) of the data memory instance; it wins over `quartus.data_mem_instance`. |
+| `quartus.data_mem_instance` | Instance index Quartus' In-System Memory Content Editor assigns to the data memory debug tap. `1` is the common case. |
 
 ## 3. Prerequisites
 
-- Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG, with the RAM instance the project's design exposes.
+- Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG, with the data memory instance the project's design exposes.
 
 ## 4. Tests
 
@@ -34,9 +34,9 @@ Without `--region`, a RAM in the SDRAM requires `--words N`, the number of words
 ## 5. Usage
 
 ```bash
-uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.mif>
-uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.mif> --start-word 0 --words 64
-uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.bin> --region RAM --full
+uv run riscv-tools --config /path/to/project/config.yaml dump-data <output.mif>
+uv run riscv-tools --config /path/to/project/config.yaml dump-data <output.mif> --start-word 0 --words 64
+uv run riscv-tools --config /path/to/project/config.yaml dump-data <output.bin> --region DATA --full
 ```
 
 Also called internally by [`orchestrator`](orchestrator.md) after each `memory`-kind test, before handing the dump to [`mem_validator`](mem_validator.md).

@@ -1,8 +1,8 @@
 # `flash_loader`
 
-Writes and reads the one-copy internal FLASH through its JTAG loader: the equivalent of [`mem_edit`](mem_edit.md) for a dual-port FLASH, which Quartus Lite does not let the In-System Memory Content Editor rewrite. The loader is a Virtual JTAG instance in front of port B of the FLASH (the protocol is in `docs/en/rom/flash_loader.md` of the Memory repository) and writes only while the core is halted.
+Writes and reads the one-copy internal instruction memory through its JTAG loader: the equivalent of [`mem_edit`](mem_edit.md) for a dual-port instruction memory, which Quartus Lite does not let the In-System Memory Content Editor rewrite. The loader is a Virtual JTAG instance in front of port B of that memory (the protocol is in `docs/en/rom/flash_loader.md` of the Memory repository) and writes only while the core is halted.
 
-A word address counts 32-bit words from the start of the FLASH IP. [`rom_writer`](rom_writer.md) chooses between this module and `mem_edit` through the `quartus.rom_write_method` key.
+A word address counts 32-bit words from the start of the instruction memory IP. [`rom_writer`](rom_writer.md) chooses between this module and `mem_edit` through the `quartus.instr_write_method` key.
 
 ## 1. Functions
 
@@ -20,11 +20,11 @@ $$\text{sum} = \sum_{i} \left( \text{word}_i + \text{address}_i \right) \bmod 2^
 
 | Key | Meaning |
 | :--- | :--- |
-| `quartus.rom_write_method` | `jtag_loader` makes `rom_writer` a caller of this module; the default, `mem_edit`, uses the In-System Memory Content Editor |
+| `quartus.instr_write_method` | `jtag_loader` makes `rom_writer` a caller of this module; the default, `mem_edit`, uses the In-System Memory Content Editor |
 
 ## 3. Prerequisites
 
-- Quartus Prime Lite on `PATH` (`quartus_stp`) and a board with a USB-Blaster whose project has the FLASH loader (the `internal-mem` platform of Insper-RISC-V).
+- Quartus Prime Lite on `PATH` (`quartus_stp`) and a board with a USB-Blaster whose project has the instruction memory loader (the `internal-mem` platform of Insper-RISC-V).
 
 ## 4. Tests
 

@@ -174,19 +174,19 @@ jobs:
 
       - name: Regenerate every existing golden
         run: |
-          ram_base=0x00000000   # memory.ram_base of config.yaml
+          data_base=0x00000000   # memory.data_base of config.yaml
           for golden in asm/*/golden.json; do
             [ -f "$golden" ] || continue
             name=$(basename "$(dirname "$golden")")
             elf="build/real/$name.elf"
             march=$(jq -r --arg n "$name" '.[] | select(.name == $n) | .march' build/real/manifest.json)
-            # The keys are RAM-relative and --start/--end are absolute.
+            # The keys are relative to the data memory and --start/--end are absolute.
             # With a fixed width, the lexicographic minimum and maximum
             # of the keys are the numeric ones.
             min_key=$(jq -r 'keys | min' "$golden")
             max_key=$(jq -r 'keys | max' "$golden")
-            start=$(printf '0x%X' $((ram_base + min_key)))
-            end=$(printf '0x%X' $((ram_base + max_key + 1)))
+            start=$(printf '0x%X' $((data_base + min_key)))
+            end=$(printf '0x%X' $((data_base + max_key + 1)))
             riscv-tools --config config.yaml generate-golden "$elf" \
                 --march "$march" --start "$start" --end "$end" --out "$golden"
           done

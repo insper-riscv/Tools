@@ -49,7 +49,7 @@ São **obrigatórias** `include_dir`, `build_dir`, `c_dir` e `asm_dir`; `crt0` e
 | `build_dir` | Onde os artefatos compilados (`.elf`/`.bin`/`.mif`/`.hex`/`manifest.json`) são escritos |
 | `c_dir` | Diretório com uma pasta `<name>/src.c` por teste em C (veja [creating-a-c-test.md](creating-a-c-test.md)) |
 | `asm_dir` | Diretório com uma pasta `<name>/src.S` por teste em assembly (veja [creating-an-asm-test.md](creating-an-asm-test.md)) |
-| `boot_memory`, `boot_memory_linker_script` | Fonte e linker script da memória de boot de um projeto que a separa da FLASH (ver [boot_memory](modules/boot_memory.md)) |
+| `boot_memory`, `boot_memory_linker_script` | Fonte e linker script da memória de boot de um projeto que a separa da memória de instruções (ver [boot_memory](modules/boot_memory.md)) |
 | `syscalls` | Arquivo C compilado em todo teste com as chamadas que o `libc: none` não traz |
 | `golden_linker_script` | Linker script que liga o teste junto de `boot_memory` num ELF só para o Spike, quando `emulator.sources` não é usado |
 | `nor_programmer` | Fonte do programador da FLASH NOR (ver [nor_program](modules/nor_program.md)) |
@@ -63,42 +63,42 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`. Todo teste em `
 | `jtag_device` | opcional | `jtag`: a string de IDCODE JTAG da própria FPGA. O nome do cabo (`USB-Blaster [...]`) é detectado em tempo real, já que muda entre reboots. Sem ela, a placa é selecionada pelo módulo [`board`](modules/board.md) |
 | `board` | opcional | `jtag`: identificador da placa ou `auto`; vale quando `jtag_device` não está definido |
 | `boards` | opcional | `jtag`: lista de placas que `auto` pode tomar |
-| `sdram_debug_instance` | `0` | `jtag`: índice da instância do Virtual JTAG da porta de depuração da SDRAM; uma plataforma que também tem o carregador da FLASH dá outro índice à porta |
+| `sdram_debug_instance` | `0` | `jtag`: índice da instância do Virtual JTAG da porta de depuração da SDRAM; uma plataforma que também tem o carregador da memória de instruções dá outro índice à porta |
 | `sdram_debug_protocol` | `capabilities` | `jtag`: protocolo da porta de depuração da SDRAM; `memory-v0.6` para o mestre sem `INFO` (ver [`sdram_debug`](modules/sdram_debug.md)) |
 | `project_dir` | **obrigatória** | `quartus_program`: caminho do diretório do projeto Quartus |
 | `project_name` | **obrigatória** | `quartus_program`: passado a `quartus_sh --flow compile` |
 | `sof_file` | **obrigatória** | `quartus_program`: caminho (relativo a `project_dir`) do `.sof` compilado, passado ao `quartus_pgm` |
-| `rom_mif_target` | **obrigatória** | `quartus_program`: caminho (relativo a `project_dir`) de onde a megafunção da ROM lê o `init_file` na compilação |
+| `instr_mif_target` | **obrigatória** | `quartus_program`: caminho (relativo a `project_dir`) de onde a megafunção da memória de instruções lê o `init_file` na compilação |
 | `boot_memory_mif_target` | opcional | `program`: caminho (relativo a `project_dir`) do `init_file` do BOOT_MEMORY; com `paths.boot_memory`, o `program` compila a memória de boot e a embute |
 | `generate` | opcional | `program` e `run`: `platform`, `out` e, se preciso, `boards_dir`, `chips_dir` e `accept_inferred_pins`; com ela o `program` roda o `board generate` da plataforma antes de compilar, e `project_dir` aponta o projeto gerado em `out` |
-| `stale_cache_dirs` | `[db, incremental_db, output_files, simulation]` | `quartus_program`: diretórios (relativos a `project_dir`) apagados antes de toda compilação, já que o `init_file` de uma ROM não é um fonte rastreado do projeto |
-| `rom_mem_instances` | `[0]` | `rom_writer`: índice(s) da instância do In-System Memory Content Editor da ROM (uma lista; um projeto com mais de uma cópia física da ROM, por exemplo uma por porta de leitura quando uma memória dual-port verdadeira não está disponível, lista todas, mantidas em sincronia a cada escrita) |
-| `rom_write_method` | `mem_edit` | `rom_writer`: `mem_edit` grava cada instância pelo In-System Memory Content Editor e exige o pulso do `fromhost` depois; `jtag_loader` grava a única cópia da FLASH pelo [carregador JTAG](modules/flash_loader.md) com o núcleo parado e o reinicia sozinho; `nor_program` grava o chip NOR ([nor_program](modules/nor_program.md)); `sdram_debug` grava a janela da FLASH na SDRAM pelo [`flash_load`](modules/flash_load.md) e reinicia o núcleo sozinho |
-| `ram_mem_instance` | `1` | `ram_zero`, `ram_dump`, `htif`: o mesmo, para a RAM |
-| `rom_mem_names` | ausente | `rom_writer`: nomes (`INSTANCE_NAME` do IP, por exemplo `[FLASH, FLASH_MEM]`) das instâncias da ROM; o host consulta a placa e converte cada nome no índice atual. Vale mais que `rom_mem_instances` quando as duas aparecem |
-| `ram_mem_name` | ausente | `ram_zero`, `ram_dump`, `htif`: o mesmo, para a RAM (por exemplo `RAM`); vale mais que `ram_mem_instance` |
-| `ram_backend` | `ismce` | `ram_zero`, `ram_dump`, `htif`: `ismce` (instância de memória da FPGA) ou `sdram_debug` (porta de depuração da SDRAM, ver [ram_target](modules/ram_target.md)) |
+| `stale_cache_dirs` | `[db, incremental_db, output_files, simulation]` | `quartus_program`: diretórios (relativos a `project_dir`) apagados antes de toda compilação, já que o `init_file` da memória de instruções não é um fonte rastreado do projeto |
+| `instr_mem_instances` | `[0]` | `rom_writer`: índice(s) da instância do In-System Memory Content Editor da memória de instruções (uma lista; um projeto com mais de uma cópia física da memória de instruções, por exemplo uma por porta de leitura quando uma memória dual-port verdadeira não está disponível, lista todas, mantidas em sincronia a cada escrita) |
+| `instr_write_method` | `mem_edit` | `rom_writer`: `mem_edit` grava cada instância pelo In-System Memory Content Editor e exige o pulso do `fromhost` depois; `jtag_loader` grava a única cópia da memória de instruções pelo [carregador JTAG](modules/flash_loader.md) com o núcleo parado e o reinicia sozinho; `nor_program` grava o chip NOR ([nor_program](modules/nor_program.md)); `sdram_debug` grava a janela da memória de instruções na SDRAM pelo [`flash_load`](modules/flash_load.md) e reinicia o núcleo sozinho |
+| `data_mem_instance` | `1` | `ram_zero`, `ram_dump`, `htif`: o mesmo, para a memória de dados |
+| `instr_mem_names` | ausente | `rom_writer`: nomes (`INSTANCE_NAME` do IP, por exemplo `[INST, INST_MEM]`) das instâncias da memória de instruções; o host consulta a placa e converte cada nome no índice atual. Vale mais que `instr_mem_instances` quando as duas aparecem |
+| `data_mem_name` | ausente | `ram_zero`, `ram_dump`, `htif`: o mesmo, para a memória de dados (por exemplo `DATA`); vale mais que `data_mem_instance` |
+| `data_backend` | `ismce` | `ram_zero`, `ram_dump`, `htif`: `ismce` (instância de memória da FPGA) ou `sdram_debug` (porta de depuração da SDRAM, ver [ram_target](modules/ram_target.md)) |
 | `display_digits` | `6` | `display`: dígitos de sete segmentos da placa |
 | `poll_interval_seconds` | `0.5` | `htif` / `orchestrator`: de quanto em quanto tempo consultar o `tohost` enquanto espera um teste |
 | `program_wait_seconds` | `15` | `orchestrator`: quanto esperar após uma reconfiguração completa (só no caminho de fallback) antes de ler o `tohost` |
 | `default_timeout_s` | `15` | `compiler` / `orchestrator`: timeout por teste sem o cabeçalho `RV32_TIMEOUT_S`; o `compile` o grava no manifest |
 
-### 2.5. `memory:` (sem padrão genérico; dependem da sua RAM/ROM)
+### 2.5. `memory:` (sem padrão genérico; dependem das suas memórias de instruções e de dados)
 
 | Chave | Significado |
 |---|---|
-| `ram_base` | Endereço de byte base da RAM. Obrigatória, como `ram_words`, `rom_base`, `rom_words`, `tohost_addr` e `fromhost_addr` |
+| `data_base` | Endereço de byte base da memória de dados. Obrigatória, como `data_words`, `instr_base`, `instr_words`, `tohost_addr` e `fromhost_addr` |
 | `tohost_addr` | Endereço de byte do `tohost` do HTIF (8 bytes) |
 | `fromhost_addr` | Endereço de byte do `fromhost` (8 bytes), em que o host escreve para reiniciar o núcleo |
-| `ram_words` | Profundidade da RAM em palavras: usada para zerar a RAM inteira e validar o `.mif` de um programa |
-| `rom_base` | Endereço de byte em que a imagem do programa é linkada (0 para uma ROM que começa no endereço 0). O `.mif`/`.hex` de um teste linkado acima de 0 recebe `rom_base / 4` palavras zero à esquerda, porque a memória é endereçada de forma crua, sem subtrair uma base |
-| `rom_origin` | Endereço de byte que a primeira palavra do armazenamento da FLASH tem (padrão 0); o `memory_map` o escreve quando a FLASH não começa logo depois da BOOT_MEMORY. Com ele o preenchimento à esquerda do `.mif`/`.hex` passa a ser `(rom_base - rom_origin) / 4` palavras e as regiões de memória do Spike começam nele: uma FLASH atrás das caches começa na própria base e não tem preenchimento |
-| `rom_words` | Profundidade da ROM em palavras: usada para validar/formatar o `.mif` de um programa |
-| `sdram_windows` | Opcional. Mapa `FLASH` e `RAM`, cada um com `base`, `size` e `offset` (a janela de cada região no chip de SDRAM, ver [`sdram_windows`](modules/sdram_windows.md)); vale quando os comandos não recebem `--platform`. Com `memory_map`, sai da plataforma quando uma região não começa no byte 0 do chip. Sem ele a RAM é uma janela no byte 0 do chip |
+| `data_words` | Profundidade da memória de dados em palavras: usada para zerar a memória inteira e validar o `.mif` de um programa |
+| `instr_base` | Endereço de byte em que a imagem do programa é linkada (0 para uma memória de instruções que começa no endereço 0). O `.mif`/`.hex` de um teste linkado acima de 0 recebe `instr_base / 4` palavras zero à esquerda, porque a memória é endereçada de forma crua, sem subtrair uma base |
+| `instr_origin` | Endereço de byte que a primeira palavra do armazenamento da memória de instruções tem (padrão 0); o `memory_map` o escreve quando a memória de instruções não começa logo depois da BOOT_MEMORY. Com ele o preenchimento à esquerda do `.mif`/`.hex` passa a ser `(instr_base - instr_origin) / 4` palavras e as regiões de memória do Spike começam nele: uma memória de instruções atrás das caches começa na própria base e não tem preenchimento |
+| `instr_words` | Profundidade da memória de instruções em palavras: usada para validar/formatar o `.mif` de um programa |
+| `sdram_windows` | Opcional. Mapa `INSTR` e `DATA`, cada um com `base`, `size` e `offset` (a janela de cada região no chip de SDRAM, ver [`sdram_windows`](modules/sdram_windows.md)); vale quando os comandos não recebem `--platform`. Com `memory_map`, sai da plataforma quando uma região não começa no byte 0 do chip. Sem ele a memória de dados é uma janela no byte 0 do chip |
 | `boot_memory_words` | Profundidade do BOOT_MEMORY em palavras, para o `.mif` dele (`program` e `sim` com `image: mif`) |
-| `launch_addr` | Palavra de partida que o `load-ram` escreve por último (ver [ram_load](modules/ram_load.md)) |
+| `launch_addr` | Palavra de partida que o `load-data` escreve por último (ver [ram_load](modules/ram_load.md)) |
 
-### 2.6. `flash:` e `flash_image:` (opcionais; plataforma com bancas na FLASH)
+### 2.6. `flash:` e `flash_image:` (opcionais; plataforma com bancas na memória de instruções)
 
 `flash.banks` vem do `platform.yaml` (`flash.banks`, ver [`memory_map`](modules/memory_map.md)) e lista, de cada banca, `name`, `base` e `size` em bytes. Ninguém o escreve à mão. `flash_image` escolhe em qual banca os programas do projeto rodam, e o `compile` empacota cada binário na imagem dessa banca antes de convertê-lo em `.mif` ou `.hex`.
 
@@ -130,7 +130,7 @@ Com `flash_image` a imagem começa na base da banca: o cabeçalho de 256 bytes e
 | `config_pkg` | `""` | `sim_runner`: texto do `config_pkg` do perfil, escrito pelo `platform sync`, que substitui o `config_pkg.vhd` das fontes |
 | `test_module` | **obrigatória** | `sim_runner`: o módulo de teste cocotb do seu projeto (por exemplo `sim.test_c_program`), que conhece a hierarquia real de sinais do DUT e consulta o `tohost`, a mesma convenção que o `htif` usa no hardware real, só que lendo direto os sinais simulados em vez de JTAG |
 | `ghdl_std` | `08` | `sim_runner`, valor do `--std=` do GHDL. VHDL-2008 (IEEE Std 1076-2008) por padrão, acompanhando o teto do próprio Quartus, pois o Quartus (mesmo o mais recente, 25.1std) só aceita `VHDL93`/`VHDL_2008` em `VHDL_INPUT_VERSION`, e `VHDL_2019` é rejeitado de cara, então isso mantém simulação e síntese no mesmo dialeto |
-| `parameters` | `{}` | `sim_runner`, generics VHDL a definir no `toplevel` na etapa de execução do GHDL, por exemplo `{"ROM_FILE": "{hex_path}"}` para um projeto cujo modelo de ROM só de simulação carrega a imagem do programa por um generic VHDL, em vez de ler a variável de ambiente `ROM_HEX` do próprio `sim_runner`. `"{hex_path}"` é substituído pelo caminho do `.hex` compilado de cada teste; qualquer outro valor é repassado como está (por exemplo um generic de profundidade de memória fixa). Vazio por padrão, pois a maioria dos toplevels não precisa sobrescrever generics |
+| `parameters` | `{}` | `sim_runner`, generics VHDL a definir no `toplevel` na etapa de execução do GHDL, por exemplo `{"INSTR_FILE": "{hex_path}"}` para um projeto cujo modelo de memória de instruções só de simulação carrega a imagem do programa por um generic VHDL, em vez de ler a variável de ambiente `INSTR_HEX` do próprio `sim_runner`. `"{hex_path}"` é substituído pelo caminho do `.hex` compilado de cada teste; qualquer outro valor é repassado como está (por exemplo um generic de profundidade de memória fixa). Vazio por padrão, pois a maioria dos toplevels não precisa sobrescrever generics |
 | `hex_format` | `words` | `compile --emit hex`, `sim`, `certify`: layout do `.hex` que uma simulação carrega. `words` é uma palavra de 32 bits por linha, com palavras zero à esquerda para um programa linkado acima do endereço 0. `verilog` é o que o `objcopy -O verilog` escreve (veja [compiler.md](modules/compiler.md#6-formato-do-arquivo-hex)), então o modelo de memória que o carrega precisa tratar linhas `@<endereço de palavra>` e quatro palavras por linha |
 | `image` | `hex` | `sim`: qual imagem a simulação carrega. `hex` lê `<build_dir>/sim/manifest.json` (de `compile --emit hex`). `mif` lê `<build_dir>/real/manifest.json` (de `compile --emit mif`), as mesmas imagens que o hardware carrega, e também gera o `.mif` da memória de boot |
 | `ghdl_flags` | `[]` | `sim_runner`: argumentos extras do GHDL nas etapas de análise, elaboração e execução, por exemplo `["-fsynopsys", "-fexplicit"]` para uma biblioteca de simulação de fornecedor |
@@ -151,9 +151,9 @@ Os modelos de `parameters`, `run_files` e `env` são `{hex_path}` e `{mif_path}`
 | `target_config` | **obrigatória** | `certify`: o arquivo de configuração de alvo ACT4 do próprio projeto |
 | `extensions` | `I,M` | `certify`: lista de extensões, separadas por vírgula, repassada ao `make ... EXTENSIONS=` do próprio ACT4 |
 | `jobs` | `0` | `certify`: paralelismo do `make` do ACT4 (`0` deixa o ACT4 detectar) |
-| `sim_parameters` | `{}` | `certify`: mesclado por cima de `sim.parameters`, para dimensionar as memórias para as imagens maiores do ACT4 (por exemplo `rom_addr_width`/`ram_addr_width`) |
+| `sim_parameters` | `{}` | `certify`: mesclado por cima de `sim.parameters`, para dimensionar as memórias para as imagens maiores do ACT4 (por exemplo `instr_addr_width`/`data_addr_width`) |
 | `board_display` | `false` | `certify-board`: mostra `AC` e o número do ELF no display de sete segmentos enquanto os ELFs rodam, e mantém o primeiro LED vermelho aceso depois de uma falha |
-| `ram_base`, `boot_memory_bytes`, `sdram_base`, `flash_*`, `sdram_region_bytes`, `board_timeout_s`, `ram_*` | conforme a plataforma | `certify` e `certify-board`, descritas em [certify.md](modules/certify.md#3-configuração) |
+| `data_base`, `boot_memory_bytes`, `sdram_base`, `flash_*`, `sdram_region_bytes`, `board_timeout_s`, `data_*` | conforme a plataforma | `certify` e `certify-board`, descritas em [certify.md](modules/certify.md#3-configuração) |
 
 ### 2.10. `orchestrator:` (opcional)
 
@@ -188,10 +188,10 @@ paths:
   asm_dir: asm
 
 memory:
-  ram_base: 0x00000000
-  ram_words: 4096
-  rom_base: 0x00000000
-  rom_words: 8192
+  data_base: 0x00000000
+  data_words: 4096
+  instr_base: 0x00000000
+  instr_words: 8192
   tohost_addr: 0x00003FE8
   fromhost_addr: 0x00003FF0
 
@@ -200,10 +200,10 @@ quartus:
   project_dir: ../Insper-RISC-V/src/cyclone-v/de0-cv
   project_name: de0-cv
   sof_file: output_files/de0-cv.sof
-  rom_mif_target: flash_init.mif
+  instr_mif_target: flash_init.mif
 ```
 
-Todo o resto (`isa.*`, `quartus.rom_mem_names`/`ram_mem_name`/`rom_mem_instances`/`ram_mem_instance`/`poll_interval_seconds`/`program_wait_seconds`/`default_timeout_s`, `emulator.*`) é opcional: sobrescreva só o que não combina com o seu setup.
+Todo o resto (`isa.*`, `quartus.instr_mem_names`/`data_mem_name`/`instr_mem_instances`/`data_mem_instance`/`poll_interval_seconds`/`program_wait_seconds`/`default_timeout_s`, `emulator.*`) é opcional: sobrescreva só o que não combina com o seu setup.
 
 A `sim:` nem aparece neste exemplo mínimo: os caminhos de hardware real e de geração de goldens nunca a tocam, então ela só é necessária quando você passa a usar o `sim_runner`/`riscv-tools sim`, e nesse momento `toplevel`/`vhdl_sources`/`test_module` passam a ser obrigatórias (veja a Referência de configuração acima).
 

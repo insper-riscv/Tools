@@ -1,6 +1,6 @@
 # `asic`
 
-Delivers and checks the ASIC target: a netlist synthesized in Yosys, without a process library, in which the BOOT_MEMORY and the FLASH are mask ROMs, the RAM is SRAM and the bidirectional pins are I/O cells, all as black boxes.
+Delivers and checks the ASIC target: a netlist synthesized in Yosys, without a process library, in which the BOOT_MEMORY and the instruction memory are mask ROMs, the data memory is SRAM and the bidirectional pins are I/O cells, all as black boxes.
 
 ## 1. Commands
 

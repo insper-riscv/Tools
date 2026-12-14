@@ -2,7 +2,7 @@
 
 Reads and writes words of the SDRAM through its JTAG debug port: the equivalent of [`mem_edit`](mem_edit.md) for a memory outside the FPGA. The debug port is a second master of the SDRAM controller, behind a virtual JTAG instance (the word protocol is in [`docs/en/ram/sdram_debug.md`](https://github.com/insper-riscv/Memory/blob/main/docs/en/ram/sdram_debug.md) of the Memory), so the host reads and writes the memory with the core running, stopped or held.
 
-A word address counts 32-bit words from the start of the chip, and not from the base of a region. The conversion from the byte address of the SoC to the word of the chip belongs to [`sdram_windows`](sdram_windows.md). [`ram_target`](ram_target.md) picks between this module and `mem_edit` for the RAM of a project, and [`flash_load`](flash_load.md) uses the operations of section 3 to write the FLASH.
+A word address counts 32-bit words from the start of the chip, and not from the base of a region. The conversion from the byte address of the SoC to the word of the chip belongs to [`sdram_windows`](sdram_windows.md). [`ram_target`](ram_target.md) picks between this module and `mem_edit` for the data memory of a project, and [`flash_load`](flash_load.md) uses the operations of section 3 to write the instruction memory.
 
 ## 1. Functions
 
@@ -22,12 +22,12 @@ A word address counts 32-bit words from the start of the chip, and not from the 
 
 | Key | Meaning |
 | :--- | :--- |
-| `quartus.ram_backend` | `sdram_debug` makes the RAM the SDRAM behind this port; the default, `ismce`, is a memory instance of the FPGA |
+| `quartus.data_backend` | `sdram_debug` makes the SDRAM the data memory behind this port; the default, `ismce`, is a memory instance of the FPGA |
 | `quartus.sdram_debug_instance` | Index of the virtual JTAG instance of the debug port (3 in the generated top) |
 
 ## 3. Contract with the Memory
 
-This section is the contract that the `sdram_dbg_master` and the `sdram_jtag_core` of the Memory fulfil so that the host writes the FLASH in bursts. The host only uses an operation that the capability word (section 3.1) announces, and a bitstream that does not announce it keeps working with the functions of section 1 that already existed.
+This section is the contract that the `sdram_dbg_master` and the `sdram_jtag_core` of the Memory fulfil so that the host writes the instruction memory in bursts. The host only uses an operation that the capability word (section 3.1) announces, and a bitstream that does not announce it keeps working with the functions of section 1 that already existed.
 
 The `DEBUG` register (instruction 1 of the virtual JTAG node) keeps the 64-bit format.
 

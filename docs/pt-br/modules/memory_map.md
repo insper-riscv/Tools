@@ -1,6 +1,6 @@
 # `memory_map`
 
-Confere que todas as cópias escritas à mão do mapa de memória de uma plataforma concordam. O mapa (bases e tamanhos das regiões, as palavras que a memória de boot reserva no topo da RAM, os pontos de entrada do boot, as janelas dos periféricos) é necessário em muitos arquivos: flags do linker, memória de boot, runtime C, VHDL, IPs do Quartus, o `config.yaml` do projeto. Cada cópia só é notada quando diverge na placa. Um arquivo YAML, a plataforma, é a fonte da verdade; este módulo lê cada cópia e reporta toda divergência.
+Confere que todas as cópias escritas à mão do mapa de memória de uma plataforma concordam. O mapa (bases e tamanhos das regiões, as palavras que a memória de boot reserva no topo da memória de dados, os pontos de entrada do boot, as janelas dos periféricos) é necessário em muitos arquivos: flags do linker, memória de boot, runtime C, VHDL, IPs do Quartus, o `config.yaml` do projeto. Cada cópia só é notada quando diverge na placa. Um arquivo YAML, a plataforma, é a fonte da verdade; este módulo lê cada cópia e reporta toda divergência.
 
 ## 1. Configuração
 
@@ -36,18 +36,18 @@ peripherals:                  # um bloco por nome, na ordem dos índices
 checks:                       # onde mora cada cópia
   - name: config ram base
     file: tools/riscv_build/config.yaml      # relativo a --root
-    yaml: memory.ram_base                     # caminho com pontos, ou:
-    expect: RAM.base
+    yaml: memory.data_base                     # caminho com pontos, ou:
+    expect: DATA.base
   - name: specs ram size
     file: rv-fpga.specs
     pattern: '--defsym=__ram_size=(\S+)'      # um grupo de captura
-    expect: RAM.size - (RAM.end - stdout.base)
+    expect: DATA.size - (DATA.end - stdout.base)
 ```
 
 - **Símbolos** em `expect`: `<REGIÃO>.base|size|end|words`, `<reservado>.base|size|end`, `boot.entry|wait_restart`, `<PERIFÉRICO>.base|size|window|index`.
 - **Números** aceitam hexadecimal, decimal, VHDL (`16#800#`), sufixos (`30K`, `0x800u`) e `+ - * /` (divisão exata), além de `log2()` (exato) e `clog2()` (arredonda para cima, para larguras de endereço).
 - Um check cujo padrão não casa nada **falha** ("a cópia mudou de lugar"); `optional: true` ignora um arquivo ausente. Um padrão com vários casamentos precisa concordar em todos.
-- Antes de ler as cópias, o próprio mapa é validado: regiões e palavras reservadas não se sobrepõem, as reservadas ficam dentro de uma região RAM, `boot.entry` está numa região executável, `boot.wait_restart` está na primeira região, a janela de cada periférico está alinhada, cabe no espaço e não se sobrepõe a outra janela nem a uma região, e a BOOT_MEMORY, a FLASH e a RAM estão em ordem (ver a seção 9).
+- Antes de ler as cópias, o próprio mapa é validado: regiões e palavras reservadas não se sobrepõem, as reservadas ficam dentro de uma região de dados, `boot.entry` está numa região executável, `boot.wait_restart` está na primeira região, a janela de cada periférico está alinhada, cabe no espaço e não se sobrepõe a outra janela nem a uma região, e a BOOT_MEMORY, a memória de instruções e a memória de dados estão em ordem (ver a seção 9).
 
 ## 2. Gerar os arquivos do mapa
 
@@ -55,37 +55,37 @@ O mesmo YAML pode dizer, na seção `generate`, quais arquivos saem dele, de mod
 
 | Chave | Arquivo gerado | Conteúdo |
 | :--- | :--- | :--- |
-| `specs` | Arquivo de specs do GCC | As flags do linker: `__flash`, `__flash_size`, `__ram`, `__ram_size` e `rv32_wait_restart`. A RAM do linker termina onde começa a palavra reservada `ram_limit`; com `cxx: true`, o arquivo também liga os objetos de C++ (ver "C++ na plataforma" abaixo) |
+| `specs` | Arquivo de specs do GCC | As flags do linker: `__flash`, `__flash_size`, `__ram`, `__ram_size` e `rv32_wait_restart`. A memória de dados do linker termina onde começa a palavra reservada `data_limit`; com `cxx: true`, o arquivo também liga os objetos de C++ (ver "C++ na plataforma" abaixo) |
 | `boot_ld` | Linker script da memória de boot | A memória `boot_memory` na primeira região e o `RESET_RESERVED` de `boot.wait_restart` |
-| `runtime` | Cabeçalho do runtime (`.h`, também incluído por `.S`) | `RV32_RAM_END` (fim da RAM `ram`), `RV32_TOHOST_ADDR`, `RV32_FROMHOST_ADDR` e `RV32_STDOUT_BASE`, das faixas `reserved` que o mapa tem, `RV32_BOOT_ENTRY` (para onde a memória de boot salta) e `RV32_<NOME>_BASE` de cada periférico; o runtime em C e em assembly (`_exit.c`, `stdio.c`, `boot_memory.S`, `spike_exit.S`) usa esses nomes no lugar de endereços escritos à mão |
+| `runtime` | Cabeçalho do runtime (`.h`, também incluído por `.S`) | `RV32_RAM_END` (fim da região `data`), `RV32_TOHOST_ADDR`, `RV32_FROMHOST_ADDR` e `RV32_STDOUT_BASE`, das faixas `reserved` que o mapa tem, `RV32_BOOT_ENTRY` (para onde a memória de boot salta) e `RV32_<NOME>_BASE` de cada periférico; o runtime em C e em assembly (`_exit.c`, `stdio.c`, `boot_memory.S`, `spike_exit.S`) usa esses nomes no lugar de endereços escritos à mão |
 | `syscalls` | Arquivo C com as chamadas de sistema da `libstdc++` | `getentropy`, `read`, `open` e `close`, cada uma devolvendo -1 com `errno = ENOSYS`. Só vale com `cxx: true` em algum arquivo de specs, e não colide com o `_exit.c` nem com o `stdio.c` |
 | `freertos` | Script de ligação, código de partida e chamadas `__atomic_*` de um programa FreeRTOS | Seção 2.2 |
 | `config_pkg` | Pacote VHDL de constantes da plataforma | O `config_pkg` da seção 10, ao lado do pacote do mapa |
 | `boot_config_h` | Cabeçalho (`.h`, também incluído por `.S`) | Um `RV32_HAS_<EXTENSÃO>` por extensão e extra do bloco `core` (0 ou 1), `RV32_IS_E` e `RV32_TEST_WAIT` (seção 4.2) |
 | `platform_h` | Cabeçalho dos programas de teste (`rv32_platform.h`) | Seção 9.5 |
-| `bank_specs` e `banks_h` | Um specs por banca da FLASH e o cabeçalho das bancas | Seção 3 |
+| `bank_specs` e `banks_h` | Um specs por banca da memória de instruções e o cabeçalho das bancas | Seção 3 |
 | `vhdl` | Pacote VHDL | As constantes `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `FLASH_BASE_KIB`, `FLASH_END_KIB`, `FLASH_STORAGE_BYTES`, `RAM_BASE_KIB`, `RAM_END_KIB`, `RAM_STORAGE_BYTES` e `RAM_LAST_PAGE`, as flags `FLASH_ON_BUS` e `RAM_ON_BUS` (de `generate.vhdl` ou da seção `memory`), as constantes das caches da seção `memory`, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS` e, de cada periférico, `<NOME>_BASE` e `<NOME>_INDEX` |
 
 ```yaml
 generate:
-  specs: {path: runtime/rv-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout}
+  specs: {path: runtime/rv-fpga.specs, instr: INSTR, data: DATA, data_limit: stdout}
   boot_ld: {path: runtime/boot_memory.ld}
-  runtime: {path: runtime/memory_map.h, ram: RAM}
+  runtime: {path: runtime/memory_map.h, data: DATA}
   vhdl:
     path: rtl/map_pkg.vhd
     package: map_pkg
-    rom: FLASH
-    ram: RAM
+    instr: INSTR
+    data: DATA
 ```
 
-`RAM_STORAGE_BYTES` é a menor potência de dois que cobre o tamanho da RAM. `FLASH_STORAGE_BYTES` é a menor potência de dois que cobre da origem do armazenamento ao fim da FLASH. A origem depende da base e do tamanho $T$ da FLASH, com $P$ a menor potência de dois maior ou igual a $T$:
+`RAM_STORAGE_BYTES` é a menor potência de dois que cobre o tamanho da memória de dados. `FLASH_STORAGE_BYTES` é a menor potência de dois que cobre da origem do armazenamento ao fim da memória de instruções. A origem depende da base e do tamanho $T$ da memória de instruções, com $P$ a menor potência de dois maior ou igual a $T$:
 
 | Base | Origem |
 | :--- | :--- |
 | menor que $P$ | 0 |
 | maior ou igual a $P$ | o múltiplo de $P$ logo abaixo da base |
 
-Com uma origem diferente de zero, o config ganha `memory.rom_origin` e o generic `ROM_STORAGE_ORIGIN_KIB` do topo de simulação, e as imagens contam dela. Já `RAM_LAST_PAGE` são os bits 31:12 da última página de 4 KiB da RAM.
+Com uma origem diferente de zero, o config ganha `memory.instr_origin` e o generic `INSTR_STORAGE_ORIGIN_KIB` do topo de simulação, e as imagens contam dela. Já `RAM_LAST_PAGE` são os bits 31:12 da última página de 4 KiB da memória de dados.
 
 A seção `specs` e cada entrada de `bank_specs` aceitam duas chaves opcionais.
 
@@ -114,7 +114,7 @@ Um programa C++ precisa de duas coisas a mais do que um C no `rv-fpga.specs`.
 
 ```yaml
 generate:
-  specs: {path: runtime/rv-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout, cxx: true}
+  specs: {path: runtime/rv-fpga.specs, instr: INSTR, data: DATA, data_limit: stdout, cxx: true}
   syscalls: {path: runtime/syscalls.c}
 ```
 
@@ -130,9 +130,9 @@ generate:
     ld: runtime/freertos.ld
     crt0: runtime/freertos_crt0.S
     atomics: runtime/freertos_atomics.c
-    rom: FLASH
-    ram: RAM
-    ram_limit: stdout
+    instr: INSTR
+    data: DATA
+    data_limit: stdout
     stack_size: 8K
     heap_size: 64K
     tls: true
@@ -140,12 +140,12 @@ generate:
 
 | Chave | Significado |
 | :--- | :--- |
-| `ld` | Caminho do script de ligação. A ROM guarda `.text`, `.rodata` e a imagem de carga de `.data`; a RAM guarda `.data`, `.tdata`, `.tbss`, `.bss`, o heap e, no topo, a pilha. Define os símbolos da picolibc, `__stack_top` e `__stack_bottom`. |
+| `ld` | Caminho do script de ligação. A memória de instruções guarda `.text`, `.rodata` e a imagem de carga de `.data`; a memória de dados guarda `.data`, `.tdata`, `.tbss`, `.bss`, o heap e, no topo, a pilha. Define os símbolos da picolibc, `__stack_top` e `__stack_bottom`. |
 | `crt0` | Caminho do código de partida, que prepara `sp`, `gp`, `tp`, `.data` e `.bss`, guarda o hart em `__boot_hart` e não instala `mtvec`, porque o porte do FreeRTOS o faz quando o escalonador começa. |
 | `atomics` | Caminho do arquivo C com as chamadas `__atomic_*` de um núcleo sem a extensão A; cada uma desliga as interrupções em volta do acesso. |
-| `rom`, `ram` | As regiões do programa, como em `generate.specs`. Os dois são necessários quando `ld` é dado. |
-| `ram_limit` | A faixa reservada onde a RAM termina, como em `generate.specs`. |
-| `stack_size`, `heap_size` | Tamanhos, como número ou expressão do tipo `8K`. Sem `stack_size`, a pilha é um dezesseis avos da RAM; sem `heap_size`, o heap é o que há entre o fim do `.bss` e a pilha. Um tamanho precisa ser positivo e a pilha não pode ser a RAM inteira. |
+| `instr`, `data` | As regiões do programa, como em `generate.specs`. Os dois são necessários quando `ld` é dado. |
+| `data_limit` | A faixa reservada onde a memória de dados termina, como em `generate.specs`. |
+| `stack_size`, `heap_size` | Tamanhos, como número ou expressão do tipo `8K`. Sem `stack_size`, a pilha é um dezesseis avos da memória de dados; sem `heap_size`, o heap é o que há entre o fim do `.bss` e a pilha. Um tamanho precisa ser positivo e a pilha não pode ser a memória de dados inteira. |
 | `tls` | `false` deixa o ponteiro de thread como está. |
 
 Cada caminho é opcional e só os arquivos nomeados são escritos. Uma chave fora desta tabela é recusada, e uma plataforma sem a seção não escreve nada. O `--check` compara os arquivos como os demais.
@@ -153,27 +153,39 @@ Cada caminho é opcional e só os arquivos nomeados são escritos. Uma chave for
 A fronteira com a memória de boot é que a `BOOT_MEMORY` (`boot_core.S`) salta para o programa com o hart em `a0` e não define `sp`, `gp`, `tp`, `.data` nem `.bss`; o `crt0` gerado aqui define todos. O `_exit` do projeto, que escreve em `tohost`, é o mesmo em que o `exit` termina.
 
 
-## 3. As bancas da FLASH
+### 2.3. Nomes das memórias nos arquivos gerados
 
-A seção `flash` do `platform.yaml` divide a FLASH em bancas, cada uma com uma imagem no formato do [`flash_image`](flash_image.md), para a atualização de programa em campo. A seção é opcional: sem `flash.banks`, o programa é ligado na FLASH inteira e o boot salta para `boot.entry`. O `platform apply` liga e desliga as bancas ([`app_api`](app_api.md)).
+As constantes e as macros que o Tools escreve seguem os nomes que o `config_pkg` padrão do Common-Components do workspace declara. Este documento escreve `FLASH_*` nas constantes da memória de instruções e `RAM_*` nas da memória de dados.
+
+| O `config_pkg` padrão declara | Os arquivos gerados trazem |
+| :--- | :--- |
+| `FLASH_BASE` sem `INSTR_BASE` | `FLASH_*`, `RAM_*`, `RV32_FLASH_*` e `RV32_RAM_*` |
+| `INSTR_BASE` e `FLASH_BASE` | Os nomes da linha anterior e também `INSTR_*`, `DATA_*`, `RV_INSTR_*` e `RV_DATA_*`, com os mesmos valores |
+| `INSTR_BASE` sem `FLASH_BASE` | `INSTR_*`, `DATA_*`, `RV_INSTR_*` e `RV_DATA_*` |
+
+No topo gerado, as portas e os generics das memórias levam o nome que a entidade instanciada declara, como `i_imem_*`, `o_imem_*`, `o_dmem_*` e `i_dmem_*` nas portas.
+
+## 3. As bancas da memória de instruções
+
+A seção `flash` do `platform.yaml` divide a memória de instruções em bancas, cada uma com uma imagem no formato do [`flash_image`](flash_image.md), para a atualização de programa em campo. A seção é opcional: sem `flash.banks`, o programa é ligado na memória de instruções inteira e o boot salta para `boot.entry`. O `platform apply` liga e desliga as bancas ([`app_api`](app_api.md)).
 
 ```yaml
 flash:
-  region: FLASH
+  region: INSTR
   banks:
     - {name: A, base: 0x1000,  size: 124K}
     - {name: B, base: 0x20000, size: 128K}
 generate:
   bank_specs:
-    - {path: runtime/bank-b.specs, rom: BANK_B_PAYLOAD, ram: RAM, ram_limit: stdout}
+    - {path: runtime/bank-b.specs, instr: BANK_B_PAYLOAD, data: DATA, data_limit: stdout}
   banks_h: {path: runtime/flash_banks.h}
 ```
 
-Cada banca começa por uma página de cabeçalho de 256 bytes, então o programa dela é ligado a partir de `base + 256`. O mapa ganha, para a banca `A`, os símbolos `BANK_A.base|size|end|words` e `BANK_A_PAYLOAD.base|size|end|words` (a parte depois do cabeçalho), que servem de `expect` nos checks e de `rom` nas seções de specs.
+Cada banca começa por uma página de cabeçalho de 256 bytes, então o programa dela é ligado a partir de `base + 256`. O mapa ganha, para a banca `A`, os símbolos `BANK_A.base|size|end|words` e `BANK_A_PAYLOAD.base|size|end|words` (a parte depois do cabeçalho), que servem de `expect` nos checks e de `instr` nas seções de specs.
 
 | Chave | Arquivo gerado | Conteúdo |
 | :--- | :--- | :--- |
-| `bank_specs` | Lista de arquivos de specs do GCC, um por entrada | Como `specs`, com `__flash` e `__flash_size` da região escolhida em `rom`, que costuma ser `BANK_<nome>_PAYLOAD` |
+| `bank_specs` | Lista de arquivos de specs do GCC, um por entrada | Como `specs`, com `__flash` e `__flash_size` da região escolhida em `instr`, que costuma ser `BANK_<nome>_PAYLOAD` |
 | `banks_h` | Cabeçalho (`.h`, também incluído por `.S`) | `RV32_IMAGE_MAGIC`, `RV32_IMAGE_HEADER_SIZE` e, de cada banca, `RV32_BANK_<NOME>_BASE`, `_SIZE` e `_ENTRY` (onde o programa começa) |
 
 O mapa recusa bancas que não estejam alinhadas ao setor de 4 KiB, que não deixem espaço para um programa depois do cabeçalho, que saiam da região em `flash.region`, que se sobreponham ou que repitam o nome.
@@ -284,7 +296,7 @@ Cada regra é um problema da plataforma, achado antes de gerar qualquer arquivo 
 | :--- | :--- |
 | V-B1 | O tamanho da BOOT_MEMORY (`memory.boot.size`) não é potência de dois |
 | V-B2 | `boot.wait_restart` fica a menos de 20 bytes do fim da BOOT_MEMORY, o que o laço de espera ocupa |
-| V-I2 | A plataforma tem cache de instruções, memória de instruções no barramento ou uma RAM que a busca alcança (`fetch`), e `core.extensions` não tem `Zifencei` |
+| V-I2 | A plataforma tem cache de instruções, memória de instruções no barramento ou uma memória de dados que a busca alcança (`fetch`), e `core.extensions` não tem `Zifencei` |
 
 A extensão `Q` é recusada já na leitura do bloco `core`, porque o GCC 16.1.0 não a suporta. A imagem tem os multilibs de 32 e de 64 bits, então nenhuma largura é recusada pelo toolchain.
 
@@ -296,7 +308,7 @@ A V-I2 existe porque o `fence.i` é a instrução que faz a busca enxergar o que
 | :--- | :--- |
 | Cache de instruções (`memory.instructions[].cache`) | Exigida |
 | Memória de instruções no barramento (`memory.instructions[].on_bus: true`) | Exigida |
-| RAM com `fetch: true` | Exigida |
+| Memória de dados com `fetch: true` | Exigida |
 | Só cache de dados | Não exigida, porque a cache de dados nunca guarda código que a busca lê e o `fence.i` só descarregaria dados |
 | Nenhuma das anteriores | Não exigida, porque o `fence.i` não tem efeito |
 
@@ -402,9 +414,9 @@ Todo relógio declarado precisa de `mhz` positivo, e `clocks.mem` precisa ser um
 
 ## 7. As memórias e as caches da plataforma
 
-A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0, `size` e `storage`, que é opcional). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 7.6) e `data` também (seção 7.7). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `FLASH` e `RAM`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
+A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0, `size` e `storage`, que é opcional). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 7.6) e `data` também (seção 7.7). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `INSTR` e `DATA`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
 
-As regiões `FLASH` e `RAM` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. Com vários segmentos o envelope vai da menor `base` ao maior fim, sem `offset`, e os buracos entre as memórias ficam dentro dele (seções 7.6 e 7.8). O `riscv_tools.memory_map.segments` o calcula e recusa dois segmentos que se sobrepõem. A plataforma lida guarda as duas listas na chave `_segments`.
+As regiões `INSTR` e `DATA` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. Com vários segmentos o envelope vai da menor `base` ao maior fim, sem `offset`, e os buracos entre as memórias ficam dentro dele (seções 7.6 e 7.8). O `riscv_tools.memory_map.segments` o calcula e recusa dois segmentos que se sobrepõem. A plataforma lida guarda as duas listas na chave `_segments`.
 
 ```yaml
 memory:
@@ -438,15 +450,15 @@ memory:
 | `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório e a `base` é opcional em todo segmento. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. A primeira de `data`, omitida, começa em `0x40000000` ou, se as instruções passam dele, no próximo MiB depois delas. As demais, omitidas, começam onde a anterior da lista termina; escrita, a `base` põe a memória onde se quiser (seções 7.6 e 7.8) |
 | `on_bus` | booleano | `false` é a memória lida direto da porta da CPU, sem passar pelo barramento, e `true` é a memória que a CPU lê pelo barramento (`FLASH_ON_BUS` e `RAM_ON_BUS`). `onchip` é `on_bus: false`, e `emulated`, `sdram`, `sram` e `flash` exigem `on_bus: true`. Vale nos dois segmentos ou em nenhum, e sem ele a escolha vem do `--memory` |
 | `offset` | bytes, múltiplo de 4096 | Só com `type: sdram`: o byte do chip onde o segmento começa (seção 7.4) |
-| `fetch` | booleano | Só em `data` no barramento, uma memória ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a RAM, para executar código dela; o padrão é `false`. A RAM `onchip` que é a única memória de dados e o alvo `asic` com uma só memória não a aceitam |
+| `fetch` | booleano | Só em `data` no barramento, uma memória ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a memória de dados, para executar código dela; o padrão é `false`. A memória `onchip` que é a única memória de dados e o alvo `asic` com uma só memória não a aceitam |
 | `latency` | `first` e `next` | Só na memória `emulated`: ciclos do primeiro acesso e dos seguintes |
-| `sector_bytes` | potência de dois | Setor de apagamento da FLASH emulada |
+| `sector_bytes` | potência de dois | Setor de apagamento da memória de instruções emulada |
 | `storage` | `block` ou `lut` | Só na memória `emulated` ou `onchip`: onde o FPGA guarda o conteúdo, em blocos de RAM (`block`, o padrão) ou em lógica, LUT ou MLAB (`lut`). O `boot` aceita a mesma chave. Os limites de `lut` estão em [top_generator](top_generator.md), seção 2.6 |
 | `cache` | `size_bits` e, só em `data`, `write_buffer`, `scratch_kib` e `scratch_base` | Presente: existe a cache do segmento (de instruções em `instructions`, de dados em `data`); `size_bits` é potência de dois de pelo menos 256. `write_buffer` é a fila de escrita em palavras (0 a 16), e `scratch_kib` e `scratch_base` dão o tamanho em KiB e o endereço de uma memória interna da cache de dados, passados ao SoC pelo topo gerado |
 
-As chaves antigas são recusadas com a migração: a lista `regions` (`BOOT_MEMORY`, `FLASH` e `RAM` viram `boot`, `instructions` e `data`, e `kind` e `exec` deixam de existir), `memory.rom` e `memory.ram` (viram os segmentos, com `external` virando `on_bus` e `backend` e `device` virando `type`) e `memory.icache` e `memory.dcache` (viram `cache` do segmento). A `peripherals` em lista também é recusada: ela é um mapa por nome, na ordem dos índices.
+As chaves antigas são recusadas com a migração: a lista `regions` (as regiões de boot, de instruções e de dados viram `boot`, `instructions` e `data`, e `kind` e `exec` deixam de existir), `memory.rom` e `memory.ram` (viram os segmentos, com `external` virando `on_bus` e `backend` e `device` virando `type`) e `memory.icache` e `memory.dcache` (viram `cache` do segmento). A `peripherals` em lista também é recusada: ela é um mapa por nome, na ordem dos índices.
 
-Os campos `rom_external` e `ram_external` de `generate.vhdl` saem de `on_bus`, e os dois juntos com ele são um erro.
+Os campos `instr_external` e `data_external` de `generate.vhdl` saem de `on_bus`, e os dois juntos com ele são um erro.
 
 ### 7.1. Constantes geradas
 
@@ -460,7 +472,7 @@ O pacote VHDL ganha as constantes abaixo. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem qu
 | `HAS_DCACHE` | boolean | `data` tem `cache` |
 | `ICACHE_SIZE_BITS` | positive | `cache.size_bits` de `instructions`, ou 256 sem a cache |
 | `DCACHE_SIZE_BITS` | positive | `cache.size_bits` de `data`, ou 256 sem a cache |
-| `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que a FLASH e a RAM cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo |
+| `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que as regiões de instruções e de dados cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo |
 
 No `config.yaml` os valores chegam como `sim.parameters` com os nomes `ROM_EXTERNAL`, `RAM_EXTERNAL`, `HAS_ICACHE`, `HAS_DCACHE`, `ICACHE_SIZE_BITS` e `DCACHE_SIZE_BITS`, e com `CACHE_WINDOW_BITS` só quando passa de 26, e o topo de simulação precisa declarar os genéricos correspondentes. Sem `config.addr_widths` na plataforma, as larguras de endereço vêm da escolha, e saem a `boot_memory` e cada memória interna, já que uma memória externa é um chip dimensionado pelo próprio topo. Com `config.addr_widths` listado, a lista vale.
 
@@ -470,13 +482,13 @@ No `config.yaml` os valores chegam como `sim.parameters` com os nomes `ROM_EXTER
 | :--- | :--- | :--- |
 | V1 | `on_bus` nos dois segmentos ou em nenhum, e nenhuma chave desconhecida | Erro |
 | V2 | `size_bits` é potência de dois e vale pelo menos 256 | Erro |
-| V3 | Com alguma cache, a FLASH e a RAM cabem cada uma numa janela alinhada de até 512 MiB (a tag das caches guarda os bits abaixo da janela) | Erro |
+| V3 | Com alguma cache, as regiões de instruções e de dados cabem cada uma numa janela alinhada de até 512 MiB (a tag das caches guarda os bits abaixo da janela) | Erro |
 | V9 | Plataforma com periféricos | Nota |
-| V10 | Com alguma cache, `reserved.fromhost` existe e está na última página de 4 KiB da RAM, a que a cache ignora | Erro |
+| V10 | Com alguma cache, `reserved.fromhost` existe e está na última página de 4 KiB da memória de dados, a que a cache ignora | Erro |
 | V-C1 | Cache em `instructions` sem `on_bus: true` (a cache de instruções exige `FLASH_ON_BUS`) | Erro |
 | V-C2 | Cache em `data` sem `on_bus: true` (a cache de dados exige `RAM_ON_BUS`) | Erro |
 
-Das 16 combinações de `on_bus` e `cache` nos dois segmentos, 9 são válidas e 7 são recusadas pela V-C1 e pela V-C2. FLASH no barramento sem cache de instruções é válida. A nota sai em `NOTE` no erro padrão do `generate-memory-map`, e os erros impedem a geração.
+Das 16 combinações de `on_bus` e `cache` nos dois segmentos, 9 são válidas e 7 são recusadas pela V-C1 e pela V-C2. A memória de instruções no barramento sem cache de instruções é válida. A nota sai em `NOTE` no erro padrão do `generate-memory-map`, e os erros impedem a geração.
 
 ### 7.3. A opção `--memory`
 
@@ -484,18 +496,18 @@ Das 16 combinações de `on_bus` e `cache` nos dois segmentos, 9 são válidas e
 
 | Chave | Valores |
 | :--- | :--- |
-| `rom`, `ram` | `int` ou `ext` |
+| `instr`, `data` | `int` ou `ext` |
 | `icache`, `dcache` | `on`, `off` ou um tamanho em bits, que liga a cache |
 
 Uma chave que não aparece mantém a escolha da plataforma, e uma plataforma sem a seção `memory` exige as quatro chaves. O `on` sem tamanho usa o `size_bits` da plataforma, ou 4096 se ela não tem. Um valor mal formado é rejeitado antes de qualquer coisa rodar.
 
 ```bash
-uv run riscv-tools --root <projeto> --memory rom=ext,ram=int,icache=on,dcache=off generate-memory-map --platform src/platform/platform.yaml
+uv run riscv-tools --root <projeto> --memory instr=ext,data=int,icache=on,dcache=off generate-memory-map --platform src/platform/platform.yaml
 ```
 
-### 7.4. Dividir um chip entre a FLASH e a RAM
+### 7.4. Dividir um chip entre instruções e dados
 
-Um chip de SDRAM atende a FLASH e a RAM ao mesmo tempo, e quem escolhe o tamanho de cada uma é a plataforma: a divisão de 32 MiB e 32 MiB é um caso, e 48 e 16 MiB, ou 16 e 48 MiB, são outros. O `offset` de cada segmento diz em que byte do chip ele começa, e o módulo `riscv_tools.memory_map.chip_split` deriva o resto.
+Um chip de SDRAM atende a memória de instruções e a de dados ao mesmo tempo, e quem escolhe o tamanho de cada uma é a plataforma: a divisão de 32 MiB e 32 MiB é um caso, e 48 e 16 MiB, ou 16 e 48 MiB, são outros. O `offset` de cada segmento diz em que byte do chip ele começa, e o módulo `riscv_tools.memory_map.chip_split` deriva o resto.
 
 ```yaml
 memory:
@@ -514,18 +526,18 @@ O byte do chip de um endereço $A$ do SoC é $\text{offset} + (A - \text{base})$
 | alinhado | `delta` é múltiplo não negativo de $2^w$, os bits do chip acima de $w$ valem a constante $\text{delta} / 2^w$ e não há lógica |
 | não alinhado | O endereço do chip é `delta` somado aos $w$ bits baixos, um somador de constante, e a geração avisa |
 
-Com a FLASH em `[0x1000, 32 MiB)` e a RAM em `[0x40000000, +32 MiB)`, a FLASH tem 25 bits baixos e constante 0, e a RAM tem 25 bits baixos e constante 1 (`offset` 32 MiB). Com 48 e 16 MiB a FLASH tem 26 bits baixos e a RAM 24 bits baixos com constante 3. Com 16 e 48 MiB o `offset` da RAM, 16 MiB, não é múltiplo de $2^{26}$, e o endereço da RAM leva o somador.
+Com a memória de instruções em `[0x1000, 32 MiB)` e a de dados em `[0x40000000, +32 MiB)`, a de instruções tem 25 bits baixos e constante 0, e a de dados tem 25 bits baixos e constante 1 (`offset` 32 MiB). Com 48 e 16 MiB a de instruções tem 26 bits baixos e a de dados 24 bits baixos com constante 3. Com 16 e 48 MiB o `offset` da memória de dados, 16 MiB, não é múltiplo de $2^{26}$, e o endereço dela leva o somador.
 
 A validação recusa um `offset` em tipo diferente de `sdram`, um `offset` ou um tamanho que não é múltiplo de 4096, duas regiões no mesmo chip sem `offset` nas duas, e duas regiões cujas faixas do chip se sobrepõem. Que `offset` mais tamanho caiba na capacidade do chip é a regra V10 da placa ([board_check](board_check.md)), e a soma das regiões é a V2. Sem o campo `offset` a região mantém o endereço do SoC, como antes.
 
-O pacote de constantes (`config_pkg`) e o cabeçalho `rv32_platform.h` trazem a divisão quando a plataforma declara `offset` (seções 7.5 e 10.1). Um `FLASH_CTRL` entre os periféricos com a FLASH na SDRAM ou na SRAM é recusado, porque o núcleo não apaga nem grava esses chips; a FLASH da SDRAM só é escrita pela porta de debug ([flash_load](flash_load.md)), e a plataforma não tem a linha do PLIC dela.
+O pacote de constantes (`config_pkg`) e o cabeçalho `rv32_platform.h` trazem a divisão quando a plataforma declara `offset` (seções 7.5 e 10.1). Um `FLASH_CTRL` entre os periféricos com a memória de instruções na SDRAM ou na SRAM é recusado, porque o núcleo não apaga nem grava esses chips; a memória de instruções na SDRAM só é escrita pela porta de debug ([flash_load](flash_load.md)), e a plataforma não tem a linha do PLIC dela.
 
 ### 7.5. Constantes da divisão
 
 | Constante | Valor |
 | :--- | :--- |
-| `FLASH_WINDOW_KIB` | Tamanho da região FLASH em KiB, a janela que o roteador de regiões cobre |
-| `<R>_CHIP_OFFSET` | `offset` da região `<R>` (`FLASH` ou `RAM`), em bytes |
+| `FLASH_WINDOW_KIB` | Tamanho da região de instruções em KiB, a janela que o roteador de regiões cobre |
+| `<R>_CHIP_OFFSET` | `offset` da região de instruções ou de dados (`<R>` é `FLASH` ou `RAM`), em bytes |
 | `<R>_CHIP_LOW_BITS` | O `low_bits` da região |
 | `<R>_CHIP_ALIGNED` | A região é alinhada |
 | `<R>_CHIP_HIGH` | A constante dos bits altos, válida quando alinhada |
@@ -534,7 +546,7 @@ Estas constantes só entram no `config_pkg` quando a plataforma declara `offset`
 
 ### 7.6. Várias memórias de instrução
 
-`instructions` pode listar várias memórias só de leitura. A primeira fica logo depois do `boot`, e as demais em qualquer endereço acima dela, abaixo da RAM. O núcleo, as caches e o SoC continuam vendo uma FLASH no barramento, até o fim da mais alta, e o topo gerado põe um decodificador de faixas entre a porta de FLASH do SoC e as memórias ([top_generator](top_generator.md)).
+`instructions` pode listar várias memórias só de leitura. A primeira fica logo depois do `boot`, e as demais em qualquer endereço acima dela, abaixo da memória de dados. O núcleo, as caches e o SoC continuam vendo uma memória de instruções no barramento, até o fim da mais alta, e o topo gerado põe um decodificador de faixas entre a porta de instruções do SoC e as memórias ([top_generator](top_generator.md)).
 
 ```yaml
 memory:
@@ -552,8 +564,8 @@ memory:
 | Limite | Recusa |
 | :--- | :--- |
 | Tipos | No barramento, só `emulated`, `flash`, `sdram` e `sram`, com no máximo um de cada chip; a memória emulada pode repetir. Só a primeira pode ser `onchip` |
-| Barramento | Todas com `on_bus: true`, menos uma primeira `onchip`, com `on_bus: false`; o `--memory rom=int` é recusado |
-| Endereços | Sem sobreposição, abaixo da RAM e em qualquer ordem depois da primeira; cada base é múltiplo de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
+| Barramento | Todas com `on_bus: true`, menos uma primeira `onchip`, com `on_bus: false`; o `--memory instr=int` é recusado |
+| Endereços | Sem sobreposição, abaixo da memória de dados e em qualquer ordem depois da primeira; cada base é múltiplo de 1 KiB, cada `size` é múltiplo de 4 KiB e o conjunto cabe numa só janela alinhada de até 512 MiB |
 | SDRAM sem `offset` | O chip vê o endereço do mapa, então o segmento precisa terminar dentro da capacidade dele |
 | Cache | Só no primeiro segmento do barramento |
 | Chaves por tipo | `latency` e `sector_bytes` só em `emulated`, `offset` só em `sdram` e `sram` |
@@ -562,9 +574,9 @@ memory:
 
 A cópia dos bits de bloco de cada memória de blocos da FPGA entra separada no cabimento, e a capacidade de cada chip é conferida contra o seu segmento.
 
-Um endereço entre duas memórias está na região FLASH e não tem chip. Ele lê zero, sem falha de acesso, e uma escrita é descartada. Um salto para lá busca a palavra zero, que é uma instrução ilegal; ela só gera exceção num núcleo com CSRs (Zicsr), e sem eles o núcleo a atravessa como se nada fizesse. O arquivo de specs liga o programa só no trecho sem buracos a partir da primeira memória, e o que vai além dele precisa de um linker script próprio.
+Um endereço entre duas memórias está na região de instruções e não tem chip. Ele lê zero, sem falha de acesso, e uma escrita é descartada. Um salto para lá busca a palavra zero, que é uma instrução ilegal; ela só gera exceção num núcleo com CSRs (Zicsr), e sem eles o núcleo a atravessa como se nada fizesse. O arquivo de specs liga o programa só no trecho sem buracos a partir da primeira memória, e o que vai além dele precisa de um linker script próprio.
 
-O boot salta para o começo da primeira memória, e o controlador de FLASH (`FLASH_CTRL`) só comanda a primeira memória do barramento. A configuração derivada traz `memory.rom_first_end`, o primeiro byte depois da primeira memória, que limita a gravação em execução ([instruction_images](instruction_images.md)).
+O boot salta para o começo da primeira memória, e o controlador de FLASH (`FLASH_CTRL`) só comanda a primeira memória do barramento. A configuração derivada traz `memory.instr_first_end`, o primeiro byte depois da primeira memória, que limita a gravação em execução ([instruction_images](instruction_images.md)).
 
 Cada memória é um `Part`, com `index`, `kind`, `extent`, `latency`, `data` e `storage`. O `extent` (`Extent`) reúne `base`, `size` e `offset`, que as propriedades de mesmo nome do `Part` leem.
 
@@ -589,16 +601,16 @@ O núcleo lê direto o que está abaixo do fim da BOOT_MEMORY do `config_pkg`, q
 
 $$W = 2^{\lceil \log_2(\text{boot} + \text{primeira}) \rceil}$$
 
-| Quem lê | BOOT_MEMORY | FLASH |
+| Quem lê | BOOT_MEMORY | Memória de instruções |
 | :--- | :--- | :--- |
 | Programa (ligador, cabeçalhos, boot) | O `size` de `boot` | Do fim do boot ao fim da última memória |
 | `config_pkg` e SoC | A janela $W$ | De $W$ ao fim da última memória, no barramento |
 
-O pacote do mapa ganha `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` e `DIRECT_MEMORY_END_KIB`, só nesse caso. Os blocos da memória direta ocupam $W$ bytes. A RAM do programa, a pilha e as constantes seguem as regras de sempre, e um acesso desalinhado dentro da janela direta gera exceção, como na memória de instruções interna.
+O pacote do mapa ganha `DIRECT_MEMORY_SIZE_BYTES`, `DIRECT_MEMORY_BITS` e `DIRECT_MEMORY_END_KIB`, só nesse caso. Os blocos da memória direta ocupam $W$ bytes. A memória de dados do programa, a pilha e as constantes seguem as regras de sempre, e um acesso desalinhado dentro da janela direta gera exceção, como na memória de instruções interna.
 
 ### 7.8. Várias memórias de dados
 
-`data` pode listar várias memórias, cada uma com a `base` livre, como as instruções e os periféricos. A única regra de endereçamento é que todas as de dados ficam acima de todas as de instruções (o núcleo vê uma zona de instruções e uma de dados). O núcleo, a cache e o SoC continuam vendo uma RAM, da menor base ao maior fim, e o topo gerado põe um decodificador de faixas entre as portas de RAM do SoC e as memórias ([top_generator](top_generator.md)). O tamanho do conjunto não precisa ser potência de dois.
+`data` pode listar várias memórias, cada uma com a `base` livre, como as instruções e os periféricos. A única regra de endereçamento é que todas as de dados ficam acima de todas as de instruções (o núcleo vê uma zona de instruções e uma de dados). O núcleo, a cache e o SoC continuam vendo uma memória de dados, da menor base ao maior fim, e o topo gerado põe um decodificador de faixas entre as portas da memória de dados do SoC e as memórias ([top_generator](top_generator.md)). O tamanho do conjunto não precisa ser potência de dois.
 
 ```yaml
 memory:
@@ -640,7 +652,7 @@ reserved:
 | Limite | Recusa |
 | :--- | :--- |
 | Tipos | Só `emulated`, `onchip`, `sdram` e `sram`, com no máximo um `sdram` e um `sram`; `emulated` e `onchip` podem repetir |
-| Barramento | Todas com `on_bus: true`, menos a `onchip`, escrita com `on_bus: false`; o `--memory ram=int` é recusado |
+| Barramento | Todas com `on_bus: true`, menos a `onchip`, escrita com `on_bus: false`; o `--memory data=int` é recusado |
 | Endereços | `base` livre e em qualquer ordem, sem sobreposição, múltipla de 1 KiB; cada `size` é múltiplo de 4 KiB, o conjunto fica acima das instruções e cabe numa só janela alinhada de até 512 MiB (a etiqueta das caches guarda os bits abaixo da janela) |
 | `fetch` | Só no primeiro segmento da lista, e vale para o lado todo |
 | Cache | Uma para o lado todo, no primeiro segmento da lista que não é `onchip` |
@@ -650,15 +662,15 @@ reserved:
 
 A capacidade de cada chip é conferida contra o seu segmento, e o bloco de cada memória emulada entra separado no cabimento. Uma SDRAM dividida com as instruções declara o `offset` nos dois segmentos, como na seção 7.4. Sem `offset`, o byte 0 do chip é o começo da faixa.
 
-Um segmento `onchip` entre várias é um bloco do FPGA atrás do mesmo decodificador, sem ciclos de espera: ele não é lido pela porta direta do núcleo, que só existe quando a RAM inteira fica dentro dele. O hospedeiro o alcança pelo editor de memória, como uma memória emulada.
+Um segmento `onchip` entre várias é um bloco do FPGA atrás do mesmo decodificador, sem ciclos de espera: ele não é lido pela porta direta do núcleo, que só existe quando a memória de dados inteira fica dentro dele. O hospedeiro o alcança pelo editor de memória, como uma memória emulada.
 
-A configuração derivada traz `memory.ram_segments`, a faixa e o caminho do hospedeiro até cada memória ([ram_target](ram_target.md)), que o `memory_map/host_map.py` deriva da plataforma.
+A configuração derivada traz `memory.data_segments`, a faixa e o caminho do hospedeiro até cada memória ([ram_target](ram_target.md)), que o `memory_map/host_map.py` deriva da plataforma.
 
 #### 7.8.1. Buracos
 
-O que fica entre duas memórias de dados, dentro do envelope da RAM, é um buraco. Um acesso a ele responde sempre e nunca pendura o núcleo, porque o decodificador de faixas espera 3 ciclos (`hole_wait`) e então devolve zero. A escrita é descartada e não chega a nenhuma memória, e não há falha de acesso. Com a cache de dados ligada, a linha lida de um buraco vem zerada e uma escrita nele fica na linha da cache até ela ser trocada, quando o decodificador a descarta; até lá a leitura do mesmo endereço devolve o valor escrito.
+O que fica entre duas memórias de dados, dentro do envelope da região de dados, é um buraco. Um acesso a ele responde sempre e nunca pendura o núcleo, porque o decodificador de faixas espera 3 ciclos (`hole_wait`) e então devolve zero. A escrita é descartada e não chega a nenhuma memória, e não há falha de acesso. Com a cache de dados ligada, a linha lida de um buraco vem zerada e uma escrita nele fica na linha da cache até ela ser trocada, quando o decodificador a descarta; até lá a leitura do mesmo endereço devolve o valor escrito.
 
-O buraco é parte da região `RAM`, então um periférico ou uma palavra `reserved` dentro dele é recusado (V-P5 e a regra das palavras do hospedeiro). O acesso do hospedeiro pela JTAG a uma palavra de buraco é recusado com a mensagem de que nenhuma memória a guarda.
+O buraco é parte da região `DATA`, então um periférico ou uma palavra `reserved` dentro dele é recusado (V-P5 e a regra das palavras do hospedeiro). O acesso do hospedeiro pela JTAG a uma palavra de buraco é recusado com a mensagem de que nenhuma memória a guarda.
 
 Quando as memórias estão em endereços seguidos e na ordem da lista, o topo gerado, o arquivo de specs e o cabeçalho saem como sempre foram, sem nenhuma chave nova.
 
@@ -671,10 +683,10 @@ Com as memórias soltas, cada papel tem uma regra fixa.
 | `tohost`, `fromhost`, `stdout` e a pilha | A de maior endereço, que é a última da lista quando elas estão em ordem. A cache ignora a última página de 4 KiB do envelope, então `reserved.fromhost` fica nela |
 | Cache de dados | A primeira da lista que não é `onchip` |
 | `fetch` | A primeira da lista, para o lado todo |
-| RAM do programa (`__ram` e `__ram_size` do specs, `ram_limit` incluso) | A corrente de memórias coladas que termina na de maior endereço, onde a pilha fica no topo; sem buracos é a RAM inteira |
+| Memória de dados do programa (`__ram` e `__ram_size` do specs, `data_limit` incluso) | A corrente de memórias coladas que termina na de maior endereço, onde a pilha fica no topo; sem buracos é a região de dados inteira |
 | Memórias fora dessa corrente | Cada uma tem os símbolos `__data<n>` e `__data<n>_size` no specs (`--defsym`) e as macros `RV32_DATA<n>_BASE` e `RV32_DATA<n>_SIZE` no `rv32_platform.h`, com `n` a posição em `memory.data` |
 
-Um programa usa uma memória fora da RAM dele pelos símbolos, por exemplo `extern char __data0[];` para pôr o WAD de um jogo numa SDRAM à parte, ou pelo endereço fixo. O linker não coloca seção nela.
+Um programa usa uma memória fora de dados dele pelos símbolos, por exemplo `extern char __data0[];` para pôr o WAD de um jogo numa SDRAM à parte, ou pelo endereço fixo. O linker não coloca seção nela.
 
 #### 7.8.3. Mapa de cada memória no app
 
@@ -705,15 +717,15 @@ Com instruções na SRAM, a configuração derivada traz `memory.sram_code` (fai
 
 ## 8. Ler a configuração do mapa
 
-Um `config.yaml` do projeto declara `memory_map: <caminho do platform.yaml>`, e o carregador de configuração troca as chaves que o mapa fixa pelas dele: `isa.base`, `memory.boot_memory_base`, `boot_memory_words`, `rom_base`, `rom_words`, `ram_base`, `ram_words`, `tohost_addr`, `fromhost_addr` `sim.env.TOHOST_ADDR`, `sim.env.STDOUT_ADDR` (o testbench lê o endereço do ambiente) e, para as memórias que a seção `config.addr_widths` do mapa lista, `sim.parameters.<memória>_addr_width`. O que o mapa fixa vale mais que o que o arquivo ou os seus `extends` dizem, então nenhum endereço nem tamanho é escrito duas vezes.
+Um `config.yaml` do projeto declara `memory_map: <caminho do platform.yaml>`, e o carregador de configuração troca as chaves que o mapa fixa pelas dele: `isa.base`, `memory.boot_memory_base`, `boot_memory_words`, `instr_base`, `instr_words`, `data_base`, `data_words`, `tohost_addr`, `fromhost_addr` `sim.env.TOHOST_ADDR`, `sim.env.STDOUT_ADDR` (o testbench lê o endereço do ambiente) e, para as memórias que a seção `config.addr_widths` do mapa lista, `sim.parameters.<memória>_addr_width`. O que o mapa fixa vale mais que o que o arquivo ou os seus `extends` dizem, então nenhum endereço nem tamanho é escrito duas vezes.
 
-O mesmo `memory_map` dá, como padrão, `toolchain.specs` e `paths.boot_memory_linker_script`, lidos do `generate` do mapa: o arquivo `generate.specs.path` ou, quando o config tem `flash_image.bank` (no próprio arquivo ou numa base do `extends`), o `bank_specs` cujo `rom` é `BANK_<banco>_PAYLOAD`, e o `generate.boot_ld.path`. Esses dois valem só quando o config não os escreve, então um caminho escrito à mão continua vencendo.
+O mesmo `memory_map` dá, como padrão, `toolchain.specs` e `paths.boot_memory_linker_script`, lidos do `generate` do mapa: o arquivo `generate.specs.path` ou, quando o config tem `flash_image.bank` (no próprio arquivo ou numa base do `extends`), o `bank_specs` cujo `instr` é `BANK_<banco>_PAYLOAD`, e o `generate.boot_ld.path`. Esses dois valem só quando o config não os escreve, então um caminho escrito à mão continua vencendo.
 
 ```yaml
 config:
-  rom: FLASH
-  ram: RAM
-  addr_widths: [boot_memory, rom, ram]
+  instr: INSTR
+  data: DATA
+  addr_widths: [boot_memory, instr, data]
 ```
 
 O `platform sync` grava os valores já trocados, de modo que Tests e Certification não precisam do `platform.yaml`.
@@ -733,7 +745,7 @@ peripherals:          # base absoluta e size em bytes de registradores
 
 ### 9.2. A janela de cada periférico
 
-O núcleo só conhece a BOOT_MEMORY, a FLASH e a RAM, e todo endereço fora delas sai pela porta externa. Quem decodifica os periféricos é o interconector, por uma tabela com uma janela por periférico. A janela é derivada do `size`.
+O núcleo só conhece a BOOT_MEMORY, a memória de instruções e a de dados, e todo endereço fora delas sai pela porta externa. Quem decodifica os periféricos é o interconector, por uma tabela com uma janela por periférico. A janela é derivada do `size`.
 
 $$ \text{janela} = \max\left(16,\ 2^{\lceil \log_2 \text{size} \rceil}\right), \quad \text{o periférico } i \text{ responde quando } (\text{endereço} \wedge \text{máscara}_i) = \text{base}_i $$
 
@@ -752,12 +764,12 @@ Cada validação é um problema `platform` antes de gerar e no `check-memory-map
 | V-A5 | `address_bits` abaixo de `xlen` sem `AccessFaults` no núcleo (o acesso acima da janela precisa gerar falha de acesso) |
 | V-A6 | `boot.entry` ou `boot.wait_restart` fora de $2^{\text{address\_bits}}$ |
 | V-M1 | A BOOT_MEMORY (a primeira região) não começa no endereço 0 |
-| V-M2 | A BOOT_MEMORY termina depois do começo da FLASH |
-| V-M3 | A FLASH não tem tamanho positivo |
-| V-M4 | A FLASH termina depois do começo da RAM |
-| V-M5 | A RAM não tem tamanho positivo ou passa de $2^{\text{address\_bits}}$ bytes |
+| V-M2 | A BOOT_MEMORY termina depois do começo da memória de instruções |
+| V-M3 | A memória de instruções não tem tamanho positivo |
+| V-M4 | A memória de instruções termina depois do começo da memória de dados |
+| V-M5 | A memória de dados não tem tamanho positivo ou passa de $2^{\text{address\_bits}}$ bytes |
 
-A V-A5 só é conferida quando o perfil é resolvido, o que o `generate-memory-map` e o `check-memory-map` fazem sempre que `address_bits` é menor que `xlen`. As regras V-M valem quando a plataforma nomeia a FLASH e a RAM em `generate.vhdl` ou em `config`.
+A V-A5 só é conferida quando o perfil é resolvido, o que o `generate-memory-map` e o `check-memory-map` fazem sempre que `address_bits` é menor que `xlen`. As regras V-M valem quando a plataforma nomeia as regiões de instruções e de dados em `generate.vhdl` ou em `config`.
 
 ### 9.4. Periféricos por base e tamanho
 
@@ -847,7 +859,7 @@ Os pinos desligados saem em notas (`NOTE`) do `generate-memory-map`, e um papel 
 
 Os bancos de expansão são os blocos `gpio` cujo `roles` é só `["gpio"]`, listados por `memory_map/board_gpio.py`; o gerador do topo, as verificações da placa e as portas da placa os ligam aos pinos de expansão externos da placa.
 
-A chave `generate.platform_h` escreve o `rv32_platform.h` dos programas de teste a partir da plataforma: `RV32_RAM_BASE`, `RV32_RAM_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, o `RV32_<NOME>_BASE` de cada periférico, os `RV32_<NOME>_G<k>_BASE`, as bancas da FLASH, `RV32_TICK_CYCLES` e as macros `RVMODEL_HALT_PASS` e `RVMODEL_HALT_FAIL`.
+A chave `generate.platform_h` escreve o `rv32_platform.h` dos programas de teste a partir da plataforma: `RV32_RAM_BASE`, `RV32_RAM_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, o `RV32_<NOME>_BASE` de cada periférico, os `RV32_<NOME>_G<k>_BASE`, as bancas da memória de instruções, `RV32_TICK_CYCLES` e as macros `RVMODEL_HALT_PASS` e `RVMODEL_HALT_FAIL`.
 
 ### 9.6. Periféricos externos de `Peripherals`
 
@@ -1010,7 +1022,7 @@ O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a parti
 
 O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `FLASH_ON_BUS` e `RAM_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da FLASH), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
 
-A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da FLASH e da RAM dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
+A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` está de 16 a `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `FLASH_ON_BUS` e a de dados exige `RAM_ON_BUS`, e a ordem da BOOT_MEMORY, da memória de instruções e da memória de dados dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
 
 As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`, com `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`, com `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`, com `boot_bits`, `addresses`, `windows` e `sizes`).
 
@@ -1033,8 +1045,8 @@ Cada `assert` da `check_isa` tem uma recusa no Tools antes de qualquer arquivo, 
 | Sscofpmf exige Zihpm e interrupções | No perfil da plataforma e nas variantes de `--set` |
 | `ADDR_BITS` de 16 a 64 e até `XLEN` | V-A1 e V-A2 |
 | `BOOT_MEMORY_BITS` menor que `ADDR_BITS` | V-A3 com V-M2 e V-M3 |
-| BOOT_MEMORY no endereço 0 e antes da FLASH | V-M1 e V-M2, com V-B1 para o tamanho em potência de dois |
-| FLASH e RAM em ordem, com tamanho positivo e dentro do espaço | V-M3, V-M4 e V-M5 |
+| BOOT_MEMORY no endereço 0 e antes da memória de instruções | V-M1 e V-M2, com V-B1 para o tamanho em potência de dois |
+| Memórias de instruções e de dados em ordem, com tamanho positivo e dentro do espaço | V-M3, V-M4 e V-M5 |
 | Cache exige a memória no barramento | V-C1 e V-C2 |
 
 ### 10.2. Gerar junto com o mapa
@@ -1043,7 +1055,7 @@ A chave `generate.config_pkg` pede o arquivo, e o `generate-memory-map` o escrev
 
 ```yaml
 generate:
-  vhdl: {path: rtl/map_pkg.vhd, package: map_pkg, rom: FLASH, ram: RAM}
+  vhdl: {path: rtl/map_pkg.vhd, package: map_pkg, instr: INSTR, data: DATA}
   config_pkg: {path: rtl/config_pkg.vhd}
 ```
 
@@ -1059,7 +1071,7 @@ O `config_pkg` fica ao lado do pacote do mapa. As constantes que os dois trazem 
 | `HAS_<EXTENSÃO>`, `HAS_ICACHE`, `HAS_DCACHE`, `FLASH_ON_BUS`, `RAM_ON_BUS`, `BOOT_MEMORY_BITS`, `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | A mesma |
 | `FLASH_BASE_KIB`, `FLASH_END_KIB`, `RAM_BASE_KIB`, `RAM_END_KIB` | `FLASH_BASE`, `FLASH_END`, `RAM_BASE`, `RAM_END`, em bytes |
 
-Só o pacote do mapa tem `BOOT_MEMORY_SIZE_BYTES`, as `*_STORAGE_BYTES`, `RAM_LAST_PAGE`, os tamanhos das caches, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, `<NOME>_BASE` e `<NOME>_INDEX` de cada periférico e as constantes do CLINT, do PLIC e do clock da SDRAM. Só o `config_pkg` tem a base e as larguras, os tipos, as compostas, as `HAS_` dos periféricos do núcleo e as funções. O pacote do mapa usa `addr_st` e `ADDR_BITS` do `config_pkg`, então o `config_pkg` vem antes dele na ordem de compilação. Um pacote do mapa não escreve um valor em KiB que não cabe num `natural`, nem a última página da RAM acima de 32 bits.
+Só o pacote do mapa tem `BOOT_MEMORY_SIZE_BYTES`, as `*_STORAGE_BYTES`, `RAM_LAST_PAGE`, os tamanhos das caches, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, `<NOME>_BASE` e `<NOME>_INDEX` de cada periférico e as constantes do CLINT, do PLIC e do clock da SDRAM. Só o `config_pkg` tem a base e as larguras, os tipos, as compostas, as `HAS_` dos periféricos do núcleo e as funções. O pacote do mapa usa `addr_st` e `ADDR_BITS` do `config_pkg`, então o `config_pkg` vem antes dele na ordem de compilação. Um pacote do mapa não escreve um valor em KiB que não cabe num `natural`, nem a última página da memória de dados acima de 32 bits.
 
 Quando a plataforma pede os dois arquivos, o `check-memory-map` lê os dois no disco e falha com `config-pkg` para um arquivo ausente ou para uma constante com valores diferentes nos dois.
 
@@ -1103,7 +1115,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_memory_map.py::test_evaluate_rejects_unknown_symbol_inexact_division_and_code` | Símbolo desconhecido, divisão inexata e código arbitrário são rejeitados. |
 | `tests/test_memory_map.py::test_symbols_flattens_regions_reserved_boot_and_peripherals` | A tabela de símbolos. |
 | `tests/test_memory_map.py::test_the_reference_platform_is_consistent` | Um mapa consistente não tem problemas. |
-| `tests/test_memory_map.py::test_validate_platform_reports_an_inconsistent_map` | Sobreposições, reservado fora da RAM, entradas de boot e ids de periférico errados. |
+| `tests/test_memory_map.py::test_validate_platform_reports_an_inconsistent_map` | Sobreposições, reservado fora da memória de dados, entradas de boot e ids de periférico errados. |
 | `tests/test_memory_map.py::test_check_passes_when_every_copy_agrees` | Cinco cópias em cinco formatos concordam. |
 | `tests/test_memory_map.py::test_check_fails_when_one_copy_diverges` | Alterar qualquer cópia faz falhar exatamente o seu check. |
 | `tests/test_memory_map.py::test_check_reports_every_divergent_match_of_one_pattern` | Cada casamento divergente é reportado. |
@@ -1114,7 +1126,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_memory_map.py::test_cmd_check_memory_map_exit_status` | O comando imprime OK, ou sai com 1 listando as divergências. |
 | `tests/test_groups.py` | Os blocos `gpio` e `seg_display`: o tamanho de 64 bytes por grupo para `solo`, `all`, `pairs`, `trios` e a lista explícita, os pinos desligados, `roles`, as regras G-0 a G-6 contra cada placa, o tamanho que não se escreve, o `RV32_<NOME>_G<k>_BASE` e o `rv32_platform.h` gerado. |
 | `tests/test_layout.py` | O bloco `memory` vira as regiões e as quatro escolhas, um chip repetido nos dados é recusado, as chaves antigas (`regions`, `memory.rom`, `kind`, `exec`) são recusadas com a migração, e `on_bus` vem nos dois segmentos ou em nenhum. O `tests/test_peripheral_offsets.py` prova que a ordem dos periféricos no arquivo é a ordem dos índices. |
-| `tests/test_chip_split.py` | O `offset` das divisões de 32 e 32, 48 e 16, 16 e 48 MiB, a sobreposição e a falta de `offset` no mesmo chip, `FLASH_CTRL` sobre a FLASH da SDRAM, `data` sem `flash` e com os outros tipos, `instructions` com os cinco, o `on_bus` de cada tipo, o `fetch`, as constantes do cabeçalho e a tabela de janelas do hospedeiro |
+| `tests/test_chip_split.py` | O `offset` das divisões de 32 e 32, 48 e 16, 16 e 48 MiB, a sobreposição e a falta de `offset` no mesmo chip, `FLASH_CTRL` sobre a memória de instruções na SDRAM, `data` sem `flash` e com os outros tipos, `instructions` com os cinco, o `on_bus` de cada tipo, o `fetch`, as constantes do cabeçalho e a tabela de janelas do hospedeiro |
 | `tests/test_core_profile.py` | O bloco `core` e o perfil inferido (ordem da matriz, `Zicsr` junto de `Zicntr`, extras), `--profile` que mantém os extras, cada erro (extensão desconhecida ou repetida, combinação recusada, `type: 64` sem base `rv64`, `isa` no lugar de `base`), a recusa de `profile:` e `extras:` com a migração e o nome sem matriz. |
 | `tests/test_march.py` | O `-march`, o `-mabi` e o multilib dos 480 perfis da matriz do Core, com e sem `Zihintntl` e `Zihintpause` (960 casos), contra a tabela medida das seis variantes, e, quando o `riscv32-unknown-elf-gcc` está no `PATH`, o compilador aceitando cada par e escolhendo a biblioteca da tabela, com `libc.a` e `crt0-hosted.o`. |
 | `tests/test_boot_config.py` | O `boot_config.h` (uma macro por extensão, `RV32_IS_E`, `RV32_TEST_WAIT`, a leitura por um `.S`), o `march` do arquivo de specs com o GCC da imagem e o specs sem `march` que não muda, a plataforma sem `boot.wait_restart`, a recusa da extensão `Q`, a V-B1, a V-B2 e a V-I2 na geração e no `check-memory-map`, e o `rv64` aceito. |
@@ -1123,8 +1135,8 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_config_pkg.py` | O `config_pkg` para 32, 24 e 40 bits, a base E, as variantes e o que elas recusam, as `HAS_` dos periféricos do núcleo, `FLASH_ON_BUS` e `RAM_ON_BUS`, a regra de cache (V-C1 e V-C2), a ordem do mapa do núcleo (V-M), a escrita com o mapa e o `--check`, a coerência entre os dois pacotes, o comando e a prova de que o pacote do mapa e o `config_pkg` do DE0-CV não mudam. |
 | `tests/test_generate_memory_map.py` | Specs, linker script e pacote VHDL saem do mapa; `--check` pega arquivo ausente ou editado; endereço fora de KiB, janela de periférico sobre uma região e chave removida são rejeitados; o comando escreve e confere. |
 | `tests/test_cxx_generate.py` | `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`. |
-| `tests/test_freertos_generate.py` | Os três arquivos saem do mapa e só os nomeados são escritos; a RAM segue o `ram_limit`; a pilha é um dezesseis avos da RAM, salvo se `stack_size` disser outra coisa, e o heap fica abaixo dela; os símbolos do runtime; o `crt0` define o que a memória de boot não define; `tls: false`; as chamadas atômicas desligam as interrupções; uma chave desconhecida, uma região ausente, um tamanho não positivo, uma pilha do tamanho da RAM e um `tls` que não é booleano são recusados; `--check`. |
-| `tests/test_freertos_runtime.py` | Um programa ligado com os arquivos gerados roda com e sem a extensão A, um núcleo sem A não liga sem o arquivo `atomics`, a pilha termina no topo da RAM e o heap fica entre o `.bss` e a pilha, limitado por `heap_size`. |
+| `tests/test_freertos_generate.py` | Os três arquivos saem do mapa e só os nomeados são escritos; a memória de dados segue o `data_limit`; a pilha é um dezesseis avos da memória de dados, salvo se `stack_size` disser outra coisa, e o heap fica abaixo dela; os símbolos do runtime; o `crt0` define o que a memória de boot não define; `tls: false`; as chamadas atômicas desligam as interrupções; uma chave desconhecida, uma região ausente, um tamanho não positivo, uma pilha do tamanho da memória de dados e um `tls` que não é booleano são recusados; `--check`. |
+| `tests/test_freertos_runtime.py` | Um programa ligado com os arquivos gerados roda com e sem a extensão A, um núcleo sem A não liga sem o arquivo `atomics`, a pilha termina no topo da memória de dados e o heap fica entre o `.bss` e a pilha, limitado por `heap_size`. |
 | `tests/test_interrupts.py` | O pacote traz `HAS_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES`, o cabeçalho traz os registradores do CLINT e a taxa do `mtime`, e uma seção inconsistente (taxa, CLINT ausente, perfil sem as interrupções) é rejeitada. |
 | `tests/test_timers.py` | Zero, um, três e oito temporizadores dão as tabelas, as linhas e o cabeçalho, as fontes dos outros periféricos nunca mudam, o nome `TIMER` continua válido, e um tipo, tamanho, nome, alinhamento, sobreposição ou linha fixa errados é rejeitado. |
 | `tests/test_memory_choice.py` | A seção `memory` e a opção `--memory` geram as 9 combinações válidas como 9 pacotes diferentes e recusam as 7 inválidas, as constantes e os parâmetros da simulação saem da escolha, e as regras da seção 7.2 falham com mensagem clara. |

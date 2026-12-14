@@ -35,7 +35,7 @@ One file per profile, in `Platform/boards/calibration/raw/<family>/<id>.yaml`.
 
 ## 3. Fit
 
-The model is linear in the coefficients, and the fit is a least squares over the profiles that are not validation ones. Columns that no combination of the earlier ones separates stay `null` (list `unseparated`). The terms that the fixed top of the board carries in every measurement go to `fixed` with value zero (the SDRAM, the FLASH, the display, the JTAG UART and the FLASH controller stay inside the core term), and the term of each cache is $c_0 = -s_{ref}\,c_1$, because the reference size is already in the core.
+The model is linear in the coefficients, and the fit is a least squares over the profiles that are not validation ones. Columns that no combination of the earlier ones separates stay `null` (list `unseparated`). The terms that the fixed top of the board carries in every measurement go to `fixed` with value zero (the SDRAM, the instruction memory, the display, the JTAG UART and the FLASH controller stay inside the core term), and the term of each cache is $c_0 = -s_{ref}\,c_1$, because the reference size is already in the core.
 
 The recorded error holds the root mean square error over the fit profiles (`rms_pct`), the largest absolute error over the validation ones (`max_pct`) and the ratio between the fit and the synthesis estimate (`map_to_fit_ratio`). The ratio is the mean of `fit_result.logic` over `result.logic` of the records that carry `fit_result` (`fit_ratio_check`); with none, the known range of the full profile applies (`known_fit` of the profile list, used on the Cyclone V).
 

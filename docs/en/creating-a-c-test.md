@@ -59,14 +59,14 @@ uv run riscv-tools --config <project>/config.yaml generate-header
 
 Writes to `<paths.include_dir>/rv32_test.h` by default (`--out` to override). `rv32_wait_restart` itself comes from your project's boot code (the `crt0.S`, or the address the `toolchain.specs` file fixes): this package only owns the `tohost` side.
 
-Avoid `(volatile unsigned int *)0x0`: GCC treats a literal null pointer as undefined behavior and may optimize the whole access away regardless of `volatile`. Pick a nonzero address for anything at the start of RAM/ROM.
+Avoid `(volatile unsigned int *)0x0`: GCC treats a literal null pointer as undefined behavior and may optimize the whole access away regardless of `volatile`. Pick a nonzero address for anything at the start of the data or instruction memory.
 
 ## 4. `unit` vs `memory` tests
 
 `memory` is `unit`, expanded, not a separate, unrelated kind: take any working `unit` test, add a `results` global it writes its answer into, change the header comment to `memory`, and it's now a `memory` test. Nothing about its `RV32_PASS()`/`RV32_FAIL()` logic changes.
 
 - `unit` (the default): passing means `tohost` reads PASS. Good enough when the test can fully judge itself with an `if`. Builds for both `compile --emit mif` (real) and `--emit hex` (sim).
-- `memory`: `tohost` PASS, **and then** a `results` global is checked against golden.json, on both real hardware (a JTAG RAM dump) and sim (the same check, done live off the RAM write bus instead, since sim has no way to dump a memory array directly; see a project's own `sim/test_c_program.py`). A test signaling FAIL, or timing out, never reaches that second check at all, the same as a `unit` test failing the same way. This is what catches a test that reached `RV32_PASS()` with a wrong computed value (e.g. a sum that came out off by one): `tohost` alone can't tell "ran to completion" apart from "ran to completion and got the wrong answer."
+- `memory`: `tohost` PASS, **and then** a `results` global is checked against golden.json, on both real hardware (a JTAG dump of the data memory) and sim (the same check, done live off the write bus of the data memory instead, since sim has no way to dump a memory array directly; see a project's own `sim/test_c_program.py`). A test signaling FAIL, or timing out, never reaches that second check at all, the same as a `unit` test failing the same way. This is what catches a test that reached `RV32_PASS()` with a wrong computed value (e.g. a sum that came out off by one): `tohost` alone can't tell "ran to completion" apart from "ran to completion and got the wrong answer."
 
   Unlike an asm memory test (see [creating-an-asm-test.md](creating-an-asm-test.md)), a C memory test carries **no checked-in golden.json**, so declare a `results` global instead:
 

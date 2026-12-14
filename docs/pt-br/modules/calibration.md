@@ -35,7 +35,7 @@ Um arquivo por perfil, em `Platform/boards/calibration/raw/<família>/<id>.yaml`
 
 ## 3. Ajuste
 
-O modelo é linear nos coeficientes, e o ajuste é de mínimos quadrados sobre os perfis que não são de validação. Colunas que nenhuma combinação das anteriores separa ficam `null` (lista `unseparated`). Os termos que o topo fixo da placa carrega em toda medida entram em `fixed` com valor zero (a SDRAM, a FLASH, o display, a JTAG UART e o controlador de FLASH ficam dentro do termo do núcleo), e o termo de cada cache vale $c_0 = -s_{ref}\,c_1$, porque o tamanho de referência já está no núcleo.
+O modelo é linear nos coeficientes, e o ajuste é de mínimos quadrados sobre os perfis que não são de validação. Colunas que nenhuma combinação das anteriores separa ficam `null` (lista `unseparated`). Os termos que o topo fixo da placa carrega em toda medida entram em `fixed` com valor zero (a SDRAM, a memória de instruções, o display, a JTAG UART e o controlador de FLASH ficam dentro do termo do núcleo), e o termo de cada cache vale $c_0 = -s_{ref}\,c_1$, porque o tamanho de referência já está no núcleo.
 
 O erro registrado traz o erro médio quadrático sobre os perfis do ajuste (`rms_pct`), o maior erro absoluto sobre os de validação (`max_pct`) e a razão entre o ajuste e a estimativa da síntese (`map_to_fit_ratio`). A razão é a média de `fit_result.logic` sobre `result.logic` dos registros que trazem `fit_result` (`fit_ratio_check`); sem nenhum, vale a faixa conhecida do perfil completo (`known_fit` da lista de perfis, usada na Cyclone V).
 

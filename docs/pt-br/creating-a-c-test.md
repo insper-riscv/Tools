@@ -59,14 +59,14 @@ uv run riscv-tools --config <project>/config.yaml generate-header
 
 Escreve em `<paths.include_dir>/rv32_test.h` por padrão (`--out` para sobrescrever). A própria `rv32_wait_restart` vem do código de boot do seu projeto (o `crt0.S`, ou o endereço que o arquivo de `toolchain.specs` fixa): este pacote só cuida do lado do `tohost`.
 
-Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como comportamento indefinido e pode otimizar o acesso inteiro para fora, independentemente do `volatile`. Escolha um endereço diferente de zero para qualquer coisa no começo da RAM/ROM.
+Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como comportamento indefinido e pode otimizar o acesso inteiro para fora, independentemente do `volatile`. Escolha um endereço diferente de zero para qualquer coisa no começo da memória de dados ou de instruções.
 
 ## 4. Testes `unit` versus `memory`
 
 `memory` é `unit` expandido, e não um tipo separado e sem relação: pegue qualquer teste `unit` que funcione, adicione um global `results` em que ele escreve a resposta, troque o comentário de cabeçalho para `memory`, e ele agora é um teste `memory`. Nada na lógica de `RV32_PASS()`/`RV32_FAIL()` muda.
 
 - `unit` (o padrão): passar significa o `tohost` ler PASS. Basta quando o teste consegue se julgar por inteiro com um `if`. Compila tanto para `compile --emit mif` (real) quanto para `--emit hex` (sim).
-- `memory`: PASS no `tohost`, **e depois** um global `results` é comparado com o golden.json, tanto no hardware real (um dump da RAM por JTAG) quanto na sim (a mesma checagem, feita ao vivo pelo barramento de escrita da RAM, já que a sim não tem como fazer dump de um array de memória diretamente; veja o `sim/test_c_program.py` do próprio projeto). Um teste que sinaliza FAIL, ou estoura o timeout, nunca chega a essa segunda checagem, igual a um teste `unit` que falha do mesmo jeito. É isso que pega um teste que chegou a `RV32_PASS()` com um valor calculado errado (por exemplo uma soma que saiu com erro de um): só o `tohost` não distingue "rodou até o fim" de "rodou até o fim e errou a resposta".
+- `memory`: PASS no `tohost`, **e depois** um global `results` é comparado com o golden.json, tanto no hardware real (um dump da memória de dados por JTAG) quanto na sim (a mesma checagem, feita ao vivo pelo barramento de escrita da memória de dados, já que a sim não tem como fazer dump de um array de memória diretamente; veja o `sim/test_c_program.py` do próprio projeto). Um teste que sinaliza FAIL, ou estoura o timeout, nunca chega a essa segunda checagem, igual a um teste `unit` que falha do mesmo jeito. É isso que pega um teste que chegou a `RV32_PASS()` com um valor calculado errado (por exemplo uma soma que saiu com erro de um): só o `tohost` não distingue "rodou até o fim" de "rodou até o fim e errou a resposta".
 
   Diferente de um teste de memória em asm (veja [creating-an-asm-test.md](creating-an-asm-test.md)), um teste de memória em C **não traz golden.json versionado**, então declare um global `results`:
 

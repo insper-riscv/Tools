@@ -10,7 +10,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 | :--- | :--- |
 | `// RV32_EXT: M` | Compilado com `-march=rv32im` (as extensões se somam à base implícita, `rv32i` ou `rv32e` conforme `isa.base`, separadas por vírgula, em qualquer ordem). As letras seguem `isa.canonical_order`; as extensões `Z*` vêm depois, em ordem alfabética, cada uma com `_` (`M,Zicsr` vira `rv32im_zicsr`). Sem o cabeçalho vale `rv32i`. |
 | `// RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (veja [`htif`](htif.md)). |
-| `// RV32_TEST_KIND: memory` | Também faz o dump da RAM e a compara com um golden JSON (veja [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
+| `// RV32_TEST_KIND: memory` | Também faz o dump da memória de dados e a compara com um golden JSON (veja [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | Quanto o [`orchestrator`](orchestrator.md) espera o `tohost` deste teste antes de recorrer a uma reprogramação completa. O padrão é o `default_timeout_s` do `orchestrator`. |
 
 ## 2. Biblioteca C
@@ -68,8 +68,8 @@ crt0-hosted%O%s
 
 | Peça | De onde vem |
 | :--- | :--- |
-| Linker script | O `picolibc.ld` da toolchain, que o driver do GCC acrescenta quando não vê `-T`; os valores do `--defsym` posicionam a flash e a RAM |
-| Startup | O `crt0-hosted` da toolchain: ajusta `sp` e `gp`, copia o `.data` da flash, zera o `.bss`, prepara o TLS, roda os construtores, chama o `main` e chama `exit` com o que o `main` retornou |
+| Linker script | O `picolibc.ld` da toolchain, que o driver do GCC acrescenta quando não vê `-T`; os valores do `--defsym` posicionam as memórias de instruções e de dados |
+| Startup | O `crt0-hosted` da toolchain: ajusta `sp` e `gp`, copia o `.data` da memória de instruções, zera o `.bss`, prepara o TLS, roda os construtores, chama o `main` e chama `exit` com o que o `main` retornou |
 | `_exit` | O projeto, por `paths.sources` (a picolibc não o fornece) |
 
 Um teste compilado assim é um programa hospedado: o `-ffreestanding` não é passado, o `main` pode retornar (e assume `return 0`), e o `-nostartfiles` só é passado quando `paths.crt0` indica um arquivo de startup do próprio projeto. `toolchain.libc` é ignorada.
@@ -143,7 +143,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 | `tests/test_platform_runtime.py::test_compile_needs_no_crt0_or_linker_script` | Com um arquivo de especificação, um teste compila e linka sem `crt0` e sem linker script: o `_start` fica na base da flash e a rotina da memória de boot no endereço fixo dela. |
 | `tests/test_platform_runtime.py::test_cmd_compile_builds_every_kind_and_the_goldens` | Um teste C, um teste C de memória, um que retorna de `main`, um com dados inicializados e um em assembly compilam; o Spike gera o golden a partir da imagem montada com o substituto. |
 | `tests/test_platform_runtime.py::test_cmd_spike_run_passes_programs_that_return_from_main` | Os mesmos testes passam no Spike, inclusive os que retornam de `main` e o que confere `.data`, `.bss` e uma constante. |
-| `tests/test_platform_runtime.py::test_cmd_compile_hex_places_the_image_at_the_flash_base` | A imagem de simulação começa na base da flash. |
+| `tests/test_platform_runtime.py::test_cmd_compile_hex_places_the_image_at_the_flash_base` | A imagem de simulação começa na base da memória de instruções. |
 | `tests/test_compiler_cxx.py::test_cxx_with_picolibc_is_on` | `cxx: true` com picolibc ou com um arquivo de specs liga o C++; sem picolibc, ou com um valor que não é booleano, é recusado. |
 | `tests/test_compiler_cxx.py::test_the_gxx_is_the_gcc_with_the_name_changed` | O `g++` sai do nome do `gcc`, ou de `toolchain.gxx`. |
 | `tests/test_compiler_cxx.py::test_cxx_flags_use_the_cpp_specs_and_linker_script` | As flags trazem o `picolibcpp.specs` e o `picolibcpp.ld`, salvo linker script do projeto. |

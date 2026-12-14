@@ -6,7 +6,7 @@ Prepares and launches Spike runs. It is the shared step behind [`golden_generato
 
 | Step | Behaviour |
 | :--- | :--- |
-| Preflight | Finds `emulator.spike_bin` on `PATH` (or as a path) and probes it once per process. A Spike that places its debug module at address 0 aborts with `devices at [0, 1000) and [0, 10000) overlap` whenever the target's ROM starts at address 0, so it is rejected with a pointer to the `manual/SPIKE_SETUP.md` of Infra. |
+| Preflight | Finds `emulator.spike_bin` on `PATH` (or as a path) and probes it once per process. A Spike that places its debug module at address 0 aborts with `devices at [0, 1000) and [0, 10000) overlap` whenever the target's instruction memory starts at address 0, so it is rejected with a pointer to the `manual/SPIKE_SETUP.md` of Infra. |
 | ELF preparation | Copies the ELF to a temporary directory and, with `objcopy --add-symbol`, defines what Spike needs: `fromhost` right after `tohost` when the link script doesn't define it (without both, Spike warns and never exits on completion), a `tohost` alias when `emulator.tohost_symbol` names it differently, and any extra symbols a caller asks for (such as `begin_signature`). The original ELF is never modified. |
 | Command line | `--isa`, one `-m` region per real memory, `--disable-dtb` and `--pc`. Spike's own default memory sits at `0x80000000` and its reset vector goes through a boot memory at `0x1000`, both of which collide with a target whose memory starts near address 0. |
 
@@ -28,7 +28,7 @@ Prepares and launches Spike runs. It is the shared step behind [`golden_generato
 | Test | What it verifies |
 | :--- | :--- |
 | `tests/test_spike_exec.py::test_require_spike_missing_binary_points_at_setup_doc` | A missing Spike raises an error that points at `SPIKE_SETUP.md`. |
-| `tests/test_spike_exec.py::test_require_spike_rejects_debug_module_at_address_zero` | A Spike whose debug module overlaps a ROM at address 0 is rejected. |
+| `tests/test_spike_exec.py::test_require_spike_rejects_debug_module_at_address_zero` | A Spike whose debug module overlaps an instruction memory at address 0 is rejected. |
 | `tests/test_spike_exec.py::test_require_spike_accepts_a_binary_without_the_overlap` | A Spike without the overlap is accepted. |
 | `tests/test_spike_exec.py::test_spike_command_lists_every_region_and_the_entry_point` | The command line carries every memory region, the entry point and the extra arguments. |
 | `tests/test_spike_exec.py::test_prepared_elf_adds_fromhost_and_extra_symbols` | `fromhost` and the requested symbols are added to a temporary copy, and the original is untouched. |

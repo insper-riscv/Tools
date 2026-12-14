@@ -30,7 +30,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 
 The folder of the local copy is `--base`, else `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder of the user.
 
-In `describe`, `limits.emulated_storage`, `limits.onchip_storage` and `limits.boot_storage` list where the base can keep an `emulated` memory, an `onchip` one and the BOOT_MEMORY: `block`, and also `lut` when its Memory provides the memory in logic and the FLASH in logic. What each board accepts is checked by `platform check` and `platform apply`.
+In `describe`, `limits.emulated_storage`, `limits.onchip_storage` and `limits.boot_storage` list where the base can keep an `emulated` memory, an `onchip` one and the BOOT_MEMORY: `block`, and also `lut` when its Memory provides the memory in logic and the instruction memory in logic. What each board accepts is checked by `platform check` and `platform apply`.
 
 `describe` carries what is needed to choose the pins of a peripheral ([memory_map.md](memory_map.md), section 9.6.1).
 
@@ -52,7 +52,7 @@ An unknown field is refused, and `null` counts as absent.
 | `software`, `generate` | Booleans, default `true` |
 | `console` | `jtag` or `pinos` |
 | `profile` | Core profile |
-| `rom`, `ram` | Number of bytes or text such as `"64K"` |
+| `instr`, `data` | Number of bytes or text such as `"64K"` |
 | `icache_bits`, `dcache_bits` | Integers; `0` turns the cache off |
 | `peripherals` | List of names, without repeats |
 
@@ -72,10 +72,10 @@ With `derive`, what follows from the changes is updated, except what the request
 
 | Change | Updates |
 | :--- | :--- |
-| Base or size of the RAM | The `reserved` words |
-| Base or size of the FLASH | `boot.entry` and the banks, when the platform has them |
+| Base or size of the data memory | The `reserved` words |
+| Base or size of the instruction memory | `boot.entry` and the banks, when the platform has them |
 | Banks turned on or off | What section 3.1 lists |
-| Kind of the RAM | The `mem` clock (kept while a memory uses a chip) and the base of `config.yaml` |
+| Kind of the data memory | The `mem` clock (kept while a memory uses a chip) and the base of `config.yaml` |
 | CLINT, PLIC, UART, CSRs or console | The interrupt extensions and the `interrupts` section |
 | Video comes or goes | `io.video` |
 | Console | The `stdio.c` of `config.yaml` |
@@ -83,7 +83,7 @@ With `derive`, what follows from the changes is updated, except what the request
 
 The result is checked before writing. With an error nothing is written, and the findings are in the reply. The project files (`paths.yaml`, `config.yaml` and `runtime/boot_memory.S`) are only touched for platforms `new-project` created. A board platform without the `UART` peripheral is an error, since the top does not elaborate without the console UART.
 
-### 3.1. FLASH banks A and B
+### 3.1. Instruction memory banks A and B
 
 A platform has banks while `flash.banks` lists them, and `new-project` creates them for a board. That section is the only change a request needs to make.
 
@@ -97,9 +97,9 @@ The value `auto` becomes the banks A and B, side by side and in whole sectors, o
 | Item | Without banks | With banks |
 | :--- | :--- | :--- |
 | `flash` | Removed, if it only names the region | `region` and `banks` |
-| `boot.entry` | FLASH base, where the boot jumps to | FLASH base |
+| `boot.entry` | Instruction memory base, where the boot jumps to | Instruction memory base |
 | `generate.bank_specs` and `generate.banks_h` | Removed | One specs file per bank and the header, beside `generate.specs` |
-| `config.yaml` | No `flash_image`, with the specs file that uses the whole FLASH | `flash_image` on bank A, with its specs file |
+| `config.yaml` | No `flash_image`, with the specs file that uses the whole instruction memory | `flash_image` on bank A, with its specs file |
 | `runtime/boot_memory.S` | Does not include the banks header | Includes the banks header |
 
 Bank files already generated stay on disk when the banks go. Nothing includes or checks them, and the next generation with banks rewrites them.
@@ -109,7 +109,7 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 | Test | What it checks |
 | :--- | :--- |
 | `tests/test_app_api.py` | Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
-| `tests/test_bank_choice.py` | Banks turned off and on again in a created project, with the map generated and checked, the FLASH size changing and the leftover files |
+| `tests/test_bank_choice.py` | Banks turned off and on again in a created project, with the map generated and checked, the instruction memory size changing and the leftover files |
 
 ## 5. Memory support in `describe`
 
@@ -166,7 +166,7 @@ JTAG does not reach an `emulated` or `onchip` data segment with `storage: lut`, 
 | `logic.writable_bytes_estimate` | Estimate of the bytes of memory with writes that fit in MLAB; the fit decides, and the cost of a memory is in [fit_estimate](fit_estimate.md) |
 | `logic.first_instructions_loader` | True with MLAB, so the JTAG loader rewrites the first instruction memory in logic; false without MLAB, so it is two ROMs and the program only changes by generating the bitstream again |
 | `logic.rom_from_bitstream` | True: the other instruction memories and the BOOT_MEMORY in logic only take their content from the bitstream |
-| `logic.data_host_access` | False: JTAG does not reach the data RAM in logic, so tests, `tohost`, load, dump and zero need `block` |
+| `logic.data_host_access` | False: JTAG does not reach the data memory in logic, so tests, `tohost`, load, dump and zero need `block` |
 
 ---
 

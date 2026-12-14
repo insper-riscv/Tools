@@ -26,7 +26,7 @@ A chave `needs` mora ao lado de `sources` e `requires` no `paths.yaml` do reposi
 | V6 | W | Papel `optional` ausente ou com menos unidades; o periférico é omitido |
 | V7 | E | Relógio acima da faixa do PLL da família ou do teto do chip |
 | V8 | W | Relógio do núcleo acima do Fmax medido da família e do grau |
-| V9 | E | Banca da FLASH fora do múltiplo do setor, contado a partir do início da região |
+| V9 | E | Banca da memória de instruções fora do múltiplo do setor, contado a partir do início da região |
 | V10 | E | Região maior que a capacidade do dispositivo, ou cujo `offset` mais o tamanho passa do fim do chip |
 | V15 | E | Mais saídas de PLL (relógios distintos mais o relógio da SDRAM) que a placa oferece |
 | V16 | E | Pino `inferred` em uso sem `--accept-inferred-pins` |
@@ -53,7 +53,7 @@ Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 1
 
 ### 3.1. Detalhes
 
-- Na V9 o setor vem do chip de uma FLASH NOR `dispositivo`, ou do `sector_bytes` de uma FLASH `emulado`.
+- Na V9 o setor vem do chip de uma FLASH NOR `dispositivo`, ou do `sector_bytes` de uma memória de instruções `emulado`.
 - Na V15 uma saída de PLL é um par de frequência e fase, e o número de PLLs necessário é o teto da divisão pelas saídas de um PLL da família.
 - Na V16 os pinos em uso são o do relógio de referência, o do reset, os dos papéis pedidos, os da UART quando o console é `pinos`, os dos papéis `buses` que os periféricos externos usam e os que começam pelos prefixos das memórias e do vídeo em uso.
 - Na V17 a verificação é a função `check_chain`, que recebe os IDCODEs lidos do cabo; quem os lê é o comando de identificação pela JTAG.

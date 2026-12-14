@@ -27,7 +27,7 @@ O `jtag_chain_healthy()` roda o `jtagconfig` e devolve `False` se a saída cont�
 | `quartus.jtag_device` | A string de IDCODE JTAG da própria FPGA. Um projeto sem ela seleciona a placa pelo módulo [`board`](board.md). |
 | `quartus.board` | Identificador da placa ou `auto`, o `board:` da plataforma. |
 | `quartus.boards` | Lista de placas que o `auto` pode tomar. |
-| `quartus.sdram_debug_instance` | O índice da instância do Virtual JTAG da porta de depuração da SDRAM. O padrão é 0; uma plataforma que também tem o carregador da FLASH dá outro índice à porta de depuração. |
+| `quartus.sdram_debug_instance` | O índice da instância do Virtual JTAG da porta de depuração da SDRAM. O padrão é 0; uma plataforma que também tem o carregador da memória de instruções dá outro índice à porta de depuração. |
 | `quartus.sdram_debug_protocol` | Protocolo da porta de depuração da SDRAM, `capabilities` (padrão) ou `memory-v0.6` (ver [`sdram_debug`](sdram_debug.md)). |
 | `quartus.display_digits` | Dígitos do registrador do display, 6 por padrão (ver [`display`](display.md)). |
 

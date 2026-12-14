@@ -21,7 +21,7 @@ accidentally turn `--only` into a full-suite run.
 | `sim.variant` | Variant of the components of `sim.targets` ([sources.md](sources.md)); `asic` builds the memories and the pins over the macros. Empty by default. |
 | `sim.test_module` | The project's own cocotb test module. No default; it's the piece that knows the DUT's signal names and polls its `tohost`. |
 | `sim.ghdl_std` | VHDL standard GHDL analyzes against (default `"08"`, VHDL-2008). |
-| `sim.parameters` | VHDL generics set on the toplevel at GHDL's run step, e.g. a sim-only ROM model that loads its image via a generic rather than an env var. Empty by default. |
+| `sim.parameters` | VHDL generics set on the toplevel at GHDL's run step, e.g. a sim-only instruction memory model that loads its image via a generic rather than an env var. Empty by default. |
 | `sim.config_pkg` | Text of the `config_pkg` of the profile, which `platform sync` writes from the platform. The runner writes it to the directory of the profile and compiles it in place of the `config_pkg.vhd` of `sim.vhdl_sources`, because the base and the extensions of the core are constants of that package and not generics of the top. Empty by default, which keeps the sources as they are. |
 | `sim.hex_format` | `words` (default) or `verilog`: the layout of the `.hex` that `compile --emit hex` writes ([compiler](compiler.md), section 6). |
 | `sim.python_path` | Folders, relative to the project root, put on the simulation's module search path besides the root itself. Empty by default. |

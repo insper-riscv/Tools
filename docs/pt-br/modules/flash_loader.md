@@ -1,8 +1,8 @@
 # `flash_loader`
 
-Grava e lê a FLASH interna de uma só cópia pelo carregador JTAG dela: o equivalente do [`mem_edit`](mem_edit.md) para uma FLASH de duas portas, que o Quartus Lite não deixa regravar pelo In-System Memory Content Editor. O carregador é uma instância de JTAG virtual diante da porta B da FLASH (o protocolo está em `docs/pt-br/rom/flash_loader.md` do repositório Memory) e só escreve com o núcleo parado.
+Grava e lê a memória de instruções interna de uma só cópia pelo carregador JTAG dela: o equivalente do [`mem_edit`](mem_edit.md) para uma memória de instruções de duas portas, que o Quartus Lite não deixa regravar pelo In-System Memory Content Editor. O carregador é uma instância de JTAG virtual diante da porta B dessa memória (o protocolo está em `docs/pt-br/rom/flash_loader.md` do repositório Memory) e só escreve com o núcleo parado.
 
-Um endereço de palavra conta palavras de 32 bits a partir do início do IP da FLASH. O [`rom_writer`](rom_writer.md) escolhe entre este módulo e o `mem_edit` pela chave `quartus.rom_write_method`.
+Um endereço de palavra conta palavras de 32 bits a partir do início do IP da memória de instruções. O [`rom_writer`](rom_writer.md) escolhe entre este módulo e o `mem_edit` pela chave `quartus.instr_write_method`.
 
 ## 1. Funções
 
@@ -20,11 +20,11 @@ $$\text{soma} = \sum_{i} \left( \text{palavra}_i + \text{endereço}_i \right) \b
 
 | Chave | Significado |
 | :--- | :--- |
-| `quartus.rom_write_method` | `jtag_loader` faz do `rom_writer` um chamador deste módulo; o padrão, `mem_edit`, usa o In-System Memory Content Editor |
+| `quartus.instr_write_method` | `jtag_loader` faz do `rom_writer` um chamador deste módulo; o padrão, `mem_edit`, usa o In-System Memory Content Editor |
 
 ## 3. Pré-requisitos
 
-- Quartus Prime Lite no `PATH` (`quartus_stp`) e uma placa com USB-Blaster cujo projeto tenha o carregador da FLASH (a plataforma `internal-mem` do Insper-RISC-V).
+- Quartus Prime Lite no `PATH` (`quartus_stp`) e uma placa com USB-Blaster cujo projeto tenha o carregador da memória de instruções (a plataforma `internal-mem` do Insper-RISC-V).
 
 ## 4. Testes
 

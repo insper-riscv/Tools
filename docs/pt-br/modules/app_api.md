@@ -30,7 +30,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
 
-Em `describe`, `limits.emulated_storage`, `limits.onchip_storage` e `limits.boot_storage` listam onde a base guarda uma memória `emulated`, uma `onchip` e a BOOT_MEMORY: `block`, e também `lut` quando o Memory dela traz a memória em lógica e a FLASH em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
+Em `describe`, `limits.emulated_storage`, `limits.onchip_storage` e `limits.boot_storage` listam onde a base guarda uma memória `emulated`, uma `onchip` e a BOOT_MEMORY: `block`, e também `lut` quando o Memory dela traz a memória em lógica e a memória de instruções em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
 
 O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 9.6.1).
 
@@ -52,7 +52,7 @@ Um campo desconhecido é recusado, e `null` vale como ausente.
 | `software`, `generate` | Booleanos, padrão `true` |
 | `console` | `jtag` ou `pinos` |
 | `profile` | Perfil do núcleo |
-| `rom`, `ram` | Número de bytes ou texto como `"64K"` |
+| `instr`, `data` | Número de bytes ou texto como `"64K"` |
 | `icache_bits`, `dcache_bits` | Inteiros; `0` desliga a cache |
 | `peripherals` | Lista de nomes, sem repetição |
 
@@ -72,10 +72,10 @@ Com `derive`, o que decorre das mudanças é atualizado, salvo o que o próprio 
 
 | Mudança | Atualiza |
 | :--- | :--- |
-| Base ou tamanho da RAM | As palavras `reserved` |
-| Base ou tamanho da FLASH | `boot.entry` e as bancas, quando a plataforma as tem |
+| Base ou tamanho da memória de dados | As palavras `reserved` |
+| Base ou tamanho da memória de instruções | `boot.entry` e as bancas, quando a plataforma as tem |
 | Bancas ligadas ou desligadas | O que a seção 3.1 lista |
-| Tipo da RAM | O relógio `mem` (que fica enquanto uma memória usa um chip) e a base do `config.yaml` |
+| Tipo da memória de dados | O relógio `mem` (que fica enquanto uma memória usa um chip) e a base do `config.yaml` |
 | CLINT, PLIC, UART, CSRs ou console | As extensões de interrupção e a seção `interrupts` |
 | Vídeo entra ou sai | `io.video` |
 | Console | O `stdio.c` do `config.yaml` |
@@ -83,7 +83,7 @@ Com `derive`, o que decorre das mudanças é atualizado, salvo o que o próprio 
 
 O resultado é conferido antes de gravar. Com erro nada é gravado, e os achados vão na resposta. Os arquivos do projeto (`paths.yaml`, `config.yaml` e `runtime/boot_memory.S`) só são mexidos nas plataformas criadas pelo `new-project`. Uma plataforma de placa sem o periférico `UART` é um erro, porque o topo não elabora sem a UART do console.
 
-### 3.1. Bancas A e B da FLASH
+### 3.1. Bancas A e B da memória de instruções
 
 Uma plataforma tem bancas enquanto `flash.banks` as lista, e o `new-project` de uma placa as cria. Essa seção é a única mudança que o pedido precisa fazer.
 
@@ -97,9 +97,9 @@ O valor `auto` vira as bancas A e B, lado a lado e em setores inteiros, da memó
 | Item | Sem bancas | Com bancas |
 | :--- | :--- | :--- |
 | `flash` | Sai, se só nomeia a região | `region` e `banks` |
-| `boot.entry` | Base da FLASH, para onde o boot salta | Base da FLASH |
+| `boot.entry` | Base da memória de instruções, para onde o boot salta | Base da memória de instruções |
 | `generate.bank_specs` e `generate.banks_h` | Saem | Um specs por banca e o cabeçalho, ao lado do `generate.specs` |
-| `config.yaml` | Sem `flash_image`, com o specs que usa a FLASH inteira | `flash_image` na banca A, com o specs dela |
+| `config.yaml` | Sem `flash_image`, com o specs que usa a memória de instruções inteira | `flash_image` na banca A, com o specs dela |
 | `runtime/boot_memory.S` | Não inclui o cabeçalho das bancas | Inclui o cabeçalho das bancas |
 
 Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os inclui nem os confere, e a geração seguinte com bancas os reescreve.
@@ -109,7 +109,7 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | Teste | O que verifica |
 | :--- | :--- |
 | `tests/test_app_api.py` | Edição com comentários, derivações, gravação, revisão, cópia local, documentos de `describe` e as recusas |
-| `tests/test_bank_choice.py` | Bancas desligadas e religadas num projeto criado, com o mapa gerado e conferido, o tamanho da FLASH mudando e os arquivos que sobram |
+| `tests/test_bank_choice.py` | Bancas desligadas e religadas num projeto criado, com o mapa gerado e conferido, o tamanho da memória de instruções mudando e os arquivos que sobram |
 
 ## 5. Suporte de memória no `describe`
 
@@ -166,7 +166,7 @@ Um segmento `emulated` ou `onchip` com `storage: lut` não é alcançado pela JT
 | `logic.writable_bytes_estimate` | Estimativa dos bytes de memória com escrita que cabem em MLAB; o `fit` decide, e a conta de uma memória está em [fit_estimate](fit_estimate.md) |
 | `logic.first_instructions_loader` | Verdadeiro com MLAB, e então o carregador da JTAG regrava a primeira memória de instruções em lógica; falso sem MLAB, e então são duas ROMs e o programa só muda gerando o bitstream de novo |
 | `logic.rom_from_bitstream` | Verdadeiro: as demais memórias de instruções e a BOOT_MEMORY em lógica só recebem o conteúdo do bitstream |
-| `logic.data_host_access` | Falso: a JTAG não alcança a RAM de dados em lógica, então testes, `tohost`, carga, despejo e zerar pedem `block` |
+| `logic.data_host_access` | Falso: a JTAG não alcança a memória de dados em lógica, então testes, `tohost`, carga, despejo e zerar pedem `block` |
 
 ---
 
