@@ -58,6 +58,7 @@ change of the map without a new generation fails.
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools import memory_names
 from riscv_tools.memory_map import (
     banks,
     external,
@@ -99,7 +100,7 @@ from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.profile import resolve, xlen_of
 from riscv_tools.memory_map.specs_ram import ram_span
 from riscv_tools.memory_map.symbol_table import symbol_table
-from riscv_tools.rtl_names import declares_new_names
+from riscv_tools.rtl_names import declares_new_names, memory_state
 
 KIB = 1024
 PAGE = 4096
@@ -312,7 +313,8 @@ def _last_page(ram_end: int) -> str:
     page = (ram_end - PAGE) >> 12
     if page >> PAGE_BITS:
         raise ValueError(
-            f"the last page of the RAM (0x{ram_end - PAGE:X}) does not fit "
+            f"the last page of the data "
+            f"memory (0x{ram_end - PAGE:X}) does not fit "
             "the 32-bit address of the map package"
         )
     return f"{page:05X}"
@@ -850,7 +852,11 @@ def _generated_files(
     out: dict[Path, str] = {}
     if "platform_h" in wanted:
         spec = cast(dict[str, Any], wanted["platform_h"])
-        out[root / spec["path"]] = render_platform_h(platform, table, source)
+        out[root / spec["path"]] = memory_names.spelled_as(
+            render_platform_h(platform, table, source),
+            memory_state(platform_file.parent, root),
+            ".h",
+        )
     if "boot_config_h" in wanted:
         spec = cast(dict[str, Any], wanted["boot_config_h"])
         out[root / spec["path"]] = render_boot_config(
@@ -916,10 +922,15 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
         out[root / spec["path"]] = render_vhdl(
             platform, spec, table, source, platform_file
         )
-    out |= _generated_files(
+    state = memory_state(platform_file.parent, root)
+    out = {
+        path: memory_names.spelled_as(text, state, path.suffix)
+        for path, text in out.items()
+    }
+    # O `config_pkg` já vem na grafia certa de `render_variant`.
+    return out | _generated_files(
         platform, wanted, table, source, (platform_file, root)
     )
-    return out
 
 
 def write_all(platform_file: Path, root: Path) -> list[Path]:

@@ -57,8 +57,21 @@ def add_new_project_command(sub: Any) -> None:
         "the ones of its buses); the uart of the console is always "
         "listed",
     )
-    p.add_argument("--rom", help="ROM (FLASH) size, such as 64K")
-    p.add_argument("--ram", help="RAM size, such as 64K")
+    p.add_argument(
+        "--instr",
+        dest="rom",
+        metavar="SIZE",
+        help="Instruction memory size, such as 64K",
+    )
+    p.add_argument(
+        "--data",
+        dest="ram",
+        metavar="SIZE",
+        help="Data memory size, such as 64K",
+    )
+    # Grafias anteriores, fora da ajuda (`riscv_tools.memory_names`).
+    p.add_argument("--rom", dest="rom", help=argparse.SUPPRESS)
+    p.add_argument("--ram", dest="ram", help=argparse.SUPPRESS)
     p.add_argument("--icache", help="Instruction cache size in bits, or off")
     p.add_argument("--dcache", help="Data cache size in bits, or off")
     p.add_argument(

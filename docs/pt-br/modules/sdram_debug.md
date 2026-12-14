@@ -2,7 +2,7 @@
 
 Lê e escreve palavras da SDRAM pela porta de debug JTAG dela: o equivalente do [`mem_edit`](mem_edit.md) para uma memória que fica fora da FPGA. A porta de debug é um segundo mestre do controlador da SDRAM, atrás de uma instância de JTAG virtual (o protocolo de palavra está em [`docs/pt-br/ram/sdram_debug.md`](https://github.com/insper-riscv/Memory/blob/main/docs/pt-br/ram/sdram_debug.md) do Memory), então o host lê e escreve a memória com o núcleo rodando, parado ou preso.
 
-Um endereço de palavra conta palavras de 32 bits a partir do início do chip, e não da base de uma região. A conversão do endereço de byte do SoC para a palavra do chip é da [`sdram_windows`](sdram_windows.md). O [`ram_target`](ram_target.md) escolhe entre este módulo e o `mem_edit` para a RAM de um projeto, e o [`flash_load`](flash_load.md) usa as operações da seção 3 para gravar a FLASH.
+Um endereço de palavra conta palavras de 32 bits a partir do início do chip, e não da base de uma região. A conversão do endereço de byte do SoC para a palavra do chip é da [`sdram_windows`](sdram_windows.md). O [`ram_target`](ram_target.md) escolhe entre este módulo e o `mem_edit` para a memória de dados de um projeto, e o [`flash_load`](flash_load.md) usa as operações da seção 3 para gravar a memória de instruções.
 
 ## 1. Funções
 
@@ -22,12 +22,12 @@ Um endereço de palavra conta palavras de 32 bits a partir do início do chip, e
 
 | Chave | Significado |
 | :--- | :--- |
-| `quartus.ram_backend` | `sdram_debug` faz da RAM a SDRAM atrás desta porta; o padrão, `ismce`, é uma instância de memória da FPGA |
+| `quartus.data_backend` | `sdram_debug` faz da SDRAM a memória de dados atrás desta porta; o padrão, `ismce`, é uma instância de memória da FPGA |
 | `quartus.sdram_debug_instance` | Índice da instância de JTAG virtual da porta de debug (3 no topo gerado) |
 
 ## 3. Contrato com o Memory
 
-Esta seção é o contrato que o `sdram_dbg_master` e o `sdram_jtag_core` do Memory cumprem para o hospedeiro gravar a FLASH em rajada. O hospedeiro só usa uma operação que a palavra de capacidades (seção 3.1) anuncia, e um bitstream que não a anuncia continua funcionando com as funções da seção 1 que já existiam.
+Esta seção é o contrato que o `sdram_dbg_master` e o `sdram_jtag_core` do Memory cumprem para o hospedeiro gravar a memória de instruções em rajada. O hospedeiro só usa uma operação que a palavra de capacidades (seção 3.1) anuncia, e um bitstream que não a anuncia continua funcionando com as funções da seção 1 que já existiam.
 
 O registrador `DEBUG` (instrução 1 do nó de JTAG virtual) mantém o formato de 64 bits.
 

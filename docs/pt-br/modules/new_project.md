@@ -26,7 +26,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `--console` | Console dos programas, `jtag` ou `pinos` (a UART em dois pinos, só nas placas que a declaram em `console.uart`); sem a opção vale o do alvo |
 | `--profile` | Perfil do núcleo; sem a opção entram as `extensions` de `core` do alvo, hoje `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` e `Zicond`. Em qualquer perfil entram `Zifencei`, porque a memória de instruções fica no barramento, e as `hints` do alvo, hoje `Zihintntl` e `Zihintpause` |
 | `--peripherals` | Periféricos, separados por vírgulas, entre os que a placa oferece (seção 5); a UART do console entra sempre |
-| `--rom`, `--ram` | Tamanho da região de FLASH e da RAM, como `64K` ou `1M`; sem a opção vale o padrão da placa (seção 4) |
+| `--instr`, `--data` | Tamanho da região de instruções e da região de dados, como `64K` ou `1M`; sem a opção vale o padrão da placa (seção 4) |
 | `--icache`, `--dcache` | Tamanho da cache em bits, ou `off`; sem a opção vale o `cache` do alvo, hoje 4096 em `fpga`. Os alvos `simulation` e `asic` não aceitam cache |
 | `--dir` | Pasta onde o projeto é criado (padrão `.`) |
 | `--source` | Endereço do repositório `Platform` a baixar |
@@ -68,7 +68,7 @@ Nenhum padrão de projeto está no Tools: todos vêm da `Platform`.
 | Tipo e tamanho das memórias de instruções e de dados | `boards/<placa>/defaults.yaml` |
 | Núcleo, caches, relógios, endereços, console, interrupções, vídeo e periféricos | `targets/fpga.yaml` |
 
-A memória de instruções é emulada, e a de dados é emulada ou a SDRAM. A ROM pedida em `--rom` precisa ser múltiplo de dois setores de 4 KiB (as duas bancas) e a RAM de `--ram` múltiplo de 4 KiB. O relógio `mem` do alvo só é escrito com a SDRAM.
+A memória de instruções é emulada, e a de dados é emulada ou a SDRAM. A memória de instruções pedida em `--instr` precisa ser múltiplo de dois setores de 4 KiB (as duas bancas) e a de dados, de `--data`, múltiplo de 4 KiB. O relógio `mem` do alvo só é escrito com a SDRAM.
 
 O console escolhe a fonte do PLIC da UART (`UART_JTAG` ou `UART`) e o `stdio.c` que o `config.yaml` compila, junto do `_exit.c` comum.
 
@@ -92,7 +92,7 @@ Os campos que seguem os pinos (o chip do ADC, os três fios do acelerômetro, o 
 | `boards/` | Catálogo de placas, famílias, calibração, modos de vídeo e o `defaults.yaml` de cada placa |
 | `targets/fpga.yaml` | Os padrões comuns e os periféricos |
 | `paths.yaml` | `repository: Platform` e o componente `soc`, com o que ele requer |
-| `config/sdram.yaml`, `config/internal.yaml` | Base do `config.yaml` de um projeto com programas, conforme a RAM |
+| `config/sdram.yaml`, `config/internal.yaml` | Base do `config.yaml` de um projeto com programas, conforme a memória de dados |
 | `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | O suporte de execução, com um `stdio.c` por console |
 | `src/boot/boot_core.S` | O carregador que o `boot_memory.S` inclui |
 | `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota, sem os submódulos aninhados deles |
@@ -123,7 +123,7 @@ Um programa em `tests/c/<nome>/src.c` roda com `compile --emit hex` seguido de `
 | :--- | :--- |
 | Pasta | `src/asic/<nome>` |
 | Padrões | `targets/asic-generic.yaml` da `Platform` |
-| Memórias | No núcleo, sem cache; a BOOT_MEMORY e a FLASH em ROM de máscara, a RAM em SRAM |
+| Memórias | No núcleo, sem cache; a BOOT_MEMORY e a memória de instruções em ROM de máscara, a memória de dados em SRAM |
 | Console | `pinos` |
 | Periféricos | Só os de dentro do SoC; a seção `asic` da plataforma guarda a quantidade de pinos de chaves, botões e dígitos |
 | Relógios | `clocks.core` e `clocks.fetch`, de mesma frequência e fases diferentes, entram por pinos |

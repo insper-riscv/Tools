@@ -26,7 +26,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `--console` | Console of the programs, `jtag` or `pinos` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
 | `--profile` | Profile of the core; without it the core gets the `extensions` of the `core` of the target, today `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. Any profile gets `Zifencei`, since the instruction memory is on the bus, and the `hints` of the target, today `Zihintntl` and `Zihintpause` |
 | `--peripherals` | Peripherals, separated by commas, among the ones the board offers (section 5); the UART of the console is always listed |
-| `--rom`, `--ram` | Size of the FLASH region and of the RAM, such as `64K` or `1M`; without it the default of the board applies (section 4) |
+| `--instr`, `--data` | Size of the instruction region and of the data region, such as `64K` or `1M`; without it the default of the board applies (section 4) |
 | `--icache`, `--dcache` | Size of the cache in bits, or `off`; without it the `cache` of the target applies, today 4096 in `fpga`. The `simulation` and `asic` targets take no cache |
 | `--dir` | Folder the project is created in (default `.`) |
 | `--source` | Address of the `Platform` repository to download |
@@ -68,7 +68,7 @@ No project default is in the Tools: all come from the `Platform`.
 | Kind and size of the instruction and data memories | `boards/<board>/defaults.yaml` |
 | Core, caches, clocks, addresses, console, interrupts, video and peripherals | `targets/fpga.yaml` |
 
-The instruction memory is emulated, and the data memory is emulated or the SDRAM. The ROM of `--rom` must be a multiple of two 4 KiB sectors (the two banks) and the RAM of `--ram` a multiple of 4 KiB. The `mem` clock of the target is only written with the SDRAM.
+The instruction memory is emulated, and the data memory is emulated or the SDRAM. The instruction memory of `--instr` must be a multiple of two 4 KiB sectors (the two banks) and the data memory of `--data` a multiple of 4 KiB. The `mem` clock of the target is only written with the SDRAM.
 
 The console picks the PLIC source of the UART (`UART_JTAG` or `UART`) and the `stdio.c` the `config.yaml` compiles, beside the common `_exit.c`.
 
@@ -92,7 +92,7 @@ The fields that follow from the pins (the ADC chip, the three wires of the accel
 | `boards/` | Catalog of boards, families, calibration, video modes and the `defaults.yaml` of each board |
 | `targets/fpga.yaml` | The shared defaults and the peripherals |
 | `paths.yaml` | `repository: Platform` and the `soc` component, with what it requires |
-| `config/sdram.yaml`, `config/internal.yaml` | Base of the `config.yaml` of a project with programs, by kind of RAM |
+| `config/sdram.yaml`, `config/internal.yaml` | Base of the `config.yaml` of a project with programs, by kind of data memory |
 | `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | The runtime, with one `stdio.c` per console |
 | `src/boot/boot_core.S` | The loader the `boot_memory.S` includes |
 | `.gitmodules` and submodules | The four modules, whose commits the project adopts, without their nested submodules |
@@ -123,7 +123,7 @@ A program in `tests/c/<name>/src.c` runs with `compile --emit hex` followed by `
 | :--- | :--- |
 | Folder | `src/asic/<name>` |
 | Defaults | `targets/asic-generic.yaml` of the `Platform` |
-| Memories | In the core, without caches; the BOOT_MEMORY and the FLASH in mask ROM, the RAM in SRAM |
+| Memories | In the core, without caches; the BOOT_MEMORY and the instruction memory in mask ROM, the data memory in SRAM |
 | Console | `pinos` |
 | Peripherals | Only the ones inside the SoC; the `asic` section of the platform holds the number of switch and key pins and of digits |
 | Clocks | `clocks.core` and `clocks.fetch`, of the same frequency and different phases, come in on pins |

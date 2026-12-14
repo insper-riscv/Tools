@@ -105,7 +105,7 @@ def run_elf(
 
 
 def flash_code(cfg: dict[str, Any], elf: Path, sdram_base: int) -> bytes:
-    """Build the image that goes to the FLASH storage for one ELF.
+    """Build the image of one ELF for the instruction memory storage.
 
     Parameters
     ----------
@@ -188,7 +188,7 @@ def run_elf_flash(
     if len(image) > flash_words * 4:
         raise CodeTooLargeError(
             f"the code takes {len(image)} bytes, "
-            f"the FLASH storage {flash_words * 4}"
+            f"the instruction memory storage {flash_words * 4}"
         )
     bin_path = build_dir / "flash_image.bin"
     mif_path = build_dir / "flash_image.mif"

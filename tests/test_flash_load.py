@@ -186,9 +186,9 @@ def test_a_crc_that_differs_is_an_error_and_the_core_is_released(
 @pytest.mark.parametrize(
     ("address", "size", "message"),
     [
-        (0x10, 64, "outside the FLASH"),
+        (0x10, 64, "outside the instruction memory"),
         (0x1002, 64, "words"),
-        (0x1FFF000 + 0x1000 - 32, 64, "outside the FLASH"),
+        (0x1FFF000 + 0x1000 - 32, 64, "outside the instruction memory"),
         (0x1000, 0, "empty"),
     ],
 )

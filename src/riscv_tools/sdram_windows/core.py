@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools import memory_names
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map.core import platform_dict, platform_list
@@ -278,6 +279,7 @@ def window_named(windows: dict[str, Window], name: str) -> Window:
     if window is None:
         known = ", ".join(sorted(windows)) or "none"
         raise WindowError(
-            f"region {name} is not in the sdram (regions there: {known})"
+            f"region {memory_names.shown(name)} is not in the sdram "
+            f"(regions there: {known})"
         )
     return window

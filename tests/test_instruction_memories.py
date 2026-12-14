@@ -142,7 +142,7 @@ def test_the_ram_on_the_chip_does_not_take_the_rom_off(
         found = " ".join(str(p) for p in validate_platform(platform))
     finally:
         memory_map.set_memory_override(None)
-    check_in("need the ROM on the bus", found)
+    check_in("instruction memories need on_bus: true", found)
 
 
 def test_the_banks_stay_inside_the_first_memory(tmp_path: Path) -> None:

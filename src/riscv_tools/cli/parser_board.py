@@ -1,7 +1,9 @@
 """Register the subcommands that talk to the board."""
 
+import argparse
 from typing import Any
 
+from riscv_tools import memory_names
 from riscv_tools.cli.board_cmd import (
     cmd_console,
     cmd_display,
@@ -32,6 +34,30 @@ def _integer(text: str) -> int:
     return int(text, 0)
 
 
+def _region(text: str) -> str:
+    """Read the region of `dump-data`, instructions or data.
+
+    Parameters
+    ----------
+    text : str
+        The text of the argument.
+
+    Returns
+    -------
+    str
+        The inner name of the region.
+
+    Raises
+    ------
+    argparse.ArgumentTypeError
+        If the text names neither memory.
+    """
+    found = memory_names.region(text.upper())
+    if found not in memory_names.REGIONS:
+        raise argparse.ArgumentTypeError(f"{text!r}: INSTR or DATA")
+    return found
+
+
 def add_board_commands(sub: Any) -> None:
     """Register the subcommands that talk to the board.
 
@@ -43,25 +69,25 @@ def add_board_commands(sub: Any) -> None:
     p = add_command(
         sub,
         cmd_write_rom,
-        "write-rom",
-        description="JTAG-write a .mif into the ROM instance",
+        "write-instr",
+        description="JTAG-write a .mif into the instruction memory instance",
     )
     p.add_argument("mif")
 
     p = add_command(
         sub,
         cmd_zero_ram,
-        "zero-ram",
-        description="JTAG-zero the whole RAM instance",
+        "zero-data",
+        description="JTAG-zero the whole data memory instance",
     )
 
     p = add_command(
         sub,
         cmd_dump_ram,
-        "dump-ram",
+        "dump-data",
         description=(
-            "JTAG-dump the RAM to a .mif (a RAM in the SDRAM: only --words "
-            "words)"
+            "JTAG-dump the data memory to a .mif (one in the SDRAM: only "
+            "--words words)"
         ),
     )
     p.add_argument("out")
@@ -69,21 +95,24 @@ def add_board_commands(sub: Any) -> None:
         "--start-word",
         type=int,
         default=0,
-        help="first word offset to dump from the base of the RAM (with "
-        "--words)",
+        help="first word offset to dump from the base of the data memory "
+        "(with --words)",
     )
     p.add_argument(
         "--words",
         type=int,
         default=None,
-        help="how many words to dump; required when the RAM is in the SDRAM",
+        help="how many words to dump; required when the data memory is in the "
+        "SDRAM",
     )
     p.add_argument(
         "--region",
-        choices=["FLASH", "RAM", "flash", "ram"],
+        type=_region,
+        metavar="{INSTR,DATA}",
         default=None,
-        help="dump a region that sits in the SDRAM instead of the RAM "
-        "instance; out ending in .bin is written as bytes, else as a .mif",
+        help="dump a region that sits in the SDRAM instead of the data "
+        "memory instance; out ending in .bin is written as bytes, else as "
+        "a .mif",
     )
     p.add_argument(
         "--range",
@@ -108,7 +137,7 @@ def add_board_commands(sub: Any) -> None:
     p = add_command(
         sub,
         cmd_load_ram,
-        "load-ram",
+        "load-data",
         description=(
             "JTAG-load a binary (and a second file) into the SDRAM, read it "
             "back and write the launch magic last"
@@ -119,7 +148,8 @@ def add_board_commands(sub: Any) -> None:
         "--address",
         type=_integer,
         default=None,
-        help="byte address of the binary; the base of the RAM by default",
+        help="byte address of the binary; the base of the data memory by "
+        "default",
     )
     p.add_argument(
         "--wad", default=None, help="second file, loaded at --wad-address"
@@ -156,11 +186,11 @@ def add_board_commands(sub: Any) -> None:
     p = add_command(
         sub,
         cmd_load_flash,
-        "load-flash",
+        "load-instr",
         description=(
-            "Hold the core, write a program into the FLASH window of the "
-            "SDRAM through the debug port, check it by the CRC-32 of the "
-            "board and release the core"
+            "Hold the core, write a program into the instruction memory "
+            "window of the SDRAM through the debug port, check it by the "
+            "CRC-32 of the board and release the core"
         ),
     )
     p.add_argument("--image", default=None, help="packed bank image (.bin)")
@@ -250,7 +280,8 @@ def add_board_commands(sub: Any) -> None:
         "mif",
         nargs="?",
         default=None,
-        help=".mif to bake in as the ROM's init_file before compiling "
+        help=".mif to bake in as the init_file of the instruction memory "
+        "before compiling "
         "(required unless --compile-only or --stop-after)",
     )
     p.add_argument(

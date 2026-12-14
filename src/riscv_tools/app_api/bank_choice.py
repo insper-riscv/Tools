@@ -18,7 +18,7 @@ from riscv_tools.new_project.layout import flash_banks, size_text
 from riscv_tools.new_project.spec import ASIC, SIMULATION
 
 AUTO_BANKS = "auto"
-_REGION = "FLASH"
+_REGION = "INSTR"
 _SECTOR = 4096
 _BANK_SPECS = re.compile(r"-bank-[ab]\.specs$")
 _BANKS_INCLUDE = '#include "flash_banks.h"\n'
@@ -101,7 +101,8 @@ def place_banks(document: CommentedMap) -> None:
         return
     if found.get("target") in (SIMULATION, ASIC):
         raise ApiError(
-            "invalid_request", "only a platform of a board has FLASH banks"
+            "invalid_request",
+            "only a platform of a board has banks of the instruction memory",
         )
     section: Any = document["flash"]
     if "region" not in section:
@@ -144,12 +145,14 @@ def generated_entries(specs: dict[str, Any]) -> dict[str, Any]:
         `bank_specs` and `banks_h`.
     """
     path = PurePosixPath(str(specs["path"]))
+    # A chave segue a que o documento usa para a região das instruções.
+    key = "rom" if "rom" in specs else "instr"
     listed = [
         _flow(
             {
                 **specs,
                 "path": str(path.with_name(f"{path.stem}-bank-{name}.specs")),
-                "rom": f"BANK_{name.upper()}_PAYLOAD",
+                key: f"BANK_{name.upper()}_PAYLOAD",
             }
         )
         for name in ("a", "b")
@@ -163,7 +166,7 @@ def _bank_a_specs(document: dict[str, Any]) -> str | None:
     generate = cast("dict[str, Any]", document.get("generate") or {})
     listed = cast("list[dict[str, Any]]", generate.get("bank_specs") or [])
     for entry in listed:
-        if entry.get("rom") == "BANK_A_PAYLOAD":
+        if entry.get("instr", entry.get("rom")) == "BANK_A_PAYLOAD":
             return str(entry["path"])
     return None
 

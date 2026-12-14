@@ -27,7 +27,7 @@ The fields of a JTAG connection behave differently over time:
 | `quartus.jtag_device` | The FPGA's own JTAG IDCODE string. A project without it selects the board through the [`board`](board.md) module. |
 | `quartus.board` | Board identifier or `auto`, the `board:` of the platform. |
 | `quartus.boards` | List of boards that `auto` may take. |
-| `quartus.sdram_debug_instance` | The index of the Virtual JTAG instance of the SDRAM debug port. The default is 0; a platform that also has the FLASH loader gives the debug port another index. |
+| `quartus.sdram_debug_instance` | The index of the Virtual JTAG instance of the SDRAM debug port. The default is 0; a platform that also has the instruction memory loader gives the debug port another index. |
 | `quartus.sdram_debug_protocol` | Protocol of the SDRAM debug port, `capabilities` (default) or `memory-v0.6` (see [`sdram_debug`](sdram_debug.md)). |
 | `quartus.display_digits` | Digits of the display register, 6 by default (see [`display`](display.md)). |
 

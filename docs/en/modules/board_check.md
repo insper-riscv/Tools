@@ -26,7 +26,7 @@ The `needs` key sits beside `sources` and `requires` in the `paths.yaml` of the 
 | V6 | W | `optional` role missing or with fewer units; the peripheral is omitted |
 | V7 | E | Clock above the PLL range of the family or the ceiling of the chip |
 | V8 | W | Core clock above the measured Fmax of the family and grade |
-| V9 | E | FLASH bank off the sector multiple, counted from the start of the region |
+| V9 | E | Instruction memory bank off the sector multiple, counted from the start of the region |
 | V10 | E | Region bigger than the capacity of the device, or whose `offset` plus size passes the end of the chip |
 | V15 | E | More PLL outputs (distinct clocks plus the SDRAM clock) than the board offers |
 | V16 | E | `inferred` pin in use without `--accept-inferred-pins` |
@@ -53,7 +53,7 @@ A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) 
 
 ### 3.1. Details
 
-- In V9 the sector comes from the chip of a `dispositivo` NOR FLASH, or from the `sector_bytes` of an `emulado` FLASH.
+- In V9 the sector comes from the chip of a `dispositivo` NOR FLASH, or from the `sector_bytes` of an `emulado` instruction memory.
 - In V15 a PLL output is a pair of frequency and phase, and the number of PLLs needed is the ceiling of the division by the outputs of one PLL of the family.
 - In V16 the pins in use are the one of the reference clock, the reset, the ones of the requested roles, the UART ones when the console is `pinos`, the ones of the `buses` roles that the external peripherals use and the ones that start with the prefixes of the memories and of the video in use.
 - In V17 the check is the `check_chain` function, which receives the IDCODEs read from the cable; the command that identifies the board by the JTAG is the one that reads them.

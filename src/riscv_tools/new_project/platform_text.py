@@ -236,7 +236,7 @@ def _reserved(choices: Choices) -> str:
         f"  fromhost: {{base: 0x{words['fromhost']:08X}, size: 8}}\n"
         f"boot:\n  entry: 0x{memory.rom_base:08X}\n"
         f"  wait_restart: 0x{memory.wait_restart:08X}\n"
-        f"flash:\n  region: FLASH\n  banks:\n{banks}"
+        f"flash:\n  region: INSTR\n  banks:\n{banks}"
         "strict_periph: true\n"
     )
 
@@ -313,17 +313,17 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     folder = layout.folder
     vhdl = (
         f"  vhdl: {{path: {folder}/{layout.package}.vhd, "
-        f"package: {layout.package}, rom: FLASH, ram: RAM}}\n"
+        f"package: {layout.package}, instr: INSTR, data: DATA}}\n"
         f"  config_pkg: {{path: {folder}/config_pkg.vhd}}\n"
     )
     if not spec.software:
         return f"generate:\n{vhdl}"
     boardless = spec.target != FPGA
     runtime = f"{folder}/runtime"
-    specs = "rom: {rom}, ram: RAM, ram_limit: stdout}}"
+    specs = "instr: {instr}, data: DATA, data_limit: stdout}}"
     banks = "".join(
         f"    - {{path: {runtime}/rv-fpga-bank-{bank}.specs, "
-        + specs.format(rom=f"BANK_{bank.upper()}_PAYLOAD")
+        + specs.format(instr=f"BANK_{bank.upper()}_PAYLOAD")
         + "\n"
         for bank in ("a", "b")
     )
@@ -336,13 +336,13 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
     return (
         "generate:\n"
         f"  specs: {{path: {runtime}/rv-fpga.specs, "
-        + specs.format(rom="FLASH")
+        + specs.format(instr="INSTR")
         + f"\n{banked}"
         f"  boot_ld: {{path: {runtime}/boot_memory.ld}}\n"
         f"  boot_config_h: {{path: {runtime}/boot_config.h}}\n"
-        f"  runtime: {{path: {runtime}/memory_map.h, ram: RAM}}\n"
+        f"  runtime: {{path: {runtime}/memory_map.h, data: DATA}}\n"
         f"{vhdl}"
-        "config:\n  rom: FLASH\n  ram: RAM\n"
+        "config:\n  instr: INSTR\n  data: DATA\n"
         f"  addr_widths: [{'' if boardless else 'boot_memory'}]\n"
     )
 

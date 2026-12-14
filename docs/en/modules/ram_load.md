@@ -1,6 +1,6 @@
 # `ram_load`
 
-Loads one or more files into the SDRAM through the JTAG debug port ([`sdram_debug`](sdram_debug.md)), reads each back to verify it and only then writes the magic to the `launch` word, which tells the program on the board that the image is complete. It is the `load-ram` subcommand.
+Loads one or more files into the SDRAM through the JTAG debug port ([`sdram_debug`](sdram_debug.md)), reads each back to verify it and only then writes the magic to the `launch` word, which tells the program on the board that the image is complete. It is the `load-data` subcommand.
 
 ## 1. Flow
 
@@ -17,8 +17,8 @@ The whole request is validated before step 1: word-aligned addresses, inside the
 
 | Key | Meaning |
 | :--- | :--- |
-| `memory.ram_base` | Byte address of the SDRAM base, the default address of the binary |
-| `memory.ram_words` | SDRAM size in words, which bounds the segments |
+| `memory.data_base` | Byte address of the SDRAM base, the default address of the binary |
+| `memory.data_words` | SDRAM size in words, which bounds the segments |
 | `memory.launch_addr` | Address of the `launch` word, which the platform map reserves in `reserved.launch` |
 
 ## 3. Options
@@ -44,7 +44,7 @@ The whole request is validated before step 1: word-aligned addresses, inside the
 ## 6. Usage
 
 ```bash
-uv run riscv-tools --config src/cyclone-v/doom/config.yaml load-ram doom.bin \
+uv run riscv-tools --config src/cyclone-v/doom/config.yaml load-data doom.bin \
     --wad doom1.wad --wad-address 0x40100000
 ```
 

@@ -213,7 +213,8 @@ def test_the_flash_controller_needs_a_flash_the_core_can_program(
     peripherals = {"FLASH_CTRL": {"base": 0xB0000000, "size": 16}}
     platform = load(tmp_path, split(32, 32), peripherals=peripherals)
     found = [str(p) for p in platform_problems(platform)]
-    check(any("FLASH_CTRL needs a FLASH" in line for line in found))
+    refused = "FLASH_CTRL needs an instruction memory"
+    check(any(refused in line for line in found))
     clean = load(tmp_path, split(32, 32))
     check(
         not any("FLASH_CTRL" in str(p) for p in platform_problems(clean)),

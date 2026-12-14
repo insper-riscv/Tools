@@ -8,21 +8,21 @@ A palavra baixa de `tohost` vale `0` enquanto o teste roda. Um teste que passou 
 
 ## 2. Offsets de palavra: relativo versus absoluto
 
-Um endereço de byte pode ser convertido em offset de palavra de duas formas diferentes e não intercambiáveis sempre que `ram_base != 0`:
+Um endereço de byte pode ser convertido em offset de palavra de duas formas diferentes e não intercambiáveis sempre que `data_base != 0`:
 
 | Modo | Fórmula | Usado por |
 | :--- | :--- | :--- |
-| Relativo (padrão) | `(addr - ram_base) // 4` | As primitivas JTAG do [`mem_edit`](mem_edit.md), já que o In-System Memory Content Editor endereça a RAM pelo próprio índice interno de palavra, a partir de 0, e não pelo endereço de byte da CPU. |
+| Relativo (padrão) | `(addr - data_base) // 4` | As primitivas JTAG do [`mem_edit`](mem_edit.md), já que o In-System Memory Content Editor endereça a memória de dados pelo próprio índice interno de palavra, a partir de 0, e não pelo endereço de byte da CPU. |
 | Absoluto | `addr // 4` | Qualquer coisa que raciocine sobre a visão da memória por endereço de byte da própria CPU. |
 
 ## 3. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
-| `quartus.ram_mem_name` | Nome (`INSTANCE_NAME` do IP, por exemplo `RAM`) da instância da RAM; vale mais que `quartus.ram_mem_instance`. |
-| `quartus.ram_mem_instance` | Índice da instância do tap de debug da RAM (padrão `1`). |
+| `quartus.data_mem_name` | Nome (`INSTANCE_NAME` do IP, por exemplo `DATA`) da instância da memória de dados; vale mais que `quartus.data_mem_instance`. |
+| `quartus.data_mem_instance` | Índice da instância do tap de debug da memória de dados (padrão `1`). |
 | `quartus.poll_interval_seconds` | De quanto em quanto tempo reler o `tohost` enquanto espera um resultado (padrão `0.5`). |
-| `memory.ram_base` | Endereço de byte base da RAM. Sem padrão; específico do projeto. |
+| `memory.data_base` | Endereço de byte base da memória de dados. Sem padrão; específico do projeto. |
 | `memory.tohost_addr` | Endereço de byte do `tohost` (8 bytes). Sem padrão; específico do projeto. |
 | `memory.fromhost_addr` | Endereço de byte do `fromhost` (8 bytes). Sem padrão; específico do projeto. |
 
@@ -32,7 +32,7 @@ Um endereço de byte pode ser convertido em offset de palavra de duas formas dif
 
 ## 5. Testes
 
-O `tests/test_header.py` cobre o cabeçalho que o módulo gera, em cinco testes: os endereços (o `fromhost` fica 8 bytes acima do `tohost`), a codificação da falha como `(código << 1) | 1` e as macros do modelo, o atributo padrão do `noreturn`, a escrita do arquivo e a compilação do cabeçalho. O `tests/test_sdram_debug.py` confere a leitura do `tohost`, o pulso do `fromhost` e a limpeza do `tohost` quando a RAM é a SDRAM, e o `tests/test_flash_loader.py` usa o módulo por um simulador. A leitura e o reinício pela placa só rodam na suíte de hardware real: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de um projeto consumidor (`riscv-tools run`).
+O `tests/test_header.py` cobre o cabeçalho que o módulo gera, em cinco testes: os endereços (o `fromhost` fica 8 bytes acima do `tohost`), a codificação da falha como `(código << 1) | 1` e as macros do modelo, o atributo padrão do `noreturn`, a escrita do arquivo e a compilação do cabeçalho. O `tests/test_sdram_debug.py` confere a leitura do `tohost`, o pulso do `fromhost` e a limpeza do `tohost` quando a memória de dados é a SDRAM, e o `tests/test_flash_loader.py` usa o módulo por um simulador. A leitura e o reinício pela placa só rodam na suíte de hardware real: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de um projeto consumidor (`riscv-tools run`).
 
 ## 6. Uso
 

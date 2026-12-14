@@ -153,7 +153,7 @@ def _range_of(args: argparse.Namespace, window: Any) -> tuple[int, int]:
         The byte address of the start and the length in bytes.
     """
     if args.full == (args.range is not None):
-        sys.exit("dump-ram: give exactly one of --range and --full")
+        sys.exit("dump-data: give exactly one of --range and --full")
     if args.full:
         return window.base, window.size
     start, _, length = args.range.partition(":")
@@ -180,12 +180,12 @@ def _dump_region(
         start, length = _range_of(args, window)
         data = ram_dump.dump_region(link, window, start, length, print)
     except (ValueError, sdram_windows.WindowError) as error:
-        sys.exit(f"dump-ram: {error}")
+        sys.exit(f"dump-data: {error}")
     ram_dump.save_region(Path(args.out), window, start, data)
 
 
 def cmd_dump_ram(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools dump-ram`.
+    """Implement `riscv-tools dump-data`.
 
     JTAG-saves the RAM of the already-programmed board to a .mif: the
     whole RAM instance of the FPGA, or, for a RAM in the SDRAM (too big

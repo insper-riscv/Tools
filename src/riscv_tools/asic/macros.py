@@ -9,6 +9,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from riscv_tools import memory_names
 from riscv_tools.new_project.asic_design import AsicDesign
 
 Value = int | str
@@ -64,6 +65,7 @@ def key(name: str, **generics: Value) -> Key:
 
 def _sizes(package: str) -> dict[str, int]:
     """Read the sizes of the memories from the package of the map."""
+    package = memory_names.legacy(package)
     found = {name: int(value) for name, value in _CONSTANT.findall(package)}
     wanted = (
         "BOOT_MEMORY_SIZE_BYTES",

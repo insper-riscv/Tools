@@ -22,7 +22,7 @@ variável vazia de CI transforme `--only` numa execução da suíte inteira.
 | `sim.variant` | Variante dos componentes de `sim.targets` ([sources.md](sources.md)); `asic` monta as memórias e os pinos sobre as macros. Vazio por padrão. |
 | `sim.test_module` | O módulo de teste cocotb do próprio projeto. Sem padrão; é a peça que conhece os nomes de sinal do DUT e consulta o `tohost` dele. |
 | `sim.ghdl_std` | Padrão VHDL contra o qual o GHDL analisa (padrão `"08"`, VHDL-2008). |
-| `sim.parameters` | Generics VHDL definidos no toplevel na etapa de execução do GHDL, por exemplo um modelo de ROM só de simulação que carrega a imagem por um generic em vez de uma variável de ambiente. Vazio por padrão. |
+| `sim.parameters` | Generics VHDL definidos no toplevel na etapa de execução do GHDL, por exemplo um modelo de memória de instruções só de simulação que carrega a imagem por um generic em vez de uma variável de ambiente. Vazio por padrão. |
 | `sim.config_pkg` | Texto do `config_pkg` do perfil, que o `platform sync` escreve a partir da plataforma. O runner o grava no diretório do perfil e o compila no lugar do `config_pkg.vhd` de `sim.vhdl_sources`, porque a base e as extensões do núcleo são constantes desse pacote e não generics do topo. Vazio por padrão, que mantém as fontes como estão. |
 | `sim.hex_format` | `words` (padrão) ou `verilog`: o layout do `.hex` que o `compile --emit hex` escreve ([compiler](compiler.md), seção 6). |
 | `sim.python_path` | Pastas, relativas à raiz do projeto, postas no caminho de módulos da simulação além da própria raiz. Vazio por padrão. |

@@ -9,15 +9,15 @@ Builds and runs the ACT4 (RISC-V Architectural Certification Tests) suite, the o
 
 | Keys set | Platform | Images (names used in the generics) | Test module of the project |
 | :--- | :--- | :--- | :--- |
-| `act.ram_base` and `act.boot_memory_bytes` | Code below the RAM | `{boot_hex_path}`, `{hex_path}`, `{ram_hex_path}` | `tools.riscv_build.act.sim.test_act` |
+| `act.data_base` and `act.boot_memory_bytes` | Code below the data memory | `{boot_hex_path}`, `{hex_path}`, `{data_hex_path}` | `tools.riscv_build.act.sim.test_act` |
 | `act.sdram_base` | Everything in the SDRAM | `{boot_hex_path}`, `{sdram_hex_path}`, `{hex_path}` (same as the boot one) | `tools.riscv_build.act.sim.test_act_sdram` |
-| `act.flash_base` and `act.sdram_base` | Code in the FLASH, data in the SDRAM | `{boot_hex_path}`, `{hex_path}`, `{sdram_hex_path}` | `tools.riscv_build.act.sim.test_act_sdram` |
+| `act.flash_base` and `act.sdram_base` | Code in the instruction memory, data in the SDRAM | `{boot_hex_path}`, `{hex_path}`, `{sdram_hex_path}` | `tools.riscv_build.act.sim.test_act_sdram` |
 
 The test module names are fixed, and the project supplies them. The generics come from `sim.parameters` with `act.sim_parameters` on top, and accept only the image names of the row in use.
 
 ## 2. On the board (`certify-board`)
 
-The board must already be programmed with the SDRAM platform, with the core parked. For each ELF the host zeroes the SDRAM region, loads the ELF through the debug port, restarts the core through `fromhost` and waits for `tohost`. With `act.flash_base` the code goes to the FLASH storage and the data to the SDRAM. Without it, the FLASH receives once a jump to `act.sdram_base`.
+The board must already be programmed with the SDRAM platform, with the core parked. For each ELF the host zeroes the SDRAM region, loads the ELF through the debug port, restarts the core through `fromhost` and waits for `tohost`. With `act.flash_base` the code goes to the instruction memory storage and the data to the SDRAM. Without it, the instruction memory receives once a jump to `act.sdram_base`.
 
 | Option | Effect |
 | :--- | :--- |
@@ -34,20 +34,20 @@ The board must already be programmed with the SDRAM platform, with the core park
 | `act.target_config` | The `test_config.yaml` of the project's ACT4 target. Required. |
 | `act.extensions` | Extensions forwarded to `make ... EXTENSIONS=` (default `"I,M"`). |
 | `act.jobs` | Parallelism of `make` (default `0`, ACT4's auto-detect). |
-| `act.sim_parameters` | Merged over `sim.parameters`, for example for larger memories (`rom_addr_width`). Empty by default. |
-| `act.ram_base`, `act.boot_memory_bytes` | First address of the RAM and size of the boot memory. Required without `act.sdram_base`. |
+| `act.sim_parameters` | Merged over `sim.parameters`, for example for larger memories (`instr_addr_width`). Empty by default. |
+| `act.data_base`, `act.boot_memory_bytes` | First address of the data memory and size of the boot memory. Required without `act.sdram_base`. |
 | `act.sdram_base` | First address of the SDRAM, 4 KiB aligned. Required by `certify-board` and with `act.flash_base`. |
-| `act.flash_base` | First address of the FLASH, when the code sits in it. |
+| `act.flash_base` | First address of the instruction memory, when the code sits in it. |
 | `act.sdram_region_bytes` | Board: SDRAM bytes zeroed before each ELF (default `0x100000`). |
 | `act.board_timeout_s` | Board: seconds to wait per ELF (default `30`). |
 | `act.board_display` | Board: shows `AC` and the ELF number on the display and keeps the first red LED lit after a failure (default `false`). |
-| `act.flash_words` | Board: words of the FLASH storage, required with `act.flash_base`; an ELF with larger code is reported as FAIL without running, and the suite goes on. |
+| `act.flash_words` | Board: words of the instruction memory storage, required with `act.flash_base`; an ELF with larger code is reported as FAIL without running, and the suite goes on. |
 | `act.flash_bank`, `act.flash_entry` | Board: for a boot memory that only runs a valid bank (`flash.banks`), the bank name and the address the code is linked at. |
-| `act.ram_tests` | ELFs that rewrite their own code and come from a variant of the target, with the body of the test in the RAM (empty by default). |
-| `act.ram_target_config` | The `test_config.yaml` of the variant. Required with `act.ram_tests`. |
-| `act.ram_extensions` | Extensions of the variant; empty means `act.extensions`. |
+| `act.data_tests` | ELFs that rewrite their own code and come from a variant of the target, with the body of the test in the data memory (empty by default). |
+| `act.data_target_config` | The `test_config.yaml` of the variant. Required with `act.data_tests`. |
+| `act.data_extensions` | Extensions of the variant; empty means `act.extensions`. |
 
-`certify-board` also uses `memory.ram_base`, `memory.fromhost_addr` and the `quartus` keys of the writing and of the RAM.
+`certify-board` also uses `memory.data_base`, `memory.fromhost_addr` and the `quartus` keys of the writing and of the data memory.
 
 ## 4. Prerequisites
 
@@ -62,7 +62,7 @@ The board must already be programmed with the SDRAM platform, with the core park
 | :--- | :--- |
 | `tests/test_certify_images.py` | The images and the jump of the boot memory |
 | `tests/test_certify_suite_elfs.py` | The choice between the target ELFs and the variant ones |
-| `tests/test_certify_board.py` | The jump in the FLASH, the bank image, the display and the write method |
+| `tests/test_certify_board.py` | The jump in the instruction memory, the bank image, the display and the write method |
 
 No test runs ACT4 itself.
 

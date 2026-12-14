@@ -247,7 +247,7 @@ def test_a_bad_flag_stops_the_command(
     with pytest.raises(SystemExit) as stop:
         cli.main()
     check_equal(stop.value.code, 2)
-    check_in("rom='x' is not valid", capsys.readouterr().err)
+    check_in("instr='x' is not valid", capsys.readouterr().err)
 
 
 def _bad(section: dict[str, Any], **changes: Any) -> dict[str, Any]:

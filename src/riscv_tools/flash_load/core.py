@@ -96,7 +96,8 @@ def check_request(window: Window, image: FlashImage) -> None:
         raise FlashLoadError("the header is larger than the image")
     if not window.contains(image.address, size):
         raise FlashLoadError(
-            f"0x{image.address:08x} + {size} bytes is outside the FLASH "
+            f"0x{image.address:08x} + {size} bytes is outside the instruction "
+            "memory "
             f"[0x{window.base:08x}, 0x{window.end:08x})"
         )
 
@@ -160,7 +161,7 @@ def load_flash(
     if not caps.can_load_flash:
         raise FlashLoadError(
             "this bitstream has no hold and CRC in the SDRAM debug port; "
-            "the FLASH is not written while the core can run"
+            "the instruction memory is not written while the core can run"
         )
     padded = _padded(image.data)
     expected = zlib.crc32(padded) & 0xFFFFFFFF

@@ -35,7 +35,7 @@ def _launch(args: argparse.Namespace, memory: dict[str, Any]) -> Any:
         address = memory.get("launch_addr")
     if address is None:
         sys.exit(
-            "load-ram: o mapa não reserva `launch`; passe "
+            "load-data: o mapa não reserva `launch`; passe "
             "--launch-address ou --no-launch"
         )
     return ram_load.Launch(address=int(address), magic=args.magic)
@@ -62,7 +62,7 @@ def _segments(args: argparse.Namespace, base: int) -> list[Any]:
     ]
     if args.wad is not None:
         if args.wad_address is None:
-            sys.exit("load-ram: --wad exige --wad-address")
+            sys.exit("load-data: --wad exige --wad-address")
         segments.append(
             ram_load.segment_from_file("wad", Path(args.wad), args.wad_address)
         )
@@ -133,4 +133,4 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
             ),
         )
     except (ram_load.LoadError, ram_load.VerifyError) as error:
-        sys.exit(f"load-ram: {error}")
+        sys.exit(f"load-data: {error}")

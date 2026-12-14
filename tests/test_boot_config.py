@@ -391,7 +391,7 @@ def test_the_ram_that_the_fetch_reaches_needs_zifencei(
         ram={"external": True, "fetch": True},
     )
     reason = _problem(tmp_path, _with_memory(memory, "rv32i"))
-    check_in("a RAM that the instruction fetch reaches", reason)
+    check_in("a data memory that the instruction fetch reaches", reason)
 
 
 def test_a_data_cache_alone_does_not_need_zifencei(tmp_path: Path) -> None:

@@ -1,10 +1,10 @@
 # `ram_dump`
 
-Salva o conteúdo da RAM num `.mif` por JTAG: a instância inteira de uma RAM dentro da FPGA ou, numa RAM na SDRAM, só as palavras pedidas. Usado nos testes `RV32_TEST_KIND: memory`, em que só o resultado PASS/FAIL não basta para provar que um teste fez a coisa certa (que ele escreveu os valores certos na memória, e não apenas chegou ao próprio sinal de sucesso): veja o [`mem_validator`](mem_validator.md), que compara o dump resultante com um golden JSON.
+Salva o conteúdo da memória de dados num `.mif` por JTAG: a instância inteira de uma memória de dados dentro da FPGA ou, numa memória de dados na SDRAM, só as palavras pedidas. Usado nos testes `RV32_TEST_KIND: memory`, em que só o resultado PASS/FAIL não basta para provar que um teste fez a coisa certa (que ele escreveu os valores certos na memória, e não apenas chegou ao próprio sinal de sucesso): veja o [`mem_validator`](mem_validator.md), que compara o dump resultante com um golden JSON.
 
 ## 1. Região na SDRAM
 
-Com `--region FLASH` ou `--region RAM` o comando lê um trecho de uma região que fica na SDRAM, na janela do chip dela ([`sdram_windows`](sdram_windows.md)), em vez da instância de RAM do FPGA.
+Com `--region INSTR` ou `--region DATA` o comando lê um trecho de uma região que fica na SDRAM, na janela do chip dela ([`sdram_windows`](sdram_windows.md)), em vez da instância da memória de dados no FPGA.
 
 | Opção | Efeito |
 | :--- | :--- |
@@ -14,18 +14,18 @@ Com `--region FLASH` ou `--region RAM` o comando lê um trecho de uma região qu
 
 O arquivo de saída com a extensão `.bin` recebe os bytes, e qualquer outra extensão recebe um `.mif` com uma linha por palavra, numerada a partir do início da região. A leitura vale com o núcleo rodando, porque a cache de dados é write-through e a SDRAM guarda o valor mais recente.
 
-Sem `--region`, uma RAM na SDRAM exige `--words N`, o número de palavras a partir de `--start-word` (0 por padrão). Com `--region`, vale exatamente um de `--range` e `--full`.
+Sem `--region`, uma memória de dados na SDRAM exige `--words N`, o número de palavras a partir de `--start-word` (0 por padrão). Com `--region`, vale exatamente um de `--range` e `--full`.
 
 ## 2. Configuração
 
 | Chave | Significado |
 | :--- | :--- |
-| `quartus.ram_mem_name` | Nome (`INSTANCE_NAME` do IP, por exemplo `RAM`) da instância da RAM; vale mais que `quartus.ram_mem_instance`. |
-| `quartus.ram_mem_instance` | Índice de instância que o In-System Memory Content Editor do Quartus atribui ao tap de debug da RAM. `1` é o caso comum. |
+| `quartus.data_mem_name` | Nome (`INSTANCE_NAME` do IP, por exemplo `DATA`) da instância da memória de dados; vale mais que `quartus.data_mem_instance`. |
+| `quartus.data_mem_instance` | Índice de instância que o In-System Memory Content Editor do Quartus atribui ao tap de debug da memória de dados. `1` é o caso comum. |
 
 ## 3. Pré-requisitos
 
-- O Quartus Prime Lite no `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), instalado como no `QUARTUS_INSTALL.md` do Infra, e uma placa com um USB-Blaster conectado por JTAG, com a instância de RAM que o design do projeto expõe.
+- O Quartus Prime Lite no `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), instalado como no `QUARTUS_INSTALL.md` do Infra, e uma placa com um USB-Blaster conectado por JTAG, com a instância da memória de dados que o design do projeto expõe.
 
 ## 4. Testes
 
@@ -34,9 +34,9 @@ Sem `--region`, uma RAM na SDRAM exige `--words N`, o número de palavras a part
 ## 5. Uso
 
 ```bash
-uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.mif>
-uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.mif> --start-word 0 --words 64
-uv run riscv-tools --config /path/to/project/config.yaml dump-ram <output.bin> --region RAM --full
+uv run riscv-tools --config /path/to/project/config.yaml dump-data <output.mif>
+uv run riscv-tools --config /path/to/project/config.yaml dump-data <output.mif> --start-word 0 --words 64
+uv run riscv-tools --config /path/to/project/config.yaml dump-data <output.bin> --region DATA --full
 ```
 
 Também é chamado internamente pelo [`orchestrator`](orchestrator.md) depois de cada teste do tipo `memory`, antes de passar o dump ao [`mem_validator`](mem_validator.md).

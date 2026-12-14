@@ -19,17 +19,17 @@ With several instruction memories (section 7.6 of [memory_map](memory_map.md)), 
 
 The NOR FLASH and the SDRAM have no file in the bitstream.
 
-A full compile that bakes a program in (`program` and `project flash`) splits its `.mif` again into the same files, from `memory.rom_emulated` of the derived configuration.
+A full compile that bakes a program in (`program` and `project flash`) splits its `.mif` again into the same files, from `memory.instr_emulated` of the derived configuration.
 
 ## 3. Writes at run time
 
-`write-rom` and `program` only write the first memory. A `.mif` with only zeros past it is cut into a `<name>.first.mif` copy and written by the method of the platform. A program with any word past the first memory is refused before the board is touched.
+`write-instr` and `program` only write the first memory. A `.mif` with only zeros past it is cut into a `<name>.first.mif` copy and written by the method of the platform. A program with any word past the first memory is refused before the board is touched.
 
 | Memory after the first | How it gets its content |
 | :--- | :--- |
 | Emulated | Rebuild the project with the `init.mif` of the program |
 | NOR FLASH | Program the chip beforehand |
-| SDRAM | `load-flash` with `--address` inside its range |
+| SDRAM | `load-instr` with `--address` inside its range |
 
 ---
 

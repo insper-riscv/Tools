@@ -209,12 +209,13 @@ def _check_sizes(spec: ProjectSpec) -> None:
     unit = SECTOR_BYTES * banks
     if spec.rom_bytes is not None and spec.rom_bytes % unit:
         raise ValueError(
-            f"the ROM holds two banks of whole {SECTOR_BYTES}-byte "
+            f"the instruction memory "
+            "holds two banks of whole {SECTOR_BYTES}-byte "
             f"sectors, so its size must be a multiple of {unit} bytes"
         )
     if spec.ram_bytes is not None and spec.ram_bytes % SECTOR_BYTES:
         raise ValueError(
-            f"the RAM size must be a multiple of {SECTOR_BYTES} bytes"
+            f"the data memory size must be a multiple of {SECTOR_BYTES} bytes"
         )
 
 

@@ -88,7 +88,8 @@ def run_with_recovery(
     # is even tried.
     print(
         f"{name}: no tohost result after {entry['timeout_s']}s; "
-        "retrying a soft restart (rewrite ROM + write fromhost) once "
+        "retrying a soft restart (rewrite the "
+        "instructions + write fromhost) once "
         "before trying a plain reprogram"
     )
     value = _try_jtag(cfg, link, entry, root)

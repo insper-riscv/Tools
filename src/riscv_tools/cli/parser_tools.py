@@ -382,14 +382,16 @@ def add_tool_commands(sub: Any) -> None:
         sub,
         cmd_flash_image,
         "flash-image",
-        description="Pack a program into the image of a FLASH bank, check "
-        "an image or send it over the JTAG UART or the SDRAM debug port",
+        description="Pack a program into the image of a bank of the "
+        "instruction memory, check an image or send it over the JTAG UART "
+        "or the SDRAM debug port",
     )
     p.add_argument(
         "action",
         choices=["pack", "verify", "send"],
         help="pack: header and payload into an image; verify: check an "
-        "image; send: give an image to the program that updates the FLASH "
+        "image; send: give an image to the program that updates the "
+        "instruction memory "
         "(needs --config)",
     )
     p.add_argument(
@@ -412,8 +414,9 @@ def add_tool_commands(sub: Any) -> None:
         choices=["uart", "debug"],
         default="uart",
         help="send: uart gives the image to the program that updates the "
-        "FLASH; debug writes it into its bank in the SDRAM through the "
-        "debug port, with the core held (needs --bank and --platform or "
+        "instruction memory; debug writes it into its bank in the SDRAM "
+        "through the debug port, with the core held (needs --bank and "
+        "--platform or "
         "memory.sdram_windows)",
     )
     p.add_argument(

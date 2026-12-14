@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools import memory_names
 from riscv_tools.memory_map.core import Mismatch, platform_dict
 from riscv_tools.memory_map.profile import SWITCHES
 
@@ -144,8 +145,12 @@ def coherence_problems(platform: dict[str, Any], root: Path) -> list[Mismatch]:
     ]
     if missing:
         return missing
-    old = _constants((root / map_path).read_text(encoding="utf-8"))
-    new = _constants((root / config_path).read_text(encoding="utf-8"))
+    old, new = (
+        _constants(
+            memory_names.legacy((root / path).read_text(encoding="utf-8"))
+        )
+        for path in (map_path, config_path)
+    )
     return [
         Mismatch(
             "config-pkg",

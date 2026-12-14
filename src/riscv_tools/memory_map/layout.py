@@ -465,8 +465,8 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if "regions" in data:
         raise ValueError(
             "regions is no longer accepted: write the memory block with "
-            "`boot`, `instructions` and `data` (BOOT_MEMORY, FLASH and "
-            "RAM become those three; `kind` and `exec` are gone)"
+            "`boot`, `instructions` and `data` (the boot, instruction and "
+            "data regions become those three; `kind` and `exec` are gone)"
         )
     if "peripherals" in data:
         data["peripherals"] = _peripherals(data["peripherals"])

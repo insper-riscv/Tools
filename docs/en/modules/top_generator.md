@@ -18,31 +18,31 @@ The generated top has no logic besides the reset. It wires, in this order, the b
 | Expansion pins | The `gpio` bank connects vectors and one-bit ports; an input-only pin arrives through a local signal, and the `pin_dirs` generic fixes it as an input |
 | Local signals of the external peripherals | They take the name of the peripheral; when one would repeat the name of a port, ignoring case, the prefix gets `_local` |
 | I2C of the `hdmi` | SCL is only driven, since the transmitter has no input to read it back |
-| `emulado` FLASH backend | `flash_chip` (latencies from the `latency` of the `instructions` segment), the dual-port `flash`, `flash_loader` and `flash_jtag_shell`; the loader holds the SoC in reset while it writes |
-| Program update | With the `FLASH_CTRL` peripheral the SoC carries the controller (`has_flash_ctrl`) and the FLASH backend adds the `flash_cmd_port` on port B of the storage, which the loader takes while the core is stopped, and returns the rewritten region to the SoC so it drops the cache lines |
-| Critical path cuts | The top turns on `registered_irqs`, `fast_icache_select` (with the fetch clock defined and an instruction cache), `early_fetch_addr` (when the fetch clock has the frequency and phase of `core`) and the page at the top of the RAM outside the data cache (`RAM_LAST_PAGE`, only with the data cache), the same cuts as the hand-written top; without an instruction cache `early_fetch_addr` applies to the BOOT_MEMORY |
-| `emulado` RAM backend | `onchip_ram_port` over the `ram` block, with the requested latency; with `fetch`, a `ram_port_arbiter` joins the data and the instruction ports |
+| `emulado` instruction memory backend | `flash_chip` (latencies from the `latency` of the `instructions` segment), the dual-port `flash`, `flash_loader` and `flash_jtag_shell`; the loader holds the SoC in reset while it writes |
+| Program update | With the `FLASH_CTRL` peripheral the SoC carries the controller (`has_flash_ctrl`) and the instruction memory backend adds the `flash_cmd_port` on port B of the storage, which the loader takes while the core is stopped, and returns the rewritten region to the SoC so it drops the cache lines |
+| Critical path cuts | The top turns on `registered_irqs`, `fast_icache_select` (with the fetch clock defined and an instruction cache), `early_fetch_addr` (when the fetch clock has the frequency and phase of `core`) and the page at the top of the data memory outside the data cache (`RAM_LAST_PAGE`, only with the data cache), the same cuts as the hand-written top; without an instruction cache `early_fetch_addr` applies to the BOOT_MEMORY |
+| `emulado` data memory backend | `onchip_ram_port` over the `ram` block, with the requested latency; with `fetch`, a `ram_port_arbiter` joins the data and the instruction ports |
 | Instructions inside the core | With the `instructions` segment read directly (`on_bus: false`), the dual-port `flash` wired to the direct ports of the SoC, initialized by the bitstream, and the `flash_loader` with the `flash_jtag_shell`, which takes the data port while the core is stopped |
-| Data inside the core | With the `data` segment read directly (`on_bus: false`), the `ram` block wired to the RAM port of the SoC, on the core clock |
-| `dispositivo/sdram` backend | One controller for both regions (section 2.1): `sdram_arbiter`, `sdram_dbg_master`, `sdram_jtag_shell`, `sdram_ctrl` and one `tristate_buffer_1bit` per data bit in a `generate`; the data bridge exists when the RAM is in the SDRAM and the instruction bridge when the FLASH is, or when the RAM has `fetch`; the 16 or 32-bit width and the row, column and bank bits come from the chip and from `memories.sdram.chips` |
-| `dispositivo/nor` backend | 8-bit `nor_flash_ctrl` with page read and the program update commands, which stay at zero without `FLASH_CTRL`, and the FLASH pin ring |
+| Data inside the core | With the `data` segment read directly (`on_bus: false`), the `ram` block wired to the data memory port of the SoC, on the core clock |
+| `dispositivo/sdram` backend | One controller for both regions (section 2.1): `sdram_arbiter`, `sdram_dbg_master`, `sdram_jtag_shell`, `sdram_ctrl` and one `tristate_buffer_1bit` per data bit in a `generate`; the data bridge exists when the data memory is in the SDRAM and the instruction bridge when the instruction memory is, or when the data memory has `fetch`; the 16 or 32-bit width and the row, column and bank bits come from the chip and from `memories.sdram.chips` |
+| `dispositivo/nor` backend | 8-bit `nor_flash_ctrl` with page read and the program update commands, which stay at zero without `FLASH_CTRL`, and the NOR FLASH pin ring |
 | `dispositivo/sram` backend | The subsystem of section 2.4 |
 
 ### 2.1. The shared SDRAM
 
-With the FLASH and the RAM in the SDRAM the memory is a single chip, and the top instantiates one `sdram_ctrl`, one `sdram_arbiter` and one set of `DRAM_*` pins. The requests arrive through three masters of the arbiter.
+With the instruction and data memories in the SDRAM the memory is a single chip, and the top instantiates one `sdram_ctrl`, one `sdram_arbiter` and one set of `DRAM_*` pins. The requests arrive through three masters of the arbiter.
 
 | Master | Origin | Exists when |
 | :--- | :--- | :--- |
-| A | Data port of the SoC, through the data bridge | The RAM is `sdram` |
-| I | Face of the FLASH and, with `fetch`, the fetch face of the RAM, through the instruction bridge | The FLASH is `sdram`, or the RAM is `sdram` with `fetch` |
+| A | Data port of the SoC, through the data bridge | The data memory is `sdram` |
+| I | Face of the instruction memory and, with `fetch`, the fetch face of the data memory, through the instruction bridge | The instruction memory is `sdram`, or the data memory is `sdram` with `fetch` |
 | B | Debug through the JTAG | Always |
 
-With the FLASH and `fetch` both on, a `flash_arbiter` joins the two origins before the instruction bridge, one request at a time and in round robin. Without master I the top leaves it without requests. The address of each origin goes through the `offset` of the region (section 7.4 of [memory_map](memory_map.md)) before it enters the bridge, by a constant in the high bits or by a constant adder, and a region without `offset` keeps the address of the SoC. The elaboration assertions check that the region fits the chip.
+With the instructions in the SDRAM and `fetch` both on, a `flash_arbiter` joins the two origins before the instruction bridge, one request at a time and in round robin. Without master I the top leaves it without requests. The address of each origin goes through the `offset` of the region (section 7.4 of [memory_map](memory_map.md)) before it enters the bridge, by a constant in the high bits or by a constant adder, and a region without `offset` keeps the address of the SoC. The elaboration assertions check that the region fits the chip.
 
-With the FLASH in the SDRAM the top also wires the `o_core_hold` output of `sdram_dbg_master`, takes the level to the core clock through two flip-flops and adds it to the reset of the SoC, so that the JTAG writes the FLASH with the core held. The reset of the controller depends only on the PLL lock, and the reset button of the board restarts only the core, so the content of the SDRAM survives it. That platform has no `FLASH_CTRL` nor its PLIC line, and the top does not instantiate `flash_cmd_port`, `flash_loader` nor the storage of the emulated FLASH.
+With the instruction memory in the SDRAM the top also wires the `o_core_hold` output of `sdram_dbg_master`, takes the level to the core clock through two flip-flops and adds it to the reset of the SoC, so that the JTAG writes it with the core held. The reset of the controller depends only on the PLL lock, and the reset button of the board restarts only the core, so the content of the SDRAM survives it. That platform has no `FLASH_CTRL` nor its PLIC line, and the top does not instantiate `flash_cmd_port`, `flash_loader` nor the storage of the emulated instruction memory.
 
-The instruction memory is a choice of the platform among five options that coexist with the data RAM in any of the combinations.
+The instruction memory is a choice of the platform among five options that coexist with the data memory in any of the combinations.
 
 | Option | `instructions.type` | `on_bus` | Backend |
 | :--- | :--- | :--- | :--- |
@@ -54,28 +54,28 @@ The instruction memory is a choice of the platform among five options that coexi
 
 ### 2.2. Several instruction memories
 
-With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the FLASH port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory on the bus, the size of each one in KiB and `late_rdata` true only for the SDRAM with the instruction cache. With holes between the memories, out of address order, or with the first one on the bus after the end of the direct window, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory on the bus sits on its own face of the decoder, with the backend below.
+With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the instruction port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory on the bus, the size of each one in KiB and `late_rdata` true only for the SDRAM with the instruction cache. With holes between the memories, out of address order, or with the first one on the bus after the end of the direct window, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory on the bus sits on its own face of the decoder, with the backend below.
 
 | Memory | Backend | Address it receives |
 | :--- | :--- | :--- |
-| Emulated, first | The one of the single emulated FLASH, with a storage of its size | The one of the map |
+| Emulated, first | The one of the single emulated instruction memory, with a storage of its size | The one of the map |
 | Emulated, later | `flash_chip` over a read-only `block_ram`, initialized by `init_flash<position>.mif` | The offset inside it |
 | `flash` (NOR) | `nor_flash_ctrl` | The offset inside it; without `FLASH_CTRL`, or after the first on the bus, the command face is tied to zero |
-| `sdram` | The one of the SDRAM, which also serves the RAM when both share the chip | The one of the map or of the `offset` |
+| `sdram` | The one of the SDRAM, which also serves the data memory when both share the chip | The one of the map or of the `offset` |
 
-The reset of the SoC adds the request of the loader of the emulated FLASH and the one of the SDRAM debug. A chip the board cannot wire is an error, because its range would get no answer. The SoC and the core do not change.
+The reset of the SoC adds the request of the loader of the emulated instruction memory and the one of the SDRAM debug. A chip the board cannot wire is an error, because its range would get no answer. The SoC and the core do not change.
 
 ### 2.3. Several data memories
 
-With several memories in `data` (section 7.8 of [memory_map](memory_map.md)), the RAM data port of the SoC goes to a `mem_range_decoder` of the Memory, with writes, and the instruction port to another, read only, which exists with `fetch`. Both have `late_rdata` true in every range and `late_outside`, because every RAM chip only changes the read data on the edge of the advance. Each memory receives the address minus the start of its own range. With holes between the memories, or out of the order of the addresses, the top also passes the start of each range in `bases_kib` and delays by 3 cycles the answer outside every range (`hole_wait`), as on the instruction side; the hole reads zero and drops the write. Without holes and in order the two decoders keep the generics they always had.
+With several memories in `data` (section 7.8 of [memory_map](memory_map.md)), the data memory port of the SoC goes to a `mem_range_decoder` of the Memory, with writes, and the instruction port to another, read only, which exists with `fetch`. Both have `late_rdata` true in every range and `late_outside`, because every data memory chip only changes the read data on the edge of the advance. Each memory receives the address minus the start of its own range. With holes between the memories, or out of the order of the addresses, the top also passes the start of each range in `bases_kib` and delays by 3 cycles the answer outside every range (`hole_wait`), as on the instruction side; the hole reads zero and drops the write. Without holes and in order the two decoders keep the generics they always had.
 
 | Memory | Wiring to the decoders |
 | :--- | :--- |
-| `sdram` | One bridge for the data and one for the instructions, on the arbiter of the SDRAM, which also serves the FLASH when both share the chip |
+| `sdram` | One bridge for the data and one for the instructions, on the arbiter of the SDRAM, which also serves the instruction memory when both share the chip |
 | `sram` | The subsystem of section 2.4 |
 | Emulated and `onchip` | `ram_port_arbiter`, `onchip_ram_port` and a `block_ram` of its own; `onchip` has no wait |
 
-Without `fetch`, the RAM instruction port gets no answer and the arbiter of each single-port chip serves the data only. The SoC and the core do not change.
+Without `fetch`, the instruction port of the data memory gets no answer and the arbiter of each single-port chip serves the data only. The SoC and the core do not change.
 
 ### 2.4. The SRAM with the loader
 
@@ -83,7 +83,7 @@ Every SRAM, holding instructions, data or both, has its own subsystem in the top
 
 | Stage | What it does |
 | :--- | :--- |
-| `flash_arbiter` | Joins the FLASH fetch and the fetch in the RAM, when both use the chip |
+| `flash_arbiter` | Joins the fetch in the instruction memory and the fetch in the data memory, when both use the chip |
 | `ram_port_arbiter` | Joins the data and the instruction reads |
 | `ram_dbg_port` | Puts the host in front of the chip |
 | `sram_ctrl` | Drives the pins |
@@ -96,7 +96,7 @@ With the first memory inside the core (section 7.7 of [memory_map](memory_map.md
 
 Without the instruction cache, the instruction bridge of the SDRAM takes `early_rdata`, which shows the read word in the cycle of `ready`, where the fetch without a cache takes it.
 
-A fetch without a cache takes the data in the cycle of `ready`. The SRAM, the emulated RAM and the range decoder only change the data on the edge of the advance, so, with `fetch` and the RAM in several memories, in the SRAM or emulated, a register between the SoC and the RAM instruction port advances the memory and delivers the data in the next cycle. The instruction face of the SRAM does the same.
+A fetch without a cache takes the data in the cycle of `ready`. The SRAM, the emulated data memory and the range decoder only change the data on the edge of the advance, so, with `fetch` and the data in several memories, in the SRAM or emulated, a register between the SoC and the instruction port of the data memory advances the memory and delivers the data in the next cycle. The instruction face of the SRAM does the same.
 
 ### 2.6. The memories kept in logic
 
@@ -110,11 +110,11 @@ With `storage: lut` the storage becomes the memory in logic of Memory, which the
 | BOOT_MEMORY | ROM in look-up tables | All | Bitstream |
 | Data (`emulated` or `onchip`) | One port with byte enables, in MLAB or in registers | All | Starts zeroed |
 
-Without MLAB registers do not take the content of a file, so the first memory is two ROMs and the JTAG loader does not rewrite it. The program changes by generating the bitstream again, and V29 warns. A data memory in logic is out of reach of JTAG, so the configuration of the platform carries `memory.ram_storage` and [ram_target](ram_target.md) refuses the access. In every case the capacity is small, and the physical limit is the one of the fit (V11 and V12).
+Without MLAB registers do not take the content of a file, so the first memory is two ROMs and the JTAG loader does not rewrite it. The program changes by generating the bitstream again, and V29 warns. A data memory in logic is out of reach of JTAG, so the configuration of the platform carries `memory.data_storage` and [ram_target](ram_target.md) refuses the access. In every case the capacity is small, and the physical limit is the one of the fit (V11 and V12).
 
 ### 2.7. The ASIC top
 
-A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the FLASH, the RAM and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
+A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the instruction memory, the data memory and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
 Each generic is written with the name the entity of the project declares, the current or the new one ([names](names.md)).
 
@@ -167,10 +167,10 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | :--- | :--- |
 | `tests/test_board_generate.py` | DE0-CV top content, latencies, pin ring, polarity and syntax accepted by GHDL |
 | `tests/test_top_generics_and_clocks.py` | The cast of the window tables, the floor of 6 PLIC sources, switches and keys only with a window and the node of the merged PLL clock |
-| `tests/test_sdram_split_top.py` | One controller for the FLASH and the RAM in the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the `hold`, the reset, the `fetch` and the options a, b, c and d of the instruction memory |
+| `tests/test_sdram_split_top.py` | One controller for the instruction and data memories in the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the `hold`, the reset, the `fetch` and the options a, b, c and d of the instruction memory |
 | `tests/test_board_video_generate.py` | The video generics reach the `TopSpec` without changing the top |
 | `tests/test_top_without_cache.py` | Without each cache its generics leave the top, the aligned fetch clock works without the cache and the NOR without `FLASH_CTRL` has its commands at zero |
-| `tests/test_flash_storage.py` | The FLASH storage follows its size, and the top takes the origin out of the addresses only when there is one |
+| `tests/test_flash_storage.py` | The instruction memory storage follows its size, and the top takes the origin out of the addresses only when there is one |
 | `tests/test_video_clocks.py` | The pixel clock and the inverted clock on the DAC pin |
 | `tests/test_external_top.py` | The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
 | `tests/test_eth_rgmii.py` | The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |

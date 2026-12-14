@@ -6,7 +6,7 @@ The slow "base" path: a full `quartus_sh --flow compile` followed by `quartus_pg
 
 | Function | Does | Cost |
 | :--- | :--- | :--- |
-| `full_reconfigure` | Bakes a `.mif` in as the ROM's `init_file`, compiles the whole Quartus project, then programs the board. | Minutes (full synthesis). |
+| `full_reconfigure` | Bakes a `.mif` in as the `init_file` of the instruction memory, compiles the whole Quartus project, then programs the board. | Minutes (full synthesis). |
 | `program_only` | Reprograms from an already-built `.sof`, no recompile. | Seconds. Only safe if the VHDL source hasn't changed since that `.sof` was built. |
 
 When it programs the board, `full_reconfigure` shells the compile and program steps out together as one `bash -c` chain, never as two separate Python subprocess calls: invoking `quartus_pgm` as its own subprocess immediately after `quartus_sh` has been observed to break the JTAG chain (`Error 213019: Can't scan JTAG chain`), while chaining the same two commands inside one shell process does not.
@@ -40,10 +40,10 @@ The `.mif` is required only when the board is programmed. With `--compile-only` 
 | `quartus.project_dir` | Path to the Quartus project directory. No default; project-specific. |
 | `quartus.project_name` | Quartus project/revision name passed to `quartus_sh --flow compile`. No default. |
 | `quartus.sof_file` | Path (relative to `project_dir`) to the compiled `.sof`. No default. |
-| `quartus.rom_mif_target` | Path (relative to `project_dir`) the ROM megafunction reads its `init_file` from at compile time. No default. |
+| `quartus.instr_mif_target` | Path (relative to `project_dir`) the instruction memory megafunction reads its `init_file` from at compile time. No default. |
 | `quartus.boot_memory_mif_target` | Path (relative to `project_dir`) of the `init_file` of the BOOT_MEMORY; with `paths.boot_memory`, `program` with a `.mif` compiles the boot memory and bakes it in. Optional. |
 | `quartus.generate` | When set, `program` writes the project of the platform with `board generate` before compiling. Optional. |
-| `quartus.stale_cache_dirs` | Directories deleted before every compile (default `["db", "incremental_db", "output_files", "simulation"]`), since a ROM megafunction's `init_file` is a string parameter Quartus' own incremental build cache doesn't track as a project source. |
+| `quartus.stale_cache_dirs` | Directories deleted before every compile (default `["db", "incremental_db", "output_files", "simulation"]`), since an instruction memory megafunction's `init_file` is a string parameter Quartus' own incremental build cache doesn't track as a project source. |
 
 ## 4. Prerequisites
 

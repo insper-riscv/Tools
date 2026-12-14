@@ -1,6 +1,7 @@
 """The argument parser and the `main` entry point."""
 
 import argparse
+import sys
 from importlib.metadata import version
 
 from riscv_tools.board.runtime import set_override as set_board_override
@@ -20,6 +21,7 @@ from riscv_tools.cli.parser_run import add_run_commands
 from riscv_tools.cli.parser_tools import add_tool_commands
 from riscv_tools.memory_map.memory import set_override as set_memory_override
 from riscv_tools.memory_map.profile import set_override as set_profile_override
+from riscv_tools.memory_names import current_argv
 from riscv_tools.quartus_root import prepend_to_path
 
 _COMMANDS_WITHOUT_CONFIG = frozenset(
@@ -119,8 +121,8 @@ def main() -> None:
         "--memory",
         default=None,
         help="Memories and caches in place of the ones of the platform: a "
-        "comma list such as rom=ext,ram=int,icache=on,dcache=4096 (rom, "
-        "the instructions, and ram, the data, take int or ext; icache and "
+        "comma list such as instr=ext,data=int,icache=on,dcache=4096 "
+        "(instr, the instructions, and data take int or ext; icache and "
         "dcache take on, off or a size in bits)",
     )
     parser.add_argument(
@@ -159,7 +161,7 @@ def main() -> None:
     add_asic_commands(sub)
     add_project_command(sub)
 
-    args = parser.parse_args()
+    args = parser.parse_args(current_argv(sys.argv[1:]))
     set_profile_override(args.profile)
     set_board_override(
         args.select_board, args.select_board_id, args.select_cable

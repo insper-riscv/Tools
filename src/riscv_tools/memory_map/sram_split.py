@@ -112,7 +112,10 @@ def _shared(found: dict[str, SramUse]) -> list[str]:
     if len(found) < len(_REGION):
         return []
     if not all(use.given for use in found.values()):
-        return ["FLASH and RAM share the sram chip, so each needs an offset"]
+        return [
+            "the instruction memory and the data memory share the sram "
+            "chip, so each needs an offset"
+        ]
     first, second = sorted(found.values(), key=lambda use: use.offset)
     if first.end > second.offset:
         return [

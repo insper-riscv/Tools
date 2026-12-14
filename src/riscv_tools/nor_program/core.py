@@ -184,7 +184,7 @@ def load_bank_image(words: list[int], rom_base: int) -> bytes:
     """
     first = rom_base // _WORD
     if len(words) <= first + _HEADER_PAYLOAD_WORD:
-        raise ValueError("the FLASH image has no header page")
+        raise ValueError("the bank image has no header page")
     size = words[first + _HEADER_PAYLOAD_WORD]
     used = _HEADER_BYTES + size
     data = b"".join(

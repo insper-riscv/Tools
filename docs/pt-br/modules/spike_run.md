@@ -21,9 +21,9 @@ O `crt0.S` do teste escreve `1` no HTIF `tohost` para um pass e `3` para um fail
 | `emulator.entry_symbol` | Símbolo em que a execução começa (padrão `_start`). |
 | `emulator.timeout_s` | Segundos de espera de um teste sem o cabeçalho `RV32_TIMEOUT_S` (padrão `60`). O cabeçalho do teste tem precedência. |
 | `toolchain.nm`, `toolchain.objcopy` | Resolvem os símbolos de entrada e de `tohost` e acrescentam `fromhost` a uma cópia temporária do ELF quando o link script não o define. |
-| `memory.*` | As regiões de ROM e RAM entregues ao `-m` do Spike, as mesmas que o [golden_generator](golden_generator.md) usa. |
+| `memory.*` | As regiões de instruções e de dados entregues ao `-m` do Spike, as mesmas que o [golden_generator](golden_generator.md) usa. |
 
-Um projeto com memória de boot separada (`paths.golden_linker_script` e `paths.boot_memory`) roda pelo mesmo ELF autocontido que o gerador de goldens compila, já que a imagem só de FLASH não tem ponto de entrada de onde o Spike consiga partir.
+Um projeto com memória de boot separada (`paths.golden_linker_script` e `paths.boot_memory`) roda pelo mesmo ELF autocontido que o gerador de goldens compila, já que a imagem só da memória de instruções não tem ponto de entrada de onde o Spike consiga partir.
 
 ## 3. Pré-requisitos
 

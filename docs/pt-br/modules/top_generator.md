@@ -18,31 +18,31 @@ O topo gerado não tem lógica além do reset. Ele liga, nesta ordem, as portas 
 | Pinos de expansão | O banco `gpio` liga vetores e portas de um bit; um pino só de entrada chega por um sinal local, e o generic `pin_dirs` o fixa como entrada |
 | Sinais locais dos periféricos externos | Levam o nome do periférico; quando um deles repetiria o nome de uma porta, sem distinguir maiúsculas, o prefixo ganha `_local` |
 | I2C do `hdmi` | O SCL só é dirigido, pois o transmissor não tem a entrada de leitura dele |
-| Backend `emulado` da FLASH | `flash_chip` (latências de `latency` do segmento `instructions`), `flash` de duas portas, `flash_loader` e `flash_jtag_shell`; o carregador segura o SoC em reset enquanto escreve |
-| Atualização de programa | Com o periférico `FLASH_CTRL`, o SoC leva o controlador (`has_flash_ctrl`) e o backend da FLASH acrescenta o `flash_cmd_port` na porta B do armazenamento, que o carregador toma com o núcleo parado, e devolve a região regravada ao SoC para derrubar as linhas das caches |
-| Cortes de caminho crítico | O topo liga `registered_irqs`, `fast_icache_select` (com o relógio de busca definido e cache de instruções), `early_fetch_addr` (quando o relógio de busca tem a frequência e a fase de `core`) e a página do topo da RAM fora da cache de dados (`RAM_LAST_PAGE`, só com a cache de dados), os mesmos cortes do topo escrito à mão; sem cache de instruções o `early_fetch_addr` vale para a BOOT_MEMORY |
-| Backend `emulado` da RAM | `onchip_ram_port` sobre o bloco `ram`, com a latência pedida; com `fetch`, um `ram_port_arbiter` junta as portas de dados e de instruções |
+| Backend `emulado` da memória de instruções | `flash_chip` (latências de `latency` do segmento `instructions`), `flash` de duas portas, `flash_loader` e `flash_jtag_shell`; o carregador segura o SoC em reset enquanto escreve |
+| Atualização de programa | Com o periférico `FLASH_CTRL`, o SoC leva o controlador (`has_flash_ctrl`) e o backend da memória de instruções acrescenta o `flash_cmd_port` na porta B do armazenamento, que o carregador toma com o núcleo parado, e devolve a região regravada ao SoC para derrubar as linhas das caches |
+| Cortes de caminho crítico | O topo liga `registered_irqs`, `fast_icache_select` (com o relógio de busca definido e cache de instruções), `early_fetch_addr` (quando o relógio de busca tem a frequência e a fase de `core`) e a página do topo da memória de dados fora da cache de dados (`RAM_LAST_PAGE`, só com a cache de dados), os mesmos cortes do topo escrito à mão; sem cache de instruções o `early_fetch_addr` vale para a BOOT_MEMORY |
+| Backend `emulado` da memória de dados | `onchip_ram_port` sobre o bloco `ram`, com a latência pedida; com `fetch`, um `ram_port_arbiter` junta as portas de dados e de instruções |
 | Instruções dentro do núcleo | Com o segmento `instructions` lido direto (`on_bus: false`), o `flash` de duas portas ligado às portas diretas do SoC, iniciado pelo bitstream, e o `flash_loader` com o `flash_jtag_shell`, que toma a porta de dado com o núcleo parado |
-| Dados dentro do núcleo | Com o segmento `data` lido direto (`on_bus: false`), o bloco `ram` ligado à porta de RAM do SoC, no relógio do núcleo |
-| Backend `dispositivo/sdram` | Um controlador só para as duas regiões (seção 2.1): `sdram_arbiter`, `sdram_dbg_master`, `sdram_jtag_shell`, `sdram_ctrl` e um `tristate_buffer_1bit` por bit do dado em um `generate`; a ponte de dados existe quando a RAM está na SDRAM e a ponte de instruções quando a FLASH está, ou quando a RAM tem `fetch`; a largura de 16 ou 32 bits e os bits de linha, coluna e banco vêm do chip e de `memories.sdram.chips` |
-| Backend `dispositivo/nor` | `nor_flash_ctrl` de 8 bits com leitura em página e os comandos da atualização de programa, que ficam em zero sem o `FLASH_CTRL`, e o anel de pinos da FLASH |
+| Dados dentro do núcleo | Com o segmento `data` lido direto (`on_bus: false`), o bloco `ram` ligado à porta da memória de dados do SoC, no relógio do núcleo |
+| Backend `dispositivo/sdram` | Um controlador só para as duas regiões (seção 2.1): `sdram_arbiter`, `sdram_dbg_master`, `sdram_jtag_shell`, `sdram_ctrl` e um `tristate_buffer_1bit` por bit do dado em um `generate`; a ponte de dados existe quando a memória de dados está na SDRAM e a ponte de instruções quando a de instruções está, ou quando a de dados tem `fetch`; a largura de 16 ou 32 bits e os bits de linha, coluna e banco vêm do chip e de `memories.sdram.chips` |
+| Backend `dispositivo/nor` | `nor_flash_ctrl` de 8 bits com leitura em página e os comandos da atualização de programa, que ficam em zero sem o `FLASH_CTRL`, e o anel de pinos da FLASH NOR |
 | Backend `dispositivo/sram` | O subsistema da seção 2.4 |
 
 ### 2.1. A SDRAM compartilhada
 
-Com a FLASH e a RAM na SDRAM a memória é um chip só, e o topo instancia um `sdram_ctrl`, um `sdram_arbiter` e um conjunto de pinos `DRAM_*`. Os pedidos chegam por três mestres do árbitro.
+Com as memórias de instruções e de dados na SDRAM a memória é um chip só, e o topo instancia um `sdram_ctrl`, um `sdram_arbiter` e um conjunto de pinos `DRAM_*`. Os pedidos chegam por três mestres do árbitro.
 
 | Mestre | Origem | Existe quando |
 | :--- | :--- | :--- |
-| A | Porta de dados do SoC, pela ponte de dados | A RAM é `sdram` |
-| I | Face da FLASH e, com `fetch`, a face de busca da RAM, pela ponte de instruções | A FLASH é `sdram`, ou a RAM é `sdram` com `fetch` |
+| A | Porta de dados do SoC, pela ponte de dados | A memória de dados é `sdram` |
+| I | Face da memória de instruções e, com `fetch`, a face de busca da memória de dados, pela ponte de instruções | A memória de instruções é `sdram`, ou a de dados é `sdram` com `fetch` |
 | B | Depuração pela JTAG | Sempre |
 
-Com a FLASH e o `fetch` ligados, um `flash_arbiter` junta as duas origens antes da ponte de instruções, um pedido por vez e em rodízio. Sem o mestre I o topo o deixa sem pedidos. O endereço de cada origem passa pelo `offset` da região (seção 7.4 de [memory_map](memory_map.md)) antes de entrar na ponte, por uma constante nos bits altos ou por um somador de constante, e uma região sem `offset` mantém o endereço do SoC. As asserções de elaboração conferem que a região cabe no chip.
+Com as instruções na SDRAM e o `fetch` ligados, um `flash_arbiter` junta as duas origens antes da ponte de instruções, um pedido por vez e em rodízio. Sem o mestre I o topo o deixa sem pedidos. O endereço de cada origem passa pelo `offset` da região (seção 7.4 de [memory_map](memory_map.md)) antes de entrar na ponte, por uma constante nos bits altos ou por um somador de constante, e uma região sem `offset` mantém o endereço do SoC. As asserções de elaboração conferem que a região cabe no chip.
 
-Com a FLASH na SDRAM o topo também liga a saída `o_core_hold` do `sdram_dbg_master`, leva o nível ao relógio do núcleo por dois flip-flops e o soma ao reset do SoC, para a JTAG escrever a FLASH com o núcleo preso. O reset do controlador depende só do travamento do PLL, e o botão de reset da placa reinicia apenas o núcleo, então o conteúdo da SDRAM sobrevive a ele. Essa plataforma não tem `FLASH_CTRL` nem a linha do PLIC dele, e o topo não instancia `flash_cmd_port`, `flash_loader` nem o armazenamento da FLASH emulada.
+Com a memória de instruções na SDRAM o topo também liga a saída `o_core_hold` do `sdram_dbg_master`, leva o nível ao relógio do núcleo por dois flip-flops e o soma ao reset do SoC, para a JTAG escrever nela com o núcleo preso. O reset do controlador depende só do travamento do PLL, e o botão de reset da placa reinicia apenas o núcleo, então o conteúdo da SDRAM sobrevive a ele. Essa plataforma não tem `FLASH_CTRL` nem a linha do PLIC dele, e o topo não instancia `flash_cmd_port`, `flash_loader` nem o armazenamento da memória de instruções emulada.
 
-A memória de instruções é uma escolha da plataforma entre cinco opções que coexistem com a RAM de dados em qualquer uma das combinações.
+A memória de instruções é uma escolha da plataforma entre cinco opções que coexistem com a memória de dados em qualquer uma das combinações.
 
 | Opção | `instructions.type` | `on_bus` | Backend |
 | :--- | :--- | :--- | :--- |
@@ -54,28 +54,28 @@ A memória de instruções é uma escolha da plataforma entre cinco opções que
 
 ### 2.2. Várias memórias de instrução
 
-Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de FLASH do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória do barramento, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM com a cache de instruções. Com buracos entre as memórias, fora da ordem dos endereços, ou com a primeira do barramento depois do fim da janela direta, o topo também passa o começo de cada uma em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), porque as caches copiam a linha nos quatro ciclos seguintes ao avanço e um zero imediato chegaria no meio da cópia. Cada memória do barramento fica numa face própria do decodificador, com o backend abaixo.
+Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de instruções do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória do barramento, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM com a cache de instruções. Com buracos entre as memórias, fora da ordem dos endereços, ou com a primeira do barramento depois do fim da janela direta, o topo também passa o começo de cada uma em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), porque as caches copiam a linha nos quatro ciclos seguintes ao avanço e um zero imediato chegaria no meio da cópia. Cada memória do barramento fica numa face própria do decodificador, com o backend abaixo.
 
 | Memória | Backend | Endereço que recebe |
 | :--- | :--- | :--- |
-| Emulada em primeiro | O da FLASH emulada única, com o armazenamento do tamanho dela | O do mapa |
+| Emulada em primeiro | O da memória de instruções emulada única, com o armazenamento do tamanho dela | O do mapa |
 | Emulada depois | `flash_chip` sobre um `block_ram` só de leitura, iniciado por `init_flash<posição>.mif` | O deslocamento dentro dela |
 | `flash` (NOR) | `nor_flash_ctrl` | O deslocamento dentro dela; sem `FLASH_CTRL`, ou depois da primeira do barramento, a face de comandos fica em zero |
-| `sdram` | O da SDRAM, que também atende a RAM quando as duas dividem o chip | O do mapa ou o do `offset` |
+| `sdram` | O da SDRAM, que também atende a memória de dados quando as duas dividem o chip | O do mapa ou o do `offset` |
 
-O reset do SoC soma o pedido do carregador da FLASH emulada e o da depuração da SDRAM. Um chip que a placa não tem como ligar é um erro, porque a faixa dele ficaria sem resposta. O SoC e o núcleo não mudam.
+O reset do SoC soma o pedido do carregador da memória de instruções emulada e o da depuração da SDRAM. Um chip que a placa não tem como ligar é um erro, porque a faixa dele ficaria sem resposta. O SoC e o núcleo não mudam.
 
 ### 2.3. Várias memórias de dados
 
-Com várias memórias em `data` (seção 7.8 de [memory_map](memory_map.md)), a porta de dados de RAM do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip de RAM só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa. Com buracos entre as memórias, ou fora da ordem dos endereços, o topo também passa o começo de cada faixa em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), como no lado de instruções; o buraco lê zero e descarta a escrita. Sem buracos e em ordem, os dois decodificadores mantêm os generics que sempre tiveram.
+Com várias memórias em `data` (seção 7.8 de [memory_map](memory_map.md)), a porta da memória de dados do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip da memória de dados só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa. Com buracos entre as memórias, ou fora da ordem dos endereços, o topo também passa o começo de cada faixa em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), como no lado de instruções; o buraco lê zero e descarta a escrita. Sem buracos e em ordem, os dois decodificadores mantêm os generics que sempre tiveram.
 
 | Memória | Ligação aos decodificadores |
 | :--- | :--- |
-| `sdram` | Uma ponte para os dados e outra para as instruções, no árbitro da SDRAM, que também atende a FLASH quando as duas dividem o chip |
+| `sdram` | Uma ponte para os dados e outra para as instruções, no árbitro da SDRAM, que também atende a memória de instruções quando as duas dividem o chip |
 | `sram` | O subsistema da seção 2.4 |
 | Emulada e `onchip` | `ram_port_arbiter`, `onchip_ram_port` e um `block_ram` próprio; a `onchip` não tem espera |
 
-Sem `fetch`, a porta de instruções de RAM fica sem resposta e o árbitro de cada chip de uma porta atende só os dados. O SoC e o núcleo não mudam.
+Sem `fetch`, a porta de instruções da memória de dados fica sem resposta e o árbitro de cada chip de uma porta atende só os dados. O SoC e o núcleo não mudam.
 
 ### 2.4. A SRAM com o carregador
 
@@ -83,7 +83,7 @@ Toda SRAM, guarde instruções, dados ou os dois, tem um subsistema próprio no 
 
 | Estágio | O que faz |
 | :--- | :--- |
-| `flash_arbiter` | Junta a busca da FLASH e a busca na RAM, quando as duas usam o chip |
+| `flash_arbiter` | Junta a busca na memória de instruções e a busca na memória de dados, quando as duas usam o chip |
 | `ram_port_arbiter` | Junta os dados e a leitura de instruções |
 | `ram_dbg_port` | Põe o hospedeiro na frente do chip |
 | `sram_ctrl` | Comanda os pinos |
@@ -96,7 +96,7 @@ Com a primeira memória dentro do núcleo (seção 7.7 de [memory_map](memory_ma
 
 Sem a cache de instruções, a ponte de instruções da SDRAM leva `early_rdata`, que mostra a palavra lida já no ciclo do `ready`, onde a busca sem cache a toma.
 
-A busca sem cache toma o dado no ciclo do `ready`. A SRAM, a RAM emulada e o decodificador de faixas só trocam o dado na borda do avanço, então, com `fetch` e a RAM em várias memórias, na SRAM ou emulada, um registro entre o SoC e a porta de instruções de RAM avança a memória e entrega o dado no ciclo seguinte. A face de instruções na SRAM faz o mesmo.
+A busca sem cache toma o dado no ciclo do `ready`. A SRAM, a memória de dados emulada e o decodificador de faixas só trocam o dado na borda do avanço, então, com `fetch` e os dados em várias memórias, na SRAM ou emulada, um registro entre o SoC e a porta de instruções da memória de dados avança a memória e entrega o dado no ciclo seguinte. A face de instruções na SRAM faz o mesmo.
 
 ### 2.6. As memórias em lógica
 
@@ -110,11 +110,11 @@ Com `storage: lut` o armazenamento passa a ser a memória em lógica do Memory, 
 | BOOT_MEMORY | ROM em tabelas de consulta | Todas | Bitstream |
 | Dados (`emulated` ou `onchip`) | Uma porta com habilita de byte, em MLAB ou em registradores | Todas | Nasce zerada |
 
-Sem MLAB os registradores não recebem o conteúdo de um arquivo, então a primeira memória são duas ROMs e o carregador da JTAG não a regrava. O programa muda gerando o bitstream de novo, e a V29 avisa. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.ram_storage` e o [ram_target](ram_target.md) recusa o acesso. Em todos os casos a capacidade é pequena, e o limite físico é o do `fit` (V11 e V12).
+Sem MLAB os registradores não recebem o conteúdo de um arquivo, então a primeira memória são duas ROMs e o carregador da JTAG não a regrava. O programa muda gerando o bitstream de novo, e a V29 avisa. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.data_storage` e o [ram_target](ram_target.md) recusa o acesso. Em todos os casos a capacidade é pequena, e o limite físico é o do `fit` (V11 e V12).
 
 ### 2.7. O topo ASIC
 
-Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
+Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a memória de instruções, a memória de dados e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
 
 Cada generic sai com o nome que a entidade do projeto declara, o atual ou o novo ([names](names.md)).
 
@@ -167,10 +167,10 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | :--- | :--- |
 | `tests/test_board_generate.py` | Conteúdo do topo da DE0-CV, latências, anel de pinos, polaridade e sintaxe aceita pelo GHDL |
 | `tests/test_top_generics_and_clocks.py` | A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
-| `tests/test_sdram_split_top.py` | Um controlador para a FLASH e a RAM nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
+| `tests/test_sdram_split_top.py` | Um controlador para as memórias de instruções e de dados nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
 | `tests/test_board_video_generate.py` | Os generics de vídeo chegam ao `TopSpec` sem alterar o topo |
 | `tests/test_top_without_cache.py` | Sem cada cache os generics dela saem do topo, o relógio de busca alinhado vale sem a cache e a NOR sem `FLASH_CTRL` tem os comandos em zero |
-| `tests/test_flash_storage.py` | O armazenamento da FLASH acompanha o tamanho dela, e o topo desconta a origem dos endereços só quando ela existe |
+| `tests/test_flash_storage.py` | O armazenamento da memória de instruções acompanha o tamanho dela, e o topo desconta a origem dos endereços só quando ela existe |
 | `tests/test_video_clocks.py` | O relógio de pixel e o relógio invertido no pino do DAC |
 | `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
 | `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |

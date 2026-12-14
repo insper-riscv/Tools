@@ -213,7 +213,7 @@ def suite_elfs(
     ]
     missing = ram_tests - {e.stem for e in ram_elfs}
     if missing:
-        raise FileNotFoundError(f"no RAM variant ELF for {sorted(missing)}")
+        raise FileNotFoundError(f"no data variant ELF for {sorted(missing)}")
     kept = [e for e in elfs if e.stem not in ram_tests]
     return sorted(kept + ram_elfs, key=lambda e: e.name)
 

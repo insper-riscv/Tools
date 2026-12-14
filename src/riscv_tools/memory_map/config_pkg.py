@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import names
+from riscv_tools import memory_names, names
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.chip_split import ChipWindow
@@ -52,7 +52,11 @@ from riscv_tools.memory_map.profile import (
     with_implied,
 )
 from riscv_tools.memory_map.symbol_table import symbol_table
-from riscv_tools.rtl_names import alias_lines, declares_new_names
+from riscv_tools.rtl_names import (
+    alias_lines,
+    declares_new_names,
+    memory_state,
+)
 
 PACKAGE = "config_pkg"
 # O que a `check_isa` exige de cada constante que uma variante escreve.
@@ -682,12 +686,14 @@ def render_variant(
         If the platform or the variant is inconsistent.
     """
     config = build_config(platform, platform_file, overrides)
-    return render_config_pkg(
+    text = render_config_pkg(
         config,
         source_name(platform_file, root),
         overrides,
         aliases=declares_new_names(platform_file.parent, root),
     )
+    state = memory_state(platform_file.parent, root)
+    return memory_names.spelled_as(text, state, ".vhd")
 
 
 def _sizes(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:

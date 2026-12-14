@@ -1,6 +1,6 @@
 # `asic`
 
-Entrega e confere o alvo ASIC: uma netlist sintetizada no Yosys, sem biblioteca de processo, em que a BOOT_MEMORY e a FLASH são ROMs de máscara, a RAM é SRAM e os pinos bidirecionais são células de E/S, todas como caixas-pretas.
+Entrega e confere o alvo ASIC: uma netlist sintetizada no Yosys, sem biblioteca de processo, em que a BOOT_MEMORY e a memória de instruções são ROMs de máscara, a memória de dados é SRAM e os pinos bidirecionais são células de E/S, todas como caixas-pretas.
 
 ## 1. Comandos
 

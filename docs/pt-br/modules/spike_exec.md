@@ -6,7 +6,7 @@ Prepara e dispara execuções do Spike. É a etapa compartilhada por trás do [`
 
 | Etapa | Comportamento |
 | :--- | :--- |
-| Preflight | Procura `emulator.spike_bin` no `PATH` (ou como caminho) e o sonda uma vez por processo. Um Spike que coloca o módulo de debug no endereço 0 aborta com `devices at [0, 1000) and [0, 10000) overlap` sempre que a ROM do alvo começa no endereço 0, então é rejeitado com uma indicação do `SPIKE_SETUP.md` do Infra. |
+| Preflight | Procura `emulator.spike_bin` no `PATH` (ou como caminho) e o sonda uma vez por processo. Um Spike que coloca o módulo de debug no endereço 0 aborta com `devices at [0, 1000) and [0, 10000) overlap` sempre que a memória de instruções do alvo começa no endereço 0, então é rejeitado com uma indicação do `SPIKE_SETUP.md` do Infra. |
 | Preparação do ELF | Copia o ELF para um diretório temporário e, com `objcopy --add-symbol`, define o que o Spike precisa: `fromhost` logo depois de `tohost` quando o link script não o define (sem os dois, o Spike avisa e nunca termina ao concluir), um alias `tohost` quando `emulator.tohost_symbol` usa outro nome, e quaisquer símbolos extras que quem chama pedir (como `begin_signature`). O ELF original nunca é modificado. |
 | Linha de comando | `--isa`, um `-m` por região de memória real, `--disable-dtb` e `--pc`. A memória padrão do próprio Spike fica em `0x80000000` e o vetor de reset dele passa por uma memória de boot em `0x1000`, e os dois colidem com um alvo cuja memória começa perto do endereço 0. |
 
@@ -28,7 +28,7 @@ Prepara e dispara execuções do Spike. É a etapa compartilhada por trás do [`
 | Teste | O que verifica |
 | :--- | :--- |
 | `tests/test_spike_exec.py::test_require_spike_missing_binary_points_at_setup_doc` | Um Spike ausente levanta um erro que aponta o `SPIKE_SETUP.md`. |
-| `tests/test_spike_exec.py::test_require_spike_rejects_debug_module_at_address_zero` | Um Spike cujo módulo de debug se sobrepõe a uma ROM no endereço 0 é rejeitado. |
+| `tests/test_spike_exec.py::test_require_spike_rejects_debug_module_at_address_zero` | Um Spike cujo módulo de debug se sobrepõe à memória de instruções no endereço 0 é rejeitado. |
 | `tests/test_spike_exec.py::test_require_spike_accepts_a_binary_without_the_overlap` | Um Spike sem a sobreposição é aceito. |
 | `tests/test_spike_exec.py::test_spike_command_lists_every_region_and_the_entry_point` | A linha de comando carrega todas as regiões de memória, o ponto de entrada e os argumentos extras. |
 | `tests/test_spike_exec.py::test_prepared_elf_adds_fromhost_and_extra_symbols` | `fromhost` e os símbolos pedidos são acrescentados a uma cópia temporária, e o original não é alterado. |

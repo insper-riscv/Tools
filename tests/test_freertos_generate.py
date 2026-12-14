@@ -169,7 +169,7 @@ def test_a_size_must_be_positive(tmp_path: Path, key: str) -> None:
 
 def test_the_stack_cannot_be_the_whole_ram(tmp_path: Path) -> None:
     """A stack as large as the RAM leaves nothing for the data."""
-    with pytest.raises(ValueError, match="whole RAM"):
+    with pytest.raises(ValueError, match="whole data memory"):
         _render(tmp_path, stack_size="512K")
 
 

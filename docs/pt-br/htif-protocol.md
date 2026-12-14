@@ -60,7 +60,7 @@ Quando o hospedeiro tem uma resposta, ele a escreve no `fromhost`, mas só depoi
 Dois pontos diferem do Spike.
 
 1. **Leitura por JTAG.** Na placa não existe um `fesvr` para decodificar o comando. O hospedeiro lê só a palavra baixa do `tohost` e considera o teste terminado quando o bit 0 vale `1`. Um `1` é aprovado, e `(código << 1) | 1` é falha com o `código` mostrado pelo `run` (`FAIL (code N)`).
-2. **`fromhost` como reinício.** Depois de carregar a ROM do próximo teste, o hospedeiro escreve um valor diferente de zero no `fromhost`. O código de boot do projeto fica esperando esse valor e então volta ao ponto de entrada, o que permite rodar vários testes no mesmo bitstream sem reprogramar a placa.
+2. **`fromhost` como reinício.** Depois de carregar a memória de instruções do próximo teste, o hospedeiro escreve um valor diferente de zero no `fromhost`. O código de boot do projeto fica esperando esse valor e então volta ao ponto de entrada, o que permite rodar vários testes no mesmo bitstream sem reprogramar a placa.
 
 Antes de cada teste o hospedeiro zera as duas palavras do `tohost`, porque o resultado do teste anterior ainda está lá. Sem isso, o hospedeiro leria um valor antigo e declararia o teste novo aprovado antes de ele rodar.
 

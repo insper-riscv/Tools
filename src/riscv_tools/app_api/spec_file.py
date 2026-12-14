@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from riscv_tools.app_api.envelope import SCHEMA_VERSION, ApiError
+from riscv_tools.names import with_current_keys
 from riscv_tools.new_project import (
     ProjectSpec,
     check_title,
@@ -137,6 +138,7 @@ def read_spec(text: str) -> SpecFile:
         If the document does not follow the contract.
     """
     fields = read_request(text)
+    fields = with_current_keys(fields, {"rom": "instr", "ram": "data"}, "spec")
     _check_keys(fields)
     try:
         title = check_title(str(fields["name"]))

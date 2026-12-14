@@ -1,6 +1,6 @@
 # `flash_image`
 
-Packs a program into the image of a FLASH bank, checks an image and sends it, over the JTAG UART, to the program that updates the FLASH. The module knows only the image format; the update routine of the system erases and writes the FLASH, and the map of the banks comes from the `platform.yaml` (see [`memory_map`](memory_map.md)).
+Packs a program into the image of a bank of the instruction memory, checks an image and sends it, over the JTAG UART, to the program that updates the instruction memory. The module knows only the image format; the update routine of the system erases and writes the instruction memory, and the map of the banks comes from the `platform.yaml` (see [`memory_map`](memory_map.md)).
 
 ## 1. Image format
 
@@ -34,7 +34,7 @@ riscv-tools --config <config.yaml> flash-image send image.bin
 riscv-tools --config <config.yaml> flash-image send image.bin --via debug --bank A --platform src/platform.yaml
 ```
 
-`pack` with `--platform` and `--bank` checks that the image fits the bank. `send --via debug` writes the image into the bank `--bank` of the FLASH that sits in the SDRAM, through the debug port and with the core held ([`flash_load`](flash_load.md)), instead of handing it to the UART of the program that updates the FLASH. `send` requires `--config` and checks the image before sending it; what the program prints during the transfer goes to standard output. `pack` and `verify` do not need `--config`.
+`pack` with `--platform` and `--bank` checks that the image fits the bank. `send --via debug` writes the image into the bank `--bank` of the instruction memory that sits in the SDRAM, through the debug port and with the core held ([`flash_load`](flash_load.md)), instead of handing it to the UART of the program that updates the instruction memory. `send` requires `--config` and checks the image before sending it; what the program prints during the transfer goes to standard output. `pack` and `verify` do not need `--config`.
 
 ## 4. Prerequisites
 

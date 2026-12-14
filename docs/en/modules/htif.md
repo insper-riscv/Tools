@@ -8,21 +8,21 @@ The low word of `tohost` is `0` while the test runs. A test that passed writes `
 
 ## 2. Word offsets: relative vs. absolute
 
-A byte address can be converted to a word offset two different, non-interchangeable ways whenever `ram_base != 0`:
+A byte address can be converted to a word offset two different, non-interchangeable ways whenever `data_base != 0`:
 
 | Mode | Formula | Used by |
 | :--- | :--- | :--- |
-| Relative (default) | `(addr - ram_base) // 4` | [`mem_edit`](mem_edit.md)'s JTAG primitives, since the In-System Memory Content Editor addresses RAM through its own 0-based internal word index, not the CPU's byte address. |
+| Relative (default) | `(addr - data_base) // 4` | [`mem_edit`](mem_edit.md)'s JTAG primitives, since the In-System Memory Content Editor addresses the data memory through its own 0-based internal word index, not the CPU's byte address. |
 | Absolute | `addr // 4` | Anything reasoning about the CPU's own byte-addressed view of memory. |
 
 ## 3. Configuration
 
 | Key | Meaning |
 | :--- | :--- |
-| `quartus.ram_mem_name` | Name (the IP's `INSTANCE_NAME`, e.g. `RAM`) of the RAM instance; it wins over `quartus.ram_mem_instance`. |
-| `quartus.ram_mem_instance` | Instance index for the RAM debug tap (default `1`). |
+| `quartus.data_mem_name` | Name (the IP's `INSTANCE_NAME`, e.g. `DATA`) of the data memory instance; it wins over `quartus.data_mem_instance`. |
+| `quartus.data_mem_instance` | Instance index for the data memory debug tap (default `1`). |
 | `quartus.poll_interval_seconds` | How often to re-read `tohost` while waiting for a result (default `0.5`). |
-| `memory.ram_base` | RAM's base byte address. No default; project-specific. |
+| `memory.data_base` | Base byte address of the data memory. No default; project-specific. |
 | `memory.tohost_addr` | Byte address of `tohost` (8 bytes). No default; project-specific. |
 | `memory.fromhost_addr` | Byte address of `fromhost` (8 bytes). No default; project-specific. |
 
@@ -32,7 +32,7 @@ A byte address can be converted to a word offset two different, non-interchangea
 
 ## 5. Tests
 
-The `tests/test_header.py` covers the header the module generates, in five tests: the addresses (`fromhost` sits 8 bytes above `tohost`), the encoding of a failure as `(code << 1) | 1` and the model macros, the standard `noreturn` attribute, the writing of the file and the compilation of the header. The `tests/test_sdram_debug.py` checks the read of `tohost`, the pulse of `fromhost` and the clearing of `tohost` when the RAM is the SDRAM, and the `tests/test_flash_loader.py` uses the module through a simulator. The read and the restart through the board run only in the real-hardware suite: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the suite of a consuming project (`riscv-tools run`).
+The `tests/test_header.py` covers the header the module generates, in five tests: the addresses (`fromhost` sits 8 bytes above `tohost`), the encoding of a failure as `(code << 1) | 1` and the model macros, the standard `noreturn` attribute, the writing of the file and the compilation of the header. The `tests/test_sdram_debug.py` checks the read of `tohost`, the pulse of `fromhost` and the clearing of `tohost` when the data memory is the SDRAM, and the `tests/test_flash_loader.py` uses the module through a simulator. The read and the restart through the board run only in the real-hardware suite: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the suite of a consuming project (`riscv-tools run`).
 
 ## 6. Usage
 

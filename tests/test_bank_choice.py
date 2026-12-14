@@ -117,7 +117,7 @@ def test_turning_the_banks_on_again_restores_the_project(
     _apply(root, file, OFF)
     _apply(root, file, ON)
     check_equal((*_files(root, file), _boot_source(root, file)), before)
-    check_in("region: FLASH", (root / file).read_text())
+    check_in("region: INSTR", (root / file).read_text())
 
 
 def test_deleting_the_whole_section_also_turns_off(tmp_path: Path) -> None:
@@ -129,7 +129,7 @@ def test_deleting_the_whole_section_also_turns_off(tmp_path: Path) -> None:
     check_not_in("flash_image", config)
     _apply(root, file, ON)
     data, config = _files(root, file)
-    check_equal(data["flash"]["region"], "FLASH")
+    check_equal(data["flash"]["region"], "INSTR")
     check_equal(config["flash_image"], {"bank": "A", "version": 1})
 
 

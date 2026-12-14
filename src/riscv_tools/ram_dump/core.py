@@ -48,7 +48,7 @@ def dump_ram(
     if not isinstance(ram_mem_instance, int):
         if words is None:
             raise ValueError(
-                "the RAM is the SDRAM: it is too big to dump whole, "
+                "the data memory is the SDRAM: it is too big to dump whole, "
                 "give the words to save"
             )
         ram_target.sparse_mif_words(link, ram_mem_instance, words, out_mif)

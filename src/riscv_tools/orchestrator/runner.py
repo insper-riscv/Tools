@@ -120,5 +120,8 @@ def _check_ram(ctx: RunContext, entry: dict[str, Any]) -> bool:
         return mem_validator.compare(dump_path, golden)
     except subprocess.CalledProcessError as exc:
         raise_if_hardware_failure(exc)
-        print(f"{name}: RAM dump failed ({exc}); can't verify memory content")
+        print(
+            f"{name}: data memory "
+            f"dump failed ({exc}); can't verify memory content"
+        )
         return False

@@ -451,7 +451,12 @@ def _soc_instance(spec: TopSpec, ext: ExternalTop) -> list[str]:
     generics = ",\n".join(
         f"\t\t\t{g}" for g in spec.rtl.associations(SOC_ENTITY, written)
     )
-    ports = ",\n".join(f"\t\t\t{m}" for m in [*_soc_ports(spec), *ext.ports])
+    ports = ",\n".join(
+        f"\t\t\t{m}"
+        for m in spec.rtl.port_maps(
+            SOC_ENTITY, [*_soc_ports(spec), *ext.ports]
+        )
+    )
     return [
         f"\tsoc_inst : entity work.{SOC_ENTITY}",
         f"\t\tgeneric map (\n{generics}\n\t\t)",
@@ -963,4 +968,4 @@ def render_top(spec: TopSpec) -> RenderedTop:
         "",
     ]
     text = "\n".join([*header, *_entity(spec), *arch])
-    return RenderedTop(text, [*notes, *ext.notes])
+    return RenderedTop(spec.rtl.spelled(text), [*notes, *ext.notes])

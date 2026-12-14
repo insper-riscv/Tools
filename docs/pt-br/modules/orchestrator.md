@@ -6,7 +6,7 @@ Compõe todos os outros módulos de hardware real numa rodada completa de testes
 
 Antes do primeiro teste o `run` compila o projeto com a imagem dele e programa a placa.
 
-Para cada teste de um manifest: recarrega a imagem de ROM dele por JTAG (veja [`rom_writer`](rom_writer.md)), escreve o `fromhost` para reiniciar (veja [`htif`](htif.md)), espera o `tohost` e, nos testes do tipo `memory`, faz o dump da RAM e a valida (veja [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
+Para cada teste de um manifest: recarrega a imagem de instruções dele por JTAG (veja [`rom_writer`](rom_writer.md)), escreve o `fromhost` para reiniciar (veja [`htif`](htif.md)), espera o `tohost` e, nos testes do tipo `memory`, faz o dump da memória de dados e a valida (veja [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
 
 A CLI roda o manifest inteiro por padrão, menos os programas de `orchestrator.interactive`, que só rodam quando um `--only` é dado e os nomeia. `--only` seleciona testes pelo nome e
 `--exclude` omite testes pelo nome; as duas opções podem ser repetidas e aceitam
@@ -25,7 +25,7 @@ vazia de CI não transformar `--only` numa execução completa no hardware.
 
 Um teste cujo `tohost` nunca muda, ou cuja gravação o núcleo não atende (um núcleo preso não inicia o programador da NOR), passa pela recuperação. Três níveis de recuperação rodam em ordem, cada um só tentado se o anterior não resolveu:
 
-1. **Nova tentativa de recarga por JTAG**: tenta a mesma recarga de ROM mais uma vez, caso a tentativa anterior tenha sido um problema isolado.
+1. **Nova tentativa de recarga por JTAG**: tenta a mesma recarga das instruções mais uma vez, caso a tentativa anterior tenha sido um problema isolado.
 2. **Reprogramar a partir do `.sof` existente**: barato (~10s), seguro só se o fonte VHDL não mudou desde que esse `.sof` foi gerado (veja o `program_only` do [`quartus_program`](quartus_program.md)).
 3. **Recompilação completa + reprogramação**: o caminho lento, só tentado se o nível 2 falhou especificamente porque o `.sof` ainda não existe, e não porque a placa simplesmente estava inacessível. Uma recompilação completa gera o mesmo bitstream que o nível 2 já tentou, então repeti-la quando o problema é a própria placa gasta minutos sem recuperar nada.
 

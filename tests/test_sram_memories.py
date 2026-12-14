@@ -214,7 +214,7 @@ def test_the_host_reaches_each_memory_by_its_port(
             (4, "read", 0),
         ],
     )
-    with pytest.raises(ValueError, match="outside the RAM"):
+    with pytest.raises(ValueError, match="outside the data region"):
         ram_target.read_words(LINK, target, 3 * words, 1)
 
 

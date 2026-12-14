@@ -145,7 +145,8 @@ def _bank_problems(
             Mismatch(
                 "platform",
                 "",
-                f"{name} ({span(base, size)}) is not inside the FLASH",
+                f"{name} ({span(base, size)}) is not inside the instruction "
+                "memory",
             )
         )
     return found

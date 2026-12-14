@@ -6,7 +6,7 @@ O caminho lento, "base": um `quartus_sh --flow compile` completo seguido de `qua
 
 | Função | O que faz | Custo |
 | :--- | :--- | :--- |
-| `full_reconfigure` | Embute um `.mif` como o `init_file` da ROM, compila o projeto Quartus inteiro e depois programa a placa. | Minutos (síntese completa). |
+| `full_reconfigure` | Embute um `.mif` como o `init_file` da memória de instruções, compila o projeto Quartus inteiro e depois programa a placa. | Minutos (síntese completa). |
 | `program_only` | Reprograma a partir de um `.sof` já gerado, sem recompilar. | Segundos. Só é seguro se o fonte VHDL não mudou desde que esse `.sof` foi gerado. |
 
 Quando programa a placa, o `full_reconfigure` chama os passos de compilação e programação juntos numa única cadeia `bash -c`, nunca como duas chamadas Python separadas de subprocesso: invocar o `quartus_pgm` como subprocesso próprio logo depois do `quartus_sh` já se observou quebrar a chain JTAG (`Error 213019: Can't scan JTAG chain`), enquanto encadear os mesmos dois comandos dentro de um único processo de shell não quebra.
@@ -40,10 +40,10 @@ O `.mif` só é obrigatório quando a placa é programada. Com `--compile-only` 
 | `quartus.project_dir` | Caminho do diretório do projeto Quartus. Sem padrão; específico do projeto. |
 | `quartus.project_name` | Nome do projeto/revisão do Quartus passado ao `quartus_sh --flow compile`. Sem padrão. |
 | `quartus.sof_file` | Caminho (relativo a `project_dir`) do `.sof` compilado. Sem padrão. |
-| `quartus.rom_mif_target` | Caminho (relativo a `project_dir`) de onde a megafunção da ROM lê o `init_file` na compilação. Sem padrão. |
+| `quartus.instr_mif_target` | Caminho (relativo a `project_dir`) de onde a megafunção da memória de instruções lê o `init_file` na compilação. Sem padrão. |
 | `quartus.boot_memory_mif_target` | Caminho (relativo a `project_dir`) do `init_file` do BOOT_MEMORY; com `paths.boot_memory`, o `program` com `.mif` compila a memória de boot e a embute. Opcional. |
 | `quartus.generate` | Quando definida, o `program` escreve o projeto da plataforma com `board generate` antes de compilar. Opcional. |
-| `quartus.stale_cache_dirs` | Diretórios apagados antes de toda compilação (padrão `["db", "incremental_db", "output_files", "simulation"]`), já que o `init_file` de uma megafunção de ROM é um parâmetro string que o próprio cache de build incremental do Quartus não rastreia como fonte do projeto. |
+| `quartus.stale_cache_dirs` | Diretórios apagados antes de toda compilação (padrão `["db", "incremental_db", "output_files", "simulation"]`), já que o `init_file` de uma megafunção da memória de instruções é um parâmetro string que o próprio cache de build incremental do Quartus não rastreia como fonte do projeto. |
 
 ## 4. Pré-requisitos
 

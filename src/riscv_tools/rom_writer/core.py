@@ -51,7 +51,7 @@ def method_from_config(cfg: dict[str, Any]) -> str:
     method = cfg["quartus"].get("rom_write_method", MEM_EDIT)
     if method not in METHODS:
         raise ValueError(
-            f"quartus.rom_write_method is {method!r}, expected one of "
+            f"quartus.instr_write_method is {method!r}, expected one of "
             f"{', '.join(METHODS)}"
         )
     return str(method)
@@ -127,9 +127,9 @@ def write_rom(
     # válida na configuração, mas só o carregador JTAG sabe gravá-la.
     if not rom_mem_instances:
         raise ValueError(
-            "the In-System Memory Content Editor has no ROM instance to "
-            "write (quartus.rom_mem_instances is empty); set "
-            "quartus.rom_write_method to jtag_loader"
+            "the In-System Memory Content Editor has no instance of the "
+            "instruction memory to write (quartus.instr_mem_instances is "
+            "empty); set quartus.instr_write_method to jtag_loader"
         )
     mem_edit.write_full_multi(link, rom_mem_instances, mif_path)
     return False

@@ -11,6 +11,7 @@ and the listing is kept until the board is programmed again.
 from dataclasses import dataclass
 from typing import Any
 
+from riscv_tools import memory_names
 from riscv_tools.jtag import JtagLink, run_tcl
 
 # The editor keeps only the first characters of an INSTANCE_NAME: a
@@ -174,6 +175,9 @@ def find(found: list[MemInstance], wanted: str) -> list[MemInstance]:
         No instance carries the name; the message lists the instances.
     """
     chosen = [inst for inst in found if _matches(inst.name, wanted)]
+    other = memory_names.other_instance(wanted)
+    if not chosen and other is not None:
+        chosen = [inst for inst in found if _matches(inst.name, other)]
     if not chosen:
         raise MemNameError(
             f"no memory instance named {wanted!r}: {describe(found)}"
@@ -257,7 +261,8 @@ def ram_instance(link: JtagLink, cfg: dict[str, Any]) -> int:
         raise MemNameError(
             f"the name {name!r} fits {len(chosen)} instances, "
             f"{describe(chosen)}; the editor keeps only the first "
-            f"{NAME_LIMIT} characters of a name, so give the RAM a name "
+            f"{NAME_LIMIT} characters of a name, so give the data memory "
+            "a name "
             "that differs from the others in them"
         )
     return chosen[0].index

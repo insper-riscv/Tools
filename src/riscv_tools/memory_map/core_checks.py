@@ -120,7 +120,7 @@ def fetch_sources(platform: dict[str, Any]) -> list[str]:
     section = cast(dict[str, Any], platform.get("memory") or {})
     ram = section.get("ram")
     if isinstance(ram, dict) and cast(dict[str, Any], ram).get("fetch"):
-        found.append("a RAM that the instruction fetch reaches")
+        found.append("a data memory that the instruction fetch reaches")
     return found
 
 

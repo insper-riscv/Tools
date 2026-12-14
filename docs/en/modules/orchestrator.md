@@ -6,7 +6,7 @@ Composes every other real-hardware module into a full test-suite run. The real-h
 
 Before the first test, `run` compiles the project with its image and programs the board.
 
-For each test in a manifest: reload its ROM image over JTAG (see [`rom_writer`](rom_writer.md)), write `fromhost` to restart (see [`htif`](htif.md)), wait for `tohost`, and for `memory`-kind tests, dump and validate RAM (see [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
+For each test in a manifest: reload its instruction image over JTAG (see [`rom_writer`](rom_writer.md)), write `fromhost` to restart (see [`htif`](htif.md)), wait for `tohost`, and for `memory`-kind tests, dump and validate the data memory (see [`ram_dump`](ram_dump.md), [`mem_validator`](mem_validator.md)).
 
 The CLI runs the entire manifest by default, except the programs of `orchestrator.interactive`, which only run when an `--only` is given and names them. `--only` selects named tests and
 `--exclude` omits named tests; both options are repeatable and accept
@@ -25,7 +25,7 @@ cannot turn `--only` into a full hardware run.
 
 A test whose `tohost` never changes, or whose write the core does not serve (a stuck core does not start the NOR programmer), goes through recovery. Three recovery tiers run in order, each only attempted if the one before it didn't already succeed:
 
-1. **JTAG reload retry**: try the same ROM reload once more, in case the previous attempt was a one-off glitch.
+1. **JTAG reload retry**: try the same instruction reload once more, in case the previous attempt was a one-off glitch.
 2. **Reprogram from the existing `.sof`**: cheap (~10s), safe only if the VHDL source hasn't changed since that `.sof` was built (see [`quartus_program`](quartus_program.md)'s `program_only`).
 3. **Full recompile + reprogram**: the slow path, only attempted if tier 2 failed specifically because the `.sof` doesn't exist yet, not because the board was simply unreachable. A full recompile produces the same bitstream tier 2 already tried, so retrying it when the board itself is the problem wastes minutes without recovering anything.
 

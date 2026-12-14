@@ -36,6 +36,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, cast
 
+from riscv_tools import memory_names
 from riscv_tools.memory_map.core import (
     Mismatch,
     address_bits,
@@ -138,7 +139,7 @@ def _entry(key: str, value: str) -> dict[str, Any]:
     """
     if key not in _FIELDS:
         raise ValueError(
-            f"--memory: unknown key {key!r} (use rom, ram, icache, dcache)"
+            f"--memory: unknown key {key!r} (use instr, data, icache, dcache)"
         )
     if key in ("rom", "ram") and value in _LOCATIONS:
         return {"external": _LOCATIONS[value]}
@@ -147,7 +148,10 @@ def _entry(key: str, value: str) -> dict[str, Any]:
     if key in ("icache", "dcache") and value.isdecimal():
         return {"enabled": True, "size_bits": int(value)}
     want = "int or ext" if key in ("rom", "ram") else "on, off or a size"
-    raise ValueError(f"--memory: {key}={value!r} is not valid (use {want})")
+    raise ValueError(
+        f"--memory: {memory_names.shown(key)}={value!r} is not valid "
+        f"(use {want})"
+    )
 
 
 def parse_override(text: str) -> dict[str, dict[str, Any]]:
@@ -174,6 +178,7 @@ def parse_override(text: str) -> dict[str, dict[str, Any]]:
         key, sign, value = pair.strip().partition("=")
         if not sign:
             raise ValueError(f"--memory: {pair!r} is not key=value")
+        key = memory_names.side(key)
         if key in out:
             raise ValueError(f"--memory: {key!r} is given twice")
         out[key] = _entry(key, value.strip().lower())
@@ -285,7 +290,10 @@ def _flag(
         found.append(
             _problem(f"{written}.on_bus is required (true or false)")
             if field == "external"
-            else _problem(f"{written} is not declared (--memory {key}=...)")
+            else _problem(
+                f"{written} is not declared "
+                f"(--memory {memory_names.shown(key)}=...)"
+            )
         )
         return False
     return value
@@ -586,7 +594,7 @@ def _window_problems(
         return []
     return [
         _problem(
-            f"region {name} does not fit one aligned "
+            f"region {memory_names.shown(name)} does not fit one aligned "
             f"{1 << (MAX_WINDOW_BITS - 20)} MiB window, "
             "which the tag of the caches needs"
         )
@@ -698,7 +706,8 @@ def _host_problems(
         return [
             _problem(
                 "reserved.fromhost is not in the last 4 KiB page of the "
-                f"RAM {ram[0]}, the page a cache bypasses"
+                f"data memory {memory_names.shown(ram[0])}, the page a cache "
+                "bypasses"
             )
         ]
     return []
@@ -749,9 +758,9 @@ def _flash_ctrl_problems(platform: dict[str, Any]) -> list[Mismatch]:
     if any(p.get("name") == "FLASH_CTRL" for p in peripheral_list(platform)):
         return [
             _problem(
-                "FLASH_CTRL needs a FLASH the core can program (nor or "
-                "emulated); a FLASH in the sdram or the sram is written "
-                "only through the debug port"
+                "FLASH_CTRL needs an instruction memory the core can "
+                "program (nor or emulated); one in the sdram or the sram "
+                "is written only through the debug port"
             )
         ]
     return []
