@@ -1,4 +1,4 @@
-"""Tests for the names by function of the instruction and data memories."""
+"""Tests for the instruction memory and data memory names."""
 
 from pathlib import Path
 from typing import Any
@@ -57,7 +57,7 @@ def test_an_rtl_that_has_not_moved_gets_the_same_bytes() -> None:
 
 
 def test_an_rtl_with_both_names_gets_both() -> None:
-    """The earlier constant keeps the value and the current one copies."""
+    """The earlier constant keeps the value; the current one copies."""
     package = memory_names.spelled_as(_MAP, memory_names.BOTH, ".vhd")
     check_in("constant FLASH_BASE_KIB      : natural  := 4;", package)
     check_in(": natural := FLASH_BASE_KIB;", package)

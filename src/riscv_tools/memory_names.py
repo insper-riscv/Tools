@@ -114,7 +114,7 @@ _VALUED_OPTIONS = frozenset(
 
 
 def current_argv(argv: list[str]) -> list[str]:
-    """Rewrite an earlier command name in the arguments to the current one.
+    """Rewrite an earlier command name in the arguments."""
 
     Parameters
     ----------
@@ -242,7 +242,7 @@ def _current_entry(entry: Any, where: str) -> Any:
 
 
 def _current_check(check: Any) -> Any:
-    """Name the inner region in the `expect` of one entry of `checks`."""
+    """Name the inner region in the `expect` of a check."""
     if not isinstance(check, dict):
         return check
     entry = cast("dict[str, Any]", check)
