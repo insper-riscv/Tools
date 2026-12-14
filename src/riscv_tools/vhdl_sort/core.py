@@ -57,7 +57,7 @@ def _local_deps(
     file_set: set[Path],
 ) -> Iterator[Path]:
     """Yield the other files of `file_set` that `file` depends on."""
-    for dep_name in file_deps.get(file, set()):
+    for dep_name in sorted(file_deps.get(file, set())):
         dep_file = unit_file.get(dep_name)
         if dep_file is not None and dep_file != file and dep_file in file_set:
             yield dep_file
@@ -73,7 +73,7 @@ def _dependency_order(
     Parameters
     ----------
     files : list of Path
-        The files to order; traversal starts from them sorted.
+        The files to order; traversal follows their order.
     unit_file : dict of {str: Path}
         Maps a design unit name to its declaring file.
     file_deps : dict of {Path: set of str}
@@ -100,7 +100,7 @@ def _dependency_order(
         visited.add(f)
         result.append(f)
 
-    for f in sorted(files):
+    for f in files:
         visit(f)
 
     return result
@@ -127,6 +127,23 @@ def topo_sort(files: list[Path]) -> list[Path]:
         broken arbitrarily rather than raising; GHDL itself will
         reject a genuine circular dependency at analyze time with a
         clearer error than this module could produce.
+    """
+    return dependency_sorted(sorted(files))
+
+
+def dependency_sorted(files: list[Path]) -> list[Path]:
+    """Put each file after its dependencies and keep the given order.
+
+    Parameters
+    ----------
+    files : list of Path
+        VHDL source files, in the order to keep. One that is already
+        after everything it depends on stays where it is.
+
+    Returns
+    -------
+    list of Path
+        `files`, with each dependency moved before what uses it.
     """
     unit_file: dict[str, Path] = {}
     file_deps: dict[Path, set[str]] = {}
