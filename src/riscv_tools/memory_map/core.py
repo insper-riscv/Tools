@@ -26,11 +26,11 @@ import yaml
 
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.platform_format import normalize
-from riscv_tools.memory_map.profile import profile_replaced
+from riscv_tools.memory_map.profile import profile_replaced, xlen_of
 
 NUM_REGS = {"i": 32, "e": 16}
 DEFAULT_ADDRESS_BITS = 32
-MIN_ADDRESS_BITS = 16
+MIN_ADDRESS_BITS = 1
 MAX_ADDRESS_BITS = 64
 MIN_WINDOW = 16
 
@@ -92,14 +92,26 @@ def load_platform(path: Path) -> dict[str, Any]:
     return platform
 
 
-def address_bits(platform: dict[str, Any]) -> int:
+def _default_bits(platform: dict[str, Any]) -> int:
+    """Give the width of a platform without `address_bits`, its XLEN."""
+    try:
+        return xlen_of(platform)
+    except ValueError:
+        # O nome de perfil inválido é relatado pelas conferências dele.
+        return DEFAULT_ADDRESS_BITS
+
+
+def address_bits(platform: dict[str, Any], xlen: int | None = None) -> int:
     """Read the width of the physical address of the platform.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `address_bits`, an integer from 16 to 64
-        (32 when absent).
+        The loaded platform: `address_bits`, an integer from 1 to 64.
+        The map sets the real lower limit.
+    xlen : int, optional
+        The width that is the value when the field is absent, in
+        place of the one of the profile of the platform.
 
     Returns
     -------
@@ -109,9 +121,9 @@ def address_bits(platform: dict[str, Any]) -> int:
     Raises
     ------
     ValueError
-        If the field is not an integer from 16 to 64.
+        If the field is not an integer from 1 to 64.
     """
-    value = platform.get("address_bits", DEFAULT_ADDRESS_BITS)
+    value = platform.get("address_bits", xlen or _default_bits(platform))
     if (
         isinstance(value, bool)
         or not isinstance(value, int)

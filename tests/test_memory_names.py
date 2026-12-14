@@ -182,6 +182,21 @@ def test_a_generic_takes_the_name_the_top_declares() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("rom_end_kib", "instr_end_kib"),
+        ("ram_end_kib", "data_end_kib"),
+        ("rom_size_bytes", "instr_size_bytes"),
+        ("ram_size_bytes", "data_size_bytes"),
+    ],
+)
+def test_the_limits_and_sizes_take_either_spelling(old: str, new: str) -> None:
+    """The limits and the sizes of the two memories are generics too."""
+    check_equal(to_declared({old: 1}, {new}), {new: 1})
+    check_equal(to_declared({new: 1}, {old}), {old: 1})
+
+
 def test_the_testbench_environment_carries_both() -> None:
     """A testbench reads either variable."""
     check_equal(

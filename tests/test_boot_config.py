@@ -342,7 +342,9 @@ def test_a_64_bit_core_is_not_refused_for_the_toolchain(
     tmp_path: Path,
 ) -> None:
     """The image has RV64 multilibs; only the address rule is left."""
-    reason = _problem(tmp_path, _platform(profile="rv64i", extras=[]))
+    platform = _platform(profile="rv64i", extras=[])
+    _render(tmp_path, platform)
+    reason = _problem(tmp_path, platform | {"address_bits": 32})
     check_not_in("V-I1", reason)
     check_in("V-A5", reason)
 

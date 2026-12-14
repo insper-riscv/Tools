@@ -422,19 +422,20 @@ def _relocated(platform: dict[str, Any], bits: int) -> dict[str, Any]:
     Raises
     ------
     ValueError
-        If `bits` is not an integer from 16 to 64.
+        If `bits` is not an integer from 1 to 64.
     """
     moved = {**platform, "address_bits": bits}
     address_bits(moved)
     old = address_bits(platform)
-    half, slot = 1 << (old - 1), 1 << (old - 4)
+    old_slot_bits, slot_bits = max(old - 4, 0), max(bits - 4, 0)
+    half, slot = 1 << (old - 1), 1 << old_slot_bits
     new_half = 1 << (bits - 1)
     items: list[dict[str, Any]] = []
     for periph in platform_list(platform, "peripherals"):
         base = evaluate(periph["base"])
         if base >= half:
             offset = base - half
-            base = new_half + ((offset // slot) << (bits - 4)) + offset % slot
+            base = new_half + ((offset // slot) << slot_bits) + offset % slot
         items.append({**periph, "base": base})
     moved["peripherals"] = items
     return moved
@@ -556,7 +557,7 @@ def build_config(
             base=BaseChoice(
                 is_64=xlen == RV64_XLEN,
                 is_e=bool(overrides.get("IS_E", base == "e")),
-                address_bits=address_bits(platform),
+                address_bits=address_bits(platform, xlen),
             ),
             flags=flags,
             bus=BusChoice(

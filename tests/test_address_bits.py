@@ -22,6 +22,7 @@ from riscv_tools.memory_map import (
     set_override,
     validate_platform,
 )
+from riscv_tools.memory_map.core import address_bits
 
 MATRIX = profile_matrix("rv32i", "rv64e", "rv64i")
 
@@ -88,15 +89,22 @@ def test_the_32_bit_platform_is_consistent_without_the_field() -> None:
     check_equal(_problems(_with(address_bits=32)), [])
 
 
+@pytest.mark.parametrize(("profile", "bits"), [("rv32i", 32), ("rv64i", 64)])
+def test_without_the_field_the_width_is_xlen(profile: str, bits: int) -> None:
+    """A platform without `address_bits` takes the width of the core."""
+    check_equal(address_bits(_with(profile=profile)), bits)
+    check_equal(address_bits(_with(profile=profile, address_bits=24)), 24)
+
+
 def test_the_narrow_and_wide_platforms_are_consistent() -> None:
     """24 bits (rv32) and 40 bits (rv64) pass every V-A check."""
     check_equal(_problems(_small(), generics=GENERICS), [])
     check_equal(_problems(_wide(), generics=GENERICS), [])
 
 
-@pytest.mark.parametrize("value", [8, 15, 65, "32", 32.0, True, None])
-def test_v_a1_address_bits_is_an_integer_from_16_to_64(value: Any) -> None:
-    """V-A1: the field is an integer from 16 to 64."""
+@pytest.mark.parametrize("value", [0, -1, 65, "32", 32.0, True, None])
+def test_v_a1_address_bits_is_an_integer_from_1_to_64(value: Any) -> None:
+    """V-A1: the field is an integer from 1 to 64."""
     problems = _problems(_with(address_bits=value))
     check(any("V-A1 address_bits" in p for p in problems), str(problems))
 

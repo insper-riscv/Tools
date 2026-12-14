@@ -21,7 +21,7 @@ package config_pkg is
     constant IS_64     : boolean := false;
     -- Base E (16 registradores) quando verdadeiro, base I (32) quando falso.
     constant IS_E : boolean := false;
-    -- Largura do endereço físico em bits, de 16 a XLEN (o núcleo não tem MMU, então o endereço efetivo nunca passa de XLEN bits).
+    -- Largura do endereço físico em bits, até XLEN, que é o valor sem address_bits na plataforma. Basta o mapa caber.
     constant ADDR_BITS : natural := 32;
 
     -- Constantes auxiliares derivadas da configuração base
@@ -230,9 +230,6 @@ package body config_pkg is
             severity failure;
         assert not HAS_ACCESS_FAULTS or HAS_ZICSR
             report "Falhas de acesso exigem Zicsr"
-            severity failure;
-        assert ADDR_BITS >= 16 and ADDR_BITS <= 64
-            report "ADDR_BITS fora de 16..64"
             severity failure;
         assert ADDR_BITS <= XLEN
             report "ADDR_BITS maior que XLEN"

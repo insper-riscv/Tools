@@ -130,22 +130,26 @@ def _boot_problems(
     return problems
 
 
-def _bits(platform: dict[str, Any]) -> tuple[int, list[Mismatch]]:
+def _bits(
+    platform: dict[str, Any], xlen: int | None
+) -> tuple[int, list[Mismatch]]:
     """Read the address width.
 
     Parameters
     ----------
     platform : dict of {str: Any}
         The loaded platform.
+    xlen : int or None
+        The register width, or None to read it off the profile.
 
     Returns
     -------
     tuple of (int, list of Mismatch)
-        The width (the default when `address_bits` is invalid) and the
+        The width (32 when `address_bits` is invalid) and the
         V-A1 problem, if any.
     """
     try:
-        return address_bits(platform), []
+        return address_bits(platform, xlen), []
     except ValueError as error:
         return DEFAULT_ADDRESS_BITS, [
             Mismatch("platform", "", f"V-A1 {error}")
@@ -293,7 +297,7 @@ def validate_platform(
         for n, v in platform_dict(platform, "reserved").items()
     ]
     execs = [s for s, r in zip(spans, regions, strict=True) if r.get("exec")]
-    bits, problems = _bits(platform)
+    bits, problems = _bits(platform, xlen)
     problems += overlaps("regions", spans) + overlaps("reserved", reserved)
     problems += [
         Mismatch(
@@ -403,7 +407,7 @@ def _address_problems(
 ) -> list[Mismatch]:
     """Check the width of the address against the rest (V-A2 to V-A6).
 
-    V-A1 (the field is an integer from 16 to 64) is checked when the
+    V-A1 (the field is an integer from 1 to 64) is checked when the
     field is read, and V-A4 (the peripheral window) with the regions and
     the peripherals.
 
