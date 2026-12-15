@@ -188,7 +188,7 @@ Each bank starts with a 256-byte header page, so its program is linked from `bas
 | `bank_specs` | List of GCC specs files, one per entry | Like `specs`, with `__flash` and `__flash_size` of the region chosen in `instr`, usually `BANK_<name>_PAYLOAD` |
 | `banks_h` | Header (`.h`, also included by `.S`) | `RV32_IMAGE_MAGIC`, `RV32_IMAGE_HEADER_SIZE` and, for each bank, `RV32_BANK_<NAME>_BASE`, `_SIZE` and `_ENTRY` (where the program starts) |
 
-The map refuses banks that are not aligned to the 4 KiB sector, that leave no room for a program after the header, that leave the region named in `flash.region`, that overlap or that repeat a name.
+The map refuses banks that are not aligned to the sector of the instruction memory ([app_api.md](app_api.md), section 3.2), that leave no room for a program after the header, that leave the region named in `flash.region`, that overlap or that repeat a name.
 
 ## 4. The core of the platform
 

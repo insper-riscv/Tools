@@ -98,7 +98,7 @@ A platform has banks while `flash.banks` lists them, and `new-project` creates t
 | Turn off | `{"op": "delete", "path": ["flash", "banks"]}`, or the same on `["flash"]` |
 | Turn on | `{"op": "set", "path": ["flash", "banks"], "value": "auto"}` |
 
-The value `auto` becomes the banks A and B, side by side and in whole sectors, of the instruction memory as it is after all the changes. It applies even without `derive`, and a platform without a board refuses it. With `derive`, the switch updates the rest.
+The value `auto` becomes the banks A and B, side by side and in multiples of the sector (section 3.2), of the instruction memory as it is after all the changes. It applies even without `derive`, and a platform without a board refuses it. With `derive`, the switch updates the rest.
 
 | Item | Without banks | With banks |
 | :--- | :--- | :--- |
@@ -109,6 +109,18 @@ The value `auto` becomes the banks A and B, side by side and in whole sectors, o
 | `runtime/boot_memory.S` | Does not include the banks header | Includes the banks header |
 
 Bank files already generated stay on disk when the banks go. Nothing includes or checks them, and the next generation with banks rewrites them.
+
+### 3.2. Sector of the banks
+
+The base and the size of each bank are multiples of the sector of the first instruction memory. Only a memory that is erased before it is written needs 4 KiB sectors.
+
+| First instruction memory | Sector |
+| :--- | :--- |
+| With `sector_bytes` written | The written value |
+| `flash`, or a platform without `type` | 4 KiB |
+| `onchip`, `sdram`, `sram` or `emulated` | 1 KiB |
+
+Switching to a type with a larger sector recomputes the banks, even without a change of base or size.
 
 ## 4. Tests
 
@@ -124,6 +136,7 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 | Field | Content |
 | :--- | :--- |
 | `features` | What exists beyond the initial contract; `project.migrate` is the command `project migrate` ([migrate.md](migrate.md)) |
+| `limits.bank_step_bytes` | The sector of the banks in a memory that is not erased (section 3.2) |
 | `limits.peripheral_pins` | True when an external peripheral takes `pins` ([memory_map.md](memory_map.md), section 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, or `["block", "lut"]` when the Memory of the base provides the memory in logic |
 | `limits.onchip_storage` | The same for the `onchip` memory, of instructions or of data, inside the core |

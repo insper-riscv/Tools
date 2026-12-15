@@ -15,6 +15,7 @@ from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.problems import Checked
 from riscv_tools.app_api.yaml_doc import Change
 from riscv_tools.board_generate.core import Generated, GenerateRequest
+from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.memory_map.config_view import config_from_platform
 from riscv_tools.new_project import ProjectSpec, create_platform
 from riscv_tools.new_project import build as build_module
@@ -193,3 +194,12 @@ def test_a_boot_source_that_has_the_header_is_kept() -> None:
     """Ligar não inclui o cabeçalho duas vezes."""
     text = '#include "flash_banks.h"\n#include "boot_config.h"\n'
     check_equal(follow_boot_memory(text, True), text)
+
+
+def test_only_an_erased_memory_needs_whole_sectors() -> None:
+    """NOR e `sector_bytes` pedem setores; as demais, 1 KiB."""
+    check_equal(bank_step({"type": "onchip"}), 1024)
+    check_equal(bank_step({"type": "emulated"}), 1024)
+    check_equal(bank_step({"type": "emulated", "sector_bytes": 4096}), 4096)
+    check_equal(bank_step({"type": "flash"}), 4096)
+    check_equal(bank_step({}), 4096)

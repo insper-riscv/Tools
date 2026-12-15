@@ -98,7 +98,7 @@ Uma plataforma tem bancas enquanto `flash.banks` as lista, e o `new-project` de 
 | Desligar | `{"op": "delete", "path": ["flash", "banks"]}`, ou o mesmo em `["flash"]` |
 | Ligar | `{"op": "set", "path": ["flash", "banks"], "value": "auto"}` |
 
-O valor `auto` vira as bancas A e B, lado a lado e em setores inteiros, da memória de instruções como ela fica depois de todas as mudanças. Ele vale mesmo sem `derive`, e uma plataforma sem placa o recusa. Com `derive`, a troca atualiza o resto.
+O valor `auto` vira as bancas A e B, lado a lado e em múltiplos do setor (seção 3.2), da memória de instruções como ela fica depois de todas as mudanças. Ele vale mesmo sem `derive`, e uma plataforma sem placa o recusa. Com `derive`, a troca atualiza o resto.
 
 | Item | Sem bancas | Com bancas |
 | :--- | :--- | :--- |
@@ -109,6 +109,18 @@ O valor `auto` vira as bancas A e B, lado a lado e em setores inteiros, da memó
 | `runtime/boot_memory.S` | Não inclui o cabeçalho das bancas | Inclui o cabeçalho das bancas |
 
 Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os inclui nem os confere, e a geração seguinte com bancas os reescreve.
+
+### 3.2. Setor das bancas
+
+A base e o tamanho de cada banca são múltiplos do setor da primeira memória de instruções. Só uma memória que se apaga antes de gravar precisa de setores de 4 KiB.
+
+| Primeira memória de instruções | Setor |
+| :--- | :--- |
+| Com `sector_bytes` escrito | O valor escrito |
+| `flash`, ou plataforma sem `type` | 4 KiB |
+| `onchip`, `sdram`, `sram` ou `emulated` | 1 KiB |
+
+Trocar o tipo por um de setor maior recalcula as bancas, mesmo sem mudar a base ou o tamanho.
 
 ## 4. Testes
 
@@ -124,6 +136,7 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | Campo | Conteúdo |
 | :--- | :--- |
 | `features` | O que há além do contrato inicial; `project.migrate` é o comando `project migrate` ([migrate.md](migrate.md)) |
+| `limits.bank_step_bytes` | O setor das bancas numa memória que não se apaga (seção 3.2) |
 | `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` ([memory_map.md](memory_map.md), seção 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, ou `["block", "lut"]` quando o Memory da base traz a memória em lógica |
 | `limits.onchip_storage` | O mesmo para a memória `onchip`, de instruções ou de dados, dentro do núcleo |
