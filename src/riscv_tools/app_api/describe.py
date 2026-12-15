@@ -412,6 +412,9 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
                     "onchip_storage": storages,
                     "boot_storage": storages,
                     "rom_multiple_bytes": _ROM_MULTIPLE,
+                    # Os bancos A/B de uma memória que não se apaga vêm
+                    # em múltiplos disto; a NOR segue o setor dela.
+                    "bank_step_bytes": 1024,
                     "ram_multiple_bytes": project_spec.SECTOR_BYTES,
                     "name_pattern": f"^{SLUG_PATTERN}$",
                     "peripheral_pins": True,

@@ -17,6 +17,7 @@ from riscv_tools.app_api.bank_choice import (
 )
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
 from riscv_tools.memory_map import evaluate
+from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.new_project.layout import (
     Bank,
     flash_banks,
@@ -28,7 +29,6 @@ from riscv_tools.new_project.target_data import Target
 
 _CSR = ("zicsr", "zicntr", "zihpm")
 _CHIPS = ("flash", SDRAM, "sram")
-_SECTOR = 4096
 
 
 @dataclass
@@ -156,18 +156,27 @@ def _reserved(change: Derivation) -> None:
 
 def _flash(change: Derivation) -> None:
     """Move the entry and the banks with the FLASH."""
-    new = _moved(change, "instructions")
+    moved = _moved(change, "instructions")
+    document = change.after
+    segment = _segment(document, "instructions")
+    step = bank_step(segment)
+    # Uma troca de tipo pede setores maiores sem mudar base nem tamanho.
+    flash = cast("dict[str, Any]", document.get("flash") or {})
+    listed: Any = flash.get("banks")
+    stale = isinstance(listed, list) and any(
+        int(evaluate(bank[key])) % step
+        for bank in cast("list[dict[str, Any]]", listed)
+        for key in ("base", "size")
+    )
+    new = moved or (_range(document, "instructions") if stale else None)
     if new is None:
         return
     base, size = new
-    document = change.after
-    if "boot" in document and not change.wrote("boot"):
+    if moved and "boot" in document and not change.wrote("boot"):
         change.put(f"0x{base:08X}", "boot", "entry")
     if not has_banks(document) or change.wrote("flash"):
         return
-    segment = _segment(document, "instructions")
-    sector = int(segment.get("sector_bytes", _SECTOR))
-    _banks(change, flash_banks(base, size, sector))
+    _banks(change, flash_banks(base, size, step))
 
 
 def _banks(change: Derivation, banks: tuple[Bank, ...]) -> None:

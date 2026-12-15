@@ -188,7 +188,7 @@ Cada banca começa por uma página de cabeçalho de 256 bytes, então o programa
 | `bank_specs` | Lista de arquivos de specs do GCC, um por entrada | Como `specs`, com `__flash` e `__flash_size` da região escolhida em `instr`, que costuma ser `BANK_<nome>_PAYLOAD` |
 | `banks_h` | Cabeçalho (`.h`, também incluído por `.S`) | `RV32_IMAGE_MAGIC`, `RV32_IMAGE_HEADER_SIZE` e, de cada banca, `RV32_BANK_<NOME>_BASE`, `_SIZE` e `_ENTRY` (onde o programa começa) |
 
-O mapa recusa bancas que não estejam alinhadas ao setor de 4 KiB, que não deixem espaço para um programa depois do cabeçalho, que saiam da região em `flash.region`, que se sobreponham ou que repitam o nome.
+O mapa recusa bancas que não estejam alinhadas ao setor da memória de instruções ([app_api.md](app_api.md), seção 3.2), que não deixem espaço para um programa depois do cabeçalho, que saiam da região em `flash.region`, que se sobreponham ou que repitam o nome.
 
 ## 4. O núcleo da plataforma
 

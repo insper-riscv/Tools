@@ -11,7 +11,11 @@ from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools import cli
 from riscv_tools.app_api import base, edit, project_files, spec_file
-from riscv_tools.app_api.auto_base import free_base, window_of
+from riscv_tools.app_api.auto_base import (
+    free_base,
+    place_automatic,
+    window_of,
+)
 from riscv_tools.app_api.envelope import ApiError, Problem
 from riscv_tools.app_api.problems import Checked, problem
 from riscv_tools.app_api.yaml_doc import (
@@ -172,6 +176,45 @@ def test_an_automatic_address_avoids_the_taken_windows() -> None:
     check_equal(window_of({}), 256)
     taken = {"A": {"base": "0x80000100", "size": 256}, "B": {"base": "auto"}}
     check_equal(free_base(taken, {}), "0x80000200")
+
+
+def test_automatic_addresses_use_the_size_of_each_block() -> None:
+    """Sem `size` vale o do carregador; CLINT e PLIC não saem."""
+    blocks = {
+        "CLINT": {"base": "auto", "size": "64K"},
+        "VIDEO": {"base": "auto", "kind": "video"},
+        "LEDR": {"base": "auto", "kind": "gpio"},
+    }
+    check_equal(
+        place_automatic(blocks, {"VIDEO": 0x40000, "LEDR": 0x280}),
+        {"CLINT": "0xE0000000", "VIDEO": "0x80040000", "LEDR": "0x80000400"},
+    )
+
+
+@pytest.mark.usefixtures("passing")
+def test_apply_accepts_auto_in_the_address_field(tmp_path: Path) -> None:
+    """`auto` escrito só no `base` de um bloco que já existe."""
+    root = _project(tmp_path)
+    _apply(root, _set("peripherals.TIMER0", {"kind": "timer", "base": "auto"}))
+    _apply(root, _set("peripherals.TIMER0.base", "auto"))
+    data = yaml.safe_load((root / FILE).read_text())
+    check_not_in("auto", str(data["peripherals"]["TIMER0"]["base"]))
+
+
+@pytest.mark.usefixtures("passing")
+def test_apply_accepts_auto_in_the_memory_addresses(tmp_path: Path) -> None:
+    """`auto` vira o endereço que o carregador daria sem `base`."""
+    root = _project(tmp_path)
+    _apply(
+        root,
+        _set("memory.instructions.0.on_bus", True),
+        _set("memory.data.0.on_bus", True),
+        _set("memory.instructions.0.base", "auto"),
+        _set("memory.data.0.base", "auto"),
+    )
+    data = yaml.safe_load((root / FILE).read_text())
+    check_equal(data["memory"]["instructions"][0]["base"], 0x00001000)
+    check_equal(data["memory"]["data"][0]["base"], 0x40000000)
 
 
 @pytest.mark.usefixtures("passing")

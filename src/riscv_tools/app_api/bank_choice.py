@@ -13,13 +13,13 @@ from ruamel.yaml.comments import CommentedMap
 from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
 from riscv_tools.memory_map import evaluate
+from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.memory_map.segments import instructions_start
 from riscv_tools.new_project.layout import flash_banks, size_text
 from riscv_tools.new_project.spec import ASIC, SIMULATION
 
 AUTO_BANKS = "auto"
 _REGION = "INSTR"
-_SECTOR = 4096
 _BANK_SPECS = re.compile(r"-bank-[ab]\.specs$")
 _BANKS_INCLUDE = '#include "flash_banks.h"\n'
 _CONFIG_INCLUDE = '#include "boot_config.h"\n'
@@ -77,7 +77,7 @@ def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
     return (
         int(evaluate(base)),
         int(evaluate(first["size"])),
-        int(first.get("sector_bytes", _SECTOR)),
+        bank_step(first),
     )
 
 
