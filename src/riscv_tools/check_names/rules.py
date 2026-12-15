@@ -166,7 +166,7 @@ def _build() -> tuple[Rule, ...]:
             re.compile(r"(?<![\w-])--(?:rom|ram)(?![\w-])"), "--instr, --data"
         ),
         Rule(
-            re.compile(_BEFORE + r"(?:rom|ram)=(?=int\b|ext)"),
+            re.compile(_BEFORE + r"(?:rom|ram)=(?=int|ext)"),
             "instr= or data=",
         ),
         Rule(

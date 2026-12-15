@@ -25,6 +25,7 @@ from riscv_tools.process import run_tool
         ("p.yaml", "flash:"),
         ("p.yaml", "  ram_base: 0x40000000"),
         ("Makefile", "VARIANTS := a:rom=external,ram=internal"),
+        ("Makefile", "VARIANTS := a:ram=internal"),
         ("a.sh", "riscv-tools write-rom image.mif"),
     ],
 )
