@@ -219,7 +219,11 @@ def _jtag_device(board: Board) -> str:
 
 
 def config_text(
-    board: Board, ram_kind: str, layout: Layout, console: str
+    board: Board,
+    ram_kind: str,
+    layout: Layout,
+    console: str,
+    chips_dir: str = "Memory/chips",
 ) -> str:
     """Write the `config.yaml` of a platform.
 
@@ -233,6 +237,8 @@ def config_text(
         Where the platform lives.
     console : str
         `jtag` or `pinos`, which picks the `stdio` of the runtime.
+    chips_dir : str, optional
+        The `chips` folder from the workspace root.
 
     Returns
     -------
@@ -262,7 +268,7 @@ def config_text(
         f"  boot_memory_linker_script: {folder}/runtime/boot_memory.ld\n"
         "quartus:\n"
         f"  generate: {{platform: {folder}/platform.yaml, out: build, "
-        "boards_dir: Platform/boards, chips_dir: Memory/chips}\n"
+        f"boards_dir: Platform/boards, chips_dir: {chips_dir}}}\n"
         f"  project_dir: build/{project}\n"
         f"  project_name: {name}\n"
         f"  sof_file: output_files/{name}.sof\n"

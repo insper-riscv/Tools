@@ -4,7 +4,7 @@ The target is a component. Its dependencies come first, depth first and
 in the order the manifest lists them, then its own files in their listed
 order, and no file appears twice. The manifests searched are the one of
 the root itself and the ones of the repositories mounted below it (the
-submodules of `.gitmodules`, and `src/common`).
+submodules of `.gitmodules` and the ones below them, and `src/common`).
 
 A unit that a platform generates in place of a default one has the same
 file name in both: the `config_pkg.vhd` of the Common-Components (the
@@ -24,7 +24,7 @@ import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from riscv_tools.repo_walk import submodule_paths
+from riscv_tools.repo_walk import nested_submodule_paths
 from riscv_tools.tree_check.manifest import (
     Component,
     Provides,
@@ -60,9 +60,11 @@ def _mounts(root: Path) -> list[Path]:
     Returns
     -------
     list of Path
-        The submodule paths of `.gitmodules`, then `src/common`.
+        The submodule paths of `.gitmodules` and of the submodules below
+        them (`Platform/Core` for a root that holds only the
+        `Platform`), then `src/common`.
     """
-    found = [root / path for path in sorted(submodule_paths(root))]
+    found = [root / path for path in sorted(nested_submodule_paths(root))]
     found.append(root / "src" / "common")
     return found
 

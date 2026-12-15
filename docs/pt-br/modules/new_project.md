@@ -52,7 +52,7 @@ O comando faz, nesta ordem:
 
 1. Confere o nome e os tamanhos, antes de baixar qualquer coisa.
 2. Baixa o espaço de trabalho, ou usa o de `--repo`.
-3. Confere a placa, o perfil (entre os que `Core/profiles/matrix.yaml` expande) e os periféricos.
+3. Confere a placa, o perfil (entre os que `profiles/matrix.yaml` do Core expande, lido em `Core` ou `Platform/Core`; o `chips_dir` do config gerado segue o mesmo layout) e os periféricos.
 4. Escreve a pasta da plataforma.
 5. Gera em memória o topo da placa e, das entidades e pacotes que ele usa, deriva os `requires` do componente `<nome>_board`. Se a geração do topo falha, a pasta é apagada.
 6. Gera o mapa de memória, confere o mapa e escreve o projeto do Quartus. Um projeto novo ainda não tem a imagem da BOOT_MEMORY, então o projeto do Quartus é gerado com `--no-boot-image`.

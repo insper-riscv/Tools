@@ -30,6 +30,7 @@ from riscv_tools.board_schema.pins import conflict_pins, parse_pins
 from riscv_tools.board_schema.video import parse_video_modes
 from riscv_tools.catalog_location import boards_folder
 from riscv_tools.config_files import read_with_bases
+from riscv_tools.repo_walk import module_folder
 
 NON_BOARD_FOLDERS = frozenset({"families", "calibration"})
 VIDEO_MODES_FILE = "video-modes.yaml"
@@ -146,9 +147,10 @@ class Catalog:
         -------
         Catalog
             The folders; `Platform/boards` wins over `boards`, and
-            `Memory/chips` wins over `chips`.
+            `Memory/chips` (or `Platform/Memory/chips`) wins over
+            `chips`.
         """
-        mounted = root / "Memory" / "chips"
+        mounted = module_folder(root, "Memory") / "chips"
         return cls(
             boards_folder(root),
             mounted if mounted.is_dir() else root / "chips",

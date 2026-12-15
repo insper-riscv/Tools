@@ -6,7 +6,7 @@ Prints the ordered list of the files of a target, read from the `provides` manif
 
 The target is a component, written as `<repository>/<component>`; a name without a prefix is a component of the repository at the root. The output has the components of `requires` before the target, depth first and in the order the manifest lists them, and then the `sources` of the component itself in the declared order. No file appears twice, and the paths come out relative to the root, also for files of repositories mounted below it.
 
-The manifests read are the one of the root itself and the ones of the repositories mounted below it: the submodules of `.gitmodules` and `src/common`. A repository seen twice keeps the first folder found. The files of a submodule never come from the folder listing of the root, only from the manifest of the submodule itself, and a `requires: <repository>/<component>` follows into that manifest when the other repository declares `provides`. The manifest format is in [tree_check](tree_check.md).
+The manifests read are the one of the root itself and the ones of the repositories mounted below it: the submodules of `.gitmodules`, those of the submodules below them (a root whose only submodule is the `Platform` reaches the modules as `Platform/Core`, `Platform/Memory` and so on, and a root that lists the modules itself reaches them as `Core` and `Memory`) and `src/common`. A repository seen twice keeps the first folder found. The files of a submodule never come from the folder listing of the root, only from the manifest of the submodule itself, and a `requires: <repository>/<component>` follows into that manifest when the other repository declares `provides`. The manifest format is in [tree_check](tree_check.md).
 
 ## 2. Generated configuration package
 
@@ -38,6 +38,7 @@ The command exits with status 2 and a `sources:` line when a manifest is malform
 | `tests/test_manifest_sources.py::test_the_repository_name_defaults_to_the_folder` | Without `repository`, the root folder gives the name. |
 | `tests/test_manifest_sources.py::test_the_subcommand_prints_and_fails` | The command prints one path per line and exits with 2 on an error. |
 | `tests/test_sources_workspace.py::test_a_top_resolves_requires_across_the_submodules` | A top resolves `requires` of Core and Memory, which in turn need the Common-Components, with no repeated file. |
+| `tests/test_sources_workspace.py::test_a_root_with_only_the_platform_follows_its_nested_modules` | A root whose only submodule is the Platform mounts `Platform/Core`, `Platform/Memory` and `Platform/Common-Components`. |
 | `tests/test_sources_config_pkg.py` | The generated `config_pkg` takes the place of the default, in any order of `requires`, and without it the default stays. |
 | `tests/test_sources_workspace.py::test_a_leaf_reaches_the_common_components_at_src_common` | A repository that mounts the Common-Components at `src/common` finds it there. |
 
