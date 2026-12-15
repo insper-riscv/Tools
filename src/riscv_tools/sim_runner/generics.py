@@ -10,12 +10,16 @@ message.
 
 A switch the platform writes with one of its two names
 (`riscv_tools.names`) goes to GHDL with the one the toplevel declares.
+
+A PLIC line (`riscv_tools.memory_map.irq_lines`) is left out unless the
+toplevel declares its generic: an older top has the line fixed.
 """
 
 from collections.abc import Mapping
 from typing import Any
 
 from riscv_tools import memory_names, names
+from riscv_tools.memory_map.irq_lines import IRQ_GENERICS
 from riscv_tools.rtl_names import declared_generics
 
 __all__ = [
@@ -84,7 +88,7 @@ def to_declared(
         The `sim.parameters`, with either spelling of each switch.
     declared : set of str or None
         The generics of the toplevel, in lower case; None keeps every
-        parameter as written.
+        parameter as written, except the PLIC lines.
 
     Returns
     -------
@@ -96,8 +100,14 @@ def to_declared(
     ValueError
         If two names of one switch have different values.
     """
+    known = declared or set[str]()
+    parameters = {
+        name: value
+        for name, value in parameters.items()
+        if name.lower() not in IRQ_GENERICS or name.lower() in known
+    }
     if declared is None:
-        return dict(parameters)
+        return parameters
     found: dict[str, Any] = {}
     for name, value in parameters.items():
         target = name

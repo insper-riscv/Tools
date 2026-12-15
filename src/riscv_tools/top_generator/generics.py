@@ -5,8 +5,10 @@ from typing import Any, cast
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import memory as memory_choice
+from riscv_tools.memory_map.irq_lines import IRQ_GENERICS, listed_lines
 from riscv_tools.memory_map.parts import direct_window
 from riscv_tools.memory_map.timers import has_timer
+from riscv_tools.rtl_names import RtlNames
 from riscv_tools.top_generator.spec import (
     TopSpec,
     console,
@@ -70,7 +72,36 @@ def soc_generics(spec: TopSpec) -> list[str]:
     list of str
         As associações de generic.
     """
-    return core_generics(spec) + _role_generics(spec)
+    written = core_generics(spec) + _role_generics(spec)
+    return written + irq_generics(spec, spec.rtl)
+
+
+def irq_generics(spec: TopSpec, rtl: RtlNames) -> list[str]:
+    """Monta os generics das linhas do PLIC.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    rtl : RtlNames
+        Os nomes das entidades do projeto.
+
+    Returns
+    -------
+    list of str
+        `<nome>_irq_id => IRQ_<NOME>` de cada fonte que a plataforma
+        lista e cujo generic o SoC do projeto declara; um SoC anterior
+        tem a linha fixa e não recebe nada.
+    """
+    lines = listed_lines(spec.platform)
+    if not lines:
+        return []
+    declared = rtl.generics("soc")
+    return [
+        f"{name} => IRQ_{IRQ_GENERICS[name]}"
+        for name in lines
+        if name in declared
+    ]
 
 
 def core_generics(spec: TopSpec) -> list[str]:

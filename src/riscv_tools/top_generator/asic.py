@@ -18,7 +18,11 @@ from typing import Any
 from riscv_tools.board_clocks import ClockPlan, ClockRole
 from riscv_tools.memory_map.flash_storage import storage_of
 from riscv_tools.rtl_names import RtlNames
-from riscv_tools.top_generator.generics import core_generics, fetch_aligned
+from riscv_tools.top_generator.generics import (
+    core_generics,
+    fetch_aligned,
+    irq_generics,
+)
 from riscv_tools.top_generator.internal import FETCH_PORTS, RAM_PORTS
 from riscv_tools.top_generator.spec import TopSpec, peripheral_index
 
@@ -391,7 +395,11 @@ def render_asic_top(top: AsicTop) -> str:
         for g in core_generics(_spec(top))
         if not g.startswith("fast_icache_select")
     ]
-    written = [*common, *_role_generics(top)]
+    written = [
+        *common,
+        *_role_generics(top),
+        *irq_generics(_spec(top), RtlNames(top.folder)),
+    ]
     generics = ",\n".join(
         f"\t\t\t{g}" for g in RtlNames(top.folder).associations("soc", written)
     )
