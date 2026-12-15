@@ -51,7 +51,7 @@ def test_an_earlier_name_is_found(name: str, line: str) -> None:
     ],
 )
 def test_a_technology_is_not_a_finding(name: str, line: str) -> None:
-    """A FLASH chip, a memory block and a peripheral keep their names."""
+    """A FLASH chip, a memory block and a peripheral keep theirs."""
     check_equal(check_names.findings(line, name), [])
 
 
