@@ -27,7 +27,7 @@ memory:
       base: 0x40000000
       size: 64M
       on_bus: true
-      fetch: false       # sdram only: the port reaches the RAM
+      fetch: false       # sdram only: the port reaches the data memory
       cache:
         size_bits: 32768
 peripherals:             # the order is the order of `<NAME>_INDEX`
@@ -82,11 +82,11 @@ from riscv_tools.memory_map.segments import (
 )
 
 BOOT = "BOOT_MEMORY"
-FLASH = "FLASH"
-RAM = "RAM"
+INSTR = "INSTR"
+DATA = "DATA"
 _DEVICE = {"flash": "nor", "sdram": "sdram", "sram": "sram"}
 _OF_DEVICE = {value: key for key, value in _DEVICE.items()}
-_SIDES = (("instructions", "rom", "icache"), ("data", "ram", "dcache"))
+_SIDES = (("instructions", "instr", "icache"), ("data", "data", "dcache"))
 _OLD_MEMORY = ("rom", "ram", "icache", "dcache")
 # The fields of a data cache that the layout carries to the segment.
 _CACHE_KEYS = ("size_bits", "write_buffer", "scratch_kib", "scratch_base")
@@ -485,7 +485,7 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if unknown or len(block) != len(("boot", "instructions", "data")):
         raise ValueError("memory takes boot, instructions and data")
     boot = _boot(block["boot"])
-    flash = cast("dict[str, Any]", data.get("flash") or {})
+    flash = cast("dict[str, Any]", data.get("instr_banks") or {})
     boot_end = evaluate(boot["base"]) + evaluate(boot["size"])
     banked = bool(flash.get("banks"))
     code = read_segments(
@@ -502,8 +502,8 @@ def normalize_layout(data: dict[str, Any]) -> None:
     ram = envelope(sides["data"], "data")
     data["regions"] = [
         boot,
-        {"name": FLASH, **inst, "kind": "rom", "exec": True},
-        {"name": RAM, **ram, "kind": "ram"},
+        {"name": INSTR, **inst, "kind": "rom", "exec": True},
+        {"name": DATA, **ram, "kind": "ram"},
     ]
     data[SEGMENTS_KEY] = sides
     choice = _memory(list(sides.values()))
@@ -563,7 +563,8 @@ def _memory_block(
     Parameters
     ----------
     regions : list of dict of {str: Any}
-        The boot, FLASH and RAM regions, in that order.
+        The boot, instruction memory and data memory regions, in that
+        order.
     choice : Any
         The section of the four choices, or None.
 
@@ -577,9 +578,9 @@ def _memory_block(
     return {
         "boot": boot,
         "instructions": [
-            _segment_of(regions[1], old.get("rom"), old.get("icache"))
+            _segment_of(regions[1], old.get("instr"), old.get("icache"))
         ],
-        "data": [_segment_of(regions[2], old.get("ram"), old.get("dcache"))],
+        "data": [_segment_of(regions[2], old.get("data"), old.get("dcache"))],
     }
 
 
@@ -635,9 +636,9 @@ def to_layout(platform: dict[str, Any]) -> dict[str, Any]:
     Parameters
     ----------
     platform : dict of {str: Any}
-        A platform with the list `regions` (boot, FLASH and RAM, in
-        that order), the optional section `memory` of the four choices
-        and the list `peripherals`.
+        A platform with the list `regions` (boot, instruction memory and
+        data memory, in that order), the optional section `memory` of
+        the four choices and the list `peripherals`.
 
     Returns
     -------

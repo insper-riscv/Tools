@@ -93,7 +93,7 @@
 | [`chip_package`](modules/chip_package.md) | Generates the VHDL package with the timings of a chip. |
 | [`quartus_project`](modules/quartus_project.md) | Generates the `.qpf` and `.qsf` files. |
 | [`memory_map`](modules/memory_map.md) | Generates and checks the memory map. |
-| [`names`](modules/names.md) | Relates the current and the new name of each feature. |
+| [`check_names`](modules/check_names.md) | Refuses the earlier names of switches and memories. |
 | [`asic`](modules/asic.md) | Generates the ASIC target and checks the netlist. |
 
 ## 7. Project modules

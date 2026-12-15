@@ -132,7 +132,7 @@ def test_rebase_keeps_an_absolute_path_and_does_not_mutate() -> None:
     """An absolute path keeps its form and the input is intact."""
     original: dict[str, Any] = {
         "toolchain": {"specs": "/opt/x.specs"},
-        "memory": {"ram": 4},
+        "memory": {"data": 4},
     }
     result = rebase(original, "Sub")
     check_equal(result["toolchain"]["specs"], "/opt/x.specs")
@@ -143,7 +143,8 @@ def test_rebase_keeps_an_absolute_path_and_does_not_mutate() -> None:
 def test_rebase_skips_a_missing_section() -> None:
     """A config without a listed section is not an error."""
     check_equal(
-        rebase({"memory": {"ram_base": 4}}, "Sub"), {"memory": {"ram_base": 4}}
+        rebase({"memory": {"data_base": 4}}, "Sub"),
+        {"memory": {"data_base": 4}},
     )
     check_in(("sim", "vhdl_sources"), PATH_KEYS)
 

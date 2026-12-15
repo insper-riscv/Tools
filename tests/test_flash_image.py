@@ -112,7 +112,7 @@ def test_the_command_packs_verifies_and_checks_the_bank(
     """The command writes an image, checks it and honours the bank."""
     (tmp_path / "prog.bin").write_bytes(PROGRAM)
     (tmp_path / "platform.yaml").write_text(
-        MEMORY_TEXT + "flash:\n  region: FLASH\n  banks:\n"
+        MEMORY_TEXT + "instr_banks:\n  region: INSTR\n  banks:\n"
         "    - {name: A, base: 0x1000, size: 4K}\n"
     )
     root = str(tmp_path)
@@ -147,8 +147,8 @@ def test_the_command_packs_verifies_and_checks_the_bank(
 
 
 BANKS_CONFIG: dict[str, Any] = {
-    "memory": {"rom_base": 0x1000, "rom_words": 64512},
-    "flash": {
+    "memory": {"instr_base": 0x1000, "instr_words": 64512},
+    "instr_banks": {
         "banks": [
             {"name": "A", "base": 0x1000, "size": 0x1F000},
             {"name": "B", "base": 0x20000, "size": 0x20000},

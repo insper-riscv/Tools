@@ -66,7 +66,13 @@ The request has `schema_version`, `changes`, and optionally `revision`, `derive`
 | `delete` | Removes what is at the path |
 | `rename` | Changes the key to `to` without moving it |
 
-A peripheral block whose `base` is `auto` gets a free and aligned window.
+A `base` of `auto` asks the Tools to pick the address. It applies to a whole block and also to the `base` field alone, and the file keeps the chosen address.
+
+| Where `auto` is | Address written |
+| :--- | :--- |
+| Memory of `memory.instructions` or of `memory.data` | The one the memory would have without `base` |
+| `CLINT` and `PLIC` | `0xE0000000` and `0xF0000000`, when free |
+| Other peripherals | The first free and aligned window of the size of the block, from `0x80000000` |
 
 With `derive`, what follows from the changes is updated, except what the request itself wrote.
 
@@ -85,24 +91,36 @@ The result is checked before writing. With an error nothing is written, and the 
 
 ### 3.1. Instruction memory banks A and B
 
-A platform has banks while `flash.banks` lists them, and `new-project` creates them for a board. That section is the only change a request needs to make.
+A platform has banks while `instr_banks.banks` lists them, and `new-project` creates them for a board. That section is the only change a request needs to make.
 
 | Request | Operation |
 | :--- | :--- |
-| Turn off | `{"op": "delete", "path": ["flash", "banks"]}`, or the same on `["flash"]` |
-| Turn on | `{"op": "set", "path": ["flash", "banks"], "value": "auto"}` |
+| Turn off | `{"op": "delete", "path": ["instr_banks", "banks"]}`, or the same on `["instr_banks"]` |
+| Turn on | `{"op": "set", "path": ["instr_banks", "banks"], "value": "auto"}` |
 
-The value `auto` becomes the banks A and B, side by side and in whole sectors, of the instruction memory as it is after all the changes. It applies even without `derive`, and a platform without a board refuses it. With `derive`, the switch updates the rest.
+The value `auto` becomes the banks A and B, side by side and in multiples of the sector (section 3.2), of the instruction memory as it is after all the changes. It applies even without `derive`, and a platform without a board refuses it. With `derive`, the switch updates the rest.
 
 | Item | Without banks | With banks |
 | :--- | :--- | :--- |
-| `flash` | Removed, if it only names the region | `region` and `banks` |
+| `instr_banks` | Removed, if it only names the region | `region` and `banks` |
 | `boot.entry` | Instruction memory base, where the boot jumps to | Instruction memory base |
 | `generate.bank_specs` and `generate.banks_h` | Removed | One specs file per bank and the header, beside `generate.specs` |
 | `config.yaml` | No `flash_image`, with the specs file that uses the whole instruction memory | `flash_image` on bank A, with its specs file |
 | `runtime/boot_memory.S` | Does not include the banks header | Includes the banks header |
 
 Bank files already generated stay on disk when the banks go. Nothing includes or checks them, and the next generation with banks rewrites them.
+
+### 3.2. Sector of the banks
+
+The base and the size of each bank are multiples of the sector of the first instruction memory. Only a memory that is erased before it is written needs 4 KiB sectors.
+
+| First instruction memory | Sector |
+| :--- | :--- |
+| With `sector_bytes` written | The written value |
+| `flash`, or a platform without `type` | 4 KiB |
+| `onchip`, `sdram`, `sram` or `emulated` | 1 KiB |
+
+Switching to a type with a larger sector recomputes the banks, even without a change of base or size.
 
 ## 4. Tests
 
@@ -118,6 +136,7 @@ Bank files already generated stay on disk when the banks go. Nothing includes or
 | Field | Content |
 | :--- | :--- |
 | `features` | What exists beyond the initial contract; `project.migrate` is the command `project migrate` ([migrate.md](migrate.md)) |
+| `limits.bank_step_bytes` | The sector of the banks in a memory that is not erased (section 3.2) |
 | `limits.peripheral_pins` | True when an external peripheral takes `pins` ([memory_map.md](memory_map.md), section 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, or `["block", "lut"]` when the Memory of the base provides the memory in logic |
 | `limits.onchip_storage` | The same for the `onchip` memory, of instructions or of data, inside the core |

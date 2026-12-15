@@ -13,14 +13,14 @@ The generated top has no logic besides the reset. It wires, in this order, the b
 | Generics `HPM_COUNTERS` and `HPM_WIDTH` | Present when the profile has Zihpm, passed to the SoC |
 | Reset | User reset normalized to active `'1'`, SoC reset released two `core` cycles after the PLL locks |
 | SoC generics | Constants of the map package (`generate.vhdl.package`), including `periph_count`, `periph_bases` and `periph_masks` (the `PERIPH_*` tables), converted to the address vector type of the interconnect package, `strict_periph` and one `<peripheral>_index` (`clint_index`, `plic_index`, `uart_jtag_index`, `flash_ctrl_index` and the like) for each peripheral the platform lists, taken from its `<NAME>_INDEX`, so the top fixes no peripheral number; with timers (`kind: timer`), `timer_indices => TIMER_INDICES` and `timer_irq_ids => TIMER_IRQ_IDS`, one SoC instance per row; one `<peripheral>_irq_id => IRQ_<NAME>` (`uart_pins`, `uart_jtag`, `switches`, `keys` and `flash`) for each source `interrupts.sources` lists, only when the SoC of the project declares the generic; with a PLIC, `plic_n_sources` takes the largest id with a floor of 6, the minimum of the SoC; without a PLIC in the platform, the PLIC and CLINT generics take the SoC defaults, so the top never reads constants the package lacks; ISA extension generics are not passed, the SoC reads them from the platform `config_pkg` |
-| Polarity | The SoC generics `switches_active_low`, `keys_active_low` and `display_active_low`; switches and keys are `inout` ports wired straight to the GPIO pins; `has_switches` and `has_keys` are true only when the platform maps `SWITCHES` and `KEYS` as peripherals; `switches_width` and `keys_width` carry the number of board pins with or without the mapping |
+| Polarity | The SoC generics `switches_active_low`, `keys_active_low` and `display_active_low`; switches and keys are `inout` ports wired straight to the GPIO pins; `soc_switches` and `soc_keys` are true only when the platform maps `SWITCHES` and `KEYS` as peripherals; `switches_width` and `keys_width` carry the number of board pins with or without the mapping |
 | Wiring of each entity | A module of its own, `wiring`, writes the local signals, the `port map` and the `'Z'` of each external peripheral |
 | Expansion pins | The `gpio` bank connects vectors and one-bit ports; an input-only pin arrives through a local signal, and the `pin_dirs` generic fixes it as an input |
 | Local signals of the external peripherals | They take the name of the peripheral; when one would repeat the name of a port, ignoring case, the prefix gets `_local` |
 | I2C of the `hdmi` | SCL is only driven, since the transmitter has no input to read it back |
 | `emulado` instruction memory backend | `flash_chip` (latencies from the `latency` of the `instructions` segment), the dual-port `flash`, `flash_loader` and `flash_jtag_shell`; the loader holds the SoC in reset while it writes |
-| Program update | With the `FLASH_CTRL` peripheral the SoC carries the controller (`has_flash_ctrl`) and the instruction memory backend adds the `flash_cmd_port` on port B of the storage, which the loader takes while the core is stopped, and returns the rewritten region to the SoC so it drops the cache lines |
-| Critical path cuts | The top turns on `registered_irqs`, `fast_icache_select` (with the fetch clock defined and an instruction cache), `early_fetch_addr` (when the fetch clock has the frequency and phase of `core`) and the page at the top of the data memory outside the data cache (`RAM_LAST_PAGE`, only with the data cache), the same cuts as the hand-written top; without an instruction cache `early_fetch_addr` applies to the BOOT_MEMORY |
+| Program update | With the `FLASH_CTRL` peripheral the SoC carries the controller (`soc_flash_ctrl`) and the instruction memory backend adds the `flash_cmd_port` on port B of the storage, which the loader takes while the core is stopped, and returns the rewritten region to the SoC so it drops the cache lines |
+| Critical path cuts | The top turns on `registered_irqs`, `fast_icache_select` (with the fetch clock defined and an instruction cache), `early_fetch_addr` (when the fetch clock has the frequency and phase of `core`) and the page at the top of the data memory outside the data cache (`DATA_LAST_PAGE`, only with the data cache), the same cuts as the hand-written top; without an instruction cache `early_fetch_addr` applies to the BOOT_MEMORY |
 | `emulado` data memory backend | `onchip_ram_port` over the `ram` block, with the requested latency; with `fetch`, a `ram_port_arbiter` joins the data and the instruction ports |
 | Instructions inside the core | With the `instructions` segment read directly (`on_bus: false`), the dual-port `flash` wired to the direct ports of the SoC, initialized by the bitstream, and the `flash_loader` with the `flash_jtag_shell`, which takes the data port while the core is stopped |
 | Data inside the core | With the `data` segment read directly (`on_bus: false`), the `ram` block wired to the data memory port of the SoC, on the core clock |
@@ -106,8 +106,8 @@ With `storage: lut` the storage becomes the memory in logic of Memory, which the
 | :--- | :--- | :--- | :--- |
 | First instruction memory (`emulated` or `onchip`) | `lut_flash`: two reads, written through the port of the loader | With MLAB (Cyclone V) | Bitstream and JTAG |
 | First instruction memory, without MLAB | `lut_flash`: two ROMs, one per read port | Cyclone IV E and MAX 10 | Bitstream only |
-| Other instruction memories | ROM in look-up tables | All | Bitstream |
-| BOOT_MEMORY | ROM in look-up tables | All | Bitstream |
+| Other instruction memories | instruction memory in look-up tables | All | Bitstream |
+| BOOT_MEMORY | instruction memory in look-up tables | All | Bitstream |
 | Data (`emulated` or `onchip`) | One port with byte enables, in MLAB or in registers | All | Starts zeroed |
 
 Without MLAB registers do not take the content of a file, so the first memory is two ROMs and the JTAG loader does not rewrite it. The program changes by generating the bitstream again, and V29 warns. A data memory in logic is out of reach of JTAG, so the configuration of the platform carries `memory.data_storage` and [ram_target](ram_target.md) refuses the access. In every case the capacity is small, and the physical limit is the one of the fit (V11 and V12).
@@ -115,8 +115,6 @@ Without MLAB registers do not take the content of a file, so the first memory is
 ### 2.7. The ASIC top
 
 A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the instruction memory, the data memory and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
-
-Each generic is written with the name the entity of the project declares, the current or the new one ([names](names.md)).
 
 ## 3. What the top does not wire
 
@@ -139,7 +137,7 @@ The contract with the SoC is the following.
 | Input ports | `i_ext_rdata` (32 bits per peripheral) and `i_ext_irq` (one bit per peripheral) |
 | Position | `<NAME>_EXT_POS`, from the map package, picks the slice of each peripheral |
 
-The instance wires `i_clk` to the core clock and `i_rst` to the SoC reset, and the frequency generics receive the core clock in hertz. The fields of the kind (for example `phy_addr`, `cs_count`, `three_wire`, `has_flow_control`, `sample_rate`) become generics with the same name as the field, and only the fields written in the platform enter the `generic map`. The types of the fields and the literal of each one are in section 9.7 of [memory_map](memory_map.md).
+The instance wires `i_clk` to the core clock and `i_rst` to the SoC reset, and the frequency generics receive the core clock in hertz. The fields of the kind (for example `phy_addr`, `cs_count`, `three_wire`, `opt_flow_control`, `sample_rate`) become generics with the same name as the field, and only the fields written in the platform enter the `generic map`. The types of the fields and the literal of each one are in section 9.7 of [memory_map](memory_map.md).
 
 | Entity | Pins |
 | :--- | :--- |

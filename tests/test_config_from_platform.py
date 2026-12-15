@@ -24,9 +24,9 @@ PLATFORM = {
     "profile": "rv32im_zicntr",
     "profiles": "matrix.yaml",
     "config": {
-        "rom": "FLASH",
-        "ram": "RAM",
-        "addr_widths": ["boot_memory", "rom", "ram"],
+        "instr": "INSTR",
+        "data": "DATA",
+        "addr_widths": ["boot_memory", "instr", "data"],
     },
 }
 
@@ -37,9 +37,9 @@ MATRIX = {
         {"name": "rv32e", "generics": {"num_regs": 16}},
     ],
     "extensions": [
-        {"name": "Zicsr", "generic": "has_zicsr"},
-        {"name": "Zicntr", "generic": "has_zicntr", "implies": ["has_zicsr"]},
-        {"name": "M", "generic": "has_m", "base_letter": "m"},
+        {"name": "Zicsr", "generic": "isa_zicsr"},
+        {"name": "Zicntr", "generic": "isa_zicntr", "implies": ["isa_zicsr"]},
+        {"name": "M", "generic": "isa_m", "base_letter": "m"},
     ],
     "mutually_exclusive": [["Zicsr", "Zicntr"]],
 }
@@ -68,10 +68,10 @@ def test_memory_and_widths_come_from_the_map(tmp_path: Path) -> None:
         {
             "boot_memory_base": 0,
             "boot_memory_words": 512,
-            "rom_base": 0x800,
-            "rom_words": 7680,
-            "ram_base": 0x8000,
-            "ram_words": 40960,
+            "instr_base": 0x800,
+            "instr_words": 7680,
+            "data_base": 0x8000,
+            "data_words": 40960,
             "tohost_addr": 0x2FFE8,
             "fromhost_addr": 0x2FFF0,
         },
@@ -88,8 +88,8 @@ def test_memory_and_widths_come_from_the_map(tmp_path: Path) -> None:
         config["sim"]["parameters"],
         {
             "boot_memory_addr_width": "9",
-            "rom_addr_width": "13",
-            "ram_addr_width": "16",
+            "instr_addr_width": "13",
+            "data_addr_width": "16",
         },
     )
     check_not_in("config_pkg", config["sim"])
@@ -99,19 +99,19 @@ def test_the_map_wins_over_what_the_config_says(tmp_path: Path) -> None:
     """A `memory_map` key replaces the values the files would give."""
     _platform(tmp_path)
     (tmp_path / "base.yaml").write_text(
-        yaml.safe_dump({"memory": {"ram_words": 1, "other": 7}})
+        yaml.safe_dump({"memory": {"data_words": 1, "other": 7}})
     )
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump(
             {
                 "extends": "base.yaml",
                 "memory_map": "platform.yaml",
-                "memory": {"ram_words": 2},
+                "memory": {"data_words": 2},
             }
         )
     )
     merged = read_config(tmp_path / "config.yaml")
-    check_equal(merged["memory"]["ram_words"], 40960)
+    check_equal(merged["memory"]["data_words"], 40960)
     check_equal(merged["memory"]["other"], 7)
     check_not_in("memory_map", merged)
 
@@ -124,7 +124,7 @@ def test_the_override_replaces_the_profile_of_the_platform(
     set_override("rv32e")
     config = config_from_platform(path)
     check_equal(config["isa"], {"base": "e"})
-    for generic in ("HAS_E", "HAS_M"):
+    for generic in ("HAS_E", "ISA_M"):
         check_not_in(generic, config["sim"]["parameters"])
 
 
@@ -142,10 +142,10 @@ LETTER_MATRIX = {
     "base": "rv32",
     "extensions": [
         {"name": "I", "base_letter": "i"},
-        {"name": "E", "generic": "has_e", "base_letter": "e"},
-        {"name": "Zicsr", "generic": "has_zicsr"},
-        {"name": "Zicntr", "generic": "has_zicntr", "implies": ["has_zicsr"]},
-        {"name": "M", "generic": "has_m", "base_letter": "m"},
+        {"name": "E", "generic": "rve", "base_letter": "e"},
+        {"name": "Zicsr", "generic": "isa_zicsr"},
+        {"name": "Zicntr", "generic": "isa_zicntr", "implies": ["isa_zicsr"]},
+        {"name": "M", "generic": "isa_m", "base_letter": "m"},
     ],
     "mutually_exclusive": [["I", "E"], ["Zicsr", "Zicntr"]],
     "requires_any": [["I", "E"]],
@@ -187,8 +187,8 @@ def test_the_profile_reaches_the_core_through_the_config_pkg(
     ):
         set_override(name)
         text = config_from_platform(path)["sim"]["config_pkg"]
-        check_in(f"constant IS_E : boolean := {base_e};", text)
-        check_in("constant HAS_M             : boolean := true;", text)
+        check_in(f"constant RVE : boolean := {base_e};", text)
+        check_in("constant ISA_M             : boolean := true;", text)
 
 
 def test_the_letter_format_rejects_a_name_with_no_letter(
@@ -210,13 +210,13 @@ def test_the_flash_banks_of_the_map_reach_the_config(tmp_path: Path) -> None:
         {"name": "A", "base": 0x1000, "size": "124K"},
         {"name": "B", "base": 0x20000, "size": "128K"},
     ]
-    platform = {**PLATFORM, "flash": {"region": "FLASH", "banks": banks}}
+    platform = {**PLATFORM, "instr_banks": {"region": "INSTR", "banks": banks}}
     (tmp_path / "matrix.yaml").write_text(yaml.safe_dump(MATRIX))
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(platform))
     config = config_from_platform(path)
     check_equal(
-        config["flash"]["banks"],
+        config["instr_banks"]["banks"],
         [
             {"name": "A", "base": 0x1000, "size": 124 * 1024},
             {"name": "B", "base": 0x20000, "size": 128 * 1024},
@@ -226,7 +226,7 @@ def test_the_flash_banks_of_the_map_reach_the_config(tmp_path: Path) -> None:
 
 def test_a_map_without_banks_adds_no_flash_key(tmp_path: Path) -> None:
     """A platform with a single image has no `flash` in its config."""
-    check_not_in("flash", config_from_platform(_platform(tmp_path)))
+    check_not_in("instr_banks", config_from_platform(_platform(tmp_path)))
 
 
 def test_a_flash_at_a_high_address_gives_its_storage_origin(
@@ -245,5 +245,5 @@ def test_a_flash_at_a_high_address_gives_its_storage_origin(
     changes = {"regions": [boot, moved, high], "reserved": words}
     path.write_text(dump_platform(PLATFORM | changes))
     config = config_from_platform(path)
-    check_equal(config["memory"]["rom_origin"], 0x800)
-    check_equal(config["sim"]["parameters"]["ROM_STORAGE_ORIGIN_KIB"], "2")
+    check_equal(config["memory"]["instr_origin"], 0x800)
+    check_equal(config["sim"]["parameters"]["INSTR_STORAGE_ORIGIN_KIB"], "2")

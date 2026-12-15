@@ -8,13 +8,14 @@ from typing import Any
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     "quartus": {
-        "ram_mem_instance": 1,
+        "data_mem_instance": 1,
         "poll_interval_seconds": 0.5,
     },
     "memory": {
-        # Memory addresses are project-specific (depend on RAM depth),
-        # so there is no sane default and every project must set these.
-        "ram_base": None,
+        # Memory addresses are project-specific (depend on data memory
+        # depth), so there is no sane default and every project must set
+        # these.
+        "data_base": None,
         # HTIF: tohost (64 bits) and fromhost (the 8 bytes above it).
         "tohost_addr": None,
         "fromhost_addr": None,

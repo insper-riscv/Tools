@@ -4,7 +4,8 @@ Each ELF is one flat image that starts at the base of the SDRAM. The
 host loads it through the SDRAM debug port while the core is parked in
 the boot memory, then lets the core go:
 
-1. Once, the FLASH gets a three-instruction stub (`fence.i`,
+1. Once, the instruction memory gets a three-instruction stub
+   (`fence.i`,
    `lui t0, base`, `jr t0`) that sends the core to the ELF.
 2. For each ELF, the host zeroes the SDRAM region, writes the image,
    restarts the core by writing fromhost and reads the HTIF `tohost`
@@ -50,7 +51,7 @@ VERDICTS = {True: "PASS", False: "FAIL", None: "TIMEOUT"}
 
 
 class CodeTooLargeError(ValueError):
-    """The code of an ELF does not fit in the FLASH storage."""
+    """The code of an ELF does not fit in the instruction storage."""
 
 
 @dataclass(frozen=True)
@@ -75,8 +76,8 @@ def run_elf(
     link : JtagLink
         Which JTAG cable/chip to use.
     cfg : dict of {str: Any}
-        The merged project config: memory.ram_base/fromhost_addr and the
-        RAM backend.
+        The merged project config: memory.data_base/fromhost_addr and
+        the data memory backend.
     elf : Path
         The ACT4 ELF.
     region : SdramRegion
@@ -125,7 +126,8 @@ def flash_code(cfg: dict[str, Any], elf: Path, sdram_base: int) -> bytes:
     bytes
         The code from `flash_base`, or the bank (header, payload that
         jumps to the code, then the code) when a bank is named, placed
-        from `memory.rom_origin`, the address of word 0 of the storage.
+        from `memory.instr_origin`, the address of word 0 of the
+        storage.
     """
     segments = load_segments(elf)
     if cfg["act"].get("flash_bank") is None:
@@ -134,8 +136,8 @@ def flash_code(cfg: dict[str, Any], elf: Path, sdram_base: int) -> bytes:
     entry = int(str(cfg["act"]["flash_entry"]), 0)
     code = region_image(segments, entry, sdram_base)
     image, base = bank_image(cfg, code, entry, cfg["act"]["flash_bank"])
-    # the storage is addressed raw: its word 0 is memory.rom_origin
-    origin = int(cfg.get("memory", {}).get("rom_origin") or 0)
+    # the storage is addressed raw: its word 0 is memory.instr_origin
+    origin = int(cfg.get("memory", {}).get("instr_origin") or 0)
     return bytes(base - origin) + image
 
 
@@ -146,11 +148,11 @@ def run_elf_flash(
     region: SdramRegion,
     build_dir: Path,
 ) -> tuple[bool | None, int, float]:
-    """Load one ELF into the FLASH and the SDRAM, run it, read `tohost`.
+    """Load one ELF into both memories, run it, read `tohost`.
 
-    The code and the constants of the ELF go to the storage of the
-    FLASH chip over the memory editor, the data to the SDRAM through
-    the debug port. The boot memory jumps to the FLASH after the
+    The code and the constants of the ELF go to the storage of the FLASH
+    chip over the memory editor, the data to the SDRAM through the debug
+    port. The boot memory jumps to the instruction memory after the
     restart, with a `fence.i` that drops the lines of the previous ELF.
 
     Parameters
@@ -158,30 +160,31 @@ def run_elf_flash(
     link : JtagLink
         Which JTAG cable/chip to use.
     cfg : dict of {str: Any}
-        The merged project config: memory.ram_base/fromhost_addr,
-        quartus.rom_mem_instances, act.flash_base and act.flash_words
-        (the words of the FLASH storage in the FPGA).
+        The merged project config: memory.data_base/fromhost_addr,
+        quartus.instr_mem_instances, act.flash_base and act.flash_words
+        (the words of the instruction memory storage in the FPGA).
     elf : Path
-        The ACT4 ELF of the target with the FLASH behind the caches.
+        The ACT4 ELF of the target with the instruction memory behind
+        the caches.
     region : SdramRegion
         The first address of the SDRAM, the words of it that the ELF
         may use (zeroed before the load) and how long to wait for
         `tohost`.
     build_dir : Path
-        Where the FLASH image goes.
+        Where the instruction memory image goes.
 
     Returns
     -------
     tuple of (bool or None, int, float)
         True for a PASS, False for a FAIL, None for a timeout; the
-        number of words of code in the FLASH; the seconds from the
-        restart to the end.
+        number of words of code in the instruction memory; the seconds
+        from the restart to the end.
 
     Raises
     ------
     CodeTooLargeError
-        The code of the ELF does not fit in the FLASH storage; the board
-        is not touched.
+        The code of the ELF does not fit in the instruction memory
+        storage; the board is not touched.
     """
     flash_words = int(cfg["act"]["flash_words"])
     image = flash_code(cfg, elf, region.base)
@@ -401,13 +404,13 @@ def _run_one(
     region : SdramRegion
         Where the ELF is loaded and how long it may run.
     build_dir : Path
-        Where the FLASH image goes.
+        Where the instruction memory image goes.
 
     Returns
     -------
     tuple of (bool or None, str)
-        The verdict (False for an ELF too large for the FLASH, which is
-        not run) and the text shown beside it.
+        The verdict (False for an ELF too large for the instruction
+        memory, which is not run) and the text shown beside it.
     """
     try:
         if cfg["act"].get("flash_base") is not None:

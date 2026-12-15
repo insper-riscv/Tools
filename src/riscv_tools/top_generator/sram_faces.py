@@ -8,7 +8,7 @@ from riscv_tools.top_generator.spec import TopSpec
 def _cached(spec: TopSpec) -> bool:
     """Diz se a busca passa pela cache de instruções."""
     choice = memory.resolve(spec.platform)
-    return choice is None or choice.has_icache
+    return choice is None or choice.mem_l1i
 
 
 def code(spec: TopSpec, face: str, delta: int) -> tuple[list[str], str]:
@@ -52,7 +52,7 @@ def side(spec: TopSpec, region: str) -> tuple[list[str], str]:
         Os sinais e o corpo.
     """
     use = sram_split.uses(spec.platform)[region]
-    if region == "rom":
+    if region == "instr":
         return code(spec, "fl", use.base - use.offset)
     signals = backends.template("soc_ram_signals").rstrip().split("\n")
     return signals, sram_chip.data_glue(spec, use.base - use.offset)

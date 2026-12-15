@@ -9,10 +9,10 @@ combinations that obey every rule.
 base: rv32                   # name of the profile with no letter
 extensions:                  # order = order of the tokens in the name
   - {name: I,      base_letter: i}                  # rv32+i = rv32i
-  - {name: E,      generic: has_e, base_letter: e}  # rv32+e = rv32e
-  - {name: Zicsr,  generic: has_zicsr}
-  - {name: Zicntr, generic: has_zicntr, implies: [has_zicsr]}
-  - {name: M,      generic: has_m, base_letter: m}  # rv32i+m = rv32im
+  - {name: E,      generic: rve, base_letter: e}  # rv32+e = rv32e
+  - {name: Zicsr,  generic: isa_zicsr}
+  - {name: Zicntr, generic: isa_zicntr, implies: [isa_zicsr]}
+  - {name: M,      generic: isa_m, base_letter: m}  # rv32i+m = rv32im
 mutually_exclusive:          # at most one extension of each group
   - [I, E]
   - [M, Zmmul]
@@ -24,8 +24,8 @@ The base letter may also come from the bases:
 
 ```yaml
 bases:                       # name of the profile with no extension
-  - {name: rv32i, generics: {has_e: false}}
-  - {name: rv32e, generics: {has_e: true}}
+  - {name: rv32i, generics: {rve: false}}
+  - {name: rv32e, generics: {rve: true}}
 ```
 
 A specification with a single base may write `base: rv32i` instead of
@@ -51,8 +51,6 @@ from pathlib import Path
 from typing import Any, cast
 
 import yaml
-
-from riscv_tools.names import GENERICS, current_name, with_current_keys
 
 
 @dataclass(frozen=True)
@@ -214,18 +212,8 @@ def _generics(
     for e in spec.extensions:
         if e.name in present:
             for implied in e.implies:
-                generics[_key_of(generics, implied)] = True
-    with_current_keys(generics, GENERICS, "profile specification")
+                generics[implied] = True
     return generics
-
-
-def _key_of(generics: Mapping[str, bool | int], name: str) -> str:
-    """Give the key of a switch, whichever spelling the file uses."""
-    wanted = current_name(name, GENERICS)
-    return next(
-        (key for key in generics if current_name(key, GENERICS) == wanted),
-        name,
-    )
 
 
 def _valid(present: frozenset[str], spec: Spec) -> bool:

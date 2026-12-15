@@ -10,28 +10,29 @@ generate:
     ld: runtime/freertos.ld
     crt0: runtime/freertos_crt0.S
     atomics: runtime/freertos_atomics.c
-    rom: FLASH
-    ram: RAM
-    ram_limit: stdout
+    rom: instruction memory
+    ram: data memory
+    data_limit: stdout
     stack_size: 8K
     heap_size: 64K
     tls: true
 ```
 
-`ld`, `crt0` and `atomics` are the paths (each is optional, and only
-the files named are written); `rom` and `ram` are the regions of the
-program, as in `generate.specs`, and `ram_limit` ends the RAM at a
-reserved range.
-`stack_size` and `heap_size` are optional sizes (the number or an
-expression such as `8K`). Without `stack_size` the stack is a sixteenth
-of the RAM; without `heap_size` the heap is what lies between the end of
-the `.bss` and the stack. `tls: false` leaves the thread pointer alone.
+`ld`, `crt0` and `atomics` are the paths (each is optional, and only the
+files named are written); `rom` and `ram` are the regions of the
+program, as in `generate.specs`, and `data_limit` ends the data memory
+at a reserved range. `stack_size` and `heap_size` are optional sizes
+(the number or an expression such as `8K`). Without `stack_size` the
+stack is a sixteenth of the data memory; without `heap_size` the heap is
+what lies between the end of the `.bss` and the stack. `tls: false`
+leaves the thread pointer alone.
 
-The linker script lays out the ROM (`.text`, `.rodata`, and the load
-image of `.data`) and the RAM (`.data`, `.tdata`, `.tbss`, `.bss`, the
-heap and the stack, which ends at the top of the RAM). It defines the
-symbols of the picolibc, so its `crt0` and `_set_tls` work with it, and
-`__stack_top` and `__stack_bottom` for the stack.
+The linker script lays out the instruction memory (`.text`, `.rodata`,
+and the load image of `.data`) and the data memory (`.data`, `.tdata`,
+`.tbss`, `.bss`, the heap and the stack, which ends at the top of the
+data memory). It defines the symbols of the picolibc, so its `crt0` and
+`_set_tls` work with it, and `__stack_top` and `__stack_bottom` for the
+stack.
 
 The boundary with the boot memory: `BOOT_MEMORY` (`boot_core.S`) jumps
 to the program with `a0` holding the hart and sets none of `sp`, `gp`,
@@ -46,7 +47,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import FLASH
+from riscv_tools.memory_map.layout import INSTR
 from riscv_tools.memory_map.parts import linked_bytes
 from riscv_tools.memory_map.specs_ram import ram_span
 
@@ -57,9 +58,9 @@ _KEYS = frozenset(
         "ld",
         "crt0",
         "atomics",
-        "rom",
-        "ram",
-        "ram_limit",
+        "instr",
+        "data",
+        "data_limit",
         "stack_size",
         "heap_size",
         "tls",
@@ -73,9 +74,9 @@ Do not edit by hand: change the platform YAML and run it again."""
 _LD = """\
 /* @HEADER@
  *
- * Linker script of a FreeRTOS program. The ROM holds the code, the
- * read-only data and the load image of .data; the RAM holds .data, the
- * thread-local block, .bss, the heap and, at its top, the stack. The
+ * Linker script of a FreeRTOS program. The instruction memory holds the code,
+ * the read-only data and the load image of .data; the data memory holds .data,
+ * the thread-local block, .bss, the heap and, at its top, the stack. The
  * symbols are the ones of the picolibc (see picolibc.ld), plus
  * __stack_top and __stack_bottom. */
 
@@ -84,22 +85,22 @@ ENTRY(_start)
 
 MEMORY
 {
-    rom (rx!w) : ORIGIN = @ROM_BASE@, LENGTH = @ROM_SIZE@
-    ram (w!rx) : ORIGIN = @RAM_BASE@, LENGTH = @RAM_SIZE@
+    instr (rx!w) : ORIGIN = @INSTR_BASE@, LENGTH = @INSTR_SIZE@
+    data (w!rx) : ORIGIN = @DATA_BASE@, LENGTH = @DATA_SIZE@
 }
 
 PHDRS
 {
     text PT_LOAD;
     rodata PT_LOAD;
-    ram_init PT_LOAD;
-    ram PT_LOAD;
+    data_init PT_LOAD;
+    data PT_LOAD;
     tls_init PT_TLS;
     tls PT_TLS;
 }
 
 __stack_size = @STACK_SIZE@;
-__stack = ORIGIN(ram) + LENGTH(ram);
+__stack = ORIGIN(data) + LENGTH(data);
 __stack_top = __stack;
 __stack_bottom = __stack - __stack_size;
 
@@ -108,7 +109,7 @@ SECTIONS
     .init : {
         KEEP (*(.text.init.enter))
         KEEP (*(SORT_BY_NAME(.init) SORT_BY_NAME(.init.*)))
-    } >rom AT>rom :text
+    } >instr AT>instr :text
 
     .text : {
         *(.text.unlikely .text.unlikely.*)
@@ -130,7 +131,7 @@ SECTIONS
         KEEP (*(SORT_BY_INIT_PRIORITY(.fini_array.*)))
         KEEP (*(.fini_array .dtors))
         PROVIDE_HIDDEN ( __fini_array_end = . );
-    } >rom AT>rom :text
+    } >instr AT>instr :text
 
     .rodata : {
         *(.rdata)
@@ -141,7 +142,7 @@ SECTIONS
         *(.srodata.cst2)
         *(.srodata .srodata.*)
         . = ALIGN(4);
-    } >rom AT>rom :rodata
+    } >instr AT>instr :rodata
 
     .data : ALIGN_WITH_INPUT {
         *(.data .data.*)
@@ -152,7 +153,7 @@ SECTIONS
         PROVIDE( __tls_head_start = . );
         KEEP (*(.stack_chk .stack_chk.*))
         PROVIDE( __tls_head_end = . );
-    } >ram AT>rom :ram_init
+    } >data AT>instr :data_init
 
     PROVIDE( __data_start = ADDR(.data) );
     PROVIDE( __data_source = LOADADDR(.data) );
@@ -163,7 +164,7 @@ SECTIONS
         . = ALIGN(4);
         PROVIDE( __data_end = . );
         PROVIDE( __tdata_end = . );
-    } >ram AT>rom :tls_init :ram_init
+    } >data AT>instr :tls_init :data_init
 
     .tbss (NOLOAD) : {
         . = ALIGN(4);
@@ -171,12 +172,12 @@ SECTIONS
         *(.tcommon)
         PROVIDE( __tls_end = . );
         PROVIDE( __tbss_end = . );
-    } >ram AT>ram :tls :ram
+    } >data AT>data :tls :data
 
     .tbss_space (NOLOAD) : {
         . = ADDR(.tbss);
         . = . + SIZEOF(.tbss);
-    } >ram AT>ram :ram
+    } >data AT>data :data
 
     PROVIDE( __tls_start = SIZEOF(.tdata) ? ADDR(.tdata) : ADDR(.tbss) );
     PROVIDE( __tls_align = MAX(ALIGNOF(.tdata), ALIGNOF(.tbss)) );
@@ -201,7 +202,7 @@ SECTIONS
         . = ALIGN(8);
         __bss_end = .;
         _end = .;
-    } >ram AT>ram :ram
+    } >data AT>data :data
 
     PROVIDE( __bss_start = ADDR(.tbss) );
     PROVIDE( __bss_size = __bss_end - __bss_start );
@@ -225,11 +226,11 @@ SECTIONS
 
     .heap (NOLOAD) : {
         . += __heap_size;
-    } >ram :ram
+    } >data :data
 
     .stack __stack_bottom (NOLOAD) : {
         . += __stack_size;
-    } >ram :ram
+    } >data :data
 
     ASSERT(__heap_start <= __stack_bottom,
            "freertos.ld: the program does not leave room for the stack")
@@ -279,7 +280,7 @@ _start:
     la      sp, __stack_top
     mv      s0, a0
 
-    /* .data (and .tdata) from the ROM image to the RAM */
+    /* .data (and .tdata): from the instruction image to the data memory */
     la      t0, __data_start
     la      t1, __data_source
     la      t2, __data_end
@@ -520,8 +521,8 @@ def _check_keys(spec: dict[str, Any]) -> None:
         raise ValueError(f"generate.freertos has unknown keys: {unknown}")
     if not any(key in spec for key in ("ld", "crt0", "atomics")):
         raise ValueError("generate.freertos names no file to write")
-    if "ld" in spec and not ("rom" in spec and "ram" in spec):
-        raise ValueError("generate.freertos.ld needs rom and ram")
+    if "ld" in spec and not ("instr" in spec and "data" in spec):
+        raise ValueError("generate.freertos.ld needs instr and data")
     if not isinstance(spec.get("tls", True), bool):
         raise ValueError("generate.freertos.tls must be true or false")
 
@@ -534,12 +535,12 @@ def _stack_size(spec: dict[str, Any], ram_size: int) -> int:
     spec : dict of {str: Any}
         The `generate.freertos` section.
     ram_size : int
-        The bytes of the RAM of the program.
+        The bytes of the data memory of the program.
 
     Returns
     -------
     int
-        `stack_size`, or a sixteenth of the RAM, up to 16 bytes.
+        `stack_size`, or a sixteenth of the data memory, up to 16 bytes.
     """
     if "stack_size" in spec:
         size = _size(spec["stack_size"], "stack_size")
@@ -570,21 +571,23 @@ def render_ld(
     Returns
     -------
     str
-        The script: the ROM and the RAM of the program, the stack at the
-        top of the RAM and the heap below it.
+        The script: the instruction memory and the data memory of the
+        program, the stack at the top of the data memory and the heap
+        below it.
 
     Raises
     ------
     ValueError
-        A size is not positive, or the stack does not fit the RAM.
+        A size is not positive, or the stack does not fit the data
+        memory.
     """
-    ram_base, ram_end, _ = ram_span(platform, spec["ram"], table)
-    limit = spec.get("ram_limit")
+    data_base, ram_end, _ = ram_span(platform, spec["data"], table)
+    limit = spec.get("data_limit")
     if limit:
         ram_end = table[f"{limit}.base"]
-    ram_size = ram_end - ram_base
-    rom_size = table[f"{spec['rom']}.size"]
-    if spec["rom"] == FLASH:
+    ram_size = ram_end - data_base
+    rom_size = table[f"{spec['instr']}.size"]
+    if spec["instr"] == INSTR:
         rom_size = linked_bytes(platform, rom_size)
     stack = _stack_size(spec, ram_size)
     if stack >= ram_size:
@@ -597,10 +600,10 @@ def render_ld(
         heap_end = f"__heap_start + {_hex(heap)}"
     return (
         _LD.replace("@HEADER@", _header(source, " * "))
-        .replace("@ROM_BASE@", _hex(table[f"{spec['rom']}.base"]))
-        .replace("@ROM_SIZE@", _hex(rom_size))
-        .replace("@RAM_BASE@", _hex(ram_base))
-        .replace("@RAM_SIZE@", _hex(ram_size))
+        .replace("@INSTR_BASE@", _hex(table[f"{spec['instr']}.base"]))
+        .replace("@INSTR_SIZE@", _hex(rom_size))
+        .replace("@DATA_BASE@", _hex(data_base))
+        .replace("@DATA_SIZE@", _hex(ram_size))
         .replace("@STACK_SIZE@", _hex(stack))
         .replace("@HEAP_END@", heap_end)
     )

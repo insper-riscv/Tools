@@ -1,4 +1,4 @@
-"""Dimensiona o armazenamento em blocos de uma FLASH pela base dela.
+"""Dimensiona os blocos da memória de instruções pela base dela.
 
 É a conta de `riscv_tools.memory_map.flash_storage`, num módulo sem
 imports do mapa para as várias memórias também a usarem.
@@ -13,7 +13,7 @@ _CHIP_WINDOW = 1 << 26
 
 @dataclass(frozen=True)
 class FlashStorage:
-    """O armazenamento de uma FLASH.
+    """O armazenamento de uma memória de instruções.
 
     Parameters
     ----------
@@ -57,17 +57,18 @@ def _power_of_two(value: int) -> int:
 
 
 def flash_storage(base: int, size: int) -> FlashStorage:
-    """Dimensiona o armazenamento de uma FLASH.
+    """Dimensiona o armazenamento de uma memória de instruções.
 
-    Uma FLASH que começa antes do primeiro múltiplo do seu tamanho conta
-    do endereço zero, como a que vem logo depois da BOOT_MEMORY. Nas
-    demais a origem é o múltiplo do tamanho logo abaixo da base, e o
-    armazenamento não passa do dobro da FLASH.
+    Uma memória de instruções que começa antes do primeiro múltiplo do
+    seu tamanho conta do endereço zero, como a que vem logo depois da
+    BOOT_MEMORY. Nas demais a origem é o múltiplo do tamanho logo abaixo
+    da base, e o armazenamento não passa do dobro da memória de
+    instruções.
 
     Parameters
     ----------
     base : int
-        O endereço da FLASH.
+        O endereço da memória de instruções.
     size : int
         Os bytes dela.
 

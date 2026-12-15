@@ -99,7 +99,7 @@ def test_the_soc_generics_come_from_the_map_package() -> None:
     top = " ".join(_top("de0-cv").split())
     for fragment in (
         "boot_memory_size_bytes => BOOT_MEMORY_SIZE_BYTES",
-        "rom_end_kib => FLASH_END_KIB",
+        "instr_end_kib => INSTR_END_KIB",
         "icache_size_bits => ICACHE_SIZE_BITS",
         "cache_window_bits => I_CACHE_WINDOW_BITS",
         "periph_count => PERIPH_COUNT",
@@ -112,8 +112,8 @@ def test_the_soc_generics_come_from_the_map_package() -> None:
         "plic_n_sources => work.interconnect_pkg.max_of("
         "6, (0 => PLIC_N_SOURCES))",
         "plic_addr_width => PLIC_ADDR_WIDTH",
-        "has_switches => false",
-        "has_keys => false",
+        "soc_switches => false",
+        "soc_keys => false",
         "display_active_low => true",
         "display_digits => 6",
         "uart_jtag_index => UART_INDEX",
@@ -129,22 +129,22 @@ def test_the_soc_generics_leave_the_isa_to_the_config_package() -> None:
     """No ISA generic is passed; the soc reads `config_pkg`."""
     top = " ".join(_top("de0-cv").split()).replace(" => ", "=>")
     for name in (
-        "has_m",
-        "has_zmmul",
-        "has_e",
-        "has_zicsr",
-        "has_zicntr",
-        "has_zihpm",
-        "has_interrupts",
-        "has_sscofpmf",
-        "has_zifencei",
-        "has_zicond",
-        "has_zimop",
-        "has_zihintntl",
-        "has_zihintpause",
-        "has_zicclsm",
-        "has_dcache",
-        "has_access_faults",
+        "isa_m",
+        "isa_zmmul",
+        "rve",
+        "isa_zicsr",
+        "isa_zicntr",
+        "isa_zihpm",
+        "priv_m_interrupts",
+        "isa_sscofpmf",
+        "isa_zifencei",
+        "isa_zicond",
+        "isa_zimop",
+        "isa_zihintntl",
+        "isa_zihintpause",
+        "isa_zicclsm",
+        "mem_l1d",
+        "priv_access_faults",
     ):
         check_not_in(f"{name}=>", top)
 
@@ -156,8 +156,8 @@ def test_the_de0_cv_top_keeps_the_timing_cuts_and_the_update_path() -> None:
         "registered_irqs => true",
         "strict_periph => STRICT_PERIPH",
         "fast_icache_select => true",
-        "has_dcache_bypass => true, bypass_page => RAM_LAST_PAGE",
-        "has_flash_ctrl => true, flash_ctrl_index => FLASH_CTRL_INDEX",
+        "mem_l1d_bypass => true, bypass_page => DATA_LAST_PAGE",
+        "soc_flash_ctrl => true, flash_ctrl_index => FLASH_CTRL_INDEX",
         "o_flash_cmd_valid => fcmd_valid",
         "i_inval_valid => fcmd_inval_valid",
         "flash_cmd_inst : entity work.flash_cmd_port",
@@ -172,7 +172,7 @@ def test_a_flash_without_the_update_controller_has_no_command_chip() -> None:
     """Only a platform with FLASH_CTRL gets the command chip."""
     top = " ".join(_top("de10-nano").split())
     check_not_in("flash_cmd_port", top)
-    check_not_in("has_flash_ctrl", top)
+    check_not_in("soc_flash_ctrl", top)
     check_in("i_address_b => ld_address_b", top)
 
 
@@ -214,10 +214,10 @@ def test_the_nor_backend_subtracts_the_start_of_the_flash_region() -> None:
     check_in("nor_rd_addr <= std_logic_vector(unsigned(fx_addr) - ", top)
     check_in("nor_cmd_addr <= std_logic_vector(unsigned(fcmd_addr) - ", top)
     check_in(
-        "base_addr => std_logic_vector(to_unsigned(FLASH_BASE_KIB * 1024", top
+        "base_addr => std_logic_vector(to_unsigned(INSTR_BASE_KIB * 1024", top
     )
-    check_in("o_flash_addr => fx_addr", top)
-    check_not_in("o_flash_addr => fl_addr", top)
+    check_in("o_imem_addr => fx_addr", top)
+    check_not_in("o_imem_addr => fl_addr", top)
 
 
 def test_the_nor_pins_are_free_of_timing_requirements() -> None:

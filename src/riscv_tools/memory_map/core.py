@@ -1,9 +1,9 @@
 """Verify a platform's memory map against every copy written by hand.
 
 One YAML file is the source of truth for the map (region bases and
-sizes, the words reserved at the top of RAM, the boot entry points, the
-peripheral windows) and lists, under `checks`, where each copy lives
-and how to read the number out of it.
+sizes, the words reserved at the top of data memory, the boot entry
+points, the peripheral windows) and lists, under `checks`, where each
+copy lives and how to read the number out of it.
 
 A check names a `file` (relative to the project root), reads one value
 out of it (a regular expression with one capture group, or a dotted

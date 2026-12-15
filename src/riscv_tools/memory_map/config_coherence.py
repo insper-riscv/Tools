@@ -11,24 +11,23 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import memory_names
 from riscv_tools.memory_map.core import Mismatch, platform_dict
 from riscv_tools.memory_map.profile import SWITCHES
 
 # Pares do pacote do mapa e deste, com o fator do mapa em bytes.
 COHERENT_PAIRS = (
-    ("IS_E", "IS_E", 1),
-    ("HAS_ICACHE", "HAS_ICACHE", 1),
-    ("HAS_DCACHE", "HAS_DCACHE", 1),
-    ("FLASH_ON_BUS", "FLASH_ON_BUS", 1),
-    ("RAM_ON_BUS", "RAM_ON_BUS", 1),
+    ("RVE", "RVE", 1),
+    ("MEM_L1I", "MEM_L1I", 1),
+    ("MEM_L1D", "MEM_L1D", 1),
+    ("INSTR_ON_BUS", "INSTR_ON_BUS", 1),
+    ("DATA_ON_BUS", "DATA_ON_BUS", 1),
     ("BOOT_MEMORY_BITS", "BOOT_MEMORY_BITS", 1),
     ("I_CACHE_WINDOW_BITS", "I_CACHE_WINDOW_BITS", 1),
     ("D_CACHE_WINDOW_BITS", "D_CACHE_WINDOW_BITS", 1),
-    ("FLASH_BASE_KIB", "FLASH_BASE", 1024),
-    ("FLASH_END_KIB", "FLASH_END", 1024),
-    ("RAM_BASE_KIB", "RAM_BASE", 1024),
-    ("RAM_END_KIB", "RAM_END", 1024),
+    ("INSTR_BASE_KIB", "INSTR_BASE", 1024),
+    ("INSTR_END_KIB", "INSTR_END", 1024),
+    ("DATA_BASE_KIB", "DATA_BASE", 1024),
+    ("DATA_END_KIB", "DATA_END", 1024),
     *((key.upper(), key.upper(), 1) for key in SWITCHES),
 )
 
@@ -93,11 +92,12 @@ def _disagrees(
     """
     found: list[tuple[str, str, int | bool, int | bool]] = []
     # Com a janela direta, o config_pkg traz a visão do hardware: a
-    # janela como BOOT_MEMORY e a FLASH a partir do fim dela.
+    # janela como BOOT_MEMORY e a memória de instruções a partir do fim
+    # dela.
     if "DIRECT_MEMORY_BITS" in old:
         old = old | {
             "BOOT_MEMORY_BITS": old["DIRECT_MEMORY_BITS"],
-            "FLASH_BASE_KIB": old.get("DIRECT_MEMORY_END_KIB", ""),
+            "INSTR_BASE_KIB": old.get("DIRECT_MEMORY_END_KIB", ""),
         }
     for old_name, new_name, factor in COHERENT_PAIRS:
         a = _number(old.get(old_name, ""))
@@ -146,9 +146,7 @@ def coherence_problems(platform: dict[str, Any], root: Path) -> list[Mismatch]:
     if missing:
         return missing
     old, new = (
-        _constants(
-            memory_names.legacy((root / path).read_text(encoding="utf-8"))
-        )
+        _constants((root / path).read_text(encoding="utf-8"))
         for path in (map_path, config_path)
     )
     return [

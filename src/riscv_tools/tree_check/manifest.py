@@ -8,7 +8,7 @@ repository: Memory   # optional; by default, the name of the folder
 provides:
   onchip_ram:
     requires: [Common-Components/utils, ram_simulation]
-    sources: [src/RAM/SoC/onchip_ram_port.vhd]
+    sources: [src/data memory/SoC/onchip_ram_port.vhd]
     needs: [block_ram]   # optional: the board resources it depends on
 ```
 

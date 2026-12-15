@@ -1,13 +1,14 @@
 """Compõe várias memórias de dados atrás dos decodificadores de faixas.
 
-Um `mem_range_decoder` do Memory fica na porta de dados de RAM do SoC e
-outro, só com `fetch`, na de instruções. Cada memória recebe o endereço
-menos o início da própria faixa. A SDRAM, que tem uma ponte por porta
-no seu árbitro, liga-se direto aos dois, a SRAM vai ao subsistema dela
-e a RAM emulada, de uma porta, passa pelo `ram_port_arbiter`. As faces
-do SoC são `rd_` e `ri_`, os barramentos dos decodificadores `rsd_` e
-`rsi_`, as da SDRAM `sdd_` e `sdi_`, as da SRAM `sxd_` e `sxi_`, e o
-chip emulado da memória na posição `n` é `cm<n>_`.
+Um `mem_range_decoder` do Memory fica na porta de dados de memória de
+dados do SoC e outro, só com `fetch`, na de instruções. Cada memória
+recebe o endereço menos o início da própria faixa. A SDRAM, que tem uma
+ponte por porta no seu árbitro, liga-se direto aos dois, a SRAM vai ao
+subsistema dela e a memória de dados emulada, de uma porta, passa pelo
+`ram_port_arbiter`. As faces do SoC são `rd_` e `ri_`, os barramentos
+dos decodificadores `rsd_` e `rsi_`, as da SDRAM `sdd_` e `sdi_`, as da
+SRAM `sxd_` e `sxi_`, e o chip emulado da memória na posição `n` é
+`cm<n>_`.
 
 Todo chip de RAM só troca o dado lido na borda do avanço, então os
 decodificadores têm `late_rdata` em todas as faixas e `late_outside`.
@@ -21,7 +22,8 @@ from riscv_tools.top_generator.address import minus
 from riscv_tools.top_generator.segments import HOLE_WAIT, Block
 from riscv_tools.top_generator.spec import TopSpec
 
-# A face de instruções do árbitro quando a busca não alcança a RAM.
+# A face de instruções do árbitro quando a busca não alcança a memória
+# de dados.
 _NO_FETCH = (
     "i_b_addr => (others => '0'), i_b_rden => '0', i_b_line => '0', "
     "i_b_advance => '0',\n\t\t\to_b_ready => open, o_b_rdata => open, "
@@ -30,7 +32,7 @@ _NO_FETCH = (
 
 
 def fetches(spec: TopSpec) -> bool:
-    """Diz se a busca de instrução alcança a RAM.
+    """Diz se a busca de instrução alcança a memória de dados.
 
     Parameters
     ----------
@@ -42,7 +44,7 @@ def fetches(spec: TopSpec) -> bool:
     bool
         O `fetch` do lado de dados.
     """
-    entry = spec.platform["memory"]["ram"]
+    entry = spec.platform["memory"]["data"]
     return bool(entry.get("fetch"))
 
 
@@ -154,13 +156,13 @@ def _emulated(spec: TopSpec, part: Part) -> Block:
 
 def _sram_glue(spec: TopSpec, part: Part) -> Block:
     """Liga a faixa da SRAM às faces do subsistema do chip."""
-    use = sram_split.uses(spec.platform)["ram"]
+    use = sram_split.uses(spec.platform)["data"]
     title = "SRAM: as faces recebem o endereço já no chip"
     return _chip_glue(spec, part.index, part.base - use.offset, "sx", title)
 
 
 def _decoders(spec: TopSpec, several: list[Part]) -> list[Block]:
-    """Escreve os decodificadores de faixas das duas portas de RAM."""
+    """Escreve os decodificadores de faixas das duas portas de dados."""
     window = max(
         memory.MIN_WINDOW_BITS, memory.cache_window_bits(spec.platform)
     )
@@ -201,7 +203,7 @@ def _decoders(spec: TopSpec, several: list[Part]) -> list[Block]:
     ]
     if not fetches(spec):
         tie = (
-            "\t-- A busca de instrução não alcança a RAM.\n"
+            "\t-- A busca de instrução não alcança a memória de dados.\n"
             "\tri_ready <= '0';\n\tri_rdata <= (others => '0');\n"
             "\tri_rdx <= (others => '0');\n"
         )

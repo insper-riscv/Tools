@@ -1,15 +1,15 @@
 """The image of a bank, built from the project config.
 
 A platform whose boot memory chooses the bank by its header (the
-`flash.banks` of its map) runs only a program that starts with the
+`instr_banks.banks` of its map) runs only a program that starts with the
 header page. The config says which bank the programs are linked for:
 
 ```yaml
 flash_image: {bank: A, version: 1}
 ```
 
-and `flash.banks`, which comes from the platform map, lists the banks
-with their `name`, `base` and `size`.
+and `instr_banks.banks`, which comes from the platform map, lists the
+banks with their `name`, `base` and `size`.
 """
 
 from pathlib import Path
@@ -26,7 +26,8 @@ def image_for_config(
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config: `flash_image` and `flash.banks`.
+        The merged project config: `flash_image` and
+        `instr_banks.banks`.
     build_dir : Path
         Where the packed image is written.
     name : str
@@ -39,8 +40,8 @@ def image_for_config(
     -------
     tuple of (Path, int or None)
         The file to convert and the address its first byte has in the
-        FLASH; the binary itself and None when the config has no
-        `flash_image`.
+        memória de instruções; the binary itself and None when the
+        config has no `flash_image`.
 
     Raises
     ------
@@ -51,7 +52,7 @@ def image_for_config(
     spec = cfg.get("flash_image")
     if not spec:
         return bin_, None
-    flash: dict[str, Any] = cfg.get("flash") or {}
+    flash: dict[str, Any] = cfg.get("instr_banks") or {}
     listed: list[dict[str, Any]] = flash.get("banks") or []
     banks: dict[str, dict[str, Any]] = {
         str(bank["name"]): bank for bank in listed

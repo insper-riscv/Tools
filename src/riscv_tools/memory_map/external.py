@@ -229,7 +229,7 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
                     "V-P10",
                     str(item["name"]),
                     f"the source id {line} is a fixed line of the SoC "
-                    "(UART, UART_JTAG, SWITCHES, KEYS or FLASH)",
+                    "(UART, UART_JTAG, SWITCHES, KEYS or instruction memory)",
                 )
             )
     return found + _instance_problems(platform)

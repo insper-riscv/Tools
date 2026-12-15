@@ -1,11 +1,11 @@
-"""Primitives of the FLASH loader, a mem_edit for the internal FLASH.
+"""Primitives of the instruction loader, a mem_edit for the FLASH.
 
-The loader is a Virtual JTAG instance in front of the second port of
-the FLASH (see Memory's docs/pt-br/rom/flash_loader.md). It writes only
-while the core is halted, and releasing the core restarts it from the
-boot memory. Addresses here are word addresses counted from the start of
-the FLASH IP. Pure mechanism, no policy: the callers decide what to
-load.
+The loader is a Virtual JTAG instance in front of the second port of the
+instruction memory (see Memory's docs/pt-br/rom/flash_loader.md). It
+writes only while the core is halted, and releasing the core restarts it
+from the boot memory. Addresses here are word addresses counted from the
+start of the instruction memory IP. Pure mechanism, no policy: the
+callers decide what to load.
 """
 
 import tempfile
@@ -37,7 +37,7 @@ def image_checksum(first_word: int, words: Sequence[int]) -> int:
 
 
 def halt(link: JtagLink) -> None:
-    """Halt the core, which hands the FLASH second port to the loader.
+    """Halt the core, which gives the loader the second port.
 
     Parameters
     ----------
@@ -69,7 +69,7 @@ def release(link: JtagLink) -> None:
 def read_words(
     link: JtagLink, word_address: int, word_count: int = 1
 ) -> list[int]:
-    """Halt the core and read contiguous words of the FLASH.
+    """Halt the core and read contiguous instruction words.
 
     Parameters
     ----------
@@ -105,7 +105,7 @@ def load_image(
     *,
     restart: bool = True,
 ) -> None:
-    """Write an image into the FLASH with the core halted and check it.
+    """Write an instruction image with the core halted and check it.
 
     One JTAG session halts the core, writes the words in long scans,
     compares the count and the checksum the loader reports with the

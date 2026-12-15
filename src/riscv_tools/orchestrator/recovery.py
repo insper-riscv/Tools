@@ -28,7 +28,8 @@ def run_with_recovery(
 
     Each tier is tried only if the previous one got no tohost result:
 
-    1. A soft restart: reload the ROM and write fromhost again.
+    1. A soft restart: reload the instruction memory and write fromhost
+       again.
     2. A plain reprogram from the existing .sof, about 10 s instead of
        the minutes a full compile takes; the design never changes
        between tests, so recompiling would give the same bitstream.
@@ -179,8 +180,9 @@ def _try_reprogram(
             project_dir=project_dir,
             sof_file=cfg["quartus"]["sof_file"],
         )
-        # Um pedido deixado na RAM é atendido assim que o núcleo
-        # reinicia; ele termina antes de a RAM receber o próximo.
+        # Um pedido deixado na memória de dados é atendido assim que o
+        # núcleo reinicia; ele termina antes de a memória de dados
+        # receber o próximo.
         time.sleep(cfg["quartus"]["program_wait_seconds"])
         return run_test_via_jtag(cfg, link, entry, root), False
     except FileNotFoundError:

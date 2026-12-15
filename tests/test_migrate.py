@@ -407,7 +407,8 @@ def test_the_specs_files_are_read_from_the_platform(
     platform = PLATFORM.replace(
         "generate:\n",
         "generate:\n"
-        f"  specs: {{path: {runtime}/{stem}.specs, rom: FLASH, ram: RAM}}\n"
+        f"  specs: "
+        f"{{path: {runtime}/{stem}.specs, instr: INSTR, data: DATA}}\n"
         f"  bank_specs:\n    - {{path: {runtime}/{stem}-bank-a.specs}}\n",
         1,
     )

@@ -1,10 +1,11 @@
-"""Grava a FLASH na SDRAM pela porta de depuração, com o núcleo preso.
+"""Grava as instruções na SDRAM pela depuração, com o núcleo preso.
 
-O fluxo de uma gravação é o do `load-flash`.
+O fluxo de uma gravação é o do `load-instr`.
 
 1. O bitstream precisa ter `hold` e CRC (`capabilities`); sem
    eles a gravação é recusada, porque o núcleo e a JTAG escreveriam a
-   FLASH ao mesmo tempo e as caches guardariam linhas antigas.
+   instruction memory ao mesmo tempo e as caches guardariam linhas
+   antigas.
 2. O núcleo é preso em reset. O reset da cache de instruções limpa as
    linhas válidas, então o núcleo que sai do reset busca da SDRAM.
 3. O conteúdo é escrito em rajada. Os primeiros `header_size` bytes (o
@@ -77,7 +78,7 @@ def check_request(window: Window, image: FlashImage) -> None:
     Parameters
     ----------
     window : Window
-        A janela da FLASH.
+        A janela da memória de instruções.
     image : FlashImage
         O que gravar.
 
@@ -85,7 +86,7 @@ def check_request(window: Window, image: FlashImage) -> None:
     ------
     FlashLoadError
         Se o conteúdo é vazio, o endereço não é de palavra, o cabeçalho
-        é maior que o conteúdo ou o trecho sai da FLASH.
+        é maior que o conteúdo ou o trecho sai da memória de instruções.
     """
     size = len(_padded(image.data))
     if not image.data:
@@ -110,7 +111,7 @@ def _write_order(
     Parameters
     ----------
     window : Window
-        A janela da FLASH.
+        A janela da memória de instruções.
     image : FlashImage
         O que gravar.
 
@@ -132,14 +133,14 @@ def load_flash(
     image: FlashImage,
     report: Callable[[str], None] = _silent,
 ) -> int:
-    """Grava a imagem na FLASH, confere pelo CRC e solta o núcleo.
+    """Grava a imagem de instruções, confere o CRC e solta o núcleo.
 
     Parameters
     ----------
     link : JtagLink
         A placa.
     window : Window
-        A janela da FLASH.
+        A janela da memória de instruções.
     image : FlashImage
         O que gravar.
     report : callable, optional

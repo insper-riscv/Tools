@@ -56,14 +56,14 @@ def test_only_the_files_named_are_written(tmp_path: Path) -> None:
 def test_the_memories_come_from_the_platform(tmp_path: Path) -> None:
     """The ROM and the RAM of the script are the ones of the map."""
     text = _ld(tmp_path)
-    check_in("rom (rx!w) : ORIGIN = 0x800, LENGTH = 0x7800", text)
-    check_in(f"ram (w!rx) : ORIGIN = 0x8000, LENGTH = 0x{RAM_SIZE:X}", text)
+    check_in("instr (rx!w) : ORIGIN = 0x800, LENGTH = 0x7800", text)
+    check_in(f"data (w!rx) : ORIGIN = 0x8000, LENGTH = 0x{RAM_SIZE:X}", text)
 
 
 def test_the_ram_follows_the_limit(tmp_path: Path) -> None:
-    """Without `ram_limit` the RAM goes to the end of the region."""
-    text = _ld(tmp_path, ram_limit=None)
-    check_in("ram (w!rx) : ORIGIN = 0x8000, LENGTH = 0x28000", text)
+    """Without `data_limit` the RAM goes to the end of the region."""
+    text = _ld(tmp_path, data_limit=None)
+    check_in("data (w!rx) : ORIGIN = 0x8000, LENGTH = 0x28000", text)
 
 
 def test_the_stack_is_a_sixteenth_of_the_ram_by_default(
@@ -156,8 +156,8 @@ def test_an_unknown_key_is_refused(tmp_path: Path) -> None:
 
 def test_the_script_needs_rom_and_ram(tmp_path: Path) -> None:
     """A linker script without regions is refused."""
-    with pytest.raises(ValueError, match="needs rom and ram"):
-        _render(tmp_path, rom=None, ram=None)
+    with pytest.raises(ValueError, match="needs instr and data"):
+        _render(tmp_path, instr=None, data=None)
 
 
 @pytest.mark.parametrize("key", ["stack_size", "heap_size"])

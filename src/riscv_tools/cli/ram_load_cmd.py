@@ -1,4 +1,4 @@
-"""O subcomando `load-ram`: carrega arquivos na SDRAM e dispara."""
+"""O subcomando `load-data`: carrega arquivos na SDRAM e dispara."""
 
 import argparse
 import sys
@@ -72,7 +72,7 @@ def _segments(args: argparse.Namespace, base: int) -> list[Any]:
 def _where(
     cfg: dict[str, Any], link: JtagLink
 ) -> tuple[ram_target.SegmentedRam | None, int]:
-    """Diz como a carga chega à RAM.
+    """Diz como a carga chega à memória de dados.
 
     Parameters
     ----------
@@ -84,17 +84,18 @@ def _where(
     Returns
     -------
     tuple of (SegmentedRam or None, int)
-        A RAM por partes, ou None e a palavra da SDRAM onde ela começa.
+        A memória de dados por partes, ou None e a palavra da SDRAM onde
+        ela começa.
     """
-    if cfg.get("memory", {}).get("ram_segments"):
+    if cfg.get("memory", {}).get("data_segments"):
         target = ram_target.target_from_config(cfg, link)
         return cast("ram_target.SegmentedRam", target), 0
-    window = sdram_windows.windows_from_config(cfg).get("RAM")
+    window = sdram_windows.windows_from_config(cfg).get("DATA")
     return None, 0 if window is None else window.offset // 4
 
 
 def cmd_load_ram(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools load-ram`.
+    """Implement `riscv-tools load-data`.
 
     Carrega o binário (e a WAD) na SDRAM pela porta de debug, confere
     por leitura de volta e escreve a magia em `launch` por último.
@@ -112,8 +113,8 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
     """
     cfg = load_config(args.config)
     memory = cfg.get("memory", {})
-    base = int(memory["ram_base"])
-    words = memory.get("ram_words")
+    base = int(memory["data_base"])
+    words = memory.get("data_words")
     segments = _segments(args, base)
     launch = _launch(args, memory)
     link = jtag_link(cfg)
@@ -125,7 +126,7 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
             base,
             launch,
             ram_load.LoadOptions(
-                ram_bytes=None if words is None else int(words) * 4,
+                data_bytes=None if words is None else int(words) * 4,
                 verify=not args.no_verify,
                 chip_words=chip_words,
                 report=print,

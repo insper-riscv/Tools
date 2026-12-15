@@ -13,14 +13,14 @@ O topo gerado não tem lógica além do reset. Ele liga, nesta ordem, as portas 
 | Generics `HPM_COUNTERS` e `HPM_WIDTH` | Presentes quando o perfil tem Zihpm, repassados ao SoC |
 | Reset | Reset do usuário normalizado para ativo em `'1'`, reset do SoC liberado dois ciclos de `core` depois do PLL travar |
 | Generics do SoC | Constantes do pacote do mapa (`generate.vhdl.package`), entre elas `periph_count`, `periph_bases` e `periph_masks` (as tabelas `PERIPH_*`), convertidas para o tipo de vetor de endereços do pacote do interconector, `strict_periph` e um `<periférico>_index` (`clint_index`, `plic_index`, `uart_jtag_index`, `flash_ctrl_index` e assim por diante) para cada periférico que a plataforma lista, lido do `<NOME>_INDEX`, de modo que o topo não fixa número de periférico; com temporizadores (`kind: timer`), `timer_indices => TIMER_INDICES` e `timer_irq_ids => TIMER_IRQ_IDS`, uma instância no SoC por linha; um `<periférico>_irq_id => IRQ_<NOME>` (`uart_pins`, `uart_jtag`, `switches`, `keys` e `flash`) para cada fonte que `interrupts.sources` lista, só quando o SoC do projeto declara o generic; com PLIC, `plic_n_sources` recebe o maior identificador com piso de 6, o mínimo do SoC; sem PLIC na plataforma, os generics de PLIC e CLINT levam os valores padrão do SoC, de modo que o topo nunca lê constantes que o pacote não tem; os generics de extensão de ISA não são passados, o SoC os lê do `config_pkg` da plataforma |
-| Polaridade | Generics `switches_active_low`, `keys_active_low` e `display_active_low` do SoC; chaves e botões são portas `inout` ligadas direto aos pinos do GPIO ; `has_switches` e `has_keys` só são verdadeiros quando a plataforma mapeia `SWITCHES` e `KEYS` como periférico; `switches_width` e `keys_width` levam o número de pinos da placa com ou sem o mapeamento |
+| Polaridade | Generics `switches_active_low`, `keys_active_low` e `display_active_low` do SoC; chaves e botões são portas `inout` ligadas direto aos pinos do GPIO ; `soc_switches` e `soc_keys` só são verdadeiros quando a plataforma mapeia `SWITCHES` e `KEYS` como periférico; `switches_width` e `keys_width` levam o número de pinos da placa com ou sem o mapeamento |
 | Ligações de cada entidade | Um módulo próprio, `wiring`, escreve os sinais locais, o `port map` e o `'Z'` de cada periférico externo |
 | Pinos de expansão | O banco `gpio` liga vetores e portas de um bit; um pino só de entrada chega por um sinal local, e o generic `pin_dirs` o fixa como entrada |
 | Sinais locais dos periféricos externos | Levam o nome do periférico; quando um deles repetiria o nome de uma porta, sem distinguir maiúsculas, o prefixo ganha `_local` |
 | I2C do `hdmi` | O SCL só é dirigido, pois o transmissor não tem a entrada de leitura dele |
 | Backend `emulado` da memória de instruções | `flash_chip` (latências de `latency` do segmento `instructions`), `flash` de duas portas, `flash_loader` e `flash_jtag_shell`; o carregador segura o SoC em reset enquanto escreve |
-| Atualização de programa | Com o periférico `FLASH_CTRL`, o SoC leva o controlador (`has_flash_ctrl`) e o backend da memória de instruções acrescenta o `flash_cmd_port` na porta B do armazenamento, que o carregador toma com o núcleo parado, e devolve a região regravada ao SoC para derrubar as linhas das caches |
-| Cortes de caminho crítico | O topo liga `registered_irqs`, `fast_icache_select` (com o relógio de busca definido e cache de instruções), `early_fetch_addr` (quando o relógio de busca tem a frequência e a fase de `core`) e a página do topo da memória de dados fora da cache de dados (`RAM_LAST_PAGE`, só com a cache de dados), os mesmos cortes do topo escrito à mão; sem cache de instruções o `early_fetch_addr` vale para a BOOT_MEMORY |
+| Atualização de programa | Com o periférico `FLASH_CTRL`, o SoC leva o controlador (`soc_flash_ctrl`) e o backend da memória de instruções acrescenta o `flash_cmd_port` na porta B do armazenamento, que o carregador toma com o núcleo parado, e devolve a região regravada ao SoC para derrubar as linhas das caches |
+| Cortes de caminho crítico | O topo liga `registered_irqs`, `fast_icache_select` (com o relógio de busca definido e cache de instruções), `early_fetch_addr` (quando o relógio de busca tem a frequência e a fase de `core`) e a página do topo da memória de dados fora da cache de dados (`DATA_LAST_PAGE`, só com a cache de dados), os mesmos cortes do topo escrito à mão; sem cache de instruções o `early_fetch_addr` vale para a BOOT_MEMORY |
 | Backend `emulado` da memória de dados | `onchip_ram_port` sobre o bloco `ram`, com a latência pedida; com `fetch`, um `ram_port_arbiter` junta as portas de dados e de instruções |
 | Instruções dentro do núcleo | Com o segmento `instructions` lido direto (`on_bus: false`), o `flash` de duas portas ligado às portas diretas do SoC, iniciado pelo bitstream, e o `flash_loader` com o `flash_jtag_shell`, que toma a porta de dado com o núcleo parado |
 | Dados dentro do núcleo | Com o segmento `data` lido direto (`on_bus: false`), o bloco `ram` ligado à porta da memória de dados do SoC, no relógio do núcleo |
@@ -106,8 +106,8 @@ Com `storage: lut` o armazenamento passa a ser a memória em lógica do Memory, 
 | :--- | :--- | :--- | :--- |
 | Primeira de instruções (`emulated` ou `onchip`) | `lut_flash`: duas leituras e escrita pela porta do carregador | Com MLAB (Cyclone V) | Bitstream e JTAG |
 | Primeira de instruções, sem MLAB | `lut_flash`: duas ROMs, uma por porta de leitura | Cyclone IV E e MAX 10 | Só o bitstream |
-| Outras de instruções | ROM em tabelas de consulta | Todas | Bitstream |
-| BOOT_MEMORY | ROM em tabelas de consulta | Todas | Bitstream |
+| Outras de instruções | memória de instruções em tabelas de consulta | Todas | Bitstream |
+| BOOT_MEMORY | memória de instruções em tabelas de consulta | Todas | Bitstream |
 | Dados (`emulated` ou `onchip`) | Uma porta com habilita de byte, em MLAB ou em registradores | Todas | Nasce zerada |
 
 Sem MLAB os registradores não recebem o conteúdo de um arquivo, então a primeira memória são duas ROMs e o carregador da JTAG não a regrava. O programa muda gerando o bitstream de novo, e a V29 avisa. A memória de dados em lógica não é alcançada pela JTAG, então a configuração da plataforma leva `memory.data_storage` e o [ram_target](ram_target.md) recusa o acesso. Em todos os casos a capacidade é pequena, e o limite físico é o do `fit` (V11 e V12).
@@ -115,8 +115,6 @@ Sem MLAB os registradores não recebem o conteúdo de um arquivo, então a prime
 ### 2.7. O topo ASIC
 
 Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BOOT_MEMORY, a memória de instruções, a memória de dados e os pinos ([asic.md](asic.md)). Os generics do SoC que não dependem de pinos são os mesmos do topo de placa, menos a seleção rápida da cache de instruções, que o ASIC não tem.
-
-Cada generic sai com o nome que a entidade do projeto declara, o atual ou o novo ([names](names.md)).
 
 ## 3. O que o topo não liga
 
@@ -139,7 +137,7 @@ O contrato com o SoC é o seguinte.
 | Portas de entrada | `i_ext_rdata` (32 bits por periférico) e `i_ext_irq` (um bit por periférico) |
 | Posição | `<NOME>_EXT_POS`, do pacote do mapa, escolhe a fatia de cada periférico |
 
-A instância liga `i_clk` ao relógio do núcleo e `i_rst` ao reset do SoC, e os generics de frequência recebem o relógio do núcleo em hertz. Os campos do kind (por exemplo `phy_addr`, `cs_count`, `three_wire`, `has_flow_control`, `sample_rate`) viram generics com o mesmo nome do campo, e só os campos escritos na plataforma entram no `generic map`. Os tipos dos campos e o literal de cada um estão na seção 9.7 de [memory_map](memory_map.md).
+A instância liga `i_clk` ao relógio do núcleo e `i_rst` ao reset do SoC, e os generics de frequência recebem o relógio do núcleo em hertz. Os campos do kind (por exemplo `phy_addr`, `cs_count`, `three_wire`, `opt_flow_control`, `sample_rate`) viram generics com o mesmo nome do campo, e só os campos escritos na plataforma entram no `generic map`. Os tipos dos campos e o literal de cada um estão na seção 9.7 de [memory_map](memory_map.md).
 
 | Entidade | Pinos |
 | :--- | :--- |

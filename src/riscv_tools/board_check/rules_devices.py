@@ -37,7 +37,7 @@ def _written_type(key: str, device: str) -> str:
     str
         The segment and its `type`.
     """
-    segment = "data" if key.startswith("ram") else "instructions"
+    segment = "data" if key.startswith("data") else "instructions"
     return f"memory.{segment}.type {'flash' if device == 'nor' else device}"
 
 
@@ -209,11 +209,11 @@ def _window(
     """
     if use is None or use.device != "sdram":
         return None
-    if region.memory == "ram":
+    if region.memory == "data":
         return chip.get(region.name)
-    if region.memory.startswith("ram"):
-        return chip.get("RAM")
-    found = chip.get("FLASH")
+    if region.memory.startswith("data"):
+        return chip.get("DATA")
+    found = chip.get("INSTR")
     if found is not None or not parts(ctx.platform):
         return found
     return chip_split.ChipWindow(
@@ -223,7 +223,7 @@ def _window(
 
 def _sram_window(ctx: Context, region: Region) -> chip_split.ChipWindow | None:
     """Find where a region sits in the sram it may share."""
-    side = "ram" if region.memory.startswith("ram") else "rom"
+    side = "data" if region.memory.startswith("data") else "instr"
     use = sram_split.uses(ctx.platform).get(side)
     if use is None or region.memory != f"{side}{use.index or ''}":
         return None
@@ -282,7 +282,7 @@ def rule_v10(ctx: Context) -> list[Finding]:
 
 
 def _sector(ctx: Context) -> tuple[int, str] | None:
-    """Find the sector the FLASH banks must align to.
+    """Find the sector the instruction memory banks must align to.
 
     Parameters
     ----------
@@ -293,9 +293,9 @@ def _sector(ctx: Context) -> tuple[int, str] | None:
     -------
     tuple of (int, str) or None
         The sector and the words that name where it comes from; None
-        when the FLASH has none.
+        when the instruction memory has none.
     """
-    rom = ctx.fields.memories.get("rom")
+    rom = ctx.fields.memories.get("instr")
     if rom is None:
         return None
     if rom.backend == "dispositivo" and rom.device == "nor":
@@ -311,10 +311,10 @@ def _sector(ctx: Context) -> tuple[int, str] | None:
 
 
 def rule_v9(ctx: Context) -> list[Finding]:
-    """Report a FLASH bank that does not start on a sector.
+    """Report an instruction bank that does not start on a sector.
 
-    The offset counted is the one from the start of the FLASH region,
-    which is the offset 0 of the chip.
+    The offset counted is the one from the start of the instruction
+    memory region, which is the offset 0 of the chip.
 
     Parameters
     ----------
@@ -327,7 +327,7 @@ def rule_v9(ctx: Context) -> list[Finding]:
         One error for each misaligned bank.
     """
     sector = _sector(ctx)
-    flash = platform_dict(ctx.platform, "flash")
+    flash = platform_dict(ctx.platform, "instr_banks")
     if sector is None or not flash:
         return []
     size, where = sector
@@ -342,7 +342,8 @@ def rule_v9(ctx: Context) -> list[Finding]:
             found.append(
                 error(
                     "V9",
-                    f"flash bank {bank['name']} base {hex_text(offset)} is "
+                    f"instruction bank {bank['name']} base {hex_text(offset)} "
+                    f"is "
                     f"not a multiple of the {where.format(hex_text(size))}",
                 )
             )

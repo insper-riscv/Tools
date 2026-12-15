@@ -13,9 +13,9 @@ Reads the resource summaries that the Quartus writes at the end of the synthesis
 
 ## 2. Units by family
 
-| Family | Logic | Multipliers | Internal RAM |
+| Family | Logic | Multipliers | Internal data memory |
 | :--- | :--- | :--- | :--- |
-| Cyclone V | ALMs | `Total DSP Blocks` (DSP blocks; the 5CEBA4 has 66) | `Total block memory bits` and `Total RAM Blocks` |
+| Cyclone V | ALMs | `Total DSP Blocks` (DSP blocks; the 5CEBA4 has 66) | `Total block memory bits` and `Total data memory Blocks` |
 | Cyclone IV E, MAX 10, Cyclone 10 LP | `Total logic elements` | `Embedded Multiplier 9-bit elements` | `Total memory bits` |
 
 ## 3. Functions

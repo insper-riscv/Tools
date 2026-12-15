@@ -34,17 +34,17 @@ PLATFORM: dict[str, Any] = {
     "generate": {
         "specs": {
             "path": "out/x.specs",
-            "rom": "FLASH",
-            "ram": "RAM",
-            "ram_limit": "stdout",
+            "instr": "INSTR",
+            "data": "DATA",
+            "data_limit": "stdout",
         },
         "boot_ld": {"path": "out/boot.ld"},
-        "runtime": {"path": "out/memory_map.h", "ram": "RAM"},
+        "runtime": {"path": "out/memory_map.h", "data": "DATA"},
         "vhdl": {
             "path": "out/map_pkg.vhd",
             "package": "map_pkg",
-            "rom": "FLASH",
-            "ram": "RAM",
+            "instr": "INSTR",
+            "data": "DATA",
         },
     },
 }
@@ -104,16 +104,16 @@ def test_vhdl_package_has_the_generics_in_kib(tmp_path: Path) -> None:
     text = _map_package(tmp_path)
     _has(
         text,
-        "constant IS_E                : boolean  := false;",
-        "constant BOOT_MEMORY_BITS       : natural  := 11;",
+        "constant RVE                 : boolean  := false;",
+        "constant BOOT_MEMORY_BITS    : natural  := 11;",
         "constant BOOT_MEMORY_SIZE_BYTES : positive := 2048;",
-        "constant FLASH_BASE_KIB      : natural  := 2;",
-        "constant FLASH_END_KIB       : natural  := 32;",
-        "constant FLASH_STORAGE_BYTES : positive := 32768;",
-        "constant RAM_BASE_KIB        : natural  := 32;",
-        "constant RAM_END_KIB         : natural  := 192;",
-        "constant RAM_STORAGE_BYTES   : positive := 262144;",
-        "constant RAM_LAST_PAGE       :",
+        "constant INSTR_BASE_KIB      : natural  := 2;",
+        "constant INSTR_END_KIB       : natural  := 32;",
+        "constant INSTR_STORAGE_BYTES : positive := 32768;",
+        "constant DATA_BASE_KIB       : natural  := 32;",
+        "constant DATA_END_KIB        : natural  := 192;",
+        "constant DATA_STORAGE_BYTES  : positive := 262144;",
+        "constant DATA_LAST_PAGE      :",
         'x"0002F"',
         "constant PERIPH_COUNT : natural := 1;",
         "constant STRICT_PERIPH : boolean := true;",
@@ -187,14 +187,17 @@ def test_the_command_writes_and_checks(
 def test_the_external_flags_appear_when_the_platform_fixes_them(
     tmp_path: Path,
 ) -> None:
-    """`rom_external` and `ram_external` become constants when given."""
+    """`instr_external` and `data_external` become constants."""
     fixed = yaml.safe_load(yaml.safe_dump(PLATFORM))
-    fixed["generate"]["vhdl"] |= {"rom_external": True, "ram_external": False}
+    fixed["generate"]["vhdl"] |= {
+        "instr_external": True,
+        "data_external": False,
+    }
     text = _map_package(tmp_path, fixed)
     _has(
         text,
-        "constant FLASH_ON_BUS        : boolean  := true;",
-        "constant RAM_ON_BUS          : boolean  := false;",
+        "constant INSTR_ON_BUS        : boolean  := true;",
+        "constant DATA_ON_BUS         : boolean  := false;",
     )
 
 
@@ -202,7 +205,7 @@ def test_a_peripheral_over_a_region_is_rejected(tmp_path: Path) -> None:
     """A window that takes bytes of the RAM is an error (V-P5)."""
     bad = yaml.safe_load(yaml.safe_dump(PLATFORM))
     bad["peripherals"] = [{"name": "UART", "base": "0x10000", "size": "16"}]
-    with pytest.raises(ValueError, match="V-P5 peripheral UART and RAM"):
+    with pytest.raises(ValueError, match="V-P5 peripheral UART and DATA"):
         render_all(_write(tmp_path, bad), tmp_path)
 
 
@@ -220,7 +223,7 @@ def test_runtime_header_has_the_shared_addresses(tmp_path: Path) -> None:
     text = files[tmp_path / "out/memory_map.h"]
     _has(
         text,
-        "#define RV32_RAM_END RV32_ADDRESS(0x00030000)",
+        "#define RV_DATA_END RV32_ADDRESS(0x00030000)",
         "#define RV32_TOHOST_ADDR RV32_ADDRESS(0x0002FFE8)",
         "#define RV32_FROMHOST_ADDR RV32_ADDRESS(0x0002FFF0)",
         "#define RV32_STDOUT_BASE RV32_ADDRESS(0x0002FBE0)",
@@ -237,7 +240,7 @@ def _matrix(root: Path) -> None:
             {"name": "rv32i", "generics": {"num_regs": 32}},
             {"name": "rv32e", "generics": {"num_regs": 16}},
         ],
-        "extensions": [{"name": "M", "generic": "has_m", "base_letter": "m"}],
+        "extensions": [{"name": "M", "generic": "isa_m", "base_letter": "m"}],
     }
     (root / "matrix.yaml").write_text(yaml.safe_dump(spec))
 
@@ -251,8 +254,8 @@ def test_the_profile_gives_the_registers_and_the_switches(
     text = _map_package(tmp_path, small)
     _has(
         text,
-        "constant IS_E                : boolean  := true;",
-        "constant HAS_M               : boolean  := true;",
+        "constant RVE                 : boolean  := true;",
+        "constant ISA_M               : boolean  := true;",
     )
     set_override("rv32i")
     files = render_all(_write(tmp_path, small), tmp_path)
@@ -260,8 +263,8 @@ def test_the_profile_gives_the_registers_and_the_switches(
     text = files[tmp_path / "out/map_pkg.vhd"]
     _has(
         text,
-        "constant IS_E                : boolean  := false;",
-        "constant HAS_M               : boolean  := false;",
+        "constant RVE                 : boolean  := false;",
+        "constant ISA_M               : boolean  := false;",
     )
 
 
@@ -292,7 +295,7 @@ def test_the_profile_flag_reaches_the_generated_package(
     finally:
         set_override(None)
     text = (tmp_path / "out/map_pkg.vhd").read_text()
-    check_in("constant IS_E                : boolean  := true;", text)
+    check_in("constant RVE                 : boolean  := true;", text)
 
 
 def test_extras_turn_on_what_the_matrix_omits(
@@ -304,18 +307,18 @@ def test_extras_turn_on_what_the_matrix_omits(
     text = _map_package(tmp_path, small)
     _has(
         text,
-        "constant HAS_ZIMOP           : boolean  := true;",
-        "constant HAS_ZICOND          : boolean  := false;",
-        "constant HAS_ZICSR           : boolean  := false;",
-        "constant HAS_ZIHINTPAUSE     : boolean  := true;",
-        "constant HAS_ZIHINTNTL       : boolean  := false;",
+        "constant ISA_ZIMOP           : boolean  := true;",
+        "constant ISA_ZICOND          : boolean  := false;",
+        "constant ISA_ZICSR           : boolean  := false;",
+        "constant ISA_ZIHINTPAUSE     : boolean  := true;",
+        "constant ISA_ZIHINTNTL       : boolean  := false;",
     )
     spec = yaml.safe_load((tmp_path / "matrix.yaml").read_text())
-    spec["extensions"].append({"name": "Zicsr", "generic": "has_zicsr"})
+    spec["extensions"].append({"name": "Zicsr", "generic": "isa_zicsr"})
     (tmp_path / "matrix.yaml").write_text(yaml.safe_dump(spec))
     small = _profiled("rv32im_zicsr", extras=["AccessFaults"])
     text = _map_package(tmp_path, small)
-    check_in("constant HAS_ACCESS_FAULTS   : boolean  := true;", text)
+    check_in("constant PRIV_ACCESS_FAULTS  : boolean  := true;", text)
 
 
 def _matrix_hpm(root: Path) -> None:
@@ -323,11 +326,11 @@ def _matrix_hpm(root: Path) -> None:
     spec = {
         "bases": [{"name": "rv32i", "generics": {"num_regs": 32}}],
         "extensions": [
-            {"name": "Zicsr", "generic": "has_zicsr"},
+            {"name": "Zicsr", "generic": "isa_zicsr"},
             {
                 "name": "Zihpm",
-                "generic": "has_zihpm",
-                "implies": ["has_zicsr"],
+                "generic": "isa_zihpm",
+                "implies": ["isa_zicsr"],
             },
         ],
         "mutually_exclusive": [["Zicsr", "Zihpm"]],
@@ -336,18 +339,18 @@ def _matrix_hpm(root: Path) -> None:
 
 
 def test_sscofpmf_extra_needs_zihpm_and_interrupts(tmp_path: Path) -> None:
-    """`Sscofpmf` needs Zihpm and Interrupts and sets `HAS_SSCOFPMF`."""
+    """`Sscofpmf` needs Zihpm and Interrupts and sets `ISA_SSCOFPMF`."""
     _matrix_hpm(tmp_path)
     full = _profiled("rv32i_zihpm", extras=["Interrupts", "Sscofpmf"])
     text = _map_package(tmp_path, full)
     _has(
         text,
-        "constant HAS_SSCOFPMF        : boolean  := true;",
-        "constant HAS_ZIHPM           : boolean  := true;",
+        "constant ISA_SSCOFPMF        : boolean  := true;",
+        "constant ISA_ZIHPM           : boolean  := true;",
     )
     off = full | {"extras": ["Interrupts"]}
     text = _map_package(tmp_path, off)
-    check_in("constant HAS_SSCOFPMF        : boolean  := false;", text)
+    check_in("constant ISA_SSCOFPMF        : boolean  := false;", text)
     for extras, profile in (
         (["Sscofpmf"], "rv32i_zihpm"),
         (["Interrupts", "Sscofpmf"], "rv32i_zicsr"),
@@ -390,8 +393,8 @@ def test_a_peripheral_must_be_aligned_to_its_window(tmp_path: Path) -> None:
 
 BANKS_PLATFORM: dict[str, Any] = {
     **PLATFORM,
-    "flash": {
-        "region": "FLASH",
+    "instr_banks": {
+        "region": "INSTR",
         "banks": [
             {"name": "A", "base": "0x1000", "size": "12K"},
             {"name": "B", "base": "0x4000", "size": "16K"},
@@ -402,19 +405,19 @@ BANKS_PLATFORM: dict[str, Any] = {
         "bank_specs": [
             {
                 "path": "out/b.specs",
-                "rom": "BANK_B_PAYLOAD",
-                "ram": "RAM",
-                "ram_limit": "stdout",
+                "instr": "BANK_B_PAYLOAD",
+                "data": "DATA",
+                "data_limit": "stdout",
             }
         ],
-        "banks_h": {"path": "out/flash_banks.h"},
+        "banks_h": {"path": "out/instr_banks.h"},
     },
 }
 
 
 def _banks(**change: Any) -> dict[str, Any]:
-    flash = {**BANKS_PLATFORM["flash"], **change}
-    return {**BANKS_PLATFORM, "flash": flash}
+    flash = {**BANKS_PLATFORM["instr_banks"], **change}
+    return {**BANKS_PLATFORM, "instr_banks": flash}
 
 
 def test_a_bank_is_linked_after_its_header_page(tmp_path: Path) -> None:
@@ -431,7 +434,7 @@ def test_a_bank_is_linked_after_its_header_page(tmp_path: Path) -> None:
 def test_the_banks_header_has_the_layout(tmp_path: Path) -> None:
     """The header carries the magic, the page and each bank."""
     files = render_all(_write(tmp_path, BANKS_PLATFORM), tmp_path)
-    text = files[tmp_path / "out/flash_banks.h"]
+    text = files[tmp_path / "out/instr_banks.h"]
     _has(
         text,
         "#define RV32_IMAGE_MAGIC RV32_ADDRESS(0x52564946)",

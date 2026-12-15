@@ -42,8 +42,8 @@ RUNTIME = (
 PLATFORM: dict[str, Any] = {
     "regions": [
         {"name": "BOOT_MEMORY", "base": "0x0", "size": "2K", "exec": True},
-        {"name": "FLASH", "base": "0x800", "size": "1022K", "exec": True},
-        {"name": "RAM", "base": "0x100000", "size": "1024K", "kind": "ram"},
+        {"name": "INSTR", "base": "0x800", "size": "1022K", "exec": True},
+        {"name": "DATA", "base": "0x100000", "size": "1024K", "kind": "ram"},
     ],
     "reserved": {
         "stdout": {"base": "0x1FFBE0", "size": "1K+8"},
@@ -54,9 +54,9 @@ PLATFORM: dict[str, Any] = {
     "generate": {
         "specs": {
             "path": "out/cxx.specs",
-            "rom": "FLASH",
-            "ram": "RAM",
-            "ram_limit": "stdout",
+            "instr": "INSTR",
+            "data": "DATA",
+            "data_limit": "stdout",
             "cxx": True,
         },
         "syscalls": {"path": "out/syscalls.c"},
@@ -215,7 +215,7 @@ def _small_ram() -> dict[str, Any]:
     """Make a platform with 64 KiB of RAM."""
     small = copy.deepcopy(PLATFORM)
     for region in small["regions"]:
-        if region["name"] == "RAM":
+        if region["name"] == "DATA":
             region["size"] = "64K"
     small["reserved"] = {
         "stdout": {"base": "0x10FBE0", "size": "1K+8"},

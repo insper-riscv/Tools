@@ -59,19 +59,16 @@ def add_new_project_command(sub: Any) -> None:
     )
     p.add_argument(
         "--instr",
-        dest="rom",
+        dest="instr",
         metavar="SIZE",
         help="Instruction memory size, such as 64K",
     )
     p.add_argument(
         "--data",
-        dest="ram",
+        dest="data",
         metavar="SIZE",
         help="Data memory size, such as 64K",
     )
-    # Grafias anteriores, fora da ajuda (`riscv_tools.memory_names`).
-    p.add_argument("--rom", dest="rom", help=argparse.SUPPRESS)
-    p.add_argument("--ram", dest="ram", help=argparse.SUPPRESS)
     p.add_argument("--icache", help="Instruction cache size in bits, or off")
     p.add_argument("--dcache", help="Data cache size in bits, or off")
     p.add_argument(

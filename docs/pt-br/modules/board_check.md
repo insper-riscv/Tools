@@ -31,7 +31,7 @@ A chave `needs` mora ao lado de `sources` e `requires` no `paths.yaml` do reposi
 | V15 | E | Mais saídas de PLL (relógios distintos mais o relógio da SDRAM) que a placa oferece |
 | V16 | E | Pino `inferred` em uso sem `--accept-inferred-pins` |
 | V17 | E | A cadeia JTAG lida do cabo não é a da placa |
-| V11 | E ou W | Blocos de RAM que as memórias emuladas e as caches pedem, acima da capacidade (E) ou acima de 85 % dela (W) |
+| V11 | E ou W | Blocos de memória de dados que as memórias emuladas e as caches pedem, acima da capacidade (E) ou acima de 85 % dela (W) |
 | V12 | E | Lógica estimada acima da capacidade, só em família com erro máximo de validação até 10 % |
 | V13 | W | Lógica estimada entre 85 % e 100 % da capacidade |
 | V18 | W | Família sem arquivo de calibração, ou capacidade `null` na placa, ou coeficiente `null` de um termo do perfil |

@@ -1,4 +1,4 @@
-"""Pack a program into a FLASH bank image and send it over the UART."""
+"""Pack a program into a bank image and send it over the UART."""
 
 from riscv_tools.flash_image.bank import image_for_config
 from riscv_tools.flash_image.header import (

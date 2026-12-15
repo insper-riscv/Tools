@@ -64,8 +64,8 @@ def test_switches_and_keys_need_a_window_in_the_platform(
 ) -> None:
     """The board has the pins, but without a window there is no role."""
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
-    check_in("has_switches => false", top)
-    check_in("has_keys => false", top)
+    check_in("soc_switches => false", top)
+    check_in("soc_keys => false", top)
     check_in("switches_width => 10", top)
     check_in("keys_width => 4", top)
     check_not_in("switches_index", top)
@@ -77,8 +77,8 @@ def test_switches_and_keys_with_a_window_are_wired(tmp_path: Path) -> None:
         tmp_path, "peripherals:\n", "peripherals:\n" + SWITCH_WINDOWS
     )
     top = " ".join(_file(result, "_top.vhd").split())
-    check_in("has_switches => true", top)
-    check_in("has_keys => true", top)
+    check_in("soc_switches => true", top)
+    check_in("soc_keys => true", top)
     check_in("switches_index => SWITCHES_INDEX", top)
     check_in("keys_index => KEYS_INDEX", top)
 

@@ -71,7 +71,7 @@ def _unsupported(platform: dict[str, Any]) -> list[str]:
     memory = section(platform, "memory")
     found = [
         f"a {side} on the bus (only on-chip memories)"
-        for side in ("rom", "ram")
+        for side in ("instr", "data")
         if section(memory, side).get("external")
     ]
     found += [

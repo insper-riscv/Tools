@@ -90,10 +90,10 @@ def _make_project(root: Path) -> None:
             },
             "quartus": {"default_timeout_s": 5},
             "memory": {
-                "rom_base": 0,
-                "rom_words": 8192,
-                "ram_base": 0x8000,
-                "ram_words": 1024,
+                "instr_base": 0,
+                "instr_words": 8192,
+                "data_base": 0x8000,
+                "data_words": 1024,
             },
         },
     )
@@ -267,7 +267,7 @@ def test_cmd_compile_packs_the_image_of_the_bank(tmp_path: Path) -> None:
     _make_project(tmp_path)
     config = _cfg_dict(tmp_path)
     config["flash_image"] = {"bank": "A", "version": 3}
-    config["flash"] = {
+    config["instr_banks"] = {
         "banks": [{"name": "A", "base": 0x1000, "size": 0x7000}]
     }
     write_config(tmp_path, config)

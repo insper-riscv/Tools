@@ -1,4 +1,4 @@
-	-- A FLASH e a busca na RAM dividem o mestre de leitura da SRAM, um pedido por vez.
+	-- A memória de instruções e a busca na memória de dados dividem o mestre de leitura da SRAM, um pedido por vez.
 	sram_reader_inst : entity work.flash_arbiter
 		port map (
 			i_clk => clk_core, i_rst => soc_rst,

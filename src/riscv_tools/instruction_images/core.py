@@ -1,12 +1,12 @@
 """Reparte a imagem do programa entre várias memórias de instrução.
 
 O programa é ligado no envelope das memórias e o seu `.mif` tem a
-palavra 0 na origem do armazenamento (`memory.rom_origin`, 0 por
+palavra 0 na origem do armazenamento (`memory.instr_origin`, 0 por
 padrão). Cada bloco do FPGA lê o seu arquivo no
 bitstream:
 
 - `init.mif`, o da primeira memória emulada, conta da origem, como o
-  da FLASH única;
+  da memória de instruções única;
 - `init_flash<posição>.mif`, o de cada emulada depois dela, começa na
   base dela.
 
@@ -63,7 +63,7 @@ def split(
     words : list of int
         O programa, palavra 0 em `origin`; vazio zera tudo.
     origin : int, optional
-        O endereço da primeira palavra do programa (`rom_origin`),
+        O endereço da primeira palavra do programa (`instr_origin`),
         da configuração; 0 por padrão.
 
     Returns
@@ -92,7 +92,7 @@ def emulated_of(cfg: dict[str, Any]) -> list[Part]:
     Parameters
     ----------
     cfg : dict of {str: Any}
-        A configuração do projeto: `memory.rom_emulated`, que a
+        A configuração do projeto: `memory.instr_emulated`, que a
         plataforma deriva.
 
     Returns
@@ -101,7 +101,7 @@ def emulated_of(cfg: dict[str, Any]) -> list[Part]:
         As memórias; vazia com uma só memória de instruções.
     """
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
-    listed = cast("list[dict[str, int]]", memory.get("rom_emulated") or [])
+    listed = cast("list[dict[str, int]]", memory.get("instr_emulated") or [])
     return [
         Part(
             item["index"],

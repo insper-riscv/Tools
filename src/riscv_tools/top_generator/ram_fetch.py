@@ -1,7 +1,8 @@
-"""Escreve o backend da RAM emulada que é a única memória de dados.
+"""Escreve o backend da única memória de dados, quando emulada.
 
-Com `fetch`, a porta de instruções de RAM do SoC divide o bloco com a de
-dados por um `ram_port_arbiter`, como nas várias memórias de dados.
+Com `fetch`, a porta de instruções de memória de dados do SoC divide o
+bloco com a de dados por um `ram_port_arbiter`, como nas várias memórias
+de dados.
 """
 
 from typing import Any
@@ -10,11 +11,13 @@ from riscv_tools.top_generator import backends, lut
 from riscv_tools.top_generator.spec import TopSpec
 
 # O comentário que abre a porta de instruções sem resposta no backend.
-_IDLE = "\n\t-- A busca de instrução na RAM emulada não tem backend"
+_IDLE = (
+    "\n\t-- A busca de instrução na memória de dados emulada não tem backend"
+)
 
 
 def backend(spec: TopSpec, fields: dict[str, Any]) -> tuple[list[str], str]:
-    """Escreve o backend emulado da RAM.
+    """Escreve o backend emulado da memória de dados.
 
     Parameters
     ----------

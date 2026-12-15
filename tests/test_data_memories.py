@@ -28,7 +28,7 @@ from riscv_tools.sdram_windows import windows_from_platform
 
 KIB = 1024
 MIB = 1024 * KIB
-RAM = 0x40000000
+DATA = 0x40000000
 CACHE = {"size_bits": 32768}
 
 
@@ -39,7 +39,7 @@ def _segment(kind: str, size: str, **extra: Any) -> dict[str, Any]:
 
 def _first(kind: str, size: str = "64K", **extra: Any) -> dict[str, Any]:
     """Escreve o primeiro segmento de dados, com a base e a cache."""
-    return _segment(kind, size, base=RAM, cache=CACHE, **extra)
+    return _segment(kind, size, base=DATA, cache=CACHE, **extra)
 
 
 def _write(
@@ -52,7 +52,7 @@ def _write(
     """Grava uma plataforma de placa com as memórias de dados dadas."""
     if end is None:
         sizes = [memory_map.evaluate(item["size"]) for item in data]
-        end = RAM + sum(sizes)
+        end = DATA + sum(sizes)
     memory = {
         "instructions": [
             _segment("emulated", "64K", base=0x1000, cache=CACHE)
@@ -86,10 +86,10 @@ def test_the_bases_left_out_follow_one_another(tmp_path: Path) -> None:
     platform = load_platform(path)
     check_equal(
         [(p.base, p.size) for p in data_parts(platform)],
-        [(RAM, 128 * MIB), (RAM + 128 * MIB, 2 * MIB)],
+        [(DATA, 128 * MIB), (DATA + 128 * MIB, 2 * MIB)],
     )
     ram = platform["regions"][2]
-    check_equal((ram["base"], ram["size"]), (RAM, 130 * MIB))
+    check_equal((ram["base"], ram["size"]), (DATA, 130 * MIB))
     # 130 MiB não é potência de dois: a janela é a de 256 MiB.
     check_equal(cache_window_bits(platform), 28)
     check_equal(map_problems(path), "")
@@ -99,8 +99,8 @@ def test_the_bases_left_out_follow_one_another(tmp_path: Path) -> None:
 def test_the_first_base_left_out_has_a_default(tmp_path: Path) -> None:
     """Sem a primeira base ela vale a base padrão dos dados."""
     data = [_segment("emulated", "64K"), _segment("emulated", "64K")]
-    path = _write(tmp_path, data, end=RAM + 128 * KIB)
-    check_equal(data_parts(load_platform(path))[0].base, RAM)
+    path = _write(tmp_path, data, end=DATA + 128 * KIB)
+    check_equal(data_parts(load_platform(path))[0].base, DATA)
 
 
 @pytest.mark.parametrize(
@@ -120,7 +120,7 @@ def test_a_second_memory_outside_the_limits_is_refused(
     tmp_path: Path, second: dict[str, Any], message: str
 ) -> None:
     """Cada limite diz o que falta."""
-    path = _write(tmp_path, [_first("emulated"), second], end=RAM + 8 * KIB)
+    path = _write(tmp_path, [_first("emulated"), second], end=DATA + 8 * KIB)
     check_refused(path, message)
 
 
@@ -134,7 +134,7 @@ def test_a_chip_appears_once(tmp_path: Path, kind: str) -> None:
 def test_the_host_words_stay_in_the_last_memory(tmp_path: Path) -> None:
     """`tohost` e `fromhost` na primeira memória são recusados."""
     data = [_first("emulated"), _segment("emulated", "64K")]
-    path = _write(tmp_path, data, end=RAM + 64 * KIB)
+    path = _write(tmp_path, data, end=DATA + 64 * KIB)
     found = map_problems(path)
     check_in("reserved.tohost is not in the last data memory", found)
 
@@ -147,11 +147,11 @@ def test_an_asic_has_one_data_memory(tmp_path: Path) -> None:
 
 
 def test_the_ram_stays_on_the_bus(tmp_path: Path) -> None:
-    """`--memory ram=int` não cabe com várias memórias."""
+    """`--memory data=int` não cabe com várias memórias."""
     data = [_first("emulated"), _segment("emulated", "64K")]
     platform = load_platform(_write(tmp_path, data))
     try:
-        memory_map.set_memory_override("ram=int,dcache=off")
+        memory_map.set_memory_override("data=int,dcache=off")
         found = " ".join(str(p) for p in validate_platform(platform))
     finally:
         memory_map.set_memory_override(None)
@@ -181,11 +181,11 @@ def test_one_port_memories_get_decoders_and_arbiters(
         "base_kib => 0",
         "i_addr => sxk_addr",
         "size_bytes => 32768, base_kib => 0, latency => 0",
-        "o_ramd_addr => rd_addr",
-        "o_rami_addr => ri_addr",
+        "o_dmemd_addr => rd_addr",
+        "o_dmemi_addr => ri_addr",
     )
     check_equal(_missing(top, expected), [])
-    check_not_in("RAM_BASE_KIB mod 65536", top)
+    check_not_in("DATA_BASE_KIB mod 65536", top)
     check_not_in("ri_ready <= '0';", top)
 
 
@@ -215,10 +215,10 @@ def test_the_sdram_takes_both_bridges(tmp_path: Path) -> None:
     check_equal(_missing(top, expected), [])
     check_equal(top.count("entity work.sdram_ctrl"), 1)
     check_equal(top.count("entity work.ram_port_arbiter"), 1)
-    window = windows_from_platform(load_platform(path))["RAM"]
+    window = windows_from_platform(load_platform(path))["DATA"]
     check_equal(
         (window.base, window.size, window.offset),
-        (RAM + 64 * KIB, 64 * KIB, 0),
+        (DATA + 64 * KIB, 64 * KIB, 0),
     )
 
 
@@ -265,4 +265,4 @@ def test_a_data_memory_bigger_than_its_chip_is_refused(
     """A capacidade é conferida memória por memória."""
     data = [_first("emulated"), _segment("sram", "4M")]
     path = _write(tmp_path, data)
-    check_board_finds(path, tmp_path, "region RAM1 4")
+    check_board_finds(path, tmp_path, "region DATA1 4")

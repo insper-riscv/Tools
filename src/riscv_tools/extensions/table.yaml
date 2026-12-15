@@ -8,7 +8,7 @@
 extensions:
   - name: Zicclsm
     constant: ISA_ZICCLSM
-    switch: has_zicclsm
+    switch: isa_zicclsm
     section: memory
     default: true
     comment: Acesso desalinhado à memória principal atendido em hardware (Zicclsm).
@@ -20,7 +20,7 @@ extensions:
 
   - name: Zifencei
     constant: ISA_ZIFENCEI
-    switch: has_zifencei
+    switch: isa_zifencei
     section: memory
     comment: Extensão Zifencei (fence.i) presente.
     rank: 50
@@ -32,7 +32,7 @@ extensions:
 
   - name: Zimop
     constant: ISA_ZIMOP
-    switch: has_zimop
+    switch: isa_zimop
     section: base
     comment: Extensão Zimop (mop.r.n e mop.rr.n) presente.
     rank: 60
@@ -43,7 +43,7 @@ extensions:
 
   - name: Zicond
     constant: ISA_ZICOND
-    switch: has_zicond
+    switch: isa_zicond
     section: base
     comment: Extensão Zicond (czero.eqz e czero.nez) presente.
     rank: 70
@@ -54,7 +54,7 @@ extensions:
 
   - name: Zmmul
     constant: ISA_ZMMUL
-    switch: has_zmmul
+    switch: isa_zmmul
     section: misa
     comment: Extensão Zmmul (multiplicação) presente; obrigatória quando há M, que a contém.
     generated_comment: Extensão Zmmul (só multiplicação) presente.
@@ -65,7 +65,7 @@ extensions:
 
   - name: M
     constant: ISA_M
-    switch: has_m
+    switch: isa_m
     section: misa
     comment: Extensão M (multiplicação e divisão) presente; exige {Zmmul}.
     generated_comment: Extensão M (multiplicação e divisão) presente; se true, Zmmul é ignorada.
@@ -79,7 +79,7 @@ extensions:
 
   - name: Zicsr
     constant: ISA_ZICSR
-    switch: has_zicsr
+    switch: isa_zicsr
     section: control
     comment: Extensão Zicsr e tratamento de exceções do modo máquina presentes.
     rank: 20
@@ -91,7 +91,7 @@ extensions:
 
   - name: Interrupts
     constant: PRIV_M_INTERRUPTS
-    switch: has_interrupts
+    switch: priv_m_interrupts
     section: control
     comment: Interrupções de máquina presentes (mip e mie); exige {Zicsr}.
     rank: 120
@@ -100,7 +100,7 @@ extensions:
 
   - name: AccessFaults
     constant: PRIV_ACCESS_FAULTS
-    switch: has_access_faults
+    switch: priv_access_faults
     section: control
     comment: Falhas de acesso (causas 1, 5 e 7) geradas fora do mapa válido; exige {Zicsr}.
     rank: 140
@@ -109,7 +109,7 @@ extensions:
 
   - name: Zicntr
     constant: ISA_ZICNTR
-    switch: has_zicntr
+    switch: isa_zicntr
     section: control
     comment: Extensão Zicntr (mcycle, minstret, time) presente; exige {Zicsr}.
     rank: 30
@@ -122,7 +122,7 @@ extensions:
 
   - name: Zihpm
     constant: ISA_ZIHPM
-    switch: has_zihpm
+    switch: isa_zihpm
     section: control
     comment: Extensão Zihpm (contadores de eventos) presente; exige {Zicsr}.
     rank: 40
@@ -135,7 +135,7 @@ extensions:
 
   - name: Sscofpmf
     constant: ISA_SSCOFPMF
-    switch: has_sscofpmf
+    switch: isa_sscofpmf
     section: control
     comment: Extensão Sscofpmf (estouro de contador de eventos) presente; exige {Zihpm} e {Interrupts}.
     rank: 130
@@ -145,7 +145,7 @@ extensions:
 
   - name: Zihintntl
     constant: ISA_ZIHINTNTL
-    switch: has_zihintntl
+    switch: isa_zihintntl
     section: hint
     comment: Extensão Zihintntl (dicas ntl.*) presente.
     rank: 100
@@ -155,7 +155,7 @@ extensions:
 
   - name: Zihintpause
     constant: ISA_ZIHINTPAUSE
-    switch: has_zihintpause
+    switch: isa_zihintpause
     section: hint
     comment: Extensão Zihintpause (dica pause) presente.
     rank: 110

@@ -16,65 +16,65 @@ use work.config_pkg.addr_st;
 package de0_cv_map_pkg is
 
 	-- O perfil é o RV32E (16 registradores); falso é o RV32I (32).
-	constant IS_E                : boolean  := false;
+	constant RVE                : boolean  := false;
 	-- A extensão M está no perfil.
-	constant HAS_M               : boolean  := true;
+	constant ISA_M               : boolean  := true;
 	-- A extensão Zmmul está no perfil.
-	constant HAS_ZMMUL           : boolean  := true;
+	constant ISA_ZMMUL           : boolean  := true;
 	-- A extensão Zicsr está no perfil.
-	constant HAS_ZICSR           : boolean  := true;
+	constant ISA_ZICSR           : boolean  := true;
 	-- A extensão Zicntr está no perfil.
-	constant HAS_ZICNTR          : boolean  := true;
+	constant ISA_ZICNTR          : boolean  := true;
 	-- A extensão Zihpm está no perfil.
-	constant HAS_ZIHPM           : boolean  := true;
+	constant ISA_ZIHPM           : boolean  := true;
 	-- A extensão Zimop está no perfil.
-	constant HAS_ZIMOP           : boolean  := true;
+	constant ISA_ZIMOP           : boolean  := true;
 	-- A extensão Zicond está no perfil.
-	constant HAS_ZICOND          : boolean  := true;
+	constant ISA_ZICOND          : boolean  := true;
 	-- A extensão Zihintntl está no perfil.
-	constant HAS_ZIHINTNTL       : boolean  := true;
+	constant ISA_ZIHINTNTL       : boolean  := true;
 	-- A extensão Zihintpause está no perfil.
-	constant HAS_ZIHINTPAUSE     : boolean  := true;
+	constant ISA_ZIHINTPAUSE     : boolean  := true;
 	-- A extensão Zifencei está no perfil.
-	constant HAS_ZIFENCEI        : boolean  := true;
+	constant ISA_ZIFENCEI        : boolean  := true;
 	-- A extensão Zicclsm está no perfil.
-	constant HAS_ZICCLSM         : boolean  := true;
+	constant ISA_ZICCLSM         : boolean  := true;
 	-- A extensão Interrupts está no perfil.
-	constant HAS_INTERRUPTS      : boolean  := true;
+	constant PRIV_M_INTERRUPTS   : boolean  := true;
 	-- A extensão Sscofpmf está no perfil.
-	constant HAS_SSCOFPMF        : boolean  := true;
-	-- A extensão Access_faults está no perfil.
-	constant HAS_ACCESS_FAULTS   : boolean  := true;
+	constant ISA_SSCOFPMF        : boolean  := true;
+	-- A extensão AccessFaults está no perfil.
+	constant PRIV_ACCESS_FAULTS  : boolean  := true;
 	-- Expoente do tamanho da BOOT_MEMORY, em [0, 2**BOOT_MEMORY_BITS).
 	constant BOOT_MEMORY_BITS       : natural  := 12;
 	-- Tamanho da BOOT_MEMORY, em bytes.
 	constant BOOT_MEMORY_SIZE_BYTES : positive := 4096;
-	-- Base da FLASH, em KiB, logo depois da BOOT_MEMORY.
-	constant FLASH_BASE_KIB      : natural  := 4;
-	-- Fim exclusivo da FLASH, em KiB.
-	constant FLASH_END_KIB       : natural  := 256;
-	-- Armazenamento da FLASH, em bytes: a menor potência de dois que cobre
-	-- [0, fim da FLASH).
-	constant FLASH_STORAGE_BYTES : positive := 262144;
-	-- A FLASH é alcançada pelo barramento (verdadeiro) ou pela porta direta (falso).
-	constant FLASH_ON_BUS        : boolean  := true;
-	-- Base da RAM, em KiB.
-	constant RAM_BASE_KIB        : natural  := 1048576;
-	-- Fim exclusivo da RAM, em KiB.
-	constant RAM_END_KIB         : natural  := 1114112;
-	-- Armazenamento da RAM, em bytes: a menor potência de dois que cobre
-	-- o tamanho da RAM.
-	constant RAM_STORAGE_BYTES   : positive := 67108864;
-	-- Página de 4 KiB no topo da RAM (bits 31:12 do endereço), onde ficam as
-	-- palavras que o hospedeiro compartilha com o programa.
-	constant RAM_LAST_PAGE       : std_logic_vector(19 downto 0) :=
+	-- Base da memória de instruções, em KiB, logo depois da BOOT_MEMORY.
+	constant INSTR_BASE_KIB      : natural  := 4;
+	-- Fim exclusivo da memória de instruções, em KiB.
+	constant INSTR_END_KIB       : natural  := 256;
+	-- Armazenamento da memória de instruções, em bytes: a menor potência de dois que cobre
+	-- [0, fim da memória de instruções).
+	constant INSTR_STORAGE_BYTES : positive := 262144;
+	-- A memória de instruções é alcançada pelo barramento (verdadeiro) ou pela porta direta (falso).
+	constant INSTR_ON_BUS        : boolean  := true;
+	-- Base da memória de dados, em KiB.
+	constant DATA_BASE_KIB        : natural  := 1048576;
+	-- Fim exclusivo da memória de dados, em KiB.
+	constant DATA_END_KIB         : natural  := 1114112;
+	-- Armazenamento da memória de dados, em bytes: a menor potência de dois que
+	-- cobre o tamanho da memória de dados.
+	constant DATA_STORAGE_BYTES   : positive := 67108864;
+	-- Página de 4 KiB no topo da memória de dados (bits 31:12), onde
+	-- ficam as palavras que o hospedeiro compartilha com o programa.
+	constant DATA_LAST_PAGE       : std_logic_vector(19 downto 0) :=
 		x"43FFF";
-	-- A RAM é alcançada pelo barramento (verdadeiro) ou pela porta direta (falso).
-	constant RAM_ON_BUS          : boolean  := true;
+	-- A memória de dados é alcançada pelo barramento (verdadeiro) ou pela porta direta (falso).
+	constant DATA_ON_BUS         : boolean  := true;
 	-- Existe cache de instruções.
-	constant HAS_ICACHE          : boolean  := true;
+	constant MEM_L1I             : boolean  := true;
 	-- Existe cache de dados.
-	constant HAS_DCACHE          : boolean  := true;
+	constant MEM_L1D             : boolean  := true;
 	-- Tamanho da cache de instruções, em bits (256 se não existe).
 	constant ICACHE_SIZE_BITS    : positive := 32768;
 	-- Tamanho da cache de dados, em bits (256 se não existe).

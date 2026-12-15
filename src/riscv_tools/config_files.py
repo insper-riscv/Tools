@@ -11,7 +11,7 @@ from typing import Any, cast
 
 import yaml
 
-from riscv_tools import memory_names
+from riscv_tools import check_names
 from riscv_tools.memory_map.config_view import (
     config_from_platform,
     paths_from_platform,
@@ -162,8 +162,8 @@ def read_project_config(
         loop = " -> ".join(str(p) for p in (*chain, resolved))
         raise ValueError(f"config `extends` loop: {loop}")
 
+    check_names.refuse(path)
     data: dict[str, Any] = yaml.safe_load(path.read_text()) or {}
-    memory_names.current_config(data)
     base_ref = data.pop("extends", None)
     map_ref = data.pop("memory_map", None)
     base: dict[str, Any] = {}

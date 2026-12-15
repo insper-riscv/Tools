@@ -121,8 +121,8 @@ def test_flash_stub_sits_at_rom_base(
 
     monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
     cfg = {
-        "memory": {"rom_base": 0x800, "rom_words": 4},
-        "quartus": {"rom_mem_instances": ["rom"]},
+        "memory": {"instr_base": 0x800, "instr_words": 4},
+        "quartus": {"instr_mem_instances": ["instr"]},
     }
     flash.write_flash_stub(cast(JtagLink, None), cfg, tmp_path, SDRAM_BASE)
     lines = written[0].read_text().splitlines()
@@ -146,8 +146,8 @@ def _written_as(
     calls: list[str] = []
 
     def write_rom(_link: object, cfg: dict[str, Any], _mif: Path) -> bool:
-        calls.append(f"write:{cfg['quartus']['rom_write_method']}")
-        return cfg["quartus"]["rom_write_method"] == "jtag_loader"
+        calls.append(f"write:{cfg['quartus']['instr_write_method']}")
+        return cfg["quartus"]["instr_write_method"] == "jtag_loader"
 
     def pulse(_link: object, _cfg: object) -> None:
         calls.append("pulse")
@@ -168,7 +168,7 @@ def _written_as(
     segments = [(0x1000, bytes(8)), (SDRAM_BASE + 0x20, b"\xff" * 8)]
     elf.write_bytes(build_elf(segments, {"tohost": SDRAM_BASE + 0x20}))
     cfg: dict[str, Any] = {
-        "quartus": {"rom_write_method": method},
+        "quartus": {"instr_write_method": method},
         "act": {"flash_base": "0x1000", "flash_words": 16},
     }
     region = board.SdramRegion(SDRAM_BASE, 16, 1.0)
@@ -200,7 +200,9 @@ def test_bank_stub_words_jump_to_the_entry() -> None:
 def test_bank_image_wraps_the_code_in_a_valid_bank() -> None:
     """The image starts at the bank, with the code at the entry."""
     cfg = {
-        "flash": {"banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]}
+        "instr_banks": {
+            "banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]
+        }
     }
     image, base = flash.bank_image(cfg, b"\xaa" * 8, 0x1200)
     check_equal(base, 0x1000)
@@ -219,7 +221,9 @@ def test_bank_image_wraps_the_code_in_a_valid_bank() -> None:
 def test_bank_image_rejects_an_entry_inside_the_header() -> None:
     """An entry before the end of the payload is an error."""
     cfg = {
-        "flash": {"banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]}
+        "instr_banks": {
+            "banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]
+        }
     }
     with pytest.raises(ValueError):
         flash.bank_image(cfg, b"\0" * 4, 0x1100)
@@ -239,8 +243,10 @@ def testflash_code_of_a_bank_starts_at_the_storage_origin(
     elf.write_bytes(build_elf(segments, {"tohost": SDRAM_BASE + 0x20}))
     cfg: dict[str, Any] = {
         "act": {"flash_bank": "A", "flash_entry": "0x1200"},
-        "memory": {"rom_origin": 0},
-        "flash": {"banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]},
+        "memory": {"instr_origin": 0},
+        "instr_banks": {
+            "banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]
+        },
     }
     image = board.flash_code(cfg, elf, SDRAM_BASE)
     check_equal(len(image), 0x1200 + 16)
@@ -299,7 +305,7 @@ def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
 def test_flash_stub_counts_from_the_storage_origin(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With `rom_origin` the stub is not padded up to its address."""
+    """With `instr_origin` the stub is not padded up to its address."""
     written: list[Path] = []
 
     def write_rom(_link: object, _cfg: object, mif: Path) -> bool:
@@ -309,9 +315,9 @@ def test_flash_stub_counts_from_the_storage_origin(
     monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
     cfg = {
         "memory": {
-            "rom_base": 0x100000,
-            "rom_origin": 0x100000,
-            "rom_words": 4,
+            "instr_base": 0x100000,
+            "instr_origin": 0x100000,
+            "instr_words": 4,
         }
     }
     flash.write_flash_stub(cast(JtagLink, None), cfg, tmp_path, SDRAM_BASE)

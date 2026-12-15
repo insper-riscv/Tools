@@ -194,9 +194,9 @@ def test_what_is_in_logic_is_listed_and_loads_the_components(
     check_equal(
         lut_memories(loaded),
         [
-            LutMemory("rom", 4 * KIB),
+            LutMemory("instr", 4 * KIB),
             LutMemory("loaded", 64 * KIB),
-            LutMemory("ram", 64 * KIB),
+            LutMemory("data", 64 * KIB),
         ],
     )
     check_equal(
@@ -246,7 +246,7 @@ def test_no_block_is_counted_for_a_memory_in_logic() -> None:
     capacity = fit_estimate.Capacity("alm", 18480, 308, 10240, 66, 4, None)
     spec = fit_estimate.ProfileSpec(
         memories=fit_estimate.MemorySpec(
-            lut_memories=(LutMemory("rom", 4 * KIB),)
+            lut_memories=(LutMemory("instr", 4 * KIB),)
         )
     )
     result = fit_estimate.estimate(

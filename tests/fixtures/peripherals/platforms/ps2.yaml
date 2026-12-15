@@ -45,4 +45,4 @@ peripherals:
   KBD: {kind: ps2, device: keyboard, base: 0x80007000}
   MOUSE: {kind: ps2, device: mouse, base: 0x80007100}
 generate:
-  vhdl: {path: example_ps2_map_pkg.vhd, package: example_ps2_map_pkg, rom: FLASH, ram: RAM}
+  vhdl: {path: example_ps2_map_pkg.vhd, package: example_ps2_map_pkg, instr: INSTR, data: DATA}

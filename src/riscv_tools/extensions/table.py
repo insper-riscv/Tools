@@ -30,7 +30,7 @@ class Extension(NamedTuple):
     generated_comment : str
         Comentário no `config_pkg` que o Tools gera, quando difere.
     switch : str
-        Chave do Tools (`has_zicond`); em uma extensão nova é o nome da
+        Chave do Tools (`isa_zicond`); em uma extensão nova é o nome da
         constante em minúsculas.
     """
 

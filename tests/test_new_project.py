@@ -32,7 +32,7 @@ from riscv_tools.new_project import (
 )
 from riscv_tools.new_project import build as build_module
 from riscv_tools.new_project.fetch import MODULES, fetch_workspace
-from riscv_tools.new_project.layout import flash_banks, reserved_bases
+from riscv_tools.new_project.layout import instr_banks, reserved_bases
 from riscv_tools.new_project.register import (
     NewComponent,
     new_paths,
@@ -50,8 +50,8 @@ SPEC = ProjectSpec(
     title=NAME,
     board="de0-cv",
     profile="rv32im",
-    rom_bytes=64 * 1024,
-    ram_bytes=64 * 1024,
+    instr_bytes=64 * 1024,
+    data_bytes=64 * 1024,
     icache_bits=0,
     dcache_bits=16384,
 )
@@ -119,8 +119,8 @@ def test_the_choices_are_checked_against_the_catalog() -> None:
         ({"profile": "rv32x"}, "unknown profile"),
         ({"target": "asic"}, "no board"),
         ({"target": "simulation"}, "no board"),
-        ({"rom_bytes": 12288}, "multiple of 8192"),
-        ({"ram_bytes": 1000}, "multiple of 4096"),
+        ({"instr_bytes": 12288}, "multiple of 8192"),
+        ({"data_bytes": 1000}, "multiple of 4096"),
     ]
     for change, message in bad:
         spec = ProjectSpec(**{**SPEC.__dict__, **change})
@@ -142,11 +142,11 @@ def test_the_host_words_sit_at_the_top_of_the_ram() -> None:
 
 def test_the_flash_splits_into_two_banks_of_whole_sectors() -> None:
     """Two equal banks when sectors divide, else A takes the extra."""
-    even = flash_banks(0x1000, 64 * 1024, 4096)
+    even = instr_banks(0x1000, 64 * 1024, 4096)
     check_equal(
         [(b.name, b.base, b.size) for b in even][1], ("B", 0x9000, 32768)
     )
-    odd = flash_banks(0x1000, 60 * 1024, 4096)
+    odd = instr_banks(0x1000, 60 * 1024, 4096)
     check_equal([b.size for b in odd], [32768, 28672])
 
 
@@ -563,7 +563,7 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
         board="",
         target="simulation",
         peripherals=("sw", "clint", "plic", "timer"),
-        ram_bytes=32 * 1024,
+        data_bytes=32 * 1024,
     )
     created = create_platform(root, spec)
     check_equal(created.folder, Path("src/simulation/sim"))
@@ -572,7 +572,7 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
     check_not_in("boards", data)
     check_equal(data["memory"]["data"][0]["type"], "onchip")
     check_equal(data["memory"]["data"][0]["size"], "32K")
-    check_not_in("flash", data)
+    check_not_in("instr_banks", data)
     check_equal(data["interrupts"]["clock_hz"], 10000000)
     check_not_in("bank_specs", data["generate"])
     config = yaml.safe_load(
@@ -588,7 +588,7 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
         ["HAS_SWITCHES", "HAS_TIMER", "HAS_UART_JTAG"],
     )
     boot = (root / created.folder / "runtime/boot_memory.S").read_text()
-    check_not_in("flash_banks.h", boot)
+    check_not_in("instr_banks.h", boot)
     paths = yaml.safe_load((root / "paths.yaml").read_text())
     check_equal(list(paths["provides"]), ["sim_map"])
     check_in(

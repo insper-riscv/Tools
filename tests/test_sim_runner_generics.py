@@ -49,10 +49,10 @@ def test_a_toplevel_that_is_in_no_file_is_unknown(tmp_path: Path) -> None:
 
 
 def test_an_off_parameter_that_the_toplevel_lacks_is_not_passed() -> None:
-    """`ROM_FILE: false` stays out when the top has no `rom_file`."""
+    """`INSTR_FILE: false` stays out of a top without it."""
     declared = {"width", "enabled"}
     passed = without_undeclared_off(
-        {"ROM_FILE": False, "rom_addr_width": "false", "width": 16},
+        {"INSTR_FILE": False, "instr_addr_width": "false", "width": 16},
         declared,
     )
     check_equal(passed, {"width": 16})
@@ -67,11 +67,11 @@ def test_an_off_parameter_that_the_toplevel_has_is_passed() -> None:
 
 def test_an_enabled_parameter_is_always_passed() -> None:
     """GHDL reports an enabled generic that the top does not have."""
-    passed = without_undeclared_off({"ROM_FILE": "x.hex"}, {"width"})
-    check_equal(passed, {"ROM_FILE": "x.hex"})
+    passed = without_undeclared_off({"INSTR_FILE": "x.hex"}, {"width"})
+    check_equal(passed, {"INSTR_FILE": "x.hex"})
 
 
 def test_without_the_top_generics_every_parameter_is_passed() -> None:
     """Unknown generics of the toplevel keep the old behavior."""
-    parameters = {"ROM_FILE": False, "width": 1}
+    parameters = {"INSTR_FILE": False, "width": 1}
     check_equal(without_undeclared_off(parameters, None), parameters)

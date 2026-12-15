@@ -22,7 +22,6 @@ from riscv_tools.cli.parser_run import add_run_commands
 from riscv_tools.cli.parser_tools import add_tool_commands
 from riscv_tools.memory_map.memory import set_override as set_memory_override
 from riscv_tools.memory_map.profile import set_override as set_profile_override
-from riscv_tools.memory_names import current_argv
 from riscv_tools.quartus_root import prepend_to_path
 
 _COMMANDS_WITHOUT_CONFIG = frozenset(
@@ -34,6 +33,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "check-guides",
         "trace-compare",
         "check-memory-map",
+        "check-names",
         "check-boot-size",
         "check-multilib",
         "calibrate",
@@ -164,7 +164,7 @@ def main() -> None:
     add_asic_commands(sub)
     add_project_command(sub)
 
-    args = parser.parse_args(current_argv(sys.argv[1:]))
+    args = parser.parse_args(sys.argv[1:])
     set_profile_override(args.profile)
     set_board_override(
         args.select_board, args.select_board_id, args.select_cable

@@ -19,8 +19,8 @@ from riscv_tools.sdram_windows import (
 )
 
 MIB = 1 << 20
-FLASH_BASE = 0x1000
-RAM_BASE = 0x40000000
+INSTR_BASE = 0x1000
+DATA_BASE = 0x40000000
 
 
 def _segment(kind: str, base: int, size: int, **extra: Any) -> dict[str, Any]:
@@ -37,16 +37,16 @@ def _segment(kind: str, base: int, size: int, **extra: Any) -> dict[str, Any]:
 
 def split(flash_mib: int, ram_mib: int, **extra: Any) -> dict[str, Any]:
     """Write a memory block that splits one chip in two."""
-    flash = flash_mib * MIB - FLASH_BASE
+    flash = flash_mib * MIB - INSTR_BASE
     return {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [
-            _segment("sdram", FLASH_BASE, flash, offset=FLASH_BASE)
+            _segment("sdram", INSTR_BASE, flash, offset=INSTR_BASE)
         ],
         "data": [
             _segment(
                 "sdram",
-                RAM_BASE,
+                DATA_BASE,
                 ram_mib * MIB,
                 offset=flash_mib * MIB,
                 **extra,
@@ -84,15 +84,15 @@ def test_the_split_is_what_the_platform_writes(
     platform = load(tmp_path, split(flash, ram))
     check_equal(chip_split.problems(platform), [])
     found = chip_split.windows(platform)
-    check_equal(found["FLASH"].low_bits, flash_bits)
-    check_equal(found["FLASH"].offset, FLASH_BASE)
-    check_equal(found["FLASH"].aligned, True)
-    check_equal(found["FLASH"].fixed_high, 0)
-    check_equal(found["RAM"].low_bits, ram_bits)
-    check_equal(found["RAM"].offset, flash * MIB)
-    check_equal(found["RAM"].aligned, aligned)
-    check_equal(found["RAM"].fixed_high, ram_high if aligned else 0)
-    check_equal(found["RAM"].end, (flash + ram) * MIB)
+    check_equal(found["INSTR"].low_bits, flash_bits)
+    check_equal(found["INSTR"].offset, INSTR_BASE)
+    check_equal(found["INSTR"].aligned, True)
+    check_equal(found["INSTR"].fixed_high, 0)
+    check_equal(found["DATA"].low_bits, ram_bits)
+    check_equal(found["DATA"].offset, flash * MIB)
+    check_equal(found["DATA"].aligned, aligned)
+    check_equal(found["DATA"].fixed_high, ram_high if aligned else 0)
+    check_equal(found["DATA"].end, (flash + ram) * MIB)
 
 
 def test_the_window_table_of_the_host_follows_the_split(
@@ -100,15 +100,15 @@ def test_the_window_table_of_the_host_follows_the_split(
 ) -> None:
     """The word of the chip of an address is offset plus distance."""
     table = windows_from_platform(load(tmp_path, split(16, 48)))
-    ram = window_named(table, "ram")
-    check_equal(ram.word_address(RAM_BASE), 16 * MIB // 4)
-    check_equal(ram.word_address(RAM_BASE + 8), 16 * MIB // 4 + 2)
-    flash = window_named(table, "FLASH")
-    check_equal(flash.word_address(FLASH_BASE), FLASH_BASE // 4)
+    ram = window_named(table, "data")
+    check_equal(ram.word_address(DATA_BASE), 16 * MIB // 4)
+    check_equal(ram.word_address(DATA_BASE + 8), 16 * MIB // 4 + 2)
+    flash = window_named(table, "INSTR")
+    check_equal(flash.word_address(INSTR_BASE), INSTR_BASE // 4)
     with pytest.raises(WindowError, match="outside"):
-        flash.word_address(RAM_BASE)
+        flash.word_address(DATA_BASE)
     with pytest.raises(WindowError, match="word aligned"):
-        flash.word_address(FLASH_BASE + 2)
+        flash.word_address(INSTR_BASE + 2)
 
 
 def test_a_region_without_offset_keeps_the_address_of_the_soc(
@@ -117,12 +117,12 @@ def test_a_region_without_offset_keeps_the_address_of_the_soc(
     """Only the RAM in the SDRAM: no window, the chip identity."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment("emulated", FLASH_BASE, 252 * 1024)],
-        "data": [_segment("sdram", RAM_BASE, 64 * MIB)],
+        "instructions": [_segment("emulated", INSTR_BASE, 252 * 1024)],
+        "data": [_segment("sdram", DATA_BASE, 64 * MIB)],
     }
     platform = load(tmp_path, memory)
     check_equal(chip_split.windows(platform), {})
-    check_equal(windows_from_platform(platform)["RAM"].offset, 0)
+    check_equal(windows_from_platform(platform)["DATA"].offset, 0)
     check_not_in(
         "CHIP_OFFSET", render_platform_h(platform, _table(), "p.yaml")
     )
@@ -130,7 +130,7 @@ def test_a_region_without_offset_keeps_the_address_of_the_soc(
 
 def _table() -> dict[str, int]:
     """Give the symbols that the header of the platform reads."""
-    return {"RAM.base": RAM_BASE, "RAM.end": RAM_BASE + 1, "FLASH.size": 1}
+    return {"DATA.base": DATA_BASE, "DATA.end": DATA_BASE + 1, "INSTR.size": 1}
 
 
 def test_the_header_of_the_platform_carries_the_split(
@@ -138,13 +138,13 @@ def test_the_header_of_the_platform_carries_the_split(
 ) -> None:
     """The host and the programs read the window from the header."""
     platform = load(tmp_path, split(32, 32))
-    table = _table() | {"FLASH.size": 32 * MIB - FLASH_BASE}
+    table = _table() | {"INSTR.size": 32 * MIB - INSTR_BASE}
     text = render_platform_h(platform, table, "p.yaml")
-    check_in("#define RV32_FLASH_CHIP_OFFSET 0x00001000", text)
-    check_in("#define RV32_RAM_CHIP_OFFSET 0x02000000", text)
-    check_in("#define RV32_RAM_CHIP_LOW_BITS 0x00000019", text)
-    check_in("#define RV32_RAM_CHIP_HIGH 0x00000001", text)
-    check_in("#define RV32_FLASH_WINDOW_KIB 0x00007FFC", text)
+    check_in("#define RV_INSTR_CHIP_OFFSET 0x00001000", text)
+    check_in("#define RV_DATA_CHIP_OFFSET 0x02000000", text)
+    check_in("#define RV_DATA_CHIP_LOW_BITS 0x00000019", text)
+    check_in("#define RV_DATA_CHIP_HIGH 0x00000001", text)
+    check_in("#define RV_INSTR_WINDOW_KIB 0x00007FFC", text)
 
 
 def test_the_window_table_of_the_config_repeats_the_platform() -> None:
@@ -152,21 +152,21 @@ def test_the_window_table_of_the_config_repeats_the_platform() -> None:
     cfg = {
         "memory": {
             "sdram_windows": {
-                "FLASH": {"base": 0x1000, "size": "31M", "offset": 0x1000},
-                "RAM": {"base": 0x40000000, "size": "32M", "offset": "32M"},
+                "INSTR": {"base": 0x1000, "size": "31M", "offset": 0x1000},
+                "DATA": {"base": 0x40000000, "size": "32M", "offset": "32M"},
             }
         }
     }
     table = windows_from_config(cfg)
-    check_equal(table["RAM"].offset, 32 * MIB)
-    check_equal(table["FLASH"].size, 31 * MIB)
+    check_equal(table["DATA"].offset, 32 * MIB)
+    check_equal(table["INSTR"].size, 31 * MIB)
     legacy = windows_from_config(
-        {"memory": {"ram_base": RAM_BASE, "ram_words": 1024}}
+        {"memory": {"data_base": DATA_BASE, "data_words": 1024}}
     )
-    check_equal(legacy["RAM"].size, 4096)
+    check_equal(legacy["DATA"].size, 4096)
     check_equal(windows_from_config({}), {})
     with pytest.raises(WindowError, match="not in the sdram"):
-        window_named(legacy, "FLASH")
+        window_named(legacy, "INSTR")
 
 
 def test_two_regions_in_one_chip_must_not_overlap(tmp_path: Path) -> None:
@@ -199,8 +199,8 @@ def test_an_offset_is_checked(
     """Only the SDRAM has it, and it is a whole number of pages."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment("emulated", FLASH_BASE, 252 * 1024)],
-        "data": [_segment(kind, RAM_BASE, 64 * MIB, offset=offset)],
+        "instructions": [_segment("emulated", INSTR_BASE, 252 * 1024)],
+        "data": [_segment(kind, DATA_BASE, 64 * MIB, offset=offset)],
     }
     found = chip_split.problems(load(tmp_path, memory))
     check_in(message, " ".join(str(f) for f in found))
@@ -229,19 +229,19 @@ def test_the_data_memory_takes_every_type_but_flash(
     """`onchip`, `emulated`, `sdram` and `sram` are data memories."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment("onchip", FLASH_BASE, 4096)],
-        "data": [_segment(kind, RAM_BASE, 4096)],
+        "instructions": [_segment("onchip", INSTR_BASE, 4096)],
+        "data": [_segment(kind, DATA_BASE, 4096)],
     }
     platform = load(tmp_path, memory)
-    check_equal(platform["regions"][2]["base"], RAM_BASE)
+    check_equal(platform["regions"][2]["base"], DATA_BASE)
 
 
 def test_the_data_memory_refuses_flash(tmp_path: Path) -> None:
     """The CPU does not write a flash by an ordinary access."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment("onchip", FLASH_BASE, 4096)],
-        "data": [_segment("flash", RAM_BASE, 4096)],
+        "instructions": [_segment("onchip", INSTR_BASE, 4096)],
+        "data": [_segment("flash", DATA_BASE, 4096)],
     }
     with pytest.raises(ValueError, match=r"memory\.data\.type flash is not"):
         load(tmp_path, memory)
@@ -256,8 +256,8 @@ def test_the_instruction_memory_takes_the_five_types(
     """`instructions` is every memory the core can fetch from."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment(kind, FLASH_BASE, 4096)],
-        "data": [_segment("onchip", RAM_BASE, 4096)],
+        "instructions": [_segment(kind, INSTR_BASE, 4096)],
+        "data": [_segment("onchip", DATA_BASE, 4096)],
     }
     check_in("regions", load(tmp_path, memory))
 
@@ -266,20 +266,20 @@ def test_on_bus_false_is_the_port_of_the_core(tmp_path: Path) -> None:
     """Outside the core the memory is read through the bus."""
     memory: dict[str, Any] = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment("sdram", FLASH_BASE, 4096)],
-        "data": [_segment("sdram", RAM_BASE, 4096)],
+        "instructions": [_segment("sdram", INSTR_BASE, 4096)],
+        "data": [_segment("sdram", DATA_BASE, 4096)],
     }
     memory["instructions"][0]["on_bus"] = False
     with pytest.raises(ValueError, match="needs on_bus: true"):
         load(tmp_path, memory)
     onchip = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment("onchip", FLASH_BASE, 4096)],
-        "data": [_segment("onchip", RAM_BASE, 4096)],
+        "instructions": [_segment("onchip", INSTR_BASE, 4096)],
+        "data": [_segment("onchip", DATA_BASE, 4096)],
     }
     platform = load(tmp_path, onchip)
-    check_equal(platform["memory"]["rom"], {"external": False})
-    check_equal(platform["memory"]["ram"], {"external": False})
+    check_equal(platform["memory"]["instr"], {"external": False})
+    check_equal(platform["memory"]["data"], {"external": False})
 
 
 def test_on_bus_true_over_onchip_is_refused_by_the_board_fields(
@@ -288,8 +288,8 @@ def test_on_bus_true_over_onchip_is_refused_by_the_board_fields(
     """A board platform has to name the device behind the bus."""
     memory: dict[str, Any] = {
         "boot": {"base": 0, "size": "4K"},
-        "instructions": [_segment("onchip", FLASH_BASE, 4096)],
-        "data": [_segment("onchip", RAM_BASE, 4096)],
+        "instructions": [_segment("onchip", INSTR_BASE, 4096)],
+        "data": [_segment("onchip", DATA_BASE, 4096)],
     }
     memory["data"][0]["on_bus"] = True
     platform = load(
@@ -308,7 +308,7 @@ def test_fetch_belongs_to_the_data_in_the_sdram(tmp_path: Path) -> None:
     """The instruction port reaches the RAM if the platform says so."""
     memory = split(32, 32, fetch=True)
     platform = load(tmp_path, memory)
-    check_equal(platform["memory"]["ram"]["fetch"], True)
+    check_equal(platform["memory"]["data"]["fetch"], True)
     wrong = split(32, 32)
     wrong["instructions"][0]["fetch"] = True
     with pytest.raises(ValueError, match="only belongs to the data"):

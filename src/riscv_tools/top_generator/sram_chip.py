@@ -1,15 +1,15 @@
 """Escreve o subsistema da SRAM, com o acesso do hospedeiro.
 
 A SRAM tem uma porta só e é usada por até três faces: a de dados do SoC
-(`sxd_`), a da busca de instrução na RAM (`sxi_`) e a da FLASH (`sxc_`),
-todas já com o endereço dentro do chip. As duas de leitura dividem um
-`flash_arbiter`, o `ram_port_arbiter` as junta aos dados e o
-`ram_dbg_port` põe o hospedeiro na frente do `sram_ctrl`. O hospedeiro
-usa o mestre de depuração e a casca JTAG da SDRAM, no índice de
-instância próprio, e o pedido de parada dele prende o núcleo quando o
-chip guarda instruções. O controlador, o bloco e o mestre só saem do
-reset com o travamento do PLL, para o programa ser carregado com o
-núcleo preso.
+(`sxd_`), a da busca de instrução na memória de dados (`sxi_`) e a da
+memória de instruções (`sxc_`), todas já com o endereço dentro do chip.
+As duas de leitura dividem um `flash_arbiter`, o `ram_port_arbiter` as
+junta aos dados e o `ram_dbg_port` põe o hospedeiro na frente do
+`sram_ctrl`. O hospedeiro usa o mestre de depuração e a casca JTAG da
+SDRAM, no índice de instância próprio, e o pedido de parada dele prende
+o núcleo quando o chip guarda instruções. O controlador, o bloco e o
+mestre só saem do reset com o travamento do PLL, para o programa ser
+carregado com o núcleo preso.
 """
 
 from riscv_tools.board_inputs import InputError
@@ -28,8 +28,8 @@ _RAM_FACE = ("addr", "rden", "wren", "wdata", "be", "line", "wdx", "adv")
 
 
 def _fetches(spec: TopSpec) -> bool:
-    """Diz se a busca de instrução alcança a RAM."""
-    return bool(spec.platform["memory"]["ram"].get("fetch"))
+    """Diz se a busca de instrução alcança a memória de dados."""
+    return bool(spec.platform["memory"]["data"].get("fetch"))
 
 
 def _read_face(name: str, source: str, delta: int, index: str = "") -> str:
@@ -44,7 +44,7 @@ def _read_face(name: str, source: str, delta: int, index: str = "") -> str:
 
 
 def code_glue(source: str, delta: int, cached: bool = True) -> str:
-    """Liga a face de FLASH do SoC, ou a do decodificador, à SRAM.
+    """Liga a face de instruções do SoC, ou do decodificador, à SRAM.
 
     Parameters
     ----------
@@ -77,7 +77,7 @@ def code_glue(source: str, delta: int, cached: bool = True) -> str:
 
 
 def data_glue(spec: TopSpec, delta: int) -> str:
-    """Liga as portas de RAM do SoC à SRAM que divide o chip.
+    """Liga as portas de dados do SoC à SRAM que divide o chip.
 
     Parameters
     ----------
@@ -89,11 +89,12 @@ def data_glue(spec: TopSpec, delta: int) -> str:
     Returns
     -------
     str
-        As atribuições; sem `fetch`, a porta de instruções de RAM fica
-        sem resposta.
+        As atribuições; sem `fetch`, a porta de instruções de memória de
+        dados fica sem resposta.
     """
     text = (
-        "\t-- Dados na SRAM: as portas de RAM do SoC entram no subsistema "
+        "\t-- Dados na SRAM: as portas de memória de dados do SoC entram no "
+        "subsistema "
         "do chip.\n"
         f"\tsxd_addr <= {minus('rd_addr', delta)};\n"
         + "".join(f"\tsxd_{name} <= rd_{name};\n" for name in _RAM_FACE[1:])
@@ -179,7 +180,7 @@ def system(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
     fields = chip_fields(spec, notes)
     if not fields:
         raise InputError(f"E sram: {notes[-1]}")
-    has_data, code = "ram" in uses, "rom" in uses
+    has_data, code = "data" in uses, "instr" in uses
     fetch = has_data and _fetches(spec)
     readers = fetch or code
     signals = backends.template("sram_chip_signals").rstrip().split("\n")

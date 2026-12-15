@@ -51,7 +51,7 @@ io:
     count: 6
     need: optional
 generate:
-  vhdl: {path: de0_cv_map_pkg.vhd, package: de0_cv_map_pkg, rom: FLASH, ram: RAM}
+  vhdl: {path: de0_cv_map_pkg.vhd, package: de0_cv_map_pkg, instr: INSTR, data: DATA}
 peripherals:
   FLASH_CTRL:
     base: 0xB0000000

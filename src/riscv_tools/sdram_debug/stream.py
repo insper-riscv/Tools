@@ -3,8 +3,8 @@
 Estas operações exigem o bitstream com o contrato descrito em
 `docs/pt-br/modules/sdram_debug.md` (seção "Contrato com o Memory").
 `capabilities` diz o que o bitstream tem; as demais funções recusam o
-que ele não tem, sem tentar uma alternativa que escreva a FLASH sem o
-`hold`.
+que ele não tem, sem tentar uma alternativa que escreva a memória de
+instruções sem o `hold`.
 """
 
 import tempfile
@@ -48,12 +48,12 @@ class Capabilities:
 
     @property
     def can_load_flash(self) -> bool:
-        """Diz se o bitstream deixa carregar a FLASH com segurança.
+        """Diz se o bitstream deixa carregar instruções com segurança.
 
         Returns
         -------
         bool
-            True com `hold` e CRC, as duas condições do `load-flash`.
+            True com `hold` e CRC, as duas condições do `load-instr`.
         """
         return self.hold and self.crc
 

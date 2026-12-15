@@ -244,7 +244,7 @@ def test_describe_gives_the_pins_of_each_kind(tmp_path: Path) -> None:
     check_equal(
         (serial["rx"]["direction"], serial["tx"]["direction"]), ("in", "out")
     )
-    check_equal(serial["cts"]["when"], "has_flow_control")
+    check_equal(serial["cts"]["when"], "opt_flow_control")
     check_equal(serial["cts"]["required"], False)
     check_equal(kinds["sd_spi"]["pins"][""][2]["width"], 4)
     check_equal(

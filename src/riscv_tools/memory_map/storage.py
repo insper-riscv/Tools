@@ -3,8 +3,8 @@
 `storage` é uma chave do segmento `emulated` ou `onchip` de
 `memory.instructions` e de `memory.data`, e de `memory.boot`. Sem ela,
 ou com `block`, a memória fica em blocos de RAM. Com `lut` ela fica em
-LUT ou MLAB, e quem gera o topo, confere o cabimento ou alcança a RAM
-pela JTAG pergunta aqui.
+LUT ou MLAB, e quem gera o topo, confere o cabimento ou alcança a
+memória de dados pela JTAG pergunta aqui.
 """
 
 from dataclasses import dataclass
@@ -16,13 +16,13 @@ from riscv_tools.memory_map.flash_origin import flash_storage
 from riscv_tools.memory_map.parts import data_parts, parts
 
 LUT = "lut"
-# O que a memória faz, que decide como ela é construída em lógica:
-# a primeira de instruções é regravada pela JTAG (RAM com duas
-# leituras), as demais de instruções e a BOOT_MEMORY são ROM e a de
-# dados é RAM com habilita de byte.
+# O que a memória faz, que decide como ela é construída em lógica: a
+# primeira de instruções é regravada pela JTAG (memória de dados com
+# duas leituras), as demais de instruções e a BOOT_MEMORY são memória de
+# instruções e a de dados é memória de dados com habilita de byte.
 LOADED = "loaded"
-ROM = "rom"
-RAM = "ram"
+INSTR = "instr"
+DATA = "data"
 
 
 @dataclass(frozen=True)
@@ -55,9 +55,9 @@ def _entry(platform: dict[str, Any], key: str) -> dict[str, Any]:
 def lut_memories(platform: dict[str, Any]) -> list[LutMemory]:
     """Lista as memórias da plataforma que ficam em lógica.
 
-    A primeira de instruções ocupa o armazenamento de uma FLASH
-    (`flash_storage`); a de dados, o tamanho dela; a BOOT_MEMORY, o
-    tamanho dela.
+    A primeira de instruções ocupa o armazenamento de uma memória de
+    instruções (`flash_storage`); a de dados, o tamanho dela; a
+    BOOT_MEMORY, o tamanho dela.
 
     Parameters
     ----------
@@ -75,8 +75,8 @@ def lut_memories(platform: dict[str, Any]) -> list[LutMemory]:
     found: list[LutMemory] = []
     if regions and regions[0].get("storage") == LUT:
         size = _power_of_two(evaluate(regions[0]["size"]))
-        found.append(LutMemory(ROM, size))
-    if _entry(platform, "rom").get("storage") == LUT:
+        found.append(LutMemory(INSTR, size))
+    if _entry(platform, "instr").get("storage") == LUT:
         if several:
             size = several[0].storage_bytes
         else:
@@ -84,7 +84,7 @@ def lut_memories(platform: dict[str, Any]) -> list[LutMemory]:
             size = flash_storage(base, evaluate(regions[1]["size"])).size
         found.append(LutMemory(LOADED, size))
     found += [
-        LutMemory(ROM, part.storage_bytes)
+        LutMemory(INSTR, part.storage_bytes)
         for part in several[1:]
         if part.storage == LUT
     ]
@@ -98,13 +98,13 @@ def _data_memories(
     listed = data_parts(platform)
     if listed:
         return [
-            LutMemory(RAM, part.storage_bytes)
+            LutMemory(DATA, part.storage_bytes)
             for part in listed
             if part.storage == LUT
         ]
-    if _entry(platform, "ram").get("storage") != LUT:
+    if _entry(platform, "data").get("storage") != LUT:
         return []
-    return [LutMemory(RAM, _power_of_two(evaluate(regions[2]["size"])))]
+    return [LutMemory(DATA, _power_of_two(evaluate(regions[2]["size"])))]
 
 
 def uses_lut(platform: dict[str, Any]) -> bool:

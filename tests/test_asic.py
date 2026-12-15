@@ -56,7 +56,7 @@ def _workspace(root: Path) -> Path:
         entry = f"  {name}:\n    requires: []\n"
         text = text.replace(entry, f"  {name}:\n    requires: [block_ram]\n")
     write(root / "Memory/paths.yaml", text)
-    units = {"flash": "flash", "ram": "ram", "boot_memory": "boot_memory"}
+    units = {"flash": "flash", "data": "data", "boot_memory": "boot_memory"}
     for name, unit in units.items():
         write(root / f"Memory/{name}.vhd", f"entity {unit} is end;\n")
     write(root / "Memory/altera/block_ram.vhd", "library altera_mf;\n")
@@ -176,8 +176,8 @@ def test_the_top_has_no_vendor_unit(tmp_path: Path) -> None:
     for wanted in (
         "entity chip_asic_top is",
         "i_clk_fetch",
-        "has_uart_pins => true",
-        "has_uart_jtag => false",
+        "soc_uart_pins => true",
+        "soc_uart_jtag => false",
         "switches_width => 10",
         "entity work.flash",
         "i_wren_b    => '0'",
@@ -194,7 +194,7 @@ def test_a_platform_without_pins_omits_their_ports(tmp_path: Path) -> None:
     check_not_in("o_display_hex", text)
     check_in("switches_width => 0", text)
     check_in("keys_width => 0", text)
-    check_in("has_display => false", text)
+    check_in("soc_display => false", text)
 
 
 def test_generate_writes_the_files_of_the_flow(tmp_path: Path) -> None:
@@ -464,7 +464,7 @@ def test_a_misaligned_flash_shifts_the_word_address(
     regions[1] |= {"base": 0x30000, "size": 0x1F000}
     moved = replace(top, platform=top.platform | {"regions": regions})
     text = render_asic_top(moved)
-    check_in("- to_unsigned(32768 mod (FLASH_STORAGE_BYTES / 4), ", text)
+    check_in("- to_unsigned(32768 mod (INSTR_STORAGE_BYTES / 4), ", text)
     check_not_in("to_unsigned(32768", render_asic_top(top))
 
 

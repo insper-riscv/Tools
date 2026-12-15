@@ -85,10 +85,10 @@ def generate_golden(
     target: SpikeTarget,
     elf_path: Path,
     addr_range: tuple[int, int],
-    ram_base: int = 0,
+    data_base: int = 0,
     timeout_s: float = 60.0,
 ) -> dict[int, int]:
-    """Run elf_path under Spike and snapshot a byte range of RAM.
+    """Run elf_path under Spike and snapshot a data memory range.
 
     Snapshots the moment the program signals HTIF completion via tohost.
 
@@ -103,12 +103,13 @@ def generate_golden(
     addr_range : tuple of (int, int)
         The (start, end) byte addresses to snapshot. `start` is
         inclusive and `end` exclusive; both are ABSOLUTE ELF/Spike
-        addresses (e.g. straight from `nm`), not RAM-relative. The
-        range is rounded up to whole 32-bit words, so a 1-byte symbol
-        yields the 4 bytes of its word.
-    ram_base : int, optional
-        RAM's base byte address (memory.ram_base). It is subtracted from
-        every address, so the golden keys are RAM-relative. Default 0.
+        addresses (e.g. straight from `nm`), not data memory-relative.
+        The range is rounded up to whole 32-bit words, so a 1-byte
+        symbol yields the 4 bytes of its word.
+    data_base : int, optional
+        RAM's base byte address (memory.data_base). It is subtracted
+        from every address, so the golden keys are data memory-relative.
+        Default 0.
     timeout_s : float, optional
         Seconds to wait for the program to signal completion.
 
@@ -116,7 +117,7 @@ def generate_golden(
     -------
     dict of {int: int}
         A {byte_address: byte_value} dict covering every address in
-        [start, end), RAM-relative (see ram_base), in the
+        [start, end), data memory-relative (see data_base), in the
         same shape mem_validator.compare's golden JSON expects (see
         write_golden_json).
 
@@ -145,7 +146,7 @@ def generate_golden(
 
     out: dict[int, int] = {}
     for index, word in enumerate(words):
-        base = addr_start + index * _WORD_BYTES - ram_base
+        base = addr_start + index * _WORD_BYTES - data_base
         for i in range(_WORD_BYTES):
             out[base + i] = (word >> (8 * i)) & _BYTE_MASK
     return out

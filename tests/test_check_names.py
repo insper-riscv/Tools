@@ -1,0 +1,96 @@
+"""Tests of `riscv-tools check-names`."""
+
+from pathlib import Path
+
+import pytest
+from support import check_equal, check_in
+
+from riscv_tools import check_names
+from riscv_tools.memory_map.config_pkg import parse_overrides
+from riscv_tools.process import run_tool
+
+
+@pytest.mark.parametrize(
+    ("name", "line"),
+    [
+        ("a.vhd", "constant HAS_M : boolean := true;"),
+        ("a.vhd", "add_if(IS_64, 64);"),
+        ("a.h", "#if RV32_HAS_ZICSR"),
+        ("a.vhd", "generic (has_icache : boolean);"),
+        ("a.vhd", "constant FLASH_BASE : natural := 0;"),
+        ("a.vhd", "o_flash_rden2 => rden,"),
+        ("a.vhd", "i_ram_rdata => rdata,"),
+        ("p.yaml", "  vhdl: {instr: FLASH, data: RAM}"),
+        ("p.yaml", "    rom: BANK_A_PAYLOAD"),
+        ("p.yaml", "flash:"),
+        ("p.yaml", "  ram_base: 0x40000000"),
+        ("Makefile", "VARIANTS := a:rom=external,ram=internal"),
+        ("Makefile", "VARIANTS := a:ram=internal"),
+        ("a.sh", "riscv-tools write-rom image.mif"),
+    ],
+)
+def test_an_earlier_name_is_found(name: str, line: str) -> None:
+    """Each kind of earlier name is refused."""
+    found = check_names.findings(line, name)
+    check_equal(bool(found), True, line)
+
+
+@pytest.mark.parametrize(
+    ("name", "line"),
+    [
+        ("p.yaml", "    - type: flash"),
+        ("p.yaml", "  ram: {kind: M9K, bits: 9216}"),
+        ("p.yaml", "    - {name: FLASH, id: 6}"),
+        ("p.yaml", "  FLASH_CTRL:"),
+        ("a.vhd", "o_flash_cmd_valid => valid, o_flash_buf_data => word,"),
+        ("a.vhd", "o_ram_addr => tx_ram_raddr,"),
+        ("a.vhd", "signal SDRAM_ADDR_BITS : natural;"),
+        ("a.ld", "__ram_size = 4; __flash = 0;"),
+        ("a.h", "#if defined(RV32_HAS_DISPLAY) || defined(RV32_HAS_TIMER)"),
+        ("a.py", "if has_keys(board):"),
+    ],
+)
+def test_a_technology_is_not_a_finding(name: str, line: str) -> None:
+    """A FLASH chip, a memory block and a peripheral keep theirs."""
+    check_equal(check_names.findings(line, name), [])
+
+
+def _repository(root: Path, files: dict[str, str]) -> None:
+    """Write a git repository with the files added."""
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+    run_tool(["git", "-C", str(root), "init", "-q"], timeout=30)
+    run_tool(["git", "-C", str(root), "add", "."], timeout=30)
+
+
+def test_the_tracked_files_are_checked_but_the_excluded(
+    tmp_path: Path,
+) -> None:
+    """`tree.check_names.exclude` leaves a file out."""
+    _repository(
+        tmp_path,
+        {
+            "a.vhd": "x <= HAS_M;\n",
+            "old/b.vhd": "x <= HAS_M;\n",
+            "vendor/c.vhd": "x <= HAS_M;\n",
+            "paths.yaml": "tree: {check_names: {exclude: ['old/*']}}\n",
+        },
+    )
+    found = check_names.check(tmp_path)
+    check_equal([(f.path, f.line) for f in found], [("a.vhd", 1)])
+    check_in("use ISA_M", str(found[0]))
+
+
+def test_a_platform_with_an_earlier_name_is_not_read(tmp_path: Path) -> None:
+    """The reading stops and says what to write."""
+    platform = tmp_path / "platform.yaml"
+    platform.write_text("flash:\n  region: FLASH\n")
+    with pytest.raises(ValueError, match="instr_banks"):
+        check_names.refuse(platform)
+
+
+def test_an_earlier_constant_is_not_a_variant() -> None:
+    """`--set` takes only the current names."""
+    with pytest.raises(ValueError, match="ISA_M"):
+        parse_overrides(["HAS_M=true"])

@@ -29,7 +29,7 @@ Um arquivo por perfil, em `Platform/boards/calibration/raw/<família>/<id>.yaml`
 | `revisions` | commit do projeto e de cada submódulo (o do Core identifica o núcleo calibrado) |
 | `added_constants` | constantes completadas no pacote |
 | `command` | comando de compilação executado |
-| `result` | lógica, registradores, bits de RAM, multiplicadores, PLLs e pinos da síntese |
+| `result` | lógica, registradores, bits de memória de dados, multiplicadores, PLLs e pinos da síntese |
 | `fit_result` | os mesmos campos lidos do ajuste (só com `--stop-after fit`) |
 | `entities` | hierarquia até o primeiro nível |
 

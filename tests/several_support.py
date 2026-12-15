@@ -49,12 +49,12 @@ def without_flash(platform: dict[str, Any]) -> None:
     platform : dict of {str: Any}
         A plataforma lida do arquivo, mudada no lugar.
     """
-    platform.pop("flash", None)
+    platform.pop("instr_banks", None)
     platform.setdefault("peripherals", {}).pop("FLASH_CTRL", None)
     interrupts: dict[str, Any] = platform.get("interrupts") or {}
     sources: list[dict[str, Any]] = interrupts.get("sources") or []
     if sources:
-        interrupts["sources"] = [s for s in sources if s["name"] != "FLASH"]
+        interrupts["sources"] = [s for s in sources if s["name"] != "INSTR"]
 
 
 def write_platform(

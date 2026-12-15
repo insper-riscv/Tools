@@ -51,7 +51,7 @@ def test_the_platform_keeps_the_segments_of_each_side(
     check_equal(
         platform["regions"][1],
         {
-            "name": "FLASH",
+            "name": "INSTR",
             "base": 0x1000,
             "size": "60K",
             "offset": 0x1000,
@@ -62,7 +62,7 @@ def test_the_platform_keeps_the_segments_of_each_side(
     check_equal(
         platform["regions"][2],
         {
-            "name": "RAM",
+            "name": "DATA",
             "base": 0x40000000,
             "size": "32M",
             "offset": "32M",

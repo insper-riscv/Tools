@@ -325,8 +325,8 @@ def cmd_sim(args: argparse.Namespace) -> None:
     # Built ONCE per invocation, reused across every manifest entry --
     # see boot_memory.build_boot_memory / sim_runner.run_suite's own
     # boot_memory_hex_path parameter. Only meaningful for a project
-    # whose sim toplevel actually has a BOOT_MEMORY/FLASH split
-    # (paths.boot_memory set) -- skipped otherwise.
+    # whose sim toplevel actually has a BOOT_MEMORY/instruction memory
+    # split (paths.boot_memory set) -- skipped otherwise.
     boot_memory_hex_path = None
     boot_memory_mif_path = None
     if cfg.get("paths", {}).get("boot_memory"):

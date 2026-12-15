@@ -30,7 +30,8 @@ from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.march import extension_names, platform_core
 
 # Bytes que o laço de espera ocupa a partir de `wait_restart`: carregar
-# o fim da RAM (lui e addi), ler o `fromhost`, desviar e saltar.
+# o fim da memória de dados (lui e addi), ler o `fromhost`, desviar e
+# saltar.
 WAIT_LOOP_BYTES = 20
 
 
@@ -105,20 +106,20 @@ def fetch_sources(platform: dict[str, Any]) -> list[str]:
     Returns
     -------
     list of str
-        The instruction cache, the instruction memory on the bus and
-        the RAM that the fetch reaches, for the ones the platform has;
-        empty without a `memory` choice or with an invalid one.
+        The instruction cache, the instruction memory on the bus and the
+        data memory that the fetch reaches, for the ones the platform
+        has; empty without a `memory` choice or with an invalid one.
     """
     memory, invalid = memory_choice.read(platform)
     if memory is None or invalid:
         return []
     found: list[str] = []
-    if memory.has_icache:
+    if memory.mem_l1i:
         found.append("an instruction cache")
-    if memory.rom_external:
+    if memory.instr_external:
         found.append("the instruction memory on the bus")
     section = cast(dict[str, Any], platform.get("memory") or {})
-    ram = section.get("ram")
+    ram = section.get("data")
     if isinstance(ram, dict) and cast(dict[str, Any], ram).get("fetch"):
         found.append("a data memory that the instruction fetch reaches")
     return found
@@ -145,10 +146,10 @@ def zifencei_problems(platform: dict[str, Any]) -> list[Mismatch]:
         return []
     # Um nome de perfil inválido é problema de quem lê o perfil.
     try:
-        has_zifencei = "zifencei" in extension_names(platform_core(platform))
+        isa_zifencei = "zifencei" in extension_names(platform_core(platform))
     except ValueError:
         return []
-    if has_zifencei:
+    if isa_zifencei:
         return []
     return [
         _problem(

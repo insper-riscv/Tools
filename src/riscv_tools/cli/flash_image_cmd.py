@@ -1,4 +1,4 @@
-"""The subcommand that packs, checks and sends a FLASH bank image."""
+"""The subcommand that packs, checks and sends a bank image."""
 
 import argparse
 import sys
@@ -65,12 +65,12 @@ def _verify(args: argparse.Namespace) -> None:
 
 
 def _send_debug(args: argparse.Namespace, image: bytes) -> None:
-    """Write an image into its FLASH bank through the debug port."""
+    """Write an image into its bank through the debug port."""
     cfg = load_config(args.config)
     if args.bank is None:
         raise flash_image.ImageError("--via debug needs --bank")
     try:
-        window = sdram_windows.window_named(windows_of(args, cfg), "FLASH")
+        window = sdram_windows.window_named(windows_of(args, cfg), "INSTR")
         known = banks_of(args, cfg)
         if args.bank not in known:
             raise flash_image.ImageError(f"no bank {args.bank}")
@@ -108,9 +108,9 @@ def _send(args: argparse.Namespace) -> None:
 def cmd_flash_image(args: argparse.Namespace) -> None:
     """Implement `riscv-tools flash-image`.
 
-    Packs a program into the image of a FLASH bank, checks an image, or
-    sends it to the program that updates the FLASH. Only `send` needs
-    the project config.
+    Packs a program into the image of an instruction memory bank, checks
+    an image, or sends it to the program that updates the instruction
+    memory. Only `send` needs the project config.
 
     Parameters
     ----------

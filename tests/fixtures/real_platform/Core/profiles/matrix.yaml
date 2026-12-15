@@ -9,18 +9,18 @@
 # with neither Zicsr nor Zicclsm signals a misaligned access, an ecall, an ebreak and an illegal
 # instruction on its trap output instead of running or handling it.
 bases:
-  - {name: rv32i, generics: {has_e: false}}
-  - {name: rv32e, generics: {has_e: true}}
+  - {name: rv32i, generics: {rve: false}}
+  - {name: rv32e, generics: {rve: true}}
 extensions:
-  - {name: Zicclsm,  generic: has_zicclsm}
-  - {name: Zicsr,    generic: has_zicsr}
-  - {name: Zicntr,   generic: has_zicntr, implies: [has_zicsr]}
-  - {name: Zihpm,    generic: has_zihpm,  implies: [has_zicsr]}
-  - {name: Zifencei, generic: has_zifencei}
-  - {name: Zimop,    generic: has_zimop}
-  - {name: Zicond,   generic: has_zicond}
-  - {name: Zmmul,    generic: has_zmmul}
-  - {name: M,        generic: has_m, base_letter: m}
+  - {name: Zicclsm,  generic: isa_zicclsm}
+  - {name: Zicsr,    generic: isa_zicsr}
+  - {name: Zicntr,   generic: isa_zicntr, implies: [isa_zicsr]}
+  - {name: Zihpm,    generic: isa_zihpm,  implies: [isa_zicsr]}
+  - {name: Zifencei, generic: isa_zifencei}
+  - {name: Zimop,    generic: isa_zimop}
+  - {name: Zicond,   generic: isa_zicond}
+  - {name: Zmmul,    generic: isa_zmmul}
+  - {name: M,        generic: isa_m, base_letter: m}
 mutually_exclusive:
   - [M, Zmmul]
   - [Zicsr, Zicntr]

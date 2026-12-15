@@ -1,4 +1,4 @@
-	-- Árbitro das duas portas de RAM do SoC sobre o chip de uma porta da memória de dados {index}.
+	-- Árbitro das duas portas de memória de dados do SoC sobre o chip de uma porta da memória de dados {index}.
 	dm{index}_arbiter_inst : entity work.ram_port_arbiter
 		port map (
 			i_clk => clk_core, i_rst => soc_rst,

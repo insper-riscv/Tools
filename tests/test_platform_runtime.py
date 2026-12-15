@@ -143,10 +143,10 @@ def _make_project(root: Path) -> None:
             },
             "quartus": {"default_timeout_s": 5},
             "memory": {
-                "rom_base": 0x800,
-                "rom_words": 7680,
-                "ram_base": 0x8000,
-                "ram_words": 40960,
+                "instr_base": 0x800,
+                "instr_words": 7680,
+                "data_base": 0x8000,
+                "data_words": 40960,
             },
         },
     )

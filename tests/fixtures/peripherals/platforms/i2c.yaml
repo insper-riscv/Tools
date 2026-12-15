@@ -45,4 +45,4 @@ peripherals:
   EEPROM: {kind: i2c, base: 0x8000C000}
   AUDIO_I2C: {kind: i2c, base: 0x8000C100}
 generate:
-  vhdl: {path: example_i2c_map_pkg.vhd, package: example_i2c_map_pkg, rom: FLASH, ram: RAM}
+  vhdl: {path: example_i2c_map_pkg.vhd, package: example_i2c_map_pkg, instr: INSTR, data: DATA}

@@ -1,6 +1,6 @@
 /* Reduced boot memory for the picolibc runtime: clears the four HTIF words
  * (tohost and fromhost, 64 bits each, at the top of RAM) and jumps to
- * FLASH_BASE, where the toolchain's crt0 (_start) is. */
+ * INSTR_BASE, where the toolchain's crt0 (_start) is. */
     .section .text.reset
     .global _reset
 _reset:
@@ -9,7 +9,7 @@ _reset:
     sw   x0, -12(t0)             // tohost high   = 0x0002FFF4
     sw   x0, -8(t0)              // fromhost low  = 0x0002FFF8
     sw   x0, -4(t0)              // fromhost high = 0x0002FFFC
-    li   t0, 0x00000800          // FLASH_BASE: the crt0's _start
+    li   t0, 0x00000800          // INSTR_BASE: the crt0's _start
     jr   t0
 
     /* Where every test ends (RV32_PASS/RV32_FAIL, _exit): the test has

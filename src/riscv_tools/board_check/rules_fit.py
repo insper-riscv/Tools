@@ -89,14 +89,17 @@ def _cache_kbit(platform: dict[str, Any], key: str) -> float | None:
 
 def _side_of(region: dict[str, Any]) -> str:
     """Name the side of a region: `ram` or `rom`."""
-    return "ram" if region.get("kind") == "ram" else "rom"
+    return "data" if region.get("kind") == "ram" else "instr"
 
 
 def _single(
     platform: dict[str, Any], regions: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
     """Keep the regions of the sides that have one memory only."""
-    split = {"ram": bool(data_parts(platform)), "rom": bool(parts(platform))}
+    split = {
+        "data": bool(data_parts(platform)),
+        "instr": bool(parts(platform)),
+    }
     return [r for r in regions if not split[_side_of(r)]]
 
 
@@ -139,7 +142,7 @@ def _memory_bytes(
         kind = _side_of(region)
         entry = cast(dict[str, Any], memory.get(kind) or {})
         size = _block_bytes(region, entry)
-        wide = kind == "ram" or not entry.get("external")
+        wide = kind == "data" or not entry.get("external")
         (words if wide else emulated).extend(size)
     return tuple(emulated), tuple(words)
 

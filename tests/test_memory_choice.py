@@ -30,8 +30,8 @@ from riscv_tools.memory_map import (
 )
 
 MEMORY: dict[str, Any] = {
-    "rom": {"external": True},
-    "ram": {"external": True},
+    "instr": {"external": True},
+    "data": {"external": True},
     "icache": {"enabled": True, "size_bits": 4096},
     "dcache": {"enabled": True, "size_bits": 1024},
 }
@@ -40,14 +40,14 @@ PLATFORM: dict[str, Any] = {
     "regions": MAP_REGIONS,
     "reserved": MAP_RESERVED,
     "boot": {"entry": "0x800", "wait_restart": "0x100"},
-    "config": {"rom": "FLASH", "ram": "RAM"},
+    "config": {"instr": "INSTR", "data": "DATA"},
     "memory": MEMORY,
     "generate": {
         "vhdl": {
             "package": "map_pkg",
             "path": "out/map_pkg.vhd",
-            "ram": "RAM",
-            "rom": "FLASH",
+            "data": "DATA",
+            "instr": "INSTR",
         },
     },
 }
@@ -123,16 +123,16 @@ def _choice(rom: str, ram: str, icache: str, dcache: str) -> str:
     str
         The comma list.
     """
-    return f"rom={rom},ram={ram},icache={icache},dcache={dcache}"
+    return f"instr={rom},data={ram},icache={icache},dcache={dcache}"
 
 
 def test_the_memory_section_writes_the_constants(tmp_path: Path) -> None:
     """The package has the choice, the sizes and the port flags."""
     text = _render(tmp_path, _platform())
-    check_in("constant FLASH_ON_BUS        : boolean  := true;", text)
-    check_in("constant RAM_ON_BUS          : boolean  := true;", text)
-    check_in("constant HAS_ICACHE          : boolean  := true;", text)
-    check_in("constant HAS_DCACHE          : boolean  := true;", text)
+    check_in("constant INSTR_ON_BUS        : boolean  := true;", text)
+    check_in("constant DATA_ON_BUS         : boolean  := true;", text)
+    check_in("constant MEM_L1I             : boolean  := true;", text)
+    check_in("constant MEM_L1D             : boolean  := true;", text)
     check_in("constant ICACHE_SIZE_BITS    : positive := 4096;", text)
     check_in("constant DCACHE_SIZE_BITS    : positive := 1024;", text)
     check_not_in("VIA_PORT", text)
@@ -144,7 +144,7 @@ def test_a_platform_without_memory_keeps_the_old_package(
 ) -> None:
     """Without `memory` none of the new constants appears."""
     text = _render(tmp_path, _platform(memory=None))
-    for name in ("HAS_ICACHE", "SIZE_BITS", "VIA_PORT", "ON_BUS"):
+    for name in ("MEM_L1I", "SIZE_BITS", "VIA_PORT", "ON_BUS"):
         check_not_in(name, text)
 
 
@@ -169,7 +169,7 @@ def test_nine_of_the_sixteen_combinations_are_valid(
         packages.add(text)
         check_in(f"{str(rom == 'ext').lower()};", text)
         flag = str(dcache == "on").lower()
-        check_in(f"HAS_DCACHE          : boolean  := {flag};", text)
+        check_in(f"MEM_L1D             : boolean  := {flag};", text)
     check_equal((len(packages), refused), (9, 7))
 
 
@@ -187,9 +187,9 @@ def test_the_override_without_a_section_needs_the_four_keys(
     """A platform with no `memory` takes the choice from `--memory`."""
     set_memory_override(_choice("ext", "int", "on", "off"))
     text = _render(tmp_path, _platform(memory=None))
-    check_in("FLASH_ON_BUS        : boolean  := true;", text)
+    check_in("INSTR_ON_BUS        : boolean  := true;", text)
     check_in("ICACHE_SIZE_BITS    : positive := 4096;", text)
-    set_memory_override("rom=ext")
+    set_memory_override("instr=ext")
     with pytest.raises(ValueError, match=r"memory\.data\.on_bus"):
         _render(tmp_path, _platform(memory=None))
 
@@ -199,16 +199,16 @@ def test_a_size_in_the_override_turns_the_cache_on(tmp_path: Path) -> None:
     set_memory_override("icache=512,dcache=off")
     text = _render(tmp_path, _platform())
     check_in("ICACHE_SIZE_BITS    : positive := 512;", text)
-    check_in("HAS_DCACHE          : boolean  := false;", text)
+    check_in("MEM_L1D             : boolean  := false;", text)
 
 
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("rom", "not key=value"),
+        ("instr", "not key=value"),
         ("flash=ext", "unknown key"),
-        ("rom=ext,rom=int", "given twice"),
-        ("rom=maybe", "use int or ext"),
+        ("instr=ext,instr=int", "given twice"),
+        ("instr=maybe", "use int or ext"),
         ("icache=maybe", "use on, off or a size"),
     ],
 )
@@ -232,7 +232,7 @@ def test_the_flag_reaches_the_generated_package(
     finally:
         set_memory_override(None)
     text = (tmp_path / PACKAGE).read_text()
-    check_in("FLASH_ON_BUS        : boolean  := false;", text)
+    check_in("INSTR_ON_BUS        : boolean  := false;", text)
 
 
 def test_a_bad_flag_stops_the_command(
@@ -242,7 +242,7 @@ def test_a_bad_flag_stops_the_command(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["riscv-tools", "--memory", "rom=x", "profiles", "--spec", "s"],
+        ["riscv-tools", "--memory", "instr=x", "profiles", "--spec", "s"],
     )
     with pytest.raises(SystemExit) as stop:
         cli.main()
@@ -277,12 +277,12 @@ def _bad(section: dict[str, Any], **changes: Any) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("platform", "message"),
     [
-        (_bad({"rom": None}), r"memory\.instructions\.on_bus is required"),
+        (_bad({"instr": None}), r"memory\.instructions\.on_bus is required"),
         (_bad({"dcache": {}}), r"memory\.data\.cache is not declared"),
-        (_bad({"ram": {"external": "yes"}}), r"memory\.data\.on_bus"),
+        (_bad({"data": {"external": "yes"}}), r"memory\.data\.on_bus"),
         (_bad({"flash": {}}), r"memory\.flash is not a memory choice"),
         (
-            _bad({"rom": {"external": True, "x": 1}}),
+            _bad({"instr": {"external": True, "x": 1}}),
             r"memory\.instructions\.x",
         ),
         (
@@ -320,10 +320,10 @@ def test_memory_must_be_a_mapping() -> None:
 def test_the_old_external_flags_cannot_sit_beside_memory(
     tmp_path: Path,
 ) -> None:
-    """`rom_external` in `generate.vhdl` and `memory` are exclusive."""
+    """`instr_external` of `generate.vhdl` excludes `memory`."""
     platform = _platform()
-    platform["generate"]["vhdl"]["rom_external"] = True
-    with pytest.raises(ValueError, match=r"generate\.vhdl\.rom_external"):
+    platform["generate"]["vhdl"]["instr_external"] = True
+    with pytest.raises(ValueError, match=r"generate\.vhdl\.instr_external"):
         _render(tmp_path, platform)
 
 
@@ -413,7 +413,7 @@ def _big_rom(device: str) -> dict[str, Any]:
     regions[2] |= {"base": "0x300000"}
     reserved = {"fromhost": {"base": "0x327FF0", "size": "8"}}
     memory = deepcopy(MEMORY)
-    memory["rom"] = {
+    memory["instr"] = {
         "external": True,
         "backend": "dispositivo",
         "device": device,
@@ -428,7 +428,7 @@ def test_a_rom_above_one_mebibyte_is_accepted(tmp_path: Path) -> None:
     regions[2] |= {"base": "0x300000"}
     reserved = {"fromhost": {"base": "0x327FF0", "size": "8"}}
     platform = _platform(regions=regions, reserved=reserved)
-    check_in("FLASH", _render(tmp_path, platform))
+    check_in("INSTR", _render(tmp_path, platform))
 
 
 @pytest.mark.parametrize("device", ["nor", "sdram"])
@@ -436,7 +436,7 @@ def test_a_chip_rom_above_one_mebibyte_is_accepted(
     tmp_path: Path, device: str
 ) -> None:
     """A chip is not held to a size either."""
-    check_in("FLASH", _render(tmp_path, _big_rom(device)))
+    check_in("INSTR", _render(tmp_path, _big_rom(device)))
 
 
 def test_a_cache_needs_the_bypassed_host_words(tmp_path: Path) -> None:
@@ -467,16 +467,16 @@ def test_the_config_carries_the_choice_and_the_widths(
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_platform()))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_is(parameters["ROM_EXTERNAL"], True)
-    check_is(parameters["HAS_ICACHE"], True)
+    check_is(parameters["INSTR_EXTERNAL"], True)
+    check_is(parameters["MEM_L1I"], True)
     check_equal(parameters["DCACHE_SIZE_BITS"], "1024")
     check_in("boot_memory_addr_width", parameters)
-    check_not_in("rom_addr_width", parameters)
+    check_not_in("instr_addr_width", parameters)
     set_memory_override(_choice("int", "int", "off", "off"))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_in("rom_addr_width", parameters)
-    check_in("ram_addr_width", parameters)
-    check_is(parameters["ROM_EXTERNAL"], False)
+    check_in("instr_addr_width", parameters)
+    check_in("data_addr_width", parameters)
+    check_is(parameters["INSTR_EXTERNAL"], False)
 
 
 def test_listed_widths_win_and_no_memory_adds_nothing(
@@ -485,14 +485,14 @@ def test_listed_widths_win_and_no_memory_adds_nothing(
     """`config.addr_widths` is kept; no `memory` adds no parameter."""
     path = tmp_path / "platform.yaml"
     listed = _platform()
-    listed["config"]["addr_widths"] = ["ram"]
+    listed["config"]["addr_widths"] = ["data"]
     path.write_text(dump_platform(listed))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_in("ram_addr_width", parameters)
+    check_in("data_addr_width", parameters)
     check_not_in("boot_memory_addr_width", parameters)
     path.write_text(dump_platform(_platform(memory=None)))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_not_in("ROM_EXTERNAL", parameters)
+    check_not_in("INSTR_EXTERNAL", parameters)
     check_equal(
         render_all(path, tmp_path)[tmp_path / PACKAGE].count("VIA_PORT"), 0
     )
@@ -503,11 +503,16 @@ def test_the_board_fields_of_a_memory_are_known_fields() -> None:
     platform = {
         "regions": [
             {"name": "BOOT_MEMORY", "base": "0x0", "size": "4K"},
-            {"name": "RAM", "base": "0x40000000", "size": "1M", "kind": "ram"},
+            {
+                "name": "DATA",
+                "base": "0x40000000",
+                "size": "1M",
+                "kind": "ram",
+            },
         ],
         "memory": {
-            "rom": {"external": False},
-            "ram": {
+            "instr": {"external": False},
+            "data": {
                 "external": True,
                 "backend": "dispositivo",
                 "device": "sdram",

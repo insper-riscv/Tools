@@ -134,11 +134,11 @@ def test_an_asic_has_one_instruction_memory(tmp_path: Path) -> None:
 def test_the_ram_on_the_chip_does_not_take_the_rom_off(
     tmp_path: Path,
 ) -> None:
-    """`--memory rom=int` não cabe com várias memórias."""
+    """`--memory instr=int` não cabe com várias memórias."""
     path = _write(tmp_path, _emulated_pair())
     platform = load_platform(path)
     try:
-        memory_map.set_memory_override("rom=int,icache=off")
+        memory_map.set_memory_override("instr=int,icache=off")
         found = " ".join(str(p) for p in validate_platform(platform))
     finally:
         memory_map.set_memory_override(None)
@@ -151,11 +151,11 @@ def test_the_banks_stay_inside_the_first_memory(tmp_path: Path) -> None:
         {"name": "A", "base": 0x1000, "size": "32K"},
         {"name": "B", "base": 0x11000, "size": "32K"},
     ]
-    flash = {"region": "FLASH", "banks": banks}
-    path = _write(tmp_path, _emulated_pair(), flash=flash)
+    flash = {"region": "INSTR", "banks": banks}
+    path = _write(tmp_path, _emulated_pair(), instr_banks=flash)
     found = " ".join(str(p) for p in banks_of.problems(load_platform(path)))
-    check_in("flash bank B", found)
-    check_not_in("flash bank A", found)
+    check_in("instruction bank B", found)
+    check_not_in("instruction bank A", found)
 
 
 def _clocks(**more: int) -> dict[str, Any]:
@@ -172,10 +172,10 @@ def test_two_emulated_memories_get_the_decoder(tmp_path: Path) -> None:
     result = generate_project(_write(tmp_path, _emulated_pair(), "de0-cv"))
     top = top_of(result)
     expected = (
-        "o_flash_addr => fm_addr",
+        "o_imem_addr => fm_addr",
         "slaves => 2, window_bits => 26, base_kib => 4, "
         "size_kib => (64, 32), late_rdata => (false, false)",
-        "constant FLASH0_STORAGE_BYTES : positive := 131072;",
+        "constant INSTR0_STORAGE_BYTES : positive := 131072;",
         "em1_offset <= std_logic_vector(unsigned(em1_addr) - "
         "to_unsigned(69632, 32));",
         'init_file => "./init_flash1.mif"',
@@ -193,7 +193,7 @@ def test_a_nor_first_keeps_the_nor_backend(tmp_path: Path) -> None:
     listed = [_first("flash"), _segment("emulated", "64K")]
     path = _write(tmp_path, listed, clocks=_clocks(mem=100))
     top = top_of(generate_project(path))
-    check_in("unsigned(fx_addr) - to_unsigned(FLASH_BASE_KIB * 1024", top)
+    check_in("unsigned(fx_addr) - to_unsigned(INSTR_BASE_KIB * 1024", top)
     check_in("size_kib => (64, 64)", top)
     check_in("rs_ready(0) <= fx_ready;", top)
     check_in("fcmd_valid <= '0';", top)
@@ -239,7 +239,7 @@ def test_the_sdram_segment_has_its_face_and_its_halt(
     check_in("rs_ready(1) <= sf_ready;", top)
     check_in("flash_halt <= em0_halt or sd_halt;", top)
     check_in("sf_addr_c <= sf_addr;", top)
-    window = windows_from_platform(platform)["FLASH"]
+    window = windows_from_platform(platform)["INSTR"]
     check_equal(
         (window.base, window.size, window.offset),
         (0x11000, 64 * KIB, 0x11000),
@@ -255,8 +255,8 @@ def test_the_sdram_segment_shares_the_chip_with_the_ram(
     check_equal(top.count("entity work.sdram_ctrl"), 1)
     check_in("i_addr => rd_addr_c", top)
     windows = windows_from_platform(platform)
-    check_equal(windows["FLASH"].offset, 1024 * KIB)
-    check_equal(windows["RAM"].offset, 0)
+    check_equal(windows["INSTR"].offset, 1024 * KIB)
+    check_equal(windows["DATA"].offset, 0)
 
 
 def test_a_board_without_the_chip_is_refused(tmp_path: Path) -> None:
@@ -289,7 +289,7 @@ def test_a_segment_bigger_than_its_chip_is_refused(tmp_path: Path) -> None:
     """A capacidade é conferida memória por memória."""
     listed = [_first("emulated"), _segment("flash", "16M")]
     path = _write(tmp_path, listed, clocks=_clocks(mem=100))
-    check_board_finds(path, tmp_path, "region FLASH1 16")
+    check_board_finds(path, tmp_path, "region INSTR1 16")
 
 
 def test_the_images_are_split_by_memory(tmp_path: Path) -> None:
@@ -328,7 +328,7 @@ def test_a_full_compile_splits_the_program_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A compilação completa não deixa o segundo bloco velho."""
-    names = {"rom": "FLASH", "ram": "RAM"}
+    names = {"instr": "INSTR", "data": "DATA"}
     platform = _write(tmp_path, _emulated_pair(), config=names)
     cfg = config_from_platform(platform)
     several = instruction_images.emulated_of(cfg)
@@ -400,7 +400,7 @@ def test_the_first_memory_follows_the_boot(
     }
     platform: dict[str, Any] = {"memory": memory}
     if banked:
-        platform["flash"] = {"banks": [{"name": "A"}]}
+        platform["instr_banks"] = {"banks": [{"name": "A"}]}
     path = tmp_path / "platform.yaml"
     path.write_text(yaml.safe_dump(platform), "utf-8")
     check_equal(load_platform(path)["regions"][1]["base"], base)

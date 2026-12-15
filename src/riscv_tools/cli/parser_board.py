@@ -3,7 +3,6 @@
 import argparse
 from typing import Any
 
-from riscv_tools import memory_names
 from riscv_tools.cli.board_cmd import (
     cmd_console,
     cmd_display,
@@ -52,8 +51,8 @@ def _region(text: str) -> str:
     argparse.ArgumentTypeError
         If the text names neither memory.
     """
-    found = memory_names.region(text.upper())
-    if found not in memory_names.REGIONS:
+    found = text.upper()
+    if found not in ("INSTR", "DATA"):
         raise argparse.ArgumentTypeError(f"{text!r}: INSTR or DATA")
     return found
 

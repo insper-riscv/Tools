@@ -44,9 +44,9 @@ def mif_text(depth: int, content: list[str]) -> str:
 def read_words(bin_path: Path, pad_words: int = 0) -> list[int]:
     """Read a flat binary as little-endian 32-bit words.
 
-    `objcopy -O binary` starts the file at the ELF's lowest address,
-    so a FLASH image linked at 0x800 would land at word 0; pad_words
-    restores its real word index.
+    `objcopy -O binary` starts the file at the ELF's lowest address, so
+    an instruction memory image linked at 0x800 would land at word 0;
+    pad_words restores its real word index.
 
     Parameters
     ----------
@@ -56,8 +56,8 @@ def read_words(bin_path: Path, pad_words: int = 0) -> list[int]:
         a multiple of 4.
     pad_words : int, optional
         Zero words to prepend before the file's content, for a memory
-        addressed raw from a nonzero base (for example a FLASH linked at
-        0x800). Default 0.
+        addressed raw from a nonzero base (for example an instruction
+        memory linked at 0x800). Default 0.
 
     Returns
     -------
@@ -91,8 +91,8 @@ def bin_to_mif(
         address-range entry.
     pad_words : int, optional
         Zero words to prepend before the file's content, for a memory
-        addressed raw from a nonzero base (for example a FLASH linked at
-        0x800). Default 0.
+        addressed raw from a nonzero base (for example an instruction
+        memory linked at 0x800). Default 0.
 
     Returns
     -------
@@ -132,8 +132,8 @@ def bin_to_hex(bin_path: Path, hex_path: Path, pad_words: int = 0) -> int:
         Path to write the .hex to (overwritten if it already exists).
     pad_words : int, optional
         Zero words to prepend before the file's content, for a memory
-        addressed raw from a nonzero base (for example a FLASH linked at
-        0x800). Default 0.
+        addressed raw from a nonzero base (for example an instruction
+        memory linked at 0x800). Default 0.
 
     Returns
     -------

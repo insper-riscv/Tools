@@ -1,4 +1,4 @@
-	-- A carga da FLASH pela JTAG prende o núcleo em reset; o nível passa por dois flip-flops no clock do núcleo.
+	-- A carga da memória de instruções pela JTAG prende o núcleo em reset; o nível passa por dois flip-flops no clock do núcleo.
 	process (clk_core)
 	begin
 		if rising_edge(clk_core) then

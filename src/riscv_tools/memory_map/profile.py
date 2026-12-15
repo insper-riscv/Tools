@@ -18,11 +18,10 @@ Zicond. Every switch the profile and the extras do not turn on comes
 out false.
 """
 
-import re
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import names, profiles
+from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
 
 NUM_REGS = {"i": 32, "e": 16}
@@ -135,8 +134,8 @@ def _apply_extras(
     """
     extras = cast("list[Any]", platform.get("extras") or [])
     for extra in extras:
-        key = "has_" + re.sub(r"(?<!^)(?=[A-Z])", "_", str(extra)).lower()
-        if key not in SWITCHES:
+        key = next((e.switch for e in TABLE.extensions if e.name == extra), "")
+        if not key:
             raise ValueError(f"extra {extra!r} is not one of {SWITCHES}")
         generics[key] = True
     _check_extras(generics)
@@ -186,8 +185,8 @@ def with_implied(
     Returns
     -------
     dict of {str: bool or int}
-        A copy with `has_zmmul` on when `has_m` is, and `has_zicsr` on
-        when `has_zicntr` or `has_zihpm` is.
+        A copy with `isa_zmmul` on when `isa_m` is, and `isa_zicsr` on
+        when `isa_zicntr` or `isa_zihpm` is.
     """
     found = dict(switches)
     for chosen, implied in _IMPLIED:
@@ -239,9 +238,8 @@ def resolve(
     }
     if name not in found:
         raise ValueError(f"{name!r} is not a profile of {spec_ref}")
-    generics = dict.fromkeys(SWITCHES, False) | names.with_current_keys(
-        found[name].generics, names.GENERICS, str(spec_ref)
-    )
+    generics: dict[str, bool | int] = dict.fromkeys(SWITCHES, False)
+    generics.update(found[name].generics)
     _apply_extras(generics, platform)
     base, xlen = _base_of(name)
     return base, generics, xlen

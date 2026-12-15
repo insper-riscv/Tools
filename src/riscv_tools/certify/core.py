@@ -6,9 +6,10 @@ Two stages:
    ELFs of this project's ACT4 target (act.target_config).
 2. `run_suite` splits each ELF by address into the images the
    simulation loads (code into the instruction memory and the boot
-   memory, data into the RAM) and runs it on the same cocotb/GHDL
-   toplevel as the regular suite. ACT4 tests signal completion through
-   HTIF tohost, not through the PASS/FAIL result of the regular suite.
+   memory, data into the data memory) and runs it on the same
+   cocotb/GHDL toplevel as the regular suite. ACT4 tests signal
+   completion through HTIF tohost, not through the PASS/FAIL result of
+   the regular suite.
 
 No hardware is involved, and there is no golden: each test checks
 itself.
@@ -158,20 +159,21 @@ def _target_elfs(
 def suite_elfs(
     cfg: dict[str, Any], root: Path, *, build: bool = True
 ) -> list[Path]:
-    """Collect the ELFs of a run, the target's and its RAM variant's.
+    """Collect the ELFs of a run, with the data memory variant's.
 
     A test that rewrites its own code cannot run from a read-only
-    FLASH. With `act.ram_tests` (ELF names) and `act.ram_target_config`
-    (an ACT4 target whose linker script puts the body of the test in
-    writable memory) the run takes those tests from the variant and the
-    rest from the target, so the report has one entry per test.
+    instruction memory. With `act.data_tests` (ELF names) and
+    `act.data_target_config` (an ACT4 target whose linker script puts
+    the body of the test in writable memory) the run takes those tests
+    from the variant and the rest from the target, so the report has one
+    entry per test.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
         The merged project config: act.vendor_dir, target_config,
-        extensions and jobs, and optionally act.ram_target_config,
-        ram_tests and ram_extensions (the extensions the variant
+        extensions and jobs, and optionally act.data_target_config,
+        data_tests and data_extensions (the extensions the variant
         builds, the target's own by default).
     root : Path
         The consuming project's root directory.
@@ -187,7 +189,7 @@ def suite_elfs(
     Raises
     ------
     FileNotFoundError
-        The variant has no ELF for a test of `act.ram_tests`.
+        The variant has no ELF for a test of `act.data_tests`.
     """
     act_cfg = cfg["act"]
     vendor_dir = root / act_cfg["vendor_dir"]
@@ -198,23 +200,23 @@ def suite_elfs(
         act_cfg["extensions"],
         (jobs, build),
     )
-    ram_tests = set(act_cfg.get("ram_tests") or [])
-    if not ram_tests:
+    data_tests = set(act_cfg.get("data_tests") or [])
+    if not data_tests:
         return elfs
     ram_elfs = [
         e
         for e in _target_elfs(
             vendor_dir,
-            root / act_cfg["ram_target_config"],
-            act_cfg.get("ram_extensions") or act_cfg["extensions"],
+            root / act_cfg["data_target_config"],
+            act_cfg.get("data_extensions") or act_cfg["extensions"],
             (jobs, build),
         )
-        if e.stem in ram_tests
+        if e.stem in data_tests
     ]
-    missing = ram_tests - {e.stem for e in ram_elfs}
+    missing = data_tests - {e.stem for e in ram_elfs}
     if missing:
         raise FileNotFoundError(f"no data variant ELF for {sorted(missing)}")
-    kept = [e for e in elfs if e.stem not in ram_tests]
+    kept = [e for e in elfs if e.stem not in data_tests]
     return sorted(kept + ram_elfs, key=lambda e: e.name)
 
 
@@ -257,7 +259,7 @@ def _write_elf_images(
         elf,
         test_build_dir,
         elf.stem,
-        ram_base=int(str(act_cfg["ram_base"]), 0),
+        data_base=int(str(act_cfg["data_base"]), 0),
         boot_bytes=int(str(act_cfg["boot_memory_bytes"]), 0),
     )
 

@@ -15,12 +15,13 @@ from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.problems import Checked
 from riscv_tools.app_api.yaml_doc import Change
 from riscv_tools.board_generate.core import Generated, GenerateRequest
+from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.memory_map.config_view import config_from_platform
 from riscv_tools.new_project import ProjectSpec, create_platform
 from riscv_tools.new_project import build as build_module
 
-OFF = Change("delete", ("flash", "banks"))
-ON = Change("set", ("flash", "banks"), "auto")
+OFF = Change("delete", ("instr_banks", "banks"))
+ON = Change("set", ("instr_banks", "banks"), "auto")
 ROM_SIZE = ("memory", "instructions", 0, "size")
 
 
@@ -86,11 +87,11 @@ def test_turning_the_banks_off_uses_the_whole_flash(tmp_path: Path) -> None:
     """Sem bancos, o programa e o boot usam a base da FLASH."""
     root, file = _created(tmp_path)
     memory_map.write_all(root / file, root)
-    leftover = (root / file).parent / "runtime/flash_banks.h"
+    leftover = (root / file).parent / "runtime/instr_banks.h"
     check(leftover.is_file())
     done = _apply(root, file, OFF)
     data, config = _files(root, file)
-    check_not_in("flash", data)
+    check_not_in("instr_banks", data)
     check_not_in("bank_specs", data["generate"])
     check_not_in("banks_h", data["generate"])
     check_equal(
@@ -100,8 +101,8 @@ def test_turning_the_banks_off_uses_the_whole_flash(tmp_path: Path) -> None:
     check_equal(
         config["toolchain"]["specs"], data["generate"]["specs"]["path"]
     )
-    check_not_in("flash_banks.h", _boot_source(root, file))
-    check_not_in("flash", config_from_platform(root / file))
+    check_not_in("instr_banks.h", _boot_source(root, file))
+    check_not_in("instr_banks", config_from_platform(root / file))
     check_in(["generate", "bank_specs"], done["derived"])
     check_equal(len([f for f in done["files"] if f.endswith(".S")]), 1)
     # O cabeçalho que sobrou não é apagado nem conferido.
@@ -121,15 +122,15 @@ def test_turning_the_banks_on_again_restores_the_project(
 
 
 def test_deleting_the_whole_section_also_turns_off(tmp_path: Path) -> None:
-    """Apagar `flash` vale o mesmo que apagar `flash.banks`."""
+    """Apagar `flash` vale o mesmo que apagar `instr_banks.banks`."""
     root, file = _created(tmp_path)
-    _apply(root, file, Change("delete", ("flash",)))
+    _apply(root, file, Change("delete", ("instr_banks",)))
     data, config = _files(root, file)
-    check_not_in("flash", data)
+    check_not_in("instr_banks", data)
     check_not_in("flash_image", config)
     _apply(root, file, ON)
     data, config = _files(root, file)
-    check_equal(data["flash"]["region"], "INSTR")
+    check_equal(data["instr_banks"]["region"], "INSTR")
     check_equal(config["flash_image"], {"bank": "A", "version": 1})
 
 
@@ -141,13 +142,13 @@ def test_a_new_rom_size_does_not_bring_the_banks_back(
     _apply(root, file, OFF)
     done = _apply(root, file, Change("set", ROM_SIZE, "64K"))
     data, _ = _files(root, file)
-    check_not_in("flash", data)
-    check_not_in(["flash", "banks"], done["derived"])
+    check_not_in("instr_banks", data)
+    check_not_in(["instr_banks", "banks"], done["derived"])
     check_equal(data["boot"]["entry"], 0x00001000)
     _apply(root, file, ON)
     data, _ = _files(root, file)
     check_equal(
-        [bank["size"] for bank in data["flash"]["banks"]], ["32K", "32K"]
+        [bank["size"] for bank in data["instr_banks"]["banks"]], ["32K", "32K"]
     )
 
 
@@ -159,7 +160,7 @@ def test_the_banks_follow_the_size_of_the_same_request(
     _apply(root, file, OFF)
     _apply(root, file, ON, Change("set", ROM_SIZE, "64K"))
     data, _ = _files(root, file)
-    check_equal(data["flash"]["banks"][1]["base"], 0x00009000)
+    check_equal(data["instr_banks"]["banks"][1]["base"], 0x00009000)
 
 
 def test_a_project_without_programs_only_has_the_section(
@@ -170,7 +171,7 @@ def test_a_project_without_programs_only_has_the_section(
     _apply(root, file, OFF)
     _apply(root, file, ON)
     data = yaml.safe_load((root / file).read_text())
-    check_equal(len(data["flash"]["banks"]), 2)
+    check_equal(len(data["instr_banks"]["banks"]), 2)
     check_not_in("bank_specs", data["generate"])
     check_false((root / file).with_name("config.yaml").exists())
 
@@ -191,5 +192,14 @@ def test_auto_needs_an_instruction_memory(tmp_path: Path) -> None:
 
 def test_a_boot_source_that_has_the_header_is_kept() -> None:
     """Ligar não inclui o cabeçalho duas vezes."""
-    text = '#include "flash_banks.h"\n#include "boot_config.h"\n'
+    text = '#include "instr_banks.h"\n#include "boot_config.h"\n'
     check_equal(follow_boot_memory(text, True), text)
+
+
+def test_only_an_erased_memory_needs_whole_sectors() -> None:
+    """NOR e `sector_bytes` pedem setores; as demais, 1 KiB."""
+    check_equal(bank_step({"type": "onchip"}), 1024)
+    check_equal(bank_step({"type": "emulated"}), 1024)
+    check_equal(bank_step({"type": "emulated", "sector_bytes": 4096}), 4096)
+    check_equal(bank_step({"type": "flash"}), 4096)
+    check_equal(bank_step({}), 4096)

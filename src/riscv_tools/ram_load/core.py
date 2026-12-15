@@ -64,14 +64,16 @@ class LoadOptions:
     """Como a carga se comporta além dos segmentos."""
 
     # Tamanho da SDRAM em bytes, para os limites (None não limita).
-    ram_bytes: int | None = None
+    data_bytes: int | None = None
     # Lê cada segmento de volta antes de seguir.
     verify: bool = True
-    # Palavra do chip onde a RAM começa (`offset` da janela sobre 4).
+    # Palavra do chip onde a memória de dados começa (`offset` da janela
+    # sobre 4).
     chip_words: int = 0
     # Recebe uma linha de progresso por etapa.
     report: Callable[[str], None] = _silent
-    # A RAM por partes; None é a SDRAM, pelo endereço de palavra dela.
+    # A memória de dados por partes; None é a SDRAM, pelo endereço de
+    # palavra dela.
     target: ram_target.SegmentedRam | None = None
 
 
@@ -121,7 +123,7 @@ def pack_words(data: bytes) -> list[int]:
 
 
 def _check_segment(
-    segment: Segment, ram_base: int, ram_bytes: int | None
+    segment: Segment, data_base: int, data_bytes: int | None
 ) -> None:
     """Confere o alinhamento e os limites de um segmento.
 
@@ -129,9 +131,9 @@ def _check_segment(
     ----------
     segment : Segment
         O segmento.
-    ram_base : int
+    data_base : int
         Endereço de byte da base da SDRAM.
-    ram_bytes : int or None
+    data_bytes : int or None
         Tamanho da SDRAM em bytes, ou `None` para não limitar.
 
     Raises
@@ -146,22 +148,22 @@ def _check_segment(
         )
     if not segment.data:
         raise LoadError(f"{segment.name}: o arquivo está vazio")
-    if segment.address < ram_base:
+    if segment.address < data_base:
         raise LoadError(
             f"{segment.name}: o endereço 0x{segment.address:08x} "
-            f"fica abaixo da SDRAM (0x{ram_base:08x})"
+            f"fica abaixo da SDRAM (0x{data_base:08x})"
         )
-    if ram_bytes is not None and segment.end > ram_base + ram_bytes:
+    if data_bytes is not None and segment.end > data_base + data_bytes:
         raise LoadError(
             f"{segment.name}: termina em 0x{segment.end:08x}, "
-            f"depois do fim da SDRAM (0x{ram_base + ram_bytes:08x})"
+            f"depois do fim da SDRAM (0x{data_base + data_bytes:08x})"
         )
 
 
 def check_layout(
     segments: Sequence[Segment],
-    ram_base: int,
-    ram_bytes: int | None,
+    data_base: int,
+    data_bytes: int | None,
     launch: Launch | None,
 ) -> None:
     """Confere que os segmentos cabem na SDRAM e não se sobrepõem.
@@ -170,9 +172,9 @@ def check_layout(
     ----------
     segments : sequence of Segment
         Os segmentos da carga.
-    ram_base : int
+    data_base : int
         Endereço de byte da base da SDRAM.
-    ram_bytes : int or None
+    data_bytes : int or None
         Tamanho da SDRAM em bytes, ou `None` para não limitar.
     launch : Launch or None
         A palavra de lançamento; nenhum segmento pode cobri-la.
@@ -184,7 +186,7 @@ def check_layout(
         palavra de lançamento.
     """
     for segment in segments:
-        _check_segment(segment, ram_base, ram_bytes)
+        _check_segment(segment, data_base, data_bytes)
     ordered = sorted(segments, key=lambda s: s.address)
     for first, second in pairwise(ordered):
         if second.address < first.end:
@@ -207,9 +209,9 @@ def check_layout(
             )
 
 
-def _word_address(address: int, ram_base: int, chip_words: int = 0) -> int:
+def _word_address(address: int, data_base: int, chip_words: int = 0) -> int:
     """Converta um endereço de byte em endereço de palavra da SDRAM."""
-    return chip_words + (address - ram_base) // WORD_BYTES
+    return chip_words + (address - data_base) // WORD_BYTES
 
 
 def _read(
@@ -218,7 +220,7 @@ def _read(
     first: int,
     count: int,
 ) -> list[int]:
-    """Lê palavras da SDRAM ou da RAM por partes."""
+    """Lê palavras da SDRAM ou da memória de dados por partes."""
     if target is None:
         return sdram_debug.read_words(link, first, count)
     return ram_target.read_words(link, target, first, count)
@@ -230,7 +232,7 @@ def _write_word(
     first: int,
     value: int,
 ) -> None:
-    """Escreve uma palavra na SDRAM ou na RAM por partes."""
+    """Escreve uma palavra na SDRAM ou nos dados por partes."""
     if target is None:
         sdram_debug.write_word(link, first, value)
     else:
@@ -243,7 +245,7 @@ def _write_words(
     first: int,
     words: Sequence[int],
 ) -> None:
-    """Escreve um bloco na SDRAM ou na RAM por partes."""
+    """Escreve um bloco na SDRAM ou na memória de dados por partes."""
     if target is None:
         sdram_debug.load_words(link, first, words)
     else:
@@ -253,7 +255,7 @@ def _write_words(
 def verify_segment(
     link: JtagLink,
     segment: Segment,
-    ram_base: int,
+    data_base: int,
     expected: Sequence[int],
     where: int | ram_target.SegmentedRam = 0,
 ) -> None:
@@ -265,13 +267,13 @@ def verify_segment(
         A placa.
     segment : Segment
         O segmento escrito.
-    ram_base : int
+    data_base : int
         Endereço de byte da base da SDRAM.
     expected : sequence of int
         As palavras que foram escritas.
     where : int or SegmentedRam, optional
-        A palavra do chip da SDRAM onde a RAM começa, ou a RAM por
-        partes.
+        A palavra do chip da SDRAM onde a memória de dados começa, ou a
+        memória de dados por partes.
 
     Raises
     ------
@@ -280,7 +282,7 @@ def verify_segment(
     """
     target = where if isinstance(where, ram_target.SegmentedRam) else None
     chip_words = where if isinstance(where, int) else 0
-    first = _word_address(segment.address, ram_base, chip_words)
+    first = _word_address(segment.address, data_base, chip_words)
     for start in range(0, len(expected), VERIFY_CHUNK_WORDS):
         want = expected[start : start + VERIFY_CHUNK_WORDS]
         got = _read(link, target, first + start, len(want))
@@ -301,7 +303,7 @@ def verify_segment(
 def load_ram(
     link: JtagLink,
     segments: Sequence[Segment],
-    ram_base: int,
+    data_base: int,
     launch: Launch | None,
     options: LoadOptions | None = None,
 ) -> None:
@@ -313,7 +315,7 @@ def load_ram(
         A placa.
     segments : sequence of Segment
         Os arquivos e seus endereços.
-    ram_base : int
+    data_base : int
         Endereço de byte da base da SDRAM.
     launch : Launch or None
         A palavra de lançamento; `None` carrega sem disparar.
@@ -331,22 +333,22 @@ def load_ram(
     chosen = options or LoadOptions()
     verify, say = chosen.verify, chosen.report
     chip, target = chosen.chip_words, chosen.target
-    check_layout(segments, ram_base, chosen.ram_bytes, launch)
+    check_layout(segments, data_base, chosen.data_bytes, launch)
     if launch is not None:
         _write_word(
-            link, target, _word_address(launch.address, ram_base, chip), 0
+            link, target, _word_address(launch.address, data_base, chip), 0
         )
     for segment in segments:
         words = pack_words(segment.data)
         say(
             f"{segment.name}: {len(words)} palavras em 0x{segment.address:08x}"
         )
-        first = _word_address(segment.address, ram_base, chip)
+        first = _word_address(segment.address, data_base, chip)
         _write_words(link, target, first, words)
         if verify:
-            verify_segment(link, segment, ram_base, words, target or chip)
+            verify_segment(link, segment, data_base, words, target or chip)
             say(f"{segment.name}: conferido")
     if launch is not None:
-        first = _word_address(launch.address, ram_base, chip)
+        first = _word_address(launch.address, data_base, chip)
         _write_word(link, target, first, launch.magic)
         say(f"magia 0x{launch.magic:08x} em 0x{launch.address:08x}")

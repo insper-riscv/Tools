@@ -9,8 +9,8 @@ start and end objects of the GCC that register the unwind frames, and
 generate:
   specs:
     path: runtime/rv-fpga.specs
-    rom: FLASH
-    ram: RAM
+    rom: instruction memory
+    ram: data memory
     cxx: true
   syscalls:
     path: runtime/syscalls.c

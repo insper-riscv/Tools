@@ -1,7 +1,7 @@
 """cocotb test that should PASS.
 
 Used by tests/test_sim_runner.py to verify sim_runner.run_test
-returns True on a passing run, and that ROM_HEX/TEST_NAME actually
+returns True on a passing run, and that INSTR_HEX/TEST_NAME actually
 arrive via extra_env as documented.
 """
 
@@ -16,7 +16,7 @@ from cocotb.triggers import RisingEdge
 @cocotb.test()
 async def test_program(dut: Any) -> None:
     """Check the environment, then run the clocked program."""
-    for name in ("ROM_HEX", "TEST_NAME"):
+    for name in ("INSTR_HEX", "TEST_NAME"):
         if not os.environ.get(name):
             raise AssertionError(f"{name} not set")
 

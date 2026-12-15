@@ -1,7 +1,7 @@
-"""Defaults for dumping RAM over JTAG."""
+"""Defaults for dumping data memory over JTAG."""
 
 DEFAULTS = {
     "quartus": {
-        "ram_mem_instance": 1,
+        "data_mem_instance": 1,
     },
 }

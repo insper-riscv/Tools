@@ -44,11 +44,11 @@ def test_the_block_gives_the_regions_and_the_four_choices(
     platform = _load(tmp_path)
     check_equal(
         [(r["name"], r.get("exec", False)) for r in platform["regions"]],
-        [("BOOT_MEMORY", True), ("FLASH", True), ("RAM", False)],
+        [("BOOT_MEMORY", True), ("INSTR", True), ("DATA", False)],
     )
     memory = platform["memory"]
     check_equal(
-        memory["rom"],
+        memory["instr"],
         {
             "external": True,
             "backend": "emulado",
@@ -57,7 +57,7 @@ def test_the_block_gives_the_regions_and_the_four_choices(
         },
     )
     check_equal(
-        memory["ram"],
+        memory["data"],
         {"external": True, "backend": "dispositivo", "device": "sdram"},
     )
     check_equal(memory["icache"], {"enabled": True, "size_bits": 32768})

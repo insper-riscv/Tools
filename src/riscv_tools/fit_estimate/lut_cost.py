@@ -1,9 +1,9 @@
 """O custo em lógica das memórias `storage: lut`.
 
 Os coeficientes são do `quartus_fit` 25.1 sobre a `lut_ram` do Memory,
-sozinha, na 5CEBA4 (ALM) e na EP4CE115 (LE). A ROM foi medida com
-conteúdo aleatório, o pior caso: um programa com partes zeradas ocupa
-menos.
+sozinha, na 5CEBA4 (ALM) e na EP4CE115 (LE). A memória de instruções foi
+medida com conteúdo aleatório, o pior caso: um programa com partes
+zeradas ocupa menos.
 
 - Com MLAB, a memória com escrita usa um bloco MLAB para cada 8
   palavras: quatro faixas de byte (dados) ou duas cópias de 32 bits (a
@@ -16,7 +16,7 @@ import math
 from collections.abc import Sequence
 
 from riscv_tools.fit_estimate.policy import Capacity, Finding, lut_findings
-from riscv_tools.memory_map.storage import LOADED, ROM, LutMemory
+from riscv_tools.memory_map.storage import INSTR, LOADED, LutMemory
 
 _KIB_BITS = 1024
 _WORD_BYTES = 4
@@ -25,9 +25,9 @@ _WORDS_PER_MLAB = 32
 _MLABS_PER_GROUP = 4
 # ALM por bloco MLAB usado, com a seleção da leitura.
 _ALM_PER_MLAB = {"ram": 14, "loaded": 16}
-# Unidades de lógica por kbit de ROM.
+# Unidades de lógica por kbit de memória de instruções.
 _ROM_PER_KBIT = {"alm": 21.1, "le": 106.0}
-# LE por bit de RAM em registradores.
+# LE por bit de memória de dados em registradores.
 _LE_PER_BIT = 1.3
 # MLAB disponíveis para cada mil ALM, uma fração conservadora (a 5CEBA4
 # tem 484 em 18480 ALM).
@@ -55,7 +55,7 @@ def mlabs_needed(memories: Sequence[LutMemory], unit: str) -> int:
         _MLABS_PER_GROUP
         * math.ceil(item.storage_bytes / _WORD_BYTES / _WORDS_PER_MLAB)
         for item in memories
-        if item.use != ROM
+        if item.use != INSTR
     )
 
 
@@ -80,7 +80,7 @@ def mlabs_available(logic_total: int, unit: str) -> int:
 def _one(item: LutMemory, unit: str) -> float:
     """Dá a lógica de uma memória."""
     bits = 8 * item.storage_bytes
-    if item.use == ROM:
+    if item.use == INSTR:
         return _ROM_PER_KBIT[unit] * bits / _KIB_BITS
     if unit != "alm" and item.use == LOADED:
         # Sem MLAB a primeira de instruções são duas ROMs, uma por

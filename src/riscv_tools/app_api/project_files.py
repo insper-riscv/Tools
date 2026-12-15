@@ -1,9 +1,9 @@
 """The files `new-project` wrote beside a platform, kept up to date.
 
 Only a platform `new-project` created is touched: the `requires` of its
-board component in `paths.yaml`, the base, the `stdio` and the FLASH
-bank of its `config.yaml`, and the header of the banks in its
-`boot_memory.S`.
+board component in `paths.yaml`, the base, the `stdio` and the
+instruction memory bank of its `config.yaml`, and the header of the
+banks in its `boot_memory.S`.
 """
 
 from collections.abc import Mapping
@@ -186,7 +186,8 @@ def config_update(
     document : dict of {str: Any}
         The platform, as JSON.
     switched : bool, optional
-        Whether the banks of the FLASH just turned on or off.
+        Whether the banks of the instruction memory just turned on or
+        off.
 
     Returns
     -------

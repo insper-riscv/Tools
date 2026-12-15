@@ -1,5 +1,8 @@
 # Configuração do `riscv-tools --root . check-vhdl-style` e do `check-tree` neste repositório.
 tree:
+  check_names:
+    # A tabela do que é recusado e os testes dela.
+    exclude: [src/riscv_tools/check_names/rules.py, tests/test_check_names.py, "docs/*/modules/check_names.md"]
   vhdl_style:
     # Os dois DUTs mínimos dos testes do sim_runner (tests/test_sim_runner.py) ficam de fora de
     # propósito. Os testes dirigem as portas pelo nome (dut.clk, dut.rst, dut.tohost) e o sim_runner

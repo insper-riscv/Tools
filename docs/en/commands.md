@@ -121,6 +121,7 @@ ACT4 is the RISC-V architecture certification suite.
 | [`check-guides`](modules/guides.md) | no | Checks the code against the contribution guides of the organization. |
 | [`check-tree`](modules/tree_check.md) | no | Checks the folders and files of a repository. |
 | [`check-paths`](modules/path_check.md) | no | Fails when a path listed in the project does not exist. |
+| [`check-names`](modules/check_names.md) | no | Refuses the names that configuration and RTL do not take. |
 | [`check-vhdl-style`](modules/vhdl_style.md) | no | Checks the style of the VHDL files with VSG. |
 | [`vsg-config`, `vsg-rules`, `vhdl-files`](modules/vhdl_style.md) | no | Show the VSG configuration, rules and files. |
 | [`vhdl-sort`](modules/vhdl_sort.md) | no | Orders VHDL files by dependency for the GHDL analysis. |

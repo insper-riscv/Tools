@@ -14,23 +14,23 @@ and the tables of windows that the interconnect decodes, and the
 generate:
   specs:
     path: runtime/rv-fpga.specs
-    rom: FLASH
-    ram: RAM
-    ram_limit: stdout
+    rom: instruction memory
+    ram: data memory
+    data_limit: stdout
   boot_ld:
     path: runtime/boot_memory.ld
   runtime:
     path: runtime/memory_map.h
-    ram: RAM
+    ram: data memory
   syscalls:
     path: runtime/syscalls.c
   vhdl:
     path: rtl/map_pkg.vhd
     package: map_pkg
-    rom: FLASH
-    ram: RAM
-    rom_external: false
-    ram_external: false
+    rom: instruction memory
+    ram: data memory
+    instr_external: false
+    data_external: false
   config_pkg:
     path: rtl/config_pkg.vhd
   boot_config_h:
@@ -40,16 +40,17 @@ generate:
   bank_specs:
     - {path: runtime/bank-b.specs, rom: BANK_B_PAYLOAD, ram: RAM}
   banks_h:
-    path: runtime/flash_banks.h
+    path: runtime/instr_banks.h
 ```
 
 `bank_specs` lists specs files like `specs`, each linking a program for
-a FLASH bank (see `riscv_tools.memory_map.banks`), and `banks_h` is the
-header with the banks and the layout of the image. `boot_config_h` is
-the header with the extensions of the core and `RV32_TEST_WAIT` (see
-`riscv_tools.memory_map.boot_config`). `march: true` in `specs` or in a
-`bank_specs` entry makes the file carry the `-march` and the `-mabi` of
-the core (see `riscv_tools.memory_map.march`).
+an instruction memory bank (see `riscv_tools.memory_map.banks`), and
+`banks_h` is the header with the banks and the layout of the image.
+`boot_config_h` is the header with the extensions of the core and
+`RV32_TEST_WAIT` (see `riscv_tools.memory_map.boot_config`). `march:
+true` in `specs` or in a `bank_specs` entry makes the file carry the
+`-march` and the `-mabi` of the core (see
+`riscv_tools.memory_map.march`).
 
 `check` compares the written files with what would be generated, so a
 change of the map without a new generation fails.
@@ -58,7 +59,6 @@ change of the map without a new generation fails.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import memory_names
 from riscv_tools.memory_map import (
     banks,
     external,
@@ -87,8 +87,8 @@ from riscv_tools.memory_map.flash_storage import (
 from riscv_tools.memory_map.freertos import freertos_files
 from riscv_tools.memory_map.groups import GROUP_BYTES
 from riscv_tools.memory_map.kinds import is_group_block
-from riscv_tools.memory_map.layout import FLASH, RAM
-from riscv_tools.memory_map.map_profile import profile_lines, with_new_names
+from riscv_tools.memory_map.layout import DATA, INSTR
+from riscv_tools.memory_map.map_profile import profile_lines
 from riscv_tools.memory_map.march import (
     DEFAULT_MARCH,
     add_self_spec,
@@ -100,7 +100,6 @@ from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.profile import resolve, xlen_of
 from riscv_tools.memory_map.specs_ram import ram_span
 from riscv_tools.memory_map.symbol_table import symbol_table
-from riscv_tools.rtl_names import declares_new_names, memory_state
 
 KIB = 1024
 PAGE = 4096
@@ -116,8 +115,9 @@ _SPECS = "\n".join(
         "",
         "*link:",
         "%(rv32imfpga_picolibc_link)"
-        " --defsym=__flash={rom_base} --defsym=__flash_size={rom_size}"
-        " --defsym=__ram={ram_base} --defsym=__ram_size={ram_size}{wait_flag}",
+        " --defsym=__flash={instr_base} --defsym=__flash_size={instr_size}"
+        " --defsym=__ram={data_base} "
+        "--defsym=__ram_size={data_size}{wait_flag}",
         "",
         "*startfile:",
         "crt0-hosted%O%s",
@@ -237,24 +237,24 @@ package {package} is
 \tconstant BOOT_MEMORY_BITS       : natural  := {boot_bits};
 \t-- Tamanho da BOOT_MEMORY, em bytes.
 \tconstant BOOT_MEMORY_SIZE_BYTES : positive := {boot_bytes};
-\t-- Base da FLASH, em KiB, logo depois da BOOT_MEMORY.
-\tconstant FLASH_BASE_KIB      : natural  := {flash_base};
-\t-- Fim exclusivo da FLASH, em KiB.
-\tconstant FLASH_END_KIB       : natural  := {flash_end};
-{flash_storage_comment}
-\tconstant FLASH_STORAGE_BYTES : positive := {flash_storage};
-{direct}{flash_on_bus}\t-- Base da RAM, em KiB.
-\tconstant RAM_BASE_KIB        : natural  := {ram_base};
-\t-- Fim exclusivo da RAM, em KiB.
-\tconstant RAM_END_KIB         : natural  := {ram_end};
-\t-- Armazenamento da RAM, em bytes: a menor potência de dois que cobre
-\t-- o tamanho da RAM.
-\tconstant RAM_STORAGE_BYTES   : positive := {ram_storage};
-\t-- Página de 4 KiB no topo da RAM (bits 31:12 do endereço), onde ficam as
-\t-- palavras que o hospedeiro compartilha com o programa.
-\tconstant RAM_LAST_PAGE       : std_logic_vector(19 downto 0) :=
+\t-- Base da memória de instruções, em KiB, logo depois da BOOT_MEMORY.
+\tconstant INSTR_BASE_KIB      : natural  := {instr_base};
+\t-- Fim exclusivo da memória de instruções, em KiB.
+\tconstant INSTR_END_KIB       : natural  := {instr_end};
+{instr_storage_comment}
+\tconstant INSTR_STORAGE_BYTES : positive := {instr_storage};
+{direct}{instr_on_bus}\t-- Base da memória de dados, em KiB.
+\tconstant DATA_BASE_KIB        : natural  := {data_base};
+\t-- Fim exclusivo da memória de dados, em KiB.
+\tconstant DATA_END_KIB         : natural  := {data_end};
+\t-- Armazenamento da memória de dados, em bytes: a menor potência de dois que
+\t-- cobre o tamanho da memória de dados.
+\tconstant DATA_STORAGE_BYTES   : positive := {data_storage};
+\t-- Página de 4 KiB no topo da memória de dados (bits 31:12), onde
+\t-- ficam as palavras que o hospedeiro compartilha com o programa.
+\tconstant DATA_LAST_PAGE       : std_logic_vector(19 downto 0) :=
 \t\tx"{last_page}";
-{ram_on_bus}{memory}{peripherals}
+{data_on_bus}{memory}{peripherals}
 end package {package};
 """
 
@@ -292,12 +292,12 @@ def _kib(value: int, what: str) -> int:
 
 
 def _last_page(ram_end: int) -> str:
-    """Write the last 4 KiB page of the RAM as the bits 31:12 of a word.
+    """Write the last 4 KiB page of DATA as bits 31:12 of a word.
 
     Parameters
     ----------
     ram_end : int
-        The end of the RAM in bytes.
+        The end of the data memory in bytes.
 
     Returns
     -------
@@ -396,13 +396,13 @@ def render_specs(
     ----------
     spec : dict of {str: Any}
         The `generate.specs` section: the `rom` and `ram` regions, the
-        optional `ram_limit`, a reserved range that ends the RAM the
-        linker may use, `cxx`, which links the objects that register
-        the unwind frames of C++ (see `riscv_tools.memory_map.cxx`),
-        and `march`, true to also write the `-march` and `-mabi` of
-        the core (see `riscv_tools.memory_map.march`), with
-        `default_march` the `-march` the toolchain assumes
-        (`rv32i` when left out).
+        optional `data_limit`, a reserved range that ends the data
+        memory the linker may use, `cxx`, which links the objects that
+        register the unwind frames of C++ (see
+        `riscv_tools.memory_map.cxx`), and `march`, true to also write
+        the `-march` and `-mabi` of the core (see
+        `riscv_tools.memory_map.march`), with `default_march` the
+        `-march` the toolchain assumes (`rv32i` when left out).
     table : dict of {str: int}
         The symbols of the map.
     source : str
@@ -421,21 +421,21 @@ def render_specs(
     ValueError
         If `march` is asked for without the platform.
     """
-    ram_base, ram_end, flags = ram_span(platform or {}, spec["ram"], table)
-    limit = spec.get("ram_limit")
+    data_base, ram_end, flags = ram_span(platform or {}, spec["data"], table)
+    limit = spec.get("data_limit")
     ram_top = table[f"{limit}.base"] if limit else ram_end
     wait = table.get("boot.wait_restart")
     if wait is not None:
         flags += f" %{{!DRV32_SPIKE:--defsym=rv32_wait_restart={_hex(wait)}}}"
-    rom_size = table[f"{spec['rom']}.size"]
-    if spec["rom"] == FLASH:
+    rom_size = table[f"{spec['instr']}.size"]
+    if spec["instr"] == INSTR:
         rom_size = linked_bytes(platform or {}, rom_size)
     text = _SPECS.format(
         source=source,
-        rom_base=_hex(table[f"{spec['rom']}.base"]),
-        rom_size=_hex(rom_size),
-        ram_base=_hex(ram_base),
-        ram_size=_hex(ram_top - ram_base),
+        instr_base=_hex(table[f"{spec['instr']}.base"]),
+        instr_size=_hex(rom_size),
+        data_base=_hex(data_base),
+        data_size=_hex(ram_top - data_base),
         wait_flag=flags,
     )
     if cxx_runtime.wants_cxx(spec):
@@ -505,7 +505,7 @@ def render_runtime(
         The loaded platform, for its peripherals.
     spec : dict of {str: Any}
         The `generate.runtime` section: the `ram` region whose end is
-        `RV32_RAM_END`.
+        `RV_DATA_END`.
     table : dict of {str: int}
         The symbols of the map.
     source : str
@@ -514,14 +514,14 @@ def render_runtime(
     Returns
     -------
     str
-        The file: `RV32_RAM_END`, and `RV32_TOHOST_ADDR`,
+        The file: `RV_DATA_END`, and `RV32_TOHOST_ADDR`,
         `RV32_FROMHOST_ADDR` and `RV32_STDOUT_BASE` for each reserved
         range the map has, `RV32_BOOT_ENTRY` (where the boot memory
         jumps), `RV32_<NAME>_BASE` for each peripheral and
         `RV32_<NAME>_G<k>_BASE` (the base plus 64 bytes for each group)
         for each block of the GPIO or of the display.
     """
-    values = {"RV32_RAM_END": table[f"{spec['ram']}.end"]}
+    values = {"RV_DATA_END": table[f"{spec['data']}.end"]}
     for name, macro in (
         ("tohost", "RV32_TOHOST_ADDR"),
         ("fromhost", "RV32_FROMHOST_ADDR"),
@@ -663,13 +663,16 @@ def _peripheral_lines(platform: dict[str, Any]) -> str:
     )
 
 
+_MEMORY_WORDS = {"INSTR": "memória de instruções", "DATA": "memória de dados"}
+
+
 def _external_line(kind: str, value: bool | None) -> str:
     """Write the constant that says a memory is outside the core.
 
     Parameters
     ----------
     kind : str
-        `FLASH` or `RAM`.
+        `INSTR` or `DATA`.
     value : bool or None
         Whether the memory is external; None when the platform leaves
         the choice to each model.
@@ -682,7 +685,8 @@ def _external_line(kind: str, value: bool | None) -> str:
     if value is None:
         return ""
     return (
-        f"\t-- A {kind} é alcançada pelo barramento (verdadeiro) ou pela"
+        f"\t-- A {_MEMORY_WORDS[kind]} é alcançada pelo barramento "
+        f"(verdadeiro) ou pela"
         " porta direta (falso).\n"
         f"\tconstant {kind + '_ON_BUS':<19} : boolean  := "
         f"{str(value).lower()};\n"
@@ -705,8 +709,8 @@ def render_vhdl(
     spec : dict of {str: Any}
         The `generate.vhdl` section: `package`, the `rom` and `ram`
         regions and, when the platform fixes them and has no `memory`,
-        `rom_external` and `ram_external`, which become `FLASH_ON_BUS`
-        and `RAM_ON_BUS`.
+        `instr_external` and `data_external`, which become
+        `INSTR_ON_BUS` and `DATA_ON_BUS`.
     table : dict of {str: int}
         The symbols of the map.
     source : str
@@ -720,27 +724,27 @@ def render_vhdl(
         The file.
     """
     boot = platform_list(platform, "regions")[0]["name"]
-    rom, ram = spec.get("rom", FLASH), spec.get("ram", RAM)
+    rom, ram = spec.get("instr", INSTR), spec.get("data", DATA)
     choice = memory_choice.resolve(platform)
-    rom_external, ram_external = memory_choice.externals(spec, choice)
+    instr_external, data_external = memory_choice.externals(spec, choice)
     storage = flash_storage(table[f"{rom}.base"], table[f"{rom}.size"])
-    package = _VHDL.format(
+    return _VHDL.format(
         source=source,
         package=spec["package"],
         profile=profile_lines(platform, platform_file),
         boot_bits=(table[f"{boot}.size"] - 1).bit_length(),
         boot_bytes=table[f"{boot}.size"],
-        flash_base=_kib(table[f"{rom}.base"], f"{rom} base"),
-        flash_end=_kib(table[f"{rom}.end"], f"{rom} end"),
-        flash_storage_comment=storage_comment(storage.origin),
-        flash_storage=storage.size,
+        instr_base=_kib(table[f"{rom}.base"], f"{rom} base"),
+        instr_end=_kib(table[f"{rom}.end"], f"{rom} end"),
+        instr_storage_comment=storage_comment(storage.origin),
+        instr_storage=storage.size,
         direct=direct_vhdl_lines(platform),
-        flash_on_bus=_external_line("FLASH", rom_external),
-        ram_base=_kib(table[f"{ram}.base"], f"{ram} base"),
-        ram_end=_kib(table[f"{ram}.end"], f"{ram} end"),
-        ram_storage=_power_of_two(table[f"{ram}.size"]),
+        instr_on_bus=_external_line("INSTR", instr_external),
+        data_base=_kib(table[f"{ram}.base"], f"{ram} base"),
+        data_end=_kib(table[f"{ram}.end"], f"{ram} end"),
+        data_storage=_power_of_two(table[f"{ram}.size"]),
         last_page=_last_page(table[f"{ram}.end"]),
-        ram_on_bus=_external_line("RAM", ram_external),
+        data_on_bus=_external_line("DATA", data_external),
         memory=""
         if choice is None
         else memory_choice.vhdl_lines(
@@ -752,7 +756,6 @@ def render_vhdl(
         + external.vhdl_lines(platform)
         + sdram_clock.vhdl_lines(platform),
     )
-    return with_new_names(package, spec["package"], platform_file)
 
 
 def _bank_files(
@@ -762,7 +765,7 @@ def _bank_files(
     source: str,
     root: Path,
 ) -> dict[Path, str]:
-    """Render the files that carry the FLASH banks.
+    """Render the files that carry the instruction memory banks.
 
     Parameters
     ----------
@@ -852,18 +855,10 @@ def _generated_files(
     out: dict[Path, str] = {}
     if "platform_h" in wanted:
         spec = cast(dict[str, Any], wanted["platform_h"])
-        out[root / spec["path"]] = memory_names.spelled_as(
-            render_platform_h(platform, table, source),
-            memory_state(platform_file.parent, root),
-            ".h",
-        )
+        out[root / spec["path"]] = render_platform_h(platform, table, source)
     if "boot_config_h" in wanted:
         spec = cast(dict[str, Any], wanted["boot_config_h"])
-        out[root / spec["path"]] = render_boot_config(
-            platform,
-            source,
-            aliases=declares_new_names(platform_file.parent, root),
-        )
+        out[root / spec["path"]] = render_boot_config(platform, source)
     if "config_pkg" in wanted:
         spec = cast(dict[str, Any], wanted["config_pkg"])
         out[root / spec["path"]] = render_variant(
@@ -922,12 +917,6 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
         out[root / spec["path"]] = render_vhdl(
             platform, spec, table, source, platform_file
         )
-    state = memory_state(platform_file.parent, root)
-    out = {
-        path: memory_names.spelled_as(text, state, path.suffix)
-        for path, text in out.items()
-    }
-    # O `config_pkg` já vem na grafia certa de `render_variant`.
     return out | _generated_files(
         platform, wanted, table, source, (platform_file, root)
     )

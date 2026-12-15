@@ -80,9 +80,9 @@ class SdramCompatibilityTest(unittest.TestCase):
             cfg = {
                 "flash_image": {"bank": "A"},
                 "memory": {
-                    "rom_origin": origin,
+                    "instr_origin": origin,
                     "sdram_windows": {
-                        "FLASH": {"base": 4096, "size": 65536, "offset": 4096}
+                        "INSTR": {"base": 4096, "size": 65536, "offset": 4096}
                     },
                 },
             }
@@ -105,7 +105,7 @@ class SdramCompatibilityTest(unittest.TestCase):
         self.check_bank(False)
 
     def test_an_image_counted_from_an_origin_is_found_there(self):
-        """A .mif that starts at `rom_origin` loads the same bank."""
+        """A .mif that starts at `instr_origin` loads the same bank."""
         self.check_bank(False, origin=4096)
 
     def test_corrupt_bank_is_rejected_before_hardware_write(self):

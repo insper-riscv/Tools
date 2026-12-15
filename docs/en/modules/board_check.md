@@ -31,7 +31,7 @@ The `needs` key sits beside `sources` and `requires` in the `paths.yaml` of the 
 | V15 | E | More PLL outputs (distinct clocks plus the SDRAM clock) than the board offers |
 | V16 | E | `inferred` pin in use without `--accept-inferred-pins` |
 | V17 | E | The JTAG chain read from the cable is not the board's |
-| V11 | E or W | Blocks of RAM that the emulated memories and the caches need, above the capacity (E) or above 85 % of it (W) |
+| V11 | E or W | Blocks of data memory that the emulated memories and the caches need, above the capacity (E) or above 85 % of it (W) |
 | V12 | E | Estimated logic above the capacity, only for a family whose maximum validation error is up to 10 % |
 | V13 | W | Estimated logic between 85 % and 100 % of the capacity |
 | V18 | W | Family without a calibration file, or `null` capacity on the board, or a `null` coefficient of a term of the profile |

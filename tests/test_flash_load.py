@@ -26,8 +26,8 @@ from riscv_tools.sdram_debug import stream as sdram_stream
 from riscv_tools.sdram_windows import Window
 
 LINK = JtagLink(hardware_name="cable", device_name="device")
-FLASH = Window("FLASH", 0x1000, 0x1FFF000, 0x1000)
-RAM = Window("RAM", 0x40000000, 0x2000000, 0x2000000)
+INSTR = Window("INSTR", 0x1000, 0x1FFF000, 0x1000)
+DATA = Window("DATA", 0x40000000, 0x2000000, 0x2000000)
 BURST = 32
 
 
@@ -131,7 +131,7 @@ def test_the_flash_is_written_by_burst_and_checked_by_the_crc(
     """The image lands in the window, then the core is released."""
     image = _image(4096)
     crc = flash_load.load_flash(
-        LINK, FLASH, flash_load.FlashImage(0x1000, image, 256)
+        LINK, INSTR, flash_load.FlashImage(0x1000, image, 256)
     )
     check_equal(crc, zlib.crc32(image))
     words = len(image) // 4
@@ -145,7 +145,7 @@ def test_the_header_of_a_bank_is_written_last(board: Board) -> None:
     """An interrupted write leaves a bank the BOOT does not validate."""
     image = _image(4096)
     flash_load.load_flash(
-        LINK, FLASH, flash_load.FlashImage(0x1000, image, 256)
+        LINK, INSTR, flash_load.FlashImage(0x1000, image, 256)
     )
     check_equal(board.bursts, [0x1000 // 4 + 64, 0x1000 // 4])
 
@@ -153,7 +153,7 @@ def test_the_header_of_a_bank_is_written_last(board: Board) -> None:
 def test_a_tail_that_is_not_a_burst_goes_word_by_word(board: Board) -> None:
     """The write never goes past the end of the image."""
     data = bytes(range(200))
-    flash_load.load_flash(LINK, FLASH, flash_load.FlashImage(0x1000, data))
+    flash_load.load_flash(LINK, INSTR, flash_load.FlashImage(0x1000, data))
     check_equal(len([c for c in board.calls if c[1] == "streamwrite"]), 1)
     check_equal(board.memory.get(0x1000 // 4 + 50), None)
     loads = [c[:3] for c in board.calls if c[1] == "load"]
@@ -165,7 +165,7 @@ def test_a_bitstream_without_hold_is_refused(board: Board) -> None:
     board.info = (BURST << 8) | 0x20000
     with pytest.raises(flash_load.FlashLoadError, match="no hold and CRC"):
         flash_load.load_flash(
-            LINK, FLASH, flash_load.FlashImage(0x1000, b"\0" * 16)
+            LINK, INSTR, flash_load.FlashImage(0x1000, b"\0" * 16)
         )
     check_equal(board.holds, [])
     check_equal(board.memory, {})
@@ -178,7 +178,7 @@ def test_a_crc_that_differs_is_an_error_and_the_core_is_released(
     board.crc_fault = True
     with pytest.raises(flash_load.FlashLoadError, match="CRC-32 of the board"):
         flash_load.load_flash(
-            LINK, FLASH, flash_load.FlashImage(0x1000, b"\1" * 64)
+            LINK, INSTR, flash_load.FlashImage(0x1000, b"\1" * 64)
         )
     check_equal(board.holds, [True, False])
 
@@ -198,29 +198,29 @@ def test_a_bad_request_never_touches_the_board(
     """The window and the alignment are checked first."""
     with pytest.raises(flash_load.FlashLoadError, match=message):
         flash_load.load_flash(
-            LINK, FLASH, flash_load.FlashImage(address, b"\0" * size)
+            LINK, INSTR, flash_load.FlashImage(address, b"\0" * size)
         )
     check_equal(board.calls, [])
 
 
 def test_the_dump_of_a_region_reads_its_window(board: Board) -> None:
     """The RAM is at the offset of its window, in order of address."""
-    base = RAM.offset // 4
+    base = DATA.offset // 4
     board.memory |= {base + 4 + i: 0x1000 + i for i in range(40)}
-    data = ram_dump.dump_region(LINK, RAM, RAM.base + 16, 160)
+    data = ram_dump.dump_region(LINK, DATA, DATA.base + 16, 160)
     check_equal(struct.unpack("<40I", data), tuple(range(0x1000, 0x1028)))
     heads = [c[:4] for c in board.calls]
     check_in(("sdram_stream.tcl", "streamread", base + 4, 32), heads)
-    with pytest.raises(ValueError, match="outside RAM"):
-        ram_dump.dump_region(LINK, RAM, RAM.end - 4, 8)
+    with pytest.raises(ValueError, match="outside DATA"):
+        ram_dump.dump_region(LINK, DATA, DATA.end - 4, 8)
 
 
 def test_the_dump_is_saved_as_bytes_or_as_mif(tmp_path: Path) -> None:
     """`.bin` is the raw bytes; anything else is a `.mif`."""
     data = struct.pack("<2I", 1, 0xDEADBEEF)
-    ram_dump.save_region(tmp_path / "x.bin", RAM, RAM.base + 8, data)
+    ram_dump.save_region(tmp_path / "x.bin", DATA, DATA.base + 8, data)
     check_equal((tmp_path / "x.bin").read_bytes(), data)
-    ram_dump.save_region(tmp_path / "x.mif", RAM, RAM.base + 8, data)
+    ram_dump.save_region(tmp_path / "x.mif", DATA, DATA.base + 8, data)
     text = (tmp_path / "x.mif").read_text()
     check_in("  2 : 00000001;", text)
     check_in("  3 : DEADBEEF;", text)
@@ -231,10 +231,10 @@ def test_the_ram_target_counts_from_the_window_of_the_ram(
 ) -> None:
     """Word offsets of the RAM are added to the offset of its window."""
     cfg = {
-        "quartus": {"ram_backend": "sdram_debug"},
+        "quartus": {"data_backend": "sdram_debug"},
         "memory": {
             "sdram_windows": {
-                "RAM": {"base": RAM.base, "size": RAM.size, "offset": "32M"}
+                "DATA": {"base": DATA.base, "size": DATA.size, "offset": "32M"}
             }
         },
     }
@@ -248,17 +248,17 @@ def test_the_ram_target_counts_from_the_window_of_the_ram(
 
 
 def test_load_ram_counts_from_the_window_of_the_ram(board: Board) -> None:
-    """`load-ram` keeps working in a split chip."""
-    segment = ram_load.Segment("binary", RAM.base + 8, struct.pack("<I", 5))
-    options = ram_load.LoadOptions(chip_words=RAM.offset // 4)
-    ram_load.load_ram(LINK, [segment], RAM.base, None, options)
-    check_equal(board.memory, {RAM.offset // 4 + 2: 5})
+    """`load-data` keeps working in a split chip."""
+    segment = ram_load.Segment("binary", DATA.base + 8, struct.pack("<I", 5))
+    options = ram_load.LoadOptions(chip_words=DATA.offset // 4)
+    ram_load.load_ram(LINK, [segment], DATA.base, None, options)
+    check_equal(board.memory, {DATA.offset // 4 + 2: 5})
 
 
 def test_the_rom_method_sdram_debug_writes_the_flash_window(
     board: Board, tmp_path: Path
 ) -> None:
-    """`quartus.rom_write_method: sdram_debug` loads the `.mif`."""
+    """`quartus.instr_write_method: sdram_debug` loads the `.mif`."""
     mif = tmp_path / "flash.mif"
     lines = [f"  {0x1000 // 4 + i:X} : {i + 1:08X};" for i in range(40)]
     mif.write_text(
@@ -266,10 +266,10 @@ def test_the_rom_method_sdram_debug_writes_the_flash_window(
         "CONTENT BEGIN\n" + "\n".join(lines) + "\nEND;\n"
     )
     cfg = {
-        "quartus": {"rom_write_method": "sdram_debug"},
+        "quartus": {"instr_write_method": "sdram_debug"},
         "memory": {
             "sdram_windows": {
-                "FLASH": {"base": 0x1000, "size": 0x1FFF000, "offset": 0x1000}
+                "INSTR": {"base": 0x1000, "size": 0x1FFF000, "offset": 0x1000}
             }
         },
     }

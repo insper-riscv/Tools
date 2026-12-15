@@ -100,11 +100,11 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split. Every test under `c_dir`
 
 ### 2.6. `flash:` and `flash_image:` (optional; platform with banks in the instruction memory)
 
-`flash.banks` comes from the `platform.yaml` (`flash.banks`, see [`memory_map`](modules/memory_map.md)) and lists, for each bank, `name`, `base` and `size` in bytes. Nobody writes it by hand. `flash_image` chooses the bank the programs of the project run in, and `compile` packs each binary into the image of that bank before converting it to `.mif` or `.hex`.
+`instr_banks.banks` comes from the `platform.yaml` (`instr_banks.banks`, see [`memory_map`](modules/memory_map.md)) and lists, for each bank, `name`, `base` and `size` in bytes. Nobody writes it by hand. `flash_image` chooses the bank the programs of the project run in, and `compile` packs each binary into the image of that bank before converting it to `.mif` or `.hex`.
 
 | Key | Meaning |
 |---|---|
-| `flash_image.bank` | Name of the bank (from `flash.banks`) the programs are linked for, with `rv-fpga-bank-<name>.specs` in `toolchain.specs` |
+| `flash_image.bank` | Name of the bank (from `instr_banks.banks`) the programs are linked for, with `rv-fpga-bank-<name>.specs` in `toolchain.specs` |
 | `flash_image.version` | Version written to the image header (default 1) |
 
 With `flash_image` the image starts at the base of the bank: the 256-byte header and then the program, which the linker places at `base + 256`. This is what the boot memory of a platform with banks requires to run the program (see [`flash_image`](modules/flash_image.md)). Without `flash_image`, `compile` delivers the binary as the linker produced it.

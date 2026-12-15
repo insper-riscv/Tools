@@ -1,4 +1,4 @@
-"""JTAG-zeroes the whole RAM instance without reprogramming."""
+"""JTAG-zeroes the whole data memory instance without reprogramming."""
 
 from riscv_tools.ram_zero.core import zero_ram
 

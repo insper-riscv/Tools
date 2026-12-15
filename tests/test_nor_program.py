@@ -12,10 +12,10 @@ from riscv_tools.nor_program import core
 
 CFG = {
     "memory": {
-        "ram_base": 0x40000000,
-        "ram_words": 1 << 24,
+        "data_base": 0x40000000,
+        "data_words": 1 << 24,
         "tohost_addr": 0x43FFFFE8,
-        "rom_base": 0x1000,
+        "instr_base": 0x1000,
     }
 }
 
@@ -105,15 +105,15 @@ def test_write_rom_finds_the_programmer_under_the_root(
     monkeypatch.setattr(nor_program, "load_bank_image", image)
     monkeypatch.setattr(board_cmd, "jtag_link", link)
     (tmp_path / "config.yaml").write_text(
-        "quartus: {rom_write_method: nor_program}\n"
+        "quartus: {instr_write_method: nor_program}\n"
         "paths: {build_dir: build}\n"
-        "memory: {rom_base: 4096}\n"
+        "memory: {instr_base: 4096}\n"
     )
     (tmp_path / "p.bin").write_bytes(bytes(4))
     bin_to_image.bin_to_mif(tmp_path / "p.bin", tmp_path / "p.mif", depth=1)
     argv = ["riscv-tools", "--root", str(tmp_path)]
     argv += ["--config", str(tmp_path / "config.yaml")]
-    argv += ["write-rom", str(tmp_path / "p.mif")]
+    argv += ["write-instr", str(tmp_path / "p.mif")]
     monkeypatch.setattr("sys.argv", argv)
 
     cli.main()

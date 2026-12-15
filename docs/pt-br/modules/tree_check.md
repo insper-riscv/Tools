@@ -78,7 +78,7 @@ tree:
 A parte portável de um repositório (o SoC, o núcleo, as memórias) conversa com os vizinhos por contratos de interface e não cita placa, família nem primitiva de fornecedor. Esses nomes ficam nas pastas de fornecedor (`altera/`) e nos dados de placa (`boards/`). A regra `purity` lê, na mesma varredura das outras regras, os arquivos de fora dessas pastas e reporta cada termo achado, com a primeira linha e a contagem:
 
 ```text
-TREE purity src/ROM/Cyclone-V/flash.vhd:2: primitives:altsyncram* (4x) outside the vendor folders
+TREE purity src/memória de instruções/Cyclone-V/flash.vhd:2: primitives:altsyncram* (4x) outside the vendor folders
 ```
 
 Os termos são dado. O arquivo `src/riscv_tools/tree_check/purity.yaml` traz os padrões, em cinco grupos: `primitives` (`altsyncram`, `altpll`, `altera_*`, `sld_virtual_jtag`, `intended_device_family`), `families`, `boards`, `devices` e `idcodes`. A comparação ignora maiúsculas, tem limite de palavra à esquerda, aceita hífen, sublinhado, espaço ou nada onde o termo tem `-` ou espaço, e não aceita letra logo depois do termo, a não ser que ele termine em `*`. A mesma lista diz as pastas de fornecedor (`altera`, `boards`, em qualquer profundidade, sem diferença de maiúsculas) e as extensões lidas (`.vhd`, `.vhdl`, `.v`, `.sv`, `.vh`).

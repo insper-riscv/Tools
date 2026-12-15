@@ -1,12 +1,13 @@
-"""Where a project's RAM lives, and how the host reaches it over JTAG.
+"""Where the data memory lives and how the host reaches it.
 
-A RAM inside the FPGA is a memory instance of the In-System Memory
-Content Editor, named by its instance index (an int). A RAM outside the
-FPGA, such as the SDRAM or the SRAM, is reached through its debug port
-(SdramDebugRam). A RAM made of several memories, or in a SRAM shared
-with the instructions, is listed in memory.ram_segments and reached part
-by part (SegmentedRam). Callers take a RamTarget and work with any of
-them. Word offsets count from the RAM base (memory.ram_base).
+A data memory inside the FPGA is a memory instance of the In-System
+Memory Content Editor, named by its instance index (an int). A data
+memory outside the FPGA, such as the SDRAM or the SRAM, is reached
+through its debug port (SdramDebugRam). A data memory made of several
+memories, or in a SRAM shared with the instructions, is listed in
+memory.data_segments and reached part by part (SegmentedRam). Callers
+take a RamTarget and work with any of them. Word offsets count from the
+data memory base (memory.data_base).
 """
 
 import tempfile
@@ -24,13 +25,14 @@ _WORD = 4
 
 @dataclass(frozen=True)
 class SdramDebugRam:
-    """The RAM is a chip reached through its JTAG debug port.
+    """The data memory is a chip reached through its JTAG debug port.
 
     Parameters
     ----------
     chip_words : int, optional
-        The word of the chip where the RAM starts (its window offset
-        over 4); 0 when the RAM is the whole chip or starts it.
+        The word of the chip where the data memory starts (its window
+        offset over 4); 0 when the data memory is the whole chip or
+        starts it.
     instance : int, optional
         The Virtual JTAG instance of the debug port; None keeps the one
         of the link.
@@ -47,7 +49,7 @@ class RamPart:
     Parameters
     ----------
     first : int
-        Word offset from the RAM base where the memory starts.
+        Word offset from the data memory base where the memory starts.
     words : int
         Its words.
     target : int, SdramDebugRam or None
@@ -62,13 +64,13 @@ class RamPart:
 
 @dataclass(frozen=True)
 class SegmentedRam:
-    """The RAM is several memories, with holes between them allowed.
+    """The data memory is several memories, holes allowed.
 
     Parameters
     ----------
     parts : tuple of RamPart
         The memories, in address order. A word that no memory holds
-        (a hole) is outside the RAM for the host.
+        (a hole) is outside the data memory for the host.
     """
 
     parts: tuple[RamPart, ...]
@@ -107,7 +109,7 @@ def spans(
     target : SegmentedRam
         The memories.
     word_offset : int
-        Word offset from the RAM base of the first word.
+        Word offset from the data memory base of the first word.
     word_count : int
         How many words.
 
@@ -165,8 +167,8 @@ def reachable(part: RamPart) -> int | SdramDebugRam:
 
 
 def _segment(cfg: dict[str, Any], link: JtagLink | None, raw: Any) -> RamPart:
-    """Read one entry of memory.ram_segments."""
-    first = (int(raw["base"]) - int(cfg["memory"]["ram_base"])) // _WORD
+    """Read one entry of memory.data_segments."""
+    first = (int(raw["base"]) - int(cfg["memory"]["data_base"])) // _WORD
     words = int(raw["size"]) // _WORD
     if raw["backend"] == "lut":
         return RamPart(first, words, None)
@@ -175,16 +177,16 @@ def _segment(cfg: dict[str, Any], link: JtagLink | None, raw: Any) -> RamPart:
         return RamPart(first, words, chip)
     if link is None:
         raise ValueError("a data memory instance needs the JTAG link")
-    named = {"quartus": {"ram_mem_name": raw["name"]}}
+    named = {"quartus": {"data_mem_name": raw["name"]}}
     return RamPart(first, words, mem_edit.ram_instance(link, named))
 
 
 def _segmented(
     cfg: dict[str, Any], link: JtagLink | None
 ) -> SegmentedRam | None:
-    """Give the target of a RAM listed memory by memory."""
+    """Give the target of a data memory listed memory by memory."""
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
-    listed = cast("list[Any]", memory.get("ram_segments") or [])
+    listed = cast("list[Any]", memory.get("data_segments") or [])
     if not listed:
         return None
     found = [_segment(cfg, link, raw) for raw in listed]
@@ -194,37 +196,37 @@ def _segmented(
 def target_from_config(
     cfg: dict[str, Any], link: JtagLink | None = None
 ) -> RamTarget:
-    """Pick how to reach the RAM from a project's merged config.
+    """Pick how to reach the data memory from a project's merged config.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; quartus.ram_backend is "ismce" (the
+        The merged project config; quartus.data_backend is "ismce" (the
         default, a memory instance of the FPGA given by
-        quartus.ram_mem_name, or by quartus.ram_mem_instance when no
-        name is set) or "sdram_debug". With memory.ram_segments the
+        quartus.data_mem_name, or by quartus.data_mem_instance when no
+        name is set) or "sdram_debug". With memory.data_segments the
         list decides, and quartus is not read.
     link : JtagLink, optional
         Which JTAG cable/chip to ask for the instances; needed only
-        when the RAM is given by name.
+        when the data memory is given by name.
 
     Returns
     -------
     int, SdramDebugRam or SegmentedRam
-        The ISMCE instance index of the RAM, SdramDebugRam, or the
-        parts of memory.ram_segments.
+        The ISMCE instance index of the data memory, SdramDebugRam, or
+        the parts of memory.data_segments.
 
     Raises
     ------
     ValueError
-        quartus.ram_backend is not one of the two backends, or the RAM
-        is given by name and no link was passed, or the data memory is
-        kept in logic (memory.ram_storage).
+        quartus.data_backend is not one of the two backends, or the data
+        memory is given by name and no link was passed, or the data
+        memory is kept in logic (memory.data_storage).
     mem_edit.MemNameError
-        The name of the RAM is not on the board.
+        The name of the data memory is not on the board.
     """
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
-    if memory.get("ram_storage") == "lut":
+    if memory.get("data_storage") == "lut":
         raise ValueError(
             "the data memory is kept in logic (memory.data storage: lut) "
             "and JTAG cannot reach it: tests, tohost, ram load, dump and "
@@ -234,16 +236,16 @@ def target_from_config(
     if segmented is not None:
         return segmented
     quartus = cfg["quartus"]
-    backend = quartus.get("ram_backend", "ismce")
+    backend = quartus.get("data_backend", "ismce")
     if backend == "sdram_debug":
-        window = sdram_windows.windows_from_config(cfg).get("RAM")
+        window = sdram_windows.windows_from_config(cfg).get("DATA")
         return SdramDebugRam(0 if window is None else window.offset // 4)
     if backend == "ismce":
-        if quartus.get("ram_mem_name") and link is None:
-            raise ValueError("quartus.ram_mem_name needs the JTAG link")
+        if quartus.get("data_mem_name") and link is None:
+            raise ValueError("quartus.data_mem_name needs the JTAG link")
         return mem_edit.ram_instance(cast(JtagLink, link), cfg)
     raise ValueError(
-        "quartus.ram_backend must be 'ismce' or 'sdram_debug', "
+        "quartus.data_backend must be 'ismce' or 'sdram_debug', "
         f"not {backend!r}"
     )
 
@@ -251,16 +253,16 @@ def target_from_config(
 def read_words(
     link: JtagLink, target: RamTarget, word_offset: int, word_count: int = 1
 ) -> list[int]:
-    """Read contiguous words of the RAM.
+    """Read contiguous words of the data memory.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to read from.
     target : RamTarget
-        How the RAM is reached.
+        How the data memory is reached.
     word_offset : int
-        Word offset from the base of the RAM of the first word.
+        Word offset from the base of the data memory of the first word.
     word_count : int, optional
         How many contiguous words to read. Defaults to 1.
 
@@ -286,16 +288,16 @@ def read_words(
 def write_word(
     link: JtagLink, target: RamTarget, word_offset: int, value: int
 ) -> None:
-    """Write one word of the RAM.
+    """Write one word of the data memory.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to write to.
     target : RamTarget
-        How the RAM is reached.
+        How the data memory is reached.
     word_offset : int
-        Word offset from the base of the RAM.
+        Word offset from the base of the data memory.
     value : int
         32-bit unsigned value to write.
 
@@ -341,16 +343,16 @@ def write_words(
     word_offset: int,
     words: Sequence[int],
 ) -> None:
-    """Write contiguous words of the RAM.
+    """Write contiguous words of the data memory.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to write to.
     target : RamTarget
-        How the RAM is reached.
+        How the data memory is reached.
     word_offset : int
-        Word offset from the base of the RAM of the first word.
+        Word offset from the base of the data memory of the first word.
     words : sequence of int
         The 32-bit values, in address order.
     """
@@ -372,18 +374,18 @@ def write_words(
 def sparse_mif_words(
     link: JtagLink, target: RamTarget, words: Sequence[int], out_mif: Path
 ) -> None:
-    """Save only the given words of the RAM to a .mif.
+    """Save only the given words of the data memory to a .mif.
 
-    A RAM of 64 MB cannot be dumped whole over JTAG, and a golden checks
-    a few words. The file has one line per word, which mem_validator
-    reads like any other dump.
+    A data memory of 64 MB cannot be dumped whole over JTAG, and a
+    golden checks a few words. The file has one line per word, which
+    mem_validator reads like any other dump.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to read from.
     target : RamTarget
-        How the RAM is reached.
+        How the data memory is reached.
     words : sequence of int
         Word offsets to save (any order, repeats allowed).
     out_mif : Path

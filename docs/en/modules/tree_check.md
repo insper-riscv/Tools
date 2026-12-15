@@ -79,7 +79,7 @@ tree:
 The portable part of a repository (the SoC, the core, the memories) talks to its neighbours through interface contracts and does not name a board, a family or a vendor primitive. Those names live in the vendor folders (`altera/`) and in the board data (`boards/`). In the same walk as the other rules, the `purity` rule reads the files outside those folders and reports each term it finds, with the first line and the count:
 
 ```text
-TREE purity src/ROM/Cyclone-V/flash.vhd:2: primitives:altsyncram* (4x) outside the vendor folders
+TREE purity src/instruction memory/Cyclone-V/flash.vhd:2: primitives:altsyncram* (4x) outside the vendor folders
 ```
 
 The terms are data. The file `src/riscv_tools/tree_check/purity.yaml` carries the defaults in five groups: `primitives` (`altsyncram`, `altpll`, `altera_*`, `sld_virtual_jtag`, `intended_device_family`), `families`, `boards`, `devices` and `idcodes`. The comparison ignores case, has a word boundary on the left, accepts a hyphen, an underscore, a space or nothing where the term has `-` or a space, and refuses a letter right after the term unless it ends in `*`. The same file names the vendor folders (`altera`, `boards`, at any depth, case-insensitive) and the extensions read (`.vhd`, `.vhdl`, `.v`, `.sv`, `.vh`).

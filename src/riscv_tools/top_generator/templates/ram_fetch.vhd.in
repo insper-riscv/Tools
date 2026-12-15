@@ -1,4 +1,4 @@
-	-- A busca de instrução também alcança a RAM: o árbitro junta as duas portas do SoC sobre o chip de uma porta.
+	-- A busca de instrução também alcança a memória de dados: o árbitro junta as duas portas do SoC sobre o chip de uma porta.
 	ram_arbiter_inst : entity work.ram_port_arbiter
 		port map (
 			i_clk => clk_core, i_rst => soc_rst,

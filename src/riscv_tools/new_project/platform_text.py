@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.new_project.layout import (
     Bank,
-    flash_banks,
+    instr_banks,
     reserved_bases,
     size_text,
 )
@@ -104,14 +104,14 @@ class Choices:
     offers: dict[str, Offer]
 
     @property
-    def rom_bytes(self) -> int:
-        """Size of the FLASH."""
-        return self.spec.rom_bytes or self.board.rom_bytes
+    def instr_bytes(self) -> int:
+        """Size of the instruction memory."""
+        return self.spec.instr_bytes or self.board.instr_bytes
 
     @property
-    def ram_bytes(self) -> int:
-        """Size of the RAM."""
-        return self.spec.ram_bytes or self.board.ram_bytes
+    def data_bytes(self) -> int:
+        """Size of the data memory."""
+        return self.spec.data_bytes or self.board.data_bytes
 
     @property
     def console(self) -> str:
@@ -190,7 +190,7 @@ def _memory(choices: Choices) -> str:
     Returns
     -------
     str
-        The BOOT_MEMORY, the FLASH and the RAM.
+        The BOOT_MEMORY, the instruction memory and the data memory.
     """
     memory = choices.target.memory
     icache = choices.spec.icache_bits
@@ -199,31 +199,33 @@ def _memory(choices: Choices) -> str:
         f"memory:\n  boot:\n    base: 0x{memory.boot_base:08X}\n"
         f"    size: {size_text(memory.boot_bytes)}\n"
         f"  instructions:\n    - type: {choices.board.rom_kind}\n"
-        f"      base: 0x{memory.rom_base:08X}\n"
-        f"      size: {size_text(choices.rom_bytes)}\n"
+        f"      base: 0x{memory.instr_base:08X}\n"
+        f"      size: {size_text(choices.instr_bytes)}\n"
         "      on_bus: true\n"
         f"      latency: {{first: {memory.first_latency}, "
         f"next: {memory.next_latency}}}\n"
         f"      sector_bytes: {memory.sector_bytes}\n"
         f"{_cache(choices.target.icache_bits if icache is None else icache)}"
         f"  data:\n    - type: {choices.board.ram_kind}\n"
-        f"      base: 0x{memory.ram_base:08X}\n"
-        f"      size: {size_text(choices.ram_bytes)}\n"
+        f"      base: 0x{memory.data_base:08X}\n"
+        f"      size: {size_text(choices.data_bytes)}\n"
         "      on_bus: true\n"
         f"{_cache(choices.target.dcache_bits if dcache is None else dcache)}"
     )
 
 
 def banks_of(choices: Choices) -> tuple[Bank, ...]:
-    """Split the FLASH of a project into its two banks."""
+    """Split the instruction memory of a project into its two banks."""
     memory = choices.target.memory
-    return flash_banks(memory.rom_base, choices.rom_bytes, memory.sector_bytes)
+    return instr_banks(
+        memory.instr_base, choices.instr_bytes, memory.sector_bytes
+    )
 
 
 def _reserved(choices: Choices) -> str:
     """Write the words the host shares with the program and the boot."""
     memory = choices.target.memory
-    words = reserved_bases(memory.ram_base, choices.ram_bytes)
+    words = reserved_bases(memory.data_base, choices.data_bytes)
     banks = "".join(
         f"    - {{name: {bank.name}, base: 0x{bank.base:08X}, "
         f"size: {size_text(bank.size)}}}\n"
@@ -234,9 +236,9 @@ def _reserved(choices: Choices) -> str:
         f"  stdout:   {{base: 0x{words['stdout']:08X}, size: 1K+8}}\n"
         f"  tohost:   {{base: 0x{words['tohost']:08X}, size: 8}}\n"
         f"  fromhost: {{base: 0x{words['fromhost']:08X}, size: 8}}\n"
-        f"boot:\n  entry: 0x{memory.rom_base:08X}\n"
+        f"boot:\n  entry: 0x{memory.instr_base:08X}\n"
         f"  wait_restart: 0x{memory.wait_restart:08X}\n"
-        f"flash:\n  region: INSTR\n  banks:\n{banks}"
+        f"instr_banks:\n  region: INSTR\n  banks:\n{banks}"
         "strict_periph: true\n"
     )
 
@@ -331,7 +333,7 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
         ""
         if boardless
         else f"  bank_specs:\n{banks}"
-        f"  banks_h: {{path: {runtime}/flash_banks.h}}\n"
+        f"  banks_h: {{path: {runtime}/instr_banks.h}}\n"
     )
     return (
         "generate:\n"
@@ -362,10 +364,10 @@ def _simulated_memory(choices: Choices) -> str:
         `strict_periph`.
     """
     memory = choices.target.memory
-    words = reserved_bases(memory.ram_base, choices.ram_bytes)
+    words = reserved_bases(memory.data_base, choices.data_bytes)
     sides = (
-        ("instructions", memory.rom_base, choices.rom_bytes),
-        ("data", memory.ram_base, choices.ram_bytes),
+        ("instructions", memory.instr_base, choices.instr_bytes),
+        ("data", memory.data_base, choices.data_bytes),
     )
     segments = "".join(
         f"  {side}:\n    - type: {SIM_KIND}\n      base: 0x{base:08X}\n"
@@ -379,7 +381,7 @@ def _simulated_memory(choices: Choices) -> str:
         f"  stdout:   {{base: 0x{words['stdout']:08X}, size: 1K+8}}\n"
         f"  tohost:   {{base: 0x{words['tohost']:08X}, size: 8}}\n"
         f"  fromhost: {{base: 0x{words['fromhost']:08X}, size: 8}}\n"
-        f"boot:\n  entry: 0x{memory.rom_base:08X}\n"
+        f"boot:\n  entry: 0x{memory.instr_base:08X}\n"
         f"  wait_restart: 0x{memory.wait_restart:08X}\n"
         "strict_periph: true\n"
     )

@@ -36,7 +36,7 @@ def switch_of(extension: Extension) -> str:
     Returns
     -------
     str
-        A chave do Tools em maiúsculas, como `HAS_ZICOND`.
+        A chave do Tools em maiúsculas, como `ISA_ZICOND`.
     """
     return extension.switch.upper()
 

@@ -17,9 +17,10 @@ from riscv_tools.app_api.bank_choice import (
 )
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
 from riscv_tools.memory_map import evaluate
+from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.new_project.layout import (
     Bank,
-    flash_banks,
+    instr_banks,
     reserved_bases,
     size_text,
 )
@@ -28,7 +29,6 @@ from riscv_tools.new_project.target_data import Target
 
 _CSR = ("zicsr", "zicntr", "zihpm")
 _CHIPS = ("flash", SDRAM, "sram")
-_SECTOR = 4096
 
 
 @dataclass
@@ -99,10 +99,10 @@ def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
 def _range(document: dict[str, Any], side: str) -> tuple[int, int] | None:
     """Give base and size of a side, None when it has neither.
 
-    The data memories are one RAM, from the lowest base to the highest
-    end, with the words of the host at the end of the highest memory;
-    the instructions are the first memory, which holds the entry and the
-    banks.
+    The data memories are one data memory, from the lowest base to the
+    highest end, with the words of the host at the end of the highest
+    memory; the instructions are the first memory, which holds the entry
+    and the banks.
     """
     segment = _segment(document, side)
     if side == "data":
@@ -144,7 +144,7 @@ def _moved(change: Derivation, side: str) -> tuple[int, int] | None:
 
 
 def _reserved(change: Derivation) -> None:
-    """Move the words of the host with the end of the RAM."""
+    """Move the words of the host with the end of the data memory."""
     new = _moved(change, "data")
     words: dict[str, Any] = change.after.get("reserved") or {}
     if new is None or change.wrote("reserved"):
@@ -155,39 +155,49 @@ def _reserved(change: Derivation) -> None:
 
 
 def _flash(change: Derivation) -> None:
-    """Move the entry and the banks with the FLASH."""
-    new = _moved(change, "instructions")
+    """Move the entry and the banks with the instruction memory."""
+    moved = _moved(change, "instructions")
+    document = change.after
+    segment = _segment(document, "instructions")
+    step = bank_step(segment)
+    # Uma troca de tipo pede setores maiores sem mudar base nem tamanho.
+    listed: Any = cast(
+        "dict[str, Any]", document.get("instr_banks") or {}
+    ).get("banks")
+    stale = isinstance(listed, list) and any(
+        int(evaluate(bank[key])) % step
+        for bank in cast("list[dict[str, Any]]", listed)
+        for key in ("base", "size")
+    )
+    new = moved or (_range(document, "instructions") if stale else None)
     if new is None:
         return
     base, size = new
-    document = change.after
-    if "boot" in document and not change.wrote("boot"):
+    if moved and "boot" in document and not change.wrote("boot"):
         change.put(f"0x{base:08X}", "boot", "entry")
-    if not has_banks(document) or change.wrote("flash"):
+    if not has_banks(document) or change.wrote("instr_banks"):
         return
-    segment = _segment(document, "instructions")
-    sector = int(segment.get("sector_bytes", _SECTOR))
-    _banks(change, flash_banks(base, size, sector))
+    _banks(change, instr_banks(base, size, step))
 
 
 def _banks(change: Derivation, banks: tuple[Bank, ...]) -> None:
     """Move the listed banks in place, keeping their layout."""
-    listed: Any = change.document["flash"]["banks"]
+    listed: Any = change.document["instr_banks"]["banks"]
     wanted = {bank.name: bank for bank in banks}
     for entry in listed:
         bank = wanted.get(str(entry.get("name")))
         if bank is not None:
             entry["base"] = to_yaml(f"0x{bank.base:08X}")
             entry["size"] = to_yaml(size_text(bank.size))
-    change.derived.append(["flash", "banks"])
+    change.derived.append(["instr_banks", "banks"])
 
 
 def _empty_flash(change: Derivation) -> None:
     """Drop a `flash` section that only names a region."""
-    section: dict[str, Any] = change.after.get("flash") or {}
+    section: dict[str, Any] = change.after.get("instr_banks") or {}
     only_region = set(section) <= {"region", "banks"}
-    if only_region and not change.wrote("flash", "region"):
-        change.drop("flash")
+    if only_region and not change.wrote("instr_banks", "region"):
+        change.drop("instr_banks")
 
 
 def _bank_files(change: Derivation, banks: bool) -> None:
@@ -211,10 +221,10 @@ def _bank_files(change: Derivation, banks: bool) -> None:
 
 
 def _bank_switch(change: Derivation) -> None:
-    """Follow the banks of the FLASH when they turn on or off.
+    """Follow the instruction banks when they turn on or off.
 
     Without banks the boot jumps to `boot.entry`, which is the base of
-    the FLASH; with them the same address is kept.
+    the instruction memory; with them the same address is kept.
     """
     banks = has_banks(change.after)
     if banks == has_banks(change.before):

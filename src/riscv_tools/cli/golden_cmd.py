@@ -45,8 +45,8 @@ def cmd_generate_header(args: argparse.Namespace) -> None:
 def cmd_generate_golden(args: argparse.Namespace) -> None:
     """Implement `riscv-tools generate-golden`.
 
-    Runs an ELF under Spike and writes a golden JSON snapshot of a RAM
-    byte range (see golden_generator.generate_golden).
+    Runs an ELF under Spike and writes a golden JSON snapshot of a data
+    memory byte range (see golden_generator.generate_golden).
 
     Parameters
     ----------
@@ -55,8 +55,8 @@ def cmd_generate_golden(args: argparse.Namespace) -> None:
         both start and end (parsed with base 0), and the optional
         word_bytes (4 or 8; one entry per word instead of per byte).
         Addresses are absolute
-        ELF addresses; memory.ram_base is subtracted so the golden keys
-        are RAM-relative.
+        ELF addresses; memory.data_base is subtracted so the golden keys
+        are data memory-relative.
 
     Returns
     -------
@@ -103,7 +103,7 @@ def cmd_generate_golden(args: argparse.Namespace) -> None:
         spike_target(cfg, args.march),
         elf_path,
         (addr_start, addr_end),
-        ram_base=cfg["memory"]["ram_base"],
+        data_base=cfg["memory"]["data_base"],
         timeout_s=cfg["emulator"]["timeout_s"],
     )
 

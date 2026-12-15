@@ -64,18 +64,19 @@ class _Sizes(_Named):
 
     Parameters
     ----------
-    rom_bytes : int or None
-        Size of the ROM (the FLASH region), in bytes.
-    ram_bytes : int or None
-        Size of the RAM region, in bytes.
+    instr_bytes : int or None
+        Size of the instruction memory (the instruction memory region),
+        in bytes.
+    data_bytes : int or None
+        Size of the data memory region, in bytes.
     icache_bits : int or None
         Size of the instruction cache in bits; 0 turns it off.
     dcache_bits : int or None
         Size of the data cache in bits; 0 turns it off.
     """
 
-    rom_bytes: int | None = None
-    ram_bytes: int | None = None
+    instr_bytes: int | None = None
+    data_bytes: int | None = None
     icache_bits: int | None = None
     dcache_bits: int | None = None
 
@@ -204,16 +205,16 @@ _BOARDLESS = {SIMULATION: _check_simulation, ASIC: _check_asic}
 
 def _check_sizes(spec: ProjectSpec) -> None:
     """Refuse memory sizes the target cannot split into sectors."""
-    # Só a FPGA divide a ROM em duas bancas.
+    # Só a FPGA divide a memória de instruções em duas bancas.
     banks = BANK_COUNT if spec.target != ASIC else 1
     unit = SECTOR_BYTES * banks
-    if spec.rom_bytes is not None and spec.rom_bytes % unit:
+    if spec.instr_bytes is not None and spec.instr_bytes % unit:
         raise ValueError(
             f"the instruction memory "
             "holds two banks of whole {SECTOR_BYTES}-byte "
             f"sectors, so its size must be a multiple of {unit} bytes"
         )
-    if spec.ram_bytes is not None and spec.ram_bytes % SECTOR_BYTES:
+    if spec.data_bytes is not None and spec.data_bytes % SECTOR_BYTES:
         raise ValueError(
             f"the data memory size must be a multiple of {SECTOR_BYTES} bytes"
         )

@@ -44,7 +44,7 @@ def _platform(
         "tohost": {"base": 0x4000FFE8, "size": 8},
         "fromhost": {"base": 0x4000FFF0, "size": 8},
     }
-    for key in ("flash", "interrupts", "profiles"):
+    for key in ("instr_banks", "interrupts", "profiles"):
         platform.pop(key, None)
     peripherals: dict[str, Any] = platform.setdefault("peripherals", {})
     peripherals.pop("FLASH_CTRL", None)
@@ -71,7 +71,7 @@ def test_the_next_memory_starts_at_the_end_of_the_window(
     tmp_path: Path,
 ) -> None:
     """A janela é a potência de dois que cobre o boot e a primeira."""
-    names = {"rom": "FLASH", "ram": "RAM"}
+    names = {"instr": "INSTR", "data": "DATA"}
     instructions = [_inside("32K"), _bus(cache=CACHE)]
     path = _write(tmp_path, _platform(instructions, config=names))
     platform = load_platform(path)
@@ -84,7 +84,7 @@ def test_the_next_memory_starts_at_the_end_of_the_window(
     check_equal((flash["base"], flash["size"]), (0x1000, 124 * KIB))
     check_equal([str(p) for p in validate_platform(platform)], [])
     memory = config_from_platform(path)["memory"]
-    check_equal(memory["rom_first_end"], 64 * KIB)
+    check_equal(memory["instr_first_end"], 64 * KIB)
 
 
 @pytest.mark.parametrize(
@@ -129,9 +129,9 @@ def test_the_config_pkg_has_the_hardware_view(tmp_path: Path) -> None:
     check_in("constant DIRECT_MEMORY_END_KIB : natural := 64;", vhdl)
     check_in("constant BOOT_MEMORY_BITS : natural := 16;", config)
     check_in(
-        'FLASH_BASE : map_addr_st := resize(unsigned\'(x"00010000")', config
+        'INSTR_BASE : map_addr_st := resize(unsigned\'(x"00010000")', config
     )
-    check_in("constant FLASH_ON_BUS : boolean := true;", config)
+    check_in("constant INSTR_ON_BUS : boolean := true;", config)
 
 
 def test_a_map_without_the_window_has_no_new_constant(
@@ -160,8 +160,8 @@ def test_the_top_joins_the_boot_and_the_memory_inside(
     top = _top(tmp_path, [_inside(), _bus(cache=CACHE)])
     expected = (
         "boot_memory_size_bytes => DIRECT_MEMORY_SIZE_BYTES",
-        "o_rom_addr2 => rom_addr2",
-        "i_rom_data2 => rom_data2",
+        "o_imem_addr2 => rom_addr2",
+        "i_imem_data2 => rom_data2",
         "o_q => boot_q",
         "boot_data <= direct_data when direct_sel = '1' else boot_q;",
         "direct_store_inst : entity work.flash",
@@ -172,7 +172,7 @@ def test_the_top_joins_the_boot_and_the_memory_inside(
         "flash_halt <= em0_halt;",
     )
     check_equal([text for text in expected if text not in top], [])
-    check_not_in("i_rom_data => ", top)
+    check_not_in("i_imem_data => ", top)
     check_equal(top.count("entity work.flash_jtag_shell"), 1)
 
 

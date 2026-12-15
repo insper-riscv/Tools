@@ -154,7 +154,7 @@ def test_v3_device_the_board_lacks(tmp_path: Path) -> None:
     board = fresh_board()
     del board["memories"]["nor"]
     platform = fresh_platform()
-    platform["memory"]["rom"] = {
+    platform["memory"]["instr"] = {
         "external": True,
         "backend": "dispositivo",
         "device": "nor",
@@ -255,17 +255,18 @@ def test_v8_core_above_the_measured_fmax(tmp_path: Path) -> None:
 def test_v9_flash_bank_not_aligned_to_the_sector(tmp_path: Path) -> None:
     """The bank offset counts from the FLASH and aligns to the chip."""
     platform = fresh_platform()
-    platform["memory"]["rom"] = {
+    platform["memory"]["instr"] = {
         "external": True,
         "backend": "dispositivo",
         "device": "nor",
     }
-    platform["flash"]["banks"][1]["base"] = "0x80000"
-    platform["flash"]["banks"][0]["base"] = "0x1000"
+    platform["instr_banks"]["banks"][1]["base"] = "0x80000"
+    platform["instr_banks"]["banks"][0]["base"] = "0x1000"
     check_equal(
         _texts(_run(tmp_path, platform)),
         [
-            "E flash bank B base 0x7F000 is not a multiple of the NOR sector"
+            "E instruction bank B base 0x7F000 is not a multiple of the NOR "
+            "sector"
             " 0x10000 of chip NOR-A"
         ],
     )
@@ -274,11 +275,12 @@ def test_v9_flash_bank_not_aligned_to_the_sector(tmp_path: Path) -> None:
 def test_v9_emulated_sector(tmp_path: Path) -> None:
     """An emulated FLASH aligns to its own `sector_bytes`."""
     platform = fresh_platform()
-    platform["flash"]["banks"][1]["base"] = "0x11800"
+    platform["instr_banks"]["banks"][1]["base"] = "0x11800"
     check_equal(
         _texts(_run(tmp_path, platform)),
         [
-            "E flash bank B base 0x10800 is not a multiple of the emulated"
+            "E instruction bank B base 0x10800 is not a multiple of the "
+            "emulated"
             " sector 0x1000 (memory.instructions.sector_bytes)"
         ],
     )
@@ -290,7 +292,7 @@ def test_v10_region_above_the_device(tmp_path: Path) -> None:
     platform["regions"][2]["size"] = "128M"
     check_equal(
         _texts(_run(tmp_path, platform)),
-        ["E region RAM 128M exceeds SDRAM capacity 64M of board 'bd'"],
+        ["E region DATA 128M exceeds SDRAM capacity 64M of board 'bd'"],
     )
 
 
@@ -393,12 +395,12 @@ def test_v19_bus_width_the_backend_cannot_slice(
     board = fresh_board()
     board["memories"]["nor"]["bus_width"] = width
     platform = fresh_platform()
-    platform["memory"]["rom"] = {
+    platform["memory"]["instr"] = {
         "external": True,
         "backend": "dispositivo",
         "device": "nor",
     }
-    platform["flash"]["banks"] = []
+    platform["instr_banks"]["banks"] = []
     check_equal(_texts(_run(tmp_path, platform, board)), [message])
 
 

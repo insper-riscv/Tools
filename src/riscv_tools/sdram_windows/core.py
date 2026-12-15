@@ -11,8 +11,9 @@ da seção `memory.sdram_windows` da configuração do projeto
 ```yaml
 memory:
   sdram_windows:
-    FLASH: {base: 0x1000, size: 0x1FFF000, offset: 0x1000}
-    RAM:   {base: 0x40000000, size: 0x2000000, offset: 0x2000000}
+    instruction memory: {base: 0x1000, size: 0x1FFF000, offset: 0x1000}
+    data memory:   {base: 0x40000000, size: 0x2000000, offset:
+    0x2000000}
 ```
 
 Sem `offset` a região mantém o endereço do SoC: o byte do chip é o
@@ -24,12 +25,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import memory_names
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.memory_map import chip_split
 from riscv_tools.memory_map.core import platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.layout import DATA, INSTR
 from riscv_tools.memory_map.parts import (
     data_parts,
     data_sdram_part,
@@ -37,7 +37,7 @@ from riscv_tools.memory_map.parts import (
 )
 
 WORD_BYTES = 4
-_REGIONS = (("rom", FLASH), ("ram", RAM))
+_REGIONS = (("instr", INSTR), ("data", DATA))
 
 
 class WindowError(ValueError):
@@ -146,19 +146,19 @@ def _data_window(
     found: dict[str, Window],
     declared: dict[str, chip_split.ChipWindow],
 ) -> dict[str, Window]:
-    """Troca a janela da RAM pela do segmento entre várias de dados.
+    """Troca a janela dos dados pela do segmento entre vários.
 
     Sem `offset`, o chip vê o endereço menos o início do segmento.
     """
     if not data_parts(platform):
         return found
-    rest = {key: value for key, value in found.items() if key != RAM}
+    rest = {key: value for key, value in found.items() if key != DATA}
     part = data_sdram_part(platform)
     if part is None:
         return rest
-    window = declared.get(RAM)
+    window = declared.get(DATA)
     offset = window.offset if window else 0
-    return rest | {RAM: Window(RAM, part.base, part.size, offset)}
+    return rest | {DATA: Window(DATA, part.base, part.size, offset)}
 
 
 def windows_from_platform(platform: dict[str, Any]) -> dict[str, Window]:
@@ -196,13 +196,14 @@ def windows_from_platform(platform: dict[str, Any]) -> dict[str, Window]:
     part = sdram_part(platform)
     if part is None:
         return found
-    # Entre várias memórias de instrução, a janela da FLASH é a do
-    # segmento da SDRAM; sem `offset`, o chip vê o endereço do SoC.
-    window = declared.get(FLASH)
+    # Entre várias memórias de instrução, a janela da memória de
+    # instruções é a do segmento da SDRAM; sem `offset`, o chip vê o
+    # endereço do SoC.
+    window = declared.get(INSTR)
     offset = window.offset if window else part.base
     return {
-        FLASH: Window(FLASH, part.base, part.size, offset),
-        **{key: value for key, value in found.items() if key != FLASH},
+        INSTR: Window(INSTR, part.base, part.size, offset),
+        **{key: value for key, value in found.items() if key != INSTR},
     }
 
 
@@ -229,7 +230,8 @@ def windows_from_config(cfg: dict[str, Any]) -> dict[str, Window]:
     ----------
     cfg : dict of {str: Any}
         A configuração mesclada: `memory.sdram_windows` ou, sem ela, a
-        RAM de `memory.ram_base` e `memory.ram_words` no byte 0 do chip.
+        memória de dados de `memory.data_base` e `memory.data_words` no
+        byte 0 do chip.
 
     Returns
     -------
@@ -248,11 +250,11 @@ def windows_from_config(cfg: dict[str, Any]) -> dict[str, Window]:
             )
             for name, entry in table.items()
         }
-    if memory.get("ram_base") is None:
+    if memory.get("data_base") is None:
         return {}
-    words = memory.get("ram_words")
+    words = memory.get("data_words")
     size = 0 if words is None else int(words) * WORD_BYTES
-    return {RAM: Window(RAM, int(memory["ram_base"]), size, 0)}
+    return {DATA: Window(DATA, int(memory["data_base"]), size, 0)}
 
 
 def window_named(windows: dict[str, Window], name: str) -> Window:
@@ -279,7 +281,6 @@ def window_named(windows: dict[str, Window], name: str) -> Window:
     if window is None:
         known = ", ".join(sorted(windows)) or "none"
         raise WindowError(
-            f"region {memory_names.shown(name)} is not in the sdram "
-            f"(regions there: {known})"
+            f"region {name} is not in the sdram (regions there: {known})"
         )
     return window

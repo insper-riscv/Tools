@@ -40,9 +40,9 @@ NO_EXTRAS: list[str] = []
 
 def _multiplication(generics: Any) -> str:
     """Name the multiplication a profile has: `m`, `zmmul` or `none`."""
-    if generics.get("has_m"):
+    if generics.get("isa_m"):
         return "m"
-    return "zmmul" if generics.get("has_zmmul") else "none"
+    return "zmmul" if generics.get("isa_zmmul") else "none"
 
 
 def _cases() -> list[tuple[str, dict[str, Any], str]]:
@@ -56,7 +56,7 @@ def _cases() -> list[tuple[str, dict[str, Any], str]]:
     """
     cases: list[tuple[str, dict[str, Any], str]] = []
     for profile in PROFILES:
-        base = "e" if profile.generics.get("has_e") else "i"
+        base = "e" if profile.generics.get("rve") else "i"
         want = ORACLE[base, _multiplication(profile.generics)]
         for extras in (NO_EXTRAS, HINTS):
             core = legacy_to_core(profile.name, extras)

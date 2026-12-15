@@ -66,7 +66,13 @@ O pedido tem `schema_version`, `changes`, e opcionalmente `revision`, `derive` e
 | `delete` | Apaga o que está no caminho |
 | `rename` | Troca a chave por `to` sem mudar a posição |
 
-Um bloco de periférico com `base` igual a `auto` recebe uma janela livre e alinhada.
+O valor `auto` numa `base` pede que o Tools escolha o endereço. Vale num bloco inteiro e também só no campo `base`, e o arquivo guarda o endereço escolhido.
+
+| Onde está o `auto` | Endereço gravado |
+| :--- | :--- |
+| Memória de `memory.instructions` ou de `memory.data` | O que a memória teria sem `base` |
+| `CLINT` e `PLIC` | `0xE0000000` e `0xF0000000`, se estiverem livres |
+| Demais periféricos | A primeira janela livre e alinhada do tamanho do bloco, a partir de `0x80000000` |
 
 Com `derive`, o que decorre das mudanças é atualizado, salvo o que o próprio pedido escreveu.
 
@@ -85,24 +91,36 @@ O resultado é conferido antes de gravar. Com erro nada é gravado, e os achados
 
 ### 3.1. Bancas A e B da memória de instruções
 
-Uma plataforma tem bancas enquanto `flash.banks` as lista, e o `new-project` de uma placa as cria. Essa seção é a única mudança que o pedido precisa fazer.
+Uma plataforma tem bancas enquanto `instr_banks.banks` as lista, e o `new-project` de uma placa as cria. Essa seção é a única mudança que o pedido precisa fazer.
 
 | Pedido | Operação |
 | :--- | :--- |
-| Desligar | `{"op": "delete", "path": ["flash", "banks"]}`, ou o mesmo em `["flash"]` |
-| Ligar | `{"op": "set", "path": ["flash", "banks"], "value": "auto"}` |
+| Desligar | `{"op": "delete", "path": ["instr_banks", "banks"]}`, ou o mesmo em `["instr_banks"]` |
+| Ligar | `{"op": "set", "path": ["instr_banks", "banks"], "value": "auto"}` |
 
-O valor `auto` vira as bancas A e B, lado a lado e em setores inteiros, da memória de instruções como ela fica depois de todas as mudanças. Ele vale mesmo sem `derive`, e uma plataforma sem placa o recusa. Com `derive`, a troca atualiza o resto.
+O valor `auto` vira as bancas A e B, lado a lado e em múltiplos do setor (seção 3.2), da memória de instruções como ela fica depois de todas as mudanças. Ele vale mesmo sem `derive`, e uma plataforma sem placa o recusa. Com `derive`, a troca atualiza o resto.
 
 | Item | Sem bancas | Com bancas |
 | :--- | :--- | :--- |
-| `flash` | Sai, se só nomeia a região | `region` e `banks` |
+| `instr_banks` | Sai, se só nomeia a região | `region` e `banks` |
 | `boot.entry` | Base da memória de instruções, para onde o boot salta | Base da memória de instruções |
 | `generate.bank_specs` e `generate.banks_h` | Saem | Um specs por banca e o cabeçalho, ao lado do `generate.specs` |
 | `config.yaml` | Sem `flash_image`, com o specs que usa a memória de instruções inteira | `flash_image` na banca A, com o specs dela |
 | `runtime/boot_memory.S` | Não inclui o cabeçalho das bancas | Inclui o cabeçalho das bancas |
 
 Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os inclui nem os confere, e a geração seguinte com bancas os reescreve.
+
+### 3.2. Setor das bancas
+
+A base e o tamanho de cada banca são múltiplos do setor da primeira memória de instruções. Só uma memória que se apaga antes de gravar precisa de setores de 4 KiB.
+
+| Primeira memória de instruções | Setor |
+| :--- | :--- |
+| Com `sector_bytes` escrito | O valor escrito |
+| `flash`, ou plataforma sem `type` | 4 KiB |
+| `onchip`, `sdram`, `sram` ou `emulated` | 1 KiB |
+
+Trocar o tipo por um de setor maior recalcula as bancas, mesmo sem mudar a base ou o tamanho.
 
 ## 4. Testes
 
@@ -118,6 +136,7 @@ Os arquivos de bancas já gerados ficam no disco quando as bancas saem. Nada os 
 | Campo | Conteúdo |
 | :--- | :--- |
 | `features` | O que há além do contrato inicial; `project.migrate` é o comando `project migrate` ([migrate.md](migrate.md)) |
+| `limits.bank_step_bytes` | O setor das bancas numa memória que não se apaga (seção 3.2) |
 | `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` ([memory_map.md](memory_map.md), seção 9.6.1) |
 | `limits.emulated_storage` | `["block"]`, ou `["block", "lut"]` quando o Memory da base traz a memória em lógica |
 | `limits.onchip_storage` | O mesmo para a memória `onchip`, de instruções ou de dados, dentro do núcleo |

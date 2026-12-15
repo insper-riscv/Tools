@@ -1,10 +1,11 @@
 """The `memory` section of a platform: memories and caches.
 
-The platform picks four independent choices: whether the ROM (the
-FLASH) and the RAM are outside the chip, and whether an instruction
-cache (`icache`, the $I) and a data cache (`dcache`, the $D) exist.
-Nine of the sixteen combinations are valid: the instruction cache needs
-the ROM on the bus and the data cache needs the RAM on the bus.
+The platform picks four independent choices: whether the instruction
+memory (the instruction memory) and the data memory are outside the
+chip, and whether an instruction cache (`icache`, the $I) and a data
+cache (`dcache`, the $D) exist. Nine of the sixteen combinations are
+valid: the instruction cache needs the instruction memory on the bus and
+the data cache needs the data memory on the bus.
 
 ```yaml
 memory:
@@ -36,7 +37,6 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, cast
 
-from riscv_tools import memory_names
 from riscv_tools.memory_map.core import (
     Mismatch,
     address_bits,
@@ -45,20 +45,20 @@ from riscv_tools.memory_map.core import (
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.layout import DATA, INSTR
 
 MIN_CACHE_BITS = 256
 DEFAULT_CACHE_BITS = 4096
 MIN_WINDOW_BITS = 26
 MAX_WINDOW_BITS = 29
-# The ROM devices the core cannot erase or program.
+# The instruction memory devices the core cannot erase or program.
 WINDOWLESS_ROM_DEVICES = ("sdram", "sram")
 PAGE = 4096
 MAX_WRITE_BUFFER = 16
 
 _FIELDS = {
-    "rom": ("external", "backend", "device", "latency", "sector_bytes"),
-    "ram": ("external", "backend", "device", "latency", "fetch"),
+    "instr": ("external", "backend", "device", "latency", "sector_bytes"),
+    "data": ("external", "backend", "device", "latency", "fetch"),
     "icache": ("enabled", "size_bits"),
     "dcache": (
         "enabled",
@@ -70,8 +70,8 @@ _FIELDS = {
 }
 # Where each choice is written in the `memory` block of a platform.
 _WRITTEN = {
-    "rom": "instructions",
-    "ram": "data",
+    "instr": "instructions",
+    "data": "data",
     "icache": "instructions.cache",
     "dcache": "data.cache",
 }
@@ -92,13 +92,13 @@ class Memory:
 
     Parameters
     ----------
-    rom_external : bool
-        The ROM sits outside the chip.
-    ram_external : bool
-        The RAM sits outside the chip.
-    has_icache : bool
+    instr_external : bool
+        The instruction memory sits outside the chip.
+    data_external : bool
+        The data memory sits outside the chip.
+    mem_l1i : bool
         The instruction cache exists.
-    has_dcache : bool
+    mem_l1d : bool
         The data cache exists.
     icache_size_bits : int
         The size of the instruction cache in bits (256 without one).
@@ -108,10 +108,10 @@ class Memory:
         The words of the write buffer of the data cache (0 for none).
     """
 
-    rom_external: bool
-    ram_external: bool
-    has_icache: bool
-    has_dcache: bool
+    instr_external: bool
+    data_external: bool
+    mem_l1i: bool
+    mem_l1d: bool
     icache_size_bits: int
     dcache_size_bits: int
     dcache_write_buffer: int = 0
@@ -141,17 +141,14 @@ def _entry(key: str, value: str) -> dict[str, Any]:
         raise ValueError(
             f"--memory: unknown key {key!r} (use instr, data, icache, dcache)"
         )
-    if key in ("rom", "ram") and value in _LOCATIONS:
+    if key in ("instr", "data") and value in _LOCATIONS:
         return {"external": _LOCATIONS[value]}
     if key in ("icache", "dcache") and value in _SWITCHES:
         return {"enabled": _SWITCHES[value]}
     if key in ("icache", "dcache") and value.isdecimal():
         return {"enabled": True, "size_bits": int(value)}
-    want = "int or ext" if key in ("rom", "ram") else "on, off or a size"
-    raise ValueError(
-        f"--memory: {memory_names.shown(key)}={value!r} is not valid "
-        f"(use {want})"
-    )
+    want = "int or ext" if key in ("instr", "data") else "on, off or a size"
+    raise ValueError(f"--memory: {key}={value!r} is not valid (use {want})")
 
 
 def parse_override(text: str) -> dict[str, dict[str, Any]]:
@@ -160,7 +157,7 @@ def parse_override(text: str) -> dict[str, dict[str, Any]]:
     Parameters
     ----------
     text : str
-        A comma list such as `rom=ext,ram=int,icache=on,dcache=off`.
+        A comma list such as `instr=ext,data=int,icache=on,dcache=off`.
 
     Returns
     -------
@@ -178,7 +175,6 @@ def parse_override(text: str) -> dict[str, dict[str, Any]]:
         key, sign, value = pair.strip().partition("=")
         if not sign:
             raise ValueError(f"--memory: {pair!r} is not key=value")
-        key = memory_names.side(key)
         if key in out:
             raise ValueError(f"--memory: {key!r} is given twice")
         out[key] = _entry(key, value.strip().lower())
@@ -290,10 +286,7 @@ def _flag(
         found.append(
             _problem(f"{written}.on_bus is required (true or false)")
             if field == "external"
-            else _problem(
-                f"{written} is not declared "
-                f"(--memory {memory_names.shown(key)}=...)"
-            )
+            else _problem(f"{written} is not declared (--memory {key}=...)")
         )
         return False
     return value
@@ -437,10 +430,10 @@ def read(platform: dict[str, Any]) -> tuple[Memory | None, list[Mismatch]]:
     has_i = _flag(section, "icache", "enabled", found)
     has_d = _flag(section, "dcache", "enabled", found)
     memory = Memory(
-        rom_external=_flag(section, "rom", "external", found),
-        ram_external=_flag(section, "ram", "external", found),
-        has_icache=has_i,
-        has_dcache=has_d,
+        instr_external=_flag(section, "instr", "external", found),
+        data_external=_flag(section, "data", "external", found),
+        mem_l1i=has_i,
+        mem_l1d=has_d,
         icache_size_bits=_bits(section, "icache", has_i, found),
         dcache_size_bits=_bits(section, "dcache", has_d, found),
         dcache_write_buffer=_buffer(section, found),
@@ -475,7 +468,7 @@ def resolve(platform: dict[str, Any]) -> Memory | None:
 def region_span(
     platform: dict[str, Any], key: str
 ) -> tuple[str, int, int] | None:
-    """Find the region the platform names as its ROM or its RAM.
+    """Find the region the platform names as one of its memories.
 
     The default regions, `FLASH` and `RAM`, are the envelopes of the
     segments of `memory.instructions` and `memory.data` (see
@@ -498,7 +491,7 @@ def region_span(
     vhdl = cast(
         dict[str, Any], platform_dict(platform, "generate").get("vhdl") or {}
     )
-    default = {"rom": FLASH, "ram": RAM}[key]
+    default = {"instr": INSTR, "data": DATA}[key]
     name = (
         platform_dict(platform, "config").get(key) or vhdl.get(key) or default
     )
@@ -540,9 +533,9 @@ def window_bits(
     Parameters
     ----------
     rom : tuple of (str, int, int) or None
-        The ROM region, when named.
+        The instruction memory region, when named.
     ram : tuple of (str, int, int) or None
-        The RAM region, when named.
+        The data memory region, when named.
 
     Returns
     -------
@@ -576,7 +569,7 @@ def cache_window_bits(platform: dict[str, Any]) -> int:
         narrower than the window has the whole space as its window.
     """
     found = window_bits(
-        region_span(platform, "rom"), region_span(platform, "ram")
+        region_span(platform, "instr"), region_span(platform, "data")
     )
     bits = MIN_WINDOW_BITS if found is None else found
     return min(bits, address_bits(platform))
@@ -588,13 +581,13 @@ def _window_problems(
     ram: tuple[str, int, int] | None,
 ) -> list[Mismatch]:
     """Check each region fits one aligned window of the cache tag."""
-    if not (memory.has_icache or memory.has_dcache):
+    if not (memory.mem_l1i or memory.mem_l1d):
         return []
     if window_bits(rom, ram) is not None:
         return []
     return [
         _problem(
-            f"region {memory_names.shown(name)} does not fit one aligned "
+            f"region {name} does not fit one aligned "
             f"{1 << (MAX_WINDOW_BITS - 20)} MiB window, "
             "which the tag of the caches needs"
         )
@@ -614,10 +607,10 @@ def _bus_problems(memory: Memory) -> list[Mismatch]:
     Returns
     -------
     list of Mismatch
-        V-C1 when the instruction cache has the FLASH inside the core
-        and V-C2 when the data cache has the RAM inside the core: each
-        cache belongs to a region and needs it on the bus
-        (`FLASH_ON_BUS`, `RAM_ON_BUS`).
+        V-C1 when the instruction cache has the instruction memory
+        inside the core and V-C2 when the data cache has the data memory
+        inside the core: each cache belongs to a region and needs it on
+        the bus (`INSTR_ON_BUS`, `DATA_ON_BUS`).
     """
     return [
         _problem(f"{code} {name} needs memory.{side}.on_bus: true")
@@ -626,13 +619,13 @@ def _bus_problems(memory: Memory) -> list[Mismatch]:
                 "V-C1",
                 "icache",
                 "instructions",
-                memory.has_icache and not memory.rom_external,
+                memory.mem_l1i and not memory.instr_external,
             ),
             (
                 "V-C2",
                 "dcache",
                 "data",
-                memory.has_dcache and not memory.ram_external,
+                memory.mem_l1d and not memory.data_external,
             ),
         )
         if wrong
@@ -647,16 +640,17 @@ def _cache_problems(
     """Check what the memories on the bus and the tags impose (V3).
 
     The window of the region router of the SoC follows the end of the
-    ROM, so the size of the ROM has no limit of its own.
+    memória de instruções, so the size of the instruction memory has no
+    limit of its own.
 
     Parameters
     ----------
     memory : Memory
         The choice.
     rom : tuple of (str, int, int) or None
-        The ROM region, when named.
+        The instruction memory region, when named.
     ram : tuple of (str, int, int) or None
-        The RAM region, when named.
+        The data memory region, when named.
 
     Returns
     -------
@@ -681,15 +675,15 @@ def _host_problems(
     platform : dict of {str: Any}
         The loaded platform.
     ram : tuple of (str, int, int) or None
-        The RAM region, when named.
+        The data memory region, when named.
 
     Returns
     -------
     list of Mismatch
-        A cache needs `reserved.fromhost`, in the last page of the RAM,
-        which the cache bypasses.
+        A cache needs `reserved.fromhost`, in the last page of the data
+        memory, which the cache bypasses.
     """
-    if not (memory.has_icache or memory.has_dcache):
+    if not (memory.mem_l1i or memory.mem_l1d):
         return []
     reserved = platform_dict(platform, "reserved")
     if "fromhost" not in reserved:
@@ -706,7 +700,7 @@ def _host_problems(
         return [
             _problem(
                 "reserved.fromhost is not in the last 4 KiB page of the "
-                f"data memory {memory_names.shown(ram[0])}, the page a cache "
+                f"data memory {ram[0]}, the page a cache "
                 "bypasses"
             )
         ]
@@ -724,7 +718,7 @@ def _legacy_problems(platform: dict[str, Any]) -> list[Mismatch]:
     Returns
     -------
     list of Mismatch
-        One per `rom_external` or `ram_external` found.
+        One per `instr_external` or `data_external` found.
     """
     vhdl = cast(
         dict[str, Any], platform_dict(platform, "generate").get("vhdl") or {}
@@ -733,13 +727,13 @@ def _legacy_problems(platform: dict[str, Any]) -> list[Mismatch]:
         _problem(
             f"generate.vhdl.{key} cannot sit beside memory, which derives it"
         )
-        for key in ("rom_external", "ram_external")
+        for key in ("instr_external", "data_external")
         if key in vhdl
     ]
 
 
 def _flash_ctrl_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Reject the FLASH controller over a FLASH only the JTAG writes.
+    """Reject the FLASH controller over instructions only JTAG writes.
 
     Parameters
     ----------
@@ -749,9 +743,9 @@ def _flash_ctrl_problems(platform: dict[str, Any]) -> list[Mismatch]:
     Returns
     -------
     list of Mismatch
-        One when `FLASH_CTRL` is a peripheral and the FLASH is the sdram
-        or the sram: the core cannot erase or program those, so the
-        peripheral would have no chip to command.
+        One when `FLASH_CTRL` is a peripheral and the instruction memory
+        is the sdram or the sram: the core cannot erase or program
+        those, so the peripheral would have no chip to command.
     """
     if _rom_device(platform) not in WINDOWLESS_ROM_DEVICES:
         return []
@@ -782,8 +776,8 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
     memory, found = read(platform)
     if memory is None or found:
         return found
-    rom = region_span(platform, "rom")
-    ram = region_span(platform, "ram")
+    rom = region_span(platform, "instr")
+    ram = region_span(platform, "data")
     return (
         _legacy_problems(platform)
         + _cache_problems(memory, rom, ram)
@@ -840,8 +834,8 @@ def addr_width_names(platform: dict[str, Any]) -> list[str]:
     return ["boot_memory"] + [
         name
         for name, external in (
-            ("rom", memory.rom_external),
-            ("ram", memory.ram_external),
+            ("instr", memory.instr_external),
+            ("data", memory.data_external),
         )
         if not external
     ]
@@ -858,7 +852,7 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
     Returns
     -------
     dict of {str: str or bool}
-        `ROM_EXTERNAL`, `RAM_EXTERNAL`, `HAS_ICACHE`, `HAS_DCACHE`,
+        `INSTR_EXTERNAL`, `DATA_EXTERNAL`, `MEM_L1I`, `MEM_L1D`,
         `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and
         `CACHE_WINDOW_BITS` when the map needs a window wider than the
         default of the caches (64 MiB); empty without a `memory`.
@@ -871,10 +865,10 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
         {"CACHE_WINDOW_BITS": str(window)} if window > MIN_WINDOW_BITS else {}
     )
     return wide | {
-        "ROM_EXTERNAL": memory.rom_external,
-        "RAM_EXTERNAL": memory.ram_external,
-        "HAS_ICACHE": memory.has_icache,
-        "HAS_DCACHE": memory.has_dcache,
+        "INSTR_EXTERNAL": memory.instr_external,
+        "DATA_EXTERNAL": memory.data_external,
+        "MEM_L1I": memory.mem_l1i,
+        "MEM_L1D": memory.mem_l1d,
         "ICACHE_SIZE_BITS": str(memory.icache_size_bits),
         "DCACHE_SIZE_BITS": str(memory.dcache_size_bits),
     }
@@ -883,25 +877,26 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
 def externals(
     spec: dict[str, Any], memory: Memory | None
 ) -> tuple[bool | None, bool | None]:
-    """Find whether the ROM and the RAM are external.
+    """Find whether the two memories are external.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        The `generate.vhdl` section, which may fix `rom_external` and
-        `ram_external` when the platform has no `memory`.
+        The `generate.vhdl` section, which may fix `instr_external` and
+        `data_external` when the platform has no `memory`.
     memory : Memory or None
         The memory choice, which takes over when there is one.
 
     Returns
     -------
     tuple of (bool or None, bool or None)
-        The ROM and the RAM; None where nothing fixes the choice.
+        The instruction memory and the data memory; None where nothing
+        fixes the choice.
     """
     if memory is not None:
-        return memory.rom_external, memory.ram_external
-    rom = spec.get("rom_external")
-    ram = spec.get("ram_external")
+        return memory.instr_external, memory.data_external
+    rom = spec.get("instr_external")
+    ram = spec.get("data_external")
     return (
         None if rom is None else bool(rom),
         None if ram is None else bool(ram),
@@ -921,18 +916,18 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
     Returns
     -------
     str
-        `HAS_ICACHE`, `HAS_DCACHE`, `ICACHE_SIZE_BITS`,
+        `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS`,
         `DCACHE_SIZE_BITS`, `I_CACHE_WINDOW_BITS` and
         `D_CACHE_WINDOW_BITS`, each with its comment.
     """
     rows = (
         (
             "Existe cache de instruções.",
-            "HAS_ICACHE",
+            "MEM_L1I",
             "boolean",
-            memory.has_icache,
+            memory.mem_l1i,
         ),
-        ("Existe cache de dados.", "HAS_DCACHE", "boolean", memory.has_dcache),
+        ("Existe cache de dados.", "MEM_L1D", "boolean", memory.mem_l1d),
         (
             "Tamanho da cache de instruções, em bits (256 se não existe).",
             "ICACHE_SIZE_BITS",
@@ -969,7 +964,7 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
 
 
 def _rom_device(platform: dict[str, Any]) -> str | None:
-    """Read the device the ROM is made of.
+    """Read the device the instruction memory is made of.
 
     Parameters
     ----------
@@ -983,7 +978,7 @@ def _rom_device(platform: dict[str, Any]) -> str | None:
         the platform does not name one.
     """
     section = platform_dict(platform, "memory")
-    rom = section.get("rom")
+    rom = section.get("instr")
     if not isinstance(rom, dict):
         return None
     device = cast("dict[str, Any]", rom).get("device")

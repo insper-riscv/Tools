@@ -53,14 +53,16 @@ def _fake_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeTcl:
 def test_target_from_config() -> None:
     """Target from config."""
     check_equal(
-        ram_target.target_from_config({"quartus": {"ram_mem_instance": 2}}), 2
+        ram_target.target_from_config({"quartus": {"data_mem_instance": 2}}), 2
     )
-    cfg = {"quartus": {"ram_backend": "ismce", "ram_mem_instance": 3}}
+    cfg = {"quartus": {"data_backend": "ismce", "data_mem_instance": 3}}
     check_equal(ram_target.target_from_config(cfg), 3)
-    cfg = {"quartus": {"ram_backend": "sdram_debug", "ram_mem_instance": None}}
+    cfg = {
+        "quartus": {"data_backend": "sdram_debug", "data_mem_instance": None}
+    }
     check_equal(ram_target.target_from_config(cfg), SdramDebugRam())
     with pytest.raises(ValueError):
-        ram_target.target_from_config({"quartus": {"ram_backend": "usb"}})
+        ram_target.target_from_config({"quartus": {"data_backend": "usb"}})
 
 
 def test_reads_and_writes_go_to_the_debug_port(fake: FakeTcl) -> None:

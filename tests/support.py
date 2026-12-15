@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import shutil
 import struct
 from collections.abc import Container, Sequence
@@ -29,8 +30,8 @@ ISA = {"base": "i", "default_ext": "", "canonical_order": "MAFDQLCBJTPVNH"}
 # the tests of the files that are generated from a map.
 MAP_REGIONS: list[dict[str, Any]] = [
     {"name": "BOOT_MEMORY", "base": "0x0", "size": "2K", "exec": True},
-    {"name": "FLASH", "base": "0x800", "size": "30K", "exec": True},
-    {"name": "RAM", "base": "0x8000", "size": "160K", "kind": "ram"},
+    {"name": "INSTR", "base": "0x800", "size": "30K", "exec": True},
+    {"name": "DATA", "base": "0x8000", "size": "160K", "kind": "ram"},
 ]
 MAP_RESERVED: dict[str, Any] = {
     "stdout": {"base": "0x2FBE0", "size": "1K+8"},
@@ -55,18 +56,18 @@ def profile_matrix(*bases: str) -> dict[str, Any]:
     """Build a profile specification with the given base names.
 
     The extensions are Zicsr, Zicntr (which implies Zicsr), Zifencei
-    and M, and a base whose name ends in `e` sets `has_e`.
+    and M, and a base whose name ends in `e` sets `rve`.
     """
     extensions: list[dict[str, Any]] = [
-        {"name": "Zicclsm", "generic": "has_zicclsm"},
-        {"name": "Zicsr", "generic": "has_zicsr"},
-        {"name": "Zicntr", "generic": "has_zicntr", "implies": ["has_zicsr"]},
-        {"name": "Zifencei", "generic": "has_zifencei"},
-        {"name": "M", "generic": "has_m", "base_letter": "m"},
+        {"name": "Zicclsm", "generic": "isa_zicclsm"},
+        {"name": "Zicsr", "generic": "isa_zicsr"},
+        {"name": "Zicntr", "generic": "isa_zicntr", "implies": ["isa_zicsr"]},
+        {"name": "Zifencei", "generic": "isa_zifencei"},
+        {"name": "M", "generic": "isa_m", "base_letter": "m"},
     ]
     return {
         "bases": [
-            {"name": name, "generics": {"has_e": name.endswith("e")}}
+            {"name": name, "generics": {"rve": name.endswith("e")}}
             for name in bases
         ],
         "extensions": extensions,
@@ -273,7 +274,7 @@ def write_zicsr_platform(
     """Write a Zicsr matrix and the platform with ``changes``."""
     spec = {
         "bases": [{"name": "rv32i", "generics": {"num_regs": 32}}],
-        "extensions": [{"name": "Zicsr", "generic": "has_zicsr"}],
+        "extensions": [{"name": "Zicsr", "generic": "isa_zicsr"}],
     }
     (base / "matrix.yaml").write_text(yaml.safe_dump(spec))
     merged = yaml.safe_load(yaml.safe_dump(platform)) | changes
@@ -387,6 +388,17 @@ def check_not_equal(actual: object, other: object, message: str = "") -> None:
         raise AssertionError(message or f"{actual!r} == {other!r}")
 
 
+def _unaligned(text: str) -> str:
+    """Drop the padding before the colon of the VHDL declarations."""
+    return re.sub(r"(constant \w+|^\w+) +:", r"\1 :", text, flags=re.M)
+
+
+def _check_text(item: str, container: str, message: str) -> None:
+    """Fail the test unless the text holds the item."""
+    if item not in container:
+        raise AssertionError(message or f"{item!r} not in {container!r}")
+
+
 def check_in(
     item: object, container: Container[Any], message: str = ""
 ) -> None:
@@ -406,6 +418,10 @@ def check_in(
     AssertionError
         If the item is missing.
     """
+    if isinstance(item, str) and isinstance(container, str):
+        # O alinhamento das declarações VHDL não é o que se confere.
+        _check_text(_unaligned(item), _unaligned(container), message)
+        return
     if item not in container:
         raise AssertionError(message or f"{item!r} not in {container!r}")
 

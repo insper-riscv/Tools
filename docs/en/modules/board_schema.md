@@ -10,7 +10,7 @@ The catalog is found from the project root. The folder of the boards, `boards/` 
 | :--- | :--- | :--- |
 | Board | `boards/<board>/board.yaml` | Device, JTAG chain, capacities, clocks, I/O roles, memories and console |
 | Pins | `boards/<board>/pins.yaml` | Pin, I/O standard, direction and certainty seal of each signal |
-| Family | `boards/families/<family>.yaml` | Logic unit, PLL, RAM block, measured Fmax by grade and calibration |
+| Family | `boards/families/<family>.yaml` | Logic unit, PLL, data memory block, measured Fmax by grade and calibration |
 | Chip | `Memory/chips/<chip>.yaml`, or `chips/<chip>.yaml` when the root is Memory itself | Organization, timings and clock ceiling |
 | Video modes | `boards/video-modes.yaml` | Timing and pixel clock of each mode, shared by every board |
 

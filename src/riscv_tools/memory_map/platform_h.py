@@ -11,11 +11,11 @@ generate:
 ```
 
 The numbers come from the platform, so no copy is typed by hand: the
-RAM and the host words (`RV32_RAM_BASE`, `RV32_RAM_END`,
+data memory and the host words (`RV_DATA_BASE`, `RV_DATA_END`,
 `RV32_STDOUT_BASE`, `RV32_TOHOST`), the base of each peripheral
 (`RV32_<NAME>_BASE`) and of each group of a block of the GPIO or of the
-display (`RV32_<NAME>_G<k>_BASE`), the banks of the FLASH and the ticks
-of the `mtime`.
+display (`RV32_<NAME>_G<k>_BASE`), the banks of the instruction memory
+and the ticks of the `mtime`.
 """
 
 import re
@@ -87,7 +87,7 @@ def _define(name: str, value: int, comment: str = "") -> str:
 
 
 def _loose_lines(platform: dict[str, Any]) -> list[str]:
-    """Write the data memories that the program RAM leaves out.
+    """Write the data memories that the program data memory leaves out.
 
     Parameters
     ----------
@@ -142,7 +142,7 @@ def _peripheral_lines(platform: dict[str, Any]) -> list[str]:
 
 
 def _bank_lines(table: dict[str, int]) -> list[str]:
-    """Write the banks of the FLASH.
+    """Write the banks of the instruction memory.
 
     Parameters
     ----------
@@ -185,7 +185,8 @@ def _chip_lines(platform: dict[str, Any], table: dict[str, int]) -> list[str]:
         For each region that writes `offset`, the byte of the chip, the
         width of the low bits and the constant of the high bits (the
         host builds its window table from them), and the window of the
-        FLASH in KiB; empty when no region writes `offset`.
+        memória de instruções in KiB; empty when no region writes
+        `offset`.
     """
     found = chip_split.windows(platform)
     if not found:
@@ -193,13 +194,13 @@ def _chip_lines(platform: dict[str, Any], table: dict[str, int]) -> list[str]:
     lines = [""]
     for name, window in found.items():
         lines += [
-            _define(f"RV32_{name}_CHIP_OFFSET", window.offset),
-            _define(f"RV32_{name}_CHIP_LOW_BITS", window.low_bits),
-            _define(f"RV32_{name}_CHIP_HIGH", window.fixed_high),
+            _define(f"RV_{name}_CHIP_OFFSET", window.offset),
+            _define(f"RV_{name}_CHIP_LOW_BITS", window.low_bits),
+            _define(f"RV_{name}_CHIP_HIGH", window.fixed_high),
         ]
-    if "FLASH" in found:
-        kib = -(-table["FLASH.size"] // 1024)
-        lines.append(_define("RV32_FLASH_WINDOW_KIB", kib))
+    if "INSTR" in found:
+        kib = -(-table["INSTR.size"] // 1024)
+        lines.append(_define("RV_INSTR_WINDOW_KIB", kib))
     return lines
 
 
@@ -223,8 +224,8 @@ def render_platform_h(
         The file.
     """
     lines = [
-        _define("RV32_RAM_BASE", table["RAM.base"], "primeiro byte da RAM"),
-        _define("RV32_RAM_END", table["RAM.end"], "um após o último byte"),
+        _define("RV_DATA_BASE", table["DATA.base"], "primeiro byte da RAM"),
+        _define("RV_DATA_END", table["DATA.end"], "um após o último byte"),
     ]
     for word, macro in (
         ("stdout.base", "RV32_STDOUT_BASE"),

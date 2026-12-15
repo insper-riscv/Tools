@@ -44,4 +44,4 @@ peripherals:
   PLIC: {base: 0xF0000000, size: 4M}
   USB: {kind: usb, base: 0x8000B000, int_active_high: false}
 generate:
-  vhdl: {path: example_usb_map_pkg.vhd, package: example_usb_map_pkg, rom: FLASH, ram: RAM}
+  vhdl: {path: example_usb_map_pkg.vhd, package: example_usb_map_pkg, instr: INSTR, data: DATA}

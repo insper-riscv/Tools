@@ -205,7 +205,8 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
     """List the regions that sit behind the external memories.
 
     The first region of a platform is the boot memory, which is always
-    inside the core; the others are the ROM or the RAM by their `kind`.
+    inside the core; the others are the instruction memory or the data
+    memory by their `kind`.
 
     Parameters
     ----------
@@ -225,10 +226,10 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
             str(item["name"]),
             evaluate(item["base"]),
             evaluate(item["size"]),
-            "ram" if item.get("kind") == "ram" else "rom",
+            "data" if item.get("kind") == "ram" else "instr",
         )
         for item in platform_list(platform, "regions")[1:]
     ]
-    return _split(found, "rom", "FLASH", parts(platform)) + _split(
-        found, "ram", "RAM", data_parts(platform)
+    return _split(found, "instr", "INSTR", parts(platform)) + _split(
+        found, "data", "DATA", data_parts(platform)
     )

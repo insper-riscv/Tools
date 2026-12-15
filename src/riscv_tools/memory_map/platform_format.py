@@ -8,9 +8,9 @@ the regions, the four memory choices and the list of peripherals (see
 """
 
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-from riscv_tools import memory_names, names
+from riscv_tools import check_names
 from riscv_tools.memory_map.core_profile import normalize as normalize_core
 from riscv_tools.memory_map.groups import resolve as resolve_groups
 from riscv_tools.memory_map.layout import normalize_layout
@@ -33,20 +33,9 @@ def normalize(
     Raises
     ------
     ValueError
-        If a block is not valid, an old key is still there or the two
-        names of a field of a peripheral have different values.
+        If a block is not valid or the file writes a refused name.
     """
-    memory_names.current_platform(data)
+    check_names.refuse(platform_file)
     normalize_core(data, platform_file, replaced=replaced)
-    _current_peripheral_fields(data)
     normalize_layout(data)
     resolve_groups(data, platform_file)
-
-
-def _current_peripheral_fields(data: dict[str, Any]) -> None:
-    """Give the fields of the peripherals their current names."""
-    block: Any = data.get("peripherals")
-    if isinstance(block, dict):
-        data["peripherals"] = names.current_peripherals(
-            cast("dict[str, Any]", block)
-        )

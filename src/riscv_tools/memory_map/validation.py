@@ -2,7 +2,6 @@
 
 from typing import Any, cast
 
-from riscv_tools import memory_names
 from riscv_tools.memory_map import (
     external,
     memory,
@@ -196,8 +195,8 @@ def _core_map_problems(platform: dict[str, Any], bits: int) -> list[Mismatch]:
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `config` or `generate.vhdl` names the FLASH
-        and the RAM in `rom` and `ram`.
+        The loaded platform: `config` or `generate.vhdl` names the
+        instruction memory and the data memory in `rom` and `ram`.
     bits : int
         The width of the physical address.
 
@@ -205,13 +204,13 @@ def _core_map_problems(platform: dict[str, Any], bits: int) -> list[Mismatch]:
     -------
     list of Mismatch
         The BOOT_MEMORY (the first region) must start at 0, end at or
-        before the FLASH, which has a positive size and ends at or
-        before the RAM, which has a positive size and fits the address
-        space. Empty when the platform names neither the FLASH nor the
-        RAM.
+        before the instruction memory, which has a positive size and
+        ends at or before the data memory, which has a positive size and
+        fits the address space. Empty when the platform names neither
+        the instruction memory nor the data memory.
     """
-    flash = memory.region_span(platform, "rom")
-    ram = memory.region_span(platform, "ram")
+    flash = memory.region_span(platform, "instr")
+    ram = memory.region_span(platform, "data")
     regions = platform_list(platform, "regions")
     if flash is None or ram is None or not regions:
         return []
@@ -221,24 +220,23 @@ def _core_map_problems(platform: dict[str, Any], bits: int) -> list[Mismatch]:
         (
             "V-M2",
             "the BOOT_MEMORY must end before the instruction memory "
-            f"{memory_names.shown(flash[0])}",
+            f"{flash[0]}",
             sum(boot) <= flash[1],
         ),
         (
             "V-M3",
-            f"the instruction memory {memory_names.shown(flash[0])} needs a "
-            "positive size",
+            f"the instruction memory {flash[0]} needs a positive size",
             flash[2] > 0,
         ),
         (
             "V-M4",
-            f"the instruction memory {memory_names.shown(flash[0])} must end "
-            f"before the data memory {memory_names.shown(ram[0])}",
+            f"the instruction memory {flash[0]} must end "
+            f"before the data memory {ram[0]}",
             flash[1] + flash[2] <= ram[1],
         ),
         (
             "V-M5",
-            f"the data memory {memory_names.shown(ram[0])} needs a positive "
+            f"the data memory {ram[0]} needs a positive "
             f"size and must fit 2**{bits} bytes",
             ram[2] > 0 and ram[1] + ram[2] <= 1 << bits,
         ),
@@ -257,15 +255,15 @@ def validate_platform(
 ) -> list[Mismatch]:
     """Check the map's own consistency, before any copy is read.
 
-    Regions must not overlap; reserved words must sit inside a RAM
-    region and not overlap each other; the boot entry must be inside an
-    executable region and `wait_restart` inside the first one; every
-    peripheral must have an aligned window that overlaps neither another
-    peripheral nor a region (see `_peripheral_problems`); the three
-    regions the core knows must be in order (see `_core_map_problems`);
-    the width `address_bits` must satisfy V-A1 to V-A6 (see
-    `_address_problems`); and the `memory` choice, when there is one,
-    must be well formed and fit the map (see `memory.problems`).
+    Regions must not overlap; reserved words must sit inside a data
+    memory region and not overlap each other; the boot entry must be
+    inside an executable region and `wait_restart` inside the first one;
+    every peripheral must have an aligned window that overlaps neither
+    another peripheral nor a region (see `_peripheral_problems`); the
+    three regions the core knows must be in order (see
+    `_core_map_problems`); the width `address_bits` must satisfy V-A1 to
+    V-A6 (see `_address_problems`); and the `memory` choice, when there
+    is one, must be well formed and fit the map (see `memory.problems`).
 
     Parameters
     ----------
@@ -447,7 +445,7 @@ def _address_problems(
         Mismatch(
             "platform",
             "",
-            f"V-A3 region {memory_names.shown(name)} "
+            f"V-A3 region {name} "
             f"({span(base, size)}) does not fit "
             f"address_bits {bits} (2**{bits} = 0x{1 << bits:X} bytes)",
         )
@@ -457,14 +455,14 @@ def _address_problems(
     if (
         generics is not None
         and bits < width
-        and not generics.get("has_access_faults")
+        and not generics.get("priv_access_faults")
     ):
         problems.append(
             Mismatch(
                 "platform",
                 "",
                 f"V-A5 address_bits {bits} is below xlen {width} but the "
-                "profile lacks has_access_faults (the AccessFaults "
+                "profile lacks priv_access_faults (the AccessFaults "
                 "extra), which an access above the window needs to "
                 "raise an access fault",
             )

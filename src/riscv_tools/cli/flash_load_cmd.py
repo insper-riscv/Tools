@@ -1,4 +1,4 @@
-"""O subcomando `load-flash`: grava a FLASH da SDRAM pela JTAG."""
+"""O subcomando `load-instr`: grava as instruções pela JTAG."""
 
 import argparse
 import sys
@@ -63,10 +63,10 @@ def _image(
 
 
 def cmd_load_flash(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools load-flash`.
+    """Implement `riscv-tools load-instr`.
 
-    Prende o núcleo, grava a imagem na janela da FLASH na SDRAM, confere
-    pelo CRC-32 calculado na placa e solta o núcleo.
+    Prende o núcleo, grava a imagem na janela da memória de instruções
+    na SDRAM, confere pelo CRC-32 calculado na placa e solta o núcleo.
 
     Parameters
     ----------
@@ -80,7 +80,7 @@ def cmd_load_flash(args: argparse.Namespace) -> None:
     """
     cfg = load_config(args.config)
     try:
-        window = sdram_windows.window_named(windows_of(args, cfg), "FLASH")
+        window = sdram_windows.window_named(windows_of(args, cfg), "INSTR")
         bank = None
         if args.bank is not None:
             known = banks_of(args, cfg)
