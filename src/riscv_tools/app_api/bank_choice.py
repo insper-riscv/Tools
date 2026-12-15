@@ -1,7 +1,7 @@
-"""Turn the banks A and B of the instruction memory on and off.
+"""Turn the banks A and B of the FLASH on and off.
 
-A platform has banks while `instr_banks.banks` lists them. Everything
-else that tells the two cases apart follows from that one section.
+A platform has banks while `flash.banks` lists them. Everything else
+that tells the two cases apart follows from that one section.
 """
 
 import re
@@ -14,20 +14,20 @@ from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
 from riscv_tools.memory_map import evaluate
 from riscv_tools.memory_map.segments import instructions_start
-from riscv_tools.new_project.layout import instr_banks, size_text
+from riscv_tools.new_project.layout import flash_banks, size_text
 from riscv_tools.new_project.spec import ASIC, SIMULATION
 
 AUTO_BANKS = "auto"
 _REGION = "INSTR"
 _SECTOR = 4096
 _BANK_SPECS = re.compile(r"-bank-[ab]\.specs$")
-_BANKS_INCLUDE = '#include "instr_banks.h"\n'
+_BANKS_INCLUDE = '#include "flash_banks.h"\n'
 _CONFIG_INCLUDE = '#include "boot_config.h"\n'
 
 
 def has_banks(document: dict[str, Any]) -> bool:
-    """Tell whether a platform splits its instructions into banks."""
-    flash = cast("dict[str, Any]", document.get("instr_banks") or {})
+    """Tell whether a platform splits its FLASH into banks."""
+    flash = cast("dict[str, Any]", document.get("flash") or {})
     return bool(flash.get("banks"))
 
 
@@ -72,8 +72,7 @@ def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
     if base is None or "size" not in first:
         raise ApiError(
             "invalid_request",
-            "instr_banks.banks: auto needs memory.instructions with base and "
-            "size",
+            "flash.banks: auto needs memory.instructions with base and size",
         )
     return (
         int(evaluate(base)),
@@ -83,7 +82,7 @@ def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
 
 
 def place_banks(document: CommentedMap) -> None:
-    """Replace `instr_banks.banks: auto` by the banks A and B.
+    """Replace `flash.banks: auto` by the banks A and B of the FLASH.
 
     Parameters
     ----------
@@ -97,7 +96,7 @@ def place_banks(document: CommentedMap) -> None:
         instruction memory to split.
     """
     found = cast("dict[str, Any]", to_json(document))
-    flash = cast("dict[str, Any]", found.get("instr_banks") or {})
+    flash = cast("dict[str, Any]", found.get("flash") or {})
     if flash.get("banks") != AUTO_BANKS:
         return
     if found.get("target") in (SIMULATION, ASIC):
@@ -105,14 +104,14 @@ def place_banks(document: CommentedMap) -> None:
             "invalid_request",
             "only a platform of a board has banks of the instruction memory",
         )
-    section: Any = document["instr_banks"]
+    section: Any = document["flash"]
     if "region" not in section:
         # A seção que o pedido criou vai para onde o `new-project` a
         # escreve, depois de `boot`.
         keys = [str(key) for key in document]
         position = keys.index("boot") + 1 if "boot" in keys else len(keys)
-        document.pop("instr_banks")
-        document.insert(position, "instr_banks", section)
+        document.pop("flash")
+        document.insert(position, "flash", section)
         section.insert(0, "region", _REGION)
     section["banks"] = [
         _flow(
@@ -122,12 +121,12 @@ def place_banks(document: CommentedMap) -> None:
                 "size": size_text(bank.size),
             }
         )
-        for bank in instr_banks(*_instructions(found))
+        for bank in flash_banks(*_instructions(found))
     ]
 
 
 def entry_address(document: dict[str, Any]) -> str:
-    """Give where the boot jumps without banks: INSTR_BASE."""
+    """Give where the boot jumps without banks: the FLASH base."""
     return f"0x{_instructions(document)[0]:08X}"
 
 
@@ -146,17 +145,19 @@ def generated_entries(specs: dict[str, Any]) -> dict[str, Any]:
         `bank_specs` and `banks_h`.
     """
     path = PurePosixPath(str(specs["path"]))
+    # A chave segue a que o documento usa para a região das instruções.
+    key = "rom" if "rom" in specs else "instr"
     listed = [
         _flow(
             {
                 **specs,
                 "path": str(path.with_name(f"{path.stem}-bank-{name}.specs")),
-                "instr": f"BANK_{name.upper()}_PAYLOAD",
+                key: f"BANK_{name.upper()}_PAYLOAD",
             }
         )
         for name in ("a", "b")
     ]
-    header = str(path.with_name("instr_banks.h"))
+    header = str(path.with_name("flash_banks.h"))
     return {"bank_specs": listed, "banks_h": _flow({"path": header})}
 
 
@@ -165,13 +166,13 @@ def _bank_a_specs(document: dict[str, Any]) -> str | None:
     generate = cast("dict[str, Any]", document.get("generate") or {})
     listed = cast("list[dict[str, Any]]", generate.get("bank_specs") or [])
     for entry in listed:
-        if entry.get("instr") == "BANK_A_PAYLOAD":
+        if entry.get("instr", entry.get("rom")) == "BANK_A_PAYLOAD":
             return str(entry["path"])
     return None
 
 
 def follow_config(config: CommentedMap, document: dict[str, Any]) -> None:
-    """Point a `config.yaml` at a bank, or at all the instructions.
+    """Point a `config.yaml` at a bank, or at the whole FLASH.
 
     Parameters
     ----------
