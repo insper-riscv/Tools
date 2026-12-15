@@ -163,13 +163,13 @@ def header_values(platform: dict[str, Any]) -> dict[str, str]:
     for region in platform["regions"]:
         if region.get("kind") == "ram":
             end = int(evaluate(region["base"])) + int(evaluate(region["size"]))
-            values["RV32_RAM_END"] = _hex(end)
+            values["RV_DATA_END"] = _hex(end)
     reserved = platform["reserved"]
     values["RV32_STDOUT_BASE"] = _hex(
         int(evaluate(reserved["stdout"]["base"]))
     )
     values["RV32_TOHOST"] = _hex(int(evaluate(reserved["tohost"]["base"])))
-    for bank in platform.get("flash", {}).get("banks", []):
+    for bank in platform.get("instr_banks", {}).get("banks", []):
         key = f"RV32_BANK_{bank['name']}"
         values[f"{key}_BASE"] = _hex(int(evaluate(bank["base"])))
         values[f"{key}_SIZE"] = _hex(int(evaluate(bank["size"])))

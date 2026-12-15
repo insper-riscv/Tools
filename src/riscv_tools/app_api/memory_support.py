@@ -136,10 +136,11 @@ def _logic(board: Board) -> dict[str, Any]:
         # instruções; sem ele ela são duas ROMs e o programa só muda
         # gerando o bitstream de novo.
         "first_instructions_loader": unit == "alm",
-        # As demais de instruções e a BOOT_MEMORY são ROM do bitstream.
+        # As demais de instruções e a BOOT_MEMORY são memória de
+        # instruções do bitstream.
         "rom_from_bitstream": True,
-        # A JTAG (testes, tohost, carga, dump) não alcança a RAM em
-        # lógica.
+        # A JTAG (testes, tohost, carga, dump) não alcança a memória de
+        # dados em lógica.
         "data_host_access": False,
     }
 

@@ -233,14 +233,14 @@ def _cache_terms(spec: ProfileSpec) -> dict[str, float]:
 def _isa_terms(spec: ProfileSpec) -> dict[str, float]:
     """Return the terms of Zicsr, Zicntr, Zmmul and M."""
     out: dict[str, float] = {}
-    has_m = "M" in spec.isa.extensions
+    isa_m = "M" in spec.isa.extensions
     if any(name in spec.isa.extensions for name in CSR_EXTENSIONS):
         out["extensions.Zicsr"] = 1.0
     if "Zicntr" in spec.isa.extensions:
         out["extensions.Zicntr"] = 1.0
-    if has_m or "Zmmul" in spec.isa.extensions:
+    if isa_m or "Zmmul" in spec.isa.extensions:
         out["extensions.Zmmul"] = 1.0
-    if has_m:
+    if isa_m:
         out["extensions.M"] = 1.0
     return out
 

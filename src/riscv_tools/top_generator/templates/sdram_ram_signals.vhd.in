@@ -1,4 +1,4 @@
-	-- SDRAM: face de dados do SoC, face de busca da RAM e o endereço de dados já no chip.
+	-- SDRAM: face de dados do SoC, face de busca da memória de dados e o endereço de dados já no chip.
 	signal rd_addr, rd_wdata, rd_rdata : std_logic_vector(31 downto 0);
 	signal rd_be : std_logic_vector(3 downto 0);
 	signal rd_rden, rd_wren, rd_line, rd_adv, rd_ready : std_logic;

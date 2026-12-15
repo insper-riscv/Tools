@@ -1,4 +1,4 @@
-"""Load a new ROM image into an already-programmed board over JTAG."""
+"""Load new instructions into a programmed board over JTAG."""
 
 from collections.abc import Sequence
 from dataclasses import replace
@@ -26,29 +26,30 @@ METHODS = (MEM_EDIT, JTAG_LOADER, NOR_PROGRAM, SDRAM_DEBUG)
 
 
 def method_from_config(cfg: dict[str, Any]) -> str:
-    """Pick the way the ROM is written from the merged project config.
+    """Pick how the instructions are written, from the config.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses quartus.rom_write_method.
+        The merged project config; uses quartus.instr_write_method.
 
     Returns
     -------
     str
         "mem_edit" (the In-System Memory Content Editor, the default) or
-        "jtag_loader" (the FLASH loader of the Memory repository) or
-        "nor_program" (a program the host leaves in the SDRAM writes the
-        bank of the NOR chip, see nor_program).
-        or "sdram_debug" (the FLASH is a window of the SDRAM, written
-        through its debug port with the core held, see flash_load).
+        "jtag_loader" (the instruction memory loader of the Memory
+        repository) or "nor_program" (a program the host leaves in the
+        SDRAM writes the bank of the NOR chip, see nor_program). or
+        "sdram_debug" (the instruction memory is a window of the SDRAM,
+        written through its debug port with the core held, see
+        flash_load).
 
     Raises
     ------
     ValueError
         The key holds something else.
     """
-    method = cfg["quartus"].get("rom_write_method", MEM_EDIT)
+    method = cfg["quartus"].get("instr_write_method", MEM_EDIT)
     if method not in METHODS:
         raise ValueError(
             f"quartus.instr_write_method is {method!r}, expected one of "
@@ -77,31 +78,32 @@ def mif_words(mif_path: Path) -> list[int]:
 
 def write_rom(
     link: JtagLink,
-    rom_mem_instances: Sequence[int],
+    instr_mem_instances: Sequence[int],
     mif_path: Path,
     method: str = MEM_EDIT,
     *,
     restart: bool = True,
 ) -> bool:
-    """Load a new ROM image into an already-programmed board over JTAG.
+    """Load new instructions into a programmed board over JTAG.
 
     With the "mem_edit" method it pairs with htif.pulse_fromhost to make
     the core jump back to _start and run the image (see crt0.S in the
     consuming project). With "jtag_loader" the loader halts the core,
-    writes the single FLASH copy, checks it and releases the core, which
-    restarts from the boot memory by itself.
+    writes the single instruction memory copy, checks it and releases
+    the core, which restarts from the boot memory by itself.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to write to.
-    rom_mem_instances : sequence of int
-        In-System Memory Content Editor instance indices of the ROM
-        (quartus.rom_mem_instances). Every instance gets the same
-        content, in order, so a ROM duplicated into several BRAMs stays
-        in sync. Unused by the "jtag_loader" method.
+    instr_mem_instances : sequence of int
+        In-System Memory Content Editor instance indices of the
+        instruction memory (quartus.instr_mem_instances). Every instance
+        gets the same content, in order, so an instruction memory
+        duplicated into several BRAMs stays in sync. Unused by the
+        "jtag_loader" method.
     mif_path : Path
-        Path to the .mif whose content replaces the ROM.
+        Path to the .mif whose content replaces the instruction memory.
     method : str, optional
         "mem_edit" (default) or "jtag_loader".
     restart : bool, optional
@@ -118,20 +120,21 @@ def write_rom(
     Raises
     ------
     ValueError
-        The method is "mem_edit" and rom_mem_instances is empty.
+        The method is "mem_edit" and instr_mem_instances is empty.
     """
     if method == JTAG_LOADER:
         flash_loader.load_image(link, mif_words(mif_path), restart=restart)
         return restart
-    # A FLASH de uma só cópia não é instância do editor: a lista vazia é
-    # válida na configuração, mas só o carregador JTAG sabe gravá-la.
-    if not rom_mem_instances:
+    # A memória de instruções de uma só cópia não é instância do editor:
+    # a lista vazia é válida na configuração, mas só o carregador JTAG
+    # sabe gravá-la.
+    if not instr_mem_instances:
         raise ValueError(
             "the In-System Memory Content Editor has no instance of the "
             "instruction memory to write (quartus.instr_mem_instances is "
             "empty); set quartus.instr_write_method to jtag_loader"
         )
-    mem_edit.write_full_multi(link, rom_mem_instances, mif_path)
+    mem_edit.write_full_multi(link, instr_mem_instances, mif_path)
     return False
 
 
@@ -141,20 +144,20 @@ def write_rom_configured(
     mif_path: Path,
     root: Path | None = None,
 ) -> bool:
-    """Write the ROM the way the merged project config asks.
+    """Write the instructions the way the project config asks.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to write to.
     cfg : dict of {str: Any}
-        The merged project config; uses quartus.rom_write_method and,
-        for "mem_edit", quartus.rom_mem_names or
-        quartus.rom_mem_instances (an empty list is valid, the FLASH of
-        a single copy is not an editor instance, but only "jtag_loader"
-        can write it).
+        The merged project config; uses quartus.instr_write_method and,
+        for "mem_edit", quartus.instr_mem_names or
+        quartus.instr_mem_instances (an empty list is valid, the
+        instruction memory of a single copy is not an editor instance,
+        but only "jtag_loader" can write it).
     mif_path : Path
-        Path to the .mif whose content replaces the ROM.
+        Path to the .mif whose content replaces the instruction memory.
     root : Path, optional
         The project root, where "nor_program" finds the programmer;
         the current directory when omitted.
@@ -167,7 +170,8 @@ def write_rom_configured(
     Raises
     ------
     ValueError
-        The method is "mem_edit" and the ROM has no editor instance.
+        The method is "mem_edit" and the instruction memory has no
+        editor instance.
     """
     method = method_from_config(cfg)
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
@@ -176,9 +180,9 @@ def write_rom_configured(
         if remaining is None:
             return True
         mif_path = remaining
-    if "rom_first_end" in memory:
-        end = int(memory["rom_first_end"])
-        end -= int(memory.get("rom_origin") or 0)
+    if "instr_first_end" in memory:
+        end = int(memory["instr_first_end"])
+        end -= int(memory.get("instr_origin") or 0)
         mif_path = instruction_images.first_only(mif_path, end)
     if method == NOR_PROGRAM:
         return write_nor(link, cfg, mif_path, root or Path())
@@ -194,7 +198,7 @@ def write_rom_configured(
 def write_nor(
     link: JtagLink, cfg: dict[str, Any], mif_path: Path, root: Path
 ) -> bool:
-    """Write the program of a FLASH `.mif` into bank A of the NOR chip.
+    """Write an instruction `.mif` into bank A of the NOR chip.
 
     The core is left parked in `rv32_wait_restart`, so the caller pulses
     `fromhost` to start the new program.
@@ -208,7 +212,8 @@ def write_nor(
         `compile` into `<build_dir>/nor_programmer/nor_programmer.bin`,
         relative to `root`.
     mif_path : Path
-        The `.mif` of the FLASH, the bank image at `memory.rom_base`.
+        The `.mif` of the instruction memory, the bank image at
+        `memory.instr_base`.
     root : Path
         The project root.
 
@@ -223,13 +228,13 @@ def write_nor(
         The programmer did not report success.
     """
     memory = cfg["memory"]
-    origin = int(memory.get("rom_origin") or 0)
+    origin = int(memory.get("instr_origin") or 0)
     image = nor_program.load_bank_image(
-        mif_words(mif_path), int(memory["rom_base"]) - origin
+        mif_words(mif_path), int(memory["instr_base"]) - origin
     )
     if cfg.get("flash_image", {}).get("bank", "A") != "A":
         raise ValueError("nor_program writes bank A of the NOR chip")
-    dest = int(memory["rom_base"])
+    dest = int(memory["instr_base"])
     programmer = (
         root
         / cfg["paths"]["build_dir"]
@@ -245,7 +250,7 @@ def write_nor(
 def write_sdram_flash(
     link: JtagLink, cfg: dict[str, Any], mif_path: Path
 ) -> bool:
-    """Write the `.mif` of the FLASH into its window of the SDRAM.
+    """Write the instruction `.mif` into its window of the SDRAM.
 
     The core is held while the image is written and checked by the CRC
     of the board, then released, so it restarts from the boot memory by
@@ -257,10 +262,10 @@ def write_sdram_flash(
         Which JTAG cable/chip to write to.
     cfg : dict of {str: Any}
         The merged project config; `memory.sdram_windows` gives the
-        window of the FLASH.
+        window of the instruction memory.
     mif_path : Path
-        The `.mif` of the FLASH, word 0 at `memory.rom_origin` (0 by
-        default).
+        The `.mif` of the instruction memory, word 0 at
+        `memory.instr_origin` (0 by default).
 
     Returns
     -------
@@ -272,10 +277,10 @@ def write_sdram_flash(
     flash_load.FlashLoadError
         The bitstream cannot hold the core, or the CRC differs.
     sdram_windows.WindowError
-        The config has no window of the FLASH.
+        The config has no window of the instruction memory.
     """
     window = sdram_windows.window_named(
-        sdram_windows.windows_from_config(cfg), "FLASH"
+        sdram_windows.windows_from_config(cfg), "INSTR"
     )
     _load_window(link, cfg, window, mif_words(mif_path))
     return True
@@ -294,7 +299,7 @@ def _load_window(
     """
     data = b"".join(w.to_bytes(4, "little") for w in words)
     start = window.base
-    payload = data[start - int(cfg["memory"].get("rom_origin") or 0) :]
+    payload = data[start - int(cfg["memory"].get("instr_origin") or 0) :]
     header_size = 0
     if cfg.get("flash_image"):
         header = flash_image.verify(payload)
@@ -321,8 +326,8 @@ def _write_sram_code(
         The merged project config; `memory.sram_code` gives where the
         instructions in the SRAM are.
     mif_path : Path
-        The `.mif` of the FLASH, word 0 at `memory.rom_origin` (0 by
-        default).
+        The `.mif` of the instruction memory, word 0 at
+        `memory.instr_origin` (0 by default).
 
     Returns
     -------
@@ -340,21 +345,21 @@ def _write_sram_code(
     memory = cfg["memory"]
     code = memory["sram_code"]
     window = sdram_windows.Window(
-        "FLASH", int(code["base"]), int(code["size"]), int(code["offset"])
+        "INSTR", int(code["base"]), int(code["size"]), int(code["offset"])
     )
     words = mif_words(mif_path)
     # Daqui em diante as palavras contam do endereço 0 do SoC.
-    lead = int(memory.get("rom_origin") or 0) // 4
+    lead = int(memory.get("instr_origin") or 0) // 4
     words = [0] * lead + words
     low, high = window.base // 4, window.end // 4
-    alone = window.base == int(memory.get("rom_base", window.base))
+    alone = window.base == int(memory.get("instr_base", window.base))
     if alone and any(words[high:]):
         raise ValueError("the program goes past the instructions in the SRAM")
     if len(words[low:high]):
         _load_window(
             replace(link, sdram_instance=int(code["instance"])),
             # O cabeçalho de banco só existe na primeira memória.
-            cfg | {"memory": memory | {"rom_origin": 0}}
+            cfg | {"memory": memory | {"instr_origin": 0}}
             if alone
             else {"memory": {}},
             window,

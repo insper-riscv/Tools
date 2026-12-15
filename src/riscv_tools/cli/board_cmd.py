@@ -28,11 +28,12 @@ from riscv_tools.sources import SourcesError
 
 
 def cmd_write_rom(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools write-rom`.
+    """Implement `riscv-tools write-instr`.
 
-    JTAG-writes a .mif into the ROM of the already-programmed board:
-    into every instance listed, or through the FLASH loader, which also
-    restarts the core (quartus.rom_write_method).
+    JTAG-writes a .mif into the instruction memory of the
+    already-programmed board: into every instance listed, or through the
+    instruction memory loader, which also restarts the core
+    (quartus.instr_write_method).
 
     Parameters
     ----------
@@ -51,9 +52,9 @@ def cmd_write_rom(args: argparse.Namespace) -> None:
 
 
 def cmd_zero_ram(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools zero-ram`.
+    """Implement `riscv-tools zero-data`.
 
-    JTAG-clears the whole RAM instance of the already-programmed
+    JTAG-clears the whole data memory instance of the already-programmed
     board.
 
     Parameters
@@ -70,7 +71,7 @@ def cmd_zero_ram(args: argparse.Namespace) -> None:
     ram_zero.zero_ram(
         link,
         ram_target.target_from_config(cfg, link),
-        cfg["memory"]["ram_words"],
+        cfg["memory"]["data_words"],
     )
 
 
@@ -163,7 +164,7 @@ def _range_of(args: argparse.Namespace, window: Any) -> tuple[int, int]:
 def _dump_region(
     args: argparse.Namespace, cfg: dict[str, Any], link: Any
 ) -> None:
-    """Dump a range of the FLASH or of the RAM that sit in the SDRAM.
+    """Dump a range of one of the memories that sit in the SDRAM.
 
     Parameters
     ----------
@@ -187,9 +188,10 @@ def _dump_region(
 def cmd_dump_ram(args: argparse.Namespace) -> None:
     """Implement `riscv-tools dump-data`.
 
-    JTAG-saves the RAM of the already-programmed board to a .mif: the
-    whole RAM instance of the FPGA, or, for a RAM in the SDRAM (too big
-    to read whole), the args.words words from args.start_word.
+    JTAG-saves the data memory of the already-programmed board to a
+    .mif: the whole data memory instance of the FPGA, or, for a data
+    memory in the SDRAM (too big to read whole), the args.words words
+    from args.start_word.
 
     Parameters
     ----------
@@ -231,7 +233,7 @@ def _boot_init(
     -------
     MifInit or None
         A imagem do BOOT_MEMORY, ou `None` num projeto sem a divisão
-        BOOT_MEMORY/FLASH/RAM.
+        BOOT_MEMORY/instruction memory/data memory.
     """
     if not (
         cfg.get("paths", {}).get("boot_memory")
@@ -368,10 +370,10 @@ def cmd_program(args: argparse.Namespace) -> None:
         ),
         rom=(
             quartus_program.MifInit(
-                target=quartus["rom_mif_target"],
+                target=quartus["instr_mif_target"],
                 path=Path(args.mif),
                 emulated=tuple(instruction_images.emulated_of(cfg)),
-                origin=int(cfg.get("memory", {}).get("rom_origin") or 0),
+                origin=int(cfg.get("memory", {}).get("instr_origin") or 0),
             )
             if args.mif
             else None

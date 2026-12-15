@@ -124,9 +124,9 @@ def require_spike(spike_bin: str) -> str:
     """Return the path of a usable Spike, or raise with install help.
 
     "Usable" means the binary exists and places its debug module away
-    from address 0: a stock build aborts at startup with `devices at
-    [0, 1000) and [0, 10000) overlap` for any target whose ROM starts at
-    address 0.
+    from address 0: a stock build aborts at startup with `devices at [0,
+    1000) and [0, 10000) overlap` for any target whose instruction
+    memory starts at address 0.
 
     Parameters
     ----------

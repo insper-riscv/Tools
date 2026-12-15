@@ -3,11 +3,12 @@
 O topo não tem PLL, Virtual JTAG nem primitiva de fabricante: os dois
 relógios (o do núcleo e o da busca de instrução, defasados) e o reset
 entram por portas, e o console é a UART em dois pinos. As memórias são
-as entidades do Memory que a BOOT_MEMORY, a FLASH e a RAM da FPGA usam;
-a variante `asic` das fontes as monta sobre macros.
+as entidades do Memory que a BOOT_MEMORY, a memória de instruções e a
+memória de dados da FPGA usam; a variante `asic` das fontes as monta
+sobre macros.
 
-A arquitetura chama o barramento da RAM interna de `ram_*`, que é o que
-o testbench de programas observa na simulação.
+A arquitetura chama o barramento da memória de dados interna de `ram_*`,
+que é o que o testbench de programas observa na simulação.
 """
 
 from dataclasses import dataclass
@@ -143,13 +144,13 @@ def _role_generics(top: AsicTop) -> list[str]:
         # Largura zero num papel ausente: o SoC não pode ficar com um
         # `inout` solto de largura padrão, que o Yosys recusa.
         out += [
-            f"has_{role} => {str(width > 0).lower()}",
+            f"soc_{role} => {str(width > 0).lower()}",
             f"{role}_width => {width}",
         ]
-    out.append(f"has_display => {str(pins.display > 0).lower()}")
+    out.append(f"soc_display => {str(pins.display > 0).lower()}")
     if pins.display:
         out.append(f"display_digits => {pins.display}")
-    out += ["has_uart_jtag => false", "has_uart_pins => true"]
+    out += ["soc_uart_jtag => false", "soc_uart_pins => true"]
     spec = _spec(top)
     for prefix, name in (
         ("switches", "SWITCHES"),
@@ -224,23 +225,27 @@ _SIGNALS = (
     ),
     ("if_rden", "std_logic", "Habilita a busca."),
     ("boot_data", "word_st", "Instrução da BOOT_MEMORY."),
-    ("rom_data", "word_st", "Instrução da FLASH."),
+    ("instr_data", "word_st", "Instrução da memória de instruções."),
     (
-        "rom_addr2",
+        "instr_addr2",
         "std_logic_vector(ADDR_BITS - 3 downto 0)",
-        "Palavra da FLASH lida como dado.",
+        "Palavra da memória de instruções lida como dado.",
     ),
-    ("rom_rden2", "std_logic", "Habilita a leitura de dado da FLASH."),
-    ("rom_data2", "word_st", "Dado lido da FLASH."),
-    ("ram_en", "std_logic", "Habilitação geral da RAM."),
-    ("ram_wren", "std_logic", "Escrita na RAM."),
-    ("ram_rden", "std_logic", "Leitura da RAM."),
-    ("ram_addr", "addr_st", "Endereço de byte do acesso à RAM."),
-    ("ram_wdata", "word_st", "Dado a escrever na RAM."),
-    ("ram_byteena", "std_logic_vector(3 downto 0)", "Bytes da escrita."),
-    ("ram_rdata", "word_st", "Dado lido da RAM."),
-    ("ram_we_gated", "std_logic", "Escrita efetiva na RAM."),
-    ("ram_re_gated", "std_logic", "Leitura efetiva na RAM."),
+    (
+        "instr_rden2",
+        "std_logic",
+        "Habilita a leitura de dado da memória de instruções.",
+    ),
+    ("instr_data2", "word_st", "Dado lido da memória de instruções."),
+    ("data_en", "std_logic", "Habilitação geral da memória de dados."),
+    ("data_wren", "std_logic", "Escrita na memória de dados."),
+    ("data_rden", "std_logic", "Leitura da memória de dados."),
+    ("data_addr", "addr_st", "Endereço de byte do acesso à memória de dados."),
+    ("data_wdata", "word_st", "Dado a escrever na memória de dados."),
+    ("data_byteena", "std_logic_vector(3 downto 0)", "Bytes da escrita."),
+    ("data_rdata", "word_st", "Dado lido da memória de dados."),
+    ("data_we_gated", "std_logic", "Escrita efetiva na memória de dados."),
+    ("data_re_gated", "std_logic", "Leitura efetiva na memória de dados."),
 )
 
 
@@ -287,38 +292,38 @@ _MEMORIES = """\
 \t\t\to_q       => boot_data
 \t\t);
 
-\t-- A FLASH é uma ROM de máscara: a porta de escrita fica desligada.
+\t-- A memória de instruções é de máscara: a porta de escrita fica desligada.
 \tinst_flash : entity work.flash
-\t\tgeneric map (size_bytes => FLASH_STORAGE_BYTES)
+\t\tgeneric map (size_bytes => INSTR_STORAGE_BYTES)
 \t\tport map (
 \t\t\ti_clk_a     => i_clk_fetch,
-\t\t\ti_address_a => if_addr(log2_exact(FLASH_STORAGE_BYTES) - 3 downto 0),
+\t\t\ti_address_a => if_addr(log2_exact(INSTR_STORAGE_BYTES) - 3 downto 0),
 \t\t\ti_rden_a    => if_rden,
-\t\t\to_q_a       => rom_data,
+\t\t\to_q_a       => instr_data,
 \t\t\ti_clk_b     => i_clk_core,
-\t\t\ti_address_b => rom_addr2(log2_exact(FLASH_STORAGE_BYTES) - 3 downto 0),
-\t\t\ti_rden_b    => rom_rden2,
+\t\t\ti_address_b => instr_addr2(log2_exact(INSTR_STORAGE_BYTES) - 3 downto 0),
+\t\t\ti_rden_b    => instr_rden2,
 \t\t\ti_wren_b    => '0',
 \t\t\ti_data_b    => (others => '0'),
-\t\t\to_q_b       => rom_data2
+\t\t\to_q_b       => instr_data2
 \t\t);
 
-\tram_we_gated <= ram_wren and ram_en;
-\tram_re_gated <= ram_rden and ram_en;
+\tram_we_gated <= data_wren and data_en;
+\tram_re_gated <= data_rden and data_en;
 
 \tinst_ram : entity work.ram
 \t\tgeneric map (
-\t\t\tsize_bytes => RAM_STORAGE_BYTES,
-\t\t\tword_count => RAM_STORAGE_BYTES / 4
+\t\t\tsize_bytes => DATA_STORAGE_BYTES,
+\t\t\tword_count => DATA_STORAGE_BYTES / 4
 \t\t)
 \t\tport map (
-\t\t\ti_address => ram_addr(log2_exact(RAM_STORAGE_BYTES) - 1 downto 2),
-\t\t\ti_byteena => ram_byteena,
+\t\t\ti_address => data_addr(log2_exact(DATA_STORAGE_BYTES) - 1 downto 2),
+\t\t\ti_byteena => data_byteena,
 \t\t\ti_clk     => i_clk_core,
-\t\t\ti_data    => ram_wdata,
-\t\t\ti_rden    => ram_re_gated,
-\t\t\ti_wren    => ram_we_gated,
-\t\t\to_q       => ram_rdata
+\t\t\ti_data    => data_wdata,
+\t\t\ti_rden    => data_re_gated,
+\t\t\ti_wren    => data_we_gated,
+\t\t\to_q       => data_rdata
 \t\t);
 """
 
@@ -340,7 +345,7 @@ _RESET = """\
 
 
 def _memories(top: AsicTop) -> str:
-    """Escreve a BOOT_MEMORY, a FLASH e a RAM do topo.
+    """Escreve a BOOT_MEMORY e as duas memórias do topo.
 
     Parameters
     ----------
@@ -350,20 +355,21 @@ def _memories(top: AsicTop) -> str:
     Returns
     -------
     str
-        As instâncias; com a origem do armazenamento da FLASH dentro
-        dele, os endereços de palavra dela saem descontados.
+        As instâncias; com a origem do armazenamento da memória de
+        instruções dentro dele, os endereços de palavra dela saem
+        descontados.
     """
     shift = storage_of(top.platform).index_offset // 4
     text = _MEMORIES
     if not shift:
         return text
-    for name in ("if_addr", "rom_addr2"):
-        index = f"{name}(log2_exact(FLASH_STORAGE_BYTES) - 3 downto 0)"
+    for name in ("if_addr", "instr_addr2"):
+        index = f"{name}(log2_exact(INSTR_STORAGE_BYTES) - 3 downto 0)"
         moved = (
             f"std_logic_vector(unsigned({name}(log2_exact("
-            "FLASH_STORAGE_BYTES) - 3 downto 0)) - "
-            f"to_unsigned({shift} mod (FLASH_STORAGE_BYTES / 4), "
-            "log2_exact(FLASH_STORAGE_BYTES) - 2))"
+            "INSTR_STORAGE_BYTES) - 3 downto 0)) - "
+            f"to_unsigned({shift} mod (INSTR_STORAGE_BYTES / 4), "
+            "log2_exact(INSTR_STORAGE_BYTES) - 2))"
         )
         head, flash = text.split("inst_flash :")
         text = f"{head}inst_flash :{flash.replace(index, moved)}"
@@ -400,18 +406,14 @@ def render_asic_top(top: AsicTop) -> str:
         *_role_generics(top),
         *irq_generics(_spec(top), RtlNames(top.folder)),
     ]
-    generics = ",\n".join(
-        f"\t\t\t{g}" for g in RtlNames(top.folder).associations("soc", written)
-    )
-    rtl = RtlNames(top.folder)
-    ports = ",\n".join(
-        f"\t\t\t{m}" for m in rtl.port_maps("soc", _soc_ports(top))
-    )
+    generics = ",\n".join(f"\t\t\t{g}" for g in written)
+    ports = ",\n".join(f"\t\t\t{m}" for m in _soc_ports(top))
     lines = [
         "-- " + "=" * 77,
         f"-- Topo ASIC {top.entity} (arquivo gerado, não edite)",
         "--",
-        "-- Só liga o SoC, a BOOT_MEMORY, a FLASH, a RAM e os pinos. Os",
+        "-- Só liga o SoC, a BOOT_MEMORY, a memória de instruções, a memória "
+        "de dados e os pinos. Os",
         "-- relógios e o reset vêm de fora.",
         "-- " + "=" * 77,
         "",
@@ -440,4 +442,4 @@ def render_asic_top(top: AsicTop) -> str:
         "end architecture structural;",
         "",
     ]
-    return rtl.spelled("\n".join(lines))
+    return "\n".join(lines)

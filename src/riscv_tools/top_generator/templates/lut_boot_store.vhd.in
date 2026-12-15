@@ -1,4 +1,4 @@
-	-- Boot memory em lógica (storage: lut): ROM em tabelas de consulta, com o conteúdo do bitstream.
+	-- Boot memory em lógica (storage: lut): memória de instruções em tabelas de consulta, com o conteúdo do bitstream.
 	boot_inst : entity work.lut_ram
 		generic map (
 			operation_mode => "ROM", word_count => BOOT_MEMORY_SIZE_BYTES / 4,

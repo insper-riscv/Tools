@@ -17,19 +17,19 @@ from riscv_tools.jtag import JtagLink
 def run_test_via_jtag(
     cfg: dict[str, Any], link: JtagLink, entry: dict[str, Any], root: Path
 ) -> int | None:
-    """Load the ROM of entry, restart the core, poll tohost.
+    """Load the instructions of entry, restart the core, poll tohost.
 
-    The restart is the pulse of the restart flag or, with the FLASH
-    loader (quartus.rom_write_method), the release of the core. It
-    works on the already-programmed board and polls up to entry's
-    timeout_s.
+    The restart is the pulse of the restart flag or, with the
+    instruction memory loader (quartus.instr_write_method), the release
+    of the core. It works on the already-programmed board and polls up
+    to entry's timeout_s.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
         The merged project config (see settings.load_config): uses
-        quartus.rom_mem_instances/ram_mem_instance/
-        poll_interval_seconds and memory.ram_base/fromhost_addr/
+        quartus.instr_mem_instances/data_mem_instance/
+        poll_interval_seconds and memory.data_base/fromhost_addr/
         tohost_addr.
     link : JtagLink
         Which JTAG cable/chip to use.
@@ -51,9 +51,9 @@ def run_test_via_jtag(
     # first, so the host never mistakes that test's result for this
     # one's.
     htif.clear_tohost_configured(link, cfg)
-    # The FLASH loader restarts the core by itself (from the boot
-    # memory, which clears tohost again); the other method needs the
-    # pulse.
+    # The instruction memory loader restarts the core by itself (from
+    # the boot memory, which clears tohost again); the other method
+    # needs the pulse.
     if not rom_writer.write_rom_configured(
         link, cfg, root / entry["mif"], root
     ):
@@ -72,7 +72,7 @@ def run_test_via_jtag(
 def reconfigure_with_rom(
     cfg: dict[str, Any], link: JtagLink, project_dir: Path, mif_path: Path
 ) -> None:
-    """Recompile the project with a ROM image baked in and program it.
+    """Recompile with an instruction image baked in and program it.
 
     Parameters
     ----------
@@ -83,7 +83,7 @@ def reconfigure_with_rom(
     project_dir : Path
         Path to the Quartus project directory.
     mif_path : Path
-        The .mif to initialize the ROM with.
+        The .mif to initialize the instruction memory with.
 
     Raises
     ------
@@ -99,10 +99,10 @@ def reconfigure_with_rom(
             stale_cache_dirs=cfg["quartus"]["stale_cache_dirs"],
         ),
         rom=quartus_program.MifInit(
-            target=cfg["quartus"]["rom_mif_target"],
+            target=cfg["quartus"]["instr_mif_target"],
             path=mif_path,
             emulated=tuple(instruction_images.emulated_of(cfg)),
-            origin=int(cfg.get("memory", {}).get("rom_origin") or 0),
+            origin=int(cfg.get("memory", {}).get("instr_origin") or 0),
         ),
     )
 
@@ -124,13 +124,13 @@ def full_reconfigure_entry(
     ----------
     cfg : dict of {str: Any}
         The merged project config: uses
-        quartus.project_name/sof_file/rom_mif_target/
+        quartus.project_name/sof_file/instr_mif_target/
         stale_cache_dirs.
     link : JtagLink
         Which JTAG cable/chip to program.
     entry : dict of {str: Any}
         One manifest entry: uses "mif" (path, relative to root) as
-        the ROM content to bake in.
+        the instruction memory content to bake in.
     root : Path
         The consuming project's root directory, entry["mif"] is
         relative to this.

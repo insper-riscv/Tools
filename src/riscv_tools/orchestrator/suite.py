@@ -68,7 +68,8 @@ def run_suite(
         The shared state.
     manifest : list of dict of {str: Any}
         The tests to run; must be non-empty. With options.reconfigure,
-        the ROM of manifest[0] is baked into the initial compile.
+        the instruction memory of manifest[0] is baked into the initial
+        compile.
     options : SuiteOptions, optional
         The optional behaviors. None means SuiteOptions().
 

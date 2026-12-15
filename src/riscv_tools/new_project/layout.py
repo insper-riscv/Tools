@@ -11,7 +11,7 @@ FROMHOST_BELOW_TOP = 0x10
 
 @dataclass(frozen=True)
 class Bank:
-    """One bank of the FLASH.
+    """One bank of the instruction memory.
 
     Parameters
     ----------
@@ -28,25 +28,25 @@ class Bank:
     size: int
 
 
-def reserved_bases(ram_base: int, ram_bytes: int) -> dict[str, int]:
+def reserved_bases(data_base: int, data_bytes: int) -> dict[str, int]:
     """Place the words the host shares with the program.
 
-    They sit at the top of the RAM: the `stdout` buffer, then the
-    `tohost` and `fromhost` words.
+    They sit at the top of the data memory: the `stdout` buffer, then
+    the `tohost` and `fromhost` words.
 
     Parameters
     ----------
-    ram_base : int
-        First address of the RAM.
-    ram_bytes : int
-        Size of the RAM in bytes.
+    data_base : int
+        First address of the data memory.
+    data_bytes : int
+        Size of the data memory in bytes.
 
     Returns
     -------
     dict of {str: int}
         The base address of `stdout`, `tohost` and `fromhost`.
     """
-    top = ram_base + ram_bytes
+    top = data_base + data_bytes
     return {
         "stdout": top - STDOUT_BELOW_TOP,
         "tohost": top - TOHOST_BELOW_TOP,
@@ -54,17 +54,17 @@ def reserved_bases(ram_base: int, ram_bytes: int) -> dict[str, int]:
     }
 
 
-def flash_banks(base: int, size: int, sector: int) -> tuple[Bank, ...]:
-    """Split the FLASH into two banks of whole sectors.
+def instr_banks(base: int, size: int, sector: int) -> tuple[Bank, ...]:
+    """Split the instruction memory into two banks of whole sectors.
 
     Parameters
     ----------
     base : int
-        First address of the FLASH.
+        First address of the instruction memory.
     size : int
-        Size of the FLASH in bytes.
+        Size of the instruction memory in bytes.
     sector : int
-        Erase sector of the FLASH in bytes.
+        Erase sector of the instruction memory in bytes.
 
     Returns
     -------

@@ -2,8 +2,8 @@
 
 The index of an instance changes whenever the design gains or loses a
 memory with ENABLE_RUNTIME_MOD, while the INSTANCE_NAME of the IP stays.
-The config names the memories (quartus.rom_mem_names and
-quartus.ram_mem_name) and this module turns the names into the indices
+The config names the memories (quartus.instr_mem_names and
+quartus.data_mem_name) and this module turns the names into the indices
 of the board that is programmed now. The board is listed once per link
 and the listing is kept until the board is programmed again.
 """
@@ -11,7 +11,6 @@ and the listing is kept until the board is programmed again.
 from dataclasses import dataclass
 from typing import Any
 
-from riscv_tools import memory_names
 from riscv_tools.jtag import JtagLink, run_tcl
 
 # The editor keeps only the first characters of an INSTANCE_NAME: a
@@ -175,9 +174,6 @@ def find(found: list[MemInstance], wanted: str) -> list[MemInstance]:
         No instance carries the name; the message lists the instances.
     """
     chosen = [inst for inst in found if _matches(inst.name, wanted)]
-    other = memory_names.other_instance(wanted)
-    if not chosen and other is not None:
-        chosen = [inst for inst in found if _matches(inst.name, other)]
     if not chosen:
         raise MemNameError(
             f"no memory instance named {wanted!r}: {describe(found)}"
@@ -193,23 +189,23 @@ def _as_names(value: Any) -> list[str]:
 
 
 def rom_instances(link: JtagLink, cfg: dict[str, Any]) -> list[int]:
-    """Get the indices of the ROM instances to write.
+    """Get the indices of the instruction memory instances to write.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to list, when names are configured.
     cfg : dict of {str: Any}
-        The merged project config; quartus.rom_mem_names wins over
-        quartus.rom_mem_instances when both are set.
+        The merged project config; quartus.instr_mem_names wins over
+        quartus.instr_mem_instances when both are set.
 
     Returns
     -------
     list of int
         The indices, in the order of the names, without repeats. A name
-        the editor listed cut short (for example FLASH and FLASH_MEM
-        both as FLAS) stands for every instance with that start; they
-        hold the same image, so all of them are written.
+        the editor listed cut short (for example instruction memory and
+        FLASH_MEM both as FLAS) stands for every instance with that
+        start; they hold the same image, so all of them are written.
 
     Raises
     ------
@@ -217,9 +213,9 @@ def rom_instances(link: JtagLink, cfg: dict[str, Any]) -> list[int]:
         A configured name is not on the board.
     """
     quartus = cfg["quartus"]
-    names = quartus.get("rom_mem_names")
+    names = quartus.get("instr_mem_names")
     if not names:
-        return list(quartus["rom_mem_instances"])
+        return list(quartus["instr_mem_instances"])
     found = instances(link)
     indices: list[int] = []
     for name in _as_names(names):
@@ -230,15 +226,15 @@ def rom_instances(link: JtagLink, cfg: dict[str, Any]) -> list[int]:
 
 
 def ram_instance(link: JtagLink, cfg: dict[str, Any]) -> int:
-    """Get the index of the RAM instance.
+    """Get the index of the data memory instance.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to list, when a name is configured.
     cfg : dict of {str: Any}
-        The merged project config; quartus.ram_mem_name wins over
-        quartus.ram_mem_instance when both are set.
+        The merged project config; quartus.data_mem_name wins over
+        quartus.data_mem_instance when both are set.
 
     Returns
     -------
@@ -249,12 +245,12 @@ def ram_instance(link: JtagLink, cfg: dict[str, Any]) -> int:
     ------
     MemNameError
         The name is not on the board, or more than one instance carries
-        it, so the RAM cannot be told apart.
+        it, so the data memory cannot be told apart.
     """
     quartus = cfg["quartus"]
-    name = quartus.get("ram_mem_name")
+    name = quartus.get("data_mem_name")
     if not name:
-        return int(quartus["ram_mem_instance"])
+        return int(quartus["data_mem_instance"])
     found = instances(link)
     chosen = find(found, str(name))
     if len(chosen) > 1:

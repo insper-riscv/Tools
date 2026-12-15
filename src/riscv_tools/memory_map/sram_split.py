@@ -11,11 +11,11 @@ from typing import Any, cast
 
 from riscv_tools.memory_map.core import Mismatch, platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.layout import DATA, INSTR
 from riscv_tools.memory_map.parts import Part, data_parts, parts
 
 PAGE = 4096
-_REGION = {"rom": FLASH, "ram": RAM}
+_REGION = {"instr": INSTR, "data": DATA}
 
 
 @dataclass(frozen=True)
@@ -81,7 +81,7 @@ def _segment(platform: dict[str, Any], key: str) -> SramUse | None:
     """Acha o segmento da SRAM de um lado, de uma ou de várias."""
     if not isinstance(platform.get("memory", {}), dict):
         return None
-    listed: list[Part] = (parts if key == "rom" else data_parts)(platform)
+    listed: list[Part] = (parts if key == "instr" else data_parts)(platform)
     if not listed:
         return _single(platform, key)
     part = next((p for p in listed if p.kind == "sram"), None)
@@ -103,7 +103,7 @@ def uses(platform: dict[str, Any]) -> dict[str, SramUse]:
     dict of {str: SramUse}
         Por `rom` e `ram`; vazio quando a SRAM não é usada.
     """
-    found = (_segment(platform, "rom"), _segment(platform, "ram"))
+    found = (_segment(platform, "instr"), _segment(platform, "data"))
     return {use.key: use for use in found if use is not None}
 
 
@@ -160,4 +160,4 @@ def _paged(platform: dict[str, Any], use: SramUse) -> bool:
     A SRAM que é a única memória de dados, sem `offset`, ocupa o chip a
     partir do começo e aceita qualquer tamanho.
     """
-    return use.given or use.key == "rom" or bool(data_parts(platform))
+    return use.given or use.key == "instr" or bool(data_parts(platform))

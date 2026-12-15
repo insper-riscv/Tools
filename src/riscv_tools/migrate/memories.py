@@ -58,8 +58,10 @@ def block_size(context: Context, side: str) -> int:
     """Dá o tamanho com que a placa começa uma memória na FPGA."""
     defaults = context.defaults
     if side == "instructions":
-        return defaults.rom_bytes
-    return defaults.ram_bytes if defaults.ram_kind in _BLOCKS else _BLOCK_BYTES
+        return defaults.instr_bytes
+    return (
+        defaults.data_bytes if defaults.ram_kind in _BLOCKS else _BLOCK_BYTES
+    )
 
 
 def _fitting(context: Context, side: str, kind: str, wanted: int) -> int:

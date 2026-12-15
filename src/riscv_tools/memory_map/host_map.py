@@ -2,7 +2,7 @@
 
 A configuração derivada de uma plataforma ganha, quando precisa:
 
-- `ram_segments`, com várias memórias de dados ou com os dados na SRAM
+- `data_segments`, com várias memórias de dados ou com os dados na SRAM
   dividida: cada memória, a faixa dela e o caminho até ela. A SDRAM e a
   SRAM são alcançadas pela porta de depuração, cada uma no seu índice de
   instância, e a emulada é uma instância do editor de memória, pelo
@@ -15,7 +15,7 @@ from typing import Any
 
 from riscv_tools.memory_map import chip_split, sram_split
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import RAM
+from riscv_tools.memory_map.layout import DATA
 from riscv_tools.memory_map.parts import Part, data_parts
 
 # Índices de instância das portas de depuração nos topos gerados.
@@ -29,7 +29,7 @@ def _data_segment(platform: dict[str, Any], part: Part) -> dict[str, Any]:
     """Descreve o caminho até uma das várias memórias de dados."""
     entry: dict[str, Any] = {"base": part.base, "size": part.size}
     if part.kind == "sdram":
-        window = chip_split.windows(platform).get(RAM)
+        window = chip_split.windows(platform).get(DATA)
         offset = 0 if window is None else window.offset
         return entry | {
             "backend": "sdram_debug",
@@ -52,12 +52,12 @@ def _data_segment(platform: dict[str, Any], part: Part) -> dict[str, Any]:
     }
 
 
-def _ram_segments(platform: dict[str, Any]) -> list[dict[str, Any]]:
+def _data_segments(platform: dict[str, Any]) -> list[dict[str, Any]]:
     """Lista as memórias de dados que o hospedeiro lê por partes."""
     listed = data_parts(platform)
     if listed:
         return [_data_segment(platform, part) for part in listed]
-    use = sram_split.uses(platform).get("ram")
+    use = sram_split.uses(platform).get("data")
     if use is None:
         return []
     return [
@@ -82,13 +82,13 @@ def memory_keys(platform: dict[str, Any]) -> dict[str, Any]:
     Returns
     -------
     dict of {str: Any}
-        `ram_segments` e `sram_code`, só as que a plataforma precisa.
+        `data_segments` e `sram_code`, só as que a plataforma precisa.
     """
     found: dict[str, Any] = {}
-    segments = _ram_segments(platform)
+    segments = _data_segments(platform)
     if segments:
-        found["ram_segments"] = segments
-    code = sram_split.uses(platform).get("rom")
+        found["data_segments"] = segments
+    code = sram_split.uses(platform).get("instr")
     if code is not None:
         found["sram_code"] = {
             "base": code.base,

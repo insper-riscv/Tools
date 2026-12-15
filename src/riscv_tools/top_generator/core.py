@@ -65,8 +65,8 @@ from riscv_tools.top_generator.spec import (
 )
 
 SOC_ENTITY = "soc"
-# Índice do nó Virtual JTAG da UART; o 0 é o carregador da FLASH e o 3
-# a depuração da SDRAM.
+# Índice do nó Virtual JTAG da UART; o 0 é o carregador da memória de
+# instruções e o 3 a depuração da SDRAM.
 UART_JTAG_INSTANCE = 1
 # Índice do nó Virtual JTAG do display, pelo qual o hospedeiro lê e
 # escreve o registrador e a bandeira de falha.
@@ -328,22 +328,22 @@ def _soc_ports(spec: TopSpec) -> list[str]:
         "o_if_rden => if_rden",
         "i_boot_data => boot_data",
     ]
-    if "rom" in regions:
+    if "instr" in regions:
         # Com a FLASH NOR o prefixo é `fx_`, porque `FL_ADDR` e `FL_DQ`
         # são portas da placa e o VHDL não distingue maiúsculas. Com
         # várias memórias o SoC fala com o decodificador de faixas.
-        fl = "fx" if regions["rom"][1] == "nor" else "fl"
+        fl = "fx" if regions["instr"][1] == "nor" else "fl"
         if parts(spec.platform):
             fl = "fm"
         maps += [
-            f"o_flash_addr => {fl}_addr",
-            f"o_flash_rden => {fl}_rden",
-            f"o_flash_line => {fl}_line",
-            f"o_flash_advance => {fl}_adv",
-            f"i_flash_ready => {fl}_ready",
-            f"i_flash_busy => {fl}_busy",
-            f"i_flash_rdata => {fl}_rdata",
-            f"i_flash_rdata_x => {fl}_rdx",
+            f"o_imem_addr => {fl}_addr",
+            f"o_imem_rden => {fl}_rden",
+            f"o_imem_line => {fl}_line",
+            f"o_imem_advance => {fl}_adv",
+            f"i_imem_ready => {fl}_ready",
+            f"i_imem_busy => {fl}_busy",
+            f"i_imem_rdata => {fl}_rdata",
+            f"i_imem_rdata_x => {fl}_rdx",
         ]
         if flash_ctrl_index(spec) is not None:
             maps += [
@@ -359,27 +359,27 @@ def _soc_ports(spec: TopSpec) -> list[str]:
                 "i_inval_first => fcmd_inval_first",
                 "i_inval_last => fcmd_inval_last",
             ]
-    if "ram" in regions:
+    if "data" in regions:
         ri = late_fetch.soc_face(spec)
         maps += [
-            "o_ramd_addr => rd_addr",
-            "o_ramd_wdata => rd_wdata",
-            "o_ramd_byteena => rd_be",
-            "o_ramd_rden => rd_rden",
-            "o_ramd_wren => rd_wren",
-            "o_ramd_line => rd_line",
-            "o_ramd_advance => rd_adv",
-            "o_ramd_wdata_x => rd_wdx",
-            "i_ramd_ready => rd_ready",
-            "i_ramd_rdata => rd_rdata",
-            "i_ramd_rdata_x => rd_rdx",
-            f"o_rami_addr => {ri}_addr",
-            f"o_rami_rden => {ri}_rden",
-            f"o_rami_line => {ri}_line",
-            f"o_rami_advance => {ri}_adv",
-            f"i_rami_ready => {ri}_ready",
-            f"i_rami_rdata => {ri}_rdata",
-            f"i_rami_rdata_x => {ri}_rdx",
+            "o_dmemd_addr => rd_addr",
+            "o_dmemd_wdata => rd_wdata",
+            "o_dmemd_byteena => rd_be",
+            "o_dmemd_rden => rd_rden",
+            "o_dmemd_wren => rd_wren",
+            "o_dmemd_line => rd_line",
+            "o_dmemd_advance => rd_adv",
+            "o_dmemd_wdata_x => rd_wdx",
+            "i_dmemd_ready => rd_ready",
+            "i_dmemd_rdata => rd_rdata",
+            "i_dmemd_rdata_x => rd_rdx",
+            f"o_dmemi_addr => {ri}_addr",
+            f"o_dmemi_rden => {ri}_rden",
+            f"o_dmemi_line => {ri}_line",
+            f"o_dmemi_advance => {ri}_adv",
+            f"i_dmemi_ready => {ri}_ready",
+            f"i_dmemi_rdata => {ri}_rdata",
+            f"i_dmemi_rdata_x => {ri}_rdx",
         ]
     return maps + internal.soc_ports(spec) + _role_ports(spec)
 
@@ -448,15 +448,8 @@ def _soc_instance(spec: TopSpec, ext: ExternalTop) -> list[str]:
         As linhas.
     """
     written = [*soc_generics(spec), *ext.generics]
-    generics = ",\n".join(
-        f"\t\t\t{g}" for g in spec.rtl.associations(SOC_ENTITY, written)
-    )
-    ports = ",\n".join(
-        f"\t\t\t{m}"
-        for m in spec.rtl.port_maps(
-            SOC_ENTITY, [*_soc_ports(spec), *ext.ports]
-        )
-    )
+    generics = ",\n".join(f"\t\t\t{g}" for g in written)
+    ports = ",\n".join(f"\t\t\t{m}" for m in [*_soc_ports(spec), *ext.ports])
     return [
         f"\tsoc_inst : entity work.{SOC_ENTITY}",
         f"\t\tgeneric map (\n{generics}\n\t\t)",
@@ -483,11 +476,11 @@ def _display_and_led_lines(spec: TopSpec) -> list[str]:
         lines.append(
             f"\t{port.name} <= display_hex({7 * i + 6} downto {7 * i});"
         )
-    has_display = bool(role_ports(spec, "display"))
+    soc_display = bool(role_ports(spec, "display"))
     for port in role_ports(spec, "leds"):
         off = "'1'" if port.active == "low" else "'0'"
         fail = "not display_fail" if port.active == "low" else "display_fail"
-        if has_display:
+        if soc_display:
             lines.append(f"\t{port.name} <= (0 => {fail}, others => {off});")
         else:
             lines.append(f"\t{port.name} <= (others => {off});")
@@ -508,8 +501,8 @@ def _io_wiring(spec: TopSpec) -> list[str]:
         As linhas.
     """
     lines = _display_and_led_lines(spec)
-    has_display = bool(role_ports(spec, "display"))
-    if has_display:
+    soc_display = bool(role_ports(spec, "display"))
+    if soc_display:
         lines += [
             "",
             "\t-- Display pela JTAG: nó Virtual JTAG do registrador.",
@@ -618,7 +611,7 @@ def _flash_backend(
     latency: dict[str, Any],
     sized: FlashStorage | None = None,
 ) -> tuple[list[str], str]:
-    """Escreve o backend emulado da FLASH.
+    """Escreve o backend emulado da memória de instruções.
 
     Com o periférico `FLASH_CTRL`, acrescenta o chip de comandos
     (apagar, gravar, proteger) na porta B do armazenamento, que o
@@ -631,9 +624,9 @@ def _flash_backend(
     fields : dict of {str: Any}
         O `memory.rom` da plataforma.
     latency : dict of {str: Any}
-        A latência da FLASH emulada.
+        A latência da memória de instruções emulada.
     sized : FlashStorage, optional
-        O armazenamento; sem ele, o da região da FLASH.
+        O armazenamento; sem ele, o da região da memória de instruções.
 
     Returns
     -------
@@ -708,11 +701,11 @@ def _part_block(spec: TopSpec, part: Part, notes: list[str]) -> segments.Block:
     if part.device is None and part.index:
         return segments.emulated(part)
     if part.device == "sram":
-        use = sram_split.uses(spec.platform)["rom"]
+        use = sram_split.uses(spec.platform)["instr"]
         found = sram_faces.code(spec, "sr", part.base - use.offset)
         return segments.Block(*found)
     if part.device is None:
-        fields = cast(dict[str, Any], spec.platform["memory"]["rom"])
+        fields = cast(dict[str, Any], spec.platform["memory"]["instr"])
         sized = flash_storage(part.base, part.size)
         found = _flash_backend(spec, fields, part.latency, sized)
         return segments.first_emulated(segments.Block(*found), part)
@@ -789,18 +782,19 @@ def _region_backend(
     backend, device = external(spec)[region]
     fields = cast(dict[str, Any], spec.platform["memory"][region])
     latency = cast(dict[str, Any], fields.get("latency") or {})
-    if region == "rom" and backend == "emulado":
+    if region == "instr" and backend == "emulado":
         return _flash_backend(spec, fields, latency)
-    if region == "ram" and backend == "emulado":
+    if region == "data" and backend == "emulado":
         return ram_fetch.backend(spec, fields)
-    rom_device = external(spec).get("rom", ("", ""))[1]
-    if (region, device) == ("ram", "sdram") and rom_device == "sdram":
-        # A FLASH e a RAM dividem um só controlador, o da FLASH.
+    rom_device = external(spec).get("instr", ("", ""))[1]
+    if (region, device) == ("data", "sdram") and rom_device == "sdram":
+        # A memória de instruções e a memória de dados dividem um só
+        # controlador, o da memória de instruções.
         return [], ""
     maker = {
-        ("rom", "sdram"): sdram_backend,
-        ("ram", "sdram"): sdram_backend,
-        ("rom", "nor"): _nor_backend,
+        ("instr", "sdram"): sdram_backend,
+        ("data", "sdram"): sdram_backend,
+        ("instr", "nor"): _nor_backend,
     }.get((region, device))
     if maker is not None:
         return maker(spec, notes)
@@ -832,9 +826,9 @@ def _data_memories(spec: TopSpec, notes: list[str]) -> tuple[list[str], str]:
         Se a placa não tem como ligar a SDRAM.
     """
     controller = segments.Block([], "")
-    rom_device = external(spec).get("rom", ("", ""))[1]
-    # Com a FLASH na SDRAM, o lado de instruções já escreveu o
-    # controlador, com as faces dos dados.
+    rom_device = external(spec).get("instr", ("", ""))[1]
+    # Com a memória de instruções na SDRAM, o lado de instruções já
+    # escreveu o controlador, com as faces dos dados.
     written = rom_device == "sdram" or sdram_part(spec.platform) is not None
     if data_sdram_part(spec.platform) is not None and not written:
         signals, body = sdram_backend(spec, notes)
@@ -862,17 +856,17 @@ def _side_backend(
     Returns
     -------
     tuple of (list of str, str)
-        Sinais e corpo; vazios na RAM da SDRAM que já saiu com as
-        memórias de instrução.
+        Sinais e corpo; vazios na memória de dados da SDRAM que já saiu
+        com as memórias de instrução.
     """
-    if region == "rom" and parts(spec.platform):
+    if region == "instr" and parts(spec.platform):
         return _instruction_memories(spec, notes)
-    if region == "ram" and data_parts(spec.platform):
+    if region == "data" and data_parts(spec.platform):
         return _data_memories(spec, notes)
     if region in sram_split.uses(spec.platform):
         return sram_faces.side(spec, region)
     shared = sdram_part(spec.platform) is not None
-    if region == "ram" and external(spec)[region][1] == "sdram" and shared:
+    if region == "data" and external(spec)[region][1] == "sdram" and shared:
         return [], ""
     return _region_backend(spec, region, notes)
 
@@ -968,4 +962,4 @@ def render_top(spec: TopSpec) -> RenderedTop:
         "",
     ]
     text = "\n".join([*header, *_entity(spec), *arch])
-    return RenderedTop(spec.rtl.spelled(text), [*notes, *ext.notes])
+    return RenderedTop(text, [*notes, *ext.notes])

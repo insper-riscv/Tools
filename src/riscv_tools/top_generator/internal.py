@@ -19,19 +19,19 @@ from riscv_tools.top_generator.spec import (
 )
 
 FETCH_PORTS = (
-    "i_rom_data => rom_data",
-    "o_rom_addr2 => rom_addr2",
-    "o_rom_rden2 => rom_rden2",
-    "i_rom_data2 => rom_data2",
+    "i_imem_data => rom_data",
+    "o_imem_addr2 => rom_addr2",
+    "o_imem_rden2 => rom_rden2",
+    "i_imem_data2 => rom_data2",
 )
 RAM_PORTS = (
-    "o_ram_en => ram_en",
-    "o_ram_wren => ram_wren",
-    "o_ram_rden => ram_rden",
-    "o_ram_addr => ram_addr",
-    "o_ram_wdata => ram_wdata",
-    "o_ram_byteena => ram_byteena",
-    "i_ram_rdata => ram_rdata",
+    "o_dmem_en => ram_en",
+    "o_dmem_wren => ram_wren",
+    "o_dmem_rden => ram_rden",
+    "o_dmem_addr => ram_addr",
+    "o_dmem_wdata => ram_wdata",
+    "o_dmem_byteena => ram_byteena",
+    "i_dmem_rdata => ram_rdata",
 )
 # Respostas de um controlador de FLASH sem chip para comandar.
 _NO_CHIP = (
@@ -65,9 +65,10 @@ def has_core_rom(spec: TopSpec) -> bool:
     Returns
     -------
     bool
-        Verdadeiro quando a FLASH não está no barramento.
+        Verdadeiro quando a memória de instruções não está no
+        barramento.
     """
-    return "rom" not in external(spec)
+    return "instr" not in external(spec)
 
 
 def soc_ports(spec: TopSpec) -> list[str]:
@@ -89,7 +90,7 @@ def soc_ports(spec: TopSpec) -> list[str]:
         ports += FETCH_PORTS
     elif direct_window(spec.platform) is not None:
         ports += FETCH_PORTS[1:]
-    if "ram" not in external(spec):
+    if "data" not in external(spec):
         ports += RAM_PORTS
     return ports
 
@@ -107,7 +108,7 @@ def _instructions(
     """Escreve o bloco das instruções dentro do núcleo.
 
     Com `style`, o armazenamento é a `lut_flash` do Memory nesse estilo
-    de RAM em lógica, e não o bloco de RAM da `flash`.
+    de RAM em lógica, e não o bloco de memória de dados da `flash`.
     """
     fields = {"size": size, "halt": halt, "fetched": fetched}
     signals = backends.template("direct_signals").format(**fields)
@@ -190,24 +191,25 @@ def blocks(spec: TopSpec) -> Block:
     Returns
     -------
     Block
-        O bloco das instruções sem FLASH no barramento e o dos dados sem
-        RAM nele; vazio com tudo no barramento.
+        O bloco das instruções sem memória de instruções no barramento e
+        o dos dados sem memória de dados nele; vazio com tudo no
+        barramento.
     """
     found: list[Block] = []
     style = lut.ram_style(spec.has_mlab)
     if has_core_rom(spec):
         found.append(
             _instructions(
-                "FLASH_STORAGE_BYTES",
+                "INSTR_STORAGE_BYTES",
                 "flash_halt",
                 "rom_data",
-                style if _in_logic(spec, "rom") else None,
+                style if _in_logic(spec, "instr") else None,
             )
         )
-    if "ram" not in external(spec):
+    if "data" not in external(spec):
         signals = backends.template("core_ram_signals").rstrip().split("\n")
         body = backends.template("core_ram_body")
-        if _in_logic(spec, "ram"):
+        if _in_logic(spec, "data"):
             body = lut.swap(
                 body, "core_ram_inst", "lut_core_ram_store", style=style
             )

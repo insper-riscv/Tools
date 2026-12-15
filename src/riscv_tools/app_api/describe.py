@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from riscv_tools import memory_names, profiles, sources
+from riscv_tools import profiles, sources
 from riscv_tools.app_api import base as app_base
 from riscv_tools.app_api import memory_support
 from riscv_tools.app_api.envelope import Problem, Reply
@@ -39,7 +39,7 @@ _ROM_MULTIPLE = project_spec.SECTOR_BYTES * project_spec.BANK_COUNT
 _GROUP_ROLES = ("leds", "switches", "keys", "display", "gpio")
 # Os pinos de controle de fluxo, que só valem com o campo ligado.
 _FLOW_PINS = ("cts", "rts")
-_FLOW_FIELD = "has_flow_control"
+_FLOW_FIELD = "opt_flow_control"
 
 
 def _memories(board: Board, catalog: Catalog) -> dict[str, Any]:
@@ -78,11 +78,11 @@ def _defaults(target: Target, memories: BoardDefaults) -> dict[str, Any]:
         "memory": {
             "instructions": {
                 "type": memories.rom_kind,
-                "size_bytes": memories.rom_bytes,
+                "size_bytes": memories.instr_bytes,
             },
             "data": {
                 "type": memories.ram_kind,
-                "size_bytes": memories.ram_bytes,
+                "size_bytes": memories.data_bytes,
             },
         },
         "cache": {
@@ -319,14 +319,12 @@ def _boardless(workspace: Path, name: str) -> dict[str, Any]:
     target = load_target(workspace, name)
     memories = target.memories
     return {
-        "defaults": memory_names.both_keys(
-            {
-                "rom_bytes": memories.rom_bytes if memories else None,
-                "ram_bytes": memories.ram_bytes if memories else None,
-                "icache_bits": target.icache_bits,
-                "dcache_bits": target.dcache_bits,
-            }
-        ),
+        "defaults": {
+            "instr_bytes": memories.instr_bytes if memories else None,
+            "data_bytes": memories.data_bytes if memories else None,
+            "icache_bits": target.icache_bits,
+            "dcache_bits": target.dcache_bits,
+        },
         "peripherals": [
             {
                 "offer": name,
@@ -363,7 +361,7 @@ def _storages(workspace: Path) -> list[str]:
     """List where a base can keep an emulated or on-chip memory.
 
     `lut` needs a `Memory` that provides the memory in logic and the
-    FLASH in logic.
+    instruction memory in logic.
     """
     try:
         found = sources.workspace(workspace).get("Memory")
@@ -406,24 +404,22 @@ def describe(workspace: Path, kind: str, board: str | None) -> Reply:
             },
             "features": list(FEATURES),
             "targets": _targets(workspace),
-            "limits": memory_names.both_keys(
-                {
-                    "emulated_storage": storages,
-                    "onchip_storage": storages,
-                    "boot_storage": storages,
-                    "rom_multiple_bytes": _ROM_MULTIPLE,
-                    "ram_multiple_bytes": project_spec.SECTOR_BYTES,
-                    "name_pattern": f"^{SLUG_PATTERN}$",
-                    "peripheral_pins": True,
-                    # A primeira memória de instruções pode ficar no
-                    # núcleo com as seguintes no barramento.
-                    "onchip_first_with_bus": True,
-                    # Cada memória de dados tem a base livre, em
-                    # qualquer ordem, com buracos (leem zero).
-                    "data_free_base": True,
-                    "data_holes": True,
-                }
-            ),
+            "limits": {
+                "emulated_storage": storages,
+                "onchip_storage": storages,
+                "boot_storage": storages,
+                "rom_multiple_bytes": _ROM_MULTIPLE,
+                "ram_multiple_bytes": project_spec.SECTOR_BYTES,
+                "name_pattern": f"^{SLUG_PATTERN}$",
+                "peripheral_pins": True,
+                # A primeira memória de instruções pode ficar no
+                # núcleo com as seguintes no barramento.
+                "onchip_first_with_bus": True,
+                # Cada memória de dados tem a base livre, em
+                # qualquer ordem, com buracos (leem zero).
+                "data_free_base": True,
+                "data_holes": True,
+            },
             "boards": boards,
             "profiles": _profiles(workspace),
             "peripheral_kinds": _kinds(),

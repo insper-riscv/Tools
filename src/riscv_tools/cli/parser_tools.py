@@ -17,7 +17,7 @@ from riscv_tools.cli.tools_cmd import (
     cmd_vhdl_sort,
 )
 from riscv_tools.cli.trace_cmd import cmd_trace_compare
-from riscv_tools.cli.tree_cmd import cmd_check_tree
+from riscv_tools.cli.tree_cmd import cmd_check_names, cmd_check_tree
 from riscv_tools.cli.vhdl_style_cmd import (
     cmd_check_vhdl_style,
     cmd_vhdl_files,
@@ -226,9 +226,8 @@ def add_tool_commands(sub: Any) -> None:
         "--set",
         action="append",
         metavar="NAME=VALUE",
-        help="Variant: IS_64, IS_E or a HAS_* constant (or its new name, "
-        "such as RV64 and ISA_M) take true or false and ADDR_BITS an "
-        "integer (repeatable)",
+        help="Variant: RV64, RVE and the ISA_, PRIV_ and MEM_ constants "
+        "take true or false and ADDR_BITS an integer (repeatable)",
     )
     p.add_argument(
         "--output",
@@ -251,27 +250,7 @@ def add_tool_commands(sub: Any) -> None:
         "check",
     )
 
-    p = add_command(
-        sub,
-        cmd_check_tree,
-        "check-tree",
-        description=(
-            "Fail when the tree of a repository breaks the layout every "
-            "repository shares"
-        ),
-    )
-    p.add_argument(
-        "--kind",
-        required=True,
-        choices=KINDS,
-        help="Kind of repository, which decides the rules that apply",
-    )
-    p.add_argument(
-        "--only",
-        help="Comma-separated rules to run (default: every rule of the "
-        "kind); a repository that has not finished its reorganization "
-        "names the rules it already meets",
-    )
+    _add_tree_commands(sub)
 
     p = add_command(
         sub,
@@ -448,3 +427,44 @@ def add_tool_commands(sub: Any) -> None:
         help="Timing model (default: slow, 1100 mV and 85 C)",
     )
     p.add_argument("--out", help="Also write the table to this file")
+
+
+def _add_tree_commands(sub: Any) -> None:
+    """Register the checks of the files of a repository.
+
+    Parameters
+    ----------
+    sub : Any
+        The subparsers of the main parser.
+    """
+    p = add_command(
+        sub,
+        cmd_check_tree,
+        "check-tree",
+        description=(
+            "Fail when the tree of a repository breaks the layout every "
+            "repository shares"
+        ),
+    )
+    p.add_argument(
+        "--kind",
+        required=True,
+        choices=KINDS,
+        help="Kind of repository, which decides the rules that apply",
+    )
+    p.add_argument(
+        "--only",
+        help="Comma-separated rules to run (default: every rule of the "
+        "kind); a repository that has not finished its reorganization "
+        "names the rules it already meets",
+    )
+
+    add_command(
+        sub,
+        cmd_check_names,
+        "check-names",
+        description=(
+            "Fail when a tracked file writes an earlier name of a switch or "
+            "of the instruction and data memories"
+        ),
+    )

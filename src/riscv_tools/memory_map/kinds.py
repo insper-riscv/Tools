@@ -281,7 +281,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             _one("lcd", 3, "=data:8 >rs >rw >en >power >blon?", "clk_freq_hz"),
             fields=(
                 *ints("fifo_depth", 1),
-                *bools("has_rw auto_init"),
+                *bools("opt_rw auto_init"),
                 *ints(
                     "setup_ns pulse_ns hold_ns power_up_us exec_us "
                     "exec_long_us busy_timeout_us"
@@ -335,7 +335,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                     1,
                 ),
                 *ints("tone_amp"),
-                *bools("has_tone autostart"),
+                *bools("opt_tone autostart"),
             ),
         ),
         ExternalKind(
@@ -426,7 +426,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                 FieldSpec("mclk_ratio", "int", "mclk_ratio"),
                 FieldSpec("word_bits", "int", "word_bits"),
                 FieldSpec("tx_fifo_depth", "int", "tx_fifo_depth"),
-                FieldSpec("has_tone", "bool", "has_tone"),
+                FieldSpec("opt_tone", "bool", "opt_tone"),
                 FieldSpec("tone_freq", "int", "tone_freq"),
                 FieldSpec("tone_amp", "int", "tone_amp"),
                 FieldSpec("autostart", "bool", "autostart"),
@@ -438,7 +438,7 @@ EXTERNAL: dict[str, ExternalKind] = {
             True,
             _one("uart", 2, "<rx >tx <cts? >rts?"),
             fields=(
-                FieldSpec("has_flow_control", "bool", "has_flow_control"),
+                FieldSpec("opt_flow_control", "bool", "opt_flow_control"),
                 FieldSpec("baud_freq", "int", "baud_freq"),
                 FieldSpec("baud_limit", "int", "baud_limit"),
                 FieldSpec("rx_fifo_depth", "int", "rx_fifo_depth"),
@@ -548,7 +548,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                 *ints("spi_rx_fifo_depth spi_tx_fifo_depth", 1),
                 *ints("uart_baud_freq uart_baud_limit"),
                 *ints("uart_rx_fifo_depth uart_tx_fifo_depth", 1),
-                *bools("run_at_reset has_flow_control"),
+                *bools("run_at_reset opt_flow_control"),
             ),
         ),
         # O I2C da câmera é outro kind (`i2c`, na segunda cópia do papel

@@ -1,9 +1,9 @@
 """Write the files a project with C programs needs beyond the map.
 
 The `config.yaml` extends the base of the `Platform` for the kind of the
-RAM, which brings the toolchain, the runtime and what the host does
-with the board; only what follows from the platform is written here.
-The `boot_memory.S` includes the generated headers and the common
+data memory, which brings the toolchain, the runtime and what the host
+does with the board; only what follows from the platform is written
+here. The `boot_memory.S` includes the generated headers and the common
 loader of the `Platform`.
 """
 
@@ -29,7 +29,7 @@ _UP = "../../../.."
 
 
 def base_config(ram_kind: str) -> str:
-    """Name the base of the `Platform` for a kind of RAM.
+    """Name the base of the `Platform` for a kind of data memory.
 
     Parameters
     ----------
@@ -193,14 +193,14 @@ def boot_memory_text(name: str, *, banks: bool = True) -> str:
     name : str
         Name of the platform.
     banks : bool
-        Whether the platform has FLASH banks.
+        Whether the platform has instruction memory banks.
 
     Returns
     -------
     str
         The file.
     """
-    listed = '#include "flash_banks.h"\n' if banks else ""
+    listed = '#include "instr_banks.h"\n' if banks else ""
     return (
         f"/* boot_memory.S da plataforma {name}, {CREATED_MARK}. */\n\n"
         '#include "memory_map.h"\n'

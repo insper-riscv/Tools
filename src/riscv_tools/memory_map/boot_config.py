@@ -11,12 +11,11 @@ generate:
     path: runtime/boot_config.h
 ```
 
-It holds one `RV32_HAS_<EXTENSION>` per extension and extra of the
-block (1 when the core has it, 0 when it does not), `RV32_IS_E` for the
+It holds one `RV_ISA_<EXTENSION>` per extension and extra of the
+block (1 when the core has it, 0 when it does not), `RV_RVE` for the
 base E and `RV32_TEST_WAIT`. `Zicntr` and `Zihpm` imply `Zicsr`, so
-`RV32_HAS_ZICSR` is 1 with either. `RV32_HAS_ZMMUL` follows `Zmmul`
-alone, and also `M`, which contains it, in the header that carries the
-new names.
+`RV_ISA_ZICSR` is 1 with either. `RV_ISA_ZMMUL` follows `Zmmul`,
+and also `M`, which contains it.
 
 `RV32_TEST_WAIT` separates the two builds of the boot memory. With
 `boot.wait_restart` it is 1: the boot memory is the one of the tests,
@@ -28,7 +27,6 @@ application, and the wait point is not assembled.
 import re
 from typing import Any
 
-from riscv_tools import names
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.core_profile import EXTRAS, KNOWN
 from riscv_tools.memory_map.march import extension_names, platform_core
@@ -54,6 +52,13 @@ _HEADER = """\
 """
 
 
+# Extras da arquitetura privilegiada; o resto é extensão da ISA.
+_SPECIAL = {
+    "INTERRUPTS": "RV_PRIV_M_INTERRUPTS",
+    "ACCESS_FAULTS": "RV_PRIV_ACCESS_FAULTS",
+}
+
+
 def macro_of(name: str) -> str:
     """Name the macro of an extension.
 
@@ -65,9 +70,10 @@ def macro_of(name: str) -> str:
     Returns
     -------
     str
-        `RV32_HAS_ZICSR`, `RV32_HAS_ACCESS_FAULTS`.
+        `RV_ISA_ZICSR`, `RV_PRIV_ACCESS_FAULTS`.
     """
-    return "RV32_HAS_" + re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper()
+    spelled = re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper()
+    return _SPECIAL.get(spelled, f"RV_ISA_{spelled}")
 
 
 def flags_of(core: dict[str, Any]) -> dict[str, bool]:
@@ -88,29 +94,7 @@ def flags_of(core: dict[str, Any]) -> dict[str, bool]:
     return {name: name.lower() in listed for name in FLAGGED}
 
 
-def alias_of(macro: str) -> str:
-    """Name the new macro of a current one.
-
-    Parameters
-    ----------
-    macro : str
-        `RV32_HAS_<EXTENSION>` or `RV32_IS_E`.
-
-    Returns
-    -------
-    str
-        `RV_ISA_<EXTENSION>`, `RV_PRIV_M_INTERRUPTS`,
-        `RV_PRIV_ACCESS_FAULTS` or `RV_RVE`.
-    """
-    if macro == "RV32_IS_E":
-        return "RV_RVE"
-    name = macro.removeprefix("RV32_")
-    return f"RV_{names.CONSTANTS[name]}"
-
-
-def render_boot_config(
-    platform: dict[str, Any], source: str, *, aliases: bool = False
-) -> str:
+def render_boot_config(platform: dict[str, Any], source: str) -> str:
     """Render the header with the extensions of the core.
 
     Parameters
@@ -119,27 +103,21 @@ def render_boot_config(
         The loaded platform.
     source : str
         The platform file, for the header.
-    aliases : bool, optional
-        Define also the new names of the macros
-        (`riscv_tools.rtl_names`).
 
     Returns
     -------
     str
-        The file: `RV32_HAS_*` for each extension, `RV32_IS_E` and
+        The file: `RV_ISA_*` for each extension, `RV_RVE` and
         `RV32_TEST_WAIT`.
     """
     core = platform_core(platform)
     values = {
         macro_of(name): int(flag) for name, flag in flags_of(core).items()
     }
-    values["RV32_IS_E"] = int(core["base"] == "E")
+    values["RV_RVE"] = int(core["base"] == "E")
+    # O cabeçalho é fiel à ISA: M contém Zmmul.
+    values["RV_ISA_ZMMUL"] |= values["RV_ISA_M"]
     lines = [f"#define {macro} {value}" for macro, value in values.items()]
-    if aliases:
-        # Com os nomes novos, o cabeçalho é fiel à ISA: M contém Zmmul.
-        values["RV32_HAS_ZMMUL"] |= values["RV32_HAS_M"]
-        lines = [f"#define {m} {value}" for m, value in values.items()]
-        lines += [f"#define {alias_of(macro)} {macro}" for macro in values]
     wait = int("wait_restart" in platform_dict(platform, "boot"))
     lines.append(f"#define RV32_TEST_WAIT {wait}")
     defines = "\n".join(lines)

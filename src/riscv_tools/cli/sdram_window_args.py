@@ -40,7 +40,7 @@ def windows_of(
 def banks_of(
     args: argparse.Namespace, cfg: dict[str, Any]
 ) -> dict[str, tuple[int, int]]:
-    """Dá a base e o tamanho de cada banco da FLASH.
+    """Dá a base e o tamanho de cada banco da memória de instruções.
 
     Parameters
     ----------
@@ -53,13 +53,13 @@ def banks_of(
     -------
     dict of {str: tuple of (int, int)}
         Base e tamanho de cada banco, do `--platform` ou de
-        `flash.banks` da configuração.
+        `instr_banks.banks` da configuração.
     """
     if getattr(args, "platform", None):
         path = project_root(args) / args.platform
         listed = banks.bank_list(read_platform_file(Path(path)))
     else:
-        flash: dict[str, Any] = cfg.get("flash") or {}
+        flash: dict[str, Any] = cfg.get("instr_banks") or {}
         listed: list[dict[str, Any]] = list(flash.get("banks") or [])
     return {
         str(bank["name"]): (evaluate(bank["base"]), evaluate(bank["size"]))

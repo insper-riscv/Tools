@@ -27,7 +27,7 @@ def _decoder_details(
     choice: memory_choice.Memory, platform: dict[str, Any]
 ) -> list[str]:
     """List what the range decoder needs and the platform lacks."""
-    rom = memory_choice.region_span(platform, "rom")
+    rom = memory_choice.region_span(platform, "instr")
     wide = 1 << (memory_choice.MAX_WINDOW_BITS - 20)
     checks = (
         (
@@ -39,7 +39,7 @@ def _decoder_details(
             "the first instruction memory starts on a 1 KiB bound",
         ),
         (
-            not choice.rom_external,
+            not choice.instr_external,
             "several instruction memories need on_bus: true",
         ),
         (
@@ -70,8 +70,8 @@ def _host_words(platform: dict[str, Any]) -> list[str]:
 def _data_details(
     choice: memory_choice.Memory, platform: dict[str, Any]
 ) -> list[str]:
-    """List what the RAM range decoders need and the platform lacks."""
-    ram = memory_choice.region_span(platform, "ram")
+    """List what the data range decoders need and is missing."""
+    ram = memory_choice.region_span(platform, "data")
     wide = 1 << (memory_choice.MAX_WINDOW_BITS - 20)
     checks = (
         (
@@ -83,7 +83,7 @@ def _data_details(
             "the first data memory starts on a 1 KiB bound",
         ),
         (
-            not choice.ram_external,
+            not choice.data_external,
             "several data memories need on_bus: true",
         ),
         (

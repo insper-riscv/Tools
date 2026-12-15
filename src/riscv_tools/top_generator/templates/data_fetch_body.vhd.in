@@ -1,4 +1,4 @@
-	-- Decodificador de faixas da busca de instrução na RAM, só de leitura.
+	-- Decodificador de faixas da busca de instrução na memória de dados, só de leitura.
 	ram_fetch_range_inst : entity work.mem_range_decoder
 		generic map (
 			slaves => {slaves}, window_bits => {window}, base_kib => {base_kib},

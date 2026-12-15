@@ -147,10 +147,10 @@ class Part:
     def storage_bytes(self) -> int:
         """Dá os bytes de bloco da FPGA de uma memória emulada.
 
-        A primeira memória de instruções é dimensionada como a FLASH
-        única (`flash_storage`), a que fica dentro do núcleo vai do
-        endereço 0 ao fim dela, e as demais, e todas as de dados, são
-        endereçadas pelo deslocamento dentro delas.
+        A primeira memória de instruções é dimensionada como a memória
+        de instruções única (`flash_storage`), a que fica dentro do
+        núcleo vai do endereço 0 ao fim dela, e as demais, e todas as de
+        dados, são endereçadas pelo deslocamento dentro delas.
 
         Returns
         -------
@@ -252,11 +252,11 @@ def host_part(platform: dict[str, Any]) -> Part | None:
 
 
 def program_run(platform: dict[str, Any]) -> tuple[int, int] | None:
-    """Dá a faixa da RAM que o programa liga.
+    """Dá a faixa da memória de dados que o programa liga.
 
     Um programa é ligado como um bloco só, com a pilha no topo, então a
-    RAM dele é a corrente de memórias coladas que termina na de maior
-    endereço.
+    memória de dados dele é a corrente de memórias coladas que termina
+    na de maior endereço.
 
     Parameters
     ----------
@@ -267,7 +267,7 @@ def program_run(platform: dict[str, Any]) -> tuple[int, int] | None:
     -------
     tuple of (int, int) or None
         Base e fim da faixa; None com uma só memória de dados, que é a
-        região RAM inteira.
+        região memória de dados inteira.
     """
     ordered = sorted(data_parts(platform), key=lambda p: p.base)
     if not ordered:
@@ -281,7 +281,7 @@ def program_run(platform: dict[str, Any]) -> tuple[int, int] | None:
 
 
 def loose_parts(platform: dict[str, Any]) -> list[Part]:
-    """Lista as memórias de dados fora da RAM que o programa liga.
+    """Lista as memórias de dados fora de DATA que o programa liga.
 
     Parameters
     ----------
@@ -301,7 +301,7 @@ def loose_parts(platform: dict[str, Any]) -> list[Part]:
 
 
 def loose_defsyms(platform: dict[str, Any]) -> str:
-    """Escreve os símbolos das memórias de dados fora da RAM ligada.
+    """Escreve os símbolos das memórias de dados fora de DATA.
 
     Parameters
     ----------
@@ -312,9 +312,9 @@ def loose_defsyms(platform: dict[str, Any]) -> str:
     -------
     str
         ` --defsym=__data<n>=<base> --defsym=__data<n>_size=<size>` de
-        cada memória que a RAM do programa deixa de fora, `n` a posição
-        em `memory.data`; vazio quando as de dados formam uma faixa só,
-        que é todo projeto de memórias seguidas.
+        cada memória que a memória de dados do programa deixa de fora,
+        `n` a posição em `memory.data`; vazio quando as de dados formam
+        uma faixa só, que é todo projeto de memórias seguidas.
     """
     return "".join(
         f" --defsym=__data{part.index}=0x{part.base:X}"
@@ -324,7 +324,7 @@ def loose_defsyms(platform: dict[str, Any]) -> str:
 
 
 def linked_bytes(platform: dict[str, Any], size: int) -> int:
-    """Dá os bytes da FLASH que o linker pode usar.
+    """Dá os bytes da memória de instruções que o linker pode usar.
 
     Um programa é ligado como um bloco só, então ele fica no trecho sem
     buracos a partir da primeira memória.
@@ -334,7 +334,7 @@ def linked_bytes(platform: dict[str, Any], size: int) -> int:
     platform : dict of {str: Any}
         A plataforma lida.
     size : int
-        Os bytes da região FLASH.
+        Os bytes da região memória de instruções.
 
     Returns
     -------
@@ -440,7 +440,7 @@ def direct_vhdl_lines(platform: dict[str, Any]) -> str:
     str
         O tamanho, o expoente e o fim da janela que o núcleo lê direto
         (ver `direct`), que o `config_pkg` escreve como BOOT_MEMORY e
-        base da FLASH; vazio sem ela.
+        base da memória de instruções; vazio sem ela.
     """
     window = direct_window(platform)
     if window is None:
@@ -448,7 +448,7 @@ def direct_vhdl_lines(platform: dict[str, Any]) -> str:
     return (
         "\t-- Janela que o núcleo lê pela porta direta: o boot e a\n"
         "\t-- primeira memória de instruções. É a BOOT_MEMORY do\n"
-        "\t-- config_pkg, e a FLASH dele começa no fim dela.\n"
+        "\t-- config_pkg, e a memória de instruções dele começa no fim dela.\n"
         f"\tconstant DIRECT_MEMORY_SIZE_BYTES : positive := {window};\n"
         "\tconstant DIRECT_MEMORY_BITS       : natural  := "
         f"{(window - 1).bit_length()};\n"

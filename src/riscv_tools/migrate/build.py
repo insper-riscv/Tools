@@ -47,7 +47,7 @@ _GENERATED = (
     "migration.yaml",
     "runtime/boot_config.h",
     "runtime/boot_memory.ld",
-    "runtime/flash_banks.h",
+    "runtime/instr_banks.h",
     "runtime/memory_map.h",
 )
 

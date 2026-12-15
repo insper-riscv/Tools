@@ -1,14 +1,16 @@
 """Escreve o backend de dispositivo da SDRAM, um controlador só.
 
-Um chip de SDRAM atende até duas regiões ao mesmo tempo, a FLASH
-(`instructions`) e a RAM (`data`), por mestres diferentes do mesmo
-árbitro, sem segundo controlador e sem segundo conjunto de pinos.
+Um chip de SDRAM atende até duas regiões ao mesmo tempo, a memória de
+instruções (`instructions`) e a memória de dados (`data`), por mestres
+diferentes do mesmo árbitro, sem segundo controlador e sem segundo
+conjunto de pinos.
 
-O mestre A traz a porta de dados do SoC pela ponte de dados e
-existe quando a RAM é `sdram`. O mestre I traz a face da FLASH e, com
-`fetch`, a face de busca da RAM pela ponte de instruções, e existe
-quando a FLASH é `sdram` ou a RAM é `sdram` com `fetch`. O mestre B é
-a depuração pela JTAG e existe sempre.
+O mestre A traz a porta de dados do SoC pela ponte de dados e existe
+quando a memória de dados é `sdram`. O mestre I traz a face da memória
+de instruções e, com `fetch`, a face de busca da memória de dados pela
+ponte de instruções, e existe quando a memória de instruções é `sdram`
+ou a memória de dados é `sdram` com `fetch`. O mestre B é a depuração
+pela JTAG e existe sempre.
 
 Com as duas origens no mestre I, um `flash_arbiter` as junta, um pedido
 por vez. O endereço de cada origem é levado ao endereço do chip pelo
@@ -17,8 +19,9 @@ constante nos bits altos quando o deslocamento é alinhado e um somador
 de constante caso contrário. Uma região sem `offset` mantém o endereço
 do SoC, como antes.
 
-Com a FLASH na SDRAM o mestre de depuração também comanda o `hold` do
-núcleo, que o impede de executar enquanto a JTAG grava a FLASH.
+Com a memória de instruções na SDRAM o mestre de depuração também
+comanda o `hold` do núcleo, que o impede de executar enquanto a JTAG
+grava a memória de instruções.
 """
 
 import re
@@ -162,19 +165,19 @@ def _uses(spec: TopSpec) -> tuple[bool, bool, bool]:
     Returns
     -------
     tuple of (bool, bool, bool)
-        A FLASH está na SDRAM, a RAM está na SDRAM e a busca na RAM
-        (`fetch`) está ligada.
+        A memória de instruções está na SDRAM, a memória de dados está
+        na SDRAM e a busca na memória de dados (`fetch`) está ligada.
     """
     regions = external(spec)
     rom = (
-        regions.get("rom", ("", ""))[1] == "sdram"
+        regions.get("instr", ("", ""))[1] == "sdram"
         or sdram_part(spec.platform) is not None
     )
-    ram = regions.get("ram", ("", ""))[1] == "sdram"
+    ram = regions.get("data", ("", ""))[1] == "sdram"
     if data_parts(spec.platform):
         ram = data_sdram_part(spec.platform) is not None
     memory = cast(dict[str, Any], spec.platform.get("memory") or {})
-    entry = cast(dict[str, Any], memory.get("ram") or {})
+    entry = cast(dict[str, Any], memory.get("data") or {})
     return rom, ram, ram and bool(entry.get("fetch"))
 
 
@@ -186,11 +189,11 @@ def _instruction_path(
     Parameters
     ----------
     rom : bool
-        A FLASH está na SDRAM.
+        A memória de instruções está na SDRAM.
     ram : bool
-        A RAM está na SDRAM.
+        A memória de dados está na SDRAM.
     fetch : bool
-        A porta de instruções alcança a RAM.
+        A porta de instruções alcança a memória de dados.
 
     Returns
     -------
@@ -237,11 +240,11 @@ def _address_lines(
     windows : dict of {str: ChipWindow}
         As janelas declaradas pela plataforma.
     rom : bool
-        A FLASH está na SDRAM.
+        A memória de instruções está na SDRAM.
     ram : bool
-        A RAM está na SDRAM.
+        A memória de dados está na SDRAM.
     fetch : bool
-        A porta de instruções alcança a RAM.
+        A porta de instruções alcança a memória de dados.
 
     Returns
     -------
@@ -251,9 +254,9 @@ def _address_lines(
     signals: list[str] = []
     lines: list[str] = []
     wanted = (
-        ("rd_addr", "rd_addr_c", "RAM", ram, False),
-        ("fl_addr", "fl_addr_c", "FLASH", rom, True),
-        ("ri_addr", "ri_addr_c", "RAM", fetch, True),
+        ("rd_addr", "rd_addr_c", "DATA", ram, False),
+        ("fl_addr", "fl_addr_c", "INSTR", rom, True),
+        ("ri_addr", "ri_addr_c", "DATA", fetch, True),
     )
     for source, target, region, active, extra in wanted:
         if not active:
@@ -321,7 +324,8 @@ def _fields(
     pin_map : dict of {str: Port}
         As portas de SDRAM por tipo.
     rom : bool
-        A FLASH está na SDRAM, e o mestre de depuração leva o `hold`.
+        A memória de instruções está na SDRAM, e o mestre de depuração
+        leva o `hold`.
 
     Returns
     -------
@@ -367,7 +371,7 @@ def _early_generic(spec: TopSpec) -> str:
         `, early_rdata => true` sem cache de instruções, ou vazio.
     """
     choice = memory_choice.resolve(spec.platform)
-    if choice is None or choice.has_icache:
+    if choice is None or choice.mem_l1i:
         return ""
     return ", early_rdata => true"
 
@@ -382,9 +386,9 @@ def _windows_used(
     spec : TopSpec
         O topo.
     rom : bool
-        A FLASH está na SDRAM.
+        A memória de instruções está na SDRAM.
     ram : bool
-        A RAM está na SDRAM.
+        A memória de dados está na SDRAM.
     notes : list of str
         Recebe um aviso por janela não alinhada.
 
@@ -398,8 +402,8 @@ def _windows_used(
     windows = {
         name: window
         for name, window in chip_split.windows(spec.platform).items()
-        if (name == "FLASH" and rom)
-        or (name == "RAM" and ram and not translated)
+        if (name == "INSTR" and rom)
+        or (name == "DATA" and ram and not translated)
     }
     notes += [
         f"W sdram region {name}: the offset is not a multiple of its "
@@ -420,7 +424,8 @@ def _body(
     Parameters
     ----------
     parts : tuple of (bool, bool, bool)
-        A FLASH, a RAM e o `fetch`, como em `_uses`.
+        A memória de instruções, a memória de dados e o `fetch`, como em
+        `_uses`.
     windows : dict of {str: ChipWindow}
         As janelas usadas.
     fields : dict of {str: Any}

@@ -1,4 +1,4 @@
-	-- A busca sem cache toma o dado já no ready, e a SRAM, a RAM emulada e o decodificador só o trocam na borda
+	-- A busca sem cache toma o dado já no ready, e a SRAM, a memória de dados emulada e o decodificador só o trocam na borda
 	-- do avanço, então as memórias são avançadas aqui e o SoC vê o ready no ciclo seguinte, com o dado novo.
 	proc_rf_served : process (clk_core) is
 	begin

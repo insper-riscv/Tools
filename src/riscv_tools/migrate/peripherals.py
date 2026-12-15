@@ -7,7 +7,6 @@ placa e vão como estão. Os externos usam uma cópia de um papel de
 
 from typing import Any, cast
 
-from riscv_tools import names
 from riscv_tools.board_schema import BusInstance
 from riscv_tools.memory_map import external, external_entry
 from riscv_tools.memory_map.kinds import EXTERNAL, ExternalKind
@@ -19,7 +18,7 @@ from riscv_tools.new_project.offered import board_fields
 
 VIDEO_ROLE = "video"
 # Os campos que decorrem dos pinos de um papel da placa.
-_PIN_FIELDS = ("chip", "three_wire", "mode", "has_flow_control")
+_PIN_FIELDS = ("chip", "three_wire", "mode", "opt_flow_control")
 Block = dict[str, Any]
 
 
@@ -99,7 +98,7 @@ def _drop_variant_fields(draft: Draft, name: str, kind: ExternalKind) -> None:
     variant = str(block.get(kind.variant_field, kind.default_variant))
     for field in kind.fields:
         if field.only and variant not in field.only:
-            draft.delete("peripherals", name, names.spelled(block, field.name))
+            draft.delete("peripherals", name, field.name)
 
 
 def _write_field(
@@ -107,7 +106,6 @@ def _write_field(
 ) -> str | None:
     """Escreve um campo que decorre dos pinos e diz o que mudou."""
     block = cast("Block", draft.value("peripherals", name))
-    field = names.spelled(block, field)
     # Um controle de fluxo que o projeto não ligava fica desligado.
     if field.endswith("flow_control") and value and not block.get(field):
         return None

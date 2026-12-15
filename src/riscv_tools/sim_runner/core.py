@@ -12,7 +12,6 @@ from typing import Any, NotRequired, Required, TypedDict, Unpack
 from cocotb_tools.check_results import get_results
 from cocotb_tools.runner import VHDL, get_runner
 
-from riscv_tools import memory_names
 from riscv_tools.sim_runner.memories import raise_stack_limit
 
 
@@ -22,7 +21,7 @@ class RunOptions(TypedDict):
     test_name: Required[str]
     build_dir: Required[Path]
     parameters: NotRequired[dict[str, Any] | None]
-    ram_base: NotRequired[int]
+    data_base: NotRequired[int]
     golden_path: NotRequired[Path | None]
     ghdl_flags: NotRequired[list[str] | None]
     libraries_dir: NotRequired[Path | None]
@@ -50,8 +49,9 @@ def run_test(
     ghdl_std : str
         GHDL `--std=` value (sim.ghdl_std, for example "08").
     test_module : str
-        The project's cocotb test module (sim.test_module). It reads
-        the ROM image from ROM_HEX and the test name from TEST_NAME.
+        The project's cocotb test module (sim.test_module). It reads the
+        instruction memory image from INSTR_HEX and the test name from
+        TEST_NAME.
     hex_path : Path
         This test's compiled .hex.
     **options : Unpack[RunOptions]
@@ -60,8 +60,8 @@ def run_test(
         This test's name, passed as TEST_NAME.
     build_dir : Path
         GHDL build and run directory, one per test.
-    ram_base : int, optional
-        memory.ram_base, passed as RAM_BASE. Default 0.
+    data_base : int, optional
+        memory.data_base, passed as DATA_BASE. Default 0.
     golden_path : Path, optional
         golden.json of a "memory"-kind test, passed as GOLDEN_PATH.
         None omits it.
@@ -181,14 +181,13 @@ def _test_env(hex_path: Path, options: RunOptions) -> dict[str, str]:
     Returns
     -------
     dict of {str: str}
-        sim.env plus ROM_HEX, TEST_NAME, RAM_BASE and GOLDEN_PATH.
+        sim.env plus INSTR_HEX, TEST_NAME, DATA_BASE and GOLDEN_PATH.
     """
     golden_path = options.get("golden_path")
-    env = {
+    return {
         **(options.get("extra_env") or {}),
-        "ROM_HEX": str(Path(hex_path).resolve()),
+        "INSTR_HEX": str(Path(hex_path).resolve()),
         "TEST_NAME": options["test_name"],
-        "RAM_BASE": str(options.get("ram_base", 0)),
+        "DATA_BASE": str(options.get("data_base", 0)),
         "GOLDEN_PATH": str(Path(golden_path).resolve()) if golden_path else "",
     }
-    return memory_names.environment(env)

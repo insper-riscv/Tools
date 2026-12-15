@@ -1,12 +1,12 @@
 """Compõe várias memórias de instrução atrás do decodificador de faixas.
 
 Cada memória tem a sua face (os sinais do contrato do chip de FLASH) e o
-`mem_range_decoder` do Memory as junta na única face de FLASH do SoC. A
-FLASH NOR e a SDRAM existem uma vez e têm as faces `fx` e `sf`, e cada
-emulada tem `em<posição>`; nenhuma usa `fl`, que o VHDL confundiria com
-os pinos `FL_` da NOR. Os blocos de uma memória são os mesmos do topo de
-uma memória só; este módulo troca os nomes que colidiriam e liga as
-faces.
+`mem_range_decoder` do Memory as junta na única face de memória de
+instruções do SoC. A FLASH NOR e a SDRAM existem uma vez e têm as faces
+`fx` e `sf`, e cada emulada tem `em<posição>`; nenhuma usa `fl`, que o
+VHDL confundiria com os pinos `FL_` da NOR. Os blocos de uma memória são
+os mesmos do topo de uma memória só; este módulo troca os nomes que
+colidiriam e liga as faces.
 """
 
 from dataclasses import dataclass
@@ -21,16 +21,17 @@ from riscv_tools.memory_map.parts import (
 from riscv_tools.top_generator import backends, lut
 from riscv_tools.top_generator.spec import TopSpec
 
-# Um bloco de memória M10K no modo 2048x5, como o da FLASH única.
+# Um bloco de memória M10K no modo 2048x5, como o da memória de
+# instruções única.
 _BLOCK_DEPTH = 2048
 _DEFAULT_FIRST = 24
 _DEFAULT_NEXT = 4
 # As caches copiam a linha nos quatro ciclos depois do avanço, então a
 # resposta de um buraco, que zera o dado, espera como um chip.
 HOLE_WAIT = 3
-# O que o bloco da NOR conta a partir do início da FLASH, que é o da
-# primeira memória.
-_NOR_BASE = "FLASH_BASE_KIB * 1024"
+# O que o bloco da NOR conta a partir do início da memória de
+# instruções, que é o da primeira memória.
+_NOR_BASE = "INSTR_BASE_KIB * 1024"
 _NOR_IDLE = (
     "\t-- Sem controlador de FLASH nesta NOR, os comandos ficam parados.\n"
     "\t{cmd}_valid <= '0';\n"
@@ -84,15 +85,16 @@ def _renamed(block: Block, pairs: tuple[tuple[str, str], ...]) -> Block:
 
 
 def first_emulated(block: Block, part: Part) -> Block:
-    """Adapta o backend da FLASH emulada à primeira memória.
+    """Adapta o backend emulado de instruções à primeira memória.
 
-    O bloco é o da FLASH única, com o carregador da JTAG e o chip de
-    comandos, sobre um armazenamento do tamanho da primeira memória.
+    O bloco é o da memória de instruções única, com o carregador da JTAG
+    e o chip de comandos, sobre um armazenamento do tamanho da primeira
+    memória.
 
     Parameters
     ----------
     block : Block
-        O backend da FLASH emulada.
+        O backend da memória de instruções emulada.
     part : Part
         A primeira memória.
 
@@ -105,12 +107,12 @@ def first_emulated(block: Block, part: Part) -> Block:
         block,
         (
             ("fl_", f"{face(part)}_"),
-            ("FLASH_STORAGE_BYTES", "FLASH0_STORAGE_BYTES"),
+            ("INSTR_STORAGE_BYTES", "INSTR0_STORAGE_BYTES"),
             ("flash_halt", "em0_halt"),
         ),
     )
     size = (
-        f"\tconstant FLASH0_STORAGE_BYTES : positive := {part.storage_bytes};"
+        f"\tconstant INSTR0_STORAGE_BYTES : positive := {part.storage_bytes};"
     )
     return Block([size, *renamed.signals], renamed.body)
 
@@ -161,12 +163,12 @@ def nor(
     """Adapta o backend da FLASH NOR à posição dela.
 
     Como primeira memória ele conta o deslocamento a partir do início da
-    FLASH, como o da FLASH única. Depois dela, conta a partir do início
-    da própria faixa. O controlador de FLASH só alcança a primeira
-    memória do barramento: nas demais posições a face dos comandos fica
-    em zero, como na primeira sem o controlador, e os zeros só são
-    escritos aqui quando o backend não os escreveu, porque um sinal não
-    pode ter dois drivers.
+    memória de instruções, como o da memória de instruções única. Depois
+    dela, conta a partir do início da própria faixa. O controlador de
+    FLASH só alcança a primeira memória do barramento: nas demais
+    posições a face dos comandos fica em zero, como na primeira sem o
+    controlador, e os zeros só são escritos aqui quando o backend não os
+    escreveu, porque um sinal não pode ter dois drivers.
 
     Parameters
     ----------
@@ -254,13 +256,14 @@ def _decoder(spec: TopSpec, several: list[Part]) -> Block:
     # ready (ver `riscv_tools.top_generator.sdram`) e a face da SRAM o
     # entrega um ciclo depois.
     choice = memory.resolve(spec.platform)
-    cached = choice is not None and choice.has_icache
+    cached = choice is not None and choice.mem_l1i
     late = [
         str(cached and p.device in ("sdram", "sram")).lower() for p in several
     ]
     starts = [(p.base % (1 << window)) // 1024 for p in several]
     # Sem buracos o decodificador deduz as faixas dos tamanhos. Depois
-    # de uma memória dentro do núcleo, a FLASH começa no fim da janela.
+    # de uma memória dentro do núcleo, a memória de instruções começa no
+    # fim da janela.
     direct = direct_window(spec.platform)
     loose = ""
     if not contiguous(several) or direct not in (None, several[0].base):

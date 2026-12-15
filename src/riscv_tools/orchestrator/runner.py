@@ -1,7 +1,7 @@
 """Run the real-hardware test suite.
 
-Compiles once, then for each test writes the ROM over JTAG, pulses the
-restart and polls tohost. If a test's tohost never
+Compiles once, then for each test writes the instruction memory over
+JTAG, pulses the restart and polls tohost. If a test's tohost never
 responds within its timeout, it falls back to a full recompile and
 reprogram.
 """
@@ -30,13 +30,13 @@ def run_one(
 ) -> bool:
     """Run a single test end to end.
 
-    Reloads the ROM over JTAG and polls tohost, escalating through
-    the recovery tiers of run_with_recovery on timeout, then compares
-    RAM with the golden for a "memory" test. Raises
-    NeedsHumanInterventionError (RAM dump included) as soon as a JTAG
-    failure matches a known hardware signature; run_suite catches it and
-    stops. Anything else (a timeout, or a subprocess failure with
-    unrecognized output) comes back as a plain False.
+    Reloads the instruction memory over JTAG and polls tohost,
+    escalating through the recovery tiers of run_with_recovery on
+    timeout, then compares data memory with the golden for a "memory"
+    test. Raises NeedsHumanInterventionError (RAM dump included) as soon
+    as a JTAG failure matches a known hardware signature; run_suite
+    catches it and stops. Anything else (a timeout, or a subprocess
+    failure with unrecognized output) comes back as a plain False.
 
     Parameters
     ----------
@@ -58,8 +58,8 @@ def run_one(
     Returns
     -------
     bool
-        True if the test passed (tohost PASS, and the RAM-vs-golden
-        compare if applicable), False otherwise.
+        True if the test passed (tohost PASS, and the data
+        memory-vs-golden compare if applicable), False otherwise.
     """
     name = entry["name"]
     position_prefix = f"[{position[0]}/{position[1]}] " if position else ""
@@ -100,7 +100,7 @@ def _report_verdict(name: str, value: int | None) -> bool:
 
 
 def _check_ram(ctx: RunContext, entry: dict[str, Any]) -> bool:
-    """Dump the RAM and compare it with the golden of a "memory" test.
+    """Dump the data memory and compare it with a "memory" golden.
 
     Raises
     ------

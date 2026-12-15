@@ -1,4 +1,4 @@
-"""The header of a program image in a FLASH bank, and its packing.
+"""The header of a program image in a bank, and its packing.
 
 A bank starts with a header page of `HEADER_SIZE` bytes, followed by the
 program (the payload). The header holds five little-endian words and

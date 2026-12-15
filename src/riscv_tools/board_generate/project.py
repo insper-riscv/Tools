@@ -30,12 +30,12 @@ from riscv_tools.memory_map.storage import LOADED, lut_memories
 from riscv_tools.migrate import pending
 from riscv_tools.sources import ordered_sources
 
-# Os nomes que as IPs de memória leem na pasta do projeto: a FLASH e a
-# BOOT_MEMORY.
+# Os nomes que as IPs de memória leem na pasta do projeto: a memória de
+# instruções e a BOOT_MEMORY.
 BOOT_IMAGE = "boot_memory_init.mif"
 MEMORY_IMAGES = ("init.mif", BOOT_IMAGE)
-# Os componentes do Memory com a memória em LUT ou MLAB e com a FLASH
-# interna em lógica.
+# Os componentes do Memory com a memória em LUT ou MLAB e com a memória
+# de instruções interna em lógica.
 _LUT_COMPONENT = "Memory/lut_ram"
 _LUT_FLASH_COMPONENT = "Memory/lut_flash"
 
@@ -335,7 +335,7 @@ def _with_capacity(
 def _with_images(result: Generated, platform: Path) -> Generated:
     """Junta ao projeto as imagens de memória da plataforma.
 
-    As IPs de FLASH e de BOOT_MEMORY leem `./init.mif` e
+    As IPs de memória de instruções e de BOOT_MEMORY leem `./init.mif` e
     `./boot_memory_init.mif` da pasta do projeto. Sem as cópias, o
     Quartus avisa (127003) e a memória sai zerada no bitstream.
 

@@ -7,7 +7,7 @@ não regrava.
 
 from riscv_tools.board_check.context import Context
 from riscv_tools.board_check.findings import Finding, warning
-from riscv_tools.memory_map.storage import LOADED, RAM, lut_memories
+from riscv_tools.memory_map.storage import DATA, LOADED, lut_memories
 
 
 def rule_v29(ctx: Context) -> list[Finding]:
@@ -38,7 +38,7 @@ def rule_v29(ctx: Context) -> list[Finding]:
                 "change the program",
             )
         )
-    if RAM in uses:
+    if DATA in uses:
         found.append(
             warning(
                 "V29",

@@ -79,7 +79,7 @@ class _Suite:
         image_path = self.root / entry[image_key]
         # Lets a project's own sim.parameters, sim.run_files and
         # sim.env reference this test's compiled image (e.g. a VHDL
-        # generic that loads the ROM image by path, see
+        # generic that loads the instruction memory image by path, see
         # sim_runner.__config__) without hardcoding one. The boot memory
         # paths are the SAME for every entry (built once by the
         # caller); still routed through .format() per test so a
@@ -120,7 +120,7 @@ class _Suite:
                 ),
                 declared,
             ),
-            ram_base=self.cfg["memory"]["ram_base"],
+            data_base=self.cfg["memory"]["data_base"],
             golden_path=golden_path,
             ghdl_flags=list(sim_cfg["ghdl_flags"]),
             libraries_dir=self.libraries_dir,

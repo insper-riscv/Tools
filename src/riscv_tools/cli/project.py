@@ -48,12 +48,12 @@ def spike_elf(
     Path
         The ELF to hand to Spike.
     """
-    # A project with a BOOT_MEMORY/FLASH/RAM split (see
-    # riscv_tools.boot_memory) can't always hand Spike its normal,
-    # FLASH-only elf_path: on real
-    # hardware the boot memory is a SEPARATE image, so that ELF has
-    # nothing at the address the program jumps to when it finishes
-    # (rv32_wait_restart, the code that signals HTIF).
+    # A project with a BOOT_MEMORY/instruction memory/data memory split
+    # (see riscv_tools.boot_memory) can't always hand Spike its normal,
+    # instruction memory-only elf_path: on real hardware the boot memory
+    # is a SEPARATE image, so that ELF has nothing at the address the
+    # program jumps to when it finishes (rv32_wait_restart, the code
+    # that signals HTIF).
     #
     # - emulator.sources: a stand-in for that code (and the tohost/
     #   fromhost symbols), linked into an ELF built just for Spike, with
@@ -139,7 +139,7 @@ def generate_c_golden(
         ),
         elf_path,
         (addr_start, addr_end),
-        ram_base=cfg["memory"]["ram_base"],
+        data_base=cfg["memory"]["data_base"],
         timeout_s=cfg["emulator"]["timeout_s"],
     )
     golden_path = build_dir / f"{name}.golden.json"

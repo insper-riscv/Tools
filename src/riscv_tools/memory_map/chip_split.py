@@ -1,4 +1,4 @@
-"""Split one memory chip between the FLASH and the RAM of a platform.
+"""Split one memory chip between the two memories of a platform.
 
 A chip (today the SDRAM) can hold the instruction segment and the data
 segment at the same time. The platform says where each segment starts
@@ -39,7 +39,7 @@ from typing import Any, cast
 
 from riscv_tools.memory_map.core import Mismatch, platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.layout import DATA, INSTR
 from riscv_tools.memory_map.parts import (
     data_parts,
     data_sdram_part,
@@ -50,7 +50,7 @@ from riscv_tools.memory_map.parts import (
 OFFSET_DEVICE = "sdram"
 # O deslocamento e o tamanho da região são múltiplos de uma página.
 PAGE = 4096
-_SIDES = (("rom", FLASH, "instructions"), ("ram", RAM, "data"))
+_SIDES = (("instr", INSTR, "instructions"), ("data", DATA, "data"))
 
 
 @dataclass(frozen=True)
@@ -155,7 +155,7 @@ def _device(platform: dict[str, Any], key: str) -> str | None:
         The `device` of `memory.<key>`; None without one. With several
         memories on a side, its key is `sdram` when one of them is.
     """
-    part = sdram_part if key == "rom" else data_sdram_part
+    part = sdram_part if key == "instr" else data_sdram_part
     if part(platform) is not None:
         return OFFSET_DEVICE
     entry = platform_dict(platform, "memory").get(key)
@@ -201,8 +201,8 @@ def _declared(
     # Entre várias memórias de um lado, a janela é a do segmento da
     # SDRAM, e o envelope não tem `offset`.
     for key, name, part in (
-        ("rom", FLASH, sdram_part(platform)),
-        ("ram", RAM, data_sdram_part(platform)),
+        ("instr", INSTR, sdram_part(platform)),
+        ("data", DATA, data_sdram_part(platform)),
     ):
         if part is not None and part.offset is not None:
             found.append((key, name, part.base, part.size, part.offset))
@@ -305,7 +305,7 @@ def _sharing_problems(platform: dict[str, Any]) -> list[Mismatch]:
             Mismatch(
                 "memory",
                 "",
-                f"{FLASH} and {RAM} share the sdram chip, so "
+                f"{INSTR} and {DATA} share the sdram chip, so "
                 f"{missing[0]} needs an offset (and so does the other)",
             )
         ]

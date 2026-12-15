@@ -1,4 +1,4 @@
-"""Primitives of the SDRAM debug port, a mem_edit for outside RAM.
+"""Primitives of the SDRAM debug port, a mem_edit for outside memory.
 
 The debug port is a second master of the SDRAM controller reached
 through a Virtual JTAG instance (see Memory's docs/SDRAM_DEBUG.md).

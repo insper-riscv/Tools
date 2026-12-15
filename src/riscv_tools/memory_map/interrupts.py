@@ -421,15 +421,15 @@ def _profile_problems(
     list of Mismatch
         The problems found.
     """
-    if generics is None or "has_interrupts" not in generics:
+    if generics is None or "priv_m_interrupts" not in generics:
         return []
-    if generics["has_interrupts"]:
+    if generics["priv_m_interrupts"]:
         return []
     return [
         Mismatch(
             "interrupts",
             "",
-            "the profile does not turn on has_interrupts "
+            "the profile does not turn on priv_m_interrupts "
             "(the Interrupts extension of `core`)",
         )
     ]

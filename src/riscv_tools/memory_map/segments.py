@@ -38,9 +38,9 @@ faixas no topo da placa.
   endereço (a última, quando as memórias estão em ordem).
 
 A primeira memória de instruções, uma só ou várias, começa onde a
-BOOT_MEMORY termina, porque o SoC conta a FLASH a partir dali: um
-buraco entre as duas é recusado. Com os bancos A e B ela também pode
-começar no setor seguinte, que é a base calculada, porque um banco
+BOOT_MEMORY termina, porque o SoC conta a memória de instruções a partir
+dali: um buraco entre as duas é recusado. Com os bancos A e B ela também
+pode começar no setor seguinte, que é a base calculada, porque um banco
 conta os setores a partir do começo do chip.
 """
 
@@ -111,7 +111,7 @@ def _check_glued(base: int, boot_end: int, banked: bool) -> None:
     boot_end : int
         O primeiro byte depois da BOOT_MEMORY.
     banked : bool
-        A FLASH é dividida nos bancos A e B.
+        A memória de instruções é dividida nos bancos A e B.
 
     Raises
     ------
@@ -139,14 +139,14 @@ def instructions_start(boot_end: int, banked: bool) -> int:
     boot_end : int
         O primeiro byte depois da BOOT_MEMORY.
     banked : bool
-        A FLASH é dividida nos bancos A e B.
+        A memória de instruções é dividida nos bancos A e B.
 
     Returns
     -------
     int
         O primeiro múltiplo de 1 KiB a partir de `boot_end`, a unidade
         em que o SoC conta a base; com bancos, o primeiro múltiplo do
-        setor da FLASH.
+        setor da memória de instruções.
     """
     return _aligned(boot_end, SECTOR_SIZE if banked else KIB)
 
@@ -609,7 +609,7 @@ def read_segments(
         O primeiro byte depois da BOOT_MEMORY, de onde sai a base da
         primeira memória de instruções.
     banked : bool, optional
-        A FLASH é dividida nos bancos A e B.
+        A memória de instruções é dividida nos bancos A e B.
     code_end : int or None, optional
         O primeiro byte depois das instruções, de onde sai a base da
         primeira memória de dados que a omite (ver `data_start`).

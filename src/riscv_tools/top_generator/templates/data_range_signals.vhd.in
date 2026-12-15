@@ -1,4 +1,4 @@
-	-- Várias memórias de dados: as faces de RAM do SoC e os barramentos dos dois decodificadores de faixas.
+	-- Várias memórias de dados: as faces de memória de dados do SoC e os barramentos dos dois decodificadores de faixas.
 	signal rd_addr, rd_wdata, rd_rdata : std_logic_vector(31 downto 0);
 	signal rd_be : std_logic_vector(3 downto 0);
 	signal rd_rden, rd_wren, rd_line, rd_adv, rd_ready : std_logic;

@@ -202,7 +202,7 @@ def _peripherals(platform: dict[str, Any]) -> str:
 
 
 def _memories(platform: dict[str, Any]) -> str:
-    """Describe the ROM, the RAM and the caches in one line.
+    """Describe the two memories and the caches in one line.
 
     Parameters
     ----------

@@ -95,31 +95,32 @@ class _Placement:
     ----------
     boot_base, boot_bytes : int
         The BOOT_MEMORY.
-    rom_base : int
-        First address of the FLASH, where the program starts.
-    ram_base : int
-        First address of the RAM.
+    instr_base : int
+        First address of the instruction memory, where the program
+        starts.
+    data_base : int
+        First address of the data memory.
     """
 
     boot_base: int
     boot_bytes: int
-    rom_base: int
-    ram_base: int
+    instr_base: int
+    data_base: int
 
 
 @dataclass(frozen=True)
 class MemoryMap(_Placement):
-    """Where the memories of a new project start and how the FLASH acts.
+    """Where the new memories start and how the instructions act.
 
-    Besides the fields of `_Placement` (the BOOT_MEMORY, the FLASH and
-    the RAM), it holds the following.
+    Besides the fields of `_Placement` (the BOOT_MEMORY, the instruction
+    memory and the data memory), it holds the following.
 
     Parameters
     ----------
     first_latency, next_latency : int
-        Cycles of an emulated FLASH; 0 without one.
+        Cycles of an emulated instruction memory; 0 without one.
     sector_bytes : int
-        Erase sector of the FLASH; 0 without one.
+        Erase sector of the instruction memory; 0 without one.
     wait_restart : int
         Address of the wait routine of the loader.
     """
@@ -138,18 +139,18 @@ class BoardDefaults:
     ----------
     rom_kind : str
         Kind of the instruction memory.
-    rom_bytes : int
+    instr_bytes : int
         Its size.
     ram_kind : str
         `sdram` or `emulated`.
-    ram_bytes : int
-        Size of the RAM.
+    data_bytes : int
+        Size of the data memory.
     """
 
     rom_kind: str
-    rom_bytes: int
+    instr_bytes: int
     ram_kind: str
-    ram_bytes: int
+    data_bytes: int
 
 
 @dataclass(frozen=True)

@@ -1,14 +1,14 @@
 """Write the `config_pkg`, the VHDL package of constants of a platform.
 
 The package is the single mirror, in VHDL, of what the platform YAML
-chooses: the base ISA (`IS_64`, `IS_E`), the width of the
-physical address (`ADDR_BITS`), one `HAS_*` constant for each
-extension, cache and peripheral that talks to the core, the memory map
-of the core (BOOT_MEMORY, FLASH and RAM, in bytes) and the checks of the
-combination. The peripherals of the SoC are in the package of the map
-(`riscv_tools.memory_map.generate`).
-It is a package of constants, one file for each platform, because the
-Quartus Lite refuses a generic package.
+chooses: the base ISA (`RV64`, `RVE`), the width of the physical address
+(`ADDR_BITS`), one `HAS_*` constant for each extension, cache and
+peripheral that talks to the core, the memory map of the core
+(BOOT_MEMORY, instruction memory and data memory, in bytes) and the
+checks of the combination. The peripherals of the SoC are in the package
+of the map (`riscv_tools.memory_map.generate`). It is a package of
+constants, one file for each platform, because the Quartus Lite refuses
+a generic package.
 
 The unit has the name `config_pkg`, the same as the default package of
 the Common-Components, so the generated file takes the place of the
@@ -23,7 +23,7 @@ generate:
 ```
 
 `riscv-tools generate-config-pkg` writes the package of a platform or
-of a variant of it (`--set IS_64=true --set ADDR_BITS=40`), for the
+of a variant of it (`--set RV64=true --set ADDR_BITS=40`), for the
 formal proof and for the matrix of profiles of the Core.
 """
 
@@ -31,7 +31,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import memory_names, names
+from riscv_tools import check_names
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.table import SECTIONS
 from riscv_tools.extensions.vhdl import (
@@ -50,7 +50,7 @@ from riscv_tools.memory_map.core import (
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import FLASH, RAM
+from riscv_tools.memory_map.layout import DATA, INSTR
 from riscv_tools.memory_map.parts import direct_window
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.profile import (
@@ -61,11 +61,6 @@ from riscv_tools.memory_map.profile import (
     with_implied,
 )
 from riscv_tools.memory_map.symbol_table import symbol_table
-from riscv_tools.rtl_names import (
-    alias_lines,
-    declares_new_names,
-    memory_state,
-)
 
 PACKAGE = "config_pkg"
 # O que a `check_isa` exige de cada constante que uma variante escreve.
@@ -79,8 +74,6 @@ _NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
     # As implicações (M, Zicntr e Zihpm) o Tools liga sozinho.
     if not TABLE.get(name).implies
 )
-# O lugar do template onde os nomes novos entram, depois dos atuais.
-_ALIASES_HERE = "\0"
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "config_pkg.vhd.in"
 
 _HEADER = """\
@@ -118,21 +111,22 @@ class BaseChoice:
 
 @dataclass(frozen=True)
 class BusChoice:
-    """How the FLASH, the RAM and the caches meet the bus.
+    """How the two memories and the caches meet the bus.
 
     Parameters
     ----------
-    flash_on_bus : bool
-        The FLASH is reached through the bus (`FLASH_ON_BUS`).
-    ram_on_bus : bool
-        The RAM is reached through the bus (`RAM_ON_BUS`).
+    instr_on_bus : bool
+        The instruction memory is reached through the bus
+        (`INSTR_ON_BUS`).
+    data_on_bus : bool
+        The data memory is reached through the bus (`DATA_ON_BUS`).
     cache_window_bits : int
         The width of the window of the tag of the caches, the same for
         `I_CACHE_WINDOW_BITS` and `D_CACHE_WINDOW_BITS`.
     """
 
-    flash_on_bus: bool
-    ram_on_bus: bool
+    instr_on_bus: bool
+    data_on_bus: bool
     cache_window_bits: int
 
 
@@ -145,7 +139,7 @@ class MemoryChoice:
     boot_bits : int
         The exponent of the size of the BOOT_MEMORY.
     addresses : dict of {str: int}
-        `FLASH_BASE`, `FLASH_END`, `RAM_BASE` and `RAM_END`, in bytes.
+        `INSTR_BASE`, `INSTR_END`, `DATA_BASE` and `DATA_END`, in bytes.
     windows : dict of {str: ChipWindow}
         The chip window of each region that writes `offset`.
     sizes : dict of {str: int}
@@ -172,7 +166,8 @@ class Config:
         Every `HAS_*` constant, in the order of the package: the
         extensions, the caches and the peripherals of the core.
     bus : BusChoice
-        How the FLASH, the RAM and the caches meet the bus.
+        How the instruction memory, the data memory and the caches meet
+        the bus.
     memory : MemoryChoice
         The sizes and the addresses of the memories.
     riscv_profile : str, optional
@@ -224,8 +219,7 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int]:
     ----------
     items : list of str
         The pairs: `ADDR_BITS` takes an integer and every other name a
-        boolean (`true` or `false`). A constant takes its current name
-        or its new one (`riscv_tools.names`).
+        boolean (`true` or `false`).
 
     Returns
     -------
@@ -244,20 +238,21 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int]:
         name, text = name.strip().upper(), text.strip().lower()
         if not sep or not name:
             raise ValueError(f"--set {item!r} must be NAME=VALUE")
-        written[name] = _override_value(
-            item, names.current_name(name, names.CONSTANTS), text
-        )
-    return names.with_current_keys(written, names.CONSTANTS, "--set")
+        written[name] = _override_value(item, name, text)
+    refused = check_names.findings(" ".join(written), "--set")
+    if refused:
+        raise ValueError(f"--set: use {refused[0].replacement}")
+    return written
 
 
 def _vhdl_spec(platform: dict[str, Any]) -> dict[str, Any]:
-    """Read the `generate.vhdl` section, which names the ROM and RAM."""
+    """Read `generate.vhdl`, which names the two memories."""
     wanted = platform_dict(platform, "generate")
     return cast(dict[str, Any], wanted.get("vhdl") or {})
 
 
 def _rom_ram(platform: dict[str, Any]) -> tuple[str, str]:
-    """Find the regions that are the ROM and the RAM.
+    """Find the regions that are the two memories.
 
     Parameters
     ----------
@@ -267,13 +262,13 @@ def _rom_ram(platform: dict[str, Any]) -> tuple[str, str]:
     Returns
     -------
     tuple of (str, str)
-        The name of the ROM region and of the RAM region (`FLASH` and
-        `RAM` by default).
+        The name of the instruction memory region and of the data memory
+        region (`FLASH` and `RAM` by default).
     """
     spec = _vhdl_spec(platform)
     config = platform_dict(platform, "config")
-    rom = spec.get("rom") or config.get("rom") or FLASH
-    ram = spec.get("ram") or config.get("ram") or RAM
+    rom = spec.get("instr") or config.get("instr") or INSTR
+    ram = spec.get("data") or config.get("data") or DATA
     return str(rom), str(ram)
 
 
@@ -292,14 +287,14 @@ def _flags(
     Returns
     -------
     dict of {str: bool}
-        The extensions of `SWITCHES`, then `HAS_ICACHE` and
-        `HAS_DCACHE`. The package has no constant for a peripheral: its
+        The extensions of `SWITCHES`, then `MEM_L1I` and
+        `MEM_L1D`. The package has no constant for a peripheral: its
         presence comes from `peripherals` and the map of the platform.
     """
     choice = memory_choice.resolve(platform)
     flags = {key.upper(): bool(generics.get(key)) for key in SWITCHES}
-    flags["HAS_ICACHE"] = choice is not None and choice.has_icache
-    flags["HAS_DCACHE"] = choice is not None and choice.has_dcache
+    flags["MEM_L1I"] = choice is not None and choice.mem_l1i
+    flags["MEM_L1D"] = choice is not None and choice.mem_l1d
     return flags
 
 
@@ -313,7 +308,7 @@ def _apply(
     flags : dict of {str: bool}
         The flags of the platform.
     overrides : dict of {str: bool or int}
-        The variant: `IS_64`, `IS_E` and `ADDR_BITS` are read by the
+        The variant: `RV64`, `RVE` and `ADDR_BITS` are read by the
         caller, the other names must be flags.
 
     Returns
@@ -326,7 +321,7 @@ def _apply(
     ValueError
         If a name is neither a flag nor one of the three above.
     """
-    own = {"IS_64", "IS_E", "ADDR_BITS"}
+    own = {"RV64", "RVE", "ADDR_BITS"}
     unknown = sorted(set(overrides) - own - set(flags))
     if unknown:
         raise ValueError(
@@ -375,7 +370,7 @@ def _dependency_problem(
 def _addresses(
     platform: dict[str, Any], table: dict[str, int]
 ) -> dict[str, int]:
-    """Read the bases and ends of the FLASH and of the RAM, in bytes.
+    """Read the bases and ends of the two memories, in bytes.
 
     Parameters
     ----------
@@ -387,14 +382,14 @@ def _addresses(
     Returns
     -------
     dict of {str: int}
-        `FLASH_BASE`, `FLASH_END`, `RAM_BASE` and `RAM_END`.
+        `INSTR_BASE`, `INSTR_END`, `DATA_BASE` and `DATA_END`.
     """
     rom, ram = _rom_ram(platform)
     return {
-        "FLASH_BASE": table[f"{rom}.base"],
-        "FLASH_END": table[f"{rom}.end"],
-        "RAM_BASE": table[f"{ram}.base"],
-        "RAM_END": table[f"{ram}.end"],
+        "INSTR_BASE": table[f"{rom}.base"],
+        "INSTR_END": table[f"{rom}.end"],
+        "DATA_BASE": table[f"{ram}.base"],
+        "DATA_END": table[f"{ram}.end"],
     }
 
 
@@ -449,9 +444,9 @@ def _bus_problem(flags: dict[str, bool], flash: bool, ram: bool) -> str:
     flags : dict of {str: bool}
         The flags, with the variant applied.
     flash : bool
-        The FLASH is on the bus.
+        The instruction memory is on the bus.
     ram : bool
-        The RAM is on the bus.
+        The data memory is on the bus.
 
     Returns
     -------
@@ -459,17 +454,17 @@ def _bus_problem(flags: dict[str, bool], flash: bool, ram: bool) -> str:
         The message of the first cache that lacks its memory on the
         bus; empty when none does.
     """
-    if flags["HAS_ICACHE"] and not flash:
-        return "V-C1 HAS_ICACHE needs FLASH_ON_BUS"
-    if flags["HAS_DCACHE"] and not ram:
-        return "V-C2 HAS_DCACHE needs RAM_ON_BUS"
+    if flags["MEM_L1I"] and not flash:
+        return "V-C1 MEM_L1I needs INSTR_ON_BUS"
+    if flags["MEM_L1D"] and not ram:
+        return "V-C2 MEM_L1D needs DATA_ON_BUS"
     return ""
 
 
 def _hardware_view(
     platform: dict[str, Any], boot_bits: int, addresses: dict[str, int]
 ) -> tuple[int, dict[str, int]]:
-    """Give the BOOT_MEMORY and the FLASH base that the core decodes.
+    """Give the BOOT_MEMORY and INSTR_BASE that the core decodes.
 
     Parameters
     ----------
@@ -484,12 +479,13 @@ def _hardware_view(
     -------
     tuple of (int, dict of {str: int})
         The same two values; with the first instruction memory inside
-        the core, the direct window as BOOT_MEMORY and as FLASH base.
+        the core, the direct window as BOOT_MEMORY and as instruction
+        memory base.
     """
     window = direct_window(platform)
     if window is None:
         return boot_bits, addresses
-    return (window - 1).bit_length(), addresses | {"FLASH_BASE": window}
+    return (window - 1).bit_length(), addresses | {"INSTR_BASE": window}
 
 
 def build_config(
@@ -507,7 +503,7 @@ def build_config(
         The platform YAML, which locates the profile specification.
     overrides : dict of {str: bool or int}, optional
         The variant (see `parse_overrides`), checked as a platform of
-        its own: V-A1 to V-A6 hold for its `ADDR_BITS` and `IS_64`, and
+        its own: V-A1 to V-A6 hold for its `ADDR_BITS` and `RV64`, and
         its peripherals move to the upper half of that width.
 
     Returns
@@ -530,9 +526,7 @@ def build_config(
         for key in SWITCHES
         if key.upper() in overrides
     }
-    xlen = (
-        RV64_XLEN if overrides.get("IS_64", xlen == RV64_XLEN) else RV32_XLEN
-    )
+    xlen = RV64_XLEN if overrides.get("RV64", xlen == RV64_XLEN) else RV32_XLEN
     problems = platform_problems(platform, generics, xlen)
     if problems:
         raise ValueError("; ".join(str(p) for p in problems))
@@ -556,13 +550,13 @@ def build_config(
         Config(
             base=BaseChoice(
                 is_64=xlen == RV64_XLEN,
-                is_e=bool(overrides.get("IS_E", base == "e")),
+                is_e=bool(overrides.get("RVE", base == "e")),
                 address_bits=address_bits(platform, xlen),
             ),
             flags=flags,
             bus=BusChoice(
-                flash_on_bus=bool(flash),
-                ram_on_bus=bool(ram),
+                instr_on_bus=bool(flash),
+                data_on_bus=bool(ram),
                 cache_window_bits=memory_choice.cache_window_bits(platform),
             ),
             memory=MemoryChoice(
@@ -618,7 +612,7 @@ def _profile_fields(name: str) -> dict[str, str]:
     """Os trechos do perfil RISC-V, vazios quando não há um."""
     if not name:
         return {"isa_profile": "", "profile_rules": ""}
-    rules = profile_asserts(TABLE, switch_of, "IS_64", "IS_E")
+    rules = profile_asserts(TABLE, switch_of, "RV64", "RVE")
     return {
         "isa_profile": (
             "\n    -- Perfil RISC-V que a configuração cumpre.\n"
@@ -649,8 +643,6 @@ def render_config_pkg(
     config: Config,
     source: str,
     overrides: dict[str, bool | int] | None = None,
-    *,
-    aliases: bool = False,
 ) -> str:
     """Render the `config_pkg` of a platform.
 
@@ -662,9 +654,6 @@ def render_config_pkg(
         The platform file, for the header.
     overrides : dict of {str: bool or int}, optional
         The variant, named in the header.
-    aliases : bool, optional
-        Declare also the new names of the constants
-        (`riscv_tools.rtl_names`).
 
     Returns
     -------
@@ -687,8 +676,8 @@ def render_config_pkg(
         "boot_memory_bits": str(config.memory.boot_bits),
         "i_cache_window_bits": str(config.bus.cache_window_bits),
         "d_cache_window_bits": str(config.bus.cache_window_bits),
-        "flash_on_bus": str(config.bus.flash_on_bus).lower(),
-        "ram_on_bus": str(config.bus.ram_on_bus).lower(),
+        "instr_on_bus": str(config.bus.instr_on_bus).lower(),
+        "data_on_bus": str(config.bus.data_on_bus).lower(),
     }
     fields |= _chip_fields(config)
     fields |= {
@@ -699,10 +688,7 @@ def render_config_pkg(
         **fields,
         **_table_fields(fields),
         **_profile_fields(config.riscv_profile),
-        aliases=_ALIASES_HERE,
     )
-    block = alias_lines(body) if aliases else ""
-    body = body.replace(_ALIASES_HERE, f"\n{block}" if block else "")
     return _HEADER.format(source=source, variant=variant) + body
 
 
@@ -758,18 +744,15 @@ def render_variant(
         If the platform or the variant is inconsistent.
     """
     config = build_config(platform, platform_file, overrides)
-    text = render_config_pkg(
+    return render_config_pkg(
         config,
         source_name(platform_file, root),
         overrides,
-        aliases=declares_new_names(platform_file.parent, root),
     )
-    state = memory_state(platform_file.parent, root)
-    return memory_names.spelled_as(text, state, ".vhd")
 
 
 def _sizes(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
-    """Read the bytes of the FLASH and of the RAM.
+    """Read the bytes of the instruction memory and of the data memory.
 
     Parameters
     ----------
@@ -784,7 +767,10 @@ def _sizes(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
         `FLASH` and `RAM`.
     """
     rom, ram = _rom_ram(platform)
-    return {FLASH: table[f"{rom}.size"], RAM: table[f"{ram}.size"]}
+    return {INSTR: table[f"{rom}.size"], DATA: table[f"{ram}.size"]}
+
+
+_MEMORY_WORDS = {"INSTR": "memória de instruções", "DATA": "memória de dados"}
 
 
 def _chip_lines(prefix: str, window: ChipWindow | None) -> str:
@@ -793,7 +779,7 @@ def _chip_lines(prefix: str, window: ChipWindow | None) -> str:
     Parameters
     ----------
     prefix : str
-        `FLASH` or `RAM`.
+        `INSTR` or `DATA`.
     window : ChipWindow or None
         The window; None when the platform gives no `offset`.
 
@@ -805,27 +791,28 @@ def _chip_lines(prefix: str, window: ChipWindow | None) -> str:
     """
     if window is None:
         return ""
+    memory = _MEMORY_WORDS[prefix]
     rows = (
         (
-            f"Byte do chip onde a {prefix} começa (0 sem `offset`).",
+            f"Byte do chip onde a {memory} começa (0 sem `offset`).",
             "CHIP_OFFSET",
             "natural",
             str(window.offset),
         ),
         (
-            f"Bits baixos do endereço do SoC que percorrem a {prefix}.",
+            f"Bits baixos do endereço do SoC que percorrem a {memory}.",
             "CHIP_LOW_BITS",
             "natural",
             str(window.low_bits),
         ),
         (
-            f"A {prefix} usa uma constante nos bits altos, sem somador.",
+            f"A {memory} usa uma constante nos bits altos, sem somador.",
             "CHIP_ALIGNED",
             "boolean",
             str(window.aligned).lower(),
         ),
         (
-            f"Constante dos bits altos da {prefix} (vale com CHIP_ALIGNED).",
+            f"Constante dos bits altos da {memory} (vale com CHIP_ALIGNED).",
             "CHIP_HIGH",
             "natural",
             str(window.fixed_high),
@@ -839,7 +826,7 @@ def _chip_lines(prefix: str, window: ChipWindow | None) -> str:
 
 
 def _flash_window(config: Config) -> str:
-    """Write the constant of the window of the FLASH, in KiB.
+    """Write the constant of the instruction window, in KiB.
 
     Parameters
     ----------
@@ -849,17 +836,18 @@ def _flash_window(config: Config) -> str:
     Returns
     -------
     str
-        `FLASH_WINDOW_KIB` with its comment, which the region router
+        `INSTR_WINDOW_KIB` with its comment, which the region router
         takes as its window; empty when the platform declares no
         `offset`, so the package stays the default one.
     """
     if not config.memory.windows:
         return ""
-    kib = -(-config.memory.sizes.get(FLASH, 0) // 1024)
+    kib = -(-config.memory.sizes.get(INSTR, 0) // 1024)
     return (
-        "\n    -- Janela da FLASH que o roteador de regiões cobre, em KiB "
+        "\n    -- Janela da memória de instruções que o roteador de regiões "
+        "cobre, em KiB "
         "(o tamanho da região).\n"
-        f"    constant FLASH_WINDOW_KIB    : natural    := {kib};"
+        f"    constant INSTR_WINDOW_KIB    : natural    := {kib};"
     )
 
 
@@ -878,6 +866,6 @@ def _chip_fields(config: Config) -> dict[str, str]:
     """
     return {
         "flash_chip": _flash_window(config)
-        + _chip_lines("FLASH", config.memory.windows.get(FLASH)),
-        "ram_chip": _chip_lines("RAM", config.memory.windows.get(RAM)),
+        + _chip_lines("INSTR", config.memory.windows.get(INSTR)),
+        "ram_chip": _chip_lines("DATA", config.memory.windows.get(DATA)),
     }

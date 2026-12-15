@@ -7,7 +7,7 @@ from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.irq_lines import IRQ_GENERICS, listed_lines
 from riscv_tools.memory_map.parts import direct_window
-from riscv_tools.memory_map.timers import has_timer
+from riscv_tools.memory_map.timers import soc_timer
 from riscv_tools.rtl_names import RtlNames
 from riscv_tools.top_generator.spec import (
     TopSpec,
@@ -127,12 +127,12 @@ def core_generics(spec: TopSpec) -> list[str]:
     boot = "DIRECT_MEMORY" if direct else "BOOT_MEMORY"
     generics = [
         f"boot_memory_size_bytes => {boot}_SIZE_BYTES",
-        "rom_end_kib => FLASH_END_KIB",
-        "ram_base_kib => RAM_BASE_KIB",
-        "ram_end_kib => RAM_END_KIB",
-        f"rom_external => {str('rom' in regions).lower()}",
-        f"ram_external => {str('ram' in regions).lower()}",
-        "has_icache => HAS_ICACHE",
+        "instr_end_kib => INSTR_END_KIB",
+        "data_base_kib => DATA_BASE_KIB",
+        "data_end_kib => DATA_END_KIB",
+        f"instr_external => {str('instr' in regions).lower()}",
+        f"data_external => {str('data' in regions).lower()}",
+        "mem_l1i => MEM_L1I",
         "icache_size_bits => ICACHE_SIZE_BITS",
         "dcache_size_bits => DCACHE_SIZE_BITS",
         "cache_window_bits => I_CACHE_WINDOW_BITS",
@@ -192,7 +192,7 @@ def timer_generics(spec: TopSpec) -> list[str]:
         uma instância do temporizador por linha delas; nada quando a
         plataforma não tem temporizador.
     """
-    if not has_timer(spec.platform):
+    if not soc_timer(spec.platform):
         return []
     return [
         "timer_indices => TIMER_INDICES",
@@ -240,17 +240,17 @@ def _timing_generics(spec: TopSpec) -> list[str]:
         As linhas: interrupções registradas, seleção rápida da cache de
         instruções (com o relógio de busca defasado do núcleo, ou com o
         endereço do PC do ciclo seguinte quando o de busca tem a fase do
-        núcleo), página
-        da RAM fora da cache de dados, falhas de acesso com as janelas
-        válidas do mapa e controlador de FLASH. Os generics de uma cache
-        só saem quando ela existe, porque o SoC os recusa sem ela.
+        núcleo), página da memória de dados fora da cache de dados,
+        falhas de acesso com as janelas válidas do mapa e controlador de
+        FLASH. Os generics de uma cache só saem quando ela existe,
+        porque o SoC os recusa sem ela.
     """
     staggered = spec.plan.get("fetch") is not None
     aligned = fetch_aligned(spec.plan)
     # Sem a seção `memory` não há escolha de cache a respeitar.
     caches = memory_choice.read(spec.platform)[0]
-    icache = caches is None or caches.has_icache
-    dcache = caches is None or caches.has_dcache
+    icache = caches is None or caches.mem_l1i
+    dcache = caches is None or caches.mem_l1d
     out = [
         "registered_irqs => true",
         "strict_periph => STRICT_PERIPH",
@@ -259,12 +259,12 @@ def _timing_generics(spec: TopSpec) -> list[str]:
         out.append("fast_icache_select => true")
     if aligned:
         out.append("early_fetch_addr => true")
-    if "ram" in external(spec) and dcache:
-        out += ["has_dcache_bypass => true", "bypass_page => RAM_LAST_PAGE"]
+    if "data" in external(spec) and dcache:
+        out += ["mem_l1d_bypass => true", "bypass_page => DATA_LAST_PAGE"]
     ctrl = flash_ctrl_index(spec)
     if ctrl is not None:
         out += [
-            "has_flash_ctrl => true",
+            "soc_flash_ctrl => true",
             "flash_ctrl_index => FLASH_CTRL_INDEX",
         ]
     return out
@@ -353,7 +353,7 @@ def _role_generics(spec: TopSpec) -> list[str]:
     out: list[str] = []
     for role in ("switches", "keys"):
         ports = _mapped_ports(spec, role)
-        out.append(f"has_{role} => {str(bool(ports)).lower()}")
+        out.append(f"soc_{role} => {str(bool(ports)).lower()}")
         # Os pinos são ligados à porta do SoC mesmo sem o papel, então a
         # largura vai sempre: o padrão dele é o da DE0-CV.
         pins = role_ports(spec, role)
@@ -364,7 +364,7 @@ def _role_generics(spec: TopSpec) -> list[str]:
             out.append(f"{role}_active_low => {low}")
     digits = role_ports(spec, "display")
     out += [
-        f"has_display => {str(bool(digits)).lower()}",
+        f"soc_display => {str(bool(digits)).lower()}",
     ]
     if digits:
         out += [
@@ -373,8 +373,8 @@ def _role_generics(spec: TopSpec) -> list[str]:
         ]
     jtag = console(spec) == "jtag"
     out += [
-        f"has_uart_jtag => {str(jtag).lower()}",
-        f"has_uart_pins => {str(not jtag).lower()}",
+        f"soc_uart_jtag => {str(jtag).lower()}",
+        f"soc_uart_pins => {str(not jtag).lower()}",
     ]
     return out + _index_generics(
         spec,

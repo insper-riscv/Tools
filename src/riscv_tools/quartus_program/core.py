@@ -116,10 +116,11 @@ def program_only(hardware_name: str, project_dir: Path, sof_file: str) -> None:
     """Reprogram the board from the existing .sof, without recompiling.
 
     Takes about 10 s instead of the minutes a full compile takes, and is
-    enough when the design has not changed (only the ROM content, which
-    is loaded over JTAG). The board boots with the ROM baked into the
-    .sof, so the caller still has to write the current test's ROM and
-    pulse the restart flag afterwards.
+    enough when the design has not changed (only the instruction memory
+    content, which is loaded over JTAG). The board boots with the
+    instruction memory baked into the .sof, so the caller still has to
+    write the current test's instruction memory and pulse the restart
+    flag afterwards.
 
     Parameters
     ----------
@@ -208,7 +209,7 @@ class MifInit:
     target : str
         Path (relative to project_dir) the memory megafunction reads
         its init_file from at compile time (e.g.
-        quartus.rom_mif_target); `path` is copied here before
+        quartus.instr_mif_target); `path` is copied here before
         compiling.
     path : Path
         Path to the .mif to bake in as the memory's initial content.
@@ -216,7 +217,7 @@ class MifInit:
         The emulated memories among several instruction memories: the
         program is split into one file for each, beside `target`.
     origin : int, optional
-        The address of word 0 of `path` (memory.rom_origin).
+        The address of word 0 of `path` (memory.instr_origin).
     """
 
     target: str
@@ -248,8 +249,8 @@ def full_reconfigure(
     boot_memory : MifInit, optional
         The .mif to bake in as the shared bootloader's initial content
         (quartus.boot_memory_mif_target), only for a project with a
-        BOOT_MEMORY/FLASH/RAM split. It is written only by this full
-        compile, never per test.
+        BOOT_MEMORY/instruction memory/data memory split. It is written
+        only by this full compile, never per test.
     options : CompileOptions, optional
         Seed, generics, stop point and compile-only; without them the
         flow is the direct `quartus_sh --flow compile` plus programming.

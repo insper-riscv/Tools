@@ -40,7 +40,7 @@ from riscv_tools.memory_map.kinds import KIND_TIMER, KINDS
 # A entrada sem `kind` com este nome é um temporizador.
 DEFAULT_TIMER_NAME = "TIMER"
 # As linhas do PLIC que o SoC liga por nome, fora a do temporizador:
-# UART, UART_JTAG, SWITCHES, KEYS e FLASH.
+# UART, UART_JTAG, SWITCHES, KEYS e instruction memory.
 FIXED_LINES = (1, 2, 3, 4, 6)
 FIRST_TIMER_LINE = 5
 # Menor janela de um temporizador: oito registradores de uma palavra.
@@ -89,7 +89,7 @@ def timer_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def has_timer(platform: dict[str, Any]) -> bool:
+def soc_timer(platform: dict[str, Any]) -> bool:
     """Tell whether the platform has at least one timer.
 
     Parameters
@@ -210,7 +210,7 @@ def _timer_problems(
                 "V-P10",
                 name,
                 f"the source id {pinned} is a fixed line of the SoC "
-                "(UART, UART_JTAG, SWITCHES, KEYS or FLASH)",
+                "(UART, UART_JTAG, SWITCHES, KEYS or instruction memory)",
             )
         )
     return found

@@ -4,11 +4,12 @@ O núcleo lê pela porta direta o que está abaixo do fim da BOOT_MEMORY do
 `config_pkg`, que é uma potência de dois. Quando a primeira de várias
 memórias de instrução é `onchip` e lida direto (`on_bus: false`), o
 hardware recebe como BOOT_MEMORY a janela direta, de zero até a primeira
-potência de dois que cobre a BOOT_MEMORY e essa memória, e como FLASH o
-que está no barramento, a partir do fim da janela. O mapa que o programa
-vê não muda: a BOOT_MEMORY continua do tamanho escrito e a FLASH começa
-logo depois dela. Assim o núcleo e o SoC não mudam, e o topo da placa
-junta o bloco do boot e o da memória direta.
+potência de dois que cobre a BOOT_MEMORY e essa memória, e como memória
+de instruções o que está no barramento, a partir do fim da janela. O
+mapa que o programa vê não muda: a BOOT_MEMORY continua do tamanho
+escrito e a memória de instruções começa logo depois dela. Assim o
+núcleo e o SoC não mudam, e o topo da placa junta o bloco do boot e o da
+memória direta.
 
 As memórias seguintes começam no fim da janela ou depois dele.
 """

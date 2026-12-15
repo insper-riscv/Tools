@@ -28,8 +28,8 @@ def cmd_compile(args: argparse.Namespace) -> None:
     plus the combined manifest.json, or into readable .s files (no
     manifest) for --emit asm. Both "real" (--emit mif) and "sim" (--emit
     hex) build every test and attach a "memory"-kind test's golden.json
-    to its manifest entry, so the simulation checks the final RAM
-    against the golden like the board run does.
+    to its manifest entry, so the simulation checks the final data
+    memory against the golden like the board run does.
 
     Parameters
     ----------
@@ -192,7 +192,7 @@ def _compile_one(
     _attach_image(entry, cfg, root, (build_dir, bin_), is_real)
 
     # Attached the same way for "real" and "sim": sim_runner's own
-    # cocotb testbench does a bus-snooped RAM-vs-golden compare
+    # cocotb testbench does a bus-snooped data memory-vs-golden compare
     # exactly like orchestrator.run_one's JTAG-dump-vs-golden
     # compare does for real hardware, so a wrong computed value
     # surfaces in simulation.
@@ -218,14 +218,15 @@ def _attach_image(
 ) -> None:
     """Convert a test's binary to its .mif/.hex and record the path.
 
-    The FLASH is addressed raw, without base-address subtraction, so an
-    image linked at memory.rom_base gets that many leading zero words
-    and its content lands at the right word index. With
-    memory.rom_origin (the address the first word of the FLASH storage
-    has, 0 by default) the padding counts from there: a FLASH behind
-    the caches starts at its own base and has none. With `flash_image`
-    in the config the binary is first packed with the header page of
-    its bank (see `image_for_config`) and the image starts at the bank.
+    The instruction memory is addressed raw, without base-address
+    subtraction, so an image linked at memory.instr_base gets that many
+    leading zero words and its content lands at the right word index.
+    With memory.instr_origin (the address the first word of the
+    instruction memory storage has, 0 by default) the padding counts
+    from there: an instruction memory behind the caches starts at its
+    own base and has none. With `flash_image` in the config the binary
+    is first packed with the header page of its bank (see
+    `image_for_config`) and the image starts at the bank.
 
     Parameters
     ----------
@@ -243,14 +244,16 @@ def _attach_image(
     build_dir, bin_ = built
     name = entry["name"]
     bin_, flash_base = flash_image.image_for_config(cfg, build_dir, name, bin_)
-    start = flash_base if flash_base is not None else cfg["memory"]["rom_base"]
-    flash_pad_words = (start - (cfg["memory"].get("rom_origin") or 0)) // 4
+    start = (
+        flash_base if flash_base is not None else cfg["memory"]["instr_base"]
+    )
+    flash_pad_words = (start - (cfg["memory"].get("instr_origin") or 0)) // 4
     if is_real:
         mif = build_dir / f"{name}.mif"
         bin_to_image.bin_to_mif(
             bin_,
             mif,
-            depth=flash_pad_words + cfg["memory"]["rom_words"],
+            depth=flash_pad_words + cfg["memory"]["instr_words"],
             pad_words=flash_pad_words,
         )
         entry["mif"] = str(mif.relative_to(root))

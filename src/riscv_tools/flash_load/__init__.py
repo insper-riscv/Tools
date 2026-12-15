@@ -1,4 +1,4 @@
-"""Grava a FLASH na SDRAM pela porta de depuração."""
+"""Grava a memória de instruções na SDRAM pela porta de depuração."""
 
 from riscv_tools.flash_load.core import (
     FlashImage,

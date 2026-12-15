@@ -1,30 +1,31 @@
 """The `memory` section of a project config, read from the platform map.
 
 A project config names the platform file with `memory_map: <path>`. The
-platform's `config` section says which regions are the ROM and the RAM
-and which simulation memories take their address width from the map:
+platform's `config` section says which regions are the instruction
+memory and the data memory and which simulation memories take their
+address width from the map:
 
 ```yaml
 config:
-  rom: FLASH
-  ram: RAM
+  rom: instruction memory
+  ram: data memory
   addr_widths: [boot_memory, rom, ram]
 ```
 
 The base ISA of the platform's `profile` (`i` or `e`) becomes
 `isa.base`, which picks `-march` and `-mabi` of the programs and of the
 boot memory. A platform with an `address_bits` other than 32 also gives
-`memory.addr_bits`, and one with an `rv64` profile gives `isa.xlen`.
-A platform whose SDRAM regions do not start at byte 0 of the chip
-also gives `memory.sdram_windows`. A FLASH whose storage does not start
-at the address 0 (see `flash_storage`) gives `memory.rom_origin` and the
-generic `ROM_STORAGE_ORIGIN_KIB`.
-also gives `memory.sdram_windows`, and one whose data memory is kept in
-logic (`storage: lut`) gives `memory.ram_storage`.
+`memory.addr_bits`, and one with an `rv64` profile gives `isa.xlen`. A
+platform whose SDRAM regions do not start at byte 0 of the chip also
+gives `memory.sdram_windows`. An instruction memory whose storage does
+not start at the address 0 (see `flash_storage`) gives
+`memory.instr_origin` and the generic `INSTR_STORAGE_ORIGIN_KIB`. also
+gives `memory.sdram_windows`, and one whose data memory is kept in logic
+(`storage: lut`) gives `memory.data_storage`.
 
 The values come out as the `memory` keys the tools read
-(`boot_memory_base`, `boot_memory_words`, `rom_base`, `rom_words`,
-`ram_base`, `ram_words`, `tohost_addr` and `fromhost_addr`), as the
+(`boot_memory_base`, `boot_memory_words`, `instr_base`, `instr_words`,
+`data_base`, `data_words`, `tohost_addr` and `fromhost_addr`), as the
 `TOHOST_ADDR` and `STDOUT_ADDR` environment of the simulation and as the
 `sim.parameters.*_addr_width`, so no address or size is typed twice.
 With a `memory` section (see `memory`) the parameters also carry the
@@ -52,7 +53,7 @@ from riscv_tools.memory_map.flash_storage import flash_storage
 from riscv_tools.memory_map.irq_lines import listed_lines
 from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.profile import resolve
-from riscv_tools.memory_map.storage import LUT, RAM, lut_memories
+from riscv_tools.memory_map.storage import DATA, LUT, lut_memories
 
 DEFAULT_XLEN = 32
 
@@ -73,8 +74,8 @@ def _width(words: int) -> str:
     return str(max(words - 1, 0).bit_length())
 
 
-def _rom_origin(platform: dict[str, Any], base: int, size: int) -> int:
-    """Dá o endereço da primeira palavra do armazenamento da FLASH.
+def _instr_origin(platform: dict[str, Any], base: int, size: int) -> int:
+    """Dá o endereço da primeira palavra guardada das instruções.
 
     Com várias memórias de instrução é o da primeira, a única gravada em
     execução.
@@ -91,7 +92,8 @@ def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: the `config` section names the ROM and RAM.
+        The loaded platform: the `config` section names the instruction
+        memory and data memory.
     table : dict of {str: int}
         The symbols of the map.
 
@@ -103,18 +105,20 @@ def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
     """
     spec = platform_dict(platform, "config")
     boot = platform_list(platform, "regions")[0]["name"]
-    rom, ram = spec["rom"], spec["ram"]
+    rom, ram = spec["instr"], spec["data"]
     memory = {
         "boot_memory_base": table[f"{boot}.base"],
         "boot_memory_words": table[f"{boot}.words"],
-        "rom_base": table[f"{rom}.base"],
-        "rom_words": table[f"{rom}.words"],
-        "ram_base": table[f"{ram}.base"],
-        "ram_words": table[f"{ram}.words"],
+        "instr_base": table[f"{rom}.base"],
+        "instr_words": table[f"{rom}.words"],
+        "data_base": table[f"{ram}.base"],
+        "data_words": table[f"{ram}.words"],
     }
-    origin = _rom_origin(platform, table[f"{rom}.base"], table[f"{rom}.size"])
+    origin = _instr_origin(
+        platform, table[f"{rom}.base"], table[f"{rom}.size"]
+    )
     if origin:
-        memory["rom_origin"] = origin
+        memory["instr_origin"] = origin
     for key in ("tohost", "fromhost", "launch"):
         if f"{key}.base" in table:
             memory[f"{key}_addr"] = table[f"{key}.base"]
@@ -148,8 +152,8 @@ def _parameters(
         return {}
     words = {
         "boot_memory": memory["boot_memory_words"],
-        "rom": memory["rom_words"],
-        "ram": memory["ram_words"],
+        "instr": memory["instr_words"],
+        "data": memory["data_words"],
     }
     parameters: dict[str, str | bool] = {
         f"{name}_addr_width": _width(words[name])
@@ -159,9 +163,9 @@ def _parameters(
     parameters |= {
         name: str(line) for name, line in listed_lines(platform).items()
     }
-    if "rom_origin" in memory:
-        kib = memory["rom_origin"] // 1024
-        parameters["ROM_STORAGE_ORIGIN_KIB"] = str(kib)
+    if "instr_origin" in memory:
+        kib = memory["instr_origin"] // 1024
+        parameters["INSTR_STORAGE_ORIGIN_KIB"] = str(kib)
     return parameters
 
 
@@ -196,8 +200,9 @@ def _sdram_windows(
 ) -> dict[str, dict[str, int]]:
     """Give the `memory.sdram_windows` of a split SDRAM chip.
 
-    Without the key the host takes the RAM from the first byte of the
-    chip, so the table is written only when a region starts elsewhere.
+    Without the key the host takes the data memory from the first byte
+    of the chip, so the table is written only when a region starts
+    elsewhere.
 
     Parameters
     ----------
@@ -270,16 +275,16 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
     if xlen != DEFAULT_XLEN:
         config["isa"]["xlen"] = xlen
     # A RAM em lógica não é uma memória que a JTAG alcança.
-    in_logic = any(item.use == RAM for item in lut_memories(platform))
-    # Entre várias, `ram_segments` diz quais a JTAG não alcança.
+    in_logic = any(item.use == DATA for item in lut_memories(platform))
+    # Entre várias, `data_segments` diz quais a JTAG não alcança.
     if in_logic and not data_parts(platform):
-        config["memory"]["ram_storage"] = LUT
+        config["memory"]["data_storage"] = LUT
     several = parts(platform)
     if several:
         # Só a primeira memória de instruções é gravada em execução.
-        config["memory"]["rom_first_end"] = several[0].end
+        config["memory"]["instr_first_end"] = several[0].end
         # Cada emulada tem o seu arquivo de conteúdo no bitstream.
-        config["memory"]["rom_emulated"] = [
+        config["memory"]["instr_emulated"] = [
             {"index": p.index, "base": p.base, "size": p.end - p.base}
             for p in several
             if p.device is None
@@ -287,7 +292,7 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
     config["memory"] |= host_map.memory_keys(platform)
     banks = bank_list(platform)
     if banks:
-        config["flash"] = {
+        config["instr_banks"] = {
             "banks": [
                 {
                     "name": str(bank["name"]),
@@ -301,7 +306,7 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
 
 
 def _bank_specs(generate: dict[str, Any], bank: str) -> str | None:
-    """Find the specs file of one FLASH bank in `generate.bank_specs`.
+    """Find the specs file of one bank in `generate.bank_specs`.
 
     Parameters
     ----------
@@ -319,7 +324,7 @@ def _bank_specs(generate: dict[str, Any], bank: str) -> str | None:
     wanted = f"BANK_{bank.upper()}_PAYLOAD"
     entries = cast("list[dict[str, Any]]", generate.get("bank_specs") or [])
     for entry in entries:
-        if str(entry.get("rom", "")) == wanted:
+        if str(entry.get("instr", "")) == wanted:
             return str(entry["path"])
     return None
 
@@ -340,7 +345,8 @@ def paths_from_platform(
         The platform YAML.
     bank : str or None
         The bank of `flash_image.bank` when the programs are packed as
-        a FLASH image; their specs file is the one of that bank.
+        an instruction memory image; their specs file is the one of that
+        bank.
 
     Returns
     -------

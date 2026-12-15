@@ -23,24 +23,26 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "variant": "",
         # The project's own cocotb test module (e.g.
         # "sim.test_c_program"); it knows the DUT's actual signal
-        # hierarchy (ROM/RAM memory array handles, clk/rst names), which
-        # this package can't, and polls tohost the same way the
-        # htif module does for real hardware. No sane default.
+        # hierarchy (instruction memory/data memory memory array
+        # handles, clk/rst names), which this package can't, and polls
+        # tohost the same way the htif module does for real hardware. No
+        # sane default.
         "test_module": None,
         # VHDL-2008 (IEEE Std 1076-2008), the newest dialect Quartus
         # accepts (VHDL93 and VHDL_2008 only), so simulation and
         # synthesis use the same one.
         "ghdl_std": "08",
         # VHDL generics to set on toplevel at GHDL's run step (see
-        # sim_runner.run_test), e.g. a project whose sim-only ROM
-        # model loads its program image via a `ROM_FILE` generic
-        # (rather than sim_runner's own ROM_HEX/TEST_NAME env vars)
-        # sets {"ROM_FILE": "{hex_path}"} here. Templates may use
-        # {hex_path} and {mif_path} (this test's image, whichever
-        # sim.image selects; the other is empty) and
-        # {boot_memory_hex_path} and {boot_memory_mif_path} (the boot
-        # memory's, the same for every test). See run_suite. Empty by
-        # default, most toplevels need no generic overrides at all.
+        # sim_runner.run_test), e.g. a project whose sim-only
+        # instruction memory model loads its program image via a
+        # `INSTR_FILE` generic (rather than sim_runner's own
+        # INSTR_HEX/TEST_NAME env vars) sets {"INSTR_FILE":
+        # "{hex_path}"} here. Templates may use {hex_path} and
+        # {mif_path} (this test's image, whichever sim.image selects;
+        # the other is empty) and {boot_memory_hex_path} and
+        # {boot_memory_mif_path} (the boot memory's, the same for every
+        # test). See run_suite. Empty by default, most toplevels need no
+        # generic overrides at all.
         "parameters": {},
         # Text of the config_pkg of the profile (the base and the
         # extensions of the core are constants of that package, not

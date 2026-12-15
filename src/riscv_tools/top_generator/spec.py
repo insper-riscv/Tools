@@ -108,7 +108,7 @@ def external(spec: TopSpec) -> dict[str, tuple[str, str]]:
     """
     memory = cast(dict[str, Any], spec.platform.get("memory") or {})
     out: dict[str, tuple[str, str]] = {}
-    for key in ("rom", "ram"):
+    for key in ("instr", "data"):
         fields = memory.get(key)
         if isinstance(fields, dict):
             f = cast(dict[str, Any], fields)
@@ -152,10 +152,10 @@ def flash_ctrl_index(spec: TopSpec) -> int | None:
     Returns
     -------
     int or None
-        O `index` do `FLASH_CTRL` quando a FLASH é emulada e a
-        plataforma o declara; senão `None`.
+        O `index` do `FLASH_CTRL` quando a memória de instruções é
+        emulada e a plataforma o declara; senão `None`.
     """
-    backend, device = external(spec).get("rom", ("", ""))
+    backend, device = external(spec).get("instr", ("", ""))
     if backend != "emulado" and device != "nor":
         return None
     return peripheral_index(spec.platform, "FLASH_CTRL")

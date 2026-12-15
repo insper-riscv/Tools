@@ -1,12 +1,13 @@
 """Escreve uma banca da FLASH NOR por um programa deixado na SDRAM.
 
 A NOR não tem carregador de JTAG: o chip só muda pelos comandos do
-controlador de FLASH que um programa do núcleo emite. O hospedeiro
-deixa na SDRAM, pela porta de depuração, o programador
-(`paths.nor_programmer`, ligado na SDRAM), o trabalho (banca, tamanho)
-e a imagem, e escreve a entrada de RAM do BOOT_MEMORY (magia e entrada
-nos 8 últimos bytes da RAM). O núcleo reinicia, roda o programador, que
-apaga e grava a banca e para em `rv32_wait_restart`.
+controlador de FLASH que um programa do núcleo emite. O hospedeiro deixa
+na SDRAM, pela porta de depuração, o programador
+(`paths.nor_programmer`, ligado na SDRAM), o trabalho (banca, tamanho) e
+a imagem, e escreve a entrada de memória de dados do BOOT_MEMORY (magia
+e entrada nos 8 últimos bytes da memória de dados). O núcleo reinicia,
+roda o programador, que apaga e grava a banca e para em
+`rv32_wait_restart`.
 """
 
 import json
@@ -20,7 +21,7 @@ from riscv_tools.compiler.build import C_STANDARD_FLAGS, elf_to_bin, run_gcc
 from riscv_tools.jtag import JtagLink
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
-# 'RAMB': a magia da entrada de RAM do BOOT_MEMORY.
+# 'RAMB': a magia da entrada de memória de dados do BOOT_MEMORY.
 RAM_BOOT_MAGIC = 0x52414D42
 # 'NROP': a magia do trabalho que o programador lê.
 JOB_MAGIC = 0x504F524E
@@ -40,23 +41,24 @@ _START_TIMEOUT_S = 10.0
 
 @dataclass(frozen=True)
 class Layout:
-    """Onde cada coisa fica na RAM durante a gravação.
+    """Onde cada coisa fica na memória de dados durante a gravação.
 
     Attributes
     ----------
     program : int
         Endereço de byte onde o programador é ligado e carregado.
     data : int
-        Início da RAM que o programador usa para dados e pilha.
+        Início da memória de dados que o programador usa para dados e
+        pilha.
     data_size : int
-        Tamanho dessa RAM, até o buffer de stdout.
+        Tamanho dessa memória de dados, até o buffer de stdout.
     job : int
         Endereço do trabalho (magia, destino, tamanho, flags).
     image : int
         Endereço da imagem da banca.
     ram_end : int
-        Fim da RAM; a entrada de RAM do BOOT_MEMORY ocupa os 8 últimos
-        bytes.
+        Fim da memória de dados; a entrada de memória de dados do
+        BOOT_MEMORY ocupa os 8 últimos bytes.
     """
 
     program: int
@@ -73,7 +75,7 @@ def layout_of(cfg: dict[str, Any]) -> Layout:
     Parameters
     ----------
     cfg : dict of {str: Any}
-        A configuração mesclada: usa `memory.ram_base`, `ram_words` e
+        A configuração mesclada: usa `memory.data_base`, `data_words` e
         `tohost_addr`.
 
     Returns
@@ -82,7 +84,7 @@ def layout_of(cfg: dict[str, Any]) -> Layout:
         Os endereços.
     """
     memory = cfg["memory"]
-    base = int(memory["ram_base"])
+    base = int(memory["data_base"])
     stdout = int(memory["tohost_addr"]) - _STDOUT_BYTES
     return Layout(
         program=base + _PROGRAM_OFFSET,
@@ -90,7 +92,7 @@ def layout_of(cfg: dict[str, Any]) -> Layout:
         data_size=stdout - (base + _DATA_OFFSET),
         job=base + _JOB_OFFSET,
         image=base + _IMAGE_OFFSET,
-        ram_end=base + int(memory["ram_words"]) * _WORD,
+        ram_end=base + int(memory["data_words"]) * _WORD,
     )
 
 
@@ -129,8 +131,9 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
             f"-I{root / paths['include_dir']}",
             f"-DNOR_JOB_ADDR={layout.job:#x}u",
             f"-DNOR_IMAGE_ADDR={layout.image:#x}u",
-            # o último --defsym vale: estes trocam a FLASH pelo programa
-            # na SDRAM e a RAM pela região de dados
+            # o último --defsym vale: estes trocam a memória de
+            # instruções pelo programa na SDRAM e a memória de dados
+            # pela região de dados
             f"-Wl,--defsym=__flash={layout.program:#x}",
             f"-Wl,--defsym=__flash_size={layout.data - layout.program:#x}",
             f"-Wl,--defsym=__ram={layout.data:#x}",
@@ -162,15 +165,16 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
     return binary
 
 
-def load_bank_image(words: list[int], rom_base: int) -> bytes:
-    """Extrai a imagem da banca de um `.mif` do FLASH.
+def load_bank_image(words: list[int], instr_base: int) -> bytes:
+    """Extrai a imagem da banca de um `.mif` do memória de instruções.
 
     Parameters
     ----------
     words : list of int
-        As palavras do FLASH desde a origem da imagem.
-    rom_base : int
-        O byte da imagem em que a região FLASH e a banca A começam.
+        As palavras do memória de instruções desde a origem da imagem.
+    instr_base : int
+        O byte da imagem em que a região memória de instruções e a banca
+        A começam.
 
     Returns
     -------
@@ -180,9 +184,9 @@ def load_bank_image(words: list[int], rom_base: int) -> bytes:
     Raises
     ------
     ValueError
-        Se o FLASH não traz o cabeçalho de uma imagem.
+        Se o memória de instruções não traz o cabeçalho de uma imagem.
     """
-    first = rom_base // _WORD
+    first = instr_base // _WORD
     if len(words) <= first + _HEADER_PAYLOAD_WORD:
         raise ValueError("the bank image has no header page")
     size = words[first + _HEADER_PAYLOAD_WORD]
@@ -210,7 +214,7 @@ def wait_until_taken(
     magic_word: int,
     timeout_s: float = _START_TIMEOUT_S,
 ) -> None:
-    """Espera o BOOT_MEMORY apagar a magia da entrada de RAM.
+    """Espera o BOOT_MEMORY apagar a magia da entrada de dados.
 
     A magia intacta quer dizer que o núcleo não passou pelo BOOT_MEMORY:
     ele está preso num programa que não volta a `rv32_wait_restart`.
@@ -220,9 +224,9 @@ def wait_until_taken(
     link : JtagLink
         A placa.
     target : RamTarget
-        Como a RAM é alcançada.
+        Como a memória de dados é alcançada.
     magic_word : int
-        Palavra da RAM que guarda a magia.
+        Palavra da memória de dados que guarda a magia.
     timeout_s : float, optional
         Quanto esperar.
 
@@ -273,7 +277,7 @@ def program_bank(
     image, dest = job
     layout = layout_of(cfg)
     memory = cfg["memory"]
-    base = int(memory["ram_base"])
+    base = int(memory["data_base"])
     entry = json.loads(
         programmer.with_suffix(".json").read_text(encoding="utf-8")
     )["entry"]

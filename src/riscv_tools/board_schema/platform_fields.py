@@ -24,8 +24,8 @@ from riscv_tools.memory_map.platform_format import normalize
 
 BACKENDS = ("emulado", "dispositivo")
 DEVICES = {
-    "rom": ("nor", "flash-interna", "serial", "sdram", "sram"),
-    "ram": ("sdram", "sram"),
+    "instr": ("nor", "flash-interna", "serial", "sdram", "sram"),
+    "data": ("sdram", "sram"),
 }
 CONSOLES = ("jtag", "pinos")
 NEEDS = ("required", "optional")
@@ -47,13 +47,13 @@ class MemoryUse:
     latency : tuple of int or None
         The first and the next access, in cycles, of an emulated memory.
     sector_bytes : int or None
-        The sector of an emulated FLASH.
+        The sector of an emulated instruction memory.
     fetch : bool
-        Whether the instruction port of the core also reaches the RAM
-        (execution from the data memory).
+        Whether the instruction port of the core also reaches the data
+        memory (execution from the data memory).
     storage : str
         Where the FPGA keeps an emulated memory: `block` (blocks of
-        RAM) or `lut` (logic).
+        data memory) or `lut` (logic).
     """
 
     external: bool
@@ -257,7 +257,7 @@ def _check_combination(
     use : MemoryUse
         What was read.
     several : bool
-        The fetch reaches an external RAM whatever its type is.
+        The fetch reaches an external data memory whatever its type is.
     """
     if use.external and use.backend is None:
         entry.fail("backend", "is required when external is true")
@@ -284,15 +284,15 @@ def _check_emulated_only(
     use : MemoryUse
         What was read.
     several : bool
-        The fetch reaches an external RAM whatever its type is.
+        The fetch reaches an external data memory whatever its type is.
     """
     if use.backend != "emulado" and "latency" in entry.raw:
         entry.fail("latency", "is only valid with the backend emulado")
     through = several or use.device == "sdram"
-    reached = key == "ram" and use.external and through
+    reached = key == "data" and use.external and through
     if "fetch" in entry.raw and not reached:
         entry.fail("fetch", "is only valid for the data memory in the sdram")
-    if key == "ram" and "sector_bytes" in entry.raw:
+    if key == "data" and "sector_bytes" in entry.raw:
         entry.fail("sector_bytes", "is only valid for the instruction memory")
     if "sector_bytes" in entry.raw and use.backend != "emulado":
         entry.fail("sector_bytes", "is only valid with the backend emulado")
@@ -310,7 +310,7 @@ def _memory_use(
     key : str
         `rom` or `ram`.
     several : bool, optional
-        The fetch reaches an external RAM whatever its type is.
+        The fetch reaches an external data memory whatever its type is.
 
     Returns
     -------
@@ -321,7 +321,7 @@ def _memory_use(
     if entry is None:
         return None
     # As mensagens citam o segmento como o platform.yaml o escreve.
-    side = "instructions" if key == "rom" else "data"
+    side = "instructions" if key == "instr" else "data"
     entry.label = f"{parent.label}.{side}"
     external = entry.flag("external")
     backend = entry.text("backend", required=False, choices=BACKENDS)
@@ -457,8 +457,8 @@ def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
             storage=part.storage,
         )
         for key, listed in (
-            ("rom", parts(platform)),
-            ("ram", data_parts(platform)),
+            ("instr", parts(platform)),
+            ("data", data_parts(platform)),
         )
         for part in listed[1:]
     }
@@ -484,8 +484,9 @@ def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
     found: dict[str, MemoryUse] = {}
     if memory is None:
         return found
-    # A busca alcança qualquer RAM no barramento; o alvo ASIC só liga a
-    # porta de instruções de RAM com várias memórias, que ele não tem.
+    # A busca alcança qualquer memória de dados no barramento; o alvo
+    # ASIC só liga a porta de instruções de memória de dados com várias
+    # memórias, que ele não tem.
     reached = platform.get("target") != "asic"
     for key in DEVICES:
         use = _memory_use(memory, key, reached)

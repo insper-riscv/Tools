@@ -137,13 +137,13 @@ def compare_bytes(
 
     The diff is printed. This is the shared core of compare() (a JTAG
     dump parsed from a .mif) and of a simulation testbench that rebuilds
-    RAM from the bus: both produce the same {byte_address: byte_value}
-    map, so both use the same diff and print logic.
+    data memory from the bus: both produce the same {byte_address:
+    byte_value} map, so both use the same diff and print logic.
 
     Parameters
     ----------
     actual : dict of {int: int}
-        {byte_address: byte_value}, RAM-relative (see
+        {byte_address: byte_value}, data memory-relative (see
         htif.word_offset's convention), same as golden.
     golden : dict of {int: int}
         {byte_address: expected_byte_value}; only these addresses are
@@ -203,10 +203,10 @@ def load_golden(golden_json: Path) -> dict[int, int]:
 
 
 def golden_word_offsets(golden_json: Path) -> list[int]:
-    """List the RAM words a golden checks, as offsets from the RAM base.
+    """List the data words a golden checks, as offsets from the base.
 
-    A RAM too big to dump whole (the SDRAM) is dumped only at these
-    words.
+    A data memory too big to dump whole (the SDRAM) is dumped only at
+    these words.
 
     Parameters
     ----------

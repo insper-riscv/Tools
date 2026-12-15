@@ -1,4 +1,4 @@
-"""Build the FLASH stub and the SDRAM image that the board loads."""
+"""Build the instruction stub and the SDRAM image of the board."""
 
 from pathlib import Path
 from typing import Any
@@ -28,7 +28,7 @@ _HIGH_20_BITS = 0xFFFFF000
 
 
 def flash_stub_words(sdram_base: int) -> list[int]:
-    """Return the FLASH stub that sends the core to the SDRAM ELF.
+    """Return the stub that sends the core to the SDRAM ELF.
 
     Parameters
     ----------
@@ -78,18 +78,19 @@ def image_words(elf: Path, sdram_base: int) -> list[int]:
 def write_flash_stub(
     link: JtagLink, cfg: dict[str, Any], build_dir: Path, sdram_base: int
 ) -> bool:
-    """Write the stub into the FLASH over JTAG.
+    """Write the stub into the instruction memory over JTAG.
 
-    The FLASH is written the way `quartus.rom_write_method` says: the
-    memory editor or the JTAG loader of the FLASH.
+    The instruction memory is written the way
+    `quartus.instr_write_method` says: the memory editor or the JTAG
+    loader of the instruction memory.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to write to.
     cfg : dict of {str: Any}
-        The merged project config: memory.rom_base, memory.rom_words and
-        quartus.rom_mem_instances.
+        The merged project config: memory.instr_base, memory.instr_words
+        and quartus.instr_mem_instances.
     build_dir : Path
         Where the scratch image files go.
     sdram_base : int
@@ -107,15 +108,15 @@ def write_flash_stub(
     bin_path = build_dir / "flash_stub.bin"
     mif_path = build_dir / "flash_stub.mif"
     bin_path.write_bytes(stub)
-    # The FLASH is addressed raw by the instruction bus, so the stub
-    # sits at the word index of memory.rom_base, where the boot memory
-    # jumps to (the same padding `compile` gives an image).
-    origin = int(cfg["memory"].get("rom_origin") or 0)
-    pad_words = (int(cfg["memory"]["rom_base"]) - origin) // 4
+    # The instruction memory is addressed raw by the instruction bus, so
+    # the stub sits at the word index of memory.instr_base, where the
+    # boot memory jumps to (the same padding `compile` gives an image).
+    origin = int(cfg["memory"].get("instr_origin") or 0)
+    pad_words = (int(cfg["memory"]["instr_base"]) - origin) // 4
     bin_to_image.bin_to_mif(
         bin_path,
         mif_path,
-        depth=pad_words + int(cfg["memory"]["rom_words"]),
+        depth=pad_words + int(cfg["memory"]["instr_words"]),
         pad_words=pad_words,
     )
     return rom_writer.write_rom_configured(link, cfg, mif_path)
@@ -151,18 +152,19 @@ def bank_stub_words(entry: int) -> list[int]:
 def bank_image(
     cfg: dict[str, Any], code: bytes, entry: int, bank: str | None = None
 ) -> tuple[bytes, int]:
-    """Wrap the code of an ELF in a valid bank of the FLASH.
+    """Wrap the code of an ELF in a valid instruction bank.
 
-    The boot memory of a platform with `flash.banks` jumps only to a
-    bank whose header page is valid. The bank here holds a
+    The boot memory of a platform with `instr_banks.banks` jumps only to
+    a bank whose header page is valid. The bank here holds a
     two-instruction payload that jumps to `entry`, and the code of the
     ELF follows at `entry`, outside the payload that the header
-    checksums, so the ELF may use the whole FLASH instead of one bank.
+    checksums, so the ELF may use the whole instruction memory instead
+    of one bank.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses `flash.banks`.
+        The merged project config; uses `instr_banks.banks`.
     code : bytes
         The code of the ELF as it sits from `entry`.
     entry : int
@@ -182,10 +184,10 @@ def bank_image(
         The platform has no bank, the bank is unknown or `entry` falls
         inside the header page or the payload.
     """
-    flash_cfg: dict[str, Any] = cfg.get("flash") or {}
+    flash_cfg: dict[str, Any] = cfg.get("instr_banks") or {}
     banks: list[dict[str, Any]] = flash_cfg.get("banks") or []
     if not banks:
-        raise ValueError("the platform map has no flash.banks")
+        raise ValueError("the platform map has no instr_banks.banks")
     chosen = [b for b in banks if bank in (None, str(b["name"]))]
     if not chosen:
         raise ValueError(f"the platform map has no bank {bank}")

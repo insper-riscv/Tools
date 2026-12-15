@@ -1,4 +1,4 @@
-"""Where a project's RAM lives and how the host reaches it over JTAG."""
+"""Where the data memory lives and how the host reaches it."""
 
 from riscv_tools.ram_target.core import (
     RamPart,

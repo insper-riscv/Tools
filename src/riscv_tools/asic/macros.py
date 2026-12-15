@@ -9,7 +9,6 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from riscv_tools import memory_names
 from riscv_tools.new_project.asic_design import AsicDesign
 
 Value = int | str
@@ -65,12 +64,11 @@ def key(name: str, **generics: Value) -> Key:
 
 def _sizes(package: str) -> dict[str, int]:
     """Read the sizes of the memories from the package of the map."""
-    package = memory_names.legacy(package)
     found = {name: int(value) for name, value in _CONSTANT.findall(package)}
     wanted = (
         "BOOT_MEMORY_SIZE_BYTES",
-        "FLASH_STORAGE_BYTES",
-        "RAM_STORAGE_BYTES",
+        "INSTR_STORAGE_BYTES",
+        "DATA_STORAGE_BYTES",
     )
     missing = [name for name in wanted if name not in found]
     if missing:
@@ -79,7 +77,7 @@ def _sizes(package: str) -> dict[str, int]:
 
 
 def _rom(size_bytes: int, content: str) -> Key:
-    """Identify a mask ROM of 32-bit words."""
+    """Identify a mask instruction memory of 32-bit words."""
     words = size_bytes // 4
     return key(
         "rom_1r",
@@ -103,12 +101,13 @@ def declared_macros(design: AsicDesign, package: str) -> tuple[Macro, ...]:
     Returns
     -------
     tuple of Macro
-        The BOOT_MEMORY ROM, the two read ports of the FLASH, the SRAM
-        of the data and the banks of I/O cells.
+        The BOOT_MEMORY instruction memory, the two read ports of the
+        instruction memory, the SRAM of the data and the banks of I/O
+        cells.
     """
     sizes = _sizes(package)
-    flash = _rom(sizes["FLASH_STORAGE_BYTES"], FLASH_CONTENT)
-    words = sizes["RAM_STORAGE_BYTES"] // 4
+    flash = _rom(sizes["INSTR_STORAGE_BYTES"], FLASH_CONTENT)
+    words = sizes["DATA_STORAGE_BYTES"] // 4
     found = [
         _rom(sizes["BOOT_MEMORY_SIZE_BYTES"], BOOT_CONTENT),
         flash,

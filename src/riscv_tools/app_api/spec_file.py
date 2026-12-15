@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from riscv_tools.app_api.envelope import SCHEMA_VERSION, ApiError
-from riscv_tools.names import with_current_keys
 from riscv_tools.new_project import (
     ProjectSpec,
     check_title,
@@ -20,8 +19,8 @@ _OPTIONAL = (
     "software",
     "console",
     "profile",
-    "rom",
-    "ram",
+    "instr",
+    "data",
     "icache_bits",
     "dcache_bits",
     "peripherals",
@@ -138,7 +137,6 @@ def read_spec(text: str) -> SpecFile:
         If the document does not follow the contract.
     """
     fields = read_request(text)
-    fields = with_current_keys(fields, {"rom": "instr", "ram": "data"}, "spec")
     _check_keys(fields)
     try:
         title = check_title(str(fields["name"]))
@@ -150,8 +148,8 @@ def read_spec(text: str) -> SpecFile:
             software=_typed(fields, "software", bool, default=True),
             console=_typed(fields, "console", str),
             profile=_typed(fields, "profile", str),
-            rom_bytes=_size(fields, "rom", parse_size),
-            ram_bytes=_size(fields, "ram", parse_size),
+            instr_bytes=_size(fields, "instr", parse_size),
+            data_bytes=_size(fields, "data", parse_size),
             icache_bits=_typed(fields, "icache_bits", int),
             dcache_bits=_typed(fields, "dcache_bits", int),
             peripherals=_names(fields),

@@ -23,7 +23,7 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
     args : argparse.Namespace
         Parsed CLI arguments: uses args.project_title,
         args.project_board,
-        args.project_profile, args.rom, args.ram, args.icache,
+        args.project_profile, args.instr, args.data, args.icache,
         args.dcache, args.target, args.console and args.software.
 
     Returns
@@ -51,12 +51,12 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
         software=args.software,
         console=args.console,
         profile=args.project_profile,
-        rom_bytes=None
-        if args.rom is None
-        else new_project.parse_size(args.rom),
-        ram_bytes=None
-        if args.ram is None
-        else new_project.parse_size(args.ram),
+        instr_bytes=None
+        if args.instr is None
+        else new_project.parse_size(args.instr),
+        data_bytes=None
+        if args.data is None
+        else new_project.parse_size(args.data),
         peripherals=(
             ()
             if args.project_peripherals is None

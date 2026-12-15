@@ -24,14 +24,14 @@ _HIGH_20_BITS = 0xFFFFF000
 
 
 def write_images(
-    elf: Path, out_dir: Path, name: str, ram_base: int, boot_bytes: int
+    elf: Path, out_dir: Path, name: str, data_base: int, boot_bytes: int
 ) -> dict[str, Path]:
     """Write the three hex images the simulation loads from an ELF.
 
-    The code region (below `ram_base`) goes to the instruction memory
+    The code region (below `data_base`) goes to the instruction memory
     and its first `boot_bytes` bytes also to the boot memory; the data
-    region (from `ram_base`) goes to the RAM. Every section of the ELF
-    is loaded at the address it runs from.
+    region (from `data_base`) goes to the data memory. Every section of
+    the ELF is loaded at the address it runs from.
 
     Parameters
     ----------
@@ -41,8 +41,8 @@ def write_images(
         Where the `.bin` and `.hex` files are written.
     name : str
         Stem of the file names.
-    ram_base : int
-        First address of the RAM.
+    data_base : int
+        First address of the data memory.
     boot_bytes : int
         Size in bytes of the boot memory, at address 0.
 
@@ -50,26 +50,27 @@ def write_images(
     -------
     dict of {str: Path}
         The hex files, under the keys `boot_hex_path`, `hex_path` and
-        `ram_hex_path`.
+        `data_hex_path`.
     """
     segments = load_segments(elf)
-    code = region_image(segments, 0, ram_base)
-    data = region_image(segments, ram_base, _ADDRESS_SPACE)
+    code = region_image(segments, 0, data_base)
+    data = region_image(segments, data_base, _ADDRESS_SPACE)
     images = {
         "boot_hex_path": code[:boot_bytes],
         "hex_path": code,
-        "ram_hex_path": data,
+        "data_hex_path": data,
     }
     paths: dict[str, Path] = {}
     for key, image in images.items():
-        suffix = key.removesuffix("_hex_path") if key != "hex_path" else "rom"
+        suffix = (
+            key.removesuffix("_hex_path") if key != "hex_path" else "instr"
+        )
         bin_path = out_dir / f"{name}.{suffix}.bin"
         hex_path = out_dir / f"{name}.{suffix}.hex"
         # at least one word, so that the file is never empty
         bin_path.write_bytes(image or bytes(4))
         bin_to_image.bin_to_hex(bin_path, hex_path)
         paths[key] = hex_path
-    paths["data_hex_path"] = paths["ram_hex_path"]
     return paths
 
 
@@ -96,7 +97,7 @@ def write_sdram_images(
 
     The ELF has everything in the SDRAM, loaded at the address it runs
     from. The image of the SDRAM chip starts at `sdram_base`; the boot
-    ROM only jumps there.
+    instruction memory only jumps there.
 
     Parameters
     ----------
@@ -138,12 +139,13 @@ def write_sdram_images(
 def write_flash_images(
     elf: Path, out_dir: Path, name: str, flash_base: int, sdram_base: int
 ) -> dict[str, Path]:
-    """Write the three hex images of the FLASH platform from one ELF.
+    """Write from one ELF the three hex images of the platform.
 
-    The ELF has its code in the FLASH and its data in the SDRAM, each
-    loaded at the address it runs from. The image of the FLASH starts at
-    `flash_base`, the one of the SDRAM at `sdram_base`, and the boot
-    memory only jumps to the FLASH.
+    The ELF has its code in the instruction memory and its data in the
+    SDRAM, each loaded at the address it runs from. The image of the
+    instruction memory starts at `flash_base`, the one of the SDRAM at
+    `sdram_base`, and the boot memory only jumps to the instruction
+    memory.
 
     Parameters
     ----------
@@ -154,7 +156,7 @@ def write_flash_images(
     name : str
         Stem of the file names.
     flash_base : int
-        First address of the FLASH.
+        First address of the instruction memory.
     sdram_base : int
         First address of the SDRAM.
 
@@ -162,7 +164,7 @@ def write_flash_images(
     -------
     dict of {str: Path}
         The hex files, under the keys `boot_hex_path`, `hex_path` (the
-        FLASH) and `sdram_hex_path`.
+        instruction memory) and `sdram_hex_path`.
     """
     segments = load_segments(elf)
     flash = region_image(segments, flash_base, sdram_base)

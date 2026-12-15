@@ -60,7 +60,7 @@ def board_fields(role: str, bus: BusInstance) -> dict[str, Any]:
     if role == "eth" and bus.signal("tx_clk") is None:
         return {"mode": "rgmii"}
     if role == "serial" and bus.signal("cts") is not None:
-        return {"has_flow_control": True}
+        return {"opt_flow_control": True}
     return {}
 
 

@@ -1,4 +1,4 @@
-"""Clear every word of a RAM instance over JTAG."""
+"""Clear every word of a data memory instance over JTAG."""
 
 import sys
 import tempfile
@@ -37,29 +37,31 @@ def _blank_mif(depth: int) -> Path:
 
 
 def zero_ram(
-    link: JtagLink, ram_mem_instance: ram_target.RamTarget, ram_words: int
+    link: JtagLink, data_mem_instance: ram_target.RamTarget, data_words: int
 ) -> None:
-    """Clear every word of RAM over JTAG, without reprogramming.
+    """Clear every word of data memory over JTAG, without reprogramming.
 
     Useful between runs when the program's own restart path does not
-    clear the RAM, such as a memory test that compares all of it.
+    clear the data memory, such as a memory test that compares all of
+    it.
 
     Parameters
     ----------
     link : JtagLink
         Which JTAG cable/chip to write to.
-    ram_mem_instance : RamTarget
-        How the RAM is reached: an instance index, SdramDebugRam for a
-        chip, or the parts of a SegmentedRam.
-    ram_words : int
-        Word depth of the RAM; every word in [0, ram_words) is cleared.
+    data_mem_instance : RamTarget
+        How the data memory is reached: an instance index, SdramDebugRam
+        for a chip, or the parts of a SegmentedRam.
+    data_words : int
+        Word depth of the data memory; every word in [0, data_words) is
+        cleared.
 
     Returns
     -------
     None
     """
-    if isinstance(ram_mem_instance, ram_target.SegmentedRam):
-        for part in ram_mem_instance.parts:
+    if isinstance(data_mem_instance, ram_target.SegmentedRam):
+        for part in data_mem_instance.parts:
             if part.target is None:
                 # A memória em lógica só zera ao programar o FPGA.
                 print(
@@ -70,16 +72,16 @@ def zero_ram(
                 continue
             zero_ram(link, part.target, part.words)
         return
-    if isinstance(ram_mem_instance, ram_target.SdramDebugRam):
+    if isinstance(data_mem_instance, ram_target.SdramDebugRam):
         sdram_debug.fill(
-            ram_target.debug_link(link, ram_mem_instance),
-            ram_mem_instance.chip_words,
-            ram_words,
+            ram_target.debug_link(link, data_mem_instance),
+            data_mem_instance.chip_words,
+            data_words,
             0,
         )
         return
-    blank = _blank_mif(ram_words)
+    blank = _blank_mif(data_words)
     try:
-        mem_edit.write_full(link, ram_mem_instance, blank)
+        mem_edit.write_full(link, data_mem_instance, blank)
     finally:
         blank.unlink(missing_ok=True)
