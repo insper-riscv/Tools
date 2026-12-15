@@ -66,7 +66,13 @@ O pedido tem `schema_version`, `changes`, e opcionalmente `revision`, `derive` e
 | `delete` | Apaga o que está no caminho |
 | `rename` | Troca a chave por `to` sem mudar a posição |
 
-Um bloco de periférico com `base` igual a `auto` recebe uma janela livre e alinhada.
+O valor `auto` numa `base` pede que o Tools escolha o endereço. Vale num bloco inteiro e também só no campo `base`, e o arquivo guarda o endereço escolhido.
+
+| Onde está o `auto` | Endereço gravado |
+| :--- | :--- |
+| Memória de `memory.instructions` ou de `memory.data` | O que a memória teria sem `base` |
+| `CLINT` e `PLIC` | `0xE0000000` e `0xF0000000`, se estiverem livres |
+| Demais periféricos | A primeira janela livre e alinhada do tamanho do bloco, a partir de `0x80000000` |
 
 Com `derive`, o que decorre das mudanças é atualizado, salvo o que o próprio pedido escreveu.
 

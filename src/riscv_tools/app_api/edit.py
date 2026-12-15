@@ -13,12 +13,13 @@ from ruamel.yaml.comments import CommentedMap
 
 from riscv_tools import memory_map, names
 from riscv_tools.app_api import memories, migration, project_files, yaml_doc
-from riscv_tools.app_api.auto_base import AUTO, free_base
+from riscv_tools.app_api.auto_base import AUTO, place_automatic
 from riscv_tools.app_api.bank_choice import has_banks, place_banks
 from riscv_tools.app_api.derive import Derivation, derive
 from riscv_tools.app_api.envelope import ApiError, Problem, Reply
 from riscv_tools.app_api.problems import Checked, check_platform, problem
 from riscv_tools.memory_map.core import peripheral_list
+from riscv_tools.memory_map.segments import SEGMENTS_KEY
 from riscv_tools.migrate import pending
 from riscv_tools.new_project.build import (
     Created,
@@ -240,42 +241,6 @@ class ApplyRequest:
     resolve: tuple[str, ...] = ()
 
 
-def _with_address(document: Any, change: yaml_doc.Change) -> yaml_doc.Change:
-    """Replace a `base: auto` of a change by a free address."""
-    value = change.value
-    path = change.path
-    if change.op != "set" or path[:-1] != ("peripherals",):
-        return change
-    block = cast("dict[str, Any]", value) if isinstance(value, dict) else {}
-    if block.get("base") != AUTO:
-        return change
-    current = cast(
-        "dict[str, Any]",
-        yaml_doc.to_json(document.get("peripherals") or {}),
-    )
-    current.pop(str(path[1]), None)
-    placed = {**block, "base": free_base(current, block)}
-    return yaml_doc.Change(change.op, path, placed)
-
-
-def _changed(
-    root: Path, text: str, request: ApplyRequest
-) -> tuple[str, list[list[str]]]:
-    """Apply the changes to the text of a platform file."""
-    document = yaml_doc.load(text)
-    before = cast("dict[str, Any]", yaml_doc.to_json(document))
-    for change in request.changes:
-        written = _as_written(document, change)
-        yaml_doc.apply_change(document, _with_address(document, written))
-    place_banks(document)
-    derived: list[list[str]] = []
-    if request.derive:
-        target = load_target(root, str(before.get("target", "fpga")))
-        touched = tuple(change.path for change in request.changes)
-        derived = derive(Derivation(document, before, touched, target))
-    return yaml_doc.dump(document), derived
-
-
 @contextmanager
 def _candidate(path: Path, text: str) -> Generator[Path]:
     """Hold the new text beside the platform, where its paths work."""
@@ -290,6 +255,128 @@ def _candidate(path: Path, text: str) -> Generator[Path]:
         yield candidate
     finally:
         candidate.unlink(missing_ok=True)
+
+
+_SIDES = ("instructions", "data")
+
+
+def _automatic_memories(document: CommentedMap) -> list[tuple[str, int]]:
+    """List the memories with `base: auto`, as side and index."""
+    memory = cast(
+        "dict[str, Any]", yaml_doc.to_json(document.get("memory") or {})
+    )
+    return [
+        (side, index)
+        for side in _SIDES
+        for index, item in enumerate(memory.get(side) or [])
+        if isinstance(item, dict)
+        and cast("dict[str, Any]", item).get("base") == AUTO
+    ]
+
+
+def _automatic_blocks(document: CommentedMap) -> dict[str, Any]:
+    """Give the peripherals when one of them has `base: auto`."""
+    blocks = cast(
+        "dict[str, Any]",
+        yaml_doc.to_json(document.get("peripherals") or {}),
+    )
+    found = any(
+        isinstance(block, dict)
+        and cast("dict[str, Any]", block).get("base") == AUTO
+        for block in blocks.values()
+    )
+    return blocks if found else {}
+
+
+def _loaded(path: Path, draft: CommentedMap) -> dict[str, Any]:
+    """Load a draft, or nothing when it does not load."""
+    with _candidate(path, yaml_doc.dump(draft)) as candidate:
+        try:
+            return memory_map.load_platform(candidate)
+        except ValueError, KeyError, TypeError:
+            # O erro aparece na conferência, com a mensagem dela.
+            return {}
+
+
+def _write_base(
+    document: CommentedMap, path: tuple[str | int, ...], base: str
+) -> None:
+    """Write the address picked for `auto`."""
+    change = yaml_doc.Change("set", (*path, "base"), base)
+    yaml_doc.apply_change(document, change)
+
+
+def _place_memories(
+    document: CommentedMap,
+    wanted: list[tuple[str, int]],
+    loaded: dict[str, Any],
+) -> None:
+    """Write where the loader puts the memories without `base`."""
+    segments = cast("dict[str, Any]", loaded.get(SEGMENTS_KEY) or {})
+    for side, index in wanted:
+        if side not in segments:
+            # Sem a chave, a conferência diz o que falta.
+            gone = yaml_doc.Change("delete", ("memory", side, index, "base"))
+            yaml_doc.apply_change(document, gone)
+            continue
+        base = memory_map.evaluate(segments[side][index]["base"])
+        _write_base(document, ("memory", side, index), f"0x{base:08X}")
+
+
+def _place_blocks(
+    document: CommentedMap,
+    blocks: dict[str, Any],
+    loaded: dict[str, Any],
+) -> None:
+    """Give each peripheral with `auto` a window of its size."""
+    if not blocks:
+        return
+    sizes = {
+        str(item["name"]): int(item.get("size", 0))
+        for item in (peripheral_list(loaded) if loaded else [])
+    }
+    for name, base in place_automatic(blocks, sizes).items():
+        _write_base(document, ("peripherals", name), base)
+
+
+def _place_automatic(path: Path, document: CommentedMap) -> None:
+    """Replace each `base: auto` by the address the Tools picks.
+
+    A memory goes where the loader puts one without `base`; a
+    peripheral takes the first free window of its size.
+    """
+    wanted = _automatic_memories(document)
+    blocks = _automatic_blocks(document)
+    if not wanted and not blocks:
+        return
+    draft = yaml_doc.load(yaml_doc.dump(document))
+    for side, index in wanted:
+        del draft["memory"][side][index]["base"]
+    for name in blocks:
+        block: Any = draft["peripherals"][name]
+        if block.get("base") == AUTO:
+            block["base"] = "0x0"
+    loaded = _loaded(path, draft)
+    _place_memories(document, wanted, loaded)
+    _place_blocks(document, blocks, loaded)
+
+
+def _changed(
+    root: Path, path: Path, request: ApplyRequest
+) -> tuple[str, list[list[str]]]:
+    """Apply the changes to the text of a platform file."""
+    document = yaml_doc.load(path.read_text(encoding="utf-8"))
+    before = cast("dict[str, Any]", yaml_doc.to_json(document))
+    for change in request.changes:
+        yaml_doc.apply_change(document, _as_written(document, change))
+    _place_automatic(path, document)
+    place_banks(document)
+    derived: list[list[str]] = []
+    if request.derive:
+        target = load_target(root, str(before.get("target", "fpga")))
+        touched = tuple(change.path for change in request.changes)
+        derived = derive(Derivation(document, before, touched, target))
+    return yaml_doc.dump(document), derived
 
 
 def _write(root: Path, path: Path, new: str, found: Checked) -> list[str]:
@@ -387,7 +474,7 @@ def apply(root: Path, relative: str, request: ApplyRequest) -> Reply:
     text = path.read_text(encoding="utf-8")
     if request.revision not in (None, revision(text)):
         raise ApiError("stale_revision", f"{relative} changed; read it again")
-    new, derived = _changed(root, text, request)
+    new, derived = _changed(root, path, request)
     changed = [change.path for change in request.changes]
     ledger = migration.after(path, request.resolve, changed)
     with _candidate(path, new) as candidate:

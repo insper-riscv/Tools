@@ -66,7 +66,13 @@ The request has `schema_version`, `changes`, and optionally `revision`, `derive`
 | `delete` | Removes what is at the path |
 | `rename` | Changes the key to `to` without moving it |
 
-A peripheral block whose `base` is `auto` gets a free and aligned window.
+A `base` of `auto` asks the Tools to pick the address. It applies to a whole block and also to the `base` field alone, and the file keeps the chosen address.
+
+| Where `auto` is | Address written |
+| :--- | :--- |
+| Memory of `memory.instructions` or of `memory.data` | The one the memory would have without `base` |
+| `CLINT` and `PLIC` | `0xE0000000` and `0xF0000000`, when free |
+| Other peripherals | The first free and aligned window of the size of the block, from `0x80000000` |
 
 With `derive`, what follows from the changes is updated, except what the request itself wrote.
 
