@@ -6,7 +6,7 @@ Emite a lista ordenada dos arquivos de um alvo, lida dos manifestos `provides` d
 
 O alvo é um componente, escrito como `<repositório>/<componente>`; um nome sem prefixo é um componente do repositório da raiz. A saída traz os componentes de `requires` antes do alvo, em profundidade e na ordem em que o manifesto os lista, e depois os `sources` do próprio componente na ordem declarada. Nenhum arquivo aparece duas vezes, e os caminhos saem relativos à raiz, também para os arquivos de repositórios montados abaixo dela.
 
-Os manifestos lidos são o da própria raiz e os dos repositórios montados abaixo dela: os submódulos do `.gitmodules` e o `src/common`. Um repositório visto duas vezes fica com a primeira pasta encontrada. Os arquivos de um submódulo nunca vêm da listagem de pastas da raiz, só do manifesto do próprio submódulo, e um `requires: <repositório>/<componente>` segue para esse manifesto quando o outro repositório declara `provides`. O formato do manifesto está em [tree_check](tree_check.md).
+Os manifestos lidos são o da própria raiz e os dos repositórios montados abaixo dela: os submódulos do `.gitmodules`, os dos submódulos abaixo deles (uma raiz cujo único submódulo é o `Platform` alcança os módulos como `Platform/Core`, `Platform/Memory` e assim por diante, e uma raiz que lista os módulos alcança-os como `Core` e `Memory`) e o `src/common`. Um repositório visto duas vezes fica com a primeira pasta encontrada. Os arquivos de um submódulo nunca vêm da listagem de pastas da raiz, só do manifesto do próprio submódulo, e um `requires: <repositório>/<componente>` segue para esse manifesto quando o outro repositório declara `provides`. O formato do manifesto está em [tree_check](tree_check.md).
 
 ## 2. Pacote de configuração gerado
 
@@ -38,6 +38,7 @@ O comando sai com status 2 e uma linha `sources:` quando um manifesto está malf
 | `tests/test_manifest_sources.py::test_the_repository_name_defaults_to_the_folder` | Sem `repository`, a pasta da raiz dá o nome. |
 | `tests/test_manifest_sources.py::test_the_subcommand_prints_and_fails` | O comando imprime um caminho por linha e sai com 2 num erro. |
 | `tests/test_sources_workspace.py::test_a_top_resolves_requires_across_the_submodules` | Um topo resolve `requires` de Core e Memory, que por sua vez pedem o Common-Components, sem repetir arquivo. |
+| `tests/test_sources_workspace.py::test_a_root_with_only_the_platform_follows_its_nested_modules` | Uma raiz cujo único submódulo é o Platform monta `Platform/Core`, `Platform/Memory` e `Platform/Common-Components`. |
 | `tests/test_sources_config_pkg.py` | O `config_pkg` gerado toma o lugar do padrão, em qualquer ordem de `requires`, e sem ele o padrão fica. |
 | `tests/test_sources_workspace.py::test_a_leaf_reaches_the_common_components_at_src_common` | Um repositório que monta o Common-Components em `src/common` o encontra ali. |
 

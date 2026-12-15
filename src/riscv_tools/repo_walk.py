@@ -186,3 +186,55 @@ def list_files(root: Path, suffix: str, under: str = ".") -> Iterator[Path]:
         for entry in sorted(folder.iterdir()):
             if entry.is_file() and entry.name.endswith(suffix):
                 yield entry
+
+
+def nested_submodule_paths(root: Path) -> frozenset[str]:
+    """Read the submodule paths of a root and of those below it.
+
+    A project whose only submodule is the `Platform` reaches the modules
+    through the `.gitmodules` of the `Platform`, as `Platform/Core`; a
+    project that lists the modules itself has them at `Core`.
+
+    Parameters
+    ----------
+    root : Path
+        The repository root.
+
+    Returns
+    -------
+    frozenset of str
+        The paths, relative to the root and with `/` separators, at any
+        depth, of the submodules a `.gitmodules` lists; empty when there
+        is none.
+    """
+    found: set[str] = set()
+    pending = [""]
+    while pending:
+        prefix = pending.pop()
+        base = root / prefix
+        for path in submodule_paths(base):
+            full = f"{prefix}/{path}".lstrip("/")
+            found.add(full)
+            pending.append(full)
+    return frozenset(found)
+
+
+def module_folder(root: Path, name: str) -> Path:
+    """Find the folder of a module in a project.
+
+    Parameters
+    ----------
+    root : Path
+        The project root.
+    name : str
+        The module, such as `Core` or `Memory`.
+
+    Returns
+    -------
+    Path
+        `<root>/<name>` when it exists, else `<root>/Platform/<name>`
+        when that exists, else `<root>/<name>`.
+    """
+    direct = root / name
+    nested = root / "Platform" / name
+    return nested if not direct.is_dir() and nested.is_dir() else direct

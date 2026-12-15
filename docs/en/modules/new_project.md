@@ -52,7 +52,7 @@ The command does, in this order:
 
 1. Checks the name and the sizes, before downloading anything.
 2. Downloads the workspace, or uses the one of `--repo`.
-3. Checks the board, the profile (among the ones `Core/profiles/matrix.yaml` expands) and the peripherals.
+3. Checks the board, the profile (among the ones `profiles/matrix.yaml` of the Core expands, read at `Core` or `Platform/Core`; the `chips_dir` of the generated config follows the same layout) and the peripherals.
 4. Writes the platform folder.
 5. Renders the board top in memory and, from the entities and packages it uses, derives the `requires` of the `<name>_board` component. If the top cannot be rendered, the folder is removed.
 6. Generates the memory map, checks it and writes the Quartus project. A new project has no BOOT_MEMORY image yet, so the Quartus project is generated with `--no-boot-image`.

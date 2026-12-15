@@ -11,7 +11,7 @@ The catalog is found from the project root. The folder of the boards, `boards/` 
 | Board | `boards/<board>/board.yaml` | Device, JTAG chain, capacities, clocks, I/O roles, memories and console |
 | Pins | `boards/<board>/pins.yaml` | Pin, I/O standard, direction and certainty seal of each signal |
 | Family | `boards/families/<family>.yaml` | Logic unit, PLL, data memory block, measured Fmax by grade and calibration |
-| Chip | `Memory/chips/<chip>.yaml`, or `chips/<chip>.yaml` when the root is Memory itself | Organization, timings and clock ceiling |
+| Chip | `Memory/chips/<chip>.yaml` (`Platform/Memory/chips` when the root holds only the Platform), or `chips/<chip>.yaml` when the root is Memory itself | Organization, timings and clock ceiling |
 | Video modes | `boards/video-modes.yaml` | Timing and pixel clock of each mode, shared by every board |
 
 The name inside a file is the name of the file (or of the folder, for a board), and a file that says another name is refused.

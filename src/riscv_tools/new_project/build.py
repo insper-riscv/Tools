@@ -43,10 +43,22 @@ from riscv_tools.new_project.target_data import (
 )
 from riscv_tools.process import NO_LIMIT, run_tool
 from riscv_tools.profiles import expand, load_spec
+from riscv_tools.repo_walk import module_folder
 from riscv_tools.top_generator.asic import render_asic_top
 
-MATRIX = "Core/profiles/matrix.yaml"
+MATRIX = "profiles/matrix.yaml"
 SOC = "Platform/soc"
+
+
+def matrix_file(workspace: Path) -> Path:
+    """Find the profile matrix of the Core."""
+    return module_folder(workspace, "Core") / MATRIX
+
+
+def _chips_dir(workspace: Path) -> str:
+    """Name the `chips` folder of the workspace, from its root."""
+    memory = module_folder(workspace, "Memory")
+    return (memory / "chips").relative_to(workspace).as_posix()
 
 
 @dataclass(frozen=True)
@@ -100,7 +112,7 @@ def _checked(
         If a choice is not accepted or the `Platform` lacks its data.
     """
     catalog = Catalog.for_root(workspace)
-    names = [p.name for p in expand(load_spec(workspace / MATRIX))]
+    names = [p.name for p in expand(load_spec(matrix_file(workspace)))]
     try:
         validate(spec, catalog.board_names(), names)
     except ChoiceError:
@@ -131,13 +143,20 @@ def _checked(
 
 
 def _program_files(
-    board: Board | None, choices: Choices, layout: Layout
+    board: Board | None,
+    choices: Choices,
+    layout: Layout,
+    chips_dir: str,
 ) -> dict[str, str]:
     """Write the config and the boot memory source of a project."""
     name = choices.spec.name
     if board is not None:
         config = config_text(
-            board, choices.board.ram_kind, layout, choices.console
+            board,
+            choices.board.ram_kind,
+            layout,
+            choices.console,
+            chips_dir,
         )
         return {
             "config.yaml": config,
@@ -190,7 +209,8 @@ def _write_platform(
     folder.mkdir(parents=True)
     files = {"platform.yaml": platform_text(choices, layout)}
     if spec.software:
-        files |= _program_files(board, choices, layout)
+        chips = _chips_dir(workspace)
+        files |= _program_files(board, choices, layout, chips)
         (folder / "runtime").mkdir()
     for name, text in files.items():
         (folder / name).write_text(text, encoding="utf-8")

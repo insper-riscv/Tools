@@ -21,7 +21,7 @@ from riscv_tools.memory_map.kinds import (
 )
 from riscv_tools.memory_map.segments import STORAGES
 from riscv_tools.new_project import spec as project_spec
-from riscv_tools.new_project.build import MATRIX
+from riscv_tools.new_project.build import matrix_file
 from riscv_tools.new_project.naming import SLUG_PATTERN
 from riscv_tools.new_project.offered import json_block, offered
 from riscv_tools.new_project.target_data import (
@@ -221,7 +221,7 @@ def _boards(
 
 def _profiles(workspace: Path) -> dict[str, Any]:
     """Describe the profiles of the core."""
-    matrix = profiles.load_spec(workspace / MATRIX)
+    matrix = profiles.load_spec(matrix_file(workspace))
     names = {e.generic: e.name for e in matrix.extensions if e.generic}
     return {
         "bases": [base.name for base in matrix.bases],

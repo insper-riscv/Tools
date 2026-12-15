@@ -496,3 +496,13 @@ def test_a_device_the_board_lacks_does_not_break_the_other_rules(
             " (provides: nor); use type: emulated"
         ],
     )
+
+
+def test_the_chips_are_read_through_the_platform(tmp_path: Path) -> None:
+    """`Platform/Memory/chips` is the chips of a Platform-only root."""
+    chips = tmp_path / "Platform" / "Memory" / "chips"
+    chips.mkdir(parents=True)
+    check_equal(Catalog.for_root(tmp_path).chips, chips)
+    direct = tmp_path / "Memory" / "chips"
+    direct.mkdir(parents=True)
+    check_equal(Catalog.for_root(tmp_path).chips, direct)
