@@ -57,8 +57,8 @@ reserved:
   fromhost: {base: 0x43FFFFF0, size: 8}
 boot:
   entry: 0x00001000
-flash:
-  region: FLASH
+instr_banks:
+  region: INSTR
   banks:
     - {name: A, base: 0x00001000, size: 32K}
     - {name: B, base: 0x00009000, size: 32K}
@@ -230,7 +230,7 @@ def test_apply_updates_what_follows(tmp_path: Path) -> None:
     )
     data = yaml.safe_load((root / FILE).read_text())
     check_equal(data["reserved"]["tohost"]["base"], 0x40007FE8)
-    check_equal(data["flash"]["banks"][1]["base"], 0x00005000)
+    check_equal(data["instr_banks"]["banks"][1]["base"], 0x00005000)
     check_not_in("mem", data["clocks"])
     config = yaml.safe_load((root / FOLDER / "config.yaml").read_text())
     check_equal(config["extends"], "../../../Platform/config/internal.yaml")
@@ -428,7 +428,7 @@ def test_a_spec_is_read() -> None:
                 "name": "Meu Projeto",
                 "target": "fpga",
                 "board": "de0-cv",
-                "ram": "64K",
+                "data": "64K",
                 "dcache_bits": 0,
                 "peripherals": ["CLINT"],
                 "generate": False,
@@ -436,7 +436,7 @@ def test_a_spec_is_read() -> None:
         )
     )
     check_equal(found.spec.name, "meu-projeto")
-    check_equal((found.spec.ram_bytes, found.spec.dcache_bits), (65536, 0))
+    check_equal((found.spec.data_bytes, found.spec.dcache_bits), (65536, 0))
     check_equal(found.spec.peripherals, ("clint",))
     check_false(found.generate)
 
@@ -627,7 +627,7 @@ def test_a_simulation_turns_its_generics_with_the_peripherals(
 def test_the_app_reads_and_writes_a_field_with_its_new_name(
     tmp_path: Path,
 ) -> None:
-    """`describe` gives `has_flow_control`; the file may say `opt_`."""
+    """`describe` gives `opt_flow_control` and the edit writes it."""
     root = _project(tmp_path)
     file = root / FILE
     bus = "\n      on_bus: true\n"
@@ -639,12 +639,11 @@ def test_the_app_reads_and_writes_a_field_with_its_new_name(
         + "    opt_flow_control: true\n"
     )
     shown = edit.show(root, FILE).data["document"]["peripherals"]["SERIAL"]
-    check_equal(shown["has_flow_control"], True)
+    check_equal(shown["opt_flow_control"], True)
     done = _apply(
-        root, _set("peripherals.SERIAL.has_flow_control", value=False)
+        root, _set("peripherals.SERIAL.opt_flow_control", value=False)
     )
     entry = done["document"]["peripherals"]["SERIAL"]
-    check_equal(entry["has_flow_control"], False)
+    check_equal(entry["opt_flow_control"], False)
     written = yaml.safe_load(file.read_text())["peripherals"]["SERIAL"]
     check_equal(written["opt_flow_control"], False)
-    check_not_in("has_flow_control", written)

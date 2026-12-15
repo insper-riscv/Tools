@@ -91,18 +91,18 @@ O resultado é conferido antes de gravar. Com erro nada é gravado, e os achados
 
 ### 3.1. Bancas A e B da memória de instruções
 
-Uma plataforma tem bancas enquanto `flash.banks` as lista, e o `new-project` de uma placa as cria. Essa seção é a única mudança que o pedido precisa fazer.
+Uma plataforma tem bancas enquanto `instr_banks.banks` as lista, e o `new-project` de uma placa as cria. Essa seção é a única mudança que o pedido precisa fazer.
 
 | Pedido | Operação |
 | :--- | :--- |
-| Desligar | `{"op": "delete", "path": ["flash", "banks"]}`, ou o mesmo em `["flash"]` |
-| Ligar | `{"op": "set", "path": ["flash", "banks"], "value": "auto"}` |
+| Desligar | `{"op": "delete", "path": ["instr_banks", "banks"]}`, ou o mesmo em `["instr_banks"]` |
+| Ligar | `{"op": "set", "path": ["instr_banks", "banks"], "value": "auto"}` |
 
 O valor `auto` vira as bancas A e B, lado a lado e em múltiplos do setor (seção 3.2), da memória de instruções como ela fica depois de todas as mudanças. Ele vale mesmo sem `derive`, e uma plataforma sem placa o recusa. Com `derive`, a troca atualiza o resto.
 
 | Item | Sem bancas | Com bancas |
 | :--- | :--- | :--- |
-| `flash` | Sai, se só nomeia a região | `region` e `banks` |
+| `instr_banks` | Sai, se só nomeia a região | `region` e `banks` |
 | `boot.entry` | Base da memória de instruções, para onde o boot salta | Base da memória de instruções |
 | `generate.bank_specs` e `generate.banks_h` | Saem | Um specs por banca e o cabeçalho, ao lado do `generate.specs` |
 | `config.yaml` | Sem `flash_image`, com o specs que usa a memória de instruções inteira | `flash_image` na banca A, com o specs dela |

@@ -57,14 +57,14 @@ The same YAML can say, in the `generate` section, which files come out of it, so
 | :--- | :--- | :--- |
 | `specs` | GCC specs file | The linker flags: `__flash`, `__flash_size`, `__ram`, `__ram_size` and `rv32_wait_restart`. The data memory of the linker ends where the reserved word `data_limit` begins; with `cxx: true` the file also links the C++ objects (see "C++ on the platform" below) |
 | `boot_ld` | Boot memory linker script | The `boot_memory` memory in the first region and the `RESET_RESERVED` from `boot.wait_restart` |
-| `runtime` | Runtime header (`.h`, also included by `.S`) | `RV32_RAM_END` (end of the `data` region), `RV32_TOHOST_ADDR`, `RV32_FROMHOST_ADDR` and `RV32_STDOUT_BASE`, from the `reserved` ranges the map has, `RV32_BOOT_ENTRY` (where the boot memory jumps) and `RV32_<NAME>_BASE` for each peripheral; the runtime in C and assembly (`_exit.c`, `stdio.c`, `boot_memory.S`, `spike_exit.S`) uses these names instead of hand-written addresses |
+| `runtime` | Runtime header (`.h`, also included by `.S`) | `RV_DATA_END` (end of the `data` region), `RV32_TOHOST_ADDR`, `RV32_FROMHOST_ADDR` and `RV32_STDOUT_BASE`, from the `reserved` ranges the map has, `RV32_BOOT_ENTRY` (where the boot memory jumps) and `RV32_<NAME>_BASE` for each peripheral; the runtime in C and assembly (`_exit.c`, `stdio.c`, `boot_memory.S`, `spike_exit.S`) uses these names instead of hand-written addresses |
 | `syscalls` | C file with the system calls of `libstdc++` | `getentropy`, `read`, `open` and `close`, each returning -1 with `errno = ENOSYS`. Valid only with `cxx: true` in some specs file, and it does not clash with `_exit.c` or `stdio.c` |
 | `freertos` | Linker script, start-up code and `__atomic_*` calls of a FreeRTOS program | Section 2.2 |
 | `config_pkg` | VHDL package of the constants of the platform | The `config_pkg` of section 10, next to the map package |
-| `boot_config_h` | Header (`.h`, also included by `.S`) | One `RV32_HAS_<EXTENSION>` per extension and extra of the `core` block (0 or 1), `RV32_IS_E` and `RV32_TEST_WAIT` (section 4.2) |
+| `boot_config_h` | Header (`.h`, also included by `.S`) | One `RV_ISA_<EXTENSION>` per extension and extra of the `core` block (0 or 1), `RV_RVE` and `RV32_TEST_WAIT` (section 4.2) |
 | `platform_h` | Header of the test programs (`rv32_platform.h`) | Section 9.5 |
 | `bank_specs` and `banks_h` | One specs per bank of the instruction memory and the header of the banks | Section 3 |
-| `vhdl` | VHDL package | The constants `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `FLASH_BASE_KIB`, `FLASH_END_KIB`, `FLASH_STORAGE_BYTES`, `RAM_BASE_KIB`, `RAM_END_KIB`, `RAM_STORAGE_BYTES` and `RAM_LAST_PAGE`, the `FLASH_ON_BUS` and `RAM_ON_BUS` flags (from `generate.vhdl` or from the `memory` section), the cache constants of the `memory` section, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables and, for each peripheral, `<NAME>_BASE` and `<NAME>_INDEX` |
+| `vhdl` | VHDL package | The constants `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `INSTR_BASE_KIB`, `INSTR_END_KIB`, `INSTR_STORAGE_BYTES`, `DATA_BASE_KIB`, `DATA_END_KIB`, `DATA_STORAGE_BYTES` and `DATA_LAST_PAGE`, the `INSTR_ON_BUS` and `DATA_ON_BUS` flags (from `generate.vhdl` or from the `memory` section), the cache constants of the `memory` section, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables and, for each peripheral, `<NAME>_BASE` and `<NAME>_INDEX` |
 
 ```yaml
 generate:
@@ -78,14 +78,14 @@ generate:
     data: DATA
 ```
 
-`RAM_STORAGE_BYTES` is the smallest power of two that covers the data memory size. `FLASH_STORAGE_BYTES` is the smallest power of two that covers from the origin of the storage to the end of the instruction memory. The origin depends on the base and on the size $T$ of the instruction memory, with $P$ the smallest power of two greater than or equal to $T$:
+`DATA_STORAGE_BYTES` is the smallest power of two that covers the data memory size. `INSTR_STORAGE_BYTES` is the smallest power of two that covers from the origin of the storage to the end of the instruction memory. The origin depends on the base and on the size $T$ of the instruction memory, with $P$ the smallest power of two greater than or equal to $T$:
 
 | Base | Origin |
 | :--- | :--- |
 | below $P$ | 0 |
 | $P$ or above | the multiple of $P$ just below the base |
 
-With an origin other than zero, the config gets `memory.instr_origin` and the generic `INSTR_STORAGE_ORIGIN_KIB` of the simulation top, and the images count from it. `RAM_LAST_PAGE` is bits 31:12 of the last 4 KiB page of the data memory.
+With an origin other than zero, the config gets `memory.instr_origin` and the generic `INSTR_STORAGE_ORIGIN_KIB` of the simulation top, and the images count from it. `DATA_LAST_PAGE` is bits 31:12 of the last 4 KiB page of the data memory.
 
 The `specs` section and each entry of `bank_specs` accept two optional keys.
 
@@ -159,18 +159,18 @@ The constants and macros that the Tools write follow the names that the default 
 
 | The default `config_pkg` declares | The generated files carry |
 | :--- | :--- |
-| `FLASH_BASE` without `INSTR_BASE` | `FLASH_*`, `RAM_*`, `RV32_FLASH_*` and `RV32_RAM_*` |
-| `INSTR_BASE` and `FLASH_BASE` | The names of the row above and also `INSTR_*`, `DATA_*`, `RV_INSTR_*` and `RV_DATA_*`, with the same values |
-| `INSTR_BASE` without `FLASH_BASE` | `INSTR_*`, `DATA_*`, `RV_INSTR_*` and `RV_DATA_*` |
+| `INSTR_BASE` without `INSTR_BASE` | `FLASH_*`, `RAM_*`, `RV32_FLASH_*` and `RV32_RAM_*` |
+| `INSTR_BASE` and `INSTR_BASE` | The names of the row above and also `INSTR_*`, `DATA_*`, `RV_INSTR_*` and `RV_DATA_*`, with the same values |
+| `INSTR_BASE` without `INSTR_BASE` | `INSTR_*`, `DATA_*`, `RV_INSTR_*` and `RV_DATA_*` |
 
 In the generated top, the ports and generics of the memories take the name that the instantiated entity declares, such as `i_imem_*`, `o_imem_*`, `o_dmem_*` and `i_dmem_*` for the ports.
 
 ## 3. The instruction memory banks
 
-The `flash` section of the `platform.yaml` splits the instruction memory into banks, each holding an image in the format of [`flash_image`](flash_image.md), for the program update in the field. The section is optional: without `flash.banks`, the program is linked in the whole instruction memory and the boot jumps to `boot.entry`. `platform apply` turns the banks on and off ([`app_api`](app_api.md)).
+The `instr_banks` section of the `platform.yaml` splits the instruction memory into banks, each holding an image in the format of [`flash_image`](flash_image.md), for the program update in the field. The section is optional: without `instr_banks.banks`, the program is linked in the whole instruction memory and the boot jumps to `boot.entry`. `platform apply` turns the banks on and off ([`app_api`](app_api.md)).
 
 ```yaml
-flash:
+instr_banks:
   region: INSTR
   banks:
     - {name: A, base: 0x1000,  size: 124K}
@@ -178,7 +178,7 @@ flash:
 generate:
   bank_specs:
     - {path: runtime/bank-b.specs, instr: BANK_B_PAYLOAD, data: DATA, data_limit: stdout}
-  banks_h: {path: runtime/flash_banks.h}
+  banks_h: {path: runtime/instr_banks.h}
 ```
 
 Each bank starts with a 256-byte header page, so its program is linked from `base + 256`. For the bank `A` the map gains the symbols `BANK_A.base|size|end|words` and `BANK_A_PAYLOAD.base|size|end|words` (the part after the header), which serve as `expect` in the checks and as `instr` in the specs sections.
@@ -188,7 +188,7 @@ Each bank starts with a 256-byte header page, so its program is linked from `bas
 | `bank_specs` | List of GCC specs files, one per entry | Like `specs`, with `__flash` and `__flash_size` of the region chosen in `instr`, usually `BANK_<name>_PAYLOAD` |
 | `banks_h` | Header (`.h`, also included by `.S`) | `RV32_IMAGE_MAGIC`, `RV32_IMAGE_HEADER_SIZE` and, for each bank, `RV32_BANK_<NAME>_BASE`, `_SIZE` and `_ENTRY` (where the program starts) |
 
-The map refuses banks that are not aligned to the sector of the instruction memory ([app_api.md](app_api.md), section 3.2), that leave no room for a program after the header, that leave the region named in `flash.region`, that overlap or that repeat a name.
+The map refuses banks that are not aligned to the sector of the instruction memory ([app_api.md](app_api.md), section 3.2), that leave no room for a program after the header, that leave the region named in `instr_banks.region`, that overlap or that repeat a name.
 
 ## 4. The core of the platform
 
@@ -229,7 +229,7 @@ The profile gives:
 
 | Output | Content |
 | :--- | :--- |
-| VHDL package | `IS_E` (true on the RV32E) and one boolean `HAS_<EXTENSION>` per extension of the core (`HAS_M`, `HAS_ZMMUL`, `HAS_ZICSR`, `HAS_ZICNTR`, `HAS_ZIHPM`, `HAS_ZIMOP`, `HAS_ZICOND`, `HAS_ZIHINTNTL`, `HAS_ZIHINTPAUSE`, `HAS_ZIFENCEI`, `HAS_ZICCLSM`, `HAS_INTERRUPTS`, `HAS_SSCOFPMF`, `HAS_ACCESS_FAULTS`) |
+| VHDL package | `RVE` (true on the RV32E) and one boolean `ISA_<EXTENSION>` per extension of the core (`ISA_M`, `ISA_ZMMUL`, `ISA_ZICSR`, `ISA_ZICNTR`, `ISA_ZIHPM`, `ISA_ZIMOP`, `ISA_ZICOND`, `ISA_ZIHINTNTL`, `ISA_ZIHINTPAUSE`, `ISA_ZIFENCEI`, `ISA_ZICCLSM`, `PRIV_M_INTERRUPTS`, `ISA_SSCOFPMF`, `PRIV_ACCESS_FAULTS`) |
 | `config.yaml` | `isa.base`, which picks `-march` and `-mabi` of the programs and of the boot memory (`rv32e` with `ilp32e`, the others with `ilp32`), and the `sim.config_pkg`, the text of the `config_pkg` of the profile that the runner compiles in place of the `config_pkg.vhd` of the sources (the base and the extensions of the core are constants of that package, not generics of the top) |
 
 `--profile NAME`, a global option of `riscv-tools`, replaces only the profile part of the matrix, without editing the platform, to run the same platform over many profiles in a test matrix. The extensions the matrix does not list stay on. It applies to `generate-memory-map` (writes the package of that profile), to `platform sync` and to every command that reads the configuration. A name that the specification does not list is rejected before anything runs.
@@ -268,7 +268,7 @@ The GCC puts its default `-march` on the command line before it reads any spec, 
 
 ### 4.2. The `boot_config.h`
 
-The boot memory is assembled from one fragment per extension, and a `.S` file picks the fragments with the preprocessor. The header comes out of the `core` block, so no switch is written twice. The new macros (`RV_ISA_M` and the others) are added as aliases when the project already declares the new names ([names](names.md)).
+The boot memory is assembled from one fragment per extension, and a `.S` file picks the fragments with the preprocessor. The header comes out of the `core` block, so no switch is written twice.
 
 ```yaml
 generate:
@@ -278,12 +278,12 @@ generate:
 
 | Macro | Value 1 when |
 | :--- | :--- |
-| `RV32_HAS_M` | `M` is in the list |
-| `RV32_HAS_ZMMUL` | `Zmmul` is in the list, or `M` when the header carries the new names ([names](names.md)) |
-| `RV32_HAS_ZICSR` | `Zicsr`, `Zicntr` or `Zihpm` is in the list |
-| `RV32_HAS_ZICNTR`, `RV32_HAS_ZIHPM`, `RV32_HAS_ZIFENCEI`, `RV32_HAS_ZICCLSM`, `RV32_HAS_ZIMOP`, `RV32_HAS_ZICOND` | The extension is in the list |
-| `RV32_HAS_ZIHINTNTL`, `RV32_HAS_ZIHINTPAUSE`, `RV32_HAS_INTERRUPTS`, `RV32_HAS_SSCOFPMF`, `RV32_HAS_ACCESS_FAULTS` | The extra is in the list |
-| `RV32_IS_E` | The base is E |
+| `RV_ISA_M` | `M` is in the list |
+| `RV_ISA_ZMMUL` | `Zmmul` is in the list, or `M` |
+| `RV_ISA_ZICSR` | `Zicsr`, `Zicntr` or `Zihpm` is in the list |
+| `RV_ISA_ZICNTR`, `RV_ISA_ZIHPM`, `RV_ISA_ZIFENCEI`, `RV_ISA_ZICCLSM`, `RV_ISA_ZIMOP`, `RV_ISA_ZICOND` | The extension is in the list |
+| `RV_ISA_ZIHINTNTL`, `RV_ISA_ZIHINTPAUSE`, `RV_PRIV_M_INTERRUPTS`, `RV_ISA_SSCOFPMF`, `RV_PRIV_ACCESS_FAULTS` | The extra is in the list |
+| `RV_RVE` | The base is E |
 | `RV32_TEST_WAIT` | The `boot` section has `wait_restart` |
 
 `RV32_TEST_WAIT` separates the two builds of the boot memory. With `boot.wait_restart` it is 1, and the boot memory is the one of the tests, which keeps the wait point that a finished test jumps to, fixed at that address. Without the key it is 0, the boot memory is the one of an application and the wait point is not assembled.
@@ -300,7 +300,7 @@ Each rule is a problem of the platform, found before any file is generated and b
 
 The extension `Q` is refused when the `core` block is read, because the GCC 16.1.0 does not support it. The image has the 32-bit and the 64-bit multilibs, so the toolchain refuses no width.
 
-`Interrupts` and `AccessFaults` need `Zicsr`, `Zicntr` or `Zihpm` in `core.extensions`, and without one of them the platform is refused before any file. The Tools do not turn `Zicsr` on for them. A `--set` variant that leaves one of them without `HAS_ZICSR` is refused too. `--profile` replaces the base and not the extras of the platform, and that combination follows the profile asked for. The exception of the table in section 10.1 is that one.
+`Interrupts` and `AccessFaults` need `Zicsr`, `Zicntr` or `Zihpm` in `core.extensions`, and without one of them the platform is refused before any file. The Tools do not turn `Zicsr` on for them. A `--set` variant that leaves one of them without `ISA_ZICSR` is refused too. `--profile` replaces the base and not the extras of the platform, and that combination follows the profile asked for. The exception of the table in section 10.1 is that one.
 
 V-I2 exists because `fence.i` is the instruction that makes the fetch see what the boot wrote, and it only has an effect when the fetch can keep a copy of the code or read a memory that the write does not reach at once.
 
@@ -336,7 +336,7 @@ The `mtime` of the CLINT is a counter of its own, set by `mtime_hz`, and it is i
 
 | Output | Constants |
 | :--- | :--- |
-| VHDL package (`vhdl`) | `HAS_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES` (clock cycles per increment of `mtime`, the `tick_cycles` generic of the CLINT), besides `CLINT_BASE`, `CLINT_INDEX`, `EXT_IRQ_BASE` and `EXT_IRQ_INDEX` |
+| VHDL package (`vhdl`) | `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES` (clock cycles per increment of `mtime`, the `tick_cycles` generic of the CLINT), besides `CLINT_BASE`, `CLINT_INDEX`, `EXT_IRQ_BASE` and `EXT_IRQ_INDEX` |
 | Runtime header (`runtime`) | `RV32_CLINT_BASE`, `RV32_MSIP`, `RV32_MTIMECMP`, `RV32_MTIME` and `RV32_MTIME_HZ`, which `FreeRTOSConfig.h` uses in `configMTIMECMP_BASE_ADDRESS`, `configMTIME_BASE_ADDRESS` and `configCPU_CLOCK_HZ` |
 
 The offsets of the registers inside the 64 KiB window of the CLINT follow the SiFive layout that the FreeRTOS port expects.
@@ -450,7 +450,7 @@ memory:
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` or `emulated` | What the memory is: a NOR chip, the SDRAM or the SRAM of the board, memory blocks of the FPGA, or FPGA blocks with the latency of a chip (`emulated`). `instructions` takes the five types and `data` takes all but `flash`, which the CPU does not write by an ordinary access |
 | `base`, `size` | address and size | Where the segment sits. `size` is required and `base` is optional in every segment. The first of `instructions` starts where `boot` ends, and a `base` that leaves a hole there is refused; with the A and B banks the next 4 KiB sector is valid too and is the computed base. The first of `data`, when left out, starts at `0x40000000` or, if the instructions go past it, at the next MiB after them. The others, when left out, start where the one before in the list ends; written, `base` puts the memory wherever you want (sections 7.6 and 7.8) |
-| `on_bus` | boolean | `false` is the memory read straight from the port of the CPU, without going through the bus, and `true` is the memory that the CPU reads through the bus (`FLASH_ON_BUS` and `RAM_ON_BUS`). `onchip` is `on_bus: false`, and `emulated`, `sdram`, `sram` and `flash` need `on_bus: true`. It is given in both segments or in none, and without it the choice comes from `--memory` |
+| `on_bus` | boolean | `false` is the memory read straight from the port of the CPU, without going through the bus, and `true` is the memory that the CPU reads through the bus (`INSTR_ON_BUS` and `DATA_ON_BUS`). `onchip` is `on_bus: false`, and `emulated`, `sdram`, `sram` and `flash` need `on_bus: true`. It is given in both segments or in none, and without it the choice comes from `--memory` |
 | `offset` | bytes, multiple of 4096 | Only with `type: sdram`: the byte of the chip where the segment starts (section 7.4) |
 | `fetch` | boolean | Only in `data` on the bus, one memory or, in the first of several segments, for the whole side: the instruction port of the core also reaches the data memory, to execute code from it; the default is `false`. The `onchip` memory that is the only data memory and the `asic` target with a single memory do not take it |
 | `latency` | `first` and `next` | Only in the `emulated` memory: cycles of the first access and of the following ones |
@@ -464,19 +464,19 @@ The `instr_external` and `data_external` fields of `generate.vhdl` come from `on
 
 ### 7.1. Generated constants
 
-The VHDL package gains the constants below. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, inside or outside the chip, and not through the direct port of the core. A cache only exists over a memory on the bus.
+The VHDL package gains the constants below. `INSTR_ON_BUS` and `DATA_ON_BUS` say that the memory is reached through the bus, inside or outside the chip, and not through the direct port of the core. A cache only exists over a memory on the bus.
 
 | Constant | Type | Value |
 | :--- | :--- | :--- |
-| `FLASH_ON_BUS` | boolean | `on_bus` of `instructions` |
-| `RAM_ON_BUS` | boolean | `on_bus` of `data` |
-| `HAS_ICACHE` | boolean | `instructions` has a `cache` |
-| `HAS_DCACHE` | boolean | `data` has a `cache` |
+| `INSTR_ON_BUS` | boolean | `on_bus` of `instructions` |
+| `DATA_ON_BUS` | boolean | `on_bus` of `data` |
+| `MEM_L1I` | boolean | `instructions` has a `cache` |
+| `MEM_L1D` | boolean | `data` has a `cache` |
 | `ICACHE_SIZE_BITS` | positive | `cache.size_bits` of `instructions`, or 256 without the cache |
 | `DCACHE_SIZE_BITS` | positive | `cache.size_bits` of `data`, or 256 without the cache |
 | `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Smallest width from 26 to 29 such that the instruction and data regions each fit one aligned window of $2^{\text{width}}$ bytes (26 is 64 MiB, 27 is 128 MiB), derived from the regions; both have the same value |
 
-In the `config.yaml` the values arrive as `sim.parameters` named `ROM_EXTERNAL`, `RAM_EXTERNAL`, `HAS_ICACHE`, `HAS_DCACHE`, `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
+In the `config.yaml` the values arrive as `sim.parameters` named `INSTR_EXTERNAL`, `DATA_EXTERNAL`, `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
 
 ### 7.2. Validation
 
@@ -487,8 +487,8 @@ In the `config.yaml` the values arrive as `sim.parameters` named `ROM_EXTERNAL`,
 | V3 | With any cache, the instruction and data regions each fit one aligned window of up to 512 MiB (the tag of the caches keeps the bits below the window) | Error |
 | V9 | A platform with peripherals | Note |
 | V10 | With any cache, `reserved.fromhost` exists and sits in the last 4 KiB page of the data memory, the one the cache skips | Error |
-| V-C1 | A cache in `instructions` without `on_bus: true` (the instruction cache needs `FLASH_ON_BUS`) | Error |
-| V-C2 | A cache in `data` without `on_bus: true` (the data cache needs `RAM_ON_BUS`) | Error |
+| V-C1 | A cache in `instructions` without `on_bus: true` (the instruction cache needs `INSTR_ON_BUS`) | Error |
+| V-C2 | A cache in `data` without `on_bus: true` (the data cache needs `DATA_ON_BUS`) | Error |
 
 Of the 16 combinations of `on_bus` and `cache` over the two segments, 9 are valid and 7 are refused by V-C1 and V-C2. The instruction memory on the bus without an instruction cache is valid. The note comes out as `NOTE` on the standard error of `generate-memory-map`, and the errors stop the generation.
 
@@ -538,13 +538,13 @@ The constants package (`config_pkg`) and the `rv32_platform.h` header carry the 
 
 | Constant | Value |
 | :--- | :--- |
-| `FLASH_WINDOW_KIB` | Size of the instruction region in KiB, the window that the region router covers |
-| `<R>_CHIP_OFFSET` | `offset` of the instruction or data region (`<R>` is `FLASH` or `RAM`), in bytes |
+| `INSTR_WINDOW_KIB` | Size of the instruction region in KiB, the window that the region router covers |
+| `<R>_CHIP_OFFSET` | `offset` of the instruction or data region (`<R>` is `INSTR` or `DATA`), in bytes |
 | `<R>_CHIP_LOW_BITS` | The `low_bits` of the region |
 | `<R>_CHIP_ALIGNED` | The region is aligned |
 | `<R>_CHIP_HIGH` | The constant of the high bits, valid when aligned |
 
-These constants only enter the `config_pkg` when the platform declares `offset`. The `rv32_platform.h` carries them as `RV32_<R>_CHIP_OFFSET`, `RV32_<R>_CHIP_LOW_BITS`, `RV32_<R>_CHIP_HIGH` and `RV32_FLASH_WINDOW_KIB`.
+These constants only enter the `config_pkg` when the platform declares `offset`. The `rv32_platform.h` carries them as `RV32_<R>_CHIP_OFFSET`, `RV32_<R>_CHIP_LOW_BITS`, `RV32_<R>_CHIP_HIGH` and `RV_INSTR_WINDOW_KIB`.
 
 ### 7.6. Several instruction memories
 
@@ -737,7 +737,7 @@ config:
 
 ### 9.1. The `address_bits` field
 
-The top-level `address_bits` field of the `platform.yaml` is an integer up to `XLEN` (the `type` of the `core` block: 32 or 64) with the width of the physical address, with no fixed minimum, because the map only has to fit in $2^{\text{address\_bits}}$ bytes. When absent it is `XLEN`, that is, 32 on RV32 and 64 on RV64. A `type: 64` turns on `IS_64` of the `config_pkg` and accepts up to 64 bits, including fewer than 64.
+The top-level `address_bits` field of the `platform.yaml` is an integer up to `XLEN` (the `type` of the `core` block: 32 or 64) with the width of the physical address, with no fixed minimum, because the map only has to fit in $2^{\text{address\_bits}}$ bytes. When absent it is `XLEN`, that is, 32 on RV32 and 64 on RV64. A `type: 64` turns on `RV64` of the `config_pkg` and accepts up to 64 bits, including fewer than 64.
 
 ```yaml
 address_bits: 24      # optional, XLEN by default
@@ -862,7 +862,7 @@ The off pins come out as notes (`NOTE`) of `generate-memory-map`, and a `require
 
 The expansion banks are the `gpio` blocks whose `roles` is only `["gpio"]`, listed by `memory_map/board_gpio.py`; the top-level generator, the board checks and the board ports wire them to the external expansion pins of the board.
 
-The key `generate.platform_h` writes the `rv32_platform.h` of the test programs from the platform: `RV32_RAM_BASE`, `RV32_RAM_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, the `RV32_<NAME>_BASE` of each peripheral, the `RV32_<NAME>_G<k>_BASE`, the instruction memory banks, `RV32_TICK_CYCLES` and the macros `RVMODEL_HALT_PASS` and `RVMODEL_HALT_FAIL`.
+The key `generate.platform_h` writes the `rv32_platform.h` of the test programs from the platform: `RV_DATA_BASE`, `RV_DATA_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, the `RV32_<NAME>_BASE` of each peripheral, the `RV32_<NAME>_G<k>_BASE`, the instruction memory banks, `RV32_TICK_CYCLES` and the macros `RVMODEL_HALT_PASS` and `RVMODEL_HALT_FAIL`.
 
 ### 9.6. External peripherals of `Peripherals`
 
@@ -983,20 +983,20 @@ A field that exists in only one entity of a kind (`rx_fifo_depth` of the PS/2 ke
 | `sd_spi` | `init_sclk_hz`, `rx_fifo_depth` and `tx_fifo_depth` | none |
 | `sd_native` | `init_clk_hz`, `default_timeout` and `input_sync_stages` | none |
 | `ir` | `tolerance_percent`, `glitch_us`, `timeout_us` and `fifo_depth` | `raw_enable` and `active_low` (`bool`) |
-| `lcd` | `fifo_depth`, `setup_ns`, `pulse_ns`, `hold_ns`, `power_up_us`, `exec_us`, `exec_long_us` and `busy_timeout_us` | `has_rw` and `auto_init` (`bool`) |
+| `lcd` | `fifo_depth`, `setup_ns`, `pulse_ns`, `hold_ns`, `power_up_us`, `exec_us`, `exec_long_us` and `busy_timeout_us` | `opt_rw` and `auto_init` (`bool`) |
 | `usb` | `setup_cycles`, `pulse_cycles` and `recovery_cycles`, from 0 to 255 | `int_active_high` (`bool`) |
 | `i2c` | `scl_freq` | none |
-| `audio` | `xck_freq`, `sample_rate`, `slot_bits`, `word_bits`, `tx_fifo_depth`, `rx_fifo_depth`, `tone_freq` and `tone_amp` | `has_tone` and `autostart` (`bool`) |
+| `audio` | `xck_freq`, `sample_rate`, `slot_bits`, `word_bits`, `tx_fifo_depth`, `rx_fifo_depth`, `tone_freq` and `tone_amp` | `opt_tone` and `autostart` (`bool`) |
 | `eth` | `phy_addr`, `mdc_freq_hz`, `poll_cycles`, `tx_buffer_addr_bits`, `rx_buffer_addr_bits`, `rx_fifo_addr_bits`, `sync_stages` and `reset_cycles` | `shifted_txc` (`bool`, only `rgmii`) |
 | `hdmi` | `fb_width`, `fb_height`, `scale`, `h_visible`, `h_front_porch`, `h_sync`, `h_back_porch`, `v_visible`, `v_front_porch`, `v_sync`, `v_back_porch`, `mode_id`, `pixel_clock_khz` and `i2c_freq` | `pixel_format` (`choice`, `indexed` or `direct`); `h_sync_positive`, `v_sync_positive`, `init_enable`, `init_auto_start` and `int_active_low` (`bool`); `init_table` and `audio_init_table` (`hex`); `i2c_dev_addr` (`addr7`) |
 | `hdmi_tmds` | `fb_width`, `fb_height`, `scale`, `h_visible`, `h_front_porch`, `h_sync`, `h_back_porch`, `v_visible`, `v_front_porch`, `v_sync`, `v_back_porch`, `mode_id` and `pixel_clock_khz` | `pixel_format` (`choice`, `indexed` or `direct`); `h_sync_positive` and `v_sync_positive` (`bool`) |
-| `hdmi_audio` | `sample_rate`, `mclk_ratio`, `word_bits`, `tx_fifo_depth`, `tone_freq` and `tone_amp` | `has_tone` and `autostart` (`bool`) |
-| `uart` | `baud_freq`, `baud_limit`, `rx_fifo_depth` and `tx_fifo_depth` | `has_flow_control` (`bool`) |
+| `hdmi_audio` | `sample_rate`, `mclk_ratio`, `word_bits`, `tx_fifo_depth`, `tone_freq` and `tone_amp` | `opt_tone` and `autostart` (`bool`) |
+| `uart` | `baud_freq`, `baud_limit`, `rx_fifo_depth` and `tx_fifo_depth` | `opt_flow_control` (`bool`) |
 | `tv` | `fb_width`, `fb_height`, `src_width`, `src_height` and `present_cycles` | `check_protection` (`bool`) |
 | `adc` | `sclk_hz` (`adc128s022` and `ltc2308`); `channel_latency`, from 0 to 1 (`adc128s022` and `ltc2308`); `convst_ns`, `conversion_ns` and `acquisition_ns` (`ltc2308` only); `scan_freq` (`max10` only) | none |
 | `spi` | `cs_count`, from 1 to 64; `word_width`, from 1 to 32; `reset_sclk_hz`, `rx_fifo_depth` and `tx_fifo_depth` | none |
 | `adxl345` | `sclk_hz`, `sample_hz` and `cs_high_ns` | `three_wire` (`bool`) |
-| `wifi` | `reset_pulse_ms`, `spi_reset_sclk_hz`, `spi_rx_fifo_depth`, `spi_tx_fifo_depth`, `uart_baud_freq`, `uart_baud_limit`, `uart_rx_fifo_depth` and `uart_tx_fifo_depth` | `run_at_reset` and `has_flow_control` (`bool`) |
+| `wifi` | `reset_pulse_ms`, `spi_reset_sclk_hz`, `spi_rx_fifo_depth`, `spi_tx_fifo_depth`, `uart_baud_freq`, `uart_baud_limit`, `uart_rx_fifo_depth` and `uart_tx_fifo_depth` | `run_at_reset` and `opt_flow_control` (`bool`) |
 | `mipi` | `lanes`, from 1 to 4; `fb_line_bytes`, from 4 up (the entity wants a multiple of four); `fb_lines`; `default_dt`, from 0 to 63 | none |
 
 The data width and word address width generics (`data_width`, `addr_width`) come from the registry and are not fields, and neither are the `master` of `audio` and the `gigabit` of `eth`, because the wiring of the top is that of the master `audio`, and the `gigabit` is the one that `eth_rgmii_mac` sets in its own MAC. The `video` has no fields, because its timing comes from the `io.video` block.
@@ -1011,21 +1011,21 @@ Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `
 
 ### 10.1. Contents
 
-The `config_pkg` is the VHDL package of constants of a platform, written from the `platform.yaml`. It has the contract of the default package of the Common-Components (`src/config_pkg.vhd`), with the same unit name, constants, types and functions, and only the values change, so the generated version takes its place in the list of sources. With the default values (RV32I with Zicclsm, 32 address bits, no peripherals) the text is identical to the Common-Components one, except for the generation header and the cache windows. It is a package of constants, not a generic one, because Quartus Lite refuses the generic package. The new names of the constants are added as aliases when the project already declares them ([names](names.md)).
+The `config_pkg` is the VHDL package of constants of a platform, written from the `platform.yaml`. It has the contract of the default package of the Common-Components (`src/config_pkg.vhd`), with the same unit name, constants, types and functions, and only the values change, so the generated version takes its place in the list of sources. With the default values (RV32I with Zicclsm, 32 address bits, no peripherals) the text is identical to the Common-Components one, except for the generation header and the cache windows. It is a package of constants, not a generic one, because Quartus Lite refuses the generic package.
 
 | Group | Constants |
 | :--- | :--- |
-| Base and widths | `IS_64`, `IS_E`, `ADDR_BITS`, `XLEN`, `REG_BITS`, `NUM_REGS` and the subtypes `word_st`, `reg_st`, `addr_st` and `map_addr_st` |
-| Memory system | `HAS_ICACHE`, `HAS_DCACHE`, `FLASH_ON_BUS` and `RAM_ON_BUS` |
-| Extensions | One `HAS_<EXTENSION>` per profile key (`HAS_ZICCLSM` to `HAS_ZIHINTPAUSE`) |
-| Chip split | `FLASH_WINDOW_KIB` and, per region, `<R>_CHIP_OFFSET`, `<R>_CHIP_LOW_BITS`, `<R>_CHIP_ALIGNED` and `<R>_CHIP_HIGH`, only when the platform declares `offset` (section 7.5) |
-| Memory | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` and `BOOT_MEMORY_END` (from 0 to $2^{\text{BOOT\_MEMORY\_BITS}}$), `FLASH_BASE`, `FLASH_END`, `RAM_BASE` and `RAM_END` of type `map_addr_st`, and `I_CACHE_WINDOW_BITS` and `D_CACHE_WINDOW_BITS` |
-| Composite | `HAS_MULTIPLICATION` (`HAS_M or HAS_ZMMUL`), `HAS_ANY_COUNTER` (`HAS_ZICNTR or HAS_ZIHPM`) and `HAS_SSCOF` (`HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS`) |
+| Base and widths | `RV64`, `RVE`, `ADDR_BITS`, `XLEN`, `REG_BITS`, `NUM_REGS` and the subtypes `word_st`, `reg_st`, `addr_st` and `map_addr_st` |
+| Memory system | `MEM_L1I`, `MEM_L1D`, `INSTR_ON_BUS` and `DATA_ON_BUS` |
+| Extensions | One `ISA_<EXTENSION>` per profile key (`ISA_ZICCLSM` to `ISA_ZIHINTPAUSE`) |
+| Chip split | `INSTR_WINDOW_KIB` and, per region, `<R>_CHIP_OFFSET`, `<R>_CHIP_LOW_BITS`, `<R>_CHIP_ALIGNED` and `<R>_CHIP_HIGH`, only when the platform declares `offset` (section 7.5) |
+| Memory | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` and `BOOT_MEMORY_END` (from 0 to $2^{\text{BOOT\_MEMORY\_BITS}}$), `INSTR_BASE`, `INSTR_END`, `DATA_BASE` and `DATA_END` of type `map_addr_st`, and `I_CACHE_WINDOW_BITS` and `D_CACHE_WINDOW_BITS` |
+| Composed | `CAP_COUNTERS` (`ISA_ZICNTR or ISA_ZIHPM`) |
 | Functions | `isa_string`, the ISA text (`rv32im_zicsr_zicntr`), and `check_isa`, which fails at elaboration when a dependency between constants does not hold |
 
-`map_addr_st` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `FLASH_ON_BUS` and `RAM_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
+`map_addr_st` is `unsigned(ADDR_BITS downto 0)`, one bit wider to represent the exclusive end $2^{\text{ADDR\_BITS}}$. Each address comes out as `resize(unsigned'(x"..."), ADDR_BITS + 1)`, with the hexadecimal digits that `ADDR_BITS` asks for (eight with 32 bits), so the width holds below and above 32 bits too. `INSTR_ON_BUS` and `DATA_ON_BUS` say that the memory is reached through the bus, and they are the `on_bus` of `instructions` and of `data` of the platform. The two cache windows have the width of the tag window of section 7.1. The package has no constants for the peripherals of the SoC (UART, display, switches, keys, FLASH controller), nor `EXT_BASE`, `PERIPH_BASE` and `STRICT_PERIPH`, which stay in the map package.
 
-`check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` goes up to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `FLASH_ON_BUS` and the data cache requires `RAM_ON_BUS`, and the order of the BOOT_MEMORY, the instruction memory and the data memory inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
+`check_isa` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` goes up to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `INSTR_ON_BUS` and the data cache requires `DATA_ON_BUS`, and the order of the BOOT_MEMORY, the instruction memory and the data memory inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_isa generate`.
 
 The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`, with `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`, with `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`, with `boot_bits`, `addresses`, `windows` and `sizes`).
 
@@ -1033,13 +1033,13 @@ The `config_pkg` is faithful to the ISA: the extension chosen turns on the ones 
 
 | Choice | Turns on |
 | :--- | :--- |
-| `HAS_M` | `HAS_ZMMUL` |
-| `HAS_ZICNTR` | `HAS_ZICSR` |
-| `HAS_ZIHPM` | `HAS_ZICSR` |
+| `ISA_M` | `ISA_ZMMUL` |
+| `ISA_ZICNTR` | `ISA_ZICSR` |
+| `ISA_ZIHPM` | `ISA_ZICSR` |
 
 The profile name and `isa_string` do not change, and `rv32im` is still `rv32im`. The package of the map carries the same values, because `check-memory-map` compares the two.
 
-Each `assert` of `check_isa` has a refusal in the Tools before any file, with one exception. A `--profile` of a base without `Zicsr` over a platform that lists `Interrupts` or `AccessFaults` is not refused, because the extras of the platform survive the change of profile. The package comes out with `HAS_INTERRUPTS` or `HAS_ACCESS_FAULTS` true and `HAS_ZICSR` false, and `check_isa` fails at elaboration unless whoever uses it turns those extras off.
+Each `assert` of `check_isa` has a refusal in the Tools before any file, with one exception. A `--profile` of a base without `Zicsr` over a platform that lists `Interrupts` or `AccessFaults` is not refused, because the extras of the platform survive the change of profile. The package comes out with `PRIV_M_INTERRUPTS` or `PRIV_ACCESS_FAULTS` true and `ISA_ZICSR` false, and `check_isa` fails at elaboration unless whoever uses it turns those extras off.
 
 | `assert` of `check_isa` | Refusal of the Tools |
 | :--- | :--- |
@@ -1070,11 +1070,11 @@ The `config_pkg` sits next to the map package. The constants that both carry mus
 
 | Constant of the `*_map_pkg` | Constant of the `config_pkg` |
 | :--- | :--- |
-| `IS_E` | `IS_E` |
-| `HAS_<EXTENSION>`, `HAS_ICACHE`, `HAS_DCACHE`, `FLASH_ON_BUS`, `RAM_ON_BUS`, `BOOT_MEMORY_BITS`, `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | The same |
-| `FLASH_BASE_KIB`, `FLASH_END_KIB`, `RAM_BASE_KIB`, `RAM_END_KIB` | `FLASH_BASE`, `FLASH_END`, `RAM_BASE`, `RAM_END`, in bytes |
+| `RVE` | `RVE` |
+| `ISA_<EXTENSION>`, `MEM_L1I`, `MEM_L1D`, `INSTR_ON_BUS`, `DATA_ON_BUS`, `BOOT_MEMORY_BITS`, `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | The same |
+| `INSTR_BASE_KIB`, `INSTR_END_KIB`, `DATA_BASE_KIB`, `DATA_END_KIB` | `INSTR_BASE`, `INSTR_END`, `DATA_BASE`, `DATA_END`, in bytes |
 
-Only the map package has `BOOT_MEMORY_SIZE_BYTES`, the `*_STORAGE_BYTES`, `RAM_LAST_PAGE`, the cache sizes, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables, `<NAME>_BASE` and `<NAME>_INDEX` of each peripheral and the constants of the CLINT, the PLIC and the SDRAM clock. Only the `config_pkg` has the base and the widths, the types, the composites, the `HAS_` constants of the peripherals of the core and the functions. The map package uses `addr_st` and `ADDR_BITS` of the `config_pkg`, so the `config_pkg` comes first in the compilation order. A map package does not write a KiB value that does not fit a `natural`, nor the last page of the data memory above 32 bits.
+Only the map package has `BOOT_MEMORY_SIZE_BYTES`, the `*_STORAGE_BYTES`, `DATA_LAST_PAGE`, the cache sizes, `PERIPH_COUNT`, `STRICT_PERIPH`, the `PERIPH_BASES` and `PERIPH_MASKS` tables, `<NAME>_BASE` and `<NAME>_INDEX` of each peripheral and the constants of the CLINT, the PLIC and the SDRAM clock. Only the `config_pkg` has the base and the widths, the types, the composites, the constants of the peripherals of the core and the functions. The map package uses `addr_st` and `ADDR_BITS` of the `config_pkg`, so the `config_pkg` comes first in the compilation order. A map package does not write a KiB value that does not fit a `natural`, nor the last page of the data memory above 32 bits.
 
 When the platform asks for both files, `check-memory-map` reads both from disk and fails with `config-pkg` for a missing file or for a constant with different values in the two.
 
@@ -1085,16 +1085,16 @@ When the platform asks for both files, `check-memory-map` reads both from disk a
 ```bash
 uv run riscv-tools --root <project> generate-config-pkg --platform src/platform/platform.yaml
 uv run riscv-tools --root <project> generate-config-pkg --platform src/platform/platform.yaml \
-    --set IS_64=true --set ADDR_BITS=40 --output formal/config_rv64.vhd
+    --set RV64=true --set ADDR_BITS=40 --output formal/config_rv64.vhd
 ```
 
 | Option | Effect |
 | :--- | :--- |
 | `--platform` | The `platform.yaml` the package comes from |
-| `--set NAME=VALUE` | Replaces `IS_64`, `IS_E` or a `HAS_*` (`true` or `false`) or `ADDR_BITS` (integer). A constant takes its current name or its new one ([names](names.md)). Repeatable |
+| `--set NAME=VALUE` | Replaces `RV64`, `RVE` or an `ISA_`, `PRIV_` or `MEM_` constant (`true` or `false`) or `ADDR_BITS` (integer). The constant is one of the package ([check_names](check_names.md)). |
 | `--output` | File to write. Without it the package goes to the standard output |
 
-The variant is validated as a platform of its own, with V-A1 to V-A6 for its `ADDR_BITS` and `IS_64`, and the peripherals of the upper half of the space move to the upper half of the new width, in the same 1/16 slot of the space and at the same offset inside it. A name that is not a constant of the package is an error, and so is a variant with `HAS_ICACHE` or `HAS_DCACHE` over a memory that is not on the bus. The header of the file lists the variant.
+The variant is validated as a platform of its own, with V-A1 to V-A6 for its `ADDR_BITS` and `RV64`, and the peripherals of the upper half of the space move to the upper half of the new width, in the same 1/16 slot of the space and at the same offset inside it. A name that is not a constant of the package is an error, and so is a variant with `MEM_L1I` or `MEM_L1D` over a memory that is not on the bus. The header of the file lists the variant.
 
 ### 10.5. List of sources
 
@@ -1106,7 +1106,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 
 | Case | What to declare |
 | :--- | :--- |
-| Interrupts without `Zicsr` in the default profile (`check_isa` fails at elaboration) | Generate the variant with `--set HAS_ZICSR=true`, or turn `Zicsr` on in the profile |
+| Interrupts without `Zicsr` in the default profile (`check_isa` fails at elaboration) | Generate the variant with `--set ISA_ZICSR=true`, or turn `Zicsr` on in the profile |
 | Address width below 26 bits with caches | The cache windows never go past `address_bits`, so the tag window is the whole space |
 
 ## 11. Tests
@@ -1127,7 +1127,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_memory_map.py::test_check_stops_at_an_inconsistent_map` | No copy is read when the map itself is inconsistent. |
 | `tests/test_memory_map.py::test_load_platform_rejects_a_non_mapping` | A non-mapping file is rejected. |
 | `tests/test_memory_map.py::test_cmd_check_memory_map_exit_status` | The command prints OK, or exits 1 listing the mismatches. |
-| `tests/test_interrupts.py` | The package has `HAS_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`, the header has the registers of the CLINT and the rate of `mtime`, and an inconsistent section (rate, missing CLINT, profile without the interrupts) is rejected. |
+| `tests/test_interrupts.py` | The package has `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`, the header has the registers of the CLINT and the rate of `mtime`, and an inconsistent section (rate, missing CLINT, profile without the interrupts) is rejected. |
 | `tests/test_timers.py` | Zero, one, three and eight timers give the tables, the lines and the header, the sources of the other peripherals never move, the name `TIMER` stays valid, and a wrong kind, size, name, alignment, overlap or fixed line is rejected. |
 | `tests/test_irq_lines.py` | Only the listed sources become `*_irq_id`, and the generic only reaches a SoC or toplevel that declares it. |
 | `tests/test_memory_choice.py` | The `memory` section and the `--memory` option generate the 9 valid combinations as 9 different packages and refuse the 7 invalid ones, the constants and the simulation parameters come from the choice, and the rules of section 7.2 fail with a clear message. |
@@ -1137,10 +1137,10 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_chip_split.py` | The `offset` of the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the overlap and the missing `offset` in the same chip, `FLASH_CTRL` over the instruction memory of the SDRAM, `data` without `flash` and with the other types, `instructions` with the five, the `on_bus` of each type, `fetch`, the constants of the header and the window table of the host |
 | `tests/test_core_profile.py` | The `core` block and the inferred profile (matrix order, `Zicsr` beside `Zicntr`, extras), `--profile` keeping the extras, each error (unknown or repeated extension, refused combination, `type: 64` without an `rv64` base, `isa` in place of `base`), the refusal of `profile:` and `extras:` with the migration, and the name without a matrix. |
 | `tests/test_march.py` | The `-march`, the `-mabi` and the multilib of the 480 profiles of the matrix of the Core, with and without `Zihintntl` and `Zihintpause` (960 cases), against the measured table of the six variants, and, when `riscv32-unknown-elf-gcc` is on the `PATH`, the compiler accepting each pair and choosing the library of the table, with `libc.a` and `crt0-hosted.o`. |
-| `tests/test_boot_config.py` | The `boot_config.h` (one macro per extension, `RV32_IS_E`, `RV32_TEST_WAIT`, reading it from a `.S`), the `march` of the specs file with the GCC of the image and the specs without `march` that do not change, the platform without `boot.wait_restart`, the refusal of the extension `Q`, V-B1, V-B2 and V-I2 in the generation and in `check-memory-map`, and `rv64` accepted. |
+| `tests/test_boot_config.py` | The `boot_config.h` (one macro per extension, `RV_RVE`, `RV32_TEST_WAIT`, reading it from a `.S`), the `march` of the specs file with the GCC of the image and the specs without `march` that do not change, the platform without `boot.wait_restart`, the refusal of the extension `Q`, V-B1, V-B2 and V-I2 in the generation and in `check-memory-map`, and `rv64` accepted. |
 | `tests/test_peripheral_offsets.py` | The window derived from `size`, the `base`, `size`, `window` and `index` symbols, one rejection for each V-P1 to V-P5, the refusal of `id`, `offset` and `padding` with the migration message, the `PERIPH_BASES` and `PERIPH_MASKS` tables, V-S1 and `STRICT_PERIPH` in the map package. |
 | `tests/test_address_bits.py` | The `address_bits` field, one rejection for each V-A1 to V-A6, the refusal of `periph_window` (V-P6), `resolve` with the `rv64` profiles, `--profile` and the new keys of `config.yaml`. |
-| `tests/test_config_pkg.py` | The `config_pkg` for 32, 24 and 40 bits, the E base, the variants and what they refuse, the `HAS_` constants of the peripherals of the core, `FLASH_ON_BUS` and `RAM_ON_BUS`, the cache rule (V-C1 and V-C2), the order of the map of the core (V-M), writing with the map and `--check`, the coherence between the two packages, the command and the proof that the map package and the `config_pkg` of the DE0-CV do not change. |
+| `tests/test_config_pkg.py` | The `config_pkg` for 32, 24 and 40 bits, the E base, the variants and what they refuse, the constants of the peripherals of the core, `INSTR_ON_BUS` and `DATA_ON_BUS`, the cache rule (V-C1 and V-C2), the order of the map of the core (V-M), writing with the map and `--check`, the coherence between the two packages, the command and the proof that the map package and the `config_pkg` of the DE0-CV do not change. |
 | `tests/test_generate_memory_map.py` | The specs, the linker script and the VHDL package come out of the map; `--check` catches a missing or edited file; an address off a KiB, a peripheral window over a region and a removed key are rejected; the command writes and checks. |
 | `tests/test_cxx_generate.py` | `cxx: true` replaces `*startfile`, adds `*endfile` and `*self_spec`; without it the file does not change; `syscalls` writes the four functions and is valid only with `cxx`. |
 | `tests/test_freertos_generate.py` | The three files come out of the map and only the ones named are written; the data memory follows `data_limit`; the stack is a sixteenth of the data memory unless `stack_size` says otherwise and the heap lies below it; the symbols of the runtime; the `crt0` sets what the boot memory does not; `tls: false`; the atomic calls switch the interrupts off; an unknown key, a missing region, a size that is not positive, a stack as large as the data memory and a `tls` that is not a boolean are refused; `--check`. |

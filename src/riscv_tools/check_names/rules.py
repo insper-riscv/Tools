@@ -162,7 +162,9 @@ def _build() -> tuple[Rule, ...]:
             ),
             "i_dmem_ or o_dmem_",
         ),
-        Rule(re.compile(r"(?<![\w-])--(?:rom|ram)(?![\w-])"), "--instr, --data"),
+        Rule(
+            re.compile(r"(?<![\w-])--(?:rom|ram)(?![\w-])"), "--instr, --data"
+        ),
         Rule(
             re.compile(_BEFORE + r"(?:rom|ram)=(?=int\b|ext)"),
             "instr= or data=",
