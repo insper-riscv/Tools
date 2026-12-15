@@ -210,7 +210,7 @@ def test_wifi_and_mipi_fields_become_generics() -> None:
             "spi_rx_fifo_depth": 8,
             "uart_baud_freq": 576,
             "run_at_reset": True,
-            "has_flow_control": False,
+            "opt_flow_control": False,
         }
     )
     check_equal(
@@ -221,7 +221,7 @@ def test_wifi_and_mipi_fields_become_generics() -> None:
             "spi_rx_fifo_depth => 8",
             "uart_baud_freq => 576",
             "run_at_reset => true",
-            "has_flow_control => false",
+            "opt_flow_control => false",
         ],
     )
     mipi = _generics(

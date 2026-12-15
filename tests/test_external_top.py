@@ -195,7 +195,7 @@ def test_hdmi_audio_wires_the_i2s_pins_and_its_generics(
         "mclk_ratio => 128",
         "word_bits => 16",
         "tx_fifo_depth => 64",
-        "has_tone => false",
+        "opt_tone => false",
         "tone_freq => 440",
         "tone_amp => 4096",
         "autostart => true",
@@ -247,7 +247,7 @@ def test_the_uart_wires_the_flow_control_lines(tmp_path: Path) -> None:
     text, _ = _top(tmp_path, "uart")
     check_in("inst_serial : entity work.uart", text)
     for generic in (
-        "has_flow_control => true",
+        "opt_flow_control => true",
         "rx_fifo_depth => 32",
         "tx_fifo_depth => 8",
         "baud_freq => 576",
@@ -312,7 +312,7 @@ def test_the_wifi_wires_control_spi_and_uart(tmp_path: Path) -> None:
         "spi_reset_sclk_hz => 2000000",
         "uart_baud_limit => 15049",
         "run_at_reset => false",
-        "has_flow_control => true",
+        "opt_flow_control => true",
     ):
         check_in(generic, text)
     for formal, pin in (

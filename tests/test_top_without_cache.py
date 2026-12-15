@@ -27,7 +27,7 @@ def _top(
 def test_a_top_without_data_cache_has_no_bypass_page(tmp_path: Path) -> None:
     """The SoC refuses the bypass page without a data cache."""
     top = _top(tmp_path, "de0-cv", uncached=("data",))
-    check_not_in("has_dcache_bypass", top)
+    check_not_in("mem_l1d_bypass", top)
     check_not_in("bypass_page", top)
     check_in("fast_icache_select => true", top)
 
@@ -39,7 +39,7 @@ def test_a_top_without_instruction_cache_has_no_fast_select(
     top = _top(tmp_path, "de0-cv", uncached=("instructions",))
     check_not_in("fast_icache_select", top)
     check_not_in("early_fetch_addr", top)
-    check_in("has_dcache_bypass => true", top)
+    check_in("mem_l1d_bypass => true", top)
 
 
 def test_aligned_fetch_without_instruction_cache_reads_ahead(

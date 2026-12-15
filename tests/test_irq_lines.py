@@ -60,10 +60,10 @@ def test_the_top_passes_what_the_soc_declares(tmp_path: Path) -> None:
 
 def test_the_simulation_drops_an_undeclared_line() -> None:
     """O toplevel anterior, ou desconhecido, não recebe a linha."""
-    parameters = {"flash_irq_id": "6", "rom_addr_width": "13"}
+    parameters = {"flash_irq_id": "6", "instr_addr_width": "13"}
     check_equal(
-        to_declared(parameters, {"rom_addr_width"}),
-        {"rom_addr_width": "13"},
+        to_declared(parameters, {"instr_addr_width"}),
+        {"instr_addr_width": "13"},
     )
-    check_equal(to_declared(parameters, None), {"rom_addr_width": "13"})
+    check_equal(to_declared(parameters, None), {"instr_addr_width": "13"})
     check_equal(to_declared(parameters, {"flash_irq_id"}), parameters)

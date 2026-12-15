@@ -65,8 +65,8 @@ def test_the_reset_on_a_key_bit_is_an_alias() -> None:
 def test_the_sram_backend_gives_its_pins() -> None:
     """A RAM in the SRAM of the DE2-115 brings SRAM_DQ of 16 bits."""
     memory = {
-        "rom": {"external": True, "backend": "emulado"},
-        "ram": {"external": True, "backend": "dispositivo", "device": "sram"},
+        "instr": {"external": True, "backend": "emulado"},
+        "data": {"external": True, "backend": "dispositivo", "device": "sram"},
     }
     inputs = with_platform(inputs_of("de2-115"), memory=memory)
     ports = {p.name: p for p in build_ports(inputs).ports}
@@ -84,8 +84,12 @@ def test_a_reset_bit_without_its_port_gets_a_port() -> None:
 def test_a_two_prefix_memory_collects_both_groups() -> None:
     """The MKR names its SDRAM with the prefixes oSDRAM and bSDRAM."""
     memory = {
-        "rom": {"external": True, "backend": "emulado"},
-        "ram": {"external": True, "backend": "dispositivo", "device": "sdram"},
+        "instr": {"external": True, "backend": "emulado"},
+        "data": {
+            "external": True,
+            "backend": "dispositivo",
+            "device": "sdram",
+        },
     }
     inputs = with_platform(inputs_of("mkr-vidor-4000"), memory=memory)
     ports = {p.name: p for p in build_ports(inputs).ports}

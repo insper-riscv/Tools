@@ -21,9 +21,9 @@ from riscv_tools.memory_map.symbol_table import symbol_table
 
 SPECS: dict[str, Any] = {
     "path": "out/x.specs",
-    "rom": "FLASH",
-    "ram": "RAM",
-    "ram_limit": "stdout",
+    "instr": "INSTR",
+    "data": "DATA",
+    "data_limit": "stdout",
 }
 
 

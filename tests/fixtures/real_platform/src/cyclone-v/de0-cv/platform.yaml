@@ -82,8 +82,8 @@ boot:
 # The two banks of the FLASH for the program update: each starts with the 256-byte header page of the image
 # (riscv-tools flash-image), so its program is linked from the bank base + 0x100. Bank A [0x1000, 0x20000) and
 # bank B [0x20000, 0x40000) are aligned to the 4 KiB sector.
-flash:
-  region: FLASH
+instr_banks:
+  region: INSTR
   banks:
     - {name: A, base: 0x00001000, size: 124K}
     - {name: B, base: 0x00020000, size: 128K}
@@ -154,24 +154,24 @@ io:
 # The files written from this map by `riscv-tools generate-memory-map` (`make generate`): the linker
 # flags of the test programs and the linker script of the boot memory. `make memory-map` checks they are up to date.
 generate:
-  specs: {path: src/cyclone-v/de0-cv/runtime/rv32im-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout}
+  specs: {path: src/cyclone-v/de0-cv/runtime/rv32im-fpga.specs, instr: INSTR, data: DATA, data_limit: stdout}
   bank_specs:
-    - {path: src/cyclone-v/de0-cv/runtime/rv32im-fpga-bank-a.specs, rom: BANK_A_PAYLOAD, ram: RAM, ram_limit: stdout}
-    - {path: src/cyclone-v/de0-cv/runtime/rv32im-fpga-bank-b.specs, rom: BANK_B_PAYLOAD, ram: RAM, ram_limit: stdout}
-  banks_h: {path: src/cyclone-v/de0-cv/runtime/flash_banks.h}
+    - {path: src/cyclone-v/de0-cv/runtime/rv32im-fpga-bank-a.specs, instr: BANK_A_PAYLOAD, data: DATA, data_limit: stdout}
+    - {path: src/cyclone-v/de0-cv/runtime/rv32im-fpga-bank-b.specs, instr: BANK_B_PAYLOAD, data: DATA, data_limit: stdout}
+  banks_h: {path: src/cyclone-v/de0-cv/runtime/instr_banks.h}
   boot_ld: {path: src/cyclone-v/de0-cv/runtime/boot_memory.ld}
-  runtime: {path: src/cyclone-v/de0-cv/runtime/memory_map.h, ram: RAM}
+  runtime: {path: src/cyclone-v/de0-cv/runtime/memory_map.h, data: DATA}
   vhdl:
     path: src/cyclone-v/de0-cv/de0_cv_map_pkg.vhd
     package: de0_cv_map_pkg
-    rom: FLASH
-    ram: RAM
+    instr: INSTR
+    data: DATA
 
 # What the config.yaml of the platform reads from this map (`memory_map: platform.yaml`). The RAM is the SDRAM, so
 # only the BOOT_MEMORY and the FLASH are simulation arrays with an address width.
 config:
-  rom: FLASH
-  ram: RAM
+  instr: INSTR
+  data: DATA
   addr_widths: [boot_memory, rom]
 
 checks:
@@ -187,8 +187,8 @@ checks:
   # --- the SDRAM is the RAM: the core decodes it as its external data region -------------
 
   # --- the testbench and the test programs' header (only in RV32IM's tree) -----------------
-  - {name: Tests header RV32_RAM_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_RAM_BASE\s+(0x[0-9A-Fa-f]+)', expect: RAM.base}
-  - {name: Tests header RV32_RAM_END, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_RAM_END\s+(0x[0-9A-Fa-f]+)', expect: RAM.end}
+  - {name: Tests header RV_DATA_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV_DATA_BASE\s+(0x[0-9A-Fa-f]+)', expect: DATA.base}
+  - {name: Tests header RV_DATA_END, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV_DATA_END\s+(0x[0-9A-Fa-f]+)', expect: DATA.end}
   - {name: Tests header RV32_STDOUT_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_STDOUT_BASE\s+(0x[0-9A-Fa-f]+)', expect: stdout.base}
   - {name: Tests header RV32_UART_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_UART_BASE\s+(0x[0-9A-Fa-f]+)', expect: UART.base}
   - {name: Tests header RV32_FLASH_CTRL_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_FLASH_CTRL_BASE\s+(0x[0-9A-Fa-f]+)', expect: FLASH_CTRL.base}

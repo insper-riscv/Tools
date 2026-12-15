@@ -10,12 +10,12 @@ No `config.yaml` section: a YAML file is passed with `--spec`. Two formats decla
 base: rv32                        # name of the profile with no letter
 extensions:                       # the order is the order of the name's tokens
   - {name: I,        base_letter: i}
-  - {name: E,        generic: has_e, base_letter: e}
-  - {name: Zicsr,    generic: has_zicsr}
-  - {name: Zifencei, generic: has_zifencei}
-  - {name: Zmmul,    generic: has_zmmul}
-  - {name: M,        generic: has_m, base_letter: m}
-  - {name: Zicclsm,  generic: has_zicclsm, absent_token: nozicclsm}
+  - {name: E,        generic: rve, base_letter: e}
+  - {name: Zicsr,    generic: isa_zicsr}
+  - {name: Zifencei, generic: isa_zifencei}
+  - {name: Zmmul,    generic: isa_zmmul}
+  - {name: M,        generic: isa_m, base_letter: m}
+  - {name: Zicclsm,  generic: isa_zicclsm, absent_token: nozicclsm}
 mutually_exclusive:               # at most one extension of each group
   - [I, E]
   - [M, Zmmul]
@@ -27,11 +27,11 @@ The base list format puts the register file in the generics of each base.
 
 ```yaml
 bases:                            # name of the profile with no extension
-  - {name: rv32i, generics: {has_e: false}}
-  - {name: rv32e, generics: {has_e: true}}
+  - {name: rv32i, generics: {rve: false}}
+  - {name: rv32e, generics: {rve: true}}
 extensions:
-  - {name: Zicsr,    generic: has_zicsr}
-  - {name: M,        generic: has_m, base_letter: m}
+  - {name: Zicsr,    generic: isa_zicsr}
+  - {name: M,        generic: isa_m, base_letter: m}
 ```
 
 Both formats name the same profiles (`rv32i`, `rv32im`, `rv32e`, `rv32em_zicsr`, ...) and give each the same generics.
@@ -75,7 +75,7 @@ Within each base, profiles come out ordered by their number of extensions and, o
 | `tests/test_profiles.py::test_the_letter_format_gives_the_names_of_the_bases_format` | The letter format gives the same 120 names and generics as the base list format |
 | `tests/test_profiles.py::test_the_letter_format_prints_the_same_generics_lines` | The `generics` output carries the same flags in both formats |
 | `tests/test_profiles.py::test_the_letter_format_prints_the_same_json_names` | The `json` output lists the same names and generics in both formats |
-| `tests/test_profiles.py::test_every_letter_profile_has_exactly_one_of_i_and_e` | Each profile has exactly one of I and E, and `has_e` follows E |
+| `tests/test_profiles.py::test_every_letter_profile_has_exactly_one_of_i_and_e` | Each profile has exactly one of I and E, and `rve` follows E |
 | `tests/test_profiles.py::test_without_the_requirement_a_profile_may_lack_both_letters` | Without `requires_any` the profile `rv32` with neither letter exists |
 | `tests/test_profiles.py::test_without_the_exclusion_a_profile_may_have_both_letters` | Without the exclusion the profile `rv32ie` with both letters exists |
 | `tests/test_profiles.py::test_an_extension_with_a_letter_may_omit_the_generic` | The extension I adds no generic to the profile |

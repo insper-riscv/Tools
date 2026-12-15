@@ -1,4 +1,4 @@
-"""A carga da SDRAM (`load-ram`) contra uma SDRAM simulada."""
+"""A carga da SDRAM (`load-data`) contra uma SDRAM simulada."""
 
 import sys
 from pathlib import Path
@@ -17,8 +17,8 @@ LINK = JtagLink(hardware_name="cable", device_name="device")
 BASE = 0x40000000
 LAUNCH = 0x43FFFFF8
 MAGIC = 0x4D4F4F44
-RAM_BYTES = 0x04000000
-OPTIONS = ram_load.LoadOptions(ram_bytes=RAM_BYTES)
+DATA_BYTES = 0x04000000
+OPTIONS = ram_load.LoadOptions(data_bytes=DATA_BYTES)
 GO = ram_load.Launch(LAUNCH, MAGIC)
 
 
@@ -163,7 +163,7 @@ def test_no_verify_skips_the_reads(monkeypatch: pytest.MonkeyPatch) -> None:
         ([ram_load.Segment("a", BASE, b"")], "vazio"),
         ([ram_load.Segment("a", BASE - 4, b"abcd")], "abaixo"),
         (
-            [ram_load.Segment("a", BASE + RAM_BYTES - 4, b"abcdefgh")],
+            [ram_load.Segment("a", BASE + DATA_BYTES - 4, b"abcdefgh")],
             "depois do fim",
         ),
         (
@@ -216,12 +216,12 @@ def _link(_cfg: dict[str, Any]) -> JtagLink:
 def _run_cli(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *argv: str
 ) -> int:
-    """Roda `riscv-tools load-ram` sobre uma configuração mínima."""
+    """Roda `riscv-tools load-data` sobre uma configuração mínima."""
     config = tmp_path / "config.yaml"
     config.write_text(
         "memory:\n"
-        f"  ram_base: {BASE}\n"
-        f"  ram_words: {RAM_BYTES // 4}\n"
+        f"  data_base: {BASE}\n"
+        f"  data_words: {DATA_BYTES // 4}\n"
         f"  launch_addr: {LAUNCH}\n",
         encoding="utf-8",
     )
@@ -229,7 +229,7 @@ def _run_cli(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["riscv-tools", "--config", str(config), "load-ram", *argv],
+        ["riscv-tools", "--config", str(config), "load-data", *argv],
     )
     try:
         main()

@@ -85,7 +85,7 @@ The result is checked before writing. With an error nothing is written, and the 
 
 ### 3.1. Instruction memory banks A and B
 
-A platform has banks while `flash.banks` lists them, and `new-project` creates them for a board. That section is the only change a request needs to make.
+A platform has banks while `instr_banks.banks` lists them, and `new-project` creates them for a board. That section is the only change a request needs to make.
 
 | Request | Operation |
 | :--- | :--- |
@@ -96,7 +96,7 @@ The value `auto` becomes the banks A and B, side by side and in whole sectors, o
 
 | Item | Without banks | With banks |
 | :--- | :--- | :--- |
-| `flash` | Removed, if it only names the region | `region` and `banks` |
+| `instr_banks` | Removed, if it only names the region | `region` and `banks` |
 | `boot.entry` | Instruction memory base, where the boot jumps to | Instruction memory base |
 | `generate.bank_specs` and `generate.banks_h` | Removed | One specs file per bank and the header, beside `generate.specs` |
 | `config.yaml` | No `flash_image`, with the specs file that uses the whole instruction memory | `flash_image` on bank A, with its specs file |

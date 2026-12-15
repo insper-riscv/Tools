@@ -14,7 +14,7 @@ from several_support import (
     write_platform,
 )
 from support import check_equal, check_in, check_not_in
-from test_data_memories import CACHE, RAM
+from test_data_memories import CACHE, DATA
 
 from riscv_tools import memory_map
 from riscv_tools.app_api import edit
@@ -31,7 +31,7 @@ from riscv_tools.ram_target import RamPart, SegmentedRam, spans
 KIB = 1024
 MIB = 1024 * KIB
 # Segunda memória a 64 MiB da primeira: entre as duas há um buraco.
-FAR = RAM + 64 * MIB
+FAR = DATA + 64 * MIB
 
 
 def _mem(kind: str, size: str, **extra: Any) -> dict[str, Any]:
@@ -41,7 +41,7 @@ def _mem(kind: str, size: str, **extra: Any) -> dict[str, Any]:
 
 def _head(kind: str, size: str, **extra: Any) -> dict[str, Any]:
     """Escreve a primeira memória de dados, com a base e a cache."""
-    return _mem(kind, size, base=RAM, cache=CACHE, **extra)
+    return _mem(kind, size, base=DATA, cache=CACHE, **extra)
 
 
 def _write(tmp_path: Path, data: list[dict[str, Any]], end: int) -> Path:
@@ -67,7 +67,11 @@ def _rendered(path: Path, name: str) -> str:
     platform = yaml.safe_load(path.read_text("utf-8"))
     platform.setdefault("generate", {}).update(
         {
-            "specs": {"path": "out/ram.specs", "rom": "FLASH", "ram": "RAM"},
+            "specs": {
+                "path": "out/ram.specs",
+                "instr": "INSTR",
+                "data": "DATA",
+            },
             "platform_h": {"path": "out/rv32_platform.h"},
         }
     )
@@ -83,10 +87,10 @@ def test_a_base_anywhere_leaves_a_hole(tmp_path: Path) -> None:
     platform = load_platform(path)
     check_equal(
         [(p.base, p.size) for p in data_parts(platform)],
-        [(RAM, 64 * KIB), (FAR, 64 * KIB)],
+        [(DATA, 64 * KIB), (FAR, 64 * KIB)],
     )
     ram = platform["regions"][2]
-    check_equal((ram["base"], ram["size"]), (RAM, 64 * MIB + 64 * KIB))
+    check_equal((ram["base"], ram["size"]), (DATA, 64 * MIB + 64 * KIB))
     check_equal(map_problems(path), "")
 
 
@@ -94,12 +98,12 @@ def test_the_order_of_the_list_is_free(tmp_path: Path) -> None:
     """A segunda da lista pode ficar abaixo da primeira."""
     data = [
         _mem("sdram", "64K", base=FAR, cache=CACHE, fetch=True),
-        _mem("sram", "64K", base=RAM),
+        _mem("sram", "64K", base=DATA),
     ]
     path = _write(tmp_path, data, FAR + 64 * KIB)
     platform = load_platform(path)
     ram = platform["regions"][2]
-    check_equal((ram["base"], ram["size"]), (RAM, 64 * MIB + 64 * KIB))
+    check_equal((ram["base"], ram["size"]), (DATA, 64 * MIB + 64 * KIB))
     check_equal(map_problems(path), "")
     top = top_of(generate_project(path))
     check_in("bases_kib => (65536, 0)", top)
@@ -111,9 +115,9 @@ def test_overlapping_memories_are_refused(tmp_path: Path) -> None:
     """Duas memórias de dados não dividem um byte."""
     data = [
         _head("sdram", "64K"),
-        _mem("sram", "64K", base=RAM + 32 * KIB),
+        _mem("sram", "64K", base=DATA + 32 * KIB),
     ]
-    path = _write(tmp_path, data, RAM + 96 * KIB)
+    path = _write(tmp_path, data, DATA + 96 * KIB)
     check_refused(path, r"data\[1\] overlaps memory.data\[0\]")
 
 
@@ -130,7 +134,7 @@ def test_a_host_word_in_the_hole_is_found(tmp_path: Path) -> None:
         _head("sdram", "64K", fetch=True),
         _mem("sram", "64K", base=FAR),
     ]
-    path = _write(tmp_path, data, RAM + 64 * KIB)
+    path = _write(tmp_path, data, DATA + 64 * KIB)
     check_in("is not in the last data memory", map_problems(path))
 
 
@@ -138,10 +142,10 @@ def test_a_peripheral_in_the_hole_is_found(tmp_path: Path) -> None:
     """O buraco é parte da região RAM: um periférico nele é recusado."""
     path = _hole(tmp_path)
     platform = yaml.safe_load(path.read_text("utf-8"))
-    window = {"base": RAM + 0x2000000, "size": "1K"}
+    window = {"base": DATA + 0x2000000, "size": "1K"}
     platform.setdefault("peripherals", {})["GPIO_X"] = window
     path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
-    check_in("V-P5 peripheral GPIO_X and RAM overlap", map_problems(path))
+    check_in("V-P5 peripheral GPIO_X and DATA overlap", map_problems(path))
 
 
 def test_the_hole_reaches_the_decoders(tmp_path: Path) -> None:
@@ -156,7 +160,7 @@ def test_the_hole_reaches_the_decoders(tmp_path: Path) -> None:
 def test_contiguous_memories_keep_the_old_decoder(tmp_path: Path) -> None:
     """Sem buraco o topo não ganha `bases_kib` nem `hole_wait`."""
     data = [_head("sdram", "64K"), _mem("sram", "64K")]
-    path = _write(tmp_path, data, RAM + 128 * KIB)
+    path = _write(tmp_path, data, DATA + 128 * KIB)
     top = top_of(generate_project(path))
     check_not_in("bases_kib", top)
     check_not_in("hole_wait", top)
@@ -175,7 +179,7 @@ def test_the_program_links_the_run_with_the_stack(tmp_path: Path) -> None:
     specs = _rendered(path, ".specs")
     check_in(f"--defsym=__ram={hex(FAR)}", specs)
     check_in(f"--defsym=__ram_size={hex(64 * KIB)}", specs)
-    check_in(f"--defsym=__data0={hex(RAM)}", specs)
+    check_in(f"--defsym=__data0={hex(DATA)}", specs)
     check_in(f"--defsym=__data0_size={hex(64 * KIB)}", specs)
 
 
@@ -192,10 +196,10 @@ def test_the_first_base_left_out_has_a_default() -> None:
     """Sem `base` a primeira memória de dados vai para `DATA_BASE`."""
     listed = [{"type": "emulated", "size": "64K", "on_bus": True}]
     placed = read_segments(listed, "data", 0x1000, False, 0x20000)
-    check_equal(placed[0]["base"], RAM)
+    check_equal(placed[0]["base"], DATA)
     # Se as instruções passam dele, vai para o MiB seguinte.
-    placed = read_segments(listed, "data", 0x1000, False, RAM + 1)
-    check_equal(placed[0]["base"], RAM + MIB)
+    placed = read_segments(listed, "data", 0x1000, False, DATA + 1)
+    check_equal(placed[0]["base"], DATA + MIB)
 
 
 def test_a_data_side_without_a_base_and_the_code_is_refused() -> None:

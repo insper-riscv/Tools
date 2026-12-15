@@ -45,13 +45,13 @@ MANIFEST = Manifest(
 )
 PLATFORM: dict[str, Any] = {
     "regions": [
-        {"name": "RAM", "base": 0x40000000, "size": "64K", "kind": "ram"},
+        {"name": "DATA", "base": 0x40000000, "size": "64K", "kind": "ram"},
     ],
     "reserved": {
         "stdout": {"base": 0x4000FBE0},
         "tohost": {"base": 0x4000FFE8},
     },
-    "flash": {
+    "instr_banks": {
         "banks": [
             {"name": "A", "base": 0x1000, "size": "32K"},
             {"name": "B", "base": 0x9000, "size": "32K"},
@@ -246,7 +246,7 @@ def test_a_missing_cable_is_a_warning_not_a_failure() -> None:
 def test_the_header_constants_follow_the_platform() -> None:
     """RAM end, host words and banks become header values and a sed."""
     values = header_values(PLATFORM)
-    check_equal(values["RV32_RAM_END"], "0x40010000")
+    check_equal(values["RV_DATA_END"], "0x40010000")
     check_equal(values["RV32_TOHOST"], "0x4000FFE8")
     check_equal(values["RV32_BANK_B_BASE"], "0x00009000")
     text = header_sed(values, "x/rv32_platform.h")

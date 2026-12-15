@@ -82,7 +82,7 @@ def test_a_test_must_list_the_file_of_the_entity(tmp_path: Path) -> None:
 def test_models_ips_and_vendor_are_not_rtl(tmp_path: Path) -> None:
     """Simulation models, IPs and vendor code need no test."""
     _entity(tmp_path, "model", "src/sim")
-    _entity(tmp_path, "ram", "src/RAM/Cyclone-V")
+    _entity(tmp_path, "data", "src/RAM/Cyclone-V")
     _entity(tmp_path, "uart", "src/vendor")
     _tests_json(tmp_path, {})
     check_false(_coverage(tmp_path))

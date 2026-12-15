@@ -201,7 +201,7 @@ def _matrix(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     spec = {
         "base": "rv32i",
-        "extensions": [{"name": "M", "generic": "has_m", "base_letter": "m"}],
+        "extensions": [{"name": "M", "generic": "isa_m", "base_letter": "m"}],
     }
     path.write_text(yaml.safe_dump(spec))
 

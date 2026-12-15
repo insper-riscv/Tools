@@ -61,7 +61,7 @@ def _top(tmp_path: Path, size: str, ctrl: bool = True) -> str:
         del platform["peripherals"]["FLASH_CTRL"]
         irq: dict[str, Any] = platform["interrupts"]
         sources: list[dict[str, Any]] = irq["sources"]
-        irq["sources"] = [s for s in sources if s["name"] != "FLASH"]
+        irq["sources"] = [s for s in sources if s["name"] != "INSTR"]
     return top_of(tmp_path, platform)[0]
 
 

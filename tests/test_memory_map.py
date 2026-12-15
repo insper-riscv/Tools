@@ -28,13 +28,13 @@ PLATFORM: dict[str, Any] = {
             "exec": True,
         },
         {
-            "name": "FLASH",
+            "name": "INSTR",
             "base": "0x800",
             "size": "30K",
             "kind": "rom",
             "exec": True,
         },
-        {"name": "RAM", "base": "0x8000", "size": "160K", "kind": "ram"},
+        {"name": "DATA", "base": "0x8000", "size": "160K", "kind": "ram"},
     ],
     "reserved": {
         "stdout": {"base": "0x2FBE0", "size": "1K+8"},
@@ -46,20 +46,20 @@ PLATFORM: dict[str, Any] = {
         {
             "name": "config ram base",
             "file": "config.yaml",
-            "yaml": "memory.ram_base",
-            "expect": "RAM.base",
+            "yaml": "memory.data_base",
+            "expect": "DATA.base",
         },
         {
             "name": "specs ram size",
             "file": "x.specs",
             "pattern": r"--defsym=__ram_size=(\S+)",
-            "expect": "RAM.size - (RAM.end - stdout.base)",
+            "expect": "DATA.size - (DATA.end - stdout.base)",
         },
         {
             "name": "asm ram end",
             "file": "boot.S",
             "pattern": r"li\s+t0,\s*(0x[0-9A-Fa-f]+)\s*$",
-            "expect": "RAM.end",
+            "expect": "DATA.end",
         },
         {
             "name": "vhdl boot memory size",
@@ -73,13 +73,13 @@ PLATFORM: dict[str, Any] = {
             "name": "ip words",
             "file": "ip.vhd",
             "pattern": r"numwords_a => (\d+)",
-            "expect": "RAM.words",
+            "expect": "DATA.words",
         },
     ],
 }
 
 COPIES = {
-    "config.yaml": "memory:\n  ram_base: 0x8000\n",
+    "config.yaml": "memory:\n  data_base: 0x8000\n",
     "x.specs": "*link:\n--defsym=__ram=0x8000 --defsym=__ram_size=160K-1056\n",
     "boot.S": "    li   t0, 0x00030000\n    li   t0, 0x00030000\n",
     "core.vhd": (
@@ -109,12 +109,16 @@ def test_evaluate_number_notations() -> None:
 
 def test_evaluate_symbols_and_log2() -> None:
     """Evaluate symbols and log2."""
-    names = {"RAM.words": 40960, "FLASH.words": 7680, "BOOT_MEMORY.words": 512}
-    check_equal(evaluate("RAM.words / 4", names), 10240)
+    names = {
+        "DATA.words": 40960,
+        "INSTR.words": 7680,
+        "BOOT_MEMORY.words": 512,
+    }
+    check_equal(evaluate("DATA.words / 4", names), 10240)
     check_equal(evaluate("log2(BOOT_MEMORY.words)", names), 9)
     with pytest.raises(ValueError, match="non power of two"):
-        evaluate("log2(FLASH.words)", names)
-    check_equal(evaluate("clog2(FLASH.words)", names), 13)
+        evaluate("log2(INSTR.words)", names)
+    check_equal(evaluate("clog2(INSTR.words)", names), 13)
     check_equal(evaluate("clog2(BOOT_MEMORY.words)", names), 9)
 
 
@@ -131,8 +135,8 @@ def test_evaluate_rejects_unknown_symbol_inexact_division_and_code() -> None:
 def test_symbols_flattens_regions_reserved_boot_and_peripherals() -> None:
     """Symbols flattens regions reserved boot and peripherals."""
     table = symbols(PLATFORM)
-    check_equal(table["RAM.end"], 0x8000 + 160 * 1024)
-    check_equal(table["FLASH.words"], 7680)
+    check_equal(table["DATA.end"], 0x8000 + 160 * 1024)
+    check_equal(table["INSTR.words"], 7680)
     check_equal(table["stdout.size"], 1032)
     check_equal(table["boot.wait_restart"], 0x100)
     check_equal(table["GPIO.index"], 0)
@@ -164,7 +168,7 @@ def _with(**changes: Any) -> dict[str, Any]:
                     },
                 ]
             ),
-            "regions RAM and X overlap",
+            "regions DATA and X overlap",
         ),
         (
             _with(reserved={"w": {"base": "0x100", "size": 4}}),
@@ -310,7 +314,7 @@ def test_a_negative_offset_is_reported_with_its_sign(tmp_path: Path) -> None:
                 "name": "offset",
                 "file": "off.S",
                 "pattern": r"(-\d+)\(t0\)",
-                "expect": "last_word.base - RAM.end",
+                "expect": "last_word.base - DATA.end",
             }
         ]
     )
@@ -318,7 +322,7 @@ def test_a_negative_offset_is_reported_with_its_sign(tmp_path: Path) -> None:
     (tmp_path / "off.S").write_text("sw x0, -12(t0)\n")
     _, problems = check_memory_map(path, tmp_path)
     check_in(
-        "found -12 (-0xC), expected last_word.base - RAM.end (-0x4)",
+        "found -12 (-0xC), expected last_word.base - DATA.end (-0x4)",
         str(problems[0]),
     )
 
@@ -336,17 +340,21 @@ def test_config_carries_the_windows_of_a_split_sdram(
     expected: dict[str, int] | None,
 ) -> None:
     """The host needs the windows only when the RAM is not at byte 0."""
-    ram: dict[str, Any] = {"name": "RAM", "base": 0x40000000, "size": "32M"}
+    ram: dict[str, Any] = {"name": "DATA", "base": 0x40000000, "size": "32M"}
     if offset:
         ram["offset"] = offset
     regions = [
         {"name": "BOOT_MEMORY", "base": 0, "size": "4K"},
-        {"name": "FLASH", "base": 0x1000, "size": "60K"},
+        {"name": "INSTR", "base": 0x1000, "size": "60K"},
         ram,
     ]
-    spec: dict[str, Any] = {"rom": "FLASH", "ram": "RAM", "addr_widths": []}
+    spec: dict[str, Any] = {
+        "instr": "INSTR",
+        "data": "DATA",
+        "addr_widths": [],
+    }
     path = tmp_path / "platform.yaml"
     platform = {"platform": "split", "regions": regions, "config": spec}
     path.write_text(dump_platform(platform))
     windows = config_from_platform(path)["memory"].get("sdram_windows", {})
-    check_equal(windows.get("RAM"), expected)
+    check_equal(windows.get("DATA"), expected)

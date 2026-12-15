@@ -85,7 +85,7 @@ O resultado é conferido antes de gravar. Com erro nada é gravado, e os achados
 
 ### 3.1. Bancas A e B da memória de instruções
 
-Uma plataforma tem bancas enquanto `flash.banks` as lista, e o `new-project` de uma placa as cria. Essa seção é a única mudança que o pedido precisa fazer.
+Uma plataforma tem bancas enquanto `instr_banks.banks` as lista, e o `new-project` de uma placa as cria. Essa seção é a única mudança que o pedido precisa fazer.
 
 | Pedido | Operação |
 | :--- | :--- |
@@ -96,7 +96,7 @@ O valor `auto` vira as bancas A e B, lado a lado e em setores inteiros, da memó
 
 | Item | Sem bancas | Com bancas |
 | :--- | :--- | :--- |
-| `flash` | Sai, se só nomeia a região | `region` e `banks` |
+| `instr_banks` | Sai, se só nomeia a região | `region` e `banks` |
 | `boot.entry` | Base da memória de instruções, para onde o boot salta | Base da memória de instruções |
 | `generate.bank_specs` e `generate.banks_h` | Saem | Um specs por banca e o cabeçalho, ao lado do `generate.specs` |
 | `config.yaml` | Sem `flash_image`, com o specs que usa a memória de instruções inteira | `flash_image` na banca A, com o specs dela |

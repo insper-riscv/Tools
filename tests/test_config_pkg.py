@@ -41,8 +41,8 @@ REMOVED = (
     "IS_BASE_E",
     "HAS_MULDIV",
     "ROM_",
-    "ROM_EXTERNAL",
-    "RAM_EXTERNAL",
+    "INSTR_EXTERNAL",
+    "DATA_EXTERNAL",
     "EXT_BASE",
     "PERIPH_BASE",
     "STRICT_PERIPH",
@@ -67,15 +67,15 @@ PLATFORM: dict[str, Any] = {
         {"name": "CLINT", "base": "0xE0000000", "size": "64K"},
     ],
     "memory": {
-        "rom": {"external": True},
-        "ram": {"external": False},
+        "instr": {"external": True},
+        "data": {"external": False},
         "icache": {"enabled": True, "size_bits": 4096},
         "dcache": {"enabled": False},
     },
     "generate": {
         "vhdl": {
-            "rom": "FLASH",
-            "ram": "RAM",
+            "instr": "INSTR",
+            "data": "DATA",
             "package": "map_pkg",
             "path": "out/map_pkg.vhd",
         },
@@ -88,8 +88,8 @@ SMALL: dict[str, Any] = {
     "address_bits": 24,
     "regions": [
         {"name": "BOOT_MEMORY", "base": "0x0", "size": "2K", "exec": True},
-        {"name": "FLASH", "base": "0x800", "size": "30K", "exec": True},
-        {"name": "RAM", "base": "0x8000", "size": "160K", "kind": "ram"},
+        {"name": "INSTR", "base": "0x800", "size": "30K", "exec": True},
+        {"name": "DATA", "base": "0x8000", "size": "160K", "kind": "ram"},
     ],
     "peripherals": [
         {"name": "UART", "base": "0xC00000", "size": "16"},
@@ -138,29 +138,27 @@ def test_a_32_bit_platform_gets_the_defaults_of_today(tmp_path: Path) -> None:
     _has(
         text,
         "use work.utils_pkg.all;",
-        "constant IS_64     : boolean := false;",
-        "constant IS_E : boolean := false;",
+        "constant RV64      : boolean := false;",
+        "constant RVE : boolean := false;",
         "constant ADDR_BITS : natural := 32;",
-        "constant XLEN     : natural := pick(IS_64, 64, 32);",
+        "constant XLEN      : natural := pick(RV64, 64, 32);",
         "subtype map_addr_st is unsigned(ADDR_BITS downto 0);",
-        "constant HAS_M             : boolean := true;",
-        "constant HAS_ZICNTR        : boolean := true;",
-        "constant HAS_ZIHPM         : boolean := false;",
-        "constant HAS_INTERRUPTS    : boolean := true;",
-        "constant HAS_ACCESS_FAULTS : boolean := true;",
-        "constant HAS_ICACHE   : boolean := true;",
-        "constant HAS_DCACHE   : boolean := false;",
-        "constant FLASH_ON_BUS : boolean := true;",
-        "constant RAM_ON_BUS   : boolean := false;",
-        "constant BOOT_MEMORY_BITS  : natural    := 11;",
+        "constant ISA_M     : boolean := true;",
+        "constant ISA_ZICNTR : boolean := true;",
+        "constant ISA_ZIHPM : boolean := false;",
+        "constant PRIV_M_INTERRUPTS : boolean := true;",
+        "constant PRIV_ACCESS_FAULTS : boolean := true;",
+        "constant MEM_L1I   : boolean := true;",
+        "constant MEM_L1D   : boolean := false;",
+        "constant INSTR_ON_BUS : boolean := true;",
+        "constant DATA_ON_BUS : boolean := false;",
+        "constant BOOT_MEMORY_BITS : natural    := 11;",
         "constant I_CACHE_WINDOW_BITS : natural    := 26;",
         "constant D_CACHE_WINDOW_BITS : natural    := 26;",
-        "constant FLASH_BASE          : map_addr_st :=",
+        "constant INSTR_BASE : map_addr_st :=",
         'unsigned\'(x"00000800"), ADDR_BITS + 1);',
         'unsigned\'(x"00008000"), ADDR_BITS + 1);',
-        ":= HAS_M or HAS_ZMMUL;",
-        ":= HAS_ZICNTR or HAS_ZIHPM;",
-        ":= HAS_SSCOFPMF and HAS_ZIHPM and HAS_INTERRUPTS;",
+        ":= ISA_ZICNTR or ISA_ZIHPM;",
         "function isa_string return string;",
         "function check_isa return boolean;",
         "end package body config_pkg;",
@@ -184,11 +182,11 @@ def test_a_24_bit_platform_narrows_the_package(tmp_path: Path) -> None:
 
 
 def test_a_64_bit_platform_gets_the_wide_package(tmp_path: Path) -> None:
-    """An rv64 profile with 40 address bits gives `IS_64`, 10 digits."""
+    """An rv64 profile with 40 address bits gives `RV64`, 10 digits."""
     text = _config(tmp_path, WIDE)
     _has(
         text,
-        "constant IS_64     : boolean := true;",
+        "constant RV64      : boolean := true;",
         "constant ADDR_BITS : natural := 40;",
         'unsigned\'(x"0000000800"), ADDR_BITS + 1);',
         'unsigned\'(x"0000008000"), ADDR_BITS + 1);',
@@ -196,27 +194,27 @@ def test_a_64_bit_platform_gets_the_wide_package(tmp_path: Path) -> None:
 
 
 def test_the_base_e_is_a_constant_of_the_package(tmp_path: Path) -> None:
-    """The E base turns `IS_E` on."""
+    """The E base turns `RVE` on."""
     text = _config(tmp_path, {**PLATFORM, "profile": "rv32em_zicntr"})
-    _has(text, "constant IS_E : boolean := true;")
+    _has(text, "constant RVE : boolean := true;")
 
 
 def test_a_variant_changes_the_width_and_the_base(tmp_path: Path) -> None:
-    """`IS_64` and `ADDR_BITS` of a variant replace the platform's."""
-    text = _config(tmp_path, PLATFORM, IS_64=True, ADDR_BITS=40)
+    """`RV64` and `ADDR_BITS` of a variant replace the platform's."""
+    text = _config(tmp_path, PLATFORM, RV64=True, ADDR_BITS=40)
     _has(
         text,
-        "-- Variante: IS_64=true.",
+        "-- Variante: RV64=true.",
         "-- Variante: ADDR_BITS=40.",
-        "constant IS_64     : boolean := true;",
+        "constant RV64      : boolean := true;",
         "constant ADDR_BITS : natural := 40;",
         'unsigned\'(x"0000000800"), ADDR_BITS + 1);',
     )
-    flipped = _config(tmp_path, PLATFORM, HAS_ZIHPM=True, IS_E=True)
+    flipped = _config(tmp_path, PLATFORM, ISA_ZIHPM=True, RVE=True)
     _has(
         flipped,
-        "constant HAS_ZIHPM         : boolean := true;",
-        "constant IS_E : boolean := true;",
+        "constant ISA_ZIHPM : boolean := true;",
+        "constant RVE : boolean := true;",
     )
 
 
@@ -241,10 +239,10 @@ def test_an_invalid_variant_is_refused(
 def test_parse_overrides_reads_booleans_and_the_width() -> None:
     """`--set` takes booleans and an integer for `ADDR_BITS`."""
     check_equal(
-        parse_overrides(["is_64=True", "ADDR_BITS=40", "HAS_M=false"]),
-        {"IS_64": True, "ADDR_BITS": 40, "HAS_M": False},
+        parse_overrides(["rv64=True", "ADDR_BITS=40", "ISA_M=false"]),
+        {"RV64": True, "ADDR_BITS": 40, "ISA_M": False},
     )
-    for bad in ("IS_64", "ADDR_BITS=x", "IS_64=1", "=true"):
+    for bad in ("RV64", "ADDR_BITS=x", "RV64=1", "=true"):
         with pytest.raises(ValueError, match="--set"):
             parse_overrides([bad])
 
@@ -296,17 +294,17 @@ def test_check_memory_map_compares_the_two_packages(tmp_path: Path) -> None:
     config = tmp_path / "out/config_pkg.vhd"
     config.write_text(
         config.read_text().replace(
-            "HAS_ICACHE   : boolean := true",
-            "HAS_ICACHE   : boolean := false",
+            "MEM_L1I   : boolean := true",
+            "MEM_L1I   : boolean := false",
         )
     )
     _, problems = check_memory_map(platform, tmp_path)
     check_equal(len(problems), 1)
-    check_in("HAS_ICACHE is False but HAS_ICACHE of", str(problems[0]))
+    check_in("MEM_L1I is False but MEM_L1I of", str(problems[0]))
     write_all(platform, tmp_path)
     config.write_text(config.read_text().replace('x"00008000"', 'x"00008400"'))
     _, problems = check_memory_map(platform, tmp_path)
-    check_in("FLASH_END is 33792 but FLASH_END_KIB", str(problems[0]))
+    check_in("INSTR_END is 33792 but INSTR_END_KIB", str(problems[0]))
 
 
 def test_a_platform_without_config_pkg_is_not_compared(
@@ -333,7 +331,7 @@ def test_cmd_generate_config_pkg_prints_and_writes(
     args = argparse.Namespace(
         root=str(tmp_path),
         platform="platform.yaml",
-        set=["IS_64=true", "ADDR_BITS=40"],
+        set=["RV64=true", "ADDR_BITS=40"],
         output=None,
     )
     cli.cmd_generate_config_pkg(args)
@@ -341,7 +339,7 @@ def test_cmd_generate_config_pkg_prints_and_writes(
     _has(
         out,
         "package config_pkg is",
-        "constant IS_64     : boolean := true;",
+        "constant RV64      : boolean := true;",
     )
     args.output = "rtl/config_pkg.vhd"
     cli.cmd_generate_config_pkg(args)
@@ -384,14 +382,19 @@ DEFAULT_PLATFORM: dict[str, Any] = {
     "profiles": "matrix.yaml",
     "regions": [
         {"name": "BOOT_MEMORY", "base": "0x0", "size": "4K", "exec": True},
-        {"name": "FLASH", "base": "0x1000", "size": "28K", "exec": True},
-        {"name": "RAM", "base": "0x8000", "size": "0x3FFF8000", "kind": "ram"},
+        {"name": "INSTR", "base": "0x1000", "size": "28K", "exec": True},
+        {
+            "name": "DATA",
+            "base": "0x8000",
+            "size": "0x3FFF8000",
+            "kind": "ram",
+        },
     ],
     "boot": {"entry": "0x1000", "wait_restart": "0x100"},
     "generate": {
         "vhdl": {
-            "rom": "FLASH",
-            "ram": "RAM",
+            "instr": "INSTR",
+            "data": "DATA",
             "package": "map_pkg",
             "path": "out/map_pkg.vhd",
         },
@@ -418,14 +421,14 @@ def test_the_defaults_are_the_package_of_the_common_components(
 
 
 @pytest.mark.parametrize("flash", [False, True])
-@pytest.mark.parametrize("ram", [False, True])
+@pytest.mark.parametrize("data", [False, True])
 def test_on_bus_is_the_external_flag_of_the_memory(
-    tmp_path: Path, flash: bool, ram: bool
+    tmp_path: Path, flash: bool, data: bool
 ) -> None:
-    """`FLASH_ON_BUS` and `RAM_ON_BUS` follow `memory.*.external`."""
+    """`INSTR_ON_BUS` and `DATA_ON_BUS` follow `memory.*.external`."""
     memory = {
-        "rom": {"external": flash},
-        "ram": {"external": ram},
+        "instr": {"external": flash},
+        "data": {"external": data},
         "icache": {"enabled": False},
         "dcache": {"enabled": False},
     }
@@ -434,12 +437,12 @@ def test_on_bus_is_the_external_flag_of_the_memory(
     config = (tmp_path / "out/config_pkg.vhd").read_text()
     _has(
         config,
-        f"constant FLASH_ON_BUS : boolean := {str(flash).lower()};",
-        f"constant RAM_ON_BUS   : boolean := {str(ram).lower()};",
+        f"constant INSTR_ON_BUS : boolean := {str(flash).lower()};",
+        f"constant DATA_ON_BUS  : boolean := {str(data).lower()};",
     )
     mapped = (tmp_path / "out/map_pkg.vhd").read_text()
     check_in(
-        f"constant FLASH_ON_BUS        : boolean  := {str(flash).lower()};",
+        f"constant INSTR_ON_BUS : boolean  := {str(flash).lower()};",
         mapped,
     )
     check_equal(check_memory_map(platform, tmp_path)[1], [])
@@ -450,8 +453,8 @@ def test_on_bus_is_the_external_flag_of_the_memory(
     [
         (
             {
-                "rom": {"external": False},
-                "ram": {"external": True},
+                "instr": {"external": False},
+                "data": {"external": True},
                 "icache": {"enabled": True, "size_bits": 4096},
                 "dcache": {"enabled": False},
             },
@@ -459,8 +462,8 @@ def test_on_bus_is_the_external_flag_of_the_memory(
         ),
         (
             {
-                "rom": {"external": True},
-                "ram": {"external": False},
+                "instr": {"external": True},
+                "data": {"external": False},
                 "icache": {"enabled": False},
                 "dcache": {"enabled": True, "size_bits": 4096},
             },
@@ -480,13 +483,13 @@ def test_a_variant_cannot_put_a_cache_over_a_memory_off_the_bus(
     tmp_path: Path,
 ) -> None:
     """A data cache over an internal RAM is refused (V-C2)."""
-    with pytest.raises(ValueError, match="V-C2 HAS_DCACHE needs RAM_ON_BUS"):
-        _config(tmp_path, PLATFORM, HAS_DCACHE=True)
+    with pytest.raises(ValueError, match="V-C2 MEM_L1D needs DATA_ON_BUS"):
+        _config(tmp_path, PLATFORM, MEM_L1D=True)
 
 
 def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
     """V-M1 to V-M5: BOOT_MEMORY at 0, then FLASH, then RAM."""
-    flash = {"name": "FLASH", "base": "0x800", "size": "0", "exec": True}
+    flash = {"name": "INSTR", "base": "0x800", "size": "0", "exec": True}
     empty = {**PLATFORM, "regions": [MAP_REGIONS[0], flash, MAP_REGIONS[2]]}
     with pytest.raises(ValueError, match="V-M3 the instruction memory INSTR"):
         _config(tmp_path, empty)
@@ -505,19 +508,19 @@ def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
 def _split_platform() -> dict[str, Any]:
     """Write the FLASH and the RAM as two windows of one SDRAM chip."""
     chip = {"external": True, "backend": "dispositivo"} | {"device": "sdram"}
-    memory: dict[str, Any] = dict.fromkeys(("rom", "ram"), chip)
+    memory: dict[str, Any] = dict.fromkeys(("instr", "data"), chip)
     memory |= {key: {"enabled": False} for key in ("icache", "dcache")}
     regions = [
         {"name": "BOOT_MEMORY", "base": "0x0", "size": "4K", "exec": True},
         {
-            "name": "FLASH",
+            "name": "INSTR",
             "base": "0x1000",
             "size": "28K",
             "exec": True,
             "offset": "0x1000",
         },
         {
-            "name": "RAM",
+            "name": "DATA",
             "base": "0x8000",
             "size": "160K",
             "kind": "ram",
@@ -534,14 +537,14 @@ def test_the_split_of_the_chip_reaches_the_config_pkg(tmp_path: Path) -> None:
     config = " ".join((tmp_path / "out/config_pkg.vhd").read_text().split())
     _has(
         config,
-        "constant FLASH_WINDOW_KIB : natural := 28;",
-        "constant FLASH_CHIP_OFFSET : natural := 4096;",
-        "constant FLASH_CHIP_LOW_BITS : natural := 15;",
-        "constant FLASH_CHIP_ALIGNED : boolean := true;",
-        "constant FLASH_CHIP_HIGH : natural := 0;",
-        "constant RAM_CHIP_OFFSET : natural := 262144;",
-        "constant RAM_CHIP_LOW_BITS : natural := 18;",
-        "constant RAM_CHIP_ALIGNED : boolean := false;",
+        "constant INSTR_WINDOW_KIB : natural := 28;",
+        "constant INSTR_CHIP_OFFSET : natural := 4096;",
+        "constant INSTR_CHIP_LOW_BITS : natural := 15;",
+        "constant INSTR_CHIP_ALIGNED : boolean := true;",
+        "constant INSTR_CHIP_HIGH : natural := 0;",
+        "constant DATA_CHIP_OFFSET : natural := 262144;",
+        "constant DATA_CHIP_LOW_BITS : natural := 18;",
+        "constant DATA_CHIP_ALIGNED : boolean := false;",
     )
     check_equal(check_memory_map(platform, tmp_path)[1], [])
 
@@ -554,7 +557,7 @@ def test_a_platform_without_offset_keeps_the_default_package(
     write_all(platform, tmp_path)
     config = (tmp_path / "out/config_pkg.vhd").read_text()
     check_not_in("CHIP_OFFSET", config)
-    check_not_in("FLASH_WINDOW_KIB", config)
+    check_not_in("INSTR_WINDOW_KIB", config)
 
 
 @pytest.mark.parametrize("extra", ["Interrupts", "AccessFaults"])
@@ -573,7 +576,7 @@ def test_an_extra_that_needs_zicsr_is_refused_without_it(
 
 def test_a_counter_is_enough_zicsr_for_the_extras(tmp_path: Path) -> None:
     """The implied extensions are applied before the refusal."""
-    _has(_config(tmp_path, PLATFORM), "constant HAS_ZICSR         : boolean")
+    _has(_config(tmp_path, PLATFORM), "constant ISA_ZICSR         : boolean")
 
 
 def test_a_profile_override_keeps_the_extras_of_the_platform(
@@ -585,10 +588,10 @@ def test_a_profile_override_keeps_the_extras_of_the_platform(
         text = _config(tmp_path, PLATFORM)
     finally:
         set_override(None)
-    _has(text, "constant HAS_ZICSR         : boolean := false;")
+    _has(text, "constant ISA_ZICSR         : boolean := false;")
 
 
-@pytest.mark.parametrize("extra", ["HAS_INTERRUPTS", "HAS_ACCESS_FAULTS"])
+@pytest.mark.parametrize("extra", ["PRIV_M_INTERRUPTS", "PRIV_ACCESS_FAULTS"])
 def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
     tmp_path: Path, extra: str
 ) -> None:
@@ -598,21 +601,21 @@ def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
         "profile": "rv32im_zifencei",
         "extras": list[str](),
     }
-    with pytest.raises(ValueError, match=f"{extra} needs HAS_ZICSR"):
+    with pytest.raises(ValueError, match=f"{extra} needs ISA_ZICSR"):
         _config(tmp_path, platform, **{extra: True})
 
 
 def test_a_variant_needs_what_sscofpmf_counts_on(tmp_path: Path) -> None:
     """Sscofpmf needs Zihpm and the interrupts, as in `check_isa`."""
-    with pytest.raises(ValueError, match="HAS_SSCOFPMF needs HAS_ZIHPM"):
-        _config(tmp_path, PLATFORM, HAS_SSCOFPMF=True)
-    text = _config(tmp_path, PLATFORM, HAS_ZIHPM=True, HAS_SSCOFPMF=True)
-    _has(text, "constant HAS_SSCOFPMF      : boolean := true;")
-    with pytest.raises(ValueError, match="HAS_SSCOFPMF needs HAS_ZIHPM"):
+    with pytest.raises(ValueError, match="ISA_SSCOFPMF needs ISA_ZIHPM"):
+        _config(tmp_path, PLATFORM, ISA_SSCOFPMF=True)
+    text = _config(tmp_path, PLATFORM, ISA_ZIHPM=True, ISA_SSCOFPMF=True)
+    _has(text, "constant ISA_SSCOFPMF      : boolean := true;")
+    with pytest.raises(ValueError, match="ISA_SSCOFPMF needs ISA_ZIHPM"):
         _config(
             tmp_path,
             PLATFORM,
-            HAS_ZIHPM=True,
-            HAS_SSCOFPMF=True,
-            HAS_INTERRUPTS=False,
+            ISA_ZIHPM=True,
+            ISA_SSCOFPMF=True,
+            PRIV_M_INTERRUPTS=False,
         )

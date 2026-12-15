@@ -37,7 +37,7 @@ def _fit_platform() -> dict[str, Any]:
     platform = fresh_platform()
     platform["profile"] = "rv32i_zicsr"
     platform["regions"][1]["size"] = "28K"
-    platform["flash"]["banks"] = [
+    platform["instr_banks"]["banks"] = [
         {"name": "A", "base": "0x1000", "size": "12K"},
         {"name": "B", "base": "0x4000", "size": "16K"},
     ]

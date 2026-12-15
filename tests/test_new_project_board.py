@@ -90,7 +90,7 @@ def test_the_memories_come_from_the_board_file(tmp_path: Path) -> None:
     write_platform_data(tmp_path, "de0-cv")
     found = load_board_defaults(tmp_path / ".", "de0-cv")
     check_equal(
-        (found.rom_bytes, found.ram_kind, found.ram_bytes),
+        (found.instr_bytes, found.ram_kind, found.data_bytes),
         (124 * 1024, "sdram", 64 * 1024 * 1024),
     )
 

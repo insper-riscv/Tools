@@ -33,9 +33,9 @@ PLATFORM: dict[str, Any] = {
     "reserved": MAP_RESERVED,
     "boot": {"entry": "0x800", "wait_restart": "0x100"},
     "peripherals": [{"name": "UART", "base": "0xC0000000", "size": "16"}],
-    "config": {"rom": "FLASH", "ram": "RAM", "addr_widths": ["rom"]},
+    "config": {"instr": "INSTR", "data": "DATA", "addr_widths": ["instr"]},
 }
-GENERICS = {"has_access_faults": True}
+GENERICS = {"priv_access_faults": True}
 
 
 def _with(**changes: Any) -> dict[str, Any]:
@@ -126,7 +126,7 @@ def test_v_a3_a_region_must_fit_the_space() -> None:
             regions=[
                 *MAP_REGIONS[:2],
                 {
-                    "name": "RAM",
+                    "name": "DATA",
                     "base": "0xF00000",
                     "size": "2M",
                     "kind": "ram",
@@ -142,7 +142,7 @@ def test_v_a4_the_window_must_fit_and_the_base_must_be_aligned() -> None:
     high = _small(
         regions=[
             *MAP_REGIONS[:2],
-            {"name": "RAM", "base": "0x700000", "size": "2M", "kind": "ram"},
+            {"name": "DATA", "base": "0x700000", "size": "2M", "kind": "ram"},
         ]
     )
     check(
@@ -176,7 +176,7 @@ def test_v_p6_the_fixed_window_key_is_refused() -> None:
 
 def test_v_a5_a_narrow_address_needs_the_access_faults() -> None:
     """V-A5: a width below `xlen` needs the access faults."""
-    problems = _problems(_small(), generics={"has_access_faults": False})
+    problems = _problems(_small(), generics={"priv_access_faults": False})
     check(any("V-A5 address_bits 24" in p for p in problems), str(problems))
     check_equal(_problems(_small()), [])
     wide32 = _problems(
@@ -208,7 +208,7 @@ def test_resolve_accepts_the_rv64_profiles(tmp_path: Path) -> None:
         got = resolve(platform, path)
         check_equal((got[0], got[2]), (base, xlen), name)
     check_in(
-        "has_m",
+        "isa_m",
         resolve(
             load_platform(_write(tmp_path, _with(profile="rv64im"))),
             tmp_path / "platform.yaml",

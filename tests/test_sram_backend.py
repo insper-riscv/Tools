@@ -76,7 +76,7 @@ def test_the_only_sram_has_the_loader_of_the_host(tmp_path: Path) -> None:
     check_in("sxd_rden <= rd_rden;", top)
     keys = memory_keys(load_platform(tmp_path / "platform.yaml"))
     check_equal(
-        keys["ram_segments"],
+        keys["data_segments"],
         [
             {
                 "base": 0x40000000,
@@ -127,6 +127,6 @@ def test_a_fetch_from_the_sram_without_icache_is_delayed(
     )
     text = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
     top = " ".join(text.split())
-    check_in("o_rami_rden => rf_rden", top)
+    check_in("o_dmemi_rden => rf_rden", top)
     check_in("ri_rden <= rf_rden and not rf_served;", top)
     check_in("sxi_adv <= ri_adv;", top)

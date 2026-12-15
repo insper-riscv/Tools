@@ -122,10 +122,10 @@ def test_mif_words_fills_the_gaps_with_zeros(tmp_path: Path) -> None:
 def test_method_from_config() -> None:
     """The key picks the method, with mem_edit as the default."""
     check_equal(rom_writer.method_from_config({"quartus": {}}), "mem_edit")
-    cfg = {"quartus": {"rom_write_method": "jtag_loader"}}
+    cfg = {"quartus": {"instr_write_method": "jtag_loader"}}
     check_equal(rom_writer.method_from_config(cfg), "jtag_loader")
     with pytest.raises(ValueError, match="instr_write_method"):
-        rom_writer.method_from_config({"quartus": {"rom_write_method": "x"}})
+        rom_writer.method_from_config({"quartus": {"instr_write_method": "x"}})
 
 
 def test_write_rom_by_the_loader_restarts_the_core(
@@ -166,8 +166,8 @@ def test_an_empty_rom_list_is_only_written_by_the_loader(
     no_instances: list[int] = []
     cfg = {
         "quartus": {
-            "rom_write_method": "jtag_loader",
-            "rom_mem_instances": no_instances,
+            "instr_write_method": "jtag_loader",
+            "instr_mem_instances": no_instances,
         }
     }
     check(rom_writer.write_rom_configured(LINK, cfg, mif))
@@ -212,7 +212,7 @@ def run_one_test(
         jtag_run.rom_writer, "write_rom_configured", board.write
     )
     cfg: dict[str, Any] = {
-        "quartus": {"rom_write_method": method, "poll_interval_seconds": 0}
+        "quartus": {"instr_write_method": method, "poll_interval_seconds": 0}
     }
     entry = {"mif": "a.mif", "timeout_s": 1}
     check_equal(

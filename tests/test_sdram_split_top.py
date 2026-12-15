@@ -44,7 +44,7 @@ def _top(
     irq: dict[str, Any] = platform.get("interrupts") or {}
     if "sources" in irq and drop:
         sources: list[dict[str, Any]] = irq["sources"]
-        irq["sources"] = [s for s in sources if s["name"] != "FLASH"]
+        irq["sources"] = [s for s in sources if s["name"] != "INSTR"]
     return top_of(tmp_path, platform)
 
 
@@ -146,7 +146,7 @@ def test_a_flash_in_the_sdram_has_no_flash_controller(tmp_path: Path) -> None:
         "flash_chip",
         "flash_jtag_shell",
         "fcmd_valid",
-        "has_flash_ctrl",
+        "soc_flash_ctrl",
         "FLASH_CTRL",
     ):
         check_not_in(name, top)
@@ -190,7 +190,7 @@ def test_the_flash_face_of_the_soc_reaches_the_bridge(tmp_path: Path) -> None:
     """The SoC wires the `fl_*` face, and the bridge answers it."""
     top, _ = _split(tmp_path, 32, 32)
     for formal in ("addr", "rden", "line", "advance", "ready", "rdata"):
-        check_in(f"flash_{formal} => fl_", top)
+        check_in(f"imem_{formal} => fl_", top)
     check_in("fl_ready <= ins_ready;", top)
     check_in("fl_busy <= fl_rden and not fl_ready;", top)
 
@@ -222,8 +222,8 @@ def test_option_a_the_instructions_in_the_fpga_and_the_data_in_the_sdram(
     check_not_in("sdram_instruction_bridge", top)
     check_in("i_req <= '0';", top)
     check_not_in("core_hold", top)
-    check_not_in("o_flash_addr", top)
-    check_in("rom_external => false", top)
+    check_not_in("o_imem_addr =>", top)
+    check_in("instr_external => false", top)
 
 
 def test_option_b_the_instructions_emulated_and_the_data_in_the_sdram(
@@ -244,7 +244,7 @@ def test_option_b_the_instructions_emulated_and_the_data_in_the_sdram(
     check_in("flash_loader_inst : entity work.flash_loader", top)
     check_equal(_count(top, "entity work.sdram_ctrl"), 1)
     check_not_in("sdram_instruction_bridge", top)
-    check_in("rom_external => true", top)
+    check_in("instr_external => true", top)
 
 
 def test_option_d_the_instructions_in_a_real_nor_chip(tmp_path: Path) -> None:
@@ -257,7 +257,7 @@ def test_option_d_the_instructions_in_a_real_nor_chip(tmp_path: Path) -> None:
     check_in("sdram_data_bridge", top)
     check_not_in("sdram_instruction_bridge", top)
     check_not_in("core_hold", top)
-    check_in("o_flash_addr => fx_addr", top)
+    check_in("o_imem_addr => fx_addr", top)
 
 
 def test_option_d_with_the_data_in_the_sram(tmp_path: Path) -> None:

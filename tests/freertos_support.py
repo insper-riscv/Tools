@@ -8,9 +8,9 @@ SECTION: dict[str, Any] = {
     "ld": "out/freertos.ld",
     "crt0": "out/crt0.S",
     "atomics": "out/atomics.c",
-    "rom": "FLASH",
-    "ram": "RAM",
-    "ram_limit": "stdout",
+    "instr": "INSTR",
+    "data": "DATA",
+    "data_limit": "stdout",
 }
 
 

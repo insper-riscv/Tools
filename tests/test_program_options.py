@@ -259,7 +259,7 @@ def _config(tmp_path: Path) -> Path:
                 "project_dir": "proj",
                 "project_name": "de0-cv",
                 "sof_file": "output_files/de0-cv.sof",
-                "rom_mif_target": "rom.mif",
+                "instr_mif_target": "rom.mif",
                 "jtag_device": "@1: 5CE(BA4|FA4) (0x02B050DD)",
             }
         },
@@ -361,7 +361,7 @@ def test_program_writes_the_generated_project_first(
                 "project_dir": "build/p",
                 "project_name": "p",
                 "sof_file": "output_files/p.sof",
-                "rom_mif_target": "rom.mif",
+                "instr_mif_target": "rom.mif",
                 "generate": {"platform": "plat.yaml", "out": "build"},
             }
         },

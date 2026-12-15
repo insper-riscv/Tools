@@ -210,7 +210,7 @@ def test_run_suite_isolates_work_directories_by_simulation_profile(
 
     def config(ghdl_flags: list[str]) -> dict[str, Any]:
         return {
-            "memory": {"ram_base": 0},
+            "memory": {"data_base": 0},
             "sim": {
                 "toplevel": "core/sim",
                 "vhdl_sources": [],

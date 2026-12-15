@@ -20,12 +20,12 @@ from riscv_tools.profiles import expand, load_spec
 CORE_SPEC = """
 base: rv32i
 extensions:
-  - {name: Zicclsm,  generic: has_zicclsm}
-  - {name: Zicsr,    generic: has_zicsr}
-  - {name: Zicntr,   generic: has_zicntr, implies: [has_zicsr]}
-  - {name: Zifencei, generic: has_zifencei}
-  - {name: Zmmul,    generic: has_zmmul}
-  - {name: M,        generic: has_m, base_letter: m}
+  - {name: Zicclsm,  generic: isa_zicclsm}
+  - {name: Zicsr,    generic: isa_zicsr}
+  - {name: Zicntr,   generic: isa_zicntr, implies: [isa_zicsr]}
+  - {name: Zifencei, generic: isa_zifencei}
+  - {name: Zmmul,    generic: isa_zmmul}
+  - {name: M,        generic: isa_m, base_letter: m}
 mutually_exclusive:
   - [M, Zmmul]
   - [Zicsr, Zicntr]
@@ -111,13 +111,13 @@ def test_zicntr_turns_zicsr_on(tmp_path: Path) -> None:
         p.name: p for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))
     }
     p = by_name["rv32im_zicclsm_zicntr_zifencei"]
-    check_is(p.generics["has_zicntr"], True)
-    check_is(p.generics["has_zicsr"], True)
-    check_is(p.generics["has_m"], True)
-    check_is(p.generics["has_zmmul"], False)
+    check_is(p.generics["isa_zicntr"], True)
+    check_is(p.generics["isa_zicsr"], True)
+    check_is(p.generics["isa_m"], True)
+    check_is(p.generics["isa_zmmul"], False)
     q = by_name["rv32i_zicsr"]
     check(
-        q.generics["has_zicntr"] is False and q.generics["has_zicsr"] is True
+        q.generics["isa_zicntr"] is False and q.generics["isa_zicsr"] is True
     )
 
 
@@ -129,8 +129,8 @@ def test_the_core_without_csrs_and_without_zicclsm_is_valid(
         p.name: p for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))
     }
     p = by_name["rv32i"]
-    check_is(p.generics["has_zicsr"], False)
-    check_is(p.generics["has_zicclsm"], False)
+    check_is(p.generics["isa_zicsr"], False)
+    check_is(p.generics["isa_zicclsm"], False)
 
 
 def test_the_order_of_the_specification_orders_the_profiles(
@@ -149,8 +149,8 @@ def test_an_absent_token_still_marks_a_missing_extension(
 ) -> None:
     """An absent token still marks a missing extension."""
     text = CORE_SPEC.replace(
-        "{name: Zicclsm,  generic: has_zicclsm}",
-        "{name: Zicclsm,  generic: has_zicclsm, absent_token: nozicclsm}",
+        "{name: Zicclsm,  generic: isa_zicclsm}",
+        "{name: Zicclsm,  generic: isa_zicclsm, absent_token: nozicclsm}",
     )
     names = {p.name for p in expand(load_spec(_write(tmp_path, text)))}
     check_in("rv32i_nozicclsm", names)
@@ -167,8 +167,8 @@ def test_a_rule_naming_an_unknown_extension_fails(tmp_path: Path) -> None:
 def test_a_repeated_extension_fails(tmp_path: Path) -> None:
     """A repeated extension fails."""
     text = CORE_SPEC.replace(
-        "  - {name: Zifencei, generic: has_zifencei}\n",
-        "  - {name: Zicsr, generic: has_zicsr}\n",
+        "  - {name: Zifencei, generic: isa_zifencei}\n",
+        "  - {name: Zicsr, generic: isa_zicsr}\n",
     )
     with pytest.raises(ValueError, match="repeated"):
         load_spec(_write(tmp_path, text))
@@ -190,9 +190,9 @@ def test_cli_prints_ghdl_generics(
     lines = capsys.readouterr().out.splitlines()
     check_equal(len(lines), 36)
     expected = (
-        "rv32im_zicclsm_zicntr -ghas_zicclsm=true -ghas_zicsr=true"
-        " -ghas_zicntr=true"
-        " -ghas_zifencei=false -ghas_zmmul=false -ghas_m=true"
+        "rv32im_zicclsm_zicntr -gisa_zicclsm=true -gisa_zicsr=true"
+        " -gisa_zicntr=true"
+        " -gisa_zifencei=false -gisa_zmmul=false -gisa_m=true"
     )
     check_in(expected, lines)
 
@@ -215,7 +215,7 @@ def test_the_command_needs_no_config(
 # each implies Zicsr.
 HPM_SPEC = CORE_SPEC.replace(
     "  - {name: Zifencei,",
-    "  - {name: Zihpm,    generic: has_zihpm,  implies: [has_zicsr]}\n"
+    "  - {name: Zihpm,    generic: isa_zihpm,  implies: [isa_zicsr]}\n"
     "  - {name: Zifencei,",
 ).replace("  - [Zicsr, Zicntr]\n", "  - [Zicsr, Zicntr]\n  - [Zicsr, Zihpm]\n")
 
@@ -231,7 +231,7 @@ def test_zihpm_turns_zicsr_on_and_never_cites_it(tmp_path: Path) -> None:
     """A profile with Zihpm has Zicsr on and no zicsr in its name."""
     for p in expand(load_spec(_write(tmp_path, HPM_SPEC))):
         if "Zihpm" in p.extensions:
-            check_is(p.generics["has_zicsr"], True)
+            check_is(p.generics["isa_zicsr"], True)
             check_not_in("zicsr", p.name)
 
 
@@ -306,7 +306,7 @@ def test_cli_prints_the_register_count_flag(
     cli.cmd_profiles(argparse.Namespace(spec=str(spec), format="generics"))
     lines = capsys.readouterr().out.splitlines()
     check_equal(len(lines), 120)
-    check_in("rv32e -gnum_regs=16 -ghas_zicclsm=false", lines[60])
+    check_in("rv32e -gnum_regs=16 -gisa_zicclsm=false", lines[60])
 
 
 def test_base_and_bases_together_fail(tmp_path: Path) -> None:
@@ -335,15 +335,15 @@ def test_a_spec_without_a_base_fails(tmp_path: Path) -> None:
 HAS_E_BASES_SPEC = HPM_SPEC.replace(
     "base: rv32i\n",
     "bases:\n"
-    "  - {name: rv32i, generics: {has_e: false}}\n"
-    "  - {name: rv32e, generics: {has_e: true}}\n",
+    "  - {name: rv32i, generics: {rve: false}}\n"
+    "  - {name: rv32e, generics: {rve: true}}\n",
 )
 LETTER_SPEC = (
     HPM_SPEC.replace("base: rv32i\n", "base: rv32\n").replace(
         "extensions:\n",
         "extensions:\n"
         "  - {name: I,        base_letter: i}\n"
-        "  - {name: E,        generic: has_e, base_letter: e}\n",
+        "  - {name: E,        generic: rve, base_letter: e}\n",
     )
     + "  - [I, E]\nrequires_any:\n  - [I, E]\n"
 )
@@ -388,7 +388,7 @@ def test_the_letter_format_prints_the_same_generics_lines(
     check_equal(lines[0], lines[1])
     check(
         any(
-            line.startswith("rv32e -ghas_e=true -ghas_zicclsm=false ")
+            line.startswith("rv32e -grve=true -gisa_zicclsm=false ")
             for line in lines[1]
         )
     )
@@ -414,7 +414,7 @@ def test_every_letter_profile_has_exactly_one_of_i_and_e(
     """Each profile has exactly one of I and E."""
     for p in expand(load_spec(_write(tmp_path, LETTER_SPEC))):
         check_equal(len({"I", "E"} & set(p.extensions)), 1)
-        check_equal(p.generics["has_e"], "E" in p.extensions)
+        check_equal(p.generics["rve"], "E" in p.extensions)
 
 
 def test_without_the_requirement_a_profile_may_lack_both_letters(

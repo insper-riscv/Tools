@@ -98,24 +98,28 @@ PLATFORM: dict[str, Any] = {
     "board": "bd",
     "regions": [
         {"name": "BOOT_MEMORY", "base": "0x0", "size": "4K", "kind": "rom"},
-        {"name": "FLASH", "base": "0x1000", "size": "252K", "kind": "rom"},
-        {"name": "RAM", "base": "0x40000000", "size": "64M", "kind": "ram"},
+        {"name": "INSTR", "base": "0x1000", "size": "252K", "kind": "rom"},
+        {"name": "DATA", "base": "0x40000000", "size": "64M", "kind": "ram"},
     ],
-    "flash": {
-        "region": "FLASH",
+    "instr_banks": {
+        "region": "INSTR",
         "banks": [
             {"name": "A", "base": "0x1000", "size": "64K"},
             {"name": "B", "base": "0x11000", "size": "64K"},
         ],
     },
     "memory": {
-        "rom": {
+        "instr": {
             "external": True,
             "backend": "emulado",
             "latency": {"first": 24, "next": 4},
             "sector_bytes": 4096,
         },
-        "ram": {"external": True, "backend": "dispositivo", "device": "sdram"},
+        "data": {
+            "external": True,
+            "backend": "dispositivo",
+            "device": "sdram",
+        },
     },
     "clocks": {
         "core": {"mhz": 50, "phase_ps": 8250},

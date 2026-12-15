@@ -18,10 +18,10 @@ from riscv_tools.config_files import read_config
 from riscv_tools.memory_map import set_override
 
 GENERATE: dict[str, Any] = {
-    "specs": {"path": "r/plain.specs", "rom": "FLASH", "ram": "RAM"},
+    "specs": {"path": "r/plain.specs", "instr": "INSTR", "data": "DATA"},
     "bank_specs": [
-        {"path": "r/bank-a.specs", "rom": "BANK_A_PAYLOAD", "ram": "RAM"},
-        {"path": "r/bank-b.specs", "rom": "BANK_B_PAYLOAD", "ram": "RAM"},
+        {"path": "r/bank-a.specs", "instr": "BANK_A_PAYLOAD", "data": "DATA"},
+        {"path": "r/bank-b.specs", "instr": "BANK_B_PAYLOAD", "data": "DATA"},
     ],
     "boot_ld": {"path": "r/boot.ld"},
 }
@@ -43,7 +43,7 @@ def _write(root: Path, generate: dict[str, Any] | None) -> None:
         "reserved": MAP_RESERVED,
         "profile": "rv32im_zicntr",
         "profiles": "matrix.yaml",
-        "config": {"rom": "FLASH", "ram": "RAM", "addr_widths": ["rom"]},
+        "config": {"instr": "INSTR", "data": "DATA", "addr_widths": ["instr"]},
     }
     if generate is not None:
         platform["generate"] = generate

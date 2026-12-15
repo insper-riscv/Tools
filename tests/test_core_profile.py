@@ -107,7 +107,7 @@ def test_a_64_bit_core_needs_an_rv64_base(tmp_path: Path) -> None:
 def test_the_matrix_can_refuse_a_combination(tmp_path: Path) -> None:
     """M with Zmmul is refused by the exclusion of the matrix."""
     matrix = profile_matrix("rv32i")
-    matrix["extensions"].append({"name": "Zmmul", "generic": "has_zmmul"})
+    matrix["extensions"].append({"name": "Zmmul", "generic": "isa_zmmul"})
     matrix["mutually_exclusive"].append(["M", "Zmmul"])
     with pytest.raises(ValueError, match="refuses rv32i with M, Zmmul"):
         _load(tmp_path, _block(["M", "Zmmul"]), matrix)

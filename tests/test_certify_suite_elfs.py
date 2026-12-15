@@ -33,17 +33,17 @@ def _cfg(**act: Any) -> dict[str, Any]:
 
 
 def test_without_ram_tests_the_target_alone_runs(tmp_path: Path) -> None:
-    """Without ram_tests the run takes every ELF of the target."""
+    """Without data_tests the run takes every ELF of the target."""
     _target(tmp_path, "flash", ["a", "fence"])
     elfs = core.suite_elfs(_cfg(), tmp_path, build=False)
     check_equal([e.stem for e in elfs], ["a", "fence"])
 
 
 def test_a_ram_test_comes_from_the_variant(tmp_path: Path) -> None:
-    """A test of ram_tests is taken from the variant, once."""
+    """A test of data_tests is taken from the variant, once."""
     _target(tmp_path, "flash", ["a", "fence"])
     _target(tmp_path, "flash-ram", ["a", "fence"])
-    cfg = _cfg(ram_tests=["fence"], ram_target_config="flash-ram.yaml")
+    cfg = _cfg(data_tests=["fence"], data_target_config="flash-ram.yaml")
     elfs = core.suite_elfs(cfg, tmp_path, build=False)
     check_equal([e.stem for e in elfs], ["a", "fence"])
     check_equal(elfs[0].parent.parent.name, "flash")
@@ -51,10 +51,10 @@ def test_a_ram_test_comes_from_the_variant(tmp_path: Path) -> None:
 
 
 def test_a_missing_variant_elf_is_reported(tmp_path: Path) -> None:
-    """A test of ram_tests without an ELF in the variant raises."""
+    """A test of data_tests without an ELF in the variant raises."""
     _target(tmp_path, "flash", ["a", "fence"])
     _target(tmp_path, "flash-ram", ["a"])
-    cfg = _cfg(ram_tests=["fence"], ram_target_config="flash-ram.yaml")
+    cfg = _cfg(data_tests=["fence"], data_target_config="flash-ram.yaml")
     with pytest.raises(FileNotFoundError):
         core.suite_elfs(cfg, tmp_path, build=False)
 
@@ -90,7 +90,7 @@ def test_the_suite_gives_the_toplevel_the_names_it_declares(
         "toplevel": "top",
         "ghdl_std": "08",
         "vhdl_sources": ["top.vhd"],
-        "parameters": {"HAS_M": "false", "HAS_ICACHE": "true"},
+        "parameters": {"ISA_M": "false", "MEM_L1I": "true"},
     }
     core.run_suite(cfg, tmp_path, tmp_path / "build")
-    check_equal(passed, [{"isa_m": "true", "mem_l1i": "true"}])
+    check_equal(passed, [{"MEM_L1I": "true", "isa_m": "true"}])

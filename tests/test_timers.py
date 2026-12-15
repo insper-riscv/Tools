@@ -47,12 +47,12 @@ def _platform(
         "peripherals": peripherals,
         "interrupts": interrupts,
         "generate": {
-            "runtime": {"path": "gen/rv32.h", "ram": "RAM"},
+            "runtime": {"path": "gen/rv32.h", "data": "DATA"},
             "vhdl": {
                 "path": "gen/map_pkg.vhd",
                 "package": "map_pkg",
-                "rom": "FLASH",
-                "ram": "RAM",
+                "instr": "INSTR",
+                "data": "DATA",
             },
         },
     }

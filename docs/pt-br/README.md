@@ -93,7 +93,7 @@
 | [`chip_package`](modules/chip_package.md) | Gera o pacote VHDL com os tempos de um chip. |
 | [`quartus_project`](modules/quartus_project.md) | Gera os arquivos `.qpf` e `.qsf`. |
 | [`memory_map`](modules/memory_map.md) | Gera e confere o mapa de memória. |
-| [`names`](modules/names.md) | Relaciona o nome atual e o novo de cada recurso. |
+| [`check_names`](modules/check_names.md) | Recusa os nomes antigos de chaves e de memórias. |
 | [`asic`](modules/asic.md) | Gera o alvo ASIC e confere a netlist. |
 
 ## 7. Módulos de projeto

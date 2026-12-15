@@ -38,17 +38,17 @@ PLATFORM: dict[str, Any] = {
         "boot_config_h": {"path": "out/boot_config.h"},
         "boot_ld": {"path": "out/boot.ld"},
         "specs": {
-            "ram_limit": "stdout",
-            "ram": "RAM",
-            "rom": "FLASH",
+            "data_limit": "stdout",
+            "data": "DATA",
+            "instr": "INSTR",
             "path": "out/x.specs",
         },
     },
     "peripherals": [{"name": "UART", "base": "0xC0000000", "size": "16"}],
 }
 MEMORY: dict[str, Any] = {
-    "rom": {"external": True},
-    "ram": {"external": True},
+    "instr": {"external": True},
+    "data": {"external": True},
     "icache": {"enabled": True, "size_bits": 4096},
     "dcache": {"enabled": False},
 }
@@ -88,7 +88,10 @@ def _macros(text: str) -> dict[str, int]:
     found: dict[str, int] = {}
     for line in text.splitlines():
         words = line.split()
-        if line.startswith("#define RV32_") and len(words) == DEFINE_WORDS:
+        if (
+            line.startswith(("#define RV_", "#define RV32_"))
+            and len(words) == DEFINE_WORDS
+        ):
             _, name, value = words
             found[name] = int(value)
     return found
@@ -108,21 +111,21 @@ def test_boot_config_has_one_macro_per_extension(tmp_path: Path) -> None:
     check_equal(
         macros,
         {
-            "RV32_HAS_M": 1,
-            "RV32_HAS_ZMMUL": 0,
-            "RV32_HAS_ZICSR": 1,
-            "RV32_HAS_ZICNTR": 1,
-            "RV32_HAS_ZIHPM": 0,
-            "RV32_HAS_ZIFENCEI": 0,
-            "RV32_HAS_ZICCLSM": 0,
-            "RV32_HAS_ZIMOP": 0,
-            "RV32_HAS_ZICOND": 0,
-            "RV32_HAS_ZIHINTNTL": 0,
-            "RV32_HAS_ZIHINTPAUSE": 0,
-            "RV32_HAS_INTERRUPTS": 1,
-            "RV32_HAS_SSCOFPMF": 0,
-            "RV32_HAS_ACCESS_FAULTS": 0,
-            "RV32_IS_E": 0,
+            "RV_ISA_M": 1,
+            "RV_ISA_ZMMUL": 1,
+            "RV_ISA_ZICSR": 1,
+            "RV_ISA_ZICNTR": 1,
+            "RV_ISA_ZIHPM": 0,
+            "RV_ISA_ZIFENCEI": 0,
+            "RV_ISA_ZICCLSM": 0,
+            "RV_ISA_ZIMOP": 0,
+            "RV_ISA_ZICOND": 0,
+            "RV_ISA_ZIHINTNTL": 0,
+            "RV_ISA_ZIHINTPAUSE": 0,
+            "RV_PRIV_M_INTERRUPTS": 1,
+            "RV_ISA_SSCOFPMF": 0,
+            "RV_PRIV_ACCESS_FAULTS": 0,
+            "RV_RVE": 0,
             "RV32_TEST_WAIT": 1,
         },
     )
@@ -143,14 +146,14 @@ def test_boot_config_follows_the_profile_and_the_extras(
     check_equal(
         on,
         {
-            "RV32_HAS_ZMMUL",
-            "RV32_HAS_ZICSR",
-            "RV32_HAS_ZIFENCEI",
-            "RV32_HAS_ZIMOP",
-            "RV32_HAS_ZIHINTPAUSE",
-            "RV32_HAS_ACCESS_FAULTS",
-            "RV32_HAS_SSCOFPMF",
-            "RV32_IS_E",
+            "RV_ISA_ZMMUL",
+            "RV_ISA_ZICSR",
+            "RV_ISA_ZIFENCEI",
+            "RV_ISA_ZIMOP",
+            "RV_ISA_ZIHINTPAUSE",
+            "RV_PRIV_ACCESS_FAULTS",
+            "RV_ISA_SSCOFPMF",
+            "RV_RVE",
             "RV32_TEST_WAIT",
         },
     )
@@ -161,9 +164,9 @@ def test_zihpm_turns_zicsr_on(tmp_path: Path) -> None:
     macros = _macros(
         _render(tmp_path, _platform(profile="rv32i_zihpm", extras=[]))[HEADER]
     )
-    check_equal(macros["RV32_HAS_ZICSR"], 1)
-    check_equal(macros["RV32_HAS_ZIHPM"], 1)
-    check_equal(macros["RV32_HAS_ZICNTR"], 0)
+    check_equal(macros["RV_ISA_ZICSR"], 1)
+    check_equal(macros["RV_ISA_ZIHPM"], 1)
+    check_equal(macros["RV_ISA_ZICNTR"], 0)
 
 
 def test_test_wait_follows_boot_wait_restart(tmp_path: Path) -> None:
@@ -191,7 +194,7 @@ def test_the_header_is_checked_like_the_other_files(tmp_path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
     check_equal(check_all(platform, tmp_path)[1], [])
-    (tmp_path / HEADER).write_text("#define RV32_IS_E 1\n")
+    (tmp_path / HEADER).write_text("#define RV_RVE 1\n")
     check_equal(len(check_all(platform, tmp_path)[1]), 1)
 
 
@@ -203,7 +206,7 @@ def test_an_assembly_file_can_include_the_header(tmp_path: Path) -> None:
     source = tmp_path / "boot.S"
     source.write_text(
         '#include "boot_config.h"\n'
-        "#if RV32_HAS_ZICSR && !RV32_HAS_ZIFENCEI && RV32_TEST_WAIT\n"
+        "#if RV_ISA_ZICSR && !RV_ISA_ZIFENCEI && RV32_TEST_WAIT\n"
         "    nop\n"
         "#else\n"
         "    #error wrong switches\n"
@@ -389,8 +392,8 @@ def test_the_ram_that_the_fetch_reaches_needs_zifencei(
 ) -> None:
     """V-I2: `fetch` on the RAM makes the code readable from the bus."""
     memory = _no_cache(
-        rom={"external": False},
-        ram={"external": True, "fetch": True},
+        instr={"external": False},
+        data={"external": True, "fetch": True},
     )
     reason = _problem(tmp_path, _with_memory(memory, "rv32i"))
     check_in("a data memory that the instruction fetch reaches", reason)
@@ -399,7 +402,7 @@ def test_the_ram_that_the_fetch_reaches_needs_zifencei(
 def test_a_data_cache_alone_does_not_need_zifencei(tmp_path: Path) -> None:
     """The data cache never holds code the fetch reads."""
     memory = _no_cache(
-        rom={"external": False},
+        instr={"external": False},
         dcache={"enabled": True, "size_bits": 4096},
     )
     check_in(SPECS, _render(tmp_path, _with_memory(memory, "rv32i")))
@@ -409,7 +412,7 @@ def test_no_cache_and_no_window_does_not_need_zifencei(
     tmp_path: Path,
 ) -> None:
     """Without either, `fence.i` has no effect and is not required."""
-    memory = _no_cache(rom={"external": False}, ram={"external": False})
+    memory = _no_cache(instr={"external": False}, data={"external": False})
     check_in(SPECS, _render(tmp_path, _with_memory(memory, "rv32i")))
     check_in(SPECS, _render(tmp_path, _platform()))
 

@@ -160,8 +160,8 @@ def test_the_memories_in_logic_are_listed(tmp_path: Path) -> None:
         lut_memories(load_platform(path)),
         [
             LutMemory("loaded", 4 * KIB),
-            LutMemory("rom", 4 * KIB),
-            LutMemory("ram", 4 * KIB),
+            LutMemory("instr", 4 * KIB),
+            LutMemory("data", 4 * KIB),
         ],
     )
 
@@ -182,7 +182,7 @@ def test_a_lut_memory_takes_logic_and_no_block() -> None:
     capacity = fit_estimate.Capacity("le", 1000, 100, 9216, 4, 4, None)
     spec = fit_estimate.ProfileSpec(
         memories=fit_estimate.MemorySpec(
-            lut_memories=(LutMemory("ram", 4 * KIB),)
+            lut_memories=(LutMemory("data", 4 * KIB),)
         )
     )
     result = fit_estimate.estimate(
@@ -204,10 +204,10 @@ def test_jtag_does_not_reach_a_data_memory_in_logic(tmp_path: Path) -> None:
     """A configuração diz, e o acesso à RAM recusa."""
     path = written(tmp_path, "de0-cv", [first("60K")], data_of(storage="lut"))
     document = yaml.safe_load(path.read_text("utf-8"))
-    document["config"] = {"rom": "FLASH", "ram": "RAM"}
+    document["config"] = {"instr": "INSTR", "data": "DATA"}
     path.write_text(yaml.safe_dump(document, sort_keys=False), "utf-8")
     memory = config_from_platform(path)["memory"]
-    check_equal(memory["ram_storage"], "lut")
+    check_equal(memory["data_storage"], "lut")
     with pytest.raises(ValueError, match="kept in logic"):
         ram_target.target_from_config({"memory": memory, "quartus": {}})
 

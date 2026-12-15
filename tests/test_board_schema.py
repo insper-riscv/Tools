@@ -231,7 +231,7 @@ def test_platform_fields_are_read_and_typed() -> None:
     fields = parse_platform_fields(platform)
     check(declares_board(platform))
     check_equal(fields.candidates(), ("bd",))
-    check_equal(fields.memories["rom"].latency, (24, 4))
+    check_equal(fields.memories["instr"].latency, (24, 4))
     check_equal(fields.clocks["core"].phase_ps, 8250)
     check_equal(fields.console, "jtag")
     check_equal(fields.io["leds"].count, 10)
@@ -240,38 +240,38 @@ def test_platform_fields_are_read_and_typed() -> None:
 _DELETE = object()
 PLATFORM_CASES: list[tuple[tuple[str, ...], str, object, str]] = [
     (
-        ("memory", "ram"),
+        ("memory", "data"),
         "backend",
         _DELETE,
         "platform.memory.data.backend is required when external is true",
     ),
     (
-        ("memory", "ram"),
+        ("memory", "data"),
         "device",
         "nor",
         "platform.memory.data.device must be one of sdram, sram",
     ),
     (
-        ("memory", "rom"),
+        ("memory", "instr"),
         "device",
         "mram",
         "platform.memory.instructions.device must be one of "
         "nor, flash-interna, serial, sdram, sram",
     ),
     (
-        ("memory", "ram"),
+        ("memory", "data"),
         "latency",
         {"first": 1},
         "platform.memory.data.latency.next is required",
     ),
     (
-        ("memory", "rom"),
+        ("memory", "instr"),
         "sector_bytes",
         3000,
         "platform.memory.instructions.sector_bytes must be a power of 2",
     ),
     (
-        ("memory", "rom"),
+        ("memory", "instr"),
         "device",
         "nor",
         "platform.memory.instructions.device is only valid with the backend"

@@ -10,7 +10,7 @@ O catálogo é achado a partir da raiz do projeto. A pasta das placas, `boards/`
 | :--- | :--- | :--- |
 | Placa | `boards/<placa>/board.yaml` | Dispositivo, cadeia JTAG, capacidades, relógios, papéis de E/S, memórias e console |
 | Pinos | `boards/<placa>/pins.yaml` | Pino, padrão de E/S, direção e selo de certeza de cada sinal |
-| Família | `boards/families/<família>.yaml` | Unidade de lógica, PLL, bloco de RAM, Fmax medido por grau e calibração |
+| Família | `boards/families/<família>.yaml` | Unidade de lógica, PLL, bloco de memória de dados, Fmax medido por grau e calibração |
 | Chip | `Memory/chips/<chip>.yaml`, ou `chips/<chip>.yaml` quando a raiz é o próprio Memory | Organização, tempos e teto de relógio |
 | Modos de vídeo | `boards/video-modes.yaml` | Temporização e relógio de pixel de cada modo, compartilhados por todas as placas |
 

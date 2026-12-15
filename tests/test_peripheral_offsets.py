@@ -30,8 +30,8 @@ PLATFORM: dict[str, Any] = {
         "vhdl": {
             "package": "offsets_pkg",
             "path": "out/offsets_pkg.vhd",
-            "ram": "RAM",
-            "rom": "FLASH",
+            "data": "DATA",
+            "instr": "INSTR",
         },
     },
 }
@@ -145,7 +145,7 @@ def test_the_window_of_a_peripheral_counts_not_only_its_size() -> None:
 def test_v_p5_a_peripheral_must_not_overlap_a_region() -> None:
     """V-P5: a window over the RAM, the FLASH or the BOOT_MEMORY."""
     over_ram = _with({"name": "A", "base": "0x10000", "size": "16"})
-    _has(_problems(over_ram), "V-P5 peripheral A and RAM overlap")
+    _has(_problems(over_ram), "V-P5 peripheral A and DATA overlap")
     over_boot = _with({"name": "B", "base": "0x0", "size": "16"})
     _has(_problems(over_boot), "V-P5 peripheral B and BOOT_MEMORY overlap")
 

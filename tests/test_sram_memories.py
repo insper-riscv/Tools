@@ -25,7 +25,7 @@ from riscv_tools.sdram_debug import core as sdram_core
 from riscv_tools.sdram_windows import Window
 
 KIB = 1024
-RAM = 0x40000000
+DATA = 0x40000000
 CACHE = {"size_bits": 32768}
 LINK = JtagLink(hardware_name="cable", device_name="device")
 
@@ -43,8 +43,10 @@ def _write(
 ) -> Path:
     """Grava uma plataforma da DE2-115 com as memórias dadas."""
     code[0] = {"base": 0x1000, "cache": CACHE} | code[0]
-    data[0] = {"base": RAM, "cache": CACHE} | data[0]
-    changes = board_changes(end) | {"config": {"rom": "FLASH", "ram": "RAM"}}
+    data[0] = {"base": DATA, "cache": CACHE} | data[0]
+    changes = board_changes(end) | {
+        "config": {"instr": "INSTR", "data": "DATA"}
+    }
     memory = {"instructions": code, "data": data}
     return write_platform(tmp_path, memory, "de2-115", changes)
 
@@ -59,12 +61,12 @@ def test_the_instructions_in_the_sram_get_the_loader(
 ) -> None:
     """O subsistema tem a casca, o mestre, a porta e o controlador."""
     path = _write(
-        tmp_path, [_segment("sram")], [_segment("emulated")], RAM + 64 * KIB
+        tmp_path, [_segment("sram")], [_segment("emulated")], DATA + 64 * KIB
     )
     check_equal(map_problems(path), "")
     top = top_of(generate_project(path))
     expected = (
-        "o_flash_addr => fl_addr",
+        "o_imem_addr => fl_addr",
         "sxc_addr <= std_logic_vector(unsigned(fl_addr) - unsigned'(x\""
         '00001000"));',
         "entity work.sdram_jtag_shell generic map (instance_index => 4",
@@ -87,7 +89,7 @@ def test_the_two_sides_share_the_chip(tmp_path: Path) -> None:
     """Dados e instruções entram no árbitro, cada um com o offset."""
     code = [_segment("sram", offset=0)]
     data = [_segment("sram", offset="1M", fetch=True)]
-    path = _write(tmp_path, code, data, RAM + 64 * KIB)
+    path = _write(tmp_path, code, data, DATA + 64 * KIB)
     check_equal(map_problems(path), "")
     top = top_of(generate_project(path))
     expected = (
@@ -100,7 +102,7 @@ def test_the_two_sides_share_the_chip(tmp_path: Path) -> None:
     )
     check_equal(_missing(top, expected), [])
     check_equal(top.count("entity work.sram_ctrl"), 1)
-    segments = config_from_platform(path)["memory"]["ram_segments"]
+    segments = config_from_platform(path)["memory"]["data_segments"]
     check_equal(
         [(s["backend"], s["instance"], s["chip_word"]) for s in segments],
         [("sdram_debug", 4, 256 * KIB)],
@@ -128,7 +130,7 @@ def test_a_shared_chip_without_a_split_is_refused(
         code[0]["offset"] = code_offset
     if data_offset is not None:
         data[0]["offset"] = data_offset
-    path = _write(tmp_path, code, data, RAM + 64 * KIB)
+    path = _write(tmp_path, code, data, DATA + 64 * KIB)
     check_in(message, map_problems(path))
 
 
@@ -137,7 +139,7 @@ def test_the_sram_serves_among_several_instruction_memories(
 ) -> None:
     """A SRAM entra no decodificador como dado atrasado."""
     code = [_segment("emulated"), _segment("sram")]
-    path = _write(tmp_path, code, [_segment("emulated")], RAM + 64 * KIB)
+    path = _write(tmp_path, code, [_segment("emulated")], DATA + 64 * KIB)
     check_equal(map_problems(path), "")
     top = top_of(generate_project(path))
     expected = (
@@ -154,7 +156,7 @@ def test_the_sram_serves_among_several_instruction_memories(
 def _several_data(tmp_path: Path) -> Path:
     """Três memórias de dados: emulada, SDRAM e SRAM."""
     data = [_segment("emulated"), _segment("sdram"), _segment("sram")]
-    return _write(tmp_path, [_segment("emulated")], data, RAM + 192 * KIB)
+    return _write(tmp_path, [_segment("emulated")], data, DATA + 192 * KIB)
 
 
 def _seventh(_link: JtagLink, _cfg: dict[str, Any]) -> int:
@@ -233,12 +235,12 @@ def test_zero_and_load_cross_the_memories(
     check_equal(blank, [7])
     check_equal([c[:2] for c in chips.calls], [(3, "fill"), (4, "fill")])
     chips.calls.clear()
-    segment = ram_load.Segment("x", RAM + 128 * KIB - 4, bytes(8))
+    segment = ram_load.Segment("x", DATA + 128 * KIB - 4, bytes(8))
     options = ram_load.LoadOptions(
         verify=False,
         target=cast("ram_target.SegmentedRam", target),
     )
-    ram_load.load_ram(LINK, [segment], RAM, None, options)
+    ram_load.load_ram(LINK, [segment], DATA, None, options)
     check_equal([c[:2] for c in chips.calls], [(3, "load"), (4, "load")])
 
 
@@ -260,7 +262,7 @@ def test_the_program_of_the_sram_goes_through_its_port(
     cfg: dict[str, Any] = {
         "quartus": {},
         "memory": {
-            "rom_base": 0x1000,
+            "instr_base": 0x1000,
             "sram_code": {
                 "base": 0x1000,
                 "size": 4096,
@@ -297,7 +299,7 @@ def test_a_top_without_the_subsystem_gets_no_blank_line(
         tmp_path,
         [_segment("emulated")],
         [_segment("emulated")],
-        RAM + 64 * KIB,
+        DATA + 64 * KIB,
     )
     result = generate_project(path)
     text = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))

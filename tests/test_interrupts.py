@@ -22,12 +22,12 @@ PLATFORM: dict[str, Any] = {
     ],
     "interrupts": {"clock_hz": 50000000, "mtime_hz": 1000000},
     "generate": {
-        "runtime": {"path": "gen/rv32.h", "ram": "RAM"},
+        "runtime": {"path": "gen/rv32.h", "data": "DATA"},
         "vhdl": {
             "path": "gen/irq_pkg.vhd",
             "package": "irq_pkg",
-            "rom": "FLASH",
-            "ram": "RAM",
+            "instr": "INSTR",
+            "data": "DATA",
         },
     },
 }
@@ -39,11 +39,11 @@ def _write(base: Path, **changes: Any) -> Path:
 
 
 def test_the_package_has_the_tick_and_the_switch(tmp_path: Path) -> None:
-    """The VHDL package carries the rates and `HAS_INTERRUPTS`."""
+    """The VHDL package carries the rates and `PRIV_M_INTERRUPTS`."""
     text = render_all(_write(tmp_path), tmp_path)[tmp_path / "gen/irq_pkg.vhd"]
-    check_in("constant HAS_INTERRUPTS      : boolean  := true;", text)
-    check_in("constant CLOCK_HZ          : positive := 50000000;", text)
-    check_in("constant MTIME_HZ          : positive := 1000000;", text)
+    check_in("constant PRIV_M_INTERRUPTS   : boolean  := true;", text)
+    check_in("constant CLOCK_HZ            : positive := 50000000;", text)
+    check_in("constant MTIME_HZ            : positive := 1000000;", text)
     check_in("constant CLINT_TICK_CYCLES : positive := 50;", text)
     check_in("constant CLINT_BASE : addr_st", text)
     check_in("constant EXT_IRQ_INDEX : natural := 1;", text)
@@ -76,7 +76,7 @@ def test_the_tick_follows_the_core_clock(tmp_path: Path) -> None:
     section = {"mtime_hz": 1000000}
     path = _write(tmp_path, clocks=clocks, interrupts=section)
     text = render_all(path, tmp_path)[tmp_path / "gen/irq_pkg.vhd"]
-    check_in("constant CLOCK_HZ          : positive := 77000000;", text)
+    check_in("constant CLOCK_HZ            : positive := 77000000;", text)
     check_in("constant CLINT_TICK_CYCLES : positive := 77;", text)
     stale = {"clock_hz": 50000000, "mtime_hz": 1000000}
     path = _write(tmp_path, clocks=clocks, interrupts=stale)
@@ -101,7 +101,7 @@ def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
             "not a multiple",
         ),
         ({"peripherals": []}, "no CLINT"),
-        ({"extras": []}, "does not turn on has_interrupts"),
+        ({"extras": []}, "does not turn on priv_m_interrupts"),
     ],
 )
 def test_an_inconsistent_section_is_rejected(
@@ -134,9 +134,9 @@ def test_the_package_has_the_plic_and_its_sources(tmp_path: Path) -> None:
     text = render_all(_write(tmp_path, **PLIC_PLATFORM), tmp_path)[
         tmp_path / "gen/irq_pkg.vhd"
     ]
-    check_in("constant PLIC_N_SOURCES     : positive := 5;", text)
+    check_in("constant PLIC_N_SOURCES      : positive := 5;", text)
     check_in("constant PLIC_PRIORITY_BITS : positive := 3;", text)
-    check_in("constant PLIC_ADDR_WIDTH    : positive := 20;", text)
+    check_in("constant PLIC_ADDR_WIDTH     : positive := 20;", text)
     check_in("constant IRQ_UART : positive := 1;", text)
     check_in("constant IRQ_TIMER : positive := 5;", text)
 

@@ -13,9 +13,9 @@ Lê os resumos de recursos que o Quartus escreve ao fim da síntese e do ajuste.
 
 ## 2. Unidades por família
 
-| Família | Lógica | Multiplicadores | RAM interna |
+| Família | Lógica | Multiplicadores | memória de dados interna |
 | :--- | :--- | :--- | :--- |
-| Cyclone V | ALMs | `Total DSP Blocks` (blocos DSP; a 5CEBA4 tem 66) | `Total block memory bits` e `Total RAM Blocks` |
+| Cyclone V | ALMs | `Total DSP Blocks` (blocos DSP; a 5CEBA4 tem 66) | `Total block memory bits` e `Total memória de dados Blocks` |
 | Cyclone IV E, MAX 10, Cyclone 10 LP | `Total logic elements` | `Embedded Multiplier 9-bit elements` | `Total memory bits` |
 
 ## 3. Funções

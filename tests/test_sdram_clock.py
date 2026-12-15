@@ -27,12 +27,12 @@ PLATFORM: dict[str, Any] = {
         "mem": {"mhz": 100},
     },
     "generate": {
-        "runtime": {"path": "gen/rv32.h", "ram": "RAM"},
+        "runtime": {"path": "gen/rv32.h", "data": "DATA"},
         "vhdl": {
             "path": "gen/clk_pkg.vhd",
             "package": "clk_pkg",
-            "rom": "FLASH",
-            "ram": "RAM",
+            "instr": "INSTR",
+            "data": "DATA",
         },
     },
 }

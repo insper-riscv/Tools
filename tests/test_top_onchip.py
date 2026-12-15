@@ -10,19 +10,19 @@ from support import check_in, check_not_in
 
 CACHE = {"size_bits": 32768}
 ROM_PORTS = (
-    "i_rom_data => rom_data",
-    "o_rom_addr2 => rom_addr2",
-    "o_rom_rden2 => rom_rden2",
-    "i_rom_data2 => rom_data2",
+    "i_imem_data => rom_data",
+    "o_imem_addr2 => rom_addr2",
+    "o_imem_rden2 => rom_rden2",
+    "i_imem_data2 => rom_data2",
     "direct_store_inst : entity work.flash",
     "flash_loader_inst : entity work.flash_loader",
     "soc_rst <= rst_sr(1) or flash_halt;",
 )
 RAM_PORTS = (
-    "o_ram_en => ram_en",
-    "o_ram_wren => ram_wren",
-    "o_ram_addr => ram_addr",
-    "i_ram_rdata => ram_rdata",
+    "o_dmem_en => ram_en",
+    "o_dmem_wren => ram_wren",
+    "o_dmem_addr => ram_addr",
+    "i_dmem_rdata => ram_rdata",
     "core_ram_inst : entity work.ram",
 )
 
@@ -54,7 +54,7 @@ def _top(tmp_path: Path, rom_inside: bool, ram_inside: bool) -> str:
     platform["peripherals"].pop("FLASH_CTRL", None)
     sources: list[dict[str, Any]] = platform["interrupts"]["sources"]
     platform["interrupts"]["sources"] = [
-        s for s in sources if s["name"] != "FLASH"
+        s for s in sources if s["name"] != "INSTR"
     ]
     return top_of(tmp_path, platform)[0]
 

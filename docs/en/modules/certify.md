@@ -42,7 +42,7 @@ The board must already be programmed with the SDRAM platform, with the core park
 | `act.board_timeout_s` | Board: seconds to wait per ELF (default `30`). |
 | `act.board_display` | Board: shows `AC` and the ELF number on the display and keeps the first red LED lit after a failure (default `false`). |
 | `act.flash_words` | Board: words of the instruction memory storage, required with `act.flash_base`; an ELF with larger code is reported as FAIL without running, and the suite goes on. |
-| `act.flash_bank`, `act.flash_entry` | Board: for a boot memory that only runs a valid bank (`flash.banks`), the bank name and the address the code is linked at. |
+| `act.flash_bank`, `act.flash_entry` | Board: for a boot memory that only runs a valid bank (`instr_banks.banks`), the bank name and the address the code is linked at. |
 | `act.data_tests` | ELFs that rewrite their own code and come from a variant of the target, with the body of the test in the data memory (empty by default). |
 | `act.data_target_config` | The `test_config.yaml` of the variant. Required with `act.data_tests`. |
 | `act.data_extensions` | Extensions of the variant; empty means `act.extensions`. |

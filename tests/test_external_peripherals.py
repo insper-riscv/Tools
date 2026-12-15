@@ -33,8 +33,8 @@ GENERATE = {
     "vhdl": {
         "path": "gen/ext_map_pkg.vhd",
         "package": "ext_map_pkg",
-        "rom": "FLASH",
-        "ram": "RAM",
+        "instr": "INSTR",
+        "data": "DATA",
     }
 }
 CLINT = {"name": "CLINT", "base": "0xE0000000", "size": "64K"}

@@ -116,7 +116,7 @@ def test_the_runtime_header_has_the_base_of_each_group(tmp_path: Path) -> None:
 def _write_runtime(root: Path, platform: Path) -> str:
     """Render the runtime header of a platform."""
     data = yaml.safe_load(platform.read_text())
-    data["generate"] = {"runtime": {"path": "out/m.h", "ram": "RAM"}}
+    data["generate"] = {"runtime": {"path": "out/m.h", "data": "DATA"}}
     data["reserved"] = {}
     platform.write_text(yaml.safe_dump(data, sort_keys=False))
     return render_all(platform, root)[root / "out/m.h"]
@@ -185,7 +185,7 @@ def test_a_bad_group_is_refused(
 def _with_generate(path: Path) -> Path:
     """Give the platform a `generate` entry so it is rendered."""
     data = yaml.safe_load(path.read_text())
-    data["generate"] = {"runtime": {"path": "out/m.h", "ram": "RAM"}}
+    data["generate"] = {"runtime": {"path": "out/m.h", "data": "DATA"}}
     data["reserved"] = {}
     path.write_text(yaml.safe_dump(data, sort_keys=False))
     return path
@@ -314,7 +314,7 @@ def test_the_platform_header_of_the_tests_is_generated(tmp_path: Path) -> None:
     path.write_text(yaml.safe_dump(data, sort_keys=False))
     text = render_all(path, tmp_path)[tmp_path / "out/rv32_platform.h"]
     for line in (
-        "#define RV32_RAM_BASE 0x40000000",
+        "#define RV_DATA_BASE 0x40000000",
         "#define RV32_TOHOST 0x4000FFE8",
         "#define RV32_LEDR_BASE 0x80002000",
         "#define RV32_LEDR_G4_BASE 0x80002100",

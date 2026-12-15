@@ -123,7 +123,7 @@ A program in `tests/c/<name>/src.c` runs with `compile --emit hex` followed by `
 | :--- | :--- |
 | Folder | `src/asic/<name>` |
 | Defaults | `targets/asic-generic.yaml` of the `Platform` |
-| Memories | In the core, without caches; the BOOT_MEMORY and the instruction memory in mask ROM, the data memory in SRAM |
+| Memories | In the core, without caches; the BOOT_MEMORY and the instruction memory in mask instruction memory, the data memory in SRAM |
 | Console | `pinos` |
 | Peripherals | Only the ones inside the SoC; the `asic` section of the platform holds the number of switch and key pins and of digits |
 | Clocks | `clocks.core` and `clocks.fetch`, of the same frequency and different phases, come in on pins |

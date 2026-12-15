@@ -53,8 +53,8 @@ def test_without_a_profile_the_package_does_not_change(
     ("core", "overrides", "message"),
     [
         ({"base": "E"}, None, "RVI20U32 needs base I"),
-        ({}, {"IS_E": True}, "RVI20U32 needs base I"),
-        ({}, {"IS_64": True}, "RVI20U32 needs XLEN 32"),
+        ({}, {"RVE": True}, "RVI20U32 needs base I"),
+        ({}, {"RV64": True}, "RVI20U32 needs XLEN 32"),
     ],
 )
 def test_a_missing_item_is_refused_by_name(
@@ -88,7 +88,7 @@ def test_a_required_extension_is_named(tmp_path: Path) -> None:
     check_equal(
         table.check_riscv_profile("test", 32, "I", {"Zicsr", "M"}), "TEST"
     )
-    text = profile_asserts(table, switch_of, "IS_64", "IS_E")
-    check_in('assert ISA_PROFILE /= "TEST" or HAS_M', text)
+    text = profile_asserts(table, switch_of, "RV64", "RVE")
+    check_in('assert ISA_PROFILE /= "TEST" or ISA_M', text)
     check_in('report "TEST exige M"', text)
     check_equal(TABLE.riscv_profile("RVI20U32").requires, ())
