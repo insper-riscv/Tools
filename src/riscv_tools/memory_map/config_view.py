@@ -49,6 +49,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_storage import flash_storage
+from riscv_tools.memory_map.irq_lines import listed_lines
 from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.profile import resolve
 from riscv_tools.memory_map.storage import LUT, RAM, lut_memories
@@ -136,8 +137,10 @@ def _parameters(
     -------
     dict of {str: str or bool}
         The address widths and the generics of the memories and caches
-        (see `memory.parameters`). The base and the extensions are not
-        generics of the top: they reach the core through the
+        (see `memory.parameters`), and the PLIC line of each source
+        the platform lists (see `irq_lines`), which the runner passes
+        only to a top that declares it. The base and the extensions
+        are not generics of the top: they reach the core through the
         `config_pkg`. Empty for an ASIC platform, whose top takes
         every size from the package of the map.
     """
@@ -153,6 +156,9 @@ def _parameters(
         for name in memory_choice.addr_width_names(platform)
     }
     parameters |= memory_choice.parameters(platform)
+    parameters |= {
+        name: str(line) for name, line in listed_lines(platform).items()
+    }
     if "rom_origin" in memory:
         kib = memory["rom_origin"] // 1024
         parameters["ROM_STORAGE_ORIGIN_KIB"] = str(kib)

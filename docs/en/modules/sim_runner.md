@@ -33,7 +33,7 @@ accidentally turn `--only` into a full-suite run.
 
 `sim.parameters`, `sim.run_files` and `sim.env` are templates: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` and `{boot_memory_mif_path}` are replaced per test (see [configuration.md](../configuration.md)).
 
-A switch the platform writes with one of its two names ([names](names.md)) reaches GHDL with the one the toplevel declares.
+A switch the platform writes with one of its two names ([names](names.md)) reaches GHDL with the one the toplevel declares. A PLIC line generic (`*_irq_id`) the toplevel does not declare is left out.
 
 ## 2. Simulating with the hardware memories
 
