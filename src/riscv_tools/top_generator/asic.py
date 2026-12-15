@@ -225,27 +225,27 @@ _SIGNALS = (
     ),
     ("if_rden", "std_logic", "Habilita a busca."),
     ("boot_data", "word_st", "Instrução da BOOT_MEMORY."),
-    ("instr_data", "word_st", "Instrução da memória de instruções."),
+    ("rom_data", "word_st", "Instrução da memória de instruções."),
     (
-        "instr_addr2",
+        "rom_addr2",
         "std_logic_vector(ADDR_BITS - 3 downto 0)",
         "Palavra da memória de instruções lida como dado.",
     ),
     (
-        "instr_rden2",
+        "rom_rden2",
         "std_logic",
         "Habilita a leitura de dado da memória de instruções.",
     ),
-    ("instr_data2", "word_st", "Dado lido da memória de instruções."),
-    ("data_en", "std_logic", "Habilitação geral da memória de dados."),
-    ("data_wren", "std_logic", "Escrita na memória de dados."),
-    ("data_rden", "std_logic", "Leitura da memória de dados."),
-    ("data_addr", "addr_st", "Endereço de byte do acesso à memória de dados."),
-    ("data_wdata", "word_st", "Dado a escrever na memória de dados."),
-    ("data_byteena", "std_logic_vector(3 downto 0)", "Bytes da escrita."),
-    ("data_rdata", "word_st", "Dado lido da memória de dados."),
-    ("data_we_gated", "std_logic", "Escrita efetiva na memória de dados."),
-    ("data_re_gated", "std_logic", "Leitura efetiva na memória de dados."),
+    ("rom_data2", "word_st", "Dado lido da memória de instruções."),
+    ("ram_en", "std_logic", "Habilitação geral da memória de dados."),
+    ("ram_wren", "std_logic", "Escrita na memória de dados."),
+    ("ram_rden", "std_logic", "Leitura da memória de dados."),
+    ("ram_addr", "addr_st", "Endereço de byte do acesso à memória de dados."),
+    ("ram_wdata", "word_st", "Dado a escrever na memória de dados."),
+    ("ram_byteena", "std_logic_vector(3 downto 0)", "Bytes da escrita."),
+    ("ram_rdata", "word_st", "Dado lido da memória de dados."),
+    ("ram_we_gated", "std_logic", "Escrita efetiva na memória de dados."),
+    ("ram_re_gated", "std_logic", "Leitura efetiva na memória de dados."),
 )
 
 
@@ -299,17 +299,17 @@ _MEMORIES = """\
 \t\t\ti_clk_a     => i_clk_fetch,
 \t\t\ti_address_a => if_addr(log2_exact(INSTR_STORAGE_BYTES) - 3 downto 0),
 \t\t\ti_rden_a    => if_rden,
-\t\t\to_q_a       => instr_data,
+\t\t\to_q_a       => rom_data,
 \t\t\ti_clk_b     => i_clk_core,
-\t\t\ti_address_b => instr_addr2(log2_exact(INSTR_STORAGE_BYTES) - 3 downto 0),
-\t\t\ti_rden_b    => instr_rden2,
+\t\t\ti_address_b => rom_addr2(log2_exact(INSTR_STORAGE_BYTES) - 3 downto 0),
+\t\t\ti_rden_b    => rom_rden2,
 \t\t\ti_wren_b    => '0',
 \t\t\ti_data_b    => (others => '0'),
-\t\t\to_q_b       => instr_data2
+\t\t\to_q_b       => rom_data2
 \t\t);
 
-\tram_we_gated <= data_wren and data_en;
-\tram_re_gated <= data_rden and data_en;
+\tram_we_gated <= ram_wren and ram_en;
+\tram_re_gated <= ram_rden and ram_en;
 
 \tinst_ram : entity work.ram
 \t\tgeneric map (
@@ -317,13 +317,13 @@ _MEMORIES = """\
 \t\t\tword_count => DATA_STORAGE_BYTES / 4
 \t\t)
 \t\tport map (
-\t\t\ti_address => data_addr(log2_exact(DATA_STORAGE_BYTES) - 1 downto 2),
-\t\t\ti_byteena => data_byteena,
+\t\t\ti_address => ram_addr(log2_exact(DATA_STORAGE_BYTES) - 1 downto 2),
+\t\t\ti_byteena => ram_byteena,
 \t\t\ti_clk     => i_clk_core,
-\t\t\ti_data    => data_wdata,
-\t\t\ti_rden    => data_re_gated,
-\t\t\ti_wren    => data_we_gated,
-\t\t\to_q       => data_rdata
+\t\t\ti_data    => ram_wdata,
+\t\t\ti_rden    => ram_re_gated,
+\t\t\ti_wren    => ram_we_gated,
+\t\t\to_q       => ram_rdata
 \t\t);
 """
 
@@ -363,7 +363,7 @@ def _memories(top: AsicTop) -> str:
     text = _MEMORIES
     if not shift:
         return text
-    for name in ("if_addr", "instr_addr2"):
+    for name in ("if_addr", "rom_addr2"):
         index = f"{name}(log2_exact(INSTR_STORAGE_BYTES) - 3 downto 0)"
         moved = (
             f"std_logic_vector(unsigned({name}(log2_exact("
