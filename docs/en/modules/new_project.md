@@ -23,7 +23,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `--board` | Board of the catalog; an unknown board is refused with the list of known ones |
 | `--target` | What the project is for, `fpga` (default), `simulation` (section 7) or `asic` (section 8) |
 | `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |
-| `--console` | Console of the programs, `jtag` or `pinos` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
+| `--console` | Console of the programs, `jtag` or `pins` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
 | `--profile` | Profile of the core; without it the core gets the `extensions` of the `core` of the target, today `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. Any profile gets `Zifencei`, since the instruction memory is on the bus, and the `hints` of the target, today `Zihintntl` and `Zihintpause` |
 | `--peripherals` | Peripherals, separated by commas, among the ones the board offers (section 5); the UART of the console is always listed |
 | `--instr`, `--data` | Size of the instruction region and of the data region, such as `64K` or `1M`; without it the default of the board applies (section 4) |
@@ -93,7 +93,7 @@ The fields that follow from the pins (the ADC chip, the three wires of the accel
 | `targets/fpga.yaml` | The shared defaults and the peripherals |
 | `paths.yaml` | `repository: Platform` and the `soc` component, with what it requires |
 | `config/sdram.yaml`, `config/internal.yaml` | Base of the `config.yaml` of a project with programs, by kind of data memory |
-| `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | The runtime, with one `stdio.c` per console |
+| `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pins/stdio.c` | The runtime, with one `stdio.c` per console |
 | `src/boot/boot_core.S` | The loader the `boot_memory.S` includes |
 | `.gitmodules` and submodules | The four modules, whose commits the project adopts, without their nested submodules |
 
@@ -124,7 +124,7 @@ A program in `tests/c/<name>/src.c` runs with `compile --emit hex` followed by `
 | Folder | `src/asic/<name>` |
 | Defaults | `targets/asic-generic.yaml` of the `Platform` |
 | Memories | In the core, without caches; the BOOT_MEMORY and the instruction memory in mask instruction memory, the data memory in SRAM |
-| Console | `pinos` |
+| Console | `pins` |
 | Peripherals | Only the ones inside the SoC; the `asic` section of the platform holds the number of switch and key pins and of digits |
 | Clocks | `clocks.core` and `clocks.fetch`, of the same frequency and different phases, come in on pins |
 | `paths.yaml` | The map component and `<name>_asic`, with the top |

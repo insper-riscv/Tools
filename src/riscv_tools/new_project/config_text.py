@@ -51,7 +51,7 @@ def runtime_sources(console: str) -> tuple[str, str]:
     Parameters
     ----------
     console : str
-        `jtag` or `pinos`.
+        `jtag` or `pins`.
 
     Returns
     -------
@@ -72,7 +72,7 @@ def simulation_config_text(
     layout : Layout
         Where the platform lives.
     console : str
-        `jtag` or `pinos`.
+        `jtag` or `pins`.
     parameters : tuple of str
         The generics of the simulation top that turn on the
         peripherals of the platform.
@@ -145,7 +145,7 @@ def asic_config_text(
     layout : Layout
         Where the platform lives.
     console : str
-        `pinos`.
+        `pins`.
     clocks : dict of {str: tuple of (float, int)}
         Frequency and phase of `core` and `fetch`.
 
@@ -236,7 +236,7 @@ def config_text(
     layout : Layout
         Where the platform lives.
     console : str
-        `jtag` or `pinos`, which picks the `stdio` of the runtime.
+        `jtag` or `pins`, which picks the `stdio` of the runtime.
     chips_dir : str, optional
         The `chips` folder from the workspace root.
 

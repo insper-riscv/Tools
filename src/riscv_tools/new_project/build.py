@@ -133,7 +133,7 @@ def _checked(
         memories or load_board_defaults(workspace, spec.board),
         offers,
     )
-    if board and choices.console == "pinos" and not board.console.uart:
+    if board and choices.console == "pins" and not board.console.uart:
         raise ChoiceError(
             "invalid_spec",
             f"board {spec.board} has no UART on pins (console.uart); use "

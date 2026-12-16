@@ -37,7 +37,7 @@ SDRAM = "sdram"
 _ZICSR_TOKENS = ("zicsr", "zicntr", "zihpm")
 # A fonte do PLIC de cada console, fixa no SoC (`LINE_UART` e
 # `LINE_UART_JTAG`).
-UART_SOURCES = {"jtag": ("UART_JTAG", 2), "pinos": ("UART", 1)}
+UART_SOURCES = {"jtag": ("UART_JTAG", 2), "pins": ("UART", 1)}
 
 
 @dataclass(frozen=True)

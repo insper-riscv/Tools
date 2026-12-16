@@ -852,7 +852,7 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
     Returns
     -------
     dict of {str: str or bool}
-        `INSTR_EXTERNAL`, `DATA_EXTERNAL`, `MEM_L1I`, `MEM_L1D`,
+        `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`,
         `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and
         `CACHE_WINDOW_BITS` when the map needs a window wider than the
         default of the caches (64 MiB); empty without a `memory`.
@@ -865,8 +865,8 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
         {"CACHE_WINDOW_BITS": str(window)} if window > MIN_WINDOW_BITS else {}
     )
     return wide | {
-        "INSTR_EXTERNAL": memory.instr_external,
-        "DATA_EXTERNAL": memory.data_external,
+        "INSTR_ON_BUS": memory.instr_external,
+        "DATA_ON_BUS": memory.data_external,
         "MEM_L1I": memory.mem_l1i,
         "MEM_L1D": memory.mem_l1d,
         "ICACHE_SIZE_BITS": str(memory.icache_size_bits),

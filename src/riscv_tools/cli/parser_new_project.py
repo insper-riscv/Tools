@@ -96,7 +96,7 @@ def add_new_project_command(sub: Any) -> None:
     p.add_argument(
         "--console",
         choices=CONSOLES,
-        help="Console of the programs: jtag or pinos (the UART on two pins "
+        help="Console of the programs: jtag or pins (the UART on two pins "
         "of the board); default: the one of the target",
     )
     p.add_argument(

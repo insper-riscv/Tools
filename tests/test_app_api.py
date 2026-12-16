@@ -226,7 +226,7 @@ def test_apply_updates_what_follows(tmp_path: Path) -> None:
         _set("memory.data.0.size", "32K"),
         _set("memory.data.0.type", "emulated"),
         _set("memory.instructions.0.size", "32K"),
-        _set("console", "pinos"),
+        _set("console", "pins"),
     )
     data = yaml.safe_load((root / FILE).read_text())
     check_equal(data["reserved"]["tohost"]["base"], 0x40007FE8)
@@ -234,7 +234,7 @@ def test_apply_updates_what_follows(tmp_path: Path) -> None:
     check_not_in("mem", data["clocks"])
     config = yaml.safe_load((root / FOLDER / "config.yaml").read_text())
     check_equal(config["extends"], "../../../Platform/config/internal.yaml")
-    check_in("Platform/runtime/pinos/stdio.c", config["paths"]["sources"])
+    check_in("Platform/runtime/pins/stdio.c", config["paths"]["sources"])
     paths = yaml.safe_load((root / "paths.yaml").read_text())
     check_equal(
         paths["provides"]["x_board"]["requires"],
@@ -346,7 +346,7 @@ def test_a_result_with_errors_is_not_written(
 
     monkeypatch.setattr(edit, "check_platform", fail)
     with pytest.raises(ApiError) as failure:
-        _apply(root, _set("console", "pinos"))
+        _apply(root, _set("console", "pins"))
     check_equal(failure.value.code, "check_failed")
     check_equal(failure.value.problems, found.problems)
     check_equal((root / FILE).read_text(), PLATFORM)

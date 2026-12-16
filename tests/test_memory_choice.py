@@ -467,7 +467,7 @@ def test_the_config_carries_the_choice_and_the_widths(
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_platform()))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_is(parameters["INSTR_EXTERNAL"], True)
+    check_is(parameters["INSTR_ON_BUS"], True)
     check_is(parameters["MEM_L1I"], True)
     check_equal(parameters["DCACHE_SIZE_BITS"], "1024")
     check_in("boot_memory_addr_width", parameters)
@@ -476,7 +476,7 @@ def test_the_config_carries_the_choice_and_the_widths(
     parameters = config_from_platform(path)["sim"]["parameters"]
     check_in("instr_addr_width", parameters)
     check_in("data_addr_width", parameters)
-    check_is(parameters["INSTR_EXTERNAL"], False)
+    check_is(parameters["INSTR_ON_BUS"], False)
 
 
 def test_listed_widths_win_and_no_memory_adds_nothing(
@@ -492,7 +492,7 @@ def test_listed_widths_win_and_no_memory_adds_nothing(
     check_not_in("boot_memory_addr_width", parameters)
     path.write_text(dump_platform(_platform(memory=None)))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_not_in("INSTR_EXTERNAL", parameters)
+    check_not_in("INSTR_ON_BUS", parameters)
     check_equal(
         render_all(path, tmp_path)[tmp_path / PACKAGE].count("VIA_PORT"), 0
     )

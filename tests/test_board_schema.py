@@ -287,7 +287,7 @@ PLATFORM_CASES: list[tuple[tuple[str, ...], str, object, str]] = [
         (),
         "console",
         "uart",
-        "platform.console must be one of jtag, pinos",
+        "platform.console must be one of jtag, pins",
     ),
     (
         ("io",),

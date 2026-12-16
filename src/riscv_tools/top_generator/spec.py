@@ -172,6 +172,6 @@ def console(spec: TopSpec) -> str:
     Returns
     -------
     str
-        `jtag` ou `pinos`.
+        `jtag` ou `pins`.
     """
     return str(spec.platform.get("console", "jtag"))

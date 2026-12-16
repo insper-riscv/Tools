@@ -50,7 +50,7 @@ Um campo desconhecido é recusado, e `null` vale como ausente.
 | `schema_version`, `name`, `target` | Obrigatórios; `target` é `fpga`, `simulation` ou `asic` |
 | `board` | Placa do catálogo |
 | `software`, `generate` | Booleanos, padrão `true` |
-| `console` | `jtag` ou `pinos` |
+| `console` | `jtag` ou `pins` |
 | `profile` | Perfil do núcleo |
 | `instr`, `data` | Número de bytes ou texto como `"64K"` |
 | `icache_bits`, `dcache_bits` | Inteiros; `0` desliga a cache |

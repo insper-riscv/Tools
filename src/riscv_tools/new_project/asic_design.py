@@ -79,8 +79,8 @@ def _unsupported(platform: dict[str, Any]) -> list[str]:
         for cache in ("icache", "dcache")
         if section(memory, cache).get("enabled")
     ]
-    if platform.get("console", "jtag") != "pinos":
-        found.append("a console other than pinos (no Virtual JTAG)")
+    if platform.get("console", "jtag") != "pins":
+        found.append("a console other than pins (no Virtual JTAG)")
     if section(platform, "io").get("video"):
         found.append("video")
     for entry in peripheral_list(platform):

@@ -68,7 +68,7 @@ clocks:
   core: {mhz: 50, phase_ps: 8250}
   fetch: {mhz: 50, phase_ps: 0}
   mem: {mhz: 100}
-console: pinos
+console: pins
 io:
   video: {width: 800, height: 600}
 peripherals:
@@ -91,7 +91,7 @@ memory_map: platform.yaml
 paths:
   sources:
     - Platform/runtime/_exit.c
-    - Platform/runtime/pinos/stdio.c
+    - Platform/runtime/pins/stdio.c
     - src/cyclone-iv-e/x/extra.c
   include_dir: src/cyclone-iv-e/x/runtime
 """

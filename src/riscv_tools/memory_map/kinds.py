@@ -267,21 +267,21 @@ EXTERNAL: dict[str, ExternalKind] = {
             "ir",
             "ir",
             True,
-            _one("ir_receiver", 3, "<rxd", "clk_freq_hz"),
+            _one("ir_receiver", 3, "<rxd", "clock_hz"),
             fields=(
                 *ints("tolerance_percent"),
                 *ints("glitch_us timeout_us fifo_depth", 1),
-                *bools("raw_enable active_low"),
+                *bools("opt_raw active_low"),
             ),
         ),
         ExternalKind(
             "lcd",
             "lcd",
             True,
-            _one("lcd", 3, "=data:8 >rs >rw >en >power >blon?", "clk_freq_hz"),
+            _one("lcd", 3, "=data:8 >rs >rw >en >power >blon?", "clock_hz"),
             fields=(
                 *ints("fifo_depth", 1),
-                *bools("opt_rw auto_init"),
+                *bools("opt_rw auto_start"),
                 *ints(
                     "setup_ns pulse_ns hold_ns power_up_us exec_us "
                     "exec_long_us busy_timeout_us"
@@ -306,15 +306,15 @@ EXTERNAL: dict[str, ExternalKind] = {
                         "recovery_cycles",
                     )
                 ),
-                *bools("int_active_high"),
+                *bools("int_active_low"),
             ),
         ),
         ExternalKind(
             "i2c",
             "i2c",
             True,
-            _one("i2c_master", 3, "=scl =sda", "clk_freq"),
-            fields=ints("scl_freq", 1),
+            _one("i2c_master", 3, "=scl =sda", "clock_hz"),
+            fields=ints("scl_hz", 1),
         ),
         ExternalKind(
             "audio",
@@ -324,18 +324,18 @@ EXTERNAL: dict[str, ExternalKind] = {
                 "audio",
                 4,
                 ">xck >bclk >adclrck <adcdat >daclrck >dacdat",
-                "clk_freq",
+                "clock_hz",
             ),
             # O generic `master` fica fora: a ligação do topo é a do
             # mestre, que dirige os três relógios do codec.
             fields=(
                 *ints(
-                    "xck_freq sample_rate slot_bits word_bits "
-                    "tx_fifo_depth rx_fifo_depth tone_freq",
+                    "xck_hz sample_rate slot_bits word_bits "
+                    "tx_fifo_depth rx_fifo_depth tone_hz",
                     1,
                 ),
                 *ints("tone_amp"),
-                *bools("opt_tone autostart"),
+                *bools("opt_tone auto_start"),
             ),
         ),
         ExternalKind(
@@ -350,7 +350,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                         "<rx_clk <rxd:4 <rx_dv <rx_er <tx_clk >txd:4 >tx_en "
                         ">tx_er >mdc =mdio <int_n? >rst_n"
                     ),
-                    "clk_freq_hz",
+                    "clock_hz",
                 ),
                 # RGMII: TX_EN e RX_DV levam TX_CTL e RX_CTL (duas
                 # bordas), e o relógio de envio sai por GTX_CLK.
@@ -361,7 +361,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                         ">gtx_clk <rx_clk <rxd:4 <rx_dv >txd:4 >tx_en >mdc "
                         "=mdio <int_n? >rst_n"
                     ),
-                    "clk_freq_hz",
+                    "clock_hz",
                 ),
             },
             "mode",
@@ -375,7 +375,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                     only=("rgmii",),
                 ),
                 FieldSpec("phy_addr", "int", "phy_addr", "mdio"),
-                FieldSpec("mdc_freq_hz", "int", "mdc_freq_hz", "mdio"),
+                FieldSpec("mdc_hz", "int", "mdc_hz", "mdio"),
                 FieldSpec("poll_cycles", "int", "poll_cycles", "mdio"),
                 FieldSpec(
                     "tx_buffer_addr_bits",
@@ -404,15 +404,15 @@ EXTERNAL: dict[str, ExternalKind] = {
                 "hdmi_tx",
                 16,
                 ">d:24 >clk >de >hs >vs <int =scl =sda",
-                "clk_freq",
+                "clock_hz",
             ),
             fields=(
                 *_VIDEO_FIELDS,
-                *bools("init_enable init_auto_start"),
+                *bools("opt_init init_auto_start"),
                 FieldSpec("init_table", "hex", "init_table"),
                 FieldSpec("audio_init_table", "hex", "audio_init_table"),
                 FieldSpec("i2c_dev_addr", "addr7", "i2c_dev_addr"),
-                *ints("i2c_freq", 1),
+                *ints("scl_hz", 1),
                 *bools("int_active_low"),
             ),
         ),
@@ -420,16 +420,16 @@ EXTERNAL: dict[str, ExternalKind] = {
             "hdmi_audio",
             "hdmi_audio",
             True,
-            _one("hdmi_audio", 4, ">mclk >sclk >lrclk >i2s0", "clk_freq"),
+            _one("hdmi_audio", 4, ">mclk >sclk >lrclk >i2s0", "clock_hz"),
             fields=(
                 FieldSpec("sample_rate", "int", "sample_rate"),
                 FieldSpec("mclk_ratio", "int", "mclk_ratio"),
                 FieldSpec("word_bits", "int", "word_bits"),
                 FieldSpec("tx_fifo_depth", "int", "tx_fifo_depth"),
                 FieldSpec("opt_tone", "bool", "opt_tone"),
-                FieldSpec("tone_freq", "int", "tone_freq"),
+                FieldSpec("tone_hz", "int", "tone_hz"),
                 FieldSpec("tone_amp", "int", "tone_amp"),
-                FieldSpec("autostart", "bool", "autostart"),
+                FieldSpec("auto_start", "bool", "auto_start"),
             ),
         ),
         ExternalKind(
@@ -474,7 +474,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                     "clock_hz",
                 ),
                 "max10": Variant(
-                    "max10_adc_shell", 5, _pins("<clk10"), "clk_freq"
+                    "max10_adc_shell", 5, _pins("<clk10"), "clock_hz"
                 ),
             },
             "chip",
@@ -490,7 +490,7 @@ EXTERNAL: dict[str, ExternalKind] = {
                 *ints(
                     "convst_ns conversion_ns acquisition_ns", 1, ("ltc2308",)
                 ),
-                *ints("scan_freq", 1, ("max10",)),
+                *ints("scan_hz", 1, ("max10",)),
             ),
         ),
         ExternalKind(

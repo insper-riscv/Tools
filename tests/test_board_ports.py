@@ -122,11 +122,11 @@ def test_a_missing_optional_role_is_a_warning() -> None:
 
 
 def test_the_pins_console_needs_a_uart() -> None:
-    """V4: console pinos on a board without a UART is refused."""
-    broken = with_platform(inputs_of("de10-lite"), console="pinos")
+    """V4: console pins on a board without a UART is refused."""
+    broken = with_platform(inputs_of("de10-lite"), console="pins")
     with pytest.raises(InputError, match=r"console\.uart"):
         build_ports(broken)
-    ok = with_platform(inputs_of("de2-115"), console="pinos")
+    ok = with_platform(inputs_of("de2-115"), console="pins")
     names = [p.name for p in build_ports(ok).ports]
     check(("UART_RXD" in names) and ("UART_TXD" in names))
 

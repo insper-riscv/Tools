@@ -21,7 +21,7 @@ A chave `needs` mora ao lado de `sources` e `requires` no `paths.yaml` do reposi
 | V1 | E | A placa, a família e os chips existem e os arquivos seguem o esquema |
 | V2 | E | Todo tipo de `needs` está na placa, e a soma das regiões de um dispositivo cabe nele |
 | V3 | E | O dispositivo de um backend `dispositivo` existe na placa |
-| V4 | E | O console `pinos` exige `console.uart` |
+| V4 | E | O console `pins` exige `console.uart` |
 | V5 | E | Papel `required` ausente ou com menos unidades |
 | V6 | W | Papel `optional` ausente ou com menos unidades; o periférico é omitido |
 | V7 | E | Relógio acima da faixa do PLL da família ou do teto do chip |
@@ -55,7 +55,7 @@ Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 1
 
 - Na V9 o setor vem do chip de uma FLASH NOR `dispositivo`, ou do `sector_bytes` de uma memória de instruções `emulado`.
 - Na V15 uma saída de PLL é um par de frequência e fase, e o número de PLLs necessário é o teto da divisão pelas saídas de um PLL da família.
-- Na V16 os pinos em uso são o do relógio de referência, o do reset, os dos papéis pedidos, os da UART quando o console é `pinos`, os dos papéis `buses` que os periféricos externos usam e os que começam pelos prefixos das memórias e do vídeo em uso.
+- Na V16 os pinos em uso são o do relógio de referência, o do reset, os dos papéis pedidos, os da UART quando o console é `pins`, os dos papéis `buses` que os periféricos externos usam e os que começam pelos prefixos das memórias e do vídeo em uso.
 - Na V17 a verificação é a função `check_chain`, que recebe os IDCODEs lidos do cabo; quem os lê é o comando de identificação pela JTAG.
 - Na V19 as larguras aceitas são 8 e 16 para a NOR, 16 e 32 para a SRAM e 16 e 32 para a SDRAM (a largura do chip vezes o número de chips).
 

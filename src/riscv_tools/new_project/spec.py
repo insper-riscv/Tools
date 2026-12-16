@@ -9,7 +9,7 @@ from riscv_tools.new_project.naming import check_slug, check_title
 SECTOR_BYTES = 4096
 BANK_COUNT = 2
 TARGETS = ("fpga", "simulation", "asic")
-CONSOLES = ("jtag", "pinos")
+CONSOLES = ("jtag", "pins")
 AVAILABLE_TARGETS = TARGETS
 FPGA = "fpga"
 SIMULATION = "simulation"
@@ -102,7 +102,7 @@ class ProjectSpec(_Sizes):
     software : bool
         Whether the project compiles C programs.
     console : str or None
-        `jtag` or `pinos` (the UART on two pins of the board); None
+        `jtag` or `pins` (the UART on two pins of the board); None
         takes the one of the target.
     """
 
@@ -180,7 +180,7 @@ def _check_simulation(spec: ProjectSpec) -> None:
     """Refuse what a simulated project does not have."""
     if spec.board:
         raise ValueError("a simulation project has no board")
-    if spec.console == "pinos":
+    if spec.console == "pins":
         raise ValueError("a simulation project has the console jtag")
     if spec.icache_bits or spec.dcache_bits:
         raise ValueError(
@@ -194,7 +194,7 @@ def _check_asic(spec: ProjectSpec) -> None:
         raise ValueError("an asic project has no board")
     if spec.console == "jtag":
         raise ValueError(
-            "an asic project has the console pinos; there is no Virtual JTAG"
+            "an asic project has the console pins; there is no Virtual JTAG"
         )
     if spec.icache_bits or spec.dcache_bits:
         raise ValueError("an asic project has no caches")

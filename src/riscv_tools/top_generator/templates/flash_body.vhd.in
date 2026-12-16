@@ -19,7 +19,7 @@
 		);
 
 	flash_loader_inst : entity work.flash_loader
-		generic map (addr_width => log2_exact(INSTR_STORAGE_BYTES) - 2)
+		generic map (addr_bits => log2_exact(INSTR_STORAGE_BYTES) - 2)
 		port map (
 			i_clk => clk_core, i_rst => not pll_locked,
 			i_cmd_tog => flash_cmd_tog, o_done_tog => flash_done_tog,

@@ -110,9 +110,9 @@ def black_boxes(netlist: dict[str, Any], top: str) -> list[Key]:
 
 # As portas de cada macro cuja largura vem de um generic.
 _PORT_WIDTHS = {
-    "i_address": "address_width",
-    "i_address_a": "address_width",
-    "i_address_b": "address_width",
+    "i_address": "addr_bits",
+    "i_address_a": "addr_bits",
+    "i_address_b": "addr_bits",
     "i_data": "data_width",
     "i_data_a": "data_width",
     "i_data_b": "data_width",

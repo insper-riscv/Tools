@@ -476,7 +476,7 @@ The VHDL package gains the constants below. `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_
 | `DCACHE_SIZE_BITS` | positive | `cache.size_bits` of `data`, or 256 without the cache |
 | `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | natural | Smallest width from 26 to 29 such that the instruction and data regions each fit one aligned window of $2^{\text{width}}$ bytes (26 is 64 MiB, 27 is 128 MiB), derived from the regions; both have the same value |
 
-In the `config.yaml` the values arrive as `sim.parameters` named `INSTR_EXTERNAL`, `DATA_EXTERNAL`, `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
+In the `config.yaml` the values arrive as `sim.parameters` named `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
 
 ### 7.2. Validation
 
@@ -961,7 +961,7 @@ peripherals:
 | Several boards | The signals must exist on every board of `boards` |
 | `video` | Does not accept `pins`, since its pins come from `io.video` |
 
-The console UART with `console: pinos` stays on the pins of `console.uart`. The checks are the rules V26 to V28 of [board_check](board_check.md).
+The console UART with `console: pins` stays on the pins of `console.uart`. The checks are the rules V26 to V28 of [board_check](board_check.md).
 
 ### 9.7. Fields of the kinds
 
@@ -975,25 +975,25 @@ Each field of a kind is the generic of the entity with the same name, and only t
 | `hex` | Hexadecimal digits, in a multiple of four | The quoted string |
 | `addr7` | An integer from 0 to 127 | The 7-bit string |
 
-A field that exists in only one entity of a kind (`rx_fifo_depth` of the PS/2 keyboard, `scan_freq` of `max10_adc_shell`) is refused when the `device`, the `chip` or the `mode` written is another one.
+A field that exists in only one entity of a kind (`rx_fifo_depth` of the PS/2 keyboard, `scan_hz` of `max10_adc_shell`) is refused when the `device`, the `chip` or the `mode` written is another one.
 
 | Kind | Integer fields | Fields of another type |
 | :--- | :--- | :--- |
 | `ps2` | `filter_cycles`, `inhibit_cycles` and `timeout_cycles`; `rx_fifo_depth` (`keyboard` only); `init_timeout_cycles` and `packet_timeout_cycles` (`mouse` only) | none |
 | `sd_spi` | `init_sclk_hz`, `rx_fifo_depth` and `tx_fifo_depth` | none |
 | `sd_native` | `init_clk_hz`, `default_timeout` and `input_sync_stages` | none |
-| `ir` | `tolerance_percent`, `glitch_us`, `timeout_us` and `fifo_depth` | `raw_enable` and `active_low` (`bool`) |
-| `lcd` | `fifo_depth`, `setup_ns`, `pulse_ns`, `hold_ns`, `power_up_us`, `exec_us`, `exec_long_us` and `busy_timeout_us` | `opt_rw` and `auto_init` (`bool`) |
-| `usb` | `setup_cycles`, `pulse_cycles` and `recovery_cycles`, from 0 to 255 | `int_active_high` (`bool`) |
-| `i2c` | `scl_freq` | none |
-| `audio` | `xck_freq`, `sample_rate`, `slot_bits`, `word_bits`, `tx_fifo_depth`, `rx_fifo_depth`, `tone_freq` and `tone_amp` | `opt_tone` and `autostart` (`bool`) |
-| `eth` | `phy_addr`, `mdc_freq_hz`, `poll_cycles`, `tx_buffer_addr_bits`, `rx_buffer_addr_bits`, `rx_fifo_addr_bits`, `sync_stages` and `reset_cycles` | `shifted_txc` (`bool`, only `rgmii`) |
-| `hdmi` | `fb_width`, `fb_height`, `scale`, `h_visible`, `h_front_porch`, `h_sync`, `h_back_porch`, `v_visible`, `v_front_porch`, `v_sync`, `v_back_porch`, `mode_id`, `pixel_clock_khz` and `i2c_freq` | `pixel_format` (`choice`, `indexed` or `direct`); `h_sync_positive`, `v_sync_positive`, `init_enable`, `init_auto_start` and `int_active_low` (`bool`); `init_table` and `audio_init_table` (`hex`); `i2c_dev_addr` (`addr7`) |
+| `ir` | `tolerance_percent`, `glitch_us`, `timeout_us` and `fifo_depth` | `opt_raw` and `active_low` (`bool`) |
+| `lcd` | `fifo_depth`, `setup_ns`, `pulse_ns`, `hold_ns`, `power_up_us`, `exec_us`, `exec_long_us` and `busy_timeout_us` | `opt_rw` and `auto_start` (`bool`) |
+| `usb` | `setup_cycles`, `pulse_cycles` and `recovery_cycles`, from 0 to 255 | `int_active_low` (`bool`) |
+| `i2c` | `scl_hz` | none |
+| `audio` | `xck_hz`, `sample_rate`, `slot_bits`, `word_bits`, `tx_fifo_depth`, `rx_fifo_depth`, `tone_hz` and `tone_amp` | `opt_tone` and `auto_start` (`bool`) |
+| `eth` | `phy_addr`, `mdc_hz`, `poll_cycles`, `tx_buffer_addr_bits`, `rx_buffer_addr_bits`, `rx_fifo_addr_bits`, `sync_stages` and `reset_cycles` | `shifted_txc` (`bool`, only `rgmii`) |
+| `hdmi` | `fb_width`, `fb_height`, `scale`, `h_visible`, `h_front_porch`, `h_sync`, `h_back_porch`, `v_visible`, `v_front_porch`, `v_sync`, `v_back_porch`, `mode_id`, `pixel_clock_khz` and `scl_hz` | `pixel_format` (`choice`, `indexed` or `direct`); `h_sync_positive`, `v_sync_positive`, `opt_init`, `init_auto_start` and `int_active_low` (`bool`); `init_table` and `audio_init_table` (`hex`); `i2c_dev_addr` (`addr7`) |
 | `hdmi_tmds` | `fb_width`, `fb_height`, `scale`, `h_visible`, `h_front_porch`, `h_sync`, `h_back_porch`, `v_visible`, `v_front_porch`, `v_sync`, `v_back_porch`, `mode_id` and `pixel_clock_khz` | `pixel_format` (`choice`, `indexed` or `direct`); `h_sync_positive` and `v_sync_positive` (`bool`) |
-| `hdmi_audio` | `sample_rate`, `mclk_ratio`, `word_bits`, `tx_fifo_depth`, `tone_freq` and `tone_amp` | `opt_tone` and `autostart` (`bool`) |
+| `hdmi_audio` | `sample_rate`, `mclk_ratio`, `word_bits`, `tx_fifo_depth`, `tone_hz` and `tone_amp` | `opt_tone` and `auto_start` (`bool`) |
 | `uart` | `baud_freq`, `baud_limit`, `rx_fifo_depth` and `tx_fifo_depth` | `opt_flow_control` (`bool`) |
 | `tv` | `fb_width`, `fb_height`, `src_width`, `src_height` and `present_cycles` | `check_protection` (`bool`) |
-| `adc` | `sclk_hz` (`adc128s022` and `ltc2308`); `channel_latency`, from 0 to 1 (`adc128s022` and `ltc2308`); `convst_ns`, `conversion_ns` and `acquisition_ns` (`ltc2308` only); `scan_freq` (`max10` only) | none |
+| `adc` | `sclk_hz` (`adc128s022` and `ltc2308`); `channel_latency`, from 0 to 1 (`adc128s022` and `ltc2308`); `convst_ns`, `conversion_ns` and `acquisition_ns` (`ltc2308` only); `scan_hz` (`max10` only) | none |
 | `spi` | `cs_count`, from 1 to 64; `word_width`, from 1 to 32; `reset_sclk_hz`, `rx_fifo_depth` and `tx_fifo_depth` | none |
 | `adxl345` | `sclk_hz`, `sample_hz` and `cs_high_ns` | `three_wire` (`bool`) |
 | `wifi` | `reset_pulse_ms`, `spi_reset_sclk_hz`, `spi_rx_fifo_depth`, `spi_tx_fifo_depth`, `uart_baud_freq`, `uart_baud_limit`, `uart_rx_fifo_depth` and `uart_tx_fifo_depth` | `run_at_reset` and `opt_flow_control` (`bool`) |

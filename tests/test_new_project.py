@@ -211,20 +211,20 @@ def test_the_console_on_pins_takes_its_stdio(tmp_path: Path) -> None:
     spec = ProjectSpec(
         name="pins",
         board="de0-cv",
-        console="pinos",
+        console="pins",
         peripherals=("clint", "plic"),
     )
     folder = create_platform(root, spec).folder
     data = _platform(root, folder)
-    check_equal(data["console"], "pinos")
+    check_equal(data["console"], "pins")
     check_equal(data["interrupts"]["sources"][0], {"name": "UART", "id": 1})
     config = yaml.safe_load((root / folder / "config.yaml").read_text())
-    check_in("Platform/runtime/pinos/stdio.c", config["paths"]["sources"])
+    check_in("Platform/runtime/pins/stdio.c", config["paths"]["sources"])
 
 
 @pytest.mark.parametrize(
     ("console", "message"),
-    [("pinos", "no UART on pins"), ("serial", "unknown console")],
+    [("pins", "no UART on pins"), ("serial", "unknown console")],
 )
 def test_a_console_the_board_cannot_have_is_refused(
     tmp_path: Path, console: str, message: str
@@ -600,7 +600,7 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"console": "pinos"}, "console jtag"),
+        ({"console": "pins"}, "console jtag"),
         ({"icache_bits": 4096}, "without caches"),
         ({"peripherals": ("ledr",)}, "the simulation"),
     ],

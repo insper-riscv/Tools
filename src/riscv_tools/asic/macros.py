@@ -82,7 +82,7 @@ def _rom(size_bytes: int, content: str) -> Key:
     return key(
         "rom_1r",
         word_count=words,
-        address_width=(words - 1).bit_length(),
+        addr_bits=(words - 1).bit_length(),
         data_width=32,
         init_file=content,
     )
@@ -115,7 +115,7 @@ def declared_macros(design: AsicDesign, package: str) -> tuple[Macro, ...]:
         key(
             "sram_1rw",
             word_count=words,
-            address_width=(words - 1).bit_length(),
+            addr_bits=(words - 1).bit_length(),
             data_width=32,
             byte_lanes=4,
         ),

@@ -13,6 +13,20 @@ from riscv_tools.memory_map.kind_fields import ADDR7_MAX, HEX_GROUP, FieldSpec
 NEEDS = ("required", "optional")
 _COMMON = {"kind", "base", "size", "instance", "need", "pins"}
 _HEX = re.compile(r"[0-9A-Fa-f]*")
+# Keys no longer read, and the key that takes the place of each one.
+_RENAMED = {
+    "auto_init": "auto_start",
+    "autostart": "auto_start",
+    "i2c_freq": "scl_hz",
+    "init_enable": "opt_init",
+    "int_active_high": "int_active_low",
+    "mdc_freq_hz": "mdc_hz",
+    "raw_enable": "opt_raw",
+    "scan_freq": "scan_hz",
+    "scl_freq": "scl_hz",
+    "tone_freq": "tone_hz",
+    "xck_freq": "xck_hz",
+}
 
 
 def _is_int(value: Any) -> bool:
@@ -88,6 +102,20 @@ def _value_error(where: str, spec: FieldSpec, value: Any) -> str:
     return f"{where}.{spec.name} {text}" if text else ""
 
 
+def _renamed_message(where: str, key: str, value: Any) -> str:
+    """Say which key takes the place of a renamed one.
+
+    `int_active_low` has the polarity of `int_active_high` inverted, so
+    the message also gives the value to write.
+    """
+    new = _RENAMED[key]
+    text = f"{where}.{key} was renamed {new}"
+    if key == "int_active_high" and isinstance(value, bool):
+        written = str(not value).lower()
+        return f"{text}, with the opposite meaning; write {new}: {written}"
+    return text
+
+
 def _check_keys(
     where: str, kind: kinds.ExternalKind, value: dict[str, Any]
 ) -> None:
@@ -96,6 +124,9 @@ def _check_keys(
     if kind.variant_field:
         allowed.add(kind.variant_field)
     extra = sorted(set(value) - allowed)
+    for key in extra:
+        if _RENAMED.get(key) in allowed:
+            raise ValueError(_renamed_message(where, key, value[key]))
     if extra:
         raise ValueError(f"{where} has unknown keys {extra}")
     if "base" not in value:
