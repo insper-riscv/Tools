@@ -239,7 +239,7 @@ def resolve(
     if name not in found:
         raise ValueError(f"{name!r} is not a profile of {spec_ref}")
     generics: dict[str, bool | int] = dict.fromkeys(SWITCHES, False)
-    generics.update(found[name].generics)
+    generics.update({k.lower(): v for k, v in found[name].generics.items()})
     _apply_extras(generics, platform)
     base, xlen = _base_of(name)
     return base, generics, xlen

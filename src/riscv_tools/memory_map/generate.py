@@ -688,7 +688,7 @@ def _external_line(kind: str, value: bool | None) -> str:
         f"\t-- A {_MEMORY_WORDS[kind]} é alcançada pelo barramento "
         f"(verdadeiro) ou pela"
         " porta direta (falso).\n"
-        f"\tconstant {kind + '_ON_BUS':<19} : boolean  := "
+        f"\tconstant {'MEM_' + kind + '_ON_BUS':<19} : boolean  := "
         f"{str(value).lower()};\n"
     )
 
@@ -710,7 +710,7 @@ def render_vhdl(
         The `generate.vhdl` section: `package`, the `rom` and `ram`
         regions and, when the platform fixes them and has no `memory`,
         `instr_external` and `data_external`, which become
-        `INSTR_ON_BUS` and `DATA_ON_BUS`.
+        `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_BUS`.
     table : dict of {str: int}
         The symbols of the map.
     source : str

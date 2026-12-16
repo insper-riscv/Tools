@@ -196,8 +196,8 @@ def test_the_external_flags_appear_when_the_platform_fixes_them(
     text = _map_package(tmp_path, fixed)
     _has(
         text,
-        "constant INSTR_ON_BUS        : boolean  := true;",
-        "constant DATA_ON_BUS         : boolean  := false;",
+        "constant MEM_INSTR_ON_BUS        : boolean  := true;",
+        "constant MEM_DATA_ON_BUS         : boolean  := false;",
     )
 
 
@@ -237,10 +237,12 @@ def _matrix(root: Path) -> None:
     """Write a profile spec with both bases and the M extension."""
     spec = {
         "bases": [
-            {"name": "rv32i", "generics": {"num_regs": 32}},
-            {"name": "rv32e", "generics": {"num_regs": 16}},
+            {"name": "rv32i", "config": {"num_regs": 32}},
+            {"name": "rv32e", "config": {"num_regs": 16}},
         ],
-        "extensions": [{"name": "M", "generic": "isa_m", "base_letter": "m"}],
+        "extensions": [
+            {"name": "M", "config_key": "ISA_M", "base_letter": "m"}
+        ],
     }
     (root / "matrix.yaml").write_text(yaml.safe_dump(spec))
 
@@ -314,7 +316,7 @@ def test_extras_turn_on_what_the_matrix_omits(
         "constant ISA_ZIHINTNTL       : boolean  := false;",
     )
     spec = yaml.safe_load((tmp_path / "matrix.yaml").read_text())
-    spec["extensions"].append({"name": "Zicsr", "generic": "isa_zicsr"})
+    spec["extensions"].append({"name": "Zicsr", "config_key": "ISA_ZICSR"})
     (tmp_path / "matrix.yaml").write_text(yaml.safe_dump(spec))
     small = _profiled("rv32im_zicsr", extras=["AccessFaults"])
     text = _map_package(tmp_path, small)
@@ -324,13 +326,13 @@ def test_extras_turn_on_what_the_matrix_omits(
 def _matrix_hpm(root: Path) -> None:
     """Write a profile spec with Zicsr and Zihpm."""
     spec = {
-        "bases": [{"name": "rv32i", "generics": {"num_regs": 32}}],
+        "bases": [{"name": "rv32i", "config": {"num_regs": 32}}],
         "extensions": [
-            {"name": "Zicsr", "generic": "isa_zicsr"},
+            {"name": "Zicsr", "config_key": "ISA_ZICSR"},
             {
                 "name": "Zihpm",
-                "generic": "isa_zihpm",
-                "implies": ["isa_zicsr"],
+                "config_key": "ISA_ZIHPM",
+                "implies": ["ISA_ZICSR"],
             },
         ],
         "mutually_exclusive": [["Zicsr", "Zihpm"]],

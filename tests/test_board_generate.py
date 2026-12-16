@@ -101,7 +101,7 @@ def test_the_soc_generics_come_from_the_map_package() -> None:
         "boot_memory_size_bytes => BOOT_MEMORY_SIZE_BYTES",
         "instr_end_kib => INSTR_END_KIB",
         "icache_size_bits => ICACHE_SIZE_BITS",
-        "cache_window_bits => I_CACHE_WINDOW_BITS",
+        "cache_window_bits => MEM_L1I_WINDOW_BITS",
         "periph_count => PERIPH_COUNT",
         "periph_bases => work.interconnect_pkg.addr_array_t(PERIPH_BASES)",
         "periph_masks => work.interconnect_pkg.addr_array_t(PERIPH_MASKS)",

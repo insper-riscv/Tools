@@ -610,7 +610,7 @@ def _bus_problems(memory: Memory) -> list[Mismatch]:
         V-C1 when the instruction cache has the instruction memory
         inside the core and V-C2 when the data cache has the data memory
         inside the core: each cache belongs to a region and needs it on
-        the bus (`INSTR_ON_BUS`, `DATA_ON_BUS`).
+        the bus (`MEM_INSTR_ON_BUS`, `MEM_DATA_ON_BUS`).
     """
     return [
         _problem(f"{code} {name} needs memory.{side}.on_bus: true")
@@ -917,8 +917,8 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
     -------
     str
         `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS`,
-        `DCACHE_SIZE_BITS`, `I_CACHE_WINDOW_BITS` and
-        `D_CACHE_WINDOW_BITS`, each with its comment.
+        `DCACHE_SIZE_BITS`, `MEM_L1I_WINDOW_BITS` and
+        `MEM_L1D_WINDOW_BITS`, each with its comment.
     """
     rows = (
         (
@@ -943,14 +943,14 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
         (
             "Largura da janela de endereços da cache de instruções, em bits: "
             "a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).",
-            "I_CACHE_WINDOW_BITS",
+            "MEM_L1I_WINDOW_BITS",
             "natural",
             window,
         ),
         (
             "Largura da janela de endereços da cache de dados, em bits: "
             "a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).",
-            "D_CACHE_WINDOW_BITS",
+            "MEM_L1D_WINDOW_BITS",
             "natural",
             window,
         ),

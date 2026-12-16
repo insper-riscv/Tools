@@ -15,9 +15,9 @@
 -- constantes e não genérico porque o Quartus Prime Lite recusa pacote
 -- genérico.
 --
--- A função check_isa confere as dependências entre as constantes e falha na
+-- A função check_config confere as dependências entre as constantes e falha na
 -- elaboração (severity failure) quando a configuração é inválida. Ela é
--- chamada uma vez, no generate da entidade de topo da cadeia (if check_isa
+-- chamada uma vez, no generate da entidade de topo da cadeia (if check_config
 -- generate), e não em constante deste pacote. A função isa_string devolve o
 -- nome da ISA configurada, como rv32i_zicclsm, para o relatório da elaboração.
 -- =============================================================================
@@ -63,14 +63,14 @@ package config_pkg is
 
     -- Ajuste do sistema de memória
 
-    -- Existe cache de instruções; exige INSTR_ON_BUS.
-    constant MEM_L1I   : boolean := false;
     -- A memória de instruções é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
-    constant INSTR_ON_BUS : boolean := false;
+    constant MEM_INSTR_ON_BUS : boolean := false;
     -- A memória de dados é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
-    constant DATA_ON_BUS   : boolean := false;
-    -- Existe cache de dados; exige DATA_ON_BUS.
-    constant MEM_L1D   : boolean := false;
+    constant MEM_DATA_ON_BUS  : boolean := false;
+    -- Existe cache de instruções (L1I); exige MEM_INSTR_ON_BUS.
+    constant MEM_L1I          : boolean := false;
+    -- Existe cache de dados (L1D); exige MEM_DATA_ON_BUS.
+    constant MEM_L1D          : boolean := false;
 
     -- Extensões de memória
 
@@ -133,8 +133,8 @@ package config_pkg is
 
     -- Configurações da memória de instruções
 
-    -- Largura em bits da janela de endereços da cache de instruções, se cache estiver habilitada (12 = 4 KiB).
-    constant I_CACHE_WINDOW_BITS : natural    := 12;
+    -- Largura em bits da janela de tag da cache de instruções, de 26 a 29 (26 = 64 MiB).
+    constant MEM_L1I_WINDOW_BITS : natural    := 26;
     -- Base da memória de instruções em bytes, logo depois da BOOT_MEMORY.
     constant INSTR_BASE          : map_addr_st := resize(unsigned'(x"00001000"), ADDR_BITS + 1);
     -- Fim exclusivo da memória de instruções em bytes.
@@ -142,8 +142,8 @@ package config_pkg is
 
     -- Configurações da memória de dados
 
-    -- Largura em bits da janela de endereços da cache de dados, se cache estiver habilitada (12 = 4 KiB).
-    constant D_CACHE_WINDOW_BITS : natural    := 12;
+    -- Largura em bits da janela de tag da cache de dados, de 26 a 29 (26 = 64 MiB).
+    constant MEM_L1D_WINDOW_BITS : natural    := 26;
     -- Base da memória de dados em bytes.
     constant DATA_BASE            : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
     -- Fim exclusivo da memória de dados em bytes.
@@ -155,7 +155,7 @@ package config_pkg is
     -- Confere as dependências entre as constantes e falha na elaboração quando a configuração é
     -- inválida; devolve sempre verdadeiro.
 
-    function check_isa return boolean;
+    function check_config return boolean;
 
 end package config_pkg;
 
@@ -220,7 +220,7 @@ package body config_pkg is
 
     end function isa_string;
 
-    function check_isa return boolean is
+    function check_config return boolean is
 
         -- Um, na largura de map_addr_st, base das potências de dois do mapa.
         constant ONE       : map_addr_st := to_unsigned(1, ADDR_BITS + 1);
@@ -265,14 +265,14 @@ package body config_pkg is
         assert DATA_END <= SPACE_END
             report "A memória de dados deve caber no espaço de endereços fisico"
             severity failure;
-        assert not MEM_L1I or INSTR_ON_BUS
-            report "Cache de instruções exige INSTR_ON_BUS"
+        assert not MEM_L1I or MEM_INSTR_ON_BUS
+            report "Cache de instruções exige MEM_INSTR_ON_BUS"
             severity failure;
-        assert not MEM_L1D or DATA_ON_BUS
-            report "Cache de dados exige DATA_ON_BUS"
+        assert not MEM_L1D or MEM_DATA_ON_BUS
+            report "Cache de dados exige MEM_DATA_ON_BUS"
             severity failure;
         return true;
 
-    end function check_isa;
+    end function check_config;
 
 end package body config_pkg;

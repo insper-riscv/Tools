@@ -222,7 +222,7 @@ def _boards(
 def _profiles(workspace: Path) -> dict[str, Any]:
     """Describe the profiles of the core."""
     matrix = profiles.load_spec(matrix_file(workspace))
-    names = {e.generic: e.name for e in matrix.extensions if e.generic}
+    names = {e.config_key: e.name for e in matrix.extensions if e.config_key}
     return {
         "bases": [base.name for base in matrix.bases],
         "extensions": [

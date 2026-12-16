@@ -9,18 +9,18 @@
 # with neither Zicsr nor Zicclsm signals a misaligned access, an ecall, an ebreak and an illegal
 # instruction on its trap output instead of running or handling it.
 bases:
-  - {name: rv32i, generics: {rve: false}}
-  - {name: rv32e, generics: {rve: true}}
+  - {name: rv32i, config: {RVE: false}}
+  - {name: rv32e, config: {RVE: true}}
 extensions:
-  - {name: Zicclsm,  generic: isa_zicclsm}
-  - {name: Zicsr,    generic: isa_zicsr}
-  - {name: Zicntr,   generic: isa_zicntr, implies: [isa_zicsr]}
-  - {name: Zihpm,    generic: isa_zihpm,  implies: [isa_zicsr]}
-  - {name: Zifencei, generic: isa_zifencei}
-  - {name: Zimop,    generic: isa_zimop}
-  - {name: Zicond,   generic: isa_zicond}
-  - {name: Zmmul,    generic: isa_zmmul}
-  - {name: M,        generic: isa_m, base_letter: m}
+  - {name: Zicclsm,  config_key: ISA_ZICCLSM}
+  - {name: Zicsr,    config_key: ISA_ZICSR}
+  - {name: Zicntr,   config_key: ISA_ZICNTR, implies: [ISA_ZICSR]}
+  - {name: Zihpm,    config_key: ISA_ZIHPM,  implies: [ISA_ZICSR]}
+  - {name: Zifencei, config_key: ISA_ZIFENCEI}
+  - {name: Zimop,    config_key: ISA_ZIMOP}
+  - {name: Zicond,   config_key: ISA_ZICOND}
+  - {name: Zmmul,    config_key: ISA_ZMMUL}
+  - {name: M,        config_key: ISA_M, base_letter: m}
 mutually_exclusive:
   - [M, Zmmul]
   - [Zicsr, Zicntr]

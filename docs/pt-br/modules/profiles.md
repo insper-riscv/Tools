@@ -10,12 +10,12 @@ Sem seção no `config.yaml`: um arquivo YAML é passado com `--spec`. Dois form
 base: rv32                        # nome do perfil sem nenhuma letra
 extensions:                       # a ordem é a ordem dos tokens do nome
   - {name: I,        base_letter: i}
-  - {name: E,        generic: rve, base_letter: e}
-  - {name: Zicsr,    generic: isa_zicsr}
-  - {name: Zifencei, generic: isa_zifencei}
-  - {name: Zmmul,    generic: isa_zmmul}
-  - {name: M,        generic: isa_m, base_letter: m}
-  - {name: Zicclsm,  generic: isa_zicclsm, absent_token: nozicclsm}
+  - {name: E,        config_key: RVE, base_letter: e}
+  - {name: Zicsr,    config_key: ISA_ZICSR}
+  - {name: Zifencei, config_key: ISA_ZIFENCEI}
+  - {name: Zmmul,    config_key: ISA_ZMMUL}
+  - {name: M,        config_key: ISA_M, base_letter: m}
+  - {name: Zicclsm,  config_key: ISA_ZICCLSM, absent_token: nozicclsm}
 mutually_exclusive:               # no máximo uma extensão de cada grupo
   - [I, E]
   - [M, Zmmul]
@@ -23,29 +23,29 @@ requires_any:                     # pelo menos uma extensão de cada grupo
   - [I, E]
 ```
 
-O formato com lista de bases põe o banco de registradores nos generics de cada base.
+O formato com lista de bases põe a constante da base (`RVE`) em `config` de cada base.
 
 ```yaml
 bases:                            # nome do perfil sem nenhuma extensão
-  - {name: rv32i, generics: {rve: false}}
-  - {name: rv32e, generics: {rve: true}}
+  - {name: rv32i, config: {RVE: false}}
+  - {name: rv32e, config: {RVE: true}}
 extensions:
-  - {name: Zicsr,    generic: isa_zicsr}
-  - {name: M,        generic: isa_m, base_letter: m}
+  - {name: Zicsr,    config_key: ISA_ZICSR}
+  - {name: M,        config_key: ISA_M, base_letter: m}
 ```
 
 Os dois formatos dão os mesmos nomes de perfil (`rv32i`, `rv32im`, `rv32e`, `rv32em_zicsr`, ...) e os mesmos generics para cada um.
 
 | Campo da extensão | Efeito |
 | :--- | :--- |
-| `generic` | Nome do generic do core que liga a extensão; opcional quando a extensão tem `base_letter` |
+| `config_key` | Nome da constante do `config_pkg` que liga a extensão; opcional quando a extensão tem `base_letter` |
 | `base_letter` | Letra que entra no nome da base (`rv32` com `i` vira `rv32i`, e com `m` depois dela `rv32im`) |
 | `absent_token` | A extensão vale por padrão: o nome dela não aparece enquanto ela está presente, e o token entra quando ela falta |
-| `implies` | Generics que a extensão também liga |
+| `implies` | Constantes do `config_pkg` que a extensão também liga, em maiúsculas |
 
-As letras do nome seguem a ordem das extensões. Cada base se combina com todos os conjuntos válidos de extensões, e os generics da base entram no perfil antes dos das extensões. Uma especificação de uma base só pode escrever `base: rv32i` no lugar de `bases`. Os perfis saem base por base, na ordem da especificação.
+As letras do nome seguem a ordem das extensões. Cada base se combina com todos os conjuntos válidos de extensões, e as constantes de `config` da base entram no perfil antes dos das extensões. Uma especificação de uma base só pode escrever `base: rv32i` no lugar de `bases`. Os perfis saem base por base, na ordem da especificação.
 
-Uma extensão sem `base_letter` nem `absent_token` acrescenta `_<nome em minúsculas>` ao nome do perfil. Uma regra que cita uma extensão que não está na lista, um nome repetido ou uma extensão sem `generic` nem `base_letter` falha ao ler a especificação. Um nome que as regras excluem, como `rv32` quando `requires_any` exige I ou E, não é um perfil.
+Uma extensão sem `base_letter` nem `absent_token` acrescenta `_<nome em minúsculas>` ao nome do perfil. Uma regra que cita uma extensão que não está na lista, um nome repetido ou uma extensão sem `config_key` nem `base_letter` falha ao ler a especificação. Um nome que as regras excluem, como `rv32` quando `requires_any` exige I ou E, não é um perfil.
 
 A exclusão entre M e Zmmul, ou entre Zicsr e os contadores, é de nomeação: cada combinação tem um só nome. O `config_pkg` de um perfil liga o que a extensão escolhida contém ([memory_map](memory_map.md)).
 
@@ -79,7 +79,7 @@ Dentro de cada base, os perfis saem ordenados pelo número de extensões e, em e
 | `tests/test_profiles.py::test_without_the_requirement_a_profile_may_lack_both_letters` | Sem `requires_any` existe o perfil `rv32`, sem nenhuma das duas letras |
 | `tests/test_profiles.py::test_without_the_exclusion_a_profile_may_have_both_letters` | Sem a exclusão existe o perfil `rv32ie`, com as duas letras |
 | `tests/test_profiles.py::test_an_extension_with_a_letter_may_omit_the_generic` | A extensão I não acrescenta generic ao perfil |
-| `tests/test_profiles.py::test_an_extension_without_generic_or_letter_fails` | Uma extensão sem `generic` nem `base_letter` falha |
+| `tests/test_profiles.py::test_an_extension_without_config_key_or_letter_fails` | Uma extensão sem `config_key` nem `base_letter` falha |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | A letra da base acompanha a letra do nome no formato com letra |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | Um nome sem `i` nem `e` não é um perfil |
 

@@ -10,12 +10,12 @@ No `config.yaml` section: a YAML file is passed with `--spec`. Two formats decla
 base: rv32                        # name of the profile with no letter
 extensions:                       # the order is the order of the name's tokens
   - {name: I,        base_letter: i}
-  - {name: E,        generic: rve, base_letter: e}
-  - {name: Zicsr,    generic: isa_zicsr}
-  - {name: Zifencei, generic: isa_zifencei}
-  - {name: Zmmul,    generic: isa_zmmul}
-  - {name: M,        generic: isa_m, base_letter: m}
-  - {name: Zicclsm,  generic: isa_zicclsm, absent_token: nozicclsm}
+  - {name: E,        config_key: RVE, base_letter: e}
+  - {name: Zicsr,    config_key: ISA_ZICSR}
+  - {name: Zifencei, config_key: ISA_ZIFENCEI}
+  - {name: Zmmul,    config_key: ISA_ZMMUL}
+  - {name: M,        config_key: ISA_M, base_letter: m}
+  - {name: Zicclsm,  config_key: ISA_ZICCLSM, absent_token: nozicclsm}
 mutually_exclusive:               # at most one extension of each group
   - [I, E]
   - [M, Zmmul]
@@ -23,29 +23,29 @@ requires_any:                     # at least one extension of each group
   - [I, E]
 ```
 
-The base list format puts the register file in the generics of each base.
+The base list format puts the base constant (`RVE`) in the `config` of each base.
 
 ```yaml
 bases:                            # name of the profile with no extension
-  - {name: rv32i, generics: {rve: false}}
-  - {name: rv32e, generics: {rve: true}}
+  - {name: rv32i, config: {RVE: false}}
+  - {name: rv32e, config: {RVE: true}}
 extensions:
-  - {name: Zicsr,    generic: isa_zicsr}
-  - {name: M,        generic: isa_m, base_letter: m}
+  - {name: Zicsr,    config_key: ISA_ZICSR}
+  - {name: M,        config_key: ISA_M, base_letter: m}
 ```
 
 Both formats name the same profiles (`rv32i`, `rv32im`, `rv32e`, `rv32em_zicsr`, ...) and give each the same generics.
 
 | Extension field | Effect |
 | :--- | :--- |
-| `generic` | Name of the core generic that turns the extension on; optional when the extension has a `base_letter` |
+| `config_key` | Name of the `config_pkg` constant that turns the extension on; optional when the extension has a `base_letter` |
 | `base_letter` | Letter that goes into the base name (`rv32` with `i` becomes `rv32i`, and with `m` after it `rv32im`) |
 | `absent_token` | The extension is on by default: its name stays out of the profile name while it is present, and the token is added when it is missing |
-| `implies` | Generics that the extension also turns on |
+| `implies` | `config_pkg` constants that the extension also turns on, in upper case |
 
-The letters of the name follow the order of the extensions. Each base is combined with every valid set of extensions, and the generics of the base go into the profile before those of the extensions. A specification with a single base may write `base: rv32i` instead of `bases`. The profiles come base by base, in the order of the specification.
+The letters of the name follow the order of the extensions. Each base is combined with every valid set of extensions, and the `config` constants of the base go into the profile before those of the extensions. A specification with a single base may write `base: rv32i` instead of `bases`. The profiles come base by base, in the order of the specification.
 
-An extension with neither `base_letter` nor `absent_token` adds `_<name in lowercase>` to the profile name. A rule that names an extension that is not listed, a repeated name, or an extension with neither `generic` nor `base_letter` fails when the specification is read. A name that the rules leave out, such as `rv32` when `requires_any` demands I or E, is not a profile.
+An extension with neither `base_letter` nor `absent_token` adds `_<name in lowercase>` to the profile name. A rule that names an extension that is not listed, a repeated name, or an extension with neither `config_key` nor `base_letter` fails when the specification is read. A name that the rules leave out, such as `rv32` when `requires_any` demands I or E, is not a profile.
 
 The exclusion between M and Zmmul, or between Zicsr and the counters, is about naming: each combination has one name. The `config_pkg` of a profile turns on what the chosen extension contains ([memory_map](memory_map.md)).
 
@@ -79,7 +79,7 @@ Within each base, profiles come out ordered by their number of extensions and, o
 | `tests/test_profiles.py::test_without_the_requirement_a_profile_may_lack_both_letters` | Without `requires_any` the profile `rv32` with neither letter exists |
 | `tests/test_profiles.py::test_without_the_exclusion_a_profile_may_have_both_letters` | Without the exclusion the profile `rv32ie` with both letters exists |
 | `tests/test_profiles.py::test_an_extension_with_a_letter_may_omit_the_generic` | The extension I adds no generic to the profile |
-| `tests/test_profiles.py::test_an_extension_without_generic_or_letter_fails` | An extension with neither `generic` nor `base_letter` fails |
+| `tests/test_profiles.py::test_an_extension_without_config_key_or_letter_fails` | An extension with neither `config_key` nor `base_letter` fails |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | The base letter follows the letter of the name in the letter format |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | A name with neither `i` nor `e` is not a profile |
 

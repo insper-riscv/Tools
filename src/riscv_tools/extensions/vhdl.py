@@ -132,7 +132,7 @@ def _joined(
 def rule_asserts(
     table: Table, spell: Spell, *, generated: bool = False
 ) -> str:
-    """Escreve os asserts de dependência do `check_isa`.
+    """Escreve os asserts de dependência do `check_config`.
 
     Parameters
     ----------
@@ -183,7 +183,7 @@ def misa_lines(table: Table) -> str:
 
 
 def _assert(condition: str, message: str) -> list[str]:
-    """Um assert do `check_isa`."""
+    """Um assert do `check_config`."""
     return [
         f"        assert {condition}",
         f'            report "{message}"',

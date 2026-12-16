@@ -26,7 +26,7 @@ A tabela é o arquivo `src/riscv_tools/extensions/table.yaml`. A ordem das linha
 | `uses` | Componentes que a pasta exige |
 | `boot` | Ordem do fragmento `boot.inc`, quando há |
 
-A lista `rules` diz o que cada combinação exige. Com qualquer extensão de `when` ligada, todas as de `requires` também estão. Cada regra é um `assert` do `check_isa`, e o Tools a confere ao montar o pacote de uma plataforma.
+A lista `rules` diz o que cada combinação exige. Com qualquer extensão de `when` ligada, todas as de `requires` também estão. Cada regra é um `assert` do `check_config`, e o Tools a confere ao montar o pacote de uma plataforma.
 
 A lista `riscv_profiles` da mesma tabela diz o que cada perfil RISC-V obriga: `xlen`, `base` e `requires`. Dela saem a conferência de `core.riscv_profile` ([memory_map](memory_map.md)) e os `assert` de `ISA_PROFILE` no `config_pkg`.
 
@@ -34,7 +34,7 @@ A lista `riscv_profiles` da mesma tabela diz o que cada perfil RISC-V obriga: `x
 
 | Repositório | Arquivo | Conteúdo |
 | :--- | :--- | :--- |
-| `Common-Components` | `src/config_pkg.vhd` | Declarações, `isa_string` e `check_isa` das extensões |
+| `Common-Components` | `src/config_pkg.vhd` | Declarações, `isa_string` e `check_config` das extensões |
 | `Core` | `paths.yaml` e `profiles/` | Componentes, fontes e a matriz de perfis |
 | `Core` | `formal/netlist.py` e `formal/configs.yaml` | Decodificadores da prova do `decode_hub` |
 | `Core` | `tests/boot/check.S` | `#include` dos fragmentos de boot |

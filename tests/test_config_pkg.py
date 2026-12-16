@@ -150,17 +150,17 @@ def test_a_32_bit_platform_gets_the_defaults_of_today(tmp_path: Path) -> None:
         "constant PRIV_ACCESS_FAULTS : boolean := true;",
         "constant MEM_L1I   : boolean := true;",
         "constant MEM_L1D   : boolean := false;",
-        "constant INSTR_ON_BUS : boolean := true;",
-        "constant DATA_ON_BUS : boolean := false;",
+        "constant MEM_INSTR_ON_BUS : boolean := true;",
+        "constant MEM_DATA_ON_BUS : boolean := false;",
         "constant BOOT_MEMORY_BITS : natural    := 11;",
-        "constant I_CACHE_WINDOW_BITS : natural    := 26;",
-        "constant D_CACHE_WINDOW_BITS : natural    := 26;",
+        "constant MEM_L1I_WINDOW_BITS : natural    := 26;",
+        "constant MEM_L1D_WINDOW_BITS : natural    := 26;",
         "constant INSTR_BASE : map_addr_st :=",
         'unsigned\'(x"00000800"), ADDR_BITS + 1);',
         'unsigned\'(x"00008000"), ADDR_BITS + 1);',
         ":= ISA_ZICNTR or ISA_ZIHPM;",
         "function isa_string return string;",
-        "function check_isa return boolean;",
+        "function check_config return boolean;",
         "end package body config_pkg;",
     )
     check_not_in("std_logic_arith", text)
@@ -174,8 +174,8 @@ def test_a_24_bit_platform_narrows_the_package(tmp_path: Path) -> None:
     _has(
         text,
         "constant ADDR_BITS : natural := 24;",
-        "constant I_CACHE_WINDOW_BITS : natural    := 24;",
-        "constant D_CACHE_WINDOW_BITS : natural    := 24;",
+        "constant MEM_L1I_WINDOW_BITS : natural    := 24;",
+        "constant MEM_L1D_WINDOW_BITS : natural    := 24;",
         'unsigned\'(x"000800"), ADDR_BITS + 1);',
         'unsigned\'(x"008000"), ADDR_BITS + 1);',
     )
@@ -294,8 +294,8 @@ def test_check_memory_map_compares_the_two_packages(tmp_path: Path) -> None:
     config = tmp_path / "out/config_pkg.vhd"
     config.write_text(
         config.read_text().replace(
-            "MEM_L1I   : boolean := true",
-            "MEM_L1I   : boolean := false",
+            "MEM_L1I          : boolean := true",
+            "MEM_L1I          : boolean := false",
         )
     )
     _, problems = check_memory_map(platform, tmp_path)
@@ -413,10 +413,6 @@ def test_the_defaults_are_the_package_of_the_common_components(
     """With the default values the package is the one of the Common."""
     default = (REAL.parent / "config_pkg_default.vhd").read_text()
     text = _config(tmp_path, DEFAULT_PLATFORM)
-    # A janela das caches é a da etiqueta (26 é 64 MiB), não os 12.
-    text = text.replace(
-        "WINDOW_BITS : natural    := 26;", "WINDOW_BITS : natural    := 12;"
-    )
     check_equal(_after_header(text), _after_header(default))
 
 
@@ -425,7 +421,7 @@ def test_the_defaults_are_the_package_of_the_common_components(
 def test_on_bus_is_the_external_flag_of_the_memory(
     tmp_path: Path, flash: bool, data: bool
 ) -> None:
-    """`INSTR_ON_BUS` and `DATA_ON_BUS` follow `memory.*.external`."""
+    """The two bus constants follow `memory.*.external`."""
     memory = {
         "instr": {"external": flash},
         "data": {"external": data},
@@ -437,12 +433,12 @@ def test_on_bus_is_the_external_flag_of_the_memory(
     config = (tmp_path / "out/config_pkg.vhd").read_text()
     _has(
         config,
-        f"constant INSTR_ON_BUS : boolean := {str(flash).lower()};",
-        f"constant DATA_ON_BUS  : boolean := {str(data).lower()};",
+        f"constant MEM_INSTR_ON_BUS : boolean := {str(flash).lower()};",
+        f"constant MEM_DATA_ON_BUS  : boolean := {str(data).lower()};",
     )
     mapped = (tmp_path / "out/map_pkg.vhd").read_text()
     check_in(
-        f"constant INSTR_ON_BUS : boolean  := {str(flash).lower()};",
+        f"constant MEM_INSTR_ON_BUS : boolean  := {str(flash).lower()};",
         mapped,
     )
     check_equal(check_memory_map(platform, tmp_path)[1], [])
@@ -483,7 +479,7 @@ def test_a_variant_cannot_put_a_cache_over_a_memory_off_the_bus(
     tmp_path: Path,
 ) -> None:
     """A data cache over an internal RAM is refused (V-C2)."""
-    with pytest.raises(ValueError, match="V-C2 MEM_L1D needs DATA_ON_BUS"):
+    with pytest.raises(ValueError, match="V-C2 MEM_L1D needs MEM_DATA_ON_BUS"):
         _config(tmp_path, PLATFORM, MEM_L1D=True)
 
 
@@ -595,7 +591,7 @@ def test_a_profile_override_keeps_the_extras_of_the_platform(
 def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
     tmp_path: Path, extra: str
 ) -> None:
-    """`--set` is checked as `check_isa` would."""
+    """`--set` is checked as `check_config` would."""
     platform: dict[str, Any] = {
         **PLATFORM,
         "profile": "rv32im_zifencei",
@@ -606,7 +602,7 @@ def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
 
 
 def test_a_variant_needs_what_sscofpmf_counts_on(tmp_path: Path) -> None:
-    """Sscofpmf needs Zihpm and the interrupts, as in `check_isa`."""
+    """Sscofpmf needs Zihpm and the interrupts, as in `check_config`."""
     with pytest.raises(ValueError, match="ISA_SSCOFPMF needs ISA_ZIHPM"):
         _config(tmp_path, PLATFORM, ISA_SSCOFPMF=True)
     text = _config(tmp_path, PLATFORM, ISA_ZIHPM=True, ISA_SSCOFPMF=True)

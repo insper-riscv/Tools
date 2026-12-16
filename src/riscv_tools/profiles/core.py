@@ -9,10 +9,11 @@ combinations that obey every rule.
 base: rv32                   # name of the profile with no letter
 extensions:                  # order = order of the tokens in the name
   - {name: I,      base_letter: i}                  # rv32+i = rv32i
-  - {name: E,      generic: rve, base_letter: e}  # rv32+e = rv32e
-  - {name: Zicsr,  generic: isa_zicsr}
-  - {name: Zicntr, generic: isa_zicntr, implies: [isa_zicsr]}
-  - {name: M,      generic: isa_m, base_letter: m}  # rv32i+m = rv32im
+  - {name: E,      config_key: RVE, base_letter: e}
+  - {name: Zicsr,  config_key: ISA_ZICSR}
+  - {name: Zicntr, config_key: ISA_ZICNTR,
+                   implies: [ISA_ZICSR]}
+  - {name: M,      config_key: ISA_M, base_letter: m}
 mutually_exclusive:          # at most one extension of each group
   - [I, E]
   - [M, Zmmul]
@@ -24,19 +25,20 @@ The base letter may also come from the bases:
 
 ```yaml
 bases:                       # name of the profile with no extension
-  - {name: rv32i, generics: {rve: false}}
-  - {name: rv32e, generics: {rve: true}}
+  - {name: rv32i, config: {RVE: false}}
+  - {name: rv32e, config: {RVE: true}}
 ```
 
 A specification with a single base may write `base: rv32i` instead of
 `bases`. Every base is combined with every valid set of extensions, and
-the generics of the base go into the profile before those of the
-extensions. An extension with `base_letter` may omit `generic`, as the
-extension I does: it only gives its letter to the name.
+the `config` constants of the base go into the profile before the
+extension ones. An extension with `base_letter` may omit
+`config_key`, as the extension I does: it only gives its letter to the
+name.
 
 A profile is named after its extensions: `base_letter` goes into the
 base name and every other extension adds `_<name in lowercase>`. An
-extension with `implies` also turns on the listed generics, so its name
+extension with `implies` also turns on the listed constants, so its name
 never cites the implied extension. An extension with `absent_token` is
 on by default: its name stays out while present, and the token is added
 when it is missing.
@@ -58,7 +60,7 @@ class Extension:
     """One optional extension, as shown in the core and in the name."""
 
     name: str
-    generic: str | None = None
+    config_key: str | None = None
     base_letter: str | None = None
     absent_token: str | None = None
     implies: tuple[str, ...] = ()
@@ -66,10 +68,10 @@ class Extension:
 
 @dataclass(frozen=True)
 class Base:
-    """One base ISA, with the generics that select it in the core."""
+    """One base ISA, with the config_pkg constants that select it."""
 
     name: str
-    generics: Mapping[str, bool | int] = field(
+    config: Mapping[str, bool | int] = field(
         default_factory=dict[str, bool | int]
     )
 
@@ -100,19 +102,24 @@ def _optional(entry: dict[str, Any], key: str) -> str | None:
 
 
 def _extension(path: Path, entry: dict[str, Any]) -> Extension:
-    """Read one extension, which needs a generic or a base letter."""
+    """Read one extension, which needs a config_key or a base letter."""
     extension = Extension(
         name=str(entry["name"]),
-        generic=_optional(entry, "generic"),
+        config_key=_optional(entry, "config_key"),
         base_letter=_optional(entry, "base_letter"),
         absent_token=_optional(entry, "absent_token"),
         implies=tuple(
             str(g) for g in cast("list[object]", entry.get("implies") or [])
         ),
     )
-    if extension.generic is None and extension.base_letter is None:
+    if "generic" in entry:
         raise ValueError(
-            f"{path}: extension {extension.name} needs a `generic` or a"
+            f"{path}: extension {extension.name} uses `config_key`, not"
+            " `generic`"
+        )
+    if extension.config_key is None and extension.base_letter is None:
+        raise ValueError(
+            f"{path}: extension {extension.name} needs a `config_key` or a"
             " `base_letter`"
         )
     return extension
@@ -142,10 +149,12 @@ def _bases(path: Path, raw: dict[str, Any]) -> tuple[Base, ...]:
         raise ValueError(
             f"{path}: needs either `base` or a non-empty `bases` list"
         )
+    if any("generics" in e for e in entries):
+        raise ValueError(f"{path}: a base lists `config`, not `generics`")
     bases = tuple(
         Base(
             name=str(e["name"]),
-            generics=cast("dict[str, bool | int]", e.get("generics") or {}),
+            config=cast("dict[str, bool | int]", e.get("config") or {}),
         )
         for e in entries
     )
@@ -171,7 +180,7 @@ def load_spec(path: Path) -> Spec:
     ------
     ValueError
         If the file lacks the base or an extension, repeats a name, has
-        an extension with neither `generic` nor `base_letter`, or a
+        an extension with neither `config_key` nor `base_letter`, or a
         rule mentions an extension that is not listed.
     """
     loaded: Any = yaml.safe_load(path.read_text())
@@ -201,12 +210,12 @@ def _generics(
     present: frozenset[str], base: Base, spec: Spec
 ) -> dict[str, bool | int]:
     """Give the generics of the base and of the extensions on."""
-    generics: dict[str, bool | int] = dict(base.generics)
+    generics: dict[str, bool | int] = dict(base.config)
     generics.update(
         {
-            e.generic: e.name in present
+            e.config_key: e.name in present
             for e in spec.extensions
-            if e.generic is not None
+            if e.config_key is not None
         }
     )
     for e in spec.extensions:

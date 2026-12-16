@@ -33,13 +33,17 @@ PLATFORM = {
 
 MATRIX = {
     "bases": [
-        {"name": "rv32i", "generics": {"num_regs": 32}},
-        {"name": "rv32e", "generics": {"num_regs": 16}},
+        {"name": "rv32i", "config": {"num_regs": 32}},
+        {"name": "rv32e", "config": {"num_regs": 16}},
     ],
     "extensions": [
-        {"name": "Zicsr", "generic": "isa_zicsr"},
-        {"name": "Zicntr", "generic": "isa_zicntr", "implies": ["isa_zicsr"]},
-        {"name": "M", "generic": "isa_m", "base_letter": "m"},
+        {"name": "Zicsr", "config_key": "ISA_ZICSR"},
+        {
+            "name": "Zicntr",
+            "config_key": "ISA_ZICNTR",
+            "implies": ["ISA_ZICSR"],
+        },
+        {"name": "M", "config_key": "ISA_M", "base_letter": "m"},
     ],
     "mutually_exclusive": [["Zicsr", "Zicntr"]],
 }
@@ -142,10 +146,14 @@ LETTER_MATRIX = {
     "base": "rv32",
     "extensions": [
         {"name": "I", "base_letter": "i"},
-        {"name": "E", "generic": "rve", "base_letter": "e"},
-        {"name": "Zicsr", "generic": "isa_zicsr"},
-        {"name": "Zicntr", "generic": "isa_zicntr", "implies": ["isa_zicsr"]},
-        {"name": "M", "generic": "isa_m", "base_letter": "m"},
+        {"name": "E", "config_key": "RVE", "base_letter": "e"},
+        {"name": "Zicsr", "config_key": "ISA_ZICSR"},
+        {
+            "name": "Zicntr",
+            "config_key": "ISA_ZICNTR",
+            "implies": ["ISA_ZICSR"],
+        },
+        {"name": "M", "config_key": "ISA_M", "base_letter": "m"},
     ],
     "mutually_exclusive": [["I", "E"], ["Zicsr", "Zicntr"]],
     "requires_any": [["I", "E"]],
