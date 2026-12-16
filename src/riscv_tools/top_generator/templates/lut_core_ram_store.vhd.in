@@ -2,7 +2,7 @@
 	core_ram_inst : entity work.lut_ram
 		generic map (
 			operation_mode => "SINGLE_PORT", word_count => DATA_STORAGE_BYTES / 4,
-			address_width => log2_exact(DATA_STORAGE_BYTES) - 2, byte_lanes => 4, ram_style => "{style}"
+			addr_bits => log2_exact(DATA_STORAGE_BYTES) - 2, byte_lanes => 4, ram_style => "{style}"
 		)
 		port map (
 			i_clk_a => clk_core, i_address_a => ram_addr(log2_exact(DATA_STORAGE_BYTES) - 1 downto 2),

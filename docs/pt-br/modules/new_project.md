@@ -23,7 +23,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `--board` | Placa do catálogo; uma placa desconhecida é recusada com a lista das conhecidas |
 | `--target` | Alvo do projeto, `fpga` (padrão), `simulation` (seção 7) ou `asic` (seção 8) |
 | `--software`, `--no-software` | Escreve ou não o que compila programas em C (padrão `--software`) |
-| `--console` | Console dos programas, `jtag` ou `pinos` (a UART em dois pinos, só nas placas que a declaram em `console.uart`); sem a opção vale o do alvo |
+| `--console` | Console dos programas, `jtag` ou `pins` (a UART em dois pinos, só nas placas que a declaram em `console.uart`); sem a opção vale o do alvo |
 | `--profile` | Perfil do núcleo; sem a opção entram as `extensions` de `core` do alvo, hoje `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` e `Zicond`. Em qualquer perfil entram `Zifencei`, porque a memória de instruções fica no barramento, e as `hints` do alvo, hoje `Zihintntl` e `Zihintpause` |
 | `--peripherals` | Periféricos, separados por vírgulas, entre os que a placa oferece (seção 5); a UART do console entra sempre |
 | `--instr`, `--data` | Tamanho da região de instruções e da região de dados, como `64K` ou `1M`; sem a opção vale o padrão da placa (seção 4) |
@@ -93,7 +93,7 @@ Os campos que seguem os pinos (o chip do ADC, os três fios do acelerômetro, o 
 | `targets/fpga.yaml` | Os padrões comuns e os periféricos |
 | `paths.yaml` | `repository: Platform` e o componente `soc`, com o que ele requer |
 | `config/sdram.yaml`, `config/internal.yaml` | Base do `config.yaml` de um projeto com programas, conforme a memória de dados |
-| `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pinos/stdio.c` | O suporte de execução, com um `stdio.c` por console |
+| `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pins/stdio.c` | O suporte de execução, com um `stdio.c` por console |
 | `src/boot/boot_core.S` | O carregador que o `boot_memory.S` inclui |
 | `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota, sem os submódulos aninhados deles |
 
@@ -124,7 +124,7 @@ Um programa em `tests/c/<nome>/src.c` roda com `compile --emit hex` seguido de `
 | Pasta | `src/asic/<nome>` |
 | Padrões | `targets/asic-generic.yaml` da `Platform` |
 | Memórias | No núcleo, sem cache; a BOOT_MEMORY e a memória de instruções em memória de instruções de máscara, a memória de dados em SRAM |
-| Console | `pinos` |
+| Console | `pins` |
 | Periféricos | Só os de dentro do SoC; a seção `asic` da plataforma guarda a quantidade de pinos de chaves, botões e dígitos |
 | Relógios | `clocks.core` e `clocks.fetch`, de mesma frequência e fases diferentes, entram por pinos |
 | `paths.yaml` | O componente do mapa e o `<nome>_asic`, com o topo |

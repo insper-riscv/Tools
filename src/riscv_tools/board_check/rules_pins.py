@@ -67,7 +67,7 @@ def _board_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
         [c.signal for c in clocks.inputs if c.name == clocks.reference],
     )
     yield "the reset", expand_group(clocks.reset_signal)
-    if ctx.fields.console == "pinos":
+    if ctx.fields.console == "pins":
         yield "the console", list(ctx.board.console.uart)
     yield from _io_users(ctx)
     yield from _block_users(ctx)

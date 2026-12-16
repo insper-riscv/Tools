@@ -618,15 +618,15 @@ def _uart_ports(inputs: BoardInputs) -> list[Port]:
     Raises
     ------
     InputError
-        Se o console é `pinos` e a placa não declara a UART.
+        Se o console é `pins` e a placa não declara a UART.
     """
-    if inputs.platform.get("console") != "pinos":
+    if inputs.platform.get("console") != "pins":
         return []
     console = cast(dict[str, Any], inputs.board.get("console") or {})
     uart = cast(dict[str, Any], console.get("uart") or {})
     if not uart:
         raise InputError(
-            f"E console pinos needs console.uart but board "
+            f"E console pins needs console.uart but board "
             f"{inputs.board.get('board')!r} declares none; use console jtag"
         )
     return [

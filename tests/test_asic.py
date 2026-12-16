@@ -108,7 +108,7 @@ def test_an_asic_project_has_onchip_memories_and_pins(
     data = _platform(design.root)
     check_equal(data["target"], "asic")
     check_not_in("boards", data)
-    check_equal(data["console"], "pinos")
+    check_equal(data["console"], "pins")
     check_equal(data["asic"], {"switches": 10, "keys": 4, "display": 6})
     check_equal(data["memory"]["data"][0]["type"], "onchip")
     check_equal(sorted(data["clocks"]), ["core", "fetch"])
@@ -133,7 +133,7 @@ def test_an_asic_project_has_onchip_memories_and_pins(
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"console": "jtag"}, "console pinos"),
+        ({"console": "jtag"}, "console pins"),
         ({"dcache_bits": 4096}, "no caches"),
         ({"board": "de0-cv"}, "no board"),
         ({"peripherals": ("ledr",)}, "asic has no peripheral"),
@@ -151,7 +151,7 @@ def test_what_an_asic_does_not_have_is_refused(
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ("console: pinos", "console: jtag", "console other than pinos"),
+        ("console: pins", "console: jtag", "console other than pins"),
         ("phase_ps: 8250", "phase_ps: 0", "different phase_ps"),
         ("  keys: 4", "  keys: 99", "asic.keys"),
         ("target: asic", "target: simulation", "not asic"),
@@ -296,7 +296,7 @@ def test_latches_tristates_and_black_boxes_are_found() -> None:
         "r": _cell(
             "rom_1r",
             {"i_address": [5, 6]},
-            {"address_width": "0010", "init_file": "./init.mif"},
+            {"addr_bits": "0010", "init_file": "./init.mif"},
         ),
         "s": _cell("$scopeinfo", {}),
     }
@@ -306,7 +306,7 @@ def test_latches_tristates_and_black_boxes_are_found() -> None:
     check_equal(netlist.multipliers(found, "top"), 1)
     check_equal(
         netlist.black_boxes(found, "top"),
-        [key("rom_1r", address_width=2, init_file="./init.mif")],
+        [key("rom_1r", addr_bits=2, init_file="./init.mif")],
     )
     check_equal(netlist.wrong_widths(found, "top"), [])
 
@@ -314,7 +314,7 @@ def test_latches_tristates_and_black_boxes_are_found() -> None:
 def test_a_port_cut_to_another_width_is_found() -> None:
     """A macro port must have the width its generic says."""
     cells = {
-        "r": _cell("rom_1r", {"i_address": [2]}, {"address_width": "1110"}),
+        "r": _cell("rom_1r", {"i_address": [2]}, {"addr_bits": "1110"}),
         "p": _cell("io_pad_bidir", {"io_pad": [3, 4]}, {"width": "11"}),
     }
     check_equal(

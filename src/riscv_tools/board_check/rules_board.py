@@ -36,7 +36,7 @@ def used_signals(ctx: Context) -> list[str]:
     for role in ctx.fields.io:
         if role in board.io:
             names += role_signals(board.io[role])
-    if ctx.fields.console == "pinos":
+    if ctx.fields.console == "pins":
         names += list(board.console.uart)
     return names + bus_signals(ctx)[0]
 

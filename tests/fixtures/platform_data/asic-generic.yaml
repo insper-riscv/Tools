@@ -23,7 +23,7 @@ memory:
   data: {type: onchip, base: 0x00100000, size: 64K}
 boot: {wait_restart: 0x00000100}
 
-console: pinos
+console: pins
 
 interrupts: {mtime_hz: 1000000, plic_priority_bits: 3}
 

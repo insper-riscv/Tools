@@ -50,7 +50,7 @@ An unknown field is refused, and `null` counts as absent.
 | `schema_version`, `name`, `target` | Required; `target` is `fpga`, `simulation` or `asic` |
 | `board` | Board of the catalog |
 | `software`, `generate` | Booleans, default `true` |
-| `console` | `jtag` or `pinos` |
+| `console` | `jtag` or `pins` |
 | `profile` | Core profile |
 | `instr`, `data` | Number of bytes or text such as `"64K"` |
 | `icache_bits`, `dcache_bits` | Integers; `0` turns the cache off |

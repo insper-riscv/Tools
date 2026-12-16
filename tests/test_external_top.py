@@ -126,7 +126,7 @@ def test_the_usb_bridge_gets_its_polarity_and_tristate(
 ) -> None:
     """The HPI data bus is tri-stated with the enable of the entity."""
     text, _ = _top(tmp_path, "usb")
-    check_in("int_active_high => false", text)
+    check_in("int_active_low => true", text)
     check_in(
         "OTG_DATA <= usb_otg_data when usb_otg_data_oe = '1' "
         "else (others => 'Z');",
@@ -190,15 +190,15 @@ def test_hdmi_audio_wires_the_i2s_pins_and_its_generics(
     text, _ = _top(tmp_path, "hdmi_audio")
     check_in("inst_hdmi_audio : entity work.hdmi_audio", text)
     for generic in (
-        "clk_freq => 50000000",
+        "clock_hz => 50000000",
         "sample_rate => 44100",
         "mclk_ratio => 128",
         "word_bits => 16",
         "tx_fifo_depth => 64",
         "opt_tone => false",
-        "tone_freq => 440",
+        "tone_hz => 440",
         "tone_amp => 4096",
-        "autostart => true",
+        "auto_start => true",
     ):
         check_in(generic, text)
     for formal, pin in (
@@ -285,7 +285,7 @@ def test_the_eth_mac_and_mdio_fields_are_generics(tmp_path: Path) -> None:
     text, _ = _top(tmp_path, "eth")
     for generic in (
         "phy_addr => 16",
-        "mdc_freq_hz => 1000000",
+        "mdc_hz => 1000000",
         "poll_cycles => 1000",
         "tx_buffer_addr_bits => 10",
         "rx_buffer_addr_bits => 8",
@@ -469,7 +469,7 @@ def test_the_tmds_output_wires_pairs_clocks_and_hot_plug(
     wrapper = text.split("inst_hdmi_ddc", maxsplit=1)[0].split("inst_hdmi :")[
         1
     ]
-    check_not_in("clk_freq", wrapper)
+    check_not_in("clock_hz", wrapper)
     check_equal([w for w in warnings if "HDMI" in w], [])
 
 

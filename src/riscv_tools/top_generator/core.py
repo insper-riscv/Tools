@@ -16,7 +16,7 @@ Ligação dos papéis ao SoC.
 - `leds`: o SoC não exporta LEDs; os pinos ficam no nível apagado, menos
   o primeiro, que acende com a bandeira de falha do display.
 - console `jtag`: nó `virtual_jtag` de índice 1 nas portas `i_uart_*`.
-- console `pinos`: portas `rx` e `tx` da placa em `i_uart_rx` e
+- console `pins`: portas `rx` e `tx` da placa em `i_uart_rx` e
   `o_uart_tx`.
 """
 

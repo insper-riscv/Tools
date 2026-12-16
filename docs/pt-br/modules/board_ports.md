@@ -22,7 +22,7 @@ A `Port` guarda o `alias`, o `owner` e o `pin` em `link` (`PortLink`), e a `Plac
 | Periférico externo | Uma porta por pino do papel `buses` da cópia que o periférico usa, com a direção do registro de kinds, o dono (`owner`) e o pino do papel (`pin`); um barramento (`SD_DAT[3:0]`) vira um vetor. Placa sem o papel é erro com `required` e aviso com `optional`, e o periférico fica fora. O pino que o `pins` do periférico escolhe leva o nome do sinal ou, com vários sinais, `<NOME>_<pino>_pins` |
 | Papel obrigatório ausente | Erro V5 |
 | Papel opcional ausente | Aviso V6 e nenhuma porta |
-| Console `pinos` sem UART | Erro V4 |
+| Console `pins` sem UART | Erro V4 |
 | Reset em um bit de outro papel (`KEY[0]`) | Vira apelido (`KEY(0)`) da porta do papel, sem pino próprio, para o pino não ser atribuído duas vezes; sem o papel, vira a porta escalar `KEY_0` |
 
 ## 3. Relógio que sai pelo pino

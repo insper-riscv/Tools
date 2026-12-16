@@ -223,7 +223,7 @@ def test_option_a_the_instructions_in_the_fpga_and_the_data_in_the_sdram(
     check_in("i_req <= '0';", top)
     check_not_in("core_hold", top)
     check_not_in("o_imem_addr =>", top)
-    check_in("instr_external => false", top)
+    check_in("instr_on_bus => false", top)
 
 
 def test_option_b_the_instructions_emulated_and_the_data_in_the_sdram(
@@ -244,7 +244,7 @@ def test_option_b_the_instructions_emulated_and_the_data_in_the_sdram(
     check_in("flash_loader_inst : entity work.flash_loader", top)
     check_equal(_count(top, "entity work.sdram_ctrl"), 1)
     check_not_in("sdram_instruction_bridge", top)
-    check_in("instr_external => true", top)
+    check_in("instr_on_bus => true", top)
 
 
 def test_option_d_the_instructions_in_a_real_nor_chip(tmp_path: Path) -> None:

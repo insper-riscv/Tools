@@ -18,12 +18,12 @@ def rule_v4(ctx: Context) -> list[Finding]:
     list of Finding
         The error, when the platform asks for the console on pins.
     """
-    if ctx.fields.console != "pinos" or ctx.board.console.uart:
+    if ctx.fields.console != "pins" or ctx.board.console.uart:
         return []
     return [
         error(
             "V4",
-            f"console pinos needs console.uart but board "
+            f"console pins needs console.uart but board "
             f"'{ctx.board.board}' declares none; use console jtag",
         )
     ]

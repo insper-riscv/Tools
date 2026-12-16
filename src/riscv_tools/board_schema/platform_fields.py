@@ -27,7 +27,7 @@ DEVICES = {
     "instr": ("nor", "flash-interna", "serial", "sdram", "sram"),
     "data": ("sdram", "sram"),
 }
-CONSOLES = ("jtag", "pinos")
+CONSOLES = ("jtag", "pins")
 NEEDS = ("required", "optional")
 CLOCK_NAMES = ("core", "fetch", "mem")
 
@@ -128,7 +128,7 @@ class PlatformConsoleIo:
     Parameters
     ----------
     console : str
-        `jtag` or `pinos`.
+        `jtag` or `pins`.
     io : dict of str to IoNeed
         The roles of inputs and outputs.
     """

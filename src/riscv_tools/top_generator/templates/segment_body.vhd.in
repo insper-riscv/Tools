@@ -13,7 +13,7 @@
 
 	{face}_store_inst : entity work.block_ram
 		generic map (
-			operation_mode => "SINGLE_PORT", word_count => {words}, address_width => {bits},
+			operation_mode => "SINGLE_PORT", word_count => {words}, addr_bits => {bits},
 			init_file => "./init_flash{index}.mif", block_depth => {depth}
 		)
 		port map (

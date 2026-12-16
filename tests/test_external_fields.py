@@ -32,12 +32,12 @@ HDMI: dict[str, Any] = {
     "v_sync_positive": False,
     "mode_id": 4,
     "pixel_clock_khz": 74250,
-    "init_enable": True,
+    "opt_init": True,
     "init_auto_start": False,
     "init_table": "98030198",
     "audio_init_table": "0a00",
     "i2c_dev_addr": 57,
-    "i2c_freq": 400000,
+    "scl_hz": 400000,
     "int_active_low": False,
 }
 
@@ -62,7 +62,7 @@ def test_hdmi_fields_become_the_generics_of_the_transmitter() -> None:
     """Each field of the `hdmi` kind is the generic of `hdmi_tx`."""
     found = _generics(HDMI)
     for text in (
-        "clk_freq => 50000000",
+        "clock_hz => 50000000",
         "fb_width => 640",
         "fb_height => 360",
         'pixel_format => "direct"',
@@ -72,12 +72,12 @@ def test_hdmi_fields_become_the_generics_of_the_transmitter() -> None:
         "v_sync_positive => false",
         "mode_id => 4",
         "pixel_clock_khz => 74250",
-        "init_enable => true",
+        "opt_init => true",
         "init_auto_start => false",
         'init_table => "98030198"',
         'audio_init_table => "0a00"',
         'i2c_dev_addr => "0111001"',
-        "i2c_freq => 400000",
+        "scl_hz => 400000",
         "int_active_low => false",
     ):
         check_in(text, found)
@@ -87,7 +87,7 @@ def test_hdmi_fields_become_the_generics_of_the_transmitter() -> None:
 def test_only_the_fields_written_become_generics() -> None:
     """An entry without fields leaves every default to the entity."""
     check_equal(
-        _generics({"kind": "hdmi", "base": 0}), ["clk_freq => 50000000"]
+        _generics({"kind": "hdmi", "base": 0}), ["clock_hz => 50000000"]
     )
 
 
@@ -100,7 +100,7 @@ def test_only_the_fields_written_become_generics() -> None:
         ({"i2c_dev_addr": 128}, "from 0 to 127"),
         ({"scale": 0}, "must be at least 1"),
         ({"fb_width": "320"}, "must be of type int"),
-        ({"init_enable": 1}, "must be of type bool"),
+        ({"opt_init": 1}, "must be of type bool"),
         ({"h_front_porch": -1}, "must be at least 0"),
     ],
 )
@@ -124,7 +124,7 @@ def test_a_hdmi_field_with_a_bad_value_is_refused(
             "does not apply to device keyboard",
         ),
         (
-            {"kind": "adc", "chip": "ltc2308", "scan_freq": 10},
+            {"kind": "adc", "chip": "ltc2308", "scan_hz": 10},
             "does not apply to chip ltc2308",
         ),
         (
@@ -271,10 +271,48 @@ def test_tmds_fields_become_generics_with_no_clock_or_ddc() -> None:
         ],
     )
     names = {f.name for f in kinds.EXTERNAL["hdmi_tmds"].fields}
-    check(names.isdisjoint({"clk_freq", "init_enable", "i2c_freq"}))
+    check(names.isdisjoint({"clock_hz", "opt_init", "scl_hz"}))
 
 
 def test_a_tmds_field_of_the_adv7513_is_refused() -> None:
     """The sequencer fields of `hdmi` do not exist in `hdmi_tmds`."""
-    with pytest.raises(ValueError, match="init_enable"):
-        entry("X", {"kind": "hdmi_tmds", "base": 0, "init_enable": True})
+    with pytest.raises(ValueError, match="opt_init"):
+        entry("X", {"kind": "hdmi_tmds", "base": 0, "opt_init": True})
+
+
+@pytest.mark.parametrize(
+    ("kind", "key", "new"),
+    [
+        ("ir", "raw_enable", "opt_raw"),
+        ("lcd", "auto_init", "auto_start"),
+        ("audio", "autostart", "auto_start"),
+        ("audio", "tone_freq", "tone_hz"),
+        ("audio", "xck_freq", "xck_hz"),
+        ("hdmi", "init_enable", "opt_init"),
+        ("hdmi", "i2c_freq", "scl_hz"),
+        ("i2c", "scl_freq", "scl_hz"),
+        ("eth", "mdc_freq_hz", "mdc_hz"),
+    ],
+)
+def test_a_renamed_key_says_the_new_name(
+    kind: str, key: str, new: str
+) -> None:
+    """The old key is refused and the message gives the new one."""
+    with pytest.raises(ValueError, match=f"X.{key} was renamed {new}"):
+        entry("X", {"kind": kind, "base": 0, key: 1})
+
+
+@pytest.mark.parametrize(("old", "new"), [(True, "false"), (False, "true")])
+def test_the_old_usb_polarity_asks_for_the_inverted_value(
+    old: bool, new: str
+) -> None:
+    """`int_active_low` is the inverse of `int_active_high`."""
+    with pytest.raises(ValueError, match=f"write int_active_low: {new}"):
+        entry("X", {"kind": "usb", "base": 0, "int_active_high": old})
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_the_usb_polarity_reaches_the_bridge(value: bool) -> None:
+    """The value of `int_active_low` is the generic as written."""
+    found = _generics({"kind": "usb", "base": 0, "int_active_low": value})
+    check_equal(found, [f"int_active_low => {str(value).lower()}"])

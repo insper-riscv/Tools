@@ -173,11 +173,11 @@ def test_v4_console_on_pins_without_a_uart(tmp_path: Path) -> None:
     board = fresh_board()
     del board["console"]["uart"]
     platform = fresh_platform()
-    platform["console"] = "pinos"
+    platform["console"] = "pins"
     check_equal(
         _texts(_run(tmp_path, platform, board)),
         [
-            "E console pinos needs console.uart but board 'bd' declares none;"
+            "E console pins needs console.uart but board 'bd' declares none;"
             " use console jtag"
         ],
     )

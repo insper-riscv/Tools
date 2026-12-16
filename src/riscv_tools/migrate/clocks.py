@@ -8,7 +8,7 @@ from riscv_tools.migrate.memories import used_types
 from riscv_tools.migrate.pending import Option, Pending, keep, setting
 
 _CORE = ("core", "fetch")
-_PINS = "pinos"
+_PINS = "pins"
 _BOARD_TUNED = ("cas_latency", "pin_phase_ps")
 
 
