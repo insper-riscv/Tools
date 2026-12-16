@@ -187,13 +187,13 @@ def _matrix(table: Table, text: str) -> str:
     rows = [e for e in table.ranked() if e.matrix]
     entries: list[str] = []
     for row in rows:
-        generic = row.constant.lower()
-        entry = f"name: {row.name + ',':<10}generic: {generic}"
+        generic = row.constant
+        entry = f"name: {row.name + ',':<10}config_key: {generic}"
         if row.letter:
             entry += f",  base_letter: {row.letter}"
         if row.implies:
-            keys = [table.get(n).constant.lower() for n in row.implies]
-            pad = " " * max(0, len("isa_zicntr") - len(generic))
+            keys = [table.get(n).constant for n in row.implies]
+            pad = " " * max(0, len("ISA_ZICNTR") - len(generic))
             if not row.letter:
                 entry = entry.replace(generic, f"{generic},{pad}", 1)
                 entry += f" implies: [{', '.join(keys)}]"
