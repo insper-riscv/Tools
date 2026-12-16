@@ -56,18 +56,22 @@ def profile_matrix(*bases: str) -> dict[str, Any]:
     """Build a profile specification with the given base names.
 
     The extensions are Zicsr, Zicntr (which implies Zicsr), Zifencei
-    and M, and a base whose name ends in `e` sets `rve`.
+    and M, and a base whose name ends in `e` sets `RVE`.
     """
     extensions: list[dict[str, Any]] = [
-        {"name": "Zicclsm", "generic": "isa_zicclsm"},
-        {"name": "Zicsr", "generic": "isa_zicsr"},
-        {"name": "Zicntr", "generic": "isa_zicntr", "implies": ["isa_zicsr"]},
-        {"name": "Zifencei", "generic": "isa_zifencei"},
-        {"name": "M", "generic": "isa_m", "base_letter": "m"},
+        {"name": "Zicclsm", "config_key": "ISA_ZICCLSM"},
+        {"name": "Zicsr", "config_key": "ISA_ZICSR"},
+        {
+            "name": "Zicntr",
+            "config_key": "ISA_ZICNTR",
+            "implies": ["ISA_ZICSR"],
+        },
+        {"name": "Zifencei", "config_key": "ISA_ZIFENCEI"},
+        {"name": "M", "config_key": "ISA_M", "base_letter": "m"},
     ]
     return {
         "bases": [
-            {"name": name, "generics": {"rve": name.endswith("e")}}
+            {"name": name, "config": {"RVE": name.endswith("e")}}
             for name in bases
         ],
         "extensions": extensions,
@@ -273,8 +277,8 @@ def write_zicsr_platform(
 ) -> Path:
     """Write a Zicsr matrix and the platform with ``changes``."""
     spec = {
-        "bases": [{"name": "rv32i", "generics": {"num_regs": 32}}],
-        "extensions": [{"name": "Zicsr", "generic": "isa_zicsr"}],
+        "bases": [{"name": "rv32i", "config": {"num_regs": 32}}],
+        "extensions": [{"name": "Zicsr", "config_key": "ISA_ZICSR"}],
     }
     (base / "matrix.yaml").write_text(yaml.safe_dump(spec))
     merged = yaml.safe_load(yaml.safe_dump(platform)) | changes

@@ -131,7 +131,7 @@ def test_the_config_pkg_has_the_hardware_view(tmp_path: Path) -> None:
     check_in(
         'INSTR_BASE : map_addr_st := resize(unsigned\'(x"00010000")', config
     )
-    check_in("constant INSTR_ON_BUS : boolean := true;", config)
+    check_in("constant MEM_INSTR_ON_BUS : boolean := true;", config)
 
 
 def test_a_map_without_the_window_has_no_new_constant(

@@ -64,7 +64,7 @@ provides:
 _FILES = {
     "paths.yaml": _PATHS,
     "profiles/matrix.yaml": (
-        "extensions:\n  - {name: Zicsr,    generic: isa_zicsr}\n"
+        "extensions:\n  - {name: Zicsr,    config_key: ISA_ZICSR}\n"
         "mutually_exclusive:\n  - [Zicsr, Zicntr]\n"
     ),
     "profiles/rv32i.yaml": (

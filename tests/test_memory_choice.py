@@ -129,8 +129,8 @@ def _choice(rom: str, ram: str, icache: str, dcache: str) -> str:
 def test_the_memory_section_writes_the_constants(tmp_path: Path) -> None:
     """The package has the choice, the sizes and the port flags."""
     text = _render(tmp_path, _platform())
-    check_in("constant INSTR_ON_BUS        : boolean  := true;", text)
-    check_in("constant DATA_ON_BUS         : boolean  := true;", text)
+    check_in("constant MEM_INSTR_ON_BUS        : boolean  := true;", text)
+    check_in("constant MEM_DATA_ON_BUS         : boolean  := true;", text)
     check_in("constant MEM_L1I             : boolean  := true;", text)
     check_in("constant MEM_L1D             : boolean  := true;", text)
     check_in("constant ICACHE_SIZE_BITS    : positive := 4096;", text)
@@ -187,7 +187,7 @@ def test_the_override_without_a_section_needs_the_four_keys(
     """A platform with no `memory` takes the choice from `--memory`."""
     set_memory_override(_choice("ext", "int", "on", "off"))
     text = _render(tmp_path, _platform(memory=None))
-    check_in("INSTR_ON_BUS        : boolean  := true;", text)
+    check_in("MEM_INSTR_ON_BUS        : boolean  := true;", text)
     check_in("ICACHE_SIZE_BITS    : positive := 4096;", text)
     set_memory_override("instr=ext")
     with pytest.raises(ValueError, match=r"memory\.data\.on_bus"):
@@ -232,7 +232,7 @@ def test_the_flag_reaches_the_generated_package(
     finally:
         set_memory_override(None)
     text = (tmp_path / PACKAGE).read_text()
-    check_in("INSTR_ON_BUS        : boolean  := false;", text)
+    check_in("MEM_INSTR_ON_BUS        : boolean  := false;", text)
 
 
 def test_a_bad_flag_stops_the_command(
@@ -364,10 +364,10 @@ def test_the_window_widens_to_hold_the_ram(tmp_path: Path) -> None:
     """V3: a 128 MiB RAM makes the window of the cache tag 128 MiB."""
     platform = _big_ram("0x40000000", "128M", "0x47FFFFF0")
     check_in(
-        "I_CACHE_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
+        "MEM_L1I_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
     )
     check_in(
-        "D_CACHE_WINDOW_BITS : natural  := 26;", _render(tmp_path, _platform())
+        "MEM_L1D_WINDOW_BITS : natural  := 26;", _render(tmp_path, _platform())
     )
 
 
@@ -377,7 +377,7 @@ def test_a_region_that_crosses_64_mib_fits_a_wider_window(
     """V3: 0x3FF0000 to 0x4010000 sits in one 128 MiB window."""
     platform = _big_ram("0x3FF0000", "128K", "0x400FFF0")
     check_in(
-        "I_CACHE_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
+        "MEM_L1I_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
     )
 
 

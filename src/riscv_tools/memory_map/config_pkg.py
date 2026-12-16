@@ -63,7 +63,8 @@ from riscv_tools.memory_map.profile import (
 from riscv_tools.memory_map.symbol_table import symbol_table
 
 PACKAGE = "config_pkg"
-# O que a `check_isa` exige de cada constante que uma variante escreve.
+# O que a `check_config` exige de cada constante que uma variante
+# escreve.
 _NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
     (
         switch_of(TABLE.get(name)),
@@ -117,12 +118,12 @@ class BusChoice:
     ----------
     instr_on_bus : bool
         The instruction memory is reached through the bus
-        (`INSTR_ON_BUS`).
+        (`MEM_INSTR_ON_BUS`).
     data_on_bus : bool
-        The data memory is reached through the bus (`DATA_ON_BUS`).
+        The data memory is reached through the bus (`MEM_DATA_ON_BUS`).
     cache_window_bits : int
         The width of the window of the tag of the caches, the same for
-        `I_CACHE_WINDOW_BITS` and `D_CACHE_WINDOW_BITS`.
+        `MEM_L1I_WINDOW_BITS` and `MEM_L1D_WINDOW_BITS`.
     """
 
     instr_on_bus: bool
@@ -455,9 +456,9 @@ def _bus_problem(flags: dict[str, bool], flash: bool, ram: bool) -> str:
         bus; empty when none does.
     """
     if flags["MEM_L1I"] and not flash:
-        return "V-C1 MEM_L1I needs INSTR_ON_BUS"
+        return "V-C1 MEM_L1I needs MEM_INSTR_ON_BUS"
     if flags["MEM_L1D"] and not ram:
-        return "V-C2 MEM_L1D needs DATA_ON_BUS"
+        return "V-C2 MEM_L1D needs MEM_DATA_ON_BUS"
     return ""
 
 

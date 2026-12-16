@@ -135,7 +135,7 @@ def core_generics(spec: TopSpec) -> list[str]:
         "mem_l1i => MEM_L1I",
         "icache_size_bits => ICACHE_SIZE_BITS",
         "dcache_size_bits => DCACHE_SIZE_BITS",
-        "cache_window_bits => I_CACHE_WINDOW_BITS",
+        "cache_window_bits => MEM_L1I_WINDOW_BITS",
         *_interrupt_generics(spec),
         *_table_generics(),
         *_index_generics(spec, (("clint", "CLINT"), ("plic", "PLIC"))),

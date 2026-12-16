@@ -64,7 +64,7 @@ O mesmo YAML pode dizer, na seção `generate`, quais arquivos saem dele, de mod
 | `boot_config_h` | Cabeçalho (`.h`, também incluído por `.S`) | Um `RV_ISA_<EXTENSÃO>` por extensão e extra do bloco `core` (0 ou 1), `RV_RVE` e `RV32_TEST_WAIT` (seção 4.2) |
 | `platform_h` | Cabeçalho dos programas de teste (`rv32_platform.h`) | Seção 9.5 |
 | `bank_specs` e `banks_h` | Um specs por banca da memória de instruções e o cabeçalho das bancas | Seção 3 |
-| `vhdl` | Pacote VHDL | As constantes `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `INSTR_BASE_KIB`, `INSTR_END_KIB`, `INSTR_STORAGE_BYTES`, `DATA_BASE_KIB`, `DATA_END_KIB`, `DATA_STORAGE_BYTES` e `DATA_LAST_PAGE`, as flags `INSTR_ON_BUS` e `DATA_ON_BUS` (de `generate.vhdl` ou da seção `memory`), as constantes das caches da seção `memory`, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS` e, de cada periférico, `<NOME>_BASE` e `<NOME>_INDEX` |
+| `vhdl` | Pacote VHDL | As constantes `BOOT_MEMORY_BITS`, `BOOT_MEMORY_SIZE_BYTES`, `INSTR_BASE_KIB`, `INSTR_END_KIB`, `INSTR_STORAGE_BYTES`, `DATA_BASE_KIB`, `DATA_END_KIB`, `DATA_STORAGE_BYTES` e `DATA_LAST_PAGE`, as flags `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS` (de `generate.vhdl` ou da seção `memory`), as constantes das caches da seção `memory`, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS` e, de cada periférico, `<NOME>_BASE` e `<NOME>_INDEX` |
 
 ```yaml
 generate:
@@ -450,7 +450,7 @@ memory:
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` ou `emulated` | O que a memória é: um chip NOR, a SDRAM ou a SRAM da placa, blocos de memória do FPGA, ou blocos do FPGA com a latência de um chip (`emulated`). `instructions` aceita os cinco tipos e `data` aceita todos menos `flash`, que a CPU não escreve por um acesso comum |
 | `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório e a `base` é opcional em todo segmento. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. A primeira de `data`, omitida, começa em `0x40000000` ou, se as instruções passam dele, no próximo MiB depois delas. As demais, omitidas, começam onde a anterior da lista termina; escrita, a `base` põe a memória onde se quiser (seções 7.6 e 7.8) |
-| `on_bus` | booleano | `false` é a memória lida direto da porta da CPU, sem passar pelo barramento, e `true` é a memória que a CPU lê pelo barramento (`INSTR_ON_BUS` e `DATA_ON_BUS`). `onchip` é `on_bus: false`, e `emulated`, `sdram`, `sram` e `flash` exigem `on_bus: true`. Vale nos dois segmentos ou em nenhum, e sem ele a escolha vem do `--memory` |
+| `on_bus` | booleano | `false` é a memória lida direto da porta da CPU, sem passar pelo barramento, e `true` é a memória que a CPU lê pelo barramento (`MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS`). `onchip` é `on_bus: false`, e `emulated`, `sdram`, `sram` e `flash` exigem `on_bus: true`. Vale nos dois segmentos ou em nenhum, e sem ele a escolha vem do `--memory` |
 | `offset` | bytes, múltiplo de 4096 | Só com `type: sdram`: o byte do chip onde o segmento começa (seção 7.4) |
 | `fetch` | booleano | Só em `data` no barramento, uma memória ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a memória de dados, para executar código dela; o padrão é `false`. A memória `onchip` que é a única memória de dados e o alvo `asic` com uma só memória não a aceitam |
 | `latency` | `first` e `next` | Só na memória `emulated`: ciclos do primeiro acesso e dos seguintes |
@@ -464,17 +464,17 @@ Os campos `instr_external` e `data_external` de `generate.vhdl` saem de `on_bus`
 
 ### 7.1. Constantes geradas
 
-O pacote VHDL ganha as constantes abaixo. `INSTR_ON_BUS` e `DATA_ON_BUS` dizem que a memória é alcançada pelo barramento, dentro ou fora do chip, e não pela porta direta do núcleo. Uma cache só existe sobre uma memória no barramento.
+O pacote VHDL ganha as constantes abaixo. `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS` dizem que a memória é alcançada pelo barramento, dentro ou fora do chip, e não pela porta direta do núcleo. Uma cache só existe sobre uma memória no barramento.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `INSTR_ON_BUS` | boolean | `on_bus` de `instructions` |
-| `DATA_ON_BUS` | boolean | `on_bus` de `data` |
+| `MEM_INSTR_ON_BUS` | boolean | `on_bus` de `instructions` |
+| `MEM_DATA_ON_BUS` | boolean | `on_bus` de `data` |
 | `MEM_L1I` | boolean | `instructions` tem `cache` |
 | `MEM_L1D` | boolean | `data` tem `cache` |
 | `ICACHE_SIZE_BITS` | positive | `cache.size_bits` de `instructions`, ou 256 sem a cache |
 | `DCACHE_SIZE_BITS` | positive | `cache.size_bits` de `data`, ou 256 sem a cache |
-| `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que as regiões de instruções e de dados cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo |
+| `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que as regiões de instruções e de dados cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo |
 
 No `config.yaml` os valores chegam como `sim.parameters` com os nomes `INSTR_EXTERNAL`, `DATA_EXTERNAL`, `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS` e `DCACHE_SIZE_BITS`, e com `CACHE_WINDOW_BITS` só quando passa de 26, e o topo de simulação precisa declarar os genéricos correspondentes. Sem `config.addr_widths` na plataforma, as larguras de endereço vêm da escolha, e saem a `boot_memory` e cada memória interna, já que uma memória externa é um chip dimensionado pelo próprio topo. Com `config.addr_widths` listado, a lista vale.
 
@@ -487,8 +487,8 @@ No `config.yaml` os valores chegam como `sim.parameters` com os nomes `INSTR_EXT
 | V3 | Com alguma cache, as regiões de instruções e de dados cabem cada uma numa janela alinhada de até 512 MiB (a tag das caches guarda os bits abaixo da janela) | Erro |
 | V9 | Plataforma com periféricos | Nota |
 | V10 | Com alguma cache, `reserved.fromhost` existe e está na última página de 4 KiB da memória de dados, a que a cache ignora | Erro |
-| V-C1 | Cache em `instructions` sem `on_bus: true` (a cache de instruções exige `INSTR_ON_BUS`) | Erro |
-| V-C2 | Cache em `data` sem `on_bus: true` (a cache de dados exige `DATA_ON_BUS`) | Erro |
+| V-C1 | Cache em `instructions` sem `on_bus: true` (a cache de instruções exige `MEM_INSTR_ON_BUS`) | Erro |
+| V-C2 | Cache em `data` sem `on_bus: true` (a cache de dados exige `MEM_DATA_ON_BUS`) | Erro |
 
 Das 16 combinações de `on_bus` e `cache` nos dois segmentos, 9 são válidas e 7 são recusadas pela V-C1 e pela V-C2. A memória de instruções no barramento sem cache de instruções é válida. A nota sai em `NOTE` no erro padrão do `generate-memory-map`, e os erros impedem a geração.
 
@@ -1015,16 +1015,16 @@ O `config_pkg` é o pacote VHDL de constantes de uma plataforma, escrito a parti
 | Grupo | Constantes |
 | :--- | :--- |
 | Base e larguras | `RV64`, `RVE`, `ADDR_BITS`, `XLEN`, `REG_BITS`, `NUM_REGS` e os subtipos `word_st`, `reg_st`, `addr_st` e `map_addr_st` |
-| Sistema de memória | `MEM_L1I`, `MEM_L1D`, `INSTR_ON_BUS` e `DATA_ON_BUS` |
+| Sistema de memória | `MEM_INSTR_ON_BUS`, `MEM_DATA_ON_BUS`, `MEM_L1I` e `MEM_L1D` |
 | Extensões | Uma `ISA_<EXTENSÃO>` por chave do perfil (`ISA_ZICCLSM` a `ISA_ZIHINTPAUSE`) |
 | Divisão do chip | `INSTR_WINDOW_KIB` e, por região, `<R>_CHIP_OFFSET`, `<R>_CHIP_LOW_BITS`, `<R>_CHIP_ALIGNED` e `<R>_CHIP_HIGH`, só quando a plataforma declara `offset` (seção 7.5) |
-| Memória | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` e `BOOT_MEMORY_END` (de 0 a $2^{\text{BOOT\_MEMORY\_BITS}}$), `INSTR_BASE`, `INSTR_END`, `DATA_BASE` e `DATA_END` no tipo `map_addr_st`, e `I_CACHE_WINDOW_BITS` e `D_CACHE_WINDOW_BITS` |
+| Memória | `BOOT_MEMORY_BITS`, `BOOT_MEMORY_BASE` e `BOOT_MEMORY_END` (de 0 a $2^{\text{BOOT\_MEMORY\_BITS}}$), `INSTR_BASE`, `INSTR_END`, `DATA_BASE` e `DATA_END` no tipo `map_addr_st`, e `MEM_L1I_WINDOW_BITS` e `MEM_L1D_WINDOW_BITS` |
 | Compostas | `CAP_COUNTERS` (`ISA_ZICNTR or ISA_ZIHPM`) |
-| Funções | `isa_string`, o texto da ISA (`rv32im_zicsr_zicntr`), e `check_isa`, que falha na elaboração se uma dependência entre constantes não vale |
+| Funções | `isa_string`, o texto da ISA (`rv32im_zicsr_zicntr`), e `check_config`, que falha na elaboração se uma dependência entre constantes não vale |
 
-O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `INSTR_ON_BUS` e `DATA_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da memória de instruções), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
+O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para representar o fim exclusivo $2^{\text{ADDR\_BITS}}$. Cada endereço sai como `resize(unsigned'(x"..."), ADDR_BITS + 1)`, com os dígitos hexadecimais que `ADDR_BITS` pede (oito com 32 bits), de modo que a largura vale também abaixo e acima de 32 bits. `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS` dizem que a memória é alcançada pelo barramento, e são o `on_bus` de `instructions` e de `data` da plataforma. As duas janelas das caches valem a largura da janela da tag da seção 7.1. O pacote não tem constantes dos periféricos do SoC (UART, display, chaves, botões, controlador da memória de instruções), nem `EXT_BASE`, `PERIPH_BASE` e `STRICT_PERIPH`, que ficam no pacote do mapa.
 
-A `check_isa` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` vai até `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `INSTR_ON_BUS` e a de dados exige `DATA_ON_BUS`, e a ordem da BOOT_MEMORY, da memória de instruções e da memória de dados dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_isa generate`.
+A `check_config` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` vai até `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `MEM_INSTR_ON_BUS` e a de dados exige `MEM_DATA_ON_BUS`, e a ordem da BOOT_MEMORY, da memória de instruções e da memória de dados dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_config generate`.
 
 As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`, com `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`, com `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`, com `boot_bits`, `addresses`, `windows` e `sizes`).
 
@@ -1038,9 +1038,9 @@ O `config_pkg` é fiel à ISA: a extensão escolhida liga as que ela contém ou 
 
 O nome do perfil e o `isa_string` não mudam, e `rv32im` continua `rv32im`. O pacote do mapa leva os mesmos valores, porque o `check-memory-map` compara os dois.
 
-Cada `assert` da `check_isa` tem uma recusa no Tools antes de qualquer arquivo, com uma exceção. O `--profile` de uma base sem `Zicsr` sobre uma plataforma que lista `Interrupts` ou `AccessFaults` não é recusado, porque os extras da plataforma sobrevivem à troca do perfil. O pacote sai com `PRIV_M_INTERRUPTS` ou `PRIV_ACCESS_FAULTS` verdadeiro e `ISA_ZICSR` falso, e a `check_isa` falha na elaboração se quem o usa não desligar esses extras.
+Cada `assert` da `check_config` tem uma recusa no Tools antes de qualquer arquivo, com uma exceção. O `--profile` de uma base sem `Zicsr` sobre uma plataforma que lista `Interrupts` ou `AccessFaults` não é recusado, porque os extras da plataforma sobrevivem à troca do perfil. O pacote sai com `PRIV_M_INTERRUPTS` ou `PRIV_ACCESS_FAULTS` verdadeiro e `ISA_ZICSR` falso, e a `check_config` falha na elaboração se quem o usa não desligar esses extras.
 
-| `assert` da `check_isa` | Recusa do Tools |
+| `assert` da `check_config` | Recusa do Tools |
 | :--- | :--- |
 | Zicntr e Zihpm exigem Zicsr | Não ocorre, porque o Tools liga o Zicsr |
 | Interrupções e falhas de acesso exigem Zicsr | Na leitura da plataforma e nas variantes de `--set` (seção 4.3), com a exceção do `--profile` |
@@ -1070,7 +1070,7 @@ O `config_pkg` fica ao lado do pacote do mapa. As constantes que os dois trazem 
 | Constante do `*_map_pkg` | Constante do `config_pkg` |
 | :--- | :--- |
 | `RVE` | `RVE` |
-| `ISA_<EXTENSÃO>`, `MEM_L1I`, `MEM_L1D`, `INSTR_ON_BUS`, `DATA_ON_BUS`, `BOOT_MEMORY_BITS`, `I_CACHE_WINDOW_BITS`, `D_CACHE_WINDOW_BITS` | A mesma |
+| `ISA_<EXTENSÃO>`, `MEM_INSTR_ON_BUS`, `MEM_DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`, `BOOT_MEMORY_BITS`, `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | A mesma |
 | `INSTR_BASE_KIB`, `INSTR_END_KIB`, `DATA_BASE_KIB`, `DATA_END_KIB` | `INSTR_BASE`, `INSTR_END`, `DATA_BASE`, `DATA_END`, em bytes |
 
 Só o pacote do mapa tem `BOOT_MEMORY_SIZE_BYTES`, as `*_STORAGE_BYTES`, `DATA_LAST_PAGE`, os tamanhos das caches, `PERIPH_COUNT`, `STRICT_PERIPH`, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, `<NOME>_BASE` e `<NOME>_INDEX` de cada periférico e as constantes do CLINT, do PLIC e do clock da SDRAM. Só o `config_pkg` tem a base e as larguras, os tipos, as compostas, as constantes dos periféricos do núcleo e as funções. O pacote do mapa usa `addr_st` e `ADDR_BITS` do `config_pkg`, então o `config_pkg` vem antes dele na ordem de compilação. Um pacote do mapa não escreve um valor em KiB que não cabe num `natural`, nem a última página da memória de dados acima de 32 bits.
@@ -1105,7 +1105,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 
 | Caso | O que declarar |
 | :--- | :--- |
-| Interrupções sem `Zicsr` no perfil padrão (a `check_isa` falha na elaboração) | Gerar a variante com `--set ISA_ZICSR=true`, ou ligar o `Zicsr` no perfil |
+| Interrupções sem `Zicsr` no perfil padrão (a `check_config` falha na elaboração) | Gerar a variante com `--set ISA_ZICSR=true`, ou ligar o `Zicsr` no perfil |
 | Largura de endereço abaixo de 26 bits com caches | As janelas das caches nunca passam de `address_bits`, então a janela da tag é o espaço inteiro |
 
 ## 11. Testes
@@ -1134,7 +1134,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_boot_config.py` | O `boot_config.h` (uma macro por extensão, `RV_RVE`, `RV32_TEST_WAIT`, a leitura por um `.S`), o `march` do arquivo de specs com o GCC da imagem e o specs sem `march` que não muda, a plataforma sem `boot.wait_restart`, a recusa da extensão `Q`, a V-B1, a V-B2 e a V-I2 na geração e no `check-memory-map`, e o `rv64` aceito. |
 | `tests/test_peripheral_offsets.py` | A janela derivada do `size`, os símbolos `base`, `size`, `window` e `index`, uma rejeição para cada V-P1 a V-P5, a recusa de `id`, `offset` e `padding` com a mensagem de migração, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, a V-S1 e a `STRICT_PERIPH` no pacote do mapa. |
 | `tests/test_address_bits.py` | O campo `address_bits`, uma rejeição para cada V-A1 a V-A6, a recusa de `periph_window` (V-P6), `resolve` com os perfis `rv64`, o `--profile` e as chaves novas do `config.yaml`. |
-| `tests/test_config_pkg.py` | O `config_pkg` para 32, 24 e 40 bits, a base E, as variantes e o que elas recusam, as constantes dos periféricos do núcleo, `INSTR_ON_BUS` e `DATA_ON_BUS`, a regra de cache (V-C1 e V-C2), a ordem do mapa do núcleo (V-M), a escrita com o mapa e o `--check`, a coerência entre os dois pacotes, o comando e a prova de que o pacote do mapa e o `config_pkg` do DE0-CV não mudam. |
+| `tests/test_config_pkg.py` | O `config_pkg` para 32, 24 e 40 bits, a base E, as variantes e o que elas recusam, as constantes dos periféricos do núcleo, `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS`, a regra de cache (V-C1 e V-C2), a ordem do mapa do núcleo (V-M), a escrita com o mapa e o `--check`, a coerência entre os dois pacotes, o comando e a prova de que o pacote do mapa e o `config_pkg` do DE0-CV não mudam. |
 | `tests/test_generate_memory_map.py` | Specs, linker script e pacote VHDL saem do mapa; `--check` pega arquivo ausente ou editado; endereço fora de KiB, janela de periférico sobre uma região e chave removida são rejeitados; o comando escreve e confere. |
 | `tests/test_cxx_generate.py` | `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`. |
 | `tests/test_freertos_generate.py` | Os três arquivos saem do mapa e só os nomeados são escritos; a memória de dados segue o `data_limit`; a pilha é um dezesseis avos da memória de dados, salvo se `stack_size` disser outra coisa, e o heap fica abaixo dela; os símbolos do runtime; o `crt0` define o que a memória de boot não define; `tls: false`; as chamadas atômicas desligam as interrupções; uma chave desconhecida, uma região ausente, um tamanho não positivo, uma pilha do tamanho da memória de dados e um `tls` que não é booleano são recusados; `--check`. |

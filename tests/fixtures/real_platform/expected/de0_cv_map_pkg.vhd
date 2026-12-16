@@ -57,7 +57,7 @@ package de0_cv_map_pkg is
 	-- [0, fim da memória de instruções).
 	constant INSTR_STORAGE_BYTES : positive := 262144;
 	-- A memória de instruções é alcançada pelo barramento (verdadeiro) ou pela porta direta (falso).
-	constant INSTR_ON_BUS        : boolean  := true;
+	constant MEM_INSTR_ON_BUS    : boolean  := true;
 	-- Base da memória de dados, em KiB.
 	constant DATA_BASE_KIB        : natural  := 1048576;
 	-- Fim exclusivo da memória de dados, em KiB.
@@ -70,7 +70,7 @@ package de0_cv_map_pkg is
 	constant DATA_LAST_PAGE       : std_logic_vector(19 downto 0) :=
 		x"43FFF";
 	-- A memória de dados é alcançada pelo barramento (verdadeiro) ou pela porta direta (falso).
-	constant DATA_ON_BUS         : boolean  := true;
+	constant MEM_DATA_ON_BUS     : boolean  := true;
 	-- Existe cache de instruções.
 	constant MEM_L1I             : boolean  := true;
 	-- Existe cache de dados.
@@ -80,9 +80,9 @@ package de0_cv_map_pkg is
 	-- Tamanho da cache de dados, em bits (256 se não existe).
 	constant DCACHE_SIZE_BITS    : positive := 32768;
 	-- Largura da janela de endereços da cache de instruções, em bits: a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).
-	constant I_CACHE_WINDOW_BITS : natural  := 26;
+	constant MEM_L1I_WINDOW_BITS : natural  := 26;
 	-- Largura da janela de endereços da cache de dados, em bits: a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).
-	constant D_CACHE_WINDOW_BITS : natural  := 26;
+	constant MEM_L1D_WINDOW_BITS : natural  := 26;
 
 	-- Número de periféricos do mapa, o tamanho das tabelas abaixo.
 	constant PERIPH_COUNT : natural := 5;
