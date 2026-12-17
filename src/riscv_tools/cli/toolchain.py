@@ -103,6 +103,9 @@ def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
     toolchain = dict(cfg["toolchain"])
     if toolchain.get("specs"):
         toolchain["specs"] = str((root / toolchain["specs"]).resolve())
+    if toolchain.get("libs_cache"):
+        cache = root / toolchain["libs_cache"]
+        toolchain["libs_cache"] = str(cache.resolve())
     return toolchain
 
 

@@ -1,0 +1,136 @@
+"""A fake image and a fake `libs-build` for the `build-libs` tests."""
+
+import hashlib
+import json
+from pathlib import Path
+
+from multilib_support import FakeToolchain
+
+IM_ARCH = "rv32i2p1_m2p0_zmmul1p0"
+PICOLIBC = "2ae376c6cdf4fef90ca2388ecf7a07457fa63cff"
+GCC_COMMIT = "317ee3dd0f45156fbfbd112db9899e0933fb2911"
+# A variante fora da lista: C com os atalhos da base `Zc`.
+CUSTOM_MARCH = "rv32imc_zmmul_zca_zcb_zcmp"
+CUSTOM_ARCH = "rv32i2p1_m2p0_c2p0_zmmul1p0_zca1p0_zcb1p0_zcmp1p0"
+_FILES = ("libc.a", "libm.a", "libstdc++.a", "libsupc++.a")
+
+_FAKE_BUILDER = """#!/bin/bash
+set -eu
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --march) march="$2" ;;
+    --mabi) mabi="$2" ;;
+    --width) width="$2" ;;
+    --out) out="$2" ;;
+  esac
+  shift 2
+done
+echo "$march $mabi $width" >> "$(dirname "$0")/calls.txt"
+[ -z "${LIBS_BUILD_FAIL:-}" ] || { echo "no meson" >&2; exit 3; }
+mkdir -p "$out"
+for name in libc.a libm.a libstdc++.a libsupc++.a; do
+  echo "$name of $march" > "$out/$name"
+done
+echo "crt0" > "$out/crt0.o"
+echo "ld" > "$out/picolibc.ld"
+cat > "$out/stamp.json" <<STAMP
+{"march": "$march", "mabi": "$mabi", "width": $width,
+ "picolibc_commit": "%(picolibc)s", "gcc_commit": "%(gcc)s",
+ "sha256": {$(for name in libc.a libm.a libstdc++.a libsupc++.a; do
+   printf '"%%s": "%%s",' "$name" "$(sha256sum "$out/$name" | cut -d' ' -f1)"
+ done | sed 's/,$//')}}
+STAMP
+"""
+
+
+def install_image(fake: FakeToolchain) -> Path:
+    """Write the tag files of the image beside the fake driver.
+
+    Parameters
+    ----------
+    fake : FakeToolchain
+        The fake toolchain, installed.
+
+    Returns
+    -------
+    Path
+        The toolchain folder, the one above the driver.
+    """
+    prefix = fake.root.parent
+    (prefix / ".tag").write_text(f"{GCC_COMMIT}\n16.1.0 test\n", "utf-8")
+    (prefix / ".picolibc.tag").write_text(f"{PICOLIBC}\n1.8.12\n", "utf-8")
+    fake.request("rv32im", "ilp32", IM_ARCH, "rv32im_zmmul/ilp32")
+    fake.request(CUSTOM_MARCH, "ilp32", CUSTOM_ARCH, "rv32im_zmmul/ilp32")
+    fake.request("rv32i_zicsr", "ilp32", "rv32i2p1_zicsr2p0", ".")
+    return prefix
+
+
+def install_builder(folder: Path) -> Path:
+    """Write a `libs-build` that follows the interface of the Infra.
+
+    Parameters
+    ----------
+    folder : Path
+        Where to write it; it logs each call in `calls.txt` beside it.
+
+    Returns
+    -------
+    Path
+        The program.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    program = folder / "libs-build"
+    program.write_text(
+        _FAKE_BUILDER % {"picolibc": PICOLIBC, "gcc": GCC_COMMIT}, "utf-8"
+    )
+    program.chmod(0o755)
+    return program
+
+
+def calls(folder: Path) -> list[str]:
+    """Read the arguments of each call of the fake builder.
+
+    Parameters
+    ----------
+    folder : Path
+        The folder of the fake builder.
+
+    Returns
+    -------
+    list of str
+        One `march mabi width` text per call.
+    """
+    path = folder / "calls.txt"
+    return path.read_text("utf-8").splitlines() if path.exists() else []
+
+
+def write_folder(folder: Path, march: str, mabi: str, width: int) -> None:
+    """Write a folder of libraries the way `libs-build` does.
+
+    Parameters
+    ----------
+    folder : Path
+        The folder.
+    march : str
+        The `-march` of the stamp.
+    mabi : str
+        The `-mabi` of the stamp.
+    width : int
+        The width of the stamp.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    hashes: dict[str, str] = {}
+    for name in _FILES:
+        (folder / name).write_text(f"{name}\n", "utf-8")
+        hashes[name] = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+    (folder / "crt0.o").write_text("crt0\n", "utf-8")
+    (folder / "picolibc.ld").write_text("ld\n", "utf-8")
+    stamp = {
+        "march": march,
+        "mabi": mabi,
+        "width": width,
+        "picolibc_commit": PICOLIBC,
+        "gcc_commit": GCC_COMMIT,
+        "sha256": hashes,
+    }
+    (folder / "stamp.json").write_text(json.dumps(stamp), "utf-8")

@@ -33,7 +33,8 @@ Uma opção que o analisador não conhece é um erro, e um nome abreviado até u
 | `parser_board.py` | `write-instr`, `zero-data`, `dump-data`, `load-data`, `load-instr`, `console`, `display`, `program`, `htif` |
 | `parser_board_id.py`, `parser_board_group.py` | `board scan`, `select`, `lock`, `doctor` e `generate` |
 | `parser_tools.py` | `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-tree`, `sources`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `flash-image`, `timing-paths` |
-| `parser_multilib.py` | `check-multilib` |
+| `parser_multilib.py`, `parser_build_libs.py` | `check-multilib`, `build-libs` |
+| `parser_request.py` | As opções `--march`, `--mabi`, `--platform`, `--gcc` e `--readelf` que os dois dividem |
 | `parser_catalog.py` | `check-boards` |
 | `parser_fit.py` | `calibrate`, `check-fit` |
 | `parser_ipxact.py` | `ipxact extract`, `generate`, `check` |

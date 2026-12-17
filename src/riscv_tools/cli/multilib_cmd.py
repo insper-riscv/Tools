@@ -40,7 +40,7 @@ def _check_options(args: argparse.Namespace) -> None:
         raise ValueError("--march and --mabi go together")
 
 
-def _single(args: argparse.Namespace) -> multilib.Request:
+def single_request(args: argparse.Namespace) -> multilib.Request:
     """Read the one request of the command line.
 
     Parameters
@@ -103,7 +103,7 @@ def _collect(
         The requests and the messages.
     """
     if args.all is None:
-        return [_single(args)], []
+        return [single_request(args)], []
     roots = [Path(folder) for folder in args.all] or [project_root(args)]
     return multilib.discover(roots)
 

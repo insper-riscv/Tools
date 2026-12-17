@@ -15,6 +15,7 @@ from riscv_tools.compiler.cxx import (
     without_cxx_only_flags,
 )
 from riscv_tools.compiler.headers import parse_header
+from riscv_tools.libs_build.integration import library_flags
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 _LIBC_FLAGS = {
@@ -381,6 +382,40 @@ def compile_test(
 def _runtime_flags(
     toolchain_cfg: dict[str, Any], march: str, link: LinkSetup, cxx: bool
 ) -> list[str]:
+    """Return the runtime flags, the generated libraries first.
+
+    Parameters
+    ----------
+    toolchain_cfg : dict of {str: Any}
+        The project's `toolchain:` config section.
+    march : str
+        The `-march` value of the test.
+    link : LinkSetup
+        The startup file and linker script of the project, if any.
+    cxx : bool
+        True when the test is a C++ source.
+
+    Returns
+    -------
+    list of str
+        The `-L` of the libraries generated on demand (`libs_cache`),
+        which go before the ones of the image, and then the flags of
+        `_image_runtime_flags`.
+    """
+    libs = library_flags(toolchain_cfg, march, abi_for(march))
+    return [
+        *libs,
+        *_image_runtime_flags(toolchain_cfg, march, link, cxx, bool(libs)),
+    ]
+
+
+def _image_runtime_flags(
+    toolchain_cfg: dict[str, Any],
+    march: str,
+    link: LinkSetup,
+    cxx: bool,
+    generated: bool,
+) -> list[str]:
     """Return the flags that choose the runtime a test links against.
 
     Parameters
@@ -393,6 +428,9 @@ def _runtime_flags(
         The startup file and linker script of the project, if any.
     cxx : bool
         True when the test is a C++ source.
+    generated : bool
+        True when the libraries of the test come from the cache, so the
+        image need not have a `libstdc++` for its variant.
 
     Returns
     -------
@@ -419,7 +457,8 @@ def _runtime_flags(
                 "C++ cannot use paths.crt0: the startup of the toolchain "
                 "registers the unwind frames"
             )
-        require_libstdcxx(toolchain_cfg, march, abi_for(march))
+        if not generated:
+            require_libstdcxx(toolchain_cfg, march, abi_for(march))
     # A specs file describes a hosted platform: main() returns to the
     # crt0, which calls exit(), so the compiler must not be told the
     # program is freestanding (that also drops main's implicit return

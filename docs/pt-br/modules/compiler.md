@@ -24,6 +24,8 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 
 O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. A biblioteca linkada é o multilib que o `-march` e o `-mabi` do teste selecionam (ver [`memory_map`](memory_map.md), seção 4.1). Sem um multilib para o par, ela pode usar instruções que o núcleo não tem.
 
+Com `toolchain.libs_cache`, um teste cujo `-march` a imagem não traz pré-compilado linka com as bibliotecas geradas por [`build-libs`](libs_build.md), cujo `-L` vai antes das pastas da imagem.
+
 ## 3. C++
 
 `toolchain.cxx: true` (padrão `false`) deixa um teste ser escrito em C++, no `src.cc` ou no `src.cpp` da pasta dele em `c_dir`. Ele exige `toolchain.libc: picolibc` ou um `toolchain.specs`, e uma toolchain construída com a `libstdc++` da variante do teste.

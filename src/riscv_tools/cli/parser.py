@@ -11,6 +11,7 @@ from riscv_tools.cli.parser_board import add_board_commands
 from riscv_tools.cli.parser_board_group import add_board_group
 from riscv_tools.cli.parser_board_id import add_board_id_commands
 from riscv_tools.cli.parser_build import add_build_commands
+from riscv_tools.cli.parser_build_libs import add_build_libs_command
 from riscv_tools.cli.parser_catalog import add_catalog_commands
 from riscv_tools.cli.parser_extensions import add_extensions_command
 from riscv_tools.cli.parser_fit import add_fit_commands
@@ -36,6 +37,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "check-names",
         "check-boot-size",
         "check-multilib",
+        "build-libs",
         "calibrate",
         "check-fit",
         "check-paths",
@@ -156,6 +158,7 @@ def main() -> None:
     add_tool_commands(sub)
     add_extensions_command(sub)
     add_multilib_commands(sub)
+    add_build_libs_command(sub)
     add_catalog_commands(sub)
     add_fit_commands(sub)
     add_ipxact_commands(sub)

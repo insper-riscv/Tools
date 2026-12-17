@@ -36,6 +36,13 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         # toolchain's own crt0 and linker script, so paths.crt0 and
         # paths.linker_script are not needed, and `libc` is ignored.
         "specs": None,
+        # Folder (relative to the project root) of the libraries made
+        # on demand (`riscv-tools build-libs`). When set, a test whose
+        # `-march` the image has no library for links against the
+        # ones of this folder, which go before the image's.
+        "libs_cache": None,
+        # The generator of the image; by default `libs-build`.
+        "libs_build": None,
     },
     "isa": {
         "base": "i",  # always implied, never written in a test's header

@@ -41,6 +41,7 @@ uv run riscv-tools new-project --new demo --board de0-cv
 | [`profiles`](modules/profiles.md) | não | Lista as combinações válidas de extensões do núcleo. |
 | [`check-boot-size`](modules/boot_size.md) | não | Confere se o código de boot cabe na `BOOT_MEMORY`. |
 | [`check-multilib`](modules/multilib.md) | não | Confere se as bibliotecas do GCC servem ao `-march` e ao `-mabi`. |
+| [`build-libs`](modules/libs_build.md) | não | Gera as bibliotecas C e C++ de um `-march` e um `-mabi` que a imagem não traz, num cache do projeto. |
 
 ```bash
 uv run riscv-tools --config config.yaml compile --emit mif

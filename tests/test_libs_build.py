@@ -1,0 +1,355 @@
+"""Tests for `build-libs` and the libraries generated on demand."""
+
+import json
+import threading
+from pathlib import Path
+
+import pytest
+from libs_build_support import (
+    CUSTOM_MARCH,
+    GCC_COMMIT,
+    IM_ARCH,
+    PICOLIBC,
+    calls,
+    install_builder,
+    install_image,
+    write_folder,
+)
+from multilib_support import FakeToolchain
+from support import check, check_equal, check_false, check_in, check_is
+
+from riscv_tools import cli, libs_build, multilib
+from riscv_tools.compiler.build import abi_for
+from riscv_tools.libs_build.integration import library_flags
+from riscv_tools.libs_build.stamp import verify
+
+
+@pytest.fixture(name="image")
+def fake_image(tmp_path: Path) -> tuple[FakeToolchain, Path]:
+    """Make a fake image that has the default library and `rv32im`."""
+    fake = FakeToolchain(
+        tmp_path / "toolchain", variants=["rv32im_zmmul/ilp32"]
+    )
+    fake.install()
+    fake.libraries("rv32im_zmmul/ilp32", IM_ARCH)
+    return fake, install_image(fake)
+
+
+def _toolchain(fake: FakeToolchain) -> multilib.Toolchain:
+    """Wrap the fake driver."""
+    return multilib.Toolchain(fake.gcc, multilib.readelf_of(fake.gcc))
+
+
+def test_the_key_drops_what_the_libraries_ignore() -> None:
+    """`Zicsr` and `Zifencei` do not make another library."""
+    check_equal(libs_build.library_march("rv32im_zicsr"), "rv32im")
+    check_equal(
+        libs_build.library_march("rv32imc_zicsr2p0_zca_zifencei"),
+        "rv32imc_zca",
+    )
+    check_equal(libs_build.library_march("rv32i"), "rv32i")
+    check_equal(libs_build.width_of("rv64gc"), 64)
+    with pytest.raises(libs_build.LibsBuildError, match="32 or 64"):
+        libs_build.width_of("armv7")
+
+
+def test_the_digest_follows_every_field() -> None:
+    """Each of the five fields of the key changes the folder."""
+    key = libs_build.CacheKey("rv32im", "ilp32", 32, "p", "g")
+    other = [
+        libs_build.CacheKey("rv32imc", "ilp32", 32, "p", "g"),
+        libs_build.CacheKey("rv32im", "ilp32e", 32, "p", "g"),
+        libs_build.CacheKey("rv32im", "ilp32", 64, "p", "g"),
+        libs_build.CacheKey("rv32im", "ilp32", 32, "q", "g"),
+        libs_build.CacheKey("rv32im", "ilp32", 32, "p", "h"),
+    ]
+    names = {item.folder_name() for item in [key, *other]}
+    check_equal(len(names), 6)
+    check_equal(key.folder_name(), key.folder_name())
+    check(key.folder_name().startswith("rv32im-ilp32-32-"))
+
+
+def test_the_commits_come_from_the_tag_files(
+    image: tuple[FakeToolchain, Path],
+) -> None:
+    """The first line of `.picolibc.tag` and of `.tag` key the cache."""
+    fake, prefix = image
+    check_equal(libs_build.image_commits(prefix), (PICOLIBC, GCC_COMMIT))
+    check_equal(libs_build.toolchain_prefix(fake.gcc), prefix)
+    (prefix / ".tag").write_text("\n", "utf-8")
+    with pytest.raises(libs_build.LibsBuildError, match="no commit"):
+        libs_build.image_commits(prefix)
+    (prefix / ".tag").unlink()
+    with pytest.raises(libs_build.LibsBuildError, match=r"\.tag"):
+        libs_build.image_commits(prefix)
+    with pytest.raises(libs_build.LibsBuildError, match="not found"):
+        libs_build.toolchain_prefix("no-such-gcc")
+
+
+def test_a_variant_of_the_image_is_not_generated(
+    image: tuple[FakeToolchain, Path],
+) -> None:
+    """The default variant and the listed ones need nothing."""
+    fake, _ = image
+    toolchain = _toolchain(fake)
+    check(libs_build.is_prebuilt(toolchain, "rv32i", "ilp32"))
+    check(libs_build.is_prebuilt(toolchain, "rv32im", "ilp32"))
+    check_false(libs_build.is_prebuilt(toolchain, CUSTOM_MARCH, "ilp32"))
+
+
+def test_a_listed_variant_without_files_is_generated(
+    image: tuple[FakeToolchain, Path],
+) -> None:
+    """The GCC lists the variant, but the image left its files out."""
+    fake, _ = image
+    (fake.root / "lib" / "rv32im_zmmul" / "ilp32" / "libstdc++.a").unlink()
+    check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
+
+
+def test_a_new_variant_is_generated_once(
+    image: tuple[FakeToolchain, Path], tmp_path: Path
+) -> None:
+    """The second request finds the folder and calls no builder."""
+    fake, prefix = image
+    builder = install_builder(tmp_path / "bin")
+    cache = libs_build.Cache(tmp_path / "cache")
+    run = libs_build.run_builder(str(builder))
+    request = (CUSTOM_MARCH, "ilp32")
+    first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
+    second = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
+    check(first.folder is not None and first.folder.is_dir())
+    check_equal(second.folder, first.folder)
+    check_equal(calls(tmp_path / "bin"), [f"{CUSTOM_MARCH} ilp32 32"])
+    check_equal(libs_build.link_flags(first), [f"-L{first.folder}"])
+    check_equal(verify(first.folder or tmp_path, first.key), [])
+
+
+def test_an_image_variant_leaves_the_link_line_alone(
+    image: tuple[FakeToolchain, Path], tmp_path: Path
+) -> None:
+    """No `-L`, no cache folder, no call."""
+    fake, prefix = image
+    builder = install_builder(tmp_path / "bin")
+    cache = libs_build.Cache(tmp_path / "cache")
+    found = libs_build.resolve(
+        _toolchain(fake),
+        prefix,
+        ("rv32im_zicsr", "ilp32"),
+        cache,
+        libs_build.run_builder(str(builder)),
+    )
+    check(found.prebuilt)
+    check_equal(found.key.march, "rv32im")
+    check_equal(libs_build.link_flags(found), [])
+    check_equal(calls(tmp_path / "bin"), [])
+    check_false((tmp_path / "cache").exists())
+
+
+def test_a_failed_generation_leaves_nothing(
+    image: tuple[FakeToolchain, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The error carries the status and no half-built folder is kept."""
+    fake, prefix = image
+    builder = install_builder(tmp_path / "bin")
+    cache = libs_build.Cache(tmp_path / "cache")
+    monkeypatch.setenv("LIBS_BUILD_FAIL", "1")
+    with pytest.raises(libs_build.LibsBuildError, match="status 3"):
+        libs_build.resolve(
+            _toolchain(fake),
+            prefix,
+            (CUSTOM_MARCH, "ilp32"),
+            cache,
+            libs_build.run_builder(str(builder)),
+        )
+    left = [p for p in (tmp_path / "cache").iterdir() if p.suffix != ".lock"]
+    check_equal(left, [])
+
+
+def test_a_damaged_folder_is_generated_again(
+    image: tuple[FakeToolchain, Path], tmp_path: Path
+) -> None:
+    """A library with another hash than the stamp's is replaced."""
+    fake, prefix = image
+    builder = install_builder(tmp_path / "bin")
+    cache = libs_build.Cache(tmp_path / "cache")
+    run = libs_build.run_builder(str(builder))
+    request = (CUSTOM_MARCH, "ilp32")
+    first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
+    folder = first.folder or tmp_path
+    (folder / "libc.a").write_text("tampered", "utf-8")
+    check_in("differs", " ".join(verify(folder, first.key)))
+    libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
+    check_equal(len(calls(tmp_path / "bin")), 2)
+    check_equal(verify(folder, first.key), [])
+
+
+def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
+    """The commits of the stamp must be the ones of the image."""
+    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    cache = libs_build.Cache(tmp_path)
+    write_folder(tmp_path / "scratch", "rv32im", "ilp32", 32)
+    check_equal(cache.publish(key, tmp_path / "scratch"), cache.folder_of(key))
+    old = libs_build.CacheKey("rv32im", "ilp32", 32, "old", GCC_COMMIT)
+    write_folder(tmp_path / "again", "rv32im", "ilp32", 32)
+    with pytest.raises(libs_build.LibsBuildError, match="picolibc_commit"):
+        cache.publish(old, tmp_path / "again")
+    check_is(cache.lookup(old), None)
+
+
+def test_a_missing_library_is_refused(tmp_path: Path) -> None:
+    """A folder without `libstdc++.a` is not a result."""
+    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    write_folder(tmp_path / "out", "rv32im", "ilp32", 32)
+    (tmp_path / "out" / "libstdc++.a").unlink()
+    check_in("libstdc++.a", " ".join(verify(tmp_path / "out", key)))
+    (tmp_path / "out" / "stamp.json").write_text("[]", "utf-8")
+    check_in("not a JSON mapping", " ".join(verify(tmp_path / "out", key)))
+
+
+def test_two_requests_at_once_generate_once(tmp_path: Path) -> None:
+    """The second waits for the lock and finds the folder."""
+    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    cache = libs_build.Cache(tmp_path / "cache")
+    count: list[int] = []
+    gate = threading.Event()
+
+    def build(wanted: libs_build.CacheKey, out: Path) -> None:
+        """Wait a little, as a real build does, and write the folder."""
+        count.append(1)
+        gate.wait(0.3)
+        write_folder(out, wanted.march, wanted.mabi, wanted.width)
+
+    found: list[Path] = []
+    threads = [
+        threading.Thread(
+            target=lambda: found.append(libs_build.ensure(cache, key, build))
+        )
+        for _ in range(4)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    check_equal(len(count), 1)
+    check_equal(len(set(found)), 1)
+
+
+def test_the_compile_flags_follow_the_cache(
+    image: tuple[FakeToolchain, Path], tmp_path: Path
+) -> None:
+    """`toolchain.libs_cache` adds the `-L`; without it, nothing."""
+    fake, _ = image
+    builder = install_builder(tmp_path / "bin")
+    config = {"gcc": fake.gcc, "libs_build": str(builder)}
+    check_equal(library_flags(config, CUSTOM_MARCH, "ilp32"), [])
+    config["libs_cache"] = str(tmp_path / "cache")
+    flags = library_flags(config, CUSTOM_MARCH, "ilp32")
+    check_equal(len(flags), 1)
+    check(flags[0].startswith(f"-L{tmp_path / 'cache'}/{CUSTOM_MARCH}-ilp32"))
+    check_equal(library_flags(config, "rv32im", "ilp32"), [])
+    check_equal(abi_for("rv32im"), "ilp32")
+
+
+def _run(
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    *args: str,
+) -> tuple[int, str]:
+    """Run the CLI; give the exit status and what it printed."""
+    monkeypatch.setattr("sys.argv", ["riscv-tools", *args])
+    code: int | str | None = None
+    try:
+        cli.main()
+    except SystemExit as stop:
+        code = stop.code
+    out = capfd.readouterr().out
+    if isinstance(code, str):
+        return 1, out + code
+    return code or 0, out
+
+
+def test_the_command_generates_and_prints_the_flags(
+    image: tuple[FakeToolchain, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    """Text, `--print-link-flags`, `--dry-run` and `--json` agree."""
+    fake, _ = image
+    builder = install_builder(tmp_path / "bin")
+    base = [
+        "build-libs",
+        "--gcc",
+        fake.gcc,
+        "--cache",
+        str(tmp_path / "cache"),
+        "--libs-build",
+        str(builder),
+        "--march",
+        CUSTOM_MARCH,
+        "--mabi",
+        "ilp32",
+    ]
+    status, out = _run(monkeypatch, capfd, *base, "--dry-run")
+    check_equal(status, 0)
+    check_in("libs-build has to generate it", out)
+    check_equal(calls(tmp_path / "bin"), [])
+    status, out = _run(monkeypatch, capfd, *base)
+    check_equal(status, 0)
+    check_in(f"{CUSTOM_MARCH}/ilp32: {tmp_path / 'cache'}", out)
+    status, out = _run(monkeypatch, capfd, *base, "--print-link-flags")
+    check(out.startswith(f"-L{tmp_path / 'cache'}/"))
+    status, out = _run(monkeypatch, capfd, *base, "--json")
+    document = json.loads(out)
+    check_equal(document["ok"], True)
+    check_equal(document["data"]["source"], "cache")
+    check_equal(document["data"]["picolibc_commit"], PICOLIBC)
+    check_equal(len(calls(tmp_path / "bin")), 1)
+
+
+def test_the_command_uses_the_image_when_it_can(
+    image: tuple[FakeToolchain, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    """An image variant prints no flags and generates nothing."""
+    fake, _ = image
+    builder = install_builder(tmp_path / "bin")
+    status, out = _run(
+        monkeypatch,
+        capfd,
+        "build-libs",
+        "--gcc",
+        fake.gcc,
+        "--cache",
+        str(tmp_path / "cache"),
+        "--libs-build",
+        str(builder),
+        "--march",
+        "rv32im",
+        "--mabi",
+        "ilp32",
+    )
+    check_equal(status, 0)
+    check_in("rv32im/ilp32: the image", out)
+    check_equal(calls(tmp_path / "bin"), [])
+
+
+def test_the_command_needs_one_request(
+    image: tuple[FakeToolchain, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    """No request, or half of one, is a usage error."""
+    fake, _ = image
+    status, out = _run(monkeypatch, capfd, "build-libs", "--gcc", fake.gcc)
+    check_equal(status, 1)
+    check_in("give one of", out)
+    status, out = _run(
+        monkeypatch, capfd, "build-libs", "--gcc", fake.gcc, "--march", "rv32i"
+    )
+    check_equal(status, 1)
+    check_in("go together", out)
