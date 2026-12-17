@@ -6,7 +6,7 @@ specification of the Core (`profiles/matrix.yaml`) and the extras.
 
 ```yaml
 core:
-  type: 32          # 32 or 64 (RV32 or RV64)
+  xlen: 32          # 32 or 64 (RV32 or RV64)
   base: I           # I or E (32 or 16 registers)
   extensions:       # or `extensions: []`
     - M
@@ -28,7 +28,7 @@ which `--profile NAME` does not replace.
 `Zicsr` beside `Zicntr` or `Zihpm` is accepted and the inferred name
 does not cite it. An unknown or repeated extension, a combination that
 the specification refuses (`M` with `Zmmul`), the extension `Q` (no
-compiler of the image supports it) and a `type: 64` without an `rv64`
+compiler of the image supports it) and a `xlen: 64` without an `rv64`
 base in the specification are errors. So is `Interrupts` or
 `AccessFaults` without `Zicsr`, `Zicntr` or `Zihpm`; `--profile`
 replaces the base under the extras of the platform, and that case is
@@ -61,7 +61,7 @@ IMPLYING_ZICSR = tuple(
 NEEDS_ZICSR = TABLE.needing("Zicsr")
 # Extensão que o GCC da imagem recusa no `-march` (lower case).
 UNSUPPORTED = "q"
-KEYS = ("type", "base", "extensions")
+KEYS = ("xlen", "base", "extensions")
 # Chave que o bloco pode ter além das três.
 PROFILE_KEY = "riscv_profile"
 RV32 = 32
@@ -106,7 +106,7 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
     found = [name for letter, name in LETTERS if letter in head[5:]]
     found += [known.get(token, token.capitalize()) for token in tokens]
     return {
-        "type": int(head[2:4]),
+        "xlen": int(head[2:4]),
         "base": head[4].upper(),
         "extensions": found + [str(extra) for extra in extras],
     }
@@ -119,10 +119,10 @@ def _migration(data: dict[str, Any]) -> str:
     try:
         core = legacy_to_core(profile, extras)
     except ValueError:
-        return "give a `core` block with `type`, `base` and `extensions`"
+        return "give a `core` block with `xlen`, `base` and `extensions`"
     listed = ", ".join(core["extensions"]) or "none"
     return (
-        f"`profile: {profile}` becomes `core` with type {core['type']}, "
+        f"`profile: {profile}` becomes `core` with xlen {core['xlen']}, "
         f"base {core['base']} and extensions {listed}"
     )
 
@@ -143,14 +143,17 @@ def _keys(core: Any) -> dict[str, Any]:
     Raises
     ------
     ValueError
-        If it is not a mapping, has `isa` (renamed `base`), another
-        unknown key, or lacks one of the three.
+        If it is not a mapping, has `isa` (renamed `base`) or `type`
+        (renamed `xlen`), another unknown key, or lacks one of the
+        three.
     """
     if not isinstance(core, dict):
-        raise ValueError("core must be a mapping with type, base, extensions")
+        raise ValueError("core must be a mapping with xlen, base, extensions")
     block = cast("dict[str, Any]", core)
     if "isa" in block:
         raise ValueError("core.isa: the key is called base")
+    if "type" in block:
+        raise ValueError("core.type: the key is called xlen")
     unknown = sorted(
         str(key) for key in block if key not in (*KEYS, PROFILE_KEY)
     )
@@ -185,9 +188,9 @@ def _read(core: Any, known: dict[str, str]) -> tuple[int, str, list[str]]:
         If the block is not well formed.
     """
     block = _keys(core)
-    kind, base = block["type"], str(block["base"]).lower()
+    kind, base = block["xlen"], str(block["base"]).lower()
     if isinstance(kind, bool) or kind not in TYPES:
-        raise ValueError(f"core.type must be 32 or 64, not {kind!r}")
+        raise ValueError(f"core.xlen must be 32 or 64, not {kind!r}")
     if base not in ("i", "e"):
         raise ValueError(f"core.base must be I or E, not {block['base']!r}")
     return kind, base, _extensions(block["extensions"], known)

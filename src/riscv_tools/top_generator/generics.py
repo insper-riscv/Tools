@@ -11,10 +11,10 @@ from riscv_tools.memory_map.timers import soc_timer
 from riscv_tools.rtl_names import RtlNames
 from riscv_tools.top_generator.spec import (
     TopSpec,
+    builtin_index,
     console,
     external,
     flash_ctrl_index,
-    peripheral_index,
     role_ports,
 )
 
@@ -133,8 +133,8 @@ def core_generics(spec: TopSpec) -> list[str]:
         f"instr_on_bus => {str('instr' in regions).lower()}",
         f"data_on_bus => {str('data' in regions).lower()}",
         "mem_l1i => MEM_L1I",
-        "icache_size_bits => ICACHE_SIZE_BITS",
-        "dcache_size_bits => DCACHE_SIZE_BITS",
+        "mem_l1i_size_bits => MEM_L1I_SIZE_BITS",
+        "mem_l1d_size_bits => MEM_L1D_SIZE_BITS",
         "cache_window_bits => MEM_L1I_WINDOW_BITS",
         *_interrupt_generics(spec),
         *_table_generics(),
@@ -166,13 +166,13 @@ def _dcache_generics(spec: TopSpec) -> list[str]:
     generics: list[str] = []
     depth = int(dcache.get("write_buffer", 0))
     if depth:
-        generics.append(f"dcache_write_buffer => {depth}")
+        generics.append(f"mem_l1d_write_buffer => {depth}")
     kib = int(dcache.get("scratch_kib", 0))
     if kib:
         base = int(dcache.get("scratch_base", 0)) // 1024
         generics += [
-            f"dcache_scratch_kib => {kib}",
-            f"dcache_scratch_base_kib => {base}",
+            f"mem_l1d_scratch_kib => {kib}",
+            f"mem_l1d_scratch_base_kib => {base}",
         ]
     return generics
 
@@ -256,11 +256,14 @@ def _timing_generics(spec: TopSpec) -> list[str]:
         "strict_periph => STRICT_PERIPH",
     ]
     if staggered and icache:
-        out.append("fast_icache_select => true")
+        out.append("fast_mem_l1i_select => true")
     if aligned:
         out.append("early_fetch_addr => true")
     if "data" in external(spec) and dcache:
-        out += ["mem_l1d_bypass => true", "bypass_page => DATA_LAST_PAGE"]
+        out += [
+            "mem_l1d_bypass => true",
+            "mem_l1d_bypass_page => DATA_LAST_PAGE",
+        ]
     ctrl = flash_ctrl_index(spec)
     if ctrl is not None:
         out += [
@@ -310,7 +313,7 @@ def _index_generics(
     return [
         f"{prefix}_index => {name}_INDEX"
         for prefix, name in names
-        if peripheral_index(spec.platform, name) is not None
+        if builtin_index(spec.platform, name) is not None
     ]
 
 
@@ -330,7 +333,7 @@ def _mapped_ports(spec: TopSpec, role: str) -> list[Port]:
         As portas do papel; vazia quando o `platform.yaml` não lista o
         periférico, pois sem janela o SoC rejeita o índice.
     """
-    if peripheral_index(spec.platform, role.upper()) is None:
+    if builtin_index(spec.platform, role.upper()) is None:
         return []
     return role_ports(spec, role)
 

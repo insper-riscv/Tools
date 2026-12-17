@@ -124,14 +124,14 @@ def test_the_peripherals_follow_the_board(tmp_path: Path) -> None:
     """Os nomes oferecidos vêm dos papéis de E/S e de `buses`."""
     target = _target(tmp_path)
     names = offered(_board("de0-cv"), target)
-    for name in ("uart", "clint", "plic", "ledr", "kbd", "mouse", "sd"):
+    for name in ("uart", "clint", "plic", "leds", "kbd", "mouse", "sd"):
         check_in(name, names)
     check_in("video", names)
     check_not_in("i2c", names)
     check_equal(names["kbd"].signals, ("PS2_CLK", "PS2_DAT"))
-    check_equal(names["ledr"].signals, ("LEDR[9:0]",))
+    check_equal(names["leds"].signals, ("LEDR[9:0]",))
     mkr = offered(_board("mkr-vidor-4000"), target)
-    check_not_in("ledr", mkr)
+    check_not_in("leds", mkr)
     check_in("serial", mkr)
 
 
@@ -151,11 +151,11 @@ def test_the_block_is_written_in_the_order_asked(tmp_path: Path) -> None:
     """A ordem dos blocos é a dos índices."""
     offers = offered(_board("de0-cv"), _target(tmp_path))
     groups = Offer("GPIO", {"kind": "gpio", "groups": [[0, 1], [2]]})
-    text = block_text(("uart", "gpio", "ledr"), {**offers, "gpio": groups})
+    text = block_text(("uart", "gpio", "leds"), {**offers, "gpio": groups})
     data = yaml.safe_load(text)["peripherals"]
-    check_equal(list(data), ["UART", "GPIO", "LEDR"])
+    check_equal(list(data), ["UART", "GPIO", "LEDS"])
     check_equal(data["GPIO"]["groups"], [[0, 1], [2]])
-    check_equal(data["LEDR"]["groups"], "solo")
+    check_equal(data["LEDS"]["groups"], "solo")
     check_in("base: 0xC0000000", text)
     check_equal(block_text((), offers), "peripherals: {}\n")
 
@@ -172,3 +172,20 @@ def test_a_peripheral_the_board_lacks_is_refused(tmp_path: Path) -> None:
 def test_snake() -> None:
     """Hifens viram sublinhados no VHDL."""
     check_equal(snake("de0-cv"), "de0_cv")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("ledr", "leds"),
+        ("sw", "switches"),
+        ("key", "keys"),
+        ("hex", "display"),
+    ],
+)
+def test_an_earlier_peripheral_name_says_the_new_one(
+    old: str, new: str
+) -> None:
+    """A renamed name of `--peripherals` is refused with the new one."""
+    with pytest.raises(ValueError, match=f"{old!r} is called {new!r}"):
+        check_offered((old,), {}, "board de0-cv")

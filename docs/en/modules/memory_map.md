@@ -196,7 +196,7 @@ The `platform.yaml` has no profile name. It describes the core in the `core` blo
 
 ```yaml
 core:
-  type: 32          # 32 or 64 (RV32 or RV64)
+  xlen: 32          # 32 or 64 (RV32 or RV64)
   base: I           # I or E (32 or 16 registers)
   extensions:       # or `extensions: []`
     - M
@@ -215,15 +215,15 @@ core:
 profiles: ../../../Core/profiles/matrix.yaml
 ```
 
-The keys are `type`, `base` and `extensions`, in lower case, and the names of the extensions are not case sensitive. The module `riscv_tools.memory_map.core_profile` does the inference.
+The keys are `xlen`, `base` and `extensions`, in lower case, and the names of the extensions are not case sensitive. The module `riscv_tools.memory_map.core_profile` does the inference.
 
 | Rule | Effect |
 | :--- | :--- |
-| Extensions of the matrix (`M`, `Zmmul`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Zimop`, `Zicond`) | Pick the profile `rv<type><base>` with the extensions in the canonical order of the name, such as `rv32im_zicclsm_zicntr_zihpm_zifencei` |
+| Extensions of the matrix (`M`, `Zmmul`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Zimop`, `Zicond`) | Pick the profile `rv<xlen><base>` with the extensions in the canonical order of the name, such as `rv32im_zicclsm_zicntr_zihpm_zifencei` |
 | Extensions the matrix does not list (`Zihintntl`, `Zihintpause`, `Interrupts`, `Sscofpmf`, `AccessFaults`; also `Zimop` and `Zicond` if the matrix lacks them) | They are the extras, turned on over the profile |
 | Normalization | `M` implies `Zmmul`, and `Zicntr` and `Zihpm` imply `Zicsr`. Listing `Zicsr` beside `Zicntr` or `Zihpm` is accepted, and the inferred name does not cite it |
-| Error | An unknown or repeated extension; the extension `Q`, which the GCC 16.1.0 does not support; a combination the matrix refuses (`M` with `Zmmul`); `type: 64` without an `rv64` base in the matrix; `isa` in place of `base` ("the key is called base"); an unknown or missing key |
-| Migration | `profile:` and `extras:` are refused, with the message of the block that replaces them: `profile: rv32em_zicntr` becomes `type` 32, `base` E and `extensions` M, Zicntr |
+| Error | An unknown or repeated extension; the extension `Q`, which the GCC 16.1.0 does not support; a combination the matrix refuses (`M` with `Zmmul`); `xlen: 64` without an `rv64` base in the matrix; `isa` in place of `base` ("the key is called base"); `type` instead of `xlen`; an unknown or missing key |
+| Migration | `profile:` and `extras:` are refused, with the message of the block that replaces them: `profile: rv32em_zicntr` becomes `xlen` 32, `base` E and `extensions` M, Zicntr |
 
 The profile gives:
 
@@ -248,7 +248,7 @@ The `core` block also says how a program is compiled for the core. The module `r
 2. The extensions of the matrix, each as `_<name>`, in the order of the matrix of the Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`). `Zicntr` and `Zihpm` also write `_zicsr`, which the GCC wants explicit.
 3. `Zihintntl` and `Zihintpause`, which the GCC accepts in the `-march`.
 
-`Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `type: 64`). Only the base and the multiplication choose the picolibc library, so six multilibs cover the 480 profiles of the matrix of the Core, 80 profiles for each, and six more cover the same profiles with `type: 64`.
+`Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `xlen: 64`). Only the base and the multiplication choose the picolibc library, so six multilibs cover the 480 profiles of the matrix of the Core, 80 profiles for each, and six more cover the same profiles with `xlen: 64`.
 
 | Base | No multiplication | `Zmmul` | `M` |
 | :--- | :--- | :--- | :--- |
@@ -323,7 +323,7 @@ The `core` block also takes the optional key `riscv_profile`, with the name of a
 A platform with the machine interrupts turns on the `Interrupts` extension of `core` (the core enables them only with `Zicsr`), lists the `CLINT` and, for the external lines, the `EXT_IRQ` among the `peripherals`, and describes the clock in the `interrupts` section.
 
 ```yaml
-core: {type: 32, base: I, extensions: [Zicsr, Interrupts]}
+core: {xlen: 32, base: I, extensions: [Zicsr, Interrupts]}
 peripherals:
   CLINT:   {base: 0xE0000000, size: 64K}
   EXT_IRQ: {base: 0xF0000000, size: 16}
@@ -472,11 +472,11 @@ The VHDL package gains the constants below. `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_
 | `MEM_DATA_ON_BUS` | boolean | `on_bus` of `data` |
 | `MEM_L1I` | boolean | `instructions` has a `cache` |
 | `MEM_L1D` | boolean | `data` has a `cache` |
-| `ICACHE_SIZE_BITS` | positive | `cache.size_bits` of `instructions`, or 256 without the cache |
-| `DCACHE_SIZE_BITS` | positive | `cache.size_bits` of `data`, or 256 without the cache |
+| `MEM_L1I_SIZE_BITS` | positive | `cache.size_bits` of `instructions`, or 256 without the cache |
+| `MEM_L1D_SIZE_BITS` | positive | `cache.size_bits` of `data`, or 256 without the cache |
 | `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | natural | Smallest width from 26 to 29 such that the instruction and data regions each fit one aligned window of $2^{\text{width}}$ bytes (26 is 64 MiB, 27 is 128 MiB), derived from the regions; both have the same value |
 
-In the `config.yaml` the values arrive as `sim.parameters` named `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
+In the `config.yaml` the values arrive as `sim.parameters` named `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`, `MEM_L1I_SIZE_BITS` and `MEM_L1D_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
 
 ### 7.2. Validation
 
@@ -737,11 +737,11 @@ config:
 
 ### 9.1. The `address_bits` field
 
-The top-level `address_bits` field of the `platform.yaml` is an integer up to `XLEN` (the `type` of the `core` block: 32 or 64) with the width of the physical address, with no fixed minimum, because the map only has to fit in $2^{\text{address\_bits}}$ bytes. When absent it is `XLEN`, that is, 32 on RV32 and 64 on RV64. A `type: 64` turns on `RV64` of the `config_pkg` and accepts up to 64 bits, including fewer than 64.
+The top-level `address_bits` field of the `platform.yaml` is an integer up to `XLEN` (the `xlen` of the `core` block: 32 or 64) with the width of the physical address, with no fixed minimum, because the map only has to fit in $2^{\text{address\_bits}}$ bytes. When absent it is `XLEN`, that is, 32 on RV32 and 64 on RV64. A `xlen: 64` turns on `RV64` of the `config_pkg` and accepts up to 64 bits, including fewer than 64.
 
 ```yaml
 address_bits: 24      # optional, XLEN by default
-core: {type: 32, base: I, extensions: [M]}
+core: {xlen: 32, base: I, extensions: [M]}
 peripherals:          # absolute base and size in bytes of registers
   UART: {base: 0xC00000, size: 16}
 ```
@@ -761,7 +761,7 @@ Each validation is a `platform` problem before generation and in `check-memory-m
 | Rule | Rejection condition |
 | :--- | :--- |
 | V-A1 | `address_bits` is not an integer or is outside 1 to 64 |
-| V-A2 | `address_bits` greater than `XLEN` (32 with `type: 32`, 64 with `type: 64`), message "ADDR_BITS maior que XLEN" |
+| V-A2 | `address_bits` greater than `XLEN` (32 with `type: 32`, 64 with `xlen: 64`), message "ADDR_BITS maior que XLEN" |
 | V-A3 | A region (`base + size`) goes past $2^{\text{address\_bits}}$ bytes |
 | V-A4 | The window of a peripheral goes past $2^{\text{address\_bits}}$ bytes |
 | V-A5 | `address_bits` below `xlen` without `AccessFaults` in the core (an access above the window must raise an access fault) |
@@ -823,17 +823,17 @@ A peripheral with `kind: gpio` or `kind: seg_display` is a block that gathers th
 
 ```yaml
 peripherals:
-  LEDR:
+  LEDS:
     kind: gpio
     role: leds
     base: 0x80002000
     groups: solo
-  KEY:
+  KEYS:
     kind: gpio
     role: keys
     base: 0x80004000
     groups: [[0, 1], [2, 3]]
-  HEX:
+  DISPLAY:
     kind: seg_display
     base: 0x80005000
     groups: [[0, 1, 2, 3], [4, 5]]
@@ -1135,7 +1135,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_groups.py` | The `gpio` and `seg_display` blocks: the size of 64 bytes per group for `solo`, `all`, `pairs`, `trios` and the explicit list, the off pins, `roles`, rules G-0 to G-6 against each board, the size that is not written, `RV32_<NAME>_G<k>_BASE` and the generated `rv32_platform.h`. |
 | `tests/test_layout.py` | The `memory` block becomes the regions and the four choices, a repeated chip in the data is refused, the old keys (`regions`, `memory.rom`, `kind`, `exec`) are refused with the migration, and `on_bus` comes in both segments or in none. `tests/test_peripheral_offsets.py` proves that the order of the peripherals in the file is the order of the indexes. |
 | `tests/test_chip_split.py` | The `offset` of the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the overlap and the missing `offset` in the same chip, `FLASH_CTRL` over the instruction memory of the SDRAM, `data` without `flash` and with the other types, `instructions` with the five, the `on_bus` of each type, `fetch`, the constants of the header and the window table of the host |
-| `tests/test_core_profile.py` | The `core` block and the inferred profile (matrix order, `Zicsr` beside `Zicntr`, extras), `--profile` keeping the extras, each error (unknown or repeated extension, refused combination, `type: 64` without an `rv64` base, `isa` in place of `base`), the refusal of `profile:` and `extras:` with the migration, and the name without a matrix. |
+| `tests/test_core_profile.py` | The `core` block and the inferred profile (matrix order, `Zicsr` beside `Zicntr`, extras), `--profile` keeping the extras, each error (unknown or repeated extension, refused combination, `xlen: 64` without an `rv64` base, `isa` in place of `base`), the refusal of `profile:` and `extras:` with the migration, and the name without a matrix. |
 | `tests/test_march.py` | The `-march`, the `-mabi` and the multilib of the 480 profiles of the matrix of the Core, with and without `Zihintntl` and `Zihintpause` (960 cases), against the measured table of the six variants, and, when `riscv32-unknown-elf-gcc` is on the `PATH`, the compiler accepting each pair and choosing the library of the table, with `libc.a` and `crt0-hosted.o`. |
 | `tests/test_boot_config.py` | The `boot_config.h` (one macro per extension, `RV_RVE`, `RV32_TEST_WAIT`, reading it from a `.S`), the `march` of the specs file with the GCC of the image and the specs without `march` that do not change, the platform without `boot.wait_restart`, the refusal of the extension `Q`, V-B1, V-B2 and V-I2 in the generation and in `check-memory-map`, and `rv64` accepted. |
 | `tests/test_peripheral_offsets.py` | The window derived from `size`, the `base`, `size`, `window` and `index` symbols, one rejection for each V-P1 to V-P5, the refusal of `id`, `offset` and `padding` with the migration message, the `PERIPH_BASES` and `PERIPH_MASKS` tables, V-S1 and `STRICT_PERIPH` in the map package. |

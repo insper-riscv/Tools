@@ -7,17 +7,17 @@ own register file:
 
 ```yaml
 peripherals:
-  LEDR:
+  LEDS:
     kind: gpio
     role: leds
     base: 0x80002000
     groups: solo             # one group per pin
-  KEY:
+  KEYS:
     kind: gpio
     role: keys
     base: 0x80004000
     groups: [[0, 1], [2, 3]] # two groups of two pins
-  HEX:
+  DISPLAY:
     kind: seg_display
     base: 0x80005000
     groups: [[0, 1, 2, 3], [4, 5]]

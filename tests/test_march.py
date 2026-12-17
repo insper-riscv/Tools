@@ -154,13 +154,13 @@ def test_march_abi_and_multilib_of_known_cores(
 
 def test_case_and_order_of_the_block_do_not_matter() -> None:
     """The names of the block are not case sensitive."""
-    mixed = {"type": 32, "base": "i", "extensions": ["ZICNTR", "m", "zicclsm"]}
+    mixed = {"xlen": 32, "base": "i", "extensions": ["ZICNTR", "m", "zicclsm"]}
     check_equal(march_of(mixed), "rv32im_zicclsm_zicsr_zicntr")
 
 
 def test_a_64_bit_core_has_an_abi_and_a_multilib() -> None:
     """The image has the RV64 multilibs, named like the RV32 ones."""
-    core = {"type": 64, "base": "I", "extensions": ["M"]}
+    core = {"xlen": 64, "base": "I", "extensions": ["M"]}
     check_equal(march_of(core), "rv64im")
     check_equal(abi_of(core), "lp64")
     check_equal(abi_of({**core, "base": "E"}), "lp64e")
