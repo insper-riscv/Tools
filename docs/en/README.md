@@ -29,6 +29,7 @@
 | [`boot_memory`](modules/boot_memory.md) | Builds the bootloader shared by the tests. |
 | [`boot_size`](modules/boot_size.md) | Measures the boot code against the `BOOT_MEMORY`. |
 | [`multilib`](modules/multilib.md) | Checks the GCC library picked for each architecture. |
+| [`libs_build`](modules/libs_build.md) | Generates on demand the C and C++ libraries of a variant the image does not carry. |
 | [`run_log`](modules/run_log.md) | Keeps the output history of each run. |
 
 ## 3. Simulation and certification modules
