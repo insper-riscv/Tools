@@ -601,3 +601,30 @@ def fake_which(monkeypatch: pytest.MonkeyPatch) -> None:
         return name if name.startswith("/") else f"/usr/bin/{name}"
 
     monkeypatch.setattr("riscv_tools.process.shutil.which", found)
+
+
+REAL_PLATFORM = Path(__file__).resolve().parent / "fixtures" / "real_platform"
+DE0CV_PLATFORM = "src/cyclone-v/de0-cv/platform.yaml"
+
+
+def write_de0cv(root: Path, core: dict[str, Any]) -> Path:
+    """Copy the real DE0-CV platform to `root`, with `core` updated.
+
+    Parameters
+    ----------
+    root : Path
+        The folder that receives the workspace.
+    core : dict of {str: Any}
+        The keys of the `core` block to set.
+
+    Returns
+    -------
+    Path
+        The platform file.
+    """
+    shutil.copytree(REAL_PLATFORM, root, dirs_exist_ok=True)
+    path = root / DE0CV_PLATFORM
+    data = yaml.safe_load(path.read_text("utf-8"))
+    data["core"].update(core)
+    path.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
+    return path

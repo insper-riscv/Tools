@@ -1,18 +1,13 @@
 """Testes dos parâmetros de circuito de `core.parameters`."""
 
-import shutil
 from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
-from support import check_in
+from support import check_in, write_de0cv
 
 from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
-
-REAL = Path(__file__).resolve().parent / "fixtures" / "real_platform"
-PLATFORM = "src/cyclone-v/de0-cv/platform.yaml"
 
 
 def _render(
@@ -21,11 +16,7 @@ def _render(
     overrides: dict[str, bool | int | str] | None = None,
 ) -> str:
     """O `config_pkg` da DE0-CV com `core.parameters`."""
-    shutil.copytree(REAL, root, dirs_exist_ok=True)
-    path = root / PLATFORM
-    data = yaml.safe_load(path.read_text("utf-8"))
-    data["core"]["parameters"] = parameters
-    path.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
+    path = write_de0cv(root, {"parameters": parameters})
     return render_variant(load_platform(path), path, root, overrides)
 
 
