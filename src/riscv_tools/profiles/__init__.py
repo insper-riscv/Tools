@@ -9,13 +9,14 @@ from riscv_tools.profiles.core import (
     load_spec,
     profile_of,
 )
-from riscv_tools.profiles.lookup import find, sample
+from riscv_tools.profiles.lookup import combinations, find, sample
 
 __all__ = [
     "Base",
     "Extension",
     "Profile",
     "Spec",
+    "combinations",
     "expand",
     "find",
     "load_spec",

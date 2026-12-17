@@ -4,6 +4,9 @@ The number of profiles doubles with each extension, so a name is checked
 against the rules of the specification and a test builds a sample.
 """
 
+import itertools
+from collections.abc import Collection, Sequence
+
 from riscv_tools.profiles.core import Base, Profile, Spec, profile_of
 
 # Multiplicador ímpar de 64 bits que espalha os índices da amostra.
@@ -136,3 +139,46 @@ def sample(spec: Spec, count: int) -> list[Profile]:
         if len(found) >= count:
             break
     return list(found.values())[:count]
+
+
+def _chosen(groups: Sequence[set[str]], flags: Sequence[bool]) -> set[str]:
+    """Join the groups whose flag is on."""
+    on = [group for group, flag in zip(groups, flags, strict=True) if flag]
+    joined: set[str] = set()
+    for group in on:
+        joined |= group
+    return joined
+
+
+def combinations(
+    spec: Spec, groups: Sequence[Collection[str]]
+) -> list[Profile]:
+    """List the valid profiles that turn groups of extensions on or off.
+
+    Every other extension stays off, so the result has at most
+    `2 ** len(groups)` profiles per base however large the matrix is.
+
+    Parameters
+    ----------
+    spec : Spec
+        The bases, extensions and rules.
+    groups : sequence of collection of str
+        The names that go on and off together, as `("Zba", "Zbb",
+        "Zbs")`. A group with a name the specification lacks is
+        skipped.
+
+    Returns
+    -------
+    list of Profile
+        The valid profiles, with distinct names.
+    """
+    known = {e.name for e in spec.extensions}
+    kept = [set(g) for g in groups if set(g) <= known]
+    found: dict[str, Profile] = {}
+    for flags in itertools.product([False, True], repeat=len(kept)):
+        present = _reduced(spec, _chosen(kept, flags))
+        for base in spec.bases:
+            profile = profile_of(spec, base, present)
+            if profile is not None:
+                found.setdefault(profile.name, profile)
+    return list(found.values())
