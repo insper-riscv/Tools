@@ -86,9 +86,9 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
     Returns
     -------
     dict of {str: Any}
-        `type`, `base` and `extensions`: each letter of the head of the
-        name after the base is its extension (`m` is `M`), each token is
-        an extension and the extras follow.
+        `xlen`, `base` and `extensions`: the `m` of the head of the
+        name is `M`, each token is an extension (the first letters of a
+        token after `rv32i` are not read) and the extras follow.
 
     Raises
     ------
