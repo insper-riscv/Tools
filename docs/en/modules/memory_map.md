@@ -248,7 +248,7 @@ The `core` block also says how a program is compiled for the core. The module `r
 2. The extensions of the matrix, each as `_<name>`, in the order of the matrix of the Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, then the bit manipulation and the compressed ones). An extension that another turns on stays out, and `Zce` takes the place of `Zca`, `Zcb`, `Zcmp` and `Zcmt`. `Zicntr`, `Zihpm` and `Zcmt` also write `_zicsr`, which the GCC wants explicit.
 3. `Zihintntl` and `Zihintpause`, which the GCC accepts in the `-march`.
 
-`Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `xlen: 64`). Only the base and the multiplication choose the picolibc library, so six multilibs cover the 480 profiles of the matrix of the Core, 80 profiles for each, and six more cover the same profiles with `xlen: 64`.
+`Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `xlen: 64`). Only the base, the multiplication and the compressed instructions choose the picolibc library. Without a compressed extension there are six multilibs, the ones in the table. With any of `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`, the variant gets the `c` and the `_zca` suffix (`rv32ic_zca`, `rv32ic_zmmul_zca`, `rv32imc_zmmul_zca` and the same ones on the base E and in 64 bits). The image has no library built with `Zcb`, `Zcmp` or `Zcmt`.
 
 | Base | No multiplication | `Zmmul` | `M` |
 | :--- | :--- | :--- | :--- |
