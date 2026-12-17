@@ -86,6 +86,22 @@ _GENERICS = {
     "has_flow_control": "opt_flow_control",
 }
 
+# Generics, constantes e chaves com outro nome.
+_RENAMED = {
+    "icache_size_bits": "mem_l1i_size_bits",
+    "dcache_size_bits": "mem_l1d_size_bits",
+    "ICACHE_SIZE_BITS": "MEM_L1I_SIZE_BITS",
+    "DCACHE_SIZE_BITS": "MEM_L1D_SIZE_BITS",
+    "dcache_write_buffer": "mem_l1d_write_buffer",
+    "dcache_scratch_kib": "mem_l1d_scratch_kib",
+    "dcache_scratch_base_kib": "mem_l1d_scratch_base_kib",
+    "dcache_hit_latency": "mem_l1d_hit_latency",
+    "fast_icache_select": "fast_mem_l1i_select",
+    "bypass_page": "mem_l1d_bypass_page",
+    "flash_irq_id": "flash_ctrl_irq_id",
+    "default_timeout_s": "default_timeout_seconds",
+}
+
 _MEMORY = {"rom": "instr", "ram": "data"}
 _REGIONS = {"FLASH": "INSTR", "RAM": "DATA"}
 
@@ -136,6 +152,11 @@ def _build() -> tuple[Rule, ...]:
     # Uma chamada de função com o mesmo nome não é um generic.
     rules += _words(_GENERICS, _AFTER + r"(?!\()")
     rules += _words(_KEYS, _AFTER + r"(?!\()")
+    rules += _words(_RENAMED, _AFTER + r"(?!\()")
+    rules += [
+        Rule(re.compile(r"config/internal\.yaml"), "config/onchip.yaml"),
+        Rule(re.compile(r"config/sdram\.yaml"), "config/data-sdram.yaml"),
+    ]
     rules += _words({k.upper(): v.upper() for k, v in _KEYS.items()})
     rules += [
         Rule(

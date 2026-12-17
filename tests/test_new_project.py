@@ -176,7 +176,7 @@ def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
     config = yaml.safe_load(
         (root / created.folder / "config.yaml").read_text()
     )
-    check_equal(config["extends"], "../../../Platform/config/sdram.yaml")
+    check_equal(config["extends"], "../../../Platform/config/data-sdram.yaml")
     check_equal(
         config["paths"]["sources"],
         ["Platform/runtime/_exit.c", "Platform/runtime/jtag/stdio.c"],
@@ -562,7 +562,7 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
         name="sim",
         board="",
         target="simulation",
-        peripherals=("sw", "clint", "plic", "timer"),
+        peripherals=("switches", "clint", "plic", "timer"),
         data_bytes=32 * 1024,
     )
     created = create_platform(root, spec)
@@ -602,7 +602,7 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
     [
         ({"console": "pins"}, "console jtag"),
         ({"icache_bits": 4096}, "without caches"),
-        ({"peripherals": ("ledr",)}, "the simulation"),
+        ({"peripherals": ("leds",)}, "the simulation"),
     ],
 )
 def test_what_a_simulation_does_not_have_is_refused(

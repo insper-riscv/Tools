@@ -141,6 +141,29 @@ def peripheral_index(platform: dict[str, Any], name: str) -> int | None:
     return None
 
 
+def builtin_index(platform: dict[str, Any], name: str) -> int | None:
+    """Dá a posição de um periférico de dentro do SoC.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        O `platform.yaml`.
+    name : str
+        O periférico.
+
+    Returns
+    -------
+    int or None
+        A posição, como em `peripheral_index`; `None` também quando a
+        entrada tem `kind`, porque então é um bloco de fora do SoC que
+        só tem o mesmo nome.
+    """
+    index = peripheral_index(platform, name)
+    if index is None or "kind" in platform["peripherals"][index]:
+        return None
+    return index
+
+
 def flash_ctrl_index(spec: TopSpec) -> int | None:
     """Dá o índice do controlador de FLASH da atualização de programa.
 

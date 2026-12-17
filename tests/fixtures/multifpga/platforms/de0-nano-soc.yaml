@@ -2,7 +2,7 @@ platform: de0-nano-soc
 board: auto
 boards: [de0-nano-soc]
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions: []
 memory:

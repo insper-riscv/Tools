@@ -4,12 +4,12 @@ target: fpga
 
 # O núcleo de um projeto sem perfil pedido. `hints` entram sempre; as extensões de interrupção entram com o CLINT.
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions: [Zifencei, M, Zicclsm, Zicntr, Zihpm, Zimop, Zicond]
   hints: [Zihintntl, Zihintpause]
 
-cache: {instructions_bits: 32768, data_bits: 32768}
+cache: {l1i_bits: 32768, l1d_bits: 32768}
 
 # O núcleo atrasado contra a busca de instrução; `mem` é o relógio da SDRAM e só vale com ela.
 clocks:
@@ -37,10 +37,10 @@ peripherals:
   uart:       {key: UART,       block: {base: 0xC0000000, size: 1K}}
   clint:      {key: CLINT,      block: {base: 0xE0000000, size: 64K}}
   plic:       {key: PLIC,       block: {base: 0xF0000000, size: 4M}}
-  ledr:       {key: LEDR,       io: leds,     block: {kind: gpio, role: leds, base: 0x80002000, groups: solo}}
-  sw:         {key: SW,         io: switches, block: {kind: gpio, role: switches, base: 0x80003000, groups: all}}
-  key:        {key: KEY,        io: keys,     block: {kind: gpio, role: keys, base: 0x80004000, groups: all}}
-  hex:        {key: HEX,        io: display,  block: {kind: seg_display, base: 0x80005000, groups: all}}
+  leds:       {key: LEDS,       io: leds,     block: {kind: gpio, role: leds, base: 0x80002000, groups: solo}}
+  switches:   {key: SWITCHES,         io: switches, block: {kind: gpio, role: switches, base: 0x80003000, groups: all}}
+  keys:       {key: KEYS,        io: keys,     block: {kind: gpio, role: keys, base: 0x80004000, groups: all}}
+  display:    {key: DISPLAY,        io: display,  block: {kind: seg_display, base: 0x80005000, groups: all}}
   gpio:       {key: GPIO,       io: gpio,     block: {kind: gpio, role: gpio, base: 0x80001000, groups: [[0, 1, 2, 3, 4, 5, 6, 7]]}}
   kbd:        {key: KBD,        bus: ps2,     block: {kind: ps2, base: 0x80007000}}
   mouse:      {key: MOUSE,      bus: ps2, copy: 1, block: {kind: ps2, base: 0x80007100}}

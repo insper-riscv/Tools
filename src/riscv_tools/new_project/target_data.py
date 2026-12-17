@@ -302,6 +302,23 @@ def _peripheral(node: Node) -> PeripheralDefault:
     )
 
 
+_OLD_KEYS = (
+    ("core", "type", "xlen"),
+    ("cache", "instructions_bits", "l1i_bits"),
+    ("cache", "data_bits", "l1d_bits"),
+)
+
+
+def _refuse_old_keys(path: Path, core: Node, cache: Node) -> None:
+    """Refuse a key of a target file that has another name."""
+    blocks = {"core": core, "cache": cache}
+    for block, old, new in _OLD_KEYS:
+        if old in blocks[block].values:
+            raise ValueError(
+                f"{path}: {block}.{old}: the key is called {block}.{new}"
+            )
+
+
 def target_file(workspace: Path, target: str) -> Path:
     """Give the file of the `Platform` with the defaults of a target."""
     name = TARGET_FILES.get(target, target)
@@ -331,15 +348,16 @@ def load_target(workspace: Path, target: str) -> Target:
     data = read_data(target_file(workspace, target))
     core = data.node("core")
     cache = data.node("cache")
+    _refuse_old_keys(target_file(workspace, target), core, cache)
     interrupts = data.node("interrupts")
     peripherals = data.node("peripherals")
     return Target(
-        core.number("type"),
+        core.number("xlen"),
         core.text("base"),
         core.names("extensions"),
         core.names("hints"),
-        cache.number("instructions_bits"),
-        cache.number("data_bits"),
+        cache.number("l1i_bits"),
+        cache.number("l1d_bits"),
         _clocks(data.node("clocks")) if "clocks" in data.values else {},
         _memory_map(data),
         data.text("console"),

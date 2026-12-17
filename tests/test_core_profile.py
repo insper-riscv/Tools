@@ -29,7 +29,7 @@ def _load(
 
 def _block(extensions: list[str], **changes: Any) -> dict[str, Any]:
     """Write a block of an RV32I core."""
-    return {"type": 32, "base": "I", "extensions": extensions} | changes
+    return {"xlen": 32, "base": "I", "extensions": extensions} | changes
 
 
 @pytest.fixture(autouse=True)
@@ -81,11 +81,12 @@ def test_profile_replaces_only_the_part_of_the_matrix(tmp_path: Path) -> None:
         (_block(["Zbb"]), "unknown extension 'Zbb'"),
         (_block(["M", "m"]), "M is listed twice"),
         (_block(["Zmmul"]), "Zmmul is not in the specification"),
-        ({"type": 32, "isa": "I", "extensions": []}, "the key is called base"),
-        ({"type": 16, "base": "I", "extensions": []}, "32 or 64"),
-        ({"type": 32, "base": "X", "extensions": []}, "I or E"),
-        ({"type": 32, "base": "I"}, "core.extensions is required"),
+        ({"xlen": 32, "isa": "I", "extensions": []}, "the key is called base"),
+        ({"xlen": 16, "base": "I", "extensions": []}, "32 or 64"),
+        ({"xlen": 32, "base": "X", "extensions": []}, "I or E"),
+        ({"xlen": 32, "base": "I"}, "core.extensions is required"),
         (_block([], other=1), "unknown keys"),
+        ({"type": 32, "base": "I", "extensions": []}, "is called xlen"),
         ("rv32i", "must be a mapping"),
     ],
 )
@@ -98,10 +99,10 @@ def test_an_invalid_block_is_an_error(
 
 
 def test_a_64_bit_core_needs_an_rv64_base(tmp_path: Path) -> None:
-    """`type: 64` without an rv64 base in the matrix is an error."""
+    """`xlen: 64` without an rv64 base in the matrix is an error."""
     with pytest.raises(ValueError, match="needs a base rv64i"):
-        _load(tmp_path, _block(["M"], type=64), profile_matrix("rv32i"))
-    check_equal(_load(tmp_path, _block([], type=64))["profile"], "rv64i")
+        _load(tmp_path, _block(["M"], xlen=64), profile_matrix("rv32i"))
+    check_equal(_load(tmp_path, _block([], xlen=64))["profile"], "rv64i")
 
 
 def test_the_matrix_can_refuse_a_combination(tmp_path: Path) -> None:
@@ -121,7 +122,7 @@ def test_profile_and_extras_are_refused_with_the_migration(
     value: Any = "rv32em_zicntr" if key == "profile" else ["Interrupts"]
     with pytest.raises(ValueError, match="no longer accepted") as error:
         _load(tmp_path, _block([]), **{key: value})
-    check_in("becomes `core` with type 32, base", str(error.value))
+    check_in("becomes `core` with xlen 32, base", str(error.value))
 
 
 def test_the_migration_names_the_base_and_the_extensions(
@@ -133,7 +134,7 @@ def test_the_migration_names_the_base_and_the_extensions(
     with pytest.raises(ValueError, match="no longer accepted") as error:
         load_platform(path)
     check_in(
-        "type 32, base E and extensions M, Zicntr, Zihpm, Interrupts",
+        "xlen 32, base E and extensions M, Zicntr, Zihpm, Interrupts",
         str(error.value),
     )
 
@@ -143,7 +144,7 @@ def test_legacy_to_core_writes_the_block() -> None:
     check_equal(
         legacy_to_core("rv64im_zicsr", ["Interrupts"]),
         {
-            "type": 64,
+            "xlen": 64,
             "base": "I",
             "extensions": ["M", "Zicsr", "Interrupts"],
         },

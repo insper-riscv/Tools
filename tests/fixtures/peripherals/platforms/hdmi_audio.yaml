@@ -3,7 +3,7 @@ platform: example-hdmi_audio
 board: example
 boards: [example]
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions:
     - M

@@ -133,8 +133,8 @@ def test_the_memory_section_writes_the_constants(tmp_path: Path) -> None:
     check_in("constant MEM_DATA_ON_BUS         : boolean  := true;", text)
     check_in("constant MEM_L1I             : boolean  := true;", text)
     check_in("constant MEM_L1D             : boolean  := true;", text)
-    check_in("constant ICACHE_SIZE_BITS    : positive := 4096;", text)
-    check_in("constant DCACHE_SIZE_BITS    : positive := 1024;", text)
+    check_in("constant MEM_L1I_SIZE_BITS    : positive := 4096;", text)
+    check_in("constant MEM_L1D_SIZE_BITS    : positive := 1024;", text)
     check_not_in("VIA_PORT", text)
     check_not_in(" CACHE_WINDOW_BITS ", text)
 
@@ -177,8 +177,8 @@ def test_off_caches_have_the_minimum_size(tmp_path: Path) -> None:
     """A cache that is off writes 256 bits."""
     set_memory_override(_choice("int", "int", "off", "off"))
     text = _render(tmp_path, _platform())
-    check_in("ICACHE_SIZE_BITS    : positive := 256;", text)
-    check_in("DCACHE_SIZE_BITS    : positive := 256;", text)
+    check_in("MEM_L1I_SIZE_BITS    : positive := 256;", text)
+    check_in("MEM_L1D_SIZE_BITS    : positive := 256;", text)
 
 
 def test_the_override_without_a_section_needs_the_four_keys(
@@ -188,7 +188,7 @@ def test_the_override_without_a_section_needs_the_four_keys(
     set_memory_override(_choice("ext", "int", "on", "off"))
     text = _render(tmp_path, _platform(memory=None))
     check_in("MEM_INSTR_ON_BUS        : boolean  := true;", text)
-    check_in("ICACHE_SIZE_BITS    : positive := 4096;", text)
+    check_in("MEM_L1I_SIZE_BITS    : positive := 4096;", text)
     set_memory_override("instr=ext")
     with pytest.raises(ValueError, match=r"memory\.data\.on_bus"):
         _render(tmp_path, _platform(memory=None))
@@ -198,7 +198,7 @@ def test_a_size_in_the_override_turns_the_cache_on(tmp_path: Path) -> None:
     """`icache=512` is an enabled cache of 512 bits."""
     set_memory_override("icache=512,dcache=off")
     text = _render(tmp_path, _platform())
-    check_in("ICACHE_SIZE_BITS    : positive := 512;", text)
+    check_in("MEM_L1I_SIZE_BITS    : positive := 512;", text)
     check_in("MEM_L1D             : boolean  := false;", text)
 
 
@@ -469,7 +469,7 @@ def test_the_config_carries_the_choice_and_the_widths(
     parameters = config_from_platform(path)["sim"]["parameters"]
     check_is(parameters["INSTR_ON_BUS"], True)
     check_is(parameters["MEM_L1I"], True)
-    check_equal(parameters["DCACHE_SIZE_BITS"], "1024")
+    check_equal(parameters["MEM_L1D_SIZE_BITS"], "1024")
     check_in("boot_memory_addr_width", parameters)
     check_not_in("instr_addr_width", parameters)
     set_memory_override(_choice("int", "int", "off", "off"))
