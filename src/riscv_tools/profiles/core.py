@@ -64,6 +64,7 @@ class Extension:
     base_letter: str | None = None
     absent_token: str | None = None
     implies: tuple[str, ...] = ()
+    group: bool = False
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,7 @@ def _extension(path: Path, entry: dict[str, Any]) -> Extension:
         implies=tuple(
             str(g) for g in cast("list[object]", entry.get("implies") or [])
         ),
+        group=bool(entry.get("group", False)),
     )
     if "generic" in entry:
         raise ValueError(
@@ -225,11 +227,26 @@ def _generics(
     return generics
 
 
+def _missing_group(present: frozenset[str], spec: Spec) -> bool:
+    """Say whether a group is complete but not named by its own name."""
+    on: set[str] = set()
+    for e in spec.extensions:
+        if e.name in present:
+            on.update(e.implies)
+            on.update([e.config_key] if e.config_key else [])
+    return any(
+        e.group and e.name not in present and set(e.implies) <= on
+        for e in spec.extensions
+    )
+
+
 def _valid(present: frozenset[str], spec: Spec) -> bool:
     if any(
         len(present.intersection(group)) > 1
         for group in spec.mutually_exclusive
     ):
+        return False
+    if _missing_group(present, spec):
         return False
     return all(present.intersection(group) for group in spec.requires_any)
 
@@ -249,6 +266,37 @@ def _name(present: frozenset[str], base_name: str, spec: Spec) -> str:
     return "_".join([base, *tokens])
 
 
+def profile_of(
+    spec: Spec, base: Base, present: frozenset[str]
+) -> Profile | None:
+    """Check one combination against the rules, without expanding.
+
+    Parameters
+    ----------
+    spec : Spec
+        The bases, extensions and rules.
+    base : Base
+        The base of the combination.
+    present : frozenset of str
+        The names of the extensions on.
+
+    Returns
+    -------
+    Profile or None
+        The profile, or None when a rule refuses the combination or a
+        name is not in the specification.
+    """
+    names = [e.name for e in spec.extensions]
+    if not present <= set(names) or not _valid(present, spec):
+        return None
+    return Profile(
+        name=_name(present, base.name, spec),
+        extensions=tuple(n for n in names if n in present),
+        generics=_generics(present, base, spec),
+        base=base.name,
+    )
+
+
 def _of_base(base: Base, names: Sequence[str], spec: Spec) -> list[Profile]:
     """List the valid combinations of the extensions over one base."""
     profiles: list[Profile] = []
@@ -256,15 +304,9 @@ def _of_base(base: Base, names: Sequence[str], spec: Spec) -> list[Profile]:
         present = frozenset(
             n for n, on in zip(names, flags, strict=True) if on
         )
-        if _valid(present, spec):
-            profiles.append(
-                Profile(
-                    name=_name(present, base.name, spec),
-                    extensions=tuple(n for n in names if n in present),
-                    generics=_generics(present, base, spec),
-                    base=base.name,
-                )
-            )
+        found = profile_of(spec, base, present)
+        if found is not None:
+            profiles.append(found)
     return profiles
 
 

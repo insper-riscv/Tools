@@ -42,6 +42,7 @@ Os dois formatos dão os mesmos nomes de perfil (`rv32i`, `rv32im`, `rv32e`, `rv
 | `base_letter` | Letra que entra no nome da base (`rv32` com `i` vira `rv32i`, e com `m` depois dela `rv32im`) |
 | `absent_token` | A extensão vale por padrão: o nome dela não aparece enquanto ela está presente, e o token entra quando ela falta |
 | `implies` | Constantes do `config_pkg` que a extensão também liga, em maiúsculas |
+| `group` | A extensão nomeia o conjunto de `implies`: uma combinação que o completa sem ela não é um perfil |
 
 As letras do nome seguem a ordem das extensões. Cada base se combina com todos os conjuntos válidos de extensões, e as constantes de `config` da base entram no perfil antes dos das extensões. Uma especificação de uma base só pode escrever `base: rv32i` no lugar de `bases`. Os perfis saem base por base, na ordem da especificação.
 
@@ -58,6 +59,12 @@ uv run riscv-tools profiles --spec profiles/matrix.yaml --format json      # nom
 ```
 
 Dentro de cada base, os perfis saem ordenados pelo número de extensões e, em empate, pela ordem delas na especificação.
+
+O número de perfis dobra a cada extensão. Com `--sample N` o comando imprime no máximo `N` perfis, sempre os mesmos, conferidos pelas regras sem listar todos: cada base sozinha e cada extensão sozinha vêm primeiro, depois combinações espalhadas pelo espaço. A leitura de uma plataforma também confere só o perfil pedido.
+
+```bash
+uv run riscv-tools profiles --spec profiles/matrix.yaml --format generics --sample 96
+```
 
 ## 3. Testes
 
@@ -80,6 +87,8 @@ Dentro de cada base, os perfis saem ordenados pelo número de extensões e, em e
 | `tests/test_profiles.py::test_without_the_exclusion_a_profile_may_have_both_letters` | Sem a exclusão existe o perfil `rv32ie`, com as duas letras |
 | `tests/test_profiles.py::test_an_extension_with_a_letter_may_omit_the_generic` | A extensão I não acrescenta generic ao perfil |
 | `tests/test_profiles.py::test_an_extension_without_config_key_or_letter_fails` | Uma extensão sem `config_key` nem `base_letter` falha |
+| `tests/test_planned.py::test_a_profile_is_checked_by_rule` | Um nome é conferido pelas regras, e um conjunto que completa um grupo só vale pelo nome do grupo |
+| `tests/test_planned.py::test_a_sample_is_valid_repeatable_and_has_each_alone` | A amostra é sempre a mesma, só tem perfis válidos e traz cada extensão sozinha |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | A letra da base acompanha a letra do nome no formato com letra |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | Um nome sem `i` nem `e` não é um perfil |
 

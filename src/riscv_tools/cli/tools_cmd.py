@@ -90,7 +90,11 @@ def cmd_profiles(args: argparse.Namespace) -> None:
     None
         Prints one line per profile, or one JSON list.
     """
-    found = profiles.expand(profiles.load_spec(Path(args.spec)))
+    spec = profiles.load_spec(Path(args.spec))
+    if args.sample is None:
+        found = profiles.expand(spec)
+    else:
+        found = profiles.sample(spec, args.sample)
     formatters = {"json": _profiles_json, "generics": _profiles_generics}
     for line in formatters.get(args.format, _profiles_names)(found):
         print(line)

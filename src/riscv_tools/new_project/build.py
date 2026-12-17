@@ -42,7 +42,7 @@ from riscv_tools.new_project.target_data import (
     load_target,
 )
 from riscv_tools.process import NO_LIMIT, run_tool
-from riscv_tools.profiles import expand, load_spec
+from riscv_tools.profiles import find, load_spec
 from riscv_tools.repo_walk import module_folder
 from riscv_tools.top_generator.asic import render_asic_top
 
@@ -112,7 +112,9 @@ def _checked(
         If a choice is not accepted or the `Platform` lacks its data.
     """
     catalog = Catalog.for_root(workspace)
-    names = [p.name for p in expand(load_spec(matrix_file(workspace)))]
+    matrix = load_spec(matrix_file(workspace))
+    wanted = spec.profile
+    names = [wanted] if wanted and find(matrix, wanted) else []
     try:
         validate(spec, catalog.board_names(), names)
     except ChoiceError:
