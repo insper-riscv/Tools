@@ -165,10 +165,10 @@ def _core(choices: Choices) -> str:
     base, width = choices.target.base, choices.target.xlen
     if choices.spec.profile is not None:
         core = legacy_to_core(choices.spec.profile, [])
-        base, width = core["base"], core["type"]
+        base, width = core["base"], core["xlen"]
     listed = "".join(f"    - {name}\n" for name in extensions(choices))
     return (
-        f"core:\n  type: {width}\n  base: {base}\n"
+        f"core:\n  xlen: {width}\n  base: {base}\n"
         f"  extensions:\n{listed}"
         "profiles: ../../../Core/profiles/matrix.yaml\n"
     )
@@ -391,12 +391,11 @@ def _asic_pins(choices: Choices) -> str:
     """Write the `asic` section: the width of each role with pins."""
     listed = [
         (name, choices.target.peripherals[name].width)
-        for name in ("sw", "key", "display")
+        for name in ("switches", "keys", "display")
         if name in choices.target.peripherals
     ]
-    roles = {"sw": "switches", "key": "keys", "display": "display"}
     return "asic:\n" + "".join(
-        f"  {roles[name]}: {width}\n" for name, width in listed if width
+        f"  {name}: {width}\n" for name, width in listed if width
     )
 
 

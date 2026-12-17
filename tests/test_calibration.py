@@ -17,7 +17,7 @@ from riscv_tools.calibration import harness
 MAX_ROUNDING_PCT = 0.1
 PLATFORM: dict[str, Any] = {
     "platform": "demo",
-    "core": {"type": 32, "base": "I", "extensions": ["M", "Interrupts"]},
+    "core": {"xlen": 32, "base": "I", "extensions": ["M", "Interrupts"]},
     "interrupts": {"plic": {"priority_bits": 3}},
     "peripherals": {
         "UART": {"base": 1, "size": 16},
@@ -168,7 +168,7 @@ def test_apply_profile_drops_the_interrupts_without_the_extra(
     )
     harness.apply_profile(path, definition)
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    check_equal(data["core"], {"type": 32, "base": "I", "extensions": []})
+    check_equal(data["core"], {"xlen": 32, "base": "I", "extensions": []})
     check_not_in("profile", data)
     check_not_in("extras", data)
     check("interrupts" not in data)

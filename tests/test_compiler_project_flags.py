@@ -42,7 +42,7 @@ def _setup(tmp_path: Path, toolchain: dict[str, Any]) -> BuildSetup:
     return BuildSetup(
         toolchain_cfg={"gcc": "riscv32-unknown-elf-gcc", **toolchain},
         isa_cfg=ISA,
-        default_timeout_s=5.0,
+        default_timeout_seconds=5.0,
         include_dir=tmp_path / "include",
         include_dirs=[tmp_path / "kernel", tmp_path / "port"],
         link=LinkSetup(extra_sources=[tmp_path / "queue.c"]),
@@ -97,7 +97,7 @@ def test_build_setup_carries_the_include_dirs(tmp_path: Path) -> None:
     cfg = {
         "toolchain": {"gcc": "gcc", "objcopy": "objcopy"},
         "isa": ISA,
-        "quartus": {"default_timeout_s": 5.0},
+        "quartus": {"default_timeout_seconds": 5.0},
         "paths": {"include_dir": "include", "include_dirs": ["port"]},
     }
     setup = build_setup(cfg, tmp_path)
@@ -138,7 +138,7 @@ def test_a_project_without_the_keys_builds_the_same_line(
     setup = BuildSetup(
         toolchain_cfg={"gcc": "riscv32-unknown-elf-gcc"},
         isa_cfg=ISA,
-        default_timeout_s=5.0,
+        default_timeout_seconds=5.0,
         include_dir=tmp_path / "include",
     )
     compile_test(setup, _source(tmp_path, "src.c"), "t", tmp_path / "build")

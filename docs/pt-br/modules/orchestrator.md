@@ -40,7 +40,7 @@ Por padrão a suíte para e o comando sai com status 2, deixando `<build_dir>/re
 | Chave | Significado |
 | :--- | :--- |
 | `quartus.program_wait_seconds` | Quanto esperar após uma reprogramação feita pela recuperação (níveis 2 e 3) antes de continuar o teste (padrão `15`). |
-| `quartus.default_timeout_s` | Timeout padrão por teste se o teste não define o próprio cabeçalho `RV32_TIMEOUT_S` (padrão `15`; veja [`compiler`](compiler.md)). |
+| `quartus.default_timeout_seconds` | Timeout padrão por teste se o teste não define o próprio cabeçalho `RV32_TIMEOUT_S` (padrão `15`; veja [`compiler`](compiler.md)). |
 | `orchestrator.interactive` | Nomes dos programas que esperam um host conversar com eles, como um monitor. A suíte sem `--only` os deixa de fora. |
 | `orchestrator.board_display` | `true` mostra no display o número do programa em execução e mantém o primeiro LED vermelho aceso após uma falha (ver [`display`](display.md)). |
 

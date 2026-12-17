@@ -7,8 +7,8 @@ as entidades do Memory que a BOOT_MEMORY, a memória de instruções e a
 memória de dados da FPGA usam; a variante `asic` das fontes as monta
 sobre macros.
 
-A arquitetura chama o barramento da memória de dados interna de `ram_*`,
-que é o que o testbench de programas observa na simulação.
+A arquitetura chama o barramento da memória de dados interna
+de `data_*`, que o testbench de programas observa na simulação.
 """
 
 from dataclasses import dataclass
@@ -237,15 +237,15 @@ _SIGNALS = (
         "Habilita a leitura de dado da memória de instruções.",
     ),
     ("rom_data2", "word_st", "Dado lido da memória de instruções."),
-    ("ram_en", "std_logic", "Habilitação geral da memória de dados."),
-    ("ram_wren", "std_logic", "Escrita na memória de dados."),
-    ("ram_rden", "std_logic", "Leitura da memória de dados."),
-    ("ram_addr", "addr_st", "Endereço de byte do acesso à memória de dados."),
-    ("ram_wdata", "word_st", "Dado a escrever na memória de dados."),
-    ("ram_byteena", "std_logic_vector(3 downto 0)", "Bytes da escrita."),
-    ("ram_rdata", "word_st", "Dado lido da memória de dados."),
-    ("ram_we_gated", "std_logic", "Escrita efetiva na memória de dados."),
-    ("ram_re_gated", "std_logic", "Leitura efetiva na memória de dados."),
+    ("data_en", "std_logic", "Habilitação geral da memória de dados."),
+    ("data_wren", "std_logic", "Escrita na memória de dados."),
+    ("data_rden", "std_logic", "Leitura da memória de dados."),
+    ("data_addr", "addr_st", "Endereço de byte do acesso à memória de dados."),
+    ("data_wdata", "word_st", "Dado a escrever na memória de dados."),
+    ("data_byteena", "std_logic_vector(3 downto 0)", "Bytes da escrita."),
+    ("data_rdata", "word_st", "Dado lido da memória de dados."),
+    ("data_we_gated", "std_logic", "Escrita efetiva na memória de dados."),
+    ("data_re_gated", "std_logic", "Leitura efetiva na memória de dados."),
 )
 
 
@@ -308,8 +308,8 @@ _MEMORIES = """\
 \t\t\to_q_b       => rom_data2
 \t\t);
 
-\tram_we_gated <= ram_wren and ram_en;
-\tram_re_gated <= ram_rden and ram_en;
+\tdata_we_gated <= data_wren and data_en;
+\tdata_re_gated <= data_rden and data_en;
 
 \tinst_ram : entity work.ram
 \t\tgeneric map (
@@ -317,13 +317,13 @@ _MEMORIES = """\
 \t\t\tword_count => DATA_STORAGE_BYTES / 4
 \t\t)
 \t\tport map (
-\t\t\ti_address => ram_addr(log2_exact(DATA_STORAGE_BYTES) - 1 downto 2),
-\t\t\ti_byteena => ram_byteena,
+\t\t\ti_address => data_addr(log2_exact(DATA_STORAGE_BYTES) - 1 downto 2),
+\t\t\ti_byteena => data_byteena,
 \t\t\ti_clk     => i_clk_core,
-\t\t\ti_data    => ram_wdata,
-\t\t\ti_rden    => ram_re_gated,
-\t\t\ti_wren    => ram_we_gated,
-\t\t\to_q       => ram_rdata
+\t\t\ti_data    => data_wdata,
+\t\t\ti_rden    => data_re_gated,
+\t\t\ti_wren    => data_we_gated,
+\t\t\to_q       => data_rdata
 \t\t);
 """
 
@@ -399,7 +399,7 @@ def render_asic_top(top: AsicTop) -> str:
     common = [
         g
         for g in core_generics(_spec(top))
-        if not g.startswith("fast_icache_select")
+        if not g.startswith("fast_mem_l1i_select")
     ]
     written = [
         *common,

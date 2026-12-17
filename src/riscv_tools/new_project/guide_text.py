@@ -27,7 +27,7 @@ Como mudar o projeto
       --platform {platform}
     riscv-tools check-memory-map \\
       --platform {platform}
-  perfil       bloco `core` (`type`, `base`, `extensions`); o Tools
+  perfil       bloco `core` (`xlen`, `base`, `extensions`); o Tools
                infere o perfil da matriz, e os nomes válidos saem de
                riscv-tools profiles \\
                  --spec Core/profiles/matrix.yaml --format names
@@ -75,7 +75,7 @@ How to change the project
       --platform {platform}
     riscv-tools check-memory-map \\
       --platform {platform}
-  profile      block `core` (`type`, `base`, `extensions`); the Tools
+  profile      block `core` (`xlen`, `base`, `extensions`); the Tools
                infer the profile of the matrix, and the valid names
                come from
                riscv-tools profiles \\

@@ -282,7 +282,7 @@ def measure_boot_size(
         platform, platform_path, root
     )
     core = platform_core(platform)
-    base = f"rv{core['type']}{str(core['base']).lower()}"
+    base = f"rv{core['xlen']}{str(core['base']).lower()}"
     build_dir.mkdir(parents=True, exist_ok=True)
     wide = build_dir / "boot_memory_measure.ld"
     wide.write_text(measure_script(script.read_text()))

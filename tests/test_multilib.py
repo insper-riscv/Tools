@@ -192,7 +192,7 @@ def test_a_missing_c_library_fails_and_a_missing_cxx_one_warns(
 def _platform(path: Path, *extensions: str, base: str = "I") -> None:
     """Write a platform with a `core` block."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    core = {"type": 32, "base": base, "extensions": list(extensions)}
+    core = {"xlen": 32, "base": base, "extensions": list(extensions)}
     path.write_text(yaml.safe_dump({"core": core}))
 
 
@@ -225,7 +225,7 @@ def test_the_hints_of_a_target_join_its_extensions(
 ) -> None:
     """A target of `new-project` lists the hints apart."""
     core = {
-        "type": 32,
+        "xlen": 32,
         "base": "I",
         "extensions": ["M"],
         "hints": ["Zihintpause"],
