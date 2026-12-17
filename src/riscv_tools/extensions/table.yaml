@@ -172,7 +172,6 @@ extensions:
     comment: Modo usuário presente; exige {Zicsr}.
     rank: 150
     map_rank: 150
-    planned: true
     isa: false
     misa: u
 
@@ -182,7 +181,6 @@ extensions:
     comment: Extensão Smrnmi (interrupções não mascaráveis retomáveis) presente; exige {Zicsr}.
     rank: 135
     map_rank: 135
-    planned: true
 
   - name: B
     constant: ISA_B
@@ -366,7 +364,6 @@ parameters:
     values: [0, 16, 64]
     default: 0
     comment: Entradas de PMP (0, 16 ou 64); com alguma, exige ISA_ZICSR.
-    planned: true
 
 # Um valor diferente do padrão de `parameter` só vale quando `needs`, outro
 # parâmetro ou uma constante de extensão, tem um dos valores de `any_of`.

@@ -43,8 +43,12 @@ package de0_cv_map_pkg is
 	constant PRIV_M_INTERRUPTS   : boolean  := true;
 	-- A extensão Sscofpmf está no perfil.
 	constant ISA_SSCOFPMF        : boolean  := true;
+	-- A extensão Smrnmi está no perfil.
+	constant ISA_SMRNMI          : boolean  := false;
 	-- A extensão AccessFaults está no perfil.
 	constant PRIV_ACCESS_FAULTS  : boolean  := true;
+	-- A extensão U está no perfil.
+	constant ISA_U               : boolean  := false;
 	-- Expoente do tamanho da BOOT_MEMORY, em [0, 2**BOOT_MEMORY_BITS).
 	constant BOOT_MEMORY_BITS       : natural  := 12;
 	-- Tamanho da BOOT_MEMORY, em bytes.

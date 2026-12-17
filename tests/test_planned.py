@@ -40,8 +40,6 @@ _PLANNED = (
     "Zcmt",
     "Zcmop",
     "Zce",
-    "U",
-    "Smrnmi",
 )
 # Muito além do que uma expansão completa listaria num teste.
 _SAMPLE = 200
