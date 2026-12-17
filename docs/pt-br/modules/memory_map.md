@@ -318,6 +318,24 @@ O tamanho da BOOT montada contra o da BOOT_MEMORY é conferido antes do hardware
 
 O bloco `core` aceita ainda a chave opcional `riscv_profile`, com o nome de um perfil RISC-V da tabela de extensões ([extensions](extensions.md)), hoje `RVI20U32` (RV32 com a base I). O Tools recusa a plataforma, ou a variante de `--set`, que não liga tudo o que o perfil obriga, com o nome do que falta, e escreve no `config_pkg` a constante `ISA_PROFILE` com os `assert` correspondentes. Sem a chave o pacote não muda.
 
+O bloco `core` aceita também a chave opcional `parameters`, que escolhe como uma extensão é feita. Cada nome é o de uma constante de parâmetro da tabela de extensões sem a marca `planned`, e um `--set` do mesmo nome vale sobre a plataforma. O Tools recusa um nome desconhecido, um valor fora da faixa e uma combinação que o `check_config` recusaria.
+
+```yaml
+core:
+  type: 32
+  base: I
+  extensions: [M]
+  parameters: {MUL_IMPL: ASIC_TREE, MUL_RADIX: 4, MUL_STAGES: 3, DIV_RADIX: 4}
+```
+
+| Parâmetro | Valores | Padrão |
+| :--- | :--- | :--- |
+| `MUL_IMPL` | `FPGA_DSP`, `ASIC_ITER`, `ASIC_TREE`, `ASIC_SYNTH` | `FPGA_DSP` |
+| `MUL_RADIX` | 2, 4 (4 só com `ASIC_ITER` ou `ASIC_TREE`) | 2 |
+| `MUL_STAGES` | 1 a 4 (outro que 2 só com `ASIC_TREE` ou `ASIC_SYNTH`) | 2 |
+| `DIV_IMPL` | `ITER` | `ITER` |
+| `DIV_RADIX` | 2, 4 | 2 |
+
 ## 5. As interrupções da plataforma
 
 Uma plataforma com as interrupções de máquina liga a extensão `Interrupts` em `core` (o núcleo só as habilita se tiver `Zicsr`), lista o `CLINT` e, para as linhas externas, o `EXT_IRQ` entre os `peripherals`, e descreve o relógio na seção `interrupts`.

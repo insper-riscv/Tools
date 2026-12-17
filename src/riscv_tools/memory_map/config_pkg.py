@@ -55,6 +55,7 @@ from riscv_tools.memory_map.core import (
     platform_dict,
     platform_list,
 )
+from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import DATA, INSTR
 from riscv_tools.memory_map.parts import direct_window
@@ -324,8 +325,9 @@ def _apply(
     flags : dict of {str: bool}
         The flags of the platform.
     overrides : dict of {str: bool or int}
-        The variant: `RV64`, `RVE` and `ADDR_BITS` are read by the
-        caller, the other names must be flags.
+        The variant: `RV64`, `RVE`, `ADDR_BITS` and the circuit
+        parameters are read by the caller, the other names must be
+        flags.
 
     Returns
     -------
@@ -335,9 +337,9 @@ def _apply(
     Raises
     ------
     ValueError
-        If a name is neither a flag nor one of the three above.
+        If a name is neither a flag nor one of the ones above.
     """
-    own = {"RV64", "RVE", "ADDR_BITS"}
+    own = {"RV64", "RVE", "ADDR_BITS", *_PARAMETERS}
     unknown = sorted(set(overrides) - own - set(flags))
     if unknown:
         raise ValueError(
@@ -356,10 +358,15 @@ def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
 
 
 def _parameters(
-    overrides: Mapping[str, bool | int | str], flags: dict[str, bool]
+    platform: dict[str, Any],
+    overrides: Mapping[str, bool | int | str],
+    flags: dict[str, bool],
 ) -> dict[str, str]:
-    """Read the parameters of a variant and check them."""
-    values = {
+    """Read the parameters of the platform and of a variant; check them.
+
+    A value of `--set` wins over the one of `core.parameters`.
+    """
+    values = dict(platform.get(CORE_PARAMETERS) or {}) | {
         name: str(value)
         for name, value in overrides.items()
         if name in _PARAMETERS
@@ -369,7 +376,7 @@ def _parameters(
         TABLE.parameters, TABLE.parameter_rules, switches | values
     )
     if bad:
-        raise ValueError(f"--set: {bad}")
+        raise ValueError(f"core.parameters or --set: {bad}")
     return values
 
 
@@ -600,7 +607,7 @@ def build_config(
                 windows=chip_split.windows(platform),
                 sizes=_sizes(platform, table),
             ),
-            parameters=_parameters(overrides, flags),
+            parameters=_parameters(platform, overrides, flags),
         ),
         platform,
     )

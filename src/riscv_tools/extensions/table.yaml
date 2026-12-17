@@ -340,28 +340,23 @@ parameters:
     values: [FPGA_DSP, ASIC_ITER, ASIC_TREE, ASIC_SYNTH]
     default: FPGA_DSP
     comment: Circuito do multiplicador.
-    planned: true
   - name: MUL_RADIX
     values: [2, 4]
     default: 2
     comment: Base do recodificador Booth do multiplicador, 2 ou 4.
-    planned: true
   - name: MUL_STAGES
     values: [1, 2, 3, 4]
     default: 2
     comment: Estágios de pipeline do multiplicador, de 1 a 4.
-    planned: true
   - name: DIV_IMPL
     type: div_impl_t
     values: [ITER]
     default: ITER
     comment: Circuito do divisor.
-    planned: true
   - name: DIV_RADIX
     values: [2, 4]
     default: 2
     comment: Base do divisor, 2 ou 4.
-    planned: true
   - name: PRIV_PMP_ENTRIES
     values: [0, 16, 64]
     default: 0
