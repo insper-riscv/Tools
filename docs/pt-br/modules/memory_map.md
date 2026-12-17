@@ -248,7 +248,7 @@ O bloco `core` também diz como um programa é compilado para o núcleo. O módu
 2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
 3. `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
 
-`Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `type: 64`). Só a base e a multiplicação escolhem a biblioteca do picolibc, então seis multilibs cobrem os 480 perfis da matriz do Core, 80 perfis para cada um, e seis outras cobrem os mesmos perfis com `type: 64`.
+`Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `type: 64`). Só a base, a multiplicação e as instruções comprimidas escolhem a biblioteca do picolibc. Sem extensão comprimida há seis multilibs, os da tabela. Com qualquer uma de `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` ou `Zce`, a variante ganha o `c` e o sufixo `_zca` (`rv32ic_zca`, `rv32ic_zmmul_zca`, `rv32imc_zmmul_zca` e as mesmas na base E e em 64 bits). A imagem não traz biblioteca compilada com `Zcb`, `Zcmp` ou `Zcmt`.
 
 | Base | Sem multiplicação | `Zmmul` | `M` |
 | :--- | :--- | :--- | :--- |
