@@ -245,3 +245,37 @@ def test_the_compiler_has_a_multilib_for_each_rv64_core() -> None:
     """The six RV64 libraries exist and the pair picks the right one."""
     wrong = [bad for case in RV64_CASES for bad in _probe(case)]
     check_equal(wrong, [], "\n".join(wrong))
+
+
+@pytest.mark.parametrize(
+    ("kind", "base", "extensions", "multilib"),
+    [
+        (32, "I", ["B"], "rv32i_zba_zbb_zbs/ilp32"),
+        (32, "I", ["M", "B"], "rv32im_zmmul_zba_zbb_zbs/ilp32"),
+        (
+            32,
+            "I",
+            ["M", "Zba", "Zbb", "Zbs"],
+            "rv32im_zmmul_zba_zbb_zbs/ilp32",
+        ),
+        (32, "I", ["Zmmul", "B"], "rv32i_zmmul_zba_zbb_zbs/ilp32"),
+        (32, "E", ["B"], "rv32e_zba_zbb_zbs/ilp32e"),
+        (32, "E", ["M", "B"], "rv32em_zmmul_zba_zbb_zbs/ilp32e"),
+        (64, "I", ["M", "B"], "rv64im_zmmul_zba_zbb_zbs/lp64"),
+        (
+            32,
+            "I",
+            ["M", "B", "Zbc", "Zbkb", "Zbkx"],
+            "rv32im_zmmul_zba_zbb_zbs/ilp32",
+        ),
+        (32, "I", ["Zbb"], "."),
+        (32, "I", ["M", "Zba", "Zbb"], "rv32im_zmmul/ilp32"),
+        (32, "I", ["Zbkb", "Zbkc", "Zbkx"], "."),
+    ],
+)
+def test_the_letter_b_picks_the_library_with_zba_zbb_zbs(
+    kind: int, base: str, extensions: list[str], multilib: str
+) -> None:
+    """Only the three extensions of B together change the multilib."""
+    core = {"xlen": kind, "base": base, "extensions": extensions}
+    check_equal(multilib_of(core), multilib)
