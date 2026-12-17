@@ -52,13 +52,13 @@ def _delivered(row: Extension) -> Extension:
 
 
 def _all_delivered() -> Table:
-    """A tabela como fica quando todo o hardware existir."""
+    """Monta a tabela como fica quando todo o hardware existir."""
     rows = tuple(_delivered(e) for e in TABLE.extensions)
     return replace(TABLE, extensions=rows)
 
 
 def _spec(tmp_path: Path, table: Table) -> profiles.Spec:
-    """A matriz de perfis que o Core teria com essa tabela."""
+    """Escreve e lê a matriz de perfis que o Core teria."""
     (tmp_path / "paths.yaml").write_text("repository: Core\n", "utf-8")
     (tmp_path / "profiles").mkdir()
     (tmp_path / "src").mkdir()

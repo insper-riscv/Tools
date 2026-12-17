@@ -97,7 +97,7 @@ def _reduced(spec: Spec, present: set[str]) -> frozenset[str]:
 
 
 def _candidates(spec: Spec, count: int) -> list[set[str]]:
-    """List the combinations to try: none, each alone, then spread ones."""
+    """List the sets to try: none, each alone, then spread ones."""
     names = [e.name for e in spec.extensions]
     found: list[set[str]] = [set()]
     found += [{n} for n in names]
