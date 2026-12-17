@@ -49,6 +49,22 @@ package de0_cv_map_pkg is
 	constant PRIV_ACCESS_FAULTS  : boolean  := true;
 	-- A extensão U está no perfil.
 	constant ISA_U               : boolean  := false;
+	-- A extensão B está no perfil.
+	constant ISA_B               : boolean  := false;
+	-- A extensão Zba está no perfil.
+	constant ISA_ZBA             : boolean  := false;
+	-- A extensão Zbb está no perfil.
+	constant ISA_ZBB             : boolean  := false;
+	-- A extensão Zbs está no perfil.
+	constant ISA_ZBS             : boolean  := false;
+	-- A extensão Zbc está no perfil.
+	constant ISA_ZBC             : boolean  := false;
+	-- A extensão Zbkb está no perfil.
+	constant ISA_ZBKB            : boolean  := false;
+	-- A extensão Zbkc está no perfil.
+	constant ISA_ZBKC            : boolean  := false;
+	-- A extensão Zbkx está no perfil.
+	constant ISA_ZBKX            : boolean  := false;
 	-- A extensão Zca está no perfil.
 	constant ISA_ZCA             : boolean  := false;
 	-- A extensão Zcb está no perfil.

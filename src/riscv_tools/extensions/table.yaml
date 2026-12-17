@@ -191,7 +191,6 @@ extensions:
     rank: 200
     map_rank: 200
     matrix: true
-    planned: true
     letter: b
     group: true
     derived: CAP_B
@@ -203,8 +202,9 @@ extensions:
     comment: Extensão Zba (geração de endereços) presente.
     rank: 210
     map_rank: 210
+    folder: Zba
+    uses: [Common-Components/adder]
     matrix: true
-    planned: true
     hidden_by: B
 
   - name: Zbb
@@ -213,8 +213,8 @@ extensions:
     comment: Extensão Zbb (manipulação básica de bits) presente.
     rank: 220
     map_rank: 220
+    folder: Zbb
     matrix: true
-    planned: true
     hidden_by: B
 
   - name: Zbs
@@ -223,8 +223,8 @@ extensions:
     comment: Extensão Zbs (instruções de um bit) presente.
     rank: 230
     map_rank: 230
+    folder: Zbs
     matrix: true
-    planned: true
     hidden_by: B
 
   - name: Zbc
@@ -233,8 +233,8 @@ extensions:
     comment: Extensão Zbc (multiplicação sem transporte) presente; exige {Zbkc}, que ela contém.
     rank: 240
     map_rank: 240
+    folder: Zbc
     matrix: true
-    planned: true
     implies: [Zbkc]
 
   - name: Zbkb
@@ -243,8 +243,8 @@ extensions:
     comment: Extensão Zbkb (manipulação de bits para criptografia) presente.
     rank: 250
     map_rank: 250
+    folder: Zbkb
     matrix: true
-    planned: true
 
   - name: Zbkc
     constant: ISA_ZBKC
@@ -253,7 +253,6 @@ extensions:
     rank: 260
     map_rank: 260
     matrix: true
-    planned: true
     hidden_by: Zbc
 
   - name: Zbkx
@@ -262,8 +261,8 @@ extensions:
     comment: Extensão Zbkx (permutação por tabela) presente.
     rank: 270
     map_rank: 270
+    folder: Zbkx
     matrix: true
-    planned: true
 
   - name: Zca
     constant: ISA_ZCA

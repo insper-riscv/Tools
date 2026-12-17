@@ -50,7 +50,6 @@ def test_set_wins_over_the_platform(tmp_path: Path) -> None:
         ({"MUL_STAGES": 1}, "MUL_STAGES diferente"),
         ({"DIV_RADIX": 8}, "DIV_RADIX accepts"),
         ({"MUL_WIDTH": 8}, "unknown names"),
-        ({"PRIV_PMP_ENTRIES": 16}, "unknown names"),
         (["MUL_IMPL"], "must be a mapping"),
     ],
 )

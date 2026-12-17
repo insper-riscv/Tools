@@ -22,14 +22,16 @@ The `-march` is built in this order:
 out. The `-mabi` is `ilp32` for the base I and `ilp32e` for the base E
 (`lp64` and `lp64e` for 64 bits).
 
-Only the base, the multiplication and the compressed instructions
-choose the multilib, so twelve libraries cover every profile of a
-width: `rv32i`, `rv32i_zmmul` and `rv32im_zmmul` for the base I, and
-`rv32ic_zca`, `rv32ic_zmmul_zca` and `rv32imc_zmmul_zca` with any of
-`Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`; the same six with
-`rv32e` for the base E, and the same twelve with `rv64` in the name
-and the `lp64` and `lp64e` ABIs for 64 bits. The image has both widths
-(384 variants).
+Only the base, the multiplication, the compressed instructions and the
+letter `B` choose the multilib, so twenty-four libraries cover every
+profile of a width: `rv32i`, `rv32i_zmmul` and `rv32im_zmmul` for the
+base I, and `rv32ic_zca`, `rv32ic_zmmul_zca` and `rv32imc_zmmul_zca`
+with any of `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`; the same
+six with `rv32e` for the base E, the same twelve with `_zba_zbb_zbs` at
+the end for a core that has `B`, and the same twenty-four with `rv64` in
+the name and the `lp64` and `lp64e` ABIs for 64 bits. A core that has
+only some of `Zba`, `Zbb` and `Zbs` takes the library without them, as
+the compiler picks it. The image has both widths.
 """
 
 from typing import Any, cast
@@ -49,6 +51,12 @@ MARCH_EXTRAS = tuple(e.name for e in TABLE.ranked() if e.march)
 RV32 = 32
 # Extensões que põem instruções de 16 bits no código.
 _COMPRESSED = frozenset({"zca", "zcb", "zcmp", "zcmt", "zcmop", "zce"})
+# Grupos de extensões que escolhem a biblioteca: M, Zmmul e as da B.
+LIBRARY_CHOICES: tuple[tuple[str, ...], ...] = (
+    ("M",),
+    ("Zmmul",),
+    ("Zba", "Zbb", "Zbs"),
+)
 # -march que o GCC da imagem assume quando o programa não dá nenhum.
 DEFAULT_MARCH = "rv32i"
 
@@ -148,10 +156,11 @@ def multilib_of(core: dict[str, Any]) -> str:
     -------
     str
         The directory as `-print-multi-directory` writes it, such as
-        `rv32i_zmmul/ilp32` or `rv64im_zmmul/lp64`. The variant of the
-        default `-march` of the image, `rv32i`, is the root `.`, `M`
-        takes the `_zmmul` variant and any compressed extension the
-        `c` one with `_zca`, as the compiler picks them.
+        `rv32i_zmmul/ilp32` or `rv64im_zmmul_zba_zbb_zbs/lp64`. The
+        variant of the default `-march` of the image, `rv32i`, is the
+        root `.`, `M` takes the `_zmmul` variant, any compressed
+        extension the `c` one with `_zca`, and `B` (or `Zba`, `Zbb` and
+        `Zbs` together) adds `_zba_zbb_zbs`, as the compiler picks them.
     """
     kind, base = _width(core)
     names = extension_names(core)
@@ -161,8 +170,14 @@ def multilib_of(core: dict[str, Any]) -> str:
     # A imagem só tem a biblioteca com Zca: Zcb, Zcmp e Zcmt caem nela.
     compressed = bool(names & _COMPRESSED)
     letter += "c" if compressed else ""
-    variant = f"rv{kind}{base}{letter}" + ("_zmmul" if zmmul else "")
-    variant += "_zca" if compressed else ""
+    has_b = "b" in names or {"zba", "zbb", "zbs"} <= names
+    # A ordem do nome é a do GCC: zmmul, zca e por fim zba_zbb_zbs.
+    variant = (
+        f"rv{kind}{base}{letter}"
+        + ("_zmmul" if zmmul else "")
+        + ("_zca" if compressed else "")
+        + ("_zba_zbb_zbs" if has_b else "")
+    )
     if variant == "rv32i":
         return "."
     return f"{variant}/{abi_of(core)}"
