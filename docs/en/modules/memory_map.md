@@ -244,8 +244,8 @@ uv run riscv-tools --root <project> --profile rv32em_zicsr generate-memory-map -
 
 The `core` block also says how a program is compiled for the core. The module `riscv_tools.memory_map.march` writes the `-march` in this order.
 
-1. `rv32i` or `rv32e` (`rv64i` or `rv64e` with `xlen: 64`), with an `m` when the core has `M`.
-2. The extensions of the matrix, each as `_<name>`, in the order of the matrix of the Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`). `Zicntr` and `Zihpm` also write `_zicsr`, which the GCC wants explicit.
+1. `rv32i` or `rv32e` (`rv64i` or `rv64e` with `xlen: 64`), with an `m` when the core has `M` and a `b` when it has `B` (`Zba`, `Zbb` and `Zbs`).
+2. The extensions of the matrix, each as `_<name>`, in the order of the matrix of the Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, then the bit manipulation and the compressed ones). An extension that another turns on stays out, and `Zce` takes the place of `Zca`, `Zcb`, `Zcmp` and `Zcmt`. `Zicntr`, `Zihpm` and `Zcmt` also write `_zicsr`, which the GCC wants explicit.
 3. `Zihintntl` and `Zihintpause`, which the GCC accepts in the `-march`.
 
 `Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `xlen: 64`). Only the base and the multiplication choose the picolibc library, so six multilibs cover the 480 profiles of the matrix of the Core, 80 profiles for each, and six more cover the same profiles with `xlen: 64`.
