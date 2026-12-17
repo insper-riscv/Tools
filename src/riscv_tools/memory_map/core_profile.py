@@ -62,8 +62,11 @@ NEEDS_ZICSR = TABLE.needing("Zicsr")
 # Extensão que o GCC da imagem recusa no `-march` (lower case).
 UNSUPPORTED = "q"
 KEYS = ("xlen", "base", "extensions")
-# Chave que o bloco pode ter além das três.
+# Chaves que o bloco pode ter além das três.
 PROFILE_KEY = "riscv_profile"
+PARAMETERS_KEY = "parameters"
+# Onde a plataforma lida guarda os parâmetros de circuito do bloco.
+CORE_PARAMETERS = "core_parameters"
 RV32 = 32
 TYPES = (RV32, 64)
 
@@ -154,8 +157,9 @@ def _keys(core: Any) -> dict[str, Any]:
         raise ValueError("core.isa: the key is called base")
     if "type" in block:
         raise ValueError("core.type: the key is called xlen")
+    optional = (PROFILE_KEY, PARAMETERS_KEY)
     unknown = sorted(
-        str(key) for key in block if key not in (*KEYS, PROFILE_KEY)
+        str(key) for key in block if key not in (*KEYS, *optional)
     )
     if unknown:
         raise ValueError(f"core has unknown keys {unknown}; use {list(KEYS)}")
@@ -440,6 +444,40 @@ def infer(
     return _profile(kind, base, wanted, spec), extras
 
 
+def _parameters(value: Any) -> dict[str, str]:
+    """Read `core.parameters`, the circuit parameters of the core.
+
+    Parameters
+    ----------
+    value : Any
+        The value as written.
+
+    Returns
+    -------
+    dict of {str: str}
+        The value of each parameter, as text.
+
+    Raises
+    ------
+    ValueError
+        If it is not a mapping or names a parameter that does not exist
+        or has no hardware.
+    """
+    if not isinstance(value, dict):
+        raise ValueError(f"core.{PARAMETERS_KEY} must be a mapping")
+    known = [p.name for p in TABLE.parameters if not p.planned]
+    chosen = {
+        str(name): str(text)
+        for name, text in cast("dict[Any, Any]", value).items()
+    }
+    unknown = sorted(set(chosen) - set(known))
+    if unknown:
+        raise ValueError(
+            f"core.{PARAMETERS_KEY} has unknown names {unknown}; use {known}"
+        )
+    return chosen
+
+
 def normalize(
     data: dict[str, Any], platform_file: Path, *, replaced: bool = False
 ) -> None:
@@ -479,3 +517,5 @@ def normalize(
     block = cast("dict[str, Any]", data["core"])
     if PROFILE_KEY in block:
         data[PROFILE_KEY] = TABLE.riscv_profile(str(block[PROFILE_KEY])).name
+    if PARAMETERS_KEY in block:
+        data[CORE_PARAMETERS] = _parameters(block[PARAMETERS_KEY])

@@ -318,6 +318,24 @@ The size of the assembled boot memory against the BOOT_MEMORY is checked before 
 
 The `core` block also takes the optional key `riscv_profile`, with the name of a RISC-V profile of the table of extensions ([extensions](extensions.md)), today `RVI20U32` (RV32 with the I base). The Tools refuse the platform, or the `--set` variant, that does not turn on everything the profile requires, with the name of what is missing, and write in the `config_pkg` the constant `ISA_PROFILE` with the matching `assert`s. Without the key the package does not change.
 
+The `core` block also takes the optional key `parameters`, which chooses how an extension is built. Each name is that of a parameter constant of the table of extensions without the `planned` mark, and a `--set` of the same name wins over the platform. The Tools refuse an unknown name, a value out of range and a combination that `check_config` would refuse.
+
+```yaml
+core:
+  xlen: 32
+  base: I
+  extensions: [M]
+  parameters: {MUL_IMPL: ASIC_TREE, MUL_RADIX: 4, MUL_STAGES: 3, DIV_RADIX: 4}
+```
+
+| Parameter | Values | Default |
+| :--- | :--- | :--- |
+| `MUL_IMPL` | `FPGA_DSP`, `ASIC_ITER`, `ASIC_TREE`, `ASIC_SYNTH` | `FPGA_DSP` |
+| `MUL_RADIX` | 2, 4 (4 only with `ASIC_ITER` or `ASIC_TREE`) | 2 |
+| `MUL_STAGES` | 1 to 4 (other than 2 only with `ASIC_TREE` or `ASIC_SYNTH`) | 2 |
+| `DIV_IMPL` | `ITER` | `ITER` |
+| `DIV_RADIX` | 2, 4 | 2 |
+
 ## 5. The interrupts of the platform
 
 A platform with the machine interrupts turns on the `Interrupts` extension of `core` (the core enables them only with `Zicsr`), lists the `CLINT` and, for the external lines, the `EXT_IRQ` among the `peripherals`, and describes the clock in the `interrupts` section.

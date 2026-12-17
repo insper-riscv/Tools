@@ -1,21 +1,17 @@
 """Testes da conferência do perfil RISC-V de uma plataforma."""
 
-import shutil
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
-from support import check_equal, check_in, check_not_in
+from support import check_equal, check_in, check_not_in, write_de0cv
 
 from riscv_tools.extensions import TABLE, load_table
 from riscv_tools.extensions.table import TABLE_FILE
 from riscv_tools.extensions.vhdl import profile_asserts, switch_of
 from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
-
-REAL = Path(__file__).resolve().parent / "fixtures" / "real_platform"
-PLATFORM = "src/cyclone-v/de0-cv/platform.yaml"
 
 
 def _render(
@@ -24,11 +20,7 @@ def _render(
     overrides: dict[str, bool | int] | None = None,
 ) -> str:
     """O `config_pkg` da DE0-CV com as chaves de `core` trocadas."""
-    shutil.copytree(REAL, root, dirs_exist_ok=True)
-    path = root / PLATFORM
-    data = yaml.safe_load(path.read_text("utf-8"))
-    data["core"].update(core)
-    path.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
+    path = write_de0cv(root, core)
     return render_variant(load_platform(path), path, root, overrides)
 
 
