@@ -89,6 +89,8 @@ uv run riscv-tools profiles --spec profiles/matrix.yaml --format generics --samp
 | `tests/test_profiles.py::test_an_extension_without_config_key_or_letter_fails` | Uma extensão sem `config_key` nem `base_letter` falha |
 | `tests/test_planned.py::test_a_profile_is_checked_by_rule` | Um nome é conferido pelas regras, e um conjunto que completa um grupo só vale pelo nome do grupo |
 | `tests/test_planned.py::test_a_sample_is_valid_repeatable_and_has_each_alone` | A amostra é sempre a mesma, só tem perfis válidos e traz cada extensão sozinha |
+| `tests/test_planned.py::test_the_combinations_that_pick_a_library_are_few` | As escolhas que mudam a biblioteca (M, Zmmul e B) dão seis perfis por base, e cada um cai na biblioteca medida |
+| `tests/test_planned.py::test_the_requests_of_a_matrix_are_a_bounded_sample` | O `check-multilib --all` confere uma amostra da matriz, não as centenas de milhares de perfis |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | A letra da base acompanha a letra do nome no formato com letra |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | Um nome sem `i` nem `e` não é um perfil |
 

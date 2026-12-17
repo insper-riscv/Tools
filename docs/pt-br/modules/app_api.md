@@ -30,6 +30,8 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 
 A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-tools/base` na pasta de cache do usuário.
 
+Em `describe`, `profiles.valid` é uma amostra de perfis válidos, até 512: cada base, cada extensão sozinha e combinações espalhadas, na ordem da matriz. A matriz tem mais de cem mil perfis com a manipulação de bits, e o `new-project` e o `platform check` aceitam qualquer nome válido, listado ou não.
+
 Em `describe`, `limits.emulated_storage`, `limits.onchip_storage` e `limits.boot_storage` listam onde a base guarda uma memória `emulated`, uma `onchip` e a BOOT_MEMORY: `block`, e também `lut` quando o Memory dela traz a memória em lógica e a memória de instruções em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
 
 O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 9.6.1).

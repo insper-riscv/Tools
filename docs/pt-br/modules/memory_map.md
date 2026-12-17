@@ -248,7 +248,7 @@ O bloco `core` também diz como um programa é compilado para o núcleo. O módu
 2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
 3. `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
 
-`Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `type: 64`). Só a base e a multiplicação escolhem a biblioteca do picolibc, então seis multilibs cobrem os 480 perfis da matriz do Core, 80 perfis para cada um, e seis outras cobrem os mesmos perfis com `type: 64`.
+`Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `type: 64`). Só a base, a multiplicação e a letra `B` (`Zba`, `Zbb` e `Zbs` juntas) escolhem a biblioteca do picolibc, então doze multilibs cobrem toda a matriz do Core (as seis de antes, e as mesmas seis com `_zba_zbb_zbs` no fim para um núcleo com `B`), e doze outras cobrem a matriz com `type: 64`. Um núcleo com só uma ou duas das três usa a biblioteca sem elas, como o compilador escolhe.
 
 | Base | Sem multiplicação | `Zmmul` | `M` |
 | :--- | :--- | :--- | :--- |

@@ -248,7 +248,7 @@ The `core` block also says how a program is compiled for the core. The module `r
 2. The extensions of the matrix, each as `_<name>`, in the order of the matrix of the Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, then the bit manipulation and the compressed ones). An extension that another turns on stays out, and `Zce` takes the place of `Zca`, `Zcb`, `Zcmp` and `Zcmt`. `Zicntr`, `Zihpm` and `Zcmt` also write `_zicsr`, which the GCC wants explicit.
 3. `Zihintntl` and `Zihintpause`, which the GCC accepts in the `-march`.
 
-`Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `type: 64`). Only the base and the multiplication choose the picolibc library, so six multilibs cover the 480 profiles of the matrix of the Core, 80 profiles for each, and six more cover the same profiles with `type: 64`.
+`Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `type: 64`). Only the base, the multiplication and the letter `B` (`Zba`, `Zbb` and `Zbs` together) choose the picolibc library, so twelve multilibs cover the whole matrix of the Core (the six of before, and the same six with `_zba_zbb_zbs` at the end for a core with `B`), and twelve more cover the matrix with `type: 64`. A core with only one or two of the three uses the library without them, as the compiler picks it.
 
 | Base | No multiplication | `Zmmul` | `M` |
 | :--- | :--- | :--- | :--- |

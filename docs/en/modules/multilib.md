@@ -16,6 +16,8 @@ The command is `check-multilib` and needs no `--config`. Each run uses one mode.
 
 A platform is any YAML with a `core` block with `type`, `base` and `extensions`, and the `hints` of a `new-project` target count as extensions. A profile specification is the YAML that [`profiles`](profiles.md) expands, such as the `profiles/matrix.yaml` of the Core. The folders `.git`, `.venv`, `venv`, `node_modules` and `build` are left out. Repeated pairs are checked once, with every source. Submodules have to be on disk to be searched.
 
+With the bit manipulation the matrix of the Core has more than a hundred thousand profiles, so `--all` checks a sample (each extension alone and spread combinations) and the profiles that pick a library (the base, `M`, `Zmmul` and `B`), not every profile.
+
 ```bash
 uv run riscv-tools check-multilib --march rv32imv --mabi ilp32
 uv run riscv-tools --profile rv32im_zicsr check-multilib
