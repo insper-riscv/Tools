@@ -87,3 +87,7 @@ toolchain:
 ## 7. Tests
 
 `tests/test_libs_build.py` uses a fake GCC (the one of `check-multilib`) and a fake `libs-build` in bash that follows the interface of section 4. It checks the key and the digest, the commits, the decision, the single generation, a changed hash, the stamp of another key, the failure of the generator leaving no folder behind, four requests at once, the options of `compile` and the command.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from libs_build_support import (
     CUSTOM_MARCH,
-    IM_ARCH,
     GCC_COMMIT,
+    IM_ARCH,
     PICOLIBC,
     calls,
     install_builder,

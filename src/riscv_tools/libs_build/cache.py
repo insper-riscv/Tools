@@ -3,7 +3,7 @@
 import fcntl
 import shutil
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -58,7 +58,7 @@ class Cache:
         return None
 
     @contextmanager
-    def locked(self, key: CacheKey) -> Iterator[None]:
+    def locked(self, key: CacheKey) -> Generator[None]:
         """Hold the lock of a key, so that one process generates it.
 
         Parameters

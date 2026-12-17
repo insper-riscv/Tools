@@ -1,4 +1,4 @@
-"""The options that name a request and its toolchain, shared by parsers."""
+"""The options of a request and its toolchain, shared by parsers."""
 
 import argparse
 

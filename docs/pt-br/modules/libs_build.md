@@ -87,3 +87,7 @@ toolchain:
 ## 7. Testes
 
 `tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 4. Verifica a chave e o resumo, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador sem pasta restante, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).
