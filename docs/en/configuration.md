@@ -27,6 +27,8 @@ Your `config.yaml` is a nested YAML file with these top-level sections. Any key 
 | `cflags` | `[]` | `compiler`: flags and `-D` for the C and assembly sources of every test (the test and `paths.sources`), such as `["-DCONFIG_X=1"]`. The C++ test takes `cxx_options`; the boot memory, `c-to-asm` and the NOR programmer do not get them |
 | `libc` | `none` | `compiler`: the C library tests link against. `none` passes `-nostdlib`, so a project supplies what it needs (such as `malloc`) through `paths.syscalls`. `picolibc` passes `--specs=picolibc.specs` (and `-Wl,--no-gc-sections`, see [compiler.md](modules/compiler.md#2-c-library)) for a GCC configured with picolibc, such as the one Infra's `manual/GCC_SETUP.md` builds (and its `ci-elf` image carries) |
 | `specs` | unset | `compiler`: path (relative to your project root) of a GCC specs file that describes your platform. It includes `picolibc.specs` and adds the memory map (`--defsym=__flash=...`, `__ram=...`) and the crt0 to use, so tests link against the toolchain's own crt0 and `picolibc.ld` and need no `crt0.S` or linker script of yours. Tests are then compiled as hosted programs (`main` may return), and `libc` is ignored. See [compiler.md](modules/compiler.md#5-platform-specs-file) |
+| `libs_cache` | unset | `compiler`: folder (relative to the project root) of the libraries `build-libs` generates. With it, a test whose `-march` the image does not carry links against the libraries of the folder (see [libs_build.md](modules/libs_build.md)) |
+| `libs_build` | `libs-build` | `compiler`: the library generator of the image, used with `libs_cache` |
 
 ### 2.2. `isa:`
 
