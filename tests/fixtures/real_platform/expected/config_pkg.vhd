@@ -147,7 +147,7 @@ package config_pkg is
     -- Extensão Sscofpmf (estouro de contador de eventos) presente; exige ISA_ZIHPM e PRIV_M_INTERRUPTS.
     constant ISA_SSCOFPMF       : boolean := true;
     -- Modo usuário presente; exige ISA_ZICSR.
-    constant PRIV_U_MODE        : boolean := false;
+    constant ISA_U              : boolean := false;
     -- Extensão Smrnmi (interrupções não mascaráveis retomáveis) presente; exige ISA_ZICSR.
     constant ISA_SMRNMI         : boolean := false;
 
@@ -316,7 +316,7 @@ package body config_pkg is
         assert not ISA_ZCE or (ISA_ZCA and ISA_ZCB and ISA_ZCMP and ISA_ZCMT)
             report "Zce exige Zca, Zcb, Zcmp e Zcmt"
             severity failure;
-        assert not PRIV_U_MODE or ISA_ZICSR
+        assert not ISA_U or ISA_ZICSR
             report "Modo U exige Zicsr"
             severity failure;
         assert not ISA_SMRNMI or ISA_ZICSR

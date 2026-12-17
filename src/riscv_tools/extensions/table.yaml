@@ -167,7 +167,7 @@ extensions:
   # constantes (todas false), mas não as oferece na matriz de perfis, no bloco
   # `core` nem no `--set`. Quem entrega o hardware apaga a chave.
   - name: U
-    constant: PRIV_U_MODE
+    constant: ISA_U
     section: control
     comment: Modo usuário presente; exige {Zicsr}.
     rank: 150

@@ -118,7 +118,7 @@ def test_the_misa_has_c_b_and_u() -> None:
     text = misa_lines(TABLE)
     check_in("misa(MISA_BIT_C) := to_sl(ISA_ZCA);", text)
     check_in("misa(MISA_BIT_B) := to_sl(CAP_B);", text)
-    check_in("misa(MISA_BIT_U) := to_sl(PRIV_U_MODE);", text)
+    check_in("misa(MISA_BIT_U) := to_sl(ISA_U);", text)
 
 
 def test_a_profile_is_checked_by_rule(tmp_path: Path) -> None:
