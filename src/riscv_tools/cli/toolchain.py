@@ -206,7 +206,7 @@ def build_setup(cfg: dict[str, Any], root: Path) -> BuildSetup:
     return BuildSetup(
         toolchain_cfg=_toolchain_cfg(cfg, root),
         isa_cfg=cfg["isa"],
-        default_timeout_s=cfg["quartus"]["default_timeout_s"],
+        default_timeout_seconds=cfg["quartus"]["default_timeout_seconds"],
         include_dir=root / cfg["paths"]["include_dir"],
         include_dirs=include_dirs(cfg, root),
         link=LinkSetup(

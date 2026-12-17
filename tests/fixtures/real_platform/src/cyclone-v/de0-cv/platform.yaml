@@ -19,7 +19,7 @@ top: Insper-RISC-V/de0_cv_board
 # Tools infer the profile of the matrix; the ones the matrix lacks (Zihintntl, Zihintpause, Interrupts, Sscofpmf, AccessFaults)
 # stay on. `--profile NAME` of riscv-tools replaces the profile of the matrix for one run; `profiles` is the specification.
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions:
     - M

@@ -213,8 +213,11 @@ def profile_spec(ctx: Context) -> ProfileSpec:
     platform = ctx.platform
     base, extensions = parse_profile_name(str(platform["profile"]))
     emulated, words = _memory_bytes(platform)
+    # Um bloco com `kind` é de fora do SoC, mesmo com um destes nomes.
     names = {
-        str(item["name"]) for item in platform_list(platform, "peripherals")
+        str(item["name"])
+        for item in platform_list(platform, "peripherals")
+        if "kind" not in item
     }
     external = frozenset(
         variant.entity.upper()

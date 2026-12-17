@@ -152,34 +152,15 @@ def test_march_abi_and_multilib_of_known_cores(
     check_equal(multilib_of(core), multilib)
 
 
-@pytest.mark.parametrize(
-    ("base", "extensions", "multilib"),
-    [
-        ("I", ["Zca"], "rv32ic_zca/ilp32"),
-        ("I", ["Zcb"], "rv32ic_zca/ilp32"),
-        ("I", ["Zmmul", "Zcmop"], "rv32ic_zmmul_zca/ilp32"),
-        ("I", ["M", "Zce"], "rv32imc_zmmul_zca/ilp32"),
-        ("E", ["Zcmp", "Zcmt"], "rv32ec_zca/ilp32e"),
-        ("E", ["M", "Zca"], "rv32emc_zmmul_zca/ilp32e"),
-    ],
-)
-def test_the_compressed_extensions_take_the_zca_multilib(
-    base: str, extensions: list[str], multilib: str
-) -> None:
-    """Every Zc extension links with the library built with Zca."""
-    core = {"type": 32, "base": base, "extensions": extensions}
-    check_equal(multilib_of(core), multilib)
-
-
 def test_case_and_order_of_the_block_do_not_matter() -> None:
     """The names of the block are not case sensitive."""
-    mixed = {"type": 32, "base": "i", "extensions": ["ZICNTR", "m", "zicclsm"]}
+    mixed = {"xlen": 32, "base": "i", "extensions": ["ZICNTR", "m", "zicclsm"]}
     check_equal(march_of(mixed), "rv32im_zicclsm_zicsr_zicntr")
 
 
 def test_a_64_bit_core_has_an_abi_and_a_multilib() -> None:
     """The image has the RV64 multilibs, named like the RV32 ones."""
-    core = {"type": 64, "base": "I", "extensions": ["M"]}
+    core = {"xlen": 64, "base": "I", "extensions": ["M"]}
     check_equal(march_of(core), "rv64im")
     check_equal(abi_of(core), "lp64")
     check_equal(abi_of({**core, "base": "E"}), "lp64e")

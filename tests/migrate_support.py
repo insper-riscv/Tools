@@ -43,7 +43,7 @@ board: auto
 boards: [de2-115]
 top: Project/x_board
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions: [Zicsr, Zifencei]
 profiles: ../../../Core/profiles/matrix.yaml
@@ -83,7 +83,7 @@ generate:
 """
 CONFIG = """\
 # Configuração da plataforma x, created by `riscv-tools new-project`.
-extends: ../../../Platform/config/sdram.yaml
+extends: ../../../Platform/config/data-sdram.yaml
 
 toolchain:
   specs: src/cyclone-iv-e/x/runtime/rv32im-fpga-bank-a.specs

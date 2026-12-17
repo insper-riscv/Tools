@@ -2,7 +2,7 @@ platform: de0-cv
 board: auto
 boards: [de0-cv]
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions:
     - M

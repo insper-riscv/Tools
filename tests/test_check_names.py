@@ -27,6 +27,15 @@ from riscv_tools.process import run_tool
         ("Makefile", "VARIANTS := a:rom=external,ram=internal"),
         ("Makefile", "VARIANTS := a:ram=internal"),
         ("a.sh", "riscv-tools write-rom image.mif"),
+        ("a.vhd", "icache_size_bits => 4096,"),
+        ("a.vhd", "dcache_hit_latency => 1,"),
+        ("a.vhd", "fast_icache_select => true,"),
+        ("a.vhd", "bypass_page => DATA_LAST_PAGE"),
+        ("a.vhd", "constant ICACHE_SIZE_BITS : positive := 4096;"),
+        ("a.vhd", "flash_irq_id => 6,"),
+        ("c.yaml", "  default_timeout_s: 15"),
+        ("c.yaml", "extends: ../../Platform/config/internal.yaml"),
+        ("c.yaml", "extends: ../../Platform/config/sdram.yaml"),
     ],
 )
 def test_an_earlier_name_is_found(name: str, line: str) -> None:
@@ -48,6 +57,9 @@ def test_an_earlier_name_is_found(name: str, line: str) -> None:
         ("a.ld", "__ram_size = 4; __flash = 0;"),
         ("a.h", "#if defined(RV32_HAS_DISPLAY) || defined(RV32_HAS_TIMER)"),
         ("a.py", "if has_keys(board):"),
+        ("c.yaml", "  default_timeout_seconds: 15"),
+        ("c.yaml", "extends: ../../Platform/config/onchip.yaml"),
+        ("a.vhd", "mem_l1d_bypass_page => DATA_LAST_PAGE"),
     ],
 )
 def test_a_technology_is_not_a_finding(name: str, line: str) -> None:

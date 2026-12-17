@@ -81,7 +81,7 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split. Every test under `c_dir`
 | `display_digits` | `6` | `display`: seven-segment digits of the board |
 | `poll_interval_seconds` | `0.5` | `htif` / `orchestrator`: how often to poll `tohost` while waiting on a test |
 | `program_wait_seconds` | `15` | `orchestrator`: how long to wait after a full reconfigure (fallback path only) before reading `tohost` |
-| `default_timeout_s` | `15` | `compiler` / `orchestrator`: per-test timeout without the `RV32_TIMEOUT_S` header; `compile` writes it to the manifest |
+| `default_timeout_seconds` | `15` | `compiler` / `orchestrator`: per-test timeout without the `RV32_TIMEOUT_S` header; `compile` writes it to the manifest |
 
 ### 2.5. `memory:` (no generic default; depends on your instruction and data memories)
 
@@ -203,7 +203,7 @@ quartus:
   instr_mif_target: flash_init.mif
 ```
 
-Everything else (`isa.*`, `quartus.instr_mem_names`/`data_mem_name`/`instr_mem_instances`/`data_mem_instance`/`poll_interval_seconds`/`program_wait_seconds`/`default_timeout_s`, `emulator.*`) is optional: override only what doesn't match your setup.
+Everything else (`isa.*`, `quartus.instr_mem_names`/`data_mem_name`/`instr_mem_instances`/`data_mem_instance`/`poll_interval_seconds`/`program_wait_seconds`/`default_timeout_seconds`, `emulator.*`) is optional: override only what doesn't match your setup.
 
 `sim:` isn't in this minimal example at all: the real-hardware and golden-generation paths never touch it, so it's only needed once you actually use `sim_runner`/`riscv-tools sim`, at which point `toplevel`/`vhdl_sources`/`test_module` become required (see the Configuration reference above).
 

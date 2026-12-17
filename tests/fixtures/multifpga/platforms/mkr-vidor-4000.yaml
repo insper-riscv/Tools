@@ -2,7 +2,7 @@ platform: mkr-vidor-4000
 board: auto
 boards: [mkr-vidor-4000]
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions: []
 memory:

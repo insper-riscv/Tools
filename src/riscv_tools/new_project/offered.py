@@ -130,6 +130,10 @@ def _on_board(entry: PeripheralDefault, board: Board | None) -> Offer | None:
     return Offer(entry.key, dict(entry.block), signals)
 
 
+# Nomes recusados de `--peripherals` e o nome que cada um tem.
+_RENAMED = {"ledr": "leds", "sw": "switches", "key": "keys", "hex": "display"}
+
+
 def offered(board: Board | None, target: Target) -> dict[str, Offer]:
     """List the peripherals a new platform of a board can ask for.
 
@@ -197,6 +201,10 @@ def check_offered(
         Naming the first unknown one and what is offered.
     """
     unknown = [name for name in names if name not in offers]
+    if unknown and unknown[0] in _RENAMED:
+        raise ValueError(
+            f"--peripherals: {unknown[0]!r} is called {_RENAMED[unknown[0]]!r}"
+        )
     if unknown:
         raise ValueError(
             f"{what} has no peripheral {unknown[0]!r}; it offers: "

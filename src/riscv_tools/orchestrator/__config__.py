@@ -11,6 +11,6 @@ DEFAULTS = {
         "program_wait_seconds": 15,
         # Default per-test timeout if a test doesn't set its own
         # RV32_TIMEOUT_S header (see compiler.headers).
-        "default_timeout_s": 15,
+        "default_timeout_seconds": 15,
     },
 }
