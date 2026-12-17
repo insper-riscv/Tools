@@ -43,8 +43,12 @@ package de0_cv_map_pkg is
 	constant PRIV_M_INTERRUPTS   : boolean  := true;
 	-- A extensão Sscofpmf está no perfil.
 	constant ISA_SSCOFPMF        : boolean  := true;
+	-- A extensão Smrnmi está no perfil.
+	constant ISA_SMRNMI          : boolean  := false;
 	-- A extensão AccessFaults está no perfil.
 	constant PRIV_ACCESS_FAULTS  : boolean  := true;
+	-- A extensão U está no perfil.
+	constant ISA_U               : boolean  := false;
 	-- A extensão Zca está no perfil.
 	constant ISA_ZCA             : boolean  := false;
 	-- A extensão Zcb está no perfil.
