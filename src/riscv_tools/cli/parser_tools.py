@@ -155,6 +155,12 @@ def add_tool_commands(sub: Any) -> None:
         help="names: one per line; generics: name and GHDL -g flags; json: "
         "all",
     )
+    p.add_argument(
+        "--sample",
+        type=int,
+        help="print at most this many profiles, checked by the rules "
+        "without listing them all; always the same ones",
+    )
 
     p = add_command(
         sub,

@@ -8,29 +8,39 @@ which multilib of the picolibc those two pick.
 The `-march` is built in this order:
 
 1. `rv32i` or `rv32e` (`rv64i` and `rv64e` for 64 bits), with an `m`
-   when the core has `M`.
+   when the core has `M` and a `b` when it has `B` (`Zba`, `Zbb` and
+   `Zbs`).
 2. `Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`,
-   `Zicond` and `Zmmul`, each as `_<name>`, in the order of the profile
-   matrix of the Core. `Zicntr` and `Zihpm` also write `_zicsr`, which
-   the GCC wants explicit.
+   `Zicond`, `Zmmul` and the other bit manipulation and compressed
+   extensions, each as `_<name>`, in the order of the profile matrix of
+   the Core. An extension that another one turns on stays out, except
+   `Zicsr`, which the GCC wants explicit beside `Zicntr`, `Zihpm` and
+   `Zcmt`; `Zce` stands for `Zca`, `Zcb`, `Zcmp` and `Zcmt`.
 3. `Zihintntl` and `Zihintpause`, which the GCC accepts.
 
 `Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA, so they stay
 out. The `-mabi` is `ilp32` for the base I and `ilp32e` for the base E
 (`lp64` and `lp64e` for 64 bits).
 
-Only the base and the multiplication choose the multilib, so six
-libraries cover every profile of a width: `rv32i`, `rv32i_zmmul` and
-`rv32im_zmmul` for the base I, `rv32e`, `rv32e_zmmul` and `rv32em_zmmul`
-for the base E, and the same six with `rv64` in the name and the `lp64`
-and `lp64e` ABIs for 64 bits. The image has both sets (384 variants).
+Only the base, the multiplication, the compressed instructions and the
+letter `B` choose the multilib, so twenty-four libraries cover every
+profile of a width: `rv32i`, `rv32i_zmmul` and `rv32im_zmmul` for the
+base I, and `rv32ic_zca`, `rv32ic_zmmul_zca` and `rv32imc_zmmul_zca`
+with any of `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`; the same
+six with `rv32e` for the base E, the same twelve with `_zba_zbb_zbs` at
+the end for a core that has `B`, and the same twenty-four with `rv64` in
+the name and the `lp64` and `lp64e` ABIs for 64 bits. A core that has
+only some of `Zba`, `Zbb` and `Zbs` takes the library without them, as
+the compiler picks it. The image has both widths.
 """
 
 from typing import Any, cast
 
 from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.combine import canonical
 from riscv_tools.memory_map.core_profile import (
     IMPLYING_ZICSR,
+    LETTERS,
     NAME_ORDER,
     legacy_to_core,
 )
@@ -39,6 +49,14 @@ from riscv_tools.memory_map.profile import profile_name
 # Extensões que o GCC aceita e que não mudam a biblioteca.
 MARCH_EXTRAS = tuple(e.name for e in TABLE.ranked() if e.march)
 RV32 = 32
+# Extensões que põem instruções de 16 bits no código.
+_COMPRESSED = frozenset({"zca", "zcb", "zcmp", "zcmt", "zcmop", "zce"})
+# Grupos de extensões que escolhem a biblioteca: M, Zmmul e as da B.
+LIBRARY_CHOICES: tuple[tuple[str, ...], ...] = (
+    ("M",),
+    ("Zmmul",),
+    ("Zba", "Zbb", "Zbs"),
+)
 # -march que o GCC da imagem assume quando o programa não dá nenhum.
 DEFAULT_MARCH = "rv32i"
 
@@ -96,8 +114,14 @@ def march_of(core: dict[str, Any]) -> str:
     """
     kind, base = _width(core)
     names = extension_names(core)
-    head = f"rv{kind}{base}" + ("m" if "m" in names else "")
-    parts = [name.lower() for name in NAME_ORDER if name.lower() in names]
+    spelled = [e.name for e in TABLE.ranked() if e.name.lower() in names]
+    kept = canonical(spelled)
+    head = f"rv{kind}{base}" + "".join(
+        letter for letter, name in LETTERS if name in kept
+    )
+    # O Zicsr que outra liga sai do nome do perfil e fica no `-march`.
+    shown = {name.lower() for name in kept} | (names & {"zicsr"})
+    parts = [name.lower() for name in NAME_ORDER if name.lower() in shown]
     parts += [name.lower() for name in MARCH_EXTRAS if name.lower() in names]
     return "_".join([head, *parts])
 
@@ -132,16 +156,28 @@ def multilib_of(core: dict[str, Any]) -> str:
     -------
     str
         The directory as `-print-multi-directory` writes it, such as
-        `rv32i_zmmul/ilp32` or `rv64im_zmmul/lp64`. The variant of the
-        default `-march` of the image, `rv32i`, is the root `.`, and `M`
-        takes the `_zmmul` variant, as the compiler picks it.
+        `rv32i_zmmul/ilp32` or `rv64im_zmmul_zba_zbb_zbs/lp64`. The
+        variant of the default `-march` of the image, `rv32i`, is the
+        root `.`, `M` takes the `_zmmul` variant, any compressed
+        extension the `c` one with `_zca`, and `B` (or `Zba`, `Zbb` and
+        `Zbs` together) adds `_zba_zbb_zbs`, as the compiler picks them.
     """
     kind, base = _width(core)
     names = extension_names(core)
     letter = "m" if "m" in names else ""
     # A multiplicação M usa a biblioteca `_zmmul`, a mesma do Zmmul.
     zmmul = "zmmul" in names or bool(letter)
-    variant = f"rv{kind}{base}{letter}" + ("_zmmul" if zmmul else "")
+    # A imagem só tem a biblioteca com Zca: Zcb, Zcmp e Zcmt caem nela.
+    compressed = bool(names & _COMPRESSED)
+    letter += "c" if compressed else ""
+    has_b = "b" in names or {"zba", "zbb", "zbs"} <= names
+    # A ordem do nome é a do GCC: zmmul, zca e por fim zba_zbb_zbs.
+    variant = (
+        f"rv{kind}{base}{letter}"
+        + ("_zmmul" if zmmul else "")
+        + ("_zca" if compressed else "")
+        + ("_zba_zbb_zbs" if has_b else "")
+    )
     if variant == "rv32i":
         return "."
     return f"{variant}/{abi_of(core)}"

@@ -244,11 +244,11 @@ uv run riscv-tools --root <projeto> --profile rv32em_zicsr generate-memory-map -
 
 O bloco `core` também diz como um programa é compilado para o núcleo. O módulo `riscv_tools.memory_map.march` escreve o `-march` nesta ordem.
 
-1. `rv32i` ou `rv32e` (`rv64i` ou `rv64e` com `xlen: 64`), com um `m` quando o núcleo tem `M`.
-2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`). `Zicntr` e `Zihpm` escrevem também `_zicsr`, que o GCC pede explícito.
+1. `rv32i` ou `rv32e` (`rv64i` ou `rv64e` com `xlen: 64`), com um `m` quando o núcleo tem `M` e um `b` quando tem `B` (`Zba`, `Zbb` e `Zbs`).
+2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
 3. `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
 
-`Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `xlen: 64`). Só a base e a multiplicação escolhem a biblioteca do picolibc, então seis multilibs cobrem os 480 perfis da matriz do Core, 80 perfis para cada um, e seis outras cobrem os mesmos perfis com `xlen: 64`.
+`Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `xlen: 64`). Só a base, a multiplicação, as instruções comprimidas e a letra `B` (`Zba`, `Zbb` e `Zbs` juntas) escolhem a biblioteca do picolibc. Sem extensão comprimida e sem `B` há seis multilibs, os da tabela. Com qualquer uma de `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` ou `Zce`, a variante ganha o `c` e o sufixo `_zca` (`rv32ic_zca`, `rv32ic_zmmul_zca`, `rv32imc_zmmul_zca` e as mesmas na base E e em 64 bits). Com `B`, o sufixo `_zba_zbb_zbs` vai no fim (`rv32im_zmmul_zba_zbb_zbs`, `rv32imc_zmmul_zca_zba_zbb_zbs`), então vinte e quatro multilibs cobrem a matriz de uma largura. Um núcleo com só uma ou duas das três extensões de bits usa a biblioteca sem elas, como o compilador escolhe. A imagem não traz biblioteca compilada com `Zcb`, `Zcmp` ou `Zcmt`.
 
 | Base | Sem multiplicação | `Zmmul` | `M` |
 | :--- | :--- | :--- | :--- |
@@ -317,6 +317,24 @@ Uma plataforma que lista `Zifencei` sem precisar dela continua válida. A V-I2 v
 O tamanho da BOOT montada contra o da BOOT_MEMORY é conferido antes do hardware pelo `check-boot-size` (seção 12), e o linker script gerado repete a conferência com o `ASSERT(. <= ORIGIN + LENGTH)` quando alguém liga a BOOT.
 
 O bloco `core` aceita ainda a chave opcional `riscv_profile`, com o nome de um perfil RISC-V da tabela de extensões ([extensions](extensions.md)), hoje `RVI20U32` (RV32 com a base I). O Tools recusa a plataforma, ou a variante de `--set`, que não liga tudo o que o perfil obriga, com o nome do que falta, e escreve no `config_pkg` a constante `ISA_PROFILE` com os `assert` correspondentes. Sem a chave o pacote não muda.
+
+O bloco `core` aceita também a chave opcional `parameters`, que escolhe como uma extensão é feita. Cada nome é o de uma constante de parâmetro da tabela de extensões sem a marca `planned`, e um `--set` do mesmo nome vale sobre a plataforma. O Tools recusa um nome desconhecido, um valor fora da faixa e uma combinação que o `check_config` recusaria.
+
+```yaml
+core:
+  xlen: 32
+  base: I
+  extensions: [M]
+  parameters: {MUL_IMPL: ASIC_TREE, MUL_RADIX: 4, MUL_STAGES: 3, DIV_RADIX: 4}
+```
+
+| Parâmetro | Valores | Padrão |
+| :--- | :--- | :--- |
+| `MUL_IMPL` | `FPGA_DSP`, `ASIC_ITER`, `ASIC_TREE`, `ASIC_SYNTH` | `FPGA_DSP` |
+| `MUL_RADIX` | 2, 4 (4 só com `ASIC_ITER` ou `ASIC_TREE`) | 2 |
+| `MUL_STAGES` | 1 a 4 (outro que 2 só com `ASIC_TREE` ou `ASIC_SYNTH`) | 2 |
+| `DIV_IMPL` | `ITER` | `ITER` |
+| `DIV_RADIX` | 2, 4 | 2 |
 
 ## 5. As interrupções da plataforma
 
@@ -1090,7 +1108,7 @@ uv run riscv-tools --root <projeto> generate-config-pkg --platform src/platform/
 | Opção | Efeito |
 | :--- | :--- |
 | `--platform` | O `platform.yaml` de que o pacote sai |
-| `--set NOME=VALOR` | Troca `RV64`, `RVE` ou uma constante `ISA_`, `PRIV_` ou `MEM_` (`true` ou `false`) ou `ADDR_BITS` (inteiro). A constante é uma das do pacote ([check_names](check_names.md)). |
+| `--set NOME=VALOR` | Troca `RV64`, `RVE` ou uma constante `ISA_`, `PRIV_` ou `MEM_` (`true` ou `false`) ou `ADDR_BITS` (inteiro). Aceita também um parâmetro do pacote sem a marca `planned` na tabela ([extensions](extensions.md)). A constante é uma das do pacote ([check_names](check_names.md)). |
 | `--output` | Arquivo a escrever. Sem ele, o pacote vai para a saída padrão |
 
 A variante é validada como uma plataforma própria, com V-A1 a V-A6 para o `ADDR_BITS` e o `RV64` dela, e os periféricos da metade superior do espaço vão para a metade superior da nova largura, no mesmo slot de 1/16 do espaço e no mesmo deslocamento dentro dele. Um nome que não é constante do pacote é um erro, e uma variante com `MEM_L1I` ou `MEM_L1D` sobre uma memória que não está no barramento também. O cabeçalho do arquivo lista a variante.

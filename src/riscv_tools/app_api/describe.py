@@ -40,6 +40,8 @@ _GROUP_ROLES = ("leds", "switches", "keys", "display", "gpio")
 # Os pinos de controle de fluxo, que só valem com o campo ligado.
 _FLOW_PINS = ("cts", "rts")
 _FLOW_FIELD = "opt_flow_control"
+# Perfis que o `describe` oferece: a matriz tem mais de cem mil.
+_OFFERED = 512
 
 
 def _memories(board: Board, catalog: Catalog) -> dict[str, Any]:
@@ -219,6 +221,26 @@ def _boards(
     return found, problems
 
 
+def _valid(matrix: profiles.Spec) -> list[str]:
+    """List the profiles to offer: a sample, since the matrix is large.
+
+    The sample has each base, each extension alone and spread
+    combinations, in the order of the matrix; `new-project` and
+    `platform check` accept any valid name, listed or not.
+    """
+    order = {base.name: i for i, base in enumerate(matrix.bases)}
+    names = [e.name for e in matrix.extensions]
+    found = profiles.sample(matrix, _OFFERED)
+    found.sort(
+        key=lambda p: (
+            order[p.base],
+            len(p.extensions),
+            tuple(names.index(n) for n in p.extensions),
+        )
+    )
+    return [profile.name for profile in found]
+
+
 def _profiles(workspace: Path) -> dict[str, Any]:
     """Describe the profiles of the core."""
     matrix = profiles.load_spec(matrix_file(workspace))
@@ -236,7 +258,7 @@ def _profiles(workspace: Path) -> dict[str, Any]:
         "mutually_exclusive": [
             list(group) for group in matrix.mutually_exclusive
         ],
-        "valid": [profile.name for profile in profiles.expand(matrix)],
+        "valid": _valid(matrix),
     }
 
 

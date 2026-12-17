@@ -27,12 +27,18 @@ of a variant of it (`--set RV64=true --set ADDR_BITS=40`), for the
 formal proof and for the matrix of profiles of the Core.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import check_names
 from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.parameters import (
+    assert_lines,
+    check_values,
+    declaration_lines,
+)
 from riscv_tools.extensions.table import SECTIONS
 from riscv_tools.extensions.vhdl import (
     declarations,
@@ -49,6 +55,7 @@ from riscv_tools.memory_map.core import (
     platform_dict,
     platform_list,
 )
+from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import DATA, INSTR
 from riscv_tools.memory_map.parts import direct_window
@@ -75,6 +82,7 @@ _NEEDS: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
     # As implicações (M, Zicntr e Zihpm) o Tools liga sozinho.
     if not TABLE.get(name).implies
 )
+_PARAMETERS = {p.name: p for p in TABLE.parameters if not p.planned}
 TEMPLATE = Path(__file__).resolve().parent / "templates" / "config_pkg.vhd.in"
 
 _HEADER = """\
@@ -173,6 +181,9 @@ class Config:
         The sizes and the addresses of the memories.
     riscv_profile : str, optional
         The RISC-V profile the platform declares, empty without one.
+    parameters : dict of {str: str}, optional
+        The circuit parameters (`MUL_IMPL`, ...) a variant changes; the
+        others keep the default of the table.
     """
 
     base: BaseChoice
@@ -180,9 +191,10 @@ class Config:
     bus: BusChoice
     memory: MemoryChoice
     riscv_profile: str = ""
+    parameters: dict[str, str] = field(default_factory=dict[str, str])
 
 
-def _override_value(item: str, name: str, text: str) -> bool | int:
+def _override_value(item: str, name: str, text: str) -> bool | int | str:
     """Read the value of one `--set` pair.
 
     Parameters
@@ -196,14 +208,17 @@ def _override_value(item: str, name: str, text: str) -> bool | int:
 
     Returns
     -------
-    bool or int
-        An integer for `ADDR_BITS`, else a boolean.
+    bool, int or str
+        An integer for `ADDR_BITS`, the value of a circuit parameter in
+        upper case, else a boolean.
 
     Raises
     ------
     ValueError
         If the value is not of the type of the constant.
     """
+    if name in _PARAMETERS:
+        return text.upper()
     if name == "ADDR_BITS":
         if not text.isdecimal():
             raise ValueError(f"--set {item!r}: an integer is needed")
@@ -213,18 +228,19 @@ def _override_value(item: str, name: str, text: str) -> bool | int:
     return text == "true"
 
 
-def parse_overrides(items: list[str]) -> dict[str, bool | int]:
+def parse_overrides(items: list[str]) -> dict[str, bool | int | str]:
     """Read the `--set NAME=VALUE` pairs of a variant.
 
     Parameters
     ----------
     items : list of str
-        The pairs: `ADDR_BITS` takes an integer and every other name a
-        boolean (`true` or `false`).
+        The pairs: `ADDR_BITS` takes an integer, a circuit parameter one
+        of its values and every other name a boolean (`true` or
+        `false`).
 
     Returns
     -------
-    dict of {str: bool or int}
+    dict of {str: bool, int or str}
         The value of each name.
 
     Raises
@@ -233,7 +249,7 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int]:
         If a pair is malformed, a value is not of the type of its name
         or the two names of a constant have different values.
     """
-    written: dict[str, bool | int] = {}
+    written: dict[str, bool | int | str] = {}
     for item in items:
         name, sep, text = item.partition("=")
         name, text = name.strip().upper(), text.strip().lower()
@@ -300,7 +316,7 @@ def _flags(
 
 
 def _apply(
-    flags: dict[str, bool], overrides: dict[str, bool | int]
+    flags: dict[str, bool], overrides: Mapping[str, bool | int | str]
 ) -> dict[str, bool]:
     """Replace the flags that a variant sets.
 
@@ -309,8 +325,9 @@ def _apply(
     flags : dict of {str: bool}
         The flags of the platform.
     overrides : dict of {str: bool or int}
-        The variant: `RV64`, `RVE` and `ADDR_BITS` are read by the
-        caller, the other names must be flags.
+        The variant: `RV64`, `RVE`, `ADDR_BITS` and the circuit
+        parameters are read by the caller, the other names must be
+        flags.
 
     Returns
     -------
@@ -320,9 +337,9 @@ def _apply(
     Raises
     ------
     ValueError
-        If a name is neither a flag nor one of the three above.
+        If a name is neither a flag nor one of the ones above.
     """
-    own = {"RV64", "RVE", "ADDR_BITS"}
+    own = {"RV64", "RVE", "ADDR_BITS", *_PARAMETERS}
     unknown = sorted(set(overrides) - own - set(flags))
     if unknown:
         raise ValueError(
@@ -340,8 +357,31 @@ def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
     return {key: bool(closed[key.lower()]) for key in flags}
 
 
+def _parameters(
+    platform: dict[str, Any],
+    overrides: Mapping[str, bool | int | str],
+    flags: dict[str, bool],
+) -> dict[str, str]:
+    """Read the parameters of the platform and of a variant; check them.
+
+    A value of `--set` wins over the one of `core.parameters`.
+    """
+    values = dict(platform.get(CORE_PARAMETERS) or {}) | {
+        name: str(value)
+        for name, value in overrides.items()
+        if name in _PARAMETERS
+    }
+    switches = {key: str(value).lower() for key, value in flags.items()}
+    bad = check_values(
+        TABLE.parameters, TABLE.parameter_rules, switches | values
+    )
+    if bad:
+        raise ValueError(f"core.parameters or --set: {bad}")
+    return values
+
+
 def _dependency_problem(
-    flags: dict[str, bool], overrides: dict[str, bool | int]
+    flags: dict[str, bool], overrides: Mapping[str, bool | int | str]
 ) -> str:
     """Name what a variant turns on without what it needs.
 
@@ -363,7 +403,8 @@ def _dependency_problem(
     """
     for name, needs in _NEEDS:
         written = {name, *needs} & set(overrides)
-        if written and flags[name] and not all(flags[n] for n in needs):
+        # Uma constante sem hardware não está em `flags`.
+        if written and flags.get(name) and not all(flags[n] for n in needs):
             return f"{name} needs {' and '.join(needs)}"
     return ""
 
@@ -492,7 +533,7 @@ def _hardware_view(
 def build_config(
     platform: dict[str, Any],
     platform_file: Path,
-    overrides: dict[str, bool | int] | None = None,
+    overrides: Mapping[str, bool | int | str] | None = None,
 ) -> Config:
     """Read the choices of a platform, or of a variant of it.
 
@@ -566,6 +607,7 @@ def build_config(
                 windows=chip_split.windows(platform),
                 sizes=_sizes(platform, table),
             ),
+            parameters=_parameters(platform, overrides, flags),
         ),
         platform,
     )
@@ -599,7 +641,8 @@ def _table_fields(values: dict[str, str]) -> dict[str, str]:
             TABLE,
             section,
             switch_of,
-            lambda row: values[row.switch],
+            # Sem chave em `values`, a extensão ainda não tem hardware.
+            lambda row: values.get(row.switch, "false"),
             generated=True,
         )
         for section in SECTIONS
@@ -636,6 +679,7 @@ def _with_profile(config: Config, platform: dict[str, Any]) -> Config:
         64 if config.base.is_64 else 32,
         "E" if config.base.is_e else "I",
         enabled,
+        config.parameters,
     )
     return replace(config, riscv_profile=checked)
 
@@ -643,7 +687,7 @@ def _with_profile(config: Config, platform: dict[str, Any]) -> Config:
 def render_config_pkg(
     config: Config,
     source: str,
-    overrides: dict[str, bool | int] | None = None,
+    overrides: Mapping[str, bool | int | str] | None = None,
 ) -> str:
     """Render the `config_pkg` of a platform.
 
@@ -689,6 +733,8 @@ def render_config_pkg(
         **fields,
         **_table_fields(fields),
         **_profile_fields(config.riscv_profile),
+        parameters=declaration_lines(TABLE.parameters, config.parameters),
+        parameter_rules=assert_lines(TABLE.parameters, TABLE.parameter_rules),
     )
     return _HEADER.format(source=source, variant=variant) + body
 
@@ -719,7 +765,7 @@ def render_variant(
     platform: dict[str, Any],
     platform_file: Path,
     root: Path,
-    overrides: dict[str, bool | int] | None = None,
+    overrides: Mapping[str, bool | int | str] | None = None,
 ) -> str:
     """Render the `config_pkg` of a platform or of a variant of it.
 

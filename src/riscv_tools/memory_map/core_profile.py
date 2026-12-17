@@ -42,12 +42,17 @@ from typing import Any, cast
 
 from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.combine import canonical
 
 EXTRAS = TABLE.extra_names()
 OPTIONAL = tuple(e.name for e in TABLE.ranked() if e.optional)
 KNOWN = TABLE.matrix_names()
+# Extensões que a tabela declara e o núcleo ainda não implementa.
+PLANNED = tuple(e.name for e in TABLE.ranked() if e.planned)
 # Ordem das extensões da matriz do Core no nome de um perfil.
 NAME_ORDER = tuple(e.name for e in TABLE.ranked() if e.matrix and not e.letter)
+# Letras que entram no nome da base, na ordem de um perfil.
+LETTERS = tuple((e.letter, e.name) for e in TABLE.ranked() if e.letter)
 IMPLYING_ZICSR = tuple(
     name for name, implied in TABLE.implications() if implied == "Zicsr"
 )
@@ -57,8 +62,11 @@ NEEDS_ZICSR = TABLE.needing("Zicsr")
 # Extensão que o GCC da imagem recusa no `-march` (lower case).
 UNSUPPORTED = "q"
 KEYS = ("xlen", "base", "extensions")
-# Chave que o bloco pode ter além das três.
+# Chaves que o bloco pode ter além das três.
 PROFILE_KEY = "riscv_profile"
+PARAMETERS_KEY = "parameters"
+# Onde a plataforma lida guarda os parâmetros de circuito do bloco.
+CORE_PARAMETERS = "core_parameters"
 RV32 = 32
 TYPES = (RV32, 64)
 
@@ -81,9 +89,9 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
     Returns
     -------
     dict of {str: Any}
-        `xlen`, `base` and `extensions`: the `m` of the head of the
-        name is `M`, each token is an extension (the first letters of a
-        token after `rv32i` are not read) and the extras follow.
+        `xlen`, `base` and `extensions`: each letter of the head of the
+        name after the base is its extension (`m` is `M`), each token is
+        an extension and the extras follow.
 
     Raises
     ------
@@ -97,8 +105,8 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
         raise ValueError(
             f"profile {profile!r} must start with rv32i, rv32e, rv64i or rv64e"
         )
-    known = _canonical(KNOWN + EXTRAS)
-    found = ["M"] if head[5:] == "m" else []
+    known = _canonical(KNOWN + PLANNED + EXTRAS)
+    found = [name for letter, name in LETTERS if letter in head[5:]]
     found += [known.get(token, token.capitalize()) for token in tokens]
     return {
         "xlen": int(head[2:4]),
@@ -149,8 +157,9 @@ def _keys(core: Any) -> dict[str, Any]:
         raise ValueError("core.isa: the key is called base")
     if "type" in block:
         raise ValueError("core.type: the key is called xlen")
+    optional = (PROFILE_KEY, PARAMETERS_KEY)
     unknown = sorted(
-        str(key) for key in block if key not in (*KEYS, PROFILE_KEY)
+        str(key) for key in block if key not in (*KEYS, *optional)
     )
     if unknown:
         raise ValueError(f"core has unknown keys {unknown}; use {list(KEYS)}")
@@ -214,6 +223,11 @@ def _one(item: Any, known: dict[str, str], found: list[str]) -> str:
         If the extension is `Q`, unknown or already listed.
     """
     name = known.get(str(item).lower())
+    planned = _canonical(PLANNED).get(str(item).lower())
+    if name is None and planned is not None:
+        raise ValueError(
+            f"core.extensions: {planned} has no hardware in the core"
+        )
     if str(item).lower() == UNSUPPORTED:
         raise ValueError(
             "core.extensions: Q is refused, because GCC 16.1.0 does not "
@@ -243,8 +257,9 @@ def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
     Returns
     -------
     list of str
-        The extensions, canonical, in the order written; `Zicsr` leaves
-        when `Zicntr` or `Zihpm` is there.
+        The extensions, canonical, in the order written; one that
+        another turns on leaves (`Zicsr` beside `Zicntr`) and a complete
+        group becomes its name.
 
     Raises
     ------
@@ -257,9 +272,7 @@ def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
     found: list[str] = []
     for item in cast("list[Any]", raw):
         found.append(_one(item, known, found))
-    if any(name in found for name in IMPLYING_ZICSR):
-        found = [name for name in found if name != "Zicsr"]
-    return found
+    return canonical(found)
 
 
 def _require_zicsr(found: list[str]) -> None:
@@ -308,13 +321,14 @@ def _profile(
             f"core: {what} needs a base {prefix} in the profile "
             f"specification (it has {', '.join(bases)})"
         )
-    for found in profiles.expand(spec):
-        if found.base == prefix and set(found.extensions) == set(wanted):
-            return found.name
-    raise ValueError(
-        f"core: the specification refuses {prefix} with "
-        f"{', '.join(wanted) or 'no extension'}"
-    )
+    chosen = next(b for b in spec.bases if b.name == prefix)
+    found = profiles.profile_of(spec, chosen, frozenset(wanted))
+    if found is None:
+        raise ValueError(
+            f"core: the specification refuses {prefix} with "
+            f"{', '.join(wanted) or 'no extension'}"
+        )
+    return found.name
 
 
 def _plain_name(kind: int, base: str, wanted: list[str], named: bool) -> str:
@@ -335,13 +349,14 @@ def _plain_name(kind: int, base: str, wanted: list[str], named: bool) -> str:
     Returns
     -------
     str
-        The base, `m` when `M` is there and the other extensions in
-        the order of the matrix of the Core.
+        The base, the letters of the extensions that have one (`m` for
+        `M`) and the other extensions in the order of the matrix of the
+        Core.
     """
     head = f"rv{kind}{base}"
     if not named:
         return head
-    head += "m" if "M" in wanted else ""
+    head += "".join(letter for letter, name in LETTERS if name in wanted)
     return "_".join([head, *(n.lower() for n in NAME_ORDER if n in wanted)])
 
 
@@ -429,6 +444,40 @@ def infer(
     return _profile(kind, base, wanted, spec), extras
 
 
+def _parameters(value: Any) -> dict[str, str]:
+    """Read `core.parameters`, the circuit parameters of the core.
+
+    Parameters
+    ----------
+    value : Any
+        The value as written.
+
+    Returns
+    -------
+    dict of {str: str}
+        The value of each parameter, as text.
+
+    Raises
+    ------
+    ValueError
+        If it is not a mapping or names a parameter that does not exist
+        or has no hardware.
+    """
+    if not isinstance(value, dict):
+        raise ValueError(f"core.{PARAMETERS_KEY} must be a mapping")
+    known = [p.name for p in TABLE.parameters if not p.planned]
+    chosen = {
+        str(name): str(text)
+        for name, text in cast("dict[Any, Any]", value).items()
+    }
+    unknown = sorted(set(chosen) - set(known))
+    if unknown:
+        raise ValueError(
+            f"core.{PARAMETERS_KEY} has unknown names {unknown}; use {known}"
+        )
+    return chosen
+
+
 def normalize(
     data: dict[str, Any], platform_file: Path, *, replaced: bool = False
 ) -> None:
@@ -468,3 +517,5 @@ def normalize(
     block = cast("dict[str, Any]", data["core"])
     if PROFILE_KEY in block:
         data[PROFILE_KEY] = TABLE.riscv_profile(str(block[PROFILE_KEY])).name
+    if PARAMETERS_KEY in block:
+        data[CORE_PARAMETERS] = _parameters(block[PARAMETERS_KEY])

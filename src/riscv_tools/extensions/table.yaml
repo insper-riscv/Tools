@@ -163,6 +163,220 @@ extensions:
     march: true
     folder: Zihintpause
 
+  # As linhas com `planned: true` ainda não têm hardware: o Tools declara as
+  # constantes (todas false), mas não as oferece na matriz de perfis, no bloco
+  # `core` nem no `--set`. Quem entrega o hardware apaga a chave.
+  - name: U
+    constant: ISA_U
+    section: control
+    comment: Modo usuário presente; exige {Zicsr}.
+    rank: 150
+    map_rank: 150
+    isa: false
+    misa: u
+
+  - name: Smrnmi
+    constant: ISA_SMRNMI
+    section: control
+    comment: Extensão Smrnmi (interrupções não mascaráveis retomáveis) presente; exige {Zicsr}.
+    rank: 135
+    map_rank: 135
+    folder: Smrnmi
+    boot: 45
+
+  - name: B
+    constant: ISA_B
+    section: bitmanip
+    comment: Extensão B presente; exige {Zba}, {Zbb} e {Zbs}.
+    rank: 200
+    map_rank: 200
+    matrix: true
+    letter: b
+    group: true
+    derived: CAP_B
+    implies: [Zba, Zbb, Zbs]
+
+  - name: Zba
+    constant: ISA_ZBA
+    section: bitmanip
+    comment: Extensão Zba (geração de endereços) presente.
+    rank: 210
+    map_rank: 210
+    folder: Zba
+    uses: [Common-Components/adder]
+    matrix: true
+    hidden_by: B
+
+  - name: Zbb
+    constant: ISA_ZBB
+    section: bitmanip
+    comment: Extensão Zbb (manipulação básica de bits) presente.
+    rank: 220
+    map_rank: 220
+    folder: Zbb
+    matrix: true
+    hidden_by: B
+
+  - name: Zbs
+    constant: ISA_ZBS
+    section: bitmanip
+    comment: Extensão Zbs (instruções de um bit) presente.
+    rank: 230
+    map_rank: 230
+    folder: Zbs
+    matrix: true
+    hidden_by: B
+
+  - name: Zbc
+    constant: ISA_ZBC
+    section: bitmanip
+    comment: Extensão Zbc (multiplicação sem transporte) presente; exige {Zbkc}, que ela contém.
+    rank: 240
+    map_rank: 240
+    folder: Zbc
+    matrix: true
+    implies: [Zbkc]
+
+  - name: Zbkb
+    constant: ISA_ZBKB
+    section: bitmanip
+    comment: Extensão Zbkb (manipulação de bits para criptografia) presente.
+    rank: 250
+    map_rank: 250
+    folder: Zbkb
+    matrix: true
+
+  - name: Zbkc
+    constant: ISA_ZBKC
+    section: bitmanip
+    comment: Extensão Zbkc (multiplicação sem transporte para criptografia) presente.
+    rank: 260
+    map_rank: 260
+    matrix: true
+    hidden_by: Zbc
+
+  - name: Zbkx
+    constant: ISA_ZBKX
+    section: bitmanip
+    comment: Extensão Zbkx (permutação por tabela) presente.
+    rank: 270
+    map_rank: 270
+    folder: Zbkx
+    matrix: true
+
+  - name: Zca
+    constant: ISA_ZCA
+    section: compressed
+    comment: Extensão Zca (instruções comprimidas de inteiros) presente.
+    rank: 300
+    map_rank: 300
+    matrix: true
+    misa: c
+    hidden_by: Zce
+    folder: Zca
+    uses: [Common-Components/adder]
+
+  - name: Zcb
+    constant: ISA_ZCB
+    section: compressed
+    comment: Extensão Zcb (mais instruções comprimidas) presente; exige {Zca}.
+    rank: 310
+    map_rank: 310
+    matrix: true
+    hidden_by: Zce
+    implies: [Zca]
+
+  - name: Zcmp
+    constant: ISA_ZCMP
+    section: compressed
+    comment: Extensão Zcmp (push, pop e movimentos em par) presente; exige {Zca}.
+    rank: 320
+    map_rank: 320
+    matrix: true
+    hidden_by: Zce
+    implies: [Zca]
+    folder: Zcmp
+    uses: [Zca]
+
+  - name: Zcmt
+    constant: ISA_ZCMT
+    section: compressed
+    comment: Extensão Zcmt (salto por tabela) presente; exige {Zca} e {Zicsr}.
+    rank: 330
+    map_rank: 330
+    matrix: true
+    planned: true
+    hidden_by: Zce
+    implies: [Zca, Zicsr]
+
+  - name: Zcmop
+    constant: ISA_ZCMOP
+    section: compressed
+    comment: Extensão Zcmop (operações reservadas comprimidas) presente; exige {Zca}.
+    rank: 340
+    map_rank: 340
+    matrix: true
+    implies: [Zca]
+
+  - name: Zce
+    constant: ISA_ZCE
+    section: compressed
+    comment: Grupo Zce presente; exige {Zca}, {Zcb}, {Zcmp} e {Zcmt}.
+    rank: 350
+    map_rank: 350
+    matrix: true
+    planned: true
+    group: true
+    implies: [Zca, Zcb, Zcmp, Zcmt, Zicsr]
+
+# Parâmetros que não são só presença: os circuitos do multiplicador e do
+# divisor e o número de entradas da PMP. `values` e `default` viram as
+# declarações do config_pkg, e cada regra de `parameter_rules` um assert.
+# Com `planned: true` o `--set` recusa o parâmetro.
+parameters:
+  - name: MUL_IMPL
+    type: mul_impl_t
+    values: [FPGA_DSP, ASIC_ITER, ASIC_TREE, ASIC_SYNTH]
+    default: FPGA_DSP
+    comment: Circuito do multiplicador.
+  - name: MUL_RADIX
+    values: [2, 4]
+    default: 2
+    comment: Base do recodificador Booth do multiplicador, 2 ou 4.
+  - name: MUL_STAGES
+    values: [1, 2, 3, 4]
+    default: 2
+    comment: Estágios de pipeline do multiplicador, de 1 a 4.
+  - name: DIV_IMPL
+    type: div_impl_t
+    values: [ITER]
+    default: ITER
+    comment: Circuito do divisor.
+  - name: DIV_RADIX
+    values: [2, 4]
+    default: 2
+    comment: Base do divisor, 2 ou 4.
+  - name: PRIV_PMP_ENTRIES
+    values: [0, 16, 64]
+    default: 0
+    comment: Entradas de PMP (0, 16 ou 64); com alguma, exige ISA_ZICSR.
+
+# Um valor diferente do padrão de `parameter` só vale quando `needs`, outro
+# parâmetro ou uma constante de extensão, tem um dos valores de `any_of`.
+parameter_rules:
+  - parameter: PRIV_PMP_ENTRIES
+    needs: ISA_ZICSR
+    any_of: ["true"]
+    message: PRIV_PMP_ENTRIES diferente de 0 exige ISA_ZICSR
+  - parameter: MUL_RADIX
+    needs: MUL_IMPL
+    any_of: [ASIC_ITER, ASIC_TREE]
+    message: MUL_RADIX 4 exige MUL_IMPL ASIC_ITER ou ASIC_TREE
+  - parameter: MUL_STAGES
+    needs: MUL_IMPL
+    any_of: [ASIC_TREE, ASIC_SYNTH]
+    message: MUL_STAGES diferente de 2 exige MUL_IMPL ASIC_TREE ou ASIC_SYNTH
+
 # O que cada combinação exige: com qualquer extensão de `when` ligada, todas as
 # de `requires` também estão. Cada regra vira um assert do check_config.
 rules:
@@ -172,6 +386,13 @@ rules:
   - {when: [Interrupts], requires: [Zicsr], message: Interrupcoes exigem Zicsr}
   - {when: [Sscofpmf], requires: [Zihpm, Interrupts], message: Sscofpmf exige Zihpm e interrupcoes}
   - {when: [AccessFaults], requires: [Zicsr], message: Falhas de acesso exigem Zicsr}
+  - {when: [B], requires: [Zba, Zbb, Zbs], message: "B exige Zba, Zbb e Zbs"}
+  - {when: [Zbc], requires: [Zbkc], message: Zbc exige Zbkc}
+  - {when: [Zcb, Zcmp, Zcmt, Zcmop], requires: [Zca], message: "Zcb, Zcmp, Zcmt e Zcmop exigem Zca"}
+  - {when: [Zcmt], requires: [Zicsr], message: Zcmt exige Zicsr}
+  - {when: [Zce], requires: [Zca, Zcb, Zcmp, Zcmt], message: "Zce exige Zca, Zcb, Zcmp e Zcmt"}
+  - {when: [U], requires: [Zicsr], message: Modo U exige Zicsr}
+  - {when: [Smrnmi], requires: [Zicsr], message: Smrnmi exige Zicsr}
 
 # Os perfis RISC-V que uma plataforma pode declarar (`core.riscv_profile`):
 # a largura, a base e as extensões que cada um obriga.

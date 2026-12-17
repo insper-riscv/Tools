@@ -42,6 +42,7 @@ Both formats name the same profiles (`rv32i`, `rv32im`, `rv32e`, `rv32em_zicsr`,
 | `base_letter` | Letter that goes into the base name (`rv32` with `i` becomes `rv32i`, and with `m` after it `rv32im`) |
 | `absent_token` | The extension is on by default: its name stays out of the profile name while it is present, and the token is added when it is missing |
 | `implies` | `config_pkg` constants that the extension also turns on, in upper case |
+| `group` | The extension names the set of `implies`: a combination that completes it without the extension is not a profile |
 
 The letters of the name follow the order of the extensions. Each base is combined with every valid set of extensions, and the `config` constants of the base go into the profile before those of the extensions. A specification with a single base may write `base: rv32i` instead of `bases`. The profiles come base by base, in the order of the specification.
 
@@ -58,6 +59,12 @@ uv run riscv-tools profiles --spec profiles/matrix.yaml --format json      # nam
 ```
 
 Within each base, profiles come out ordered by their number of extensions and, on a tie, by the order of the extensions in the specification.
+
+The number of profiles doubles with each extension. With `--sample N` the command prints at most `N` profiles, always the same ones, checked by the rules without listing them all: each base alone and each extension alone come first, then combinations spread over the space. Reading a platform also checks only the profile asked for.
+
+```bash
+uv run riscv-tools profiles --spec profiles/matrix.yaml --format generics --sample 96
+```
 
 ## 3. Tests
 
@@ -80,6 +87,10 @@ Within each base, profiles come out ordered by their number of extensions and, o
 | `tests/test_profiles.py::test_without_the_exclusion_a_profile_may_have_both_letters` | Without the exclusion the profile `rv32ie` with both letters exists |
 | `tests/test_profiles.py::test_an_extension_with_a_letter_may_omit_the_generic` | The extension I adds no generic to the profile |
 | `tests/test_profiles.py::test_an_extension_without_config_key_or_letter_fails` | An extension with neither `config_key` nor `base_letter` fails |
+| `tests/test_planned.py::test_a_profile_is_checked_by_rule` | A name is checked by the rules, and a set that completes a group is valid only under the group name |
+| `tests/test_planned.py::test_a_sample_is_valid_repeatable_and_has_each_alone` | The sample is always the same, has only valid profiles and brings each extension alone |
+| `tests/test_planned.py::test_the_combinations_that_pick_a_library_are_few` | The choices that change the library (M, Zmmul and B) give six profiles per base, and each falls on the measured library |
+| `tests/test_planned.py::test_the_requests_of_a_matrix_are_a_bounded_sample` | `check-multilib --all` checks a sample of the matrix, not the hundreds of thousands of profiles |
 | `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | The base letter follows the letter of the name in the letter format |
 | `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | A name with neither `i` nor `e` is not a profile |
 

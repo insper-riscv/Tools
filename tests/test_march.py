@@ -152,6 +152,25 @@ def test_march_abi_and_multilib_of_known_cores(
     check_equal(multilib_of(core), multilib)
 
 
+@pytest.mark.parametrize(
+    ("base", "extensions", "multilib"),
+    [
+        ("I", ["Zca"], "rv32ic_zca/ilp32"),
+        ("I", ["Zcb"], "rv32ic_zca/ilp32"),
+        ("I", ["Zmmul", "Zcmop"], "rv32ic_zmmul_zca/ilp32"),
+        ("I", ["M", "Zce"], "rv32imc_zmmul_zca/ilp32"),
+        ("E", ["Zcmp", "Zcmt"], "rv32ec_zca/ilp32e"),
+        ("E", ["M", "Zca"], "rv32emc_zmmul_zca/ilp32e"),
+    ],
+)
+def test_the_compressed_extensions_take_the_zca_multilib(
+    base: str, extensions: list[str], multilib: str
+) -> None:
+    """Every Zc extension links with the library built with Zca."""
+    core = {"xlen": 32, "base": base, "extensions": extensions}
+    check_equal(multilib_of(core), multilib)
+
+
 def test_case_and_order_of_the_block_do_not_matter() -> None:
     """The names of the block are not case sensitive."""
     mixed = {"xlen": 32, "base": "i", "extensions": ["ZICNTR", "m", "zicclsm"]}
@@ -245,3 +264,37 @@ def test_the_compiler_has_a_multilib_for_each_rv64_core() -> None:
     """The six RV64 libraries exist and the pair picks the right one."""
     wrong = [bad for case in RV64_CASES for bad in _probe(case)]
     check_equal(wrong, [], "\n".join(wrong))
+
+
+@pytest.mark.parametrize(
+    ("kind", "base", "extensions", "multilib"),
+    [
+        (32, "I", ["B"], "rv32i_zba_zbb_zbs/ilp32"),
+        (32, "I", ["M", "B"], "rv32im_zmmul_zba_zbb_zbs/ilp32"),
+        (
+            32,
+            "I",
+            ["M", "Zba", "Zbb", "Zbs"],
+            "rv32im_zmmul_zba_zbb_zbs/ilp32",
+        ),
+        (32, "I", ["Zmmul", "B"], "rv32i_zmmul_zba_zbb_zbs/ilp32"),
+        (32, "E", ["B"], "rv32e_zba_zbb_zbs/ilp32e"),
+        (32, "E", ["M", "B"], "rv32em_zmmul_zba_zbb_zbs/ilp32e"),
+        (64, "I", ["M", "B"], "rv64im_zmmul_zba_zbb_zbs/lp64"),
+        (
+            32,
+            "I",
+            ["M", "B", "Zbc", "Zbkb", "Zbkx"],
+            "rv32im_zmmul_zba_zbb_zbs/ilp32",
+        ),
+        (32, "I", ["Zbb"], "."),
+        (32, "I", ["M", "Zba", "Zbb"], "rv32im_zmmul/ilp32"),
+        (32, "I", ["Zbkb", "Zbkc", "Zbkx"], "."),
+    ],
+)
+def test_the_letter_b_picks_the_library_with_zba_zbb_zbs(
+    kind: int, base: str, extensions: list[str], multilib: str
+) -> None:
+    """Only the three extensions of B together change the multilib."""
+    core = {"xlen": kind, "base": base, "extensions": extensions}
+    check_equal(multilib_of(core), multilib)

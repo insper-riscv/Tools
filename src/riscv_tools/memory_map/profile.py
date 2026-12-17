@@ -25,8 +25,11 @@ from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
 
 NUM_REGS = {"i": 32, "e": 16}
+# Sem as extensões que ainda não têm hardware, que ninguém pode ligar.
 SWITCHES = tuple(
-    e.switch for e in sorted(TABLE.extensions, key=lambda e: e.map_rank)
+    e.switch
+    for e in sorted(TABLE.extensions, key=lambda e: e.map_rank)
+    if not e.planned
 )
 
 # As extensões que cada uma contém ou exige, como na ISA. O nome do
@@ -135,7 +138,7 @@ def _apply_extras(
     extras = cast("list[Any]", platform.get("extras") or [])
     for extra in extras:
         key = next((e.switch for e in TABLE.extensions if e.name == extra), "")
-        if not key:
+        if key not in SWITCHES:
             raise ValueError(f"extra {extra!r} is not one of {SWITCHES}")
         generics[key] = True
     _check_extras(generics)
@@ -230,16 +233,12 @@ def resolve(
             raise ValueError("--profile needs `profiles:` in the platform")
         base, xlen = _base_of(name)
         return base, {"num_regs": NUM_REGS[base]}, xlen
-    found = {
-        p.name: p
-        for p in profiles.expand(
-            profiles.load_spec(platform_file.parent / str(spec_ref))
-        )
-    }
-    if name not in found:
+    spec = profiles.load_spec(platform_file.parent / str(spec_ref))
+    found = profiles.find(spec, name)
+    if found is None:
         raise ValueError(f"{name!r} is not a profile of {spec_ref}")
     generics: dict[str, bool | int] = dict.fromkeys(SWITCHES, False)
-    generics.update({k.lower(): v for k, v in found[name].generics.items()})
+    generics.update({k.lower(): v for k, v in found.generics.items()})
     _apply_extras(generics, platform)
     base, xlen = _base_of(name)
     return base, generics, xlen

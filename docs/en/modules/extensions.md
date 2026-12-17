@@ -11,7 +11,7 @@ The table is `src/riscv_tools/extensions/table.yaml`. The order of the rows is t
 | `name` | Name of the extension |
 | `constant` | Constant of the `config_pkg` |
 | `switch` | Key used by the Tools and in the generated packages; without it, the constant in lower case |
-| `section` | Group of the declaration: `memory`, `base`, `misa`, `control` or `hint` |
+| `section` | Group of the declaration: `memory`, `base`, `misa`, `bitmanip`, `compressed`, `control` or `hint` |
 | `default` | Value in the default `config_pkg`; without the key, `false` |
 | `comment`, `generated_comment` | Comment of the declaration, and the one of the generated package when it differs; `{Name}` becomes the constant of that row |
 | `rank`, `map_rank` | Position in a profile name and in the `-march`, and in the package of the map |
@@ -25,10 +25,29 @@ The table is `src/riscv_tools/extensions/table.yaml`. The order of the rows is t
 | `folder` | Folder in `src/` of `Core`; its `.vhd` files are the sources |
 | `uses` | Components the folder requires |
 | `boot` | Order of the `boot.inc` fragment, when there is one |
+| `planned` | The extension has no hardware: the constant is declared, and nothing offers it |
+| `group` | The row names the set of `implies`, and with all of it on the profile uses the group name |
+| `misa` | Letter of the `misa` bit that the row turns on without entering the base name |
+| `derived` | Constant that `misa` and `isa_string` use in place of `constant` |
 
 The `rules` list says what each combination requires. With any extension of `when` on, all of `requires` are on too. Each rule is an `assert` of `check_config`, and the Tools check it when they build the package of a platform.
 
 The `riscv_profiles` list of the same table says what each RISC-V profile requires: `xlen`, `base` and `requires`. From it come the check of `core.riscv_profile` ([memory_map](memory_map.md)) and the `assert`s of `ISA_PROFILE` in the `config_pkg`.
+
+A row with `planned: true` stays out of the profile matrix, the `core` block, the extras and `--set`, and the `config_pkg` always has it `false`. Whoever delivers the hardware deletes the key, and an extension with hardware cannot turn on one without.
+
+The `parameters` and `parameter_rules` lists declare the constants that choose a circuit or a size (`MUL_IMPL`, `PRIV_PMP_ENTRIES`), with the accepted values, the default and the condition for a value other than it. A parameter with `planned: true` is not accepted by `--set`.
+
+An item of `riscv_profiles` may have `parameters`, with the values each parameter accepts in that profile:
+
+```yaml
+riscv_profiles:
+  - name: Example32
+    xlen: 32
+    base: I
+    requires: [Zicsr]
+    parameters: {PRIV_PMP_ENTRIES: [16, 64]}
+```
 
 ## 2. What comes from it
 
