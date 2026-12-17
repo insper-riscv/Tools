@@ -244,8 +244,8 @@ uv run riscv-tools --root <projeto> --profile rv32em_zicsr generate-memory-map -
 
 O bloco `core` também diz como um programa é compilado para o núcleo. O módulo `riscv_tools.memory_map.march` escreve o `-march` nesta ordem.
 
-1. `rv32i` ou `rv32e` (`rv64i` ou `rv64e` com `type: 64`), com um `m` quando o núcleo tem `M`.
-2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`). `Zicntr` e `Zihpm` escrevem também `_zicsr`, que o GCC pede explícito.
+1. `rv32i` ou `rv32e` (`rv64i` ou `rv64e` com `type: 64`), com um `m` quando o núcleo tem `M` e um `b` quando tem `B` (`Zba`, `Zbb` e `Zbs`).
+2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
 3. `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
 
 `Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `type: 64`). Só a base e a multiplicação escolhem a biblioteca do picolibc, então seis multilibs cobrem os 480 perfis da matriz do Core, 80 perfis para cada um, e seis outras cobrem os mesmos perfis com `type: 64`.
@@ -1090,7 +1090,7 @@ uv run riscv-tools --root <projeto> generate-config-pkg --platform src/platform/
 | Opção | Efeito |
 | :--- | :--- |
 | `--platform` | O `platform.yaml` de que o pacote sai |
-| `--set NOME=VALOR` | Troca `RV64`, `RVE` ou uma constante `ISA_`, `PRIV_` ou `MEM_` (`true` ou `false`) ou `ADDR_BITS` (inteiro). A constante é uma das do pacote ([check_names](check_names.md)). |
+| `--set NOME=VALOR` | Troca `RV64`, `RVE` ou uma constante `ISA_`, `PRIV_` ou `MEM_` (`true` ou `false`) ou `ADDR_BITS` (inteiro). Aceita também um parâmetro do pacote sem a marca `planned` na tabela ([extensions](extensions.md)). A constante é uma das do pacote ([check_names](check_names.md)). |
 | `--output` | Arquivo a escrever. Sem ele, o pacote vai para a saída padrão |
 
 A variante é validada como uma plataforma própria, com V-A1 a V-A6 para o `ADDR_BITS` e o `RV64` dela, e os periféricos da metade superior do espaço vão para a metade superior da nova largura, no mesmo slot de 1/16 do espaço e no mesmo deslocamento dentro dele. Um nome que não é constante do pacote é um erro, e uma variante com `MEM_L1I` ou `MEM_L1D` sobre uma memória que não está no barramento também. O cabeçalho do arquivo lista a variante.

@@ -79,6 +79,59 @@ package config_pkg is
     -- Extensão M (multiplicação e divisão) presente; se true, Zmmul é ignorada.
     constant ISA_M             : boolean := true;
 
+    -- Parâmetros de circuito e de tamanho
+
+    -- Valores de MUL_IMPL.
+    type mul_impl_t is (FPGA_DSP, ASIC_ITER, ASIC_TREE, ASIC_SYNTH);
+    -- Circuito do multiplicador.
+    constant MUL_IMPL   : mul_impl_t := FPGA_DSP;
+    -- Base do recodificador Booth do multiplicador, 2 ou 4.
+    constant MUL_RADIX  : natural := 2;
+    -- Estágios de pipeline do multiplicador, de 1 a 4.
+    constant MUL_STAGES : natural := 2;
+    -- Valores de DIV_IMPL.
+    type div_impl_t is (ITER);
+    -- Circuito do divisor.
+    constant DIV_IMPL   : div_impl_t := ITER;
+    -- Base do divisor, 2 ou 4.
+    constant DIV_RADIX  : natural := 2;
+    -- Entradas de PMP (0, 16 ou 64); com alguma, exige ISA_ZICSR.
+    constant PRIV_PMP_ENTRIES : natural := 0;
+
+    -- Extensões de manipulação de bits
+
+    -- Extensão B presente; exige ISA_ZBA, ISA_ZBB e ISA_ZBS.
+    constant ISA_B             : boolean := false;
+    -- Extensão Zba (geração de endereços) presente.
+    constant ISA_ZBA           : boolean := false;
+    -- Extensão Zbb (manipulação básica de bits) presente.
+    constant ISA_ZBB           : boolean := false;
+    -- Extensão Zbs (instruções de um bit) presente.
+    constant ISA_ZBS           : boolean := false;
+    -- Extensão Zbc (multiplicação sem transporte) presente; exige ISA_ZBKC, que ela contém.
+    constant ISA_ZBC           : boolean := false;
+    -- Extensão Zbkb (manipulação de bits para criptografia) presente.
+    constant ISA_ZBKB          : boolean := false;
+    -- Extensão Zbkc (multiplicação sem transporte para criptografia) presente.
+    constant ISA_ZBKC          : boolean := false;
+    -- Extensão Zbkx (permutação por tabela) presente.
+    constant ISA_ZBKX          : boolean := false;
+
+    -- Extensões comprimidas
+
+    -- Extensão Zca (instruções comprimidas de inteiros) presente.
+    constant ISA_ZCA           : boolean := false;
+    -- Extensão Zcb (mais instruções comprimidas) presente; exige ISA_ZCA.
+    constant ISA_ZCB           : boolean := false;
+    -- Extensão Zcmp (push, pop e movimentos em par) presente; exige ISA_ZCA.
+    constant ISA_ZCMP          : boolean := false;
+    -- Extensão Zcmt (salto por tabela) presente; exige ISA_ZCA e ISA_ZICSR.
+    constant ISA_ZCMT          : boolean := false;
+    -- Extensão Zcmop (operações reservadas comprimidas) presente; exige ISA_ZCA.
+    constant ISA_ZCMOP         : boolean := false;
+    -- Grupo Zce presente; exige ISA_ZCA, ISA_ZCB, ISA_ZCMP e ISA_ZCMT.
+    constant ISA_ZCE           : boolean := false;
+
     -- Extensões de controle e status
 
     -- Extensão Zicsr e tratamento de exceções do modo máquina presentes.
@@ -93,6 +146,10 @@ package config_pkg is
     constant ISA_ZIHPM          : boolean := true;
     -- Extensão Sscofpmf (estouro de contador de eventos) presente; exige ISA_ZIHPM e PRIV_M_INTERRUPTS.
     constant ISA_SSCOFPMF       : boolean := true;
+    -- Modo usuário presente; exige ISA_ZICSR.
+    constant PRIV_U_MODE        : boolean := false;
+    -- Extensão Smrnmi (interrupções não mascaráveis retomáveis) presente; exige ISA_ZICSR.
+    constant ISA_SMRNMI         : boolean := false;
 
     -- Extensões Hint
 
@@ -105,6 +162,8 @@ package config_pkg is
 
     -- Algum contador de hardware presente, Zicntr ou Zihpm.
     constant CAP_COUNTERS    : boolean := ISA_ZICNTR or ISA_ZIHPM;
+    -- Zba, Zbb e Zbs presentes, o conjunto da letra B.
+    constant CAP_B           : boolean := ISA_ZBA and ISA_ZBB and ISA_ZBS;
 
     -- Configurações das memórias principais (BOOT, $I, memória de instruções, $D e memória de dados).
 
@@ -150,7 +209,7 @@ package body config_pkg is
     function isa_string return string is
 
         -- Texto acumulado, com folga para todas as extensões.
-        variable text  : string(1 to 128) := (others => ' ');
+        variable text  : string(1 to 256) := (others => ' ');
         -- Número de caracteres já escritos em text.
         variable count : natural          := 0;
 
@@ -191,6 +250,20 @@ package body config_pkg is
         add_if(RVE, "e");
         add_if(not RVE, "i");
         add_if(ISA_M, "m");
+        add_if(CAP_B, "b");
+        add_if(ISA_ZBA and not CAP_B, "_zba");
+        add_if(ISA_ZBB and not CAP_B, "_zbb");
+        add_if(ISA_ZBC, "_zbc");
+        add_if(ISA_ZBKB, "_zbkb");
+        add_if(ISA_ZBKC and not ISA_ZBC, "_zbkc");
+        add_if(ISA_ZBKX, "_zbkx");
+        add_if(ISA_ZBS and not CAP_B, "_zbs");
+        add_if(ISA_ZCA and not ISA_ZCE, "_zca");
+        add_if(ISA_ZCB and not ISA_ZCE, "_zcb");
+        add_if(ISA_ZCE, "_zce");
+        add_if(ISA_ZCMOP, "_zcmop");
+        add_if(ISA_ZCMP and not ISA_ZCE, "_zcmp");
+        add_if(ISA_ZCMT and not ISA_ZCE, "_zcmt");
         add_if(ISA_ZICCLSM, "_zicclsm");
         add_if(ISA_ZICNTR, "_zicntr");
         add_if(ISA_ZICOND, "_zicond");
@@ -201,6 +274,7 @@ package body config_pkg is
         add_if(ISA_ZIHPM, "_zihpm");
         add_if(ISA_ZIMOP, "_zimop");
         add_if(ISA_ZMMUL and not ISA_M, "_zmmul");
+        add_if(ISA_SMRNMI, "_smrnmi");
         add_if(ISA_SSCOFPMF, "_sscofpmf");
         return text(1 to count);
 
@@ -226,6 +300,48 @@ package body config_pkg is
             severity failure;
         assert not PRIV_ACCESS_FAULTS or ISA_ZICSR
             report "Falhas de acesso exigem Zicsr"
+            severity failure;
+        assert not ISA_B or (ISA_ZBA and ISA_ZBB and ISA_ZBS)
+            report "B exige Zba, Zbb e Zbs"
+            severity failure;
+        assert not ISA_ZBC or ISA_ZBKC
+            report "Zbc exige Zbkc"
+            severity failure;
+        assert not (ISA_ZCB or ISA_ZCMP or ISA_ZCMT or ISA_ZCMOP) or ISA_ZCA
+            report "Zcb, Zcmp, Zcmt e Zcmop exigem Zca"
+            severity failure;
+        assert not ISA_ZCMT or ISA_ZICSR
+            report "Zcmt exige Zicsr"
+            severity failure;
+        assert not ISA_ZCE or (ISA_ZCA and ISA_ZCB and ISA_ZCMP and ISA_ZCMT)
+            report "Zce exige Zca, Zcb, Zcmp e Zcmt"
+            severity failure;
+        assert not PRIV_U_MODE or ISA_ZICSR
+            report "Modo U exige Zicsr"
+            severity failure;
+        assert not ISA_SMRNMI or ISA_ZICSR
+            report "Smrnmi exige Zicsr"
+            severity failure;
+        assert MUL_RADIX = 2 or MUL_RADIX = 4
+            report "MUL_RADIX aceita 2, 4"
+            severity failure;
+        assert MUL_STAGES = 1 or MUL_STAGES = 2 or MUL_STAGES = 3 or MUL_STAGES = 4
+            report "MUL_STAGES aceita 1, 2, 3, 4"
+            severity failure;
+        assert DIV_RADIX = 2 or DIV_RADIX = 4
+            report "DIV_RADIX aceita 2, 4"
+            severity failure;
+        assert PRIV_PMP_ENTRIES = 0 or PRIV_PMP_ENTRIES = 16 or PRIV_PMP_ENTRIES = 64
+            report "PRIV_PMP_ENTRIES aceita 0, 16, 64"
+            severity failure;
+        assert PRIV_PMP_ENTRIES = 0 or ISA_ZICSR
+            report "PRIV_PMP_ENTRIES diferente de 0 exige ISA_ZICSR"
+            severity failure;
+        assert MUL_RADIX = 2 or MUL_IMPL = ASIC_ITER or MUL_IMPL = ASIC_TREE
+            report "MUL_RADIX 4 exige MUL_IMPL ASIC_ITER ou ASIC_TREE"
+            severity failure;
+        assert MUL_STAGES = 2 or MUL_IMPL = ASIC_TREE or MUL_IMPL = ASIC_SYNTH
+            report "MUL_STAGES diferente de 2 exige MUL_IMPL ASIC_TREE ou ASIC_SYNTH"
             severity failure;
         assert ADDR_BITS <= XLEN
             report "ADDR_BITS maior que XLEN"

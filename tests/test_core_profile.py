@@ -78,7 +78,8 @@ def test_profile_replaces_only_the_part_of_the_matrix(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("core", "message"),
     [
-        (_block(["Zbb"]), "unknown extension 'Zbb'"),
+        (_block(["Zfoo"]), "unknown extension 'Zfoo'"),
+        (_block(["Zbb"]), "Zbb has no hardware in the core"),
         (_block(["M", "m"]), "M is listed twice"),
         (_block(["Zmmul"]), "Zmmul is not in the specification"),
         ({"type": 32, "isa": "I", "extensions": []}, "the key is called base"),

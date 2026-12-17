@@ -42,12 +42,17 @@ from typing import Any, cast
 
 from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.combine import canonical
 
 EXTRAS = TABLE.extra_names()
 OPTIONAL = tuple(e.name for e in TABLE.ranked() if e.optional)
 KNOWN = TABLE.matrix_names()
+# Extensões que a tabela declara e o núcleo ainda não implementa.
+PLANNED = tuple(e.name for e in TABLE.ranked() if e.planned)
 # Ordem das extensões da matriz do Core no nome de um perfil.
 NAME_ORDER = tuple(e.name for e in TABLE.ranked() if e.matrix and not e.letter)
+# Letras que entram no nome da base, na ordem de um perfil.
+LETTERS = tuple((e.letter, e.name) for e in TABLE.ranked() if e.letter)
 IMPLYING_ZICSR = tuple(
     name for name, implied in TABLE.implications() if implied == "Zicsr"
 )
@@ -81,9 +86,9 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
     Returns
     -------
     dict of {str: Any}
-        `type`, `base` and `extensions`: the `m` of the head of the
-        name is `M`, each token is an extension (the first letters of a
-        token after `rv32i` are not read) and the extras follow.
+        `type`, `base` and `extensions`: each letter of the head of the
+        name after the base is its extension (`m` is `M`), each token is
+        an extension and the extras follow.
 
     Raises
     ------
@@ -97,8 +102,8 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
         raise ValueError(
             f"profile {profile!r} must start with rv32i, rv32e, rv64i or rv64e"
         )
-    known = _canonical(KNOWN + EXTRAS)
-    found = ["M"] if head[5:] == "m" else []
+    known = _canonical(KNOWN + PLANNED + EXTRAS)
+    found = [name for letter, name in LETTERS if letter in head[5:]]
     found += [known.get(token, token.capitalize()) for token in tokens]
     return {
         "type": int(head[2:4]),
@@ -211,6 +216,11 @@ def _one(item: Any, known: dict[str, str], found: list[str]) -> str:
         If the extension is `Q`, unknown or already listed.
     """
     name = known.get(str(item).lower())
+    planned = _canonical(PLANNED).get(str(item).lower())
+    if name is None and planned is not None:
+        raise ValueError(
+            f"core.extensions: {planned} has no hardware in the core"
+        )
     if str(item).lower() == UNSUPPORTED:
         raise ValueError(
             "core.extensions: Q is refused, because GCC 16.1.0 does not "
@@ -240,8 +250,9 @@ def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
     Returns
     -------
     list of str
-        The extensions, canonical, in the order written; `Zicsr` leaves
-        when `Zicntr` or `Zihpm` is there.
+        The extensions, canonical, in the order written; one that
+        another turns on leaves (`Zicsr` beside `Zicntr`) and a complete
+        group becomes its name.
 
     Raises
     ------
@@ -254,9 +265,7 @@ def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
     found: list[str] = []
     for item in cast("list[Any]", raw):
         found.append(_one(item, known, found))
-    if any(name in found for name in IMPLYING_ZICSR):
-        found = [name for name in found if name != "Zicsr"]
-    return found
+    return canonical(found)
 
 
 def _require_zicsr(found: list[str]) -> None:
@@ -305,13 +314,14 @@ def _profile(
             f"core: {what} needs a base {prefix} in the profile "
             f"specification (it has {', '.join(bases)})"
         )
-    for found in profiles.expand(spec):
-        if found.base == prefix and set(found.extensions) == set(wanted):
-            return found.name
-    raise ValueError(
-        f"core: the specification refuses {prefix} with "
-        f"{', '.join(wanted) or 'no extension'}"
-    )
+    chosen = next(b for b in spec.bases if b.name == prefix)
+    found = profiles.profile_of(spec, chosen, frozenset(wanted))
+    if found is None:
+        raise ValueError(
+            f"core: the specification refuses {prefix} with "
+            f"{', '.join(wanted) or 'no extension'}"
+        )
+    return found.name
 
 
 def _plain_name(kind: int, base: str, wanted: list[str], named: bool) -> str:
@@ -332,13 +342,14 @@ def _plain_name(kind: int, base: str, wanted: list[str], named: bool) -> str:
     Returns
     -------
     str
-        The base, `m` when `M` is there and the other extensions in
-        the order of the matrix of the Core.
+        The base, the letters of the extensions that have one (`m` for
+        `M`) and the other extensions in the order of the matrix of the
+        Core.
     """
     head = f"rv{kind}{base}"
     if not named:
         return head
-    head += "m" if "M" in wanted else ""
+    head += "".join(letter for letter, name in LETTERS if name in wanted)
     return "_".join([head, *(n.lower() for n in NAME_ORDER if n in wanted)])
 
 

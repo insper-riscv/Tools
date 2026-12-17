@@ -8,11 +8,14 @@ which multilib of the picolibc those two pick.
 The `-march` is built in this order:
 
 1. `rv32i` or `rv32e` (`rv64i` and `rv64e` for 64 bits), with an `m`
-   when the core has `M`.
+   when the core has `M` and a `b` when it has `B` (`Zba`, `Zbb` and
+   `Zbs`).
 2. `Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`,
-   `Zicond` and `Zmmul`, each as `_<name>`, in the order of the profile
-   matrix of the Core. `Zicntr` and `Zihpm` also write `_zicsr`, which
-   the GCC wants explicit.
+   `Zicond`, `Zmmul` and the other bit manipulation and compressed
+   extensions, each as `_<name>`, in the order of the profile matrix of
+   the Core. An extension that another one turns on stays out, except
+   `Zicsr`, which the GCC wants explicit beside `Zicntr`, `Zihpm` and
+   `Zcmt`; `Zce` stands for `Zca`, `Zcb`, `Zcmp` and `Zcmt`.
 3. `Zihintntl` and `Zihintpause`, which the GCC accepts.
 
 `Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA, so they stay
@@ -29,8 +32,10 @@ and `lp64e` ABIs for 64 bits. The image has both sets (384 variants).
 from typing import Any, cast
 
 from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.combine import canonical
 from riscv_tools.memory_map.core_profile import (
     IMPLYING_ZICSR,
+    LETTERS,
     NAME_ORDER,
     legacy_to_core,
 )
@@ -96,8 +101,14 @@ def march_of(core: dict[str, Any]) -> str:
     """
     kind, base = _width(core)
     names = extension_names(core)
-    head = f"rv{kind}{base}" + ("m" if "m" in names else "")
-    parts = [name.lower() for name in NAME_ORDER if name.lower() in names]
+    spelled = [e.name for e in TABLE.ranked() if e.name.lower() in names]
+    kept = canonical(spelled)
+    head = f"rv{kind}{base}" + "".join(
+        letter for letter, name in LETTERS if name in kept
+    )
+    # O Zicsr que outra liga sai do nome do perfil e fica no `-march`.
+    shown = {name.lower() for name in kept} | (names & {"zicsr"})
+    parts = [name.lower() for name in NAME_ORDER if name.lower() in shown]
     parts += [name.lower() for name in MARCH_EXTRAS if name.lower() in names]
     return "_".join([head, *parts])
 
