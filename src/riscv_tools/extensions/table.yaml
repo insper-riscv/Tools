@@ -181,6 +181,8 @@ extensions:
     comment: Extensão Smrnmi (interrupções não mascaráveis retomáveis) presente; exige {Zicsr}.
     rank: 135
     map_rank: 135
+    folder: Smrnmi
+    boot: 45
 
   - name: B
     constant: ISA_B
