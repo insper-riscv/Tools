@@ -122,6 +122,7 @@ def test_boot_config_has_one_macro_per_extension(tmp_path: Path) -> None:
             "RV_ISA_ZICOND": 0,
             "RV_ISA_ZCA": 0,
             "RV_ISA_ZCB": 0,
+            "RV_ISA_ZCMP": 0,
             "RV_ISA_ZCMOP": 0,
             "RV_ISA_ZIHINTNTL": 0,
             "RV_ISA_ZIHINTPAUSE": 0,

@@ -34,7 +34,6 @@ _PLANNED = (
     "Zbkb",
     "Zbkc",
     "Zbkx",
-    "Zcmp",
     "Zcmt",
     "Zce",
     "U",

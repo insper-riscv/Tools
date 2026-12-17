@@ -294,9 +294,10 @@ extensions:
     rank: 320
     map_rank: 320
     matrix: true
-    planned: true
     hidden_by: Zce
     implies: [Zca]
+    folder: Zcmp
+    uses: [Zca]
 
   - name: Zcmt
     constant: ISA_ZCMT
