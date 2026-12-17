@@ -9,8 +9,14 @@ import yaml
 
 from riscv_tools import profiles
 from riscv_tools.memory_map.core_profile import infer, legacy_to_core
-from riscv_tools.memory_map.march import abi_of, march_of
+from riscv_tools.memory_map.march import (
+    LIBRARY_CHOICES,
+    abi_of,
+    march_of,
+)
 
+# Perfis da amostra de uma matriz que o `-march` confere.
+_SAMPLE = 200
 # Pastas que não guardam plataformas do projeto.
 _SKIPPED = frozenset({".git", ".venv", "venv", "node_modules", "build"})
 _CORE_KEYS = frozenset({"type", "base", "extensions"})
@@ -221,12 +227,17 @@ def of_spec(path: Path, source: str) -> list[Request]:
     Returns
     -------
     list of Request
-        One per profile.
+        One per profile of a sample of the matrix, which has each
+        extension alone, plus the profiles that pick each library (the
+        base, `M`, `Zmmul` and `B`). The matrix is too large to list.
     """
-    return [
-        of_profile(profile.name, f"{source}:{profile.name}")
-        for profile in profiles.expand(profiles.load_spec(path))
+    spec = profiles.load_spec(path)
+    chosen = [
+        *profiles.combinations(spec, LIBRARY_CHOICES),
+        *profiles.sample(spec, _SAMPLE),
     ]
+    names = dict.fromkeys(profile.name for profile in chosen)
+    return [of_profile(name, f"{source}:{name}") for name in names]
 
 
 def _yaml_files(root: Path) -> Iterator[Path]:
