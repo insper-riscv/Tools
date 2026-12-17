@@ -22,13 +22,14 @@ The `-march` is built in this order:
 out. The `-mabi` is `ilp32` for the base I and `ilp32e` for the base E
 (`lp64` and `lp64e` for 64 bits).
 
-Only the base, the multiplication and the compressed instructions choose
-the multilib, so twelve libraries cover every profile of a width:
-`rv32i`, `rv32i_zmmul` and `rv32im_zmmul` for the base I, and `rv32ic_zca`,
-`rv32ic_zmmul_zca` and `rv32imc_zmmul_zca` with any of `Zca`, `Zcb`,
-`Zcmp`, `Zcmt`, `Zcmop` or `Zce`; the same six with `rv32e` for the base E,
-and the same twelve with `rv64` in the name and the `lp64` and `lp64e`
-ABIs for 64 bits. The image has both widths (384 variants).
+Only the base, the multiplication and the compressed instructions
+choose the multilib, so twelve libraries cover every profile of a
+width: `rv32i`, `rv32i_zmmul` and `rv32im_zmmul` for the base I, and
+`rv32ic_zca`, `rv32ic_zmmul_zca` and `rv32imc_zmmul_zca` with any of
+`Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`; the same six with
+`rv32e` for the base E, and the same twelve with `rv64` in the name
+and the `lp64` and `lp64e` ABIs for 64 bits. The image has both widths
+(384 variants).
 """
 
 from typing import Any, cast
