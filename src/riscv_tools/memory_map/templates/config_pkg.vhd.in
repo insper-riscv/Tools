@@ -60,6 +60,18 @@ package config_pkg is
 
 {ext_misa}
 
+    -- Parâmetros de circuito e de tamanho
+
+{parameters}
+
+    -- Extensões de manipulação de bits
+
+{ext_bitmanip}
+
+    -- Extensões comprimidas
+
+{ext_compressed}
+
     -- Extensões de controle e status
 
 {ext_control}
@@ -72,6 +84,8 @@ package config_pkg is
 
     -- Algum contador de hardware presente, Zicntr ou Zihpm.
     constant CAP_COUNTERS    : boolean := ISA_ZICNTR or ISA_ZIHPM;
+    -- Zba, Zbb e Zbs presentes, o conjunto da letra B.
+    constant CAP_B           : boolean := ISA_ZBA and ISA_ZBB and ISA_ZBS;
 
     -- Configurações das memórias principais (BOOT, $I, memória de instruções, $D e memória de dados).
 
@@ -117,7 +131,7 @@ package body config_pkg is
     function isa_string return string is
 
         -- Texto acumulado, com folga para todas as extensões.
-        variable text  : string(1 to 128) := (others => ' ');
+        variable text  : string(1 to 256) := (others => ' ');
         -- Número de caracteres já escritos em text.
         variable count : natural          := 0;
 
@@ -172,6 +186,7 @@ package body config_pkg is
     begin
 
 {isa_rules}{profile_rules}
+{parameter_rules}
         assert ADDR_BITS <= XLEN
             report "ADDR_BITS maior que XLEN"
             severity failure;

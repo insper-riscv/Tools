@@ -161,7 +161,13 @@ def test_the_common_components_and_the_platform(tmp_path: Path) -> None:
     """Os trechos do `config_pkg` e os includes do boot do Platform."""
     regions = "".join(
         f"-- extensions:begin {name}\n-- extensions:end {name}\n"
-        for name in (*SECTIONS, "isa_string", "rules")
+        for name in (
+            *SECTIONS,
+            "isa_string",
+            "rules",
+            "parameters",
+            "parameter_rules",
+        )
     )
     common = _write(
         tmp_path / "cc",

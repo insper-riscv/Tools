@@ -3,7 +3,7 @@
 import re
 from collections.abc import Callable
 
-from riscv_tools.extensions.table import Extension, Table
+from riscv_tools.extensions.table import Extension, RiscvProfile, Table
 
 _WIDTH = 17
 _RV32 = 32
@@ -111,12 +111,15 @@ def isa_string_lines(table: Table, spell: Spell) -> str:
     """
     named = [e for e in table.extensions if e.isa]
     lines = [
-        f'        add_if({spell(e)}, "{e.letter}");' for e in named if e.letter
+        f'        add_if({e.derived or spell(e)}, "{e.letter}");'
+        for e in named
+        if e.letter
     ]
     for row in sorted((e for e in named if not e.letter), key=_isa_order):
         condition = spell(row)
         if row.hidden_by:
-            condition += f" and not {spell(table.get(row.hidden_by))}"
+            hider = table.get(row.hidden_by)
+            condition += f" and not {hider.derived or spell(hider)}"
         lines.append(f'        add_if({condition}, "_{row.name.lower()}");')
     return "\n".join(lines)
 
@@ -163,7 +166,7 @@ def rule_asserts(
 
 
 def misa_lines(table: Table) -> str:
-    """Escreve os bits do `misa` das extensões que têm letra.
+    """Escreve os bits do `misa` das extensões que têm um.
 
     Parameters
     ----------
@@ -176,9 +179,10 @@ def misa_lines(table: Table) -> str:
         Uma atribuição por letra, para o corpo de `misa_word`.
     """
     return "\n".join(
-        f"        misa(MISA_BIT_{e.letter.upper()}) := to_sl({e.constant});"
+        f"        misa(MISA_BIT_{(e.misa or e.letter).upper()})"
+        f" := to_sl({e.derived or e.constant});"
         for e in table.extensions
-        if e.letter
+        if e.letter or e.misa
     )
 
 
@@ -189,6 +193,26 @@ def _assert(condition: str, message: str) -> list[str]:
         f'            report "{message}"',
         "            severity failure;",
     ]
+
+
+def _needed(
+    profile: RiscvProfile, table: Table, spell: Spell, bases: tuple[str, str]
+) -> list[tuple[str, str]]:
+    """Dá cada condição que um perfil obriga e o nome do que falta."""
+    rv64, rve = bases
+    wide = profile.xlen != _RV32
+    items = [
+        (rv64 if wide else f"not {rv64}", f"XLEN {profile.xlen}"),
+        (
+            rve if profile.base == "E" else f"not {rve}",
+            f"a base {profile.base}",
+        ),
+    ]
+    items += [(spell(table.get(n)), n) for n in profile.requires]
+    for key, allowed in profile.parameters:
+        either = " or ".join(f"{key} = {v}" for v in allowed)
+        items.append((f"({either})", f"{key} {' ou '.join(allowed)}"))
+    return items
 
 
 def profile_asserts(table: Table, spell: Spell, rv64: str, rve: str) -> str:
@@ -215,16 +239,7 @@ def profile_asserts(table: Table, spell: Spell, rv64: str, rve: str) -> str:
     lines = _assert(known, "ISA_PROFILE desconhecido")
     for profile in table.riscv_profiles:
         other = f'ISA_PROFILE /= "{profile.name}" or'
-        wide = profile.xlen != _RV32
-        items = [
-            (rv64 if wide else f"not {rv64}", f"XLEN {profile.xlen}"),
-            (
-                rve if profile.base == "E" else f"not {rve}",
-                f"a base {profile.base}",
-            ),
-        ]
-        items += [(spell(table.get(n)), n) for n in profile.requires]
-        for condition, needed in items:
+        for condition, needed in _needed(profile, table, spell, (rv64, rve)):
             lines += _assert(
                 f"{other} {condition}", f"{profile.name} exige {needed}"
             )

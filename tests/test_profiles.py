@@ -185,7 +185,7 @@ def test_cli_prints_ghdl_generics(
 ) -> None:
     """Cli prints ghdl generics."""
     spec = _write(tmp_path, CORE_SPEC)
-    args = argparse.Namespace(spec=str(spec), format="generics")
+    args = argparse.Namespace(spec=str(spec), format="generics", sample=None)
     cli.cmd_profiles(args)
     lines = capsys.readouterr().out.splitlines()
     check_equal(len(lines), 36)
@@ -303,7 +303,9 @@ def test_cli_prints_the_register_count_flag(
 ) -> None:
     """The generics format carries -gnum_regs with the number."""
     spec = _write(tmp_path, TWO_BASES_SPEC)
-    cli.cmd_profiles(argparse.Namespace(spec=str(spec), format="generics"))
+    cli.cmd_profiles(
+        argparse.Namespace(spec=str(spec), format="generics", sample=None)
+    )
     lines = capsys.readouterr().out.splitlines()
     check_equal(len(lines), 120)
     check_in("rv32e -gnum_regs=16 -gISA_ZICCLSM=false", lines[60])
@@ -360,7 +362,9 @@ def _printed(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], fmt: str, text: str
 ) -> str:
     spec = _write(tmp_path, text)
-    cli.cmd_profiles(argparse.Namespace(spec=str(spec), format=fmt))
+    cli.cmd_profiles(
+        argparse.Namespace(spec=str(spec), format=fmt, sample=None)
+    )
     return capsys.readouterr().out
 
 
@@ -484,6 +488,8 @@ def test_the_generics_output_carries_the_config_names(
         "mutually_exclusive:\n  - [M, Zmmul]\n"
     )
     spec = _write(tmp_path, text)
-    cli.cmd_profiles(argparse.Namespace(spec=str(spec), format="generics"))
+    cli.cmd_profiles(
+        argparse.Namespace(spec=str(spec), format="generics", sample=None)
+    )
     lines = capsys.readouterr().out.splitlines()
     check_in("rv32em -gRVE=true -gISA_M=true -gISA_ZMMUL=true", lines)

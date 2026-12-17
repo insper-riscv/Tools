@@ -16,7 +16,11 @@ from riscv_tools.extensions.blocks import (
     replace_lines,
     replace_region,
 )
-from riscv_tools.extensions.table import SECTIONS, TABLE, Table
+from riscv_tools.extensions.parameters import (
+    assert_lines,
+    declaration_lines,
+)
+from riscv_tools.extensions.table import SECTIONS, TABLE, Extension, Table
 from riscv_tools.extensions.vhdl import (
     constant_of,
     declarations,
@@ -145,7 +149,7 @@ def _boot_order(root: Path, table: Table) -> list[str]:
 
 def _paths_yaml(root: Path, table: Table, text: str) -> str:
     """Atualiza os componentes e as listas do `paths.yaml` do Core."""
-    matrix = (e.name for e in table.extensions if e.matrix)
+    matrix = table.matrix_names()
     names = list(dict.fromkeys([*_folders(table), *matrix]))
     line = re.search(r"^  identifier_folders: .*$", text, re.MULTILINE)
     if line is not None:
@@ -182,29 +186,40 @@ def _profile(root: Path, table: Table, text: str) -> str:
     return replace_lines(text, r"^sources:$", _PROFILE_ITEM, update)
 
 
+def _entry(table: Table, row: Extension) -> str:
+    """Escreve a linha de uma extensão na matriz de perfis."""
+    generic = row.constant
+    entry = f"name: {row.name + ',':<10}config_key: {generic}"
+    if row.letter:
+        entry += f",  base_letter: {row.letter}"
+    if row.implies:
+        keys = [table.get(n).constant for n in row.implies]
+        pad = " " * max(0, len("ISA_ZICNTR") - len(generic))
+        if not row.letter:
+            entry = entry.replace(generic, f"{generic},{pad}", 1)
+            entry += f" implies: [{', '.join(keys)}]"
+        else:
+            entry += f", implies: [{', '.join(keys)}]"
+    if row.group:
+        entry += ", group: true"
+    return f"  - {{{entry}}}"
+
+
 def _matrix(table: Table, text: str) -> str:
     """Escreve as extensões e as exclusões da matriz de perfis."""
-    rows = [e for e in table.ranked() if e.matrix]
-    entries: list[str] = []
-    for row in rows:
-        generic = row.constant
-        entry = f"name: {row.name + ',':<10}config_key: {generic}"
-        if row.letter:
-            entry += f",  base_letter: {row.letter}"
-        if row.implies:
-            keys = [table.get(n).constant for n in row.implies]
-            pad = " " * max(0, len("ISA_ZICNTR") - len(generic))
-            if not row.letter:
-                entry = entry.replace(generic, f"{generic},{pad}", 1)
-                entry += f" implies: [{', '.join(keys)}]"
-            else:
-                entry += f", implies: [{', '.join(keys)}]"
-        entries.append(f"  - {{{entry}}}")
+    entries = [
+        _entry(table, row)
+        for row in table.ranked()
+        if row.matrix and not row.planned
+    ]
     text = replace_lines(
         text, r"^extensions:$", r"  - \{name:", lambda _: entries
     )
+    listed = set(table.matrix_names())
     pairs = [
-        f"  - [{implied}, {name}]" for name, implied in table.implications()
+        f"  - [{implied}, {name}]"
+        for name, implied in table.implications()
+        if {name, implied} <= listed
     ]
     return replace_lines(
         text,
@@ -304,6 +319,10 @@ def _config_pkg(table: Table, text: str) -> str:
         text, "isa_string", isa_string_lines(table, constant_of)
     )
     text = replace_region(text, "rules", rule_asserts(table, constant_of))
+    body = declaration_lines(table.parameters, {})
+    text = replace_region(text, "parameters", body)
+    body = assert_lines(table.parameters, table.parameter_rules)
+    text = replace_region(text, "parameter_rules", body)
     # Os asserts de perfil só cabem no pacote que declara ISA_PROFILE.
     if not re.search(r"constant\s+ISA_PROFILE\b", text):
         return text

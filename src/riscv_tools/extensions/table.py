@@ -1,13 +1,29 @@
 """Lê a tabela de extensões (`table.yaml`) e responde o que ela diz."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple, cast
 
 import yaml
 
+from riscv_tools.extensions.parameters import (
+    Parameter,
+    ParameterRule,
+    load_parameter_rules,
+    load_parameters,
+)
+
 TABLE_FILE = Path(__file__).resolve().parent / "table.yaml"
-SECTIONS = ("memory", "base", "misa", "control", "hint")
+SECTIONS = (
+    "memory",
+    "base",
+    "misa",
+    "bitmanip",
+    "compressed",
+    "control",
+    "hint",
+)
 
 
 class Extension(NamedTuple):
@@ -32,6 +48,16 @@ class Extension(NamedTuple):
     switch : str
         Chave do Tools (`isa_zicond`); em uma extensão nova é o nome da
         constante em minúsculas.
+    planned : bool
+        A extensão ainda não tem hardware; o Tools não a oferece.
+    group : bool
+        A linha é o nome do conjunto de `implies`: com todas ligadas,
+        o nome do perfil é o do grupo.
+    misa : str
+        Letra do bit do `misa` que a linha liga sem entrar no nome.
+    derived : str
+        Constante do `config_pkg` que vale o conjunto ligado, usada no
+        `misa` e no `isa_string` no lugar de `constant`.
     """
 
     name: str
@@ -53,6 +79,10 @@ class Extension(NamedTuple):
     folder: str = ""
     uses: tuple[str, ...] = ()
     boot: int = 0
+    planned: bool = False
+    group: bool = False
+    misa: str = ""
+    derived: str = ""
 
 
 @dataclass(frozen=True)
@@ -73,6 +103,8 @@ class RiscvProfile:
     xlen: int
     base: str
     requires: tuple[str, ...]
+    # Os valores que um parâmetro pode ter neste perfil.
+    parameters: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -82,6 +114,8 @@ class Table:
     extensions: tuple[Extension, ...]
     rules: tuple[Rule, ...] = field(default=())
     riscv_profiles: tuple[RiscvProfile, ...] = field(default=())
+    parameters: tuple[Parameter, ...] = field(default=())
+    parameter_rules: tuple[ParameterRule, ...] = field(default=())
 
     def riscv_profile(self, name: str) -> RiscvProfile:
         """Devolve um perfil RISC-V pelo nome, em qualquer caixa.
@@ -108,7 +142,12 @@ class Table:
         raise ValueError(f"unknown RISC-V profile {name!r}; known: {known}")
 
     def check_riscv_profile(
-        self, name: str, xlen: int, base: str, enabled: set[str]
+        self,
+        name: str,
+        xlen: int,
+        base: str,
+        enabled: set[str],
+        chosen: Mapping[str, str] | None = None,
     ) -> str:
         """Recusa a configuração que não liga o que o perfil obriga.
 
@@ -122,6 +161,8 @@ class Table:
             `I` ou `E`.
         enabled : set of str
             As extensões ligadas, pelos nomes da tabela.
+        chosen : mapping of {str: str}, optional
+            Os parâmetros que não estão no padrão.
 
         Returns
         -------
@@ -138,6 +179,13 @@ class Table:
         if base.upper() != profile.base:
             missing.append(f"base {profile.base}")
         missing += [n for n in profile.requires if n not in enabled]
+        values = {p.name: p.default for p in self.parameters}
+        values.update(chosen or {})
+        missing += [
+            f"{key} {' or '.join(allowed)}"
+            for key, allowed in profile.parameters
+            if values.get(key) not in allowed
+        ]
         if missing:
             raise ValueError(f"{profile.name} needs {', '.join(missing)}")
         return profile.name
@@ -176,14 +224,16 @@ class Table:
         return tuple(sorted(self.extensions, key=lambda e: e.rank))
 
     def matrix_names(self) -> tuple[str, ...]:
-        """Lista as extensões da matriz de perfis do Core.
+        """Lista as extensões com hardware da matriz de perfis do Core.
 
         Returns
         -------
         tuple of str
             Os nomes, na ordem de um perfil.
         """
-        return tuple(e.name for e in self.ranked() if e.matrix)
+        return tuple(
+            e.name for e in self.ranked() if e.matrix and not e.planned
+        )
 
     def extra_names(self) -> tuple[str, ...]:
         """Lista as extensões que a matriz de perfis não tem.
@@ -193,7 +243,9 @@ class Table:
         tuple of str
             Os nomes, na ordem de um perfil.
         """
-        return tuple(e.name for e in self.ranked() if not e.matrix)
+        return tuple(
+            e.name for e in self.ranked() if not e.matrix and not e.planned
+        )
 
     def implications(self) -> tuple[tuple[str, str], ...]:
         """Lista os pares (extensão, extensão que ela liga).
@@ -260,6 +312,10 @@ def _extension(entry: dict[str, Any]) -> Extension:
         folder=str(entry.get("folder") or ""),
         uses=_strings(entry, "uses"),
         boot=int(entry.get("boot", 0)),
+        planned=bool(entry.get("planned", False)),
+        group=bool(entry.get("group", False)),
+        misa=str(entry.get("misa") or ""),
+        derived=str(entry.get("derived") or ""),
     )
 
 
@@ -278,6 +334,17 @@ def _refuse_unknown_requirements(table: Table) -> None:
             table.get(name)
 
 
+def _refuse_planned_dependency(table: Table) -> None:
+    """Recusa uma extensão com hardware que liga uma sem hardware."""
+    for extension in table.extensions:
+        for name in extension.implies:
+            if not extension.planned and table.get(name).planned:
+                raise ValueError(
+                    f"extension table: {extension.name} implies the planned"
+                    f" {name}"
+                )
+
+
 def _checked(table: Table) -> Table:
     """Recusa nomes repetidos e referências a nomes que não existem."""
     _refuse_repeated(table)
@@ -289,6 +356,7 @@ def _checked(table: Table) -> Table:
         for name in (*rule.when, *rule.requires):
             table.get(name)
     _refuse_unknown_requirements(table)
+    _refuse_planned_dependency(table)
     return table
 
 
@@ -299,6 +367,12 @@ def _riscv_profile(entry: dict[str, Any]) -> RiscvProfile:
         xlen=int(entry["xlen"]),
         base=str(entry["base"]),
         requires=_strings(entry, "requires"),
+        parameters=tuple(
+            (str(key), tuple(str(v) for v in cast("list[Any]", allowed)))
+            for key, allowed in cast(
+                "dict[str, Any]", entry.get("parameters") or {}
+            ).items()
+        ),
     )
 
 
@@ -332,11 +406,14 @@ def load_table(path: Path = TABLE_FILE) -> Table:
     )
     entries = cast("list[dict[str, Any]]", raw["extensions"])
     profiles = cast("list[dict[str, Any]]", raw.get("riscv_profiles") or [])
+    parameters = load_parameters(raw)
     return _checked(
         Table(
             tuple(_extension(e) for e in entries),
             rules,
             tuple(_riscv_profile(p) for p in profiles),
+            parameters,
+            load_parameter_rules(raw, parameters),
         )
     )
 
