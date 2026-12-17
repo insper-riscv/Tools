@@ -272,9 +272,10 @@ extensions:
     rank: 300
     map_rank: 300
     matrix: true
-    planned: true
     misa: c
     hidden_by: Zce
+    folder: Zca
+    uses: [Common-Components/adder]
 
   - name: Zcb
     constant: ISA_ZCB
@@ -283,7 +284,6 @@ extensions:
     rank: 310
     map_rank: 310
     matrix: true
-    planned: true
     hidden_by: Zce
     implies: [Zca]
 
@@ -294,9 +294,10 @@ extensions:
     rank: 320
     map_rank: 320
     matrix: true
-    planned: true
     hidden_by: Zce
     implies: [Zca]
+    folder: Zcmp
+    uses: [Zca]
 
   - name: Zcmt
     constant: ISA_ZCMT
@@ -316,7 +317,6 @@ extensions:
     rank: 340
     map_rank: 340
     matrix: true
-    planned: true
     implies: [Zca]
 
   - name: Zce

@@ -22,11 +22,14 @@ The `-march` is built in this order:
 out. The `-mabi` is `ilp32` for the base I and `ilp32e` for the base E
 (`lp64` and `lp64e` for 64 bits).
 
-Only the base and the multiplication choose the multilib, so six
-libraries cover every profile of a width: `rv32i`, `rv32i_zmmul` and
-`rv32im_zmmul` for the base I, `rv32e`, `rv32e_zmmul` and `rv32em_zmmul`
-for the base E, and the same six with `rv64` in the name and the `lp64`
-and `lp64e` ABIs for 64 bits. The image has both sets (384 variants).
+Only the base, the multiplication and the compressed instructions
+choose the multilib, so twelve libraries cover every profile of a
+width: `rv32i`, `rv32i_zmmul` and `rv32im_zmmul` for the base I, and
+`rv32ic_zca`, `rv32ic_zmmul_zca` and `rv32imc_zmmul_zca` with any of
+`Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`; the same six with
+`rv32e` for the base E, and the same twelve with `rv64` in the name
+and the `lp64` and `lp64e` ABIs for 64 bits. The image has both widths
+(384 variants).
 """
 
 from typing import Any, cast
@@ -44,6 +47,8 @@ from riscv_tools.memory_map.profile import profile_name
 # Extensões que o GCC aceita e que não mudam a biblioteca.
 MARCH_EXTRAS = tuple(e.name for e in TABLE.ranked() if e.march)
 RV32 = 32
+# Extensões que põem instruções de 16 bits no código.
+_COMPRESSED = frozenset({"zca", "zcb", "zcmp", "zcmt", "zcmop", "zce"})
 # -march que o GCC da imagem assume quando o programa não dá nenhum.
 DEFAULT_MARCH = "rv32i"
 
@@ -144,15 +149,20 @@ def multilib_of(core: dict[str, Any]) -> str:
     str
         The directory as `-print-multi-directory` writes it, such as
         `rv32i_zmmul/ilp32` or `rv64im_zmmul/lp64`. The variant of the
-        default `-march` of the image, `rv32i`, is the root `.`, and `M`
-        takes the `_zmmul` variant, as the compiler picks it.
+        default `-march` of the image, `rv32i`, is the root `.`, `M`
+        takes the `_zmmul` variant and any compressed extension the
+        `c` one with `_zca`, as the compiler picks them.
     """
     kind, base = _width(core)
     names = extension_names(core)
     letter = "m" if "m" in names else ""
     # A multiplicação M usa a biblioteca `_zmmul`, a mesma do Zmmul.
     zmmul = "zmmul" in names or bool(letter)
+    # A imagem só tem a biblioteca com Zca: Zcb, Zcmp e Zcmt caem nela.
+    compressed = bool(names & _COMPRESSED)
+    letter += "c" if compressed else ""
     variant = f"rv{kind}{base}{letter}" + ("_zmmul" if zmmul else "")
+    variant += "_zca" if compressed else ""
     if variant == "rv32i":
         return "."
     return f"{variant}/{abi_of(core)}"
