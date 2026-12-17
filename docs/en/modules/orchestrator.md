@@ -40,7 +40,7 @@ By default the suite stops and the command exits with status 2, leaving `<build_
 | Key | Meaning |
 | :--- | :--- |
 | `quartus.program_wait_seconds` | How long to wait after a reprogram made by the recovery (tiers 2 and 3) before the test goes on (default `15`). |
-| `quartus.default_timeout_s` | Default per-test timeout if a test doesn't set its own `RV32_TIMEOUT_S` header (default `15`; see [`compiler`](compiler.md)). |
+| `quartus.default_timeout_seconds` | Default per-test timeout if a test doesn't set its own `RV32_TIMEOUT_S` header (default `15`; see [`compiler`](compiler.md)). |
 | `orchestrator.interactive` | Names of the programs that wait for a host to talk to them, such as a monitor. A suite without `--only` leaves them out. |
 | `orchestrator.board_display` | `true` shows the number of the running program on the display and keeps the first red LED lit after a failure (see [`display`](display.md)). |
 

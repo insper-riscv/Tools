@@ -25,13 +25,13 @@ FETCH_PORTS = (
     "i_imem_data2 => rom_data2",
 )
 RAM_PORTS = (
-    "o_dmem_en => ram_en",
-    "o_dmem_wren => ram_wren",
-    "o_dmem_rden => ram_rden",
-    "o_dmem_addr => ram_addr",
-    "o_dmem_wdata => ram_wdata",
-    "o_dmem_byteena => ram_byteena",
-    "i_dmem_rdata => ram_rdata",
+    "o_dmem_en => data_en",
+    "o_dmem_wren => data_wren",
+    "o_dmem_rden => data_rden",
+    "o_dmem_addr => data_addr",
+    "o_dmem_wdata => data_wdata",
+    "o_dmem_byteena => data_byteena",
+    "i_dmem_rdata => data_rdata",
 )
 # Respostas de um controlador de FLASH sem chip para comandar.
 _NO_CHIP = (

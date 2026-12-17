@@ -88,7 +88,7 @@ def _make_project(root: Path) -> None:
                 "c_dir": "c",
                 "asm_dir": "asm",
             },
-            "quartus": {"default_timeout_s": 5},
+            "quartus": {"default_timeout_seconds": 5},
             "memory": {
                 "instr_base": 0,
                 "instr_words": 8192,

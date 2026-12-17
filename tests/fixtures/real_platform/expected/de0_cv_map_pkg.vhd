@@ -80,9 +80,9 @@ package de0_cv_map_pkg is
 	-- Existe cache de dados.
 	constant MEM_L1D             : boolean  := true;
 	-- Tamanho da cache de instruções, em bits (256 se não existe).
-	constant ICACHE_SIZE_BITS    : positive := 32768;
+	constant MEM_L1I_SIZE_BITS   : positive := 32768;
 	-- Tamanho da cache de dados, em bits (256 se não existe).
-	constant DCACHE_SIZE_BITS    : positive := 32768;
+	constant MEM_L1D_SIZE_BITS   : positive := 32768;
 	-- Largura da janela de endereços da cache de instruções, em bits: a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).
 	constant MEM_L1I_WINDOW_BITS : natural  := 26;
 	-- Largura da janela de endereços da cache de dados, em bits: a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).

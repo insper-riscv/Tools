@@ -90,7 +90,7 @@ def header_timeout_s(text: str) -> float | None:
 
 
 def parse_header(
-    isa_cfg: dict[str, Any], default_timeout_s: float, text: str
+    isa_cfg: dict[str, Any], default_timeout_seconds: float, text: str
 ) -> tuple[str, str, float]:
     """Resolve a test source's header comments to build/run values.
 
@@ -101,9 +101,9 @@ def parse_header(
     isa_cfg : dict of {str: Any}
         The project's `isa:` config section: passed straight through
         to canonical_march.
-    default_timeout_s : float
+    default_timeout_seconds : float
         Timeout to use when the source has no `// RV32_TIMEOUT_S:`
-        header (normally cfg["quartus"]["default_timeout_s"]).
+        header (normally cfg["quartus"]["default_timeout_seconds"]).
     text : str
         The full source file contents to search for header comments.
 
@@ -113,7 +113,7 @@ def parse_header(
         A (march, kind, timeout_s) tuple: the normalized `-march=`
         string (see canonical_march), the test kind ("unit" or
         "memory", "unit" if the header is absent), and the timeout in
-        seconds (default_timeout_s if the header is absent).
+        seconds (default_timeout_seconds if the header is absent).
     """
     ext_match = EXT_RE.search(text)
     ext_csv = ext_match.group(1) if ext_match else ""
@@ -121,7 +121,7 @@ def parse_header(
     kind = kind_match.group(1) if kind_match else "unit"
     own_timeout = header_timeout_s(text)
     timeout_s = (
-        float(default_timeout_s) if own_timeout is None else own_timeout
+        float(default_timeout_seconds) if own_timeout is None else own_timeout
     )
     march = canonical_march(isa_cfg, ext_csv)
     return march, kind, timeout_s

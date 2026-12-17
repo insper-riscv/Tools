@@ -33,7 +33,7 @@ platform: x
 boards: [de0-cv]
 top: Project/x_board
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions:
     - Zicsr   # CSRs
@@ -73,7 +73,7 @@ peripherals:
 """
 CONFIG = """\
 # Configuração, created by `riscv-tools new-project`.
-extends: ../../../Platform/config/sdram.yaml
+extends: ../../../Platform/config/data-sdram.yaml
 paths:
   sources:
     - Platform/runtime/_exit.c
@@ -233,7 +233,7 @@ def test_apply_updates_what_follows(tmp_path: Path) -> None:
     check_equal(data["instr_banks"]["banks"][1]["base"], 0x00005000)
     check_not_in("mem", data["clocks"])
     config = yaml.safe_load((root / FOLDER / "config.yaml").read_text())
-    check_equal(config["extends"], "../../../Platform/config/internal.yaml")
+    check_equal(config["extends"], "../../../Platform/config/onchip.yaml")
     check_in("Platform/runtime/pins/stdio.c", config["paths"]["sources"])
     paths = yaml.safe_load((root / "paths.yaml").read_text())
     check_equal(
@@ -506,7 +506,7 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_equal(board["name"], "de0-cv")
     check_equal(board["memories"]["sdram"]["bytes"], 64 * 1024 * 1024)
     check_equal(board["defaults"]["memory"]["data"]["type"], "sdram")
-    check_in("ledr", [item["offer"] for item in board["peripherals"]])
+    check_in("leds", [item["offer"] for item in board["peripherals"]])
     check_in("rv32im", data["profiles"]["valid"])
     check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
     check_equal(data["source"]["kind"], "workspace")

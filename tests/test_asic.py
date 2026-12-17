@@ -29,7 +29,7 @@ from riscv_tools.new_project.asic_design import AsicDesign, load_design
 from riscv_tools.sources import SourcesError, ordered_sources
 from riscv_tools.top_generator.asic import render_asic_top
 
-PERIPHERALS = ("clint", "plic", "timer", "sw", "key", "display")
+PERIPHERALS = ("clint", "plic", "timer", "switches", "keys", "display")
 FOLDER = "src/asic/chip"
 
 
@@ -136,7 +136,7 @@ def test_an_asic_project_has_onchip_memories_and_pins(
         ({"console": "jtag"}, "console pins"),
         ({"dcache_bits": 4096}, "no caches"),
         ({"board": "de0-cv"}, "no board"),
-        ({"peripherals": ("ledr",)}, "asic has no peripheral"),
+        ({"peripherals": ("leds",)}, "asic has no peripheral"),
     ],
 )
 def test_what_an_asic_does_not_have_is_refused(
@@ -183,7 +183,7 @@ def test_the_top_has_no_vendor_unit(tmp_path: Path) -> None:
         "i_wren_b    => '0'",
     ):
         check_in(wanted, text)
-    for unwanted in ("virtual_jtag", "pll", "fast_icache_select", "altera"):
+    for unwanted in ("virtual_jtag", "pll", "fast_mem_l1i_select", "altera"):
         check_not_in(unwanted, text)
 
 

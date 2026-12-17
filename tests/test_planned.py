@@ -107,7 +107,7 @@ def test_the_canonical_names(given: list[str], expected: list[str]) -> None:
 )
 def test_the_march_of_the_new_names(extensions: list[str], march: str) -> None:
     """A letra B e o Zce entram no `-march` no lugar dos membros."""
-    core = {"type": 32, "base": "I", "extensions": extensions}
+    core = {"xlen": 32, "base": "I", "extensions": extensions}
     check_equal(march_of(core), march)
 
 

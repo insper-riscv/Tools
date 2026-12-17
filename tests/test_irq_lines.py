@@ -44,7 +44,7 @@ def test_only_the_listed_sources_give_a_line() -> None:
     """Uma fonte que a plataforma não lista fica no padrão do RTL."""
     check_equal(
         listed_lines(_PLATFORM),
-        {"uart_jtag_irq_id": 5, "flash_irq_id": 6},
+        {"uart_jtag_irq_id": 5, "flash_ctrl_irq_id": 6},
     )
     check_equal(listed_lines({}), {})
 
@@ -60,10 +60,10 @@ def test_the_top_passes_what_the_soc_declares(tmp_path: Path) -> None:
 
 def test_the_simulation_drops_an_undeclared_line() -> None:
     """O toplevel anterior, ou desconhecido, não recebe a linha."""
-    parameters = {"flash_irq_id": "6", "instr_addr_width": "13"}
+    parameters = {"flash_ctrl_irq_id": "6", "instr_addr_width": "13"}
     check_equal(
         to_declared(parameters, {"instr_addr_width"}),
         {"instr_addr_width": "13"},
     )
     check_equal(to_declared(parameters, None), {"instr_addr_width": "13"})
-    check_equal(to_declared(parameters, {"flash_irq_id"}), parameters)
+    check_equal(to_declared(parameters, {"flash_ctrl_irq_id"}), parameters)

@@ -289,7 +289,7 @@ def _run(
             ),
         },
         isa_cfg=ISA,
-        default_timeout_s=5.0,
+        default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=LinkSetup(
             extra_sources=[RUNTIME, tmp_path / "out" / "syscalls.c"],
