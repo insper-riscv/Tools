@@ -1,6 +1,6 @@
 """The `-march`, the `-mabi` and the multilib of a core.
 
-The `core` block of a platform (`type`, `base` and `extensions`, the
+The `core` block of a platform (`xlen`, `base` and `extensions`, the
 extras included) decides how a program is compiled for it. This module
 turns the block into the `-march` and the `-mabi` of the GCC and says
 which multilib of the picolibc those two pick.
@@ -82,7 +82,7 @@ def _width(core: dict[str, Any]) -> tuple[int, str]:
     tuple of (int, str)
         32 or 64, and `i` or `e`.
     """
-    return int(core["type"]), str(core["base"]).lower()
+    return int(core["xlen"]), str(core["base"]).lower()
 
 
 def march_of(core: dict[str, Any]) -> str:
@@ -91,7 +91,7 @@ def march_of(core: dict[str, Any]) -> str:
     Parameters
     ----------
     core : dict of {str: Any}
-        The `core` block: `type`, `base` and `extensions`, with the
+        The `core` block: `xlen`, `base` and `extensions`, with the
         extras in the list.
 
     Returns
@@ -170,7 +170,7 @@ def platform_core(platform: dict[str, Any]) -> dict[str, Any]:
     Returns
     -------
     dict of {str: Any}
-        `type`, `base` and `extensions`, the extras included.
+        `xlen`, `base` and `extensions`, the extras included.
     """
     extras = [str(e) for e in cast("list[Any]", platform.get("extras") or [])]
     return legacy_to_core(profile_name(platform), extras)

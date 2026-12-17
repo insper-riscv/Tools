@@ -8,7 +8,7 @@ Creates a project for a board of the catalog without copying any platform. Insid
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/w/.home \
   -v "$PWD":/w -w /w ghcr.io/insper-riscv/dev_tools:latest \
   riscv-tools new-project --new "Meu Projeto" --board de0-cv \
-  --peripherals clint,plic,ledr
+  --peripherals clint,plic,leds
 ```
 
 The project is left in `./meu-projeto`, inside the mounted folder, with the workspace in `./meu-projeto/hardware`. It does not need `--config`.
@@ -25,7 +25,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `--software`, `--no-software` | Writes or not what compiles C programs (default `--software`) |
 | `--console` | Console of the programs, `jtag` or `pins` (the UART on two pins, only on boards that declare it in `console.uart`); without it the one of the target applies |
 | `--profile` | Profile of the core; without it the core gets the `extensions` of the `core` of the target, today `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` and `Zicond`. Any profile gets `Zifencei`, since the instruction memory is on the bus, and the `hints` of the target, today `Zihintntl` and `Zihintpause` |
-| `--peripherals` | Peripherals, separated by commas, among the ones the board offers (section 5); the UART of the console is always listed |
+| `--peripherals` | Peripherals, separated by commas, among the ones the board offers (section 5); the UART of the console is always listed. The pins of the board have the names `leds`, `switches`, `keys` and `display`, the same on every target |
 | `--instr`, `--data` | Size of the instruction region and of the data region, such as `64K` or `1M`; without it the default of the board applies (section 4) |
 | `--icache`, `--dcache` | Size of the cache in bits, or `off`; without it the `cache` of the target applies, today 4096 in `fpga`. The `simulation` and `asic` targets take no cache |
 | `--dir` | Folder the project is created in (default `.`) |
@@ -92,7 +92,7 @@ The fields that follow from the pins (the ADC chip, the three wires of the accel
 | `boards/` | Catalog of boards, families, calibration, video modes and the `defaults.yaml` of each board |
 | `targets/fpga.yaml` | The shared defaults and the peripherals |
 | `paths.yaml` | `repository: Platform` and the `soc` component, with what it requires |
-| `config/sdram.yaml`, `config/internal.yaml` | Base of the `config.yaml` of a project with programs, by kind of data memory |
+| `config/data-sdram.yaml`, `config/onchip.yaml` | Base of the `config.yaml` of a project with programs, by kind of data memory |
 | `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pins/stdio.c` | The runtime, with one `stdio.c` per console |
 | `src/boot/boot_core.S` | The loader the `boot_memory.S` includes |
 | `.gitmodules` and submodules | The four modules, whose commits the project adopts, without their nested submodules |

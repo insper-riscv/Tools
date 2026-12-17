@@ -2,7 +2,7 @@ platform: de2-115
 board: auto
 boards: [de2-115]
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions:
     - M

@@ -19,10 +19,10 @@ ROM_PORTS = (
     "soc_rst <= rst_sr(1) or flash_halt;",
 )
 RAM_PORTS = (
-    "o_dmem_en => ram_en",
-    "o_dmem_wren => ram_wren",
-    "o_dmem_addr => ram_addr",
-    "i_dmem_rdata => ram_rdata",
+    "o_dmem_en => data_en",
+    "o_dmem_wren => data_wren",
+    "o_dmem_addr => data_addr",
+    "i_dmem_rdata => data_rdata",
     "core_ram_inst : entity work.ram",
 )
 

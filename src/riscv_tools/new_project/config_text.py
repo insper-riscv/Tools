@@ -41,7 +41,7 @@ def base_config(ram_kind: str) -> str:
     str
         The file, from the workspace root.
     """
-    memory = SDRAM if ram_kind == SDRAM else "internal"
+    memory = "data-sdram" if ram_kind == SDRAM else "onchip"
     return f"Platform/config/{memory}.yaml"
 
 

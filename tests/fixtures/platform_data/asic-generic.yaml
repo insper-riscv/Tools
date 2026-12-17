@@ -3,13 +3,13 @@
 target: asic
 
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions: [Zifencei, M, Zicntr]
   hints: []
 
 # Sem caches: as memórias ficam no núcleo.
-cache: {instructions_bits: 0, data_bits: 0}
+cache: {l1i_bits: 0, l1d_bits: 0}
 
 # Os dois relógios entram por pinos; o do núcleo é defasado do de busca.
 clocks:
@@ -33,6 +33,6 @@ peripherals:
   clint:   {key: CLINT,    block: {base: 0xE0000000, size: 64K}}
   plic:    {key: PLIC,     block: {base: 0xF0000000, size: 4M}}
   timer:   {key: TIMER0,   block: {kind: timer, base: 0x80000000, size: 32}}
-  sw:      {key: SWITCHES, width: 10, block: {base: 0x90000000, size: 64}}
-  key:     {key: KEYS,     width: 4,  block: {base: 0xA0000000, size: 64}}
+  switches: {key: SWITCHES, width: 10, block: {base: 0x90000000, size: 64}}
+  keys:    {key: KEYS,     width: 4,  block: {base: 0xA0000000, size: 64}}
   display: {key: DISPLAY,  width: 6,  block: {base: 0xD0000000, size: 1K}}

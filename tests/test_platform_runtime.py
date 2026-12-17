@@ -141,7 +141,7 @@ def _make_project(root: Path) -> None:
                 "sources": ["platform/spike_exit.S"],
                 "gcc_flags": ["-DRV32_SPIKE"],
             },
-            "quartus": {"default_timeout_s": 5},
+            "quartus": {"default_timeout_seconds": 5},
             "memory": {
                 "instr_base": 0x800,
                 "instr_words": 7680,
@@ -178,7 +178,7 @@ def test_compile_needs_no_crt0_or_linker_script(tmp_path: Path) -> None:
             "specs": str(FIXTURE / "rv32im-fpga.specs"),
         },
         isa_cfg=ISA,
-        default_timeout_s=5.0,
+        default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=LinkSetup(extra_sources=[FIXTURE / "_exit.c"]),
     )

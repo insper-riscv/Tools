@@ -179,7 +179,7 @@ def _setup(
     return BuildSetup(
         toolchain_cfg={"objcopy": "objcopy", **cfg},
         isa_cfg=ISA,
-        default_timeout_s=5.0,
+        default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=link or LinkSetup(),
     )

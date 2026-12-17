@@ -126,7 +126,7 @@ class BuildSetup:
     isa_cfg : dict of {str: Any}
         The project's `isa:` config section, passed through to
         headers.parse_header.
-    default_timeout_s : float
+    default_timeout_seconds : float
         Timeout to use if a test has no `// RV32_TIMEOUT_S:` header,
         passed through to headers.parse_header.
     include_dir : Path
@@ -141,7 +141,7 @@ class BuildSetup:
 
     toolchain_cfg: dict[str, Any]
     isa_cfg: dict[str, Any]
-    default_timeout_s: float
+    default_timeout_seconds: float
     include_dir: Path
     include_dirs: list[Path] = field(default_factory=list[Path])
     link: LinkSetup = field(default_factory=LinkSetup)
@@ -325,7 +325,7 @@ def compile_test(
     toolchain_cfg = setup.toolchain_cfg
     crt0 = setup.link.crt0
     march, kind, timeout_s = parse_header(
-        setup.isa_cfg, setup.default_timeout_s, c_file.read_text()
+        setup.isa_cfg, setup.default_timeout_seconds, c_file.read_text()
     )
 
     build_dir.mkdir(parents=True, exist_ok=True)
