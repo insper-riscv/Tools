@@ -74,7 +74,7 @@ def spike_elf(
         base = build_setup(cfg, root)
         setup = replace(
             base,
-            default_timeout_s=0.0,
+            default_timeout_seconds=0.0,
             link=replace(
                 base.link,
                 linker=golden_linker,

@@ -100,11 +100,11 @@ class Memory:
         The instruction cache exists.
     mem_l1d : bool
         The data cache exists.
-    icache_size_bits : int
+    mem_l1i_size_bits : int
         The size of the instruction cache in bits (256 without one).
-    dcache_size_bits : int
+    mem_l1d_size_bits : int
         The size of the data cache in bits (256 without one).
-    dcache_write_buffer : int
+    mem_l1d_write_buffer : int
         The words of the write buffer of the data cache (0 for none).
     """
 
@@ -112,9 +112,9 @@ class Memory:
     data_external: bool
     mem_l1i: bool
     mem_l1d: bool
-    icache_size_bits: int
-    dcache_size_bits: int
-    dcache_write_buffer: int = 0
+    mem_l1i_size_bits: int
+    mem_l1d_size_bits: int
+    mem_l1d_write_buffer: int = 0
 
 
 def _entry(key: str, value: str) -> dict[str, Any]:
@@ -434,9 +434,9 @@ def read(platform: dict[str, Any]) -> tuple[Memory | None, list[Mismatch]]:
         data_external=_flag(section, "data", "external", found),
         mem_l1i=has_i,
         mem_l1d=has_d,
-        icache_size_bits=_bits(section, "icache", has_i, found),
-        dcache_size_bits=_bits(section, "dcache", has_d, found),
-        dcache_write_buffer=_buffer(section, found),
+        mem_l1i_size_bits=_bits(section, "icache", has_i, found),
+        mem_l1d_size_bits=_bits(section, "dcache", has_d, found),
+        mem_l1d_write_buffer=_buffer(section, found),
     )
     return memory, found
 
@@ -853,7 +853,7 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
     -------
     dict of {str: str or bool}
         `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`,
-        `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS`, and
+        `MEM_L1I_SIZE_BITS` and `MEM_L1D_SIZE_BITS`, and
         `CACHE_WINDOW_BITS` when the map needs a window wider than the
         default of the caches (64 MiB); empty without a `memory`.
     """
@@ -869,8 +869,8 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
         "DATA_ON_BUS": memory.data_external,
         "MEM_L1I": memory.mem_l1i,
         "MEM_L1D": memory.mem_l1d,
-        "ICACHE_SIZE_BITS": str(memory.icache_size_bits),
-        "DCACHE_SIZE_BITS": str(memory.dcache_size_bits),
+        "MEM_L1I_SIZE_BITS": str(memory.mem_l1i_size_bits),
+        "MEM_L1D_SIZE_BITS": str(memory.mem_l1d_size_bits),
     }
 
 
@@ -916,8 +916,8 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
     Returns
     -------
     str
-        `MEM_L1I`, `MEM_L1D`, `ICACHE_SIZE_BITS`,
-        `DCACHE_SIZE_BITS`, `MEM_L1I_WINDOW_BITS` and
+        `MEM_L1I`, `MEM_L1D`, `MEM_L1I_SIZE_BITS`,
+        `MEM_L1D_SIZE_BITS`, `MEM_L1I_WINDOW_BITS` and
         `MEM_L1D_WINDOW_BITS`, each with its comment.
     """
     rows = (
@@ -930,15 +930,15 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
         ("Existe cache de dados.", "MEM_L1D", "boolean", memory.mem_l1d),
         (
             "Tamanho da cache de instruções, em bits (256 se não existe).",
-            "ICACHE_SIZE_BITS",
+            "MEM_L1I_SIZE_BITS",
             "positive",
-            memory.icache_size_bits,
+            memory.mem_l1i_size_bits,
         ),
         (
             "Tamanho da cache de dados, em bits (256 se não existe).",
-            "DCACHE_SIZE_BITS",
+            "MEM_L1D_SIZE_BITS",
             "positive",
-            memory.dcache_size_bits,
+            memory.mem_l1d_size_bits,
         ),
         (
             "Largura da janela de endereços da cache de instruções, em bits: "

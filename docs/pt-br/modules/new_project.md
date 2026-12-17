@@ -8,7 +8,7 @@ Cria um projeto para uma placa do catálogo sem copiar nenhuma plataforma. Dentr
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/w/.home \
   -v "$PWD":/w -w /w ghcr.io/insper-riscv/dev_tools:latest \
   riscv-tools new-project --new "Meu Projeto" --board de0-cv \
-  --peripherals clint,plic,ledr
+  --peripherals clint,plic,leds
 ```
 
 O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de trabalho em `./meu-projeto/hardware`. Não precisa de `--config`.
@@ -25,7 +25,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `--software`, `--no-software` | Escreve ou não o que compila programas em C (padrão `--software`) |
 | `--console` | Console dos programas, `jtag` ou `pins` (a UART em dois pinos, só nas placas que a declaram em `console.uart`); sem a opção vale o do alvo |
 | `--profile` | Perfil do núcleo; sem a opção entram as `extensions` de `core` do alvo, hoje `M`, `Zicclsm`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop` e `Zicond`. Em qualquer perfil entram `Zifencei`, porque a memória de instruções fica no barramento, e as `hints` do alvo, hoje `Zihintntl` e `Zihintpause` |
-| `--peripherals` | Periféricos, separados por vírgulas, entre os que a placa oferece (seção 5); a UART do console entra sempre |
+| `--peripherals` | Periféricos, separados por vírgulas, entre os que a placa oferece (seção 5); a UART do console entra sempre. Os pinos da placa têm os nomes `leds`, `switches`, `keys` e `display`, iguais em todos os alvos |
 | `--instr`, `--data` | Tamanho da região de instruções e da região de dados, como `64K` ou `1M`; sem a opção vale o padrão da placa (seção 4) |
 | `--icache`, `--dcache` | Tamanho da cache em bits, ou `off`; sem a opção vale o `cache` do alvo, hoje 4096 em `fpga`. Os alvos `simulation` e `asic` não aceitam cache |
 | `--dir` | Pasta onde o projeto é criado (padrão `.`) |
@@ -92,7 +92,7 @@ Os campos que seguem os pinos (o chip do ADC, os três fios do acelerômetro, o 
 | `boards/` | Catálogo de placas, famílias, calibração, modos de vídeo e o `defaults.yaml` de cada placa |
 | `targets/fpga.yaml` | Os padrões comuns e os periféricos |
 | `paths.yaml` | `repository: Platform` e o componente `soc`, com o que ele requer |
-| `config/sdram.yaml`, `config/internal.yaml` | Base do `config.yaml` de um projeto com programas, conforme a memória de dados |
+| `config/data-sdram.yaml`, `config/onchip.yaml` | Base do `config.yaml` de um projeto com programas, conforme a memória de dados |
 | `runtime/_exit.c`, `runtime/jtag/stdio.c`, `runtime/pins/stdio.c` | O suporte de execução, com um `stdio.c` por console |
 | `src/boot/boot_core.S` | O carregador que o `boot_memory.S` inclui |
 | `.gitmodules` e submódulos | Os quatro módulos, cujos commits o projeto adota, sem os submódulos aninhados deles |

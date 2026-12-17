@@ -17,10 +17,8 @@ from riscv_tools.extensions.vhdl import (
     misa_lines,
     profile_asserts,
 )
-from riscv_tools.memory_map.core_profile import legacy_to_core
-from riscv_tools.memory_map.march import LIBRARY_CHOICES, march_of, multilib_of
+from riscv_tools.memory_map.march import march_of
 from riscv_tools.memory_map.profile import SWITCHES
-from riscv_tools.multilib.requests import of_spec
 
 _MATRIX = (
     "bases:\n  - {name: rv32i, config: {RVE: false}}\n"
@@ -28,6 +26,14 @@ _MATRIX = (
     "mutually_exclusive:\n  - [Zicsr, Zicntr]\n"
 )
 _PLANNED = (
+    "B",
+    "Zba",
+    "Zbb",
+    "Zbs",
+    "Zbc",
+    "Zbkb",
+    "Zbkc",
+    "Zbkx",
     "Zca",
     "Zcb",
     "Zcmp",
@@ -39,8 +45,6 @@ _PLANNED = (
 )
 # Muito além do que uma expansão completa listaria num teste.
 _SAMPLE = 200
-# Mais que a amostra do `-march` e menos que a matriz inteira.
-_SAMPLE_BOUND = 400
 
 
 def _delivered(row: Extension) -> Extension:
@@ -105,7 +109,7 @@ def test_the_canonical_names(given: list[str], expected: list[str]) -> None:
 )
 def test_the_march_of_the_new_names(extensions: list[str], march: str) -> None:
     """A letra B e o Zce entram no `-march` no lugar dos membros."""
-    core = {"type": 32, "base": "I", "extensions": extensions}
+    core = {"xlen": 32, "base": "I", "extensions": extensions}
     check_equal(march_of(core), march)
 
 
@@ -190,46 +194,3 @@ def test_a_riscv_profile_may_ask_for_a_parameter() -> None:
     )
     text = profile_asserts(table, constant_of, "RV64", "RVE")
     check_in("(PRIV_PMP_ENTRIES = 16 or PRIV_PMP_ENTRIES = 64)", text)
-
-
-def test_the_combinations_that_pick_a_library_are_few(tmp_path: Path) -> None:
-    """As escolhas de biblioteca dão seis perfis por base."""
-    spec = _spec(tmp_path, _all_delivered())
-    found = profiles.combinations(spec, LIBRARY_CHOICES)
-    names = {p.name for p in found}
-    # Uma base, M e Zmmul (excludentes) e B ligada ou não: 3 x 2.
-    check_equal(len(found), 6)
-    for name in ("rv32i", "rv32ib", "rv32im", "rv32imb", "rv32i_zmmul"):
-        check_in(name, names)
-    check_equal(
-        {multilib_of(_core(p)) for p in found if p.base == "rv32i"},
-        {
-            ".",
-            "rv32i_zmmul/ilp32",
-            "rv32im_zmmul/ilp32",
-            "rv32i_zba_zbb_zbs/ilp32",
-            "rv32i_zmmul_zba_zbb_zbs/ilp32",
-            "rv32im_zmmul_zba_zbb_zbs/ilp32",
-        },
-    )
-
-
-def _core(profile: profiles.Profile) -> dict[str, object]:
-    """Monta o bloco `core` de um perfil da matriz."""
-    return legacy_to_core(profile.name, [])
-
-
-def test_the_requests_of_a_matrix_are_a_bounded_sample(
-    tmp_path: Path,
-) -> None:
-    """O `-march` de uma matriz confere uma amostra, não todos."""
-    spec = _spec(tmp_path, _all_delivered())
-    check(
-        len(profiles.expand(spec)) > _SAMPLE_BOUND,
-        "the matrix is larger than the sample",
-    )
-    found = of_spec(tmp_path / "profiles/matrix.yaml", "matrix")
-    check(len(found) <= _SAMPLE_BOUND, f"{len(found)} requests")
-    marches = {request.march for request in found}
-    for march in ("rv32imb", "rv32ib", "rv32i_zbc", "rv32i_zbkx"):
-        check_in(march, marches)

@@ -9,17 +9,13 @@ import yaml
 
 from riscv_tools import profiles
 from riscv_tools.memory_map.core_profile import infer, legacy_to_core
-from riscv_tools.memory_map.march import (
-    LIBRARY_CHOICES,
-    abi_of,
-    march_of,
-)
+from riscv_tools.memory_map.march import abi_of, march_of
 
-# Perfis da amostra de uma matriz que o `-march` confere.
-_SAMPLE = 200
 # Pastas que não guardam plataformas do projeto.
 _SKIPPED = frozenset({".git", ".venv", "venv", "node_modules", "build"})
-_CORE_KEYS = frozenset({"type", "base", "extensions"})
+_CORE_KEYS = frozenset({"base", "extensions"})
+# `type` entra para o nome antigo ser recusado, e não ignorado.
+_WIDTH_KEYS = frozenset({"xlen", "type"})
 
 
 @dataclass(frozen=True)
@@ -47,7 +43,7 @@ def of_core(core: dict[str, Any], source: str) -> Request:
     Parameters
     ----------
     core : dict of {str: Any}
-        `type`, `base` and `extensions`.
+        `xlen`, `base` and `extensions`.
     source : str
         Where the block comes from.
 
@@ -108,11 +104,13 @@ def _is_core(block: object) -> bool:
     Returns
     -------
     bool
-        True for a mapping with `type`, `base` and `extensions`.
+        True for a mapping with `xlen` (or the refused `type`), `base`
+        and `extensions`.
     """
     if not isinstance(block, dict):
         return False
-    return set(cast("dict[str, Any]", block)) >= _CORE_KEYS
+    keys = set(cast("dict[str, Any]", block))
+    return keys >= _CORE_KEYS and bool(keys & _WIDTH_KEYS)
 
 
 def _with_hints(core: dict[str, Any]) -> dict[str, Any]:
@@ -155,7 +153,7 @@ def core_block(path: Path, source: str | None = None) -> dict[str, Any]:
     Returns
     -------
     dict of {str: Any}
-        `type`, `base` and `extensions`.
+        `xlen`, `base` and `extensions`.
 
     Raises
     ------
@@ -165,7 +163,7 @@ def core_block(path: Path, source: str | None = None) -> dict[str, Any]:
     source = source or str(path)
     core = _yaml_mapping(path).get("core")
     if not _is_core(core):
-        raise ValueError(f"{source}: no `core` block with type and base")
+        raise ValueError(f"{source}: no `core` block with xlen and base")
     block = _with_hints(cast("dict[str, Any]", core))
     try:
         infer(block, None, check_profile=False)
@@ -227,17 +225,12 @@ def of_spec(path: Path, source: str) -> list[Request]:
     Returns
     -------
     list of Request
-        One per profile of a sample of the matrix, which has each
-        extension alone, plus the profiles that pick each library (the
-        base, `M`, `Zmmul` and `B`). The matrix is too large to list.
+        One per profile.
     """
-    spec = profiles.load_spec(path)
-    chosen = [
-        *profiles.combinations(spec, LIBRARY_CHOICES),
-        *profiles.sample(spec, _SAMPLE),
+    return [
+        of_profile(profile.name, f"{source}:{profile.name}")
+        for profile in profiles.expand(profiles.load_spec(path))
     ]
-    names = dict.fromkeys(profile.name for profile in chosen)
-    return [of_profile(name, f"{source}:{name}") for name in names]
 
 
 def _yaml_files(root: Path) -> Iterator[Path]:

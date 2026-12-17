@@ -18,7 +18,7 @@ IRQ_GENERICS = {
     "uart_jtag_irq_id": "UART_JTAG",
     "switches_irq_id": "SWITCHES",
     "keys_irq_id": "KEYS",
-    "flash_irq_id": "FLASH",
+    "flash_ctrl_irq_id": "FLASH",
 }
 
 

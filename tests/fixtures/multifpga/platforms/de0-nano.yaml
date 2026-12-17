@@ -2,7 +2,7 @@ platform: de0-nano
 board: auto
 boards: [de0-nano]
 core:
-  type: 32
+  xlen: 32
   base: I
   extensions:
     - M

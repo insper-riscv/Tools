@@ -28,8 +28,8 @@ def test_a_top_without_data_cache_has_no_bypass_page(tmp_path: Path) -> None:
     """The SoC refuses the bypass page without a data cache."""
     top = _top(tmp_path, "de0-cv", uncached=("data",))
     check_not_in("mem_l1d_bypass", top)
-    check_not_in("bypass_page", top)
-    check_in("fast_icache_select => true", top)
+    check_not_in("mem_l1d_bypass_page", top)
+    check_in("fast_mem_l1i_select => true", top)
 
 
 def test_a_top_without_instruction_cache_has_no_fast_select(
@@ -37,7 +37,7 @@ def test_a_top_without_instruction_cache_has_no_fast_select(
 ) -> None:
     """The SoC refuses the fast selection without its cache."""
     top = _top(tmp_path, "de0-cv", uncached=("instructions",))
-    check_not_in("fast_icache_select", top)
+    check_not_in("fast_mem_l1i_select", top)
     check_not_in("early_fetch_addr", top)
     check_in("mem_l1d_bypass => true", top)
 
@@ -49,7 +49,7 @@ def test_aligned_fetch_without_instruction_cache_reads_ahead(
     aligned = {"core": {"mhz": 76.923077, "phase_ps": 0}}
     top = _top(tmp_path, "de0-cv", uncached=("instructions",), clocks=aligned)
     check_in("early_fetch_addr => true", top)
-    check_not_in("fast_icache_select", top)
+    check_not_in("fast_mem_l1i_select", top)
 
 
 def test_a_nor_without_flash_ctrl_ties_the_commands(tmp_path: Path) -> None:

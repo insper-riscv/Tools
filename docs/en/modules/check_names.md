@@ -13,6 +13,8 @@ Refuses the names that configuration and RTL do not take. `riscv-tools check-nam
 | The `has_*` generics that turn a feature on | `isa_*`, `priv_*`, `mem_*`, `soc_*`, `dbg_trace` and `opt_*` |
 | `FLASH_*` and `RAM_*` that describe a region, and the core ports with `flash`, `rom` or `ram` | `INSTR_*`, `DATA_*`, `i_imem_*`, `o_imem_*`, `i_dmem_*` and `o_dmem_*` |
 | The `rom` and `ram` keys, regions and options, and the `flash:` section of the banks | `instr`, `data`, `INSTR`, `DATA` and `instr_banks:` |
+| Generics `icache_size_bits`, `dcache_*`, `fast_icache_select`, `bypass_page` and `flash_irq_id`, and the constants `ICACHE_SIZE_BITS` and `DCACHE_SIZE_BITS` | `mem_l1i_size_bits`, `mem_l1d_*`, `fast_mem_l1i_select`, `mem_l1d_bypass_page`, `flash_ctrl_irq_id`, `MEM_L1I_SIZE_BITS` and `MEM_L1D_SIZE_BITS` |
+| The key `default_timeout_s` and the bases `config/internal.yaml` and `config/sdram.yaml` | `default_timeout_seconds`, `config/onchip.yaml` and `config/data-sdram.yaml` |
 | The `write-rom`, `zero-ram`, `dump-ram`, `load-ram` and `load-flash` commands | `write-instr`, `zero-data`, `dump-data`, `load-data` and `load-instr` |
 
 What is a technology stays: a FLASH controller or chip, the SDRAM, the SRAM, the memory blocks of an FPGA, the `type` field of a memory, the picolibc symbols `__flash` and `__ram` and the macros `RV32_HAS_DISPLAY` and `RV32_HAS_TIMER`.

@@ -14,9 +14,7 @@ O comando é `check-multilib` e não precisa de `--config`. Cada execução usa 
 | `--profile NOME` com `--platform ARQUIVO` | O perfil no lugar do da plataforma, com os extras dela |
 | `--all [PASTA ...]` | Toda plataforma e todo perfil de toda especificação de perfis das pastas (sem pasta, a de `--root`) |
 
-Uma plataforma é qualquer YAML com um bloco `core` com `type`, `base` e `extensions`, e os `hints` de um molde do `new-project` contam como extensões. Uma especificação de perfis é o YAML que o [`profiles`](profiles.md) expande, como o `profiles/matrix.yaml` do Core. As pastas `.git`, `.venv`, `venv`, `node_modules` e `build` ficam de fora. Pares repetidos são conferidos uma vez, com todas as origens. Os submódulos precisam estar no disco para entrar na busca.
-
-A matriz do Core tem mais de cem mil perfis com a manipulação de bits, então o `--all` confere uma amostra (cada extensão sozinha e combinações espalhadas) e os perfis que escolhem uma biblioteca (a base, `M`, `Zmmul` e `B`), e não cada perfil.
+Uma plataforma é qualquer YAML com um bloco `core` com `xlen`, `base` e `extensions`, e os `hints` de um molde do `new-project` contam como extensões. Uma especificação de perfis é o YAML que o [`profiles`](profiles.md) expande, como o `profiles/matrix.yaml` do Core. As pastas `.git`, `.venv`, `venv`, `node_modules` e `build` ficam de fora. Pares repetidos são conferidos uma vez, com todas as origens. Os submódulos precisam estar no disco para entrar na busca.
 
 ```bash
 uv run riscv-tools check-multilib --march rv32imv --mabi ilp32

@@ -45,22 +45,6 @@ package de0_cv_map_pkg is
 	constant ISA_SSCOFPMF        : boolean  := true;
 	-- A extensão AccessFaults está no perfil.
 	constant PRIV_ACCESS_FAULTS  : boolean  := true;
-	-- A extensão B está no perfil.
-	constant ISA_B               : boolean  := false;
-	-- A extensão Zba está no perfil.
-	constant ISA_ZBA             : boolean  := false;
-	-- A extensão Zbb está no perfil.
-	constant ISA_ZBB             : boolean  := false;
-	-- A extensão Zbs está no perfil.
-	constant ISA_ZBS             : boolean  := false;
-	-- A extensão Zbc está no perfil.
-	constant ISA_ZBC             : boolean  := false;
-	-- A extensão Zbkb está no perfil.
-	constant ISA_ZBKB            : boolean  := false;
-	-- A extensão Zbkc está no perfil.
-	constant ISA_ZBKC            : boolean  := false;
-	-- A extensão Zbkx está no perfil.
-	constant ISA_ZBKX            : boolean  := false;
 	-- Expoente do tamanho da BOOT_MEMORY, em [0, 2**BOOT_MEMORY_BITS).
 	constant BOOT_MEMORY_BITS       : natural  := 12;
 	-- Tamanho da BOOT_MEMORY, em bytes.
@@ -92,9 +76,9 @@ package de0_cv_map_pkg is
 	-- Existe cache de dados.
 	constant MEM_L1D             : boolean  := true;
 	-- Tamanho da cache de instruções, em bits (256 se não existe).
-	constant ICACHE_SIZE_BITS    : positive := 32768;
+	constant MEM_L1I_SIZE_BITS   : positive := 32768;
 	-- Tamanho da cache de dados, em bits (256 se não existe).
-	constant DCACHE_SIZE_BITS    : positive := 32768;
+	constant MEM_L1D_SIZE_BITS   : positive := 32768;
 	-- Largura da janela de endereços da cache de instruções, em bits: a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).
 	constant MEM_L1I_WINDOW_BITS : natural  := 26;
 	-- Largura da janela de endereços da cache de dados, em bits: a tag guarda os bits abaixo dela (26 é 64 MiB, 27 é 128 MiB).
