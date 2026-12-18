@@ -86,7 +86,7 @@ extensions:
     map_rank: 30
     matrix: true
     folder: Zicsr
-    uses: [Zicntr, Zihpm, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
+    uses: [Zicntr, Zihpm, Zcmt, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
     boot: 10
 
   - name: Interrupts
@@ -305,9 +305,11 @@ extensions:
     rank: 330
     map_rank: 330
     matrix: true
-    planned: true
     hidden_by: Zce
     implies: [Zca, Zicsr]
+    folder: Zcmt
+    uses: [Zca, Common-Components/adder]
+    boot: 47
 
   - name: Zcmop
     constant: ISA_ZCMOP
@@ -325,7 +327,6 @@ extensions:
     rank: 350
     map_rank: 350
     matrix: true
-    planned: true
     group: true
     implies: [Zca, Zcb, Zcmp, Zcmt, Zicsr]
 

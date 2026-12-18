@@ -71,8 +71,12 @@ package de0_cv_map_pkg is
 	constant ISA_ZCB             : boolean  := false;
 	-- A extensão Zcmp está no perfil.
 	constant ISA_ZCMP            : boolean  := false;
+	-- A extensão Zcmt está no perfil.
+	constant ISA_ZCMT            : boolean  := false;
 	-- A extensão Zcmop está no perfil.
 	constant ISA_ZCMOP           : boolean  := false;
+	-- A extensão Zce está no perfil.
+	constant ISA_ZCE             : boolean  := false;
 	-- Expoente do tamanho da BOOT_MEMORY, em [0, 2**BOOT_MEMORY_BITS).
 	constant BOOT_MEMORY_BITS       : natural  := 12;
 	-- Tamanho da BOOT_MEMORY, em bytes.

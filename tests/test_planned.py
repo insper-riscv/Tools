@@ -19,7 +19,6 @@ from riscv_tools.extensions.vhdl import (
 )
 from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.memory_map.march import LIBRARY_CHOICES, march_of, multilib_of
-from riscv_tools.memory_map.profile import SWITCHES
 from riscv_tools.multilib.requests import of_spec
 
 _MATRIX = (
@@ -27,6 +26,7 @@ _MATRIX = (
     "extensions:\n  - {name: Zicsr,    config_key: ISA_ZICSR}\n"
     "mutually_exclusive:\n  - [Zicsr, Zicntr]\n"
 )
+# Linhas que o teste marca como sem hardware: nenhuma da tabela está assim.
 _PLANNED = (
     "Zcmt",
     "Zce",
@@ -60,14 +60,19 @@ def _spec(tmp_path: Path, table: Table) -> profiles.Spec:
     return profiles.load_spec(matrix)
 
 
-def test_a_planned_extension_is_declared_and_never_offered() -> None:
-    """Sem hardware não há matriz, chave nem extra."""
-    offered = set(TABLE.matrix_names()) | set(TABLE.extra_names())
+def test_a_planned_extension_is_never_offered() -> None:
+    """Sem hardware a linha fica fora da matriz e dos extras."""
+    rows = tuple(e._replace(planned=e.name in _PLANNED) for e in TABLE.extensions)
+    table = replace(TABLE, extensions=rows)
+    offered = set(table.matrix_names()) | set(table.extra_names())
     check_equal(offered & set(_PLANNED), set[str]())
+
+
+def test_zcmt_and_zce_are_delivered() -> None:
+    """O Zcmt e o Zce têm hardware e entram na matriz."""
     for name in _PLANNED:
-        row = TABLE.get(name)
-        check(row.planned, f"{name} is planned")
-        check(row.switch not in SWITCHES, f"{name} has no switch")
+        check(not TABLE.get(name).planned, f"{name} is delivered")
+        check(name in TABLE.matrix_names(), f"{name} is in the matrix")
 
 
 @pytest.mark.parametrize(
