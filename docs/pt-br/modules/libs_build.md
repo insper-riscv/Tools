@@ -61,7 +61,19 @@ O Tools espera na pasta as bibliotecas, os `crt0*.o`, o `picolibc.ld`, a pasta `
 
 O `--specs=picolibc.specs` e o `picolibcpp.ld` continuam os da imagem, porque o build sem multilib não os gera.
 
-## 3. Rust
+## 3. Threads
+
+A `libstdc++` sem threads é o padrão. Com o modelo `posix`, ela é gerada sobre o `pthread.h` do porte, para as exceções, as variáveis `static`, o `std::shared_ptr`, o `std::thread`, o `std::mutex` e o `std::condition_variable`.
+
+| Onde | Como |
+| :--- | :--- |
+| `compile`, automático | Teste C++ (`toolchain.cxx`) com `FreeRTOS.h` e `pthread.h` nas pastas de include |
+| `compile`, escolhido | `toolchain.threads: posix` ou `single` |
+| `build-libs` | `--threads posix --pthread-include <pasta>` |
+
+O Tools chama `libs-build ... --threads posix` com a pasta em `LIBS_PTHREAD_INCLUDE`. A chave do cache ganha o modelo e o resumo dos cabeçalhos dessa pasta, e o `stamp.json` traz `threads`. A compilação de C++ recebe `-D_GLIBCXX_GTHREAD_USE_WEAK=0`, porque numa ligação estática uma referência fraca ao `pthread` não traz a definição. A imagem não tem bibliotecas com threads, então elas são sempre geradas. O programa liga a implementação do `pthread` do porte pelas próprias fontes (`paths.sources`).
+
+## 4. Rust
 
 O alvo e as extensões saem do `-march`. Extensões que o `rustc` não conhece ficam de fora.
 
@@ -85,11 +97,11 @@ Um alvo de 64 bits vem com o caminho do JSON em `target` e pede `-Zjson-target-s
 
 A primeira geração baixa do índice do `cargo` as dependências da biblioteca padrão que o `CARGO_HOME` ainda não tem.
 
-## 4. Uso pelo `compile`
+## 5. Uso pelo `compile`
 
 O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`). Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
 
-## 5. Depuração
+## 6. Depuração
 
 O `compile` usa `-g` e o `core` e o `alloc` saem com informação de depuração. O cache ganha o arquivo `gdbinit`, com um `set substitute-path` para cada caminho que a informação de depuração grava.
 
@@ -105,11 +117,11 @@ riscv32-unknown-elf-gdb -x build/libs/gdbinit programa.elf
 
 Um objeto `sources` no `stamp.json`, do caminho gravado para a pasta, vence os dois primeiros.
 
-## 6. Cache e trava
+## 7. Cache e trava
 
 A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta.
 
-## 7. Organização do módulo
+## 8. Organização do módulo
 
 | Arquivo | Papel |
 | :--- | :--- |
@@ -122,10 +134,11 @@ A geração roda numa pasta temporária do próprio cache e entra no lugar por r
 | `resolve.py` | O pedido inteiro de C e C++ e as opções do compilador |
 | `rust_target.py` | O alvo e as extensões de Rust |
 | `rust.py` | O `cargo -Zbuild-std`, o `sysroot` e a conferência dele |
+| `threads.py` | A escolha do modelo de threads e o resumo dos cabeçalhos |
 | `debug.py` | O `gdbinit` |
 | `integration.py` | O que o `compile` pede, uma vez por pedido |
 
-## 8. Testes
+## 9. Testes
 
 `tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 2.3. Verifica a chave, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando. `tests/test_libs_build_rust.py` usa um `rustc` e um `cargo` falsos para o alvo, o `sysroot`, a geração única, a falha e o comando.
 
