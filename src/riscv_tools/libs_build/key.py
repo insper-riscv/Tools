@@ -5,11 +5,43 @@ import json
 import re
 from dataclasses import asdict, dataclass
 
-# Extensões que não mudam o código de uma biblioteca C ou C++: só
-# liberam instruções de sistema ou dicas, que o compilador não emite.
+# Extensões que não mudam o código de uma biblioteca C ou C++. Sem elas,
+# uma biblioteca da imagem continua servindo ao núcleo.
 NEUTRAL_EXTENSIONS = frozenset(
-    {"zicsr", "zifencei", "zicntr", "zihpm", "zihintpause"}
+    {
+        # Instruções de sistema: CSR, fence.i e leitura de contadores
+        # só saem de assembly ou de intrínseco pedido pelo programa.
+        "zicsr",
+        "zifencei",
+        "zicntr",
+        "zihpm",
+        # Dicas: pause, ntl.* e prefetch só saem de intrínseco, e sem
+        # elas o programa tem o mesmo resultado.
+        "zihintpause",
+        "zihintntl",
+        "zicbop",
+        # Operações de cache e a espera em reserva, só por assembly.
+        "zicbom",
+        "zicboz",
+        "zawrs",
+        # May-be-operations: o GCC só as emite para a pilha sombra, que
+        # pede Zicfiss.
+        "zimop",
+        # Propriedades da plataforma, sem instrução alguma: acessos
+        # desalinhados, garantias da memória principal, tamanho de linha
+        # e de reserva e o tempo constante do Zkt.
+        "zicclsm",
+        "ziccif",
+        "ziccrse",
+        "ziccamoa",
+        "zic64b",
+        "za64rs",
+        "za128rs",
+        "zkt",
+    }
 )
+# O Zcmop traz o Zca, que muda o código; as operações em si, não.
+_REPLACED = {"zcmop": "zca"}
 _VERSION_RE = re.compile(r"\d+p\d+$")
 _WIDTH_RE = re.compile(r"^rv(32|64)")
 
@@ -99,14 +131,14 @@ def library_march(march: str) -> str:
     Returns
     -------
     str
-        The same value without `Zicsr` and the other extensions of
-        `NEUTRAL_EXTENSIONS`, so that two requests that differ only by
-        them share one library.
+        The same value without the extensions of `NEUTRAL_EXTENSIONS`
+        and with `Zca` in place of `Zcmop`, so that two requests that
+        differ only by them share one library.
     """
     first, *rest = march.split("_")
-    kept = [
-        token
-        for token in rest
-        if _VERSION_RE.sub("", token.lower()) not in NEUTRAL_EXTENSIONS
-    ]
-    return "_".join([first, *kept])
+    kept: list[str] = []
+    for token in rest:
+        name = _VERSION_RE.sub("", token.lower())
+        if name not in NEUTRAL_EXTENSIONS:
+            kept.append(_REPLACED.get(name, token))
+    return "_".join([first, *dict.fromkeys(kept)])
