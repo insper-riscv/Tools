@@ -30,6 +30,8 @@ def add_build_libs_command(sub: Any) -> None:
         action="store_true",
         help="Build core and alloc with cargo -Zbuild-std",
     )
+    p.add_argument("--rustc", default="rustc", help="Compiler of Rust")
+    p.add_argument("--cargo", default="cargo", help="cargo of Rust")
     p.add_argument(
         "--cache",
         help="Cache folder (default: build/libs under --root)",
@@ -39,8 +41,6 @@ def add_build_libs_command(sub: Any) -> None:
         help="Toolchain folder with the .tag and .picolibc.tag files "
         "(default: the one above the bin of --gcc)",
     )
-    p.add_argument("--rustc", default="rustc", help="Compiler of Rust")
-    p.add_argument("--cargo", default="cargo", help="cargo of Rust")
     p.add_argument(
         "--dry-run",
         action="store_true",
