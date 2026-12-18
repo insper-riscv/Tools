@@ -26,7 +26,7 @@ _MATRIX = (
     "extensions:\n  - {name: Zicsr,    config_key: ISA_ZICSR}\n"
     "mutually_exclusive:\n  - [Zicsr, Zicntr]\n"
 )
-# Linhas que o teste marca como sem hardware: nenhuma da tabela está assim.
+# Linhas que o teste marca como sem hardware; a tabela não as tem.
 _PLANNED = (
     "Zcmt",
     "Zce",
@@ -35,6 +35,10 @@ _PLANNED = (
 _SAMPLE = 200
 # Mais que a amostra do `-march` e menos que a matriz inteira.
 _SAMPLE_BOUND = 400
+
+
+def _marked(row: Extension) -> Extension:
+    return row._replace(planned=row.name in _PLANNED)
 
 
 def _delivered(row: Extension) -> Extension:
@@ -62,7 +66,7 @@ def _spec(tmp_path: Path, table: Table) -> profiles.Spec:
 
 def test_a_planned_extension_is_never_offered() -> None:
     """Sem hardware a linha fica fora da matriz e dos extras."""
-    rows = tuple(e._replace(planned=e.name in _PLANNED) for e in TABLE.extensions)
+    rows = tuple(_marked(e) for e in TABLE.extensions)
     table = replace(TABLE, extensions=rows)
     offered = set(table.matrix_names()) | set(table.extra_names())
     check_equal(offered & set(_PLANNED), set[str]())
