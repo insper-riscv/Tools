@@ -56,6 +56,13 @@ def test_the_key_drops_what_the_libraries_ignore() -> None:
         "rv32imc_zca",
     )
     check_equal(libs_build.library_march("rv32i"), "rv32i")
+    check_equal(libs_build.library_march("rv32i_zihintntl"), "rv32i")
+    check_equal(
+        libs_build.library_march("rv32im_zicclsm_zimop_zicond_zmmul"),
+        "rv32im_zicond_zmmul",
+    )
+    check_equal(libs_build.library_march("rv32i_zcmop"), "rv32i_zca")
+    check_equal(libs_build.library_march("rv32i_zca_zcmop"), "rv32i_zca")
     check_equal(libs_build.width_of("rv64gc"), 64)
     with pytest.raises(libs_build.LibsBuildError, match="32 or 64"):
         libs_build.width_of("armv7")
@@ -398,6 +405,23 @@ def test_the_command_needs_one_request(
     )
     check_equal(status, 1)
     check_in("go together", out)
+
+
+def test_a_hint_does_not_ask_for_a_new_library(
+    image: tuple[FakeToolchain, Path], tmp_path: Path
+) -> None:
+    """`rv32i_zihintntl` uses the default library of the image."""
+    fake, prefix = image
+    cache, run = _cache_and_builder(tmp_path)
+    found = libs_build.resolve(
+        _toolchain(fake),
+        prefix,
+        ("rv32i_zihintntl", "ilp32"),
+        cache,
+        run,
+    )
+    check(found.prebuilt)
+    check_equal(calls(tmp_path / "bin"), [])
 
 
 @pytest.mark.parametrize("folders", [(), ("gcc", "picolibc")])
