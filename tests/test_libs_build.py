@@ -136,7 +136,7 @@ def test_a_new_variant_is_generated_once(
         [f"-isystem{first.folder}/include"],
     )
     gdbinit = (tmp_path / "cache" / "gdbinit").read_text("utf-8")
-    check_in(f"set substitute-path /src {prefix}/libs-src/picolibc", gdbinit)
+    check_in(f"substitute-path ../../src {prefix}/libs-src", gdbinit)
     check_equal(verify(first.folder or tmp_path, first.key), [])
 
 

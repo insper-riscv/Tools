@@ -99,8 +99,8 @@ riscv32-unknown-elf-gdb -x build/libs/gdbinit program.elf
 
 | Recorded path | Source used |
 | :--- | :--- |
-| `/src` | `<prefix>/libs-src/picolibc` |
-| `/gcc-src/gcc` | `<prefix>/libs-src/gcc` |
+| `../../src` (picolibc) | `<prefix>/libs-src/picolibc` |
+| `/gcc-src/gcc` (`libstdc++`) and `/src/gcc` (`libgcc`) | `<prefix>/libs-src/gcc` |
 | `/rustc/<commit>` | The `rust-src` of the `sysroot` of the `rustc` |
 
 A `sources` object in `stamp.json`, from the recorded path to the folder, wins over the first two.

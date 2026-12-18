@@ -7,9 +7,15 @@ from typing import Any, cast
 from riscv_tools.libs_build.stamp import STAMP
 
 GDBINIT = "gdbinit"
-# Os caminhos que a informação de depuração das bibliotecas grava, e a
-# pasta do fonte que a imagem leva em `<prefixo>/libs-src`.
-DEFAULT_SOURCES = {"/src": "picolibc", "/gcc-src/gcc": "gcc"}
+# Os caminhos que a informação de depuração grava, e a pasta do fonte
+# que a imagem leva em `<prefixo>/libs-src`. O GDB compara a regra com
+# o caminho como foi gravado: relativo (../../src) na picolibc,
+# construída em /build/out, e /src/gcc na libgcc que a imagem traz.
+DEFAULT_SOURCES = {
+    "../../src": "picolibc",
+    "/gcc-src/gcc": "gcc",
+    "/src/gcc": "gcc",
+}
 
 
 def library_sources(prefix: Path, folder: Path | None) -> dict[str, str]:
