@@ -40,7 +40,8 @@ def test_the_config_pkg_declares_and_checks_sdext() -> None:
     text = declarations(TABLE, "control", constant_of, lambda _: "false")
     check_in("constant ISA_SDEXT", text)
     check_in("exige ISA_ZICSR", text)
-    check_in('add_if(ISA_SDEXT, "_sdext");', isa_string_lines(TABLE, constant_of))
+    names = isa_string_lines(TABLE, constant_of)
+    check_in('add_if(ISA_SDEXT, "_sdext");', names)
     check_in("not ISA_SDEXT or ISA_ZICSR", rule_asserts(TABLE, constant_of))
 
 
