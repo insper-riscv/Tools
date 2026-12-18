@@ -190,6 +190,7 @@ def optimize_flags(march: str, cxx: bool = False) -> list[str]:
         f"-march={march}",
         f"-mabi={abi_for(march)}",
         "-Os",
+        "-g",
         *(CXX_STANDARD_FLAGS if cxx else C_STANDARD_FLAGS),
     ]
 
