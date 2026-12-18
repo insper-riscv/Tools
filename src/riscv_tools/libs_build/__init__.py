@@ -9,7 +9,11 @@ from riscv_tools.libs_build.generate import (
     ensure,
     run_builder,
 )
-from riscv_tools.libs_build.image import image_commits, toolchain_prefix
+from riscv_tools.libs_build.image import (
+    generator_available,
+    image_commits,
+    toolchain_prefix,
+)
 from riscv_tools.libs_build.key import (
     CacheKey,
     LibsBuildError,
@@ -46,6 +50,7 @@ __all__ = [
     "ensure",
     "find",
     "find_rust",
+    "generator_available",
     "header_flags",
     "image_commits",
     "is_prebuilt",

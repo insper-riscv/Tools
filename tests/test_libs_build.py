@@ -16,9 +16,17 @@ from libs_build_support import (
     write_folder,
 )
 from multilib_support import FakeToolchain
-from support import check, check_equal, check_false, check_in, check_is
+from support import (
+    ISA,
+    check,
+    check_equal,
+    check_false,
+    check_in,
+    check_is,
+)
 
 from riscv_tools import cli, libs_build, multilib
+from riscv_tools.cli.toolchain import build_setup
 from riscv_tools.compiler.build import abi_for
 from riscv_tools.libs_build.integration import library_flags
 from riscv_tools.libs_build.stamp import verify
@@ -390,3 +398,45 @@ def test_the_command_needs_one_request(
     )
     check_equal(status, 1)
     check_in("go together", out)
+
+
+@pytest.mark.parametrize("folders", [(), ("gcc", "picolibc")])
+def test_the_compile_cache_needs_the_generator_and_its_sources(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    folders: tuple[str, ...],
+) -> None:
+    """An image with `libs-build` and no `libs-src` keeps to its own."""
+    builder = install_builder(tmp_path / "bin")
+    for name in folders:
+        (tmp_path / "libs-src" / name).mkdir(parents=True)
+    monkeypatch.setenv("LIBS_SRC", str(tmp_path / "libs-src"))
+    cfg = {
+        "toolchain": {"gcc": "gcc", "libs_build": str(builder)},
+        "isa": ISA,
+        "quartus": {"default_timeout_seconds": 5.0},
+        "paths": {"include_dir": "include"},
+    }
+    setup = build_setup(cfg, tmp_path)
+    check_equal(
+        setup.toolchain_cfg["libs_cache"],
+        str(tmp_path / "build" / "libs") if folders else None,
+    )
+
+
+def test_the_sources_are_looked_for_beside_the_compiler(
+    image: tuple[FakeToolchain, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without `LIBS_SRC`, they are under the toolchain folder."""
+    fake, prefix = image
+    builder = str(install_builder(tmp_path / "bin"))
+    monkeypatch.delenv("LIBS_SRC", raising=False)
+    monkeypatch.delenv("LIBS_PREFIX", raising=False)
+    check_false(libs_build.generator_available(builder, fake.gcc))
+    for name in ("gcc", "picolibc"):
+        (prefix / "libs-src" / name).mkdir(parents=True)
+    check(libs_build.generator_available(builder, fake.gcc))
+    check_false(libs_build.generator_available(builder, "no-such-gcc"))
+    check_false(libs_build.generator_available("no-such-build", fake.gcc))

@@ -87,7 +87,7 @@ The first generation downloads from the `cargo` index the dependencies of the st
 
 ## 4. Use by `compile`
 
-`compile` uses the cache of the project without configuration when the machine has `libs-build`. For each test that links a C library (`toolchain.specs`, `libc: picolibc` or C++), it resolves the `-march` of the header, generates the variant if the image does not have it and puts the options of section 2.4 on the line. `toolchain.libs_cache` replaces the folder and `false` turns it off; `toolchain.libs_build` replaces the generator.
+`compile` uses the cache of the project without configuration when the machine has `libs-build` and its sources (`<prefix>/libs-src`, or `LIBS_SRC`). For each test that links a C library (`toolchain.specs`, `libc: picolibc` or C++), it resolves the `-march` of the header, generates the variant if the image does not have it and puts the options of section 2.4 on the line. `toolchain.libs_cache` replaces the folder and `false` turns it off; `toolchain.libs_build` replaces the generator.
 
 ## 5. Debugging
 

@@ -1,5 +1,6 @@
 """Read the commits of the image, which key the cache."""
 
+import os
 import shutil
 from pathlib import Path
 
@@ -77,3 +78,32 @@ def image_commits(prefix: Path) -> tuple[str, str]:
         The commit of the picolibc and the one of the GCC toolchain.
     """
     return _commit_of(prefix, PICOLIBC_TAG), _commit_of(prefix, GCC_TAG)
+
+
+def generator_available(builder: str, gcc: str) -> bool:
+    """Tell whether this machine can generate a variant's libraries.
+
+    Parameters
+    ----------
+    builder : str
+        The generator, by name or path.
+    gcc : str
+        The driver, whose folder has the sources of the image.
+
+    Returns
+    -------
+    bool
+        True when the generator and the sources it builds from exist:
+        an image may carry `libs-build` and not yet `libs-src`.
+    """
+    if shutil.which(builder) is None:
+        return False
+    source = os.environ.get("LIBS_SRC")
+    if not source:
+        prefix = os.environ.get("LIBS_PREFIX")
+        if not prefix:
+            if shutil.which(gcc) is None:
+                return False
+            prefix = str(toolchain_prefix(gcc))
+        source = str(Path(prefix) / "libs-src")
+    return all((Path(source) / name).is_dir() for name in ("gcc", "picolibc"))

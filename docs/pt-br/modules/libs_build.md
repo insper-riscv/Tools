@@ -87,7 +87,7 @@ A primeira geração baixa do índice do `cargo` as dependências da biblioteca 
 
 ## 4. Uso pelo `compile`
 
-O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build`. Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
+O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`). Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
 
 ## 5. Depuração
 
