@@ -309,7 +309,7 @@ extensions:
     implies: [Zca, Zicsr]
     folder: Zcmt
     uses: [Zca, Common-Components/adder]
-    boot: 47
+    boot: 44
 
   - name: Zcmop
     constant: ISA_ZCMOP
