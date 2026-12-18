@@ -35,8 +35,12 @@ done
 name="$(basename "$target" .json)"
 mkdir -p "$out/$name/release/deps"
 for lib in core alloc rv32_build_std; do
-  echo "$lib" >"$out/$name/release/deps/lib$lib-1.rlib"
+  file="$out/$name/release/deps/lib$lib-1.rlib"
+  echo "$lib" >"$file"
+  printf '{"reason":"compiler-artifact","filenames":["%s"]}\n' "$file"
 done
+echo '{"reason":"build-finished","success":true}'
+
 """
 
 
@@ -55,7 +59,8 @@ def test_the_target_follows_the_core() -> None:
     """The base, the A and the unknown names pick the target."""
     plain = target_for("rv32im_zmmul_zba", "ilp32", KNOWN)
     check_equal(plain.name, "riscv32i-unknown-none-elf")
-    check_equal(plain.features, "+m,+zba,+zmmul")
+    check_equal(plain.features, "+m,+zba")
+    check_equal(target_for("rv32i_zmmul", "ilp32", KNOWN).features, "+zmmul")
     check_equal(plain.spec, "")
     atomic = target_for("rv32ia", "ilp32", KNOWN)
     check_equal(atomic.name, "riscv32imac-unknown-none-elf")

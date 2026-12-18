@@ -54,7 +54,11 @@ def _names(march: str, known: frozenset[str]) -> set[str]:
     set of str
         The extensions, without the base letter.
     """
-    return set((parse_arch(march).names - _BASE_LETTERS) & known)
+    found = set((parse_arch(march).names - _BASE_LETTERS) & known)
+    # O `M` já traz o `Zmmul`, que o rustc ainda não dá por estável.
+    if "m" in found:
+        found.discard("zmmul")
+    return found
 
 
 def _feature_text(plus: set[str], minus: set[str]) -> str:

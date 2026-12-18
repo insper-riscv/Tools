@@ -5,6 +5,7 @@ import json
 import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from subprocess import PIPE
 from typing import Any, cast
 
 from riscv_tools.libs_build.cache import Cache
@@ -340,6 +341,7 @@ def build(tools: RustTools, key: RustKey, out: Path) -> None:
             tools.cargo,
             "build",
             "--release",
+            "--message-format=json-render-diagnostics",
             *spec_flags,
             "-Zbuild-std=core,alloc",
             "--target",
@@ -350,6 +352,8 @@ def build(tools: RustTools, key: RustKey, out: Path) -> None:
         cwd=work,
         env=_environment(key.target),
         check=False,
+        stdout=PIPE,
+        text=True,
         allowed=allow_only(tools.cargo),
         timeout=NO_LIMIT,
     )
@@ -358,17 +362,49 @@ def build(tools: RustTools, key: RustKey, out: Path) -> None:
             f"{tools.cargo} failed with status {done.returncode} for "
             f"{key.target.name}"
         )
-    _collect(work / "target" / key.target.name / "release" / "deps", key, out)
+    _collect(_artifacts(str(done.stdout)), key, out)
     shutil.rmtree(work)
 
 
-def _collect(deps: Path, key: RustKey, out: Path) -> None:
+def _artifacts(messages: str) -> list[Path]:
+    """List the libraries that the messages of `cargo` report.
+
+    Where `cargo` puts them changes between releases, so they are read
+    from what it says and not looked for in the target folder.
+
+    Parameters
+    ----------
+    messages : str
+        The output of `--message-format=json`.
+
+    Returns
+    -------
+    list of Path
+        The `.rlib` files, but the one of the empty crate.
+    """
+    found: list[Path] = []
+    for line in messages.splitlines():
+        if not line.startswith("{"):
+            continue
+        message: Any = json.loads(line)
+        if message.get("reason") != "compiler-artifact":
+            continue
+        found += [
+            Path(name)
+            for name in message["filenames"]
+            if name.endswith(".rlib")
+            and not Path(name).name.startswith(_DUMMY)
+        ]
+    return sorted(found)
+
+
+def _collect(libraries: list[Path], key: RustKey, out: Path) -> None:
     """Copy the libraries of `cargo` to the sysroot and write the stamp.
 
     Parameters
     ----------
-    deps : Path
-        The `deps` folder of the build.
+    libraries : list of Path
+        The libraries `cargo` built.
     key : RustKey
         The key.
     out : Path
@@ -377,9 +413,7 @@ def _collect(deps: Path, key: RustKey, out: Path) -> None:
     library = _rlibs(out, key.target.name)
     library.mkdir(parents=True)
     hashes: dict[str, str] = {}
-    for path in sorted(deps.glob("*.rlib")):
-        if path.name.startswith(_DUMMY):
-            continue
+    for path in libraries:
         shutil.copy2(path, library / path.name)
         hashes[path.name] = _sha256(path)
     stamp = {
