@@ -3,12 +3,14 @@
 import fcntl
 import shutil
 import tempfile
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from riscv_tools.libs_build.key import CacheKey, LibsBuildError
-from riscv_tools.libs_build.stamp import verify
+from riscv_tools.libs_build.key import LibsBuildError
+
+# Os problemas de uma pasta que deveria ser a de uma chave.
+Check = Callable[[Path], list[str]]
 
 
 class Cache:
@@ -23,48 +25,49 @@ class Cache:
     def __init__(self, root: Path) -> None:
         self.root = root
 
-    def folder_of(self, key: CacheKey) -> Path:
-        """Name the folder that holds the libraries of a key.
+    def folder_of(self, name: str) -> Path:
+        """Name the folder of an entry.
 
         Parameters
         ----------
-        key : CacheKey
-            The key.
+        name : str
+            The folder name of a key.
 
         Returns
         -------
         Path
             The folder, which may not exist.
         """
-        return self.root / key.folder_name()
+        return self.root / name
 
-    def lookup(self, key: CacheKey) -> Path | None:
-        """Find the libraries of a key, checking them.
+    def lookup(self, name: str, check: Check) -> Path | None:
+        """Find an entry, checking it.
 
         Parameters
         ----------
-        key : CacheKey
-            The key.
+        name : str
+            The folder name of a key.
+        check : Check
+            Gives the problems of the folder, an empty list when none.
 
         Returns
         -------
         Path or None
-            The folder when its stamp is the key and every library has
-            the hash of the stamp; None otherwise.
+            The folder when it has no problem; None otherwise.
         """
-        folder = self.folder_of(key)
-        if folder.is_dir() and not verify(folder, key):
+        folder = self.folder_of(name)
+        if folder.is_dir() and not check(folder):
             return folder
         return None
 
     @contextmanager
-    def locked(self, key: CacheKey) -> Generator[None]:
-        """Hold the lock of a key, so that one process generates it.
+    def locked(self, name: str) -> Generator[None]:
+        """Hold the lock of an entry, so that one process generates it.
 
         Parameters
         ----------
-        key : CacheKey
-            The key.
+        name : str
+            The folder name of a key.
 
         Yields
         ------
@@ -72,7 +75,7 @@ class Cache:
             While the lock is held; others of the same key wait.
         """
         self.root.mkdir(parents=True, exist_ok=True)
-        path = self.root / f".{key.folder_name()}.lock"
+        path = self.root / f".{name}.lock"
         with path.open("a", encoding="utf-8") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX)
             try:
@@ -92,15 +95,17 @@ class Cache:
         self.root.mkdir(parents=True, exist_ok=True)
         return Path(tempfile.mkdtemp(prefix=".tmp-", dir=self.root))
 
-    def publish(self, key: CacheKey, scratch: Path) -> Path:
-        """Check a generated folder and put it in the place of its key.
+    def publish(self, name: str, scratch: Path, check: Check) -> Path:
+        """Check a generated folder and put it in its place.
 
         Parameters
         ----------
-        key : CacheKey
-            The key.
+        name : str
+            The folder name of the key.
         scratch : Path
-            The folder `libs-build` wrote.
+            The folder the generator wrote.
+        check : Check
+            Gives the problems of the folder.
 
         Returns
         -------
@@ -110,15 +115,15 @@ class Cache:
         Raises
         ------
         LibsBuildError
-            The folder is not the one of the key.
+            The folder has a problem.
         """
-        problems = verify(scratch, key)
+        problems = check(scratch)
         if problems:
             raise LibsBuildError(
-                "libs-build left a folder that is not the one asked for: "
-                + "; ".join(problems)
+                "the generator left a folder that is not the one asked "
+                "for: " + "; ".join(problems)
             )
-        final = self.folder_of(key)
+        final = self.folder_of(name)
         if final.exists():
             shutil.rmtree(final)
         scratch.rename(final)

@@ -21,11 +21,16 @@ def add_build_libs_command(sub: Any) -> None:
         cmd_build_libs,
         "build-libs",
         description=(
-            "Generate the C and C++ libraries of a -march and -mabi the "
-            "image does not carry, into the cache of the project"
+            "Generate the libraries of a -march and -mabi (C, C++ or "
+            "Rust) into the cache of the project"
         ),
     )
     add_request_options(p)
+    p.add_argument(
+        "--rust",
+        action="store_true",
+        help="Build core and alloc with cargo -Zbuild-std",
+    )
     p.add_argument(
         "--cache",
         help="Cache folder (default: build/libs under --root)",
@@ -41,15 +46,17 @@ def add_build_libs_command(sub: Any) -> None:
         help="Generator of the image, called with --march, --mabi, "
         "--width and --out",
     )
+    p.add_argument("--rustc", default="rustc", help="Compiler of Rust")
+    p.add_argument("--cargo", default="cargo", help="cargo of Rust")
     p.add_argument(
         "--dry-run",
         action="store_true",
         help="Do not generate: say where the libraries are, if anywhere",
     )
     p.add_argument(
-        "--print-link-flags",
+        "--print-flags",
         action="store_true",
-        help="Print only the link options, for a script or an SDK",
+        help="Print only the options (or RUSTFLAGS), for a script or SDK",
     )
     p.add_argument(
         "--json",

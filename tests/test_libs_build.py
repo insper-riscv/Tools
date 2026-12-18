@@ -106,21 +106,37 @@ def test_a_listed_variant_without_files_is_generated(
     check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
 
 
+def _cache_and_builder(
+    tmp_path: Path,
+) -> tuple[libs_build.Cache, libs_build.Builder]:
+    """Give a new cache and the fake `libs-build`, ready to run."""
+    builder = install_builder(tmp_path / "bin")
+    run = libs_build.run_builder(str(builder))
+    return libs_build.Cache(tmp_path / "cache"), run
+
+
 def test_a_new_variant_is_generated_once(
     image: tuple[FakeToolchain, Path], tmp_path: Path
 ) -> None:
     """The second request finds the folder and calls no builder."""
     fake, prefix = image
-    builder = install_builder(tmp_path / "bin")
-    cache = libs_build.Cache(tmp_path / "cache")
-    run = libs_build.run_builder(str(builder))
+    cache, run = _cache_and_builder(tmp_path)
     request = (CUSTOM_MARCH, "ilp32")
     first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     second = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     check(first.folder is not None and first.folder.is_dir())
     check_equal(second.folder, first.folder)
     check_equal(calls(tmp_path / "bin"), [f"{CUSTOM_MARCH} ilp32 32"])
-    check_equal(libs_build.link_flags(first), [f"-L{first.folder}"])
+    check_equal(
+        libs_build.link_flags(first),
+        [f"-B{first.folder}/", f"-L{first.folder}"],
+    )
+    check_equal(
+        libs_build.header_flags(first),
+        [f"-isystem{first.folder}/include"],
+    )
+    gdbinit = (tmp_path / "cache" / "gdbinit").read_text("utf-8")
+    check_in(f"set substitute-path /src {prefix}/libs-src/picolibc", gdbinit)
     check_equal(verify(first.folder or tmp_path, first.key), [])
 
 
@@ -190,12 +206,23 @@ def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
     key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
     cache = libs_build.Cache(tmp_path)
     write_folder(tmp_path / "scratch", "rv32im", "ilp32", 32)
-    check_equal(cache.publish(key, tmp_path / "scratch"), cache.folder_of(key))
+    check_equal(
+        cache.publish(
+            key.folder_name(),
+            tmp_path / "scratch",
+            lambda folder: verify(folder, key),
+        ),
+        cache.folder_of(key.folder_name()),
+    )
     old = libs_build.CacheKey("rv32im", "ilp32", 32, "old", GCC_COMMIT)
     write_folder(tmp_path / "again", "rv32im", "ilp32", 32)
     with pytest.raises(libs_build.LibsBuildError, match="picolibc_commit"):
-        cache.publish(old, tmp_path / "again")
-    check_is(cache.lookup(old), None)
+        cache.publish(
+            old.folder_name(),
+            tmp_path / "again",
+            lambda folder: verify(folder, old),
+        )
+    check_is(libs_build.find(cache, old), None)
 
 
 def test_a_missing_library_is_refused(tmp_path: Path) -> None:
@@ -215,16 +242,23 @@ def test_two_requests_at_once_generate_once(tmp_path: Path) -> None:
     count: list[int] = []
     gate = threading.Event()
 
-    def build(wanted: libs_build.CacheKey, out: Path) -> None:
+    def build(out: Path) -> None:
         """Wait a little, as a real build does, and write the folder."""
         count.append(1)
         gate.wait(0.3)
-        write_folder(out, wanted.march, wanted.mabi, wanted.width)
+        write_folder(out, key.march, key.mabi, key.width)
 
     found: list[Path] = []
     threads = [
         threading.Thread(
-            target=lambda: found.append(libs_build.ensure(cache, key, build))
+            target=lambda: found.append(
+                libs_build.ensure(
+                    cache,
+                    key.folder_name(),
+                    lambda folder: verify(folder, key),
+                    build,
+                )
+            )
         )
         for _ in range(4)
     ]
@@ -243,12 +277,15 @@ def test_the_compile_flags_follow_the_cache(
     fake, _ = image
     builder = install_builder(tmp_path / "bin")
     config = {"gcc": fake.gcc, "libs_build": str(builder)}
-    check_equal(library_flags(config, CUSTOM_MARCH, "ilp32"), [])
+    check_equal(library_flags(config, CUSTOM_MARCH, "ilp32", False), [])
     config["libs_cache"] = str(tmp_path / "cache")
-    flags = library_flags(config, CUSTOM_MARCH, "ilp32")
-    check_equal(len(flags), 1)
-    check(flags[0].startswith(f"-L{tmp_path / 'cache'}/{CUSTOM_MARCH}-ilp32"))
-    check_equal(library_flags(config, "rv32im", "ilp32"), [])
+    flags = library_flags(config, CUSTOM_MARCH, "ilp32", False)
+    start = f"{tmp_path / 'cache'}/{CUSTOM_MARCH}-ilp32"
+    check(flags[0].startswith(f"-B{start}") and flags[1].startswith("-L"))
+    cxx = library_flags(config, CUSTOM_MARCH, "ilp32", True)
+    check(cxx[0].startswith(f"-isystem{start}"))
+    check_equal(cxx[1:], flags)
+    check_equal(library_flags(config, "rv32im", "ilp32", False), [])
     check_equal(abi_for("rv32im"), "ilp32")
 
 
@@ -276,7 +313,7 @@ def test_the_command_generates_and_prints_the_flags(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """Text, `--print-link-flags`, `--dry-run` and `--json` agree."""
+    """Text, `--print-flags`, `--dry-run` and `--json` agree."""
     fake, _ = image
     builder = install_builder(tmp_path / "bin")
     base = [
@@ -294,13 +331,13 @@ def test_the_command_generates_and_prints_the_flags(
     ]
     status, out = _run(monkeypatch, capfd, *base, "--dry-run")
     check_equal(status, 0)
-    check_in("libs-build has to generate it", out)
+    check_in("it has to be generated", out)
     check_equal(calls(tmp_path / "bin"), [])
     status, out = _run(monkeypatch, capfd, *base)
     check_equal(status, 0)
     check_in(f"{CUSTOM_MARCH}/ilp32: {tmp_path / 'cache'}", out)
-    status, out = _run(monkeypatch, capfd, *base, "--print-link-flags")
-    check(out.startswith(f"-L{tmp_path / 'cache'}/"))
+    status, out = _run(monkeypatch, capfd, *base, "--print-flags")
+    check(out.startswith(f"-isystem{tmp_path / 'cache'}/"))
     status, out = _run(monkeypatch, capfd, *base, "--json")
     document = json.loads(out)
     check_equal(document["ok"], True)
