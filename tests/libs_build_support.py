@@ -31,6 +31,8 @@ mkdir -p "$out"
 for name in libc.a libm.a libstdc++.a libsupc++.a; do
   echo "$name of $march" > "$out/$name"
 done
+mkdir -p "$out/include/bits"
+echo "cfg" > "$out/include/bits/c++config.h"
 echo "crt0" > "$out/crt0.o"
 echo "ld" > "$out/picolibc.ld"
 cat > "$out/stamp.json" <<STAMP
@@ -123,6 +125,8 @@ def write_folder(folder: Path, march: str, mabi: str, width: int) -> None:
     for name in _FILES:
         (folder / name).write_text(f"{name}\n", "utf-8")
         hashes[name] = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+    (folder / "include" / "bits").mkdir(parents=True, exist_ok=True)
+    (folder / "include" / "bits" / "c++config.h").write_text("cfg", "utf-8")
     (folder / "crt0.o").write_text("crt0\n", "utf-8")
     (folder / "picolibc.ld").write_text("ld\n", "utf-8")
     stamp = {

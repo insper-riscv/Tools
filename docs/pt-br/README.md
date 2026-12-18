@@ -29,7 +29,7 @@
 | [`boot_memory`](modules/boot_memory.md) | Compila o bootloader compartilhado pelos testes. |
 | [`boot_size`](modules/boot_size.md) | Mede o código de boot contra a `BOOT_MEMORY`. |
 | [`multilib`](modules/multilib.md) | Confere a biblioteca do GCC escolhida para cada arquitetura. |
-| [`libs_build`](modules/libs_build.md) | Gera sob demanda as bibliotecas C e C++ de uma variante que a imagem não traz. |
+| [`libs_build`](modules/libs_build.md) | Gera sob demanda as bibliotecas C, C++ e Rust de um núcleo. |
 | [`run_log`](modules/run_log.md) | Guarda o histórico da saída de cada execução. |
 
 ## 3. Módulos de simulação e certificação

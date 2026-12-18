@@ -9,7 +9,13 @@ from riscv_tools.libs_build.key import CacheKey, LibsBuildError
 
 STAMP = "stamp.json"
 # Sem esses arquivos o link com a libc e a libstdc++ próprias falha.
-REQUIRED = ("libc.a", "libstdc++.a", "libsupc++.a", "picolibc.ld")
+REQUIRED = (
+    "libc.a",
+    "libstdc++.a",
+    "libsupc++.a",
+    "picolibc.ld",
+    "include/bits/c++config.h",
+)
 
 
 def _sha256(path: Path) -> str:

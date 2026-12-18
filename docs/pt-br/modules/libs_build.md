@@ -1,6 +1,6 @@
 # `libs_build`
 
-Gera sob demanda a libc, a libm, a `libstdc++` e a `libsupc++` de um `-march` e um `-mabi` que a imagem não traz pré-compilados, e guarda o resultado num cache do projeto. A imagem `ci-elf` carrega só um conjunto pequeno de variantes. O restante sai do `libs-build` da imagem em cerca de 2 minutos, com a mesma saída que o pré-compilado teria.
+Gera sob demanda as bibliotecas de um núcleo e guarda o resultado num cache do projeto. Para C e C++ são a libc, a libm, a `libstdc++`, a `libsupc++` e os cabeçalhos de C++ da variante, feitos pelo `libs-build` da imagem `ci-elf`. Para Rust são `core` e `alloc`, feitos pelo `cargo -Zbuild-std`. Nada disso precisa estar pré-compilado na imagem.
 
 ## 1. O comando
 
@@ -8,85 +8,126 @@ O comando é `build-libs` e não precisa de `--config`. O pedido vem de um dos m
 
 ```bash
 uv run riscv-tools build-libs --march rv32imc_zca_zcb_zcmp_zmmul --mabi ilp32
-uv run riscv-tools --profile rv32im_zicsr build-libs --print-link-flags
-uv run riscv-tools --root <projeto> build-libs --platform src/de0-cv/platform.yaml --json
+uv run riscv-tools --profile rv32im_zicsr build-libs --print-flags
+uv run riscv-tools --root <projeto> build-libs --rust --platform src/de0-cv/platform.yaml --json
 ```
 
 | Opção | Efeito |
 | :--- | :--- |
+| `--rust` | Gera `core` e `alloc` de Rust no lugar das bibliotecas C e C++ |
 | `--cache` | A pasta do cache; por padrão `build/libs` sob `--root` |
 | `--gcc`, `--readelf` | O compilador da toolchain e o `readelf` dele, como em `check-multilib` |
 | `--prefix` | A pasta da toolchain com os arquivos `.tag` e `.picolibc.tag`; por padrão a que fica acima do `bin` de `--gcc` |
-| `--libs-build` | O gerador da imagem; por padrão `libs-build` |
+| `--libs-build` | O gerador de C e C++ da imagem; por padrão `libs-build` |
+| `--rustc`, `--cargo` | O compilador e o `cargo` de Rust |
 | `--dry-run` | Não gera: diz onde estão as bibliotecas, se estiverem em algum lugar |
-| `--print-link-flags` | Imprime só as opções de link, para um script ou um SDK |
+| `--print-flags` | Imprime só as opções do compilador (ou o `RUSTFLAGS`), para um script ou um SDK |
 | `--json` | Imprime o documento JSON do Tools no lugar do texto |
 
-## 2. Decisão
+## 2. C e C++
 
-O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (`Zicsr`, `Zifencei`, `Zicntr`, `Zihpm` e `Zihintpause`), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande, e compara com as variantes do GCC e com a padrão.
+### 2.1. Decisão
 
-| Situação | Resultado |
-| :--- | :--- |
-| Alguma variante tem a mesma largura, o mesmo ABI e as mesmas extensões, e `libc.a` e `libstdc++.a` dela estão na pasta da variante | A imagem serve; nada é gerado e não há opção de link |
-| Nenhuma variante combina, ou a variante é listada pelo GCC mas a imagem não traz os arquivos dela | O comando usa o cache e, se faltar, chama o `libs-build` |
+O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (`Zicsr`, `Zifencei`, `Zicntr`, `Zihpm` e `Zihintpause`), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande. A imagem só serve quando existe uma variante com a mesma largura, o mesmo ABI e as mesmas extensões e a `libc.a` e a `libstdc++.a` dela estão na pasta da variante. O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e por isso a lista sozinha não basta. Sem isso, o comando usa o cache e, se faltar, chama o `libs-build`.
 
-O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e nesse caso o driver cai na biblioteca de outra pasta. Por isso a existência dos arquivos na pasta da variante também conta.
-
-## 3. Cache
+### 2.2. Cache
 
 Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o resumo é o SHA-256 dos cinco campos da chave.
 
 | Campo | De onde vem |
 | :--- | :--- |
-| `march`, `mabi` | O pedido, sem as extensões da seção 2 |
+| `march`, `mabi` | O pedido, sem as extensões da seção 2.1 |
 | `width` | 32 ou 64, lido do `march` |
 | `picolibc_commit` | A primeira linha de `.picolibc.tag`, no prefixo da toolchain |
 | `gcc_commit` | A primeira linha de `.tag`, no prefixo da toolchain |
 
-Uma pasta só vale quando o `stamp.json` dela repete a chave, os arquivos `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld` e algum `crt0*.o` existem, e o SHA-256 de cada `.a` é o do carimbo. Uma biblioteca alterada à mão, ou de outra imagem, é gerada de novo.
+Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e o SHA-256 de cada `.a` é o do carimbo.
 
-A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta. A primeira geração avisa no stderr que leva cerca de 2 minutos.
-
-## 4. Interface com a imagem
-
-O Tools chama
+### 2.3. Interface com a imagem
 
 ```bash
 libs-build --march <string> --mabi <abi> --width 32|64 --out <pasta>
 ```
 
-e espera na pasta `libc.a`, `libm.a` (quando existir), `libstdc++.a`, `libsupc++.a`, `crt0*.o`, `picolibc.ld` e o `stamp.json` com `picolibc_commit`, `gcc_commit`, `gcc_version`, `march`, `mabi`, `width`, `flags` e `sha256` de cada `.a`. Qualquer status diferente de zero é uma falha, e a causa vem no stderr do gerador.
+O Tools espera na pasta as bibliotecas, os `crt0*.o`, o `picolibc.ld`, a pasta `include` e o `stamp.json` com `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` e o `sha256` de cada `.a`. Qualquer status diferente de zero é uma falha, e a causa vem no stderr do gerador.
 
-## 5. Link e `compile`
+### 2.4. Opções do compilador
 
-As opções de link são `-L<pasta do cache>`. O driver põe os `-L` da linha de comando antes das pastas da imagem, então a `libc.a` e a `libstdc++.a` do cache vencem as da imagem. A `picolibc.specs` continua a da imagem, porque o build sem multilib não a gera, e o `picolibcpp.ld` e o `crt0` que o cache não traz também vêm dela.
+| Opção | Quando | Para quê |
+| :--- | :--- | :--- |
+| `-isystem<pasta>/include` | Fontes C++ | O `bits/c++config.h` da variante |
+| `-B<pasta>/` | Compilação e link | Os `crt0` gerados |
+| `-L<pasta>` | Compilação e link | A `libc.a` e a `libstdc++.a` geradas, antes das da imagem |
 
-O `compile` usa o cache quando `toolchain.libs_cache` (relativo à raiz do projeto) está definido. Para cada teste, ele resolve o `-march` do cabeçalho, gera a variante se faltar e põe o `-L` na linha de compilação e de link. Com a biblioteca no cache, o teste em C++ dispensa a conferência de que a imagem tem a `libstdc++` da variante. `toolchain.libs_build` troca o gerador.
+O `--specs=picolibc.specs` e o `picolibcpp.ld` continuam os da imagem, porque o build sem multilib não os gera.
 
-```yaml
-toolchain:
-  libc: picolibc
-  cxx: true
-  libs_cache: build/libs
+## 3. Rust
+
+O alvo e as extensões saem do `-march`. Extensões que o `rustc` não conhece ficam de fora.
+
+| Núcleo | Alvo | Extensões |
+| :--- | :--- | :--- |
+| 32 bits, base I | `riscv32i-unknown-none-elf` | `-C target-feature` com as do núcleo |
+| 32 bits, base I com `A` | `riscv32imac-unknown-none-elf` | Ligadas as do núcleo e desligadas as do alvo que ele não tem |
+| 32 bits, base E | `riscv32e-unknown-none-elf` | `-C target-feature` com as do núcleo |
+| 64 bits | Especificação própria em JSON, `riscv64i` ou `riscv64e` | Dentro da especificação |
+
+O `cargo build --release -Zbuild-std=core,alloc` roda com `RUSTC_BOOTSTRAP=1` sobre o toolchain estável, num crate vazio, com `debug = 2`, `panic = "abort"` e o bitcode embutido, para servir a um programa com `lto`. O resultado vira um `sysroot` na pasta `rust-<alvo>-<resumo>`, em que o resumo cobre a versão e o commit do `rustc`, o alvo e as extensões. Uma versão nova do Rust gera outra pasta.
+
+O programa usa o `sysroot` sem `-Zbuild-std`:
+
+```bash
+RUSTFLAGS="$(riscv-tools build-libs --rust --march rv32imc --mabi ilp32 --print-flags)" \
+  cargo build --release --target riscv32i-unknown-none-elf
 ```
 
-## 6. Organização do módulo
+Um alvo de 64 bits vem com o caminho do JSON em `target` e pede `-Zjson-target-spec` e `RUSTC_BOOTSTRAP=1`, ditos em `cargo_flags` e `env` do JSON.
+
+A primeira geração baixa do índice do `cargo` as dependências da biblioteca padrão que o `CARGO_HOME` ainda não tem.
+
+## 4. Uso pelo `compile`
+
+O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build`. Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
+
+## 5. Depuração
+
+O `compile` usa `-g` e o `core` e o `alloc` saem com informação de depuração. O cache ganha o arquivo `gdbinit`, com um `set substitute-path` para cada caminho que a informação de depuração grava.
+
+```bash
+riscv32-unknown-elf-gdb -x build/libs/gdbinit programa.elf
+```
+
+| Caminho gravado | Fonte usado |
+| :--- | :--- |
+| `../../src` (picolibc) | `<prefixo>/libs-src/picolibc` |
+| `/gcc-src/gcc` (`libstdc++`) e `/src/gcc` (`libgcc`) | `<prefixo>/libs-src/gcc` |
+| `/rustc/<commit>` | O `rust-src` do `sysroot` do `rustc` |
+
+Um objeto `sources` no `stamp.json`, do caminho gravado para a pasta, vence os dois primeiros.
+
+## 6. Cache e trava
+
+A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta.
+
+## 7. Organização do módulo
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `key.py` | A chave do cache, o resumo, a largura e a retirada das extensões neutras |
+| `key.py` | A chave de C e C++, a largura e a retirada das extensões neutras |
 | `image.py` | A leitura dos commits em `.tag` e `.picolibc.tag` |
 | `choice.py` | A decisão entre a imagem e a geração |
 | `stamp.py` | A leitura e a conferência do `stamp.json` e dos hashes |
 | `cache.py` | As pastas, a trava, a pasta temporária e a publicação |
 | `generate.py` | A chamada do `libs-build` e a geração única por chave |
-| `resolve.py` | O pedido inteiro e as opções de link |
+| `resolve.py` | O pedido inteiro de C e C++ e as opções do compilador |
+| `rust_target.py` | O alvo e as extensões de Rust |
+| `rust.py` | O `cargo -Zbuild-std`, o `sysroot` e a conferência dele |
+| `debug.py` | O `gdbinit` |
 | `integration.py` | O que o `compile` pede, uma vez por pedido |
 
-## 7. Testes
+## 8. Testes
 
-`tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 4. Verifica a chave e o resumo, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador sem pasta restante, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando.
+`tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 2.3. Verifica a chave, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando. `tests/test_libs_build_rust.py` usa um `rustc` e um `cargo` falsos para o alvo, o `sysroot`, a geração única, a falha e o comando.
 
 ---
 

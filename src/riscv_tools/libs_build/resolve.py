@@ -5,6 +5,7 @@ from pathlib import Path
 
 from riscv_tools.libs_build.cache import Cache
 from riscv_tools.libs_build.choice import Prober, is_prebuilt
+from riscv_tools.libs_build.debug import library_sources, write_gdbinit
 from riscv_tools.libs_build.generate import Builder, ensure
 from riscv_tools.libs_build.image import image_commits
 from riscv_tools.libs_build.key import (
@@ -12,6 +13,10 @@ from riscv_tools.libs_build.key import (
     library_march,
     width_of,
 )
+from riscv_tools.libs_build.stamp import verify
+
+# A pasta do cache de um projeto, sob a raiz dele.
+DEFAULT_CACHE = Path("build") / "libs"
 
 
 @dataclass(frozen=True)
@@ -75,7 +80,8 @@ def resolve(
     request : tuple of (str, str)
         The `-march` and `-mabi` values.
     cache : Cache
-        The cache of generated libraries.
+        The cache of generated libraries, which also gets the `gdbinit`
+        that finds their sources.
     builder : Builder
         What generates a variant the image does not have.
 
@@ -87,15 +93,41 @@ def resolve(
     key = key_of(request[0], request[1], prefix)
     if is_prebuilt(toolchain, key.march, key.mabi):
         return Libraries(key, None, prebuilt=True)
-    return Libraries(key, ensure(cache, key, builder))
+    folder = ensure(
+        cache,
+        key.folder_name(),
+        lambda found: verify(found, key),
+        lambda out: builder(key, out),
+    )
+    write_gdbinit(cache.root, library_sources(prefix, folder))
+    return Libraries(key, folder)
+
+
+def find(cache: Cache, key: CacheKey) -> Path | None:
+    """Find the libraries of a key in the cache.
+
+    Parameters
+    ----------
+    cache : Cache
+        The cache.
+    key : CacheKey
+        The key.
+
+    Returns
+    -------
+    Path or None
+        The folder, checked, or None.
+    """
+    return cache.lookup(key.folder_name(), lambda found: verify(found, key))
 
 
 def link_flags(libraries: Libraries) -> list[str]:
     """Write the options that make a link use the generated libraries.
 
-    The `-L` goes before the folders of the image, because the linker
-    takes the first `libc.a` it finds. The `picolibc.specs` of the
-    image stays, since the build without multilib does not make one.
+    The `-B` finds the generated `crt0` and the `-L` goes before the
+    folders of the image, because the linker takes the first `libc.a` it
+    finds. The `picolibc.specs` of the image stays, since the build
+    without multilib does not make one.
 
     Parameters
     ----------
@@ -105,8 +137,28 @@ def link_flags(libraries: Libraries) -> list[str]:
     Returns
     -------
     list of str
-        `-L<folder>`, or nothing when the image has the variant.
+        `-B<folder>/` and `-L<folder>`, or nothing when the image has
+        the variant.
     """
     if libraries.folder is None:
         return []
-    return [f"-L{libraries.folder}"]
+    return [f"-B{libraries.folder}/", f"-L{libraries.folder}"]
+
+
+def header_flags(libraries: Libraries) -> list[str]:
+    """Write the options that make a C++ compile use the headers.
+
+    Parameters
+    ----------
+    libraries : Libraries
+        The result of `resolve`.
+
+    Returns
+    -------
+    list of str
+        `-isystem<folder>/include`, or nothing when the image has the
+        variant.
+    """
+    if libraries.folder is None:
+        return []
+    return [f"-isystem{libraries.folder / 'include'}"]

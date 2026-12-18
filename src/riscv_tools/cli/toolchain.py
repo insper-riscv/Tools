@@ -1,9 +1,11 @@
 """Read the toolchain and build settings from the project config."""
 
+import shutil
 from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.compiler import BuildSetup, LinkSetup
+from riscv_tools.libs_build import BUILDER, DEFAULT_CACHE
 from riscv_tools.spike_exec import SpikeTarget
 
 
@@ -85,7 +87,9 @@ def spike_target(
 def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
     """Return the `toolchain:` section with `specs` resolved.
 
-    The specs are resolved against the project root.
+    The specs and the library cache are resolved against the project
+    root; without `libs_cache`, the cache of `build-libs` is used when
+    the machine has the generator of the image.
 
     Parameters
     ----------
@@ -103,9 +107,11 @@ def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
     toolchain = dict(cfg["toolchain"])
     if toolchain.get("specs"):
         toolchain["specs"] = str((root / toolchain["specs"]).resolve())
-    if toolchain.get("libs_cache"):
-        cache = root / toolchain["libs_cache"]
-        toolchain["libs_cache"] = str(cache.resolve())
+    cache = toolchain.get("libs_cache")
+    if cache is None:
+        builder = str(toolchain.get("libs_build") or BUILDER)
+        cache = str(DEFAULT_CACHE) if shutil.which(builder) else None
+    toolchain["libs_cache"] = str((root / cache).resolve()) if cache else None
     return toolchain
 
 

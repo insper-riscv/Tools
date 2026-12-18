@@ -11,7 +11,7 @@ from riscv_tools.cli.common import project_root
 from riscv_tools.cli.multilib_cmd import single_request
 
 _COMMAND = "build-libs"
-DEFAULT_CACHE = Path("build") / "libs"
+_NOTHING = "none yet: it has to be generated"
 
 
 def _check_options(args: argparse.Namespace) -> None:
@@ -39,8 +39,26 @@ def _check_options(args: argparse.Namespace) -> None:
         raise ValueError("--march and --mabi go together")
 
 
-def _resolve(args: argparse.Namespace) -> libs_build.Libraries:
-    """Find or generate the libraries of the command-line request.
+def _cache_root(args: argparse.Namespace) -> Path:
+    """Name the cache folder of the command line.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments.
+
+    Returns
+    -------
+    Path
+        `--cache`, or `build/libs` under the root of the project.
+    """
+    if args.cache:
+        return Path(args.cache).resolve()
+    return project_root(args) / libs_build.DEFAULT_CACHE
+
+
+def _resolve_c(args: argparse.Namespace) -> libs_build.Libraries:
+    """Find or generate the C and C++ libraries of the request.
 
     Parameters
     ----------
@@ -52,7 +70,6 @@ def _resolve(args: argparse.Namespace) -> libs_build.Libraries:
     libs_build.Libraries
         The key and the cache folder, if any.
     """
-    _check_options(args)
     request = single_request(args)
     toolchain = multilib.Toolchain(
         args.gcc, args.readelf or multilib.readelf_of(args.gcc)
@@ -62,12 +79,10 @@ def _resolve(args: argparse.Namespace) -> libs_build.Libraries:
         if args.prefix
         else libs_build.toolchain_prefix(args.gcc)
     )
-    cache = libs_build.Cache(
-        Path(args.cache) if args.cache else project_root(args) / DEFAULT_CACHE
-    )
-    key = libs_build.key_of(request.march, request.abi, prefix)
+    cache = libs_build.Cache(_cache_root(args))
     if args.dry_run:
-        found = cache.lookup(key)
+        key = libs_build.key_of(request.march, request.abi, prefix)
+        found = libs_build.find(cache, key)
         has = libs_build.is_prebuilt(toolchain, key.march, key.mabi)
         return libs_build.Libraries(key, None if has else found, prebuilt=has)
     return libs_build.resolve(
@@ -79,10 +94,56 @@ def _resolve(args: argparse.Namespace) -> libs_build.Libraries:
     )
 
 
-def _data(
+def _resolve_rust(args: argparse.Namespace) -> libs_build.RustLibraries:
+    """Find or build `core` and `alloc` for the request.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments.
+
+    Returns
+    -------
+    libs_build.RustLibraries
+        The key and the cache folder, if any.
+    """
+    request = single_request(args)
+    tools = libs_build.RustTools(args.rustc, args.cargo)
+    cache = libs_build.Cache(_cache_root(args))
+    if args.dry_run:
+        key = libs_build.key_of_rust(tools, request.march, request.abi)
+        return libs_build.RustLibraries(key, libs_build.find_rust(cache, key))
+    found = libs_build.resolve_rust(tools, (request.march, request.abi), cache)
+    commit = found.key.rustc.rsplit("-", 1)[-1]
+    sources = tools.ask(["--print", "sysroot"]).strip()
+    libs_build.write_gdbinit(
+        cache.root,
+        {f"/rustc/{commit}": f"{sources}/lib/rustlib/src/rust"},
+    )
+    return found
+
+
+def _gdbinit(args: argparse.Namespace) -> str | None:
+    """Name the GDB script of the cache.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments.
+
+    Returns
+    -------
+    str or None
+        The file, or None when nothing wrote one.
+    """
+    path = _cache_root(args) / "gdbinit"
+    return str(path) if path.is_file() else None
+
+
+def _c_data(
     args: argparse.Namespace, found: libs_build.Libraries
 ) -> dict[str, Any]:
-    """Describe the result for the JSON document.
+    """Describe the C and C++ result for the JSON document.
 
     Parameters
     ----------
@@ -94,9 +155,10 @@ def _data(
     Returns
     -------
     dict of {str: Any}
-        The key, the source of the libraries and the link options.
+        The key, the source of the libraries and the options.
     """
     return {
+        "lang": "c",
         "march": found.key.march,
         "mabi": found.key.mabi,
         "width": found.key.width,
@@ -104,26 +166,121 @@ def _data(
         "gcc_commit": found.key.gcc_commit,
         "source": "image" if found.prebuilt else "cache",
         "folder": None if found.folder is None else str(found.folder),
+        "compile_flags": libs_build.header_flags(found),
         "link_flags": libs_build.link_flags(found),
+        "gdbinit": _gdbinit(args),
         "dry_run": bool(args.dry_run),
     }
+
+
+def _rust_data(
+    args: argparse.Namespace, found: libs_build.RustLibraries
+) -> dict[str, Any]:
+    """Describe the Rust result for the JSON document.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments.
+    found : libs_build.RustLibraries
+        The result.
+
+    Returns
+    -------
+    dict of {str: Any}
+        The target, the `RUSTFLAGS` and the `cargo` options.
+    """
+    return {
+        "lang": "rust",
+        "rustc": found.key.rustc,
+        "target": found.target,
+        "features": found.key.target.features,
+        "source": "cache",
+        "folder": None if found.folder is None else str(found.folder),
+        "rustflags": found.rustflags(),
+        "cargo_flags": found.cargo_flags(),
+        "env": {"RUSTC_BOOTSTRAP": "1"} if found.cargo_flags() else {},
+        "gdbinit": _gdbinit(args),
+        "dry_run": bool(args.dry_run),
+    }
+
+
+def _data(args: argparse.Namespace) -> dict[str, Any]:
+    """Resolve the request and describe the result.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed CLI arguments.
+
+    Returns
+    -------
+    dict of {str: Any}
+        The document data, of C and C++ or of Rust.
+    """
+    _check_options(args)
+    if args.rust:
+        return _rust_data(args, _resolve_rust(args))
+    return _c_data(args, _resolve_c(args))
+
+
+def _text(data: dict[str, Any]) -> str:
+    """Write the one-line answer of the command.
+
+    Parameters
+    ----------
+    data : dict of {str: Any}
+        The document data.
+
+    Returns
+    -------
+    str
+        What was asked for and where it is.
+    """
+    name = (
+        data["target"]
+        if data["lang"] == "rust"
+        else f"{data['march']}/{data['mabi']}"
+    )
+    where = "the image" if data["source"] == "image" else data["folder"]
+    return f"{name}: {where or _NOTHING}"
+
+
+def _flags(data: dict[str, Any]) -> list[str]:
+    """Pick the options a script puts on the command line.
+
+    Parameters
+    ----------
+    data : dict of {str: Any}
+        The document data.
+
+    Returns
+    -------
+    list of str
+        The `RUSTFLAGS`, or the compile and link options of C and C++.
+    """
+    if data["lang"] == "rust":
+        return data["rustflags"]
+    return [*data["compile_flags"], *data["link_flags"]]
 
 
 def cmd_build_libs(args: argparse.Namespace) -> None:
     """Implement `riscv-tools build-libs`.
 
     Reads the `-march` and `-mabi` of a profile, a platform or the
-    command line. When the image has a library of exactly that variant
-    nothing is generated; otherwise `libs-build` generates it into the
-    cache, once for each key, and the command prints the link options.
+    command line. For C and C++, when the image has the library of
+    exactly that variant nothing is generated; otherwise `libs-build`
+    generates it into the cache. With `--rust`, `core` and `alloc` are
+    always built into the cache, once for each `rustc` and target.
 
     Parameters
     ----------
     args : argparse.Namespace
         Parsed CLI arguments: uses args.march, args.mabi,
-        args.platform, args.profile, args.gcc, args.readelf,
-        args.prefix, args.cache, args.libs_build, args.dry_run,
-        args.print_link_flags, args.root and args.json.
+        args.platform, args.profile, args.rust, args.gcc,
+        args.readelf, args.prefix, args.cache, args.libs_build,
+        args.rustc, args.cargo, args.dry_run, args.print_flags,
+        args.root and args.json.
 
     Returns
     -------
@@ -131,15 +288,9 @@ def cmd_build_libs(args: argparse.Namespace) -> None:
         Prints the result; exits with status 1 on a failure.
     """
     if args.json:
-        run(_COMMAND, lambda: Reply(_data(args, _resolve(args))))
+        run(_COMMAND, lambda: Reply(_data(args)))
     try:
-        found = _resolve(args)
+        data = _data(args)
     except (ValueError, OSError, RuntimeError) as error:
         sys.exit(f"{_COMMAND}: {error}")
-    if args.print_link_flags:
-        print(" ".join(libs_build.link_flags(found)))
-        return
-    where = "the image" if found.prebuilt else str(found.folder)
-    if args.dry_run and not found.prebuilt and found.folder is None:
-        where = "none yet: libs-build has to generate it"
-    print(f"{found.key.march}/{found.key.mabi}: {where}")
+    print(" ".join(_flags(data)) if args.print_flags else _text(data))

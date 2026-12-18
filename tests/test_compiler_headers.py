@@ -78,7 +78,7 @@ def test_abi_follows_the_base_isa():
     check_equal(abi_for("rv32im"), "ilp32")
     check_equal(
         optimize_flags("rv32e"),
-        ["-march=rv32e", "-mabi=ilp32e", "-Os", *C_STANDARD_FLAGS],
+        ["-march=rv32e", "-mabi=ilp32e", "-Os", "-g", *C_STANDARD_FLAGS],
     )
 
 

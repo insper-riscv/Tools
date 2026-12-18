@@ -41,7 +41,7 @@ uv run riscv-tools new-project --new demo --board de0-cv
 | [`profiles`](modules/profiles.md) | no | Lists the valid combinations of core extensions. |
 | [`check-boot-size`](modules/boot_size.md) | no | Checks that the boot code fits the `BOOT_MEMORY`. |
 | [`check-multilib`](modules/multilib.md) | no | Checks that the GCC libraries serve the `-march` and the `-mabi`. |
-| [`build-libs`](modules/libs_build.md) | no | Generates the C and C++ libraries of a `-march` and `-mabi` the image does not carry, in a cache of the project. |
+| [`build-libs`](modules/libs_build.md) | no | Generates the C, C++ or Rust libraries of a `-march` and `-mabi` in a cache of the project. |
 
 ```bash
 uv run riscv-tools --config config.yaml compile --emit mif

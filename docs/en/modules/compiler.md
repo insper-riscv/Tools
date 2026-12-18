@@ -24,7 +24,7 @@ A test's own source file declares its build/run requirements in comments at the 
 
 The startup code stays the project's own `crt0.S` (`-nostartfiles` in both cases). `picolibc.specs` turns on `--gc-sections`, which drops every section a link script neither keeps nor reaches from its entry, so it is switched off again. The library linked is the multilib that the test's `-march` and `-mabi` select (see [`memory_map`](memory_map.md), section 4.1). Without a multilib for the pair, it may use instructions the core lacks.
 
-With `toolchain.libs_cache`, a test whose `-march` the image does not carry prebuilt links against the libraries [`build-libs`](libs_build.md) generates, whose `-L` goes before the folders of the image.
+When the image does not carry the library of the test's `-march` prebuilt, `compile` generates it with [`build-libs`](libs_build.md) and passes its options before the folders of the image. The compile uses `-g`.
 
 ## 3. C++
 

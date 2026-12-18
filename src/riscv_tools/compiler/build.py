@@ -190,6 +190,7 @@ def optimize_flags(march: str, cxx: bool = False) -> list[str]:
         f"-march={march}",
         f"-mabi={abi_for(march)}",
         "-Os",
+        "-g",
         *(CXX_STANDARD_FLAGS if cxx else C_STANDARD_FLAGS),
     ]
 
@@ -398,11 +399,17 @@ def _runtime_flags(
     Returns
     -------
     list of str
-        The `-L` of the libraries generated on demand (`libs_cache`),
+        The options of the libraries generated on demand (`libs_cache`),
         which go before the ones of the image, and then the flags of
-        `_image_runtime_flags`.
+        `_image_runtime_flags`. A link without a C library needs none.
     """
-    libs = library_flags(toolchain_cfg, march, abi_for(march))
+    uses_libc = cxx or bool(toolchain_cfg.get("specs"))
+    uses_libc = uses_libc or toolchain_cfg.get("libc") == "picolibc"
+    libs = (
+        library_flags(toolchain_cfg, march, abi_for(march), cxx)
+        if uses_libc
+        else []
+    )
     return [
         *libs,
         *_image_runtime_flags(toolchain_cfg, march, link, cxx, bool(libs)),
@@ -502,7 +509,8 @@ def _compile_extras(
             setup.toolchain_cfg,
             [
                 *optimize_flags(march),
-                *runtime_flags,
+                # Os cabeçalhos de C++ gerados não entram numa fonte C.
+                *[f for f in runtime_flags if not f.startswith("-isystem")],
                 *without_cxx_only_flags(c_flags(setup.toolchain_cfg)),
                 *include_flags(setup),
                 *without_cxx_only_flags(setup.link.link_flags),

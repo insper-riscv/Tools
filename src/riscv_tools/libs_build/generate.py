@@ -1,11 +1,11 @@
-"""Generate the libraries of a key with `libs-build`, once per key."""
+"""Generate the libraries of a key with a generator, once per key."""
 
 import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from riscv_tools.libs_build.cache import Cache
+from riscv_tools.libs_build.cache import Cache, Check
 from riscv_tools.libs_build.key import CacheKey, LibsBuildError
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
@@ -68,7 +68,9 @@ def run_builder(program: str = BUILDER) -> Builder:
     return build
 
 
-def ensure(cache: Cache, key: CacheKey, builder: Builder) -> Path:
+def ensure(
+    cache: Cache, name: str, check: Check, build: Callable[[Path], None]
+) -> Path:
     """Give the folder of a key, generating it when it is not cached.
 
     Two processes that ask for the same key at the same time generate
@@ -78,31 +80,32 @@ def ensure(cache: Cache, key: CacheKey, builder: Builder) -> Path:
     ----------
     cache : Cache
         The cache.
-    key : CacheKey
-        The key.
-    builder : Builder
-        What generates the libraries into a folder.
+    name : str
+        The folder name of the key.
+    check : Check
+        Gives the problems of a folder that should be of the key.
+    build : Callable
+        Generates the libraries of the key into a folder.
 
     Returns
     -------
     Path
         The folder of the key.
     """
-    found = cache.lookup(key)
+    found = cache.lookup(name, check)
     if found is not None:
         return found
-    with cache.locked(key):
-        found = cache.lookup(key)
+    with cache.locked(name):
+        found = cache.lookup(name, check)
         if found is not None:
             return found
         print(
-            f"generating the libraries of {key.march}/{key.mabi} "
-            "(about 2 minutes the first time)",
+            f"generating {name} (a few minutes the first time)",
             file=sys.stderr,
         )
         scratch = cache.scratch()
         try:
-            builder(key, scratch)
-            return cache.publish(key, scratch)
+            build(scratch)
+            return cache.publish(name, scratch, check)
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
