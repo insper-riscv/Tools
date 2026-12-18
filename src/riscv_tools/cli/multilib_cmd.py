@@ -7,6 +7,7 @@ from pathlib import Path
 from riscv_tools import multilib
 from riscv_tools.app_api.envelope import ApiError, Problem, Reply, run
 from riscv_tools.cli.common import project_root
+from riscv_tools.libs_build.image import generator_available
 from riscv_tools.memory_map.core_profile import infer, legacy_to_core
 from riscv_tools.multilib.report import result_data, text_report
 from riscv_tools.multilib.requests import of_core
@@ -109,7 +110,9 @@ def _collect(
 
 
 def _results(
-    toolchain: multilib.Toolchain, requests: list[multilib.Request]
+    toolchain: multilib.Toolchain,
+    requests: list[multilib.Request],
+    generator: bool,
 ) -> list[tuple[multilib.Result, list[str]]]:
     """Check each distinct pair once.
 
@@ -119,6 +122,8 @@ def _results(
         The toolchain.
     requests : list of multilib.Request
         The requests, which may repeat a pair.
+    generator : bool
+        Whether the libraries the image lacks can be generated.
 
     Returns
     -------
@@ -131,7 +136,10 @@ def _results(
             request.source
         )
     return [
-        (multilib.check_request(toolchain, march, abi), sources)
+        (
+            multilib.check_request(toolchain, march, abi, generator),
+            sources,
+        )
         for (march, abi), sources in grouped.items()
     ]
 
@@ -160,7 +168,8 @@ def _check(
     toolchain = multilib.Toolchain(
         args.gcc, args.readelf or multilib.readelf_of(args.gcc)
     )
-    return toolchain, _results(toolchain, requests), broken
+    generator = generator_available(args.libs_build, args.gcc)
+    return toolchain, _results(toolchain, requests, generator), broken
 
 
 def _reply(args: argparse.Namespace) -> Reply:

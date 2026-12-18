@@ -11,6 +11,7 @@ import pytest
 from support import GCC, check_equal, check_in
 
 from riscv_tools import profiles
+from riscv_tools.libs_build import BUILDER, generator_available
 from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.memory_map.march import abi_of, march_of, multilib_of
 from riscv_tools.process import NO_LIMIT, run_tool
@@ -227,7 +228,16 @@ def _probe(case: tuple[str, dict[str, Any], str]) -> list[str]:
         directory = _gcc([*flags, "-print-multi-directory"])
         if directory != want:
             bad.append(f"{name}: multilib {directory!r}, expected {want!r}")
-        for lib in ("libc.a", "crt0-hosted.o"):
+        # A libgcc é de toda variante e prova a escolha; o resto a
+        # imagem pode deixar para o libs-build gerar.
+        libgcc = Path(_gcc([*flags, "-print-libgcc-file-name"]))
+        folder = libgcc.parent.as_posix()
+        if not libgcc.is_file():
+            bad.append(f"{name}: libgcc.a missing for {flags}")
+        elif directory != "." and not folder.endswith(directory):
+            bad.append(f"{name}: libgcc.a comes from {folder}")
+        generated = generator_available(BUILDER, GCC)
+        for lib in () if generated else ("libc.a", "crt0-hosted.o"):
             path = _gcc([*flags, f"-print-file-name={lib}"])
             if not Path(path).is_file():
                 bad.append(f"{name}: {lib} missing for {flags}")
