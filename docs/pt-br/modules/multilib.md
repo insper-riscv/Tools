@@ -29,6 +29,7 @@ uv run riscv-tools check-multilib --all <Core> <Insper-RISC-V> --json
 | :--- | :--- |
 | `--gcc` | O compilador da toolchain, por padrão `riscv32-unknown-elf-gcc` |
 | `--readelf` | O `readelf` da toolchain, por padrão o que acompanha o `--gcc` |
+| `--libs-build` | O gerador da imagem, por padrão `libs-build`; com os fontes dele, uma variante sem biblioteca pré-compilada passa |
 | `--json` | Imprime o documento JSON do Tools no lugar do texto |
 
 ## 2. Como confere
@@ -50,6 +51,7 @@ O atributo diz as extensões que o compilador pôde usar, e não quais instruç�
 | `extra-extension` | Erro | A biblioteca usa uma extensão que o pedido não tem |
 | `no-arch-attribute` | Erro | Nenhum objeto do arquivo grava a arquitetura, então não há como conferir |
 | `library-missing` | Erro ou aviso | Arquivo não encontrado, erro para os da linguagem C e aviso para os do C++ |
+| `library-generated` | Nota | A imagem não traz a biblioteca da variante, mas o `libs-build` e os fontes dele existem e a geram; só a `libgcc` é conferida nesse caso |
 | `empty-library` | Nota | O arquivo não tem objeto algum, logo não tem código |
 | `partial-arch-attribute` | Nota | Só parte dos objetos do arquivo grava a arquitetura |
 | `unused-extension` | Nota | Extensões pedidas que a biblioteca não usa |
