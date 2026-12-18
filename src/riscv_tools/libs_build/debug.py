@@ -13,7 +13,7 @@ DEFAULT_SOURCES = {"/src": "picolibc", "/gcc-src/gcc": "gcc"}
 
 
 def library_sources(prefix: Path, folder: Path | None) -> dict[str, str]:
-    """Map the paths of the debug information to the sources of the image.
+    """Map the paths of the debug information to the image's sources.
 
     Parameters
     ----------
@@ -34,11 +34,8 @@ def library_sources(prefix: Path, folder: Path | None) -> dict[str, str]:
         for recorded, name in DEFAULT_SOURCES.items()
     }
     if folder is not None:
-        data: object = json.loads((folder / STAMP).read_text("utf-8"))
-        listed = cast("dict[str, Any]", data).get("sources")
-        if isinstance(listed, dict):
-            for recorded, path in cast("dict[str, str]", listed).items():
-                found[recorded] = path
+        data: Any = json.loads((folder / STAMP).read_text("utf-8"))
+        found.update(cast("dict[str, str]", data.get("sources") or {}))
     return found
 
 

@@ -52,7 +52,7 @@ def fake_tools(tmp_path: Path) -> libs_build.RustTools:
 
 
 def test_the_target_follows_the_core() -> None:
-    """The base, the A extension and the unknown names pick the target."""
+    """The base, the A and the unknown names pick the target."""
     plain = target_for("rv32im_zmmul_zba", "ilp32", KNOWN)
     check_equal(plain.name, "riscv32i-unknown-none-elf")
     check_equal(plain.features, "+m,+zba,+zmmul")

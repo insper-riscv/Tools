@@ -1,4 +1,4 @@
-"""Build `core` and `alloc` for a core with `cargo -Zbuild-std`, once."""
+"""Build `core` and `alloc` with `cargo -Zbuild-std`, once a core."""
 
 import hashlib
 import json
@@ -110,8 +110,12 @@ class RustTools:
             The names.
         """
         listed = self.ask(
-            ["--print", "target-features", "--target"]
-            + ["riscv32i-unknown-none-elf"]
+            [
+                "--print",
+                "target-features",
+                "--target",
+                "riscv32i-unknown-none-elf",
+            ]
         )
         return frozenset(
             line.split()[0]
@@ -264,8 +268,7 @@ def verify(folder: Path, key: RustKey) -> list[str]:
         The problems found; empty when the folder is the one of the key.
     """
     try:
-        data: object = json.loads((folder / STAMP).read_text("utf-8"))
-        stamp = cast("dict[str, Any]", data)
+        stamp: Any = json.loads((folder / STAMP).read_text("utf-8"))
         hashes = cast("dict[str, str]", stamp["sha256"])
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"{STAMP}: {error}"]

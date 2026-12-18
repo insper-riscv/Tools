@@ -1,4 +1,4 @@
-"""The Rust target and features that a `-march` and `-mabi` stand for."""
+"""The Rust target and features a `-march` and `-mabi` stand for."""
 
 import json
 from dataclasses import dataclass
@@ -107,8 +107,8 @@ def _rv32(names: set[str], embedded: bool) -> RustTarget:
 def _rv64(names: set[str], embedded: bool, abi: str) -> RustTarget:
     """Write the target specification of a 64-bit core.
 
-    The `rustc` has no bare-metal target below `imac` for 64 bits, so the
-    one of the core is written out, after `riscv64imac-unknown-none-elf`.
+    The `rustc` has no bare-metal target below `imac` for 64 bits, so
+    that of the core is written out, after the `imac` one.
 
     Parameters
     ----------
