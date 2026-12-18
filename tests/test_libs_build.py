@@ -136,7 +136,7 @@ def test_a_new_variant_is_generated_once(
     """The second request finds the folder and calls no builder."""
     fake, prefix = image
     cache, run = _cache_and_builder(tmp_path)
-    request = (CUSTOM_MARCH, "ilp32")
+    request = libs_build.Request(CUSTOM_MARCH, "ilp32")
     first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     second = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     check(first.folder is not None and first.folder.is_dir())
@@ -165,7 +165,7 @@ def test_an_image_variant_leaves_the_link_line_alone(
     found = libs_build.resolve(
         _toolchain(fake),
         prefix,
-        ("rv32im_zicsr", "ilp32"),
+        libs_build.Request("rv32im_zicsr", "ilp32"),
         cache,
         libs_build.run_builder(str(builder)),
     )
@@ -190,7 +190,7 @@ def test_a_failed_generation_leaves_nothing(
         libs_build.resolve(
             _toolchain(fake),
             prefix,
-            (CUSTOM_MARCH, "ilp32"),
+            libs_build.Request(CUSTOM_MARCH, "ilp32"),
             cache,
             libs_build.run_builder(str(builder)),
         )
@@ -206,7 +206,7 @@ def test_a_damaged_folder_is_generated_again(
     builder = install_builder(tmp_path / "bin")
     cache = libs_build.Cache(tmp_path / "cache")
     run = libs_build.run_builder(str(builder))
-    request = (CUSTOM_MARCH, "ilp32")
+    request = libs_build.Request(CUSTOM_MARCH, "ilp32")
     first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     folder = first.folder or tmp_path
     (folder / "libc.a").write_text("tampered", "utf-8")
@@ -416,7 +416,7 @@ def test_a_hint_does_not_ask_for_a_new_library(
     found = libs_build.resolve(
         _toolchain(fake),
         prefix,
-        ("rv32i_zihintntl", "ilp32"),
+        libs_build.Request("rv32i_zihintntl", "ilp32"),
         cache,
         run,
     )

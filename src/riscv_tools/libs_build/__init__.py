@@ -23,6 +23,7 @@ from riscv_tools.libs_build.key import (
 from riscv_tools.libs_build.resolve import (
     DEFAULT_CACHE,
     Libraries,
+    Request,
     find,
     header_flags,
     key_of,
@@ -36,6 +37,7 @@ from riscv_tools.libs_build.rust import (
     key_of_rust,
     resolve_rust,
 )
+from riscv_tools.libs_build.threads import pthread_include
 
 __all__ = [
     "BUILDER",
@@ -45,6 +47,7 @@ __all__ = [
     "CacheKey",
     "Libraries",
     "LibsBuildError",
+    "Request",
     "RustLibraries",
     "RustTools",
     "ensure",
@@ -59,6 +62,7 @@ __all__ = [
     "library_march",
     "library_sources",
     "link_flags",
+    "pthread_include",
     "resolve",
     "resolve_rust",
     "run_builder",

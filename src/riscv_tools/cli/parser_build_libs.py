@@ -32,6 +32,16 @@ def add_build_libs_command(sub: Any) -> None:
         help="Build core and alloc with cargo -Zbuild-std",
     )
     p.add_argument(
+        "--threads",
+        choices=("single", "posix"),
+        default="single",
+        help="Threading model of libstdc++ (C and C++ only)",
+    )
+    p.add_argument(
+        "--pthread-include",
+        help="Folder of the pthread.h of the port, with --threads posix",
+    )
+    p.add_argument(
         "--cache",
         help="Cache folder (default: build/libs under --root)",
     )

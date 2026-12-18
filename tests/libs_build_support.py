@@ -22,10 +22,12 @@ while [ "$#" -gt 0 ]; do
     --mabi) mabi="$2" ;;
     --width) width="$2" ;;
     --out) out="$2" ;;
+    --threads) threads="$2" ;;
   esac
   shift 2
 done
-echo "$march $mabi $width" >> "$(dirname "$0")/calls.txt"
+echo "$march $mabi $width${threads:+ $threads $LIBS_PTHREAD_INCLUDE}" \\
+  >> "$(dirname "$0")/calls.txt"
 [ -z "${LIBS_BUILD_FAIL:-}" ] || { echo "no meson" >&2; exit 3; }
 mkdir -p "$out"
 for name in libc.a libm.a libstdc++.a libsupc++.a; do
@@ -37,6 +39,7 @@ echo "crt0" > "$out/crt0.o"
 echo "ld" > "$out/picolibc.ld"
 cat > "$out/stamp.json" <<STAMP
 {"march": "$march", "mabi": "$mabi", "width": $width,
+ "threads": "${threads:-single}",
  "picolibc_commit": "%(picolibc)s", "gcc_commit": "%(gcc)s",
  "sha256": {$(for name in libc.a libm.a libstdc++.a libsupc++.a; do
    printf '"%%s": "%%s",' "$name" "$(sha256sum "$out/$name" | cut -d' ' -f1)"
