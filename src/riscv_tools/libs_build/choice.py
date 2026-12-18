@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Protocol
 
+from riscv_tools.libs_build.key import NEUTRAL_EXTENSIONS
 from riscv_tools.multilib.arch import Arch
 from riscv_tools.multilib.objects import ObjectInfo
 
@@ -62,11 +63,13 @@ def _is_listed(toolchain: Prober, march: str, abi: str) -> bool:
     if wanted.arch is None or default.arch is None:
         raise ValueError("the compiler records no architecture in objects")
     built = [
-        (arch.xlen, arch.names, built_abi)
+        (arch.xlen, arch.names - NEUTRAL_EXTENSIONS, built_abi)
         for arch, built_abi in toolchain.variants(march, abi)
     ]
-    built.append((default.xlen, default.arch.names, default.abi))
-    return (wanted.xlen, wanted.arch.names, abi) in built
+    default_names = default.arch.names - NEUTRAL_EXTENSIONS
+    built.append((default.xlen, default_names, default.abi))
+    names = wanted.arch.names - NEUTRAL_EXTENSIONS
+    return (wanted.xlen, names, abi) in built
 
 
 def _has_files(toolchain: Prober, march: str, abi: str) -> bool:

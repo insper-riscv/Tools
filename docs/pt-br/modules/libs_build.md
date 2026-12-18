@@ -28,7 +28,7 @@ uv run riscv-tools --root <projeto> build-libs --rust --platform src/de0-cv/plat
 
 ### 2.1. Decisão
 
-O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (`Zicsr`, `Zifencei`, `Zicntr`, `Zihpm` e `Zihintpause`), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande. A imagem só serve quando existe uma variante com a mesma largura, o mesmo ABI e as mesmas extensões e a `libc.a` e a `libstdc++.a` dela estão na pasta da variante. O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e por isso a lista sozinha não basta. Sem isso, o comando usa o cache e, se faltar, chama o `libs-build`.
+O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (instruções de sistema, dicas e propriedades da plataforma: `Zicsr`, `Zifencei`, `Zicntr`, `Zihpm`, `Zihintpause`, `Zihintntl`, `Zicbom`, `Zicbop`, `Zicboz`, `Zawrs`, `Zimop`, `Zicclsm`, `Ziccif`, `Ziccrse`, `Ziccamoa`, `Zic64b`, `Za64rs`, `Za128rs` e `Zkt`; o `Zcmop` vira o `Zca` que ele traz), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande. A imagem só serve quando existe uma variante com a mesma largura, o mesmo ABI e as mesmas extensões e a `libc.a` e a `libstdc++.a` dela estão na pasta da variante. O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e por isso a lista sozinha não basta. Sem isso, o comando usa o cache e, se faltar, chama o `libs-build`.
 
 ### 2.2. Cache
 
@@ -87,7 +87,7 @@ A primeira geração baixa do índice do `cargo` as dependências da biblioteca 
 
 ## 4. Uso pelo `compile`
 
-O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build`. Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
+O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`). Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
 
 ## 5. Depuração
 
