@@ -220,7 +220,7 @@ As chaves são `xlen`, `base` e `extensions`, em minúsculas, e os nomes das ext
 | Regra | Efeito |
 | :--- | :--- |
 | Extensões da matriz (`M`, `Zmmul`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Zimop`, `Zicond`) | Escolhem o perfil `rv<xlen><base>` com as extensões na ordem canônica do nome, como `rv32im_zicclsm_zicntr_zihpm_zifencei` |
-| Extensões que a matriz não lista (`Zihintntl`, `Zihintpause`, `Interrupts`, `Sscofpmf`, `AccessFaults`; também `Zimop` e `Zicond` se a matriz não as lista) | São os extras, ligados por cima do perfil |
+| Extensões que a matriz não lista (`Zihintntl`, `Zihintpause`, `Interrupts`, `Sscofpmf`, `AccessFaults`, `Sdext`; também `Zimop` e `Zicond` se a matriz não as lista) | São os extras, ligados por cima do perfil |
 | Normalização | `M` implica `Zmmul`, e `Zicntr` e `Zihpm` implicam `Zicsr`. Listar `Zicsr` junto de `Zicntr` ou `Zihpm` é aceito, e o nome inferido não o cita |
 | Erro | Extensão desconhecida ou repetida; a extensão `Q`, que o GCC 16.1.0 não suporta; combinação que a matriz recusa (`M` com `Zmmul`); `xlen: 64` sem base `rv64` na matriz; `isa` no lugar de `base` ("a chave se chama base"); `type` no lugar de `xlen`; chave desconhecida ou ausente |
 | Migração | `profile:` e `extras:` são recusados, com a mensagem do bloco que os substitui: `profile: rv32em_zicntr` vira `xlen` 32, `base` E e `extensions` M, Zicntr |
@@ -234,7 +234,7 @@ Do perfil saem:
 
 `--profile NOME`, opção global do `riscv-tools`, troca só a parte do perfil da matriz, sem editar a plataforma, para rodar a mesma plataforma sobre vários perfis numa matriz de testes. As extensões que a matriz não lista continuam ligadas. Vale para o `generate-memory-map` (escreve o pacote daquele perfil), para o `platform sync` e para todo comando que lê a configuração. Um nome que a especificação não lista é rejeitado antes de qualquer coisa rodar.
 
-A `Sscofpmf` exige `Zihpm` e `Interrupts`, e a geração falha sem eles. Toda chave que nem o perfil nem os extras ligam sai `false` no pacote. Uma plataforma sem `profiles:` guarda só o nome do perfil, na ordem da matriz do Core.
+A `Sscofpmf` exige `Zihpm` e `Interrupts`, e a `Sdext`, o modo de depuração do núcleo, exige `Zicsr`; a geração falha sem eles. Toda chave que nem o perfil nem os extras ligam sai `false` no pacote. Uma plataforma sem `profiles:` guarda só o nome do perfil, na ordem da matriz do Core.
 
 ```bash
 uv run riscv-tools --root <projeto> --profile rv32em_zicsr generate-memory-map --platform src/platform/platform.yaml
@@ -282,7 +282,7 @@ generate:
 | `RV_ISA_ZMMUL` | `Zmmul` está na lista, ou `M` |
 | `RV_ISA_ZICSR` | `Zicsr`, `Zicntr` ou `Zihpm` está na lista |
 | `RV_ISA_ZICNTR`, `RV_ISA_ZIHPM`, `RV_ISA_ZIFENCEI`, `RV_ISA_ZICCLSM`, `RV_ISA_ZIMOP`, `RV_ISA_ZICOND` | A extensão está na lista |
-| `RV_ISA_ZIHINTNTL`, `RV_ISA_ZIHINTPAUSE`, `RV_PRIV_M_INTERRUPTS`, `RV_ISA_SSCOFPMF`, `RV_PRIV_ACCESS_FAULTS` | O extra está na lista |
+| `RV_ISA_ZIHINTNTL`, `RV_ISA_ZIHINTPAUSE`, `RV_PRIV_M_INTERRUPTS`, `RV_ISA_SSCOFPMF`, `RV_PRIV_ACCESS_FAULTS`, `RV_ISA_SDEXT` | O extra está na lista |
 | `RV_RVE` | A base é E |
 | `RV32_TEST_WAIT` | A seção `boot` tem `wait_restart` |
 
@@ -1063,6 +1063,7 @@ Cada `assert` da `check_config` tem uma recusa no Tools antes de qualquer arquiv
 | Zicntr e Zihpm exigem Zicsr | Não ocorre, porque o Tools liga o Zicsr |
 | Interrupções e falhas de acesso exigem Zicsr | Na leitura da plataforma e nas variantes de `--set` (seção 4.3), com a exceção do `--profile` |
 | Sscofpmf exige Zihpm e interrupções | No perfil da plataforma e nas variantes de `--set` |
+| Sdext exige Zicsr | No bloco `core` e nas variantes de `--set` |
 | `ADDR_BITS` até `XLEN` | V-A1 e V-A2 |
 | `BOOT_MEMORY_BITS` menor que `ADDR_BITS` | V-A3 com V-M2 e V-M3 |
 | BOOT_MEMORY no endereço 0 e antes da memória de instruções | V-M1 e V-M2, com V-B1 para o tamanho em potência de dois |

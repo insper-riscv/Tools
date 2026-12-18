@@ -220,7 +220,7 @@ The keys are `xlen`, `base` and `extensions`, in lower case, and the names of th
 | Rule | Effect |
 | :--- | :--- |
 | Extensions of the matrix (`M`, `Zmmul`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Zimop`, `Zicond`) | Pick the profile `rv<xlen><base>` with the extensions in the canonical order of the name, such as `rv32im_zicclsm_zicntr_zihpm_zifencei` |
-| Extensions the matrix does not list (`Zihintntl`, `Zihintpause`, `Interrupts`, `Sscofpmf`, `AccessFaults`; also `Zimop` and `Zicond` if the matrix lacks them) | They are the extras, turned on over the profile |
+| Extensions the matrix does not list (`Zihintntl`, `Zihintpause`, `Interrupts`, `Sscofpmf`, `AccessFaults`, `Sdext`; also `Zimop` and `Zicond` if the matrix lacks them) | They are the extras, turned on over the profile |
 | Normalization | `M` implies `Zmmul`, and `Zicntr` and `Zihpm` imply `Zicsr`. Listing `Zicsr` beside `Zicntr` or `Zihpm` is accepted, and the inferred name does not cite it |
 | Error | An unknown or repeated extension; the extension `Q`, which the GCC 16.1.0 does not support; a combination the matrix refuses (`M` with `Zmmul`); `xlen: 64` without an `rv64` base in the matrix; `isa` in place of `base` ("the key is called base"); `type` instead of `xlen`; an unknown or missing key |
 | Migration | `profile:` and `extras:` are refused, with the message of the block that replaces them: `profile: rv32em_zicntr` becomes `xlen` 32, `base` E and `extensions` M, Zicntr |
@@ -234,7 +234,7 @@ The profile gives:
 
 `--profile NAME`, a global option of `riscv-tools`, replaces only the profile part of the matrix, without editing the platform, to run the same platform over many profiles in a test matrix. The extensions the matrix does not list stay on. It applies to `generate-memory-map` (writes the package of that profile), to `platform sync` and to every command that reads the configuration. A name that the specification does not list is rejected before anything runs.
 
-`Sscofpmf` needs `Zihpm` and `Interrupts`, and generation fails without them. Every switch that neither the profile nor the extras turn on comes out `false` in the package. A platform without `profiles:` keeps only the profile name, in the order of the matrix of the Core.
+`Sscofpmf` needs `Zihpm` and `Interrupts`, and `Sdext`, the debug mode of the core, needs `Zicsr`; generation fails without them. Every switch that neither the profile nor the extras turn on comes out `false` in the package. A platform without `profiles:` keeps only the profile name, in the order of the matrix of the Core.
 
 ```bash
 uv run riscv-tools --root <project> --profile rv32em_zicsr generate-memory-map --platform src/platform/platform.yaml
@@ -282,7 +282,7 @@ generate:
 | `RV_ISA_ZMMUL` | `Zmmul` is in the list, or `M` |
 | `RV_ISA_ZICSR` | `Zicsr`, `Zicntr` or `Zihpm` is in the list |
 | `RV_ISA_ZICNTR`, `RV_ISA_ZIHPM`, `RV_ISA_ZIFENCEI`, `RV_ISA_ZICCLSM`, `RV_ISA_ZIMOP`, `RV_ISA_ZICOND` | The extension is in the list |
-| `RV_ISA_ZIHINTNTL`, `RV_ISA_ZIHINTPAUSE`, `RV_PRIV_M_INTERRUPTS`, `RV_ISA_SSCOFPMF`, `RV_PRIV_ACCESS_FAULTS` | The extra is in the list |
+| `RV_ISA_ZIHINTNTL`, `RV_ISA_ZIHINTPAUSE`, `RV_PRIV_M_INTERRUPTS`, `RV_ISA_SSCOFPMF`, `RV_PRIV_ACCESS_FAULTS`, `RV_ISA_SDEXT` | The extra is in the list |
 | `RV_RVE` | The base is E |
 | `RV32_TEST_WAIT` | The `boot` section has `wait_restart` |
 
@@ -1064,6 +1064,7 @@ Each `assert` of `check_config` has a refusal in the Tools before any file, with
 | Zicntr and Zihpm need Zicsr | Cannot happen, because the Tools turn Zicsr on |
 | Interrupts and access faults need Zicsr | When the platform is read and in `--set` variants (section 4.3), with the `--profile` exception |
 | Sscofpmf needs Zihpm and interrupts | In the profile of the platform and in `--set` variants |
+| Sdext needs Zicsr | In the `core` block and in `--set` variants |
 | `ADDR_BITS` up to `XLEN` | V-A1 and V-A2 |
 | `BOOT_MEMORY_BITS` below `ADDR_BITS` | V-A3 with V-M2 and V-M3 |
 | BOOT_MEMORY at address 0 and before the instruction memory | V-M1 and V-M2, with V-B1 for the size in a power of two |
