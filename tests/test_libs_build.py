@@ -11,6 +11,7 @@ from libs_build_support import (
     IM_ARCH,
     PICOLIBC,
     calls,
+    command_of,
     install_builder,
     install_image,
     write_folder,
@@ -331,19 +332,7 @@ def test_the_command_generates_and_prints_the_flags(
     """Text, `--print-flags`, `--dry-run` and `--json` agree."""
     fake, _ = image
     builder = install_builder(tmp_path / "bin")
-    base = [
-        "build-libs",
-        "--gcc",
-        fake.gcc,
-        "--cache",
-        str(tmp_path / "cache"),
-        "--libs-build",
-        str(builder),
-        "--march",
-        CUSTOM_MARCH,
-        "--mabi",
-        "ilp32",
-    ]
+    base = command_of(fake.gcc, tmp_path, builder, CUSTOM_MARCH)
     status, out = _run(monkeypatch, capfd, *base, "--dry-run")
     check_equal(status, 0)
     check_in("it has to be generated", out)

@@ -5,7 +5,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from libs_build_support import calls, install_builder, install_image
+from libs_build_support import (
+    calls,
+    command_of,
+    install_builder,
+    install_image,
+)
 from multilib_support import FakeToolchain
 from support import ISA, check, check_equal, check_in, check_is, check_not_in
 
@@ -108,17 +113,7 @@ def test_the_command_builds_with_threads(
     pthread = _port(tmp_path)
     argv = [
         "riscv-tools",
-        "build-libs",
-        "--gcc",
-        fake.gcc,
-        "--cache",
-        str(tmp_path / "cache"),
-        "--libs-build",
-        str(builder),
-        "--march",
-        "rv32i",
-        "--mabi",
-        "ilp32",
+        *command_of(fake.gcc, tmp_path, builder, "rv32i"),
         "--json",
         "--threads",
         "posix",

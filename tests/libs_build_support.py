@@ -141,3 +141,32 @@ def write_folder(folder: Path, march: str, mabi: str, width: int) -> None:
         "sha256": hashes,
     }
     (folder / "stamp.json").write_text(json.dumps(stamp), "utf-8")
+
+
+def command_of(gcc: str, root: Path, builder: Path, march: str) -> list[str]:
+    """Write the `build-libs` line of a fake image.
+
+    Parameters
+    ----------
+    gcc : str
+        The fake driver.
+    root : Path
+        The folder that gets the `cache`.
+    builder : Path
+        The fake `libs-build`.
+    march : str
+        The `-march` of the request; the ABI is `ilp32`.
+
+    Returns
+    -------
+    list of str
+        The arguments after `riscv-tools`.
+    """
+    named = {
+        "--gcc": gcc,
+        "--cache": str(root / "cache"),
+        "--libs-build": str(builder),
+        "--march": march,
+        "--mabi": "ilp32",
+    }
+    return ["build-libs", *(item for pair in named.items() for item in pair)]
