@@ -148,6 +148,8 @@ package config_pkg is
     constant ISA_SSCOFPMF       : boolean := true;
     -- Modo usuário presente; exige ISA_ZICSR.
     constant ISA_U              : boolean := false;
+    -- Extensão Sdext (modo de depuração, com parada e passo a passo) presente; exige ISA_ZICSR.
+    constant ISA_SDEXT          : boolean := false;
     -- Extensão Smrnmi (interrupções não mascaráveis retomáveis) presente; exige ISA_ZICSR.
     constant ISA_SMRNMI         : boolean := false;
 
@@ -274,6 +276,7 @@ package body config_pkg is
         add_if(ISA_ZIHPM, "_zihpm");
         add_if(ISA_ZIMOP, "_zimop");
         add_if(ISA_ZMMUL and not ISA_M, "_zmmul");
+        add_if(ISA_SDEXT, "_sdext");
         add_if(ISA_SMRNMI, "_smrnmi");
         add_if(ISA_SSCOFPMF, "_sscofpmf");
         return text(1 to count);
@@ -321,6 +324,9 @@ package body config_pkg is
             severity failure;
         assert not ISA_SMRNMI or ISA_ZICSR
             report "Smrnmi exige Zicsr"
+            severity failure;
+        assert not ISA_SDEXT or ISA_ZICSR
+            report "Sdext exige Zicsr"
             severity failure;
         assert MUL_RADIX = 2 or MUL_RADIX = 4
             report "MUL_RADIX aceita 2, 4"
