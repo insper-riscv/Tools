@@ -347,3 +347,19 @@ def test_the_list_in_json_is_only_json(
     check_equal(
         data["tools"], {"bash": ["shellcheck", "shfmt", "bash-length"]}
     )
+
+
+def test_vhdl_violations_are_told_one_by_one(tmp_path: Path) -> None:
+    """Each violation has file, line and rule; excluded files none."""
+    text = "library ieee;\nENTITY foo IS\nEND;\n"
+    root = _repository(
+        tmp_path / "r",
+        {
+            "src/a.vhd": text,
+            "src/gen/b.vhd": text,
+            "paths.yaml": "tree:\n  guides:\n    exclude: ['src/gen/*']\n",
+        },
+    )
+    found = guides.check_guides(root, ["vhdl"]).violations
+    check_equal({v.path for v in found}, {"src/a.vhd"})
+    check(all(v.line > 0 and v.code != "exit" for v in found))
