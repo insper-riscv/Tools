@@ -15,6 +15,8 @@ Compila e roda a suíte ACT4 (RISC-V Architectural Certification Tests), a `risc
 
 Os nomes dos módulos de teste são fixos, e o projeto os fornece. Os generics vêm de `sim.parameters` com `act.sim_parameters` por cima, e só aceitam os nomes de imagem da linha em uso.
 
+O `certify` aplica ao toplevel o mesmo `sim:` que o [`sim`](sim_runner.md): variáveis de ambiente nos caminhos das fontes, `sim.ghdl_flags`, `sim.libraries`, `sim.run_files`, `sim.env` e a retirada dos generics desligados que o topo não declara. Em `sim.run_files` e `sim.env`, `{boot_memory_hex_path}` é a imagem de boot e os nomes das imagens `.mif` ficam vazios, porque o ACT4 só grava `.hex`; uma entrada de `sim.run_files` que pede uma imagem vazia é um erro.
+
 ## 2. Na placa (`certify-board`)
 
 A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo parado. Para cada ELF o hospedeiro zera a região da SDRAM, carrega o ELF pela porta de depuração, reinicia o núcleo pelo `fromhost` e espera o `tohost`. Com `act.flash_base` o código vai para o armazenamento da memória de instruções e os dados para a SDRAM. Sem ele, a memória de instruções recebe uma vez um salto para `act.sdram_base`.
@@ -62,6 +64,7 @@ O `certify-board` também usa `memory.data_base`, `memory.fromhost_addr` e as ch
 | :--- | :--- |
 | `tests/test_certify_images.py` | As imagens e o salto da memória de boot |
 | `tests/test_certify_suite_elfs.py` | A escolha entre os ELFs do alvo e os da variante |
+| `tests/test_certify_sim_settings.py` | O `sim:` que o `certify` repassa à simulação |
 | `tests/test_certify_board.py` | O salto na memória de instruções, a imagem da banca, o display e o método de gravação |
 
 Nenhum teste roda o ACT4 em si.
