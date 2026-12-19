@@ -4,6 +4,8 @@ Rotaciona e replica (tee) toda a saída de console de uma execução num histór
 
 Um `latest.log` antigo de uma execução anterior é arquivado sob o próprio timestamp de início registrado, antes de um novo começar, em vez de ser sobrescrito em silêncio.
 
+No fim do processo a saída volta ao destino original e o módulo espera até 10 segundos o `tee` terminar o arquivo.
+
 ## 1. Configuração
 
 | Chave | Significado |
@@ -16,7 +18,7 @@ Um `latest.log` antigo de uma execução anterior é arquivado sob o próprio ti
 
 ## 3. Testes
 
-O módulo não tem teste próprio. O `tests/test_cli_compile.py`, o `tests/test_cli_filters.py` e o `tests/test_platform_runtime.py` o substituem por uma função vazia, porque ele redireciona a saída padrão do processo, e a captura do próprio pytest não consegue compartilhá-la.
+O `tests/test_run_log.py` roda o módulo num processo à parte e confere que o log chega à última linha. O `tests/test_cli_compile.py`, o `tests/test_cli_filters.py` e o `tests/test_platform_runtime.py` o substituem por uma função vazia, porque ele redireciona a saída padrão do processo, e a captura do próprio pytest não consegue compartilhá-la.
 
 ## 4. Uso
 
