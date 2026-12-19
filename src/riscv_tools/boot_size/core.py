@@ -73,7 +73,7 @@ class BootSize:
 
 
 def _without_end_asserts(text: str) -> str:
-    """Drop each `ASSERT` that compares with the `LENGTH` of a memory."""
+    """Drop each `ASSERT` that compares with a memory `LENGTH`."""
     kept: list[str] = []
     done = 0
     for found in _ASSERT.finditer(text):

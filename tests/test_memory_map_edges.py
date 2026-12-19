@@ -4,16 +4,14 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from support import MAP_REGIONS, MAP_RESERVED, check, check_in
+from support import ZICSR_INTERRUPTS_PLATFORM, check, check_in
 
 from riscv_tools.memory_map import evaluate, validate_platform
 
 PLATFORM: dict[str, Any] = {
-    "regions": MAP_REGIONS,
-    "reserved": MAP_RESERVED,
-    "boot": {"entry": "0x800", "wait_restart": "0x100"},
-    "peripherals": [{"name": "UART", "base": "0xC0000000", "size": "16"}],
-}
+    key: ZICSR_INTERRUPTS_PLATFORM[key]
+    for key in ("regions", "reserved", "boot")
+} | {"peripherals": [{"name": "UART", "base": "0xC0000000", "size": "16"}]}
 
 
 def _messages(platform: dict[str, Any]) -> str:

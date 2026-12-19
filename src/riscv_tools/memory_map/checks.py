@@ -6,17 +6,17 @@ from typing import Any, cast
 
 import yaml
 
-from riscv_tools.memory_map import interrupts
 from riscv_tools.memory_map.config_coherence import coherence_problems
 from riscv_tools.memory_map.core import (
     Mismatch,
-    address_bits,
     load_platform,
+    platform_dict,
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.problems import platform_problems
-from riscv_tools.memory_map.profile import resolve, xlen_of
+from riscv_tools.memory_map.profile import resolve
+from riscv_tools.memory_map.profile_need import needs_profile
 from riscv_tools.memory_map.symbol_table import symbol_table
 from riscv_tools.memory_map.validation import hex_text
 
@@ -165,20 +165,6 @@ def _compare(
     )
 
 
-def _wants_profile(platform: dict[str, Any]) -> bool:
-    """Say whether the checks need the generics of the profile.
-
-    They do with `interrupts:` and with `address_bits` below `xlen`; an
-    invalid width or profile name is left to the checks to report.
-    """
-    if interrupts.declared(platform):
-        return True
-    try:
-        return address_bits(platform) < xlen_of(platform)
-    except ValueError:
-        return False
-
-
 def _profile_problems(
     platform: dict[str, Any], platform_path: Path
 ) -> list[Mismatch]:
@@ -198,7 +184,7 @@ def _profile_problems(
         is one of them.
     """
     generics = None
-    if _wants_profile(platform):
+    if needs_profile(platform, platform_dict(platform, "generate")):
         try:
             generics = resolve(platform, platform_path)[1]
         except ValueError as error:

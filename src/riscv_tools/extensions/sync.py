@@ -190,7 +190,8 @@ def _paths_yaml(root: Path, table: Table, text: str) -> str:
     text = _list_block(
         text, r"^  constants:$", _all_vhdl(root, table, consts=True), table
     )
-    text = update_requires(text, r"^  core:$", partial(_core_requires, root, table))
+    update = partial(_core_requires, root, table)
+    text = update_requires(text, r"^  core:$", update)
     boot = [f"      - src/{f}/boot.inc" for f in _boot_order(root, table)]
     return replace_lines(
         text, r"^  boot:$", r"\s+- \S+boot\.inc$", lambda _: boot

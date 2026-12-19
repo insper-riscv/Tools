@@ -97,7 +97,8 @@ from riscv_tools.memory_map.march import (
 from riscv_tools.memory_map.parts import direct_vhdl_lines, linked_bytes
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
-from riscv_tools.memory_map.profile import resolve, xlen_of
+from riscv_tools.memory_map.profile import resolve
+from riscv_tools.memory_map.profile_need import needs_profile
 from riscv_tools.memory_map.specs_ram import ram_span
 from riscv_tools.memory_map.symbol_table import symbol_table
 
@@ -797,35 +798,6 @@ def _bank_files(
     return out
 
 
-def _needs_profile(platform: dict[str, Any], wanted: dict[str, Any]) -> bool:
-    """Say whether the checks and the files need the profile generics.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        The loaded platform.
-    wanted : dict of {str: Any}
-        The `generate` section.
-
-    Returns
-    -------
-    bool
-        True with a `memory` or `interrupts` section, with a
-        `config_pkg` to write, or when `address_bits` is below the
-        register width (V-A5 needs the access faults of the profile).
-    """
-    if (
-        memory_choice.declared(platform)
-        or interrupts.declared(platform)
-        or "config_pkg" in wanted
-    ):
-        return True
-    try:
-        return address_bits(platform) < xlen_of(platform)
-    except ValueError:
-        return False
-
-
 def _generated_files(
     platform: dict[str, Any],
     wanted: dict[str, Any],
@@ -892,7 +864,7 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
     platform = load_platform(platform_file)
     wanted = platform_dict(platform, "generate")
     generics = None
-    if _needs_profile(platform, wanted):
+    if needs_profile(platform, wanted):
         _, generics, _ = resolve(platform, platform_file)
     problems = platform_problems(platform, generics)
     if problems:
