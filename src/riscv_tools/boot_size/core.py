@@ -28,8 +28,10 @@ from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 # Bytes de uma instrução da BOOT, que é só da base (sem a extensão C).
 INSTRUCTION_BYTES = 4
 BOOT_SOURCE = "boot_memory.S"
-# Um ASSERT do linker script, com um nível de parênteses por dentro.
-_ASSERT = re.compile(r"ASSERT\((?:[^()]|\([^()]*\))*\)\s*")
+# O começo de um ASSERT do linker script e o que conta nos parênteses
+# dele: os de dentro de uma string não contam.
+_ASSERT = re.compile(r"ASSERT\s*\(")
+_PARENTHESES = re.compile(r'"[^"]*"|[()]')
 _LENGTH = re.compile(r"LENGTH\s*=\s*0x[0-9A-Fa-f]+")
 # Maior comprimento que o linker script de medida dá à memória.
 _WIDE = "LENGTH = 0x10000000"
@@ -70,6 +72,29 @@ class BootSize:
         return self.used <= self.limit
 
 
+def _without_end_asserts(text: str) -> str:
+    """Drop each `ASSERT` that compares with the `LENGTH` of a memory."""
+    kept: list[str] = []
+    done = 0
+    for found in _ASSERT.finditer(text):
+        end = _closing(text, found.end())
+        if found.start() < done or "LENGTH(" not in text[found.start() : end]:
+            continue
+        kept.append(text[done : found.start()])
+        done = len(text) - len(text[end:].lstrip())
+    return "".join([*kept, text[done:]])
+
+
+def _closing(text: str, start: int) -> int:
+    """Find where the parenthesis open just before `start` closes."""
+    depth = 1
+    for found in _PARENTHESES.finditer(text, start):
+        depth += {"(": 1, ")": -1}.get(found.group(0), 0)
+        if not depth:
+            return found.end()
+    raise ValueError("unbalanced parentheses in an ASSERT of the script")
+
+
 def measure_script(text: str) -> str:
     """Turn a generated linker script into one that never refuses.
 
@@ -85,10 +110,7 @@ def measure_script(text: str) -> str:
         image with the memory, and with a memory long enough for any
         boot memory. The `ASSERT` of the reset section stays.
     """
-    out = _ASSERT.sub(
-        lambda found: "" if "LENGTH(" in found.group(0) else found.group(0),
-        text,
-    )
+    out = _without_end_asserts(text)
     return _LENGTH.sub(_WIDE, out)
 
 
@@ -129,7 +151,7 @@ def _run(command: list[str]) -> str:
     return done.stdout
 
 
-def _image_end(objdump: str, elf: Path) -> int:
+def image_end(objdump: str, elf: Path) -> int:
     """Find the address where the last section of the image ends.
 
     Parameters
@@ -143,6 +165,11 @@ def _image_end(objdump: str, elf: Path) -> int:
     -------
     int
         The largest `address + size` of the sections that hold code.
+
+    Raises
+    ------
+    ValueError
+        If the tool fails or the ELF has no `.text*` section.
     """
     end = 0
     for line in _run([objdump, "-h", str(elf)]).splitlines():
@@ -150,6 +177,11 @@ def _image_end(objdump: str, elf: Path) -> int:
         if found and found.group(1).startswith(".text"):
             size, address = int(found.group(2), 16), int(found.group(3), 16)
             end = max(end, address + size)
+    if not end:
+        raise ValueError(
+            f"{elf.name} has no .text* section to measure; check the "
+            "boot linker script"
+        )
     return end
 
 
@@ -290,7 +322,7 @@ def measure_boot_size(
     _run([gcc, *boot_gcc_args(base, abi_of(core), wide, source, elf, "-g")])
     return BootSize(
         platform=_relative(str(platform_path), root),
-        used=_image_end(objdump, elf) - origin,
+        used=image_end(objdump, elf) - origin,
         limit=limit,
         base=base,
         by_file=_bytes_by_file(objdump, elf, root),
