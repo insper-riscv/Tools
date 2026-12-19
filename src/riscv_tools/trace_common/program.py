@@ -1,5 +1,6 @@
 """As instruções de um ELF, por endereço."""
 
+import re
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +12,12 @@ _MAGIC = b"\x7fELF"
 _LOAD = 1
 _EXECUTE = 1
 _CLASS_64 = 2
+_RISCV = 243
+_WIDE = 3
+# A arquitetura que o compilador grava em `.riscv.attributes`.
+_ARCH = re.compile(rb"rv(?:32|64)[a-z0-9_]+(?=\x00)")
+# `D` e `Zcd` usam a codificação que Zcmp e Zcmt reaproveitam.
+_DOUBLE = re.compile(rb"_(?:d[0-9]|zcd[0-9])")
 
 
 @dataclass(init=False)
@@ -23,17 +30,24 @@ class Program:
         Endereço e conteúdo de cada trecho executável.
     xlen : int, optional
         32 ou 64.
+    zcm : bool, optional
+        Falso num programa com `D`, que não tem Zcmp nem Zcmt.
     """
 
     segments: list[tuple[int, bytes]]
     xlen: int
+    zcm: bool
     _cache: dict[int, Instruction]
 
     def __init__(
-        self, segments: list[tuple[int, bytes]], xlen: int = 32
+        self,
+        segments: list[tuple[int, bytes]],
+        xlen: int = 32,
+        zcm: bool = True,
     ) -> None:
         self.segments = segments
         self.xlen = xlen
+        self.zcm = zcm
         self._cache = {}
 
     def instruction(self, address: int) -> Instruction:
@@ -61,7 +75,9 @@ class Program:
             offset = address - start
             if 0 <= offset <= len(data) - 2:
                 word = int.from_bytes(data[offset : offset + 4], "little")
-                found = decode(address, word, self.xlen)
+                if word & _WIDE == _WIDE and offset + 4 > len(data):
+                    break
+                found = decode(address, word, self.xlen, self.zcm)
                 self._cache[address] = found
                 return found
         raise ValueError(f"no code at address {address:#x}")
@@ -104,6 +120,8 @@ def _segment(
     offset = _read(data, layout.word, at + layout.offset)
     size = _read(data, layout.word, at + layout.size)
     address = _read(data, layout.word, at + layout.address)
+    if offset + size > len(data):
+        raise struct.error("segment past the end of the file")
     return address, data[offset : offset + size]
 
 
@@ -116,6 +134,12 @@ def _segments(data: bytes, layout: _Layout) -> list[tuple[int, bytes]]:
         _segment(data, table + index * entry, layout) for index in range(count)
     )
     return [segment for segment in found if segment is not None]
+
+
+def _has_zcm(data: bytes) -> bool:
+    """Diz se o quadrante 2 pode ser de Zcmp e Zcmt."""
+    found = _ARCH.search(data)
+    return found is None or not _DOUBLE.search(found.group())
 
 
 def load_program(elf: Path) -> Program:
@@ -134,7 +158,7 @@ def load_program(elf: Path) -> Program:
     Raises
     ------
     ValueError
-        O arquivo não é um ELF little-endian com código.
+        O arquivo não é um ELF little-endian de RISC-V com código.
     """
     data = elf.read_bytes()
     if data[:4] != _MAGIC or data[4:5] not in (b"\x01", b"\x02"):
@@ -142,10 +166,13 @@ def load_program(elf: Path) -> Program:
     if data[5:6] != b"\x01":
         raise ValueError(f"{elf} is not little-endian")
     kind = data[4]
+    if int.from_bytes(data[18:20], "little") != _RISCV:
+        raise ValueError(f"{elf} is not a RISC-V program")
     try:
         segments = _segments(data, _LAYOUTS[kind])
     except struct.error as error:
         raise ValueError(f"{elf} is truncated") from error
     if not segments:
         raise ValueError(f"{elf} has no executable segment")
-    return Program(segments, 64 if kind == _CLASS_64 else 32)
+    xlen = 64 if kind == _CLASS_64 else 32
+    return Program(segments, xlen, _has_zcm(data))

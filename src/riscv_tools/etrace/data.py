@@ -82,7 +82,10 @@ def _legacy_header(fields: Fields) -> _Header:
     if code < _LEGACY_LOAD_STORES:
         return _Header(_LOAD_STORE, code)
     if code == _CSR:
-        return _Header(_ATOMIC_OR_CSR, _CSR_SUBFORMATS[fields.take(2)])
+        kind = fields.take(2)
+        if kind >= len(_CSR_SUBFORMATS):
+            raise ValueError(f"reserved CSR subformat {kind}")
+        return _Header(_ATOMIC_OR_CSR, _CSR_SUBFORMATS[kind])
     if code == _ATOMIC:
         kind = _FIRST_ATOMIC + fields.take(3)
         if kind == _FIRST_ATOMIC + _LEGACY_STORE_CONDITIONAL:
@@ -151,6 +154,13 @@ class DataDecoder:
         self._values[size] = found
         return found
 
+    def _operand(self, fields: Fields, width: int, mask_bits: int) -> int:
+        """Lê um operando comprimido, com o sinal estendido."""
+        found = fields.take(width)
+        if width and found >> (width - 1):
+            found -= 1 << width
+        return found & ((1 << mask_bits) - 1)
+
     def _sized(self, fields: Fields, size: int, diff: int) -> int:
         """Lê `data_len` e o valor."""
         length = fields.take(size) if size else 0
@@ -215,7 +225,7 @@ class DataDecoder:
         operand = None
         if not self.layout.no_data and high >> 4 != _READ_ONLY:
             width = 8 * (fields.take(_CSR_LENGTH_BITS) + 1)
-            operand = fields.take(width)
+            operand = self._operand(fields, width, self.layout.data_width)
         number = (high << 6) | fields.take(6)
         return DataAccess("csr", number, value, 0, operand)
 
@@ -231,7 +241,7 @@ class DataDecoder:
         diff = fields.take(2)
         raw = 0 if diff == _FULL_DATA else diff
         length = fields.take(size) if size else 0
-        operand = fields.take(8 * (length + 1))
+        operand = self._operand(fields, 8 * (length + 1), 8 << size)
         value = None
         if header.subformat != _CAS_FAILURE:
             value = self._sized(fields, size, raw)
@@ -262,8 +272,12 @@ class DataDecoder:
         header = _header(fields, self.layout)
         if header.group == _SPLIT_DATA:
             return self._response(fields)
-        if header.group in (_LOAD_STORE, _MULTIPLE):
+        if header.group == _LOAD_STORE:
             return self._load_store(fields, header)
+        if header.group == _MULTIPLE:
+            raise ValueError("multiple data accesses are not supported")
         if header.subformat in _CSR_SUBFORMATS:
             return self._csr(fields)
+        if header.subformat < _CAS_FAILURE:
+            raise ValueError(f"reserved subformat {header.subformat}")
         return self._atomic(fields, header)

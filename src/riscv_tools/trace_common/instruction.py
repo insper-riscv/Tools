@@ -241,17 +241,20 @@ def _register_jump(base: Instruction) -> Instruction:
     return base._replace(kind=Kind.ENVIRONMENT) if link else base
 
 
-def _quadrant_two(base: Instruction) -> Instruction:
+def _quadrant_two(base: Instruction, zcm: bool) -> Instruction:
     """Decodifica o quadrante 2: saltos por registrador e Zcm."""
     funct3 = base.word >> 13
-    if funct3 == _ZCM:
+    # Sem Zcmp nem Zcmt este espaço é o `c.fsdsp`.
+    if funct3 == _ZCM and zcm:
         return _zcm(base)
     if funct3 == _C_JUMP_REGISTER:
         return _register_jump(base)
     return base
 
 
-def decode(address: int, word: int, xlen: int = 32) -> Instruction:
+def decode(
+    address: int, word: int, xlen: int = 32, zcm: bool = True
+) -> Instruction:
     """Decodifica a instrução de um endereço.
 
     Parameters
@@ -262,6 +265,8 @@ def decode(address: int, word: int, xlen: int = 32) -> Instruction:
         Os 32 bits no endereço; uma comprimida usa os 16 baixos.
     xlen : int, optional
         32 ou 64.
+    zcm : bool, optional
+        O programa usa a codificação de Zcmp e Zcmt, e não a de `D`.
 
     Returns
     -------
@@ -275,5 +280,5 @@ def decode(address: int, word: int, xlen: int = 32) -> Instruction:
     if quadrant == _C1:
         return _quadrant_one(base, xlen)
     if quadrant == _C2:
-        return _quadrant_two(base)
+        return _quadrant_two(base, zcm)
     return base

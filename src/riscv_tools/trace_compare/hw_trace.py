@@ -8,6 +8,8 @@ integers or `"0x..."` strings; absent fields mean "none":
      "mem": {"op": "w", "addr": "0x1000", "size": 4, "value": "0x2a"}}
 
 `rd` 0 means no write. `event` is "trap" or "intr" (see Retired).
+A line with `event` and neither `pc` nor `insn` retires nothing, such as
+the context and trap lines of `trace decode`, and is skipped.
 """
 
 import json
@@ -135,6 +137,9 @@ def parse_hw_trace(path: Path) -> list[Retired]:
             raw: Any = json.loads(text)
         except json.JSONDecodeError as err:
             raise TraceFormatError(f"line {number}: {err.msg}") from err
+        if isinstance(raw, dict) and "event" in raw:
+            if "pc" not in raw and "insn" not in raw:
+                continue
         if not isinstance(raw, dict) or "pc" not in raw or "insn" not in raw:
             raise TraceFormatError(f"line {number}: needs pc and insn")
         records.append(

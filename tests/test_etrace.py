@@ -12,6 +12,7 @@ from support import check, check_equal, check_false
 from trace_support import BASE, words
 
 from riscv_tools.etrace.data import DataDecoder, DataLayout
+from riscv_tools.etrace.decoder import Decoder
 from riscv_tools.etrace.encapsulation import Framing, align, packets
 from riscv_tools.etrace.history import Predictor, ReturnStack, TargetCache
 from riscv_tools.etrace.parameters import (
@@ -19,8 +20,9 @@ from riscv_tools.etrace.parameters import (
     from_settings,
     override,
 )
-from riscv_tools.etrace.payload import parse
+from riscv_tools.etrace.payload import Report, Support, parse
 from riscv_tools.etrace.protocol import decode
+from riscv_tools.etrace.walker import Walker
 from riscv_tools.trace_common import events as ev
 from riscv_tools.trace_common.program import Program
 from riscv_tools.trace_common.settings import settings_from
@@ -164,6 +166,83 @@ def test_parameters_from_the_platform_and_the_command_line() -> None:
         override(found, "full-address", "1")
 
 
+@pytest.mark.parametrize("branch_format", [0, 3])
+def test_a_mispredicted_last_branch_takes_the_other_way(
+    branch_format: int,
+) -> None:
+    """O desvio em que o preditor errou fica com o resultado oposto."""
+    program = Program([(BASE, words(0x450D, 0x157D, 0xFD7D, 0x9002))])
+    found = from_settings(settings_from({"DBG_TRACE_BPRED_BITS": 2}), 32)
+    decoder = Decoder(program, found)
+    decoder.walker.cursor.pc = BASE + 4
+    decoder.walker.branches.count = 1
+    decoder.walker.branches.stop_at_last = True
+    packet = Report(predicted_count=0, branch_format=branch_format)
+    predicted = decoder.walker.predictor.predict(BASE + 4)
+    check(decoder._last_branch(packet))
+    check_equal(not decoder.walker.branches.bits & 1, not predicted)
+
+
+def test_jalr_targets_drop_the_low_bit() -> None:
+    """Um `jalr` de base `x0` e imediato ímpar cai num endereço par."""
+    target = (0x100, words(0x9002))
+    program = Program([(BASE, words(0x10100067)), target])
+    walker = Walker(program, EncoderParameters())
+    walker.cursor.pc = BASE
+    walker.step(None)
+    check_equal(walker.cursor.pc, 0x100)
+
+
+def test_options_win_over_the_support_packet() -> None:
+    """A linha de comando vale mais que o pacote gravado no trace."""
+    program = Program([(BASE, words(0x9002))])
+
+    def adjust(found: EncoderParameters) -> EncoderParameters:
+        return override(found, "full-address", "true")
+
+    decoder = Decoder(program, EncoderParameters(), adjust)
+    recorded = EncoderParameters(full_address=False)
+    events = decoder.feed(Support(True, 0, recorded, data_lost=True))
+    check(decoder.parameters.full_address)
+    check_equal(events, [ev.Lost("the encoder dropped data packets")])
+
+
+def test_the_envelope_time_is_reported() -> None:
+    """O carimbo do envelope sai com o contexto atual."""
+    data, program = _trace()
+    start, end = data[1 : 1 + data[0]], data[2 + data[0] :]
+    stamped = bytes([0x80 | len(start), 5]) + start
+    stamped += bytes([0x80 | len(end), 9]) + end
+    options = {"time-bytes": "1"}
+    found = list(decode(stamped, program, settings_from({}), options))
+    contexts = [e.time for e in found if isinstance(e, ev.Context)]
+    check_equal(contexts, [5, 9])
+
+
+@pytest.mark.parametrize(
+    ("layout", "bits", "message"),
+    [
+        (DataLayout(legacy=True), Bits().add(5, 3).add(3, 2), "CSR subformat"),
+        (DataLayout(), Bits().add(1, 2).add(0, 2), "multiple data"),
+        (DataLayout(), Bits().add(2, 2).add(1, 4), "reserved subformat"),
+    ],
+)
+def test_data_refuses_what_it_cannot_read(
+    layout: DataLayout, bits: Bits, message: str
+) -> None:
+    """Formato reservado ou sem suporte é erro, não um acesso errado."""
+    with pytest.raises(ValueError, match=message):
+        _access(layout, bits)
+
+
+def test_data_operand_is_sign_extended() -> None:
+    """Um operando negativo comprimido volta à largura do acesso."""
+    bits = Bits().add(2, 2).add(0b1001, 4).add(2, 2).add(0, 2).add(0, 2)
+    bits.add(0xFF, 8).add(0, 2).add(9, 8).add(0x400, 32)
+    found = _access(DataLayout(), bits)
+    check(found is not None and found.operand == 0xFFFFFFFF, str(found))
+
+
 def test_framing_splits_source_time_and_type() -> None:
     """Separa os campos do envelope."""
     framing = Framing(source_bits=8, time_bytes=2, type_bits=1)
@@ -210,7 +289,7 @@ def test_decode_skips_until_a_synchronization() -> None:
     check_equal(sum(isinstance(e, ev.Retired) for e in found), 8)
     found = list(decode(b"\x01\x02" + data, program, settings_from({}), {}))
     check_equal(
-        found[-1], ev.Lost("1 packets before the first synchronization")
+        found[0], ev.Lost("1 packets before the first synchronization")
     )
 
 

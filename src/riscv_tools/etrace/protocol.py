@@ -14,7 +14,11 @@ from typing import Any
 from riscv_tools.etrace.data import DataDecoder, DataLayout
 from riscv_tools.etrace.decoder import Decoder
 from riscv_tools.etrace.encapsulation import Framing, Packet, align, packets
-from riscv_tools.etrace.parameters import from_settings, override
+from riscv_tools.etrace.parameters import (
+    EncoderParameters,
+    from_settings,
+    override,
+)
 from riscv_tools.etrace.payload import Support, parse
 from riscv_tools.trace_common.events import Event, Lost
 from riscv_tools.trace_common.program import Program
@@ -82,12 +86,16 @@ class _Session:
         settings: TraceSettings,
         options: Mapping[str, str],
     ) -> None:
-        parameters = from_settings(settings, program.xlen)
         other = (*_FRAMING, *_DATA, "source", "wrapped")
-        for name, text in options.items():
-            if name not in other:
-                parameters = override(parameters, name, text)
-        self.instructions = Decoder(program, parameters)
+        chosen = {k: v for k, v in options.items() if k not in other}
+
+        def adjust(found: EncoderParameters) -> EncoderParameters:
+            for name, text in chosen.items():
+                found = override(found, name, text)
+            return found
+
+        parameters = from_settings(settings, program.xlen)
+        self.instructions = Decoder(program, parameters, adjust)
         self.data = DataDecoder(_layout(program, options))
 
     def feed(self, packet: Packet) -> list[Event]:
@@ -99,7 +107,7 @@ class _Session:
         found = parse(packet.value, packet.bits, parameters)
         if isinstance(found, Support):
             self.data.reset()
-        return self.instructions.feed(found)
+        return self.instructions.feed(found, packet.time)
 
 
 def decode(

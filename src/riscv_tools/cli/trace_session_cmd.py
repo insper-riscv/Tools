@@ -7,7 +7,10 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import yaml
+
 from riscv_tools import trace_common as tc
+from riscv_tools.process import ToolTimeoutError
 from riscv_tools.trace_common.protocols import decoder
 from riscv_tools.trace_common.report import as_json, as_text
 
@@ -106,6 +109,12 @@ def cmd_trace(args: argparse.Namespace) -> None:
         run = _decode
     try:
         run(args)
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (
+        OSError,
+        ValueError,
+        subprocess.SubprocessError,
+        ToolTimeoutError,
+        yaml.YAMLError,
+    ) as error:
         print(f"trace: {error}", file=sys.stderr)
         sys.exit(2)

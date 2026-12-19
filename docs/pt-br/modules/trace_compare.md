@@ -22,7 +22,7 @@ O Spike grava o log com `-l --log=spike.log --log-commits`; `trace_compare.recor
 
 ## 2. Formato do trace do projeto
 
-JSON Lines, um objeto por instrução retirada, na ordem de retirada. Números são inteiros ou textos `"0x..."`; o que falta é "nenhum".
+JSON Lines, um objeto por instrução retirada, na ordem de retirada. Números são inteiros ou textos `"0x..."`; o que falta é "nenhum". Uma linha com `event` e sem `pc` nem `insn`, como as de contexto e de trap do `trace decode`, não retira instrução e é pulada.
 
 | Campo | Significado |
 | :--- | :--- |

@@ -4,7 +4,7 @@ Configures the processor trace, collects what the hardware recorded and rebuilds
 
 ## 1. Platform parameters
 
-The trace the hardware has is described in `core.parameters` of `platform.yaml`. A value out of range is refused. The accepted values and the defaults are the ones of the [extension](extensions.md) table, with the names in upper case.
+The trace the hardware has is described in `core.parameters` of `platform.yaml`. A value out of range, or a combination that the rules of the table forbid, is refused. The accepted values and the defaults are the ones of the [extension](extensions.md) table, with the names in upper case.
 
 | Constant | Values | Default |
 | :--- | :--- | :--- |
@@ -35,7 +35,7 @@ uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output tr
 
 | Command | Effect |
 | :--- | :--- |
-| `configure` | Wakes the components and writes the protocol and the modes of the platform. `--option` enables optimizations (`sequential-jump`, `repeated-history`, `all-jumps` and `extend-address`, with `true` or `false`) and picks `mode=btm` or `mode=htm` in N-Trace. |
+| `configure` | Wakes the components and writes the protocol and the modes of the platform, with a `RAM` sink. `--option` enables optimizations (`sequential-jump`, `repeated-history`, `all-jumps` and `extend-address`, with `true` or `false`) and picks `mode=btm` or `mode=htm` in N-Trace. |
 | `start` | Enables the sink, the encoder and the instruction trace. With `--stop-on-wrap`, the trace stops when the RAM is full. |
 | `stop` | Disables the trace and waits for what is in flight. |
 | `collect` | Writes the content of the RAM, oldest byte first, and warns when the beginning was lost. |

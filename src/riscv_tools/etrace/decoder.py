@@ -5,6 +5,7 @@ um endereço, um mapa de desvios ou uma contagem, e o caminho até ele é
 percorrido no binário.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from riscv_tools.etrace.parameters import EncoderParameters
@@ -67,6 +68,9 @@ class Decoder:
         O programa que rodou.
     parameters : EncoderParameters
         Os parâmetros até o primeiro pacote de apoio.
+    adjust : Callable, optional
+        O que se aplica aos parâmetros de cada pacote de apoio, como as
+        opções da linha de comando.
     """
 
     walker: Walker
@@ -76,29 +80,41 @@ class Decoder:
     _epc: int | None
     _context: Context | None
     _events: list[Event]
+    # Tempo do envelope do pacote em curso.
+    _time: int | None
+    _adjust: Callable[[EncoderParameters], EncoderParameters]
 
     def __init__(
-        self, program: Program, parameters: EncoderParameters
+        self,
+        program: Program,
+        parameters: EncoderParameters,
+        adjust: Callable[[EncoderParameters], EncoderParameters] | None = None,
     ) -> None:
-        self.walker = Walker(program, parameters)
+        self._adjust = adjust or (lambda found: found)
+        self.walker = Walker(program, self._adjust(parameters))
         self.progress = Progress()
         self._previous = None
         self._epc = None
         self._context = None
         self._events = []
+        self._time = None
 
     @property
     def parameters(self) -> EncoderParameters:
         """Os parâmetros em vigor."""
         return self.walker.parameters
 
-    def feed(self, packet: Instruction) -> list[Event]:
+    def feed(
+        self, packet: Instruction, time: int | None = None
+    ) -> list[Event]:
         """Processa um pacote.
 
         Parameters
         ----------
         packet : Support or Synchronization or Report
             O pacote.
+        time : int or None, optional
+            O carimbo de tempo do envelope dele.
 
         Returns
         -------
@@ -111,6 +127,7 @@ class Decoder:
             O pacote não casa com o programa.
         """
         self._events = []
+        self._time = time
         self.walker.returns.count = 0
         self.walker.branches.use_predictor = False
         if isinstance(packet, Support):
@@ -127,7 +144,25 @@ class Decoder:
         else:
             self._synchronize(packet)
             self._previous = packet
+            self._report_skipped()
+        if time is not None:
+            self._stamp(time)
         return self._events
+
+    def _report_skipped(self) -> None:
+        """Informa, antes do que sincronizou, o que se perdeu."""
+        if self.progress.started and self.progress.skipped:
+            reason = "packets before the first synchronization"
+            self._events.insert(0, Lost(f"{self.progress.skipped} {reason}"))
+            self.progress.skipped = 0
+
+    def _stamp(self, time: int) -> None:
+        """Informa um tempo novo com o privilégio e o contexto atuais."""
+        last = self._context
+        if last is None or last.time == time:
+            return
+        self._context = Context(last.privilege, last.context, time)
+        self._events.insert(0, self._context)
 
     def _emit(self) -> None:
         """Registra a instrução do PC atual."""
@@ -135,7 +170,8 @@ class Decoder:
 
     def _note(self, packet: Synchronization, position: int) -> None:
         """Informa uma mudança de privilégio, contexto ou tempo."""
-        context = Context(packet.privilege, packet.context, packet.time)
+        stamp = self._time if packet.time is None else packet.time
+        context = Context(packet.privilege, packet.context, stamp)
         if context != self._context:
             self._context = context
             self._events.insert(position, context)
@@ -144,10 +180,12 @@ class Decoder:
         """Aplica um pacote de apoio."""
         # No meio do trace o estado repetido do codificador continua.
         if packet.status != NO_CHANGE or not self.progress.started:
-            self.walker.configure(packet.parameters)
+            self.walker.configure(self._adjust(packet.parameters))
         else:
-            self.walker.parameters = packet.parameters
+            self.walker.parameters = self._adjust(packet.parameters)
         self._epc = None
+        if packet.data_lost:
+            self._events.append(Lost("the encoder dropped data packets"))
         if packet.status == NO_CHANGE:
             return
         self.progress.started = False
@@ -343,7 +381,10 @@ class Decoder:
         if not walker.at(walker.cursor.pc).is_branch:
             return False
         if walker.failed(packet):
-            branches.bits = int(walker.predicted(packet))
+            # O desvio saiu ao contrário do previsto, e no mapa 1 é
+            # não tomado: o bit é a própria previsão.
+            taken = walker.predictor.predict(walker.cursor.pc)
+            branches.bits = int(taken)
             branches.use_predictor = False
         branches.stop_at_last = False
         return True

@@ -22,7 +22,7 @@ Spike writes the log with `-l --log=spike.log --log-commits`; `trace_compare.rec
 
 ## 2. Trace format of the design
 
-JSON Lines, one object per retired instruction, in retirement order. Numbers are integers or `"0x..."` strings; what is absent means "none".
+JSON Lines, one object per retired instruction, in retirement order. Numbers are integers or `"0x..."` strings; what is absent means "none". A line with `event` and neither `pc` nor `insn`, such as the context and trap lines of `trace decode`, retires no instruction and is skipped.
 
 | Field | Meaning |
 | :--- | :--- |

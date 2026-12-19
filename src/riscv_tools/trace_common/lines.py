@@ -43,7 +43,9 @@ def parse(text: str) -> dict[int, Location]:
     rows = text.splitlines()
     found: dict[int, Location] = {}
     for index in range(0, len(rows) - 2, 3):
-        file, _, line = rows[index + 2].partition(" ")[0].rpartition(":")
+        # O caminho pode ter espaços; o que sobra é o discriminador.
+        where = rows[index + 2].partition(" (discriminator")[0]
+        file, _, line = where.rpartition(":")
         number = int(line) if line.isdigit() else 0
         found[int(rows[index], 16)] = Location(file, number, rows[index + 1])
     return found

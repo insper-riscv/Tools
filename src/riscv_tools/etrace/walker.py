@@ -250,7 +250,8 @@ class Walker:
         if not previous.upper or insn.rs1 != previous.rd:
             return None
         base = last if previous.upper == "auipc" else 0
-        return base + previous.offset + insn.offset
+        # O `jalr` zera o bit 0 do destino.
+        return (base + previous.offset + insn.offset) & ~1
 
     def _implicit(
         self, insn: Instruction, packet: Report | None
@@ -293,7 +294,7 @@ class Walker:
         """Segue um salto com o destino no binário."""
         # O `jalr` com base `x0` tem destino absoluto.
         absolute = insn.word & 0x7F == _JALR
-        target = insn.offset + (0 if absolute else self.cursor.pc)
+        target = insn.offset & ~1 if absolute else insn.offset + self.cursor.pc
         # Um salto para si mesmo nunca avança.
         stuck = target == self.cursor.pc
         self.cursor.pc = target

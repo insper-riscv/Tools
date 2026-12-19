@@ -2,6 +2,7 @@
 
 import socket
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -11,10 +12,13 @@ from trace_support import BASE, FakeBus, words, write_elf
 
 from riscv_tools import trace_common as tc
 from riscv_tools.cli import main
-from riscv_tools.trace_common.lines import parse
+from riscv_tools.trace_common import instruction
+from riscv_tools.trace_common.lines import Location, parse
+from riscv_tools.trace_common.program import Program
 from riscv_tools.trace_common.protocols import PACKAGES, decoder
 from riscv_tools.trace_common.report import as_json, as_text
 from riscv_tools.trace_common.settings import settings_from
+from riscv_tools.trace_compare.hw_trace import parse_hw_trace
 
 # Codificações geradas pelo GNU as para RV32IMC_Zcmp_Zcmt.
 _CASES = [
@@ -344,3 +348,70 @@ def test_decode_ends_quietly_on_a_closed_pipe(
     with (tmp_path / "out").open("w") as out:
         monkeypatch.setattr("sys.stdout", Closed(out.fileno()))
         main()
+
+
+def test_the_double_extension_takes_the_zcm_encoding() -> None:
+    """Num programa com `D`, `0xA002` é um `c.fsdsp`, não um `cm.jt`."""
+    check_equal(instruction.decode(0, 0xA002).kind, tc.Kind.TABLE_JUMP)
+    found = instruction.decode(0, 0xA002, zcm=False)
+    check_equal(found.kind, tc.Kind.OTHER)
+
+
+@pytest.mark.parametrize(
+    ("arch", "zcm"),
+    [
+        (b"rv32i2p1_m2p0_zca1p0_zcmt1p0", True),
+        (b"rv64i2p1_m2p0_f2p2_d2p2_c2p0", False),
+        (b"rv32i2p1_zca1p0_zcd1p0", False),
+    ],
+)
+def test_the_elf_says_whether_it_has_zcm(
+    tmp_path: Path, arch: bytes, zcm: bool
+) -> None:
+    """A arquitetura gravada no ELF decide a codificação."""
+    path = write_elf(tmp_path / "a.elf", words(0x9002))
+    path.write_bytes(path.read_bytes() + arch + b"\0")
+    check_equal(tc.load_program(path).zcm, zcm)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda data: data[:18] + b"\x3e\x00" + data[20:], "not a RISC-V"),
+        (lambda data: data[:-2], "truncated"),
+    ],
+)
+def test_program_refuses_a_foreign_or_cut_file(
+    tmp_path: Path, change: Callable[[bytes], bytes], message: str
+) -> None:
+    """Outra arquitetura ou um trecho além do fim do arquivo."""
+    path = write_elf(tmp_path / "a.elf", words(0x00000013))
+    path.write_bytes(change(path.read_bytes()))
+    with pytest.raises(ValueError, match=message):
+        tc.load_program(path)
+
+
+def test_program_refuses_a_cut_wide_instruction() -> None:
+    """Uma instrução de 32 bits não cabe nos 2 bytes finais."""
+    found = Program([(0, words(0x00000013)[:2])])
+    with pytest.raises(ValueError, match="no code"):
+        found.instruction(0)
+
+
+def test_addr2line_keeps_a_path_with_spaces() -> None:
+    """Só o discriminador sai da linha."""
+    text = "0x10\nmain\n/src/Meu Projeto/main.c:7 (discriminator 1)\n"
+    check_equal(
+        parse(text)[0x10],
+        Location("/src/Meu Projeto/main.c", 7, "main"),
+    )
+
+
+def test_compare_skips_the_events_of_a_decoded_trace(tmp_path: Path) -> None:
+    """A saída do `trace decode` é lida pelo `trace-compare`."""
+    path = tmp_path / "hw.jsonl"
+    path.write_text(
+        '{"event": "context", "privilege": 3}\n{"pc": 0, "insn": 19}\n',
+        encoding="utf-8",
+    )
+    check_equal([r.pc for r in parse_hw_trace(path)], [0])
