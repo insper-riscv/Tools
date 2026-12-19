@@ -28,7 +28,7 @@ The `boot_memory.S` includes the generated headers (`memory_map.h`, `boot_config
 | :--- | :--- | :--- |
 | The BOOT fits | `boot size OK`, the size, the limit and the bytes of each file | 0 |
 | The BOOT overflows | `V-B3`, the size, the limit, the excess and the bytes of each file, heaviest first | 1 |
-| No `generate.boot_ld`, no `boot_memory.S` or a toolchain that fails | The message of the problem | 2 |
+| No `generate.boot_ld`, no `boot_memory.S`, no `.text*` section in the image or a toolchain that fails | The message of the problem | 2 |
 
 ## 4. Usage
 

@@ -47,7 +47,7 @@ checks:                       # onde mora cada cópia
 - **Símbolos** em `expect`: `<REGIÃO>.base|size|end|words`, `<reservado>.base|size|end`, `boot.entry|wait_restart`, `<PERIFÉRICO>.base|size|window|index`.
 - **Números** aceitam hexadecimal, decimal, VHDL (`16#800#`), sufixos (`30K`, `0x800u`) e `+ - * /` (divisão exata), além de `log2()` (exato) e `clog2()` (arredonda para cima, para larguras de endereço).
 - Um check cujo padrão não casa nada **falha** ("a cópia mudou de lugar"); `optional: true` pula um arquivo ausente, e o comando nomeia cada verificação pulada numa linha `SKIPPED`. Com `--require-optional-checks` o arquivo ausente falha, para o CI do repositório que guarda os arquivos. Um padrão com vários casamentos precisa concordar em todos.
-- Antes de ler as cópias, o próprio mapa é validado: regiões e palavras reservadas não se sobrepõem, as reservadas ficam dentro de uma região de dados, `boot.entry` está numa região executável, `boot.wait_restart` está na primeira região, a janela de cada periférico está alinhada, cabe no espaço e não se sobrepõe a outra janela nem a uma região, e a BOOT_MEMORY, a memória de instruções e a memória de dados estão em ordem (ver a seção 9).
+- Antes de ler as cópias, o próprio mapa é validado: nenhum endereço é negativo, todo tamanho de região e de palavra reservada é positivo, regiões e palavras reservadas não se sobrepõem, as reservadas ficam dentro de uma região de dados, `boot.entry` está numa região executável, `boot.wait_restart` está na primeira região, a janela de cada periférico está alinhada, cabe no espaço e não se sobrepõe a outra janela nem a uma região, e a BOOT_MEMORY, a memória de instruções e a memória de dados estão em ordem (ver a seção 9).
 
 ## 2. Gerar os arquivos do mapa
 
@@ -277,6 +277,8 @@ generate:
   boot_config_h:
     path: runtime/boot_config.h
 ```
+
+Uma extensão vale 1 quando está na lista ou quando outra da lista a liga, em qualquer número de passos (`Zce` liga `Zca`, `Zcb`, `Zcmp` e `Zcmt`, e `B` liga `Zba`, `Zbb` e `Zbs`).
 
 | Macro | Vale 1 quando |
 | :--- | :--- |

@@ -98,7 +98,7 @@ def _components(text: str, root: Path, table: Table) -> str:
             text = text.replace("\n  trace:\n", f"\n{block}  trace:\n", 1)
             continue
         text = _list_block(text, anchor, sources, table)
-        text = _flow(text, anchor, partial(_same, requires))
+        text = update_requires(text, anchor, partial(_same, requires))
     return text
 
 
@@ -107,14 +107,42 @@ def _same(wanted: list[str], current: list[str]) -> list[str]:
     return current if set(current) == set(wanted) else wanted
 
 
-def _flow(
+def update_requires(
     text: str, anchor: str, update: Callable[[list[str]], list[str]]
 ) -> str:
-    """Atualiza o `requires: [...]` que segue a âncora."""
+    """Atualiza o `requires: [...]` do componente da âncora.
+
+    Parameters
+    ----------
+    text : str
+        O `paths.yaml`.
+    anchor : str
+        A expressão que casa a linha do nome do componente.
+    update : callable
+        Recebe a lista de hoje e devolve a nova.
+
+    Returns
+    -------
+    str
+        O texto com a lista nova.
+
+    Raises
+    ------
+    ValueError
+        Sem a linha do componente, ou sem `requires:` no bloco dele.
+    """
     found = re.search(anchor, text, re.MULTILINE)
     if found is None:
         raise ValueError(f"no line matches {anchor!r}")
-    start = text.index("requires:", found.end())
+    # O bloco acaba na primeira linha que não entra mais que o nome.
+    name = found.group(0)
+    indent = len(name) - len(name.lstrip())
+    after = re.compile(rf"^ {{0,{indent}}}\S", re.MULTILINE)
+    following = after.search(text, found.end())
+    limit = following.start() if following else len(text)
+    start = text.find("requires:", found.end(), limit)
+    if start < 0:
+        raise ValueError(f"no requires: in the component of {anchor!r}")
     end = text.index("\n", start)
     line = replace_flow_list(text[start:end], update)
     return text[:start] + line + text[end:]
@@ -162,7 +190,8 @@ def _paths_yaml(root: Path, table: Table, text: str) -> str:
     text = _list_block(
         text, r"^  constants:$", _all_vhdl(root, table, consts=True), table
     )
-    text = _flow(text, r"^  core:$", partial(_core_requires, root, table))
+    update = partial(_core_requires, root, table)
+    text = update_requires(text, r"^  core:$", update)
     boot = [f"      - src/{f}/boot.inc" for f in _boot_order(root, table)]
     return replace_lines(
         text, r"^  boot:$", r"\s+- \S+boot\.inc$", lambda _: boot

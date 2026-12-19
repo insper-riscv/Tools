@@ -13,7 +13,7 @@ _KEPT = ("Zmmul",)
 
 
 def closure(names: Sequence[str], table: Table = TABLE) -> set[str]:
-    """Junta às extensões dadas as que elas ligam.
+    """Junta às extensões dadas as que elas ligam, em cadeia.
 
     Parameters
     ----------
@@ -28,8 +28,12 @@ def closure(names: Sequence[str], table: Table = TABLE) -> set[str]:
         Os nomes e os que eles ligam.
     """
     found = set(names)
-    for name in names:
-        found.update(table.get(name).implies)
+    pending = list(found)
+    while pending:
+        for name in table.get(pending.pop()).implies:
+            if name not in found:
+                found.add(name)
+                pending.append(name)
     return found
 
 

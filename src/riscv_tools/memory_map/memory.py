@@ -695,7 +695,7 @@ def _host_problems(
         ]
     if ram is None:
         return []
-    last = (ram[1] + ram[2] - PAGE) // PAGE
+    last = (ram[1] + ram[2] - 1) // PAGE
     if evaluate(reserved["fromhost"]["base"]) // PAGE != last:
         return [
             _problem(

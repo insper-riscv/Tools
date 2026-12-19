@@ -42,7 +42,7 @@ from typing import Any, cast
 
 from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
-from riscv_tools.extensions.combine import canonical
+from riscv_tools.extensions.combine import canonical, closure
 from riscv_tools.extensions.trace import trace_problem
 
 EXTRAS = TABLE.extra_names()
@@ -106,9 +106,20 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
         raise ValueError(
             f"profile {profile!r} must start with rv32i, rv32e, rv64i or rv64e"
         )
+    letters = head[5:]
+    unknown = sorted(set(letters) - {letter for letter, _ in LETTERS})
+    if unknown:
+        raise ValueError(
+            f"profile {profile!r} has unknown letters {''.join(unknown)}"
+        )
     known = _canonical(KNOWN + PLANNED + EXTRAS)
-    found = [name for letter, name in LETTERS if letter in head[5:]]
-    found += [known.get(token, token.capitalize()) for token in tokens]
+    found = [name for letter, name in LETTERS if letter in letters]
+    # Um token `no<nome>` diz que a extensão falta, não é outra.
+    found += [
+        known.get(token, token.capitalize())
+        for token in tokens
+        if not (token.startswith("no") and token[2:] in known)
+    ]
     return {
         "xlen": int(head[2:4]),
         "base": head[4].upper(),
@@ -287,6 +298,23 @@ def _require_zicsr(found: list[str]) -> None:
         )
 
 
+def _require_rules(found: list[str]) -> None:
+    """Refuse an extension without what a rule of the table asks."""
+    have = closure(found)
+    for rule in TABLE.rules:
+        # Exigências só de extensões da matriz cabem ao perfil.
+        if all(TABLE.get(n).matrix for n in rule.requires):
+            continue
+        missing = [n for n in rule.requires if n not in have]
+        asking = [n for n in rule.when if n in found]
+        if asking and missing:
+            raise ValueError(
+                f"core.extensions: {' and '.join(asking)} "
+                f"need{'s' if len(asking) == 1 else ''} "
+                f"{' and '.join(missing)}; add it or remove the extension"
+            )
+
+
 def _profile(
     kind: int, base: str, wanted: list[str], spec: profiles.Spec
 ) -> str:
@@ -437,6 +465,7 @@ def infer(
     kind, base, found = _read(core, known)
     if check_profile:
         _require_zicsr(found)
+        _require_rules(found)
     wanted, extras = _split(found, listed)
     if spec is None:
         return _plain_name(kind, base, wanted, check_profile), extras

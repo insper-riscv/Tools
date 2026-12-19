@@ -13,9 +13,9 @@ generate:
 
 It holds one `RV_ISA_<EXTENSION>` per extension and extra of the
 block (1 when the core has it, 0 when it does not), `RV_RVE` for the
-base E and `RV32_TEST_WAIT`. `Zicntr` and `Zihpm` imply `Zicsr`, so
-`RV_ISA_ZICSR` is 1 with either. `RV_ISA_ZMMUL` follows `Zmmul`,
-and also `M`, which contains it.
+base E and `RV32_TEST_WAIT`. An extension that another one turns on
+is 1 too: `Zicsr` with `Zicntr` or `Zihpm`, `Zmmul` with `M`, `Zcmt`
+with `Zce`, `Zba` with `B`.
 
 `RV32_TEST_WAIT` separates the two builds of the boot memory. With
 `boot.wait_restart` it is 1: the boot memory is the one of the tests,
@@ -27,6 +27,8 @@ application, and the wait point is not assembled.
 import re
 from typing import Any
 
+from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.combine import closure
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.core_profile import EXTRAS, KNOWN
 from riscv_tools.memory_map.march import extension_names, platform_core
@@ -87,11 +89,13 @@ def flags_of(core: dict[str, Any]) -> dict[str, bool]:
     Returns
     -------
     dict of {str: bool}
-        Each name of `FLAGGED`; `Zicsr` is on when `Zicntr` or `Zihpm`
-        is, which imply it.
+        Each name of `FLAGGED`, on when the block lists it or another
+        extension turns it on, along any number of steps.
     """
     listed = extension_names(core)
-    return {name: name.lower() in listed for name in FLAGGED}
+    known = [e.name for e in TABLE.ranked() if e.name.lower() in listed]
+    on = {name.lower() for name in closure(known)}
+    return {name: name.lower() in on for name in FLAGGED}
 
 
 def render_boot_config(platform: dict[str, Any], source: str) -> str:
@@ -115,8 +119,6 @@ def render_boot_config(platform: dict[str, Any], source: str) -> str:
         macro_of(name): int(flag) for name, flag in flags_of(core).items()
     }
     values["RV_RVE"] = int(core["base"] == "E")
-    # O cabeçalho é fiel à ISA: M contém Zmmul.
-    values["RV_ISA_ZMMUL"] |= values["RV_ISA_M"]
     lines = [f"#define {macro} {value}" for macro, value in values.items()]
     wait = int("wait_restart" in platform_dict(platform, "boot"))
     lines.append(f"#define RV32_TEST_WAIT {wait}")
