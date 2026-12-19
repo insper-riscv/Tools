@@ -3,7 +3,6 @@
 from typing import Any, cast
 
 from riscv_tools.board_clocks import ClockPlan
-from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import memory as memory_choice
 from riscv_tools.memory_map.irq_lines import IRQ_GENERICS, listed_lines
 from riscv_tools.memory_map.parts import direct_window
@@ -15,6 +14,7 @@ from riscv_tools.top_generator.spec import (
     console,
     external,
     flash_ctrl_index,
+    mapped_ports,
     role_ports,
 )
 
@@ -317,27 +317,6 @@ def _index_generics(
     ]
 
 
-def _mapped_ports(spec: TopSpec, role: str) -> list[Port]:
-    """Filtra as portas de um papel que a plataforma mapeia.
-
-    Parameters
-    ----------
-    spec : TopSpec
-        O topo.
-    role : str
-        O papel, que é também o nome do periférico em minúsculas.
-
-    Returns
-    -------
-    list of Port
-        As portas do papel; vazia quando o `platform.yaml` não lista o
-        periférico, pois sem janela o SoC rejeita o índice.
-    """
-    if builtin_index(spec.platform, role.upper()) is None:
-        return []
-    return role_ports(spec, role)
-
-
 def _role_generics(spec: TopSpec) -> list[str]:
     """Monta os generics dos papéis de E/S e do console.
 
@@ -355,7 +334,7 @@ def _role_generics(spec: TopSpec) -> list[str]:
     """
     out: list[str] = []
     for role in ("switches", "keys"):
-        ports = _mapped_ports(spec, role)
+        ports = mapped_ports(spec, role)
         out.append(f"soc_{role} => {str(bool(ports)).lower()}")
         # Os pinos são ligados à porta do SoC mesmo sem o papel, então a
         # largura vai sempre: o padrão dele é o da DE0-CV.
@@ -365,7 +344,7 @@ def _role_generics(spec: TopSpec) -> list[str]:
         if ports:
             low = str(ports[0].active == "low").lower()
             out.append(f"{role}_active_low => {low}")
-    digits = role_ports(spec, "display")
+    digits = mapped_ports(spec, "display")
     out += [
         f"soc_display => {str(bool(digits)).lower()}",
     ]

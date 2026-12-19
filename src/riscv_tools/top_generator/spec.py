@@ -93,6 +93,27 @@ def role_ports(spec: TopSpec, role: str) -> list[Port]:
     return [p for p in spec.ports if p.role == role]
 
 
+def mapped_ports(spec: TopSpec, role: str) -> list[Port]:
+    """Filtra as portas de um papel que a plataforma mapeia.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    role : str
+        O papel, que é também o nome do periférico em minúsculas.
+
+    Returns
+    -------
+    list of Port
+        As portas do papel; vazia quando o `platform.yaml` não lista o
+        periférico, pois sem janela o SoC rejeita o índice.
+    """
+    if builtin_index(spec.platform, role.upper()) is None:
+        return []
+    return role_ports(spec, role)
+
+
 def external(spec: TopSpec) -> dict[str, tuple[str, str]]:
     """Lista as regiões externas e seus backends.
 

@@ -26,6 +26,7 @@ from typing import Any, cast
 
 from riscv_tools.board_clocks import PLL_INSTANCE
 from riscv_tools.board_inputs import InputError
+from riscv_tools.board_ports import Port
 from riscv_tools.memory_map import sram_split
 from riscv_tools.memory_map.flash_storage import (
     FlashStorage,
@@ -61,6 +62,7 @@ from riscv_tools.top_generator.spec import (
     console,
     external,
     flash_ctrl_index,
+    mapped_ports,
     role_ports,
 )
 
@@ -236,7 +238,7 @@ def _declarations(spec: TopSpec) -> list[str]:
         "\tsignal if_rden : std_logic;",
         "\tsignal boot_data : std_logic_vector(31 downto 0);",
     ]
-    digits = role_ports(spec, "display")
+    digits = mapped_ports(spec, "display")
     if digits:
         lines += [
             f"\tsignal display_hex : {_vtype(7 * len(digits), True)};",
@@ -401,7 +403,7 @@ def _role_ports(spec: TopSpec) -> list[str]:
         f"io_{port.role} => {port.name}"
         for port in role_ports(spec, "switches") + role_ports(spec, "keys")
     ]
-    if role_ports(spec, "display"):
+    if mapped_ports(spec, "display"):
         maps += [
             "o_display_hex => display_hex",
             "i_display_tck => display_tck",
@@ -458,6 +460,24 @@ def _soc_instance(spec: TopSpec, ext: ExternalTop) -> list[str]:
     ]
 
 
+def _display_value(port: Port, index: int, soc_display: bool) -> str:
+    """Dá o que vai aos segmentos de um dígito: o SoC ou apagado."""
+    if soc_display:
+        return f"display_hex({7 * index + 6} downto {7 * index})"
+    return "(others => '1')" if port.active == "low" else "(others => '0')"
+
+
+def _led_value(port: Port, soc_display: bool) -> str:
+    """Dá o que vai aos LEDs: a bandeira de falha no primeiro."""
+    off = "'1'" if port.active == "low" else "'0'"
+    fail = "not display_fail" if port.active == "low" else "display_fail"
+    if not port.vector:
+        return fail if soc_display else off
+    if soc_display:
+        return f"(0 => {fail}, others => {off})"
+    return f"(others => {off})"
+
+
 def _display_and_led_lines(spec: TopSpec) -> list[str]:
     """Liga os displays ao registrador e os LEDs ao sinal de falha.
 
@@ -471,20 +491,16 @@ def _display_and_led_lines(spec: TopSpec) -> list[str]:
     list of str
         As atribuições.
     """
-    lines: list[str] = []
-    for i, port in enumerate(role_ports(spec, "display")):
-        lines.append(
-            f"\t{port.name} <= display_hex({7 * i + 6} downto {7 * i});"
-        )
-    soc_display = bool(role_ports(spec, "display"))
-    for port in role_ports(spec, "leds"):
-        off = "'1'" if port.active == "low" else "'0'"
-        fail = "not display_fail" if port.active == "low" else "display_fail"
-        if soc_display:
-            lines.append(f"\t{port.name} <= (0 => {fail}, others => {off});")
-        else:
-            lines.append(f"\t{port.name} <= (others => {off});")
-    return lines
+    soc_display = bool(mapped_ports(spec, "display"))
+    digits = [
+        f"\t{port.name} <= {_display_value(port, i, soc_display)};"
+        for i, port in enumerate(role_ports(spec, "display"))
+    ]
+    leds = [
+        f"\t{port.name} <= {_led_value(port, soc_display)};"
+        for port in role_ports(spec, "leds")
+    ]
+    return digits + leds
 
 
 def _io_wiring(spec: TopSpec) -> list[str]:
@@ -501,7 +517,7 @@ def _io_wiring(spec: TopSpec) -> list[str]:
         As linhas.
     """
     lines = _display_and_led_lines(spec)
-    soc_display = bool(role_ports(spec, "display"))
+    soc_display = bool(mapped_ports(spec, "display"))
     if soc_display:
         lines += [
             "",
