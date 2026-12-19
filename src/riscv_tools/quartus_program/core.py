@@ -156,11 +156,12 @@ def program_only(hardware_name: str, project_dir: Path, sof_file: str) -> None:
         Assembler produced a new one); nothing to reprogram from,
         caller should fall back to full_reconfigure instead.
     ValueError
-        The path has a character `quartus_pgm -o` would interpret.
+        sof_file is outside project_dir, or the path has a character
+        `quartus_pgm -o` would interpret.
     """
     # The memory instances may get other indices with the new design.
     mem_edit.invalidate()
-    sof_path = project_dir / sof_file
+    sof_path = contained(project_dir, sof_file)
     if not sof_path.is_file():
         raise FileNotFoundError(
             f"{sof_path} does not exist; need a full compile first"
@@ -272,9 +273,9 @@ def full_reconfigure(
     Raises
     ------
     ValueError
-        A target or cache directory is outside project_dir, or the
-        project name or .sof path would be read as something else.
-        Nothing is written or deleted in that case.
+        A target, cache directory or the .sof is outside project_dir,
+        or the project name or .sof path would be read as something
+        else. Nothing is written or deleted in that case.
     """
     # The memory instances may get other indices with the new design.
     mem_edit.invalidate()
@@ -282,7 +283,9 @@ def full_reconfigure(
     # Every value is checked before the first write or delete.
     options = options or CompileOptions()
     compile_cmd = compile_command(project.project_name, options)
-    operation = program_operation(str(project_dir / project.sof_file))
+    operation = program_operation(
+        str(contained(project_dir, project.sof_file))
+    )
     copies = [
         (init, contained(project_dir, init.target))
         for init in (rom, boot_memory)
