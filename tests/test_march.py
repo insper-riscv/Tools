@@ -12,6 +12,7 @@ from support import GCC, check_equal, check_in
 
 from riscv_tools import profiles
 from riscv_tools.libs_build import BUILDER, generator_available
+from riscv_tools.libs_build.image import root_libgcc_only, toolchain_prefix
 from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.memory_map.march import abi_of, march_of, multilib_of
 from riscv_tools.process import NO_LIMIT, run_tool
@@ -206,6 +207,39 @@ def _lib_dir(path: str) -> str:
     return rest.rsplit("/", 1)[0] if "/" in rest else "."
 
 
+def _libgcc_errors(name: str, flags: list[str], directory: str) -> list[str]:
+    """Check the `libgcc` the compiler picks for a profile.
+
+    It proves the choice, except in the image that only carries the one
+    of the default variant and leaves the others to `libs-build`.
+
+    Parameters
+    ----------
+    name : str
+        The profile name.
+    flags : list of str
+        The `-march` and `-mabi` options.
+    directory : str
+        The multilib folder of the pair.
+
+    Returns
+    -------
+    list of str
+        What is wrong; empty when nothing is.
+    """
+    generated = root_libgcc_only(toolchain_prefix(GCC))
+    generated = generated and generator_available(BUILDER, GCC)
+    if directory != "." and generated:
+        return []
+    libgcc = Path(_gcc([*flags, "-print-libgcc-file-name"]))
+    folder = libgcc.parent.as_posix()
+    if not libgcc.is_file():
+        return [f"{name}: libgcc.a missing for {flags}"]
+    if directory != "." and not folder.endswith(directory):
+        return [f"{name}: libgcc.a comes from {folder}"]
+    return []
+
+
 def _probe(case: tuple[str, dict[str, Any], str]) -> list[str]:
     """Compile with the pair and check the libraries it picks.
 
@@ -228,14 +262,7 @@ def _probe(case: tuple[str, dict[str, Any], str]) -> list[str]:
         directory = _gcc([*flags, "-print-multi-directory"])
         if directory != want:
             bad.append(f"{name}: multilib {directory!r}, expected {want!r}")
-        # A libgcc é de toda variante e prova a escolha; o resto a
-        # imagem pode deixar para o libs-build gerar.
-        libgcc = Path(_gcc([*flags, "-print-libgcc-file-name"]))
-        folder = libgcc.parent.as_posix()
-        if not libgcc.is_file():
-            bad.append(f"{name}: libgcc.a missing for {flags}")
-        elif directory != "." and not folder.endswith(directory):
-            bad.append(f"{name}: libgcc.a comes from {folder}")
+        bad += _libgcc_errors(name, flags, directory)
         generated = generator_available(BUILDER, GCC)
         for lib in () if generated else ("libc.a", "crt0-hosted.o"):
             path = _gcc([*flags, f"-print-file-name={lib}"])

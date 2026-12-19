@@ -13,6 +13,7 @@ from riscv_tools.cli.parser_board_id import add_board_id_commands
 from riscv_tools.cli.parser_build import add_build_commands
 from riscv_tools.cli.parser_build_libs import add_build_libs_command
 from riscv_tools.cli.parser_catalog import add_catalog_commands
+from riscv_tools.cli.parser_debug import add_debug_commands
 from riscv_tools.cli.parser_extensions import add_extensions_command
 from riscv_tools.cli.parser_fit import add_fit_commands
 from riscv_tools.cli.parser_ipxact import add_ipxact_commands
@@ -21,6 +22,7 @@ from riscv_tools.cli.parser_new_project import add_new_project_command
 from riscv_tools.cli.parser_project import add_project_command
 from riscv_tools.cli.parser_run import add_run_commands
 from riscv_tools.cli.parser_tools import add_tool_commands
+from riscv_tools.cli.parser_trace import add_trace_commands
 from riscv_tools.memory_map.memory import set_override as set_memory_override
 from riscv_tools.memory_map.profile import set_override as set_profile_override
 from riscv_tools.quartus_root import prepend_to_path
@@ -32,6 +34,7 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "asic",
         "check-boards",
         "check-guides",
+        "trace",
         "trace-compare",
         "check-memory-map",
         "check-names",
@@ -39,6 +42,8 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
         "check-multilib",
         "build-libs",
         "calibrate",
+        "debug",
+        "debug-semihosting",
         "check-fit",
         "check-paths",
         "check-tree",
@@ -155,7 +160,9 @@ def main() -> None:
     add_board_group(sub)
     add_board_id_commands(sub)
     add_run_commands(sub)
+    add_debug_commands(sub)
     add_tool_commands(sub)
+    add_trace_commands(sub)
     add_extensions_command(sub)
     add_multilib_commands(sub)
     add_build_libs_command(sub)

@@ -41,8 +41,13 @@
 | [`golden_generator`](modules/golden_generator.md) | Generates the expected result by running on Spike. |
 | [`spike_exec`](modules/spike_exec.md) | Prepares and starts Spike. |
 | [`spike_run`](modules/spike_run.md) | Runs the tests on Spike and reports the verdict. |
+| [`debug_session`](modules/debug_session.md) | Debugs C, C++ and Rust with OpenOCD, GDB and semihosting. |
+| [`jtag_bitbang`](modules/jtag_bitbang.md) | Links OpenOCD to the JTAG of a simulation. |
 | [`mem_validator`](modules/mem_validator.md) | Compares the data memory dump with the golden. |
 | [`trace_compare`](modules/trace_compare.md) | Compares the design and Spike instruction by instruction. |
+| [`trace_common`](modules/trace_common.md) | Configures, collects and decodes the processor trace. |
+| [`ntrace`](modules/ntrace.md) | Decodes the N-Trace 1.0. |
+| [`etrace`](modules/etrace.md) | Decodes the E-Trace 2.1, instruction and data. |
 
 ## 4. Board modules
 

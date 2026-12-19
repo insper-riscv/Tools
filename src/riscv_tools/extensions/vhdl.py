@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable
 
+from riscv_tools.extensions.parameters import assert_block
 from riscv_tools.extensions.table import Extension, RiscvProfile, Table
 
 _WIDTH = 17
@@ -157,11 +158,7 @@ def rule_asserts(
             continue
         when = _joined(rule.when, table, spell, "or")
         needs = _joined(rule.requires, table, spell, "and")
-        lines += [
-            f"        assert not {when} or {needs}",
-            f'            report "{rule.message}"',
-            "            severity failure;",
-        ]
+        lines += assert_block(f"not {when} or {needs}", rule.message)
     return "\n".join(lines)
 
 
@@ -184,15 +181,6 @@ def misa_lines(table: Table) -> str:
         for e in table.extensions
         if e.letter or e.misa
     )
-
-
-def _assert(condition: str, message: str) -> list[str]:
-    """Um assert do `check_config`."""
-    return [
-        f"        assert {condition}",
-        f'            report "{message}"',
-        "            severity failure;",
-    ]
 
 
 def _needed(
@@ -236,11 +224,11 @@ def profile_asserts(table: Table, spell: Spell, rv64: str, rve: str) -> str:
     """
     names = [p.name for p in table.riscv_profiles]
     known = " or ".join(f'ISA_PROFILE = "{n}"' for n in ["", *names])
-    lines = _assert(known, "ISA_PROFILE desconhecido")
+    lines = assert_block(known, "ISA_PROFILE desconhecido")
     for profile in table.riscv_profiles:
         other = f'ISA_PROFILE /= "{profile.name}" or'
         for condition, needed in _needed(profile, table, spell, (rv64, rve)):
-            lines += _assert(
+            lines += assert_block(
                 f"{other} {condition}", f"{profile.name} exige {needed}"
             )
     return "\n".join(lines)

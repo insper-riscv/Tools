@@ -5,8 +5,13 @@ São constantes do `config_pkg` que escolhem como uma extensão é feita
 declarações, os asserts do `check_config` e a conferência do Tools.
 """
 
+import re
 from collections.abc import Mapping
 from typing import Any, NamedTuple, cast
+
+# O tipo de um parâmetro que só liga ou desliga.
+BOOLEAN = "boolean"
+_SWITCH = ("false", "true")
 
 
 class Parameter(NamedTuple):
@@ -23,9 +28,12 @@ class Parameter(NamedTuple):
     comment : str
         Comentário da declaração.
     type : str
-        O tipo enumerado da constante; vazio para um número.
+        O tipo enumerado da constante, `boolean` para um que liga ou
+        desliga (valores `false` e `true`) e vazio para um número.
     planned : bool
         Ainda sem hardware; o `--set` não o aceita.
+    planned_values : tuple of str
+        Valores já declarados no tipo mas ainda recusados.
     """
 
     name: str
@@ -34,32 +42,81 @@ class Parameter(NamedTuple):
     comment: str
     type: str = ""
     planned: bool = False
+    planned_values: tuple[str, ...] = ()
 
 
-class ParameterRule(NamedTuple):
-    """Um valor que só vale com certos valores de outro parâmetro.
+class Condition(NamedTuple):
+    """Um nome que vale (ou não vale) um de alguns valores.
 
     Parameters
     ----------
-    parameter : str
-        O parâmetro preso ao outro quando não está no padrão.
-    needs : str
-        O outro parâmetro, ou uma constante de extensão.
-    any_of : tuple of str
-        Os valores do outro que o aceitam; para uma constante, `true`.
-    message : str
-        A mensagem do assert e do Tools.
+    name : str
+        Um parâmetro, uma constante de extensão, `RV64` ou `RVE`.
+    values : tuple of str
+        Os valores da lista.
+    negated : bool
+        A condição vale quando o nome está fora da lista.
     """
 
-    parameter: str
-    needs: str
-    any_of: tuple[str, ...]
+    name: str
+    values: tuple[str, ...]
+    negated: bool = False
+
+    def holds(self, chosen: Mapping[str, str]) -> bool:
+        """Diz se a condição vale para os valores escolhidos."""
+        # Uma constante que ninguém escreveu está desligada.
+        value = chosen.get(self.name, "false")
+        return (value in self.values) != self.negated
+
+
+class ParameterRule(NamedTuple):
+    """Uma combinação que o `check_config` e o Tools recusam.
+
+    Parameters
+    ----------
+    when : tuple of Condition
+        A regra se aplica quando todas valem.
+    needs : tuple of Condition
+        Com a regra aplicada, todas têm de valer.
+    message : str
+        A mensagem do assert e do Tools.
+    not_on : tuple of str
+        Alvos (`target` da plataforma) que recusam a combinação. Uma
+        regra com alvo não vira assert, porque o pacote não o conhece.
+    """
+
+    when: tuple[Condition, ...]
+    needs: tuple[Condition, ...]
     message: str
+    not_on: tuple[str, ...] = ()
 
 
 def _texts(values: object) -> tuple[str, ...]:
-    """Lê uma lista de valores como textos."""
-    return tuple(str(v) for v in cast("list[Any]", values))
+    """Lê uma lista de valores como textos; booleanos em minúsculas."""
+    return tuple(
+        str(v).lower() if isinstance(v, bool) else str(v)
+        for v in cast("list[Any]", values)
+    )
+
+
+def _parameter(entry: Mapping[str, Any]) -> Parameter:
+    """Monta um parâmetro e confere o padrão."""
+    kind = str(entry.get("type") or "")
+    values = _SWITCH if kind == BOOLEAN else _texts(entry["values"])
+    row = Parameter(
+        name=str(entry["name"]),
+        values=values,
+        default=_texts([entry["default"]])[0],
+        comment=str(entry["comment"]),
+        type=kind,
+        planned=bool(entry.get("planned", False)),
+        planned_values=_texts(entry.get("planned_values") or []),
+    )
+    if row.default not in row.values:
+        raise ValueError(f"extension table: bad default of {row.name}")
+    if not set(row.planned_values) <= set(row.values) - {row.default}:
+        raise ValueError(f"extension table: bad planned value of {row.name}")
+    return row
 
 
 def load_parameters(raw: Mapping[str, Any]) -> tuple[Parameter, ...]:
@@ -80,20 +137,66 @@ def load_parameters(raw: Mapping[str, Any]) -> tuple[Parameter, ...]:
     ValueError
         Quando o padrão não está entre os valores.
     """
-    found: list[Parameter] = []
-    for entry in cast("list[dict[str, Any]]", raw.get("parameters") or []):
-        row = Parameter(
-            name=str(entry["name"]),
-            values=_texts(entry["values"]),
-            default=str(entry["default"]),
-            comment=str(entry["comment"]),
-            type=str(entry.get("type") or ""),
-            planned=bool(entry.get("planned", False)),
-        )
-        if row.default not in row.values:
-            raise ValueError(f"extension table: bad default of {row.name}")
-        found.append(row)
-    return tuple(found)
+    entries = cast("list[dict[str, Any]]", raw.get("parameters") or [])
+    return tuple(_parameter(entry) for entry in entries)
+
+
+def _condition(name: str, written: object) -> Condition:
+    """Lê `[valores]` ou `{not: [valores]}`."""
+    if isinstance(written, dict):
+        listed = cast("dict[str, object]", written)["not"]
+        return Condition(name, _texts(listed), negated=True)
+    return Condition(name, _texts(cast("list[object]", written)))
+
+
+def _conditions(written: object) -> tuple[Condition, ...]:
+    """Lê um mapa de nome para condição, na ordem do arquivo."""
+    items = cast("dict[str, Any]", written or {}).items()
+    return tuple(_condition(str(name), value) for name, value in items)
+
+
+def _trigger(
+    name: str, entry: Mapping[str, Any], values: Mapping[str, Parameter]
+) -> Condition:
+    """Dá quando uma regra se aplica a `name`.
+
+    Sem `is`, um parâmetro aplica a regra fora do padrão e uma constante
+    de extensão quando ligada.
+    """
+    if "is" in entry:
+        return _condition(name, entry["is"])
+    if name in values:
+        return Condition(name, (values[name].default,), negated=True)
+    return Condition(name, ("true",))
+
+
+def _check_condition(
+    condition: Condition, values: Mapping[str, Parameter], message: str
+) -> None:
+    """Recusa um valor que o nome citado não pode ter."""
+    row = values.get(condition.name)
+    # O que não é parâmetro é uma constante booleana.
+    known = row.values if row else _SWITCH
+    if not set(condition.values) <= set(known):
+        raise ValueError(f"extension table: bad rule {message}")
+
+
+def _rule(
+    name: str, entry: Mapping[str, Any], values: Mapping[str, Parameter]
+) -> ParameterRule:
+    """Monta a regra de um dos nomes de uma entrada."""
+    also = _conditions(entry.get("also"))
+    rule = ParameterRule(
+        when=(_trigger(name, entry, values), *also),
+        needs=_conditions(entry.get("needs")),
+        message=str(entry["message"]).replace("{parameter}", name),
+        not_on=_texts(entry.get("not_on") or []),
+    )
+    if not rule.needs and not rule.not_on:
+        raise ValueError(f"extension table: empty rule {rule.message}")
+    for condition in (*rule.when, *rule.needs):
+        _check_condition(condition, values, rule.message)
+    return rule
 
 
 def load_parameter_rules(
@@ -111,28 +214,22 @@ def load_parameter_rules(
     Returns
     -------
     tuple of ParameterRule
-        As regras, na ordem do arquivo.
+        As regras, na ordem do arquivo; uma entrada com uma lista em
+        `parameter` vira uma regra por nome.
 
     Raises
     ------
     ValueError
-        Quando uma regra cita um parâmetro ou valor desconhecido.
+        Quando uma regra cita um valor desconhecido ou não exige nada.
     """
-    values = {p.name: p.values for p in parameters}
+    values = {p.name: p for p in parameters}
     found: list[ParameterRule] = []
     entries = cast("list[dict[str, Any]]", raw.get("parameter_rules") or [])
     for entry in entries:
-        rule = ParameterRule(
-            parameter=str(entry["parameter"]),
-            needs=str(entry["needs"]),
-            any_of=_texts(entry["any_of"]),
-            message=str(entry["message"]),
-        )
-        # O que não é parâmetro é uma constante booleana de extensão.
-        other = values.get(rule.needs, ("true", "false"))
-        if rule.parameter not in values or not set(rule.any_of) <= set(other):
-            raise ValueError(f"extension table: bad rule {rule.message}")
-        found.append(rule)
+        named = entry["parameter"]
+        listed = isinstance(named, list)
+        names = _texts(cast("list[object]", named if listed else [named]))
+        found += [_rule(name, entry, values) for name in names]
     return tuple(found)
 
 
@@ -156,7 +253,7 @@ def declaration_lines(
     """
     lines: list[str] = []
     for row in parameters:
-        if row.type:
+        if row.type and row.type != BOOLEAN:
             lines += [
                 f"    -- Valores de {row.name}.",
                 f"    type {row.type} is ({', '.join(row.values)});",
@@ -169,11 +266,89 @@ def declaration_lines(
     return "\n".join(lines)
 
 
-def _any_of(name: str, values: tuple[str, ...]) -> str:
-    """Escreve `nome = a or nome = b`; uma booleana vai só pelo nome."""
-    if values == ("true",):
-        return name
-    return " or ".join(f"{name} = {v}" for v in values)
+_LINE = 120
+# Acima disto, uma faixa que começa em 0 vira um só `<=`.
+_LONG_RANGE = 4
+
+
+def _wrapped(text: str) -> list[str]:
+    """Quebra um assert longo antes de um `or` ou `and`."""
+    first, *pieces = re.split(r" (?=(?:or|and) )", text)
+    lines = [first]
+    for piece in pieces:
+        if len(lines[-1]) + len(piece) + 1 > _LINE:
+            lines.append(f"            {piece}")
+        else:
+            lines[-1] += f" {piece}"
+    return lines
+
+
+def _accepted(row: Parameter) -> str:
+    """Escreve o assert de faixa de um parâmetro numérico."""
+    contiguous = tuple(str(n) for n in range(len(row.values)))
+    if len(row.values) > _LONG_RANGE and row.values == contiguous:
+        return f"{row.name} <= {row.values[-1]}"
+    return _expression(Condition(row.name, row.values), joined=False)
+
+
+def assert_block(condition: str, message: str) -> list[str]:
+    """Escreve um assert do `check_config`.
+
+    Parameters
+    ----------
+    condition : str
+        A expressão VHDL.
+    message : str
+        A mensagem.
+
+    Returns
+    -------
+    list of str
+        As linhas do assert.
+    """
+    return [
+        *_wrapped(f"        assert {condition}"),
+        f'            report "{message}"',
+        "            severity failure;",
+    ]
+
+
+def _term(name: str, value: str, negated: bool) -> str:
+    """Compara um nome com um valor; uma booleana vai só pelo nome."""
+    if value in _SWITCH:
+        return name if (value == "true") != negated else f"not {name}"
+    return f"{name} {'/=' if negated else '='} {value}"
+
+
+def _expression(condition: Condition, joined: bool) -> str:
+    """Escreve uma condição; entre parênteses se vai num `and`."""
+    operator = " and " if condition.negated else " or "
+    terms = [
+        _term(condition.name, v, condition.negated) for v in condition.values
+    ]
+    text = operator.join(terms)
+    return f"({text})" if joined and len(terms) > 1 else text
+
+
+def _opposite(condition: Condition, default: Mapping[str, str]) -> str:
+    """Escreve a negação de uma condição do `when`."""
+    name, values = condition.name, condition.values
+    # O caso comum, `parâmetro = padrão`, sai direto.
+    if condition.negated and values == (default.get(name),):
+        return _term(name, values[0], negated=False)
+    other = Condition(name, values, not condition.negated)
+    return _expression(other, joined=True)
+
+
+def _rule_condition(rule: ParameterRule, default: Mapping[str, str]) -> str:
+    """Escreve `not quando or exigências`."""
+    either = [_opposite(c, default) for c in rule.when]
+    if len(rule.needs) == 1:
+        either.append(_expression(rule.needs[0], joined=False))
+    else:
+        both = " and ".join(_expression(c, joined=True) for c in rule.needs)
+        either.append(f"({both})")
+    return " or ".join(either)
 
 
 def assert_lines(
@@ -184,41 +359,73 @@ def assert_lines(
     Parameters
     ----------
     parameters : tuple of Parameter
-        Os parâmetros; os numéricos ganham o assert de faixa.
+        Os parâmetros; os numéricos ganham o assert de faixa e os
+        valores ainda recusados um assert cada.
     rules : tuple of ParameterRule
-        As regras entre eles.
+        As regras entre eles; as que dependem do alvo ficam de fora.
 
     Returns
     -------
     str
-        Um assert por parâmetro numérico e um por regra.
+        Os asserts.
     """
     found = [
-        (_any_of(p.name, p.values), f"{p.name} aceita {', '.join(p.values)}")
+        (_accepted(p), f"{p.name} aceita {', '.join(p.values)}")
         for p in parameters
         if not p.type
     ]
+    found += [
+        (f"{p.name} /= {value}", f"{p.name} ainda nao aceita {value}")
+        for p in parameters
+        for value in p.planned_values
+    ]
     default = {p.name: p.default for p in parameters}
-    for rule in rules:
-        condition = (
-            f"{rule.parameter} = {default[rule.parameter]} or "
-            f"{_any_of(rule.needs, rule.any_of)}"
-        )
-        found.append((condition, rule.message))
+    found += [
+        (_rule_condition(rule, default), rule.message)
+        for rule in rules
+        if rule.needs
+    ]
     lines: list[str] = []
     for condition, message in found:
-        lines += [
-            f"        assert {condition}",
-            f'            report "{message}"',
-            "            severity failure;",
-        ]
+        lines += assert_block(condition, message)
     return "\n".join(lines)
+
+
+def _chosen(
+    parameters: tuple[Parameter, ...], values: Mapping[str, str]
+) -> dict[str, str]:
+    """Completa os valores com os padrões; booleanos em minúsculas."""
+    chosen = dict(values)
+    for row in parameters:
+        value = values.get(row.name, row.default)
+        chosen[row.name] = value.lower() if row.type == BOOLEAN else value
+    return chosen
+
+
+def _value_problem(row: Parameter, value: str) -> str:
+    """Recusa um valor fora da lista ou ainda sem hardware."""
+    if value not in row.values:
+        return f"{row.name} accepts {', '.join(row.values)}"
+    if value in row.planned_values:
+        return f"{row.name} {value} has no hardware yet"
+    return ""
+
+
+def _rule_problem(
+    rule: ParameterRule, chosen: Mapping[str, str], target: str
+) -> str:
+    """Dá a mensagem de uma regra quebrada, vazia se não está."""
+    if not all(c.holds(chosen) for c in rule.when):
+        return ""
+    met = all(c.holds(chosen) for c in rule.needs)
+    return rule.message if target in rule.not_on or not met else ""
 
 
 def check_values(
     parameters: tuple[Parameter, ...],
     rules: tuple[ParameterRule, ...],
     values: Mapping[str, str],
+    target: str = "",
 ) -> str:
     """Confere os valores escolhidos como o `check_config` faria.
 
@@ -229,22 +436,17 @@ def check_values(
     rules : tuple of ParameterRule
         As regras entre eles.
     values : mapping of {str: str}
-        Os valores escolhidos e as constantes de extensão que uma regra
-        cita; um parâmetro que faltar fica no padrão.
+        Os valores escolhidos e as constantes que uma regra cita; um
+        parâmetro que faltar fica no padrão.
+    target : str, optional
+        O `target` da plataforma, para as regras que dependem dele.
 
     Returns
     -------
     str
         A mensagem do primeiro valor ou regra recusado; vazia se nenhum.
     """
-    chosen = dict(values)
-    chosen.update({p.name: values.get(p.name, p.default) for p in parameters})
-    for row in parameters:
-        if chosen[row.name] not in row.values:
-            return f"{row.name} accepts {', '.join(row.values)}"
-    default = {p.name: p.default for p in parameters}
-    for rule in rules:
-        moved = chosen[rule.parameter] != default[rule.parameter]
-        if moved and chosen.get(rule.needs) not in rule.any_of:
-            return rule.message
-    return ""
+    chosen = _chosen(parameters, values)
+    found = [_value_problem(row, chosen[row.name]) for row in parameters]
+    found += [_rule_problem(rule, chosen, target) for rule in rules]
+    return next((message for message in found if message), "")

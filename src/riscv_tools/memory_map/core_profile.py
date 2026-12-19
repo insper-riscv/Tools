@@ -43,6 +43,7 @@ from typing import Any, cast
 from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.combine import canonical
+from riscv_tools.extensions.trace import trace_problem
 
 EXTRAS = TABLE.extra_names()
 OPTIONAL = tuple(e.name for e in TABLE.ranked() if e.optional)
@@ -444,13 +445,26 @@ def infer(
     return _profile(kind, base, wanted, spec), extras
 
 
-def _parameters(value: Any) -> dict[str, str]:
+def _check_trace(chosen: dict[str, str], target: str) -> None:
+    """Confere os `DBG_TRACE*` já na leitura da plataforma.
+
+    Os decodificadores de trace leem essas chaves sem gerar o
+    `config_pkg`, então tipo, faixa e dependências valem aqui.
+    """
+    bad = trace_problem(chosen, target)
+    if bad:
+        raise ValueError(f"core.{PARAMETERS_KEY}: {bad}")
+
+
+def _parameters(value: Any, target: str) -> dict[str, str]:
     """Read `core.parameters`, the circuit parameters of the core.
 
     Parameters
     ----------
     value : Any
         The value as written.
+    target : str
+        The `target` of the platform.
 
     Returns
     -------
@@ -460,12 +474,13 @@ def _parameters(value: Any) -> dict[str, str]:
     Raises
     ------
     ValueError
-        If it is not a mapping or names a parameter that does not exist
-        or has no hardware.
+        If it is not a mapping, names a parameter that does not exist or
+        breaks a rule of the trace parameters.
     """
     if not isinstance(value, dict):
         raise ValueError(f"core.{PARAMETERS_KEY} must be a mapping")
-    known = [p.name for p in TABLE.parameters if not p.planned]
+    # Um parâmetro sem hardware é lido; o `config_pkg` é que o recusa.
+    known = [p.name for p in TABLE.parameters]
     chosen = {
         str(name): str(text)
         for name, text in cast("dict[Any, Any]", value).items()
@@ -475,6 +490,7 @@ def _parameters(value: Any) -> dict[str, str]:
         raise ValueError(
             f"core.{PARAMETERS_KEY} has unknown names {unknown}; use {known}"
         )
+    _check_trace(chosen, target)
     return chosen
 
 
@@ -518,4 +534,6 @@ def normalize(
     if PROFILE_KEY in block:
         data[PROFILE_KEY] = TABLE.riscv_profile(str(block[PROFILE_KEY])).name
     if PARAMETERS_KEY in block:
-        data[CORE_PARAMETERS] = _parameters(block[PARAMETERS_KEY])
+        data[CORE_PARAMETERS] = _parameters(
+            block[PARAMETERS_KEY], str(data.get("target") or "")
+        )

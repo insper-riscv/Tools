@@ -66,6 +66,12 @@ class CacheKey:
         The commit of the picolibc the image carries.
     gcc_commit : str
         The commit of the GCC toolchain the image carries.
+    pthread : str, optional
+        The digest of the `pthread` headers of the `posix` threading
+        model of `libstdc++`; empty without threads.
+    libgcc : bool, optional
+        True when the image has only the default `libgcc`, so the folder
+        has to bring the one of the variant.
     """
 
     march: str
@@ -73,16 +79,38 @@ class CacheKey:
     width: int
     picolibc_commit: str
     gcc_commit: str
+    pthread: str = ""
+    libgcc: bool = False
+
+    @property
+    def threads(self) -> str:
+        """Name the threading model of `libstdc++`.
+
+        Returns
+        -------
+        str
+            `posix` with `pthread` headers, `single` without.
+        """
+        return "posix" if self.pthread else "single"
 
     def digest(self) -> str:
-        """Hash the five fields.
+        """Hash the fields, leaving out the ones at their default.
 
         Returns
         -------
         str
             The first 16 hexadecimal digits of the SHA-256.
         """
-        text = json.dumps(asdict(self), sort_keys=True)
+        fields = asdict(self)
+        # As chaves de antes das threads e da libgcc sob demanda
+        # continuam as mesmas.
+        if self.pthread:
+            fields["threads"] = self.threads
+        else:
+            del fields["pthread"]
+        if not self.libgcc:
+            del fields["libgcc"]
+        text = json.dumps(fields, sort_keys=True)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
     def folder_name(self) -> str:
@@ -91,9 +119,12 @@ class CacheKey:
         Returns
         -------
         str
-            The `-march`, the `-mabi`, the width and the digest.
+            The `-march`, the `-mabi`, the width, `posix` for the model
+            with threads and the digest.
         """
-        return f"{self.march}-{self.mabi}-{self.width}-{self.digest()}"
+        model = "" if self.threads == "single" else f"-{self.threads}"
+        name = f"{self.march}-{self.mabi}-{self.width}{model}"
+        return f"{name}-{self.digest()}"
 
 
 def width_of(march: str) -> int:

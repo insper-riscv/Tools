@@ -49,7 +49,7 @@ O comando procura o `project.yaml` na pasta de `--dir` (padrão `.`) e nas pasta
 
 Num projeto sobre a base `Platform`, a ação `help` explica como criar um programa em C em `tests/c`, compilá-lo e rodá-lo: na placa (Spike, `build`, `flash`, `run` e `console`), na simulação (`sim` e `spike-run`) ou no ASIC (`sim` e `asic check`).
 
-Num projeto com o clone do `Insper-RISC-V`, ela explica como baixar o repositório `Tests`, apontá-lo para a plataforma do projeto, gerar a configuração derivada e o cabeçalho do mapa e compilar e rodar os testes. Os endereços do cabeçalho do mapa saem do `platform.yaml` do projeto: o fim da memória de dados, as palavras do hospedeiro e as duas bancas da memória de instruções.
+Num projeto com o clone do `Insper-RISC-V`, ela explica como baixar o repositório `Tests` na última versão que tem o submódulo `Insper-RISC-V`, apontá-lo para a plataforma do projeto, gerar a configuração derivada e o cabeçalho do mapa e compilar e rodar os testes. Os endereços do cabeçalho do mapa saem do `platform.yaml` do projeto: o fim da memória de dados, as palavras do hospedeiro e as duas bancas da memória de instruções.
 
 ## 5. Testes
 
@@ -74,6 +74,7 @@ Num projeto com o clone do `Insper-RISC-V`, ela explica como baixar o repositór
 | `tests/test_project.py::test_flash_without_an_image_exits_with_status_one` | O `flash` exige o `.mif` |
 | `tests/test_project.py::test_the_project_command_needs_a_project` | Fora de um projeto, o erro indica o `new-project` |
 | `tests/test_project.py::test_the_project_command_prints_the_tests_help` | O `help` imprime os valores da plataforma |
+| `tests/test_platform_layout.py::test_the_help_reaches_the_tests_that_has_insper` | O trecho de git do `help` chega à versão com o submódulo, antes e depois de o `Tests` o trocar |
 | `tests/test_project.py::test_flash_on_the_platform_base_needs_no_tests` | Na base `Platform`, o `flash` usa a configuração do projeto |
 | `tests/test_project.py::test_a_project_without_a_board_cannot_flash` | Sem placa, o `flash` é recusado |
 | `tests/test_project.py::test_the_base_help_follows_the_target` | Cada alvo tem os próprios passos, sem o `Tests` |

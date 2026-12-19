@@ -23,6 +23,7 @@ from riscv_tools.board_check.rules_board import (
 )
 from riscv_tools.board_check.rules_buses import rule_buses
 from riscv_tools.board_check.rules_clocks import rule_v7, rule_v8, rule_v15
+from riscv_tools.board_check.rules_debug import rule_debug
 from riscv_tools.board_check.rules_devices import (
     rule_v2,
     rule_v3,
@@ -70,6 +71,7 @@ RULES = (
     rule_buses,
     rule_v29,
     rule_pins,
+    rule_debug,
 )
 KNOWN_SHOWN = 12
 

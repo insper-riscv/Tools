@@ -19,6 +19,7 @@ LIBRARIES = {
     "Memory": "memory",
     "Peripherals": "peripherals",
     "Insper-RISC-V": "top",
+    "Platform": "platform",
 }
 
 

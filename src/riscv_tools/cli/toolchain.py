@@ -8,6 +8,7 @@ from riscv_tools.libs_build import (
     BUILDER,
     DEFAULT_CACHE,
     generator_available,
+    pthread_include,
 )
 from riscv_tools.spike_exec import SpikeTarget
 
@@ -117,6 +118,9 @@ def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
         found = generator_available(builder, gcc)
         cache = str(DEFAULT_CACHE) if found else None
     toolchain["libs_cache"] = str((root / cache).resolve()) if cache else None
+    folders = [root / cfg["paths"]["include_dir"], *include_dirs(cfg, root)]
+    found = pthread_include(toolchain, folders)
+    toolchain["pthread_include"] = None if found is None else str(found)
     return toolchain
 
 

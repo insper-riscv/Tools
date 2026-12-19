@@ -14,6 +14,7 @@ from riscv_tools.memory_map import (
     config_from_platform,
     evaluate,
     load_platform,
+    skipped_checks,
     symbols,
     validate_platform,
 )
@@ -268,6 +269,40 @@ def test_check_fails_on_a_missing_file_unless_optional(tmp_path: Path) -> None:
     platform["checks"][-1]["optional"] = True
     path.write_text(yaml.safe_dump(platform))
     check_equal(check_memory_map(path, tmp_path)[1], [])
+    check_equal(
+        [c.check for c in skipped_checks(path, tmp_path)], ["ip words"]
+    )
+    _, problems = check_memory_map(path, tmp_path, require_optional=True)
+    check_in("file not found", str(problems[0]))
+
+
+@pytest.mark.parametrize("require", [False, True])
+def test_cmd_check_memory_map_names_a_skipped_check(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], require: bool
+) -> None:
+    """A skipped check is named, and fails when it is required."""
+    path = _project(tmp_path)
+    platform = yaml.safe_load(path.read_text())
+    platform["checks"][-1]["optional"] = True
+    path.write_text(yaml.safe_dump(platform))
+    (tmp_path / "ip.vhd").unlink()
+    args = argparse.Namespace(
+        root=str(tmp_path),
+        platform="platform.yaml",
+        accept_inferred_pins=False,
+        require_optional_checks=require,
+    )
+    if require:
+        with pytest.raises(SystemExit) as exc:
+            cli.cmd_check_memory_map(args)
+        check_equal(exc.value.code, 1)
+        check_in("MISMATCH ip words", capsys.readouterr().err)
+        return
+    cli.cmd_check_memory_map(args)
+    seen = capsys.readouterr()
+    check_in("memory map OK: 4 checks", seen.out)
+    check_in("1 skipped", seen.out)
+    check_in("SKIPPED ip words", seen.err)
 
 
 def test_check_stops_at_an_inconsistent_map(tmp_path: Path) -> None:
@@ -295,6 +330,7 @@ def test_cmd_check_memory_map_exit_status(
         root=str(tmp_path),
         platform="platform.yaml",
         accept_inferred_pins=False,
+        require_optional_checks=False,
     )
     cli.cmd_check_memory_map(args)
     check_in("memory map OK: 5 checks", capsys.readouterr().out)

@@ -28,11 +28,11 @@ uv run riscv-tools --root <projeto> build-libs --rust --platform src/de0-cv/plat
 
 ### 2.1. Decisão
 
-O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (instruções de sistema, dicas e propriedades da plataforma: `Zicsr`, `Zifencei`, `Zicntr`, `Zihpm`, `Zihintpause`, `Zihintntl`, `Zicbom`, `Zicbop`, `Zicboz`, `Zawrs`, `Zimop`, `Zicclsm`, `Ziccif`, `Ziccrse`, `Ziccamoa`, `Zic64b`, `Za64rs`, `Za128rs` e `Zkt`; o `Zcmop` vira o `Zca` que ele traz), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande. A imagem só serve quando existe uma variante com a mesma largura, o mesmo ABI e as mesmas extensões e a `libc.a` e a `libstdc++.a` dela estão na pasta da variante. O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e por isso a lista sozinha não basta. Sem isso, o comando usa o cache e, se faltar, chama o `libs-build`.
+O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (instruções de sistema, dicas e propriedades da plataforma: `Zicsr`, `Zifencei`, `Zicntr`, `Zihpm`, `Zihintpause`, `Zihintntl`, `Zicbom`, `Zicbop`, `Zicboz`, `Zawrs`, `Zimop`, `Zicclsm`, `Ziccif`, `Ziccrse`, `Ziccamoa`, `Zic64b`, `Za64rs`, `Za128rs` e `Zkt`; o `Zcmop` vira o `Zca` que ele traz), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande. A imagem só serve quando existe uma variante com a mesma largura, o mesmo ABI e as mesmas extensões e a `libgcc.a`, a `libc.a` e a `libstdc++.a` dela estão na pasta da variante. O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e por isso a lista sozinha não basta. Sem isso, o comando usa o cache e, se faltar, chama o `libs-build`.
 
 ### 2.2. Cache
 
-Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o resumo é o SHA-256 dos cinco campos da chave.
+Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o resumo é o SHA-256 dos campos da chave.
 
 | Campo | De onde vem |
 | :--- | :--- |
@@ -40,8 +40,9 @@ Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o r
 | `width` | 32 ou 64, lido do `march` |
 | `picolibc_commit` | A primeira linha de `.picolibc.tag`, no prefixo da toolchain |
 | `gcc_commit` | A primeira linha de `.tag`, no prefixo da toolchain |
+| `libgcc` | Só existe quando o prefixo tem `.libgcc-root-only`, o marcador da imagem que só traz a `libgcc` e os `crt` do GCC da variante padrão |
 
-Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e o SHA-256 de cada `.a` é o do carimbo.
+Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e cada `.a` exigida tem no carimbo o SHA-256 dela, igual ao de todas as outras listadas. Na imagem com o marcador, a pasta também precisa de `libgcc.a`, `crtbegin.o` e `crtend.o`, porque sem eles o GCC usaria os da variante padrão.
 
 ### 2.3. Interface com a imagem
 
@@ -49,7 +50,7 @@ Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, 
 libs-build --march <string> --mabi <abi> --width 32|64 --out <pasta>
 ```
 
-O Tools espera na pasta as bibliotecas, os `crt0*.o`, o `picolibc.ld`, a pasta `include` e o `stamp.json` com `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` e o `sha256` de cada `.a`. Qualquer status diferente de zero é uma falha, e a causa vem no stderr do gerador.
+O Tools espera na pasta as bibliotecas, os `crt0*.o` (e, na imagem com o marcador da seção 2.2, a `libgcc.a` e os `crt*.o` do GCC), o `picolibc.ld`, a pasta `include` e o `stamp.json` com `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` e o `sha256` de cada `.a`. Qualquer status diferente de zero é uma falha, e a causa vem no stderr do gerador.
 
 ### 2.4. Opções do compilador
 
@@ -57,11 +58,23 @@ O Tools espera na pasta as bibliotecas, os `crt0*.o`, o `picolibc.ld`, a pasta `
 | :--- | :--- | :--- |
 | `-isystem<pasta>/include` | Fontes C++ | O `bits/c++config.h` da variante |
 | `-B<pasta>/` | Compilação e link | Os `crt0` gerados |
-| `-L<pasta>` | Compilação e link | A `libc.a` e a `libstdc++.a` geradas, antes das da imagem |
+| `-L<pasta>` | Compilação e link | As bibliotecas geradas, antes das da imagem |
 
 O `--specs=picolibc.specs` e o `picolibcpp.ld` continuam os da imagem, porque o build sem multilib não os gera.
 
-## 3. Rust
+## 3. Threads
+
+A `libstdc++` sem threads é o padrão. Com o modelo `posix`, ela é gerada sobre o `pthread.h` do porte, para as exceções, as variáveis `static`, o `std::shared_ptr`, o `std::thread`, o `std::mutex` e o `std::condition_variable`.
+
+| Onde | Como |
+| :--- | :--- |
+| `compile`, automático | Teste C++ (`toolchain.cxx`) com `FreeRTOS.h` e `pthread.h` nas pastas de include |
+| `compile`, escolhido | `toolchain.threads: posix` ou `single` |
+| `build-libs` | `--threads posix --pthread-include <pasta>` |
+
+O Tools chama `libs-build ... --threads posix` com a pasta em `LIBS_PTHREAD_INCLUDE`; uma pasta sem `pthread.h` é recusada. A chave do cache ganha o modelo e o resumo dos cabeçalhos dessa pasta, e o `stamp.json` traz `threads`. A compilação de C++ recebe `-D_GLIBCXX_GTHREAD_USE_WEAK=0`, porque numa ligação estática uma referência fraca ao `pthread` não traz a definição. A imagem não tem bibliotecas com threads, então elas são sempre geradas. O programa liga a implementação do `pthread` do porte pelas próprias fontes (`paths.sources`).
+
+## 4. Rust
 
 O alvo e as extensões saem do `-march`. Extensões que o `rustc` não conhece ficam de fora.
 
@@ -85,11 +98,11 @@ Um alvo de 64 bits vem com o caminho do JSON em `target` e pede `-Zjson-target-s
 
 A primeira geração baixa do índice do `cargo` as dependências da biblioteca padrão que o `CARGO_HOME` ainda não tem.
 
-## 4. Uso pelo `compile`
+## 5. Uso pelo `compile`
 
-O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`). Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
+O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`), incluindo `gcc-support` na imagem com o marcador da seção 2.2. Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
 
-## 5. Depuração
+## 6. Depuração
 
 O `compile` usa `-g` e o `core` e o `alloc` saem com informação de depuração. O cache ganha o arquivo `gdbinit`, com um `set substitute-path` para cada caminho que a informação de depuração grava.
 
@@ -105,11 +118,11 @@ riscv32-unknown-elf-gdb -x build/libs/gdbinit programa.elf
 
 Um objeto `sources` no `stamp.json`, do caminho gravado para a pasta, vence os dois primeiros.
 
-## 6. Cache e trava
+## 7. Cache e trava
 
 A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta.
 
-## 7. Organização do módulo
+## 8. Organização do módulo
 
 | Arquivo | Papel |
 | :--- | :--- |
@@ -122,10 +135,11 @@ A geração roda numa pasta temporária do próprio cache e entra no lugar por r
 | `resolve.py` | O pedido inteiro de C e C++ e as opções do compilador |
 | `rust_target.py` | O alvo e as extensões de Rust |
 | `rust.py` | O `cargo -Zbuild-std`, o `sysroot` e a conferência dele |
+| `threads.py` | A escolha do modelo de threads e o resumo dos cabeçalhos |
 | `debug.py` | O `gdbinit` |
 | `integration.py` | O que o `compile` pede, uma vez por pedido |
 
-## 8. Testes
+## 9. Testes
 
 `tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 2.3. Verifica a chave, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando. `tests/test_libs_build_rust.py` usa um `rustc` e um `cargo` falsos para o alvo, o `sysroot`, a geração única, a falha e o comando.
 

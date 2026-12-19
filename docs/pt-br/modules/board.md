@@ -4,7 +4,7 @@ Descobre qual placa está ligada ao host, escolhe a placa certa para uma platafo
 
 ## 1. Referência
 
-O módulo implementa o algoritmo de identificação, os nove casos de ambiguidade (seção 6) e a trava por placa (seção 7). As placas conhecidas vêm do catálogo lido pelo módulo `board_schema` (`Catalog`, pacotes `boards/<placa>/board.yaml` do Insper-RISC-V); deste módulo só a parte `jtag` é usada.
+O módulo implementa o algoritmo de identificação, os nove casos de ambiguidade (seção 6) e a trava por placa (seção 7). As placas conhecidas vêm do catálogo lido pelo módulo `board_schema` (`Catalog`, pacotes `boards/<placa>/board.yaml` do Platform); deste módulo só a parte `jtag` é usada.
 
 ```yaml
 board: de0-cv

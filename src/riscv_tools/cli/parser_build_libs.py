@@ -25,13 +25,7 @@ def add_build_libs_command(sub: Any) -> None:
         ),
     )
     add_request_options(p)
-    p.add_argument(
-        "--rust",
-        action="store_true",
-        help="Build core and alloc with cargo -Zbuild-std",
-    )
-    p.add_argument("--rustc", default="rustc", help="Compiler of Rust")
-    p.add_argument("--cargo", default="cargo", help="cargo of Rust")
+    _add_language_options(p)
     p.add_argument(
         "--cache",
         help="Cache folder (default: build/libs under --root)",
@@ -55,4 +49,31 @@ def add_build_libs_command(sub: Any) -> None:
         "--json",
         action="store_true",
         help="Print the JSON document of the Tools instead of the text",
+    )
+
+
+def _add_language_options(p: Any) -> None:
+    """Add the options of what only one of the languages takes.
+
+    Parameters
+    ----------
+    p : Any
+        The parser of `build-libs`.
+    """
+    p.add_argument(
+        "--rust",
+        action="store_true",
+        help="Build core and alloc with cargo -Zbuild-std",
+    )
+    p.add_argument("--rustc", default="rustc", help="Compiler of Rust")
+    p.add_argument("--cargo", default="cargo", help="cargo of Rust")
+    p.add_argument(
+        "--threads",
+        choices=("single", "posix"),
+        default="single",
+        help="Threading model of libstdc++ (C and C++ only)",
+    )
+    p.add_argument(
+        "--pthread-include",
+        help="Folder of the pthread.h of the port, with --threads posix",
     )

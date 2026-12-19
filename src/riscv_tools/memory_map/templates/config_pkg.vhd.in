@@ -190,6 +190,9 @@ package body config_pkg is
         assert ADDR_BITS <= XLEN
             report "ADDR_BITS maior que XLEN"
             severity failure;
+        assert PRIV_PMP_ENTRIES = 0 or ADDR_BITS <= pick(RV64, 56, 34)
+            report "ADDR_BITS acima do limite do PMP, 34 bits em RV32 e 56 em RV64"
+            severity failure;
         assert BOOT_MEMORY_BITS < ADDR_BITS
             report "BOOT_MEMORY_BITS deve ser menor que ADDR_BITS"
             severity failure;

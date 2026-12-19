@@ -16,6 +16,8 @@ REQUIRED = (
     "picolibc.ld",
     "include/bits/c++config.h",
 )
+# Onde a imagem só tem os da variante padrão, o GCC os pegaria de lá.
+_REQUIRED_LIBGCC = ("libgcc.a", "crtbegin.o", "crtend.o")
 
 
 def _sha256(path: Path) -> str:
@@ -88,10 +90,13 @@ def _mismatch(stamp: dict[str, Any], key: CacheKey) -> list[str]:
         "picolibc_commit": key.picolibc_commit,
         "gcc_commit": key.gcc_commit,
     }
+    # Um carimbo sem `threads` é de um libs-build sem o modelo posix.
+    found = {"threads": "single", **stamp}
+    expected["threads"] = key.threads
     return [
-        f"{name}: {stamp.get(name)!r}, expected {value!r}"
+        f"{name}: {found.get(name)!r}, expected {value!r}"
         for name, value in expected.items()
-        if stamp.get(name) != value
+        if found.get(name) != value
     ]
 
 
@@ -143,11 +148,23 @@ def verify(folder: Path, key: CacheKey) -> list[str]:
     except LibsBuildError as error:
         return [str(error)]
     problems = _mismatch(stamp, key)
+    required = (*REQUIRED, *(_REQUIRED_LIBGCC if key.libgcc else ()))
     problems += [
         f"{name}: missing"
-        for name in REQUIRED
+        for name in required
         if not (folder / name).is_file()
     ]
+    # Uma biblioteca sem resumo no carimbo não tem o conteúdo conferido.
+    hashes = stamp.get("sha256")
+    if isinstance(hashes, dict):
+        recorded = cast("dict[str, object]", hashes)
+        problems += [
+            f"{name}: the stamp has no hash of it"
+            for name in required
+            if name.endswith(".a")
+            and name not in recorded
+            and (folder / name).is_file()
+        ]
     if not any(folder.glob("crt0*.o")):
         problems.append("crt0*.o: missing")
     return problems + _hash_errors(stamp, folder)

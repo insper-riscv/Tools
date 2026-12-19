@@ -8,6 +8,8 @@ integers or `"0x..."` strings; absent fields mean "none":
      "mem": {"op": "w", "addr": "0x1000", "size": 4, "value": "0x2a"}}
 
 `rd` 0 means no write. `event` is "trap" or "intr" (see Retired).
+A line with `event` and neither `pc` nor `insn` retires nothing, such as
+the context and trap lines of `trace decode`, and is skipped.
 """
 
 import json
@@ -108,6 +110,25 @@ def _record(raw: dict[str, Any], number: int, index: int) -> Retired:
     )
 
 
+def _retires_nothing(raw: Any) -> bool:
+    """Tell an event line apart from a retired instruction.
+
+    Parameters
+    ----------
+    raw : Any
+        The JSON value of the line.
+
+    Returns
+    -------
+    bool
+        True for an object with `event` and neither `pc` nor `insn`.
+    """
+    if not isinstance(raw, dict):
+        return False
+    keys = cast("dict[str, Any]", raw).keys()
+    return "event" in keys and not {"pc", "insn"} & set(keys)
+
+
 def parse_hw_trace(path: Path) -> list[Retired]:
     """Read a retirement trace of the design.
 
@@ -135,6 +156,8 @@ def parse_hw_trace(path: Path) -> list[Retired]:
             raw: Any = json.loads(text)
         except json.JSONDecodeError as err:
             raise TraceFormatError(f"line {number}: {err.msg}") from err
+        if _retires_nothing(raw):
+            continue
         if not isinstance(raw, dict) or "pc" not in raw or "insn" not in raw:
             raise TraceFormatError(f"line {number}: needs pc and insn")
         records.append(
