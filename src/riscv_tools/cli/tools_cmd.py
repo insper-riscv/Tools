@@ -175,17 +175,21 @@ def cmd_check_memory_map(args: argparse.Namespace) -> None:
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.platform and args.root.
+        Parsed CLI arguments: uses args.platform, args.root,
+        args.accept_inferred_pins and args.require_optional_checks.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 on any
+        Prints the result, naming each optional check skipped because
+        its file is absent; exits the process with status 1 on any
         disagreement.
     """
     root = project_root(args)
     platform = platform_file(args, root)
-    count, problems = memory_map.check_memory_map(platform, root)
+    count, problems = memory_map.check_memory_map(
+        platform, root, require_optional=args.require_optional_checks
+    )
     findings = board_check.check_platform_file(
         platform, root, accept_inferred_pins=args.accept_inferred_pins
     )
@@ -198,7 +202,21 @@ def cmd_check_memory_map(args: argparse.Namespace) -> None:
         total = len(problems) + len(errors)
         print(f"{total} disagreement(s)", file=sys.stderr)
         sys.exit(1)
-    print(f"memory map OK: {count} checks against {platform.name}")
+    _report_passed(platform, root, count)
+
+
+def _report_passed(platform: Path, root: Path, count: int) -> None:
+    """Say how many checks ran and name the ones that were skipped."""
+    skipped = memory_map.skipped_checks(platform, root) if count else []
+    for check in skipped:
+        print(f"SKIPPED {check}", file=sys.stderr)
+    note = (
+        f", {len(skipped)} skipped (optional file not found)"
+        if skipped
+        else ""
+    )
+    ran = count - len(skipped)
+    print(f"memory map OK: {ran} checks against {platform.name}{note}")
 
 
 def cmd_generate_memory_map(args: argparse.Namespace) -> None:

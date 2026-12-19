@@ -13,8 +13,13 @@ _PT = """\
 Rodar os testes e compilar um programa seu
 (rode estes comandos na pasta do projeto, com ./rt)
 
-1. Baixe o repositório Tests ao lado do Insper-RISC-V:
-     git clone --recurse-submodules {url} Tests
+1. Baixe o repositório Tests ao lado do Insper-RISC-V, na última versão
+   que tem o submódulo Insper-RISC-V:
+     git clone {url} Tests
+     removal=$(git -C Tests log --first-parent -1 --format=%H \\
+       --diff-filter=D -- Insper-RISC-V)
+     [ -z "$removal" ] || git -C Tests checkout "$removal^1"
+     git -C Tests submodule update --init --recursive
 
 2. Aponte o Tests para a plataforma {name}. Ela precisa estar num commit
    do Insper-RISC-V; depois o submódulo do Tests passa a usá-lo:
@@ -73,8 +78,13 @@ _EN = """\
 Run the tests and compile a program of your own
 (run these commands in the project folder, with ./rt)
 
-1. Download the Tests repository next to Insper-RISC-V:
-     git clone --recurse-submodules {url} Tests
+1. Download the Tests repository next to Insper-RISC-V, at the last
+   version that has the Insper-RISC-V submodule:
+     git clone {url} Tests
+     removal=$(git -C Tests log --first-parent -1 --format=%H \\
+       --diff-filter=D -- Insper-RISC-V)
+     [ -z "$removal" ] || git -C Tests checkout "$removal^1"
+     git -C Tests submodule update --init --recursive
 
 2. Point Tests at the platform {name}. It must be in a commit of
    Insper-RISC-V; then the submodule of Tests uses that commit:

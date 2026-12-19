@@ -652,6 +652,9 @@ class BoardIo:
     buses : dict of str to tuple of BusInstance
         The pins of each role of the external peripherals (`ps2`, `sd`,
         `i2c` and so on), one instance for each copy the board has.
+    connectors : dict of str to tuple of str
+        For each debug connector (`MIPI20`, `MICTOR38`), one group of
+        signals per header that can take its adapter.
     """
 
     io: dict[str, IoRole]
@@ -660,6 +663,9 @@ class BoardIo:
     video: VideoRole | None = None
     buses: dict[str, tuple[BusInstance, ...]] = field(
         default_factory=dict[str, tuple[BusInstance, ...]]
+    )
+    connectors: dict[str, tuple[str, ...]] = field(
+        default_factory=dict[str, tuple[str, ...]]
     )
 
 
@@ -722,6 +728,9 @@ class Board:
     console: ClassVar[Delegate[Console]] = Delegate("offers")
     video: ClassVar[Delegate[VideoRole | None]] = Delegate("offers")
     buses: ClassVar[Delegate[dict[str, tuple[BusInstance, ...]]]] = Delegate(
+        "offers"
+    )
+    connectors: ClassVar[Delegate[dict[str, tuple[str, ...]]]] = Delegate(
         "offers"
     )
     pins: ClassVar[Delegate[str]] = Delegate("files")

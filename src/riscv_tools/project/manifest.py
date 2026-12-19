@@ -55,7 +55,9 @@ class Manifest:
         """Tell whether the workspace mounts the Platform base.
 
         Such a project compiles and programs on its own `config.yaml`;
-        an older one holds an `Insper-RISC-V` clone and uses `Tests`.
+        an older one holds an `Insper-RISC-V` clone without the base and
+        uses `Tests`. Only the workspace of the project counts, not the
+        layout of the `Tests` repository.
 
         Parameters
         ----------

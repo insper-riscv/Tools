@@ -120,6 +120,15 @@ Um valor é um sinal (`SD_CLK`) ou um barramento (`SD_DAT[3:0]`) do `pins.yaml`.
 
 Um papel desconhecido, um pino que o papel não tem, um pino obrigatório ausente e um `chip` ausente ou fora do registro são problemas do arquivo, e o `check-boards` recusa todo sinal citado que o `pins.yaml` não tem.
 
+### 3.3. A seção `connectors`
+
+Os conectores `MIPI20` e `MICTOR38` entram na placa por uma adaptadora num cabeçalho de expansão. A chave é o conector e o valor é um grupo de sinais, ou uma lista de grupos quando mais de um cabeçalho o recebe. Cada grupo é um cabeçalho físico, e o `check-boards` recusa um sinal que o `pins.yaml` não tem.
+
+```yaml
+connectors:
+  MIPI20: ["GPIO_0[35:0]", "GPIO_1[35:0]"]
+```
+
 ## 4. Campos novos do `platform.yaml`
 
 | Campo | Regra |
@@ -130,9 +139,20 @@ Um papel desconhecido, um pino que o papel não tem, um pino obrigatório ausent
 | `console` | `jtag` (padrão) ou `pins` |
 | `io.<papel>` | `{count, need}` com `need` igual a `required` ou `optional` |
 | `io.video` | Todos os campos são opcionais. `width` e `height` (juntos), `aspect` (`4:3` ou `16:9`, entre aspas ou não), `refresh_hz`, `channel_bits` (`4` ou `8`), `fb_width` e `fb_height` (juntos), `pixel_format` (`indexed`, o padrão, ou `direct`), `scale`, `scale_y` (razão vertical `NUM/DEN` irredutível, como `12/5`, com `NUM` até 15 e `DEN` até 7), `h_front_porch`, `h_back_porch`, `v_front_porch` e `v_back_porch` (inteiros que trocam os porches do modo; escrito um só, o outro do mesmo eixo recebe o que mantém o total, e uma soma que altera o total é erro) e `outside_manual`. Escrever `io.video` vazio, ou listar o periférico `VIDEO`, pede o modo padrão da placa |
+| `debug_pins` | O sinal do `pins.yaml` de cada sinal de depuração e de trace, na seção 4.1 |
 | `top` | Componente, ou lista de componentes, cujo fecho de `requires` reúne os `needs` do validador |
 
 Os campos do mapa (memórias, periféricos, núcleo) são lidos e conferidos pelo módulo `memory_map`.
+
+### 4.1. A seção `debug_pins`
+
+```yaml
+debug_pins:
+  jtag: {tck: "GPIO_0[0]", tms: "GPIO_0[1]", tdi: "GPIO_0[2]", tdo: "GPIO_0[3]"}
+  trace: {clk: "GPIO_0[4]", data: "GPIO_0[8:5]"}
+```
+
+`jtag` aceita também `trst_n`. `data` vai do bit 0 em diante, como grupo ou lista, e `aux` nomeia até dois sinais para os pinos 18 e 20 do `MIPI20`.
 
 ## 5. Conferência do catálogo
 

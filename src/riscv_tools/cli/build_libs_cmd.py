@@ -37,6 +37,8 @@ def _check_options(args: argparse.Namespace) -> None:
         )
     if pair and (args.march is None or args.mabi is None):
         raise ValueError("--march and --mabi go together")
+    if (args.threads == "posix") != (args.pthread_include is not None):
+        raise ValueError("--threads posix and --pthread-include go together")
 
 
 def _cache_root(args: argparse.Namespace) -> Path:
@@ -80,17 +82,22 @@ def _resolve_c(args: argparse.Namespace) -> libs_build.Libraries:
         else libs_build.toolchain_prefix(args.gcc)
     )
     cache = libs_build.Cache(_cache_root(args))
+    pthread = (
+        Path(args.pthread_include).resolve() if args.pthread_include else None
+    )
     if args.dry_run:
-        key = libs_build.key_of(request.march, request.abi, prefix)
+        key = libs_build.key_of(request.march, request.abi, prefix, pthread)
         found = libs_build.find(cache, key)
-        has = libs_build.is_prebuilt(toolchain, key.march, key.mabi)
+        has = pthread is None and libs_build.is_prebuilt(
+            toolchain, key.march, key.mabi
+        )
         return libs_build.Libraries(key, None if has else found, prebuilt=has)
     return libs_build.resolve(
         toolchain,
         prefix,
-        (request.march, request.abi),
+        libs_build.Request(request.march, request.abi, pthread),
         cache,
-        libs_build.run_builder(args.libs_build),
+        libs_build.run_builder(args.libs_build, pthread),
     )
 
 
@@ -162,6 +169,7 @@ def _c_data(
         "march": found.key.march,
         "mabi": found.key.mabi,
         "width": found.key.width,
+        "threads": found.key.threads,
         "picolibc_commit": found.key.picolibc_commit,
         "gcc_commit": found.key.gcc_commit,
         "source": "image" if found.prebuilt else "cache",
@@ -277,7 +285,8 @@ def cmd_build_libs(args: argparse.Namespace) -> None:
     ----------
     args : argparse.Namespace
         Parsed CLI arguments: uses args.march, args.mabi,
-        args.platform, args.profile, args.rust, args.gcc,
+        args.platform, args.profile, args.rust, args.threads,
+        args.pthread_include, args.gcc,
         args.readelf, args.prefix, args.cache, args.libs_build,
         args.rustc, args.cargo, args.dry_run, args.print_flags,
         args.root and args.json.

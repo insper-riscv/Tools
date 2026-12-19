@@ -7,6 +7,7 @@ from riscv_tools.board_schema import (
     Board,
     bracketed,
     expand_group,
+    parse_debug_pins,
     role_signals,
 )
 
@@ -38,6 +39,8 @@ def used_signals(ctx: Context) -> list[str]:
             names += role_signals(board.io[role])
     if ctx.fields.console == "pins":
         names += list(board.console.uart)
+    for signals in parse_debug_pins(ctx.platform)[0].values():
+        names += signals
     return names + bus_signals(ctx)[0]
 
 

@@ -251,10 +251,10 @@ def test_the_table_refuses_a_name_it_does_not_have(tmp_path: Path) -> None:
 
 def test_the_derived_lists_of_the_table() -> None:
     """As listas que o Tools usa saem da tabela."""
-    check_equal(TABLE.extra_names()[:2], ("Zihintntl", "Zihintpause"))
+    check_equal(TABLE.extra_names()[:3], ("Ztso", "Zihintntl", "Zihintpause"))
     check_equal(
         TABLE.needing("Zicsr"),
-        ("Interrupts", "Sdext", "Smrnmi", "AccessFaults", "U"),
+        ("Interrupts", "Smrnmi", "AccessFaults", "U"),
     )
     check_in(("M", "Zmmul"), TABLE.implications())
 

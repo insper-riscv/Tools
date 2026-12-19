@@ -78,6 +78,8 @@ package config_pkg is
     constant ISA_ZICCLSM  : boolean := true;
     -- Extensão Zifencei (fence.i) presente.
     constant ISA_ZIFENCEI : boolean := false;
+    -- Extensão Ztso (ordem de memória total store ordering) garantida.
+    constant ISA_ZTSO     : boolean := false;
 
     -- Extensões do conjunto de instruções I
 
@@ -85,6 +87,8 @@ package config_pkg is
     constant ISA_ZIMOP         : boolean := false;
     -- Extensão Zicond (czero.eqz e czero.nez) presente.
     constant ISA_ZICOND        : boolean := false;
+    -- Extensão Zilsd (carga e escrita de pares de 32 bits) presente; só em RV32.
+    constant ISA_ZILSD         : boolean := false;
 
     -- Extensões MISA
 
@@ -111,6 +115,50 @@ package config_pkg is
     constant DIV_RADIX  : natural := 2;
     -- Entradas de PMP (0, 16 ou 64); com alguma, exige ISA_ZICSR.
     constant PRIV_PMP_ENTRIES : natural := 0;
+    -- Debug Module presente.
+    constant DBG_MODULE : boolean := false;
+    -- Valores de DBG_JTAG.
+    type dbg_jtag_t is (NONE, PINS, VIRTUAL);
+    -- Transporte JTAG do Debug Module.
+    constant DBG_JTAG   : dbg_jtag_t := NONE;
+    -- Gatilhos mcontrol6 de instrução ou de dado, de 0 a 8.
+    constant DBG_TRIGGERS : natural := 0;
+    -- Codificador de trace de instruções presente.
+    constant DBG_TRACE  : boolean := false;
+    -- Valores de DBG_TRACE_FORMAT.
+    type dbg_trace_format_t is (ETRACE, NTRACE);
+    -- Formato do trace.
+    constant DBG_TRACE_FORMAT : dbg_trace_format_t := ETRACE;
+    -- Valores de DBG_TRACE_SINK.
+    type dbg_trace_sink_t is (RAM, SMEM, PIB, ATB);
+    -- Destino do trace.
+    constant DBG_TRACE_SINK : dbg_trace_sink_t := RAM;
+    -- Tamanho em KiB da RAM de trace, potência de 2 ou 0.
+    constant DBG_TRACE_RAM_KB : natural := 4;
+    -- Valores de DBG_TRACE_RETURN_MODE.
+    type dbg_trace_return_mode_t is (NONE, COUNTER, PARTIAL, FULL);
+    -- Modo de retorno implícito.
+    constant DBG_TRACE_RETURN_MODE : dbg_trace_return_mode_t := NONE;
+    -- Expoente do tamanho da pilha ou do contador de retorno, de 0 a 7.
+    constant DBG_TRACE_RETURN_STACK : natural := 0;
+    -- Bits de índice do preditor de desvios do codificador, de 0 a 7.
+    constant DBG_TRACE_BPRED_BITS : natural := 0;
+    -- Bits de índice da cache de destinos de salto, de 0 a 7.
+    constant DBG_TRACE_JTC_BITS : natural := 0;
+    -- Largura do carimbo de tempo do trace.
+    constant DBG_TRACE_TIME_BITS : natural := 0;
+    -- Trace de dados presente.
+    constant DBG_TRACE_DATA : boolean := false;
+    -- Largura em bits da saída paralela de trace.
+    constant DBG_TRACE_PIB_WIDTH : natural := 0;
+    -- Valores de DBG_TRACE_NTRACE_MODE.
+    type dbg_trace_ntrace_mode_t is (BTM, HTM, BOTH);
+    -- Modos do N-Trace.
+    constant DBG_TRACE_NTRACE_MODE : dbg_trace_ntrace_mode_t := BOTH;
+    -- Valores de DBG_TRACE_CONNECTOR.
+    type dbg_trace_connector_t is (NONE, MIPI20, MICTOR38);
+    -- Conector de trace da placa.
+    constant DBG_TRACE_CONNECTOR : dbg_trace_connector_t := NONE;
 
     -- Extensões de manipulação de bits
 
@@ -133,6 +181,8 @@ package config_pkg is
 
     -- Extensões comprimidas
 
+    -- Extensão C (instruções comprimidas) presente; exige ISA_ZCA, que a contém.
+    constant ISA_C             : boolean := false;
     -- Extensão Zca (instruções comprimidas de inteiros) presente.
     constant ISA_ZCA           : boolean := false;
     -- Extensão Zcb (mais instruções comprimidas) presente; exige ISA_ZCA.
@@ -145,6 +195,8 @@ package config_pkg is
     constant ISA_ZCMOP         : boolean := false;
     -- Grupo Zce presente; exige ISA_ZCA, ISA_ZCB, ISA_ZCMP e ISA_ZCMT.
     constant ISA_ZCE           : boolean := false;
+    -- Extensão Zclsd (carga e escrita de pares comprimidas) presente; exige ISA_ZILSD e ISA_ZCA.
+    constant ISA_ZCLSD         : boolean := false;
 
     -- Extensões de controle e status
 
@@ -166,6 +218,10 @@ package config_pkg is
     constant ISA_SDEXT          : boolean := false;
     -- Extensão Smrnmi (interrupções não mascaráveis retomáveis) presente; exige ISA_ZICSR.
     constant ISA_SMRNMI         : boolean := false;
+    -- Extensão Smepmp (PMP que também restringe o modo máquina) presente; exige PMP.
+    constant ISA_SMEPMP         : boolean := false;
+    -- Extensão Sdtrig (gatilhos de depuração) presente; exige ISA_ZICSR.
+    constant ISA_SDTRIG         : boolean := false;
 
     -- Extensões Hint
 
@@ -277,6 +333,7 @@ package body config_pkg is
         add_if(ISA_ZCA and not ISA_ZCE, "_zca");
         add_if(ISA_ZCB and not ISA_ZCE, "_zcb");
         add_if(ISA_ZCE, "_zce");
+        add_if(ISA_ZCLSD, "_zclsd");
         add_if(ISA_ZCMOP, "_zcmop");
         add_if(ISA_ZCMP and not ISA_ZCE, "_zcmp");
         add_if(ISA_ZCMT and not ISA_ZCE, "_zcmt");
@@ -288,9 +345,13 @@ package body config_pkg is
         add_if(ISA_ZIHINTNTL, "_zihintntl");
         add_if(ISA_ZIHINTPAUSE, "_zihintpause");
         add_if(ISA_ZIHPM, "_zihpm");
+        add_if(ISA_ZILSD, "_zilsd");
         add_if(ISA_ZIMOP, "_zimop");
         add_if(ISA_ZMMUL and not ISA_M, "_zmmul");
+        add_if(ISA_ZTSO, "_ztso");
         add_if(ISA_SDEXT, "_sdext");
+        add_if(ISA_SDTRIG, "_sdtrig");
+        add_if(ISA_SMEPMP, "_smepmp");
         add_if(ISA_SMRNMI, "_smrnmi");
         add_if(ISA_SSCOFPMF, "_sscofpmf");
         return text(1 to count);
@@ -342,6 +403,15 @@ package body config_pkg is
         assert not ISA_SDEXT or ISA_ZICSR
             report "Sdext exige Zicsr"
             severity failure;
+        assert not ISA_SDTRIG or ISA_ZICSR
+            report "Sdtrig exige Zicsr"
+            severity failure;
+        assert not ISA_C or ISA_ZCA
+            report "C exige Zca"
+            severity failure;
+        assert not ISA_ZCLSD or (ISA_ZILSD and ISA_ZCA)
+            report "Zclsd exige Zilsd e Zca"
+            severity failure;
         assert MUL_RADIX = 2 or MUL_RADIX = 4
             report "MUL_RADIX aceita 2, 4"
             severity failure;
@@ -354,6 +424,34 @@ package body config_pkg is
         assert PRIV_PMP_ENTRIES = 0 or PRIV_PMP_ENTRIES = 16 or PRIV_PMP_ENTRIES = 64
             report "PRIV_PMP_ENTRIES aceita 0, 16, 64"
             severity failure;
+        assert DBG_TRIGGERS <= 8
+            report "DBG_TRIGGERS aceita 0, 1, 2, 3, 4, 5, 6, 7, 8"
+            severity failure;
+        assert DBG_TRACE_RAM_KB = 0 or DBG_TRACE_RAM_KB = 1 or DBG_TRACE_RAM_KB = 2 or DBG_TRACE_RAM_KB = 4
+            or DBG_TRACE_RAM_KB = 8 or DBG_TRACE_RAM_KB = 16 or DBG_TRACE_RAM_KB = 32 or DBG_TRACE_RAM_KB = 64
+            or DBG_TRACE_RAM_KB = 128 or DBG_TRACE_RAM_KB = 256 or DBG_TRACE_RAM_KB = 512 or DBG_TRACE_RAM_KB = 1024
+            report "DBG_TRACE_RAM_KB aceita 0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024"
+            severity failure;
+        assert DBG_TRACE_RETURN_STACK <= 7
+            report "DBG_TRACE_RETURN_STACK aceita 0, 1, 2, 3, 4, 5, 6, 7"
+            severity failure;
+        assert DBG_TRACE_BPRED_BITS <= 7
+            report "DBG_TRACE_BPRED_BITS aceita 0, 1, 2, 3, 4, 5, 6, 7"
+            severity failure;
+        assert DBG_TRACE_JTC_BITS <= 7
+            report "DBG_TRACE_JTC_BITS aceita 0, 1, 2, 3, 4, 5, 6, 7"
+            severity failure;
+        assert DBG_TRACE_TIME_BITS = 0 or DBG_TRACE_TIME_BITS = 16 or DBG_TRACE_TIME_BITS = 32
+            or DBG_TRACE_TIME_BITS = 48
+            report "DBG_TRACE_TIME_BITS aceita 0, 16, 32, 48"
+            severity failure;
+        assert DBG_TRACE_PIB_WIDTH = 0 or DBG_TRACE_PIB_WIDTH = 1 or DBG_TRACE_PIB_WIDTH = 2 or DBG_TRACE_PIB_WIDTH = 4
+            or DBG_TRACE_PIB_WIDTH = 8 or DBG_TRACE_PIB_WIDTH = 16
+            report "DBG_TRACE_PIB_WIDTH aceita 0, 1, 2, 4, 8, 16"
+            severity failure;
+        assert DBG_TRACE_SINK /= SMEM
+            report "DBG_TRACE_SINK ainda nao aceita SMEM"
+            severity failure;
         assert PRIV_PMP_ENTRIES = 0 or ISA_ZICSR
             report "PRIV_PMP_ENTRIES diferente de 0 exige ISA_ZICSR"
             severity failure;
@@ -363,8 +461,93 @@ package body config_pkg is
         assert MUL_STAGES = 2 or MUL_IMPL = ASIC_TREE or MUL_IMPL = ASIC_SYNTH
             report "MUL_STAGES diferente de 2 exige MUL_IMPL ASIC_TREE ou ASIC_SYNTH"
             severity failure;
+        assert not ISA_ZILSD or not RV64
+            report "ISA_ZILSD so existe em RV32"
+            severity failure;
+        assert not ISA_ZCLSD or not RV64
+            report "ISA_ZCLSD so existe em RV32"
+            severity failure;
+        assert not ISA_SMEPMP or PRIV_PMP_ENTRIES /= 0
+            report "ISA_SMEPMP exige PRIV_PMP_ENTRIES maior que 0"
+            severity failure;
+        assert not DBG_MODULE or ISA_SDEXT
+            report "DBG_MODULE exige ISA_SDEXT"
+            severity failure;
+        assert DBG_JTAG = NONE or DBG_MODULE
+            report "DBG_JTAG diferente de NONE exige DBG_MODULE"
+            severity failure;
+        assert DBG_TRIGGERS = 0 or ISA_SDTRIG
+            report "DBG_TRIGGERS diferente de 0 exige ISA_SDTRIG"
+            severity failure;
+        assert not ISA_SDTRIG or DBG_TRIGGERS /= 0
+            report "ISA_SDTRIG exige DBG_TRIGGERS maior que 0"
+            severity failure;
+        assert DBG_TRACE_FORMAT = ETRACE or DBG_TRACE
+            report "DBG_TRACE_FORMAT fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_SINK = RAM or DBG_TRACE
+            report "DBG_TRACE_SINK fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_RAM_KB = 4 or DBG_TRACE
+            report "DBG_TRACE_RAM_KB fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_RETURN_MODE = NONE or DBG_TRACE
+            report "DBG_TRACE_RETURN_MODE fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_RETURN_STACK = 0 or DBG_TRACE
+            report "DBG_TRACE_RETURN_STACK fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_BPRED_BITS = 0 or DBG_TRACE
+            report "DBG_TRACE_BPRED_BITS fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_JTC_BITS = 0 or DBG_TRACE
+            report "DBG_TRACE_JTC_BITS fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_TIME_BITS = 0 or DBG_TRACE
+            report "DBG_TRACE_TIME_BITS fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert not DBG_TRACE_DATA or DBG_TRACE
+            report "DBG_TRACE_DATA fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_PIB_WIDTH = 0 or DBG_TRACE
+            report "DBG_TRACE_PIB_WIDTH fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_NTRACE_MODE = BOTH or DBG_TRACE
+            report "DBG_TRACE_NTRACE_MODE fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert DBG_TRACE_CONNECTOR = NONE or DBG_TRACE
+            report "DBG_TRACE_CONNECTOR fora do padrao exige DBG_TRACE"
+            severity failure;
+        assert not DBG_TRACE or DBG_TRACE_SINK /= RAM or DBG_TRACE_RAM_KB /= 0
+            report "DBG_TRACE com destino RAM exige DBG_TRACE_RAM_KB maior que 0"
+            severity failure;
+        assert DBG_TRACE_RETURN_MODE = NONE or DBG_TRACE_RETURN_STACK /= 0
+            report "DBG_TRACE_RETURN_MODE exige DBG_TRACE_RETURN_STACK maior que 0"
+            severity failure;
+        assert (DBG_TRACE_RETURN_STACK /= 6 and DBG_TRACE_RETURN_STACK /= 7) or DBG_TRACE_FORMAT /= NTRACE
+            or DBG_TRACE_RETURN_MODE = NONE
+            report "NTRACE com retorno implicito aceita DBG_TRACE_RETURN_STACK ate 5"
+            severity failure;
+        assert DBG_TRACE_BPRED_BITS = 0 or DBG_TRACE_FORMAT = ETRACE
+            report "DBG_TRACE_BPRED_BITS diferente de 0 exige DBG_TRACE_FORMAT ETRACE"
+            severity failure;
+        assert DBG_TRACE_JTC_BITS = 0 or DBG_TRACE_FORMAT = ETRACE
+            report "DBG_TRACE_JTC_BITS diferente de 0 exige DBG_TRACE_FORMAT ETRACE"
+            severity failure;
+        assert not DBG_TRACE_DATA or DBG_TRACE_FORMAT = ETRACE
+            report "DBG_TRACE_DATA exige DBG_TRACE_FORMAT ETRACE"
+            severity failure;
+        assert (DBG_TRACE_PIB_WIDTH /= 8 and DBG_TRACE_PIB_WIDTH /= 16) or DBG_TRACE_CONNECTOR = MICTOR38
+            report "DBG_TRACE_PIB_WIDTH 8 ou 16 exige DBG_TRACE_CONNECTOR MICTOR38"
+            severity failure;
+        assert DBG_TRACE_NTRACE_MODE = BOTH or DBG_TRACE_FORMAT = NTRACE
+            report "DBG_TRACE_NTRACE_MODE fora do padrao exige DBG_TRACE_FORMAT NTRACE"
+            severity failure;
         assert ADDR_BITS <= XLEN
             report "ADDR_BITS maior que XLEN"
+            severity failure;
+        assert PRIV_PMP_ENTRIES = 0 or ADDR_BITS <= pick(RV64, 56, 34)
+            report "ADDR_BITS acima do limite do PMP, 34 bits em RV32 e 56 em RV64"
             severity failure;
         assert BOOT_MEMORY_BITS < ADDR_BITS
             report "BOOT_MEMORY_BITS deve ser menor que ADDR_BITS"

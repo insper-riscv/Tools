@@ -43,6 +43,10 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "libs_cache": None,
         # The generator of the image; by default `libs-build`.
         "libs_build": None,
+        # The threading model of libstdc++, "single" or "posix"; by
+        # default posix for a C++ project of FreeRTOS whose include
+        # folders have the pthread.h of the port.
+        "threads": None,
     },
     "isa": {
         "base": "i",  # always implied, never written in a test's header

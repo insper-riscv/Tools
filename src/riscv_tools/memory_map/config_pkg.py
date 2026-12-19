@@ -35,6 +35,7 @@ from typing import Any, cast
 from riscv_tools import check_names
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.parameters import (
+    BOOLEAN,
     assert_lines,
     check_values,
     declaration_lines,
@@ -218,7 +219,8 @@ def _override_value(item: str, name: str, text: str) -> bool | int | str:
         If the value is not of the type of the constant.
     """
     if name in _PARAMETERS:
-        return text.upper()
+        boolean = _PARAMETERS[name].type == BOOLEAN
+        return text if boolean else text.upper()
     if name == "ADDR_BITS":
         if not text.isdecimal():
             raise ValueError(f"--set {item!r}: an integer is needed")
@@ -357,24 +359,56 @@ def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
     return {key: bool(closed[key.lower()]) for key in flags}
 
 
-def _parameters(
-    platform: dict[str, Any],
-    overrides: Mapping[str, bool | int | str],
-    flags: dict[str, bool],
-) -> dict[str, str]:
-    """Read the parameters of the platform and of a variant; check them.
+def _no_hardware(values: Mapping[str, str]) -> str:
+    """Recusa no pacote um parâmetro sem hardware fora do padrão."""
+    return next(
+        (
+            f"{row.name} has no hardware in the core yet"
+            for row in TABLE.parameters
+            if row.planned
+            and values.get(row.name, row.default).lower()
+            != row.default.lower()
+        ),
+        "",
+    )
 
-    A value of `--set` wins over the one of `core.parameters`.
+
+def _with_parameters(
+    platform: dict[str, Any], overrides: Mapping[str, bool | int | str]
+) -> dict[str, Any]:
+    """Põe os parâmetros da variante no lugar dos da plataforma.
+
+    Um valor de `--set` vence o de `core.parameters`, também nas
+    conferências do mapa que dependem deles.
     """
-    values = dict(platform.get(CORE_PARAMETERS) or {}) | {
+    written = {
         name: str(value)
         for name, value in overrides.items()
         if name in _PARAMETERS
     }
+    if not written:
+        return platform
+    values = dict(platform.get(CORE_PARAMETERS) or {}) | written
+    return {**platform, CORE_PARAMETERS: values}
+
+
+def _parameters(
+    platform: dict[str, Any],
+    flags: dict[str, bool],
+    *,
+    is_64: bool,
+) -> dict[str, str]:
+    """Read the parameters of a platform or variant and check them."""
+    values = dict(platform.get(CORE_PARAMETERS) or {})
     switches = {key: str(value).lower() for key, value in flags.items()}
+    switches["RV64"] = str(is_64).lower()
     bad = check_values(
-        TABLE.parameters, TABLE.parameter_rules, switches | values
+        TABLE.parameters,
+        TABLE.parameter_rules,
+        switches | values,
+        str(platform.get("target") or ""),
     )
+    bad = bad or _no_hardware(values)
     if bad:
         raise ValueError(f"core.parameters or --set: {bad}")
     return values
@@ -562,6 +596,7 @@ def build_config(
     overrides = overrides or {}
     if "ADDR_BITS" in overrides:
         platform = _relocated(platform, int(overrides["ADDR_BITS"]))
+    platform = _with_parameters(platform, overrides)
     base, generics, xlen = resolve(platform, platform_file)
     generics = generics | {
         key: bool(overrides[key.upper()])
@@ -607,7 +642,7 @@ def build_config(
                 windows=chip_split.windows(platform),
                 sizes=_sizes(platform, table),
             ),
-            parameters=_parameters(platform, overrides, flags),
+            parameters=_parameters(platform, flags, is_64=xlen == RV64_XLEN),
         ),
         platform,
     )

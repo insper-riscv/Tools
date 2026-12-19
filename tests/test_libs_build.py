@@ -1,7 +1,9 @@
 """Tests for `build-libs` and the libraries generated on demand."""
 
+import hashlib
 import json
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -11,6 +13,7 @@ from libs_build_support import (
     IM_ARCH,
     PICOLIBC,
     calls,
+    command_of,
     install_builder,
     install_image,
     write_folder,
@@ -69,7 +72,7 @@ def test_the_key_drops_what_the_libraries_ignore() -> None:
 
 
 def test_the_digest_follows_every_field() -> None:
-    """Each of the five fields of the key changes the folder."""
+    """Each field of the key changes the folder."""
     key = libs_build.CacheKey("rv32im", "ilp32", 32, "p", "g")
     other = [
         libs_build.CacheKey("rv32imc", "ilp32", 32, "p", "g"),
@@ -121,6 +124,57 @@ def test_a_listed_variant_without_files_is_generated(
     check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
 
 
+def test_a_variant_without_libgcc_is_generated(
+    image: tuple[FakeToolchain, Path],
+) -> None:
+    """The image may keep a variant's `libc` and not its `libgcc`."""
+    fake, _ = image
+    (fake.root / "lib" / "rv32im_zmmul" / "ilp32" / "libgcc.a").unlink()
+    check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
+
+
+def test_the_root_libgcc_mark_changes_the_key(
+    image: tuple[FakeToolchain, Path],
+) -> None:
+    """A folder made before the mark is not reused."""
+    _, prefix = image
+    before = libs_build.key_of("rv32im", "ilp32", prefix)
+    check_equal(
+        before,
+        libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT),
+    )
+    (prefix / ".libgcc-root-only").touch()
+    after = libs_build.key_of("rv32im", "ilp32", prefix)
+    check(after.libgcc)
+    check(before.folder_name() != after.folder_name())
+
+
+@pytest.mark.parametrize("name", ["libgcc.a", "crtbegin.o", "crtend.o"])
+def test_the_folder_brings_what_the_image_lacks(
+    tmp_path: Path, name: str
+) -> None:
+    """With the root `libgcc` only, the folder has the variant's."""
+    old = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    new = replace(old, libgcc=True)
+    write_folder(tmp_path, "rv32im", "ilp32", 32)
+    check_equal(verify(tmp_path, old), [])
+    for other in ("libgcc.a", "crtbegin.o", "crtend.o"):
+        if other != name:
+            (tmp_path / other).write_text("x\n", "utf-8")
+    if name != "libgcc.a":
+        _record_hash(tmp_path, "libgcc.a")
+    check_equal(verify(tmp_path, new), [f"{name}: missing"])
+
+
+def _record_hash(folder: Path, name: str) -> None:
+    """Acrescenta ao carimbo o resumo de uma biblioteca."""
+    path = folder / "stamp.json"
+    stamp = json.loads(path.read_text("utf-8"))
+    content = (folder / name).read_bytes()
+    stamp["sha256"][name] = hashlib.sha256(content).hexdigest()
+    path.write_text(json.dumps(stamp), "utf-8")
+
+
 def _cache_and_builder(
     tmp_path: Path,
 ) -> tuple[libs_build.Cache, libs_build.Builder]:
@@ -136,7 +190,7 @@ def test_a_new_variant_is_generated_once(
     """The second request finds the folder and calls no builder."""
     fake, prefix = image
     cache, run = _cache_and_builder(tmp_path)
-    request = (CUSTOM_MARCH, "ilp32")
+    request = libs_build.Request(CUSTOM_MARCH, "ilp32")
     first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     second = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     check(first.folder is not None and first.folder.is_dir())
@@ -165,7 +219,7 @@ def test_an_image_variant_leaves_the_link_line_alone(
     found = libs_build.resolve(
         _toolchain(fake),
         prefix,
-        ("rv32im_zicsr", "ilp32"),
+        libs_build.Request("rv32im_zicsr", "ilp32"),
         cache,
         libs_build.run_builder(str(builder)),
     )
@@ -190,7 +244,7 @@ def test_a_failed_generation_leaves_nothing(
         libs_build.resolve(
             _toolchain(fake),
             prefix,
-            (CUSTOM_MARCH, "ilp32"),
+            libs_build.Request(CUSTOM_MARCH, "ilp32"),
             cache,
             libs_build.run_builder(str(builder)),
         )
@@ -206,7 +260,7 @@ def test_a_damaged_folder_is_generated_again(
     builder = install_builder(tmp_path / "bin")
     cache = libs_build.Cache(tmp_path / "cache")
     run = libs_build.run_builder(str(builder))
-    request = (CUSTOM_MARCH, "ilp32")
+    request = libs_build.Request(CUSTOM_MARCH, "ilp32")
     first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     folder = first.folder or tmp_path
     (folder / "libc.a").write_text("tampered", "utf-8")
@@ -331,19 +385,7 @@ def test_the_command_generates_and_prints_the_flags(
     """Text, `--print-flags`, `--dry-run` and `--json` agree."""
     fake, _ = image
     builder = install_builder(tmp_path / "bin")
-    base = [
-        "build-libs",
-        "--gcc",
-        fake.gcc,
-        "--cache",
-        str(tmp_path / "cache"),
-        "--libs-build",
-        str(builder),
-        "--march",
-        CUSTOM_MARCH,
-        "--mabi",
-        "ilp32",
-    ]
+    base = command_of(fake.gcc, tmp_path, builder, CUSTOM_MARCH)
     status, out = _run(monkeypatch, capfd, *base, "--dry-run")
     check_equal(status, 0)
     check_in("it has to be generated", out)
@@ -416,7 +458,7 @@ def test_a_hint_does_not_ask_for_a_new_library(
     found = libs_build.resolve(
         _toolchain(fake),
         prefix,
-        ("rv32i_zihintntl", "ilp32"),
+        libs_build.Request("rv32i_zihintntl", "ilp32"),
         cache,
         run,
     )
@@ -464,3 +506,33 @@ def test_the_sources_are_looked_for_beside_the_compiler(
     check(libs_build.generator_available(builder, fake.gcc))
     check_false(libs_build.generator_available(builder, "no-such-gcc"))
     check_false(libs_build.generator_available("no-such-build", fake.gcc))
+
+
+def test_a_library_without_a_hash_is_refused(tmp_path: Path) -> None:
+    """Sem resumo no carimbo o conteúdo não é conferido."""
+    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    write_folder(tmp_path / "out", "rv32im", "ilp32", 32)
+    path = tmp_path / "out" / "stamp.json"
+    stamp = json.loads(path.read_text("utf-8"))
+    del stamp["sha256"]["libc.a"]
+    path.write_text(json.dumps(stamp), "utf-8")
+    problems = " ".join(verify(tmp_path / "out", key))
+    check_in("libc.a: the stamp has no hash", problems)
+
+
+def test_the_libgcc_on_demand_needs_its_sources(
+    image: tuple[FakeToolchain, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Na imagem só com a libgcc padrão, o `gcc-support` é preciso."""
+    fake, prefix = image
+    builder = str(install_builder(tmp_path / "bin"))
+    monkeypatch.delenv("LIBS_SRC", raising=False)
+    monkeypatch.delenv("LIBS_PREFIX", raising=False)
+    for name in ("gcc", "picolibc"):
+        (prefix / "libs-src" / name).mkdir(parents=True)
+    (prefix / ".libgcc-root-only").write_text("", "utf-8")
+    check_false(libs_build.generator_available(builder, fake.gcc))
+    (prefix / "libs-src" / "gcc-support").mkdir()
+    check(libs_build.generator_available(builder, fake.gcc))

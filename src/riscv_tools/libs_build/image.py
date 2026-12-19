@@ -8,6 +8,8 @@ from riscv_tools.libs_build.key import LibsBuildError
 
 GCC_TAG = ".tag"
 PICOLIBC_TAG = ".picolibc.tag"
+# Marca a imagem que só traz a libgcc e os crt da variante padrão.
+LIBGCC_ROOT_ONLY = ".libgcc-root-only"
 
 
 def toolchain_prefix(gcc: str) -> Path:
@@ -80,6 +82,23 @@ def image_commits(prefix: Path) -> tuple[str, str]:
     return _commit_of(prefix, PICOLIBC_TAG), _commit_of(prefix, GCC_TAG)
 
 
+def root_libgcc_only(prefix: Path) -> bool:
+    """Tell whether the image has only the default `libgcc`.
+
+    Parameters
+    ----------
+    prefix : Path
+        The toolchain folder.
+
+    Returns
+    -------
+    bool
+        True when the `libgcc` and the `crt`s of the other variants come
+        from `libs-build`.
+    """
+    return (prefix / LIBGCC_ROOT_ONLY).is_file()
+
+
 def generator_available(builder: str, gcc: str) -> bool:
     """Tell whether this machine can generate a variant's libraries.
 
@@ -98,12 +117,17 @@ def generator_available(builder: str, gcc: str) -> bool:
     """
     if shutil.which(builder) is None:
         return False
+    needed = ["gcc", "picolibc"]
+    found = shutil.which(gcc) is not None
+    # Sem a libgcc das variantes, ela também é gerada.
+    if found and root_libgcc_only(toolchain_prefix(gcc)):
+        needed.append("gcc-support")
     source = os.environ.get("LIBS_SRC")
     if not source:
         prefix = os.environ.get("LIBS_PREFIX")
         if not prefix:
-            if shutil.which(gcc) is None:
+            if not found:
                 return False
             prefix = str(toolchain_prefix(gcc))
         source = str(Path(prefix) / "libs-src")
-    return all((Path(source) / name).is_dir() for name in ("gcc", "picolibc"))
+    return all((Path(source) / name).is_dir() for name in needed)

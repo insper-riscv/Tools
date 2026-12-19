@@ -50,7 +50,7 @@ A file that names a library other than `ieee`, `std` and `work` (such as `altera
 
 | Part | Content |
 | :--- | :--- |
-| VLNV | Vendor `insper.edu.br`, library of the repository (`common`, `core`, `memory`, `peripherals`, `top`), entity name and the version from the `pyproject.toml` of the repository |
+| VLNV | Vendor `insper.edu.br`, library of the repository (`common`, `core`, `memory`, `peripherals`, `top`, `platform`), entity name and the version from the `pyproject.toml` of the repository |
 | `ipxact:model` | `rtl` view (`VHDL:*:*`), `rtl_instantiation` instantiation with `moduleParameters` bound to the parameters, and the ports |
 | `ipxact:fileSets` | `rtl_sources` set with the files of the manifest component, type `vhdlSource-2008` |
 | `ipxact:parameters` | One `user` parameter per generic, with the default from the VHDL |

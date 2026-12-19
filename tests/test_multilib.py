@@ -12,6 +12,7 @@ from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools import cli, multilib
 from riscv_tools.libs_build import BUILDER, generator_available
+from riscv_tools.libs_build.image import root_libgcc_only, toolchain_prefix
 from riscv_tools.multilib.arch import parse_arch
 from riscv_tools.multilib.objects import abi_of_header, parse_readelf
 
@@ -209,6 +210,18 @@ def test_a_variant_the_generator_serves_passes(
     check_equal(_codes(result, "note"), {"library-generated"})
     check_equal([lib.name for lib in result.libraries], ["libgcc.a"])
     check_equal(result.multilib, "rv32im/ilp32")
+
+
+def test_a_libgcc_the_image_lacks_is_generated(
+    fake: FakeToolchain,
+) -> None:
+    """The `libgcc` of another folder is not read for the variant."""
+    toolchain = _without_prebuilt(fake)
+    (fake.root / "lib" / "rv32im" / "ilp32" / "libgcc.a").unlink()
+    result = multilib.check_request(toolchain, "rv32im", "ilp32", True)
+    check(result.ok, str(result.findings))
+    check_equal(result.libraries, ())
+    check_in("libgcc.a", " ".join(f.message for f in result.findings))
 
 
 def test_no_library_and_no_generator_still_fails(
@@ -462,8 +475,11 @@ def test_the_real_gcc_counts_the_float_that_v_implies() -> None:
     generator = generator_available(BUILDER, multilib.GCC)
     result = multilib.check_request(toolchain, "rv32imv", "ilp32", generator)
     check(result.ok, str(result.findings))
-    libgcc = next(lib for lib in result.libraries if lib.name == "libgcc.a")
-    check_in("d", libgcc.extensions)
+    read = {lib.name: lib for lib in result.libraries}
+    if "libgcc.a" in read:
+        check_in("d", read["libgcc.a"].extensions)
+    else:
+        check(root_libgcc_only(toolchain_prefix(multilib.GCC)))
 
 
 @needs_toolchain

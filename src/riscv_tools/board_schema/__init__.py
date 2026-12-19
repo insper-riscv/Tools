@@ -4,6 +4,7 @@ from riscv_tools.board_schema.board import parse_board
 from riscv_tools.board_schema.buses import bus_signals
 from riscv_tools.board_schema.catalog import Catalog, NotFoundError
 from riscv_tools.board_schema.chip import parse_chip
+from riscv_tools.board_schema.debug_pins import parse_debug_pins
 from riscv_tools.board_schema.family import parse_family
 from riscv_tools.board_schema.fields import SchemaError
 from riscv_tools.board_schema.model import (
@@ -62,6 +63,7 @@ __all__ = [
     "group_count",
     "parse_board",
     "parse_chip",
+    "parse_debug_pins",
     "parse_family",
     "parse_pins",
     "parse_platform_fields",

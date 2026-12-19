@@ -22,23 +22,28 @@ while [ "$#" -gt 0 ]; do
     --mabi) mabi="$2" ;;
     --width) width="$2" ;;
     --out) out="$2" ;;
+    --threads) threads="$2" ;;
   esac
   shift 2
 done
-echo "$march $mabi $width" >> "$(dirname "$0")/calls.txt"
+echo "$march $mabi $width${threads:+ $threads $LIBS_PTHREAD_INCLUDE}" \\
+  >> "$(dirname "$0")/calls.txt"
 [ -z "${LIBS_BUILD_FAIL:-}" ] || { echo "no meson" >&2; exit 3; }
 mkdir -p "$out"
-for name in libc.a libm.a libstdc++.a libsupc++.a; do
+for name in libc.a libm.a libgcc.a libstdc++.a libsupc++.a; do
   echo "$name of $march" > "$out/$name"
 done
+echo "crtbegin" > "$out/crtbegin.o"
+echo "crtend" > "$out/crtend.o"
 mkdir -p "$out/include/bits"
 echo "cfg" > "$out/include/bits/c++config.h"
 echo "crt0" > "$out/crt0.o"
 echo "ld" > "$out/picolibc.ld"
 cat > "$out/stamp.json" <<STAMP
 {"march": "$march", "mabi": "$mabi", "width": $width,
+ "threads": "${threads:-single}",
  "picolibc_commit": "%(picolibc)s", "gcc_commit": "%(gcc)s",
- "sha256": {$(for name in libc.a libm.a libstdc++.a libsupc++.a; do
+ "sha256": {$(for name in libc.a libm.a libgcc.a libstdc++.a libsupc++.a; do
    printf '"%%s": "%%s",' "$name" "$(sha256sum "$out/$name" | cut -d' ' -f1)"
  done | sed 's/,$//')}}
 STAMP
@@ -138,3 +143,32 @@ def write_folder(folder: Path, march: str, mabi: str, width: int) -> None:
         "sha256": hashes,
     }
     (folder / "stamp.json").write_text(json.dumps(stamp), "utf-8")
+
+
+def command_of(gcc: str, root: Path, builder: Path, march: str) -> list[str]:
+    """Write the `build-libs` line of a fake image.
+
+    Parameters
+    ----------
+    gcc : str
+        The fake driver.
+    root : Path
+        The folder that gets the `cache`.
+    builder : Path
+        The fake `libs-build`.
+    march : str
+        The `-march` of the request; the ABI is `ilp32`.
+
+    Returns
+    -------
+    list of str
+        The arguments after `riscv-tools`.
+    """
+    named = {
+        "--gcc": gcc,
+        "--cache": str(root / "cache"),
+        "--libs-build": str(builder),
+        "--march": march,
+        "--mabi": "ilp32",
+    }
+    return ["build-libs", *(item for pair in named.items() for item in pair)]

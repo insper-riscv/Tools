@@ -120,6 +120,15 @@ A value is a signal (`SD_CLK`) or a bus (`SD_DAT[3:0]`) of `pins.yaml`. The orde
 
 An unknown role, a pin the role does not have, a missing required pin and a `chip` that is missing or outside the registry are problems of the file, and `check-boards` refuses every cited signal that `pins.yaml` lacks.
 
+### 3.3. The `connectors` section
+
+The `MIPI20` and `MICTOR38` connectors reach the board through an adapter on an expansion header. The key is the connector and the value is a group of signals, or a list of groups when more than one header takes it. Each group is one physical header, and `check-boards` refuses a signal that `pins.yaml` lacks.
+
+```yaml
+connectors:
+  MIPI20: ["GPIO_0[35:0]", "GPIO_1[35:0]"]
+```
+
 ## 4. New fields of the `platform.yaml`
 
 | Field | Rule |
@@ -130,9 +139,20 @@ An unknown role, a pin the role does not have, a missing required pin and a `chi
 | `console` | `jtag` (default) or `pins` |
 | `io.<role>` | `{count, need}` with `need` equal to `required` or `optional` |
 | `io.video` | Every field is optional. `width` and `height` (together), `aspect` (`4:3` or `16:9`, quoted or not), `refresh_hz`, `channel_bits` (`4` or `8`), `fb_width` and `fb_height` (together), `pixel_format` (`indexed`, the default, or `direct`), `scale`, `scale_y` (a vertical ratio `NUM/DEN` in lowest terms, such as `12/5`, with `NUM` up to 15 and `DEN` up to 7), `h_front_porch`, `h_back_porch`, `v_front_porch` and `v_back_porch` (integers that replace the porches of the mode; written alone, the other porch of the axis takes what keeps the total, and a sum that changes the total is an error) and `outside_manual`. Writing an empty `io.video`, or listing the `VIDEO` peripheral, asks for the default mode of the board |
+| `debug_pins` | The signal of `pins.yaml` of each debug and trace signal, in section 4.1 |
 | `top` | Component, or list of components, whose `requires` closure gathers the `needs` for the validator |
 
 The fields of the map (memories, peripherals, core) are read and checked by the `memory_map` module.
+
+### 4.1. The `debug_pins` section
+
+```yaml
+debug_pins:
+  jtag: {tck: "GPIO_0[0]", tms: "GPIO_0[1]", tdi: "GPIO_0[2]", tdo: "GPIO_0[3]"}
+  trace: {clk: "GPIO_0[4]", data: "GPIO_0[8:5]"}
+```
+
+`jtag` also takes `trst_n`. `data` goes from bit 0 on, as a group or a list, and `aux` names up to two signals for pins 18 and 20 of the `MIPI20`.
 
 ## 5. Checking the catalog
 

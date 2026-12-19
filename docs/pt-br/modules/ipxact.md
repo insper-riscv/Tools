@@ -50,7 +50,7 @@ Um arquivo que cita uma biblioteca fora de `ieee`, `std` e `work` (como `altera_
 
 | Parte | Conteúdo |
 | :--- | :--- |
-| VLNV | Vendor `insper.edu.br`, biblioteca do repositório (`common`, `core`, `memory`, `peripherals`, `top`), nome da entidade e versão do `pyproject.toml` do repositório |
+| VLNV | Vendor `insper.edu.br`, biblioteca do repositório (`common`, `core`, `memory`, `peripherals`, `top`, `platform`), nome da entidade e versão do `pyproject.toml` do repositório |
 | `ipxact:model` | Visão `rtl` (`VHDL:*:*`), instanciação `rtl_instantiation` com `moduleParameters` ligados aos parâmetros, e as portas |
 | `ipxact:fileSets` | Conjunto `rtl_sources` com os arquivos do componente do manifesto, tipo `vhdlSource-2008` |
 | `ipxact:parameters` | Um parâmetro `user` por generic, com o padrão do VHDL |
