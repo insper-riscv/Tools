@@ -4,7 +4,7 @@ Configures the processor trace, collects what the hardware recorded and rebuilds
 
 ## 1. Platform parameters
 
-The trace the hardware has is described in `core.parameters` of `platform.yaml`. A value out of range is refused.
+The trace the hardware has is described in `core.parameters` of `platform.yaml`. A value out of range is refused. The accepted values and the defaults are the ones of the [extension](extensions.md) table, with the names in upper case.
 
 | Constant | Values | Default |
 | :--- | :--- | :--- |
@@ -12,9 +12,9 @@ The trace the hardware has is described in `core.parameters` of `platform.yaml`.
 | `DBG_TRACE_FORMAT` | `ETRACE`, `NTRACE` | `ETRACE` |
 | `DBG_TRACE_DATA` | `true`, `false` | `false` |
 | `DBG_TRACE_NTRACE_MODE` | `BTM`, `HTM`, `BOTH` | `BOTH` |
-| `DBG_TRACE_SINK` | `RAM`, `SMEM`, `PIB`, `ATB` | `RAM` |
-| `DBG_TRACE_RAM_KB` | 0 or a power of 2 | 0 |
-| `DBG_TRACE_PIB_WIDTH` | 0, 1, 2, 4, 8, 16 | 0 |
+| `DBG_TRACE_SINK` | `RAM`, `PIB`, `ATB` (`SMEM` is refused) | `RAM` |
+| `DBG_TRACE_RAM_KB` | 0 or a power of 2 up to 1024 | 4 |
+| `DBG_TRACE_PIB_WIDTH` | 0, 1, 2, 4, 8, 16, with 0 for the serial mode | 0 |
 | `DBG_TRACE_CONNECTOR` | `NONE`, `MIPI20`, `MICTOR38` | `NONE` |
 | `DBG_TRACE_RETURN_MODE` | `NONE`, `COUNTER`, `PARTIAL`, `FULL` | `NONE` |
 | `DBG_TRACE_RETURN_STACK` | 0 to 7 | 0 |

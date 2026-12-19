@@ -4,7 +4,7 @@ Configura o trace do processador, coleta o que o hardware gravou e reconstrói a
 
 ## 1. Parâmetros da plataforma
 
-O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Um valor fora da faixa é recusado.
+O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Os valores aceitos e os padrões são os da tabela de [extensões](extensions.md), com os nomes em maiúsculas. Um valor fora da faixa é recusado.
 
 | Constante | Valores | Padrão |
 | :--- | :--- | :--- |
@@ -12,9 +12,9 @@ O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Um valo
 | `DBG_TRACE_FORMAT` | `ETRACE`, `NTRACE` | `ETRACE` |
 | `DBG_TRACE_DATA` | `true`, `false` | `false` |
 | `DBG_TRACE_NTRACE_MODE` | `BTM`, `HTM`, `BOTH` | `BOTH` |
-| `DBG_TRACE_SINK` | `RAM`, `SMEM`, `PIB`, `ATB` | `RAM` |
-| `DBG_TRACE_RAM_KB` | 0 ou potência de 2 | 0 |
-| `DBG_TRACE_PIB_WIDTH` | 0, 1, 2, 4, 8, 16 | 0 |
+| `DBG_TRACE_SINK` | `RAM`, `PIB`, `ATB` (`SMEM` é recusado) | `RAM` |
+| `DBG_TRACE_RAM_KB` | 0 ou potência de 2 até 1024 | 4 |
+| `DBG_TRACE_PIB_WIDTH` | 0, 1, 2, 4, 8, 16, com 0 para o modo serial | 0 |
 | `DBG_TRACE_CONNECTOR` | `NONE`, `MIPI20`, `MICTOR38` | `NONE` |
 | `DBG_TRACE_RETURN_MODE` | `NONE`, `COUNTER`, `PARTIAL`, `FULL` | `NONE` |
 | `DBG_TRACE_RETURN_STACK` | 0 a 7 | 0 |

@@ -1,8 +1,9 @@
 """As chaves `DBG_TRACE_*` de um `platform.yaml`.
 
 Elas ficam em `core.parameters`, com o nome da constante do
-`config_pkg`. Este módulo confere só o tipo e a faixa de cada valor; as
-dependências entre constantes são do contrato de parâmetros.
+`config_pkg`. Os valores aceitos e o padrão de cada uma vêm da tabela
+de extensões; as dependências entre constantes são conferidas na leitura
+da plataforma.
 """
 
 from collections.abc import Mapping
@@ -11,14 +12,27 @@ from typing import Any, NamedTuple, cast
 
 import yaml
 
-FORMATS = ("ETRACE", "NTRACE")
-NTRACE_MODES = ("BTM", "HTM", "BOTH")
-SINKS = ("RAM", "SMEM", "PIB", "ATB")
-CONNECTORS = ("NONE", "MIPI20", "MICTOR38")
-RETURN_MODES = ("NONE", "COUNTER", "PARTIAL", "FULL")
-PIB_WIDTHS = (0, 1, 2, 4, 8, 16)
-TIME_BITS = (0, 16, 32, 48)
-MAX_EXPONENT = 7
+from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.parameters import BOOLEAN, check_values
+
+_PREFIX = "DBG_TRACE"
+_ROWS = {p.name: p for p in TABLE.parameters if p.name.startswith(_PREFIX)}
+FORMATS = _ROWS["DBG_TRACE_FORMAT"].values
+
+
+def _on(name: str) -> bool:
+    """Dá o padrão de uma constante booleana."""
+    return _ROWS[name].default == "true"
+
+
+def _text(name: str) -> str:
+    """Dá o padrão de uma constante enumerada."""
+    return _ROWS[name].default
+
+
+def _count(name: str) -> int:
+    """Dá o padrão de uma constante numérica."""
+    return int(_ROWS[name].default)
 
 
 class TraceSettings(NamedTuple):
@@ -54,68 +68,31 @@ class TraceSettings(NamedTuple):
         `DBG_TRACE_TIME_BITS`.
     """
 
-    enabled: bool = False
-    protocol: str = "ETRACE"
-    data: bool = False
-    ntrace_mode: str = "BOTH"
-    sink: str = "RAM"
-    ram_kb: int = 0
-    pib_width: int = 0
-    connector: str = "NONE"
-    return_mode: str = "NONE"
-    return_stack: int = 0
-    bpred_bits: int = 0
-    jtc_bits: int = 0
-    time_bits: int = 0
+    enabled: bool = _on("DBG_TRACE")
+    protocol: str = _text("DBG_TRACE_FORMAT")
+    data: bool = _on("DBG_TRACE_DATA")
+    ntrace_mode: str = _text("DBG_TRACE_NTRACE_MODE")
+    sink: str = _text("DBG_TRACE_SINK")
+    ram_kb: int = _count("DBG_TRACE_RAM_KB")
+    pib_width: int = _count("DBG_TRACE_PIB_WIDTH")
+    connector: str = _text("DBG_TRACE_CONNECTOR")
+    return_mode: str = _text("DBG_TRACE_RETURN_MODE")
+    return_stack: int = _count("DBG_TRACE_RETURN_STACK")
+    bpred_bits: int = _count("DBG_TRACE_BPRED_BITS")
+    jtc_bits: int = _count("DBG_TRACE_JTC_BITS")
+    time_bits: int = _count("DBG_TRACE_TIME_BITS")
 
 
-def _flag(name: str, value: object) -> bool:
-    """Lê um booleano."""
-    text = str(value).upper()
-    if text not in ("TRUE", "FALSE"):
-        raise ValueError(f"{name} must be true or false, not {value!r}")
-    return text == "TRUE"
-
-
-def _choice(name: str, value: object, choices: tuple[str, ...]) -> str:
-    """Lê um valor de uma lista de nomes."""
-    text = str(value).upper()
-    if text not in choices:
-        listed = ", ".join(choices)
-        raise ValueError(f"{name} must be one of {listed}, not {value!r}")
-    return text
-
-
-def _number(name: str, value: object, valid: bool) -> int:
-    """Lê um inteiro que passa na conferência dada."""
-    if not isinstance(value, int) or isinstance(value, bool) or not valid:
-        raise ValueError(f"{name} has the invalid value {value!r}")
-    return value
-
-
-def _value(name: str, default: object, value: object) -> object:
-    """Confere o valor de uma constante conforme o campo."""
-    names = {
-        "DBG_TRACE_FORMAT": FORMATS,
-        "DBG_TRACE_NTRACE_MODE": NTRACE_MODES,
-        "DBG_TRACE_SINK": SINKS,
-        "DBG_TRACE_CONNECTOR": CONNECTORS,
-        "DBG_TRACE_RETURN_MODE": RETURN_MODES,
-    }
-    if name in names:
-        return _choice(name, value, names[name])
-    if isinstance(default, bool):
-        return _flag(name, value)
-    number = value if isinstance(value, int) else -1
-    lists = {
-        "DBG_TRACE_PIB_WIDTH": PIB_WIDTHS,
-        "DBG_TRACE_TIME_BITS": TIME_BITS,
-    }
-    if name in lists:
-        return _number(name, value, number in lists[name])
-    if name == "DBG_TRACE_RAM_KB":
-        return _number(name, value, number >= 0 and not number & (number - 1))
-    return _number(name, value, 0 <= number <= MAX_EXPONENT)
+def _value(name: str, value: object) -> object:
+    """Confere o valor de uma constante como a leitura da plataforma."""
+    row = _ROWS[name]
+    text = str(value)
+    bad = check_values((row,), (), {name: text})
+    if bad:
+        raise ValueError(f"{bad}, not {value!r}")
+    if row.type == BOOLEAN:
+        return text.lower() == "true"
+    return text if row.type else int(text)
 
 
 def constant_name(field: str) -> str:
@@ -151,18 +128,17 @@ def settings_from(parameters: Mapping[str, Any]) -> TraceSettings:
     Raises
     ------
     ValueError
-        Uma constante `DBG_TRACE*` desconhecida ou com valor inválido.
+        Uma constante `DBG_TRACE*` desconhecida, com valor inválido ou
+        ainda recusado.
     """
-    defaults = TraceSettings()._asdict()
-    fields = {constant_name(field): field for field in defaults}
+    fields = {constant_name(f): f for f in TraceSettings._fields}
     found: dict[str, Any] = {}
     for name, value in parameters.items():
-        if not name.startswith("DBG_TRACE"):
+        if not name.startswith(_PREFIX):
             continue
         if name not in fields:
             raise ValueError(f"unknown trace parameter {name}")
-        field = fields[name]
-        found[field] = _value(name, defaults[field], value)
+        found[fields[name]] = _value(name, value)
     return TraceSettings(**found)
 
 

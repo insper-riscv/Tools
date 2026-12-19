@@ -91,8 +91,8 @@ def test_settings_come_from_the_core_parameters(tmp_path: Path) -> None:
     platform = tmp_path / "platform.yaml"
     platform.write_text(
         "core:\n  parameters:\n    DBG_TRACE: true\n"
-        "    DBG_TRACE_FORMAT: ntrace\n    DBG_TRACE_RAM_KB: 8\n"
-        "    MUL_IMPL: DSP\n",
+        "    DBG_TRACE_FORMAT: NTRACE\n    DBG_TRACE_RAM_KB: 8\n"
+        "    MUL_IMPL: FPGA_DSP\n",
         encoding="utf-8",
     )
     found = tc.load_settings(platform)
@@ -112,6 +112,9 @@ def test_settings_come_from_the_core_parameters(tmp_path: Path) -> None:
         ("DBG_TRACE", 1),
         ("DBG_TRACE_SINK", "UART"),
         ("DBG_TRACE_RAM_KB", 3),
+        ("DBG_TRACE_RAM_KB", 2048),
+        ("DBG_TRACE_SINK", "SMEM"),
+        ("DBG_TRACE_FORMAT", "ntrace"),
         ("DBG_TRACE_PIB_WIDTH", 3),
         ("DBG_TRACE_BPRED_BITS", 8),
         ("DBG_TRACE_TIME_BITS", True),
@@ -122,6 +125,13 @@ def test_settings_refuse_a_bad_value(name: str, value: object) -> None:
     """Recusa valor fora da faixa e nome errado."""
     with pytest.raises(ValueError, match=name):
         settings_from({name: value})
+
+
+def test_settings_default_to_the_extension_table() -> None:
+    """Sem a chave vale o padrão da tabela, e o teto é o dela."""
+    found = settings_from({})
+    check_equal((found.ram_kb, found.sink, found.pib_width), (4, "RAM", 0))
+    check_equal(settings_from({"DBG_TRACE_RAM_KB": 1024}).ram_kb, 1024)
 
 
 def test_control_configures_starts_and_stops() -> None:
