@@ -233,7 +233,6 @@ def test_the_envelope_time_is_reported() -> None:
     ("layout", "bits", "message"),
     [
         (DataLayout(legacy=True), Bits().add(5, 3).add(3, 2), "CSR subformat"),
-        (DataLayout(), Bits().add(1, 2).add(0, 2), "multiple data"),
         (DataLayout(), Bits().add(2, 2).add(1, 4), "reserved subformat"),
     ],
 )
@@ -334,6 +333,29 @@ def test_data_store_then_differential_load() -> None:
     value = int.from_bytes(load.payload(), "little")
     found = decoder.feed(value, 8 * len(load.payload()))
     check_equal(found, ev.DataAccess("load", 0x1004, 0x1235, 4))
+
+
+def test_data_multiple_access_reads_like_a_single_one() -> None:
+    """Cada acesso de um `cm.push` vem num pacote de `format` 1."""
+    decoder = DataDecoder(DataLayout())
+    first = Bits().add(1, 2).add(2, 2).add(2, 2).add(0, 2).add(1, 2)
+    first.add(0x1234, 16).add(0x400, 32)
+    second = Bits().add(1, 2).add(2, 2).add(2, 2).add(1, 2).add(0, 2)
+    second.add(0x05, 8).add(0xFFFFFFFF, 32)
+    found = [
+        decoder.feed(
+            int.from_bytes(bits.payload(), "little"),
+            8 * len(bits.payload()),
+        )
+        for bits in (first, second)
+    ]
+    check_equal(
+        found,
+        [
+            ev.DataAccess("store", 0x1000, 0x1234, 4),
+            ev.DataAccess("store", 0x0FFC, 0x05 ^ 0x1234, 4),
+        ],
+    )
 
 
 def test_data_address_only_and_data_only() -> None:

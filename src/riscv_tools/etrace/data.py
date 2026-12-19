@@ -280,10 +280,9 @@ class DataDecoder:
         header = _header(fields, self.layout)
         if header.group == _SPLIT_DATA:
             return self._response(fields)
-        if header.group == _LOAD_STORE:
+        # O acesso múltiplo tem o mesmo corpo do load ou store.
+        if header.group in (_LOAD_STORE, _MULTIPLE):
             return self._load_store(fields, header)
-        if header.group == _MULTIPLE:
-            raise ValueError("multiple data accesses are not supported")
         if header.subformat in _CSR_SUBFORMATS:
             return self._csr(fields)
         if header.subformat < _CAS_FAILURE:

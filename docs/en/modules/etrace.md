@@ -9,9 +9,9 @@ Decodes the *Efficient Trace for RISC-V* (E-Trace) 2.1, instruction and data. Th
 | Envelope | *Unformatted Trace & Diagnostic Data Packet Encapsulation* 1.0, with `srcID`, timestamp, `type` field, null packets and synchronization sequence. |
 | Instructions | Formats 0 to 3: full or differential address, branch map, trap, context, support, predictor count and jump target cache index. |
 | Optional modes | Implicit exception, sequentially inferable jumps, implicit return with `irets`, branch predictor and jump target cache. |
-| Data | Loads, stores, atomics, *compare-and-swap* failure, CSRs and loads split into request and response. |
+| Data | Loads, stores, multiple accesses (`Zcmp`), atomics, *compare-and-swap* failure, CSRs and loads split into request and response. |
 
-The `irdepth` of version 2.0, which the implicit return extension replaces, is refused, and so are multiple access packets. A trace that does not match the program ends the command with the number of the packet.
+The `irdepth` of version 2.0, which the implicit return extension replaces, is refused. Each access of an instruction with several of them comes in its own packet, with the same body as a load or store. A trace that does not match the program ends the command with the number of the packet.
 
 ## 2. Parameters
 

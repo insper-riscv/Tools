@@ -9,9 +9,9 @@ Decodifica a *Efficient Trace for RISC-V* (E-Trace) 2.1, de instruções e de da
 | Envelope | *Unformatted Trace & Diagnostic Data Packet Encapsulation* 1.0, com `srcID`, carimbo de tempo, campo `type`, pacotes nulos e sequência de sincronização. |
 | Instruções | Formatos 0 a 3: endereço inteiro ou em diferença, mapa de desvios, trap, contexto, apoio, contagem do preditor e índice do cache de destinos. |
 | Modos opcionais | Exceção implícita, saltos inferíveis em sequência, retorno implícito com `irets`, preditor de desvios e cache de destinos. |
-| Dados | Loads, stores, atômicas, falha de *compare-and-swap*, CSRs e load dividido em pedido e resposta. |
+| Dados | Loads, stores, acessos múltiplos (`Zcmp`), atômicas, falha de *compare-and-swap*, CSRs e load dividido em pedido e resposta. |
 
-O `irdepth` da versão 2.0, que a extensão de retorno implícito substitui, é recusado, assim como os pacotes de acessos múltiplos. Um trace que não casa com o programa encerra o comando com o número do pacote.
+O `irdepth` da versão 2.0, que a extensão de retorno implícito substitui, é recusado. Cada acesso de uma instrução com vários sai num pacote próprio, com o mesmo corpo de um load ou store. Um trace que não casa com o programa encerra o comando com o número do pacote.
 
 ## 2. Parâmetros
 
