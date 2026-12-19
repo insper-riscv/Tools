@@ -26,7 +26,7 @@ from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
 from riscv_tools.memory_map.march import march_of, multilib_of
 
-_NO_HARDWARE = ("Zilsd", "Zclsd", "Smepmp", "Sdtrig", "Sdext")
+_NO_HARDWARE = ("Zilsd", "Zclsd", "Smepmp")
 # Largura de linha que o estilo de VHDL aceita.
 _VHDL_COLUMNS = 120
 _TRACE = {"DBG_TRACE": "true"}
