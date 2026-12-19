@@ -3,6 +3,3 @@ tree:
   check_names:
     # A tabela do que é recusado e os testes dela.
     exclude: [src/riscv_tools/check_names/rules.py, tests/test_check_names.py, "docs/*/modules/check_names.md"]
-  guides:
-    # VHDL mínimo dos testes do simulador, sem cabeçalho nem docstrings de propósito.
-    exclude: [tests/fixtures/sim_lib/*.vhd, tests/fixtures/sim_min/*.vhd]

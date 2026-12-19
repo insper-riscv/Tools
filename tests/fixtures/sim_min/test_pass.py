@@ -20,14 +20,14 @@ async def test_program(dut: Any) -> None:
         if not os.environ.get(name):
             raise AssertionError(f"{name} not set")
 
-    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
-    dut.rst.value = 1
-    await RisingEdge(dut.clk)
-    dut.rst.value = 0
+    cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
+    dut.i_rst.value = 1
+    await RisingEdge(dut.i_clk)
+    dut.i_rst.value = 0
 
     for _ in range(20):
-        await RisingEdge(dut.clk)
-        if int(dut.tohost.value) == 1:
+        await RisingEdge(dut.i_clk)
+        if int(dut.o_tohost.value) == 1:
             return
 
     raise AssertionError("tohost never reached 1")
