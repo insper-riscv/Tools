@@ -411,6 +411,9 @@ def verify_table(
             }
         )
     others = [r for r in residuals if r["id"] != anchor]
+    if not others:
+        msg = "only the anchor profile has a record; nothing to verify"
+        raise ValueError(msg)
     return {
         "family": plan.family,
         "anchor": anchor,

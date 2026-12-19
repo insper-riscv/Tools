@@ -587,3 +587,65 @@ def test_fit_and_verify_ask_for_the_files_they_need(
         cli.main()
     check_equal(stop.value.code, 1)
     check_in(f"{command[0]} needs {missing}", capsys.readouterr().err)
+
+
+def test_the_sources_hash_reads_quoted_and_flagged_files(
+    tmp_path: Path,
+) -> None:
+    """A hand-written `.qsf` may quote a file or give flags first."""
+    for name in ("a b.vhd", "c.vhd"):
+        (tmp_path / name).write_text("a", encoding="utf-8")
+    qsf = tmp_path / "p.qsf"
+    qsf.write_text(
+        'set_global_assignment -name VHDL_FILE "a b.vhd"\n'
+        "set_global_assignment -name VHDL_FILE -library work c.vhd\n",
+        encoding="utf-8",
+    )
+    first = harness.sources_hash(tmp_path, qsf, [])
+    for name in ("a b.vhd", "c.vhd"):
+        (tmp_path / name).write_text("b", encoding="utf-8")
+        changed = harness.sources_hash(tmp_path, qsf, [])
+        check(changed != first, f"{name} is not in the hash")
+        first = changed
+
+
+def test_a_table_cannot_be_verified_with_the_anchor_alone(
+    tmp_path: Path,
+) -> None:
+    """One record says nothing about the table."""
+    plan = cal.load_profile_list(write_plan(tmp_path))
+    coefficients: dict[str, float | None] = {"core.rv32i": 1000.0}
+    table = fe.CalibrationTable("demo", "alm", coefficients)
+    records = {
+        definition.id: synthetic_record(definition, coefficients)
+        for definition in plan.profiles
+        if definition.id == "base"
+    }
+    with pytest.raises(ValueError, match="only the anchor"):
+        cal.verify_table(plan, table, records, "base")
+
+
+def test_the_default_work_folder_is_private_and_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fixed name in the shared temporary folder could be taken."""
+    seen: list[tuple[Path, int]] = []
+
+    def run_all(
+        _plan: object, settings: cal.Settings, _only: list[str]
+    ) -> dict[str, str]:
+        seen.append(
+            (settings.work_dir, stat.S_IMODE(settings.work_dir.stat().st_mode))
+        )
+        return {}
+
+    monkeypatch.setattr(cal, "run_all", run_all)
+    write_plan(tmp_path)
+    argv = ["riscv-tools", "--root", str(tmp_path), "calibrate", "run"]
+    argv += ["--profiles", "plan.yaml", "--raw", "raw"]
+    monkeypatch.setattr("sys.argv", argv)
+    cli.main()
+    cli.main()
+    check(seen[0][0] != seen[1][0], "the folder has a fixed name")
+    check_equal(seen[0][1], 0o700)
+    check(not seen[0][0].exists())
