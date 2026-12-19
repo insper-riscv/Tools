@@ -17,6 +17,7 @@ from riscv_tools.board_schema import (
     VideoMode,
     bracketed,
     bus_signals,
+    expand_group,
     role_signals,
 )
 
@@ -63,6 +64,12 @@ def _cited(board: Board) -> list[tuple[str, str]]:
     for role, entry in board.io.items():
         cited += [(s, f"io.{role}") for s in role_signals(entry)]
     cited += _bus_cited(board)
+    cited += [
+        (signal, f"connectors.{name}")
+        for name, headers in board.connectors.items()
+        for group in headers
+        for signal in expand_group(group)
+    ]
     if board.video is not None:
         cited.append((f"{board.video.signals}_", "io.video"))
     cited += [(signal, "console.uart") for signal in board.console.uart]
