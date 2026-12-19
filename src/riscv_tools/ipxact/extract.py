@@ -113,10 +113,13 @@ class Extraction(NamedTuple):
     failures : dict of str to str
         For each entity, or component when GHDL rejects it, that could
         not be read, the reason.
+    failed : frozenset of str
+        The components with a failure.
     """
 
     found: list[Found]
     failures: dict[str, str]
+    failed: frozenset[str]
 
 
 def extract(root: Path) -> Extraction:
@@ -150,12 +153,16 @@ def extract(root: Path) -> Extraction:
     own, (_, provides) = next(iter(repositories.items()))
     found: list[Found] = []
     failures: dict[str, str] = {}
+    failed: set[str] = set()
     for name, component in provides.components.items():
         try:
             read, bad = _component(root, own, name, component.sources)
         except ExtractError as error:
             failures[name] = str(error)
+            failed.add(name)
             continue
         found.extend(read)
         failures.update(bad)
-    return Extraction(found, failures)
+        if bad:
+            failed.add(name)
+    return Extraction(found, failures, frozenset(failed))

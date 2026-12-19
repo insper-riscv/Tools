@@ -368,6 +368,30 @@ def test_bit_vector_defaults(tmp_path: Path) -> None:
 
 
 @needs_ghdl
+def test_a_component_exception_that_covers_nothing(tmp_path: Path) -> None:
+    """A component whose entities all translate needs no exception."""
+    root = _repo(tmp_path, "ipxact:\n  exceptions:\n    blocks: not needed\n")
+    check_equal(
+        core.plan(root).problems,
+        [
+            "exception blocks: every entity of the component translates,"
+            " remove it"
+        ],
+    )
+
+
+@needs_ghdl
+def test_a_component_exception_that_is_needed(tmp_path: Path) -> None:
+    """A component with no entity, or a repeated one, keeps it."""
+    second = "  sim:\n    requires: [base]\n    sources: [src/demo_reg.vhd]\n"
+    root = _repo(
+        tmp_path,
+        "ipxact:\n  exceptions:\n    sim: model\n    base: package\n",
+        MANIFEST + second,
+    )
+    check_equal(core.plan(root).problems, [])
+
+
 MODULUS = """\
 -- =====================================================================
 -- Resto com sinal
