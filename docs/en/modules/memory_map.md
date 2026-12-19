@@ -326,7 +326,7 @@ The `core` block also takes the optional key `riscv_profile`, with the name of a
 | `MC100-32` | the ones of `RVI20U32`, `Interrupts` and `AccessFaults` | 16 or 64 |
 | `MC200-32` | the ones of `MC100-32`, `Zba`, `Zbb`, `Zbs`, `Zcb`, `Zcmp`, `Zcmt` and `U` | 16 or 64 |
 
-The `core` block also takes the optional key `parameters`, which chooses how an extension is built. Each name is that of a parameter constant of the table of extensions without the `planned` mark, and a `--set` of the same name wins over the platform. The Tools refuse an unknown name, a value out of range and a combination that `check_config` would refuse.
+The `core` block also takes the optional key `parameters`, which chooses how an extension is built. Each name is that of a parameter constant of the table of extensions, and a `--set` of the same name wins over the platform. The Tools refuse an unknown name, a value out of range and a combination that `check_config` would refuse.
 
 ```yaml
 core:
@@ -343,6 +343,8 @@ core:
 | `MUL_STAGES` | 1 to 4 (other than 2 only with `ASIC_TREE` or `ASIC_SYNTH`) | 2 |
 | `DIV_IMPL` | `ITER` | `ITER` |
 | `DIV_RADIX` | 2, 4 | 2 |
+
+The `DBG_TRACE*` ones describe the trace to the decoders, and reading the platform already checks their type, range and dependencies. Generating the `config_pkg` refuses a `planned` parameter off its default.
 
 ## 5. The interrupts of the platform
 

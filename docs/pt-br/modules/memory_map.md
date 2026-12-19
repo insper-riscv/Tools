@@ -326,7 +326,7 @@ O bloco `core` aceita ainda a chave opcional `riscv_profile`, com o nome de um p
 | `MC100-32` | as do `RVI20U32`, `Interrupts` e `AccessFaults` | 16 ou 64 |
 | `MC200-32` | as do `MC100-32`, `Zba`, `Zbb`, `Zbs`, `Zcb`, `Zcmp`, `Zcmt` e `U` | 16 ou 64 |
 
-O bloco `core` aceita também a chave opcional `parameters`, que escolhe como uma extensão é feita. Cada nome é o de uma constante de parâmetro da tabela de extensões sem a marca `planned`, e um `--set` do mesmo nome vale sobre a plataforma. O Tools recusa um nome desconhecido, um valor fora da faixa e uma combinação que o `check_config` recusaria.
+O bloco `core` aceita também a chave opcional `parameters`, que escolhe como uma extensão é feita. Cada nome é o de uma constante de parâmetro da tabela de extensões, e um `--set` do mesmo nome vale sobre a plataforma. O Tools recusa um nome desconhecido, um valor fora da faixa e uma combinação que o `check_config` recusaria.
 
 ```yaml
 core:
@@ -343,6 +343,8 @@ core:
 | `MUL_STAGES` | 1 a 4 (outro que 2 só com `ASIC_TREE` ou `ASIC_SYNTH`) | 2 |
 | `DIV_IMPL` | `ITER` | `ITER` |
 | `DIV_RADIX` | 2, 4 | 2 |
+
+Os `DBG_TRACE*` descrevem o trace para os decodificadores, e a leitura da plataforma já confere tipo, faixa e dependências deles. A geração do `config_pkg` recusa um parâmetro `planned` fora do padrão.
 
 ## 5. As interrupções da plataforma
 

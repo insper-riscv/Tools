@@ -359,6 +359,20 @@ def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
     return {key: bool(closed[key.lower()]) for key in flags}
 
 
+def _no_hardware(values: Mapping[str, str]) -> str:
+    """Recusa no pacote um parâmetro sem hardware fora do padrão."""
+    return next(
+        (
+            f"{row.name} has no hardware in the core yet"
+            for row in TABLE.parameters
+            if row.planned
+            and values.get(row.name, row.default).lower()
+            != row.default.lower()
+        ),
+        "",
+    )
+
+
 def _with_parameters(
     platform: dict[str, Any], overrides: Mapping[str, bool | int | str]
 ) -> dict[str, Any]:
@@ -394,6 +408,7 @@ def _parameters(
         switches | values,
         str(platform.get("target") or ""),
     )
+    bad = bad or _no_hardware(values)
     if bad:
         raise ValueError(f"core.parameters or --set: {bad}")
     return values

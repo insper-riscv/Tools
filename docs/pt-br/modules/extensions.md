@@ -43,7 +43,7 @@ A lista `parameters` declara as constantes que escolhem um circuito, um tamanho 
 | `name` | Nome da constante |
 | `type` | Tipo enumerado; `boolean` para um que liga ou desliga, sem `values`; sem a chave, número |
 | `values`, `default`, `comment` | Valores aceitos, valor no pacote padrão e comentário da declaração |
-| `planned` | Sem hardware: nem `core.parameters` nem `--set` o aceitam |
+| `planned` | Sem hardware: o `--set` não o aceita, e o `config_pkg` só o traz no padrão |
 | `planned_values` | Valores declarados no tipo mas recusados |
 
 Cada item de `parameter_rules` recusa uma combinação, e vira um `assert` do `check_config`.

@@ -27,6 +27,8 @@ from riscv_tools.memory_map.core import load_platform
 from riscv_tools.memory_map.march import march_of, multilib_of
 
 _NO_HARDWARE = ("Zilsd", "Zclsd", "Smepmp", "Sdtrig", "Sdext")
+# Largura de linha que o estilo de VHDL aceita.
+_VHDL_COLUMNS = 120
 _TRACE = {"DBG_TRACE": "true"}
 _NTRACE = _TRACE | {"DBG_TRACE_FORMAT": "NTRACE"}
 
@@ -48,7 +50,7 @@ def _core(*extensions: str) -> dict[str, Any]:
 
 
 def _problem(values: dict[str, str], target: str = "") -> str:
-    """A conferência da tabela sobre os valores."""
+    """Confere os valores com a tabela."""
     return check_values(
         TABLE.parameters, TABLE.parameter_rules, values, target
     )
@@ -197,18 +199,67 @@ def test_no_line_of_the_asserts_is_too_long() -> None:
     """O estilo de VHDL limita a linha a 120 colunas."""
     text = assert_lines(TABLE.parameters, TABLE.parameter_rules)
     text += declaration_lines(TABLE.parameters, {})
-    check_equal([line for line in text.splitlines() if len(line) > 120], [])
+    check_equal(
+        [line for line in text.splitlines() if len(line) > _VHDL_COLUMNS], []
+    )
 
 
-@pytest.mark.parametrize("name", ["DBG_MODULE", "DBG_TRACE_PIB_WIDTH"])
-def test_a_debug_parameter_is_not_yet_accepted(
-    tmp_path: Path, name: str
+def _platform_file(root: Path, parameters: dict[str, Any]) -> Path:
+    """Escreve a DE0-CV com `core.parameters`."""
+    path = write_de0cv(root, {"parameters": parameters})
+    write_full_matrix(root / "Core/profiles/matrix.yaml")
+    return path
+
+
+def test_the_platform_describes_its_trace(tmp_path: Path) -> None:
+    """A leitura aceita o trace que os decodificadores usam."""
+    written = {"DBG_TRACE": True, "DBG_TRACE_BPRED_BITS": 4}
+    platform = load_platform(_platform_file(tmp_path, written))
+    check_equal(
+        platform["core_parameters"],
+        {"DBG_TRACE": "True", "DBG_TRACE_BPRED_BITS": "4"},
+    )
+
+
+@pytest.mark.parametrize(
+    ("parameters", "message"),
+    [
+        ({"DBG_TRACE_DATA": True}, "exige DBG_TRACE"),
+        ({"DBG_TRACE": "yes"}, "DBG_TRACE accepts"),
+        (
+            {"DBG_TRACE": True, "DBG_TRACE_PIB_WIDTH": 8},
+            "MICTOR38",
+        ),
+        ({"DBG_TRACE": True, "DBG_TRACE_SINK": "SMEM"}, "has no hardware"),
+    ],
+)
+def test_a_bad_trace_is_refused_on_load(
+    tmp_path: Path, parameters: dict[str, Any], message: str
 ) -> None:
-    """Sem hardware nem o YAML nem o `--set` o aceitam."""
-    with pytest.raises(ValueError, match="unknown names"):
-        _render(tmp_path, {"parameters": {name: 1}})
+    """As dependências valem sem gerar o `config_pkg`."""
+    with pytest.raises(ValueError, match=message):
+        load_platform(_platform_file(tmp_path, parameters))
+
+
+@pytest.mark.parametrize(
+    ("parameters", "name"),
+    [
+        ({"DBG_TRACE": True}, "DBG_TRACE"),
+        ({"DBG_TRIGGERS": 0, "DBG_TRACE": True}, "DBG_TRACE"),
+    ],
+)
+def test_the_package_refuses_what_has_no_hardware(
+    tmp_path: Path, parameters: dict[str, Any], name: str
+) -> None:
+    """O `config_pkg` não liga lógica que o núcleo não tem."""
+    with pytest.raises(ValueError, match=f"{name} has no hardware"):
+        _render(tmp_path, {"parameters": parameters})
+
+
+def test_set_does_not_take_a_debug_parameter(tmp_path: Path) -> None:
+    """Uma variante não liga o que não tem hardware."""
     with pytest.raises(ValueError, match="not a constant"):
-        _render(tmp_path, {}, {name: True})
+        _render(tmp_path, {}, {"DBG_MODULE": True})
 
 
 @pytest.mark.parametrize(

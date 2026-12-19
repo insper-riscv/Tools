@@ -43,7 +43,7 @@ The `parameters` list declares the constants that choose a circuit, a size or a 
 | `name` | Name of the constant |
 | `type` | Enumerated type; `boolean` for one that turns something on or off, without `values`; without the key, a number |
 | `values`, `default`, `comment` | Accepted values, value in the default package and comment of the declaration |
-| `planned` | No hardware: neither `core.parameters` nor `--set` accept it |
+| `planned` | No hardware: `--set` does not accept it, and the `config_pkg` only takes its default |
 | `planned_values` | Values declared in the type but refused |
 
 Each item of `parameter_rules` refuses a combination and becomes an `assert` of `check_config`.
