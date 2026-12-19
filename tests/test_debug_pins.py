@@ -1,6 +1,7 @@
 """Pinos de depuração e trace: conectores da placa e `debug_pins`."""
 
 import itertools
+import re
 from pathlib import Path
 from typing import Any
 
@@ -249,6 +250,45 @@ def test_a_signal_that_cannot_be_wired_is_refused(
     _catalog(tmp_path)
     platform = _platform({"jtag": _JTAG | changed}, DBG_JTAG="PINS")
     _expected(tmp_path, platform, rule, message)
+
+
+@pytest.mark.parametrize("name", ["LED1", "LED[1]"])
+def test_a_flat_pins_file_still_clashes(tmp_path: Path, name: str) -> None:
+    """A placa diz `LED[9:0]` e o `pins.yaml` escreve `LED0`."""
+    _catalog(tmp_path)
+    path = tmp_path / "boards" / "bd" / "pins.yaml"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(re.sub(r"LED\[(\d+)\]", r"LED\1", text), encoding="utf-8")
+    platform = _platform({"jtag": _JTAG | {"tdo": name}}, DBG_JTAG="PINS")
+    _expected(tmp_path, platform, "V33", "used by io.leds")
+
+
+def test_two_spellings_of_one_pin_in_one_key_are_refused(
+    tmp_path: Path,
+) -> None:
+    """Dois nomes de um pino na mesma chave são a V32."""
+    _catalog(tmp_path)
+    data = ["HSMC_CLKIN_N1", "HSMC_CLKIN_N[1]"]
+    platform = _platform({"trace": {"data": data}}, **_pib(2, "NONE"))
+    _expected(tmp_path, platform, "V32", "already used by debug_pins.trace")
+
+
+@pytest.mark.parametrize(
+    ("written", "asked"), [("EXT1", "EXT[1]"), ("EXT[1]", "EXT1")]
+)
+def test_an_inferred_pin_in_the_other_spelling_needs_the_flag(
+    tmp_path: Path, written: str, asked: str
+) -> None:
+    """A V16 vale nas duas grafias do sinal."""
+    extra = [_signal(written, "X1") | {"confirmed": "inferred"}]
+    _catalog(tmp_path, extra)
+    platform = _platform({"jtag": _JTAG | {"tck": asked}}, DBG_JTAG="PINS")
+    refused = [
+        item.text
+        for item in check_platform(platform, tmp_path)
+        if item.rule == "V16"
+    ]
+    check(any(written in text for text in refused), str(refused))
 
 
 def test_a_gpio_block_keeps_its_pins(tmp_path: Path) -> None:

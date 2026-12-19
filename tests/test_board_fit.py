@@ -147,6 +147,41 @@ def test_the_capacity_report(tmp_path: Path, blocks: int) -> None:
     check_equal(len(report["findings"]), len(found))
 
 
+@pytest.mark.parametrize(
+    ("logic", "blocks", "resource"),
+    [(0, 100, "logic"), (1000, 0, "ram_blocks")],
+)
+def test_a_zero_capacity_has_no_utilization(
+    tmp_path: Path, logic: int, blocks: int, resource: str
+) -> None:
+    """A capacity of zero is an error finding, not a division."""
+    write_catalog(tmp_path, _board(logic=logic, blocks=blocks))
+    write(tmp_path / "boards" / "calibration" / "fam.yaml", TABLE)
+    report, found = fit_report(
+        _fit_platform(), "bd", Catalog.for_root(tmp_path)
+    )
+    if report is None:
+        raise AssertionError("no report")
+    check_equal(report[resource]["utilization"], None)
+    check_equal([item.level for item in found], ["E"])
+
+
+@pytest.mark.parametrize("base", ["rv64i", "rv64e"])
+def test_a_rv64_profile_is_a_lower_bound(tmp_path: Path, base: str) -> None:
+    """The table has no RV64 core: V18 names it and nothing fails."""
+    platform = _fit_platform()
+    platform["profile"] = f"{base}_zicsr"
+    found = _run(tmp_path, platform, _board())
+    check_equal([(item.rule, item.level) for item in found], [("V18", "W")])
+    check(f"no measurement for core.{base};" in found[0].text, found[0].text)
+    report, _ = fit_report(platform, "bd", Catalog.for_root(tmp_path))
+    if report is None:
+        raise AssertionError("no report")
+    check_equal(report["missing"], [f"core.{base}"])
+    # Os 531 do perfil RV32I menos os 400 do núcleo.
+    check_equal(report["logic"]["estimated"], 131)
+
+
 def test_no_report_without_the_table(tmp_path: Path) -> None:
     """A family without the file has nothing to report."""
     write_catalog(tmp_path, _board())

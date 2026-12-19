@@ -118,6 +118,8 @@ def write_plan(tmp_path: Path) -> Path:
             {"M", "Zicclsm", "Zicntr", "Zihpm", "Zifencei"},
         ),
         ("rv32i_zmmul", "rv32i", {"Zmmul"}),
+        ("rv64i", "rv64i", set[str]()),
+        ("rv64em_zicsr", "rv64e", {"M", "Zicsr"}),
         ("rv32imb_zifencei_zce", "rv32i", {"M", "B", "Zifencei", "Zce"}),
     ],
 )
@@ -128,7 +130,7 @@ def test_profile_names_are_split(
     check_equal(cal.parse_profile_name(name), (base, frozenset(extensions)))
 
 
-@pytest.mark.parametrize("name", ["rv64i", "rv32ix", "rv32i_zfoo"])
+@pytest.mark.parametrize("name", ["rv128i", "rv32ix", "rv32i_zfoo"])
 def test_unknown_profile_names_are_refused(name: str) -> None:
     """Unknown bases, letters and extensions are refused."""
     with pytest.raises(ValueError, match="unknown"):

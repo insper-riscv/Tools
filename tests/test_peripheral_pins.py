@@ -175,6 +175,16 @@ def test_a_pin_of_the_board_is_refused_or_warned(
         check(any(t.startswith("V28 W") and "switches" in t for t in found))
 
 
+def test_a_flat_reset_signal_is_still_refused(tmp_path: Path) -> None:
+    """The board says `KEY[0]` and the pins file writes `KEY0`."""
+    found = _prepare(tmp_path, {"rx": "KEY0"})
+    path = tmp_path / "boards" / "example" / "pins.yaml"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("KEY[0]", "KEY0"), encoding="utf-8")
+    refused = [t for t in _findings(tmp_path, found) if t.startswith("V27")]
+    check(any("the reset" in t for t in refused), str(refused))
+
+
 def test_two_peripherals_on_one_pin_are_refused(tmp_path: Path) -> None:
     """One signal in two peripherals is the rule of the shared ones."""
     second = {

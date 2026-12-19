@@ -1,5 +1,6 @@
 """JTAG, trace e janelas de trace do `platform.yaml` ao topo."""
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +50,23 @@ def test_each_key_is_a_port_of_the_top() -> None:
     check_equal(ports["jtag.tck"].direction, "in")
     check(ports["trace.data"].vector, "trace.data is a vector")
     check_equal(ports["trace.data"].width, 4)
+
+
+@pytest.mark.parametrize(
+    ("written", "asked"), [("LEDR[0]", "LEDR0"), ("LEDR0", "LEDR[0]")]
+)
+def test_a_debug_pin_takes_either_spelling(written: str, asked: str) -> None:
+    """A grafia do `debug_pins` não precisa ser a do `pins.yaml`."""
+    inputs = inputs_of("de0-cv")
+    signals = dict(inputs.signals)
+    found = signals.pop("LEDR[0]")
+    signals[written] = replace(found, name=written)
+    platform = dict(inputs.platform) | {"debug_pins": {"jtag": {"tdo": asked}}}
+    ports = build_ports(
+        replace(inputs, signals=signals, platform=platform)
+    ).ports
+    (port,) = [p for p in ports if p.role == "debug"]
+    check_equal([s.name for s in port.signals], [written])
 
 
 def test_the_constraints_clock_tck_and_leave_the_trace_free() -> None:

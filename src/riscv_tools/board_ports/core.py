@@ -12,7 +12,7 @@ from typing import Any, ClassVar, cast
 
 from riscv_tools.board_inputs import BoardInputs, InputError, PinSignal
 from riscv_tools.board_ports.debug import ROLE as DEBUG_ROLE
-from riscv_tools.board_ports.debug import debug_signals
+from riscv_tools.board_ports.debug import debug_signals, spelled_in
 from riscv_tools.board_ports.overrides import (
     missing_problems,
     signal_problems,
@@ -884,7 +884,10 @@ def _debug_ports(inputs: BoardInputs) -> list[Port]:
             port.name,
             DEBUG_ROLE,
             port.direction,
-            tuple(_signal(inputs, name) for name in names),
+            tuple(
+                _signal(inputs, spelled_in(inputs.signals, name))
+                for name in names
+            ),
             port.vector,
             link=PortLink(pin=key),
         )

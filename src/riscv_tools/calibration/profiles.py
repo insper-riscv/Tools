@@ -27,7 +27,7 @@ from riscv_tools.memory_map.core_profile import LETTERS, NAME_ORDER
 DEFAULT_HPM_COUNTERS = 29
 DEFAULT_HPM_WIDTH = 64
 KNOWN_EXTENSIONS = NAME_ORDER
-BASES = ("rv32i", "rv32e")
+BASES = ("rv32i", "rv32e", "rv64i", "rv64e")
 GENERIC_HPM_COUNTERS = "HPM_COUNTERS"
 GENERIC_HPM_WIDTH = "HPM_WIDTH"
 # O id vira o nome de uma pasta de trabalho e do arquivo do registro.
@@ -263,8 +263,8 @@ def parse_profile_name(name: str) -> tuple[str, frozenset[str]]:
     Returns
     -------
     tuple
-        ``"rv32i"`` or ``"rv32e"``, and the set of extensions (``M`` and
-        the names of the Z extensions).
+        One of ``BASES`` and the set of extensions (``M`` and the names
+        of the Z extensions).
 
     Raises
     ------
