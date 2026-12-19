@@ -166,6 +166,25 @@ def _boards_dir(request: ProjectRequest) -> Path:
     return boards_folder(request.root)
 
 
+def _chips_dir(request: ProjectRequest) -> Path:
+    """Escolhe a pasta do catálogo de chips de um pedido.
+
+    Parameters
+    ----------
+    request : ProjectRequest
+        O pedido.
+
+    Returns
+    -------
+    Path
+        A pasta pedida em `chips_dir` ou o catálogo do espaço de
+        trabalho.
+    """
+    if request.chips_dir:
+        return request.root / request.chips_dir
+    return Catalog.for_root(request.root).chips
+
+
 def sources_of(
     root: Path, targets: list[str], project: Path
 ) -> tuple[str, ...]:
@@ -314,7 +333,7 @@ def _with_capacity(
     data = read_platform_file(platform)
     catalog = Catalog(
         _boards_dir(request),
-        request.root / (request.chips_dir or "Memory/chips"),
+        _chips_dir(request),
     )
     report, findings = board_check.fit_report(
         data, resolve_board_name(data, request.board), catalog
@@ -455,7 +474,9 @@ def build(request: ProjectRequest) -> ProjectResult:
         platform,
         request.board,
         _boards_dir(request),
-        root / (request.chips_dir or "Memory/chips"),
+        _chips_dir(request),
+        accept_inferred=request.accept_inferred,
+        seed=request.seed,
     )
     probe = generate(base)
     project = out / probe.folder
