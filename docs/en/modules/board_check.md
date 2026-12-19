@@ -46,6 +46,12 @@ The `needs` key sits beside `sources` and `requires` in the `paths.yaml` of the 
 | V27 | E | A pin of the device chosen in `pins` and already used by another peripheral, a GPIO block, the clock, the reset, a requested role, the console, a memory or the video |
 | V28 | W | A signal chosen in `pins` that the board wires to one of its components |
 | V29 | W | `storage: lut` in the first instruction memory of an FPGA without MLAB, which is two ROMs the JTAG does not rewrite, or in the data memory, which JTAG does not reach |
+| V30 | E | `DBG_TRACE_CONNECTOR` without a header declared in the `connectors` of the board |
+| V31 | E | Signal of `debug_pins` that is missing, that the parameters do not use, badly written or in a width different from `DBG_TRACE_PIB_WIDTH` |
+| V32 | E | Signal of `debug_pins` the board lacks, whose direction does not fit, or two on one pin |
+| V33 | E | Pin of `debug_pins` already used by the clock, the reset, the console, a requested role, a GPIO block, a memory, the video or a peripheral |
+| V34 | E | Signals of the connector outside one header of it, or with more than one I/O standard |
+| V35 | E | On the `MIPI20`, `trst_n` with more than one trace bit, or `trace.aux` with more than two |
 
 Rules V11 to V13 run the estimator of [fit_estimate](fit_estimate.md) on the profile, the caches, the peripherals and the memories of the platform, with the calibration table of the family of the board. An emulated region counts a power of two of bytes, because the address width decides the blocks. Without the `core` block in the platform, or without the table, nothing is estimated. V14 (pins and PLLs) stays with the report of the Quartus. Rules V20 to V22, for the video, are described in [board_video](board_video.md).
 
@@ -58,6 +64,8 @@ A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) 
 - In V16 the pins in use are the one of the reference clock, the reset, the ones of the requested roles, the UART ones when the console is `pins`, the ones of the `buses` roles that the external peripherals use and the ones that start with the prefixes of the memories and of the video in use.
 - In V17 the check is the `check_chain` function, which receives the IDCODEs read from the cable; the command that identifies the board by the JTAG is the one that reads them.
 - In V19 the accepted widths are 8 and 16 for the NOR, 16 and 32 for the SRAM and 16 and 32 for the SDRAM (the chip width times the number of chips).
+- Rules V30 to V35 read `DBG_JTAG`, `DBG_TRACE_SINK`, `DBG_TRACE_PIB_WIDTH` and `DBG_TRACE_CONNECTOR` from `core.parameters`, and the `debug_pins` section described in [board_schema](board_schema.md). `DBG_JTAG PINS` asks for `tck`, `tms`, `tdi` and `tdo`, and `DBG_TRACE_SINK PIB` asks for `clk` and `data`. The connector `NONE` takes any free pins. On the `MICTOR38` the header and the I/O standard are only demanded from the trace signals.
+- V16 counts the signals of `debug_pins` as pins in use.
 
 ## 4. Tests
 
@@ -84,6 +92,7 @@ A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) 
 | `tests/test_board_check.py::test_v10_region_above_the_device` | V10 |
 | `tests/test_board_check.py::test_v15_more_clocks_than_pll_outputs` | V15 |
 | `tests/test_board_check.py::test_v16_inferred_pin_in_use` | V16, with and without the option |
+| `tests/test_debug_pins.py` | Rules V30 to V35, with each width, connector and `DBG_JTAG` |
 | `tests/test_board_check.py::test_v17_chain_that_is_not_the_boards` | V17 |
 | `tests/test_board_check.py::test_v18_family_without_calibration` | V18, family |
 | `tests/test_board_check.py::test_v18_capacity_that_is_not_known` | V18, `null` capacity |
