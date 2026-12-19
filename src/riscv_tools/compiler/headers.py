@@ -13,6 +13,14 @@ timeout applies.
 import re
 from typing import Any
 
+from riscv_tools.extensions import TABLE
+
+# As extensões `S*` com hardware, que um cabeçalho de teste pode citar.
+_SUPERVISOR = frozenset(
+    e.name.upper()
+    for e in TABLE.extensions
+    if e.name.startswith("S") and not e.planned
+)
 EXT_RE = re.compile(r"^\s*//\s*RV32_EXT:\s*(.+?)\s*$", re.MULTILINE)
 KIND_RE = re.compile(
     r"^\s*//\s*RV32_TEST_KIND:\s*(unit|memory)\s*$", re.MULTILINE
@@ -47,17 +55,19 @@ def canonical_march(isa_cfg: dict[str, Any], ext_csv: str) -> str:
     ------
     ValueError
         ext_csv names a letter not present in
-        isa_cfg["canonical_order"].
+        isa_cfg["canonical_order"] or an `S*` extension that the
+        core does not have.
     """
     base = "rv32" + isa_cfg["base"]
     if not ext_csv:
         return base
     order = isa_cfg["canonical_order"]
     names = {e.strip().upper() for e in ext_csv.split(",") if e.strip()}
-    # Multi-letter extensions (Zicsr, Zifencei, ...) start with Z and
-    # come after the single-letter ones, each preceded by "_" and sorted
-    # alphabetically.
+    # Multi-letter extensions start with Z or S and come after the
+    # single-letter ones, each preceded by "_", the Z ones first and
+    # each group in alphabetical order.
     multi = {n for n in names if len(n) > 1 and n[0] == "Z"}
+    multi |= names & _SUPERVISOR
     letters = names - multi
     unknown = letters - set(order)
     if unknown:
@@ -68,7 +78,8 @@ def canonical_march(isa_cfg: dict[str, Any], ext_csv: str) -> str:
     sorted_ext = "".join(
         letter for letter in order if letter in letters
     ).lower()
-    sorted_multi = "".join(f"_{name.lower()}" for name in sorted(multi))
+    ordered = sorted(multi, key=lambda name: (name[0] != "Z", name))
+    sorted_multi = "".join(f"_{name.lower()}" for name in ordered)
     return base + sorted_ext + sorted_multi
 
 
