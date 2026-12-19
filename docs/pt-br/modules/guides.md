@@ -73,13 +73,14 @@ Qualquer outra chave de uma dessas tabelas, como `select`, `line-length` ou `max
 
 Cada violação é uma linha `<ferramenta>: <arquivo>:<linha>: <código> <mensagem>`, e no fim vem a contagem por linguagem e ferramenta. A saída de uma ferramenta que nenhum leitor entende é guardada como uma violação sem arquivo, com o código `exit` e as últimas linhas do que ela imprimiu.
 
-Com `--format json`, o relatório é um objeto com os campos abaixo.
+Com `--format json`, o relatório é o único texto impresso, um objeto com os campos abaixo.
 
 | Campo | Conteúdo |
 | :--- | :--- |
 | `status` | O código de saída |
 | `guides` | A pasta de onde veio a configuração |
 | `packaged` | `true` quando foi a cópia do pacote |
+| `tools` | As ferramentas de cada linguagem do repositório |
 | `problems` | Por que a execução não começou (código 2) ou as ferramentas que faltam (código 3) |
 | `summary` | A contagem de cada `linguagem/ferramenta` com violações |
 | `violations` | Uma lista com `tool`, `language`, `path`, `line`, `code` e `message` |

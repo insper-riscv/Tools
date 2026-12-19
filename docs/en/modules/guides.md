@@ -73,13 +73,14 @@ Any other key of these tables, such as `select`, `line-length` or `max-complexit
 
 Each violation is a line `<tool>: <file>:<line>: <code> <message>`, and the end brings the count by language and tool. The output of a tool that no reader understands is kept as a violation without a file, with the code `exit` and the last lines of what it printed.
 
-With `--format json`, the report is an object with the fields below.
+With `--format json`, the report is the only text printed, an object with the fields below.
 
 | Field | Content |
 | :--- | :--- |
 | `status` | The exit code |
 | `guides` | The folder the configuration came from |
 | `packaged` | `true` when it was the copy of the package |
+| `tools` | The tools of each language of the repository |
 | `problems` | Why the run did not start (code 2) or the tools that are missing (code 3) |
 | `summary` | The count of each `language/tool` with violations |
 | `violations` | A list with `tool`, `language`, `path`, `line`, `code` and `message` |

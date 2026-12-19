@@ -75,7 +75,8 @@ class Report:
         Returns
         -------
         str
-            An object with the violations, the counts and the status.
+            An object with the tools, the violations, the counts and
+            the status.
         """
         return json.dumps(
             {
@@ -83,6 +84,7 @@ class Report:
                 "guides": self.guides,
                 "packaged": self.packaged,
                 "problems": self.problems,
+                "tools": self.tools,
                 "summary": self.counts(),
                 "violations": [vars(v) for v in self.violations],
             },
