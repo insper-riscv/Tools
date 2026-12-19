@@ -7,6 +7,7 @@ from riscv_tools.cli.trace_session_cmd import cmd_trace
 from riscv_tools.trace_common.lines import ADDR2LINE
 from riscv_tools.trace_common.settings import FORMATS
 
+_LAST_PORT = 65535
 _TARGET_COMMANDS = (
     ("configure", "Wake the trace components and write the platform modes"),
     ("start", "Enable the sink, the encoder and the instruction trace"),
@@ -17,7 +18,18 @@ _TARGET_COMMANDS = (
 
 def _address(text: str) -> int:
     """Lê um endereço em decimal ou com prefixo de base."""
-    return int(text, 0)
+    value = int(text, 0)
+    if value < 0:
+        raise ValueError(f"{text} is a negative address")
+    return value
+
+
+def _port(text: str) -> int:
+    """Lê uma porta TCP, de 1 a 65535."""
+    value = int(text)
+    if not 1 <= value <= _LAST_PORT:
+        raise ValueError(f"{text} is out of 1 to {_LAST_PORT}")
+    return value
 
 
 def _add_platform(parser: Any) -> None:
@@ -55,9 +67,10 @@ def add_trace_commands(sub: Any) -> None:
         p.add_argument("--te-base", type=_address, required=True)
         p.add_argument("--sink-base", type=_address, required=True)
         p.add_argument("--host", default="localhost")
-        p.add_argument("--port", type=int, default=6666)
-        if name == "configure":
+        p.add_argument("--port", type=_port, default=6666)
+        if name in ("configure", "stop"):
             p.add_argument("--funnel-base", type=_address)
+        if name == "configure":
             _add_platform(p)
             _add_options(p, "Protocol mode or optimization, repeatable")
         if name == "start":

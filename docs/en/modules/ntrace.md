@@ -42,6 +42,8 @@ The decoder has to know what the encoder left out.
 
 The options have the same name in `trace configure`, which turns them on in the hardware.
 
+In a sequentially inferable jump, the target is the register loaded by the previous instruction, truncated to the address width of the program. `cm.popret` does not count, because its `ra` comes from the stack.
+
 ## 3. Decoder options
 
 | Option | Values | Effect |

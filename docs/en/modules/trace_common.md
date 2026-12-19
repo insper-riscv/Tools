@@ -25,12 +25,12 @@ The trace the hardware has is described in `core.parameters` of `platform.yaml`.
 
 ## 2. Configure and collect
 
-The commands talk to the encoder, the funnel and the sink through the registers of the *Trace Control Interface* 1.0, by way of a running OpenOCD (Tcl server, port 6666). `--te-base` and `--sink-base` are the base addresses of the encoder and of the sink. With a funnel between them, `configure` takes `--funnel-base` and turns it on, since a funnel that is off drops the trace.
+The commands talk to the encoder, the funnel and the sink through the registers of the *Trace Control Interface* 1.0, by way of a running OpenOCD (Tcl server, port 6666). `--te-base` and `--sink-base` are the base addresses of the encoder and of the sink, never negative, and `--port` goes from 1 to 65535. With a funnel between them, `configure` takes `--funnel-base` and turns it on, since a funnel that is off drops the trace. `stop` takes the same `--funnel-base` to drain the funnel.
 
 ```bash
 uv run riscv-tools trace configure --te-base 0x4000 --sink-base 0x5000 --platform platform.yaml
 uv run riscv-tools trace start --te-base 0x4000 --sink-base 0x5000
-uv run riscv-tools trace stop --te-base 0x4000 --sink-base 0x5000
+uv run riscv-tools trace stop --te-base 0x4000 --sink-base 0x5000  # with a funnel, --funnel-base
 uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output trace.bin
 ```
 
@@ -38,7 +38,7 @@ uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output tr
 | :--- | :--- |
 | `configure` | Wakes the components and writes the protocol and the modes of the platform, with a `RAM`, `PIB` or `ATB` sink. In the `PIB`, the mode comes from `DBG_TRACE_PIB_WIDTH` and the divider is left alone. `collect` only reads the RAM. `--option` enables optimizations (`sequential-jump`, `repeated-history`, `all-jumps` and `extend-address`, with `true` or `false`) and picks `mode=btm` or `mode=htm` in N-Trace. |
 | `start` | Enables the sink, the encoder and the instruction trace. With `--stop-on-wrap`, the trace stops when the RAM is full. |
-| `stop` | Disables the trace and waits for what is in flight. |
+| `stop` | Disables the trace and waits for what is in flight. With `--funnel-base`, drains the funnel before disabling the sink and leaves it on for a new `start`. |
 | `collect` | Writes the content of the RAM, oldest byte first, and warns when the beginning was lost. |
 
 ## 3. Decode
@@ -53,6 +53,8 @@ uv run riscv-tools trace decode --platform platform.yaml --elf program.elf --inp
 | `--format json` | One JSON object per line; instructions have `pc` and `insn`, which [trace_compare](trace_compare.md) reads, plus `file`, `line` and `function`. |
 | `--addr2line` | The `addr2line` of the toolchain; the default is `riscv32-unknown-elf-addr2line`. |
 | `--option KEY=VALUE` | Option of the protocol decoder; repeatable. |
+
+The architecture of the program comes from the `.riscv.attributes` section, and the `Zcmt` jump table may be in the code or in the read-only data of the ELF.
 
 The program is built with `-g`. Without debug information the file comes out as `??`. Exit status `2` means a bad file, parameter or target.
 
