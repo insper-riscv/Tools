@@ -8,6 +8,8 @@ from riscv_tools.libs_build.key import LibsBuildError
 
 GCC_TAG = ".tag"
 PICOLIBC_TAG = ".picolibc.tag"
+# Marca a imagem que só traz a libgcc e os crt da variante padrão.
+LIBGCC_ROOT_ONLY = ".libgcc-root-only"
 
 
 def toolchain_prefix(gcc: str) -> Path:
@@ -78,6 +80,23 @@ def image_commits(prefix: Path) -> tuple[str, str]:
         The commit of the picolibc and the one of the GCC toolchain.
     """
     return _commit_of(prefix, PICOLIBC_TAG), _commit_of(prefix, GCC_TAG)
+
+
+def root_libgcc_only(prefix: Path) -> bool:
+    """Tell whether the image has only the default `libgcc`.
+
+    Parameters
+    ----------
+    prefix : Path
+        The toolchain folder.
+
+    Returns
+    -------
+    bool
+        True when the `libgcc` and the `crt`s of the other variants come
+        from `libs-build`.
+    """
+    return (prefix / LIBGCC_ROOT_ONLY).is_file()
 
 
 def generator_available(builder: str, gcc: str) -> bool:

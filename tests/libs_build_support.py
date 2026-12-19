@@ -30,9 +30,11 @@ echo "$march $mabi $width${threads:+ $threads $LIBS_PTHREAD_INCLUDE}" \\
   >> "$(dirname "$0")/calls.txt"
 [ -z "${LIBS_BUILD_FAIL:-}" ] || { echo "no meson" >&2; exit 3; }
 mkdir -p "$out"
-for name in libc.a libm.a libstdc++.a libsupc++.a; do
+for name in libc.a libm.a libgcc.a libstdc++.a libsupc++.a; do
   echo "$name of $march" > "$out/$name"
 done
+echo "crtbegin" > "$out/crtbegin.o"
+echo "crtend" > "$out/crtend.o"
 mkdir -p "$out/include/bits"
 echo "cfg" > "$out/include/bits/c++config.h"
 echo "crt0" > "$out/crt0.o"
@@ -41,7 +43,7 @@ cat > "$out/stamp.json" <<STAMP
 {"march": "$march", "mabi": "$mabi", "width": $width,
  "threads": "${threads:-single}",
  "picolibc_commit": "%(picolibc)s", "gcc_commit": "%(gcc)s",
- "sha256": {$(for name in libc.a libm.a libstdc++.a libsupc++.a; do
+ "sha256": {$(for name in libc.a libm.a libgcc.a libstdc++.a libsupc++.a; do
    printf '"%%s": "%%s",' "$name" "$(sha256sum "$out/$name" | cut -d' ' -f1)"
  done | sed 's/,$//')}}
 STAMP

@@ -28,11 +28,11 @@ uv run riscv-tools --root <projeto> build-libs --rust --platform src/de0-cv/plat
 
 ### 2.1. Decisão
 
-O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (instruções de sistema, dicas e propriedades da plataforma: `Zicsr`, `Zifencei`, `Zicntr`, `Zihpm`, `Zihintpause`, `Zihintntl`, `Zicbom`, `Zicbop`, `Zicboz`, `Zawrs`, `Zimop`, `Zicclsm`, `Ziccif`, `Ziccrse`, `Ziccamoa`, `Zic64b`, `Za64rs`, `Za128rs` e `Zkt`; o `Zcmop` vira o `Zca` que ele traz), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande. A imagem só serve quando existe uma variante com a mesma largura, o mesmo ABI e as mesmas extensões e a `libc.a` e a `libstdc++.a` dela estão na pasta da variante. O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e por isso a lista sozinha não basta. Sem isso, o comando usa o cache e, se faltar, chama o `libs-build`.
+O `-march` do pedido perde primeiro as extensões que não mudam o código de uma biblioteca (instruções de sistema, dicas e propriedades da plataforma: `Zicsr`, `Zifencei`, `Zicntr`, `Zihpm`, `Zihintpause`, `Zihintntl`, `Zicbom`, `Zicbop`, `Zicboz`, `Zawrs`, `Zimop`, `Zicclsm`, `Ziccif`, `Ziccrse`, `Ziccamoa`, `Zic64b`, `Za64rs`, `Za128rs` e `Zkt`; o `Zcmop` vira o `Zca` que ele traz), para que dois pedidos que só diferem por elas usem a mesma biblioteca. Em seguida o comando pergunta ao compilador da imagem, com o módulo [`multilib`](multilib.md), a arquitetura que o pedido expande. A imagem só serve quando existe uma variante com a mesma largura, o mesmo ABI e as mesmas extensões e a `libgcc.a`, a `libc.a` e a `libstdc++.a` dela estão na pasta da variante. O GCC lista toda variante com que foi construído, mesmo as que a imagem deixou sem biblioteca, e por isso a lista sozinha não basta. Sem isso, o comando usa o cache e, se faltar, chama o `libs-build`.
 
 ### 2.2. Cache
 
-Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o resumo é o SHA-256 dos cinco campos da chave.
+Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o resumo é o SHA-256 dos campos da chave.
 
 | Campo | De onde vem |
 | :--- | :--- |
@@ -40,8 +40,9 @@ Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o r
 | `width` | 32 ou 64, lido do `march` |
 | `picolibc_commit` | A primeira linha de `.picolibc.tag`, no prefixo da toolchain |
 | `gcc_commit` | A primeira linha de `.tag`, no prefixo da toolchain |
+| `libgcc` | Só existe quando o prefixo tem `.libgcc-root-only`, o marcador da imagem que só traz a `libgcc` e os `crt` do GCC da variante padrão |
 
-Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e o SHA-256 de cada `.a` é o do carimbo.
+Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e o SHA-256 de cada `.a` é o do carimbo. Na imagem com o marcador, a pasta também precisa de `libgcc.a`, `crtbegin.o` e `crtend.o`, porque sem eles o GCC usaria os da variante padrão.
 
 ### 2.3. Interface com a imagem
 
@@ -49,7 +50,7 @@ Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, 
 libs-build --march <string> --mabi <abi> --width 32|64 --out <pasta>
 ```
 
-O Tools espera na pasta as bibliotecas, os `crt0*.o`, o `picolibc.ld`, a pasta `include` e o `stamp.json` com `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` e o `sha256` de cada `.a`. Qualquer status diferente de zero é uma falha, e a causa vem no stderr do gerador.
+O Tools espera na pasta as bibliotecas, os `crt0*.o` (e, na imagem com o marcador da seção 2.2, a `libgcc.a` e os `crt*.o` do GCC), o `picolibc.ld`, a pasta `include` e o `stamp.json` com `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` e o `sha256` de cada `.a`. Qualquer status diferente de zero é uma falha, e a causa vem no stderr do gerador.
 
 ### 2.4. Opções do compilador
 
@@ -57,7 +58,7 @@ O Tools espera na pasta as bibliotecas, os `crt0*.o`, o `picolibc.ld`, a pasta `
 | :--- | :--- | :--- |
 | `-isystem<pasta>/include` | Fontes C++ | O `bits/c++config.h` da variante |
 | `-B<pasta>/` | Compilação e link | Os `crt0` gerados |
-| `-L<pasta>` | Compilação e link | A `libc.a` e a `libstdc++.a` geradas, antes das da imagem |
+| `-L<pasta>` | Compilação e link | As bibliotecas geradas, antes das da imagem |
 
 O `--specs=picolibc.specs` e o `picolibcpp.ld` continuam os da imagem, porque o build sem multilib não os gera.
 

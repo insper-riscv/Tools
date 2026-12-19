@@ -8,7 +8,7 @@ from riscv_tools.libs_build.cache import Cache
 from riscv_tools.libs_build.choice import Prober, is_prebuilt
 from riscv_tools.libs_build.debug import library_sources, write_gdbinit
 from riscv_tools.libs_build.generate import Builder, ensure
-from riscv_tools.libs_build.image import image_commits
+from riscv_tools.libs_build.image import image_commits, root_libgcc_only
 from riscv_tools.libs_build.key import (
     CacheKey,
     library_march,
@@ -85,9 +85,10 @@ def key_of(
     picolibc, gcc = image_commits(prefix)
     short = library_march(march)
     key = CacheKey(short, abi, width_of(short), picolibc, gcc)
+    key = replace(key, libgcc=root_libgcc_only(prefix))
     if pthread is None:
         return key
-    return replace(key, threads=POSIX, pthread=headers_digest(pthread))
+    return replace(key, pthread=headers_digest(pthread))
 
 
 def resolve(

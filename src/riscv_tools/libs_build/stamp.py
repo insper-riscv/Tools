@@ -16,6 +16,8 @@ REQUIRED = (
     "picolibc.ld",
     "include/bits/c++config.h",
 )
+# Onde a imagem só tem os da variante padrão, o GCC os pegaria de lá.
+_REQUIRED_LIBGCC = ("libgcc.a", "crtbegin.o", "crtend.o")
 
 
 def _sha256(path: Path) -> str:
@@ -148,7 +150,7 @@ def verify(folder: Path, key: CacheKey) -> list[str]:
     problems = _mismatch(stamp, key)
     problems += [
         f"{name}: missing"
-        for name in REQUIRED
+        for name in (*REQUIRED, *(_REQUIRED_LIBGCC if key.libgcc else ()))
         if not (folder / name).is_file()
     ]
     if not any(folder.glob("crt0*.o")):

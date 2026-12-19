@@ -40,8 +40,8 @@ def fake_image(tmp_path: Path) -> tuple[FakeToolchain, Path]:
 def test_threads_make_another_library() -> None:
     """Model and headers are in the key; `single` is as before."""
     single = libs_build.CacheKey("rv32i", "ilp32", 32, "p", "g")
-    posix = libs_build.CacheKey("rv32i", "ilp32", 32, "p", "g", "posix", "a")
-    other = libs_build.CacheKey("rv32i", "ilp32", 32, "p", "g", "posix", "b")
+    posix = libs_build.CacheKey("rv32i", "ilp32", 32, "p", "g", "a")
+    other = libs_build.CacheKey("rv32i", "ilp32", 32, "p", "g", "b")
     check_not_in("posix", single.folder_name())
     check_in("rv32i-ilp32-32-posix-", posix.folder_name())
     check(posix.folder_name() != other.folder_name())

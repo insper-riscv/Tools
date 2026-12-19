@@ -7,8 +7,9 @@ from riscv_tools.libs_build.key import NEUTRAL_EXTENSIONS
 from riscv_tools.multilib.arch import Arch
 from riscv_tools.multilib.objects import ObjectInfo
 
-# As bibliotecas que o link de um programa C++ precisa da variante.
-_NEEDED = ("libc.a", "libstdc++.a")
+# As bibliotecas que o link de um programa C++ precisa da variante. A
+# libgcc entra porque há imagem que só traz a da variante padrão.
+_NEEDED = ("libgcc.a", "libc.a", "libstdc++.a")
 ROOT = "."
 
 
@@ -92,7 +93,8 @@ def _has_files(toolchain: Prober, march: str, abi: str) -> bool:
     Returns
     -------
     bool
-        True when `libc.a` and `libstdc++.a` of the variant exist.
+        True when `libgcc.a`, `libc.a` and `libstdc++.a` of the variant
+        exist.
     """
     folder = toolchain.multidir(march, abi)
     for name in _NEEDED:
