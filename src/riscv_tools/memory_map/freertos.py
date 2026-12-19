@@ -120,13 +120,17 @@ SECTIONS
         PROVIDE (__etext = __text_end);
         PROVIDE (_etext = __text_end);
         . = ALIGN(8);
+        /* __libc_init_array of the picolibc runs from __bothinit_array_start
+         * to __bothinit_array_end: without the two, no constructor runs. */
         PROVIDE_HIDDEN ( __preinit_array_start = . );
+        PROVIDE_HIDDEN ( __bothinit_array_start = . );
         KEEP (*(.preinit_array))
         PROVIDE_HIDDEN ( __preinit_array_end = . );
         PROVIDE_HIDDEN ( __init_array_start = . );
         KEEP (*(SORT_BY_INIT_PRIORITY(.init_array.*)))
         KEEP (*(.init_array .ctors))
         PROVIDE_HIDDEN ( __init_array_end = . );
+        PROVIDE_HIDDEN ( __bothinit_array_end = . );
         PROVIDE_HIDDEN ( __fini_array_start = . );
         KEEP (*(SORT_BY_INIT_PRIORITY(.fini_array.*)))
         KEEP (*(.fini_array .dtors))
@@ -142,6 +146,20 @@ SECTIONS
         *(.srodata.cst2)
         *(.srodata .srodata.*)
         . = ALIGN(4);
+    } >instr AT>instr :rodata
+
+    /* The tables of the C++ exceptions, as in picolibcpp.ld: crtbegin
+     * registers .eh_frame and crtend closes it, so it is kept, in input
+     * order. */
+    .except_ordered : {
+        *(.gcc_except_table .gcc_except_table.*)
+    } >instr AT>instr :rodata
+
+    .eh_frame : {
+        . = ALIGN(4);
+        PROVIDE_HIDDEN ( __eh_frame_start = . );
+        KEEP (*(.eh_frame .eh_frame.*))
+        PROVIDE_HIDDEN ( __eh_frame_end = . );
     } >instr AT>instr :rodata
 
     .data : ALIGN_WITH_INPUT {
@@ -239,7 +257,6 @@ SECTIONS
 
     /DISCARD/ : {
         *(.note .note.*)
-        *(.eh_frame .eh_frame.*)
     }
 
     .comment 0 : { *(.comment) }
@@ -463,12 +480,26 @@ static inline void irq_restore(uint32_t previous)
         return result;                                                      \\
     }
 
-ATOMIC_SIZED(1, uint8_t)
-ATOMIC_SIZED(2, uint16_t)
-ATOMIC_SIZED(4, uint32_t)
-ATOMIC_SIZED(8, uint64_t)
+/* The types are the ones of the built-in declarations of GCC, not the
+ * ones of <stdint.h>: on RV32 uint32_t is `unsigned long` and the
+ * built-in is `unsigned int`, a -Wbuiltin-declaration-mismatch of GCC 16
+ * that -Werror turns into an error. */
+#if __SIZEOF_LONG__ == 8
+typedef unsigned long atomic_word8_t;
+#else
+typedef unsigned long long atomic_word8_t;
+#endif
 
-bool __atomic_is_lock_free(size_t size, void *ptr)
+_Static_assert(sizeof(unsigned short) == 2, "2 bytes");
+_Static_assert(sizeof(unsigned int) == 4, "4 bytes");
+_Static_assert(sizeof(atomic_word8_t) == 8, "8 bytes");
+
+ATOMIC_SIZED(1, unsigned char)
+ATOMIC_SIZED(2, unsigned short)
+ATOMIC_SIZED(4, unsigned int)
+ATOMIC_SIZED(8, atomic_word8_t)
+
+bool __atomic_is_lock_free(size_t size, const volatile void *ptr)
 {
     (void)ptr;
     return size == 1u || size == 2u || size == 4u || size == 8u;

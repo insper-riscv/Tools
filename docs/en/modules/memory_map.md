@@ -140,9 +140,9 @@ generate:
 
 | Key | Meaning |
 | :--- | :--- |
-| `ld` | Path of the linker script. The instruction memory holds `.text`, `.rodata` and the load image of `.data`; the data memory holds `.data`, `.tdata`, `.tbss`, `.bss`, the heap and, at its top, the stack. It defines the symbols of the picolibc and `__stack_top` and `__stack_bottom`. |
+| `ld` | Path of the linker script. The instruction memory holds `.text`, `.rodata` and the load image of `.data`; the data memory holds `.data`, `.tdata`, `.tbss`, `.bss`, the heap and, at its top, the stack. It defines the symbols of the picolibc and `__stack_top` and `__stack_bottom`. It also defines the `__bothinit_array_*` symbols that run the constructors and keeps `.eh_frame` and `.gcc_except_table`, which the C++ exceptions need. |
 | `crt0` | Path of the start-up code: it sets `sp`, `gp`, `tp`, `.data` and `.bss`, keeps the hart in `__boot_hart` and installs no `mtvec`, because the FreeRTOS port does it when the scheduler starts. |
-| `atomics` | Path of the C file with the `__atomic_*` calls of a core without the A extension; each one switches the interrupts off around the access. |
+| `atomics` | Path of the C file with the `__atomic_*` calls of a core without the A extension; each one switches the interrupts off around the access. The types are the ones of the built-in declarations of GCC, so the file builds with `-Werror`. |
 | `instr`, `data` | The regions of the program, as in `generate.specs`. Both are needed when `ld` is named. |
 | `data_limit` | The reserved range where the data memory ends, as in `generate.specs`. |
 | `stack_size`, `heap_size` | Sizes, as a number or an expression such as `8K`. Without `stack_size` the stack is a sixteenth of the data memory; without `heap_size` the heap is what lies between the end of the `.bss` and the stack. A size must be positive and the stack cannot be the whole data memory. |
@@ -234,7 +234,7 @@ The profile gives:
 
 `--profile NAME`, a global option of `riscv-tools`, replaces only the profile part of the matrix, without editing the platform, to run the same platform over many profiles in a test matrix. The extensions the matrix does not list stay on. It applies to `generate-memory-map` (writes the package of that profile), to `platform sync` and to every command that reads the configuration. A name that the specification does not list is rejected before anything runs.
 
-`Sscofpmf` needs `Zihpm` and `Interrupts`, and `Sdext`, the debug mode of the core, needs `Zicsr`; generation fails without them. Every switch that neither the profile nor the extras turn on comes out `false` in the package. A platform without `profiles:` keeps only the profile name, in the order of the matrix of the Core.
+`Sscofpmf` needs `Zihpm` and `Interrupts`, and `Sdext`, the debug mode of the core, needs `Zicsr`; generation fails without them. Every switch that neither the profile nor the extras turn on comes out `false` in the package. A platform without `profiles:` keeps only the profile name, in the order of the matrix of the Core. Its `config_pkg` still turns on every extension that `core` lists.
 
 ```bash
 uv run riscv-tools --root <project> --profile rv32em_zicsr generate-memory-map --platform src/platform/platform.yaml
@@ -1190,6 +1190,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_cxx_generate.py` | `cxx: true` replaces `*startfile`, adds `*endfile` and `*self_spec`; without it the file does not change; `syscalls` writes the four functions and is valid only with `cxx`. |
 | `tests/test_freertos_generate.py` | The three files come out of the map and only the ones named are written; the data memory follows `data_limit`; the stack is a sixteenth of the data memory unless `stack_size` says otherwise and the heap lies below it; the symbols of the runtime; the `crt0` sets what the boot memory does not; `tls: false`; the atomic calls switch the interrupts off; an unknown key, a missing region, a size that is not positive, a stack as large as the data memory and a `tls` that is not a boolean are refused; `--check`. |
 | `tests/test_freertos_runtime.py` | A program linked with the generated files runs with and without the A extension, a core without A does not link without the `atomics` file, the stack ends at the top of the data memory and the heap lies between the `.bss` and the stack, bounded by `heap_size`. |
+| `tests/test_freertos_cxx.py` | A C++ program linked with the `freertos.ld` runs its global constructor and catches the exception it throws. |
 
 ## 12. Usage
 

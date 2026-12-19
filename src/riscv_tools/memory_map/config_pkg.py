@@ -564,6 +564,38 @@ def _hardware_view(
     return (window - 1).bit_length(), addresses | {"INSTR_BASE": window}
 
 
+def _of_the_core(
+    platform: dict[str, Any], generics: dict[str, bool | int]
+) -> dict[str, bool | int]:
+    """Liga o que o bloco `core` lista numa plataforma sem `profiles`.
+
+    Sem a especificação dos perfis, o `resolve` só sabe a base; as
+    extensões são as que o `core` escreve, as mesmas do `-march`.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        The loaded platform.
+    generics : dict of {str: bool or int}
+        What `resolve` found.
+
+    Returns
+    -------
+    dict of {str: bool or int}
+        The generics, with one switch per extension of the block when
+        the platform has no `profiles`.
+    """
+    if platform.get("profiles") is not None or "core" not in platform:
+        return generics
+    block = cast("dict[str, Any]", platform["core"])
+    listed = {str(name).lower() for name in block["extensions"]}
+    return generics | {
+        e.switch: True
+        for e in TABLE.extensions
+        if not e.planned and e.name.lower() in listed
+    }
+
+
 def build_config(
     platform: dict[str, Any],
     platform_file: Path,
@@ -598,7 +630,7 @@ def build_config(
         platform = _relocated(platform, int(overrides["ADDR_BITS"]))
     platform = _with_parameters(platform, overrides)
     base, generics, xlen = resolve(platform, platform_file)
-    generics = generics | {
+    generics = _of_the_core(platform, generics) | {
         key: bool(overrides[key.upper()])
         for key in SWITCHES
         if key.upper() in overrides

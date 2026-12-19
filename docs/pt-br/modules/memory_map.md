@@ -140,9 +140,9 @@ generate:
 
 | Chave | Significado |
 | :--- | :--- |
-| `ld` | Caminho do script de ligação. A memória de instruções guarda `.text`, `.rodata` e a imagem de carga de `.data`; a memória de dados guarda `.data`, `.tdata`, `.tbss`, `.bss`, o heap e, no topo, a pilha. Define os símbolos da picolibc, `__stack_top` e `__stack_bottom`. |
+| `ld` | Caminho do script de ligação. A memória de instruções guarda `.text`, `.rodata` e a imagem de carga de `.data`; a memória de dados guarda `.data`, `.tdata`, `.tbss`, `.bss`, o heap e, no topo, a pilha. Define os símbolos da picolibc, `__stack_top` e `__stack_bottom`, inclusive os `__bothinit_array_*` que rodam os construtores, e mantém `.eh_frame` e `.gcc_except_table`, de que as exceções de C++ precisam. |
 | `crt0` | Caminho do código de partida, que prepara `sp`, `gp`, `tp`, `.data` e `.bss`, guarda o hart em `__boot_hart` e não instala `mtvec`, porque o porte do FreeRTOS o faz quando o escalonador começa. |
-| `atomics` | Caminho do arquivo C com as chamadas `__atomic_*` de um núcleo sem a extensão A; cada uma desliga as interrupções em volta do acesso. |
+| `atomics` | Caminho do arquivo C com as chamadas `__atomic_*` de um núcleo sem a extensão A; cada uma desliga as interrupções em volta do acesso. Os tipos são os das declarações embutidas do GCC, então o arquivo compila com `-Werror`. |
 | `instr`, `data` | As regiões do programa, como em `generate.specs`. Os dois são necessários quando `ld` é dado. |
 | `data_limit` | A faixa reservada onde a memória de dados termina, como em `generate.specs`. |
 | `stack_size`, `heap_size` | Tamanhos, como número ou expressão do tipo `8K`. Sem `stack_size`, a pilha é um dezesseis avos da memória de dados; sem `heap_size`, o heap é o que há entre o fim do `.bss` e a pilha. Um tamanho precisa ser positivo e a pilha não pode ser a memória de dados inteira. |
@@ -234,7 +234,7 @@ Do perfil saem:
 
 `--profile NOME`, opção global do `riscv-tools`, troca só a parte do perfil da matriz, sem editar a plataforma, para rodar a mesma plataforma sobre vários perfis numa matriz de testes. As extensões que a matriz não lista continuam ligadas. Vale para o `generate-memory-map` (escreve o pacote daquele perfil), para o `platform sync` e para todo comando que lê a configuração. Um nome que a especificação não lista é rejeitado antes de qualquer coisa rodar.
 
-A `Sscofpmf` exige `Zihpm` e `Interrupts`, e a `Sdext`, o modo de depuração do núcleo, exige `Zicsr`; a geração falha sem eles. Toda chave que nem o perfil nem os extras ligam sai `false` no pacote. Uma plataforma sem `profiles:` guarda só o nome do perfil, na ordem da matriz do Core.
+A `Sscofpmf` exige `Zihpm` e `Interrupts`, e a `Sdext`, o modo de depuração do núcleo, exige `Zicsr`; a geração falha sem eles. Toda chave que nem o perfil nem os extras ligam sai `false` no pacote. Uma plataforma sem `profiles:` guarda só o nome do perfil, na ordem da matriz do Core. O `config_pkg` dela liga, mesmo assim, cada extensão que o `core` lista.
 
 ```bash
 uv run riscv-tools --root <projeto> --profile rv32em_zicsr generate-memory-map --platform src/platform/platform.yaml
@@ -1184,6 +1184,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_cxx_generate.py` | `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`. |
 | `tests/test_freertos_generate.py` | Os três arquivos saem do mapa e só os nomeados são escritos; a memória de dados segue o `data_limit`; a pilha é um dezesseis avos da memória de dados, salvo se `stack_size` disser outra coisa, e o heap fica abaixo dela; os símbolos do runtime; o `crt0` define o que a memória de boot não define; `tls: false`; as chamadas atômicas desligam as interrupções; uma chave desconhecida, uma região ausente, um tamanho não positivo, uma pilha do tamanho da memória de dados e um `tls` que não é booleano são recusados; `--check`. |
 | `tests/test_freertos_runtime.py` | Um programa ligado com os arquivos gerados roda com e sem a extensão A, um núcleo sem A não liga sem o arquivo `atomics`, a pilha termina no topo da memória de dados e o heap fica entre o `.bss` e a pilha, limitado por `heap_size`. |
+| `tests/test_freertos_cxx.py` | Um programa C++ ligado com o `freertos.ld` roda o construtor global e apanha a exceção que lança. |
 | `tests/test_interrupts.py` | O pacote traz `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES`, o cabeçalho traz os registradores do CLINT e a taxa do `mtime`, e uma seção inconsistente (taxa, CLINT ausente, perfil sem as interrupções) é rejeitada. |
 | `tests/test_timers.py` | Zero, um, três e oito temporizadores dão as tabelas, as linhas e o cabeçalho, as fontes dos outros periféricos nunca mudam, o nome `TIMER` continua válido, e um tipo, tamanho, nome, alinhamento, sobreposição ou linha fixa errados é rejeitado. |
 | `tests/test_irq_lines.py` | Só as fontes listadas viram `*_irq_id`, e o generic só chega ao SoC ou ao toplevel que o declara. |

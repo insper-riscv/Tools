@@ -144,7 +144,7 @@ def test_the_atomic_calls_switch_the_interrupts_off(tmp_path: Path) -> None:
     text = _render(tmp_path)[tmp_path / "out/atomics.c"]
     check_in("csrrci %0, mstatus, 8", text)
     check_in("csrsi mstatus, 8", text)
-    check_in("ATOMIC_SIZED(4, uint32_t)", text)
+    check_in("ATOMIC_SIZED(4, unsigned int)", text)
     check_in("RV32_ATOMICS_SPINLOCK", text)
 
 
