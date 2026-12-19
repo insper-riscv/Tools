@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.repo_walk import list_files
+from riscv_tools.vhdl_sort import strip_comments
 from riscv_tools.vhdl_style import is_generated_ip
 
 _ENTITY = re.compile(
@@ -38,22 +39,6 @@ _ENTITY = re.compile(
 _MODEL_FOLDERS = frozenset({"sim", "tests"})
 RTL_ROOTS = ("src", "base/src")
 _TESTS = Path("tests/python/tests.json")
-
-
-def _strip(text: str) -> str:
-    """Remove the line comments of VHDL text.
-
-    Parameters
-    ----------
-    text : str
-        The content of a file.
-
-    Returns
-    -------
-    str
-        The text without comments.
-    """
-    return re.sub(r"--[^\n]*", "", text)
 
 
 def rtl_entities(root: Path) -> dict[str, str]:
@@ -82,7 +67,7 @@ def rtl_entities(root: Path) -> dict[str, str]:
             continue
         if is_generated_ip(relative, text):
             continue
-        for match in _ENTITY.finditer(_strip(text)):
+        for match in _ENTITY.finditer(strip_comments(text)):
             found[match.group(1).lower()] = relative
     return found
 

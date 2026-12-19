@@ -170,6 +170,9 @@ class LocalRule(rule.Rule):
         for tok in scan(oFile):
             first.setdefault(tok.line, tok)
         for line, message in found:
-            tok = first.get(line, first[min(first)])
-            at = Place(tok.position, line, [oFile.lAllObjects[tok.position]])
+            # Um arquivo vazio não tem token algum.
+            tok = first.get(line) or next(iter(first.values()), None)
+            position = 0 if tok is None else tok.position
+            items = oFile.lAllObjects[position : position + 1]
+            at = Place(position, line, items)
             self.add_violation(violation.New(line, at, message))

@@ -176,3 +176,25 @@ def test_cmd_check_paths_exit_status(
         cli.cmd_check_paths(args)
     check_equal(exc.value.code, 1)
     check_in("PATH sim: missing src/a.vhd", capsys.readouterr().err)
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        ({"name": "no file", "yaml": "x"}, "needs `paths` or `file`"),
+        ({"name": "no file"}, "needs `paths` or `file`"),
+        (
+            {"name": "no group", "file": "q/p.qsf", "pattern": r"_FILE \S+"},
+            "needs a capture group",
+        ),
+    ],
+)
+def test_a_broken_entry_is_a_problem_not_a_crash(
+    tmp_path: Path, entry: dict[str, Any], message: str
+) -> None:
+    """Each mistake in the manifest is reported with its name."""
+    _tree(tmp_path)
+    _, problems = check_paths(_manifest(tmp_path, [entry]), tmp_path)
+    check_equal(len(problems), 1)
+    check_in(f"{entry['name']}: ", problems[0])
+    check_in(message, problems[0])

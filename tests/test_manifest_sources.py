@@ -150,3 +150,24 @@ def test_the_subcommand_prints_and_fails(
     with pytest.raises(SystemExit) as caught:
         cmd_sources(args)
     check_equal(caught.value.code, 2)
+
+
+def test_a_file_twice_in_a_component_and_unlisted_in_base_src(
+    tmp_path: Path,
+) -> None:
+    """A repeated line and a file of `base/src/` left out are found."""
+    _write(
+        tmp_path,
+        "paths.yaml",
+        "repository: R\nprovides:\n"
+        "  a:\n    sources: [src/a.vhd, src/a.vhd]\n",
+    )
+    _write(tmp_path, "src/a.vhd")
+    _write(tmp_path, "base/src/b.vhd")
+    check_equal(
+        _manifest(tmp_path),
+        [
+            "manifest src/a.vhd is listed twice by a",
+            "manifest base/src/b.vhd is listed by no component",
+        ],
+    )

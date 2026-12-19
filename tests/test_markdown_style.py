@@ -154,3 +154,120 @@ def test_a_readme_in_a_language_folder_has_no_twin(tmp_path: Path) -> None:
     _write(tmp_path, "markdown.yaml", SETTINGS)
     settings = tmp_path / "markdown.yaml"
     check_false(check_markdown(tmp_path, ["docs/pt-br/README.md"], settings))
+
+
+def test_a_shorter_fence_does_not_close_the_block() -> None:
+    """A block of four marks keeps the blocks of three inside it."""
+    text = "````text\n```\na — b\n```\n````\nc — d\n"
+    check_equal(_names(rule.check_em_dash(text)), [(6, "no-em-dash")])
+    check_equal(rule.check_fences(text), [])
+    check_equal(rule.shape(text), (0, 0, 1))
+
+
+@pytest.mark.parametrize(
+    ("text", "line"),
+    [
+        ("Uma: frase que\ncontinua: aqui.\n", 2),
+        ("- Uma: frase que\n  continua: aqui.\n", 2),
+    ],
+)
+def test_a_sentence_over_two_lines_is_one(text: str, line: int) -> None:
+    """The colons of a sentence are counted across its lines."""
+    check_equal(
+        _names(rule.check_colons(text)), [(line, "one-colon-per-sentence")]
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Uma: frase.\nOutra: frase.\n",
+        "- um: item\n- outro: item\n",
+        "## 1. A: b\nTexto: aqui.\n",
+        "Um `código: que\nquebra: a linha` e: fim.\n",
+        "| **Rótulo:** um: valor |\n",
+    ],
+)
+def test_colons_of_separate_units_are_not_added(text: str) -> None:
+    """A list item, a heading, a sentence and a label stand alone."""
+    check_equal(rule.check_colons(text), [])
+
+
+def test_a_subsection_needs_a_section() -> None:
+    """`### 0.1.` has no section above it."""
+    text = "# T\n### 0.1. A\n## 1. B\n"
+    check_equal(_names(rule.check_sections(text)), [(2, "numbered-sections")])
+
+
+def test_the_footer_has_to_link_the_license() -> None:
+    """The word LICENSE without a link is not enough."""
+    text = "# T\n\nCopyright 2026 Insper. See LICENSE\n"
+    check_equal(_names(rule.check_footer(text)), [(3, "footer")])
+
+
+@pytest.mark.parametrize(
+    ("text", "line"),
+    [
+        ("Texto.\n\n# T\n", 3),
+        ("# T\n\n# U\n", 3),
+        ("## 1. A\n", 0),
+        ('<h1 align="center">T</h1>\n\n# U\n', 3),
+    ],
+)
+def test_one_title_on_the_first_line(text: str, line: int) -> None:
+    """A file has a single `#`, and it opens the file."""
+    check_equal(_names(rule.check_title(text)), [(line, "numbered-sections")])
+
+
+@pytest.mark.parametrize(
+    "text", ["# T\n\n```bash\n# comentário\n```\n", "Só texto.\n", ""]
+)
+def test_a_document_with_the_title_in_order(text: str) -> None:
+    """A `#` inside code is no title, and a short note needs none."""
+    check_equal(rule.check_title(text), [])
+
+
+def test_an_excluded_folder_at_the_root(tmp_path: Path) -> None:
+    """`**/vendor/**` also matches a `vendor` at the root."""
+    _write(tmp_path, "vendor/a.md", "# T — x\n")
+    _write(
+        tmp_path,
+        "markdown.yaml",
+        'rules: {no-em-dash: true}\nexclude: ["**/vendor/**"]\n',
+    )
+    check_false(
+        check_markdown(tmp_path, ["vendor/a.md"], tmp_path / "markdown.yaml")
+    )
+
+
+def test_the_documents_of_the_two_languages_have_one_shape(
+    tmp_path: Path,
+) -> None:
+    """`docs/pt-br/x.md` is compared with `docs/en/x.md`."""
+    body = f"# T\n\n## 1. A\n\n{FOOTER}\n"
+    _write(tmp_path, "docs/pt-br/a/x.md", body)
+    _write(tmp_path, "docs/en/a/x.md", body + "\n## 2. B\n")
+    _write(tmp_path, "docs/pt-br/y.md", body)
+    _write(tmp_path, "markdown.yaml", SETTINGS)
+    names = ["docs/pt-br/a/x.md", "docs/en/a/x.md", "docs/pt-br/y.md"]
+    found = check_markdown(tmp_path, names, tmp_path / "markdown.yaml")
+    check_equal(
+        [(i.path, i.rule) for i in found if i.rule == "mirrored-pairs"],
+        [("docs/pt-br/a/x.md", "mirrored-pairs")],
+    )
+
+
+def test_an_english_half_without_its_pair(tmp_path: Path) -> None:
+    """A `README.en.md` alone is a broken pair too."""
+    _write(tmp_path, "README.en.md", f"# T\n\n{SELECTOR}\n{FOOTER}\n")
+    _write(tmp_path, "markdown.yaml", SETTINGS)
+    found = check_markdown(
+        tmp_path, ["README.en.md"], tmp_path / "markdown.yaml"
+    )
+    check_equal([i.message for i in found], ["README.md is missing"])
+
+
+def test_the_label_of_a_numbered_item_does_not_count() -> None:
+    """A bold label opens a numbered item as it opens a paragraph."""
+    text = "2. **Troca**: roda pelo método\n   novo, assim: pronto.\n"
+    check_equal(rule.check_colons(text), [])

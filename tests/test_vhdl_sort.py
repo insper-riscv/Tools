@@ -105,3 +105,19 @@ def test_topo_sort_ignores_dependency_outside_input_set(
     )
 
     check_equal(topo_sort([only_file]), [only_file])
+
+
+def test_topo_sort_ignores_what_is_in_a_comment(tmp_path: Path) -> None:
+    """A commented declaration or instance creates no dependency."""
+    top = tmp_path / "a_top.vhd"
+    top.write_text(
+        "entity a_top is\nend entity;\n-- u: entity work.b_sub port map ();\n"
+    )
+    sub = tmp_path / "b_sub.vhd"
+    sub.write_text(
+        "-- entity a_top is\nentity b_sub is\nend entity;\n"
+        "architecture rtl of b_sub is\nbegin\n"
+        "  u: entity work.a_top port map ();\n"
+        "end architecture;\n"
+    )
+    check_equal(topo_sort([top, sub]), [top, sub])

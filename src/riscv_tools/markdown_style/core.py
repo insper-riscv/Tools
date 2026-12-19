@@ -11,6 +11,8 @@ _SELECTOR_FILES = ("README", "CONTRIBUTING")
 # A file in these folders is of one language, so it has no `.en.md`
 # twin beside it; the two trees mirror each other instead.
 _LANGUAGE_FOLDERS = frozenset({"pt-br", "en"})
+_PORTUGUESE_DOCS = "/docs/pt-br/"
+_ENGLISH_DOCS = "/docs/en/"
 
 
 class Issue(NamedTuple):
@@ -57,6 +59,7 @@ def _file_problems(
         ("no-em-dash", rule.check_em_dash(text)),
         ("one-colon-per-sentence", rule.check_colons(text)),
         ("numbered-sections", rule.check_sections(text)),
+        ("numbered-sections", rule.check_title(text)),
         (
             "language-selector",
             rule.check_selector(text, name, _SELECTOR_FILES),
@@ -67,8 +70,8 @@ def _file_problems(
     return [p for key, found in checks if key in enabled for p in found]
 
 
-def _mirror(path: str, pairs: Pairs) -> str | None:
-    """Give the English twin of a Portuguese file that has one.
+def _mirror(path: str, pairs: Pairs) -> tuple[str, bool] | None:
+    """Give the other half of a file that exists in two languages.
 
     Parameters
     ----------
@@ -79,60 +82,59 @@ def _mirror(path: str, pairs: Pairs) -> str | None:
 
     Returns
     -------
-    str or None
-        The path of the twin, or None when the file is not in a pair or
-        is in the folder of one language (`docs/pt-br`, `docs/en`).
+    tuple of str and bool or None
+        The path of the other half and whether it has to exist, or None
+        when the file is not the half that is checked. A document of
+        `docs/pt-br` is compared with the one of `docs/en` only when
+        both exist (`check-tree` asks for the two).
     """
-    folder, _, name = path.rpartition("/")
+    if f"/{path}".find(_PORTUGUESE_DOCS) >= 0:
+        twin = f"/{path}".replace(_PORTUGUESE_DOCS, _ENGLISH_DOCS, 1)
+        return twin[1:], False
+    folder, slash, name = path.rpartition("/")
     if _LANGUAGE_FOLDERS.intersection(folder.split("/")):
         return None
-    stem = name.removesuffix(".md")
-    if name.endswith(pairs.suffix) or stem not in pairs.files:
+    english = name.endswith(pairs.suffix)
+    stem = name.removesuffix(pairs.suffix if english else ".md")
+    if stem not in pairs.files:
         return None
-    twin = f"{stem}{pairs.suffix}"
-    return f"{folder}/{twin}" if folder else twin
+    other = f"{stem}.md" if english else f"{stem}{pairs.suffix}"
+    return f"{folder}{slash}{other}", True
 
 
-def _pair_issues(root: Path, files: list[str], pairs: Pairs) -> list[Issue]:
-    """Check that the two halves of each pair have the same shape.
+def _pair_issue(root: Path, path: str, pairs: Pairs) -> Issue | None:
+    """Compare one file with its other half."""
+    found = _mirror(path, pairs)
+    if found is None:
+        return None
+    twin, required = found
+    if not (root / twin).is_file():
+        message = f"{twin} is missing"
+        return Issue(path, 0, "mirrored-pairs", message) if required else None
+    if path.endswith(pairs.suffix):
+        return None
+    here = rule.shape((root / path).read_text())
+    there = rule.shape((root / twin).read_text())
+    if here == there:
+        return None
+    return Issue(
+        path,
+        0,
+        "mirrored-pairs",
+        f"{path} has {here} (sections, tables, blocks) and {twin} has {there}",
+    )
 
-    Parameters
-    ----------
-    root : Path
-        The repository root.
-    files : list of str
-        The Markdown files, relative to the root.
-    pairs : Pairs
-        The settings of the rule.
 
-    Returns
-    -------
-    list of Issue
-        One issue for each pair that differs or lacks a half.
+def _excluded(path: str, globs: tuple[str, ...]) -> bool:
+    """Tell whether a glob leaves a file out.
+
+    A glob that starts with `**/` also matches at the root.
     """
-    issues: list[Issue] = []
-    for path in files:
-        twin = _mirror(path, pairs)
-        if twin is None:
-            continue
-        if not (root / twin).is_file():
-            issues.append(
-                Issue(path, 0, "mirrored-pairs", f"{twin} is missing")
-            )
-            continue
-        here = rule.shape((root / path).read_text())
-        there = rule.shape((root / twin).read_text())
-        if here != there:
-            issues.append(
-                Issue(
-                    path,
-                    0,
-                    "mirrored-pairs",
-                    f"{path} has {here} (sections, tables, blocks) and "
-                    f"{twin} has {there}",
-                )
-            )
-    return issues
+    return any(
+        fnmatch.fnmatch(path, glob)
+        or fnmatch.fnmatch(path, glob.removeprefix("**/"))
+        for glob in globs
+    )
 
 
 def check_markdown(
@@ -160,11 +162,7 @@ def check_markdown(
         The settings name a rule that does not exist.
     """
     config: Rules = load_rules(settings)
-    kept = [
-        path
-        for path in files
-        if not any(fnmatch.fnmatch(path, glob) for glob in config.exclude)
-    ]
+    kept = [path for path in files if not _excluded(path, config.exclude)]
     issues: list[Issue] = []
     for path in kept:
         text = (root / path).read_text()
@@ -174,5 +172,9 @@ def check_markdown(
             for found in _file_problems(name, text, config.enabled)
         )
     if "mirrored-pairs" in config.enabled:
-        issues.extend(_pair_issues(root, kept, config.pairs))
+        issues.extend(
+            issue
+            for path in kept
+            if (issue := _pair_issue(root, path, config.pairs))
+        )
     return issues
