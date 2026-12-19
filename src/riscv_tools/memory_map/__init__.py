@@ -1,6 +1,9 @@
 """Check that every copy of a platform's memory map agrees."""
 
-from riscv_tools.memory_map.checks import check_memory_map
+from riscv_tools.memory_map.checks import (
+    check_memory_map,
+    skipped_checks,
+)
 from riscv_tools.memory_map.config_view import config_from_platform
 from riscv_tools.memory_map.core import Mismatch, load_platform, symbols
 from riscv_tools.memory_map.expressions import evaluate
@@ -22,6 +25,7 @@ __all__ = [
     "resolve",
     "set_memory_override",
     "set_override",
+    "skipped_checks",
     "symbols",
     "validate_platform",
     "write_all",

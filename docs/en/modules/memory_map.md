@@ -46,7 +46,7 @@ checks:                       # where each copy lives
 
 - **Symbols** in `expect`: `<REGION>.base|size|end|words`, `<reserved>.base|size|end`, `boot.entry|wait_restart`, `<PERIPHERAL>.base|size|window|index`.
 - **Numbers** accept hexadecimal, decimal, VHDL-based (`16#800#`), suffixes (`30K`, `0x800u`) and `+ - * /` (exact division), plus `log2()` (exact) and `clog2()` (rounded up, for address widths).
-- A check whose pattern matches nothing **fails** ("the copy moved"); `optional: true` skips a file that is absent. A pattern with several matches must agree at every match.
+- A check whose pattern matches nothing **fails** ("the copy moved"); `optional: true` skips a file that is absent, and the command names each skipped check in a `SKIPPED` line. With `--require-optional-checks` the absent file fails, for the CI of the repository that holds the files. A pattern with several matches must agree at every match.
 - Before the copies are read the map itself is validated: regions and reserved words do not overlap, reserved words sit inside a data region, `boot.entry` is in an executable region, `boot.wait_restart` is in the first region, the window of each peripheral is aligned, fits the space and overlaps neither another window nor a region, and the BOOT_MEMORY, the instruction memory and the data memory are in order (see section 9).
 
 ## 2. Generating the files of the map
@@ -1146,6 +1146,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_memory_map.py::test_check_stops_at_an_inconsistent_map` | No copy is read when the map itself is inconsistent. |
 | `tests/test_memory_map.py::test_load_platform_rejects_a_non_mapping` | A non-mapping file is rejected. |
 | `tests/test_memory_map.py::test_cmd_check_memory_map_exit_status` | The command prints OK, or exits 1 listing the mismatches. |
+| `tests/test_memory_map.py::test_cmd_check_memory_map_names_a_skipped_check` | The command names a skipped check, and `--require-optional-checks` makes it fail. |
 | `tests/test_interrupts.py` | The package has `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`, the header has the registers of the CLINT and the rate of `mtime`, and an inconsistent section (rate, missing CLINT, profile without the interrupts) is rejected. |
 | `tests/test_timers.py` | Zero, one, three and eight timers give the tables, the lines and the header, the sources of the other peripherals never move, the name `TIMER` stays valid, and a wrong kind, size, name, alignment, overlap or fixed line is rejected. |
 | `tests/test_irq_lines.py` | Only the listed sources become `*_irq_id`, and the generic only reaches a SoC or toplevel that declares it. |

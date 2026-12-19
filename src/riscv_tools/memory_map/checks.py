@@ -54,8 +54,38 @@ def _read_values(check: dict[str, Any], path: Path) -> list[str]:
     raise ValueError("check needs `pattern` or `yaml`")
 
 
+def _check_name(check: dict[str, Any]) -> str:
+    """Name a check by its `name`, or else by file and value."""
+    return str(check.get("name") or f"{check['file']}: {check['expect']}")
+
+
+def skipped_checks(platform_path: Path, root: Path) -> list[Mismatch]:
+    """List the optional checks that are not run: their file is absent.
+
+    Parameters
+    ----------
+    platform_path : Path
+        The platform YAML.
+    root : Path
+        The project root the checks' files are relative to.
+
+    Returns
+    -------
+    list of Mismatch
+        One entry per skipped check, with its name and file.
+    """
+    return [
+        Mismatch(_check_name(c), c["file"], "optional file not found")
+        for c in platform_list(load_platform(platform_path), "checks")
+        if c.get("optional") and not (root / c["file"]).is_file()
+    ]
+
+
 def _run_check(
-    check: dict[str, Any], root: Path, table: dict[str, int]
+    check: dict[str, Any],
+    root: Path,
+    table: dict[str, int],
+    require_optional: bool,
 ) -> list[Mismatch]:
     """Run one check.
 
@@ -68,16 +98,18 @@ def _run_check(
         The project root the file is relative to.
     table : dict of {str: int}
         The map's symbols.
+    require_optional : bool
+        Report an absent file of an optional check as a disagreement.
 
     Returns
     -------
     list of Mismatch
         Empty when every match equals the expected value.
     """
-    name = str(check.get("name") or f"{check['file']}: {check['expect']}")
+    name = _check_name(check)
     path = root / check["file"]
     if not path.is_file():
-        if check.get("optional"):
+        if check.get("optional") and not require_optional:
             return []
         return [Mismatch(name, check["file"], "file not found")]
     try:
@@ -160,7 +192,7 @@ def _narrow_generics(
 
 
 def check_memory_map(
-    platform_path: Path, root: Path
+    platform_path: Path, root: Path, *, require_optional: bool = False
 ) -> tuple[int, list[Mismatch]]:
     """Validate a platform's map and check every copy against it.
 
@@ -174,6 +206,9 @@ def check_memory_map(
         The platform YAML.
     root : Path
         The project root the checks' files are relative to.
+    require_optional : bool, optional
+        Fail an optional check whose file is absent, instead of
+        skipping it, by default False.
 
     Returns
     -------
@@ -189,6 +224,6 @@ def check_memory_map(
     table = symbol_table(platform)
     checks = platform_list(platform, "checks")
     for check in checks:
-        problems += _run_check(check, root, table)
+        problems += _run_check(check, root, table, require_optional)
     problems += coherence_problems(platform, root)
     return len(checks), problems
