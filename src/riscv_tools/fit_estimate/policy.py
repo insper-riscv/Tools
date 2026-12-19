@@ -210,7 +210,7 @@ def blocks_finding(
     """
     level = classify(blocks, capacity.ram_blocks)
     if level is Level.ERROR:
-        util = blocks / capacity.ram_blocks
+        util = blocks / max(capacity.ram_blocks, 1)
         return Finding(
             "V11",
             "E",
@@ -257,7 +257,7 @@ def logic_finding(
     unit = UNIT_NAMES.get(capacity.logic_unit, capacity.logic_unit)
     level = classify(estimate, capacity.logic)
     if level is Level.ERROR:
-        util = estimate / capacity.logic
+        util = estimate / max(capacity.logic, 1)
         expected = (
             "" if error_pct is None else f", expected error {error_pct:.0f}%"
         )
@@ -336,7 +336,9 @@ def lut_findings(
     return found
 
 
-def uncalibrated_finding(family: str, reason: str | None = None) -> Finding:
+def uncalibrated_finding(
+    family: str, reason: str | None = None, checked_memories: bool = False
+) -> Finding:
     """Word V18: the family or a coefficient has no measurement.
 
     Parameters
@@ -345,13 +347,20 @@ def uncalibrated_finding(family: str, reason: str | None = None) -> Finding:
         Identifier of the family.
     reason : str, optional
         What is missing, when it is a coefficient and not the table.
+    checked_memories : bool, optional
+        The memories kept in logic were measured and reported (V12).
 
     Returns
     -------
     Finding
         The V18 warning.
     """
-    if reason is None:
+    if reason is None and checked_memories:
+        text = (
+            f"W family '{family}' has no calibration; the logic estimate "
+            "is skipped, only the memories kept in logic are checked"
+        )
+    elif reason is None:
         text = (
             f"W family '{family}' has no calibration; capacity estimate "
             "skipped, only the fit decides"

@@ -2,6 +2,7 @@
 
 import argparse
 import inspect
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,8 @@ from support import check, check_equal, check_in
 from riscv_tools import fit_estimate as fe
 from riscv_tools import quartus_reports as qr
 from riscv_tools.cli.calibrate_cmd import cmd_check_fit
+from riscv_tools.fit_estimate.policy import blocks_finding, logic_finding
+from riscv_tools.memory_map.storage import INSTR, LutMemory
 
 RESOURCES: dict[str, Any] = {
     "logic": {"unit": "le", "total": 22320},
@@ -269,3 +272,22 @@ def test_check_fit_command_fails_on_an_exceeded_report(
     check_in(
         "fit report exceeds: logic LE 22,901/22,320", capsys.readouterr().err
     )
+
+
+def test_a_device_without_blocks_is_reported() -> None:
+    """A capacity of zero is over, not a division by zero."""
+    empty = replace(CAPACITY, ram_blocks=0, logic=0)
+    check_equal(blocks_finding(1, empty, "x") is not None, True)
+    check_equal(logic_finding(1, empty, "x", None) is not None, True)
+
+
+def test_v18_admits_the_memories_it_still_checks() -> None:
+    """It cannot say the estimate is skipped beside a V12."""
+    spec = fe.ProfileSpec(
+        memories=fe.MemorySpec(lut_memories=(LutMemory(INSTR, 1 << 20),))
+    )
+    table = fe.empty_table("max-10", "le")
+    result = fe.estimate(spec, table, CAPACITY, "x")
+    messages = {item.code: item.message for item in result.findings}
+    check_in("V12", messages)
+    check_in("memories kept in logic are checked", messages["V18"])
