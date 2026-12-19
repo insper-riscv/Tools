@@ -10,7 +10,7 @@ from riscv_tools.certify import images
 SDRAM_BASE = 0x40000000
 
 
-def test_sdram_boot_words_jump_to_the_base():
+def test_sdram_boot_words_jump_to_the_base() -> None:
     """Sdram boot words jump to the base."""
     nop, lui_x1, jalr_x0 = images.sdram_boot_words(SDRAM_BASE)
     check_equal(nop, 0x00000013)
@@ -18,7 +18,7 @@ def test_sdram_boot_words_jump_to_the_base():
     check_equal(jalr_x0, 0x00008067)  # jalr x0, 0(x1)
 
 
-def test_sdram_boot_words_reject_an_unaligned_base():
+def test_sdram_boot_words_reject_an_unaligned_base() -> None:
     """Sdram boot words reject an unaligned base."""
     with pytest.raises(ValueError):
         images.sdram_boot_words(SDRAM_BASE + 4)

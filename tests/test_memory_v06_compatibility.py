@@ -15,7 +15,7 @@ from riscv_tools.sdram_debug import stream
 class SdramCompatibilityTest(unittest.TestCase):
     """Check protocol selection and safe bank-image boundaries."""
 
-    def test_legacy_protocol_has_explicit_verified_probe(self):
+    def test_legacy_protocol_has_explicit_verified_probe(self) -> None:
         """Select the legacy probe explicitly."""
         link = JtagLink(
             "cable", "device", sdram_instance=3, sdram_protocol="memory-v0.6"
@@ -32,7 +32,7 @@ class SdramCompatibilityTest(unittest.TestCase):
             run.call_args.args[1:], ("sdram_legacy_control.tcl", "info")
         )
 
-    def test_default_protocol_is_unchanged(self):
+    def test_default_protocol_is_unchanged(self) -> None:
         """Preserve the current protocol for other platforms."""
         with patch.object(
             stream,
@@ -42,12 +42,12 @@ class SdramCompatibilityTest(unittest.TestCase):
             stream.capabilities(JtagLink("c", "d"))
         self.assertEqual(run.call_args.args[1:], ("sdram_stream.tcl", "info"))
 
-    def test_unknown_protocol_is_rejected(self):
+    def test_unknown_protocol_is_rejected(self) -> None:
         """Refuse an unknown protocol before starting a JTAG session."""
         with self.assertRaises(stream.StreamError):
             stream.capabilities(JtagLink("c", "d", sdram_protocol="unknown"))
 
-    def test_legacy_writes_use_bounded_sessions(self):
+    def test_legacy_writes_use_bounded_sessions(self) -> None:
         """Transfer every word exactly once in bounded sessions."""
         link = JtagLink("c", "d", sdram_protocol="memory-v0.6")
         words = list(range(2300))
@@ -100,15 +100,17 @@ class SdramCompatibilityTest(unittest.TestCase):
                     )
                     self.assertEqual(image.address, 4096)
 
-    def test_bank_padding_is_not_transferred_and_header_is_written_last(self):
+    def test_bank_padding_is_not_transferred_and_header_is_written_last(
+        self,
+    ) -> None:
         """Keep bank metadata and omit unused memory padding."""
         self.check_bank(False)
 
-    def test_an_image_counted_from_an_origin_is_found_there(self):
+    def test_an_image_counted_from_an_origin_is_found_there(self) -> None:
         """A .mif that starts at `instr_origin` loads the same bank."""
         self.check_bank(False, origin=4096)
 
-    def test_corrupt_bank_is_rejected_before_hardware_write(self):
+    def test_corrupt_bank_is_rejected_before_hardware_write(self) -> None:
         """Reject a damaged bank before invoking the hardware writer."""
         self.check_bank(True)
 

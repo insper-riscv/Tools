@@ -56,7 +56,7 @@ The `Repository: Tree` job, in its own workflow, runs `riscv-tools check-tree --
 The CI runs on every pull request and every push to `main`, and executes these commands in three jobs, `Repository: Guides` (the `check-guides` of Markdown, Bash, Dockerfile and VHDL, in a single job with a single checkout, after `uv sync --locked`), `Python: Lint` (the `check-guides` of the repository itself, after `uv sync --locked`, and not the `riscv-tools` of the image, so the check runs the code under test) and `Python: Unit-Test` (the test suite, in an image the runner's Docker builds from the `Dockerfile`). The names of the `Python: Lint` and `Python: Unit-Test` jobs are the checks the default-branch Only-PR ruleset requires, so renaming one of them means updating the ruleset too.
 
 When adding, renaming, or removing any versioned file, immediately update:
-- `docs/pt-br/` e `docs/en/`
+- `docs/pt-br/` and `docs/en/`
 - `README.md`, `README.en.md`, and the affected documentation
 
 ## 5. VSG Rules

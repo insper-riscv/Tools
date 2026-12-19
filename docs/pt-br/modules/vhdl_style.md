@@ -1,6 +1,6 @@
 # `vhdl_style`
 
-Faz o [VSG](https://vhdl-style-guide.readthedocs.io) conferir o estilo dos arquivos VHDL de um repositório, com a configuração e as regras locais do projeto. O guia de estilo é o das seções de VHDL do `CONTRIBUTING.md` do `Core`, repetido nos repositórios, e cada um só descobria que um arquivo o desrespeita quando alguém revisava à mão. O VSG é a única ferramenta de estilo: ele traz as regras de formato, de nome e de comprimento, e as regras locais acrescentam o que o VSG não conhece.
+Faz o [VSG](https://vhdl-style-guide.readthedocs.io) conferir o estilo dos arquivos VHDL de um repositório, com a configuração e as regras locais do projeto. O guia de estilo é o [guia de VHDL da organização](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/vhdl.md), e cada repositório só descobria que um arquivo o desrespeita quando alguém revisava à mão. O VSG é a única ferramenta de estilo: ele traz as regras de formato, de nome e de comprimento, e as regras locais acrescentam o que o VSG não conhece.
 
 ## 1. O que o módulo guarda
 
@@ -110,7 +110,7 @@ Cada repositório de VHDL chama o subcomando num passo do job `VHDL: Syntax`, de
 | `tests/test_vhdl_style.py::test_vendor_primitive_needs_the_library` | Sem `altera_mf` visível a primitiva é acusada. |
 | `tests/test_vhdl_style.py::test_component_outside_the_list_is_reported` | `meu_bloco` e `pll_0002` falham mesmo com a biblioteca. |
 | `tests/test_vhdl_style.py::test_process_label_with_the_prefix_passes` | `proc_x` e `proc_x_proc` passam. |
-| `tests/test_vhdl_style.py::test_process_label_without_the_prefix_fails` | `x` e `proc_p` falham, no rótulo e no `end process`. |
+| `tests/test_vhdl_style.py::test_process_label_without_the_prefix_fails` | `x` e `p_x` falham, no rótulo e no `end process`. |
 | `tests/test_vhdl_style.py::test_process_without_a_label_fails` | O processo sem rótulo é acusado pela `process_016`. |
 | `tests/test_vhdl_style.py::test_the_other_prefix_rules_apply_their_prefix` | Portas, instâncias e generates aplicam o prefixo configurado. |
 | `tests/test_vhdl_style.py::test_aligned_others_arrow_is_not_reported` | A seta alinhada depois de `others` não é acusada (`element_association_100` desativada). |

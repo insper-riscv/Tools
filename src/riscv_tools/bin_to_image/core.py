@@ -97,7 +97,8 @@ def bin_to_mif(
     Returns
     -------
     int
-        The number of words actually read from bin_path (<= depth).
+        The number of words written (<= depth): the ones read from
+        bin_path plus the `pad_words` zeros before them.
 
     Raises
     ------

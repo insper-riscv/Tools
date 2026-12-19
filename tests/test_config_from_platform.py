@@ -1,5 +1,6 @@
 """Tests for the config keys that the platform map fixes."""
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -50,7 +51,7 @@ MATRIX = {
 
 
 @pytest.fixture(autouse=True)
-def _no_override():
+def _no_override() -> Iterator[None]:
     """Start each test with the profile of the platform."""
     set_override(None)
     yield

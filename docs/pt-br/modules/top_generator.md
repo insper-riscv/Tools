@@ -126,7 +126,7 @@ Quando a plataforma pede vídeo, o `TopSpec` carrega o `VideoPlan` e `video_gene
 
 ### 3.2. Periféricos externos
 
-Cada entrada de `peripherals` com um `kind` externo (seção 9.6 de [memory_map](memory_map.md)) vira uma instância da entidade do `Peripherals`, com o rótulo `u_<nome>`, ligada aos pinos do papel da placa e a um barramento externo do SoC. Sem periférico externo o topo não ganha nada, e um periférico omitido pela placa (`need: optional`) fica com a leitura e a interrupção zeradas.
+Cada entrada de `peripherals` com um `kind` externo (seção 9.6 de [memory_map](memory_map.md)) vira uma instância da entidade do `Peripherals`, com o rótulo `inst_<nome>`, ligada aos pinos do papel da placa e a um barramento externo do SoC. Sem periférico externo o topo não ganha nada, e um periférico omitido pela placa (`need: optional`) fica com a leitura e a interrupção zeradas.
 
 O contrato com o SoC é o seguinte.
 

@@ -1,9 +1,9 @@
 """Command-line entry point of ``riscv-tools``.
 
-Usage: ``riscv-tools --config <config.yaml> <subcommand> ...``. Every
-subcommand needs the project's config.yaml, except `vhdl-sort`,
-`check-memory-map`, `generate-config-pkg` and `check-paths`, which only
-read files.
+Usage: ``riscv-tools --config <config.yaml> <subcommand> ...``. A
+subcommand needs the project's config.yaml unless it is listed in
+`parser._COMMANDS_WITHOUT_CONFIG`, whose names `riscv-tools --help`
+prints.
 """
 
 from riscv_tools.cli.board_cmd import (
