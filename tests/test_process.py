@@ -207,3 +207,27 @@ def test_allow_only_names_the_program_that_was_chosen() -> None:
     """A configuration chooses its program; `allow_only` allows it."""
     check_equal(allow_only("/opt/x/bin/gcc"), ("gcc",))
     check_equal(Path(PYTHON).name in allow_only(PYTHON), True)
+
+
+def test_allow_only_takes_the_name_literally(tmp_path: Path) -> None:
+    """Glob characters of a chosen name allow no other program."""
+    other = tmp_path / "abc"
+    other.write_text("#!/bin/sh\n")
+    other.chmod(0o755)
+    for pattern in ("a*", "a?c", "[a]bc"):
+        with pytest.raises(ToolRefusedError, match="not an allowed"):
+            Tool(other, allowed=allow_only(pattern))
+    literal = tmp_path / "x[1]"
+    literal.write_text("#!/bin/sh\n")
+    literal.chmod(0o755)
+    check_equal(Tool(literal, allowed=allow_only(literal)).path, str(literal))
+
+
+def test_a_path_that_climbs_with_dot_dot_is_refused(tmp_path: Path) -> None:
+    """An absolute path with `..` is not run, whatever its base name."""
+    (tmp_path / "sub").mkdir()
+    program = tmp_path / "git"
+    program.write_text("#!/bin/sh\n")
+    program.chmod(0o755)
+    with pytest.raises(ToolRefusedError, match=r"'\.\.'"):
+        Tool(f"{tmp_path}/sub/../git")

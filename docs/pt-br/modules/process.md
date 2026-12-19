@@ -7,7 +7,7 @@ O único lugar do pacote que inicia um subprocesso. Todo programa da toolchain (
 | Garantia | O que acontece se não valer |
 | :--- | :--- |
 | O programa entra pelo nome, e o nome casa com a lista que o chamador permite (`KNOWN_TOOLS` por padrão). | `ToolRefusedError`. |
-| O nome é resolvido para um caminho absoluto com `shutil.which`, então o programa que roda é o que foi conferido. | Um caminho relativo, um nome vazio ou um programa que não está lá levanta `ToolRefusedError`. |
+| O nome é resolvido para um caminho absoluto com `shutil.which`, então o programa que roda é o que foi conferido. | Um caminho relativo, um caminho com `..`, um nome vazio ou um programa que não está lá levanta `ToolRefusedError`. |
 | Nenhum shell lê o comando. | `shell=True` e `executable=` levantam `ToolRefusedError`. |
 | Um argumento é um `str` ou `Path` não vazio e sem NUL. | `ToolRefusedError`; `allow_empty=True` na `Tool` aceita um vazio. |
 | Um argumento que vem de uma configuração ou de fora entra em `External`, e um que começa com `-` é recusado. | Com `External(valores, dashdash=True)` os valores vão depois de um `--` e podem começar com `-`. |
@@ -29,7 +29,7 @@ done = run_tool(
 
 `run_tool(argv, timeout=..., allowed=...)` e `start_tool(argv, allowed=...)` recebem o comando inteiro, e `Tool(nome, allowed).run(args, timeout=...)` e `.popen(args)` o programa separado dos argumentos. O resultado é o `subprocess.CompletedProcess` do `subprocess.run`.
 
-O `allowed` recebe padrões do `fnmatch`. Um programa que uma configuração ou uma pessoa escolheu (o compilador, o `nm` da toolchain, o comando do `board lock`) é permitido pelo próprio nome com `allow_only(programa)`.
+O `allowed` recebe padrões do `fnmatch`. Um programa que uma configuração ou uma pessoa escolheu (o compilador, o `nm` da toolchain, o comando do `board lock`) é permitido pelo próprio nome com `allow_only(programa)`, que escapa os caracteres de glob do nome. Quem precisa acrescentar variáveis passa `env={**clean_environment(), ...}`.
 
 ## 3. Testes
 
@@ -52,6 +52,9 @@ O `allowed` recebe padrões do `fnmatch`. Um programa que uma configuração ou 
 | `tests/test_process.py::test_the_result_is_typed_and_check_raises` | O resultado e o `check`. |
 | `tests/test_process.py::test_start_tool_gives_a_process_that_can_be_waited_on` | O `start_tool`. |
 | `tests/test_process.py::test_allow_only_names_the_program_that_was_chosen` | O `allow_only`. |
+| `tests/test_process.py::test_allow_only_takes_the_name_literally` | Os caracteres de glob do nome escolhido não permitem outro programa. |
+| `tests/test_process.py::test_a_path_that_climbs_with_dot_dot_is_refused` | Um caminho com `..`. |
+| `tests/test_child_environment.py` | Quem acrescenta variáveis (scripts Tcl, display, consultas do `git` e `check-guides`) parte do ambiente limpo. |
 
 ---
 
