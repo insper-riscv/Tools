@@ -6,48 +6,21 @@ opções `--option CHAVE=VALOR` e a volta é a sequência de eventos.
 """
 
 import importlib
-from collections.abc import Iterable, Mapping
-from typing import Protocol, cast
+from collections.abc import Callable, Iterable, Mapping
+from typing import cast
 
 from riscv_tools.trace_common.events import Event
 from riscv_tools.trace_common.program import Program
 from riscv_tools.trace_common.settings import TraceSettings
 
 PACKAGES = {"ETRACE": "riscv_tools.etrace", "NTRACE": "riscv_tools.ntrace"}
+# `decode(data, program, settings, options)` de um protocolo.
+Decode = Callable[
+    [bytes, Program, TraceSettings, Mapping[str, str]], Iterable[Event]
+]
 
 
-class Decoder(Protocol):
-    """O que o submódulo `protocol` de um protocolo oferece."""
-
-    def decode(
-        self,
-        data: bytes,
-        program: Program,
-        settings: TraceSettings,
-        options: Mapping[str, str],
-    ) -> Iterable[Event]:
-        """Reconstrói a execução.
-
-        Parameters
-        ----------
-        data : bytes
-            O trace como foi gravado.
-        program : Program
-            O programa que rodou.
-        settings : TraceSettings
-            O trace da plataforma.
-        options : mapping of str to str
-            Opções próprias do protocolo.
-
-        Returns
-        -------
-        iterable of Event
-            A execução, em ordem.
-        """
-        ...
-
-
-def decoder(protocol: str) -> Decoder:
+def decoder(protocol: str) -> Decode:
     """Carrega o decodificador de um protocolo.
 
     Parameters
@@ -57,8 +30,8 @@ def decoder(protocol: str) -> Decoder:
 
     Returns
     -------
-    Decoder
-        O módulo do protocolo.
+    Decode
+        A função `decode` do protocolo.
 
     Raises
     ------
@@ -70,4 +43,4 @@ def decoder(protocol: str) -> Decoder:
         module = importlib.import_module(name)
     except ModuleNotFoundError as error:
         raise ValueError(f"no decoder for {protocol}") from error
-    return cast("Decoder", module)
+    return cast("Decode", module.decode)

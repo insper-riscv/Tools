@@ -1,7 +1,9 @@
 """As instruções de um ELF, por endereço."""
 
 import struct
+from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 from riscv_tools.trace_common.instruction import Instruction, decode
 
@@ -9,15 +11,9 @@ _MAGIC = b"\x7fELF"
 _LOAD = 1
 _EXECUTE = 1
 _CLASS_64 = 2
-# Por classe: onde estão `e_phoff`, `e_phentsize` e os campos do
-# cabeçalho de programa (`p_type`, `p_flags`, `p_offset`, `p_vaddr`,
-# `p_filesz`).
-_LAYOUTS = {
-    1: ("<I", 28, 42, ("<I", 0), ("<I", 24), ("<I", 4), ("<I", 8), 16),
-    2: ("<Q", 32, 54, ("<I", 0), ("<I", 4), ("<Q", 8), ("<Q", 16), 32),
-}
 
 
+@dataclass(init=False)
 class Program:
     """O código executável de um programa.
 
@@ -29,12 +25,16 @@ class Program:
         32 ou 64.
     """
 
+    segments: list[tuple[int, bytes]]
+    xlen: int
+    _cache: dict[int, Instruction]
+
     def __init__(
         self, segments: list[tuple[int, bytes]], xlen: int = 32
     ) -> None:
         self.segments = segments
         self.xlen = xlen
-        self._cache: dict[int, Instruction] = {}
+        self._cache = {}
 
     def instruction(self, address: int) -> Instruction:
         """Dá a instrução de um endereço.
@@ -67,32 +67,55 @@ class Program:
         raise ValueError(f"no code at address {address:#x}")
 
 
+class _Layout(NamedTuple):
+    """Onde estão os campos de uma classe de ELF.
+
+    `word` é o formato de um endereço; `table_at` e `entry_size_at`
+    ficam no cabeçalho do arquivo e os demais no de programa.
+    """
+
+    word: str
+    table_at: int
+    entry_size_at: int
+    flags: int
+    offset: int
+    address: int
+    size: int
+
+
+_LAYOUTS = {
+    1: _Layout("<I", 28, 42, 24, 4, 8, 16),
+    2: _Layout("<Q", 32, 54, 4, 8, 16, 32),
+}
+
+
 def _read(data: bytes, form: str, offset: int) -> int:
     """Lê um inteiro do arquivo."""
     return int(struct.unpack_from(form, data, offset)[0])
 
 
-def _segments(data: bytes, kind: int) -> list[tuple[int, bytes]]:
-    """Lê os cabeçalhos de programa executáveis."""
-    word, table_at, size_at, p_type, p_flags, p_offset, p_vaddr, size_in = (
-        _LAYOUTS[kind]
+def _segment(
+    data: bytes, at: int, layout: _Layout
+) -> tuple[int, bytes] | None:
+    """Lê um cabeçalho de programa; dá o trecho se for executável."""
+    loaded = _read(data, "<I", at) == _LOAD
+    if not loaded or not _read(data, "<I", at + layout.flags) & _EXECUTE:
+        return None
+    offset = _read(data, layout.word, at + layout.offset)
+    size = _read(data, layout.word, at + layout.size)
+    address = _read(data, layout.word, at + layout.address)
+    return address, data[offset : offset + size]
+
+
+def _segments(data: bytes, layout: _Layout) -> list[tuple[int, bytes]]:
+    """Lê os trechos executáveis."""
+    table = _read(data, layout.word, layout.table_at)
+    entry = _read(data, "<H", layout.entry_size_at)
+    count = _read(data, "<H", layout.entry_size_at + 2)
+    found = (
+        _segment(data, table + index * entry, layout) for index in range(count)
     )
-    table = _read(data, word, table_at)
-    entry = _read(data, "<H", size_at)
-    count = _read(data, "<H", size_at + 2)
-    segments: list[tuple[int, bytes]] = []
-    for index in range(count):
-        at = table + index * entry
-        loaded = _read(data, p_type[0], at + p_type[1]) == _LOAD
-        if not loaded or not _read(data, p_flags[0], at + p_flags[1]) & (
-            _EXECUTE
-        ):
-            continue
-        offset = _read(data, p_offset[0], at + p_offset[1])
-        size = _read(data, word, at + size_in)
-        address = _read(data, p_vaddr[0], at + p_vaddr[1])
-        segments.append((address, data[offset : offset + size]))
-    return segments
+    return [segment for segment in found if segment is not None]
 
 
 def load_program(elf: Path) -> Program:
@@ -120,7 +143,7 @@ def load_program(elf: Path) -> Program:
         raise ValueError(f"{elf} is not little-endian")
     kind = data[4]
     try:
-        segments = _segments(data, kind)
+        segments = _segments(data, _LAYOUTS[kind])
     except struct.error as error:
         raise ValueError(f"{elf} is truncated") from error
     if not segments:

@@ -124,27 +124,76 @@ _ENVIRONMENT = (0x00000073, 0x00100073)
 _TRAP_RETURNS = (0x10200073, 0x30200073, 0x70200073, 0x7B200073)
 
 
+# Opcodes de 32 bits.
+_BRANCH = 0x63
+_JAL = 0x6F
+_JALR = 0x67
+_LUI = 0x37
+_AUIPC = 0x17
+# Quadrantes (bits 1 e 0) e `funct3` das comprimidas.
+_WIDE = 3
+_C1 = 1
+_C2 = 2
+_C_JAL = 0b001
+_C_J = 0b101
+_C_BRANCHES = 0b110
+_C_LUI = 0b011
+_C_JUMP_REGISTER = 0b100
+_ZCM = 0b101
+# Bits 15:8 de `cm.popretz` e `cm.popret`; bits 15:10 de `cm.jt`.
+_POPRETS = (0xBC, 0xBE)
+_TABLE_JUMP = 0b101000
+# Índices da tabela a partir daqui são `cm.jalt`, que liga em `ra`.
+_FIRST_LINKING_INDEX = 32
+_SP = 2
+_RV32 = 32
+
+
+def _branch(base: Instruction) -> Instruction:
+    """Um desvio de 32 bits."""
+    offset = _signed(_bits(base.word, _B_IMMEDIATE), 13)
+    return base._replace(kind=Kind.BRANCH, offset=offset)
+
+
+def _jal(base: Instruction) -> Instruction:
+    """Um `jal`."""
+    offset = _signed(_bits(base.word, _J_IMMEDIATE), 21)
+    rd = (base.word >> 7) & 31
+    return base._replace(kind=Kind.JUMP, offset=offset, rd=rd)
+
+
+def _jalr(base: Instruction) -> Instruction:
+    """Um `jalr`."""
+    rd = (base.word >> 7) & 31
+    rs1 = (base.word >> 15) & 31
+    offset = _signed(base.word >> 20, 12)
+    # Com `x0` de base o destino é o próprio imediato.
+    kind = Kind.INDIRECT if rs1 else Kind.JUMP
+    return base._replace(kind=kind, offset=offset, rd=rd, rs1=rs1)
+
+
+def _upper(base: Instruction) -> Instruction:
+    """Um `lui` ou `auipc`."""
+    name = "lui" if base.word & 0x7F == _LUI else "auipc"
+    offset = _signed(base.word & 0xFFFFF000, 32)
+    return base._replace(offset=offset, rd=(base.word >> 7) & 31, upper=name)
+
+
+_WIDE_DECODERS = {
+    _BRANCH: _branch,
+    _JAL: _jal,
+    _JALR: _jalr,
+    _LUI: _upper,
+    _AUIPC: _upper,
+}
+
+
 def _wide(address: int, word: int) -> Instruction:
     """Decodifica uma instrução de 32 bits."""
     base = Instruction(address, word, 4)
-    opcode = word & 0x7F
-    rd = (word >> 7) & 31
-    if opcode == 0x63:
-        offset = _signed(_bits(word, _B_IMMEDIATE), 13)
-        return base._replace(kind=Kind.BRANCH, offset=offset)
-    if opcode == 0x6F:
-        offset = _signed(_bits(word, _J_IMMEDIATE), 21)
-        return base._replace(kind=Kind.JUMP, offset=offset, rd=rd)
-    if opcode == 0x67:
-        rs1 = (word >> 15) & 31
-        offset = _signed(word >> 20, 12)
-        # Com `x0` de base o destino é o próprio imediato.
-        kind = Kind.INDIRECT if rs1 else Kind.JUMP
-        return base._replace(kind=kind, offset=offset, rd=rd, rs1=rs1)
-    if opcode in (0x37, 0x17):
-        name = "lui" if opcode == 0x37 else "auipc"
-        offset = _signed(word & 0xFFFFF000, 32)
-        return base._replace(offset=offset, rd=rd, upper=name)
+    found = _WIDE_DECODERS.get(word & 0x7F)
+    if found is not None:
+        return found(base)
     if word in _ENVIRONMENT:
         return base._replace(kind=Kind.ENVIRONMENT)
     if word in _TRAP_RETURNS:
@@ -156,39 +205,50 @@ def _quadrant_one(base: Instruction, xlen: int) -> Instruction:
     """Decodifica o quadrante 1 da extensão C."""
     word = base.word
     funct3 = word >> 13
-    if funct3 == 0b101 or (funct3 == 0b001 and xlen == 32):
+    if funct3 == _C_J or (funct3 == _C_JAL and xlen == _RV32):
         offset = _signed(_bits(word, _CJ_IMMEDIATE), 12)
-        rd = 1 if funct3 == 0b001 else 0
+        rd = int(funct3 == _C_JAL)
         return base._replace(kind=Kind.JUMP, offset=offset, rd=rd)
-    if funct3 >= 0b110:
+    if funct3 >= _C_BRANCHES:
         offset = _signed(_bits(word, _CB_IMMEDIATE), 9)
         return base._replace(kind=Kind.BRANCH, offset=offset)
     rd = (word >> 7) & 31
-    if funct3 == 0b011 and rd not in (0, 2):
+    if funct3 == _C_LUI and rd not in (0, _SP):
         value = _bits(word, ((2, 5, 12), (12, 1, 17)))
         return base._replace(offset=_signed(value, 18), rd=rd, upper="lui")
     return base
 
 
-def _quadrant_two(base: Instruction) -> Instruction:
-    """Decodifica o quadrante 2: saltos por registrador e Zcm."""
-    word = base.word
-    funct3 = word >> 13
-    if funct3 == 0b101:
-        # `cm.popretz` e `cm.popret` terminam num retorno.
-        if word >> 8 in (0xBC, 0xBE):
-            return base._replace(kind=Kind.INDIRECT, rs1=1)
-        if word >> 10 == 0b101000:
-            link = 1 if (word >> 2) & 0xFF >= 32 else 0
-            return base._replace(kind=Kind.TABLE_JUMP, rd=link)
+def _zcm(base: Instruction) -> Instruction:
+    """Decodifica os saltos das extensões Zcmp e Zcmt."""
+    # `cm.popretz` e `cm.popret` terminam num retorno.
+    if base.word >> 8 in _POPRETS:
+        return base._replace(kind=Kind.INDIRECT, rs1=1)
+    if base.word >> 10 != _TABLE_JUMP:
         return base
-    rs1 = (word >> 7) & 31
-    if funct3 != 0b100 or (word >> 2) & 31:
+    link = int((base.word >> 2) & 0xFF >= _FIRST_LINKING_INDEX)
+    return base._replace(kind=Kind.TABLE_JUMP, rd=link)
+
+
+def _register_jump(base: Instruction) -> Instruction:
+    """Decodifica `c.jr`, `c.jalr` e `c.ebreak`."""
+    rs1 = (base.word >> 7) & 31
+    link = (base.word >> 12) & 1
+    if (base.word >> 2) & 31:
         return base
-    link = (word >> 12) & 1
     if rs1:
         return base._replace(kind=Kind.INDIRECT, rd=link, rs1=rs1)
     return base._replace(kind=Kind.ENVIRONMENT) if link else base
+
+
+def _quadrant_two(base: Instruction) -> Instruction:
+    """Decodifica o quadrante 2: saltos por registrador e Zcm."""
+    funct3 = base.word >> 13
+    if funct3 == _ZCM:
+        return _zcm(base)
+    if funct3 == _C_JUMP_REGISTER:
+        return _register_jump(base)
+    return base
 
 
 def decode(address: int, word: int, xlen: int = 32) -> Instruction:
@@ -199,7 +259,7 @@ def decode(address: int, word: int, xlen: int = 32) -> Instruction:
     address : int
         O endereço dela.
     word : int
-        Os 32 bits a partir do endereço; uma comprimida usa os 16 baixos.
+        Os 32 bits no endereço; uma comprimida usa os 16 baixos.
     xlen : int, optional
         32 ou 64.
 
@@ -209,11 +269,11 @@ def decode(address: int, word: int, xlen: int = 32) -> Instruction:
         A instrução.
     """
     quadrant = word & 3
-    if quadrant == 3:
+    if quadrant == _WIDE:
         return _wide(address, word & 0xFFFFFFFF)
     base = Instruction(address, word & 0xFFFF, 2)
-    if quadrant == 1:
+    if quadrant == _C1:
         return _quadrant_one(base, xlen)
-    if quadrant == 2:
+    if quadrant == _C2:
         return _quadrant_two(base)
     return base

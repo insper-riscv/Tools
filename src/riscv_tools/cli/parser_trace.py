@@ -53,7 +53,7 @@ def add_trace_commands(sub: Any) -> None:
     for name, text in _TARGET_COMMANDS:
         p = add_command(group, cmd_trace, name, description=text)
         p.add_argument("--te-base", type=_address, required=True)
-        p.add_argument("--ram-base", type=_address, required=True)
+        p.add_argument("--sink-base", type=_address, required=True)
         p.add_argument("--host", default="localhost")
         p.add_argument("--port", type=int, default=6666)
         if name == "configure":

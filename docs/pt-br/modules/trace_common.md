@@ -24,13 +24,13 @@ O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Um valo
 
 ## 2. Configurar e coletar
 
-Os comandos falam com o codificador e o destino em RAM pelos registradores da *Trace Control Interface* 1.0, através de um OpenOCD em execução (servidor Tcl, porta 6666). `--te-base` e `--ram-base` são os endereços base dos dois componentes.
+Os comandos falam com o codificador e o destino em RAM pelos registradores da *Trace Control Interface* 1.0, através de um OpenOCD em execução (servidor Tcl, porta 6666). `--te-base` e `--sink-base` são os endereços base dos dois componentes.
 
 ```bash
-uv run riscv-tools trace configure --te-base 0x4000 --ram-base 0x5000 --platform platform.yaml
-uv run riscv-tools trace start --te-base 0x4000 --ram-base 0x5000
-uv run riscv-tools trace stop --te-base 0x4000 --ram-base 0x5000
-uv run riscv-tools trace collect --te-base 0x4000 --ram-base 0x5000 --output trace.bin
+uv run riscv-tools trace configure --te-base 0x4000 --sink-base 0x5000 --platform platform.yaml
+uv run riscv-tools trace start --te-base 0x4000 --sink-base 0x5000
+uv run riscv-tools trace stop --te-base 0x4000 --sink-base 0x5000
+uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output trace.bin
 ```
 
 | Comando | Efeito |

@@ -4,6 +4,8 @@ import struct
 from pathlib import Path
 
 BASE = 0x80000000
+# Bits 1 e 0 de uma instrução de 32 bits.
+_WIDE = 3
 
 
 def write_elf(path: Path, code: bytes, address: int = BASE) -> Path:
@@ -64,7 +66,7 @@ def words(*values: int) -> bytes:
         O código.
     """
     return b"".join(
-        value.to_bytes(4 if value & 3 == 3 else 2, "little")
+        value.to_bytes(4 if value & _WIDE == _WIDE else 2, "little")
         for value in values
     )
 
