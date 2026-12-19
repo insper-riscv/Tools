@@ -201,6 +201,26 @@ def test_apply_accepts_auto_in_the_address_field(tmp_path: Path) -> None:
     check_not_in("auto", str(data["peripherals"]["TIMER0"]["base"]))
 
 
+@pytest.mark.parametrize("sibling", [None, 1, "x", []])
+def test_apply_reports_a_block_beside_auto_that_is_not_a_mapping(
+    tmp_path: Path, sibling: object
+) -> None:
+    """O erro sai pela conferência, e não como `AttributeError`."""
+    root = _project(tmp_path)
+    with pytest.raises(ApiError) as refused:
+        _apply(
+            root,
+            _set("peripherals.B", sibling),
+            _set("peripherals.TIMER0", {"kind": "timer", "base": "auto"}),
+            dry_run=True,
+        )
+    check_equal(refused.value.code, "check_failed")
+    check_in(
+        "peripherals.B must be a mapping",
+        str([item.message for item in refused.value.problems]),
+    )
+
+
 def test_a_config_pkg_still_to_generate_only_warns(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

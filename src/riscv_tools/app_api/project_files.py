@@ -76,8 +76,12 @@ def listed_requires(text: str, name: str) -> list[str] | None:
         return None
     if not isinstance(entry, dict):
         raise ValueError(f"paths.yaml: provides.{name} is not a mapping")
-    requires = cast("dict[str, Any]", entry).get("requires", [])
-    return [str(item) for item in requires]
+    requires: object = cast("dict[str, Any]", entry).get("requires")
+    if requires is None:
+        return []
+    if not isinstance(requires, list):
+        raise ValueError(f"paths.yaml: provides.{name}.requires is not a list")
+    return [str(item) for item in cast("list[object]", requires)]
 
 
 def requires_update(
