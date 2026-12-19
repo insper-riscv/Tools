@@ -46,7 +46,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 | `.../config.yaml`, `.../runtime/boot_memory.S` | Só com `--software` |
 | `hardware/tests/c/ola/src.c` | Só com `--software`: um programa que imprime pelo `stdio` do projeto e termina com sucesso; nada é escrito se o espaço de trabalho já tem um programa `ola` |
 
-O espaço de trabalho é um repositório git sem commits. O commit de cada módulo é o que a `Platform` registra para ele, e os endereços dos módulos, lidos da `Platform`, precisam ser `https`.
+O espaço de trabalho é um repositório git sem commits. O commit de cada módulo é o que a `Platform` registra para ele, e os endereços dos módulos, lidos da `Platform`, precisam ser `https`. O endereço de `--source` precisa ser `https`, `ssh` ou uma pasta local, e o caminho de um submódulo que sai do clone interrompe o download.
 
 O comando faz, nesta ordem:
 
