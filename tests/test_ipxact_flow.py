@@ -10,6 +10,7 @@ from support import check, check_equal, check_in, check_not_in
 from riscv_tools import cli
 from riscv_tools.ipxact import core
 from riscv_tools.ipxact.extract import extract
+from riscv_tools.ipxact.sv_expr import evaluate_with
 
 needs_ghdl = pytest.mark.skipif(
     shutil.which("ghdl") is None, reason="ghdl not installed"
@@ -297,3 +298,73 @@ def test_command_line(
     output = capsys.readouterr().out
     check_in("demo_reg (blocks, src/demo_reg.vhd)", output)
     check_not_in("Traceback", output)
+
+
+MODULUS = """\
+-- =====================================================================
+-- Resto com sinal
+-- =====================================================================
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity demo_mod is
+  generic (
+    -- Largura.
+    width : integer := 8
+  );
+  port (
+    -- Módulo de piso.
+    i_a : in std_logic_vector((width - 9) mod 3 downto 0);
+    -- Resto com o sinal do dividendo.
+    i_b : in std_logic_vector((width rem 3) downto 0)
+  );
+end entity;
+
+architecture rtl of demo_mod is
+begin
+end architecture;
+"""
+
+
+@needs_ghdl
+def test_mod_and_rem_keep_their_meaning(tmp_path: Path) -> None:
+    """`mod` floors and `rem` truncates, with a generic too."""
+    root = _repo(
+        tmp_path,
+        manifest=MANIFEST.replace(
+            "src/demo_vendor.vhd]", "src/demo_vendor.vhd, src/demo_mod.vhd]"
+        ),
+    )
+    (root / "src" / "demo_mod.vhd").write_text(MODULUS)
+    (module,) = [
+        item.entity
+        for item in extract(root).found
+        if item.entity.name == "demo_mod"
+    ]
+    floored, truncated = (port.vectors[0][0] for port in module.ports)
+    check_equal(evaluate_with(floored, {"width": 8}), 2)
+    check_equal(evaluate_with(truncated, {"width": 8}), 2)
+    check_equal(evaluate_with(floored, {"width": 1}), 1)
+
+
+@needs_ghdl
+def test_clog2_of_zero(tmp_path: Path) -> None:
+    """The fold of a constant call agrees with `$clog2`."""
+    package = PACKAGE.replace(
+        "  -- Largura da palavra.\n",
+        "  -- Nenhum bit.\n  constant NONE_BITS : natural := 0;\n"
+        "  -- Largura da palavra.\n",
+    ).replace("log2_ceil(arg : positive)", "log2_ceil(arg : natural)")
+    register = REGISTER.replace(
+        "log2_ceil(depth) - 1 downto 0", "log2_ceil(NONE_BITS) downto 0"
+    )
+    root = _repo(tmp_path)
+    (root / "src" / "demo_pkg.vhd").write_text(package)
+    (root / "src" / "demo_reg.vhd").write_text(register)
+    (entity,) = [
+        item.entity
+        for item in extract(root).found
+        if item.entity.name == "demo_reg"
+    ]
+    (address,) = [port for port in entity.ports if port.name == "i_addr"]
+    check_equal(address.vectors, (("0", "0"),))
