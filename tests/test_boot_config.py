@@ -156,8 +156,8 @@ def test_boot_config_follows_the_profile_and_the_extras(
 ) -> None:
     """A base E core with other extensions flips the matching macros."""
     platform = _platform(
-        profile="rv32e_zicsr_zmmul_zifencei_zimop",
-        extras=["Zihintpause", "AccessFaults", "Sscofpmf"],
+        profile="rv32e_zicsr_zihpm_zmmul_zifencei_zimop",
+        extras=["Zihintpause", "AccessFaults", "Interrupts", "Sscofpmf"],
     )
     macros = _macros(_render(tmp_path, platform)[HEADER])
     on = {name for name, value in macros.items() if value}
@@ -166,9 +166,11 @@ def test_boot_config_follows_the_profile_and_the_extras(
         {
             "RV_ISA_ZMMUL",
             "RV_ISA_ZICSR",
+            "RV_ISA_ZIHPM",
             "RV_ISA_ZIFENCEI",
             "RV_ISA_ZIMOP",
             "RV_ISA_ZIHINTPAUSE",
+            "RV_PRIV_M_INTERRUPTS",
             "RV_PRIV_ACCESS_FAULTS",
             "RV_ISA_SSCOFPMF",
             "RV_RVE",
