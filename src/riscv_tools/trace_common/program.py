@@ -105,8 +105,12 @@ class Program:
             O endereço está fora do código.
         """
         found = self._cache.get(address)
-        if found is not None:
-            return found
+        if found is None:
+            found = self._cache[address] = self._decoded(address)
+        return found
+
+    def _decoded(self, address: int) -> Instruction:
+        """Decodifica a instrução do trecho que tem o endereço."""
         for start, data in self.segments:
             offset = address - start
             if 0 <= offset <= len(data) - 2:
@@ -115,8 +119,7 @@ class Program:
                     break
                 found = decode(address, word, self.xlen, self.zcm)
                 if found.kind is Kind.TABLE_JUMP:
-                    found = self._table_jump(found)
-                self._cache[address] = found
+                    return self._table_jump(found)
                 return found
         raise ValueError(f"no code at address {address:#x}")
 

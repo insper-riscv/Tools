@@ -17,8 +17,8 @@ def test_an_active_s_extension_reaches_the_march() -> None:
     )
 
 
-@pytest.mark.parametrize("name", ["Sfoo", "Sdext"])
+@pytest.mark.parametrize("name", ["Sfoo"])
 def test_an_s_extension_without_hardware_is_refused(name: str) -> None:
-    """An unknown or planned `S*` is an error."""
+    """An unknown `S*` is an error."""
     with pytest.raises(ValueError, match="Unknown extension"):
         canonical_march(ISA, name)

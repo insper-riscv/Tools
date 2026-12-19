@@ -234,9 +234,7 @@ def test_a_shared_folder_requires_its_extension_folders(
         "      - src/Smpmp/smpmp_bank.vhd\n  trace:\n"
     )
     paths = _PATHS.replace("  trace:\n", component)
-    root = _write(
-        tmp_path / "Core", _FILES | units | {"paths.yaml": paths}
-    )
+    root = _write(tmp_path / "Core", _FILES | units | {"paths.yaml": paths})
     table = _with_zfoo(tmp_path)
     sync(root, table, write=True)
     check_equal(sync(root, table), [])

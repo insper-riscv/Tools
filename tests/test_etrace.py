@@ -546,7 +546,9 @@ def test_a_table_jump_is_inferred_from_the_elf(tmp_path: Path) -> None:
     check_equal(unknown.instruction(BASE).kind, Kind.TABLE_JUMP)
     add_symbol(elf, b"__jvt_base$", BASE + 8 - 4 * 32)
     found = load_program(elf).instruction(BASE)
-    check_equal((found.kind, found.offset, found.is_call), (Kind.JUMP, 4, True))
+    check_equal(
+        (found.kind, found.offset, found.is_call), (Kind.JUMP, 4, True)
+    )
     walker = Walker(load_program(elf), EncoderParameters())
     walker.cursor.pc = BASE
     check_false(walker.step(None))
@@ -583,9 +585,7 @@ def _recursion() -> tuple[Decoder, Synchronization]:
     # Função em BASE + 8: desvio de saída, c.jal para ela mesma e
     # `ret`, que é também onde cada chamada volta.
     code = words(0x2021, 0x0001, 0x9002, 0x0001, 0xC111, 0x3FFD, 0x8082)
-    parameters = EncoderParameters(
-        implicit_return=True, return_stack_size=1
-    )
+    parameters = EncoderParameters(implicit_return=True, return_stack_size=1)
     decoder = Decoder(Program([(BASE, code)]), parameters)
     return decoder, Synchronization(0, address=BASE >> 1)
 
@@ -615,8 +615,6 @@ def test_a_trap_keeps_the_stop_at_the_predicted_return() -> None:
     """Um formato 3 em seguida confirma a parada."""
     decoder, start = _recursion()
     events = decoder.feed(start) + decoder.feed(_UNPREDICTED)
-    trap = Synchronization(
-        1, cause=11, handler=True, address=(BASE + 4) >> 1
-    )
+    trap = Synchronization(1, cause=11, handler=True, address=(BASE + 4) >> 1)
     events += decoder.feed(trap)
     check_equal(_retired(events), [*_DESCENT, 12, 12, 4])

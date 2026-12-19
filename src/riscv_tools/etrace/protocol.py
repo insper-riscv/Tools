@@ -4,9 +4,9 @@ Opções (`--option CHAVE=VALOR`): os campos de `EncoderParameters` com
 hífens (como `privilege-width` ou `trap-vector`), os do envelope
 (`source-bits`, `time-bytes`, `type-bits`, `source`), os do trace de
 dados (`data-format-width`, `lrid-width`, `no-address`, `no-data`,
-`legacy-data`, `full-daddress`, `full-data`), `jvt` (a base da tabela de
-saltos, sem o símbolo `__jvt_base$` no ELF) e `wrapped`. O pacote de apoio
-padrão define os modos dos dados, e as opções valem sobre ele.
+`legacy-data`, `full-daddress`, `full-data`), `jvt` (a base da tabela
+de saltos, sem o símbolo `__jvt_base$` no ELF) e `wrapped`. O pacote de
+apoio padrão define os modos dos dados, e as opções valem sobre ele.
 """
 
 from collections.abc import Callable, Iterator, Mapping

@@ -170,7 +170,7 @@ def update_requires(
 
 
 def _core_requires(root: Path, table: Table, current: list[str]) -> list[str]:
-    """Componentes do `core`: as extensões que nenhuma outra pasta usa."""
+    """Componentes do `core`: as pastas que nenhuma outra exige."""
     used = {name for e in table.extensions for name in e.uses}
     used |= {name for _, needed in table.shared_folders for name in needed}
     wanted = [

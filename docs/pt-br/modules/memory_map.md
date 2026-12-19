@@ -245,8 +245,8 @@ uv run riscv-tools --root <projeto> --profile rv32em_zicsr generate-memory-map -
 O bloco `core` também diz como um programa é compilado para o núcleo. O módulo `riscv_tools.memory_map.march` escreve o `-march` nesta ordem.
 
 1. `rv32i` ou `rv32e` (`rv64i` ou `rv64e` com `xlen: 64`), com um `m` quando o núcleo tem `M` e um `b` quando tem `B` (`Zba`, `Zbb` e `Zbs`).
-2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
-3. `Zilsd`, `Zclsd`, `Ztso`, `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
+2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas, com `Zilsd` e `Zclsd` entre `Zcmop` e `Zce`). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
+3. `Ztso`, `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
 
 A extensão `C` é outro nome do `Zca`, com o mesmo `-march` e o mesmo multilib, e o `Zclsd` usa a variante comprimida.
 

@@ -19,7 +19,6 @@ from riscv_tools.jtag_bitbang.protocol import (
     Write,
 )
 
-
 # Consultas vazias seguidas até o hospedeiro contar como ocioso.
 _PATIENCE = 64
 

@@ -416,7 +416,7 @@ class Decoder:
             # Com a pilha vazia, o mesmo pacote descreve um retorno
             # adiante, não previsto, que volta a este endereço: a
             # parada fica provisória até o pacote seguinte.
-            empty = not len(walker.returns.stack)
+            empty = not walker.returns.stack
             self.progress.inferred = empty and packet.irets < _IRETS_FULL
             return True
         if last.is_uninferable or packet.updiscon:

@@ -7,6 +7,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
+from typing import override
 
 import pytest
 from support import check, check_equal, check_in
@@ -205,12 +206,13 @@ def test_an_undefined_tdo_reads_as_zero() -> None:
 
 
 class _QuietServer(BitbangServer):
-    """Um servidor sem hospedeiro, que fecha depois de `polls` consultas."""
+    """Um servidor sem hospedeiro que fecha após `polls` consultas."""
 
     def __init__(self, polls: int) -> None:
         super().__init__(0)
         self.polls = polls
 
+    @override
     def poll(self) -> list[jtag_bitbang.Command]:
         self.polls -= 1
         if not self.polls:

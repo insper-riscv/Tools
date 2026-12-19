@@ -16,10 +16,10 @@ The `-march` is built in this order:
    the Core. An extension that another one turns on stays out, except
    `Zicsr`, which the GCC wants explicit beside `Zicntr`, `Zihpm` and
    `Zcmt`; `Zce` stands for `Zca`, `Zcb`, `Zcmp` and `Zcmt`.
-3. `Zihintntl` and `Zihintpause`, which the GCC accepts.
+3. `Ztso`, `Zihintntl` and `Zihintpause`, which the GCC accepts.
 
 `C` is another name of `Zca`, with its `-march` and its multilib.
-`Zilsd`, `Zclsd` and `Ztso` go in as `_<name>`, like the hints.
+`Zilsd` and `Zclsd` are compressed-group rows of the matrix.
 
 `Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA, so they stay
 out. The `-mabi` is `ilp32` for the base I and `ilp32e` for the base E
