@@ -88,7 +88,8 @@ def rule_v16(ctx: Context) -> list[Finding]:
     """
     if ctx.pins is None or ctx.accept_inferred_pins:
         return []
-    names = set(used_signals(ctx))
+    # As duas grafias de um bit (`X1` e `X[1]`) são o mesmo sinal.
+    names = {bracketed(name) for name in used_signals(ctx)}
     prefixes = tuple(_used_prefixes(ctx))
     return [
         error(
@@ -98,11 +99,7 @@ def rule_v16(ctx: Context) -> list[Finding]:
         )
         for pin in ctx.pins
         if pin.confirmed == "inferred"
-        and (
-            pin.name in names
-            or bracketed(pin.name) in names
-            or pin.name.startswith(prefixes)
-        )
+        and (bracketed(pin.name) in names or pin.name.startswith(prefixes))
     ]
 
 

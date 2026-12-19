@@ -8,6 +8,7 @@ from riscv_tools.board_check.rules_buses import placed
 from riscv_tools.board_ports import Placement, signal_problems
 from riscv_tools.board_schema import (
     Pin,
+    bracketed,
     expand_group,
     pin_uses,
     role_signals,
@@ -76,11 +77,14 @@ def _board_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
 
 def _taken(ctx: Context, location: dict[str, str]) -> dict[str, str]:
     """Give who uses each pin of the device, before the peripherals."""
+    # A placa e o `pins.yaml` podem escrever o bit nas duas grafias.
+    by_bits = {bracketed(name): number for name, number in location.items()}
     found: dict[str, str] = {}
     for owner, signals in _board_users(ctx):
         for signal in signals:
-            if signal in location:
-                found.setdefault(location[signal], owner)
+            number = by_bits.get(bracketed(signal))
+            if number is not None:
+                found.setdefault(number, owner)
     return found
 
 
