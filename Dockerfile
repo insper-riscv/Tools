@@ -19,7 +19,7 @@ RUN apt-get update \
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_PYTHON_INSTALL_DIR=/opt/python \
     UV_LINK_MODE=copy \
-    RUFF_CACHE_DIR=/tmp/ruff-cache
+    RUFF_NO_CACHE=true
 
 # A imagem já traz as dependências e o node do pyright; uma execução só
 # instala o próprio projeto.
