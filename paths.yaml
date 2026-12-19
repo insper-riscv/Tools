@@ -4,5 +4,9 @@ tree:
     # A tabela do que é recusado e os testes dela.
     exclude: [src/riscv_tools/check_names/rules.py, tests/test_check_names.py, "docs/*/modules/check_names.md"]
   guides:
-    # VHDL mínimo dos testes do simulador, sem cabeçalho nem docstrings de propósito.
-    exclude: [tests/fixtures/sim_lib/*.vhd, tests/fixtures/sim_min/*.vhd]
+    arguments:
+      # Os fixtures C são do RISC-V com picolibc: o clang-tidy precisa do alvo e dos cabeçalhos da
+      # toolchain (imagem ci-elf do Infra), e não dos da máquina que o roda.
+      clang-tidy:
+        - --target=riscv32-unknown-elf
+        - --sysroot=/opt/riscv-foundation/riscv32-elf/riscv32-unknown-elf

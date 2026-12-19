@@ -12,6 +12,7 @@ As regras de codificação por linguagem ficam nos [guias de contribuição da o
 | :--- | :--- | :--- |
 | Python | Todo o pacote `riscv_tools` e os testes | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/python.md) |
 | VHDL | Os arquivos conferidos pelo módulo `vhdl_style` | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/vhdl.md) |
+| C | Os programas e o runtime mínimo dos testes, em `tests/fixtures/` | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/c.md) |
 | Rust | O modelo `semihosting.rs` do `debug_session`, sem crate, conferido só pelo `rustfmt` | [rust.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/rust.md) |
 | Dockerfile | O `Dockerfile` da raiz | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/dockerfile.md) |
 
@@ -45,11 +46,12 @@ As regras de todo arquivo `.md` estão no [guia de Markdown da organização](ht
 Qualquer alteração em código, configuração ou documentação deve passar sem erros pelos comandos abaixo antes do envio. Supressões (`# noqa`, `# type: ignore`, `# nosec`) são proibidas; corrija a causa raiz.
 
 ```bash
-uv run riscv-tools --root . check-guides --lang markdown,bash,dockerfile,vhdl  # Verificações de Markdown, Bash, Dockerfile e VHDL dos guias da org (o C e o C++ entram quando as fixtures de `tests/fixtures` passarem)
-uv run riscv-tools --root . check-guides --lang python  # Verificações de Python dos guias da org: ruff, pycodestyle, pydocstyle, pylint, pyright e pyrefly em modo estrito, deptry, complexipy, codeclone, semgrep e uv audit
+uv run riscv-tools --root . check-guides  # Guias da org em todas as linguagens do repositório
 uv run pytest                        # Suíte de testes
 uv run riscv-tools --root . check-tree --kind tools                                    # Árvore do repositório
 ```
+
+O `check-guides` roda na imagem `ci-elf` do repositório Infra, que traz o `clang-format`, o `clang-tidy`, o `rustfmt` e a picolibc. O `paths.yaml` passa ao `clang-tidy` o alvo RISC-V e o caminho dos cabeçalhos dessa toolchain.
 
 O job `Repository: Tree`, de um workflow à parte, roda `riscv-tools check-tree --kind tools`, `riscv-tools check-names` (antes dele o job marca o checkout como seguro para o git, porque roda dentro do contêiner) e `riscv-tools check-vhdl-style`. Um PR que muda código ou configuração sobe a versão do `pyproject.toml` e do `uv.lock` acima da `main` (job `Repository: Version-Bump`); um que muda só documentação, arquivos de CI ou ponteiros de submódulo não precisa.
 

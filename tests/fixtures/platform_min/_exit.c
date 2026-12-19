@@ -1,13 +1,18 @@
-/* What the toolchain's hosted crt0 needs: exit() ends in _exit(). Code 0
- * is a PASS (tohost 1), anything else a FAIL (tohost (code << 1) | 1),
- * then the boot memory's rv32_wait_restart takes over. */
-extern void rv32_wait_restart(void) __attribute__((noreturn));
+// O que o crt0 hospedado da toolchain pede: o exit() termina no _exit(). O
+// código 0 é PASS (tohost 1), qualquer outro é FAIL (tohost (code << 1) | 1),
+// e depois a rv32_wait_restart da memória de boot assume.
+#include <stddef.h>
+#include <stdint.h>
 
-void _exit(int code)
-{
-    volatile unsigned int *tohost = (volatile unsigned int *)0x0002FFF0u;
+// Endereço do tohost, no topo da RAM: ponteiro para endereço fixo pede macro.
+#define RV32_TOHOST ((volatile uint32_t*)0x0002FFF0U)
 
-    tohost[0] = code == 0 ? 1u : ((unsigned int)code << 1) | 1u;
-    tohost[1] = 0u;
-    rv32_wait_restart();
+// Publica o resultado e salta para a rotina de espera da memória de boot.
+[[noreturn]] void _exit(int code) {
+    RV32_TOHOST[0] = code == 0 ? 1U : ((uint32_t)code << 1) | 1U;
+    RV32_TOHOST[1] = 0U;
+    // O nome da rotina é fixado pelo gerador e não é um nome de função aceito
+    // em C; o salto sem retorno é uma instrução, como no platform.h gerado.
+    __asm__ volatile("tail rv32_wait_restart");
+    unreachable();
 }
