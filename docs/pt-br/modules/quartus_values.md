@@ -13,11 +13,21 @@ O `.qsf` e o `.qpf` são Tcl, e o `-o` do `quartus_pgm` tem sintaxe própria. Os
 | Texto em Tcl (família, padrão de E/S, revisão) | Vazio, caracteres de controle, `[`, `]`, `$`, `{`, `}`, `;`, `\` e `"` |
 | Palavra sem aspas (dispositivo, topo, `.sdc`, fontes, pino, papel) | O mesmo, e espaços |
 | Sinal de `-to` | O que não é `NOME`, `NOME[3]` ou `NOME[*]` |
-| Linha `qsf` da família | O que não é uma única `set_global_assignment` ou `set_instance_assignment` literal, e qualquer atribuição de script |
+| Linha `qsf` da família | O que não é uma única `set_global_assignment` ou `set_instance_assignment` literal, e todo nome fora da lista de permitidos (seção 3) |
 | Nome de revisão na linha de comando | Vazio ou começado por `-` |
 | Caminho do `.sof` no `quartus_pgm -o` | `;`, `@` e quebras de linha |
 
-## 3. Testes
+## 3. Atribuições permitidas no arquivo de família
+
+A lista só tem configuração do dispositivo e dos pinos. Um nome que aponta para um arquivo ou um comando fica de fora, porque o Quartus leria o alvo como Tcl. Uma atribuição nova entra na lista junto com o teste dela.
+
+| Grupo | Nomes |
+| :--- | :--- |
+| Configuração do dispositivo | `INTERNAL_FLASH_UPDATE_MODE`, `ENABLE_BOOT_SEL_PIN`, `ENABLE_CONFIGURATION_PINS`, `ENABLE_INIT_DONE_OUTPUT`, `CRC_ERROR_OPEN_DRAIN`, `ERROR_CHECK_FREQUENCY_DIVISOR`, `ON_CHIP_BITSTREAM_DECOMPRESSION`, `ACTIVE_SERIAL_CLOCK`, `USE_CONFIGURATION_DEVICE`, `STRATIX_CONFIGURATION_DEVICE`, `STRATIXIII_CONFIGURATION_SCHEME`, `STRATIXV_CONFIGURATION_SCHEME`, `CYCLONEII_RESERVE_NCEO_AFTER_CONFIGURATION`, `RESERVE_FLASH_NCE_AFTER_CONFIGURATION` |
+| Pinos | `IO_STANDARD`, `STRATIX_DEVICE_IO_STANDARD`, `SLEW_RATE`, `WEAK_PULL_UP_RESISTOR`, `RESERVE_PIN`, `RESERVE_ALL_UNUSED_PINS`, `RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP` |
+| Alimentação, temperatura e esforço | `NOMINAL_CORE_SUPPLY_VOLTAGE`, `MIN_CORE_JUNCTION_TEMP`, `MAX_CORE_JUNCTION_TEMP`, `POWER_PRESET_COOLING_SOLUTION`, `POWER_BOARD_THERMAL_MODEL`, `OPTIMIZATION_MODE`, `FITTER_EFFORT` |
+
+## 4. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |
