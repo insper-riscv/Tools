@@ -7,13 +7,11 @@ the others. The holder writes who it is into the file, to be shown to
 whoever finds the board busy.
 """
 
-import errno
 import fcntl
 import getpass
 import json
 import os
 import socket
-import stat
 import sys
 import time
 from contextlib import suppress
@@ -23,6 +21,7 @@ from types import TracebackType
 from typing import Self
 
 from riscv_tools.board.errors import BoardBusyError, BoardError
+from riscv_tools.lock_file import NotALockError, open_lock, open_plain
 
 DEFAULT_WAIT_S = 4 * 3600
 POLL_S = 5.0
@@ -82,44 +81,14 @@ def read_owner(path: Path) -> LockOwner | None:
     -------
     LockOwner or None
         The owner, or None when the file is empty, absent, or written
-        by another program (a plain `flock` records nothing).
+        by another program (a plain `flock` records nothing). A link or
+        anything other than a regular file is not read.
     """
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return LockOwner(**data)
-    except OSError, ValueError, TypeError:
+        with os.fdopen(open_plain(path, os.O_RDONLY), "rb") as handle:
+            return LockOwner(**json.loads(handle.read()))
+    except NotALockError, OSError, ValueError, TypeError:
         return None
-
-
-def _not_a_lock(path: Path) -> BoardError:
-    """Build the error of a lock file that is something else."""
-    return BoardError(f"lock {path} is not a regular file; remove it")
-
-
-def _open_plain(path: Path, flags: int) -> int:
-    """Open a regular file, never following a link.
-
-    The lock folder is shared by every user of the computer, so another
-    one can plant a link or a FIFO under the name of a lock.
-    """
-    try:
-        fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o666)
-    except OSError as error:
-        if error.errno in (errno.ELOOP, errno.ENXIO, errno.EISDIR):
-            raise _not_a_lock(path) from error
-        raise
-    if not stat.S_ISREG(os.fstat(fd).st_mode):
-        os.close(fd)
-        raise _not_a_lock(path)
-    return fd
-
-
-def _open(path: Path) -> int:
-    """Open the lock file, read-only when it is not writable."""
-    try:
-        return _open_plain(path, os.O_RDWR | os.O_CREAT)
-    except PermissionError:
-        return _open_plain(path, os.O_RDONLY)
 
 
 def is_free(path: Path) -> bool:
@@ -143,9 +112,11 @@ def is_free(path: Path) -> bool:
         The path is a link or something other than a regular file.
     """
     try:
-        fd = _open_plain(path, os.O_RDONLY)
+        fd = open_plain(path, os.O_RDONLY)
     except FileNotFoundError:
         return True
+    except NotALockError as error:
+        raise BoardError(str(error)) from error
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
@@ -193,7 +164,10 @@ class BoardLock:
             The path is a link or something other than a regular file.
         """
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd = _open(self.path)
+        try:
+            fd = open_lock(self.path)
+        except NotALockError as error:
+            raise BoardError(str(error)) from error
         deadline = time.monotonic() + self.wait_s
         while True:
             try:

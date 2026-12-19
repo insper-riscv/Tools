@@ -107,3 +107,19 @@ def test_a_fifo_in_place_of_the_lock_is_refused(tmp_path: Path) -> None:
     os.mkfifo(path)
     with pytest.raises(BoardError, match="not a regular file"):
         BoardLock(path).acquire()
+
+
+def test_the_owner_is_not_read_through_a_link(tmp_path: Path) -> None:
+    """A planted link does not show the content of another file."""
+    target = tmp_path / "other.lock"
+    with BoardLock(target):
+        path = tmp_path / "de0cv-ws.lock"
+        path.symlink_to(target)
+        check_equal(read_owner(path), None, "link")
+
+
+def test_the_owner_is_not_read_from_a_fifo(tmp_path: Path) -> None:
+    """A FIFO is not opened for reading, which would block."""
+    path = tmp_path / "de0cv-ws.lock"
+    os.mkfifo(path)
+    check_equal(read_owner(path), None, "fifo")
