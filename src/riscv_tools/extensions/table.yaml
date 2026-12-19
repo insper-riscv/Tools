@@ -433,18 +433,15 @@ parameters:
     default: 0
     comment: Entradas de PMP (0, 16 ou 64); com alguma, exige ISA_ZICSR.
 
-  # Os parâmetros DBG_* ainda não têm hardware.
   - name: DBG_MODULE
     type: boolean
     default: false
     comment: Debug Module presente.
-    planned: true
   - name: DBG_JTAG
     type: dbg_jtag_t
     values: [NONE, PINS, VIRTUAL]
     default: NONE
     comment: Transporte JTAG do Debug Module.
-    planned: true
   - name: DBG_TRIGGERS
     values: [0, 1, 2, 3, 4, 5, 6, 7, 8]
     default: 0
@@ -453,78 +450,64 @@ parameters:
     type: boolean
     default: false
     comment: Codificador de trace de instruções presente.
-    planned: true
   - name: DBG_TRACE_FORMAT
     type: dbg_trace_format_t
     values: [ETRACE, NTRACE]
     default: ETRACE
     comment: Formato do trace.
-    planned: true
   - name: DBG_TRACE_SINK
     type: dbg_trace_sink_t
     values: [RAM, SMEM, PIB, ATB]
     default: RAM
     comment: Destino do trace.
-    planned: true
     planned_values: [SMEM]
   - name: DBG_TRACE_RAM_KB
     values: [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
     default: 4
     comment: Tamanho em KiB da RAM de trace, potência de 2 ou 0.
-    planned: true
   - name: DBG_TRACE_RETURN_MODE
     type: dbg_trace_return_mode_t
     values: [NONE, COUNTER, PARTIAL, FULL]
     default: NONE
     comment: Modo de retorno implícito.
-    planned: true
   - name: DBG_TRACE_RETURN_STACK
     values: [0, 1, 2, 3, 4, 5, 6, 7]
     default: 0
     comment: Expoente do tamanho da pilha ou do contador de retorno, de 0 a 7.
-    planned: true
   - name: DBG_TRACE_BPRED_BITS
     values: [0, 1, 2, 3, 4, 5, 6, 7]
     default: 0
     comment: Bits de índice do preditor de desvios do codificador, de 0 a 7.
-    planned: true
   - name: DBG_TRACE_JTC_BITS
     values: [0, 1, 2, 3, 4, 5, 6, 7]
     default: 0
     comment: Bits de índice da cache de destinos de salto, de 0 a 7.
-    planned: true
   - name: DBG_TRACE_TIME_BITS
     values: [0, 16, 32, 48]
     default: 0
     comment: Largura do carimbo de tempo do trace.
-    planned: true
   - name: DBG_TRACE_CONTEXT_BITS
     values: [0, 32]
     default: 0
     comment: Largura do contexto nos pacotes da E-Trace, ou 0 sem contexto.
-    planned: true
   - name: DBG_TRACE_DATA
     type: boolean
     default: false
     comment: Trace de dados presente.
-    planned: true
   - name: DBG_TRACE_PIB_WIDTH
     values: [0, 1, 2, 4, 8, 16]
     default: 0
     comment: Largura em bits da saída paralela de trace.
-    planned: true
   - name: DBG_TRACE_NTRACE_MODE
     type: dbg_trace_ntrace_mode_t
     values: [BTM, HTM, BOTH]
     default: BOTH
     comment: Modos do N-Trace.
-    planned: true
   - name: DBG_TRACE_CONNECTOR
     type: dbg_trace_connector_t
     values: [NONE, MIPI20, MICTOR38]
     default: NONE
     comment: Conector de trace da placa.
-    planned: true
 
 # Cada regra recusa uma combinação: quando `parameter` sai do padrão (uma
 # constante de extensão, quando ligada), ou vale o que `is` diz, junto com

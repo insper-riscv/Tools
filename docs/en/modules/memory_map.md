@@ -1038,6 +1038,16 @@ The `hdmi_tmds` has neither the sequencer fields of the ADV7513 (`init_*`, `i2c_
 
 Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `generic`, `group`, `choices`, `only` and the `limits` (`Limits`, with `minimum` and `maximum`); the properties `minimum` and `maximum` of the `FieldSpec` read the `limits`.
 
+### 9.8. Trace windows
+
+The trace components of the `soc` are windows of `peripherals` with fixed names, checked against the `DBG_TRACE*` parameters.
+
+| Rule | Refuses |
+| :--- | :--- |
+| V-D1 | `DBG_TRACE` without `TRACE_ENCODER` or without the window of the chosen sink |
+| V-D2 | A trace window without `DBG_TRACE` |
+| V-D3 | A trace window smaller than 4 KiB |
+
 ## 10. The `config_pkg`
 
 ### 10.1. Contents

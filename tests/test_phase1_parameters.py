@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from support import (
     check,
     check_equal,
@@ -248,24 +249,25 @@ def test_a_bad_trace_is_refused_on_load(
         load_platform(_platform_file(tmp_path, parameters))
 
 
-@pytest.mark.parametrize(
-    ("parameters", "name"),
-    [
-        ({"DBG_TRACE": True}, "DBG_TRACE"),
-        ({"DBG_TRIGGERS": 0, "DBG_TRACE": True}, "DBG_TRACE"),
-    ],
-)
-def test_the_package_refuses_what_has_no_hardware(
-    tmp_path: Path, parameters: dict[str, Any], name: str
-) -> None:
-    """O `config_pkg` não liga lógica que o núcleo não tem."""
-    with pytest.raises(ValueError, match=f"{name} has no hardware"):
-        _render(tmp_path, {"parameters": parameters})
+def test_the_package_takes_the_trace(tmp_path: Path) -> None:
+    """Com hardware no SoC, o `config_pkg` liga o trace."""
+    path = write_de0cv(tmp_path, {"parameters": {"DBG_TRACE": True}})
+    write_full_matrix(tmp_path / "Core/profiles/matrix.yaml")
+    data = yaml.safe_load(path.read_text("utf-8"))
+    data["peripherals"].update(
+        {
+            "TRACE_ENCODER": {"base": 0xE1000000, "size": "4K"},
+            "TRACE_RAM": {"base": 0xE1001000, "size": "4K"},
+        }
+    )
+    path.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
+    text = render_variant(load_platform(path), path, tmp_path, None)
+    check_in("constant DBG_TRACE : boolean := true;", text)
 
 
-def test_set_does_not_take_a_debug_parameter(tmp_path: Path) -> None:
-    """Uma variante não liga o que não tem hardware."""
-    with pytest.raises(ValueError, match="not a constant"):
+def test_set_checks_the_debug_parameters(tmp_path: Path) -> None:
+    """Uma variante com o Debug Module pede o `Sdext`."""
+    with pytest.raises(ValueError, match="DBG_MODULE exige ISA_SDEXT"):
         _render(tmp_path, {}, {"DBG_MODULE": True})
 
 

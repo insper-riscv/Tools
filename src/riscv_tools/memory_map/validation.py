@@ -9,6 +9,7 @@ from riscv_tools.memory_map import (
     sram_split,
     storage,
     timers,
+    trace_windows,
 )
 from riscv_tools.memory_map.core import (
     DEFAULT_ADDRESS_BITS,
@@ -355,6 +356,7 @@ def validate_platform(
     ]
     problems += _core_map_problems(platform, bits)
     problems += timers.problems(platform) + external.problems(platform)
+    problems += trace_windows.problems(platform)
     return problems + _peripheral_problems(
         platform_list(platform, "peripherals"), spans, bits
     )
