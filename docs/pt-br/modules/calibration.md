@@ -14,7 +14,7 @@ Para cada perfil da lista o laço executa, nesta ordem:
 6. toma o travamento da máquina (`/tmp/quartus-<máquina>.lock`, o mesmo das outras trilhas; um link ou um arquivo que não é comum no lugar dele é recusado) e roda `quartus_sh -t <script> <semente> <map|fit> [GENERIC=valor ...]`, em que o script é o do projeto ou o `compile.tcl` de `program --stop-after`;
 7. lê o `*.map.rpt` e o `*.map.summary` (e, com `fit`, o `*.fit.rpt` e o `*.fit.summary`) e grava um registro YAML.
 
-Um perfil cujo registro já traz o mesmo hash, semente e generics é pulado, de modo que uma execução interrompida continua de onde parou.
+O nome do perfil começa por `rv32i`, `rv32e`, `rv64i` ou `rv64e`. Um perfil cujo registro já traz o mesmo hash, semente e generics é pulado, de modo que uma execução interrompida continua de onde parou.
 
 ## 2. Registro bruto
 

@@ -355,6 +355,13 @@ def rule_fit(ctx: Context) -> list[Finding]:
     ]
 
 
+def _utilization(used: int | None, total: int) -> float | None:
+    """Give the fraction used; None without a number or a capacity."""
+    if used is None or total == 0:
+        return None
+    return round(used / total, 4)
+
+
 def capacity_report(ctx: Context) -> dict[str, Any] | None:
     """Write the estimate as the report of `board generate`.
 
@@ -381,14 +388,12 @@ def capacity_report(ctx: Context) -> dict[str, Any] | None:
         "logic": {
             "estimated": logic,
             "total": capacity.logic,
-            "utilization": (
-                None if logic is None else round(logic / capacity.logic, 4)
-            ),
+            "utilization": _utilization(logic, capacity.logic),
         },
         "ram_blocks": {
             "estimated": outcome.blocks,
             "total": capacity.ram_blocks,
-            "utilization": round(outcome.blocks / capacity.ram_blocks, 4),
+            "utilization": _utilization(outcome.blocks, capacity.ram_blocks),
         },
         "missing": list(outcome.missing),
         "findings": [item.message for item in outcome.findings],

@@ -14,7 +14,7 @@ For each profile of the list the loop does, in this order:
 6. takes the machine lock (`/tmp/quartus-<machine>.lock`, the same one the other tracks use; a link or a non-regular file in its place is refused) and runs `quartus_sh -t <script> <seed> <map|fit> [GENERIC=value ...]`, where the script is the project's or the `compile.tcl` of `program --stop-after`;
 7. reads `*.map.rpt` and `*.map.summary` (and, with `fit`, `*.fit.rpt` and `*.fit.summary`) and writes a YAML record.
 
-A profile whose record already holds the same hash, seed and generics is skipped, so an interrupted run resumes where it stopped.
+The name of a profile starts with `rv32i`, `rv32e`, `rv64i` or `rv64e`. A profile whose record already holds the same hash, seed and generics is skipped, so an interrupted run resumes where it stopped.
 
 ## 2. Raw record
 
