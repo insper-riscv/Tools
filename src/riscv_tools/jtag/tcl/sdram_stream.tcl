@@ -100,7 +100,7 @@ proc stream_words {} {
 
 # the words of a text file, as a list
 proc read_words {path} {
-    if {[catch {open $path r} fh]} { fail 1 "cannot open $path: $fh" }
+    if {[catch {open [file join [pwd] $path] r} fh]} { fail 1 "cannot open $path: $fh" }
     set words {}
     while {[gets $fh line] >= 0} {
         set line [string trim $line]
@@ -130,7 +130,7 @@ if {[catch {
 lassign [settle $DEADLINE_MS] status word data
 if {!($status & $INITIALIZED)} { fail 6 "the SDRAM is not initialized" }
 
-switch $CMD {
+switch -- $CMD {
     info {
         puts [format "INFO=%08x" [control $SUB_INFO 0 0]]
     }
@@ -180,7 +180,7 @@ switch $CMD {
                 lappend out [string range $r [expr {$end - 7}] $end]
             }
         }
-        if {[catch {open $path w} fh]} { fail 1 "cannot write $path: $fh" }
+        if {[catch {open [file join [pwd] $path] w} fh]} { fail 1 "cannot write $path: $fh" }
         foreach w $out { puts $fh $w }
         close $fh
         puts "OK $count"

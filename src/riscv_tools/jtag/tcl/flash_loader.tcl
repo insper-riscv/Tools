@@ -96,7 +96,7 @@ proc summary {} {
     return [list $count $sum]
 }
 
-switch $CMD {
+switch -- $CMD {
     halt { halt_core; puts "OK" }
     run {
         shift $OP_RUN 0 0
@@ -120,7 +120,7 @@ switch $CMD {
     }
     load {
         lassign $ARGS first path expected_count expected_sum after
-        if {[catch {open $path r} fh]} { fail 1 "cannot open $path: $fh" }
+        if {[catch {open [file join [pwd] $path] r} fh]} { fail 1 "cannot open $path: $fh" }
         set words {}
         while {[gets $fh line] >= 0} {
             set line [string trim $line]

@@ -28,6 +28,8 @@ When the platform asks for video (`io.video`), the generation resolves the mode 
 
 Generation has a single path: `board generate`, `program` and `run` (with the `quartus.generate` key of the configuration, before reconfiguring the board) write the project and the memory map through it, never through a second piece of code.
 
+The values written to the `.qsf` and the `.qpf` go through [`quartus_values`](quartus_values.md), including the `qsf` lines of the family file, and the path of the generator is shell quoted in `generate_ip.sh`.
+
 ## 3. Usage
 
 ```bash

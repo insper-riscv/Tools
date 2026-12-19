@@ -98,6 +98,7 @@
 | [`pin_assignments`](modules/pin_assignments.md) | Escreve as atribuições de pinos. |
 | [`chip_package`](modules/chip_package.md) | Gera o pacote VHDL com os tempos de um chip. |
 | [`quartus_project`](modules/quartus_project.md) | Gera os arquivos `.qpf` e `.qsf`. |
+| [`quartus_values`](modules/quartus_values.md) | Confere os valores entregues ao Quartus. |
 | [`memory_map`](modules/memory_map.md) | Gera e confere o mapa de memória. |
 | [`check_names`](modules/check_names.md) | Recusa os nomes antigos de chaves e de memórias. |
 | [`asic`](modules/asic.md) | Gera o alvo ASIC e confere a netlist. |
@@ -126,6 +127,7 @@
 | [`ipxact`](modules/ipxact.md) | Gera e confere descrições IP-XACT. |
 | [`tree_check`](modules/tree_check.md) | Confere as pastas e os arquivos de um repositório. |
 | [`path_check`](modules/path_check.md) | Confere se os caminhos da configuração existem. |
+| [`contained_path`](modules/contained_path.md) | Confere que um caminho fica dentro de uma pasta. |
 | [`timing_paths`](modules/timing_paths.md) | Lista os piores caminhos de temporização. |
 | [`quartus_reports`](modules/quartus_reports.md) | Lê os relatórios de recursos do Quartus. |
 | [`fit_estimate`](modules/fit_estimate.md) | Estima se um perfil cabe em uma placa. |

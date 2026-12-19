@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
+from riscv_tools.quartus_values import revision
 
 TCL_FILE = Path(__file__).parent / "tcl" / "paths.tcl"
 PATH_PREFIX = "PATH\t"
@@ -225,12 +226,14 @@ def run_timing_paths(
     ------
     RuntimeError
         The analyzer failed.
+    ValueError
+        The project name would be read as an option.
     """
     cmd = [
         "quartus_sta",
         "-t",
         str(TCL_FILE),
-        project_name,
+        revision(project_name),
         str(npaths),
         model,
     ]

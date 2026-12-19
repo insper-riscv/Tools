@@ -35,6 +35,8 @@ The fields of a JTAG connection behave differently over time:
 
 - Quartus Prime Lite on `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), installed as in Infra's `QUARTUS_INSTALL.md`, and a board with a USB-Blaster attached over JTAG.
 
+The scripts that take a file open it by its absolute path, so a name starting with `|` is a file and not a command.
+
 ## 6. Tests
 
 The reading of `jtagconfig` and the cable choice are tested with fixtures in `tests/test_jtag_link.py` and `tests/test_board_*.py`. Access to the cable itself has no automated test here; a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.

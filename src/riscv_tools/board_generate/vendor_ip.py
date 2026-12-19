@@ -9,6 +9,7 @@ escreve a linha do `.qsf` e o script que chama o gerador.
 """
 
 import posixpath
+import shlex
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -46,7 +47,7 @@ def _script(generator: str) -> str:
         "# (QUARTUS_ROOTDIR) e escreve max10_adc_core/synthesis/.\n"
         "set -euo pipefail\n"
         'here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
-        f'"$here/{generator}" "$here"\n'
+        f'"$here"/{shlex.quote(generator)} "$here"\n'
     )
 
 

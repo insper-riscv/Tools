@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 from riscv_tools.catalog_location import PLATFORM_FOLDER
+from riscv_tools.contained_path import contained
 from riscv_tools.process import QUICK, External, run_tool
 from riscv_tools.repo_walk import submodule_urls
 
@@ -17,6 +18,8 @@ DEFAULT_SOURCE = "https://github.com/insper-riscv/Platform.git"
 WORKSPACE_FOLDER = "hardware"
 MODULES = ("Common-Components", "Core", "Memory", "Peripherals")
 _SHA = re.compile(r"[0-9a-f]{40}")
+# Formas aceitas do endereço da `Platform`, além de uma pasta local.
+_REMOTE = re.compile(r"(?:https://|ssh://|[\w.-]+@[\w.-]+:(?!:))[^\s]+")
 
 
 def _git(folder: Path, *args: str) -> str:
@@ -79,6 +82,33 @@ def _module_url(url: str, source: str) -> str:
     )
 
 
+def _platform_url(source: str) -> str:
+    """Check the address the `Platform` is downloaded from.
+
+    Parameters
+    ----------
+    source : str
+        The address the user gave.
+
+    Returns
+    -------
+    str
+        The same address.
+
+    Raises
+    ------
+    ValueError
+        If it is not `https`, `ssh` or a folder of this computer, or has
+        a line break.
+    """
+    safe = "\n" not in source and "\r" not in source
+    if safe and (_REMOTE.fullmatch(source) or Path(source).is_dir()):
+        return source
+    raise ValueError(
+        f"{source!r} is not an https or ssh address, nor a local folder"
+    )
+
+
 def pinned_modules(platform: Path, source: str) -> dict[str, tuple[str, str]]:
     """Read the modules the `Platform` records.
 
@@ -134,6 +164,35 @@ def _checkout(folder: Path, url: str, sha: str) -> None:
     _hide_submodules(folder)
 
 
+def _module_paths(folder: Path) -> str:
+    """List the `path` entries of the `.gitmodules` of a clone.
+
+    Parameters
+    ----------
+    folder : Path
+        The clone.
+
+    Returns
+    -------
+    str
+        One `key value` line per entry; empty without any.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        If `git` fails for another reason.
+    """
+    try:
+        return _git(
+            folder, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$"
+        )
+    except subprocess.CalledProcessError as error:
+        # O `git config` sai com 1 quando nenhuma chave combina.
+        if error.returncode != 1:
+            raise
+        return ""
+
+
 def _hide_submodules(folder: Path) -> None:
     """Remove the empty folders of the submodules of a clone.
 
@@ -145,16 +204,18 @@ def _hide_submodules(folder: Path) -> None:
     ----------
     folder : Path
         The clone.
+
+    Raises
+    ------
+    ValueError
+        If a submodule path of the clone leads outside of it.
     """
     if not (folder / ".gitmodules").is_file():
         return
-    listed = _git(
-        folder, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$"
-    )
-    for line in listed.splitlines():
+    for line in _module_paths(folder).splitlines():
         key, _, path = line.partition(" ")
         name = key.removeprefix("submodule.").removesuffix(".path")
-        mount = folder / path
+        mount = contained(folder, path)
         if mount.is_dir() and not any(mount.iterdir()):
             mount.rmdir()
         _git(folder, "config", f"submodule.{name}.ignore", "all")
@@ -162,7 +223,15 @@ def _hide_submodules(folder: Path) -> None:
 
 
 def _gitmodules(modules: dict[str, str]) -> str:
-    """Write the `.gitmodules` of the workspace."""
+    """Write the `.gitmodules` of the workspace.
+
+    Raises
+    ------
+    ValueError
+        If an address has a line break, which would add directives.
+    """
+    if any("\n" in url or "\r" in url for url in modules.values()):
+        raise ValueError("a module address has a line break")
     return "".join(
         f'[submodule "{name}"]\n\tpath = {name}\n\turl = {url}\n'
         for name, url in modules.items()
@@ -184,10 +253,12 @@ def fetch_workspace(source: str, target: Path) -> None:
     FileExistsError
         If the folder already exists.
     ValueError
-        If the `Platform` does not record the four modules.
+        If the address is refused or the `Platform` does not record the
+        four modules.
     subprocess.CalledProcessError
         If `git` fails.
     """
+    _platform_url(source)
     if target.exists():
         raise FileExistsError(f"{target} already exists")
     target.mkdir(parents=True)

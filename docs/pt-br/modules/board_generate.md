@@ -28,6 +28,8 @@ A geração tem um só caminho: o `board generate`, o `program` e o `run` (com a
 
 As fontes do projeto vêm do `top` da plataforma. Com uma memória `storage: lut`, a geração acrescenta o componente `Memory/lut_ram` e, com a primeira memória de instruções em lógica, também o `Memory/lut_flash`.
 
+Os valores escritos no `.qsf` e no `.qpf` passam pelo [`quartus_values`](quartus_values.md), inclusive as linhas `qsf` do arquivo de família, e o caminho do gerador vai entre aspas de shell no `generate_ip.sh`.
+
 ## 3. Uso
 
 ```bash
