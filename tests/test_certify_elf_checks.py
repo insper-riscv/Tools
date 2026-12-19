@@ -26,8 +26,14 @@ def _big_endian() -> bytes:
 
 @pytest.mark.parametrize(
     "content",
-    [b"", b"\x7fELF", b"\x7fELF\x01\x01", b"junk" * 20, _elf64()]
-    + [_big_endian()],
+    [
+        b"",
+        b"\x7fELF",
+        b"\x7fELF\x01\x01",
+        b"junk" * 20,
+        _elf64(),
+        _big_endian(),
+    ],
     ids=["empty", "magic-only", "short-header", "not-elf", "64-bit", "be"],
 )
 def test_a_file_that_is_not_an_elf32_is_refused(
