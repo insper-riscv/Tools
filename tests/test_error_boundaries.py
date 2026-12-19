@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from support import check, check_equal, check_false, check_in
 
+from riscv_tools import cli
 from riscv_tools.app_api import base, envelope, project_files
 from riscv_tools.config_files import read_project_config
 from riscv_tools.jtag import hardware
@@ -87,3 +88,17 @@ def test_a_broken_yaml_stays_inside_the_envelope(
         envelope.run("platform.show", action)
     check_equal(stop.value.code, 1)
     check_in('"code": "invalid_request"', capsys.readouterr().out)
+
+
+def test_the_command_line_reports_a_failure_in_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A broken configuration ends with a message and status 1."""
+    path = tmp_path / "config.yaml"
+    path.write_text("a: [1\n")
+    words = [f"--config={path}", f"--root={tmp_path}", "compile", "--emit=hex"]
+    monkeypatch.setattr(sys, "argv", ["riscv-tools", *words])
+    with pytest.raises(SystemExit) as stop:
+        cli.main()
+    check_in("riscv-tools compile:", str(stop.value.code))
+    check_in("config.yaml", str(stop.value.code))

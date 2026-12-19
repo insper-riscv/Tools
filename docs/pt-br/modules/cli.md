@@ -24,6 +24,8 @@ A linha de comando do `riscv-tools`: monta o analisador de argumentos, registra 
 
 Uma opção que o analisador não conhece é um erro, e um nome abreviado até um prefixo também.
 
+Uma falha do projeto, de um arquivo ou de uma ferramenta (configuração inválida, programa ausente, tempo esgotado, comando que termina com erro) sai como uma linha `riscv-tools <subcomando>: <mensagem>` no `stderr`, com o código 1. Só um defeito do próprio pacote imprime o rastreamento do Python.
+
 ## 3. Grupos de subcomandos
 
 | Arquivo | Subcomandos |
@@ -55,6 +57,7 @@ Os subcomandos de `_COMMANDS_WITHOUT_CONFIG` rodam sem ele, porque leem só arqu
 | `tests/test_cli_options.py` | O `board generate` aceita a placa dos dois lados, um prefixo de opção é recusado e a ajuda lista os subcomandos que dispensam a configuração. |
 | `tests/test_cli_filters.py` | Os filtros `--only` e `--exclude` das suítes. |
 | `tests/test_cli_compile.py` | Os tratadores de `compile`, `spike-run` e afins. |
+| `tests/test_error_boundaries.py` | Uma falha conhecida sai numa linha, sem rastreamento. |
 
 ---
 
