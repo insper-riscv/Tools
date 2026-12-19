@@ -197,3 +197,30 @@ def test_a_missing_program_is_reported(tmp_path: Path) -> None:
     done = _cli(tmp_path, "debug", "none.elf", "--platform", "platform.yaml")
     check_equal(done.returncode, 1)
     check_in("is not a file", done.stderr)
+
+
+@pytest.mark.parametrize("ports", [(0, 3333), (9824, 65536)])
+def test_a_port_out_of_range_is_refused(ports: tuple[int, int]) -> None:
+    """A porta 0 só faria a espera estourar."""
+    with pytest.raises(ValueError, match="out of 1 to"):
+        debug_session.Ports(*ports)
+
+
+def test_a_gdb_script_path_cannot_add_a_command(tmp_path: Path) -> None:
+    """Uma quebra de linha no nome viraria outro comando."""
+    target = debug_session.from_platform(_platform(tmp_path))
+    with pytest.raises(ValueError, match="GDB script"):
+        debug_session.gdb_commands(
+            target, Ports(), extra=(tmp_path / "a\nshell id",)
+        )
+
+
+@pytest.mark.parametrize(
+    "content", [b"\x7fELF\x01\x01\x01\x00\x00\x00", b"\x7fELF\x03\x01"]
+)
+def test_a_cut_elf_has_no_entry(tmp_path: Path, content: bytes) -> None:
+    """Um cabeçalho incompleto não dá o endereço 0."""
+    path = tmp_path / "cut.elf"
+    path.write_bytes(content)
+    with pytest.raises(ValueError, match=r"cut\.elf"):
+        debug_session.elf_entry(path)

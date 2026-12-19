@@ -8,6 +8,9 @@ from riscv_tools.debug_session.target import DebugTarget
 #: Bits do registrador de instrução do DTM, da especificação de debug.
 DEFAULT_IRLEN = 5
 _LOOPBACK = "127.0.0.1"
+_LAST_PORT = 65535
+# No `gdb -x`, uma linha nova começaria outro comando.
+_GDB_UNSAFE = frozenset("\n\r\0")
 # Caracteres que mudariam o sentido de um valor dentro de um script Tcl.
 _TCL_UNSAFE = frozenset("{}\n\r\0\\")
 
@@ -27,6 +30,18 @@ class Ports:
 
     jtag: int = 9824
     gdb: int = 3333
+
+    def __post_init__(self) -> None:
+        """Refuse a port that no server can be reached on.
+
+        Raises
+        ------
+        ValueError
+            A port is out of 1 to 65535.
+        """
+        for port in (self.jtag, self.gdb):
+            if not 1 <= port <= _LAST_PORT:
+                raise ValueError(f"port {port} is out of 1 to {_LAST_PORT}")
 
 
 def _tcl_word(path: Path) -> str:
@@ -108,6 +123,31 @@ def openocd_config(
     return "\n".join(lines) + "\n"
 
 
+def _gdb_source(path: Path) -> str:
+    """Write the `source` command of a script.
+
+    Parameters
+    ----------
+    path : Path
+        The script. `source` takes the rest of the line as its name, so
+        spaces need no quoting.
+
+    Returns
+    -------
+    str
+        The command.
+
+    Raises
+    ------
+    ValueError
+        The path would break the line.
+    """
+    text = str(path)
+    if _GDB_UNSAFE & set(text):
+        raise ValueError(f"{text!r} cannot be written in a GDB script")
+    return f"source {text}"
+
+
 def gdb_commands(
     target: DebugTarget,
     ports: Ports,
@@ -136,7 +176,7 @@ def gdb_commands(
     lines += [f"mem {r.base:#x} {r.end:#x} rw" for r in target.memories]
     # Um registrador de periférico só aceita a palavra inteira.
     lines += [f"mem {r.base:#x} {r.end:#x} rw 32" for r in target.peripherals]
-    lines += [f"source {path}" for path in extra]
+    lines += [_gdb_source(path) for path in extra]
     lines.append(f"target extended-remote {_LOOPBACK}:{ports.gdb}")
     if load:
         lines.append("load")

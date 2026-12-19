@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from typing import Self
 
 _CHUNK = 4096
+# Segundos para o OpenOCD receber as respostas.
+_SEND_TIMEOUT = 10.0
 
 
 @dataclass(frozen=True)
@@ -165,4 +167,10 @@ class BitbangServer:
         """
         if bits and self._client is not None and not self.closed:
             answer = "".join("1" if bit else "0" for bit in bits)
-            self._client.sendall(answer.encode("ascii"))
+            # A leitura não bloqueia; o envio espera o outro lado.
+            self._client.settimeout(_SEND_TIMEOUT)
+            try:
+                self._client.sendall(answer.encode("ascii"))
+                self._client.setblocking(False)
+            except (ConnectionError, TimeoutError):
+                self.close()

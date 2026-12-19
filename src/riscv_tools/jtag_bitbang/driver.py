@@ -41,6 +41,26 @@ class JtagPins:
     trst_n: Any = None
 
 
+def _level(pin: Any) -> int:
+    """Read the level of an output of the design.
+
+    Parameters
+    ----------
+    pin : Any
+        The handle.
+
+    Returns
+    -------
+    int
+        0 or 1; an undefined or floating level, as before the reset of
+        the TAP, reads as 0.
+    """
+    try:
+        return int(pin.value)
+    except ValueError:
+        return 0
+
+
 def apply(pins: JtagPins, command: Command, replies: list[int]) -> bool:
     """Move the pins as one command says.
 
@@ -66,7 +86,7 @@ def apply(pins: JtagPins, command: Command, replies: list[int]) -> bool:
         pins.tck.value = command.tck
         return True
     if isinstance(command, Read):
-        replies.append(int(pins.tdo.value))
+        replies.append(_level(pins.tdo))
         return False
     if isinstance(command, Reset) and pins.trst_n is not None:
         pins.trst_n.value = int(not command.trst)
@@ -95,6 +115,8 @@ async def _run_batch(
     """
     replies: list[int] = []
     for command in commands:
+        if command == Quit():
+            break
         if apply(pins, command, replies):
             await wait()
     server.reply(replies)

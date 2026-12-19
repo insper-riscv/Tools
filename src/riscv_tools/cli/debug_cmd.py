@@ -6,6 +6,8 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 
+import yaml
+
 from riscv_tools import debug_session
 from riscv_tools.cli.common import platform_file, project_root
 
@@ -144,7 +146,7 @@ def cmd_debug(args: argparse.Namespace) -> None:
                 else Path(tmp)
             )
             status = _debug(args, _options(args, root, elf, out_dir), target)
-    except (OSError, ValueError, RuntimeError) as error:
+    except (OSError, ValueError, RuntimeError, yaml.YAMLError) as error:
         print(f"debug: {error}", file=sys.stderr)
         sys.exit(1)
     sys.exit(status)
@@ -159,4 +161,9 @@ def cmd_debug_semihosting(args: argparse.Namespace) -> None:
         The parsed arguments: args.out, the source folder of the crate.
     """
     folder = project_root(args) / args.out
-    print(f"Wrote {debug_session.write_rust_module(folder)}")
+    try:
+        written = debug_session.write_rust_module(folder)
+    except OSError as error:
+        print(f"debug-semihosting: {error}", file=sys.stderr)
+        sys.exit(1)
+    print(f"Wrote {written}")

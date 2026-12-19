@@ -183,3 +183,22 @@ def test_openocd_reads_the_idcode_of_the_model(tmp_path: Path) -> None:
                 openocd.kill()
     text = log.read_text(encoding="utf-8")
     check_in(f"tap/device found: {IDCODE:#010x}", text, text)
+
+
+def test_nothing_runs_after_the_host_quits() -> None:
+    """O que vem depois do `Q` no mesmo pacote é descartado."""
+    tap = _Tap()
+    with BitbangServer(0) as server, socket.socket() as host:
+        host.connect(("127.0.0.1", server.port))
+        host.sendall(b"Q7")
+        _serve(server, tap)
+    check_equal((tap.pins.tck.value, tap.pins.tdi.value), (0, 0))
+
+
+def test_an_undefined_tdo_reads_as_zero() -> None:
+    """Antes do reset do TAP a simulação dá `U` em `TDO`."""
+    pins = _pins()
+    pins.tdo.value = "U"
+    replies: list[int] = []
+    jtag_bitbang.apply(pins, Read(), replies)
+    check_equal(replies, [0])

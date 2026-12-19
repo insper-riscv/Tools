@@ -204,14 +204,17 @@ def elf_entry(elf: Path) -> int:
     Raises
     ------
     ValueError
-        The file is not a little-endian ELF.
+        The file is not a whole little-endian ELF header.
     """
     with elf.open("rb") as file:
         header = file.read(32)
-    if header[:4] != b"\x7fELF" or header[5:6] != b"\x01":
+    known = header[4:5] in (b"\x01", b"\x02") and header[5:6] == b"\x01"
+    if header[:4] != b"\x7fELF" or not known:
         raise ValueError(f"{elf} is not a little-endian ELF")
     # e_entry começa no byte 24 e tem 4 bytes no ELF32, 8 no ELF64.
     width = 8 if header[4:5] == b"\x02" else 4
+    if len(header) < 24 + width:
+        raise ValueError(f"{elf} is truncated")
     return int.from_bytes(header[24 : 24 + width], "little")
 
 

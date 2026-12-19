@@ -9,6 +9,7 @@ use core::fmt;
 
 const SYS_OPEN: usize = 0x01;
 const SYS_CLOSE: usize = 0x02;
+const SYS_WRITEC: usize = 0x03;
 const SYS_WRITE0: usize = 0x04;
 const SYS_READ: usize = 0x06;
 const SYS_EXIT_EXTENDED: usize = 0x20;
@@ -45,12 +46,19 @@ mod call {
 
 /// Escreve um texto no console do hospedeiro.
 pub fn write_str(text: &str) {
-    // `SYS_WRITE0` pede um texto terminado em zero.
+    // `SYS_WRITE0` pede um texto terminado em zero, então um zero do
+    // próprio texto sai sozinho, por `SYS_WRITEC`.
     let mut buffer = [0_u8; 65];
-    for chunk in text.as_bytes().chunks(buffer.len() - 1) {
-        buffer[..chunk.len()].copy_from_slice(chunk);
-        buffer[chunk.len()] = 0;
-        call::semihosting(SYS_WRITE0, buffer.as_ptr() as usize);
+    for (index, part) in text.as_bytes().split(|&byte| byte == 0).enumerate() {
+        if index > 0 {
+            let zero = 0_u8;
+            call::semihosting(SYS_WRITEC, core::ptr::from_ref(&zero) as usize);
+        }
+        for chunk in part.chunks(buffer.len() - 1) {
+            buffer[..chunk.len()].copy_from_slice(chunk);
+            buffer[chunk.len()] = 0;
+            call::semihosting(SYS_WRITE0, buffer.as_ptr() as usize);
+        }
     }
 }
 
