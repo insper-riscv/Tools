@@ -62,7 +62,7 @@ def test_reference_encoder(name: str, return_mode: str) -> None:
     settings = NTRACE._replace(return_mode=return_mode)
 
     check_equal(len(program.addresses()), len(set(program.addresses())))
-    found = decoder("NTRACE").decode(_trace(name), program, settings, {})
+    found = decoder("NTRACE")(_trace(name), program, settings, {})
 
     text = "".join(
         f"{item.pc:x}\n" for item in found if isinstance(item, Retired)
