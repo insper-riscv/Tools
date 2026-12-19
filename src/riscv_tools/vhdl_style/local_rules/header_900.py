@@ -37,7 +37,7 @@ class rule_header_900(LocalRule):
     """Require the header block at the top of the file.
 
     The block is a line of `=`, the description in Portuguese and a
-    closing line of `=`, of any width (CONTRIBUTING, section 4.1).
+    closing line of `=`, of any width (CONTRIBUTING, section 3).
     """
 
     group = "header"
@@ -65,6 +65,6 @@ class rule_header_900(LocalRule):
                 1,
                 "O arquivo deve abrir com o cabeçalho: uma linha de `=`, "
                 "a descrição em português e uma linha de `=` de "
-                "fechamento (CONTRIBUTING, seção 4.1)",
+                "fechamento (CONTRIBUTING, seção 3)",
             )
         ]

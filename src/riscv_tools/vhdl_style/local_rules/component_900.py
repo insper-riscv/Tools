@@ -97,8 +97,9 @@ class rule_component_900(LocalRule):
     The rule has no exception for generated IP (PLLs), which the
     repository leaves out of the check in `paths.yaml`. The only
     exception is a vendor primitive listed in `vendor_primitives.yaml`
-    (`altsyncram`, `sld_virtual_jtag`, `sdram_platform_pll`), which the
-    Quartus Lite exposes only as a component, and for the entries that
+    (`altsyncram`, `sld_virtual_jtag`, `sdram_platform_pll` and the ASIC
+    macros `rom_1r`, `sram_1rw`, `sram_2rw` and `io_pad_bidir`), which
+    have no entity visible to the VHDL, and for the entries that
     name a `requires_library` only in a file that makes it visible.
     The rule reports the instance written with the name of a component
     and no `entity` (`inst_x : name port map`) when the name is not in

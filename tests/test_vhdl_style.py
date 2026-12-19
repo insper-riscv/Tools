@@ -675,3 +675,23 @@ def test_the_subcommands_are_registered_without_a_config(
         )
         cli.main()
     check_in("src/x.vhd", capsys.readouterr().out)
+
+
+def test_an_empty_file_is_reported_not_a_crash(tmp_path: Path) -> None:
+    """An empty `.vhd` lacks the header."""
+    problems = _violations(tmp_path, "")
+    check_equal(_lines_of(problems, "header_900"), [1])
+
+
+@pytest.mark.parametrize(
+    "rule", ["header_900", "docstring_900"], ids=["header", "docstring"]
+)
+def test_the_messages_cite_section_three(tmp_path: Path, rule: str) -> None:
+    """Header and docstrings are section 3 of the VHDL guide."""
+    text = ENTITY.replace(
+        "entity e is", "entity e is\n  port (i_a : in std_logic);"
+    )
+    problems = _violations(tmp_path, text)
+    found = [line for line in problems if f"){rule} -- " in line]
+    check(bool(found))
+    check(all("seção 3)" in line for line in found))

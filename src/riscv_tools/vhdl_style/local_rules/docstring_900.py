@@ -79,7 +79,7 @@ class rule_docstring_900(LocalRule):
     Covers `generic`, `port`, `constant`, `subtype`, `type`, `signal`,
     `alias` and `variable`. A comment at the end of the line does not
     count, and neither does a line of separator (CONTRIBUTING, section
-    4.2). The parameters of a function or procedure are not declarations
+    3). The parameters of a function or procedure are not declarations
     for this rule.
     """
 
@@ -110,7 +110,7 @@ class rule_docstring_900(LocalRule):
                     (
                         line,
                         f"A declaração de {kind} precisa de um comentário "
-                        "próprio na linha acima (CONTRIBUTING, seção 4.2)",
+                        "próprio na linha acima (CONTRIBUTING, seção 3)",
                     )
                 )
         return found
