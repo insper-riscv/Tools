@@ -6,6 +6,7 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.config_files import load_yaml
 from riscv_tools.new_project.naming import check_slug
 
 PROJECT_FILE = "project.yaml"
@@ -128,9 +129,9 @@ def read_manifest(path: Path) -> Manifest:
     Raises
     ------
     ValueError
-        If the file is not a mapping or lacks a field.
+        If the file is not valid YAML, not a mapping or lacks a field.
     """
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = load_yaml(path)
     if not isinstance(data, dict):
         raise ValueError(f"{path}: not a YAML mapping")
     fields = cast(dict[str, Any], data)
