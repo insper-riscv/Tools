@@ -20,6 +20,10 @@ from riscv_tools.jtag_bitbang.protocol import (
 )
 
 
+# Consultas vazias seguidas até o hospedeiro contar como ocioso.
+_PATIENCE = 64
+
+
 @dataclass(frozen=True)
 class JtagPins:
     """Os sinais de JTAG de um projeto: cada um tem um `value`.
@@ -129,6 +133,7 @@ async def serve(
     server: BitbangServer,
     pins: JtagPins,
     wait: Callable[[], Awaitable[object]],
+    idle: Callable[[], Awaitable[object]] | None = None,
 ) -> None:
     """Atende um OpenOCD até ele encerrar.
 
@@ -142,10 +147,18 @@ async def serve(
         Dá o aguardável que deixa passar meio período de `TCK`, como
         `lambda: Timer(50, unit="ns")`. Também é aguardado enquanto não
         há o que fazer, para o projeto continuar rodando.
+    idle : Callable, optional
+        Aguardável mais longo, usado enquanto o hospedeiro está
+        ocioso, para o simulador não acordar a cada meio período.
+        Sem ele vale `wait`.
     """
+    empty = 0
     while not server.closed:
         commands = server.poll()
         if commands:
+            empty = 0
             await _run_batch(server, pins, commands, wait)
         else:
-            await wait()
+            empty += 1
+            pause = idle if idle and empty > _PATIENCE else wait
+            await pause()

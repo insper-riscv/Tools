@@ -202,3 +202,32 @@ def test_an_undefined_tdo_reads_as_zero() -> None:
     replies: list[int] = []
     jtag_bitbang.apply(pins, Read(), replies)
     check_equal(replies, [0])
+
+
+class _QuietServer(BitbangServer):
+    """Um servidor sem hospedeiro, que fecha depois de `polls` consultas."""
+
+    def __init__(self, polls: int) -> None:
+        super().__init__(0)
+        self.polls = polls
+
+    def poll(self) -> list[jtag_bitbang.Command]:
+        self.polls -= 1
+        if not self.polls:
+            self.close()
+        return []
+
+
+def test_an_idle_host_is_polled_at_the_longer_wait() -> None:
+    """Depois de 64 consultas vazias, a espera longa toma o lugar."""
+    waits: list[str] = []
+
+    async def short() -> None:
+        waits.append("short")
+
+    async def long() -> None:
+        waits.append("long")
+
+    with _QuietServer(70) as server:
+        asyncio.run(jtag_bitbang.serve(server, _pins(), short, long))
+    check_equal(waits, ["short"] * 64 + ["long"] * 6)
