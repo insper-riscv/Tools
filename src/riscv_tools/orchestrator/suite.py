@@ -3,6 +3,8 @@
 import json
 import subprocess
 import time
+from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from riscv_tools import (
@@ -178,7 +180,7 @@ class _SuiteRun:
                 return True
             except subprocess.CalledProcessError as exc:
                 already_compiled = True
-                if not self._can_retry(exc):
+                if not self._can_retry(self.manifest[0]["name"], exc):
                     return False
 
     def _reconfigure_once(self, already_compiled: bool) -> None:
@@ -211,16 +213,20 @@ class _SuiteRun:
                 ctx.project_dir,
             )
 
-    def _can_retry(self, exc: subprocess.CalledProcessError) -> bool:
-        """Classify a failure of the initial reconfigure.
+    def _can_retry(
+        self, name: str, exc: subprocess.CalledProcessError
+    ) -> bool:
+        """Classify a failure of a step outside the recovery tiers.
 
-        There is no retry path for the initial reconfigure: either the
-        failure matches a known JTAG or cable signature and is handled
-        like every other call site, or it is a real build or hardware
-        problem and propagates.
+        The initial reconfigure and the writes of the display have no
+        tiers: either the failure matches a known JTAG or cable
+        signature and is handled like every other call site, or it is a
+        real build or hardware problem and propagates.
 
         Parameters
         ----------
+        name : str
+            The test (or first test) the step belongs to.
         exc : subprocess.CalledProcessError
             The failure.
 
@@ -237,8 +243,32 @@ class _SuiteRun:
         try:
             raise_if_hardware_failure(exc)
         except NeedsHumanInterventionError as hi_exc:
-            return self.handle_hardware_stop(self.manifest[0]["name"], hi_exc)
+            return self.handle_hardware_stop(name, hi_exc)
         raise exc
+
+    def _show(self, name: str, write: Callable[[], object]) -> bool:
+        """Write on the board display, retrying after a hardware stop.
+
+        Parameters
+        ----------
+        name : str
+            The test the write belongs to.
+        write : callable
+            The write.
+
+        Returns
+        -------
+        bool
+            False if the suite must stop.
+        """
+        while True:
+            try:
+                write()
+            except subprocess.CalledProcessError as exc:
+                if self._can_retry(name, exc):
+                    continue
+                return False
+            return True
 
     def run_entries(self) -> None:
         """Run every manifest entry, stopping on a hardware failure."""
@@ -251,18 +281,23 @@ class _SuiteRun:
         show = bool(
             self.ctx.cfg.get("orchestrator", {}).get("board_display", False)
         )
-        if show and not self.already_done:
-            # a new session starts without a failure; a resumed one
-            # keeps the flag it had
-            display.write_fail(self.ctx.link, False)
+        # a new session starts without a failure; a resumed one keeps
+        # the flag it had
+        clear = partial(display.write_fail, self.ctx.link, False)
+        first = self.manifest[0]["name"]
+        fresh = show and not self.already_done
+        if fresh and not self._show(first, clear):
+            return
         for i, entry in enumerate(self.manifest, start=self.already_done + 1):
-            if show:
-                # the number of the program in the session, in
-                # decimal, on the six digits
-                display.write_display(self.ctx.link, display.encode_test(i))
+            # the number of the program in the session, in decimal, on
+            # the six digits
+            number = partial(
+                display.write_display, self.ctx.link, display.encode_test(i)
+            )
+            if show and not self._show(entry["name"], number):
+                return
             if not self._run_entry(entry, (i, total), show):
                 return
-            self.persist()
 
     def _run_entry(
         self, entry: dict[str, Any], position: tuple[int, int], show: bool
@@ -297,8 +332,10 @@ class _SuiteRun:
                     continue
                 return False
             self.results[name] = passed
-            if show and not passed:
-                # the first red LED stays lit once any program has
-                # failed
-                display.write_fail(self.ctx.link, True)
-            return True
+            # saved before the display, which can lose the cable
+            self.persist()
+            if not show or passed:
+                return True
+            # the first red LED stays lit once any program has failed
+            failed = partial(display.write_fail, self.ctx.link, True)
+            return self._show(name, failed)

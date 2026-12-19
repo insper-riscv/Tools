@@ -25,7 +25,13 @@ import yaml
 
 from riscv_tools.board.errors import BoardError
 
-DEFAULT_LOCK_DIR = Path("/tmp")  # noqa: S108
+_DEFAULTS_FILE = Path(__file__).with_name("inventory_defaults.yaml")
+DEFAULT_LOCK_DIR = Path(
+    cast(
+        "dict[str, str]",
+        yaml.safe_load(_DEFAULTS_FILE.read_text(encoding="utf-8")),
+    )["lock_dir"]
+)
 USER_FILE = Path("~/.config/riscv-tools/boards.yaml")
 SYSTEM_FILE = Path("/etc/riscv-tools/boards.yaml")
 

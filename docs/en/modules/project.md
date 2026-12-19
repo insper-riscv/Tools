@@ -15,6 +15,8 @@ Short commands to work on a project made by `new-project`, without typing the op
 
 Any subcommand goes through the script, for example `./rt project build` or `./rt profiles --spec ...`. On a Docker daemon with user remapping, `--network host` is refused unless the run also uses `--userns=host`.
 
+The container runs as the user who called the script, with no Linux capability and no way to gain privileges. Its `HOME` is the folder `riscv-tools/home` inside `XDG_CACHE_HOME` (default `~/.cache`), which only that user can open. An `rt` already written does not update itself; to get these options, generate the project again or copy the file from a new project.
+
 ## 2. Usage
 
 ```bash
@@ -59,6 +61,8 @@ In a project holding the `Insper-RISC-V` clone, it explains how to download the 
 | `tests/test_project.py::test_the_manifest_is_found_from_a_folder_inside` | The search climbs from a subfolder to the project |
 | `tests/test_project.py::test_a_missing_or_incomplete_manifest_is_an_error` | With no file or a missing field, the error says what to do |
 | `tests/test_project.py::test_the_launcher_mounts_the_quartus_and_shares_the_network` | The script is executable, valid shell and lends the Quartus and the network |
+| `tests/test_project.py::test_the_launcher_drops_privileges` | The container gets no capability and gains no privilege |
+| `tests/test_project.py::test_the_launcher_home_is_private_to_the_user` | The `HOME` of the container is a folder of the user only |
 | `tests/test_project.py::test_build_stops_after_the_chosen_quartus_step` | The command is `program --stop-after` on the platform's configuration |
 | `tests/test_project.py::test_flash_holds_the_lock_of_the_board` | The program runs inside `board lock --wait` on the same board, on the Tests configuration |
 | `tests/test_project.py::test_flash_needs_the_tests_to_be_prepared` | Without the Tests configuration, the error says to prepare Tests |

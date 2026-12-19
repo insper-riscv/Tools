@@ -6,6 +6,8 @@ archives the previous log, so a run in progress can be followed with
 `tail -f` and earlier runs stay available.
 """
 
+import atexit
+import contextlib
 import datetime
 import os
 import re
@@ -27,6 +29,7 @@ _START_LINE_RE = re.compile(r"^# run started (\S+)\s*$")
 # uses (kept human-readable there since nothing parses it back except
 # this same regex).
 _FS_TIMESTAMP_FMT = "%Y%m%d_%H%M%S"
+_TEE_WAIT_S = 10.0
 
 
 def _rotate(latest: Path) -> Path | None:
@@ -77,7 +80,7 @@ def _spawn_tee(latest: Path) -> subprocess.Popen[bytes]:
     """Start the tee process that appends the run output to latest.
 
     The process outlives this call on purpose, so it is returned
-    instead of being managed by a with block.
+    instead of being managed by a with block; `_close_tee` ends it.
 
     Parameters
     ----------
@@ -92,6 +95,30 @@ def _spawn_tee(latest: Path) -> subprocess.Popen[bytes]:
     return start_tool(["tee", "-a", str(latest)], stdin=subprocess.PIPE)
 
 
+def _close_tee(tee: subprocess.Popen[bytes], saved: dict[int, int]) -> None:
+    """Give back the outputs and wait for tee to write the rest.
+
+    Parameters
+    ----------
+    tee : subprocess.Popen
+        The process started by `_spawn_tee`.
+    saved : dict of {int: int}
+        Each redirected descriptor and the copy of where it pointed.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(OSError, ValueError):
+            stream.flush()
+    for target, original in saved.items():
+        os.dup2(original, target)
+        os.close(original)
+    if tee.stdin is not None:
+        tee.stdin.close()
+    # Um filho que sobrou ainda segura o pipe: o tee fica para gravar o
+    # que ele escrever, em vez de ser encerrado.
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        tee.wait(timeout=_TEE_WAIT_S)
+
+
 def start(root: Path, kind: str, logs_dir: str = "logs") -> Path:
     """Rotate a kind's latest.log, start a new one and tee onto it.
 
@@ -100,8 +127,8 @@ def start(root: Path, kind: str, logs_dir: str = "logs") -> Path:
     goes to both the terminal and the returned log file, like `2>&1 |
     tee file`. It duplicates the file descriptors onto a `tee`
     subprocess instead of reassigning sys.stdout, so child processes
-    that inherit the descriptors are captured too. It is not undone
-    within the process.
+    that inherit the descriptors are captured too. It is undone when
+    the process exits, which waits for `tee` to finish the file.
 
     Parameters
     ----------
@@ -137,8 +164,12 @@ def start(root: Path, kind: str, logs_dir: str = "logs") -> Path:
 
     sys.stdout.flush()
     sys.stderr.flush()
-    tee_stdin = cast(IO[bytes], _spawn_tee(latest).stdin)
-    os.dup2(tee_stdin.fileno(), sys.stdout.fileno())
-    os.dup2(tee_stdin.fileno(), sys.stderr.fileno())
+    tee = _spawn_tee(latest)
+    tee_stdin = cast(IO[bytes], tee.stdin)
+    targets = (sys.stdout.fileno(), sys.stderr.fileno())
+    saved = {target: os.dup(target) for target in targets}
+    for target in targets:
+        os.dup2(tee_stdin.fileno(), target)
+    atexit.register(_close_tee, tee, saved)
 
     return latest

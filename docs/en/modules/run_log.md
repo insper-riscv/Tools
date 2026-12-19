@@ -4,6 +4,8 @@ Rotates and tees a run's full console output into a persistent per-kind log hist
 
 A stale `latest.log` from a previous run is archived under its own recorded start timestamp before a new one begins, rather than silently overwritten.
 
+When the process ends, the output goes back to where it was and the module waits up to 10 seconds for `tee` to finish the file.
+
 ## 1. Configuration
 
 | Key | Meaning |
@@ -16,7 +18,7 @@ A stale `latest.log` from a previous run is archived under its own recorded star
 
 ## 3. Tests
 
-The module has no test of its own. `tests/test_cli_compile.py`, `tests/test_cli_filters.py` and `tests/test_platform_runtime.py` replace it with a no-op, because it redirects the standard output of the process, and the pytest capture itself cannot share it.
+`tests/test_run_log.py` runs the module in a separate process and checks that the log reaches the last line. `tests/test_cli_compile.py`, `tests/test_cli_filters.py` and `tests/test_platform_runtime.py` replace it with a no-op, because it redirects the standard output of the process, and the pytest capture itself cannot share it.
 
 ## 4. Usage
 

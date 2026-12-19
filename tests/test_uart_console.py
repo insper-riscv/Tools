@@ -1,7 +1,11 @@
 """The JTAG UART console: script line decoding and its process."""
 
 import io
+import os
+import subprocess
+import sys
 import time
+from pathlib import Path
 from typing import Any, override
 
 import pytest
@@ -9,6 +13,7 @@ from support import check_equal, check_is, fake_which
 
 from riscv_tools import uart_console
 from riscv_tools.jtag import JtagLink
+from riscv_tools.process import run_tool
 
 LINK = JtagLink(hardware_name="cable", device_name="device")
 
@@ -34,12 +39,20 @@ class FakeProcess:
     def __exit__(self, *_exc: object) -> None:
         """Nothing to close."""
 
-    def wait(self) -> int:
-        """Return the exit code."""
+    def wait(self, timeout: float | None = None) -> int:
+        """Return the exit code, at once."""
+        del timeout
+        return self.returncode
+
+    def poll(self) -> int | None:
+        """Answer as a process that has already ended."""
         return self.returncode
 
     def terminate(self) -> None:
         """Nothing to stop."""
+
+    def kill(self) -> None:
+        """Nothing to kill."""
 
 
 def _popen(fake: FakeProcess, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -128,3 +141,86 @@ class _KeepOpen(io.StringIO):
     def close(self) -> None:
         self.closed_with = self.getvalue()
         super().close()
+
+
+class _Stubborn(FakeProcess):
+    """A quartus_stp that ignores the request to terminate."""
+
+    def __init__(self, lines: list[str]) -> None:
+        """Start alive, with the given output."""
+        super().__init__(lines)
+        self.alive = True
+        self.calls: list[str] = []
+
+    @override
+    def poll(self) -> int | None:
+        return None if self.alive else self.returncode
+
+    @override
+    def terminate(self) -> None:
+        self.calls.append("terminate")
+
+    @override
+    def kill(self) -> None:
+        self.calls.append("kill")
+        self.alive = False
+        self.returncode = -9
+
+    @override
+    def wait(self, timeout: float | None = None) -> int:
+        if self.alive and timeout is not None:
+            raise subprocess.TimeoutExpired("quartus_stp", timeout)
+        return self.returncode
+
+
+def test_a_broken_line_stops_the_script(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A line that cannot be decoded still stops quartus_stp."""
+    fake = _Stubborn(["BYTES=zz"])
+    _popen(fake, monkeypatch)
+    with pytest.raises(ValueError, match="non-hexadecimal"):
+        uart_console.read_console(LINK, lambda _c: None)
+    check_equal(fake.calls, ["terminate", "kill"])
+
+
+def test_an_interrupt_kills_a_script_that_ignores_terminate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ctrl-C ends the console even when terminate is not enough."""
+    fake = _Stubborn(["BYTES=6f6b"])
+    _popen(fake, monkeypatch)
+
+    def interrupt(_chunk: bytes) -> None:
+        raise KeyboardInterrupt
+
+    got = uart_console.read_console(LINK, interrupt)
+    check_equal(got, b"ok")
+    check_equal(fake.calls, ["terminate", "kill"])
+
+
+FAKE_STP = """#!/bin/sh
+head -c 300000 /dev/zero | tr '\\0' 'e' >&2
+echo BYTES=6f6b
+"""
+READ = (
+    "from riscv_tools import uart_console\n"
+    "from riscv_tools.jtag import JtagLink\n"
+    "link = JtagLink(hardware_name='cable', device_name='device')\n"
+    "print(uart_console.read_console(link, lambda _c: None))\n"
+)
+
+
+def test_a_loud_stderr_does_not_stall_the_console(tmp_path: Path) -> None:
+    """Stderr is drained while the output is read."""
+    script = tmp_path / "quartus_stp"
+    script.write_text(FAKE_STP)
+    script.chmod(0o755)
+    done = run_tool(
+        [sys.executable, "-c", READ],
+        timeout=30,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+    )
+    check_equal(done.stdout.strip(), "b'ok'", "read")

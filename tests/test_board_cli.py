@@ -10,6 +10,7 @@ from board_support import FIXTURES
 from support import check_equal
 
 from riscv_tools.board import runtime
+from riscv_tools.board.inventory import parse_inventory
 from riscv_tools.cli.common import jtag_link
 from riscv_tools.cli.parser import main
 from riscv_tools.jtag.hardware import parse_jtagconfig
@@ -77,7 +78,11 @@ def test_select_prints_json_for_a_runner(
     data = json.loads(capsys.readouterr().out)
     check_equal(code, 0, "status")
     check_equal(data["cable"], "USB-Blaster [1-2]", "cable")
-    check_equal(data["lock_file"], "/tmp/de0cv-ws.lock", "legacy lock file")  # noqa: S108
+    check_equal(
+        Path(data["lock_file"]).parts,
+        ("/", "tmp", "de0cv-ws.lock"),
+        "legacy lock file",
+    )
 
 
 def test_select_fails_with_the_case_on_an_ambiguity(
@@ -276,3 +281,12 @@ def test_lock_takes_the_board_of_the_global_option(
     )
     check_equal(code, 0, "status")
     check_equal(out.read_text(), "de2-115", "board")
+
+
+def test_the_default_lock_folder_ignores_tmpdir(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every user of a board has to reach the same folder."""
+    monkeypatch.setenv("TMPDIR", "/var/elsewhere")
+    inventory = parse_inventory({}, "ws")
+    check_equal(inventory.lock_dir.parts, ("/", "tmp"), "shared folder")

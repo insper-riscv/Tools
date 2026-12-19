@@ -415,3 +415,36 @@ def test_a_project_without_a_board_cannot_build(
         cli.main()
     check_equal(stop.value.code, 1)
     check_in("no board", capsys.readouterr().err)
+
+
+def test_the_launcher_drops_privileges(tmp_path: Path) -> None:
+    """The container gets no capability and cannot gain privileges."""
+    text = write_launcher(tmp_path).read_text()
+    check_in("--security-opt=no-new-privileges", text)
+    check_in("--cap-drop all", text)
+
+
+def test_the_launcher_home_is_private_to_the_user(tmp_path: Path) -> None:
+    """The container's HOME belongs to the user, not to /tmp."""
+    fake = tmp_path / "bin" / "docker"
+    fake.parent.mkdir()
+    fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    fake.chmod(0o755)
+    project = tmp_path / "project"
+    project.mkdir()
+    done = run_tool(
+        ["sh", str(write_launcher(project)), "project", "doctor"],
+        check=True,
+        timeout=QUICK,
+        capture_output=True,
+        text=True,
+        env={
+            "HOME": str(tmp_path / "home"),
+            "PATH": f"{fake.parent}:{os.environ['PATH']}",
+            "QUARTUS_ROOT": str(tmp_path / "quartus"),
+        },
+    )
+    private = tmp_path / "home" / ".cache" / "riscv-tools" / "home"
+    check_in(f"\n{private}:/home/rt\n", done.stdout)
+    check_in("\nHOME=/home/rt\n", done.stdout)
+    check_equal(private.stat().st_mode & 0o777, 0o700, "mode")

@@ -1,6 +1,7 @@
 """The lock of a board: exclusion, owner record, and the legacy file."""
 
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Generator
@@ -10,7 +11,7 @@ from pathlib import Path
 import pytest
 from support import check_equal
 
-from riscv_tools.board import BoardBusyError, BoardLock
+from riscv_tools.board import BoardBusyError, BoardError, BoardLock
 from riscv_tools.board.lock import is_free, read_owner
 from riscv_tools.process import start_tool
 
@@ -78,3 +79,31 @@ def test_the_wait_ends_when_the_lock_is_released(tmp_path: Path) -> None:
     with plain_flock_holder(path, 1), BoardLock(path, wait_s=10, poll_s=0.2):
         written = json.loads(path.read_text())
         check_equal(written["pid"] > 0, True, "taken after the wait")
+
+
+def test_looking_at_a_missing_lock_creates_nothing(tmp_path: Path) -> None:
+    """`board doctor` only looks: no lock file appears."""
+    path = tmp_path / "de0cv-ws.lock"
+    check_equal(is_free(path), True, "free")
+    check_equal(path.exists(), False, "not created")
+
+
+def test_a_symlink_in_place_of_the_lock_is_refused(tmp_path: Path) -> None:
+    """A planted link never gets its target truncated or written."""
+    target = tmp_path / "victim"
+    target.write_text("keep me")
+    path = tmp_path / "de0cv-ws.lock"
+    path.symlink_to(target)
+    with pytest.raises(BoardError, match="not a regular file"):
+        BoardLock(path).acquire()
+    with pytest.raises(BoardError, match="not a regular file"):
+        is_free(path)
+    check_equal(target.read_text(), "keep me", "target")
+
+
+def test_a_fifo_in_place_of_the_lock_is_refused(tmp_path: Path) -> None:
+    """Only a regular file works as a lock."""
+    path = tmp_path / "de0cv-ws.lock"
+    os.mkfifo(path)
+    with pytest.raises(BoardError, match="not a regular file"):
+        BoardLock(path).acquire()
