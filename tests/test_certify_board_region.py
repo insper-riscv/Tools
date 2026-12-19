@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from certify_support import fake_sdram
 from support import build_elf, check_equal, check_in
 
 from riscv_tools.certify import board, flash
@@ -59,15 +60,13 @@ def test_an_elf_outside_the_region_is_not_run(
     """The board is not touched and the ELF fails."""
     touched: list[str] = []
 
-    def touch(*_a: object) -> None:
+    def write() -> None:
         touched.append("sdram")
 
-    def done(*_a: object) -> list[int]:
-        return [1]
+    def touch(*_a: object) -> None:
+        write()
 
-    monkeypatch.setattr(board.sdram_debug, "fill", touch)
-    monkeypatch.setattr(board.sdram_debug, "load_words", touch)
-    monkeypatch.setattr(board.sdram_debug, "read_words", done)
+    fake_sdram(monkeypatch, on_fill=write, on_load=write)
     monkeypatch.setattr(board.htif, "pulse_fromhost_configured", touch)
     monkeypatch.setattr(board, "write_flash_stub", touch)
     elf = _elf(tmp_path, segments, tohost)

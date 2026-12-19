@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from certify_support import fake_sdram
 from support import build_elf, check_equal, check_in
 
 from riscv_tools import flash_image, rom_writer
@@ -115,7 +116,7 @@ def test_flash_stub_sits_at_rom_base(
     """Flash stub sits at rom base."""
     written: list[Path] = []
 
-    def write_rom(_link: object, _cfg: object, mif: Path) -> bool:
+    def write_rom(_link: object, _cfg: object, mif: Path, *_a: object) -> bool:
         written.append(mif)
         return False
 
@@ -145,7 +146,7 @@ def _written_as(
     """Run an ELF from the FLASH on a fake board; list what it did."""
     calls: list[str] = []
 
-    def write_rom(_link: object, cfg: dict[str, Any], _mif: Path) -> bool:
+    def write_rom(_link: object, cfg: dict[str, Any], *_a: object) -> bool:
         calls.append(f"write:{cfg['quartus']['instr_write_method']}")
         return cfg["quartus"]["instr_write_method"] == "jtag_loader"
 
@@ -155,15 +156,7 @@ def _written_as(
     monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
     monkeypatch.setattr(board.htif, "pulse_fromhost_configured", pulse)
 
-    def nothing(*_a: object) -> None:
-        return None
-
-    def done(*_a: object) -> list[int]:
-        return [1]
-
-    monkeypatch.setattr(board.sdram_debug, "fill", nothing)
-    monkeypatch.setattr(board.sdram_debug, "load_words", nothing)
-    monkeypatch.setattr(board.sdram_debug, "read_words", done)
+    fake_sdram(monkeypatch)
     elf = tmp_path / "t.elf"
     segments = [(0x1000, bytes(8)), (SDRAM_BASE + 0x20, b"\xff" * 8)]
     elf.write_bytes(build_elf(segments, {"tohost": SDRAM_BASE + 0x20}))
@@ -172,7 +165,13 @@ def _written_as(
         "act": {"flash_base": "0x1000", "flash_words": 16},
     }
     region = board.SdramRegion(SDRAM_BASE, 16, 1.0)
-    board.run_elf_flash(cast(JtagLink, None), cfg, elf, region, tmp_path)
+    board.run_elf_flash(
+        cast(JtagLink, None),
+        cfg,
+        elf,
+        region,
+        board.BoardRun(tmp_path, False),
+    )
     return calls
 
 
@@ -261,19 +260,11 @@ def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
 ) -> None:
     """Code that does not fit the FLASH is reported, not raised."""
 
-    def done(*_a: object) -> list[int]:
-        return [1]
-
-    def nothing(*_a: object) -> None:
-        return None
-
     def write_rom(*_a: object) -> bool:
         return True
 
     monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
-    monkeypatch.setattr(board.sdram_debug, "fill", nothing)
-    monkeypatch.setattr(board.sdram_debug, "load_words", nothing)
-    monkeypatch.setattr(board.sdram_debug, "read_words", done)
+    fake_sdram(monkeypatch)
     elfs: list[Path] = []
     for name, size in (("big", 128), ("small", 8)):
         elf = tmp_path / f"{name}.elf"
@@ -308,7 +299,7 @@ def test_flash_stub_counts_from_the_storage_origin(
     """With `instr_origin` the stub is not padded up to its address."""
     written: list[Path] = []
 
-    def write_rom(_link: object, _cfg: object, mif: Path) -> bool:
+    def write_rom(_link: object, _cfg: object, mif: Path, *_a: object) -> bool:
         written.append(mif)
         return False
 

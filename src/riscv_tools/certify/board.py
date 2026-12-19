@@ -157,12 +157,27 @@ def flash_code(cfg: dict[str, Any], elf: Path, sdram_base: int) -> bytes:
     return bytes(base - origin) + image
 
 
+@dataclass(frozen=True)
+class BoardRun:
+    """What every ELF of a run on the board shares.
+
+    `root` is the project root, where the instruction writer finds its
+    programmer. `start` releases the core on an ELF loaded into the
+    SDRAM; None keeps the pulse of fromhost.
+    """
+
+    build_dir: Path
+    show_display: bool
+    root: Path | None = None
+    start: Callable[[], None] | None = None
+
+
 def run_elf_flash(
     link: JtagLink,
     cfg: dict[str, Any],
     elf: Path,
     region: SdramRegion,
-    build_dir: Path,
+    run: BoardRun,
 ) -> tuple[bool | None, int, float]:
     """Load one ELF into both memories, run it, read `tohost`.
 
@@ -186,8 +201,8 @@ def run_elf_flash(
         The first address of the SDRAM, the words of it that the ELF
         may use (zeroed before the load) and how long to wait for
         `tohost`.
-    build_dir : Path
-        Where the instruction memory image goes.
+    run : BoardRun
+        Where the instruction memory image goes and the project root.
 
     Returns
     -------
@@ -213,8 +228,8 @@ def run_elf_flash(
             f"the instruction memory storage {flash_words * 4}"
         )
     words = image_words(elf, region.base, region.words)
-    bin_path = build_dir / "flash_image.bin"
-    mif_path = build_dir / "flash_image.mif"
+    bin_path = run.build_dir / "flash_image.bin"
+    mif_path = run.build_dir / "flash_image.mif"
     bin_path.write_bytes(image or bytes(4))
     bin_to_image.bin_to_mif(bin_path, mif_path, depth=flash_words)
 
@@ -223,7 +238,7 @@ def run_elf_flash(
     sdram_debug.load_words(link, 0, words)
     # the JTAG loader restarts the core by itself; the memory editor
     # needs the pulse of fromhost
-    restarted = rom_writer.write_rom_configured(link, cfg, mif_path)
+    restarted = rom_writer.write_rom_configured(link, cfg, mif_path, run.root)
 
     if not restarted:
         htif.pulse_fromhost_configured(link, cfg)
@@ -233,19 +248,6 @@ def run_elf_flash(
         if tohost & 1:
             return tohost == 1, len(image) // 4, time.monotonic() - started
     return None, len(image) // 4, time.monotonic() - started
-
-
-@dataclass(frozen=True)
-class BoardRun:
-    """What every ELF of a run on the board shares.
-
-    `start` releases the core on an ELF loaded into the SDRAM; None
-    keeps the pulse of fromhost.
-    """
-
-    build_dir: Path
-    show_display: bool
-    start: Callable[[], None] | None = None
 
 
 class BoardOptions(TypedDict, total=False):
@@ -329,9 +331,9 @@ def run_suite_on_board(
     region = _sdram_region(act_cfg)
     elfs = find_elfs(act_cfg, root, only, build=options.get("build", True))
     build_dir.mkdir(parents=True, exist_ok=True)
-    run = BoardRun(build_dir, bool(act_cfg.get("board_display", False)))
+    run = BoardRun(build_dir, bool(act_cfg.get("board_display", False)), root)
     if act_cfg.get("flash_base") is None:
-        start = _stub_starter(link, cfg, build_dir, region.base)
+        start = _stub_starter(link, cfg, run, region.base)
         run = replace(run, start=start)
     return _run_elfs(
         link,
@@ -343,7 +345,7 @@ def run_suite_on_board(
 
 
 def _stub_starter(
-    link: JtagLink, cfg: dict[str, Any], build_dir: Path, sdram_base: int
+    link: JtagLink, cfg: dict[str, Any], run: BoardRun, sdram_base: int
 ) -> Callable[[], None]:
     """Build the release of the core for ELFs that run from the SDRAM.
 
@@ -358,8 +360,8 @@ def _stub_starter(
         Which JTAG cable/chip to use.
     cfg : dict of {str: Any}
         The merged project config.
-    build_dir : Path
-        Where the image of the stub goes.
+    run : BoardRun
+        Where the image of the stub goes and the project root.
     sdram_base : int
         First address of the SDRAM.
 
@@ -374,7 +376,9 @@ def _stub_starter(
         nonlocal written
         if not written:
             written = True
-            if write_flash_stub(link, cfg, build_dir, sdram_base):
+            if write_flash_stub(
+                link, cfg, run.build_dir, sdram_base, run.root
+            ):
                 return
         htif.pulse_fromhost_configured(link, cfg)
 
@@ -480,13 +484,9 @@ def _run_one(
     """
     try:
         if cfg["act"].get("flash_base") is not None:
-            passed, words, seconds = run_elf_flash(
-                link, cfg, elf, region, run.build_dir
-            )
+            passed, words, seconds = run_elf_flash(link, cfg, elf, region, run)
         else:
-            passed, words, seconds = run_elf(
-                link, cfg, elf, region, run.start
-            )
+            passed, words, seconds = run_elf(link, cfg, elf, region, run.start)
     except ElfDoesNotFitError as error:
         return False, f"not run: {error}"
     return passed, f"{words * 4} bytes, {seconds:.1f}s"

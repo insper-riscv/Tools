@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from certify_support import fake_sdram
 from support import build_elf, check_equal
 
 from riscv_tools import rom_writer
@@ -24,20 +25,12 @@ def _fake_board(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     def pulse(_link: object, _cfg: object) -> None:
         calls.append("pulse")
 
-    def load(*_a: object) -> None:
+    def load() -> None:
         calls.append("load")
-
-    def fill(*_a: object) -> None:
-        return None
-
-    def read(*_a: object) -> list[int]:
-        return [1]
 
     monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
     monkeypatch.setattr(board.htif, "pulse_fromhost_configured", pulse)
-    monkeypatch.setattr(board.sdram_debug, "load_words", load)
-    monkeypatch.setattr(board.sdram_debug, "fill", fill)
-    monkeypatch.setattr(board.sdram_debug, "read_words", read)
+    fake_sdram(monkeypatch, on_load=load)
     return calls
 
 

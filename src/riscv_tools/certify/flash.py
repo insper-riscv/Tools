@@ -137,7 +137,11 @@ def _without(
 
 
 def write_flash_stub(
-    link: JtagLink, cfg: dict[str, Any], build_dir: Path, sdram_base: int
+    link: JtagLink,
+    cfg: dict[str, Any],
+    build_dir: Path,
+    sdram_base: int,
+    root: Path | None = None,
 ) -> bool:
     """Write the stub into the instruction memory over JTAG.
 
@@ -156,6 +160,9 @@ def write_flash_stub(
         Where the scratch image files go.
     sdram_base : int
         First address of the SDRAM.
+    root : Path, optional
+        The project root, where "nor_program" finds the programmer; the
+        current directory when omitted.
 
     Returns
     -------
@@ -180,7 +187,7 @@ def write_flash_stub(
         depth=pad_words + int(cfg["memory"]["instr_words"]),
         pad_words=pad_words,
     )
-    return rom_writer.write_rom_configured(link, cfg, mif_path)
+    return rom_writer.write_rom_configured(link, cfg, mif_path, root)
 
 
 _HEADER_SIZE = flash_image.HEADER_SIZE
