@@ -15,6 +15,8 @@ The `irdepth` of version 2.0, which the implicit return extension replaces, is r
 
 The `cm.jt` and `cm.jalt` jumps are inferable: the RHTI treats them as direct jumps, with a static table read from the ELF.
 
+A packet with `irreport` stops at the predicted return number `irets`. With the return stack empty, the stop is provisional: a following address packet makes the path go on to the return that was not predicted, which comes back to the same address, as in a recursion deeper than the stack. A trap right after that return cannot be told apart from the packets, and the path stops at the predicted return.
+
 ## 2. Parameters
 
 Sizes and modes come, in this order, from `platform.yaml`, from the support packet recorded in the trace and from the options. The support packet does not give the sizes below, so they come from the platform or the default, unless an option says otherwise. It also gives the data trace modes (`mmacas_ext`, `noaddr`, `nodata`, `full_daddress` and `full_data`).

@@ -15,6 +15,8 @@ O `irdepth` da versão 2.0, que a extensão de retorno implícito substitui, é 
 
 Os saltos `cm.jt` e `cm.jalt` são inferíveis: a RHTI os trata como saltos diretos, com a tabela estática e lida do ELF.
 
+Um pacote com `irreport` para no retorno previsto de número `irets`. Com a pilha de retorno vazia, a parada é provisória: um pacote de endereço em seguida faz o caminho continuar até o retorno não previsto, que volta ao mesmo endereço, como numa recursão mais funda que a pilha. Um trap logo depois desse retorno não previsto não se distingue pelos pacotes, e o caminho para no retorno previsto.
+
 ## 2. Parâmetros
 
 Os tamanhos e os modos vêm, nesta ordem, do `platform.yaml`, do pacote de apoio gravado no trace e das opções. O pacote de apoio não informa os tamanhos abaixo, então eles vêm da plataforma ou do padrão, salvo opção em contrário. Dele saem também os modos do trace de dados (`mmacas_ext`, `noaddr`, `nodata`, `full_daddress` e `full_data`).

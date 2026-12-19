@@ -575,3 +575,48 @@ def test_an_implicit_return_stays_out_of_the_target_cache() -> None:
     check_equal(walker.cursor.pc, BASE + 2)
     with pytest.raises(ValueError, match="empty"):
         walker.cache.lookup(walker.cache.index(BASE + 2))
+
+
+def _recursion() -> tuple[Decoder, Synchronization]:
+    """Uma recursão mais funda que a pilha de duas entradas."""
+    # BASE: c.jal para a função; BASE + 2: c.nop, c.ebreak.
+    # Função em BASE + 8: desvio de saída, c.jal para ela mesma e
+    # `ret`, que é também onde cada chamada volta.
+    code = words(0x2021, 0x0001, 0x9002, 0x0001, 0xC111, 0x3FFD, 0x8082)
+    parameters = EncoderParameters(
+        implicit_return=True, return_stack_size=1
+    )
+    decoder = Decoder(Program([(BASE, code)]), parameters)
+    return decoder, Synchronization(0, address=BASE >> 1)
+
+
+def _retired(events: list[ev.Event]) -> list[int]:
+    """Os deslocamentos das instruções retiradas."""
+    return [e.pc - BASE for e in events if isinstance(e, ev.Retired)]
+
+
+# Três níveis pela metade tomada do desvio e o quarto pela saída.
+_DESCENT = [0, 8, 10, 8, 10, 8, 10, 8]
+# O pacote do retorno não previsto, que cai no mesmo endereço (12).
+_UNPREDICTED = Report(
+    address=6, branches=4, branch_map=0b0111, irreport=True, irets=2
+)
+
+
+def test_a_return_past_the_stack_is_not_taken_for_the_predicted_one() -> None:
+    """A parada provisória segue até o retorno com a pilha vazia."""
+    decoder, start = _recursion()
+    events = decoder.feed(start) + decoder.feed(_UNPREDICTED)
+    events += decoder.feed(Report(address=-5))
+    check_equal(_retired(events), [*_DESCENT, 12, 12, 12, 12, 2])
+
+
+def test_a_trap_keeps_the_stop_at_the_predicted_return() -> None:
+    """Um formato 3 em seguida confirma a parada."""
+    decoder, start = _recursion()
+    events = decoder.feed(start) + decoder.feed(_UNPREDICTED)
+    trap = Synchronization(
+        1, cause=11, handler=True, address=(BASE + 4) >> 1
+    )
+    events += decoder.feed(trap)
+    check_equal(_retired(events), [*_DESCENT, 12, 12, 4])
