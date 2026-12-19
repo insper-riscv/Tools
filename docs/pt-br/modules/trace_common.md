@@ -25,7 +25,7 @@ O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Os valo
 
 ## 2. Configurar e coletar
 
-Os comandos falam com o codificador e o destino em RAM pelos registradores da *Trace Control Interface* 1.0, através de um OpenOCD em execução (servidor Tcl, porta 6666). `--te-base` e `--sink-base` são os endereços base dos dois componentes.
+Os comandos falam com o codificador, o funil e o destino pelos registradores da *Trace Control Interface* 1.0, através de um OpenOCD em execução (servidor Tcl, porta 6666). `--te-base` e `--sink-base` são os endereços base do codificador e do destino. Com um funil entre eles, `configure` recebe `--funnel-base` e o liga, porque desligado ele descarta o trace.
 
 ```bash
 uv run riscv-tools trace configure --te-base 0x4000 --sink-base 0x5000 --platform platform.yaml
@@ -36,7 +36,7 @@ uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output tr
 
 | Comando | Efeito |
 | :--- | :--- |
-| `configure` | Acorda os componentes e escreve o protocolo e os modos da plataforma, com destino `RAM`. `--option` liga otimizações (`sequential-jump`, `repeated-history`, `all-jumps` e `extend-address`, com `true` ou `false`) e escolhe `mode=btm` ou `mode=htm` na N-Trace. |
+| `configure` | Acorda os componentes e escreve o protocolo e os modos da plataforma, com destino `RAM`, `PIB` ou `ATB`. No `PIB`, o modo sai de `DBG_TRACE_PIB_WIDTH` e o divisor não muda. Só a RAM é lida por `collect`. `--option` liga otimizações (`sequential-jump`, `repeated-history`, `all-jumps` e `extend-address`, com `true` ou `false`) e escolhe `mode=btm` ou `mode=htm` na N-Trace. |
 | `start` | Liga o destino, o codificador e o trace de instruções. Com `--stop-on-wrap`, o trace para quando a RAM enche. |
 | `stop` | Desliga o trace e espera o que está em trânsito. |
 | `collect` | Grava o conteúdo da RAM, do byte mais antigo ao mais novo, e avisa se o começo se perdeu. |

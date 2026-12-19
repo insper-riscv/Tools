@@ -57,6 +57,7 @@ def add_trace_commands(sub: Any) -> None:
         p.add_argument("--host", default="localhost")
         p.add_argument("--port", type=int, default=6666)
         if name == "configure":
+            p.add_argument("--funnel-base", type=_address)
             _add_platform(p)
             _add_options(p, "Protocol mode or optimization, repeatable")
         if name == "start":

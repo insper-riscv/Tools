@@ -68,7 +68,8 @@ def _target(args: argparse.Namespace) -> None:
     """Fala com os componentes de trace do alvo."""
     bus = tc.OpenOcdBus(args.host, args.port)
     try:
-        control = tc.TraceControl(bus, args.te_base, args.sink_base)
+        funnel = getattr(args, "funnel_base", None)
+        control = tc.TraceControl(bus, args.te_base, args.sink_base, funnel)
         if args.trace_command == "configure":
             control.configure(_settings(args), _options(args.option))
         elif args.trace_command == "start":
