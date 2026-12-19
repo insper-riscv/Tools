@@ -1,4 +1,4 @@
-"""Tests for the layouts of `Tests`: over the Platform or Insper-RISC-V."""
+"""Tests for `Tests` over the Platform or over Insper-RISC-V."""
 
 from pathlib import Path
 
