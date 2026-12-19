@@ -1,7 +1,8 @@
 """Resolve the libraries a `-march` and `-mabi` link with."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import NamedTuple
 
 from riscv_tools.libs_build.cache import Cache
 from riscv_tools.libs_build.choice import Prober, is_prebuilt
@@ -14,9 +15,29 @@ from riscv_tools.libs_build.key import (
     width_of,
 )
 from riscv_tools.libs_build.stamp import verify
+from riscv_tools.libs_build.threads import POSIX, headers_digest
 
 # A pasta do cache de um projeto, sob a raiz dele.
 DEFAULT_CACHE = Path("build") / "libs"
+
+
+class Request(NamedTuple):
+    """What a program asks the libraries for.
+
+    Parameters
+    ----------
+    march : str
+        The `-march` value.
+    abi : str
+        The `-mabi` value.
+    pthread : Path, optional
+        The folder of the `pthread.h` of a program with threads; None
+        for the model without them.
+    """
+
+    march: str
+    abi: str
+    pthread: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -40,7 +61,9 @@ class Libraries:
     prebuilt: bool = False
 
 
-def key_of(march: str, abi: str, prefix: Path) -> CacheKey:
+def key_of(
+    march: str, abi: str, prefix: Path, pthread: Path | None = None
+) -> CacheKey:
     """Build the key of a request on the toolchain of an image.
 
     Parameters
@@ -51,6 +74,8 @@ def key_of(march: str, abi: str, prefix: Path) -> CacheKey:
         The `-mabi` value.
     prefix : Path
         The toolchain folder with the tag files of the image.
+    pthread : Path, optional
+        The `pthread.h` folder of the model with threads.
 
     Returns
     -------
@@ -59,13 +84,16 @@ def key_of(march: str, abi: str, prefix: Path) -> CacheKey:
     """
     picolibc, gcc = image_commits(prefix)
     short = library_march(march)
-    return CacheKey(short, abi, width_of(short), picolibc, gcc)
+    key = CacheKey(short, abi, width_of(short), picolibc, gcc)
+    if pthread is None:
+        return key
+    return replace(key, threads=POSIX, pthread=headers_digest(pthread))
 
 
 def resolve(
     toolchain: Prober,
     prefix: Path,
-    request: tuple[str, str],
+    request: Request,
     cache: Cache,
     builder: Builder,
 ) -> Libraries:
@@ -77,8 +105,8 @@ def resolve(
         The toolchain of the image.
     prefix : Path
         The toolchain folder with the tag files of the image.
-    request : tuple of (str, str)
-        The `-march` and `-mabi` values.
+    request : Request
+        The `-march`, the `-mabi` and the headers of the threads.
     cache : Cache
         The cache of generated libraries, which also gets the `gdbinit`
         that finds their sources.
@@ -90,8 +118,9 @@ def resolve(
     Libraries
         The key and the folder, or no folder when the image has it.
     """
-    key = key_of(request[0], request[1], prefix)
-    if is_prebuilt(toolchain, key.march, key.mabi):
+    key = key_of(request.march, request.abi, prefix, request.pthread)
+    # A imagem não traz bibliotecas com threads.
+    if request.pthread is None and is_prebuilt(toolchain, key.march, key.mabi):
         return Libraries(key, None, prebuilt=True)
     folder = ensure(
         cache,
@@ -148,6 +177,9 @@ def link_flags(libraries: Libraries) -> list[str]:
 def header_flags(libraries: Libraries) -> list[str]:
     """Write the options that make a C++ compile use the headers.
 
+    With threads, the references of `libstdc++` to `pthread` cannot be
+    weak: a static link would leave them without a definition.
+
     Parameters
     ----------
     libraries : Libraries
@@ -161,4 +193,7 @@ def header_flags(libraries: Libraries) -> list[str]:
     """
     if libraries.folder is None:
         return []
-    return [f"-isystem{libraries.folder / 'include'}"]
+    flags = [f"-isystem{libraries.folder / 'include'}"]
+    if libraries.key.threads == POSIX:
+        flags.append("-D_GLIBCXX_GTHREAD_USE_WEAK=0")
+    return flags

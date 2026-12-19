@@ -66,6 +66,10 @@ class CacheKey:
         The commit of the picolibc the image carries.
     gcc_commit : str
         The commit of the GCC toolchain the image carries.
+    threads : str, optional
+        The threading model of `libstdc++`, `single` or `posix`.
+    pthread : str, optional
+        The digest of the `pthread` headers of the `posix` model.
     """
 
     march: str
@@ -73,16 +77,22 @@ class CacheKey:
     width: int
     picolibc_commit: str
     gcc_commit: str
+    threads: str = "single"
+    pthread: str = ""
 
     def digest(self) -> str:
-        """Hash the five fields.
+        """Hash the fields; without threads, the first five.
 
         Returns
         -------
         str
             The first 16 hexadecimal digits of the SHA-256.
         """
-        text = json.dumps(asdict(self), sort_keys=True)
+        fields = asdict(self)
+        if self.threads == "single":
+            # As chaves de antes das threads continuam as mesmas.
+            del fields["threads"], fields["pthread"]
+        text = json.dumps(fields, sort_keys=True)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
     def folder_name(self) -> str:
@@ -91,9 +101,12 @@ class CacheKey:
         Returns
         -------
         str
-            The `-march`, the `-mabi`, the width and the digest.
+            The `-march`, the `-mabi`, the width, `posix` for the model
+            with threads and the digest.
         """
-        return f"{self.march}-{self.mabi}-{self.width}-{self.digest()}"
+        model = "" if self.threads == "single" else f"-{self.threads}"
+        name = f"{self.march}-{self.mabi}-{self.width}{model}"
+        return f"{name}-{self.digest()}"
 
 
 def width_of(march: str) -> int:

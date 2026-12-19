@@ -9,6 +9,7 @@ from riscv_tools.libs_build.generate import BUILDER, run_builder
 from riscv_tools.libs_build.image import toolchain_prefix
 from riscv_tools.libs_build.resolve import (
     Libraries,
+    Request,
     header_flags,
     link_flags,
     resolve,
@@ -18,7 +19,7 @@ from riscv_tools.multilib.toolchain import Toolchain, readelf_of
 
 @functools.cache
 def _libraries(
-    gcc: str, request: tuple[str, str], cache: str, builder: str
+    gcc: str, request: Request, cache: str, builder: str
 ) -> Libraries:
     """Resolve the libraries of one request once per process.
 
@@ -26,8 +27,8 @@ def _libraries(
     ----------
     gcc : str
         The driver.
-    request : tuple of (str, str)
-        The `-march` and `-mabi` values.
+    request : Request
+        The `-march`, the `-mabi` and the headers of the threads.
     cache : str
         The cache folder.
     builder : str
@@ -43,7 +44,7 @@ def _libraries(
         toolchain_prefix(gcc),
         request,
         Cache(Path(cache)),
-        run_builder(builder),
+        run_builder(builder, request.pthread),
     )
 
 
@@ -56,7 +57,8 @@ def library_flags(
     ----------
     toolchain_cfg : dict of {str: Any}
         The project's `toolchain:` config section; `libs_cache` is the
-        cache folder (absolute) and `libs_build` names the generator.
+        cache folder (absolute), `libs_build` names the generator and
+        `pthread_include` is the folder of a C++ project with threads.
     march : str
         The `-march` value of the test.
     abi : str
@@ -74,7 +76,12 @@ def library_flags(
     if not cache:
         return []
     builder = str(toolchain_cfg.get("libs_build") or BUILDER)
+    include = toolchain_cfg.get("pthread_include") if cxx else None
+    pthread = Path(str(include)) if include else None
     found = _libraries(
-        str(toolchain_cfg["gcc"]), (march, abi), str(cache), builder
+        str(toolchain_cfg["gcc"]),
+        Request(march, abi, pthread),
+        str(cache),
+        builder,
     )
     return [*(header_flags(found) if cxx else []), *link_flags(found)]

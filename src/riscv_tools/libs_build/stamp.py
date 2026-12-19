@@ -88,10 +88,13 @@ def _mismatch(stamp: dict[str, Any], key: CacheKey) -> list[str]:
         "picolibc_commit": key.picolibc_commit,
         "gcc_commit": key.gcc_commit,
     }
+    # Um carimbo sem `threads` é de um libs-build sem o modelo posix.
+    found = {"threads": "single", **stamp}
+    expected["threads"] = key.threads
     return [
-        f"{name}: {stamp.get(name)!r}, expected {value!r}"
+        f"{name}: {found.get(name)!r}, expected {value!r}"
         for name, value in expected.items()
-        if stamp.get(name) != value
+        if found.get(name) != value
     ]
 
 
