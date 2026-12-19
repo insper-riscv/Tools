@@ -34,8 +34,11 @@ _POLL_SECONDS = 0.01
 _RETURN_MODES = {"NONE": 0, "COUNTER": 1, "PARTIAL": 2, "FULL": 3}
 # Sincronização por pacotes, a cada 2^(4+4) deles.
 _SYNC = (1 << 16) | (4 << 20)
-_BRANCH_MODE = 3
-_HISTORY_MODE = 6
+# `trTeInstMode`: 3 básico (BTM) e 6 otimizado (HTM, E-Trace).
+_BASELINE_MODE = 3
+_OPTIMIZED_MODE = 6
+# `trTeContext`.
+_CONTEXT = 1 << 9
 _DIFFERENTIAL = 2
 # Otimizações que a plataforma não declara, por bit de
 # `trTeInstFeatures`.
@@ -62,12 +65,12 @@ def _optional_features(options: Mapping[str, str]) -> int:
 def _mode(settings: TraceSettings, options: Mapping[str, str]) -> int:
     """Escolhe o `trTeInstMode`."""
     if settings.protocol != "NTRACE":
-        return _BRANCH_MODE
+        return _OPTIMIZED_MODE
     default = "btm" if settings.ntrace_mode == "BTM" else "htm"
     wanted = options.get("mode", default)
     if settings.ntrace_mode not in ("BOTH", wanted.upper()):
         raise ValueError(f"the hardware has no {wanted} mode")
-    return _BRANCH_MODE if wanted == "btm" else _HISTORY_MODE
+    return _BASELINE_MODE if wanted == "btm" else _OPTIMIZED_MODE
 
 
 class Bus(Protocol):
@@ -228,6 +231,8 @@ class TraceControl(NamedTuple):
         self.bus.write32(self.sink + SINK_WRITE, start)
         ntrace = settings.protocol == "NTRACE"
         control = ACTIVE | (mode << 4) | _SYNC | (int(ntrace) << 24)
+        if settings.context_bits:
+            control |= _CONTEXT
         self.bus.write32(self.encoder + TE_CONTROL, control)
         features = (
             optional

@@ -27,8 +27,8 @@ from riscv_tools.certify.images import (
     write_sdram_images,
 )
 from riscv_tools.sim_runner.generics import (
-    declared_generics,
     merged_to_declared,
+    without_undeclared_off,
 )
 
 _ACT_TEST_MODULE = "tools.riscv_build.act.sim.test_act"
@@ -268,7 +268,7 @@ def _run_elf(
     cfg: dict[str, Any],
     elf: Path,
     test_build_dir: Path,
-    vhdl_sources: list[str],
+    inputs: sim_runner.SimInputs,
     parameter_templates: dict[str, Any],
 ) -> bool:
     """Convert one ELF to images and run it under cocotb/GHDL.
@@ -281,8 +281,8 @@ def _run_elf(
         The ELF to run.
     test_build_dir : Path
         The per-ELF build directory.
-    vhdl_sources : list of str
-        The VHDL sources, already resolved against the root.
+    inputs : sim_runner.SimInputs
+        The sources, libraries and generics of `sim:`.
     parameter_templates : dict of {str: Any}
         The simulation generics, strings formatted with image paths.
 
@@ -293,24 +293,34 @@ def _run_elf(
     """
     act_cfg = cfg["act"]
     images = _write_elf_images(act_cfg, elf, test_build_dir)
-    parameters: dict[str, Any] = {
-        k: v.format(
-            **{key: str(path.resolve()) for key, path in images.items()}
-        )
-        if isinstance(v, str)
-        else v
+    paths = {key: str(path.resolve()) for key, path in images.items()}
+    parameters = {
+        k: sim_runner.fill_template(v, paths)
         for k, v in parameter_templates.items()
     }
+    # O ACT4 só grava .hex: os nomes das imagens .mif ficam vazios,
+    # como no `sim` com `sim.image: hex`.
+    names = {
+        **paths,
+        "boot_memory_hex_path": paths.get("boot_hex_path", ""),
+        "mif_path": "",
+        "boot_memory_mif_path": "",
+    }
     sdram = act_cfg.get("sdram_base") is not None
+    settings = sim_runner.sim_settings(cfg["sim"], names)
     return sim_runner.run_test(
         toplevel=cfg["sim"]["toplevel"],
-        vhdl_sources=vhdl_sources,
+        vhdl_sources=inputs.vhdl_sources,
         ghdl_std=cfg["sim"]["ghdl_std"],
         test_module=_ACT_SDRAM_TEST_MODULE if sdram else _ACT_TEST_MODULE,
         hex_path=images["hex_path"],
         test_name=elf.stem,
         build_dir=test_build_dir / "sim_work",
-        parameters=parameters,
+        parameters=without_undeclared_off(parameters, inputs.declared),
+        libraries_dir=inputs.libraries_dir,
+        ghdl_flags=settings["ghdl_flags"],
+        run_files=settings["run_files"],
+        extra_env=settings["extra_env"],
         # the memories are big arrays, which GHDL refuses to put on
         # the stack by default
         ghdl_run_flags=["--max-stack-alloc=0"],
@@ -346,15 +356,11 @@ def run_suite(
         print(f"No ELFs found for {act_cfg['target_config']}; nothing to run")
         return {}
 
-    vhdl_sources = sim_runner.with_profile_config_pkg(
-        [str(root / src) for src in sim_runner.sim_sources(cfg["sim"], root)],
-        cfg["sim"].get("config_pkg", ""),
-        build_dir / "config_pkg",
-    )
+    inputs = sim_runner.sim_inputs(cfg["sim"], root, build_dir)
     parameter_templates = merged_to_declared(
         cfg["sim"].get("parameters") or {},
         act_cfg.get("sim_parameters") or {},
-        declared_generics(vhdl_sources, str(cfg["sim"]["toplevel"])),
+        inputs.declared,
     )
 
     results: dict[str, bool] = {}
@@ -364,7 +370,7 @@ def run_suite(
         test_build_dir = build_dir / name
         test_build_dir.mkdir(parents=True, exist_ok=True)
         results[name] = _run_elf(
-            cfg, elf, test_build_dir, vhdl_sources, parameter_templates
+            cfg, elf, test_build_dir, inputs, parameter_templates
         )
         print(f"{name}: {'PASS' if results[name] else 'FAIL'}")
 

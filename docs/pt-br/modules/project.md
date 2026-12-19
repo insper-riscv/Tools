@@ -15,6 +15,8 @@ O `new-project` escreve o `rt` na pasta do projeto. Ele monta a pasta do projeto
 
 Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt profiles --spec ...`. Num daemon do Docker com remapeamento de usuários, o `--network host` é recusado a menos que a execução também use `--userns=host`.
 
+O contêiner roda com o usuário que chamou o script, sem capacidades do Linux e sem poder ganhar privilégios. O `HOME` dele é a pasta `riscv-tools/home` dentro de `XDG_CACHE_HOME` (padrão `~/.cache`), que só o usuário acessa. Um `rt` já escrito não se atualiza sozinho; para receber essas opções, gere o projeto de novo ou copie o arquivo de um projeto novo.
+
 ## 2. Uso
 
 ```bash
@@ -59,6 +61,8 @@ Num projeto com o clone do `Insper-RISC-V`, ela explica como baixar o repositór
 | `tests/test_project.py::test_the_manifest_is_found_from_a_folder_inside` | A busca sobe de uma subpasta até o projeto |
 | `tests/test_project.py::test_a_missing_or_incomplete_manifest_is_an_error` | Sem arquivo ou sem campo, o erro diz o que fazer |
 | `tests/test_project.py::test_the_launcher_mounts_the_quartus_and_shares_the_network` | O script é executável, é shell válido e empresta o Quartus e a rede |
+| `tests/test_project.py::test_the_launcher_drops_privileges` | O contêiner não recebe capacidades nem ganha privilégios |
+| `tests/test_project.py::test_the_launcher_home_is_private_to_the_user` | O `HOME` do contêiner é uma pasta só do usuário |
 | `tests/test_project.py::test_build_stops_after_the_chosen_quartus_step` | O comando é `program --stop-after` na configuração da plataforma |
 | `tests/test_project.py::test_flash_holds_the_lock_of_the_board` | O programa roda dentro de `board lock --wait` na mesma placa, na configuração do Tests |
 | `tests/test_project.py::test_flash_needs_the_tests_to_be_prepared` | Sem a configuração do Tests, o erro manda preparar o Tests |

@@ -40,7 +40,9 @@ O IP-XACT só aceita identificadores de parâmetros em uma expressão (SCR 5.18)
 | Função cujo corpo é uma sequência de `return` e de `if` sem `else` | O corpo expandido, com os argumentos no lugar dos parâmetros |
 | Outra função | Recusada, com a linha do VHDL |
 
-Um construto sem forma em IP-XACT (porta de tipo inteiro, limite dado por atributo) não vira documento a menos que a entidade esteja em `ipxact.exceptions` do `paths.yaml`, com a justificativa. O `check` falha quando uma exceção cobre uma entidade que se traduz ou nenhuma entidade.
+O `rem` vira `%`. O `mod`, que leva o sinal do divisor, vira `(((a % b) + b) % b)` quando depende de um generic.
+
+Um construto sem forma em IP-XACT (porta de tipo inteiro, limite dado por atributo) não vira documento a menos que a entidade esteja em `ipxact.exceptions` do `paths.yaml`, com a justificativa. O `check` falha quando uma exceção cobre uma entidade que se traduz ou nenhuma entidade, e quando cobre um componente cujas entidades se traduzem todas e não se repetem em outro componente.
 
 ### 2.2. Bibliotecas de fornecedor
 
@@ -74,7 +76,7 @@ A validação roda sem rede.
 | SCR 5.2 | C.6.2 | `parameterId` em parâmetro `user` ou `generated` |
 | SCR 5.13 | C.7 | Valor dentro de `minimum` e `maximum` |
 | SCR 5.14 | 6.15.2.2 | Parâmetro de módulo só vale dentro da sua instanciação |
-| SCR 5.16 | C.21 | Valor resolve para o tipo do parâmetro |
+| SCR 5.16 | C.21 | Valor cabe no tipo do parâmetro: `byte`, `shortint`, `int` e `longint` com sinal, `bit` sem sinal na largura dos vetores |
 | SCR 5.17 | Anexo E | Expressão bem formada |
 | SCR 5.18 | C.9.2 | Todo identificador de expressão é um `parameterId` |
 | SCR 5.19 | B.2.5 | Expressão sem referência circular |

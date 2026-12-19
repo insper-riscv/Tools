@@ -28,7 +28,7 @@ O `boot_memory.S` inclui os cabeçalhos gerados (`memory_map.h`, `boot_config.h`
 | :--- | :--- | :--- |
 | A BOOT cabe | `boot size OK`, o tamanho, o limite e os bytes de cada arquivo | 0 |
 | A BOOT estoura | `V-B3`, o tamanho, o limite, o excesso e os bytes de cada arquivo, do mais pesado ao mais leve | 1 |
-| Sem `generate.boot_ld`, sem `boot_memory.S` ou toolchain que falha | A mensagem do problema | 2 |
+| Sem `generate.boot_ld`, sem `boot_memory.S`, sem seção `.text*` na imagem ou toolchain que falha | A mensagem do problema | 2 |
 
 ## 4. Uso
 

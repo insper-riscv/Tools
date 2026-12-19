@@ -30,7 +30,7 @@ _DEBUG = {
 
 def _platform(folder: Path, parameters: Mapping[str, object]) -> Path:
     """Escreve a plataforma de depuração com `core.parameters`."""
-    path = write_debug_platform(folder, "M, Zicsr", "28K")
+    path = write_debug_platform(folder, "M, Zca, Zicsr", "28K")
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["core"]["parameters"] = dict(parameters)
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")

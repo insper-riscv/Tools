@@ -47,7 +47,7 @@ checks:                       # onde mora cada cópia
 - **Símbolos** em `expect`: `<REGIÃO>.base|size|end|words`, `<reservado>.base|size|end`, `boot.entry|wait_restart`, `<PERIFÉRICO>.base|size|window|index`.
 - **Números** aceitam hexadecimal, decimal, VHDL (`16#800#`), sufixos (`30K`, `0x800u`) e `+ - * /` (divisão exata), além de `log2()` (exato) e `clog2()` (arredonda para cima, para larguras de endereço).
 - Um check cujo padrão não casa nada **falha** ("a cópia mudou de lugar"); `optional: true` pula um arquivo ausente, e o comando nomeia cada verificação pulada numa linha `SKIPPED`. Com `--require-optional-checks` o arquivo ausente falha, para o CI do repositório que guarda os arquivos. Um padrão com vários casamentos precisa concordar em todos.
-- Antes de ler as cópias, o próprio mapa é validado: regiões e palavras reservadas não se sobrepõem, as reservadas ficam dentro de uma região de dados, `boot.entry` está numa região executável, `boot.wait_restart` está na primeira região, a janela de cada periférico está alinhada, cabe no espaço e não se sobrepõe a outra janela nem a uma região, e a BOOT_MEMORY, a memória de instruções e a memória de dados estão em ordem (ver a seção 9).
+- Antes de ler as cópias, o próprio mapa é validado: nenhum endereço é negativo, todo tamanho de região e de palavra reservada é positivo, regiões e palavras reservadas não se sobrepõem, as reservadas ficam dentro de uma região de dados, `boot.entry` está numa região executável, `boot.wait_restart` está na primeira região, a janela de cada periférico está alinhada, cabe no espaço e não se sobrepõe a outra janela nem a uma região, e a BOOT_MEMORY, a memória de instruções e a memória de dados estão em ordem (ver a seção 9).
 
 ## 2. Gerar os arquivos do mapa
 
@@ -245,8 +245,8 @@ uv run riscv-tools --root <projeto> --profile rv32em_zicsr generate-memory-map -
 O bloco `core` também diz como um programa é compilado para o núcleo. O módulo `riscv_tools.memory_map.march` escreve o `-march` nesta ordem.
 
 1. `rv32i` ou `rv32e` (`rv64i` ou `rv64e` com `xlen: 64`), com um `m` quando o núcleo tem `M` e um `b` quando tem `B` (`Zba`, `Zbb` e `Zbs`).
-2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
-3. `Zilsd`, `Zclsd`, `Ztso`, `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
+2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas, com `Zilsd` e `Zclsd` entre `Zcmop` e `Zce`). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
+3. `Ztso`, `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
 
 A extensão `C` é outro nome do `Zca`, com o mesmo `-march` e o mesmo multilib, e o `Zclsd` usa a variante comprimida.
 
@@ -277,6 +277,8 @@ generate:
   boot_config_h:
     path: runtime/boot_config.h
 ```
+
+Uma extensão vale 1 quando está na lista ou quando outra da lista a liga, em qualquer número de passos (`Zce` liga `Zca`, `Zcb`, `Zcmp` e `Zcmt`, e `B` liga `Zba`, `Zbb` e `Zbs`).
 
 | Macro | Vale 1 quando |
 | :--- | :--- |
@@ -572,7 +574,7 @@ O pacote de constantes (`config_pkg`) e o cabeçalho `rv32_platform.h` trazem a 
 | `<R>_CHIP_ALIGNED` | A região é alinhada |
 | `<R>_CHIP_HIGH` | A constante dos bits altos, válida quando alinhada |
 
-Estas constantes só entram no `config_pkg` quando a plataforma declara `offset`. O `rv32_platform.h` as traz como `RV32_<R>_CHIP_OFFSET`, `RV32_<R>_CHIP_LOW_BITS`, `RV32_<R>_CHIP_HIGH` e `RV_INSTR_WINDOW_KIB`.
+Estas constantes só entram no `config_pkg` quando a plataforma declara `offset`. O `rv32_platform.h` as traz como `RV_<R>_CHIP_OFFSET`, `RV_<R>_CHIP_LOW_BITS`, `RV_<R>_CHIP_HIGH` e `RV_INSTR_WINDOW_KIB`.
 
 ### 7.6. Várias memórias de instrução
 
@@ -1096,7 +1098,7 @@ Uma plataforma sem a chave não gera o pacote, e seus arquivos não mudam.
 
 ### 10.3. Divisão com o pacote do mapa
 
-O `config_pkg` fica ao lado do pacote do mapa. As constantes que os dois trazem têm de concordar.
+O `config_pkg` fica ao lado do pacote do mapa. As constantes que os dois trazem têm de concordar. O `check-memory-map` também compara todas as constantes do arquivo em disco com as que o Tools escreveria e acusa um `config_pkg` velho, com os nomes das que faltam, sobram ou mudaram.
 
 | Constante do `*_map_pkg` | Constante do `config_pkg` |
 | :--- | :--- |

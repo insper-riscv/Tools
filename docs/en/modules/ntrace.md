@@ -48,7 +48,7 @@ The options have the same name in `trace configure`, which turns them on in the 
 | :--- | :--- | :--- |
 | `src-bits` | 0 to 12, default 0 | Width of the `SRC` field |
 | `source` | number, default 0 | Hart to decode |
-| `jvt` | address | Base of the `Zcmt` jump table, to follow `cm.jt` and `cm.jalt` |
+| `jvt` | address | Base of the `Zcmt` jump table; without the option the `__jvt_base$` symbol of the ELF applies |
 | `wrapped` | `true` or `false` | Drops the message remainder at the start, when the RAM wrapped |
 
 ```bash

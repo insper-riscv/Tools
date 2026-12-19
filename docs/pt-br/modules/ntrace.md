@@ -48,7 +48,7 @@ As opções têm o mesmo nome no `trace configure`, que as liga no hardware.
 | :--- | :--- | :--- |
 | `src-bits` | 0 a 12, padrão 0 | Largura do campo `SRC` |
 | `source` | número, padrão 0 | Hart a decodificar |
-| `jvt` | endereço | Base da tabela de saltos do `Zcmt`, para seguir `cm.jt` e `cm.jalt` |
+| `jvt` | endereço | Base da tabela de saltos do `Zcmt`; sem a opção vale o símbolo `__jvt_base$` do ELF |
 | `wrapped` | `true` ou `false` | Descarta o resto de mensagem no começo, quando a RAM deu a volta |
 
 ```bash

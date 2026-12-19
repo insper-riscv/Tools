@@ -1,3 +1,3 @@
 """Build/JTAG tooling for bare-metal RV32IM test programs."""
 
-__version__ = "2.8.0"
+__version__ = "2.9.0"

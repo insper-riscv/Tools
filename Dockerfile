@@ -1,15 +1,15 @@
-# Test image for riscv-tools: the ci-elf image of insper-riscv/Infra (GHDL, the
-# RISC-V GCC with picolibc, a patched Spike and uv, at the paths of the
-# workstation install) plus this project's dependencies.
+# Imagem de teste do riscv-tools: a imagem ci-elf do insper-riscv/Infra (GHDL,
+# o GCC RISC-V com picolibc, um Spike corrigido e o uv, nos caminhos da
+# instalação das workstations) mais as dependências deste projeto.
 #
 #   docker build -t riscv-tools-tests .
-#   docker run --rm -v "$PWD:/workspace" riscv-tools-tests            # whole suite
+#   docker run --rm -v "$PWD:/workspace" riscv-tools-tests            # suíte toda
 #   docker run --rm -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
 
 ARG TOOLCHAIN_IMAGE=ghcr.io/insper-riscv/ci-elf:latest
 FROM ${TOOLCHAIN_IMAGE}
 
-# libatomic1: the node that pyright downloads.
+# libatomic1: biblioteca de que o node baixado pelo pyright precisa.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libatomic1 \
  && rm -rf /var/lib/apt/lists/*
@@ -19,8 +19,8 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_LINK_MODE=copy \
     RUFF_CACHE_DIR=/tmp/ruff-cache
 
-# Dependencies and pyright's node are baked in, so a run only installs the
-# project itself.
+# A imagem já traz as dependências e o node do pyright; uma execução só
+# instala o próprio projeto.
 WORKDIR /workspace
 COPY .python-version pyproject.toml uv.lock ./
 RUN uv python install \

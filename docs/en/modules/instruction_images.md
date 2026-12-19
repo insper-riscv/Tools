@@ -31,6 +31,14 @@ A full compile that bakes a program in (`program` and `project flash`) splits it
 | NOR FLASH | Program the chip beforehand |
 | SDRAM | `load-instr` with `--address` inside its range |
 
+## 4. Tests
+
+| Test | What it checks |
+| :--- | :--- |
+| `tests/test_instruction_memories.py::test_the_images_are_split_by_memory` | Each emulated memory gets its part of the image. |
+| `tests/test_instruction_memories.py::test_only_the_first_memory_is_written_at_run_time` | Writes at run time stop at the first memory. |
+| `tests/test_instruction_memories.py::test_a_full_compile_splits_the_program_again` | A full compile splits the program again. |
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

@@ -145,6 +145,8 @@ def _found_in(reference: dict[str, Any], file: Path) -> list[str]:
         pattern: re.Pattern[str] = re.compile(
             str(reference["pattern"]), re.MULTILINE
         )
+        if not pattern.groups:
+            raise ValueError("`pattern` needs a capture group for the path")
         return [str(m.group(1)) for m in pattern.finditer(file.read_text())]
     raise ValueError("reference needs `paths`, `yaml` or `pattern`")
 
@@ -169,12 +171,15 @@ def collect(reference: dict[str, Any], root: Path) -> list[Path]:
     Raises
     ------
     ValueError
-        If the entry has none of `paths`, `yaml` or `pattern`.
+        If the entry has neither `paths` nor `file`, no `yaml` or
+        `pattern`, or a `pattern` without a group.
     OSError
         If `file` cannot be read.
     """
     if "paths" in reference:
         return [root / p for p in reference["paths"]]
+    if "file" not in reference:
+        raise ValueError("reference needs `paths` or `file`")
     file = root / reference["file"]
     base = _base_of(reference, file, root)
     found = _found_in(reference, file)

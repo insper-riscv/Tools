@@ -1,6 +1,7 @@
 """Generate and check the IP-XACT documents of a repository."""
 
 import difflib
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,15 +56,22 @@ def _exception_problems(
     Returns
     -------
     list of str
-        An exception on an entity that translates, an exception that
-        names nothing, and each failure no exception covers.
+        An exception on an entity or component that translates, an
+        exception that names nothing, and each failure no exception
+        covers.
     """
     entities = {item.entity.name for item in extraction.found}
+    needless = _translated(extraction)
     problems: list[str] = []
     for name in sorted(skipped):
         if name in entities:
             problems.append(
                 f"exception {name}: the entity translates, remove it"
+            )
+        elif name in needless:
+            problems.append(
+                f"exception {name}: every entity of the component"
+                " translates, remove it"
             )
         elif name not in extraction.failures and name not in components:
             problems.append(f"exception {name}: names no entity or component")
@@ -73,6 +81,24 @@ def _exception_problems(
         if name not in skipped
     )
     return problems
+
+
+def _translated(extraction: Extraction) -> set[str]:
+    """List the components that need no exception.
+
+    Every entity of such a component translates, and none is also the
+    entity of another component (a simulation model next to the real
+    block, where leaving one out is the reason for the exception).
+    """
+    names = Counter(item.entity.name for item in extraction.found)
+    repeated = {
+        item.component
+        for item in extraction.found
+        if names[item.entity.name] > 1
+    }
+    return {item.component for item in extraction.found} - (
+        repeated | extraction.failed
+    )
 
 
 def plan(root: Path) -> Plan:

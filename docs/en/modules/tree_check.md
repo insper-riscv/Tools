@@ -13,9 +13,8 @@ Each rule looks at one aspect of the tree and applies to some kinds of repositor
 | `vhdl-location` | No `.vhd` outside `src/`, `base/src/` and `tests/vhdl/` | VHDL |
 | `common-submodule` | Common-Components is mounted at `src/common` | `core`, `memory`, `peripherals` |
 | `folder-names` | Folder names in lowercase letters, digits, hyphen, dot and underscore, with no space or accent | VHDL |
-
 | `entity-coverage` | Every RTL entity of `src/` has an entry in `tests/python/tests.json` with it (or the testbench `<name>_tb`) as `toplevel` and its file in `sources`; every entity of the `formal` table has its proof in `formal/` | VHDL |
-| `manifest` | The `provides` section of `paths.yaml` lists each `.vhd` of `src/` exactly once, only files that exist, and acyclic requirements; without the section the rule checks nothing It also checks the shape of the `ipxact` and `interfaces` sections (see [ipxact](ipxact.md)) | VHDL |
+| `manifest` | The `provides` section of `paths.yaml` lists each `.vhd` of `src/` and `base/src/` exactly once, only files that exist, and acyclic requirements; without the section the rule checks nothing. It also checks the shape of the `ipxact` and `interfaces` sections (see [ipxact](ipxact.md)) | VHDL |
 | `provides-required` | `paths.yaml` declares the `provides` section; a VHDL repository that loses it (through a merge or a rewrite of the file) fails instead of silently turning off the `manifest` rule and `riscv-tools sources`. The `tree.require_provides` key changes the default of the kind | all (requires it on the VHDL kinds) |
 
 The `vhdl-style` rule is optional and only runs when `--only` names it, because the CI has a step of its own for style.

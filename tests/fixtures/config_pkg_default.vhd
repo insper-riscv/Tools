@@ -147,6 +147,8 @@ package config_pkg is
     constant DBG_TRACE_JTC_BITS : natural := 0;
     -- Largura do carimbo de tempo do trace.
     constant DBG_TRACE_TIME_BITS : natural := 0;
+    -- Largura do contexto nos pacotes da E-Trace, ou 0 sem contexto.
+    constant DBG_TRACE_CONTEXT_BITS : natural := 0;
     -- Trace de dados presente.
     constant DBG_TRACE_DATA : boolean := false;
     -- Largura em bits da saída paralela de trace.
@@ -445,6 +447,9 @@ package body config_pkg is
             or DBG_TRACE_TIME_BITS = 48
             report "DBG_TRACE_TIME_BITS aceita 0, 16, 32, 48"
             severity failure;
+        assert DBG_TRACE_CONTEXT_BITS = 0 or DBG_TRACE_CONTEXT_BITS = 32
+            report "DBG_TRACE_CONTEXT_BITS aceita 0, 32"
+            severity failure;
         assert DBG_TRACE_PIB_WIDTH = 0 or DBG_TRACE_PIB_WIDTH = 1 or DBG_TRACE_PIB_WIDTH = 2 or DBG_TRACE_PIB_WIDTH = 4
             or DBG_TRACE_PIB_WIDTH = 8 or DBG_TRACE_PIB_WIDTH = 16
             report "DBG_TRACE_PIB_WIDTH aceita 0, 1, 2, 4, 8, 16"
@@ -506,6 +511,9 @@ package body config_pkg is
         assert DBG_TRACE_TIME_BITS = 0 or DBG_TRACE
             report "DBG_TRACE_TIME_BITS fora do padrao exige DBG_TRACE"
             severity failure;
+        assert DBG_TRACE_CONTEXT_BITS = 0 or DBG_TRACE
+            report "DBG_TRACE_CONTEXT_BITS fora do padrao exige DBG_TRACE"
+            severity failure;
         assert not DBG_TRACE_DATA or DBG_TRACE
             report "DBG_TRACE_DATA fora do padrao exige DBG_TRACE"
             severity failure;
@@ -536,6 +544,9 @@ package body config_pkg is
             severity failure;
         assert not DBG_TRACE_DATA or DBG_TRACE_FORMAT = ETRACE
             report "DBG_TRACE_DATA exige DBG_TRACE_FORMAT ETRACE"
+            severity failure;
+        assert DBG_TRACE_CONTEXT_BITS = 0 or DBG_TRACE_FORMAT = ETRACE
+            report "DBG_TRACE_CONTEXT_BITS diferente de 0 exige DBG_TRACE_FORMAT ETRACE"
             severity failure;
         assert (DBG_TRACE_PIB_WIDTH /= 8 and DBG_TRACE_PIB_WIDTH /= 16) or DBG_TRACE_CONNECTOR = MICTOR38
             report "DBG_TRACE_PIB_WIDTH 8 ou 16 exige DBG_TRACE_CONNECTOR MICTOR38"

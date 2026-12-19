@@ -6,6 +6,7 @@ from typing import Protocol
 from riscv_tools.libs_build.key import NEUTRAL_EXTENSIONS
 from riscv_tools.multilib.arch import Arch
 from riscv_tools.multilib.objects import ObjectInfo
+from riscv_tools.multilib.toolchain import in_folder
 
 # As bibliotecas que o link de um programa C++ precisa da variante. A
 # libgcc entra porque há imagem que só traz a da variante padrão.
@@ -101,9 +102,7 @@ def _has_files(toolchain: Prober, march: str, abi: str) -> bool:
         found = toolchain.library(march, abi, name)
         if found is None:
             return False
-        if folder not in ("", ROOT) and not found.parent.as_posix().endswith(
-            folder
-        ):
+        if not in_folder(found, folder):
             return False
     return True
 

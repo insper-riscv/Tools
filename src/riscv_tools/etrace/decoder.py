@@ -32,6 +32,8 @@ from riscv_tools.trace_common.program import Program
 
 # Passos sem chegar ao endereço que denunciam um trace que não casa.
 _STEP_LIMIT = 1 << 24
+# `irets` com que o codificador informa um retorno só porque encheu.
+_IRETS_FULL = 255
 _VECTORED = 1
 _START = 0
 _TRAP = 1
@@ -356,8 +358,12 @@ class Decoder:
         walker = self.walker
         reported = walker.cursor.address
         walker.cursor.address = start
+        # O trecho repetido não acaba no desvio do pacote novo.
+        at_branch = walker.branches.stop_at_last
+        walker.branches.stop_at_last = False
         last = self._previous
         stop = walker.step(last if isinstance(last, Report) else None)
+        walker.branches.stop_at_last = at_branch
         walker.cursor.address = reported
         self._emit()
         if stop:
@@ -407,6 +413,11 @@ class Decoder:
         # Um retorno omitido pelo trace, informado por outro motivo.
         counted = packet.irreport and walker.returns.count == packet.irets
         if last.is_return and counted:
+            # Com a pilha vazia, o mesmo pacote descreve um retorno
+            # adiante, não previsto, que volta a este endereço: a
+            # parada fica provisória até o pacote seguinte.
+            empty = not walker.returns.stack
+            self.progress.inferred = empty and packet.irets < _IRETS_FULL
             return True
         if last.is_uninferable or packet.updiscon:
             return False

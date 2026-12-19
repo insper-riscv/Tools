@@ -41,6 +41,8 @@ boards:
 
 Sem o arquivo, uma placa com uma só candidata ainda é identificada, e o `host` é o nome curto da máquina ou o valor de `RISCV_TOOLS_HOST`. O comando `board scan --save` grava os cabos certos; um cabo com várias candidatas pede `--assign PORTA=PLACA`. Quando o cabo de uma placa muda de porta, o cabo novo toma a porta da única entrada da mesma placa que ficou sem cabo, e o `id` se mantém.
 
+Uma entrada sem `usb_path` não é casada com cabo nenhum: `--board-id` com ela é recusado.
+
 ## 4. Subcomandos
 
 | Comando | Efeito |
@@ -86,6 +88,8 @@ Duas candidatas iguais sem desempate são um erro de caso 2 com a lista dos cabo
 Cada placa tem um arquivo de trava, tomado com `flock` exclusivo durante a sessão inteira. O nome é o identificador da placa sem hífens mais o hostname curto da máquina (`de0cv-D-20003267-LINUX.lock`), que é o nome dos arquivos que o laboratório já usa. Um host com duas placas do mesmo tipo usa o `id` do inventário, e a entrada pode fixar o arquivo com `lock_file`.
 
 O dono grava no arquivo o host, o usuário, o processo, o comando e o instante. Quem encontra a placa ocupada lê esse registro; um `flock` comum não grava nada, e a mensagem diz isso. Sem `--wait`, a trava falha na hora, e `--wait` sozinho espera até 4 horas.
+
+A trava precisa ser um arquivo comum; um link ou um FIFO no lugar dela é recusado. Consultar se a placa está livre (`board select`, `board doctor`) não cria o arquivo. A pasta padrão é a mesma para todos os usuários do computador e não segue o `TMPDIR`.
 
 ### 7.1. Rótulo do host na trava
 

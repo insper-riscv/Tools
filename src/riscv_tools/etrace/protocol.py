@@ -4,10 +4,12 @@ Opções (`--option CHAVE=VALOR`): os campos de `EncoderParameters` com
 hífens (como `privilege-width` ou `trap-vector`), os do envelope
 (`source-bits`, `time-bytes`, `type-bits`, `source`), os do trace de
 dados (`data-format-width`, `lrid-width`, `no-address`, `no-data`,
-`legacy-data`) e `wrapped`.
+`legacy-data`, `full-daddress`, `full-data`), `jvt` (a base da tabela
+de saltos, sem o símbolo `__jvt_base$` no ELF) e `wrapped`. O pacote de
+apoio padrão define os modos dos dados, e as opções valem sobre ele.
 """
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,7 +21,7 @@ from riscv_tools.etrace.parameters import (
     from_settings,
     override,
 )
-from riscv_tools.etrace.payload import Support, parse
+from riscv_tools.etrace.payload import DataModes, Support, parse
 from riscv_tools.trace_common.events import Event, Lost
 from riscv_tools.trace_common.program import Program
 from riscv_tools.trace_common.settings import TraceSettings
@@ -31,6 +33,8 @@ _DATA = {
     "no-address": "no_address",
     "no-data": "no_data",
     "legacy-data": "legacy",
+    "full-daddress": "full_daddress",
+    "full-data": "full_data",
 }
 _DATA_PACKET = 1
 
@@ -45,9 +49,21 @@ def _number(name: str, text: str) -> int:
         raise ValueError(f"trace option {name}={text}") from error
 
 
-def _layout(program: Program, options: Mapping[str, str]) -> DataLayout:
+def _layout(
+    program: Program,
+    options: Mapping[str, str],
+    modes: DataModes | None = None,
+) -> DataLayout:
     """Monta o formato do trace de dados."""
     layout = DataLayout(address_width=program.xlen, data_width=program.xlen)
+    if modes is not None:
+        layout = layout._replace(
+            legacy=not modes.mmacas,
+            no_address=modes.no_address,
+            no_data=modes.no_data,
+            full_daddress=modes.full_daddress,
+            full_data=modes.full_data,
+        )
     for name, field in _DATA.items():
         if name not in options:
             continue
@@ -79,6 +95,7 @@ class _Session:
 
     instructions: Decoder
     data: DataDecoder
+    _layout_of: Callable[[DataModes | None], DataLayout]
 
     def __init__(
         self,
@@ -86,7 +103,7 @@ class _Session:
         settings: TraceSettings,
         options: Mapping[str, str],
     ) -> None:
-        other = (*_FRAMING, *_DATA, "source", "wrapped")
+        other = (*_FRAMING, *_DATA, "source", "wrapped", "jvt")
         chosen = {k: v for k, v in options.items() if k not in other}
 
         def adjust(found: EncoderParameters) -> EncoderParameters:
@@ -96,7 +113,8 @@ class _Session:
 
         parameters = from_settings(settings, program.xlen)
         self.instructions = Decoder(program, parameters, adjust)
-        self.data = DataDecoder(_layout(program, options))
+        self._layout_of = lambda modes: _layout(program, options, modes)
+        self.data = DataDecoder(self._layout_of(None))
 
     def feed(self, packet: Packet) -> list[Event]:
         """Entrega um pacote ao decodificador dele."""
@@ -107,6 +125,8 @@ class _Session:
         found = parse(packet.value, packet.bits, parameters)
         if isinstance(found, Support):
             self.data.reset()
+            if found.data is not None:
+                self.data.layout = self._layout_of(found.data)
         return self.instructions.feed(found, packet.time)
 
 
@@ -139,6 +159,8 @@ def decode(
     ValueError
         Uma opção inválida ou um trace que não casa com o programa.
     """
+    if "jvt" in options:
+        program.set_jvt(_number("jvt", options["jvt"]))
     session = _Session(program, settings, options)
     framing = _framing(settings, options)
     start = 0

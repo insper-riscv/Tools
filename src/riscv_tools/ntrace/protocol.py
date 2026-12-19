@@ -87,8 +87,10 @@ def decode(
         sequential_jump=_flag(options, "sequential-jump"),
         all_jumps=_flag(options, "all-jumps"),
         extend_address=_flag(options, "extend-address"),
-        jvt=_number(options, "jvt"),
     )
+    jvt = _number(options, "jvt")
+    if jvt is not None:
+        program.set_jvt(jvt)
     messages = parse_stream(data, src_bits, _flag(options, "wrapped"))
     source = _number(options, "source") or 0
     return reconstruct(messages, program, modes, source)

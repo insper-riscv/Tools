@@ -18,6 +18,8 @@ _LOCAL_COPIES: dict[str, tuple[str, ...]] = {
     ".pydocstyle": ("python",),
     "pylintrc": ("python",),
     ".pylintrc": ("python",),
+    "pylint.toml": ("python",),
+    "pycodestyle.cfg": ("python",),
     "pyrightconfig.json": ("python",),
     "pyrefly.toml": ("python",),
     "complexipy.toml": ("python",),
@@ -26,6 +28,7 @@ _LOCAL_COPIES: dict[str, tuple[str, ...]] = {
     ".hadolint.yaml": ("dockerfile",),
     ".shellcheckrc": ("bash",),
     ".editorconfig": ("bash",),
+    "markdown.yaml": ("markdown",),
     "rustfmt.toml": ("rust",),
     ".rustfmt.toml": ("rust",),
     "clippy.toml": ("rust",),
@@ -33,7 +36,14 @@ _LOCAL_COPIES: dict[str, tuple[str, ...]] = {
     "analysis_options.yaml": ("dart", "flutter"),
 }
 _PACKAGED_COPY = "guides/packaged/referencias/"
-_REFERENCE_NAME = {".ruff.toml": "ruff.toml", "pylintrc": "pylint.toml"}
+# Names a tool also reads, by the name the reference has.
+_REFERENCE_NAME = {
+    ".ruff.toml": "ruff.toml",
+    "pylintrc": "pylint.toml",
+    ".pylintrc": "pylint.toml",
+    ".rustfmt.toml": "rustfmt.toml",
+    ".clippy.toml": "clippy.toml",
+}
 # What a repository may add to the tables of `pyproject.toml`: paths and
 # exceptions of its own, never a rule set (guide of Python, section 2).
 _ALLOWED: dict[str, frozenset[str]] = {

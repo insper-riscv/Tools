@@ -8,7 +8,7 @@ A test's own source file declares its build/run requirements in comments at the 
 
 | Header | Meaning |
 | :--- | :--- |
-| `// RV32_EXT: M` | Compiled with `-march=rv32im` (extensions add onto the implicit base, `rv32i` or `rv32e` as `isa.base` says, comma-separated, in any order). Letters follow `isa.canonical_order`; `Z*` extensions come after them, alphabetically, each with `_` (`M,Zicsr` becomes `rv32im_zicsr`). Without the header it is `rv32i`. |
+| `// RV32_EXT: M` | Compiled with `-march=rv32im` (extensions add onto the implicit base, `rv32i` or `rv32e` as `isa.base` says, comma-separated, in any order). Letters follow `isa.canonical_order`; `Z*` extensions come after them and last the `S*` ones that the core has (`Sscofpmf`, `Smrnmi`), each group alphabetically and each with `_` (`M,Zicsr` becomes `rv32im_zicsr`). Without the header it is `rv32i`. |
 | `// RV32_TEST_KIND: unit` | Default if omitted. Checked through `tohost` only (see [`htif`](htif.md)). |
 | `// RV32_TEST_KIND: memory` | Also dumps the data memory and compares it against a golden JSON (see [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | How long [`orchestrator`](orchestrator.md) waits for this test's `tohost` before falling back to a full reprogram. Defaults to `orchestrator`'s `default_timeout_seconds`. |
@@ -168,7 +168,7 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 
 ## 10. Usage
 
-Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#3-usage)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), [`c_to_asm`](c_to_asm.md) (for `.S` inspection), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden).
+Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#2-how-to-use-it)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), [`c_to_asm`](c_to_asm.md) (for `.S` inspection), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden).
 
 | `compile` option | Effect |
 | :--- | :--- |

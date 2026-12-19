@@ -81,7 +81,7 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Build the test image
         uses: docker/build-push-action@v7.4.0
@@ -92,7 +92,10 @@ jobs:
           build-args: TOOLCHAIN_IMAGE=${{ fromJSON(needs.reuse.outputs.images)['ci-elf'] }}
 
       - name: Run the test suite
-        run: docker run --rm -v "$PWD:/workspace" riscv-tools-tests:ci -v
+        # DAC_OVERRIDE: o contêiner roda como root e o checkout é do usuário do runner.
+        run: >
+          docker run --rm --security-opt=no-new-privileges --cap-drop all --cap-add DAC_OVERRIDE
+          -v "$PWD:/workspace" riscv-tools-tests:ci -v
 
       - name: Record the pass of these inputs
         # Only reached when every step above passed: a later run with the same key skips this gate.
@@ -120,7 +123,7 @@ jobs:
       image: ${{ fromJSON(needs.reuse.outputs.images)['ci-vhdl'] }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Install the project
         run: uv sync --locked
@@ -154,7 +157,7 @@ jobs:
       image: ${{ fromJSON(needs.reuse.outputs.images)['ci-vhdl'] }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Install the project
         run: uv sync --locked

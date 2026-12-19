@@ -35,6 +35,8 @@ package de0_cv_map_pkg is
 	constant ISA_ZIHINTNTL       : boolean  := true;
 	-- A extensão Zihintpause está no perfil.
 	constant ISA_ZIHINTPAUSE     : boolean  := true;
+	-- A extensão Zilsd está no perfil.
+	constant ISA_ZILSD           : boolean  := false;
 	-- A extensão Zifencei está no perfil.
 	constant ISA_ZIFENCEI        : boolean  := true;
 	-- A extensão Ztso está no perfil.
@@ -45,12 +47,18 @@ package de0_cv_map_pkg is
 	constant PRIV_M_INTERRUPTS   : boolean  := true;
 	-- A extensão Sscofpmf está no perfil.
 	constant ISA_SSCOFPMF        : boolean  := true;
+	-- A extensão Sdext está no perfil.
+	constant ISA_SDEXT           : boolean  := false;
+	-- A extensão Sdtrig está no perfil.
+	constant ISA_SDTRIG          : boolean  := false;
 	-- A extensão Smrnmi está no perfil.
 	constant ISA_SMRNMI          : boolean  := false;
 	-- A extensão AccessFaults está no perfil.
 	constant PRIV_ACCESS_FAULTS  : boolean  := true;
 	-- A extensão U está no perfil.
 	constant ISA_U               : boolean  := false;
+	-- A extensão Smepmp está no perfil.
+	constant ISA_SMEPMP          : boolean  := false;
 	-- A extensão B está no perfil.
 	constant ISA_B               : boolean  := false;
 	-- A extensão Zba está no perfil.
@@ -81,6 +89,8 @@ package de0_cv_map_pkg is
 	constant ISA_ZCMOP           : boolean  := false;
 	-- A extensão Zce está no perfil.
 	constant ISA_ZCE             : boolean  := false;
+	-- A extensão Zclsd está no perfil.
+	constant ISA_ZCLSD           : boolean  := false;
 	-- Expoente do tamanho da BOOT_MEMORY, em [0, 2**BOOT_MEMORY_BITS).
 	constant BOOT_MEMORY_BITS       : natural  := 12;
 	-- Tamanho da BOOT_MEMORY, em bytes.

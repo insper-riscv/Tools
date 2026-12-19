@@ -7,7 +7,7 @@ The one place of the package that starts a subprocess. Every program of the tool
 | Guarantee | What happens otherwise |
 | :--- | :--- |
 | The program comes in by name and the name matches the list the caller allows (`KNOWN_TOOLS` by default). | `ToolRefusedError`. |
-| The name is resolved to an absolute path with `shutil.which`, so the program that runs is the one that was checked. | A relative path, an empty name or a program that isn't there raises `ToolRefusedError`. |
+| The name is resolved to an absolute path with `shutil.which`, so the program that runs is the one that was checked. | A relative path, a path with `..`, an empty name or a program that isn't there raises `ToolRefusedError`. |
 | No shell reads the command. | `shell=True` and `executable=` raise `ToolRefusedError`. |
 | An argument is a non-empty `str` or `Path` without NUL. | `ToolRefusedError`; `allow_empty=True` on the `Tool` accepts an empty one. |
 | An argument that comes from a configuration or from outside goes in `External`, and one that starts with `-` is refused. | With `External(values, dashdash=True)` the values go after a `--` and may start with `-`. |
@@ -29,7 +29,7 @@ done = run_tool(
 
 `run_tool(argv, timeout=..., allowed=...)` and `start_tool(argv, allowed=...)` take the whole command, and `Tool(name, allowed).run(args, timeout=...)` and `.popen(args)` the program apart from its arguments. The result is the `subprocess.CompletedProcess` of `subprocess.run`.
 
-`allowed` takes `fnmatch` patterns. A program that a configuration or a person chose (the compiler, the `nm` of the toolchain, the command of `board lock`) is allowed by its own name with `allow_only(program)`.
+`allowed` takes `fnmatch` patterns. A program that a configuration or a person chose (the compiler, the `nm` of the toolchain, the command of `board lock`) is allowed by its own name with `allow_only(program)`, which escapes the glob characters of the name. A caller that needs to add variables passes `env={**clean_environment(), ...}`.
 
 ## 3. Tests
 
@@ -52,6 +52,9 @@ done = run_tool(
 | `tests/test_process.py::test_the_result_is_typed_and_check_raises` | The result and `check`. |
 | `tests/test_process.py::test_start_tool_gives_a_process_that_can_be_waited_on` | `start_tool`. |
 | `tests/test_process.py::test_allow_only_names_the_program_that_was_chosen` | `allow_only`. |
+| `tests/test_process.py::test_allow_only_takes_the_name_literally` | The glob characters of the chosen name allow no other program. |
+| `tests/test_process.py::test_a_path_that_climbs_with_dot_dot_is_refused` | A path with `..`. |
+| `tests/test_child_environment.py` | A caller that adds variables (Tcl scripts, display, `git` queries and `check-guides`) starts from the cleaned environment. |
 
 ---
 

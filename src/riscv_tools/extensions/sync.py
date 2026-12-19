@@ -91,14 +91,19 @@ def _components(text: str, root: Path, table: Table) -> str:
         sources = _vhdl(root, row.folder, consts=False) if row.folder else []
         if not sources:
             continue
-        requires = ["constants", *row.uses]
+        # Uma pasta sem VHDL neste repositório não tem componente,
+        # e não pode ser exigida. Um nome com `/` é de outro.
+        uses = [
+            u for u in row.uses if "/" in u or _vhdl(root, u, consts=False)
+        ]
+        requires = ["constants", *uses]
         anchor = rf"^  {re.escape(row.folder)}:$"
         if not re.search(anchor, text, re.MULTILINE):
             block = _component(row.folder, requires, sources)
             text = text.replace("\n  trace:\n", f"\n{block}  trace:\n", 1)
             continue
         text = _list_block(text, anchor, sources, table)
-        text = _flow(text, anchor, partial(_same, requires))
+        text = update_requires(text, anchor, partial(_same, requires))
     return text
 
 
@@ -107,22 +112,67 @@ def _same(wanted: list[str], current: list[str]) -> list[str]:
     return current if set(current) == set(wanted) else wanted
 
 
-def _flow(
+def _shared_requires(text: str, root: Path, table: Table) -> str:
+    """Faz a pasta sem linha exigir as pastas de extensão dela."""
+    for shared, needed in table.shared_folders:
+        anchor = rf"^  {re.escape(shared)}:$"
+        present = [n for n in needed if _vhdl(root, n, consts=False)]
+        if present and re.search(anchor, text, re.MULTILINE):
+            add = partial(merged, wanted=present, managed=_unmanaged)
+            text = update_requires(text, anchor, add)
+    return text
+
+
+def _unmanaged(_: str) -> bool:
+    """Diz que nenhum item sai da lista, só entram os que faltam."""
+    return False
+
+
+def update_requires(
     text: str, anchor: str, update: Callable[[list[str]], list[str]]
 ) -> str:
-    """Atualiza o `requires: [...]` que segue a âncora."""
+    """Atualiza o `requires: [...]` do componente da âncora.
+
+    Parameters
+    ----------
+    text : str
+        O `paths.yaml`.
+    anchor : str
+        A expressão que casa a linha do nome do componente.
+    update : callable
+        Recebe a lista de hoje e devolve a nova.
+
+    Returns
+    -------
+    str
+        O texto com a lista nova.
+
+    Raises
+    ------
+    ValueError
+        Sem a linha do componente, ou sem `requires:` no bloco dele.
+    """
     found = re.search(anchor, text, re.MULTILINE)
     if found is None:
         raise ValueError(f"no line matches {anchor!r}")
-    start = text.index("requires:", found.end())
+    # O bloco acaba na primeira linha que não entra mais que o nome.
+    name = found.group(0)
+    indent = len(name) - len(name.lstrip())
+    after = re.compile(rf"^ {{0,{indent}}}\S", re.MULTILINE)
+    following = after.search(text, found.end())
+    limit = following.start() if following else len(text)
+    start = text.find("requires:", found.end(), limit)
+    if start < 0:
+        raise ValueError(f"no requires: in the component of {anchor!r}")
     end = text.index("\n", start)
     line = replace_flow_list(text[start:end], update)
     return text[:start] + line + text[end:]
 
 
 def _core_requires(root: Path, table: Table, current: list[str]) -> list[str]:
-    """Componentes do `core`: as extensões que nenhuma outra usa."""
+    """Componentes do `core`: as pastas que nenhuma outra exige."""
     used = {name for e in table.extensions for name in e.uses}
+    used |= {name for _, needed in table.shared_folders for name in needed}
     wanted = [
         f
         for f in _folders(table)
@@ -159,10 +209,12 @@ def _paths_yaml(root: Path, table: Table, text: str) -> str:
         )
         text = text.replace(line.group(0), new, 1)
     text = _components(text, root, table)
+    text = _shared_requires(text, root, table)
     text = _list_block(
         text, r"^  constants:$", _all_vhdl(root, table, consts=True), table
     )
-    text = _flow(text, r"^  core:$", partial(_core_requires, root, table))
+    update = partial(_core_requires, root, table)
+    text = update_requires(text, r"^  core:$", update)
     boot = [f"      - src/{f}/boot.inc" for f in _boot_order(root, table)]
     return replace_lines(
         text, r"^  boot:$", r"\s+- \S+boot\.inc$", lambda _: boot
@@ -294,15 +346,25 @@ def _configs(root: Path, table: Table, text: str) -> str:
 
 
 def _includes(folders: list[str], text: str) -> str:
-    """Escreve os `#include` de boot, na ordem da tabela."""
-    anchor = r'^#include "[^"]*boot\.inc"$'
-    first = re.search(anchor, text, re.MULTILINE)
-    if first is None:
+    """Escreve os `#include` de boot, na ordem da tabela.
+
+    Cada bloco seguido é reescrito com o próprio prefixo, porque o
+    arquivo pode ter um por ramo de um `#if`.
+    """
+    line = r'#include "[^"\n]*boot\.inc"'
+
+    def rewrite(block: re.Match[str]) -> str:
+        first = block.group(0).split('"')[1]
+        prefix = first.rsplit("/", 2)[0]
+        prefix = f"{prefix}/" if "/src" in prefix or prefix == "src" else ""
+        return "\n".join(f'#include "{prefix}{f}/boot.inc"' for f in folders)
+
+    new, found = re.subn(
+        rf"^{line}(?:\n{line})*$", rewrite, text, flags=re.MULTILINE
+    )
+    if not found:
         raise ValueError("no boot.inc include")
-    prefix = first.group(0).split('"')[1].rsplit("/", 2)[0]
-    prefix = f"{prefix}/" if "/src" in prefix or prefix == "src" else ""
-    lines = [f'#include "{prefix}{f}/boot.inc"' for f in folders]
-    return replace_lines(text, anchor, anchor, lambda _: lines)
+    return new
 
 
 def _config_pkg(table: Table, text: str) -> str:

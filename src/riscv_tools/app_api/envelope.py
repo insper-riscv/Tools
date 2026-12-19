@@ -9,6 +9,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, NoReturn
 
+import ruamel.yaml
+import yaml
+
 from riscv_tools import __version__
 
 SCHEMA_VERSION = 1
@@ -172,6 +175,8 @@ def run(command: str, action: Callable[[], Reply]) -> NoReturn:
         OSError,
         RuntimeError,
         subprocess.CalledProcessError,
+        yaml.YAMLError,
+        ruamel.yaml.YAMLError,
     ) as error:
         failure = _failure(error)
         found = document(command, failure.data, failure.problems, failure)

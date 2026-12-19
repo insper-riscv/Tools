@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from riscv_tools.trace_common.instruction import Instruction, decode
+from riscv_tools.trace_common.instruction import Instruction, Kind, decode
 
 _MAGIC = b"\x7fELF"
 _LOAD = 1
@@ -14,6 +14,9 @@ _EXECUTE = 1
 _CLASS_64 = 2
 _RISCV = 243
 _WIDE = 3
+_SYMBOL_TABLE = 2
+# Nome que a psABI dá à base da tabela de saltos do Zcmt.
+_TABLE_SYMBOL = b"__jvt_base$"
 # A arquitetura que o compilador grava em `.riscv.attributes`.
 _ARCH = re.compile(rb"rv(?:32|64)[a-z0-9_]+(?=\x00)")
 # `D` e `Zcd` usam a codificação que Zcmp e Zcmt reaproveitam.
@@ -32,11 +35,15 @@ class Program:
         32 ou 64.
     zcm : bool, optional
         Falso num programa com `D`, que não tem Zcmp nem Zcmt.
+    jvt : int or None, optional
+        Base da tabela de saltos. Com ela, `cm.jt` e `cm.jalt` saem como
+        saltos diretos; sem ela o destino fica desconhecido.
     """
 
     segments: list[tuple[int, bytes]]
     xlen: int
     zcm: bool
+    jvt: int | None
     _cache: dict[int, Instruction]
 
     def __init__(
@@ -44,11 +51,40 @@ class Program:
         segments: list[tuple[int, bytes]],
         xlen: int = 32,
         zcm: bool = True,
+        jvt: int | None = None,
     ) -> None:
         self.segments = segments
         self.xlen = xlen
         self.zcm = zcm
+        self.jvt = jvt
         self._cache = {}
+
+    def set_jvt(self, base: int) -> None:
+        """Troca a base da tabela de saltos.
+
+        Parameters
+        ----------
+        base : int
+            O endereço da tabela.
+        """
+        self.jvt = base
+        self._cache.clear()
+
+    def _table_jump(self, found: Instruction) -> Instruction:
+        """Lê da tabela o destino de um `cm.jt` ou `cm.jalt`."""
+        if self.jvt is None:
+            return found
+        size = self.xlen // 8
+        entry = self.jvt + size * ((found.word >> 2) & 0xFF)
+        for start, data in self.segments:
+            offset = entry - start
+            if 0 <= offset <= len(data) - size:
+                raw = data[offset : offset + size]
+                target = int.from_bytes(raw, "little") & ~1
+                return found._replace(
+                    kind=Kind.JUMP, offset=target - found.address
+                )
+        raise ValueError(f"no jump table entry at {entry:#x}")
 
     def instruction(self, address: int) -> Instruction:
         """Dá a instrução de um endereço.
@@ -69,8 +105,12 @@ class Program:
             O endereço está fora do código.
         """
         found = self._cache.get(address)
-        if found is not None:
-            return found
+        if found is None:
+            found = self._cache[address] = self._decoded(address)
+        return found
+
+    def _decoded(self, address: int) -> Instruction:
+        """Decodifica a instrução do trecho que tem o endereço."""
         for start, data in self.segments:
             offset = address - start
             if 0 <= offset <= len(data) - 2:
@@ -78,7 +118,8 @@ class Program:
                 if word & _WIDE == _WIDE and offset + 4 > len(data):
                     break
                 found = decode(address, word, self.xlen, self.zcm)
-                self._cache[address] = found
+                if found.kind is Kind.TABLE_JUMP:
+                    return self._table_jump(found)
                 return found
         raise ValueError(f"no code at address {address:#x}")
 
@@ -136,6 +177,52 @@ def _segments(data: bytes, layout: _Layout) -> list[tuple[int, bytes]]:
     return [segment for segment in found if segment is not None]
 
 
+class _Sections(NamedTuple):
+    """Onde estão os campos das seções e dos símbolos de um ELF."""
+
+    table_at: int
+    entry_size_at: int
+    header: str
+    symbol: str
+    # Posição do valor na entrada de um símbolo.
+    value: int
+
+
+_SECTIONS = {
+    1: _Sections(32, 46, "<IIIIIIIIII", "<IIIBBH", 1),
+    2: _Sections(40, 58, "<IIQQQQIIQQ", "<IBBHQQ", 4),
+}
+
+
+def _headers(data: bytes, layout: _Layout, kind: int) -> list[tuple[int, ...]]:
+    """Lê os cabeçalhos de seção."""
+    fields = _SECTIONS[kind]
+    table = _read(data, layout.word, fields.table_at)
+    entry = _read(data, "<H", fields.entry_size_at)
+    count = _read(data, "<H", fields.entry_size_at + 2)
+    return [
+        struct.unpack_from(fields.header, data, table + index * entry)
+        for index in range(count)
+    ]
+
+
+def _jump_table(data: bytes, layout: _Layout, kind: int) -> int | None:
+    """Acha o símbolo `__jvt_base$`, se o ELF tiver símbolos."""
+    fields = _SECTIONS[kind]
+    headers = _headers(data, layout, kind)
+    for header in headers:
+        _, section, _, _, offset, size, link, _, _, entry = header
+        if section != _SYMBOL_TABLE or not entry:
+            continue
+        names = headers[link][4]
+        for at in range(offset, offset + size, entry):
+            symbol = struct.unpack_from(fields.symbol, data, at)
+            start = names + symbol[0]
+            if data[start : data.find(b"\0", start)] == _TABLE_SYMBOL:
+                return int(symbol[fields.value])
+    return None
+
+
 def _has_zcm(data: bytes) -> bool:
     """Diz se o quadrante 2 pode ser de Zcmp e Zcmt."""
     found = _ARCH.search(data)
@@ -170,9 +257,10 @@ def load_program(elf: Path) -> Program:
         raise ValueError(f"{elf} is not a RISC-V program")
     try:
         segments = _segments(data, _LAYOUTS[kind])
-    except struct.error as error:
+        jvt = _jump_table(data, _LAYOUTS[kind], kind)
+    except (struct.error, IndexError) as error:
         raise ValueError(f"{elf} is truncated") from error
     if not segments:
         raise ValueError(f"{elf} has no executable segment")
     xlen = 64 if kind == _CLASS_64 else 32
-    return Program(segments, xlen, _has_zcm(data))
+    return Program(segments, xlen, _has_zcm(data), jvt)

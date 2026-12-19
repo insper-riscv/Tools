@@ -331,3 +331,16 @@ def test_an_empty_boards_list_in_the_inventory_is_an_empty_inventory() -> None:
     )
     with pytest.raises(BoardError, match="must be a mapping"):
         parse_inventory(["a"])
+
+
+def _no_port(_path: str) -> str | None:
+    """Stand for a host that cannot place a cable."""
+    return None
+
+
+def test_an_entry_without_a_port_matches_no_cable() -> None:
+    """`None` is not the port of a cable the host cannot place."""
+    entry = InventoryEntry("loose", "de0-cv", None)
+    env = replace(host("two-same", (entry,)), resolve_port=_no_port)
+    with pytest.raises(BoardError, match="no usb_path"):
+        select_board(env, Request(board_id="loose"))

@@ -19,6 +19,22 @@ def _div(left: int, right: int) -> int:
     return quotient if (left < 0) == (right < 0) else -quotient
 
 
+def clog2(value: int) -> int:
+    """Give `$clog2` of a value (IEEE Std 1800, 20.8.1); 0 gives 0."""
+    return max(value - 1, 0).bit_length()
+
+
+def _power(base: int, exponent: int) -> int:
+    """Raise as SystemVerilog does (IEEE Std 1800, table 11-4)."""
+    if exponent >= 0:
+        return base**exponent
+    if base == 0:
+        raise ExpressionError("zero to a negative power has no value")
+    if base in (1, -1):
+        return base if exponent % 2 else 1
+    return 0
+
+
 TOKEN = re.compile(
     r"\s*(?:(\d+'[sS]?[bBoOdDhH][0-9a-fA-F_]+)|(\d+)"
     r"|(\$clog2|[A-Za-z_]\w*)|(\*\*|&&|\|\||==|!=|<=|>=|[-+*/%()<>?:]))"
@@ -92,7 +108,12 @@ def _sized(token: str) -> int:
     """Read a sized literal such as `8'hFF`."""
     _, _, rest = token.partition("'")
     rest = rest.lstrip("sS")
-    return int(rest[1:].replace("_", ""), BASES[rest[0].lower()])
+    try:
+        return int(rest[1:].replace("_", ""), BASES[rest[0].lower()])
+    except ValueError as error:
+        raise ExpressionError(
+            f"literal {token!r} has a wrong digit"
+        ) from error
 
 
 class _Parser:
@@ -155,7 +176,7 @@ class _Parser:
         base = self.unary()
         if self.peek() == "**":
             self.take()
-            return base ** self.power()
+            return _power(base, self.power())
         return base
 
     def unary(self) -> int:
@@ -173,7 +194,7 @@ class _Parser:
             self.take("(")
             value = self.ternary()
             self.take(")")
-            return max(value - 1, 0).bit_length()
+            return clog2(value)
         if item == "(":
             value = self.ternary()
             self.take(")")

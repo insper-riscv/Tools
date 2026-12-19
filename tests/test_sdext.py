@@ -45,7 +45,7 @@ def test_the_config_pkg_declares_and_checks_sdext() -> None:
     check_in("not ISA_SDEXT or ISA_ZICSR", rule_asserts(TABLE, constant_of))
 
 
-def test_sdext_waits_for_the_hardware(tmp_path: Path) -> None:
-    """Sem hardware no núcleo a plataforma não liga a Sdext."""
-    with pytest.raises(ValueError, match="Sdext has no hardware"):
-        _load(tmp_path, ["Zicsr", "Sdext"])
+def test_a_platform_turns_the_debug_extensions_on(tmp_path: Path) -> None:
+    """A Sdext e a Sdtrig têm hardware no núcleo."""
+    platform = _load(tmp_path, ["Zicsr", "Sdext", "Sdtrig"])
+    check_in("Sdtrig", platform["core"]["extensions"])

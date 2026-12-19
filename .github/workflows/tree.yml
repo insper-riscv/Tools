@@ -31,5 +31,10 @@ jobs:
       - name: Check the tree
         run: riscv-tools --root . check-tree --kind tools
 
+      - name: Old names (riscv-tools check-names)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          riscv-tools --root . check-names
+
       - name: Check the VHDL style
         run: riscv-tools --root . check-vhdl-style

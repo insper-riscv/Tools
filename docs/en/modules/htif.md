@@ -4,7 +4,7 @@ Reads the HTIF `tohost`, the 64-bit word a test writes its result to on completi
 
 ## 1. The `tohost` convention
 
-The low word of `tohost` is `0` while the test runs. A test that passed writes `1`. A test that failed writes `(code << 1) | 1`, with a nonzero `code`, the number of the `RV32_FAIL(code)` call that failed. The host sees the end by bit 0 set. `fromhost` sits 8 bytes above `tohost`, and a restart is any nonzero value written to it.
+The low word of `tohost` is `0` while the test runs. A test that passed writes `1`. A test that failed writes `(code << 1) | 1`, with a nonzero `code`, the number of the `RV32_FAIL(code)` call that failed. The host sees the end by bit 0 set. `fromhost` is the one of `memory.fromhost_addr`, or sits 8 bytes above `tohost` without that key, and a restart is any nonzero value written to it. A code above `0x7FFFFFFF` is reported as `0x7FFFFFFF`.
 
 ## 2. Word offsets: relative vs. absolute
 

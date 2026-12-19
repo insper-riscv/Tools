@@ -88,7 +88,7 @@ def test_the_catalog_reads_a_board_with_its_pins(tmp_path: Path) -> None:
     board = catalog.load_board("bd")
     check_equal(board.memories["sdram"].signals, ("DRAM",))
     check_equal(board.jtag.chain[0].idcode, "020F70DD")
-    check_equal(catalog.load_family("fam").pll.outputs_max, 2)
+    check_equal(catalog.load_family("fam").pll.outputs_max, 3)
     check_equal(len(catalog.load_pins("bd", board)), 13)
 
 

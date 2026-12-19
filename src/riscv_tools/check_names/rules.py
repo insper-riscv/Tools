@@ -103,7 +103,6 @@ _RENAMED = {
 }
 
 _MEMORY = {"rom": "instr", "ram": "data"}
-_REGIONS = {"FLASH": "INSTR", "RAM": "DATA"}
 
 # Chaves de configuração e generics das memórias, depois de `rom_` ou
 # `ram_`.

@@ -6,16 +6,20 @@ from typing import Any, cast
 
 import yaml
 
-from riscv_tools.memory_map.config_coherence import coherence_problems
+from riscv_tools.memory_map.config_coherence import (
+    coherence_problems,
+    stale_problems,
+)
 from riscv_tools.memory_map.core import (
     Mismatch,
-    address_bits,
     load_platform,
+    platform_dict,
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.problems import platform_problems
-from riscv_tools.memory_map.profile import resolve, xlen_of
+from riscv_tools.memory_map.profile import resolve
+from riscv_tools.memory_map.profile_need import needs_profile
 from riscv_tools.memory_map.symbol_table import symbol_table
 from riscv_tools.memory_map.validation import hex_text
 
@@ -164,10 +168,10 @@ def _compare(
     )
 
 
-def _narrow_generics(
+def _profile_problems(
     platform: dict[str, Any], platform_path: Path
-) -> dict[str, bool | int] | None:
-    """Resolve the profile when `address_bits` is below `xlen`.
+) -> list[Mismatch]:
+    """Run the platform checks, with the profile when they need it.
 
     Parameters
     ----------
@@ -178,17 +182,17 @@ def _narrow_generics(
 
     Returns
     -------
-    dict of {str: bool or int} or None
-        The generics of the profile, which V-A5 needs, when the width
-        of the address is below `xlen`; None otherwise (and when the
-        width or the profile name is invalid, which the checks
-        report).
+    list of Mismatch
+        The problems of the platform; the failure to resolve the profile
+        is one of them.
     """
-    try:
-        narrow = address_bits(platform) < xlen_of(platform)
-    except ValueError:
-        return None
-    return resolve(platform, platform_path)[1] if narrow else None
+    generics = None
+    if needs_profile(platform, platform_dict(platform, "generate")):
+        try:
+            generics = resolve(platform, platform_path)[1]
+        except ValueError as error:
+            return [Mismatch("platform", "", str(error))]
+    return platform_problems(platform, generics)
 
 
 def check_memory_map(
@@ -217,13 +221,16 @@ def check_memory_map(
         agree).
     """
     platform = load_platform(platform_path)
-    generics = _narrow_generics(platform, platform_path)
-    problems = platform_problems(platform, generics)
+    problems = _profile_problems(platform, platform_path)
     if problems:
         return 0, problems
     table = symbol_table(platform)
     checks = platform_list(platform, "checks")
     for check in checks:
         problems += _run_check(check, root, table, require_optional)
-    problems += coherence_problems(platform, root)
+    # A comparação do arquivo inteiro só fala quando a dos dois pacotes
+    # não achou o que dizer.
+    problems += coherence_problems(platform, root) or stale_problems(
+        platform, platform_path, root
+    )
     return len(checks), problems

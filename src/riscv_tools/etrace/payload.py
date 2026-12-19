@@ -21,6 +21,31 @@ _CONTEXT_SUBFORMAT = 2
 MAP_BRANCHES = 31
 
 
+class DataModes(NamedTuple):
+    """Os modos do trace de dados do pacote de apoio padrão.
+
+    Parameters
+    ----------
+    mmacas : bool
+        `mmacas_ext`: cabeçalho da extensão de acessos múltiplos e
+        *compare-and-swap*; sem ela, o da versão 2.0.
+    no_address : bool
+        `noaddr`.
+    no_data : bool
+        `nodata`.
+    full_daddress : bool
+        `full_daddress`.
+    full_data : bool
+        `full_data`.
+    """
+
+    mmacas: bool
+    no_address: bool
+    no_data: bool
+    full_daddress: bool
+    full_data: bool
+
+
 class Support(NamedTuple):
     """Formato 3, subformato 3.
 
@@ -34,12 +59,15 @@ class Support(NamedTuple):
         Os parâmetros depois de aplicar o pacote.
     data_lost : bool
         Pacotes de dados perdidos.
+    data : DataModes or None
+        Modos dos dados; o pacote do modelo de referência não os tem.
     """
 
     enabled: bool
     status: int
     parameters: EncoderParameters
     data_lost: bool = False
+    data: DataModes | None = None
 
 
 class Synchronization(NamedTuple):
@@ -171,7 +199,8 @@ def _support(fields: Fields, found: EncoderParameters) -> Support:
     found = _standard_options(fields, found)
     fields.take(1)
     lost = bool(fields.take(1))
-    return Support(enabled, status, found, lost)
+    data = DataModes(*(bool(fields.take(1)) for _ in range(5)))
+    return Support(enabled, status, found, lost, data)
 
 
 def _trap(

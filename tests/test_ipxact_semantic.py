@@ -105,3 +105,113 @@ def test_root_must_be_a_document(tmp_path: Path) -> None:
     path = tmp_path / "x.xml"
     path.write_text("<root/>")
     check_in("SCR 1.10", " ".join(check_component(path)))
+
+
+def test_a_reference_to_a_value_the_user_sets_is_not_an_error(
+    tmp_path: Path,
+) -> None:
+    """A parameter with no default is not of a wrong type."""
+    path = _write(
+        tmp_path, ("<ipxact:value>8</ipxact:value>", "<ipxact:value/>")
+    )
+    check_equal(check_component(path), [])
+
+
+def _typed(tmp_path: Path, kind: str, value: str, vectors: str = "") -> str:
+    """Check the demo component with `depth` of this type and value."""
+    text = serialize(build(ENTITY, SOURCE))
+    head, _, tail = text.partition('parameterId="depth"')
+    tail = tail.replace('type="int"', f'type="{kind}"', 1)
+    tail = tail.replace(' minimum="0"', "", 1)
+    tail = tail.replace(
+        "<ipxact:value>(width * 2)</ipxact:value>",
+        f"{vectors}<ipxact:value>{value}</ipxact:value>",
+        1,
+    )
+    path = tmp_path / "demo.1.0.0.component.xml"
+    path.write_text(f'{head}parameterId="depth"{tail}')
+    return " ".join(check_component(path))
+
+
+def _vector(left: str) -> str:
+    """Write the `vectors` of a parameter from `left` down to 0."""
+    return (
+        "<ipxact:vectors><ipxact:vector><ipxact:left>"
+        f"{left}</ipxact:left><ipxact:right>0</ipxact:right>"
+        "</ipxact:vector></ipxact:vectors>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "vectors"),
+    [
+        ("bit", "42", ""),
+        ("bit", "-1", ""),
+        ("bit", "256", _vector("7")),
+        ("bit", "256", _vector("(width - 1)")),
+        ("byte", "128", ""),
+        ("shortint", "-32769", ""),
+        ("int", "4294967296", ""),
+        ("longint", "18446744073709551616", ""),
+    ],
+)
+def test_a_value_that_does_not_fit_its_type(
+    tmp_path: Path, kind: str, value: str, vectors: str
+) -> None:
+    """SCR 5.16 compares the value with the range of the type."""
+    check_in("SCR 5.16", _typed(tmp_path, kind, value, vectors))
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "vectors"),
+    [
+        ("bit", "1", ""),
+        ("bit", "8'hFF", _vector("7")),
+        ("bit", "4294967295", _vector("31")),
+        ("byte", "-128", ""),
+        ("int", "-2147483648", ""),
+    ],
+)
+def test_a_value_that_fits_its_type(
+    tmp_path: Path, kind: str, value: str, vectors: str
+) -> None:
+    """The limits of each type are inside it."""
+    check_equal(_typed(tmp_path, kind, value, vectors), "")
+
+
+def _module_parameters(tmp_path: Path, mutate: tuple[str, str]) -> str:
+    """Check the demo with module parameter `mp`, one text replaced."""
+    text = serialize(build(ENTITY, SOURCE)).replace(
+        '<ipxact:moduleParameter usageType="typed" dataType="positive">',
+        '<ipxact:moduleParameter parameterId="mp" usageType="typed"'
+        ' dataType="positive">',
+        1,
+    )
+    check_in(mutate[0], text)
+    path = tmp_path / "demo.1.0.0.component.xml"
+    path.write_text(text.replace(*mutate, 1))
+    return " ".join(check_component(path))
+
+
+@pytest.mark.parametrize("text", ["Dado.", "Clock."])
+def test_a_text_that_names_a_module_parameter_is_not_a_use(
+    tmp_path: Path, text: str
+) -> None:
+    """Only the elements that hold expressions can use a parameter."""
+    mutate = (f">{text}<", ">mp of the block<")
+    check_equal(_module_parameters(tmp_path, mutate), "")
+
+
+def test_a_module_parameter_of_another_instantiation(tmp_path: Path) -> None:
+    """One instantiation cannot name the parameter of another."""
+    other = (
+        "<ipxact:componentInstantiation>"
+        "<ipxact:name>other</ipxact:name>"
+        "<ipxact:moduleParameters><ipxact:moduleParameter>"
+        "<ipxact:name>n</ipxact:name><ipxact:value>mp</ipxact:value>"
+        "</ipxact:moduleParameter></ipxact:moduleParameters>"
+        "</ipxact:componentInstantiation>"
+    )
+    end = "</ipxact:componentInstantiation>"
+    found = _module_parameters(tmp_path, (end, end + other))
+    check_in("SCR 5.14", found)

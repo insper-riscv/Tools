@@ -11,6 +11,7 @@ padrão de E/S vem do `pins.yaml`, e as demais derivam do papel da porta.
 """
 
 from riscv_tools.board_ports import Port
+from riscv_tools.quartus_values import port_name, quoted, word
 
 
 class PinError(ValueError):
@@ -117,11 +118,27 @@ def _port_lines(port: Port, slew_rate: bool = True) -> list[str]:
     -------
     list of str
         Posição, padrão de E/S e atribuições derivadas do papel.
+
+    Raises
+    ------
+    ValueError
+        Se o nome, o pino ou o padrão de E/S não pode ser escrito em
+        Tcl.
     """
     name = "set_instance_assignment -name"
-    bits = list(zip(port.bit_names, port.signals, strict=True))
-    lines = [f"set_location_assignment PIN_{s.pin} -to {b}" for b, s in bits]
-    lines += [f'{name} IO_STANDARD "{s.io_standard}" -to {b}' for b, s in bits]
+    port_name(port.name)
+    bits = [
+        (port_name(b), s)
+        for b, s in zip(port.bit_names, port.signals, strict=True)
+    ]
+    lines = [
+        f"set_location_assignment PIN_{word(s.pin, 'pin')} -to {b}"
+        for b, s in bits
+    ]
+    lines += [
+        f"{name} IO_STANDARD {quoted(s.io_standard, 'io_standard')} -to {b}"
+        for b, s in bits
+    ]
     if port.role == "sdram":
         lines += _registers(port)
     if port.role in _SLOW_ROLES:
@@ -164,7 +181,7 @@ def render_pins(
         if not port.alias:
             lines += [
                 "",
-                f"# {port.role}: {port.name}",
+                f"# {word(port.role, 'role')}: {port.name}",
                 *_port_lines(port, slew_rate),
             ]
     return "\n".join(lines) + "\n"

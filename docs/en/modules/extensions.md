@@ -30,6 +30,13 @@ The table is `src/riscv_tools/extensions/table.yaml`. The order of the rows is t
 | `misa` | Letter of the `misa` bit that the row turns on without entering the base name |
 | `derived` | Constant that `misa` and `isa_string` use in place of `constant` |
 
+The `shared_folders` key covers a `Core` folder that has no row, because it comes from a parameter and not from an extension. For each one, it lists the extension folders that the component requires, and those folders do not enter `core`:
+
+```yaml
+shared_folders:
+  Smpmp: [Smepmp]
+```
+
 The `rules` list says what each combination requires. With any extension of `when` on, all of `requires` are on too. Each rule is an `assert` of `check_config`, and the Tools check it when they build the package of a platform.
 
 The `riscv_profiles` list of the same table says what each RISC-V profile requires: `xlen`, `base` and `requires`. From it come the check of `core.riscv_profile` ([memory_map](memory_map.md)) and the `assert`s of `ISA_PROFILE` in the `config_pkg`.

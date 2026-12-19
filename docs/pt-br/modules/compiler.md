@@ -8,7 +8,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 
 | Cabeçalho | Significado |
 | :--- | :--- |
-| `// RV32_EXT: M` | Compilado com `-march=rv32im` (as extensões se somam à base implícita, `rv32i` ou `rv32e` conforme `isa.base`, separadas por vírgula, em qualquer ordem). As letras seguem `isa.canonical_order`; as extensões `Z*` vêm depois, em ordem alfabética, cada uma com `_` (`M,Zicsr` vira `rv32im_zicsr`). Sem o cabeçalho vale `rv32i`. |
+| `// RV32_EXT: M` | Compilado com `-march=rv32im` (as extensões se somam à base implícita, `rv32i` ou `rv32e` conforme `isa.base`, separadas por vírgula, em qualquer ordem). As letras seguem `isa.canonical_order`; as extensões `Z*` vêm depois e por último as `S*` que o núcleo tem (`Sscofpmf`, `Smrnmi`), cada grupo em ordem alfabética e cada uma com `_` (`M,Zicsr` vira `rv32im_zicsr`). Sem o cabeçalho vale `rv32i`. |
 | `// RV32_TEST_KIND: unit` | Padrão se omitido. Verificado só pelo `tohost` (veja [`htif`](htif.md)). |
 | `// RV32_TEST_KIND: memory` | Também faz o dump da memória de dados e a compara com um golden JSON (veja [`mem_validator`](mem_validator.md), [`golden_generator`](golden_generator.md)). |
 | `// RV32_TIMEOUT_S: 5` | Quanto o [`orchestrator`](orchestrator.md) espera o `tohost` deste teste antes de recorrer a uma reprogramação completa. O padrão é o `default_timeout_seconds` do `orchestrator`. |
@@ -168,7 +168,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 
 ## 10. Uso
 
-Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#3-uso) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
+Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#2-como-usar) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
 
 | Opção do `compile` | Efeito |
 | :--- | :--- |

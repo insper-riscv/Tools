@@ -307,6 +307,22 @@ def test_check_memory_map_compares_the_two_packages(tmp_path: Path) -> None:
     check_in("INSTR_END is 33792 but INSTR_END_KIB", str(problems[0]))
 
 
+def test_check_memory_map_reports_an_old_config_pkg(tmp_path: Path) -> None:
+    """O arquivo de outra versão do Tools é acusado."""
+    platform = _write(tmp_path, PLATFORM)
+    write_all(platform, tmp_path)
+    config = tmp_path / "out/config_pkg.vhd"
+    text = config.read_text()
+    lines = text.split("\n")
+    old = [n for n in lines if "constant DBG_TRACE_CONTEXT_BITS" not in n]
+    check_equal(len(old), len(lines) - 1)
+    config.write_text("\n".join(old))
+    _, problems = check_memory_map(platform, tmp_path)
+    check_equal(len(problems), 1)
+    check_in("out of date", str(problems[0]))
+    check_in("DBG_TRACE_CONTEXT_BITS", str(problems[0]))
+
+
 def test_a_platform_without_config_pkg_is_not_compared(
     tmp_path: Path,
 ) -> None:

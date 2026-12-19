@@ -19,6 +19,8 @@ riscv-tools --config <config.yaml> console [--seconds N] [--send TEXT] [--intera
 
 With `--interactive` the program receives each typed line, and the console ends with the input (Ctrl-D); `--send` is not used.
 
+`quartus_stp` ends with the console, also on an error or on Ctrl-C, and is killed if it does not obey within 5 seconds.
+
 A program prints to the UART only once a host has scanned it, so start the console before or while the program runs; a program that finds nobody listening does not wait for one. When the program prints faster than the console reads (about four bytes per scan), it waits for room in the queue up to a bound, then drops the byte; the stdout buffer in the SDRAM keeps every byte up to its size.
 
 ## 3. Prerequisites

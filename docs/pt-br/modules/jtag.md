@@ -35,6 +35,8 @@ O `jtag_chain_healthy()` roda o `jtagconfig` e devolve `False` se a saída cont�
 
 - O Quartus Prime Lite no `PATH` (`quartus_stp`, `quartus_sh`, `quartus_pgm`, `jtagconfig`), instalado como no `QUARTUS_INSTALL.md` do Infra, e uma placa com um USB-Blaster conectado por JTAG.
 
+Os scripts que recebem um arquivo o abrem pelo caminho absoluto, então um nome começado por `|` é um arquivo e não um comando.
+
 ## 6. Testes
 
 A leitura do `jtagconfig` e a escolha do cabo têm testes com fixtures em `tests/test_jtag_link.py` e `tests/test_board_*.py`. O acesso ao cabo em si não tem teste automatizado aqui; um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde este módulo é exercitado.

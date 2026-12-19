@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import Mismatch, platform_dict
 from riscv_tools.memory_map.profile import SWITCHES
 
@@ -58,8 +59,9 @@ def _number(value: str) -> int | bool | None:
         A boolean, a natural, a hexadecimal address literal or a bit
         string of slots; None when the text is none of them.
     """
-    if value in ("true", "false"):
-        return value == "true"
+    # O VHDL não distingue maiúsculas.
+    if value.lower() in ("true", "false"):
+        return value.lower() == "true"
     if value.isdecimal():
         return int(value)
     found = _BIT_STRING.search(value)
@@ -156,4 +158,54 @@ def coherence_problems(platform: dict[str, Any], root: Path) -> list[Mismatch]:
             f"{new_name} is {b!r} but {old_name} of {map_path} says {a!r}",
         )
         for old_name, new_name, a, b in _disagrees(old, new)
+    ]
+
+
+def stale_problems(
+    platform: dict[str, Any], platform_path: Path, root: Path
+) -> list[Mismatch]:
+    """Compare the `config_pkg` on disk with the one the Tools write.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        The loaded platform; `generate.config_pkg` names the file.
+    platform_path : Path
+        The platform YAML.
+    root : Path
+        The project root the path is relative to.
+
+    Returns
+    -------
+    list of Mismatch
+        One entry naming the constants that are missing, left over or
+        with another value. Empty when the platform asks for no
+        `config_pkg` or the file is not there.
+    """
+    wanted_files = platform_dict(platform, "generate")
+    spec = cast(dict[str, Any], wanted_files.get("config_pkg") or {})
+    name = str(spec.get("path") or "")
+    if not name or not (root / name).is_file():
+        return []
+    try:
+        wanted = render_variant(platform, platform_path, root)
+    except ValueError as error:
+        return [Mismatch("config-pkg", name, str(error))]
+    old, new = (
+        {key: " ".join(value.split()).lower() for key, value in found.items()}
+        for found in (
+            _constants((root / name).read_text(encoding="utf-8")),
+            _constants(wanted),
+        )
+    )
+    stale = sorted(k for k in old.keys() | new if old.get(k) != new.get(k))
+    if not stale:
+        return []
+    listed = ", ".join(stale)
+    return [
+        Mismatch(
+            "config-pkg",
+            name,
+            f"out of date (run generate-memory-map): {listed}",
+        )
     ]

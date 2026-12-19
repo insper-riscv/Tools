@@ -23,6 +23,12 @@
 | :--- | :--- |
 | [`cli`](modules/cli.md) | Reads the arguments and calls each command. |
 | [`process`](modules/process.md) | Starts the subprocesses, without a shell and with a timeout. |
+| [`proc`](modules/proc.md) | Runs a program showing and keeping its output. |
+| [`settings`](modules/settings.md) | Builds the configuration with the defaults of the modules. |
+| [`config_files`](modules/config_files.md) | Reads the configuration files and `extends:`. |
+| [`catalog_location`](modules/catalog_location.md) | Finds the board catalogue. |
+| [`repo_walk`](modules/repo_walk.md) | Walks the files that belong to the repository. |
+| [`rtl_names`](modules/rtl_names.md) | Reads the generics of the VHDL entities of the project. |
 | [`compiler`](modules/compiler.md) | Compiles C and assembly into ELF and binary. |
 | [`bin_to_image`](modules/bin_to_image.md) | Converts the binary into `.mif` and `.hex`. |
 | [`c_to_asm`](modules/c_to_asm.md) | Converts C into readable assembly. |
@@ -98,6 +104,7 @@
 | [`pin_assignments`](modules/pin_assignments.md) | Writes the pin assignments. |
 | [`chip_package`](modules/chip_package.md) | Generates the VHDL package with the timings of a chip. |
 | [`quartus_project`](modules/quartus_project.md) | Generates the `.qpf` and `.qsf` files. |
+| [`quartus_values`](modules/quartus_values.md) | Checks the values handed to the Quartus. |
 | [`memory_map`](modules/memory_map.md) | Generates and checks the memory map. |
 | [`check_names`](modules/check_names.md) | Refuses the earlier names of switches and memories. |
 | [`asic`](modules/asic.md) | Generates the ASIC target and checks the netlist. |
@@ -126,6 +133,7 @@
 | [`ipxact`](modules/ipxact.md) | Generates and checks IP-XACT descriptions. |
 | [`tree_check`](modules/tree_check.md) | Checks the folders and files of a repository. |
 | [`path_check`](modules/path_check.md) | Checks that the paths of the configuration exist. |
+| [`contained_path`](modules/contained_path.md) | Checks that a path stays inside a folder. |
 | [`timing_paths`](modules/timing_paths.md) | Lists the worst timing paths. |
 | [`quartus_reports`](modules/quartus_reports.md) | Reads the Quartus resource reports. |
 | [`fit_estimate`](modules/fit_estimate.md) | Estimates whether a profile fits a board. |

@@ -16,10 +16,15 @@ async def openocd_session(dut):
         dut.i_tck, dut.i_tms, dut.i_tdi, dut.o_tdo, dut.i_trst_n
     )
     with jtag_bitbang.BitbangServer(9824) as server:
-        await jtag_bitbang.serve(server, pins, lambda: Timer(50, unit="ns"))
+        await jtag_bitbang.serve(
+            server,
+            pins,
+            lambda: Timer(50, unit="ns"),
+            lambda: Timer(5, unit="us"),
+        )
 ```
 
-The signal names are the ones of the design, and `trst_n` is optional. The clock of the design runs apart, so the hart keeps executing while OpenOCD sends nothing. The simulation ends when OpenOCD disconnects.
+The signal names are the ones of the design, and `trst_n` is optional. The clock of the design runs apart, so the hart keeps executing while OpenOCD sends nothing. The simulation ends when OpenOCD disconnects. The fourth argument is optional and spaces out the polls after 64 in a row without a command, so that the simulator does not wake the testbench at every half `TCK` period.
 
 On the other side, with the test running:
 

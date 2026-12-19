@@ -112,6 +112,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
             ["shfmt", *flags, "-l", *files],
             parsers.listed_files("not formatted by shfmt", "format"),
             fix=["shfmt", *flags, "-w", *files],
+            lists=True,
         ),
         ToolSpec(
             "bash-length",

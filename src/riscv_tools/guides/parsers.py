@@ -33,6 +33,10 @@ _HADOLINT = re.compile(
     r"^(?P<path>[^:\n]+):(?P<line>\d+)\s+(?P<code>\w+)\s+"
     r"(?:error|warning|info|style):\s*(?P<text>.*)$"
 )
+_VSG = re.compile(
+    r"^ERROR:\s+(?P<path>.+?)\((?P<line>\d+)\)(?P<code>\w+)\s+--\s+"
+    r"(?P<text>.*)$"
+)
 _CARGO_DIFF = re.compile(r"^Diff in (?P<path>.+?):(?P<line>\d+):?\s*$")
 _RAW_LINES = 5
 
@@ -293,6 +297,26 @@ def hadolint_lines(text: str) -> list[Finding]:
     return [
         Finding(m["path"], int(m["line"]), m["code"], m["text"])
         for m in map(_HADOLINT.match, text.splitlines())
+        if m
+    ]
+
+
+def vsg_lines(text: str) -> list[Finding]:
+    """Read the `ERROR: path(line)rule -- message` lines of the VSG.
+
+    Parameters
+    ----------
+    text : str
+        The output of `vsg -of syntastic`.
+
+    Returns
+    -------
+    list of Finding
+        One finding for each error line.
+    """
+    return [
+        Finding(m["path"], int(m["line"]), m["code"], m["text"])
+        for m in map(_VSG.match, text.splitlines())
         if m
     ]
 

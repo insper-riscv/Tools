@@ -7,6 +7,8 @@ só a escreve com o tipo de arquivo certo.
 
 from dataclasses import dataclass, field
 
+from riscv_tools.quartus_values import quoted, word
+
 # Tipo de atribuição de cada extensão de fonte.
 _SOURCE_KIND = {
     ".vhd": "VHDL_FILE",
@@ -60,10 +62,15 @@ def render_qpf(name: str) -> str:
     -------
     str
         O texto do arquivo.
+
+    Raises
+    ------
+    ValueError
+        Se o nome tem um caractere que o Tcl interpreta.
     """
     return (
         "# Projeto gerado pelo riscv-tools (não edite).\n"
-        f'PROJECT_REVISION = "{name}"\n'
+        f"PROJECT_REVISION = {quoted(name, 'project name')}\n"
     )
 
 
@@ -83,13 +90,14 @@ def _source_line(path: str) -> str:
     Raises
     ------
     ValueError
-        Se a extensão não é de fonte conhecida.
+        Se a extensão não é de fonte conhecida, ou o caminho tem
+        espaço ou um caractere que o Tcl interpreta.
     """
     suffix = "." + path.rsplit(".", 1)[-1].lower()
     kind = _SOURCE_KIND.get(suffix)
     if kind is None:
         raise ValueError(f"source {path}: unknown extension")
-    return f"set_global_assignment -name {kind} {path}"
+    return f"set_global_assignment -name {kind} {word(path, 'source')}"
 
 
 def render_qsf(spec: ProjectSpec, seed: int = 5) -> str:
@@ -106,15 +114,20 @@ def render_qsf(spec: ProjectSpec, seed: int = 5) -> str:
     -------
     str
         O texto do arquivo.
+
+    Raises
+    ------
+    ValueError
+        Se um valor do projeto não pode ser escrito em Tcl.
     """
     name = "set_global_assignment -name"
     lines = [
         "# Projeto gerado pelo riscv-tools (não edite).",
-        f'{name} FAMILY "{spec.family}"',
-        f"{name} DEVICE {spec.device}",
-        f"{name} TOP_LEVEL_ENTITY {spec.top}",
+        f"{name} FAMILY {quoted(spec.family, 'family')}",
+        f"{name} DEVICE {word(spec.device, 'device')}",
+        f"{name} TOP_LEVEL_ENTITY {word(spec.top, 'top')}",
         f"{name} PROJECT_OUTPUT_DIRECTORY output_files",
-        f"{name} SDC_FILE {spec.sdc}",
+        f"{name} SDC_FILE {word(spec.sdc, 'sdc')}",
         f"{name} VHDL_INPUT_VERSION VHDL_2008",
         f"{name} ERROR_CHECK_FREQUENCY_DIVISOR 256",
         f"{name} TIMING_ANALYZER_MULTICORNER_ANALYSIS ON",

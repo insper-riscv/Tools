@@ -28,8 +28,14 @@ fi
 # quem usa a placa por fora (a CI e os outros usuários).
 RISCV_TOOLS_HOST="${{RISCV_TOOLS_HOST:-$(hostname -s)}}"
 export QUARTUS_ROOT QUARTUS_VERSION QUARTUS_BIN RISCV_TOOLS_HOST
+# O HOME do contêiner é uma pasta só do usuário: no /tmp, compartilhado,
+# outro usuário poderia criá-la antes.
+RT_HOME="${{XDG_CACHE_HOME:-$HOME/.cache}}/riscv-tools/home"
+mkdir -p "$RT_HOME"
+chmod 700 "$RT_HOME"
 exec docker run --rm --network host \\
-    --user "$(id -u):$(id -g)" -e HOME=/tmp/h \\
+    --security-opt=no-new-privileges --cap-drop all \\
+    --user "$(id -u):$(id -g)" -v "$RT_HOME":/home/rt -e HOME=/home/rt \\
     -e QUARTUS_ROOT -e QUARTUS_VERSION -e QUARTUS_BIN -e RISCV_TOOLS_HOST \\
     -v /tmp:/tmp \\
     -v "$HERE":/w -w /w \\

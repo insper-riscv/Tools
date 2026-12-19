@@ -1,6 +1,6 @@
 # `vhdl_style`
 
-Makes the [VSG](https://vhdl-style-guide.readthedocs.io) check the style of the VHDL files of a repository, with the configuration and the local rules of the project. The style guide is the one in the VHDL sections of the `CONTRIBUTING.md` of the `Core`, repeated in the repositories, and each one used to learn that a file breaks it only when somebody reviewed it by hand. The VSG is the only style tool: it brings the rules of format, naming and length, and the local rules add what the VSG does not know.
+Makes the [VSG](https://vhdl-style-guide.readthedocs.io) check the style of the VHDL files of a repository, with the configuration and the local rules of the project. The style guide is the [VHDL guide of the organisation](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/vhdl.md), and each repository used to learn that a file breaks it only when somebody reviewed it by hand. The VSG is the only style tool: it brings the rules of format, naming and length, and the local rules add what the VSG does not know.
 
 ## 1. What the module keeps
 
@@ -110,7 +110,7 @@ Each VHDL repository calls the subcommand in a step of the `VHDL: Syntax` job, a
 | `tests/test_vhdl_style.py::test_vendor_primitive_needs_the_library` | Without `altera_mf` visible the primitive is reported. |
 | `tests/test_vhdl_style.py::test_component_outside_the_list_is_reported` | `meu_bloco` and `pll_0002` fail even with the library. |
 | `tests/test_vhdl_style.py::test_process_label_with_the_prefix_passes` | `proc_x` and `proc_x_proc` pass. |
-| `tests/test_vhdl_style.py::test_process_label_without_the_prefix_fails` | `x` and `proc_p` fail, on the label and on `end process`. |
+| `tests/test_vhdl_style.py::test_process_label_without_the_prefix_fails` | `x` and `p_x` fail, on the label and on `end process`. |
 | `tests/test_vhdl_style.py::test_process_without_a_label_fails` | A process with no label is reported by `process_016`. |
 | `tests/test_vhdl_style.py::test_the_other_prefix_rules_apply_their_prefix` | Ports, instances and generates apply the configured prefix. |
 | `tests/test_vhdl_style.py::test_aligned_others_arrow_is_not_reported` | The arrow aligned after `others` is not reported (`element_association_100` disabled). |

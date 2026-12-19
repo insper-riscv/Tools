@@ -52,6 +52,42 @@ def write_elf(path: Path, code: bytes, address: int = BASE) -> Path:
     return path
 
 
+def add_symbol(path: Path, name: bytes, value: int) -> Path:
+    """Acrescenta a um ELF de `write_elf` um símbolo.
+
+    Parameters
+    ----------
+    path : Path
+        O ELF.
+    name : bytes
+        O nome.
+    value : int
+        O endereço.
+
+    Returns
+    -------
+    Path
+        O mesmo caminho.
+    """
+    data = bytearray(path.read_bytes())
+    names = b"\0" + name + b"\0"
+    names_at = len(data)
+    symbol_at = names_at + len(names)
+    symbol = struct.pack("<IIIBBH", 1, value, 0, 0x10, 0, 1)
+    headers_at = symbol_at + len(symbol)
+    empty = bytes(40)
+    table = struct.pack(
+        "<IIIIIIIIII", 0, 2, 0, 0, symbol_at, len(symbol), 2, 0, 4, 16
+    )
+    strings = struct.pack(
+        "<IIIIIIIIII", 0, 3, 0, 0, names_at, len(names), 0, 0, 1, 0
+    )
+    struct.pack_into("<I", data, 32, headers_at)
+    struct.pack_into("<HH", data, 46, 40, 3)
+    path.write_bytes(bytes(data) + names + symbol + empty + table + strings)
+    return path
+
+
 def words(*values: int) -> bytes:
     """Junta instruções de 16 ou 32 bits.
 

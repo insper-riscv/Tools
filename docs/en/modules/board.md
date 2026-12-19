@@ -41,6 +41,8 @@ boards:
 
 Without the file, a board with a single candidate is still identified, and the `host` is the short machine name or the value of `RISCV_TOOLS_HOST`. The command `board scan --save` records the certain cables; a cable with several candidates asks for `--assign PORT=BOARD`. When the cable of a board moves to another port, the new cable takes the port of the only entry of the same board left without a cable, and the `id` stays.
 
+An entry without `usb_path` matches no cable, so `--board-id` with it is refused.
+
 ## 4. Subcommands
 
 | Command | Effect |
@@ -86,6 +88,8 @@ Two equal candidates with no tie-break are a case 2 error with the list of cable
 Each board has a lock file, taken with an exclusive `flock` for the whole session. The name is the board identifier without hyphens plus the short hostname of the machine (`de0cv-D-20003267-LINUX.lock`), the name the lab files already use. A host with two boards of the same kind uses the inventory `id`, and an entry can fix the file with `lock_file`.
 
 The owner writes the host, the user, the process, the command and the time into the file. Whoever finds the board busy reads that record; a plain `flock` records nothing, and the message says so. Without `--wait` the lock fails at once, and `--wait` alone waits up to 4 hours.
+
+The lock has to be a regular file; a link or a FIFO in its place is refused. Asking whether a board is free (`board select`, `board doctor`) does not create the file. The default folder is the same for every user of the computer and does not follow `TMPDIR`.
 
 ### 7.1. Host label in the lock
 

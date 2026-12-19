@@ -15,9 +15,11 @@ Builds and runs the ACT4 (RISC-V Architectural Certification Tests) suite, the o
 
 The test module names are fixed, and the project supplies them. The generics come from `sim.parameters` with `act.sim_parameters` on top, and accept only the image names of the row in use.
 
+`certify` applies to the toplevel the same `sim:` as [`sim`](sim_runner.md): environment variables in the source paths, `sim.ghdl_flags`, `sim.libraries`, `sim.run_files`, `sim.env` and the removal of the switched off generics that the top does not declare. In `sim.run_files` and `sim.env`, `{boot_memory_hex_path}` is the boot image and the names of the `.mif` images are empty, because ACT4 writes only `.hex`; an entry of `sim.run_files` that asks for an empty image is an error.
+
 ## 2. On the board (`certify-board`)
 
-The board must already be programmed with the SDRAM platform, with the core parked. For each ELF the host zeroes the SDRAM region, loads the ELF through the debug port, restarts the core through `fromhost` and waits for `tohost`. With `act.flash_base` the code goes to the instruction memory storage and the data to the SDRAM. Without it, the instruction memory receives once a jump to `act.sdram_base`.
+The board must already be programmed with the SDRAM platform, with the core parked. For each ELF the host zeroes the SDRAM region, loads the ELF through the debug port, restarts the core through `fromhost` and waits for `tohost`. With `act.flash_base` the code goes to the instruction memory storage and the data to the SDRAM. Without it, the instruction memory receives once a jump to `act.sdram_base`, written after the first ELF is in the SDRAM; a loader that releases the core by itself replaces the `fromhost` of that first ELF.
 
 | Option | Effect |
 | :--- | :--- |
@@ -38,7 +40,7 @@ The board must already be programmed with the SDRAM platform, with the core park
 | `act.data_base`, `act.boot_memory_bytes` | First address of the data memory and size of the boot memory. Required without `act.sdram_base`. |
 | `act.sdram_base` | First address of the SDRAM, 4 KiB aligned. Required by `certify-board` and with `act.flash_base`. |
 | `act.flash_base` | First address of the instruction memory, when the code sits in it. |
-| `act.sdram_region_bytes` | Board: SDRAM bytes zeroed before each ELF (default `0x100000`). |
+| `act.sdram_region_bytes` | Board: SDRAM bytes zeroed before each ELF (default `0x100000`); an ELF that ends after them, or with `tohost` outside them, is reported as FAIL without running. |
 | `act.board_timeout_s` | Board: seconds to wait per ELF (default `30`). |
 | `act.board_display` | Board: shows `AC` and the ELF number on the display and keeps the first red LED lit after a failure (default `false`). |
 | `act.flash_words` | Board: words of the instruction memory storage, required with `act.flash_base`; an ELF with larger code is reported as FAIL without running, and the suite goes on. |
@@ -62,7 +64,12 @@ The board must already be programmed with the SDRAM platform, with the core park
 | :--- | :--- |
 | `tests/test_certify_images.py` | The images and the jump of the boot memory |
 | `tests/test_certify_suite_elfs.py` | The choice between the target ELFs and the variant ones |
+| `tests/test_certify_sim_settings.py` | The `sim:` that `certify` passes to the simulation |
 | `tests/test_certify_board.py` | The jump in the instruction memory, the bank image, the display and the write method |
+| `tests/test_certify_board_order.py` | The order between the SDRAM load, the jump and `fromhost` |
+| `tests/test_certify_board_region.py` | The SDRAM image and the refusal of an ELF that does not fit the region |
+| `tests/test_certify_board_root.py` | `--root` reaches the instruction memory writer |
+| `tests/test_certify_elf_checks.py` | The refusal of a file that is not a little-endian ELF32 and of an undefined symbol |
 
 No test runs ACT4 itself.
 

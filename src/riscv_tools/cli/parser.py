@@ -5,6 +5,7 @@ import sys
 from importlib.metadata import version
 
 from riscv_tools.board.runtime import set_override as set_board_override
+from riscv_tools.cli.errors import EXPECTED
 from riscv_tools.cli.parser_app import add_app_commands
 from riscv_tools.cli.parser_asic import add_asic_commands
 from riscv_tools.cli.parser_board import add_board_commands
@@ -185,4 +186,7 @@ def main() -> None:
         parser.error(str(error))
     if args.command not in _COMMANDS_WITHOUT_CONFIG and args.config is None:
         parser.error("--config is required for this subcommand")
-    args.func(args)
+    try:
+        args.func(args)
+    except EXPECTED as error:
+        sys.exit(f"riscv-tools {args.command}: {error}")

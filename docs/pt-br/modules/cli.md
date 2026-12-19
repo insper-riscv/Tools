@@ -24,6 +24,8 @@ A linha de comando do `riscv-tools`: monta o analisador de argumentos, registra 
 
 Uma opção que o analisador não conhece é um erro, e um nome abreviado até um prefixo também.
 
+Uma falha do projeto, de um arquivo ou de uma ferramenta (configuração inválida, programa ausente, tempo esgotado, comando que termina com erro) sai como uma linha `riscv-tools <subcomando>: <mensagem>` no `stderr`, com o código 1. Só um defeito do próprio pacote imprime o rastreamento do Python.
+
 ## 3. Grupos de subcomandos
 
 | Arquivo | Subcomandos |
@@ -32,7 +34,10 @@ Uma opção que o analisador não conhece é um erro, e um nome abreviado até u
 | `parser_run.py` | `run`, `spike-run`, `sim`, `certify`, `certify-board` |
 | `parser_board.py` | `write-instr`, `zero-data`, `dump-data`, `load-data`, `load-instr`, `console`, `display`, `program`, `htif` |
 | `parser_board_id.py`, `parser_board_group.py` | `board scan`, `select`, `lock`, `doctor` e `generate` |
-| `parser_tools.py` | `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-tree`, `sources`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `flash-image`, `timing-paths` |
+| `parser_tools.py` | `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-tree`, `sources`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `flash-image`, `timing-paths`, `check-names` |
+| `parser_extensions.py` | `extensions` |
+| `parser_debug.py` | `debug`, `debug-semihosting` |
+| `parser_trace.py` | `trace` |
 | `parser_multilib.py`, `parser_build_libs.py` | `check-multilib`, `build-libs` |
 | `parser_request.py` | As opções `--march`, `--mabi`, `--platform`, `--gcc` e `--readelf` que os dois dividem |
 | `parser_catalog.py` | `check-boards` |
@@ -55,6 +60,7 @@ Os subcomandos de `_COMMANDS_WITHOUT_CONFIG` rodam sem ele, porque leem só arqu
 | `tests/test_cli_options.py` | O `board generate` aceita a placa dos dois lados, um prefixo de opção é recusado e a ajuda lista os subcomandos que dispensam a configuração. |
 | `tests/test_cli_filters.py` | Os filtros `--only` e `--exclude` das suítes. |
 | `tests/test_cli_compile.py` | Os tratadores de `compile`, `spike-run` e afins. |
+| `tests/test_error_boundaries.py` | Uma falha conhecida sai numa linha, sem rastreamento. |
 
 ---
 

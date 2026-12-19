@@ -123,6 +123,30 @@ def _relative_base(path: Path, ref: str) -> Path:
     return path.parent / ref
 
 
+def load_yaml(path: Path) -> object:
+    """Read a YAML file.
+
+    Parameters
+    ----------
+    path : Path
+        The file.
+
+    Returns
+    -------
+    object
+        What the file holds; None for an empty one.
+
+    Raises
+    ------
+    ValueError
+        The file is not valid YAML.
+    """
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
+        raise ValueError(f"{path}: invalid YAML: {error}") from error
+
+
 def read_project_config(
     path: Path,
     chain: tuple[Path, ...],
@@ -163,7 +187,12 @@ def read_project_config(
         raise ValueError(f"config `extends` loop: {loop}")
 
     check_names.refuse(path)
-    data: dict[str, Any] = yaml.safe_load(path.read_text()) or {}
+    loaded = load_yaml(path)
+    if loaded is None:
+        loaded = cast("dict[str, Any]", {})
+    if not isinstance(loaded, dict):
+        raise ValueError(f"{path}: not a YAML mapping")
+    data = cast("dict[str, Any]", loaded)
     base_ref = data.pop("extends", None)
     map_ref = data.pop("memory_map", None)
     base: dict[str, Any] = {}

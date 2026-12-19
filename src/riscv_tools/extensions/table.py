@@ -116,6 +116,8 @@ class Table:
     riscv_profiles: tuple[RiscvProfile, ...] = field(default=())
     parameters: tuple[Parameter, ...] = field(default=())
     parameter_rules: tuple[ParameterRule, ...] = field(default=())
+    # Por pasta sem linha, as pastas de extensão que ela exige.
+    shared_folders: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     def riscv_profile(self, name: str) -> RiscvProfile:
         """Devolve um perfil RISC-V pelo nome, em qualquer caixa.
@@ -345,6 +347,17 @@ def _refuse_planned_dependency(table: Table) -> None:
                 )
 
 
+def _refuse_unknown_folders(table: Table) -> None:
+    """Recusa uma pasta compartilhada que exige uma pasta sem linha."""
+    folders = {e.folder for e in table.extensions if e.folder}
+    for shared, needed in table.shared_folders:
+        unknown = sorted(set(needed) - folders)
+        if unknown:
+            raise ValueError(
+                f"extension table: {shared} needs unknown folders {unknown}"
+            )
+
+
 def _checked(table: Table) -> Table:
     """Recusa nomes repetidos e referências a nomes que não existem."""
     _refuse_repeated(table)
@@ -356,6 +369,7 @@ def _checked(table: Table) -> Table:
         for name in (*rule.when, *rule.requires):
             table.get(name)
     _refuse_unknown_requirements(table)
+    _refuse_unknown_folders(table)
     _refuse_planned_dependency(table)
     return table
 
@@ -374,6 +388,14 @@ def _riscv_profile(entry: dict[str, Any]) -> RiscvProfile:
             ).items()
         ),
     )
+
+
+def _shared_folders(
+    raw: dict[str, Any],
+) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """Lê as pastas sem linha e o que cada uma exige."""
+    shared = cast("dict[str, Any]", raw.get("shared_folders") or {})
+    return tuple((str(name), _strings(shared, name)) for name in shared)
 
 
 def load_table(path: Path = TABLE_FILE) -> Table:
@@ -414,6 +436,7 @@ def load_table(path: Path = TABLE_FILE) -> Table:
             tuple(_riscv_profile(p) for p in profiles),
             parameters,
             load_parameter_rules(raw, parameters),
+            _shared_folders(raw),
         )
     )
 

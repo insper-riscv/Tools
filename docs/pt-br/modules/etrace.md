@@ -9,27 +9,32 @@ Decodifica a *Efficient Trace for RISC-V* (E-Trace) 2.1, de instruções e de da
 | Envelope | *Unformatted Trace & Diagnostic Data Packet Encapsulation* 1.0, com `srcID`, carimbo de tempo, campo `type`, pacotes nulos e sequência de sincronização. |
 | Instruções | Formatos 0 a 3: endereço inteiro ou em diferença, mapa de desvios, trap, contexto, apoio, contagem do preditor e índice do cache de destinos. |
 | Modos opcionais | Exceção implícita, saltos inferíveis em sequência, retorno implícito com `irets`, preditor de desvios e cache de destinos. |
-| Dados | Loads, stores, atômicas, falha de *compare-and-swap*, CSRs e load dividido em pedido e resposta. |
+| Dados | Loads, stores, acessos múltiplos (`Zcmp`), atômicas, falha de *compare-and-swap*, CSRs e load dividido em pedido e resposta. |
 
-O `irdepth` da versão 2.0, que a extensão de retorno implícito substitui, é recusado, assim como os pacotes de acessos múltiplos. Um trace que não casa com o programa encerra o comando com o número do pacote.
+O `irdepth` da versão 2.0, que a extensão de retorno implícito substitui, é recusado. Cada acesso de uma instrução com vários sai num pacote próprio, com o mesmo corpo de um load ou store. Um trace que não casa com o programa encerra o comando com o número do pacote.
+
+Os saltos `cm.jt` e `cm.jalt` são inferíveis: a RHTI os trata como saltos diretos, com a tabela estática e lida do ELF.
+
+Um pacote com `irreport` para no retorno previsto de número `irets`. Com a pilha de retorno vazia, a parada é provisória: um pacote de endereço em seguida faz o caminho continuar até o retorno não previsto, que volta ao mesmo endereço, como numa recursão mais funda que a pilha. Um trap logo depois desse retorno não previsto não se distingue pelos pacotes, e o caminho para no retorno previsto.
 
 ## 2. Parâmetros
 
-Os tamanhos e os modos vêm, nesta ordem, do `platform.yaml`, do pacote de apoio gravado no trace e das opções. O pacote de apoio não informa os tamanhos abaixo, então eles valem o padrão salvo opção em contrário.
+Os tamanhos e os modos vêm, nesta ordem, do `platform.yaml`, do pacote de apoio gravado no trace e das opções. O pacote de apoio não informa os tamanhos abaixo, então eles vêm da plataforma ou do padrão, salvo opção em contrário. Dele saem também os modos do trace de dados (`mmacas_ext`, `noaddr`, `nodata`, `full_daddress` e `full_data`).
 
 | Opção | Padrão |
 | :--- | :--- |
 | `address-width` | largura do ELF |
-| `address-lsb` | 1 |
+| `address-lsb` | 1 com a extensão `Zca` em `core.extensions` ou sem `--platform`; 2 sem ela |
 | `privilege-width` | 2 |
 | `ecause-width` | 5 |
-| `context-width` | 0 |
+| `context-width` | `DBG_TRACE_CONTEXT_BITS` da plataforma (0) |
 
 Cada opção entra como `--option CHAVE=VALOR`.
 
 | Opção | Quando usar |
 | :--- | :--- |
 | `trap-vector=<mtvec>` | Exceção implícita ligada. |
+| `jvt=<endereço>` | O programa usa `cm.jt` ou `cm.jalt` e o ELF não tem o símbolo `__jvt_base$`. |
 | `source-bits`, `source` | Vários codificadores no mesmo fluxo; `source` escolhe um. |
 | `time-bytes` | O envelope tem carimbo de tempo. |
 | `type-bits` | Largura do campo `type`; 1 com `DBG_TRACE_DATA`. |
@@ -37,6 +42,7 @@ Cada opção entra como `--option CHAVE=VALOR`.
 | `no-address`, `no-data` | O trace de dados foi configurado sem endereços ou sem valores. |
 | `data-format-width`, `lrid-width` | Largura do `format` dos pacotes de dados (2) e do identificador de load dividido (0). |
 | `legacy-data=true` | Cabeçalho de dados da versão 2.0. |
+| `full-daddress=true`, `full-data=true` | Endereços ou valores de dados sempre inteiros. |
 | `reference-support=true` | Pacote de apoio do modelo de referência da especificação. |
 
 ```bash

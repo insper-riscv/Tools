@@ -112,6 +112,9 @@ def run_test(
     # results.xml gets a fixed name, so the results can be read back
     # below.
     results_xml = Path(build_dir) / "results.xml"
+    # O arquivo de uma execução anterior no mesmo diretório passaria
+    # por resultado desta se a simulação quebrasse antes de escrevê-lo.
+    results_xml.unlink(missing_ok=True)
 
     # Runner.test() raises SystemExit when any testcase failed, even
     # though the simulation completed and wrote a normal results.xml.

@@ -1,12 +1,12 @@
 """Identify one JTAG connection and run the bundled .tcl scripts."""
 
-import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.proc import run_streaming
+from riscv_tools.process import clean_environment
 
 TCL_DIR = Path(__file__).resolve().parent / "tcl"
 
@@ -113,7 +113,7 @@ def run_tcl(
         *[str(a) for a in args],
     ]
     env = {
-        **os.environ,
+        **clean_environment(),
         "RV32_SDRAM_DEBUG_INSTANCE": str(link.sdram_instance),
         "RV32_DISPLAY_DIGITS": str(link.display_digits),
     }

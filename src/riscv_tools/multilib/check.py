@@ -6,7 +6,7 @@ from pathlib import Path
 
 from riscv_tools.multilib.arch import Arch, ordered
 from riscv_tools.multilib.objects import ObjectInfo
-from riscv_tools.multilib.toolchain import RefusedError, Toolchain
+from riscv_tools.multilib.toolchain import RefusedError, Toolchain, in_folder
 
 # As bibliotecas sem as quais nenhum programa liga, e as só do C++.
 C_LIBRARIES = ("libc.a", "libm.a", "libgcc.a", "crt0.o")
@@ -153,9 +153,7 @@ def _to_generate(path: Path | None, folder: str) -> bool:
     """
     if path is None:
         return True
-    return folder not in ("", ROOT) and not (
-        path.parent.as_posix().endswith(folder)
-    )
+    return not in_folder(path, folder)
 
 
 def _libraries(

@@ -41,6 +41,8 @@ def evaluate(expr: str | int, names: dict[str, int] | None = None) -> int:
         If the expression is malformed, names an unknown symbol, uses an
         unsupported operation, or divides inexactly.
     """
+    if isinstance(expr, bool):
+        raise ValueError(f"a boolean is not a number: {expr!r}")
     if isinstance(expr, int):
         return expr
     table = {k.replace(".", "__"): v for k, v in (names or {}).items()}
@@ -117,6 +119,8 @@ def _eval_node(node: ast.expr, table: dict[str, int], source: str) -> int:
         On an unknown symbol, an unsupported operation or an inexact
         division.
     """
+    if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+        raise ValueError(f"a boolean is not a number: {source!r}")
     if isinstance(node, ast.Constant) and isinstance(node.value, int):
         return node.value
     if isinstance(node, ast.Name):

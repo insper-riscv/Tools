@@ -36,7 +36,9 @@ jobs:
       - name: Read the version
         id: version
         run: |
-          version=$(python3 -I -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          version=$(docker run --rm --security-opt=no-new-privileges --cap-drop all \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work:ro" -w /work \
+            ghcr.io/insper-riscv/ci-vhdl:latest uv version --short --frozen)
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
             echo "::error::The version '$version' is not a valid release number."
             exit 1
@@ -59,7 +61,8 @@ jobs:
       - name: Build the wheel and the sdist (uv of the ci-vhdl image)
         if: steps.exists.outputs.exists == 'false'
         run: >
-          docker run --rm -v "$PWD:/work" -w /work
+          docker run --rm --security-opt=no-new-privileges --cap-drop all
+          --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work
           ghcr.io/insper-riscv/ci-vhdl:latest uv build
 
       - name: Create the release

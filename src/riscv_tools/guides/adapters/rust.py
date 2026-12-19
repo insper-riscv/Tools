@@ -21,7 +21,6 @@ def specs(ctx: Context) -> list[ToolSpec]:
     """
     folder = ctx.reference(LANGUAGE, "rustfmt.toml").parent
     config = f"--config-path={folder}"
-    clippy = ["env", f"CLIPPY_CONF_DIR={folder}", "cargo", "clippy"]
     return [
         ToolSpec(
             "cargo-fmt",
@@ -36,7 +35,8 @@ def specs(ctx: Context) -> list[ToolSpec]:
             LANGUAGE,
             "cargo",
             [
-                *clippy,
+                "cargo",
+                "clippy",
                 "--all-targets",
                 "--message-format=short",
                 "--",
@@ -44,6 +44,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
                 "warnings",
             ],
             parsers.colon_lines,
+            env={"CLIPPY_CONF_DIR": str(folder)},
         ),
         ToolSpec(
             "cargo-audit",

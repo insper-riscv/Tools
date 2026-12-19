@@ -8,6 +8,12 @@ docs
 *.md
 *.cff
 
+# Segredos locais
+**/.env*
+
+# Testes: a imagem só copia as dependências, e a execução monta o repositório
+tests
+
 # Cache
 .cache
 .complexipy_cache

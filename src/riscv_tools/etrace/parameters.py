@@ -99,6 +99,8 @@ def from_settings(settings: TraceSettings, xlen: int) -> EncoderParameters:
     stack = settings.return_mode in ("PARTIAL", "FULL")
     return EncoderParameters(
         address_width=xlen,
+        address_lsb=1 if settings.compressed else 2,
+        context_width=settings.context_bits,
         time_width=settings.time_bits,
         f0s_width=int(settings.bpred_bits > 0 and settings.jtc_bits > 0),
         return_stack_size=settings.return_stack if stack else 0,

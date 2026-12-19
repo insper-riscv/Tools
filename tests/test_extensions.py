@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from support import check, check_equal, check_in
+from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.cli.parser import main
 from riscv_tools.extensions import TABLE, load_table
@@ -195,6 +195,79 @@ def test_the_common_components_and_the_platform(tmp_path: Path) -> None:
     )
 
 
+def test_a_folder_without_vhdl_is_not_required(tmp_path: Path) -> None:
+    """O `Zicsr` não exige o que o Core ainda não tem."""
+    root = _write(tmp_path / "Core", _FILES)
+    table = _with_zfoo(tmp_path)
+    sync(root, table, write=True)
+    provides = yaml.safe_load(_read(root, "paths.yaml"))["provides"]
+    for absent in ("Sdext", "U", "Smpmp", "Smrnmi"):
+        check_not_in(absent, provides["Zicsr"]["requires"])
+
+
+def test_the_csr_folders_are_required_by_zicsr(tmp_path: Path) -> None:
+    """Com as pastas `U`, `Smpmp` e `Smrnmi`, o `Zicsr` as exige."""
+    units = {
+        f"src/{name}/{name.lower()}_bank.vhd": f"entity {name}_bank is\n"
+        for name in ("U", "Smpmp", "Smrnmi")
+    }
+    root = _write(tmp_path / "Core", _FILES | units)
+    table = _with_zfoo(tmp_path)
+    sync(root, table, write=True)
+    check_equal(sync(root, table), [])
+    provides = yaml.safe_load(_read(root, "paths.yaml"))["provides"]
+    for name in ("U", "Smpmp", "Smrnmi"):
+        check_in(name, provides["Zicsr"]["requires"])
+        check_not_in(name, provides["core"]["requires"])
+
+
+def test_a_shared_folder_requires_its_extension_folders(
+    tmp_path: Path,
+) -> None:
+    """O `Smpmp` exige o `Smepmp`, que fica fora do `core`."""
+    units = {
+        f"src/{name}/{name.lower()}_bank.vhd": f"entity {name}_bank is\n"
+        for name in ("Smpmp", "Smepmp")
+    }
+    component = (
+        "  Smpmp:\n    requires: [constants]\n    sources:\n"
+        "      - src/Smpmp/smpmp_bank.vhd\n  trace:\n"
+    )
+    paths = _PATHS.replace("  trace:\n", component)
+    root = _write(tmp_path / "Core", _FILES | units | {"paths.yaml": paths})
+    table = _with_zfoo(tmp_path)
+    sync(root, table, write=True)
+    check_equal(sync(root, table), [])
+    provides = yaml.safe_load(_read(root, "paths.yaml"))["provides"]
+    check_equal(provides["Smpmp"]["requires"], ["constants", "Smepmp"])
+    check_not_in("Smepmp", provides["core"]["requires"])
+
+
+def test_every_include_block_of_the_boot_is_rewritten(
+    tmp_path: Path,
+) -> None:
+    """Os dois ramos do `#if` recebem os fragmentos."""
+    near = '#include "../../Core/src/Zicsr/boot.inc"'
+    far = '#include "../../../Core/src/Zicsr/boot.inc"'
+    platform = _write(
+        tmp_path,
+        {
+            "paths.yaml": "repository: Platform\n",
+            "src/boot/boot_core.S": f"#if A\n{near}\n#else\n{far}\n#endif\n",
+            "Core/src/Zicsr/boot.inc": "",
+            "Core/src/Zifencei/boot.inc": "",
+        },
+    )
+    check_equal(sync(platform, write=True), ["src/boot/boot_core.S"])
+    text = _read(platform, "src/boot/boot_core.S")
+    check_in(
+        f'{near}\n#include "../../Core/src/Zifencei/boot.inc"\n#else\n', text
+    )
+    added = '#include "../../../Core/src/Zifencei/boot.inc"'
+    check_in(f"{far}\n{added}\n#endif\n", text)
+    check_equal(sync(platform), [])
+
+
 def test_a_missing_submodule_does_not_erase_the_includes(
     tmp_path: Path,
 ) -> None:
@@ -254,7 +327,7 @@ def test_the_derived_lists_of_the_table() -> None:
     check_equal(TABLE.extra_names()[:3], ("Ztso", "Zihintntl", "Zihintpause"))
     check_equal(
         TABLE.needing("Zicsr"),
-        ("Interrupts", "Smrnmi", "AccessFaults", "U"),
+        ("Interrupts", "Sdext", "Sdtrig", "Smrnmi", "AccessFaults", "U"),
     )
     check_in(("M", "Zmmul"), TABLE.implications())
 

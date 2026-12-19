@@ -1,5 +1,7 @@
 """run_suite: the display follows each program number if asked."""
 
+import json
+import subprocess
 from pathlib import Path
 from typing import Any, cast
 
@@ -9,6 +11,7 @@ from support import check_equal
 from riscv_tools import display
 from riscv_tools.jtag import JtagLink
 from riscv_tools.orchestrator import context, suite
+from riscv_tools.orchestrator.failure import NeedsHumanInterventionError
 
 
 @pytest.mark.parametrize(
@@ -57,3 +60,47 @@ def test_display_shows_the_number_of_each_program(
     check_equal(writes, expected)
     # cleared at the start, then set by the one program that fails
     check_equal(flags, [False, True] if enabled else [])
+
+
+JTAG_DOWN = "Error (209014): CONF_DONE pin failed to go high"
+
+
+@pytest.mark.parametrize("failing", ["write_display", "write_fail"])
+def test_a_dead_cable_at_the_display_stops_gracefully(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    failing: str,
+) -> None:
+    """A display write that loses the cable stops the suite."""
+
+    def write(_link: object, value: object) -> None:
+        if value is not False:
+            raise subprocess.CalledProcessError(1, "quartus_stp", JTAG_DOWN)
+
+    def nothing(_link: object, _value: object) -> None:
+        return None
+
+    def failed_run(*_args: object, **_options: object) -> bool:
+        return False
+
+    def classify(exc: subprocess.CalledProcessError) -> None:
+        raise NeedsHumanInterventionError(str(exc.output))
+
+    monkeypatch.setattr(display, "write_display", nothing)
+    monkeypatch.setattr(display, "write_fail", nothing)
+    monkeypatch.setattr(display, failing, write)
+    monkeypatch.setattr(suite, "raise_if_hardware_failure", classify)
+    monkeypatch.setattr(suite, "run_one", failed_run)
+    cfg: dict[str, Any] = {"orchestrator": {"board_display": True}}
+    ctx = context.RunContext(
+        cfg, cast(JtagLink, None), tmp_path, tmp_path, tmp_path
+    )
+    saved = tmp_path / "results.json"
+    results = suite.run_suite(
+        ctx,
+        [{"name": "t1"}, {"name": "t2"}],
+        context.SuiteOptions(reconfigure=False, results_path=saved),
+    )
+    done = {} if failing == "write_display" else {"t1": False}
+    check_equal(results, done, "results")
+    check_equal(json.loads(saved.read_text()), done, "saved")

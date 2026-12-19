@@ -23,6 +23,12 @@
 | :--- | :--- |
 | [`cli`](modules/cli.md) | Lê os argumentos e chama cada comando. |
 | [`process`](modules/process.md) | Inicia os subprocessos, sem shell e com tempo limite. |
+| [`proc`](modules/proc.md) | Roda um programa mostrando e guardando a saída. |
+| [`settings`](modules/settings.md) | Monta a configuração com os padrões dos módulos. |
+| [`config_files`](modules/config_files.md) | Lê os arquivos de configuração e o `extends:`. |
+| [`catalog_location`](modules/catalog_location.md) | Acha o catálogo de placas. |
+| [`repo_walk`](modules/repo_walk.md) | Percorre os arquivos que são do repositório. |
+| [`rtl_names`](modules/rtl_names.md) | Lê os generics das entidades VHDL do projeto. |
 | [`compiler`](modules/compiler.md) | Compila C e assembly para ELF e binário. |
 | [`bin_to_image`](modules/bin_to_image.md) | Converte o binário em `.mif` e `.hex`. |
 | [`c_to_asm`](modules/c_to_asm.md) | Converte C em assembly legível. |
@@ -98,6 +104,7 @@
 | [`pin_assignments`](modules/pin_assignments.md) | Escreve as atribuições de pinos. |
 | [`chip_package`](modules/chip_package.md) | Gera o pacote VHDL com os tempos de um chip. |
 | [`quartus_project`](modules/quartus_project.md) | Gera os arquivos `.qpf` e `.qsf`. |
+| [`quartus_values`](modules/quartus_values.md) | Confere os valores entregues ao Quartus. |
 | [`memory_map`](modules/memory_map.md) | Gera e confere o mapa de memória. |
 | [`check_names`](modules/check_names.md) | Recusa os nomes antigos de chaves e de memórias. |
 | [`asic`](modules/asic.md) | Gera o alvo ASIC e confere a netlist. |
@@ -126,6 +133,7 @@
 | [`ipxact`](modules/ipxact.md) | Gera e confere descrições IP-XACT. |
 | [`tree_check`](modules/tree_check.md) | Confere as pastas e os arquivos de um repositório. |
 | [`path_check`](modules/path_check.md) | Confere se os caminhos da configuração existem. |
+| [`contained_path`](modules/contained_path.md) | Confere que um caminho fica dentro de uma pasta. |
 | [`timing_paths`](modules/timing_paths.md) | Lista os piores caminhos de temporização. |
 | [`quartus_reports`](modules/quartus_reports.md) | Lê os relatórios de recursos do Quartus. |
 | [`fit_estimate`](modules/fit_estimate.md) | Estima se um perfil cabe em uma placa. |

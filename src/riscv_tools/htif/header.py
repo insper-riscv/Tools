@@ -17,7 +17,7 @@ _TEMPLATE = """\
  * config and regenerate instead (`riscv-tools generate-header`).
  *
  * HTIF convention: tohost and fromhost are two 64-bit words, tohost at
- * RV32_TOHOST_ADDR and fromhost 8 bytes above it. A test ends by
+ * RV32_TOHOST_ADDR and fromhost at RV32_FROMHOST_ADDR. A test ends by
  * writing tohost (low word, then the zero high word) and then calling
  * rv32_wait_restart() (implemented wherever this project's own boot
  * code lives, see the project's own paths.crt0/boot_memory in
@@ -49,10 +49,14 @@ static inline void RV32_PASS(void) {{
 }}
 
 /* code 0 is not a valid failure code (tohost would read as the pass
- * encoding of 1), so it is reported as 1. */
+ * encoding of 1), so it is reported as 1. A code that does not fit the
+ * 31 bits above the pass bit is reported as the largest one: the shift
+ * would drop its high bit and could read as a pass. */
 static inline void RV32_FAIL_CODE(unsigned int code) {{
     if (code == 0)
         code = 1;
+    if (code > 0x7FFFFFFFu)
+        code = 0x7FFFFFFFu;
     RV32_TOHOST_ADDR[0] = (code << 1) | 1;
     RV32_TOHOST_ADDR[1] = 0;
     rv32_wait_restart();
@@ -68,27 +72,33 @@ static inline void RV32_FAIL_CODE(unsigned int code) {{
 """
 
 
-def generate_header(tohost_addr: int) -> str:
+def generate_header(tohost_addr: int, fromhost_addr: int | None = None) -> str:
     """Render rv32_test.h's content for a given tohost address.
 
     Parameters
     ----------
     tohost_addr : int
-        Byte address of the 64-bit tohost word (memory.tohost_addr);
-        fromhost sits 8 bytes above it.
+        Byte address of the 64-bit tohost word (memory.tohost_addr).
+    fromhost_addr : int, optional
+        Byte address of fromhost (memory.fromhost_addr); 8 bytes above
+        tohost when omitted.
 
     Returns
     -------
     str
         The full C header source.
     """
+    if fromhost_addr is None:
+        fromhost_addr = tohost_addr + FROMHOST_OFFSET
     return _TEMPLATE.format(
         tohost_hex=f"0x{tohost_addr:08X}",
-        fromhost_hex=f"0x{tohost_addr + FROMHOST_OFFSET:08X}",
+        fromhost_hex=f"0x{fromhost_addr:08X}",
     )
 
 
-def write_header(tohost_addr: int, out_path: Path) -> None:
+def write_header(
+    tohost_addr: int, out_path: Path, fromhost_addr: int | None = None
+) -> None:
     """Render and write rv32_test.h to out_path.
 
     Parameters
@@ -97,5 +107,8 @@ def write_header(tohost_addr: int, out_path: Path) -> None:
         Byte address of tohost, passed to generate_header.
     out_path : Path
         Where to write the header (overwritten if it exists).
+    fromhost_addr : int, optional
+        Address of fromhost, passed to generate_header.
     """
-    Path(out_path).write_text(generate_header(tohost_addr), encoding="utf-8")
+    text = generate_header(tohost_addr, fromhost_addr)
+    Path(out_path).write_text(text, encoding="utf-8")

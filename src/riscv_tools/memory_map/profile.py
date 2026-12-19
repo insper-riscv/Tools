@@ -193,9 +193,13 @@ def with_implied(
         when `isa_zicntr` or `isa_zihpm` is.
     """
     found = dict(switches)
-    for chosen, implied in _IMPLIED:
-        if found.get(chosen):
-            found[implied] = True
+    changed = True
+    while changed:
+        changed = False
+        for chosen, implied in _IMPLIED:
+            if found.get(chosen) and not found.get(implied):
+                found[implied] = True
+                changed = True
     return found
 
 

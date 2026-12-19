@@ -169,13 +169,13 @@ def test_jump_table() -> None:
     )
     code.segments.append((0x100 + 4 * 33, (0x21).to_bytes(4, "little")))
 
-    check_equal(
-        pcs(code, [start(0x0), stop(3)], Options(jvt=0x100)), [0x0, 0x20]
-    )
     with pytest.raises(ntrace.TraceError, match="salto indireto"):
         pcs(code, [start(0x0), stop(3)])
-    with pytest.raises(ntrace.TraceError, match="tabela de saltos"):
-        pcs(code, [start(0x0), stop(3)], Options(jvt=0x4000))
+    code.set_jvt(0x100)
+    check_equal(pcs(code, [start(0x0), stop(3)]), [0x0, 0x20])
+    code.set_jvt(0x4000)
+    with pytest.raises(ntrace.TraceError, match="jump table"):
+        pcs(code, [start(0x0), stop(3)])
 
 
 @pytest.mark.parametrize(

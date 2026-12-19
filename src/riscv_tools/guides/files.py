@@ -90,7 +90,7 @@ def extra_arguments(root: Path) -> dict[str, list[str]]:
     }
 
 
-def _excluded(root: Path) -> list[str]:
+def excluded_globs(root: Path) -> list[str]:
     """Read the globs `paths.yaml` leaves out of every guide.
 
     Parameters
@@ -190,7 +190,7 @@ def guide_files(root: Path) -> dict[str, list[str]]:
         of `LANGUAGES`.
     """
     skipped = tuple(sorted(submodule_paths(root)))
-    globs = _excluded(root)
+    globs = excluded_globs(root)
     grouped: dict[str, list[str]] = {}
     for path in sorted(git_files(root)):
         language = classify(path)

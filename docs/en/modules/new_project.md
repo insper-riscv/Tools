@@ -46,7 +46,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 | `.../config.yaml`, `.../runtime/boot_memory.S` | Only with `--software` |
 | `hardware/tests/c/ola/src.c` | Only with `--software`: a program that prints through the `stdio` of the project and ends in success; nothing is written if the workspace already has an `ola` program |
 
-The workspace is a git repository without commits. The commit of each module is the one the `Platform` records for it, and the module addresses, read from the `Platform`, must be `https`.
+The workspace is a git repository without commits. The commit of each module is the one the `Platform` records for it, and the module addresses, read from the `Platform`, must be `https`. The `--source` address must be `https`, `ssh` or a local folder, and a submodule path that leads out of the clone stops the download.
 
 The command does, in this order:
 

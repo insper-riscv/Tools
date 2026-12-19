@@ -123,6 +123,7 @@ def test_settings_come_from_the_core_parameters(tmp_path: Path) -> None:
         ("DBG_TRACE_PIB_WIDTH", 3),
         ("DBG_TRACE_BPRED_BITS", 8),
         ("DBG_TRACE_TIME_BITS", True),
+        ("DBG_TRACE_CONTEXT_BITS", 16),
         ("DBG_TRACE_TYPO", 0),
     ],
 )
@@ -144,6 +145,10 @@ def test_settings_default_to_the_extension_table() -> None:
     [
         ({"DBG_TRACE_RAM_KB": 0}, "destino RAM"),
         ({"DBG_TRACE_RETURN_MODE": "FULL"}, "RETURN_STACK maior"),
+        (
+            {"DBG_TRACE_FORMAT": "NTRACE", "DBG_TRACE_CONTEXT_BITS": 32},
+            "CONTEXT_BITS diferente de 0 exige",
+        ),
     ],
 )
 def test_the_platform_file_follows_the_trace_rules(
@@ -181,8 +186,8 @@ def test_control_configures_starts_and_stops() -> None:
         }
     )
     control.configure(settings)
-    # Modo 3, E-Trace, sincronização por pacotes.
-    check_equal(bus.registers[0x1000], 0x00410031)
+    # Modo 6, E-Trace, sincronização por pacotes, sem contexto.
+    check_equal(bus.registers[0x1000], 0x00410061)
     check_equal(bus.registers[0x1008], 1 << 4)
     check_equal(bus.registers[0x1010], 0x00080002)
     control.start(stop_on_wrap=True)
@@ -191,6 +196,14 @@ def test_control_configures_starts_and_stops() -> None:
     control.stop()
     check_equal(bus.registers[0x1000] & 0b110, 0)
     check_false(bus.registers[0x2000] & 0b10)
+
+
+def test_control_enables_the_context_the_platform_has() -> None:
+    """Liga `trTeContext` quando os pacotes levam contexto."""
+    bus = FakeBus(0, 0x2000)
+    settings = settings_from({"DBG_TRACE_CONTEXT_BITS": 32})
+    tc.TraceControl(bus, 0, 0x2000).configure(settings)
+    check_equal(bus.registers[0], 0x00410261)
 
 
 def test_control_options_choose_mode_and_optimizations() -> None:

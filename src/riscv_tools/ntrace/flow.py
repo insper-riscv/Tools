@@ -49,8 +49,6 @@ class Options:
         Saltos diretos são informados como desvios tomados.
     extend_address : bool
         Os bits altos iguais do endereço não são transmitidos.
-    jvt : int | None
-        Base da tabela de saltos do Zcmt.
     stack_depth : int
         Entradas da pilha de retorno do codificador.
     """
@@ -60,7 +58,6 @@ class Options:
     sequential_jump: bool = False
     all_jumps: bool = False
     extend_address: bool = False
-    jvt: int | None = None
     stack_depth: int = _STACK_DEPTH
 
 
@@ -138,21 +135,7 @@ class Reconstructor:
             predicted = _sequential(self._path.previous, insn)
         return predicted
 
-    def _table_target(self, insn: Instruction) -> int | None:
-        if self.options.jvt is None:
-            return None
-        size = self.program.xlen // 8
-        entry = self.options.jvt + size * ((insn.word >> 2) & 0xFF)
-        for base, data in self.program.segments:
-            offset = entry - base
-            if 0 <= offset <= len(data) - size:
-                raw = data[offset : offset + size]
-                return int.from_bytes(raw, "little") & ~1
-        raise TraceError(f"{entry:#x}: entrada da tabela de saltos ausente")
-
     def _inferable(self, insn: Instruction) -> int | None:
-        if insn.kind is Kind.TABLE_JUMP:
-            return self._table_target(insn)
         if insn.kind is not Kind.JUMP:
             return None
         if insn.size == _WIDE and insn.word & 0x7F == _JALR:
@@ -275,7 +258,7 @@ class Reconstructor:
             raise TraceError("DirectBranch sem desvio no fim do trecho")
 
     def _jumped(self) -> bool:
-        kinds = {Kind.BRANCH, Kind.JUMP, Kind.TABLE_JUMP}
+        kinds = {Kind.BRANCH, Kind.JUMP}
         return (
             self._path.previous is not None
             and self._path.previous.kind in kinds
