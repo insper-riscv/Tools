@@ -549,3 +549,14 @@ def test_a_write_buffer_outside_zero_to_sixteen_is_rejected(
         any("memory.data.cache.write_buffer" in p for p in problems),
         str(problems),
     )
+
+
+def test_the_bypassed_page_holds_the_last_byte_of_the_ram(
+    tmp_path: Path,
+) -> None:
+    """A RAM that ends in the middle of a page bypasses that page."""
+    # A DATA vai de 0x8000 a 0x30800: a última página é a 0x30.
+    platform = _big_ram("0x8000", "162K", "0x307F0")
+    check_in('x"00030"', _render(tmp_path, platform))
+    with pytest.raises(ValueError, match="last 4 KiB page"):
+        _render(tmp_path, _big_ram("0x8000", "162K", "0x2FFF0"))

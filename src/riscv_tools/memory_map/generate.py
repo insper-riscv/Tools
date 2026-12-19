@@ -310,11 +310,13 @@ def _last_page(ram_end: int) -> str:
         If the page number needs more than 20 bits, which the map
         package cannot hold (the `config_pkg` has no such constant).
     """
-    page = (ram_end - PAGE) >> 12
+    # A página é a do último byte, também quando a RAM não termina numa
+    # fronteira de 4 KiB.
+    page = (ram_end - 1) >> 12
     if page >> PAGE_BITS:
         raise ValueError(
             f"the last page of the data "
-            f"memory (0x{ram_end - PAGE:X}) does not fit "
+            f"memory (0x{page << 12:X}) does not fit "
             "the 32-bit address of the map package"
         )
     return f"{page:05X}"
