@@ -29,6 +29,8 @@ Um teste cujo `tohost` nunca muda, ou cuja gravação o núcleo não atende (um 
 2. **Reprogramar a partir do `.sof` existente**: barato (~10s), seguro só se o fonte VHDL não mudou desde que esse `.sof` foi gerado (veja o `program_only` do [`quartus_program`](quartus_program.md)).
 3. **Recompilação completa + reprogramação**: o caminho lento, só tentado se o nível 2 falhou especificamente porque o `.sof` ainda não existe, e não porque a placa simplesmente estava inacessível. Uma recompilação completa gera o mesmo bitstream que o nível 2 já tentou, então repeti-la quando o problema é a própria placa gasta minutos sem recuperar nada.
 
+Depois da recompilação, a recuperação espera `quartus.program_wait_seconds` e consulta o `tohost` até o teste terminar ou o timeout dele vencer.
+
 ## 2. Quando nenhuma nova tentativa automática ajuda
 
 Uma falha cujo próprio texto de erro combina com uma assinatura conhecida de hardware/cabo (por exemplo `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) pula os níveis restantes: nenhum deles conserta uma chain JTAG fisicamente caída, e passar por recompilações de ~4-5 minutos cada, nessa situação, já se observou não recuperar nada.

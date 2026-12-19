@@ -35,3 +35,43 @@ def test_a_stuck_core_is_reprogrammed_and_the_test_runs(
     value = recovery.run_with_recovery(CFG, link, ENTRY, Path(), Path())
     check_equal(value, 1)
     check_equal(calls, ["run", "run", "program", "run"])
+
+
+def _without_a_sof(
+    monkeypatch: pytest.MonkeyPatch, reads: list[int], timeout_s: float
+) -> int | None:
+    """Run the tiers down to the recompile, with these tohost reads."""
+
+    def read(*_: object) -> int:
+        return reads.pop(0) if len(reads) > 1 else reads[0]
+
+    def missing(**_: object) -> None:
+        raise FileNotFoundError("x.sof")
+
+    def stuck(*_: object) -> None:
+        return None
+
+    monkeypatch.setattr(recovery, "run_test_via_jtag", stuck)
+    monkeypatch.setattr(recovery, "full_reconfigure_entry", stuck)
+    monkeypatch.setattr(recovery.quartus_program, "program_only", missing)
+    monkeypatch.setattr(recovery.htif, "read_tohost_configured", read)
+    cfg: dict[str, Any] = {
+        "quartus": {**CFG["quartus"], "poll_interval_seconds": 0}
+    }
+    entry = {**ENTRY, "timeout_s": timeout_s}
+    link = cast(Any, type("Link", (), {"hardware_name": "cable"})())
+    return recovery.run_with_recovery(cfg, link, entry, Path(), Path())
+
+
+def test_a_recompiled_test_is_polled_until_it_ends(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tier 3 waits for the result for the time of the entry."""
+    check_equal(_without_a_sof(monkeypatch, [0, 0, 1], 1), 1)
+
+
+def test_a_recompiled_test_that_never_ends_is_a_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A tohost that stays at zero is no result."""
+    check_equal(_without_a_sof(monkeypatch, [0], 0.05), None)

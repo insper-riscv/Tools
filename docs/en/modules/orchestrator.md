@@ -29,6 +29,8 @@ A test whose `tohost` never changes, or whose write the core does not serve (a s
 2. **Reprogram from the existing `.sof`**: cheap (~10s), safe only if the VHDL source hasn't changed since that `.sof` was built (see [`quartus_program`](quartus_program.md)'s `program_only`).
 3. **Full recompile + reprogram**: the slow path, only attempted if tier 2 failed specifically because the `.sof` doesn't exist yet, not because the board was simply unreachable. A full recompile produces the same bitstream tier 2 already tried, so retrying it when the board itself is the problem wastes minutes without recovering anything.
 
+After the recompile, recovery waits `quartus.program_wait_seconds` and polls `tohost` until the test ends or its timeout expires.
+
 ## 2. When no automated retry can help
 
 A failure whose own error text matches a known hardware/cable signature (e.g. `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) skips the remaining tiers: none of them can fix a JTAG chain that's physically down, and grinding through recompiles at ~4-5 minutes each has been observed to recover nothing in this situation.

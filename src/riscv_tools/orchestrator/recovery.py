@@ -207,7 +207,8 @@ def _try_recompile(
     Returns
     -------
     int or None
-        The tohost low word, or None if the recompile failed.
+        The tohost low word, or None if the recompile failed or the
+        test did not end in time.
 
     Raises
     ------
@@ -219,8 +220,29 @@ def _try_recompile(
         wait_s = cfg["quartus"]["program_wait_seconds"]
         print(f"Waiting {wait_s}s for the program to run ...")
         time.sleep(wait_s)
-        return htif.read_tohost_configured(link, cfg)
+        return _poll_tohost(cfg, link, entry["timeout_s"])
     except subprocess.CalledProcessError as exc:
         raise_if_hardware_failure(exc)
         print(f"{entry['name']}: full recompile+reprogram failed too ({exc})")
         return None
+
+
+def _poll_tohost(
+    cfg: dict[str, Any], link: JtagLink, timeout_s: float
+) -> int | None:
+    """Poll tohost until the test ends.
+
+    Returns
+    -------
+    int or None
+        The tohost low word, or None if timeout_s elapses first.
+    """
+    poll_s = cfg["quartus"]["poll_interval_seconds"]
+    deadline = time.monotonic() + timeout_s
+    while True:
+        value = htif.read_tohost_configured(link, cfg)
+        if htif.is_done(value):
+            return value
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(poll_s)
