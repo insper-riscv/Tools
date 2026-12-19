@@ -282,7 +282,9 @@ def _video_domains(plan: ClockPlan, pattern: str | None) -> list[str]:
     O framebuffer tem uma porta em cada relógio, e as duas pontes são de
     sincronizadores; o domínio do pixel só encontra o do núcleo ali, e
     cada cruzamento é limitado pelo menor entre o período do pixel e o
-    menor período do SoC.
+    menor período do SoC. Um relógio de vídeo que o Quartus funde com o
+    do núcleo ou o da busca é o mesmo relógio, então não é cruzamento: a
+    exceção valeria para os caminhos do próprio núcleo.
 
     Parameters
     ----------
@@ -294,10 +296,20 @@ def _video_domains(plan: ClockPlan, pattern: str | None) -> list[str]:
     Returns
     -------
     list of str
-        As linhas; vazio sem relógio de pixel.
+        As linhas; vazio sem relógio de pixel à parte dos do núcleo.
     """
     pixel = plan.get("pixel")
     if pixel is None:
+        return []
+    core = {
+        plan.node_index(r)
+        for r in ("core", "fetch")
+        if plan.get(r) is not None
+    }
+    apart = [
+        c for c in plan.video_roles if plan.node_index(c.role) not in core
+    ]
+    if not apart:
         return []
     bound = _num(float(min(plan.min_period_ns, pixel.period_ns)))
     lines = [
@@ -305,10 +317,10 @@ def _video_domains(plan: ClockPlan, pattern: str | None) -> list[str]:
         "# O relógio de pixel é um domínio próprio, assíncrono aos demais;",
         "# só se cruza com o do núcleo nas pontes do framebuffer.",
     ]
-    for clock in plan.video_roles:
+    for clock in apart:
         node = _node(pattern, plan.node_index(clock.role))
         lines.append(f"set clk_{clock.role} {{{node}}}")
-    names = " ".join(f"$clk_{c.role}" for c in plan.video_roles)
+    names = " ".join(f"$clk_{c.role}" for c in apart)
     lines.append(f"set video_clocks [get_clocks [list {names}]]")
     lines += _crossing("$video_clocks", "$core_clocks", bound)
     return lines

@@ -15,7 +15,7 @@ Escreve as restrições de tempo de uma plataforma numa placa, a partir do plano
 | 3 | Caminho de leitura da memória (ciclo múltiplo 2 e 1) |
 | 4 | Cruzamentos entre os domínios `mem`, `core` e `fetch`, e entre eles e o relógio da JTAG |
 | 5 | Relógio do pino do DAC de vídeo e atrasos de saída das cores e do `BLANK_N` (seção 4.1) |
-| 6 | Relógios do Ethernet RGMII: `RXC` de 125 MHz como relógio de entrada, `GTX_CLK` como relógio gerado do nó do PLL, grupo assíncrono ao SoC e caminhos falsos de MDC, MDIO, INT_N e RESET_N |
+| 6 | Relógios do Ethernet RGMII: `RXC` de 125 MHz como relógio de entrada, `GTX_CLK` como relógio gerado do nó do PLL, um grupo assíncrono para cada `RXC`, um para o envio e um para o SoC, e caminhos falsos de MDC, MDIO, INT_N e RESET_N |
 | 7 | Relógio `ADC_CLK_10` de 10 MHz do ADC do MAX 10, com o grupo assíncrono ao SoC |
 | 8 | Relógio `CLK` da câmera MIPI como relógio de entrada de 200 MHz (teto de 400 Mbit/s por lane), com o grupo assíncrono ao SoC |
 | 9 | Caminhos falsos dos pinos do módulo Wi-Fi, que são lentos e assíncronos ao núcleo |
@@ -33,6 +33,8 @@ o que dá 10 ns para a DE0-CV a 50 MHz de núcleo e 100 MHz de controlador, e ac
 ## 4. Relógio de pixel
 
 Com a saída `pixel` no plano, o `.sdc` declara o nó do relógio de pixel e limita os dois cruzamentos com o domínio do núcleo pelo menor entre o período do pixel e o limite da seção 3. O `pixel_x5` é um nó a mais, do mesmo PLL, e entra no mesmo conjunto `video_clocks` do pixel, de modo que os dois cruzamentos com o núcleo valem para os dois relógios.
+
+O PLL funde saídas de mesma frequência e fase. Um relógio de vídeo fundido com o do núcleo ou o da busca fica fora de `video_clocks`, porque a exceção valeria para os caminhos do próprio núcleo e anularia o hold deles. Um relógio de envio do Ethernet fundido com um do SoC leva o envio inteiro para o grupo do SoC, porque o TimeQuest ignora o `set_clock_groups` que tem um relógio em dois grupos.
 
 ### 4.1. Saída para o DAC com relógio
 
@@ -57,6 +59,7 @@ Duas saídas do PLL com a mesma frequência e a mesma fase são o mesmo relógio
 
 | Teste | O que verifica |
 | :--- | :--- |
+| `tests/test_sdc_domains.py` | Relógios fundidos pelo PLL e os grupos assíncronos do Ethernet |
 | `tests/test_video_clocks.py` | O domínio do relógio de pixel, os cruzamentos, o relógio do pino do DAC e os atrasos de saída |
 | `tests/test_board_equivalence.py` | O `.sdc` gerado da DE0-CV tem as restrições do `de0-cv.sdc` escrito à mão |
 | `tests/test_board_generate.py` | `.sdc` das placas com PLL de teste |

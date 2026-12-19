@@ -15,7 +15,7 @@ Writes the timing constraints of a platform on a board from the clock plan, the 
 | 3 | Memory read path (multicycle 2 and 1) |
 | 4 | Crossings between the `mem`, `core` and `fetch` domains, and between them and the JTAG clock |
 | 5 | Clock of the video DAC pin and output delays of the colors and `BLANK_N` (section 4.1) |
-| 6 | RGMII Ethernet clocks: the 125 MHz `RXC` as an input clock, `GTX_CLK` as a generated clock of the PLL node, a group asynchronous to the SoC and false paths of MDC, MDIO, INT_N and RESET_N |
+| 6 | RGMII Ethernet clocks: the 125 MHz `RXC` as an input clock, `GTX_CLK` as a generated clock of the PLL node, one asynchronous group for each `RXC`, one for the transmit side and one for the SoC, and false paths of MDC, MDIO, INT_N and RESET_N |
 | 7 | The 10 MHz `ADC_CLK_10` clock of the MAX 10 ADC, with the group asynchronous to the SoC |
 | 8 | The `CLK` clock of the MIPI camera as a 200 MHz input clock (a ceiling of 400 Mbit/s per lane), with the group asynchronous to the SoC |
 | 9 | False paths of the pins of the Wi-Fi module, which are slow and asynchronous to the core |
@@ -33,6 +33,8 @@ which gives 10 ns for the DE0-CV at 50 MHz core and 100 MHz controller, and foll
 ## 4. Pixel clock
 
 With the `pixel` output in the plan, the `.sdc` declares the pixel clock node and bounds the two crossings with the core domain by the smaller of the pixel period and the bound of section 3. `pixel_x5` is one more node, from the same PLL, and joins the pixel in the `video_clocks` set, so the two crossings with the core hold for both clocks.
+
+The PLL merges outputs of the same frequency and phase. A video clock merged with the core or the fetch one stays out of `video_clocks`, because the exception would apply to the paths of the core itself and drop their hold. An Ethernet transmit clock merged with a SoC one takes the whole transmit side into the SoC group, because the TimeQuest ignores a `set_clock_groups` that has a clock in two groups.
 
 ### 4.1. Output to a clocked DAC
 
@@ -57,6 +59,7 @@ Two PLL outputs with the same frequency and phase are the same clock, and Quartu
 
 | Test | What it checks |
 | :--- | :--- |
+| `tests/test_sdc_domains.py` | Clocks merged by the PLL and the asynchronous groups of the Ethernet |
 | `tests/test_video_clocks.py` | The pixel clock domain, the crossings, the DAC pin clock and the output delays |
 | `tests/test_board_equivalence.py` | The generated DE0-CV `.sdc` has the constraints of the hand-written `de0-cv.sdc` |
 | `tests/test_board_generate.py` | `.sdc` of the boards with a test PLL |
