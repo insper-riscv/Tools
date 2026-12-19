@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import struct
+import tempfile
 from collections.abc import Container, Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -13,6 +14,7 @@ import pytest
 import yaml
 
 from riscv_tools import cli
+from riscv_tools.extensions.sync import edits_of
 from riscv_tools.htif import write_header
 from riscv_tools.memory_map import set_override
 from riscv_tools.memory_map.core_profile import legacy_to_core
@@ -605,6 +607,23 @@ def fake_which(monkeypatch: pytest.MonkeyPatch) -> None:
 
 REAL_PLATFORM = Path(__file__).resolve().parent / "fixtures" / "real_platform"
 DE0CV_PLATFORM = "src/cyclone-v/de0-cv/platform.yaml"
+
+
+def write_full_matrix(path: Path) -> None:
+    """Rewrite a profile matrix with every extension of the table.
+
+    Parameters
+    ----------
+    path : Path
+        The `matrix.yaml` of the workspace, changed in place.
+    """
+    with tempfile.TemporaryDirectory() as work:
+        core = Path(work)
+        (core / "paths.yaml").write_text("repository: Core\n", "utf-8")
+        (core / "src/Zicsr").mkdir(parents=True)
+        (core / "src/Zicsr/boot.inc").write_text("", "utf-8")
+        edit = edits_of(core)["profiles/matrix.yaml"]
+    path.write_text(edit(path.read_text("utf-8")), "utf-8")
 
 
 def write_de0cv(root: Path, core: dict[str, Any]) -> Path:

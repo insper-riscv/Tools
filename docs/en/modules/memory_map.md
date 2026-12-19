@@ -246,7 +246,9 @@ The `core` block also says how a program is compiled for the core. The module `r
 
 1. `rv32i` or `rv32e` (`rv64i` or `rv64e` with `xlen: 64`), with an `m` when the core has `M` and a `b` when it has `B` (`Zba`, `Zbb` and `Zbs`).
 2. The extensions of the matrix, each as `_<name>`, in the order of the matrix of the Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, then the bit manipulation and the compressed ones). An extension that another turns on stays out, and `Zce` takes the place of `Zca`, `Zcb`, `Zcmp` and `Zcmt`. `Zicntr`, `Zihpm` and `Zcmt` also write `_zicsr`, which the GCC wants explicit.
-3. `Zihintntl` and `Zihintpause`, which the GCC accepts in the `-march`.
+3. `Zilsd`, `Zclsd`, `Ztso`, `Zihintntl` and `Zihintpause`, which the GCC accepts in the `-march`.
+
+The `C` extension is another name of `Zca`, with the same `-march` and multilib, and `Zclsd` takes the compressed variant.
 
 `Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA and stay out of the `-march`. The `-mabi` is `ilp32` on the base I and `ilp32e` on the base E (`lp64` and `lp64e` with `xlen: 64`). Only the base, the multiplication, the compressed instructions and the letter `B` (`Zba`, `Zbb` and `Zbs` together) choose the picolibc library. Without a compressed extension and without `B` there are six multilibs, the ones in the table. With any of `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`, the variant gets the `c` and the `_zca` suffix (`rv32ic_zca`, `rv32ic_zmmul_zca`, `rv32imc_zmmul_zca` and the same ones on the base E and in 64 bits). With `B`, the suffix `_zba_zbb_zbs` goes at the end (`rv32im_zmmul_zba_zbb_zbs`, `rv32imc_zmmul_zca_zba_zbb_zbs`), so twenty-four multilibs cover the matrix of a width. A core with only one or two of the three bit extensions uses the library without them, as the compiler picks it. The image has no library built with `Zcb`, `Zcmp` or `Zcmt`.
 
@@ -316,9 +318,15 @@ A platform that lists `Zifencei` without needing it stays valid. V-I2 holds for 
 
 The size of the assembled boot memory against the BOOT_MEMORY is checked before the hardware by `check-boot-size` (section 12), and the generated linker script repeats the check with `ASSERT(. <= ORIGIN + LENGTH)` when someone links the boot memory.
 
-The `core` block also takes the optional key `riscv_profile`, with the name of a RISC-V profile of the table of extensions ([extensions](extensions.md)), today `RVI20U32` (RV32 with the I base). The Tools refuse the platform, or the `--set` variant, that does not turn on everything the profile requires, with the name of what is missing, and write in the `config_pkg` the constant `ISA_PROFILE` with the matching `assert`s. Without the key the package does not change.
+The `core` block also takes the optional key `riscv_profile`, with the name of a RISC-V profile of the table of extensions ([extensions](extensions.md)), `RVI20U32`, `MC100-32` or `MC200-32` (all RV32 with the I base). The Tools refuse the platform, or the `--set` variant, that does not turn on everything the profile requires, with the name of what is missing, and write in the `config_pkg` the constant `ISA_PROFILE` with the matching `assert`s. Without the key the package does not change.
 
-The `core` block also takes the optional key `parameters`, which chooses how an extension is built. Each name is that of a parameter constant of the table of extensions without the `planned` mark, and a `--set` of the same name wins over the platform. The Tools refuse an unknown name, a value out of range and a combination that `check_config` would refuse.
+| Profile | Required extensions | `PRIV_PMP_ENTRIES` |
+| :--- | :--- | :--- |
+| `RVI20U32` | `M`, `Zca`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Ztso` | any |
+| `MC100-32` | the ones of `RVI20U32`, `Interrupts` and `AccessFaults` | 16 or 64 |
+| `MC200-32` | the ones of `MC100-32`, `Zba`, `Zbb`, `Zbs`, `Zcb`, `Zcmp`, `Zcmt` and `U` | 16 or 64 |
+
+The `core` block also takes the optional key `parameters`, which chooses how an extension is built. Each name is that of a parameter constant of the table of extensions, and a `--set` of the same name wins over the platform. The Tools refuse an unknown name, a value out of range and a combination that `check_config` would refuse.
 
 ```yaml
 core:
@@ -335,6 +343,8 @@ core:
 | `MUL_STAGES` | 1 to 4 (other than 2 only with `ASIC_TREE` or `ASIC_SYNTH`) | 2 |
 | `DIV_IMPL` | `ITER` | `ITER` |
 | `DIV_RADIX` | 2, 4 | 2 |
+
+The `DBG_TRACE*` ones describe the trace to the decoders, and reading the platform already checks their type, range and dependencies. Generating the `config_pkg` refuses a `planned` parameter off its default.
 
 ## 5. The interrupts of the platform
 
@@ -784,6 +794,7 @@ Each validation is a `platform` problem before generation and in `check-memory-m
 | V-A4 | The window of a peripheral goes past $2^{\text{address\_bits}}$ bytes |
 | V-A5 | `address_bits` below `xlen` without `AccessFaults` in the core (an access above the window must raise an access fault) |
 | V-A6 | `boot.entry` or `boot.wait_restart` outside $2^{\text{address\_bits}}$ |
+| V-A7 | With `PRIV_PMP_ENTRIES` above 0, `address_bits` above 34 in RV32 or 56 in RV64 |
 | V-M1 | The BOOT_MEMORY (the first region) does not start at address 0 |
 | V-M2 | The BOOT_MEMORY ends after the start of the instruction memory |
 | V-M3 | The instruction memory does not have a positive size |
@@ -1066,6 +1077,7 @@ Each `assert` of `check_config` has a refusal in the Tools before any file, with
 | Sscofpmf needs Zihpm and interrupts | In the profile of the platform and in `--set` variants |
 | Sdext needs Zicsr | In the `core` block and in `--set` variants |
 | `ADDR_BITS` up to `XLEN` | V-A1 and V-A2 |
+| `ADDR_BITS` within the limit of the PMP | V-A7 |
 | `BOOT_MEMORY_BITS` below `ADDR_BITS` | V-A3 with V-M2 and V-M3 |
 | BOOT_MEMORY at address 0 and before the instruction memory | V-M1 and V-M2, with V-B1 for the size in a power of two |
 | Instruction and data memories in order, with a positive size and inside the space | V-M3, V-M4 and V-M5 |
@@ -1113,7 +1125,7 @@ uv run riscv-tools --root <project> generate-config-pkg --platform src/platform/
 | `--set NAME=VALUE` | Replaces `RV64`, `RVE` or an `ISA_`, `PRIV_` or `MEM_` constant (`true` or `false`) or `ADDR_BITS` (integer). It also accepts a parameter of the package that the table does not mark `planned` ([extensions](extensions.md)). The constant is one of the package ([check_names](check_names.md)). |
 | `--output` | File to write. Without it the package goes to the standard output |
 
-The variant is validated as a platform of its own, with V-A1 to V-A6 for its `ADDR_BITS` and `RV64`, and the peripherals of the upper half of the space move to the upper half of the new width, in the same 1/16 slot of the space and at the same offset inside it. A name that is not a constant of the package is an error, and so is a variant with `MEM_L1I` or `MEM_L1D` over a memory that is not on the bus. The header of the file lists the variant.
+The variant is validated as a platform of its own, with V-A1 to V-A7 for its `ADDR_BITS` and `RV64`, and the peripherals of the upper half of the space move to the upper half of the new width, in the same 1/16 slot of the space and at the same offset inside it. A name that is not a constant of the package is an error, and so is a variant with `MEM_L1I` or `MEM_L1D` over a memory that is not on the bus. The header of the file lists the variant.
 
 ### 10.5. List of sources
 
@@ -1159,6 +1171,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 | `tests/test_boot_config.py` | The `boot_config.h` (one macro per extension, `RV_RVE`, `RV32_TEST_WAIT`, reading it from a `.S`), the `march` of the specs file with the GCC of the image and the specs without `march` that do not change, the platform without `boot.wait_restart`, the refusal of the extension `Q`, V-B1, V-B2 and V-I2 in the generation and in `check-memory-map`, and `rv64` accepted. |
 | `tests/test_peripheral_offsets.py` | The window derived from `size`, the `base`, `size`, `window` and `index` symbols, one rejection for each V-P1 to V-P5, the refusal of `id`, `offset` and `padding` with the migration message, the `PERIPH_BASES` and `PERIPH_MASKS` tables, V-S1 and `STRICT_PERIPH` in the map package. |
 | `tests/test_address_bits.py` | The `address_bits` field, one rejection for each V-A1 to V-A6, the refusal of `periph_window` (V-P6), `resolve` with the `rv64` profiles, `--profile` and the new keys of `config.yaml`. |
+| `tests/test_phase1_parameters.py` | The `C`, `Zilsd`, `Zclsd`, `Smepmp`, `Ztso` and `Sdtrig` rows, the profiles, V-A7 and the rules of the `DBG_*` parameters. |
 | `tests/test_config_pkg.py` | The `config_pkg` for 32, 24 and 40 bits, the E base, the variants and what they refuse, the constants of the peripherals of the core, `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_BUS`, the cache rule (V-C1 and V-C2), the order of the map of the core (V-M), writing with the map and `--check`, the coherence between the two packages, the command and the proof that the map package and the `config_pkg` of the DE0-CV do not change. |
 | `tests/test_generate_memory_map.py` | The specs, the linker script and the VHDL package come out of the map; `--check` catches a missing or edited file; an address off a KiB, a peripheral window over a region and a removed key are rejected; the command writes and checks. |
 | `tests/test_cxx_generate.py` | `cxx: true` replaces `*startfile`, adds `*endfile` and `*self_spec`; without it the file does not change; `syscalls` writes the four functions and is valid only with `cxx`. |

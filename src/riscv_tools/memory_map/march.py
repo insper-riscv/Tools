@@ -18,6 +18,9 @@ The `-march` is built in this order:
    `Zcmt`; `Zce` stands for `Zca`, `Zcb`, `Zcmp` and `Zcmt`.
 3. `Zihintntl` and `Zihintpause`, which the GCC accepts.
 
+`C` is another name of `Zca`, with its `-march` and its multilib.
+`Zilsd`, `Zclsd` and `Ztso` go in as `_<name>`, like the hints.
+
 `Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA, so they stay
 out. The `-mabi` is `ilp32` for the base I and `ilp32e` for the base E
 (`lp64` and `lp64e` for 64 bits).
@@ -37,7 +40,7 @@ the compiler picks it. The image has both widths.
 from typing import Any, cast
 
 from riscv_tools.extensions import TABLE
-from riscv_tools.extensions.combine import canonical
+from riscv_tools.extensions.combine import aliased, canonical
 from riscv_tools.memory_map.core_profile import (
     IMPLYING_ZICSR,
     LETTERS,
@@ -50,7 +53,9 @@ from riscv_tools.memory_map.profile import profile_name
 MARCH_EXTRAS = tuple(e.name for e in TABLE.ranked() if e.march)
 RV32 = 32
 # Extensões que põem instruções de 16 bits no código.
-_COMPRESSED = frozenset({"zca", "zcb", "zcmp", "zcmt", "zcmop", "zce"})
+_COMPRESSED = frozenset(
+    {"zca", "zcb", "zcmp", "zcmt", "zcmop", "zce", "zclsd"}
+)
 # Grupos de extensões que escolhem a biblioteca: M, Zmmul e as da B.
 LIBRARY_CHOICES: tuple[tuple[str, ...], ...] = (
     ("M",),
@@ -77,6 +82,8 @@ def extension_names(core: dict[str, Any]) -> set[str]:
     """
     listed = cast("list[Any]", core.get("extensions") or [])
     names = {str(item).lower() for item in listed}
+    known = [e.name for e in TABLE.ranked() if e.name.lower() in names]
+    names |= {name.lower() for name in aliased(known)}
     if names & {name.lower() for name in IMPLYING_ZICSR}:
         names.add("zicsr")
     return names

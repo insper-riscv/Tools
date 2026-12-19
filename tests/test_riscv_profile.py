@@ -5,13 +5,34 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check_equal, check_in, check_not_in, write_de0cv
+from support import (
+    check_equal,
+    check_in,
+    check_not_in,
+    write_de0cv,
+    write_full_matrix,
+)
 
 from riscv_tools.extensions import TABLE, load_table
 from riscv_tools.extensions.table import TABLE_FILE
 from riscv_tools.extensions.vhdl import profile_asserts, switch_of
 from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
+
+# O que a DE0-CV precisa ligar para atender o RVI20U32.
+_RVI20U32: dict[str, Any] = {
+    "extensions": [
+        "M",
+        "Zca",
+        "Zicntr",
+        "Zihpm",
+        "Zifencei",
+        "Zicclsm",
+        "Ztso",
+        "Interrupts",
+        "AccessFaults",
+    ]
+}
 
 
 def _render(
@@ -21,14 +42,15 @@ def _render(
 ) -> str:
     """O `config_pkg` da DE0-CV com as chaves de `core` trocadas."""
     path = write_de0cv(root, core)
+    write_full_matrix(root / "Core/profiles/matrix.yaml")
     return render_variant(load_platform(path), path, root, overrides)
 
 
 def test_rvi20u32_is_accepted_on_the_platform_of_today(
     tmp_path: Path,
 ) -> None:
-    """A DE0-CV atende o RVI20U32 e o pacote o declara e confere."""
-    text = _render(tmp_path, {"riscv_profile": "rvi20u32"})
+    """A DE0-CV com as extensões do RVI20U32 o declara e confere."""
+    text = _render(tmp_path, {**_RVI20U32, "riscv_profile": "rvi20u32"})
     check_in('constant ISA_PROFILE : string := "RVI20U32";', text)
     check_in('report "RVI20U32 exige a base I"', text)
     check_in('report "RVI20U32 exige XLEN 32"', text)
@@ -57,7 +79,11 @@ def test_a_missing_item_is_refused_by_name(
 ) -> None:
     """A recusa diz o que falta."""
     with pytest.raises(ValueError, match=message):
-        _render(tmp_path, {**core, "riscv_profile": "RVI20U32"}, overrides)
+        _render(
+            tmp_path,
+            {**_RVI20U32, **core, "riscv_profile": "RVI20U32"},
+            overrides,
+        )
 
 
 def test_an_unknown_profile_is_refused(tmp_path: Path) -> None:
@@ -83,4 +109,4 @@ def test_a_required_extension_is_named(tmp_path: Path) -> None:
     text = profile_asserts(table, switch_of, "RV64", "RVE")
     check_in('assert ISA_PROFILE /= "TEST" or ISA_M', text)
     check_in('report "TEST exige M"', text)
-    check_equal(TABLE.riscv_profile("RVI20U32").requires, ())
+    check_in("Ztso", TABLE.riscv_profile("RVI20U32").requires)
