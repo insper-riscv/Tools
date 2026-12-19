@@ -11,6 +11,7 @@ from multilib_support import FakeToolchain, member
 from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools import cli, multilib
+from riscv_tools.libs_build import BUILDER, generator_available
 from riscv_tools.multilib.arch import parse_arch
 from riscv_tools.multilib.objects import abi_of_header, parse_readelf
 
@@ -187,6 +188,62 @@ def test_a_missing_c_library_fails_and_a_missing_cxx_one_warns(
     result = _check(fake, "rv32im", "ilp32")
     check_equal(_codes(result), {"library-missing"})
     check_equal(_codes(result, "warning"), {"library-missing"})
+
+
+def _without_prebuilt(fake: FakeToolchain) -> multilib.Toolchain:
+    """Leave the variant `rv32im` with its `libgcc` only."""
+    folder = fake.root / "lib" / "rv32im" / "ilp32"
+    for path in folder.iterdir():
+        if path.name != "libgcc.a":
+            path.unlink()
+    return multilib.Toolchain(fake.gcc, multilib.readelf_of(fake.gcc))
+
+
+def test_a_variant_the_generator_serves_passes(
+    fake: FakeToolchain,
+) -> None:
+    """The fallback files are not read; the variant is still checked."""
+    toolchain = _without_prebuilt(fake)
+    result = multilib.check_request(toolchain, "rv32im", "ilp32", True)
+    check(result.ok, str(result.findings))
+    check_equal(_codes(result, "note"), {"library-generated"})
+    check_equal([lib.name for lib in result.libraries], ["libgcc.a"])
+    check_equal(result.multilib, "rv32im/ilp32")
+
+
+def test_no_library_and_no_generator_still_fails(
+    fake: FakeToolchain,
+) -> None:
+    """Without either, a missing `libc.a` is an error."""
+    toolchain = _without_prebuilt(fake)
+    for name in ("libc.a", "libm.a", "crt0.o"):
+        (fake.root / "lib" / name).unlink()
+    result = multilib.check_request(toolchain, "rv32im", "ilp32")
+    check_equal(_codes(result), {"library-missing"})
+    served = multilib.check_request(toolchain, "rv32im", "ilp32", True)
+    check(served.ok, str(served.findings))
+
+
+def test_the_command_takes_the_generator_into_account(
+    fake: FakeToolchain,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    """`check-multilib` passes with `libs-build` and its sources."""
+    _without_prebuilt(fake)
+    builder = tmp_path / "libs-build"
+    builder.write_text("#!/bin/sh\n", "utf-8")
+    builder.chmod(0o755)
+    for name in ("gcc", "picolibc"):
+        (tmp_path / "libs-src" / name).mkdir(parents=True)
+    monkeypatch.setenv("LIBS_SRC", str(tmp_path / "libs-src"))
+    command = f"check-multilib --march rv32im --mabi ilp32 --gcc {fake.gcc}"
+    status, out, _ = _run(
+        monkeypatch, capfd, *command.split(), f"--libs-build={builder}"
+    )
+    check_equal(status, 0)
+    check_in("[library-generated]", out)
 
 
 def _platform(path: Path, *extensions: str, base: str = "I") -> None:
@@ -402,9 +459,11 @@ def test_the_real_gcc_counts_the_float_that_v_implies() -> None:
     toolchain = multilib.Toolchain(
         multilib.GCC, multilib.readelf_of(multilib.GCC)
     )
-    result = multilib.check_request(toolchain, "rv32imv", "ilp32")
+    generator = generator_available(BUILDER, multilib.GCC)
+    result = multilib.check_request(toolchain, "rv32imv", "ilp32", generator)
     check(result.ok, str(result.findings))
-    check_in("d", result.libraries[0].extensions)
+    libgcc = next(lib for lib in result.libraries if lib.name == "libgcc.a")
+    check_in("d", libgcc.extensions)
 
 
 @needs_toolchain

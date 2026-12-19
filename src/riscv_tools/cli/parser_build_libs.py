@@ -5,7 +5,6 @@ from typing import Any
 from riscv_tools.cli.build_libs_cmd import cmd_build_libs
 from riscv_tools.cli.parser_request import add_request_options
 from riscv_tools.cli.parser_util import add_command
-from riscv_tools.libs_build import BUILDER
 
 
 def add_build_libs_command(sub: Any) -> None:
@@ -26,21 +25,7 @@ def add_build_libs_command(sub: Any) -> None:
         ),
     )
     add_request_options(p)
-    p.add_argument(
-        "--rust",
-        action="store_true",
-        help="Build core and alloc with cargo -Zbuild-std",
-    )
-    p.add_argument(
-        "--threads",
-        choices=("single", "posix"),
-        default="single",
-        help="Threading model of libstdc++ (C and C++ only)",
-    )
-    p.add_argument(
-        "--pthread-include",
-        help="Folder of the pthread.h of the port, with --threads posix",
-    )
+    _add_language_options(p)
     p.add_argument(
         "--cache",
         help="Cache folder (default: build/libs under --root)",
@@ -50,14 +35,6 @@ def add_build_libs_command(sub: Any) -> None:
         help="Toolchain folder with the .tag and .picolibc.tag files "
         "(default: the one above the bin of --gcc)",
     )
-    p.add_argument(
-        "--libs-build",
-        default=BUILDER,
-        help="Generator of the image, called with --march, --mabi, "
-        "--width and --out",
-    )
-    p.add_argument("--rustc", default="rustc", help="Compiler of Rust")
-    p.add_argument("--cargo", default="cargo", help="cargo of Rust")
     p.add_argument(
         "--dry-run",
         action="store_true",
@@ -72,4 +49,31 @@ def add_build_libs_command(sub: Any) -> None:
         "--json",
         action="store_true",
         help="Print the JSON document of the Tools instead of the text",
+    )
+
+
+def _add_language_options(p: Any) -> None:
+    """Add the options of what only one of the languages takes.
+
+    Parameters
+    ----------
+    p : Any
+        The parser of `build-libs`.
+    """
+    p.add_argument(
+        "--rust",
+        action="store_true",
+        help="Build core and alloc with cargo -Zbuild-std",
+    )
+    p.add_argument("--rustc", default="rustc", help="Compiler of Rust")
+    p.add_argument("--cargo", default="cargo", help="cargo of Rust")
+    p.add_argument(
+        "--threads",
+        choices=("single", "posix"),
+        default="single",
+        help="Threading model of libstdc++ (C and C++ only)",
+    )
+    p.add_argument(
+        "--pthread-include",
+        help="Folder of the pthread.h of the port, with --threads posix",
     )

@@ -2,6 +2,7 @@
 
 import argparse
 
+from riscv_tools.libs_build import BUILDER
 from riscv_tools.multilib import GCC
 
 
@@ -24,4 +25,10 @@ def add_request_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--readelf",
         help="readelf of the toolchain (default: the one beside --gcc)",
+    )
+    parser.add_argument(
+        "--libs-build",
+        default=BUILDER,
+        help="Generator of the image, called with --march, --mabi, "
+        "--width and --out",
     )

@@ -12,6 +12,8 @@ from riscv_tools.multilib.toolchain import RefusedError, Toolchain
 C_LIBRARIES = ("libc.a", "libm.a", "libgcc.a", "crt0.o")
 CXX_LIBRARIES = ("libstdc++.a", "libsupc++.a")
 ROOT = "."
+# A libgcc vem de todas as variantes; o resto o libs-build gera.
+_ALWAYS_PREBUILT = "libgcc.a"
 
 
 @dataclass(frozen=True)
@@ -135,8 +137,35 @@ def summarize(name: str, path: Path, objects: list[ObjectInfo]) -> Library:
     )
 
 
+def _to_generate(name: str, path: Path | None, folder: str) -> bool:
+    """Tell whether a library of the variant has to be generated.
+
+    Parameters
+    ----------
+    name : str
+        The file name asked for.
+    path : Path or None
+        What the driver found.
+    folder : str
+        The library folder of the variant.
+
+    Returns
+    -------
+    bool
+        True when the image has no file of the variant: the driver
+        found nothing, or the one of another folder.
+    """
+    if name == _ALWAYS_PREBUILT:
+        return False
+    if path is None:
+        return True
+    return folder not in ("", ROOT) and not (
+        path.parent.as_posix().endswith(folder)
+    )
+
+
 def _libraries(
-    toolchain: Toolchain, march: str, abi: str
+    toolchain: Toolchain, march: str, abi: str, generated: str | None
 ) -> tuple[list[Library], list[Finding]]:
     """Read the files the GCC picks, and report the ones missing.
 
@@ -148,6 +177,9 @@ def _libraries(
         The `-march` value.
     abi : str
         The `-mabi` value.
+    generated : str or None
+        The folder of the variant when `libs-build` can generate the
+        libraries the image lacks; None without the generator.
 
     Returns
     -------
@@ -156,15 +188,26 @@ def _libraries(
     """
     read: list[Library] = []
     missing: list[Finding] = []
+    absent: list[str] = []
     for name in (*C_LIBRARIES, *CXX_LIBRARIES):
         path = toolchain.library(march, abi, name)
-        if path is None:
+        if generated is not None and _to_generate(name, path, generated):
+            absent.append(name)
+        elif path is None:
             severity = "error" if name in C_LIBRARIES else "warning"
             missing.append(
                 Finding(severity, "library-missing", f"{name} is not found")
             )
         else:
             read.append(summarize(name, path, toolchain.objects(path)))
+    if absent:
+        missing.append(
+            Finding(
+                "note",
+                "library-generated",
+                f"{', '.join(absent)} not prebuilt: libs-build generates them",
+            )
+        )
     return read, missing
 
 
@@ -400,7 +443,9 @@ def _unused(libraries: list[Library], names: frozenset[str]) -> list[str]:
     return ordered(names - used) if used else []
 
 
-def check_request(toolchain: Toolchain, march: str, abi: str) -> Result:
+def check_request(
+    toolchain: Toolchain, march: str, abi: str, generator: bool = False
+) -> Result:
     """Check the libraries the GCC picks for a `-march` and `-mabi`.
 
     Parameters
@@ -411,6 +456,9 @@ def check_request(toolchain: Toolchain, march: str, abi: str) -> Result:
         The `-march` value.
     abi : str
         The `-mabi` value.
+    generator : bool, optional
+        True when `libs-build` and its sources are there, so a variant
+        without prebuilt libraries is served too.
 
     Returns
     -------
@@ -425,7 +473,9 @@ def check_request(toolchain: Toolchain, march: str, abi: str) -> Result:
         return Result(march, abi, findings=(refused,))
     if request.arch is None:
         raise ValueError("the probe object records no architecture")
-    libraries, findings = _libraries(toolchain, march, abi)
+    libraries, findings = _libraries(
+        toolchain, march, abi, multilib if generator else None
+    )
     names = request.arch.names
     findings += _root_findings(toolchain, request, (march, abi), multilib)
     findings += _width_findings(libraries, request.xlen)
