@@ -11,6 +11,7 @@ from riscv_tools.app_api.envelope import Problem, Reply
 from riscv_tools.board_ports.overrides import ACCEPTED
 from riscv_tools.board_schema import Board, Catalog, pin_uses, role_count
 from riscv_tools.catalog_location import PLATFORM_FOLDER
+from riscv_tools.extensions import TABLE
 from riscv_tools.memory_map.core_profile import EXTRAS
 from riscv_tools.memory_map.kinds import (
     EXTERNAL,
@@ -241,6 +242,47 @@ def _valid(matrix: profiles.Spec) -> list[str]:
     return [profile.name for profile in found]
 
 
+def _parameters() -> list[dict[str, Any]]:
+    """Describe the parameters of `core.parameters`."""
+    return [
+        {
+            "name": parameter.name,
+            "type": parameter.type,
+            "values": list(parameter.values),
+            "default": parameter.default,
+            "comment": parameter.comment,
+            "planned": parameter.planned,
+            "planned_values": list(parameter.planned_values),
+        }
+        for parameter in TABLE.parameters
+    ]
+
+
+def _riscv_profiles() -> list[dict[str, Any]]:
+    """Describe the profiles that `core.riscv_profile` accepts."""
+    return [
+        {
+            "name": profile.name,
+            "xlen": profile.xlen,
+            "base": profile.base,
+            "requires": list(profile.requires),
+            "parameters": {
+                name: list(values) for name, values in profile.parameters
+            },
+        }
+        for profile in TABLE.riscv_profiles
+    ]
+
+
+def _extra_implies() -> dict[str, list[str]]:
+    """List what each extra turns on, such as `C` with `Zca`."""
+    found: dict[str, list[str]] = {}
+    for name, implied in TABLE.implications():
+        if name in EXTRAS:
+            found.setdefault(name, []).append(implied)
+    return found
+
+
 def _profiles(workspace: Path) -> dict[str, Any]:
     """Describe the profiles of the core."""
     matrix = profiles.load_spec(matrix_file(workspace))
@@ -255,6 +297,9 @@ def _profiles(workspace: Path) -> dict[str, Any]:
             for extension in matrix.extensions
         ],
         "extras": list(EXTRAS),
+        "extra_implies": _extra_implies(),
+        "riscv_profiles": _riscv_profiles(),
+        "parameters": _parameters(),
         "mutually_exclusive": [
             list(group) for group in matrix.mutually_exclusive
         ],

@@ -508,6 +508,15 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_equal(board["defaults"]["memory"]["data"]["type"], "sdram")
     check_in("leds", [item["offer"] for item in board["peripherals"]])
     check_in("rv32im", data["profiles"]["valid"])
+    check_equal(data["profiles"]["extra_implies"]["C"], ["Zca"])
+    fixed = {p["name"]: p for p in data["profiles"]["riscv_profiles"]}
+    check_in("Zcmp", fixed["MC200-32"]["requires"])
+    check_equal(
+        fixed["MC200-32"]["parameters"], {"PRIV_PMP_ENTRIES": ["16", "64"]}
+    )
+    knobs = {p["name"]: p for p in data["profiles"]["parameters"]}
+    check_equal(knobs["MUL_IMPL"]["default"], "FPGA_DSP")
+    check_equal(knobs["DBG_TRACE_SINK"]["planned_values"], ["SMEM"])
     check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
     check_equal(data["source"]["kind"], "workspace")
     check_equal(data["limits"]["emulated_storage"], ["block"])

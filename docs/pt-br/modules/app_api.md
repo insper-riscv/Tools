@@ -32,6 +32,14 @@ A pasta da cópia local é `--base`, senão `RISCV_TOOLS_BASE`, senão `riscv-to
 
 Em `describe`, `profiles.valid` é uma amostra de perfis válidos, até 512: cada base, cada extensão sozinha e combinações espalhadas, na ordem da matriz. A matriz tem mais de cem mil perfis com a manipulação de bits, e o `new-project` e o `platform check` aceitam qualquer nome válido, listado ou não.
 
+`describe` também informa o que o bloco `core` aceita além das extensões.
+
+| Campo de `profiles` | Conteúdo |
+| :--- | :--- |
+| `extra_implies` | O que cada extra liga junto, como o `C` com o `Zca` |
+| `riscv_profiles` | Os perfis de `core.riscv_profile`, com a largura, a base, as extensões obrigatórias e os valores de parâmetro aceitos |
+| `parameters` | Os parâmetros de `core.parameters`, com o tipo, os valores, o padrão e a marca dos que ainda não têm hardware |
+
 Em `describe`, `limits.emulated_storage`, `limits.onchip_storage` e `limits.boot_storage` listam onde a base guarda uma memória `emulated`, uma `onchip` e a BOOT_MEMORY: `block`, e também `lut` quando o Memory dela traz a memória em lógica e a memória de instruções em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
 
 O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 9.6.1).
