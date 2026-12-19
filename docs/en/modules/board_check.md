@@ -66,6 +66,9 @@ A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) 
 - In V19 the accepted widths are 8 and 16 for the NOR, 16 and 32 for the SRAM and 16 and 32 for the SDRAM (the chip width times the number of chips).
 - Rules V30 to V35 read `DBG_JTAG`, `DBG_TRACE_SINK`, `DBG_TRACE_PIB_WIDTH` and `DBG_TRACE_CONNECTOR` from `core.parameters`, and the `debug_pins` section described in [board_schema](board_schema.md). `DBG_JTAG PINS` asks for `tck`, `tms`, `tdi` and `tdo`, and `DBG_TRACE_SINK PIB` asks for `clk` and `data`; with `DBG_TRACE_PIB_WIDTH` 0, the serial mode, it asks only for `data`, with one signal. The connector `NONE` takes any free pins. On the `MICTOR38` the header and the I/O standard are only demanded from the trace signals.
 - V16 counts the signals of `debug_pins` as pins in use.
+- A bit of a signal is written flat (`X1`) or indexed (`X[1]`). The board, the `pins.yaml` and the `debug_pins` may differ in this, and V16, V27, V32 and V33 take both spellings as one signal.
+- An RV64 profile (`rv64i` or `rv64e`) is estimated with the terms the table has. While the core term is missing, V18 names it and the logic estimate is a lower bound.
+- In the report of `capacity.json`, a resource with a capacity of zero has a `null` utilization.
 
 ## 4. Tests
 

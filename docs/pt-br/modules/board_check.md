@@ -66,6 +66,9 @@ Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 1
 - Na V19 as larguras aceitas são 8 e 16 para a NOR, 16 e 32 para a SRAM e 16 e 32 para a SDRAM (a largura do chip vezes o número de chips).
 - As regras V30 a V35 leem `DBG_JTAG`, `DBG_TRACE_SINK`, `DBG_TRACE_PIB_WIDTH` e `DBG_TRACE_CONNECTOR` de `core.parameters` e a seção `debug_pins` descrita em [board_schema](board_schema.md). `DBG_JTAG PINS` pede `tck`, `tms`, `tdi` e `tdo`, e `DBG_TRACE_SINK PIB` pede `clk` e `data`; com `DBG_TRACE_PIB_WIDTH` 0, o modo serial, pede só `data`, com um sinal. O conector `NONE` aceita quaisquer pinos livres. No `MICTOR38` o cabeçalho e o padrão de E/S são cobrados só dos sinais de trace.
 - A V16 conta os sinais de `debug_pins` como pinos em uso.
+- Um bit de um sinal se escreve plano (`X1`) ou indexado (`X[1]`). A placa, o `pins.yaml` e o `debug_pins` podem diferir nisso, e a V16, a V27, a V32 e a V33 tratam as duas grafias como um só sinal.
+- Um perfil RV64 (`rv64i` ou `rv64e`) é estimado com os termos que a tabela tem. Enquanto falta o termo do núcleo, a V18 o nomeia e a lógica estimada é um limite inferior.
+- No relatório do `capacity.json`, um recurso de capacidade zero tem a utilização `null`.
 
 ## 4. Testes
 
