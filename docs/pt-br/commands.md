@@ -57,6 +57,8 @@ O `sim` precisa do GHDL no `PATH` e o `spike-run` precisa do Spike, o simulador 
 | :--- | :--- | :--- |
 | [`sim`](modules/sim_runner.md) | sim | Roda os testes compilados na simulação cocotb com GHDL. |
 | [`spike-run`](modules/spike_run.md) | sim | Roda cada teste no Spike e informa se passou. |
+| [`debug`](modules/debug_session.md) | não | Depura o programa com OpenOCD e GDB no Spike ou num JTAG, com *semihosting*. |
+| [`debug-semihosting`](modules/debug_session.md) | não | Escreve o módulo de *semihosting* de um programa Rust. |
 | [`generate-golden`](modules/golden_generator.md) | sim | Gera um golden rodando um ELF no Spike. |
 | [`trace-compare`](modules/trace_compare.md) | não | Aponta a primeira instrução em que o projeto diverge do Spike. |
 

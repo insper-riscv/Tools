@@ -32,6 +32,7 @@ As tabelas trazem os comandos mais usados de cada tarefa. A [referência de coma
 | :--- | :--- |
 | `sim` | Roda os testes compilados na simulação cocotb com GHDL. |
 | `spike-run` | Roda os testes no Spike, o simulador de instruções de referência do RISC-V. |
+| `debug` | Depura o programa no Spike ou num JTAG com OpenOCD e GDB. |
 | `trace-compare` | Aponta a primeira instrução em que o projeto diverge do Spike. |
 
 ### 1.4. Usar a placa

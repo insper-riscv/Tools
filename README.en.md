@@ -32,6 +32,7 @@ The tables list the most used commands of each task. The [command reference](doc
 | :--- | :--- |
 | `sim` | Runs the built tests in the cocotb simulation with GHDL. |
 | `spike-run` | Runs the tests on Spike, the RISC-V reference instruction simulator. |
+| `debug` | Debugs the program on Spike or on a JTAG with OpenOCD and GDB. |
 | `trace-compare` | Points at the first instruction where the design diverges from Spike. |
 
 ### 1.4. Use the board
