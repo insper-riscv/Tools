@@ -254,7 +254,7 @@ def test_the_derived_lists_of_the_table() -> None:
     check_equal(TABLE.extra_names()[:3], ("Ztso", "Zihintntl", "Zihintpause"))
     check_equal(
         TABLE.needing("Zicsr"),
-        ("Interrupts", "Smrnmi", "AccessFaults", "U"),
+        ("Interrupts", "Sdext", "Sdtrig", "Smrnmi", "AccessFaults", "U"),
     )
     check_in(("M", "Zmmul"), TABLE.implications())
 

@@ -105,7 +105,7 @@ extensions:
     map_rank: 30
     matrix: true
     folder: Zicsr
-    uses: [Zicntr, Zihpm, Zcmt, Sdext, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
+    uses: [Zicntr, Zihpm, Zcmt, Sdext, Sdtrig, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
     boot: 10
 
   - name: Interrupts
@@ -201,7 +201,6 @@ extensions:
     rank: 133
     map_rank: 133
     folder: Sdext
-    planned: true
 
   - name: Smrnmi
     constant: ISA_SMRNMI
@@ -392,7 +391,7 @@ extensions:
     comment: Extensão Sdtrig (gatilhos de depuração) presente; exige {Zicsr}.
     rank: 134
     map_rank: 134
-    planned: true
+    folder: Sdtrig
 
 # Parâmetros que não são só presença: os circuitos do multiplicador e do
 # divisor e o número de entradas da PMP. `values` e `default` viram as
@@ -442,7 +441,6 @@ parameters:
     values: [0, 1, 2, 3, 4, 5, 6, 7, 8]
     default: 0
     comment: Gatilhos mcontrol6 de instrução ou de dado, de 0 a 8.
-    planned: true
   - name: DBG_TRACE
     type: boolean
     default: false
