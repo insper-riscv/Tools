@@ -46,7 +46,9 @@ class _Debug:
         ]
 
 
-def _debug(platform: dict[str, Any], signals: dict[str, tuple[str, ...]]) -> _Debug:
+def _debug(
+    platform: dict[str, Any], signals: dict[str, tuple[str, ...]]
+) -> _Debug:
     """Lê os parâmetros da plataforma, com o padrão de cada um."""
     chosen = cast("dict[str, str]", platform.get(CORE_PARAMETERS) or {})
     return _Debug(
@@ -86,7 +88,7 @@ def _jtag_wanted(debug: _Debug) -> list[str]:
 
 
 def _trace_wanted(debug: _Debug) -> list[str]:
-    """V31 do trace, com sinais que faltam, sobram ou em outra largura."""
+    """V31 do trace, com sinais faltando, sobrando ou noutra largura."""
     found: list[str] = []
     if "trace.aux" in debug.signals and debug.connector != "MIPI20":
         found.append("trace.aux is only used with DBG_TRACE_CONNECTOR MIPI20")
@@ -104,8 +106,8 @@ def _trace_wanted(debug: _Debug) -> list[str]:
     given = len(debug.signals.get("trace.data", ()))
     if given and given != debug.width:
         found.append(
-            f"trace.data has {given} signal(s) and DBG_TRACE_PIB_WIDTH is "
-            f"{debug.width}"
+            f"trace.data has {given} signal(s) and DBG_TRACE_PIB_WIDTH "
+            f"is {debug.width}"
         )
     return found
 
@@ -121,41 +123,62 @@ def _direction(key: str, name: str, pin: Pin) -> str | None:
     )
 
 
-def _existence(debug: _Debug, pins: dict[str, Pin]) -> list[Finding]:
-    """V32: sinal desconhecido, direção errada e pino usado duas vezes."""
+def _placed_once(
+    key: str,
+    names: tuple[str, ...],
+    pins: dict[str, Pin],
+    taken: dict[str, str],
+) -> list[str]:
+    """Confere os sinais de uma chave e anota os pinos que ela ocupa."""
     found: list[str] = []
+    for name in names:
+        pin = pins.get(bracketed(name))
+        if pin is None:
+            found.append(f"debug_pins.{key}: pins.yaml has no signal {name!r}")
+            continue
+        other = taken.setdefault(pin.pin, key)
+        if other != key or names.count(name) > 1:
+            found.append(
+                f"debug_pins.{key}: PIN_{pin.pin} is already used by "
+                f"debug_pins.{other}"
+            )
+        bad = _direction(key, name, pin)
+        if bad:
+            found.append(bad)
+    return found
+
+
+def _existence(debug: _Debug, pins: dict[str, Pin]) -> list[Finding]:
+    """V32: sinal desconhecido, direção errada e pino repetido."""
     taken: dict[str, str] = {}
-    for key, names in debug.signals.items():
-        for name in names:
-            pin = pins.get(bracketed(name))
-            if pin is None:
-                found.append(f"debug_pins.{key}: pins.yaml has no signal {name!r}")
-                continue
-            other = taken.setdefault(pin.pin, key)
-            if other != key or names.count(name) > 1:
-                found.append(
-                    f"debug_pins.{key}: PIN_{pin.pin} is already used by "
-                    f"debug_pins.{other}"
-                )
-            bad = _direction(key, name, pin)
-            if bad:
-                found.append(bad)
+    found = [
+        text
+        for key, names in debug.signals.items()
+        for text in _placed_once(key, names, pins, taken)
+    ]
     return [error("V32", text) for text in dict.fromkeys(found)]
 
 
-def _clashes(ctx: Context, debug: _Debug, pins: dict[str, Pin]) -> list[Finding]:
+def _clashes(
+    ctx: Context, debug: _Debug, pins: dict[str, Pin]
+) -> list[Finding]:
     """V33: pino de depuração que o resto da plataforma já usa."""
     location = {pin.name: pin.pin for pin in ctx.pins or []}
     owners = pin_owners(ctx, location)
+    used = [
+        (key, name, pins[bracketed(name)].pin)
+        for key, names in debug.signals.items()
+        for name in names
+        if bracketed(name) in pins
+    ]
     return [
         error(
             "V33",
-            f"debug_pins.{key}: signal {name} (PIN_{pins[bracketed(name)].pin}) "
-            f"is already used by {owners[pins[bracketed(name)].pin]}",
+            f"debug_pins.{key}: signal {name} (PIN_{number}) is already "
+            f"used by {owners[number]}",
         )
-        for key, names in debug.signals.items()
-        for name in names
-        if bracketed(name) in pins and pins[bracketed(name)].pin in owners
+        for key, name, number in used
+        if number in owners
     ]
 
 
@@ -167,8 +190,10 @@ def _on_connector(debug: _Debug) -> list[str]:
     return debug.names("trace.")
 
 
-def _header(ctx: Context, debug: _Debug, pins: dict[str, Pin]) -> list[Finding]:
-    """V34: um só cabeçalho no conector, com uma tensão de referência."""
+def _header(
+    ctx: Context, debug: _Debug, pins: dict[str, Pin]
+) -> list[Finding]:
+    """V34: um só cabeçalho e uma tensão de referência no conector."""
     headers = ctx.board.connectors.get(debug.connector, ())
     wired = _on_connector(debug)
     if not headers or not wired:

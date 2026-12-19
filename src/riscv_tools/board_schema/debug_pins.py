@@ -4,7 +4,7 @@ Ela diz que sinal da placa leva cada sinal de depuração e de trace, com
 os nomes do arquivo de pinos:
 
     debug_pins:
-      jtag: {tck: "...", tms: "...", tdi: "...", tdo: "...", trst_n: "..."}
+      jtag: {tck: ".", tms: ".", tdi: ".", tdo: ".", trst_n: "."}
       trace: {clk: "...", data: "...", aux: "..."}
 
 `data` vai do bit 0 em diante. `aux` são os pinos 18 e 20 do `MIPI20`,
@@ -29,7 +29,9 @@ def _names(value: Any) -> tuple[str, ...]:
     if not all(isinstance(spec, str) and spec for spec in listed):
         return ()
     return tuple(
-        name for spec in cast("list[str]", listed) for name in expand_group(spec)
+        name
+        for spec in cast("list[str]", listed)
+        for name in expand_group(spec)
     )
 
 
@@ -46,7 +48,8 @@ def _group(
     for key, value in cast("dict[str, Any]", written).items():
         names = _names(value)
         if key not in allowed:
-            problems.append(f"{where}.{key} is not one of {', '.join(allowed)}")
+            listed = ", ".join(allowed)
+            problems.append(f"{where}.{key} is not one of {listed}")
         elif not 1 <= len(names) <= allowed[key]:
             problems.append(
                 f"{where}.{key} must name from 1 to {allowed[key]} signal(s)"

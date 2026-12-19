@@ -66,7 +66,7 @@ def _catalog(
 
 
 def _trace(width: int, header: str = "GPIO_0") -> dict[str, str]:
-    """Dá os pinos de trace de um cabeçalho, depois dos quatro do JTAG."""
+    """Dá os pinos de trace de um cabeçalho, depois dos do JTAG."""
     return {
         "clk": f"{header}[9]",
         "data": f"{header}[{width + 3}:4]",
@@ -93,7 +93,9 @@ def _findings(root: Path, platform: dict[str, Any]) -> list[str]:
     ]
 
 
-def _expected(root: Path, platform: dict[str, Any], rule: str, text: str) -> None:
+def _expected(
+    root: Path, platform: dict[str, Any], rule: str, text: str
+) -> None:
     """Confere que um achado da regra tem o texto."""
     found = _findings(root, platform)
     check(any(f.startswith(rule) and text in f for f in found), str(found))
@@ -326,7 +328,8 @@ def test_a_connector_cites_signals_of_the_board(tmp_path: Path) -> None:
     check_equal(check_catalog(Catalog.for_root(tmp_path)), [])
     path = tmp_path / "boards" / "bd" / "board.yaml"
     text = path.read_text(encoding="utf-8")
-    path.write_text(text.replace("GPIO_1[9:0]", "GPIO_2[0:0]"), encoding="utf-8")
+    renamed = text.replace("GPIO_1[9:0]", "GPIO_2[0:0]")
+    path.write_text(renamed, encoding="utf-8")
     problems = check_catalog(Catalog.for_root(tmp_path))
     check(any("connectors.MIPI20" in text for text in problems), str(problems))
 
@@ -350,7 +353,6 @@ def test_a_malformed_connector_is_refused(
 
 def test_a_section_that_is_no_mapping_is_reported() -> None:
     """`debug_pins` escrito como lista."""
-    check_equal(
-        parse_debug_pins({"debug_pins": []}),
-        ({}, ["debug_pins must be a mapping"]),
-    )
+    signals, problems = parse_debug_pins({"debug_pins": []})
+    check_equal(len(signals), 0)
+    check_equal(problems, ["debug_pins must be a mapping"])
