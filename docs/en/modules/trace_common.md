@@ -24,13 +24,13 @@ The trace the hardware has is described in `core.parameters` of `platform.yaml`.
 
 ## 2. Configure and collect
 
-The commands talk to the encoder and the RAM sink through the registers of the *Trace Control Interface* 1.0, by way of a running OpenOCD (Tcl server, port 6666). `--te-base` and `--ram-base` are the base addresses of the two components.
+The commands talk to the encoder and the RAM sink through the registers of the *Trace Control Interface* 1.0, by way of a running OpenOCD (Tcl server, port 6666). `--te-base` and `--sink-base` are the base addresses of the two components.
 
 ```bash
-uv run riscv-tools trace configure --te-base 0x4000 --ram-base 0x5000 --platform platform.yaml
-uv run riscv-tools trace start --te-base 0x4000 --ram-base 0x5000
-uv run riscv-tools trace stop --te-base 0x4000 --ram-base 0x5000
-uv run riscv-tools trace collect --te-base 0x4000 --ram-base 0x5000 --output trace.bin
+uv run riscv-tools trace configure --te-base 0x4000 --sink-base 0x5000 --platform platform.yaml
+uv run riscv-tools trace start --te-base 0x4000 --sink-base 0x5000
+uv run riscv-tools trace stop --te-base 0x4000 --sink-base 0x5000
+uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output trace.bin
 ```
 
 | Command | Effect |

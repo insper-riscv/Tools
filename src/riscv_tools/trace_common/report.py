@@ -34,9 +34,7 @@ def _describe(event: Trap | Lost | Context | DataAccess) -> str:
         return f"-- trace lost: {event.reason}"
     if isinstance(event, Context):
         stamp = "" if event.time is None else f" time={event.time}"
-        return (
-            f"-- privilege={event.privilege} context={event.context}{stamp}"
-        )
+        return f"-- privilege={event.privilege} context={event.context}{stamp}"
     return (
         f"-- {event.operation} address={_hex(event.address)} "
         f"value={_hex(event.value)} size={event.size}"
