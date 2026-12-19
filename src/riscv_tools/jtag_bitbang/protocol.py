@@ -104,8 +104,12 @@ class BitbangServer:
         self._listener = socket.socket()
         self._listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         # Só o OpenOCD da mesma máquina move os pinos.
-        self._listener.bind(("127.0.0.1", port))
-        self._listener.listen(1)
+        try:
+            self._listener.bind(("127.0.0.1", port))
+            self._listener.listen(1)
+        except OSError, OverflowError:
+            self._listener.close()
+            raise
         self._listener.setblocking(False)
         self._client: socket.socket | None = None
         self.port = int(self._listener.getsockname()[1])

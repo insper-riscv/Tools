@@ -59,6 +59,22 @@ class Link:
     spike_bin: str = SPIKE
     adapter: Path | None = None
 
+    def __post_init__(self) -> None:
+        """Recusa um alvo desconhecido e portas que colidem.
+
+        Raises
+        ------
+        ValueError
+            O alvo não é um de `TARGETS`, ou o GDB e o JTAG, usado sem
+            `adapter`, têm a mesma porta.
+        """
+        if self.target not in TARGETS:
+            raise ValueError(f"unknown target {self.target!r}")
+        if self.adapter is None and self.ports.jtag == self.ports.gdb:
+            raise ValueError(
+                f"JTAG and GDB cannot use the same port {self.ports.gdb}"
+            )
+
 
 @dataclass(frozen=True)
 class SessionOptions:

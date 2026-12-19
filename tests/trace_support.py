@@ -118,9 +118,18 @@ class FakeBus:
         Base do destino em RAM.
     size : int
         Bytes da SRAM de trace.
+    funnel : int, optional
+        Base do funil, se houver.
     """
 
-    def __init__(self, encoder: int, ram: int, size: int = 32) -> None:
+    def __init__(
+        self,
+        encoder: int,
+        ram: int,
+        size: int = 32,
+        funnel: int | None = None,
+    ) -> None:
+        self.funnel = funnel
         self.encoder = encoder
         self.ram = ram
         self.sram = [0] * (size // 4)
@@ -145,7 +154,7 @@ class FakeBus:
             self.registers[self.ram + 0x28] = pointer + 4
             return self.sram[pointer // 4]
         value = self.registers.get(address, 0)
-        if address in (self.encoder, self.ram):
+        if address in (self.encoder, self.ram, self.funnel):
             # Sempre sem nada em trânsito.
             value |= 1 << 3
         return value
@@ -162,3 +171,88 @@ class FakeBus:
         """
         self.writes.append((address, value))
         self.registers[address] = value
+
+
+def write_split_elf(
+    path: Path, code: bytes, table: bytes, table_address: int
+) -> Path:
+    """Escreve um ELF32 com código e dados só de leitura separados.
+
+    Parameters
+    ----------
+    path : Path
+        Onde escrever.
+    code : bytes
+        As instruções, carregadas em `BASE` num trecho `R` e `X`.
+    table : bytes
+        Os dados, num trecho só `R`.
+    table_address : int
+        Onde os dados são carregados.
+
+    Returns
+    -------
+    Path
+        O mesmo caminho.
+    """
+    write_elf(path, b"")
+    header = bytearray(path.read_bytes()[:52])
+    struct.pack_into("<H", header, 44, 2)
+    start = 52 + 2 * 32
+    segments = (
+        (start, BASE, code, 5),
+        (start + len(code), table_address, table, 4),
+    )
+    programs = b"".join(
+        struct.pack(
+            "<IIIIIIII",
+            1,
+            offset,
+            address,
+            address,
+            len(content),
+            len(content),
+            flags,
+            4,
+        )
+        for offset, address, content, flags in segments
+    )
+    path.write_bytes(bytes(header) + programs + code + table)
+    return path
+
+
+def add_attributes(path: Path, arch: bytes) -> Path:
+    """Acrescenta a um ELF de `write_elf` a seção `.riscv.attributes`.
+
+    Parameters
+    ----------
+    path : Path
+        O ELF.
+    arch : bytes
+        A arquitetura gravada nela.
+
+    Returns
+    -------
+    Path
+        O mesmo caminho.
+    """
+    data = bytearray(path.read_bytes())
+    content = arch + b"\0"
+    content_at = len(data)
+    headers_at = content_at + len(content)
+    attributes = struct.pack(
+        "<IIIIIIIIII",
+        0,
+        0x70000003,
+        0,
+        0,
+        content_at,
+        len(content),
+        0,
+        0,
+        1,
+        0,
+    )
+    struct.pack_into("<I", data, 32, headers_at)
+    struct.pack_into("<HH", data, 46, 40, 2)
+    path.write_bytes(bytes(data) + content + bytes(40) + attributes)
+    return path

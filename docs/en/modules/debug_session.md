@@ -10,7 +10,7 @@ Debugs a C, C++ or Rust program at the source level. `riscv-tools debug` starts 
 | `remote-bitbang` | Links OpenOCD to a JTAG server that already listens, such as the one of the simulation ([`jtag_bitbang`](jtag_bitbang.md)). |
 | `--adapter file.cfg` | The OpenOCD script of a board replaces `remote_bitbang`. |
 
-The debug module of Spike takes the addresses `0x0` to `0xFFF`. A memory wholly inside that range, such as the 4 KiB `BOOT_MEMORY`, is left out, because the program starts at the entry of its ELF. A memory that only partly falls in it is refused.
+The debug module of Spike takes the addresses `0x0` to `0xFFF`. A memory wholly inside that range, such as the 4 KiB `BOOT_MEMORY`, is left out, because the program starts at the entry of its ELF. A memory that only partly falls in it is refused, and so is a platform with no memory above it.
 
 The debug ROM of Spike only works with the debug module at `0x0`. The command takes `spike-debug` when it is on the `PATH`, and `spike` otherwise. A Spike built with the module elsewhere does not halt the hart, and OpenOCD reports `Unable to halt`.
 
@@ -34,6 +34,8 @@ riscv-tools debug build/program.elf --platform platform.yaml --target remote-bit
 | `--files-only` | Only writes `openocd.cfg` and `gdbinit`. |
 | `--out` | Folder that keeps the scripts and the logs. |
 
+Relative paths of the program, `--platform`, `--adapter`, `--gdb-script` and `--out` start from the project root (`--root`, or the current folder).
+
 ## 3. Semihosting
 
 Compile with `-g` and link the semihosting layer of the language.
@@ -55,7 +57,7 @@ Without a debugger attached, the `ebreak` of the call raises an exception. A pro
 
 ## 4. Ports and processes
 
-OpenOCD only listens on the loopback, with no telnet and no Tcl server. Spike opens the `remote_bitbang` port on every interface, so do not run it on a network you do not trust. The ports go from 1 to 65535. The command refuses to start when one of them is taken, and at the end it stops only the processes it started.
+OpenOCD only listens on the loopback, with no telnet and no Tcl server. Spike opens the `remote_bitbang` port on every interface, so do not run it on a network you do not trust. The ports go from 1 to 65535, and without `--adapter` the JTAG and GDB ones differ. The command refuses to start when one of them is taken, and at the end it stops only the processes it started.
 
 ## 5. Requirements
 

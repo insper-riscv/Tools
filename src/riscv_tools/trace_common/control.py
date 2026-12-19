@@ -35,6 +35,7 @@ _STOP_ON_WRAP = 1 << 8
 _PIB_MODES = {0: 5, 1: 8, 2: 9, 4: 10, 8: 11, 16: 12}
 _PIB_MODE_MASK = 0xF << 4
 _SINKS = ("RAM", "PIB", "ATB")
+_LAST_PORT = 65535
 _POLLS = 100
 _POLL_SECONDS = 0.01
 _RETURN_MODES = {"NONE": 0, "COUNTER": 1, "PARTIAL": 2, "FULL": 3}
@@ -118,11 +119,18 @@ class OpenOcdBus:
         Onde o OpenOCD roda.
     port : int, optional
         Porta do servidor Tcl.
+
+    Raises
+    ------
+    ValueError
+        A porta está fora de 1 a 65535.
     """
 
     _END = b"\x1a"
 
     def __init__(self, host: str = "localhost", port: int = 6666) -> None:
+        if not 1 <= port <= _LAST_PORT:
+            raise ValueError(f"port {port} is out of 1 to {_LAST_PORT}")
         self._socket = socket.create_connection((host, port), timeout=30)
 
     def _command(self, command: str) -> str:
@@ -296,13 +304,22 @@ class TraceControl(NamedTuple):
         self._set(self.encoder + TE_CONTROL, 0, TRACING)
 
     def stop(self) -> None:
-        """Desliga o trace e espera o que está em trânsito."""
+        """Desliga o trace e espera o que está em trânsito.
+
+        O funil esvazia antes de o destino desligar e volta a ficar
+        ligado, como `configure` o deixa, para um novo `start`.
+        """
         control = self.encoder + TE_CONTROL
         self._set(control, TRACING, 0)
         self._set(control, ENABLE, 0)
         self._wait(control, EMPTY)
+        if self.funnel is not None:
+            self._set(self.funnel, ENABLE, 0)
+            self._wait(self.funnel, EMPTY)
         self._set(self.sink + SINK_CONTROL, ENABLE, 0)
         self._wait(self.sink + SINK_CONTROL, EMPTY)
+        if self.funnel is not None:
+            self._set(self.funnel, 0, ENABLE)
 
     def _words(self, first: int, end: int) -> Iterator[int]:
         """Lê as palavras de um trecho da RAM."""

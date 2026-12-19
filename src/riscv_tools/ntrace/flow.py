@@ -132,8 +132,23 @@ class Reconstructor:
         if self.options.implicit_return and returns and self._path.stack:
             predicted = self._path.stack.pop()
         if predicted is None and self.options.sequential_jump:
-            predicted = _sequential(self._path.previous, insn)
+            predicted = self._sequential(insn)
         return predicted
+
+    def _sequential(self, insn: Instruction) -> int | None:
+        # O registrador do salto foi carregado pela instrução anterior.
+        # O `cm.popret` tira o `ra` da pilha, então não é esse caso.
+        previous = self._path.previous
+        if (
+            previous is None
+            or not previous.upper
+            or insn.kind is not Kind.INDIRECT
+            or insn.is_stack_return
+            or previous.rd != insn.rs1
+        ):
+            return None
+        base = previous.address if previous.upper == "auipc" else 0
+        return self._wrap(base + previous.offset + insn.offset) & ~1
 
     def _inferable(self, insn: Instruction) -> int | None:
         if insn.kind is not Kind.JUMP:
@@ -378,19 +393,6 @@ def _is_swap(insn: Instruction) -> bool:
         and insn.rs1 in LINK_REGISTERS
         and insn.rd != insn.rs1
     )
-
-
-def _sequential(previous: Instruction | None, insn: Instruction) -> int | None:
-    # O registrador do salto foi carregado pela instrução anterior.
-    if (
-        previous is None
-        or not previous.upper
-        or insn.kind is not Kind.INDIRECT
-        or previous.rd != insn.rs1
-    ):
-        return None
-    base = previous.address if previous.upper == "auipc" else 0
-    return (base + previous.offset + insn.offset) & ~1
 
 
 def reconstruct(

@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 import yaml
 from support import check, check_equal, check_false
-from trace_support import BASE, FakeBus, words, write_elf
+from trace_support import (
+    BASE,
+    FakeBus,
+    add_attributes,
+    words,
+    write_elf,
+    write_split_elf,
+)
 
 from riscv_tools import trace_common as tc
 from riscv_tools.cli import main
@@ -397,7 +404,7 @@ def test_the_elf_says_whether_it_has_zcm(
 ) -> None:
     """A arquitetura gravada no ELF decide a codificação."""
     path = write_elf(tmp_path / "a.elf", words(0x9002))
-    path.write_bytes(path.read_bytes() + arch + b"\0")
+    add_attributes(path, arch)
     check_equal(tc.load_program(path).zcm, zcm)
 
 
@@ -449,3 +456,68 @@ def test_compare_skips_the_events_of_a_decoded_trace(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     check_equal([r.pc for r in parse_hw_trace(path)], [0])
+
+
+def test_the_jump_table_may_be_in_read_only_data(tmp_path: Path) -> None:
+    """Com `--rosegment` a tabela do `cm.jalt` não está no código."""
+    target = (BASE + 2).to_bytes(4, "little")
+    code = words(0xA002 | (32 << 2), 0x8082)
+    elf = write_split_elf(tmp_path / "a.elf", code, target, BASE + 0x1000)
+    program = tc.load_program(elf)
+    program.set_jvt(BASE + 0x1000 - 4 * 32)
+    found = program.instruction(BASE)
+    check_equal((found.kind, found.offset), (tc.Kind.JUMP, 2))
+    with pytest.raises(ValueError, match="no code at"):
+        program.instruction(BASE + 0x1000)
+
+
+def test_only_the_attributes_say_the_architecture(tmp_path: Path) -> None:
+    """Uma cadeia parecida nos dados não troca a arquitetura."""
+    path = write_elf(tmp_path / "a.elf", words(0x9002))
+    path.write_bytes(path.read_bytes() + b"rv32i2p1_d2p2\0")
+    add_attributes(path, b"rv32i2p1_zca1p0_zcmt1p0")
+    check(tc.load_program(path).zcm)
+
+
+def test_stop_drains_the_funnel_before_the_sink() -> None:
+    """O funil esvazia antes de o destino desligar, e volta a ligar."""
+    bus = FakeBus(0x1000, 0x2000, funnel=0x3000)
+    bus.registers[0x3000] = 0b11
+    control = tc.TraceControl(bus, 0x1000, 0x2000, 0x3000)
+    bus.registers[0x2000] = 0b11
+    control.stop()
+    order = [(a, v & 0b10) for a, v in bus.writes if a in (0x2000, 0x3000)]
+    check_equal(order, [(0x3000, 0), (0x2000, 0), (0x3000, 2)])
+
+
+@pytest.mark.parametrize("port", [0, 65536])
+def test_openocd_bus_refuses_a_port_out_of_range(port: int) -> None:
+    """A porta é recusada antes da conexão."""
+    with pytest.raises(ValueError, match="out of 1 to"):
+        tc.OpenOcdBus(port=port)
+
+
+@pytest.mark.parametrize(
+    ("option", "value"),
+    [
+        ("--port", "0"),
+        ("--port", "70000"),
+        ("--te-base", "-4"),
+        ("--sink-base", "-4"),
+        ("--funnel-base", "-4"),
+    ],
+)
+def test_cli_refuses_a_bad_target_argument(
+    option: str,
+    value: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Porta fora da faixa e endereço negativo param no analisador."""
+    argv = ["riscv-tools", "trace", "stop", "--te-base", "0"]
+    argv += ["--sink-base", "0", f"{option}={value}"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit) as stop:
+        main()
+    check_equal(stop.value.code, 2)
+    check(f"argument {option}: invalid" in capsys.readouterr().err)
