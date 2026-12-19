@@ -1,7 +1,6 @@
 """Run the checks of the contribution guides over a repository."""
 
 import json
-import os
 import shutil
 import tempfile
 from collections import Counter
@@ -28,7 +27,7 @@ from riscv_tools.guides.model import (
     Violation,
 )
 from riscv_tools.guides.parsers import raw_tail
-from riscv_tools.process import NO_LIMIT, run_tool
+from riscv_tools.process import NO_LIMIT, clean_environment, run_tool
 
 
 @dataclass
@@ -154,7 +153,7 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
         capture_output=True,
         text=True,
         check=False,
-        env={**os.environ, "NO_COLOR": "1"},
+        env={**clean_environment(), "NO_COLOR": "1"},
         timeout=NO_LIMIT,
     )
     if not done.returncode:
