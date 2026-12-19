@@ -28,7 +28,7 @@ JSON Lines, um objeto por instrução retirada, na ordem de retirada. Números s
 | :--- | :--- |
 | `pc`, `insn` | Endereço e codificação (obrigatórios; uma instrução comprimida mantém os 16 bits). |
 | `rd`, `rd_value` | Registrador destino e valor escrito; `rd` 0 ou ausente é "não escreve". |
-| `mem` | `{"op": "r" ou "w", "addr": byte, "size": 1, 2 ou 4, "value": só na escrita}`. |
+| `mem` | `{"op": "r" ou "w", "addr": byte, "size": 1, 2, 4 ou 8, "value": só na escrita}`; `op` é obrigatório. |
 | `event` | `"trap"` numa instrução que trapou (o Spike não a registra, então o comparador a pula e a conta); `"intr"` na primeira instrução de um tratador de interrupção. |
 
 `--hw-format rvfi` lê o arquivo que o testbench do Core escreve (ver `docs/pt-br/pipeline/TRACE.md` no repositório do Core): uma linha por ciclo que retira ou trapa, 21 colunas separadas por um espaço, em hexadecimal minúsculo sem `0x`, na ordem `order valid insn trap halt intr mode ixl rs1_addr rs2_addr rs1_rdata rs2_rdata rd_addr rd_wdata pc_rdata pc_wdata mem_addr mem_rmask mem_wmask mem_rdata mem_wdata`. A conversão para os registros acima é:
@@ -43,7 +43,7 @@ JSON Lines, um objeto por instrução retirada, na ordem de retirada. Números s
 
 ## 3. O que é comparado
 
-Em cada instrução, na ordem: `pc`, `insn`, `rd`, `rd_value` e o acesso à memória (tipo, tamanho, endereço e, na escrita, o valor). O relatório nomeia o primeiro campo que difere. Um trace do projeto mais curto que o do Spike é divergência `length`, salvo quando o resto do Spike é só a espera em laço do `tohost`. Instruções a mais do projeto depois do fim do Spike são contadas e só falham com `--strict-length`.
+Em cada instrução, na ordem: `pc`, `insn`, `rd`, `rd_value` e o acesso à memória (tipo, tamanho, endereço e, na escrita, o valor). O relatório nomeia o primeiro campo que difere. Um trace do projeto mais curto que o do Spike é divergência `length`, salvo quando o resto do Spike é só a espera em laço do `tohost`. Instruções a mais do projeto depois do fim do Spike são contadas e só falham com `--strict-length`. A espera em laço não entra na contagem de instruções conferidas, e um registro pulado depois do fim não é instrução a mais. Quando o Spike registra vários acessos numa instrução (AMO, `cm.push`, `cm.pop`, acesso desalinhado), o do projeto precisa ser uma das escritas ou, sem escrita, uma das leituras.
 
 ## 4. Limites, mascarados por opção explícita
 
