@@ -2,6 +2,7 @@
 
 import json
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -70,7 +71,7 @@ def test_the_key_drops_what_the_libraries_ignore() -> None:
 
 
 def test_the_digest_follows_every_field() -> None:
-    """Each of the five fields of the key changes the folder."""
+    """Each field of the key changes the folder."""
     key = libs_build.CacheKey("rv32im", "ilp32", 32, "p", "g")
     other = [
         libs_build.CacheKey("rv32imc", "ilp32", 32, "p", "g"),
@@ -120,6 +121,46 @@ def test_a_listed_variant_without_files_is_generated(
     fake, _ = image
     (fake.root / "lib" / "rv32im_zmmul" / "ilp32" / "libstdc++.a").unlink()
     check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
+
+
+def test_a_variant_without_libgcc_is_generated(
+    image: tuple[FakeToolchain, Path],
+) -> None:
+    """The image may keep a variant's `libc` and not its `libgcc`."""
+    fake, _ = image
+    (fake.root / "lib" / "rv32im_zmmul" / "ilp32" / "libgcc.a").unlink()
+    check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
+
+
+def test_the_root_libgcc_mark_changes_the_key(
+    image: tuple[FakeToolchain, Path],
+) -> None:
+    """A folder made before the mark is not reused."""
+    _, prefix = image
+    before = libs_build.key_of("rv32im", "ilp32", prefix)
+    check_equal(
+        before,
+        libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT),
+    )
+    (prefix / ".libgcc-root-only").touch()
+    after = libs_build.key_of("rv32im", "ilp32", prefix)
+    check(after.libgcc)
+    check(before.folder_name() != after.folder_name())
+
+
+@pytest.mark.parametrize("name", ["libgcc.a", "crtbegin.o", "crtend.o"])
+def test_the_folder_brings_what_the_image_lacks(
+    tmp_path: Path, name: str
+) -> None:
+    """With the root `libgcc` only, the folder has the variant's."""
+    old = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    new = replace(old, libgcc=True)
+    write_folder(tmp_path, "rv32im", "ilp32", 32)
+    check_equal(verify(tmp_path, old), [])
+    for other in ("libgcc.a", "crtbegin.o", "crtend.o"):
+        if other != name:
+            (tmp_path / other).write_text("x\n", "utf-8")
+    check_equal(verify(tmp_path, new), [f"{name}: missing"])
 
 
 def _cache_and_builder(

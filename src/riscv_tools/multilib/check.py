@@ -12,8 +12,6 @@ from riscv_tools.multilib.toolchain import RefusedError, Toolchain
 C_LIBRARIES = ("libc.a", "libm.a", "libgcc.a", "crt0.o")
 CXX_LIBRARIES = ("libstdc++.a", "libsupc++.a")
 ROOT = "."
-# A libgcc vem de todas as variantes; o resto o libs-build gera.
-_ALWAYS_PREBUILT = "libgcc.a"
 
 
 @dataclass(frozen=True)
@@ -137,13 +135,11 @@ def summarize(name: str, path: Path, objects: list[ObjectInfo]) -> Library:
     )
 
 
-def _to_generate(name: str, path: Path | None, folder: str) -> bool:
+def _to_generate(path: Path | None, folder: str) -> bool:
     """Tell whether a library of the variant has to be generated.
 
     Parameters
     ----------
-    name : str
-        The file name asked for.
     path : Path or None
         What the driver found.
     folder : str
@@ -155,8 +151,6 @@ def _to_generate(name: str, path: Path | None, folder: str) -> bool:
         True when the image has no file of the variant: the driver
         found nothing, or the one of another folder.
     """
-    if name == _ALWAYS_PREBUILT:
-        return False
     if path is None:
         return True
     return folder not in ("", ROOT) and not (
@@ -191,7 +185,7 @@ def _libraries(
     absent: list[str] = []
     for name in (*C_LIBRARIES, *CXX_LIBRARIES):
         path = toolchain.library(march, abi, name)
-        if generated is not None and _to_generate(name, path, generated):
+        if generated is not None and _to_generate(path, generated):
             absent.append(name)
         elif path is None:
             severity = "error" if name in C_LIBRARIES else "warning"

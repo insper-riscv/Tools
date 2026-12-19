@@ -66,10 +66,12 @@ class CacheKey:
         The commit of the picolibc the image carries.
     gcc_commit : str
         The commit of the GCC toolchain the image carries.
-    threads : str, optional
-        The threading model of `libstdc++`, `single` or `posix`.
     pthread : str, optional
-        The digest of the `pthread` headers of the `posix` model.
+        The digest of the `pthread` headers of the `posix` threading
+        model of `libstdc++`; empty without threads.
+    libgcc : bool, optional
+        True when the image has only the default `libgcc`, so the folder
+        has to bring the one of the variant.
     """
 
     march: str
@@ -77,11 +79,22 @@ class CacheKey:
     width: int
     picolibc_commit: str
     gcc_commit: str
-    threads: str = "single"
     pthread: str = ""
+    libgcc: bool = False
+
+    @property
+    def threads(self) -> str:
+        """Name the threading model of `libstdc++`.
+
+        Returns
+        -------
+        str
+            `posix` with `pthread` headers, `single` without.
+        """
+        return "posix" if self.pthread else "single"
 
     def digest(self) -> str:
-        """Hash the fields; without threads, the first five.
+        """Hash the fields, leaving out the ones at their default.
 
         Returns
         -------
@@ -89,9 +102,14 @@ class CacheKey:
             The first 16 hexadecimal digits of the SHA-256.
         """
         fields = asdict(self)
-        if self.threads == "single":
-            # As chaves de antes das threads continuam as mesmas.
-            del fields["threads"], fields["pthread"]
+        # As chaves de antes das threads e da libgcc sob demanda
+        # continuam as mesmas.
+        if self.pthread:
+            fields["threads"] = self.threads
+        else:
+            del fields["pthread"]
+        if not self.libgcc:
+            del fields["libgcc"]
         text = json.dumps(fields, sort_keys=True)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 

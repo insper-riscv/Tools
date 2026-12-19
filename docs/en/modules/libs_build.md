@@ -28,11 +28,11 @@ uv run riscv-tools --root <project> build-libs --rust --platform src/de0-cv/plat
 
 ### 2.1. Decision
 
-The `-march` of the request first loses the extensions that do not change the code of a library (system instructions, hints and platform properties: `Zicsr`, `Zifencei`, `Zicntr`, `Zihpm`, `Zihintpause`, `Zihintntl`, `Zicbom`, `Zicbop`, `Zicboz`, `Zawrs`, `Zimop`, `Zicclsm`, `Ziccif`, `Ziccrse`, `Ziccamoa`, `Zic64b`, `Za64rs`, `Za128rs` and `Zkt`; `Zcmop` becomes the `Zca` it brings), so that two requests that differ only by them use the same library. Then the command asks the compiler of the image, through the [`multilib`](multilib.md) module, the architecture the request expands to. The image serves only when there is a variant with the same width, the same ABI and the same extensions and its `libc.a` and `libstdc++.a` are in the folder of the variant. The GCC lists every variant it was built with, even those the image left without a library, so the list alone is not enough. Otherwise the command uses the cache and, if it is missing, calls `libs-build`.
+The `-march` of the request first loses the extensions that do not change the code of a library (system instructions, hints and platform properties: `Zicsr`, `Zifencei`, `Zicntr`, `Zihpm`, `Zihintpause`, `Zihintntl`, `Zicbom`, `Zicbop`, `Zicboz`, `Zawrs`, `Zimop`, `Zicclsm`, `Ziccif`, `Ziccrse`, `Ziccamoa`, `Zic64b`, `Za64rs`, `Za128rs` and `Zkt`; `Zcmop` becomes the `Zca` it brings), so that two requests that differ only by them use the same library. Then the command asks the compiler of the image, through the [`multilib`](multilib.md) module, the architecture the request expands to. The image serves only when there is a variant with the same width, the same ABI and the same extensions and its `libgcc.a`, `libc.a` and `libstdc++.a` are in the folder of the variant. The GCC lists every variant it was built with, even those the image left without a library, so the list alone is not enough. Otherwise the command uses the cache and, if it is missing, calls `libs-build`.
 
 ### 2.2. Cache
 
-Each key has its own folder at `<cache>/<march>-<mabi>-<width>-<digest>`, and the digest is the SHA-256 of the five fields of the key.
+Each key has its own folder at `<cache>/<march>-<mabi>-<width>-<digest>`, and the digest is the SHA-256 of the fields of the key.
 
 | Field | Where it comes from |
 | :--- | :--- |
@@ -40,8 +40,9 @@ Each key has its own folder at `<cache>/<march>-<mabi>-<width>-<digest>`, and th
 | `width` | 32 or 64, read from the `march` |
 | `picolibc_commit` | The first line of `.picolibc.tag`, in the toolchain prefix |
 | `gcc_commit` | The first line of `.tag`, in the toolchain prefix |
+| `libgcc` | Present only when the prefix has `.libgcc-root-only`, the mark of the image that carries the `libgcc` and the GCC `crt`s of the default variant only |
 
-A folder is valid only when its `stamp.json` repeats the key, `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` and some `crt0*.o` exist, and the SHA-256 of each `.a` is the one of the stamp.
+A folder is valid only when its `stamp.json` repeats the key, `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` and some `crt0*.o` exist, and the SHA-256 of each `.a` is the one of the stamp. In the image with the mark, the folder also needs `libgcc.a`, `crtbegin.o` and `crtend.o`, because without them the GCC would use those of the default variant.
 
 ### 2.3. Interface with the image
 
@@ -49,7 +50,7 @@ A folder is valid only when its `stamp.json` repeats the key, `libc.a`, `libstdc
 libs-build --march <string> --mabi <abi> --width 32|64 --out <folder>
 ```
 
-The Tools expects in the folder the libraries, the `crt0*.o`, the `picolibc.ld`, the `include` folder and the `stamp.json` with `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` and the `sha256` of each `.a`. Any status other than zero is a failure, and the cause comes on the stderr of the generator.
+The Tools expects in the folder the libraries, the `crt0*.o` (and, in the image with the mark of section 2.2, the `libgcc.a` and the GCC `crt*.o`), the `picolibc.ld`, the `include` folder and the `stamp.json` with `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` and the `sha256` of each `.a`. Any status other than zero is a failure, and the cause comes on the stderr of the generator.
 
 ### 2.4. Compiler options
 
@@ -57,7 +58,7 @@ The Tools expects in the folder the libraries, the `crt0*.o`, the `picolibc.ld`,
 | :--- | :--- | :--- |
 | `-isystem<folder>/include` | C++ sources | The `bits/c++config.h` of the variant |
 | `-B<folder>/` | Compile and link | The generated `crt0` |
-| `-L<folder>` | Compile and link | The generated `libc.a` and `libstdc++.a`, before those of the image |
+| `-L<folder>` | Compile and link | The generated libraries, before those of the image |
 
 The `--specs=picolibc.specs` and `picolibcpp.ld` stay those of the image, because the build without multilib does not make them.
 
