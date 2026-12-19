@@ -84,6 +84,28 @@ def _taken(ctx: Context, location: dict[str, str]) -> dict[str, str]:
     return found
 
 
+def pin_owners(ctx: Context, location: dict[str, str]) -> dict[str, str]:
+    """Diz quem usa cada pino do dispositivo na plataforma.
+
+    Parameters
+    ----------
+    ctx : Context
+        A plataforma contra uma placa.
+    location : dict of {str: str}
+        O pino do dispositivo de cada sinal do arquivo de pinos.
+
+    Returns
+    -------
+    dict of {str: str}
+        O usuário de cada pino, primeiro os papéis da placa e depois os
+        periféricos externos.
+    """
+    found = _taken(ctx, location)
+    for pin, place, _ in _located(placed(ctx), location):
+        found.setdefault(pin, f"the peripheral {place.name}")
+    return found
+
+
 def _wired(place: Placement) -> list[str]:
     """List the signals a placed peripheral wires, video aside."""
     if place.kind.role == "video":

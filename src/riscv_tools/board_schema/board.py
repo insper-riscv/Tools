@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from riscv_tools.board_schema.buses import parse_buses
+from riscv_tools.board_schema.connectors import parse_connectors
 from riscv_tools.board_schema.fields import Section, raise_if
 from riscv_tools.board_schema.model import (
     Board,
@@ -473,6 +474,7 @@ def parse_board(raw: Any, label: str = "board") -> Board:
         "notes": tuple(top.texts("notes", required=False)),
         "video": _video(top),
         "buses": parse_buses(top),
+        "connectors": parse_connectors(top),
     }
     top.done()
     raise_if(problems)
@@ -494,6 +496,7 @@ def parse_board(raw: Any, label: str = "board") -> Board:
             values["console"],
             values["video"],
             values["buses"],
+            values["connectors"],
         ),
         BoardFiles(values["pins"], values["notes"]),
     )
