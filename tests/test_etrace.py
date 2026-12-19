@@ -618,3 +618,52 @@ def test_a_trap_keeps_the_stop_at_the_predicted_return() -> None:
     trap = Synchronization(1, cause=11, handler=True, address=(BASE + 4) >> 1)
     events += decoder.feed(trap)
     check_equal(_retired(events), [*_DESCENT, 12, 12, 4])
+
+
+def test_csr_of_a_64_bit_hart_has_wider_lengths() -> None:
+    """Em RV64 `data_len` e `op_len` têm 3 bits e o CSR 8 bytes."""
+    decoder = DataDecoder(DataLayout(data_width=64, xlen=64))
+    bits = Bits().add(2, 2).add(0b0100, 4).add(0, 2).add(7, 3)
+    bits.add(0x1122334455667788, 64).add(0x300 >> 6, 6).add(0, 3)
+    bits.add(0xFF, 8).add(0x300, 6)
+    found = decoder.feed(bits.value, bits.width)
+    check_equal(
+        found,
+        ev.DataAccess("csr", 0x300, 0x1122334455667788, 0, 2**64 - 1),
+    )
+    bits = Bits().add(2, 2).add(0b0101, 4).add(3, 2).add(0, 3).add(1, 8)
+    bits.add(0xC00 >> 6, 6).add(0xC00, 6)
+    found = decoder.feed(bits.value, bits.width)
+    check_equal(
+        found, ev.DataAccess("csr", 0xC00, 0x1122334455667789, 0, None)
+    )
+
+
+def test_csr_width_follows_the_program() -> None:
+    """O `decode` de um ELF de 64 bits lê CSRs de 64 bits."""
+    program = Program([(BASE, words(0x9002))], xlen=64)
+    bits = Bits().add(2, 2).add(0b0101, 4).add(0, 2).add(4, 3)
+    bits.add(0x1_0000_0000, 40).add(0xC00 >> 6, 6).add(0xC00, 6)
+    settings = settings_from({"DBG_TRACE_DATA": True})
+    found = list(decode(_typed(bits, _DATA_TYPE), program, settings, {}))
+    check_equal(found, [ev.DataAccess("csr", 0xC00, 0x1_0000_0000, 0, None)])
+
+
+@pytest.mark.parametrize(
+    ("subformat", "access"),
+    [
+        (0b1001, ev.DataAccess("atomic", None, 9, 4, 3)),
+        (0b0111, ev.DataAccess("cas-failure", None, None, 4, 3)),
+    ],
+    ids=["atomic", "cas-failure"],
+)
+def test_data_atomic_without_address(
+    subformat: int, access: ev.DataAccess
+) -> None:
+    """Com `noaddr` não há `data_len` nem endereço."""
+    bits = Bits().add(2, 2).add(subformat, 4).add(2, 2).add(0, 2).add(0, 2)
+    bits.add(3, 8)
+    if access.value is not None:
+        bits.add(access.value, 32)
+    decoder = DataDecoder(DataLayout(no_address=True))
+    check_equal(decoder.feed(bits.value, bits.width), access)

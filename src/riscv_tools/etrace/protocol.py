@@ -55,7 +55,11 @@ def _layout(
     modes: DataModes | None = None,
 ) -> DataLayout:
     """Monta o formato do trace de dados."""
-    layout = DataLayout(address_width=program.xlen, data_width=program.xlen)
+    layout = DataLayout(
+        address_width=program.xlen,
+        data_width=program.xlen,
+        xlen=program.xlen,
+    )
     if modes is not None:
         layout = layout._replace(
             legacy=not modes.mmacas,
