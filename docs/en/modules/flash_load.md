@@ -25,7 +25,7 @@ The reset button of the board restarts only the core, so the content of the inst
 
 ## 3. ELF
 
-`load_segments` reads the `PT_LOAD` segments of a 32-bit little-endian ELF, and `flat_binary` joins them into a contiguous binary with zeros in the gaps. With `--bank`, `load-instr` packs the binary with the header of the bank, and the program has to start 256 bytes after the base of the bank. Without `--bank`, a one-segment ELF is written at its load address.
+`load_segments` reads the `PT_LOAD` segments of a 32-bit little-endian ELF, and `flat_binary` joins them into a contiguous binary with zeros in the gaps. Overlapping segments are refused, and so is a binary larger than the bank (64 MiB when there is no bank), before any padding. With `--bank`, `load-instr` packs the binary with the header of the bank, and the program has to start 256 bytes after the base of the bank. Without `--bank`, a one-segment ELF is written at its load address.
 
 ## 4. Command
 

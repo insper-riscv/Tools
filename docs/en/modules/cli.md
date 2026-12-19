@@ -24,6 +24,8 @@ The command line of `riscv-tools`: it builds the argument parser, registers ever
 
 An option the parser doesn't know is an error, and so is a name shortened to a prefix.
 
+A failure of the project, of a file or of a tool (invalid configuration, missing program, timeout, command that ends with an error) comes out as one `riscv-tools <subcommand>: <message>` line on `stderr`, with status 1. Only a defect of the package itself prints the Python traceback.
+
 ## 3. Groups of subcommands
 
 | File | Subcommands |
@@ -55,6 +57,7 @@ The subcommands in `_COMMANDS_WITHOUT_CONFIG` run without it, because they read 
 | `tests/test_cli_options.py` | `board generate` takes the board on either side, an option prefix is refused and the help lists the subcommands that need no config. |
 | `tests/test_cli_filters.py` | The `--only` and `--exclude` filters of the suites. |
 | `tests/test_cli_compile.py` | The handlers of `compile`, `spike-run` and the related ones. |
+| `tests/test_error_boundaries.py` | A known failure comes out in one line, with no traceback. |
 
 ---
 

@@ -2,8 +2,9 @@
 
 import hashlib
 import os
+import shutil
 import tempfile
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -350,6 +351,50 @@ def _changed(
     return yaml_doc.dump(document), derived
 
 
+def _staged(target: Path, text: str) -> Path:
+    """Write the new text of a file beside it, with the same mode."""
+    handle, name = tempfile.mkstemp(
+        prefix=f".{target.name}.", dir=target.parent
+    )
+    os.close(handle)
+    staged = Path(name)
+    try:
+        staged.write_text(text, encoding="utf-8")
+        if target.is_file():
+            shutil.copymode(target, staged)
+        else:
+            staged.chmod(0o644)
+    except BaseException:
+        staged.unlink()
+        raise
+    return staged
+
+
+def write_files(files: Mapping[Path, str]) -> None:
+    """Replace several files, none of them before all are written.
+
+    Parameters
+    ----------
+    files : Mapping of Path to str
+        The new text of each file.
+
+    Raises
+    ------
+    OSError
+        A file cannot be written; the files keep their old text.
+    """
+    staged: list[tuple[Path, Path]] = []
+    try:
+        for path, text in files.items():
+            target = path.resolve()
+            staged.append((_staged(target, text), target))
+        for new, target in staged:
+            new.replace(target)
+    finally:
+        for new, _ in staged:
+            new.unlink(missing_ok=True)
+
+
 def _write(root: Path, path: Path, new: str, found: Checked) -> list[str]:
     """Write the platform and the files that follow from it."""
     document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(new)))
@@ -370,8 +415,7 @@ def _write(root: Path, path: Path, new: str, found: Checked) -> list[str]:
         boot = project_files.boot_memory_update(path, document, switched)
         if boot is not None:
             files[path.parent / project_files.BOOT_SOURCE] = boot
-    for target, text in files.items():
-        target.write_text(text, encoding="utf-8")
+    write_files(files)
     return [
         target.resolve().relative_to(root.resolve()).as_posix()
         for target in files

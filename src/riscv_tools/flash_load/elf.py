@@ -8,6 +8,8 @@ _ELF_MAGIC = b"\x7fELF"
 _CLASS_32 = 1
 _LITTLE = 1
 _PT_LOAD = 1
+# Teto do binário contínuo quando o destino não dá o seu tamanho.
+MAX_IMAGE_BYTES = 64 * 1024 * 1024
 _HEADER = struct.Struct("<16xHHIIIIIHHHHHH")
 _PROGRAM = struct.Struct("<IIIIIIII")
 
@@ -115,13 +117,17 @@ def load_segments(path: Path) -> list[ElfSegment]:
     return sorted(loaded, key=lambda s: s.address)
 
 
-def flat_binary(segments: list[ElfSegment]) -> tuple[int, bytes]:
+def flat_binary(
+    segments: list[ElfSegment], limit: int = MAX_IMAGE_BYTES
+) -> tuple[int, bytes]:
     """Junta os segmentos num binário contínuo, com zeros nos vãos.
 
     Parameters
     ----------
     segments : list of ElfSegment
         Os segmentos, por endereço crescente.
+    limit : int, optional
+        O maior binário aceito, em bytes.
 
     Returns
     -------
@@ -131,13 +137,23 @@ def flat_binary(segments: list[ElfSegment]) -> tuple[int, bytes]:
     Raises
     ------
     ElfError
-        Se não há segmento.
+        Se não há segmento, se dois se sobrepõem ou se o binário passa
+        de `limit`.
     """
     if not segments:
         raise ElfError("the ELF has no loadable segment")
     first = segments[0].address
     image = bytearray()
     for segment in segments:
-        image += bytes(segment.address - first - len(image))
+        gap = segment.address - first - len(image)
+        if gap < 0:
+            raise ElfError(f"segments overlap at 0x{segment.address:08x}")
+        end = segment.address - first + len(segment.data)
+        if end > limit:
+            raise ElfError(
+                f"the segment at 0x{segment.address:08x} ends {end} bytes "
+                f"after the first one, over the limit of {limit}"
+            )
+        image += bytes(gap)
         image += segment.data
     return first, bytes(image)

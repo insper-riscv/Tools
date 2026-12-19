@@ -5,7 +5,12 @@ import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from riscv_tools.process import QUICK, run_tool
+from riscv_tools.process import (
+    QUICK,
+    ToolRefusedError,
+    ToolTimeoutError,
+    run_tool,
+)
 
 _CABLE_LINE = re.compile(r"^\s*\d+\)\s+(\S.*?)\s*$")
 _DEVICE_LINE = re.compile(r"^\s+([0-9A-Fa-f]{8})\s+(\S.*?)\s*$")
@@ -291,7 +296,7 @@ def jtag_chain_healthy() -> bool:
     """
     try:
         out = _run_jtagconfig(check=False)
-    except FileNotFoundError:
+    except OSError, ToolRefusedError, ToolTimeoutError:
         return False
     text = f"{out.stdout}\n{out.stderr}".lower()
     return "chain broken" not in text

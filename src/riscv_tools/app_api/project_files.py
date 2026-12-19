@@ -51,13 +51,33 @@ def _component(document: dict[str, Any]) -> str | None:
     return name
 
 
-def _listed(text: str, name: str) -> list[str] | None:
-    """Give the `requires` `paths.yaml` has for a component."""
-    data: Any = yaml.safe_load(text)
-    provides = cast("dict[str, Any]", data.get("provides") or {})
-    if name not in provides:
+def listed_requires(text: str, name: str) -> list[str] | None:
+    """Give the `requires` `paths.yaml` has for a component.
+
+    Raises
+    ------
+    ValueError
+        The text is not YAML or does not have the shape of the file.
+    """
+    try:
+        data: object = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise ValueError(f"paths.yaml: invalid YAML: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError("paths.yaml: not a YAML mapping")
+    empty = cast("dict[str, Any]", {})
+    provides: object = cast("dict[str, Any]", data).get("provides", empty)
+    if provides is None:
+        provides = empty
+    if not isinstance(provides, dict):
+        raise ValueError("paths.yaml: provides is not a mapping")
+    entry = cast("dict[str, Any]", provides).get(name)
+    if entry is None:
         return None
-    return [str(item) for item in provides[name].get("requires", [])]
+    if not isinstance(entry, dict):
+        raise ValueError(f"paths.yaml: provides.{name} is not a mapping")
+    requires = cast("dict[str, Any]", entry).get("requires", [])
+    return [str(item) for item in requires]
 
 
 def requires_update(
@@ -84,7 +104,7 @@ def requires_update(
     if name is None or not files or not paths.is_file():
         return None
     text = paths.read_text(encoding="utf-8")
-    listed = _listed(text, name)
+    listed = listed_requires(text, name)
     own = (SOC, f"{name.removesuffix(_BOARD)}_map")
     wanted = top_requires(root, files, own)
     if listed is None or listed == list(wanted):

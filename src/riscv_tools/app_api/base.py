@@ -13,7 +13,12 @@ from riscv_tools.new_project.fetch import (
     MODULES,
     fetch_workspace,
 )
-from riscv_tools.process import clean_environment, run_tool
+from riscv_tools.process import (
+    ToolRefusedError,
+    ToolTimeoutError,
+    clean_environment,
+    run_tool,
+)
 
 BASE_ENV = "RISCV_TOOLS_BASE"
 _REMOTE_TIMEOUT_S = 30
@@ -46,7 +51,12 @@ def _git(folder: Path, *args: str) -> str | None:
             timeout=_REMOTE_TIMEOUT_S,
             env={**clean_environment(), "GIT_TERMINAL_PROMPT": "0"},
         )
-    except OSError, subprocess.SubprocessError:
+    except (
+        OSError,
+        subprocess.SubprocessError,
+        ToolRefusedError,
+        ToolTimeoutError,
+    ):
         return None
     return done.stdout.strip()
 
@@ -179,7 +189,11 @@ def update(base: Path) -> None:
     shutil.rmtree(old, ignore_errors=True)
     fetch(new, source or DEFAULT_SOURCE)
     base.rename(old)
-    new.rename(base)
+    try:
+        new.rename(base)
+    except OSError:
+        old.rename(base)
+        raise
     shutil.rmtree(old)
 
 

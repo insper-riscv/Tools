@@ -24,7 +24,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 | `new-project --spec FILE` | Creates the project of a document of choices ([new_project.md](new_project.md)) |
 | `platform show --platform FILE` | The platform document, its revision and what it resolves to |
 | `platform check --platform FILE` | Map, board rules and the board top rendered in memory |
-| `platform apply --platform FILE --changes FILE [--dry-run] [--generate]` | Changes the platform keeping its comments |
+| `platform apply --platform FILE --changes FILE [--dry-run] [--generate]` | Changes the platform keeping its comments; the files are swapped only after all are written |
 | `project migrate --dir FOLDER --board BOARD --to FOLDER [--base DIR] [--dry-run]` | Creates the project of another board from one and lists the pending items ([migrate.md](migrate.md)) |
 | `asic generate\|check --platform FILE` | The files and the netlist check of an ASIC platform ([asic.md](asic.md)) |
 

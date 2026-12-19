@@ -9,7 +9,11 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools.catalog_location import boards_folder
-from riscv_tools.process import ToolTimeoutError, run_tool
+from riscv_tools.process import (
+    ToolRefusedError,
+    ToolTimeoutError,
+    run_tool,
+)
 from riscv_tools.project.manifest import Manifest
 
 TOOLS = ("quartus_sh", "quartus_pgm", "jtagconfig")
@@ -56,7 +60,7 @@ def probe_jtag() -> str:
             text=True,
             timeout=JTAG_TIMEOUT_S,
         )
-    except (OSError, ToolTimeoutError) as error:
+    except (OSError, ToolRefusedError, ToolTimeoutError) as error:
         return f"jtagconfig did not run: {error}"
     return (done.stdout + done.stderr).strip()
 
