@@ -127,6 +127,7 @@
 | [`ipxact`](modules/ipxact.md) | Gera e confere descrições IP-XACT. |
 | [`tree_check`](modules/tree_check.md) | Confere as pastas e os arquivos de um repositório. |
 | [`path_check`](modules/path_check.md) | Confere se os caminhos da configuração existem. |
+| [`contained_path`](modules/contained_path.md) | Confere que um caminho fica dentro de uma pasta. |
 | [`timing_paths`](modules/timing_paths.md) | Lista os piores caminhos de temporização. |
 | [`quartus_reports`](modules/quartus_reports.md) | Lê os relatórios de recursos do Quartus. |
 | [`fit_estimate`](modules/fit_estimate.md) | Estima se um perfil cabe em uma placa. |

@@ -7,8 +7,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from riscv_tools import instruction_images, mem_edit
+from riscv_tools.contained_path import contained
 from riscv_tools.memory_map.parts import Part
 from riscv_tools.proc import run_streaming
+from riscv_tools.quartus_values import program_operation, revision
 
 # Thin alias: this module's own callers/docs refer to "_run_captured";
 # see riscv_tools.proc.run_streaming for the streaming/classification
@@ -97,7 +99,13 @@ def compile_command(project_name: str, options: CompileOptions) -> list[str]:
     list of str
         O fluxo direto do Quartus sem opções, ou o script único com
         semente, ponto de parada e generics.
+
+    Raises
+    ------
+    ValueError
+        Se o nome da revisão seria lido como uma opção.
     """
+    revision(project_name)
     if not options.uses_script:
         return ["quartus_sh", "--flow", "compile", project_name]
     seed = DEFAULT_SEED if options.seed is None else options.seed
@@ -147,6 +155,8 @@ def program_only(hardware_name: str, project_dir: Path, sof_file: str) -> None:
         interrupted after its stale_cache_dirs cleanup but before the
         Assembler produced a new one); nothing to reprogram from,
         caller should fall back to full_reconfigure instead.
+    ValueError
+        The path has a character `quartus_pgm -o` would interpret.
     """
     # The memory instances may get other indices with the new design.
     mem_edit.invalidate()
@@ -162,7 +172,7 @@ def program_only(hardware_name: str, project_dir: Path, sof_file: str) -> None:
         "-m",
         "JTAG",
         "-o",
-        f"p;{sof_path}",
+        program_operation(str(sof_path)),
     ]
     _run_captured(pgm_cmd)
 
@@ -258,29 +268,45 @@ def full_reconfigure(
     Returns
     -------
     None
+
+    Raises
+    ------
+    ValueError
+        A target or cache directory is outside project_dir, or the
+        project name or .sof path would be read as something else.
+        Nothing is written or deleted in that case.
     """
     # The memory instances may get other indices with the new design.
     mem_edit.invalidate()
     project_dir = project.project_dir
-    for init in (rom, boot_memory):
-        if init is not None:
-            target = project_dir / init.target
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(init.path, target)
-            instruction_images.write(
-                target.parent, list(init.emulated), init.path, init.origin
-            )
+    # Every value is checked before the first write or delete.
+    options = options or CompileOptions()
+    compile_cmd = compile_command(project.project_name, options)
+    operation = program_operation(str(project_dir / project.sof_file))
+    copies = [
+        (init, contained(project_dir, init.target))
+        for init in (rom, boot_memory)
+        if init is not None
+    ]
+    caches = [
+        contained(project_dir, stale) for stale in project.stale_cache_dirs
+    ]
 
-    for stale in project.stale_cache_dirs:
-        shutil.rmtree(project_dir / stale, ignore_errors=True)
+    for init, target in copies:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(init.path, target)
+        instruction_images.write(
+            target.parent, list(init.emulated), init.path, init.origin
+        )
+
+    for stale in caches:
+        shutil.rmtree(stale, ignore_errors=True)
 
     # Compile and program run as ONE bash -c chain, not as two
     # subprocess.run() calls: quartus_pgm launched on its own right
     # after quartus_sh fails with "Can't scan JTAG chain" (error 87),
     # whatever the delay between the two, while the same two commands
     # in a single shell succeed.
-    options = options or CompileOptions()
-    compile_cmd = compile_command(project.project_name, options)
     pgm_cmd = [
         "quartus_pgm",
         "-c",
@@ -288,7 +314,7 @@ def full_reconfigure(
         "-m",
         "JTAG",
         "-o",
-        f"p;{project_dir / project.sof_file}",
+        operation,
     ]
     chain = [shlex.join(compile_cmd)]
     if options.programs:

@@ -127,6 +127,7 @@
 | [`ipxact`](modules/ipxact.md) | Generates and checks IP-XACT descriptions. |
 | [`tree_check`](modules/tree_check.md) | Checks the folders and files of a repository. |
 | [`path_check`](modules/path_check.md) | Checks that the paths of the configuration exist. |
+| [`contained_path`](modules/contained_path.md) | Checks that a path stays inside a folder. |
 | [`timing_paths`](modules/timing_paths.md) | Lists the worst timing paths. |
 | [`quartus_reports`](modules/quartus_reports.md) | Reads the Quartus resource reports. |
 | [`fit_estimate`](modules/fit_estimate.md) | Estimates whether a profile fits a board. |
