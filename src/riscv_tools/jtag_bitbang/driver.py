@@ -1,9 +1,9 @@
-"""Drive the JTAG pins of a simulated design from a `remote_bitbang`.
+"""Move os pinos do JTAG de um projeto simulado pelo `remote_bitbang`.
 
-A cocotb testbench calls `serve` with the handles of the pins, and
-OpenOCD (`riscv-tools debug --target remote-bitbang`) reaches the DTM of
-the design. The clock of the design runs apart, so the hart keeps
-executing while OpenOCD thinks.
+Um testbench `cocotb` chama `serve` com os sinais dos pinos, e o
+OpenOCD (`riscv-tools debug --target remote-bitbang`) chega ao DTM do
+projeto. O relógio do projeto corre à parte, então o hart continua
+executando enquanto o OpenOCD decide.
 """
 
 from collections.abc import Awaitable, Callable
@@ -22,16 +22,16 @@ from riscv_tools.jtag_bitbang.protocol import (
 
 @dataclass(frozen=True)
 class JtagPins:
-    """The JTAG handles of a design: each one has a `value`.
+    """Os sinais de JTAG de um projeto: cada um tem um `value`.
 
     Attributes
     ----------
     tck, tms, tdi : Any
-        Inputs of the design.
+        Entradas do projeto.
     tdo : Any
-        Output of the design.
+        Saída do projeto.
     trst_n : Any, optional
-        Test reset, active low; None for a design without it.
+        Reset de teste, ativo em nível baixo; None num projeto sem ele.
     """
 
     tck: Any
@@ -42,18 +42,18 @@ class JtagPins:
 
 
 def _level(pin: Any) -> int:
-    """Read the level of an output of the design.
+    """Lê o nível de uma saída do projeto.
 
     Parameters
     ----------
     pin : Any
-        The handle.
+        O sinal.
 
     Returns
     -------
     int
-        0 or 1; an undefined or floating level, as before the reset of
-        the TAP, reads as 0.
+        0 ou 1; um nível indefinido ou flutuante, como antes do reset do
+        TAP, é lido como 0.
     """
     try:
         return int(pin.value)
@@ -62,23 +62,24 @@ def _level(pin: Any) -> int:
 
 
 def apply(pins: JtagPins, command: Command, replies: list[int]) -> bool:
-    """Move the pins as one command says.
+    """Move os pinos conforme um comando.
 
     Parameters
     ----------
     pins : JtagPins
-        The handles.
+        Os sinais.
     command : Command
-        What the host asked. The system reset (`srst`) is not a pin of
-        the TAP and is ignored: the debug module resets the design.
+        O que o hospedeiro pediu. O reset de sistema (`srst`) não é um
+        pino do TAP e é ignorado: quem reinicia o projeto é o Debug
+        Module.
     replies : list of int
-        Gets the level of TDO of a `Read`.
+        Recebe o nível de `TDO` de um `Read`.
 
     Returns
     -------
     bool
-        True when the command changed an input, so simulated time has to
-        pass for the design to see it.
+        Verdadeiro quando o comando mudou uma entrada, e o tempo simulado
+        tem de passar para o projeto vê-la.
     """
     if isinstance(command, Write):
         pins.tms.value = command.tms
@@ -100,18 +101,18 @@ async def _run_batch(
     commands: list[Command],
     wait: Callable[[], Awaitable[object]],
 ) -> None:
-    """Apply what arrived at once and answer the reads.
+    """Aplica de uma vez o que chegou e responde às leituras.
 
     Parameters
     ----------
     server : BitbangServer
-        The server.
+        O servidor.
     pins : JtagPins
-        The handles of the design.
+        Os sinais do projeto.
     commands : list of Command
-        The commands, in order.
+        Os comandos, em ordem.
     wait : Callable
-        Gives the awaitable of half a TCK period.
+        Dá o aguardável de meio período de `TCK`.
     """
     replies: list[int] = []
     for command in commands:
@@ -129,18 +130,18 @@ async def serve(
     pins: JtagPins,
     wait: Callable[[], Awaitable[object]],
 ) -> None:
-    """Serve one OpenOCD until it quits.
+    """Atende um OpenOCD até ele encerrar.
 
     Parameters
     ----------
     server : BitbangServer
-        The listening server.
+        O servidor que escuta.
     pins : JtagPins
-        The handles of the design.
+        Os sinais do projeto.
     wait : Callable
-        Gives the awaitable that lets half a TCK period pass, such as
-        `lambda: Timer(50, unit="ns")`. It is also awaited while there
-        is nothing to do, so the design keeps running.
+        Dá o aguardável que deixa passar meio período de `TCK`, como
+        `lambda: Timer(50, unit="ns")`. Também é aguardado enquanto não
+        há o que fazer, para o projeto continuar rodando.
     """
     while not server.closed:
         commands = server.poll()

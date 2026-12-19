@@ -1,4 +1,4 @@
-"""The `debug` and `debug-semihosting` subcommands."""
+"""Os subcomandos `debug` e `debug-semihosting`."""
 
 import argparse
 import sys
@@ -15,23 +15,23 @@ from riscv_tools.cli.common import platform_file, project_root
 def _options(
     args: argparse.Namespace, root: Path, elf: Path, out_dir: Path
 ) -> debug_session.SessionOptions:
-    """Turn the command line into the choices of the session.
+    """Transforma a linha de comando nas escolhas da sessão.
 
     Parameters
     ----------
     args : argparse.Namespace
-        The parsed arguments of `debug`.
+        Os argumentos de `debug`.
     root : Path
-        The project root, the default folder of semihosting.
+        A raiz do projeto, pasta padrão do semihosting.
     elf : Path
-        The program.
+        O programa.
     out_dir : Path
-        Where the scripts and the logs go.
+        Onde ficam os scripts e os logs.
 
     Returns
     -------
     debug_session.SessionOptions
-        The choices.
+        As escolhas.
     """
     folder = (root / (args.semihosting_dir or ".")).resolve()
     return debug_session.SessionOptions(
@@ -53,19 +53,19 @@ def _options(
 def _serve(
     options: debug_session.SessionOptions, target: debug_session.DebugTarget
 ) -> int:
-    """Keep the servers up for a GDB of someone else, such as an editor.
+    """Mantém os servidores no ar para um GDB de outro, como um editor.
 
     Parameters
     ----------
     options : debug_session.SessionOptions
-        The choices of the session.
+        As escolhas da sessão.
     target : debug_session.DebugTarget
-        The platform.
+        A plataforma.
 
     Returns
     -------
     int
-        0 when it was interrupted, else the status of OpenOCD.
+        0 quando interrompido; senão o status do OpenOCD.
     """
     with debug_session.running(options, target) as (scripts, openocd):
         port = options.link.ports.gdb
@@ -85,21 +85,21 @@ def _debug(
     options: debug_session.SessionOptions,
     target: debug_session.DebugTarget,
 ) -> int:
-    """Run the session the way the command line asks.
+    """Roda a sessão do jeito que a linha de comando pede.
 
     Parameters
     ----------
     args : argparse.Namespace
-        The parsed arguments of `debug`.
+        Os argumentos de `debug`.
     options : debug_session.SessionOptions
-        The choices of the session.
+        As escolhas da sessão.
     target : debug_session.DebugTarget
-        The platform.
+        A plataforma.
 
     Returns
     -------
     int
-        The exit status.
+        O status de saída.
     """
     if args.files_only:
         scripts = debug_session.write_scripts(options, target)
@@ -113,22 +113,22 @@ def _debug(
 
 
 def cmd_debug(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools debug`.
+    """Executa o `riscv-tools debug`.
 
-    Starts the reference simulator (Spike), or attaches to a JTAG server
-    that already listens, then OpenOCD and GDB with the `-march` and the
-    memory map of the platform, semihosting on.
+    Inicia o simulador de referência (Spike), ou liga-se a um servidor
+    JTAG que já escuta, depois o OpenOCD e o GDB com o `-march` e o mapa de
+    memória da plataforma, com semihosting.
 
     Parameters
     ----------
     args : argparse.Namespace
-        The parsed arguments of `debug`.
+        Os argumentos de `debug`.
 
     Returns
     -------
     None
-        Exits the process with the status of GDB, or 1 when the session
-        cannot start.
+        Encerra o processo com o status do GDB, ou 1 quando a sessão não
+        sobe.
     """
     root = project_root(args)
     elf = (root / args.elf).resolve()
@@ -153,12 +153,12 @@ def cmd_debug(args: argparse.Namespace) -> None:
 
 
 def cmd_debug_semihosting(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools debug-semihosting`.
+    """Executa o `riscv-tools debug-semihosting`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        The parsed arguments: args.out, the source folder of the crate.
+        Os argumentos: `args.out`, a pasta de fontes do crate.
     """
     folder = project_root(args) / args.out
     try:

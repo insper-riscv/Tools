@@ -34,9 +34,9 @@ riscv-tools debug build/programa.elf --platform platform.yaml --target remote-bi
 | `0` a `7` | Escreve `tck`, `tms` e `tdi`, do bit mais alto ao mais baixo. |
 | `R` | Responde o nível de `tdo`. |
 | `r`, `s`, `t`, `u` | Linhas de *reset*; só o `trst` chega a um pino. |
-| `Q` | Encerra. |
+| `Q` | Encerra; o que vem depois no mesmo pacote é descartado. |
 
-O servidor escuta só no *loopback* e atende uma conexão.
+O servidor escuta só no *loopback* e atende uma conexão. Um `tdo` indefinido ou flutuante, como antes do *reset* do TAP, é respondido como 0.
 
 ## 3. Testes
 

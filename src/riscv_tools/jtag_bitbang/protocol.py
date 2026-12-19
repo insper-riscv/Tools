@@ -1,8 +1,8 @@
-"""The `remote_bitbang` protocol of OpenOCD, the server side.
+"""O protocolo `remote_bitbang` do OpenOCD, do lado do servidor.
 
-OpenOCD drives the JTAG pins one character at a time over TCP. This
-module decodes the characters and holds the socket; who moves the pins
-(a cocotb testbench, a model in Python) is left to the caller.
+O OpenOCD move os pinos do JTAG um caractere por vez, por TCP. Este
+módulo decodifica os caracteres e cuida do socket; quem move os pinos
+(um testbench `cocotb`, um modelo em Python) é o chamador.
 """
 
 import socket
@@ -16,12 +16,12 @@ _SEND_TIMEOUT = 10.0
 
 @dataclass(frozen=True)
 class Write:
-    """Set the three pins that the host drives.
+    """Define os três pinos que o hospedeiro comanda.
 
     Attributes
     ----------
     tck, tms, tdi : int
-        The levels, 0 or 1.
+        Os níveis, 0 ou 1.
     """
 
     tck: int
@@ -31,17 +31,17 @@ class Write:
 
 @dataclass(frozen=True)
 class Read:
-    """Ask for the level of TDO."""
+    """Pede o nível de `TDO`."""
 
 
 @dataclass(frozen=True)
 class Reset:
-    """Set the reset lines.
+    """Define as linhas de reset.
 
     Attributes
     ----------
     trst, srst : bool
-        True while the line is asserted.
+        Verdadeiro enquanto a linha está ativa.
     """
 
     trst: bool
@@ -50,7 +50,7 @@ class Reset:
 
 @dataclass(frozen=True)
 class Quit:
-    """The host closes the connection."""
+    """O hospedeiro fecha a conexão."""
 
 
 Command = Write | Read | Reset | Quit
@@ -67,38 +67,37 @@ _COMMANDS: dict[str, Command] = {
 
 
 def decode(data: bytes) -> list[Command]:
-    """Turn what the host sent into commands.
+    """Transforma o que o hospedeiro enviou em comandos.
 
     Parameters
     ----------
     data : bytes
-        The characters. The ones that do not move a JTAG pin, such as
-        the LED (`B`, `b`), the pauses (`Z`, `z`) and the SWD ones, are
-        dropped.
+        Os caracteres. Os que não movem um pino do JTAG, como o LED
+        (`B`, `b`), as pausas (`Z`, `z`) e os do SWD, são descartados.
 
     Returns
     -------
     list of Command
-        The commands, in order.
+        Os comandos, em ordem.
     """
     found = (_COMMANDS.get(chr(byte)) for byte in data)
     return [command for command in found if command is not None]
 
 
 class BitbangServer:
-    """A `remote_bitbang` server on the loopback, for one OpenOCD.
+    """Um servidor `remote_bitbang` no loopback, para um OpenOCD.
 
     Parameters
     ----------
     port : int
-        The TCP port; 0 takes a free one (see `port`).
+        A porta TCP; 0 toma uma livre (ver `port`).
 
     Attributes
     ----------
     port : int
-        The port in use.
+        A porta em uso.
     closed : bool
-        True after the host disconnected.
+        Verdadeiro depois que o hospedeiro desconectou.
     """
 
     def __init__(self, port: int) -> None:
@@ -113,33 +112,33 @@ class BitbangServer:
         self.closed = False
 
     def __enter__(self) -> Self:
-        """Give the server.
+        """Devolve o servidor.
 
         Returns
         -------
         BitbangServer
-            Itself.
+            Ele mesmo.
         """
         return self
 
     def __exit__(self, *_: object) -> None:
-        """Close both sockets."""
+        """Fecha os dois sockets."""
         self.close()
 
     def close(self) -> None:
-        """Close the connection and stop listening."""
+        """Fecha a conexão e para de escutar."""
         if self._client is not None:
             self._client.close()
         self._listener.close()
         self.closed = True
 
     def poll(self) -> list[Command]:
-        """Take what arrived, without waiting.
+        """Pega o que chegou, sem esperar.
 
         Returns
         -------
         list of Command
-            The commands; empty while there is nothing to do.
+            Os comandos; vazio enquanto não há o que fazer.
         """
         if self.closed:
             return []
@@ -158,12 +157,12 @@ class BitbangServer:
         return decode(data)
 
     def reply(self, bits: list[int]) -> None:
-        """Send the levels of TDO that were asked for.
+        """Envia os níveis de `TDO` pedidos.
 
         Parameters
         ----------
         bits : list of int
-            One 0 or 1 for each `Read`, in order.
+            Um 0 ou 1 para cada `Read`, em ordem.
         """
         if bits and self._client is not None and not self.closed:
             answer = "".join("1" if bit else "0" for bit in bits)

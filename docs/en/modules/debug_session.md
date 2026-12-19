@@ -55,7 +55,7 @@ Without a debugger attached, the `ebreak` of the call raises an exception. A pro
 
 ## 4. Ports and processes
 
-OpenOCD only listens on the loopback, with no telnet and no Tcl server. Spike opens the `remote_bitbang` port on every interface, so do not run it on a network you do not trust. The command refuses to start when one of the ports is taken, and at the end it stops only the processes it started.
+OpenOCD only listens on the loopback, with no telnet and no Tcl server. Spike opens the `remote_bitbang` port on every interface, so do not run it on a network you do not trust. The ports go from 1 to 65535. The command refuses to start when one of them is taken, and at the end it stops only the processes it started.
 
 ## 5. Requirements
 

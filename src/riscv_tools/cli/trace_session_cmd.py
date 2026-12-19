@@ -90,19 +90,19 @@ def _target(args: argparse.Namespace) -> None:
 
 
 def cmd_trace(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools trace`.
+    """Executa o `riscv-tools trace`.
 
-    Doesn't touch args.config.
+    Não lê `args.config`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        `trace_command` and the arguments of that command.
+        `trace_command` e os argumentos desse comando.
 
     Returns
     -------
     None
-        Exits with status 2 on a bad file, parameter or target.
+        Encerra com status 2 num arquivo, parâmetro ou alvo inválido.
     """
     run: Callable[[argparse.Namespace], None] = _target
     if args.trace_command == "decode":

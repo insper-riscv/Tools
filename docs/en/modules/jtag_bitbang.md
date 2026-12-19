@@ -34,9 +34,9 @@ riscv-tools debug build/program.elf --platform platform.yaml --target remote-bit
 | `0` to `7` | Writes `tck`, `tms` and `tdi`, from the highest bit to the lowest. |
 | `R` | Answers the level of `tdo`. |
 | `r`, `s`, `t`, `u` | Reset lines; only `trst` reaches a pin. |
-| `Q` | Ends. |
+| `Q` | Ends; what follows in the same packet is dropped. |
 
-The server only listens on the loopback and serves one connection.
+The server only listens on the loopback and serves one connection. An undefined or floating `tdo`, as before the reset of the TAP, is answered as 0.
 
 ## 3. Tests
 

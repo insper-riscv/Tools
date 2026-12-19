@@ -55,7 +55,7 @@ Sem um depurador ligado, o `ebreak` da chamada gera uma exceção. Um programa q
 
 ## 4. Portas e processos
 
-O OpenOCD escuta só no *loopback*, sem telnet nem servidor Tcl. O Spike abre a porta do `remote_bitbang` em todas as interfaces, então não o rode numa rede em que você não confia. O comando recusa começar se uma das portas já está ocupada, e ao terminar para só os processos que ele iniciou.
+O OpenOCD escuta só no *loopback*, sem telnet nem servidor Tcl. O Spike abre a porta do `remote_bitbang` em todas as interfaces, então não o rode numa rede em que você não confia. As portas vão de 1 a 65535. O comando recusa começar se uma delas já está ocupada, e ao terminar para só os processos que ele iniciou.
 
 ## 5. Pré-requisitos
 

@@ -1,4 +1,4 @@
-"""Write the OpenOCD configuration and the GDB commands of a session."""
+"""Escreve a configuração do OpenOCD e os comandos do GDB."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,27 +17,27 @@ _TCL_UNSAFE = frozenset("{}\n\r\0\\")
 
 @dataclass(frozen=True)
 class Ports:
-    """The TCP ports of a session, both on the loopback.
+    """As portas TCP de uma sessão, as duas no loopback.
 
     Attributes
     ----------
     jtag : int
-        The port of the `remote_bitbang` server (Spike or the simulated
-        JTAG).
+        Porta do servidor `remote_bitbang` (o Spike ou o JTAG
+        simulado).
     gdb : int
-        The port where OpenOCD waits for GDB.
+        Porta em que o OpenOCD espera o GDB.
     """
 
     jtag: int = 9824
     gdb: int = 3333
 
     def __post_init__(self) -> None:
-        """Refuse a port that no server can be reached on.
+        """Recusa uma porta em que nenhum servidor é alcançado.
 
         Raises
         ------
         ValueError
-            A port is out of 1 to 65535.
+            Uma porta está fora de 1 a 65535.
         """
         for port in (self.jtag, self.gdb):
             if not 1 <= port <= _LAST_PORT:
@@ -45,22 +45,22 @@ class Ports:
 
 
 def _tcl_word(path: Path) -> str:
-    """Quote a path as one Tcl word.
+    """Escreve um caminho como uma só palavra de Tcl.
 
     Parameters
     ----------
     path : Path
-        The path.
+        O caminho.
 
     Returns
     -------
     str
-        The path between braces.
+        O caminho entre chaves.
 
     Raises
     ------
     ValueError
-        The path has a character that braces cannot quote.
+        O caminho tem um caractere que as chaves não protegem.
     """
     text = str(path)
     if _TCL_UNSAFE & set(text):
@@ -74,25 +74,25 @@ def openocd_config(
     semihosting_dir: Path | None = None,
     adapter: Path | None = None,
 ) -> str:
-    """Write the OpenOCD configuration of a session.
+    """Escreve a configuração do OpenOCD de uma sessão.
 
     Parameters
     ----------
     ports : Ports
-        The ports of the session.
+        As portas da sessão.
     irlen : int, optional
-        Bits of the instruction register of the TAP.
+        Bits do registrador de instrução do TAP.
     semihosting_dir : Path, optional
-        The folder of the host that relative semihosting paths start
-        from; None leaves semihosting off.
+        Pasta do hospedeiro de onde partem os caminhos relativos do
+        semihosting; None deixa o semihosting desligado.
     adapter : Path, optional
-        An OpenOCD script that sets the adapter (a board), in place of
-        `remote_bitbang`.
+        Script do OpenOCD que define o adaptador (uma placa), no lugar
+        do `remote_bitbang`.
 
     Returns
     -------
     str
-        The configuration. The target is left halted.
+        A configuração. O alvo fica parado.
     """
     if adapter is None:
         interface = [
@@ -124,23 +124,23 @@ def openocd_config(
 
 
 def _gdb_source(path: Path) -> str:
-    """Write the `source` command of a script.
+    """Escreve o comando `source` de um script.
 
     Parameters
     ----------
     path : Path
-        The script. `source` takes the rest of the line as its name, so
-        spaces need no quoting.
+        O script. O `source` toma o resto da linha como nome, então
+        espaços não precisam de aspas.
 
     Returns
     -------
     str
-        The command.
+        O comando.
 
     Raises
     ------
     ValueError
-        The path would break the line.
+        O caminho quebraria a linha.
     """
     text = str(path)
     if _GDB_UNSAFE & set(text):
@@ -154,23 +154,23 @@ def gdb_commands(
     load: bool = True,
     extra: tuple[Path, ...] = (),
 ) -> str:
-    """Write the GDB commands that attach to the session.
+    """Escreve os comandos do GDB que se ligam à sessão.
 
     Parameters
     ----------
     target : DebugTarget
-        The platform, whose map becomes the `mem` regions of GDB.
+        A plataforma, cujo mapa vira as regiões `mem` do GDB.
     ports : Ports
-        The ports of the session.
+        As portas da sessão.
     load : bool, optional
-        Write the program into the target after attaching.
+        Grava o programa no alvo depois de ligar.
     extra : tuple of Path, optional
-        More GDB scripts, such as the `gdbinit` of the library cache.
+        Mais scripts do GDB, como o `gdbinit` do cache de bibliotecas.
 
     Returns
     -------
     str
-        The commands, for `gdb -x`.
+        Os comandos, para `gdb -x`.
     """
     lines = ["set confirm off", "set remotetimeout 60"]
     lines += [f"mem {r.base:#x} {r.end:#x} rw" for r in target.memories]

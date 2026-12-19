@@ -1,4 +1,4 @@
-"""Register the subcommands of source-level debugging."""
+"""Registra os subcomandos da depuração em nível de fonte."""
 
 import argparse
 from typing import Any
@@ -9,12 +9,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def _add_target_options(p: argparse.ArgumentParser) -> None:
-    """Add what picks and reaches the target.
+    """Acrescenta o que escolhe e alcança o alvo.
 
     Parameters
     ----------
     p : argparse.ArgumentParser
-        The parser of `debug`.
+        O analisador de `debug`.
     """
     p.add_argument("elf", help="The program, built with -g")
     p.add_argument(
@@ -51,12 +51,12 @@ def _add_target_options(p: argparse.ArgumentParser) -> None:
 
 
 def _add_gdb_options(p: argparse.ArgumentParser) -> None:
-    """Add what is about GDB and semihosting.
+    """Acrescenta o que diz respeito ao GDB e ao semihosting.
 
     Parameters
     ----------
     p : argparse.ArgumentParser
-        The parser of `debug`.
+        O analisador de `debug`.
     """
     p.add_argument("--rust", action="store_true", help="Use rust-gdb")
     p.add_argument("--gdb", help="GDB to run, in place of the default")
@@ -108,12 +108,12 @@ def _add_gdb_options(p: argparse.ArgumentParser) -> None:
 
 
 def add_debug_commands(sub: Any) -> None:
-    """Register `debug` and `debug-semihosting`.
+    """Registra `debug` e `debug-semihosting`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subanalisadores do analisador principal.
     """
     p = add_command(
         sub,

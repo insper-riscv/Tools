@@ -42,7 +42,7 @@ Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o r
 | `gcc_commit` | A primeira linha de `.tag`, no prefixo da toolchain |
 | `libgcc` | Só existe quando o prefixo tem `.libgcc-root-only`, o marcador da imagem que só traz a `libgcc` e os `crt` do GCC da variante padrão |
 
-Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e o SHA-256 de cada `.a` é o do carimbo. Na imagem com o marcador, a pasta também precisa de `libgcc.a`, `crtbegin.o` e `crtend.o`, porque sem eles o GCC usaria os da variante padrão.
+Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e cada `.a` exigida tem no carimbo o SHA-256 dela, igual ao de todas as outras listadas. Na imagem com o marcador, a pasta também precisa de `libgcc.a`, `crtbegin.o` e `crtend.o`, porque sem eles o GCC usaria os da variante padrão.
 
 ### 2.3. Interface com a imagem
 
@@ -72,7 +72,7 @@ A `libstdc++` sem threads é o padrão. Com o modelo `posix`, ela é gerada sobr
 | `compile`, escolhido | `toolchain.threads: posix` ou `single` |
 | `build-libs` | `--threads posix --pthread-include <pasta>` |
 
-O Tools chama `libs-build ... --threads posix` com a pasta em `LIBS_PTHREAD_INCLUDE`. A chave do cache ganha o modelo e o resumo dos cabeçalhos dessa pasta, e o `stamp.json` traz `threads`. A compilação de C++ recebe `-D_GLIBCXX_GTHREAD_USE_WEAK=0`, porque numa ligação estática uma referência fraca ao `pthread` não traz a definição. A imagem não tem bibliotecas com threads, então elas são sempre geradas. O programa liga a implementação do `pthread` do porte pelas próprias fontes (`paths.sources`).
+O Tools chama `libs-build ... --threads posix` com a pasta em `LIBS_PTHREAD_INCLUDE`; uma pasta sem `pthread.h` é recusada. A chave do cache ganha o modelo e o resumo dos cabeçalhos dessa pasta, e o `stamp.json` traz `threads`. A compilação de C++ recebe `-D_GLIBCXX_GTHREAD_USE_WEAK=0`, porque numa ligação estática uma referência fraca ao `pthread` não traz a definição. A imagem não tem bibliotecas com threads, então elas são sempre geradas. O programa liga a implementação do `pthread` do porte pelas próprias fontes (`paths.sources`).
 
 ## 4. Rust
 
@@ -100,7 +100,7 @@ A primeira geração baixa do índice do `cargo` as dependências da biblioteca 
 
 ## 5. Uso pelo `compile`
 
-O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`). Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
+O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`), incluindo `gcc-support` na imagem com o marcador da seção 2.2. Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
 
 ## 6. Depuração
 

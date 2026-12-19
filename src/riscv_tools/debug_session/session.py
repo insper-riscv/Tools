@@ -1,4 +1,4 @@
-"""Start Spike, OpenOCD and GDB, and stop what was started."""
+"""Sobe o Spike, o OpenOCD e o GDB, e encerra o que subiu."""
 
 import shutil
 import signal
@@ -36,21 +36,21 @@ _LOG_TAIL_LINES = 20
 
 @dataclass(frozen=True)
 class Link:
-    """How the session reaches the target.
+    """Como a sessão chega ao alvo.
 
     Attributes
     ----------
     target : str
-        `spike`, which is started here, or `remote-bitbang`, a JTAG
-        server that is already listening.
+        `spike`, que é iniciado aqui, ou `remote-bitbang`, um servidor
+        JTAG que já escuta.
     ports : Ports
-        The TCP ports.
+        As portas TCP.
     irlen : int
-        Bits of the instruction register of the TAP.
+        Bits do registrador de instrução do TAP.
     spike_bin : str
-        The Spike whose debug module is at the address 0.
+        O Spike cujo Debug Module fica no endereço 0.
     adapter : Path or None
-        An OpenOCD script of a board, in place of `remote_bitbang`.
+        Script do OpenOCD de uma placa, no lugar do `remote_bitbang`.
     """
 
     target: str = SPIKE
@@ -62,23 +62,23 @@ class Link:
 
 @dataclass(frozen=True)
 class SessionOptions:
-    """The choices of one debug session.
+    """As escolhas de uma sessão de depuração.
 
     Attributes
     ----------
     elf : Path
-        The program, built with `-g`.
+        O programa, compilado com `-g`.
     out_dir : Path
-        Where the scripts and the logs are written.
+        Onde os scripts e os logs são gravados.
     link : Link
-        How the target is reached.
+        Como se chega ao alvo.
     semihosting_dir : Path or None
-        The folder of the host files of semihosting; None turns
-        semihosting off.
+        Pasta dos arquivos do hospedeiro no semihosting; None desliga o
+        semihosting.
     load : bool
-        Write the program into the target after GDB attaches.
+        Grava o programa no alvo depois de o GDB ligar.
     gdb_scripts : tuple of Path
-        More GDB scripts to source.
+        Mais scripts do GDB para carregar.
     """
 
     elf: Path
@@ -91,14 +91,14 @@ class SessionOptions:
 
 @dataclass(frozen=True)
 class Scripts:
-    """The files of a session.
+    """Os arquivos de uma sessão.
 
     Attributes
     ----------
     openocd : Path
-        The OpenOCD configuration.
+        A configuração do OpenOCD.
     gdb : Path
-        The GDB commands.
+        Os comandos do GDB.
     """
 
     openocd: Path
@@ -106,31 +106,31 @@ class Scripts:
 
 
 def default_spike() -> str:
-    """Name the Spike used to debug.
+    """Diz qual Spike é usado para depurar.
 
     Returns
     -------
     str
-        `spike-debug`, the build with the debug module at 0, when the
-        machine has one, else `spike`.
+        `spike-debug`, a construção com o Debug Module em 0, quando a
+        máquina a tem; senão `spike`.
     """
     return "spike-debug" if shutil.which("spike-debug") else SPIKE
 
 
 def write_scripts(options: SessionOptions, target: DebugTarget) -> Scripts:
-    """Write the OpenOCD and GDB files of a session.
+    """Grava os arquivos do OpenOCD e do GDB de uma sessão.
 
     Parameters
     ----------
     options : SessionOptions
-        The choices of the session.
+        As escolhas da sessão.
     target : DebugTarget
-        The platform.
+        A plataforma.
 
     Returns
     -------
     Scripts
-        The files, under `options.out_dir`.
+        Os arquivos, em `options.out_dir`.
     """
     options.out_dir.mkdir(parents=True, exist_ok=True)
     scripts = Scripts(
@@ -157,21 +157,21 @@ def write_scripts(options: SessionOptions, target: DebugTarget) -> Scripts:
 def spike_debug_command(
     options: SessionOptions, target: DebugTarget, entry: int
 ) -> list[str]:
-    """Build the command of a Spike that waits for a debugger.
+    """Monta o comando de um Spike que espera um depurador.
 
     Parameters
     ----------
     options : SessionOptions
-        The choices of the session.
+        As escolhas da sessão.
     target : DebugTarget
-        The platform.
+        A plataforma.
     entry : int
-        The entry address of the program.
+        O endereço de entrada do programa.
 
     Returns
     -------
     list of str
-        The command line.
+        A linha de comando.
     """
     regions = spike_regions(target.memories)
     memory = ",".join(f"{base:#x}:{size:#x}" for base, size in regions)
@@ -189,22 +189,22 @@ def spike_debug_command(
 
 
 def elf_entry(elf: Path) -> int:
-    """Read the entry address of a little-endian ELF.
+    """Lê o endereço de entrada de um ELF little-endian.
 
     Parameters
     ----------
     elf : Path
-        The program.
+        O programa.
 
     Returns
     -------
     int
-        The `e_entry` of the header.
+        O `e_entry` do cabeçalho.
 
     Raises
     ------
     ValueError
-        The file is not a whole little-endian ELF header.
+        O arquivo não traz um cabeçalho inteiro de ELF little-endian.
     """
     with elf.open("rb") as file:
         header = file.read(32)
@@ -219,20 +219,20 @@ def elf_entry(elf: Path) -> int:
 
 
 def port_in_use(port: int) -> bool:
-    """Say whether a server holds a TCP port of the loopback.
+    """Diz se um servidor ocupa uma porta TCP do loopback.
 
-    It does not connect, because the `remote_bitbang` server of Spike
-    serves one connection only.
+    Não se conecta, porque o servidor `remote_bitbang` do Spike atende
+    uma conexão só.
 
     Parameters
     ----------
     port : int
-        The port.
+        A porta.
 
     Returns
     -------
     bool
-        True when the port cannot be bound.
+        Verdadeiro quando a porta não pode ser usada.
     """
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -244,17 +244,17 @@ def port_in_use(port: int) -> bool:
 
 
 def _tail(log: Path) -> str:
-    """Give the last lines of a log.
+    """Dá as últimas linhas de um log.
 
     Parameters
     ----------
     log : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     str
-        Its last lines.
+        As últimas linhas.
     """
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
     return "\n".join(lines[-_LOG_TAIL_LINES:])
@@ -263,23 +263,23 @@ def _tail(log: Path) -> str:
 def _wait_for_port(
     process: subprocess.Popen[bytes], port: int, log: Path, what: str
 ) -> None:
-    """Wait until a server that was started listens on its port.
+    """Espera um servidor iniciado escutar na porta dele.
 
     Parameters
     ----------
     process : subprocess.Popen
-        The server.
+        O servidor.
     port : int
-        The port it opens.
+        A porta que ele abre.
     log : Path
-        Where it writes, shown when it fails.
+        Onde ele escreve, mostrado quando falha.
     what : str
-        Its name, for the message.
+        O nome dele, para a mensagem.
 
     Raises
     ------
     RuntimeError
-        The server ended or did not listen in time.
+        O servidor terminou ou não escutou a tempo.
     """
     deadline = time.monotonic() + STARTUP_TIMEOUT_S
     while time.monotonic() < deadline:
@@ -292,12 +292,12 @@ def _wait_for_port(
 
 
 def _stop(process: subprocess.Popen[bytes]) -> None:
-    """Stop one program that the session started.
+    """Encerra um programa que a sessão iniciou.
 
     Parameters
     ----------
     process : subprocess.Popen
-        The program.
+        O programa.
     """
     if process.poll() is not None:
         return
@@ -312,19 +312,19 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
 def _start_spike(
     options: SessionOptions, target: DebugTarget
 ) -> subprocess.Popen[bytes]:
-    """Start Spike halted, its output in `spike.log`.
+    """Inicia o Spike parado, com a saída em `spike.log`.
 
     Parameters
     ----------
     options : SessionOptions
-        The choices of the session.
+        As escolhas da sessão.
     target : DebugTarget
-        The platform.
+        A plataforma.
 
     Returns
     -------
     subprocess.Popen
-        The running Spike.
+        O Spike em execução.
     """
     command = spike_debug_command(options, target, elf_entry(options.elf))
     log = options.out_dir / "spike.log"
@@ -342,22 +342,22 @@ def _start_spike(
 def _start_openocd(
     scripts: Scripts, options: SessionOptions
 ) -> subprocess.Popen[bytes]:
-    """Start OpenOCD, its log in `openocd.log`.
+    """Inicia o OpenOCD, com o log em `openocd.log`.
 
-    The standard output stays on the terminal: it is where the console
-    of semihosting comes out.
+    A saída padrão fica no terminal, porque é nela que sai o console do
+    semihosting.
 
     Parameters
     ----------
     scripts : Scripts
-        The files of the session.
+        Os arquivos da sessão.
     options : SessionOptions
-        The choices of the session.
+        As escolhas da sessão.
 
     Returns
     -------
     subprocess.Popen
-        The running OpenOCD.
+        O OpenOCD em execução.
     """
     with (options.out_dir / "openocd.log").open("wb") as log:
         return start_tool(
@@ -372,25 +372,25 @@ def _start_openocd(
 def running(
     options: SessionOptions, target: DebugTarget
 ) -> Generator[tuple[Scripts, subprocess.Popen[bytes]]]:
-    """Keep the servers of a session running.
+    """Mantém os servidores de uma sessão no ar.
 
     Parameters
     ----------
     options : SessionOptions
-        The choices of the session.
+        As escolhas da sessão.
     target : DebugTarget
-        The platform.
+        A plataforma.
 
     Yields
     ------
     tuple of (Scripts, subprocess.Popen)
-        The files of the session and the running OpenOCD, with the GDB
-        port open.
+        Os arquivos da sessão e o OpenOCD em execução, com a porta do
+        GDB aberta.
 
     Raises
     ------
     RuntimeError
-        A port is already taken, or a server did not start.
+        Uma porta está ocupada ou um servidor não subiu.
     """
     scripts = write_scripts(options, target)
     spike = options.link.target == SPIKE and options.link.adapter is None
@@ -429,24 +429,24 @@ def running(
 def run_gdb(
     gdb: str, scripts: Scripts, elf: Path, commands: tuple[str, ...] = ()
 ) -> int:
-    """Run GDB attached to the session until it ends.
+    """Roda o GDB ligado à sessão até ele terminar.
 
     Parameters
     ----------
     gdb : str
-        `riscv32-unknown-elf-gdb` or `rust-gdb`.
+        `riscv32-unknown-elf-gdb` ou `rust-gdb`.
     scripts : Scripts
-        The files of the session.
+        Os arquivos da sessão.
     elf : Path
-        The program.
+        O programa.
     commands : tuple of str, optional
-        GDB commands to run after attaching; with them GDB runs in batch
-        and ends after the last one, else it is interactive.
+        Comandos do GDB para rodar depois de ligar; com eles o GDB roda
+        em lote e termina no último, senão é interativo.
 
     Returns
     -------
     int
-        The exit status of GDB.
+        O status de saída do GDB.
     """
     batch = ["-batch"] if commands else []
     for command in commands:

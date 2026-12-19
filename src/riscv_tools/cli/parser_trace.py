@@ -1,4 +1,4 @@
-"""Register the `trace` command group."""
+"""Registra o grupo de comandos `trace`."""
 
 from typing import Any
 
@@ -16,12 +16,12 @@ _TARGET_COMMANDS = (
 
 
 def _address(text: str) -> int:
-    """Read an address in decimal or with a base prefix."""
+    """Lê um endereço em decimal ou com prefixo de base."""
     return int(text, 0)
 
 
 def _add_platform(parser: Any) -> None:
-    """Add the arguments that say which trace the hardware has."""
+    """Acrescenta os argumentos que dizem que trace o hardware tem."""
     parser.add_argument("--platform", help="platform.yaml of the hardware")
     parser.add_argument(
         "--protocol",
@@ -31,7 +31,7 @@ def _add_platform(parser: Any) -> None:
 
 
 def _add_options(parser: Any, help_text: str) -> None:
-    """Add the repeatable `--option KEY=VALUE`."""
+    """Acrescenta o `--option KEY=VALUE`, que pode repetir."""
     parser.add_argument(
         "--option",
         action="append",
@@ -42,12 +42,12 @@ def _add_options(parser: Any, help_text: str) -> None:
 
 
 def add_trace_commands(sub: Any) -> None:
-    """Register `trace configure|start|stop|collect|decode`.
+    """Registra `trace configure|start|stop|collect|decode`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subanalisadores do analisador principal.
     """
     group = add_group(sub, "trace", "Configure, collect and decode the trace")
     for name, text in _TARGET_COMMANDS:

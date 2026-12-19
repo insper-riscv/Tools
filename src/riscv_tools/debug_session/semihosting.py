@@ -1,8 +1,7 @@
-"""The semihosting layer of a Rust program.
+"""A camada de semihosting de um programa Rust.
 
-C and C++ take the one of picolibc (`--oslib=semihost`); Rust has no
-standard one, so the Tools carries a small module to copy into the
-crate.
+C e C++ usam a da picolibc (`--oslib=semihost`); Rust não tem uma
+padrão, então o Tools traz um módulo pequeno para copiar no crate.
 """
 
 from importlib.resources import files
@@ -12,17 +11,17 @@ RUST_MODULE = "semihosting.rs"
 
 
 def write_rust_module(folder: Path) -> Path:
-    """Write the Rust semihosting module into a folder.
+    """Grava o módulo de semihosting de Rust numa pasta.
 
     Parameters
     ----------
     folder : Path
-        The source folder of the crate, created when missing.
+        A pasta de fontes do crate, criada quando falta.
 
     Returns
     -------
     Path
-        The file written.
+        O arquivo gravado.
     """
     folder.mkdir(parents=True, exist_ok=True)
     source = files("riscv_tools.debug_session").joinpath(RUST_MODULE)

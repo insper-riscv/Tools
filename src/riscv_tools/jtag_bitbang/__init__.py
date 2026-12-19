@@ -1,4 +1,4 @@
-"""The simulated JTAG that OpenOCD drives over `remote_bitbang`."""
+"""O JTAG simulado que o OpenOCD move pelo `remote_bitbang`."""
 
 from riscv_tools.jtag_bitbang.driver import JtagPins, apply, serve
 from riscv_tools.jtag_bitbang.protocol import (

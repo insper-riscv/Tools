@@ -1,8 +1,8 @@
-"""What a debug session needs to know about the platform.
+"""O que uma sessão de depuração precisa saber da plataforma.
 
-The `-march`, the privilege levels and the memory map come from the same
-platform YAML that the compile and the simulation read, so none of them
-is typed twice.
+O `-march`, os níveis de privilégio e o mapa de memória vêm do mesmo
+YAML que a compilação e a simulação leem, então nada é escrito duas
+vezes.
 """
 
 from dataclasses import dataclass
@@ -27,14 +27,14 @@ _PAGE = 0x1000
 
 @dataclass(frozen=True)
 class Region:
-    """A span of addresses of the platform.
+    """Um trecho de endereços da plataforma.
 
     Attributes
     ----------
     base : int
-        The first address.
+        O primeiro endereço.
     size : int
-        The length in bytes.
+        O tamanho em bytes.
     """
 
     base: int
@@ -42,24 +42,24 @@ class Region:
 
     @property
     def end(self) -> int:
-        """The first address after the region."""
+        """O primeiro endereço depois da região."""
         return self.base + self.size
 
 
 @dataclass(frozen=True)
 class DebugTarget:
-    """The platform as the debugger and the reference simulator see it.
+    """A plataforma como o depurador e o simulador de referência a veem.
 
     Attributes
     ----------
     march : str
-        The `-march` of the core.
+        O `-march` do núcleo.
     privileges : str
-        The `--priv` of Spike, `m` or `mu`.
+        O `--priv` do Spike, `m` ou `mu`.
     memories : tuple of Region
-        The memory regions of the map.
+        As regiões de memória do mapa.
     peripherals : tuple of Region
-        The windows of the peripherals.
+        As janelas dos periféricos.
     """
 
     march: str
@@ -69,17 +69,17 @@ class DebugTarget:
 
 
 def from_platform(platform_file: Path) -> DebugTarget:
-    """Read the debug target off a platform.
+    """Lê de uma plataforma o alvo da depuração.
 
     Parameters
     ----------
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
 
     Returns
     -------
     DebugTarget
-        The `-march`, the privileges and the map.
+        O `-march`, os privilégios e o mapa.
     """
     platform = load_platform(platform_file)
     core = platform_core(platform)
@@ -100,28 +100,28 @@ def from_platform(platform_file: Path) -> DebugTarget:
 
 
 def spike_regions(memories: tuple[Region, ...]) -> list[tuple[int, int]]:
-    """Turn the memory regions into the `-m` of a Spike with debug.
+    """Transforma as regiões de memória no `-m` de um Spike com depuração.
 
-    Spike wants whole 4 KiB pages that do not overlap. A region wholly
-    below `SPIKE_DEBUG_BYTES` (the boot memory of the platforms) is left
-    out, because the debug module of Spike is there; the program starts
-    at the entry of its ELF, so it does not need it.
+    O Spike quer páginas inteiras de 4 KiB que não se sobreponham. Uma
+    região toda abaixo de `SPIKE_DEBUG_BYTES` (a memória de boot das
+    plataformas) fica de fora, porque ali está o Debug Module do Spike; o
+    programa começa na entrada do ELF e não precisa dela.
 
     Parameters
     ----------
     memories : tuple of Region
-        The memory regions of the platform.
+        As regiões de memória da plataforma.
 
     Returns
     -------
     list of (int, int)
-        The base and size of each span, in address order.
+        A base e o tamanho de cada trecho, em ordem de endereço.
 
     Raises
     ------
     ValueError
-        A region starts below `SPIKE_DEBUG_BYTES` and goes past it, so
-        it cannot be left out.
+        Uma região começa abaixo de `SPIKE_DEBUG_BYTES` e passa dele,
+        então não pode ficar de fora.
     """
     spans: list[tuple[int, int]] = []
     for region in sorted(memories, key=lambda item: item.base):
