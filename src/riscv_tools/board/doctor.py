@@ -250,7 +250,7 @@ def run_doctor(
                 FAIL,
                 "no board package was found, so no cable can be identified",
                 "pass --boards-dir, or set RISCV_TOOLS_BOARDS, or run from "
-                "the root of the Insper-RISC-V",
+                "the root of the Platform or of a repository that holds it",
             )
         )
     if not env.cables:

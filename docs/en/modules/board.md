@@ -4,7 +4,7 @@ Finds out which board is plugged into the host, chooses the right board for a pl
 
 ## 1. Reference
 
-The module implements the identification algorithm, the nine ambiguity cases (section 6) and the per-board lock (section 7). The known boards come from the catalog read by the `board_schema` module (`Catalog`, packages `boards/<board>/board.yaml` of Insper-RISC-V); only the `jtag` part is used here.
+The module implements the identification algorithm, the nine ambiguity cases (section 6) and the per-board lock (section 7). The known boards come from the catalog read by the `board_schema` module (`Catalog`, packages `boards/<board>/board.yaml` of Platform); only the `jtag` part is used here.
 
 ```yaml
 board: de0-cv

@@ -19,8 +19,8 @@ Os caminhos do consumidor (`paths.include_dir`, `paths.build_dir`, `paths.c_dir`
 
 ```bash
 uv run riscv-tools --root <consumidor> platform sync \
-  --source Insper-RISC-V/src/cyclone-v/de0-cv/config.yaml \
-  --prefix Insper-RISC-V \
+  --source Platform/src/test/board/de0-cv/config.yaml \
+  --prefix Platform \
   --output tools/riscv_build/config.de0-cv.yaml
 ```
 
@@ -40,6 +40,7 @@ Não precisa de `--config`.
 | `tests/test_platform_sync.py::test_rebase_keeps_an_absolute_path_and_does_not_mutate` | Um caminho absoluto fica igual e a entrada não muda |
 | `tests/test_platform_sync.py::test_sync_then_check_passes_and_a_change_fails` | O arquivo escrito passa em `--check` até a plataforma mudar |
 | `tests/test_platform_sync.py::test_command_runs_through_the_cli_without_config` | O comando roda sem `--config` |
+| `tests/test_platform_layout.py::test_the_paths_of_a_platform_are_rebased_on_the_platform` | O prefixo `Platform` leva cada caminho para o submódulo |
 
 ---
 

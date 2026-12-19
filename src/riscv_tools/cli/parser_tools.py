@@ -191,6 +191,12 @@ def add_tool_commands(sub: Any) -> None:
         action="store_true",
         help="Allow a board pin that is only inferred (rule V16)",
     )
+    p.add_argument(
+        "--require-optional-checks",
+        action="store_true",
+        help="Fail an `optional` check whose file is absent instead of "
+        "skipping it, for the repository that holds those files",
+    )
 
     _add_check_boot_size(sub)
 
