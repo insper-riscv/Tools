@@ -37,14 +37,14 @@ package de0_cv_map_pkg is
 	constant ISA_ZIHINTPAUSE     : boolean  := true;
 	-- A extensão Zifencei está no perfil.
 	constant ISA_ZIFENCEI        : boolean  := true;
+	-- A extensão Ztso está no perfil.
+	constant ISA_ZTSO            : boolean  := false;
 	-- A extensão Zicclsm está no perfil.
 	constant ISA_ZICCLSM         : boolean  := true;
 	-- A extensão Interrupts está no perfil.
 	constant PRIV_M_INTERRUPTS   : boolean  := true;
 	-- A extensão Sscofpmf está no perfil.
 	constant ISA_SSCOFPMF        : boolean  := true;
-	-- A extensão Sdext está no perfil.
-	constant ISA_SDEXT           : boolean  := false;
 	-- A extensão Smrnmi está no perfil.
 	constant ISA_SMRNMI          : boolean  := false;
 	-- A extensão AccessFaults está no perfil.
@@ -67,6 +67,8 @@ package de0_cv_map_pkg is
 	constant ISA_ZBKC            : boolean  := false;
 	-- A extensão Zbkx está no perfil.
 	constant ISA_ZBKX            : boolean  := false;
+	-- A extensão C está no perfil.
+	constant ISA_C               : boolean  := false;
 	-- A extensão Zca está no perfil.
 	constant ISA_ZCA             : boolean  := false;
 	-- A extensão Zcb está no perfil.

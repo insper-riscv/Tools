@@ -154,7 +154,8 @@ def _check_extras(generics: dict[str, bool | int]) -> None:
         for name in rule.when:
             row = TABLE.get(name)
             # As implicações o Tools liga depois (`with_implied`).
-            if row.matrix or not generics[row.switch]:
+            # Sem hardware a extensão não está em `generics`.
+            if row.matrix or not generics.get(row.switch):
                 continue
             _require_all(generics, name, rule.requires)
 

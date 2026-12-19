@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check, check_equal, check_in, profile_matrix
+from support import check, check_in, profile_matrix
 
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.sync import SECTIONS
@@ -45,14 +45,7 @@ def test_the_config_pkg_declares_and_checks_sdext() -> None:
     check_in("not ISA_SDEXT or ISA_ZICSR", rule_asserts(TABLE, constant_of))
 
 
-def test_sdext_is_an_extra_of_the_platform(tmp_path: Path) -> None:
-    """A plataforma liga a Sdext por cima do perfil com Zicsr."""
-    platform = _load(tmp_path, ["Zicsr", "Sdext"])
-    check_equal(platform["profile"], "rv32i_zicsr")
-    check_equal(platform["extras"], ["Sdext"])
-
-
-def test_sdext_without_zicsr_is_refused(tmp_path: Path) -> None:
-    """A dependência é conferida antes de gerar qualquer arquivo."""
-    with pytest.raises(ValueError, match="Sdext needs Zicsr"):
-        _load(tmp_path, ["Sdext"])
+def test_sdext_waits_for_the_hardware(tmp_path: Path) -> None:
+    """Sem hardware no núcleo a plataforma não liga a Sdext."""
+    with pytest.raises(ValueError, match="Sdext has no hardware"):
+        _load(tmp_path, ["Zicsr", "Sdext"])

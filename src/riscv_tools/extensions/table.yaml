@@ -30,6 +30,16 @@ extensions:
     uses: [Common-Components/registers]
     boot: 50
 
+  # O hart executa em ordem e já cumpre o TSO; o barramento com vários
+  # harts é outra etapa.
+  - name: Ztso
+    constant: ISA_ZTSO
+    section: memory
+    comment: Extensão Ztso (ordem de memória total store ordering) garantida.
+    rank: 55
+    map_rank: 105
+    march: true
+
   - name: Zimop
     constant: ISA_ZIMOP
     switch: isa_zimop
@@ -51,6 +61,15 @@ extensions:
     matrix: true
     optional: true
     folder: Zicond
+
+  - name: Zilsd
+    constant: ISA_ZILSD
+    section: base
+    comment: Extensão Zilsd (carga e escrita de pares de 32 bits) presente; só em RV32.
+    rank: 115
+    map_rank: 92
+    march: true
+    planned: true
 
   - name: Zmmul
     constant: ISA_ZMMUL
@@ -182,6 +201,7 @@ extensions:
     rank: 133
     map_rank: 133
     folder: Sdext
+    planned: true
 
   - name: Smrnmi
     constant: ISA_SMRNMI
@@ -272,6 +292,16 @@ extensions:
     folder: Zbkx
     matrix: true
 
+  # A letra C é outro nome do Zca sem F: não entra no -march nem no nome.
+  - name: C
+    constant: ISA_C
+    section: compressed
+    comment: Extensão C (instruções comprimidas) presente; exige {Zca}, que a contém.
+    rank: 295
+    map_rank: 295
+    isa: false
+    implies: [Zca]
+
   - name: Zca
     constant: ISA_ZCA
     section: compressed
@@ -338,6 +368,32 @@ extensions:
     group: true
     implies: [Zca, Zcb, Zcmp, Zcmt, Zicsr]
 
+  - name: Zclsd
+    constant: ISA_ZCLSD
+    section: compressed
+    comment: Extensão Zclsd (carga e escrita de pares comprimidas) presente; exige {Zilsd} e {Zca}.
+    rank: 360
+    map_rank: 360
+    march: true
+    implies: [Zilsd, Zca]
+    planned: true
+
+  - name: Smepmp
+    constant: ISA_SMEPMP
+    section: control
+    comment: Extensão Smepmp (PMP que também restringe o modo máquina) presente; exige PMP.
+    rank: 160
+    map_rank: 160
+    planned: true
+
+  - name: Sdtrig
+    constant: ISA_SDTRIG
+    section: control
+    comment: Extensão Sdtrig (gatilhos de depuração) presente; exige {Zicsr}.
+    rank: 134
+    map_rank: 134
+    planned: true
+
 # Parâmetros que não são só presença: os circuitos do multiplicador e do
 # divisor e o número de entradas da PMP. `values` e `default` viram as
 # declarações do config_pkg, e cada regra de `parameter_rules` um assert.
@@ -370,21 +426,175 @@ parameters:
     default: 0
     comment: Entradas de PMP (0, 16 ou 64); com alguma, exige ISA_ZICSR.
 
-# Um valor diferente do padrão de `parameter` só vale quando `needs`, outro
-# parâmetro ou uma constante de extensão, tem um dos valores de `any_of`.
+  # Os parâmetros DBG_* ainda não têm hardware.
+  - name: DBG_MODULE
+    type: boolean
+    default: false
+    comment: Debug Module presente.
+    planned: true
+  - name: DBG_JTAG
+    type: dbg_jtag_t
+    values: [NONE, PINS, VIRTUAL]
+    default: NONE
+    comment: Transporte JTAG do Debug Module.
+    planned: true
+  - name: DBG_TRIGGERS
+    values: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    default: 0
+    comment: Gatilhos mcontrol6 de instrução ou de dado, de 0 a 8.
+    planned: true
+  - name: DBG_TRACE
+    type: boolean
+    default: false
+    comment: Codificador de trace de instruções presente.
+    planned: true
+  - name: DBG_TRACE_FORMAT
+    type: dbg_trace_format_t
+    values: [ETRACE, NTRACE]
+    default: ETRACE
+    comment: Formato do trace.
+    planned: true
+  - name: DBG_TRACE_SINK
+    type: dbg_trace_sink_t
+    values: [RAM, SMEM, PIB, ATB]
+    default: RAM
+    comment: Destino do trace.
+    planned: true
+    planned_values: [SMEM]
+  - name: DBG_TRACE_RAM_KB
+    values: [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+    default: 4
+    comment: Tamanho em KiB da RAM de trace, potência de 2 ou 0.
+    planned: true
+  - name: DBG_TRACE_RETURN_MODE
+    type: dbg_trace_return_mode_t
+    values: [NONE, COUNTER, PARTIAL, FULL]
+    default: NONE
+    comment: Modo de retorno implícito.
+    planned: true
+  - name: DBG_TRACE_RETURN_STACK
+    values: [0, 1, 2, 3, 4, 5, 6, 7]
+    default: 0
+    comment: Expoente do tamanho da pilha ou do contador de retorno, de 0 a 7.
+    planned: true
+  - name: DBG_TRACE_BPRED_BITS
+    values: [0, 1, 2, 3, 4, 5, 6, 7]
+    default: 0
+    comment: Bits de índice do preditor de desvios do codificador, de 0 a 7.
+    planned: true
+  - name: DBG_TRACE_JTC_BITS
+    values: [0, 1, 2, 3, 4, 5, 6, 7]
+    default: 0
+    comment: Bits de índice da cache de destinos de salto, de 0 a 7.
+    planned: true
+  - name: DBG_TRACE_TIME_BITS
+    values: [0, 16, 32, 48]
+    default: 0
+    comment: Largura do carimbo de tempo do trace.
+    planned: true
+  - name: DBG_TRACE_DATA
+    type: boolean
+    default: false
+    comment: Trace de dados presente.
+    planned: true
+  - name: DBG_TRACE_PIB_WIDTH
+    values: [0, 1, 2, 4, 8, 16]
+    default: 0
+    comment: Largura em bits da saída paralela de trace.
+    planned: true
+  - name: DBG_TRACE_NTRACE_MODE
+    type: dbg_trace_ntrace_mode_t
+    values: [BTM, HTM, BOTH]
+    default: BOTH
+    comment: Modos do N-Trace.
+    planned: true
+  - name: DBG_TRACE_CONNECTOR
+    type: dbg_trace_connector_t
+    values: [NONE, MIPI20, MICTOR38]
+    default: NONE
+    comment: Conector de trace da placa.
+    planned: true
+
+# Cada regra recusa uma combinação: quando `parameter` sai do padrão (uma
+# constante de extensão, quando ligada), ou vale o que `is` diz, junto com
+# `also`, tudo de `needs` vale. `{not: [..]}` pede um valor fora da lista.
+# `not_on` recusa a combinação nesses alvos, só no Tools.
 parameter_rules:
   - parameter: PRIV_PMP_ENTRIES
-    needs: ISA_ZICSR
-    any_of: ["true"]
+    needs: {ISA_ZICSR: [true]}
     message: PRIV_PMP_ENTRIES diferente de 0 exige ISA_ZICSR
   - parameter: MUL_RADIX
-    needs: MUL_IMPL
-    any_of: [ASIC_ITER, ASIC_TREE]
+    needs: {MUL_IMPL: [ASIC_ITER, ASIC_TREE]}
     message: MUL_RADIX 4 exige MUL_IMPL ASIC_ITER ou ASIC_TREE
   - parameter: MUL_STAGES
-    needs: MUL_IMPL
-    any_of: [ASIC_TREE, ASIC_SYNTH]
+    needs: {MUL_IMPL: [ASIC_TREE, ASIC_SYNTH]}
     message: MUL_STAGES diferente de 2 exige MUL_IMPL ASIC_TREE ou ASIC_SYNTH
+  - parameter: [ISA_ZILSD, ISA_ZCLSD]
+    needs: {RV64: [false]}
+    message: "{parameter} so existe em RV32"
+  - parameter: ISA_SMEPMP
+    needs: {PRIV_PMP_ENTRIES: {not: [0]}}
+    message: ISA_SMEPMP exige PRIV_PMP_ENTRIES maior que 0
+  - parameter: DBG_MODULE
+    needs: {ISA_SDEXT: [true]}
+    message: DBG_MODULE exige ISA_SDEXT
+  - parameter: DBG_JTAG
+    needs: {DBG_MODULE: [true]}
+    message: DBG_JTAG diferente de NONE exige DBG_MODULE
+  - parameter: DBG_JTAG
+    is: [VIRTUAL]
+    not_on: [asic]
+    message: DBG_JTAG VIRTUAL usa primitiva de FPGA e nao serve a ASIC
+  - parameter: DBG_TRIGGERS
+    needs: {ISA_SDTRIG: [true]}
+    message: DBG_TRIGGERS diferente de 0 exige ISA_SDTRIG
+  - parameter: ISA_SDTRIG
+    needs: {DBG_TRIGGERS: {not: [0]}}
+    message: ISA_SDTRIG exige DBG_TRIGGERS maior que 0
+  - parameter:
+      - DBG_TRACE_FORMAT
+      - DBG_TRACE_SINK
+      - DBG_TRACE_RAM_KB
+      - DBG_TRACE_RETURN_MODE
+      - DBG_TRACE_RETURN_STACK
+      - DBG_TRACE_BPRED_BITS
+      - DBG_TRACE_JTC_BITS
+      - DBG_TRACE_TIME_BITS
+      - DBG_TRACE_DATA
+      - DBG_TRACE_PIB_WIDTH
+      - DBG_TRACE_NTRACE_MODE
+      - DBG_TRACE_CONNECTOR
+    needs: {DBG_TRACE: [true]}
+    message: "{parameter} fora do padrao exige DBG_TRACE"
+  - parameter: DBG_TRACE
+    also: {DBG_TRACE_SINK: [RAM]}
+    needs: {DBG_TRACE_RAM_KB: {not: [0]}}
+    message: DBG_TRACE com destino RAM exige DBG_TRACE_RAM_KB maior que 0
+  - parameter: DBG_TRACE_SINK
+    is: [PIB]
+    needs: {DBG_TRACE_PIB_WIDTH: {not: [0]}}
+    message: DBG_TRACE_SINK PIB exige DBG_TRACE_PIB_WIDTH maior que 0
+  - parameter: DBG_TRACE_RETURN_MODE
+    needs: {DBG_TRACE_RETURN_STACK: {not: [0]}}
+    message: DBG_TRACE_RETURN_MODE exige DBG_TRACE_RETURN_STACK maior que 0
+  - parameter: DBG_TRACE_RETURN_STACK
+    is: [6, 7]
+    also: {DBG_TRACE_FORMAT: [NTRACE]}
+    needs: {DBG_TRACE_RETURN_MODE: [NONE]}
+    message: NTRACE com retorno implicito aceita DBG_TRACE_RETURN_STACK ate 5
+  - parameter: [DBG_TRACE_BPRED_BITS, DBG_TRACE_JTC_BITS]
+    needs: {DBG_TRACE_FORMAT: [ETRACE]}
+    message: "{parameter} diferente de 0 exige DBG_TRACE_FORMAT ETRACE"
+  - parameter: DBG_TRACE_DATA
+    needs: {DBG_TRACE_FORMAT: [ETRACE]}
+    message: DBG_TRACE_DATA exige DBG_TRACE_FORMAT ETRACE
+  - parameter: DBG_TRACE_PIB_WIDTH
+    is: [8, 16]
+    needs: {DBG_TRACE_CONNECTOR: [MICTOR38]}
+    message: DBG_TRACE_PIB_WIDTH 8 ou 16 exige DBG_TRACE_CONNECTOR MICTOR38
+  - parameter: DBG_TRACE_NTRACE_MODE
+    needs: {DBG_TRACE_FORMAT: [NTRACE]}
+    message: DBG_TRACE_NTRACE_MODE fora do padrao exige DBG_TRACE_FORMAT NTRACE
 
 # O que cada combinação exige: com qualquer extensão de `when` ligada, todas as
 # de `requires` também estão. Cada regra vira um assert do check_config.
@@ -403,8 +613,25 @@ rules:
   - {when: [U], requires: [Zicsr], message: Modo U exige Zicsr}
   - {when: [Smrnmi], requires: [Zicsr], message: Smrnmi exige Zicsr}
   - {when: [Sdext], requires: [Zicsr], message: Sdext exige Zicsr}
+  - {when: [Sdtrig], requires: [Zicsr], message: Sdtrig exige Zicsr}
+  - {when: [C], requires: [Zca], message: C exige Zca}
+  - {when: [Zclsd], requires: [Zilsd, Zca], message: Zclsd exige Zilsd e Zca}
 
 # Os perfis RISC-V que uma plataforma pode declarar (`core.riscv_profile`):
 # a largura, a base e as extensões que cada um obriga.
 riscv_profiles:
-  - {name: RVI20U32, xlen: 32, base: I, requires: []}
+  - name: RVI20U32
+    xlen: 32
+    base: I
+    requires: [M, Zca, Zicsr, Zicntr, Zihpm, Zifencei, Zicclsm, Ztso]
+  - name: MC100-32
+    xlen: 32
+    base: I
+    requires: [M, Zca, Zicsr, Zicntr, Zihpm, Zifencei, Zicclsm, Ztso, Interrupts, AccessFaults]
+    parameters: &mc_pmp {PRIV_PMP_ENTRIES: [16, 64]}
+  - name: MC200-32
+    xlen: 32
+    base: I
+    requires: [M, Zca, Zicsr, Zicntr, Zihpm, Zifencei, Zicclsm, Ztso, Interrupts, AccessFaults,
+               Zba, Zbb, Zbs, Zcb, Zcmp, Zcmt, U]
+    parameters: *mc_pmp

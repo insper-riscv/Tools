@@ -19,6 +19,7 @@ from riscv_tools.memory_map.core import (
     platform_list,
     strict_periph,
 )
+from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.profile import (
     RV32_XLEN,
@@ -396,6 +397,28 @@ def _boot_address_problems(boot: dict[str, Any], bits: int) -> list[Mismatch]:
     ]
 
 
+# Largura do endereço físico que o PMP cobre, sem a MMU.
+_PMP_ADDRESS_BITS = {32: 34, 64: 56}
+
+
+def _pmp_width_problems(
+    platform: dict[str, Any], bits: int, width: int
+) -> list[Mismatch]:
+    """Recusa um endereço mais largo que o do PMP (V-A7)."""
+    chosen = cast("dict[str, str]", platform.get(CORE_PARAMETERS) or {})
+    limit = _PMP_ADDRESS_BITS[width]
+    if chosen.get("PRIV_PMP_ENTRIES", "0") == "0" or bits <= limit:
+        return []
+    return [
+        Mismatch(
+            "platform",
+            "",
+            f"V-A7 address_bits {bits} is above the {limit} bits that the "
+            f"PMP covers in RV{width}: ADDR_BITS acima do limite do PMP",
+        )
+    ]
+
+
 def _address_problems(
     platform: dict[str, Any],
     bits: int,
@@ -403,7 +426,7 @@ def _address_problems(
     generics: dict[str, bool | int] | None,
     xlen: int | None,
 ) -> list[Mismatch]:
-    """Check the width of the address against the rest (V-A2 to V-A6).
+    """Check the width of the address against the rest (V-A2 to V-A7).
 
     V-A1 (the field is an integer from 1 to 64) is checked when the
     field is read, and V-A4 (the peripheral window) with the regions and
@@ -427,7 +450,8 @@ def _address_problems(
     list of Mismatch
         V-A2 (above `xlen` bits), V-A3 (a region
         beyond `2**bits` bytes), V-A5 (a width below `xlen` needs the
-        access faults) and V-A6 (a boot address beyond `2**bits`).
+        access faults), V-A6 (a boot address beyond `2**bits`) and V-A7
+        (with PMP, a width above 34 bits in RV32 or 56 in RV64).
     """
     width = _xlen(platform, xlen)
     problems: list[Mismatch] = []
@@ -441,6 +465,7 @@ def _address_problems(
                 "ADDR_BITS maior que XLEN",
             )
         )
+    problems += _pmp_width_problems(platform, bits, width)
     problems += [
         Mismatch(
             "platform",
