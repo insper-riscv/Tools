@@ -116,6 +116,7 @@ def write_plan(tmp_path: Path) -> Path:
             {"M", "Zicclsm", "Zicntr", "Zihpm", "Zifencei"},
         ),
         ("rv32i_zmmul", "rv32i", {"Zmmul"}),
+        ("rv32imb_zifencei_zce", "rv32i", {"M", "B", "Zifencei", "Zce"}),
     ],
 )
 def test_profile_names_are_split(

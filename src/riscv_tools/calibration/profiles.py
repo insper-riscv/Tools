@@ -21,7 +21,7 @@ from riscv_tools.fit_estimate import (
     IsaSpec,
     ProfileSpec,
 )
-from riscv_tools.memory_map.core_profile import NAME_ORDER
+from riscv_tools.memory_map.core_profile import LETTERS, NAME_ORDER
 
 DEFAULT_HPM_COUNTERS = 29
 DEFAULT_HPM_WIDTH = 64
@@ -274,10 +274,11 @@ def parse_profile_name(name: str) -> tuple[str, frozenset[str]]:
         msg = f"unknown base in profile '{name}'"
         raise ValueError(msg)
     letters = head[5:]
-    if letters not in ("", "m"):
+    by_letter = dict(LETTERS)
+    if set(letters) - set(by_letter):
         msg = f"unknown letter '{letters}' in profile '{name}'"
         raise ValueError(msg)
-    found = {"M"} if letters == "m" else set[str]()
+    found = {by_letter[letter] for letter in letters}
     by_lower = {item.lower(): item for item in KNOWN_EXTENSIONS}
     for token in rest:
         if token not in by_lower:
