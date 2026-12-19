@@ -3,7 +3,6 @@
 import selectors
 import sys
 import time
-from typing import override
 
 import pytest
 from support import check, check_equal
@@ -12,8 +11,10 @@ from riscv_tools.proc import run_streaming
 from riscv_tools.process import ToolTimeoutError, run_tool
 
 PYTHON = sys.executable
+# Bem menos que os 30 s que o filho dormiria se não fosse encerrado.
+PROMPT_S = 10
 
-# Uma linha sem fim no stderr seguida de mais stdout do que cabe no pipe.
+# Linha sem fim no stderr e depois mais stdout do que cabe no pipe.
 UNFINISHED = (
     "import sys;sys.stderr.write('partial');sys.stderr.flush();"
     "sys.stdout.write('line\\n' * 100000)"
@@ -56,15 +57,16 @@ def test_the_timeout_kills_the_program() -> None:
         run_streaming(
             [PYTHON, "-c", "import time; time.sleep(30)"], timeout=0.5
         )
-    check(time.monotonic() - start < 10)
+    check(time.monotonic() - start < PROMPT_S)
 
 
 class _BrokenOutput:
-    """A terminal that fails on the first write."""
+    """A terminal that fails on the output of the program."""
 
-    def write(self, _text: str) -> None:
-        """Fail."""
-        raise OSError("broken terminal")
+    def write(self, text: str) -> None:
+        """Fail on what the program printed, not on the command."""
+        if text == "x\n":
+            raise OSError("broken terminal")
 
     def flush(self) -> None:
         """Do nothing."""
@@ -75,24 +77,23 @@ def test_an_error_while_echoing_stops_the_program(
 ) -> None:
     """The caller does not wait for a program it gave up on."""
     code = "import time; print('x', flush=True); time.sleep(30)"
-    monkeypatch.setattr("builtins.print", lambda *_a, **_k: None)
     monkeypatch.setattr(sys, "stdout", _BrokenOutput())
     start = time.monotonic()
     with pytest.raises(OSError, match="broken terminal"):
         run_streaming([PYTHON, "-c", code])
-    check(time.monotonic() - start < 10)
+    check(time.monotonic() - start < PROMPT_S)
 
 
 def test_the_selector_is_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     """No file descriptor is left to the garbage collector."""
-    closed: list[bool] = []
+    made: list[selectors.BaseSelector] = []
+    real = selectors.DefaultSelector
 
-    class Recording(selectors.DefaultSelector):
-        @override
-        def close(self) -> None:
-            closed.append(True)
-            super().close()
+    def build() -> selectors.BaseSelector:
+        made.append(real())
+        return made[-1]
 
-    monkeypatch.setattr(selectors, "DefaultSelector", Recording)
+    monkeypatch.setattr(selectors, "DefaultSelector", build)
     run_streaming([PYTHON, "-c", "pass"])
-    check_equal(closed, [True], "closed")
+    # um seletor fechado não tem mais o mapa de registros
+    check_equal([sel.get_map() for sel in made], [None], "closed")
