@@ -267,19 +267,6 @@ class Walker:
         )
         return None if mispredicted else self.returns.target
 
-    def _returned_to(
-        self, target: int, packet: Report | None, trap: bool
-    ) -> None:
-        """Atualiza o cache depois de um retorno implícito."""
-        if trap:
-            return
-        self.cache.update(target)
-        if packet is None or packet.cache_index is None:
-            return
-        if packet.cache_index == self.cache.index(target):
-            self.cursor.address = target
-            self.branches.stop_at_last = self.at(target).is_branch
-
     def _uninferable(self, packet: Report | None, trap: bool) -> None:
         """Vai ao endereço informado por um salto não inferível."""
         address = self.cursor.address
@@ -317,8 +304,8 @@ class Walker:
         if target is None:
             self._uninferable(packet, trap)
             return True
+        # Um retorno implícito não entra no cache de destinos (3.2.7).
         self.cursor.pc = target
-        self._returned_to(target, packet, trap)
         return False
 
     def _branch(

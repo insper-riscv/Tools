@@ -555,3 +555,23 @@ def test_a_table_jump_is_inferred_from_the_elf(tmp_path: Path) -> None:
     walker.cursor.pc = BASE
     with pytest.raises(ValueError, match="jump table"):
         walker.step(None)
+
+
+def test_an_implicit_return_stays_out_of_the_target_cache() -> None:
+    """O cache só guarda o destino de salto não inferível."""
+    # c.jal para o `ret` em BASE + 4; a volta é BASE + 2.
+    program = Program([(BASE, words(0x2011, 0x0001, 0x8082))])
+    parameters = EncoderParameters(
+        implicit_return=True,
+        return_stack_size=1,
+        jump_target_cache=True,
+        cache_size=2,
+    )
+    walker = Walker(program, parameters)
+    walker.cursor.pc = BASE
+    walker.arrive()
+    walker.step(None)
+    walker.step(None)
+    check_equal(walker.cursor.pc, BASE + 2)
+    with pytest.raises(ValueError, match="empty"):
+        walker.cache.lookup(walker.cache.index(BASE + 2))
