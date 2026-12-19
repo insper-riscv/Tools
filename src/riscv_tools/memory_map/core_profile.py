@@ -43,7 +43,7 @@ from typing import Any, cast
 from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.combine import canonical
-from riscv_tools.extensions.parameters import check_values
+from riscv_tools.extensions.trace import trace_problem
 
 EXTRAS = TABLE.extra_names()
 OPTIONAL = tuple(e.name for e in TABLE.ranked() if e.optional)
@@ -66,7 +66,6 @@ KEYS = ("xlen", "base", "extensions")
 # Chaves que o bloco pode ter além das três.
 PROFILE_KEY = "riscv_profile"
 PARAMETERS_KEY = "parameters"
-_TRACE_PREFIX = "DBG_TRACE"
 # Onde a plataforma lida guarda os parâmetros de circuito do bloco.
 CORE_PARAMETERS = "core_parameters"
 RV32 = 32
@@ -452,15 +451,7 @@ def _check_trace(chosen: dict[str, str], target: str) -> None:
     Os decodificadores de trace leem essas chaves sem gerar o
     `config_pkg`, então tipo, faixa e dependências valem aqui.
     """
-    rows = tuple(
-        p for p in TABLE.parameters if p.name.startswith(_TRACE_PREFIX)
-    )
-    rules = tuple(
-        r
-        for r in TABLE.parameter_rules
-        if all(c.name.startswith(_TRACE_PREFIX) for c in (*r.when, *r.needs))
-    )
-    bad = check_values(rows, rules, chosen, target)
+    bad = trace_problem(chosen, target)
     if bad:
         raise ValueError(f"core.{PARAMETERS_KEY}: {bad}")
 

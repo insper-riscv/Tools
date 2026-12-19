@@ -29,7 +29,6 @@ TRACING = 1 << 2
 EMPTY = 1 << 3
 # Bit 3 de `trTeControl` e de `trRamControl`.
 _STOP_ON_WRAP = 1 << 8
-_SMEM_MODE = 1 << 4
 _POLLS = 100
 _POLL_SECONDS = 0.01
 _RETURN_MODES = {"NONE": 0, "COUNTER": 1, "PARTIAL": 2, "FULL": 3}
@@ -212,16 +211,19 @@ class TraceControl(NamedTuple):
         Raises
         ------
         ValueError
-            Uma opção desconhecida ou um modo que o hardware não tem.
+            Uma opção desconhecida, um modo que o hardware não tem ou um
+            destino que não é a RAM.
         """
+        # Os registradores escritos aqui são os do destino em RAM.
+        if settings.sink != "RAM":
+            raise ValueError(f"trace configure has no {settings.sink} sink")
         options = options or {}
         optional = _optional_features(options)
         mode = _mode(settings, options)
         for base in (self.encoder, self.sink):
             self.bus.write32(base, ACTIVE)
             self._wait(base, ACTIVE)
-        smem = _SMEM_MODE if settings.sink == "SMEM" else 0
-        self.bus.write32(self.sink + SINK_CONTROL, ACTIVE | smem)
+        self.bus.write32(self.sink + SINK_CONTROL, ACTIVE)
         start = self.bus.read32(self.sink + SINK_START)
         self.bus.write32(self.sink + SINK_WRITE, start)
         ntrace = settings.protocol == "NTRACE"
@@ -264,15 +266,13 @@ class TraceControl(NamedTuple):
         self._set(self.sink + SINK_CONTROL, ENABLE, 0)
         self._wait(self.sink + SINK_CONTROL, EMPTY)
 
-    def _words(self, first: int, end: int, smem: bool) -> Iterator[int]:
+    def _words(self, first: int, end: int) -> Iterator[int]:
         """Lê as palavras de um trecho da RAM."""
         if first >= end:
             return
-        if not smem:
-            self.bus.write32(self.sink + SINK_READ, first)
-        for address in range(first, end, 4):
-            where = address if smem else self.sink + SINK_DATA
-            yield self.bus.read32(where)
+        self.bus.write32(self.sink + SINK_READ, first)
+        for _ in range(first, end, 4):
+            yield self.bus.read32(self.sink + SINK_DATA)
 
     def collect(self) -> tuple[bytes, bool]:
         """Lê o trace gravado, do byte mais antigo ao mais novo.
@@ -283,15 +283,13 @@ class TraceControl(NamedTuple):
             O conteúdo e se a RAM deu a volta, caso em que o começo do
             trace se perdeu.
         """
-        control = self.bus.read32(self.sink + SINK_CONTROL)
-        smem = bool(control & _SMEM_MODE)
         start = self.bus.read32(self.sink + SINK_START)
         # O limite é o endereço da última palavra.
         end = self.bus.read32(self.sink + SINK_LIMIT) + 4
         pointer = self.bus.read32(self.sink + SINK_WRITE)
         wrapped = bool(pointer & 1)
         write = pointer & ~3
-        words = list(self._words(write, end, smem)) if wrapped else []
-        words += self._words(start, write, smem)
+        words = list(self._words(write, end)) if wrapped else []
+        words += self._words(start, write)
         data = b"".join(word.to_bytes(4, "little") for word in words)
         return data, wrapped

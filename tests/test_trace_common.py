@@ -5,6 +5,7 @@ import threading
 from pathlib import Path
 
 import pytest
+import yaml
 from support import check, check_equal, check_false
 from trace_support import BASE, FakeBus, words, write_elf
 
@@ -132,6 +133,36 @@ def test_settings_default_to_the_extension_table() -> None:
     found = settings_from({})
     check_equal((found.ram_kb, found.sink, found.pib_width), (4, "RAM", 0))
     check_equal(settings_from({"DBG_TRACE_RAM_KB": 1024}).ram_kb, 1024)
+
+
+@pytest.mark.parametrize(
+    ("parameters", "message"),
+    [
+        ({"DBG_TRACE_RAM_KB": 0}, "destino RAM"),
+        ({"DBG_TRACE_RETURN_MODE": "FULL"}, "RETURN_STACK maior"),
+    ],
+)
+def test_the_platform_file_follows_the_trace_rules(
+    tmp_path: Path, parameters: dict[str, object], message: str
+) -> None:
+    """Os comandos de trace recusam o que a plataforma recusaria."""
+    written = {"DBG_TRACE": True, **parameters}
+    platform = tmp_path / "platform.yaml"
+    platform.write_text(
+        yaml.safe_dump({"core": {"parameters": written}}), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match=message):
+        tc.load_settings(platform)
+
+
+@pytest.mark.parametrize("sink", ["PIB", "ATB"])
+def test_control_refuses_a_sink_without_ram(sink: str) -> None:
+    """Não escreve registradores de RAM num destino que não a tem."""
+    bus = FakeBus(0, 0x2000)
+    settings = settings_from({"DBG_TRACE_SINK": sink})
+    with pytest.raises(ValueError, match=sink):
+        tc.TraceControl(bus, 0, 0x2000).configure(settings)
+    check_equal(bus.writes, [])
 
 
 def test_control_configures_starts_and_stops() -> None:

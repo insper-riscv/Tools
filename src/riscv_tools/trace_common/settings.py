@@ -2,8 +2,8 @@
 
 Elas ficam em `core.parameters`, com o nome da constante do
 `config_pkg`. Os valores aceitos e o padrão de cada uma vêm da tabela
-de extensões; as dependências entre constantes são conferidas na leitura
-da plataforma.
+de extensões, assim como as dependências entre elas, conferidas quando
+o arquivo da plataforma é lido.
 """
 
 from collections.abc import Mapping
@@ -12,11 +12,14 @@ from typing import Any, NamedTuple, cast
 
 import yaml
 
-from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.parameters import BOOLEAN, check_values
+from riscv_tools.extensions.trace import (
+    TRACE_PARAMETERS,
+    TRACE_PREFIX,
+    trace_problem,
+)
 
-_PREFIX = "DBG_TRACE"
-_ROWS = {p.name: p for p in TABLE.parameters if p.name.startswith(_PREFIX)}
+_ROWS = {p.name: p for p in TRACE_PARAMETERS}
 FORMATS = _ROWS["DBG_TRACE_FORMAT"].values
 
 
@@ -134,7 +137,7 @@ def settings_from(parameters: Mapping[str, Any]) -> TraceSettings:
     fields = {constant_name(f): f for f in TraceSettings._fields}
     found: dict[str, Any] = {}
     for name, value in parameters.items():
-        if not name.startswith(_PREFIX):
+        if not name.startswith(TRACE_PREFIX):
             continue
         if name not in fields:
             raise ValueError(f"unknown trace parameter {name}")
@@ -163,8 +166,20 @@ def load_settings(platform_file: Path) -> TraceSettings:
     Raises
     ------
     ValueError
-        Uma constante desconhecida ou com valor inválido.
+        Uma constante desconhecida, com valor inválido ou que quebra uma
+        regra entre os parâmetros do trace.
     """
     text = platform_file.read_text(encoding="utf-8")
-    core = _mapping(_mapping(yaml.safe_load(text)).get("core"))
-    return settings_from(_mapping(core.get("parameters")))
+    platform = _mapping(yaml.safe_load(text))
+    core = _mapping(platform.get("core"))
+    parameters = _mapping(core.get("parameters"))
+    found = settings_from(parameters)
+    written = {
+        name: str(value)
+        for name, value in parameters.items()
+        if name.startswith(TRACE_PREFIX)
+    }
+    bad = trace_problem(written, str(platform.get("target") or ""))
+    if bad:
+        raise ValueError(f"core.parameters: {bad}")
+    return found

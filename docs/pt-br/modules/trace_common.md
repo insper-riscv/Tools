@@ -4,7 +4,7 @@ Configura o trace do processador, coleta o que o hardware gravou e reconstrói a
 
 ## 1. Parâmetros da plataforma
 
-O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Os valores aceitos e os padrões são os da tabela de [extensões](extensions.md), com os nomes em maiúsculas. Um valor fora da faixa é recusado.
+O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Os valores aceitos e os padrões são os da tabela de [extensões](extensions.md), com os nomes em maiúsculas. Um valor fora da faixa, ou uma combinação que as regras da tabela proíbem, é recusado.
 
 | Constante | Valores | Padrão |
 | :--- | :--- | :--- |
@@ -35,7 +35,7 @@ uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output tr
 
 | Comando | Efeito |
 | :--- | :--- |
-| `configure` | Acorda os componentes e escreve o protocolo e os modos da plataforma. `--option` liga otimizações (`sequential-jump`, `repeated-history`, `all-jumps` e `extend-address`, com `true` ou `false`) e escolhe `mode=btm` ou `mode=htm` na N-Trace. |
+| `configure` | Acorda os componentes e escreve o protocolo e os modos da plataforma, com destino `RAM`. `--option` liga otimizações (`sequential-jump`, `repeated-history`, `all-jumps` e `extend-address`, com `true` ou `false`) e escolhe `mode=btm` ou `mode=htm` na N-Trace. |
 | `start` | Liga o destino, o codificador e o trace de instruções. Com `--stop-on-wrap`, o trace para quando a RAM enche. |
 | `stop` | Desliga o trace e espera o que está em trânsito. |
 | `collect` | Grava o conteúdo da RAM, do byte mais antigo ao mais novo, e avisa se o começo se perdeu. |
