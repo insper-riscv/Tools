@@ -15,15 +15,15 @@ The `irdepth` of version 2.0, which the implicit return extension replaces, is r
 
 ## 2. Parameters
 
-Sizes and modes come, in this order, from `platform.yaml`, from the support packet recorded in the trace and from the options. The support packet does not give the sizes below, so they keep the default unless an option says otherwise.
+Sizes and modes come, in this order, from `platform.yaml`, from the support packet recorded in the trace and from the options. The support packet does not give the sizes below, so they come from the platform or the default, unless an option says otherwise. It also gives the data trace modes (`mmacas_ext`, `noaddr`, `nodata`, `full_daddress` and `full_data`).
 
 | Option | Default |
 | :--- | :--- |
 | `address-width` | width of the ELF |
-| `address-lsb` | 1 |
+| `address-lsb` | 1 with the `Zca` extension in `core.extensions` or without `--platform`; 2 without it |
 | `privilege-width` | 2 |
 | `ecause-width` | 5 |
-| `context-width` | 0 |
+| `context-width` | `DBG_TRACE_CONTEXT_BITS` of the platform (0) |
 
 Each option is given as `--option KEY=VALUE`.
 
@@ -37,6 +37,7 @@ Each option is given as `--option KEY=VALUE`.
 | `no-address`, `no-data` | The data trace was configured without addresses or without values. |
 | `data-format-width`, `lrid-width` | Width of the `format` of data packets (2) and of the split load identifier (0). |
 | `legacy-data=true` | Data header of version 2.0. |
+| `full-daddress=true`, `full-data=true` | Data addresses or values always full. |
 | `reference-support=true` | Support packet of the reference model of the specification. |
 
 ```bash

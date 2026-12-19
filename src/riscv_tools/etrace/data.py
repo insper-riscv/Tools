@@ -57,6 +57,10 @@ class DataLayout(NamedTuple):
         Só valores.
     no_data : bool
         Só endereços.
+    full_daddress : bool
+        Endereços sempre inteiros, qualquer que seja o `diff`.
+    full_data : bool
+        Valores sempre inteiros, qualquer que seja o `diff`.
     """
 
     address_width: int = 32
@@ -67,6 +71,8 @@ class DataLayout(NamedTuple):
     legacy: bool = False
     no_address: bool = False
     no_data: bool = False
+    full_daddress: bool = False
+    full_data: bool = False
 
 
 class _Header(NamedTuple):
@@ -135,7 +141,7 @@ class DataDecoder:
     ) -> int:
         """Lê o endereço e o guarda por tamanho."""
         found = fields.take(self.layout.address_width) << shift
-        if difference:
+        if difference and not self.layout.full_daddress:
             found += self._addresses.get(size, 0)
         found &= (1 << self.layout.address_width) - 1
         self._addresses[size] = found
@@ -146,6 +152,8 @@ class DataDecoder:
         found = fields.take(width)
         if width and found >> (width - 1):
             found -= 1 << width
+        if self.layout.full_data:
+            diff = 0
         if diff == _XOR:
             found ^= self._values.get(size, 0)
         elif diff == _DIFFERENCE:

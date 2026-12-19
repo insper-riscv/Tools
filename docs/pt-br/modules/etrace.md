@@ -15,15 +15,15 @@ O `irdepth` da versão 2.0, que a extensão de retorno implícito substitui, é 
 
 ## 2. Parâmetros
 
-Os tamanhos e os modos vêm, nesta ordem, do `platform.yaml`, do pacote de apoio gravado no trace e das opções. O pacote de apoio não informa os tamanhos abaixo, então eles valem o padrão salvo opção em contrário.
+Os tamanhos e os modos vêm, nesta ordem, do `platform.yaml`, do pacote de apoio gravado no trace e das opções. O pacote de apoio não informa os tamanhos abaixo, então eles vêm da plataforma ou do padrão, salvo opção em contrário. Dele saem também os modos do trace de dados (`mmacas_ext`, `noaddr`, `nodata`, `full_daddress` e `full_data`).
 
 | Opção | Padrão |
 | :--- | :--- |
 | `address-width` | largura do ELF |
-| `address-lsb` | 1 |
+| `address-lsb` | 1 com a extensão `Zca` em `core.extensions` ou sem `--platform`; 2 sem ela |
 | `privilege-width` | 2 |
 | `ecause-width` | 5 |
-| `context-width` | 0 |
+| `context-width` | `DBG_TRACE_CONTEXT_BITS` da plataforma (0) |
 
 Cada opção entra como `--option CHAVE=VALOR`.
 
@@ -37,6 +37,7 @@ Cada opção entra como `--option CHAVE=VALOR`.
 | `no-address`, `no-data` | O trace de dados foi configurado sem endereços ou sem valores. |
 | `data-format-width`, `lrid-width` | Largura do `format` dos pacotes de dados (2) e do identificador de load dividido (0). |
 | `legacy-data=true` | Cabeçalho de dados da versão 2.0. |
+| `full-daddress=true`, `full-data=true` | Endereços ou valores de dados sempre inteiros. |
 | `reference-support=true` | Pacote de apoio do modelo de referência da especificação. |
 
 ```bash

@@ -492,6 +492,11 @@ parameters:
     default: 0
     comment: Largura do carimbo de tempo do trace.
     planned: true
+  - name: DBG_TRACE_CONTEXT_BITS
+    values: [0, 32]
+    default: 0
+    comment: Largura do contexto nos pacotes da E-Trace, ou 0 sem contexto.
+    planned: true
   - name: DBG_TRACE_DATA
     type: boolean
     default: false
@@ -560,6 +565,7 @@ parameter_rules:
       - DBG_TRACE_BPRED_BITS
       - DBG_TRACE_JTC_BITS
       - DBG_TRACE_TIME_BITS
+      - DBG_TRACE_CONTEXT_BITS
       - DBG_TRACE_DATA
       - DBG_TRACE_PIB_WIDTH
       - DBG_TRACE_NTRACE_MODE
@@ -584,6 +590,9 @@ parameter_rules:
   - parameter: DBG_TRACE_DATA
     needs: {DBG_TRACE_FORMAT: [ETRACE]}
     message: DBG_TRACE_DATA exige DBG_TRACE_FORMAT ETRACE
+  - parameter: DBG_TRACE_CONTEXT_BITS
+    needs: {DBG_TRACE_FORMAT: [ETRACE]}
+    message: DBG_TRACE_CONTEXT_BITS diferente de 0 exige DBG_TRACE_FORMAT ETRACE
   - parameter: DBG_TRACE_PIB_WIDTH
     is: [8, 16]
     needs: {DBG_TRACE_CONNECTOR: [MICTOR38]}

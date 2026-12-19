@@ -4,9 +4,11 @@ Os vetores vêm dos testes do `riscv-etrace`, um decodificador
 independente (ver `fixtures/etrace/NOTICE`).
 """
 
+from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from etrace_support import Bits, as_report, as_support, run_case, vectors
 from support import check, check_equal, check_false
 from trace_support import BASE, words
@@ -21,6 +23,7 @@ from riscv_tools.etrace.parameters import (
     override,
 )
 from riscv_tools.etrace.payload import (
+    DataModes,
     Report,
     Support,
     Synchronization,
@@ -30,9 +33,11 @@ from riscv_tools.etrace.protocol import decode
 from riscv_tools.etrace.walker import Walker
 from riscv_tools.trace_common import events as ev
 from riscv_tools.trace_common.program import Program
-from riscv_tools.trace_common.settings import settings_from
+from riscv_tools.trace_common.settings import load_settings, settings_from
 
 _DATA = vectors()
+# Cabeçalho de um tipo de pacote no envelope, com `type-bits` 1.
+_DATA_TYPE = 1
 
 
 def _used_irdepth(case: dict[str, Any]) -> bool:
@@ -82,7 +87,10 @@ def test_standard_support_packet() -> None:
         bits.add(flag, 1)
     bits.add(2, 3).add(1, 2).add(3, 3).add(0, 4).add(4, 3).add(5, 3)
     bits.add(1, 1).add(1, 1)
+    # `mmacas_ext`, `noaddr`, `nodata`, `full_daddress` e `full_data`.
+    bits.add(1, 1).add(0, 1).add(1, 1).add(0, 1).add(0, 1)
     found = as_support(parse(bits.value, bits.width, EncoderParameters()))
+    check_equal(found.data, DataModes(True, False, True, False, False))
     check_equal(
         (found.enabled, found.status, found.data_lost), (True, 1, True)
     )
@@ -389,3 +397,117 @@ def test_data_split_atomic_of_the_old_header_is_refused() -> None:
     """Recusa o que não suporta."""
     with pytest.raises(ValueError, match="split atomic"):
         _access(DataLayout(legacy=True), Bits().add(7, 3).add(0, 5))
+
+
+@pytest.mark.parametrize(
+    ("extensions", "lsb"),
+    [
+        ([], 2),
+        (["M"], 2),
+        (["C"], 1),
+        (["zca"], 1),
+        (["Zcb"], 1),
+        (["Zce"], 1),
+    ],
+)
+def test_address_lsb_follows_the_compressed_extension(
+    tmp_path: Path, extensions: list[str], lsb: int
+) -> None:
+    """`iaddress_lsb_p` é 1 com a `Zca` e 2 sem ela."""
+    platform = tmp_path / "platform.yaml"
+    platform.write_text(
+        yaml.safe_dump({"core": {"extensions": extensions}}), encoding="utf-8"
+    )
+    found = from_settings(load_settings(platform), 32)
+    check_equal(found.address_lsb, lsb)
+
+
+def test_decode_without_compressed_instructions() -> None:
+    """Sem a `Zca` o endereço do pacote é deslocado de 2 bits."""
+    # addi a0, x0, 1; ebreak
+    program = Program([(BASE, words(0x0513, 0x0010, 0x0073, 0x0010))])
+    start = Bits().add(3, 2).add(0, 2).add(1, 1).add(3, 2).add(BASE >> 2, 30)
+    end = Bits().add(2, 2).add(1, 30).add(0, 1).add(0, 1).add(0, 1).add(0, 8)
+    settings = settings_from({})._replace(compressed=False)
+    found = decode(start.packet() + end.packet(), program, settings, {})
+    pcs = [e.pc - BASE for e in found if isinstance(e, ev.Retired)]
+    check_equal(pcs, [0, 4])
+
+
+def test_context_width_comes_from_the_platform() -> None:
+    """A sincronização leva o contexto que a plataforma declara."""
+    settings = settings_from({"DBG_TRACE_CONTEXT_BITS": 32})
+    check_equal(from_settings(settings, 32).context_width, 32)
+    check_equal(from_settings(settings_from({}), 32).context_width, 0)
+    program = Program([(BASE, words(0x9002))])
+    start = Bits().add(3, 2).add(0, 2).add(1, 1).add(3, 2).add(0x1234, 32)
+    start.add(BASE >> 1, 31)
+    found = list(decode(start.packet(), program, settings, {}))
+    check_equal(found[0], ev.Context(3, 0x1234, None))
+    check_equal(found[1], ev.Retired(BASE))
+
+
+def _support_packet(*modes: int) -> Bits:
+    """Um pacote de apoio padrão sem modos de instrução."""
+    bits = Bits().add(3, 2).add(3, 2).add(1, 1).add(0, 2).add(0, 2)
+    bits.add(0, 8).add(0, 3).add(0, 2).add(0, 3).add(0, 4).add(0, 3)
+    bits.add(0, 3).add(1, 1).add(0, 1)
+    for mode in modes:
+        bits.add(mode, 1)
+    return bits
+
+
+def _typed(bits: Bits, kind: int) -> bytes:
+    """Encapsula com um bit de `type` antes da carga."""
+    body = Bits().add(kind, 1).add(bits.value, bits.width).add(0, 7)
+    body.width -= 7
+    data = body.payload()
+    return len(data).to_bytes(1, "little") + data
+
+
+@pytest.mark.parametrize(
+    ("modes", "packet", "access"),
+    [
+        (
+            (0, 0, 0, 0, 0),
+            Bits().add(2, 3).add(2, 2).add(0, 2).add(1, 2).add(0x1234, 16),
+            ev.DataAccess("store", 0x1000, 0x1234, 4),
+        ),
+        (
+            (1, 1, 0, 0, 0),
+            Bits().add(0, 2).add(2, 2).add(2, 2).add(0, 2).add(0x80, 32),
+            ev.DataAccess("store", None, 0x80, 4),
+        ),
+        (
+            (1, 0, 1, 0, 0),
+            Bits().add(0, 2).add(2, 2).add(2, 2).add(0, 1),
+            ev.DataAccess("store", 0x1000, None, 4),
+        ),
+    ],
+    ids=["version-2.0", "no-address", "no-data"],
+)
+def test_data_modes_come_from_the_support_packet(
+    modes: tuple[int, ...], packet: Bits, access: ev.DataAccess
+) -> None:
+    """O formato dos dados é o que o pacote de apoio informa."""
+    if access.address is not None:
+        packet.add(0x400, 32)
+    program = Program([(BASE, words(0x9002))])
+    data = _typed(_support_packet(*modes), 0) + _typed(packet, _DATA_TYPE)
+    settings = settings_from({"DBG_TRACE_DATA": True})
+    check_equal(list(decode(data, program, settings, {})), [access])
+
+
+@pytest.mark.parametrize("diff", [1, 3])
+def test_data_full_modes_ignore_the_previous_values(diff: int) -> None:
+    """Com `full_daddress` e `full_data` nada se soma ao anterior."""
+    layout = DataLayout(full_daddress=True, full_data=True)
+    decoder = DataDecoder(layout)
+    for value, address in ((0x11, 0x400), (0x22, 0x401)):
+        bits = Bits().add(0, 2).add(2, 2).add(2, 2).add(diff, 2).add(0, 2)
+        bits.add(value, 8).add(address, 32)
+        payload = bits.payload()
+        found = decoder.feed(
+            int.from_bytes(payload, "little"), 8 * len(payload)
+        )
+        check_equal(found, ev.DataAccess("store", address << 2, value, 4))

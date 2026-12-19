@@ -21,6 +21,7 @@ The trace the hardware has is described in `core.parameters` of `platform.yaml`.
 | `DBG_TRACE_BPRED_BITS` | 0 to 7 | 0 |
 | `DBG_TRACE_JTC_BITS` | 0 to 7 | 0 |
 | `DBG_TRACE_TIME_BITS` | 0, 16, 32, 48 | 0 |
+| `DBG_TRACE_CONTEXT_BITS` | 0, 32 (só na `ETRACE`) | 0 |
 
 ## 2. Configure and collect
 

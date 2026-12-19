@@ -12,6 +12,8 @@ from typing import Any, NamedTuple, cast
 
 import yaml
 
+from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.combine import closure
 from riscv_tools.extensions.parameters import BOOLEAN, check_values
 from riscv_tools.extensions.trace import (
     TRACE_PARAMETERS,
@@ -69,6 +71,11 @@ class TraceSettings(NamedTuple):
         `DBG_TRACE_JTC_BITS`.
     time_bits : int
         `DBG_TRACE_TIME_BITS`.
+    context_bits : int
+        `DBG_TRACE_CONTEXT_BITS`.
+    compressed : bool
+        `ISA_ZCA`, lida de `core.extensions`; não é uma constante
+        `DBG_TRACE*`. Sem plataforma, verdadeiro.
     """
 
     enabled: bool = _on("DBG_TRACE")
@@ -84,6 +91,8 @@ class TraceSettings(NamedTuple):
     bpred_bits: int = _count("DBG_TRACE_BPRED_BITS")
     jtc_bits: int = _count("DBG_TRACE_JTC_BITS")
     time_bits: int = _count("DBG_TRACE_TIME_BITS")
+    context_bits: int = _count("DBG_TRACE_CONTEXT_BITS")
+    compressed: bool = True
 
 
 def _value(name: str, value: object) -> object:
@@ -134,7 +143,9 @@ def settings_from(parameters: Mapping[str, Any]) -> TraceSettings:
         Uma constante `DBG_TRACE*` desconhecida, com valor inválido ou
         ainda recusado.
     """
-    fields = {constant_name(f): f for f in TraceSettings._fields}
+    fields = {
+        constant_name(f): f for f in TraceSettings._fields if f != "compressed"
+    }
     found: dict[str, Any] = {}
     for name, value in parameters.items():
         if not name.startswith(TRACE_PREFIX):
@@ -148,6 +159,14 @@ def settings_from(parameters: Mapping[str, Any]) -> TraceSettings:
 def _mapping(value: object) -> dict[str, Any]:
     """Dá o mapa, ou um vazio quando o valor não é um."""
     return cast("dict[str, Any]", value) if isinstance(value, dict) else {}
+
+
+def _compressed(core: Mapping[str, Any]) -> bool:
+    """Diz se `core.extensions` liga a `Zca`, direta ou implicada."""
+    written = cast("list[Any]", core.get("extensions") or [])
+    listed = {str(item).lower() for item in written}
+    names = [e.name for e in TABLE.ranked() if e.name.lower() in listed]
+    return "Zca" in closure(names)
 
 
 def load_settings(platform_file: Path) -> TraceSettings:
@@ -182,4 +201,4 @@ def load_settings(platform_file: Path) -> TraceSettings:
     bad = trace_problem(written, str(platform.get("target") or ""))
     if bad:
         raise ValueError(f"core.parameters: {bad}")
-    return found
+    return found._replace(compressed=_compressed(core))
