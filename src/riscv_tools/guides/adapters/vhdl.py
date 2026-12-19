@@ -2,13 +2,14 @@
 
 from riscv_tools import vhdl_style
 from riscv_tools.guides import parsers
+from riscv_tools.guides.config import vsg_reference
 from riscv_tools.guides.model import Context, Finding, ToolSpec
 
 LANGUAGE = "vhdl"
 
 
 def _run(ctx: Context) -> list[Finding]:
-    """Run the VSG over the files of the style guide.
+    """Run the VSG over every VHDL file the guides cover.
 
     Parameters
     ----------
@@ -21,14 +22,18 @@ def _run(ctx: Context) -> list[Finding]:
         The violations of the files the guides cover; empty when the
         VSG passes.
     """
-    status, output = vhdl_style.run_vsg(ctx.root, False, "syntastic")
+    selection = vhdl_style.Selection(
+        files=ctx.files.get(LANGUAGE, []),
+        config=vsg_reference(ctx.guides, "vsg.yaml"),
+        board_config=vsg_reference(ctx.guides, "vsg-board.yaml"),
+        arguments=ctx.arguments("vsg"),
+    )
+    status, output = vhdl_style.run_vsg(
+        ctx.root, False, "syntastic", selection
+    )
     if not status:
         return []
-    found = parsers.vsg_lines(output)
-    if not found:
-        return parsers.raw_tail(output)
-    covered = set(ctx.files.get(LANGUAGE, []))
-    return [f for f in found if f.path in covered]
+    return parsers.vsg_lines(output) or parsers.raw_tail(output)
 
 
 def specs(ctx: Context) -> list[ToolSpec]:

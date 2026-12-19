@@ -9,6 +9,7 @@ from the `.qsf` of Quartus.
 """
 
 import fnmatch
+from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
@@ -113,6 +114,35 @@ def _in_scope(relative: str) -> bool:
     )
 
 
+def select_files(
+    root: Path, candidates: Sequence[str], board: bool
+) -> list[str]:
+    """Choose, among given files, the ones of a run of the VSG.
+
+    Parameters
+    ----------
+    root : Path
+        The repository root.
+    candidates : Sequence of str
+        The files, relative to the root, in POSIX form.
+    board : bool
+        True for the top-levels of the board, False for the others.
+
+    Returns
+    -------
+    list of str
+        The candidates of that group that `tree.vhdl_style.exclude`
+        does not name.
+    """
+    excludes = _extra_excludes(root)
+    return [
+        relative
+        for relative in candidates
+        if is_board_file(relative) == board
+        and not any(fnmatch.fnmatch(relative, glob) for glob in excludes)
+    ]
+
+
 def vhdl_files(root: Path, board: bool = False) -> list[str]:
     """List the VHDL files the style guide covers.
 
@@ -129,15 +159,5 @@ def vhdl_files(root: Path, board: bool = False) -> list[str]:
     list of str
         The paths relative to the root, in POSIX form and in order.
     """
-    excludes = _extra_excludes(root)
-    found: list[str] = []
-    for path in list_files(root, ".vhd"):
-        relative = path.relative_to(root).as_posix()
-        if (
-            not _in_scope(relative)
-            or is_board_file(relative) != board
-            or any(fnmatch.fnmatch(relative, glob) for glob in excludes)
-        ):
-            continue
-        found.append(relative)
-    return found
+    paths = (p.relative_to(root).as_posix() for p in list_files(root, ".vhd"))
+    return select_files(root, [p for p in paths if _in_scope(p)], board)

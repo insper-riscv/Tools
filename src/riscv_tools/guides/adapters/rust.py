@@ -22,7 +22,7 @@ def _loose(ctx: Context, config: str) -> list[ToolSpec]:
     list of ToolSpec
         `rustfmt` over the files; `cargo` needs a manifest.
     """
-    command = ["rustfmt", config]
+    command = ["rustfmt", config, *ctx.arguments("rustfmt")]
     files = ctx.files.get(LANGUAGE, [])
     return [
         ToolSpec(
@@ -55,14 +55,15 @@ def specs(ctx: Context) -> list[ToolSpec]:
     config = f"--config-path={folder}"
     if next(list_files(ctx.root, "Cargo.toml"), None) is None:
         return _loose(ctx, config)
+    extra = ctx.arguments
     return [
         ToolSpec(
             "cargo-fmt",
             LANGUAGE,
             "cargo",
-            ["cargo", "fmt", "--check", "--", config],
+            ["cargo", "fmt", "--check", "--", config, *extra("cargo-fmt")],
             parsers.cargo_diff_lines,
-            fix=["cargo", "fmt", "--", config],
+            fix=["cargo", "fmt", "--", config, *extra("cargo-fmt")],
         ),
         ToolSpec(
             "cargo-clippy",
@@ -76,6 +77,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
                 "--",
                 "-D",
                 "warnings",
+                *extra("cargo-clippy"),
             ],
             parsers.colon_lines,
             env={"CLIPPY_CONF_DIR": str(folder)},
@@ -84,7 +86,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
             "cargo-audit",
             LANGUAGE,
             "cargo-audit",
-            ["cargo", "audit"],
+            ["cargo", "audit", *extra("cargo-audit")],
             parsers.raw_tail,
             network=True,
         ),
@@ -92,7 +94,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
             "cargo-deny",
             LANGUAGE,
             "cargo-deny",
-            ["cargo", "deny", "check"],
+            ["cargo", "deny", "check", *extra("cargo-deny")],
             parsers.colon_lines,
             network=True,
         ),

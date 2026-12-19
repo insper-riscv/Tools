@@ -157,6 +157,21 @@ class Context:
     scratch: Path
     extra: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
 
+    def arguments(self, tool: str) -> list[str]:
+        """Give the arguments `paths.yaml` adds to a tool.
+
+        Parameters
+        ----------
+        tool : str
+            The name of the tool in the report.
+
+        Returns
+        -------
+        list of str
+            The arguments; empty when the repository adds none.
+        """
+        return self.extra.get(tool, [])
+
     def reference(self, language: str, name: str) -> Path:
         """Give the reference file of a language.
 

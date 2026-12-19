@@ -33,7 +33,7 @@ The detection uses the tracked files and leaves out submodules, hidden folders (
 | Language | Files | Tools |
 | :--- | :--- | :--- |
 | Python | `*.py` | `ruff check`, `ruff format --check`, `pycodestyle`, `pydocstyle`, `pylint`, `pyright`, `pyrefly`, `deptry`, `complexipy`, `codeclone`, `semgrep`, `uv audit` |
-| VHDL | `*.vhd` | `check-vhdl-style` (VSG), called in process |
+| VHDL | `*.vhd` | VSG with the rules of `check-vhdl-style`, called in process |
 | C and C++ | `*.c`, `*.h`, `*.cpp`, `*.hpp`, `*.cc` | `clang-format --dry-run --Werror`, `clang-tidy` (`-std=gnu23` for C and `-std=gnu++23` for C++) |
 | Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check`; `rustfmt --check` when there is no `Cargo.toml` |
 | Bash | `*.sh` | `shellcheck`, `shfmt`, limit of 100 lines |
@@ -53,11 +53,11 @@ A `pyproject.toml` that is not valid TOML ends the command with code 2.
 
 The Bash limit counts the lines of the script after formatting it with `shfmt`, not the lines of the file as written.
 
-`dart analyze` runs in each folder that has a `pubspec.yaml`. If the package has no `analysis_options.yaml`, the reference file (`dart` or, when the pubspec depends on the Flutter SDK, `flutter`) is copied into the folder only during the run and deleted afterwards.
+`dart analyze` runs in each folder that has a `pubspec.yaml`. If the package has no `analysis_options.yaml`, the reference file (`dart` or, when the pubspec depends on the Flutter SDK, `flutter`) is copied into the folder only during the run and deleted afterwards. The copy lives inside the tree because `dart analyze` has no option that reads the file from elsewhere. If the process is killed with `SIGKILL`, the file stays in the package and must be deleted by hand.
 
 ## 3. Configuration
 
-The configuration comes from `referencias/<language>/` of the `.github`. The command looks for the folder in `$ORG_GUIDES_DIR` and, without it, in `/opt/org-guides`, which Infra writes into the images. If neither exists, it uses the copy the package carries in `src/riscv_tools/guides/packaged/` and warns on `stderr`. A tool receives the file of the folder through its own argument (`--config`, `--rcfile`, `--style=file:` and the like). `pyright` and `pyrefly` read a file generated in a temporary folder, which starts from the reference one and carries the paths of the repository. Both run in `strict`, as the reference file demands. The VSG keeps using the `vsg.yaml` of the [vhdl_style](vhdl_style.md) module. The files that `tree.guides.exclude` takes out do not show in the report, and each violation carries file, line and rule. The check runs only the rules the gate demands, like `check-vhdl-style` without `--full`, so what `vsg.yaml` leaves out of the gate is not checked here (`check-vhdl-style --full` applies every rule of the file).
+The configuration comes from `referencias/<language>/` of the `.github`. The command looks for the folder in `$ORG_GUIDES_DIR` and, without it, in `/opt/org-guides`, which Infra writes into the images. If neither exists, it uses the copy the package carries in `src/riscv_tools/guides/packaged/` and warns on `stderr`. A tool receives the file of the folder through its own argument (`--config`, `--rcfile`, `--style=file:` and the like). `pyright` and `pyrefly` read a file generated in a temporary folder, which starts from the reference one and carries the paths of the repository. Both run in `strict`, as the reference file demands. The VSG reads `vsg.yaml` and `vsg-board.yaml` from `referencias/vhdl/` and, when the folder lacks them, those of the [vhdl_style](vhdl_style.md) module. It checks every `.vhd` the guides cover, in any folder, except those of `tree.vhdl_style.exclude`, while `check-vhdl-style` looks only at `src/` and `tests/vhdl/`. The files that `tree.guides.exclude` takes out do not show in the report, and each violation carries file, line and rule. The check runs only the rules the gate demands, like `check-vhdl-style` without `--full`, so what `vsg.yaml` leaves out of the gate is not checked here (`check-vhdl-style --full` applies every rule of the file).
 
 `shfmt` receives the options that the reference `.editorconfig` describes (`-i 2 -ln bash -ci -bn`).
 
@@ -67,11 +67,11 @@ The repository does not replace the reference configuration. What is its own sta
 
 | Place | What it may contain |
 | :--- | :--- |
-| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes`; of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude`. The paths of `pyrefly` and `complexipy` filter the files before the call, and a tool with no file left does not run |
-| `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks; `semgrep`, which walks the folder, gets each one as `--exclude` |
-| `paths.yaml`, `tree.guides.arguments` | Arguments added to the command line of a tool, by name (`pylint`, `clang-tidy`) |
+| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes`; of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude`; of `deptry`, everything that declares paths, packages and exceptions by module, except `ignore`. The paths of `pyrefly` and `complexipy` filter the files before the call, and a tool with no file left does not run |
+| `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks; `semgrep`, which walks the folder, gets each one as `--exclude`, and `deptry` as `--extend-exclude`, added to the one of `pyproject.toml`. `codeclone` has no such option and runs over a copy of the Python files without the excluded ones |
+| `paths.yaml`, `tree.guides.arguments` | Arguments added to the command line of a tool, by name (`pylint`, `clang-tidy`, `vsg`), in the check and in `--fix`. `markdown-style` and `bash-length` have no command line, and an argument for them gives code 2 (`bash-length` uses the ones of `shfmt`) |
 
-Any other key of these tables, such as `select`, `line-length` or `max-complexity-allowed`, is a rule the guide already defines, and the command ends with code 2 and says which key it is. The same goes for a `ruff.toml`, a `.clang-format`, a `.hadolint.yaml` or another configuration file of the repository that differs from the reference one. A file equal to the reference is accepted.
+Any other key of these tables, such as `select`, `line-length` or `max-complexity-allowed`, is a rule the guide already defines, and the command ends with code 2 and says which key it is. The same goes for a `ruff.toml`, a `.clang-format`, a `.hadolint.yaml` or another configuration file of the repository that differs from the reference one. A file equal to the reference is accepted, and the rule covers `vsg.yaml` and `vsg-board.yaml` too.
 
 ## 4. Report
 

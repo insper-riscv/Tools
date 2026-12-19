@@ -218,6 +218,28 @@ def _missing(specs: list[ToolSpec]) -> list[str]:
     return [f"{binary} (needed by {lang})" for binary, lang in seen.items()]
 
 
+def _unused_arguments(root: Path) -> list[str]:
+    """Refuse arguments for a check that has no command line.
+
+    Parameters
+    ----------
+    root : Path
+        The repository root.
+
+    Returns
+    -------
+    list of str
+        One problem for each such name under `tree.guides.arguments`,
+        which would otherwise be ignored in silence.
+    """
+    named = extra_arguments(root)
+    return [
+        f"paths.yaml tree.guides.arguments: {tool} takes none"
+        for tool in ("markdown-style", "bash-length")
+        if tool in named
+    ]
+
+
 def _build(
     root: Path, files: dict[str, list[str]], scratch: Path, guides: Path
 ) -> dict[str, list[ToolSpec]]:
@@ -324,6 +346,7 @@ def check_guides(
     )
     if "python" in files:
         report.problems.extend(config.divergent_tables(root))
+    report.problems.extend(_unused_arguments(root))
     if report.problems:
         report.status = EXIT_USAGE
         return report

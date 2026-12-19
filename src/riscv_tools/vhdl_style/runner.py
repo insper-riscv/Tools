@@ -9,13 +9,15 @@ once for the top-levels of the board, which skip the naming rules.
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
 import yaml
 
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
-from riscv_tools.vhdl_style.files import vhdl_files
+from riscv_tools.vhdl_style.files import select_files, vhdl_files
 
 _HERE = Path(__file__).parent
 CONFIG = _HERE / "vsg.yaml"
@@ -40,6 +42,30 @@ GATE_RULES = (
     "instantiation_601",
     "process_036",
 )
+
+
+@dataclass(frozen=True)
+class Selection:
+    """What a caller changes in a run of the VSG.
+
+    Attributes
+    ----------
+    files : Sequence of str or None
+        The files to choose from, relative to the root; None for the
+        ones `vhdl_files` lists. The exclusions of `tree.vhdl_style`
+        apply to both.
+    config : Path
+        The `vsg.yaml` of the run.
+    board_config : Path
+        The layer for the top-levels of the board.
+    arguments : Sequence of str
+        Arguments added to the command line of the VSG.
+    """
+
+    files: Sequence[str] | None = None
+    config: Path = CONFIG
+    board_config: Path = BOARD_CONFIG
+    arguments: Sequence[str] = ()
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -82,7 +108,9 @@ def _gate_config(base: dict[str, Any]) -> dict[str, Any]:
     return base
 
 
-def _write_config(full: bool, board: bool, folder: Path) -> Path:
+def _write_config(
+    full: bool, board: bool, folder: Path, selection: Selection
+) -> Path:
     """Write the configuration of a run to a temporary file.
 
     Parameters
@@ -93,18 +121,20 @@ def _write_config(full: bool, board: bool, folder: Path) -> Path:
         True to turn off the naming rules, for the board.
     folder : Path
         The folder that holds the file.
+    selection : Selection
+        The configuration files of the run.
 
     Returns
     -------
     Path
         The file, to give to `vsg -c`.
     """
-    config = _load(CONFIG)
+    config = _load(selection.config)
     if not full:
         config = _gate_config(config)
     if board:
         cast("dict[str, Any]", config["rule"]).update(
-            _load(BOARD_CONFIG)["rule"]
+            _load(selection.board_config)["rule"]
         )
     path = folder / f"vsg-{'board' if board else 'src'}.yaml"
     path.write_text(yaml.safe_dump(config, allow_unicode=True), "utf-8")
@@ -112,7 +142,10 @@ def _write_config(full: bool, board: bool, folder: Path) -> Path:
 
 
 def _run_group(
-    root: Path, config: Path, files: list[str], output_format: str
+    root: Path,
+    config: Path,
+    files: list[str],
+    options: Sequence[str],
 ) -> subprocess.CompletedProcess[str]:
     """Run the VSG over a list of files.
 
@@ -124,8 +157,8 @@ def _run_group(
         The configuration file.
     files : list of str
         The files, relative to the root.
-    output_format : str
-        The `-of` format of the VSG.
+    options : Sequence of str
+        The `-of` format and the arguments the caller adds.
 
     Returns
     -------
@@ -141,8 +174,7 @@ def _run_group(
         "-lr",
         str(LOCAL_RULES),
         "-ap",
-        "-of",
-        output_format,
+        *options,
         "-f",
         *files,
     ]
@@ -158,7 +190,10 @@ def _run_group(
 
 
 def run_vsg(
-    root: Path, full: bool = False, output_format: str = "vsg"
+    root: Path,
+    full: bool = False,
+    output_format: str = "vsg",
+    selection: Selection | None = None,
 ) -> tuple[int, str]:
     """Run the VSG over the VHDL files of a repository.
 
@@ -171,6 +206,9 @@ def run_vsg(
         CI gate demands today, by default False.
     output_format : str, optional
         The `-of` format of the VSG, by default `vsg`.
+    selection : Selection or None, optional
+        The files and the configuration of another caller, by default
+        the ones of `check-vhdl-style`.
 
     Returns
     -------
@@ -178,15 +216,21 @@ def run_vsg(
         The status (0 when no file has a violation) and the output of
         the VSG.
     """
+    chosen = selection or Selection()
+    options = ["-of", output_format, *chosen.arguments]
     status = 0
     output: list[str] = []
     with tempfile.TemporaryDirectory() as scratch:
         for board in (False, True):
-            files = vhdl_files(root, board)
+            files = (
+                vhdl_files(root, board)
+                if chosen.files is None
+                else select_files(root, chosen.files, board)
+            )
             if not files:
                 continue
-            config = _write_config(full, board, Path(scratch))
-            done = _run_group(root, config, files, output_format)
+            config = _write_config(full, board, Path(scratch), chosen)
+            done = _run_group(root, config, files, options)
             status = status or done.returncode
             output.append(done.stdout + done.stderr)
     return status, "".join(output)

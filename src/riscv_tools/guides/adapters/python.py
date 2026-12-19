@@ -9,6 +9,7 @@ from typing import Any, cast
 from riscv_tools.guides import parsers
 from riscv_tools.guides.config import tool_tables
 from riscv_tools.guides.files import excluded_globs
+from riscv_tools.guides.mirror import glob_regex, mirror_without
 from riscv_tools.guides.model import Context, Parser, ToolSpec
 
 LANGUAGE = "python"
@@ -408,7 +409,9 @@ def _spec(
     ToolSpec
         The spec; `binary` is the executable the command calls.
     """
-    full = [*command, *ctx.extra.get(name, [])]
+    full = [*command, *ctx.arguments(name)]
+    if options.get("fix"):
+        options["fix"] = [*options["fix"], *ctx.arguments(name)]
     return ToolSpec(name, LANGUAGE, full[0], full, parse, **options)
 
 
@@ -454,6 +457,60 @@ def _semgrep_excludes(ctx: Context) -> list[str]:
         One `--exclude` for each glob of `tree.guides.exclude`.
     """
     return [f"--exclude={glob}" for glob in excluded_globs(ctx.root)]
+
+
+def _deptry_excludes(ctx: Context) -> list[str]:
+    """Give `deptry` the globs the guides leave out.
+
+    Parameters
+    ----------
+    ctx : Context
+        The repository and the guides folder.
+
+    Returns
+    -------
+    list of str
+        `--extend-exclude` options: the ones of `[tool.deptry]`, which
+        the command line would replace, and one for each glob of
+        `tree.guides.exclude`. Empty when there is no glob.
+    """
+    globs = excluded_globs(ctx.root)
+    if not globs:
+        return []
+    own = _strings(_table(ctx.root, "deptry").get("extend_exclude"))
+    patterns = [*own, *(glob_regex(glob) for glob in globs)]
+    return [f"--extend-exclude={pattern}" for pattern in patterns]
+
+
+def _codeclone(ctx: Context) -> ToolSpec:
+    """Build the check of duplicated code.
+
+    `codeclone` has no option that excludes a path, so when
+    `tree.guides.exclude` names Python files it runs over a copy of the
+    repository without them.
+
+    Parameters
+    ----------
+    ctx : Context
+        The repository and the guides folder.
+
+    Returns
+    -------
+    ToolSpec
+        The `codeclone` check.
+    """
+    mirror = mirror_without(ctx)
+    if mirror is None:
+        command = ["codeclone", ".", "--fail-on-new"]
+        return _spec(ctx, "codeclone", command, parsers.colon_lines)
+    baseline = f"--baseline={mirror / 'codeclone.baseline.json'}"
+    command = ["codeclone", str(mirror), "--fail-on-new", baseline]
+    return _spec(
+        ctx,
+        "codeclone",
+        command,
+        lambda text: parsers.colon_lines(text.replace(f"{mirror}/", "")),
+    )
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
@@ -554,7 +611,12 @@ def specs(ctx: Context) -> list[ToolSpec]:
             ],
             parsers.pyrefly_lines,
         ),
-        _spec(ctx, "deptry", [*run, "deptry", "."], parsers.colon_lines),
+        _spec(
+            ctx,
+            "deptry",
+            [*run, "deptry", ".", *_deptry_excludes(ctx)],
+            parsers.colon_lines,
+        ),
         _spec(
             ctx,
             "complexipy",
@@ -567,12 +629,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
             ],
             parsers.colon_lines,
         ),
-        _spec(
-            ctx,
-            "codeclone",
-            ["codeclone", ".", "--fail-on-new"],
-            parsers.colon_lines,
-        ),
+        _codeclone(ctx),
         _spec(
             ctx,
             "semgrep",
