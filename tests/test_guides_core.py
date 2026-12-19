@@ -2,8 +2,10 @@
 
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from support import check, check_equal, check_in
@@ -11,9 +13,9 @@ from support import check, check_equal, check_in
 from riscv_tools import guides
 from riscv_tools.cli.parser import main
 from riscv_tools.guides import config
-from riscv_tools.guides.adapters import bash
+from riscv_tools.guides.adapters import bash, dart
 from riscv_tools.guides.files import guide_files
-from riscv_tools.process import QUICK, run_tool
+from riscv_tools.process import NO_LIMIT, QUICK, run_tool
 
 FOOTER = "Copyright 2026 Insper. [Apache License](../LICENSE)"
 
@@ -394,3 +396,31 @@ def test_every_local_copy_that_differs_is_refused(
     report = guides.check_guides(root)
     check_equal(report.status, guides.EXIT_USAGE)
     check_in(f"{name} differs", report.problems[0])
+
+
+def test_a_listing_of_shfmt_counts_even_with_status_0(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """Old `shfmt` lists an unformatted file and exits with 0."""
+    _tool(bin_dir, "shellcheck", "exit 0")
+    _tool(bin_dir, "shfmt", 'case "$*" in *" -l "*) echo a.sh;; esac')
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    found = guides.check_guides(root).violations
+    check_equal([(v.tool, v.path) for v in found], [("shfmt", "a.sh")])
+
+
+def test_dart_tools_run_without_a_time_limit(
+    tmp_path: Path, bin_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`dart analyze` of a big package is not cut at two minutes."""
+    limits: list[float | None] = []
+
+    def record(cmd: list[str], **options: Any) -> Any:
+        limits.append(options["timeout"])
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(dart, "run_tool", record)
+    _tool(bin_dir, "dart", "exit 0")
+    root = _repository(tmp_path / "r", {"pubspec.yaml": "name: a\n"})
+    check_equal(guides.check_guides(root, ["dart"]).status, guides.EXIT_OK)
+    check_equal(limits, [NO_LIMIT])

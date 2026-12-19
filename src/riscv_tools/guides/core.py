@@ -145,7 +145,8 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
     Returns
     -------
     list of Finding
-        The findings; empty when the tool exits with 0.
+        The findings; empty when the tool exits with 0, unless its
+        output is the list of problems (`lists`).
     """
     if spec.call is not None:
         return spec.call()
@@ -159,7 +160,7 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
         timeout=NO_LIMIT,
     )
     if not done.returncode:
-        return []
+        return spec.parse(done.stdout) if spec.lists else []
     output = done.stdout + done.stderr
     found = spec.parse(done.stdout) or spec.parse(output)
     if found:

@@ -121,12 +121,16 @@ class ToolSpec(_ToolCommand):
         in this package; it returns the findings.
     env : dict of str to str
         Variables added to the cleaned environment of the process.
+    lists : bool
+        True for a tool whose output names the problems even when it
+        exits with 0, as old versions of `shfmt -l` do.
     """
 
     fix: list[str] | None = None
     network: bool = False
     call: Callable[[], list[Finding]] | None = None
     env: dict[str, str] = field(default_factory=dict[str, str])
+    lists: bool = False
 
 
 @dataclass
