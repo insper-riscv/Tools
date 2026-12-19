@@ -3,8 +3,10 @@
 # instalação das workstations) mais as dependências deste projeto.
 #
 #   docker build -t riscv-tools-tests .
-#   docker run --rm -v "$PWD:/workspace" riscv-tools-tests            # suíte toda
-#   docker run --rm -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
+#   docker run --rm --security-opt=no-new-privileges --cap-drop all \
+#     -v "$PWD:/workspace" riscv-tools-tests              # suíte toda
+#   docker run --rm --security-opt=no-new-privileges --cap-drop all \
+#     -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
 
 ARG TOOLCHAIN_IMAGE=ghcr.io/insper-riscv/ci-elf:latest
 FROM ${TOOLCHAIN_IMAGE}

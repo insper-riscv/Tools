@@ -88,7 +88,7 @@ jobs:
 
 Needs a self-hosted runner with Quartus, the board and the JTAG cable. Its setup is in the `RUNNER_SETUP.md` and `QUARTUS_INSTALL.md` guides of Infra. The host provides only Quartus, Docker, the JTAG server (`jtagd`) and the runner: the job runs everything else in the `ci-elf` image, with Quartus mounted read-only.
 
-The `concurrency` block matters here. Canceling a run in the middle of a `quartus_pgm` leaves the board half programmed, so every ref shares one group and `cancel-in-progress` stays `false`. A manual run also asks for a `confirm` input that must equal a repository secret, as a second check on top of the write access that already gates who can trigger it.
+The `concurrency` block matters here. Canceling a run in the middle of a `quartus_pgm` leaves the board half programmed, so every ref shares one group and `cancel-in-progress` stays `false`. A manual run also asks for a `confirm` input that must equal a repository secret, as a second check on top of the write access that already gates who can trigger it. The input and the secret reach the step through `env:`, never through `${{ }}` inside `run:`, which would paste the text into the shell script, and an empty secret refuses the run. A [GitHub Environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) with required reviewers gives this second check with no typed secret.
 
 ```yaml
 name: real
@@ -114,8 +114,12 @@ jobs:
     steps:
       - name: Authorize manual run
         if: github.event_name == 'workflow_dispatch'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          SECRET: ${{ secrets.FPGA_RUN_SECRET }}
         run: |
-          [ "${{ inputs.confirm }}" = "${{ secrets.FPGA_RUN_SECRET }}" ] \
+          # An empty or missing secret refuses the run.
+          [ -n "$SECRET" ] && [ "$CONFIRM" = "$SECRET" ] \
             || { echo "::error::confirmation does not match"; exit 1; }
 
       - uses: actions/checkout@v7
@@ -130,10 +134,14 @@ jobs:
 
       - name: Build, program and run
         run: |
+          # A new HOME for the runner only, outside the shared /tmp.
+          home=$(mktemp -d "$RUNNER_TEMP/home.XXXXXX")
           docker run --rm --network host --userns=host \
-            --user "$(id -u):$(id -g)" -e HOME=/tmp/h \
+            --security-opt=no-new-privileges --cap-drop all \
+            --user "$(id -u):$(id -g)" \
+            -v "$home:/home/runner" -e HOME=/home/runner \
             -v /opt/altera_lite:/opt/altera_lite:ro \
-            -v "$PWD:/workspace" -w /workspace "$IMAGE" bash -c '
+            -v "$PWD:/workspace" -w /workspace "$IMAGE" bash -ec '
               export PATH=/opt/altera_lite/25.1std/quartus/bin:$PATH
               uv sync
               riscv-tools --config config.yaml generate-header
@@ -145,7 +153,10 @@ jobs:
 |---|---|
 | `-v /opt/altera_lite:/opt/altera_lite:ro` | The Quartus installation of the host, read-only; the image has none |
 | `--network host` | The `jtagd` of the host listens on `localhost:1309`, and the programmer inside the container connects to it there |
-| `--user "$(id -u):$(id -g)"` and `-e HOME=/tmp/h` | The files the build writes belong to the runner user, and Quartus gets a writable home |
+| `--user "$(id -u):$(id -g)"` | The files the build writes belong to the runner user |
+| `-v "$home:/home/runner"` and `-e HOME=/home/runner` | Quartus and `uv` get a writable home, in a new folder that `mktemp` creates for the runner user only |
+| `--security-opt=no-new-privileges --cap-drop all` | The container has no Linux capability and no way to gain privileges |
+| `bash -ec` | The first command that fails stops the step, before the board is programmed with what an earlier build left |
 | `--userns=host` | Keeps `--network host` valid on a Docker daemon that remaps users, and does nothing on one that does not |
 
 ## 4. Regenerating goldens

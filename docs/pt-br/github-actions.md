@@ -88,7 +88,7 @@ O `compile` também gera, no Spike, o golden de todo teste `memory` em C, e por 
 
 Precisa de um runner self-hosted com Quartus, a placa e o cabo JTAG. A configuração dele está nos guias `RUNNER_SETUP.md` e `QUARTUS_INSTALL.md` do Infra. O host fornece só o Quartus, o Docker, o servidor JTAG (`jtagd`) e o runner: o job roda todo o resto na imagem `ci-elf`, com o Quartus montado somente para leitura.
 
-O bloco `concurrency` importa aqui. Cancelar uma execução no meio de um `quartus_pgm` deixa a placa programada pela metade, então todas as refs compartilham um grupo e o `cancel-in-progress` fica `false`. Uma execução manual também pede um campo `confirm` que precisa ser igual a um secret do repositório, como segunda checagem além do acesso de escrita, que já controla quem pode disparar.
+O bloco `concurrency` importa aqui. Cancelar uma execução no meio de um `quartus_pgm` deixa a placa programada pela metade, então todas as refs compartilham um grupo e o `cancel-in-progress` fica `false`. Uma execução manual também pede um campo `confirm` que precisa ser igual a um secret do repositório, como segunda checagem além do acesso de escrita, que já controla quem pode disparar. O campo e o secret chegam ao passo por `env:`, nunca por `${{ }}` dentro de `run:`, que colaria o texto no script do shell, e um secret vazio recusa a execução. Um [GitHub Environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) com revisão obrigatória faz essa segunda checagem sem secret digitado.
 
 ```yaml
 name: real
@@ -114,8 +114,12 @@ jobs:
     steps:
       - name: Authorize manual run
         if: github.event_name == 'workflow_dispatch'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          SECRET: ${{ secrets.FPGA_RUN_SECRET }}
         run: |
-          [ "${{ inputs.confirm }}" = "${{ secrets.FPGA_RUN_SECRET }}" ] \
+          # Um secret vazio ou ausente recusa a execução.
+          [ -n "$SECRET" ] && [ "$CONFIRM" = "$SECRET" ] \
             || { echo "::error::confirmation does not match"; exit 1; }
 
       - uses: actions/checkout@v7
@@ -130,10 +134,14 @@ jobs:
 
       - name: Build, program and run
         run: |
+          # Um HOME novo e só do runner, fora do /tmp compartilhado.
+          home=$(mktemp -d "$RUNNER_TEMP/home.XXXXXX")
           docker run --rm --network host --userns=host \
-            --user "$(id -u):$(id -g)" -e HOME=/tmp/h \
+            --security-opt=no-new-privileges --cap-drop all \
+            --user "$(id -u):$(id -g)" \
+            -v "$home:/home/runner" -e HOME=/home/runner \
             -v /opt/altera_lite:/opt/altera_lite:ro \
-            -v "$PWD:/workspace" -w /workspace "$IMAGE" bash -c '
+            -v "$PWD:/workspace" -w /workspace "$IMAGE" bash -ec '
               export PATH=/opt/altera_lite/25.1std/quartus/bin:$PATH
               uv sync
               riscv-tools --config config.yaml generate-header
@@ -145,7 +153,10 @@ jobs:
 |---|---|
 | `-v /opt/altera_lite:/opt/altera_lite:ro` | A instalação do Quartus do host, somente leitura; a imagem não traz nenhuma |
 | `--network host` | O `jtagd` do host escuta em `localhost:1309`, e o programador dentro do contêiner se conecta a ele ali |
-| `--user "$(id -u):$(id -g)"` e `-e HOME=/tmp/h` | Os arquivos que o build escreve pertencem ao usuário do runner, e o Quartus tem um home gravável |
+| `--user "$(id -u):$(id -g)"` | Os arquivos que o build escreve pertencem ao usuário do runner |
+| `-v "$home:/home/runner"` e `-e HOME=/home/runner` | O Quartus e o `uv` têm um home gravável, numa pasta nova que o `mktemp` cria só para o usuário do runner |
+| `--security-opt=no-new-privileges --cap-drop all` | O contêiner fica sem capacidades do Linux e sem poder ganhar privilégios |
+| `bash -ec` | O primeiro comando que falha interrompe o passo, antes de programar a placa com o que sobrou de antes |
 | `--userns=host` | Mantém o `--network host` válido num daemon do Docker que remapeia usuários, e não faz nada num que não remapeia |
 
 ## 4. Regenerando goldens
