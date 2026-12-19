@@ -11,6 +11,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, cast
 
 from riscv_tools.board_inputs import BoardInputs, InputError, PinSignal
+from riscv_tools.board_ports.debug import ROLE as DEBUG_ROLE
+from riscv_tools.board_ports.debug import debug_signals
 from riscv_tools.board_ports.overrides import (
     missing_problems,
     signal_problems,
@@ -864,6 +866,32 @@ def _yield_to_buses(ports: list[Port], buses: tuple[Port, ...]) -> list[Port]:
     ]
 
 
+def _debug_ports(inputs: BoardInputs) -> list[Port]:
+    """Monta as portas de `debug_pins`.
+
+    Parameters
+    ----------
+    inputs : BoardInputs
+        Os dados da placa.
+
+    Returns
+    -------
+    list of Port
+        Uma porta por chave, com o `pin` igual à chave.
+    """
+    return [
+        Port(
+            port.name,
+            DEBUG_ROLE,
+            port.direction,
+            tuple(_signal(inputs, name) for name in names),
+            port.vector,
+            link=PortLink(pin=key),
+        )
+        for key, port, names in debug_signals(inputs.platform)
+    ]
+
+
 def build_ports(inputs: BoardInputs) -> PortPlan:
     """Monta todas as portas do topo de uma plataforma numa placa.
 
@@ -908,14 +936,16 @@ def build_ports(inputs: BoardInputs) -> PortPlan:
         _reset_port(inputs, reset, list(io.ports)),
     ]
     buses = _bus_ports(inputs)
+    debug = tuple(_debug_ports(inputs))
     return PortPlan(
         tuple(
             head
-            + _yield_to_buses(list(io.ports), buses.ports)
+            + _yield_to_buses(list(io.ports), buses.ports + debug)
             + _uart_ports(inputs)
         )
         + tuple(_memory_ports(inputs))
-        + buses.ports,
+        + buses.ports
+        + debug,
         io.warnings + buses.warnings,
     )
 

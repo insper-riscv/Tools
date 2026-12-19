@@ -82,12 +82,25 @@ def _console_problems(loaded: Mapping[str, Any]) -> list[Problem]:
     return [Problem("error", message, "console", ("peripherals", "UART"))]
 
 
+def _severity(item: memory_map.Mismatch) -> str:
+    """Say how serious a mismatch of the map is for the app.
+
+    A `config_pkg` behind the platform is what every change looks like
+    before it is generated, so it only warns; the app saves it and
+    generates later.
+    """
+    stale = item.check == "config-pkg" and item.detail.startswith(
+        "out of date"
+    )
+    return "warning" if stale else "error"
+
+
 def _map_problems(platform: Path, root: Path) -> list[Problem]:
     """Check the map and the board rules of a platform."""
     loaded = memory_map.load_platform(platform)
     _, mismatches = memory_map.check_memory_map(platform, root)
     found = _console_problems(loaded)
-    found += [problem(str(item)) for item in mismatches]
+    found += [problem(str(item), _severity(item)) for item in mismatches]
     return found + [
         problem(
             str(item), "error" if item.level == "E" else "warning", item.rule

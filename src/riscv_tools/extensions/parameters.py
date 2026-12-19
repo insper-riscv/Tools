@@ -258,10 +258,13 @@ def declaration_lines(
                 f"    -- Valores de {row.name}.",
                 f"    type {row.type} is ({', '.join(row.values)});",
             ]
+        value = values.get(row.name, row.default)
+        if row.type == BOOLEAN:
+            value = str(value).lower()
         lines += [
             f"    -- {row.comment}",
             f"    constant {row.name:<10} : {row.type or 'natural'} := "
-            f"{values.get(row.name, row.default)};",
+            f"{value};",
         ]
     return "\n".join(lines)
 

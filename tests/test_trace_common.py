@@ -164,14 +164,28 @@ def test_the_platform_file_follows_the_trace_rules(
         tc.load_settings(platform)
 
 
-@pytest.mark.parametrize("sink", ["PIB", "ATB"])
-def test_control_refuses_a_sink_without_ram(sink: str) -> None:
-    """Não escreve registradores de RAM num destino que não a tem."""
+def test_control_refuses_a_sink_in_system_memory() -> None:
+    """O destino `SMEM` ainda não tem registradores aqui."""
     bus = FakeBus(0, 0x2000)
-    settings = settings_from({"DBG_TRACE_SINK": sink})
-    with pytest.raises(ValueError, match=sink):
+    settings = tc.TraceSettings()._replace(sink="SMEM")
+    with pytest.raises(ValueError, match="SMEM"):
         tc.TraceControl(bus, 0, 0x2000).configure(settings)
-    check_equal(bus.writes, [])
+
+
+@pytest.mark.parametrize(
+    ("width", "mode"), [(0, 5), (1, 8), (4, 10), (16, 12)]
+)
+def test_control_sets_the_pib_mode_of_the_width(width: int, mode: int) -> None:
+    """O modo do `PIB` sai da largura, sem tocar no divisor."""
+    bus = FakeBus(0, 0x2000)
+    bus.registers[0x2000] = 1 | (3 << 16)
+    settings = settings_from(
+        {"DBG_TRACE_SINK": "PIB", "DBG_TRACE_PIB_WIDTH": width}
+    )
+    tc.TraceControl(bus, 0, 0x2000, 0x3000).configure(settings)
+    # O barramento falso soma o bit `empty` na leitura.
+    check_equal(bus.registers[0x2000] & ~0b1000, 1 | (mode << 4) | (3 << 16))
+    check_equal(bus.registers[0x3000], 3)
 
 
 def test_control_configures_starts_and_stops() -> None:

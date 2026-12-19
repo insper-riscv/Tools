@@ -1,8 +1,10 @@
 """Configuração e coleta pela *Trace Control Interface* 1.0.
 
-Os registradores são do codificador e do destino em RAM, comuns à
+Os registradores são do codificador, do funil e do destino, comuns à
 E-Trace e à N-Trace. O acesso passa por um `Bus`; o do OpenOCD usa o
-servidor Tcl, que lê e escreve a memória pelo Debug Module.
+servidor Tcl, que lê e escreve a memória pelo Debug Module. Só o
+destino em RAM é lido pelo software: do `PIB` e do `ATB` quem recebe o
+trace é uma sonda ou o barramento.
 """
 
 import socket
@@ -29,6 +31,10 @@ TRACING = 1 << 2
 EMPTY = 1 << 3
 # Bit 3 de `trTeControl` e de `trRamControl`.
 _STOP_ON_WRAP = 1 << 8
+# `trPibMode`, bits 7:4: UART num pino, ou relógio e os pinos de dados.
+_PIB_MODES = {0: 5, 1: 8, 2: 9, 4: 10, 8: 11, 16: 12}
+_PIB_MODE_MASK = 0xF << 4
+_SINKS = ("RAM", "PIB", "ATB")
 _POLLS = 100
 _POLL_SECONDS = 0.01
 _RETURN_MODES = {"NONE": 0, "COUNTER": 1, "PARTIAL": 2, "FULL": 3}
@@ -177,11 +183,15 @@ class TraceControl(NamedTuple):
         Endereço base do codificador.
     sink : int
         Endereço base do destino em RAM.
+    funnel : int, optional
+        Endereço base do funil entre os dois, ligado em `configure`;
+        desligado ele descarta o fluxo. `None` sem funil.
     """
 
     bus: Bus
     encoder: int
     sink: int
+    funnel: int | None = None
 
     def _wait(self, address: int, bit: int) -> None:
         """Espera um bit ficar em 1."""
@@ -195,6 +205,18 @@ class TraceControl(NamedTuple):
         """Muda bits de um registrador."""
         value = self.bus.read32(address) & ~clear & 0xFFFFFFFF
         self.bus.write32(address, value | set_bits)
+
+    def _wake(self, settings: TraceSettings) -> None:
+        """Ativa os componentes e espera cada um."""
+        for base in (self.encoder, self.sink, self.funnel):
+            if base is None:
+                continue
+            if base == self.sink and settings.sink != "RAM":
+                # Só `active` num `PIB` ativo zeraria o divisor.
+                self._set(base, ENABLE, ACTIVE)
+            else:
+                self.bus.write32(base, ACTIVE)
+            self._wait(base, ACTIVE)
 
     def configure(
         self,
@@ -215,20 +237,17 @@ class TraceControl(NamedTuple):
         ------
         ValueError
             Uma opção desconhecida, um modo que o hardware não tem ou um
-            destino que não é a RAM.
+            destino em memória do sistema.
         """
-        # Os registradores escritos aqui são os do destino em RAM.
-        if settings.sink != "RAM":
+        if settings.sink not in _SINKS:
             raise ValueError(f"trace configure has no {settings.sink} sink")
         options = options or {}
         optional = _optional_features(options)
         mode = _mode(settings, options)
-        for base in (self.encoder, self.sink):
-            self.bus.write32(base, ACTIVE)
-            self._wait(base, ACTIVE)
-        self.bus.write32(self.sink + SINK_CONTROL, ACTIVE)
-        start = self.bus.read32(self.sink + SINK_START)
-        self.bus.write32(self.sink + SINK_WRITE, start)
+        self._wake(settings)
+        if self.funnel is not None:
+            self.bus.write32(self.funnel, ACTIVE | ENABLE)
+        self._configure_sink(settings)
         ntrace = settings.protocol == "NTRACE"
         control = ACTIVE | (mode << 4) | _SYNC | (int(ntrace) << 24)
         if settings.context_bits:
@@ -248,6 +267,20 @@ class TraceControl(NamedTuple):
         if settings.time_bits:
             stamps = ACTIVE | ENABLE | (2 << 4) | (1 << 15)
             self.bus.write32(self.encoder + TS_CONTROL, stamps)
+
+    def _configure_sink(self, settings: TraceSettings) -> None:
+        """Prepara o destino, desligado, para o `start`."""
+        control = self.sink + SINK_CONTROL
+        if settings.sink == "RAM":
+            self.bus.write32(control, ACTIVE)
+            start = self.bus.read32(self.sink + SINK_START)
+            self.bus.write32(self.sink + SINK_WRITE, start)
+        elif settings.sink == "PIB":
+            # O divisor fica como está: é o valor seguro da placa.
+            mode = _PIB_MODES[settings.pib_width]
+            self._set(control, ENABLE | _PIB_MODE_MASK, mode << 4)
+        else:
+            self._set(control, ENABLE, ACTIVE)
 
     def start(self, stop_on_wrap: bool = False) -> None:
         """Liga o destino, o codificador e o trace de instruções.

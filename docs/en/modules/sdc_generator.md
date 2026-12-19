@@ -55,7 +55,11 @@ The node name comes from the family field `pll.clock_node_pattern`, with `<insta
 
 Two PLL outputs with the same frequency and phase are the same clock, and Quartus merges them into the one with the lowest index; the `.sdc` names the node of that output for every role involved, and the crossing between the controller and the core leaves out the domain that coincides with the controller one.
 
-## 6. Tests
+## 6. Debug and trace pins
+
+The `TCK` of `debug_pins` is a 10 MHz clock unrelated to those of the PLL, with a bounded delay on the crossings with the core. `TMS`, `TDI` and `TDO` have input and output delays relative to it, and `TRST` is a false path. The trace pins are false paths too, since the probe adjusts its delay with the calibration pattern.
+
+## 7. Tests
 
 | Test | What it checks |
 | :--- | :--- |

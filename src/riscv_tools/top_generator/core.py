@@ -53,6 +53,11 @@ from riscv_tools.top_generator import (
     sram_chip,
     sram_faces,
 )
+from riscv_tools.top_generator.debug import (
+    debug_ports,
+    debug_signals,
+    debug_wiring,
+)
 from riscv_tools.top_generator.external import ExternalTop, external_top
 from riscv_tools.top_generator.generics import soc_generics
 from riscv_tools.top_generator.sdram import sdram_backend
@@ -238,6 +243,7 @@ def _declarations(spec: TopSpec) -> list[str]:
         "\tsignal if_rden : std_logic;",
         "\tsignal boot_data : std_logic_vector(31 downto 0);",
     ]
+    lines += debug_signals(spec)
     digits = mapped_ports(spec, "display")
     if digits:
         lines += [
@@ -383,7 +389,8 @@ def _soc_ports(spec: TopSpec) -> list[str]:
             f"i_dmemi_rdata => {ri}_rdata",
             f"i_dmemi_rdata_x => {ri}_rdx",
         ]
-    return maps + internal.soc_ports(spec) + _role_ports(spec)
+    maps += internal.soc_ports(spec) + _role_ports(spec)
+    return maps + debug_ports(spec)
 
 
 def _role_ports(spec: TopSpec) -> list[str]:
@@ -542,7 +549,7 @@ def _io_wiring(spec: TopSpec) -> list[str]:
             "\t\t\to_state_cdr => uart_cdr, o_state_sdr => uart_sdr, "
             "o_state_udr => uart_udr, o_state_uir => uart_uir);",
         ]
-    return [*lines, ""]
+    return [*lines, "", *debug_wiring(spec)]
 
 
 _NOR_PIN_MAP = {

@@ -9,8 +9,8 @@ import yaml
 from new_project_support import git, platform_source, workspace_of, write
 from support import check, check_equal, check_false, check_in, check_not_in
 
-from riscv_tools import cli
-from riscv_tools.app_api import base, edit, project_files, spec_file
+from riscv_tools import cli, memory_map
+from riscv_tools.app_api import base, edit, problems, project_files, spec_file
 from riscv_tools.app_api.auto_base import (
     free_base,
     place_automatic,
@@ -199,6 +199,39 @@ def test_apply_accepts_auto_in_the_address_field(tmp_path: Path) -> None:
     _apply(root, _set("peripherals.TIMER0.base", "auto"))
     data = yaml.safe_load((root / FILE).read_text())
     check_not_in("auto", str(data["peripherals"]["TIMER0"]["base"]))
+
+
+def test_a_config_pkg_still_to_generate_only_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Salvar sem gerar não é erro; os outros desencontros são."""
+    found = [
+        memory_map.Mismatch("config-pkg", "a.vhd", "out of date: DATA_END"),
+        memory_map.Mismatch("config-pkg", "a.vhd", "V-I2 needs Zifencei"),
+    ]
+
+    def empty_platform(_platform: Path) -> dict[str, Any]:
+        return {}
+
+    def mismatches(
+        _platform: Path, _root: Path
+    ) -> tuple[int, list[memory_map.Mismatch]]:
+        return 2, found
+
+    def no_board(_platform: Path, _root: Path) -> list[object]:
+        return []
+
+    def rendered(_platform: Path, _root: Path) -> Checked:
+        return Checked(())
+
+    monkeypatch.setattr(memory_map, "load_platform", empty_platform)
+    monkeypatch.setattr(memory_map, "check_memory_map", mismatches)
+    monkeypatch.setattr(problems.board_check, "check_platform_file", no_board)
+    monkeypatch.setattr(problems, "_render", rendered)
+    checked = problems.check_platform(tmp_path / "platform.yaml", tmp_path)
+    check_equal(
+        [item.severity for item in checked.problems], ["warning", "error"]
+    )
 
 
 @pytest.mark.usefixtures("passing")
@@ -508,6 +541,15 @@ def test_describe_lists_the_boards_and_the_profiles(
     check_equal(board["defaults"]["memory"]["data"]["type"], "sdram")
     check_in("leds", [item["offer"] for item in board["peripherals"]])
     check_in("rv32im", data["profiles"]["valid"])
+    check_equal(data["profiles"]["extra_implies"]["C"], ["Zca"])
+    fixed = {p["name"]: p for p in data["profiles"]["riscv_profiles"]}
+    check_in("Zcmp", fixed["MC200-32"]["requires"])
+    check_equal(
+        fixed["MC200-32"]["parameters"], {"PRIV_PMP_ENTRIES": ["16", "64"]}
+    )
+    knobs = {p["name"]: p for p in data["profiles"]["parameters"]}
+    check_equal(knobs["MUL_IMPL"]["default"], "FPGA_DSP")
+    check_equal(knobs["DBG_TRACE_SINK"]["planned_values"], ["SMEM"])
     check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
     check_equal(data["source"]["kind"], "workspace")
     check_equal(data["limits"]["emulated_storage"], ["block"])

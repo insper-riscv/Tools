@@ -25,7 +25,7 @@ The trace the hardware has is described in `core.parameters` of `platform.yaml`.
 
 ## 2. Configure and collect
 
-The commands talk to the encoder and the RAM sink through the registers of the *Trace Control Interface* 1.0, by way of a running OpenOCD (Tcl server, port 6666). `--te-base` and `--sink-base` are the base addresses of the two components.
+The commands talk to the encoder, the funnel and the sink through the registers of the *Trace Control Interface* 1.0, by way of a running OpenOCD (Tcl server, port 6666). `--te-base` and `--sink-base` are the base addresses of the encoder and of the sink. With a funnel between them, `configure` takes `--funnel-base` and turns it on, since a funnel that is off drops the trace.
 
 ```bash
 uv run riscv-tools trace configure --te-base 0x4000 --sink-base 0x5000 --platform platform.yaml
@@ -36,7 +36,7 @@ uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output tr
 
 | Command | Effect |
 | :--- | :--- |
-| `configure` | Wakes the components and writes the protocol and the modes of the platform, with a `RAM` sink. `--option` enables optimizations (`sequential-jump`, `repeated-history`, `all-jumps` and `extend-address`, with `true` or `false`) and picks `mode=btm` or `mode=htm` in N-Trace. |
+| `configure` | Wakes the components and writes the protocol and the modes of the platform, with a `RAM`, `PIB` or `ATB` sink. In the `PIB`, the mode comes from `DBG_TRACE_PIB_WIDTH` and the divider is left alone. `collect` only reads the RAM. `--option` enables optimizations (`sequential-jump`, `repeated-history`, `all-jumps` and `extend-address`, with `true` or `false`) and picks `mode=btm` or `mode=htm` in N-Trace. |
 | `start` | Enables the sink, the encoder and the instruction trace. With `--stop-on-wrap`, the trace stops when the RAM is full. |
 | `stop` | Disables the trace and waits for what is in flight. |
 | `collect` | Writes the content of the RAM, oldest byte first, and warns when the beginning was lost. |
