@@ -33,6 +33,7 @@ from riscv_tools import (
 )
 from riscv_tools.certify import core as certify_core
 from riscv_tools.certify.flash import (
+    ElfDoesNotFitError,
     bank_image,
     image_words,
     write_flash_stub,
@@ -52,7 +53,7 @@ _DEFAULT_TIMEOUT_S = 30
 VERDICTS = {True: "PASS", False: "FAIL", None: "TIMEOUT"}
 
 
-class CodeTooLargeError(ValueError):
+class CodeTooLargeError(ElfDoesNotFitError):
     """The code of an ELF does not fit in the instruction storage."""
 
 
@@ -96,9 +97,15 @@ def run_elf(
     tuple of (bool or None, int, float)
         True for a PASS, False for a FAIL, None for a timeout; the
         number of words loaded; the seconds from the restart to the end.
+
+    Raises
+    ------
+    ElfDoesNotFitError
+        The ELF or `tohost` is outside the SDRAM region; the board is
+        not touched.
     """
     tohost_word = (elf_symbol(elf, "tohost") - region.base) // 4
-    words = image_words(elf, region.base)
+    words = image_words(elf, region.base, region.words)
     sdram_debug.fill(link, 0, region.words, 0)
     sdram_debug.load_words(link, 0, words)
 
@@ -194,6 +201,9 @@ def run_elf_flash(
     CodeTooLargeError
         The code of the ELF does not fit in the instruction memory
         storage; the board is not touched.
+    ElfDoesNotFitError
+        The data or `tohost` of the ELF is outside the SDRAM region; the
+        board is not touched.
     """
     flash_words = int(cfg["act"]["flash_words"])
     image = flash_code(cfg, elf, region.base)
@@ -202,6 +212,7 @@ def run_elf_flash(
             f"the code takes {len(image)} bytes, "
             f"the instruction memory storage {flash_words * 4}"
         )
+    words = image_words(elf, region.base, region.words)
     bin_path = build_dir / "flash_image.bin"
     mif_path = build_dir / "flash_image.mif"
     bin_path.write_bytes(image or bytes(4))
@@ -209,7 +220,7 @@ def run_elf_flash(
 
     tohost_word = (elf_symbol(elf, "tohost") - region.base) // 4
     sdram_debug.fill(link, 0, region.words, 0)
-    sdram_debug.load_words(link, 0, image_words(elf, region.base))
+    sdram_debug.load_words(link, 0, words)
     # the JTAG loader restarts the core by itself; the memory editor
     # needs the pulse of fromhost
     restarted = rom_writer.write_rom_configured(link, cfg, mif_path)
@@ -464,8 +475,8 @@ def _run_one(
     Returns
     -------
     tuple of (bool or None, str)
-        The verdict (False for an ELF too large for the instruction
-        memory, which is not run) and the text shown beside it.
+        The verdict (False for an ELF that does not fit, which is not
+        run) and the text shown beside it.
     """
     try:
         if cfg["act"].get("flash_base") is not None:
@@ -476,6 +487,6 @@ def _run_one(
             passed, words, seconds = run_elf(
                 link, cfg, elf, region, run.start
             )
-    except CodeTooLargeError as error:
+    except ElfDoesNotFitError as error:
         return False, f"not run: {error}"
     return passed, f"{words * 4} bytes, {seconds:.1f}s"

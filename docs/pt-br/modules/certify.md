@@ -40,7 +40,7 @@ A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo p
 | `act.data_base`, `act.boot_memory_bytes` | Primeiro endereço da memória de dados e tamanho da memória de boot. Obrigatórias sem `act.sdram_base`. |
 | `act.sdram_base` | Primeiro endereço da SDRAM, alinhado a 4 KiB. Obrigatória no `certify-board` e com `act.flash_base`. |
 | `act.flash_base` | Primeiro endereço da memória de instruções, quando o código fica nela. |
-| `act.sdram_region_bytes` | Placa: bytes da SDRAM zerados antes de cada ELF (padrão `0x100000`). |
+| `act.sdram_region_bytes` | Placa: bytes da SDRAM zerados antes de cada ELF (padrão `0x100000`); um ELF que termina depois deles, ou com o `tohost` fora deles, é reportado como FAIL sem rodar. |
 | `act.board_timeout_s` | Placa: segundos de espera por ELF (padrão `30`). |
 | `act.board_display` | Placa: mostra `AC` e o número do ELF no display e mantém o primeiro LED vermelho aceso após uma falha (padrão `false`). |
 | `act.flash_words` | Placa: palavras do armazenamento da memória de instruções, obrigatória com `act.flash_base`; um ELF com código maior é reportado como FAIL sem rodar, e a suíte segue. |
@@ -67,6 +67,7 @@ O `certify-board` também usa `memory.data_base`, `memory.fromhost_addr` e as ch
 | `tests/test_certify_sim_settings.py` | O `sim:` que o `certify` repassa à simulação |
 | `tests/test_certify_board.py` | O salto na memória de instruções, a imagem da banca, o display e o método de gravação |
 | `tests/test_certify_board_order.py` | A ordem entre a carga da SDRAM, o salto e o `fromhost` |
+| `tests/test_certify_board_region.py` | A imagem da SDRAM e a recusa de um ELF que não cabe na região |
 
 Nenhum teste roda o ACT4 em si.
 

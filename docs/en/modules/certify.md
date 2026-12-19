@@ -40,7 +40,7 @@ The board must already be programmed with the SDRAM platform, with the core park
 | `act.data_base`, `act.boot_memory_bytes` | First address of the data memory and size of the boot memory. Required without `act.sdram_base`. |
 | `act.sdram_base` | First address of the SDRAM, 4 KiB aligned. Required by `certify-board` and with `act.flash_base`. |
 | `act.flash_base` | First address of the instruction memory, when the code sits in it. |
-| `act.sdram_region_bytes` | Board: SDRAM bytes zeroed before each ELF (default `0x100000`). |
+| `act.sdram_region_bytes` | Board: SDRAM bytes zeroed before each ELF (default `0x100000`); an ELF that ends after them, or with `tohost` outside them, is reported as FAIL without running. |
 | `act.board_timeout_s` | Board: seconds to wait per ELF (default `30`). |
 | `act.board_display` | Board: shows `AC` and the ELF number on the display and keeps the first red LED lit after a failure (default `false`). |
 | `act.flash_words` | Board: words of the instruction memory storage, required with `act.flash_base`; an ELF with larger code is reported as FAIL without running, and the suite goes on. |
@@ -67,6 +67,7 @@ The board must already be programmed with the SDRAM platform, with the core park
 | `tests/test_certify_sim_settings.py` | The `sim:` that `certify` passes to the simulation |
 | `tests/test_certify_board.py` | The jump in the instruction memory, the bank image, the display and the write method |
 | `tests/test_certify_board_order.py` | The order between the SDRAM load, the jump and `fromhost` |
+| `tests/test_certify_board_region.py` | The SDRAM image and the refusal of an ELF that does not fit the region |
 
 No test runs ACT4 itself.
 
