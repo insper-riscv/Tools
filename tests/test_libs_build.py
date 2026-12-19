@@ -1,5 +1,6 @@
 """Tests for `build-libs` and the libraries generated on demand."""
 
+import hashlib
 import json
 import threading
 from dataclasses import replace
@@ -160,7 +161,18 @@ def test_the_folder_brings_what_the_image_lacks(
     for other in ("libgcc.a", "crtbegin.o", "crtend.o"):
         if other != name:
             (tmp_path / other).write_text("x\n", "utf-8")
+    if name != "libgcc.a":
+        _record_hash(tmp_path, "libgcc.a")
     check_equal(verify(tmp_path, new), [f"{name}: missing"])
+
+
+def _record_hash(folder: Path, name: str) -> None:
+    """Acrescenta ao carimbo o resumo de uma biblioteca."""
+    path = folder / "stamp.json"
+    stamp = json.loads(path.read_text("utf-8"))
+    content = (folder / name).read_bytes()
+    stamp["sha256"][name] = hashlib.sha256(content).hexdigest()
+    path.write_text(json.dumps(stamp), "utf-8")
 
 
 def _cache_and_builder(
@@ -494,3 +506,33 @@ def test_the_sources_are_looked_for_beside_the_compiler(
     check(libs_build.generator_available(builder, fake.gcc))
     check_false(libs_build.generator_available(builder, "no-such-gcc"))
     check_false(libs_build.generator_available("no-such-build", fake.gcc))
+
+
+def test_a_library_without_a_hash_is_refused(tmp_path: Path) -> None:
+    """Sem resumo no carimbo o conteúdo não é conferido."""
+    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    write_folder(tmp_path / "out", "rv32im", "ilp32", 32)
+    path = tmp_path / "out" / "stamp.json"
+    stamp = json.loads(path.read_text("utf-8"))
+    del stamp["sha256"]["libc.a"]
+    path.write_text(json.dumps(stamp), "utf-8")
+    problems = " ".join(verify(tmp_path / "out", key))
+    check_in("libc.a: the stamp has no hash", problems)
+
+
+def test_the_libgcc_on_demand_needs_its_sources(
+    image: tuple[FakeToolchain, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Na imagem só com a libgcc padrão, falta `gcc-support` e não gera."""
+    fake, prefix = image
+    builder = str(install_builder(tmp_path / "bin"))
+    monkeypatch.delenv("LIBS_SRC", raising=False)
+    monkeypatch.delenv("LIBS_PREFIX", raising=False)
+    for name in ("gcc", "picolibc"):
+        (prefix / "libs-src" / name).mkdir(parents=True)
+    (prefix / ".libgcc-root-only").write_text("", "utf-8")
+    check_false(libs_build.generator_available(builder, fake.gcc))
+    (prefix / "libs-src" / "gcc-support").mkdir()
+    check(libs_build.generator_available(builder, fake.gcc))

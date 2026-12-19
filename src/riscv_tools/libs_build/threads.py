@@ -21,7 +21,14 @@ def headers_digest(folder: Path) -> str:
     str
         The first 16 hexadecimal digits of the SHA-256 of the names and
         contents of its headers.
+
+    Raises
+    ------
+    ValueError
+        The folder has no `pthread.h`.
     """
+    if not (folder / "pthread.h").is_file():
+        raise ValueError(f"{folder} has no pthread.h")
     digest = hashlib.sha256()
     for path in sorted(folder.rglob("*.h")):
         digest.update(path.relative_to(folder).as_posix().encode("utf-8"))

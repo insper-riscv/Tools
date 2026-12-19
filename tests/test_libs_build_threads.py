@@ -17,6 +17,7 @@ from support import ISA, check, check_equal, check_in, check_is, check_not_in
 from riscv_tools import cli, libs_build
 from riscv_tools.cli.toolchain import build_setup
 from riscv_tools.libs_build.integration import library_flags
+from riscv_tools.libs_build.threads import headers_digest
 
 
 def _port(root: Path) -> Path:
@@ -130,3 +131,9 @@ def test_the_command_builds_with_threads(
     data = json.loads(capfd.readouterr().out)["data"]
     check_equal(data["threads"], "posix")
     check_in("-D_GLIBCXX_GTHREAD_USE_WEAK=0", data["compile_flags"])
+
+
+def test_threads_need_the_pthread_header(tmp_path: Path) -> None:
+    """Uma pasta vazia ou inexistente não vira resumo de nada."""
+    with pytest.raises(ValueError, match=r"no pthread\.h"):
+        headers_digest(tmp_path / "missing")

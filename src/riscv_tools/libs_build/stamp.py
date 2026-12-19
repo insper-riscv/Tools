@@ -148,11 +148,23 @@ def verify(folder: Path, key: CacheKey) -> list[str]:
     except LibsBuildError as error:
         return [str(error)]
     problems = _mismatch(stamp, key)
+    required = (*REQUIRED, *(_REQUIRED_LIBGCC if key.libgcc else ()))
     problems += [
         f"{name}: missing"
-        for name in (*REQUIRED, *(_REQUIRED_LIBGCC if key.libgcc else ()))
+        for name in required
         if not (folder / name).is_file()
     ]
+    # Uma biblioteca sem resumo no carimbo não tem o conteúdo conferido.
+    hashes = stamp.get("sha256")
+    if isinstance(hashes, dict):
+        recorded = cast("dict[str, object]", hashes)
+        problems += [
+            f"{name}: the stamp has no hash of it"
+            for name in required
+            if name.endswith(".a")
+            and name not in recorded
+            and (folder / name).is_file()
+        ]
     if not any(folder.glob("crt0*.o")):
         problems.append("crt0*.o: missing")
     return problems + _hash_errors(stamp, folder)

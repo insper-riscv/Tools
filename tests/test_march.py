@@ -227,7 +227,9 @@ def _libgcc_errors(name: str, flags: list[str], directory: str) -> list[str]:
     list of str
         What is wrong; empty when nothing is.
     """
-    if directory != "." and root_libgcc_only(toolchain_prefix(GCC)):
+    generated = root_libgcc_only(toolchain_prefix(GCC))
+    generated = generated and generator_available(BUILDER, GCC)
+    if directory != "." and generated:
         return []
     libgcc = Path(_gcc([*flags, "-print-libgcc-file-name"]))
     folder = libgcc.parent.as_posix()

@@ -117,12 +117,17 @@ def generator_available(builder: str, gcc: str) -> bool:
     """
     if shutil.which(builder) is None:
         return False
+    needed = ["gcc", "picolibc"]
+    found = shutil.which(gcc) is not None
+    # Sem a libgcc das variantes, ela também é gerada.
+    if found and root_libgcc_only(toolchain_prefix(gcc)):
+        needed.append("gcc-support")
     source = os.environ.get("LIBS_SRC")
     if not source:
         prefix = os.environ.get("LIBS_PREFIX")
         if not prefix:
-            if shutil.which(gcc) is None:
+            if not found:
                 return False
             prefix = str(toolchain_prefix(gcc))
         source = str(Path(prefix) / "libs-src")
-    return all((Path(source) / name).is_dir() for name in ("gcc", "picolibc"))
+    return all((Path(source) / name).is_dir() for name in needed)
