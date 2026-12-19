@@ -28,7 +28,7 @@ A carga é o `.bin` que o linker gerou para a banca, preenchido com `0xFF` até 
 ## 3. Comando
 
 ```bash
-riscv-tools --root <projeto> flash-image pack programa.bin --output imagem.bin --version 3 --platform src/cyclone-v/de0-cv/platform.yaml --bank B
+riscv-tools --root <Platform> flash-image pack programa.bin --output imagem.bin --version 3 --platform src/test/board/de0-cv/platform.yaml --bank B
 riscv-tools flash-image verify imagem.bin
 riscv-tools --config <config.yaml> flash-image send imagem.bin
 riscv-tools --config <config.yaml> flash-image send imagem.bin --via debug --bank A --platform src/platform.yaml

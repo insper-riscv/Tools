@@ -44,7 +44,7 @@ Antes do passo 1 o pedido inteiro é validado: endereços alinhados a palavra, d
 ## 6. Uso
 
 ```bash
-uv run riscv-tools --config src/cyclone-v/doom/config.yaml load-data doom.bin \
+uv run riscv-tools --config src/DOOM/DE0-CV/config.yaml load-data doom.bin \
     --wad doom1.wad --wad-address 0x40100000
 ```
 

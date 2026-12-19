@@ -44,7 +44,7 @@ The whole request is validated before step 1: word-aligned addresses, inside the
 ## 6. Usage
 
 ```bash
-uv run riscv-tools --config src/cyclone-v/doom/config.yaml load-data doom.bin \
+uv run riscv-tools --config src/DOOM/DE0-CV/config.yaml load-data doom.bin \
     --wad doom1.wad --wad-address 0x40100000
 ```
 
