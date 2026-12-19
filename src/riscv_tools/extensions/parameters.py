@@ -347,7 +347,9 @@ def _rule_condition(rule: ParameterRule, default: Mapping[str, str]) -> str:
     """Escreve `not quando or exigências`."""
     either = [_opposite(c, default) for c in rule.when]
     if len(rule.needs) == 1:
-        either.append(_expression(rule.needs[0], joined=False))
+        # A negação junta com `and`, que não se mistura ao `or`.
+        need = rule.needs[0]
+        either.append(_expression(need, joined=need.negated))
     else:
         both = " and ".join(_expression(c, joined=True) for c in rule.needs)
         either.append(f"({both})")
