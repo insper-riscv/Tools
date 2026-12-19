@@ -10,6 +10,7 @@ from support import check, check_equal, check_in, check_not_in
 from riscv_tools import cli
 from riscv_tools.ipxact import core
 from riscv_tools.ipxact.extract import extract
+from riscv_tools.ipxact.sv_expr import evaluate_with
 
 needs_ghdl = pytest.mark.skipif(
     shutil.which("ghdl") is None, reason="ghdl not installed"
@@ -297,3 +298,165 @@ def test_command_line(
     output = capsys.readouterr().out
     check_in("demo_reg (blocks, src/demo_reg.vhd)", output)
     check_not_in("Traceback", output)
+
+
+SHAPES = """\
+-- =====================================================================
+-- Padrões de vetor
+-- =====================================================================
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity demo_shapes is
+  generic (
+    -- Largura.
+    width : positive := 8;
+    -- Padrão com separadores.
+    word  : std_logic_vector(31 downto 0) := x"0000_0000";
+    -- Padrão binário.
+    mask  : std_logic_vector(7 downto 0) := b"1010_0101";
+    -- Padrão em outra linha.
+    init  : std_logic_vector(7 downto 0) :=
+      -- Comentário com := no meio.
+      x"A5";
+    -- Largura de outro generic.
+    value : std_logic_vector(width - 1 downto 0) := "00000001";
+    -- Dois na mesma linha.
+    lo : std_logic_vector(3 downto 0) := x"1"; hi : string := "HI"
+  );
+  port (
+    -- Clock.
+    i_clk : in std_logic
+  );
+end entity;
+
+architecture rtl of demo_shapes is
+begin
+end architecture;
+"""
+
+
+@needs_ghdl
+def test_bit_vector_defaults(tmp_path: Path) -> None:
+    """Every way of writing the default gives the sized literal."""
+    root = _repo(
+        tmp_path,
+        manifest=MANIFEST.replace(
+            "src/demo_vendor.vhd]", "src/demo_vendor.vhd, src/demo_shapes.vhd]"
+        ),
+    )
+    (root / "src" / "demo_shapes.vhd").write_text(SHAPES)
+    found = extract(root)
+    check_equal(found.failures, {})
+    (shapes,) = [
+        item.entity
+        for item in found.found
+        if item.entity.name == "demo_shapes"
+    ]
+    check_equal(
+        {generic.name: generic.default for generic in shapes.generics},
+        {
+            "width": "8",
+            "word": "32'h0000_0000",
+            "mask": "8'b1010_0101",
+            "init": "8'hA5",
+            "value": "8'b00000001",
+            "lo": "4'h1",
+            "hi": "HI",
+        },
+    )
+
+
+@needs_ghdl
+def test_a_component_exception_that_covers_nothing(tmp_path: Path) -> None:
+    """A component whose entities all translate needs no exception."""
+    root = _repo(tmp_path, "ipxact:\n  exceptions:\n    blocks: not needed\n")
+    check_equal(
+        core.plan(root).problems,
+        [
+            "exception blocks: every entity of the component translates,"
+            " remove it"
+        ],
+    )
+
+
+@needs_ghdl
+def test_a_component_exception_that_is_needed(tmp_path: Path) -> None:
+    """A component with no entity, or a repeated one, keeps it."""
+    second = "  sim:\n    requires: [base]\n    sources: [src/demo_reg.vhd]\n"
+    root = _repo(
+        tmp_path,
+        "ipxact:\n  exceptions:\n    sim: model\n    base: package\n",
+        MANIFEST + second,
+    )
+    check_equal(core.plan(root).problems, [])
+
+
+MODULUS = """\
+-- =====================================================================
+-- Resto com sinal
+-- =====================================================================
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity demo_mod is
+  generic (
+    -- Largura.
+    width : integer := 8
+  );
+  port (
+    -- Módulo de piso.
+    i_a : in std_logic_vector((width - 9) mod 3 downto 0);
+    -- Resto com o sinal do dividendo.
+    i_b : in std_logic_vector((width rem 3) downto 0)
+  );
+end entity;
+
+architecture rtl of demo_mod is
+begin
+end architecture;
+"""
+
+
+@needs_ghdl
+def test_mod_and_rem_keep_their_meaning(tmp_path: Path) -> None:
+    """`mod` floors and `rem` truncates, with a generic too."""
+    root = _repo(
+        tmp_path,
+        manifest=MANIFEST.replace(
+            "src/demo_vendor.vhd]", "src/demo_vendor.vhd, src/demo_mod.vhd]"
+        ),
+    )
+    (root / "src" / "demo_mod.vhd").write_text(MODULUS)
+    (module,) = [
+        item.entity
+        for item in extract(root).found
+        if item.entity.name == "demo_mod"
+    ]
+    floored, truncated = (port.vectors[0][0] for port in module.ports)
+    check_equal(evaluate_with(floored, {"width": 8}), 2)
+    check_equal(evaluate_with(truncated, {"width": 8}), 2)
+    check_equal(evaluate_with(floored, {"width": 1}), 1)
+
+
+@needs_ghdl
+def test_clog2_of_zero(tmp_path: Path) -> None:
+    """The fold of a constant call agrees with `$clog2`."""
+    package = PACKAGE.replace(
+        "  -- Largura da palavra.\n",
+        "  -- Nenhum bit.\n  constant NONE_BITS : natural := 0;\n"
+        "  -- Largura da palavra.\n",
+    ).replace("log2_ceil(arg : positive)", "log2_ceil(arg : natural)")
+    register = REGISTER.replace(
+        "log2_ceil(depth) - 1 downto 0", "log2_ceil(NONE_BITS) downto 0"
+    )
+    root = _repo(tmp_path)
+    (root / "src" / "demo_pkg.vhd").write_text(package)
+    (root / "src" / "demo_reg.vhd").write_text(register)
+    (entity,) = [
+        item.entity
+        for item in extract(root).found
+        if item.entity.name == "demo_reg"
+    ]
+    (address,) = [port for port in entity.ports if port.name == "i_addr"]
+    check_equal(address.vectors, (("0", "0"),))

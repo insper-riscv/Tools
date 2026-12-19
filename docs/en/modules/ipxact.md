@@ -40,7 +40,9 @@ IP-XACT accepts only parameter identifiers in an expression (SCR 5.18), so the m
 | Function whose body is a sequence of `return` and `if` without `else` | The expanded body, with the arguments in place of the parameters |
 | Any other function | Refused, with the VHDL line |
 
-A construct with no IP-XACT form (an integer-typed port, a limit given by an attribute) produces no document unless the entity is listed in `ipxact.exceptions` of `paths.yaml`, with the justification. `check` fails when an exception covers an entity that translates or no entity at all.
+`rem` becomes `%`. `mod`, which takes the sign of the divisor, becomes `(((a % b) + b) % b)` when it depends on a generic.
+
+A construct with no IP-XACT form (an integer-typed port, a limit given by an attribute) produces no document unless the entity is listed in `ipxact.exceptions` of `paths.yaml`, with the justification. `check` fails when an exception covers an entity that translates or no entity at all, and when it covers a component whose entities all translate and are not repeated in another component.
 
 ### 2.2. Vendor libraries
 
@@ -74,7 +76,7 @@ Validation runs without network access.
 | SCR 5.2 | C.6.2 | `parameterId` on a `user` or `generated` parameter |
 | SCR 5.13 | C.7 | Value inside `minimum` and `maximum` |
 | SCR 5.14 | 6.15.2.2 | A module parameter is valid only inside its instantiation |
-| SCR 5.16 | C.21 | The value resolves to the type of the parameter |
+| SCR 5.16 | C.21 | The value fits the type of the parameter: `byte`, `shortint`, `int` and `longint` signed, `bit` unsigned in the width of its vectors |
 | SCR 5.17 | Annex E | Well-formed expression |
 | SCR 5.18 | C.9.2 | Every identifier of an expression is a `parameterId` |
 | SCR 5.19 | B.2.5 | Expression without circular reference |

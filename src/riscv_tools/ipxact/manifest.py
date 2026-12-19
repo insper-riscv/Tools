@@ -125,6 +125,21 @@ def exceptions(root: Path) -> tuple[dict[str, str], list[str]]:
     return {str(k): str(v) for k, v in found.items()}, problems
 
 
+def _ports(
+    where: str, raw: Any, problems: list[str]
+) -> tuple[str, tuple[str, ...]]:
+    """Read the `prefix` and the `names` of an interface."""
+    if not isinstance(raw, dict):
+        return "", ()
+    listed = cast("dict[str, Any]", raw)
+    prefix = str(listed.get("prefix") or "")
+    names = listed.get("names", [])
+    if not isinstance(names, list):
+        problems.append(f"{where}: `ports.names` is a list")
+        return prefix, ()
+    return prefix, tuple(str(n) for n in cast("list[Any]", names))
+
+
 def _bus(entity: str, raw: Any, problems: list[str]) -> Bus | None:
     """Read one bus interface, reporting what is malformed."""
     where = f"interfaces.{entity}.buses"
@@ -132,12 +147,7 @@ def _bus(entity: str, raw: Any, problems: list[str]) -> Bus | None:
         problems.append(f"{where}: an interface is a mapping")
         return None
     body = cast("dict[str, Any]", raw)
-    ports = body.get("ports")
-    prefix, names = "", ()
-    if isinstance(ports, dict):
-        listed = cast("dict[str, Any]", ports)
-        prefix = str(listed.get("prefix", ""))
-        names = tuple(str(n) for n in listed.get("names", []))
+    prefix, names = _ports(where, body.get("ports"), problems)
     if not prefix and not names:
         problems.append(f"{where}: `ports` has a `prefix` or `names`")
     problems.extend(
@@ -166,9 +176,13 @@ def _entity(
         problems.append(f"interfaces.{name}: a mapping with buses and unbound")
         return None
     body = cast("dict[str, Any]", raw)
+    listed = body.get("buses", [])
+    if not isinstance(listed, list):
+        problems.append(f"interfaces.{name}: `buses` is a list")
+        listed = cast("list[Any]", [])
     buses = [
         bus
-        for item in body.get("buses", [])
+        for item in cast("list[Any]", listed)
         if (bus := _bus(name, item, problems)) is not None
     ]
     names = [bus.name for bus in buses]

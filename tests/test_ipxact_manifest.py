@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.ipxact.manifest import (
@@ -112,3 +113,30 @@ def test_vendor_stub() -> None:
     check_in("-- use altera_mf.all;", reduced)
     check_in("end entity;", reduced)
     check_not_in("architecture", reduced)
+
+
+@pytest.mark.parametrize(
+    ("body", "part"),
+    [
+        ("{buses: null}", "`buses` is a list"),
+        ("{buses: clock}", "`buses` is a list"),
+        (
+            "{buses: [{name: a, contract: c, role: target,"
+            " ports: {names: null}}]}",
+            "`ports.names` is a list",
+        ),
+        (
+            "{buses: [{name: a, contract: c, role: target,"
+            " ports: {names: i_clk}}]}",
+            "`ports.names` is a list",
+        ),
+    ],
+)
+def test_a_value_that_is_not_a_list_is_reported(
+    tmp_path: Path, body: str, part: str
+) -> None:
+    """A null or a string never breaks the read or splits in letters."""
+    root = _paths(tmp_path, f"interfaces:\n  e: {body}\n")
+    found, problems = load_interfaces(root)
+    check_in(part, " | ".join(problems))
+    check_equal([bus.names for bus in found["e"].buses if bus.names], [])

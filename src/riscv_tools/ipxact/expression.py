@@ -16,6 +16,7 @@ from typing import NamedTuple
 from xml.etree.ElementTree import Element
 
 from riscv_tools.ipxact.model import ExtractError
+from riscv_tools.ipxact.sv_expr import clog2
 
 Index = dict[str, Element]
 PICK_ARGUMENTS = 3
@@ -232,7 +233,7 @@ def _call(ctx: Context, element: Element) -> Value:
     if name in CLOG2 and len(actuals) == 1:
         arg = render(ctx, actuals[0])
         if arg.number is not None:
-            number = (arg.number - 1).bit_length()
+            number = clog2(arg.number)
             return Value(str(number), number)
         return Value(f"$clog2({arg.text})", None)
     return _expand(ctx, element, decl)
@@ -246,7 +247,17 @@ def _binary(ctx: Context, element: Element) -> Value:
     if left.number is not None and right.number is not None:
         number = func(left.number, right.number)
         return Value(str(number), number)
+    if element.get("kind") == "modulus_operator":
+        return Value(_floored(left.text, right.text), None)
     return Value(f"({left.text} {sign} {right.text})", None)
+
+
+def _floored(left: str, right: str) -> str:
+    """Write the VHDL `mod` with the remainder of SystemVerilog.
+
+    `%` follows the sign of the dividend, `mod` that of the divisor.
+    """
+    return f"((({left} % {right}) + {right}) % {right})"
 
 
 def _unary(ctx: Context, element: Element) -> Value:

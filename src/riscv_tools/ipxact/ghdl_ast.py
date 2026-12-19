@@ -42,6 +42,8 @@ GENERIC_TYPES = frozenset(
     {"natural", "integer", "positive", "boolean", "string"}
 )
 IMPLIED_MINIMUM = {"natural": 0, "positive": 1}
+# As colunas do GHDL contam a tabulação até a próxima parada.
+TAB_STOP = 8
 GENERIC_BIT_TYPES = frozenset({"std_logic", "std_logic_vector"})
 PACKAGE_LIBRARIES = {
     "std_logic_1164": "ieee",
@@ -273,7 +275,14 @@ def _number(text: str) -> int | None:
 
 
 def _literal(lines: list[str], node: Element) -> tuple[str, str]:
-    """Read the literal that follows the `:=` of a declaration.
+    """Read a string or bit-string literal at its place in the source.
+
+    Parameters
+    ----------
+    lines : list of str
+        The lines of the source.
+    node : Element
+        The literal node; GHDL gives its line and column.
 
     Returns
     -------
@@ -281,9 +290,9 @@ def _literal(lines: list[str], node: Element) -> tuple[str, str]:
         The base prefix (`x`, `b`, `o` or empty) and the digits.
     """
     row = int(node.get("line", "1")) - 1
-    start = lines[row].find(":=")
-    rest = lines[row][start + 2 :].lstrip() if start >= 0 else ""
-    match = re.match(r'([xXbBoO]?)"([^"]*)"', rest)
+    column = int(node.get("col", "1")) - 1
+    text = lines[row].expandtabs(TAB_STOP)[column:]
+    match = re.match(r'([xXbBoO]?)"([^"]*)"', text)
     if match is None:
         raise refuse(node, "string literal not found in the source")
     return match.group(1).lower(), match.group(2)
@@ -299,10 +308,12 @@ def _sized(lines: list[str], node: Element) -> str:
     base, digits = _literal(lines, node)
     bits = {"x": 4, "o": 3}.get(base, 1)
     letter = {"x": "h", "o": "o"}.get(base, "b")
-    return f"{len(digits) * bits}'{letter}{digits}"
+    # O sublinhado só separa os dígitos e não conta na largura.
+    width = len(digits.replace("_", "")) * bits
+    return f"{width}'{letter}{digits}"
 
 
-def _bits(node: Element, lines: list[str], width: int) -> str:
+def _bits(node: Element, lines: list[str], widths: list[int]) -> str:
     """Render the default of a bit-vector generic as a sized literal."""
     kind = node.get("kind")
     if kind == "string_literal8":
@@ -312,25 +323,33 @@ def _bits(node: Element, lines: list[str], width: int) -> str:
     if kind == "aggregate" and only is not None and len(only) == 1:
         fill = only[0].find("associated_expr")
         if (
-            only[0].get("kind") == "choice_by_others"
+            widths
+            and only[0].get("kind") == "choice_by_others"
             and fill is not None
             and fill.get("identifier") in ("'0'", "'1'")
         ):
-            return f"{width}'b{fill.get('identifier', '')[1] * width}"
+            return f"{widths[0]}'b{fill.get('identifier', '')[1] * widths[0]}"
     raise refuse(node, "bit vector default that is not a literal or others")
 
 
 def _default(
-    ctx: Context, lines: list[str], node: Element, vectors: list[int]
+    ctx: Context,
+    lines: list[str],
+    node: Element,
+    widths: list[int] | None,
 ) -> str:
-    """Render the default value of a generic."""
+    """Render the default value of a generic.
+
+    `widths` is None for a generic that is not a bit vector; it is empty
+    when the width of the vector depends on another generic.
+    """
     kind = node.get("kind")
-    if kind == "string_literal8" and not vectors:
+    if kind == "string_literal8" and widths is None:
         return _source_text(lines, node)
     if kind == "character_literal":
         return f"1'b{node.get('identifier', '')[1]}"
-    if vectors:
-        return _bits(node, lines, vectors[0])
+    if widths is not None:
+        return _bits(node, lines, widths)
     return render(ctx, node).text
 
 
@@ -353,7 +372,8 @@ def _generic(ctx: Context, lines: list[str], node: Element) -> Generic:
     minimum = IMPLIED_MINIMUM.get(type_name) if minimum is None else minimum
     text = None
     if default is not None:
-        text = _default(ctx, lines, default, widths)
+        vector = type_name in GENERIC_BIT_TYPES and bool(vectors)
+        text = _default(ctx, lines, default, widths if vector else None)
     line = int(node.get("line", "0"))
     return Generic(
         name,
