@@ -25,8 +25,10 @@ The `Dockerfile` starts from the `ci-elf` image that [Infra](https://github.com/
 
 ```bash
 docker build -t riscv-tools-tests .
-docker run --rm -v "$PWD:/workspace" riscv-tools-tests
-docker run --rm -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
+docker run --rm --security-opt=no-new-privileges --cap-drop all \
+    -v "$PWD:/workspace" riscv-tools-tests
+docker run --rm --security-opt=no-new-privileges --cap-drop all \
+    -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
 ```
 
 The base image is the `latest` of `ci-elf`. To test against a specific publication, pass its `sha-` tag:

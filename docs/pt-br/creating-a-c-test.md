@@ -1,5 +1,7 @@
 # Criando um teste RISC-V em C
 
+🌐 [Português](creating-a-c-test.md) · [English](../en/creating-a-c-test.md)
+
 ## 1. Onde ele fica
 
 Crie uma pasta em `paths.c_dir` do projeto consumidor (normalmente `c/`), com o nome do que o teste faz, contendo um `src.c`:
@@ -51,7 +53,7 @@ int main(void) {
 
 O `RV32_PASS()` escreve `1` no `tohost`. O `RV32_FAIL()` reporta o código de falha 1 e o `RV32_FAIL(n)` reporta o código `n` (um código 0 é reportado como 1), escrito como `(n << 1) | 1`; o `run` o imprime como `FAIL (code n)`, então cada checagem que falha pode ter o próprio código.
 
-O `rv32_test.h` é gerado a partir do `memory.tohost_addr` do seu `config.yaml`: não o escreva à mão; gere (ou gere de novo, depois de mudar esse endereço) com:
+O `rv32_test.h` é gerado a partir do `memory.tohost_addr` do seu `config.yaml`, então não o escreva à mão. Gere (ou gere de novo, depois de mudar esse endereço) com:
 
 ```bash
 uv run riscv-tools --config <project>/config.yaml generate-header

@@ -15,6 +15,9 @@ As regras de codificação por linguagem ficam nos [guias de contribuição da o
 | C | Os programas e o runtime mínimo dos testes, em `tests/fixtures/` | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/c.md) |
 | Rust | O modelo `semihosting.rs` do `debug_session`, sem crate, conferido só pelo `rustfmt` | [rust.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/rust.md) |
 | Dockerfile | O `Dockerfile` da raiz | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/dockerfile.md) |
+| Bash | Os scripts de shell das fixtures de `tests/fixtures` | [bash.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/bash.md) |
+| Markdown | A documentação em `docs/`, os `README`, `CONTRIBUTING` e `AUTHORS` | [markdown.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/markdown.md) |
+| C | Os programas das fixtures de `tests/fixtures`, que o CI ainda não confere (seção 4) | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/c.md) |
 
 Os comandos que o CI roda para essas linguagens estão na seção 4, e a configuração do VSG deste repositório está na seção 5.
 

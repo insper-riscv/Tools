@@ -20,6 +20,8 @@ uv run riscv-tools --root <project> build-libs --rust --platform src/de0-cv/plat
 | `--prefix` | The toolchain folder with the `.tag` and `.picolibc.tag` files; by default the one above the `bin` of `--gcc` |
 | `--libs-build` | The C and C++ generator of the image; `libs-build` by default |
 | `--rustc`, `--cargo` | The Rust compiler and `cargo` |
+| `--threads` | The threading model of `libstdc++`, `single` (default) or `posix` (section 3) |
+| `--pthread-include` | The folder with the `pthread.h` of the port; required with `--threads posix` and refused without it |
 | `--dry-run` | Does not generate: says where the libraries are, if anywhere |
 | `--print-flags` | Prints only the compiler options (or the `RUSTFLAGS`), for a script or an SDK |
 | `--json` | Prints the JSON document of the Tools instead of the text |
@@ -141,7 +143,7 @@ The generation runs in a temporary folder of the cache itself and takes its plac
 
 ## 9. Tests
 
-`tests/test_libs_build.py` uses a fake GCC (the one of `check-multilib`) and a fake `libs-build` in bash that follows the interface of section 2.3. It checks the key, the commits, the decision, the single generation, a changed hash, the stamp of another key, the failure of the generator, four requests at once, the options of `compile` and the command. `tests/test_libs_build_rust.py` uses a fake `rustc` and `cargo` for the target, the `sysroot`, the single generation, the failure and the command.
+`tests/test_libs_build.py` uses a fake GCC (the one of `check-multilib`) and a fake `libs-build` in bash that follows the interface of section 2.3. It checks the key, the commits, the decision, the single generation, a changed hash, the stamp of another key, the failure of the generator, four requests at once, the options of `compile` and the command. `tests/test_libs_build_rust.py` uses a fake `rustc` and `cargo` for the target, the `sysroot`, the single generation, the failure and the command. `tests/test_libs_build_threads.py` covers the threading model of section 3, in the key, in `compile` and in the command. `tests/test_libs_robustness.py` covers the `gdbinit` under its lock, the swap of a folder already published, the reading of the variants, the normalization of the `-march` and the refusals of an invalid stamp or target specification.
 
 ---
 

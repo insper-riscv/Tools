@@ -27,6 +27,12 @@ riscv-tools debug build/programa.elf --platform platform.yaml --target remote-bi
 | :--- | :--- |
 | `--march` | Substitui o `-march` da plataforma. |
 | `--rust` | Usa o `rust-gdb`. |
+| `--gdb` | O GDB a rodar, no lugar de `riscv32-unknown-elf-gdb` ou do `rust-gdb` de `--rust`. |
+| `--spike` | O Spike com o Debug Module em `0x0`; o padrão é `spike-debug` quando instalado, e `spike` nos demais casos. |
+| `--adapter` | Script do OpenOCD de uma placa, no lugar do `remote_bitbang`. |
+| `--jtag-port` | Porta do servidor `remote_bitbang` (padrão 9824). |
+| `--gdb-port` | Porta em que o OpenOCD espera o GDB (padrão 3333). |
+| `--irlen` | Bits do registrador de instrução do JTAG (padrão 5). |
 | `-ex` | Comando do GDB, repetível. Com ele o GDB roda em lote e termina. |
 | `--gdb-script` | Mais um script do GDB, como o `gdbinit` das bibliotecas do [`build-libs`](libs_build.md). |
 | `--no-load` | Não grava o programa no alvo. |

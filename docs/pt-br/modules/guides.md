@@ -61,6 +61,8 @@ A configuração vem de `referencias/<linguagem>/` do `.github`. O comando procu
 
 O `shfmt` recebe as opções que o `.editorconfig` de referência descreve (`-i 2 -ln bash -ci -bn`).
 
+No `[tool.ruff]`, o repositório também declara `src` e o `exclude` de `[tool.ruff.format]`, que são caminhos.
+
 ### 3.1. O que o repositório acrescenta
 
 O repositório não substitui a configuração de referência. O que é dele fica em três lugares.

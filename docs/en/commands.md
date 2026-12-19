@@ -61,7 +61,7 @@ uv run riscv-tools --config config.yaml compile --emit asm
 | [`debug-semihosting`](modules/debug_session.md) | no | Writes the semihosting module of a Rust program. |
 | [`generate-golden`](modules/golden_generator.md) | yes | Generates a golden by running an ELF on Spike. |
 | [`trace-compare`](modules/trace_compare.md) | no | Points at the first instruction where the design diverges from Spike. |
-| [`trace`](modules/trace_common.md) | no | Configures, collects and decodes the processor trace. |
+| [`trace`](modules/trace_common.md) | no | Configures (`trace configure`), starts (`start`), stops (`stop`), collects (`collect`) and decodes (`decode`) the processor trace. |
 
 ```bash
 uv run riscv-tools --config config.yaml compile --emit hex

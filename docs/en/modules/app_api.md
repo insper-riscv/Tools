@@ -154,6 +154,7 @@ Switching to a type with a larger sector recomputes the banks, even without a ch
 | `limits.onchip_first_with_bus` | True when the first instruction memory may be `onchip` with the others on the bus |
 | `limits.data_free_base` | True: every memory of `memory.data` takes `base` (left out, it follows the one before) and may sit in any order, as long as it is above the instructions and does not overlap |
 | `limits.data_holes` | True: what lies between two data memories is a hole that reads zero and drops the write ([memory_map.md](memory_map.md), section 7.8.1) |
+| `boards[].memory_support` | The memory types of each side on a board (section 5.2) |
 
 In `platform show`, `resolved` carries the computed map of each memory, so the app does not add sizes.
 
@@ -165,7 +166,6 @@ In `platform show`, `resolved` carries the computed map of each memory, so the a
 | `data_roles.cache`, `data_roles.fetch` | The position of the memory that declares the data cache (the first that is not `onchip`) and the one of `fetch` (`null` when off) |
 
 With `derive`, changing the base or the size of a data memory moves the `reserved` words to the end of the memory of the highest address.
-| `boards[].memory_support` | The memory types of each side on a board (section 5.2) |
 
 ### 5.2. `memory_support`
 

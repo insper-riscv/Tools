@@ -1,5 +1,7 @@
 # Creating a RISC-V test in C
 
+🌐 [Português](../pt-br/creating-a-c-test.md) · [English](creating-a-c-test.md)
+
 ## 1. Where it goes
 
 Create a folder under the consuming project's `paths.c_dir` (typically `c/`), named for what the test does, containing a `src.c`:

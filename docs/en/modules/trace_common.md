@@ -41,6 +41,8 @@ uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output tr
 | `stop` | Disables the trace and waits for what is in flight. With `--funnel-base`, drains the funnel before disabling the sink and leaves it on for a new `start`. |
 | `collect` | Writes the content of the RAM, oldest byte first, and warns when the beginning was lost. |
 
+The four commands find the Tcl server of OpenOCD through `--host` (default `localhost`) and `--port` (default 6666).
+
 ## 3. Decode
 
 ```bash

@@ -20,6 +20,8 @@ uv run riscv-tools --root <projeto> build-libs --rust --platform src/de0-cv/plat
 | `--prefix` | A pasta da toolchain com os arquivos `.tag` e `.picolibc.tag`; por padrão a que fica acima do `bin` de `--gcc` |
 | `--libs-build` | O gerador de C e C++ da imagem; por padrão `libs-build` |
 | `--rustc`, `--cargo` | O compilador e o `cargo` de Rust |
+| `--threads` | O modelo de threads da `libstdc++`, `single` (padrão) ou `posix` (seção 3) |
+| `--pthread-include` | A pasta com o `pthread.h` do porte; obrigatória com `--threads posix` e recusada sem ele |
 | `--dry-run` | Não gera: diz onde estão as bibliotecas, se estiverem em algum lugar |
 | `--print-flags` | Imprime só as opções do compilador (ou o `RUSTFLAGS`), para um script ou um SDK |
 | `--json` | Imprime o documento JSON do Tools no lugar do texto |
@@ -141,7 +143,7 @@ A geração roda numa pasta temporária do próprio cache e entra no lugar por r
 
 ## 9. Testes
 
-`tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 2.3. Verifica a chave, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando. `tests/test_libs_build_rust.py` usa um `rustc` e um `cargo` falsos para o alvo, o `sysroot`, a geração única, a falha e o comando.
+`tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 2.3. Verifica a chave, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando. `tests/test_libs_build_rust.py` usa um `rustc` e um `cargo` falsos para o alvo, o `sysroot`, a geração única, a falha e o comando. `tests/test_libs_build_threads.py` cobre o modelo de threads da seção 3, na chave, no `compile` e no comando. `tests/test_libs_robustness.py` cobre o `gdbinit` sob trava, a troca de uma pasta já publicada, a leitura das variantes, a normalização do `-march` e as recusas de um carimbo ou de uma especificação de alvo inválidos.
 
 ---
 

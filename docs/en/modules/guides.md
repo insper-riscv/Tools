@@ -61,6 +61,8 @@ The configuration comes from `referencias/<language>/` of the `.github`. The com
 
 `shfmt` receives the options that the reference `.editorconfig` describes (`-i 2 -ln bash -ci -bn`).
 
+In `[tool.ruff]`, the repository also declares `src` and the `exclude` of `[tool.ruff.format]`, which are paths.
+
 ### 3.1. What the repository adds
 
 The repository does not replace the reference configuration. What is its own stays in three places.
