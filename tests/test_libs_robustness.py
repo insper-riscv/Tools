@@ -9,6 +9,7 @@ from support import check, check_equal
 from riscv_tools import libs_build
 from riscv_tools.compiler import cxx
 from riscv_tools.libs_build import debug
+from riscv_tools.multilib.toolchain import Toolchain
 
 
 def test_the_gdbinit_is_written_under_a_lock_and_replaced(
@@ -74,3 +75,24 @@ def test_a_folder_that_only_ends_alike_is_not_the_variant(
     found.write_text("")
     check(not cxx.library_is_of_variant(str(found), "rv32i/ilp32"))
     check(cxx.library_is_of_variant(str(found), "my_rv32i/ilp32"))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "a;@march=rv32i@mcmodel=medlow@mabi=ilp32",
+        "a;@mabi=ilp32@march=rv32i",
+    ],
+)
+def test_the_variants_are_read_in_any_order(
+    monkeypatch: pytest.MonkeyPatch, line: str
+) -> None:
+    """Other flags between or a swapped order keep the variant."""
+    toolchain = Toolchain("riscv32-unknown-elf-gcc", "readelf")
+
+    def ask(*_args: object) -> str:
+        return f".;\n{line}\n"
+
+    monkeypatch.setattr(Toolchain, "_ask", ask)
+    found = toolchain.variants("rv32i", "ilp32")
+    check_equal([abi for _, abi in found], ["ilp32"])

@@ -1,6 +1,5 @@
 """Ask the GCC and the `readelf` of a toolchain about a request."""
 
-import re
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,8 +10,6 @@ from riscv_tools.process import QUICK, allow_only, run_tool
 
 GCC = "riscv32-unknown-elf-gcc"
 SPECS = "picolibc.specs"
-# O `-march` e o `-mabi` de cada variante em `-print-multi-lib`.
-_MULTILIB_RE = re.compile(r"@march=([a-z0-9_]+)@mabi=([a-z0-9]+)")
 _PROBE = "int riscv_tools_probe;\n"
 
 
@@ -39,6 +36,23 @@ def in_folder(path: Path, folder: str) -> bool:
     if folder in ("", "."):
         return True
     return path.parent.as_posix().endswith(f"/{folder}")
+
+
+def _flags(line: str) -> dict[str, str]:
+    """Read the `@name=value` options of a `-print-multi-lib` line.
+
+    Parameters
+    ----------
+    line : str
+        `folder;@march=...@mabi=...`, with the options in any order.
+
+    Returns
+    -------
+    dict of str to str
+        The value of each option that has one.
+    """
+    options = line.partition(";")[2].split("@")
+    return dict(o.split("=", 1) for o in options if "=" in o)
 
 
 def readelf_of(gcc: str) -> str:
@@ -262,9 +276,11 @@ class Toolchain:
             one not included.
         """
         listed = self._ask(march, abi, "-print-multi-lib")
+        flags = (_flags(line) for line in listed.splitlines())
         return [
-            (parse_arch(found[1]), found[2])
-            for found in _MULTILIB_RE.finditer(listed)
+            (parse_arch(found["march"]), found["mabi"])
+            for found in flags
+            if "march" in found and "mabi" in found
         ]
 
     def library(self, march: str, abi: str, name: str) -> Path | None:
