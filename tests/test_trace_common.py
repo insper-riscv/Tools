@@ -10,7 +10,7 @@ from trace_support import BASE, FakeBus, words, write_elf
 from riscv_tools import trace_common as tc
 from riscv_tools.cli import main
 from riscv_tools.trace_common.lines import parse
-from riscv_tools.trace_common.protocols import decoder
+from riscv_tools.trace_common.protocols import PACKAGES, decoder
 from riscv_tools.trace_common.report import as_json, as_text
 from riscv_tools.trace_common.settings import settings_from
 
@@ -231,7 +231,10 @@ def test_locate_without_addresses_runs_nothing(tmp_path: Path) -> None:
     assert tc.locate(tmp_path / "a.elf", [], "missing") == {}
 
 
-def test_missing_protocol_package_is_an_error() -> None:
+def test_missing_protocol_package_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(PACKAGES, "NTRACE", "riscv_tools.absent")
     with pytest.raises(ValueError, match="no decoder"):
         decoder("NTRACE")
 
