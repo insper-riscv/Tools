@@ -97,7 +97,9 @@ def sim_settings(
         A run file asks for an image that the run does not write.
     """
     run_files: dict[str, Path] = {}
-    for name, template in (sim_cfg.get("run_files") or {}).items():
+    files: dict[str, Any] = sim_cfg.get("run_files") or {}
+    env: dict[str, Any] = sim_cfg.get("env") or {}
+    for name, template in files.items():
         source = str(fill_template(template, names))
         if not source:
             raise ValueError(
@@ -109,8 +111,7 @@ def sim_settings(
         ghdl_flags=list(sim_cfg.get("ghdl_flags") or []),
         run_files=run_files,
         extra_env={
-            key: str(fill_template(value, names))
-            for key, value in (sim_cfg.get("env") or {}).items()
+            key: str(fill_template(value, names)) for key, value in env.items()
         },
     )
 

@@ -1,4 +1,4 @@
-"""sim_runner: um results.xml de outra execução não vale como resultado."""
+"""sim_runner: um results.xml antigo não vale como resultado."""
 
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import pytest
 
 from riscv_tools.sim_runner import core
 
-_PASS_XML = (
+_OLD_RESULT = (
     '<testsuites><testsuite><testcase name="old"/></testsuite></testsuites>'
 )
 
@@ -31,7 +31,7 @@ def test_a_stale_results_file_does_not_hide_a_crash(
         return _CrashingRunner()
 
     monkeypatch.setattr(core, "get_runner", runner)
-    (tmp_path / "results.xml").write_text(_PASS_XML, encoding="utf-8")
+    (tmp_path / "results.xml").write_text(_OLD_RESULT, encoding="utf-8")
     with pytest.raises(SystemExit):
         core.run_test(
             toplevel="dut",

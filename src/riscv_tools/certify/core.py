@@ -307,6 +307,7 @@ def _run_elf(
         "boot_memory_mif_path": "",
     }
     sdram = act_cfg.get("sdram_base") is not None
+    settings = sim_runner.sim_settings(cfg["sim"], names)
     return sim_runner.run_test(
         toplevel=cfg["sim"]["toplevel"],
         vhdl_sources=inputs.vhdl_sources,
@@ -317,7 +318,9 @@ def _run_elf(
         build_dir=test_build_dir / "sim_work",
         parameters=without_undeclared_off(parameters, inputs.declared),
         libraries_dir=inputs.libraries_dir,
-        **sim_runner.sim_settings(cfg["sim"], names),
+        ghdl_flags=settings["ghdl_flags"],
+        run_files=settings["run_files"],
+        extra_env=settings["extra_env"],
         # the memories are big arrays, which GHDL refuses to put on
         # the stack by default
         ghdl_run_flags=["--max-stack-alloc=0"],

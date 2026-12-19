@@ -99,6 +99,7 @@ class _Suite:
         golden_path = (
             self.root / entry["golden"] if "golden" in entry else None
         )
+        settings = sim_settings(sim_cfg, names)
         passed = run_test(
             toplevel=sim_cfg["toplevel"],
             vhdl_sources=self.inputs.vhdl_sources,
@@ -117,7 +118,9 @@ class _Suite:
             data_base=self.cfg["memory"]["data_base"],
             golden_path=golden_path,
             libraries_dir=self.inputs.libraries_dir,
-            **sim_settings(sim_cfg, names),
+            ghdl_flags=settings["ghdl_flags"],
+            run_files=settings["run_files"],
+            extra_env=settings["extra_env"],
         )
         print(f"{name}: {'PASS' if passed else 'FAIL'}")
         return passed
@@ -178,5 +181,3 @@ def run_suite(
         boot_memories=boot_memories,
     )
     return {str(entry["name"]): suite.run_entry(entry) for entry in manifest}
-
-
