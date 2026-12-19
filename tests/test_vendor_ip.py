@@ -4,12 +4,13 @@ from pathlib import Path
 
 import yaml
 from peripherals_support import request
-from support import check, check_equal, check_in, check_not_in
+from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools.board_check import check_platform
 from riscv_tools.board_generate import Generated, GenerateRequest, generate
 from riscv_tools.board_generate.vendor_ip import vendor_ip
 from riscv_tools.memory_map.platform_format import normalize
+from riscv_tools.process import NO_LIMIT, run_tool
 
 PLATFORM = {
     "peripherals": [{"name": "A", "kind": "adc", "chip": "max10", "base": 0}]
@@ -56,7 +57,7 @@ def test_the_ip_is_recognised_by_the_file_that_instances_it() -> None:
         ),
     )
     script = found.files["generate_ip.sh"]
-    check_in('"$here/../../Peripherals/src/ADC/max10/ip/generate.sh"', script)
+    check_in('"$here"/../../Peripherals/src/ADC/max10/ip/generate.sh', script)
 
 
 def test_no_ip_without_the_instance() -> None:
@@ -65,6 +66,23 @@ def test_no_ip_without_the_instance() -> None:
     check_equal(vendor_ip(SOURCES, {}).qsf_lines, ())
     check_equal(found.qsf_lines, ())
     check_equal(found.files, {})
+
+
+def test_the_ip_script_does_not_expand_the_generator_path(
+    tmp_path: Path,
+) -> None:
+    """A folder named `$(...)` is a folder, not a command."""
+    found = vendor_ip(("$(touch ran)/max10_adc_ip.vhd",), PLATFORM)
+    script = tmp_path / "generate_ip.sh"
+    script.write_text(found.files["generate_ip.sh"], encoding="utf-8")
+    run_tool(
+        ["bash", str(script)],
+        cwd=tmp_path,
+        check=False,
+        capture_output=True,
+        timeout=NO_LIMIT,
+    )
+    check_false((tmp_path / "ran").exists())
 
 
 def test_the_project_carries_the_ip(tmp_path: Path) -> None:
