@@ -521,9 +521,6 @@ package body config_pkg is
         assert not DBG_TRACE or DBG_TRACE_SINK /= RAM or DBG_TRACE_RAM_KB /= 0
             report "DBG_TRACE com destino RAM exige DBG_TRACE_RAM_KB maior que 0"
             severity failure;
-        assert DBG_TRACE_SINK /= PIB or DBG_TRACE_PIB_WIDTH /= 0
-            report "DBG_TRACE_SINK PIB exige DBG_TRACE_PIB_WIDTH maior que 0"
-            severity failure;
         assert DBG_TRACE_RETURN_MODE = NONE or DBG_TRACE_RETURN_STACK /= 0
             report "DBG_TRACE_RETURN_MODE exige DBG_TRACE_RETURN_STACK maior que 0"
             severity failure;

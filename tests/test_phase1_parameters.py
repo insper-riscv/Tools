@@ -129,7 +129,8 @@ def test_zclsd_takes_the_compressed_library() -> None:
             "",
         ),
         (_TRACE | {"DBG_TRACE_SINK": "SMEM"}, "has no hardware yet"),
-        (_TRACE | {"DBG_TRACE_SINK": "PIB"}, "PIB exige"),
+        # Largura 0 é o modo serial do PIB.
+        (_TRACE | {"DBG_TRACE_SINK": "PIB"}, ""),
         (
             _TRACE | {"DBG_TRACE_SINK": "PIB", "DBG_TRACE_PIB_WIDTH": "4"},
             "",

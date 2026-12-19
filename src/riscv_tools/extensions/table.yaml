@@ -570,10 +570,6 @@ parameter_rules:
     also: {DBG_TRACE_SINK: [RAM]}
     needs: {DBG_TRACE_RAM_KB: {not: [0]}}
     message: DBG_TRACE com destino RAM exige DBG_TRACE_RAM_KB maior que 0
-  - parameter: DBG_TRACE_SINK
-    is: [PIB]
-    needs: {DBG_TRACE_PIB_WIDTH: {not: [0]}}
-    message: DBG_TRACE_SINK PIB exige DBG_TRACE_PIB_WIDTH maior que 0
   - parameter: DBG_TRACE_RETURN_MODE
     needs: {DBG_TRACE_RETURN_STACK: {not: [0]}}
     message: DBG_TRACE_RETURN_MODE exige DBG_TRACE_RETURN_STACK maior que 0
