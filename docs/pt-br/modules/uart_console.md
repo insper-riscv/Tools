@@ -19,6 +19,8 @@ riscv-tools --config <config.yaml> console [--seconds N] [--send TEXTO] [--inter
 
 Com `--interactive` o programa recebe cada linha digitada, e o console termina com o fim da entrada (Ctrl-D); o `--send` não é usado.
 
+O `quartus_stp` é encerrado junto com o console, também num erro ou num Ctrl-C, e é morto se não atender ao pedido em 5 segundos.
+
 Um programa só imprime na UART depois que um host a varreu, então inicie o console antes ou durante a execução; um programa que não encontra ninguém ouvindo não espera por ninguém. Quando o programa imprime mais rápido que o console lê (cerca de quatro bytes por varredura), ele espera espaço na fila até um limite e então descarta o byte; o buffer de stdout na SDRAM guarda todos os bytes até o tamanho dele.
 
 ## 3. Pré-requisitos
