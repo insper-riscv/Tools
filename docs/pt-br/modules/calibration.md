@@ -11,14 +11,14 @@ Para cada perfil da lista o laço executa, nesta ordem:
 3. completa o pacote com as constantes das interrupções que o topo ainda lê quando o perfil não tem interrupções;
 4. com `project.board`, escreve o projeto da placa com `riscv-tools --board <placa> board generate`, de modo que o pacote do mapa de memória da cópia entra no `.qsf` como fonte (as fontes vêm do campo `top` da plataforma, ou de `project.targets` da lista de perfis, que vira `--target`);
 5. calcula o hash das fontes que o Quartus lê (as do `.qsf` e o `platform.yaml`);
-6. toma o travamento da máquina (`/tmp/quartus-<máquina>.lock`, o mesmo das outras trilhas) e roda `quartus_sh -t <script> <semente> <map|fit> [GENERIC=valor ...]`, em que o script é o do projeto ou o `compile.tcl` de `program --stop-after`;
+6. toma o travamento da máquina (`/tmp/quartus-<máquina>.lock`, o mesmo das outras trilhas; um link ou um arquivo que não é comum no lugar dele é recusado) e roda `quartus_sh -t <script> <semente> <map|fit> [GENERIC=valor ...]`, em que o script é o do projeto ou o `compile.tcl` de `program --stop-after`;
 7. lê o `*.map.rpt` e o `*.map.summary` (e, com `fit`, o `*.fit.rpt` e o `*.fit.summary`) e grava um registro YAML.
 
 Um perfil cujo registro já traz o mesmo hash, semente e generics é pulado, de modo que uma execução interrompida continua de onde parou.
 
 ## 2. Registro bruto
 
-Um arquivo por perfil, em `Platform/boards/calibration/raw/<família>/<id>.yaml`.
+Um arquivo por perfil, em `Platform/boards/calibration/raw/<família>/<id>.yaml`. O `id` nomeia esse arquivo e a pasta de trabalho: só letras, dígitos, `_`, `.` e `-`, sem `..` e sem começar por `.` ou `-`, e nenhum dos dois pode sair da própria pasta ([`contained_path`](contained_path.md)).
 
 | Campo | Conteúdo |
 | :--- | :--- |
