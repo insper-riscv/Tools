@@ -17,6 +17,8 @@ Any subcommand goes through the script, for example `./rt project build` or `./r
 
 The container runs as the user who called the script, with no Linux capability and no way to gain privileges. Its `HOME` is the folder `riscv-tools/home` inside `XDG_CACHE_HOME` (default `~/.cache`), which only that user can open. An `rt` already written does not update itself; to get these options, generate the project again or copy the file from a new project.
 
+`rt` mounts the whole `/tmp` of the computer into the container, read and write, because the locks of the boards live there and only exclude those who open the same file. What runs in the container therefore reaches the files the user reaches in `/tmp`.
+
 ## 2. Usage
 
 ```bash
