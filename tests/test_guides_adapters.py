@@ -129,11 +129,16 @@ def test_dockerfile_uses_the_reference_configuration(
 
 
 def test_rust_clippy_reads_the_reference_folder(tmp_path: Path) -> None:
-    """Clippy is pointed at the folder of the reference with `env`."""
+    """Clippy is pointed at the folder of the reference by variable."""
     context = _context(tmp_path, tmp_path / "s", {"rust": ["src/main.rs"]})
     tools = _by_name(ADAPTERS["rust"](context))
     clippy = tools["cargo-clippy"]
     check_equal(clippy.binary, "cargo")
+    check_equal(clippy.command[:2], ["cargo", "clippy"])
+    check_equal(
+        clippy.env["CLIPPY_CONF_DIR"],
+        str(config.PACKAGED / "referencias" / "rust"),
+    )
     check_in("-D", clippy.command)
     check_equal(tools["cargo-audit"].network, True)
 
@@ -187,3 +192,64 @@ def test_pyrefly_skips_the_files_its_exclusions_name(tmp_path: Path) -> None:
     check_in("tests/t.py", command)
     check_not_in("scripts/s.py", command)
     check_not_in("src/gen_x.py", command)
+
+
+def test_python_tools_receive_the_paths_of_the_repository(
+    tmp_path: Path,
+) -> None:
+    """Each accepted key of `pyproject.toml` reaches its tool."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "pyproject.toml").write_text(PATHS_PYPROJECT)
+    files = ["src/a.py", "src/gen/g.py", "tests/t.py", "tools/x.py"]
+    context = _context(root, tmp_path / "scratch", {"python": files})
+    tools = _by_name(ADAPTERS["python"](context))
+    check_in(f'src=["{root / "lib"}"]', tools["ruff"].command)
+    check_in('format.exclude=["gen/**"]', tools["ruff-format"].command)
+    pyrefly = [w for w in tools["pyrefly"].command if w in files]
+    check_equal(pyrefly, ["src/a.py", "src/gen/g.py", "tests/t.py"])
+    complexipy = [w for w in tools["complexipy"].command if w in files]
+    check_equal(complexipy, ["src/a.py"])
+
+
+def test_python_tools_with_no_file_left_do_not_run(tmp_path: Path) -> None:
+    """An empty list would make a tool check something else."""
+    (tmp_path / "pyproject.toml").write_text(
+        """[tool.pylint.main]
+ignore = ["x"]
+[tool.pyrefly]
+project-excludes = ["x/**"]
+[tool.complexipy]
+exclude = ["x"]
+"""
+    )
+    context = _context(tmp_path, tmp_path / "s", {"python": ["x/a.py"]})
+    names = [spec.name for spec in ADAPTERS["python"](context)]
+    for absent in ("pylint", "pyrefly", "complexipy"):
+        check_not_in(absent, names)
+
+
+def test_semgrep_leaves_out_what_the_guides_exclude(tmp_path: Path) -> None:
+    """The globs of `tree.guides.exclude` reach `semgrep`."""
+    (tmp_path / "paths.yaml").write_text(
+        "tree:\n  guides:\n    exclude: ['gen/*']\n"
+    )
+    context = _context(tmp_path, tmp_path / "s", {"python": ["a.py"]})
+    command = _by_name(ADAPTERS["python"](context))["semgrep"].command
+    check_in("--exclude=gen/*", command)
+
+
+PATHS_PYPROJECT = """\
+[tool.ruff]
+src = ["lib"]
+
+[tool.ruff.format]
+exclude = ["gen/**"]
+
+[tool.pyrefly]
+project-includes = ["src", "tests/**/*.py"]
+
+[tool.complexipy]
+paths = ["src"]
+exclude = ["src/gen"]
+"""

@@ -1,7 +1,6 @@
 """Run the checks of the contribution guides over a repository."""
 
 import json
-import os
 import shutil
 import tempfile
 from collections import Counter
@@ -28,7 +27,7 @@ from riscv_tools.guides.model import (
     Violation,
 )
 from riscv_tools.guides.parsers import raw_tail
-from riscv_tools.process import NO_LIMIT, run_tool
+from riscv_tools.process import NO_LIMIT, clean_environment, run_tool
 
 
 @dataclass
@@ -76,7 +75,8 @@ class Report:
         Returns
         -------
         str
-            An object with the violations, the counts and the status.
+            An object with the tools, the violations, the counts and
+            the status.
         """
         return json.dumps(
             {
@@ -84,6 +84,7 @@ class Report:
                 "guides": self.guides,
                 "packaged": self.packaged,
                 "problems": self.problems,
+                "tools": self.tools,
                 "summary": self.counts(),
                 "violations": [vars(v) for v in self.violations],
             },
@@ -144,7 +145,8 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
     Returns
     -------
     list of Finding
-        The findings; empty when the tool exits with 0.
+        The findings; empty when the tool exits with 0, unless its
+        output is the list of problems (`lists`).
     """
     if spec.call is not None:
         return spec.call()
@@ -154,11 +156,11 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
         capture_output=True,
         text=True,
         check=False,
-        env={**os.environ, "NO_COLOR": "1"},
+        env={**clean_environment(), "NO_COLOR": "1", **spec.env},
         timeout=NO_LIMIT,
     )
     if not done.returncode:
-        return []
+        return spec.parse(done.stdout) if spec.lists else []
     output = done.stdout + done.stderr
     found = spec.parse(done.stdout) or spec.parse(output)
     if found:

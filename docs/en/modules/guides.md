@@ -53,7 +53,7 @@ The Bash limit counts the lines of the script after formatting it with `shfmt`, 
 
 ## 3. Configuration
 
-The configuration comes from `referencias/<language>/` of the `.github`. The command looks for the folder in `$ORG_GUIDES_DIR` and, without it, in `/opt/org-guides`, which Infra writes into the images. If neither exists, it uses the copy the package carries in `src/riscv_tools/guides/packaged/` and warns on `stderr`. A tool receives the file of the folder through its own argument (`--config`, `--rcfile`, `--style=file:` and the like). `pyright` and `pyrefly` read a file generated in a temporary folder, which starts from the reference one and carries the paths of the repository. Both run in `strict`, as the reference file demands. The VSG keeps using the `vsg.yaml` of the [vhdl_style](vhdl_style.md) module. The check runs only the rules the gate demands, like `check-vhdl-style` without `--full`, so what `vsg.yaml` leaves out of the gate is not checked here (`check-vhdl-style --full` applies every rule of the file).
+The configuration comes from `referencias/<language>/` of the `.github`. The command looks for the folder in `$ORG_GUIDES_DIR` and, without it, in `/opt/org-guides`, which Infra writes into the images. If neither exists, it uses the copy the package carries in `src/riscv_tools/guides/packaged/` and warns on `stderr`. A tool receives the file of the folder through its own argument (`--config`, `--rcfile`, `--style=file:` and the like). `pyright` and `pyrefly` read a file generated in a temporary folder, which starts from the reference one and carries the paths of the repository. Both run in `strict`, as the reference file demands. The VSG keeps using the `vsg.yaml` of the [vhdl_style](vhdl_style.md) module. The files that `tree.guides.exclude` takes out do not show in the report, and each violation carries file, line and rule. The check runs only the rules the gate demands, like `check-vhdl-style` without `--full`, so what `vsg.yaml` leaves out of the gate is not checked here (`check-vhdl-style --full` applies every rule of the file).
 
 `shfmt` receives the options that the reference `.editorconfig` describes (`-i 2 -ln bash -ci -bn`).
 
@@ -63,8 +63,8 @@ The repository does not replace the reference configuration. What is its own sta
 
 | Place | What it may contain |
 | :--- | :--- |
-| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes` (which the adapter applies to the files before calling `pyrefly`, which checks what it gets on the command line); of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude` |
-| `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks |
+| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes`; of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude`. The paths of `pyrefly` and `complexipy` filter the files before the call, and a tool with no file left does not run |
+| `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks; `semgrep`, which walks the folder, gets each one as `--exclude` |
 | `paths.yaml`, `tree.guides.arguments` | Arguments added to the command line of a tool, by name (`pylint`, `clang-tidy`) |
 
 Any other key of these tables, such as `select`, `line-length` or `max-complexity-allowed`, is a rule the guide already defines, and the command ends with code 2 and says which key it is. The same goes for a `ruff.toml`, a `.clang-format`, a `.hadolint.yaml` or another configuration file of the repository that differs from the reference one. A file equal to the reference is accepted.
@@ -73,13 +73,14 @@ Any other key of these tables, such as `select`, `line-length` or `max-complexit
 
 Each violation is a line `<tool>: <file>:<line>: <code> <message>`, and the end brings the count by language and tool. The output of a tool that no reader understands is kept as a violation without a file, with the code `exit` and the last lines of what it printed.
 
-With `--format json`, the report is an object with the fields below.
+With `--format json`, the report is the only text printed, an object with the fields below.
 
 | Field | Content |
 | :--- | :--- |
 | `status` | The exit code |
 | `guides` | The folder the configuration came from |
 | `packaged` | `true` when it was the copy of the package |
+| `tools` | The tools of each language of the repository |
 | `problems` | Why the run did not start (code 2) or the tools that are missing (code 3) |
 | `summary` | The count of each `language/tool` with violations |
 | `violations` | A list with `tool`, `language`, `path`, `line`, `code` and `message` |

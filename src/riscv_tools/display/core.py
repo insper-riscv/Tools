@@ -6,11 +6,14 @@ it through the Virtual JTAG instance of the register. Pure mechanism, no
 policy.
 """
 
-import os
-
 from riscv_tools.jtag import JtagLink
 from riscv_tools.jtag.link import TCL_DIR
-from riscv_tools.process import NO_LIMIT, allow_only, run_tool
+from riscv_tools.process import (
+    NO_LIMIT,
+    allow_only,
+    clean_environment,
+    run_tool,
+)
 
 VALUE_PREFIX = "VALUE="
 FLAG_PREFIX = "FLAG="
@@ -115,7 +118,10 @@ def _digits(link: JtagLink | None) -> int:
 
 def _env(link: JtagLink) -> dict[str, str]:
     """Environment of display.tcl: the digits of the register."""
-    return {**os.environ, "RV32_DISPLAY_DIGITS": str(_digits(link))}
+    return {
+        **clean_environment(),
+        "RV32_DISPLAY_DIGITS": str(_digits(link)),
+    }
 
 
 def _run(link: JtagLink, *args: str) -> int:

@@ -1,7 +1,5 @@
 """VHDL: the VSG with the rules of the project (`check-vhdl-style`)."""
 
-from pathlib import Path
-
 from riscv_tools import vhdl_style
 from riscv_tools.guides import parsers
 from riscv_tools.guides.model import Context, Finding, ToolSpec
@@ -9,23 +7,28 @@ from riscv_tools.guides.model import Context, Finding, ToolSpec
 LANGUAGE = "vhdl"
 
 
-def _run(root: Path) -> list[Finding]:
+def _run(ctx: Context) -> list[Finding]:
     """Run the VSG over the files of the style guide.
 
     Parameters
     ----------
-    root : Path
-        The repository root.
+    ctx : Context
+        The repository and the guides folder.
 
     Returns
     -------
     list of Finding
-        The violations; empty when the VSG passes.
+        The violations of the files the guides cover; empty when the
+        VSG passes.
     """
-    status, output = vhdl_style.run_vsg(root, False)
+    status, output = vhdl_style.run_vsg(ctx.root, False, "syntastic")
     if not status:
         return []
-    return parsers.colon_lines(output) or parsers.raw_tail(output)
+    found = parsers.vsg_lines(output)
+    if not found:
+        return parsers.raw_tail(output)
+    covered = set(ctx.files.get(LANGUAGE, []))
+    return [f for f in found if f.path in covered]
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
@@ -47,7 +50,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
             LANGUAGE,
             "",
             ["check-vhdl-style"],
-            parsers.colon_lines,
-            call=lambda: _run(ctx.root),
+            parsers.vsg_lines,
+            call=lambda: _run(ctx),
         )
     ]

@@ -53,7 +53,7 @@ O `dart analyze` roda em cada pasta que tem um `pubspec.yaml`. Se o pacote não 
 
 ## 3. Configuração
 
-A configuração vem de `referencias/<linguagem>/` do `.github`. O comando procura a pasta em `$ORG_GUIDES_DIR` e, sem ela, em `/opt/org-guides`, que o Infra grava nas imagens. Se nenhuma existe, usa a cópia que o próprio pacote traz em `src/riscv_tools/guides/packaged/` e avisa no `stderr`. Uma ferramenta recebe o arquivo da pasta pelo argumento próprio dela (`--config`, `--rcfile`, `--style=file:` e semelhantes). O `pyright` e o `pyrefly` leem um arquivo gerado numa pasta temporária, que parte do de referência e leva os caminhos do repositório. Os dois rodam em `strict`, como o arquivo de referência manda. O VSG segue com o `vsg.yaml` do módulo [vhdl_style](vhdl_style.md). A verificação roda só as regras que o portão exige, como o `check-vhdl-style` sem `--full`, de modo que o que o `vsg.yaml` deixa fora do portão não é conferido aqui (o `check-vhdl-style --full` aplica todas as regras do arquivo).
+A configuração vem de `referencias/<linguagem>/` do `.github`. O comando procura a pasta em `$ORG_GUIDES_DIR` e, sem ela, em `/opt/org-guides`, que o Infra grava nas imagens. Se nenhuma existe, usa a cópia que o próprio pacote traz em `src/riscv_tools/guides/packaged/` e avisa no `stderr`. Uma ferramenta recebe o arquivo da pasta pelo argumento próprio dela (`--config`, `--rcfile`, `--style=file:` e semelhantes). O `pyright` e o `pyrefly` leem um arquivo gerado numa pasta temporária, que parte do de referência e leva os caminhos do repositório. Os dois rodam em `strict`, como o arquivo de referência manda. O VSG segue com o `vsg.yaml` do módulo [vhdl_style](vhdl_style.md). Os arquivos que o `tree.guides.exclude` tira não aparecem no relatório, e cada violação sai com arquivo, linha e regra. A verificação roda só as regras que o portão exige, como o `check-vhdl-style` sem `--full`, de modo que o que o `vsg.yaml` deixa fora do portão não é conferido aqui (o `check-vhdl-style --full` aplica todas as regras do arquivo).
 
 O `shfmt` recebe as opções que o `.editorconfig` de referência descreve (`-i 2 -ln bash -ci -bn`).
 
@@ -63,8 +63,8 @@ O repositório não substitui a configuração de referência. O que é dele fic
 
 | Lugar | O que pode conter |
 | :--- | :--- |
-| `pyproject.toml` | Os caminhos e as exceções por arquivo. Do `ruff`, o `per-file-ignores` e as exclusões; do `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` e `exclude`; do `pyrefly`, `search-path`, `project-includes` e `project-excludes` (que o adaptador aplica aos arquivos antes de chamar o `pyrefly`, que confere o que recebe na linha de comando); do `pylint`, `ignore` e `source-roots`; do `complexipy`, `paths` e `exclude` |
-| `paths.yaml`, `tree.guides.exclude` | Globs dos arquivos que nenhum guia confere |
+| `pyproject.toml` | Os caminhos e as exceções por arquivo. Do `ruff`, o `per-file-ignores` e as exclusões; do `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` e `exclude`; do `pyrefly`, `search-path`, `project-includes` e `project-excludes`; do `pylint`, `ignore` e `source-roots`; do `complexipy`, `paths` e `exclude`. Os caminhos do `pyrefly` e do `complexipy` filtram os arquivos antes da chamada, e uma ferramenta sem arquivo depois do filtro não roda |
+| `paths.yaml`, `tree.guides.exclude` | Globs dos arquivos que nenhum guia confere; o `semgrep`, que varre a pasta, recebe cada um como `--exclude` |
 | `paths.yaml`, `tree.guides.arguments` | Argumentos que se acrescentam à linha de comando de uma ferramenta, por nome (`pylint`, `clang-tidy`) |
 
 Qualquer outra chave de uma dessas tabelas, como `select`, `line-length` ou `max-complexity-allowed`, é uma regra que o guia já define, e o comando termina com o código 2 e diz qual chave é. O mesmo vale para um `ruff.toml`, um `.clang-format`, um `.hadolint.yaml` ou outro arquivo de configuração do repositório que difira do de referência. Um arquivo igual ao de referência é aceito.
@@ -73,13 +73,14 @@ Qualquer outra chave de uma dessas tabelas, como `select`, `line-length` ou `max
 
 Cada violação é uma linha `<ferramenta>: <arquivo>:<linha>: <código> <mensagem>`, e no fim vem a contagem por linguagem e ferramenta. A saída de uma ferramenta que nenhum leitor entende é guardada como uma violação sem arquivo, com o código `exit` e as últimas linhas do que ela imprimiu.
 
-Com `--format json`, o relatório é um objeto com os campos abaixo.
+Com `--format json`, o relatório é o único texto impresso, um objeto com os campos abaixo.
 
 | Campo | Conteúdo |
 | :--- | :--- |
 | `status` | O código de saída |
 | `guides` | A pasta de onde veio a configuração |
 | `packaged` | `true` quando foi a cópia do pacote |
+| `tools` | As ferramentas de cada linguagem do repositório |
 | `problems` | Por que a execução não começou (código 2) ou as ferramentas que faltam (código 3) |
 | `summary` | A contagem de cada `linguagem/ferramenta` com violações |
 | `violations` | Uma lista com `tool`, `language`, `path`, `line`, `code` e `message` |
