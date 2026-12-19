@@ -108,8 +108,8 @@ Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 1
 ## 5. Uso
 
 ```bash
-uv run riscv-tools --root <Insper-RISC-V> check-memory-map --platform src/cyclone-v/de0-cv/platform.yaml
-uv run riscv-tools --root <Insper-RISC-V> check-memory-map --platform <plataforma> --accept-inferred-pins
+uv run riscv-tools --root <Platform> check-memory-map --platform src/test/board/de0-cv/platform.yaml
+uv run riscv-tools --root <Platform> check-memory-map --platform <plataforma> --accept-inferred-pins
 ```
 
 Não precisa de `--config`.

@@ -28,7 +28,7 @@ The payload is the `.bin` the linker produced for the bank, padded with `0xFF` t
 ## 3. Command
 
 ```bash
-riscv-tools --root <project> flash-image pack program.bin --output image.bin --version 3 --platform src/cyclone-v/de0-cv/platform.yaml --bank B
+riscv-tools --root <Platform> flash-image pack program.bin --output image.bin --version 3 --platform src/test/board/de0-cv/platform.yaml --bank B
 riscv-tools flash-image verify image.bin
 riscv-tools --config <config.yaml> flash-image send image.bin
 riscv-tools --config <config.yaml> flash-image send image.bin --via debug --bank A --platform src/platform.yaml

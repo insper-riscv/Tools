@@ -21,7 +21,7 @@ A matriz do Core tem mais de cem mil perfis com a manipulação de bits, então 
 ```bash
 uv run riscv-tools check-multilib --march rv32imv --mabi ilp32
 uv run riscv-tools --profile rv32im_zicsr check-multilib
-uv run riscv-tools --root <projeto> check-multilib --platform src/cyclone-v/de0-cv/platform.yaml
+uv run riscv-tools --root <Platform> check-multilib --platform src/test/board/de0-cv/platform.yaml
 uv run riscv-tools check-multilib --all <Core> <Insper-RISC-V> --json
 ```
 

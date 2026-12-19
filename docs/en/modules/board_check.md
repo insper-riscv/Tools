@@ -108,8 +108,8 @@ A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) 
 ## 5. Usage
 
 ```bash
-uv run riscv-tools --root <Insper-RISC-V> check-memory-map --platform src/cyclone-v/de0-cv/platform.yaml
-uv run riscv-tools --root <Insper-RISC-V> check-memory-map --platform <platform> --accept-inferred-pins
+uv run riscv-tools --root <Platform> check-memory-map --platform src/test/board/de0-cv/platform.yaml
+uv run riscv-tools --root <Platform> check-memory-map --platform <platform> --accept-inferred-pins
 ```
 
 It needs no `--config`.

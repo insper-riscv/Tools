@@ -200,10 +200,10 @@ memory:
 
 quartus:
   jtag_device: "@1: 5CE(BA4|FA4) (0x02B050DD)"
-  project_dir: ../Insper-RISC-V/src/cyclone-v/de0-cv
-  project_name: de0-cv
-  sof_file: output_files/de0-cv.sof
-  instr_mif_target: flash_init.mif
+  project_dir: ../Platform/build/de0-cv-de0-cv
+  project_name: de0_cv_de0_cv
+  sof_file: output_files/de0_cv_de0_cv.sof
+  instr_mif_target: init.mif
 ```
 
 Everything else (`isa.*`, `quartus.instr_mem_names`/`data_mem_name`/`instr_mem_instances`/`data_mem_instance`/`poll_interval_seconds`/`program_wait_seconds`/`default_timeout_seconds`, `emulator.*`) is optional: override only what doesn't match your setup.
