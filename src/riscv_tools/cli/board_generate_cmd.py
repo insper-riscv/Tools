@@ -16,6 +16,7 @@ from riscv_tools.board_inputs import InputError
 from riscv_tools.cli.common import project_root
 from riscv_tools.pin_assignments import PinError
 from riscv_tools.pll_generator import PllError
+from riscv_tools.quartus_values import QuartusValueError
 from riscv_tools.sdc_generator import SdcError
 from riscv_tools.sources import SourcesError
 
@@ -99,7 +100,14 @@ def cmd_board_generate(args: argparse.Namespace) -> None:
                 ),
             )
         )
-    except (InputError, PinError, PllError, SdcError, SourcesError) as error:
+    except (
+        InputError,
+        PinError,
+        PllError,
+        QuartusValueError,
+        SdcError,
+        SourcesError,
+    ) as error:
         print(f"board generate: {error}", file=sys.stderr)
         sys.exit(2)
     for warning in built.generated.warnings:

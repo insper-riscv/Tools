@@ -98,6 +98,7 @@
 | [`pin_assignments`](modules/pin_assignments.md) | Escreve as atribuições de pinos. |
 | [`chip_package`](modules/chip_package.md) | Gera o pacote VHDL com os tempos de um chip. |
 | [`quartus_project`](modules/quartus_project.md) | Gera os arquivos `.qpf` e `.qsf`. |
+| [`quartus_values`](modules/quartus_values.md) | Confere os valores entregues ao Quartus. |
 | [`memory_map`](modules/memory_map.md) | Gera e confere o mapa de memória. |
 | [`check_names`](modules/check_names.md) | Recusa os nomes antigos de chaves e de memórias. |
 | [`asic`](modules/asic.md) | Gera o alvo ASIC e confere a netlist. |
