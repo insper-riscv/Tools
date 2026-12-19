@@ -145,15 +145,26 @@ def test_every_width_fits_the_high_speed_connector(
     check_equal(_findings(tmp_path, platform), [])
 
 
-@pytest.mark.parametrize("connector", ["NONE", "MIPI20"])
+@pytest.mark.parametrize(
+    ("connector", "data", "jtag"),
+    [
+        ("NONE", "GPIO_0[4]", {}),
+        ("MIPI20", "GPIO_0[4]", _JTAG),
+        ("MIPI20", "GPIO_0[4]", _JTAG | {"trst_n": "GPIO_0[8]"}),
+        ("MICTOR38", "HSMC_D[0]", {}),
+    ],
+)
 def test_the_serial_mode_takes_one_pin_and_no_clock(
-    tmp_path: Path, connector: str
+    tmp_path: Path, connector: str, data: str, jtag: dict[str, str]
 ) -> None:
-    """Largura 0 é o modo serial do `PIB`."""
+    """Largura 0 é o modo serial do `PIB`, sem achado de V30 a V35."""
     _catalog(tmp_path)
-    pins = {"trace": {"data": "GPIO_0[4]"}}
-    platform = _platform(pins, **_pib(0, connector))
-    check_equal(_findings(tmp_path, platform), [])
+    pins: dict[str, Any] = {"trace": {"data": data}}
+    asked = _pib(0, connector)
+    if jtag:
+        pins["jtag"] = jtag
+        asked["DBG_JTAG"] = "PINS"
+    check_equal(_findings(tmp_path, _platform(pins, **asked)), [])
 
 
 @pytest.mark.parametrize(
