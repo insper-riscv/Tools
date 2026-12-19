@@ -24,7 +24,7 @@ A interface JSON que o PlatformApp usa. O app coleta escolhas e o Tools valida, 
 | `new-project --spec ARQUIVO` | Cria o projeto de um documento de escolhas ([new_project.md](new_project.md)) |
 | `platform show --platform ARQUIVO` | O documento da plataforma, a revisão e o que ela resolve |
 | `platform check --platform ARQUIVO` | Mapa, regras da placa e topo gerado em memória |
-| `platform apply --platform ARQUIVO --changes ARQUIVO [--dry-run] [--generate]` | Muda a plataforma mantendo os comentários |
+| `platform apply --platform ARQUIVO --changes ARQUIVO [--dry-run] [--generate]` | Muda a plataforma mantendo os comentários; os arquivos só são trocados depois de todos escritos |
 | `project migrate --dir PASTA --board PLACA --to PASTA [--base DIR] [--dry-run]` | Cria o projeto de outra placa a partir de um e lista as pendências ([migrate.md](migrate.md)) |
 | `asic generate\|check --platform ARQUIVO` | Os arquivos e a conferência da netlist de uma plataforma ASIC ([asic.md](asic.md)) |
 

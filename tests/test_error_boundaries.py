@@ -8,7 +8,7 @@ import pytest
 from support import check, check_equal, check_false, check_in
 
 from riscv_tools import cli, flash_load
-from riscv_tools.app_api import base, envelope, project_files
+from riscv_tools.app_api import base, edit, envelope, project_files
 from riscv_tools.config_files import read_project_config
 from riscv_tools.jtag import hardware
 from riscv_tools.process import ToolRefusedError, ToolTimeoutError
@@ -126,3 +126,66 @@ def test_segments_far_apart_are_refused_before_the_padding() -> None:
         flash_load.flat_binary([_segment(4, 2), _segment(8, 2)], 6),
         (4, bytes(6)),
     )
+
+
+def test_a_write_that_fails_keeps_every_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The files change together or not at all, and keep their mode."""
+    first, second = tmp_path / "a", tmp_path / "sub" / "b"
+    second.parent.mkdir()
+    first.write_text("old a")
+    second.write_text("old b")
+    first.chmod(0o755)
+    real = Path.write_text
+
+    def fail_on_b(path: Path, *args: Any, **kwargs: Any) -> int:
+        if path.name.startswith(("b", ".b")):
+            raise OSError("disk full")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", fail_on_b)
+    with pytest.raises(OSError, match="disk full"):
+        edit.write_files({first: "new a", second: "new b"})
+    check_equal(first.read_text(), "old a")
+    check_equal(sorted(p.name for p in tmp_path.rglob("*")), ["a", "b", "sub"])
+    monkeypatch.undo()
+    edit.write_files({first: "new a", second: "new b"})
+    check_equal((first.read_text(), second.read_text()), ("new a", "new b"))
+    check_equal(first.stat().st_mode & 0o777, 0o755)
+
+
+def _same(folder: Path) -> Path:
+    """Stand for the check of the copy."""
+    return folder
+
+
+def _unknown(*_args: object) -> None:
+    """Stand for a `git` query without answer."""
+
+
+def test_a_failed_update_restores_the_old_base(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The copy that existed is there after a failed swap."""
+    copy = tmp_path / "base"
+    copy.mkdir()
+    (copy / "mark").write_text("old")
+    monkeypatch.setattr(base, "require", _same)
+    monkeypatch.setattr(base, "_git", _unknown)
+
+    def fetch(folder: Path, _source: str) -> None:
+        folder.mkdir()
+
+    monkeypatch.setattr(base, "fetch", fetch)
+    real = Path.rename
+
+    def fail_new(path: Path, target: Path) -> Path:
+        if path.name == "base.new":
+            raise OSError("cannot rename")
+        return real(path, target)
+
+    monkeypatch.setattr(Path, "rename", fail_new)
+    with pytest.raises(OSError, match="cannot rename"):
+        base.update(copy)
+    check_equal((copy / "mark").read_text(), "old")

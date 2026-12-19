@@ -189,7 +189,11 @@ def update(base: Path) -> None:
     shutil.rmtree(old, ignore_errors=True)
     fetch(new, source or DEFAULT_SOURCE)
     base.rename(old)
-    new.rename(base)
+    try:
+        new.rename(base)
+    except OSError:
+        old.rename(base)
+        raise
     shutil.rmtree(old)
 
 
