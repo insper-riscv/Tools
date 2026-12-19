@@ -140,6 +140,7 @@ def core_generics(spec: TopSpec) -> list[str]:
         *_table_generics(),
         *_index_generics(spec, (("clint", "CLINT"), ("plic", "PLIC"))),
         *timer_generics(spec),
+        *trace_generics(spec),
     ]
     generics += _dcache_generics(spec)
     if "zihpm" in str(spec.platform.get("profile", "")).lower():
@@ -198,6 +199,36 @@ def timer_generics(spec: TopSpec) -> list[str]:
         "timer_indices => TIMER_INDICES",
         "timer_irq_ids => TIMER_IRQ_IDS",
     ]
+
+
+# O generic do índice e o nome da janela de cada componente de trace.
+_TRACE_WINDOWS = (
+    ("trace_te", "TRACE_ENCODER"),
+    ("trace_ram", "TRACE_RAM"),
+    ("trace_funnel", "TRACE_FUNNEL"),
+    ("trace_pib", "TRACE_PIB"),
+    ("trace_atb", "TRACE_ATB"),
+)
+
+
+def trace_generics(spec: TopSpec) -> list[str]:
+    """Monta os generics das janelas de trace.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+
+    Returns
+    -------
+    list of str
+        `trace_*_index => TRACE_*_INDEX` de cada janela listada, e
+        `soc_trace_funnel` com o funil; vazia sem trace.
+    """
+    out = _index_generics(spec, _TRACE_WINDOWS)
+    if builtin_index(spec.platform, "TRACE_FUNNEL") is not None:
+        out.append("soc_trace_funnel => true")
+    return out
 
 
 def fetch_aligned(plan: ClockPlan) -> bool:

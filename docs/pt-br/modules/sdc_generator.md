@@ -55,7 +55,11 @@ O nome do nó vem do campo `pll.clock_node_pattern` da família, com `<instance>
 
 Duas saídas do PLL com a mesma frequência e a mesma fase são o mesmo relógio, e o Quartus as funde na de menor índice; o `.sdc` cita o nó dessa saída para todos os papéis envolvidos, e o cruzamento entre o controlador e o núcleo deixa de fora o domínio que coincide com o do controlador.
 
-## 6. Testes
+## 6. Pinos de depuração e de trace
+
+O `TCK` de `debug_pins` é um relógio de 10 MHz, sem relação com os do PLL, com atraso limitado nos cruzamentos com o núcleo. `TMS`, `TDI` e `TDO` têm atraso de entrada e de saída relativos a ele, e `TRST` é caminho falso. Os pinos de trace também são caminhos falsos, porque a sonda ajusta o atraso com o padrão de calibração.
+
+## 7. Testes
 
 | Teste | O que verifica |
 | :--- | :--- |

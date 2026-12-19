@@ -11,6 +11,7 @@ from riscv_tools.board_clocks.eth import ETH_TX, ETH_TX_DLY
 from riscv_tools.board_ports import Port, memory_clock_port
 from riscv_tools.chip_package import IoDelays
 from riscv_tools.sdc_generator.adc import adc_section
+from riscv_tools.sdc_generator.debug import debug_clock, debug_section
 from riscv_tools.sdc_generator.eth import eth_section
 from riscv_tools.sdc_generator.mipi import mipi_section
 from riscv_tools.sdc_generator.tmds import tmds_section
@@ -498,6 +499,7 @@ def render_sdc(
         f"create_clock -name {plan.reference_signal} -period "
         f"{float(1000 / plan.reference_mhz):.3f} "
         f"[get_ports {plan.reference_signal}]",
+        *debug_clock(ports),
         "derive_pll_clocks",
         "derive_clock_uncertainty",
         "",
@@ -512,5 +514,6 @@ def render_sdc(
     if plan.get("pixel") is not None:
         lines += vga_section(ports, _node(pattern, plan.node_index("pixel")))
     lines += _vendor_sections(plan, ports, pattern)
+    lines += debug_section(ports, _num(float(plan.min_period_ns)))
     lines += _false_paths(ports)
     return "\n".join(lines) + "\n"

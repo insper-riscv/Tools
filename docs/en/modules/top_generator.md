@@ -116,6 +116,17 @@ Without MLAB registers do not take the content of a file, so the first memory is
 
 A platform of target `asic` has no board, and its top connects only the SoC, the BOOT_MEMORY, the instruction memory, the data memory and the pins ([asic.md](asic.md)). The SoC generics that do not depend on pins are those of the board top, except the fast selection of the instruction cache, which the ASIC does not have.
 
+### 2.8. Debug and trace
+
+Each key of `debug_pins` becomes a port of the top, wired to the `soc`. The `aux` signals have no port.
+
+| Key | Port of the top |
+| :--- | :--- |
+| `jtag.tck`, `jtag.tms`, `jtag.tdi`, `jtag.tdo` and `jtag.trst_n` | `DBG_TCK`, `DBG_TMS`, `DBG_TDI`, `DBG_TDO` and `DBG_TRST_N` |
+| `trace.clk` and `trace.data` | `TRC_CLK` and `TRC_DATA` |
+
+The windows `TRACE_ENCODER`, `TRACE_FUNNEL`, `TRACE_RAM`, `TRACE_PIB` and `TRACE_ATB` of `peripherals` reach the `soc` through the indices of the map package.
+
 ## 3. What the top does not wire
 
 A backend without an entity (`flash-interna` and `serial`) generates no instance: the top warns and leaves the region idle. The SoC does not export the LED role: the LED pins stay at the off level, except the first one, which lights with the failure flag the host writes to the display (Virtual JTAG node of index 2). The text of each backend lives in `templates/`, with the real names and ports of the Memory entities.
