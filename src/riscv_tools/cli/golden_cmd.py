@@ -38,7 +38,10 @@ def cmd_generate_header(args: argparse.Namespace) -> None:
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    htif.write_header(cfg["memory"]["tohost_addr"], out_path)
+    memory = cfg["memory"]
+    htif.write_header(
+        memory["tohost_addr"], out_path, memory.get("fromhost_addr")
+    )
     print(f"Wrote {out_path}")
 
 

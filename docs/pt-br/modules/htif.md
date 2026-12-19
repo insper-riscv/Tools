@@ -4,7 +4,7 @@ Lê o `tohost` do HTIF, a palavra de 64 bits em que um teste escreve o resultado
 
 ## 1. Convenção do `tohost`
 
-A palavra baixa de `tohost` vale `0` enquanto o teste roda. Um teste que passou escreve `1`. Um teste que falhou escreve `(código << 1) | 1`, com `código` diferente de zero, e o número da chamada `RV32_FAIL(código)` que falhou fica na palavra. O host reconhece o fim pelo bit 0 em `1`. O `fromhost` fica 8 bytes acima de `tohost`, e o reinício é um valor diferente de zero escrito nele.
+A palavra baixa de `tohost` vale `0` enquanto o teste roda. Um teste que passou escreve `1`. Um teste que falhou escreve `(código << 1) | 1`, com `código` diferente de zero, e o número da chamada `RV32_FAIL(código)` que falhou fica na palavra. O host reconhece o fim pelo bit 0 em `1`. O `fromhost` é o de `memory.fromhost_addr`, ou fica 8 bytes acima de `tohost` sem essa chave, e o reinício é um valor diferente de zero escrito nele. Um código acima de `0x7FFFFFFF` é reportado como `0x7FFFFFFF`.
 
 ## 2. Offsets de palavra: relativo versus absoluto
 
