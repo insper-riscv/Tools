@@ -59,7 +59,8 @@ pytestmark = pytest.mark.skipif(
 
 def test_a_throw_is_caught_with_the_freertos_script(tmp_path: Path) -> None:
     """Os construtores rodam e o desenrolador acha o `.eh_frame`."""
-    platform = freertos_platform(crt0=None, atomics="out/atomics.c") | MEMORY_MAP
+    platform = freertos_platform(crt0=None, atomics="out/atomics.c")
+    platform |= MEMORY_MAP
     platform["generate"]["specs"] = SPECS
     platform["generate"]["syscalls"] = {"path": "out/syscalls.c"}
     (tmp_path / "platform.yaml").write_text(dump_platform(platform))

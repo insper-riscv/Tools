@@ -2,8 +2,8 @@
 
 O `--disable-dtb` deixa o Spike sem dispositivo algum, e um programa com
 temporizador não anda. Com a árvore de dispositivos o Spike cria o
-CLINT, no endereço que ela disser, mas grava também uma ROM de partida em
-`0x1000`, que não convive com uma memória ali.
+CLINT, no endereço que ela disser, mas grava também uma ROM de partida
+em `0x1000`, que não convive com uma memória ali.
 """
 
 import re
@@ -78,7 +78,7 @@ def write_dtb(
     Parameters
     ----------
     command : list of str
-        O Spike com o `--isa`, o `--priv`, o `-m` e o programa da sessão.
+        O Spike com `--isa`, `--priv`, `-m` e o programa da sessão.
     clint : tuple of (int, int)
         A base e o tamanho do CLINT.
     out_dir : Path

@@ -6,7 +6,7 @@ externos do SoC. Os de expansão (só o papel `gpio`) ficam no
 `board_gpio`.
 """
 
-from typing import Any
+from typing import Any, NamedTuple
 
 from riscv_tools.board_inputs import InputError
 from riscv_tools.board_ports import Port
@@ -66,7 +66,7 @@ def _ports(spec: TopSpec, item: dict[str, Any]) -> list[Port]:
 
 
 def _groups(item: dict[str, Any], count: int) -> list[list[int]]:
-    """Confere os grupos do bloco contra os pinos ou dígitos da placa."""
+    """Confere os grupos do bloco contra os pinos ou dígitos."""
     name = str(item["name"])
     try:
         groups = expand(item["groups"], count)
@@ -146,6 +146,60 @@ def _instance(
     ]
 
 
+class _Pins(NamedTuple):
+    """A ligação dos pinos de um banco às portas da placa."""
+
+    signals: list[str]
+    body: list[str]
+    maps: list[str]
+    directions: list[str]
+    low: list[str]
+
+
+def _slice(first: int, port: Port) -> str:
+    """Escreve os pinos do banco que uma porta ocupa."""
+    if not port.vector:
+        return f"({first})"
+    return f"({first + port.width - 1} downto {first})"
+
+
+def _pins(name: str, ports: list[Port]) -> _Pins:
+    """Liga as portas, na ordem dos pinos do banco.
+
+    O formal é `inout`: uma porta `in` ou `out` passa por um sinal
+    local, que o banco lê ou dirige.
+
+    Parameters
+    ----------
+    name : str
+        O nome do bloco.
+    ports : list of Port
+        As portas do bloco.
+
+    Returns
+    -------
+    _Pins
+        Os sinais locais, as atribuições, o `port map` e, para cada
+        pino, a direção e a polaridade.
+    """
+    wired = _Pins([], [], [], [], [])
+    for port in ports:
+        pins = _slice(len(wired.low), port)
+        wired.directions.extend([_DIRECTIONS[port.direction]] * port.width)
+        wired.low.extend(["1" if port.active == "low" else "0"] * port.width)
+        if port.direction == "inout":
+            wired.maps.append(f"io_gpio_pins{pins} => {port.name}")
+            continue
+        pad = f"{name.lower()}_{port.name.lower()}_pad"
+        kind = _vector(port.width) if port.vector else "std_logic"
+        wired.signals.append(f"signal {pad} : {kind};")
+        read = port.direction == "in"
+        target, value = (pad, port.name) if read else (port.name, pad)
+        wired.body.append(f"\t{target} <= {value};")
+        wired.maps.append(f"io_gpio_pins{pins} => {pad}")
+    return wired
+
+
 def _gpio_lines(
     spec: TopSpec, item: dict[str, Any]
 ) -> tuple[list[str], list[str]]:
@@ -158,42 +212,15 @@ def _gpio_lines(
     groups = _groups(item, count)
     sizes, members, total = _fields(groups)
     pos = f"{name.upper()}_EXT_POS"
-    signals: list[str] = []
-    body: list[str] = []
-    maps: list[str] = []
-    directions: list[str] = []
-    low: list[str] = []
-    for port in ports:
-        first = len(low)
-        pins = (
-            f"({first + port.width - 1} downto {first})"
-            if port.vector
-            else f"({first})"
-        )
-        directions += [_DIRECTIONS[port.direction]] * port.width
-        low += ["1" if port.active == "low" else "0"] * port.width
-        if port.direction == "inout":
-            maps.append(f"io_gpio_pins{pins} => {port.name}")
-            continue
-        # O formal é `inout`: uma porta `in` ou `out` passa por um sinal
-        # local, que o banco lê ou dirige.
-        pad = f"{name.lower()}_{port.name.lower()}_pad"
-        kind = _vector(port.width) if port.vector else "std_logic"
-        signals.append(f"signal {pad} : {kind};")
-        read = port.direction == "in"
-        target, value = (pad, port.name) if read else (port.name, pad)
-        body.append(f"\t{target} <= {value};")
-        maps.append(f"io_gpio_pins{pins} => {pad}")
+    wired = _pins(name, ports)
     bits = _GROUP_WORD_BITS + (len(groups) - 1).bit_length()
-    dirs = "".join(reversed(directions))
-    polarity = "".join(reversed(low))
     generics = [
         f"pin_count => {count}, group_count => {len(groups)}",
         f"member_count => {total}",
         f'group_sizes => x"{sizes}"',
         f'group_members => x"{members}"',
-        f'pin_dirs => "{dirs}"',
-        f'pin_active_low => "{polarity}"',
+        f'pin_dirs => "{"".join(reversed(wired.directions))}"',
+        f'pin_active_low => "{"".join(reversed(wired.low))}"',
     ]
     wiring = [
         *_bus(name),
@@ -202,37 +229,19 @@ def _gpio_lines(
         f"o_data_out => ext_rdata({_WORD} * {pos} + {_WORD - 1} downto "
         f"{_WORD} * {pos})",
         "o_irq => open",
-        *maps,
+        *wired.maps,
     ]
-    return body + _instance(name, "gpio", generics, wiring), signals
+    wired.body.extend(_instance(name, "gpio", generics, wiring))
+    return wired.body, wired.signals
 
 
-def _display_lines(
-    spec: TopSpec, item: dict[str, Any]
-) -> tuple[list[str], list[str]]:
-    """Instancia o registrador dos displays de sete segmentos."""
-    name = str(item["name"])
-    ports = _ports(spec, item)
-    digits = len(ports)
-    if digits > _MAX_DIGITS:
-        raise InputError(f"peripheral {name}: at most {_MAX_DIGITS} digits")
-    groups = _groups(item, digits)
-    sizes, members, total = _fields(groups)
+def _idle_jtag(name: str, pad: str) -> list[str]:
+    """Liga o `seg_display` ao barramento, com o Virtual JTAG parado.
+
+    O hospedeiro não lê os dígitos de um bloco.
+    """
     pos = f"{name.upper()}_EXT_POS"
-    width = ports[0].width
-    pad = f"{name.lower()}_segments"
-    generics = [
-        f"digits => {digits}",
-        f"active_low => {str(ports[0].active == 'low').lower()}",
-        f"group_count => {len(groups)}",
-        f"member_count => {total}",
-        f'group_sizes => x"{sizes}"',
-        f'group_members => x"{members}"',
-        f"opt_dp => {str(width == _SEGMENTS_WITH_DOT).lower()}",
-    ]
-    # O hospedeiro não lê estes dígitos: o lado do Virtual JTAG fica
-    # parado.
-    wiring = [
+    return [
         *_bus(name),
         f"i_address => ext_addr({_DISPLAY_BITS - 1} downto 0)",
         f"o_rdata => ext_rdata({_WORD} * {pos} + {_WORD - 1} downto "
@@ -250,11 +259,34 @@ def _display_lines(
         f"o_hex => {pad}",
         "o_dp => open",
     ]
+
+
+def _display_lines(
+    spec: TopSpec, item: dict[str, Any]
+) -> tuple[list[str], list[str]]:
+    """Instancia o registrador dos displays de sete segmentos."""
+    name, ports = str(item["name"]), _ports(spec, item)
+    digits = len(ports)
+    if digits > _MAX_DIGITS:
+        raise InputError(f"peripheral {name}: at most {_MAX_DIGITS} digits")
+    groups = _groups(item, digits)
+    sizes, members, total = _fields(groups)
+    width = ports[0].width
+    pad = f"{name.lower()}_segments"
+    generics = [
+        f"digits => {digits}",
+        f"active_low => {str(ports[0].active == 'low').lower()}",
+        f"group_count => {len(groups)}",
+        f"member_count => {total}",
+        f'group_sizes => x"{sizes}"',
+        f'group_members => x"{members}"',
+        f"opt_dp => {str(width == _SEGMENTS_WITH_DOT).lower()}",
+    ]
     body = [
         f"\t{port.name} <= {pad}({width * (i + 1) - 1} downto {width * i});"
         for i, port in enumerate(ports)
     ]
-    body += _instance(name, "seg_display", generics, wiring)
+    body += _instance(name, "seg_display", generics, _idle_jtag(name, pad))
     return body, [f"signal {pad} : {_vector(width * digits)};"]
 
 

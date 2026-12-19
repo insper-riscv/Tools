@@ -15,20 +15,20 @@ from riscv_tools.process import NO_LIMIT, run_tool
 
 DTS = """\
 / {
-	soc {
-		clint@2000000 {
-			compatible = "riscv,clint0";
-			reg = <0x00 0x2000000 0x00 0xc000>;
-		};
+    soc {
+        clint@2000000 {
+            compatible = "riscv,clint0";
+            reg = <0x00 0x2000000 0x00 0xc000>;
+        };
 
-		plic@c000000 {
-			compatible = "riscv,plic0";
-		};
+        plic@c000000 {
+            compatible = "riscv,plic0";
+        };
 
-		ns16550@10000000 {
-			compatible = "ns16550a";
-		};
-	};
+        ns16550@10000000 {
+            compatible = "ns16550a";
+        };
+    };
 };
 """
 

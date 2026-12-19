@@ -12,8 +12,8 @@ RUNTIME = (
     Path(__file__).resolve().parent / "fixtures" / "cxx_min" / "runtime.c"
 )
 
-# Memórias grandes o bastante para a `libstdc++`, que não cabe nas do mapa
-# de teste.
+# Memórias grandes o bastante para a `libstdc++`, que não cabe nas do
+# mapa de teste.
 MEMORY_MAP: dict[str, Any] = {
     "regions": [
         {"name": "BOOT_MEMORY", "base": "0x0", "size": "2K", "exec": True},

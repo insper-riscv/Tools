@@ -8,11 +8,10 @@ barramento, `LEDR[3]` e `LEDR3`; a porta é sempre um vetor `LEDR`.
 
 import re
 from dataclasses import dataclass, field, replace
-from functools import partial
 from typing import Any, ClassVar, cast
 
 from riscv_tools.board_inputs import BoardInputs, InputError, PinSignal
-from riscv_tools.board_ports.blocks import block_role_ports
+from riscv_tools.board_ports.blocks import missing_block_roles
 from riscv_tools.board_ports.debug import ROLE as DEBUG_ROLE
 from riscv_tools.board_ports.debug import debug_signals, spelled_in
 from riscv_tools.board_ports.overrides import (
@@ -390,6 +389,21 @@ def _io_ports(inputs: BoardInputs) -> PortPlan:
                 f"{role} peripheral is omitted"
             )
     return PortPlan(tuple(ports), warnings)
+
+
+def _with_block_ports(inputs: BoardInputs, io: PortPlan) -> PortPlan:
+    """Junta às portas do `io` as dos papéis que os blocos usam."""
+    ports = list(io.ports)
+    present = {port.role for port in ports}
+    for role, block in missing_block_roles(inputs.platform, present).items():
+        made, count = _offered_ports(inputs, role)
+        if not count:
+            board = inputs.board.get("board")
+            raise InputError(
+                f"peripheral {block}: board {board!r} has no {role} role"
+            )
+        ports.extend(made)
+    return PortPlan(tuple(ports), io.warnings)
 
 
 def _split(name: str) -> tuple[str, int | None, bool]:
@@ -920,14 +934,7 @@ def build_ports(inputs: BoardInputs) -> PortPlan:
         if c["name"] == clocks["reference"]
     )
     reset = cast(dict[str, Any], clocks["reset"])
-    io = _io_ports(inputs)
-    extra = block_role_ports(
-        inputs.platform,
-        {port.role for port in io.ports},
-        partial(_offered_ports, inputs),
-        str(inputs.board.get("board")),
-    )
-    io = PortPlan(io.ports + tuple(extra), io.warnings)
+    io = _with_block_ports(inputs, _io_ports(inputs))
     if board_gpio_list(inputs.platform) and not any(
         p.role == "gpio" for p in io.ports
     ):

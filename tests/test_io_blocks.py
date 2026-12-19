@@ -49,7 +49,7 @@ def _spec(*extra: dict[str, Any]) -> TopSpec:
         for item in inputs.platform["peripherals"]
         if item["name"] not in ("DISPLAY", "SWITCHES", "KEYS")
     ]
-    platform = {
+    platform: dict[str, Any] = {
         **inputs.platform,
         "io": {},
         "peripherals": [*others, *BLOCKS, *extra],

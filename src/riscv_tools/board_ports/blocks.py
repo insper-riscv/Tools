@@ -1,19 +1,14 @@
-"""Junta as portas dos papéis que os blocos de grupos usam."""
+"""Acha os papéis que os blocos de grupos usam e o `io` não lista."""
 
-from collections.abc import Callable
 from typing import Any
 
-from riscv_tools.board_inputs import InputError
 from riscv_tools.memory_map.board_gpio import block_roles, io_block_list
 
 
-def block_role_ports[PortT](
-    platform: dict[str, Any],
-    present: set[str],
-    offered: Callable[[str], tuple[list[PortT], int]],
-    board: str,
-) -> list[PortT]:
-    """Monta as portas dos papéis dos blocos que faltam no `io`.
+def missing_block_roles(
+    platform: dict[str, Any], present: set[str]
+) -> dict[str, str]:
+    """Lista os papéis dos blocos que ainda não têm portas.
 
     Um bloco `gpio` ou `seg_display` traz os pinos do papel mesmo sem
     ele estar no `io` da plataforma.
@@ -24,34 +19,15 @@ def block_role_ports[PortT](
         A plataforma.
     present : set of str
         Os papéis que já têm portas.
-    offered : callable
-        Dá as portas que a placa oferece para um papel e quantos itens
-        elas têm.
-    board : str
-        A placa, para a mensagem.
 
     Returns
     -------
-    list
-        As portas dos papéis que faltavam, na ordem dos blocos.
-
-    Raises
-    ------
-    InputError
-        Se a placa não tem o papel de um bloco.
+    dict of {str: str}
+        Cada papel que falta e o bloco que o pede, na ordem dos blocos.
     """
-    ports: list[PortT] = []
-    seen = set(present)
+    found: dict[str, str] = {}
     for item in io_block_list(platform):
         for role in block_roles(item):
-            if role in seen:
-                continue
-            made, count = offered(role)
-            if not count:
-                raise InputError(
-                    f"peripheral {item['name']}: board {board!r} has no "
-                    f"{role} role"
-                )
-            ports.extend(made)
-            seen.add(role)
-    return ports
+            if role not in present:
+                found.setdefault(role, str(item["name"]))
+    return found
