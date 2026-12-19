@@ -2,13 +2,56 @@
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
-from support import check_equal, check_in
+from support import check, check_equal, check_false, check_in
 
-from riscv_tools.app_api import envelope, project_files
+from riscv_tools.app_api import base, envelope, project_files
 from riscv_tools.config_files import read_project_config
+from riscv_tools.jtag import hardware
+from riscv_tools.process import ToolRefusedError, ToolTimeoutError
+from riscv_tools.project import doctor
 from riscv_tools.project.manifest import read_manifest
+
+FAILURES = [ToolRefusedError("x was not found"), ToolTimeoutError("x ran")]
+
+
+def _raiser(error: Exception) -> Any:
+    """Stand for a runner that fails with `error`."""
+
+    def run(*_args: object, **_kwargs: object) -> Any:
+        """Fail."""
+        raise error
+
+    return run
+
+
+@pytest.mark.parametrize("error", FAILURES)
+def test_a_jtagconfig_that_cannot_run_is_an_unhealthy_chain(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    """The poll gets False, not an exception."""
+    monkeypatch.setattr(hardware, "run_tool", _raiser(error))
+    check_false(hardware.jtag_chain_healthy())
+
+
+def test_the_doctor_says_that_jtagconfig_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`project doctor` has no traceback without Quartus."""
+    monkeypatch.setattr(doctor, "run_tool", _raiser(FAILURES[0]))
+    check_in("jtagconfig did not run", doctor.probe_jtag())
+
+
+@pytest.mark.parametrize("error", FAILURES)
+def test_a_git_query_that_cannot_run_gives_none(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, error: Exception
+) -> None:
+    """The base answers that it does not know."""
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setattr(base, "run_tool", _raiser(error))
+    check(base.commit_of(tmp_path) is None)
 
 
 @pytest.mark.parametrize("text", ["a: [1\n", "- a\n- b\n"])
