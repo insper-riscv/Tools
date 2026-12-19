@@ -6,6 +6,8 @@ Compara um dump da memória de dados (um `.mif`, uma palavra de 32 bits por linh
 
 Um objeto JSON plano que mapeia endereços de byte relativos à memória de dados, em hexadecimal, para valores de byte esperados (0-255), por exemplo `{"0x00000010": 18, "0x00000011": 52}`. Uma chave sem `0x` também é lida em hexadecimal. Um teste assembly o versiona na própria pasta; o de um teste C é gerado pelo [`golden_generator`](golden_generator.md) a cada compilação.
 
+O dump segue o formato `.mif`: `ADDRESS_RADIX` e `DATA_RADIX` aceitam `BIN`, `OCT`, `DEC`, `UNS` e `HEX` (o padrão), e uma linha `ENDERECO : V0 V1 V2;` preenche endereços consecutivos.
+
 ## 2. Configuração
 
 Nenhuma: recebe o caminho do dump e o caminho do golden JSON como argumentos diretos; não tem seção própria no `config.yaml`.

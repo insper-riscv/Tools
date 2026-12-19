@@ -14,7 +14,7 @@ class MemAccess:
     address : int
         Byte address of the access.
     size : int
-        Bytes accessed (1, 2 or 4).
+        Bytes accessed (1, 2, 4 or 8).
     value : int or None
         What a store writes. None for a load, whose value is the one
         written to the destination register.
@@ -24,6 +24,7 @@ class MemAccess:
     address: int
     size: int
     value: int | None = None
+    also: tuple[MemAccess, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -100,7 +100,7 @@ def test_equal_traces_agree_and_the_spin_tail_is_ignored(
         parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
     )
     check_is(result.divergence, None)
-    check_equal(result.matched, 9)
+    check_equal(result.matched, 8)
 
 
 @pytest.mark.parametrize(

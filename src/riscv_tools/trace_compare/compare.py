@@ -12,6 +12,7 @@ from riscv_tools.trace_compare.masks import (
 )
 from riscv_tools.trace_compare.model import (
     Divergence,
+    MemAccess,
     Retired,
     is_compressed,
 )
@@ -225,6 +226,16 @@ def _diff_mem(spike: Retired, hw: Retired, derived: bool) -> _Found | None:
     a, b = spike.mem, hw.mem
     if a is None or b is None:
         return None if a is b else ("mem", "")
+    found = _diff_access(a, b, derived)
+    if found and any(
+        _diff_access(other, b, derived) is None for other in a.also
+    ):
+        return None
+    return found
+
+
+def _diff_access(a: MemAccess, b: MemAccess, derived: bool) -> _Found | None:
+    """Compare one access of the reference with one of the design."""
     if (a.write, a.size) != (b.write, b.size):
         return "mem", ""
     if derived:
@@ -340,7 +351,7 @@ def _walk(
         other = design.current()
         if other is None:
             if _spin_tail(spike, index):
-                break
+                return index, None
             return index, Divergence(
                 index, "length", ref, None, "design trace ended"
             )
@@ -382,11 +393,14 @@ def compare_traces(
     matched, div = _walk(spike, design, state)
     if div is not None:
         return _result(matched, div, design, 0)
-    extra = len(hw) - design.pos
+    # O que se deixa de fora depois do fim não é registro a mais.
+    first = design.current()
+    extra = 0
+    while design.current() is not None:
+        extra += 1
+        design.step()
     if strict_length and extra:
-        div = Divergence(
-            matched, "length", None, hw[design.pos], "extra records"
-        )
+        div = Divergence(matched, "length", None, first, "extra records")
     return _result(matched, div, design, extra)
 
 

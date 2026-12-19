@@ -53,13 +53,14 @@ def _number(value: Any, what: str, line: int) -> int:
         raise TraceFormatError(f"line {line}: bad {what}: {value!r}") from err
 
 
-def _mem(raw: dict[str, Any] | None, line: int) -> MemAccess | None:
+def _mem(value_of_line: Any, line: int) -> MemAccess | None:
     """Read the `mem` object of a line.
 
     Parameters
     ----------
-    raw : dict or None
-        The object, None when the instruction has no data access.
+    value_of_line : Any
+        The JSON value of `mem`, None when the instruction has no data
+        access.
     line : int
         The line of the file, for the error.
 
@@ -67,10 +68,20 @@ def _mem(raw: dict[str, Any] | None, line: int) -> MemAccess | None:
     -------
     MemAccess or None
         The access.
+
+    Raises
+    ------
+    TraceFormatError
+        `mem` isn't an object, or its `op` isn't "r" or "w".
     """
-    if raw is None:
+    if value_of_line is None:
         return None
-    write = raw.get("op") == "w"
+    if not isinstance(value_of_line, dict):
+        raise TraceFormatError(f"line {line}: mem is not an object")
+    raw = cast("dict[str, Any]", value_of_line)
+    if raw.get("op") not in ("r", "w"):
+        raise TraceFormatError(f"line {line}: bad mem.op: {raw.get('op')!r}")
+    write = raw["op"] == "w"
     value = raw.get("value")
     return MemAccess(
         write=write,
