@@ -78,8 +78,8 @@ def apply(pins: JtagPins, command: Command, replies: list[int]) -> bool:
     Returns
     -------
     bool
-        Verdadeiro quando o comando mudou uma entrada, e o tempo simulado
-        tem de passar para o projeto vê-la.
+        Verdadeiro quando o comando mudou uma entrada, e o
+        tempo simulado tem de passar para o projeto vê-la.
     """
     if isinstance(command, Write):
         pins.tms.value = command.tms

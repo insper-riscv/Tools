@@ -100,12 +100,12 @@ def from_platform(platform_file: Path) -> DebugTarget:
 
 
 def spike_regions(memories: tuple[Region, ...]) -> list[tuple[int, int]]:
-    """Transforma as regiões de memória no `-m` de um Spike com depuração.
+    """Dá o `-m` de um Spike com depuração a partir das regiões.
 
     O Spike quer páginas inteiras de 4 KiB que não se sobreponham. Uma
     região toda abaixo de `SPIKE_DEBUG_BYTES` (a memória de boot das
-    plataformas) fica de fora, porque ali está o Debug Module do Spike; o
-    programa começa na entrada do ELF e não precisa dela.
+    plataformas) fica de fora, porque ali está o Debug Module do Spike;
+    o programa começa na entrada do ELF e não precisa dela.
 
     Parameters
     ----------

@@ -525,7 +525,7 @@ def test_the_libgcc_on_demand_needs_its_sources(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Na imagem só com a libgcc padrão, falta `gcc-support` e não gera."""
+    """Na imagem só com a libgcc padrão, o `gcc-support` é preciso."""
     fake, prefix = image
     builder = str(install_builder(tmp_path / "bin"))
     monkeypatch.delenv("LIBS_SRC", raising=False)

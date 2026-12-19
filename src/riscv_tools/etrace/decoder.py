@@ -51,11 +51,14 @@ class Progress:
         o final.
     skipped : int
         Pacotes anteriores à primeira sincronização.
+    time : int or None
+        Tempo do envelope do pacote em curso.
     """
 
     started: bool = False
     inferred: bool = False
     skipped: int = 0
+    time: int | None = None
 
 
 @dataclass(init=False)
@@ -80,8 +83,6 @@ class Decoder:
     _epc: int | None
     _context: Context | None
     _events: list[Event]
-    # Tempo do envelope do pacote em curso.
-    _time: int | None
     _adjust: Callable[[EncoderParameters], EncoderParameters]
 
     def __init__(
@@ -97,7 +98,6 @@ class Decoder:
         self._epc = None
         self._context = None
         self._events = []
-        self._time = None
 
     @property
     def parameters(self) -> EncoderParameters:
@@ -127,7 +127,7 @@ class Decoder:
             O pacote não casa com o programa.
         """
         self._events = []
-        self._time = time
+        self.progress.time = time
         self.walker.returns.count = 0
         self.walker.branches.use_predictor = False
         if isinstance(packet, Support):
@@ -157,7 +157,7 @@ class Decoder:
             self.progress.skipped = 0
 
     def _stamp(self, time: int) -> None:
-        """Informa um tempo novo com o privilégio e o contexto atuais."""
+        """Informa um tempo novo com o contexto atual."""
         last = self._context
         if last is None or last.time == time:
             return
@@ -170,7 +170,9 @@ class Decoder:
 
     def _note(self, packet: Synchronization, position: int) -> None:
         """Informa uma mudança de privilégio, contexto ou tempo."""
-        stamp = self._time if packet.time is None else packet.time
+        stamp = packet.time
+        if stamp is None:
+            stamp = self.progress.time
         context = Context(packet.privilege, packet.context, stamp)
         if context != self._context:
             self._context = context
@@ -381,10 +383,7 @@ class Decoder:
         if not walker.at(walker.cursor.pc).is_branch:
             return False
         if walker.failed(packet):
-            # O desvio saiu ao contrário do previsto, e no mapa 1 é
-            # não tomado: o bit é a própria previsão.
-            taken = walker.predictor.predict(walker.cursor.pc)
-            branches.bits = int(taken)
+            branches.bits = int(walker.predicted(packet))
             branches.use_predictor = False
         branches.stop_at_last = False
         return True

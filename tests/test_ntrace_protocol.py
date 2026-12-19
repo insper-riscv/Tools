@@ -136,8 +136,8 @@ def test_the_return_stack_has_the_depth_of_the_platform(
     """A pilha do decodificador é a do codificador."""
     seen: list[Options] = []
 
-    def fake(_: object, __: object, modes: Options, ___: int) -> Iterator[None]:
-        seen.append(modes)
+    def fake(*found: object) -> Iterator[None]:
+        seen.extend(item for item in found if isinstance(item, Options))
         return iter(())
 
     monkeypatch.setattr(protocol, "reconstruct", fake)

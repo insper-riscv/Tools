@@ -116,8 +116,8 @@ def cmd_debug(args: argparse.Namespace) -> None:
     """Executa o `riscv-tools debug`.
 
     Inicia o simulador de referência (Spike), ou liga-se a um servidor
-    JTAG que já escuta, depois o OpenOCD e o GDB com o `-march` e o mapa de
-    memória da plataforma, com semihosting.
+    JTAG que já escuta, depois o OpenOCD e o GDB com o `-march` e o mapa
+    de memória da plataforma, com semihosting.
 
     Parameters
     ----------

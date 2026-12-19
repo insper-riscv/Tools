@@ -171,5 +171,5 @@ class BitbangServer:
             try:
                 self._client.sendall(answer.encode("ascii"))
                 self._client.setblocking(False)
-            except (ConnectionError, TimeoutError):
+            except ConnectionError, TimeoutError:
                 self.close()

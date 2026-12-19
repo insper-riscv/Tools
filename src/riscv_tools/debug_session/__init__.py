@@ -1,4 +1,4 @@
-"""Depura um programa com OpenOCD e GDB no Spike ou num servidor JTAG."""
+"""Depura um programa com OpenOCD e GDB, no Spike ou por JTAG."""
 
 from riscv_tools.debug_session.scripts import (
     DEFAULT_IRLEN,

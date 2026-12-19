@@ -348,9 +348,7 @@ def test_unknown_messages_change_nothing() -> None:
 
 def test_a_jalr_of_x0_lands_on_an_even_address() -> None:
     """O bit 0 do destino é zerado."""
-    code = Listing(
-        Instruction(0x100, 0x67, 4, Kind.JUMP, 0x201), plain(0x200)
-    )
+    code = Listing(Instruction(0x100, 0x67, 4, Kind.JUMP, 0x201), plain(0x200))
 
     check_equal(pcs(code, [start(0x100), stop(4)]), [0x100, 0x200])
 

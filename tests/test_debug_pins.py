@@ -170,7 +170,10 @@ def test_the_serial_mode_takes_one_pin_and_no_clock(
 @pytest.mark.parametrize(
     ("trace", "message"),
     [
-        ({"data": "GPIO_0[4]", "clk": "GPIO_0[9]"}, "not used with the serial"),
+        (
+            {"data": "GPIO_0[4]", "clk": "GPIO_0[9]"},
+            "not used with the serial",
+        ),
         ({"data": "GPIO_0[5:4]"}, "which takes 1"),
         ({}, "needs debug_pins.trace.data"),
     ],

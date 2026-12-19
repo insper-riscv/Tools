@@ -110,6 +110,25 @@ def _record(raw: dict[str, Any], number: int, index: int) -> Retired:
     )
 
 
+def _retires_nothing(raw: Any) -> bool:
+    """Tell an event line apart from a retired instruction.
+
+    Parameters
+    ----------
+    raw : Any
+        The JSON value of the line.
+
+    Returns
+    -------
+    bool
+        True for an object with `event` and neither `pc` nor `insn`.
+    """
+    if not isinstance(raw, dict):
+        return False
+    keys = cast("dict[str, Any]", raw).keys()
+    return "event" in keys and not {"pc", "insn"} & set(keys)
+
+
 def parse_hw_trace(path: Path) -> list[Retired]:
     """Read a retirement trace of the design.
 
@@ -137,9 +156,8 @@ def parse_hw_trace(path: Path) -> list[Retired]:
             raw: Any = json.loads(text)
         except json.JSONDecodeError as err:
             raise TraceFormatError(f"line {number}: {err.msg}") from err
-        if isinstance(raw, dict) and "event" in raw:
-            if "pc" not in raw and "insn" not in raw:
-                continue
+        if _retires_nothing(raw):
+            continue
         if not isinstance(raw, dict) or "pc" not in raw or "insn" not in raw:
             raise TraceFormatError(f"line {number}: needs pc and insn")
         records.append(

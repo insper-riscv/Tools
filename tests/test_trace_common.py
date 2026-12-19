@@ -374,12 +374,19 @@ def test_the_elf_says_whether_it_has_zcm(
     check_equal(tc.load_program(path).zcm, zcm)
 
 
+def _of_another_machine(data: bytes) -> bytes:
+    """Troca o `e_machine` pelo do x86-64."""
+    return data[:18] + b"\x3e\x00" + data[20:]
+
+
+def _cut(data: bytes) -> bytes:
+    """Perde o fim do trecho executável."""
+    return data[:-2]
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
-    [
-        (lambda data: data[:18] + b"\x3e\x00" + data[20:], "not a RISC-V"),
-        (lambda data: data[:-2], "truncated"),
-    ],
+    [(_of_another_machine, "not a RISC-V"), (_cut, "truncated")],
 )
 def test_program_refuses_a_foreign_or_cut_file(
     tmp_path: Path, change: Callable[[bytes], bytes], message: str

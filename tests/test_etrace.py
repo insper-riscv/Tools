@@ -20,7 +20,12 @@ from riscv_tools.etrace.parameters import (
     from_settings,
     override,
 )
-from riscv_tools.etrace.payload import Report, Support, parse
+from riscv_tools.etrace.payload import (
+    Report,
+    Support,
+    Synchronization,
+    parse,
+)
 from riscv_tools.etrace.protocol import decode
 from riscv_tools.etrace.walker import Walker
 from riscv_tools.trace_common import events as ev
@@ -166,21 +171,18 @@ def test_parameters_from_the_platform_and_the_command_line() -> None:
         override(found, "full-address", "1")
 
 
-@pytest.mark.parametrize("branch_format", [0, 3])
-def test_a_mispredicted_last_branch_takes_the_other_way(
-    branch_format: int,
-) -> None:
-    """O desvio em que o preditor errou fica com o resultado oposto."""
-    program = Program([(BASE, words(0x450D, 0x157D, 0xFD7D, 0x9002))])
-    found = from_settings(settings_from({"DBG_TRACE_BPRED_BITS": 2}), 32)
-    decoder = Decoder(program, found)
-    decoder.walker.cursor.pc = BASE + 4
-    decoder.walker.branches.count = 1
-    decoder.walker.branches.stop_at_last = True
-    packet = Report(predicted_count=0, branch_format=branch_format)
-    predicted = decoder.walker.predictor.predict(BASE + 4)
-    check(decoder._last_branch(packet))
-    check_equal(not decoder.walker.branches.bits & 1, not predicted)
+def test_a_mispredicted_last_branch_takes_the_other_way() -> None:
+    """O desvio em que o preditor errou sai ao contrário da previsão."""
+    # 33 vezes `c.beqz a0, +4` e dois `c.ebreak`.
+    code = words(*[0xC111] * 33, 0x9002, 0x9002)
+    found = from_settings(settings_from({"DBG_TRACE_BPRED_BITS": 6}), 32)
+    decoder = Decoder(Program([(BASE, code)]), found)
+    decoder.feed(Synchronization(0, branch=1, address=BASE >> 1))
+    # 31 acertos e o erro no último, sem endereço (`branch_fmt` 0).
+    events = decoder.feed(Report(predicted_count=0, branch_format=0))
+    events += decoder.feed(Report(address=68 >> 1))
+    pcs = [e.pc - BASE for e in events if isinstance(e, ev.Retired)]
+    check_equal(pcs[-2:], [64, 68])
 
 
 def test_jalr_targets_drop_the_low_bit() -> None:
@@ -240,7 +242,7 @@ def test_data_operand_is_sign_extended() -> None:
     bits = Bits().add(2, 2).add(0b1001, 4).add(2, 2).add(0, 2).add(0, 2)
     bits.add(0xFF, 8).add(0, 2).add(9, 8).add(0x400, 32)
     found = _access(DataLayout(), bits)
-    check(found is not None and found.operand == 0xFFFFFFFF, str(found))
+    check_equal(found, ev.DataAccess("atomic", 0x1000, 9, 4, _MINUS_ONE))
 
 
 def test_framing_splits_source_time_and_type() -> None:
@@ -302,6 +304,8 @@ def test_decode_names_the_packet_that_does_not_match() -> None:
 
 
 _NONE = settings_from({})
+# -1 na largura de um acesso de 4 bytes.
+_MINUS_ONE = 2**32 - 1
 
 
 def _access(layout: DataLayout, bits: Bits) -> ev.DataAccess | None:
