@@ -246,7 +246,9 @@ O bloco `core` também diz como um programa é compilado para o núcleo. O módu
 
 1. `rv32i` ou `rv32e` (`rv64i` ou `rv64e` com `xlen: 64`), com um `m` quando o núcleo tem `M` e um `b` quando tem `B` (`Zba`, `Zbb` e `Zbs`).
 2. As extensões da matriz, cada uma como `_<nome>`, na ordem da matriz do Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, depois as de manipulação de bits e as comprimidas). Uma extensão que outra liga fica fora, e `Zce` toma o lugar de `Zca`, `Zcb`, `Zcmp` e `Zcmt`. `Zicntr`, `Zihpm` e `Zcmt` escrevem também `_zicsr`, que o GCC pede explícito.
-3. `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
+3. `Zilsd`, `Zclsd`, `Ztso`, `Zihintntl` e `Zihintpause`, que o GCC aceita no `-march`.
+
+A extensão `C` é outro nome do `Zca`, com o mesmo `-march` e o mesmo multilib, e o `Zclsd` usa a variante comprimida.
 
 `Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA e ficam fora do `-march`. O `-mabi` é `ilp32` na base I e `ilp32e` na base E (`lp64` e `lp64e` com `xlen: 64`). Só a base, a multiplicação, as instruções comprimidas e a letra `B` (`Zba`, `Zbb` e `Zbs` juntas) escolhem a biblioteca do picolibc. Sem extensão comprimida e sem `B` há seis multilibs, os da tabela. Com qualquer uma de `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` ou `Zce`, a variante ganha o `c` e o sufixo `_zca` (`rv32ic_zca`, `rv32ic_zmmul_zca`, `rv32imc_zmmul_zca` e as mesmas na base E e em 64 bits). Com `B`, o sufixo `_zba_zbb_zbs` vai no fim (`rv32im_zmmul_zba_zbb_zbs`, `rv32imc_zmmul_zca_zba_zbb_zbs`), então vinte e quatro multilibs cobrem a matriz de uma largura. Um núcleo com só uma ou duas das três extensões de bits usa a biblioteca sem elas, como o compilador escolhe. A imagem não traz biblioteca compilada com `Zcb`, `Zcmp` ou `Zcmt`.
 
@@ -316,7 +318,13 @@ Uma plataforma que lista `Zifencei` sem precisar dela continua válida. A V-I2 v
 
 O tamanho da BOOT montada contra o da BOOT_MEMORY é conferido antes do hardware pelo `check-boot-size` (seção 12), e o linker script gerado repete a conferência com o `ASSERT(. <= ORIGIN + LENGTH)` quando alguém liga a BOOT.
 
-O bloco `core` aceita ainda a chave opcional `riscv_profile`, com o nome de um perfil RISC-V da tabela de extensões ([extensions](extensions.md)), hoje `RVI20U32` (RV32 com a base I). O Tools recusa a plataforma, ou a variante de `--set`, que não liga tudo o que o perfil obriga, com o nome do que falta, e escreve no `config_pkg` a constante `ISA_PROFILE` com os `assert` correspondentes. Sem a chave o pacote não muda.
+O bloco `core` aceita ainda a chave opcional `riscv_profile`, com o nome de um perfil RISC-V da tabela de extensões ([extensions](extensions.md)), `RVI20U32`, `MC100-32` ou `MC200-32` (todos RV32 com a base I). O Tools recusa a plataforma, ou a variante de `--set`, que não liga tudo o que o perfil obriga, com o nome do que falta, e escreve no `config_pkg` a constante `ISA_PROFILE` com os `assert` correspondentes. Sem a chave o pacote não muda.
+
+| Perfil | Extensões exigidas | `PRIV_PMP_ENTRIES` |
+| :--- | :--- | :--- |
+| `RVI20U32` | `M`, `Zca`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Ztso` | qualquer |
+| `MC100-32` | as do `RVI20U32`, `Interrupts` e `AccessFaults` | 16 ou 64 |
+| `MC200-32` | as do `MC100-32`, `Zba`, `Zbb`, `Zbs`, `Zcb`, `Zcmp`, `Zcmt` e `U` | 16 ou 64 |
 
 O bloco `core` aceita também a chave opcional `parameters`, que escolhe como uma extensão é feita. Cada nome é o de uma constante de parâmetro da tabela de extensões sem a marca `planned`, e um `--set` do mesmo nome vale sobre a plataforma. O Tools recusa um nome desconhecido, um valor fora da faixa e uma combinação que o `check_config` recusaria.
 
@@ -783,6 +791,7 @@ Cada validação é um problema `platform` antes de gerar e no `check-memory-map
 | V-A4 | A janela de um periférico passa de $2^{\text{address\_bits}}$ bytes |
 | V-A5 | `address_bits` abaixo de `xlen` sem `AccessFaults` no núcleo (o acesso acima da janela precisa gerar falha de acesso) |
 | V-A6 | `boot.entry` ou `boot.wait_restart` fora de $2^{\text{address\_bits}}$ |
+| V-A7 | Com `PRIV_PMP_ENTRIES` maior que 0, `address_bits` acima de 34 em RV32 ou de 56 em RV64 |
 | V-M1 | A BOOT_MEMORY (a primeira região) não começa no endereço 0 |
 | V-M2 | A BOOT_MEMORY termina depois do começo da memória de instruções |
 | V-M3 | A memória de instruções não tem tamanho positivo |
@@ -1065,6 +1074,7 @@ Cada `assert` da `check_config` tem uma recusa no Tools antes de qualquer arquiv
 | Sscofpmf exige Zihpm e interrupções | No perfil da plataforma e nas variantes de `--set` |
 | Sdext exige Zicsr | No bloco `core` e nas variantes de `--set` |
 | `ADDR_BITS` até `XLEN` | V-A1 e V-A2 |
+| `ADDR_BITS` dentro do limite do PMP | V-A7 |
 | `BOOT_MEMORY_BITS` menor que `ADDR_BITS` | V-A3 com V-M2 e V-M3 |
 | BOOT_MEMORY no endereço 0 e antes da memória de instruções | V-M1 e V-M2, com V-B1 para o tamanho em potência de dois |
 | Memórias de instruções e de dados em ordem, com tamanho positivo e dentro do espaço | V-M3, V-M4 e V-M5 |
@@ -1112,7 +1122,7 @@ uv run riscv-tools --root <projeto> generate-config-pkg --platform src/platform/
 | `--set NOME=VALOR` | Troca `RV64`, `RVE` ou uma constante `ISA_`, `PRIV_` ou `MEM_` (`true` ou `false`) ou `ADDR_BITS` (inteiro). Aceita também um parâmetro do pacote sem a marca `planned` na tabela ([extensions](extensions.md)). A constante é uma das do pacote ([check_names](check_names.md)). |
 | `--output` | Arquivo a escrever. Sem ele, o pacote vai para a saída padrão |
 
-A variante é validada como uma plataforma própria, com V-A1 a V-A6 para o `ADDR_BITS` e o `RV64` dela, e os periféricos da metade superior do espaço vão para a metade superior da nova largura, no mesmo slot de 1/16 do espaço e no mesmo deslocamento dentro dele. Um nome que não é constante do pacote é um erro, e uma variante com `MEM_L1I` ou `MEM_L1D` sobre uma memória que não está no barramento também. O cabeçalho do arquivo lista a variante.
+A variante é validada como uma plataforma própria, com V-A1 a V-A7 para o `ADDR_BITS` e o `RV64` dela, e os periféricos da metade superior do espaço vão para a metade superior da nova largura, no mesmo slot de 1/16 do espaço e no mesmo deslocamento dentro dele. Um nome que não é constante do pacote é um erro, e uma variante com `MEM_L1I` ou `MEM_L1D` sobre uma memória que não está no barramento também. O cabeçalho do arquivo lista a variante.
 
 ### 10.5. Lista de fontes
 
@@ -1153,6 +1163,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 | `tests/test_boot_config.py` | O `boot_config.h` (uma macro por extensão, `RV_RVE`, `RV32_TEST_WAIT`, a leitura por um `.S`), o `march` do arquivo de specs com o GCC da imagem e o specs sem `march` que não muda, a plataforma sem `boot.wait_restart`, a recusa da extensão `Q`, a V-B1, a V-B2 e a V-I2 na geração e no `check-memory-map`, e o `rv64` aceito. |
 | `tests/test_peripheral_offsets.py` | A janela derivada do `size`, os símbolos `base`, `size`, `window` e `index`, uma rejeição para cada V-P1 a V-P5, a recusa de `id`, `offset` e `padding` com a mensagem de migração, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, a V-S1 e a `STRICT_PERIPH` no pacote do mapa. |
 | `tests/test_address_bits.py` | O campo `address_bits`, uma rejeição para cada V-A1 a V-A6, a recusa de `periph_window` (V-P6), `resolve` com os perfis `rv64`, o `--profile` e as chaves novas do `config.yaml`. |
+| `tests/test_phase1_parameters.py` | As linhas `C`, `Zilsd`, `Zclsd`, `Smepmp`, `Ztso` e `Sdtrig`, os perfis, a V-A7 e as regras dos parâmetros `DBG_*`. |
 | `tests/test_config_pkg.py` | O `config_pkg` para 32, 24 e 40 bits, a base E, as variantes e o que elas recusam, as constantes dos periféricos do núcleo, `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS`, a regra de cache (V-C1 e V-C2), a ordem do mapa do núcleo (V-M), a escrita com o mapa e o `--check`, a coerência entre os dois pacotes, o comando e a prova de que o pacote do mapa e o `config_pkg` do DE0-CV não mudam. |
 | `tests/test_generate_memory_map.py` | Specs, linker script e pacote VHDL saem do mapa; `--check` pega arquivo ausente ou editado; endereço fora de KiB, janela de periférico sobre uma região e chave removida são rejeitados; o comando escreve e confere. |
 | `tests/test_cxx_generate.py` | `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`. |

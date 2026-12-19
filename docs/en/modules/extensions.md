@@ -36,7 +36,26 @@ The `riscv_profiles` list of the same table says what each RISC-V profile requir
 
 A row with `planned: true` stays out of the profile matrix, the `core` block, the extras and `--set`, and the `config_pkg` always has it `false`. Whoever delivers the hardware deletes the key, and an extension with hardware cannot turn on one without.
 
-The `parameters` and `parameter_rules` lists declare the constants that choose a circuit or a size (`MUL_IMPL`, `PRIV_PMP_ENTRIES`), with the accepted values, the default and the condition for a value other than it. A parameter with `planned: true` is not accepted by `--set`.
+The `parameters` list declares the constants that choose a circuit, a size or a feature (`MUL_IMPL`, `PRIV_PMP_ENTRIES`, `DBG_TRACE`).
+
+| Key | Meaning |
+| :--- | :--- |
+| `name` | Name of the constant |
+| `type` | Enumerated type; `boolean` for one that turns something on or off, without `values`; without the key, a number |
+| `values`, `default`, `comment` | Accepted values, value in the default package and comment of the declaration |
+| `planned` | No hardware: neither `core.parameters` nor `--set` accept it |
+| `planned_values` | Values declared in the type but refused |
+
+Each item of `parameter_rules` refuses a combination and becomes an `assert` of `check_config`.
+
+| Key | Meaning |
+| :--- | :--- |
+| `parameter` | Parameter or extension constant, or a list of them, which gives one rule per name |
+| `is` | Values that make the rule apply; without the key, a parameter off its default or an extension turned on |
+| `also` | Further conditions for the rule to apply |
+| `needs` | What must hold; each name with a list of accepted values or `{not: [..]}` |
+| `not_on` | Targets (`target` of the platform) that refuse the combination; only the Tools check it |
+| `message` | Message of the Tools and of the `assert`; `{parameter}` becomes the name |
 
 An item of `riscv_profiles` may have `parameters`, with the values each parameter accepts in that profile:
 

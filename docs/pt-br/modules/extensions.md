@@ -36,7 +36,26 @@ A lista `riscv_profiles` da mesma tabela diz o que cada perfil RISC-V obriga: `x
 
 Uma linha com `planned: true` fica fora da matriz de perfis, do bloco `core`, dos extras e do `--set`, e o `config_pkg` a traz sempre `false`. Quem entrega o hardware apaga a chave, e uma extensão com hardware não pode ligar uma sem.
 
-As listas `parameters` e `parameter_rules` declaram as constantes que escolhem um circuito ou um tamanho (`MUL_IMPL`, `PRIV_PMP_ENTRIES`), com os valores aceitos, o padrão e a condição para um valor diferente dele. Um parâmetro com `planned: true` não é aceito pelo `--set`.
+A lista `parameters` declara as constantes que escolhem um circuito, um tamanho ou um recurso (`MUL_IMPL`, `PRIV_PMP_ENTRIES`, `DBG_TRACE`).
+
+| Chave | Significado |
+| :--- | :--- |
+| `name` | Nome da constante |
+| `type` | Tipo enumerado; `boolean` para um que liga ou desliga, sem `values`; sem a chave, número |
+| `values`, `default`, `comment` | Valores aceitos, valor no pacote padrão e comentário da declaração |
+| `planned` | Sem hardware: nem `core.parameters` nem `--set` o aceitam |
+| `planned_values` | Valores declarados no tipo mas recusados |
+
+Cada item de `parameter_rules` recusa uma combinação, e vira um `assert` do `check_config`.
+
+| Chave | Significado |
+| :--- | :--- |
+| `parameter` | Parâmetro ou constante de extensão, ou uma lista deles, o que dá uma regra por nome |
+| `is` | Valores com que a regra se aplica; sem a chave, um parâmetro fora do padrão ou uma extensão ligada |
+| `also` | Outras condições para a regra se aplicar |
+| `needs` | O que tem de valer; cada nome com uma lista de valores aceitos ou `{not: [..]}` |
+| `not_on` | Alvos (`target` da plataforma) que recusam a combinação; só o Tools confere |
+| `message` | Mensagem do Tools e do `assert`; `{parameter}` vira o nome |
 
 Um item de `riscv_profiles` pode ter `parameters`, com os valores que cada parâmetro aceita naquele perfil:
 
