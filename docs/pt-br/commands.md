@@ -61,7 +61,7 @@ O `sim` precisa do GHDL no `PATH` e o `spike-run` precisa do Spike, o simulador 
 | [`debug-semihosting`](modules/debug_session.md) | não | Escreve o módulo de *semihosting* de um programa Rust. |
 | [`generate-golden`](modules/golden_generator.md) | sim | Gera um golden rodando um ELF no Spike. |
 | [`trace-compare`](modules/trace_compare.md) | não | Aponta a primeira instrução em que o projeto diverge do Spike. |
-| [`trace`](modules/trace_common.md) | não | Configura, coleta e decodifica o trace do processador. |
+| [`trace`](modules/trace_common.md) | não | Configura (`trace configure`), liga (`start`), desliga (`stop`), coleta (`collect`) e decodifica (`decode`) o trace do processador. |
 
 ```bash
 uv run riscv-tools --config config.yaml compile --emit hex

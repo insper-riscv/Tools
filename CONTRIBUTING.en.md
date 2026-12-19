@@ -13,6 +13,9 @@ The per-language coding rules live in the [organization contribution guides](htt
 | Python | The whole `riscv_tools` package and the tests | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
 | VHDL | The files checked by the `vhdl_style` module | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/vhdl.md) |
 | Dockerfile | The `Dockerfile` at the root | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/dockerfile.md) |
+| Bash | The shell scripts of the fixtures in `tests/fixtures` | [bash.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/bash.md) |
+| Markdown | The documentation in `docs/`, the `README`, `CONTRIBUTING` and `AUTHORS` files | [markdown.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/markdown.md) |
+| C | The programs of the fixtures in `tests/fixtures`, which the CI does not check yet (section 4) | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/c.md) |
 
 The commands the CI runs for these languages are in section 4, and this repository's VSG configuration is in section 5.
 
