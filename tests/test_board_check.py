@@ -1,10 +1,12 @@
 """Tests of the provides and requires rules V1 to V10 and V15 to V19."""
 
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
 import pytest
 from catalog_support import (
+    FAMILY,
     fresh_board,
     fresh_platform,
     pin,
@@ -297,13 +299,47 @@ def test_v10_region_above_the_device(tmp_path: Path) -> None:
 
 
 def test_v15_more_clocks_than_pll_outputs(tmp_path: Path) -> None:
-    """The distinct clocks and the DRAM clock need PLL outputs."""
-    board = fresh_board()
-    board["resources"]["plls"] = 1
+    """The project has one PLL, so two PLLs do not add outputs."""
+    family = deepcopy(FAMILY)
+    family["pll"]["outputs_max"] = 2
+    write_catalog(tmp_path, None, family)
     check_equal(
-        _texts(_run(tmp_path, fresh_platform(), board)),
-        ["E platform needs 3 PLL outputs on 2 PLLs; board 'bd' provides 1"],
+        _texts(check_platform(fresh_platform(), tmp_path)),
+        [
+            "E platform needs 3 PLL outputs on one PLL; board 'bd' has 2 "
+            "on each and provides 2 PLLs"
+        ],
     )
+
+
+def test_v15_counts_the_ethernet_clocks(tmp_path: Path) -> None:
+    """RGMII adds its transmit clocks to the outputs of the PLL."""
+    platform = fresh_platform()
+    platform["peripherals"] = [
+        {"name": "E", "kind": "eth", "mode": "rgmii", "base": "0xD5000000"}
+    ]
+    found = _texts(_run(tmp_path, platform))
+    check_in("5 PLL outputs", " ".join(found))
+
+
+def test_v2_two_regions_of_one_device_give_one_error(
+    tmp_path: Path,
+) -> None:
+    """Data and instructions in the same SDRAM are counted once."""
+    platform = fresh_platform()
+    platform["memory"]["instr"] = {
+        "external": True,
+        "backend": "dispositivo",
+        "device": "sdram",
+    }
+    platform["regions"].append(
+        {"name": "RAM2", "base": "0x50000000", "size": "40M", "kind": "ram"}
+    )
+    platform["regions"][2]["size"] = "40M"
+    found = [
+        t for t in _texts(_run(tmp_path, platform)) if "requires sdram" in t
+    ]
+    check_equal(len(found), 1, str(found))
 
 
 def test_v16_inferred_pin_in_use(tmp_path: Path) -> None:
@@ -506,3 +542,38 @@ def test_the_chips_are_read_through_the_platform(tmp_path: Path) -> None:
     direct = tmp_path / "Memory" / "chips"
     direct.mkdir(parents=True)
     check_equal(Catalog.for_root(tmp_path).chips, direct)
+
+
+def test_v7_two_memories_of_one_chip_give_one_error(tmp_path: Path) -> None:
+    """Data and instructions in the same SDRAM are reported once."""
+    platform = fresh_platform()
+    platform["memory"]["instr"] = {
+        "external": True,
+        "backend": "dispositivo",
+        "device": "sdram",
+    }
+    platform["clocks"]["mem"]["mhz"] = 150
+    found = [t for t in _texts(_run(tmp_path, platform)) if "chip" in t]
+    check_equal(len([t for t in found if "150 MHz" in t]), 1, str(found))
+
+
+def test_v16_counts_the_expansion_gpio(tmp_path: Path) -> None:
+    """A `gpio` peripheral takes the header of the board."""
+    board = fresh_board()
+    board["io"]["gpio"] = {"signals": "GPIO[1:0]", "active": "high"}
+    platform = fresh_platform()
+    platform["peripherals"] = [
+        {
+            "name": "G",
+            "kind": "gpio",
+            "roles": ["gpio"],
+            "groups": [[0, 1]],
+            "base": "0xD5000000",
+        }
+    ]
+    pins = [pin("CLK", "M9"), pin("RST", "P22")]
+    pins += [pin(f"LED[{i}]", f"L{i}") for i in range(10)]
+    pins += [pin("GPIO[0]", "G0", "inferred"), pin("GPIO[1]", "G1")]
+    write_catalog(tmp_path, board, None, pins)
+    found = _texts(check_platform(platform, tmp_path))
+    check_in("pin G0 for GPIO[0] is inferred", " ".join(found))

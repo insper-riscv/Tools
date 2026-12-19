@@ -28,7 +28,7 @@ A chave `needs` mora ao lado de `sources` e `requires` no `paths.yaml` do reposi
 | V8 | W | Relógio do núcleo acima do Fmax medido da família e do grau |
 | V9 | E | Banca da memória de instruções fora do múltiplo do setor, contado a partir do início da região |
 | V10 | E | Região maior que a capacidade do dispositivo, ou cujo `offset` mais o tamanho passa do fim do chip |
-| V15 | E | Mais saídas de PLL (relógios distintos mais o relógio da SDRAM) que a placa oferece |
+| V15 | E | Mais saídas de PLL (relógios distintos, inclusive os do Ethernet RGMII e do vídeo, mais o relógio da SDRAM) que o PLL da família tem, ou placa sem PLL |
 | V16 | E | Pino `inferred` em uso sem `--accept-inferred-pins` |
 | V17 | E | A cadeia JTAG lida do cabo não é a da placa |
 | V11 | E ou W | Blocos de memória de dados que as memórias emuladas e as caches pedem, acima da capacidade (E) ou acima de 85 % dela (W) |
@@ -60,8 +60,8 @@ Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 1
 ### 3.1. Detalhes
 
 - Na V9 o setor vem do chip de uma FLASH NOR `dispositivo`, ou do `sector_bytes` de uma memória de instruções `emulado`.
-- Na V15 uma saída de PLL é um par de frequência e fase, e o número de PLLs necessário é o teto da divisão pelas saídas de um PLL da família.
-- Na V16 os pinos em uso são o do relógio de referência, o do reset, os dos papéis pedidos, os da UART quando o console é `pins`, os dos papéis `buses` que os periféricos externos usam e os que começam pelos prefixos das memórias e do vídeo em uso.
+- Na V15 uma saída de PLL é um par de frequência e fase. O projeto gerado tem um só PLL, então os outros PLLs da placa não somam saídas.
+- Na V16 os pinos em uso são o do relógio de referência, o do reset, os dos papéis pedidos, os da UART quando o console é `pins`, os dos papéis `buses` que os periféricos externos usam e os que começam pelos prefixos das memórias e do vídeo em uso. Um periférico `gpio` numa plataforma sem `io.gpio` usa os sinais do papel `gpio` da placa. Um dispositivo que várias memórias usam gera um só erro de V2 e de V7.
 - Na V17 a verificação é a função `check_chain`, que recebe os IDCODEs lidos do cabo; quem os lê é o comando de identificação pela JTAG.
 - Na V19 as larguras aceitas são 8 e 16 para a NOR, 16 e 32 para a SRAM e 16 e 32 para a SDRAM (a largura do chip vezes o número de chips).
 - As regras V30 a V35 leem `DBG_JTAG`, `DBG_TRACE_SINK`, `DBG_TRACE_PIB_WIDTH` e `DBG_TRACE_CONNECTOR` de `core.parameters` e a seção `debug_pins` descrita em [board_schema](board_schema.md). `DBG_JTAG PINS` pede `tck`, `tms`, `tdi` e `tdo`, e `DBG_TRACE_SINK PIB` pede `clk` e `data`; com `DBG_TRACE_PIB_WIDTH` 0, o modo serial, pede só `data`, com um sinal. O conector `NONE` aceita quaisquer pinos livres. No `MICTOR38` o cabeçalho e o padrão de E/S são cobrados só dos sinais de trace.

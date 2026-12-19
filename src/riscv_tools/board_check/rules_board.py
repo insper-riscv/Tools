@@ -10,6 +10,7 @@ from riscv_tools.board_schema import (
     parse_debug_pins,
     role_signals,
 )
+from riscv_tools.memory_map.board_gpio import board_gpio_list
 
 
 def used_signals(ctx: Context) -> list[str]:
@@ -37,6 +38,13 @@ def used_signals(ctx: Context) -> list[str]:
     for role in ctx.fields.io:
         if role in board.io:
             names += role_signals(board.io[role])
+    # Um periférico `gpio` sem `io.gpio` toma a expansão da placa.
+    if (
+        "gpio" not in ctx.fields.io
+        and "gpio" in board.io
+        and board_gpio_list(ctx.platform)
+    ):
+        names += role_signals(board.io["gpio"])
     if ctx.fields.console == "pins":
         names += list(board.console.uart)
     for signals in parse_debug_pins(ctx.platform)[0].values():
