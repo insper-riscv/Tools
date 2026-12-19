@@ -142,6 +142,10 @@ class TargetCache:
         self._enabled = found.jump_target_cache
         self._entries: dict[int, int] = {}
 
+    def clear(self) -> None:
+        """Invalida todas as entradas."""
+        self._entries.clear()
+
     def index(self, address: int) -> int:
         """Dá o índice de um endereço.
 

@@ -36,7 +36,7 @@ Cada opção entra como `--option CHAVE=VALOR`.
 | `trap-vector=<mtvec>` | Exceção implícita ligada. |
 | `jvt=<endereço>` | O programa usa `cm.jt` ou `cm.jalt` e o ELF não tem o símbolo `__jvt_base$`. |
 | `source-bits`, `source` | Vários codificadores no mesmo fluxo; `source` escolhe um. |
-| `time-bytes` | O envelope tem carimbo de tempo. |
+| `time-bytes` | O envelope tem carimbo de tempo; sem a opção, um pacote com carimbo é recusado. |
 | `type-bits` | Largura do campo `type`; 1 com `DBG_TRACE_DATA`. |
 | `wrapped=true` | A RAM deu a volta; a leitura começa na primeira sincronização. |
 | `no-address`, `no-data` | O trace de dados foi configurado sem endereços ou sem valores. |

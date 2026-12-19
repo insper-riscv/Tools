@@ -36,7 +36,7 @@ Each option is given as `--option KEY=VALUE`.
 | `trap-vector=<mtvec>` | Implicit exception enabled. |
 | `jvt=<address>` | The program uses `cm.jt` or `cm.jalt` and the ELF has no `__jvt_base$` symbol. |
 | `source-bits`, `source` | Several encoders in one stream; `source` picks one. |
-| `time-bytes` | The envelope has a timestamp. |
+| `time-bytes` | The envelope has a timestamp; without the option, a packet with a timestamp is refused. |
 | `type-bits` | Width of the `type` field; 1 with `DBG_TRACE_DATA`. |
 | `wrapped=true` | The RAM wrapped; reading starts at the first synchronization. |
 | `no-address`, `no-data` | The data trace was configured without addresses or without values. |
