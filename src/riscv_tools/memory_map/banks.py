@@ -81,7 +81,10 @@ def bank_step(segment: dict[str, Any]) -> int:
         The step in bytes, of the base and the size of each bank.
     """
     if "sector_bytes" in segment:
-        return evaluate(segment["sector_bytes"])
+        sector = evaluate(segment["sector_bytes"])
+        if sector <= 0:
+            raise ValueError(f"sector_bytes must be positive, not {sector}")
+        return sector
     if segment.get("type") in _NEVER_ERASED:
         return _KIB
     return SECTOR_SIZE
@@ -222,7 +225,10 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
         ),
         None,
     )
-    step = _platform_step(platform)
+    try:
+        step = _platform_step(platform)
+    except ValueError as error:
+        return [Mismatch("platform", "", str(error))]
     rom = None
     out: list[Mismatch] = []
     if region is None:

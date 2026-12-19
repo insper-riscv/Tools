@@ -71,6 +71,7 @@ def boot_size_problems(platform: dict[str, Any]) -> list[Mismatch]:
         return []
     name = str(regions[0]["name"])
     size = evaluate(regions[0]["size"])
+    end = evaluate(regions[0]["base"]) + size
     found: list[Mismatch] = []
     if size <= 0 or size & (size - 1):
         found.append(
@@ -83,10 +84,10 @@ def boot_size_problems(platform: dict[str, Any]) -> list[Mismatch]:
     if "wait_restart" not in boot:
         return found
     wait = evaluate(boot["wait_restart"])
-    if wait < size < wait + WAIT_LOOP_BYTES:
+    if wait < end < wait + WAIT_LOOP_BYTES:
         found.append(
             _problem(
-                f"V-B2 {name} ({size} bytes) ends {size - wait} bytes "
+                f"V-B2 {name} ({size} bytes) ends {end - wait} bytes "
                 f"after boot.wait_restart 0x{wait:X}, and the wait loop "
                 f"needs {WAIT_LOOP_BYTES}; grow memory.boot.size or lower "
                 "boot.wait_restart"

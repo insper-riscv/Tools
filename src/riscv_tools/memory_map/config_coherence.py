@@ -58,8 +58,9 @@ def _number(value: str) -> int | bool | None:
         A boolean, a natural, a hexadecimal address literal or a bit
         string of slots; None when the text is none of them.
     """
-    if value in ("true", "false"):
-        return value == "true"
+    # O VHDL não distingue maiúsculas.
+    if value.lower() in ("true", "false"):
+        return value.lower() == "true"
     if value.isdecimal():
         return int(value)
     found = _BIT_STRING.search(value)
