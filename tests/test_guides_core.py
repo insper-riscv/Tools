@@ -2,18 +2,20 @@
 
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
-from support import check_equal, check_false, check_in
+from support import check, check_equal, check_in
 
 from riscv_tools import guides
 from riscv_tools.cli.parser import main
 from riscv_tools.guides import config
-from riscv_tools.guides.adapters import bash
+from riscv_tools.guides.adapters import bash, dart
 from riscv_tools.guides.files import guide_files
-from riscv_tools.process import QUICK, run_tool
+from riscv_tools.process import NO_LIMIT, QUICK, run_tool
 
 FOOTER = "Copyright 2026 Insper. [Apache License](../LICENSE)"
 
@@ -248,17 +250,17 @@ def test_the_command_prints_json_and_exits_with_the_status(
 ) -> None:
     """`check-guides --format json` writes the report and exits 1."""
     del bin_dir
+    monkeypatch.setenv(config.ENVIRONMENT, str(tmp_path / "none"))
     root = _repository(tmp_path / "r", {"docs/a.md": "# T — x\n"})
     words = ["check-guides", "--lang", "markdown", "--format", "json"]
     monkeypatch.setattr(sys, "argv", ["riscv-tools", f"--root={root}", *words])
     with pytest.raises(SystemExit) as stop:
         main()
     check_equal(stop.value.code, guides.EXIT_VIOLATIONS)
-    error = capsys.readouterr().err
-    data = json.loads(error[error.index("{") :])
+    data = json.loads(capsys.readouterr().err)
     check_equal(data["status"], 1)
     check_in("markdown/markdown-style", data["summary"])
-    check_false(data["packaged"] and not data["guides"])
+    check(data["packaged"])
 
 
 def test_a_git_that_cannot_list_is_a_wrong_use(
@@ -309,3 +311,116 @@ def test_the_ci_folder_is_covered_and_other_hidden_ones_are_not(
             "scripts/run.sh",
         ],
     )
+
+
+def test_clippy_runs_with_the_reference_folder(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """Every Rust tool runs, and clippy gets `CLIPPY_CONF_DIR`."""
+    seen = tmp_path / "dir.txt"
+    _tool(
+        bin_dir,
+        "cargo",
+        f'if [ "$1" = clippy ]; then echo "$CLIPPY_CONF_DIR" > {seen}; fi',
+    )
+    for name in ("cargo-audit", "cargo-deny"):
+        _tool(bin_dir, name, "exit 0")
+    root = _repository(tmp_path / "r", {"a.rs": "fn main() {}\n"})
+    report = guides.check_guides(root, ["rust"])
+    check_equal(report.status, guides.EXIT_OK)
+    check_in("referencias/rust", seen.read_text())
+
+
+def test_the_list_in_json_is_only_json(
+    tmp_path: Path,
+    bin_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`--list --format json` carries the tools inside the object."""
+    _tool(bin_dir, "shellcheck", "exit 0")
+    _tool(bin_dir, "shfmt", "exit 0")
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    words = ["check-guides", "--list", "--format", "json"]
+    monkeypatch.setattr(sys, "argv", ["riscv-tools", f"--root={root}", *words])
+    with pytest.raises(SystemExit):
+        main()
+    data = json.loads(capsys.readouterr().out)
+    check_equal(
+        data["tools"], {"bash": ["shellcheck", "shfmt", "bash-length"]}
+    )
+
+
+def test_vhdl_violations_are_told_one_by_one(tmp_path: Path) -> None:
+    """Each violation has file, line and rule; excluded files none."""
+    text = "library ieee;\nENTITY foo IS\nEND;\n"
+    root = _repository(
+        tmp_path / "r",
+        {
+            "src/a.vhd": text,
+            "src/gen/b.vhd": text,
+            "paths.yaml": "tree:\n  guides:\n    exclude: ['src/gen/*']\n",
+        },
+    )
+    found = guides.check_guides(root, ["vhdl"]).violations
+    check_equal({v.path for v in found}, {"src/a.vhd"})
+    check(all(v.line > 0 and v.code != "exit" for v in found))
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        ".pylintrc",
+        ".rustfmt.toml",
+        ".clippy.toml",
+        "pylint.toml",
+        "pycodestyle.cfg",
+        "markdown.yaml",
+    ],
+)
+def test_every_local_copy_that_differs_is_refused(
+    tmp_path: Path, name: str
+) -> None:
+    """A local configuration unlike the reference gives status 2."""
+    sources = {
+        ".pylintrc": "a.py",
+        "pylint.toml": "a.py",
+        "pycodestyle.cfg": "a.py",
+        ".rustfmt.toml": "a.rs",
+        ".clippy.toml": "a.rs",
+        "markdown.yaml": "a.md",
+    }
+    root = _repository(
+        tmp_path / "r", {name: "own = 1\n", sources[name]: "x\n"}
+    )
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in(f"{name} differs", report.problems[0])
+
+
+def test_a_listing_of_shfmt_counts_even_with_status_0(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """Old `shfmt` lists an unformatted file and exits with 0."""
+    _tool(bin_dir, "shellcheck", "exit 0")
+    _tool(bin_dir, "shfmt", 'case "$*" in *" -l "*) echo a.sh;; esac')
+    root = _repository(tmp_path / "r", {"a.sh": "echo\n"})
+    found = guides.check_guides(root).violations
+    check_equal([(v.tool, v.path) for v in found], [("shfmt", "a.sh")])
+
+
+def test_dart_tools_run_without_a_time_limit(
+    tmp_path: Path, bin_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`dart analyze` of a big package is not cut at two minutes."""
+    limits: list[float | None] = []
+
+    def record(cmd: list[str], **options: Any) -> Any:
+        limits.append(options["timeout"])
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(dart, "run_tool", record)
+    _tool(bin_dir, "dart", "exit 0")
+    root = _repository(tmp_path / "r", {"pubspec.yaml": "name: a\n"})
+    check_equal(guides.check_guides(root, ["dart"]).status, guides.EXIT_OK)
+    check_equal(limits, [NO_LIMIT])

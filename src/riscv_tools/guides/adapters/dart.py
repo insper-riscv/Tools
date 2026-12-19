@@ -5,7 +5,7 @@ from pathlib import Path
 
 from riscv_tools.guides import parsers
 from riscv_tools.guides.model import Context, Finding, ToolSpec
-from riscv_tools.process import QUICK, run_tool
+from riscv_tools.process import NO_LIMIT, run_tool
 
 LANGUAGE = "dart"
 
@@ -84,7 +84,7 @@ def _analyze(ctx: Context, package: str) -> list[Finding]:
             capture_output=True,
             text=True,
             check=False,
-            timeout=QUICK,
+            timeout=NO_LIMIT,
         )
     finally:
         if placed:

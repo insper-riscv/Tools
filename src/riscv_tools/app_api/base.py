@@ -13,7 +13,7 @@ from riscv_tools.new_project.fetch import (
     MODULES,
     fetch_workspace,
 )
-from riscv_tools.process import run_tool
+from riscv_tools.process import clean_environment, run_tool
 
 BASE_ENV = "RISCV_TOOLS_BASE"
 _REMOTE_TIMEOUT_S = 30
@@ -44,7 +44,7 @@ def _git(folder: Path, *args: str) -> str | None:
             capture_output=True,
             text=True,
             timeout=_REMOTE_TIMEOUT_S,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            env={**clean_environment(), "GIT_TERMINAL_PROMPT": "0"},
         )
     except OSError, subprocess.SubprocessError:
         return None

@@ -8,8 +8,9 @@ those runs goes through `Tool`, which gives these guarantees.
   names the caller allows (`KNOWN_TOOLS` by default). It is resolved to
   an absolute path with `shutil.which`, so the `PATH` is read once and
   the program that runs is the one that was checked.
-- A relative path, an empty name, a name outside the list and a program
-  that isn't there are refused with `ToolRefusedError`.
+- A relative path, a path with `..`, an empty name, a name outside the
+  list and a program that isn't there are refused with
+  `ToolRefusedError`.
 - No shell reads the arguments. They are `str` or `Path`, and a NUL or
   an empty one is refused (unless `allow_empty` says otherwise).
 - Arguments that come from a configuration or from outside go in
@@ -21,6 +22,7 @@ those runs goes through `Tool`, which gives these guarantees.
 """
 
 import fnmatch
+import glob
 import os
 import shutil
 import subprocess
@@ -236,6 +238,8 @@ class Tool:
             raise ToolRefusedError(f"{base} is not an allowed program")
         if "/" in name and not name.startswith("/"):
             raise ToolRefusedError(f"{name} is a relative path")
+        if ".." in Path(name).parts:
+            raise ToolRefusedError(f"{name} has a '..' part")
         found = shutil.which(name)
         if found is None:
             raise ToolRefusedError(f"{name} was not found")
@@ -448,6 +452,7 @@ def allow_only(program: str | Path) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        Its base name, for the `allowed` argument.
+        Its base name with the glob characters escaped, for the
+        `allowed` argument.
     """
-    return (Path(program).name,)
+    return (glob.escape(Path(program).name),)
