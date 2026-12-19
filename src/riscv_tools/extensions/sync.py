@@ -112,6 +112,22 @@ def _same(wanted: list[str], current: list[str]) -> list[str]:
     return current if set(current) == set(wanted) else wanted
 
 
+def _shared_requires(text: str, root: Path, table: Table) -> str:
+    """Faz a pasta sem linha exigir as pastas de extensão dela."""
+    for shared, needed in table.shared_folders:
+        anchor = rf"^  {re.escape(shared)}:$"
+        present = [n for n in needed if _vhdl(root, n, consts=False)]
+        if present and re.search(anchor, text, re.MULTILINE):
+            add = partial(merged, wanted=present, managed=_unmanaged)
+            text = update_requires(text, anchor, add)
+    return text
+
+
+def _unmanaged(_: str) -> bool:
+    """Diz que nenhum item sai da lista, só entram os que faltam."""
+    return False
+
+
 def update_requires(
     text: str, anchor: str, update: Callable[[list[str]], list[str]]
 ) -> str:
@@ -154,8 +170,9 @@ def update_requires(
 
 
 def _core_requires(root: Path, table: Table, current: list[str]) -> list[str]:
-    """Componentes do `core`: as extensões que nenhuma outra usa."""
+    """Componentes do `core`: as extensões que nenhuma outra pasta usa."""
     used = {name for e in table.extensions for name in e.uses}
+    used |= {name for _, needed in table.shared_folders for name in needed}
     wanted = [
         f
         for f in _folders(table)
@@ -192,6 +209,7 @@ def _paths_yaml(root: Path, table: Table, text: str) -> str:
         )
         text = text.replace(line.group(0), new, 1)
     text = _components(text, root, table)
+    text = _shared_requires(text, root, table)
     text = _list_block(
         text, r"^  constants:$", _all_vhdl(root, table, consts=True), table
     )

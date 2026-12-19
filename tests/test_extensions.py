@@ -221,6 +221,30 @@ def test_the_csr_folders_are_required_by_zicsr(tmp_path: Path) -> None:
         check_not_in(name, provides["core"]["requires"])
 
 
+def test_a_shared_folder_requires_its_extension_folders(
+    tmp_path: Path,
+) -> None:
+    """O `Smpmp` exige o `Smepmp`, que fica fora do `core`."""
+    units = {
+        f"src/{name}/{name.lower()}_bank.vhd": f"entity {name}_bank is\n"
+        for name in ("Smpmp", "Smepmp")
+    }
+    component = (
+        "  Smpmp:\n    requires: [constants]\n    sources:\n"
+        "      - src/Smpmp/smpmp_bank.vhd\n  trace:\n"
+    )
+    paths = _PATHS.replace("  trace:\n", component)
+    root = _write(
+        tmp_path / "Core", _FILES | units | {"paths.yaml": paths}
+    )
+    table = _with_zfoo(tmp_path)
+    sync(root, table, write=True)
+    check_equal(sync(root, table), [])
+    provides = yaml.safe_load(_read(root, "paths.yaml"))["provides"]
+    check_equal(provides["Smpmp"]["requires"], ["constants", "Smepmp"])
+    check_not_in("Smepmp", provides["core"]["requires"])
+
+
 def test_every_include_block_of_the_boot_is_rewritten(
     tmp_path: Path,
 ) -> None:
@@ -305,7 +329,7 @@ def test_the_derived_lists_of_the_table() -> None:
     check_equal(TABLE.extra_names()[:3], ("Ztso", "Zihintntl", "Zihintpause"))
     check_equal(
         TABLE.needing("Zicsr"),
-        ("Interrupts", "Smrnmi", "AccessFaults", "U"),
+        ("Interrupts", "Sdext", "Sdtrig", "Smrnmi", "AccessFaults", "U"),
     )
     check_in(("M", "Zmmul"), TABLE.implications())
 

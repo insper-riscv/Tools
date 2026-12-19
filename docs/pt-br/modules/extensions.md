@@ -30,6 +30,13 @@ A tabela é o arquivo `src/riscv_tools/extensions/table.yaml`. A ordem das linha
 | `misa` | Letra do bit do `misa` que a linha liga sem entrar no nome da base |
 | `derived` | Constante que o `misa` e o `isa_string` usam no lugar de `constant` |
 
+A chave `shared_folders` cobre a pasta do `Core` que não tem linha, porque sai de um parâmetro e não de uma extensão. Para cada uma, ela lista as pastas de extensão que o componente exige, e essas pastas não entram no `core`:
+
+```yaml
+shared_folders:
+  Smpmp: [Smepmp]
+```
+
 A lista `rules` diz o que cada combinação exige. Com qualquer extensão de `when` ligada, todas as de `requires` também estão. Cada regra é um `assert` do `check_config`, e o Tools a confere ao montar o pacote de uma plataforma.
 
 A lista `riscv_profiles` da mesma tabela diz o que cada perfil RISC-V obriga: `xlen`, `base` e `requires`. Dela saem a conferência de `core.riscv_profile` ([memory_map](memory_map.md)) e os `assert` de `ISA_PROFILE` no `config_pkg`.

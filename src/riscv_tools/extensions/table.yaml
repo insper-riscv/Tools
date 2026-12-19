@@ -66,10 +66,11 @@ extensions:
     constant: ISA_ZILSD
     section: base
     comment: Extensão Zilsd (carga e escrita de pares de 32 bits) presente; só em RV32.
-    rank: 115
+    rank: 345
     map_rank: 92
-    march: true
-    planned: true
+    matrix: true
+    folder: Zilsd
+    uses: [Common-Components/adder]
 
   - name: Zmmul
     constant: ISA_ZMMUL
@@ -105,7 +106,7 @@ extensions:
     map_rank: 30
     matrix: true
     folder: Zicsr
-    uses: [Zicntr, Zihpm, Zcmt, Sdext, Smrnmi, U, Smpmp, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
+    uses: [Zicntr, Zihpm, Zcmt, Sdext, Sdtrig, Smrnmi, U, Smpmp, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
     boot: 10
 
   - name: Interrupts
@@ -203,7 +204,6 @@ extensions:
     rank: 133
     map_rank: 133
     folder: Sdext
-    planned: true
 
   - name: Smrnmi
     constant: ISA_SMRNMI
@@ -375,11 +375,10 @@ extensions:
     constant: ISA_ZCLSD
     section: compressed
     comment: Extensão Zclsd (carga e escrita de pares comprimidas) presente; exige {Zilsd} e {Zca}.
-    rank: 360
+    rank: 347
     map_rank: 360
-    march: true
+    matrix: true
     implies: [Zilsd, Zca]
-    planned: true
 
   - name: Smepmp
     constant: ISA_SMEPMP
@@ -387,7 +386,7 @@ extensions:
     comment: Extensão Smepmp (PMP que também restringe o modo máquina) presente; exige PMP.
     rank: 160
     map_rank: 160
-    planned: true
+    folder: Smepmp
 
   - name: Sdtrig
     constant: ISA_SDTRIG
@@ -395,7 +394,12 @@ extensions:
     comment: Extensão Sdtrig (gatilhos de depuração) presente; exige {Zicsr}.
     rank: 134
     map_rank: 134
-    planned: true
+    folder: Sdtrig
+
+# Pastas do Core que não têm linha própria, porque saem de um parâmetro e
+# não de uma extensão, e as pastas de extensão que cada uma exige.
+shared_folders:
+  Smpmp: [Smepmp]
 
 # Parâmetros que não são só presença: os circuitos do multiplicador e do
 # divisor e o número de entradas da PMP. `values` e `default` viram as
@@ -445,7 +449,6 @@ parameters:
     values: [0, 1, 2, 3, 4, 5, 6, 7, 8]
     default: 0
     comment: Gatilhos mcontrol6 de instrução ou de dado, de 0 a 8.
-    planned: true
   - name: DBG_TRACE
     type: boolean
     default: false

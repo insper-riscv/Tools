@@ -26,7 +26,6 @@ from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
 from riscv_tools.memory_map.march import march_of, multilib_of
 
-_NO_HARDWARE = ("Zilsd", "Zclsd", "Smepmp")
 # Largura de linha que o estilo de VHDL aceita.
 _VHDL_COLUMNS = 120
 _TRACE = {"DBG_TRACE": "true"}
@@ -56,11 +55,18 @@ def _problem(values: dict[str, str], target: str = "") -> str:
     )
 
 
-@pytest.mark.parametrize("name", _NO_HARDWARE)
-def test_a_row_without_hardware_is_planned(name: str) -> None:
-    """Uma plataforma não liga o que o Core ainda não tem."""
-    check(TABLE.get(name).planned, f"{name} is planned")
-    check(name not in TABLE.extra_names(), f"{name} is not offered")
+@pytest.mark.parametrize("name", ["Zilsd", "Zclsd", "Smepmp"])
+def test_the_pair_and_smepmp_rows_are_offered(name: str) -> None:
+    """Com hardware no Core, a plataforma pode ligar cada uma."""
+    offered = (*TABLE.matrix_names(), *TABLE.extra_names())
+    check(name in offered, f"{name} is offered")
+
+
+def test_the_pairs_keep_the_matrix_order_of_the_core() -> None:
+    """A matriz do Core lista o par entre o Zcmop e o Zce."""
+    names = TABLE.matrix_names()
+    start = names.index("Zcmop")
+    check_equal(names[start : start + 4], ("Zcmop", "Zilsd", "Zclsd", "Zce"))
 
 
 def test_c_is_another_name_of_zca() -> None:
@@ -90,7 +96,7 @@ def test_the_new_extensions_reach_the_march(name: str, spelled: str) -> None:
 
 def test_zclsd_takes_the_compressed_library() -> None:
     """O Zclsd liga o Zca, que escolhe a biblioteca."""
-    check_in("_zca", march_of(_core("Zclsd")))
+    check_equal(march_of(_core("Zclsd")), "rv32i_zclsd")
     check_in("_zca", multilib_of(_core("Zclsd")))
 
 
