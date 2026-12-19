@@ -9,8 +9,8 @@ import yaml
 from new_project_support import git, platform_source, workspace_of, write
 from support import check, check_equal, check_false, check_in, check_not_in
 
-from riscv_tools import cli
-from riscv_tools.app_api import base, edit, project_files, spec_file
+from riscv_tools import cli, memory_map
+from riscv_tools.app_api import base, edit, problems, project_files, spec_file
 from riscv_tools.app_api.auto_base import (
     free_base,
     place_automatic,
@@ -199,6 +199,39 @@ def test_apply_accepts_auto_in_the_address_field(tmp_path: Path) -> None:
     _apply(root, _set("peripherals.TIMER0.base", "auto"))
     data = yaml.safe_load((root / FILE).read_text())
     check_not_in("auto", str(data["peripherals"]["TIMER0"]["base"]))
+
+
+def test_a_config_pkg_still_to_generate_only_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Salvar sem gerar não é erro; os outros desencontros são."""
+    found = [
+        memory_map.Mismatch("config-pkg", "a.vhd", "out of date: DATA_END"),
+        memory_map.Mismatch("config-pkg", "a.vhd", "V-I2 needs Zifencei"),
+    ]
+
+    def empty_platform(_platform: Path) -> dict[str, Any]:
+        return {}
+
+    def mismatches(
+        _platform: Path, _root: Path
+    ) -> tuple[int, list[memory_map.Mismatch]]:
+        return 2, found
+
+    def no_board(_platform: Path, _root: Path) -> list[object]:
+        return []
+
+    def rendered(_platform: Path, _root: Path) -> Checked:
+        return Checked(())
+
+    monkeypatch.setattr(memory_map, "load_platform", empty_platform)
+    monkeypatch.setattr(memory_map, "check_memory_map", mismatches)
+    monkeypatch.setattr(problems.board_check, "check_platform_file", no_board)
+    monkeypatch.setattr(problems, "_render", rendered)
+    checked = problems.check_platform(tmp_path / "platform.yaml", tmp_path)
+    check_equal(
+        [item.severity for item in checked.problems], ["warning", "error"]
+    )
 
 
 @pytest.mark.usefixtures("passing")
