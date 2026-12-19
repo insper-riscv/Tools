@@ -300,6 +300,74 @@ def test_command_line(
     check_not_in("Traceback", output)
 
 
+SHAPES = """\
+-- =====================================================================
+-- Padrões de vetor
+-- =====================================================================
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity demo_shapes is
+  generic (
+    -- Largura.
+    width : positive := 8;
+    -- Padrão com separadores.
+    word  : std_logic_vector(31 downto 0) := x"0000_0000";
+    -- Padrão binário.
+    mask  : std_logic_vector(7 downto 0) := b"1010_0101";
+    -- Padrão em outra linha.
+    init  : std_logic_vector(7 downto 0) :=
+      -- Comentário com := no meio.
+      x"A5";
+    -- Largura de outro generic.
+    value : std_logic_vector(width - 1 downto 0) := "00000001";
+    -- Dois na mesma linha.
+    lo : std_logic_vector(3 downto 0) := x"1"; hi : string := "HI"
+  );
+  port (
+    -- Clock.
+    i_clk : in std_logic
+  );
+end entity;
+
+architecture rtl of demo_shapes is
+begin
+end architecture;
+"""
+
+
+@needs_ghdl
+def test_bit_vector_defaults(tmp_path: Path) -> None:
+    """Every way of writing the default gives the sized literal."""
+    root = _repo(
+        tmp_path,
+        manifest=MANIFEST.replace(
+            "src/demo_vendor.vhd]", "src/demo_vendor.vhd, src/demo_shapes.vhd]"
+        ),
+    )
+    (root / "src" / "demo_shapes.vhd").write_text(SHAPES)
+    found = extract(root)
+    check_equal(found.failures, {})
+    (shapes,) = [
+        item.entity
+        for item in found.found
+        if item.entity.name == "demo_shapes"
+    ]
+    check_equal(
+        {generic.name: generic.default for generic in shapes.generics},
+        {
+            "width": "8",
+            "word": "32'h0000_0000",
+            "mask": "8'b1010_0101",
+            "init": "8'hA5",
+            "value": "8'b00000001",
+            "lo": "4'h1",
+            "hi": "HI",
+        },
+    )
+
+
+@needs_ghdl
 MODULUS = """\
 -- =====================================================================
 -- Resto com sinal
