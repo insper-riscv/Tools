@@ -4,12 +4,14 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from riscv_tools.debug_session.clint import covers_boot_rom, write_dtb
 from riscv_tools.debug_session.scripts import (
     DEFAULT_IRLEN,
     Ports,
@@ -171,7 +173,10 @@ def write_scripts(options: SessionOptions, target: DebugTarget) -> Scripts:
 
 
 def spike_debug_command(
-    options: SessionOptions, target: DebugTarget, entry: int
+    options: SessionOptions,
+    target: DebugTarget,
+    entry: int,
+    dtb: Path | None = None,
 ) -> list[str]:
     """Monta o comando de um Spike que espera um depurador.
 
@@ -183,6 +188,9 @@ def spike_debug_command(
         A plataforma.
     entry : int
         O endereço de entrada do programa.
+    dtb : Path or None, optional
+        A árvore de dispositivos com o CLINT; None deixa o Spike sem
+        dispositivos.
 
     Returns
     -------
@@ -196,12 +204,34 @@ def spike_debug_command(
         f"--isa={target.march}",
         f"--priv={target.privileges}",
         f"-m{memory}",
-        "--disable-dtb",
+        "--disable-dtb" if dtb is None else f"--dtb={dtb}",
         f"--pc={entry:#x}",
         "--halted",
         f"--rbb-port={options.link.ports.jtag}",
         str(options.elf),
     ]
+
+
+def _clint_tree(
+    options: SessionOptions, target: DebugTarget, entry: int
+) -> Path | None:
+    """Dá a árvore com o CLINT, ou avisa que o Spike fica sem ele."""
+    if target.clint is None:
+        return None
+    if covers_boot_rom(spike_regions(target.memories)):
+        print(
+            "debug: warning: Spike puts its boot ROM at 0x1000, where the "
+            "platform has memory, so this Spike has no CLINT and timer "
+            "interrupts never arrive; use --target remote-bitbang",
+            file=sys.stderr,
+        )
+        return None
+    command = spike_debug_command(options, target, entry)
+    return write_dtb(
+        [command[0], *command[1:4], command[-1]],
+        (target.clint.base, target.clint.size),
+        options.out_dir,
+    )
 
 
 def elf_entry(elf: Path) -> int:
@@ -342,7 +372,9 @@ def _start_spike(
     subprocess.Popen
         O Spike em execução.
     """
-    command = spike_debug_command(options, target, elf_entry(options.elf))
+    entry = elf_entry(options.elf)
+    dtb = _clint_tree(options, target, entry)
+    command = spike_debug_command(options, target, entry, dtb)
     log = options.out_dir / "spike.log"
     with log.open("wb") as out:
         return start_tool(

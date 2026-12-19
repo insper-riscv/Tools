@@ -14,6 +14,8 @@ The debug module of Spike takes the addresses `0x0` to `0xFFF`. A memory wholly 
 
 The debug ROM of Spike only works with the debug module at `0x0`. The command takes `spike-debug` when it is on the `PATH`, and `spike` otherwise. A Spike built with the module elsewhere does not halt the hart, and OpenOCD reports `Unable to halt`.
 
+The CLINT of the platform comes from a device tree written for each session, which needs `dtc`. With the tree Spike puts a boot ROM at `0x1000`. On a platform with memory there, such as the board ones, Spike starts without a CLINT, timer interrupts never arrive and the command warns. Debug such a program on the simulated JTAG (`--target remote-bitbang`).
+
 ## 2. Usage
 
 ```bash
@@ -75,6 +77,7 @@ OpenOCD only listens on the loopback, with no telnet and no Tcl server. Spike op
 | Test | What it checks |
 | :--- | :--- |
 | `tests/test_debug_session.py` | The map, the scripts, the Spike command, the ports and the `debug` command. |
+| `tests/test_debug_clint.py` | The tree with the CLINT of the platform, the boot ROM against the memory and a timer interrupt on Spike. |
 | `tests/test_debug_flow.py` | A real session in C and C++: stop, step, stack, console and reading a file. Runs where there are `openocd` and `spike-debug`. |
 
 ---
