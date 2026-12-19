@@ -344,3 +344,24 @@ def test_unknown_messages_change_nothing() -> None:
     found = ntrace.reconstruct(ntrace.parse_stream(data), SPEC_CODE, Options())
 
     check_equal(list(found), [Retired(0x100)])
+
+
+def test_a_jalr_of_x0_lands_on_an_even_address() -> None:
+    """O bit 0 do destino é zerado."""
+    code = Listing(
+        Instruction(0x100, 0x67, 4, Kind.JUMP, 0x201), plain(0x200)
+    )
+
+    check_equal(pcs(code, [start(0x100), stop(4)]), [0x100, 0x200])
+
+
+def test_an_extended_address_without_bits_is_zero() -> None:
+    """Um campo vazio não tem bit de sinal para repetir."""
+    sync = ntrace.Message(
+        Tcode.PROG_TRACE_SYNC, {"sync": 3, "icnt": 0, "faddr": 0}
+    )
+    code = Listing(plain(0))
+    options = Options(extend_address=True)
+    found = ntrace.reconstruct([sync, stop(2)], code, options)
+
+    check_equal(list(found), [Retired(0)])

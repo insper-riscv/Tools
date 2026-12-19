@@ -51,6 +51,8 @@ class Options:
         Os bits altos iguais do endereço não são transmitidos.
     jvt : int | None
         Base da tabela de saltos do Zcmt.
+    stack_depth : int
+        Entradas da pilha de retorno do codificador.
     """
 
     xlen: int = 32
@@ -59,6 +61,7 @@ class Options:
     all_jumps: bool = False
     extend_address: bool = False
     jvt: int | None = None
+    stack_depth: int = _STACK_DEPTH
 
 
 @dataclass
@@ -69,9 +72,7 @@ class _Path:
     previous: Instruction | None = None
     history: bool = False
     bits: deque[bool] = field(default_factory=deque[bool])
-    stack: deque[int] = field(
-        default_factory=lambda: deque[int](maxlen=_STACK_DEPTH)
-    )
+    stack: deque[int] = field(default_factory=deque[int])
 
 
 @dataclass
@@ -99,7 +100,7 @@ class Reconstructor:
         """
         self.program = program
         self.options = options
-        self._path = _Path()
+        self._path = _Path(stack=deque[int](maxlen=options.stack_depth))
         self._link = _Link()
 
     @property
@@ -121,9 +122,12 @@ class Reconstructor:
         except ValueError as err:
             raise TraceError(str(err)) from err
 
+    def _wrap(self, address: int) -> int:
+        return address % (1 << self.options.xlen)
+
     def _push(self, insn: Instruction) -> None:
         if insn.is_call or _is_swap(insn):
-            self._path.stack.append(insn.address + insn.size)
+            self._path.stack.append(self._wrap(insn.address + insn.size))
 
     def _predict(self, insn: Instruction) -> int | None:
         predicted = None
@@ -152,8 +156,8 @@ class Reconstructor:
         if insn.kind is not Kind.JUMP:
             return None
         if insn.size == _WIDE and insn.word & 0x7F == _JALR:
-            return insn.offset % (1 << self.options.xlen)
-        return insn.address + insn.offset
+            return self._wrap(insn.offset) & ~1
+        return self._wrap(insn.address + insn.offset)
 
     def _branch(self, insn: Instruction, last_taken: bool) -> int:
         if self._path.bits:
@@ -162,11 +166,12 @@ class Reconstructor:
             raise TraceError(f"{insn.address:#x}: desvio sem bit no HIST")
         else:
             taken = last_taken
-        return insn.address + (insn.offset if taken else insn.size)
+        step = insn.offset if taken else insn.size
+        return self._wrap(insn.address + step)
 
     def _next(self, insn: Instruction, last: bool, direct: bool) -> int | None:
         if insn.kind is Kind.OTHER:
-            return insn.address + insn.size
+            return self._wrap(insn.address + insn.size)
         if insn.kind is Kind.BRANCH:
             return self._branch(insn, last and direct)
         target = self._inferable(insn)
@@ -232,7 +237,8 @@ class Reconstructor:
             return None
         mask = (1 << self.options.xlen) - 1
         top = message.address_bits - 1
-        if self.options.extend_address and value >> top & 1:
+        # Sem nenhum bit transmitido não há o que estender.
+        if self.options.extend_address and top >= 0 and value >> top & 1:
             value |= mask ^ ((1 << message.address_bits) - 1)
         value = (value << 1) & mask
         return value if full is not None else value ^ self._link.address

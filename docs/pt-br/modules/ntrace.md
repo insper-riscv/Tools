@@ -34,7 +34,7 @@ O decodificador tem de saber o que o codificador deixou de enviar.
 
 | Otimização | Como é informada |
 | :--- | :--- |
-| Retorno implícito, com contador ou pilha de até 32 níveis | `DBG_TRACE_RETURN_MODE` da plataforma |
+| Retorno implícito, com contador ou pilha de $2^n$ níveis, até 32 | `DBG_TRACE_RETURN_MODE` e `DBG_TRACE_RETURN_STACK` ($n$) da plataforma |
 | Salto inferível em sequência | `--option sequential-jump=true` |
 | Todos os saltos | `--option all-jumps=true` |
 | Bits altos do endereço | `--option extend-address=true` |

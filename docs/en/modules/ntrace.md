@@ -34,7 +34,7 @@ The decoder has to know what the encoder left out.
 
 | Optimization | How it is reported |
 | :--- | :--- |
-| Implicit return, with a counter or a stack of up to 32 levels | `DBG_TRACE_RETURN_MODE` of the platform |
+| Implicit return, with a counter or a stack of $2^n$ levels, up to 32 | `DBG_TRACE_RETURN_MODE` and `DBG_TRACE_RETURN_STACK` ($n$) of the platform |
 | Sequentially inferable jump | `--option sequential-jump=true` |
 | All jumps | `--option all-jumps=true` |
 | Upper address bits | `--option extend-address=true` |

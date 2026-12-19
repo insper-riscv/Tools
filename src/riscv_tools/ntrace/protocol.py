@@ -14,6 +14,8 @@ _FLAGS = ("sequential-jump", "all-jumps", "extend-address", "wrapped")
 _NUMBERS = ("src-bits", "source", "jvt")
 # Largura máxima de trTeSrcBits.
 _MAX_SRC_BITS = 12
+# A N-Trace limita a pilha de retorno a 32 níveis.
+_MAX_STACK = 32
 
 
 def _flag(options: Mapping[str, str], name: str) -> bool:
@@ -36,6 +38,11 @@ def _check_names(options: Mapping[str, str]) -> None:
     unknown = sorted(set(options) - set(_FLAGS) - set(_NUMBERS))
     if unknown:
         raise ValueError(f"unknown N-Trace option {unknown[0]}")
+
+
+def _depth(exponent: int) -> int:
+    # Sem o expoente vale o maior que o protocolo aceita.
+    return min(1 << exponent, _MAX_STACK) if exponent else _MAX_STACK
 
 
 def decode(
@@ -76,6 +83,7 @@ def decode(
     modes = Options(
         xlen=program.xlen,
         implicit_return=settings.return_mode != "NONE",
+        stack_depth=_depth(settings.return_stack),
         sequential_jump=_flag(options, "sequential-jump"),
         all_jumps=_flag(options, "all-jumps"),
         extend_address=_flag(options, "extend-address"),

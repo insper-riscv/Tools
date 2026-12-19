@@ -1,6 +1,7 @@
 """O ``decode`` da N-Trace e os traces do codificador de referência."""
 
 import hashlib
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ from ntrace_support import (
 )
 from support import check_equal
 
-from riscv_tools.ntrace import Tcode
+from riscv_tools.ntrace import Options, Tcode, protocol
 from riscv_tools.ntrace.protocol import decode
 from riscv_tools.trace_common.events import Retired
 from riscv_tools.trace_common.instruction import Instruction, Kind
@@ -124,3 +125,22 @@ def test_bad_options(options: dict[str, str], reason: str) -> None:
     """Uma opção desconhecida ou inválida é recusada."""
     with pytest.raises(ValueError, match=reason):
         decode(b"", Program([]), NTRACE, options)
+
+
+@pytest.mark.parametrize(
+    ("exponent", "depth"), [(0, 32), (3, 8), (5, 32), (6, 32)]
+)
+def test_the_return_stack_has_the_depth_of_the_platform(
+    monkeypatch: pytest.MonkeyPatch, exponent: int, depth: int
+) -> None:
+    """A pilha do decodificador é a do codificador."""
+    seen: list[Options] = []
+
+    def fake(_: object, __: object, modes: Options, ___: int) -> Iterator[None]:
+        seen.append(modes)
+        return iter(())
+
+    monkeypatch.setattr(protocol, "reconstruct", fake)
+    settings = NTRACE._replace(return_mode="FULL", return_stack=exponent)
+    protocol.decode(b"", Program([]), settings, {})
+    check_equal(seen[0].stack_depth, depth)
