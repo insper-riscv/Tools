@@ -247,16 +247,20 @@ def _automatic_memories(document: CommentedMap) -> list[tuple[str, int]]:
 
 
 def _automatic_blocks(document: CommentedMap) -> dict[str, Any]:
-    """Give the peripherals when one of them has `base: auto`."""
-    blocks = cast(
-        "dict[str, Any]",
-        yaml_doc.to_json(document.get("peripherals") or {}),
-    )
-    found = any(
-        isinstance(block, dict)
-        and cast("dict[str, Any]", block).get("base") == AUTO
-        for block in blocks.values()
-    )
+    """Give the peripherals when one of them has `base: auto`.
+
+    Only the blocks that are mappings come back; the check of the
+    platform reports the others.
+    """
+    listed: object = yaml_doc.to_json(document.get("peripherals"))
+    if not isinstance(listed, dict):
+        return {}
+    blocks = {
+        name: cast("dict[str, Any]", block)
+        for name, block in cast("dict[str, object]", listed).items()
+        if isinstance(block, dict)
+    }
+    found = any(block.get("base") == AUTO for block in blocks.values())
     return blocks if found else {}
 
 
