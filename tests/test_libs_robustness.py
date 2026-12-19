@@ -10,6 +10,7 @@ from support import check, check_equal, check_in
 from riscv_tools import libs_build
 from riscv_tools.compiler import cxx
 from riscv_tools.libs_build import debug
+from riscv_tools.libs_build.key import library_march
 from riscv_tools.libs_build.rust import RustKey, verify
 from riscv_tools.libs_build.rust_target import RustTarget
 from riscv_tools.multilib.toolchain import Toolchain
@@ -99,6 +100,19 @@ def test_the_variants_are_read_in_any_order(
     monkeypatch.setattr(Toolchain, "_ask", ask)
     found = toolchain.variants("rv32i", "ilp32")
     check_equal([abi for _, abi in found], ["ilp32"])
+
+
+@pytest.mark.parametrize(
+    ("march", "expected"),
+    [
+        ("rv32i_Zca_zcmop", "rv32i_Zca"),
+        ("rv32i_zca2p0_zcmop", "rv32i_zca2p0"),
+        ("rv32i_zcmop_Zca", "rv32i_zca"),
+    ],
+)
+def test_one_extension_stays_once(march: str, expected: str) -> None:
+    """The same extension in other case or version is not repeated."""
+    check_equal(library_march(march), expected)
 
 
 def _rust(tmp_path: Path, stamp: object) -> RustKey:

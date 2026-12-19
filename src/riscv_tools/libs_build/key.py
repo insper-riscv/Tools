@@ -167,9 +167,10 @@ def library_march(march: str) -> str:
         differ only by them share one library.
     """
     first, *rest = march.split("_")
-    kept: list[str] = []
+    kept: dict[str, str] = {}
     for token in rest:
         name = _VERSION_RE.sub("", token.lower())
         if name not in NEUTRAL_EXTENSIONS:
-            kept.append(_REPLACED.get(name, token))
-    return "_".join([first, *dict.fromkeys(kept)])
+            new = _REPLACED.get(name, token)
+            kept.setdefault(_VERSION_RE.sub("", new.lower()), new)
+    return "_".join([first, *kept.values()])
