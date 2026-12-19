@@ -93,6 +93,10 @@ def _open(data: bytes, header: int, framing: Framing) -> Packet:
     bits -= framing.source_bits
     stamp = None
     if header & _EXTEND:
+        if not framing.time_bytes:
+            raise ValueError(
+                "packet has a timestamp; give --option time-bytes=<bytes>"
+            )
         width = framing.time_bytes * 8
         stamp = value & ((1 << width) - 1)
         value >>= width
@@ -118,6 +122,11 @@ def packets(data: bytes, framing: Framing) -> Iterator[Packet]:
     ------
     Packet
         Cada pacote.
+
+    Raises
+    ------
+    ValueError
+        Um pacote tem carimbo de tempo e a largura dele é 0.
     """
     index = 0
     while index < len(data):

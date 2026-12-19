@@ -13,6 +13,9 @@ from riscv_tools.trace_common.instruction import Instruction, Kind
 from riscv_tools.trace_common.program import Program
 
 _JALR = 0x67
+# `funct3` e quadrante de uma comprimida, e os do `cm.popret`.
+_C_FUNCT3 = 0xE003
+_C_POPRET = 0xA002
 # `branch_fmt` sem endereço e com endereço num desvio mal previsto.
 _FAILED_WITHOUT_ADDRESS = 0
 _FAILED_WITH_ADDRESS = 3
@@ -221,6 +224,23 @@ class Walker:
         )
         return not taken if self.branches.count == 1 and wrong else taken
 
+    def hold(self, packet: Report) -> None:
+        """Guarda no mapa o resultado do desvio atual, não executado.
+
+        O preditor só vale para o pacote em curso, e o caminho pode
+        acabar antes de executar o último desvio que ele contou.
+
+        Parameters
+        ----------
+        packet : Report
+            O pacote com a contagem do preditor.
+        """
+        taken = self.predicted(packet)
+        if packet.branch_format == _FAILED_WITHOUT_ADDRESS:
+            taken = not taken
+        self.branches.bits = int(not taken)
+        self.branches.use_predictor = False
+
     def _take(self, packet: Report | None) -> bool:
         """Consome o resultado do desvio atual."""
         branches = self.branches
@@ -245,6 +265,11 @@ class Walker:
         """Dá o destino de um salto inferível em sequência."""
         last = self.cursor.last_pc
         if not self.parameters.sequential_jump or last is None:
+            return None
+        # Só um salto por registrador: o `cm.popret` tira o destino da
+        # pilha em memória.
+        popret = insn.word & _C_FUNCT3 == _C_POPRET
+        if insn.kind is not Kind.INDIRECT or popret:
             return None
         previous = self.at(last)
         if not previous.upper or insn.rs1 != previous.rd:
@@ -282,6 +307,7 @@ class Walker:
         # O `jalr` com base `x0` tem destino absoluto.
         absolute = insn.word & 0x7F == _JALR
         target = insn.offset & ~1 if absolute else insn.offset + self.cursor.pc
+        target &= (1 << self.parameters.address_width) - 1
         # Um salto para si mesmo nunca avança.
         stuck = target == self.cursor.pc
         self.cursor.pc = target

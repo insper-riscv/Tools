@@ -22,9 +22,6 @@ _CAS_FAILURE = 0b0111
 _STORE_CONDITIONAL_FAILURE = 0b1111
 _FIRST_ATOMIC = 0b1000
 _CSR_SUBFORMATS = (0b0100, 0b0101, 0b0110)
-_CSR_LENGTH_BITS = 2
-# Os CSRs comprimem contra o último valor de 4 bytes.
-_CSR_KEY = 2
 # Códigos de `format` 0 a 3 da versão 2.0 são loads e stores.
 _LEGACY_LOAD_STORES = 4
 _LEGACY_STORE_CONDITIONAL = 7
@@ -61,6 +58,8 @@ class DataLayout(NamedTuple):
         Endereços sempre inteiros, qualquer que seja o `diff`.
     full_data : bool
         Valores sempre inteiros, qualquer que seja o `diff`.
+    xlen : int
+        Largura dos CSRs do hart, 32 ou 64.
     """
 
     address_width: int = 32
@@ -73,6 +72,7 @@ class DataLayout(NamedTuple):
     no_data: bool = False
     full_daddress: bool = False
     full_data: bool = False
+    xlen: int = 32
 
 
 class _Header(NamedTuple):
@@ -220,20 +220,20 @@ class DataDecoder:
     def _csr(self, fields: Fields) -> DataAccess:
         """Lê um acesso a CSR."""
         value = None
-        diff = 0
-        length = 0
+        # O CSR é um acesso de `xlen` bits: 2 bits de comprimento em
+        # RV32 e 3 em RV64.
+        size = (self.layout.xlen // 8).bit_length() - 1
         if not self.layout.no_data:
             diff = fields.take(2)
-            length = fields.take(_CSR_LENGTH_BITS)
             raw = 0 if diff == _FULL_DATA else diff
-            value = self._value(fields, _CSR_KEY, 8 * (length + 1), raw)
+            value = self._sized(fields, size, raw)
         else:
             fields.take(1)
         high = fields.take(6)
         operand = None
         if not self.layout.no_data and high >> 4 != _READ_ONLY:
-            width = 8 * (fields.take(_CSR_LENGTH_BITS) + 1)
-            operand = self._operand(fields, width, self.layout.data_width)
+            width = 8 * (fields.take(size) + 1)
+            operand = self._operand(fields, width, self.layout.xlen)
         number = (high << 6) | fields.take(6)
         return DataAccess("csr", number, value, 0, operand)
 
@@ -251,6 +251,12 @@ class DataDecoder:
         length = fields.take(size) if size else 0
         operand = self._operand(fields, 8 * (length + 1), 8 << size)
         value = None
+        if self.layout.no_address:
+            # Sem endereço o dado vem inteiro, sem `data_len`.
+            if header.subformat != _CAS_FAILURE:
+                width = self.layout.data_width
+                value = self._value(fields, size, width, raw)
+            return DataAccess(operation, None, value, 1 << size, operand)
         if header.subformat != _CAS_FAILURE:
             value = self._sized(fields, size, raw)
         address = self._address(fields, size, diff != 0, size)
