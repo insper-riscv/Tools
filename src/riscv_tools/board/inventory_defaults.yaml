@@ -1,0 +1,5 @@
+# Pasta das travas de placa. Ela faz parte do protocolo: o CI, os agentes e
+# as pessoas do mesmo computador só se excluem se abrirem o mesmo arquivo,
+# então não segue o TMPDIR nem muda por usuário. A abertura da trava recusa
+# links e tudo o que não for arquivo comum.
+lock_dir: /tmp
