@@ -64,7 +64,7 @@ Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 1
 - Na V16 os pinos em uso são o do relógio de referência, o do reset, os dos papéis pedidos, os da UART quando o console é `pins`, os dos papéis `buses` que os periféricos externos usam e os que começam pelos prefixos das memórias e do vídeo em uso.
 - Na V17 a verificação é a função `check_chain`, que recebe os IDCODEs lidos do cabo; quem os lê é o comando de identificação pela JTAG.
 - Na V19 as larguras aceitas são 8 e 16 para a NOR, 16 e 32 para a SRAM e 16 e 32 para a SDRAM (a largura do chip vezes o número de chips).
-- As regras V30 a V35 leem `DBG_JTAG`, `DBG_TRACE_SINK`, `DBG_TRACE_PIB_WIDTH` e `DBG_TRACE_CONNECTOR` de `core.parameters` e a seção `debug_pins` descrita em [board_schema](board_schema.md). `DBG_JTAG PINS` pede `tck`, `tms`, `tdi` e `tdo`, e `DBG_TRACE_SINK PIB` pede `clk` e `data`. O conector `NONE` aceita quaisquer pinos livres. No `MICTOR38` o cabeçalho e o padrão de E/S são cobrados só dos sinais de trace.
+- As regras V30 a V35 leem `DBG_JTAG`, `DBG_TRACE_SINK`, `DBG_TRACE_PIB_WIDTH` e `DBG_TRACE_CONNECTOR` de `core.parameters` e a seção `debug_pins` descrita em [board_schema](board_schema.md). `DBG_JTAG PINS` pede `tck`, `tms`, `tdi` e `tdo`, e `DBG_TRACE_SINK PIB` pede `clk` e `data`; com `DBG_TRACE_PIB_WIDTH` 0, o modo serial, pede só `data`, com um sinal. O conector `NONE` aceita quaisquer pinos livres. No `MICTOR38` o cabeçalho e o padrão de E/S são cobrados só dos sinais de trace.
 - A V16 conta os sinais de `debug_pins` como pinos em uso.
 
 ## 4. Testes

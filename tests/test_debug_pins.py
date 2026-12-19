@@ -145,6 +145,34 @@ def test_every_width_fits_the_high_speed_connector(
     check_equal(_findings(tmp_path, platform), [])
 
 
+@pytest.mark.parametrize("connector", ["NONE", "MIPI20"])
+def test_the_serial_mode_takes_one_pin_and_no_clock(
+    tmp_path: Path, connector: str
+) -> None:
+    """Largura 0 é o modo serial do `PIB`."""
+    _catalog(tmp_path)
+    pins = {"trace": {"data": "GPIO_0[4]"}}
+    platform = _platform(pins, **_pib(0, connector))
+    check_equal(_findings(tmp_path, platform), [])
+
+
+@pytest.mark.parametrize(
+    ("trace", "message"),
+    [
+        ({"data": "GPIO_0[4]", "clk": "GPIO_0[9]"}, "not used with the serial"),
+        ({"data": "GPIO_0[5:4]"}, "which takes 1"),
+        ({}, "needs debug_pins.trace.data"),
+    ],
+)
+def test_wrong_pins_of_the_serial_mode(
+    tmp_path: Path, trace: dict[str, str], message: str
+) -> None:
+    """Sem relógio e com um só pino de dados."""
+    _catalog(tmp_path)
+    platform = _platform({"trace": trace}, **_pib(0, "NONE"))
+    _expected(tmp_path, platform, "V31", message)
+
+
 def test_a_platform_without_debug_pins_has_no_findings(tmp_path: Path) -> None:
     """Sem pedido nada é conferido; o destino RAM não usa pinos."""
     _catalog(tmp_path)

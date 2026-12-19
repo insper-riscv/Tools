@@ -98,16 +98,27 @@ def _trace_wanted(debug: _Debug) -> list[str]:
         return found + [
             f"{key} is only used with DBG_TRACE_SINK PIB" for key in unused
         ]
-    found += [
+    return found + _pib_wanted(debug)
+
+
+def _pib_wanted(debug: _Debug) -> list[str]:
+    """V31 dos pinos do `PIB`, serial (largura 0) ou paralelo."""
+    # O modo serial sai num só pino de dados, sem relógio.
+    serial = debug.width == 0
+    needed = ("trace.data",) if serial else ("trace.clk", "trace.data")
+    found = [
         f"DBG_TRACE_SINK PIB needs debug_pins.{key}"
-        for key in keys
+        for key in needed
         if key not in debug.signals
     ]
+    if serial and "trace.clk" in debug.signals:
+        found.append("trace.clk is not used with the serial mode (width 0)")
     given = len(debug.signals.get("trace.data", ()))
-    if given and given != debug.width:
+    expected = 1 if serial else debug.width
+    if given and given != expected:
         found.append(
             f"trace.data has {given} signal(s) and DBG_TRACE_PIB_WIDTH "
-            f"is {debug.width}"
+            f"is {debug.width}, which takes {expected}"
         )
     return found
 
