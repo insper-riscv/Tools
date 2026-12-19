@@ -364,7 +364,9 @@ def estimate(
     )
     findings.extend(excess)
     if not known:
-        findings.append(uncalibrated_finding(table.family))
+        findings.append(
+            uncalibrated_finding(table.family, checked_memories=bool(excess))
+        )
         return Estimate(None, blocks, findings, missing)
     logic = core + in_logic
     if missing:

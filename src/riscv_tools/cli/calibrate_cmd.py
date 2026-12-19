@@ -2,6 +2,7 @@
 
 import argparse
 import shlex
+import shutil
 import socket
 import sys
 import tempfile
@@ -19,11 +20,14 @@ def _log(message: str) -> None:
 
 def _run(args: argparse.Namespace, root: Path, plan: Any) -> None:
     """Measure the profiles (`calibrate run`)."""
+    # A pasta padrão é nova e só do usuário: um nome fixo no temporário
+    # compartilhado poderia ser criado antes por outra pessoa, e a
+    # medida apaga o que acha nela.
+    work = Path(args.work_dir or tempfile.mkdtemp(prefix="calibration-"))
+    _log(f"work directory: {work}")
     settings = calibration.Settings(
         project=root,
-        work_dir=Path(
-            args.work_dir or Path(tempfile.gettempdir()) / "calibration"
-        ),
+        work_dir=work,
         out_dir=root / args.raw,
         lock=Path(
             args.lock
@@ -38,7 +42,11 @@ def _run(args: argparse.Namespace, root: Path, plan: Any) -> None:
         ),
     )
     only: list[str] = args.only.split(",") if args.only else []
-    calibration.run_all(plan, settings, only)
+    try:
+        calibration.run_all(plan, settings, only)
+    finally:
+        if not args.work_dir and not args.keep:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 def _require(args: argparse.Namespace, *options: str) -> None:

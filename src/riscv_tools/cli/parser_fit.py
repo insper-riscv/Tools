@@ -39,7 +39,7 @@ def add_fit_commands(sub: Any) -> None:
     p.add_argument(
         "--work-dir",
         help="run: directory of the throwaway project copies "
-        "(default: calibration in the temporary directory)",
+        "(default: a new private temporary directory)",
     )
     p.add_argument(
         "--lock",

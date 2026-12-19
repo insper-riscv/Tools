@@ -161,18 +161,21 @@ def rule_v2(ctx: Context) -> list[Finding]:
         )
         for kind in _missing_types(ctx)
     ]
-    for device in ctx.used_devices().values():
-        capacity = ctx.capacity(str(device.device))
-        sizes = _sizes(ctx, str(device.device))
+    # Várias regiões no mesmo dispositivo dão um só erro.
+    for device in dict.fromkeys(
+        str(use.device) for use in ctx.used_devices().values()
+    ):
+        capacity = ctx.capacity(device)
+        sizes = _sizes(ctx, device)
         if capacity is None or max(sizes, default=0) > capacity:
             continue
         if sum(sizes) > capacity:
             found.append(
                 error(
                     "V2",
-                    f"platform '{name}' requires {device.device} "
+                    f"platform '{name}' requires {device} "
                     f"({size_text(sum(sizes))}) but board '{board}' "
-                    f"provides {device.device} of {size_text(capacity)}",
+                    f"provides {device} of {size_text(capacity)}",
                 )
             )
     return found

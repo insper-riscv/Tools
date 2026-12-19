@@ -9,6 +9,7 @@ picossegundos.
 from fractions import Fraction
 
 from riscv_tools.pll_generator.types import (
+    PllError,
     PllSolution,
     RenderedPll,
     format_mhz,
@@ -174,8 +175,17 @@ def render_altpll(
     RenderedPll
         O módulo Verilog com as portas `refclk`, `rst`, `outclk_<i>` e
         `locked`, com a instância interna `altpll_component`.
+
+    Raises
+    ------
+    PllError
+        Se os relógios passam das saídas do `altpll`.
     """
     count = len(solution.outputs)
+    if count > WIDTH_CLOCK:
+        raise PllError(
+            f"E altpll has {WIDTH_CLOCK} clock outputs; {count} are needed"
+        )
     ports = "".join(f"\toutput wire outclk_{i},\n" for i in range(count))
     assigns = "\n".join(
         f"\tassign outclk_{i} = clk_bus[{i}];" for i in range(count)

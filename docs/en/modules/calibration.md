@@ -71,6 +71,8 @@ riscv-tools --root <Insper-RISC-V> calibrate verify --profiles Platform/boards/c
 
 A measurement, fit or verification that fails ends with status 1.
 
+Without `--work-dir`, the copies go to a new temporary folder, private to the user, removed at the end (except with `--keep`); its path is printed.
+
 ## 7. Tests
 
 `tests/test_calibration.py` uses a fake `riscv-tools` and a fake `quartus_sh` and covers the profile names, writing the profile into the `platform.yaml`, completing the package, the sources hash, the record, resuming, the synthesis error, the lock and the fit that recovers known coefficients.

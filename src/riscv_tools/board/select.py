@@ -381,6 +381,11 @@ def _by_id(env: Environment, request: Request) -> Selection:
             f"board id {request.board_id!r} is not in the inventory; "
             f"known ids: {known}"
         )
+    if entry.usb_path is None:
+        raise BoardError(
+            f"{entry.id}: the inventory entry has no usb_path to find its "
+            "cable"
+        )
     for report in env.reports():
         if report.port == entry.usb_path:
             if report.problem is not None:

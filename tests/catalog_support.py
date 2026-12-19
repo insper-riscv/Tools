@@ -39,7 +39,7 @@ FAMILY: dict[str, Any] = {
         "ip": "altpll",
         "vco_mhz": [600, 1300],
         "clock_node_pattern": "<instance>|pll|clk[N]",
-        "outputs_max": 2,
+        "outputs_max": 3,
     },
     "block_ram": {"kind": "m9k", "bits_per_block": 9216},
     "memory_ip": "altsyncram",

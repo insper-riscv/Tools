@@ -48,7 +48,7 @@ CONSTANT = re.compile(
 QSF_FILE = re.compile(
     r"^set_global_assignment\s+-name\s+"
     r"(?:VHDL_FILE|VERILOG_FILE|SYSTEMVERILOG_FILE|SDC_FILE|QIP_FILE|"
-    r"MIF_FILE)\s+(\S+)",
+    r"MIF_FILE)\s+(?:-\w+\s+\S+\s+)*(?:\"([^\"]+)\"|(\S+))",
     re.M,
 )
 INTERRUPT_PERIPHERALS = ("CLINT", "PLIC")
@@ -261,8 +261,8 @@ def sources_hash(project: Path, qsf: Path, extra: Sequence[Path]) -> str:
         SHA-256 over the relative path and the bytes of each file.
     """
     names = {
-        (qsf.parent / item).resolve()
-        for item in QSF_FILE.findall(qsf.read_text(encoding="utf-8"))
+        (qsf.parent / (quoted or bare)).resolve()
+        for quoted, bare in QSF_FILE.findall(qsf.read_text(encoding="utf-8"))
     }
     names |= {path.resolve() for path in (qsf, *extra)}
     digest = hashlib.sha256()
