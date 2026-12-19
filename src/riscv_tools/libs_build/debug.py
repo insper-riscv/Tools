@@ -1,9 +1,11 @@
 """The GDB script that finds the sources of the generated libraries."""
 
 import json
+import tempfile
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools.libs_build.cache import Cache
 from riscv_tools.libs_build.stamp import STAMP
 
 GDBINIT = "gdbinit"
@@ -63,13 +65,25 @@ def write_gdbinit(root: Path, sources: dict[str, str]) -> Path:
     Path
         The file, for `gdb -x`.
     """
-    root.mkdir(parents=True, exist_ok=True)
     path = root / GDBINIT
-    old = path.read_text("utf-8").splitlines() if path.is_file() else []
     new = [
         f"set substitute-path {recorded} {real}"
         for recorded, real in sources.items()
     ]
-    lines = sorted({line for line in [*old, *new] if line})
-    path.write_text("\n".join(lines) + "\n", "utf-8")
+    # A trava é própria do arquivo: as das chaves não se excluem.
+    with Cache(root).locked(GDBINIT):
+        old = path.read_text("utf-8").splitlines() if path.is_file() else []
+        lines = sorted({line for line in [*old, *new] if line})
+        _replace(path, "\n".join(lines) + "\n")
     return path
+
+
+def _replace(path: Path, text: str) -> None:
+    """Write a file beside the old one and put it in its place."""
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=path.parent, prefix=".tmp-", delete=False
+    ) as stream:
+        stream.write(text)
+    staged = Path(stream.name)
+    staged.chmod(0o644)
+    staged.replace(path)

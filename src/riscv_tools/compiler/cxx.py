@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools.multilib.toolchain import in_folder
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 #: Suffixes of the sources compiled as C++.
@@ -267,7 +268,7 @@ def library_is_of_variant(found: str, multidir: str) -> bool:
     path = Path(os.path.normpath(found))
     if not path.is_file():
         return False
-    return multidir in ("", ".") or path.parent.as_posix().endswith(multidir)
+    return in_folder(path, multidir)
 
 
 def require_libstdcxx(

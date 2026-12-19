@@ -85,7 +85,7 @@ The target and the extensions come from the `-march`. Extensions that the `rustc
 | 32 bits, base E | `riscv32e-unknown-none-elf` | `-C target-feature` with those of the core |
 | 64 bits | A JSON specification of its own, `riscv64i` or `riscv64e` | Inside the specification |
 
-`cargo build --release -Zbuild-std=core,alloc` runs with `RUSTC_BOOTSTRAP=1` on the stable toolchain, in an empty crate, with `debug = 2`, `panic = "abort"` and embedded bitcode, to serve a program with `lto`. The result becomes a `sysroot` in the `rust-<target>-<digest>` folder, where the digest covers the version and commit of the `rustc`, the target and the extensions. A new Rust version makes another folder.
+`cargo build --release -Zbuild-std=core,alloc` runs with `RUSTC_BOOTSTRAP=1` on the stable toolchain, in an empty crate, with `debug = 2`, `panic = "abort"` and embedded bitcode, to serve a program with `lto`. The result becomes a `sysroot` in the `rust-<target>-<digest>` folder, where the digest covers the version and commit of the `rustc`, the target and the extensions. A new Rust version makes another folder. The folder is valid when each library has the hash of the stamp and, for a target with a specification, `<target>.json` is the one of the key.
 
 The program uses the `sysroot` without `-Zbuild-std`:
 
@@ -120,7 +120,7 @@ A `sources` object in `stamp.json`, from the recorded path to the folder, wins o
 
 ## 7. Cache and lock
 
-The generation runs in a temporary folder of the cache itself and takes its place by renaming, so nobody sees a half-made folder. A file lock per key (`.<folder>.lock`, with `flock`) makes two processes that ask for the same variant generate it once: the second waits and finds the folder ready.
+The generation runs in a temporary folder of the cache itself and takes its place by renaming, so nobody sees a half-made folder. A file lock per key (`.<folder>.lock`, with `flock`) makes two processes that ask for the same variant generate it once: the second waits and finds the folder ready. A folder that fails the check is swapped by renaming, and `gdbinit`, which gathers the lines of every key, has a lock of its own and is replaced whole.
 
 ## 8. Module layout
 

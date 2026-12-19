@@ -85,7 +85,7 @@ O alvo e as extensões saem do `-march`. Extensões que o `rustc` não conhece f
 | 32 bits, base E | `riscv32e-unknown-none-elf` | `-C target-feature` com as do núcleo |
 | 64 bits | Especificação própria em JSON, `riscv64i` ou `riscv64e` | Dentro da especificação |
 
-O `cargo build --release -Zbuild-std=core,alloc` roda com `RUSTC_BOOTSTRAP=1` sobre o toolchain estável, num crate vazio, com `debug = 2`, `panic = "abort"` e o bitcode embutido, para servir a um programa com `lto`. O resultado vira um `sysroot` na pasta `rust-<alvo>-<resumo>`, em que o resumo cobre a versão e o commit do `rustc`, o alvo e as extensões. Uma versão nova do Rust gera outra pasta.
+O `cargo build --release -Zbuild-std=core,alloc` roda com `RUSTC_BOOTSTRAP=1` sobre o toolchain estável, num crate vazio, com `debug = 2`, `panic = "abort"` e o bitcode embutido, para servir a um programa com `lto`. O resultado vira um `sysroot` na pasta `rust-<alvo>-<resumo>`, em que o resumo cobre a versão e o commit do `rustc`, o alvo e as extensões. Uma versão nova do Rust gera outra pasta. A pasta vale quando cada biblioteca tem o resumo do carimbo e, num alvo com especificação, o `<alvo>.json` é o da chave.
 
 O programa usa o `sysroot` sem `-Zbuild-std`:
 
@@ -120,7 +120,7 @@ Um objeto `sources` no `stamp.json`, do caminho gravado para a pasta, vence os d
 
 ## 7. Cache e trava
 
-A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta.
+A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta. Uma pasta que não passa na conferência é trocada por renomeação, e o `gdbinit`, que reúne as linhas de todas as chaves, tem uma trava própria e é substituído inteiro.
 
 ## 8. Organização do módulo
 

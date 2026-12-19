@@ -270,9 +270,12 @@ def verify(folder: Path, key: RustKey) -> list[str]:
     """
     try:
         stamp: Any = json.loads((folder / STAMP).read_text("utf-8"))
-        hashes = cast("dict[str, str]", stamp["sha256"])
+        recorded_hashes: object = stamp["sha256"]
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"{STAMP}: {error}"]
+    if not isinstance(recorded_hashes, dict):
+        return [f"{STAMP}: sha256 is not a mapping"]
+    hashes = cast("dict[str, str]", recorded_hashes)
     problems = [] if stamp.get("key") == key.folder_name() else ["key"]
     library = _rlibs(folder, key.target.name)
     if not any(name.startswith("libcore-") for name in hashes):
@@ -283,6 +286,10 @@ def verify(folder: Path, key: RustKey) -> list[str]:
         if not (library / name).is_file()
         or _sha256(library / name) != recorded
     ]
+    if key.target.spec:
+        spec = folder / f"{key.target.name}.json"
+        if not spec.is_file() or spec.read_bytes() != key.target.spec.encode():
+            problems.append(f"{spec.name}: missing or changed")
     return problems
 
 
