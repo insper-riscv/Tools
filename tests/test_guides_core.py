@@ -309,3 +309,21 @@ def test_the_ci_folder_is_covered_and_other_hidden_ones_are_not(
             "scripts/run.sh",
         ],
     )
+
+
+def test_clippy_runs_with_the_reference_folder(
+    tmp_path: Path, bin_dir: Path
+) -> None:
+    """Every Rust tool runs, and clippy gets `CLIPPY_CONF_DIR`."""
+    seen = tmp_path / "dir.txt"
+    _tool(
+        bin_dir,
+        "cargo",
+        f'if [ "$1" = clippy ]; then echo "$CLIPPY_CONF_DIR" > {seen}; fi',
+    )
+    for name in ("cargo-audit", "cargo-deny"):
+        _tool(bin_dir, name, "exit 0")
+    root = _repository(tmp_path / "r", {"a.rs": "fn main() {}\n"})
+    report = guides.check_guides(root, ["rust"])
+    check_equal(report.status, guides.EXIT_OK)
+    check_in("referencias/rust", seen.read_text())

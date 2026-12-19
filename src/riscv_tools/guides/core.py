@@ -153,7 +153,7 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
         capture_output=True,
         text=True,
         check=False,
-        env={**clean_environment(), "NO_COLOR": "1"},
+        env={**clean_environment(), "NO_COLOR": "1", **spec.env},
         timeout=NO_LIMIT,
     )
     if not done.returncode:

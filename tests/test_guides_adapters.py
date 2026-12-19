@@ -129,11 +129,16 @@ def test_dockerfile_uses_the_reference_configuration(
 
 
 def test_rust_clippy_reads_the_reference_folder(tmp_path: Path) -> None:
-    """Clippy is pointed at the folder of the reference with `env`."""
+    """Clippy is pointed at the folder of the reference by variable."""
     context = _context(tmp_path, tmp_path / "s", {"rust": ["src/main.rs"]})
     tools = _by_name(ADAPTERS["rust"](context))
     clippy = tools["cargo-clippy"]
     check_equal(clippy.binary, "cargo")
+    check_equal(clippy.command[:2], ["cargo", "clippy"])
+    check_equal(
+        clippy.env["CLIPPY_CONF_DIR"],
+        str(config.PACKAGED / "referencias" / "rust"),
+    )
     check_in("-D", clippy.command)
     check_equal(tools["cargo-audit"].network, True)
 
