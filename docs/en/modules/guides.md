@@ -35,7 +35,7 @@ The detection uses the tracked files and leaves out submodules, hidden folders (
 | Python | `*.py` | `ruff check`, `ruff format --check`, `pycodestyle`, `pydocstyle`, `pylint`, `pyright`, `pyrefly`, `deptry`, `complexipy`, `codeclone`, `semgrep`, `uv audit` |
 | VHDL | `*.vhd` | `check-vhdl-style` (VSG), called in process |
 | C and C++ | `*.c`, `*.h`, `*.cpp`, `*.hpp`, `*.cc` | `clang-format --dry-run --Werror`, `clang-tidy` (`-std=gnu23` for C and `-std=gnu++23` for C++) |
-| Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check` |
+| Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check`; `rustfmt --check` when there is no `Cargo.toml` |
 | Bash | `*.sh` | `shellcheck`, `shfmt`, limit of 100 lines |
 | Dockerfile | `Dockerfile*` | `hadolint` |
 | Markdown | `*.md` | `markdown_style` (see [markdown_style](markdown_style.md)), in process |
@@ -44,6 +44,10 @@ The detection uses the tracked files and leaves out submodules, hidden folders (
 `pytest` and the formal proofs are not part of it, because they are tests of the repository and stay in the jobs of the CI.
 
 Three Python tools run only when the repository has the file they read: `deptry` needs `pyproject.toml`, `codeclone` needs `codeclone.baseline.json` and `uv audit` needs `uv.lock`.
+
+`cargo` needs a manifest. A repository with no `Cargo.toml` at all, outside submodules and `vendor`, has only the format of its `.rs` files checked. With a `Cargo.toml` only in a subfolder, the `cargo` commands run at the root and fail.
+
+A `pyproject.toml` that is not valid TOML ends the command with code 2.
 
 `semgrep`, `uv audit`, `cargo audit` and `cargo deny` need the network. Without it the command fails, with the message `needs the network` in the violation, and never skips the tool with a warning.
 

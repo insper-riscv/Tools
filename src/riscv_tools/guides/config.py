@@ -64,6 +64,10 @@ _ALLOWED_NESTED: dict[tuple[str, str], frozenset[str]] = {
 }
 
 
+class ManifestError(ValueError):
+    """The `pyproject.toml` of the repository cannot be read."""
+
+
 def guides_folder() -> tuple[Path, bool]:
     """Find the folder with the configuration of the guides.
 
@@ -140,7 +144,7 @@ def divergent_copies(
     return problems
 
 
-def _tables(root: Path) -> dict[str, Any]:
+def tool_tables(root: Path) -> dict[str, Any]:
     """Read the `[tool]` tables of the `pyproject.toml`.
 
     Parameters
@@ -152,11 +156,20 @@ def _tables(root: Path) -> dict[str, Any]:
     -------
     dict of str to Any
         The tables; empty when there is no `pyproject.toml`.
+
+    Raises
+    ------
+    ManifestError
+        The file is not valid TOML or not UTF-8 text.
     """
     manifest = root / "pyproject.toml"
     if not manifest.is_file():
         return {}
-    data = tomllib.loads(manifest.read_text())
+    try:
+        data = tomllib.loads(manifest.read_text("utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as err:
+        message = f"pyproject.toml is not valid TOML: {err}"
+        raise ManifestError(message) from err
     return cast("dict[str, Any]", data.get("tool", {}))
 
 
@@ -172,10 +185,13 @@ def divergent_tables(root: Path) -> list[str]:
     -------
     list of str
         One problem for each key of a tool table that sets a rule the
-        guide already sets.
+        guide already sets, or the reason the file cannot be read.
     """
     problems: list[str] = []
-    tables = _tables(root)
+    try:
+        tables = tool_tables(root)
+    except ManifestError as err:
+        return [str(err)]
     for tool, allowed in _ALLOWED.items():
         table = cast("dict[str, Any]", tables.get(tool, {}))
         for key, value in table.items():

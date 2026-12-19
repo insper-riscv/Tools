@@ -325,7 +325,9 @@ def test_clippy_runs_with_the_reference_folder(
     )
     for name in ("cargo-audit", "cargo-deny"):
         _tool(bin_dir, name, "exit 0")
-    root = _repository(tmp_path / "r", {"a.rs": "fn main() {}\n"})
+    root = _repository(
+        tmp_path / "r", {"a.rs": "fn main() {}\n", "Cargo.toml": ""}
+    )
     report = guides.check_guides(root, ["rust"])
     check_equal(report.status, guides.EXIT_OK)
     check_in("referencias/rust", seen.read_text())
@@ -424,3 +426,21 @@ def test_dart_tools_run_without_a_time_limit(
     root = _repository(tmp_path / "r", {"pubspec.yaml": "name: a\n"})
     check_equal(guides.check_guides(root, ["dart"]).status, guides.EXIT_OK)
     check_equal(limits, [NO_LIMIT])
+
+
+@pytest.mark.parametrize(
+    ("manifest", "problem"),
+    [
+        ("[tool.ruff\n", "not valid TOML"),
+    ],
+)
+def test_a_manifest_that_cannot_be_accepted_is_a_wrong_use(
+    tmp_path: Path, manifest: str, problem: str
+) -> None:
+    """A broken or rule-setting `pyproject.toml` gives status 2."""
+    root = _repository(
+        tmp_path / "r", {"a.py": "x = 1\n", "pyproject.toml": manifest}
+    )
+    report = guides.check_guides(root, ["python"])
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in(problem, report.problems[0])

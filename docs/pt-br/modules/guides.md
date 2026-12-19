@@ -35,7 +35,7 @@ A detecção usa os arquivos versionados e deixa de fora os submódulos, as past
 | Python | `*.py` | `ruff check`, `ruff format --check`, `pycodestyle`, `pydocstyle`, `pylint`, `pyright`, `pyrefly`, `deptry`, `complexipy`, `codeclone`, `semgrep`, `uv audit` |
 | VHDL | `*.vhd` | `check-vhdl-style` (VSG), chamado dentro do processo |
 | C e C++ | `*.c`, `*.h`, `*.cpp`, `*.hpp`, `*.cc` | `clang-format --dry-run --Werror`, `clang-tidy` (`-std=gnu23` para C e `-std=gnu++23` para C++) |
-| Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check` |
+| Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check`; `rustfmt --check` quando não há `Cargo.toml` |
 | Bash | `*.sh` | `shellcheck`, `shfmt`, limite de 100 linhas |
 | Dockerfile | `Dockerfile*` | `hadolint` |
 | Markdown | `*.md` | `markdown_style` (ver [markdown_style](markdown_style.md)), dentro do processo |
@@ -44,6 +44,10 @@ A detecção usa os arquivos versionados e deixa de fora os submódulos, as past
 O `pytest` e as provas formais não entram, porque são testes do repositório e ficam nos jobs do CI.
 
 Três ferramentas de Python só rodam quando o repositório tem o arquivo que elas leem: o `deptry` precisa do `pyproject.toml`, o `codeclone` do `codeclone.baseline.json` e o `uv audit` do `uv.lock`.
+
+O `cargo` precisa de um manifesto. Um repositório sem nenhum `Cargo.toml`, fora submódulos e `vendor`, tem apenas a formatação dos arquivos `.rs` conferida. Com um `Cargo.toml` só numa subpasta, os comandos do `cargo` rodam na raiz e falham.
+
+Um `pyproject.toml` que não é TOML válido termina o comando com o código 2.
 
 O `semgrep`, o `uv audit`, o `cargo audit` e o `cargo deny` precisam de rede. Sem rede o comando falha, com a mensagem `needs the network` na violação, e nunca pula a ferramenta com um aviso.
 

@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
 from riscv_tools.guides import parsers
+from riscv_tools.guides.config import tool_tables
 from riscv_tools.guides.files import excluded_globs
 from riscv_tools.guides.model import Context, Parser, ToolSpec
 
@@ -28,10 +29,7 @@ def _table(root: Path, *keys: str) -> dict[str, Any]:
     dict of str to Any
         The table; empty when it is absent.
     """
-    manifest = root / "pyproject.toml"
-    if not manifest.is_file():
-        return {}
-    node: Any = tomllib.loads(manifest.read_text()).get("tool", {})
+    node: Any = tool_tables(root)
     for key in keys:
         if not isinstance(node, dict):
             return {}

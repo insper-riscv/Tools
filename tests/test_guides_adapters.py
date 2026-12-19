@@ -100,6 +100,7 @@ def test_each_formatter_has_a_fix_and_each_reader_does_not(
     tmp_path: Path,
 ) -> None:
     """Only the formatters can rewrite files."""
+    (tmp_path / "Cargo.toml").write_text("")
     files = {
         "python": ["a.py"],
         "bash": ["a.sh"],
@@ -130,6 +131,7 @@ def test_dockerfile_uses_the_reference_configuration(
 
 def test_rust_clippy_reads_the_reference_folder(tmp_path: Path) -> None:
     """Clippy is pointed at the folder of the reference by variable."""
+    (tmp_path / "Cargo.toml").write_text("")
     context = _context(tmp_path, tmp_path / "s", {"rust": ["src/main.rs"]})
     tools = _by_name(ADAPTERS["rust"](context))
     clippy = tools["cargo-clippy"]
@@ -253,3 +255,13 @@ project-includes = ["src", "tests/**/*.py"]
 paths = ["src"]
 exclude = ["src/gen"]
 """
+
+
+def test_rust_without_a_manifest_only_formats(tmp_path: Path) -> None:
+    """A loose `.rs` file, as a template, has no crate for `cargo`."""
+    context = _context(tmp_path, tmp_path / "s", {"rust": ["src/a.rs"]})
+    (spec,) = ADAPTERS["rust"](context)
+    check_equal(spec.name, "rustfmt")
+    check_in("--check", spec.command)
+    check_not_in("--check", spec.fix or [])
+    check_equal(spec.command[-1], "src/a.rs")

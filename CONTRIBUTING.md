@@ -12,6 +12,7 @@ As regras de codificação por linguagem ficam nos [guias de contribuição da o
 | :--- | :--- | :--- |
 | Python | Todo o pacote `riscv_tools` e os testes | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/python.md) |
 | VHDL | Os arquivos conferidos pelo módulo `vhdl_style` | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/vhdl.md) |
+| Rust | O modelo `semihosting.rs` do `debug_session`, sem crate, conferido só pelo `rustfmt` | [rust.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/rust.md) |
 | Dockerfile | O `Dockerfile` da raiz | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/pt-br/dockerfile.md) |
 
 Os comandos que o CI roda para essas linguagens estão na seção 4, e a configuração do VSG deste repositório está na seção 5.
