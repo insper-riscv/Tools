@@ -63,8 +63,8 @@ The repository does not replace the reference configuration. What is its own sta
 
 | Place | What it may contain |
 | :--- | :--- |
-| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes` (which the adapter applies to the files before calling `pyrefly`, which checks what it gets on the command line); of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude` |
-| `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks |
+| `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes`; of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude`. The paths of `pyrefly` and `complexipy` filter the files before the call, and a tool with no file left does not run |
+| `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks; `semgrep`, which walks the folder, gets each one as `--exclude` |
 | `paths.yaml`, `tree.guides.arguments` | Arguments added to the command line of a tool, by name (`pylint`, `clang-tidy`) |
 
 Any other key of these tables, such as `select`, `line-length` or `max-complexity-allowed`, is a rule the guide already defines, and the command ends with code 2 and says which key it is. The same goes for a `ruff.toml`, a `.clang-format`, a `.hadolint.yaml` or another configuration file of the repository that differs from the reference one. A file equal to the reference is accepted.

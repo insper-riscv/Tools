@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
 from riscv_tools.guides import parsers
+from riscv_tools.guides.files import excluded_globs
 from riscv_tools.guides.model import Context, Parser, ToolSpec
 
 LANGUAGE = "python"
@@ -95,7 +96,7 @@ def _ruff_options(ctx: Context) -> list[str]:
     -------
     list of str
         The reference file first, then what the repository adds: the
-        per-file ignores and the exclusions.
+        per-file ignores, the source folders and the exclusions.
     """
     options = ["--config", str(ctx.reference(LANGUAGE, "ruff.toml"))]
     extra = _table(ctx.root, "ruff")
@@ -106,6 +107,13 @@ def _ruff_options(ctx: Context) -> list[str]:
     for key in ("exclude", "extend-exclude"):
         if key in extra:
             options.extend(["--config", f"{key}={_toml_inline(extra[key])}"])
+    if "src" in extra:
+        folders = _toml_inline(_absolute(ctx.root, extra["src"]))
+        options.extend(["--config", f"src={folders}"])
+    skipped = _table(ctx.root, "ruff", "format").get("exclude")
+    if skipped is not None:
+        text = f"format.exclude={_toml_inline(skipped)}"
+        options.extend(["--config", text])
     return options
 
 
@@ -226,31 +234,74 @@ def _pyrefly_config(ctx: Context) -> Path:
     return target
 
 
-def _pyrefly_files(ctx: Context) -> list[str]:
-    """Leave out of the Pyrefly run the files its exclusions name.
+def _strings(value: object) -> list[str]:
+    """Give the items of a list of a table as text.
 
-    Pyrefly checks the files given on the command line even when
-    `project-excludes` names them, so the exclusions of the repository
-    are applied here, as Pylint and Pyright do.
+    Parameters
+    ----------
+    value : object
+        A value read from `pyproject.toml`.
+
+    Returns
+    -------
+    list of str
+        The items; empty when the value is not a list.
+    """
+    if not isinstance(value, list):
+        return []
+    return [str(item) for item in cast("list[object]", value)]
+
+
+def _matches(path: str, patterns: list[str]) -> bool:
+    """Tell whether a file is named by one of the paths or globs.
+
+    Parameters
+    ----------
+    path : str
+        The file, relative to the root.
+    patterns : list of str
+        Files, folders or globs, relative to the root.
+
+    Returns
+    -------
+    bool
+        True when a pattern is the file, a folder of it or a glob that
+        matches it.
+    """
+    parts = PurePosixPath(path)
+    return any(
+        parts.full_match(pattern)
+        or parts.is_relative_to(PurePosixPath(pattern))
+        for pattern in patterns
+    )
+
+
+def _narrowed(ctx: Context, included: object, excluded: object) -> list[str]:
+    """Apply the paths of a tool table to the Python files.
+
+    The tools check the files given on the command line whatever their
+    table says, so what the repository declares is applied here.
 
     Parameters
     ----------
     ctx : Context
         The repository and the guides folder.
+    included : object
+        The paths to keep; every file when the list is empty or absent.
+    excluded : object
+        The paths to leave out.
 
     Returns
     -------
     list of str
-        The Python files that no exclusion matches.
+        The files left.
     """
-    patterns = _table(ctx.root, "pyrefly").get("project-excludes", [])
-    if not isinstance(patterns, list):
-        return _files(ctx)
-    globs = [str(item) for item in cast("list[object]", patterns)]
+    keep = _strings(included)
+    skip = _strings(excluded)
     return [
         path
         for path in _files(ctx)
-        if not any(PurePosixPath(path).full_match(glob) for glob in globs)
+        if (not keep or _matches(path, keep)) and not _matches(path, skip)
     ]
 
 
@@ -391,6 +442,22 @@ def _applies(ctx: Context, name: str) -> bool:
     return needed is None or (ctx.root / needed).is_file()
 
 
+def _semgrep_excludes(ctx: Context) -> list[str]:
+    """Give `semgrep` the globs the guides leave out.
+
+    Parameters
+    ----------
+    ctx : Context
+        The repository and the guides folder.
+
+    Returns
+    -------
+    list of str
+        One `--exclude` for each glob of `tree.guides.exclude`.
+    """
+    return [f"--exclude={glob}" for glob in excluded_globs(ctx.root)]
+
+
 def specs(ctx: Context) -> list[ToolSpec]:
     """List the tools of the Python guide.
 
@@ -409,6 +476,16 @@ def specs(ctx: Context) -> list[ToolSpec]:
     run = _runner(ctx)
     ruff = _ruff_options(ctx)
     pylint_options, pylint_files = _pylint_inputs(ctx)
+    pyrefly = _table(ctx.root, "pyrefly")
+    pyrefly_files = _narrowed(
+        ctx,
+        pyrefly.get("project-includes"),
+        pyrefly.get("project-excludes"),
+    )
+    complexipy = _table(ctx.root, "complexipy")
+    complexipy_files = _narrowed(
+        ctx, complexipy.get("paths"), complexipy.get("exclude")
+    )
     built = [
         _spec(
             ctx,
@@ -475,7 +552,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
                 str(_pyrefly_config(ctx)),
                 "--output-format",
                 "min-text",
-                *_pyrefly_files(ctx),
+                *pyrefly_files,
             ],
             parsers.pyrefly_lines,
         ),
@@ -483,7 +560,13 @@ def specs(ctx: Context) -> list[ToolSpec]:
         _spec(
             ctx,
             "complexipy",
-            ["complexipy", *_complexity(ctx), "--failed", "--plain", *files],
+            [
+                "complexipy",
+                *_complexity(ctx),
+                "--failed",
+                "--plain",
+                *complexipy_files,
+            ],
             parsers.colon_lines,
         ),
         _spec(
@@ -502,6 +585,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
                 "p/python",
                 "--error",
                 "--emacs",
+                *_semgrep_excludes(ctx),
                 ".",
             ],
             parsers.colon_lines,
@@ -511,4 +595,18 @@ def specs(ctx: Context) -> list[ToolSpec]:
             ctx, "uv-audit", ["uv", "audit"], parsers.colon_lines, network=True
         ),
     ]
-    return [spec for spec in built if _applies(ctx, spec.name)]
+    # Sem arquivo, a ferramenta conferiria outra coisa ou recusaria.
+    empty = {
+        name
+        for name, chosen in (
+            ("pylint", pylint_files),
+            ("pyrefly", pyrefly_files),
+            ("complexipy", complexipy_files),
+        )
+        if not chosen
+    }
+    return [
+        spec
+        for spec in built
+        if spec.name not in empty and _applies(ctx, spec.name)
+    ]
