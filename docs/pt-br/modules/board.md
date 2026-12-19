@@ -89,7 +89,7 @@ Cada placa tem um arquivo de trava, tomado com `flock` exclusivo durante a sess�
 
 O dono grava no arquivo o host, o usuário, o processo, o comando e o instante. Quem encontra a placa ocupada lê esse registro; um `flock` comum não grava nada, e a mensagem diz isso. Sem `--wait`, a trava falha na hora, e `--wait` sozinho espera até 4 horas.
 
-A trava precisa ser um arquivo comum; um link ou um FIFO no lugar dela é recusado. Consultar se a placa está livre (`board select`, `board doctor`) não cria o arquivo. A pasta padrão é a mesma para todos os usuários do computador e não segue o `TMPDIR`.
+A trava precisa ser um arquivo comum; um link ou um FIFO no lugar dela é recusado, e o dono não é lido através deles. Consultar se a placa está livre (`board select`, `board doctor`) não cria o arquivo. A pasta padrão é a mesma para todos os usuários do computador e não segue o `TMPDIR`.
 
 ### 7.1. Rótulo do host na trava
 

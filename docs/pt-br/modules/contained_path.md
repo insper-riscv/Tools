@@ -4,7 +4,7 @@ Confere que um caminho vindo de uma configuração ou de um repositório fica de
 
 ## 1. Função
 
-Resolve os `..` e os links simbólicos e recusa o caminho que é a própria pasta ou fica fora dela. O [`quartus_program`](quartus_program.md) o usa antes de copiar e apagar, e o [`new_project`](new_project.md) antes de remover a pasta de um submódulo.
+Resolve os `..` e os links simbólicos e recusa o caminho que é a própria pasta ou fica fora dela. O [`quartus_program`](quartus_program.md) o usa antes de copiar e apagar, e o [`new_project`](new_project.md) antes de remover a pasta de um submódulo. O [`calibration`](calibration.md) o usa antes de apagar a pasta de trabalho e de gravar o registro.
 
 ## 2. Testes
 

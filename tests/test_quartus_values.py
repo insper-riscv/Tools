@@ -82,3 +82,21 @@ def test_a_family_line_is_one_literal_assignment(line: str) -> None:
 def test_the_family_lines_of_the_catalog_pass(line: str) -> None:
     """The lines the real catalog writes stay accepted."""
     check_equal(assignment_line(line), line)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "QIP_FILE",
+        "SIP_FILE",
+        "SDC_FILE",
+        "QSYS_FILE",
+        "SOURCE_TCL_SCRIPT_FILE",
+        "POST_MODULE_COMMAND",
+        "UNKNOWN_ASSIGNMENT",
+    ],
+)
+def test_a_family_line_cannot_bring_a_file(name: str) -> None:
+    """Only the listed assignments pass, whatever their value."""
+    with pytest.raises(ValueError, match="E qsf line"):
+        assignment_line(f"set_global_assignment -name {name} a.tcl")

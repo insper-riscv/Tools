@@ -134,6 +134,7 @@
 | [`tree_check`](modules/tree_check.md) | Checks the folders and files of a repository. |
 | [`path_check`](modules/path_check.md) | Checks that the paths of the configuration exist. |
 | [`contained_path`](modules/contained_path.md) | Checks that a path stays inside a folder. |
+| [`lock_file`](modules/lock_file.md) | Opens a lock file without following links. |
 | [`timing_paths`](modules/timing_paths.md) | Lists the worst timing paths. |
 | [`quartus_reports`](modules/quartus_reports.md) | Reads the Quartus resource reports. |
 | [`fit_estimate`](modules/fit_estimate.md) | Estimates whether a profile fits a board. |

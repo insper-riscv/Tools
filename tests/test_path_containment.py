@@ -10,6 +10,7 @@ from riscv_tools.quartus_program import (
     MifInit,
     QuartusProject,
     full_reconfigure,
+    program_only,
 )
 from riscv_tools.quartus_program import core as program_core
 
@@ -55,3 +56,16 @@ def test_the_mif_is_copied_only_inside_the_project(
             MifInit("../victim/keep", tmp_path / "new.mif"),
         )
     check((tmp_path / "victim/keep").read_text(encoding="utf-8") == "keep")
+
+
+@pytest.mark.parametrize("sof", ["../victim/p.sof", "link/p.sof"])
+def test_the_sof_stays_inside_the_project(
+    tmp_path: Path, project: Path, sof: str
+) -> None:
+    """A `quartus.sof_file` cannot name a bitstream elsewhere."""
+    (project / "link").symlink_to(tmp_path / "victim")
+    write(tmp_path / "victim/p.sof", "sof")
+    with pytest.raises(ValueError, match="not a path inside"):
+        program_only("c", project, sof)
+    with pytest.raises(ValueError, match="not a path inside"):
+        full_reconfigure(QuartusProject("c", project, "p", sof, []), None)

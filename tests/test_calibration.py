@@ -1,6 +1,7 @@
 """calibration: profile list, harness steps and fit, with fake tools."""
 
 import fcntl
+import os
 import stat
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from riscv_tools import calibration as cal
 from riscv_tools import cli
 from riscv_tools import fit_estimate as fe
 from riscv_tools.calibration import harness
+from riscv_tools.lock_file import NotALockError
 
 MAX_ROUNDING_PCT = 0.1
 PLATFORM: dict[str, Any] = {
@@ -650,3 +652,51 @@ def test_the_default_work_folder_is_private_and_removed(
     check(seen[0][0] != seen[1][0], "the folder has a fixed name")
     check_equal(seen[0][1], 0o700)
     check(not seen[0][0].exists())
+
+
+@pytest.mark.parametrize("name", ["../victim", "a/b", "..", ".", "a..b", ""])
+def test_a_profile_id_is_not_a_path(tmp_path: Path, name: str) -> None:
+    """An id names a folder and a file, never a way out of them."""
+    path = tmp_path / "plan.yaml"
+    plan = {**PLAN, "profiles": [{**PLAN["profiles"][0], "id": name}]}
+    path.write_text(yaml.safe_dump(plan), encoding="utf-8")
+    with pytest.raises(ValueError, match="profile id"):
+        cal.load_profile_list(path)
+
+
+@pytest.mark.parametrize("folder", ["work", "raw"])
+def test_a_run_stays_in_its_folders(tmp_path: Path, folder: str) -> None:
+    """A link under the id is neither removed into nor written."""
+    plan = cal.load_profile_list(write_plan(tmp_path))
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    (victim / "keep").write_text("keep", encoding="utf-8")
+    (tmp_path / folder).mkdir()
+    name = "base" if folder == "work" else "base.yaml"
+    (tmp_path / folder / name).symlink_to(victim / "keep")
+    settings = cal.Settings(
+        project=make_project(tmp_path),
+        work_dir=tmp_path / "work",
+        out_dir=tmp_path / "raw",
+        lock=tmp_path / "q.lock",
+    )
+    with pytest.raises(ValueError, match="not a path inside"):
+        cal.run_all(plan, settings, ["base"])
+    check_equal((victim / "keep").read_text(encoding="utf-8"), "keep")
+
+
+@pytest.mark.parametrize("kind", ["link", "fifo"])
+def test_the_machine_lock_takes_only_a_file(tmp_path: Path, kind: str) -> None:
+    """A link or a FIFO planted as the lock is refused."""
+    lock = tmp_path / "q.lock"
+    target = tmp_path / "victim"
+    if kind == "link":
+        lock.symlink_to(target)
+    else:
+        os.mkfifo(lock)
+    with (
+        pytest.raises(NotALockError, match="not a regular file"),
+        cal.machine_lock(lock),
+    ):
+        pytest.fail("the lock was taken")
+    check_equal(target.exists(), False)

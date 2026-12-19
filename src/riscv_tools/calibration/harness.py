@@ -12,6 +12,7 @@ the Quartus, in YAML so it can be versioned.
 
 import fcntl
 import hashlib
+import os
 import re
 import shutil
 import time
@@ -25,6 +26,8 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools.calibration.profiles import ProfileDef, ProfileList
+from riscv_tools.contained_path import contained
+from riscv_tools.lock_file import open_lock
 from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.process import (
     NO_LIMIT,
@@ -144,17 +147,22 @@ def machine_lock(path: Path, log: Log = _no_log) -> Generator[None]:
     ------
     None
         While the lock is held.
+
+    Raises
+    ------
+    NotALockError
+        The path is a link or something other than a regular file.
     """
-    with path.open("a") as handle:
+    fd = open_lock(path)
+    try:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             log(f"waiting for {path}")
-            fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def copy_project(root: Path, dest: Path) -> None:
@@ -723,6 +731,11 @@ def is_current(
     )
 
 
+def _record_path(settings: Settings, definition: ProfileDef) -> Path:
+    """Locate the record of a profile inside the records folder."""
+    return contained(settings.out_dir, f"{definition.id}.yaml")
+
+
 def measure(
     plan: ProfileList,
     definition: ProfileDef,
@@ -744,8 +757,15 @@ def measure(
     str
         ``"measured"`` or ``"current"`` (a record of this exact
         measurement already existed).
+
+    Raises
+    ------
+    ValueError
+        When the work copy or the record of the id would be outside its
+        folder; nothing is removed or written then.
     """
-    work = settings.work_dir / definition.id
+    work = contained(settings.work_dir, definition.id)
+    _record_path(settings, definition)
     if work.exists():
         shutil.rmtree(work)
     copy_project(settings.project, work)
@@ -766,7 +786,7 @@ def _measure_in(
     added = materialize(plan, definition, work, settings.tools.riscv_tools)
     project = _project(plan, work, settings.tools.riscv_tools)
     digest = sources_hash(work, project[2], [work / plan.platform])
-    target = settings.out_dir / f"{definition.id}.yaml"
+    target = _record_path(settings, definition)
     if is_current(
         target,
         plan.seed,

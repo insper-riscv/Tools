@@ -17,6 +17,8 @@ Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt
 
 O contêiner roda com o usuário que chamou o script, sem capacidades do Linux e sem poder ganhar privilégios. O `HOME` dele é a pasta `riscv-tools/home` dentro de `XDG_CACHE_HOME` (padrão `~/.cache`), que só o usuário acessa. Um `rt` já escrito não se atualiza sozinho; para receber essas opções, gere o projeto de novo ou copie o arquivo de um projeto novo.
 
+O `rt` monta o `/tmp` inteiro do computador no contêiner, com leitura e escrita, porque as travas das placas ficam ali e só excluem quem abre o mesmo arquivo. O que roda no contêiner alcança, portanto, os arquivos que o usuário alcança no `/tmp`.
+
 ## 2. Uso
 
 ```bash
