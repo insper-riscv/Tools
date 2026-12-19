@@ -308,7 +308,12 @@ def _mem_roles(
     roles = [ClockRole("mem", mem, 0)]
     if "sdram" in devices:
         _check_cas_latency(inputs, mem, wanted["mem"].get("cas_latency"))
-        sdram = cast(dict[str, Any], inputs.board["memories"]["sdram"])
+        memories = cast(dict[str, Any], inputs.board.get("memories") or {})
+        if "sdram" not in memories:
+            raise InputError(
+                "E the platform uses SDRAM and the board has none"
+            )
+        sdram = cast(dict[str, Any], memories["sdram"])
         phase = wanted["mem"].get("pin_phase_ps", sdram.get("clk_phase_ps"))
         if phase is None:
             warnings.append(

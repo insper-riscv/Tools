@@ -168,6 +168,15 @@ def _block_bytes(region: dict[str, Any], entry: dict[str, Any]) -> list[int]:
     return [_power_of_two(evaluate(region["size"]))]
 
 
+def _sdram_width(ctx: Context) -> int:
+    """Give the width of the SDRAM of the board; 0 without one."""
+    chip = ctx.chip_of("sdram")
+    memory = ctx.board.memories.get("sdram")
+    if chip is None or memory is None:
+        return 0
+    return int(chip.organization["width"]) * memory.chips
+
+
 def _backends(ctx: Context) -> tuple[str, ...]:
     """Name the controllers of device the platform uses.
 
@@ -184,11 +193,7 @@ def _backends(ctx: Context) -> tuple[str, ...]:
     found: list[str] = []
     for use in ctx.used_devices().values():
         if use.device == "sdram":
-            chip = ctx.chip_of("sdram")
-            memory = ctx.board.memories["sdram"]
-            width = (
-                int(chip.organization["width"]) * memory.chips if chip else 0
-            )
+            width = _sdram_width(ctx)
             if width in SDRAM_WIDTHS:
                 found.append(f"sdram_{width}")
         elif use.device in ("nor", "sram"):
