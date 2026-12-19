@@ -87,7 +87,7 @@ if {[catch {
 lassign [settle $DEADLINE_MS] status word data
 if {!($status & $INITIALIZED)} { fail 6 "the SDRAM is not initialized" }
 
-switch $CMD {
+switch -- $CMD {
     info {
         # This protocol predates INFO. Positively probe hold and CRC without writes.
         set prior [expr {($status >> 5) & 1}]
@@ -147,7 +147,7 @@ switch $CMD {
     }
     load {
         lassign $ARGS first path
-        if {[catch {open $path r} fh]} { fail 1 "cannot open $path: $fh" }
+        if {[catch {open [file join [pwd] $path] r} fh]} { fail 1 "cannot open $path: $fh" }
         set count 0
         while {[gets $fh line] >= 0} {
             set line [string trim $line]
