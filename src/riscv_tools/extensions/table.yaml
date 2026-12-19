@@ -105,7 +105,7 @@ extensions:
     map_rank: 30
     matrix: true
     folder: Zicsr
-    uses: [Zicntr, Zihpm, Zcmt, Sdext, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
+    uses: [Zicntr, Zihpm, Zcmt, Sdext, Smrnmi, U, Smpmp, Common-Components/registers, Common-Components/utils, Common-Components/counter64]
     boot: 10
 
   - name: Interrupts
@@ -193,6 +193,8 @@ extensions:
     map_rank: 150
     isa: false
     misa: u
+    folder: U
+    uses: [Common-Components/registers]
 
   - name: Sdext
     constant: ISA_SDEXT
@@ -210,6 +212,7 @@ extensions:
     rank: 135
     map_rank: 135
     folder: Smrnmi
+    uses: [Common-Components/registers]
     boot: 45
 
   - name: B

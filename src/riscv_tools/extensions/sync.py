@@ -91,7 +91,12 @@ def _components(text: str, root: Path, table: Table) -> str:
         sources = _vhdl(root, row.folder, consts=False) if row.folder else []
         if not sources:
             continue
-        requires = ["constants", *row.uses]
+        # Uma pasta sem VHDL neste repositório não tem componente,
+        # e não pode ser exigida. Um nome com `/` é de outro.
+        uses = [
+            u for u in row.uses if "/" in u or _vhdl(root, u, consts=False)
+        ]
+        requires = ["constants", *uses]
         anchor = rf"^  {re.escape(row.folder)}:$"
         if not re.search(anchor, text, re.MULTILINE):
             block = _component(row.folder, requires, sources)
@@ -323,15 +328,25 @@ def _configs(root: Path, table: Table, text: str) -> str:
 
 
 def _includes(folders: list[str], text: str) -> str:
-    """Escreve os `#include` de boot, na ordem da tabela."""
-    anchor = r'^#include "[^"]*boot\.inc"$'
-    first = re.search(anchor, text, re.MULTILINE)
-    if first is None:
+    """Escreve os `#include` de boot, na ordem da tabela.
+
+    Cada bloco seguido é reescrito com o próprio prefixo, porque o
+    arquivo pode ter um por ramo de um `#if`.
+    """
+    line = r'#include "[^"\n]*boot\.inc"'
+
+    def rewrite(block: re.Match[str]) -> str:
+        first = block.group(0).split('"')[1]
+        prefix = first.rsplit("/", 2)[0]
+        prefix = f"{prefix}/" if "/src" in prefix or prefix == "src" else ""
+        return "\n".join(f'#include "{prefix}{f}/boot.inc"' for f in folders)
+
+    new, found = re.subn(
+        rf"^{line}(?:\n{line})*$", rewrite, text, flags=re.MULTILINE
+    )
+    if not found:
         raise ValueError("no boot.inc include")
-    prefix = first.group(0).split('"')[1].rsplit("/", 2)[0]
-    prefix = f"{prefix}/" if "/src" in prefix or prefix == "src" else ""
-    lines = [f'#include "{prefix}{f}/boot.inc"' for f in folders]
-    return replace_lines(text, anchor, anchor, lambda _: lines)
+    return new
 
 
 def _config_pkg(table: Table, text: str) -> str:
