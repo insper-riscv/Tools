@@ -19,7 +19,7 @@ O `certify` aplica ao toplevel o mesmo `sim:` que o [`sim`](sim_runner.md): vari
 
 ## 2. Na placa (`certify-board`)
 
-A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo parado. Para cada ELF o hospedeiro zera a região da SDRAM, carrega o ELF pela porta de depuração, reinicia o núcleo pelo `fromhost` e espera o `tohost`. Com `act.flash_base` o código vai para o armazenamento da memória de instruções e os dados para a SDRAM. Sem ele, a memória de instruções recebe uma vez um salto para `act.sdram_base`.
+A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo parado. Para cada ELF o hospedeiro zera a região da SDRAM, carrega o ELF pela porta de depuração, reinicia o núcleo pelo `fromhost` e espera o `tohost`. Com `act.flash_base` o código vai para o armazenamento da memória de instruções e os dados para a SDRAM. Sem ele, a memória de instruções recebe uma vez um salto para `act.sdram_base`, gravado depois de o primeiro ELF estar na SDRAM; um gravador que libera o núcleo sozinho dispensa o `fromhost` desse primeiro ELF.
 
 | Opção | Efeito |
 | :--- | :--- |
@@ -66,6 +66,7 @@ O `certify-board` também usa `memory.data_base`, `memory.fromhost_addr` e as ch
 | `tests/test_certify_suite_elfs.py` | A escolha entre os ELFs do alvo e os da variante |
 | `tests/test_certify_sim_settings.py` | O `sim:` que o `certify` repassa à simulação |
 | `tests/test_certify_board.py` | O salto na memória de instruções, a imagem da banca, o display e o método de gravação |
+| `tests/test_certify_board_order.py` | A ordem entre a carga da SDRAM, o salto e o `fromhost` |
 
 Nenhum teste roda o ACT4 em si.
 

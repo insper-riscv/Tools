@@ -19,7 +19,7 @@ The test module names are fixed, and the project supplies them. The generics com
 
 ## 2. On the board (`certify-board`)
 
-The board must already be programmed with the SDRAM platform, with the core parked. For each ELF the host zeroes the SDRAM region, loads the ELF through the debug port, restarts the core through `fromhost` and waits for `tohost`. With `act.flash_base` the code goes to the instruction memory storage and the data to the SDRAM. Without it, the instruction memory receives once a jump to `act.sdram_base`.
+The board must already be programmed with the SDRAM platform, with the core parked. For each ELF the host zeroes the SDRAM region, loads the ELF through the debug port, restarts the core through `fromhost` and waits for `tohost`. With `act.flash_base` the code goes to the instruction memory storage and the data to the SDRAM. Without it, the instruction memory receives once a jump to `act.sdram_base`, written after the first ELF is in the SDRAM; a loader that releases the core by itself replaces the `fromhost` of that first ELF.
 
 | Option | Effect |
 | :--- | :--- |
@@ -66,6 +66,7 @@ The board must already be programmed with the SDRAM platform, with the core park
 | `tests/test_certify_suite_elfs.py` | The choice between the target ELFs and the variant ones |
 | `tests/test_certify_sim_settings.py` | The `sim:` that `certify` passes to the simulation |
 | `tests/test_certify_board.py` | The jump in the instruction memory, the bank image, the display and the write method |
+| `tests/test_certify_board_order.py` | The order between the SDRAM load, the jump and `fromhost` |
 
 No test runs ACT4 itself.
 

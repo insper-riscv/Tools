@@ -4,12 +4,13 @@ Each ELF is one flat image that starts at the base of the SDRAM. The
 host loads it through the SDRAM debug port while the core is parked in
 the boot memory, then lets the core go:
 
-1. Once, the instruction memory gets a three-instruction stub
-   (`fence.i`,
-   `lui t0, base`, `jr t0`) that sends the core to the ELF.
-2. For each ELF, the host zeroes the SDRAM region, writes the image,
+1. For each ELF, the host zeroes the SDRAM region, writes the image,
    restarts the core by writing fromhost and reads the HTIF `tohost`
    word until it is odd (1 is a PASS) or the time runs out.
+2. Once, with the first ELF already in the SDRAM, the instruction
+   memory gets a three-instruction stub (`fence.i`, `lui t0, base`,
+   `jr t0`) that sends the core to it. A loader that releases the core
+   by itself takes the place of that first pulse of fromhost.
 3. With `act.board_display` set, the display shows `AC` and the ELF
    number (`AC0001`), and the first red LED stays lit after a failure.
 
@@ -18,7 +19,8 @@ parked.
 """
 
 import time
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, TypedDict, Unpack
 
@@ -68,6 +70,7 @@ def run_elf(
     cfg: dict[str, Any],
     elf: Path,
     region: SdramRegion,
+    start: Callable[[], None] | None = None,
 ) -> tuple[bool | None, int, float]:
     """Load one ELF into the SDRAM, run it and read its `tohost`.
 
@@ -84,6 +87,9 @@ def run_elf(
         The first address of the SDRAM, the words of it that the ELF
         may use (zeroed before the load) and how long to wait for
         `tohost`.
+    start : callable, optional
+        Releases the core on the loaded image; the pulse of fromhost
+        when omitted.
 
     Returns
     -------
@@ -96,7 +102,10 @@ def run_elf(
     sdram_debug.fill(link, 0, region.words, 0)
     sdram_debug.load_words(link, 0, words)
 
-    htif.pulse_fromhost_configured(link, cfg)
+    if start is None:
+        htif.pulse_fromhost_configured(link, cfg)
+    else:
+        start()
     started = time.monotonic()
     while time.monotonic() - started < region.timeout_s:
         (tohost,) = sdram_debug.read_words(link, tohost_word, 1)
@@ -217,10 +226,15 @@ def run_elf_flash(
 
 @dataclass(frozen=True)
 class BoardRun:
-    """Where the scratch files go and whether the display is used."""
+    """What every ELF of a run on the board shares.
+
+    `start` releases the core on an ELF loaded into the SDRAM; None
+    keeps the pulse of fromhost.
+    """
 
     build_dir: Path
     show_display: bool
+    start: Callable[[], None] | None = None
 
 
 class BoardOptions(TypedDict, total=False):
@@ -304,15 +318,56 @@ def run_suite_on_board(
     region = _sdram_region(act_cfg)
     elfs = find_elfs(act_cfg, root, only, build=options.get("build", True))
     build_dir.mkdir(parents=True, exist_ok=True)
+    run = BoardRun(build_dir, bool(act_cfg.get("board_display", False)))
     if act_cfg.get("flash_base") is None:
-        write_flash_stub(link, cfg, build_dir, region.base)
+        start = _stub_starter(link, cfg, build_dir, region.base)
+        run = replace(run, start=start)
     return _run_elfs(
         link,
         cfg,
         elfs,
         region,
-        BoardRun(build_dir, bool(act_cfg.get("board_display", False))),
+        run,
     )
+
+
+def _stub_starter(
+    link: JtagLink, cfg: dict[str, Any], build_dir: Path, sdram_base: int
+) -> Callable[[], None]:
+    """Build the release of the core for ELFs that run from the SDRAM.
+
+    The stub in the instruction memory is written on the first call,
+    with the first ELF already in the SDRAM, because the loader of the
+    instruction memory releases the core by itself. Every other release
+    is the pulse of fromhost.
+
+    Parameters
+    ----------
+    link : JtagLink
+        Which JTAG cable/chip to use.
+    cfg : dict of {str: Any}
+        The merged project config.
+    build_dir : Path
+        Where the image of the stub goes.
+    sdram_base : int
+        First address of the SDRAM.
+
+    Returns
+    -------
+    callable
+        The release, to call after each load.
+    """
+    written = False
+
+    def start() -> None:
+        nonlocal written
+        if not written:
+            written = True
+            if write_flash_stub(link, cfg, build_dir, sdram_base):
+                return
+        htif.pulse_fromhost_configured(link, cfg)
+
+    return start
 
 
 def _sdram_region(act_cfg: dict[str, Any]) -> SdramRegion:
@@ -374,7 +429,7 @@ def _run_elfs(
     for index, elf in enumerate(elfs):
         if show_display:
             display.write_display(link, display.encode_act(index + 1))
-        passed, detail = _run_one(link, cfg, elf, region, run.build_dir)
+        passed, detail = _run_one(link, cfg, elf, region, run)
         results[elf.stem] = passed
         if show_display and passed is not True:
             # the first red LED stays lit once any ELF has failed or
@@ -389,7 +444,7 @@ def _run_one(
     cfg: dict[str, Any],
     elf: Path,
     region: SdramRegion,
-    build_dir: Path,
+    run: BoardRun,
 ) -> tuple[bool | None, str]:
     """Run one ELF of the suite and describe the run.
 
@@ -403,8 +458,8 @@ def _run_one(
         The ACT4 ELF.
     region : SdramRegion
         Where the ELF is loaded and how long it may run.
-    build_dir : Path
-        Where the instruction memory image goes.
+    run : BoardRun
+        Where the instruction memory image goes and how the core starts.
 
     Returns
     -------
@@ -415,10 +470,12 @@ def _run_one(
     try:
         if cfg["act"].get("flash_base") is not None:
             passed, words, seconds = run_elf_flash(
-                link, cfg, elf, region, build_dir
+                link, cfg, elf, region, run.build_dir
             )
         else:
-            passed, words, seconds = run_elf(link, cfg, elf, region)
+            passed, words, seconds = run_elf(
+                link, cfg, elf, region, run.start
+            )
     except CodeTooLargeError as error:
         return False, f"not run: {error}"
     return passed, f"{words * 4} bytes, {seconds:.1f}s"
