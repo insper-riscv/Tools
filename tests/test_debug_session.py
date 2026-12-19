@@ -3,6 +3,7 @@
 import socket
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -224,3 +225,51 @@ def test_a_cut_elf_has_no_entry(tmp_path: Path, content: bytes) -> None:
     path.write_bytes(content)
     with pytest.raises(ValueError, match=r"cut\.elf"):
         debug_session.elf_entry(path)
+
+
+@pytest.mark.parametrize(
+    ("build", "message"),
+    [
+        (lambda: Link(target="Spike"), "unknown target"),
+        (lambda: Link(ports=Ports(3333, 3333)), "same port"),
+        (lambda: debug_session.openocd_config(Ports(), irlen=0), "irlen"),
+    ],
+    ids=["target", "ports", "irlen"],
+)
+def test_a_bad_choice_is_refused(
+    build: Callable[[], object], message: str
+) -> None:
+    """Alvo, portas e `irlen` errados param antes dos servidores."""
+    with pytest.raises(ValueError, match=message):
+        build()
+
+
+@pytest.mark.parametrize(
+    "memories",
+    [(), (Region(0x0, 0x1000),), (Region(0x2000, 0),)],
+    ids=["none", "boot", "empty"],
+)
+def test_spike_needs_a_memory(memories: tuple[Region, ...]) -> None:
+    """Sem memória o `-m` do Spike sairia vazio ou de tamanho 0."""
+    with pytest.raises(ValueError, match="no memory"):
+        debug_session.spike_regions(memories)
+
+
+def test_adapter_and_gdb_script_follow_the_root(tmp_path: Path) -> None:
+    """Caminhos relativos partem de `--root`, como o do programa."""
+    _platform(tmp_path)
+    _elf(tmp_path)
+    done = _cli(
+        tmp_path,
+        *DEBUG_ARGS,
+        "--files-only",
+        "--adapter",
+        "board.cfg",
+        "--gdb-script",
+        "libs.gdb",
+    )
+    check_equal(done.returncode, 0, done.stderr)
+    openocd = (tmp_path / "build/debug/openocd.cfg").read_text("utf-8")
+    check_in(f"source {{{tmp_path / 'board.cfg'}}}", openocd)
+    gdbinit = (tmp_path / "build/debug/gdbinit").read_text("utf-8")
+    check_in(f"source {tmp_path / 'libs.gdb'}", gdbinit)
