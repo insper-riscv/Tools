@@ -8,9 +8,11 @@ barramento, `LEDR[3]` e `LEDR3`; a porta é sempre um vetor `LEDR`.
 
 import re
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import Any, ClassVar, cast
 
 from riscv_tools.board_inputs import BoardInputs, InputError, PinSignal
+from riscv_tools.board_ports.blocks import block_role_ports
 from riscv_tools.board_ports.debug import ROLE as DEBUG_ROLE
 from riscv_tools.board_ports.debug import debug_signals, spelled_in
 from riscv_tools.board_ports.overrides import (
@@ -919,6 +921,13 @@ def build_ports(inputs: BoardInputs) -> PortPlan:
     )
     reset = cast(dict[str, Any], clocks["reset"])
     io = _io_ports(inputs)
+    extra = block_role_ports(
+        inputs.platform,
+        {port.role for port in io.ports},
+        partial(_offered_ports, inputs),
+        str(inputs.board.get("board")),
+    )
+    io = PortPlan(io.ports + tuple(extra), io.warnings)
     if board_gpio_list(inputs.platform) and not any(
         p.role == "gpio" for p in io.ports
     ):

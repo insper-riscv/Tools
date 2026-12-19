@@ -15,7 +15,7 @@ from riscv_tools.top_generator.spec import (
     external,
     flash_ctrl_index,
     mapped_ports,
-    role_ports,
+    soc_role_ports,
 )
 
 _NO_INTERRUPTS = {
@@ -369,7 +369,7 @@ def _role_generics(spec: TopSpec) -> list[str]:
         out.append(f"soc_{role} => {str(bool(ports)).lower()}")
         # Os pinos são ligados à porta do SoC mesmo sem o papel, então a
         # largura vai sempre: o padrão dele é o da DE0-CV.
-        pins = role_ports(spec, role)
+        pins = soc_role_ports(spec, role)
         if pins:
             out.append(f"{role}_width => {pins[0].width}")
         if ports:
