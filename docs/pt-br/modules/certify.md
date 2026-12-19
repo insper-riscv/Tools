@@ -68,6 +68,8 @@ O `certify-board` também usa `memory.data_base`, `memory.fromhost_addr` e as ch
 | `tests/test_certify_board.py` | O salto na memória de instruções, a imagem da banca, o display e o método de gravação |
 | `tests/test_certify_board_order.py` | A ordem entre a carga da SDRAM, o salto e o `fromhost` |
 | `tests/test_certify_board_region.py` | A imagem da SDRAM e a recusa de um ELF que não cabe na região |
+| `tests/test_certify_board_root.py` | O `--root` chega ao gravador da memória de instruções |
+| `tests/test_certify_elf_checks.py` | A recusa de um arquivo que não é ELF32 little-endian e de um símbolo indefinido |
 
 Nenhum teste roda o ACT4 em si.
 

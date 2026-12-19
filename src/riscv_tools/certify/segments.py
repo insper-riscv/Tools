@@ -6,6 +6,10 @@ from pathlib import Path
 _ELF_MAGIC = b"\x7fELF"
 
 
+# Classe ELF32 e dados em little-endian, nos bytes 4 e 5.
+_CLASS32_LITTLE = b"\x01\x01"
+
+
 _PT_LOAD = 1
 
 
@@ -13,6 +17,34 @@ _ELF32_HEADER = struct.Struct("<16xHHIIIIIHHHHHH")
 
 
 _ELF32_PHDR = struct.Struct("<IIIIIIII")
+
+
+def read_elf32(elf: Path) -> bytes:
+    """Read a little-endian 32-bit ELF, checking its header.
+
+    Parameters
+    ----------
+    elf : Path
+        The ELF file.
+
+    Returns
+    -------
+    bytes
+        The contents of the file.
+
+    Raises
+    ------
+    ValueError
+        The file is not a little-endian 32-bit ELF with a whole header.
+    """
+    data = elf.read_bytes()
+    if (
+        len(data) < _ELF32_HEADER.size
+        or data[:4] != _ELF_MAGIC
+        or data[4:6] != _CLASS32_LITTLE
+    ):
+        raise ValueError(f"{elf} is not a little-endian 32-bit ELF")
+    return data
 
 
 def load_segments(elf: Path) -> list[tuple[int, bytes]]:
@@ -30,9 +62,7 @@ def load_segments(elf: Path) -> list[tuple[int, bytes]]:
         segment that has contents. Segments that only reserve zeroed
         space (`.bss`, the HTIF words) have none.
     """
-    data = elf.read_bytes()
-    if data[:4] != _ELF_MAGIC or data[4] != 1 or data[5] != 1:
-        raise ValueError(f"{elf} is not a little-endian 32-bit ELF")
+    data = read_elf32(elf)
     fields = _ELF32_HEADER.unpack_from(data)
     phoff, phentsize, phnum = fields[4], fields[8], fields[9]
     segments: list[tuple[int, bytes]] = []

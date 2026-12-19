@@ -1,4 +1,4 @@
-"""certify.board: o gravador de instruções procura a partir de --root."""
+"""certify.board: o gravador de instruções parte de --root."""
 
 from pathlib import Path
 from typing import Any, cast
@@ -25,8 +25,10 @@ def test_the_project_root_reaches_the_instruction_writer(
     """nor_program finds its programmer under the root, not the CWD."""
     roots: list[object] = []
 
-    def write_rom(*arguments: object) -> bool:
-        roots.append(arguments[3] if len(arguments) > 3 else None)
+    def write_rom(
+        _link: object, _cfg: object, _mif: Path, *extra: object
+    ) -> bool:
+        roots.extend(extra or [None])
         return True
 
     monkeypatch.setattr(rom_writer, "write_rom_configured", write_rom)
