@@ -28,9 +28,9 @@ _CHAIN = (
 
 def _virtual(spec: TopSpec) -> bool:
     """Diz se a plataforma pede o transporte virtual."""
-    loaded = cast("dict[str, Any]", spec.platform.get(CORE_PARAMETERS) or {})
-    core = cast("dict[str, Any]", spec.platform.get("core") or {})
-    written = cast("dict[str, Any]", core.get("parameters") or {})
+    loaded = cast(dict[str, Any], spec.platform.get(CORE_PARAMETERS) or {})
+    core = cast(dict[str, Any], spec.platform.get("core") or {})
+    written = cast(dict[str, Any], core.get("parameters") or {})
     return (written | loaded).get("DBG_JTAG") == "VIRTUAL"
 
 

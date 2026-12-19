@@ -34,9 +34,11 @@ WINDOW_BYTES = 4096
 def _wanted(chosen: dict[str, Any]) -> tuple[set[str], set[str]]:
     """Dá as janelas obrigatórias e as permitidas da plataforma."""
     if str(chosen.get("DBG_TRACE", "false")).lower() != "true":
-        return set(), set()
+        return set[str](), set[str]()
     sink = SINKS.get(str(chosen.get("DBG_TRACE_SINK", "RAM")))
-    needed = {ENCODER} | ({sink} if sink else set())
+    needed: set[str] = {ENCODER}
+    if sink:
+        needed.add(sink)
     return needed, set(NAMES)
 
 
@@ -78,7 +80,8 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
         for name in sorted(needed - set(found))
     ]
     texts += [
-        f"V-D2 peripheral {name} has no component with these DBG_TRACE* parameters"
+        f"V-D2 peripheral {name} has no component with these "
+        "DBG_TRACE* parameters"
         for name in sorted(set(found) - allowed)
     ]
     texts += [

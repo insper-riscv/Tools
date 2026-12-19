@@ -5,15 +5,19 @@ from typing import Any
 
 import pytest
 import yaml
-from multifpga_support import platform_file, top_of
+from multifpga_support import (
+    inputs_of,
+    platform_file,
+    top_of,
+    with_platform,
+)
 from support import check, check_equal, check_in, check_not_in
 
+from riscv_tools.board_inputs import BoardInputs
 from riscv_tools.board_ports import build_ports
 from riscv_tools.board_ports.debug import DEBUG_PORTS
-from riscv_tools.board_inputs import BoardInputs
 from riscv_tools.memory_map import trace_windows
 from riscv_tools.sdc_generator.debug import debug_clock, debug_section
-from multifpga_support import inputs_of, with_platform
 
 _PINS = {
     "jtag": {
@@ -29,7 +33,7 @@ _WINDOW = {"base": "0x80000000", "size": "4K"}
 
 
 def _debug_inputs() -> BoardInputs:
-    """A DE0-CV de fixture com JTAG e trace nos pinos."""
+    """Dê a DE0-CV de fixture com JTAG e trace nos pinos."""
     return with_platform(inputs_of("de0-cv"), debug_pins=_PINS)
 
 

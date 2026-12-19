@@ -72,4 +72,10 @@ def debug_signals(
     ]
 
 
-__all__ = ["CLOCK_PORT", "ROLE", "DEBUG_PORTS", "DebugPort", "debug_signals"]
+__all__ = [
+    "CLOCK_PORT",
+    "DEBUG_PORTS",
+    "ROLE",
+    "DebugPort",
+    "debug_signals",
+]
