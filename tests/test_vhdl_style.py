@@ -695,3 +695,17 @@ def test_the_messages_cite_section_three(tmp_path: Path, rule: str) -> None:
     found = [line for line in problems if f"){rule} -- " in line]
     check(bool(found))
     check(all("seção 3)" in line for line in found))
+
+
+@pytest.mark.parametrize(
+    "family", ["cyclone-iv-e", "max-10", "cyclone-10-lp", "cyclone-v-soc"]
+)
+def test_the_tops_of_every_family_are_apart(
+    tmp_path: Path, family: str
+) -> None:
+    """A platform of `new-project` lives in the folder of its family."""
+    for name in (f"src/{family}/p/top.vhd", "src/test/board/de0-cv/sim.vhd"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("")
+    check_equal(vhdl_files(tmp_path, board=True), [f"src/{family}/p/top.vhd"])
+    check_equal(vhdl_files(tmp_path), ["src/test/board/de0-cv/sim.vhd"])

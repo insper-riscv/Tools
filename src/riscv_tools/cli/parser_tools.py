@@ -365,7 +365,8 @@ def add_tool_commands(sub: Any) -> None:
     p.add_argument(
         "--board",
         action="store_true",
-        help="List the top-levels of the board (cyclone-v/) instead of "
+        help="List the top-levels of the board (folders of a device "
+        "family) instead of "
         "the other files",
     )
 

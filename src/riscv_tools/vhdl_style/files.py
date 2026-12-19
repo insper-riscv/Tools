@@ -3,9 +3,10 @@
 The list is the files the project writes by hand: `src/**/*.vhd` and
 `tests/vhdl/*.vhd`, without third-party code (`vendor/`), submodules
 (`src/common`) and the files that `paths.yaml` names under
-`tree.vhdl_style.exclude`. The top-levels of the board, in
-`cyclone-v/`, are in the list but apart, because their names come
-from the `.qsf` of Quartus.
+`tree.vhdl_style.exclude`. The top-levels of the board, in the folder
+of a device family (`cyclone-v/`, `cyclone-iv-e/`, `max-10/`, ...),
+are in the list but apart, because their names come from the `.qsf` of
+Quartus.
 """
 
 import fnmatch
@@ -15,7 +16,11 @@ from typing import cast
 
 from riscv_tools.repo_walk import list_files, tree_config
 
-BOARD_FOLDER = "cyclone-v"
+#: As famílias do catálogo (`boards/families/` do Platform). O
+#: `new-project` escreve a plataforma em `src/<família>/<nome>/`.
+BOARD_FOLDERS = frozenset(
+    {"cyclone-10-lp", "cyclone-iv-e", "cyclone-v", "cyclone-v-soc", "max-10"}
+)
 _TEST_PATH_PARTS = 3
 _IP_MARKERS = ("megafunction wizard", "altera_mf")
 
@@ -55,8 +60,8 @@ def is_generated_ip(relative: str, text: str) -> bool:
     Returns
     -------
     bool
-        True when the file sits in a `cyclone-v` folder or instantiates
-        a Quartus megafunction (`altera_mf`).
+        True when the file sits in the folder of a device family or
+        instantiates a Quartus megafunction (`altera_mf`).
     """
     return is_board_file(relative) or has_ip_marker(text)
 
@@ -89,10 +94,10 @@ def is_board_file(relative: str) -> bool:
     Returns
     -------
     bool
-        True when a folder of the path is `cyclone-v`, in any case.
+        True when a folder of the path is a device family, in any case.
     """
     folders = relative.split("/")[:-1]
-    return BOARD_FOLDER in {part.lower() for part in folders}
+    return not BOARD_FOLDERS.isdisjoint(part.lower() for part in folders)
 
 
 def _in_scope(relative: str) -> bool:
@@ -151,7 +156,8 @@ def vhdl_files(root: Path, board: bool = False) -> list[str]:
     root : Path
         The repository root.
     board : bool, optional
-        True for the top-levels of the board (in `cyclone-v/`), False
+        True for the top-levels of the board (in the folder of a device
+        family), False
         for all the other files, by default False.
 
     Returns
