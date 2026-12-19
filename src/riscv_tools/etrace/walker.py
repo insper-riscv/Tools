@@ -13,9 +13,6 @@ from riscv_tools.trace_common.instruction import Instruction, Kind
 from riscv_tools.trace_common.program import Program
 
 _JALR = 0x67
-# `funct3` e quadrante de uma comprimida, e os do `cm.popret`.
-_C_FUNCT3 = 0xE003
-_C_POPRET = 0xA002
 # `branch_fmt` sem endereço e com endereço num desvio mal previsto.
 _FAILED_WITHOUT_ADDRESS = 0
 _FAILED_WITH_ADDRESS = 3
@@ -268,8 +265,7 @@ class Walker:
             return None
         # Só um salto por registrador: o `cm.popret` tira o destino da
         # pilha em memória.
-        popret = insn.word & _C_FUNCT3 == _C_POPRET
-        if insn.kind is not Kind.INDIRECT or popret:
+        if insn.kind is not Kind.INDIRECT or insn.is_stack_return:
             return None
         previous = self.at(last)
         if not previous.upper or insn.rs1 != previous.rd:
