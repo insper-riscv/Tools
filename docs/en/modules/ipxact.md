@@ -25,6 +25,7 @@ The sources follow the order of the `provides` manifest (see [sources](sources.m
 | `string` generic | `ipxact:parameter` of type `string` |
 | `std_logic`, `std_logic_vector`, `unsigned`, `signed`, `bit`, `bit_vector` port | `ipxact:port` with `ipxact:wire`, direction and `wireTypeDef` |
 | Port of a vector-array type declared in a package | `ipxact:wire` with one `ipxact:vector` per dimension |
+| `record` or array of `record` port | `ipxact:structured` (`struct`) with one `ipxact:subPort` per field, a nested record as another `structured`, and one `ipxact:vector` per array dimension |
 | Vector limits and defaults | SystemVerilog expressions of the generics (`(width - 1)`) |
 
 The comment right above each generic and port becomes the `ipxact:description`, and the first line of text of the file header becomes the component description.

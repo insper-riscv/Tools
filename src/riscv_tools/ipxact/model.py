@@ -59,6 +59,9 @@ class Port:
         The comment above the declaration.
     type_definition : str
         The package that declares the type (`ieee.std_logic_1164.all`).
+    fields : tuple of Port
+        The fields of a record port (or of the records of an array),
+        each without direction of its own; empty for a wire port.
     """
 
     name: str
@@ -67,6 +70,7 @@ class Port:
     vectors: tuple[tuple[str, str], ...]
     description: str
     type_definition: str = ""
+    fields: tuple[Port, ...] = ()
 
 
 @dataclass(frozen=True)
