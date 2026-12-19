@@ -49,7 +49,7 @@ The command looks for the `project.yaml` in the folder of `--dir` (default `.`) 
 
 In a project on the `Platform` base, the `help` action explains how to create a C program in `tests/c`, compile it and run it: on the board (Spike, `build`, `flash`, `run` and `console`), in simulation (`sim` and `spike-run`) or on the ASIC (`sim` and `asic check`).
 
-In a project holding the `Insper-RISC-V` clone, it explains how to download the `Tests` repository, point it at the project's platform, write the derived configuration and the header of the map and compile and run the tests. The addresses of the map header come from the project's `platform.yaml`: the end of the data memory, the host words and the two banks of the instruction memory.
+In a project holding the `Insper-RISC-V` clone, it explains how to download the `Tests` repository at the last version that has the `Insper-RISC-V` submodule, point it at the project's platform, write the derived configuration and the header of the map and compile and run the tests. The addresses of the map header come from the project's `platform.yaml`: the end of the data memory, the host words and the two banks of the instruction memory.
 
 ## 5. Tests
 
@@ -74,6 +74,7 @@ In a project holding the `Insper-RISC-V` clone, it explains how to download the 
 | `tests/test_project.py::test_flash_without_an_image_exits_with_status_one` | The `flash` requires the `.mif` |
 | `tests/test_project.py::test_the_project_command_needs_a_project` | Outside a project, the error points to `new-project` |
 | `tests/test_project.py::test_the_project_command_prints_the_tests_help` | The `help` prints the platform's values |
+| `tests/test_platform_layout.py::test_the_help_reaches_the_tests_that_has_insper` | The git lines of the `help` reach the version with the submodule, before and after `Tests` replaces it |
 | `tests/test_project.py::test_flash_on_the_platform_base_needs_no_tests` | On the `Platform` base, `flash` uses the project's configuration |
 | `tests/test_project.py::test_a_project_without_a_board_cannot_flash` | With no board, `flash` is refused |
 | `tests/test_project.py::test_the_base_help_follows_the_target` | Each target has its own steps, without `Tests` |

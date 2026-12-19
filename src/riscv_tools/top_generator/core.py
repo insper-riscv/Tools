@@ -1,6 +1,6 @@
 """Escreve o topo da placa: só liga PLL, SoC, backends e pinos.
 
-O topo instancia a entidade `soc` do Insper-RISC-V, com os generics
+O topo instancia a entidade `soc` do Platform, com os generics
 lidos do pacote do mapa da plataforma (o pacote que o
 `generate-memory-map` escreve), e um backend por região externa, feito
 das entidades do Memory (ver `backends`). Os nomes e as portas são os
