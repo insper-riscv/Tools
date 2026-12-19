@@ -240,8 +240,8 @@ def test_folder_names_accept_the_identifiers_listed_in_paths_yaml(
     check_equal(
         problems,
         [
-            "folder-names src/Zicsr: use lowercase letters, digits and"
-            " hyphens, with no space or accent"
+            "folder-names src/Zicsr: use lowercase letters, digits,"
+            " hyphens, underscores and dots, with no space or accent"
         ],
     )
     (tmp_path / "paths.yaml").write_text(
@@ -334,3 +334,13 @@ def test_language_pairs_ignores_en_twins_inside_a_language_folder(
     _write(tmp_path / "docs" / "en" / "boards" / "README.md")
     problems = check_tree(tmp_path, "core", ["language-pairs"])
     check_equal(problems, [])
+
+
+def test_folder_names_say_what_is_accepted(tmp_path: Path) -> None:
+    """The message names the underscore and the dot it accepts."""
+    _conforming(tmp_path)
+    (tmp_path / "src" / "a_b.c").mkdir()
+    (tmp_path / "src" / "A").mkdir()
+    problems = check_tree(tmp_path, "core", ["folder-names"])
+    check_equal(len(problems), 1)
+    check_in("underscores and dots", problems[0])

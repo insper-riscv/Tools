@@ -297,7 +297,8 @@ def _rule_folder_names(
     """Report folders whose names a build tool would split or mangle.
 
     Quartus (Tcl), GHDL and Make treat a space as a separator, so a
-    folder name is lowercase with hyphens. The folders listed under
+    folder name is lowercase, with `-`, `_` or `.`. The folders
+    listed under
     `identifier_folders` in `paths.yaml` name the ISA or a peripheral
     and are accepted as they are.
 
@@ -323,7 +324,7 @@ def _rule_folder_names(
     )
     return [
         f"{directory.relative_to(root).as_posix()}: use lowercase letters,"
-        " digits and hyphens, with no space or accent"
+        " digits, hyphens, underscores and dots, with no space or accent"
         for directory in directories(root)
         if directory.name not in identifiers
         and not _FOLDER_NAME.fullmatch(directory.name)

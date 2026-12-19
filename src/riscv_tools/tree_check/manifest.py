@@ -284,6 +284,13 @@ def _cycle(components: dict[str, Component], own: str) -> list[str]:
     ]
 
 
+def _listed_again(path: str, first: str, name: str) -> str:
+    """Say which components list a file a second time."""
+    if first == name:
+        return f"{path} is listed twice by {name}"
+    return f"{path} is listed by {first} and by {name}"
+
+
 def _file_problems(
     root: Path, provides: Provides
 ) -> tuple[list[str], set[str]]:
@@ -308,10 +315,8 @@ def _file_problems(
         for path in component.sources:
             if not (root / path).is_file():
                 problems.append(f"{name}: {path} does not exist")
-            elif path in owner and owner[path] != name:
-                problems.append(
-                    f"{path} is listed by {owner[path]} and by {name}"
-                )
+            elif path in owner:
+                problems.append(_listed_again(path, owner[path], name))
             owner.setdefault(path, name)
     return problems, set(owner)
 
@@ -334,9 +339,9 @@ def rule_manifest(
     -------
     list of str
         One problem for each malformation, missing file, `.vhd` of
-        `src/` listed by no component, unknown dependency of the
-        repository itself and dependency cycle. Empty when the
-        repository declares no `provides`.
+        `src/` or `base/src/` listed by no component, unknown
+        dependency of the repository itself and dependency cycle. Empty
+        when the repository declares no `provides`.
     """
     provides, problems = load_provides(root)
     problems.extend(manifest_problems(root))
@@ -346,7 +351,8 @@ def rule_manifest(
     problems.extend(file_problems)
     problems.extend(
         f"{path.relative_to(root).as_posix()} is listed by no component"
-        for path in list_files(root, ".vhd", "src")
+        for folder in ("src", "base/src")
+        for path in list_files(root, ".vhd", folder)
         if path.relative_to(root).as_posix() not in listed
     )
     prefix = f"{provides.repository}/"

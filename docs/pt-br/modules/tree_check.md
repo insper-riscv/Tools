@@ -14,7 +14,7 @@ Cada regra olha um aspecto da árvore e vale para alguns tipos de repositório. 
 | `common-submodule` | O Common-Components está montado em `src/common` | `core`, `memory`, `peripherals` |
 | `folder-names` | Nomes de pasta em minúsculas, dígitos, hífen, ponto e sublinhado, sem espaço nem acento | VHDL |
 | `entity-coverage` | Toda entidade de RTL de `src/` tem uma entrada em `tests/python/tests.json` com ela (ou o testbench `<nome>_tb`) como `toplevel` e o arquivo dela em `sources`; toda entidade da tabela `formal` tem a prova em `formal/` | VHDL |
-| `manifest` | A seção `provides` do `paths.yaml` lista cada `.vhd` de `src/` uma única vez, só arquivos que existem e dependências sem ciclo; sem a seção, a regra não confere nada. Confere também a forma das seções `ipxact` e `interfaces` (ver [ipxact](ipxact.md)) | VHDL |
+| `manifest` | A seção `provides` do `paths.yaml` lista cada `.vhd` de `src/` e de `base/src/` uma única vez, só arquivos que existem e dependências sem ciclo; sem a seção, a regra não confere nada. Confere também a forma das seções `ipxact` e `interfaces` (ver [ipxact](ipxact.md)) | VHDL |
 | `provides-required` | O `paths.yaml` declara a seção `provides`; um repositório de VHDL que a perde (por um merge ou uma reescrita do arquivo) falha em vez de desligar em silêncio a regra `manifest` e o `riscv-tools sources`. A chave `tree.require_provides` troca o padrão do tipo | todos (exige nos de VHDL) |
 
 A regra `vhdl-style` é opcional e só roda quando o `--only` a nomeia, porque o CI tem um passo próprio para o estilo.
