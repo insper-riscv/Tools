@@ -52,7 +52,7 @@ def _image(
                 "an ELF with several segments needs --bank"
             )
         return flash_load.FlashImage(segments[0].address, segments[0].data)
-    first, payload = flash_load.flat_binary(segments)
+    first, payload = flash_load.flat_binary(segments, bank[1])
     if first != bank[0] + HEADER_SIZE:
         raise flash_load.FlashLoadError(
             f"the ELF starts at 0x{first:08x}, the program of the bank "

@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from support import check, check_equal, check_false, check_in
 
-from riscv_tools import cli
+from riscv_tools import cli, flash_load
 from riscv_tools.app_api import base, envelope, project_files
 from riscv_tools.config_files import read_project_config
 from riscv_tools.jtag import hardware
@@ -102,3 +102,27 @@ def test_the_command_line_reports_a_failure_in_one_line(
         cli.main()
     check_in("riscv-tools compile:", str(stop.value.code))
     check_in("config.yaml", str(stop.value.code))
+
+
+def _segment(address: int, size: int) -> flash_load.ElfSegment:
+    """Give a segment of zeros."""
+    return flash_load.ElfSegment(address, bytes(size))
+
+
+def test_overlapping_segments_are_an_elf_error() -> None:
+    """Two segments on the same bytes are refused."""
+    with pytest.raises(flash_load.ElfError, match="overlap"):
+        flash_load.flat_binary([_segment(0, 8), _segment(4, 8)])
+
+
+def test_segments_far_apart_are_refused_before_the_padding() -> None:
+    """No gigabytes of zeros are made for a bank that is small."""
+    far = [_segment(0, 4), _segment(1 << 28, 4)]
+    with pytest.raises(flash_load.ElfError, match="limit"):
+        flash_load.flat_binary(far)
+    with pytest.raises(flash_load.ElfError, match="limit"):
+        flash_load.flat_binary([_segment(0, 4), _segment(16, 4)], 8)
+    check_equal(
+        flash_load.flat_binary([_segment(4, 2), _segment(8, 2)], 6),
+        (4, bytes(6)),
+    )

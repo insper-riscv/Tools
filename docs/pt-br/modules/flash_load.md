@@ -25,7 +25,7 @@ O botão de reset da placa reinicia só o núcleo, então o conteúdo da memóri
 
 ## 3. ELF
 
-`load_segments` lê os segmentos `PT_LOAD` de um ELF de 32 bits little-endian, e `flat_binary` os junta num binário contínuo com zeros nos vãos. Com `--bank`, o `load-instr` empacota o binário com o cabeçalho do banco, e o programa precisa começar 256 bytes depois da base do banco. Sem `--bank`, um ELF de um segmento é gravado no endereço de carga dele.
+`load_segments` lê os segmentos `PT_LOAD` de um ELF de 32 bits little-endian, e `flat_binary` os junta num binário contínuo com zeros nos vãos. Segmentos sobrepostos são recusados, assim como um binário maior que o banco (64 MiB quando não há banco), antes de qualquer preenchimento. Com `--bank`, o `load-instr` empacota o binário com o cabeçalho do banco, e o programa precisa começar 256 bytes depois da base do banco. Sem `--bank`, um ELF de um segmento é gravado no endereço de carga dele.
 
 ## 4. Comando
 
