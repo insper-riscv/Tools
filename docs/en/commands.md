@@ -57,6 +57,8 @@ uv run riscv-tools --config config.yaml compile --emit asm
 | :--- | :--- | :--- |
 | [`sim`](modules/sim_runner.md) | yes | Runs the built tests in the cocotb simulation with GHDL. |
 | [`spike-run`](modules/spike_run.md) | yes | Runs each test on Spike and reports whether it passed. |
+| [`debug`](modules/debug_session.md) | no | Debugs the program with OpenOCD and GDB on Spike or on a JTAG, with semihosting. |
+| [`debug-semihosting`](modules/debug_session.md) | no | Writes the semihosting module of a Rust program. |
 | [`generate-golden`](modules/golden_generator.md) | yes | Generates a golden by running an ELF on Spike. |
 | [`trace-compare`](modules/trace_compare.md) | no | Points at the first instruction where the design diverges from Spike. |
 | [`trace`](modules/trace_common.md) | no | Configures, collects and decodes the processor trace. |
