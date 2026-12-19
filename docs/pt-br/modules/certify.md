@@ -15,9 +15,11 @@ Compila e roda a suíte ACT4 (RISC-V Architectural Certification Tests), a `risc
 
 Os nomes dos módulos de teste são fixos, e o projeto os fornece. Os generics vêm de `sim.parameters` com `act.sim_parameters` por cima, e só aceitam os nomes de imagem da linha em uso.
 
+O `certify` aplica ao toplevel o mesmo `sim:` que o [`sim`](sim_runner.md): variáveis de ambiente nos caminhos das fontes, `sim.ghdl_flags`, `sim.libraries`, `sim.run_files`, `sim.env` e a retirada dos generics desligados que o topo não declara. Em `sim.run_files` e `sim.env`, `{boot_memory_hex_path}` é a imagem de boot e os nomes das imagens `.mif` ficam vazios, porque o ACT4 só grava `.hex`; uma entrada de `sim.run_files` que pede uma imagem vazia é um erro.
+
 ## 2. Na placa (`certify-board`)
 
-A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo parado. Para cada ELF o hospedeiro zera a região da SDRAM, carrega o ELF pela porta de depuração, reinicia o núcleo pelo `fromhost` e espera o `tohost`. Com `act.flash_base` o código vai para o armazenamento da memória de instruções e os dados para a SDRAM. Sem ele, a memória de instruções recebe uma vez um salto para `act.sdram_base`.
+A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo parado. Para cada ELF o hospedeiro zera a região da SDRAM, carrega o ELF pela porta de depuração, reinicia o núcleo pelo `fromhost` e espera o `tohost`. Com `act.flash_base` o código vai para o armazenamento da memória de instruções e os dados para a SDRAM. Sem ele, a memória de instruções recebe uma vez um salto para `act.sdram_base`, gravado depois de o primeiro ELF estar na SDRAM; um gravador que libera o núcleo sozinho dispensa o `fromhost` desse primeiro ELF.
 
 | Opção | Efeito |
 | :--- | :--- |
@@ -38,7 +40,7 @@ A placa já precisa estar programada com a plataforma da SDRAM e com o núcleo p
 | `act.data_base`, `act.boot_memory_bytes` | Primeiro endereço da memória de dados e tamanho da memória de boot. Obrigatórias sem `act.sdram_base`. |
 | `act.sdram_base` | Primeiro endereço da SDRAM, alinhado a 4 KiB. Obrigatória no `certify-board` e com `act.flash_base`. |
 | `act.flash_base` | Primeiro endereço da memória de instruções, quando o código fica nela. |
-| `act.sdram_region_bytes` | Placa: bytes da SDRAM zerados antes de cada ELF (padrão `0x100000`). |
+| `act.sdram_region_bytes` | Placa: bytes da SDRAM zerados antes de cada ELF (padrão `0x100000`); um ELF que termina depois deles, ou com o `tohost` fora deles, é reportado como FAIL sem rodar. |
 | `act.board_timeout_s` | Placa: segundos de espera por ELF (padrão `30`). |
 | `act.board_display` | Placa: mostra `AC` e o número do ELF no display e mantém o primeiro LED vermelho aceso após uma falha (padrão `false`). |
 | `act.flash_words` | Placa: palavras do armazenamento da memória de instruções, obrigatória com `act.flash_base`; um ELF com código maior é reportado como FAIL sem rodar, e a suíte segue. |
@@ -62,7 +64,12 @@ O `certify-board` também usa `memory.data_base`, `memory.fromhost_addr` e as ch
 | :--- | :--- |
 | `tests/test_certify_images.py` | As imagens e o salto da memória de boot |
 | `tests/test_certify_suite_elfs.py` | A escolha entre os ELFs do alvo e os da variante |
+| `tests/test_certify_sim_settings.py` | O `sim:` que o `certify` repassa à simulação |
 | `tests/test_certify_board.py` | O salto na memória de instruções, a imagem da banca, o display e o método de gravação |
+| `tests/test_certify_board_order.py` | A ordem entre a carga da SDRAM, o salto e o `fromhost` |
+| `tests/test_certify_board_region.py` | A imagem da SDRAM e a recusa de um ELF que não cabe na região |
+| `tests/test_certify_board_root.py` | O `--root` chega ao gravador da memória de instruções |
+| `tests/test_certify_elf_checks.py` | A recusa de um arquivo que não é ELF32 little-endian e de um símbolo indefinido |
 
 Nenhum teste roda o ACT4 em si.
 

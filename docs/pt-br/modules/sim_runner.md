@@ -66,6 +66,7 @@ Os testes são pulados quando o GHDL não está disponível.
 | :--- | :--- |
 | `tests/test_sim_runner.py::test_sim_runner_reports_pass` | Um DUT cujo teste passa é reportado como passou. |
 | `tests/test_sim_runner.py::test_sim_runner_reports_fail` | Um DUT cujo teste falha é reportado como falhou. |
+| `tests/test_sim_runner_results.py` | O `results.xml` de uma execução anterior é apagado antes de simular, então uma simulação que quebra não é reportada como passou. |
 | `tests/test_sim_runner.py::test_sim_runner_parameters_reach_ghdl` | `sim.parameters` viram generics VHDL na etapa de execução do GHDL. |
 | `tests/test_sim_runner.py::test_sim_runner_libraries_flags_run_files_and_env` | Uma biblioteca analisada à parte é encontrada, `sim.ghdl_flags` chegam a ela, `sim.run_files` caem no diretório de execução e `sim.env` chega ao módulo cocotb. |
 | `tests/test_sim_runner.py::test_sim_runner_env_reaches_the_test_module` | Um valor esperado errado em `sim.env` faz o teste falhar, então o teste anterior prova que o valor chega. |

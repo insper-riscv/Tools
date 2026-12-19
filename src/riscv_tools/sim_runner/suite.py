@@ -7,19 +7,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict, Unpack
 
-from riscv_tools.sim_runner.config_pkg import with_profile_config_pkg
 from riscv_tools.sim_runner.core import run_test
 from riscv_tools.sim_runner.generics import (
-    declared_generics,
     to_declared,
     without_undeclared_off,
 )
-from riscv_tools.sim_runner.libraries import (
-    build_libraries,
-    expand_env,
-    extend_python_path,
+from riscv_tools.sim_runner.inputs import (
+    SimInputs,
+    fill_template,
+    sim_inputs,
+    sim_settings,
 )
-from riscv_tools.sim_runner.sim_sources import sim_sources
+from riscv_tools.sim_runner.libraries import extend_python_path
 
 _READABLE_NAME_LIMIT = 48
 
@@ -55,8 +54,7 @@ class _Suite:
     cfg: dict[str, Any]
     root: Path
     profile_build_dir: Path
-    vhdl_sources: list[str]
-    libraries_dir: Path | None
+    inputs: SimInputs
     boot_memories: BootMemoryImages
 
     def run_entry(self, entry: dict[str, Any]) -> bool:
@@ -96,19 +94,15 @@ class _Suite:
             ),
         }
 
-        def fill(value: Any) -> Any:
-            return value.format(**names) if isinstance(value, str) else value
-
         templates: dict[str, Any] = sim_cfg.get("parameters") or {}
-        declared = declared_generics(
-            self.vhdl_sources, str(sim_cfg["toplevel"])
-        )
+        declared = self.inputs.declared
         golden_path = (
             self.root / entry["golden"] if "golden" in entry else None
         )
+        settings = sim_settings(sim_cfg, names)
         passed = run_test(
             toplevel=sim_cfg["toplevel"],
-            vhdl_sources=self.vhdl_sources,
+            vhdl_sources=self.inputs.vhdl_sources,
             ghdl_std=sim_cfg["ghdl_std"],
             test_module=sim_cfg["test_module"],
             hex_path=image_path,
@@ -116,19 +110,17 @@ class _Suite:
             build_dir=self.profile_build_dir / name,
             parameters=without_undeclared_off(
                 to_declared(
-                    {k: fill(v) for k, v in templates.items()}, declared
+                    {k: fill_template(v, names) for k, v in templates.items()},
+                    declared,
                 ),
                 declared,
             ),
             data_base=self.cfg["memory"]["data_base"],
             golden_path=golden_path,
-            ghdl_flags=list(sim_cfg["ghdl_flags"]),
-            libraries_dir=self.libraries_dir,
-            run_files={
-                file_name: Path(fill(source))
-                for file_name, source in sim_cfg["run_files"].items()
-            },
-            extra_env={k: str(fill(v)) for k, v in sim_cfg["env"].items()},
+            libraries_dir=self.inputs.libraries_dir,
+            ghdl_flags=settings["ghdl_flags"],
+            run_files=settings["run_files"],
+            extra_env=settings["extra_env"],
         )
         print(f"{name}: {'PASS' if passed else 'FAIL'}")
         return passed
@@ -181,56 +173,11 @@ def run_suite(
     sim_cfg = cfg["sim"]
     profile_build_dir = _profile_build_dir(build_dir, sim_cfg)
     extend_python_path(root, [".", *sim_cfg["python_path"]])
-    # `root / <absolute path>` is that absolute path, so a variable that
-    # expands to one (e.g. Quartus' install directory) is expanded
-    # first.
     suite = _Suite(
         cfg=cfg,
         root=root,
         profile_build_dir=profile_build_dir,
-        vhdl_sources=with_profile_config_pkg(
-            [
-                str(root / expand_env(src))
-                for src in sim_sources(sim_cfg, root)
-            ],
-            sim_cfg.get("config_pkg", ""),
-            profile_build_dir / "config_pkg",
-        ),
-        libraries_dir=_build_suite_libraries(sim_cfg, root, profile_build_dir),
+        inputs=sim_inputs(sim_cfg, root, profile_build_dir),
         boot_memories=boot_memories,
     )
     return {str(entry["name"]): suite.run_entry(entry) for entry in manifest}
-
-
-def _build_suite_libraries(
-    sim_cfg: dict[str, Any], root: Path, profile_build_dir: Path
-) -> Path | None:
-    """Analyze the suite's extra VHDL libraries, if it has any.
-
-    Parameters
-    ----------
-    sim_cfg : dict of {str: Any}
-        The `sim` section of the config.
-    root : Path
-        The project root that library sources are relative to.
-    profile_build_dir : Path
-        The profile's build directory.
-
-    Returns
-    -------
-    Path or None
-        Where the libraries were analyzed; None when there are none.
-    """
-    if not sim_cfg["libraries"]:
-        return None
-    libraries_dir = profile_build_dir / "libraries"
-    build_libraries(
-        {
-            name: [str(root / expand_env(src)) for src in files]
-            for name, files in sim_cfg["libraries"].items()
-        },
-        sim_cfg["ghdl_std"],
-        list(sim_cfg["ghdl_flags"]),
-        libraries_dir,
-    )
-    return libraries_dir

@@ -4,7 +4,13 @@ import struct
 from collections.abc import Iterator
 from pathlib import Path
 
+from riscv_tools.certify.segments import read_elf32
+
 _SHT_SYMTAB = 2
+
+
+# Seção dos símbolos que o arquivo usa e não define.
+_SHN_UNDEF = 0
 
 
 _ELF32_SHDR = struct.Struct("<IIIIIIIIII")
@@ -43,9 +49,11 @@ def elf_symbol(elf: Path, name: str) -> int:
     Raises
     ------
     KeyError
-        The ELF has no symbol of that name.
+        The ELF does not define a symbol of that name.
+    ValueError
+        The file is not a little-endian 32-bit ELF.
     """
-    data = elf.read_bytes()
+    data = read_elf32(elf)
     for table in _symbol_tables(data):
         for sym_name, value in _symbols(data, table):
             if sym_name == name:
@@ -104,8 +112,10 @@ def _symbols(
     """
     offset, size, entsize, str_offset = table
     for sym in range(size // entsize):
-        sym_name, value, *_ = _ELF32_SYM.unpack_from(
+        sym_name, value, _, _, _, section = _ELF32_SYM.unpack_from(
             data, offset + sym * entsize
         )
+        if section == _SHN_UNDEF:
+            continue
         end = data.index(b"\0", str_offset + sym_name)
         yield data[str_offset + sym_name : end].decode(), value

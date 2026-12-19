@@ -27,6 +27,17 @@ _LOW_12_BITS = 0xFFF
 _HIGH_20_BITS = 0xFFFFF000
 
 
+# Bytes da palavra HTIF tohost, que a imagem deixa zerados.
+_TOHOST_BYTES = 8
+
+
+_ADDRESS_SPACE = 1 << 32
+
+
+class ElfDoesNotFitError(ValueError):
+    """An ELF does not fit where the board would load it."""
+
+
 def flash_stub_words(sdram_base: int) -> list[int]:
     """Return the stub that sends the core to the SDRAM ELF.
 
@@ -48,7 +59,9 @@ def flash_stub_words(sdram_base: int) -> list[int]:
     return [_FENCE_I, lui_t0, _JR_T0]
 
 
-def image_words(elf: Path, sdram_base: int) -> list[int]:
+def image_words(
+    elf: Path, sdram_base: int, region_words: int | None = None
+) -> list[int]:
     """Return the words of the ELF image that starts at the SDRAM base.
 
     Parameters
@@ -57,17 +70,32 @@ def image_words(elf: Path, sdram_base: int) -> list[int]:
         The ACT4 ELF of the SDRAM target.
     sdram_base : int
         First address of the SDRAM.
+    region_words : int, optional
+        Words of the SDRAM that the ELF may use; no limit when
+        omitted.
 
     Returns
     -------
     list of int
-        The 32-bit words from `sdram_base` to the last byte of the ELF
-        below the HTIF words, little-endian, zero padded to a whole
-        word.
+        The 32-bit words from `sdram_base` to the last byte of the ELF,
+        little-endian, zero padded to a whole word, with the 8 bytes of
+        `tohost` clear.
+
+    Raises
+    ------
+    ElfDoesNotFitError
+        A segment ends after the region or `tohost` is outside it.
     """
     tohost = elf_symbol(elf, "tohost")
     segments = load_segments(elf)
-    image = region_image(segments, sdram_base, tohost)
+    if region_words is not None:
+        _check_region(segments, tohost, sdram_base, region_words * 4)
+    # O conteúdo de tohost no ELF contaria como o resultado dele.
+    image = region_image(
+        _without(segments, tohost, tohost + _TOHOST_BYTES),
+        sdram_base,
+        _ADDRESS_SPACE,
+    )
     image += bytes(-len(image) % 4)
     return [
         int.from_bytes(image[i : i + 4], "little")
@@ -75,8 +103,45 @@ def image_words(elf: Path, sdram_base: int) -> list[int]:
     ]
 
 
+def _check_region(
+    segments: list[tuple[int, bytes]], tohost: int, base: int, size: int
+) -> None:
+    """Refuse an ELF that the region of `size` bytes cannot hold."""
+    end = base + size
+    last = max((addr + len(data) for addr, data in segments), default=base)
+    if last > end:
+        raise ElfDoesNotFitError(
+            f"the ELF ends at {last:#x}, the SDRAM region at {end:#x} "
+            "(act.sdram_region_bytes)"
+        )
+    if not base <= tohost <= end - 4:
+        raise ElfDoesNotFitError(
+            f"tohost {tohost:#x} is outside the SDRAM region "
+            f"{base:#x} to {end:#x} (act.sdram_region_bytes)"
+        )
+
+
+def _without(
+    segments: list[tuple[int, bytes]], start: int, end: int
+) -> list[tuple[int, bytes]]:
+    """Cut the bytes of `[start, end)` out of the segments."""
+    kept: list[tuple[int, bytes]] = []
+    for address, contents in segments:
+        head = contents[: max(start - address, 0)]
+        tail = contents[max(end - address, 0) :]
+        if head:
+            kept.append((address, head))
+        if tail:
+            kept.append((max(address, end), tail))
+    return kept
+
+
 def write_flash_stub(
-    link: JtagLink, cfg: dict[str, Any], build_dir: Path, sdram_base: int
+    link: JtagLink,
+    cfg: dict[str, Any],
+    build_dir: Path,
+    sdram_base: int,
+    root: Path | None = None,
 ) -> bool:
     """Write the stub into the instruction memory over JTAG.
 
@@ -95,6 +160,9 @@ def write_flash_stub(
         Where the scratch image files go.
     sdram_base : int
         First address of the SDRAM.
+    root : Path, optional
+        The project root, where "nor_program" finds the programmer; the
+        current directory when omitted.
 
     Returns
     -------
@@ -119,7 +187,7 @@ def write_flash_stub(
         depth=pad_words + int(cfg["memory"]["instr_words"]),
         pad_words=pad_words,
     )
-    return rom_writer.write_rom_configured(link, cfg, mif_path)
+    return rom_writer.write_rom_configured(link, cfg, mif_path, root)
 
 
 _HEADER_SIZE = flash_image.HEADER_SIZE
