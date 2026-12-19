@@ -120,7 +120,7 @@ A `sources` object in `stamp.json`, from the recorded path to the folder, wins o
 
 ## 7. Cache and lock
 
-The generation runs in a temporary folder of the cache itself and takes its place by renaming, so nobody sees a half-made folder. A file lock per key (`.<folder>.lock`, with `flock`) makes two processes that ask for the same variant generate it once: the second waits and finds the folder ready.
+The generation runs in a temporary folder of the cache itself and takes its place by renaming, so nobody sees a half-made folder. A file lock per key (`.<folder>.lock`, with `flock`) makes two processes that ask for the same variant generate it once: the second waits and finds the folder ready. A folder that fails the check is swapped by renaming, and `gdbinit`, which gathers the lines of every key, has a lock of its own and is replaced whole.
 
 ## 8. Module layout
 

@@ -120,7 +120,7 @@ Um objeto `sources` no `stamp.json`, do caminho gravado para a pasta, vence os d
 
 ## 7. Cache e trava
 
-A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta.
+A geração roda numa pasta temporária do próprio cache e entra no lugar por renomeação, então ninguém vê uma pasta pela metade. Uma trava de arquivo por chave (`.<pasta>.lock`, com `flock`) faz dois processos que pedem a mesma variante gerarem uma vez: o segundo espera e encontra a pasta pronta. Uma pasta que não passa na conferência é trocada por renomeação, e o `gdbinit`, que reúne as linhas de todas as chaves, tem uma trava própria e é substituído inteiro.
 
 ## 8. Organização do módulo
 

@@ -56,9 +56,14 @@ class Cache:
             The folder when it has no problem; None otherwise.
         """
         folder = self.folder_of(name)
-        if folder.is_dir() and not check(folder):
-            return folder
-        return None
+        if not folder.is_dir():
+            return None
+        try:
+            problems = check(folder)
+        except OSError:
+            # Outro processo trocou a pasta durante a conferência.
+            return None
+        return None if problems else folder
 
     @contextmanager
     def locked(self, name: str) -> Generator[None]:
@@ -125,6 +130,19 @@ class Cache:
             )
         final = self.folder_of(name)
         if final.exists():
-            shutil.rmtree(final)
-        scratch.rename(final)
+            self._swap(scratch, final)
+        else:
+            scratch.rename(final)
         return final
+
+    def _swap(self, scratch: Path, final: Path) -> None:
+        """Replace a folder without removing it under its own name."""
+        old = Path(tempfile.mkdtemp(prefix=".old-", dir=self.root))
+        final.rename(old / final.name)
+        try:
+            scratch.rename(final)
+        except OSError:
+            (old / final.name).rename(final)
+            raise
+        finally:
+            shutil.rmtree(old)
