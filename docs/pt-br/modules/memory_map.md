@@ -1098,7 +1098,7 @@ Uma plataforma sem a chave não gera o pacote, e seus arquivos não mudam.
 
 ### 10.3. Divisão com o pacote do mapa
 
-O `config_pkg` fica ao lado do pacote do mapa. As constantes que os dois trazem têm de concordar.
+O `config_pkg` fica ao lado do pacote do mapa. As constantes que os dois trazem têm de concordar. O `check-memory-map` também compara todas as constantes do arquivo em disco com as que o Tools escreveria e acusa um `config_pkg` velho, com os nomes das que faltam, sobram ou mudaram.
 
 | Constante do `*_map_pkg` | Constante do `config_pkg` |
 | :--- | :--- |

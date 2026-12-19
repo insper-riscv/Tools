@@ -6,7 +6,10 @@ from typing import Any, cast
 
 import yaml
 
-from riscv_tools.memory_map.config_coherence import coherence_problems
+from riscv_tools.memory_map.config_coherence import (
+    coherence_problems,
+    stale_problems,
+)
 from riscv_tools.memory_map.core import (
     Mismatch,
     load_platform,
@@ -225,5 +228,9 @@ def check_memory_map(
     checks = platform_list(platform, "checks")
     for check in checks:
         problems += _run_check(check, root, table, require_optional)
-    problems += coherence_problems(platform, root)
+    # A comparação do arquivo inteiro só fala quando a dos dois pacotes
+    # não achou o que dizer.
+    problems += coherence_problems(platform, root) or stale_problems(
+        platform, platform_path, root
+    )
     return len(checks), problems

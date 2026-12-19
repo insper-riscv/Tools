@@ -1099,7 +1099,7 @@ A platform without the key does not generate the package, and its files do not c
 
 ### 10.3. Split with the map package
 
-The `config_pkg` sits next to the map package. The constants that both carry must agree.
+The `config_pkg` sits next to the map package. The constants that both carry must agree. `check-memory-map` also compares every constant of the file on disk with the ones the Tools would write and reports an old `config_pkg`, naming the constants that are missing, left over or changed.
 
 | Constant of the `*_map_pkg` | Constant of the `config_pkg` |
 | :--- | :--- |
