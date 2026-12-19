@@ -1,5 +1,7 @@
 # Board identification in the laboratory
 
+🌐 [Português](../pt-br/board-identification-lab.md) · [English](board-identification-lab.md)
+
 ## 1. Reference
 
 This document records the observation, on hardware, of the nine ambiguity cases of section 6 of [`board`](modules/board.md), with the `riscv-tools board scan`, `select`, `lock` and `doctor` subcommands. The commands only read: no board was programmed and no cable was touched.

@@ -1,9 +1,11 @@
 # Creating a GitHub Actions workflow per task
 
+🌐 [Português](../pt-br/github-actions.md) · [English](github-actions.md)
+
 `riscv-tools` doesn't ship a single "the" CI workflow: different tasks need different runners and different triggers, and bundling them into one workflow makes each slower and harder to reason about. Split by task instead: one workflow per concern, each with the trigger and runner that actually fits it.
 
 | Task | Needs | Typical trigger |
-|---|---|---|
+| :--- | :--- | :--- |
 | Simulation-only tests | The `ci-elf` image (GHDL, RISC-V GCC, Spike, uv, Python and cocotb) on a GitHub-hosted runner | Every push/PR |
 | Real-hardware tests | A self-hosted runner with Quartus, the board and the JTAG cable, running the `ci-elf` image in a container | Push to the main branch, or `workflow_dispatch` |
 | Regenerating goldens | The `ci-elf` image (GCC and Spike) on a GitHub-hosted runner, no hardware | `workflow_dispatch`, on demand |
@@ -13,7 +15,7 @@
 The images come from [insper-riscv/Infra](https://github.com/insper-riscv/Infra) and already carry everything a job needs, so a workflow installs no toolchain and no `uv`: it runs the job inside the image.
 
 | Image | Adds | Use it for |
-|---|---|---|
+| :--- | :--- | :--- |
 | `ghcr.io/insper-riscv/ci-vhdl` | GHDL, Yosys, `uv`, Python 3.14, cocotb | Jobs that only simulate VHDL |
 | `ghcr.io/insper-riscv/ci-elf` | The RISC-V GCC with picolibc and Spike | Jobs that compile tests and run `riscv-tools` |
 | `ghcr.io/insper-riscv/ci-act4` | The ACT4 dependencies | `certify` |
@@ -150,7 +152,7 @@ jobs:
 ```
 
 | Option | What it does |
-|---|---|
+| :--- | :--- |
 | `-v /opt/altera_lite:/opt/altera_lite:ro` | The Quartus installation of the host, read-only; the image has none |
 | `--network host` | The `jtagd` of the host listens on `localhost:1309`, and the programmer inside the container connects to it there |
 | `--user "$(id -u):$(id -g)"` | The files the build writes belong to the runner user |

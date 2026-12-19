@@ -154,6 +154,7 @@ Trocar o tipo por um de setor maior recalcula as bancas, mesmo sem mudar a base 
 | `limits.onchip_first_with_bus` | Verdadeiro quando a primeira memória de instruções pode ser `onchip` com as seguintes no barramento |
 | `limits.data_free_base` | Verdadeiro: cada memória de `memory.data` aceita `base` (omitida, segue a anterior) e pode ficar em qualquer ordem, desde que acima das instruções e sem sobreposição |
 | `limits.data_holes` | Verdadeiro: o que fica entre duas memórias de dados é um buraco que lê zero e descarta a escrita ([memory_map.md](memory_map.md), seção 7.8.1) |
+| `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |
 
 Em `platform show`, `resolved` traz o mapa já calculado de cada memória, para o app não somar tamanhos.
 
@@ -165,7 +166,6 @@ Em `platform show`, `resolved` traz o mapa já calculado de cada memória, para 
 | `data_roles.cache`, `data_roles.fetch` | A posição da memória que declara a cache de dados (a primeira que não é `onchip`) e a do `fetch` (`null` desligado) |
 
 Com `derive`, a mudança da base ou do tamanho de uma memória de dados move as palavras `reserved` para o fim da memória de maior endereço.
-| `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |
 
 ### 5.2. `memory_support`
 

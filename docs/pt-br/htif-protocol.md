@@ -1,5 +1,7 @@
 # HTIF: `tohost` e `fromhost`
 
+🌐 [Português](htif-protocol.md) · [English](../en/htif-protocol.md)
+
 ## 1. O que é
 
 O HTIF (Host-Target InterFace) é a convenção pela qual um programa em execução num núcleo RISC-V conversa com o computador hospedeiro por duas palavras de memória, sem periférico nenhum. Ele não faz parte da especificação da ISA nem da arquitetura privilegiada: nasceu no front-end server (`fesvr`) do Spike, o simulador de referência mantido em [riscv-software-src/riscv-isa-sim](https://github.com/riscv-software-src/riscv-isa-sim), e virou o jeito padrão de um teste dizer que terminou. O `riscv-tests` e o `riscv-arch-test` (ACT4) terminam assim, e é por isso que o mesmo programa roda no Spike, na simulação e na placa.

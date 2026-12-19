@@ -1,5 +1,7 @@
 # Criando um teste RISC-V em assembly
 
+🌐 [Português](creating-an-asm-test.md) · [English](../en/creating-an-asm-test.md)
+
 Útil quando você precisa fixar uma sequência de instruções ou um modo de endereçamento exato que um compilador é livre para evitar: por exemplo, provar se `x0` como registrador base de load/store com um imediato grande se comporta corretamente, algo que o GCC pode ou não emitir para uma expressão C equivalente.
 
 ## 1. Onde ele fica

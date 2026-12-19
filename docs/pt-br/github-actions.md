@@ -1,9 +1,11 @@
 # Criando um workflow do GitHub Actions por tarefa
 
+🌐 [Português](github-actions.md) · [English](../en/github-actions.md)
+
 O `riscv-tools` não traz "o" workflow de CI único: tarefas diferentes precisam de runners e gatilhos diferentes, e juntá-las num só workflow deixa cada uma mais lenta e mais difícil de raciocinar. Divida por tarefa: um workflow por preocupação, cada um com o gatilho e o runner que realmente combinam.
 
 | Tarefa | Precisa de | Gatilho típico |
-|---|---|---|
+| :--- | :--- | :--- |
 | Testes só de simulação | A imagem `ci-elf` (GHDL, GCC RISC-V, Spike, uv, Python e cocotb) num runner hospedado do GitHub | Todo push/PR |
 | Testes em hardware real | Um runner self-hosted com Quartus, a placa e o cabo JTAG, executando a imagem `ci-elf` num contêiner | Push na branch principal, ou `workflow_dispatch` |
 | Regenerar goldens | A imagem `ci-elf` (GCC e Spike) num runner hospedado, sem hardware | `workflow_dispatch`, sob demanda |
@@ -13,7 +15,7 @@ O `riscv-tools` não traz "o" workflow de CI único: tarefas diferentes precisam
 As imagens vêm do [insper-riscv/Infra](https://github.com/insper-riscv/Infra) e já trazem tudo o que um job precisa, então um workflow não instala toolchain nem `uv`: ele roda o job dentro da imagem.
 
 | Imagem | Acrescenta | Use para |
-|---|---|---|
+| :--- | :--- | :--- |
 | `ghcr.io/insper-riscv/ci-vhdl` | GHDL, Yosys, `uv`, Python 3.14, cocotb | Jobs que só simulam VHDL |
 | `ghcr.io/insper-riscv/ci-elf` | O GCC RISC-V com picolibc e o Spike | Jobs que compilam testes e rodam o `riscv-tools` |
 | `ghcr.io/insper-riscv/ci-act4` | As dependências do ACT4 | `certify` |
@@ -150,7 +152,7 @@ jobs:
 ```
 
 | Opção | Para que serve |
-|---|---|
+| :--- | :--- |
 | `-v /opt/altera_lite:/opt/altera_lite:ro` | A instalação do Quartus do host, somente leitura; a imagem não traz nenhuma |
 | `--network host` | O `jtagd` do host escuta em `localhost:1309`, e o programador dentro do contêiner se conecta a ele ali |
 | `--user "$(id -u):$(id -g)"` | Os arquivos que o build escreve pertencem ao usuário do runner |

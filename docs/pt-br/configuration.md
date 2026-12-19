@@ -1,5 +1,7 @@
 # Configuração
 
+🌐 [Português](configuration.md) · [English](../en/configuration.md)
+
 Os comandos que compilam, simulam ou usam a placa recebem `--config <path>`, o `config.yaml` **do próprio projeto consumidor**; os que só leem arquivos (como `check-tree`, `sources` e `generate-memory-map`) não o pedem. Este pacote nunca traz os valores de um projeto específico, só padrões.
 
 ## 1. Como é montada
@@ -17,7 +19,7 @@ O seu `config.yaml` é um YAML aninhado com estas seções de nível superior. Q
 ### 2.1. `toolchain:`
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `gcc` | `riscv32-unknown-elf-gcc` | `compiler`, `c_to_asm`, `boot_memory` |
 | `objcopy` | `riscv32-unknown-elf-objcopy` | `compiler`, `boot_memory`, `certify`, `golden_generator` |
 | `nm` | `riscv32-unknown-elf-nm` | `golden_generator` (`generate-golden`) |
@@ -34,7 +36,7 @@ O seu `config.yaml` é um YAML aninhado com estas seções de nível superior. Q
 ### 2.2. `isa:`
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `base` | `i` | `compiler`, `c_to_asm`: a letra da ISA base, sempre implícita mesmo quando um teste não tem o cabeçalho `RV32_EXT` |
 | `canonical_order` | `MAFDQLCBJTPVNH` | `compiler`, `c_to_asm`: a ordem das letras em que as extensões de `RV32_EXT` de um teste são ordenadas (veja [creating-a-c-test.md](creating-a-c-test.md#2-comentários-de-cabeçalho)) |
 
@@ -43,7 +45,7 @@ O seu `config.yaml` é um YAML aninhado com estas seções de nível superior. Q
 São **obrigatórias** `include_dir`, `build_dir`, `c_dir` e `asm_dir`; `crt0` e `linker_script` só sem `toolchain.specs`; as demais são opcionais.
 
 | Chave | Significado |
-|---|---|
+| :--- | :--- |
 | `include_dir` | Passado como `-I` ao gcc: onde fica o seu `rv32_test.h` |
 | `include_dirs` | Lista opcional de pastas (relativas à raiz do projeto), cada uma um `-I` depois do `include_dir`, para os cabeçalhos de uma biblioteca que o projeto compila. Vale para o teste e para `paths.sources`, em C e em C++ |
 | `crt0` | Caminho do `crt0.S` do seu projeto, compilado e linkado em todo teste. Deixe sem definir com `toolchain.specs`, que seleciona o `crt0` da toolchain |
@@ -62,7 +64,7 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`. Todo teste em `
 ### 2.4. `quartus:`
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `jtag_device` | opcional | `jtag`: a string de IDCODE JTAG da própria FPGA. O nome do cabo (`USB-Blaster [...]`) é detectado em tempo real, já que muda entre reboots. Sem ela, a placa é selecionada pelo módulo [`board`](modules/board.md) |
 | `board` | opcional | `jtag`: identificador da placa ou `auto`; vale quando `jtag_device` não está definido |
 | `boards` | opcional | `jtag`: lista de placas que `auto` pode tomar |
@@ -89,7 +91,7 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`. Todo teste em `
 ### 2.5. `memory:` (sem padrão genérico; dependem das suas memórias de instruções e de dados)
 
 | Chave | Significado |
-|---|---|
+| :--- | :--- |
 | `data_base` | Endereço de byte base da memória de dados. Obrigatória, como `data_words`, `instr_base`, `instr_words`, `tohost_addr` e `fromhost_addr` |
 | `tohost_addr` | Endereço de byte do `tohost` do HTIF (8 bytes) |
 | `fromhost_addr` | Endereço de byte do `fromhost` (8 bytes), em que o host escreve para reiniciar o núcleo |
@@ -106,7 +108,7 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`. Todo teste em `
 `instr_banks.banks` vem do `platform.yaml` (`instr_banks.banks`, ver [`memory_map`](modules/memory_map.md)) e lista, de cada banca, `name`, `base` e `size` em bytes. Ninguém o escreve à mão. `flash_image` escolhe em qual banca os programas do projeto rodam, e o `compile` empacota cada binário na imagem dessa banca antes de convertê-lo em `.mif` ou `.hex`.
 
 | Chave | Significado |
-|---|---|
+| :--- | :--- |
 | `flash_image.bank` | Nome da banca (de `instr_banks.banks`) para a qual os programas são ligados, com o `rv-fpga-bank-<nome>.specs` em `toolchain.specs` |
 | `flash_image.version` | Versão escrita no cabeçalho da imagem (padrão 1) |
 
@@ -115,7 +117,7 @@ Com `flash_image` a imagem começa na base da banca: o cabeçalho de 256 bytes e
 ### 2.7. `emulator:`
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `spike_bin` | `spike` | `golden_generator`: nome/caminho do binário `spike`. Ele precisa manter o módulo de debug longe do endereço 0 (veja [generating-a-golden.md](generating-a-golden.md#1-requisitos)) |
 | `timeout_s` | `60` | `golden_generator`: segundos até um teste escrever `tohost`, antes de a geração falhar; no `spike-run`, o limite de um teste sem o cabeçalho `RV32_TIMEOUT_S` |
 | `tohost_symbol` | `tohost` | `golden_generator`: o símbolo HTIF que o Spike observa até uma escrita diferente de zero. Convenção padrão; raramente precisa ser alterado |
@@ -126,7 +128,7 @@ Com `flash_image` a imagem começa na base da banca: o cabeçalho de 256 bytes e
 ### 2.8. `sim:`
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `toplevel` | **obrigatória** | `sim_runner`: nome da entidade VHDL de topo que o GHDL elabora e à qual o cocotb se conecta |
 | `vhdl_sources` | **obrigatória** sem `targets` | `sim_runner`: lista de caminhos de fontes VHDL (relativos à raiz do seu projeto), em ordem de dependência |
 | `targets`, `variant` | `[]`, `""` | `sim_runner`: componentes dos manifestos `provides` cujos arquivos são as fontes, no lugar de `vhdl_sources`, e a variante deles (ver [sources](modules/sources.md)) |
@@ -149,7 +151,7 @@ Os modelos de `parameters`, `run_files` e `env` são `{hex_path}` e `{mif_path}`
 ### 2.9. `act:` (só necessária para `riscv-tools certify` e `certify-board`)
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `vendor_dir` | `vendor/riscv-arch-test` | `certify`: caminho do framework ACT4 vendorizado |
 | `target_config` | **obrigatória** | `certify`: o arquivo de configuração de alvo ACT4 do próprio projeto |
 | `extensions` | `I,M` | `certify`: lista de extensões, separadas por vírgula, repassada ao `make ... EXTENSIONS=` do próprio ACT4 |
@@ -161,7 +163,7 @@ Os modelos de `parameters`, `run_files` e `env` são `{hex_path}` e `{mif_path}`
 ### 2.10. `orchestrator:` (opcional)
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `interactive` | `[]` | `run`: nomes de testes do manifest que esperam um host falar com eles. Numa suíte eles só estourariam o timeout, então o `run` os pula, a menos que o `--only` os nomeie |
 | `board_display` | `false` | `run`: mostra o número do teste em execução (decimal, seis dígitos) no display de sete segmentos e mantém o primeiro LED vermelho aceso depois que qualquer teste falha |
 
@@ -170,7 +172,7 @@ Os modelos de `parameters`, `run_files` e `env` são `{hex_path}` e `{mif_path}`
 Onde `run`, `sim`, `spike-run`, `certify` e `certify-board` guardam o histórico de logs, ignorado pelo git.
 
 | Chave | Padrão | Usada por |
-|---|---|---|
+| :--- | :--- | :--- |
 | `logs_dir` | `logs` | Caminho (relativo à raiz do projeto) com um subdiretório por subcomando (`real`, `sim`, `spike`, `certification`, `certification-board`), cada um com o `latest.log` e as execuções anteriores arquivadas pelo horário de início. Adicione `logs/` ao `.gitignore` |
 
 ## 3. Exemplo
