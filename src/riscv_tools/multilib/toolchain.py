@@ -20,6 +20,27 @@ class RefusedError(ValueError):
     """The GCC does not accept a `-march` and `-mabi` pair."""
 
 
+def in_folder(path: Path, folder: str) -> bool:
+    """Tell whether a file sits in the library folder of a variant.
+
+    Parameters
+    ----------
+    path : Path
+        The file.
+    folder : str
+        What `-print-multi-directory` printed.
+
+    Returns
+    -------
+    bool
+        True for the default variant (`.` or empty), and when the last
+        parts of the folder of the file are `folder`.
+    """
+    if folder in ("", "."):
+        return True
+    return path.parent.as_posix().endswith(f"/{folder}")
+
+
 def readelf_of(gcc: str) -> str:
     """Name the `readelf` that goes with a GCC driver.
 

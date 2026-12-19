@@ -7,6 +7,7 @@ import pytest
 from support import check, check_equal
 
 from riscv_tools import libs_build
+from riscv_tools.compiler import cxx
 from riscv_tools.libs_build import debug
 
 
@@ -62,3 +63,14 @@ def test_a_folder_that_vanishes_during_the_check_is_not_cached(
         return [(folder / "missing").read_text()]
 
     check(libs_build.Cache(tmp_path).lookup("key", gone) is None)
+
+
+def test_a_folder_that_only_ends_alike_is_not_the_variant(
+    tmp_path: Path,
+) -> None:
+    """`my_rv32i/ilp32` is not the folder of `rv32i/ilp32`."""
+    found = tmp_path / "my_rv32i" / "ilp32" / "libstdc++.a"
+    found.parent.mkdir(parents=True)
+    found.write_text("")
+    check(not cxx.library_is_of_variant(str(found), "rv32i/ilp32"))
+    check(cxx.library_is_of_variant(str(found), "my_rv32i/ilp32"))
