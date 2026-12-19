@@ -7,7 +7,7 @@ import pytest
 from support import check_equal, check_in
 
 from riscv_tools.compiler.build import C_STANDARD_FLAGS
-from riscv_tools.htif import generate_header
+from riscv_tools.htif import generate_header, write_header
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 TOHOST = 0x0002FFF0
@@ -16,18 +16,21 @@ TOHOST = 0x0002FFF0
 def test_fromhost_comes_from_the_config() -> None:
     """A fromhost apart from tohost is the one of the header."""
     text = generate_header(TOHOST, 0x00030000)
-    check_in(
-        "RV32_FROMHOST_ADDR ((volatile unsigned int *)0x00030000)", text
-    )
+    check_in("RV32_FROMHOST_ADDR ((volatile unsigned int *)0x00030000)", text)
+
+
+def test_the_written_header_has_that_fromhost(tmp_path: Path) -> None:
+    """`write_header` passes the address on."""
+    out = tmp_path / "rv32_test.h"
+    write_header(TOHOST, out, 0x00030000)
+    check_in("*)0x00030000)", out.read_text(encoding="utf-8"))
 
 
 @pytest.mark.skipif(
     shutil.which("gcc") is None, reason="needs a host C compiler"
 )
 @pytest.mark.parametrize("code", ["0x80000000u", "0xFFFFFFFFu"])
-def test_a_large_failure_code_is_not_a_pass(
-    tmp_path: Path, code: str
-) -> None:
+def test_a_large_failure_code_is_not_a_pass(tmp_path: Path, code: str) -> None:
     """`(code << 1) | 1` must not wrap around to 1."""
     header = generate_header(TOHOST).replace(
         f"((volatile unsigned int *)0x{TOHOST:08X})", "fake_tohost"

@@ -107,5 +107,8 @@ def write_header(
         Byte address of tohost, passed to generate_header.
     out_path : Path
         Where to write the header (overwritten if it exists).
+    fromhost_addr : int, optional
+        Address of fromhost, passed to generate_header.
     """
-    Path(out_path).write_text(generate_header(tohost_addr), encoding="utf-8")
+    text = generate_header(tohost_addr, fromhost_addr)
+    Path(out_path).write_text(text, encoding="utf-8")
