@@ -41,6 +41,8 @@ boards:
 
 Without the file, a board with a single candidate is still identified, and the `host` is the short machine name or the value of `RISCV_TOOLS_HOST`. The command `board scan --save` records the certain cables; a cable with several candidates asks for `--assign PORT=BOARD`. When the cable of a board moves to another port, the new cable takes the port of the only entry of the same board left without a cable, and the `id` stays.
 
+An entry without `usb_path` matches no cable, so `--board-id` with it is refused.
+
 ## 4. Subcommands
 
 | Command | Effect |

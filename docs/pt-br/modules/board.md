@@ -41,6 +41,8 @@ boards:
 
 Sem o arquivo, uma placa com uma só candidata ainda é identificada, e o `host` é o nome curto da máquina ou o valor de `RISCV_TOOLS_HOST`. O comando `board scan --save` grava os cabos certos; um cabo com várias candidatas pede `--assign PORTA=PLACA`. Quando o cabo de uma placa muda de porta, o cabo novo toma a porta da única entrada da mesma placa que ficou sem cabo, e o `id` se mantém.
 
+Uma entrada sem `usb_path` não é casada com cabo nenhum: `--board-id` com ela é recusado.
+
 ## 4. Subcomandos
 
 | Comando | Efeito |
