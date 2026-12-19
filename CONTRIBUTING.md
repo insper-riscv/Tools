@@ -50,7 +50,7 @@ uv run pytest                        # Suíte de testes
 uv run riscv-tools --root . check-tree --kind tools                                    # Árvore do repositório
 ```
 
-O job `Repository: Tree`, de um workflow à parte, roda `riscv-tools check-tree --kind tools`, `riscv-tools check-names` e `riscv-tools check-vhdl-style`. Um PR que muda código ou configuração sobe a versão do `pyproject.toml` e do `uv.lock` acima da `main` (job `Repository: Version-Bump`); um que muda só documentação, arquivos de CI ou ponteiros de submódulo não precisa.
+O job `Repository: Tree`, de um workflow à parte, roda `riscv-tools check-tree --kind tools`, `riscv-tools check-names` (antes dele o job marca o checkout como seguro para o git, porque roda dentro do contêiner) e `riscv-tools check-vhdl-style`. Um PR que muda código ou configuração sobe a versão do `pyproject.toml` e do `uv.lock` acima da `main` (job `Repository: Version-Bump`); um que muda só documentação, arquivos de CI ou ponteiros de submódulo não precisa.
 
 O CI roda em todo pull request e em todo push na `main`, e executa esses comandos em três jobs, `Repository: Guides` (o `check-guides` de Markdown, Bash, Dockerfile e VHDL, num só job com um só checkout, depois do `uv sync --locked`), `Python: Lint` (o `check-guides` do próprio repositório, depois do `uv sync --locked`, e não o `riscv-tools` da imagem, para a verificação usar o código sob teste) e `Python: Unit-Test` (a suíte de testes, numa imagem que o Docker do runner constrói a partir do `Dockerfile`). Os nomes dos jobs `Python: Lint` e `Python: Unit-Test` são os checks que o ruleset Only-PR da branch padrão exige, então renomear um deles exige atualizar o ruleset junto.
 
