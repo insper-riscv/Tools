@@ -17,20 +17,19 @@ SPEC = ProjectSpec("p", "top", "Cyclone V", "5CEBA4F23C7", "p.sdc", ())
 @pytest.mark.parametrize(
     "change",
     [
-        {"family": "Cyclone [exec id]"},
-        {"family": 'V"; exec id; "'},
-        {"device": "X\nexec id"},
-        {"top": "$env(HOME)"},
-        {"sdc": "a.sdc;exec"},
-        {"sources": ("[exec id].vhd",)},
-        {"sources": ("a b.vhd",)},
+        replace(SPEC, family="Cyclone [exec id]"),
+        replace(SPEC, family='V"; exec id; "'),
+        replace(SPEC, device="X\nexec id"),
+        replace(SPEC, top="$env(HOME)"),
+        replace(SPEC, sdc="a.sdc;exec"),
+        replace(SPEC, sources=("[exec id].vhd",)),
+        replace(SPEC, sources=("a b.vhd",)),
     ],
 )
-def test_the_qsf_refuses_tcl_syntax(change: dict[str, object]) -> None:
+def test_the_qsf_refuses_tcl_syntax(change: ProjectSpec) -> None:
     """No value of the project may be read as Tcl."""
-    spec = replace(SPEC, **change)
     with pytest.raises(ValueError, match="E "):
-        render_qsf(spec)
+        render_qsf(change)
 
 
 def test_the_qpf_refuses_tcl_syntax() -> None:
@@ -76,7 +75,8 @@ def test_a_family_line_is_one_literal_assignment(line: str) -> None:
     [
         "set_global_assignment -name INTERNAL_FLASH_UPDATE_MODE "
         '"SINGLE IMAGE WITH ERAM"',
-        "set_global_assignment -name INTERNAL_FLASH_UPDATE_MODE SINGLE_IMAGE_WITH_ERAM",
+        "set_global_assignment -name INTERNAL_FLASH_UPDATE_MODE "
+        "SINGLE_IMAGE_WITH_ERAM",
     ],
 )
 def test_the_family_lines_of_the_catalog_pass(line: str) -> None:

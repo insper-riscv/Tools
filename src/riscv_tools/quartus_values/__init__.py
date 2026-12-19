@@ -3,19 +3,19 @@
 from riscv_tools.quartus_values.core import (
     QuartusValueError,
     assignment_line,
+    port_name,
     program_operation,
     quoted,
     revision,
-    port_name,
     word,
 )
 
 __all__ = [
     "QuartusValueError",
     "assignment_line",
+    "port_name",
     "program_operation",
     "quoted",
     "revision",
-    "port_name",
     "word",
 ]
