@@ -27,6 +27,8 @@ CSR_NAMES = {
 MRET = 0x30200073
 _OP, _OP_IMM, _LOAD, _STORE = 0x33, 0x13, 0x03, 0x23
 _BRANCH, _JALR, _SYSTEM, _AMO = 0x63, 0x67, 0x73, 0x2F
+# As instruções de palavra do RV64 (`addw`, `addiw` e as outras).
+_OP_32, _OP_IMM_32 = 0x3B, 0x1B
 _CSR_REG_FORMS = (1, 2, 3)
 _CSR_IMM_FORMS = (5, 6, 7)
 
@@ -156,9 +158,9 @@ def sources(insn: int) -> tuple[int, ...]:
     opcode, funct3 = insn & 0x7F, (insn >> 12) & 7
     rs1, rs2 = (insn >> 15) & 31, (insn >> 20) & 31
     csr_reg = opcode == _SYSTEM and funct3 in _CSR_REG_FORMS
-    if opcode in (_OP, _STORE, _BRANCH, _AMO):
+    if opcode in (_OP, _OP_32, _STORE, _BRANCH, _AMO):
         regs: tuple[int, ...] = (rs1, rs2)
-    elif opcode in (_OP_IMM, _LOAD, _JALR) or csr_reg:
+    elif opcode in (_OP_IMM, _OP_IMM_32, _LOAD, _JALR) or csr_reg:
         regs = (rs1,)
     else:
         regs = ()
