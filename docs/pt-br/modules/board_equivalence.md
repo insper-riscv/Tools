@@ -19,6 +19,8 @@ Mostra o que a geração perde, muda ou acrescenta contra os arquivos escritos �
 
 Cada seção lista o que só existe à mão, o que só existe no gerado e o que mudou. O relatório é equivalente quando nada só existe à mão e nada mudou; o que só existe no gerado é acréscimo.
 
+O `pll` lê os parâmetros do `altera_pll` e do `altpll` (também na forma `defparam` do MegaWizard), e um texto de PLL sem saída reconhecida é uma diferença. Os nomes e valores entre aspas do `.qsf` são comparados sem elas.
+
 ## 3. Resultado na DE0-CV
 
 Contra o `de0-cv.qsf`, o `de0-cv.sdc` e o `sdram_platform_pll.v` escritos à mão, `pins`, `assignments`, `project`, `constraints` e `pll` são equivalentes. São 107 pinos atribuídos. O gerado acrescenta dois caminhos falsos (chaves e botões, que o topo escrito à mão não liga). `sources` só difere pelo topo, pelo PLL, pelo pacote do chip e pelas fontes do fecho dos `provides`.

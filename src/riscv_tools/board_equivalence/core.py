@@ -28,6 +28,14 @@ _PROJECT_KEYS = (
 _FREQ = re.compile(r'\.output_clock_frequency(\d+)\("([\d.]+) MHz"\)')
 _PHASE = re.compile(r'\.phase_shift(\d+)\("(-?\d+) ps"\)')
 _REF = re.compile(r'\.reference_clock_frequency\("([\d.]+) MHz"\)')
+# O `altpll` escreve os valores como parâmetro (`.x(1)`) ou, no
+# MegaWizard, como `defparam` (`x = 1`).
+_ALT_VALUE = r"\s*(?:\(|=)\s*"
+_ALT_REF = re.compile(rf"\binclk0_input_frequency{_ALT_VALUE}(\d+)")
+_ALT_MULT = re.compile(rf"\bclk(\d+)_multiply_by{_ALT_VALUE}(\d+)")
+_ALT_DIV = re.compile(rf"\bclk(\d+)_divide_by{_ALT_VALUE}(\d+)")
+_ALT_PHASE = re.compile(rf'\bclk(\d+)_phase_shift{_ALT_VALUE}"(-?\d+)"')
+_PS_PER_US = 1_000_000
 _BRACES = re.compile(r"\{([^{}]*)\}")
 _VARIABLE = re.compile(r"\$(\w+)")
 
@@ -196,6 +204,22 @@ def _diff(name: str, hand: dict[str, str], gen: dict[str, str]) -> Section:
     )
 
 
+def _bare(value: str) -> str:
+    """Tira as aspas de um valor escrito à mão.
+
+    Parameters
+    ----------
+    value : str
+        O valor.
+
+    Returns
+    -------
+    str
+        O valor sem as aspas.
+    """
+    return value.strip('"')
+
+
 def pins_of(text: str) -> dict[str, str]:
     """Extrai (pino, padrão) de cada sinal de um `.qsf`.
 
@@ -214,10 +238,10 @@ def pins_of(text: str) -> dict[str, str]:
     for line in _lines(text):
         loc = _LOCATION.match(line)
         if loc:
-            pin[loc.group(2)] = loc.group(1)
+            pin[_bare(loc.group(2))] = loc.group(1)
         inst = _INSTANCE.match(line)
         if inst and inst.group(1) == "IO_STANDARD":
-            std[inst.group(3)] = inst.group(2).strip('"')
+            std[_bare(inst.group(3))] = _bare(inst.group(2))
     return {s: f"{p} / {std.get(s, '?')}" for s, p in pin.items()}
 
 
@@ -243,7 +267,9 @@ def _assignments(text: str, renames: dict[str, str]) -> dict[str, str]:
             line = line.replace(old, new)
         inst = _INSTANCE.match(line)
         if inst and inst.group(1) != "IO_STANDARD" and inst.group(3) != "|":
-            out[f"{inst.group(1)} -to {inst.group(3)}"] = inst.group(2)
+            out[f"{inst.group(1)} -to {_bare(inst.group(3))}"] = _bare(
+                inst.group(2)
+            )
     return out
 
 
@@ -266,7 +292,7 @@ def _globals(text: str) -> tuple[dict[str, str], dict[str, str]]:
         found = _GLOBAL.match(line)
         if not found or "-section_id" in line:
             continue
-        key, value = found.group(1), found.group(2)
+        key, value = found.group(1), _bare(found.group(2))
         if key in _PROJECT_KEYS:
             project[key] = value
         elif key in _SOURCE_KINDS:
@@ -337,6 +363,58 @@ def _expand(line: str, variables: dict[str, str]) -> str:
     return _VARIABLE.sub(lambda m: variables.get(m.group(1), m.group(0)), line)
 
 
+def _altpll(text: str) -> dict[str, str]:
+    """Extrai frequência, fase e razão de cada saída de um `altpll`.
+
+    Parameters
+    ----------
+    text : str
+        O PLL em Verilog.
+
+    Returns
+    -------
+    dict of {str: str}
+        `outclk_<i>` para `MHz, fase, razão`.
+    """
+    ref = _ALT_REF.search(text)
+    divides = {m.group(1): int(m.group(2)) for m in _ALT_DIV.finditer(text)}
+    phases = {m.group(1): m.group(2) for m in _ALT_PHASE.finditer(text)}
+    out: dict[str, str] = {}
+    for match in _ALT_MULT.finditer(text):
+        index = match.group(1)
+        if ref is None or index not in divides:
+            continue
+        ratio = Fraction(int(match.group(2)), divides[index])
+        mhz = Fraction(_PS_PER_US, int(ref.group(1))) * ratio
+        out[f"outclk_{index}"] = (
+            f"{float(mhz):g} MHz, phase {phases.get(index, '?')} ps, "
+            f"ratio {ratio}"
+        )
+    return out
+
+
+def _pll_section(hand: str, generated: str) -> Section:
+    """Compara os PLLs; um texto sem saída reconhecida é diferença.
+
+    Parameters
+    ----------
+    hand : str
+        O PLL escrito à mão; vazio quando não foi dado.
+    generated : str
+        O PLL gerado.
+
+    Returns
+    -------
+    Section
+        A seção `pll`.
+    """
+    section = _diff("pll", _pll(hand), _pll(generated))
+    for side, text in (("handwritten", hand), ("generated", generated)):
+        if text.strip() and not _pll(text):
+            section.changed.append(f"no output recognized in the {side} PLL")
+    return section
+
+
 def _pll(text: str) -> dict[str, str]:
     """Extrai frequência, fase e razão de cada saída de um PLL.
 
@@ -350,6 +428,8 @@ def _pll(text: str) -> dict[str, str]:
     dict of {str: str}
         `outclk_<i>` para `MHz, fase, razão`.
     """
+    if not _FREQ.search(text):
+        return _altpll(text)
     ref = _REF.search(text)
     base = Fraction(ref.group(1)) if ref else None
     phases = {m.group(1): m.group(2) for m in _PHASE.finditer(text)}
@@ -412,6 +492,6 @@ def compare(
             _sdc_commands(hand.sdc),
             _sdc_commands(generated.sdc),
         ),
-        _diff("pll", _pll(hand.pll), _pll(generated.pll)),
+        _pll_section(hand.pll, generated.pll),
     ]
     return Report(sections)

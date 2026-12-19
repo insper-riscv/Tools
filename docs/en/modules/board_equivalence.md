@@ -19,6 +19,8 @@ Shows what generation loses, changes or adds against the hand-written files, wit
 
 Each section lists what exists only by hand, only in the generated output and what changed. The report is equivalent when nothing exists only by hand and nothing changed; what exists only in the generated output is an addition.
 
+The `pll` section reads the parameters of `altera_pll` and of `altpll` (also in the MegaWizard `defparam` form), and a PLL text with no recognized output is a difference. Quoted names and values of the `.qsf` are compared without the quotes.
+
 ## 3. Result on the DE0-CV
 
 Against the hand-written `de0-cv.qsf`, `de0-cv.sdc` and `sdram_platform_pll.v`, `pins`, `assignments`, `project`, `constraints` and `pll` are equivalent. There are 107 assigned pins. The generated output adds two false paths (switches and keys, which the hand-written top does not wire). `sources` differs only by the top, the PLL, the chip package and the sources of the `provides` closure.
