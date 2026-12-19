@@ -47,6 +47,23 @@ LEGAL_ROOTS = frozenset(
     }
 )
 LIMITS = ("left", "right")
+# Elementos cujo texto é uma expressão; nome, descrição e caminho de
+# arquivo são texto livre.
+EXPRESSIONS = (
+    "value",
+    "left",
+    "right",
+    "baseAddress",
+    "addressOffset",
+    "bitOffset",
+    "range",
+    "width",
+    "dim",
+    "stride",
+    "size",
+)
+# Largura em bits dos tipos inteiros com sinal do SystemVerilog.
+SIGNED_WIDTHS = {"byte": 8, "shortint": 16, "int": 32, "longint": 64}
 
 
 def _tag(name: str) -> str:
@@ -186,9 +203,60 @@ def _parameter_problems(node: Element, params: _Parameters) -> list[str]:
         return found
     try:
         number = evaluate(text, params.value_of)
-    except ExpressionError:
+    except UnresolvedError:
+        return []
+    low, high = _type_range(node, kind, params)
+    if (low is not None and number < low) or (
+        high is not None and number > high
+    ):
         return [f"SCR 5.16: parameter {name}: {text!r} is not of type {kind}"]
     return _bound_problems(node, name, number)
+
+
+def _type_range(
+    node: Element, kind: str, params: _Parameters
+) -> tuple[int | None, int | None]:
+    """Give the smallest and the largest value of a parameter type.
+
+    Parameters
+    ----------
+    node : Element
+        The parameter.
+    kind : str
+        Its `type`.
+    params : _Parameters
+        The parameters, for the limits of the vectors.
+
+    Returns
+    -------
+    tuple of (int or None, int or None)
+        The limits, both None when the type has none to check.
+    """
+    if kind in SIGNED_WIDTHS:
+        half = 1 << (SIGNED_WIDTHS[kind] - 1)
+        return -half, half - 1
+    width = _width(node, params) if kind == "bit" else None
+    if width is None:
+        return None, None
+    return 0, (1 << width) - 1
+
+
+def _width(node: Element, params: _Parameters) -> int | None:
+    """Count the bits of the vectors of a parameter, 1 without them.
+
+    None when a limit has no value here.
+    """
+    width = 1
+    for vector in node.findall(f"{_tag('vectors')}/{_tag('vector')}"):
+        try:
+            left, right = (
+                evaluate(_text(vector, limit), params.value_of)
+                for limit in LIMITS
+            )
+        except ExpressionError:
+            return None
+        width *= abs(left - right) + 1
+    return width
 
 
 def _vector_problems(root: Element, params: _Parameters) -> list[str]:
@@ -215,22 +283,45 @@ def _negative(text: str, params: _Parameters) -> bool:
         return False
 
 
+def _scopes(root: Element) -> tuple[dict[int, int], dict[str, int]]:
+    """Map what is inside each component instantiation.
+
+    Parameters
+    ----------
+    root : Element
+        The component element.
+
+    Returns
+    -------
+    tuple of (dict of int to int, dict of str to int)
+        The instantiation of each element (by `id` of the object) and
+        the one that declares each module parameter.
+    """
+    inside: dict[int, int] = {}
+    owner: dict[str, int] = {}
+    for scope in root.iter(_tag("componentInstantiation")):
+        inside.update({id(node): id(scope) for node in scope.iter()})
+        owner.update(
+            {
+                node.get("parameterId", ""): id(scope)
+                for node in scope.iter(_tag("moduleParameter"))
+            }
+        )
+    return inside, owner
+
+
 def _outside_use(root: Element, params: _Parameters) -> list[str]:
     """Check that no expression names a module parameter outside."""
-    inside = {
-        id(node)
-        for parent in root.iter(_tag("componentInstantiation"))
-        for node in parent.iter()
-    }
-    found: list[str] = []
-    for node in root.iter():
-        if id(node) not in inside:
-            found.extend(
-                f"SCR 5.14: {name!r} is a module parameter used outside"
-                " its instantiation"
-                for name in sorted(_names(node) & params.module_ids)
-            )
-    return found
+    inside, owner = _scopes(root)
+    tags = {_tag(name) for name in EXPRESSIONS}
+    return [
+        f"SCR 5.14: {name!r} is a module parameter used outside"
+        " its instantiation"
+        for node in root.iter()
+        if node.tag in tags
+        for name in sorted(_names(node) & params.module_ids)
+        if owner.get(name) != inside.get(id(node))
+    ]
 
 
 def _names(node: Element) -> set[str]:
