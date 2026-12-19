@@ -249,6 +249,40 @@ def _core_map_problems(platform: dict[str, Any], bits: int) -> list[Mismatch]:
     ]
 
 
+def _sign_problems(
+    platform: dict[str, Any],
+    spans: list[tuple[str, int, int]],
+    reserved: list[tuple[str, int, int]],
+) -> list[Mismatch]:
+    """Refuse a negative address and a size that is not positive."""
+    found = [
+        Mismatch(
+            "platform",
+            "",
+            f"{name}: the base {hex_text(base)} is negative"
+            if base < 0
+            else f"{name}: the size {size} is not positive",
+        )
+        for name, base, size in spans + reserved
+        if base < 0 or size <= 0
+    ]
+    boot = platform_dict(platform, "boot")
+    points = [
+        (f"boot.{key}", boot[key])
+        for key in ("entry", "wait_restart")
+        if key in boot
+    ] + [
+        (f"peripheral {item.get('name')}", item["base"])
+        for item in platform_list(platform, "peripherals")
+        if "base" in item
+    ]
+    return found + [
+        Mismatch("platform", "", f"{name}: the address {value} is negative")
+        for name, value in points
+        if evaluate(value) < 0
+    ]
+
+
 def validate_platform(
     platform: dict[str, Any],
     generics: dict[str, bool | int] | None = None,
@@ -297,6 +331,7 @@ def validate_platform(
     ]
     execs = [s for s, r in zip(spans, regions, strict=True) if r.get("exec")]
     bits, problems = _bits(platform, xlen)
+    problems += _sign_problems(platform, spans, reserved)
     problems += overlaps("regions", spans) + overlaps("reserved", reserved)
     problems += [
         Mismatch(

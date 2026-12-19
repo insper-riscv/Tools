@@ -47,7 +47,7 @@ checks:                       # where each copy lives
 - **Symbols** in `expect`: `<REGION>.base|size|end|words`, `<reserved>.base|size|end`, `boot.entry|wait_restart`, `<PERIPHERAL>.base|size|window|index`.
 - **Numbers** accept hexadecimal, decimal, VHDL-based (`16#800#`), suffixes (`30K`, `0x800u`) and `+ - * /` (exact division), plus `log2()` (exact) and `clog2()` (rounded up, for address widths).
 - A check whose pattern matches nothing **fails** ("the copy moved"); `optional: true` skips a file that is absent, and the command names each skipped check in a `SKIPPED` line. With `--require-optional-checks` the absent file fails, for the CI of the repository that holds the files. A pattern with several matches must agree at every match.
-- Before the copies are read the map itself is validated: regions and reserved words do not overlap, reserved words sit inside a data region, `boot.entry` is in an executable region, `boot.wait_restart` is in the first region, the window of each peripheral is aligned, fits the space and overlaps neither another window nor a region, and the BOOT_MEMORY, the instruction memory and the data memory are in order (see section 9).
+- Before the copies are read the map itself is validated: no address is negative, every size of a region and of a reserved word is positive, regions and reserved words do not overlap, reserved words sit inside a data region, `boot.entry` is in an executable region, `boot.wait_restart` is in the first region, the window of each peripheral is aligned, fits the space and overlaps neither another window nor a region, and the BOOT_MEMORY, the instruction memory and the data memory are in order (see section 9).
 
 ## 2. Generating the files of the map
 
