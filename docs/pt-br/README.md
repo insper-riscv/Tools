@@ -43,6 +43,7 @@
 | [`spike_run`](modules/spike_run.md) | Roda os testes no Spike e informa o veredito. |
 | [`mem_validator`](modules/mem_validator.md) | Compara a cópia da memória de dados com o golden. |
 | [`trace_compare`](modules/trace_compare.md) | Compara instrução a instrução o projeto e o Spike. |
+| [`trace_common`](modules/trace_common.md) | Configura, coleta e decodifica o trace do processador. |
 
 ## 4. Módulos de placa
 

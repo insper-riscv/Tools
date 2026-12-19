@@ -1,0 +1,66 @@
+# `trace_common`
+
+Configures the processor trace, collects what the hardware recorded and rebuilds the execution down to the source line. E-Trace and N-Trace use the same parts of this module; the packets of each protocol are read by its own decoder.
+
+## 1. Platform parameters
+
+The trace the hardware has is described in `core.parameters` of `platform.yaml`. A value out of range is refused.
+
+| Constant | Values | Default |
+| :--- | :--- | :--- |
+| `DBG_TRACE` | `true`, `false` | `false` |
+| `DBG_TRACE_FORMAT` | `ETRACE`, `NTRACE` | `ETRACE` |
+| `DBG_TRACE_DATA` | `true`, `false` | `false` |
+| `DBG_TRACE_NTRACE_MODE` | `BTM`, `HTM`, `BOTH` | `BOTH` |
+| `DBG_TRACE_SINK` | `RAM`, `SMEM`, `PIB`, `ATB` | `RAM` |
+| `DBG_TRACE_RAM_KB` | 0 or a power of 2 | 0 |
+| `DBG_TRACE_PIB_WIDTH` | 0, 1, 2, 4, 8, 16 | 0 |
+| `DBG_TRACE_CONNECTOR` | `NONE`, `MIPI20`, `MICTOR38` | `NONE` |
+| `DBG_TRACE_RETURN_MODE` | `NONE`, `COUNTER`, `PARTIAL`, `FULL` | `NONE` |
+| `DBG_TRACE_RETURN_STACK` | 0 to 7 | 0 |
+| `DBG_TRACE_BPRED_BITS` | 0 to 7 | 0 |
+| `DBG_TRACE_JTC_BITS` | 0 to 7 | 0 |
+| `DBG_TRACE_TIME_BITS` | 0, 16, 32, 48 | 0 |
+
+## 2. Configure and collect
+
+The commands talk to the encoder and the RAM sink through the registers of the *Trace Control Interface* 1.0, by way of a running OpenOCD (Tcl server, port 6666). `--te-base` and `--ram-base` are the base addresses of the two components.
+
+```bash
+uv run riscv-tools trace configure --te-base 0x4000 --ram-base 0x5000 --platform platform.yaml
+uv run riscv-tools trace start --te-base 0x4000 --ram-base 0x5000
+uv run riscv-tools trace stop --te-base 0x4000 --ram-base 0x5000
+uv run riscv-tools trace collect --te-base 0x4000 --ram-base 0x5000 --output trace.bin
+```
+
+| Command | Effect |
+| :--- | :--- |
+| `configure` | Wakes the components and writes the protocol and the modes of the platform. `--option` enables optimizations (`sequential-jump`, `repeated-history`, `all-jumps` and `extend-address`, with `true` or `false`) and picks `mode=btm` or `mode=htm` in N-Trace. |
+| `start` | Enables the sink, the encoder and the instruction trace. With `--stop-on-wrap`, the trace stops when the RAM is full. |
+| `stop` | Disables the trace and waits for what is in flight. |
+| `collect` | Writes the content of the RAM, oldest byte first, and warns when the beginning was lost. |
+
+## 3. Decode
+
+```bash
+uv run riscv-tools trace decode --platform platform.yaml --elf program.elf --input trace.bin
+```
+
+| Option | Effect |
+| :--- | :--- |
+| `--protocol` | Replaces the protocol of the platform. |
+| `--format json` | One JSON object per line; instructions have `pc` and `insn`, which [trace_compare](trace_compare.md) reads, plus `file`, `line` and `function`. |
+| `--addr2line` | The `addr2line` of the toolchain; the default is `riscv32-unknown-elf-addr2line`. |
+| `--option KEY=VALUE` | Option of the protocol decoder; repeatable. |
+
+The program is built with `-g`. Without debug information the file comes out as `??`. Exit status `2` means a bad file, parameter or target.
+
+## 4. Tests
+
+| Test | What it checks |
+| :--- | :--- |
+| `tests/test_trace_common.py` | The classification of instructions, the ELF, the parameters, the configuration and collection registers, the Tcl server and the output. |
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

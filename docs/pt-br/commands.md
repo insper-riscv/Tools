@@ -59,6 +59,7 @@ O `sim` precisa do GHDL no `PATH` e o `spike-run` precisa do Spike, o simulador 
 | [`spike-run`](modules/spike_run.md) | sim | Roda cada teste no Spike e informa se passou. |
 | [`generate-golden`](modules/golden_generator.md) | sim | Gera um golden rodando um ELF no Spike. |
 | [`trace-compare`](modules/trace_compare.md) | não | Aponta a primeira instrução em que o projeto diverge do Spike. |
+| [`trace`](modules/trace_common.md) | não | Configura, coleta e decodifica o trace do processador. |
 
 ```bash
 uv run riscv-tools --config config.yaml compile --emit hex
