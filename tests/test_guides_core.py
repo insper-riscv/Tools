@@ -363,3 +363,34 @@ def test_vhdl_violations_are_told_one_by_one(tmp_path: Path) -> None:
     found = guides.check_guides(root, ["vhdl"]).violations
     check_equal({v.path for v in found}, {"src/a.vhd"})
     check(all(v.line > 0 and v.code != "exit" for v in found))
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        ".pylintrc",
+        ".rustfmt.toml",
+        ".clippy.toml",
+        "pylint.toml",
+        "pycodestyle.cfg",
+        "markdown.yaml",
+    ],
+)
+def test_every_local_copy_that_differs_is_refused(
+    tmp_path: Path, name: str
+) -> None:
+    """A local configuration unlike the reference gives status 2."""
+    sources = {
+        ".pylintrc": "a.py",
+        "pylint.toml": "a.py",
+        "pycodestyle.cfg": "a.py",
+        ".rustfmt.toml": "a.rs",
+        ".clippy.toml": "a.rs",
+        "markdown.yaml": "a.md",
+    }
+    root = _repository(
+        tmp_path / "r", {name: "own = 1\n", sources[name]: "x\n"}
+    )
+    report = guides.check_guides(root)
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in(f"{name} differs", report.problems[0])
