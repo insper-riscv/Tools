@@ -14,7 +14,14 @@ from riscv_tools.repo_walk import module_folder
 from riscv_tools.sources import ordered_sources
 
 PLATFORM_MODULES = ("Common-Components", "Core")
-IDENTITY = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+IDENTITY = (
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+)
 
 
 def _gitmodules(folder: Path, *names: str) -> None:
