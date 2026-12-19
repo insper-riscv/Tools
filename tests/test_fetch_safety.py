@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from new_project_support import git, platform_source
-from support import check
+from support import check, check_equal
 
 from riscv_tools.new_project.fetch import MODULES, fetch_workspace
 
@@ -52,3 +52,34 @@ def test_the_platform_address_is_checked(tmp_path: Path, source: str) -> None:
     with pytest.raises(ValueError, match="https or ssh"):
         fetch_workspace(source, tmp_path / "hardware")
     check(not (tmp_path / "hardware").exists())
+
+
+def test_a_submodule_name_with_a_space_is_read(tmp_path: Path) -> None:
+    """The name and the path of a section are not split at a space."""
+    platform_source(tmp_path / "remote")
+    platform = tmp_path / "remote/Platform"
+    text = (platform / ".gitmodules").read_text(encoding="utf-8")
+    text += '[submodule "my mod"]\n\tpath = my dir\n\turl = https://x\n'
+    head = git(platform, "rev-parse", "HEAD")
+    entry = f"160000,{head},my dir"
+    git(platform, "update-index", "--add", "--cacheinfo", entry)
+    _record(platform, text)
+    fetch_workspace(str(platform), tmp_path / "hardware")
+    clone = tmp_path / "hardware/Platform"
+    check_equal(git(clone, "config", "submodule.my mod.ignore"), "all")
+
+
+@pytest.mark.parametrize(
+    "url", ["https://x/a b", "https://x/a\n\t\tmore", "https://x/a\tb"]
+)
+def test_a_module_address_with_blanks_is_refused(
+    tmp_path: Path, url: str
+) -> None:
+    """A module address is checked before git reads it."""
+    platform_source(tmp_path / "remote")
+    platform = tmp_path / "remote/Platform"
+    text = (platform / ".gitmodules").read_text(encoding="utf-8")
+    old = f"url = {tmp_path / 'remote' / MODULES[0]}\n"
+    _record(platform, text.replace(old, f"url = {url}\n"))
+    with pytest.raises(ValueError, match="only https"):
+        fetch_workspace(str(platform), tmp_path / "hardware")
