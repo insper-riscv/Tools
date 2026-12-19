@@ -278,6 +278,8 @@ generate:
     path: runtime/boot_config.h
 ```
 
+An extension is 1 when it is in the list or when another one in the list turns it on, along any number of steps (`Zce` turns on `Zca`, `Zcb`, `Zcmp` and `Zcmt`, and `B` turns on `Zba`, `Zbb` and `Zbs`).
+
 | Macro | Value 1 when |
 | :--- | :--- |
 | `RV_ISA_M` | `M` is in the list |

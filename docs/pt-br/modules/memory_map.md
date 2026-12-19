@@ -278,6 +278,8 @@ generate:
     path: runtime/boot_config.h
 ```
 
+Uma extensão vale 1 quando está na lista ou quando outra da lista a liga, em qualquer número de passos (`Zce` liga `Zca`, `Zcb`, `Zcmp` e `Zcmt`, e `B` liga `Zba`, `Zbb` e `Zbs`).
+
 | Macro | Vale 1 quando |
 | :--- | :--- |
 | `RV_ISA_M` | `M` está na lista |
