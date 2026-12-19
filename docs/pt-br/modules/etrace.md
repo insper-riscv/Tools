@@ -13,6 +13,8 @@ Decodifica a *Efficient Trace for RISC-V* (E-Trace) 2.1, de instruções e de da
 
 O `irdepth` da versão 2.0, que a extensão de retorno implícito substitui, é recusado. Cada acesso de uma instrução com vários sai num pacote próprio, com o mesmo corpo de um load ou store. Um trace que não casa com o programa encerra o comando com o número do pacote.
 
+Os saltos `cm.jt` e `cm.jalt` são inferíveis: a RHTI os trata como saltos diretos, com a tabela estática e lida do ELF.
+
 ## 2. Parâmetros
 
 Os tamanhos e os modos vêm, nesta ordem, do `platform.yaml`, do pacote de apoio gravado no trace e das opções. O pacote de apoio não informa os tamanhos abaixo, então eles vêm da plataforma ou do padrão, salvo opção em contrário. Dele saem também os modos do trace de dados (`mmacas_ext`, `noaddr`, `nodata`, `full_daddress` e `full_data`).
@@ -30,6 +32,7 @@ Cada opção entra como `--option CHAVE=VALOR`.
 | Opção | Quando usar |
 | :--- | :--- |
 | `trap-vector=<mtvec>` | Exceção implícita ligada. |
+| `jvt=<endereço>` | O programa usa `cm.jt` ou `cm.jalt` e o ELF não tem o símbolo `__jvt_base$`. |
 | `source-bits`, `source` | Vários codificadores no mesmo fluxo; `source` escolhe um. |
 | `time-bytes` | O envelope tem carimbo de tempo. |
 | `type-bits` | Largura do campo `type`; 1 com `DBG_TRACE_DATA`. |

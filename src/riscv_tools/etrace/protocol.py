@@ -4,8 +4,9 @@ Opções (`--option CHAVE=VALOR`): os campos de `EncoderParameters` com
 hífens (como `privilege-width` ou `trap-vector`), os do envelope
 (`source-bits`, `time-bytes`, `type-bits`, `source`), os do trace de
 dados (`data-format-width`, `lrid-width`, `no-address`, `no-data`,
-`legacy-data`, `full-daddress`, `full-data`) e `wrapped`. O pacote de
-apoio padrão define os modos dos dados, e as opções valem sobre ele.
+`legacy-data`, `full-daddress`, `full-data`), `jvt` (a base da tabela de
+saltos, sem o símbolo `__jvt_base$` no ELF) e `wrapped`. O pacote de apoio
+padrão define os modos dos dados, e as opções valem sobre ele.
 """
 
 from collections.abc import Callable, Iterator, Mapping
@@ -102,7 +103,7 @@ class _Session:
         settings: TraceSettings,
         options: Mapping[str, str],
     ) -> None:
-        other = (*_FRAMING, *_DATA, "source", "wrapped")
+        other = (*_FRAMING, *_DATA, "source", "wrapped", "jvt")
         chosen = {k: v for k, v in options.items() if k not in other}
 
         def adjust(found: EncoderParameters) -> EncoderParameters:
@@ -158,6 +159,8 @@ def decode(
     ValueError
         Uma opção inválida ou um trace que não casa com o programa.
     """
+    if "jvt" in options:
+        program.set_jvt(_number("jvt", options["jvt"]))
     session = _Session(program, settings, options)
     framing = _framing(settings, options)
     start = 0

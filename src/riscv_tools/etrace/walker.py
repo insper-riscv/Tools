@@ -308,6 +308,11 @@ class Walker:
         if sequential is not None:
             self.cursor.pc = sequential
             return False
+        if insn.kind is Kind.TABLE_JUMP:
+            raise ValueError(
+                f"the jump table of {self.cursor.pc:#x} is unknown: the ELF has"
+                " no __jvt_base$; give --option jvt=<address>"
+            )
         target = self._implicit(insn, packet)
         if target is None:
             self._uninferable(packet, trap)

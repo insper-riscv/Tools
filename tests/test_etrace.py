@@ -11,7 +11,7 @@ import pytest
 import yaml
 from etrace_support import Bits, as_report, as_support, run_case, vectors
 from support import check, check_equal, check_false
-from trace_support import BASE, words
+from trace_support import BASE, add_symbol, words, write_elf
 
 from riscv_tools.etrace.data import DataDecoder, DataLayout
 from riscv_tools.etrace.decoder import Decoder
@@ -32,7 +32,8 @@ from riscv_tools.etrace.payload import (
 from riscv_tools.etrace.protocol import decode
 from riscv_tools.etrace.walker import Walker
 from riscv_tools.trace_common import events as ev
-from riscv_tools.trace_common.program import Program
+from riscv_tools.trace_common.instruction import Kind
+from riscv_tools.trace_common.program import Program, load_program
 from riscv_tools.trace_common.settings import load_settings, settings_from
 
 _DATA = vectors()
@@ -533,3 +534,24 @@ def test_data_full_modes_ignore_the_previous_values(diff: int) -> None:
             int.from_bytes(payload, "little"), 8 * len(payload)
         )
         check_equal(found, ev.DataAccess("store", address << 2, value, 4))
+
+
+def test_a_table_jump_is_inferred_from_the_elf(tmp_path: Path) -> None:
+    """O `__jvt_base$` diz onde a tabela do `cm.jalt` está."""
+    # cm.jalt 32, um c.nop, um `ret` e a entrada 32 da tabela.
+    code = words(0xA002 | (32 << 2), 0x0001, 0x8082, 0x0001)
+    code += (BASE + 4).to_bytes(4, "little")
+    elf = write_elf(tmp_path / "table.elf", code)
+    unknown = load_program(elf)
+    check_equal(unknown.instruction(BASE).kind, Kind.TABLE_JUMP)
+    add_symbol(elf, b"__jvt_base$", BASE + 8 - 4 * 32)
+    found = load_program(elf).instruction(BASE)
+    check_equal((found.kind, found.offset, found.is_call), (Kind.JUMP, 4, True))
+    walker = Walker(load_program(elf), EncoderParameters())
+    walker.cursor.pc = BASE
+    check_false(walker.step(None))
+    check_equal(walker.cursor.pc, BASE + 4)
+    walker = Walker(unknown, EncoderParameters())
+    walker.cursor.pc = BASE
+    with pytest.raises(ValueError, match="jump table"):
+        walker.step(None)

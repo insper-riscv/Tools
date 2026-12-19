@@ -13,6 +13,8 @@ Decodes the *Efficient Trace for RISC-V* (E-Trace) 2.1, instruction and data. Th
 
 The `irdepth` of version 2.0, which the implicit return extension replaces, is refused. Each access of an instruction with several of them comes in its own packet, with the same body as a load or store. A trace that does not match the program ends the command with the number of the packet.
 
+The `cm.jt` and `cm.jalt` jumps are inferable: the RHTI treats them as direct jumps, with a static table read from the ELF.
+
 ## 2. Parameters
 
 Sizes and modes come, in this order, from `platform.yaml`, from the support packet recorded in the trace and from the options. The support packet does not give the sizes below, so they come from the platform or the default, unless an option says otherwise. It also gives the data trace modes (`mmacas_ext`, `noaddr`, `nodata`, `full_daddress` and `full_data`).
@@ -30,6 +32,7 @@ Each option is given as `--option KEY=VALUE`.
 | Option | When to use it |
 | :--- | :--- |
 | `trap-vector=<mtvec>` | Implicit exception enabled. |
+| `jvt=<address>` | The program uses `cm.jt` or `cm.jalt` and the ELF has no `__jvt_base$` symbol. |
 | `source-bits`, `source` | Several encoders in one stream; `source` picks one. |
 | `time-bytes` | The envelope has a timestamp. |
 | `type-bits` | Width of the `type` field; 1 with `DBG_TRACE_DATA`. |
