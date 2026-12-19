@@ -85,7 +85,7 @@ The target and the extensions come from the `-march`. Extensions that the `rustc
 | 32 bits, base E | `riscv32e-unknown-none-elf` | `-C target-feature` with those of the core |
 | 64 bits | A JSON specification of its own, `riscv64i` or `riscv64e` | Inside the specification |
 
-`cargo build --release -Zbuild-std=core,alloc` runs with `RUSTC_BOOTSTRAP=1` on the stable toolchain, in an empty crate, with `debug = 2`, `panic = "abort"` and embedded bitcode, to serve a program with `lto`. The result becomes a `sysroot` in the `rust-<target>-<digest>` folder, where the digest covers the version and commit of the `rustc`, the target and the extensions. A new Rust version makes another folder.
+`cargo build --release -Zbuild-std=core,alloc` runs with `RUSTC_BOOTSTRAP=1` on the stable toolchain, in an empty crate, with `debug = 2`, `panic = "abort"` and embedded bitcode, to serve a program with `lto`. The result becomes a `sysroot` in the `rust-<target>-<digest>` folder, where the digest covers the version and commit of the `rustc`, the target and the extensions. A new Rust version makes another folder. The folder is valid when each library has the hash of the stamp and, for a target with a specification, `<target>.json` is the one of the key.
 
 The program uses the `sysroot` without `-Zbuild-std`:
 

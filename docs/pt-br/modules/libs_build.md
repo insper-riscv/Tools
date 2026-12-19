@@ -85,7 +85,7 @@ O alvo e as extensões saem do `-march`. Extensões que o `rustc` não conhece f
 | 32 bits, base E | `riscv32e-unknown-none-elf` | `-C target-feature` com as do núcleo |
 | 64 bits | Especificação própria em JSON, `riscv64i` ou `riscv64e` | Dentro da especificação |
 
-O `cargo build --release -Zbuild-std=core,alloc` roda com `RUSTC_BOOTSTRAP=1` sobre o toolchain estável, num crate vazio, com `debug = 2`, `panic = "abort"` e o bitcode embutido, para servir a um programa com `lto`. O resultado vira um `sysroot` na pasta `rust-<alvo>-<resumo>`, em que o resumo cobre a versão e o commit do `rustc`, o alvo e as extensões. Uma versão nova do Rust gera outra pasta.
+O `cargo build --release -Zbuild-std=core,alloc` roda com `RUSTC_BOOTSTRAP=1` sobre o toolchain estável, num crate vazio, com `debug = 2`, `panic = "abort"` e o bitcode embutido, para servir a um programa com `lto`. O resultado vira um `sysroot` na pasta `rust-<alvo>-<resumo>`, em que o resumo cobre a versão e o commit do `rustc`, o alvo e as extensões. Uma versão nova do Rust gera outra pasta. A pasta vale quando cada biblioteca tem o resumo do carimbo e, num alvo com especificação, o `<alvo>.json` é o da chave.
 
 O programa usa o `sysroot` sem `-Zbuild-std`:
 

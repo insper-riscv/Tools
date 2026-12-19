@@ -1,14 +1,17 @@
 """Concurrency, path boundaries and checks of generated libraries."""
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal
+from support import check, check_equal, check_in
 
 from riscv_tools import libs_build
 from riscv_tools.compiler import cxx
 from riscv_tools.libs_build import debug
+from riscv_tools.libs_build.rust import RustKey, verify
+from riscv_tools.libs_build.rust_target import RustTarget
 from riscv_tools.multilib.toolchain import Toolchain
 
 
@@ -96,3 +99,30 @@ def test_the_variants_are_read_in_any_order(
     monkeypatch.setattr(Toolchain, "_ask", ask)
     found = toolchain.variants("rv32i", "ilp32")
     check_equal([abi for _, abi in found], ["ilp32"])
+
+
+def _rust(tmp_path: Path, stamp: object) -> RustKey:
+    """Write a folder of Rust libraries of RV64 with a given stamp."""
+    target = RustTarget("riscv64i-x", "", '{"a": 1}')
+    key = RustKey("1.0", target)
+    (tmp_path / "rust.json").write_text(json.dumps(stamp))
+    return key
+
+
+def test_a_stamp_with_hashes_of_another_type_is_a_problem(
+    tmp_path: Path,
+) -> None:
+    """`sha256` that is not an object is told, not an AttributeError."""
+    key = _rust(tmp_path, {"sha256": ["x"]})
+    check_in("sha256", " ".join(verify(tmp_path, key)))
+
+
+def test_the_specification_of_the_target_is_checked(tmp_path: Path) -> None:
+    """A missing or changed `<target>.json` rejects the folder."""
+    key = _rust(tmp_path, {"sha256": {}})
+    spec = tmp_path / "riscv64i-x.json"
+    check_in("riscv64i-x.json", " ".join(verify(tmp_path, key)))
+    spec.write_text('{"a": 2}')
+    check_in("riscv64i-x.json", " ".join(verify(tmp_path, key)))
+    spec.write_text(key.target.spec)
+    check("riscv64i-x.json" not in " ".join(verify(tmp_path, key)))
