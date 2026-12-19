@@ -33,6 +33,8 @@ A test whose `tohost` never changes, or whose write the core does not serve (a s
 
 A failure whose own error text matches a known hardware/cable signature (e.g. `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) skips the remaining tiers: none of them can fix a JTAG chain that's physically down, and grinding through recompiles at ~4-5 minutes each has been observed to recover nothing in this situation.
 
+This also holds for the writes to the display. The result of the test is saved before the display is updated.
+
 By default the suite stops and the command exits with status 2, leaving `<build_dir>/real/run_progress.json`; repeating the same command resumes from the failed test. With `--wait-for-hardware` the command polls the JTAG chain every few seconds (see [`jtag`](jtag.md)) and resumes by itself when it comes back, for example after someone power-cycles the board. It is for an interactive session; CI keeps the default. A failed test in a completed suite exits with status 1.
 
 ## 3. Configuration

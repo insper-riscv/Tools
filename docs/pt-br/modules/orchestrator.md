@@ -33,6 +33,8 @@ Um teste cujo `tohost` nunca muda, ou cuja gravação o núcleo não atende (um 
 
 Uma falha cujo próprio texto de erro combina com uma assinatura conhecida de hardware/cabo (por exemplo `"can't scan jtag chain"`, `"jtag chain broken"`, `"hardware is not found"`) pula os níveis restantes: nenhum deles conserta uma chain JTAG fisicamente caída, e passar por recompilações de ~4-5 minutos cada, nessa situação, já se observou não recuperar nada.
 
+Isso vale também para as escritas no display. O resultado do teste é gravado antes de o display ser atualizado.
+
 Por padrão a suíte para e o comando sai com status 2, deixando `<build_dir>/real/run_progress.json`; repetir o mesmo comando retoma do teste que falhou. Com `--wait-for-hardware` o comando consulta a chain JTAG a cada poucos segundos (ver [`jtag`](jtag.md)) e retoma sozinho quando ela volta, por exemplo depois de alguém desligar e ligar a placa. É para uma sessão interativa; no CI fica o padrão. Um teste reprovado numa suíte completa sai com status 1.
 
 ## 3. Configuração
