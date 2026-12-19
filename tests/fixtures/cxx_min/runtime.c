@@ -1,26 +1,32 @@
-/* What a C++ program needs of the platform: exit() ends in _exit(), the
- * code going to `tohost`, where Spike's HTIF reads it; and the standard
- * streams, which `std::terminate` of libstdc++ names (the real runtime
- * of a platform has them in its stdio.c). Output is discarded. */
+// O que um programa C++ precisa da plataforma: o exit() termina no _exit(), que
+// leva o código a `tohost`, onde o HTIF do Spike o lê; e os fluxos padrão, que
+// o `std::terminate` da libstdc++ referencia (o runtime real de uma plataforma
+// os define no seu stdio.c). A saída é descartada.
+#include <stdint.h>
 #include <stdio.h>
 
-volatile unsigned int tohost[2] __attribute__((aligned(64)));
-volatile unsigned int fromhost[2] __attribute__((aligned(64)));
+// Palavra de 64 bits em que o HTIF recebe o código de saída.
+alignas(64) volatile uint32_t tohost[2];
+// Palavra de 64 bits em que o host responde ao programa.
+alignas(64) volatile uint32_t fromhost[2];
 
-void _exit(int code)
-{
-    tohost[1] = 0u;
-    tohost[0] = ((unsigned int)code << 1) | 1u;
+// Publica o código de saída no formato do HTIF e espera o host encerrar.
+[[noreturn]] void _exit(int code) {
+    tohost[1] = 0U;
+    tohost[0] = ((uint32_t)code << 1) | 1U;
     for (;;) {
     }
 }
 
-static int discard(char c, FILE *stream)
-{
-    (void)stream;
+// Descarta o caractere escrito e o devolve como sucesso.
+static int Discard(char c, [[maybe_unused]] FILE* stream) {
     return (unsigned char)c;
 }
 
-static FILE sink = FDEV_SETUP_STREAM(discard, NULL, NULL, _FDEV_SETUP_WRITE);
-FILE *const stdout = &sink;
-FILE *const stderr = &sink;
+// Fluxo sem destino, usado como saída padrão e de erro.
+static FILE sink =
+    FDEV_SETUP_STREAM(Discard, nullptr, nullptr, _FDEV_SETUP_WRITE);
+// Saída padrão que a picolibc espera da plataforma.
+FILE* const stdout = &sink;
+// Saída de erro que a picolibc espera da plataforma.
+FILE* const stderr = &sink;
