@@ -16,6 +16,22 @@ ENTITY_DEP_RE = re.compile(r"\bentity\s+work\.(\w+)", re.IGNORECASE)
 USE_DEP_RE = re.compile(r"\buse\s+work\.(\w+)", re.IGNORECASE)
 
 
+def strip_comments(text: str) -> str:
+    """Remove the line comments of VHDL text.
+
+    Parameters
+    ----------
+    text : str
+        The content of a file.
+
+    Returns
+    -------
+    str
+        The text without comments.
+    """
+    return re.sub(r"--[^\n]*", "", text)
+
+
 def _scan_file(
     f: Path,
     text: str,
@@ -37,6 +53,7 @@ def _scan_file(
         Maps a file to the names of the units it depends on; updated
         in place.
     """
+    text = strip_comments(text)
     for m in ENTITY_DECL_RE.finditer(text):
         unit_file[m.group(1).lower()] = f
 
