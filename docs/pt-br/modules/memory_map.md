@@ -574,7 +574,7 @@ O pacote de constantes (`config_pkg`) e o cabeçalho `rv32_platform.h` trazem a 
 | `<R>_CHIP_ALIGNED` | A região é alinhada |
 | `<R>_CHIP_HIGH` | A constante dos bits altos, válida quando alinhada |
 
-Estas constantes só entram no `config_pkg` quando a plataforma declara `offset`. O `rv32_platform.h` as traz como `RV32_<R>_CHIP_OFFSET`, `RV32_<R>_CHIP_LOW_BITS`, `RV32_<R>_CHIP_HIGH` e `RV_INSTR_WINDOW_KIB`.
+Estas constantes só entram no `config_pkg` quando a plataforma declara `offset`. O `rv32_platform.h` as traz como `RV_<R>_CHIP_OFFSET`, `RV_<R>_CHIP_LOW_BITS`, `RV_<R>_CHIP_HIGH` e `RV_INSTR_WINDOW_KIB`.
 
 ### 7.6. Várias memórias de instrução
 

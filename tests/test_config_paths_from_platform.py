@@ -1,5 +1,6 @@
 """Tests for the config paths that the platform's `generate` names."""
 
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +29,7 @@ GENERATE: dict[str, Any] = {
 
 
 @pytest.fixture(autouse=True)
-def _no_override():
+def _no_override() -> Iterator[None]:
     """Start each test with the profile of the platform."""
     set_override(None)
     yield
@@ -50,7 +51,9 @@ def _write(root: Path, generate: dict[str, Any] | None) -> None:
     (root / "platform.yaml").write_text(dump_platform(platform))
 
 
-def _config(root: Path, body: dict[str, Any], name: str = "config.yaml"):
+def _config(
+    root: Path, body: dict[str, Any], name: str = "config.yaml"
+) -> dict[str, Any]:
     """Write a config that names the platform and read it."""
     (root / name).write_text(
         yaml.safe_dump({"memory_map": "platform.yaml", **body})

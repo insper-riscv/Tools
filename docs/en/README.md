@@ -23,6 +23,12 @@
 | :--- | :--- |
 | [`cli`](modules/cli.md) | Reads the arguments and calls each command. |
 | [`process`](modules/process.md) | Starts the subprocesses, without a shell and with a timeout. |
+| [`proc`](modules/proc.md) | Runs a program showing and keeping its output. |
+| [`settings`](modules/settings.md) | Builds the configuration with the defaults of the modules. |
+| [`config_files`](modules/config_files.md) | Reads the configuration files and `extends:`. |
+| [`catalog_location`](modules/catalog_location.md) | Finds the board catalogue. |
+| [`repo_walk`](modules/repo_walk.md) | Walks the files that belong to the repository. |
+| [`rtl_names`](modules/rtl_names.md) | Reads the generics of the VHDL entities of the project. |
 | [`compiler`](modules/compiler.md) | Compiles C and assembly into ELF and binary. |
 | [`bin_to_image`](modules/bin_to_image.md) | Converts the binary into `.mif` and `.hex`. |
 | [`c_to_asm`](modules/c_to_asm.md) | Converts C into readable assembly. |

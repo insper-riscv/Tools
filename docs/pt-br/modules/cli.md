@@ -34,7 +34,10 @@ Uma falha do projeto, de um arquivo ou de uma ferramenta (configuração inváli
 | `parser_run.py` | `run`, `spike-run`, `sim`, `certify`, `certify-board` |
 | `parser_board.py` | `write-instr`, `zero-data`, `dump-data`, `load-data`, `load-instr`, `console`, `display`, `program`, `htif` |
 | `parser_board_id.py`, `parser_board_group.py` | `board scan`, `select`, `lock`, `doctor` e `generate` |
-| `parser_tools.py` | `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-tree`, `sources`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `flash-image`, `timing-paths` |
+| `parser_tools.py` | `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-tree`, `sources`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `flash-image`, `timing-paths`, `check-names` |
+| `parser_extensions.py` | `extensions` |
+| `parser_debug.py` | `debug`, `debug-semihosting` |
+| `parser_trace.py` | `trace` |
 | `parser_multilib.py`, `parser_build_libs.py` | `check-multilib`, `build-libs` |
 | `parser_request.py` | As opções `--march`, `--mabi`, `--platform`, `--gcc` e `--readelf` que os dois dividem |
 | `parser_catalog.py` | `check-boards` |

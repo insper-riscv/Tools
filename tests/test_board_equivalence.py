@@ -4,7 +4,7 @@ from multifpga_support import FIXTURES, generated
 from support import check, check_equal, check_in
 
 from riscv_tools.board_equivalence import HandWritten, compare
-from riscv_tools.board_equivalence.core import pins_of
+from riscv_tools.board_equivalence.core import Report, pins_of
 
 HAND = FIXTURES / "handwritten"
 NAME = "de0_cv_de0_cv"
@@ -27,7 +27,7 @@ def _generated() -> HandWritten:
     )
 
 
-def _report():
+def _report() -> Report:
     """Compare with the PLL module renamed."""
     return compare(
         _hand(), _generated(), {"sdram_platform_pll": f"{NAME}_pll"}

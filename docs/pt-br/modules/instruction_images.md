@@ -31,6 +31,14 @@ O `write-instr` e o `program` só gravam a primeira memória. Um `.mif` só com 
 | FLASH NOR | Gravar o chip por fora |
 | SDRAM | `load-instr` com `--address` na faixa dela |
 
+## 4. Testes
+
+| Teste | O que verifica |
+| :--- | :--- |
+| `tests/test_instruction_memories.py::test_the_images_are_split_by_memory` | Cada memória emulada recebe a sua parte da imagem. |
+| `tests/test_instruction_memories.py::test_only_the_first_memory_is_written_at_run_time` | A gravação em execução para na primeira memória. |
+| `tests/test_instruction_memories.py::test_a_full_compile_splits_the_program_again` | A compilação completa reparte o programa de novo. |
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

@@ -126,7 +126,7 @@ When the platform asks for video, the `TopSpec` carries the `VideoPlan` and `vid
 
 ### 3.2. External peripherals
 
-Each entry of `peripherals` with an external `kind` (section 9.6 of [memory_map](memory_map.md)) becomes an instance of the `Peripherals` entity, labelled `u_<name>`, wired to the pins of the board role and to an external bus of the SoC. Without an external peripheral the top gets nothing, and a peripheral the board omits (`need: optional`) has its read data and its interrupt tied to zero.
+Each entry of `peripherals` with an external `kind` (section 9.6 of [memory_map](memory_map.md)) becomes an instance of the `Peripherals` entity, labelled `inst_<name>`, wired to the pins of the board role and to an external bus of the SoC. Without an external peripheral the top gets nothing, and a peripheral the board omits (`need: optional`) has its read data and its interrupt tied to zero.
 
 The contract with the SoC is the following.
 

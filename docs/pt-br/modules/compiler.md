@@ -168,7 +168,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 
 ## 10. Uso
 
-Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#3-uso) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
+Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#2-como-usar) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), o [`c_to_asm`](c_to_asm.md) (para inspeção de `.S`) ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`).
 
 | Opção do `compile` | Efeito |
 | :--- | :--- |
