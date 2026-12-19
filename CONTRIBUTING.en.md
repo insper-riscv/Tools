@@ -12,6 +12,7 @@ The per-language coding rules live in the [organization contribution guides](htt
 | :--- | :--- | :--- |
 | Python | The whole `riscv_tools` package and the tests | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
 | VHDL | The files checked by the `vhdl_style` module | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/vhdl.md) |
+| Rust | The `semihosting.rs` template of `debug_session`, with no crate, checked only by `rustfmt` | [rust.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/rust.md) |
 | Dockerfile | The `Dockerfile` at the root | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/dockerfile.md) |
 
 The commands the CI runs for these languages are in section 4, and this repository's VSG configuration is in section 5.

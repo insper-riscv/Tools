@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_in, check_not_in
+from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.guides import config
 from riscv_tools.guides.adapters import ADAPTERS
@@ -100,6 +100,7 @@ def test_each_formatter_has_a_fix_and_each_reader_does_not(
     tmp_path: Path,
 ) -> None:
     """Only the formatters can rewrite files."""
+    (tmp_path / "Cargo.toml").write_text("")
     files = {
         "python": ["a.py"],
         "bash": ["a.sh"],
@@ -130,6 +131,7 @@ def test_dockerfile_uses_the_reference_configuration(
 
 def test_rust_clippy_reads_the_reference_folder(tmp_path: Path) -> None:
     """Clippy is pointed at the folder of the reference by variable."""
+    (tmp_path / "Cargo.toml").write_text("")
     context = _context(tmp_path, tmp_path / "s", {"rust": ["src/main.rs"]})
     tools = _by_name(ADAPTERS["rust"](context))
     clippy = tools["cargo-clippy"]
@@ -253,3 +255,77 @@ project-includes = ["src", "tests/**/*.py"]
 paths = ["src"]
 exclude = ["src/gen"]
 """
+
+
+def test_rust_without_a_manifest_only_formats(tmp_path: Path) -> None:
+    """A loose `.rs` file, as a template, has no crate for `cargo`."""
+    context = _context(tmp_path, tmp_path / "s", {"rust": ["src/a.rs"]})
+    (spec,) = ADAPTERS["rust"](context)
+    check_equal(spec.name, "rustfmt")
+    check_in("--check", spec.command)
+    check_not_in("--check", spec.fix or [])
+    check_equal(spec.command[-1], "src/a.rs")
+
+
+def test_the_arguments_of_paths_yaml_reach_every_tool(tmp_path: Path) -> None:
+    """The check and the fix of each tool get its arguments."""
+    (tmp_path / "Cargo.toml").write_text("")
+    files = {
+        "python": ["a.py"],
+        "bash": ["a.sh"],
+        "rust": ["a.rs"],
+        "c-cpp": ["a.c"],
+        "dart": ["a.dart"],
+    }
+    context = _context(tmp_path, tmp_path / "s", files)
+    names = ("ruff-format", "shfmt", "cargo-fmt", "dart-format")
+    others = ("shellcheck", "cargo-clippy", "cargo-audit", "cargo-deny")
+    context.extra = {n: [f"--x-{n}"] for n in (*names, *others)}
+    context.extra["clang-format"] = ["--x-clang-format"]
+    built = {
+        spec.name: spec
+        for language in files
+        for spec in ADAPTERS[language](context)
+    }
+    for name, words in context.extra.items():
+        check_in(words[0], built[name].command)
+        if built[name].fix:
+            check_in(words[0], built[name].fix or [])
+    command = built["shfmt"].command
+    check(command.index("--x-shfmt") < command.index("a.sh"))
+
+
+def test_deptry_leaves_out_the_guides_globs(tmp_path: Path) -> None:
+    """The globs add to the `extend_exclude` of the repository."""
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.deptry]\nextend_exclude = ["own"]\n'
+    )
+    (tmp_path / "paths.yaml").write_text(
+        "tree:\n  guides:\n    exclude: ['gen/*.py']\n"
+    )
+    context = _context(tmp_path, tmp_path / "s", {"python": ["a.py"]})
+    command = _by_name(ADAPTERS["python"](context))["deptry"].command
+    check_in("--extend-exclude=own", command)
+    check_in(r"--extend-exclude=^gen/.*\.py$", command)
+
+
+def test_codeclone_reads_a_copy_without_the_excluded_files(
+    tmp_path: Path,
+) -> None:
+    """`codeclone` has no flag to exclude, so it gets a copy."""
+    root = tmp_path / "repo"
+    (root / "gen").mkdir(parents=True)
+    for name in ("a.py", "gen/b.py", "codeclone.baseline.json"):
+        (root / name).write_text("")
+    context = _context(root, tmp_path / "s", {"python": ["a.py"]})
+    spec = _by_name(ADAPTERS["python"](context))["codeclone"]
+    check_equal(spec.command, ["codeclone", ".", "--fail-on-new"])
+    (root / "paths.yaml").write_text(
+        "tree:\n  guides:\n    exclude: ['gen/*']\n"
+    )
+    spec = _by_name(ADAPTERS["python"](context))["codeclone"]
+    mirror = Path(spec.command[1])
+    check((mirror / "a.py").is_file())
+    check((mirror / "codeclone.baseline.json").is_file())
+    check(not (mirror / "gen").exists())
+    check_equal(spec.parse(f"{mirror}/a.py:3: x")[0].path, "a.py")
