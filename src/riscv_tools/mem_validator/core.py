@@ -13,53 +13,74 @@ from pathlib import Path
 CONTENT_RE = re.compile(
     r"CONTENT\s+BEGIN(.*)END\s*;", re.IGNORECASE | re.DOTALL
 )
-LINE_RE = re.compile(r"^\s*([0-9A-Fa-f]+)\s*:\s*([0-9A-Fa-f]+)\s*;")
+LINE_RE = re.compile(r"^\s*([0-9A-Fa-f]+)\s*:\s*([0-9A-Fa-f\s]+)$")
 RANGE_RE = re.compile(
-    r"^\s*\[([0-9A-Fa-f]+)\.\.([0-9A-Fa-f]+)\]\s*:\s*([0-9A-Fa-f]+)\s*;"
+    r"^\s*\[([0-9A-Fa-f]+)\.\.([0-9A-Fa-f]+)\]\s*:\s*([0-9A-Fa-f\s]+)$"
 )
 DATA_RADIX_RE = re.compile(r"DATA_RADIX\s*=\s*(\w+)\s*;", re.IGNORECASE)
+ADDRESS_RADIX_RE = re.compile(r"ADDRESS_RADIX\s*=\s*(\w+)\s*;", re.IGNORECASE)
+# Comentários do .mif, `-- até o fim` e `% entre por cento %`.
+_COMMENT_RE = re.compile(r"--[^\n]*|%[^%]*%")
 # Quartus' own .mif radix names, mapped to Python's int() base.
-_RADIX_TO_BASE = {"BIN": 2, "HEX": 16, "DEC": 10, "OCT": 8}
+_RADIX_TO_BASE = {"BIN": 2, "HEX": 16, "DEC": 10, "OCT": 8, "UNS": 10}
 # How many individual byte diffs compare() prints before truncating,
 # more than this and the output stops being useful anyway.
 _MAX_DIFFS_SHOWN = 50
 _BYTE_MASK = 0xFF
 
 
-def _parse_mif_line(line: str, base: int) -> dict[int, int]:
-    """Parse one CONTENT line, a single address or an address range.
+def _parse_mif_statement(
+    statement: str, address_base: int, base: int
+) -> dict[int, int]:
+    """Parse one CONTENT statement, without its `;`.
 
     Parameters
     ----------
-    line : str
-        The stripped line, `ADDR : VALUE;` or `[START..END] : VALUE;`.
+    statement : str
+        `ADDR : V0 V1` or `[START..END] : V0 V1`.
+    address_base : int
+        Numeric base of the addresses.
     base : int
-        Numeric base of the value column.
+        Numeric base of the values.
 
     Returns
     -------
     dict of {int: int}
-        The {word_address: word_value} entries the line defines, empty
-        when the line is neither form.
+        The {word_address: word_value} entries, empty when the
+        statement is neither form. Several values go to consecutive
+        addresses, and repeat to fill a range.
     """
-    rm = RANGE_RE.match(line)
-    if rm:
-        start, end, val = (
-            int(rm.group(1), 16),
-            int(rm.group(2), 16),
-            int(rm.group(3), base),
-        )
-        return dict.fromkeys(range(start, end + 1), val)
-    lm = LINE_RE.match(line)
-    if lm:
-        return {int(lm.group(1), 16): int(lm.group(2), base)}
-    return {}
+    found = RANGE_RE.match(statement) or LINE_RE.match(statement)
+    if not found:
+        return {}
+    *bounds, listed = found.groups()
+    values = [int(value, base) for value in str(listed).split()]
+    start = int(str(bounds[0]), address_base)
+    end = (
+        int(str(bounds[1]), address_base)
+        if len(bounds) > 1
+        else start + len(values) - 1
+    )
+    return {
+        address: values[index % len(values)]
+        for index, address in enumerate(range(start, end + 1))
+    }
+
+
+def _radix(mif_path: Path, text: str, pattern: re.Pattern[str]) -> int:
+    """Read a radix of the header as a base, HEX when it is absent."""
+    found = pattern.search(text)
+    radix = found.group(1).upper() if found else "HEX"
+    if radix not in _RADIX_TO_BASE:
+        kind = pattern.pattern.split("\\")[0]
+        raise ValueError(f"{mif_path}: unsupported {kind} {radix!r}")
+    return _RADIX_TO_BASE[radix]
 
 
 def parse_mif_words(mif_path: Path) -> dict[int, int]:
     """Parse a .mif's CONTENT BEGIN...END; block into a word map.
 
-    Handles both single-address lines (`ADDR : VALUE;`) and Quartus'
+    Handles address lines (`ADDR : V0 V1;`) and Quartus'
     address-range lines (`[START..END] : VALUE;`, used to fill unused
     depth), as produced by mem_edit.dump/ram_dump.dump_ram.
 
@@ -78,26 +99,22 @@ def parse_mif_words(mif_path: Path) -> dict[int, int]:
     Raises
     ------
     ValueError
-        mif_path has no CONTENT ... END; block, or its DATA_RADIX
-        (default HEX per the .mif spec) isn't one of BIN/HEX/DEC/OCT.
+        mif_path has no CONTENT ... END; block, or its ADDRESS_RADIX or
+        DATA_RADIX (default HEX) isn't one of BIN, HEX, DEC, OCT, UNS.
     """
-    text = mif_path.read_text()
+    text = _COMMENT_RE.sub("", mif_path.read_text())
     m = CONTENT_RE.search(text)
     if not m:
         raise ValueError(f"{mif_path}: no CONTENT ... END; block found")
-    # Address column is always ADDRESS_RADIX=HEX in the files this
-    # package writes/reads, but DATA_RADIX varies; Quartus'
-    # save_content_from_memory_to_file (see dump_mem.tcl) emits BIN,
-    # not HEX, so the value column must be parsed with the base the
-    # header actually declares rather than assumed.
-    radix_m = DATA_RADIX_RE.search(text)
-    radix = radix_m.group(1).upper() if radix_m else "HEX"
-    if radix not in _RADIX_TO_BASE:
-        raise ValueError(f"{mif_path}: unsupported DATA_RADIX {radix!r}")
-    base = _RADIX_TO_BASE[radix]
+    # Quartus' save_content_from_memory_to_file (see dump_mem.tcl)
+    # emits BIN data, so each column takes the base of the header.
+    address_base = _radix(mif_path, text, ADDRESS_RADIX_RE)
+    base = _radix(mif_path, text, DATA_RADIX_RE)
     words: dict[int, int] = {}
-    for raw_line in m.group(1).splitlines():
-        words.update(_parse_mif_line(raw_line.strip(), base))
+    for statement in m.group(1).split(";"):
+        words.update(
+            _parse_mif_statement(statement.strip(), address_base, base)
+        )
     return words
 
 
