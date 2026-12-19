@@ -59,6 +59,7 @@ uv run riscv-tools --config config.yaml compile --emit asm
 | [`spike-run`](modules/spike_run.md) | yes | Runs each test on Spike and reports whether it passed. |
 | [`generate-golden`](modules/golden_generator.md) | yes | Generates a golden by running an ELF on Spike. |
 | [`trace-compare`](modules/trace_compare.md) | no | Points at the first instruction where the design diverges from Spike. |
+| [`trace`](modules/trace_common.md) | no | Configures, collects and decodes the processor trace. |
 
 ```bash
 uv run riscv-tools --config config.yaml compile --emit hex

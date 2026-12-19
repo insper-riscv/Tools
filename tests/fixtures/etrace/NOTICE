@@ -1,0 +1,22 @@
+riscv_etrace_vectors.json
+    Converted from the tracer tests (src/tests/*.rs) of riscv-etrace 0.11.0,
+    https://github.com/fzi-forschungszentrum-informatik/riscv-etrace
+    Copyright (C) 2025, 2026 FZI Forschungszentrum Informatik
+    SPDX-License-Identifier: Apache-2.0
+
+    riscv-etrace was developed at FZI Forschungszentrum Informatik, Karlsruhe,
+    Germany. Its development was partially funded by the German Federal
+    Ministry of Research, Technology, and Space (BMFTR) within the project
+    Scale4Edge (grant number 16ME0126).
+
+    Changes: only the instruction addresses, the exception addresses and the
+    packet fields are kept. In the case recursion_iret_ext the field irets is
+    0 instead of 3: E-Trace 2.1 counts the implicit returns since the last
+    branch, and riscv-etrace counts them since the last packet.
+
+reference.json
+    Traces recorded by the Python reference encoder of the RISC-V E-Trace
+    specification (referenceFlow/scripts/encoder_model.py and
+    data_encoder_model.py, BSD-2-Clause, Copyright 2019-2021 Siemens),
+    https://github.com/riscv-non-isa/riscv-trace-spec, commit 5819b7d, over
+    the execution on Spike of small C, C++ and Rust programs.

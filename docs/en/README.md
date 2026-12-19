@@ -43,6 +43,8 @@
 | [`spike_run`](modules/spike_run.md) | Runs the tests on Spike and reports the verdict. |
 | [`mem_validator`](modules/mem_validator.md) | Compares the data memory dump with the golden. |
 | [`trace_compare`](modules/trace_compare.md) | Compares the design and Spike instruction by instruction. |
+| [`trace_common`](modules/trace_common.md) | Configures, collects and decodes the processor trace. |
+| [`etrace`](modules/etrace.md) | Decodes the E-Trace 2.1, instruction and data. |
 
 ## 4. Board modules
 
