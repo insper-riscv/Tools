@@ -3,8 +3,8 @@
 Cada chave de `buses` é um papel do registro de tipos
 (`riscv_tools.memory_map.kinds`) e tem um mapeamento, ou uma lista deles
 quando a placa tem várias cópias do papel (os dois canais PS/2 da
-DE0-CV). Um mapeamento dá, para cada pino do papel, o sinal do arquivo de
-pinos, que pode ser um barramento:
+DE0-CV). Um mapeamento dá, para cada pino do papel, o sinal do arquivo
+de pinos, que pode ser um barramento:
 
 ```yaml
 buses:
@@ -37,8 +37,8 @@ def role_variants(role: str, chip: str = "") -> list[kinds.Variant]:
     role : str
         O papel (`sd`, `adc`).
     chip : str, optional
-        O chip que uma cópia do papel liga; limita a lista quando o papel
-        tem uma entidade para cada chip.
+        O chip que uma cópia do papel liga; limita a lista quando o
+        papel tem uma entidade para cada chip.
 
     Returns
     -------
@@ -85,7 +85,7 @@ def role_pins(role: str, chip: str = "") -> dict[str, bool]:
 
 
 def _chip_choices(role: str) -> tuple[str, ...]:
-    """Lista os chips que o registro conhece para um papel, se houver."""
+    """Lista os chips que o registro conhece para um papel."""
     return tuple(
         key
         for kind in kinds.EXTERNAL.values()

@@ -1,8 +1,8 @@
 """Lê os blocos de um YAML de plataforma no que os Tools usam dentro.
 
-Um arquivo de plataforma descreve o core (`core`), as memórias (`memory`)
-e os periféricos (`peripherals`) em blocos. O `normalize` deriva deles o
-perfil e os extras (ver `riscv_tools.memory_map.core_profile`) e as
+Um arquivo de plataforma descreve em blocos o core (`core`), as memórias
+(`memory`) e os periféricos (`peripherals`). O `normalize` deriva deles
+o perfil e os extras (ver `riscv_tools.memory_map.core_profile`) e as
 regiões, as quatro escolhas de memória e a lista de periféricos (ver
 `riscv_tools.memory_map.layout`), e recusa as chaves que eles
 substituem.

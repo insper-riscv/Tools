@@ -1,11 +1,11 @@
 """Acha e lê os arquivos do catálogo de placas.
 
 O catálogo fica em dois lugares. As placas e as famílias estão na pasta
-`boards/` do repositório dono das plataformas (ou da pasta `Platform` que
-ele monta), e os chips estão na pasta `chips/` do repositório de memória,
-dono dos controladores que leem seus tempos. Os arquivos de chip nomeiam
-o chip base com `extends: <chip>`, a mesma chave que os arquivos de
-configuração usam, lida pelo mesmo código.
+`boards/` do repositório dono das plataformas (ou da pasta `Platform`
+que ele monta), e os chips estão na pasta `chips/` do repositório de
+memória, dono dos controladores que leem seus tempos. Os arquivos de
+chip nomeiam o chip base com `extends: <chip>`, a mesma chave que os
+arquivos de configuração usam, lida pelo mesmo código.
 """
 
 from dataclasses import dataclass
@@ -146,8 +146,8 @@ class Catalog:
         Returns
         -------
         Catalog
-            As pastas. `Platform/boards` vence `boards`, e `Memory/chips`
-            (ou `Platform/Memory/chips`) vence `chips`.
+            As pastas. `Platform/boards` vence `boards`, e
+            `Memory/chips` (ou `Platform/Memory/chips`) vence `chips`.
         """
         mounted = module_folder(root, "Memory") / "chips"
         return cls(

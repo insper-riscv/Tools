@@ -1,7 +1,7 @@
 """Diz a que cada sinal de uma placa está ligado.
 
-Um sinal de um conector de expansão está livre para um periférico usar, e
-os demais pertencem a um componente da placa. As duas respostas vêm do
+Um sinal de um conector de expansão está livre para um periférico usar,
+e os demais pertencem a um componente da placa. As duas respostas vêm do
 `board.yaml`. Os conectores são os papéis de `io` marcados como
 `bidirectional`, e os componentes são os outros papéis, as memórias, a
 saída de vídeo, os barramentos, o console e os clocks.

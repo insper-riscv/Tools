@@ -4,8 +4,8 @@ O linker script gerado já tem um `ASSERT` que recusa uma memória de boot
 maior que a BOOT_MEMORY, mas só quando alguém faz o link. A medida daqui
 roda antes do hardware. Ela monta e liga o `boot_memory.S` da plataforma
 com o toolchain, com as checagens de tamanho do linker script
-desligadas, para que uma memória de boot grande demais seja medida em vez
-de recusada, e diz quantos bytes cada arquivo fonte (a base e um
+desligadas, para que uma memória de boot grande demais seja medida em
+vez de recusada, e diz quantos bytes cada arquivo fonte (a base e um
 fragmento por extensão) colocou na imagem.
 
 O `boot_memory.S` fica ao lado do linker script gerado
@@ -74,7 +74,7 @@ class BootSize:
 
 
 def _without_end_asserts(text: str) -> str:
-    """Remove cada `ASSERT` que compara com o `LENGTH` de uma memória."""
+    """Remove cada `ASSERT` que compara com `LENGTH` de uma memória."""
     kept: list[str] = []
     done = 0
     for found in _ASSERT.finditer(text):

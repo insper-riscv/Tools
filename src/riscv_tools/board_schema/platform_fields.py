@@ -3,8 +3,8 @@
 Uma plataforma que nomeia uma placa (`board` ou `boards`) também escolhe
 o backend das memórias externas, os clocks, o console e os papéis de
 entradas e saídas que quer. Os campos mais antigos (o mapa, o perfil, os
-periféricos) são do módulo do mapa de memória, e este lê só os novos, com
-as mesmas checagens de tipo dos outros arquivos do catálogo.
+periféricos) são do módulo do mapa de memória, e este lê só os novos,
+com as mesmas checagens de tipo dos outros arquivos do catálogo.
 """
 
 from dataclasses import dataclass
@@ -434,8 +434,8 @@ def _io(top: Section) -> dict[str, IoNeed]:
 def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
     """Lista as memórias de cada lado depois da primeira.
 
-    As primeiras são `memory.rom` e `memory.ram`. O `memory_map.segments`
-    já conferiu o tipo de cada uma das outras.
+    As primeiras são `memory.rom` e `memory.ram`. O
+    `memory_map.segments` já conferiu o tipo de cada uma das outras.
 
     Parameters
     ----------
@@ -476,7 +476,8 @@ def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
     Returns
     -------
     dict of str to MemoryUse
-        As memórias, com as chaves `rom`, `ram` e as de `_more_memories`.
+        As memórias, com as chaves `rom`, `ram` e as de
+        `_more_memories`.
     """
     memory = top.section("memory")
     found: dict[str, MemoryUse] = {}
@@ -496,8 +497,8 @@ def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
 def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
     """Lê os campos de placa de uma plataforma, conferindo os tipos.
 
-    Os campos do mapa não são lidos aqui, e as chaves que esta função não
-    conhece ficam para o módulo que é dono delas.
+    Os campos do mapa não são lidos aqui, e as chaves que esta função
+    não conhece ficam para o módulo que é dono delas.
 
     Parameters
     ----------

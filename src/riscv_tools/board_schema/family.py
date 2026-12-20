@@ -108,7 +108,7 @@ def _block_ram(parent: Section) -> tuple[str | None, int | None]:
 
 
 def _options(top: Section) -> tuple[str | None, bool, tuple[str, ...]]:
-    """Lê os campos opcionais (calibração, slew rate e linhas do QSF)."""
+    """Lê os opcionais (calibração, slew rate e linhas do QSF)."""
     calibration = top.text("calibration", required=False, nullable=True)
     slew_rate = top.flag("slew_rate", required=False, default=True)
     qsf = tuple(top.texts("qsf", required=False))

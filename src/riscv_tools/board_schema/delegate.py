@@ -1,8 +1,8 @@
 """Um atributo somente leitura que repassa a um campo de um grupo.
 
-Um registro com muitos campos os guarda em poucos grupos congelados, para
-que cada classe tenha poucos atributos, e ainda responde pelo nome plano
-de cada campo, pois `board.device` lê `board.identity.device`.
+Um registro com muitos campos os guarda em poucos grupos congelados,
+para que cada classe tenha poucos atributos, e ainda responde pelo nome
+plano de cada campo, pois `board.device` lê `board.identity.device`.
 """
 
 from dataclasses import dataclass

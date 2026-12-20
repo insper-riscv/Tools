@@ -97,7 +97,8 @@ def _run_check(
     ----------
     check : dict of {str: Any}
         A checagem, com `file`, `pattern` ou `yaml`, `expect` e,
-        opcionalmente, `name` e `optional` (pula quando o arquivo falta).
+        opcionalmente, `name` e `optional` (pula quando o arquivo
+        falta).
     root : Path
         A raiz do projeto a que o arquivo é relativo.
     table : dict of {str: int}

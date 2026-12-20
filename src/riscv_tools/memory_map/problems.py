@@ -1,4 +1,4 @@
-"""Reúne todos os problemas de coerência das seções de uma plataforma."""
+"""Reúne os problemas de coerência das seções de uma plataforma."""
 
 from typing import Any
 
@@ -18,7 +18,7 @@ def platform_problems(
     generics: dict[str, bool | int] | None = None,
     xlen: int | None = None,
 ) -> list[Mismatch]:
-    """Confere o mapa, os bancos, os chips, as interrupções e os clocks.
+    """Confere mapa, bancos, chips, interrupções e clocks.
 
     Parameters
     ----------
@@ -28,8 +28,8 @@ def platform_problems(
         Os generics do perfil; sem eles, as checagens que precisam do
         perfil (as interrupções, a V-A5) são puladas.
     xlen : int, optional
-        A largura de registrador da V-A2 e da V-A5, no lugar da do perfil
-        da plataforma.
+        A largura de registrador da V-A2 e da V-A5, no lugar da do
+        perfil da plataforma.
 
     Returns
     -------

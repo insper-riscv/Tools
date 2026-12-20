@@ -173,8 +173,8 @@ def role_count(role: IoRole) -> int:
     Returns
     -------
     int
-        A soma do `group_count` de cada grupo, ou seja, os pinos do papel
-        ou, no display, os seus dígitos.
+        A soma do `group_count` de cada grupo, ou seja, os pinos do
+        papel ou, no display, os seus dígitos.
     """
     return sum(group_count(spec) for spec in role.all_groups)
 
@@ -206,8 +206,8 @@ def bracketed(name: str) -> str:
     Returns
     -------
     str
-        `HSMC_CLKIN_N1` como `HSMC_CLKIN_N[1]`; o próprio nome quando não
-        termina em dígitos.
+        `HSMC_CLKIN_N1` como `HSMC_CLKIN_N[1]`; o próprio nome quando
+        não termina em dígitos.
     """
     found = re.fullmatch(r"(.*[A-Za-z_])(\d+)", name)
     return name if found is None else f"{found[1]}[{found[2]}]"

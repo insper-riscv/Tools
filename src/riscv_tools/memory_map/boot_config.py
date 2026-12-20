@@ -1,8 +1,8 @@
 """O cabeçalho que diz à memória de boot que extensões o core tem.
 
 A memória de boot é montada com um fragmento por extensão, e um arquivo
-`.S` escolhe os fragmentos com o pré-processador. O cabeçalho é gerado do
-bloco `core` da plataforma, para que nenhuma chave seja digitada duas
+`.S` escolhe os fragmentos com o pré-processador. O cabeçalho é gerado
+do bloco `core` da plataforma, para que nenhuma chave seja digitada duas
 vezes, assim:
 
 ```yaml
@@ -13,15 +13,15 @@ generate:
 
 Ele tem um `RV_ISA_<EXTENSION>` para cada extensão e extra do bloco (1
 quando o core tem, 0 quando não tem), `RV_RVE` para a base E e
-`RV32_TEST_WAIT`. Uma extensão que outra liga também vale 1, como `Zicsr`
-com `Zicntr` ou `Zihpm`, `Zmmul` com `M`, `Zcmt` com `Zce` e `Zba` com
-`B`.
+`RV32_TEST_WAIT`. Uma extensão que outra liga também vale 1, como
+`Zicsr` com `Zicntr` ou `Zihpm`, `Zmmul` com `M`, `Zcmt` com `Zce` e
+`Zba` com `B`.
 
 O `RV32_TEST_WAIT` separa as duas compilações da memória de boot. Com
 `boot.wait_restart` ele é 1, e a memória de boot é a dos testes, que
-mantém o ponto de espera para onde um teste terminado salta, fixo naquele
-endereço. Sem a chave ele é 0, a memória de boot é a de uma aplicação e o
-ponto de espera não é montado.
+mantém o ponto de espera para onde um teste terminado salta, fixo
+naquele endereço. Sem a chave ele é 0, a memória de boot é a de uma
+aplicação e o ponto de espera não é montado.
 """
 
 import re

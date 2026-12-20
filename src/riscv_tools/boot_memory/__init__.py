@@ -1,4 +1,4 @@
-"""Gera o bootloader fixo e comum (boot_memory.S) uma vez por execução."""
+"""Gera o bootloader comum (boot_memory.S) uma vez por execução."""
 
 from riscv_tools.boot_memory.core import (
     BootMemoryOptions,

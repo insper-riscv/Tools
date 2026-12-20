@@ -1,7 +1,7 @@
 """Os campos dos tipos externos que viram generics.
 
-Cada campo de uma entrada de `peripherals` é o generic de uma entidade de
-`Peripherals` com o mesmo nome. O registro de tipos
+Cada campo de uma entrada de `peripherals` é o generic de uma entidade
+de `Peripherals` com o mesmo nome. O registro de tipos
 (`riscv_tools.memory_map.kinds`) os lista com os auxiliares abaixo, e o
 leitor das entradas e o top gerado leem os tipos daqui.
 
@@ -11,8 +11,9 @@ Os tipos são os que um generic pode receber.
   não é zero, o limitam).
 - `bool` é um booleano.
 - `choice` é uma das `choices`, escrita como string VHDL.
-- `hex` é uma cadeia de dígitos hexadecimais, um múltiplo de quatro deles
-  (um registrador e um valor para cada quatro), escrita como string VHDL.
+- `hex` é uma cadeia de dígitos hexadecimais, um múltiplo de quatro
+  deles (um registrador e um valor para cada quatro), escrita como
+  string VHDL.
 - `addr7` é um endereço I2C de 7 bits, escrito como cadeia de bits.
 """
 
@@ -52,8 +53,8 @@ class FieldSpec:
     generic : str
         O generic da entidade que recebe o valor.
     group : str
-        A parte da entidade a que o campo pertence (`mac`, `mdio`), vazio
-        para um campo sem parte.
+        A parte da entidade a que o campo pertence (`mac`, `mdio`),
+        vazio para um campo sem parte.
     limits : Limits
         O menor e o maior valor de um `int`; as propriedades `minimum` e
         `maximum` os leem.

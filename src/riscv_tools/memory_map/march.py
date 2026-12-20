@@ -1,40 +1,40 @@
-"""The `-march`, the `-mabi` and the multilib of a core.
+"""O `-march`, o `-mabi` e o multilib de um core.
 
-The `core` block of a platform (`xlen`, `base` and `extensions`, the
-extras included) decides how a program is compiled for it. This module
-turns the block into the `-march` and the `-mabi` of the GCC and says
-which multilib of the picolibc those two pick.
+O bloco `core` de uma plataforma (`xlen`, `base` e `extensions`, os
+extras incluídos) decide como um programa é compilado para ele. Este
+módulo transforma o bloco no `-march` e no `-mabi` do GCC e diz que
+multilib da picolibc os dois escolhem.
 
-The `-march` is built in this order:
+O `-march` é montado nesta ordem:
 
-1. `rv32i` or `rv32e` (`rv64i` and `rv64e` for 64 bits), with an `m`
-   when the core has `M` and a `b` when it has `B` (`Zba`, `Zbb` and
+1. `rv32i` ou `rv32e` (`rv64i` e `rv64e` para 64 bits), com um `m`
+   quando o core tem `M` e um `b` quando tem `B` (`Zba`, `Zbb` e
    `Zbs`).
-2. `Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`,
-   `Zicond`, `Zmmul` and the other bit manipulation and compressed
-   extensions, each as `_<name>`, in the order of the profile matrix of
-   the Core. An extension that another one turns on stays out, except
-   `Zicsr`, which the GCC wants explicit beside `Zicntr`, `Zihpm` and
-   `Zcmt`; `Zce` stands for `Zca`, `Zcb`, `Zcmp` and `Zcmt`.
-3. `Ztso`, `Zihintntl` and `Zihintpause`, which the GCC accepts.
+2. `Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`,
+   `Zmmul` e as demais extensões de manipulação de bits e comprimidas,
+   cada uma como `_<name>`, na ordem da matriz de perfis do Core. Uma
+   extensão que outra liga fica de fora, exceto a `Zicsr`, que o GCC
+   quer explícita ao lado de `Zicntr`, `Zihpm` e `Zcmt`; `Zce`
+   representa `Zca`, `Zcb`, `Zcmp` e `Zcmt`.
+3. `Ztso`, `Zihintntl` e `Zihintpause`, que o GCC aceita.
 
-`C` is another name of `Zca`, with its `-march` and its multilib.
-`Zilsd` and `Zclsd` are compressed-group rows of the matrix.
+`C` é outro nome de `Zca`, com o seu `-march` e o seu multilib. `Zilsd`
+e `Zclsd` são linhas do grupo comprimido da matriz.
 
-`Interrupts`, `Sscofpmf` and `AccessFaults` are not ISA, so they stay
-out. The `-mabi` is `ilp32` for the base I and `ilp32e` for the base E
-(`lp64` and `lp64e` for 64 bits).
+`Interrupts`, `Sscofpmf` e `AccessFaults` não são ISA, por isso ficam de
+fora. O `-mabi` é `ilp32` para a base I e `ilp32e` para a base E (`lp64`
+e `lp64e` para 64 bits).
 
-Only the base, the multiplication, the compressed instructions and the
-letter `B` choose the multilib, so twenty-four libraries cover every
-profile of a width: `rv32i`, `rv32i_zmmul` and `rv32im_zmmul` for the
-base I, and `rv32ic_zca`, `rv32ic_zmmul_zca` and `rv32imc_zmmul_zca`
-with any of `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` or `Zce`; the same
-six with `rv32e` for the base E, the same twelve with `_zba_zbb_zbs` at
-the end for a core that has `B`, and the same twenty-four with `rv64` in
-the name and the `lp64` and `lp64e` ABIs for 64 bits. A core that has
-only some of `Zba`, `Zbb` and `Zbs` takes the library without them, as
-the compiler picks it. The image has both widths.
+Só a base, a multiplicação, as instruções comprimidas e a letra `B`
+escolhem o multilib, então vinte e quatro bibliotecas cobrem todos os
+perfis de uma largura. São `rv32i`, `rv32i_zmmul` e `rv32im_zmmul` para
+a base I, e `rv32ic_zca`, `rv32ic_zmmul_zca` e `rv32imc_zmmul_zca` com
+qualquer de `Zca`, `Zcb`, `Zcmp`, `Zcmt`, `Zcmop` ou `Zce`; as mesmas
+seis com `rv32e` para a base E, as mesmas doze com `_zba_zbb_zbs` no fim
+para um core que tem `B`, e as mesmas vinte e quatro com `rv64` no nome
+e as ABIs `lp64` e `lp64e` para 64 bits. Um core que tem só algumas de
+`Zba`, `Zbb` e `Zbs` usa a biblioteca sem elas, como o compilador a
+escolhe. A imagem tem as duas larguras.
 """
 
 from typing import Any, cast
@@ -67,18 +67,18 @@ DEFAULT_MARCH = "rv32i"
 
 
 def extension_names(core: dict[str, Any]) -> set[str]:
-    """Collect the lower-case names of the extensions of a block.
+    """Junta os nomes em minúsculas das extensões de um bloco.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        The `core` block.
+        O bloco `core`.
 
     Returns
     -------
     set of str
-        The names of `extensions`, with the `Zicsr` that `Zicntr` and
-        `Zihpm` imply.
+        Os nomes de `extensions`, com a `Zicsr` que `Zicntr` e `Zihpm`
+        implicam.
     """
     listed = cast("list[Any]", core.get("extensions") or [])
     names = {str(item).lower() for item in listed}
@@ -90,34 +90,34 @@ def extension_names(core: dict[str, Any]) -> set[str]:
 
 
 def _width(core: dict[str, Any]) -> tuple[int, str]:
-    """Read the width and the base letter of a block.
+    """Lê a largura e a letra da base de um bloco.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        The `core` block.
+        O bloco `core`.
 
     Returns
     -------
     tuple of (int, str)
-        32 or 64, and `i` or `e`.
+        32 ou 64, e `i` ou `e`.
     """
     return int(core["xlen"]), str(core["base"]).lower()
 
 
 def march_of(core: dict[str, Any]) -> str:
-    """Write the `-march` of a core.
+    """Escreve o `-march` de um core.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        The `core` block: `xlen`, `base` and `extensions`, with the
-        extras in the list.
+        O bloco `core`, com `xlen`, `base` e `extensions`, os extras na
+        lista.
 
     Returns
     -------
     str
-        The `-march` value, such as `rv32im_zicsr_zicntr`.
+        O valor do `-march`, como `rv32im_zicsr_zicntr`.
     """
     kind, base = _width(core)
     names = extension_names(core)
@@ -134,17 +134,17 @@ def march_of(core: dict[str, Any]) -> str:
 
 
 def abi_of(core: dict[str, Any]) -> str:
-    """Write the `-mabi` of a core.
+    """Escreve o `-mabi` de um core.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        The `core` block.
+        O bloco `core`.
 
     Returns
     -------
     str
-        `ilp32` or `ilp32e` for 32 bits, `lp64` or `lp64e` for 64.
+        `ilp32` ou `ilp32e` para 32 bits, `lp64` ou `lp64e` para 64.
     """
     kind, base = _width(core)
     prefix = "ilp32" if kind == RV32 else "lp64"
@@ -152,22 +152,22 @@ def abi_of(core: dict[str, Any]) -> str:
 
 
 def multilib_of(core: dict[str, Any]) -> str:
-    """Name the multilib of the picolibc that a core links with.
+    """Nomeia o multilib da picolibc com que um core é ligado.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        The `core` block.
+        O bloco `core`.
 
     Returns
     -------
     str
-        The directory as `-print-multi-directory` writes it, such as
-        `rv32i_zmmul/ilp32` or `rv64im_zmmul_zba_zbb_zbs/lp64`. The
-        variant of the default `-march` of the image, `rv32i`, is the
-        root `.`, `M` takes the `_zmmul` variant, any compressed
-        extension the `c` one with `_zca`, and `B` (or `Zba`, `Zbb` and
-        `Zbs` together) adds `_zba_zbb_zbs`, as the compiler picks them.
+        O diretório como o `-print-multi-directory` o escreve, como
+        `rv32i_zmmul/ilp32` ou `rv64im_zmmul_zba_zbb_zbs/lp64`. A
+        variante do `-march` padrão da imagem, `rv32i`, é a raiz `.`, o
+        `M` usa a variante `_zmmul`, qualquer extensão comprimida a `c`
+        com `_zca`, e o `B` (ou `Zba`, `Zbb` e `Zbs` juntas) acrescenta
+        `_zba_zbb_zbs`, como o compilador as escolhe.
     """
     kind, base = _width(core)
     names = extension_names(core)
@@ -191,18 +191,18 @@ def multilib_of(core: dict[str, Any]) -> str:
 
 
 def platform_core(platform: dict[str, Any]) -> dict[str, Any]:
-    """Rebuild the `core` block of a loaded platform.
+    """Refaz o bloco `core` de uma plataforma carregada.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform, whose `profile` (or the `--profile`
-        override) and `extras` the `core` block derived.
+        A plataforma carregada, cujos `profile` (ou a substituição de
+        `--profile`) e `extras` o bloco `core` derivou.
 
     Returns
     -------
     dict of {str: Any}
-        `xlen`, `base` and `extensions`, the extras included.
+        `xlen`, `base` e `extensions`, os extras incluídos.
     """
     extras = [str(e) for e in cast("list[Any]", platform.get("extras") or [])]
     return legacy_to_core(profile_name(platform), extras)
@@ -212,29 +212,29 @@ _SELF_SPEC = "\n*self_spec:\n"
 
 
 def add_self_spec(text: str, core: dict[str, Any], default_march: str) -> str:
-    """Give a program the `-march` of the core in a specs file.
+    """Dá a um programa o `-march` do core num arquivo de specs.
 
-    GCC puts its own default `-march` on the command line before any
-    spec file is read, so a spec cannot tell a missing option from the
-    default. The rule replaces `-march` and `-mabi` only when `-march`
-    is the default of the toolchain, which is what a program compiled
-    without it carries; any other `-march` is kept.
+    O GCC põe o seu `-march` padrão na linha de comando antes de ler
+    qualquer arquivo de specs, então uma spec não distingue uma opção
+    ausente da padrão. A regra troca `-march` e `-mabi` só quando o
+    `-march` é o padrão do toolchain, que é o que um programa compilado
+    sem ele leva; qualquer outro `-march` é mantido.
 
     Parameters
     ----------
     text : str
-        The specs file. When it already has a `*self_spec` (the one of
-        C++, see `cxx`), the rule goes at the end of that line, so the
-        file keeps a single section.
+        O arquivo de specs. Quando ele já tem um `*self_spec` (o do C++,
+        ver `cxx`), a regra vai no fim dessa linha, para o arquivo
+        manter uma só seção.
     core : dict of {str: Any}
-        The `core` block.
+        O bloco `core`.
     default_march : str
-        The `-march` the toolchain assumes without one.
+        O `-march` que o toolchain assume sem um.
 
     Returns
     -------
     str
-        The file with the rule.
+        O arquivo com a regra.
     """
     rule = (
         f"%{{march={default_march}:%<march=* %<mabi=*"

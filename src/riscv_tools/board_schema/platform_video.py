@@ -56,8 +56,8 @@ class FramebufferRequest:
         `indexed` (8 bits por pixel e uma paleta de 256 cores, o padrão)
         ou `direct` (a cor no pixel).
     scale : int or None
-        A ampliação de cada pixel do framebuffer em x e em y; a maior que
-        cabe na área visível quando None.
+        A ampliação de cada pixel do framebuffer em x e em y; a maior
+        que cabe na área visível quando None.
     scale_y : tuple of (int, int) or None
         A ampliação vertical racional `NUM/DEN` (como escrita em
         `scale_y: 12/5`), com `scale` como a horizontal. None mantém a

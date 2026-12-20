@@ -1,9 +1,9 @@
 """Confere o que várias memórias de um lado precisam do mapa.
 
-Os limites de cada segmento são do `riscv_tools.memory_map.segments`, que
-os recusa na leitura. Estes são os que dependem da escolha de memória, que
-o `--memory` pode mudar, e do que o decodificador de faixas do top e o SoC
-em volta dele precisam.
+Os limites de cada segmento são do `riscv_tools.memory_map.segments`,
+que os recusa na leitura. Estes são os que dependem da escolha de
+memória, que o `--memory` pode mudar, e do que o decodificador de faixas
+do top e o SoC em volta dele precisam.
 
 O roteador do SoC cobre o conjunto inteiro, então o limite da janela de
 uma memória não se aplica a elas (ver `memory.problems`).
@@ -52,7 +52,7 @@ def _decoder_details(
 
 
 def _host_words(platform: dict[str, Any]) -> list[str]:
-    """Lista as palavras do hospedeiro fora da memória de dados mais alta."""
+    """Lista palavras do hospedeiro fora da última memória de dados."""
     top = host_part(platform)
     if top is None:
         return []

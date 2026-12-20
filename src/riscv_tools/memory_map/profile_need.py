@@ -1,7 +1,7 @@
 """Diz se uma plataforma precisa dos generics do seu perfil.
 
 O `generate-memory-map` e o `check-memory-map` respondem a pergunta do
-mesmo jeito, para que uma plataforma que um recusa o outro também recuse.
+mesmo jeito, para que o que um recusa o outro também recuse.
 """
 
 from typing import Any
@@ -13,7 +13,7 @@ from riscv_tools.memory_map.profile import xlen_of
 
 
 def needs_profile(platform: dict[str, Any], wanted: dict[str, Any]) -> bool:
-    """Diz se as checagens e os arquivos precisam dos generics do perfil.
+    """Diz se as checagens e arquivos precisam dos generics do perfil.
 
     Parameters
     ----------

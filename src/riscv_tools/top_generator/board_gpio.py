@@ -12,7 +12,7 @@ _GROUP_WORD_BITS = 4
 
 
 def gpio_groups(spec: TopSpec, item: dict[str, Any]) -> list[list[int]]:
-    """Valida os membros dos grupos contra as portas físicas da placa."""
+    """Valida os membros dos grupos contra as portas da placa."""
     count = sum(p.width for p in role_ports(spec, "gpio"))
     if not 1 <= count <= _MAX_FIELDS:
         raise InputError(

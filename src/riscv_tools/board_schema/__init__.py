@@ -1,4 +1,4 @@
-"""Lê e confere os arquivos de catálogo de placa, família, chip e pinos."""
+"""Lê e confere o catálogo de placas, famílias, chips e pinos."""
 
 from riscv_tools.board_schema.board import parse_board
 from riscv_tools.board_schema.buses import bus_signals

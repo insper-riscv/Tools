@@ -1,7 +1,7 @@
-"""The clocks of a platform that the memory map converts with.
+"""Os clocks de uma plataforma que o mapa de memória usa nas conversões.
 
-A platform says in `clocks` how fast its clocks run (the PLL, the
-`.sdc` and the VHDL package are all generated from this one place):
+Uma plataforma diz em `clocks` a velocidade dos seus clocks (o PLL, o
+`.sdc` e o pacote VHDL são todos gerados deste único lugar), assim:
 
 ```yaml
 clocks:
@@ -9,13 +9,12 @@ clocks:
   mem:  {mhz: 100}                        # SDRAM controller
 ```
 
-The VHDL package gets `SDRAM_CLOCK_HZ` and `SDRAM_TCK_PS` (the
-period the controller and the chip model convert the chip timings
-with) from `clocks.mem`, and the checks of the platform can name
-`CLOCKS.mem_mhz`, `CLOCKS.mem_tck_ps`, `CLOCKS.core_mhz` and
-`CLOCKS.core_phase_ps`.
-The phase of the pin clock `DRAM_CLK` belongs to the board, not to the
-platform (`memories.sdram.clk_phase_ps` of the `board.yaml`).
+O pacote VHDL recebe de `clocks.mem` as constantes `SDRAM_CLOCK_HZ` e
+`SDRAM_TCK_PS` (o período com que o controlador e o modelo do chip
+convertem os tempos do chip), e as checagens da plataforma podem nomear
+`CLOCKS.mem_mhz`, `CLOCKS.mem_tck_ps`, `CLOCKS.core_mhz` e
+`CLOCKS.core_phase_ps`. A fase do clock do pino `DRAM_CLK` é da placa, e
+não da plataforma (`memories.sdram.clk_phase_ps` do `board.yaml`).
 """
 
 from fractions import Fraction
@@ -28,20 +27,20 @@ HZ_PER_MHZ = 1_000_000
 
 
 def _mhz(platform: dict[str, Any], clock: str) -> Fraction | None:
-    """Read the frequency of one clock of the `clocks` section.
+    """Lê a frequência de um clock da seção `clocks`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     clock : str
-        `core`, `fetch` or `mem`.
+        `core`, `fetch` ou `mem`.
 
     Returns
     -------
     Fraction or None
-        The frequency in MHz, or None when the clock is not declared or
-        is not a number.
+        A frequência em MHz, ou None quando o clock não é declarado ou
+        não é um número.
     """
     entry = platform_dict(platform, "clocks").get(clock)
     if not isinstance(entry, dict) or "mhz" not in entry:
@@ -54,20 +53,21 @@ def _mhz(platform: dict[str, Any], clock: str) -> Fraction | None:
 
 
 def _period_ps(hertz: Fraction) -> int | None:
-    """Give the whole period in ps of a whole frequency in hertz.
+    """Dá o período inteiro em ps de uma frequência inteira em hertz.
 
-    A frequency such as 133333333 Hz stands for a period of 7500 ps: the
-    period is accepted when it gives the frequency back within 1 Hz.
+    Uma frequência como 133333333 Hz representa um período de 7500 ps. O
+    período é aceito quando devolve a frequência com erro abaixo de
+    1 Hz.
 
     Parameters
     ----------
     hertz : Fraction
-        The frequency.
+        A frequência.
 
     Returns
     -------
     int or None
-        The period, or None when the frequency has no whole period.
+        O período, ou None quando a frequência não tem período inteiro.
     """
     if hertz.denominator != 1:
         return None
@@ -78,50 +78,50 @@ def _period_ps(hertz: Fraction) -> int | None:
 
 
 def declared(platform: dict[str, Any]) -> bool:
-    """Tell whether the platform has a `clocks.mem` clock.
+    """Diz se a plataforma tem um clock `clocks.mem`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when the controller clock is there.
+        True quando o clock do controlador existe.
     """
     return "mem" in platform_dict(platform, "clocks")
 
 
 def core_hz(platform: dict[str, Any]) -> Fraction | None:
-    """Give the frequency of the core clock in hertz.
+    """Dá a frequência do clock do core em hertz.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     Fraction or None
-        `clocks.core.mhz` in Hz, or None without the clock.
+        `clocks.core.mhz` em Hz, ou None sem o clock.
     """
     mhz = _mhz(platform, "core")
     return None if mhz is None else mhz * HZ_PER_MHZ
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check the `clocks` section.
+    """Confere a seção `clocks`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        The problems; empty when the section is consistent or absent.
+        Os problemas; vazio quando a seção é coerente ou não existe.
     """
     found: list[Mismatch] = []
     for name in platform_dict(platform, "clocks"):
@@ -143,18 +143,18 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def symbols(platform: dict[str, Any]) -> dict[str, int]:
-    """Name the values of the section for the checks.
+    """Nomeia os valores da seção para as checagens.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: int}
-        `CLOCKS.mem_mhz` and `CLOCKS.mem_tck_ps` (with `clocks.mem`),
-        `CLOCKS.core_mhz` (rounded) and `CLOCKS.core_phase_ps` (with
+        `CLOCKS.mem_mhz` e `CLOCKS.mem_tck_ps` (com `clocks.mem`),
+        `CLOCKS.core_mhz` (arredondado) e `CLOCKS.core_phase_ps` (com
         `clocks.core`).
     """
     out: dict[str, int] = {}
@@ -174,18 +174,18 @@ def symbols(platform: dict[str, Any]) -> dict[str, int]:
 
 
 def vhdl_lines(platform: dict[str, Any]) -> str:
-    """Write the VHDL constants of the controller clock.
+    """Escreve as constantes VHDL do clock do controlador.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        `SDRAM_CLOCK_HZ` and `SDRAM_TCK_PS`, each preceded by a comment;
-        empty without `clocks.mem`.
+        `SDRAM_CLOCK_HZ` e `SDRAM_TCK_PS`, cada uma precedida de um
+        comentário; vazio sem `clocks.mem`.
     """
     if not declared(platform):
         return ""

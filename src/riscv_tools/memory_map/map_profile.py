@@ -1,7 +1,7 @@
 """As constantes do perfil no pacote do mapa.
 
-O pacote do mapa leva `RVE` e uma constante `HAS_*` para cada extensão do
-core, ao lado do que os periféricos precisam.
+O pacote do mapa leva `RVE` e uma constante `HAS_*` para cada extensão
+do core, ao lado do que os periféricos precisam.
 """
 
 from pathlib import Path

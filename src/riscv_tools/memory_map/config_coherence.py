@@ -1,8 +1,8 @@
 """Confere se o `config_pkg` e o pacote do mapa concordam.
 
 A primeira etapa da migração escreve nos dois arquivos as constantes que
-ambos os pacotes levam (as extensões, os caches, a memória no barramento e
-o mapa de memória). O `check-memory-map` lê os dois arquivos de uma
+ambos os pacotes levam (as extensões, os caches, a memória no barramento
+e o mapa de memória). O `check-memory-map` lê os dois arquivos de uma
 plataforma que pede ambos (`generate.vhdl` e `generate.config_pkg`) e
 falha quando uma constante tem outro valor em cada um.
 """
@@ -56,8 +56,8 @@ def _number(value: str) -> int | bool | None:
     Returns
     -------
     int or bool or None
-        Um booleano, um natural, um literal de endereço em hexadecimal ou
-        uma cadeia de bits de slots; None quando o texto não é nenhum
+        Um booleano, um natural, um literal de endereço em hexadecimal
+        ou uma cadeia de bits de slots; None quando o texto não é nenhum
         deles.
     """
     # O VHDL não distingue maiúsculas.
@@ -76,7 +76,7 @@ def _number(value: str) -> int | bool | None:
 def _disagrees(
     old: dict[str, str], new: dict[str, str]
 ) -> list[tuple[str, str, int | bool, int | bool]]:
-    """Lista as constantes que os dois arquivos levam com outros valores.
+    """Lista constantes que os dois arquivos levam com outros valores.
 
     Parameters
     ----------
@@ -90,8 +90,8 @@ def _disagrees(
     list of tuple of (str, str, int or bool, int or bool)
         O nome no pacote do mapa, o nome no `config_pkg`, o valor do
         primeiro (em bytes onde era em KiB) e o valor do segundo. Uma
-        constante que falta em um dos arquivos, ou é de outro tipo, não é
-        comparada.
+        constante que falta em um dos arquivos, ou é de outro tipo, não
+        é comparada.
     """
     found: list[tuple[str, str, int | bool, int | bool]] = []
     # Com a janela direta, o config_pkg traz a visão do hardware: a

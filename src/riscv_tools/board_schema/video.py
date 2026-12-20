@@ -1,7 +1,7 @@
 """Lê o vídeo de uma placa e o catálogo de modos de vídeo.
 
-A placa declara o que sua saída oferece (`io.video` do `board.yaml`), e a
-temporização de cada modo fica uma só vez no catálogo
+A placa declara o que sua saída oferece (`io.video` do `board.yaml`), e
+a temporização de cada modo fica uma só vez no catálogo
 `boards/video-modes.yaml`, de modo que duas placas que aceitam
 `640x480@60` leem os mesmos totais, sincronismos e polaridades.
 """

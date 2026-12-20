@@ -95,8 +95,8 @@ class FamilyFeatures:
 class Family:
     """O que vale para todo dispositivo de uma família.
 
-    Cada campo dos grupos também é um atributo somente leitura da família
-    (`family.logic_unit` lê `family.names.logic_unit`).
+    Cada campo dos grupos também é um atributo somente leitura da
+    família (`family.logic_unit` lê `family.names.logic_unit`).
 
     Parameters
     ----------
@@ -109,8 +109,8 @@ class Family:
     features : FamilyFeatures
         O que a família tem ou aceita.
     fmax_by_grade : dict of str to float or None
-        A frequência de core medida para cada grau de velocidade, em MHz;
-        None para um grau que não foi medido.
+        A frequência de core medida para cada grau de velocidade, em
+        MHz; None para um grau que não foi medido.
     calibration : str or None
         O arquivo de calibração, relativo ao catálogo de placas.
     """
@@ -169,8 +169,8 @@ class ChipTiming:
     cas_latency : int or None
         A latência CAS da SDRAM.
     tck_cl2_ps : int or None
-        O menor período de clock da SDRAM com latência CAS 2; None quando
-        o catálogo não o informa.
+        O menor período de clock da SDRAM com latência CAS 2; None
+        quando o catálogo não o informa.
     """
 
     timing: dict[str, float]
@@ -324,8 +324,8 @@ class IoRole:
         O grupo do arquivo de pinos (`LEDR[9:0]`); o primeiro grupo
         quando o papel tem vários.
     active : str
-        `high` ou `low`. Os papéis de uso geral (`gpio`, `ex_io`, `hsmc`,
-        `clock_extra`) não têm polaridade e dizem `high`.
+        `high` ou `low`. Os papéis de uso geral (`gpio`, `ex_io`,
+        `hsmc`, `clock_extra`) não têm polaridade e dizem `high`.
     groups : tuple of str
         Todos os grupos do papel, na ordem em que os pinos do papel são
         numerados; vazio quer dizer só `signals`.
@@ -580,8 +580,8 @@ class BusInstance:
     ----------
     pins : tuple of tuple of (str, str)
         Os pinos do papel como `(name, signal)`, na ordem do papel no
-        `board.yaml`. O sinal é um nome de pino do arquivo de pinos ou um
-        barramento (`SD_DAT[3:0]`).
+        `board.yaml`. O sinal é um nome de pino do arquivo de pinos ou
+        um barramento (`SD_DAT[3:0]`).
     chip : str
         O chip que a cópia liga, num papel que tem vários (`adc`); vazio
         nos demais.
@@ -705,8 +705,8 @@ class Board:
     clocks : Clocks
         Os clocks e o reset.
     offers : BoardIo
-        Os papéis de entradas e saídas, as memórias, o console, o vídeo e
-        os barramentos.
+        Os papéis de entradas e saídas, as memórias, o console, o vídeo
+        e os barramentos.
     files : BoardFiles
         O arquivo de pinos e as notas.
     """

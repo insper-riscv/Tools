@@ -43,7 +43,7 @@ def fail_code(tohost: int) -> int:
 
 
 def word_offset(data_base: int, addr: int, *, relative: bool = True) -> int:
-    """Converte um endereço de byte num deslocamento em palavras.
+    """Calcula o deslocamento em palavras de um endereço de byte.
 
     - relative=True (padrão): deslocamento a partir da base da memória
       de dados, (addr - data_base) // 4, que é o que o In-System Memory
@@ -69,7 +69,7 @@ def word_offset(data_base: int, addr: int, *, relative: bool = True) -> int:
     Returns
     -------
     int
-        O deslocamento em palavras, na convenção que `relative` escolheu.
+        O deslocamento em palavras, na convenção de `relative`.
     """
     if relative:
         return (addr - data_base) // 4

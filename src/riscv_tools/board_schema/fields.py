@@ -2,9 +2,9 @@
 
 Todo esquema do catálogo de placas (placa, família, chip, pinos e os
 campos novos da plataforma) lê seu mapeamento por `Section`, para que um
-tipo errado, um campo ausente ou uma chave escrita errada sejam relatados
-do mesmo jeito em toda parte, todos juntos, com o caminho pontuado do
-campo.
+tipo errado, um campo ausente ou uma chave escrita errada sejam
+relatados do mesmo jeito em toda parte, todos juntos, com o caminho
+pontuado do campo.
 """
 
 from collections.abc import Callable
@@ -79,8 +79,8 @@ class Section:
         O valor lido. Um valor que não é mapeamento é relatado e lido
         como um vazio.
     problems : list of str
-        Recebe uma linha para cada problema achado por esta seção e pelas
-        seções tiradas dela.
+        Recebe uma linha para cada problema achado por esta seção e
+        pelas seções tiradas dela.
     """
 
     def __init__(self, label: str, raw: Any, problems: list[str]) -> None:
@@ -378,7 +378,7 @@ class Section:
         return self.raw.get(key)
 
     def done(self) -> None:
-        """Relata as chaves que ninguém leu e que o esquema não define."""
+        """Relata as chaves não lidas, que o esquema não define."""
         self.problems.extend(
             f"{self.label}.{key} is not a field of the schema"
             for key in self.raw
