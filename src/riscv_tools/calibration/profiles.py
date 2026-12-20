@@ -8,6 +8,7 @@ compile command. The profile name is the one of the Core's matrix
 from it.
 """
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,9 +27,11 @@ from riscv_tools.memory_map.core_profile import LETTERS, NAME_ORDER
 DEFAULT_HPM_COUNTERS = 29
 DEFAULT_HPM_WIDTH = 64
 KNOWN_EXTENSIONS = NAME_ORDER
-BASES = ("rv32i", "rv32e")
+BASES = ("rv32i", "rv32e", "rv64i", "rv64e")
 GENERIC_HPM_COUNTERS = "HPM_COUNTERS"
 GENERIC_HPM_WIDTH = "HPM_WIDTH"
+# O id vira o nome de uma pasta de trabalho e do arquivo do registro.
+_ID = re.compile(r"(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 
 @dataclass(frozen=True)
@@ -260,8 +263,8 @@ def parse_profile_name(name: str) -> tuple[str, frozenset[str]]:
     Returns
     -------
     tuple
-        ``"rv32i"`` or ``"rv32e"``, and the set of extensions (``M`` and
-        the names of the Z extensions).
+        One of ``BASES`` and the set of extensions (``M`` and the names
+        of the Z extensions).
 
     Raises
     ------
@@ -318,11 +321,19 @@ def spec_of(definition: ProfileDef) -> ProfileSpec:
     )
 
 
+def _profile_id(value: str) -> str:
+    """Check that an id is a plain name, not a path."""
+    if _ID.fullmatch(value) is None:
+        msg = f"profile id {value!r}: only letters, digits, '_', '.' and '-'"
+        raise ValueError(msg)
+    return value
+
+
 def _profile(entry: Mapping[str, Any]) -> ProfileDef:
     """Read one entry of the ``profiles`` list."""
     generics = cast("Mapping[str, int]", entry.get("generics") or {})
     return ProfileDef(
-        id=str(entry["id"]),
+        id=_profile_id(str(entry["id"])),
         group=int(entry["group"]),
         profile=str(entry["profile"]),
         extras=tuple(str(item) for item in entry.get("extras") or ()),
@@ -360,8 +371,8 @@ def load_profile_list(path: Path) -> ProfileList:
     Raises
     ------
     ValueError
-        On a missing field, a repeated id or a profile name the matrix
-        cannot make.
+        On a missing field, a repeated id, an id that is not a plain
+        name or a profile name the matrix cannot make.
     """
     data = cast(
         "Mapping[str, Any]", yaml.safe_load(path.read_text(encoding="utf-8"))

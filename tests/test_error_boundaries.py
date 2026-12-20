@@ -75,6 +75,20 @@ def test_a_paths_file_without_the_shape_is_a_value_error(text: str) -> None:
         project_files.listed_requires(text, "x_board")
 
 
+@pytest.mark.parametrize("requires", ["1", "abc", "{a: 1}"])
+def test_requires_that_is_not_a_list_is_a_value_error(requires: str) -> None:
+    """A number, a text or a mapping is told, not iterated."""
+    text = f"provides:\n  x_board:\n    requires: {requires}\n"
+    with pytest.raises(ValueError, match=r"x_board\.requires is not a list"):
+        project_files.listed_requires(text, "x_board")
+
+
+def test_an_empty_requires_is_an_empty_list() -> None:
+    """A key without value lists nothing."""
+    text = "provides:\n  x_board:\n    requires:\n"
+    check_equal(project_files.listed_requires(text, "x_board"), [])
+
+
 def test_a_broken_yaml_stays_inside_the_envelope(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

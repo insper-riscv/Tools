@@ -11,7 +11,7 @@ The slow "base" path: a full `quartus_sh --flow compile` followed by `quartus_pg
 
 When it programs the board, `full_reconfigure` shells the compile and program steps out together as one `bash -c` chain, never as two separate Python subprocess calls: invoking `quartus_pgm` as its own subprocess immediately after `quartus_sh` has been observed to break the JTAG chain (`Error 213019: Can't scan JTAG chain`), while chaining the same two commands inside one shell process does not.
 
-`full_reconfigure` checks every value before the first write or delete. The `.mif` targets and the `stale_cache_dirs` must stay inside `project_dir` ([`contained_path`](contained_path.md)), and the project name and the `.sof` path go through [`quartus_values`](quartus_values.md).
+`full_reconfigure` checks every value before the first write or delete. The `.mif` targets, the `stale_cache_dirs` and the `.sof` (in `program_only` too) must stay inside `project_dir` ([`contained_path`](contained_path.md)), and the project name and the `.sof` path go through [`quartus_values`](quartus_values.md).
 
 ## 2. Compile options
 

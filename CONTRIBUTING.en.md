@@ -12,7 +12,11 @@ The per-language coding rules live in the [organization contribution guides](htt
 | :--- | :--- | :--- |
 | Python | The whole `riscv_tools` package and the tests | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
 | VHDL | The files checked by the `vhdl_style` module | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/vhdl.md) |
+| C | The test programs and minimal runtime in `tests/fixtures/`, which the CI does not check yet (section 4) | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/c.md) |
+| Rust | The `semihosting.rs` template of `debug_session`, with no crate, checked only by `rustfmt` | [rust.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/rust.md) |
 | Dockerfile | The `Dockerfile` at the root | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/dockerfile.md) |
+| Bash | The shell scripts of the fixtures in `tests/fixtures` | [bash.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/bash.md) |
+| Markdown | The documentation in `docs/`, the `README`, `CONTRIBUTING` and `AUTHORS` files | [markdown.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/markdown.md) |
 
 The commands the CI runs for these languages are in section 4, and this repository's VSG configuration is in section 5.
 
@@ -45,15 +49,16 @@ The rules for every `.md` file are in the [organization Markdown guide](https://
 Any change to code, configuration, or documentation must pass all commands below without errors before submission. Suppressions (`# noqa`, `# type: ignore`, `# nosec`) are prohibited; fix the root cause.
 
 ```bash
-uv run riscv-tools --root . check-guides --lang markdown,bash,dockerfile,vhdl  # Markdown, Bash, Dockerfile and VHDL checks of the org guides (C and C++ join when the fixtures under `tests/fixtures` pass)
-uv run riscv-tools --root . check-guides --lang python  # Python checks of the org guides: ruff, pycodestyle, pydocstyle, pylint, strict pyright and pyrefly, deptry, complexipy, codeclone, semgrep and uv audit
+uv run riscv-tools --root . check-guides  # Org guides for every language of the repository
 uv run pytest                        # Test suite
 uv run riscv-tools --root . check-tree --kind tools                                    # Repository tree
 ```
 
+`check-guides` runs in the `ci-elf` image of the Infra repository, which carries `clang-format`, `clang-tidy`, `rustfmt` and picolibc. `paths.yaml` gives `clang-tidy` the RISC-V target and the header path of that toolchain.
+
 The `Repository: Tree` job, in its own workflow, runs `riscv-tools check-tree --kind tools`, `riscv-tools check-names` (the job first marks the checkout as safe for git, because it runs inside the container) and `riscv-tools check-vhdl-style`. A PR that changes code or configuration raises the version in `pyproject.toml` and `uv.lock` above `main` (job `Repository: Version-Bump`); one that changes only documentation, CI files or submodule pointers does not.
 
-The CI runs on every pull request and every push to `main`, and executes these commands in three jobs, `Repository: Guides` (the `check-guides` of Markdown, Bash, Dockerfile and VHDL, in a single job with a single checkout, after `uv sync --locked`), `Python: Lint` (the `check-guides` of the repository itself, after `uv sync --locked`, and not the `riscv-tools` of the image, so the check runs the code under test) and `Python: Unit-Test` (the test suite, in an image the runner's Docker builds from the `Dockerfile`). The names of the `Python: Lint` and `Python: Unit-Test` jobs are the checks the default-branch Only-PR ruleset requires, so renaming one of them means updating the ruleset too.
+The CI runs on every pull request and every push to `main`, and executes these commands in three jobs, `Repository: Guides` (the `check-guides` of Markdown, Bash, Dockerfile, VHDL, C and Rust, in a single job in the `ci-elf` image with a single checkout, after `uv sync --locked`), `Python: Lint` (the `check-guides` of the repository itself, after `uv sync --locked`, and not the `riscv-tools` of the image, so the check runs the code under test) and `Python: Unit-Test` (the test suite, in an image the runner's Docker builds from the `Dockerfile`). The names of the `Python: Lint` and `Python: Unit-Test` jobs are the checks the default-branch Only-PR ruleset requires, so renaming one of them means updating the ruleset too.
 
 When adding, renaming, or removing any versioned file, immediately update:
 - `docs/pt-br/` and `docs/en/`

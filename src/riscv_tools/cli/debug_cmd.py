@@ -42,11 +42,11 @@ def _options(
             ports=debug_session.Ports(args.jtag_port, args.gdb_port),
             irlen=args.irlen,
             spike_bin=args.spike or debug_session.default_spike(),
-            adapter=Path(args.adapter).resolve() if args.adapter else None,
+            adapter=(root / args.adapter).resolve() if args.adapter else None,
         ),
         semihosting_dir=None if args.no_semihosting else folder,
         load=not args.no_load,
-        gdb_scripts=tuple(Path(p).resolve() for p in args.gdb_script),
+        gdb_scripts=tuple((root / p).resolve() for p in args.gdb_script),
     )
 
 

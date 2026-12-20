@@ -25,12 +25,12 @@ O trace que o hardware tem fica em `core.parameters` do `platform.yaml`. Os valo
 
 ## 2. Configurar e coletar
 
-Os comandos falam com o codificador, o funil e o destino pelos registradores da *Trace Control Interface* 1.0, através de um OpenOCD em execução (servidor Tcl, porta 6666). `--te-base` e `--sink-base` são os endereços base do codificador e do destino. Com um funil entre eles, `configure` recebe `--funnel-base` e o liga, porque desligado ele descarta o trace.
+Os comandos falam com o codificador, o funil e o destino pelos registradores da *Trace Control Interface* 1.0, através de um OpenOCD em execução (servidor Tcl, porta 6666). `--te-base` e `--sink-base` são os endereços base do codificador e do destino, sem sinal negativo, e `--port` vai de 1 a 65535. Com um funil entre eles, `configure` recebe `--funnel-base` e o liga, porque desligado ele descarta o trace. O `stop` recebe o mesmo `--funnel-base` para esvaziar o funil.
 
 ```bash
 uv run riscv-tools trace configure --te-base 0x4000 --sink-base 0x5000 --platform platform.yaml
 uv run riscv-tools trace start --te-base 0x4000 --sink-base 0x5000
-uv run riscv-tools trace stop --te-base 0x4000 --sink-base 0x5000
+uv run riscv-tools trace stop --te-base 0x4000 --sink-base 0x5000  # com funil, --funnel-base
 uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output trace.bin
 ```
 
@@ -38,8 +38,10 @@ uv run riscv-tools trace collect --te-base 0x4000 --sink-base 0x5000 --output tr
 | :--- | :--- |
 | `configure` | Acorda os componentes e escreve o protocolo e os modos da plataforma, com destino `RAM`, `PIB` ou `ATB`. No `PIB`, o modo sai de `DBG_TRACE_PIB_WIDTH` e o divisor não muda. Só a RAM é lida por `collect`. `--option` liga otimizações (`sequential-jump`, `repeated-history`, `all-jumps` e `extend-address`, com `true` ou `false`) e escolhe `mode=btm` ou `mode=htm` na N-Trace. |
 | `start` | Liga o destino, o codificador e o trace de instruções. Com `--stop-on-wrap`, o trace para quando a RAM enche. |
-| `stop` | Desliga o trace e espera o que está em trânsito. |
+| `stop` | Desliga o trace e espera o que está em trânsito. Com `--funnel-base`, esvazia o funil antes de desligar o destino e o deixa ligado para um novo `start`. |
 | `collect` | Grava o conteúdo da RAM, do byte mais antigo ao mais novo, e avisa se o começo se perdeu. |
+
+Os quatro comandos acham o servidor Tcl do OpenOCD por `--host` (padrão `localhost`) e `--port` (padrão 6666).
 
 ## 3. Decodificar
 
@@ -53,6 +55,8 @@ uv run riscv-tools trace decode --platform platform.yaml --elf programa.elf --in
 | `--format json` | Um objeto JSON por linha; as instruções têm `pc` e `insn`, que o [trace_compare](trace_compare.md) lê, além de `file`, `line` e `function`. |
 | `--addr2line` | O `addr2line` da toolchain; o padrão é `riscv32-unknown-elf-addr2line`. |
 | `--option CHAVE=VALOR` | Opção do decodificador do protocolo; pode repetir. |
+
+A arquitetura do programa vem da seção `.riscv.attributes`, e a tabela de saltos do `Zcmt` pode estar no código ou nos dados só de leitura do ELF.
 
 O programa é compilado com `-g`. Sem a informação de depuração, o arquivo sai como `??`. O status `2` indica arquivo, parâmetro ou alvo inválido.
 

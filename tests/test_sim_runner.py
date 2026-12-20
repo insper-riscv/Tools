@@ -26,6 +26,36 @@ FIXTURES_LIB = Path(__file__).resolve().parent / "fixtures" / "sim_lib"
 sys.path.insert(0, str(FIXTURES))
 sys.path.insert(0, str(FIXTURES_LIB))
 
+# Biblioteca "helper", analisada à parte pelo
+# sim_runner.build_libraries como uma biblioteca de fornecedor
+# (altera_mf). Ela usa ieee.std_logic_unsigned, que o GHDL só aceita com
+# -fsynopsys, e assim prova que sim.ghdl_flags chega à análise. Fica
+# aqui, e não num .vhd versionado, porque imita código de terceiro, com
+# um pacote que o guia de VHDL proíbe no código do projeto.
+HELPER_VHDL = """\
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.std_logic_unsigned.all;
+
+package helper_pkg is
+    function bump (v : std_logic_vector(7 downto 0)) return std_logic_vector;
+end package helper_pkg;
+
+package body helper_pkg is
+    function bump (v : std_logic_vector(7 downto 0)) return std_logic_vector is
+    begin
+        return v + 1;
+    end function bump;
+end package body helper_pkg;
+"""
+
+
+def _helper_library(tmp_path: Path) -> dict[str, list[str]]:
+    """Write the helper library and describe it for build_libraries."""
+    source = tmp_path / "helper.vhd"
+    source.write_text(HELPER_VHDL)
+    return {"helper": [str(source)]}
+
 
 def _have_cocotb() -> bool:
     try:
@@ -80,12 +110,12 @@ def test_sim_runner_reports_fail(tmp_path: Path, dummy_hex: Path) -> None:
 def test_sim_runner_parameters_reach_ghdl(
     tmp_path: Path, dummy_hex: Path
 ) -> None:
-    # dut.vhd's CYCLES generic defaults to 5 (test_pass passes well
+    # dut.vhd's cycles generic defaults to 5 (test_pass passes well
     # within its own 20-cycle poll loop). Overriding it to 50 via
     # `parameters` must make the same otherwise-passing test fail,
     # if `parameters` weren't actually reaching GHDL's `-g` (e.g. sat
     # in .build() instead of .test(), which GHDL silently ignores),
-    # CYCLES would stay at its default and this would wrongly pass.
+    # cycles would stay at its default and this would wrongly pass.
     """Sim runner parameters reach ghdl."""
     passed = sim_runner.run_test(
         toplevel="dut",
@@ -95,7 +125,7 @@ def test_sim_runner_parameters_reach_ghdl(
         hex_path=dummy_hex,
         test_name="test_pass_slow",
         build_dir=tmp_path / "params_build",
-        parameters={"CYCLES": "50"},
+        parameters={"cycles": "50"},
     )
     check_is(passed, False)
 
@@ -112,7 +142,7 @@ def _run_lib_test(
     data.write_text("42\n")
     libraries_dir = tmp_path / "libraries"
     sim_runner.build_libraries(
-        {"helper": [str(FIXTURES_LIB / "helper.vhd")]},
+        _helper_library(tmp_path),
         "08",
         flags,
         libraries_dir,
@@ -159,7 +189,7 @@ def test_build_libraries_needs_the_flags_the_library_needs(
     """Build libraries needs the flags the library needs."""
     with pytest.raises(subprocess.CalledProcessError):
         sim_runner.build_libraries(
-            {"helper": [str(FIXTURES_LIB / "helper.vhd")]},
+            _helper_library(tmp_path),
             "08",
             [],
             tmp_path / "libraries",

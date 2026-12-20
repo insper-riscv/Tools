@@ -11,6 +11,9 @@ from riscv_tools.trace_common.instruction import Instruction, Kind, decode
 _MAGIC = b"\x7fELF"
 _LOAD = 1
 _EXECUTE = 1
+_READ = 4
+# `SHT_RISCV_ATTRIBUTES`, o tipo da seção `.riscv.attributes`.
+_ATTRIBUTES = 0x70000003
 _CLASS_64 = 2
 _RISCV = 243
 _WIDE = 3
@@ -44,6 +47,8 @@ class Program:
     xlen: int
     zcm: bool
     jvt: int | None
+    # Dados só de leitura, onde a tabela de saltos também pode estar.
+    data: list[tuple[int, bytes]]
     _cache: dict[int, Instruction]
 
     def __init__(
@@ -57,6 +62,7 @@ class Program:
         self.xlen = xlen
         self.zcm = zcm
         self.jvt = jvt
+        self.data = []
         self._cache = {}
 
     def set_jvt(self, base: int) -> None:
@@ -76,7 +82,7 @@ class Program:
             return found
         size = self.xlen // 8
         entry = self.jvt + size * ((found.word >> 2) & 0xFF)
-        for start, data in self.segments:
+        for start, data in (*self.segments, *self.data):
             offset = entry - start
             if 0 <= offset <= len(data) - size:
                 raw = data[offset : offset + size]
@@ -151,13 +157,8 @@ def _read(data: bytes, form: str, offset: int) -> int:
     return int(struct.unpack_from(form, data, offset)[0])
 
 
-def _segment(
-    data: bytes, at: int, layout: _Layout
-) -> tuple[int, bytes] | None:
-    """Lê um cabeçalho de programa; dá o trecho se for executável."""
-    loaded = _read(data, "<I", at) == _LOAD
-    if not loaded or not _read(data, "<I", at + layout.flags) & _EXECUTE:
-        return None
+def _segment(data: bytes, at: int, layout: _Layout) -> tuple[int, bytes]:
+    """Lê o trecho de um cabeçalho de programa."""
     offset = _read(data, layout.word, at + layout.offset)
     size = _read(data, layout.word, at + layout.size)
     address = _read(data, layout.word, at + layout.address)
@@ -166,15 +167,25 @@ def _segment(
     return address, data[offset : offset + size]
 
 
-def _segments(data: bytes, layout: _Layout) -> list[tuple[int, bytes]]:
-    """Lê os trechos executáveis."""
+def _segments(
+    data: bytes, layout: _Layout
+) -> tuple[list[tuple[int, bytes]], list[tuple[int, bytes]]]:
+    """Lê os trechos carregados: os executáveis e os só de leitura."""
     table = _read(data, layout.word, layout.table_at)
     entry = _read(data, "<H", layout.entry_size_at)
     count = _read(data, "<H", layout.entry_size_at + 2)
-    found = (
-        _segment(data, table + index * entry, layout) for index in range(count)
-    )
-    return [segment for segment in found if segment is not None]
+    code: list[tuple[int, bytes]] = []
+    readable: list[tuple[int, bytes]] = []
+    for index in range(count):
+        at = table + index * entry
+        if _read(data, "<I", at) != _LOAD:
+            continue
+        flags = _read(data, "<I", at + layout.flags)
+        if flags & _EXECUTE:
+            code.append(_segment(data, at, layout))
+        elif flags & _READ:
+            readable.append(_segment(data, at, layout))
+    return code, readable
 
 
 class _Sections(NamedTuple):
@@ -223,9 +234,18 @@ def _jump_table(data: bytes, layout: _Layout, kind: int) -> int | None:
     return None
 
 
-def _has_zcm(data: bytes) -> bool:
+def _attributes(data: bytes, layout: _Layout, kind: int) -> bytes:
+    """Dá o conteúdo da seção `.riscv.attributes`, vazio sem ela."""
+    return b"".join(
+        data[header[4] : header[4] + header[5]]
+        for header in _headers(data, layout, kind)
+        if header[1] == _ATTRIBUTES
+    )
+
+
+def _has_zcm(attributes: bytes) -> bool:
     """Diz se o quadrante 2 pode ser de Zcmp e Zcmt."""
-    found = _ARCH.search(data)
+    found = _ARCH.search(attributes)
     return found is None or not _DOUBLE.search(found.group())
 
 
@@ -256,11 +276,14 @@ def load_program(elf: Path) -> Program:
     if int.from_bytes(data[18:20], "little") != _RISCV:
         raise ValueError(f"{elf} is not a RISC-V program")
     try:
-        segments = _segments(data, _LAYOUTS[kind])
+        segments, readable = _segments(data, _LAYOUTS[kind])
         jvt = _jump_table(data, _LAYOUTS[kind], kind)
+        zcm = _has_zcm(_attributes(data, _LAYOUTS[kind], kind))
     except (struct.error, IndexError) as error:
         raise ValueError(f"{elf} is truncated") from error
     if not segments:
         raise ValueError(f"{elf} has no executable segment")
     xlen = 64 if kind == _CLASS_64 else 32
-    return Program(segments, xlen, _has_zcm(data), jvt)
+    program = Program(segments, xlen, zcm, jvt)
+    program.data = readable
+    return program

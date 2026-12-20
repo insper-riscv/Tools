@@ -233,3 +233,26 @@ def test_an_idle_host_is_polled_at_the_longer_wait() -> None:
     with _QuietServer(70) as server:
         asyncio.run(jtag_bitbang.serve(server, _pins(), short, long))
     check_equal(waits, ["short"] * 64 + ["long"] * 6)
+
+
+def test_a_refused_port_closes_the_listener(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Um `bind` que falha não deixa o socket aberto."""
+    made: list[socket.socket] = []
+    real = socket.socket
+
+    class Recorded(real):
+        """Um socket que fica na lista."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            made.append(self)
+
+    with real() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen(1)
+        monkeypatch.setattr(socket, "socket", Recorded)
+        with pytest.raises(OSError, match="in use"):
+            BitbangServer(other.getsockname()[1])
+    check_equal([item.fileno() for item in made], [-1])

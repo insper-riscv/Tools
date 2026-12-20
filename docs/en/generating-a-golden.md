@@ -1,5 +1,7 @@
 # Generating a golden JSON via Spike
 
+🌐 [Português](../pt-br/generating-a-golden.md) · [English](generating-a-golden.md)
+
 ## 1. Requirements
 
 Spike and the RISC-V GCC toolchain (`riscv32-unknown-elf-gcc`, `-objcopy`, `-nm`) on `PATH`, which the `ci-elf` image of [insper-riscv/Infra](https://github.com/insper-riscv/Infra) already carries (or installed with its `manual/GCC_SETUP.md` and `manual/SPIKE_SETUP.md` guides). This package does not build either of them.

@@ -45,7 +45,7 @@ def _tidy(
             name,
             LANGUAGE,
             "clang-tidy",
-            [*command, *ctx.extra.get(name, [])],
+            [*command, *ctx.arguments(name)],
             parsers.colon_lines,
         )
     ]
@@ -67,13 +67,14 @@ def specs(ctx: Context) -> list[ToolSpec]:
     """
     files = ctx.files.get(LANGUAGE, [])
     style = f"--style=file:{ctx.reference(LANGUAGE, '.clang-format')}"
+    extra = ctx.arguments("clang-format")
     format_spec = ToolSpec(
         "clang-format",
         LANGUAGE,
         "clang-format",
-        ["clang-format", style, "--dry-run", "--Werror", *files],
+        ["clang-format", style, *extra, "--dry-run", "--Werror", *files],
         parsers.colon_lines,
-        fix=["clang-format", style, "-i", *files],
+        fix=["clang-format", style, *extra, "-i", *files],
     )
     return [
         format_spec,

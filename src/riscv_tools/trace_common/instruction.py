@@ -86,6 +86,12 @@ class Instruction(NamedTuple):
         return not (self.kind is Kind.INDIRECT and swap)
 
     @property
+    def is_stack_return(self) -> bool:
+        """Diz se é um `cm.popret(z)`, que tira o `ra` da pilha."""
+        compressed = self.size == _COMPRESSED and self.word >> 13 == _ZCM
+        return self.kind is Kind.INDIRECT and compressed
+
+    @property
     def is_return(self) -> bool:
         """Diz se é um retorno de função."""
         if self.kind is not Kind.INDIRECT:
@@ -140,6 +146,7 @@ _C_BRANCHES = 0b110
 _C_LUI = 0b011
 _C_JUMP_REGISTER = 0b100
 _ZCM = 0b101
+_COMPRESSED = 2
 # Bits 15:8 de `cm.popretz` e `cm.popret`; bits 15:10 de `cm.jt`.
 _POPRETS = (0xBC, 0xBE)
 _TABLE_JUMP = 0b101000

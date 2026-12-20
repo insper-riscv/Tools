@@ -42,6 +42,8 @@ O decodificador tem de saber o que o codificador deixou de enviar.
 
 As opções têm o mesmo nome no `trace configure`, que as liga no hardware.
 
+No salto inferível em sequência, o destino é o registrador carregado pela instrução anterior, truncado na largura dos endereços do programa. O `cm.popret` não conta, porque o `ra` dele vem da pilha.
+
 ## 3. Opções do decodificador
 
 | Opção | Valores | Efeito |

@@ -18,6 +18,8 @@ DEFAULT_SOURCE = "https://github.com/insper-riscv/Platform.git"
 WORKSPACE_FOLDER = "hardware"
 MODULES = ("Common-Components", "Core", "Memory", "Peripherals")
 _SHA = re.compile(r"[0-9a-f]{40}")
+# Espaços e caracteres de controle, que um endereço não leva.
+_BLANK = re.compile(r"[\s\x00-\x1f\x7f]")
 # Formas aceitas do endereço da `Platform`, além de uma pasta local.
 _REMOTE = re.compile(r"(?:https://|ssh://|[\w.-]+@[\w.-]+:(?!:))[^\s]+")
 
@@ -71,10 +73,13 @@ def _module_url(url: str, source: str) -> str:
     ------
     ValueError
         If it is not an `https` address and the `Platform` did not come
-        from a folder of this computer.
+        from a folder of this computer, or if it has a line break (or,
+        for an `https` address, any space or control character).
     """
     local = Path(source).is_dir() and Path(url).is_dir()
-    if url.startswith("https://") or local:
+    if local and not {"\n", "\r"} & set(url):
+        return url
+    if url.startswith("https://") and _BLANK.search(url) is None:
         return url
     raise ValueError(
         f"the Platform names {url!r} for a module; only https addresses "
@@ -175,7 +180,8 @@ def _module_paths(folder: Path) -> str:
     Returns
     -------
     str
-        One `key value` line per entry; empty without any.
+        For each entry, the key, a line break, the value and a NUL;
+        empty without any.
 
     Raises
     ------
@@ -184,7 +190,13 @@ def _module_paths(folder: Path) -> str:
     """
     try:
         return _git(
-            folder, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$"
+            folder,
+            "config",
+            "--null",
+            "-f",
+            ".gitmodules",
+            "--get-regexp",
+            r"\.path$",
         )
     except subprocess.CalledProcessError as error:
         # O `git config` sai com 1 quando nenhuma chave combina.
@@ -212,8 +224,8 @@ def _hide_submodules(folder: Path) -> None:
     """
     if not (folder / ".gitmodules").is_file():
         return
-    for line in _module_paths(folder).splitlines():
-        key, _, path = line.partition(" ")
+    for entry in _module_paths(folder).split("\0")[:-1]:
+        key, _, path = entry.partition("\n")
         name = key.removeprefix("submodule.").removesuffix(".path")
         mount = contained(folder, path)
         if mount.is_dir() and not any(mount.iterdir()):

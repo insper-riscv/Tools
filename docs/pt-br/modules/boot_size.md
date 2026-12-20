@@ -33,7 +33,7 @@ O `boot_memory.S` inclui os cabeçalhos gerados (`memory_map.h`, `boot_config.h`
 ## 4. Uso
 
 ```bash
-uv run riscv-tools --root <projeto> check-boot-size --platform src/simulation/modular/platform.yaml
+uv run riscv-tools --root <Platform> check-boot-size --platform src/test/modular/platform.yaml
 ```
 
 | Opção | Efeito |

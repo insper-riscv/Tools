@@ -89,7 +89,7 @@ Each board has a lock file, taken with an exclusive `flock` for the whole sessio
 
 The owner writes the host, the user, the process, the command and the time into the file. Whoever finds the board busy reads that record; a plain `flock` records nothing, and the message says so. Without `--wait` the lock fails at once, and `--wait` alone waits up to 4 hours.
 
-The lock has to be a regular file; a link or a FIFO in its place is refused. Asking whether a board is free (`board select`, `board doctor`) does not create the file. The default folder is the same for every user of the computer and does not follow `TMPDIR`.
+The lock has to be a regular file; a link or a FIFO in its place is refused, and the owner is not read through them. Asking whether a board is free (`board select`, `board doctor`) does not create the file. The default folder is the same for every user of the computer and does not follow `TMPDIR`.
 
 ### 7.1. Host label in the lock
 

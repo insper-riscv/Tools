@@ -618,3 +618,163 @@ def test_a_trap_keeps_the_stop_at_the_predicted_return() -> None:
     trap = Synchronization(1, cause=11, handler=True, address=(BASE + 4) >> 1)
     events += decoder.feed(trap)
     check_equal(_retired(events), [*_DESCENT, 12, 12, 4])
+
+
+def _predicted_run() -> tuple[Decoder, list[ev.Event]]:
+    """33 vezes `c.beqz a0, +4`, dois `c.ebreak` e a sincronização."""
+    code = words(*[0xC111] * 33, 0x9002, 0x9002)
+    found = from_settings(settings_from({"DBG_TRACE_BPRED_BITS": 6}), 32)
+    decoder = Decoder(Program([(BASE, code)]), found)
+    start = Synchronization(0, branch=1, address=BASE >> 1)
+    return decoder, decoder.feed(start)
+
+
+def test_a_reported_address_on_a_predicted_branch_keeps_the_prediction() -> (
+    None
+):
+    """Com `addr`, o desvio do endereço segue a previsão."""
+    decoder, _ = _predicted_run()
+    report = Report(
+        predicted_count=0, branch_format=2, address=62 >> 1, notify=True
+    )
+    check_equal(_retired(decoder.feed(report))[-1], 62)
+    events = decoder.feed(Report(branches=1, branch_map=1, address=6 >> 1))
+    check_equal(_retired(events), [64, 66, 68])
+
+
+def test_a_reported_address_on_a_mispredicted_branch_takes_the_other_way() -> (
+    None
+):
+    """Com `addr-fail`, o desvio do endereço sai ao contrário."""
+    decoder, _ = _predicted_run()
+    decoder.walker.predictor.update(BASE + 64, True)
+    report = Report(
+        predicted_count=0, branch_format=3, address=64 >> 1, notify=True
+    )
+    check_equal(_retired(decoder.feed(report))[-1], 64)
+    events = decoder.feed(Report(address=4 >> 1))
+    check_equal(_retired(events), [66, 68])
+
+
+def test_csr_of_a_64_bit_hart_has_wider_lengths() -> None:
+    """Em RV64 `data_len` e `op_len` têm 3 bits e o CSR 8 bytes."""
+    decoder = DataDecoder(DataLayout(data_width=64, xlen=64))
+    bits = Bits().add(2, 2).add(0b0100, 4).add(0, 2).add(7, 3)
+    bits.add(0x1122334455667788, 64).add(0x300 >> 6, 6).add(0, 3)
+    bits.add(0xFF, 8).add(0x300, 6)
+    found = decoder.feed(bits.value, bits.width)
+    check_equal(
+        found,
+        ev.DataAccess("csr", 0x300, 0x1122334455667788, 0, 2**64 - 1),
+    )
+    bits = Bits().add(2, 2).add(0b0101, 4).add(3, 2).add(0, 3).add(1, 8)
+    bits.add(0xC00 >> 6, 6).add(0xC00, 6)
+    found = decoder.feed(bits.value, bits.width)
+    check_equal(
+        found, ev.DataAccess("csr", 0xC00, 0x1122334455667789, 0, None)
+    )
+
+
+def test_csr_width_follows_the_program() -> None:
+    """O `decode` de um ELF de 64 bits lê CSRs de 64 bits."""
+    program = Program([(BASE, words(0x9002))], xlen=64)
+    bits = Bits().add(2, 2).add(0b0101, 4).add(0, 2).add(4, 3)
+    bits.add(0x1_0000_0000, 40).add(0xC00 >> 6, 6).add(0xC00, 6)
+    settings = settings_from({"DBG_TRACE_DATA": True})
+    found = list(decode(_typed(bits, _DATA_TYPE), program, settings, {}))
+    check_equal(found, [ev.DataAccess("csr", 0xC00, 0x1_0000_0000, 0, None)])
+
+
+@pytest.mark.parametrize(
+    ("subformat", "access"),
+    [
+        (0b1001, ev.DataAccess("atomic", None, 9, 4, 3)),
+        (0b0111, ev.DataAccess("cas-failure", None, None, 4, 3)),
+    ],
+    ids=["atomic", "cas-failure"],
+)
+def test_data_atomic_without_address(
+    subformat: int, access: ev.DataAccess
+) -> None:
+    """Com `noaddr` não há `data_len` nem endereço."""
+    bits = Bits().add(2, 2).add(subformat, 4).add(2, 2).add(0, 2).add(0, 2)
+    bits.add(3, 8)
+    if access.value is not None:
+        bits.add(access.value, 32)
+    decoder = DataDecoder(DataLayout(no_address=True))
+    check_equal(decoder.feed(bits.value, bits.width), access)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        # auipc x0, 0x1; ebreak
+        words(0x00001017, 0x00100073),
+        # auipc x0, 0x1; mret
+        words(0x00001017, 0x30200073),
+        # lui ra, 0x1; cm.popret {ra}, 16
+        words(0x000010B7, 0xBE42),
+    ],
+    ids=["ebreak", "mret", "cm.popret"],
+)
+def test_only_a_register_jump_is_sequential(code: bytes) -> None:
+    """Trap, retorno de trap e `cm.popret` vão ao endereço informado."""
+    walker = Walker(
+        Program([(BASE, code), (0x100, words(0x9002))]),
+        EncoderParameters(sequential_jump=True),
+    )
+    walker.cursor.pc = BASE + 4
+    walker.cursor.last_pc = BASE
+    walker.cursor.address = 0x100
+    check(walker.step(None))
+    check_equal(walker.cursor.pc, 0x100)
+
+
+@pytest.mark.parametrize(("disabled", "kept"), [(False, 0), (True, 1)])
+def test_a_synchronization_empties_the_target_cache(
+    disabled: bool, kept: int
+) -> None:
+    """A sincronização invalida o cache, como o preditor."""
+    parameters = EncoderParameters(
+        jump_target_cache=True, cache_size=2, resync_disabled=disabled
+    )
+    decoder = Decoder(Program([(BASE, words(0x9002))]), parameters)
+    start = Synchronization(0, address=BASE >> 1)
+    decoder.feed(start)
+    decoder.walker.cache.update(BASE)
+    decoder.feed(Synchronization(1, handler=True, address=BASE >> 1))
+    index = decoder.walker.cache.index(BASE)
+    if kept:
+        check_equal(decoder.walker.cache.lookup(index), BASE)
+        return
+    with pytest.raises(ValueError, match="empty"):
+        decoder.walker.cache.lookup(index)
+
+
+def test_a_timestamp_without_a_width_is_refused() -> None:
+    """`extend` com carimbo de largura 0 é um pacote malformado."""
+    with pytest.raises(ValueError, match="time-bytes"):
+        list(packets(bytes([0x81, 0x00]), Framing()))
+
+
+def test_a_jump_to_itself_at_the_top_of_memory_stops() -> None:
+    """O destino é cortado na largura antes de comparar com o PC."""
+    # jalr x0, x0, -4
+    top = 0xFFFFFFFC
+    program = Program([(top, words(0xFFC00067))])
+    walker = Walker(program, EncoderParameters())
+    walker.cursor.pc = top
+    check(walker.step(None))
+    check_equal(walker.cursor.pc, top)
+
+
+def test_a_sequential_jump_wraps_to_the_address_width() -> None:
+    """Um `lui` com o bit 31 não dá um endereço negativo."""
+    # lui ra, 0x80000; jalr x0, 0(ra)
+    program = Program([(BASE, words(0x800000B7, 0x00008067))])
+    walker = Walker(program, EncoderParameters(sequential_jump=True))
+    walker.cursor.pc = BASE + 4
+    walker.cursor.last_pc = BASE
+    # O destino não tem código: o passo sem chegada só corta o PC.
+    check_false(walker.step(None, trap=True))
+    check_equal(walker.cursor.pc, 0x80000000)

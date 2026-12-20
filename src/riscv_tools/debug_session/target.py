@@ -99,6 +99,11 @@ def from_platform(platform_file: Path) -> DebugTarget:
     )
 
 
+def _above_the_debug_module(region: Region) -> bool:
+    """Diz se a região tem bytes depois do Debug Module do Spike."""
+    return region.size > 0 and region.end > SPIKE_DEBUG_BYTES
+
+
 def spike_regions(memories: tuple[Region, ...]) -> list[tuple[int, int]]:
     """Dá o `-m` de um Spike com depuração a partir das regiões.
 
@@ -121,12 +126,16 @@ def spike_regions(memories: tuple[Region, ...]) -> list[tuple[int, int]]:
     ------
     ValueError
         Uma região começa abaixo de `SPIKE_DEBUG_BYTES` e passa dele,
-        então não pode ficar de fora.
+        então não pode ficar de fora, ou não sobra memória nenhuma.
     """
     spans: list[tuple[int, int]] = []
-    for region in sorted(memories, key=lambda item: item.base):
-        if region.end <= SPIKE_DEBUG_BYTES:
-            continue
+    used = [region for region in memories if _above_the_debug_module(region)]
+    if not used:
+        raise ValueError(
+            "no memory above the debug module of Spike; debug this platform "
+            "on the simulated JTAG (--target remote-bitbang)"
+        )
+    for region in sorted(used, key=lambda item: item.base):
         if region.base < SPIKE_DEBUG_BYTES:
             raise ValueError(
                 f"the memory at {region.base:#x} overlaps the debug module "

@@ -1,5 +1,7 @@
 # Creating a RISC-V test in assembly
 
+🌐 [Português](../pt-br/creating-an-asm-test.md) · [English](creating-an-asm-test.md)
+
 Useful when you need to pin down an exact instruction sequence or addressing mode that a compiler is free to avoid: e.g. proving whether `x0` as a load/store base register with a large immediate behaves correctly, which GCC may or may not choose to emit for an equivalent C expression.
 
 ## 1. Where it goes

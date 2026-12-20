@@ -1,5 +1,7 @@
 # Identificação da placa no laboratório
 
+🌐 [Português](board-identification-lab.md) · [English](../en/board-identification-lab.md)
+
 ## 1. Referência
 
 Este documento registra a observação, em hardware, dos nove casos de ambiguidade da seção 6 de [`board`](modules/board.md), com os subcomandos `riscv-tools board scan`, `select`, `lock` e `doctor`. Os comandos só leem: nenhuma placa foi programada, e nenhum cabo foi tocado.

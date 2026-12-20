@@ -203,6 +203,34 @@ def test_the_package_declares_the_debug_parameters(tmp_path: Path) -> None:
     check_not_in("nao serve a ASIC", text)
 
 
+@pytest.mark.parametrize(
+    ("negated", "expected"),
+    [
+        (True, "assert A /= 1 or (B /= 1 and B /= 2)"),
+        (False, "assert A /= 1 or B = 1 or B = 2"),
+    ],
+)
+def test_one_need_never_mixes_or_and_and(negated: bool, expected: str) -> None:
+    """O VHDL recusa `or` e `and` no mesmo nível sem parênteses."""
+    raw = {
+        "parameters": [
+            {"name": n, "values": [0, 1, 2], "default": 0, "comment": "c"}
+            for n in ("A", "B")
+        ],
+        "parameter_rules": [
+            {
+                "parameter": "A",
+                "is": [1],
+                "needs": {"B": {"not": [1, 2]} if negated else [1, 2]},
+                "message": "regra",
+            }
+        ],
+    }
+    parameters = load_parameters(raw)
+    text = assert_lines(parameters, load_parameter_rules(raw, parameters))
+    check_in(expected, text)
+
+
 def test_no_line_of_the_asserts_is_too_long() -> None:
     """O estilo de VHDL limita a linha a 120 colunas."""
     text = assert_lines(TABLE.parameters, TABLE.parameter_rules)

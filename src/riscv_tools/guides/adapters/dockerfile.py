@@ -27,7 +27,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
             "hadolint",
             LANGUAGE,
             "hadolint",
-            [*command, *ctx.extra.get("hadolint", []), *files],
+            [*command, *ctx.arguments("hadolint"), *files],
             parsers.hadolint_lines,
         )
     ]

@@ -10,7 +10,7 @@ Depura o código-fonte de um programa em C, C++ ou Rust. O `riscv-tools debug` s
 | `remote-bitbang` | Liga o OpenOCD a um servidor JTAG que já escuta, como o da simulação ([`jtag_bitbang`](jtag_bitbang.md)). |
 | `--adapter arquivo.cfg` | O script do OpenOCD de uma placa substitui o `remote_bitbang`. |
 
-O Debug Module do Spike ocupa os endereços de `0x0` a `0xFFF`. Uma memória inteira nessa faixa, como a `BOOT_MEMORY` de 4 KiB, fica de fora, porque o programa começa no ponto de entrada do ELF. Uma memória que só em parte cai nela é recusada.
+O Debug Module do Spike ocupa os endereços de `0x0` a `0xFFF`. Uma memória inteira nessa faixa, como a `BOOT_MEMORY` de 4 KiB, fica de fora, porque o programa começa no ponto de entrada do ELF. Uma memória que só em parte cai nela é recusada, assim como uma plataforma sem nenhuma memória acima dela.
 
 A ROM de depuração do Spike só funciona com o Debug Module em `0x0`. O comando usa o `spike-debug` quando ele está no `PATH`, e o `spike` nos demais casos. Um Spike compilado com o módulo noutro endereço não para o hart, e o OpenOCD informa `Unable to halt`.
 
@@ -27,12 +27,20 @@ riscv-tools debug build/programa.elf --platform platform.yaml --target remote-bi
 | :--- | :--- |
 | `--march` | Substitui o `-march` da plataforma. |
 | `--rust` | Usa o `rust-gdb`. |
+| `--gdb` | O GDB a rodar, no lugar de `riscv32-unknown-elf-gdb` ou do `rust-gdb` de `--rust`. |
+| `--spike` | O Spike com o Debug Module em `0x0`; o padrão é `spike-debug` quando instalado, e `spike` nos demais casos. |
+| `--adapter` | Script do OpenOCD de uma placa, no lugar do `remote_bitbang`. |
+| `--jtag-port` | Porta do servidor `remote_bitbang` (padrão 9824). |
+| `--gdb-port` | Porta em que o OpenOCD espera o GDB (padrão 3333). |
+| `--irlen` | Bits do registrador de instrução do JTAG (padrão 5). |
 | `-ex` | Comando do GDB, repetível. Com ele o GDB roda em lote e termina. |
 | `--gdb-script` | Mais um script do GDB, como o `gdbinit` das bibliotecas do [`build-libs`](libs_build.md). |
 | `--no-load` | Não grava o programa no alvo. |
 | `--serve` | Sobe os servidores e espera, para o GDB de um editor. |
 | `--files-only` | Só escreve o `openocd.cfg` e o `gdbinit`. |
 | `--out` | Pasta onde ficam os scripts e os logs. |
+
+Os caminhos relativos do programa, de `--platform`, `--adapter`, `--gdb-script` e `--out` partem da raiz do projeto (`--root`, ou a pasta atual).
 
 ## 3. Semihosting
 
@@ -55,7 +63,7 @@ Sem um depurador ligado, o `ebreak` da chamada gera uma exceção. Um programa q
 
 ## 4. Portas e processos
 
-O OpenOCD escuta só no *loopback*, sem telnet nem servidor Tcl. O Spike abre a porta do `remote_bitbang` em todas as interfaces, então não o rode numa rede em que você não confia. As portas vão de 1 a 65535. O comando recusa começar se uma delas já está ocupada, e ao terminar para só os processos que ele iniciou.
+O OpenOCD escuta só no *loopback*, sem telnet nem servidor Tcl. O Spike abre a porta do `remote_bitbang` em todas as interfaces, então não o rode numa rede em que você não confia. As portas vão de 1 a 65535, e sem `--adapter` a do JTAG e a do GDB são diferentes. O comando recusa começar se uma delas já está ocupada, e ao terminar para só os processos que ele iniciou.
 
 ## 5. Pré-requisitos
 

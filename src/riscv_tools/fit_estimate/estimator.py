@@ -34,7 +34,7 @@ class IsaSpec:
     Parameters
     ----------
     base : str
-        ``"rv32i"`` or ``"rv32e"``.
+        ``"rv32i"``, ``"rv32e"``, ``"rv64i"`` or ``"rv64e"``.
     extensions : frozenset of str
         Extensions of the profile, as the Core's matrix names them.
     extras : frozenset of str

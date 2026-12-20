@@ -3,8 +3,10 @@
 # instalação das workstations) mais as dependências deste projeto.
 #
 #   docker build -t riscv-tools-tests .
-#   docker run --rm -v "$PWD:/workspace" riscv-tools-tests            # suíte toda
-#   docker run --rm -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
+#   docker run --rm --security-opt=no-new-privileges --cap-drop all \
+#     -v "$PWD:/workspace" riscv-tools-tests              # suíte toda
+#   docker run --rm --security-opt=no-new-privileges --cap-drop all \
+#     -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
 
 ARG TOOLCHAIN_IMAGE=ghcr.io/insper-riscv/ci-elf:latest
 FROM ${TOOLCHAIN_IMAGE}
@@ -17,7 +19,7 @@ RUN apt-get update \
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_PYTHON_INSTALL_DIR=/opt/python \
     UV_LINK_MODE=copy \
-    RUFF_CACHE_DIR=/tmp/ruff-cache
+    RUFF_NO_CACHE=true
 
 # A imagem já traz as dependências e o node do pyright; uma execução só
 # instala o próprio projeto.

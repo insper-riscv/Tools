@@ -33,9 +33,9 @@ A detecção usa os arquivos versionados e deixa de fora os submódulos, as past
 | Linguagem | Arquivos | Ferramentas |
 | :--- | :--- | :--- |
 | Python | `*.py` | `ruff check`, `ruff format --check`, `pycodestyle`, `pydocstyle`, `pylint`, `pyright`, `pyrefly`, `deptry`, `complexipy`, `codeclone`, `semgrep`, `uv audit` |
-| VHDL | `*.vhd` | `check-vhdl-style` (VSG), chamado dentro do processo |
+| VHDL | `*.vhd` | VSG com as regras do `check-vhdl-style`, chamado dentro do processo |
 | C e C++ | `*.c`, `*.h`, `*.cpp`, `*.hpp`, `*.cc` | `clang-format --dry-run --Werror`, `clang-tidy` (`-std=gnu23` para C e `-std=gnu++23` para C++) |
-| Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check` |
+| Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check`; `rustfmt --check` quando não há `Cargo.toml` |
 | Bash | `*.sh` | `shellcheck`, `shfmt`, limite de 100 linhas |
 | Dockerfile | `Dockerfile*` | `hadolint` |
 | Markdown | `*.md` | `markdown_style` (ver [markdown_style](markdown_style.md)), dentro do processo |
@@ -45,17 +45,23 @@ O `pytest` e as provas formais não entram, porque são testes do repositório e
 
 Três ferramentas de Python só rodam quando o repositório tem o arquivo que elas leem: o `deptry` precisa do `pyproject.toml`, o `codeclone` do `codeclone.baseline.json` e o `uv audit` do `uv.lock`.
 
+O `cargo` precisa de um manifesto. Um repositório sem nenhum `Cargo.toml`, fora submódulos e `vendor`, tem apenas a formatação dos arquivos `.rs` conferida. Com um `Cargo.toml` só numa subpasta, os comandos do `cargo` rodam na raiz e falham.
+
+Um `pyproject.toml` que não é TOML válido termina o comando com o código 2.
+
 O `semgrep`, o `uv audit`, o `cargo audit` e o `cargo deny` precisam de rede. Sem rede o comando falha, com a mensagem `needs the network` na violação, e nunca pula a ferramenta com um aviso.
 
 O limite do Bash conta as linhas do script depois de formatá-lo com o `shfmt`, não as do arquivo como está escrito.
 
-O `dart analyze` roda em cada pasta que tem um `pubspec.yaml`. Se o pacote não tem `analysis_options.yaml`, o arquivo de referência (`dart` ou, quando o pubspec depende do SDK do Flutter, `flutter`) é copiado para a pasta só durante a execução e apagado em seguida.
+O `dart analyze` roda em cada pasta que tem um `pubspec.yaml`. Se o pacote não tem `analysis_options.yaml`, o arquivo de referência (`dart` ou, quando o pubspec depende do SDK do Flutter, `flutter`) é copiado para a pasta só durante a execução e apagado em seguida. A cópia fica dentro da árvore porque o `dart analyze` não tem opção que leia o arquivo de outro lugar. Se o processo for morto com `SIGKILL`, o arquivo sobra no pacote e deve ser apagado à mão.
 
 ## 3. Configuração
 
-A configuração vem de `referencias/<linguagem>/` do `.github`. O comando procura a pasta em `$ORG_GUIDES_DIR` e, sem ela, em `/opt/org-guides`, que o Infra grava nas imagens. Se nenhuma existe, usa a cópia que o próprio pacote traz em `src/riscv_tools/guides/packaged/` e avisa no `stderr`. Uma ferramenta recebe o arquivo da pasta pelo argumento próprio dela (`--config`, `--rcfile`, `--style=file:` e semelhantes). O `pyright` e o `pyrefly` leem um arquivo gerado numa pasta temporária, que parte do de referência e leva os caminhos do repositório. Os dois rodam em `strict`, como o arquivo de referência manda. O VSG segue com o `vsg.yaml` do módulo [vhdl_style](vhdl_style.md). Os arquivos que o `tree.guides.exclude` tira não aparecem no relatório, e cada violação sai com arquivo, linha e regra. A verificação roda só as regras que o portão exige, como o `check-vhdl-style` sem `--full`, de modo que o que o `vsg.yaml` deixa fora do portão não é conferido aqui (o `check-vhdl-style --full` aplica todas as regras do arquivo).
+A configuração vem de `referencias/<linguagem>/` do `.github`. O comando procura a pasta em `$ORG_GUIDES_DIR` e, sem ela, em `/opt/org-guides`, que o Infra grava nas imagens. Se nenhuma existe, usa a cópia que o próprio pacote traz em `src/riscv_tools/guides/packaged/` e avisa no `stderr`. Uma ferramenta recebe o arquivo da pasta pelo argumento próprio dela (`--config`, `--rcfile`, `--style=file:` e semelhantes). O `pyright` e o `pyrefly` leem um arquivo gerado numa pasta temporária, que parte do de referência e leva os caminhos do repositório. Os dois rodam em `strict`, como o arquivo de referência manda. O VSG lê o `vsg.yaml` e o `vsg-board.yaml` de `referencias/vhdl/` e, quando a pasta não os tem, os do módulo [vhdl_style](vhdl_style.md). Ele confere todo `.vhd` que os guias cobrem, em qualquer pasta, menos os de `tree.vhdl_style.exclude`, enquanto o `check-vhdl-style` olha só `src/` e `tests/vhdl/`. Os arquivos que o `tree.guides.exclude` tira não aparecem no relatório, e cada violação sai com arquivo, linha e regra. A verificação roda só as regras que o portão exige, como o `check-vhdl-style` sem `--full`, de modo que o que o `vsg.yaml` deixa fora do portão não é conferido aqui (o `check-vhdl-style --full` aplica todas as regras do arquivo).
 
 O `shfmt` recebe as opções que o `.editorconfig` de referência descreve (`-i 2 -ln bash -ci -bn`).
+
+No `[tool.ruff]`, o repositório também declara `src` e o `exclude` de `[tool.ruff.format]`, que são caminhos.
 
 ### 3.1. O que o repositório acrescenta
 
@@ -63,11 +69,11 @@ O repositório não substitui a configuração de referência. O que é dele fic
 
 | Lugar | O que pode conter |
 | :--- | :--- |
-| `pyproject.toml` | Os caminhos e as exceções por arquivo. Do `ruff`, o `per-file-ignores` e as exclusões; do `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` e `exclude`; do `pyrefly`, `search-path`, `project-includes` e `project-excludes`; do `pylint`, `ignore` e `source-roots`; do `complexipy`, `paths` e `exclude`. Os caminhos do `pyrefly` e do `complexipy` filtram os arquivos antes da chamada, e uma ferramenta sem arquivo depois do filtro não roda |
-| `paths.yaml`, `tree.guides.exclude` | Globs dos arquivos que nenhum guia confere; o `semgrep`, que varre a pasta, recebe cada um como `--exclude` |
-| `paths.yaml`, `tree.guides.arguments` | Argumentos que se acrescentam à linha de comando de uma ferramenta, por nome (`pylint`, `clang-tidy`) |
+| `pyproject.toml` | Os caminhos e as exceções por arquivo. Do `ruff`, o `per-file-ignores` e as exclusões; do `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` e `exclude`; do `pyrefly`, `search-path`, `project-includes` e `project-excludes`; do `pylint`, `ignore` e `source-roots`; do `complexipy`, `paths` e `exclude`; do `deptry`, tudo o que declara caminhos, pacotes e exceções por módulo, menos o `ignore`. Os caminhos do `pyrefly` e do `complexipy` filtram os arquivos antes da chamada, e uma ferramenta sem arquivo depois do filtro não roda |
+| `paths.yaml`, `tree.guides.exclude` | Globs dos arquivos que nenhum guia confere; o `semgrep`, que varre a pasta, recebe cada um como `--exclude`, e o `deptry` como `--extend-exclude`, somado ao do `pyproject.toml`. O `codeclone` não tem essa opção e roda sobre uma cópia dos arquivos Python sem os excluídos |
+| `paths.yaml`, `tree.guides.arguments` | Argumentos que se acrescentam à linha de comando de uma ferramenta, por nome (`pylint`, `clang-tidy`, `vsg`), na conferência e no `--fix`. O `markdown-style` e o `bash-length` não têm linha de comando, e um argumento para eles dá o código 2 (o `bash-length` usa os do `shfmt`) |
 
-Qualquer outra chave de uma dessas tabelas, como `select`, `line-length` ou `max-complexity-allowed`, é uma regra que o guia já define, e o comando termina com o código 2 e diz qual chave é. O mesmo vale para um `ruff.toml`, um `.clang-format`, um `.hadolint.yaml` ou outro arquivo de configuração do repositório que difira do de referência. Um arquivo igual ao de referência é aceito.
+Qualquer outra chave de uma dessas tabelas, como `select`, `line-length` ou `max-complexity-allowed`, é uma regra que o guia já define, e o comando termina com o código 2 e diz qual chave é. O mesmo vale para um `ruff.toml`, um `.clang-format`, um `.hadolint.yaml` ou outro arquivo de configuração do repositório que difira do de referência. Um arquivo igual ao de referência é aceito, e a regra vale também para `vsg.yaml` e `vsg-board.yaml`.
 
 ## 4. Relatório
 

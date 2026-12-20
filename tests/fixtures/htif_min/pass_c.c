@@ -1,9 +1,13 @@
-/* Writes a known, byte-distinguishable pattern to a fixed address, so
- * tests/test_generate_golden.py can verify generate_golden reads back
- * the right bytes in the right order. */
-volatile unsigned int *buf = (volatile unsigned int *)0x80000100;
+// Escreve um padrão conhecido, com bytes distintos, num endereço fixo, para
+// tests/test_generate_golden.py conferir que o generate_golden lê de volta os
+// bytes certos na ordem certa.
+#include <stdint.h>
 
+// Endereço fixo da RAM que o teste lê: ponteiro para endereço fixo pede macro.
+#define RV32_PASS_BUFFER ((volatile uint32_t*)0x80000100U)
+
+// Grava o padrão no endereço fixo.
 int main(void) {
-    buf[0] = 0xAABBCCDD;
+    RV32_PASS_BUFFER[0] = 0xAABBCCDD;
     return 0;
 }

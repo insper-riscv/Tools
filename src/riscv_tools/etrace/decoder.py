@@ -313,6 +313,7 @@ class Decoder:
             walker.returns.stack.clear()
             walker.returns.target = None
             walker.predictor.clear()
+            walker.cache.clear()
         if clean or packet.subformat == _TRAP:
             insn = walker.at(walker.cursor.pc)
             if insn.is_call:
@@ -380,17 +381,18 @@ class Decoder:
             unreported = walker.pending_returns(packet)
         return stop, unreported
 
-    def _last_branch(self, packet: Report | None) -> bool:
-        """Para no último desvio do mapa, ainda não executado."""
+    def _on_last_branch(self) -> bool:
+        """Diz se o PC é o desvio do último resultado que sobra."""
         walker = self.walker
-        branches = walker.branches
-        if not branches.stop_at_last or branches.count != 1:
+        if walker.branches.count != 1:
             return False
-        if not walker.at(walker.cursor.pc).is_branch:
+        return walker.at(walker.cursor.pc).is_branch
+
+    def _last_branch(self) -> bool:
+        """Para no último desvio do mapa, ainda não executado."""
+        branches = self.walker.branches
+        if not branches.stop_at_last or not self._on_last_branch():
             return False
-        if walker.failed(packet):
-            branches.bits = int(walker.predicted(packet))
-            branches.use_predictor = False
         branches.stop_at_last = False
         return True
 
@@ -436,6 +438,21 @@ class Decoder:
             return self._at_sync(sync)
         return packet is not None and self._at_report(packet)
 
+    def _arrived(
+        self,
+        stop: bool,
+        unreported: bool,
+        packet: Report | None,
+        sync: Synchronization | None,
+    ) -> bool:
+        """Diz se o passo chegou ao destino ou ao endereço do pacote."""
+        walker = self.walker
+        if stop:
+            if walker.branches.count and walker.pending(walker.cursor.pc):
+                raise ValueError(f"unused branches at {walker.cursor.pc:#x}")
+            return True
+        return not unreported and self._reached(packet, sync)
+
     def _finished(
         self,
         stop: bool,
@@ -444,14 +461,17 @@ class Decoder:
         sync: Synchronization | None,
     ) -> bool:
         """Diz se o passo dado encerra o pacote."""
-        walker = self.walker
-        if self._last_branch(packet):
-            return True
-        if stop:
-            if walker.branches.count and walker.pending(walker.cursor.pc):
-                raise ValueError(f"unused branches at {walker.cursor.pc:#x}")
-            return True
-        return not unreported and self._reached(packet, sync)
+        done = self._last_branch() or self._arrived(
+            stop, unreported, packet, sync
+        )
+        if (
+            done
+            and packet is not None
+            and packet.predicted_count is not None
+            and self._on_last_branch()
+        ):
+            self.walker.hold(packet)
+        return done
 
     def _follow(
         self, packet: Report | None, sync: Synchronization | None

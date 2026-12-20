@@ -6,6 +6,7 @@ from riscv_tools.vhdl_style.runner import (
     BOARD_CONFIG,
     CONFIG,
     LOCAL_RULES,
+    Selection,
     run_vsg,
 )
 
@@ -13,6 +14,7 @@ __all__ = [
     "BOARD_CONFIG",
     "CONFIG",
     "LOCAL_RULES",
+    "Selection",
     "check_vhdl_style",
     "is_generated_ip",
     "run_vsg",

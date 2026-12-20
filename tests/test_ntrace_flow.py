@@ -20,7 +20,7 @@ from support import check_equal
 from riscv_tools import ntrace
 from riscv_tools.ntrace import Options, Tcode
 from riscv_tools.trace_common.events import Context, Lost, Retired, Trap
-from riscv_tools.trace_common.instruction import Instruction, Kind
+from riscv_tools.trace_common.instruction import Instruction, Kind, decode
 from riscv_tools.trace_common.program import Program
 
 # Um laço com chamada, retorno e salto por registrador carregado.
@@ -363,3 +363,34 @@ def test_an_extended_address_without_bits_is_zero() -> None:
     found = ntrace.reconstruct([sync, stop(2)], code, options)
 
     check_equal(list(found), [Retired(0)])
+
+
+@pytest.mark.parametrize(
+    ("xlen", "address"), [(32, 0x8000_0004), (64, 0xFFFF_FFFF_8000_0004)]
+)
+def test_sequential_jump_wraps_to_the_address_width(
+    xlen: int, address: int
+) -> None:
+    """Um `lui` com o bit 31 não dá um endereço negativo."""
+    code = Listing(
+        Instruction(0x100, 0, 4, offset=-0x8000_0000, rd=5, upper="lui"),
+        register_jump(0x104, rs1=5, offset=4),
+        plain(address),
+    )
+    options = Options(xlen=xlen, sequential_jump=True)
+
+    path = pcs(code, [start(0x100), stop(6)], options)
+
+    check_equal(path, [0x100, 0x104, address])
+
+
+def test_popret_is_not_a_sequential_jump() -> None:
+    """O `cm.popret` tira o `ra` da pilha, não do `lui` anterior."""
+    code = Listing(
+        Instruction(0x100, 0, 4, offset=0x200, rd=1, upper="lui"),
+        decode(0x104, 0xBE42),
+        plain(0x200),
+    )
+
+    with pytest.raises(ntrace.TraceError, match="salto indireto"):
+        pcs(code, [start(0x100), stop(5)], Options(sequential_jump=True))

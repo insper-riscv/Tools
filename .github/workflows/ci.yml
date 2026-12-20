@@ -32,7 +32,7 @@ jobs:
       gates: ${{ steps.plan.outputs.gates }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       # The CI images (tag latest) and, for each gate, the key of its inputs: a gate whose
       # key already has a pass (artifact ci-pass-<gate>-<key>) is skipped, whatever the commit, branch or event.
@@ -81,7 +81,7 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       - name: Build the test image
         uses: docker/build-push-action@v7.4.0
@@ -123,7 +123,7 @@ jobs:
       image: ${{ fromJSON(needs.reuse.outputs.images)['ci-vhdl'] }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       - name: Install the project
         run: uv sync --locked
@@ -140,12 +140,11 @@ jobs:
       - name: Python guides of the organization
         run: uv run riscv-tools --root . check-guides --lang python
 
-  # Cheap lint of the other languages of the repository (Markdown, Bash, Dockerfile and VHDL), in one job:
+  # Cheap lint of the other languages of the repository (Markdown, Bash, Dockerfile, VHDL, C and Rust), in one job:
   # one checkout and one `uv sync` serve every guide, instead of a job (and its checkout) per language.
   # Python keeps its own job above, because the default-branch ruleset (Only-PR) requires `Python: Lint`.
-  # C and C++ are left out until the test fixtures under tests/fixtures pass the clang-format and
-  # clang-tidy guides (they declare linker symbols and picolibc names that the guides' rules reject); then
-  # the `--lang` filter goes away and this job runs the whole check-guides.
+  # It runs in the ci-elf image, which carries clang-format, clang-tidy, rustfmt and the picolibc headers
+  # that paths.yaml gives to clang-tidy (ci-vhdl has none of them).
   # This job is not a gate of the reuse job: a lint is cheap and its result must always be shown.
   repository-guides:
     name: "Repository: Guides"
@@ -154,10 +153,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     container:
-      image: ${{ fromJSON(needs.reuse.outputs.images)['ci-vhdl'] }}
+      image: ${{ fromJSON(needs.reuse.outputs.images)['ci-elf'] }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       - name: Install the project
         run: uv sync --locked
@@ -168,5 +167,5 @@ jobs:
 
       # From the project itself (uv run), so the code under test decides what passes; vsg comes from the
       # project environment.
-      - name: Guides of the organization (Markdown, Bash, Dockerfile and VHDL)
-        run: uv run riscv-tools --root . check-guides --lang markdown,bash,dockerfile,vhdl
+      - name: Guides of the organization (Markdown, Bash, Dockerfile, VHDL, C and Rust)
+        run: uv run riscv-tools --root . check-guides --lang markdown,bash,dockerfile,vhdl,c-cpp,rust

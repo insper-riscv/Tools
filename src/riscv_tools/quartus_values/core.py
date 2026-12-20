@@ -14,6 +14,43 @@ _TCL = re.compile(r'[\x00-\x1f\x7f\[\]$\\{}";]')
 _SPACE = re.compile(r"\s")
 _TARGET = r"[A-Za-z_][A-Za-z0-9_]*(?:\[(?:\d+|\*)\])?"
 _TARGET_ONLY = re.compile(_TARGET)
+# Atribuições que o arquivo de família pode escrever: só configuração do
+# dispositivo e dos pinos. Nenhuma delas nomeia um arquivo ou comando,
+# que o Quartus leria como Tcl (`*_FILE`, `*_SCRIPT`, `*_COMMAND`). A
+# força de corrente e o registro rápido saem do catálogo da placa, pelo
+# `pin_assignments`, e não entram aqui.
+_FAMILY_NAMES = frozenset(
+    {
+        "ACTIVE_SERIAL_CLOCK",
+        "CRC_ERROR_OPEN_DRAIN",
+        "CYCLONEII_RESERVE_NCEO_AFTER_CONFIGURATION",
+        "ENABLE_BOOT_SEL_PIN",
+        "ENABLE_CONFIGURATION_PINS",
+        "ENABLE_INIT_DONE_OUTPUT",
+        "ERROR_CHECK_FREQUENCY_DIVISOR",
+        "FITTER_EFFORT",
+        "INTERNAL_FLASH_UPDATE_MODE",
+        "IO_STANDARD",
+        "MAX_CORE_JUNCTION_TEMP",
+        "MIN_CORE_JUNCTION_TEMP",
+        "NOMINAL_CORE_SUPPLY_VOLTAGE",
+        "ON_CHIP_BITSTREAM_DECOMPRESSION",
+        "OPTIMIZATION_MODE",
+        "POWER_BOARD_THERMAL_MODEL",
+        "POWER_PRESET_COOLING_SOLUTION",
+        "RESERVE_ALL_UNUSED_PINS",
+        "RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP",
+        "RESERVE_FLASH_NCE_AFTER_CONFIGURATION",
+        "RESERVE_PIN",
+        "SLEW_RATE",
+        "STRATIXIII_CONFIGURATION_SCHEME",
+        "STRATIXV_CONFIGURATION_SCHEME",
+        "STRATIX_CONFIGURATION_DEVICE",
+        "STRATIX_DEVICE_IO_STANDARD",
+        "USE_CONFIGURATION_DEVICE",
+        "WEAK_PULL_UP_RESISTOR",
+    }
+)
 # Uma atribuição escrita à mão no arquivo de família.
 _ASSIGNMENT = re.compile(
     r"set_(?:global|instance)_assignment -name (?P<name>[A-Z0-9_]+) "
@@ -116,12 +153,14 @@ def assignment_line(line: str) -> str:
     Raises
     ------
     QuartusValueError
-        Se não é uma única atribuição literal, ou se atribui um script.
+        Se não é uma única atribuição literal, ou se o nome não está na
+        lista de permitidos.
     """
     found = _ASSIGNMENT.fullmatch(line)
-    if found is None or "SCRIPT" in found.group("name"):
+    if found is None or found.group("name") not in _FAMILY_NAMES:
         raise QuartusValueError(
-            f"E qsf line {line!r}: only one literal assignment, no script"
+            f"E qsf line {line!r}: only one literal assignment with an "
+            "allowed name"
         )
     return line
 

@@ -27,7 +27,9 @@ from riscv_tools.spike_exec import nm_listing, run_spike
 NM = "riscv32-unknown-elf-nm"
 SPIKE = "spike"
 SYMBOL_FIELDS = 3
-MAIN = Path(__file__).resolve().parent / "fixtures" / "freertos_min" / "main.c"
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "freertos_min"
+MAIN = FIXTURE / "main.c"
+SYMBOLS = FIXTURE / "symbols.S"
 
 pytestmark = pytest.mark.skipif(
     not has_picolibc() or shutil.which(SPIKE) is None,
@@ -46,7 +48,7 @@ def _link(
     tmp_path: Path, march: str, *, atomics: bool = True
 ) -> subprocess.CompletedProcess[str]:
     """Link the test program with the generated files."""
-    sources = [tmp_path / "out" / "crt0.S", MAIN]
+    sources = [tmp_path / "out" / "crt0.S", MAIN, SYMBOLS]
     if atomics:
         sources.append(tmp_path / "out" / "atomics.c")
     return run_tool(

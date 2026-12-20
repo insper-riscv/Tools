@@ -96,13 +96,17 @@ def specs(ctx: Context) -> list[ToolSpec]:
     """
     files = ctx.files.get(LANGUAGE, [])
     rc = ctx.reference(LANGUAGE, ".shellcheckrc")
-    flags = shfmt_flags(ctx.reference(LANGUAGE, ".editorconfig"))
+    flags = [
+        *shfmt_flags(ctx.reference(LANGUAGE, ".editorconfig")),
+        *ctx.arguments("shfmt"),
+    ]
+    checks = ["--format=gcc", *ctx.arguments("shellcheck")]
     return [
         ToolSpec(
             "shellcheck",
             LANGUAGE,
             "shellcheck",
-            ["shellcheck", f"--rcfile={rc}", "--format=gcc", *files],
+            ["shellcheck", f"--rcfile={rc}", *checks, *files],
             parsers.colon_lines,
         ),
         ToolSpec(

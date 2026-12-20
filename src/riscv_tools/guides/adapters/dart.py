@@ -79,7 +79,12 @@ def _analyze(ctx: Context, package: str) -> list[Finding]:
         )
     try:
         done = run_tool(
-            ["dart", "analyze", "--fatal-infos"],
+            [
+                "dart",
+                "analyze",
+                "--fatal-infos",
+                *ctx.arguments("dart-analyze"),
+            ],
             cwd=folder,
             capture_output=True,
             text=True,
@@ -132,7 +137,8 @@ def specs(ctx: Context) -> list[ToolSpec]:
         package.
     """
     files = [f for f in ctx.files.get(LANGUAGE, []) if f.endswith(".dart")]
-    format_command = ["dart", "format", "-o", "none"]
+    extra = ctx.arguments("dart-format")
+    format_command = ["dart", "format", "-o", "none", *extra]
     formatter = ToolSpec(
         "dart-format",
         LANGUAGE,
@@ -141,7 +147,7 @@ def specs(ctx: Context) -> list[ToolSpec]:
         parsers.listed_files(
             "not formatted by dart format", "format", "Changed "
         ),
-        fix=["dart", "format", *files],
+        fix=["dart", "format", *extra, *files],
     )
     analyzer = ToolSpec(
         "dart-analyze",

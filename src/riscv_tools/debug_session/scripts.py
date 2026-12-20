@@ -93,7 +93,14 @@ def openocd_config(
     -------
     str
         A configuração. O alvo fica parado.
+
+    Raises
+    ------
+    ValueError
+        `irlen` é menor que 1 ou um caminho não cabe no script.
     """
+    if irlen < 1:
+        raise ValueError(f"irlen {irlen} must be at least 1")
     if adapter is None:
         interface = [
             "adapter driver remote_bitbang",

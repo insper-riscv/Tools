@@ -11,14 +11,14 @@ For each profile of the list the loop does, in this order:
 3. completes the package with the interrupt constants that the top still reads when the profile has no interrupts;
 4. with `project.board`, writes the board project with `riscv-tools --board <board> board generate`, so the memory map package of the copy enters the `.qsf` as a source (the sources come from the `top` field of the platform, or from `project.targets` of the profile list, which becomes `--target`);
 5. hashes the sources the Quartus reads (those of the `.qsf` and the `platform.yaml`);
-6. takes the machine lock (`/tmp/quartus-<machine>.lock`, the same one the other tracks use) and runs `quartus_sh -t <script> <seed> <map|fit> [GENERIC=value ...]`, where the script is the project's or the `compile.tcl` of `program --stop-after`;
+6. takes the machine lock (`/tmp/quartus-<machine>.lock`, the same one the other tracks use; a link or a non-regular file in its place is refused) and runs `quartus_sh -t <script> <seed> <map|fit> [GENERIC=value ...]`, where the script is the project's or the `compile.tcl` of `program --stop-after`;
 7. reads `*.map.rpt` and `*.map.summary` (and, with `fit`, `*.fit.rpt` and `*.fit.summary`) and writes a YAML record.
 
-A profile whose record already holds the same hash, seed and generics is skipped, so an interrupted run resumes where it stopped.
+The name of a profile starts with `rv32i`, `rv32e`, `rv64i` or `rv64e`. A profile whose record already holds the same hash, seed and generics is skipped, so an interrupted run resumes where it stopped.
 
 ## 2. Raw record
 
-One file per profile, in `Platform/boards/calibration/raw/<family>/<id>.yaml`.
+One file per profile, in `Platform/boards/calibration/raw/<family>/<id>.yaml`. The `id` names that file and the work folder: only letters, digits, `_`, `.` and `-`, with no `..` and no leading `.` or `-`, and neither of the two may leave its own folder ([`contained_path`](contained_path.md)).
 
 | Field | Contents |
 | :--- | :--- |

@@ -20,6 +20,7 @@ A `Port` guarda o `alias`, o `owner` e o `pin` em `link` (`PortLink`), e a `Plac
 | Memória | Os sinais com o prefixo do grupo e `_` (`DRAM_`) formam uma porta por radical; `signals` pode ser uma lista de prefixos |
 | Vídeo | Não vira porta de papel: os pinos de vídeo entram junto com o periférico `video` (uma porta por sinal do prefixo, `VGA_R`, `VGA_HS` e assim por diante) |
 | Periférico externo | Uma porta por pino do papel `buses` da cópia que o periférico usa, com a direção do registro de kinds, o dono (`owner`) e o pino do papel (`pin`); um barramento (`SD_DAT[3:0]`) vira um vetor. Placa sem o papel é erro com `required` e aviso com `optional`, e o periférico fica fora. O pino que o `pins` do periférico escolhe leva o nome do sinal ou, com vários sinais, `<NOME>_<pino>_pins` |
+| Sinal de `debug_pins` | Aceita a grafia plana (`X1`) ou indexada (`X[1]`) do bit, qualquer que seja a do `pins.yaml`, e a porta leva o nome do `pins.yaml` |
 | Papel obrigatório ausente | Erro V5 |
 | Papel opcional ausente | Aviso V6 e nenhuma porta |
 | Console `pins` sem UART | Erro V4 |

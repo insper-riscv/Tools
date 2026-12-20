@@ -142,17 +142,18 @@ def _placed_once(
 ) -> list[str]:
     """Confere os sinais de uma chave e anota os pinos que ela ocupa."""
     found: list[str] = []
+    # Dois nomes do mesmo pino na mesma chave também são repetição.
     for name in names:
         pin = pins.get(bracketed(name))
         if pin is None:
             found.append(f"debug_pins.{key}: pins.yaml has no signal {name!r}")
             continue
-        other = taken.setdefault(pin.pin, key)
-        if other != key or names.count(name) > 1:
+        if pin.pin in taken:
             found.append(
                 f"debug_pins.{key}: PIN_{pin.pin} is already used by "
-                f"debug_pins.{other}"
+                f"debug_pins.{taken[pin.pin]}"
             )
+        taken.setdefault(pin.pin, key)
         bad = _direction(key, name, pin)
         if bad:
             found.append(bad)

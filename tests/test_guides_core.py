@@ -325,7 +325,9 @@ def test_clippy_runs_with_the_reference_folder(
     )
     for name in ("cargo-audit", "cargo-deny"):
         _tool(bin_dir, name, "exit 0")
-    root = _repository(tmp_path / "r", {"a.rs": "fn main() {}\n"})
+    root = _repository(
+        tmp_path / "r", {"a.rs": "fn main() {}\n", "Cargo.toml": ""}
+    )
     report = guides.check_guides(root, ["rust"])
     check_equal(report.status, guides.EXIT_OK)
     check_in("referencias/rust", seen.read_text())
@@ -424,3 +426,75 @@ def test_dart_tools_run_without_a_time_limit(
     root = _repository(tmp_path / "r", {"pubspec.yaml": "name: a\n"})
     check_equal(guides.check_guides(root, ["dart"]).status, guides.EXIT_OK)
     check_equal(limits, [NO_LIMIT])
+
+
+def test_a_vhdl_file_outside_the_sources_is_checked(tmp_path: Path) -> None:
+    """Only the exclusions of `paths.yaml` keep a `.vhd` out."""
+    text = "library ieee;\nENTITY foo IS\nEND;\n"
+    root = _repository(
+        tmp_path / "r",
+        {
+            "rtl/a.vhd": text,
+            "rtl/ip.vhd": text,
+            "paths.yaml": "tree:\n  vhdl_style:\n    exclude: [rtl/ip.vhd]\n",
+        },
+    )
+    found = guides.check_guides(root, ["vhdl"]).violations
+    check_equal({v.path for v in found}, {"rtl/a.vhd"})
+
+
+def test_the_vsg_reads_the_configuration_of_the_guides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`ORG_GUIDES_DIR` gives the `vsg.yaml`, and a copy must match."""
+    folder = tmp_path / "guides" / "referencias" / "vhdl"
+    folder.mkdir(parents=True)
+    (folder / "vsg.yaml").write_text(
+        "rule:\n  global: {}\n  port_600:\n    prefixes: [zz_]\n"
+    )
+    monkeypatch.setenv("ORG_GUIDES_DIR", str(tmp_path / "guides"))
+    text = "entity foo is\n  port (i_a : in bit);\nend entity;\n"
+    root = _repository(tmp_path / "r", {"src/a.vhd": text})
+    seen = guides.check_guides(root, ["vhdl"]).violations
+    check(any("zz_" in v.message for v in seen))
+    other = _repository(
+        tmp_path / "o", {"src/a.vhd": text, "vsg.yaml": "rule: {}\n"}
+    )
+    report = guides.check_guides(other, ["vhdl"])
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in("vsg.yaml differs", report.problems[0])
+
+
+@pytest.mark.parametrize(
+    ("manifest", "problem"),
+    [
+        ("[tool.ruff\n", "not valid TOML"),
+        ("[tool.deptry]\nignore = ['DEP001']\n", "sets ignore"),
+    ],
+)
+def test_a_manifest_that_cannot_be_accepted_is_a_wrong_use(
+    tmp_path: Path, manifest: str, problem: str
+) -> None:
+    """A broken or rule-setting `pyproject.toml` gives status 2."""
+    root = _repository(
+        tmp_path / "r", {"a.py": "x = 1\n", "pyproject.toml": manifest}
+    )
+    report = guides.check_guides(root, ["python"])
+    check_equal(report.status, guides.EXIT_USAGE)
+    check_in(problem, report.problems[0])
+
+
+def test_arguments_for_a_check_without_a_command_are_refused(
+    tmp_path: Path,
+) -> None:
+    """They would be ignored in silence, so the run does not start."""
+    root = _repository(
+        tmp_path / "r",
+        {
+            "a.md": "# A\n",
+            "paths.yaml": "tree:\n  guides:\n    arguments:\n"
+            "      markdown-style: [--x]\n",
+        },
+    )
+    report = guides.check_guides(root, ["markdown"])
+    check_equal(report.status, guides.EXIT_USAGE)

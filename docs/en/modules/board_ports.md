@@ -20,6 +20,7 @@ A `Port` keeps `alias`, `owner` and `pin` in `link` (`PortLink`), and a `Placeme
 | Memory | Signals with the group prefix and `_` (`DRAM_`) form one port per stem; `signals` may be a list of prefixes |
 | Video | Does not become a role port: the video pins arrive with the `video` peripheral (one port for each signal of the prefix, `VGA_R`, `VGA_HS` and so on) |
 | External peripheral | One port for each pin of the `buses` role of the copy the peripheral uses, with the direction of the registry of kinds, the owner (`owner`) and the pin of the role (`pin`); a bus (`SD_DAT[3:0]`) becomes a vector. A board without the role is an error with `required` and a warning with `optional`, and the peripheral is left out. A pin chosen by the `pins` of the peripheral is named after the signal or, with several signals, `<NAME>_<pin>_pins` |
+| Signal of `debug_pins` | Takes the flat (`X1`) or the indexed (`X[1]`) spelling of the bit, whatever the `pins.yaml` uses, and the port takes the name of the `pins.yaml` |
 | Missing required role | Error V5 |
 | Missing optional role | Warning V6 and no port |
 | Console `pins` without a UART | Error V4 |
