@@ -1,4 +1,4 @@
-"""The `run` and `sim` subcommands and their test filters."""
+"""Os subcomandos `run` e `sim` e os filtros de teste deles."""
 
 import argparse
 import json
@@ -28,16 +28,16 @@ def _check_filter_names(
     by_name: dict[str, dict[str, Any]],
     manifest_path: Path,
 ) -> None:
-    """Exit with status 1 on an empty or unknown name filter.
+    """Sai com status 1 num filtro de nome vazio ou desconhecido.
 
     Parameters
     ----------
     filters : tuple of (str, list of str or None, list of str)
-        For each option, its flag, raw values and expanded names.
+        De cada opção, a flag, os valores crus e os nomes expandidos.
     by_name : dict of {str: dict of {str: Any}}
-        The manifest entries by name.
+        As entradas do manifest por nome.
     manifest_path : Path
-        Path used in error diagnostics.
+        Caminho usado nas mensagens de erro.
     """
     for option, groups, names in filters:
         if groups and not names:
@@ -59,29 +59,30 @@ def filter_manifest(
     only_groups: list[str] | None,
     exclude_groups: list[str] | None,
 ) -> list[dict[str, Any]]:
-    """Select manifest entries requested by repeatable CLI name filters.
+    """Escolhe as entradas do manifest pelos filtros de nome.
 
-    ``--only`` picks an explicit ordered subset; without it the
-    manifest's order is kept. ``--exclude`` is applied to that result,
-    so it wins when both name the same test. Unknown names and an empty
-    final selection are errors, so a misspelled exclusion never silently
-    runs the test it meant to omit.
+    ``--only`` escolhe um subconjunto explícito e ordenado, e sem ele a
+    ordem do manifest é mantida. ``--exclude`` é aplicado a esse
+    resultado, então vence quando os dois nomeiam o mesmo teste. Nomes
+    desconhecidos e uma escolha final vazia são erros, de modo que uma
+    exclusão mal escrita nunca roda em silêncio o teste que ela queria
+    tirar.
 
     Parameters
     ----------
     manifest : list of dict of {str: Any}
-        Original manifest entries.
+        As entradas originais do manifest.
     manifest_path : Path
-        Path used in error diagnostics.
+        Caminho usado nas mensagens de erro.
     only_groups : list of str, optional
-        Repeatable comma-separated ``--only`` values.
+        Valores repetíveis e separados por vírgula de ``--only``.
     exclude_groups : list of str, optional
-        Repeatable comma-separated ``--exclude`` values.
+        Valores repetíveis e separados por vírgula de ``--exclude``.
 
     Returns
     -------
     list of dict of {str: Any}
-        The non-empty filtered manifest.
+        O manifest filtrado, não vazio.
     """
     by_name = {entry["name"]: entry for entry in manifest}
     only_names = split_test_name_groups(only_groups)
@@ -118,27 +119,27 @@ def _select_run_manifest(
     manifest: list[dict[str, Any]],
     manifest_path: Path,
 ) -> list[dict[str, Any]]:
-    """Pick the entries `riscv-tools run` should run.
+    """Escolhe as entradas que o `riscv-tools run` deve rodar.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses orchestrator.interactive.
+        A configuração mesclada do projeto, da qual usa
+        orchestrator.interactive.
     args : argparse.Namespace
-        Parsed CLI arguments; uses the optional args.only and
-        args.exclude.
+        Argumentos lidos. Usa os opcionais args.only e args.exclude.
     manifest : list of dict of {str: Any}
-        Every entry of the manifest.
+        Todas as entradas do manifest.
     manifest_path : Path
-        Path used in error diagnostics.
+        Caminho usado nas mensagens de erro.
 
     Returns
     -------
     list of dict of {str: Any}
-        The non-empty selection.
+        A escolha, não vazia.
     """
-    # programs that wait for a host to talk to them (a monitor) would
-    # only time out in a suite; they run when --only asks for them
+    # Programas que esperam um host conversar com eles (um monitor) só
+    # estourariam o tempo numa suíte, e rodam quando o --only os pede.
     interactive = set(cfg.get("orchestrator", {}).get("interactive", []))
     if not getattr(args, "only", None) and interactive:
         manifest = [
@@ -155,19 +156,19 @@ def _select_run_manifest(
 def _load_progress(
     results_path: Path, requested_names: set[str]
 ) -> dict[str, bool]:
-    """Load the results a stopped run left behind.
+    """Carrega os resultados que uma execução parada deixou.
 
     Parameters
     ----------
     results_path : Path
-        The run_progress.json of an earlier invocation, if any.
+        O run_progress.json de uma execução anterior, se houver.
     requested_names : set of str
-        The tests this invocation is about; others are dropped.
+        Os testes desta execução. Os outros são descartados.
 
     Returns
     -------
     dict of {str: bool}
-        The already completed tests; empty if there is no file.
+        Os testes já concluídos, vazio sem o arquivo.
     """
     if not results_path.is_file():
         return {}
@@ -185,51 +186,47 @@ def _load_progress(
 
 
 def cmd_run(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools run`.
+    """Implementa `riscv-tools run`.
 
-    Runs the real-hardware suite from a manifest.json, the whole
-    manifest or a subset chosen with --only/--exclude. It stops early
-    (without raising) when a test hits a JTAG failure that no retry can
-    fix. Progress is saved to <build_dir>/real/run_progress.json, so
-    running the same command again after fixing the board resumes where
-    it stopped. Everything it prints is also written to
-    <run_log.logs_dir>/real/latest.log, archiving the previous log.
+    Roda a suíte no hardware real a partir de um manifest.json, o
+    manifest inteiro ou um subconjunto escolhido com --only/--exclude.
+    Para cedo (sem lançar erro) quando um teste esbarra numa falha de
+    JTAG que nenhuma nova tentativa conserta. O progresso é salvo em
+    <build_dir>/real/run_progress.json, então rodar o mesmo comando de
+    novo depois de consertar a placa continua de onde parou. Tudo o que
+    imprime também vai para <run_log.logs_dir>/real/latest.log, e o log
+    anterior é arquivado.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed `run` options: config, root, manifest (default
-        <build_dir>/real/manifest.json), only and exclude (test names),
-        skip_reconfigure, skip_recompile and wait_for_hardware (wait for
-        the board instead of exiting with status 2).
+        Opções lidas do `run`, com config, root, manifest (padrão
+        <build_dir>/real/manifest.json), only e exclude (nomes de teste),
+        skip_reconfigure, skip_recompile e wait_for_hardware (espera a
+        placa em vez de sair com status 2).
 
     Returns
     -------
     None
-        Prints a PASS/FAIL summary to stdout when the suite finishes,
-        each line also shows the test's source language ("C"/"ASM"),
-        kind ("unit"/"memory") and, for memory-kind tests, whether
-        their golden.json came from Spike at this same compile (a .c
-        test; see cli.generate_c_golden) or is checked into the
-        repo (a .S test). Deletes run_progress.json, since there's
-        nothing left to resume. Exits the process with status 1 if the
-        manifest file
-        is missing, if --only/--exclude names a test that isn't in
-        the manifest or selects no tests, or if any completed test
-        failed; status 2 if the suite stopped early for human
-        intervention
-        (run_progress.json is left in place in that case, specifically
-        so a re-run finds
-        it).
+        Imprime um resumo PASS/FAIL quando a suíte termina. Cada linha
+        mostra também a linguagem da fonte ("C"/"ASM"), o tipo
+        ("unit"/"memory") e, nos testes memory, se o golden.json veio do
+        Spike nesta mesma compilação (um teste .c, veja
+        cli.generate_c_golden) ou está versionado no repositório (um
+        teste .S). Apaga o run_progress.json, porque não sobra o que
+        continuar. Sai com status 1 se o manifest falta, se
+        --only/--exclude nomeia um teste que não está nele ou não escolhe
+        nenhum, ou se algum teste concluído falhou. Sai com status 2 se a
+        suíte parou cedo para intervenção humana (nesse caso o
+        run_progress.json fica, para uma nova execução achá-lo).
     """
     cfg, root, build_dir, manifest_path, manifest = start_real_run(
         args, "real"
     )
-    # Kept separate from `manifest` itself, which gets filtered down
-    # below (by --only, then again by whatever's already in
-    # results_so_far); the summary at the end still needs every
-    # requested test's own kind/golden info, including ones this
-    # particular invocation never touched.
+    # Guardado à parte do `manifest`, que é filtrado abaixo (pelo --only
+    # e depois pelo que já está em results_so_far). O resumo do fim ainda
+    # precisa do kind e do golden de todo teste pedido, inclusive dos que
+    # esta execução nunca tocou.
     manifest_by_name = {entry["name"]: entry for entry in manifest}
 
     manifest = _select_run_manifest(cfg, args, manifest, manifest_path)
@@ -243,7 +240,7 @@ def cmd_run(args: argparse.Namespace) -> None:
 
     durations: dict[str, float] = {}
     if not manifest:
-        # Every requested test was already in results_so_far.
+        # Todo teste pedido já estava em results_so_far.
         results = results_so_far
     else:
         results = orchestrator.run_suite(
@@ -281,33 +278,32 @@ def cmd_run(args: argparse.Namespace) -> None:
 
 
 def cmd_sim(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools sim`.
+    """Implementa `riscv-tools sim`.
 
-    Runs the simulation suite under cocotb/GHDL from a manifest.json:
-    every entry by default, or a subset chosen with --only/--exclude.
-    Everything it prints, including GHDL and cocotb output, is also
-    written to <run_log.logs_dir>/sim/latest.log, archiving the previous
-    log.
+    Roda a suíte de simulação no cocotb/GHDL a partir de um
+    manifest.json, todas as entradas por padrão ou um subconjunto
+    escolhido com --only/--exclude. Tudo o que imprime, inclusive a saída
+    do GHDL e do cocotb, também vai para
+    <run_log.logs_dir>/sim/latest.log, e o log anterior é arquivado.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.root,
-        args.manifest (defaults to <build_dir>/sim/manifest.json if
-        not given), args.only and args.exclude (repeatable,
-        comma-separated test-name filters).
+        Argumentos lidos. Usa args.config, args.root, args.manifest
+        (padrão <build_dir>/sim/manifest.json), args.only e args.exclude
+        (filtros de nome de teste repetíveis e separados por vírgula).
 
     Returns
     -------
     None
-        Prints a PASS/FAIL summary to stdout. Exits the process with
-        status 1 if the manifest file is missing, a filter names an
-        unknown test, no tests remain selected, or any test failed.
+        Imprime um resumo PASS/FAIL. Sai com status 1 se o manifest
+        falta, um filtro nomeia um teste desconhecido, nenhum teste resta
+        escolhido ou algum teste falhou.
     """
     cfg, root = start_run(args, "sim")
     build_dir = root / cfg["paths"]["build_dir"] / "sim"
-    # sim.image "mif" simulates the same images the hardware loads,
-    # which `compile --emit mif` writes (and lists) under build/real.
+    # sim.image "mif" simula as mesmas imagens que o hardware carrega,
+    # que o `compile --emit mif` escreve (e lista) em build/real.
     use_mif = cfg["sim"]["image"] == "mif"
     manifest_dir = (
         root / cfg["paths"]["build_dir"] / ("real" if use_mif else "sim")
@@ -322,11 +318,11 @@ def cmd_sim(args: argparse.Namespace) -> None:
         getattr(args, "exclude", []),
     )
 
-    # Built ONCE per invocation, reused across every manifest entry --
-    # see boot_memory.build_boot_memory / sim_runner.run_suite's own
-    # boot_memory_hex_path parameter. Only meaningful for a project
-    # whose sim toplevel actually has a BOOT_MEMORY/instruction memory
-    # split (paths.boot_memory set) -- skipped otherwise.
+    # Construída UMA vez por execução e reusada em toda entrada do
+    # manifest (veja boot_memory.build_boot_memory e o parâmetro
+    # boot_memory_hex_path de sim_runner.run_suite). Só faz sentido num
+    # projeto cujo toplevel de simulação divide BOOT_MEMORY e memória de
+    # instruções (paths.boot_memory definido), senão é pulada.
     boot_memory_hex_path = None
     boot_memory_mif_path = None
     if cfg.get("paths", {}).get("boot_memory"):

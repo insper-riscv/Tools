@@ -1,4 +1,4 @@
-"""The subcommand that packs, checks and sends a bank image."""
+"""O subcomando que empacota, confere e envia a imagem de um banco."""
 
 import argparse
 import sys
@@ -12,24 +12,23 @@ from riscv_tools.settings import load_config
 
 
 def _bank_size(args: argparse.Namespace) -> int | None:
-    """Find the size of the bank the image must fit in.
+    """Acha o tamanho do banco em que a imagem precisa caber.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.platform, args.bank and
-        args.root.
+        Argumentos lidos. Usa args.platform, args.bank e args.root.
 
     Returns
     -------
     int or None
-        The size of the bank in the platform, or None without a bank.
+        O tamanho do banco na plataforma, ou None sem banco.
 
     Raises
     ------
     flash_image.ImageError
-        If only one of --platform and --bank is given, or the platform
-        has no such bank.
+        Se só um de --platform e --bank é dado, ou se a plataforma não
+        tem esse banco.
     """
     if args.bank is None and args.platform is None:
         return None
@@ -43,7 +42,7 @@ def _bank_size(args: argparse.Namespace) -> int | None:
 
 
 def _pack(args: argparse.Namespace) -> None:
-    """Write the image of a program."""
+    """Escreve a imagem de um programa."""
     if args.output is None:
         raise flash_image.ImageError("--output is required to pack")
     payload = Path(args.input).read_bytes()
@@ -56,7 +55,7 @@ def _pack(args: argparse.Namespace) -> None:
 
 
 def _verify(args: argparse.Namespace) -> None:
-    """Check an image against its header."""
+    """Confere uma imagem com o cabeçalho dela."""
     header = flash_image.verify(Path(args.input).read_bytes())
     print(
         f"flash-image OK: version {header.version}, {header.size} bytes, "
@@ -65,7 +64,7 @@ def _verify(args: argparse.Namespace) -> None:
 
 
 def _send_debug(args: argparse.Namespace, image: bytes) -> None:
-    """Write an image into its bank through the debug port."""
+    """Escreve uma imagem no banco dela pela porta de depuração."""
     cfg = load_config(args.config)
     if args.bank is None:
         raise flash_image.ImageError("--via debug needs --bank")
@@ -87,7 +86,7 @@ def _send_debug(args: argparse.Namespace, image: bytes) -> None:
 
 
 def _send(args: argparse.Namespace) -> None:
-    """Send an image to the program that receives it."""
+    """Envia uma imagem ao programa que a recebe."""
     if args.config is None:
         raise flash_image.ImageError("--config is required to send")
     image = Path(args.input).read_bytes()
@@ -106,24 +105,23 @@ def _send(args: argparse.Namespace) -> None:
 
 
 def cmd_flash_image(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools flash-image`.
+    """Implementa `riscv-tools flash-image`.
 
-    Packs a program into the image of an instruction memory bank, checks
-    an image, or sends it to the program that updates the instruction
-    memory. Only `send` needs the project config.
+    Empacota um programa na imagem de um banco da memória de instruções,
+    confere uma imagem ou a envia ao programa que atualiza a memória de
+    instruções. Só o `send` precisa da configuração do projeto.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.action, args.input,
-        args.output, args.version, args.platform, args.bank, args.root
-        and args.config.
+        Argumentos lidos. Usa args.action, args.input, args.output,
+        args.version, args.platform, args.bank, args.root e args.config.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 when the
-        image or the arguments are invalid.
+        Imprime o resultado e sai com status 1 quando a imagem ou os
+        argumentos são inválidos.
     """
     actions = {"pack": _pack, "verify": _verify, "send": _send}
     try:

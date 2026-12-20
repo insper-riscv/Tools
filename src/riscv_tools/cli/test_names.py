@@ -1,19 +1,19 @@
-"""Expand the repeatable test name filters of the CLI."""
+"""Expande os filtros repetíveis de nome de teste da linha."""
 
 
 def split_test_name_groups(groups: list[str] | None) -> list[str]:
-    """Expand repeatable comma-separated CLI values, deduplicated.
+    """Expande valores repetíveis com vírgulas, sem repetição.
 
     Parameters
     ----------
     groups : list of str, optional
-        The values of a repeatable option, each holding names separated
-        by commas.
+        Os valores de uma opção repetível, cada um com nomes separados
+        por vírgula.
 
     Returns
     -------
     list of str
-        The names in the order given, without blanks or repeats.
+        Os nomes na ordem dada, sem vazios nem repetidos.
     """
     names: list[str] = []
     seen: set[str] = set()

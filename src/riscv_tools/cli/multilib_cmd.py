@@ -1,4 +1,4 @@
-"""The subcommand that checks the library a request links with."""
+"""O subcomando que confere a biblioteca que um pedido liga."""
 
 import argparse
 import sys
@@ -16,17 +16,17 @@ _COMMAND = "check-multilib"
 
 
 def _check_options(args: argparse.Namespace) -> None:
-    """Refuse a command line that asks for none or two things.
+    """Recusa uma linha de comando que pede nada ou duas coisas.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Raises
     ------
     ValueError
-        The combination of options is not one of the modes.
+        A combinação de opções não é um dos modos.
     """
     pair = args.march is not None or args.mabi is not None
     platform = args.platform is not None
@@ -42,19 +42,18 @@ def _check_options(args: argparse.Namespace) -> None:
 
 
 def single_request(args: argparse.Namespace) -> multilib.Request:
-    """Read the one request of the command line.
+    """Lê o único pedido da linha de comando.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     multilib.Request
-        The pair asked for, or the one derived from the profile or the
-        platform. With both, the profile replaces the one of the
-        platform and the extras of the platform stay.
+        O par pedido, ou o derivado do perfil ou da plataforma. Com os
+        dois, o perfil substitui o da plataforma, e os extras dela ficam.
     """
     if args.march is not None:
         return multilib.Request(args.march, args.mabi, "command line")
@@ -72,17 +71,17 @@ def single_request(args: argparse.Namespace) -> multilib.Request:
 
 
 def _extras_of(path: Path) -> list[str]:
-    """Read the extras of a platform file, which a profile keeps.
+    """Lê os extras de uma plataforma, que um perfil mantém.
 
     Parameters
     ----------
     path : Path
-        A platform file with a valid `core` block.
+        Um arquivo de plataforma com um bloco `core` válido.
 
     Returns
     -------
     list of str
-        The extensions outside the specification of the profiles.
+        As extensões fora da especificação dos perfis.
     """
     core = multilib.core_block(path)
     return infer(core, None, check_profile=False)[1]
@@ -91,17 +90,17 @@ def _extras_of(path: Path) -> list[str]:
 def _collect(
     args: argparse.Namespace,
 ) -> tuple[list[multilib.Request], list[str]]:
-    """List the requests to check and the files that could not be read.
+    """Lista os pedidos a conferir e os arquivos que não se leram.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     tuple of (list of multilib.Request, list of str)
-        The requests and the messages.
+        Os pedidos e as mensagens.
     """
     if args.all is None:
         return [single_request(args)], []
@@ -114,21 +113,21 @@ def _results(
     requests: list[multilib.Request],
     generator: bool,
 ) -> list[tuple[multilib.Result, list[str]]]:
-    """Check each distinct pair once.
+    """Confere cada par distinto uma vez.
 
     Parameters
     ----------
     toolchain : multilib.Toolchain
-        The toolchain.
+        O toolchain.
     requests : list of multilib.Request
-        The requests, which may repeat a pair.
+        Os pedidos, que podem repetir um par.
     generator : bool
-        Whether the libraries the image lacks can be generated.
+        Se as bibliotecas que faltam na imagem podem ser geradas.
 
     Returns
     -------
     list of tuple of (multilib.Result, list of str)
-        Each result with every source of its pair.
+        Cada resultado com todas as origens do par dele.
     """
     grouped: dict[tuple[str, str], list[str]] = {}
     for request in requests:
@@ -151,17 +150,17 @@ def _check(
     list[tuple[multilib.Result, list[str]]],
     list[str],
 ]:
-    """Do the work of the command.
+    """Faz o trabalho do comando.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     tuple
-        The toolchain, the results and the files that could not be read.
+        O toolchain, os resultados e os arquivos que não se leram.
     """
     _check_options(args)
     requests, broken = _collect(args)
@@ -173,23 +172,23 @@ def _check(
 
 
 def _reply(args: argparse.Namespace) -> Reply:
-    """Answer with the JSON document of the Tools.
+    """Responde com o documento JSON do Tools.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     Reply
-        The data when every request passes.
+        Os dados quando todo pedido passa.
 
     Raises
     ------
     ApiError
-        `check_failed`, with the findings and the data, when a request
-        fails or a file cannot be read.
+        `check_failed`, com os achados e os dados, quando um pedido falha
+        ou um arquivo não se lê.
     """
     toolchain, results, broken = _check(args)
     data = {
@@ -216,23 +215,24 @@ def _reply(args: argparse.Namespace) -> Reply:
 
 
 def cmd_check_multilib(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-multilib`.
+    """Implementa `riscv-tools check-multilib`.
 
-    Asks the GCC which library variant each `-march` and `-mabi` pair
-    links with, reads what the objects of those libraries record and
-    fails when they do not serve the request.
+    Pergunta ao GCC com que variante de biblioteca cada par `-march` e
+    `-mabi` é ligado, lê o que os objetos dessas bibliotecas registram e
+    falha quando eles não atendem o pedido.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.march, args.mabi,
-        args.platform, args.profile, args.all, args.root, args.gcc,
-        args.readelf and args.json.
+        Argumentos lidos. Usa args.march, args.mabi, args.platform,
+        args.profile, args.all, args.root, args.gcc, args.readelf e
+        args.json.
 
     Returns
     -------
     None
-        Prints the report; exits with status 1 when a check fails.
+        Imprime o relatório e sai com status 1 quando uma conferência
+        falha.
     """
     if args.json:
         run(_COMMAND, lambda: _reply(args))

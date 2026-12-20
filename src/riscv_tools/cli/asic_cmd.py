@@ -1,4 +1,4 @@
-"""The subcommand of the ASIC target; it prints JSON."""
+"""O subcomando do alvo ASIC, que imprime JSON."""
 
 import argparse
 import json
@@ -15,7 +15,7 @@ REPORT_FILE = "asic-check.json"
 
 
 def _design(args: argparse.Namespace) -> asic.AsicDesign:
-    """Read the platform of the command line."""
+    """Lê a plataforma da linha de comando."""
     root = project_root(args)
     path = root / args.platform_file
     if not path.is_file():
@@ -27,13 +27,13 @@ def _design(args: argparse.Namespace) -> asic.AsicDesign:
 
 
 def _out(args: argparse.Namespace, design: asic.AsicDesign) -> Path:
-    """Give the folder of the files that are not part of the project."""
+    """Dá a pasta dos arquivos que não fazem parte do projeto."""
     out = Path(args.out) if args.out else Path("build/asic") / design.slug
     return out if out.is_absolute() else design.root / out
 
 
 def _relative(design: asic.AsicDesign, path: Path) -> str:
-    """Write a path from the workspace root when it is inside it."""
+    """Escreve o caminho a partir da raiz quando está dentro dela."""
     root = design.root.resolve()
     full = path.resolve()
     if full.is_relative_to(root):
@@ -42,7 +42,7 @@ def _relative(design: asic.AsicDesign, path: Path) -> str:
 
 
 def _generate(args: argparse.Namespace) -> Reply:
-    """Write the files of the design."""
+    """Escreve os arquivos do projeto."""
     design = _design(args)
     done = asic.generate_files(design, _out(args, design))
     return Reply(
@@ -59,7 +59,7 @@ def _generate(args: argparse.Namespace) -> Reply:
 
 
 def _check(args: argparse.Namespace) -> Reply:
-    """Synthesize and check the design, and keep the report."""
+    """Sintetiza e confere o projeto e guarda o relatório."""
     design = _design(args)
     out = _out(args, design)
     result = asic.check_design(design, out)
@@ -87,13 +87,13 @@ def _check(args: argparse.Namespace) -> Reply:
 
 
 def cmd_asic(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools asic generate|check`.
+    """Implementa `riscv-tools asic generate|check`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: args.action, args.root,
-        args.platform_file and args.out.
+        Argumentos lidos, com args.action, args.root, args.platform_file
+        e args.out.
     """
     action = _check if args.action == "check" else _generate
     envelope.run(f"asic.{args.action}", partial(action, args))

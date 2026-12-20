@@ -1,9 +1,9 @@
-"""Command-line entry point of ``riscv-tools``.
+"""Ponto de entrada da linha de comando do ``riscv-tools``.
 
-Usage: ``riscv-tools --config <config.yaml> <subcommand> ...``. A
-subcommand needs the project's config.yaml unless it is listed in
-`parser._COMMANDS_WITHOUT_CONFIG`, whose names `riscv-tools --help`
-prints.
+Uso: ``riscv-tools --config <config.yaml> <subcomando> ...``. Um
+subcomando exige o config.yaml do projeto, a não ser que esteja em
+`parser._COMMANDS_WITHOUT_CONFIG`, cujos nomes o `riscv-tools --help`
+imprime.
 """
 
 from riscv_tools.cli.board_cmd import (

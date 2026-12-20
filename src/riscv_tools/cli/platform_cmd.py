@@ -1,4 +1,4 @@
-"""The subcommand that writes a platform config for its consumer."""
+"""O subcomando que escreve a config de plataforma do consumidor."""
 
 import argparse
 import sys
@@ -10,28 +10,28 @@ from riscv_tools.cli.common import project_root
 
 
 def cmd_platform(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools platform`.
+    """Implementa `riscv-tools platform`.
 
-    `show`, `apply` and `check` are the JSON interface of the app; what
-    follows is `sync`.
+    `show`, `apply` e `check` são a interface JSON do app, e o que segue
+    é o `sync`.
 
-    Reads the platform config, puts the folder of the platform
-    submodule in front of its paths and writes the result, or with
-    --check fails when the file on disk is not what would be written.
-    Doesn't touch args.config: it only reads and writes the files named
-    by its own arguments.
+    Lê a configuração da plataforma, põe a pasta do submódulo da
+    plataforma na frente dos caminhos dela e escreve o resultado, ou com
+    --check falha quando o arquivo no disco não é o que seria escrito.
+    Não mexe em args.config, pois só lê e escreve os arquivos nomeados
+    pelos próprios argumentos.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.action, args.source,
-        args.prefix, args.output, args.check and args.root.
+        Argumentos lidos. Usa args.action, args.source, args.prefix,
+        args.output, args.check e args.root.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 when --check
-        finds the file missing or different.
+        Imprime o resultado e sai com status 1 quando o --check acha o
+        arquivo ausente ou diferente.
     """
     if args.action != "sync":
         run_platform(args)

@@ -1,4 +1,4 @@
-"""The subcommand that generates the libraries a request links with."""
+"""O subcomando que gera as bibliotecas que um pedido liga."""
 
 import argparse
 import sys
@@ -15,17 +15,17 @@ _NOTHING = "none yet: it has to be generated"
 
 
 def _check_options(args: argparse.Namespace) -> None:
-    """Refuse a command line that gives none or two requests.
+    """Recusa uma linha de comando com nenhum ou dois pedidos.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Raises
     ------
     ValueError
-        The options are not one of the modes.
+        As opções não são um dos modos.
     """
     pair = args.march is not None or args.mabi is not None
     modes = pair + (args.platform is not None)
@@ -42,17 +42,17 @@ def _check_options(args: argparse.Namespace) -> None:
 
 
 def _cache_root(args: argparse.Namespace) -> Path:
-    """Name the cache folder of the command line.
+    """Nomeia a pasta de cache da linha de comando.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     Path
-        `--cache`, or `build/libs` under the root of the project.
+        `--cache`, ou `build/libs` na raiz do projeto.
     """
     if args.cache:
         return Path(args.cache).resolve()
@@ -60,17 +60,17 @@ def _cache_root(args: argparse.Namespace) -> Path:
 
 
 def _resolve_c(args: argparse.Namespace) -> libs_build.Libraries:
-    """Find or generate the C and C++ libraries of the request.
+    """Acha ou gera as bibliotecas C e C++ do pedido.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     libs_build.Libraries
-        The key and the cache folder, if any.
+        A chave e a pasta de cache, se houver.
     """
     request = single_request(args)
     toolchain = multilib.Toolchain(
@@ -106,17 +106,17 @@ def _resolve_c(args: argparse.Namespace) -> libs_build.Libraries:
 
 
 def _resolve_rust(args: argparse.Namespace) -> libs_build.RustLibraries:
-    """Find or build `core` and `alloc` for the request.
+    """Acha ou constrói o `core` e o `alloc` do pedido.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     libs_build.RustLibraries
-        The key and the cache folder, if any.
+        A chave e a pasta de cache, se houver.
     """
     request = single_request(args)
     tools = libs_build.RustTools(args.rustc, args.cargo)
@@ -135,17 +135,17 @@ def _resolve_rust(args: argparse.Namespace) -> libs_build.RustLibraries:
 
 
 def _gdbinit(args: argparse.Namespace) -> str | None:
-    """Name the GDB script of the cache.
+    """Nomeia o script GDB do cache.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     str or None
-        The file, or None when nothing wrote one.
+        O arquivo, ou None quando nada o escreveu.
     """
     path = _cache_root(args) / "gdbinit"
     return str(path) if path.is_file() else None
@@ -154,19 +154,19 @@ def _gdbinit(args: argparse.Namespace) -> str | None:
 def _c_data(
     args: argparse.Namespace, found: libs_build.Libraries
 ) -> dict[str, Any]:
-    """Describe the C and C++ result for the JSON document.
+    """Descreve o resultado de C e C++ para o documento JSON.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
     found : libs_build.Libraries
-        The result.
+        O resultado.
 
     Returns
     -------
     dict of {str: Any}
-        The key, the source of the libraries and the options.
+        A chave, a origem das bibliotecas e as opções.
     """
     return {
         "lang": "c",
@@ -188,19 +188,19 @@ def _c_data(
 def _rust_data(
     args: argparse.Namespace, found: libs_build.RustLibraries
 ) -> dict[str, Any]:
-    """Describe the Rust result for the JSON document.
+    """Descreve o resultado de Rust para o documento JSON.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
     found : libs_build.RustLibraries
-        The result.
+        O resultado.
 
     Returns
     -------
     dict of {str: Any}
-        The target, the `RUSTFLAGS` and the `cargo` options.
+        O alvo, as `RUSTFLAGS` e as opções do `cargo`.
     """
     return {
         "lang": "rust",
@@ -218,17 +218,17 @@ def _rust_data(
 
 
 def _data(args: argparse.Namespace) -> dict[str, Any]:
-    """Resolve the request and describe the result.
+    """Resolve o pedido e descreve o resultado.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     dict of {str: Any}
-        The document data, of C and C++ or of Rust.
+        Os dados do documento, de C e C++ ou de Rust.
     """
     _check_options(args)
     if args.rust:
@@ -237,17 +237,17 @@ def _data(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _text(data: dict[str, Any]) -> str:
-    """Write the one-line answer of the command.
+    """Escreve a resposta de uma linha do comando.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The document data.
+        Os dados do documento.
 
     Returns
     -------
     str
-        What was asked for and where it is.
+        O que foi pedido e onde está.
     """
     name = (
         data["target"]
@@ -259,17 +259,17 @@ def _text(data: dict[str, Any]) -> str:
 
 
 def _flags(data: dict[str, Any]) -> list[str]:
-    """Pick the options a script puts on the command line.
+    """Escolhe as opções que um script põe na linha de comando.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The document data.
+        Os dados do documento.
 
     Returns
     -------
     list of str
-        The `RUSTFLAGS`, or the compile and link options of C and C++.
+        As `RUSTFLAGS`, ou as opções de compilação e ligação de C e C++.
     """
     if data["lang"] == "rust":
         return data["rustflags"]
@@ -277,28 +277,27 @@ def _flags(data: dict[str, Any]) -> list[str]:
 
 
 def cmd_build_libs(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools build-libs`.
+    """Implementa `riscv-tools build-libs`.
 
-    Reads the `-march` and `-mabi` of a profile, a platform or the
-    command line. For C and C++, when the image has the library of
-    exactly that variant nothing is generated; otherwise `libs-build`
-    generates it into the cache. With `--rust`, `core` and `alloc` are
-    always built into the cache, once for each `rustc` and target.
+    Lê o `-march` e o `-mabi` de um perfil, de uma plataforma ou da linha
+    de comando. Em C e C++, quando a imagem tem a biblioteca exatamente
+    dessa variante, nada é gerado; senão o `libs-build` a gera no cache.
+    Com `--rust`, `core` e `alloc` são sempre construídos no cache, uma
+    vez para cada `rustc` e alvo.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.march, args.mabi,
-        args.platform, args.profile, args.rust, args.threads,
-        args.pthread_include, args.gcc,
-        args.readelf, args.prefix, args.cache, args.libs_build,
-        args.rustc, args.cargo, args.dry_run, args.print_flags,
-        args.root and args.json.
+        Argumentos lidos. Usa args.march, args.mabi, args.platform,
+        args.profile, args.rust, args.threads, args.pthread_include,
+        args.gcc, args.readelf, args.prefix, args.cache, args.libs_build,
+        args.rustc, args.cargo, args.dry_run, args.print_flags, args.root
+        e args.json.
 
     Returns
     -------
     None
-        Prints the result; exits with status 1 on a failure.
+        Imprime o resultado e sai com status 1 numa falha.
     """
     if args.json:
         run(_COMMAND, lambda: Reply(_data(args)))

@@ -1,4 +1,4 @@
-"""The `certify` and `certify-board` subcommands."""
+"""Os subcomandos `certify` e `certify-board`."""
 
 import argparse
 import sys
@@ -11,28 +11,26 @@ from riscv_tools.cli.common import jtag_link, start_certification
 
 
 def cmd_certify(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools certify`.
+    """Implementa `riscv-tools certify`.
 
-    Builds the self-checking ELFs of this project's ACT4 target with
-    ACT4's own `make` (act.vendor_dir) and runs each one under
-    cocotb/GHDL. It needs a RISC-V GCC and ACT4's Ruby, Bundler and UDB
-    toolchain, but none of the real-hardware toolchain. Everything it
-    prints is also written to
+    Constrói os ELFs autoverificáveis do alvo ACT4 deste projeto com o
+    `make` do próprio ACT4 (act.vendor_dir) e roda cada um no
+    cocotb/GHDL. Precisa de um GCC RISC-V e do toolchain Ruby, Bundler e
+    UDB do ACT4, mas de nada do toolchain de hardware real. Tudo o que
+    imprime também vai para
     <run_log.logs_dir>/certification/latest.log.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.root,
-        args.extensions (overrides config.yaml's act.extensions when
-        given).
+        Argumentos lidos. Usa args.config, args.root e args.extensions
+        (quando dado, vale mais que act.extensions do config.yaml).
 
     Returns
     -------
     None
-        Prints a PASS/FAIL summary to stdout. Exits the process with
-        status 1 if any test failed (or if no ELFs were produced at
-        all; see certify.run_suite).
+        Imprime um resumo PASS/FAIL. Sai com status 1 se algum teste
+        falhou ou se nenhum ELF foi produzido (veja certify.run_suite).
     """
     cfg, root = start_certification(args, "certification")
     build_dir = root / cfg["paths"]["build_dir"] / "act"
@@ -47,26 +45,26 @@ def cmd_certify(args: argparse.Namespace) -> None:
 
 
 def cmd_certify_board(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools certify-board`.
+    """Implementa `riscv-tools certify-board`.
 
-    Builds the ACT4 ELFs of the SDRAM target and runs each one on the
-    board: the host writes the ELF into the SDRAM through the debug
-    port, restarts the core and reads the HTIF `tohost` word. The board
-    must already be programmed with the SDRAM platform.
+    Constrói os ELFs ACT4 do alvo com SDRAM e roda cada um na placa. O
+    host escreve o ELF na SDRAM pela porta de depuração, reinicia o core
+    e lê a palavra HTIF `tohost`. A placa já precisa estar programada com
+    a plataforma da SDRAM.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: args.config, args.root, args.only
-        (comma-separated ELF names, optional), args.extensions
-        (overrides act.extensions), args.skip_build and args.build_only
-        (build the ELFs and stop, with no board).
+        Argumentos lidos, com args.config, args.root, args.only (nomes de
+        ELF separados por vírgula, opcional), args.extensions (vale mais
+        que act.extensions), args.skip_build e args.build_only (constrói
+        os ELFs e para, sem placa).
 
     Returns
     -------
     None
-        Prints a result per ELF and a summary. Exits with status 1 if
-        any ELF did not pass.
+        Imprime um resultado por ELF e um resumo. Sai com status 1 se
+        algum ELF não passou.
     """
     cfg, root = start_certification(args, "certification-board")
     if args.build_only:

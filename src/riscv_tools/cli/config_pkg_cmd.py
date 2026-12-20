@@ -1,4 +1,4 @@
-"""The subcommand that writes the `config_pkg` of a platform."""
+"""O subcomando que escreve o `config_pkg` de uma plataforma."""
 
 import argparse
 import sys
@@ -10,24 +10,24 @@ from riscv_tools.memory_map.config_pkg import parse_overrides, render_variant
 
 
 def cmd_generate_config_pkg(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools generate-config-pkg`.
+    """Implementa `riscv-tools generate-config-pkg`.
 
-    Writes the `config_pkg` of the platform, or of a variant of it set
-    with `--set NAME=VALUE` (for the formal proof and for the matrix of
-    profiles), to `--output` or, without it, to the standard output.
-    Doesn't touch args.config: it only reads the platform file.
+    Escreve o `config_pkg` da plataforma, ou de uma variante dela
+    definida com `--set NAME=VALUE` (para a prova formal e para a matriz
+    de perfis), em `--output` ou, sem ele, na saída padrão. Não mexe em
+    args.config, porque só lê o arquivo de plataforma.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.platform, args.set, args.output
-        and args.root.
+        Argumentos lidos. Usa args.platform, args.set, args.output e
+        args.root.
 
     Returns
     -------
     None
-        Writes the package; exits the process with status 1 when the
-        platform or the variant is inconsistent.
+        Escreve o pacote e sai com status 1 quando a plataforma ou a
+        variante é incoerente.
     """
     root = project_root(args)
     platform_file = Path(args.platform)

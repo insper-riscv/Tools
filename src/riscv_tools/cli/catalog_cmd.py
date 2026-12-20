@@ -1,4 +1,4 @@
-"""The subcommand that checks the board catalog."""
+"""O subcomando que confere o catálogo de placas."""
 
 import argparse
 import sys
@@ -9,22 +9,21 @@ from riscv_tools.cli.common import project_root
 
 
 def cmd_check_boards(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-boards`.
+    """Implementa `riscv-tools check-boards`.
 
-    Reads every board, family, chip and pins file of the catalog found
-    from the root and checks them against their schemas and against each
-    other. Doesn't touch args.config: it only reads the catalog.
+    Lê todo arquivo de placa, família, chip e pinos do catálogo achado a
+    partir da raiz e os confere com os esquemas e entre si. Não mexe em
+    args.config, porque só lê o catálogo.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.root.
+        Argumentos lidos. Usa args.root.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 on any
-        problem.
+        Imprime o resultado e sai com status 1 em qualquer problema.
     """
     catalog = Catalog.for_root(project_root(args))
     problems = check_catalog(catalog)

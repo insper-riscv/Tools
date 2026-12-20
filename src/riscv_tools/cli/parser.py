@@ -1,4 +1,4 @@
-"""The argument parser and the `main` entry point."""
+"""O leitor de argumentos e o ponto de entrada `main`."""
 
 import argparse
 import sys
@@ -79,18 +79,17 @@ Of those, `flash-image send` still needs it.
 
 
 def main() -> None:
-    """CLI entry point (console script `riscv-tools`).
+    """Ponto de entrada da linha de comando (script `riscv-tools`).
 
-    Builds the argument parser, registers every subcommand, and
-    dispatches to its cmd_* handler. Reads sys.argv via argparse; no
-    parameters.
+    Monta o leitor de argumentos, registra cada subcomando e despacha
+    para o cmd_* dele. Lê sys.argv pelo argparse e não recebe parâmetros.
 
     Returns
     -------
     None
-        Exits the process with a non-zero status on argument errors,
-        or whatever the dispatched cmd_* function causes (see each
-        cmd_*'s own Returns/Raises).
+        Sai com status diferente de zero em erro de argumento, ou com o
+        que a função cmd_* despachada causar (veja Returns/Raises de cada
+        uma).
     """
     # Quartus de QUARTUS_ROOT e QUARTUS_VERSION (ou de /opt/altera_lite)
     # alcançável pelos subprocessos sem exigir o PATH do usuário.

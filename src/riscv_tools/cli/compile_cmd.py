@@ -1,4 +1,4 @@
-"""The `compile` subcommand."""
+"""O subcomando `compile`."""
 
 import argparse
 import json
@@ -22,31 +22,31 @@ from riscv_tools.settings import load_config
 
 
 def cmd_compile(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools compile`.
+    """Implementa `riscv-tools compile`.
 
-    Builds every test under paths.c_dir/paths.asm_dir into .mif/.hex
-    plus the combined manifest.json, or into readable .s files (no
-    manifest) for --emit asm. Both "real" (--emit mif) and "sim" (--emit
-    hex) build every test and attach a "memory"-kind test's golden.json
-    to its manifest entry, so the simulation checks the final data
-    memory against the golden like the board run does.
+    Constrói cada teste de paths.c_dir/paths.asm_dir em .mif/.hex mais o
+    manifest.json combinado, ou em arquivos .s legíveis (sem manifest)
+    com --emit asm. Tanto "real" (--emit mif) como "sim" (--emit hex)
+    constroem todos os testes e anexam ao manifest o golden.json de um
+    teste do tipo "memory", para a simulação conferir a memória de dados
+    final contra o golden como a execução na placa faz.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed `compile` options: config, root, emit ("mif", "hex" or
-        "asm"), manifest (path of the combined manifest.json, default
-        <build_dir>/manifest.json), manifest_per_test (path template
-        with "{name}"; also writes one manifest per test) and the
-        optional only (repeatable, comma-separated test names; builds
-        just those tests, so the manifest lists only them).
+        Opções lidas do `compile`, com config, root, emit ("mif", "hex"
+        ou "asm"), manifest (caminho do manifest.json combinado, padrão
+        <build_dir>/manifest.json), manifest_per_test (modelo de caminho
+        com "{name}", que escreve também um manifest por teste) e o
+        opcional only (nomes de teste repetíveis e separados por vírgula,
+        que constrói só esses, e o manifest só lista eles).
 
     Returns
     -------
     None
-        Exits the process with status 1 if no tests are found, if
-        --only names a test that does not exist, or if a "memory"-kind
-        .S test is missing its checked-in golden.json.
+        Sai com status 1 se não há testes, se --only nomeia um teste que
+        não existe ou se um teste .S do tipo "memory" não tem o
+        golden.json versionado.
     """
     cfg = load_config(args.config)
     root = project_root(args)
@@ -89,21 +89,21 @@ def cmd_compile(args: argparse.Namespace) -> None:
 
 
 def _select_sources(sources: list[Path], only: list[str] | None) -> list[Path]:
-    """Keep the sources of the tests `--only` asks for.
+    """Fica com as fontes dos testes que o `--only` pede.
 
     Parameters
     ----------
     sources : list of Path
-        Every discovered test source.
+        Todas as fontes de teste descobertas.
     only : list of str, optional
-        The repeatable, comma-separated values of `--only`.
+        Os valores repetíveis e separados por vírgula do `--only`.
 
     Returns
     -------
     list of Path
-        All the sources if `only` is not given, otherwise the named
-        ones in the order given. Exits the process with status 1 if
-        `--only` is empty or names a test that was not discovered.
+        Todas as fontes sem `only`, senão as nomeadas na ordem dada. Sai
+        com status 1 se o `--only` está vazio ou nomeia um teste que não
+        foi descoberto.
     """
     if only is None:
         return sources
@@ -121,16 +121,16 @@ def _select_sources(sources: list[Path], only: list[str] | None) -> list[Path]:
 
 
 def _compile_asm(cfg: dict[str, Any], root: Path, sources: list[Path]) -> None:
-    """Write the human-readable .s of every test (`--emit asm`).
+    """Escreve o .s legível de cada teste (`--emit asm`).
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     sources : list of Path
-        The test sources.
+        As fontes dos testes.
     """
     build_dir = root / cfg["paths"]["build_dir"] / "asm"
     for src in sources:
@@ -151,26 +151,26 @@ def _compile_one(
     src: Path,
     build_dir: Path,
 ) -> dict[str, Any]:
-    """Build one test and describe it as a manifest entry.
+    """Constrói um teste e o descreve como entrada do manifest.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments; uses args.emit ("mif" or "hex") and
+        Argumentos lidos. Usa args.emit ("mif" ou "hex") e
         args.manifest_per_test.
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     src : Path
-        The test source.
+        A fonte do teste.
     build_dir : Path
-        Where the outputs are written.
+        Onde as saídas são escritas.
 
     Returns
     -------
     dict of {str: Any}
-        The manifest entry of the test.
+        A entrada do manifest do teste.
     """
     name = src.parent.name
     is_real = args.emit == "mif"
@@ -191,11 +191,10 @@ def _compile_one(
         entry["timeout_s"] = timeout_s
     _attach_image(entry, cfg, root, (build_dir, bin_), is_real)
 
-    # Attached the same way for "real" and "sim": sim_runner's own
-    # cocotb testbench does a bus-snooped data memory-vs-golden compare
-    # exactly like orchestrator.run_one's JTAG-dump-vs-golden
-    # compare does for real hardware, so a wrong computed value
-    # surfaces in simulation.
+    # Anexado igual em "real" e "sim". O testbench cocotb do sim_runner
+    # compara a memória de dados vista no barramento com o golden, como o
+    # orchestrator.run_one compara o dump da JTAG no hardware real, então
+    # um valor calculado errado aparece na simulação.
     if kind == "memory":
         golden_path = _golden_for(cfg, root, build_dir, src, march)
         entry["golden"] = str(golden_path.relative_to(root))
@@ -216,30 +215,30 @@ def _attach_image(
     built: tuple[Path, Path],
     is_real: bool,
 ) -> None:
-    """Convert a test's binary to its .mif/.hex and record the path.
+    """Converte o binário de um teste em .mif/.hex e anota o caminho.
 
-    The instruction memory is addressed raw, without base-address
-    subtraction, so an image linked at memory.instr_base gets that many
-    leading zero words and its content lands at the right word index.
-    With memory.instr_origin (the address the first word of the
-    instruction memory storage has, 0 by default) the padding counts
-    from there: an instruction memory behind the caches starts at its
-    own base and has none. With `flash_image` in the config the binary
-    is first packed with the header page of its bank (see
-    `image_for_config`) and the image starts at the bank.
+    A memória de instruções é endereçada crua, sem subtrair a base, então
+    uma imagem ligada em memory.instr_base ganha esse número de palavras
+    zero no começo, e o conteúdo cai no índice de palavra certo. Com
+    memory.instr_origin (o endereço da primeira palavra do armazenamento
+    da memória de instruções, 0 por padrão), o enchimento conta a partir
+    dali, de modo que uma memória de instruções atrás das caches começa
+    na própria base e não tem nenhum. Com `flash_image` na configuração,
+    o binário é antes empacotado com a página de cabeçalho do banco dele
+    (veja `image_for_config`), e a imagem começa no banco.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        The manifest entry, which gets its "mif" or "hex" key.
+        A entrada do manifest, que recebe a chave "mif" ou "hex".
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     built : tuple of (Path, Path)
-        The build directory and the test's flat binary.
+        O diretório de construção e o binário plano do teste.
     is_real : bool
-        True for a .mif, False for a .hex.
+        Verdadeiro para .mif, falso para .hex.
     """
     build_dir, bin_ = built
     name = entry["name"]
@@ -266,26 +265,26 @@ def _attach_image(
 def _golden_for(
     cfg: dict[str, Any], root: Path, build_dir: Path, src: Path, march: str
 ) -> Path:
-    """Find or generate the golden.json of a "memory" test.
+    """Acha ou gera o golden.json de um teste "memory".
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     build_dir : Path
-        Where the outputs are written.
+        Onde as saídas são escritas.
     src : Path
-        The test source.
+        A fonte do teste.
     march : str
-        The `-march=` string of the test.
+        A string `-march=` do teste.
 
     Returns
     -------
     Path
-        The golden: generated for a .c test, checked in for a .S test.
-        Exits the process with status 1 if the latter is missing.
+        O golden, gerado num teste .c e versionado num teste .S. Sai com
+        status 1 se o versionado falta.
     """
     name = src.parent.name
     if src.suffix == ".c":

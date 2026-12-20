@@ -56,28 +56,29 @@ def _compare(args: argparse.Namespace, result: Generated) -> bool:
 
 
 def cmd_board_generate(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools board generate`.
+    """Implementa `riscv-tools board generate`.
 
-    Writes the Quartus project of a platform on a board under
-    `--out/<platform>-<board>/` and, through the same code as
-    `generate-memory-map`, the files of the memory map the platform
-    asks for under `generate`; with `--check` it writes nothing and
-    fails when a file on disk differs. With `--hand-qsf`, `--hand-sdc`
-    and `--hand-pll` it also prints the equivalence report against the
-    hand-written files. It fails when `boot_memory_init.mif` is missing
-    next to the platform, unless `--no-boot-image` says the project is
-    only measured or gets the image later. Doesn't touch args.config.
+    Escreve o projeto Quartus de uma plataforma numa placa em
+    `--out/<platform>-<board>/` e, pelo mesmo código do
+    `generate-memory-map`, os arquivos do mapa de memória que a
+    plataforma pede em `generate`. Com `--check`, não escreve nada e
+    falha quando um arquivo no disco difere. Com `--hand-qsf`,
+    `--hand-sdc` e `--hand-pll`, imprime também o relatório de
+    equivalência contra os arquivos escritos à mão. Falha quando o
+    `boot_memory_init.mif` falta ao lado da plataforma, a não ser que
+    `--no-boot-image` diga que o projeto só é medido ou recebe a imagem
+    depois. Não mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments of the `board generate` subcommand.
+        Argumentos lidos do subcomando `board generate`.
 
     Returns
     -------
     None
-        Exits with status 2 when an input is invalid and with status 1
-        when the equivalence report finds a difference.
+        Sai com status 2 quando uma entrada é inválida e com status 1
+        quando o relatório de equivalência acha uma diferença.
     """
     root = project_root(args)
     try:

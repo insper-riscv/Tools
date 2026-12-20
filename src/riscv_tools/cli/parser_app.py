@@ -1,4 +1,4 @@
-"""Register the commands of the JSON interface of the app."""
+"""Registra os comandos da interface JSON do app."""
 
 from typing import Any
 
@@ -9,12 +9,12 @@ from riscv_tools.new_project import DEFAULT_SOURCE
 
 
 def add_app_commands(sub: Any) -> None:
-    """Register `describe`, `base` and `platform`.
+    """Registra `describe`, `base` e `platform`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,
@@ -56,12 +56,12 @@ def add_app_commands(sub: Any) -> None:
 
 
 def _add_platform(sub: Any) -> None:
-    """Register `platform` and its actions.
+    """Registra `platform` e as ações dele.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

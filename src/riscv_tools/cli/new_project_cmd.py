@@ -1,4 +1,4 @@
-"""The subcommand that creates a project for a known board."""
+"""O subcomando que cria um projeto para uma placa conhecida."""
 
 import argparse
 import subprocess
@@ -16,26 +16,25 @@ from riscv_tools.new_project import ProjectSpec
 
 
 def _spec(args: argparse.Namespace) -> ProjectSpec:
-    """Read the choices of the project off the command line.
+    """Lê da linha de comando as escolhas do projeto.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.project_title,
-        args.project_board,
+        Argumentos lidos. Usa args.project_title, args.project_board,
         args.project_profile, args.instr, args.data, args.icache,
-        args.dcache, args.target, args.console and args.software.
+        args.dcache, args.target, args.console e args.software.
 
     Returns
     -------
     ProjectSpec
-        The choices; a memory option that was not given stays None.
+        As escolhas. Uma opção de memória não dada fica None.
 
     Raises
     ------
     ValueError
-        If the name or the board is missing, or a size or a cache is
-        malformed.
+        Se o nome ou a placa falta, ou um tamanho ou uma cache está
+        malformado.
     """
     needs_board = args.target == "fpga"
     if args.project_title is None or (
@@ -76,18 +75,17 @@ def _spec(args: argparse.Namespace) -> ProjectSpec:
 
 
 def _workspace_maker(args: argparse.Namespace) -> Callable[[Path], None]:
-    """Choose how the workspace of the project is made.
+    """Escolhe como o workspace do projeto é feito.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.base and args.source.
+        Argumentos lidos. Usa args.base e args.source.
 
     Returns
     -------
     Callable of Path
-        Copies the local base of `--base`, or downloads from
-        `--source`.
+        Copia a base local de `--base` ou baixa de `--source`.
     """
     if args.base:
         return partial(app_base.copy_base, Path(args.base))
@@ -97,7 +95,7 @@ def _workspace_maker(args: argparse.Namespace) -> Callable[[Path], None]:
 def _request(
     args: argparse.Namespace, spec: ProjectSpec, *, generate: bool
 ) -> new_project.Request:
-    """Build the request of a project from the command line."""
+    """Monta o pedido de um projeto a partir da linha de comando."""
     return new_project.Request(
         spec,
         Path(args.dir),
@@ -109,7 +107,7 @@ def _request(
 
 
 def _paths(project: new_project.Project) -> dict[str, Any]:
-    """Describe a project as the contract does."""
+    """Descreve um projeto como o contrato faz."""
     folder = project.created.folder
     config = folder / "config.yaml"
     return {
@@ -124,23 +122,22 @@ def _paths(project: new_project.Project) -> dict[str, Any]:
 
 
 def _from_spec(args: argparse.Namespace) -> Reply:
-    """Make the project a spec document asks for.
+    """Cria o projeto que um documento de especificação pede.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.spec and the ones of the
-        folders.
+        Argumentos lidos. Usa args.spec e os das pastas.
 
     Returns
     -------
     Reply
-        The paths of the project.
+        Os caminhos do projeto.
 
     Raises
     ------
     ApiError
-        If the document or a choice is not accepted, or a step fails.
+        Se o documento ou uma escolha não é aceito ou uma etapa falha.
     """
     text = (
         sys.stdin.read()
@@ -163,26 +160,25 @@ def _from_spec(args: argparse.Namespace) -> Reply:
 
 
 def cmd_new_project(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools new-project`.
+    """Implementa `riscv-tools new-project`.
 
-    Downloads the `Platform` and the modules (or copies the base of
-    `--base`, or takes the workspace of `--repo`), writes the platform
-    of the board from the choices, lists it in `paths.yaml`, generates
-    the files that follow from it and prints a short help. With
-    `--spec` the choices come from a JSON document and the answer is
-    one too. Doesn't touch args.config.
+    Baixa o `Platform` e os módulos (ou copia a base de `--base`, ou usa
+    o workspace de `--repo`), escreve a plataforma da placa a partir das
+    escolhas, a lista em `paths.yaml`, gera os arquivos que decorrem dela
+    e imprime uma ajuda curta. Com `--spec`, as escolhas vêm de um
+    documento JSON e a resposta também é um. Não mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments of `new-project`.
+        Argumentos lidos do `new-project`.
 
     Returns
     -------
     None
-        Prints the help or the document; exits with status 1 when a
-        choice is not accepted, the download fails or a generation step
-        fails.
+        Imprime a ajuda ou o documento. Sai com status 1 quando uma
+        escolha não é aceita, o download falha ou uma etapa de geração
+        falha.
     """
     if args.spec:
         envelope.run("new-project", partial(_from_spec, args))

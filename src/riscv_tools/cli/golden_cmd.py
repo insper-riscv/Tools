@@ -1,4 +1,4 @@
-"""The `generate-header` and `generate-golden` subcommands."""
+"""Os subcomandos `generate-header` e `generate-golden`."""
 
 import argparse
 import sys
@@ -14,20 +14,20 @@ from riscv_tools.settings import load_config
 
 
 def cmd_generate_header(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools generate-header`.
+    """Implementa `riscv-tools generate-header`.
 
-    Writes rv32_test.h from the project's own config.yaml (see
+    Escreve o rv32_test.h a partir do config.yaml do projeto (veja
     htif.write_header).
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.root, args.out.
+        Argumentos lidos. Usa args.config, args.root e args.out.
 
     Returns
     -------
     None
-        Prints the path written to stdout.
+        Imprime o caminho escrito.
     """
     cfg = load_config(args.config)
     root = project_root(args)
@@ -46,27 +46,25 @@ def cmd_generate_header(args: argparse.Namespace) -> None:
 
 
 def cmd_generate_golden(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools generate-golden`.
+    """Implementa `riscv-tools generate-golden`.
 
-    Runs an ELF under Spike and writes a golden JSON snapshot of a data
-    memory byte range (see golden_generator.generate_golden).
+    Roda um ELF no Spike e escreve um retrato golden em JSON de uma faixa
+    de bytes da memória de dados (veja golden_generator.generate_golden).
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed options: config, elf, march, out, and either symbol or
-        both start and end (parsed with base 0), and the optional
-        word_bytes (4 or 8; one entry per word instead of per byte).
-        Addresses are absolute
-        ELF addresses; memory.data_base is subtracted so the golden keys
-        are data memory-relative.
+        Opções lidas, com config, elf, march, out e ou symbol ou os dois
+        start e end (lidos com base 0), e o opcional word_bytes (4 ou 8,
+        uma entrada por palavra em vez de por byte). Os endereços são
+        absolutos do ELF, e memory.data_base é subtraído para que as
+        chaves do golden sejam relativas à memória de dados.
 
     Returns
     -------
     None
-        Prints the number of entries written to stdout. Exits with
-        status 2 if --word-bytes is given with a start it does not
-        divide.
+        Imprime o número de entradas escritas. Sai com status 2 se
+        --word-bytes é dado com um início que ele não divide.
     """
     if bool(args.symbol) == bool(args.start or args.end):
         print(

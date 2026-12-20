@@ -1,4 +1,4 @@
-"""The subcommands that extract, generate and check IP-XACT files."""
+"""Os subcomandos que extraem, geram e conferem arquivos IP-XACT."""
 
 import argparse
 import sys
@@ -10,7 +10,7 @@ from riscv_tools.ipxact.model import ExtractError
 
 
 def _fail(problems: list[str], label: str) -> None:
-    """Print the problems and exit with status 1 when there are any."""
+    """Imprime os problemas e sai com status 1 quando há algum."""
     if not problems:
         return
     for problem in problems:
@@ -20,22 +20,21 @@ def _fail(problems: list[str], label: str) -> None:
 
 
 def cmd_ipxact_extract(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools ipxact extract`.
+    """Implementa `riscv-tools ipxact extract`.
 
-    Prints the generics and the ports of every entity of the
-    repository, as read from the VHDL (see ipxact.extract.extract).
-    Doesn't touch args.config.
+    Imprime os generics e as portas de toda entidade do repositório, como
+    lidos do VHDL (veja ipxact.extract.extract). Não mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.root.
+        Argumentos lidos. Usa args.root.
 
     Returns
     -------
     None
-        Prints the entities; exits with status 1 when GHDL rejects the
-        sources or an entity uses a construct with no IP-XACT form.
+        Imprime as entidades e sai com status 1 quando o GHDL recusa as
+        fontes ou uma entidade usa uma construção sem forma IP-XACT.
     """
     try:
         extraction = extract(project_root(args))
@@ -59,22 +58,22 @@ def cmd_ipxact_extract(args: argparse.Namespace) -> None:
 
 
 def cmd_ipxact_generate(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools ipxact generate`.
+    """Implementa `riscv-tools ipxact generate`.
 
-    Writes `ipxact/<name>.<version>.component.xml` for every entity of
-    the repository and validates what it wrote. With `--check` it writes
-    nothing and fails when a stored document differs from the one the
-    VHDL gives. Doesn't touch args.config.
+    Escreve `ipxact/<name>.<version>.component.xml` para toda entidade do
+    repositório e valida o que escreveu. Com `--check`, não escreve nada
+    e falha quando um documento guardado difere do que o VHDL dá. Não
+    mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.check and args.root.
+        Argumentos lidos. Usa args.check e args.root.
 
     Returns
     -------
     None
-        Prints the result; exits with status 1 on any problem.
+        Imprime o resultado e sai com status 1 em qualquer problema.
     """
     root = project_root(args)
     try:
@@ -93,22 +92,22 @@ def cmd_ipxact_generate(args: argparse.Namespace) -> None:
 
 
 def cmd_ipxact_check(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools ipxact check`.
+    """Implementa `riscv-tools ipxact check`.
 
-    Fails when an entity has no stored component or has a stale one, a
-    stored document differs from the VHDL, or the standard rejects it
-    (the schema and the semantic consistency rules of annex B). Writes
-    nothing. Doesn't touch args.config.
+    Falha quando uma entidade não tem componente guardado ou o tem
+    desatualizado, quando um documento guardado difere do VHDL ou quando
+    a norma o recusa (o esquema e as regras de consistência semântica do
+    anexo B). Não escreve nada nem mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.root.
+        Argumentos lidos. Usa args.root.
 
     Returns
     -------
     None
-        Prints the result; exits with status 1 on any problem.
+        Imprime o resultado e sai com status 1 em qualquer problema.
     """
     root = project_root(args)
     _fail(core.check(root), "ipxact check")

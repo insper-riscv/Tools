@@ -1,4 +1,4 @@
-"""The subcommand that measures the boot memory of a platform."""
+"""O subcomando que mede a memória de boot de uma plataforma."""
 
 import argparse
 import sys
@@ -10,25 +10,25 @@ from riscv_tools.cli.common import platform_file, project_root
 
 
 def cmd_check_boot_size(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-boot-size`.
+    """Implementa `riscv-tools check-boot-size`.
 
-    Assembles the `boot_memory.S` of a platform with the toolchain and
-    fails when it does not fit the BOOT_MEMORY (see
-    boot_size.measure_boot_size). Doesn't touch args.config: the
-    platform file names everything it reads.
+    Monta o `boot_memory.S` de uma plataforma com o toolchain e falha
+    quando ele não cabe na BOOT_MEMORY (veja
+    boot_size.measure_boot_size). Não mexe em args.config, porque o
+    arquivo de plataforma nomeia tudo o que ele lê.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.platform, args.gcc,
-        args.objdump, args.build_dir and args.root.
+        Argumentos lidos. Usa args.platform, args.gcc, args.objdump,
+        args.build_dir e args.root.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 when the
-        boot memory is too big and with status 2 when there is nothing
-        to measure or the toolchain fails.
+        Imprime o resultado. Sai com status 1 quando a memória de boot é
+        grande demais e com status 2 quando não há o que medir ou o
+        toolchain falha.
     """
     root = project_root(args)
     platform = platform_file(args, root)

@@ -1,4 +1,4 @@
-"""The subcommands that talk to the board over JTAG."""
+"""Os subcomandos que falam com a placa pelo JTAG."""
 
 import argparse
 import sys
@@ -28,17 +28,17 @@ from riscv_tools.sources import SourcesError
 
 
 def cmd_write_rom(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools write-instr`.
+    """Implementa `riscv-tools write-instr`.
 
-    JTAG-writes a .mif into the instruction memory of the
-    already-programmed board: into every instance listed, or through the
-    instruction memory loader, which also restarts the core
+    Escreve pelo JTAG um .mif na memória de instruções da placa já
+    programada, em toda instância listada ou pelo carregador da memória
+    de instruções, que também reinicia o core
     (quartus.instr_write_method).
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.mif.
+        Argumentos lidos. Usa args.config e args.mif.
 
     Returns
     -------
@@ -52,15 +52,15 @@ def cmd_write_rom(args: argparse.Namespace) -> None:
 
 
 def cmd_zero_ram(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools zero-data`.
+    """Implementa `riscv-tools zero-data`.
 
-    JTAG-clears the whole data memory instance of the already-programmed
-    board.
+    Zera pelo JTAG toda a instância da memória de dados da placa já
+    programada.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config.
+        Argumentos lidos. Usa args.config.
 
     Returns
     -------
@@ -76,17 +76,17 @@ def cmd_zero_ram(args: argparse.Namespace) -> None:
 
 
 def cmd_console(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools console`.
+    """Implementa `riscv-tools console`.
 
-    Shows what the program prints through the JTAG UART while it runs,
-    until interrupted or for args.seconds seconds, and gives it
-    args.send first.
+    Mostra o que o programa imprime pela UART da JTAG enquanto roda, até
+    ser interrompido ou por args.seconds segundos, e antes lhe envia
+    args.send.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.seconds,
-        args.send, args.interactive.
+        Argumentos lidos. Usa args.config, args.seconds, args.send e
+        args.interactive.
 
     Returns
     -------
@@ -109,15 +109,15 @@ def cmd_console(args: argparse.Namespace) -> None:
 
 
 def cmd_display(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools display`.
+    """Implementa `riscv-tools display`.
 
-    Reads the seven-segment display register of the platform, or writes
-    it first when args.value is given, and prints what it holds.
+    Lê o registrador do display de sete segmentos da plataforma, ou o
+    escreve antes quando args.value é dado, e imprime o que ele guarda.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.value, args.check.
+        Argumentos lidos. Usa args.config, args.value e args.check.
 
     Returns
     -------
@@ -139,19 +139,19 @@ def cmd_display(args: argparse.Namespace) -> None:
 
 
 def _range_of(args: argparse.Namespace, window: Any) -> tuple[int, int]:
-    """Read `--range` or `--full` of a region dump.
+    """Lê `--range` ou `--full` do dump de uma região.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Uses args.range and args.full.
+        Usa args.range e args.full.
     window : Window
-        The window of the region.
+        A janela da região.
 
     Returns
     -------
     tuple of (int, int)
-        The byte address of the start and the length in bytes.
+        O endereço em bytes do início e o comprimento em bytes.
     """
     if args.full == (args.range is not None):
         sys.exit("dump-data: give exactly one of --range and --full")
@@ -164,17 +164,16 @@ def _range_of(args: argparse.Namespace, window: Any) -> tuple[int, int]:
 def _dump_region(
     args: argparse.Namespace, cfg: dict[str, Any], link: Any
 ) -> None:
-    """Dump a range of one of the memories that sit in the SDRAM.
+    """Salva uma faixa de uma das memórias que ficam na SDRAM.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Uses args.region, args.range, args.full, args.platform and
-        args.out.
+        Usa args.region, args.range, args.full, args.platform e args.out.
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     link : JtagLink
-        The board.
+        A placa.
     """
     try:
         window = sdram_windows.window_named(windows_of(args, cfg), args.region)
@@ -186,19 +185,18 @@ def _dump_region(
 
 
 def cmd_dump_ram(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools dump-data`.
+    """Implementa `riscv-tools dump-data`.
 
-    JTAG-saves the data memory of the already-programmed board to a
-    .mif: the whole data memory instance of the FPGA, or, for a data
-    memory in the SDRAM (too big to read whole), the args.words words
-    from args.start_word.
+    Salva pelo JTAG a memória de dados da placa já programada num .mif.
+    É a instância inteira da FPGA ou, numa memória de dados na SDRAM
+    (grande demais para ler toda), args.words palavras a partir de
+    args.start_word.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.out,
-        args.start_word, args.words, args.region, args.range, args.full
-        and args.platform.
+        Argumentos lidos. Usa args.config, args.out, args.start_word,
+        args.words, args.region, args.range, args.full e args.platform.
 
     Returns
     -------
@@ -319,20 +317,21 @@ def _generate_project(
 
 
 def cmd_program(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools program`.
+    """Implementa `riscv-tools program`.
 
-    Compiles the Quartus project (with the .mif baked in as the ROM's
-    init_file, when given) and programs the board, the slow "full
-    reconfigure" path. `--seed`, `--generic`, `--stop-after` and
-    `--compile-only` replace the per-platform `*_synth.tcl` scripts; the
-    global `--board` picks the cable by the IDCODE of that board.
+    Compila o projeto Quartus (com o .mif embutido como init_file da
+    ROM, quando dado) e programa a placa, o caminho lento de
+    reconfiguração completa. `--seed`, `--generic`, `--stop-after` e
+    `--compile-only` substituem os scripts `*_synth.tcl` de cada
+    plataforma, e o `--board` global escolhe o cabo pelo IDCODE daquela
+    placa.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.root, args.mif,
+        Argumentos lidos. Usa args.config, args.root, args.mif,
         args.project_dir, args.project_name, args.seed, args.generic,
-        args.stop_after, args.compile_only.
+        args.stop_after e args.compile_only.
 
     Returns
     -------
@@ -384,22 +383,21 @@ def cmd_program(args: argparse.Namespace) -> None:
 
 
 def cmd_htif(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools htif`.
+    """Implementa `riscv-tools htif`.
 
-    Reads the tohost word, or writes the fromhost restart word, on the
-    already-programmed board.
+    Lê a palavra tohost ou escreve a palavra de reinício fromhost na
+    placa já programada.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.action ("read"
-        or "restart").
+        Argumentos lidos. Usa args.config e args.action ("read" ou
+        "restart").
 
     Returns
     -------
     None
-        For args.action == "read", prints "TOHOST=<value>" to
-        stdout.
+        Com args.action == "read", imprime "TOHOST=<value>".
     """
     cfg = load_config(args.config)
     link = jtag_link(cfg)

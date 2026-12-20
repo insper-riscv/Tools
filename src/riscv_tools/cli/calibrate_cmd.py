@@ -1,4 +1,4 @@
-"""The subcommands of the fit check: calibrate and check-fit."""
+"""Os subcomandos do cabimento, calibrate e check-fit."""
 
 import argparse
 import shlex
@@ -14,12 +14,12 @@ from riscv_tools.cli.common import project_root
 
 
 def _log(message: str) -> None:
-    """Print a progress message."""
+    """Imprime uma mensagem de progresso."""
     print(message, flush=True)
 
 
 def _run(args: argparse.Namespace, root: Path, plan: Any) -> None:
-    """Measure the profiles (`calibrate run`)."""
+    """Mede os perfis (`calibrate run`)."""
     # A pasta padrão é nova e só do usuário: um nome fixo no temporário
     # compartilhado poderia ser criado antes por outra pessoa, e a
     # medida apaga o que acha nela.
@@ -50,19 +50,19 @@ def _run(args: argparse.Namespace, root: Path, plan: Any) -> None:
 
 
 def _require(args: argparse.Namespace, *options: str) -> None:
-    """Refuse an action that lacks one of its file options.
+    """Recusa uma ação sem uma das opções de arquivo dela.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.action and each option.
+        Argumentos lidos. Usa args.action e cada opção.
     *options : str
-        Names of the options the action needs.
+        Nomes das opções que a ação precisa.
 
     Raises
     ------
     ValueError
-        If one of them was not given.
+        Se uma delas não foi dada.
     """
     for option in options:
         if getattr(args, option) is None:
@@ -70,7 +70,7 @@ def _require(args: argparse.Namespace, *options: str) -> None:
 
 
 def _fit(args: argparse.Namespace, root: Path, plan: Any) -> None:
-    """Write the table of the family (`calibrate fit`)."""
+    """Escreve a tabela da família (`calibrate fit`)."""
     _require(args, "table")
     records = calibration.load_records(root / args.raw)
     content = calibration.fit_table(plan, records)
@@ -83,7 +83,7 @@ def _fit(args: argparse.Namespace, root: Path, plan: Any) -> None:
 
 
 def _verify(args: argparse.Namespace, root: Path, plan: Any) -> None:
-    """Compare the table with another device (`calibrate verify`)."""
+    """Compara a tabela com outro dispositivo (`calibrate verify`)."""
     _require(args, "table", "output")
     table = fit_estimate.load_table(
         root / args.table, fit_estimate.DEFAULT_VOCABULARY
@@ -98,27 +98,27 @@ def _verify(args: argparse.Namespace, root: Path, plan: Any) -> None:
 
 
 def cmd_calibrate(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools calibrate run|fit|verify`.
+    """Implementa `riscv-tools calibrate run|fit|verify`.
 
-    ``run`` measures the profiles of a family with the compile command
-    of the project and writes a raw record per profile; ``fit`` reads
-    the records and writes the calibration table of the family;
-    ``verify`` compares that table with the records of another device
-    of the family. Doesn't touch args.config.
+    ``run`` mede os perfis de uma família com o comando de compilação do
+    projeto e escreve um registro cru por perfil. ``fit`` lê os registros
+    e escreve a tabela de calibração da família. ``verify`` compara essa
+    tabela com os registros de outro dispositivo da família. Não mexe em
+    args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.action, args.profiles, args.raw,
+        Argumentos lidos. Usa args.action, args.profiles, args.raw,
         args.table, args.output, args.anchor, args.work_dir, args.lock,
         args.riscv_tools, args.quartus_sh, args.stop_after, args.only,
-        args.keep and args.root.
+        args.keep e args.root.
 
     Returns
     -------
     None
-        Prints the progress; exits with status 1 on a failed
-        measurement, fit or verification.
+        Imprime o progresso e sai com status 1 quando uma medição, um
+        ajuste ou uma verificação falha.
     """
     root = project_root(args)
     plan = calibration.load_profile_list(root / args.profiles)
@@ -131,28 +131,27 @@ def cmd_calibrate(args: argparse.Namespace) -> None:
 
 
 def _host() -> str:
-    """Name the machine for its lock file."""
+    """Nomeia a máquina para o arquivo de trava dela."""
     return socket.gethostname().split(".")[0]
 
 
 def cmd_check_fit(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-fit`.
+    """Implementa `riscv-tools check-fit`.
 
-    Reads the fitter summary (and report) a compilation left and lists
-    every resource over the capacity of the board at once (V14).
-    Doesn't touch args.config.
+    Lê o resumo (e o relatório) do fitter que uma compilação deixou e
+    lista de uma vez todo recurso acima da capacidade da placa (V14). Não
+    mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.reports, args.board and
-        args.root.
+        Argumentos lidos. Usa args.reports, args.board e args.root.
 
     Returns
     -------
     None
-        Prints the findings; exits with status 1 when one is an error
-        and with status 2 when the reports or the board are unreadable.
+        Imprime os achados. Sai com status 1 quando um é erro e com
+        status 2 quando os relatórios ou a placa não se leem.
     """
     root = project_root(args)
     reports = root / args.reports
