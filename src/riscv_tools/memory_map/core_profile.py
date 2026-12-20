@@ -1,40 +1,39 @@
-"""The `core` block of a platform and the profile it stands for.
+"""O bloco `core` de uma plataforma e o perfil que ele representa.
 
-The platform YAML does not name a profile. It describes the core in a
-`core` block, and this module infers from it the profile of the
-specification of the Core (`profiles/matrix.yaml`) and the extras.
+O YAML da plataforma não nomeia um perfil. Ele descreve o núcleo em um
+bloco `core`, e este módulo infere dele o perfil da especificação do Core
+(`profiles/matrix.yaml`) e os extras.
 
 ```yaml
 core:
-  xlen: 32          # 32 or 64 (RV32 or RV64)
-  base: I           # I or E (32 or 16 registers)
-  extensions:       # or `extensions: []`
+  xlen: 32          # 32 ou 64 (RV32 ou RV64)
+  base: I           # I ou E (32 ou 16 registradores)
+  extensions:       # ou `extensions: []`
     - M
     - Zicsr
     - Zihintpause
     - Interrupts
 ```
 
-The keys are lower case and the names of the extensions are not case
-sensitive. The extensions of the specification (`M`, `Zmmul`, `Zicsr`,
-`Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Zimop` and `Zicond` in the
-matrix of the Core) choose the profile, in the canonical order of its
-name. The ones the specification does not list (`Zihintntl`,
-`Zihintpause`, `Interrupts`, `Sscofpmf` and `AccessFaults`; also
-`Zimop` and `Zicond` when the specification lacks them) are the extras,
-which `--profile NAME` does not replace.
+As chaves são em minúsculas e os nomes das extensões não diferenciam
+maiúsculas. As extensões da especificação (`M`, `Zmmul`, `Zicsr`,
+`Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Zimop` e `Zicond` na matriz
+do Core) escolhem o perfil, na ordem canônica do nome dele. As que a
+especificação não lista (`Zihintntl`, `Zihintpause`, `Interrupts`,
+`Sscofpmf` e `AccessFaults`; também `Zimop` e `Zicond` quando a
+especificação não as tem) são os extras, que o `--profile NAME` não
+substitui.
 
-`Zicntr` and `Zihpm` imply `Zicsr` and `M` implies `Zmmul`, so listing
-`Zicsr` beside `Zicntr` or `Zihpm` is accepted and the inferred name
-does not cite it. An unknown or repeated extension, a combination that
-the specification refuses (`M` with `Zmmul`), the extension `Q` (no
-compiler of the image supports it) and a `xlen: 64` without an `rv64`
-base in the specification are errors. So is `Interrupts` or
-`AccessFaults` without `Zicsr`, `Zicntr` or `Zihpm`; `--profile`
-replaces the base under the extras of the platform, and that case is
-left to the profile it names.
+`Zicntr` e `Zihpm` implicam `Zicsr` e `M` implica `Zmmul`, então listar
+`Zicsr` ao lado de `Zicntr` ou `Zihpm` é aceito e o nome inferido não o
+cita. Uma extensão desconhecida ou repetida, uma combinação que a
+especificação recusa (`M` com `Zmmul`), a extensão `Q` (nenhum compilador
+da imagem a suporta) e um `xlen: 64` sem uma base `rv64` na
+especificação são erros. Também são erro `Interrupts` ou `AccessFaults`
+sem `Zicsr`, `Zicntr` ou `Zihpm`; o `--profile` substitui a base sob os
+extras da plataforma, e esse caso fica a cargo do perfil que ele nomeia.
 
-`profile:` and `extras:` are refused with the block that replaces them.
+`profile:` e `extras:` são recusados com o bloco que os substitui.
 """
 
 from pathlib import Path
@@ -60,7 +59,7 @@ IMPLYING_ZICSR = tuple(
 # Os extras que o núcleo só tem com o Zicsr. Ele nunca é ligado por
 # causa deles: falta dele é erro.
 NEEDS_ZICSR = TABLE.needing("Zicsr")
-# Extensão que o GCC da imagem recusa no `-march` (lower case).
+# Extensão que o GCC da imagem recusa no `-march` (minúsculas).
 UNSUPPORTED = "q"
 KEYS = ("xlen", "base", "extensions")
 # Chaves que o bloco pode ter além das três.
@@ -73,32 +72,31 @@ TYPES = (RV32, 64)
 
 
 def _canonical(names: tuple[str, ...]) -> dict[str, str]:
-    """Map the lower-case spelling of each name to its canonical one."""
+    """Mapeia a grafia minúscula de cada nome para a canônica."""
     return {name.lower(): name for name in names}
 
 
 def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
-    """Write the `core` block that a profile name and extras stand for.
+    """Escreve o bloco `core` que um perfil e os extras representam.
 
     Parameters
     ----------
     profile : str
-        The name of the profile, such as `rv32im_zicntr_zihpm`.
+        O nome do perfil, como `rv32im_zicntr_zihpm`.
     extras : list of str
-        The extras that went beside it.
+        Os extras que iam ao lado dele.
 
     Returns
     -------
     dict of {str: Any}
-        `xlen`, `base` and `extensions`: each letter of the head of the
-        name after the base is its extension (`m` is `M`), each token is
-        an extension and the extras follow.
+        `xlen`, `base` e `extensions`: cada letra da cabeça do nome
+        depois da base é a extensão dela (`m` é `M`), cada token é uma
+        extensão e os extras vêm em seguida.
 
     Raises
     ------
     ValueError
-        If the name does not start with `rv32i`, `rv32e`, `rv64i` or
-        `rv64e`.
+        Se o nome não começar com `rv32i`, `rv32e`, `rv64i` ou `rv64e`.
     """
     name = profile.lower()
     head, *tokens = name.split("_")
@@ -128,7 +126,7 @@ def legacy_to_core(profile: str, extras: list[str]) -> dict[str, Any]:
 
 
 def _migration(data: dict[str, Any]) -> str:
-    """Name the block that replaces `profile` and `extras`."""
+    """Nomeia o bloco que substitui `profile` e `extras`."""
     profile = str(data.get("profile", "rv32i"))
     extras = [str(e) for e in cast("list[Any]", data.get("extras") or [])]
     try:
@@ -143,24 +141,24 @@ def _migration(data: dict[str, Any]) -> str:
 
 
 def _keys(core: Any) -> dict[str, Any]:
-    """Check that the block is a mapping with exactly the three keys.
+    """Confere que o bloco é um mapeamento com as três chaves.
 
     Parameters
     ----------
     core : Any
-        The value of `core`.
+        O valor de `core`.
 
     Returns
     -------
     dict of {str: Any}
-        The block.
+        O bloco.
 
     Raises
     ------
     ValueError
-        If it is not a mapping, has `isa` (renamed `base`) or `type`
-        (renamed `xlen`), another unknown key, or lacks one of the
-        three.
+        Se não for um mapeamento, tiver `isa` (renomeada `base`) ou
+        `type` (renomeada `xlen`), outra chave desconhecida ou não tiver
+        uma das três.
     """
     if not isinstance(core, dict):
         raise ValueError("core must be a mapping with xlen, base, extensions")
@@ -182,26 +180,25 @@ def _keys(core: Any) -> dict[str, Any]:
 
 
 def _read(core: Any, known: dict[str, str]) -> tuple[int, str, list[str]]:
-    """Check the `core` block and read its three keys.
+    """Confere o bloco `core` e lê as três chaves.
 
     Parameters
     ----------
     core : Any
-        The value of `core`.
+        O valor de `core`.
     known : dict of {str: str}
-        The extensions that may be listed, by lower-case name.
+        As extensões que podem ser listadas, por nome em minúsculas.
 
     Returns
     -------
     tuple of (int, str, list of str)
-        The width, the base letter (`i` or `e`) and the extensions in
-        the canonical spelling, without the `Zicsr` that `Zicntr` or
-        `Zihpm` already imply.
+        A largura, a letra base (`i` ou `e`) e as extensões na grafia
+        canônica, sem o `Zicsr` que `Zicntr` ou `Zihpm` já implicam.
 
     Raises
     ------
     ValueError
-        If the block is not well formed.
+        Se o bloco não for bem formado.
     """
     block = _keys(core)
     kind, base = block["xlen"], str(block["base"]).lower()
@@ -213,26 +210,26 @@ def _read(core: Any, known: dict[str, str]) -> tuple[int, str, list[str]]:
 
 
 def _one(item: Any, known: dict[str, str], found: list[str]) -> str:
-    """Read one extension of the list.
+    """Lê uma extensão da lista.
 
     Parameters
     ----------
     item : Any
-        The entry as written.
+        A entrada como escrita.
     known : dict of {str: str}
-        The extensions that may be listed, by lower-case name.
+        As extensões que podem ser listadas, por nome em minúsculas.
     found : list of str
-        The ones read before it.
+        As lidas antes dela.
 
     Returns
     -------
     str
-        The canonical spelling.
+        A grafia canônica.
 
     Raises
     ------
     ValueError
-        If the extension is `Q`, unknown or already listed.
+        Se a extensão for `Q`, desconhecida ou já listada.
     """
     name = known.get(str(item).lower())
     planned = _canonical(PLANNED).get(str(item).lower())
@@ -257,27 +254,27 @@ def _one(item: Any, known: dict[str, str], found: list[str]) -> str:
 
 
 def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
-    """Read the list of extensions of the block.
+    """Lê a lista de extensões do bloco.
 
     Parameters
     ----------
     raw : Any
-        The value of `core.extensions`.
+        O valor de `core.extensions`.
     known : dict of {str: str}
-        The extensions that may be listed, by lower-case name.
+        As extensões que podem ser listadas, por nome em minúsculas.
 
     Returns
     -------
     list of str
-        The extensions, canonical, in the order written; one that
-        another turns on leaves (`Zicsr` beside `Zicntr`) and a complete
-        group becomes its name.
+        As extensões, canônicas, na ordem escrita; uma que outra liga sai
+        (`Zicsr` ao lado de `Zicntr`) e um grupo completo vira o nome
+        dele.
 
     Raises
     ------
     ValueError
-        If the value is not a list, or an extension is unknown or
-        repeated.
+        Se o valor não for uma lista, ou uma extensão for desconhecida ou
+        repetida.
     """
     if not isinstance(raw, list):
         raise ValueError("core.extensions must be a list (or [])")
@@ -288,7 +285,7 @@ def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
 
 
 def _require_zicsr(found: list[str]) -> None:
-    """Refuse the extras that need `Zicsr` in a block without it."""
+    """Recusa os extras que precisam de `Zicsr` em um bloco sem ele."""
     alone = [name for name in NEEDS_ZICSR if name in found]
     if alone and not {"Zicsr", *IMPLYING_ZICSR} & set(found):
         raise ValueError(
@@ -299,7 +296,7 @@ def _require_zicsr(found: list[str]) -> None:
 
 
 def _require_rules(found: list[str]) -> None:
-    """Refuse an extension without what a rule of the table asks."""
+    """Recusa uma extensão sem o que uma regra da tabela pede."""
     have = closure(found)
     for rule in TABLE.rules:
         # Exigências só de extensões da matriz cabem ao perfil.
@@ -318,29 +315,28 @@ def _require_rules(found: list[str]) -> None:
 def _profile(
     kind: int, base: str, wanted: list[str], spec: profiles.Spec
 ) -> str:
-    """Find the profile of the specification for a base and extensions.
+    """Acha o perfil da especificação para uma base e extensões.
 
     Parameters
     ----------
     kind : int
-        32 or 64.
+        32 ou 64.
     base : str
-        `i` or `e`.
+        `i` ou `e`.
     wanted : list of str
-        The extensions the specification lists.
+        As extensões que a especificação lista.
     spec : profiles.Spec
-        The specification.
+        A especificação.
 
     Returns
     -------
     str
-        The name of the profile.
+        O nome do perfil.
 
     Raises
     ------
     ValueError
-        If the specification has no such base or refuses the
-        combination.
+        Se a especificação não tiver essa base ou recusar a combinação.
     """
     prefix = f"rv{kind}{base}"
     bases = [b.name for b in spec.bases]
@@ -361,26 +357,25 @@ def _profile(
 
 
 def _plain_name(kind: int, base: str, wanted: list[str], named: bool) -> str:
-    """Name the profile of a platform that has no specification.
+    """Nomeia o perfil de uma plataforma sem especificação.
 
     Parameters
     ----------
     kind : int
-        32 or 64.
+        32 ou 64.
     base : str
-        `i` or `e`.
+        `i` ou `e`.
     wanted : list of str
-        The extensions of the specification of the Core.
+        As extensões da especificação do Core.
     named : bool
-        False when `--profile` replaces the name, which is then only
-        the base.
+        False quando o `--profile` substitui o nome, que é então só a
+        base.
 
     Returns
     -------
     str
-        The base, the letters of the extensions that have one (`m` for
-        `M`) and the other extensions in the order of the matrix of the
-        Core.
+        A base, as letras das extensões que têm uma (`m` para `M`) e as
+        demais extensões na ordem da matriz do Core.
     """
     head = f"rv{kind}{base}"
     if not named:
@@ -392,25 +387,25 @@ def _plain_name(kind: int, base: str, wanted: list[str], named: bool) -> str:
 def _split(
     found: list[str], listed: tuple[str, ...]
 ) -> tuple[list[str], list[str]]:
-    """Split the extensions into the ones of the matrix and the extras.
+    """Separa as extensões nas da matriz e nos extras.
 
     Parameters
     ----------
     found : list of str
-        The extensions of the block.
+        As extensões do bloco.
     listed : tuple of str
-        The extensions the specification lists.
+        As extensões que a especificação lista.
 
     Returns
     -------
     tuple of (list of str, list of str)
-        The extensions the specification lists, which choose the
-        profile, and the extras.
+        As extensões que a especificação lista, que escolhem o perfil, e
+        os extras.
 
     Raises
     ------
     ValueError
-        If an extension is in neither group.
+        Se uma extensão não estiver em nenhum dos grupos.
     """
     inside = {name.lower() for name in listed}
     wanted = [name for name in found if name.lower() in inside]
@@ -434,30 +429,28 @@ def infer(
     *,
     check_profile: bool = True,
 ) -> tuple[str, list[str]]:
-    """Infer the profile and the extras from a `core` block.
+    """Infere o perfil e os extras de um bloco `core`.
 
     Parameters
     ----------
     core : Any
-        The `core` block.
+        O bloco `core`.
     spec_path : Path or None
-        The specification of the profiles; None when the platform has
-        no `profiles`, and the name then follows the order of the matrix
-        of the Core.
+        A especificação dos perfis; None quando a plataforma não tem
+        `profiles`, e o nome segue então a ordem da matriz do Core.
     check_profile : bool, optional
-        False when `--profile` replaces the profile, so the extensions
-        of the block need not form a profile of the specification.
+        False quando o `--profile` substitui o perfil, então as extensões
+        do bloco não precisam formar um perfil da especificação.
 
     Returns
     -------
     tuple of (str, list of str)
-        The name of the profile and the extras, in the order of
-        `EXTRAS`.
+        O nome do perfil e os extras, na ordem de `EXTRAS`.
 
     Raises
     ------
     ValueError
-        If the block is not valid (see the module).
+        Se o bloco não for válido (veja o módulo).
     """
     spec = None if spec_path is None else profiles.load_spec(spec_path)
     listed = tuple(e.name for e in spec.extensions) if spec else KNOWN
@@ -486,25 +479,25 @@ def _check_trace(chosen: dict[str, str], target: str) -> None:
 
 
 def _parameters(value: Any, target: str) -> dict[str, str]:
-    """Read `core.parameters`, the circuit parameters of the core.
+    """Lê `core.parameters`, os parâmetros de circuito do núcleo.
 
     Parameters
     ----------
     value : Any
-        The value as written.
+        O valor como escrito.
     target : str
-        The `target` of the platform.
+        O `target` da plataforma.
 
     Returns
     -------
     dict of {str: str}
-        The value of each parameter, as text.
+        O valor de cada parâmetro, como texto.
 
     Raises
     ------
     ValueError
-        If it is not a mapping, names a parameter that does not exist or
-        breaks a rule of the trace parameters.
+        Se não for um mapeamento, nomear um parâmetro que não existe ou
+        quebrar uma regra dos parâmetros de trace.
     """
     if not isinstance(value, dict):
         raise ValueError(f"core.{PARAMETERS_KEY} must be a mapping")
@@ -526,26 +519,26 @@ def _parameters(value: Any, target: str) -> dict[str, str]:
 def normalize(
     data: dict[str, Any], platform_file: Path, *, replaced: bool = False
 ) -> None:
-    """Derive `profile` and `extras` from the `core` block.
+    """Deriva `profile` e `extras` do bloco `core`.
 
-    The rest of the Tools reads `profile` and `extras`, so a platform
-    that has the block gets those two keys derived from it. A platform
-    that still writes `profile` or `extras` is refused.
+    O resto do Tools lê `profile` e `extras`, então uma plataforma que
+    tem o bloco ganha essas duas chaves derivadas dele. Uma plataforma
+    que ainda escreve `profile` ou `extras` é recusada.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The platform as read, changed in place.
+        A plataforma como lida, alterada no lugar.
     platform_file : Path
-        The platform YAML, which `profiles` is relative to.
+        O YAML da plataforma, a que `profiles` é relativo.
     replaced : bool, optional
-        True when `--profile` replaces the profile.
+        True quando o `--profile` substitui o perfil.
 
     Raises
     ------
     ValueError
-        If the platform has `profile` or `extras`, or the block is not
-        valid.
+        Se a plataforma tiver `profile` ou `extras`, ou o bloco não for
+        válido.
     """
     old = [key for key in ("profile", "extras") if key in data]
     if old:
