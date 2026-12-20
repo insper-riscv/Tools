@@ -1,11 +1,11 @@
-"""End-to-end tests of the picolibc runtime (no crt0 or linker).
+"""Testes de ponta a ponta do runtime picolibc (sem crt0 nem linker).
 
-The project under test (fixtures/platform_min/) describes its platform
-in a GCC specs file and supplies only `_exit`, the boot memory and a
-Spike stand-in. The tests prove that programs compile and link with
-nothing else, that a program can return from main, that Spike generates
-the goldens from the image the hardware loads, and that the image starts
-where the boot memory jumps.
+O projeto em teste (fixtures/platform_min/) descreve a plataforma num
+arquivo de specs do GCC e fornece só o `_exit`, a memória de boot e um
+substituto para o Spike. Os testes provam que os programas compilam e
+ligam sem mais nada, que um programa pode retornar de main, que o Spike
+gera os goldens da imagem que o hardware carrega e que a imagem começa
+onde a memória de boot salta.
 """
 
 import json
@@ -55,9 +55,9 @@ def _make_project(root: Path) -> None:
     write_c_test(root, "add", C_ADD_SOURCE)
     write_c_test(root, "mem", C_MEM_SOURCE)
 
-    # A `results` too big for the small-data section, so it lands in
-    # .bss after the platform's own objects: the address the golden
-    # holds must still be the one in the image the hardware loads.
+    # Um `results` grande demais para a seção small-data vai para .bss,
+    # depois dos objetos da plataforma. O endereço que o golden guarda
+    # tem de continuar sendo o da imagem que o hardware carrega.
     write_c_test(
         root,
         "wide",
@@ -70,8 +70,8 @@ def _make_project(root: Path) -> None:
         "}\n",
     )
 
-    # Declares `results` and never touches it: the linker must still
-    # keep it, since the golden is read from it.
+    # Declara `results` e nunca o usa. O linker ainda tem de mantê-lo,
+    # porque o golden é lido dele.
     write_c_test(
         root,
         "declared",
@@ -81,16 +81,16 @@ def _make_project(root: Path) -> None:
         "int main(void) { RV32_PASS(); }\n",
     )
 
-    # Returns from main, as any C program does: the crt0 calls exit().
+    # Retorna de main, como qualquer programa C. O crt0 chama exit().
     write_c_test(
         root,
         "returns",
         "int main(void) { return 0; }\n",
     )
 
-    # Initialized data, zero data and a constant: what the crt0 must
-    # copy, clear and leave alone. A wrong value returns nonzero, which
-    # _exit reports as FAIL.
+    # Dados inicializados, dados zerados e uma constante, que o crt0 tem
+    # de copiar, limpar e deixar como está. Um valor errado retorna
+    # diferente de zero, e o _exit relata FAIL.
     write_c_test(
         root,
         "data",
@@ -164,7 +164,7 @@ def _symbols(elf: Path) -> dict[str, int]:
 
 
 def test_compile_needs_no_crt0_or_linker_script(tmp_path: Path) -> None:
-    """Compile needs no crt0 or linker script."""
+    """A compilação não precisa de crt0 nem de linker script."""
     src = tmp_path / "src.c"
     src.write_text(
         "#include <string.h>\n"
@@ -188,23 +188,23 @@ def test_compile_needs_no_crt0_or_linker_script(tmp_path: Path) -> None:
 
     syms = _symbols(tmp_path / "build" / "strlen.elf")
     check(bin_.is_file())
-    # The toolchain's crt0 starts at the flash base the specs file
-    # gives.
+    # O crt0 da toolchain começa na base da flash que o arquivo de specs
+    # dá.
     check_equal(syms["_start"], 0x800)
-    # The boot memory's routine is at its fixed address, from the specs
-    # file.
+    # A rotina da memória de boot fica no endereço fixo do arquivo de
+    # specs.
     check_equal(syms["rv32_wait_restart"], 0x100)
 
 
 def _compiled_manifest(root: Path) -> list[dict[str, Any]]:
-    """Build the project in mif format and return its manifest."""
+    """Compila o projeto em formato mif e devolve o manifesto."""
     _make_project(root)
     cmd_compile(compile_args(root, "mif"))
     return read_manifest(root, "real")
 
 
 def test_cmd_compile_builds_every_kind_and_the_goldens(tmp_path: Path) -> None:
-    """Cmd compile builds every kind and the goldens."""
+    """O comando compile monta todos os tipos e os goldens."""
     manifest = _compiled_manifest(tmp_path)
     check_equal(
         {e["name"] for e in manifest},
@@ -219,7 +219,7 @@ def test_cmd_compile_builds_every_kind_and_the_goldens(tmp_path: Path) -> None:
         },
     )
     mem_entry = next(e for e in manifest if e["name"] == "mem")
-    # Golden addresses are relative to the start of RAM.
+    # Os endereços do golden são relativos ao começo da RAM.
     check_equal(
         json.loads((tmp_path / mem_entry["golden"]).read_text()),
         {
@@ -229,8 +229,7 @@ def test_cmd_compile_builds_every_kind_and_the_goldens(tmp_path: Path) -> None:
             "0x00000003": 17,
         },
     )
-    # `results` is kept by the linker even though the test never touches
-    # it.
+    # O linker mantém `results`, mesmo que o teste nunca o use.
     declared_entry = next(e for e in manifest if e["name"] == "declared")
     check_equal(
         json.loads((tmp_path / declared_entry["golden"]).read_text()),
@@ -241,9 +240,9 @@ def test_cmd_compile_builds_every_kind_and_the_goldens(tmp_path: Path) -> None:
             "0x00000003": 0,
         },
     )
-    # The image Spike runs is the test's own program with the Spike
-    # stand-in; the image the hardware loads has the routine's fixed
-    # address.
+    # A imagem que o Spike roda é o programa do teste com o substituto
+    # do Spike. A imagem que o hardware carrega tem o endereço fixo da
+    # rotina.
     check_equal(
         _symbols(tmp_path / "build" / "real" / "mem.elf")["rv32_wait_restart"],
         0x100,
@@ -251,8 +250,8 @@ def test_cmd_compile_builds_every_kind_and_the_goldens(tmp_path: Path) -> None:
     spike_elf = _symbols(tmp_path / "build" / "real" / "mem.golden.elf")
     check_not_equal(spike_elf["rv32_wait_restart"], 0x100)
     check_in("tohost", spike_elf)
-    # The stand-in takes no space: a variable has the same address in
-    # both images, so the golden's addresses are the hardware image's.
+    # O substituto não ocupa espaço. Uma variável tem o mesmo endereço
+    # nas duas imagens, e os endereços do golden são os do hardware.
     for name in ("mem", "wide", "declared"):
         hardware = _symbols(tmp_path / "build" / "real" / f"{name}.elf")
         spike = _symbols(tmp_path / "build" / "real" / f"{name}.golden.elf")
@@ -264,7 +263,7 @@ def test_cmd_spike_run_passes_programs_that_return_from_main(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Cmd spike run passes programs that return from main."""
+    """O spike run aprova programas que retornam de main."""
     monkeypatch.setattr(run_log, "start", _no_log)
     _make_project(tmp_path)
     cmd_compile(compile_args(tmp_path, "mif"))
@@ -282,7 +281,7 @@ def test_cmd_spike_run_passes_programs_that_return_from_main(
 def test_cmd_compile_hex_places_the_image_at_the_flash_base(
     tmp_path: Path,
 ) -> None:
-    """Cmd compile hex places the image at the flash base."""
+    """O compile hex põe a imagem na base da flash."""
     _make_project(tmp_path)
     cfg = yaml.safe_load((tmp_path / "config.yaml").read_text())
     cfg["sim"] = {"hex_format": "verilog"}
@@ -290,7 +289,7 @@ def test_cmd_compile_hex_places_the_image_at_the_flash_base(
 
     cmd_compile(compile_args(tmp_path, "hex"))
 
-    # The first line of an `objcopy -O verilog` file is the address of
-    # the first word: the flash base, where the boot memory jumps to.
+    # A primeira linha de um arquivo `objcopy -O verilog` é o endereço
+    # da primeira palavra, a base da flash, para onde o boot salta.
     hex_text = (tmp_path / "build" / "sim" / "returns.hex").read_text()
     check(hex_text.startswith("@00000200\n"))

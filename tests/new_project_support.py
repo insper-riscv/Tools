@@ -64,13 +64,13 @@ def write_platform_data(workspace: Path, board: str) -> None:
 
 
 def write(path: Path, text: str) -> None:
-    """Write a file, creating its folders."""
+    """Grava um arquivo, criando as pastas dele."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
 
 def workspace_of(root: Path) -> Path:
-    """Write a small workspace: Platform, Memory and Core."""
+    """Grava um workspace pequeno: Platform, Memory e Core."""
     board = BOARDS / "de0-cv" / "board.yaml"
     write(root / "Platform/boards/de0-cv/board.yaml", board.read_text())
     write(root / "Platform/boards/families/cyclone-v.yaml", "")
@@ -102,7 +102,7 @@ def workspace_of(root: Path) -> Path:
 
 
 def git(folder: Path, *args: str) -> str:
-    """Run `git` with a fixed identity and no signature."""
+    """Roda o `git` com identidade fixa e sem assinatura."""
     done = run_tool(
         [
             "git",
@@ -125,7 +125,7 @@ def git(folder: Path, *args: str) -> str:
 
 
 def repository(folder: Path, name: str) -> str:
-    """Create a repository with one commit and give its hash."""
+    """Cria um repositório com um commit e devolve o hash dele."""
     write(folder / name, name)
     git(folder, "init", "--quiet", "--initial-branch=main")
     git(folder, "add", ".")
@@ -134,7 +134,7 @@ def repository(folder: Path, name: str) -> str:
 
 
 def platform_source(root: Path, url: str | None = None) -> dict[str, str]:
-    """Create a local Platform that records the four modules."""
+    """Cria uma Platform local que registra os quatro módulos."""
     shas = {name: repository(root / name, name) for name in MODULES}
     platform = root / "Platform"
     repository(platform, "paths.yaml")

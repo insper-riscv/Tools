@@ -1,4 +1,4 @@
-"""Tests for path_check."""
+"""Testes do path_check."""
 
 import argparse
 import json
@@ -28,7 +28,7 @@ QSF_REF = {"name": "qsf", "file": "q/p.qsf", "pattern": r"_FILE (\S+)"}
 
 
 def _tree(root: Path) -> None:
-    """Lay out a parent with a nested Tests project and shared src/."""
+    """Monta um pai com um projeto Tests aninhado e src/ comum."""
     (root / "src").mkdir()
     for name in ("a.vhd", "b.vhd"):
         (root / "src" / name).write_text("")
@@ -72,7 +72,7 @@ def _manifest(root: Path, references: list[dict[str, Any]]) -> Path:
 def test_collect_reads_a_yaml_list_relative_to_base_and_skips_env_vars(
     tmp_path: Path,
 ) -> None:
-    """Collect reads a yaml list relative to base and skips env vars."""
+    """A coleta lê uma lista YAML relativa à base e pula variáveis."""
     _tree(tmp_path)
     paths = collect(YAML_REF, tmp_path)
     check_equal(
@@ -85,13 +85,13 @@ def test_collect_reads_a_yaml_list_relative_to_base_and_skips_env_vars(
 
 
 def test_collect_walks_a_wildcard_over_a_mapping(tmp_path: Path) -> None:
-    """Collect walks a wildcard over a mapping."""
+    """A coleta percorre um curinga sobre um mapeamento."""
     _tree(tmp_path)
     check_equal(len(collect(JSON_REF, tmp_path)), 2)
 
 
 def test_collect_defaults_base_to_the_files_directory(tmp_path: Path) -> None:
-    """Collect defaults base to the files directory."""
+    """Na coleta a base padrão é a pasta do arquivo."""
     _tree(tmp_path)
     paths = collect(QSF_REF, tmp_path)
     check_equal(
@@ -104,7 +104,7 @@ def test_collect_defaults_base_to_the_files_directory(tmp_path: Path) -> None:
 
 
 def test_check_passes_when_every_path_exists(tmp_path: Path) -> None:
-    """Check passes when every path exists."""
+    """A conferência passa quando todo caminho existe."""
     _tree(tmp_path)
     manifest = _manifest(
         tmp_path,
@@ -116,7 +116,7 @@ def test_check_passes_when_every_path_exists(tmp_path: Path) -> None:
 
 
 def test_check_reports_a_path_that_was_moved(tmp_path: Path) -> None:
-    """Check reports a path that was moved."""
+    """A conferência relata um caminho que foi movido."""
     _tree(tmp_path)
     (tmp_path / "src" / "b.vhd").rename(tmp_path / "src" / "moved.vhd")
     manifest = _manifest(tmp_path, [YAML_REF, JSON_REF])
@@ -131,7 +131,7 @@ def test_check_reports_a_path_that_was_moved(tmp_path: Path) -> None:
 
 
 def test_check_fails_when_a_reference_yields_nothing(tmp_path: Path) -> None:
-    """Check fails when a reference yields nothing."""
+    """A conferência falha quando uma referência não dá nada."""
     _tree(tmp_path)
     renamed = {**YAML_REF, "yaml": "sim.sources"}
     _, problems = check_paths(_manifest(tmp_path, [renamed]), tmp_path)
@@ -141,7 +141,7 @@ def test_check_fails_when_a_reference_yields_nothing(tmp_path: Path) -> None:
 def test_check_allows_an_optional_reference_to_yield_nothing(
     tmp_path: Path,
 ) -> None:
-    """Check allows an optional reference to yield nothing."""
+    """Uma referência opcional pode não dar nada."""
     _tree(tmp_path)
     optional = {**YAML_REF, "yaml": "sim.sources", "optional": True}
     count, problems = check_paths(_manifest(tmp_path, [optional]), tmp_path)
@@ -152,7 +152,7 @@ def test_check_allows_an_optional_reference_to_yield_nothing(
 def test_check_reports_an_unreadable_file_and_a_bad_entry(
     tmp_path: Path,
 ) -> None:
-    """Check reports an unreadable file and a bad entry."""
+    """A conferência relata um arquivo ilegível e uma entrada ruim."""
     _tree(tmp_path)
     missing = {"name": "gone", "file": "nope.yaml", "yaml": "x"}
     bad = {"name": "bad", "file": "Tests/tests.json"}
@@ -164,7 +164,7 @@ def test_check_reports_an_unreadable_file_and_a_bad_entry(
 def test_cmd_check_paths_exit_status(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Cmd check paths exit status."""
+    """Status de saída do comando que confere os caminhos."""
     _tree(tmp_path)
     _manifest(tmp_path, [YAML_REF])
     args = argparse.Namespace(root=str(tmp_path), manifest="paths.yaml")
@@ -192,7 +192,7 @@ def test_cmd_check_paths_exit_status(
 def test_a_broken_entry_is_a_problem_not_a_crash(
     tmp_path: Path, entry: dict[str, Any], message: str
 ) -> None:
-    """Each mistake in the manifest is reported with its name."""
+    """Cada erro do manifesto é relatado com o nome dele."""
     _tree(tmp_path)
     _, problems = check_paths(_manifest(tmp_path, [entry]), tmp_path)
     check_equal(len(problems), 1)

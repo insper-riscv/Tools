@@ -1,4 +1,4 @@
-"""Tests for `sources` over a top that mounts the other repositories."""
+"""Testes do `sources` num topo que monta os outros repositórios."""
 
 from pathlib import Path
 
@@ -39,13 +39,13 @@ TOP = (
 
 
 def _write(path: Path, text: str = "") -> None:
-    """Create a file and the folders above it."""
+    """Cria um arquivo e as pastas acima dele."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
 
 def _repository(root: Path, paths: str, source: str) -> None:
-    """Lay out a `paths.yaml` and its one source file."""
+    """Monta um `paths.yaml` e o único fonte dele."""
     _write(root / "paths.yaml", paths)
     _write(root / "src" / source)
 
@@ -53,7 +53,7 @@ def _repository(root: Path, paths: str, source: str) -> None:
 def test_a_top_resolves_requires_across_the_submodules(
     tmp_path: Path,
 ) -> None:
-    """Each shared file comes once, before the ones that use it."""
+    """Cada arquivo comum vem uma vez, antes de quem o usa."""
     _write(tmp_path / ".gitmodules", GITMODULES)
     _repository(tmp_path, TOP, "sim_top.vhd")
     _repository(tmp_path / "Common-Components", COMMON, "utils.vhd")
@@ -73,7 +73,7 @@ def test_a_top_resolves_requires_across_the_submodules(
 def test_a_leaf_reaches_the_common_components_at_src_common(
     tmp_path: Path,
 ) -> None:
-    """A repository that mounts the Common-Components finds it there."""
+    """Um repo que monta o Common-Components o acha ali."""
     _write(
         tmp_path / ".gitmodules",
         GITMODULES.replace("path = Common-Components", "path = src/common"),
@@ -89,7 +89,7 @@ def test_a_leaf_reaches_the_common_components_at_src_common(
 def test_a_root_with_only_the_platform_follows_its_nested_modules(
     tmp_path: Path,
 ) -> None:
-    """The Platform modules are mounted at `Platform/<module>`."""
+    """Os módulos da Platform são montados em `Platform/<module>`."""
     _write(
         tmp_path / ".gitmodules",
         '[submodule "Platform"]\n\tpath = Platform\n'
@@ -115,7 +115,7 @@ def test_a_root_with_only_the_platform_follows_its_nested_modules(
 def test_a_module_folder_is_found_in_both_layouts(
     tmp_path: Path,
 ) -> None:
-    """A module folder is read directly or through the Platform."""
+    """A pasta de um módulo é lida direto ou pela Platform."""
     check_equal(module_folder(tmp_path, "Memory"), tmp_path / "Memory")
     (tmp_path / "Platform" / "Memory").mkdir(parents=True)
     check_equal(

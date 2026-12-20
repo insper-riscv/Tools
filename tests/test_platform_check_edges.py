@@ -12,7 +12,7 @@ from riscv_tools.memory_map.core_checks import boot_size_problems
 
 
 def test_a_zero_sector_is_a_problem_of_the_banks() -> None:
-    """`sector_bytes: 0` is reported, not a division by zero."""
+    """`sector_bytes: 0` é relatado, sem divisão por zero."""
     platform: dict[str, Any] = {
         "regions": MAP_REGIONS,
         "instr_banks": {
@@ -26,7 +26,7 @@ def test_a_zero_sector_is_a_problem_of_the_banks() -> None:
 
 
 def test_the_wait_loop_is_measured_from_the_end_of_the_boot() -> None:
-    """V-B2 uses base + size of the boot memory."""
+    """A V-B2 usa base + tamanho da memória de boot."""
     regions = deepcopy(MAP_REGIONS)
     regions[0] |= {"base": "0x1000", "size": "2K"}
     platform = {"regions": regions, "boot": {"wait_restart": "0x17F8"}}
@@ -35,7 +35,7 @@ def test_the_wait_loop_is_measured_from_the_end_of_the_boot() -> None:
 
 
 def test_vhdl_booleans_are_compared_in_any_case(tmp_path: Path) -> None:
-    """`TRUE` and `False` are booleans, and a difference is seen."""
+    """`TRUE` e `False` são booleanos, e a diferença é vista."""
     constant = "constant MEM_L1I : boolean := {};\n"
     (tmp_path / "map.vhd").write_text(constant.format("TRUE"))
     (tmp_path / "config.vhd").write_text(constant.format("False"))

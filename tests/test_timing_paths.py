@@ -1,4 +1,4 @@
-"""timing_paths: reading, naming and grouping paths, no Quartus."""
+"""timing_paths: ler, nomear e agrupar caminhos, sem Quartus."""
 
 import pytest
 from support import check, check_equal, check_in
@@ -21,14 +21,14 @@ OUTPUT = "\n".join(
 
 
 def test_paths_are_read_from_the_marked_lines() -> None:
-    """Paths are read from the marked lines."""
+    """Os caminhos são lidos das linhas marcadas."""
     paths = timing_paths.parse_paths(OUTPUT)
     check_equal([p.slack for p in paths], [-2.016, -1.885, -0.205])
     check(paths[0].source == SRC and paths[0].clock == "clkA")
 
 
 def test_a_malformed_line_is_an_error() -> None:
-    """A malformed line is an error."""
+    """Uma linha malformada é um erro."""
     with pytest.raises(ValueError, match="malformed"):
         timing_paths.parse_paths("PATH\tclkA\t1.0")
 
@@ -45,12 +45,12 @@ def test_a_malformed_line_is_an_error() -> None:
 def test_register_names_drop_the_bit_and_name_the_stage(
     node: str, expected: str
 ) -> None:
-    """Register names drop the bit and name the stage."""
+    """Nomes de registrador tiram o bit e dizem o estágio."""
     check_equal(timing_paths.register_of(node), expected)
 
 
 def test_bits_of_a_register_pair_fold_into_one_group_worst_first() -> None:
-    """Bits of a register pair fold into one group worst first."""
+    """Bits de um par de registradores viram um grupo, o pior antes."""
     groups = timing_paths.group_paths(timing_paths.parse_paths(OUTPUT))
     check_equal(
         [(g.source, g.destination, g.paths) for g in groups],
@@ -63,7 +63,7 @@ def test_bits_of_a_register_pair_fold_into_one_group_worst_first() -> None:
 
 
 def test_table_has_one_row_per_group() -> None:
-    """Table has one row per group."""
+    """A tabela tem uma linha por grupo."""
     table = timing_paths.format_table(
         timing_paths.group_paths(timing_paths.parse_paths(OUTPUT))
     )

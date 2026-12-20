@@ -1,4 +1,4 @@
-"""Tests for the schema and semantic rules applied to a component."""
+"""Testes do schema e das regras semânticas de um componente."""
 
 from pathlib import Path
 
@@ -42,7 +42,7 @@ SOURCE = Source(
 
 
 def _write(tmp_path: Path, mutate: tuple[str, str] | None = None) -> Path:
-    """Write the demo component, optionally with one text replaced."""
+    """Grava o componente de exemplo, trocando um texto se pedido."""
     text = serialize(build(ENTITY, SOURCE))
     if mutate is not None:
         check_in(mutate[0], text)
@@ -53,14 +53,14 @@ def _write(tmp_path: Path, mutate: tuple[str, str] | None = None) -> Path:
 
 
 def test_valid_component(tmp_path: Path) -> None:
-    """The generated document breaks no rule."""
+    """O documento gerado não fere regra alguma."""
     path = _write(tmp_path)
     check_equal(schema_errors(path), [])
     check_equal(check_component(path), [])
 
 
 def test_schema_rejects_a_direction(tmp_path: Path) -> None:
-    """The schema refuses a direction that is not one of its values."""
+    """O schema recusa uma direção que não é um dos valores dele."""
     path = _write(
         tmp_path, ("<ipxact:direction>in", "<ipxact:direction>sideways")
     )
@@ -82,13 +82,13 @@ def test_schema_rejects_a_direction(tmp_path: Path) -> None:
 def test_semantic_rules(
     tmp_path: Path, mutate: tuple[str, str], rule: str
 ) -> None:
-    """Each rule the module checks names itself when broken."""
+    """Cada regra que o módulo confere se nomeia quando quebrada."""
     found = " ".join(check_component(_write(tmp_path, mutate)))
     check_in(rule, found)
 
 
 def test_module_parameter_used_outside(tmp_path: Path) -> None:
-    """A module parameter named outside its instantiation is refused."""
+    """Um parâmetro de módulo citado fora da instanciação é recusado."""
     text = serialize(build(ENTITY, SOURCE)).replace(
         '<ipxact:moduleParameter usageType="typed" dataType="positive">',
         '<ipxact:moduleParameter parameterId="mp" usageType="typed"'
@@ -101,7 +101,7 @@ def test_module_parameter_used_outside(tmp_path: Path) -> None:
 
 
 def test_root_must_be_a_document(tmp_path: Path) -> None:
-    """The document element has to be one of the legal types."""
+    """O elemento do documento tem de ser um dos tipos permitidos."""
     path = tmp_path / "x.xml"
     path.write_text("<root/>")
     check_in("SCR 1.10", " ".join(check_component(path)))
@@ -110,7 +110,7 @@ def test_root_must_be_a_document(tmp_path: Path) -> None:
 def test_a_reference_to_a_value_the_user_sets_is_not_an_error(
     tmp_path: Path,
 ) -> None:
-    """A parameter with no default is not of a wrong type."""
+    """Um parâmetro sem padrão não é de tipo errado."""
     path = _write(
         tmp_path, ("<ipxact:value>8</ipxact:value>", "<ipxact:value/>")
     )
@@ -118,7 +118,7 @@ def test_a_reference_to_a_value_the_user_sets_is_not_an_error(
 
 
 def _typed(tmp_path: Path, kind: str, value: str, vectors: str = "") -> str:
-    """Check the demo component with `depth` of this type and value."""
+    """Confere o componente com `depth` deste tipo e valor."""
     text = serialize(build(ENTITY, SOURCE))
     head, _, tail = text.partition('parameterId="depth"')
     tail = tail.replace('type="int"', f'type="{kind}"', 1)
@@ -134,7 +134,7 @@ def _typed(tmp_path: Path, kind: str, value: str, vectors: str = "") -> str:
 
 
 def _vector(left: str) -> str:
-    """Write the `vectors` of a parameter from `left` down to 0."""
+    """Escreve os `vectors` de um parâmetro de `left` até 0."""
     return (
         "<ipxact:vectors><ipxact:vector><ipxact:left>"
         f"{left}</ipxact:left><ipxact:right>0</ipxact:right>"
@@ -158,7 +158,7 @@ def _vector(left: str) -> str:
 def test_a_value_that_does_not_fit_its_type(
     tmp_path: Path, kind: str, value: str, vectors: str
 ) -> None:
-    """SCR 5.16 compares the value with the range of the type."""
+    """A SCR 5.16 compara o valor com a faixa do tipo."""
     check_in("SCR 5.16", _typed(tmp_path, kind, value, vectors))
 
 
@@ -175,12 +175,12 @@ def test_a_value_that_does_not_fit_its_type(
 def test_a_value_that_fits_its_type(
     tmp_path: Path, kind: str, value: str, vectors: str
 ) -> None:
-    """The limits of each type are inside it."""
+    """Os limites de cada tipo estão dentro dele."""
     check_equal(_typed(tmp_path, kind, value, vectors), "")
 
 
 def _module_parameters(tmp_path: Path, mutate: tuple[str, str]) -> str:
-    """Check the demo with module parameter `mp`, one text replaced."""
+    """Confere o componente com o parâmetro `mp` e um texto trocado."""
     text = serialize(build(ENTITY, SOURCE)).replace(
         '<ipxact:moduleParameter usageType="typed" dataType="positive">',
         '<ipxact:moduleParameter parameterId="mp" usageType="typed"'
@@ -197,13 +197,13 @@ def _module_parameters(tmp_path: Path, mutate: tuple[str, str]) -> str:
 def test_a_text_that_names_a_module_parameter_is_not_a_use(
     tmp_path: Path, text: str
 ) -> None:
-    """Only the elements that hold expressions can use a parameter."""
+    """Só elementos que guardam expressões podem usar um parâmetro."""
     mutate = (f">{text}<", ">mp of the block<")
     check_equal(_module_parameters(tmp_path, mutate), "")
 
 
 def test_a_module_parameter_of_another_instantiation(tmp_path: Path) -> None:
-    """One instantiation cannot name the parameter of another."""
+    """Uma instanciação não pode citar o parâmetro de outra."""
     other = (
         "<ipxact:componentInstantiation>"
         "<ipxact:name>other</ipxact:name>"

@@ -1,4 +1,4 @@
-"""The JTAG link: its command line and the SDRAM debug instance."""
+"""O link JTAG: linha de comando e instância de debug da SDRAM."""
 
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,13 +13,13 @@ from riscv_tools.jtag.hardware import idcode_of
 
 @dataclass
 class FakeRun:
-    """Stands for run: records the command and the environment."""
+    """Faz as vezes do run: registra o comando e o ambiente."""
 
     cmd: list[str] = field(default_factory=list[str])
     env: dict[str, str] = field(default_factory=dict[str, str])
 
     def __call__(self, cmd: list[str], **kw: Any) -> object:
-        """Record the call."""
+        """Registra a chamada."""
         self.cmd = cmd
         self.env = kw["env"]
         return object()
@@ -27,21 +27,21 @@ class FakeRun:
 
 @pytest.fixture(name="fake_run")
 def _fake_run_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeRun:
-    """Replace run of the link module."""
+    """Troca o run do módulo link."""
     fake = FakeRun()
     monkeypatch.setattr(link, "run", fake)
     return fake
 
 
 def test_the_debug_instance_defaults_to_zero(fake_run: FakeRun) -> None:
-    """A link without an instance runs the script on instance 0."""
+    """Um link sem instância roda o script na instância 0."""
     link.run_tcl(JtagLink("cable", "chip"), "sdram_dbg.tcl", "read", 0, 1)
     check_equal(fake_run.env["RV32_SDRAM_DEBUG_INSTANCE"], "0", "instance")
     check_equal(fake_run.cmd[-5:], ["cable", "chip", "read", "0", "1"], "args")
 
 
 def test_the_debug_instance_reaches_the_script(fake_run: FakeRun) -> None:
-    """The index of the link goes to the script in the environment."""
+    """O índice do link vai ao script pelo ambiente."""
     link.run_tcl(JtagLink("cable", "chip", 3), "sdram_dbg.tcl", "read", 0, 1)
     check_equal(fake_run.env["RV32_SDRAM_DEBUG_INSTANCE"], "3", "instance")
 
@@ -49,7 +49,7 @@ def test_the_debug_instance_reaches_the_script(fake_run: FakeRun) -> None:
 def test_the_config_gives_the_instance_to_the_link(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """quartus.sdram_debug_instance becomes the sdram_instance field."""
+    """quartus.sdram_debug_instance vira o campo sdram_instance."""
 
     def cable(_device: str, _forced: str | None) -> str:
         return "cable"
@@ -72,7 +72,7 @@ JTAGCONFIG = """1) USB-Blaster [1-2]
 
 
 def _fake_jtagconfig(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make jtagconfig print three cables."""
+    """Faz o jtagconfig imprimir três cabos."""
 
     def run(*_a: object, **_k: object) -> object:
         return type("Done", (), {"stdout": JTAGCONFIG})()
@@ -84,7 +84,7 @@ def _fake_jtagconfig(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_cable_is_chosen_by_the_idcode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The cable that lists the IDCODE of the project chip is taken."""
+    """O cabo que lista o IDCODE do chip do projeto é o escolhido."""
     _fake_jtagconfig(monkeypatch)
     check_equal(
         detect_jtag_hardware("@1: 10M50DA(.|ES)/10M50DC (0x031050DD)"),
@@ -96,7 +96,7 @@ def test_the_cable_is_chosen_by_the_idcode(
 def test_without_a_match_the_first_cable_is_taken(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """No device, or an IDCODE no cable lists, gives the first cable."""
+    """Sem dispositivo ou IDCODE listado, vai o primeiro cabo."""
     _fake_jtagconfig(monkeypatch)
     check_equal(detect_jtag_hardware(), "USB-Blaster [1-2]", "no device")
     check_equal(
@@ -107,7 +107,7 @@ def test_without_a_match_the_first_cable_is_taken(
 
 
 def test_the_idcode_of_a_device_name() -> None:
-    """The IDCODE comes out in upper case, or None."""
+    """O IDCODE sai em maiúsculas, ou None."""
     check_equal(idcode_of("@1: x (0x02b050dd)"), "02B050DD", "idcode")
     check_equal(idcode_of("chip"), None, "none")
 
@@ -115,7 +115,7 @@ def test_the_idcode_of_a_device_name() -> None:
 def test_a_forced_cable_must_list_the_idcode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """--cable keeps the cable, and the IDCODE is still checked."""
+    """--cable mantém o cabo, e o IDCODE continua conferido."""
     _fake_jtagconfig(monkeypatch)
     check_equal(
         detect_jtag_hardware("x (0x020F70DD)", "USB-Blaster [1-3]"),
@@ -140,7 +140,7 @@ def test_the_config_gives_the_debug_protocol_to_the_link(
     extra: dict[str, str],
     expected: str,
 ) -> None:
-    """quartus.sdram_debug_protocol becomes the sdram_protocol field."""
+    """quartus.sdram_debug_protocol vira o campo sdram_protocol."""
 
     def cable(_device: str, _forced: str | None) -> str:
         return "cable"

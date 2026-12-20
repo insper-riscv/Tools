@@ -1,4 +1,4 @@
-"""run_log.start: the log is complete and the tee is waited for."""
+"""run_log.start: o log fica completo e o tee é esperado."""
 
 import sys
 from pathlib import Path
@@ -19,7 +19,7 @@ RUN = (
 
 
 def test_the_tee_is_waited_for_at_exit(tmp_path: Path) -> None:
-    """Nothing is lost and no process is left behind."""
+    """Nada se perde e nenhum processo fica para trás."""
     done = run_tool(
         [sys.executable, "-X", "dev", "-c", RUN, str(tmp_path)],
         timeout=60,

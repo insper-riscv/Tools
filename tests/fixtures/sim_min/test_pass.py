@@ -1,8 +1,8 @@
-"""cocotb test that should PASS.
+"""Teste cocotb que deve PASSAR.
 
-Used by tests/test_sim_runner.py to verify sim_runner.run_test
-returns True on a passing run, and that INSTR_HEX/TEST_NAME actually
-arrive via extra_env as documented.
+O tests/test_sim_runner.py o usa para conferir que sim_runner.run_test
+devolve True numa execução que passa e que INSTR_HEX e TEST_NAME chegam
+por extra_env, como está documentado.
 """
 
 import os
@@ -15,7 +15,7 @@ from cocotb.triggers import RisingEdge
 
 @cocotb.test()
 async def test_program(dut: Any) -> None:
-    """Check the environment, then run the clocked program."""
+    """Confere o ambiente e roda o programa com relógio."""
     for name in ("INSTR_HEX", "TEST_NAME"):
         if not os.environ.get(name):
             raise AssertionError(f"{name} not set")

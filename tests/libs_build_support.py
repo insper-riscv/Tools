@@ -1,4 +1,4 @@
-"""A fake image and a fake `libs-build` for the `build-libs` tests."""
+"""Imagem e `libs-build` de mentira para os testes do `build-libs`."""
 
 import hashlib
 import json
@@ -55,17 +55,17 @@ STAMP
 
 
 def install_image(fake: FakeToolchain) -> Path:
-    """Write the tag files of the image beside the fake driver.
+    """Grava os arquivos de tag da imagem ao lado do driver de mentira.
 
     Parameters
     ----------
     fake : FakeToolchain
-        The fake toolchain, installed.
+        A toolchain de mentira, já instalada.
 
     Returns
     -------
     Path
-        The toolchain folder, the one above the driver.
+        A pasta da toolchain, a que fica acima do driver.
     """
     prefix = fake.root.parent
     (prefix / ".tag").write_text(f"{GCC_COMMIT}\n16.1.0 test\n", "utf-8")
@@ -77,17 +77,18 @@ def install_image(fake: FakeToolchain) -> Path:
 
 
 def install_builder(folder: Path) -> Path:
-    """Write a `libs-build` that follows the interface of the Infra.
+    """Grava um `libs-build` que segue a interface da Infra.
 
     Parameters
     ----------
     folder : Path
-        Where to write it; it logs each call in `calls.txt` beside it.
+        Onde gravar. O programa registra cada chamada em `calls.txt` ao
+        lado dele.
 
     Returns
     -------
     Path
-        The program.
+        O programa.
     """
     folder.mkdir(parents=True, exist_ok=True)
     program = folder / "libs-build"
@@ -99,35 +100,35 @@ def install_builder(folder: Path) -> Path:
 
 
 def calls(folder: Path) -> list[str]:
-    """Read the arguments of each call of the fake builder.
+    """Lê os argumentos de cada chamada do construtor de mentira.
 
     Parameters
     ----------
     folder : Path
-        The folder of the fake builder.
+        A pasta do construtor de mentira.
 
     Returns
     -------
     list of str
-        One `march mabi width` text per call.
+        Um texto `march mabi width` por chamada.
     """
     path = folder / "calls.txt"
     return path.read_text("utf-8").splitlines() if path.exists() else []
 
 
 def write_folder(folder: Path, march: str, mabi: str, width: int) -> None:
-    """Write a folder of libraries the way `libs-build` does.
+    """Grava uma pasta de bibliotecas como o `libs-build` faz.
 
     Parameters
     ----------
     folder : Path
-        The folder.
+        A pasta.
     march : str
-        The `-march` of the stamp.
+        O `-march` do carimbo.
     mabi : str
-        The `-mabi` of the stamp.
+        O `-mabi` do carimbo.
     width : int
-        The width of the stamp.
+        A largura do carimbo.
     """
     folder.mkdir(parents=True, exist_ok=True)
     hashes: dict[str, str] = {}
@@ -150,23 +151,23 @@ def write_folder(folder: Path, march: str, mabi: str, width: int) -> None:
 
 
 def command_of(gcc: str, root: Path, builder: Path, march: str) -> list[str]:
-    """Write the `build-libs` line of a fake image.
+    """Monta a linha de `build-libs` de uma imagem de mentira.
 
     Parameters
     ----------
     gcc : str
-        The fake driver.
+        O driver de mentira.
     root : Path
-        The folder that gets the `cache`.
+        A pasta que recebe o `cache`.
     builder : Path
-        The fake `libs-build`.
+        O `libs-build` de mentira.
     march : str
-        The `-march` of the request; the ABI is `ilp32`.
+        O `-march` do pedido. A ABI é `ilp32`.
 
     Returns
     -------
     list of str
-        The arguments after `riscv-tools`.
+        Os argumentos depois de `riscv-tools`.
     """
     named = {
         "--gcc": gcc,

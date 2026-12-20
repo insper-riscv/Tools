@@ -1,4 +1,4 @@
-"""Tests for the clocks of the platform used by the memory map."""
+"""Testes dos relógios da plataforma usados pelo mapa de memória."""
 
 from pathlib import Path
 from typing import Any
@@ -41,19 +41,19 @@ PLL = '.output_clock_frequency0("100.000000 MHz"),\n'
 
 
 def _write(base: Path, **changes: Any) -> Path:
-    """Write the matrix and a platform with `changes` applied."""
+    """Grava a matriz e uma plataforma com `changes` aplicado."""
     return write_zicsr_platform(base, PLATFORM, **changes)
 
 
 def test_the_package_has_the_clock_and_the_period(tmp_path: Path) -> None:
-    """The VHDL package carries the rate and the period in ps."""
+    """O pacote VHDL leva a taxa e o período em ps."""
     text = render_all(_write(tmp_path), tmp_path)[tmp_path / "gen/clk_pkg.vhd"]
     check_in("constant SDRAM_CLOCK_HZ : positive := 100000000;", text)
     check_in("constant SDRAM_TCK_PS   : positive := 10000;", text)
 
 
 def test_a_rounded_frequency_has_its_whole_period(tmp_path: Path) -> None:
-    """133.333333 MHz stands for the period of 7500 ps."""
+    """133,333333 MHz vale o período de 7500 ps."""
     path = _write(tmp_path, clocks={"mem": {"mhz": 133.333333}})
     text = render_all(path, tmp_path)[tmp_path / "gen/clk_pkg.vhd"]
     check_in("constant SDRAM_CLOCK_HZ : positive := 133333333;", text)
@@ -61,7 +61,7 @@ def test_a_rounded_frequency_has_its_whole_period(tmp_path: Path) -> None:
 
 
 def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
-    """Without `clocks.mem` there are no constants."""
+    """Sem `clocks.mem` não há constantes."""
     files = render_all(_write(tmp_path, clocks=None), tmp_path)
     check_not_in("SDRAM_TCK_PS", files[tmp_path / "gen/clk_pkg.vhd"])
 
@@ -78,13 +78,13 @@ def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
 def test_an_inconsistent_section_is_rejected(
     tmp_path: Path, section: dict[str, Any], message: str
 ) -> None:
-    """Each way the section is wrong is an error."""
+    """Cada erro na seção é recusado."""
     with pytest.raises(ValueError, match=message):
         render_all(_write(tmp_path, clocks=section), tmp_path)
 
 
 def test_the_core_phase_is_a_symbol_of_the_checks(tmp_path: Path) -> None:
-    """The `clocks.core` entry names the phase of the core clock."""
+    """A entrada `clocks.core` diz a fase do relógio do núcleo."""
     check = {
         "name": "core phase",
         "file": "pll.v",
@@ -101,7 +101,7 @@ def test_the_core_phase_is_a_symbol_of_the_checks(tmp_path: Path) -> None:
 
 
 def test_a_check_ties_the_pll_file_to_the_section(tmp_path: Path) -> None:
-    """A PLL file in step passes and one out of step fails."""
+    """Um arquivo de PLL em dia passa e um fora de dia falha."""
     checks = [
         {
             "name": "frequency",
@@ -121,7 +121,7 @@ def test_a_check_ties_the_pll_file_to_the_section(tmp_path: Path) -> None:
 
 
 def test_the_tick_is_a_symbol_of_the_checks(tmp_path: Path) -> None:
-    """The `interrupts` section names the cycles per `mtime` tick."""
+    """A seção `interrupts` diz os ciclos por tick do `mtime`."""
     check = {
         "name": "tick",
         "file": "hdr.h",

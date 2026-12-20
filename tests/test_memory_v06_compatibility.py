@@ -1,4 +1,4 @@
-"""Explicit Memory v0.6 transport and bounded bank-image loading."""
+"""Transporte explícito do Memory v0.6 e carga limitada de bancos."""
 
 import tempfile
 import unittest
@@ -13,10 +13,10 @@ from riscv_tools.sdram_debug import stream
 
 
 class SdramCompatibilityTest(unittest.TestCase):
-    """Check protocol selection and safe bank-image boundaries."""
+    """Confere a escolha do protocolo e os limites dos bancos."""
 
     def test_legacy_protocol_has_explicit_verified_probe(self) -> None:
-        """Select the legacy probe explicitly."""
+        """Escolhe a sonda antiga de forma explícita."""
         link = JtagLink(
             "cable", "device", sdram_instance=3, sdram_protocol="memory-v0.6"
         )
@@ -33,7 +33,7 @@ class SdramCompatibilityTest(unittest.TestCase):
         )
 
     def test_default_protocol_is_unchanged(self) -> None:
-        """Preserve the current protocol for other platforms."""
+        """Mantém o protocolo atual nas outras plataformas."""
         with patch.object(
             stream,
             "run_tcl",
@@ -43,12 +43,12 @@ class SdramCompatibilityTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[1:], ("sdram_stream.tcl", "info"))
 
     def test_unknown_protocol_is_rejected(self) -> None:
-        """Refuse an unknown protocol before starting a JTAG session."""
+        """Recusa protocolo desconhecido antes da sessão JTAG."""
         with self.assertRaises(stream.StreamError):
             stream.capabilities(JtagLink("c", "d", sdram_protocol="unknown"))
 
     def test_legacy_writes_use_bounded_sessions(self) -> None:
-        """Transfer every word exactly once in bounded sessions."""
+        """Transfere cada palavra uma só vez em sessões limitadas."""
         link = JtagLink("c", "d", sdram_protocol="memory-v0.6")
         words = list(range(2300))
         with patch.object(stream, "load_words") as load:
@@ -64,7 +64,7 @@ class SdramCompatibilityTest(unittest.TestCase):
         )
 
     def check_bank(self, corrupt: bool, origin: int = 0) -> None:
-        """Check bounds and corruption with a padded MIF."""
+        """Confere limites e corrupção com um MIF preenchido."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             packed = bytearray(flash_image.pack(b"firmware", 1, 65536))
@@ -103,15 +103,15 @@ class SdramCompatibilityTest(unittest.TestCase):
     def test_bank_padding_is_not_transferred_and_header_is_written_last(
         self,
     ) -> None:
-        """Keep bank metadata and omit unused memory padding."""
+        """Mantém os metadados do banco e omite o enchimento sem uso."""
         self.check_bank(False)
 
     def test_an_image_counted_from_an_origin_is_found_there(self) -> None:
-        """A .mif that starts at `instr_origin` loads the same bank."""
+        """Um .mif que parte de `instr_origin` carrega o mesmo banco."""
         self.check_bank(False, origin=4096)
 
     def test_corrupt_bank_is_rejected_before_hardware_write(self) -> None:
-        """Reject a damaged bank before invoking the hardware writer."""
+        """Recusa um banco danificado antes de chamar o gravador."""
         self.check_bank(True)
 
 

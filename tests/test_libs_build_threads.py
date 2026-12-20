@@ -1,4 +1,4 @@
-"""Tests for the `libstdc++` with threads of `build-libs`."""
+"""Testes da `libstdc++` com threads do `build-libs`."""
 
 import json
 from pathlib import Path
@@ -21,7 +21,7 @@ from riscv_tools.libs_build.threads import headers_digest
 
 
 def _port(root: Path) -> Path:
-    """Write a FreeRTOS port's headers; give the `pthread` folder."""
+    """Grava os headers de um port FreeRTOS e dá a pasta `pthread`."""
     (root / "kernel").mkdir(parents=True)
     (root / "kernel" / "FreeRTOS.h").write_text("", "utf-8")
     (root / "pthread").mkdir()
@@ -31,7 +31,7 @@ def _port(root: Path) -> Path:
 
 @pytest.fixture(name="image")
 def fake_image(tmp_path: Path) -> tuple[FakeToolchain, Path]:
-    """Make a fake image with the default library and a builder."""
+    """Monta imagem falsa com a biblioteca padrão e um construtor."""
     fake = FakeToolchain(tmp_path / "toolchain", variants=[])
     fake.install()
     install_image(fake)
@@ -39,7 +39,7 @@ def fake_image(tmp_path: Path) -> tuple[FakeToolchain, Path]:
 
 
 def test_threads_make_another_library() -> None:
-    """Model and headers are in the key; `single` is as before."""
+    """Modelo e headers entram na chave. `single` fica como antes."""
     single = libs_build.CacheKey("rv32i", "ilp32", "p", "g")
     posix = libs_build.CacheKey("rv32i", "ilp32", "p", "g", "a")
     other = libs_build.CacheKey("rv32i", "ilp32", "p", "g", "b")
@@ -49,7 +49,7 @@ def test_threads_make_another_library() -> None:
 
 
 def test_a_cxx_project_of_freertos_gets_posix(tmp_path: Path) -> None:
-    """It takes C++, the kernel, the `pthread.h` and the generator."""
+    """Pede C++, o kernel, o `pthread.h` e o gerador."""
     pthread = _port(tmp_path)
     folders = [tmp_path / "kernel", pthread]
     config: dict[str, Any] = {"cxx": True, "libs_cache": "cache"}
@@ -62,7 +62,7 @@ def test_a_cxx_project_of_freertos_gets_posix(tmp_path: Path) -> None:
 
 
 def test_threads_asked_for_need_what_they_use(tmp_path: Path) -> None:
-    """`posix` asked for fails without headers or generator."""
+    """Pedir `posix` falha sem headers ou gerador."""
     pthread = _port(tmp_path)
     asked: dict[str, Any] = {"threads": "posix", "libs_cache": "cache"}
     check_equal(libs_build.pthread_include(asked, [pthread]), pthread)
@@ -77,7 +77,7 @@ def test_threads_asked_for_need_what_they_use(tmp_path: Path) -> None:
 def test_the_compile_generates_the_posix_libstdcxx(
     image: tuple[FakeToolchain, Path], tmp_path: Path
 ) -> None:
-    """Even a variant of the image is generated, and only for C++."""
+    """Até uma variante da imagem é gerada, e só para C++."""
     fake, builder = image
     pthread = _port(tmp_path)
     cfg = {
@@ -109,7 +109,7 @@ def test_the_command_builds_with_threads(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """`--threads posix` needs the headers and says so in the answer."""
+    """`--threads posix` precisa dos headers e diz isso na resposta."""
     fake, builder = image
     pthread = _port(tmp_path)
     argv = [

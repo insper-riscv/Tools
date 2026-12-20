@@ -1,4 +1,4 @@
-"""Tests for the interrupt wiring generated from the platform."""
+"""Testes da ligação de interrupções gerada a partir da plataforma."""
 
 from pathlib import Path
 from typing import Any
@@ -34,12 +34,12 @@ PLATFORM: dict[str, Any] = {
 
 
 def _write(base: Path, **changes: Any) -> Path:
-    """Write the matrix and a platform with `changes` applied."""
+    """Grava a matriz e uma plataforma com `changes` aplicado."""
     return write_zicsr_platform(base, PLATFORM, **changes)
 
 
 def test_the_package_has_the_tick_and_the_switch(tmp_path: Path) -> None:
-    """The VHDL package carries the rates and `PRIV_M_INTERRUPTS`."""
+    """O pacote VHDL leva as taxas e `PRIV_M_INTERRUPTS`."""
     text = render_all(_write(tmp_path), tmp_path)[tmp_path / "gen/irq_pkg.vhd"]
     check_in("constant PRIV_M_INTERRUPTS   : boolean  := true;", text)
     check_in("constant CLOCK_HZ            : positive := 50000000;", text)
@@ -62,7 +62,7 @@ def test_the_package_has_the_tick_and_the_switch(tmp_path: Path) -> None:
 def test_the_header_has_the_registers_of_the_clint(
     tmp_path: Path, macro: str, value: str
 ) -> None:
-    """The runtime header has the registers and the tick rate."""
+    """O header do runtime tem os registradores e a taxa do tick."""
     files = render_all(_write(tmp_path), tmp_path)
     check_in(
         f"#define {macro} RV32_ADDRESS({value})",
@@ -71,7 +71,7 @@ def test_the_header_has_the_registers_of_the_clint(
 
 
 def test_the_tick_follows_the_core_clock(tmp_path: Path) -> None:
-    """With `clocks.core` the clock rate is that clock rounded."""
+    """Com `clocks.core` a taxa é a desse relógio arredondada."""
     clocks = {"core": {"mhz": 76.923077, "phase_ps": 7500}}
     section = {"mtime_hz": 1000000}
     path = _write(tmp_path, clocks=clocks, interrupts=section)
@@ -85,7 +85,7 @@ def test_the_tick_follows_the_core_clock(tmp_path: Path) -> None:
 
 
 def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
-    """Without `interrupts` there are no constants and no macros."""
+    """Sem `interrupts` não há constantes nem macros."""
     path = _write(tmp_path, interrupts=None, extras=[])
     files = render_all(path, tmp_path)
     check_not_in("MTIME_HZ", files[tmp_path / "gen/irq_pkg.vhd"])
@@ -107,7 +107,7 @@ def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
 def test_an_inconsistent_section_is_rejected(
     tmp_path: Path, changes: dict[str, Any], message: str
 ) -> None:
-    """Each way the section disagrees with the platform is an error."""
+    """Cada divergência entre a seção e a plataforma é um erro."""
     with pytest.raises(ValueError, match=message):
         render_all(_write(tmp_path, **changes), tmp_path)
 
@@ -130,7 +130,7 @@ PLIC_PLATFORM: dict[str, Any] = {
 
 
 def test_the_package_has_the_plic_and_its_sources(tmp_path: Path) -> None:
-    """The VHDL package carries the window width and the source ids."""
+    """O pacote VHDL leva a largura da janela e os ids das fontes."""
     text = render_all(_write(tmp_path, **PLIC_PLATFORM), tmp_path)[
         tmp_path / "gen/irq_pkg.vhd"
     ]
@@ -157,7 +157,7 @@ def test_the_package_has_the_plic_and_its_sources(tmp_path: Path) -> None:
 def test_the_header_has_the_registers_of_the_plic(
     tmp_path: Path, macro: str, value: str
 ) -> None:
-    """The runtime header has the PLIC registers and the source ids."""
+    """O header do runtime tem os registradores do PLIC e os ids."""
     files = render_all(_write(tmp_path, **PLIC_PLATFORM), tmp_path)
     check_in(
         f"#define {macro} RV32_ADDRESS({value})",
@@ -166,7 +166,7 @@ def test_the_header_has_the_registers_of_the_plic(
 
 
 def _plic_with(**changes: Any) -> dict[str, Any]:
-    """Return the PLIC platform with some sections changed."""
+    """Dá a plataforma do PLIC com algumas seções trocadas."""
     base = yaml.safe_load(yaml.safe_dump(PLIC_PLATFORM))
     if "interrupts" in changes:
         base["interrupts"] |= changes["interrupts"]
@@ -223,6 +223,6 @@ def _plic_with(**changes: Any) -> dict[str, Any]:
 def test_an_inconsistent_plic_is_rejected(
     tmp_path: Path, changes: dict[str, Any], message: str
 ) -> None:
-    """Each way the PLIC description is wrong is an error."""
+    """Cada erro na descrição do PLIC é recusado."""
     with pytest.raises(ValueError, match=message):
         render_all(_write(tmp_path, **_plic_with(**changes)), tmp_path)

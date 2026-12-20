@@ -1,4 +1,4 @@
-"""Builders of a video catalog, boards and platforms for the tests."""
+"""Montagem de catálogo, placas e plataformas de vídeo de teste."""
 
 import copy
 from pathlib import Path
@@ -15,7 +15,7 @@ from catalog_support import (
 
 from riscv_tools.board_schema import VideoRole
 
-# The role of the tests: a VGA output of 640x480 among three modes.
+# O papel dos testes, uma saída VGA de 640x480 entre três modos.
 ROLE = VideoRole(
     "vga",
     8,
@@ -45,7 +45,7 @@ MODE_ROWS: dict[str, tuple[float, tuple[int, ...], tuple[int, ...], str]] = {
 
 
 def _axis(row: tuple[int, ...], polarity: str) -> dict[str, Any]:
-    """Write one axis of a mode as the catalog does."""
+    """Escreve um eixo de um modo como o catálogo faz."""
     visible, front, sync, back, total = row
     return {
         "visible": visible,
@@ -58,7 +58,7 @@ def _axis(row: tuple[int, ...], polarity: str) -> dict[str, Any]:
 
 
 def video_modes() -> dict[str, Any]:
-    """Make the file `video-modes.yaml` of the tests."""
+    """Monta o arquivo `video-modes.yaml` dos testes."""
     modes: dict[str, Any] = {}
     for name, (clock, horizontal, vertical, polarity) in MODE_ROWS.items():
         modes[name] = {
@@ -74,7 +74,7 @@ def video_board(
     modes: tuple[str, ...] = ("640x480@60", "800x600@60", "1280x720@60"),
     blocks: int = 1000,
 ) -> dict[str, Any]:
-    """Make a board with a video output and room in the memory."""
+    """Monta uma placa com saída de vídeo e folga na memória."""
     board = fresh_board()
     board["resources"]["block_ram"]["blocks"] = blocks
     board["io"]["video"] = {
@@ -88,14 +88,14 @@ def video_board(
 
 
 def video_family() -> dict[str, Any]:
-    """Make a family whose PLL has the outputs a video platform uses."""
+    """Monta uma família cujo PLL tem as saídas que o vídeo usa."""
     family = copy.deepcopy(FAMILY)
     family["pll"]["outputs_max"] = 6
     return family
 
 
 def video_platform(**request: Any) -> dict[str, Any]:
-    """Make a platform that asks for video with the fields given."""
+    """Monta uma plataforma que pede vídeo com os campos dados."""
     platform = fresh_platform()
     platform["io"]["video"] = dict(request)
     return platform
@@ -106,7 +106,7 @@ def write_video_catalog(
     board: dict[str, Any] | None = None,
     modes: dict[str, Any] | None = None,
 ) -> None:
-    """Lay out a catalog with a video board and the catalog of modes."""
+    """Monta um catálogo com uma placa de vídeo e os modos."""
     pins = [pin("CLK", "M9"), pin("RST", "P22"), pin("DRAM_CLK", "A1")]
     pins += [pin(f"LED[{i}]", f"L{i}") for i in range(10)]
     pins += [pin(f"VGA_R[{i}]", f"R{i}") for i in range(4)]

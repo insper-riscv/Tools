@@ -1,4 +1,4 @@
-"""Tests for new_project and the `new-project` subcommand."""
+"""Testes do new_project e do subcomando `new-project`."""
 
 from pathlib import Path
 from typing import Any, cast
@@ -70,7 +70,7 @@ end architecture;
 
 @pytest.fixture(autouse=True)
 def fake_top(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Replace the rendering of the board project by a small top."""
+    """Troca a geração do projeto de placa por um topo pequeno."""
 
     def render(request: GenerateRequest) -> Generated:
         check(request.platform_file.is_file())
@@ -80,13 +80,13 @@ def fake_top(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _platform(root: Path, folder: Path) -> dict[str, Any]:
-    """Read the `platform.yaml` of a created platform."""
+    """Lê o `platform.yaml` de uma plataforma criada."""
     text = (root / folder / "platform.yaml").read_text(encoding="utf-8")
     return cast("dict[str, Any]", yaml.safe_load(text))
 
 
 def test_sizes_are_read_in_bytes() -> None:
-    """`64K`, `1M` and plain numbers become bytes."""
+    """`64K`, `1M` e números simples viram bytes."""
     check_equal(parse_size("64K"), 65536)
     check_equal(parse_size("1m"), 1 << 20)
     check_equal(parse_size("4096"), 4096)
@@ -94,13 +94,13 @@ def test_sizes_are_read_in_bytes() -> None:
 
 @pytest.mark.parametrize("text", ["", "0", "K", "1G", "-4K", "6.5K"])
 def test_a_malformed_size_is_refused(text: str) -> None:
-    """Anything but digits and an optional K or M is an error."""
+    """Fora dígitos e um K ou M opcional, é erro."""
     with pytest.raises(ValueError, match="size"):
         parse_size(text)
 
 
 def test_caches_are_a_size_or_off() -> None:
-    """`off` and `0` turn a cache off; a number is its size in bits."""
+    """`off` e `0` desligam a cache. Um número é o tamanho em bits."""
     check_equal(parse_cache("off"), 0)
     check_equal(parse_cache("0"), 0)
     check_equal(parse_cache("32768"), 32768)
@@ -109,7 +109,7 @@ def test_caches_are_a_size_or_off() -> None:
 
 
 def test_the_choices_are_checked_against_the_catalog() -> None:
-    """A bad name, board, profile or size is refused."""
+    """Nome, placa, perfil ou tamanho ruins são recusados."""
     boards, profiles = ["de0-cv"], ["rv32im"]
     validate(SPEC, boards, profiles)
     bad: list[tuple[dict[str, Any], str]] = [
@@ -129,7 +129,7 @@ def test_the_choices_are_checked_against_the_catalog() -> None:
 
 
 def test_the_host_words_sit_at_the_top_of_the_ram() -> None:
-    """`stdout`, `tohost` and `fromhost` follow the end of the RAM."""
+    """`stdout`, `tohost` e `fromhost` seguem o fim da RAM."""
     check_equal(
         reserved_bases(0x40000000, 64 * 1024),
         {
@@ -141,7 +141,7 @@ def test_the_host_words_sit_at_the_top_of_the_ram() -> None:
 
 
 def test_the_flash_splits_into_two_banks_of_whole_sectors() -> None:
-    """Two equal banks when sectors divide, else A takes the extra."""
+    """Bancos iguais se os setores dividem, senão A leva a sobra."""
     even = instr_banks(0x1000, 64 * 1024, 4096)
     check_equal(
         [(b.name, b.base, b.size) for b in even][1], ("B", 0x9000, 32768)
@@ -151,7 +151,7 @@ def test_the_flash_splits_into_two_banks_of_whole_sectors() -> None:
 
 
 def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
-    """No platform is read: the file follows the spec and the board."""
+    """Nenhuma plataforma é lida. O arquivo segue a spec e a placa."""
     root = workspace_of(tmp_path)
     created = create_platform(root, SPEC)
     check_equal(created.folder, Path("src/cyclone-v/demo-64k"))
@@ -184,7 +184,7 @@ def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
 
 
 def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
-    """With the CLINT, a core with CSRs takes interrupts."""
+    """Com o CLINT, um núcleo com CSRs recebe interrupções."""
     root = workspace_of(tmp_path)
     spec = ProjectSpec(
         name="demo-i",
@@ -199,7 +199,7 @@ def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
 
 
 def test_the_console_on_pins_takes_its_stdio(tmp_path: Path) -> None:
-    """The console picks the `stdio` and the source of the PLIC."""
+    """O console escolhe o `stdio` e a fonte do PLIC."""
     root = workspace_of(tmp_path)
     board = root / "Platform/boards/de0-cv/board.yaml"
     board.write_text(
@@ -229,7 +229,7 @@ def test_the_console_on_pins_takes_its_stdio(tmp_path: Path) -> None:
 def test_a_console_the_board_cannot_have_is_refused(
     tmp_path: Path, console: str, message: str
 ) -> None:
-    """The DE0-CV has no UART on pins."""
+    """A DE0-CV não tem UART em pinos."""
     root = workspace_of(tmp_path)
     spec = ProjectSpec(name="x", board="de0-cv", console=console)
     with pytest.raises(ValueError, match=message):
@@ -237,7 +237,7 @@ def test_a_console_the_board_cannot_have_is_refused(
 
 
 def test_a_core_without_csrs_has_no_interrupts(tmp_path: Path) -> None:
-    """The CLINT stays as a window; Zifencei is always there."""
+    """O CLINT fica como janela. Zifencei está sempre presente."""
     root = workspace_of(tmp_path)
     spec = ProjectSpec(
         name="small",
@@ -252,7 +252,7 @@ def test_a_core_without_csrs_has_no_interrupts(tmp_path: Path) -> None:
 
 
 def test_a_hardware_project_has_no_program_files(tmp_path: Path) -> None:
-    """Without software there is no config, runtime or boot source."""
+    """Sem software não há configuração, runtime nem fonte de boot."""
     root = workspace_of(tmp_path)
     spec = ProjectSpec(name="hw", board="de0-cv", software=False)
     folder = root / create_platform(root, spec).folder
@@ -268,7 +268,7 @@ def test_a_hardware_project_has_no_program_files(tmp_path: Path) -> None:
 
 
 def test_the_components_follow_the_rendered_top(tmp_path: Path) -> None:
-    """`requires` lists what the top instantiates, after the SoC."""
+    """`requires` lista o que o topo instancia, depois do SoC."""
     root = workspace_of(tmp_path)
     create_platform(root, SPEC)
     data = yaml.safe_load((root / "paths.yaml").read_text())
@@ -286,7 +286,7 @@ def test_the_components_follow_the_rendered_top(tmp_path: Path) -> None:
 def test_a_unit_declared_by_the_files_is_not_required(
     tmp_path: Path,
 ) -> None:
-    """A package the project generates asks for no component."""
+    """Um pacote que o projeto gera não pede componente algum."""
     root = workspace_of(tmp_path)
     (root / "paths.yaml").write_text(new_paths("Project"))
     files = {
@@ -297,7 +297,7 @@ def test_a_unit_declared_by_the_files_is_not_required(
 
 
 def test_a_second_platform_joins_the_same_paths(tmp_path: Path) -> None:
-    """Two platforms share one `paths.yaml`."""
+    """Duas plataformas dividem um `paths.yaml`."""
     root = workspace_of(tmp_path)
     create_platform(root, SPEC)
     create_platform(root, ProjectSpec(name="other", board="de0-cv"))
@@ -306,7 +306,7 @@ def test_a_second_platform_joins_the_same_paths(tmp_path: Path) -> None:
 
 
 def test_a_component_is_not_listed_twice() -> None:
-    """A listed name is refused, and so is a missing section."""
+    """Um nome já listado é recusado, e uma seção ausente também."""
     text = new_paths("Project") + "tree: {}\n"
     once = register_paths(text, (NewComponent("a_map", ()),))
     check_in("tree: {}", once)
@@ -318,7 +318,7 @@ def test_a_component_is_not_listed_twice() -> None:
 
 
 def test_an_existing_platform_is_not_overwritten(tmp_path: Path) -> None:
-    """A second run with the same name fails."""
+    """Uma segunda execução com o mesmo nome falha."""
     root = workspace_of(tmp_path)
     create_platform(root, SPEC)
     with pytest.raises(FileExistsError, match="demo-64k"):
@@ -335,7 +335,7 @@ def test_an_existing_platform_is_not_overwritten(tmp_path: Path) -> None:
 def test_nothing_is_written_when_a_choice_is_refused(
     tmp_path: Path, change: dict[str, Any], message: str
 ) -> None:
-    """The workspace stays as it was."""
+    """O workspace fica como estava."""
     root = workspace_of(tmp_path)
     spec = ProjectSpec(**{**SPEC.__dict__, **change})
     with pytest.raises(ValueError, match=message):
@@ -347,7 +347,7 @@ def test_nothing_is_written_when_a_choice_is_refused(
 def test_a_failed_rendering_leaves_no_platform(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The folder is removed when the board project cannot be made."""
+    """A pasta é removida quando o projeto de placa não sai."""
     root = workspace_of(tmp_path)
 
     def fail(request: GenerateRequest) -> Generated:
@@ -363,7 +363,7 @@ def test_a_failed_rendering_leaves_no_platform(
 def test_the_workspace_takes_the_modules_the_platform_records(
     tmp_path: Path,
 ) -> None:
-    """Each module is checked out at the commit of the Platform."""
+    """Cada módulo fica no commit que a Platform registra."""
     shas = platform_source(tmp_path / "remote")
     target = tmp_path / "project" / "hardware"
     fetch_workspace(str(tmp_path / "remote/Platform"), target)
@@ -387,7 +387,7 @@ def test_the_workspace_takes_the_modules_the_platform_records(
 def test_a_module_address_that_is_not_https_is_refused(
     tmp_path: Path, url: str
 ) -> None:
-    """The addresses of a downloaded file are not trusted."""
+    """Os endereços de um arquivo baixado não são confiáveis."""
     platform_source(tmp_path / "remote", url)
     with pytest.raises(ValueError, match="https"):
         fetch_workspace(
@@ -398,7 +398,7 @@ def test_a_module_address_that_is_not_https_is_refused(
 def _run(
     monkeypatch: pytest.MonkeyPatch, root: Path, name: str, *extra: str
 ) -> None:
-    """Run `new-project --new NAME` on a workspace, not generating."""
+    """Roda `new-project --new NOME` num workspace, sem gerar."""
     argv = ["riscv-tools", "new-project", "--new", name]
     argv += ["--board", "de0-cv", "--repo", str(root), "--no-generate"]
     monkeypatch.setattr("sys.argv", [*argv, *extra])
@@ -418,7 +418,7 @@ def test_the_command_prints_the_help(
     capsys: pytest.CaptureFixture[str],
     case: tuple[str, str, str],
 ) -> None:
-    """The help names the files, in the language asked for."""
+    """A ajuda diz os arquivos, no idioma pedido."""
     lang, heading, absent = case
     root = workspace_of(tmp_path / "hardware")
     _run(monkeypatch, root, NAME, "--profile", "rv32im", "--lang", lang)
@@ -431,7 +431,7 @@ def test_the_command_prints_the_help(
 def test_the_command_writes_the_manifest_and_the_launcher(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The name as typed is shown; the slug names every file."""
+    """Mostra-se o nome digitado. O slug nomeia todos os arquivos."""
     root = workspace_of(tmp_path / "hardware")
     _run(monkeypatch, root, "Meu Projeto Ação", "--profile", "rv32im")
     folder = root / "src/cyclone-v/meu-projeto-acao"
@@ -459,7 +459,7 @@ def test_a_dangerous_name_is_refused_before_anything_is_written(
     capsys: pytest.CaptureFixture[str],
     name: str,
 ) -> None:
-    """The command exits with status 1 and creates nothing."""
+    """O comando sai com status 1 e não cria nada."""
     root = workspace_of(tmp_path / "hardware")
     with pytest.raises(SystemExit) as stop:
         _run(monkeypatch, root, name)
@@ -482,7 +482,7 @@ def test_a_dangerous_name_is_refused_before_anything_is_written(
     ],
 )
 def test_a_name_gives_a_slug(title: str, slug: str) -> None:
-    """Case, accents, spaces, underscores and hyphens are normalised."""
+    """Caixa, acento, espaço, sublinhado e hífen são normalizados."""
     check_equal(slugify(title), slug)
     check_equal(check_title(title), title.strip(" "))
 
@@ -513,7 +513,7 @@ def test_a_name_gives_a_slug(title: str, slug: str) -> None:
     ],
 )
 def test_a_name_with_forbidden_characters_is_refused(title: str) -> None:
-    """Empty, only spaces and anything else than the accepted set."""
+    """Vazio, só espaços e tudo fora do conjunto aceito."""
     with pytest.raises(ValueError, match="project name"):
         check_title(title)
     with pytest.raises(ValueError, match="project name"):
@@ -522,7 +522,7 @@ def test_a_name_with_forbidden_characters_is_refused(title: str) -> None:
 
 @pytest.mark.parametrize("title", ["1 teste", "123", "-9 x", "_9x", "日本"])
 def test_a_name_whose_slug_does_not_start_with_a_letter(title: str) -> None:
-    """The slug passes the same check the name had before."""
+    """O slug passa na mesma conferência que o nome passava."""
     with pytest.raises(ValueError, match="identifier"):
         slugify(title)
 
@@ -532,7 +532,7 @@ def test_an_existing_project_folder_is_refused_with_the_slug(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """`--dir` plus a name whose slug folder exists fails, naming it."""
+    """`--dir` e um nome cuja pasta do slug existe falham, dizendo-a."""
     (tmp_path / "meu-projeto").mkdir()
     argv = ["riscv-tools", "new-project", "--new", "Meu  Projeto"]
     argv += ["--board", "de0-cv", "--dir", str(tmp_path)]
@@ -546,7 +546,7 @@ def test_an_existing_project_folder_is_refused_with_the_slug(
 def test_the_positional_name_is_gone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The name comes only from `--new`."""
+    """O nome vem só de `--new`."""
     argv = ["riscv-tools", "new-project", "demo", "--board", "de0-cv"]
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit):
@@ -556,7 +556,7 @@ def test_the_positional_name_is_gone(
 def test_a_simulation_has_no_board_and_names_the_sim_targets(
     tmp_path: Path,
 ) -> None:
-    """The memories are in the core and the peripherals are generics."""
+    """As memórias ficam no núcleo e os periféricos são generics."""
     root = workspace_of(tmp_path)
     spec = ProjectSpec(
         name="sim",
@@ -608,7 +608,7 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
 def test_what_a_simulation_does_not_have_is_refused(
     tmp_path: Path, change: dict[str, Any], message: str
 ) -> None:
-    """No board, no pins console, no caches and no board peripherals."""
+    """Sem placa, console em pinos, caches ou periféricos de placa."""
     root = workspace_of(tmp_path)
     base: dict[str, Any] = {"name": "s", "board": "", "target": "simulation"}
     with pytest.raises(ValueError, match=message):
@@ -616,7 +616,7 @@ def test_what_a_simulation_does_not_have_is_refused(
 
 
 def test_the_sim_sources_follow_the_targets(tmp_path: Path) -> None:
-    """`sim.targets` resolves to the files of the components."""
+    """`sim.targets` se resolve nos arquivos dos componentes."""
     root = workspace_of(tmp_path)
     check_equal(
         sim_sources({"targets": ["Memory/boot_memory"]}, root),

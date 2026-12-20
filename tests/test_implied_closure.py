@@ -10,7 +10,7 @@ from riscv_tools.memory_map.boot_config import render_boot_config
 
 
 def _row(name: str, *implies: str) -> Extension:
-    """Return a table row that only has a name and what it implies."""
+    """Dá uma linha de tabela só com o nome e o que ele implica."""
     return Extension(
         name=name,
         constant=f"ISA_{name}",
@@ -23,7 +23,7 @@ def _row(name: str, *implies: str) -> Extension:
 
 
 def test_closure_follows_two_hops() -> None:
-    """A turns B on, B turns C on, so A turns C on."""
+    """A liga B e B liga C, logo A liga C."""
     table = Table((_row("A", "B"), _row("B", "C"), _row("C")))
     check_equal(closure(["A"], table), {"A", "B", "C"})
 
@@ -31,7 +31,7 @@ def test_closure_follows_two_hops() -> None:
 def test_with_implied_follows_two_hops(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The order of the implications does not matter."""
+    """A ordem das implicações não importa."""
     monkeypatch.setattr(profile, "_IMPLIED", (("b", "c"), ("a", "b")))
     check_equal(
         profile.with_implied({"a": True}), {"a": True, "b": True, "c": True}
@@ -50,7 +50,7 @@ def test_with_implied_follows_two_hops(
 def test_boot_config_turns_on_what_a_group_carries(
     core: str, members: tuple[str, ...]
 ) -> None:
-    """The boot memory sees every extension that the core has."""
+    """A memória de boot enxerga toda extensão que o núcleo tem."""
     header = render_boot_config({"profile": core, "boot": {}}, "x.yaml")
     for name in members:
         check_in(f"#define RV_ISA_{name} 1\n", header)

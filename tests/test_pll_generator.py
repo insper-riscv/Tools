@@ -1,4 +1,4 @@
-"""Tests for pll_generator."""
+"""Testes do pll_generator."""
 
 from fractions import Fraction
 
@@ -23,13 +23,13 @@ CYCLONE_V = {"ip": "altera_pll", "vco_mhz": [600, 1600], "outputs_max": 5}
 
 
 def _de0_cv() -> tuple[Fraction, tuple[ClockRole, ...]]:
-    """Return the reference and clocks of the DE0-CV fixture."""
+    """Dá a referência e os relógios da fixture da DE0-CV."""
     plan = clock_plan(inputs_of("de0-cv"))
     return plan.reference_mhz, plan.roles
 
 
 def test_the_de0_cv_clocks_solve_to_the_1000_mhz_vco() -> None:
-    """The lowest VCO with exact phase steps is today's 1000 MHz."""
+    """O menor VCO com passos de fase exatos é o de 1000 MHz de hoje."""
     reference, roles = _de0_cv()
     solution = solve(reference, roles, CYCLONE_V)
     check_equal(solution.vco_mhz, 1000)
@@ -38,7 +38,7 @@ def test_the_de0_cv_clocks_solve_to_the_1000_mhz_vco() -> None:
 
 
 def test_the_text_has_the_parameters_of_the_handwritten_pll() -> None:
-    """Frequencies, phases and output order of sdram_platform_pll.v."""
+    """Frequências, fases e ordem das saídas do sdram_platform_pll.v."""
     reference, roles = _de0_cv()
     rendered, _ = generate_pll(
         "pll_x", reference, roles, CYCLONE_V, "Cyclone V"
@@ -60,7 +60,7 @@ def test_the_text_has_the_parameters_of_the_handwritten_pll() -> None:
 
 
 def test_a_phase_off_the_vco_step_is_refused() -> None:
-    """V7: no VCO makes 8301 ps an exact step."""
+    """V7: nenhum VCO faz de 8301 ps um passo exato."""
     reference, roles = _de0_cv()
     bad = (*roles[:3], ClockRole("core", roles[3].mhz, 8301))
     with pytest.raises(PllError, match="no VCO"):
@@ -68,21 +68,21 @@ def test_a_phase_off_the_vco_step_is_refused() -> None:
 
 
 def test_a_frequency_without_an_integer_divider_is_refused() -> None:
-    """A 1 MHz clock needs a divider above 511 at any VCO."""
+    """Um relógio de 1 MHz pede divisor acima de 511 em qualquer VCO."""
     reference, _ = _de0_cv()
     with pytest.raises(PllError, match="integer dividers"):
         solve(reference, (ClockRole("core", Fraction(1), 0),), CYCLONE_V)
 
 
 def test_more_outputs_than_the_family_gives_are_refused() -> None:
-    """V15: the family limit on outputs."""
+    """V15: o limite de saídas da família."""
     reference, roles = _de0_cv()
     with pytest.raises(PllError, match="needs 4 PLL outputs"):
         solve(reference, roles, CYCLONE_V | {"outputs_max": 3})
 
 
 def test_altpll_writes_the_measured_primitive() -> None:
-    """The altpll text has the parameters of the M.0.2 project."""
+    """O texto do altpll tem os parâmetros do projeto M.0.2."""
     reference, roles = _de0_cv()
     altpll = {"ip": "altpll", "vco_mhz": [600, 1300], "outputs_max": 5}
     rendered, _ = generate_pll("p", reference, roles, altpll, "Cyclone IV E")
@@ -106,7 +106,7 @@ def test_altpll_writes_the_measured_primitive() -> None:
 
 
 def test_an_unknown_primitive_is_the_extension_point() -> None:
-    """A primitive without a renderer fails; a registered one works."""
+    """Primitiva sem renderizador falha. Uma registrada funciona."""
     reference, roles = _de0_cv()
     other = {"ip": "other_pll", "vco_mhz": [600, 1300], "outputs_max": 5}
     with pytest.raises(PllIpPendingError, match="register_renderer"):

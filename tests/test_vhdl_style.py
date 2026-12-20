@@ -1,4 +1,4 @@
-"""Tests for vhdl_style: the VSG with the local rules of the project."""
+"""Testes do vhdl_style: o VSG com as regras locais do projeto."""
 
 import argparse
 from pathlib import Path
@@ -75,8 +75,8 @@ end architecture rtl;
 """
 )
 
-# The signals of `sram_ctrl_tb.vhd` of the Memory, as `vsg --fix` leaves
-# them (one declaration for each line, only the first with its comment).
+# Os sinais do `sram_ctrl_tb.vhd` do Memory, como o `vsg --fix` os deixa
+# (uma declaração por linha, e só a primeira com o comentário).
 FIXED_SIGNALS = """
 architecture tb of sram_ctrl_tb is
 
@@ -91,7 +91,7 @@ begin
 end architecture tb;
 """
 
-# The same signals before the fix: one comment for the five names.
+# Os mesmos sinais antes da correção, um comentário para os cinco nomes.
 ORIGINAL_SIGNALS = """
 architecture tb of sram_ctrl_tb is
 
@@ -102,7 +102,7 @@ begin
 end architecture tb;
 """
 
-# The signals of `soc.vhd` of the Insper-RISC-V after the same fix.
+# Os sinais do `soc.vhd` do Insper-RISC-V depois da mesma correção.
 FIXED_IRQ_SIGNALS = """
 architecture rtl of soc is
 
@@ -129,20 +129,20 @@ end entity e;
 
 
 def _write(root: Path, name: str, text: str) -> None:
-    """Create a VHDL file below the root."""
+    """Cria um arquivo VHDL abaixo da raiz."""
     path = root / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
 
 def _violations(tmp_path: Path, text: str) -> list[str]:
-    """Run the gate over a single source file."""
+    """Roda o portão sobre um único fonte."""
     _write(tmp_path, "src/x.vhd", text)
     return check_vhdl_style(tmp_path)
 
 
 def _lines_of(problems: list[str], rule: str) -> list[int]:
-    """List the lines where a rule reports, in the syntastic output."""
+    """Lista as linhas em que uma regra acusa, na saída syntastic."""
     return [
         int(problem.split("(")[1].split(")")[0])
         for problem in problems
@@ -151,12 +151,12 @@ def _lines_of(problems: list[str], rule: str) -> list[int]:
 
 
 def _rule_lines(tmp_path: Path, text: str, rule: str) -> list[int]:
-    """Run the gate over a source file and list where a rule reports."""
+    """Roda o portão num fonte e lista onde uma regra acusa."""
     return _lines_of(_violations(tmp_path, text), rule)
 
 
 def _line_of(text: str, needle: str) -> int:
-    """Find the 1-based line of the first line that has the text."""
+    """Acha o número, a partir de 1, da primeira linha com o texto."""
     for number, line in enumerate(text.splitlines(), start=1):
         if needle in line:
             return number
@@ -164,19 +164,19 @@ def _line_of(text: str, needle: str) -> int:
 
 
 def test_a_conforming_file_has_no_violation(tmp_path: Path) -> None:
-    """A file that follows the guide passes every rule of the gate."""
+    """Um arquivo que segue o guia passa em todas as regras."""
     check_false(_violations(tmp_path, GOOD))
 
 
 def test_header_is_required(tmp_path: Path) -> None:
-    """A file without the header block is reported on line 1."""
+    """Arquivo sem o bloco de cabeçalho é acusado na linha 1."""
     problems = _violations(tmp_path, GOOD.removeprefix(HEADER))
     check_equal(_lines_of(problems, "header_900"), [1])
     check_in("cabeçalho", problems[0])
 
 
 def test_header_needs_description_and_closing_line(tmp_path: Path) -> None:
-    """A header without text or without the closing bar fails."""
+    """Cabeçalho sem texto ou sem a barra final falha."""
     body = GOOD.removeprefix(HEADER)
     check_equal(
         _rule_lines(tmp_path, f"{BAR}\n{BAR}\n{body}", "header_900"),
@@ -189,7 +189,7 @@ def test_header_needs_description_and_closing_line(tmp_path: Path) -> None:
 
 
 def test_header_has_no_minimum_width(tmp_path: Path) -> None:
-    """A header of 40 columns passes, and so does one of 100."""
+    """Um cabeçalho de 40 colunas passa, e um de 100 também."""
     body = GOOD.removeprefix(HEADER)
     for width in (40, 100):
         line = "-- " + "=" * (width - 3)
@@ -198,7 +198,7 @@ def test_header_has_no_minimum_width(tmp_path: Path) -> None:
 
 
 def test_libraries_allow_only_the_two_packages(tmp_path: Path) -> None:
-    """Another package of IEEE fails, and `numeric_std` passes."""
+    """Outro pacote da IEEE falha, e o `numeric_std` passa."""
     text = GOOD.replace(
         "use ieee.std_logic_1164.all;",
         "use ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;",
@@ -217,7 +217,7 @@ def test_libraries_allow_only_the_two_packages(tmp_path: Path) -> None:
 
 
 def test_component_is_forbidden_but_not_in_comments(tmp_path: Path) -> None:
-    """A component declaration fails; the word in a comment does not."""
+    """Declarar component falha. A palavra num comentário não."""
     check_equal(_rule_lines(tmp_path, GOOD, "component_900"), [])
     text = GOOD.replace(
         "    -- Sinal interno\n",
@@ -233,7 +233,7 @@ def test_component_is_forbidden_but_not_in_comments(tmp_path: Path) -> None:
 def test_component_has_no_exception_for_generated_wrappers(
     tmp_path: Path,
 ) -> None:
-    """A wrapper of a PLL is reported like any other file."""
+    """O wrapper de um PLL é acusado como qualquer arquivo."""
     text = GOOD.replace(
         "    -- Sinal interno\n",
         "    component pll_0002 is\n    end component pll_0002;\n"
@@ -249,7 +249,7 @@ def test_component_has_no_exception_for_generated_wrappers(
 
 
 def test_component_instance_is_forbidden(tmp_path: Path) -> None:
-    """The instance `inst_x : component x` fails as well."""
+    """A instância `inst_x : component x` também falha."""
     text = GOOD.replace(
         "inst_sub : entity work.other", "inst_sub : component other"
     )
@@ -260,7 +260,7 @@ def test_component_instance_is_forbidden(tmp_path: Path) -> None:
 
 
 def test_port_map_must_associate_by_name(tmp_path: Path) -> None:
-    """Each positional association of a `port map` fails."""
+    """Cada associação posicional de um `port map` falha."""
     text = GOOD.replace("i_a => i_d0,", "i_d0,")
     check_equal(
         _rule_lines(tmp_path, text, "port_map_900"),
@@ -276,7 +276,7 @@ def test_port_map_must_associate_by_name(tmp_path: Path) -> None:
 def test_docstrings_are_needed_above_each_declaration(
     tmp_path: Path,
 ) -> None:
-    """A missing comment, a trailing comment and a separator fail."""
+    """Falta de comentário, comentário no fim e separador falham."""
     text = GOOD.replace("    -- Sinal interno\n", "")
     check_equal(
         _rule_lines(tmp_path, text, "docstring_900"),
@@ -298,7 +298,7 @@ def test_docstrings_are_needed_above_each_declaration(
 
 
 def test_docstrings_cover_generics_and_ports(tmp_path: Path) -> None:
-    """Every generic and port needs its own comment."""
+    """Cada generic e porta precisa do próprio comentário."""
     text = GOOD.replace("        -- Largura em bits dos barramentos\n", "")
     check_equal(
         _rule_lines(tmp_path, text, "docstring_900"),
@@ -312,7 +312,7 @@ def test_docstrings_cover_generics_and_ports(tmp_path: Path) -> None:
 
 
 def test_docstrings_skip_subprogram_parameters(tmp_path: Path) -> None:
-    """The parameters of a function are not declarations."""
+    """Os parâmetros de uma função não são declarações."""
     text = GOOD.replace(
         "    -- Sinal interno\n",
         "    -- Soma um\n    function inc(x : natural) return natural is\n"
@@ -323,13 +323,13 @@ def test_docstrings_skip_subprogram_parameters(tmp_path: Path) -> None:
 
 
 def test_real_memory_signals_before_the_fix_pass(tmp_path: Path) -> None:
-    """One comment for five names is a single declaration."""
+    """Um comentário para cinco nomes é uma só declaração."""
     problems = _violations(tmp_path, HEADER + ENTITY + ORIGINAL_SIGNALS)
     check_equal(_lines_of(problems, "docstring_900"), [])
 
 
 def test_real_memory_signals_after_the_fix_fail(tmp_path: Path) -> None:
-    """The four names that the fix split off lose their comment."""
+    """Os quatro nomes que a correção separou perdem o comentário."""
     problems = _violations(tmp_path, HEADER + ENTITY + FIXED_SIGNALS)
     lines = _lines_of(problems, "docstring_900")
     check_equal(len(lines), 4)
@@ -338,13 +338,13 @@ def test_real_memory_signals_after_the_fix_fail(tmp_path: Path) -> None:
 
 
 def test_real_insper_signals_after_the_fix_fail(tmp_path: Path) -> None:
-    """Three signals of the SoC lose their comment; two keep it."""
+    """Três sinais do SoC perdem o comentário e dois o mantêm."""
     problems = _violations(tmp_path, HEADER + ENTITY + FIXED_IRQ_SIGNALS)
     check_equal(len(_lines_of(problems, "docstring_900")), 2)
 
 
 def test_ports_and_names_come_from_the_vsg_rules(tmp_path: Path) -> None:
-    """Prefixes, constants, types and labels use the VSG rules."""
+    """Prefixos, constantes, tipos e rótulos usam as regras do VSG."""
     text = GOOD.replace("i_sel", "sel_i").replace("WIDTH_MAX", "width_max")
     text = text.replace("state_t", "state").replace("inst_sub", "sub")
     problems = _violations(tmp_path, text)
@@ -353,14 +353,14 @@ def test_ports_and_names_come_from_the_vsg_rules(tmp_path: Path) -> None:
 
 
 def test_vendor_code_is_left_out(tmp_path: Path) -> None:
-    """The files of `vendor/` are not listed."""
+    """Os arquivos de `vendor/` não são listados."""
     _write(tmp_path, "src/uart/vendor/x.vhd", "entity x is end;\n")
     _write(tmp_path, "src/a.vhd", GOOD)
     check_equal(vhdl_files(tmp_path), ["src/a.vhd"])
 
 
 def test_quartus_megafunction_files_are_listed(tmp_path: Path) -> None:
-    """A file that uses `altera_mf` is listed like any other."""
+    """Um arquivo que usa `altera_mf` é listado como os outros."""
     _write(tmp_path, "src/a.vhd", GOOD)
     _write(tmp_path, "src/b.vhd", "library altera_mf;\n" + GOOD)
     _write(tmp_path, "src/c.vhd", "-- Megafunction Wizard\n" + GOOD)
@@ -379,7 +379,7 @@ MEGAFUNCTION = GOOD.replace(
 
 
 def _full(tmp_path: Path, text: str) -> list[str]:
-    """Run every rule of `vsg.yaml` over a single source file."""
+    """Roda toda regra do `vsg.yaml` sobre um único fonte."""
     _write(tmp_path, "src/x.vhd", text)
     return check_vhdl_style(tmp_path, full=True)
 
@@ -388,7 +388,7 @@ def _full(tmp_path: Path, text: str) -> list[str]:
 def test_process_label_with_the_prefix_passes(
     tmp_path: Path, label: str
 ) -> None:
-    """A label that starts with `proc_` passes, `_proc` tail or not."""
+    """Rótulo que começa com `proc_` passa, com ou sem fim `_proc`."""
     text = PROCESS_GOOD.replace("proc_x", label)
     problems = _full(tmp_path, text)
     check_equal(_lines_of(problems, "process_036"), [])
@@ -399,7 +399,7 @@ def test_process_label_with_the_prefix_passes(
 def test_process_label_without_the_prefix_fails(
     tmp_path: Path, label: str
 ) -> None:
-    """Both the label and the one of `end process` are reported."""
+    """O rótulo e o do `end process` são acusados."""
     text = PROCESS_GOOD.replace("proc_x", label)
     problems = _full(tmp_path, text)
     check_equal(
@@ -409,7 +409,7 @@ def test_process_label_without_the_prefix_fails(
 
 
 def test_process_without_a_label_fails(tmp_path: Path) -> None:
-    """The unlabeled process is reported by `process_016`."""
+    """O processo sem rótulo é acusado pela `process_016`."""
     text = PROCESS_GOOD.replace("proc_x : process", "process").replace(
         "end process proc_x", "end process"
     )
@@ -417,7 +417,7 @@ def test_process_without_a_label_fails(tmp_path: Path) -> None:
 
 
 def test_the_other_prefix_rules_apply_their_prefix(tmp_path: Path) -> None:
-    """Ports, instances and generates honour the configured prefix."""
+    """Portas, instâncias e generates respeitam o prefixo."""
     text = GOOD.replace("i_sel", "sel_i").replace("inst_sub", "gen_sub")
     text = text.replace("o_out", "i_out")
     problems = _full(tmp_path, text)
@@ -437,7 +437,7 @@ def test_the_other_prefix_rules_apply_their_prefix(tmp_path: Path) -> None:
 def test_vendor_primitive_component_is_accepted(
     tmp_path: Path, name: str
 ) -> None:
-    """A listed primitive passes with the library visible."""
+    """Uma primitiva listada passa com a biblioteca visível."""
     text = MEGAFUNCTION.format(name=name)
     problems = _full(tmp_path, text)
     check_equal(_lines_of(problems, "component_900"), [])
@@ -447,7 +447,7 @@ def test_vendor_primitive_component_is_accepted(
 def test_vendor_primitive_instance_without_keyword_is_accepted(
     tmp_path: Path,
 ) -> None:
-    """`inst_x : altsyncram` passes with `use altera_mf...` visible."""
+    """`inst_x : altsyncram` passa com `use altera_mf...` visível."""
     text = GOOD.replace(
         "library ieee;",
         "library ieee;\nuse altera_mf.altera_mf_components.all;",
@@ -458,7 +458,7 @@ def test_vendor_primitive_instance_without_keyword_is_accepted(
 def test_vendor_primitive_component_declaration_is_accepted(
     tmp_path: Path,
 ) -> None:
-    """The declaration of a listed primitive passes as well."""
+    """A declaração de uma primitiva listada também passa."""
     text = MEGAFUNCTION.format(name="altsyncram").replace(
         "    -- Sinal interno\n",
         "    component altsyncram is\n    end component altsyncram;\n"
@@ -473,7 +473,7 @@ def test_vendor_primitive_component_declaration_is_accepted(
 def test_asic_macro_component_needs_no_library(
     tmp_path: Path, name: str
 ) -> None:
-    """A macro of the ASIC target has no VHDL unit and no library."""
+    """Uma macro do alvo ASIC não tem unidade VHDL nem biblioteca."""
     text = GOOD.replace(
         "inst_sub : entity work.other", f"inst_sub : component {name}"
     )
@@ -481,7 +481,7 @@ def test_asic_macro_component_needs_no_library(
 
 
 def test_generated_pll_component_needs_no_library(tmp_path: Path) -> None:
-    """`sdram_platform_pll` passes in a file with no `altera_mf`."""
+    """`sdram_platform_pll` passa num arquivo sem `altera_mf`."""
     text = GOOD.replace(
         "inst_sub : entity work.other",
         "inst_sub : component sdram_platform_pll",
@@ -490,7 +490,7 @@ def test_generated_pll_component_needs_no_library(tmp_path: Path) -> None:
 
 
 def test_vendor_primitive_needs_the_library(tmp_path: Path) -> None:
-    """Without `altera_mf` visible the primitive is reported."""
+    """Sem `altera_mf` visível a primitiva é acusada."""
     text = GOOD.replace(
         "inst_sub : entity work.other", "inst_sub : component altsyncram"
     )
@@ -504,7 +504,7 @@ def test_vendor_primitive_needs_the_library(tmp_path: Path) -> None:
 def test_component_outside_the_list_is_reported(
     tmp_path: Path, name: str
 ) -> None:
-    """Our own block and a generated PLL fail even with the library."""
+    """Bloco nosso e PLL gerado falham mesmo com a biblioteca."""
     text = MEGAFUNCTION.format(name=name)
     check_equal(
         _rule_lines(tmp_path, text, "component_900"),
@@ -513,7 +513,7 @@ def test_component_outside_the_list_is_reported(
 
 
 def test_aligned_others_arrow_is_not_reported(tmp_path: Path) -> None:
-    """The arrow that the fix aligns after `others` passes."""
+    """A seta que a correção alinha após `others` passa."""
     text = GOOD.replace(
         "    signal sel : std_logic;",
         "    signal sel : std_logic;\n    -- Vetor\n"
@@ -526,7 +526,7 @@ def test_aligned_others_arrow_is_not_reported(tmp_path: Path) -> None:
 
 
 def test_instance_by_component_name_is_forbidden(tmp_path: Path) -> None:
-    """The instance `inst_x : name` with no `entity` is a component."""
+    """A instância `inst_x : name` sem `entity` é um component."""
     text = GOOD.replace(
         "inst_sub : entity work.other", "inst_sub : altsyncram"
     )
@@ -537,7 +537,7 @@ def test_instance_by_component_name_is_forbidden(tmp_path: Path) -> None:
 
 
 def test_paths_yaml_can_leave_out_more_files(tmp_path: Path) -> None:
-    """The globs of `tree.vhdl_style.exclude` are not listed."""
+    """Os globs de `tree.vhdl_style.exclude` não são listados."""
     _write(tmp_path, "src/gerado/a.vhd", "entity a is end;\n")
     _write(tmp_path, "src/b.vhd", GOOD)
     _write(
@@ -549,7 +549,7 @@ def test_paths_yaml_can_leave_out_more_files(tmp_path: Path) -> None:
 
 
 def test_the_scope_is_src_and_the_tests_folder(tmp_path: Path) -> None:
-    """Only `src/**` and `tests/vhdl/*.vhd` are listed."""
+    """Só `src/**` e `tests/vhdl/*.vhd` são listados."""
     for name in (
         "src/a/b/c.vhd",
         "tests/vhdl/t.vhd",
@@ -562,7 +562,7 @@ def test_the_scope_is_src_and_the_tests_folder(tmp_path: Path) -> None:
 
 
 def test_submodules_are_left_out(tmp_path: Path) -> None:
-    """The files of `src/common` (a submodule) are not listed."""
+    """Os arquivos de `src/common` (submódulo) não são listados."""
     _write(tmp_path, "src/common/a.vhd", GOOD)
     _write(tmp_path, "src/b.vhd", GOOD)
     _write(
@@ -574,7 +574,7 @@ def test_submodules_are_left_out(tmp_path: Path) -> None:
 
 
 def test_board_files_are_listed_apart(tmp_path: Path) -> None:
-    """The top-levels in `cyclone-v/` come only with `board`."""
+    """Os topos de `cyclone-v/` só vêm com `board`."""
     _write(tmp_path, "src/a.vhd", GOOD)
     _write(tmp_path, "src/Cyclone-V/top.vhd", GOOD)
     check_equal(vhdl_files(tmp_path), ["src/a.vhd"])
@@ -584,7 +584,7 @@ def test_board_files_are_listed_apart(tmp_path: Path) -> None:
 def test_board_files_follow_the_rules_but_not_the_naming(
     tmp_path: Path,
 ) -> None:
-    """A board top-level keeps its pin names but needs a header."""
+    """Um topo de placa mantém os nomes de pino e pede cabeçalho."""
     body = GOOD.removeprefix(HEADER)
     pins = body.replace("i_sel", "KEY").replace("WIDTH_MAX", "width_max")
     _write(tmp_path, "src/cyclone-v/top.vhd", HEADER + pins)
@@ -596,7 +596,7 @@ def test_board_files_follow_the_rules_but_not_the_naming(
 def test_the_gate_accepts_what_only_the_full_check_rejects(
     tmp_path: Path,
 ) -> None:
-    """A long line passes the gate and fails `full`."""
+    """Uma linha longa passa no portão e falha no `full`."""
     text = GOOD.replace("    -- Sinal interno\n", "    -- " + "x" * 130 + "\n")
     _write(tmp_path, "src/x.vhd", text)
     check_false(check_vhdl_style(tmp_path))
@@ -605,7 +605,7 @@ def test_the_gate_accepts_what_only_the_full_check_rejects(
 
 
 def test_the_packaged_data_exist() -> None:
-    """The configuration, the layer and the local rules are files."""
+    """A configuração, a camada e as regras locais são arquivos."""
     check(CONFIG.is_file())
     check(BOARD_CONFIG.is_file())
     names = {path.name for path in LOCAL_RULES.glob("*_900.py")}
@@ -622,21 +622,21 @@ def test_the_packaged_data_exist() -> None:
 
 
 def test_local_rule_messages_are_in_portuguese(tmp_path: Path) -> None:
-    """The messages cite the section of the CONTRIBUTING."""
+    """As mensagens citam a seção do CONTRIBUTING."""
     text = GOOD.replace("i_a => i_d0,", "i_d0,")
     problems = _violations(tmp_path, text)
     check_in("CONTRIBUTING", problems[0])
 
 
 def _args(root: Path, **extra: object) -> argparse.Namespace:
-    """Build the namespace of a vhdl subcommand."""
+    """Monta o namespace de um subcomando vhdl."""
     return argparse.Namespace(root=str(root), full=False, board=False, **extra)
 
 
 def test_cmd_check_vhdl_style_exit_status(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The command prints OK, or exits with 1 listing the violations."""
+    """O comando imprime OK ou sai com 1 listando as violações."""
     _write(tmp_path, "src/x.vhd", GOOD)
     cmd_check_vhdl_style(_args(tmp_path))
     check_in("vhdl style OK", capsys.readouterr().out)
@@ -650,7 +650,7 @@ def test_cmd_check_vhdl_style_exit_status(
 def test_the_vsg_subcommands_print_paths_and_files(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The subcommands print the config, the rules and the file list."""
+    """Os subcomandos imprimem a config, as regras e os arquivos."""
     cmd_vsg_config(_args(tmp_path))
     check_equal(capsys.readouterr().out.strip(), str(CONFIG))
     cmd_vsg_config(argparse.Namespace(board=True))
@@ -667,7 +667,7 @@ def test_the_subcommands_are_registered_without_a_config(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The subcommands run with no `--config`."""
+    """Os subcomandos rodam sem `--config`."""
     _write(tmp_path, "src/x.vhd", GOOD)
     for command in ("vsg-config", "vsg-rules", "vhdl-files"):
         monkeypatch.setattr(
@@ -678,7 +678,7 @@ def test_the_subcommands_are_registered_without_a_config(
 
 
 def test_an_empty_file_is_reported_not_a_crash(tmp_path: Path) -> None:
-    """An empty `.vhd` lacks the header."""
+    """Um `.vhd` vazio não tem cabeçalho."""
     problems = _violations(tmp_path, "")
     check_equal(_lines_of(problems, "header_900"), [1])
 
@@ -687,7 +687,7 @@ def test_an_empty_file_is_reported_not_a_crash(tmp_path: Path) -> None:
     "rule", ["header_900", "docstring_900"], ids=["header", "docstring"]
 )
 def test_the_messages_cite_section_three(tmp_path: Path, rule: str) -> None:
-    """Header and docstrings are section 3 of the VHDL guide."""
+    """Cabeçalho e docstrings são a seção 3 do guia de VHDL."""
     text = ENTITY.replace(
         "entity e is", "entity e is\n  port (i_a : in std_logic);"
     )
@@ -703,7 +703,7 @@ def test_the_messages_cite_section_three(tmp_path: Path, rule: str) -> None:
 def test_the_tops_of_every_family_are_apart(
     tmp_path: Path, family: str
 ) -> None:
-    """A platform of `new-project` lives in the folder of its family."""
+    """Uma plataforma do `new-project` fica na pasta da família."""
     for name in (f"src/{family}/p/top.vhd", "src/test/board/de0-cv/sim.vhd"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text("")

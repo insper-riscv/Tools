@@ -1,4 +1,4 @@
-"""Tests for the peripherals given by base and size."""
+"""Testes dos periféricos dados por base e tamanho."""
 
 from pathlib import Path
 from typing import Any
@@ -38,17 +38,17 @@ PLATFORM: dict[str, Any] = {
 
 
 def _with(*peripherals: dict[str, Any], **changes: Any) -> dict[str, Any]:
-    """Copy the platform with the given peripherals."""
+    """Copia a plataforma com os periféricos dados."""
     return {**PLATFORM, "peripherals": list(peripherals), **changes}
 
 
 def _problems(platform: dict[str, Any]) -> list[str]:
-    """List the problems of the platform as text."""
+    """Lista os problemas da plataforma como texto."""
     return [str(p) for p in validate_platform(platform)]
 
 
 def _has(problems: list[str], text: str) -> None:
-    """Check that one problem has the text."""
+    """Confere que um dos problemas tem o texto."""
     check(any(text in p for p in problems), str(problems))
 
 
@@ -59,12 +59,12 @@ def _has(problems: list[str], text: str) -> None:
 def test_the_window_is_the_next_power_of_two_with_16_bytes_at_least(
     size: int, window: int
 ) -> None:
-    """The window is derived from `size`."""
+    """A janela é derivada de `size`."""
     check_equal(window_of(size), window)
 
 
 def test_the_symbols_have_the_base_the_size_the_window_and_the_index() -> None:
-    """`base` and `size` give `window` and the order gives `index`."""
+    """`base` e `size` dão `window`, e a ordem dá `index`."""
     platform = _with(
         {"name": "UART", "base": "0xC0000000", "size": "20"},
         {"name": "PLIC", "base": "0xF0000000", "size": "4M"},
@@ -80,7 +80,7 @@ def test_the_symbols_have_the_base_the_size_the_window_and_the_index() -> None:
 
 
 def test_a_base_in_the_low_half_is_a_peripheral_like_any_other() -> None:
-    """The core has no peripheral window, so any free address works."""
+    """O núcleo não tem janela de periférico, e todo livre serve."""
     platform = _with({"name": "DISPLAY", "base": "0x80001000", "size": "4"})
     check_equal(_problems(platform), [])
     free = _with({"name": "LEDS", "base": "0x50000000", "size": "1K"})
@@ -89,7 +89,7 @@ def test_a_base_in_the_low_half_is_a_peripheral_like_any_other() -> None:
 
 @pytest.mark.parametrize("field", ["id", "offset", "padding"])
 def test_a_removed_field_is_refused_with_the_migration(field: str) -> None:
-    """V-P1: `id`, `offset` and `padding` are no longer accepted."""
+    """V-P1: `id`, `offset` e `padding` não são mais aceitos."""
     platform = _with(
         {"name": "A", "base": "0xC0000000", "size": "16", field: "1"}
     )
@@ -99,7 +99,7 @@ def test_a_removed_field_is_refused_with_the_migration(field: str) -> None:
 
 
 def test_v_p1_base_and_size_are_needed() -> None:
-    """V-P1: an entry without `base` or without `size` is refused."""
+    """V-P1: entrada sem `base` ou sem `size` é recusada."""
     _has(_problems(_with({"name": "A", "size": "16"})), "`base` is missing")
     _has(
         _problems(_with({"name": "A", "base": "0xC0000000"})),
@@ -112,7 +112,7 @@ def test_v_p1_base_and_size_are_needed() -> None:
 
 
 def test_v_p2_the_base_must_be_aligned_to_the_window() -> None:
-    """V-P2: a base that is not a multiple of the window is refused."""
+    """V-P2: base que não é múltiplo da janela é recusada."""
     bad = _with({"name": "A", "base": "0xC0000020", "size": "64"})
     _has(_problems(bad), "V-P2 peripheral A base 0xC0000020")
     good = _with({"name": "A", "base": "0xC0000040", "size": "64"})
@@ -120,7 +120,7 @@ def test_v_p2_the_base_must_be_aligned_to_the_window() -> None:
 
 
 def test_v_p4_peripherals_must_not_overlap() -> None:
-    """V-P4: two windows take the same bytes."""
+    """V-P4: duas janelas ocupam os mesmos bytes."""
     clash = _with(
         {"name": "A", "base": "0xC0000000", "size": "1K"},
         {"name": "B", "base": "0xC0000200", "size": "16"},
@@ -134,7 +134,7 @@ def test_v_p4_peripherals_must_not_overlap() -> None:
 
 
 def test_the_window_of_a_peripheral_counts_not_only_its_size() -> None:
-    """The bytes after the registers belong to the window (V-P4)."""
+    """Os bytes depois dos registradores são da janela (V-P4)."""
     clash = _with(
         {"name": "A", "base": "0xC0000000", "size": "20"},
         {"name": "B", "base": "0xC0000010", "size": "16"},
@@ -143,7 +143,7 @@ def test_the_window_of_a_peripheral_counts_not_only_its_size() -> None:
 
 
 def test_v_p5_a_peripheral_must_not_overlap_a_region() -> None:
-    """V-P5: a window over the RAM, the FLASH or the BOOT_MEMORY."""
+    """V-P5: janela sobre a RAM, a FLASH ou a BOOT_MEMORY."""
     over_ram = _with({"name": "A", "base": "0x10000", "size": "16"})
     _has(_problems(over_ram), "V-P5 peripheral A and DATA overlap")
     over_boot = _with({"name": "B", "base": "0x0", "size": "16"})
@@ -151,13 +151,13 @@ def test_v_p5_a_peripheral_must_not_overlap_a_region() -> None:
 
 
 def test_v_a4_the_window_must_fit_the_address_space() -> None:
-    """V-A4: a window that goes past `2**address_bits`."""
+    """V-A4: janela que passa de `2**address_bits`."""
     bad = _with({"name": "A", "base": "0xFFFFFFF0", "size": "64"})
     _has(_problems(bad), "V-A4 peripheral A window")
 
 
 def test_the_tables_follow_the_order_of_the_platform(tmp_path: Path) -> None:
-    """The tables list the peripherals in the order of the platform."""
+    """As tabelas listam os periféricos na ordem da plataforma."""
     platform = _with(
         {"name": "UART", "base": "0xC0000000", "size": "16"},
         {"name": "PLIC", "base": "0xF0000000", "size": "4M"},
@@ -182,7 +182,7 @@ def test_the_tables_follow_the_order_of_the_platform(tmp_path: Path) -> None:
 def test_a_platform_without_peripherals_has_empty_tables(
     tmp_path: Path,
 ) -> None:
-    """Zero peripherals write null tables, which elaborate."""
+    """Zero periféricos escrevem tabelas nulas, que elaboram."""
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_with()))
     text = render_all(path, tmp_path)[tmp_path / "out/offsets_pkg.vhd"]
@@ -191,7 +191,7 @@ def test_a_platform_without_peripherals_has_empty_tables(
 
 
 def test_strict_periph_must_be_a_boolean() -> None:
-    """V-S1: a `strict_periph` that is not true or false is refused."""
+    """V-S1: `strict_periph` que não é true ou false é recusado."""
     _has(_problems(_with(strict_periph="yes")), "V-S1 strict_periph")
     check_equal(_problems(_with(strict_periph=False)), [])
     check_equal(_problems(_with()), [])
@@ -201,7 +201,7 @@ def test_strict_periph_must_be_a_boolean() -> None:
 def test_strict_periph_is_a_constant_of_the_map_package(
     tmp_path: Path, strict: bool
 ) -> None:
-    """The policy of the interconnect is written in the map package."""
+    """A política do barramento é escrita no pacote do mapa."""
     platform = _with(
         {"name": "PLIC", "base": "0xF0000000", "size": "4M"},
         strict_periph=strict,
@@ -217,7 +217,7 @@ def test_strict_periph_is_a_constant_of_the_map_package(
 def test_the_order_of_the_file_is_the_order_of_the_indexes(
     tmp_path: Path,
 ) -> None:
-    """Names that sort differently keep the order they were written."""
+    """Nomes que ordenariam diferente mantêm a ordem escrita."""
     text = (
         "memory:\n  boot:\n    base: 0\n    size: 4K\n"
         "  instructions:\n    - {type: onchip, base: 0x1000, size: 4K}\n"
@@ -239,7 +239,7 @@ def test_the_order_of_the_file_is_the_order_of_the_indexes(
 def test_a_peripheral_list_is_refused_with_the_migration(
     tmp_path: Path,
 ) -> None:
-    """The old list of peripherals says how to write the mapping."""
+    """A lista antiga de periféricos diz como escrever o mapeamento."""
     path = tmp_path / "platform.yaml"
     path.write_text("peripherals:\n  - {name: UART, base: 0xC0, size: 16}\n")
     with pytest.raises(ValueError, match="no longer a list"):

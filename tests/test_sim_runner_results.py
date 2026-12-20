@@ -25,7 +25,7 @@ class _CrashingRunner:
 def test_a_stale_results_file_does_not_hide_a_crash(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A crash after an earlier PASS propagates, it is not a PASS."""
+    """Uma queda depois de um PASS se propaga, não é um PASS."""
 
     def runner(_name: str) -> _CrashingRunner:
         return _CrashingRunner()

@@ -1,9 +1,9 @@
-"""A fake GCC and `readelf` for the tests of `check-multilib`.
+"""GCC e `readelf` de mentira para os testes do `check-multilib`.
 
-The fake `readelf` prints the file it is given, so an "object" or a
-"library" of these tests is a text file with the output that the real
-`readelf -h -A` would write for it. The fake `gcc` answers from a JSON
-file beside it.
+O `readelf` de mentira imprime o arquivo que recebe. Por isso um
+"objeto" ou uma "biblioteca" destes testes é um arquivo de texto com a
+saída que o `readelf -h -A` real escreveria para ele. O `gcc` de mentira
+responde a partir de um arquivo JSON ao lado dele.
 """
 
 import json
@@ -64,23 +64,23 @@ def member(
     xlen: int = 32,
     name: str | None = None,
 ) -> str:
-    """Write what `readelf -h -A` says about one object.
+    """Escreve o que o `readelf -h -A` diz sobre um objeto.
 
     Parameters
     ----------
     arch : str or None
-        The `Tag_RISCV_arch`; None for an object without attributes.
+        O `Tag_RISCV_arch`. None para um objeto sem atributos.
     flags : int, optional
-        The `e_flags` of the header.
+        O `e_flags` do cabeçalho.
     xlen : int, optional
-        32 or 64.
+        32 ou 64.
     name : str, optional
-        The member name, which makes it part of an archive.
+        O nome do membro, que o torna parte de um arquivo `.a`.
 
     Returns
     -------
     str
-        The text.
+        O texto.
     """
     lines = [] if name is None else [f"File: /lib/x.a({name})"]
     lines += [
@@ -99,14 +99,14 @@ def member(
 
 @dataclass
 class FakeToolchain:
-    """The answers of the fake GCC, written to a folder.
+    """As respostas do GCC de mentira, gravadas numa pasta.
 
     Parameters
     ----------
     root : Path
-        The folder.
+        A pasta.
     variants : list of str
-        The `march/abi` folders of the multilib list.
+        As pastas `march/abi` da lista de multilib.
     """
 
     root: Path
@@ -117,17 +117,17 @@ class FakeToolchain:
 
     @property
     def gcc(self) -> str:
-        """Path of the fake driver.
+        """Caminho do driver de mentira.
 
         Returns
         -------
         str
-            The path; `readelf` sits beside it.
+            O caminho. O `readelf` fica ao lado dele.
         """
         return str(self.root / "fake-gcc")
 
     def install(self) -> None:
-        """Write the two programs and the default library."""
+        """Grava os dois programas e a biblioteca padrão."""
         self.root.mkdir(parents=True, exist_ok=True)
         driver = self.root / "fake-gcc"
         driver.write_text(f"#!{sys.executable}\n{_FAKE_GCC}")
@@ -147,20 +147,20 @@ class FakeToolchain:
         *,
         xlen: int = 32,
     ) -> None:
-        """Make the driver accept a pair.
+        """Faz o driver aceitar um par.
 
         Parameters
         ----------
         march : str
-            The `-march`.
+            O `-march`.
         abi : str
-            The `-mabi`.
+            O `-mabi`.
         expanded : str
-            The architecture the driver records for it.
+            A arquitetura que o driver grava para ele.
         folder : str
-            What `-print-multi-directory` answers.
+            O que o `-print-multi-directory` responde.
         xlen : int, optional
-            Width of the probe object.
+            Largura do objeto de sondagem.
         """
         self.requests[f"{march}/{abi}"] = {
             "folder": folder,
@@ -176,18 +176,18 @@ class FakeToolchain:
         flags: int = 0,
         names: tuple[str, ...] = LIBRARIES,
     ) -> None:
-        """Write the library files of a variant folder.
+        """Grava os arquivos de biblioteca da pasta de uma variante.
 
         Parameters
         ----------
         folder : str
-            The folder under `lib`.
+            A pasta dentro de `lib`.
         arch : str or None
-            The architecture of the objects.
+            A arquitetura dos objetos.
         flags : int, optional
-            The `e_flags` of the objects.
+            O `e_flags` dos objetos.
         names : tuple of str, optional
-            The files to write.
+            Os arquivos a gravar.
         """
         target = self.root / "lib" / folder
         target.mkdir(parents=True, exist_ok=True)
@@ -195,7 +195,7 @@ class FakeToolchain:
             (target / name).write_text(member(arch, flags=flags, name="a.o"))
 
     def _save(self) -> None:
-        """Write the answers of the driver."""
+        """Grava as respostas do driver."""
         world: dict[str, Any] = {
             "variants": self.variants,
             "requests": self.requests,

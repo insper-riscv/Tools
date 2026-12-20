@@ -1,4 +1,4 @@
-"""Tests of the SoC generics of the top and of the merged PLL clocks."""
+"""Testes dos generics do SoC no topo e dos relógios unidos do PLL."""
 
 from pathlib import Path
 
@@ -21,7 +21,7 @@ CORE_LINE = "  core:  {mhz: 76.923077, phase_ps: 7500}\n"
 def _generate(
     tmp_path: Path, old: str = "peripherals:", new: str = "peripherals:"
 ) -> Generated:
-    """Generate the de0-cv fixture with one text replaced."""
+    """Gera a fixture de0-cv com um texto trocado."""
     text = platform_file("de0-cv").read_text(encoding="utf-8")
     check_in(old, text)
     target = tmp_path / "platform.yaml"
@@ -30,14 +30,14 @@ def _generate(
 
 
 def _file(result: Generated, suffix: str) -> str:
-    """Return the text of the generated file with the suffix."""
+    """Dá o texto do arquivo gerado com o sufixo."""
     return next(t for n, t in result.files.items() if n.endswith(suffix))
 
 
 def test_the_window_tables_are_cast_to_the_interconnect_type(
     tmp_path: Path,
 ) -> None:
-    """The map package type is not the type the soc generic expects."""
+    """O tipo do pacote do mapa não é o que o generic do soc espera."""
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
     check_in(
         "periph_bases => work.interconnect_pkg.addr_array_t(PERIPH_BASES)",
@@ -50,7 +50,7 @@ def test_the_window_tables_are_cast_to_the_interconnect_type(
 
 
 def test_the_plic_sources_have_the_floor_of_the_soc(tmp_path: Path) -> None:
-    """The soc needs 6 sources at least, so the top gives a floor."""
+    """O soc pede ao menos 6 fontes, então o topo dá um piso."""
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
     check_in(
         "plic_n_sources => work.interconnect_pkg.max_of(6, "
@@ -62,7 +62,7 @@ def test_the_plic_sources_have_the_floor_of_the_soc(tmp_path: Path) -> None:
 def test_switches_and_keys_need_a_window_in_the_platform(
     tmp_path: Path,
 ) -> None:
-    """The board has the pins, but without a window there is no role."""
+    """A placa tem os pinos, mas sem janela não há papel."""
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
     check_in("soc_switches => false", top)
     check_in("soc_keys => false", top)
@@ -72,7 +72,7 @@ def test_switches_and_keys_need_a_window_in_the_platform(
 
 
 def test_switches_and_keys_with_a_window_are_wired(tmp_path: Path) -> None:
-    """A platform that maps SWITCHES and KEYS gets both roles."""
+    """Plataforma que mapeia SWITCHES e KEYS ganha os dois papéis."""
     result = _generate(
         tmp_path, "peripherals:\n", "peripherals:\n" + SWITCH_WINDOWS
     )
@@ -86,7 +86,7 @@ def test_switches_and_keys_with_a_window_are_wired(tmp_path: Path) -> None:
 def test_a_merged_pll_output_is_constrained_by_the_kept_node(
     tmp_path: Path,
 ) -> None:
-    """Fetch and controller at the same rate and phase are one clock."""
+    """Busca e controlador na mesma taxa e fase são um relógio."""
     result = _generate(
         tmp_path, FETCH_LINE, "  fetch: {mhz: 100, phase_ps: 0}\n"
     )
@@ -99,7 +99,7 @@ def test_a_merged_pll_output_is_constrained_by_the_kept_node(
 
 
 def test_distinct_phases_keep_each_output(tmp_path: Path) -> None:
-    """Without a merge every output keeps its own node."""
+    """Sem união cada saída mantém o próprio nó."""
     sdc = _file(_generate(tmp_path), ".sdc")
     check_in("general[2].gpll", sdc)
     check_in("set_max_delay -from $mem_clocks -to $core_clocks", sdc)

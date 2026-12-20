@@ -1,4 +1,4 @@
-"""Tests of the rational vertical enlargement `scale_y` of video."""
+"""Testes da ampliação vertical racional `scale_y` do vídeo."""
 
 from pathlib import Path
 from typing import Any
@@ -25,24 +25,24 @@ from riscv_tools.board_video import VideoError, VideoPlan, plan_video
 
 
 def _check(root: Path, platform: dict[str, Any]) -> list[str]:
-    """Lay out the catalog and return the messages of the platform."""
+    """Monta o catálogo e devolve as mensagens da plataforma."""
     write_video_catalog(root)
     return [f"{f.rule} {f}" for f in check_platform(platform, root)]
 
 
 def _request(text: str) -> PlatformVideo | None:
-    """Read the video request of a platform written in YAML."""
+    """Lê o pedido de vídeo de uma plataforma escrita em YAML."""
     return read_platform_video(yaml.safe_load(text))
 
 
 def _plan(**fields: Any) -> VideoPlan:
-    """Resolve a request on the 640x480 role of the tests."""
+    """Resolve um pedido no papel 640x480 dos testes."""
     modes = parse_video_modes(video_modes())
     return plan_video(ROLE, modes, PlatformVideo.of(**fields))
 
 
 def test_scale_y_is_read_as_a_ratio() -> None:
-    """`scale_y: 12/5` lands as the pair (12, 5)."""
+    """`scale_y: 12/5` chega como o par (12, 5)."""
     request = _request(
         "io: {video: {fb_width: 320, fb_height: 200, scale_y: 12/5}}"
     )
@@ -50,7 +50,7 @@ def test_scale_y_is_read_as_a_ratio() -> None:
 
 
 def test_without_scale_y_nothing_changes() -> None:
-    """Without a ratio the generics stay as they were."""
+    """Sem razão os generics ficam como estavam."""
     check_equal(PlatformVideo().scale_y, None)
     plan = _plan(fb_width=320, fb_height=200)
     check_equal(plan.scale_y, None)
@@ -72,7 +72,7 @@ def test_without_scale_y_nothing_changes() -> None:
     ],
 )
 def test_a_wrong_scale_y_is_reported(text: str, message: str) -> None:
-    """Each malformed ratio has a message with its path."""
+    """Cada razão malformada tem uma mensagem com o caminho."""
     with pytest.raises(SchemaError) as bad:
         _request(f"io: {{video: {{scale_y: '{text}'}}}}")
     check(
@@ -82,7 +82,7 @@ def test_a_wrong_scale_y_is_reported(text: str, message: str) -> None:
 
 
 def test_the_doom_ratio_fills_the_visible_area() -> None:
-    """320x200 at 2 in x and 12/5 in y is 640x480, the whole mode."""
+    """320x200 a 2 em x e 12/5 em y dá 640x480, o modo todo."""
     plan = _plan(fb_width=320, fb_height=200, scale_y=(12, 5))
     check_equal(plan.scale, 2)
     check_equal(plan.scale_y, (12, 5))
@@ -97,7 +97,7 @@ def test_the_doom_ratio_fills_the_visible_area() -> None:
 
 
 def test_a_ratio_that_does_not_fit_is_refused() -> None:
-    """The image must fit the visible lines."""
+    """A imagem tem de caber nas linhas visíveis."""
     with pytest.raises(VideoError) as bad:
         _plan(fb_width=320, fb_height=201, scale_y=(12, 5))
     check_in("larger than the visible area", str(bad.value))
@@ -107,7 +107,7 @@ def test_a_ratio_that_does_not_fit_is_refused() -> None:
 
 
 def test_the_check_accepts_and_refuses_scale_y(tmp_path: Path) -> None:
-    """`board check` takes the doom ratio and refuses an overflow."""
+    """`board check` aceita a razão do doom e recusa um estouro."""
     ok = video_platform(fb_width=320, fb_height=200)
     ok["io"]["video"]["scale_y"] = "12/5"
     check_equal(_check(tmp_path, ok), [])
@@ -118,5 +118,5 @@ def test_the_check_accepts_and_refuses_scale_y(tmp_path: Path) -> None:
 
 
 def test_a_platform_without_video_has_no_scale_y() -> None:
-    """The plain platform asks for no video at all."""
+    """A plataforma simples não pede vídeo algum."""
     check_equal(read_platform_video(fresh_platform()), None)

@@ -1,4 +1,4 @@
-"""Tests for the `-march`, the `-mabi` and the multilib of a core."""
+"""Testes do `-march`, do `-mabi` e do multilib de um núcleo."""
 
 import shutil
 import subprocess
@@ -41,20 +41,20 @@ NO_EXTRAS: list[str] = []
 
 
 def _multiplication(generics: Any) -> str:
-    """Name the multiplication a profile has: `m`, `zmmul` or `none`."""
+    """Nomeia a multiplicação do perfil: `m`, `zmmul` ou `none`."""
     if generics.get("ISA_M"):
         return "m"
     return "zmmul" if generics.get("ISA_ZMMUL") else "none"
 
 
 def _cases() -> list[tuple[str, dict[str, Any], str]]:
-    """List each profile with and without the hint extras.
+    """Lista cada perfil com e sem os extras de dica.
 
     Returns
     -------
     list of tuple of (str, dict, str)
-        The profile name, its `core` block and the multilib the oracle
-        expects for it.
+        O nome do perfil, o bloco `core` dele e o multilib que o oráculo
+        espera para ele.
     """
     cases: list[tuple[str, dict[str, Any], str]] = []
     for profile in PROFILES:
@@ -70,13 +70,13 @@ CASES = _cases()
 
 
 def test_the_matrix_has_480_profiles_and_960_cases() -> None:
-    """The matrix of the Core expands to 480 profiles."""
+    """A matriz do Core se expande em 480 perfis."""
     check_equal(len(PROFILES), 480)
     check_equal(len(CASES), 960)
 
 
 def test_every_profile_has_one_of_the_six_multilibs() -> None:
-    """Each profile maps to the multilib of the measured table."""
+    """Cada perfil leva ao multilib da tabela medida."""
     counts: Counter[str] = Counter()
     for name, core, want in CASES:
         found = multilib_of(core)
@@ -88,7 +88,7 @@ def test_every_profile_has_one_of_the_six_multilibs() -> None:
 
 
 def test_the_march_lists_what_the_core_has() -> None:
-    """The `-march` has the base and every extension, no RTL extra."""
+    """O `-march` tem a base e toda extensão, sem extras do RTL."""
     for name, core, _ in CASES:
         march = march_of(core)
         head, *tokens = march.split("_")
@@ -103,7 +103,7 @@ def test_the_march_lists_what_the_core_has() -> None:
 
 
 def test_the_march_follows_the_order_of_the_matrix() -> None:
-    """The names come in the order of the matrix, hints last."""
+    """Os nomes vêm na ordem da matriz, com as dicas no fim."""
     core = legacy_to_core(
         "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
         ["Zihintpause", "Zihintntl", "Interrupts", "Sscofpmf"],
@@ -147,7 +147,7 @@ def test_the_march_follows_the_order_of_the_matrix() -> None:
 def test_march_abi_and_multilib_of_known_cores(
     profile: str, extras: list[str], march: str, abi: str, multilib: str
 ) -> None:
-    """Spot checks of the three values."""
+    """Conferências pontuais dos três valores."""
     core = legacy_to_core(profile, extras)
     check_equal(march_of(core), march)
     check_equal(abi_of(core), abi)
@@ -168,19 +168,19 @@ def test_march_abi_and_multilib_of_known_cores(
 def test_the_compressed_extensions_take_the_zca_multilib(
     base: str, extensions: list[str], multilib: str
 ) -> None:
-    """Every Zc extension links with the library built with Zca."""
+    """Toda extensão Zc liga com a biblioteca feita com Zca."""
     core = {"xlen": 32, "base": base, "extensions": extensions}
     check_equal(multilib_of(core), multilib)
 
 
 def test_case_and_order_of_the_block_do_not_matter() -> None:
-    """The names of the block are not case sensitive."""
+    """Os nomes do bloco não diferenciam maiúsculas."""
     mixed = {"xlen": 32, "base": "i", "extensions": ["ZICNTR", "m", "zicclsm"]}
     check_equal(march_of(mixed), "rv32im_zicclsm_zicsr_zicntr")
 
 
 def test_a_64_bit_core_has_an_abi_and_a_multilib() -> None:
-    """The image has the RV64 multilibs, named like the RV32 ones."""
+    """A imagem tem os multilibs RV64, nomeados como os RV32."""
     core = {"xlen": 64, "base": "I", "extensions": ["M"]}
     check_equal(march_of(core), "rv64im")
     check_equal(abi_of(core), "lp64")
@@ -190,7 +190,7 @@ def test_a_64_bit_core_has_an_abi_and_a_multilib() -> None:
 
 
 def _gcc(args: list[str]) -> str:
-    """Run the gcc with the args and return what it prints."""
+    """Roda o gcc com os argumentos e devolve o que ele imprime."""
     done = run_tool(
         [GCC, *args],
         check=True,
@@ -202,30 +202,30 @@ def _gcc(args: list[str]) -> str:
 
 
 def _lib_dir(path: str) -> str:
-    """Name the multilib directory a library path lives in."""
+    """Nomeia a pasta multilib em que um caminho de biblioteca está."""
     rest = path.split("riscv32-unknown-elf/lib/", 1)[1]
     return rest.rsplit("/", 1)[0] if "/" in rest else "."
 
 
 def _libgcc_errors(name: str, flags: list[str], directory: str) -> list[str]:
-    """Check the `libgcc` the compiler picks for a profile.
+    """Confere a `libgcc` que o compilador escolhe para um perfil.
 
-    It proves the choice, except in the image that only carries the one
-    of the default variant and leaves the others to `libs-build`.
+    Ela prova a escolha, menos na imagem que só traz a da variante
+    padrão e deixa as outras ao `libs-build`.
 
     Parameters
     ----------
     name : str
-        The profile name.
+        O nome do perfil.
     flags : list of str
-        The `-march` and `-mabi` options.
+        As opções `-march` e `-mabi`.
     directory : str
-        The multilib folder of the pair.
+        A pasta multilib do par.
 
     Returns
     -------
     list of str
-        What is wrong; empty when nothing is.
+        O que está errado. Vazia quando nada está.
     """
     generated = root_libgcc_only(toolchain_prefix(GCC))
     generated = generated and generator_available(BUILDER, GCC)
@@ -241,18 +241,18 @@ def _libgcc_errors(name: str, flags: list[str], directory: str) -> list[str]:
 
 
 def _probe(case: tuple[str, dict[str, Any], str]) -> list[str]:
-    """Compile with the pair and check the libraries it picks.
+    """Compila com o par e confere as bibliotecas que ele escolhe.
 
     Parameters
     ----------
     case : tuple of (str, dict, str)
-        The profile name, its block and the multilib the oracle wants.
+        O nome do perfil, o bloco dele e o multilib que o oráculo quer.
 
     Returns
     -------
     list of str
-        What is wrong with the profile; empty when the compiler accepts
-        the pair and the libraries are there.
+        O que está errado no perfil. Vazia quando o compilador aceita o
+        par e as bibliotecas existem.
     """
     name, core, want = case
     flags = [f"-march={march_of(core)}", f"-mabi={abi_of(core)}"]
@@ -277,7 +277,7 @@ def _probe(case: tuple[str, dict[str, Any], str]) -> list[str]:
 
 @pytest.mark.skipif(shutil.which(GCC) is None, reason=f"needs {GCC} on PATH")
 def test_the_compiler_has_a_multilib_for_each_of_the_960_cases() -> None:
-    """The GCC accepts each pair and picks the library of the table."""
+    """O GCC aceita cada par e escolhe a biblioteca da tabela."""
     with ThreadPoolExecutor(max_workers=4) as pool:
         wrong = [bad for found in pool.map(_probe, CASES) for bad in found]
     check_equal(wrong, [], "\n".join(wrong[:10]))
@@ -298,7 +298,7 @@ RV64_CASES = [
 
 @pytest.mark.skipif(shutil.which(GCC) is None, reason=f"needs {GCC} on PATH")
 def test_the_compiler_has_a_multilib_for_each_rv64_core() -> None:
-    """The six RV64 libraries exist and the pair picks the right one."""
+    """As seis bibliotecas RV64 existem e o par escolhe a certa."""
     wrong = [bad for case in RV64_CASES for bad in _probe(case)]
     check_equal(wrong, [], "\n".join(wrong))
 
@@ -332,6 +332,6 @@ def test_the_compiler_has_a_multilib_for_each_rv64_core() -> None:
 def test_the_letter_b_picks_the_library_with_zba_zbb_zbs(
     kind: int, base: str, extensions: list[str], multilib: str
 ) -> None:
-    """Only the three extensions of B together change the multilib."""
+    """Só as três extensões de B juntas mudam o multilib."""
     core = {"xlen": kind, "base": base, "extensions": extensions}
     check_equal(multilib_of(core), multilib)

@@ -1,4 +1,4 @@
-"""The guarantees of `Tool`, the one place that starts a subprocess."""
+"""As garantias do `Tool`, o único lugar que inicia um subprocesso."""
 
 import inspect
 import subprocess
@@ -26,7 +26,7 @@ PRINT_ARGS = "import sys; print(repr(sys.argv[1:]))"
 
 
 def _run(*args: str, **options: Any) -> subprocess.CompletedProcess[str]:
-    """Run the interpreter with a program and some arguments."""
+    """Roda o interpretador com um programa e alguns argumentos."""
     return run_tool(
         [PYTHON, "-c", PRINT_ARGS, *args],
         timeout=30,
@@ -37,7 +37,7 @@ def _run(*args: str, **options: Any) -> subprocess.CompletedProcess[str]:
 
 
 def test_a_name_outside_the_list_is_refused() -> None:
-    """Only the names the caller allows run."""
+    """Só rodam os nomes que o chamador permite."""
     with pytest.raises(ToolRefusedError, match="not an allowed"):
         Tool("curl")
     with pytest.raises(ToolRefusedError, match="not an allowed"):
@@ -45,7 +45,7 @@ def test_a_name_outside_the_list_is_refused() -> None:
 
 
 def test_a_relative_or_empty_name_is_refused() -> None:
-    """A path that depends on the folder is never run."""
+    """Um caminho que depende da pasta nunca roda."""
     for name in ("./git", "bin/git", "../git"):
         with pytest.raises(ToolRefusedError, match="relative"):
             Tool(name, allowed=["git"])
@@ -54,19 +54,19 @@ def test_a_relative_or_empty_name_is_refused() -> None:
 
 
 def test_a_program_that_is_not_there_is_refused() -> None:
-    """A name that `which` does not find is an error, not a guess."""
+    """Um nome que o `which` não acha é erro, não palpite."""
     with pytest.raises(ToolRefusedError, match="not found"):
         Tool("no-such-program-here", allowed=["no-such-*"])
 
 
 def test_the_program_is_resolved_to_an_absolute_path() -> None:
-    """The path that was checked is the one that runs."""
+    """O caminho conferido é o que roda."""
     check(Path(Tool(PYTHON, allowed=allow_only(PYTHON)).path).is_absolute())
     check_equal(Tool("git").path.startswith("/"), True)
 
 
 def test_an_absolute_path_needs_an_allowed_name(tmp_path: Path) -> None:
-    """The base name is checked, not only the folder."""
+    """O nome do arquivo é conferido, não só a pasta."""
     script = tmp_path / "evil"
     script.write_text("#!/bin/sh\necho hi\n")
     script.chmod(0o755)
@@ -76,7 +76,7 @@ def test_an_absolute_path_needs_an_allowed_name(tmp_path: Path) -> None:
 
 
 def test_a_nul_an_empty_and_a_wrong_type_are_refused() -> None:
-    """Arguments are non-empty `str` or `Path` without NUL."""
+    """Argumentos são `str` ou `Path` não vazios e sem NUL."""
     tool = Tool(PYTHON, allowed=allow_only(PYTHON))
     with pytest.raises(ToolRefusedError, match="NUL"):
         tool.run(["-c", "a\0b"], timeout=5)
@@ -89,7 +89,7 @@ def test_a_nul_an_empty_and_a_wrong_type_are_refused() -> None:
 
 
 def test_an_empty_argument_can_be_allowed() -> None:
-    """The caller says on purpose that an empty argument is fine."""
+    """O chamador diz de propósito que argumento vazio pode."""
     tool = Tool(PYTHON, allowed=allow_only(PYTHON), allow_empty=True)
     done = tool.run(
         ["-c", PRINT_ARGS, ""], timeout=30, capture_output=True, text=True
@@ -100,7 +100,7 @@ def test_an_empty_argument_can_be_allowed() -> None:
 def test_a_shell_is_refused_and_metacharacters_stay_text(
     tmp_path: Path,
 ) -> None:
-    """Nothing reads the arguments as a shell command."""
+    """Nada lê os argumentos como comando de shell."""
     with pytest.raises(ToolRefusedError, match="shell"):
         _run(**{"shell": True})
     with pytest.raises(ToolRefusedError, match="shell"):
@@ -112,7 +112,7 @@ def test_a_shell_is_refused_and_metacharacters_stay_text(
 
 
 def test_the_timeout_is_required_and_kills_the_program() -> None:
-    """A run without a timeout fails, and one past it is killed."""
+    """Execução sem timeout falha, e a que passa dele é morta."""
     tool = Tool(PYTHON, allowed=allow_only(PYTHON))
     required = inspect.signature(Tool.run).parameters["timeout"]
     check_equal(required.default, inspect.Parameter.empty)
@@ -121,7 +121,7 @@ def test_the_timeout_is_required_and_kills_the_program() -> None:
 
 
 def test_no_limit_is_a_choice_that_runs_to_the_end() -> None:
-    """`NO_LIMIT` runs the program until it ends."""
+    """`NO_LIMIT` roda o programa até ele terminar."""
     done = run_tool(
         [PYTHON, "-c", "print(1)"],
         timeout=NO_LIMIT,
@@ -135,7 +135,7 @@ def test_no_limit_is_a_choice_that_runs_to_the_end() -> None:
 def test_the_secrets_do_not_reach_the_program(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The environment loses what looks like a secret."""
+    """O ambiente perde o que parece segredo."""
     for name in ("GH_TOKEN", "MY_SECRET", "DB_PASSWORD", "API_KEY", "SSH_X"):
         monkeypatch.setenv(name, "x")
     monkeypatch.setenv("KEPT_VARIABLE", "y")
@@ -151,7 +151,7 @@ def test_the_secrets_do_not_reach_the_program(
 
 
 def test_an_explicit_environment_replaces_everything() -> None:
-    """`env=` is the whole environment."""
+    """`env=` é o ambiente inteiro."""
     done = run_tool(
         [PYTHON, "-c", "import os; print(sorted(os.environ))"],
         timeout=30,
@@ -165,7 +165,7 @@ def test_an_explicit_environment_replaces_everything() -> None:
 
 
 def test_an_external_value_that_starts_with_a_dash_is_refused() -> None:
-    """A value from outside cannot be read as an option."""
+    """Um valor de fora não pode ser lido como opção."""
     with pytest.raises(ToolRefusedError, match="starts with"):
         _run(external=External(("--upload-pack=evil",)))
     done = _run(external=External(("plain", "also")))
@@ -173,13 +173,13 @@ def test_an_external_value_that_starts_with_a_dash_is_refused() -> None:
 
 
 def test_an_external_value_goes_after_a_double_dash_when_asked() -> None:
-    """With `dashdash` the program reads the values as operands."""
+    """Com `dashdash` o programa lê os valores como operandos."""
     done = _run("-x", external=External(("-v", "b"), dashdash=True))
     check_equal(done.stdout.strip(), "['-x', '--', '-v', 'b']")
 
 
 def test_the_result_is_typed_and_check_raises() -> None:
-    """The result has the status and the text; `check` raises."""
+    """O resultado tem o status e o texto. `check` levanta erro."""
     done = run_tool(
         [PYTHON, "-c", "import sys; sys.exit(3)"], timeout=30, check=False
     )
@@ -191,7 +191,7 @@ def test_the_result_is_typed_and_check_raises() -> None:
 
 
 def test_start_tool_gives_a_process_that_can_be_waited_on() -> None:
-    """A long-running program starts through the same checks."""
+    """Um programa de longa duração começa pelas mesmas conferências."""
     with start_tool(
         [PYTHON, "-c", "print('x')"], stdout=subprocess.PIPE, text=True
     ) as process:
@@ -204,13 +204,13 @@ def test_start_tool_gives_a_process_that_can_be_waited_on() -> None:
 
 
 def test_allow_only_names_the_program_that_was_chosen() -> None:
-    """A configuration chooses its program; `allow_only` allows it."""
+    """A configuração escolhe o programa, e `allow_only` o permite."""
     check_equal(allow_only("/opt/x/bin/gcc"), ("gcc",))
     check_equal(Path(PYTHON).name in allow_only(PYTHON), True)
 
 
 def test_allow_only_takes_the_name_literally(tmp_path: Path) -> None:
-    """Glob characters of a chosen name allow no other program."""
+    """Caracteres de glob num nome não permitem outro programa."""
     other = tmp_path / "abc"
     other.write_text("#!/bin/sh\n")
     other.chmod(0o755)
@@ -224,7 +224,7 @@ def test_allow_only_takes_the_name_literally(tmp_path: Path) -> None:
 
 
 def test_a_path_that_climbs_with_dot_dot_is_refused(tmp_path: Path) -> None:
-    """An absolute path with `..` is not run, whatever its base name."""
+    """Caminho absoluto com `..` não roda, seja qual for o nome."""
     (tmp_path / "sub").mkdir()
     program = tmp_path / "git"
     program.write_text("#!/bin/sh\n")

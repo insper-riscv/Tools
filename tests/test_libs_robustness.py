@@ -1,4 +1,4 @@
-"""Concurrency, path boundaries and checks of generated libraries."""
+"""Concorrência, limites de caminho e conferências das bibliotecas."""
 
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ from riscv_tools.multilib.toolchain import Toolchain
 def test_the_gdbinit_is_written_under_a_lock_and_replaced(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Parallel generations of other keys cannot lose lines."""
+    """Gerações paralelas de outras chaves não perdem linhas."""
     taken: list[str] = []
     real = libs_build.Cache.locked
 
@@ -43,7 +43,7 @@ def test_the_gdbinit_is_written_under_a_lock_and_replaced(
 def test_a_republish_never_shows_a_half_removed_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The old folder leaves its name whole, then it is removed."""
+    """A pasta velha deixa o nome inteira e só então é removida."""
     cache = libs_build.Cache(tmp_path)
     removed: list[Path] = []
     for text in ("old", "new"):
@@ -61,7 +61,7 @@ def test_a_republish_never_shows_a_half_removed_folder(
 def test_a_folder_that_vanishes_during_the_check_is_not_cached(
     tmp_path: Path,
 ) -> None:
-    """A lookup outside the lock answers None, without an error."""
+    """Uma busca fora do lock responde None, sem erro."""
     (tmp_path / "key").mkdir()
 
     def gone(folder: Path) -> list[str]:
@@ -73,7 +73,7 @@ def test_a_folder_that_vanishes_during_the_check_is_not_cached(
 def test_a_folder_that_only_ends_alike_is_not_the_variant(
     tmp_path: Path,
 ) -> None:
-    """`my_rv32i/ilp32` is not the folder of `rv32i/ilp32`."""
+    """`my_rv32i/ilp32` não é a pasta de `rv32i/ilp32`."""
     found = tmp_path / "my_rv32i" / "ilp32" / "libstdc++.a"
     found.parent.mkdir(parents=True)
     found.write_text("")
@@ -91,7 +91,7 @@ def test_a_folder_that_only_ends_alike_is_not_the_variant(
 def test_the_variants_are_read_in_any_order(
     monkeypatch: pytest.MonkeyPatch, line: str
 ) -> None:
-    """Other flags between or a swapped order keep the variant."""
+    """Outras flags no meio ou a ordem trocada mantêm a variante."""
     toolchain = Toolchain("riscv32-unknown-elf-gcc", "readelf")
 
     def ask(*_args: object) -> str:
@@ -111,12 +111,12 @@ def test_the_variants_are_read_in_any_order(
     ],
 )
 def test_one_extension_stays_once(march: str, expected: str) -> None:
-    """The same extension in other case or version is not repeated."""
+    """A mesma extensão com outra caixa ou versão não se repete."""
     check_equal(library_march(march), expected)
 
 
 def _rust(tmp_path: Path, stamp: object) -> RustKey:
-    """Write a folder of Rust libraries of RV64 with a given stamp."""
+    """Grava uma pasta de bibliotecas Rust RV64 com um carimbo dado."""
     target = RustTarget("riscv64i-x", "", '{"a": 1}')
     key = RustKey("1.0", target)
     (tmp_path / "rust.json").write_text(json.dumps(stamp))
@@ -126,13 +126,13 @@ def _rust(tmp_path: Path, stamp: object) -> RustKey:
 def test_a_stamp_with_hashes_of_another_type_is_a_problem(
     tmp_path: Path,
 ) -> None:
-    """`sha256` that is not an object is told, not an AttributeError."""
+    """`sha256` que não é objeto é relatado, sem AttributeError."""
     key = _rust(tmp_path, {"sha256": ["x"]})
     check_in("sha256", " ".join(verify(tmp_path, key)))
 
 
 def test_the_specification_of_the_target_is_checked(tmp_path: Path) -> None:
-    """A missing or changed `<target>.json` rejects the folder."""
+    """Um `<target>.json` ausente ou alterado recusa a pasta."""
     key = _rust(tmp_path, {"sha256": {}})
     spec = tmp_path / "riscv64i-x.json"
     check_in("riscv64i-x.json", " ".join(verify(tmp_path, key)))

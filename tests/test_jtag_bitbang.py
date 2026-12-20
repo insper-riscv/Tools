@@ -1,4 +1,4 @@
-"""The simulated JTAG: the protocol, the pins and a real OpenOCD."""
+"""O JTAG simulado: o protocolo, os pinos e um OpenOCD real."""
 
 import asyncio
 import shutil
@@ -40,18 +40,18 @@ _NEXT = {
 
 
 def _level() -> SimpleNamespace:
-    """Give a pin with a `value`, as a cocotb handle has."""
+    """Dá um pino com `value`, como um handle do cocotb."""
     return SimpleNamespace(value=0)
 
 
 def _pins() -> JtagPins:
-    """Give the pins of a design with TRST."""
+    """Dá os pinos de um projeto com TRST."""
     return JtagPins(_level(), _level(), _level(), _level(), _level())
 
 
 @dataclass
 class _Tap:
-    """A TAP with IDCODE and BYPASS, clocked by the `tck` pin."""
+    """Um TAP com IDCODE e BYPASS, com relógio no pino `tck`."""
 
     pins: JtagPins = field(default_factory=_pins)
     state: str = "reset"
@@ -61,7 +61,7 @@ class _Tap:
     last_tck: int = 0
 
     def step(self) -> None:
-        """Follow a rising edge of TCK."""
+        """Acompanha uma borda de subida de TCK."""
         tck = self.pins.tck.value
         rising = tck and not self.last_tck
         self.last_tck = tck
@@ -75,7 +75,7 @@ class _Tap:
         self.pins.tdo.value = self.shift & 1
 
     def _enter(self) -> None:
-        """Do what the new state does."""
+        """Faz o que o novo estado faz."""
         if self.state == "reset":
             self.ir = 1
         elif self.state == "capture_ir":
@@ -87,7 +87,7 @@ class _Tap:
 
 
 def test_the_characters_become_pin_commands() -> None:
-    """The digit carries TCK, TMS and TDI; the LED is dropped."""
+    """O dígito leva TCK, TMS e TDI. O LED é descartado."""
     check_equal(jtag_bitbang.decode(b"B5Rb"), [Write(1, 0, 1), Read()])
     check_equal(
         jtag_bitbang.decode(b"tQ"),
@@ -99,7 +99,7 @@ def test_the_characters_become_pin_commands() -> None:
 
 
 def test_the_commands_move_the_pins() -> None:
-    """A write sets inputs, a read samples TDO, TRST is active low."""
+    """Escrever põe entradas, ler amostra TDO e TRST é ativo em 0."""
     tap = _Tap()
     replies: list[int] = []
     check(jtag_bitbang.apply(tap.pins, Write(1, 0, 1), replies))
@@ -115,7 +115,7 @@ def test_the_commands_move_the_pins() -> None:
 
 
 def _serve(server: BitbangServer, tap: _Tap) -> None:
-    """Serve one host, stepping the TAP as the time of a simulation."""
+    """Atende um hospedeiro, avançando o TAP como a simulação."""
 
     async def wait() -> None:
         tap.step()
@@ -127,7 +127,7 @@ def _serve(server: BitbangServer, tap: _Tap) -> None:
 
 
 def test_the_server_answers_a_host_until_it_quits() -> None:
-    """The levels of TDO come back in order and `Q` ends the service."""
+    """Os níveis de TDO voltam em ordem e o `Q` encerra o serviço."""
     tap = _Tap()
     tap.pins.tdo.value = 1
     with BitbangServer(0) as server, socket.socket() as host:
@@ -139,7 +139,7 @@ def test_the_server_answers_a_host_until_it_quits() -> None:
 
 
 def test_a_host_that_hangs_up_ends_the_service() -> None:
-    """A closed connection counts as `Q`."""
+    """Uma conexão fechada vale como `Q`."""
     tap = _Tap()
     with BitbangServer(0) as server:
         with socket.socket() as host:
@@ -152,7 +152,7 @@ def test_a_host_that_hangs_up_ends_the_service() -> None:
     shutil.which("openocd") is None, reason="needs openocd on PATH"
 )
 def test_openocd_reads_the_idcode_of_the_model(tmp_path: Path) -> None:
-    """A real OpenOCD reaches the pins through the server."""
+    """Um OpenOCD real chega aos pinos pelo servidor."""
     tap = _Tap()
     with BitbangServer(0) as server:
         script = tmp_path / "scan.cfg"

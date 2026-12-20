@@ -20,7 +20,7 @@ from riscv_tools.memory_map import load_platform, set_override
 
 @pytest.fixture(autouse=True)
 def _no_override() -> None:
-    """Start each test without `--profile`."""
+    """Começa cada teste sem `--profile`."""
     set_override(None)
 
 

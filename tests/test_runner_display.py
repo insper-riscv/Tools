@@ -1,4 +1,4 @@
-"""run_suite: the display follows each program number if asked."""
+"""run_suite: o display segue o número de cada programa, se pedido."""
 
 import json
 import subprocess
@@ -27,7 +27,7 @@ def test_display_shows_the_number_of_each_program(
     enabled: bool,
     expected: list[int],
 ) -> None:
-    """Display shows the number of each program."""
+    """O display mostra o número de cada programa."""
     writes: list[int] = []
 
     def write_display(_link: object, value: int) -> None:
@@ -49,7 +49,7 @@ def test_display_shows_the_number_of_each_program(
     monkeypatch.setattr(display, "write_display", write_display)
     monkeypatch.setattr(display, "write_fail", write_fail)
     monkeypatch.setattr(suite, "run_one", run_one)
-    # eleven programs: the 10th and the 11th tell decimal from
+    # onze programas, pois o 10º e o 11º distinguem decimal de
     # hexadecimal
     manifest = [{"name": f"t{n}"} for n in range(1, 12)]
     cfg: dict[str, Any] = {"orchestrator": {"board_display": enabled}}
@@ -58,7 +58,7 @@ def test_display_shows_the_number_of_each_program(
     )
     suite.run_suite(ctx, manifest, context.SuiteOptions(reconfigure=False))
     check_equal(writes, expected)
-    # cleared at the start, then set by the one program that fails
+    # limpo no começo e depois marcado pelo único programa que falha
     check_equal(flags, [False, True] if enabled else [])
 
 
@@ -71,7 +71,7 @@ def test_a_dead_cable_at_the_display_stops_gracefully(
     tmp_path: Path,
     failing: str,
 ) -> None:
-    """A display write that loses the cable stops the suite."""
+    """Uma escrita no display que perde o cabo para a suíte."""
 
     def write(_link: object, value: object) -> None:
         if value is not False:

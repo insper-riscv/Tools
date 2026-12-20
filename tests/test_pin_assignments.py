@@ -1,4 +1,4 @@
-"""Tests for pin_assignments."""
+"""Testes do pin_assignments."""
 
 from dataclasses import replace
 
@@ -11,12 +11,12 @@ from riscv_tools.pin_assignments import PinError, render_pins
 
 
 def _text() -> str:
-    """Pins of the DE0-CV fixture."""
+    """Pinos da fixture da DE0-CV."""
     return render_pins(build_ports(inputs_of("de0-cv")).ports, True)
 
 
 def test_locations_and_standards_come_from_the_pins_file() -> None:
-    """One location and one standard per bit."""
+    """Um local e um padrão por bit."""
     text = _text()
     check_in("set_location_assignment PIN_M9 -to CLOCK_50", text)
     check_in("set_location_assignment PIN_P22 -to FPGA_RESET_N", text)
@@ -32,7 +32,7 @@ def test_locations_and_standards_come_from_the_pins_file() -> None:
 
 
 def test_the_sdram_role_derives_the_io_registers() -> None:
-    """FAST_* registers come from the role, never from a copied file."""
+    """Os registradores FAST_* vêm do papel, não de um arquivo."""
     text = _text()
     check_in("FAST_OUTPUT_REGISTER ON -to DRAM_ADDR[*]", text)
     check_in("FAST_OUTPUT_REGISTER ON -to DRAM_DQ[*]", text)
@@ -43,7 +43,7 @@ def test_the_sdram_role_derives_the_io_registers() -> None:
 
 
 def test_slow_outputs_get_the_slew_and_current_assignments() -> None:
-    """LEDs and displays take the default current and the slow slew."""
+    """LEDs e displays usam a corrente padrão e o slew lento."""
     text = _text()
     check_in("CURRENT_STRENGTH_NEW DEFAULT -to LEDR\n", text)
     check_in("SLEW_RATE 1 -to HEX3\n", text)
@@ -51,7 +51,7 @@ def test_slow_outputs_get_the_slew_and_current_assignments() -> None:
 
 
 def test_a_family_that_refuses_the_slew_rate_keeps_the_current() -> None:
-    """The MAX 10 fitter refuses the slew rate on 3.3 V LVTTL pins."""
+    """O ajuste do MAX 10 recusa slew rate em pinos LVTTL de 3,3 V."""
     ports = build_ports(inputs_of("de10-lite")).ports
     text = render_pins(ports, accept_inferred=True, slew_rate=False)
     check_in("CURRENT_STRENGTH_NEW DEFAULT -to LEDR\n", text)
@@ -59,7 +59,7 @@ def test_a_family_that_refuses_the_slew_rate_keeps_the_current() -> None:
 
 
 def test_an_inferred_pin_is_refused_without_the_option() -> None:
-    """V16: the message names the pin and the signal."""
+    """V16: a mensagem diz o pino e o sinal."""
     inputs = inputs_of("de2-115")
     signals = dict(inputs.signals)
     signals["CLOCK_50"] = replace(signals["CLOCK_50"], confirmed="inferred")
@@ -70,7 +70,7 @@ def test_an_inferred_pin_is_refused_without_the_option() -> None:
 
 
 def test_a_pin_is_never_assigned_twice() -> None:
-    """Two bits on one pin are refused (aliases in pins.yaml)."""
+    """Dois bits num pino são recusados (apelidos no pins.yaml)."""
     inputs = inputs_of("de0-cv")
     signals = dict(inputs.signals)
     signals["LEDR[1]"] = replace(
@@ -84,6 +84,6 @@ def test_a_pin_is_never_assigned_twice() -> None:
 
 
 def test_unused_conflicting_aliases_are_not_assigned() -> None:
-    """The SPI_FLASH aliases of GPIO_0 are not in the used ports."""
+    """Os apelidos SPI_FLASH do GPIO_0 não estão nas portas usadas."""
     check_not_in("SPI_FLASH", _text())
     check_not_in("GPIO_0", _text())

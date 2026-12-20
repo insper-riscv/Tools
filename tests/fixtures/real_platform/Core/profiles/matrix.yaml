@@ -1,13 +1,12 @@
-# The bases (RV32I with 32 registers, RV32E with 16) and the extensions of the core and the rules
-# between them; `riscv-tools profiles` expands this file
-# into every valid profile. Each extension names the generic of `core` that turns it on, and the
-# order is the order of the tokens in the name of a profile.
+# As bases (RV32I com 32 registradores, RV32E com 16), as extensões do núcleo e as regras entre
+# elas. O `riscv-tools profiles` expande este arquivo em todo perfil válido. Cada extensão diz o
+# generic de `core` que a liga, e a ordem é a ordem dos tokens no nome de um perfil.
 #
-# Zicntr and Zihpm imply Zicsr (the counters are CSRs), as M implies Zmmul, so the name of a
-# profile with either never cites Zicsr and each is mutually exclusive with it. The two can come
-# together, in the name as `zicntr_zihpm`. Every combination is valid: a core
-# with neither Zicsr nor Zicclsm signals a misaligned access, an ecall, an ebreak and an illegal
-# instruction on its trap output instead of running or handling it.
+# Zicntr e Zihpm implicam Zicsr (os contadores são CSRs), como M implica Zmmul. Por isso o nome de
+# um perfil com qualquer um deles nunca cita Zicsr, e cada um é mutuamente exclusivo com ele. Os
+# dois podem vir juntos, no nome como `zicntr_zihpm`. Toda combinação é válida. Um núcleo sem Zicsr
+# nem Zicclsm sinaliza um acesso desalinhado, um ecall, um ebreak e uma instrução ilegal na saída
+# de trap em vez de executá-los ou tratá-los.
 bases:
   - {name: rv32i, config: {RVE: false}}
   - {name: rv32e, config: {RVE: true}}
