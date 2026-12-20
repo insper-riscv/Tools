@@ -49,7 +49,7 @@ uv run riscv-tools --root <espaço de trabalho> --board de0-cv board generate \
 | `--accept-inferred-pins` | Aceita construir com pino `inferred` |
 | `--no-boot-image` | Não falha quando falta o `boot_memory_init.mif` ao lado do `platform.yaml` (projeto só medido, ou cuja imagem é gravada depois); veja abaixo |
 | `--check` | Não escreve nada; sai com status 1 quando o projeto ou um arquivo do mapa de memória no disco difere do que seria gerado |
-| `--hand-qsf`, `--hand-sdc`, `--hand-pll`, `--ignore-source` | Imprimem o relatório de [board_equivalence](board_equivalence.md) contra os arquivos escritos à mão |
+| `--hand-qsf`, `--hand-sdc`, `--hand-pll`, `--ignore-source` | Imprimem o relatório de [board_equivalence](board_equivalence.md) contra os arquivos escritos à mão. Os três `--hand-*` são dados juntos ou nenhum |
 
 A lista de fontes parte do clone do repositório que contém a plataforma, a pasta mais próxima acima do `platform.yaml` que tem um `paths.yaml`. Num projeto consumidor, como o Tests, a plataforma está num submódulo, e os repositórios que os componentes pedem são submódulos dele, e não da raiz do consumidor. Os arquivos do mapa de memória também são escritos nesse clone.
 

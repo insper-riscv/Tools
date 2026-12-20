@@ -1,6 +1,7 @@
 """As linhas de comando que o adaptador de cada linguagem monta."""
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -359,6 +360,7 @@ def _bash_codes(tmp_path: Path, text: str) -> list[tuple[str, int]]:
         ("#!/bin/bash\nif then\n", [("parse", 0)]),
     ],
 )
+@pytest.mark.skipif(shutil.which("shfmt") is None, reason="needs shfmt")
 def test_bash_style_follows_the_rules_of_the_guide(
     tmp_path: Path, script: str, found: list[tuple[str, int]]
 ) -> None:

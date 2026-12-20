@@ -3,6 +3,7 @@
 from typing import Any
 
 from riscv_tools import ram_target
+from riscv_tools.htif.header import FROMHOST_OFFSET
 from riscv_tools.jtag import JtagLink
 
 #: Palavra baixa de tohost de um teste que passou. Uma falha é
@@ -218,12 +219,17 @@ def pulse_fromhost_configured(link: JtagLink, cfg: dict[str, Any]) -> None:
         Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
         O config.yaml carregado, com `memory` e o backend da memória de
-        dados.
+        dados. Sem `memory.fromhost_addr`, o `fromhost` fica
+        `FROMHOST_OFFSET` bytes acima do `tohost`, como no
+        `rv32_test.h`.
     """
     memory = cfg["memory"]
+    fromhost_addr = memory.get("fromhost_addr")
+    if fromhost_addr is None:
+        fromhost_addr = memory["tohost_addr"] + FROMHOST_OFFSET
     pulse_fromhost(
         link,
         ram_target.target_from_config(cfg, link),
         memory["data_base"],
-        memory["fromhost_addr"],
+        fromhost_addr,
     )

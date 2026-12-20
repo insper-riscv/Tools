@@ -110,9 +110,16 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
     Returns
     -------
     None
+        Sai com erro, antes de abrir o cabo, quando a memória de dados é
+        mantida em lógica.
     """
     cfg = load_config(args.config)
     memory = cfg.get("memory", {})
+    if memory.get("data_storage") == "lut":
+        sys.exit(
+            "load-data: the data memory is kept in logic (memory.data "
+            "storage: lut) and JTAG cannot reach it"
+        )
     base = int(memory["data_base"])
     words = memory.get("data_words")
     segments = _segments(args, base)

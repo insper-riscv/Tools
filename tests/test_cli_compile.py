@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 import yaml
+from cxx_support import has_libstdcxx
 from support import (
     C_ADD_SOURCE,
     C_MEM_SOURCE,
@@ -105,6 +106,31 @@ def _no_log(*_args: object, **_kwargs: object) -> None:
 
 def _cfg_dict(root: Path) -> dict[str, Any]:
     return yaml.safe_load((root / "config.yaml").read_text())
+
+
+@pytest.mark.skipif(
+    not has_libstdcxx("rv32i"),
+    reason=f"needs {GCC} with picolibc and libstdc++",
+)
+def test_cmd_compile_asm_lists_a_cpp_test(tmp_path: Path) -> None:
+    """O teste C++ sai em .s com o g++ e os cabeçalhos da libstdc++."""
+    _make_project(tmp_path)
+    source = tmp_path / "c" / "cxx" / "src.cpp"
+    source.parent.mkdir()
+    source.write_text(
+        "#include <array>\n"
+        "int main() { std::array<int, 2> a{1, 2}; return a[0] - 1; }\n",
+        encoding="utf-8",
+    )
+    cfg = _cfg_dict(tmp_path)
+    cfg["toolchain"] = toolchain_section(libc="picolibc", cxx=True)
+    del cfg["paths"]["crt0"], cfg["paths"]["linker_script"]
+    write_config(tmp_path, cfg)
+
+    cmd_compile(compile_args(tmp_path, "asm", only=["cxx"]))
+
+    listing = tmp_path / "build" / "asm" / "cxx.s"
+    check_in("main", listing.read_text(encoding="utf-8"))
 
 
 def test_discover_tests_finds_c_and_asm_sorted_by_name(tmp_path: Path) -> None:

@@ -24,7 +24,7 @@ A byte address can be converted to a word offset two different, non-interchangea
 | `quartus.poll_interval_seconds` | How often to re-read `tohost` while waiting for a result (default `0.5`). |
 | `memory.data_base` | Base byte address of the data memory. No default; project-specific. |
 | `memory.tohost_addr` | Byte address of `tohost` (8 bytes). No default; project-specific. |
-| `memory.fromhost_addr` | Byte address of `fromhost` (8 bytes). No default; project-specific. |
+| `memory.fromhost_addr` | Byte address of `fromhost` (8 bytes). Without the key, `memory.tohost_addr + 8`. |
 
 ## 4. Prerequisites
 

@@ -384,6 +384,49 @@ def compile_test(
     return bin_, march, kind, timeout_s
 
 
+def cxx_to_asm(setup: BuildSetup, cxx_file: Path, asm_path: Path) -> Path:
+    """Compila uma fonte de teste C++ em assembly legível (`g++ -S`).
+
+    As flags são as da compilação do teste em `compile_test`, sem a
+    ligação, para que os cabeçalhos da libc e da `libstdc++` sejam os
+    mesmos.
+
+    Parameters
+    ----------
+    setup : BuildSetup
+        As configurações de build do projeto.
+    cxx_file : Path
+        A fonte `.cc` ou `.cpp`.
+    asm_path : Path
+        Onde gravar o assembly; o diretório é criado se não existir.
+
+    Returns
+    -------
+    Path
+        asm_path, o arquivo gravado.
+    """
+    toolchain_cfg = setup.toolchain_cfg
+    march = parse_header(
+        setup.isa_cfg, setup.default_timeout_seconds, cxx_file.read_text()
+    )[0]
+    runtime_flags = _runtime_flags(toolchain_cfg, march, setup.link, True)
+    asm_path.parent.mkdir(parents=True, exist_ok=True)
+    run_gcc(
+        {**toolchain_cfg, "gcc": gxx_for(toolchain_cfg)},
+        [
+            *optimize_flags(march, True),
+            *cxx_options(toolchain_cfg),
+            *runtime_flags,
+            *include_flags(setup),
+            "-S",
+            str(cxx_file),
+            "-o",
+            str(asm_path),
+        ],
+    )
+    return asm_path
+
+
 def _runtime_flags(
     toolchain_cfg: dict[str, Any], march: str, link: LinkSetup, cxx: bool
 ) -> list[str]:

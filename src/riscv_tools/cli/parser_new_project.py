@@ -53,8 +53,8 @@ def add_new_project_command(sub: Any) -> None:
         dest="project_peripherals",
         metavar="LIST",
         help="Peripherals to write, separated by commas, among the ones "
-        "the board offers (uart, clint, plic, ledr, sw, key, hex, gpio and "
-        "the ones of its buses); the uart of the console is always "
+        "the board offers (uart, clint, plic, leds, switches, keys, display, "
+        "gpio and the ones of its buses); the uart of the console is always "
         "listed",
     )
     p.add_argument(

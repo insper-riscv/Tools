@@ -25,7 +25,7 @@ Os testes substituem o GCC; a saída do compilador não é conferida neste repos
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit asm
 ```
 
-Escreve só um arquivo `.s` por teste descoberto, em `<build_dir>/asm/`, para ser lido e não executado. Não grava `.mif`, `.hex` nem manifest. A compilação usa `-ffreestanding -nostdlib` e `paths.include_dir`, sem `toolchain.specs` nem `toolchain.libc`.
+Escreve só um arquivo `.s` por teste descoberto, em `<build_dir>/asm/`, para ser lido e não executado. Não grava `.mif`, `.hex` nem manifest. A compilação de um `.c` usa `-ffreestanding -nostdlib` e `paths.include_dir`, sem `toolchain.specs` nem `toolchain.libc`. Um teste C++ (`.cc` ou `.cpp`) não passa por este módulo: o [`compiler`](compiler.md) o compila com o `g++` e as mesmas flags do teste, com os cabeçalhos da libc e da `libstdc++`.
 
 ---
 

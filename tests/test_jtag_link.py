@@ -93,16 +93,39 @@ def test_the_cable_is_chosen_by_the_idcode(
     )
 
 
-def test_without_a_match_the_first_cable_is_taken(
+def test_without_a_device_the_first_cable_is_taken(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Sem dispositivo ou IDCODE listado, vai o primeiro cabo."""
+    """Sem dispositivo não há como escolher, e vai o primeiro."""
     _fake_jtagconfig(monkeypatch)
     check_equal(detect_jtag_hardware(), "USB-Blaster [1-2]", "no device")
+
+
+def test_among_several_cables_an_unlisted_idcode_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """O primeiro cabo seria o de outra placa."""
+    _fake_jtagconfig(monkeypatch)
+    with pytest.raises(RuntimeError, match="no cable lists the IDCODE"):
+        detect_jtag_hardware("chip (0x12345678)")
+
+
+@pytest.mark.parametrize(
+    "chain", ["  020F30DD   EP2C\n", "  Unable to read device chain\n"]
+)
+def test_a_single_cable_is_taken_even_without_the_idcode(
+    monkeypatch: pytest.MonkeyPatch, chain: str
+) -> None:
+    """Com um cabo só não há outra placa que possa ser tomada."""
+
+    def run(*_a: object, **_k: object) -> object:
+        text = "1) USB-Blaster [1-2]\n" + chain
+        return type("Done", (), {"stdout": text})()
+
+    monkeypatch.setattr("riscv_tools.process.subprocess.run", run)
+    fake_which(monkeypatch)
     check_equal(
-        detect_jtag_hardware("chip (0x12345678)"),
-        "USB-Blaster [1-2]",
-        "no match",
+        detect_jtag_hardware("chip (0x12345678)"), "USB-Blaster [1-2]", "one"
     )
 
 

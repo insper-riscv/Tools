@@ -261,3 +261,17 @@ def test_describe_gives_the_pins_of_each_kind(tmp_path: Path) -> None:
         sorted(kinds["adc"]["pins"]), ["adc128s022", "ltc2308", "max10"]
     )
     check_equal(kinds["video"]["pins"], {})
+
+
+def test_a_pin_of_a_block_without_io_is_refused(tmp_path: Path) -> None:
+    """O bloco traz o papel dele, mesmo sem o `io` listá-lo."""
+    block = {
+        "kind": "gpio",
+        "roles": ["switches"],
+        "base": 0x80008000,
+        "groups": [[0, 1, 2, 3]],
+    }
+    found = _findings(
+        tmp_path, _prepare(tmp_path, {"rx": "SW[3]"}, SWITCHES=block)
+    )
+    check(any(t.startswith("V27") and "SWITCHES" in t for t in found))

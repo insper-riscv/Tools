@@ -61,6 +61,37 @@ def test_an_option_prefix_is_refused(
     check_in("error:", capsys.readouterr().err)
 
 
+def _help_of(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> str:
+    """Dá a ajuda de um subcomando numa linha larga."""
+    monkeypatch.setenv("COLUMNS", "1000")
+    monkeypatch.setattr(sys, "argv", ["riscv-tools", command, "--help"])
+    with pytest.raises(SystemExit):
+        main()
+    return capsys.readouterr().out
+
+
+def test_the_help_names_peripherals_that_the_command_accepts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nenhum nome da ajuda do `--peripherals` é um nome recusado."""
+    out = _help_of(monkeypatch, capsys, "new-project")
+    check_in("leds, switches, keys, display", out)
+    check_not_in("ledr", out)
+
+
+def test_the_help_of_manifest_names_the_real_default(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """O manifest fica em `real/` (mif) ou `sim/` (hex)."""
+    out = _help_of(monkeypatch, capsys, "compile")
+    check_in("<build_dir>/real/manifest.json", out)
+    check_in("<build_dir>/sim/manifest.json", out)
+
+
 def test_the_help_lists_the_commands_that_need_no_config(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

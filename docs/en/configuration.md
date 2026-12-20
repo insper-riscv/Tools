@@ -92,9 +92,9 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split. Every test under `c_dir`
 
 | Key | Meaning |
 | :--- | :--- |
-| `data_base` | Base byte address of the data memory. Required, like `data_words`, `instr_base`, `instr_words`, `tohost_addr` and `fromhost_addr` |
+| `data_base` | Base byte address of the data memory. Required, like `data_words`, `instr_base`, `instr_words` and `tohost_addr` |
 | `tohost_addr` | Byte address of the HTIF `tohost` (8 bytes) |
-| `fromhost_addr` | Byte address of `fromhost` (8 bytes), which the host writes to restart the core |
+| `fromhost_addr` | Byte address of `fromhost` (8 bytes), which the host writes to restart the core. Without the key, it is 8 bytes above `tohost` |
 | `data_words` | Data memory depth in words: used to zero the whole memory and to validate a program's `.mif` |
 | `instr_base` | Byte address the program image is linked at (0 for an instruction memory that starts at address 0). The `.mif`/`.hex` of a test linked above 0 gets `instr_base / 4` leading zero words, because the memory is addressed raw, without subtracting a base |
 | `instr_origin` | Byte address that the first word of the instruction memory storage has (0 by default); the `memory_map` writes it when the instruction memory does not start right after the BOOT_MEMORY. The leading padding of the `.mif`/`.hex` becomes `(instr_base - instr_origin) / 4` words and the memory regions of Spike start there: an instruction memory behind the caches starts at its own base and has no padding |

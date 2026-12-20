@@ -33,7 +33,7 @@ export QUARTUS_ROOT QUARTUS_VERSION QUARTUS_BIN RISCV_TOOLS_HOST
 RT_HOME="${{XDG_CACHE_HOME:-$HOME/.cache}}/riscv-tools/home"
 mkdir -p "$RT_HOME"
 chmod 700 "$RT_HOME"
-exec docker run --rm --network host \\
+exec docker run --rm --network host --userns=host \\
     --security-opt=no-new-privileges --cap-drop all \\
     --user "$(id -u):$(id -g)" -v "$RT_HOME":/home/rt -e HOME=/home/rt \\
     -e QUARTUS_ROOT -e QUARTUS_VERSION -e QUARTUS_BIN -e RISCV_TOOLS_HOST \\

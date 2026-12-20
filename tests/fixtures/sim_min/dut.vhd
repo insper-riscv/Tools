@@ -28,6 +28,10 @@ architecture rtl of dut is
     -- Ciclos contados desde o reset, saturado em cycles
     signal counter : integer := 0;
 begin
+    assert cycles > 0
+        report "cycles deve ser positivo"
+        severity failure;
+
     proc_count : process (i_clk, i_rst)
     begin
         if i_rst = '1' then

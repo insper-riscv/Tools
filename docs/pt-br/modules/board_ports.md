@@ -16,6 +16,7 @@ A `Port` guarda o `alias`, o `owner` e o `pin` em `link` (`PortLink`), e a `Plac
 | Sinal de um bit com índice | A porta troca os colchetes por um sufixo (`bMKR_D[12]` vira `bMKR_D_12`), pois colchetes não são válidos em VHDL, e o `.qsf` usa o mesmo nome |
 | Pino de expansão usado por um periférico externo | A porta do papel `gpio` se divide em portas de um bit, e o pino usado fica fora do topo e do banco, que mantém a numeração; um grupo que o lista é recusado |
 | Papel bidirecional | As portas são `inout`, salvo as de pinos que o `pins.yaml` diz serem só de entrada, que ficam `in` |
+| Bloco `gpio` ou `seg_display` | Traz as portas do papel mesmo sem o papel em `io` |
 | Display | Uma porta `HEX<d>` de 7 bits por dígito, a partir de `HEX[5:0][6:0]` |
 | Memória | Os sinais com o prefixo do grupo e `_` (`DRAM_`) formam uma porta por radical; `signals` pode ser uma lista de prefixos |
 | Vídeo | Não vira porta de papel: os pinos de vídeo entram junto com o periférico `video` (uma porta por sinal do prefixo, `VGA_R`, `VGA_HS` e assim por diante) |

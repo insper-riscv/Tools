@@ -24,7 +24,7 @@ Um endereço de byte pode ser convertido em offset de palavra de duas formas dif
 | `quartus.poll_interval_seconds` | De quanto em quanto tempo reler o `tohost` enquanto espera um resultado (padrão `0.5`). |
 | `memory.data_base` | Endereço de byte base da memória de dados. Sem padrão; específico do projeto. |
 | `memory.tohost_addr` | Endereço de byte do `tohost` (8 bytes). Sem padrão; específico do projeto. |
-| `memory.fromhost_addr` | Endereço de byte do `fromhost` (8 bytes). Sem padrão; específico do projeto. |
+| `memory.fromhost_addr` | Endereço de byte do `fromhost` (8 bytes). Sem a chave, `memory.tohost_addr + 8`. |
 
 ## 4. Pré-requisitos
 

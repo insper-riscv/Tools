@@ -130,7 +130,7 @@ Cada chave de `debug_pins` vira uma porta do topo, ligada ao `soc`. Os sinais de
 
 As janelas `TRACE_ENCODER`, `TRACE_FUNNEL`, `TRACE_RAM`, `TRACE_PIB` e `TRACE_ATB` de `peripherals` chegam ao `soc` pelos índices do pacote do mapa.
 
-Com `DBG_JTAG` em `VIRTUAL`, o topo instancia um nó Virtual JTAG de índice 4 para o transporte JTAG do módulo de depuração.
+Com `DBG_JTAG` em `VIRTUAL`, o topo instancia um nó Virtual JTAG de índice 5 para o transporte JTAG do módulo de depuração. Um adaptador do OpenOCD para essa placa usa o mesmo índice.
 
 ## 3. O que o topo não liga
 
@@ -193,6 +193,8 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 | `tests/test_sram_memories.py` | O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
 | `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
 | `tests/test_onchip_first.py` | A primeira memória dentro do núcleo: a janela direta, os pacotes, o topo, o controlador de FLASH e a SDRAM sem cache |
+| `tests/test_io_blocks.py` | Os blocos de LEDs, chaves, botões e display chegam aos pinos sem o papel em `io` |
+| `tests/test_debug_wiring.py` | O JTAG, o trace e as janelas de trace vão do `platform.yaml` ao topo |
 
 ---
 

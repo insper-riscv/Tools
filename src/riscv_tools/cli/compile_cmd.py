@@ -134,13 +134,17 @@ def _compile_asm(cfg: dict[str, Any], root: Path, sources: list[Path]) -> None:
     """
     build_dir = root / cfg["paths"]["build_dir"] / "asm"
     for src in sources:
-        asm = c_to_asm_mod.c_to_asm(
-            cfg["toolchain"],
-            cfg["isa"],
-            src,
-            build_dir / f"{src.parent.name}.s",
-            root / cfg["paths"]["include_dir"],
-        )
+        out = build_dir / f"{src.parent.name}.s"
+        if compiler_mod.is_cxx_source(src):
+            asm = compiler_mod.cxx_to_asm(build_setup(cfg, root), src, out)
+        else:
+            asm = c_to_asm_mod.c_to_asm(
+                cfg["toolchain"],
+                cfg["isa"],
+                src,
+                out,
+                root / cfg["paths"]["include_dir"],
+            )
         print(f"Wrote {asm}")
 
 

@@ -108,7 +108,7 @@ def test_the_launcher_mounts_the_quartus_and_shares_the_network(
     path = write_launcher(tmp_path)
     text = path.read_text()
     check(os.access(path, os.X_OK))
-    check_in("--network host", text)
+    check_in("--network host --userns=host", text)
     check_in('-v "$QUARTUS_ROOT":"$QUARTUS_ROOT":ro', text)
     check_in("/opt/altera_lite", text)
     check_in("QUARTUS_VERSION:-25.1std", text)

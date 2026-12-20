@@ -13,6 +13,8 @@ Carrega um ou mais arquivos na SDRAM pela porta de debug JTAG ([`sdram_debug`](s
 
 Antes do passo 1 o pedido inteiro é validado: endereços alinhados a palavra, dentro da SDRAM, sem sobreposição e sem cobrir `launch`. Um pedido inválido não escreve nada. O último bloco de um arquivo cujo tamanho não é múltiplo de 4 é completado com zeros.
 
+Com a memória de dados em lógica (`memory.data_storage: lut`), o JTAG não a alcança e o subcomando para antes de abrir o cabo.
+
 ## 2. Configuração
 
 | Chave | Significado |

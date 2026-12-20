@@ -438,3 +438,20 @@ def test_a_section_that_is_no_mapping_is_reported() -> None:
     signals, problems = parse_debug_pins({"debug_pins": []})
     check_equal(len(signals), 0)
     check_equal(problems, ["debug_pins must be a mapping"])
+
+
+def test_a_block_without_io_keeps_its_pins(tmp_path: Path) -> None:
+    """Um pino de um bloco de LEDs sem `io.leds` não leva o JTAG."""
+    _catalog(tmp_path)
+    platform = _platform({"jtag": _JTAG | {"tdo": "LED[1]"}}, DBG_JTAG="PINS")
+    del platform["io"]["leds"]
+    platform["peripherals"] = [
+        {
+            "name": "LEDS",
+            "kind": "gpio",
+            "roles": ["leds"],
+            "base": 0x80008000,
+            "groups": [[0, 1]],
+        }
+    ]
+    _expected(tmp_path, platform, "V33", "the block LEDS")

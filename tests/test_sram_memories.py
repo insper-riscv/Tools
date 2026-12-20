@@ -1,10 +1,12 @@
 """Testes da SRAM com o carregador, dividida e entre várias memórias."""
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
+import yaml
 from multifpga_support import BOARDS, CHIPS
 from several_support import (
     board_changes,
@@ -83,6 +85,25 @@ def test_the_instructions_in_the_sram_get_the_loader(
         cfg["memory"]["sram_code"],
         {"base": 0x1000, "size": 64 * KIB, "offset": 0, "instance": 4},
     )
+
+
+def test_the_sram_and_the_virtual_debug_take_distinct_nodes(
+    tmp_path: Path,
+) -> None:
+    """Cada nó Virtual JTAG do topo tem o seu índice."""
+    path = _write(
+        tmp_path, [_segment("sram")], [_segment("emulated")], DATA + 64 * KIB
+    )
+    platform = yaml.safe_load(path.read_text("utf-8"))
+    platform["core"].setdefault("parameters", {})["DBG_JTAG"] = "VIRTUAL"
+    platform["core"]["parameters"]["DBG_MODULE"] = True
+    platform["core"]["extensions"].append("Sdext")
+    path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
+    top = top_of(generate_project(path))
+    check_in("debug_vjtag : entity work.virtual_jtag", top)
+    check_in("entity work.sdram_jtag_shell", top)
+    found = re.findall(r"instance_index => (\d+)", top)
+    check_equal(sorted(found), sorted(set(found)))
 
 
 def test_the_two_sides_share_the_chip(tmp_path: Path) -> None:

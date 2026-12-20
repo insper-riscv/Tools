@@ -13,6 +13,8 @@ Loads one or more files into the SDRAM through the JTAG debug port ([`sdram_debu
 
 The whole request is validated before step 1: word-aligned addresses, inside the SDRAM, no overlap and nothing covering `launch`. An invalid request writes nothing. The last word of a file whose size is not a multiple of 4 is padded with zeros.
 
+With the data memory in logic (`memory.data_storage: lut`), JTAG cannot reach it and the subcommand stops before opening the cable.
+
 ## 2. Configuration
 
 | Key | Meaning |

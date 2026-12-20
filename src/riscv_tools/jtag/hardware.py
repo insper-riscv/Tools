@@ -251,8 +251,9 @@ def detect_jtag_hardware(
     ----------
     device_name : str, optional
         A identidade do chip do projeto (`quartus.jtag_device`); o
-        IDCODE dela escolhe o cabo. Sem ela, ou quando nenhum cabo lista
-        o IDCODE, pega-se o primeiro cabo.
+        IDCODE dela escolhe o cabo. Sem ela, ou quando há um cabo só e
+        ele não lista o IDCODE (cadeia quebrada, por exemplo), pega-se o
+        primeiro cabo.
 
     cable : str, optional
         Um nome de cabo imposto por quem chama (`--cable`): ele tem de
@@ -269,8 +270,9 @@ def detect_jtag_hardware(
     ------
     RuntimeError
         A saída do `jtagconfig` não tem linha de cabo (cabo
-        desconectado, driver não carregado etc.), ou um cabo imposto não
-        está listado ou não tem o IDCODE.
+        desconectado, driver não carregado etc.), um cabo imposto não
+        está listado ou não tem o IDCODE, ou há vários cabos e nenhum
+        lista o IDCODE (o primeiro seria o de outra placa).
     """
     cables = read_cables()
     if not cables:
@@ -278,7 +280,13 @@ def detect_jtag_hardware(
     wanted = idcode_of(device_name)
     if cable is not None:
         return _forced(cables, cable, wanted)
-    return _with_idcode(cables, wanted) or cables[0].name
+    found = _with_idcode(cables, wanted)
+    if found is None and wanted and len(cables) > 1:
+        listed = ", ".join(c.name for c in cables)
+        raise RuntimeError(
+            f"no cable lists the IDCODE {wanted}; cables: {listed}"
+        )
+    return found or cables[0].name
 
 
 def jtag_chain_healthy() -> bool:

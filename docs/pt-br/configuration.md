@@ -92,9 +92,9 @@ Não há divisão `tests_real_dir`/`tests_sim_dir`/`golden_dir`. Todo teste em `
 
 | Chave | Significado |
 | :--- | :--- |
-| `data_base` | Endereço de byte base da memória de dados. Obrigatória, como `data_words`, `instr_base`, `instr_words`, `tohost_addr` e `fromhost_addr` |
+| `data_base` | Endereço de byte base da memória de dados. Obrigatória, como `data_words`, `instr_base`, `instr_words` e `tohost_addr` |
 | `tohost_addr` | Endereço de byte do `tohost` do HTIF (8 bytes) |
-| `fromhost_addr` | Endereço de byte do `fromhost` (8 bytes), em que o host escreve para reiniciar o núcleo |
+| `fromhost_addr` | Endereço de byte do `fromhost` (8 bytes), em que o host escreve para reiniciar o núcleo. Sem a chave, fica 8 bytes acima do `tohost` |
 | `data_words` | Profundidade da memória de dados em palavras: usada para zerar a memória inteira e validar o `.mif` de um programa |
 | `instr_base` | Endereço de byte em que a imagem do programa é linkada (0 para uma memória de instruções que começa no endereço 0). O `.mif`/`.hex` de um teste linkado acima de 0 recebe `instr_base / 4` palavras zero à esquerda, porque a memória é endereçada de forma crua, sem subtrair uma base |
 | `instr_origin` | Endereço de byte que a primeira palavra do armazenamento da memória de instruções tem (padrão 0); o `memory_map` o escreve quando a memória de instruções não começa logo depois da BOOT_MEMORY. Com ele o preenchimento à esquerda do `.mif`/`.hex` passa a ser `(instr_base - instr_origin) / 4` palavras e as regiões de memória do Spike começam nele: uma memória de instruções atrás das caches começa na própria base e não tem preenchimento |

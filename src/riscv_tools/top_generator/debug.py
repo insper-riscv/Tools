@@ -12,8 +12,9 @@ from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
 from riscv_tools.top_generator.spec import TopSpec, role_ports
 
 # Índice do nó Virtual JTAG da depuração; o 0 é o carregador da memória
-# de instruções, o 1 a UART, o 2 o display e o 3 a depuração da SDRAM.
-DEBUG_JTAG_INSTANCE = 4
+# de instruções, o 1 a UART, o 2 o display, o 3 a depuração da SDRAM e
+# o 4 a da SRAM (`host_map.SRAM_INSTANCE`).
+DEBUG_JTAG_INSTANCE = 5
 # Porta do `soc` e sinal do topo de cada ponta da cadeia.
 _CHAIN = (
     ("i_debug_tck", "debug_tck"),
