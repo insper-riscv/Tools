@@ -258,6 +258,23 @@ def _shared(debug: _Debug) -> list[Finding]:
     ]
 
 
+def shared_pin_findings(platform: dict[str, Any]) -> list[Finding]:
+    """Confere a V35, que só depende da plataforma.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        O `platform.yaml` já normalizado.
+
+    Returns
+    -------
+    list of Finding
+        Os pinos do `MIPI20` que a plataforma pede duas vezes.
+    """
+    signals, _ = parse_debug_pins(platform)
+    return _shared(_debug(platform, signals))
+
+
 def _wiring(ctx: Context, debug: _Debug) -> list[Finding]:
     """Confere os sinais com o arquivo de pinos da placa."""
     if ctx.pins is None:

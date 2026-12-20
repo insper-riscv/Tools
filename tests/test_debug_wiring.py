@@ -14,7 +14,7 @@ from multifpga_support import (
 )
 from support import check, check_equal, check_in, check_not_in
 
-from riscv_tools.board_inputs import BoardInputs
+from riscv_tools.board_inputs import BoardInputs, InputError
 from riscv_tools.board_ports import build_ports
 from riscv_tools.board_ports.debug import DEBUG_PORTS
 from riscv_tools.memory_map import trace_windows
@@ -170,3 +170,21 @@ def test_the_top_ties_the_nmi_off(tmp_path: Path) -> None:
     platform = yaml.safe_load(platform_file("de0-cv").read_text("utf-8"))
     top, _ = top_of(tmp_path, platform)
     check_in("i_nmi => '0'", top)
+
+
+@pytest.mark.parametrize("width", [2, 4])
+def test_the_generator_refuses_ntrst_with_a_wide_trace(
+    tmp_path: Path, width: int
+) -> None:
+    """A V35 vale já na geração, e não só no `check-memory-map`."""
+    platform = yaml.safe_load(platform_file("de0-cv").read_text("utf-8"))
+    platform["core"]["parameters"] = {
+        "DBG_JTAG": "PINS",
+        "DBG_TRACE": True,
+        "DBG_TRACE_SINK": "PIB",
+        "DBG_TRACE_PIB_WIDTH": width,
+        "DBG_TRACE_CONNECTOR": "MIPI20",
+    }
+    platform["debug_pins"] = _PINS
+    with pytest.raises(InputError, match="nTRST shares pin 16"):
+        top_of(tmp_path, platform)

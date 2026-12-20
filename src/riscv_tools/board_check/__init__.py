@@ -8,6 +8,7 @@ from riscv_tools.board_check.core import (
 )
 from riscv_tools.board_check.findings import Finding
 from riscv_tools.board_check.rules_board import check_chain
+from riscv_tools.board_check.rules_debug import shared_pin_findings
 
 __all__ = [
     "Finding",
@@ -16,4 +17,5 @@ __all__ = [
     "check_platform",
     "check_platform_file",
     "fit_report",
+    "shared_pin_findings",
 ]

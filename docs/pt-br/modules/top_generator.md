@@ -119,7 +119,9 @@ Uma plataforma de alvo `asic` não tem placa, e o topo dela liga só o SoC, a BO
 
 ### 2.8. Depuração e trace
 
-A porta `i_nmi` do `soc` (`Smrnmi`) fica ligada a `'0'`, porque nenhum papel de placa gera NMI, e a ligação não cria pino na FPGA.\n\nCada chave de `debug_pins` vira uma porta do topo, ligada ao `soc`. Os sinais de `aux` não têm porta.
+A porta `i_nmi` do `soc` (`Smrnmi`) fica ligada a `'0'`, porque nenhum papel de placa gera NMI, e a ligação não cria pino na FPGA.
+
+Cada chave de `debug_pins` vira uma porta do topo, ligada ao `soc`. Os sinais de `aux` não têm porta.
 
 | Chave | Porta do topo |
 | :--- | :--- |

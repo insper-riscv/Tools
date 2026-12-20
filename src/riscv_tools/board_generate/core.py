@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools.board_check import shared_pin_findings
 from riscv_tools.board_clocks import ClockPlan, clock_plan
 from riscv_tools.board_generate.vendor_ip import vendor_ip
 from riscv_tools.board_inputs import BoardInputs, InputError, load_inputs
@@ -370,7 +371,8 @@ def generate(request: GenerateRequest) -> Generated:
     Raises
     ------
     InputError
-        Se a família não declara o PLL.
+        Se a família não declara o PLL ou a plataforma pede um pino do
+        `MIPI20` que o trace já usa (V35).
     """
     inputs = load_inputs(
         request.platform_file,
@@ -378,6 +380,9 @@ def generate(request: GenerateRequest) -> Generated:
         request.boards_dir,
         request.chips_dir,
     )
+    shared = shared_pin_findings(inputs.platform)
+    if shared:
+        raise InputError("; ".join(map(str, shared)))
     board_name = str(inputs.board["board"])
     platform_name = str(inputs.platform["platform"])
     stem = _slug(f"{platform_name}_{board_name}")
