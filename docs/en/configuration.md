@@ -103,7 +103,7 @@ No `tests_real_dir`/`tests_sim_dir`/`golden_dir` split. Every test under `c_dir`
 | `boot_memory_words` | Depth of the BOOT_MEMORY in words, for its `.mif` (`program`, and `sim` with `image: mif`) |
 | `launch_addr` | Launch word that `load-data` writes last (see [ram_load](modules/ram_load.md)) |
 
-### 2.6. `flash:` and `flash_image:` (optional; platform with banks in the instruction memory)
+### 2.6. `instr_banks:` and `flash_image:` (optional; platform with banks in the instruction memory)
 
 `instr_banks.banks` comes from the `platform.yaml` (`instr_banks.banks`, see [`memory_map`](modules/memory_map.md)) and lists, for each bank, `name`, `base` and `size` in bytes. Nobody writes it by hand. `flash_image` chooses the bank the programs of the project run in, and `compile` packs each binary into the image of that bank before converting it to `.mif` or `.hex`.
 

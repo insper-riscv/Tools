@@ -12,7 +12,7 @@ The per-language coding rules live in the [organization contribution guides](htt
 | :--- | :--- | :--- |
 | Python | The whole `riscv_tools` package and the tests | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
 | VHDL | The files checked by the `vhdl_style` module | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/vhdl.md) |
-| C | The test programs and minimal runtime in `tests/fixtures/`, which the CI does not check yet (section 4) | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/c.md) |
+| C | The test programs and minimal runtime in `tests/fixtures/` | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/c.md) |
 | Rust | The `semihosting.rs` template of `debug_session`, with no crate, checked only by `rustfmt` | [rust.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/rust.md) |
 | Dockerfile | The `Dockerfile` at the root | [dockerfile.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/dockerfile.md) |
 | Bash | The shell scripts of the fixtures in `tests/fixtures` | [bash.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/bash.md) |
