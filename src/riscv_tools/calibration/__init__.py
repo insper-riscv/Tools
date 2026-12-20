@@ -1,4 +1,4 @@
-"""Measure the area of a family's profiles and fit the estimator."""
+"""Mede a área dos perfis de uma família e ajusta o estimador."""
 
 from riscv_tools.calibration.fit import (
     fit_ratio_check,

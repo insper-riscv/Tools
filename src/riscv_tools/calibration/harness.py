@@ -1,13 +1,12 @@
-"""Measure the profiles of a family with the project's compile command.
+"""Mede os perfis de uma família com o comando de compilação.
 
-For each profile the harness copies the project to a work directory,
-writes the profile into the copy's ``platform.yaml``, regenerates the
-package of the memory map with ``generate-memory-map`` and runs the
-compile script of the project in synthesis only (``quartus_map``), under
-the lock of the machine. It does not synthesize in any other way: the
-script is the one the project already has. The summary of each run goes
-to a record with the seed, the hash of the sources and the version of
-the Quartus, in YAML so it can be versioned.
+Para cada perfil, o harness copia o projeto para um diretório de
+trabalho, escreve o perfil no ``platform.yaml`` da cópia, regenera o
+pacote do mapa de memória com ``generate-memory-map`` e roda o script de
+compilação do projeto só na síntese (``quartus_map``), sob a trava da
+máquina. Ele não sintetiza de outro jeito, o script é o que o projeto já
+tem. O resumo de cada execução vai para um registro com a semente, o hash
+das fontes e a versão do Quartus, em YAML para poder ser versionado.
 """
 
 import fcntl
@@ -63,19 +62,19 @@ Log = Callable[[str], None]
 
 
 def _no_log(_: str) -> None:
-    """Discard a message."""
+    """Descarta uma mensagem."""
 
 
 @dataclass(frozen=True)
 class Tools:
-    """The commands the harness starts.
+    """Os comandos que o harness inicia.
 
     Parameters
     ----------
     riscv_tools : tuple of str
-        Command that starts ``riscv-tools``.
+        Comando que inicia o ``riscv-tools``.
     quartus_sh : str
-        The ``quartus_sh`` executable.
+        O executável ``quartus_sh``.
     """
 
     riscv_tools: tuple[str, ...] = ("riscv-tools",)
@@ -84,18 +83,18 @@ class Tools:
 
 @dataclass(frozen=True)
 class RunOptions:
-    """How a run behaves.
+    """Como uma execução se comporta.
 
     Parameters
     ----------
     keep : bool
-        Keep the work copies (for debugging).
+        Mantém as cópias de trabalho (para depuração).
     log : callable
-        Receives progress messages.
+        Recebe as mensagens de progresso.
     stop_after : str
-        ``"map"`` (synthesis only) or ``"fit"``; with ``"fit"`` the
-        record also carries what the fitter reported, to measure the
-        ratio between the two.
+        ``"map"`` (só síntese) ou ``"fit"``. Com ``"fit"``, o registro
+        também leva o que o fitter relatou, para medir a razão entre os
+        dois.
     """
 
     keep: bool = False
@@ -105,22 +104,22 @@ class RunOptions:
 
 @dataclass(frozen=True)
 class Settings:
-    """Where the harness works and which tools it calls.
+    """Onde o harness trabalha e que ferramentas chama.
 
     Parameters
     ----------
     project : Path
-        Root of the original project; it is never changed.
+        Raiz do projeto original, que nunca é alterado.
     work_dir : Path
-        Directory for the throwaway copies.
+        Diretório das cópias descartáveis.
     out_dir : Path
-        Directory of the raw records.
+        Diretório dos registros crus.
     lock : Path
-        Lock file of the machine's Quartus.
+        Arquivo de trava do Quartus da máquina.
     tools : Tools
-        The commands of ``riscv-tools`` and ``quartus_sh``.
+        Os comandos do ``riscv-tools`` e do ``quartus_sh``.
     run : RunOptions
-        Whether to keep the copies, where to log and where to stop.
+        Se mantém as cópias, onde registra e onde para.
     """
 
     project: Path
@@ -133,25 +132,25 @@ class Settings:
 
 @contextmanager
 def machine_lock(path: Path, log: Log = _no_log) -> Generator[None]:
-    """Hold the exclusive lock of the machine's Quartus.
+    """Segura a trava exclusiva do Quartus da máquina.
 
     Parameters
     ----------
     path : Path
-        Lock file, ``/tmp/quartus-<host>.lock``; the same one the other
-        tracks take with ``flock``.
+        Arquivo de trava, ``/tmp/quartus-<host>.lock``, o mesmo que as
+        outras frentes tomam com ``flock``.
     log : callable, optional
-        Receives a message when the lock is not free at once.
+        Recebe uma mensagem quando a trava não está livre de imediato.
 
     Yields
     ------
     None
-        While the lock is held.
+        Enquanto a trava está tomada.
 
     Raises
     ------
     NotALockError
-        The path is a link or something other than a regular file.
+        O caminho é um link ou algo que não é um arquivo comum.
     """
     fd = open_lock(path)
     try:
@@ -166,30 +165,30 @@ def machine_lock(path: Path, log: Log = _no_log) -> Generator[None]:
 
 
 def copy_project(root: Path, dest: Path) -> None:
-    """Copy the project without version control or build output.
+    """Copia o projeto sem controle de versão nem saída de build.
 
     Parameters
     ----------
     root : Path
-        Root of the project (the parent repository with its modules).
+        Raiz do projeto (o repositório pai com os módulos).
     dest : Path
-        New directory; it must not exist.
+        Diretório novo, que não pode existir.
     """
     shutil.copytree(root, dest, ignore=shutil.ignore_patterns(*IGNORED))
 
 
 def apply_profile(platform: Path, definition: ProfileDef) -> None:
-    """Write a profile into a ``platform.yaml`` (a copy of it).
+    """Escreve um perfil num ``platform.yaml`` (uma cópia dele).
 
-    Without the Interrupts extra the ``interrupts`` section and the
-    CLINT and PLIC slots go away, as the generator requires.
+    Sem o extra Interrupts, a seção ``interrupts`` e os slots do CLINT e
+    do PLIC saem, como o gerador exige.
 
     Parameters
     ----------
     platform : Path
-        The ``platform.yaml`` of the work copy.
+        O ``platform.yaml`` da cópia de trabalho.
     definition : ProfileDef
-        The profile.
+        O perfil.
     """
     data = cast(
         "dict[str, Any]", yaml.safe_load(platform.read_text(encoding="utf-8"))
@@ -217,24 +216,24 @@ def apply_profile(platform: Path, definition: ProfileDef) -> None:
 
 
 def complete_package(package: Path, reference: str) -> list[str]:
-    """Add to a generated package the constants the top still reads.
+    """Completa o pacote gerado com as constantes que o topo lê.
 
-    The top of the project reads the constants of the interrupts
-    (``PLIC_ADDR_WIDTH``, ``IRQ_*``) even when the profile has none, so
-    a package generated without them does not elaborate. The missing
-    declarations come from the package of the unchanged platform.
+    O topo do projeto lê as constantes das interrupções
+    (``PLIC_ADDR_WIDTH``, ``IRQ_*``) mesmo quando o perfil não tem
+    nenhuma, então um pacote gerado sem elas não elabora. As declarações
+    que faltam vêm do pacote da plataforma sem alteração.
 
     Parameters
     ----------
     package : Path
-        The generated package of the work copy.
+        O pacote gerado da cópia de trabalho.
     reference : str
-        Text of the package generated from the unchanged platform.
+        Texto do pacote gerado da plataforma sem alteração.
 
     Returns
     -------
     list of str
-        Names of the constants added.
+        Nomes das constantes acrescentadas.
     """
     text = package.read_text(encoding="utf-8")
     present = {name.lower() for _, name in CONSTANT.findall(text)}
@@ -251,22 +250,23 @@ def complete_package(package: Path, reference: str) -> list[str]:
 
 
 def sources_hash(project: Path, qsf: Path, extra: Sequence[Path]) -> str:
-    """Hash the sources the Quartus reads.
+    """Faz o hash das fontes que o Quartus lê.
 
     Parameters
     ----------
     project : Path
-        Root of the (work) project.
+        Raiz do projeto (de trabalho).
     qsf : Path
-        Settings file; its file assignments name the sources.
+        Arquivo de configuração, cujas atribuições de arquivo nomeiam as
+        fontes.
     extra : sequence of Path
-        Files that shape the run without being in the settings file,
-        such as the ``platform.yaml``.
+        Arquivos que moldam a execução sem estar no arquivo de
+        configuração, como o ``platform.yaml``.
 
     Returns
     -------
     str
-        SHA-256 over the relative path and the bytes of each file.
+        SHA-256 sobre o caminho relativo e os bytes de cada arquivo.
     """
     names = {
         (qsf.parent / (quoted or bare)).resolve()
@@ -282,7 +282,7 @@ def sources_hash(project: Path, qsf: Path, extra: Sequence[Path]) -> str:
 
 
 def _git(root: Path, *args: str) -> str | None:
-    """Run git in ``root``; None when it fails."""
+    """Roda o git em ``root``, ou None quando falha."""
     done = run_tool(
         ["git", "-C", str(root), *args],
         capture_output=True,
@@ -294,18 +294,18 @@ def _git(root: Path, *args: str) -> str | None:
 
 
 def revisions(root: Path) -> dict[str, str]:
-    """Read the commit of the project and of each of its modules.
+    """Lê o commit do projeto e de cada módulo dele.
 
     Parameters
     ----------
     root : Path
-        Root of the original project (a git repository).
+        Raiz do projeto original (um repositório git).
 
     Returns
     -------
     dict of {str: str}
-        ``"."`` and each submodule path to its commit; empty when git
-        cannot tell.
+        ``"."`` e o caminho de cada submódulo com o commit dele, vazio
+        quando o git não sabe dizer.
     """
     head = _git(root, "rev-parse", "HEAD")
     modules = _git(root, "submodule", "status")
@@ -322,22 +322,22 @@ def revisions(root: Path) -> dict[str, str]:
 def run_generate(
     riscv_tools: Sequence[str], root: Path, platform: str
 ) -> None:
-    """Regenerate the files of the memory map of a work copy.
+    """Regenera os arquivos do mapa de memória de uma cópia.
 
     Parameters
     ----------
     riscv_tools : sequence of str
-        Command that starts ``riscv-tools`` (a container wrapper, for
-        instance).
+        Comando que inicia o ``riscv-tools`` (um invólucro de container,
+        por exemplo).
     root : Path
-        Root of the work copy.
+        Raiz da cópia de trabalho.
     platform : str
-        Platform YAML relative to the root.
+        YAML de plataforma relativo à raiz.
 
     Raises
     ------
     RuntimeError
-        When the generator fails.
+        Quando o gerador falha.
     """
     done = run_tool(
         [
@@ -360,7 +360,7 @@ def run_generate(
 
 
 def _package_path(work: Path, platform: str) -> Path:
-    """Locate the generated VHDL package named by the platform."""
+    """Localiza o pacote VHDL gerado que a plataforma nomeia."""
     data = cast(
         "Mapping[str, Any]",
         yaml.safe_load((work / platform).read_text(encoding="utf-8")),
@@ -375,23 +375,23 @@ def materialize(
     work: Path,
     riscv_tools: Sequence[str],
 ) -> list[str]:
-    """Write a profile into a work copy and regenerate its package.
+    """Escreve um perfil numa cópia e regenera o pacote dela.
 
     Parameters
     ----------
     plan : ProfileList
-        The family's plan.
+        O plano da família.
     definition : ProfileDef
-        The profile.
+        O perfil.
     work : Path
-        Work copy of the project.
+        Cópia de trabalho do projeto.
     riscv_tools : sequence of str
-        Command that starts ``riscv-tools``.
+        Comando que inicia o ``riscv-tools``.
 
     Returns
     -------
     list of str
-        Constants added to the package by complete_package.
+        Constantes que complete_package acrescentou ao pacote.
     """
     run_generate(riscv_tools, work, plan.platform)
     package = _package_path(work, plan.platform)
@@ -404,30 +404,29 @@ def materialize(
 def generate_project(
     plan: ProfileList, work: Path, riscv_tools: Sequence[str]
 ) -> tuple[Path, str]:
-    """Write the Quartus project of the board with ``board generate``.
+    """Escreve o projeto Quartus da placa com o ``board generate``.
 
-    The package of the memory map of the work copy is a source of the
-    project: it is the component named in ``plan.targets``.
+    O pacote do mapa de memória da cópia de trabalho é uma fonte do
+    projeto, o componente nomeado em ``plan.targets``.
 
     Parameters
     ----------
     plan : ProfileList
-        The family's plan, with ``board`` and ``targets``.
+        O plano da família, com ``board`` e ``targets``.
     work : Path
-        Work copy of the project.
+        Cópia de trabalho do projeto.
     riscv_tools : sequence of str
-        Command that starts ``riscv-tools``.
+        Comando que inicia o ``riscv-tools``.
 
     Returns
     -------
     tuple
-        The folder of the generated project and the name of its
-        revision.
+        A pasta do projeto gerado e o nome da revisão dele.
 
     Raises
     ------
     RuntimeError
-        When the generator fails or leaves no project file.
+        Quando o gerador falha ou não deixa arquivo de projeto.
     """
     out = work / "build"
     done = run_tool(
@@ -461,7 +460,7 @@ def generate_project(
 
 
 def _device(qsf: Path) -> str | None:
-    """Read the device a settings file targets."""
+    """Lê o dispositivo que um arquivo de configuração mira."""
     found = QSF_DEVICE.search(qsf.read_text(encoding="utf-8"))
     return found.group(1) if found else None
 
@@ -469,7 +468,7 @@ def _device(qsf: Path) -> str | None:
 def _project(
     plan: ProfileList, work: Path, riscv_tools: Sequence[str]
 ) -> tuple[Path, str, Path]:
-    """Find the folder, the revision and the settings file of a run."""
+    """Acha a pasta, a revisão e a configuração de uma execução."""
     if plan.board:
         folder, revision = generate_project(plan, work, riscv_tools)
         return folder, revision, folder / f"{revision}.qsf"
@@ -484,34 +483,34 @@ def run_synthesis(
     settings: Settings,
     project: tuple[Path, str] | None = None,
 ) -> tuple[list[str], str]:
-    """Run the compile command of the project up to the stop point.
+    """Roda o comando de compilação do projeto até o ponto de parada.
 
-    With a hand-written project this is its script; with a generated
-    one it is the single compile script that ``program --stop-after``
-    runs, so there is no other way to synthesize.
+    Num projeto escrito à mão, é o script dele. Num projeto gerado, é o
+    único script de compilação que o ``program --stop-after`` roda, de
+    modo que não há outro jeito de sintetizar.
 
     Parameters
     ----------
     plan : ProfileList
-        The family's plan.
+        O plano da família.
     definition : ProfileDef
-        The profile; its generics go to the script as ``NAME=value``.
+        O perfil, cujos generics vão ao script como ``NAME=value``.
     work : Path
-        Work copy of the project.
+        Cópia de trabalho do projeto.
     settings : Settings
-        Gives the ``quartus_sh`` executable and the stop point.
+        Dá o executável ``quartus_sh`` e o ponto de parada.
     project : tuple, optional
-        Folder and revision of a generated project.
+        Pasta e revisão de um projeto gerado.
 
     Returns
     -------
     tuple
-        The command that ran and its log.
+        O comando que rodou e o log dele.
 
     Raises
     ------
     RuntimeError
-        When the script fails or times out.
+        Quando o script falha ou estoura o tempo.
     """
     if project is not None:
         folder, revision = project
@@ -558,22 +557,22 @@ def run_synthesis(
 
 
 def read_synthesis(folder: Path) -> ResourceUsage:
-    """Read the synthesis reports a run left next to the project.
+    """Lê os relatórios de síntese que a execução deixou no projeto.
 
     Parameters
     ----------
     folder : Path
-        Folder of the Quartus project (its ``output_files`` has them).
+        Pasta do projeto Quartus (o ``output_files`` dele os tem).
 
     Returns
     -------
     ResourceUsage
-        The resources after the synthesis.
+        Os recursos após a síntese.
 
     Raises
     ------
     RuntimeError
-        When the report is missing or the synthesis did not succeed.
+        Quando o relatório falta ou a síntese não teve sucesso.
     """
     output = folder / "output_files"
     reports = sorted(output.glob("*.map.rpt"))
@@ -593,22 +592,22 @@ def read_synthesis(folder: Path) -> ResourceUsage:
 
 
 def read_fit(folder: Path) -> ResourceUsage:
-    """Read the fitter reports a run left next to the project.
+    """Lê os relatórios do fitter que a execução deixou no projeto.
 
     Parameters
     ----------
     folder : Path
-        Folder of the Quartus project.
+        Pasta do projeto Quartus.
 
     Returns
     -------
     ResourceUsage
-        The resources after the fitter.
+        Os recursos após o fitter.
 
     Raises
     ------
     RuntimeError
-        When the report is missing or the fitter did not succeed.
+        Quando o relatório falta ou o fitter não teve sucesso.
     """
     output = folder / "output_files"
     reports = sorted(output.glob("*.fit.rpt"))
@@ -633,27 +632,27 @@ def record_of(
     facts: Mapping[str, Any],
     fitted: ResourceUsage | None = None,
 ) -> dict[str, Any]:
-    """Build the raw record of a measurement.
+    """Monta o registro cru de uma medição.
 
     Parameters
     ----------
     plan : ProfileList
-        The family's plan.
+        O plano da família.
     definition : ProfileDef
-        The profile.
+        O perfil.
     usage : ResourceUsage
-        What the synthesis reported.
+        O que a síntese relatou.
     facts : mapping
         ``sources_hash``, ``revisions``, ``added_constants``,
-        ``command``, ``elapsed_s`` and ``device`` (from the settings
-        file when the summary does not name it).
+        ``command``, ``elapsed_s`` e ``device`` (do arquivo de
+        configuração quando o resumo não o nomeia).
     fitted : ResourceUsage, optional
-        What the fitter reported; adds ``fit_result``.
+        O que o fitter relatou, que acrescenta ``fit_result``.
 
     Returns
     -------
     dict of {str: Any}
-        The record, in the order the file keeps.
+        O registro, na ordem que o arquivo mantém.
     """
 
     def amount(value: Any) -> int | None:
@@ -714,9 +713,10 @@ def is_current(
     generics: Any,
     with_fit: bool = False,
 ) -> bool:
-    """Tell whether a record already holds this exact measurement.
+    """Diz se um registro já tem exatamente esta medição.
 
-    A run that stops after the fitter needs the fitter's numbers too.
+    Uma execução que para depois do fitter precisa também dos números
+    dele.
     """
     if not path.exists():
         return False
@@ -732,7 +732,7 @@ def is_current(
 
 
 def _record_path(settings: Settings, definition: ProfileDef) -> Path:
-    """Locate the record of a profile inside the records folder."""
+    """Localiza o registro de um perfil na pasta dos registros."""
     return contained(settings.out_dir, f"{definition.id}.yaml")
 
 
@@ -741,28 +741,28 @@ def measure(
     definition: ProfileDef,
     settings: Settings,
 ) -> str:
-    """Measure one profile and write its record.
+    """Mede um perfil e escreve o registro dele.
 
     Parameters
     ----------
     plan : ProfileList
-        The family's plan.
+        O plano da família.
     definition : ProfileDef
-        The profile.
+        O perfil.
     settings : Settings
-        Where the project, the work area and the tools are.
+        Onde estão o projeto, a área de trabalho e as ferramentas.
 
     Returns
     -------
     str
-        ``"measured"`` or ``"current"`` (a record of this exact
-        measurement already existed).
+        ``"measured"`` ou ``"current"`` (um registro desta exata medição
+        já existia).
 
     Raises
     ------
     ValueError
-        When the work copy or the record of the id would be outside its
-        folder; nothing is removed or written then.
+        Quando a cópia de trabalho ou o registro do id ficaria fora da
+        pasta dele, e então nada é removido nem escrito.
     """
     work = contained(settings.work_dir, definition.id)
     _record_path(settings, definition)
@@ -782,7 +782,7 @@ def _measure_in(
     settings: Settings,
     work: Path,
 ) -> str:
-    """Measure a profile in its project copy and write the record."""
+    """Mede um perfil na cópia do projeto e escreve o registro."""
     added = materialize(plan, definition, work, settings.tools.riscv_tools)
     project = _project(plan, work, settings.tools.riscv_tools)
     digest = sources_hash(work, project[2], [work / plan.platform])
@@ -824,10 +824,10 @@ def _synthesize(
     work: Path,
     project: tuple[Path, str, Path],
 ) -> tuple[ResourceUsage, ResourceUsage | None, list[str], int]:
-    """Run the synthesis under the machine lock and read its reports.
+    """Roda a síntese sob a trava da máquina e lê os relatórios.
 
-    Returns the usage, the usage after the fitter (None unless the run
-    stops after it), the command and the elapsed seconds.
+    Retorna o uso, o uso após o fitter (None a não ser que a execução
+    pare depois dele), o comando e os segundos decorridos.
     """
     folder, revision, _ = project
     started = time.monotonic()
@@ -849,29 +849,29 @@ def run_all(
     settings: Settings,
     only: Sequence[str] = (),
 ) -> dict[str, str]:
-    """Measure the profiles of the plan one after the other.
+    """Mede os perfis do plano um depois do outro.
 
-    A profile whose record already holds the same sources, seed and
-    generics is skipped, so an interrupted run resumes.
+    Um perfil cujo registro já tem as mesmas fontes, semente e generics é
+    pulado, de modo que uma execução interrompida continua.
 
     Parameters
     ----------
     plan : ProfileList
-        The family's plan.
+        O plano da família.
     settings : Settings
-        Where the project, the work area and the tools are.
+        Onde estão o projeto, a área de trabalho e as ferramentas.
     only : sequence of str, optional
-        Ids to measure; all of them when empty.
+        Ids a medir. Todos quando vazio.
 
     Returns
     -------
     dict of {str: str}
-        Profile id to ``"measured"`` or ``"current"``.
+        Id do perfil para ``"measured"`` ou ``"current"``.
 
     Raises
     ------
     ValueError
-        When an id of ``only`` is not in the plan.
+        Quando um id de ``only`` não está no plano.
     """
     ids = {item.id for item in plan.profiles}
     unknown = [name for name in only if name not in ids]
