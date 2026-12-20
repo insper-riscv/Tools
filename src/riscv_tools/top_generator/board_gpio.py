@@ -1,4 +1,4 @@
-"""Wire an adaptive GPIO register bank to numbered expansion pins."""
+"""Liga um banco de GPIO adaptável aos pinos numerados de expansão."""
 
 from typing import Any
 
@@ -12,7 +12,7 @@ _GROUP_WORD_BITS = 4
 
 
 def gpio_groups(spec: TopSpec, item: dict[str, Any]) -> list[list[int]]:
-    """Validate group members against the physical board ports."""
+    """Valida os membros dos grupos contra as portas físicas da placa."""
     count = sum(p.width for p in role_ports(spec, "gpio"))
     if not 1 <= count <= _MAX_FIELDS:
         raise InputError(
@@ -31,7 +31,7 @@ def gpio_groups(spec: TopSpec, item: dict[str, Any]) -> list[list[int]]:
 
 
 def gpio_address_bits(spec: TopSpec, items: list[dict[str, Any]]) -> int:
-    """Validate disjoint banks and return their address width."""
+    """Valida bancos disjuntos e devolve a largura de endereço deles."""
     claimed: set[int] = set()
     bits = 1
     for item in items:
@@ -178,13 +178,13 @@ def _refuse_taken(name: str, ports: list[Port], members: list[int]) -> None:
 def gpio_lines(
     spec: TopSpec, item: dict[str, Any]
 ) -> tuple[list[str], list[str]]:
-    """Instantiate the register bank and connect physical ports.
+    """Instancia o banco de registradores e liga as portas físicas.
 
     Returns
     -------
     tuple of (list of str, list of str)
-        The lines of the body, and the declarations and assignments of
-        the local signals of the input-only pins.
+        As linhas do corpo e as declarações e atribuições dos sinais
+        locais dos pinos só de entrada.
     """
     ports = role_ports(spec, "gpio")
     count = sum(p.width for p in ports)
@@ -203,7 +203,7 @@ def gpio_lines(
         f"i_write => ext_we({pos})",
         f"i_read => ext_re({pos})",
         f"o_data_out => ext_rdata(32 * {pos} + 31 downto 32 * {pos})",
-        # No interrupt source is declared for expansion GPIO yet.
+        # O GPIO de expansão ainda não declara fonte de interrupção.
         "o_irq => open",
     ]
     _refuse_taken(name, ports, members)

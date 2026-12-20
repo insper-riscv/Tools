@@ -1,4 +1,4 @@
-"""Write the files an ASIC flow takes: top, SDC, sources and macros."""
+"""Escreve o top, o SDC, as fontes e as macros de um fluxo ASIC."""
 
 import json
 from dataclasses import dataclass
@@ -15,16 +15,16 @@ from riscv_tools.top_generator.asic import render_asic_top
 
 @dataclass(frozen=True)
 class Generated:
-    """What `generate_files` wrote.
+    """O que `generate_files` escreveu.
 
     Parameters
     ----------
     files : dict of {str: Path}
-        `top`, `sdc`, `sources` and `macros`.
+        `top`, `sdc`, `sources` e `macros`.
     sources : tuple of str
-        The VHDL files of the design, from the workspace root.
+        Os arquivos VHDL do projeto, a partir da raiz do workspace.
     macros : tuple of Macro
-        The macros of the design.
+        As macros do projeto.
     """
 
     files: dict[str, Path]
@@ -33,7 +33,7 @@ class Generated:
 
 
 def map_package(design: AsicDesign) -> str:
-    """Give the text of the package of the memory map of a design."""
+    """Devolve o texto do pacote do mapa de memória de um projeto."""
     rendered = memory_map.render_all(design.platform_file, design.root)
     wanted = f"{design.top.package}.vhd"
     for path, text in rendered.items():
@@ -43,31 +43,30 @@ def map_package(design: AsicDesign) -> str:
 
 
 def design_sources(design: AsicDesign) -> tuple[str, ...]:
-    """List the files synthesis takes, with the ASIC components."""
+    """Lista os arquivos da síntese, com os componentes ASIC."""
     return tuple(ordered_sources(design.root, [design.component], ASIC))
 
 
 def generate_files(design: AsicDesign, out: Path) -> Generated:
-    """Write the top into the platform and the other files into `out`.
+    """Escreve o top na plataforma e os demais arquivos em `out`.
 
     Parameters
     ----------
     design : AsicDesign
-        The design.
+        O projeto.
     out : Path
-        Folder of the SDC, the list of sources and the manifest of
-        macros.
+        Pasta do SDC, da lista de fontes e do manifesto de macros.
 
     Returns
     -------
     Generated
-        What was written.
+        O que foi escrito.
 
     Raises
     ------
     ValueError
-        If the platform cannot be rendered or `paths.yaml` does not
-        list the top.
+        Se a plataforma não puder ser renderizada ou o `paths.yaml` não
+        listar o top.
     """
     macros = declared_macros(design, map_package(design))
     top = design.top_file

@@ -1,7 +1,7 @@
-"""The macros an ASIC design instantiates, from its platform.
+"""As macros que um projeto ASIC instancia, segundo sua plataforma.
 
-The list is worked out from the sizes of the memory map and the widths
-of the pins, not from the netlist, so the check can compare the two.
+A lista sai dos tamanhos do mapa de memória e das larguras dos pinos, e
+não da netlist, para que a checagem possa comparar as duas.
 """
 
 import re
@@ -23,16 +23,16 @@ FLASH_CONTENT = "./init.mif"
 
 @dataclass(frozen=True)
 class Macro:
-    """One kind of macro of a design.
+    """Um tipo de macro de um projeto.
 
     Parameters
     ----------
     name : str
-        The cell.
+        A célula.
     generics : tuple of tuple of (str, int or str)
-        Its generics, sorted by name.
+        Seus generics, ordenados pelo nome.
     instances : int
-        How many of these the design has.
+        Quantas delas o projeto tem.
     """
 
     name: str
@@ -40,7 +40,7 @@ class Macro:
     instances: int
 
     def as_json(self) -> dict[str, object]:
-        """Write the macro as the manifest does."""
+        """Escreve a macro como o manifesto a escreve."""
         return {
             "name": self.name,
             "generics": dict(self.generics),
@@ -49,7 +49,7 @@ class Macro:
 
 
 def grouped(found: Iterable[Key]) -> tuple[Macro, ...]:
-    """Count equal macros, sorted by name and generics."""
+    """Conta as macros iguais, ordenadas por nome e generics."""
     counted = Counter(found)
     return tuple(
         Macro(name, generics, counted[name, generics])
@@ -58,12 +58,12 @@ def grouped(found: Iterable[Key]) -> tuple[Macro, ...]:
 
 
 def key(name: str, **generics: Value) -> Key:
-    """Identify a macro by its cell and generics."""
+    """Identifica uma macro pela célula e pelos generics."""
     return name, tuple(sorted(generics.items()))
 
 
 def _sizes(package: str) -> dict[str, int]:
-    """Read the sizes of the memories from the package of the map."""
+    """Lê do pacote do mapa os tamanhos das memórias."""
     found = {name: int(value) for name, value in _CONSTANT.findall(package)}
     wanted = (
         "BOOT_MEMORY_SIZE_BYTES",
@@ -77,7 +77,7 @@ def _sizes(package: str) -> dict[str, int]:
 
 
 def _rom(size_bytes: int, content: str) -> Key:
-    """Identify a mask instruction memory of 32-bit words."""
+    """Identifica uma ROM de instruções com palavras de 32 bits."""
     words = size_bytes // 4
     return key(
         "rom_1r",
@@ -89,21 +89,21 @@ def _rom(size_bytes: int, content: str) -> Key:
 
 
 def declared_macros(design: AsicDesign, package: str) -> tuple[Macro, ...]:
-    """List the macros a design has to keep as black boxes.
+    """Lista as macros que um projeto deve manter como caixas-pretas.
 
     Parameters
     ----------
     design : AsicDesign
-        The design.
+        O projeto.
     package : str
-        The text of the package of the memory map.
+        O texto do pacote do mapa de memória.
 
     Returns
     -------
     tuple of Macro
-        The BOOT_MEMORY instruction memory, the two read ports of the
-        instruction memory, the SRAM of the data and the banks of I/O
-        cells.
+        A memória de instruções BOOT_MEMORY, as duas portas de leitura
+        da memória de instruções, a SRAM dos dados e os bancos de
+        células de E/S.
     """
     sizes = _sizes(package)
     flash = _rom(sizes["INSTR_STORAGE_BYTES"], FLASH_CONTENT)

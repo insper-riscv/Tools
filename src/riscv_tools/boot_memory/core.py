@@ -1,8 +1,8 @@
-"""Build the shared bootloader of a project (its boot_memory.S).
+"""Gera o bootloader comum de um projeto (o seu boot_memory.S).
 
-The boot memory has no test source and no crt0 pairing, so it is built
-once per invocation instead of once per test, and the caller reuses its
-image.
+A memória de boot não tem fonte de teste nem par com o crt0, por isso é
+gerada uma vez por execução, e não uma vez por teste, e o chamador
+reaproveita a imagem.
 """
 
 from dataclasses import dataclass
@@ -26,27 +26,27 @@ def boot_gcc_args(
     elf: Path,
     *extra: str,
 ) -> list[str]:
-    """List the gcc arguments that build the boot memory.
+    """Lista os argumentos do gcc que geram a memória de boot.
 
     Parameters
     ----------
     march : str
-        The `-march`, such as `rv32i` or `rv32e`.
+        O `-march`, como `rv32i` ou `rv32e`.
     abi : str
-        The `-mabi`, such as `ilp32` or `ilp32e`.
+        O `-mabi`, como `ilp32` ou `ilp32e`.
     linker : Path
-        The linker script of the boot memory.
+        O linker script da memória de boot.
     source : Path
-        The `boot_memory.S`.
+        O `boot_memory.S`.
     elf : Path
-        The ELF to write.
+        O ELF a escrever.
     *extra : str
-        More options, placed before the linker script.
+        Outras opções, colocadas antes do linker script.
 
     Returns
     -------
     list of str
-        The arguments after the gcc binary.
+        Os argumentos depois do binário do gcc.
     """
     return [
         f"-march={march}",
@@ -67,16 +67,17 @@ def boot_gcc_args(
 
 @dataclass(frozen=True)
 class BootMemoryOptions:
-    """What varies between boot memory builds.
+    """O que varia entre as gerações da memória de boot.
 
     Parameters
     ----------
     hex_format : str
-        "words" for one 32-bit word per line, "verilog" for the
-        `objcopy -O verilog` layout (see compiler.elf_to_verilog_hex).
+        "words" para uma palavra de 32 bits por linha, "verilog" para o
+        formato do `objcopy -O verilog` (ver
+        compiler.elf_to_verilog_hex).
     base : str
-        The base ISA letter of the platform: `i` for RV32I (`ilp32`) or
-        `e` for RV32E (`ilp32e`).
+        A letra da ISA base da plataforma, `i` para RV32I (`ilp32`) ou
+        `e` para RV32E (`ilp32e`).
     """
 
     hex_format: str = "words"
@@ -90,30 +91,30 @@ def build_boot_memory(
     build_dir: Path,
     options: BootMemoryOptions | None = None,
 ) -> Path:
-    """Compile boot_memory.S/.ld into a flat .bin, then a .hex.
+    """Compila boot_memory.S/.ld num .bin plano e depois num .hex.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section: needs `gcc` and
+        A seção `toolchain:` da configuração do projeto, com `gcc` e
         `objcopy`.
     paths_cfg : dict of {str: Any}
-        The project's `paths:` config section: needs `boot_memory` and
+        A seção `paths:` da configuração do projeto, com `boot_memory` e
         `boot_memory_linker_script`.
     root : Path
-        The consuming project's root directory; paths_cfg entries are
-        resolved relative to this.
+        O diretório raiz do projeto consumidor, a partir do qual as
+        entradas de paths_cfg são resolvidas.
     build_dir : Path
-        Directory to write boot_memory.elf/.bin/.hex into (created if
-        missing).
+        Diretório onde escrever boot_memory.elf/.bin/.hex (criado se não
+        existir).
     options : BootMemoryOptions, optional
-        The hex layout and the base ISA; the defaults are one word per
-        line and RV32I.
+        O formato do hex e a ISA base. O padrão é uma palavra por linha
+        e RV32I.
 
     Returns
     -------
     Path
-        Path to the compiled boot_memory.hex.
+        Caminho do boot_memory.hex compilado.
     """
     options = options or BootMemoryOptions()
     base = options.base
