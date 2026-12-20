@@ -1,4 +1,4 @@
-"""Make a whole project: workspace, platform and the project files."""
+"""Monta um projeto inteiro, do espaço de trabalho aos arquivos."""
 
 import shutil
 from collections.abc import Callable
@@ -20,22 +20,22 @@ from riscv_tools.project import Manifest, write_launcher, write_manifest
 
 @dataclass(frozen=True)
 class Request:
-    """What it takes to make a project.
+    """O necessário para montar um projeto.
 
     Parameters
     ----------
     spec : ProjectSpec
-        The choices.
+        As escolhas.
     directory : Path
-        Folder the project folder is created in.
+        Pasta em que a pasta do projeto é criada.
     make_workspace : Callable of Path
-        Creates the workspace in the folder it is given.
+        Cria o espaço de trabalho na pasta recebida.
     workspace : Path or None
-        An existing workspace to use instead of a new one.
+        Um espaço de trabalho existente, usado no lugar de um novo.
     generate : bool
-        Whether to generate the files that follow from the platform.
+        Se os arquivos que decorrem da plataforma são gerados.
     language : str
-        Language of the `README.md`, `pt` or `en`.
+        Idioma do `README.md`, `pt` ou `en`.
     """
 
     spec: ProjectSpec
@@ -48,16 +48,16 @@ class Request:
 
 @dataclass(frozen=True)
 class Project:
-    """A project that was made.
+    """Um projeto montado.
 
     Parameters
     ----------
     folder : Path
-        The project folder.
+        A pasta do projeto.
     workspace : Path
-        The workspace in it.
+        O espaço de trabalho dentro dela.
     created : Created
-        The new platform.
+        A nova plataforma.
     """
 
     folder: Path
@@ -66,14 +66,14 @@ class Project:
 
 
 class GenerationError(RuntimeError):
-    """A generation step that failed after the platform was written.
+    """Um passo de geração que falhou depois de escrita a plataforma.
 
     Parameters
     ----------
     message : str
-        What failed.
+        O que falhou.
     project : Project
-        What was made, which stays on disk.
+        O que foi montado, que continua no disco.
     """
 
     def __init__(self, message: str, project: Project) -> None:
@@ -82,24 +82,25 @@ class GenerationError(RuntimeError):
 
 
 def _platform(request: Request) -> Project:
-    """Make the workspace and the platform in it.
+    """Cria o espaço de trabalho e a plataforma dentro dele.
 
-    A project folder this call creates is removed when it fails.
+    Uma pasta de projeto criada por esta chamada é removida se ela
+    falhar.
 
     Parameters
     ----------
     request : Request
-        The request.
+        O pedido.
 
     Returns
     -------
     Project
-        The project with its platform written.
+        O projeto com a plataforma escrita.
 
     Raises
     ------
     FileExistsError
-        If the project folder already exists.
+        Se a pasta do projeto já existir.
     """
     if request.workspace is not None:
         workspace = request.workspace.resolve()
@@ -124,24 +125,24 @@ def _platform(request: Request) -> Project:
 
 
 def create_project(request: Request) -> Project:
-    """Make a project.
+    """Monta um projeto.
 
     Parameters
     ----------
     request : Request
-        The request.
+        O pedido.
 
     Returns
     -------
     Project
-        The project.
+        O projeto.
 
     Raises
     ------
     ValueError
-        If a choice is not accepted; nothing stays on disk.
+        Se uma escolha não for aceita; nada fica no disco.
     GenerationError
-        If a generation step fails; the project stays on disk.
+        Se um passo de geração falhar; o projeto continua no disco.
     """
     spec = request.spec
     # A placa e o perfil são conferidos contra o catálogo, que só existe

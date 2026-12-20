@@ -1,4 +1,4 @@
-"""Run a program under Spike and keep its commit log."""
+"""Roda um programa no Spike e guarda o log de commit dele."""
 
 from pathlib import Path
 
@@ -12,23 +12,23 @@ def record_spike(
     log_path: Path,
     timeout_s: float = 60.0,
 ) -> SpikeRunResult:
-    """Run elf_path under Spike with the commit log on.
+    """Roda elf_path no Spike com o log de commit ligado.
 
     Parameters
     ----------
     target : SpikeTarget
-        The Spike run settings.
+        Os ajustes da execução do Spike.
     elf_path : Path
-        The program.
+        O programa.
     log_path : Path
-        Where Spike writes the log.
+        Onde o Spike escreve o log.
     timeout_s : float, optional
-        Seconds to wait for the program to write `tohost`.
+        Segundos a esperar o programa escrever `tohost`.
 
     Returns
     -------
     SpikeRunResult
-        The verdict of the run; the log is at log_path.
+        O veredito da execução; o log fica em log_path.
     """
     flags = ("-l", f"--log={log_path}", "--log-commits")
     return run_elf(target, elf_path, timeout_s, extra_args=flags)

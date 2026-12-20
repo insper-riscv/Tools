@@ -1,4 +1,4 @@
-"""Save a RAM's content to a .mif over JTAG."""
+"""Salva o conteúdo de uma RAM em um .mif por JTAG."""
 
 import struct
 from collections.abc import Callable, Sequence
@@ -15,26 +15,28 @@ def dump_ram(
     out_mif: Path,
     words: Sequence[int] | None = None,
 ) -> None:
-    """Save the data memory content to a .mif over JTAG.
+    """Salva o conteúdo da memória de dados em um .mif por JTAG.
 
-    Used for memory tests, where the PASS/FAIL result alone isn't
-    enough. A data memory inside the FPGA is saved whole (words is not
-    needed). A data memory in the SDRAM is too big to read whole over
-    JTAG, so only the given words are saved.
+    Usado nos testes de memória, em que só o resultado PASS/FAIL não
+    basta. Uma memória de dados dentro da FPGA é salva inteira (words
+    não é necessário). Uma memória de dados na SDRAM é grande demais
+    para ler inteira por JTAG, então só as palavras dadas são salvas.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     data_mem_instance : int or SdramDebugRam
-        How the data memory is reached: the In-System Memory Content
-        Editor instance index of the data memory, or SdramDebugRam for a
-        data memory in the SDRAM (see ram_target).
+        Como a memória de dados é alcançada: o índice da instância da
+        memória de dados no In-System Memory Content Editor, ou
+        SdramDebugRam para uma memória de dados na SDRAM (ver
+        ram_target).
     out_mif : Path
-        Path to write the .mif to (overwritten if it already exists).
+        Caminho em que gravar o .mif (sobrescrito se já existir).
     words : sequence of int, optional
-        Word offsets from the base of the data memory to save. Required
-        for SdramDebugRam, ignored for a memory instance of the FPGA.
+        Deslocamentos em palavras, a partir da base da memória de dados,
+        a salvar. Obrigatório para SdramDebugRam, ignorado para uma
+        instância de memória da FPGA.
 
     Returns
     -------
@@ -43,7 +45,7 @@ def dump_ram(
     Raises
     ------
     ValueError
-        The data memory is in the SDRAM and no words were given.
+        A memória de dados está na SDRAM e nenhuma palavra foi dada.
     """
     if not isinstance(data_mem_instance, int):
         if words is None:

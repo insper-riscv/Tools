@@ -1,8 +1,8 @@
-"""Locate the Quartus installation and make its tools reachable.
+"""Localiza a instalação do Quartus e torna as ferramentas acessíveis.
 
-The Quartus Prime Lite is installed in `/opt/altera_lite` (see the
-`QUARTUS_INSTALL.md` of the Infra), one folder per version. Two
-environment variables move it without touching a file.
+O Quartus Prime Lite é instalado em `/opt/altera_lite` (ver o
+`QUARTUS_INSTALL.md` da Infra), uma pasta por versão. Duas variáveis de
+ambiente o movem sem mexer em arquivo nenhum.
 """
 
 import os
@@ -17,19 +17,19 @@ _BIN = Path("quartus") / "bin"
 
 
 def bin_dir(env: Mapping[str, str]) -> Path:
-    """Give the folder of the Quartus programs.
+    """Dá a pasta dos programas do Quartus.
 
     Parameters
     ----------
     env : mapping of {str: str}
-        The environment; `QUARTUS_ROOT` is the folder that holds the
-        versions and `QUARTUS_VERSION` picks one of them.
+        O ambiente; `QUARTUS_ROOT` é a pasta que guarda as versões e
+        `QUARTUS_VERSION` escolhe uma delas.
 
     Returns
     -------
     Path
-        `<root>/<version>/quartus/bin`, with `/opt/altera_lite` and
-        `25.1std` for what the environment leaves out or empty.
+        `<root>/<version>/quartus/bin`, com `/opt/altera_lite` e
+        `25.1std` no lugar do que o ambiente omite ou deixa vazio.
     """
     root = env.get(ROOT_VAR) or DEFAULT_ROOT
     version = env.get(VERSION_VAR) or DEFAULT_VERSION
@@ -37,22 +37,22 @@ def bin_dir(env: Mapping[str, str]) -> Path:
 
 
 def prepend_to_path(env: MutableMapping[str, str] | None = None) -> bool:
-    """Add the Quartus programs to the `PATH` of an environment.
+    """Acrescenta os programas do Quartus ao `PATH` de um ambiente.
 
-    A `QUARTUS_ROOT` that the person set goes to the front, so it wins
-    over a Quartus the `PATH` already has. The default folder goes to
-    the end, so it only serves when nothing else provides the programs.
+    Um `QUARTUS_ROOT` que a pessoa definiu vai para o começo, então
+    vence um Quartus que o `PATH` já tenha. A pasta padrão vai para o
+    fim, então só serve quando nada mais fornece os programas.
 
     Parameters
     ----------
     env : mutable mapping of {str: str}, optional
-        The environment to change, by default `os.environ`.
+        O ambiente a alterar; o padrão é `os.environ`.
 
     Returns
     -------
     bool
-        True when the folder exists and was added; False when it does
-        not exist or the `PATH` already lists it.
+        True quando a pasta existe e foi acrescentada; False quando ela
+        não existe ou o `PATH` já a lista.
     """
     target = os.environ if env is None else env
     folder = str(bin_dir(target))

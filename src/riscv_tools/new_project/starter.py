@@ -1,9 +1,9 @@
-"""The first program of a new project.
+"""O primeiro programa de um projeto novo.
 
-`compile` looks for programs under `paths.c_dir` and `paths.asm_dir` of
-the base config, so a project that compiles programs starts with one in
-the C folder. It only uses the `stdio` of the project, which makes it
-run on every target.
+O `compile` procura programas em `paths.c_dir` e `paths.asm_dir` do
+config base, por isso um projeto que compila programas começa com um na
+pasta de C. Ele usa só o `stdio` do projeto e, assim, roda em qualquer
+alvo.
 """
 
 from pathlib import Path
@@ -30,18 +30,18 @@ int main(void)
 
 
 def write_starter(workspace: Path) -> Path | None:
-    """Write the first program of a workspace.
+    """Escreve o primeiro programa de um espaço de trabalho.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace.
+        Raiz do espaço de trabalho.
 
     Returns
     -------
     Path or None
-        The file that was written, or None when the workspace already
-        has something under the name of the program.
+        O arquivo escrito, ou None quando o espaço de trabalho já tem
+        algo com o nome do programa.
     """
     if any((workspace / folder).exists() for folder in _TAKEN):
         return None

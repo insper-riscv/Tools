@@ -1,4 +1,4 @@
-"""Compose the other modules into a real-hardware test-suite run."""
+"""Combina os outros módulos em uma execução da suíte no hardware."""
 
 from riscv_tools.orchestrator.failure import NeedsHumanInterventionError
 from riscv_tools.orchestrator.jtag_run import (

@@ -1,4 +1,4 @@
-"""Full recompile + quartus_pgm, the slow "base" bitstream path."""
+"""Recompilação completa + quartus_pgm, o caminho lento do bitstream."""
 
 from riscv_tools.quartus_program.core import (
     CompileOptions,

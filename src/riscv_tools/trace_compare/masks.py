@@ -1,10 +1,10 @@
-"""What a comparison may leave out, and what depends on it.
+"""O que uma comparação pode deixar de fora, e o que depende disso.
 
-Some values differ between Spike and the design without a defect: the
-timer, the counters, a peripheral that Spike doesn't have. The person
-names them, the comparison skips the value and reports how many it
-skipped. Whatever is computed from a skipped value is skipped too
-(taint), so one masked read doesn't show up later as a false defect.
+Alguns valores diferem entre o Spike e o design sem haver defeito: o
+timer, os contadores, um periférico que o Spike não tem. A pessoa os
+nomeia, a comparação pula o valor e informa quantos pulou. Tudo o que é
+calculado a partir de um valor pulado também é pulado (contaminação),
+para que uma leitura mascarada não apareça depois como defeito falso.
 """
 
 from dataclasses import dataclass
@@ -35,18 +35,18 @@ _CSR_IMM_FORMS = (5, 6, 7)
 
 @dataclass(frozen=True)
 class Masks:
-    """The values a comparison doesn't compare.
+    """Os valores que uma comparação não compara.
 
     Attributes
     ----------
     csrs : frozenset of int
-        CSR numbers whose reads aren't compared.
+        Números dos CSRs cujas leituras não são comparadas.
     mmio : tuple of (int, int)
-        (base, size) of the ranges whose loads aren't compared; Spike
-        must have them as memory, or it traps on the access.
+        (base, tamanho) dos intervalos cujas cargas não são comparadas;
+        o Spike precisa tê-los como memória, ou dá trap no acesso.
     interrupts : bool
-        Skip each interrupt handler of the design, from the record
-        marked "intr" up to its `mret`.
+        Pula cada tratador de interrupção do design, do registro marcado
+        "intr" até o `mret` dele.
     """
 
     csrs: frozenset[int] = frozenset()
@@ -55,22 +55,22 @@ class Masks:
 
 
 def parse_csrs(text: str) -> frozenset[int]:
-    """Read a comma-separated list of CSR names or numbers.
+    """Lê uma lista de nomes ou números de CSR separada por vírgulas.
 
     Parameters
     ----------
     text : str
-        For example `time,mip,0x7c0`.
+        Por exemplo `time,mip,0x7c0`.
 
     Returns
     -------
     frozenset of int
-        The CSR numbers.
+        Os números dos CSRs.
 
     Raises
     ------
     ValueError
-        A word is neither a known name nor a number.
+        Uma palavra não é um nome conhecido nem um número.
     """
     found: set[int] = set()
     for word in filter(None, (w.strip() for w in text.split(","))):
@@ -79,40 +79,40 @@ def parse_csrs(text: str) -> frozenset[int]:
 
 
 def parse_range(text: str) -> tuple[int, int]:
-    """Read a `BASE:SIZE` range.
+    """Lê um intervalo `BASE:SIZE`.
 
     Parameters
     ----------
     text : str
-        For example `0x10000000:0x1000`.
+        Por exemplo `0x10000000:0x1000`.
 
     Returns
     -------
     tuple of int
-        The base and the size.
+        A base e o tamanho.
 
     Raises
     ------
     ValueError
-        The text isn't two numbers separated by a colon.
+        O texto não são dois números separados por dois-pontos.
     """
     base, size = text.split(":")
     return int(base, 0), int(size, 0)
 
 
 def csr_read(record: Retired) -> int | None:
-    """Give the CSR a record reads into its destination register.
+    """Dá o CSR que um registro lê no registrador de destino.
 
     Parameters
     ----------
     record : Retired
-        The instruction.
+        A instrução.
 
     Returns
     -------
     int or None
-        The CSR number, None for a record that isn't a CSR access that
-        writes a register.
+        O número do CSR, None para um registro que não é um acesso a CSR
+        que escreve um registrador.
     """
     funct3 = (record.insn >> 12) & 7
     is_csr = record.insn & 0x7F == _SYSTEM and funct3 in (
@@ -125,35 +125,35 @@ def csr_read(record: Retired) -> int | None:
 
 
 def in_ranges(address: int, ranges: tuple[tuple[int, int], ...]) -> bool:
-    """Tell whether an address is inside one of the ranges.
+    """Diz se um endereço está dentro de um dos intervalos.
 
     Parameters
     ----------
     address : int
-        The byte address.
+        O endereço em bytes.
     ranges : tuple of (int, int)
-        The (base, size) pairs.
+        Os pares (base, tamanho).
 
     Returns
     -------
     bool
-        True when it is.
+        True quando está.
     """
     return any(base <= address < base + size for base, size in ranges)
 
 
 def sources(insn: int) -> tuple[int, ...]:
-    """Give the registers a 32-bit instruction reads.
+    """Dá os registradores que uma instrução de 32 bits lê.
 
     Parameters
     ----------
     insn : int
-        The encoding.
+        A codificação.
 
     Returns
     -------
     tuple of int
-        The source registers, x0 left out.
+        Os registradores fonte, sem o x0.
     """
     opcode, funct3 = insn & 0x7F, (insn >> 12) & 7
     rs1, rs2 = (insn >> 15) & 31, (insn >> 20) & 31
@@ -168,16 +168,16 @@ def sources(insn: int) -> tuple[int, ...]:
 
 
 def is_branch(insn: int) -> bool:
-    """Tell whether an instruction chooses the next pc from registers.
+    """Diz se uma instrução escolhe o próximo pc pelos registradores.
 
     Parameters
     ----------
     insn : int
-        The encoding.
+        A codificação.
 
     Returns
     -------
     bool
-        True for a conditional branch and for `jalr`.
+        True para um desvio condicional e para o `jalr`.
     """
     return insn & 0x7F in (_BRANCH, _JALR)

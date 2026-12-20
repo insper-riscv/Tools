@@ -1,4 +1,4 @@
-"""Create a project: a platform for a known board, in a new checkout."""
+"""Cria um projeto com a plataforma de uma placa num checkout novo."""
 
 from riscv_tools.new_project.build import (
     Created,

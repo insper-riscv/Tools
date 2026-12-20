@@ -1,4 +1,4 @@
-"""Which VHDL files a simulation analyzes."""
+"""Quais arquivos VHDL uma simulação analisa."""
 
 from pathlib import Path
 from typing import Any
@@ -7,25 +7,25 @@ from riscv_tools.sources import ordered_sources
 
 
 def sim_sources(sim_cfg: dict[str, Any], root: Path) -> list[str]:
-    """List the sources of a simulation, from the root.
+    """Lista as fontes de uma simulação, a partir da raiz.
 
     Parameters
     ----------
     sim_cfg : dict of {str: Any}
-        The `sim` section of the config.
+        A seção `sim` do config.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     list of str
-        The closure of `sim.targets` when it has any, in the variant
-        of `sim.variant`, else `sim.vhdl_sources` as written.
+        O fecho de `sim.targets` quando houver algum, na variante de
+        `sim.variant`, senão `sim.vhdl_sources` como escrito.
 
     Raises
     ------
     SourcesError
-        If a target is not declared.
+        Se um alvo não for declarado.
     """
     listed: list[Any] = sim_cfg.get("targets") or []
     targets = [str(name) for name in listed]

@@ -1,4 +1,4 @@
-"""Drives cocotb/GHDL simulation, the sim side of `orchestrator`."""
+"""Conduz a simulação cocotb/GHDL, o lado sim do `orchestrator`."""
 
 from riscv_tools.sim_runner.config_pkg import with_profile_config_pkg
 from riscv_tools.sim_runner.core import run_test

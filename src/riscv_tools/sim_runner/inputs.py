@@ -1,8 +1,8 @@
-"""Prepare what a simulation takes from the `sim:` section.
+"""Prepara o que uma simulação tira da seção `sim:`.
 
-The `sim` and the `certify` commands run the same toplevel, so both
-take the sources, the libraries, the GHDL flags, the run files and the
-environment from here.
+Os comandos `sim` e `certify` rodam o mesmo toplevel, então os dois
+pegam daqui as fontes, as bibliotecas, as flags do GHDL, os arquivos de
+execução e o ambiente.
 """
 
 from collections.abc import Mapping
@@ -18,7 +18,7 @@ from riscv_tools.sim_runner.sim_sources import sim_sources
 
 @dataclass(frozen=True)
 class SimInputs:
-    """The design of a simulation, resolved once for every test."""
+    """O design de uma simulação, resolvido uma vez para os testes."""
 
     vhdl_sources: list[str]
     libraries_dir: Path | None
@@ -26,7 +26,7 @@ class SimInputs:
 
 
 class SimSettings(TypedDict):
-    """The settings of `run_test` that `sim:` gives for one test."""
+    """Os ajustes de `run_test` que `sim:` dá para um teste."""
 
     ghdl_flags: list[str]
     run_files: dict[str, Path]
@@ -36,26 +36,27 @@ class SimSettings(TypedDict):
 def sim_inputs(
     sim_cfg: dict[str, Any], root: Path, work_dir: Path
 ) -> SimInputs:
-    """Resolve the sources and analyze the libraries of `sim:`.
+    """Resolve as fontes e analisa as bibliotecas de `sim:`.
 
     Parameters
     ----------
     sim_cfg : dict of {str: Any}
-        The `sim` section of the config.
+        A seção `sim` do config.
     root : Path
-        The project root that relative sources resolve against.
+        A raiz do projeto, contra a qual as fontes relativas são
+        resolvidas.
     work_dir : Path
-        Where the profile `config_pkg` and the libraries go.
+        Para onde vão o `config_pkg` do perfil e as bibliotecas.
 
     Returns
     -------
     SimInputs
-        The VHDL sources in order, the directory of the analyzed
-        libraries (None without any) and the generics of the toplevel.
+        As fontes VHDL em ordem, o diretório das bibliotecas analisadas
+        (None se não houver) e os generics do toplevel.
     """
-    # `root / <absolute path>` is that absolute path, so a variable that
-    # expands to one (e.g. Quartus' install directory) is expanded
-    # first.
+    # `root / <caminho absoluto>` é o próprio caminho absoluto, então
+    # uma variável que expande para um (por exemplo o diretório de
+    # instalação do Quartus) é expandida primeiro.
     vhdl_sources = with_profile_config_pkg(
         [str(root / expand_env(src)) for src in sim_sources(sim_cfg, root)],
         sim_cfg.get("config_pkg", ""),
@@ -69,32 +70,33 @@ def sim_inputs(
 
 
 def fill_template(value: Any, names: Mapping[str, str]) -> Any:
-    """Fill the image names of a template; other values pass as is."""
+    """Preenche os nomes de imagem de um modelo; o resto passa igual."""
     return value.format(**names) if isinstance(value, str) else value
 
 
 def sim_settings(
     sim_cfg: dict[str, Any], names: Mapping[str, str]
 ) -> SimSettings:
-    """Fill the flags, the run files and the environment of `sim:`.
+    """Preenche flags, arquivos de execução e ambiente de `sim:`.
 
     Parameters
     ----------
     sim_cfg : dict of {str: Any}
-        The `sim` section of the config.
+        A seção `sim` do config.
     names : mapping of {str: str}
-        The value of each image name of the templates; "" for an image
-        that the run does not write.
+        O valor de cada nome de imagem dos modelos; "" para uma imagem
+        que a execução não escreve.
 
     Returns
     -------
     SimSettings
-        `sim.ghdl_flags`, `sim.run_files` and `sim.env`.
+        `sim.ghdl_flags`, `sim.run_files` e `sim.env`.
 
     Raises
     ------
     ValueError
-        A run file asks for an image that the run does not write.
+        Um arquivo de execução pede uma imagem que a execução não
+        escreve.
     """
     run_files: dict[str, Path] = {}
     files: dict[str, Any] = sim_cfg.get("run_files") or {}
@@ -119,7 +121,7 @@ def sim_settings(
 def _libraries(
     sim_cfg: dict[str, Any], root: Path, work_dir: Path
 ) -> Path | None:
-    """Analyze the extra VHDL libraries, if `sim:` has any."""
+    """Analisa as bibliotecas VHDL extras, se `sim:` tiver alguma."""
     if not sim_cfg.get("libraries"):
         return None
     libraries_dir = work_dir / "libraries"

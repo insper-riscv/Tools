@@ -1,4 +1,4 @@
-"""The how-to for a program in a project built on the Platform base."""
+"""O passo a passo de um programa num projeto sobre a base Platform."""
 
 from typing import Any
 
@@ -112,22 +112,22 @@ _STEPS = {
 def render_base_help(
     language: str, manifest: Manifest, platform: dict[str, Any]
 ) -> str:
-    """Write the how-to for a program, for the target of the platform.
+    """Escreve o passo a passo de um programa, pelo alvo da plataforma.
 
     Parameters
     ----------
     language : str
-        `pt` or `en`.
+        `pt` ou `en`.
     manifest : Manifest
-        The project.
+        O projeto.
     platform : dict of {str: Any}
-        The `platform.yaml` of the project, parsed; without a `target`
-        it is a board.
+        O `platform.yaml` do projeto, interpretado; sem um `target`, é
+        uma placa.
 
     Returns
     -------
     str
-        The text.
+        O texto.
     """
     lang = "pt" if language == "pt" else "en"
     intro = _PROGRAM_PT if lang == "pt" else _PROGRAM_EN

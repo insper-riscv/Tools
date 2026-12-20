@@ -1,9 +1,9 @@
-"""The host side of the program's console: the platform JTAG UART.
+"""O lado do host do console do programa: a JTAG UART da plataforma.
 
-A program prints through a UART whose other end is a Virtual JTAG
-instance (see Memory's docs/EXTERNAL_BUS.md). This module scans it and
-hands the bytes to a callback as they arrive, while the program runs.
-Pure mechanism, no policy.
+Um programa imprime por uma UART cuja outra ponta é uma instância de
+Virtual JTAG (veja docs/EXTERNAL_BUS.md do Memory). Este módulo a varre
+e entrega os bytes a um callback conforme chegam, enquanto o programa
+roda. É só mecanismo, sem política.
 """
 
 import contextlib
@@ -22,17 +22,18 @@ _STDERR_WAIT_S = 5.0
 
 
 def decode_line(line: str) -> bytes | None:
-    """Decode one output line of the script.
+    """Decodifica uma linha da saída do script.
 
     Parameters
     ----------
     line : str
-        One line the script printed.
+        Uma linha que o script imprimiu.
 
     Returns
     -------
     bytes or None
-        The decoded bytes of a ``BYTES=<hex digits>`` line, else None.
+        Os bytes decodificados de uma linha ``BYTES=<dígitos hex>``,
+        senão None.
     """
     line = line.strip()
     if not line.startswith(BYTES_PREFIX):
@@ -41,22 +42,22 @@ def decode_line(line: str) -> bytes | None:
 
 
 def _pipe(stream: IO[str] | None) -> IO[str]:
-    """Return a pipe that Popen was asked to create.
+    """Devolve um pipe que se pediu ao Popen para criar.
 
     Parameters
     ----------
     stream : IO of str or None
-        The `stdin` or `stdout` attribute of the process.
+        O atributo `stdin` ou `stdout` do processo.
 
     Returns
     -------
     IO of str
-        The same stream.
+        O mesmo stream.
 
     Raises
     ------
     RuntimeError
-        The process has no such pipe.
+        O processo não tem esse pipe.
     """
     if stream is None:
         raise RuntimeError("the uart_console process has no such pipe")
@@ -64,7 +65,7 @@ def _pipe(stream: IO[str] | None) -> IO[str]:
 
 
 def _forward_typed(source: TextIO, stdin: IO[str]) -> None:
-    """Give each typed line to the script as hex digits of its bytes."""
+    """Passa ao script cada linha digitada como hex dos bytes."""
     try:
         for line in source:
             stdin.write(line.encode().hex() + "\n")
@@ -77,7 +78,7 @@ def _forward_typed(source: TextIO, stdin: IO[str]) -> None:
 
 
 def _drain(source: IO[str] | None, chunks: list[str]) -> None:
-    """Keep reading stderr, so that a full pipe never blocks."""
+    """Continua lendo o stderr, para um pipe cheio nunca bloquear."""
     if source is not None:
         with contextlib.suppress(OSError, ValueError):
             chunks.append(source.read())
@@ -86,7 +87,7 @@ def _drain(source: IO[str] | None, chunks: list[str]) -> None:
 def _deliver(
     lines: IO[str], on_bytes: Callable[[bytes], None], received: bytearray
 ) -> None:
-    """Hand each chunk the script prints to the caller and keep it."""
+    """Entrega a quem chamou cada bloco do script e o guarda."""
     for line in lines:
         chunk = decode_line(line)
         if chunk:
@@ -102,32 +103,33 @@ def read_console(
     *,
     typed: TextIO | None = None,
 ) -> bytes:
-    """Scan the UART, calling on_bytes with each chunk printed.
+    """Varre a UART, chamando on_bytes com cada bloco impresso.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo JTAG e chip ler.
     on_bytes : callable
-        Called with each chunk as it arrives.
+        Chamada com cada bloco conforme chega.
     seconds : float, optional
-        How long to listen; 0 (the default) listens until interrupted.
+        Por quanto tempo escutar; 0 (o padrão) escuta até ser
+        interrompido.
     send : bytes, optional
-        Bytes to give to the program, one per scan, at the start.
+        Bytes a entregar ao programa, um por varredura, no começo.
     typed : TextIO, optional
-        An input whose lines are given to the program as they arrive
-        (the keyboard of an interactive console); the console ends with
-        it.
+        Uma entrada cujas linhas são entregues ao programa conforme
+        chegam (o teclado de um console interativo); o console termina
+        com ela.
 
     Returns
     -------
     bytes
-        Everything that was read.
+        Tudo o que foi lido.
 
     Raises
     ------
     RuntimeError
-        The script exited with an error.
+        O script saiu com erro.
     """
     cmd = [
         "quartus_stp",

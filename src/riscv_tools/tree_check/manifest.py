@@ -1,28 +1,28 @@
-"""Read and check the `provides` manifest of a repository.
+"""Lê e confere o manifesto `provides` de um repositório.
 
-The `paths.yaml` of a VHDL repository may declare which files make up
-each component and which components it needs:
+O `paths.yaml` de um repositório VHDL pode declarar que arquivos formam
+cada componente e de que componentes ele precisa:
 
 ```yaml
-repository: Memory   # optional; by default, the name of the folder
+repository: Memory   # opcional; por padrão, o nome da pasta
 provides:
   onchip_ram:
     requires: [Common-Components/utils, ram_simulation]
     sources: [src/data memory/SoC/onchip_ram_port.vhd]
-    needs: [block_ram]   # optional: the board resources it depends on
+    needs: [block_ram]   # opcional: recursos de placa de que depende
 ```
 
-The `sources` follow the order GHDL analyzes them. A name in `requires`
-without a prefix is a component of the same repository;
-`<repository>/<component>` names one of another repository. The
-`manifest` rule of `check-tree` runs only on repositories that declare
-`provides`; `riscv-tools sources` reads the manifests to emit the list
-of files of a target. The rule also checks the shape of the `ipxact`
-and `interfaces` sections (see `riscv_tools.ipxact.manifest`). The
-`provides-required` rule fails a repository of a VHDL kind that
-declares none, unless its `tree` section sets
-`require_provides: false`; any other kind can ask for it with
-`require_provides: true`.
+As `sources` seguem a ordem em que o GHDL as analisa. Um nome em
+`requires` sem prefixo é um componente do mesmo repositório;
+`<repositório>/<componente>` nomeia um de outro. A regra `manifest` do
+`check-tree` só roda em repositórios que declaram `provides`; o
+`riscv-tools sources` lê os manifestos para emitir a lista de arquivos
+de um alvo. A regra também confere o formato das seções `ipxact` e
+`interfaces` (veja `riscv_tools.ipxact.manifest`). A regra
+`provides-required` reprova um repositório de tipo VHDL que não declare
+nenhum, a menos que a seção `tree` dele defina `require_provides:
+false`; qualquer outro tipo pode pedir por ela com `require_provides:
+true`.
 """
 
 from dataclasses import dataclass
@@ -54,17 +54,17 @@ NEED_TYPES = frozenset(
 
 @dataclass(frozen=True)
 class Component:
-    """A group of source files that is built and reused as a unit.
+    """Um grupo de arquivos fonte construído e reusado como unidade.
 
     Parameters
     ----------
     sources : tuple of str
-        The files of the component, relative to the repository root and
-        in the order they are analyzed.
+        Os arquivos do componente, relativos à raiz do repositório e na
+        ordem em que são analisados.
     requires : tuple of str
-        The components it needs, as written in the manifest.
+        Os componentes de que ele precisa, como escritos no manifesto.
     needs : tuple of str, optional
-        The board resource types it depends on (`NEED_TYPES`).
+        Os tipos de recurso de placa de que ele depende (`NEED_TYPES`).
     """
 
     sources: tuple[str, ...]
@@ -74,14 +74,15 @@ class Component:
 
 @dataclass(frozen=True)
 class Provides:
-    """The `provides` manifest of one repository.
+    """O manifesto `provides` de um repositório.
 
     Parameters
     ----------
     repository : str
-        The name other manifests use to reach this repository.
+        O nome que outros manifestos usam para alcançar este
+        repositório.
     components : dict of str to Component
-        The components, keyed by name.
+        Os componentes, indexados pelo nome.
     """
 
     repository: str
@@ -89,17 +90,17 @@ class Provides:
 
 
 def _strings(value: Any) -> list[str] | None:
-    """Read a YAML value that must be a list of strings.
+    """Lê um valor YAML que precisa ser uma lista de strings.
 
     Parameters
     ----------
     value : Any
-        The parsed value.
+        O valor lido.
 
     Returns
     -------
     list of str or None
-        The strings; None when the value is not a list of strings.
+        As strings; None quando o valor não é uma lista de strings.
     """
     if value is None:
         return []
@@ -117,7 +118,7 @@ def _component_problems(
     requires: list[str] | None,
     needs: list[str] | None,
 ) -> list[str]:
-    """List what is malformed in the fields of one component."""
+    """Lista o que está malformado nos campos de um componente."""
     problems: list[str] = []
     if sources is None or (not sources and not requires):
         problems.append(f"{name}: `sources` is a non-empty list of paths")
@@ -138,21 +139,21 @@ def _component_problems(
 def _read_component(
     name: str, raw: Any, problems: list[str]
 ) -> Component | None:
-    """Read one component, reporting what is malformed.
+    """Lê um componente, relatando o que está malformado.
 
     Parameters
     ----------
     name : str
-        The component name.
+        O nome do componente.
     raw : Any
-        The parsed value of the component.
+        O valor lido do componente.
     problems : list of str
-        Receives one line for each malformation.
+        Recebe uma linha para cada malformação.
 
     Returns
     -------
     Component or None
-        The component; None when it is malformed.
+        O componente; None quando está malformado.
     """
     if not isinstance(raw, dict):
         problems.append(f"{name}: a component is a mapping")
@@ -168,17 +169,17 @@ def _read_component(
 
 
 def _raw(root: Path) -> tuple[Any, Any]:
-    """Read the raw `repository` and `provides` values of `paths.yaml`.
+    """Lê os valores crus `repository` e `provides` do `paths.yaml`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     tuple of (Any, Any)
-        The parsed values; None for each one that is absent.
+        Os valores lidos; None para cada um que falta.
     """
     manifest = root / "paths.yaml"
     if not manifest.is_file():
@@ -193,21 +194,22 @@ def _raw(root: Path) -> tuple[Any, Any]:
 def load_provides(
     root: Path, default_name: str | None = None
 ) -> tuple[Provides | None, list[str]]:
-    """Read the `provides` section of the repository's `paths.yaml`.
+    """Lê a seção `provides` do `paths.yaml` do repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     default_name : str, optional
-        The repository name when `paths.yaml` has no `repository`; by
-        default, the name of the root folder.
+        O nome do repositório quando o `paths.yaml` não tem
+        `repository`; por padrão, o nome da pasta raiz.
 
     Returns
     -------
     tuple of (Provides or None, list of str)
-        The manifest, None when the repository declares none or it is
-        too malformed to use, and one line for each malformation.
+        O manifesto, None quando o repositório não declara nenhum ou ele
+        está malformado demais para uso, e uma linha para cada
+        malformação.
     """
     repository, raw = _raw(root)
     if raw is None:
@@ -229,21 +231,21 @@ def load_provides(
 def _reaches_itself(
     components: dict[str, Component], start: str, prefix: str
 ) -> bool:
-    """Tell whether a component requires itself, directly or not.
+    """Diz se um componente requer a si mesmo, direta ou indiretamente.
 
     Parameters
     ----------
     components : dict of str to Component
-        The components of the repository.
+        Os componentes do repositório.
     start : str
-        The component to follow from.
+        O componente de onde seguir.
     prefix : str
-        The repository prefix removed from the dependency names.
+        O prefixo de repositório tirado dos nomes das dependências.
 
     Returns
     -------
     bool
-        True when the requirements lead back to `start`.
+        True quando as dependências levam de volta a `start`.
     """
     stack = [dep.removeprefix(prefix) for dep in components[start].requires]
     seen: set[str] = set()
@@ -261,20 +263,20 @@ def _reaches_itself(
 
 
 def _cycle(components: dict[str, Component], own: str) -> list[str]:
-    """Find the dependency cycles among the components of a repository.
+    """Acha os ciclos de dependência entre os componentes.
 
     Parameters
     ----------
     components : dict of str to Component
-        The components of the repository.
+        Os componentes do repositório.
     own : str
-        The name of the repository, to recognize its prefixed names.
+        O nome do repositório, para reconhecer os nomes prefixados dele.
 
     Returns
     -------
     list of str
-        One problem for each component that is part of a cycle, directly
-        or through others.
+        Um problema para cada componente que faz parte de um ciclo,
+        direta ou indiretamente.
     """
     prefix = f"{own}/"
     return [
@@ -285,7 +287,7 @@ def _cycle(components: dict[str, Component], own: str) -> list[str]:
 
 
 def _listed_again(path: str, first: str, name: str) -> str:
-    """Say which components list a file a second time."""
+    """Diz quais componentes listam um arquivo pela segunda vez."""
     if first == name:
         return f"{path} is listed twice by {name}"
     return f"{path} is listed by {first} and by {name}"
@@ -294,20 +296,20 @@ def _listed_again(path: str, first: str, name: str) -> str:
 def _file_problems(
     root: Path, provides: Provides
 ) -> tuple[list[str], set[str]]:
-    """Check the files the components list.
+    """Confere os arquivos que os componentes listam.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     provides : Provides
-        The manifest.
+        O manifesto.
 
     Returns
     -------
     tuple of (list of str, set of str)
-        The problems (missing files, files in two components) and the
-        set of listed files.
+        Os problemas (arquivos que faltam, arquivos em dois
+        componentes) e o conjunto dos arquivos listados.
     """
     problems: list[str] = []
     owner: dict[str, str] = {}
@@ -324,24 +326,24 @@ def _file_problems(
 def rule_manifest(
     root: Path, _kind: str, _config: dict[str, Any]
 ) -> list[str]:
-    """Report a `provides` manifest that does not match the tree.
+    """Relata um manifesto `provides` que não bate com a árvore.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     _config : dict of str to Any
-        The `tree` section; unused by this rule.
+        A seção `tree`; não usada por esta regra.
 
     Returns
     -------
     list of str
-        One problem for each malformation, missing file, `.vhd` of
-        `src/` or `base/src/` listed by no component, unknown
-        dependency of the repository itself and dependency cycle. Empty
-        when the repository declares no `provides`.
+        Um problema para cada malformação, arquivo que falta, `.vhd` de
+        `src/` ou `base/src/` não listado por nenhum componente,
+        dependência desconhecida do próprio repositório e ciclo de
+        dependência. Vazio quando o repositório não declara `provides`.
     """
     provides, problems = load_provides(root)
     problems.extend(manifest_problems(root))
@@ -370,28 +372,28 @@ def rule_manifest(
 def rule_provides_required(
     root: Path, kind: str, config: dict[str, Any]
 ) -> list[str]:
-    """Report a repository that must declare `provides` and does not.
+    """Relata um repositório que deveria declarar `provides`.
 
-    A repository of a VHDL kind must declare the section, so that a
-    merge or a rewrite of `paths.yaml` that drops it fails the check
-    instead of silently turning the `manifest` rule off. The `tree`
-    section decides the other cases with `require_provides`.
+    Um repositório de tipo VHDL precisa declarar a seção, para que um
+    merge ou uma reescrita do `paths.yaml` que a apague falhe na
+    checagem em vez de desligar em silêncio a regra `manifest`. A seção
+    `tree` decide os outros casos com `require_provides`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     kind : str
-        The kind of repository; the VHDL kinds require `provides` by
-        default.
+        O tipo de repositório; os tipos VHDL exigem `provides` por
+        padrão.
     config : dict of str to Any
-        The `tree` section, with the optional `require_provides`.
+        A seção `tree`, com o `require_provides` opcional.
 
     Returns
     -------
     list of str
-        One problem when the section is required and absent; a section
-        that exists but is malformed is the `manifest` rule's business.
+        Um problema quando a seção é exigida e falta; uma seção que
+        existe mas está malformada é assunto da regra `manifest`.
     """
     required = config.get("require_provides", kind in REQUIRED_KINDS)
     if required is not True:

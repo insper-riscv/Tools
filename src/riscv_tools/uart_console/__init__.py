@@ -1,4 +1,4 @@
-"""Read the program's output through the JTAG UART while it runs."""
+"""Lê a saída do programa pela JTAG UART enquanto ele roda."""
 
 from riscv_tools.uart_console.core import decode_line, read_console
 

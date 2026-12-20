@@ -1,9 +1,9 @@
-"""Rotate and tee a run's console output into a per-kind history.
+"""Rotaciona e duplica a saída do console num histórico por tipo.
 
-Each `riscv-tools run`, `sim` and `certify` invocation also writes
-everything it prints to <root>/<run_log.logs_dir>/<kind>/latest.log and
-archives the previous log, so a run in progress can be followed with
-`tail -f` and earlier runs stay available.
+Cada invocação de `riscv-tools run`, `sim` e `certify` também escreve
+tudo o que imprime em <root>/<run_log.logs_dir>/<kind>/latest.log e
+arquiva o log anterior, de modo que uma execução em andamento pode ser
+acompanhada com `tail -f` e as execuções antigas continuam disponíveis.
 """
 
 import atexit
@@ -18,33 +18,33 @@ from typing import IO, cast
 
 from riscv_tools.process import start_tool
 
-# Written as latest.log's very first line by start() below, and read
-# back by _rotate() the NEXT time start() runs for the same kind, so a
-# stale latest.log can be archived under the timestamp it actually
-# started at (not, say, whenever this rotation happened to run);
-# nothing recorded this before this module existed.
+# Escrita por start() abaixo como a primeira linha de latest.log e lida
+# de volta por _rotate() na PRÓXIMA vez que start() rodar para o mesmo
+# tipo, para que um latest.log antigo seja arquivado com o horário em
+# que de fato começou (e não, digamos, o horário em que a rotação
+# aconteceu); nada registrava isso antes de este módulo existir.
 _START_LINE_RE = re.compile(r"^# run started (\S+)\s*$")
-# Filesystem-safe (no ':') and sortable, used for the archived
-# filename, independent of the ISO-8601 form the header line itself
-# uses (kept human-readable there since nothing parses it back except
-# this same regex).
+# Seguro para o sistema de arquivos (sem ':') e ordenável, usado no nome
+# do arquivo arquivado, independente do formato ISO-8601 que a linha de
+# cabeçalho usa (mantido legível ali, já que nada a interpreta de volta
+# além desta mesma expressão regular).
 _FS_TIMESTAMP_FMT = "%Y%m%d_%H%M%S"
 _TEE_WAIT_S = 10.0
 
 
 def _rotate(latest: Path) -> Path | None:
-    """Archive an existing latest.log under its recorded timestamp.
+    """Arquiva um latest.log existente com o horário registrado nele.
 
     Parameters
     ----------
     latest : Path
-        Path to a kind's latest.log, may or may not exist.
+        Caminho do latest.log de um tipo, que pode existir ou não.
 
     Returns
     -------
     Path or None
-        The archived file's new path, or None if latest didn't exist
-        (nothing to rotate).
+        O caminho novo do arquivo arquivado, ou None se latest não
+        existia (nada a rotacionar).
     """
     if not latest.is_file():
         return None
@@ -77,33 +77,34 @@ def _rotate(latest: Path) -> Path | None:
 
 
 def _spawn_tee(latest: Path) -> subprocess.Popen[bytes]:
-    """Start the tee process that appends the run output to latest.
+    """Inicia o tee que acrescenta a saída da execução a latest.
 
-    The process outlives this call on purpose, so it is returned
-    instead of being managed by a with block; `_close_tee` ends it.
+    O processo sobrevive a esta chamada de propósito, então é devolvido
+    em vez de ser gerenciado por um bloco with; `_close_tee` o encerra.
 
     Parameters
     ----------
     latest : Path
-        The log file tee appends to.
+        O arquivo de log ao qual o tee acrescenta.
 
     Returns
     -------
     subprocess.Popen
-        The running tee, with a pipe on its stdin.
+        O tee em execução, com um pipe na entrada padrão.
     """
     return start_tool(["tee", "-a", str(latest)], stdin=subprocess.PIPE)
 
 
 def _close_tee(tee: subprocess.Popen[bytes], saved: dict[int, int]) -> None:
-    """Give back the outputs and wait for tee to write the rest.
+    """Devolve as saídas e espera o tee escrever o restante.
 
     Parameters
     ----------
     tee : subprocess.Popen
-        The process started by `_spawn_tee`.
+        O processo iniciado por `_spawn_tee`.
     saved : dict of {int: int}
-        Each redirected descriptor and the copy of where it pointed.
+        Cada descritor redirecionado e a cópia de para onde ele
+        apontava.
     """
     for stream in (sys.stdout, sys.stderr):
         with contextlib.suppress(OSError, ValueError):
@@ -120,35 +121,36 @@ def _close_tee(tee: subprocess.Popen[bytes], saved: dict[int, int]) -> None:
 
 
 def start(root: Path, kind: str, logs_dir: str = "logs") -> Path:
-    """Rotate a kind's latest.log, start a new one and tee onto it.
+    """Rotaciona o latest.log de um tipo, abre um novo e duplica nele.
 
-    Call it once, near the top of a CLI subcommand. Everything printed
-    for the rest of the process, including the output of subprocesses,
-    goes to both the terminal and the returned log file, like `2>&1 |
-    tee file`. It duplicates the file descriptors onto a `tee`
-    subprocess instead of reassigning sys.stdout, so child processes
-    that inherit the descriptors are captured too. It is undone when
-    the process exits, which waits for `tee` to finish the file.
+    Chame uma vez, perto do começo de um subcomando da CLI. Tudo o que
+    for impresso no resto do processo, inclusive a saída de
+    subprocessos, vai para o terminal e para o arquivo de log retornado,
+    como `2>&1 | tee arquivo`. Ela duplica os descritores de arquivo
+    sobre um subprocesso `tee` em vez de reatribuir sys.stdout, de modo
+    que os processos filhos que herdam os descritores também são
+    capturados. Isso é desfeito quando o processo termina, que espera o
+    `tee` terminar o arquivo.
 
     Parameters
     ----------
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto consumidor.
     kind : str
-        Which log history this run belongs to, by convention
-        "real" (cmd_run), "sim" (cmd_sim), or "certification"
-        (cmd_certify), one subdirectory each under logs_dir, but any
-        string is accepted (just becomes that subdirectory's name).
+        A qual histórico de logs esta execução pertence, por convenção
+        "real" (cmd_run), "sim" (cmd_sim) ou "certification"
+        (cmd_certify), um subdiretório de logs_dir para cada um, mas
+        qualquer texto é aceito (vira o nome desse subdiretório).
     logs_dir : str, optional
-        Path (relative to root) holding one subdirectory per kind
-        (run_log.logs_dir in config.yaml, default "logs").
+        Caminho (relativo a root) que guarda um subdiretório por tipo
+        (run_log.logs_dir no config.yaml, padrão "logs").
 
     Returns
     -------
     Path
-        Path to the fresh <root>/<logs_dir>/<kind>/latest.log this
-        run's output is now being written to (already contains this
-        function's own one-line header by the time it returns).
+        Caminho do <root>/<logs_dir>/<kind>/latest.log novo em que a
+        saída desta execução está sendo escrita (já contém o cabeçalho
+        de uma linha desta função quando ela retorna).
     """
     kind_dir = Path(root) / logs_dir / kind
     kind_dir.mkdir(parents=True, exist_ok=True)

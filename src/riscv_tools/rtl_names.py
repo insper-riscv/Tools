@@ -1,4 +1,4 @@
-"""Read what the VHDL entities of a project declare."""
+"""Lê o que as entidades VHDL de um projeto declaram."""
 
 import re
 from collections.abc import Iterable
@@ -11,7 +11,7 @@ _NAMES = re.compile(r"^\s*(\w+(?:\s*,\s*\w+)*)\s*:", re.MULTILINE)
 
 
 def _files_of(root: Path) -> list[str]:
-    """List the VHDL files the manifests of a workspace declare."""
+    """Lista os arquivos VHDL dos manifestos de um workspace."""
     try:
         repositories = workspace(root)
     except SourcesError:
@@ -25,20 +25,20 @@ def _files_of(root: Path) -> list[str]:
 
 
 def _generic_clause(text: str, toplevel: str) -> str | None:
-    """Return the text of the generic clause of an entity.
+    """Devolve o texto da cláusula generic de uma entidade.
 
     Parameters
     ----------
     text : str
-        The VHDL source, comments already removed.
+        O fonte VHDL, já sem comentários.
     toplevel : str
-        The entity to look for.
+        A entidade procurada.
 
     Returns
     -------
     str or None
-        The clause (up to its `port` or the end of the entity); None
-        when the source does not hold the entity.
+        A cláusula (até o `port` ou o fim da entidade); None quando o
+        fonte não contém a entidade.
     """
     start = re.search(rf"\bentity\s+{re.escape(toplevel)}\s+is\b", text, re.I)
     if start is None:
@@ -51,7 +51,7 @@ def _generic_clause(text: str, toplevel: str) -> str | None:
 
 
 def _vhdl_text(path: Path) -> str:
-    """Read a VHDL file without comments; empty for anything else."""
+    """Lê um arquivo VHDL sem comentários; vazio para o resto."""
     if path.suffix.lower() not in (".vhd", ".vhdl") or not path.is_file():
         return ""
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -59,7 +59,7 @@ def _vhdl_text(path: Path) -> str:
 
 
 def _names_of(clause: str) -> set[str]:
-    """List the names a generic clause declares, in lowercase."""
+    """Lista, em minúsculas, os nomes de uma cláusula generic."""
     return {
         name.strip().lower()
         for group in _NAMES.findall(clause)
@@ -70,20 +70,20 @@ def _names_of(clause: str) -> set[str]:
 def declared_generics(
     sources: Iterable[str], toplevel: str
 ) -> set[str] | None:
-    """List the generics of the toplevel entity, in lowercase.
+    """Lista, em minúsculas, os generics da entidade toplevel.
 
     Parameters
     ----------
     sources : iterable of str
-        The VHDL files of the simulation.
+        Os arquivos VHDL da simulação.
     toplevel : str
-        The toplevel entity.
+        A entidade toplevel.
 
     Returns
     -------
     set of str or None
-        The generic names; None when no file declares the entity, so
-        nothing is assumed about it.
+        Os nomes dos generics; None quando nenhum arquivo declara a
+        entidade, de modo que nada se presume sobre ela.
     """
     for source in sources:
         text = _vhdl_text(Path(source))
@@ -95,31 +95,31 @@ def declared_generics(
 
 @dataclass(frozen=True)
 class RtlNames:
-    """The names that the entities of a project declare.
+    """Os nomes que as entidades de um projeto declaram.
 
     Parameters
     ----------
     around : pathlib.Path or None, optional
-        A folder of the project, such as the one of the platform file;
-        it and its parents are searched. None reads nothing, and every
-        name stays as the Tools write it.
+        Uma pasta do projeto, como a do arquivo de plataforma; ela e as
+        pastas acima são pesquisadas. None não lê nada, e todo nome fica
+        como o Tools o escreve.
     """
 
     around: Path | None = None
 
     def generics(self, entity: str) -> set[str]:
-        """List the generics of an entity of the project.
+        """Lista os generics de uma entidade do projeto.
 
         Parameters
         ----------
         entity : str
-            The entity.
+            A entidade.
 
         Returns
         -------
         set of str
-            The names in lower case; empty when no manifest around the
-            folder declares the entity.
+            Os nomes em minúsculas; vazio quando nenhum manifesto em
+            volta da pasta declara a entidade.
         """
         if self.around is None:
             return set()

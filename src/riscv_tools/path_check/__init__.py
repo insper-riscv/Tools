@@ -1,4 +1,4 @@
-"""Check that every file path a project references exists."""
+"""Verifica se todo caminho de arquivo citado por um projeto existe."""
 
 from riscv_tools.path_check.core import check_paths, collect
 

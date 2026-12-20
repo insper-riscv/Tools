@@ -1,4 +1,4 @@
-"""Builds and launches Spike runs: preflight, ELF, command line."""
+"""Monta e lança execuções do Spike: checagem, ELF, linha de comando."""
 
 from riscv_tools.spike_exec.core import (
     SpikeTarget,

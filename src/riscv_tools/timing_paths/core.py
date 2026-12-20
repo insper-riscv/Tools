@@ -1,10 +1,10 @@
-"""The worst timing paths of a compiled Quartus project, by register.
+"""Piores caminhos de temporização de um Quartus, por registrador.
 
-The Timing Analyzer reports paths one bit at a time (``r_alu_out[13]``).
-This module asks it for the worst setup paths of every clock domain,
-then folds the bits of a register into one row, so the critical path
-reads as "from this register to that one" and a stage that dominates
-shows up at once. Pure mechanism, no policy.
+O Timing Analyzer relata os caminhos um bit por vez (``r_alu_out[13]``).
+Este módulo pede a ele os piores caminhos de setup de cada domínio de
+clock e depois junta os bits de um registrador numa linha só, para que o
+caminho crítico se leia como "deste registrador para aquele" e um
+estágio que domina apareça de imediato. É só mecanismo, sem política.
 """
 
 import re
@@ -29,20 +29,20 @@ _INSTANCE_NAME = re.compile(r"^[\w.$]+:([\w.$\[\]]+)$")
 
 @dataclass(frozen=True)
 class TimingPath:
-    """One setup path as the Timing Analyzer reports it.
+    """Um caminho de setup como o Timing Analyzer o relata.
 
     Parameters
     ----------
     clock : str
-        Clock of the destination register.
+        Clock do registrador de destino.
     slack : float
-        Setup slack in ns (negative fails).
+        Folga de setup em ns (negativa reprova).
     delay : float
-        Data path delay in ns.
+        Atraso do caminho de dados em ns.
     source : str
-        Hierarchical name of the source node.
+        Nome hierárquico do nó de origem.
     destination : str
-        Hierarchical name of the destination node.
+        Nome hierárquico do nó de destino.
     """
 
     clock: str
@@ -54,23 +54,24 @@ class TimingPath:
 
 @dataclass(frozen=True)
 class PathGroup:
-    """The paths sharing a clock, a source and a destination register.
+    """Os caminhos que têm o mesmo clock, origem e destino.
 
     Parameters
     ----------
     clock : str
-        Clock of the destination registers.
+        Clock dos registradores de destino.
     source : str
-        Source register without the bit index, with its pipeline stage.
+        Registrador de origem sem o índice de bit, com o estágio do
+        pipeline.
     destination : str
-        Destination register without the bit index, with its pipeline
-        stage.
+        Registrador de destino sem o índice de bit, com o estágio do
+        pipeline.
     paths : int
-        How many bits of the pair appear among the reported paths.
+        Quantos bits do par aparecem entre os caminhos relatados.
     slack : float
-        Worst slack of the group in ns.
+        Pior folga do grupo em ns.
     delay : float
-        Longest data delay of the group in ns.
+        Maior atraso de dados do grupo em ns.
     """
 
     clock: str
@@ -82,22 +83,22 @@ class PathGroup:
 
 
 def parse_paths(output: str) -> list[TimingPath]:
-    """Read the path lines out of the output of ``paths.tcl``.
+    """Lê as linhas de caminho da saída do ``paths.tcl``.
 
     Parameters
     ----------
     output : str
-        Everything the script printed.
+        Tudo o que o script imprimiu.
 
     Returns
     -------
     list of TimingPath
-        The paths in the order the script printed them.
+        Os caminhos na ordem em que o script os imprimiu.
 
     Raises
     ------
     ValueError
-        A path line does not have the expected fields.
+        Uma linha de caminho não tem os campos esperados.
     """
     paths: list[TimingPath] = []
     for line in output.splitlines():
@@ -114,20 +115,20 @@ def parse_paths(output: str) -> list[TimingPath]:
 
 
 def register_of(node: str) -> str:
-    """Name a node as its register and the pipeline stage it belongs to.
+    """Nomeia um nó pelo registrador e pelo estágio do pipeline dele.
 
     Parameters
     ----------
     node : str
-        Hierarchical node name, such as
+        Nome hierárquico do nó, como
         ``core:CORE|reg_mem_wb:u_reg_mem_wb|r_x[3]``.
 
     Returns
     -------
     str
-        The node without the bit index, with the stage in front when it
-        sits in a pipeline register (``MEM/WB r_x``), or the path below
-        the top otherwise.
+        O nó sem o índice de bit, com o estágio na frente quando está
+        num registrador de pipeline (``MEM/WB r_x``), ou o caminho
+        abaixo do topo nos outros casos.
     """
     parts = _BIT_INDEX.sub("", node).split("|")
     name = parts[-1]
@@ -140,18 +141,18 @@ def register_of(node: str) -> str:
 
 
 def group_paths(paths: list[TimingPath]) -> list[PathGroup]:
-    """Fold the bits of each register pair into one group.
+    """Junta os bits de cada par de registradores num grupo.
 
     Parameters
     ----------
     paths : list of TimingPath
-        The paths to fold.
+        Os caminhos a juntar.
 
     Returns
     -------
     list of PathGroup
-        One group per clock, source register and destination register,
-        the worst slack first.
+        Um grupo por clock, registrador de origem e registrador de
+        destino, com a pior folga primeiro.
     """
     groups: dict[tuple[str, str, str], list[TimingPath]] = {}
     for path in paths:
@@ -176,17 +177,17 @@ def group_paths(paths: list[TimingPath]) -> list[PathGroup]:
 
 
 def format_table(groups: list[PathGroup]) -> str:
-    """Render the groups as a Markdown table.
+    """Desenha os grupos como uma tabela Markdown.
 
     Parameters
     ----------
     groups : list of PathGroup
-        The groups to show.
+        Os grupos a mostrar.
 
     Returns
     -------
     str
-        The table, one row per group.
+        A tabela, uma linha por grupo.
     """
     lines = [
         "| Clock | Source | Destination | Bits | Slack (ns) | Delay (ns) |",
@@ -203,31 +204,31 @@ def format_table(groups: list[PathGroup]) -> str:
 def run_timing_paths(
     project_dir: Path, project_name: str, npaths: int = 30, model: str = "slow"
 ) -> list[TimingPath]:
-    """Run the Timing Analyzer on a compiled project; read worst paths.
+    """Roda o Timing Analyzer num projeto e lê os piores caminhos.
 
     Parameters
     ----------
     project_dir : Path
-        Directory of the Quartus project, where the compiled database
-        lives.
+        Diretório do projeto Quartus, onde está o banco de dados
+        compilado.
     project_name : str
-        Name of the project (the .qpf without the extension).
+        Nome do projeto (o .qpf sem a extensão).
     npaths : int, optional
-        Setup paths to ask for in each clock domain.
+        Caminhos de setup a pedir em cada domínio de clock.
     model : str, optional
-        ``slow`` (1100 mV, 85 C) or ``fast``.
+        ``slow`` (1100 mV, 85 C) ou ``fast``.
 
     Returns
     -------
     list of TimingPath
-        The paths of every domain.
+        Os caminhos de todos os domínios.
 
     Raises
     ------
     RuntimeError
-        The analyzer failed.
+        O analisador falhou.
     ValueError
-        The project name would be read as an option.
+        O nome do projeto seria lido como opção.
     """
     cmd = [
         "quartus_sta",

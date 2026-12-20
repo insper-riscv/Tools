@@ -1,11 +1,12 @@
-"""Recognize the JTAG and cable failures that no retry can fix."""
+"""Reconhece as falhas de JTAG e cabo que nenhuma repetição resolve."""
 
 import subprocess
 
-# Substrings of real Quartus/jtagd error text that mean the JTAG chain
-# or cable itself is unreachable, never that the design misbehaved or
-# the test failed. Matched case-insensitively against the stdout and
-# stderr of a CalledProcessError.
+# Trechos do texto de erro real do Quartus/jtagd que significam que a
+# própria cadeia JTAG ou o cabo está inacessível, nunca que o projeto se
+# comportou mal ou que o teste falhou. São comparados, sem diferenciar
+# maiúsculas de minúsculas, com o stdout e o stderr de um
+# CalledProcessError.
 _HARDWARE_FAILURE_SIGNATURES = (
     "can't scan jtag chain",
     "jtag chain broken",
@@ -18,48 +19,49 @@ _HARDWARE_FAILURE_SIGNATURES = (
 
 
 class NeedsHumanInterventionError(Exception):
-    """A JTAG/hardware failure that no retry can fix.
+    """Uma falha de JTAG/hardware que nenhuma repetição resolve.
 
-    Raised by _run_with_recovery when the error text of a failed
-    subprocess matches a known "board or cable unreachable" signature.
-    An ordinary test timeout, where every JTAG operation succeeded, is
-    not one of these, since it may be a real CPU or test bug. run_suite
-    catches this, saves progress and stops, because nothing is left to
-    try except a human power-cycling the board.
+    Levantada por _run_with_recovery quando o texto de erro de um
+    subprocesso que falhou corresponde a uma assinatura conhecida de
+    "placa ou cabo inacessível". Um tempo esgotado comum de teste, em
+    que toda operação JTAG teve sucesso, não é uma dessas, pois pode ser
+    um bug real da CPU ou do teste. run_suite a captura, salva o
+    progresso e para, porque não resta nada a tentar além de uma pessoa
+    desligar e ligar a placa.
     """
 
 
 def _is_hardware_failure(exc: subprocess.CalledProcessError) -> bool:
-    """Check whether exc matches a known JTAG/cable failure.
+    """Verifica se exc corresponde a uma falha conhecida de JTAG/cabo.
 
-    Only the output of exc itself is checked for the signature.
+    A assinatura é procurada apenas na saída da própria exc.
 
     Parameters
     ----------
     exc : subprocess.CalledProcessError
-        A failure from jtag.link.run/run_tcl or
-        quartus_program._run_captured, both always populate
-        .stdout/.stderr with real text now (see their own docstrings).
+        Uma falha de jtag.link.run/run_tcl ou de
+        quartus_program._run_captured; os dois agora sempre preenchem
+        .stdout/.stderr com texto real (ver as próprias docstrings).
 
     Returns
     -------
     bool
-        True if exc's stdout+stderr contain one of
-        _HARDWARE_FAILURE_SIGNATURES; this specific test's own retry
-        tiers are exhausted, and neither would a trying-again-later
-        retry help without a human power-cycling the board first.
-        False for any other failure (e.g. a nonzero exit with
-        different or no output), treated as an ordinary test failure,
-        not grounds to stop the whole suite.
+        True se o stdout+stderr de exc contém uma das
+        _HARDWARE_FAILURE_SIGNATURES; os níveis de repetição deste teste
+        estão esgotados, e tentar mais tarde também não ajudaria sem que
+        uma pessoa desligue e ligue a placa antes. False para qualquer
+        outra falha (por exemplo, uma saída diferente de zero com saída
+        diferente ou sem saída), tratada como falha comum de teste, que
+        não justifica parar a suíte inteira.
     """
     text = f"{exc.stdout or ''}\n{exc.stderr or ''}".lower()
     return any(sig in text for sig in _HARDWARE_FAILURE_SIGNATURES)
 
 
 def raise_if_hardware_failure(exc: subprocess.CalledProcessError) -> None:
-    """Re-raise exc as NeedsHumanInterventionError if it looks like one.
+    """Relança exc como NeedsHumanInterventionError, se parecer uma.
 
-    It does nothing otherwise. The classification is in
+    Caso contrário, não faz nada. A classificação está em
     _is_hardware_failure.
     """
     if _is_hardware_failure(exc):

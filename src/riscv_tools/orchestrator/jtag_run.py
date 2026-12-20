@@ -1,4 +1,4 @@
-"""Run one test on the programmed board and reprogram it."""
+"""Executa um teste na placa programada e a reprograma."""
 
 import time
 from pathlib import Path
@@ -17,43 +17,43 @@ from riscv_tools.jtag import JtagLink
 def run_test_via_jtag(
     cfg: dict[str, Any], link: JtagLink, entry: dict[str, Any], root: Path
 ) -> int | None:
-    """Load the instructions of entry, restart the core, poll tohost.
+    """Carrega as instruções de entry, reinicia o núcleo, lê o tohost.
 
-    The restart is the pulse of the restart flag or, with the
-    instruction memory loader (quartus.instr_write_method), the release
-    of the core. It works on the already-programmed board and polls up
-    to entry's timeout_s.
+    O reinício é o pulso do sinal de reinício ou, com o carregador da
+    memória de instruções (quartus.instr_write_method), a liberação do
+    núcleo. Funciona na placa já programada e consulta por até o
+    timeout_s de entry.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config (see settings.load_config): uses
-        quartus.instr_mem_instances/data_mem_instance/
-        poll_interval_seconds and memory.data_base/fromhost_addr/
+        A configuração mesclada do projeto (ver settings.load_config):
+        usa quartus.instr_mem_instances/data_mem_instance/
+        poll_interval_seconds e memory.data_base/fromhost_addr/
         tohost_addr.
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Qual cabo/chip JTAG usar.
     entry : dict of {str: Any}
-        One manifest entry (from compile --emit mif): uses "mif"
-        (path, relative to root) and "timeout_s".
+        Uma entrada do manifesto (de compile --emit mif): usa "mif"
+        (caminho relativo a root) e "timeout_s".
     root : Path
-        The consuming project's root directory, entry["mif"] is
-        relative to this.
+        O diretório raiz do projeto consumidor; entry["mif"] é relativo
+        a ele.
 
     Returns
     -------
     int or None
-        The tohost low word (1 for a pass, (code << 1) | 1 for a
-        failure) once the test signals completion, or None if
-        entry["timeout_s"] elapses first.
+        A palavra baixa do tohost (1 para aprovação, (code << 1) | 1
+        para falha) assim que o teste sinaliza o término, ou None se
+        entry["timeout_s"] se esgotar antes.
     """
-    # The core is parked after the previous test: clear its tohost
-    # first, so the host never mistakes that test's result for this
-    # one's.
+    # O núcleo fica estacionado depois do teste anterior: o tohost dele
+    # é limpo primeiro, para que o host nunca confunda o resultado
+    # daquele teste com o deste.
     htif.clear_tohost_configured(link, cfg)
-    # The instruction memory loader restarts the core by itself (from
-    # the boot memory, which clears tohost again); the other method
-    # needs the pulse.
+    # O carregador da memória de instruções reinicia o núcleo sozinho (a
+    # partir da memória de boot, que limpa o tohost de novo); o outro
+    # método precisa do pulso.
     if not rom_writer.write_rom_configured(
         link, cfg, root / entry["mif"], root
     ):
@@ -72,23 +72,23 @@ def run_test_via_jtag(
 def reconfigure_with_rom(
     cfg: dict[str, Any], link: JtagLink, project_dir: Path, mif_path: Path
 ) -> None:
-    """Recompile with an instruction image baked in and program it.
+    """Recompila com uma imagem de instruções embutida e a programa.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses its `quartus` section.
+        A configuração mesclada do projeto; usa a seção `quartus`.
     link : JtagLink
-        Which JTAG cable/chip to program.
+        Qual cabo/chip JTAG programar.
     project_dir : Path
-        Path to the Quartus project directory.
+        Caminho do diretório do projeto Quartus.
     mif_path : Path
-        The .mif to initialize the instruction memory with.
+        O .mif com que inicializar a memória de instruções.
 
     Raises
     ------
     subprocess.CalledProcessError
-        The Quartus compile or the programming failed.
+        A compilação do Quartus ou a programação falhou.
     """
     quartus_program.full_reconfigure(
         project=quartus_program.QuartusProject(
@@ -114,28 +114,28 @@ def full_reconfigure_entry(
     root: Path,
     project_dir: Path,
 ) -> None:
-    """Pull the arguments of full_reconfigure out of cfg/entry.
+    """Extrai de cfg/entry os argumentos de full_reconfigure.
 
-    They are the arguments of quartus_program.full_reconfigure.
+    São os argumentos de quartus_program.full_reconfigure.
 
-    Thin adapter so callers don't have to.
+    É um adaptador fino para que os chamadores não precisem fazer isso.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config: uses
+        A configuração mesclada do projeto: usa
         quartus.project_name/sof_file/instr_mif_target/
         stale_cache_dirs.
     link : JtagLink
-        Which JTAG cable/chip to program.
+        Qual cabo/chip JTAG programar.
     entry : dict of {str: Any}
-        One manifest entry: uses "mif" (path, relative to root) as
-        the instruction memory content to bake in.
+        Uma entrada do manifesto: usa "mif" (caminho relativo a root)
+        como conteúdo da memória de instruções a embutir.
     root : Path
-        The consuming project's root directory, entry["mif"] is
-        relative to this.
+        O diretório raiz do projeto consumidor; entry["mif"] é relativo
+        a ele.
     project_dir : Path
-        Path to the Quartus project directory.
+        Caminho do diretório do projeto Quartus.
 
     Returns
     -------

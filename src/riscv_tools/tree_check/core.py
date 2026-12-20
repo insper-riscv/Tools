@@ -1,46 +1,48 @@
-"""Verify that a repository follows the layout all of them share.
+"""Confere se um repositório segue o layout comum a todos eles.
 
-Each rule looks at one aspect of the tree and returns a list of
-problems. A rule applies to some kinds of repository.
+Cada regra olha um aspecto da árvore e devolve uma lista de problemas.
+Uma regra vale para alguns tipos de repositório.
 
-| Rule                | What it checks                          |
+| Regra               | O que confere                           |
 | ------------------- | --------------------------------------- |
-| `standard-files`    | The files every repository of its kind  |
-|                     | has                                     |
-| `language-pairs`    | `README`, `CONTRIBUTING` and `AUTHORS`  |
-|                     | in both languages, and every            |
-|                     | `docs/pt-br` file mirrored in `docs/en` |
-| `vhdl-location`     | No `.vhd` outside `src/`, `base/src/`   |
-|                     | and `tests/vhdl/`                       |
-| `common-submodule`  | Common-Components mounted at            |
+| `standard-files`    | Os arquivos que todo repositório do     |
+|                     | tipo dele tem                           |
+| `language-pairs`    | `README`, `CONTRIBUTING` e `AUTHORS`    |
+|                     | nos dois idiomas, e todo arquivo de     |
+|                     | `docs/pt-br` espelhado em `docs/en`     |
+| `vhdl-location`     | Nenhum `.vhd` fora de `src/`,           |
+|                     | `base/src/` e `tests/vhdl/`             |
+| `common-submodule`  | Common-Components montado em            |
 |                     | `src/common`                            |
-| `folder-names`      | Lowercase folder names without spaces   |
-|                     | or accents                              |
-| `entity-coverage`   | A test for every entity of `src/` and a |
-|                     | proof for the ones named in `paths.yaml` |
-| `manifest`          | The `provides` manifest of `paths.yaml` |
-|                     | lists every `.vhd` of `src/` once, only |
-|                     | files that exist, and acyclic           |
-|                     | dependencies (skipped without it)       |
-| `provides-required` | A VHDL repository declares `provides`   |
-|                     | (`tree.require_provides` decides the    |
-|                     | other kinds)                            |
-| `vhdl-style`        | Opt-in: the VHDL style guide, as        |
-|                     | `check-vhdl-style` checks it            |
-| `purity`            | Opt-in: no board, FPGA family or vendor |
-|                     | primitive name outside the vendor       |
-|                     | folders (`altera/`, `boards/`)          |
+| `folder-names`      | Nomes de pasta em minúsculas, sem       |
+|                     | espaços nem acentos                     |
+| `entity-coverage`   | Um teste para cada entidade de `src/` e |
+|                     | uma prova para as citadas no            |
+|                     | `paths.yaml`                            |
+| `manifest`          | O manifesto `provides` do `paths.yaml`  |
+|                     | lista todo `.vhd` de `src/` uma vez, só |
+|                     | arquivos que existem, e dependências    |
+|                     | sem ciclo (pulada sem o manifesto)      |
+| `provides-required` | Um repositório VHDL declara `provides`  |
+|                     | (`tree.require_provides` decide nos     |
+|                     | outros tipos)                           |
+| `vhdl-style`        | Opcional: o guia de estilo VHDL, como o |
+|                     | `check-vhdl-style` o confere            |
+| `purity`            | Opcional: nenhum nome de placa, família |
+|                     | de FPGA ou primitiva de fabricante fora |
+|                     | das pastas de fabricante (`altera/`,    |
+|                     | `boards/`)                              |
 
-The repository's `paths.yaml` may carry a `tree` section to name the
-folders that are identifiers of the ISA or of a peripheral and so keep
-their capitals (`I`, `Zicsr`, `UART`):
+O `paths.yaml` do repositório pode ter uma seção `tree` para nomear as
+pastas que são identificadores da ISA ou de um periférico e que por isso
+mantêm as maiúsculas (`I`, `Zicsr`, `UART`):
 
 ```yaml
 tree:
   identifier_folders: [I, M, Zicsr, ISA]
 ```
 
-The opt-in rule runs only when `only` names it.
+A regra opcional só roda quando `only` a cita.
 """
 
 import configparser
@@ -98,8 +100,8 @@ VHDL_FILES = (
     "tests/python/unittests",
 )
 FORMAL_FILES = ("formal/run.py",)
-# The shell runner the proofs had before `run.py`; still accepted so the
-# repositories can move one at a time.
+# O runner de shell que as provas tinham antes do `run.py`; ainda é
+# aceito para os repositórios poderem migrar um de cada vez.
 FORMAL_LEGACY_FILES = ("formal/run.sh",)
 _LANGUAGE_PAIRS = ("README", "CONTRIBUTING", "AUTHORS")
 _DOCS = Path("docs")
@@ -116,21 +118,21 @@ Rule = Callable[[Path, str, dict[str, Any]], list[str]]
 def _rule_standard_files(
     root: Path, kind: str, _config: dict[str, Any]
 ) -> list[str]:
-    """Report the files every repository of the kind must have.
+    """Relata os arquivos que todo repositório do tipo precisa ter.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     kind : str
-        The kind of repository.
+        O tipo de repositório.
     _config : dict of str to Any
-        The `tree` section; unused by this rule.
+        A seção `tree`; não usada por esta regra.
 
     Returns
     -------
     list of str
-        One problem for each missing file or folder.
+        Um problema para cada arquivo ou pasta que falta.
     """
     required: list[str] = list(STANDARD_FILES)
     if kind in _VHDL_KINDS:
@@ -145,19 +147,19 @@ def _rule_standard_files(
 
 
 def _markdown(folder: Path) -> set[str]:
-    """List the Markdown files under a folder, relative to it.
+    """Lista os arquivos Markdown de uma pasta, relativos a ela.
 
     Parameters
     ----------
     folder : Path
-        The folder to list.
+        A pasta a listar.
 
     Returns
     -------
     set of str
-        The relative paths in POSIX form, without the `.en.md` twins
-        (inside a language folder a document needs none, as in
-        `check-guides`); empty when the folder is absent.
+        Os caminhos relativos em formato POSIX, sem os pares `.en.md`
+        (dentro de uma pasta de idioma um documento não precisa deles,
+        como no `check-guides`); vazio quando a pasta não existe.
     """
     if not folder.is_dir():
         return set()
@@ -171,21 +173,21 @@ def _markdown(folder: Path) -> set[str]:
 def _rule_language_pairs(
     root: Path, _kind: str, _config: dict[str, Any]
 ) -> list[str]:
-    """Report documents that exist in one language and not in the other.
+    """Relata documentos que existem num idioma e não no outro.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     _config : dict of str to Any
-        The `tree` section; unused by this rule.
+        A seção `tree`; não usada por esta regra.
 
     Returns
     -------
     list of str
-        One problem for each document without its counterpart.
+        Um problema para cada documento sem o par.
     """
     problems: list[str] = []
     for stem in _LANGUAGE_PAIRS:
@@ -210,21 +212,21 @@ def _rule_language_pairs(
 def _rule_vhdl_location(
     root: Path, _kind: str, _config: dict[str, Any]
 ) -> list[str]:
-    """Report VHDL files outside the folders meant for them.
+    """Relata arquivos VHDL fora das pastas feitas para eles.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     _config : dict of str to Any
-        The `tree` section; unused by this rule.
+        A seção `tree`; não usada por esta regra.
 
     Returns
     -------
     list of str
-        One problem for each `.vhd` outside `src/`, `base/src/` and
+        Um problema para cada `.vhd` fora de `src/`, `base/src/` e
         `tests/vhdl/`.
     """
     problems: list[str] = []
@@ -238,18 +240,18 @@ def _rule_vhdl_location(
 
 
 def _submodule_paths(root: Path) -> dict[str, str]:
-    """Read the submodules a repository declares.
+    """Lê os submódulos que um repositório declara.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     dict of str to str
-        The URL of each submodule, keyed by its path; empty when there
-        is no `.gitmodules`.
+        A URL de cada submódulo, indexada pelo caminho; vazio quando não
+        há `.gitmodules`.
     """
     gitmodules = root / ".gitmodules"
     if not gitmodules.is_file():
@@ -266,22 +268,22 @@ def _submodule_paths(root: Path) -> dict[str, str]:
 def _rule_common_submodule(
     root: Path, _kind: str, _config: dict[str, Any]
 ) -> list[str]:
-    """Report a repository that does not mount Common-Components.
+    """Relata um repositório que não monta o Common-Components.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     _config : dict of str to Any
-        The `tree` section; unused by this rule.
+        A seção `tree`; não usada por esta regra.
 
     Returns
     -------
     list of str
-        One problem when `src/common` is not a Common-Components
-        submodule.
+        Um problema quando `src/common` não é um submódulo do
+        Common-Components.
     """
     url = _submodule_paths(root).get(_COMMON_PATH)
     if url is None:
@@ -294,27 +296,26 @@ def _rule_common_submodule(
 def _rule_folder_names(
     root: Path, _kind: str, config: dict[str, Any]
 ) -> list[str]:
-    """Report folders whose names a build tool would split or mangle.
+    """Relata pastas cujo nome uma ferramenta de build quebraria.
 
-    Quartus (Tcl), GHDL and Make treat a space as a separator, so a
-    folder name is lowercase, with `-`, `_` or `.`. The folders
-    listed under
-    `identifier_folders` in `paths.yaml` name the ISA or a peripheral
-    and are accepted as they are.
+    O Quartus (Tcl), o GHDL e o Make tratam o espaço como separador,
+    então um nome de pasta é minúsculo, com `-`, `_` ou `.`. As pastas
+    listadas em `identifier_folders` no `paths.yaml` nomeiam a ISA ou um
+    periférico e são aceitas como estão.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     config : dict of str to Any
-        The `tree` section, with the optional `identifier_folders`.
+        A seção `tree`, com o `identifier_folders` opcional.
 
     Returns
     -------
     list of str
-        One problem for each folder with an unaccepted name.
+        Um problema para cada pasta com nome não aceito.
     """
     listed = config.get("identifier_folders", [])
     identifiers = (
@@ -334,21 +335,22 @@ def _rule_folder_names(
 def _rule_vhdl_style(
     root: Path, _kind: str, _config: dict[str, Any]
 ) -> list[str]:
-    """Report the violations of the VHDL style guide.
+    """Relata as violações do guia de estilo VHDL.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     _config : dict of str to Any
-        The `tree` section; the style check reads its own part.
+        A seção `tree`; a checagem de estilo lê a própria parte.
 
     Returns
     -------
     list of str
-        One problem for each violation, as `check-vhdl-style` reports.
+        Um problema para cada violação, como o `check-vhdl-style`
+        relata.
     """
     return check_vhdl_style(root)
 
@@ -365,31 +367,31 @@ _RULES: dict[str, tuple[Rule, frozenset[str]]] = {
     "manifest": (rule_manifest, _VHDL_KINDS),
     "provides-required": (rule_provides_required, frozenset(KINDS)),
 }
-# Rules that run only when `--only` names them: the style check has its
-# own CI step, and a repository turns `purity` on when its vendor
-# names are inside the vendor folders, so the default run leaves both
-# out.
+# Regras que só rodam quando o `--only` as cita: a checagem de estilo
+# tem o próprio passo de CI, e um repositório liga a `purity` quando os
+# nomes de fabricante dele estão dentro das pastas de fabricante, então
+# a execução padrão deixa as duas de fora.
 _OPT_IN = frozenset({"vhdl-style", "purity"})
 
 
 def rule_names(kind: str) -> list[str]:
-    """List the rules that apply to a kind of repository.
+    """Lista as regras que valem para um tipo de repositório.
 
     Parameters
     ----------
     kind : str
-        One of `KINDS`.
+        Um dos `KINDS`.
 
     Returns
     -------
     list of str
-        The rule names, in the order they run, without the opt-in
-        ones (see `opt_in_rules`).
+        Os nomes das regras, na ordem em que rodam, sem as opcionais
+        (veja `opt_in_rules`).
 
     Raises
     ------
     ValueError
-        If the kind is unknown.
+        Se o tipo for desconhecido.
     """
     if kind not in KINDS:
         raise ValueError(
@@ -403,18 +405,18 @@ def rule_names(kind: str) -> list[str]:
 
 
 def opt_in_rules(kind: str) -> list[str]:
-    """List the rules that run only when `--only` names them.
+    """Lista as regras que só rodam quando o `--only` as cita.
 
     Parameters
     ----------
     kind : str
-        One of `KINDS`.
+        Um dos `KINDS`.
 
     Returns
     -------
     list of str
-        The opt-in rules that apply to the kind, which a repository
-        names when it is ready for them.
+        As regras opcionais que valem para o tipo, que um repositório
+        cita quando está pronto para elas.
     """
     return [
         name
@@ -426,30 +428,30 @@ def opt_in_rules(kind: str) -> list[str]:
 def check_tree(
     root: Path, kind: str, only: Sequence[str] | None = None
 ) -> list[str]:
-    """Run the rules of a kind of repository over its tree.
+    """Roda as regras de um tipo de repositório sobre a árvore dele.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     kind : str
-        One of `KINDS`.
+        Um dos `KINDS`.
     only : sequence of str, optional
-        The rules to run; by default, every rule of the kind. A
-        repository that has not finished its reorganization names the
-        rules it already meets.
+        As regras a rodar; por padrão, todas as do tipo. Um repositório
+        que ainda não terminou a reorganização cita as regras que já
+        cumpre.
 
     Returns
     -------
     list of str
-        One line for each problem, `<rule> <message>`; empty when the
-        tree conforms.
+        Uma linha para cada problema, `<regra> <mensagem>`; vazio quando
+        a árvore está conforme.
 
     Raises
     ------
     ValueError
-        If the kind or a rule name is unknown, or a named rule does not
-        apply to the kind.
+        Se o tipo ou o nome de uma regra for desconhecido, ou uma regra
+        citada não valer para o tipo.
     """
     available = rule_names(kind)
     selected = available if only is None else list(only)

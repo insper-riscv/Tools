@@ -1,4 +1,4 @@
-"""List the components of a new platform in `paths.yaml`."""
+"""Registra os componentes de uma plataforma nova no `paths.yaml`."""
 
 import re
 from dataclasses import dataclass
@@ -15,16 +15,16 @@ _TOP_LEVEL = re.compile(r"^[^\s#]", re.MULTILINE)
 
 @dataclass(frozen=True)
 class NewComponent:
-    """A component to list.
+    """Um componente a registrar.
 
     Parameters
     ----------
     name : str
-        Name of the component.
+        Nome do componente.
     requires : tuple of str
-        The components it needs.
+        Os componentes de que ele precisa.
     sources : tuple of str
-        Its files, from the workspace root.
+        Seus arquivos, a partir da raiz do espaço de trabalho.
     """
 
     name: str
@@ -33,7 +33,7 @@ class NewComponent:
 
 
 def _block(component: NewComponent) -> str:
-    """Write one component of `provides`."""
+    """Escreve um componente de `provides`."""
     sources = (
         "    sources: []\n"
         if not component.sources
@@ -47,42 +47,42 @@ def _block(component: NewComponent) -> str:
 
 
 def new_paths(repository: str) -> str:
-    """Write an empty `paths.yaml` of a workspace.
+    """Escreve o `paths.yaml` vazio de um espaço de trabalho.
 
     Parameters
     ----------
     repository : str
-        Name the manifests use for the workspace itself.
+        Nome que os manifestos usam para o próprio espaço de trabalho.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     return f"{_HEADER}repository: {repository}\nprovides:\n"
 
 
 def register_paths(text: str, components: tuple[NewComponent, ...]) -> str:
-    """Add components to the text of a `paths.yaml`.
+    """Acrescenta componentes ao texto de um `paths.yaml`.
 
     Parameters
     ----------
     text : str
-        The text of the file.
+        O texto do arquivo.
     components : tuple of NewComponent
-        What to add, at the end of `provides`.
+        O que acrescentar, no fim de `provides`.
 
     Returns
     -------
     str
-        The new text.
+        O novo texto.
 
     Raises
     ------
     ValueError
-        If the file has no `provides` section.
+        Se o arquivo não tiver a seção `provides`.
     FileExistsError
-        If a component of the same name is already listed.
+        Se um componente de mesmo nome já estiver registrado.
     """
     found = _PROVIDES.search(text)
     if found is None:
@@ -104,22 +104,22 @@ def register_paths(text: str, components: tuple[NewComponent, ...]) -> str:
 def replace_requires(
     text: str, name: str, requires: tuple[str, ...]
 ) -> str | None:
-    """Write new `requires` for a component of `paths.yaml`.
+    """Escreve um novo `requires` para um componente do `paths.yaml`.
 
     Parameters
     ----------
     text : str
-        The text of the file.
+        O texto do arquivo.
     name : str
-        The component.
+        O componente.
     requires : tuple of str
-        What it needs.
+        Do que ele precisa.
 
     Returns
     -------
     str or None
-        The new text; None when the file lists no such component with
-        `requires` in one line.
+        O novo texto; None quando o arquivo não lista esse componente
+        com `requires` numa única linha.
     """
     pattern = rf"^(  {re.escape(name)}:\n    requires: )\[[^\]\n]*\]"
     new, count = re.subn(

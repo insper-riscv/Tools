@@ -1,9 +1,9 @@
-"""Write the `platform.yaml` of a new project.
+"""Escreve o `platform.yaml` de um projeto novo.
 
-The file is built from the choices, from the board and from the defaults
-the `Platform` holds: no existing platform is read. The console is a
-UART of the table of peripherals, through the JTAG or on two pins, so
-the platform always lists the `uart`.
+O arquivo é montado a partir das escolhas, da placa e dos padrões que a
+`Platform` guarda, sem ler nenhuma plataforma existente. O console é uma
+UART da tabela de periféricos, pelo JTAG ou em dois pinos, por isso a
+plataforma sempre lista a `uart`.
 """
 
 from dataclasses import dataclass
@@ -42,14 +42,14 @@ UART_SOURCES = {"jtag": ("UART_JTAG", 2), "pins": ("UART", 1)}
 
 @dataclass(frozen=True)
 class Layout:
-    """Where the new platform lives.
+    """Onde a nova plataforma fica.
 
     Parameters
     ----------
     family : str
-        Device family of the board, the folder under `src/`.
+        Família do dispositivo da placa, a pasta dentro de `src/`.
     slug : str
-        Name of the platform.
+        Nome da plataforma.
     """
 
     family: str
@@ -57,15 +57,15 @@ class Layout:
 
     @property
     def folder(self) -> str:
-        """The folder of the platform, from the workspace root."""
+        """A pasta da plataforma, desde a raiz do workspace."""
         return f"src/{self.family}/{self.slug}"
 
     @property
     def package(self) -> str:
-        """Name of the VHDL package of the memory map.
+        """Nome do pacote VHDL do mapa de memória.
 
-        The simulation top of the `Platform` uses the package by a fixed
-        name, so every simulated platform generates it under that name.
+        O topo de simulação da `Platform` usa o pacote por um nome fixo,
+        então toda plataforma simulada o gera com esse nome.
         """
         if self.family == SIMULATION:
             return SIM_PACKAGE
@@ -73,29 +73,29 @@ class Layout:
 
     @property
     def board_component(self) -> str:
-        """Name of the component of the board top in `paths.yaml`."""
+        """Nome do componente do topo da placa no `paths.yaml`."""
         return f"{snake(self.slug)}_board"
 
     @property
     def map_component(self) -> str:
-        """Name of the component of the packages in `paths.yaml`."""
+        """Nome do componente dos pacotes no `paths.yaml`."""
         return f"{snake(self.slug)}_map"
 
 
 @dataclass(frozen=True)
 class Choices:
-    """Everything the new platform file is written from.
+    """Tudo de que o arquivo da nova plataforma é escrito.
 
     Parameters
     ----------
     spec : ProjectSpec
-        The choices of the person.
+        As escolhas da pessoa.
     target : Target
-        The defaults of the target.
+        Os padrões do alvo.
     board : BoardDefaults
-        The memories of the board.
+        As memórias da placa.
     offers : dict of {str: Offer}
-        The peripherals the board offers.
+        Os periféricos que a placa oferece.
     """
 
     spec: ProjectSpec
@@ -105,42 +105,41 @@ class Choices:
 
     @property
     def instr_bytes(self) -> int:
-        """Size of the instruction memory."""
+        """Tamanho da memória de instruções."""
         return self.spec.instr_bytes or self.board.instr_bytes
 
     @property
     def data_bytes(self) -> int:
-        """Size of the data memory."""
+        """Tamanho da memória de dados."""
         return self.spec.data_bytes or self.board.data_bytes
 
     @property
     def console(self) -> str:
-        """The console of the platform."""
+        """O console da plataforma."""
         return self.spec.console or self.target.console
 
     @property
     def peripherals(self) -> tuple[str, ...]:
-        """The peripherals of the platform, the console included."""
+        """Os periféricos da plataforma, inclusive o console."""
         if "uart" in self.spec.peripherals:
             return self.spec.peripherals
         return ("uart", *self.spec.peripherals)
 
 
 def extensions(choices: Choices) -> list[str]:
-    """List the extensions of the core.
+    """Lista as extensões do core.
 
     Parameters
     ----------
     choices : Choices
-        The choices.
+        As escolhas.
 
     Returns
     -------
     list of str
-        The ones of the profile (or the default set), Zifencei, which
-        an instruction memory on the bus needs, the hints and, with the
-        CLINT and a core with CSRs, the interrupts and what depends on
-        them.
+        As do perfil (ou o conjunto padrão), Zifencei, necessária para
+        uma memória de instruções no barramento, os hints e, com o CLINT
+        e um core com CSRs, as interrupções e o que depende delas.
     """
     profile = choices.spec.profile
     if profile is None:
@@ -161,7 +160,7 @@ def extensions(choices: Choices) -> list[str]:
 
 
 def _core(choices: Choices) -> str:
-    """Write the `core` block and where the profiles are."""
+    """Escreve o bloco `core` e onde estão os perfis."""
     base, width = choices.target.base, choices.target.xlen
     if choices.spec.profile is not None:
         core = legacy_to_core(choices.spec.profile, [])
@@ -175,22 +174,22 @@ def _core(choices: Choices) -> str:
 
 
 def _cache(bits: int) -> str:
-    """Write the `cache` of a segment; nothing when it is off."""
+    """Escreve a `cache` de um segmento; nada quando está desligada."""
     return f"      cache:\n        size_bits: {bits}\n" if bits else ""
 
 
 def _memory(choices: Choices) -> str:
-    """Write the `memory` block.
+    """Escreve o bloco `memory`.
 
     Parameters
     ----------
     choices : Choices
-        The choices.
+        As escolhas.
 
     Returns
     -------
     str
-        The BOOT_MEMORY, the instruction memory and the data memory.
+        A BOOT_MEMORY, a memória de instruções e a memória de dados.
     """
     memory = choices.target.memory
     icache = choices.spec.icache_bits
@@ -215,7 +214,7 @@ def _memory(choices: Choices) -> str:
 
 
 def banks_of(choices: Choices) -> tuple[Bank, ...]:
-    """Split the instruction memory of a project into its two banks."""
+    """Divide a memória de instruções de um projeto nas duas bancas."""
     memory = choices.target.memory
     return instr_banks(
         memory.instr_base, choices.instr_bytes, memory.sector_bytes
@@ -223,7 +222,7 @@ def banks_of(choices: Choices) -> tuple[Bank, ...]:
 
 
 def _reserved(choices: Choices) -> str:
-    """Write the words the host shares with the program and the boot."""
+    """Escreve as palavras que o host divide com o programa e o boot."""
     memory = choices.target.memory
     words = reserved_bases(memory.data_base, choices.data_bytes)
     banks = "".join(
@@ -244,26 +243,26 @@ def _reserved(choices: Choices) -> str:
 
 
 def _clock(name: str, clock: Clock) -> str:
-    """Write one clock."""
+    """Escreve um clock."""
     phase = "" if clock.phase_ps is None else f", phase_ps: {clock.phase_ps}"
     return f"  {name}: {{mhz: {clock.mhz}{phase}}}\n"
 
 
 def _clocks(choices: Choices) -> str:
-    """Write the clocks, the console and the `io` section.
+    """Escreve os clocks, o console e a seção `io`.
 
     Parameters
     ----------
     choices : Choices
-        The choices.
+        As escolhas.
 
     Returns
     -------
     str
-        The blocks. The SDRAM controller has its own clock, `mem`. The
-        `io` section only holds the video output: a role of the SoC
-        listed there needs a window the platform does not have, and the
-        pins of the `gpio` and `seg_display` blocks follow from them.
+        Os blocos. O controlador de SDRAM tem clock próprio, `mem`. A
+        seção `io` só guarda a saída de vídeo, porque um papel do SoC
+        listado ali precisa de uma janela que a plataforma não tem, e os
+        pinos dos blocos `gpio` e `seg_display` decorrem deles.
     """
     sdram = choices.board.ram_kind == SDRAM
     clocks = "".join(
@@ -281,7 +280,7 @@ def _clocks(choices: Choices) -> str:
 
 
 def _interrupts(choices: Choices) -> str:
-    """Write the `interrupts` section, for a core that takes them."""
+    """Escreve a seção `interrupts` de um core que as atende."""
     if "Interrupts" not in extensions(choices):
         return ""
     clock = choices.target.clock_hz
@@ -297,20 +296,19 @@ def _interrupts(choices: Choices) -> str:
 
 
 def _generate(spec: ProjectSpec, layout: Layout) -> str:
-    """Write what `generate-memory-map` writes from the platform.
+    """Declara o que o `generate-memory-map` gera da plataforma.
 
     Parameters
     ----------
     spec : ProjectSpec
-        The choices.
+        As escolhas.
     layout : Layout
-        Where the platform lives.
+        Onde a plataforma fica.
 
     Returns
     -------
     str
-        The `generate` section and, for a project with programs, the
-        `config` one.
+        A seção `generate` e, num projeto com programas, a `config`.
     """
     folder = layout.folder
     vhdl = (
@@ -350,17 +348,17 @@ def _generate(spec: ProjectSpec, layout: Layout) -> str:
 
 
 def _simulated_memory(choices: Choices) -> str:
-    """Write the memories, the host words and the boot of a simulation.
+    """Escreve as memórias, as palavras do host e o boot da simulação.
 
     Parameters
     ----------
     choices : Choices
-        The choices.
+        As escolhas.
 
     Returns
     -------
     str
-        `memory` with the memories in the core, `reserved`, `boot` and
+        `memory` com as memórias no core, `reserved`, `boot` e
         `strict_periph`.
     """
     memory = choices.target.memory
@@ -388,7 +386,7 @@ def _simulated_memory(choices: Choices) -> str:
 
 
 def _asic_pins(choices: Choices) -> str:
-    """Write the `asic` section: the width of each role with pins."""
+    """Escreve a seção `asic`, com a largura de cada papel com pinos."""
     listed = [
         (name, choices.target.peripherals[name].width)
         for name in ("switches", "keys", "display")
@@ -400,7 +398,7 @@ def _asic_pins(choices: Choices) -> str:
 
 
 def _boardless_parts(choices: Choices) -> tuple[str, str]:
-    """Write the memories and the clocks of a target without a board."""
+    """Escreve as memórias e os clocks de um alvo sem placa."""
     clocks = f"console: {choices.console}\n"
     if choices.spec.target == ASIC:
         listed = "".join(
@@ -412,19 +410,19 @@ def _boardless_parts(choices: Choices) -> tuple[str, str]:
 
 
 def platform_text(choices: Choices, layout: Layout) -> str:
-    """Write the platform file of a new project.
+    """Escreve o arquivo de plataforma de um projeto novo.
 
     Parameters
     ----------
     choices : Choices
-        What the file is written from.
+        Aquilo de que o arquivo é escrito.
     layout : Layout
-        Where the platform lives.
+        Onde a plataforma fica.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     spec = choices.spec
     header = (

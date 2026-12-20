@@ -1,4 +1,4 @@
-"""Defaults for dumping data memory over JTAG."""
+"""Padrões para o dump da memória de dados por JTAG."""
 
 DEFAULTS = {
     "quartus": {

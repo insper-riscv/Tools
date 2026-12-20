@@ -1,8 +1,8 @@
-"""Download the workspace a new project is built in.
+"""Baixa o espaço de trabalho em que um projeto novo é montado.
 
-The workspace puts the common base `Platform` and the four modules side
-by side, listed as submodules. The commit of each module is the one the
-`Platform` records for it, which is the lock of a new project.
+O espaço de trabalho põe a base comum `Platform` e os quatro módulos
+lado a lado, listados como submódulos. O commit de cada módulo é o que a
+`Platform` registra para ele, que é a trava de um projeto novo.
 """
 
 import re
@@ -25,24 +25,24 @@ _REMOTE = re.compile(r"(?:https://|ssh://|[\w.-]+@[\w.-]+:(?!:))[^\s]+")
 
 
 def _git(folder: Path, *args: str) -> str:
-    """Run one `git` command in a folder and give what it prints.
+    """Executa um comando `git` numa pasta e devolve o que ele imprime.
 
     Parameters
     ----------
     folder : Path
-        The working folder.
+        A pasta de trabalho.
     *args : str
-        The arguments of `git`.
+        Os argumentos do `git`.
 
     Returns
     -------
     str
-        The standard output.
+        A saída padrão.
 
     Raises
     ------
     subprocess.CalledProcessError
-        If `git` fails.
+        Se o `git` falhar.
     """
     done = run_tool(
         ["git", "-C", str(folder), *args],
@@ -55,26 +55,26 @@ def _git(folder: Path, *args: str) -> str:
 
 
 def _module_url(url: str, source: str) -> str:
-    """Check the address the `Platform` gives for a module.
+    """Valida o endereço que a `Platform` dá para um módulo.
 
     Parameters
     ----------
     url : str
-        The address in the `.gitmodules` of the `Platform`.
+        O endereço no `.gitmodules` da `Platform`.
     source : str
-        The address the `Platform` itself came from.
+        O endereço de onde a própria `Platform` veio.
 
     Returns
     -------
     str
-        The same address.
+        O mesmo endereço.
 
     Raises
     ------
     ValueError
-        If it is not an `https` address and the `Platform` did not come
-        from a folder of this computer, or if it has a line break (or,
-        for an `https` address, any space or control character).
+        Se não for um endereço `https` e a `Platform` não tiver vindo de
+        uma pasta deste computador, ou se tiver quebra de linha (ou,
+        num endereço `https`, qualquer espaço ou caractere de controle).
     """
     local = Path(source).is_dir() and Path(url).is_dir()
     if local and not {"\n", "\r"} & set(url):
@@ -88,23 +88,23 @@ def _module_url(url: str, source: str) -> str:
 
 
 def _platform_url(source: str) -> str:
-    """Check the address the `Platform` is downloaded from.
+    """Valida o endereço de onde a `Platform` é baixada.
 
     Parameters
     ----------
     source : str
-        The address the user gave.
+        O endereço que o usuário informou.
 
     Returns
     -------
     str
-        The same address.
+        O mesmo endereço.
 
     Raises
     ------
     ValueError
-        If it is not `https`, `ssh` or a folder of this computer, or has
-        a line break.
+        Se não for `https`, `ssh` ou uma pasta deste computador, ou se
+        tiver quebra de linha.
     """
     safe = "\n" not in source and "\r" not in source
     if safe and (_REMOTE.fullmatch(source) or Path(source).is_dir()):
@@ -115,24 +115,24 @@ def _platform_url(source: str) -> str:
 
 
 def pinned_modules(platform: Path, source: str) -> dict[str, tuple[str, str]]:
-    """Read the modules the `Platform` records.
+    """Lê os módulos que a `Platform` registra.
 
     Parameters
     ----------
     platform : Path
-        The checkout of the `Platform`.
+        O checkout da `Platform`.
     source : str
-        The address it came from.
+        O endereço de onde ela veio.
 
     Returns
     -------
     dict of {str: tuple of (str, str)}
-        For each module, its address and its commit.
+        Para cada módulo, o endereço e o commit.
 
     Raises
     ------
     ValueError
-        If a module is not a submodule of the `Platform`.
+        Se um módulo não for submódulo da `Platform`.
     """
     urls = submodule_urls(platform)
     found: dict[str, tuple[str, str]] = {}
@@ -146,20 +146,20 @@ def pinned_modules(platform: Path, source: str) -> dict[str, tuple[str, str]]:
 
 
 def _checkout(folder: Path, url: str, sha: str) -> None:
-    """Download one commit of a repository, without its submodules.
+    """Baixa um commit de um repositório, sem os submódulos.
 
-    The submodules of a module are the `Common-Components`, which the
-    workspace already holds once next to the modules; a copy inside each
-    module would be a duplicate, so their folders are removed.
+    Os submódulos de um módulo são o `Common-Components`, que o espaço
+    de trabalho já tem uma vez ao lado dos módulos; uma cópia dentro de
+    cada módulo seria duplicada, por isso as pastas deles são removidas.
 
     Parameters
     ----------
     folder : Path
-        Folder to create.
+        Pasta a criar.
     url : str
-        Address of the repository.
+        Endereço do repositório.
     sha : str
-        The commit.
+        O commit.
     """
     folder.mkdir()
     _git(folder, "init", "--quiet")
@@ -170,23 +170,23 @@ def _checkout(folder: Path, url: str, sha: str) -> None:
 
 
 def _module_paths(folder: Path) -> str:
-    """List the `path` entries of the `.gitmodules` of a clone.
+    """Lista as entradas `path` do `.gitmodules` de um clone.
 
     Parameters
     ----------
     folder : Path
-        The clone.
+        O clone.
 
     Returns
     -------
     str
-        For each entry, the key, a line break, the value and a NUL;
-        empty without any.
+        Para cada entrada, a chave, uma quebra de linha, o valor e um
+        NUL; vazio quando não há nenhuma.
 
     Raises
     ------
     subprocess.CalledProcessError
-        If `git` fails for another reason.
+        Se o `git` falhar por outro motivo.
     """
     try:
         return _git(
@@ -206,21 +206,21 @@ def _module_paths(folder: Path) -> str:
 
 
 def _hide_submodules(folder: Path) -> None:
-    """Remove the empty folders of the submodules of a clone.
+    """Remove as pastas vazias dos submódulos de um clone.
 
-    A clone has an empty folder for each submodule it records. They
-    would look like a second copy of what the workspace already holds,
-    so they are removed and git is told to ignore their absence.
+    Um clone tem uma pasta vazia para cada submódulo que registra. Elas
+    pareceriam uma segunda cópia do que o espaço de trabalho já tem, por
+    isso são removidas e o git é instruído a ignorar a ausência delas.
 
     Parameters
     ----------
     folder : Path
-        The clone.
+        O clone.
 
     Raises
     ------
     ValueError
-        If a submodule path of the clone leads outside of it.
+        Se o caminho de um submódulo do clone levar para fora dele.
     """
     if not (folder / ".gitmodules").is_file():
         return
@@ -235,12 +235,13 @@ def _hide_submodules(folder: Path) -> None:
 
 
 def _gitmodules(modules: dict[str, str]) -> str:
-    """Write the `.gitmodules` of the workspace.
+    """Escreve o `.gitmodules` do espaço de trabalho.
 
     Raises
     ------
     ValueError
-        If an address has a line break, which would add directives.
+        Se um endereço tiver quebra de linha, que acrescentaria
+        diretivas.
     """
     if any("\n" in url or "\r" in url for url in modules.values()):
         raise ValueError("a module address has a line break")
@@ -251,24 +252,25 @@ def _gitmodules(modules: dict[str, str]) -> str:
 
 
 def fetch_workspace(source: str, target: Path) -> None:
-    """Create the workspace of a new project.
+    """Cria o espaço de trabalho de um projeto novo.
 
     Parameters
     ----------
     source : str
-        Address of the `Platform` repository (a URL or a local path).
+        Endereço do repositório da `Platform` (uma URL ou um caminho
+        local).
     target : Path
-        Folder to create, a new git repository without commits.
+        Pasta a criar, um repositório git novo sem commits.
 
     Raises
     ------
     FileExistsError
-        If the folder already exists.
+        Se a pasta já existir.
     ValueError
-        If the address is refused or the `Platform` does not record the
-        four modules.
+        Se o endereço for recusado ou a `Platform` não registrar os
+        quatro módulos.
     subprocess.CalledProcessError
-        If `git` fails.
+        Se o `git` falhar.
     """
     _platform_url(source)
     if target.exists():

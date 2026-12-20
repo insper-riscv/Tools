@@ -1,4 +1,4 @@
-"""Worst timing paths of a compiled Quartus project, by register."""
+"""Piores caminhos de temporização de um Quartus, por registrador."""
 
 from riscv_tools.timing_paths.core import (
     PathGroup,

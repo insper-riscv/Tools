@@ -1,4 +1,4 @@
-"""Analyze the extra libraries and expand the paths of a simulation."""
+"""Analisa bibliotecas extras e expande os caminhos de uma simulação."""
 
 import os
 import re
@@ -11,23 +11,23 @@ from riscv_tools.process import NO_LIMIT, run_tool
 
 
 def expand_env(text: str) -> str:
-    """Replace `$VAR` and `${VAR}` in text from the environment.
+    """Substitui `$VAR` e `${VAR}` no texto pelo ambiente.
 
     Parameters
     ----------
     text : str
-        A path or template from the config.
+        Um caminho ou modelo do config.
 
     Returns
     -------
     str
-        text with every variable replaced.
+        text com todas as variáveis substituídas.
 
     Raises
     ------
     SystemExit
-        A variable is not set, naming it: GHDL would otherwise report a
-        file it cannot find, far from the cause.
+        Uma variável não está definida, e a mensagem a nomeia: senão o
+        GHDL acusaria um arquivo que não acha, longe da causa.
     """
     expanded = os.path.expandvars(text)
     unset = sorted(set(re.findall(r"\$\{?(\w+)\}?", expanded)))
@@ -45,25 +45,27 @@ def build_libraries(
     ghdl_flags: list[str],
     libraries_dir: Path,
 ) -> None:
-    """Analyze each VHDL library into libraries_dir, once per suite.
+    """Analisa cada biblioteca VHDL em libraries_dir, uma vez por suíte.
 
-    cocotb_tools.runner builds every source into a single library, so a
-    library a design instantiates by name (e.g. altera_mf) is analyzed
-    here first and then found with `-P<libraries_dir>`, instead of once
-    per test: altera_mf alone is 50 thousand lines.
+    O cocotb_tools.runner constrói todas as fontes numa única
+    biblioteca, então uma biblioteca que o design instancia pelo nome
+    (por exemplo altera_mf) é analisada aqui antes e depois achada com
+    `-P<libraries_dir>`, em vez de uma vez por teste: só a altera_mf tem
+    50 mil linhas.
 
     Parameters
     ----------
     libraries : dict of {str: list of str}
-        {library name: source files, in dependency order}, with
-        absolute paths: GHDL runs in libraries_dir.
+        {nome da biblioteca: arquivos fonte, em ordem de dependência},
+        com caminhos absolutos, porque o GHDL roda em libraries_dir.
     ghdl_std : str
-        GHDL `--std=` value.
+        Valor de `--std=` do GHDL.
     ghdl_flags : list of str
-        Extra GHDL arguments (sim.ghdl_flags).
+        Argumentos extras do GHDL (sim.ghdl_flags).
     libraries_dir : Path
-        Directory the analyzed libraries go into (created, and emptied
-        first so a previous run's units do not linger).
+        Diretório para onde vão as bibliotecas analisadas (criado, e
+        antes esvaziado para que não sobrem unidades de uma execução
+        anterior).
     """
     if libraries_dir.exists():
         shutil.rmtree(libraries_dir)
@@ -88,24 +90,25 @@ def build_libraries(
 
 
 def extend_python_path(root: Path, entries: list[str]) -> None:
-    """Put directories on the module search path, ahead of the rest.
+    """Põe diretórios no caminho de busca de módulos, antes dos demais.
 
-    The simulation's test module is imported by a cocotb subprocess that
-    inherits `sys.path` from this process, so a module is found only if
-    its directory is on it.
+    O módulo de teste da simulação é importado por um subprocesso do
+    cocotb que herda o `sys.path` deste processo, então um módulo só é
+    achado se o diretório dele estiver lá.
 
     Parameters
     ----------
     root : Path
-        The project root that relative entries are resolved against.
+        A raiz do projeto, contra a qual as entradas relativas são
+        resolvidas.
     entries : list of str
-        Directories, relative to `root` (or absolute). Ones already on
-        the path are left where they are.
+        Diretórios, relativos a `root` (ou absolutos). Os que já estão
+        no caminho ficam onde estão.
 
     Returns
     -------
     None
-        Inserts into `sys.path`.
+        Insere em `sys.path`.
     """
     for entry in entries:
         path = str((root / entry).resolve())

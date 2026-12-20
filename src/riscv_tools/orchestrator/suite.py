@@ -1,4 +1,4 @@
-"""Run a whole manifest against the board, with resume and waiting."""
+"""Executa um manifesto inteiro na placa, com retomada e espera."""
 
 import json
 import subprocess
@@ -20,32 +20,33 @@ from riscv_tools.orchestrator.failure import (
 from riscv_tools.orchestrator.jtag_run import full_reconfigure_entry
 from riscv_tools.orchestrator.runner import run_one
 
-# How often run_suite's wait_for_hardware mode polls `jtagconfig` while
-# blocked waiting for a human to physically fix the board.
+# Frequência com que o modo wait_for_hardware de run_suite consulta o
+# `jtagconfig` enquanto está bloqueado esperando que uma pessoa conserte
+# fisicamente a placa.
 _HARDWARE_WAIT_POLL_S = 5.0
 
 
 def _wait_for_hardware_healthy(
     poll_interval_s: float = _HARDWARE_WAIT_POLL_S,
 ) -> None:
-    """Block until the JTAG chain recovers.
+    """Bloqueia até a cadeia JTAG se recuperar.
 
-    Polls jtag.jtag_chain_healthy. It runs after the message of a
-    NeedsHumanInterventionError, only when run_suite was given
-    wait_for_hardware=True, so the person fixing the board (typically
-    with a power-cycle) can watch this process instead of re-invoking
-    it.
+    Consulta jtag.jtag_chain_healthy. Roda depois da mensagem de um
+    NeedsHumanInterventionError, só quando run_suite recebeu
+    wait_for_hardware=True, para que a pessoa que conserta a placa
+    (normalmente desligando e ligando) possa acompanhar este processo em
+    vez de invocá-lo de novo.
 
     Parameters
     ----------
     poll_interval_s : float, optional
-        Seconds between `jtagconfig` checks. Defaults to
+        Segundos entre as verificações do `jtagconfig`. O padrão é
         _HARDWARE_WAIT_POLL_S.
 
     Returns
     -------
     None
-        Once jtag_chain_healthy() returns True.
+        Assim que jtag_chain_healthy() retornar True.
     """
     while not jtag_chain_healthy():
         time.sleep(poll_interval_s)
@@ -57,34 +58,36 @@ def run_suite(
     manifest: list[dict[str, Any]],
     options: SuiteOptions | None = None,
 ) -> dict[str, bool]:
-    """Run every test in manifest against real hardware.
+    """Executa no hardware real todos os testes de manifest.
 
-    Compiles and programs the board once, then runs each entry with
-    run_one, in order. It stops (without raising) when a test raises
-    NeedsHumanInterventionError. With options.results_path, each result
-    is saved as soon as it is known, so an interrupted run can resume.
+    Compila e programa a placa uma vez e depois executa cada entrada com
+    run_one, em ordem. Para (sem levantar exceção) quando um teste
+    levanta NeedsHumanInterventionError. Com options.results_path, cada
+    resultado é salvo assim que é conhecido, de modo que uma execução
+    interrompida pode ser retomada.
 
     Parameters
     ----------
     ctx : RunContext
-        The shared state.
+        O estado compartilhado.
     manifest : list of dict of {str: Any}
-        The tests to run; must be non-empty. With options.reconfigure,
-        the instruction memory of manifest[0] is baked into the initial
-        compile.
+        Os testes a executar; não pode ser vazio. Com
+        options.reconfigure, a memória de instruções de manifest[0] é
+        embutida na compilação inicial.
     options : SuiteOptions, optional
-        The optional behaviors. None means SuiteOptions().
+        Os comportamentos opcionais. None equivale a SuiteOptions().
 
     Returns
     -------
     dict of {str: bool}
-        {test_name: passed}, including options.results_so_far. Fewer
-        entries than results_so_far plus manifest means the run stopped.
+        {nome_do_teste: passou}, incluindo options.results_so_far. Menos
+        entradas do que results_so_far mais manifest significa que a
+        execução parou.
 
     Raises
     ------
     ValueError
-        manifest is empty.
+        manifest está vazio.
     """
     if not manifest:
         raise ValueError("Manifest is empty; nothing to run")
@@ -96,7 +99,7 @@ def run_suite(
 
 
 class _SuiteRun:
-    """The state and steps of one run_suite call."""
+    """O estado e os passos de uma chamada de run_suite."""
 
     def __init__(
         self,
@@ -111,7 +114,7 @@ class _SuiteRun:
         self.results: dict[str, bool] = dict(options.results_so_far or {})
 
     def persist(self) -> None:
-        """Write the results so far, if a results path was given."""
+        """Grava os resultados até agora, se há um caminho informado."""
         path = self.options.results_path
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -120,23 +123,24 @@ class _SuiteRun:
     def handle_hardware_stop(
         self, name: str, exc: NeedsHumanInterventionError
     ) -> bool:
-        """Report a hardware stop.
+        """Relata uma parada de hardware.
 
-        Always persists progress and prints exc. If wait_for_hardware,
-        blocks in _wait_for_hardware_healthy and returns True (retry
-        the step that just failed) instead of False (stop the suite).
+        Sempre persiste o progresso e imprime exc. Com
+        wait_for_hardware, bloqueia em _wait_for_hardware_healthy e
+        retorna True (repetir o passo que acabou de falhar) em vez de
+        False (parar a suíte).
 
         Parameters
         ----------
         name : str
-            The test (or step) that hit the failure.
+            O teste (ou passo) que sofreu a falha.
         exc : NeedsHumanInterventionError
-            The failure.
+            A falha.
 
         Returns
         -------
         bool
-            True if the caller should retry.
+            True se o chamador deve tentar de novo.
         """
         self.persist()
         wait = self.options.wait_for_hardware
@@ -165,12 +169,12 @@ class _SuiteRun:
         return True
 
     def reconfigure(self) -> bool:
-        """Compile and program the board once, before any test.
+        """Compila e programa a placa uma vez, antes de qualquer teste.
 
         Returns
         -------
         bool
-            False if the suite must stop on a hardware failure.
+            False se a suíte deve parar por uma falha de hardware.
         """
         print("Compiling and programming the board once ...")
         already_compiled = self.options.skip_recompile
@@ -184,18 +188,18 @@ class _SuiteRun:
                     return False
 
     def _reconfigure_once(self, already_compiled: bool) -> None:
-        """Run one attempt of the initial reconfigure.
+        """Faz uma tentativa da reconfiguração inicial.
 
-        If an earlier attempt finished quartus_sh --flow compile, the
-        .sof is known good: the hardware-failure signatures all come
-        from quartus_pgm or quartus_stp, which only run after the
-        compile. Then only the reprogramming is retried, not another
-        recompile of the same design.
+        Se uma tentativa anterior terminou o quartus_sh --flow compile,
+        o .sof é sabidamente bom: todas as assinaturas de falha de
+        hardware vêm do quartus_pgm ou do quartus_stp, que só rodam
+        depois da compilação. Então só a reprogramação é repetida, sem
+        recompilar de novo o mesmo projeto.
 
         Parameters
         ----------
         already_compiled : bool
-            Whether to reprogram the existing .sof only.
+            Se deve apenas reprogramar o .sof existente.
         """
         ctx = self.ctx
         if already_compiled:
@@ -216,29 +220,29 @@ class _SuiteRun:
     def _can_retry(
         self, name: str, exc: subprocess.CalledProcessError
     ) -> bool:
-        """Classify a failure of a step outside the recovery tiers.
+        """Classifica a falha de um passo sem níveis de recuperação.
 
-        The initial reconfigure and the writes of the display have no
-        tiers: either the failure matches a known JTAG or cable
-        signature and is handled like every other call site, or it is a
-        real build or hardware problem and propagates.
+        A reconfiguração inicial e as escritas no display não têm
+        níveis: ou a falha corresponde a uma assinatura conhecida de
+        JTAG ou cabo e é tratada como nos demais pontos de chamada, ou é
+        um problema real de compilação ou de hardware e se propaga.
 
         Parameters
         ----------
         name : str
-            The test (or first test) the step belongs to.
+            O teste (ou primeiro teste) a que o passo pertence.
         exc : subprocess.CalledProcessError
-            The failure.
+            A falha.
 
         Returns
         -------
         bool
-            True to retry, False to stop the suite.
+            True para tentar de novo, False para parar a suíte.
 
         Raises
         ------
         subprocess.CalledProcessError
-            exc itself, when it is not a known hardware failure.
+            A própria exc, quando não é uma falha de hardware conhecida.
         """
         try:
             raise_if_hardware_failure(exc)
@@ -247,19 +251,19 @@ class _SuiteRun:
         raise exc
 
     def _show(self, name: str, write: Callable[[], object]) -> bool:
-        """Write on the board display, retrying after a hardware stop.
+        """Escreve no display, repetindo após uma parada de hardware.
 
         Parameters
         ----------
         name : str
-            The test the write belongs to.
+            O teste a que a escrita pertence.
         write : callable
-            The write.
+            A escrita.
 
         Returns
         -------
         bool
-            False if the suite must stop.
+            False se a suíte deve parar.
         """
         while True:
             try:
@@ -271,26 +275,26 @@ class _SuiteRun:
             return True
 
     def run_entries(self) -> None:
-        """Run every manifest entry, stopping on a hardware failure."""
-        # 1-based position across the ORIGINAL manifest, not just this
-        # invocation's (possibly resumed/already-filtered) one, a
-        # resume restarting the header count at "[1/N]" would
-        # understate both how far along the suite actually is and what
-        # N even means.
+        """Executa cada entrada, parando em uma falha de hardware."""
+        # Posição, a partir de 1, no manifesto ORIGINAL, e não só no
+        # desta invocação (possivelmente retomado e já filtrado). Uma
+        # retomada que reiniciasse a contagem do cabeçalho em "[1/N]"
+        # informaria menos do que a suíte já avançou e tiraria o sentido
+        # de N.
         total = self.already_done + len(self.manifest)
         show = bool(
             self.ctx.cfg.get("orchestrator", {}).get("board_display", False)
         )
-        # a new session starts without a failure; a resumed one keeps
-        # the flag it had
+        # uma sessão nova começa sem falha; uma retomada mantém o sinal
+        # que já tinha
         clear = partial(display.write_fail, self.ctx.link, False)
         first = self.manifest[0]["name"]
         fresh = show and not self.already_done
         if fresh and not self._show(first, clear):
             return
         for i, entry in enumerate(self.manifest, start=self.already_done + 1):
-            # the number of the program in the session, in decimal, on
-            # the six digits
+            # o número do programa na sessão, em decimal, nos seis
+            # dígitos
             number = partial(
                 display.write_display, self.ctx.link, display.encode_test(i)
             )
@@ -302,21 +306,21 @@ class _SuiteRun:
     def _run_entry(
         self, entry: dict[str, Any], position: tuple[int, int], show: bool
     ) -> bool:
-        """Run one entry, retrying after a hardware stop if asked.
+        """Executa uma entrada, repetindo após uma parada, se pedido.
 
         Parameters
         ----------
         entry : dict of {str: Any}
-            The manifest entry.
+            A entrada do manifesto.
         position : tuple of (int, int)
-            (index, total) of the entry in the whole suite.
+            (índice, total) da entrada na suíte inteira.
         show : bool
-            Whether the board display follows the suite.
+            Se o display da placa acompanha a suíte.
 
         Returns
         -------
         bool
-            False if the suite must stop.
+            False se a suíte deve parar.
         """
         name = entry["name"]
         while True:
@@ -332,10 +336,11 @@ class _SuiteRun:
                     continue
                 return False
             self.results[name] = passed
-            # saved before the display, which can lose the cable
+            # salvo antes do display, que pode perder o cabo
             self.persist()
             if not show or passed:
                 return True
-            # the first red LED stays lit once any program has failed
+            # o primeiro LED vermelho fica aceso depois que qualquer
+            # programa falha
             failed = partial(display.write_fail, self.ctx.link, True)
             return self._show(name, failed)

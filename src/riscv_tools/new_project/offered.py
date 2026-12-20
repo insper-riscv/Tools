@@ -1,8 +1,7 @@
-"""The peripherals a board offers to a new project, by name.
+"""Os periféricos que uma placa oferece a um projeto novo, por nome.
 
-The names, the blocks and their bases come from the target of the
-`Platform`; what depends on the board is whether it has the pins and the
-fields that follow from them.
+Os nomes, os blocos e as bases vêm do alvo da `Platform`; o que depende
+da placa é se ela tem os pinos e quais campos decorrem deles.
 """
 
 from collections.abc import Iterable
@@ -19,16 +18,16 @@ _HEX_FIELDS = ("base",)
 
 @dataclass(frozen=True)
 class Offer:
-    """A block of `peripherals` a board can have.
+    """Um bloco de `peripherals` que uma placa pode ter.
 
     Parameters
     ----------
     key : str
-        The name of the block in the platform file.
+        O nome do bloco no arquivo da plataforma.
     block : dict of {str: Any}
-        The fields of the block.
+        Os campos do bloco.
     signals : tuple of str
-        The signals of the board the block uses.
+        Os sinais da placa que o bloco usa.
     """
 
     key: str
@@ -37,19 +36,19 @@ class Offer:
 
 
 def board_fields(role: str, bus: BusInstance) -> dict[str, Any]:
-    """Give the fields of a bus block that the board decides.
+    """Dá os campos de um bloco de barramento que a placa decide.
 
     Parameters
     ----------
     role : str
-        The role of `buses`.
+        O papel de `buses`.
     bus : BusInstance
-        The pins of the copy of the role.
+        Os pinos da cópia do papel.
 
     Returns
     -------
     dict of {str: Any}
-        The fields that follow from the pins.
+        Os campos que decorrem dos pinos.
     """
     fixed: dict[str, dict[str, Any]] = {
         "adc": {"chip": bus.chip},
@@ -65,14 +64,14 @@ def board_fields(role: str, bus: BusInstance) -> dict[str, Any]:
 
 
 def _pin_fields(entry: PeripheralDefault, bus: BusInstance) -> dict[str, Any]:
-    """Give the extra fields of a block of a role of `buses`."""
+    """Dá os campos extras de um bloco de um papel de `buses`."""
     if entry.bus == "ps2":
         return {"device": "mouse" if entry.copy else "keyboard"}
     return board_fields(entry.bus, bus)
 
 
 def _on_bus(entry: PeripheralDefault, board: Board) -> Offer | None:
-    """Give the offer of a block of a role of `buses`, if it fits."""
+    """Dá a oferta de um bloco de um papel de `buses`, se couber."""
     copies = board.buses.get(entry.bus, ())
     if len(copies) <= entry.copy:
         return None
@@ -85,13 +84,13 @@ def _on_bus(entry: PeripheralDefault, board: Board) -> Offer | None:
 
 
 def _signals(entry: PeripheralDefault, board: Board) -> tuple[str, ...] | None:
-    """Give the signals a block of `io` or of video takes.
+    """Dá os sinais que um bloco de `io` ou de vídeo ocupa.
 
     Returns
     -------
     tuple of str or None
-        Empty for a block that needs no pins; None when the board lacks
-        what the block needs.
+        Vazia para um bloco que não precisa de pinos; None quando falta
+        na placa o que o bloco precisa.
     """
     if entry.io:
         role = board.io.get(entry.io)
@@ -105,19 +104,19 @@ def _signals(entry: PeripheralDefault, board: Board) -> tuple[str, ...] | None:
 
 
 def _on_board(entry: PeripheralDefault, board: Board | None) -> Offer | None:
-    """Give the offer of one block of the target on a board.
+    """Dá a oferta de um bloco do alvo numa placa.
 
     Parameters
     ----------
     entry : PeripheralDefault
-        The block of the target.
+        O bloco do alvo.
     board : Board or None
-        The board; None for a target without one.
+        A placa; None num alvo sem placa.
 
     Returns
     -------
     Offer or None
-        None when the board lacks what the block needs.
+        None quando falta na placa o que o bloco precisa.
     """
     if board is None:
         needs = entry.io or entry.bus or entry.output
@@ -135,19 +134,19 @@ _RENAMED = {"ledr": "leds", "sw": "switches", "key": "keys", "hex": "display"}
 
 
 def offered(board: Board | None, target: Target) -> dict[str, Offer]:
-    """List the peripherals a new platform of a board can ask for.
+    """Lista os periféricos que a plataforma de uma placa pode pedir.
 
     Parameters
     ----------
     board : Board or None
-        The board; None for a target without one.
+        A placa; None num alvo sem placa.
     target : Target
-        The defaults of the target.
+        Os padrões do alvo.
 
     Returns
     -------
     dict of {str: Offer}
-        The blocks by the name `--peripherals` takes.
+        Os blocos pelo nome que o `--peripherals` aceita.
     """
     found = {
         name: _on_board(entry, board)
@@ -157,23 +156,23 @@ def offered(board: Board | None, target: Target) -> dict[str, Offer]:
 
 
 def parse_peripherals(text: str) -> tuple[str, ...]:
-    """Read the value of `--peripherals`.
+    """Lê o valor de `--peripherals`.
 
     Parameters
     ----------
     text : str
-        The names, separated by commas.
+        Os nomes, separados por vírgulas.
 
     Returns
     -------
     tuple of str
-        The names in lower case, in the order written; whether the
-        board offers each one is checked later.
+        Os nomes em minúsculas, na ordem escrita; se a placa oferece
+        cada um é conferido depois.
 
     Raises
     ------
     ValueError
-        If a name is repeated.
+        Se um nome estiver repetido.
     """
     names = tuple(n.strip().lower() for n in text.split(",") if n.strip())
     if len(set(names)) != len(names):
@@ -184,21 +183,21 @@ def parse_peripherals(text: str) -> tuple[str, ...]:
 def check_offered(
     names: Iterable[str], offers: dict[str, Offer], what: str
 ) -> None:
-    """Refuse a peripheral that is not offered.
+    """Recusa um periférico que não é oferecido.
 
     Parameters
     ----------
     names : iterable of str
-        The names asked for.
+        Os nomes pedidos.
     offers : dict of {str: Offer}
-        What is offered.
+        O que é oferecido.
     what : str
-        The board or the target, for the message.
+        A placa ou o alvo, para a mensagem.
 
     Raises
     ------
     ValueError
-        Naming the first unknown one and what is offered.
+        Com o primeiro nome desconhecido e o que é oferecido.
     """
     unknown = [name for name in names if name not in offers]
     if unknown and unknown[0] in _RENAMED:
@@ -213,17 +212,17 @@ def check_offered(
 
 
 def json_block(block: dict[str, Any]) -> dict[str, Any]:
-    """Write the values of a block as the platform file shows them.
+    """Escreve os valores de um bloco como o arquivo os mostra.
 
     Parameters
     ----------
     block : dict of {str: Any}
-        The block.
+        O bloco.
 
     Returns
     -------
     dict of {str: Any}
-        The same fields, with the addresses as `0x` texts.
+        Os mesmos campos, com os endereços como textos `0x`.
     """
     return {
         name: f"0x{value:08X}" if name in _HEX_FIELDS else value
@@ -232,26 +231,26 @@ def json_block(block: dict[str, Any]) -> dict[str, Any]:
 
 
 def _value(value: Any) -> str:
-    """Write one value of a block in YAML."""
+    """Escreve um valor de um bloco em YAML."""
     text = yaml.safe_dump(value, default_flow_style=True, width=1000)
     return text.removesuffix("\n...\n").strip()
 
 
 def block_text(names: Iterable[str], offers: dict[str, Offer]) -> str:
-    """Write the `peripherals` block of the platform file.
+    """Escreve o bloco `peripherals` do arquivo da plataforma.
 
     Parameters
     ----------
     names : iterable of str
-        The names of the blocks; none gives `peripherals: {}`.
+        Os nomes dos blocos; nenhum nome dá `peripherals: {}`.
     offers : dict of {str: Offer}
-        What is offered.
+        O que é oferecido.
 
     Returns
     -------
     str
-        The block, ending in a line break, in the order of the names
-        (which is the order of the indexes).
+        O bloco, terminado por quebra de linha, na ordem dos nomes (que
+        é a ordem dos índices).
     """
     entries = [offers[name] for name in names]
     if not entries:

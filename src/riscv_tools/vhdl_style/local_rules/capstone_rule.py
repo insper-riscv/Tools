@@ -1,8 +1,8 @@
-"""Base shared by the local VSG rules of the project.
+"""Base comum das regras locais do VSG do projeto.
 
-The VSG loads each file of this folder as a top-level module, so the
-rules import this helper by its plain name and never import anything
-else from `riscv_tools`: the VSG may run in an environment of its own.
+O VSG carrega cada arquivo desta pasta como um módulo de topo, então as
+regras importam este auxiliar pelo nome simples e nunca importam mais
+nada de `riscv_tools`, já que o VSG pode rodar num ambiente próprio.
 """
 
 from typing import Any, NamedTuple, Protocol, override
@@ -15,26 +15,26 @@ _NOT_CODE = frozenset(
 
 
 class VhdlFile(Protocol):
-    """The part of the VSG file object that the rules read."""
+    """A parte do objeto de arquivo do VSG que as regras leem."""
 
     lAllObjects: list[Any]
 
     def get_lines(self) -> list[str]:
-        """List the lines of the file, the first position empty."""
+        """Lista as linhas do arquivo, com a primeira posição vazia."""
         ...
 
 
 class Place:
-    """Where a violation sits, in the form the VSG asks for.
+    """Onde fica uma violação, no formato que o VSG pede.
 
     Parameters
     ----------
     position : int
-        The position of the first token in the file.
+        A posição do primeiro token no arquivo.
     line : int
-        The line of the first token.
+        A linha do primeiro token.
     items : list of Any
-        The tokens of the violation.
+        Os tokens da violação.
     """
 
     def __init__(self, position: int, line: int, items: list[Any]) -> None:
@@ -43,35 +43,35 @@ class Place:
         self.items = items
 
     def get_tokens(self) -> list[Any]:
-        """List the tokens of the violation."""
+        """Lista os tokens da violação."""
         return self.items
 
     def get_start_index(self) -> int:
-        """Give the position of the first token in the file."""
+        """Dá a posição do primeiro token no arquivo."""
         return self.position
 
     def get_line_number(self) -> int:
-        """Give the line of the first token."""
+        """Dá a linha do primeiro token."""
         return self.line
 
     def get_token_value(self) -> None:
-        """Give no value: the rules never fix."""
+        """Não dá valor nenhum: as regras nunca corrigem."""
         return
 
 
 class Tok(NamedTuple):
-    """One token of the file with the line it sits on.
+    """Um token do arquivo com a linha em que está.
 
     Attributes
     ----------
     position : int
-        The position of the token in the token list of the file.
+        A posição do token na lista de tokens do arquivo.
     line : int
-        The 1-based line of the token.
+        A linha do token, a partir de 1.
     kind : str
-        The VSG class of the token, as `<module>.<class>`.
+        A classe VSG do token, como `<módulo>.<classe>`.
     value : str
-        The lower-case text of the token.
+        O texto do token em minúsculas.
     """
 
     position: int
@@ -81,17 +81,17 @@ class Tok(NamedTuple):
 
 
 def scan(vhdl_file: VhdlFile) -> list[Tok]:
-    """List the tokens of a parsed file with their lines.
+    """Lista os tokens de um arquivo analisado, com as linhas.
 
     Parameters
     ----------
     vhdl_file : VhdlFile
-        The file the VSG parsed.
+        O arquivo que o VSG analisou.
 
     Returns
     -------
     list of Tok
-        Every token in file order.
+        Todos os tokens na ordem do arquivo.
     """
     found: list[Tok] = []
     line = 1
@@ -105,27 +105,29 @@ def scan(vhdl_file: VhdlFile) -> list[Tok]:
 
 
 def is_code(tok: Tok) -> bool:
-    """Tell a token of code from white space and comments.
+    """Distingue um token de código de espaços e comentários.
 
     Parameters
     ----------
     tok : Tok
-        The token.
+        O token.
 
     Returns
     -------
     bool
-        False for white space, line breaks, blank lines and comments.
+        False para espaços, quebras de linha, linhas em branco e
+        comentários.
     """
     return tok.kind.rsplit(".", 1)[-1] not in _NOT_CODE
 
 
 class LocalRule(rule.Rule):
-    """A rule of the project: it finds problems but never fixes them.
+    """Uma regra do projeto: acha problemas, mas nunca os corrige.
 
-    Subclasses set `group` and `number` (the rule is `<group>_<number>`)
-    and implement `find`, which returns `(line, message)` pairs.
-    The rule is named by its group and put in the first phase.
+    As subclasses definem `group` e `number` (a regra é
+    `<group>_<number>`) e implementam `find`, que devolve pares
+    `(linha, mensagem)`. A regra é nomeada pelo grupo e posta na
+    primeira fase.
     """
 
     group = ""
@@ -140,28 +142,28 @@ class LocalRule(rule.Rule):
         self.fixable = False
 
     def find(self, vhdl_file: VhdlFile) -> list[tuple[int, str]]:
-        """Find the violations of the rule.
+        """Acha as violações da regra.
 
         Parameters
         ----------
         vhdl_file : VhdlFile
-            The file the VSG parsed.
+            O arquivo que o VSG analisou.
 
         Returns
         -------
         list of tuple of int and str
-            The line and the message of each violation.
+            A linha e a mensagem de cada violação.
         """
         raise NotImplementedError
 
     @override
     def analyze(self, oFile: VhdlFile) -> None:
-        """Record the violations of the rule in the file.
+        """Registra as violações da regra no arquivo.
 
         Parameters
         ----------
         oFile : VhdlFile
-            The file the VSG parsed.
+            O arquivo que o VSG analisou.
         """
         found = self.find(oFile)
         if not found:

@@ -21,26 +21,26 @@ from riscv_tools.memory_map.config_view import (
 def deep_merge(
     base: dict[str, Any], overlay: dict[str, Any]
 ) -> dict[str, Any]:
-    """Recursively merge overlay into base (overlay wins on conflicts).
+    """Mescla overlay sobre base, recursivamente (overlay vence).
 
-    Returns a new dict, doesn't mutate either argument.
+    Devolve um dict novo, sem alterar nenhum dos argumentos.
 
     Parameters
     ----------
     base : dict of {str: Any}
-        The starting dict, its own keys/values are used wherever
-        overlay doesn't override them.
+        O dict de partida. As chaves e os valores dele valem onde
+        overlay não os sobrescreve.
     overlay : dict of {str: Any}
-        The dict to layer on top. For each key, if both base and
-        overlay have a dict there, they're merged recursively;
-        otherwise overlay's value wins outright (including replacing
-        a base dict with a non-dict, or vice versa).
+        O dict posto por cima. Para cada chave, se base e overlay têm
+        um dict ali, eles são mesclados recursivamente; senão o valor de
+        overlay vence por inteiro (inclusive trocando um dict de base
+        por algo que não é dict, ou o contrário).
 
     Returns
     -------
     dict of {str: Any}
-        A new dict combining base and overlay. Neither input is
-        mutated.
+        Um dict novo que combina base e overlay. Nenhuma das entradas é
+        alterada.
     """
     result = dict(base)
 
@@ -57,20 +57,20 @@ def deep_merge(
 
 
 def read_config(path: Path) -> dict[str, Any]:
-    """Read one config file with its `extends:` chain resolved.
+    """Lê um arquivo de configuração com a cadeia `extends:` resolvida.
 
-    Unlike `load_config`, it layers no module defaults, so the result is
-    exactly what the files say.
+    Diferente de `load_config`, não põe padrão de módulo nenhum, por
+    isso o resultado é exatamente o que os arquivos dizem.
 
     Parameters
     ----------
     path : Path
-        The config file to read.
+        O arquivo de configuração a ler.
 
     Returns
     -------
     dict of {str: Any}
-        The file's content merged over its bases.
+        O conteúdo do arquivo mesclado sobre as bases dele.
     """
     return read_project_config(Path(path), ())
 
@@ -78,68 +78,68 @@ def read_config(path: Path) -> dict[str, Any]:
 def read_with_bases(
     path: Path, base_of: Callable[[Path, str], Path]
 ) -> dict[str, Any]:
-    """Read one file with its `extends:` chain, naming the base by rule.
+    """Lê um arquivo com `extends:`, nomeando a base por uma regra.
 
-    The same merge as `read_config`, for a catalog whose files name
-    their base by something other than a relative path (the chip
-    catalog names the chip, and `base_of` turns the name into the file).
+    A mesma mesclagem de `read_config`, para um catálogo cujos arquivos
+    nomeiam a base por algo que não é um caminho relativo (o catálogo de
+    chips nomeia o chip, e `base_of` transforma o nome no arquivo).
 
     Parameters
     ----------
     path : Path
-        The file to read.
+        O arquivo a ler.
     base_of : Callable of (Path, str) to Path
-        Receives the file that holds the `extends` key and its value,
-        and returns the file of the base.
+        Recebe o arquivo que tem a chave `extends` e o valor dela, e
+        devolve o arquivo da base.
 
     Returns
     -------
     dict of {str: Any}
-        The file's content merged over its bases, without `extends`.
+        O conteúdo do arquivo mesclado sobre as bases, sem `extends`.
 
     Raises
     ------
     ValueError
-        The `extends` chain loops back to a file already in it.
+        A cadeia `extends` volta a um arquivo que já está nela.
     """
     return read_project_config(Path(path), (), base_of)
 
 
 def _relative_base(path: Path, ref: str) -> Path:
-    """Name the base of a config as a path relative to the file.
+    """Nomeia a base como um caminho relativo ao arquivo.
 
     Parameters
     ----------
     path : Path
-        The file that holds the `extends` key.
+        O arquivo que tem a chave `extends`.
     ref : str
-        The value of the key.
+        O valor da chave.
 
     Returns
     -------
     Path
-        The file of the base.
+        O arquivo da base.
     """
     return path.parent / ref
 
 
 def load_yaml(path: Path) -> object:
-    """Read a YAML file.
+    """Lê um arquivo YAML.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     object
-        What the file holds; None for an empty one.
+        O que o arquivo contém; None para um arquivo vazio.
 
     Raises
     ------
     ValueError
-        The file is not valid YAML.
+        O arquivo não é um YAML válido.
     """
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -152,34 +152,35 @@ def read_project_config(
     chain: tuple[Path, ...],
     base_of: Callable[[Path, str], Path] = _relative_base,
 ) -> dict[str, Any]:
-    """Read one project config file, resolving its `extends:` chain.
+    """Lê um arquivo de configuração e resolve o `extends:` dele.
 
-    `extends: <path>` (relative to the file that names it) makes that
-    file the base this one is merged over, with the same rules as
-    `deep_merge`, so a variant config only has to say what differs.
-    `memory_map: <path>` names the platform map, whose addresses, sizes
-    and memory address widths replace the ones the file would give.
+    `extends: <path>` (relativo ao arquivo que o nomeia) faz desse
+    arquivo a base sobre a qual este é mesclado, com as mesmas regras
+    de `deep_merge`, de modo que uma variante só precisa dizer o que
+    muda. `memory_map: <path>` nomeia o mapa da plataforma, cujos
+    endereços, tamanhos e larguras de endereço de memória substituem os
+    que o arquivo daria.
 
     Parameters
     ----------
     path : Path
-        The config file to read.
+        O arquivo de configuração a ler.
     chain : tuple of Path
-        The files already being resolved, to reject a cycle.
+        Os arquivos já sendo resolvidos, para recusar um ciclo.
     base_of : Callable of (Path, str) to Path, optional
-        Turns the `extends` value into the file of the base; by
-        default, a path relative to the file that names it.
+        Transforma o valor de `extends` no arquivo da base; por padrão,
+        um caminho relativo ao arquivo que o nomeia.
 
     Returns
     -------
     dict of {str: Any}
-        The file's content merged over its base, without the `extends`
-        key.
+        O conteúdo do arquivo mesclado sobre a base, sem a chave
+        `extends`.
 
     Raises
     ------
     ValueError
-        The `extends` chain loops back to a file already in it.
+        A cadeia `extends` volta a um arquivo que já está nela.
     """
     resolved = path.resolve()
     if resolved in chain:
@@ -208,7 +209,7 @@ def read_project_config(
         inherited = cast("dict[str, Any]", base.get("flash_image") or {})
         bank = {**inherited, **own}.get("bank")
         data = deep_merge(paths_from_platform(platform_file, bank), data)
-        # the platform map is the single source of the addresses and
-        # sizes, so it wins over what this file or its bases say
+        # o mapa da plataforma é a única fonte dos endereços e tamanhos,
+        # por isso vence o que este arquivo ou as bases dizem
         data = deep_merge(data, config_from_platform(platform_file))
     return deep_merge(base, data)

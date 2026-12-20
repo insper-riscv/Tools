@@ -1,4 +1,4 @@
-"""JTAG-dumps the whole data memory instance to a .mif."""
+"""Faz por JTAG o dump da memória de dados inteira em um .mif."""
 
 from riscv_tools.ram_dump.core import dump_ram, dump_region, save_region
 

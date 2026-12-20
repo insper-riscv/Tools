@@ -1,4 +1,4 @@
-"""Check that a project has what it needs to build and program."""
+"""Verifica se um projeto tem o necessário para compilar e programar."""
 
 import shutil
 from collections.abc import Callable
@@ -24,18 +24,18 @@ Probe = Callable[[], str]
 
 @dataclass(frozen=True)
 class Check:
-    """The result of one check.
+    """O resultado de uma verificação.
 
     Parameters
     ----------
     name : str
-        What was checked.
+        O que foi verificado.
     ok : bool
-        Whether it passed.
+        Se passou.
     detail : str
-        What was found, or what to do about it.
+        O que foi encontrado, ou o que fazer a respeito.
     required : bool
-        Whether a failure makes `project doctor` fail.
+        Se uma falha faz o `project doctor` falhar.
     """
 
     name: str
@@ -45,12 +45,12 @@ class Check:
 
 
 def probe_jtag() -> str:
-    """Ask `jtagconfig` for the cables and chips it sees.
+    """Pergunta ao `jtagconfig` quais cabos e chips ele enxerga.
 
     Returns
     -------
     str
-        The text `jtagconfig` printed, or why it could not run.
+        O texto que o `jtagconfig` imprimiu, ou por que ele não rodou.
     """
     try:
         done = run_tool(
@@ -66,18 +66,18 @@ def probe_jtag() -> str:
 
 
 def _compiles_programs(platform: Path) -> bool:
-    """Tell whether a platform needs a `config.yaml`.
+    """Diz se uma plataforma precisa de um `config.yaml`.
 
     Parameters
     ----------
     platform : Path
-        The `platform.yaml`.
+        O `platform.yaml`.
 
     Returns
     -------
     bool
-        False only for a hardware project: its `generate` section does
-        not write the `specs` of a linker.
+        False só para um projeto de hardware, cuja seção `generate` não
+        grava o `specs` de um linker.
     """
     if not platform.is_file():
         return True
@@ -91,19 +91,19 @@ def _compiles_programs(platform: Path) -> bool:
 
 
 def check_files(project: Path, manifest: Manifest) -> list[Check]:
-    """Check the files of the platform.
+    """Verifica os arquivos da plataforma.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
 
     Returns
     -------
     list of Check
-        One check per file the commands read.
+        Uma verificação por arquivo que os comandos leem.
     """
     repo = manifest.repo_path(project)
     names = ["platform.yaml"]
@@ -122,17 +122,17 @@ def check_files(project: Path, manifest: Manifest) -> list[Check]:
 
 
 def check_quartus(which: Which | None = None) -> list[Check]:
-    """Check that the Quartus tools are on the PATH.
+    """Verifica se as ferramentas do Quartus estão no PATH.
 
     Parameters
     ----------
     which : Callable, optional
-        Finds a program on the PATH; replaced in tests.
+        Acha um programa no PATH; substituído nos testes.
 
     Returns
     -------
     list of Check
-        One check per tool.
+        Uma verificação por ferramenta.
     """
     find = which or shutil.which
     return [
@@ -149,20 +149,20 @@ def check_quartus(which: Which | None = None) -> list[Check]:
 
 
 def board_idcode(repo: Path, board: str) -> str | None:
-    """Read the IDCODE of the FPGA of a board from the catalog.
+    """Lê do catálogo o IDCODE da FPGA de uma placa.
 
     Parameters
     ----------
     repo : Path
-        The workspace.
+        O workspace.
     board : str
-        A board of the catalog.
+        Uma placa do catálogo.
 
     Returns
     -------
     str or None
-        The IDCODE of the chain entry marked `fpga`, or None when the
-        board file is missing or lists none.
+        O IDCODE da entrada da cadeia marcada com `fpga`, ou None quando
+        o arquivo da placa não existe ou não lista nenhuma.
     """
     path = boards_folder(repo) / board / "board.yaml"
     if not path.is_file():
@@ -176,20 +176,20 @@ def board_idcode(repo: Path, board: str) -> str | None:
 
 
 def _cable_with(text: str, idcode: str) -> str | None:
-    """Find the cable whose chain lists an IDCODE.
+    """Acha o cabo cuja cadeia lista um IDCODE.
 
     Parameters
     ----------
     text : str
-        The `jtagconfig` output.
+        A saída do `jtagconfig`.
     idcode : str
-        The IDCODE to look for.
+        O IDCODE a procurar.
 
     Returns
     -------
     str or None
-        The cable line (for example `1) USB-Blaster [1-2]`), or None
-        when no cable lists the IDCODE.
+        A linha do cabo (por exemplo `1) USB-Blaster [1-2]`), ou None
+        quando nenhum cabo lista o IDCODE.
     """
     cable = ""
     for line in text.splitlines():
@@ -203,22 +203,22 @@ def _cable_with(text: str, idcode: str) -> str | None:
 def check_cable(
     probe: Probe | None = None, idcode: str | None = None
 ) -> Check:
-    """Check that the JTAG cable of the board is connected.
+    """Verifica se o cabo JTAG da placa está conectado.
 
     Parameters
     ----------
     probe : Callable, optional
-        Returns the `jtagconfig` text; replaced in tests.
+        Retorna o texto do `jtagconfig`; substituído nos testes.
     idcode : str, optional
-        IDCODE of the FPGA of the board. With it, the check looks for
-        the cable whose chain lists that chip, which matters on a
-        computer with several boards; without it, any cable counts.
+        IDCODE da FPGA da placa. Com ele, a verificação procura o cabo
+        cuja cadeia lista esse chip, o que importa em um computador com
+        várias placas; sem ele, qualquer cabo serve.
 
     Returns
     -------
     Check
-        Passes when the cable is found; not required, since a project
-        can be built without a board.
+        Passa quando o cabo é encontrado; não é obrigatória, pois um
+        projeto pode ser compilado sem placa.
     """
     text = (probe or probe_jtag)()
     if idcode is not None:
@@ -243,17 +243,17 @@ def check_cable(
 
 
 def render(checks: list[Check]) -> str:
-    """Write the report of the checks.
+    """Escreve o relatório das verificações.
 
     Parameters
     ----------
     checks : list of Check
-        The results.
+        Os resultados.
 
     Returns
     -------
     str
-        One line per check.
+        Uma linha por verificação.
     """
     marks = {True: "ok     ", False: "FAILED "}
     return "\n".join(
@@ -264,16 +264,16 @@ def render(checks: list[Check]) -> str:
 
 
 def passed(checks: list[Check]) -> bool:
-    """Tell whether every required check passed.
+    """Diz se todas as verificações obrigatórias passaram.
 
     Parameters
     ----------
     checks : list of Check
-        The results.
+        Os resultados.
 
     Returns
     -------
     bool
-        True when no required check failed.
+        True quando nenhuma verificação obrigatória falhou.
     """
     return all(c.ok for c in checks if c.required)

@@ -1,4 +1,4 @@
-"""JTAG-writes an instruction memory image without reprogramming."""
+"""Escreve por JTAG uma imagem de instruções sem reprogramar."""
 
 from riscv_tools.rom_writer.core import (
     JTAG_LOADER,

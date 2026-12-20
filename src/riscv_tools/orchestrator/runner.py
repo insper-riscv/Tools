@@ -1,9 +1,9 @@
-"""Run the real-hardware test suite.
+"""Executa a suíte de testes no hardware real.
 
-Compiles once, then for each test writes the instruction memory over
-JTAG, pulses the restart and polls tohost. If a test's tohost never
-responds within its timeout, it falls back to a full recompile and
-reprogram.
+Compila uma vez e depois, para cada teste, escreve a memória de
+instruções por JTAG, pulsa o reinício e consulta o tohost. Se o tohost
+de um teste nunca responde dentro do tempo limite, recorre a uma
+recompilação completa seguida de reprogramação.
 """
 
 import subprocess
@@ -28,38 +28,40 @@ def run_one(
     position: tuple[int, int] | None = None,
     duration: dict[str, float] | None = None,
 ) -> bool:
-    """Run a single test end to end.
+    """Executa um único teste de ponta a ponta.
 
-    Reloads the instruction memory over JTAG and polls tohost,
-    escalating through the recovery tiers of run_with_recovery on
-    timeout, then compares data memory with the golden for a "memory"
-    test. Raises NeedsHumanInterventionError (RAM dump included) as soon
-    as a JTAG failure matches a known hardware signature; run_suite
-    catches it and stops. Anything else (a timeout, or a subprocess
-    failure with unrecognized output) comes back as a plain False.
+    Recarrega a memória de instruções por JTAG e consulta o tohost,
+    subindo pelos níveis de recuperação de run_with_recovery quando o
+    tempo se esgota, e depois compara a memória de dados com o golden no
+    caso de um teste "memory". Levanta NeedsHumanInterventionError (o
+    dump da RAM incluído) assim que uma falha de JTAG corresponde a uma
+    assinatura de hardware conhecida; run_suite a captura e para. Todo o
+    resto (um tempo esgotado, ou uma falha de subprocesso com saída não
+    reconhecida) volta como um simples False.
 
     Parameters
     ----------
     ctx : RunContext
-        The shared state: the merged project config, the JTAG link, the
-        directory of this test's RAM dump, the project root and the
-        Quartus project directory.
+        O estado compartilhado: a configuração mesclada do projeto, a
+        conexão JTAG, o diretório do dump da RAM deste teste, a raiz do
+        projeto e o diretório do projeto Quartus.
     entry : dict of {str: Any}
-        One manifest entry: uses "name", "march", "kind",
-        "timeout_s", "mif", and (for "memory" tests) "golden".
+        Uma entrada do manifesto: usa "name", "march", "kind",
+        "timeout_s", "mif" e (nos testes "memory") "golden".
     position : tuple of (int, int), keyword-only, optional
-        (index, total) of this test in the suite, shown as
-        "[index/total]" in the printed header. None (the default) omits
-        it.
+        (índice, total) deste teste na suíte, mostrado como
+        "[índice/total]" no cabeçalho impresso. None (o padrão) omite o
+        trecho.
     duration : dict of {str: float}, keyword-only, optional
-        If given, receives this test's wall-clock time in seconds under
-        entry["name"]. None (the default) skips it.
+        Se for dado, recebe o tempo de relógio deste teste, em segundos,
+        sob a chave entry["name"]. None (o padrão) não registra nada.
 
     Returns
     -------
     bool
-        True if the test passed (tohost PASS, and the data
-        memory-vs-golden compare if applicable), False otherwise.
+        True se o teste passou (tohost PASS e, quando se aplica, a
+        comparação da memória de dados com o golden), False caso
+        contrário.
     """
     name = entry["name"]
     position_prefix = f"[{position[0]}/{position[1]}] " if position else ""
@@ -85,7 +87,7 @@ def run_one(
 
 
 def _report_verdict(name: str, value: int | None) -> bool:
-    """Print the verdict of a test and return whether it passed."""
+    """Imprime o veredito de um teste e retorna se ele passou."""
     if value == htif.PASS:
         print(f"{name}: PASS")
         return True
@@ -100,12 +102,12 @@ def _report_verdict(name: str, value: int | None) -> bool:
 
 
 def _check_ram(ctx: RunContext, entry: dict[str, Any]) -> bool:
-    """Dump the data memory and compare it with a "memory" golden.
+    """Faz o dump da memória de dados e compara com um golden "memory".
 
     Raises
     ------
     NeedsHumanInterventionError
-        The dump failed with a known hardware or cable signature.
+        O dump falhou com uma assinatura conhecida de hardware ou cabo.
     """
     name = entry["name"]
     golden = ctx.root / entry["golden"]

@@ -1,13 +1,13 @@
-"""Read the commit log of Spike (`-l --log-commits`).
+"""Lê o log de commit do Spike (`-l --log-commits`).
 
-A commit line has the form
+Uma linha de commit tem a forma
 
     core   0: 3 0x00000000 (0x000012b7) x5  0x00001000
 
-with the privilege level, the pc, the encoding and then what the
-instruction wrote: a register (`x5`), a memory access (`mem 0xADDR
-[0xVALUE]`) and CSRs (`c832_mscratch 0x...`). The disassembly lines
-that Spike prints next to them are left out.
+com o nível de privilégio, o pc, a codificação e depois o que a
+instrução escreveu: um registrador (`x5`), um acesso à memória (`mem
+0xADDR [0xVALUE]`) e CSRs (`c832_mscratch 0x...`). As linhas de
+desmontagem que o Spike imprime junto delas ficam de fora.
 """
 
 import re
@@ -41,23 +41,23 @@ _RV32_PC_DIGITS = 8
 
 
 def _mem_size(insn: int, digits: int | None, xlen: int) -> int:
-    """Give the bytes of a memory access.
+    """Dá os bytes de um acesso à memória.
 
     Parameters
     ----------
     insn : int
-        The encoding of the instruction.
+        A codificação da instrução.
     digits : int or None
-        The hex digits Spike prints for a stored value, None for a
-        load.
+        Os dígitos hexadecimais que o Spike imprime para um valor
+        escrito, None numa leitura.
     xlen : int
-        The width of the registers, 32 or 64.
+        A largura dos registradores, 32 ou 64.
 
     Returns
     -------
     int
-        The size of the access; a store has the one of its value, a
-        load the one of its encoding.
+        O tamanho do acesso; uma escrita tem o do valor, uma leitura o
+        da codificação.
     """
     if digits is not None:
         return max(digits // 2, 1)
@@ -71,7 +71,7 @@ def _mem_size(insn: int, digits: int | None, xlen: int) -> int:
 
 
 def _compressed_size(insn: int, xlen: int) -> int:
-    """Give the bytes of a load of a 16-bit instruction."""
+    """Dá os bytes de uma carga de instrução de 16 bits."""
     form = (insn & 0x3, (insn >> 13) & 7)
     if form == (0, 4):
         return _ZCB_LOADS.get(insn >> 10, 4)
@@ -85,23 +85,23 @@ def _compressed_size(insn: int, xlen: int) -> int:
 def _parse_mem(
     insn: int, tokens: list[str], pos: int, xlen: int
 ) -> tuple[MemAccess, int]:
-    """Read the memory access that starts at a `mem` word.
+    """Lê o acesso à memória que começa numa palavra `mem`.
 
     Parameters
     ----------
     insn : int
-        The encoding of the instruction.
+        A codificação da instrução.
     tokens : list of str
-        The words of the line after the encoding.
+        As palavras da linha depois da codificação.
     pos : int
-        Where the `mem` word is.
+        Onde está a palavra `mem`.
     xlen : int
-        The width of the registers, 32 or 64.
+        A largura dos registradores, 32 ou 64.
 
     Returns
     -------
     tuple
-        The access and the position of the word after it.
+        O acesso e a posição da palavra depois dele.
     """
     address = int(tokens[pos + 1], 16)
     has_value = pos + 2 < len(tokens) and tokens[pos + 2].startswith("0x")
@@ -119,22 +119,22 @@ def _parse_mem(
 def _parse_rest(
     insn: int, tokens: list[str], xlen: int
 ) -> tuple[int | None, int | None, list[MemAccess]]:
-    """Read what an instruction wrote from the words after its code.
+    """Lê o que uma instrução escreveu, nas palavras depois do código.
 
     Parameters
     ----------
     insn : int
-        The encoding of the instruction.
+        A codificação da instrução.
     tokens : list of str
-        The words of the line after the encoding.
+        As palavras da linha depois da codificação.
     xlen : int
-        The width of the registers, 32 or 64.
+        A largura dos registradores, 32 ou 64.
 
     Returns
     -------
     tuple
-        The destination register, its value and the memory accesses.
-        A word without its pair at the end of the line is ignored.
+        O registrador de destino, o valor dele e os acessos à memória.
+        Uma palavra sem o par no fim da linha é ignorada.
     """
     rd = rd_value = None
     accesses: list[MemAccess] = []
@@ -152,19 +152,19 @@ def _parse_rest(
 
 
 def parse_spike_log(path: Path, hart: int = 0) -> list[Retired]:
-    """Read the instructions that a Spike hart committed.
+    """Lê as instruções que um hart do Spike confirmou.
 
     Parameters
     ----------
     path : Path
-        The log written with `-l --log=<path> --log-commits`.
+        O log escrito com `-l --log=<path> --log-commits`.
     hart : int, optional
-        The hart to read.
+        O hart a ler.
 
     Returns
     -------
     list of Retired
-        The instructions in commit order.
+        As instruções na ordem de commit.
     """
     records: list[Retired] = []
     for line in path.read_text(encoding="utf-8").splitlines():

@@ -1,4 +1,4 @@
-"""Expand a profile specification into valid core profiles."""
+"""Expande uma especificação de perfis em perfis válidos de núcleo."""
 
 from riscv_tools.profiles.core import (
     Base,

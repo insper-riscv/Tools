@@ -1,7 +1,8 @@
-"""Run a subprocess, streaming its output live and capturing it.
+"""Roda um subprocesso, repassando a saída ao vivo e capturando-a.
 
-Shared by jtag.link.run and quartus_program.core._run_captured, so
-that every Quartus call streams and captures its output the same way.
+Compartilhado por jtag.link.run e quartus_program.core._run_captured,
+para que toda chamada ao Quartus repasse e capture a saída do mesmo
+jeito.
 """
 
 import codecs
@@ -16,8 +17,8 @@ from typing import IO, Any, TextIO, cast
 
 from riscv_tools.process import NO_LIMIT, ToolTimeoutError, start_tool
 
-# Popen options that run_streaming sets itself; a caller cannot override
-# them.
+# Opções do Popen que o próprio run_streaming define; o chamador não
+# pode sobrescrevê-las.
 _FORCED_KWARGS = (
     "stdout",
     "stderr",
@@ -33,12 +34,12 @@ _TERMINATE_WAIT_S = 5.0
 
 
 def stop_process(process: subprocess.Popen[Any]) -> None:
-    """Terminate a process that still runs, and kill it if it stays.
+    """Termina um processo que ainda roda e o mata se ele continuar.
 
     Parameters
     ----------
     process : subprocess.Popen
-        The process; one that already ended is left alone.
+        O processo; um que já terminou fica como está.
     """
     if process.poll() is not None:
         return
@@ -53,35 +54,35 @@ def stop_process(process: subprocess.Popen[Any]) -> None:
 def run_streaming(
     cmd: list[str], *, timeout: float | None = NO_LIMIT, **kw: Any
 ) -> subprocess.CompletedProcess[str]:
-    """Run cmd, echoing and capturing its output as it arrives.
+    """Roda cmd, mostrando e capturando a saída à medida que chega.
 
-    Each line is echoed as it arrives, so a long compile does not look
-    like a hang. A CalledProcessError raised here carries the real
-    .stdout and .stderr text, which a caller can classify. The program
-    does not outlive the call: it is stopped on a timeout, on an error
-    and on an interrupt.
+    Cada linha é mostrada assim que chega, para uma compilação longa
+    não parecer travada. Um CalledProcessError levantado aqui leva o
+    texto real de .stdout e .stderr, que o chamador pode classificar. O
+    programa não sobrevive à chamada: é parado no timeout, em um erro e
+    em uma interrupção.
 
     Parameters
     ----------
     cmd : list of str
-        The command and its arguments.
+        O comando e seus argumentos.
     timeout : float or None, optional
-        Seconds before the program is stopped; no limit by default.
+        Segundos antes de o programa ser parado; por padrão, sem limite.
     **kw : Any
-        Extra Popen options (for example cwd). The pipes, the text mode
-        and the buffering are always set by this function.
+        Opções extras do Popen (por exemplo, cwd). Os pipes, o modo
+        texto e o buffering são sempre definidos por esta função.
 
     Returns
     -------
     subprocess.CompletedProcess
-        With text .stdout and .stderr.
+        Com .stdout e .stderr em texto.
 
     Raises
     ------
     subprocess.CalledProcessError
-        cmd exited non-zero.
+        cmd terminou com status diferente de zero.
     ToolTimeoutError
-        cmd ran past the timeout.
+        cmd passou do timeout.
     """
     print("+", " ".join(str(c) for c in cmd))
     for forced in _FORCED_KWARGS:
@@ -111,12 +112,12 @@ def run_streaming(
 
 
 def _remaining(deadline: float | None) -> float | None:
-    """Give the seconds left before the deadline, if there is one."""
+    """Devolve os segundos que faltam para o prazo, se houver um."""
     return None if deadline is None else max(0.0, deadline - time.monotonic())
 
 
 class _Stream:
-    """One output of a program: decoded, echoed by line and kept."""
+    """Uma saída do programa: decodificada, mostrada e guardada."""
 
     def __init__(self, echo: TextIO) -> None:
         encoding = locale.getpreferredencoding(False)
@@ -129,7 +130,7 @@ class _Stream:
         self._chunks: list[str] = []
 
     def feed(self, data: bytes) -> None:
-        """Take what arrived; empty data ends the output."""
+        """Recebe o que chegou; dados vazios encerram a saída."""
         text = self._decoder.decode(data, final=not data)
         self._chunks.append(text)
         self._pending += text
@@ -140,37 +141,38 @@ class _Stream:
             self._pending = self._pending[end:]
 
     def text(self) -> str:
-        """Give everything that arrived."""
+        """Devolve tudo o que chegou."""
         return "".join(self._chunks)
 
 
 def _pump(
     proc: subprocess.Popen[bytes], deadline: float | None
 ) -> tuple[str, str]:
-    """Echo the output of proc as it arrives and return it.
+    """Mostra a saída de proc à medida que chega e a devolve.
 
-    It reads what is there, never waiting for the end of a line, so one
-    stream does not stall the other.
+    Lê o que houver, sem nunca esperar o fim de uma linha, de modo que
+    um fluxo não trava o outro.
 
     Parameters
     ----------
     proc : subprocess.Popen
-        A process started with stdout and stderr piped, unbuffered.
+        Um processo iniciado com stdout e stderr em pipe, sem buffer.
     deadline : float or None
-        The `time.monotonic` instant to give up at.
+        O instante de `time.monotonic` em que desistir.
 
     Returns
     -------
     tuple of str
-        The stdout and the stderr text.
+        O texto do stdout e o do stderr.
 
     Raises
     ------
     subprocess.TimeoutExpired
-        The deadline passed with an output still open.
+        O prazo passou com uma saída ainda aberta.
     """
-    # Statically Popen.stdout/.stderr are `IO[bytes] | None`; both are
-    # always real files here since the caller passed PIPE for each.
+    # Para a análise estática, Popen.stdout/.stderr são
+    # `IO[bytes] | None`; aqui os dois são sempre arquivos reais, pois o
+    # chamador passou PIPE para cada um.
     stdout, stderr = _Stream(sys.stdout), _Stream(sys.stderr)
     with selectors.DefaultSelector() as sel:
         sel.register(

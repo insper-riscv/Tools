@@ -1,4 +1,4 @@
-"""Commands that work on a project made by `new-project`."""
+"""Comandos que trabalham em um projeto criado pelo `new-project`."""
 
 from riscv_tools.project.actions import (
     STOP_AFTER,

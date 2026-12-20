@@ -1,4 +1,4 @@
-"""Load new instructions into a programmed board over JTAG."""
+"""Carrega instruções novas em uma placa programada, por JTAG."""
 
 from collections.abc import Sequence
 from dataclasses import replace
@@ -26,28 +26,29 @@ METHODS = (MEM_EDIT, JTAG_LOADER, NOR_PROGRAM, SDRAM_DEBUG)
 
 
 def method_from_config(cfg: dict[str, Any]) -> str:
-    """Pick how the instructions are written, from the config.
+    """Escolhe pela config como as instruções são escritas.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses quartus.instr_write_method.
+        A configuração mesclada do projeto; usa
+        quartus.instr_write_method.
 
     Returns
     -------
     str
-        "mem_edit" (the In-System Memory Content Editor, the default) or
-        "jtag_loader" (the instruction memory loader of the Memory
-        repository) or "nor_program" (a program the host leaves in the
-        SDRAM writes the bank of the NOR chip, see nor_program). or
-        "sdram_debug" (the instruction memory is a window of the SDRAM,
-        written through its debug port with the core held, see
+        "mem_edit" (o In-System Memory Content Editor, o padrão),
+        "jtag_loader" (o carregador da memória de instruções do
+        repositório Memory), "nor_program" (um programa que o host deixa
+        na SDRAM grava o banco do chip NOR, ver nor_program) ou
+        "sdram_debug" (a memória de instruções é uma janela da SDRAM,
+        escrita pela porta de debug dela com o núcleo parado, ver
         flash_load).
 
     Raises
     ------
     ValueError
-        The key holds something else.
+        A chave guarda outra coisa.
     """
     method = cfg["quartus"].get("instr_write_method", MEM_EDIT)
     if method not in METHODS:
@@ -59,18 +60,18 @@ def method_from_config(cfg: dict[str, Any]) -> str:
 
 
 def mif_words(mif_path: Path) -> list[int]:
-    """Read a .mif into the list of its words, from address 0.
+    """Lê um .mif como a lista de palavras dele, desde o endereço 0.
 
     Parameters
     ----------
     mif_path : Path
-        Path to the .mif.
+        Caminho do .mif.
 
     Returns
     -------
     list of int
-        One value per word up to the last one the file defines; the
-        addresses the file leaves out are zero.
+        Um valor por palavra até a última que o arquivo define; os
+        endereços que o arquivo omite são zero.
     """
     parsed = mem_validator.parse_mif_words(mif_path)
     return [parsed.get(i, 0) for i in range(max(parsed, default=-1) + 1)]
@@ -84,43 +85,43 @@ def write_rom(
     *,
     restart: bool = True,
 ) -> bool:
-    """Load new instructions into a programmed board over JTAG.
+    """Carrega instruções novas em uma placa programada, por JTAG.
 
-    With the "mem_edit" method it pairs with htif.pulse_fromhost to make
-    the core jump back to _start and run the image (see crt0.S in the
-    consuming project). With "jtag_loader" the loader halts the core,
-    writes the single instruction memory copy, checks it and releases
-    the core, which restarts from the boot memory by itself.
+    Com o método "mem_edit", faz par com htif.pulse_fromhost para o
+    núcleo saltar de volta a _start e executar a imagem (ver crt0.S no
+    projeto consumidor). Com "jtag_loader", o carregador para o núcleo,
+    escreve a única cópia da memória de instruções, confere-a e libera o
+    núcleo, que reinicia sozinho a partir da memória de boot.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     instr_mem_instances : sequence of int
-        In-System Memory Content Editor instance indices of the
-        instruction memory (quartus.instr_mem_instances). Every instance
-        gets the same content, in order, so an instruction memory
-        duplicated into several BRAMs stays in sync. Unused by the
-        "jtag_loader" method.
+        Índices das instâncias da memória de instruções no In-System
+        Memory Content Editor (quartus.instr_mem_instances). Toda
+        instância recebe o mesmo conteúdo, em ordem, para que uma
+        memória de instruções duplicada em várias BRAMs permaneça em
+        sincronia. Não é usado pelo método "jtag_loader".
     mif_path : Path
-        Path to the .mif whose content replaces the instruction memory.
+        Caminho do .mif cujo conteúdo substitui a memória de instruções.
     method : str, optional
-        "mem_edit" (default) or "jtag_loader".
+        "mem_edit" (padrão) ou "jtag_loader".
     restart : bool, optional
-        With "jtag_loader", release the core after the check. Defaults
-        to True. With False it stays halted until
-        flash_loader.release is called.
+        Com "jtag_loader", libera o núcleo depois da conferência. O
+        padrão é True. Com False, ele fica parado até que
+        flash_loader.release seja chamada.
 
     Returns
     -------
     bool
-        True when the core was released and restarts by itself, so the
-        caller must not pulse fromhost; False when it must.
+        True quando o núcleo foi liberado e reinicia sozinho, então o
+        chamador não deve pulsar o fromhost; False quando deve.
 
     Raises
     ------
     ValueError
-        The method is "mem_edit" and instr_mem_instances is empty.
+        O método é "mem_edit" e instr_mem_instances está vazio.
     """
     if method == JTAG_LOADER:
         flash_loader.load_image(link, mif_words(mif_path), restart=restart)
@@ -144,34 +145,35 @@ def write_rom_configured(
     mif_path: Path,
     root: Path | None = None,
 ) -> bool:
-    """Write the instructions the way the project config asks.
+    """Escreve as instruções do jeito que a config do projeto pede.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
-        The merged project config; uses quartus.instr_write_method and,
-        for "mem_edit", quartus.instr_mem_names or
-        quartus.instr_mem_instances (an empty list is valid, the
-        instruction memory of a single copy is not an editor instance,
-        but only "jtag_loader" can write it).
+        A configuração mesclada do projeto; usa
+        quartus.instr_write_method e, para "mem_edit",
+        quartus.instr_mem_names ou
+        quartus.instr_mem_instances (uma lista vazia é válida, pois a
+        memória de instruções de uma só cópia não é uma instância do
+        editor, mas só "jtag_loader" consegue escrevê-la).
     mif_path : Path
-        Path to the .mif whose content replaces the instruction memory.
+        Caminho do .mif cujo conteúdo substitui a memória de instruções.
     root : Path, optional
-        The project root, where "nor_program" finds the programmer;
-        the current directory when omitted.
+        A raiz do projeto, onde "nor_program" acha o programador; o
+        diretório atual quando omitido.
 
     Returns
     -------
     bool
-        As write_rom: True when the core restarted by itself.
+        Como em write_rom: True quando o núcleo reiniciou sozinho.
 
     Raises
     ------
     ValueError
-        The method is "mem_edit" and the instruction memory has no
-        editor instance.
+        O método é "mem_edit" e a memória de instruções não tem
+        instância do editor.
     """
     method = method_from_config(cfg)
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
@@ -198,34 +200,35 @@ def write_rom_configured(
 def write_nor(
     link: JtagLink, cfg: dict[str, Any], mif_path: Path, root: Path
 ) -> bool:
-    """Write an instruction `.mif` into bank A of the NOR chip.
+    """Grava um `.mif` de instruções no banco A do chip NOR.
 
-    The core is left parked in `rv32_wait_restart`, so the caller pulses
-    `fromhost` to start the new program.
+    O núcleo fica estacionado em `rv32_wait_restart`, então o chamador
+    pulsa o `fromhost` para iniciar o programa novo.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
-        The merged project config; the programmer was built by
-        `compile` into `<build_dir>/nor_programmer/nor_programmer.bin`,
-        relative to `root`.
+        A configuração mesclada do projeto; o programador foi gerado
+        pelo `compile` em
+        `<build_dir>/nor_programmer/nor_programmer.bin`, relativo a
+        `root`.
     mif_path : Path
-        The `.mif` of the instruction memory, the bank image at
+        O `.mif` da memória de instruções, a imagem do banco em
         `memory.instr_base`.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     bool
-        False: the core does not restart by itself.
+        False, pois o núcleo não reinicia sozinho.
 
     Raises
     ------
     RuntimeError
-        The programmer did not report success.
+        O programador não relatou sucesso.
     """
     memory = cfg["memory"]
     origin = int(memory.get("instr_origin") or 0)
@@ -250,34 +253,34 @@ def write_nor(
 def write_sdram_flash(
     link: JtagLink, cfg: dict[str, Any], mif_path: Path
 ) -> bool:
-    """Write the instruction `.mif` into its window of the SDRAM.
+    """Grava o `.mif` de instruções na janela dele na SDRAM.
 
-    The core is held while the image is written and checked by the CRC
-    of the board, then released, so it restarts from the boot memory by
-    itself.
+    O núcleo fica parado enquanto a imagem é escrita e conferida pelo
+    CRC da placa e depois é liberado, então reinicia sozinho a partir da
+    memória de boot.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
-        The merged project config; `memory.sdram_windows` gives the
-        window of the instruction memory.
+        A configuração mesclada do projeto; `memory.sdram_windows` dá a
+        janela da memória de instruções.
     mif_path : Path
-        The `.mif` of the instruction memory, word 0 at
-        `memory.instr_origin` (0 by default).
+        O `.mif` da memória de instruções, com a palavra 0 em
+        `memory.instr_origin` (0 por padrão).
 
     Returns
     -------
     bool
-        True: the core restarts by itself.
+        True, pois o núcleo reinicia sozinho.
 
     Raises
     ------
     flash_load.FlashLoadError
-        The bitstream cannot hold the core, or the CRC differs.
+        O bitstream não consegue parar o núcleo, ou o CRC difere.
     sdram_windows.WindowError
-        The config has no window of the instruction memory.
+        A config não tem janela da memória de instruções.
     """
     window = sdram_windows.window_named(
         sdram_windows.windows_from_config(cfg), "INSTR"
@@ -292,10 +295,10 @@ def _load_window(
     window: sdram_windows.Window,
     words: Sequence[int],
 ) -> None:
-    """Write the words of a window of a chip with the core held.
+    """Escreve as palavras de uma janela de um chip com o núcleo parado.
 
-    The words count from the address 0 of the SoC. With `flash_image`,
-    only the header and the program of the bank are written.
+    As palavras contam do endereço 0 do SoC. Com `flash_image`, só o
+    cabeçalho e o programa do banco são escritos.
     """
     data = b"".join(w.to_bytes(4, "little") for w in words)
     start = window.base
@@ -313,34 +316,34 @@ def _load_window(
 def _write_sram_code(
     link: JtagLink, cfg: dict[str, Any], mif_path: Path
 ) -> Path | None:
-    """Write the part of a program that lives in the SRAM.
+    """Escreve a parte de um programa que fica na SRAM.
 
-    The SRAM is written through its debug port, which holds the core and
-    checks the CRC of the board.
+    A SRAM é escrita pela porta de debug dela, que para o núcleo e
+    confere o CRC da placa.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
-        The merged project config; `memory.sram_code` gives where the
-        instructions in the SRAM are.
+        A configuração mesclada do projeto; `memory.sram_code` dá onde
+        ficam as instruções na SRAM.
     mif_path : Path
-        The `.mif` of the instruction memory, word 0 at
-        `memory.instr_origin` (0 by default).
+        O `.mif` da memória de instruções, com a palavra 0 em
+        `memory.instr_origin` (0 por padrão).
 
     Returns
     -------
     Path or None
-        None when the SRAM is the first instruction memory, which holds
-        the whole program, so the core restarted by itself; otherwise a
-        copy of the `.mif` with the words of the SRAM in zero, for the
-        method that writes the first memory.
+        None quando a SRAM é a primeira memória de instruções, que
+        guarda o programa inteiro, então o núcleo reiniciou sozinho;
+        caso contrário, uma cópia do `.mif` com as palavras da SRAM
+        zeradas, para o método que escreve a primeira memória.
 
     Raises
     ------
     ValueError
-        The program goes past an SRAM that is the first memory.
+        O programa passa do fim de uma SRAM que é a primeira memória.
     """
     memory = cfg["memory"]
     code = memory["sram_code"]

@@ -1,4 +1,4 @@
-"""Create the platform of a new project inside a workspace."""
+"""Cria a plataforma de um projeto novo num espaço de trabalho."""
 
 import shutil
 import sys
@@ -51,26 +51,27 @@ SOC = "Platform/soc"
 
 
 def matrix_file(workspace: Path) -> Path:
-    """Find the profile matrix of the Core."""
+    """Encontra a matriz de perfis do Core."""
     return module_folder(workspace, "Core") / MATRIX
 
 
 def _chips_dir(workspace: Path) -> str:
-    """Name the `chips` folder of the workspace, from its root."""
+    """Dá a pasta `chips` do espaço de trabalho, a partir da raiz."""
     memory = module_folder(workspace, "Memory")
     return (memory / "chips").relative_to(workspace).as_posix()
 
 
 @dataclass(frozen=True)
 class Created:
-    """What `create_platform` made.
+    """O que o `create_platform` criou.
 
     Parameters
     ----------
     folder : Path
-        Folder of the new platform, from the workspace root.
+        Pasta da nova plataforma, a partir da raiz do espaço de
+        trabalho.
     components : tuple of NewComponent
-        The components listed in `paths.yaml`.
+        Os componentes registrados no `paths.yaml`.
     """
 
     folder: Path
@@ -78,12 +79,12 @@ class Created:
 
     @property
     def platform(self) -> Path:
-        """The `platform.yaml` of the new platform."""
+        """O `platform.yaml` da nova plataforma."""
         return self.folder / "platform.yaml"
 
 
 def _offerer(spec: ProjectSpec) -> str:
-    """Name who offers the peripherals of a project."""
+    """Dá o nome de quem oferece os periféricos de um projeto."""
     named = {SIMULATION: "the simulation", ASIC: "asic"}
     return named.get(spec.target, f"board {spec.board}")
 
@@ -91,25 +92,26 @@ def _offerer(spec: ProjectSpec) -> str:
 def _checked(
     workspace: Path, spec: ProjectSpec
 ) -> tuple[Board | None, Choices]:
-    """Check the choices against the workspace.
+    """Valida as escolhas contra o espaço de trabalho.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace.
+        Raiz do espaço de trabalho.
     spec : ProjectSpec
-        The choices.
+        As escolhas.
 
     Returns
     -------
     tuple of (Board or None, Choices)
-        The board of the project, None for a simulation, and what its
-        platform is written from.
+        A placa do projeto, None numa simulação, e aquilo de que a
+        plataforma dele é escrita.
 
     Raises
     ------
     ValueError
-        If a choice is not accepted or the `Platform` lacks its data.
+        Se uma escolha não for aceita ou faltarem os dados dela na
+        `Platform`.
     """
     catalog = Catalog.for_root(workspace)
     matrix = load_spec(matrix_file(workspace))
@@ -150,7 +152,7 @@ def _program_files(
     layout: Layout,
     chips_dir: str,
 ) -> dict[str, str]:
-    """Write the config and the boot memory source of a project."""
+    """Escreve o config e o fonte da memória de boot de um projeto."""
     name = choices.spec.name
     if board is not None:
         config = config_text(
@@ -193,18 +195,18 @@ def _write_platform(
     choices: Choices,
     layout: Layout,
 ) -> None:
-    """Write the files of the new platform that a person edits.
+    """Escreve os arquivos da nova plataforma que uma pessoa edita.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace.
+        Raiz do espaço de trabalho.
     board : Board or None
-        The board; None for a simulation.
+        A placa; None numa simulação.
     choices : Choices
-        What the platform is written from.
+        Aquilo de que a plataforma é escrita.
     layout : Layout
-        Where the platform lives.
+        Onde a plataforma fica.
     """
     spec = choices.spec
     folder = workspace / layout.folder
@@ -221,25 +223,25 @@ def _write_platform(
 def _components(
     workspace: Path, spec: ProjectSpec, layout: Layout
 ) -> tuple[NewComponent, ...]:
-    """Derive the components of a platform from its rendered top.
+    """Deriva os componentes de uma plataforma do topo renderizado.
 
-    A simulation has only the packages: its top is the one of the
-    `Platform`. The top of an ASIC project is a file of the platform
-    folder.
+    Uma simulação tem só os pacotes, porque o topo dela é o da
+    `Platform`. O topo de um projeto ASIC é um arquivo da pasta da
+    plataforma.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace.
+        Raiz do espaço de trabalho.
     spec : ProjectSpec
-        The choices.
+        As escolhas.
     layout : Layout
-        Where the platform lives.
+        Onde a plataforma fica.
 
     Returns
     -------
     tuple of NewComponent
-        The component of the packages and the one of the board top.
+        O componente dos pacotes e o do topo da placa.
     """
     sources = (
         f"{layout.folder}/config_pkg.vhd",
@@ -271,7 +273,7 @@ def _components(
 
 
 def _asic_component(workspace: Path, layout: Layout) -> NewComponent:
-    """List the component of the top of an ASIC platform."""
+    """Monta o componente do topo de uma plataforma ASIC."""
     design = load_design(
         workspace, workspace / layout.folder / "platform.yaml"
     )
@@ -285,27 +287,27 @@ def _asic_component(workspace: Path, layout: Layout) -> NewComponent:
 
 
 def create_platform(workspace: Path, spec: ProjectSpec) -> Created:
-    """Write and register the platform of a project.
+    """Escreve e registra a plataforma de um projeto.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace: the folder that mounts the `Platform`
-        and the modules.
+        Raiz do espaço de trabalho, a pasta que monta a `Platform` e os
+        módulos.
     spec : ProjectSpec
-        The choices of the project.
+        As escolhas do projeto.
 
     Returns
     -------
     Created
-        The new platform.
+        A nova plataforma.
 
     Raises
     ------
     ValueError
-        If a choice is not accepted; nothing is written.
+        Se uma escolha não for aceita; nada é escrito.
     FileExistsError
-        If the platform already exists.
+        Se a plataforma já existir.
     """
     board, choices = _checked(workspace, spec)
     family = spec.target if board is None else board.family
@@ -338,22 +340,22 @@ def create_platform(workspace: Path, spec: ProjectSpec) -> Created:
 def generation_steps(
     workspace: Path, created: Created, board: str
 ) -> list[tuple[str, list[str]]]:
-    """List the commands that generate everything for the platform.
+    """Lista os comandos que geram tudo para a plataforma.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace.
+        Raiz do espaço de trabalho.
     created : Created
-        The new platform.
+        A nova plataforma.
     board : str
-        The board of the project; empty for a target without one, which
-        has no Quartus project.
+        A placa do projeto; vazia num alvo sem placa, que não tem
+        projeto do Quartus.
 
     Returns
     -------
     list of tuple of (str, list of str)
-        A label and a command for each step, in the order they run.
+        Um rótulo e um comando para cada passo, na ordem de execução.
     """
     tool = [
         sys.executable,
@@ -404,19 +406,19 @@ def generation_steps(
 
 
 def run_steps(workspace: Path, steps: list[tuple[str, list[str]]]) -> None:
-    """Run the generation steps, stopping at the first that fails.
+    """Executa os passos de geração e para no primeiro que falhar.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace; the working folder.
+        Raiz do espaço de trabalho; a pasta de trabalho.
     steps : list of tuple of (str, list of str)
-        The labelled commands.
+        Os comandos com seus rótulos.
 
     Raises
     ------
     RuntimeError
-        Naming the step that failed.
+        Com o nome do passo que falhou.
     """
     for label, command in steps:
         print(f"==> {label}", flush=True)
