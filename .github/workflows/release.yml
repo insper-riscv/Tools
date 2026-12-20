@@ -28,7 +28,7 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           # The commit ci validated, not the tip of main at the time this run starts.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}

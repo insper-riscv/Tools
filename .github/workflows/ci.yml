@@ -32,7 +32,7 @@ jobs:
       gates: ${{ steps.plan.outputs.gates }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       # The CI images (tag latest) and, for each gate, the key of its inputs: a gate whose
       # key already has a pass (artifact ci-pass-<gate>-<key>) is skipped, whatever the commit, branch or event.
@@ -81,10 +81,10 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Build the test image
-        uses: docker/build-push-action@v7.4.0
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -123,7 +123,7 @@ jobs:
       image: ${{ fromJSON(needs.reuse.outputs.images)['ci-vhdl'] }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Install the project
         run: uv sync --locked
@@ -156,7 +156,7 @@ jobs:
       image: ${{ fromJSON(needs.reuse.outputs.images)['ci-elf'] }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Install the project
         run: uv sync --locked
