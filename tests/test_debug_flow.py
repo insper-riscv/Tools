@@ -124,3 +124,37 @@ def test_break_inspect_continue_and_semihosting(
     check_in("in main ()", output)
     check_in("result 49", output)
     check_in("read from the host", output)
+
+
+def test_a_failing_program_fails_the_session(tmp_path: Path) -> None:
+    """O status do programa chega ao de `debug`, e não o do GDB."""
+    write_debug_platform(tmp_path, "M", "124K")
+    code = tmp_path / "failing.c"
+    code.write_text("int main(void) { return 3; }\n", encoding="utf-8")
+    run_tool(
+        [GCC, "-std=gnu23", *LINK, code, "-o", "program.elf"],
+        cwd=tmp_path,
+        check=True,
+        timeout=NO_LIMIT,
+    )
+    done = run_tool(
+        [
+            sys.executable,
+            "-m",
+            "riscv_tools.cli",
+            "--root",
+            tmp_path,
+            *DEBUG_ARGS,
+            "--jtag-port",
+            "9835",
+            "--gdb-port",
+            "3344",
+            "-ex",
+            "continue",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=180,
+    )
+    check_equal(done.returncode, 3, done.stdout + done.stderr)

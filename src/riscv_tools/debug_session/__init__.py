@@ -1,5 +1,6 @@
 """Depura um programa com OpenOCD e GDB, no Spike ou por JTAG."""
 
+from riscv_tools.debug_session.exit_status import program_status
 from riscv_tools.debug_session.scripts import (
     DEFAULT_IRLEN,
     Ports,
@@ -46,6 +47,7 @@ __all__ = [
     "gdb_commands",
     "openocd_config",
     "port_in_use",
+    "program_status",
     "run_gdb",
     "running",
     "spike_debug_command",
