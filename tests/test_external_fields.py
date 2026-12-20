@@ -1,4 +1,4 @@
-"""Tests of the fields of the external kinds and their generics."""
+"""Testes dos campos dos kinds externos e dos generics deles."""
 
 import re
 from fractions import Fraction
@@ -43,13 +43,13 @@ HDMI: dict[str, Any] = {
 
 
 def _spec() -> TopSpec:
-    """Make a top with the 50 MHz fallback clock and no pins."""
+    """Monta um topo com o relógio reserva de 50 MHz e sem pinos."""
     plan = ClockPlan("CLOCK_50", Fraction(50), ())
     return TopSpec({}, plan, (), "pll", "top", {})
 
 
 def _generics(item: dict[str, Any]) -> list[str]:
-    """Give the generic map the top writes for one entry."""
+    """Dá o generic map que o topo escreve para uma entrada."""
     done = entry("X", item)
     kind = kinds.EXTERNAL[str(item["kind"])]
     variant = kind.variant(done)
@@ -59,7 +59,7 @@ def _generics(item: dict[str, Any]) -> list[str]:
 
 
 def test_hdmi_fields_become_the_generics_of_the_transmitter() -> None:
-    """Each field of the `hdmi` kind is the generic of `hdmi_tx`."""
+    """Cada campo do kind `hdmi` é o generic do `hdmi_tx`."""
     found = _generics(HDMI)
     for text in (
         "clock_hz => 50000000",
@@ -85,7 +85,7 @@ def test_hdmi_fields_become_the_generics_of_the_transmitter() -> None:
 
 
 def test_only_the_fields_written_become_generics() -> None:
-    """An entry without fields leaves every default to the entity."""
+    """Uma entrada sem campos deixa todo padrão com a entidade."""
     check_equal(
         _generics({"kind": "hdmi", "base": 0}), ["clock_hz => 50000000"]
     )
@@ -107,7 +107,7 @@ def test_only_the_fields_written_become_generics() -> None:
 def test_a_hdmi_field_with_a_bad_value_is_refused(
     changes: dict[str, Any], message: str
 ) -> None:
-    """The type, the choices and the limits are checked on reading."""
+    """O tipo, as escolhas e os limites são conferidos na leitura."""
     with pytest.raises(ValueError, match=re.escape(message)):
         entry("X", {"kind": "hdmi", "base": 0, **changes})
 
@@ -142,13 +142,13 @@ def test_a_hdmi_field_with_a_bad_value_is_refused(
 def test_a_field_of_another_entity_or_out_of_range_is_refused(
     item: dict[str, Any], message: str
 ) -> None:
-    """A generic that the chosen entity lacks never reaches its map."""
+    """Um generic que a entidade escolhida não tem não chega ao map."""
     with pytest.raises(ValueError, match=re.escape(message)):
         entry("X", {"base": 0, **item})
 
 
 def test_the_fields_of_the_entity_chosen_are_generics() -> None:
-    """The mouse and the ltc2308 take their own generics."""
+    """O mouse e o ltc2308 recebem os próprios generics."""
     mouse = _generics(
         {
             "kind": "ps2",
@@ -190,7 +190,7 @@ def test_the_fields_of_the_entity_chosen_are_generics() -> None:
 
 
 def test_every_field_names_a_known_type_and_a_valid_entity() -> None:
-    """The registry only uses the types and entities it defines."""
+    """O registro só usa os tipos e entidades que ele define."""
     for kind in kinds.EXTERNAL.values():
         names = [f.name for f in kind.fields]
         check_equal(len(names), len(set(names)), kind.name)
@@ -201,7 +201,7 @@ def test_every_field_names_a_known_type_and_a_valid_entity() -> None:
 
 
 def test_wifi_and_mipi_fields_become_generics() -> None:
-    """Each field is the generic of the entity of the same name."""
+    """Cada campo é o generic de mesmo nome na entidade."""
     wifi = _generics(
         {
             "kind": "wifi",
@@ -244,13 +244,13 @@ def test_wifi_and_mipi_fields_become_generics() -> None:
 def test_a_wifi_or_mipi_field_out_of_range_is_refused(
     item: dict[str, Any], message: str
 ) -> None:
-    """The limits of the generics are checked on reading."""
+    """Os limites dos generics são conferidos na leitura."""
     with pytest.raises(ValueError, match=re.escape(message)):
         entry("X", {"base": 0, **item})
 
 
 def test_tmds_fields_become_generics_with_no_clock_or_ddc() -> None:
-    """The mode fields are generics of `hdmi_tmds_tx`, with no clock."""
+    """Os campos do modo são generics do `hdmi_tmds_tx`, sem relógio."""
     found = _generics(
         {
             "kind": "hdmi_tmds",
@@ -275,7 +275,7 @@ def test_tmds_fields_become_generics_with_no_clock_or_ddc() -> None:
 
 
 def test_a_tmds_field_of_the_adv7513_is_refused() -> None:
-    """The sequencer fields of `hdmi` do not exist in `hdmi_tmds`."""
+    """Os campos do sequenciador `hdmi` não existem em `hdmi_tmds`."""
     with pytest.raises(ValueError, match="opt_init"):
         entry("X", {"kind": "hdmi_tmds", "base": 0, "opt_init": True})
 
@@ -297,7 +297,7 @@ def test_a_tmds_field_of_the_adv7513_is_refused() -> None:
 def test_a_renamed_key_says_the_new_name(
     kind: str, key: str, new: str
 ) -> None:
-    """The old key is refused and the message gives the new one."""
+    """A chave antiga é recusada e a mensagem dá a nova."""
     with pytest.raises(ValueError, match=f"X.{key} was renamed {new}"):
         entry("X", {"kind": kind, "base": 0, key: 1})
 
@@ -306,13 +306,13 @@ def test_a_renamed_key_says_the_new_name(
 def test_the_old_usb_polarity_asks_for_the_inverted_value(
     old: bool, new: str
 ) -> None:
-    """`int_active_low` is the inverse of `int_active_high`."""
+    """`int_active_low` é o inverso de `int_active_high`."""
     with pytest.raises(ValueError, match=f"write int_active_low: {new}"):
         entry("X", {"kind": "usb", "base": 0, "int_active_high": old})
 
 
 @pytest.mark.parametrize("value", [True, False])
 def test_the_usb_polarity_reaches_the_bridge(value: bool) -> None:
-    """The value of `int_active_low` is the generic as written."""
+    """O valor de `int_active_low` é o generic tal como escrito."""
     found = _generics({"kind": "usb", "base": 0, "int_active_low": value})
     check_equal(found, [f"int_active_low => {str(value).lower()}"])

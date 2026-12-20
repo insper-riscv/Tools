@@ -1,4 +1,4 @@
-"""The `board` subcommands end to end, over fixtures."""
+"""Os subcomandos `board` de ponta a ponta, sobre fixtures."""
 
 import json
 import sys
@@ -17,12 +17,12 @@ from riscv_tools.jtag.hardware import parse_jtagconfig
 
 
 def _fake_port(bus: str) -> str:
-    """Give a port path to a cable without the USB bus."""
+    """Dá um caminho de porta a um cabo sem o barramento USB."""
     return f"port:{bus}"
 
 
 def _fake_which(_name: str) -> str:
-    """Pretend every tool is installed."""
+    """Finge que toda ferramenta está instalada."""
     return "/bin/true"
 
 
@@ -32,7 +32,7 @@ def _run(
     jtagconfig: str,
     *argv: str,
 ) -> int:
-    """Run `riscv-tools board ...` on a fixture host; give status."""
+    """Roda `riscv-tools board ...` num host fixture e dá o status."""
     text = (FIXTURES / "jtagconfig" / f"{jtagconfig}.txt").read_text()
     monkeypatch.setattr(runtime, "read_cables", lambda: parse_jtagconfig(text))
     monkeypatch.setattr(runtime, "port_path", _fake_port)
@@ -47,7 +47,7 @@ def _run(
 
 
 def _common(tmp_path: Path) -> list[str]:
-    """Options that point the command at the fixtures."""
+    """Opções que apontam o comando para as fixtures."""
     return [
         "--boards-dir",
         str(FIXTURES / "boards"),
@@ -63,7 +63,7 @@ def test_select_prints_json_for_a_runner(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """`select --board de0-cv --json` gives the cable and the lock."""
+    """`select --board de0-cv --json` dá o cabo e o lock."""
     code = _run(
         monkeypatch,
         tmp_path,
@@ -90,7 +90,7 @@ def test_select_fails_with_the_case_on_an_ambiguity(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Two equal boards and no choice: status 2 and `case 2`."""
+    """Duas placas iguais sem escolha dão status 2 e `case 2`."""
     code = _run(
         monkeypatch,
         tmp_path,
@@ -110,7 +110,7 @@ def test_select_all_lists_every_present_board(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """`--all` is how a runner splits the work over equal boards."""
+    """Com `--all`, um runner divide o trabalho entre placas iguais."""
     _run(
         monkeypatch,
         tmp_path,
@@ -135,7 +135,7 @@ def test_scan_save_writes_the_inventory(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """`scan --save` records the four certain cables."""
+    """`scan --save` registra os quatro cabos certos."""
     code = _run(
         monkeypatch,
         tmp_path,
@@ -156,7 +156,7 @@ def test_lock_runs_the_command_under_the_lock(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """The command sees the board in its environment."""
+    """O comando vê a placa no seu ambiente."""
     out = tmp_path / "env.txt"
     script = (
         "import os,sys;"
@@ -189,7 +189,7 @@ def test_doctor_exits_one_on_a_broken_chain(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A broken chain is a failure of the doctor."""
+    """Uma cadeia quebrada é uma falha do doctor."""
     monkeypatch.setattr("shutil.which", _fake_which)
     monkeypatch.setattr("riscv_tools.cli.board_id_cmd.read_usb", list)
     monkeypatch.setattr("riscv_tools.cli.board_id_cmd.list_cable_users", list)
@@ -203,7 +203,7 @@ def test_doctor_exits_one_on_a_broken_chain(
 def test_the_link_of_a_project_without_jtag_device_comes_from_the_board(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """quartus.board gives the link its cable and device, no IDCODE."""
+    """quartus.board dá ao link o cabo e o dispositivo, sem IDCODE."""
     text = (FIXTURES / "jtagconfig" / "four-cables.txt").read_text()
     monkeypatch.setattr(runtime, "read_cables", lambda: parse_jtagconfig(text))
     monkeypatch.setattr(runtime, "port_path", _fake_port)
@@ -227,7 +227,7 @@ def test_the_link_of_a_project_without_jtag_device_comes_from_the_board(
 
 
 class Choice(NamedTuple):
-    """One way of naming the board of a `board select`."""
+    """Uma forma de indicar a placa de um `board select`."""
 
     before: tuple[str, ...]
     after: tuple[str, ...]
@@ -255,7 +255,7 @@ def test_select_follows_the_global_options_and_the_environment(
     capsys: pytest.CaptureFixture[str],
     case: Choice,
 ) -> None:
-    """The option of `select` wins, then the global, then the env."""
+    """Vence a opção do `select`, depois a global, depois o ambiente."""
     for name, value in case.environment:
         monkeypatch.setenv(name, value)
     argv = ["board", "select", *_common(tmp_path), *case.after, "--json"]
@@ -268,7 +268,7 @@ def test_select_follows_the_global_options_and_the_environment(
 def test_lock_takes_the_board_of_the_global_option(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """`riscv-tools --board X board lock` locks X."""
+    """`riscv-tools --board X board lock` trava a X."""
     out = tmp_path / "env.txt"
     script = (
         "import os,sys;"
@@ -286,7 +286,7 @@ def test_lock_takes_the_board_of_the_global_option(
 def test_the_default_lock_folder_ignores_tmpdir(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Every user of a board has to reach the same folder."""
+    """Todo usuário de uma placa precisa chegar à mesma pasta."""
     monkeypatch.setenv("TMPDIR", "/var/elsewhere")
     inventory = parse_inventory({}, "ws")
     check_equal(inventory.lock_dir.parts, ("/", "tmp"), "shared folder")

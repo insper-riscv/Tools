@@ -1,4 +1,4 @@
-"""calibration: profile list, harness steps and fit, with fake tools."""
+"""calibration: perfis, passos do harness e ajuste, sem Quartus."""
 
 import fcntl
 import os
@@ -101,7 +101,7 @@ REFERENCE = PACKAGE.replace(
 
 
 def write_plan(tmp_path: Path) -> Path:
-    """Write the demo profile list."""
+    """Escreve a lista de perfis de demonstração."""
     path = tmp_path / "plan.yaml"
     path.write_text(yaml.safe_dump(PLAN), encoding="utf-8")
     return path
@@ -126,19 +126,19 @@ def write_plan(tmp_path: Path) -> Path:
 def test_profile_names_are_split(
     name: str, base: str, extensions: set[str]
 ) -> None:
-    """Profile names are split into base and extensions."""
+    """Os nomes de perfil são separados em base e extensões."""
     check_equal(cal.parse_profile_name(name), (base, frozenset(extensions)))
 
 
 @pytest.mark.parametrize("name", ["rv128i", "rv32ix", "rv32i_zfoo"])
 def test_unknown_profile_names_are_refused(name: str) -> None:
-    """Unknown bases, letters and extensions are refused."""
+    """Bases, letras e extensões desconhecidas são recusadas."""
     with pytest.raises(ValueError, match="unknown"):
         cal.parse_profile_name(name)
 
 
 def test_the_plan_is_read_and_checked(tmp_path: Path) -> None:
-    """The plan is read; a repeated id is refused."""
+    """O plano é lido e um id repetido é recusado."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     check_equal(len(plan.profiles), 8)
     check(plan.profiles[-1].holdout)
@@ -151,7 +151,7 @@ def test_the_plan_is_read_and_checked(tmp_path: Path) -> None:
 
 
 def test_the_spec_takes_hpm_from_the_generics() -> None:
-    """The Zihpm size of a spec comes from the generics."""
+    """O tamanho do Zihpm de uma especificação vem dos generics."""
     definition = cal.ProfileDef(
         "x",
         4,
@@ -165,7 +165,7 @@ def test_the_spec_takes_hpm_from_the_generics() -> None:
 def test_apply_profile_drops_the_interrupts_without_the_extra(
     tmp_path: Path,
 ) -> None:
-    """Without Interrupts the section and the CLINT and PLIC go away."""
+    """Sem Interrupts, a seção, o CLINT e o PLIC são removidos."""
     path = tmp_path / "platform.yaml"
     path.write_text(yaml.safe_dump(PLATFORM), encoding="utf-8")
     definition = cal.ProfileDef(
@@ -186,7 +186,7 @@ def test_apply_profile_drops_the_interrupts_without_the_extra(
 def test_apply_profile_keeps_the_interrupts_with_the_extra(
     tmp_path: Path,
 ) -> None:
-    """With the Interrupts extra the section and the slots stay."""
+    """Com o extra Interrupts, a seção e os slots permanecem."""
     path = tmp_path / "platform.yaml"
     path.write_text(yaml.safe_dump(PLATFORM), encoding="utf-8")
     definition = cal.ProfileDef("x", 1, "rv32im", extras=("Interrupts",))
@@ -199,7 +199,7 @@ def test_apply_profile_keeps_the_interrupts_with_the_extra(
 def test_complete_package_adds_only_the_missing_constants(
     tmp_path: Path,
 ) -> None:
-    """Only the constants the package lacks are added."""
+    """Só as constantes que faltam no pacote são adicionadas."""
     package = tmp_path / "pkg.vhd"
     package.write_text(PACKAGE, encoding="utf-8")
     added = harness.complete_package(package, REFERENCE)
@@ -211,7 +211,7 @@ def test_complete_package_adds_only_the_missing_constants(
 
 
 def test_the_sources_hash_follows_the_sources(tmp_path: Path) -> None:
-    """The hash changes with a source the settings file lists."""
+    """O hash muda com um fonte listado no arquivo de configuração."""
     (tmp_path / "a.vhd").write_text("a", encoding="utf-8")
     qsf = tmp_path / "p.qsf"
     qsf.write_text(
@@ -226,7 +226,7 @@ def synthetic_record(
     definition: cal.ProfileDef,
     coefficients: dict[str, float | None],
 ) -> dict[str, Any]:
-    """Make the record the table's own coefficients would give."""
+    """Monta o registro que os coeficientes da própria tabela dariam."""
     spec = cal.spec_of(definition)
     table = fe.CalibrationTable("demo", "alm", coefficients)
     logic, _ = fe.estimate_logic(spec, table, 10240)
@@ -240,7 +240,7 @@ def synthetic_record(
 
 
 def test_the_fit_recovers_known_coefficients(tmp_path: Path) -> None:
-    """A fit of data made from known coefficients recovers them."""
+    """O ajuste recupera os coeficientes que geraram os dados."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     truth: dict[str, float | None] = {
         "core.rv32i": 1000.0,
@@ -268,14 +268,14 @@ def test_the_fit_recovers_known_coefficients(tmp_path: Path) -> None:
 
 
 def test_the_fit_needs_a_measured_profile(tmp_path: Path) -> None:
-    """A fit with no record is an error."""
+    """Um ajuste sem nenhum registro é um erro."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     with pytest.raises(ValueError, match="no measured"):
         cal.fit_table(plan, {})
 
 
 def test_the_table_written_by_the_fit_loads_back(tmp_path: Path) -> None:
-    """The file the fit writes is a valid table for the estimator."""
+    """O arquivo do ajuste é uma tabela válida ao estimador."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     truth: dict[str, float | None] = {
         "core.rv32i": 1000.0,
@@ -295,7 +295,7 @@ def test_the_table_written_by_the_fit_loads_back(tmp_path: Path) -> None:
 
 
 def write_fake_tools(tmp_path: Path) -> tuple[list[str], Path]:
-    """Write a fake riscv-tools and a fake quartus_sh."""
+    """Escreve um riscv-tools falso e um quartus_sh falso."""
     generator = tmp_path / "fake_rt.py"
     generator.write_text(
         "import sys, yaml, pathlib\n"
@@ -344,7 +344,7 @@ def write_fake_tools(tmp_path: Path) -> tuple[list[str], Path]:
 
 
 def make_project(tmp_path: Path) -> Path:
-    """Write a tiny project with the files the harness reads."""
+    """Escreve um projeto mínimo com os arquivos que o harness lê."""
     root = tmp_path / "project"
     (root / "demo").mkdir(parents=True)
     (root / "demo" / "platform.yaml").write_text(
@@ -358,7 +358,7 @@ def make_project(tmp_path: Path) -> Path:
 
 
 def test_the_harness_measures_and_resumes(tmp_path: Path) -> None:
-    """The harness measures, records and skips a current record."""
+    """O harness mede, registra e pula um registro que está atual."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     riscv_tools, quartus = write_fake_tools(tmp_path)
     root = make_project(tmp_path)
@@ -388,7 +388,7 @@ def test_the_harness_measures_and_resumes(tmp_path: Path) -> None:
 def test_a_generated_project_is_compiled_with_the_single_script(
     tmp_path: Path,
 ) -> None:
-    """A board plan builds its project and runs `compile.tcl`."""
+    """Um plano de placa gera seu projeto e roda o `compile.tcl`."""
     data = dict(PLAN)
     data["project"] = {
         "platform": "demo/platform.yaml",
@@ -429,7 +429,7 @@ def test_a_generated_project_is_compiled_with_the_single_script(
 
 
 def test_a_project_needs_a_board_or_a_script(tmp_path: Path) -> None:
-    """A plan with no board and no script is refused."""
+    """Um plano sem placa e sem script é recusado."""
     data = dict(PLAN)
     data["project"] = {"platform": "demo/platform.yaml"}
     path = tmp_path / "bad.yaml"
@@ -439,7 +439,7 @@ def test_a_project_needs_a_board_or_a_script(tmp_path: Path) -> None:
 
 
 def test_the_ratio_comes_from_the_records_with_a_fit(tmp_path: Path) -> None:
-    """The fit over synthesis ratio is the mean over the fitted ones."""
+    """A razão entre fit e síntese é a média dos perfis com fit."""
     plan = cal.load_profile_list(write_plan(tmp_path))
 
     def record(name: str, mapped: int, fitted: int | None) -> dict[str, Any]:
@@ -464,7 +464,7 @@ def test_the_ratio_comes_from_the_records_with_a_fit(tmp_path: Path) -> None:
 
 
 def test_a_failed_synthesis_names_the_profile(tmp_path: Path) -> None:
-    """A synthesis that fails is an error naming the profile."""
+    """Uma síntese que falha é um erro que cita o perfil."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     riscv_tools, _ = write_fake_tools(tmp_path)
     broken = tmp_path / "broken.sh"
@@ -482,7 +482,7 @@ def test_a_failed_synthesis_names_the_profile(tmp_path: Path) -> None:
 
 
 def test_the_machine_lock_is_exclusive(tmp_path: Path) -> None:
-    """A second holder of the lock has to wait."""
+    """Um segundo dono da trava precisa esperar."""
     lock = tmp_path / "q.lock"
     waited: list[str] = []
     with cal.machine_lock(lock, waited.append):
@@ -494,7 +494,7 @@ def test_the_machine_lock_is_exclusive(tmp_path: Path) -> None:
 
 
 def test_a_table_is_verified_on_another_device(tmp_path: Path) -> None:
-    """The anchor profile shifts away the difference of the top."""
+    """O perfil âncora desconta a diferença vinda do topo."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     coefficients: dict[str, float | None] = {
         "core.rv32i": 1000.0,
@@ -521,7 +521,7 @@ def test_a_table_is_verified_on_another_device(tmp_path: Path) -> None:
 
 
 def test_the_table_ratio_is_fit_over_synthesis(tmp_path: Path) -> None:
-    """A fitter smaller than the synthesis gives a ratio below one."""
+    """Um fit menor que a síntese dá uma razão abaixo de um."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     coefficients: dict[str, float | None] = {"core.rv32i": 1000.0}
     records = {
@@ -544,7 +544,7 @@ def test_the_table_ratio_is_fit_over_synthesis(tmp_path: Path) -> None:
 def test_a_profile_outside_the_domain_is_neither_fitted_nor_counted(
     tmp_path: Path,
 ) -> None:
-    """A profile marked outside keeps its residual, not its weight."""
+    """Um perfil marcado como fora mantém o resíduo, mas não o peso."""
     data = dict(PLAN)
     profiles = [dict(item) for item in PLAN["profiles"]]
     for item in profiles:
@@ -583,7 +583,7 @@ def test_fit_and_verify_ask_for_the_files_they_need(
     command: list[str],
     missing: str,
 ) -> None:
-    """A missing file option is a message, not a traceback."""
+    """A falta de uma opção de arquivo dá mensagem, não traceback."""
     write_plan(tmp_path)
     argv = ["riscv-tools", "--root", str(tmp_path), "calibrate", *command]
     argv += ["--profiles", "plan.yaml", "--raw", "raw"]
@@ -597,7 +597,7 @@ def test_fit_and_verify_ask_for_the_files_they_need(
 def test_the_sources_hash_reads_quoted_and_flagged_files(
     tmp_path: Path,
 ) -> None:
-    """A hand-written `.qsf` may quote a file or give flags first."""
+    """Um `.qsf` manual pode pôr aspas no arquivo ou flags antes."""
     for name in ("a b.vhd", "c.vhd"):
         (tmp_path / name).write_text("a", encoding="utf-8")
     qsf = tmp_path / "p.qsf"
@@ -617,7 +617,7 @@ def test_the_sources_hash_reads_quoted_and_flagged_files(
 def test_a_table_cannot_be_verified_with_the_anchor_alone(
     tmp_path: Path,
 ) -> None:
-    """One record says nothing about the table."""
+    """Um único registro não diz nada sobre a tabela."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     coefficients: dict[str, float | None] = {"core.rv32i": 1000.0}
     table = fe.CalibrationTable("demo", "alm", coefficients)
@@ -633,7 +633,7 @@ def test_a_table_cannot_be_verified_with_the_anchor_alone(
 def test_the_default_work_folder_is_private_and_removed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A fixed name in the shared temporary folder could be taken."""
+    """Um nome fixo na pasta temporária comum poderia ser tomado."""
     seen: list[tuple[Path, int]] = []
 
     def run_all(
@@ -658,7 +658,7 @@ def test_the_default_work_folder_is_private_and_removed(
 
 @pytest.mark.parametrize("name", ["../victim", "a/b", "..", ".", "a..b", ""])
 def test_a_profile_id_is_not_a_path(tmp_path: Path, name: str) -> None:
-    """An id names a folder and a file, never a way out of them."""
+    """Um id nomeia uma pasta e um arquivo, nunca uma saída deles."""
     path = tmp_path / "plan.yaml"
     plan = {**PLAN, "profiles": [{**PLAN["profiles"][0], "id": name}]}
     path.write_text(yaml.safe_dump(plan), encoding="utf-8")
@@ -668,7 +668,7 @@ def test_a_profile_id_is_not_a_path(tmp_path: Path, name: str) -> None:
 
 @pytest.mark.parametrize("folder", ["work", "raw"])
 def test_a_run_stays_in_its_folders(tmp_path: Path, folder: str) -> None:
-    """A link under the id is neither removed into nor written."""
+    """Um link sob o id não é apagado por dentro nem recebe escrita."""
     plan = cal.load_profile_list(write_plan(tmp_path))
     victim = tmp_path / "victim"
     victim.mkdir()
@@ -689,7 +689,7 @@ def test_a_run_stays_in_its_folders(tmp_path: Path, folder: str) -> None:
 
 @pytest.mark.parametrize("kind", ["link", "fifo"])
 def test_the_machine_lock_takes_only_a_file(tmp_path: Path, kind: str) -> None:
-    """A link or a FIFO planted as the lock is refused."""
+    """Um link ou FIFO plantado no lugar da trava é recusado."""
     lock = tmp_path / "q.lock"
     target = tmp_path / "victim"
     if kind == "link":

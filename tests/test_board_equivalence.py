@@ -1,4 +1,4 @@
-"""Tests for board_equivalence (generated DE0-CV against the real)."""
+"""Testes de board_equivalence (a DE0-CV gerada contra a real)."""
 
 from multifpga_support import FIXTURES, generated
 from support import check, check_equal, check_in
@@ -11,7 +11,7 @@ NAME = "de0_cv_de0_cv"
 
 
 def _hand() -> HandWritten:
-    """Read the files written by hand, as in Insper-RISC-V."""
+    """Lê os arquivos escritos à mão, como no Insper-RISC-V."""
     return HandWritten(
         (HAND / "de0-cv.qsf").read_text(),
         (HAND / "de0-cv.sdc").read_text(),
@@ -20,7 +20,7 @@ def _hand() -> HandWritten:
 
 
 def _generated() -> HandWritten:
-    """Read the files the generator writes for the DE0-CV."""
+    """Lê os arquivos que o gerador escreve para a DE0-CV."""
     files = generated("de0-cv").files
     return HandWritten(
         files[f"{NAME}.qsf"], files[f"{NAME}.sdc"], files[f"{NAME}_pll.v"]
@@ -28,14 +28,14 @@ def _generated() -> HandWritten:
 
 
 def _report() -> Report:
-    """Compare with the PLL module renamed."""
+    """Compara com o módulo da PLL renomeado."""
     return compare(
         _hand(), _generated(), {"sdram_platform_pll": f"{NAME}_pll"}
     )
 
 
 def test_pins_assignments_project_constraints_and_pll_are_equivalent() -> None:
-    """Pins, assignments, constraints and the PLL all match."""
+    """Pinos, assignments, constraints e a PLL batem."""
     report = _report()
     for name in ("pins", "assignments", "project", "constraints", "pll"):
         section = report.section(name)
@@ -45,27 +45,27 @@ def test_pins_assignments_project_constraints_and_pll_are_equivalent() -> None:
 
 
 def test_the_pin_count_is_the_one_of_the_handwritten_qsf() -> None:
-    """107 active pin assignments, as the board package check found."""
+    """107 pinos ativos, como a conferência do pacote da placa achou."""
     check_equal(len(pins_of(_hand().qsf)), 107)
     check_equal(pins_of(_hand().qsf), pins_of(_generated().qsf))
 
 
 def test_the_only_extras_are_the_false_paths_of_the_new_ports() -> None:
-    """The generated SDC also frees the switches and keys."""
+    """O SDC gerado também libera as chaves e os botões."""
     extra = _report().section("constraints").only_generated
     check_equal(len(extra), 2)
     check_in("set_false_path -from [get_ports {SW[*]}]", extra)
 
 
 def test_the_sources_differ_only_by_the_files_replaced() -> None:
-    """Without a closure the report lists the sources of the old top."""
+    """Sem um fechamento, o relatório lista os fontes do topo antigo."""
     report = _report().section("sources")
     check_in("de0-cv_top.vhd", " ".join(report.only_handwritten))
     check_in("de0_cv_de0_cv_top.vhd", " ".join(report.only_generated))
 
 
 def test_a_changed_pin_is_reported() -> None:
-    """Moving one pin shows as a change on that signal."""
+    """Mover um pino aparece como mudança nesse sinal."""
     gen = _generated()
     moved = gen.qsf.replace(
         "set_location_assignment PIN_M9 -to CLOCK_50",
@@ -84,7 +84,7 @@ def test_a_changed_pin_is_reported() -> None:
 
 
 def test_a_changed_phase_or_constraint_is_reported() -> None:
-    """A PLL phase and an SDC delay both show up."""
+    """Uma fase da PLL e um atraso do SDC aparecem."""
     gen = _generated()
     report = compare(
         _hand(),

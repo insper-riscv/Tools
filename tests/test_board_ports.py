@@ -1,4 +1,4 @@
-"""Tests for board_ports and board_clocks."""
+"""Testes de board_ports e board_clocks."""
 
 import re
 from dataclasses import replace
@@ -15,7 +15,7 @@ from riscv_tools.board_ports import build_ports, memory_clock_port
 
 
 def test_the_de0_cv_ports_match_the_handwritten_top() -> None:
-    """Widths, directions and names are those of de0-cv_top.vhd."""
+    """Larguras, direções e nomes são os de de0-cv_top.vhd."""
     ports = {p.name: p for p in build_ports(inputs_of("de0-cv")).ports}
     check_equal(ports["LEDR"].width, 10)
     check_equal(ports["KEY"].width, 4)
@@ -33,7 +33,7 @@ def test_the_de0_cv_ports_match_the_handwritten_top() -> None:
 
 
 def test_flat_pin_names_become_vectors() -> None:
-    """Pins named LEDR0, HEX00, DRAM_DQ0 still give vector ports."""
+    """Pinos como LEDR0, HEX00 e DRAM_DQ0 ainda dão portas vetoriais."""
     inputs = inputs_of("de10-lite")
     flat = {}
     for name, sig in inputs.signals.items():
@@ -51,7 +51,7 @@ def test_flat_pin_names_become_vectors() -> None:
 
 
 def test_the_reset_on_a_key_bit_is_an_alias() -> None:
-    """A reset on KEY[0] reuses the KEY port and owns no pin."""
+    """Um reset em KEY[0] reusa a porta KEY e não é dono de pino."""
     keys = {"keys": {"count": 4, "need": "optional"}}
     inputs = with_platform(inputs_of("de2-115"), io=keys)
     ports = {p.name: p for p in build_ports(inputs).ports}
@@ -63,7 +63,7 @@ def test_the_reset_on_a_key_bit_is_an_alias() -> None:
 
 
 def test_the_sram_backend_gives_its_pins() -> None:
-    """A RAM in the SRAM of the DE2-115 brings SRAM_DQ of 16 bits."""
+    """Uma RAM na SRAM da DE2-115 traz o SRAM_DQ de 16 bits."""
     memory = {
         "instr": {"external": True, "backend": "emulado"},
         "data": {"external": True, "backend": "dispositivo", "device": "sram"},
@@ -75,14 +75,14 @@ def test_the_sram_backend_gives_its_pins() -> None:
 
 
 def test_a_reset_bit_without_its_port_gets_a_port() -> None:
-    """Without the KEY role the reset is a scalar port of its own."""
+    """Sem o papel KEY, o reset é uma porta escalar própria."""
     ports = {p.name: p for p in build_ports(inputs_of("de2-115")).ports}
     check_equal(ports["KEY_0"].alias, "")
     check_equal(ports["KEY_0"].signals[0].name, "KEY[0]")
 
 
 def test_a_two_prefix_memory_collects_both_groups() -> None:
-    """The MKR names its SDRAM with the prefixes oSDRAM and bSDRAM."""
+    """A MKR nomeia a SDRAM com os prefixos oSDRAM e bSDRAM."""
     memory = {
         "instr": {"external": True, "backend": "emulado"},
         "data": {
@@ -99,14 +99,14 @@ def test_a_two_prefix_memory_collects_both_groups() -> None:
 
 
 def test_every_board_builds_ports_without_duplicate_names() -> None:
-    """No board repeats a port name."""
+    """Nenhuma placa repete um nome de porta."""
     for name in BOARD_NAMES:
         names = [p.name for p in build_ports(inputs_of(name)).ports]
         check_equal(len(names), len(set(names)), name)
 
 
 def test_a_missing_required_role_is_an_error() -> None:
-    """V5: the MKR has no LEDs."""
+    """V5: a MKR não tem LEDs."""
     broken = with_platform(
         inputs_of("mkr-vidor-4000"),
         io={"leds": {"count": 10, "need": "required"}},
@@ -116,13 +116,13 @@ def test_a_missing_required_role_is_an_error() -> None:
 
 
 def test_a_missing_optional_role_is_a_warning() -> None:
-    """V6: the DE0-Nano has no display."""
+    """V6: a DE0-Nano não tem display."""
     plan = build_ports(inputs_of("de0-nano"))
     check(any("io.display optional" in w for w in plan.warnings))
 
 
 def test_the_pins_console_needs_a_uart() -> None:
-    """V4: console pins on a board without a UART is refused."""
+    """V4: console em pinos numa placa sem UART é recusado."""
     broken = with_platform(inputs_of("de10-lite"), console="pins")
     with pytest.raises(InputError, match=r"console\.uart"):
         build_ports(broken)
@@ -132,14 +132,14 @@ def test_the_pins_console_needs_a_uart() -> None:
 
 
 def _clock(plan: ClockPlan, role: str) -> ClockRole:
-    """Return a role of the plan, which must exist."""
+    """Devolve um papel do plano, que precisa existir."""
     found = plan.get(role)
     check(found is not None, role)
     return cast(ClockRole, found)
 
 
 def test_the_clock_plan_of_the_de0_cv() -> None:
-    """The roles, in PLL order, are the four outputs of today's PLL."""
+    """Os papéis, na ordem da PLL, são as quatro saídas dela hoje."""
     plan = clock_plan(inputs_of("de0-cv"))
     check_equal(
         [c.role for c in plan.roles], ["mem", "mem_pin", "fetch", "core"]
@@ -154,7 +154,7 @@ def test_the_clock_plan_of_the_de0_cv() -> None:
 
 
 def test_the_memory_clock_is_capped_by_the_chip() -> None:
-    """V7: 150 MHz exceeds the 143 MHz of the chip."""
+    """V7: 150 MHz passa dos 143 MHz do chip."""
     inputs = inputs_of("de0-cv")
     clocks = dict(inputs.platform["clocks"]) | {"mem": {"mhz": 150}}
     broken = with_platform(inputs, clocks=clocks)
@@ -163,14 +163,14 @@ def test_the_memory_clock_is_capped_by_the_chip() -> None:
 
 
 def test_an_unmeasured_phase_is_a_warning() -> None:
-    """An unmeasured DRAM_CLK phase is zero, with a warning."""
+    """Uma fase de DRAM_CLK não medida é zero, com um aviso."""
     plan = clock_plan(inputs_of("de2-115"))
     check_equal(_clock(plan, "mem_pin").phase_ps, 0)
     check(plan.warnings)
 
 
 def test_a_chip_the_platform_does_not_use_does_not_cap_the_clock() -> None:
-    """V7: the unused 100 MHz SRAM does not cap the 133 MHz SDRAM."""
+    """V7: a SRAM de 100 MHz sem uso não limita a SDRAM de 133 MHz."""
     inputs = inputs_of("de2-115")
     clocks = dict(inputs.platform["clocks"]) | {
         "mem": {"mhz": "133.333", "cas_latency": 2}
@@ -180,7 +180,7 @@ def test_a_chip_the_platform_does_not_use_does_not_cap_the_clock() -> None:
 
 
 def test_the_clock_above_the_chip_in_use_still_fails() -> None:
-    """V7: the SDRAM in use still caps the clock, with SRAM aboard."""
+    """V7: a SDRAM em uso ainda limita o relógio, mesmo com SRAM."""
     inputs = inputs_of("de2-115")
     clocks = dict(inputs.platform["clocks"]) | {"mem": {"mhz": 150}}
     with pytest.raises(InputError, match="exceeds chip IS42S16320B-7"):

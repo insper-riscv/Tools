@@ -1,4 +1,4 @@
-"""Tests of `offset`, the split of one chip and `on_bus`."""
+"""Testes de `offset`, da divisão de um chip e de `on_bus`."""
 
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,7 @@ DATA_BASE = 0x40000000
 
 
 def _segment(kind: str, base: int, size: int, **extra: Any) -> dict[str, Any]:
-    """Write one segment on the bus."""
+    """Monta um segmento no barramento."""
     on_bus = kind != "onchip"
     return {
         "type": kind,
@@ -36,7 +36,7 @@ def _segment(kind: str, base: int, size: int, **extra: Any) -> dict[str, Any]:
 
 
 def split(flash_mib: int, ram_mib: int, **extra: Any) -> dict[str, Any]:
-    """Write a memory block that splits one chip in two."""
+    """Monta um bloco de memória que divide um chip em dois."""
     flash = flash_mib * MIB - INSTR_BASE
     return {
         "boot": {"base": 0, "size": "4K"},
@@ -56,7 +56,7 @@ def split(flash_mib: int, ram_mib: int, **extra: Any) -> dict[str, Any]:
 
 
 def load(root: Path, memory: dict[str, Any], **changes: Any) -> dict[str, Any]:
-    """Write a platform with the memory block and load it."""
+    """Grava uma plataforma com o bloco de memória e a carrega."""
     data = {"memory": memory, **changes}
     path = root / "platform.yaml"
     path.write_text(yaml.safe_dump(data, sort_keys=False))
@@ -78,7 +78,7 @@ def test_the_split_is_what_the_platform_writes(
     ram_high: int,
     aligned: bool,
 ) -> None:
-    """The 32/32, 48/16 and 16/48 MiB splits, with nothing fixed."""
+    """As divisões de 32/32, 48/16 e 16/48 MiB, sem nada fixado."""
     flash, ram = sizes
     flash_bits, ram_bits = bits
     platform = load(tmp_path, split(flash, ram))
@@ -98,7 +98,7 @@ def test_the_split_is_what_the_platform_writes(
 def test_the_window_table_of_the_host_follows_the_split(
     tmp_path: Path,
 ) -> None:
-    """The word of the chip of an address is offset plus distance."""
+    """A palavra do chip de um endereço é o offset mais a distância."""
     table = windows_from_platform(load(tmp_path, split(16, 48)))
     ram = window_named(table, "data")
     check_equal(ram.word_address(DATA_BASE), 16 * MIB // 4)
@@ -114,7 +114,7 @@ def test_the_window_table_of_the_host_follows_the_split(
 def test_a_region_without_offset_keeps_the_address_of_the_soc(
     tmp_path: Path,
 ) -> None:
-    """Only the RAM in the SDRAM: no window, the chip identity."""
+    """Só a RAM na SDRAM não gera janela e mantém a identidade."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [_segment("emulated", INSTR_BASE, 252 * 1024)],
@@ -129,14 +129,14 @@ def test_a_region_without_offset_keeps_the_address_of_the_soc(
 
 
 def _table() -> dict[str, int]:
-    """Give the symbols that the header of the platform reads."""
+    """Fornece os símbolos que o header da plataforma lê."""
     return {"DATA.base": DATA_BASE, "DATA.end": DATA_BASE + 1, "INSTR.size": 1}
 
 
 def test_the_header_of_the_platform_carries_the_split(
     tmp_path: Path,
 ) -> None:
-    """The host and the programs read the window from the header."""
+    """O host e os programas leem a janela do header."""
     platform = load(tmp_path, split(32, 32))
     table = _table() | {"INSTR.size": 32 * MIB - INSTR_BASE}
     text = render_platform_h(platform, table, "p.yaml")
@@ -148,7 +148,7 @@ def test_the_header_of_the_platform_carries_the_split(
 
 
 def test_the_window_table_of_the_config_repeats_the_platform() -> None:
-    """`memory.sdram_windows` and the legacy RAM of the config."""
+    """`memory.sdram_windows` e a RAM legada da configuração."""
     cfg = {
         "memory": {
             "sdram_windows": {
@@ -170,7 +170,7 @@ def test_the_window_table_of_the_config_repeats_the_platform() -> None:
 
 
 def test_two_regions_in_one_chip_must_not_overlap(tmp_path: Path) -> None:
-    """The ranges of the chip are checked, not the SoC addresses."""
+    """São verificadas as faixas do chip, não os endereços do SoC."""
     memory = split(32, 32)
     memory["data"][0]["offset"] = 16 * MIB
     found = chip_split.problems(load(tmp_path, memory))
@@ -178,7 +178,7 @@ def test_two_regions_in_one_chip_must_not_overlap(tmp_path: Path) -> None:
 
 
 def test_two_regions_in_one_chip_both_need_an_offset(tmp_path: Path) -> None:
-    """A split is explicit: one offset alone is refused."""
+    """A divisão é explícita, e um só offset é recusado."""
     memory = split(32, 32)
     del memory["data"][0]["offset"]
     found = chip_split.problems(load(tmp_path, memory))
@@ -196,7 +196,7 @@ def test_two_regions_in_one_chip_both_need_an_offset(tmp_path: Path) -> None:
 def test_an_offset_is_checked(
     tmp_path: Path, kind: str, offset: int, message: str
 ) -> None:
-    """Only the SDRAM has it, and it is a whole number of pages."""
+    """Só a SDRAM o tem, e ele é um número inteiro de páginas."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [_segment("emulated", INSTR_BASE, 252 * 1024)],
@@ -209,7 +209,7 @@ def test_an_offset_is_checked(
 def test_the_flash_controller_needs_a_flash_the_core_can_program(
     tmp_path: Path,
 ) -> None:
-    """A FLASH in the SDRAM has no FLASH_CTRL and no PLIC line 6."""
+    """Uma FLASH na SDRAM não tem FLASH_CTRL nem a linha 6 do PLIC."""
     peripherals = {"FLASH_CTRL": {"base": 0xB0000000, "size": 16}}
     platform = load(tmp_path, split(32, 32), peripherals=peripherals)
     found = [str(p) for p in platform_problems(platform)]
@@ -226,7 +226,7 @@ def test_the_flash_controller_needs_a_flash_the_core_can_program(
 def test_the_data_memory_takes_every_type_but_flash(
     tmp_path: Path, kind: str
 ) -> None:
-    """`onchip`, `emulated`, `sdram` and `sram` are data memories."""
+    """`onchip`, `emulated`, `sdram` e `sram` são memórias de dados."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [_segment("onchip", INSTR_BASE, 4096)],
@@ -237,7 +237,7 @@ def test_the_data_memory_takes_every_type_but_flash(
 
 
 def test_the_data_memory_refuses_flash(tmp_path: Path) -> None:
-    """The CPU does not write a flash by an ordinary access."""
+    """A CPU não escreve em uma flash por um acesso comum."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [_segment("onchip", INSTR_BASE, 4096)],
@@ -253,7 +253,7 @@ def test_the_data_memory_refuses_flash(tmp_path: Path) -> None:
 def test_the_instruction_memory_takes_the_five_types(
     tmp_path: Path, kind: str
 ) -> None:
-    """`instructions` is every memory the core can fetch from."""
+    """`instructions` é toda memória da qual o núcleo pode buscar."""
     memory = {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [_segment(kind, INSTR_BASE, 4096)],
@@ -263,7 +263,7 @@ def test_the_instruction_memory_takes_the_five_types(
 
 
 def test_on_bus_false_is_the_port_of_the_core(tmp_path: Path) -> None:
-    """Outside the core the memory is read through the bus."""
+    """Fora do núcleo, a memória é lida pelo barramento."""
     memory: dict[str, Any] = {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [_segment("sdram", INSTR_BASE, 4096)],
@@ -285,7 +285,7 @@ def test_on_bus_false_is_the_port_of_the_core(tmp_path: Path) -> None:
 def test_on_bus_true_over_onchip_is_refused_by_the_board_fields(
     tmp_path: Path,
 ) -> None:
-    """A board platform has to name the device behind the bus."""
+    """A plataforma de placa precisa nomear o que há no barramento."""
     memory: dict[str, Any] = {
         "boot": {"base": 0, "size": "4K"},
         "instructions": [_segment("onchip", INSTR_BASE, 4096)],
@@ -305,7 +305,7 @@ def test_on_bus_true_over_onchip_is_refused_by_the_board_fields(
 
 
 def test_fetch_belongs_to_the_data_in_the_sdram(tmp_path: Path) -> None:
-    """The instruction port reaches the RAM if the platform says so."""
+    """A porta de instruções alcança a RAM se a plataforma disser."""
     memory = split(32, 32, fetch=True)
     platform = load(tmp_path, memory)
     check_equal(platform["memory"]["data"]["fetch"], True)

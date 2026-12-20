@@ -1,4 +1,4 @@
-"""A real session on Spike: breakpoint, stack, console, host file."""
+"""Sessão real no Spike, com breakpoint, pilha, console e arquivo."""
 
 import shutil
 import sys
@@ -77,7 +77,7 @@ def test_break_inspect_continue_and_semihosting(
     standard: str,
     linkage: str,
 ) -> None:
-    """Stop on a line, see the stack, print and read a host file."""
+    """Para numa linha, vê a pilha, imprime e lê um arquivo do host."""
     write_debug_platform(tmp_path, "M", "124K")
     (tmp_path / "input.txt").write_text("from the host\n", encoding="utf-8")
     code = tmp_path / source

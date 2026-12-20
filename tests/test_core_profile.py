@@ -1,4 +1,4 @@
-"""Tests for the `core` block and the profile it stands for."""
+"""Testes do bloco `core` e do perfil que ele representa."""
 
 from pathlib import Path
 from typing import Any
@@ -19,7 +19,7 @@ def _load(
     matrix: dict[str, Any] | None = None,
     **changes: Any,
 ) -> dict[str, Any]:
-    """Write a platform with a `core` block and load it."""
+    """Escreve uma plataforma com um bloco `core` e a carrega."""
     (root / "matrix.yaml").write_text(yaml.safe_dump(matrix or MATRIX))
     data = {"core": core, "profiles": "matrix.yaml"} | changes
     path = root / "platform.yaml"
@@ -28,20 +28,20 @@ def _load(
 
 
 def _block(extensions: list[str], **changes: Any) -> dict[str, Any]:
-    """Write a block of an RV32I core."""
+    """Escreve um bloco de um core RV32I."""
     return {"xlen": 32, "base": "I", "extensions": extensions} | changes
 
 
 @pytest.fixture(autouse=True)
 def _no_override() -> None:
-    """Start each test without `--profile`."""
+    """Começa cada teste sem `--profile`."""
     set_override(None)
 
 
 def test_the_profile_is_inferred_in_the_order_of_the_matrix(
     tmp_path: Path,
 ) -> None:
-    """Order and case of the block do not change the name."""
+    """A ordem e a caixa do bloco não mudam o nome."""
     platform = _load(tmp_path, _block(["zicntr", "M", "Zicclsm"]))
     check_equal(platform["profile"], "rv32im_zicclsm_zicntr")
     check_equal(platform["extras"], [])
@@ -50,7 +50,7 @@ def test_the_profile_is_inferred_in_the_order_of_the_matrix(
 
 
 def test_zicsr_beside_zicntr_is_accepted(tmp_path: Path) -> None:
-    """Zicntr implies Zicsr, so the name does not cite it."""
+    """Zicntr implica Zicsr, então o nome não a cita."""
     platform = _load(tmp_path, _block(["Zicsr", "Zicntr"]))
     check_equal(platform["profile"], "rv32i_zicntr")
     check_equal(_load(tmp_path, _block(["Zicsr"]))["profile"], "rv32i_zicsr")
@@ -59,7 +59,7 @@ def test_zicsr_beside_zicntr_is_accepted(tmp_path: Path) -> None:
 def test_the_extensions_the_matrix_lacks_are_the_extras(
     tmp_path: Path,
 ) -> None:
-    """Zihintpause, Interrupts and the like stay on."""
+    """Zihintpause, Interrupts e semelhantes continuam ligadas."""
     ext = ["Interrupts", "M", "Zicsr", "Zihintpause", "AccessFaults"]
     platform = _load(tmp_path, _block(ext))
     check_equal(platform["profile"], "rv32im_zicsr")
@@ -69,7 +69,7 @@ def test_the_extensions_the_matrix_lacks_are_the_extras(
 
 
 def test_profile_replaces_only_the_part_of_the_matrix(tmp_path: Path) -> None:
-    """`--profile` keeps the extras and skips the extensions."""
+    """O `--profile` mantém os extras e ignora as extensões."""
     set_override("rv32i_zicsr")
     platform = _load(tmp_path, _block(["M", "Zicsr", "Interrupts"]))
     check_equal(platform["extras"], ["Interrupts"])
@@ -93,20 +93,20 @@ def test_profile_replaces_only_the_part_of_the_matrix(tmp_path: Path) -> None:
 def test_an_invalid_block_is_an_error(
     tmp_path: Path, core: Any, message: str
 ) -> None:
-    """Each mistake has its own message."""
+    """Cada erro tem sua própria mensagem."""
     with pytest.raises(ValueError, match=message):
         _load(tmp_path, core)
 
 
 def test_a_64_bit_core_needs_an_rv64_base(tmp_path: Path) -> None:
-    """`xlen: 64` without an rv64 base in the matrix is an error."""
+    """O `xlen: 64` sem base rv64 na matriz é um erro."""
     with pytest.raises(ValueError, match="needs a base rv64i"):
         _load(tmp_path, _block(["M"], xlen=64), profile_matrix("rv32i"))
     check_equal(_load(tmp_path, _block([], xlen=64))["profile"], "rv64i")
 
 
 def test_the_matrix_can_refuse_a_combination(tmp_path: Path) -> None:
-    """M with Zmmul is refused by the exclusion of the matrix."""
+    """M com Zmmul é recusado pela exclusão da matriz."""
     matrix = profile_matrix("rv32i")
     matrix["extensions"].append({"name": "Zmmul", "config_key": "ISA_ZMMUL"})
     matrix["mutually_exclusive"].append(["M", "Zmmul"])
@@ -118,7 +118,7 @@ def test_the_matrix_can_refuse_a_combination(tmp_path: Path) -> None:
 def test_profile_and_extras_are_refused_with_the_migration(
     tmp_path: Path, key: str
 ) -> None:
-    """The message says which block replaces them."""
+    """A mensagem diz qual bloco os substitui."""
     value: Any = "rv32em_zicntr" if key == "profile" else ["Interrupts"]
     with pytest.raises(ValueError, match="no longer accepted") as error:
         _load(tmp_path, _block([]), **{key: value})
@@ -128,7 +128,7 @@ def test_profile_and_extras_are_refused_with_the_migration(
 def test_the_migration_names_the_base_and_the_extensions(
     tmp_path: Path,
 ) -> None:
-    """`rv32e` turns into base E."""
+    """O `rv32e` vira a base E."""
     path = tmp_path / "platform.yaml"
     path.write_text("profile: rv32em_zicntr_zihpm\nextras: [Interrupts]\n")
     with pytest.raises(ValueError, match="no longer accepted") as error:
@@ -140,7 +140,7 @@ def test_the_migration_names_the_base_and_the_extensions(
 
 
 def test_legacy_to_core_writes_the_block() -> None:
-    """A profile name and extras give the block."""
+    """Um nome de perfil e os extras dão o bloco."""
     check_equal(
         legacy_to_core("rv64im_zicsr", ["Interrupts"]),
         {
@@ -154,7 +154,7 @@ def test_legacy_to_core_writes_the_block() -> None:
 
 
 def test_without_a_matrix_the_name_follows_the_order_of_the_core() -> None:
-    """A platform without `profiles` still gets a name."""
+    """Uma plataforma sem `profiles` ainda recebe um nome."""
     data: dict[str, Any] = {"core": _block(["Zifencei", "Zicntr", "M"])}
     normalize(data, Path("platform.yaml"))
     check_equal(data["profile"], "rv32im_zicntr_zifencei")

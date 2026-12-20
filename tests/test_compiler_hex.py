@@ -1,4 +1,4 @@
-"""Tests for compiler_hex."""
+"""Testes de compiler_hex."""
 
 import shutil
 from collections.abc import Callable
@@ -17,7 +17,7 @@ def test_elf_to_verilog_hex_keeps_the_real_word_address(
     tmp_path: Path,
     build_bare_elf: Callable[[str, str], Path],
 ) -> None:
-    """Elf to verilog hex keeps the real word address."""
+    """O ELF convertido em hex Verilog mantém o endereço da palavra."""
     elf = build_bare_elf(
         ".section .text\n.globl _start\n_start:\n"
         " li t0, 1\n li t1, 2\n j _start\n"

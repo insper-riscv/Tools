@@ -1,9 +1,9 @@
-"""End-to-end tests of C++ programs on picolibc, run in Spike.
+"""Testes de ponta a ponta de programas C++ na picolibc, no Spike.
 
-They need a GCC configured with picolibc whose toolchain also carries
-`libstdc++` for `rv32i` and `rv32im` (the `ci-elf` image of the Infra
-repository, with C++), and Spike. The specs file and the system
-calls come from the generator, as a project gets them.
+Eles precisam de um GCC configurado com picolibc cuja toolchain também
+traga a `libstdc++` para `rv32i` e `rv32im` (a imagem `ci-elf` do
+repositório Infra, com C++), e do Spike. O arquivo de specs e as
+chamadas de sistema vêm do gerador, como um projeto os recebe.
 """
 
 import copy
@@ -44,17 +44,17 @@ PLATFORM: dict[str, Any] = {
     },
 }
 
-# Keeps the optimizer from removing an allocation whose result is only
-# compared with null: C++ may drop `new` and `malloc` when nothing reads
-# the block, which would hide the failure the test is after.
+# Impede o otimizador de remover uma alocação cujo resultado só é
+# comparado com nulo. O C++ pode descartar `new` e `malloc` quando nada
+# lê o bloco, o que esconderia a falha que o teste procura.
 SINK = (
     "static inline void sink(void *p) {\n"
     '    asm volatile("" :: "r"(p) : "memory");\n'
     "}\n"
 )
 
-# Every program returns 0 when it behaves as C++ must, and a code that
-# says what failed otherwise: _exit hands it to Spike.
+# Cada programa retorna 0 quando se comporta como o C++ exige e, caso
+# contrário, um código que diz o que falhou. O _exit o entrega ao Spike.
 PROGRAMS: dict[str, str] = {
     "global_constructor": """\
 static int value;
@@ -181,7 +181,7 @@ int main() {
 """,
 }
 
-# The memory map of the generated specs file, for a link without it.
+# O mapa de memória do arquivo de specs gerado, para um link sem ele.
 DEFSYMS = [
     "-Wl,--defsym=__flash=0x800",
     "-Wl,--defsym=__flash_size=0xFF800",
@@ -193,7 +193,7 @@ VARIANTS = {"rv32i": "", "rv32im": "// RV32_EXT: M\n"}
 
 
 def _small_ram() -> dict[str, Any]:
-    """Make a platform with 64 KiB of RAM."""
+    """Monta uma plataforma com 64 KiB de RAM."""
     small = copy.deepcopy(PLATFORM)
     for region in small["regions"]:
         if region["name"] == "DATA":
@@ -217,7 +217,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _entry(elf: Path) -> int:
-    """Read the address of `_start`."""
+    """Lê o endereço de `_start`."""
     out = nm_listing(NM, elf)
     for line in out.splitlines():
         fields = line.split()
@@ -234,11 +234,11 @@ def _run(
     own_specs: bool = True,
     platform: dict[str, Any] | None = None,
 ) -> int:
-    """Compile a program with the generated files, run it in Spike.
+    """Compila um programa com os arquivos gerados e o roda no Spike.
 
-    With `own_specs` false the program links through `picolibcpp.specs`
-    and the memory map comes from `--defsym` flags, not the generated
-    specs file. `platform` replaces the memory map of the program.
+    Com `own_specs` falso, o link passa por `picolibcpp.specs` e o mapa
+    de memória vem de opções `--defsym`, não do arquivo de specs gerado.
+    `platform` substitui o mapa de memória do programa.
     """
     (tmp_path / "platform.yaml").write_text(
         dump_platform(platform or PLATFORM)
@@ -292,7 +292,7 @@ def _run(
     "name", ["global_constructor", "virtual_new_delete", "array_vector"]
 )
 def test_cxx_programs_run(tmp_path: Path, name: str, variant: str) -> None:
-    """Constructors, virtual calls, new and delete, the containers."""
+    """Construtores, chamadas virtuais, new, delete e os contêineres."""
     check_equal(_run(tmp_path, name, variant), 0)
 
 
@@ -300,13 +300,13 @@ def test_cxx_programs_run(tmp_path: Path, name: str, variant: str) -> None:
 def test_throw_and_catch_run_the_destructors(
     tmp_path: Path, variant: str
 ) -> None:
-    """The unwinder finds the frames the startup objects register."""
+    """O unwinder acha os frames que os objetos de partida registram."""
     check_equal(_run(tmp_path, "throw_catch", variant), 0)
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_no_exceptions_no_rtti_runs(tmp_path: Path, variant: str) -> None:
-    """The size-saving flags still link and run."""
+    """Com as opções que economizam espaço, ainda linka e roda."""
     check_equal(
         _run(
             tmp_path, "no_exceptions", variant, "-fno-exceptions", "-fno-rtti"
@@ -316,7 +316,7 @@ def test_no_exceptions_no_rtti_runs(tmp_path: Path, variant: str) -> None:
 
 
 def test_a_variant_without_libstdcxx_is_refused() -> None:
-    """The toolchain may lack one: the message names it."""
+    """A toolchain pode não ter uma variante, e a mensagem a cita."""
     if has_libstdcxx("rv32ima"):
         pytest.skip("this toolchain has libstdc++ for rv32ima as well")
     with pytest.raises(CxxLibraryMissingError, match="rv32ima"):
@@ -325,7 +325,7 @@ def test_a_variant_without_libstdcxx_is_refused() -> None:
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_cxx_links_without_a_specs_file(tmp_path: Path, variant: str) -> None:
-    """`libc: picolibc` with `cxx` alone catches an exception too."""
+    """Só com `libc: picolibc` e `cxx` a exceção também é capturada."""
     check_equal(
         _run(tmp_path, "throw_catch", variant, own_specs=False),
         0,
@@ -340,13 +340,13 @@ def test_cxx_links_without_a_specs_file(tmp_path: Path, variant: str) -> None:
 def test_an_allocation_beyond_the_ram_fails_as_cxx_says(
     tmp_path: Path, name: str, variant: str
 ) -> None:
-    """`new` throws, `nothrow` gives null and `malloc` sets ENOMEM."""
+    """`new` lança, `nothrow` dá nulo e `malloc` define ENOMEM."""
     check_equal(_run(tmp_path, name, variant), 0)
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_the_heap_ends_with_the_ram(tmp_path: Path, variant: str) -> None:
-    """A RAM of 64 KiB holds fewer than 64 blocks of 1 KiB, and some."""
+    """Uma RAM de 64 KiB dá alguns blocos de 1 KiB, menos de 64."""
     check_equal(
         _run(
             tmp_path,

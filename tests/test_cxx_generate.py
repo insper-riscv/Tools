@@ -1,4 +1,4 @@
-"""Tests for the C++ files generated from the memory map."""
+"""Testes dos arquivos C++ gerados a partir do mapa de memória."""
 
 from pathlib import Path
 from typing import Any
@@ -44,7 +44,7 @@ def _render(tmp_path: Path, **generate: Any) -> dict[Path, str]:
 
 
 def test_a_c_specs_file_is_the_same_as_before(tmp_path: Path) -> None:
-    """Without `cxx` the specs file has no C++ object and no endfile."""
+    """Sem `cxx`, o specs não tem objeto C++ nem endfile."""
     text = _render(tmp_path, specs=SPECS)[tmp_path / "out/x.specs"]
     check(text.endswith("*startfile:\ncrt0-hosted%O%s\n"))
     check_not_in("crtbegin", text)
@@ -53,7 +53,7 @@ def test_a_c_specs_file_is_the_same_as_before(tmp_path: Path) -> None:
 
 
 def test_cxx_false_is_the_c_specs_file(tmp_path: Path) -> None:
-    """An explicit `cxx: false` changes nothing."""
+    """Um `cxx: false` explícito não muda nada."""
     plain = _render(tmp_path, specs=SPECS)[tmp_path / "out/x.specs"]
     off = _render(tmp_path, specs={**SPECS, "cxx": False})[
         tmp_path / "out/x.specs"
@@ -62,18 +62,18 @@ def test_cxx_false_is_the_c_specs_file(tmp_path: Path) -> None:
 
 
 def test_cxx_specs_register_the_unwind_frames(tmp_path: Path) -> None:
-    """The start and end objects of the GCC join the link."""
+    """Os objetos de início e fim do GCC entram na ligação."""
     text = _render(tmp_path, specs={**SPECS, "cxx": True})[
         tmp_path / "out/x.specs"
     ]
     check_in("*startfile:\ncrt0-hosted%O%s crtbegin%O%s\n", text)
     check_in("*endfile:\ncrtend%O%s\n", text)
-    # The crt0 is picked outright: `--crt0=` of picolibc.specs is gone.
+    # O crt0 é escolhido direto: o `--crt0=` do picolibc.specs sumiu.
     check_not_in("--crt0", text)
 
 
 def test_cxx_specs_pick_the_cpp_linker_script(tmp_path: Path) -> None:
-    """`picolibcpp.ld` is the default script, unless `-T` is given."""
+    """`picolibcpp.ld` é o script padrão, a menos que haja `-T`."""
     text = _render(tmp_path, specs={**SPECS, "cxx": True})[
         tmp_path / "out/x.specs"
     ]
@@ -85,7 +85,7 @@ def test_cxx_specs_pick_the_cpp_linker_script(tmp_path: Path) -> None:
 
 
 def test_cxx_specs_keep_the_linker_flags_of_the_map(tmp_path: Path) -> None:
-    """The base and size of the memories are in the C++ file as well."""
+    """A base e o tamanho das memórias também estão no arquivo C++."""
     text = _render(tmp_path, specs={**SPECS, "cxx": True})[
         tmp_path / "out/x.specs"
     ]
@@ -95,13 +95,13 @@ def test_cxx_specs_keep_the_linker_flags_of_the_map(tmp_path: Path) -> None:
 
 
 def test_cxx_must_be_a_boolean(tmp_path: Path) -> None:
-    """A string is not a switch."""
+    """Uma string não serve de chave liga/desliga."""
     with pytest.raises(ValueError, match="true or false"):
         _render(tmp_path, specs={**SPECS, "cxx": "yes"})
 
 
 def test_a_bank_spec_entry_can_ask_for_cxx(tmp_path: Path) -> None:
-    """`cxx` works in any specs entry, `bank_specs` ones included."""
+    """`cxx` vale em qualquer entrada de specs, até em `bank_specs`."""
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_platform(specs=SPECS)))
     table = symbol_table(load_platform(path))
@@ -112,7 +112,7 @@ def test_a_bank_spec_entry_can_ask_for_cxx(tmp_path: Path) -> None:
 
 
 def test_syscalls_are_the_stubs_the_libstdcxx_needs(tmp_path: Path) -> None:
-    """Four functions, each failing with ENOSYS."""
+    """Quatro funções, e cada uma falha com ENOSYS."""
     files = _render(
         tmp_path,
         specs={**SPECS, "cxx": True},
@@ -134,7 +134,7 @@ def test_syscalls_are_the_stubs_the_libstdcxx_needs(tmp_path: Path) -> None:
 def test_syscalls_do_not_clash_with_the_other_runtime_files(
     tmp_path: Path,
 ) -> None:
-    """They define none of what `_exit.c` and `stdio.c` define."""
+    """Não definem nada do que `_exit.c` e `stdio.c` definem."""
     text = _render(
         tmp_path,
         specs={**SPECS, "cxx": True},
@@ -146,13 +146,13 @@ def test_syscalls_do_not_clash_with_the_other_runtime_files(
 
 
 def test_syscalls_are_for_cxx_only(tmp_path: Path) -> None:
-    """A C platform has no use for them: asking is an error."""
+    """Uma plataforma C não os usa, e pedi-los é um erro."""
     with pytest.raises(ValueError, match=r"generate\.syscalls is for C\+\+"):
         _render(tmp_path, specs=SPECS, syscalls={"path": "out/syscalls.c"})
 
 
 def test_the_cxx_files_are_written_and_checked(tmp_path: Path) -> None:
-    """`write_all` writes them and `check_all` finds them current."""
+    """`write_all` os grava e `check_all` os acha atualizados."""
     path = tmp_path / "platform.yaml"
     path.write_text(
         dump_platform(

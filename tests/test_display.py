@@ -1,4 +1,4 @@
-"""display: the pieces that need no board."""
+"""display: as partes que não precisam de placa."""
 
 from dataclasses import dataclass
 from typing import cast
@@ -11,14 +11,14 @@ from riscv_tools.jtag import JtagLink
 
 
 def test_act_number_is_ac_then_four_decimal_digits() -> None:
-    """Act number is ac then four decimal digits."""
+    """O número ACT é AC seguido de quatro dígitos decimais."""
     check_equal(display.encode_act(1), 0xAC0001)
     check_equal(display.encode_act(59), 0xAC0059)
     check_equal(display.encode_act(9999), 0xAC9999)
 
 
 def test_own_test_number_uses_the_six_digits_in_decimal() -> None:
-    """Own test number uses the six digits in decimal."""
+    """O número de teste próprio usa os seis dígitos em decimal."""
     check_equal(display.encode_test(1), 0x000001)
     check_equal(display.encode_test(10), 0x000010)
     check_equal(display.encode_test(999999), 0x999999)
@@ -26,32 +26,32 @@ def test_own_test_number_uses_the_six_digits_in_decimal() -> None:
 
 @pytest.mark.parametrize("number", [0, -1, 10000])
 def test_act_number_rejects_what_does_not_fit(number: int) -> None:
-    """Act number rejects what does not fit."""
+    """O número ACT rejeita o que não cabe."""
     with pytest.raises(ValueError, match="not between"):
         display.encode_act(number)
 
 
 @pytest.mark.parametrize("number", [0, -1, 1000000])
 def test_own_test_number_rejects_what_does_not_fit(number: int) -> None:
-    """Own test number rejects what does not fit."""
+    """O número de teste próprio rejeita o que não cabe."""
     with pytest.raises(ValueError, match="not between"):
         display.encode_test(number)
 
 
 def test_value_is_the_last_value_line() -> None:
-    """Value is the last value line."""
+    """O valor é o da última linha VALUE."""
     out = "Info: x\nVALUE=000001\nInfo: y\nVALUE=2a000f\n"
     check_equal(display.decode_value(out), 0x2A000F)
 
 
 def test_output_without_a_value_is_an_error() -> None:
-    """Output without a value is an error."""
+    """Uma saída sem valor é um erro."""
     with pytest.raises(RuntimeError, match="no value"):
         display.decode_value("Info: nothing\n")
 
 
 def test_write_rejects_a_value_over_24_bits() -> None:
-    """Write rejects a value over 24 bits."""
+    """A escrita rejeita um valor acima de 24 bits."""
     with pytest.raises(ValueError, match="24 bits"):
         display.write_display(cast(JtagLink, None), 1 << 24)
 
@@ -59,11 +59,11 @@ def test_write_rejects_a_value_over_24_bits() -> None:
 def test_fail_flag_is_read_from_the_flag_line(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Fail flag is read from the flag line."""
+    """A flag de falha é lida da linha FLAG."""
 
     @dataclass
     class Done:
-        """Stands for the CompletedProcess of the display script."""
+        """Faz o papel do CompletedProcess do script do display."""
 
         returncode: int = 0
         stdout: str = "Info: x\nFLAG=1\n"
@@ -79,11 +79,11 @@ def test_fail_flag_is_read_from_the_flag_line(
     )
     check_is(
         display.write_fail(link, False), True
-    )  # the stub always answers FLAG=1
+    )  # o stub sempre responde FLAG=1
 
 
 def test_write_accepts_what_fits_in_eight_digits() -> None:
-    """The register of the DE2-115 has eight digits, 32 bits."""
+    """O registrador da DE2-115 tem oito dígitos, 32 bits."""
     link = cast(
         JtagLink,
         type(

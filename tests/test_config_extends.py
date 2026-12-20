@@ -1,4 +1,4 @@
-"""Tests for `extends:` in a project config (settings.load_config)."""
+"""Testes de `extends:` na configuração (settings.load_config)."""
 
 from pathlib import Path
 
@@ -9,7 +9,7 @@ from riscv_tools.settings import load_config
 
 
 def test_extends_merges_over_the_base(tmp_path: Path) -> None:
-    """Extends merges over the base."""
+    """O extends mescla por cima da base."""
     (tmp_path / "base.yaml").write_text(
         "sim:\n  toplevel: core_sim\n  vhdl_sources: [a.vhd, b.vhd]\n"
     )
@@ -26,7 +26,7 @@ def test_extends_merges_over_the_base(tmp_path: Path) -> None:
 
 
 def test_extends_replaces_a_list_instead_of_appending(tmp_path: Path) -> None:
-    """Extends replaces a list instead of appending."""
+    """O extends substitui uma lista em vez de acrescentar a ela."""
     (tmp_path / "base.yaml").write_text(
         "sim:\n  vhdl_sources: [a.vhd, b.vhd]\n"
     )
@@ -41,7 +41,7 @@ def test_extends_replaces_a_list_instead_of_appending(tmp_path: Path) -> None:
 
 
 def test_extends_is_relative_to_the_file_that_names_it(tmp_path: Path) -> None:
-    """Extends is relative to the file that names it."""
+    """O extends é relativo ao arquivo que o cita."""
     (tmp_path / "shared").mkdir()
     (tmp_path / "shared" / "base.yaml").write_text("sim:\n  toplevel: top\n")
     (tmp_path / "shared" / "mid.yaml").write_text(
@@ -56,7 +56,7 @@ def test_extends_is_relative_to_the_file_that_names_it(tmp_path: Path) -> None:
 
 
 def test_extends_loop_is_rejected(tmp_path: Path) -> None:
-    """Extends loop is rejected."""
+    """Um ciclo de extends é rejeitado."""
     (tmp_path / "a.yaml").write_text("extends: b.yaml\n")
     (tmp_path / "b.yaml").write_text("extends: a.yaml\n")
 
@@ -65,7 +65,7 @@ def test_extends_loop_is_rejected(tmp_path: Path) -> None:
 
 
 def test_config_without_extends_is_unchanged(tmp_path: Path) -> None:
-    """Config without extends is unchanged."""
+    """Uma configuração sem extends não muda."""
     (tmp_path / "only.yaml").write_text("sim:\n  toplevel: top\n")
 
     cfg = load_config(tmp_path / "only.yaml")

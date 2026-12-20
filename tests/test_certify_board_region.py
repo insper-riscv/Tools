@@ -17,7 +17,7 @@ TOHOST = SDRAM_BASE + 0x20
 def _elf(
     tmp_path: Path, segments: list[tuple[int, bytes]], tohost: int = TOHOST
 ) -> Path:
-    """Write an ELF with the segments and a tohost symbol."""
+    """Grava um ELF com os segmentos e um símbolo tohost."""
     elf = tmp_path / "t.elf"
     elf.write_bytes(build_elf(segments, {"tohost": tohost}))
     return elf
@@ -26,7 +26,7 @@ def _elf(
 def test_data_after_tohost_is_loaded_and_tohost_is_cleared(
     tmp_path: Path,
 ) -> None:
-    """A segment past the HTIF words stays in the image."""
+    """Um segmento depois das palavras HTIF continua na imagem."""
     elf = _elf(
         tmp_path,
         [
@@ -57,7 +57,7 @@ def test_an_elf_outside_the_region_is_not_run(
     segments: list[tuple[int, bytes]],
     tohost: int,
 ) -> None:
-    """The board is not touched and the ELF fails."""
+    """A placa não é tocada e o ELF falha."""
     touched: list[str] = []
 
     def write() -> None:

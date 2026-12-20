@@ -1,4 +1,4 @@
-"""What the tests of the FreeRTOS files share."""
+"""O que os testes dos arquivos do FreeRTOS compartilham."""
 
 from typing import Any
 
@@ -15,18 +15,18 @@ SECTION: dict[str, Any] = {
 
 
 def freertos_platform(**section: Any) -> dict[str, Any]:
-    """Make a platform with a `generate.freertos` section.
+    """Cria uma plataforma com uma seção `generate.freertos`.
 
     Parameters
     ----------
     **section : Any
-        The keys that replace the ones of `SECTION`; a None value drops
-        its key.
+        As chaves que substituem as de `SECTION`; um valor None remove a
+        sua chave.
 
     Returns
     -------
     dict of {str: Any}
-        The platform of the memory map of the tests.
+        A plataforma do mapa de memória dos testes.
     """
     merged = {**SECTION, **section}
     return {

@@ -1,4 +1,4 @@
-"""Tests for `boot_config.h`, the specs `-march` and the refusals."""
+"""Testes do `boot_config.h`, do `-march` do specs e das recusas."""
 
 import shutil
 from copy import deepcopy
@@ -60,31 +60,31 @@ DEFINE_WORDS = 3
 
 @pytest.fixture(autouse=True)
 def _no_override() -> None:
-    """Start each test without `--profile`."""
+    """Começa cada teste sem `--profile`."""
     set_override(None)
 
 
 def _platform(**changes: Any) -> dict[str, Any]:
-    """Copy the platform and replace top-level sections."""
+    """Copia a plataforma e troca seções do primeiro nível."""
     merged = deepcopy(PLATFORM) | changes
     return {key: value for key, value in merged.items() if value is not None}
 
 
 def _write(root: Path, platform: dict[str, Any]) -> Path:
-    """Write the platform as the file the Tools read."""
+    """Grava a plataforma como o arquivo que o Tools lê."""
     target = root.joinpath("platform.yaml")
     target.write_text(dump_platform(platform))
     return target
 
 
 def _render(root: Path, platform: dict[str, Any]) -> dict[str, str]:
-    """Render the files of a platform, by the path under `root`."""
+    """Gera os arquivos de uma plataforma, pelo caminho sob `root`."""
     files = render_all(_write(root, platform), root)
     return {str(path.relative_to(root)): text for path, text in files.items()}
 
 
 def _macros(text: str) -> dict[str, int]:
-    """Read the `#define NAME value` lines of the header."""
+    """Lê as linhas `#define NOME valor` do cabeçalho."""
     found: dict[str, int] = {}
     for line in text.splitlines():
         words = line.split()
@@ -98,14 +98,14 @@ def _macros(text: str) -> dict[str, int]:
 
 
 def _problem(root: Path, platform: dict[str, Any]) -> str:
-    """Render a platform that must be refused and return the reason."""
+    """Gera uma plataforma que deve ser recusada e devolve o motivo."""
     with pytest.raises(ValueError) as caught:
         render_all(_write(root, platform), root)
     return str(caught.value)
 
 
 def test_boot_config_has_one_macro_per_extension(tmp_path: Path) -> None:
-    """Each extension and extra of the core is a 0 or 1 macro."""
+    """Cada extensão e extra do núcleo é uma macro 0 ou 1."""
     text = _render(tmp_path, _platform())[HEADER]
     macros = _macros(text)
     check_equal(
@@ -159,7 +159,7 @@ def test_boot_config_has_one_macro_per_extension(tmp_path: Path) -> None:
 def test_boot_config_follows_the_profile_and_the_extras(
     tmp_path: Path,
 ) -> None:
-    """A base E core with other extensions flips the matching macros."""
+    """Um núcleo E com outras extensões inverte as macros delas."""
     platform = _platform(
         profile="rv32e_zicsr_zihpm_zmmul_zifencei_zimop",
         extras=["Zihintpause", "AccessFaults", "Interrupts", "Sscofpmf"],
@@ -185,7 +185,7 @@ def test_boot_config_follows_the_profile_and_the_extras(
 
 
 def test_zihpm_turns_zicsr_on(tmp_path: Path) -> None:
-    """Zihpm implies Zicsr, as Zicntr does."""
+    """Zihpm implica Zicsr, assim como Zicntr."""
     macros = _macros(
         _render(tmp_path, _platform(profile="rv32i_zihpm", extras=[]))[HEADER]
     )
@@ -195,7 +195,7 @@ def test_zihpm_turns_zicsr_on(tmp_path: Path) -> None:
 
 
 def test_test_wait_follows_boot_wait_restart(tmp_path: Path) -> None:
-    """Without `boot.wait_restart` the boot memory is an application."""
+    """Sem `boot.wait_restart`, a boot memory é uma aplicação."""
     boot = {"entry": "0x800"}
     files = _render(tmp_path, _platform(boot=boot))
     check_equal(_macros(files[HEADER])["RV32_TEST_WAIT"], 0)
@@ -210,7 +210,7 @@ def test_test_wait_follows_boot_wait_restart(tmp_path: Path) -> None:
 
 
 def test_the_header_is_checked_like_the_other_files(tmp_path: Path) -> None:
-    """`check_all` reports a missing or stale header."""
+    """`check_all` aponta um cabeçalho ausente ou desatualizado."""
     platform = _write(tmp_path, _platform())
     count, problems = check_all(platform, tmp_path)
     check_equal(count, 3)
@@ -225,7 +225,7 @@ def test_the_header_is_checked_like_the_other_files(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(shutil.which(GCC) is None, reason=f"needs {GCC} on PATH")
 def test_an_assembly_file_can_include_the_header(tmp_path: Path) -> None:
-    """The preprocessor of a `.S` file reads the macros."""
+    """O pré-processador de um arquivo `.S` lê as macros."""
     header = tmp_path / "boot_config.h"
     header.write_text(_render(tmp_path, _platform())[HEADER])
     source = tmp_path / "boot.S"
@@ -249,7 +249,7 @@ def test_an_assembly_file_can_include_the_header(tmp_path: Path) -> None:
 
 
 def test_specs_without_march_are_unchanged(tmp_path: Path) -> None:
-    """A `specs` section without `march` writes what it always wrote."""
+    """Uma seção `specs` sem `march` grava o que sempre gravou."""
     text = _render(tmp_path, _platform())[SPECS]
     check_not_in("self_spec", text)
     check_in(
@@ -261,14 +261,14 @@ def test_specs_without_march_are_unchanged(tmp_path: Path) -> None:
 
 
 def _with_march(**changes: Any) -> dict[str, Any]:
-    """Copy the platform with `march` on in the specs section."""
+    """Copia a plataforma com `march` ligado na seção specs."""
     platform = _platform()
     platform["generate"]["specs"] |= {"march": True} | changes
     return platform
 
 
 def test_specs_with_march_carry_the_march_and_the_abi(tmp_path: Path) -> None:
-    """The self spec swaps the toolchain default for the core's pair."""
+    """O self spec troca o padrão da toolchain pelo par do núcleo."""
     text = _render(tmp_path, _with_march())[SPECS]
     tail = (
         "*startfile:\ncrt0-hosted%O%s\n\n*self_spec:\n"
@@ -281,7 +281,7 @@ def test_specs_with_march_carry_the_march_and_the_abi(tmp_path: Path) -> None:
 def test_specs_march_follows_the_profile_and_the_default(
     tmp_path: Path,
 ) -> None:
-    """A base E core gets `ilp32e`, and the default can be changed."""
+    """Um núcleo de base E recebe `ilp32e`, e o padrão pode mudar."""
     platform = _with_march(default_march="rv32im")
     platform |= {"profile": "rv32em_zicsr", "extras": ["Zihintpause"]}
     text = _render(tmp_path, platform)[SPECS]
@@ -293,7 +293,7 @@ def test_specs_march_follows_the_profile_and_the_default(
 
 
 def test_the_profile_override_changes_the_march(tmp_path: Path) -> None:
-    """`--profile` replaces the profile the `-march` comes from."""
+    """`--profile` substitui o perfil de onde vem o `-march`."""
     path = _write(tmp_path, _with_march())
     set_override("rv32e")
     try:
@@ -304,7 +304,7 @@ def test_the_profile_override_changes_the_march(tmp_path: Path) -> None:
 
 
 def test_the_core_of_the_platform_gives_the_march(tmp_path: Path) -> None:
-    """`platform_core` rebuilds the block of the platform."""
+    """`platform_core` reconstrói o bloco da plataforma."""
     platform = load_platform(_write(tmp_path, _platform()))
     core = platform_core(platform)
     check_equal(core["extensions"], ["M", "Zicntr", "Interrupts"])
@@ -324,7 +324,7 @@ def test_the_core_of_the_platform_gives_the_march(tmp_path: Path) -> None:
 def test_gcc_uses_the_core_when_the_program_has_no_march(
     tmp_path: Path, profile: str, extras: list[str], multilib: str
 ) -> None:
-    """A program without `-march` gets the core's and keeps its own."""
+    """Sem `-march` vale o do núcleo, e o do programa é mantido."""
     platform = _with_march(default_march=_gcc_default())
     platform |= {"profile": profile, "extras": extras}
     specs = tmp_path / "x.specs"
@@ -352,13 +352,13 @@ def test_gcc_uses_the_core_when_the_program_has_no_march(
 
 
 def _gcc_default() -> str:
-    """Read the `-march` the compiler assumes without one."""
+    """Lê o `-march` que o compilador assume quando não há um."""
     plan = _run([GCC, "-###", "-x", "c", "-c", "/dev/null"], "stderr")
     return plan.split("-march=", 1)[1].split()[0].strip("'\"")
 
 
 def _run(command: list[str], stream: str = "stdout") -> str:
-    """Run a command and return one of its streams."""
+    """Roda um comando e devolve uma das saídas dele."""
     done = run_tool(
         command, check=False, capture_output=True, text=True, timeout=NO_LIMIT
     )
@@ -369,7 +369,7 @@ def _run(command: list[str], stream: str = "stdout") -> str:
 def test_a_64_bit_core_is_not_refused_for_the_toolchain(
     tmp_path: Path,
 ) -> None:
-    """The image has RV64 multilibs; only the address rule is left."""
+    """A imagem tem multilibs RV64 e só resta a regra de endereço."""
     platform = _platform(profile="rv64i", extras=[])
     _render(tmp_path, platform)
     reason = _problem(tmp_path, platform | {"address_bits": 32})
@@ -378,24 +378,24 @@ def test_a_64_bit_core_is_not_refused_for_the_toolchain(
 
 
 def test_a_64_bit_core_passes_the_check(tmp_path: Path) -> None:
-    """`check-memory-map` has no V-I1 for a 64-bit core."""
+    """O `check-memory-map` não dá V-I1 para um núcleo de 64 bits."""
     path = _write(tmp_path, _platform(profile="rv64im", extras=[]))
     _, problems = check_memory_map(path, tmp_path)
     check(not any("V-I1" in str(p) for p in problems), str(problems))
 
 
 def _with_memory(memory: dict[str, Any], profile: str) -> dict[str, Any]:
-    """Copy the platform with a memory choice and a profile."""
+    """Copia a plataforma com uma escolha de memória e um perfil."""
     return _platform(memory=deepcopy(memory), profile=profile, extras=[])
 
 
 def _no_cache(**changes: Any) -> dict[str, Any]:
-    """Copy the memory choice without an instruction cache."""
+    """Copia a escolha de memória sem cache de instruções."""
     return deepcopy(MEMORY) | {"icache": {"enabled": False}} | changes
 
 
 def test_an_instruction_cache_needs_zifencei(tmp_path: Path) -> None:
-    """V-I2: the cache keeps a copy that only `fence.i` drops."""
+    """V-I2: a cache guarda uma cópia que só o `fence.i` descarta."""
     reason = _problem(tmp_path, _with_memory(MEMORY, "rv32im_zicntr"))
     check_in("V-I2 the platform has an instruction cache", reason)
     check_in("add Zifencei to core.extensions", reason)
@@ -406,7 +406,7 @@ def test_an_instruction_cache_needs_zifencei(tmp_path: Path) -> None:
 def test_the_instruction_memory_on_the_bus_needs_zifencei(
     tmp_path: Path,
 ) -> None:
-    """V-I2: an external instruction window needs it without a cache."""
+    """V-I2: a janela externa de instruções exige-o mesmo sem cache."""
     reason = _problem(tmp_path, _with_memory(_no_cache(), "rv32i"))
     check_in("the instruction memory on the bus", reason)
     check_not_in("instruction cache", reason)
@@ -415,7 +415,7 @@ def test_the_instruction_memory_on_the_bus_needs_zifencei(
 def test_the_ram_that_the_fetch_reaches_needs_zifencei(
     tmp_path: Path,
 ) -> None:
-    """V-I2: `fetch` on the RAM makes the code readable from the bus."""
+    """V-I2: `fetch` na RAM deixa o código ser lido pelo barramento."""
     memory = _no_cache(
         instr={"external": False},
         data={"external": True, "fetch": True},
@@ -425,7 +425,7 @@ def test_the_ram_that_the_fetch_reaches_needs_zifencei(
 
 
 def test_a_data_cache_alone_does_not_need_zifencei(tmp_path: Path) -> None:
-    """The data cache never holds code the fetch reads."""
+    """A cache de dados nunca guarda código que a busca lê."""
     memory = _no_cache(
         instr={"external": False},
         dcache={"enabled": True, "size_bits": 4096},
@@ -436,21 +436,21 @@ def test_a_data_cache_alone_does_not_need_zifencei(tmp_path: Path) -> None:
 def test_no_cache_and_no_window_does_not_need_zifencei(
     tmp_path: Path,
 ) -> None:
-    """Without either, `fence.i` has no effect and is not required."""
+    """Sem nenhum dos dois, `fence.i` não faz efeito nem é exigido."""
     memory = _no_cache(instr={"external": False}, data={"external": False})
     check_in(SPECS, _render(tmp_path, _with_memory(memory, "rv32i")))
     check_in(SPECS, _render(tmp_path, _platform()))
 
 
 def test_check_memory_map_reports_v_i2(tmp_path: Path) -> None:
-    """`check-memory-map` returns V-I2 like the generation."""
+    """O `check-memory-map` devolve V-I2 como a geração."""
     path = _write(tmp_path, _with_memory(MEMORY, "rv32i"))
     _, problems = check_memory_map(path, tmp_path)
     check(any("V-I2" in str(p) for p in problems), str(problems))
 
 
 def test_the_extension_q_is_refused(tmp_path: Path) -> None:
-    """The GCC 16.1.0 does not support Q, and the message says so."""
+    """O GCC 16.1.0 não suporta Q, e a mensagem diz isso."""
     data = yaml.safe_load(dump_platform(_platform()))
     data["core"]["extensions"].append("Q")
     path = tmp_path / "platform.yaml"
@@ -462,7 +462,7 @@ def test_the_extension_q_is_refused(tmp_path: Path) -> None:
 
 
 def _with_boot(size: str, wait: str | None = "0x100") -> dict[str, Any]:
-    """Copy the platform with a BOOT_MEMORY of the given size."""
+    """Copia a plataforma com uma BOOT_MEMORY do tamanho dado."""
     boot = {"entry": "0x800"} | ({"wait_restart": wait} if wait else {})
     regions = [{**MAP_REGIONS[0], "size": size}, *MAP_REGIONS[1:]]
     platform = _platform(boot=boot, regions=regions)
@@ -471,7 +471,7 @@ def _with_boot(size: str, wait: str | None = "0x100") -> dict[str, Any]:
 
 
 def test_the_boot_memory_size_must_be_a_power_of_two(tmp_path: Path) -> None:
-    """V-B1: 3K is refused and says what to write."""
+    """V-B1: 3K é recusado e a mensagem diz o que escrever."""
     reason = _problem(tmp_path, _with_boot("3K"))
     check_in("V-B1 BOOT_MEMORY size 3072 bytes is not a power of two", reason)
     check_in("2K, 4K, 8K", reason)
@@ -479,7 +479,7 @@ def test_the_boot_memory_size_must_be_a_power_of_two(tmp_path: Path) -> None:
 
 
 def test_the_wait_loop_needs_room_in_the_boot_memory(tmp_path: Path) -> None:
-    """V-B2: `wait_restart` too close to the end leaves no room."""
+    """V-B2: `wait_restart` muito perto do fim não deixa espaço."""
     reason = _problem(tmp_path, _with_boot("2K", "0x7F0"))
     check_in("V-B2 BOOT_MEMORY (2048 bytes) ends 16 bytes after", reason)
     check_in("boot.wait_restart 0x7F0", reason)
@@ -489,19 +489,19 @@ def test_the_wait_loop_needs_room_in_the_boot_memory(tmp_path: Path) -> None:
 
 
 def test_check_memory_map_reports_the_refusals(tmp_path: Path) -> None:
-    """`check-memory-map` returns the problems of the generation."""
+    """O `check-memory-map` devolve os problemas da geração."""
     path = _write(tmp_path, _with_boot("1536"))
     _, problems = check_memory_map(path, tmp_path)
     check(any("V-B1" in str(p) for p in problems), str(problems))
 
 
 def _both() -> dict[str, Any]:
-    """Copy the platform with `march` and `cxx` on in the specs."""
+    """Copia a plataforma com `march` e `cxx` ligados no specs."""
     return _with_march(cxx=True)
 
 
 def test_march_and_cxx_share_one_self_spec(tmp_path: Path) -> None:
-    """The C++ self spec holds the core rule in one section."""
+    """O self spec de C++ traz a regra do núcleo numa só seção."""
     text = _render(tmp_path, _both())[SPECS]
     check_equal(text.count("*self_spec:"), 1)
     check_in("%rename self_spec rv32imfpga_self_spec", text)
@@ -514,7 +514,7 @@ def test_march_and_cxx_share_one_self_spec(tmp_path: Path) -> None:
 
 
 def test_cxx_alone_and_march_alone_are_unchanged(tmp_path: Path) -> None:
-    """Each key alone writes what it wrote without the other."""
+    """Cada chave sozinha grava o que gravava sem a outra."""
     both = _render(tmp_path, _both())[SPECS]
     cxx = _render(tmp_path, _with_march(cxx=True, march=False))[SPECS]
     check_in("%{!T:-T picolibcpp.ld}\n", cxx)
@@ -526,7 +526,7 @@ def test_cxx_alone_and_march_alone_are_unchanged(tmp_path: Path) -> None:
 def test_gcc_takes_the_core_and_the_cxx_linker_script(
     tmp_path: Path,
 ) -> None:
-    """Without `-march` gcc takes the core and the C++ linker script."""
+    """Sem `-march`, o gcc usa o núcleo e o script de link de C++."""
     platform = _with_march(cxx=True, default_march=_gcc_default())
     specs = tmp_path / "x.specs"
     specs.write_text(_render(tmp_path, platform)[SPECS])

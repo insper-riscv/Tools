@@ -1,4 +1,4 @@
-"""Tests for board_generate and the generators it composes."""
+"""Testes do board_generate e dos geradores que ele compõe."""
 
 from pathlib import Path
 
@@ -19,13 +19,13 @@ ALTPLL_BOARDS = ("de2-115", "de0-nano", "de10-lite", "mkr-vidor-4000")
 
 
 def _top(name: str) -> str:
-    """Return the generated top of a board."""
+    """Devolve o topo gerado de uma placa."""
     files = generated(name).files
     return next(t for n, t in files.items() if n.endswith("_top.vhd"))
 
 
 def test_the_de0_cv_project_has_every_file() -> None:
-    """Top, PLL, SDC, project and chip package are produced."""
+    """Topo, PLL, SDC, projeto e pacote do chip são produzidos."""
     result = generated("de0-cv")
     check_equal(
         sorted(result.files),
@@ -43,7 +43,7 @@ def test_the_de0_cv_project_has_every_file() -> None:
 
 
 def test_the_qsf_lists_family_device_and_generated_sources() -> None:
-    """The project carries the family text, the device and its files."""
+    """O projeto traz texto da família, dispositivo e arquivos."""
     qsf = generated("de0-cv").files["de0_cv_de0_cv.qsf"]
     check_in('FAMILY "Cyclone V"', qsf)
     check_in("DEVICE 5CEBA4F23C7", qsf)
@@ -55,7 +55,7 @@ def test_the_qsf_lists_family_device_and_generated_sources() -> None:
 
 
 def test_the_top_uses_the_real_entities_of_the_soc_and_memory() -> None:
-    """The DE0-CV top wires the soc and the Memory backends by name."""
+    """O topo da DE0-CV liga o soc e os backends do Memory por nome."""
     top = _top("de0-cv")
     for fragment in (
         "entity de0_cv_de0_cv_top is",
@@ -95,7 +95,7 @@ def test_the_top_uses_the_real_entities_of_the_soc_and_memory() -> None:
 
 
 def test_the_soc_generics_come_from_the_map_package() -> None:
-    """Map, caches and extensions are package constants."""
+    """Mapa, caches e extensões são constantes de pacote."""
     top = " ".join(_top("de0-cv").split())
     for fragment in (
         "boot_memory_size_bytes => BOOT_MEMORY_SIZE_BYTES",
@@ -126,7 +126,7 @@ def test_the_soc_generics_come_from_the_map_package() -> None:
 
 
 def test_the_soc_generics_leave_the_isa_to_the_config_package() -> None:
-    """No ISA generic is passed; the soc reads `config_pkg`."""
+    """Nenhum generic de ISA passa, pois o soc lê o `config_pkg`."""
     top = " ".join(_top("de0-cv").split()).replace(" => ", "=>")
     for name in (
         "isa_m",
@@ -150,7 +150,7 @@ def test_the_soc_generics_leave_the_isa_to_the_config_package() -> None:
 
 
 def test_the_de0_cv_top_keeps_the_timing_cuts_and_the_update_path() -> None:
-    """The board top asks the soc for the cuts of the hand top."""
+    """O topo da placa pede ao soc os cortes do topo feito à mão."""
     top = " ".join(_top("de0-cv").split())
     for fragment in (
         "registered_irqs => true",
@@ -169,7 +169,7 @@ def test_the_de0_cv_top_keeps_the_timing_cuts_and_the_update_path() -> None:
 
 
 def test_a_flash_without_the_update_controller_has_no_command_chip() -> None:
-    """Only a platform with FLASH_CTRL gets the command chip."""
+    """Só uma plataforma com FLASH_CTRL recebe o chip de comandos."""
     top = " ".join(_top("de10-nano").split())
     check_not_in("flash_cmd_port", top)
     check_not_in("soc_flash_ctrl", top)
@@ -177,7 +177,7 @@ def test_a_flash_without_the_update_controller_has_no_command_chip() -> None:
 
 
 def test_a_platform_without_interrupts_never_reads_the_plic_package() -> None:
-    """The PLIC and CLINT constants are always emitted, as literals."""
+    """As constantes do PLIC e do CLINT saem sempre, como literais."""
     top = " ".join(_top("de10-nano").split())
     check_in("plic_n_sources => 6", top)
     check_in("plic_addr_width => 20", top)
@@ -187,7 +187,7 @@ def test_a_platform_without_interrupts_never_reads_the_plic_package() -> None:
 
 
 def test_an_emulated_ram_gets_the_block_backend() -> None:
-    """The emulated RAM is the on-chip port over a block RAM."""
+    """A RAM emulada é a porta on-chip sobre uma RAM de bloco."""
     top = " ".join(_top("de10-nano").split())
     check_in("ram_port_inst : entity work.onchip_ram_port", top)
     check_in("ram_store_inst : entity work.ram", top)
@@ -195,7 +195,7 @@ def test_an_emulated_ram_gets_the_block_backend() -> None:
 
 
 def test_the_de2_115_gets_the_nor_and_the_32_bit_sdram_backends() -> None:
-    """The NOR controller and the 32-bit SDRAM are instantiated."""
+    """O controlador da NOR e a SDRAM de 32 bits são instanciados."""
     result = generated("de2-115")
     check_equal([w for w in result.warnings if "clk_phase_ps" not in w], [])
     top = " ".join(_top("de2-115").split())
@@ -209,7 +209,7 @@ def test_the_de2_115_gets_the_nor_and_the_32_bit_sdram_backends() -> None:
 
 
 def test_the_nor_backend_subtracts_the_start_of_the_flash_region() -> None:
-    """The SoC speaks in absolute addresses and the chip in offsets."""
+    """O SoC fala em endereços absolutos e o chip em deslocamentos."""
     top = " ".join(_top("de2-115").split())
     check_in("nor_rd_addr <= std_logic_vector(unsigned(fx_addr) - ", top)
     check_in("nor_cmd_addr <= std_logic_vector(unsigned(fcmd_addr) - ", top)
@@ -221,7 +221,7 @@ def test_the_nor_backend_subtracts_the_start_of_the_flash_region() -> None:
 
 
 def test_the_nor_pins_are_free_of_timing_requirements() -> None:
-    """The controller counts the cycles of the chip: false paths."""
+    """O controlador conta os ciclos do chip, daí os false paths."""
     sdc = next(
         t for n, t in generated("de2-115").files.items() if n.endswith(".sdc")
     )
@@ -231,13 +231,13 @@ def test_the_nor_pins_are_free_of_timing_requirements() -> None:
 
 
 def test_the_chip_package_of_the_nor_has_its_size() -> None:
-    """The NOR package carries the size the controller takes."""
+    """O pacote da NOR traz o tamanho que o controlador recebe."""
     pkg = generated("de2-115").files["chip_s29gl064n90_pkg.vhd"]
     check_in("constant SIZE_BYTES : natural := 8388608;", pkg)
 
 
 def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
-    """GHDL accepts the syntax of every generated top."""
+    """O GHDL aceita a sintaxe de todo topo gerado."""
     for name in BOARD_NAMES:
         source = tmp_path / f"{name}_top.vhd"
         source.write_text(_top(name))
@@ -246,7 +246,7 @@ def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("board", CYCLONE_V)
 def test_cyclone_v_boards_generate_with_altera_pll(board: str) -> None:
-    """The two Cyclone V boards use the altera_pll primitive."""
+    """As duas placas Cyclone V usam a primitiva altera_pll."""
     result = generated(board)
     pll = next(t for n, t in result.files.items() if n.endswith("_pll.v"))
     check_in("altera_pll #(", pll)
@@ -254,7 +254,7 @@ def test_cyclone_v_boards_generate_with_altera_pll(board: str) -> None:
 
 @pytest.mark.parametrize("board", ALTPLL_BOARDS)
 def test_the_other_four_boards_generate_with_altpll(board: str) -> None:
-    """The four altpll boards generate a whole project."""
+    """As quatro placas altpll geram um projeto inteiro."""
     result = generated(board)
     pll = next(t for n, t in result.files.items() if n.endswith("_pll.v"))
     check_in("altpll #(", pll)
@@ -266,14 +266,14 @@ def test_the_other_four_boards_generate_with_altpll(board: str) -> None:
 
 
 def test_the_de2_115_uses_a_burst_of_one_and_its_flash_chip() -> None:
-    """Two x16 chips make a 32-bit bus; the NOR has its own package."""
+    """Dois chips x16 fazem 32 bits; a NOR tem o próprio pacote."""
     result = generated("de2-115")
     check_in('"0000000110000"', result.files["chip_is42s16320b_7_pkg.vhd"])
     check_in("chip_s29gl064n90_pkg.vhd", result.files)
 
 
 def test_the_de0_cv_needs_no_inferred_pin() -> None:
-    """The pins the DE0-CV top uses are all confirmed."""
+    """Os pinos que o topo da DE0-CV usa estão todos confirmados."""
     result = generated("de0-cv", accept=False)
     check(result.files)
 
@@ -281,19 +281,19 @@ def test_the_de0_cv_needs_no_inferred_pin() -> None:
 def test_the_files_are_written_under_the_project_folder(
     tmp_path: Path,
 ) -> None:
-    """write_project creates `<platform>-<board>` under the output."""
+    """O write_project cria `<platform>-<board>` sob a saída."""
     folder = write_project(tmp_path, generated("de0-cv"))
     check_equal(folder, tmp_path / "de0-cv-de0-cv")
     check((folder / "de0_cv_de0_cv.sdc").is_file())
 
 
 def test_the_generation_is_deterministic() -> None:
-    """Two runs give the same text."""
+    """Duas execuções dão o mesmo texto."""
     check_equal(generated("de0-cv").files, generated("de0-cv").files)
 
 
 def test_only_the_cyclone_v_projects_keep_the_slew_rate() -> None:
-    """Only the Cyclone V families keep `SLEW_RATE`."""
+    """Só as famílias Cyclone V mantêm o `SLEW_RATE`."""
     for name, slew in (
         ("de10-lite", False),
         ("de0-cv", True),
@@ -306,7 +306,7 @@ def test_only_the_cyclone_v_projects_keep_the_slew_rate() -> None:
 
 
 def test_the_family_assignments_go_to_the_qsf() -> None:
-    """The `qsf` lines of the MAX 10 family reach its projects only."""
+    """As linhas `qsf` da família MAX 10 só vão aos projetos dela."""
     line = "INTERNAL_FLASH_UPDATE_MODE SINGLE_IMAGE_WITH_ERAM"
     for name, expected in (("de10-lite", True), ("de0-cv", False)):
         files = generated(name).files

@@ -1,4 +1,4 @@
-"""certify: the images the simulation loads from an ACT4 ELF."""
+"""certify: as imagens que a simulação carrega de um ELF do ACT4."""
 
 from pathlib import Path
 
@@ -11,7 +11,7 @@ SDRAM_BASE = 0x40000000
 
 
 def test_sdram_boot_words_jump_to_the_base() -> None:
-    """Sdram boot words jump to the base."""
+    """As palavras de boot da SDRAM saltam para a base."""
     nop, lui_x1, jalr_x0 = images.sdram_boot_words(SDRAM_BASE)
     check_equal(nop, 0x00000013)
     check_equal(lui_x1, 0x400000B7)  # lui x1, 0x40000
@@ -19,7 +19,7 @@ def test_sdram_boot_words_jump_to_the_base() -> None:
 
 
 def test_sdram_boot_words_reject_an_unaligned_base() -> None:
-    """Sdram boot words reject an unaligned base."""
+    """As palavras de boot da SDRAM rejeitam base desalinhada."""
     with pytest.raises(ValueError):
         images.sdram_boot_words(SDRAM_BASE + 4)
 
@@ -27,7 +27,7 @@ def test_sdram_boot_words_reject_an_unaligned_base() -> None:
 def test_write_sdram_images_joins_the_segments_from_the_base(
     tmp_path: Path,
 ) -> None:
-    """Write sdram images joins the segments from the base."""
+    """A escrita das imagens da SDRAM une os segmentos pela base."""
     code = bytes(range(16))
     data = b"\xaa\xbb\xcc\xdd"
     elf = tmp_path / "t.elf"
@@ -35,7 +35,7 @@ def test_write_sdram_images_joins_the_segments_from_the_base(
     paths = images.write_sdram_images(elf, tmp_path, "t", SDRAM_BASE)
     check_equal(set(paths), {"boot_hex_path", "sdram_hex_path", "hex_path"})
     words = paths["sdram_hex_path"].read_text().lower().split()
-    check_equal(len(words), 9)  # 0x24 bytes, the gap filled with zeros
+    check_equal(len(words), 9)  # 0x24 bytes, com o vão preenchido de zeros
     check_equal(words[0], "03020100")
     check_equal(words[4:8], ["00000000"] * 4)
     check_equal(words[8], "ddccbbaa")
@@ -47,7 +47,7 @@ def test_write_sdram_images_joins_the_segments_from_the_base(
 def test_write_flash_images_split_the_flash_from_the_sdram(
     tmp_path: Path,
 ) -> None:
-    """Write flash images splits the code from the data."""
+    """A escrita das imagens da FLASH separa o código dos dados."""
     flash_base = 0x20000000
     code = bytes(range(8))
     data = b"\xaa\xbb\xcc\xdd"
@@ -67,6 +67,6 @@ def test_write_flash_images_split_the_flash_from_the_sdram(
     check_equal(
         paths["sdram_hex_path"].read_text().lower().split(), ["ddccbbaa"]
     )
-    # the boot memory jumps to the FLASH: lui x1, 0x20000
+    # a boot memory salta para a FLASH: lui x1, 0x20000
     boot = paths["boot_hex_path"].read_text().lower().split()
     check_equal(boot, ["00000013", "200000b7", "00008067"])

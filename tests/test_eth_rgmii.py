@@ -1,4 +1,4 @@
-"""Tests of the RGMII mode of the `eth` kind: top, clocks and `.sdc`."""
+"""Testes do modo RGMII do tipo `eth`, com top, clocks e `.sdc`."""
 
 from pathlib import Path
 
@@ -14,18 +14,18 @@ from riscv_tools.memory_map.platform_format import normalize
 
 
 def _generated(tmp_path: Path, kind: str = "eth_rgmii") -> Generated:
-    """Generate the RGMII example."""
+    """Gera o exemplo RGMII."""
     return generate(request(tmp_path, kind))
 
 
 def _text(result: Generated, suffix: str) -> str:
-    """Join the lines of the generated file with the suffix."""
+    """Junta as linhas do arquivo gerado que tem o sufixo."""
     name = next(n for n in result.files if n.endswith(suffix))
     return " ".join(result.files[name].split())
 
 
 def test_the_kind_has_a_mii_and_an_rgmii_entity() -> None:
-    """`mode` picks the entity and defaults to MII."""
+    """`mode` escolhe a entidade e tem MII como padrão."""
     eth = kinds.EXTERNAL["eth"]
     check_equal(eth.variant_field, "mode")
     mii = eth.variant({"kind": "eth"})
@@ -36,7 +36,7 @@ def test_the_kind_has_a_mii_and_an_rgmii_entity() -> None:
 
 
 def test_rgmii_asks_the_pll_for_the_two_transmit_clocks() -> None:
-    """125 MHz free and 125 MHz a quarter of a cycle later."""
+    """125 MHz livre e 125 MHz um quarto de ciclo depois."""
     item = {"name": "E", "kind": "eth", "mode": "rgmii", "base": 0x8000E000}
     asked = eth_requests({"peripherals": [item]})
     check_equal([a[0] for a in asked], ["eth_tx", "eth_tx_dly"])
@@ -44,7 +44,7 @@ def test_rgmii_asks_the_pll_for_the_two_transmit_clocks() -> None:
 
 
 def test_an_rgmii_without_the_shift_asks_for_one_clock() -> None:
-    """The PHY that delays TXC needs only the free clock."""
+    """O PHY que atrasa o TXC só precisa do clock livre."""
     item = {
         "name": "E",
         "kind": "eth",
@@ -57,13 +57,13 @@ def test_an_rgmii_without_the_shift_asks_for_one_clock() -> None:
 
 
 def test_mii_asks_for_no_clock() -> None:
-    """The MII example keeps its clock plan."""
+    """O exemplo MII mantém o seu plano de clocks."""
     item = {"name": "E", "kind": "eth", "base": 0x8000E000}
     check_equal(eth_requests({"peripherals": [item]}), [])
 
 
 def test_the_top_instantiates_the_rgmii_mac(tmp_path: Path) -> None:
-    """The entity, its generics, the pins and the two PLL clocks."""
+    """A entidade, seus generics, os pinos e os dois clocks do PLL."""
     text = _text(_generated(tmp_path), "_top.vhd")
     check_in("inst_eth0 : entity work.eth_rgmii_mac", text)
     check_in("clock_hz => 50000000", text)
@@ -85,7 +85,7 @@ def test_the_top_instantiates_the_rgmii_mac(tmp_path: Path) -> None:
 def test_the_clock_that_delays_is_dropped_when_the_phy_delays(
     tmp_path: Path,
 ) -> None:
-    """With `shifted_txc` false the MAC takes the free clock twice."""
+    """Com `shifted_txc` falso o MAC recebe o clock livre duas vezes."""
     req = request(tmp_path, "eth_rgmii")
     req.platform_file.write_text(
         req.platform_file.read_text(encoding="utf-8").replace(
@@ -100,7 +100,7 @@ def test_the_clock_that_delays_is_dropped_when_the_phy_delays(
 
 
 def test_the_pll_has_the_125_mhz_outputs(tmp_path: Path) -> None:
-    """The generated PLL makes both transmit clocks."""
+    """O PLL gerado produz os dois clocks de transmissão."""
     result = _generated(tmp_path)
     pll = _text(result, "_pll.v")
     check_in("outclk_3", pll)
@@ -110,7 +110,7 @@ def test_the_pll_has_the_125_mhz_outputs(tmp_path: Path) -> None:
 def test_the_sdc_makes_the_ethernet_clocks_asynchronous(
     tmp_path: Path,
 ) -> None:
-    """RXC is an input clock and GTX_CLK a generated one."""
+    """RXC é um clock de entrada e GTX_CLK um clock gerado."""
     sdc = _text(_generated(tmp_path), ".sdc")
     check_in("create_clock -name ENET1_RX_CLK -period 8.000", sdc)
     check_in("create_generated_clock -name ENET1_GTX_CLK_pin", sdc)
@@ -121,14 +121,14 @@ def test_the_sdc_makes_the_ethernet_clocks_asynchronous(
 def test_the_crossing_bound_ignores_the_ethernet_clocks(
     tmp_path: Path,
 ) -> None:
-    """The core to memory bound stays the least SoC period."""
+    """O limite do núcleo à memória continua o menor período do SoC."""
     sdc = _text(_generated(tmp_path), ".sdc")
     check_in("set_max_delay -from $mem_clocks -to $core_clocks 10", sdc)
     check(" 8 " not in sdc.split("set_max_delay")[1][:60])
 
 
 def test_a_mii_platform_has_no_ethernet_clock(tmp_path: Path) -> None:
-    """The MII example gets no PLL output and no constraint."""
+    """O exemplo MII não recebe saída do PLL nem restrição."""
     result = generate(request(tmp_path, "eth"))
     check_not_in("clk_eth_tx", _text(result, "_top.vhd"))
     check_not_in("GTX_CLK", _text(result, ".sdc"))
@@ -137,7 +137,7 @@ def test_a_mii_platform_has_no_ethernet_clock(tmp_path: Path) -> None:
 def test_a_board_copy_without_gtx_clk_is_refused_for_rgmii(
     tmp_path: Path,
 ) -> None:
-    """The MII copy of the role cannot serve an RGMII peripheral."""
+    """A cópia MII do papel não serve a um periférico RGMII."""
     req = request(tmp_path, "eth_rgmii")
     req.platform_file.write_text(
         req.platform_file.read_text(encoding="utf-8").replace(

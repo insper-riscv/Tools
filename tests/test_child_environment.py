@@ -1,4 +1,4 @@
-"""The callers that add variables keep the secrets out of the child."""
+"""Quem adiciona variáveis mantém os segredos fora do processo filho."""
 
 import subprocess
 from collections.abc import Callable
@@ -18,10 +18,10 @@ LINK = JtagLink("cable", "device")
 
 
 def _recorder(seen: dict[str, str]) -> Callable[..., Any]:
-    """Stand for a runner that keeps the environment in `seen`."""
+    """Representa um executor que guarda o ambiente em `seen`."""
 
     def run(cmd: list[str], **options: Any) -> Any:
-        """Record the environment and answer as a successful run."""
+        """Registra o ambiente e responde como uma execução sem erro."""
         seen.update(options["env"])
         return subprocess.CompletedProcess(cmd, 0, "VALUE=000001\n", "")
 
@@ -30,13 +30,13 @@ def _recorder(seen: dict[str, str]) -> Callable[..., Any]:
 
 @pytest.fixture(autouse=True)
 def _secret(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Put a secret and a harmless variable in the environment."""
+    """Põe um segredo e uma variável inofensiva no ambiente."""
     monkeypatch.setenv(LEAKABLE, "do-not-leak")
     monkeypatch.setenv("KEPT_VARIABLE", "kept")
 
 
 def _check_clean(env: dict[str, str]) -> None:
-    """Check that the secret is out and the rest stays."""
+    """Confere que o segredo saiu e que o resto permanece."""
     check_not_in(LEAKABLE, env)
     check_equal(env.get("KEPT_VARIABLE"), "kept")
 
@@ -44,7 +44,7 @@ def _check_clean(env: dict[str, str]) -> None:
 def test_the_tcl_scripts_get_no_secret(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`run_tcl` adds its variables to the cleaned environment."""
+    """`run_tcl` soma as suas variáveis ao ambiente já limpo."""
     seen: dict[str, str] = {}
     monkeypatch.setattr(link, "run", _recorder(seen))
     link.run_tcl(LINK, "x.tcl")
@@ -55,7 +55,7 @@ def test_the_tcl_scripts_get_no_secret(
 def test_the_display_script_gets_no_secret(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The display runs `quartus_stp` without the secrets."""
+    """O display executa `quartus_stp` sem os segredos."""
     seen: dict[str, str] = {}
     monkeypatch.setattr("riscv_tools.display.core.run_tool", _recorder(seen))
     display.read_display(LINK)
@@ -66,7 +66,7 @@ def test_the_display_script_gets_no_secret(
 def test_the_git_queries_of_the_base_get_no_secret(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """`git`, `ls-remote` included, never sees the token."""
+    """O `git`, inclusive no `ls-remote`, nunca vê o token."""
     seen: dict[str, str] = {}
     monkeypatch.setattr(base, "run_tool", _recorder(seen))
     (tmp_path / ".git").mkdir()
@@ -78,7 +78,7 @@ def test_the_git_queries_of_the_base_get_no_secret(
 def test_the_tools_of_the_guides_get_no_secret(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """What `check-guides` runs does not see the token."""
+    """O que o `check-guides` executa não vê o token."""
     seen = tmp_path / "env.txt"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()

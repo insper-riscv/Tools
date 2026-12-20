@@ -1,4 +1,4 @@
-"""Tests of the readers of the board, family, chip and pins files."""
+"""Testes dos leitores dos arquivos de placa, família, chip e pinos."""
 
 from pathlib import Path
 from typing import Any
@@ -32,7 +32,7 @@ from riscv_tools.board_schema.platform_fields import read_platform_file
 
 
 def test_a_chip_extends_another_by_name(tmp_path: Path) -> None:
-    """The extending chip keeps what it does not say and overrides."""
+    """O chip que estende mantém o que omite e sobrescreve o resto."""
     write_catalog(tmp_path)
     write(
         tmp_path / "Memory" / "chips" / "SDR-B.yaml",
@@ -47,7 +47,7 @@ def test_a_chip_extends_another_by_name(tmp_path: Path) -> None:
 
 
 def test_a_chip_extends_loop_is_refused(tmp_path: Path) -> None:
-    """Two chips that extend each other are an error, not a hang."""
+    """Dois chips que se estendem são um erro, não um travamento."""
     write_catalog(tmp_path)
     for name, other in (("L1", "L2"), ("L2", "L1")):
         write(
@@ -59,7 +59,7 @@ def test_a_chip_extends_loop_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_chip_file_must_carry_its_own_name(tmp_path: Path) -> None:
-    """The name inside the file is the name of the file."""
+    """O nome dentro do arquivo é o nome do arquivo."""
     write_catalog(tmp_path)
     write(tmp_path / "Memory" / "chips" / "X.yaml", {**NOR_CHIP})
     with pytest.raises(SchemaError, match="field chip is 'NOR-A'"):
@@ -67,7 +67,7 @@ def test_a_chip_file_must_carry_its_own_name(tmp_path: Path) -> None:
 
 
 def test_unknown_names_list_what_exists(tmp_path: Path) -> None:
-    """A missing board, family or chip says what the catalog has."""
+    """Placa, família ou chip ausente informa o que o catálogo tem."""
     write_catalog(tmp_path)
     catalog = Catalog.for_root(tmp_path)
     for load, kind in (
@@ -82,7 +82,7 @@ def test_unknown_names_list_what_exists(tmp_path: Path) -> None:
 
 
 def test_the_catalog_reads_a_board_with_its_pins(tmp_path: Path) -> None:
-    """The board, its family and its pins load together."""
+    """A placa, a família e os pinos carregam juntos."""
     write_catalog(tmp_path)
     catalog = Catalog.for_root(tmp_path)
     board = catalog.load_board("bd")
@@ -93,7 +93,7 @@ def test_the_catalog_reads_a_board_with_its_pins(tmp_path: Path) -> None:
 
 
 def test_chip_problems_are_all_reported() -> None:
-    """Every wrong field shows, each with its path."""
+    """Todo campo errado aparece, cada um com o caminho."""
     chip: dict[str, Any] = {**SDRAM_CHIP, "kind": "dram", "typo": 1}
     del chip["timing"]
     with pytest.raises(SchemaError) as caught:
@@ -109,7 +109,7 @@ def test_chip_problems_are_all_reported() -> None:
 
 
 def test_an_sdram_chip_needs_its_organization() -> None:
-    """The banks and the address bits are required for an SDRAM."""
+    """Os bancos e os bits de endereço são exigidos numa SDRAM."""
     chip: dict[str, Any] = {**SDRAM_CHIP}
     chip["organization"] = {"words": 1, "width": 16}
     with pytest.raises(SchemaError) as caught:
@@ -118,7 +118,7 @@ def test_an_sdram_chip_needs_its_organization() -> None:
 
 
 def test_family_types_are_checked() -> None:
-    """A wrong type or a reversed oscillator range is refused."""
+    """Tipo errado ou faixa invertida do oscilador é recusado."""
     family: dict[str, Any] = {**FAMILY, "virtual_jtag": "yes"}
     family["pll"] = {**FAMILY["pll"], "vco_mhz": [1300, 600]}
     with pytest.raises(SchemaError) as caught:
@@ -133,7 +133,7 @@ def test_family_types_are_checked() -> None:
 
 
 def test_a_board_must_name_exactly_one_fpga() -> None:
-    """A chain without the FPGA flag is refused."""
+    """Uma cadeia sem a marca de FPGA é recusada."""
     board = fresh_board()
     board["jtag"]["chain"][0]["fpga"] = False
     with pytest.raises(SchemaError, match="exactly one FPGA"):
@@ -141,7 +141,7 @@ def test_a_board_must_name_exactly_one_fpga() -> None:
 
 
 def test_a_board_accepts_the_fields_of_the_boards_package() -> None:
-    """Cable name, USB ids, HPS devices and prefix lists are fields."""
+    """Nome do cabo, ids USB, HPS e listas de prefixos são campos."""
     board = fresh_board()
     board["target_level"] = "N2"
     board["jtag"]["cable_name"] = "DE-SoC [USB-1]"
@@ -167,7 +167,7 @@ def test_a_board_accepts_the_fields_of_the_boards_package() -> None:
 
 
 def test_a_board_rejects_a_wrong_idcode_and_unknown_key() -> None:
-    """An IDCODE is 8 hexadecimal digits, and a typo is a problem."""
+    """O IDCODE tem 8 dígitos hexadecimais e um erro de chave conta."""
     board = fresh_board()
     board["jtag"]["chain"][0]["idcode"] = "XYZ"
     board["colour"] = "red"
@@ -183,7 +183,7 @@ def test_a_board_rejects_a_wrong_idcode_and_unknown_key() -> None:
 
 
 def test_pins_signals_and_conflicts() -> None:
-    """The pins file takes `conflicts` and checks the seals."""
+    """O arquivo de pinos aceita `conflicts` e confere os selos."""
     raw: dict[str, Any] = {
         "board": "bd",
         "device": "DEV",
@@ -207,7 +207,7 @@ def test_pins_signals_and_conflicts() -> None:
 
 
 def test_signal_groups_expand_as_the_format_says() -> None:
-    """A bus, a bus of buses and a single signal."""
+    """Um barramento, um barramento de barramentos e um sinal só."""
     check_equal(expand_group("LEDR[2:0]"), ["LEDR[0]", "LEDR[1]", "LEDR[2]"])
     check_equal(
         expand_group("HEX[1:0][1:0]"),
@@ -226,7 +226,7 @@ def test_signal_groups_expand_as_the_format_says() -> None:
 
 
 def test_platform_fields_are_read_and_typed() -> None:
-    """The new fields of the platform load with their defaults."""
+    """Os campos novos da plataforma carregam com os padrões."""
     platform = fresh_platform()
     fields = parse_platform_fields(platform)
     check(declares_board(platform))
@@ -310,7 +310,7 @@ PLATFORM_CASES: list[tuple[tuple[str, ...], str, object, str]] = [
 def test_platform_field_problems(
     path: tuple[str, ...], key: str, value: object, problem: str
 ) -> None:
-    """Each misuse of the new fields is a typed problem."""
+    """Cada mau uso dos campos novos é um problema tipado."""
     platform = fresh_platform()
     node: Any = platform
     for step in path:
@@ -327,7 +327,7 @@ def test_platform_field_problems(
 def test_platform_extends_is_resolved_by_the_config_reader(
     tmp_path: Path,
 ) -> None:
-    """A platform variant says only what differs from its base."""
+    """Uma variante de plataforma diz só o que difere da base."""
     write(tmp_path / "base.yaml", fresh_platform())
     write(
         tmp_path / "variant.yaml",

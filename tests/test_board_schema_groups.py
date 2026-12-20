@@ -1,4 +1,4 @@
-"""Tests that grouped records answer to the flat names of a field."""
+"""Testa que registros agrupados respondem pelos nomes planos."""
 
 import dataclasses
 
@@ -16,7 +16,7 @@ from riscv_tools.board_schema.model import (
 
 
 def _family() -> Family:
-    """Build a family of known values."""
+    """Monta uma família de valores conhecidos."""
     return Family(
         FamilyNames("cyclone-v", "Cyclone V", "alm"),
         PllSpec("altera_pll", (600.0, 1300.0), "pll", 18),
@@ -28,7 +28,7 @@ def _family() -> Family:
 
 
 def test_a_family_answers_to_the_flat_names_of_its_groups() -> None:
-    """Each field of a group reads through the record that holds it."""
+    """Cada campo de um grupo é lido pelo registro que o contém."""
     family = _family()
     check_equal(family.family, "cyclone-v")
     check_equal(family.logic_unit, "alm")
@@ -41,7 +41,7 @@ def test_a_family_answers_to_the_flat_names_of_its_groups() -> None:
 
 
 def test_a_delegate_read_from_the_class_is_the_delegate() -> None:
-    """The attribute lives in the class, not among the fields."""
+    """O atributo vive na classe, não entre os campos."""
     check(isinstance(Family.__dict__["family"], Delegate))
     names = {field.name for field in dataclasses.fields(Family)}
     check_equal(
@@ -51,7 +51,7 @@ def test_a_delegate_read_from_the_class_is_the_delegate() -> None:
 
 
 def test_a_video_request_built_from_flat_names_groups_them() -> None:
-    """`PlatformVideo.of` puts each flat name in its group."""
+    """`PlatformVideo.of` põe cada nome plano no seu grupo."""
     request = PlatformVideo.of(
         width=640,
         fb_width=320,

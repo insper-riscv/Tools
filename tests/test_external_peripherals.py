@@ -1,4 +1,4 @@
-"""Tests of the external kinds: registry, validation and board roles."""
+"""Testes dos kinds externos: registro, validação e papéis da placa."""
 
 from pathlib import Path
 from typing import Any
@@ -42,14 +42,14 @@ PLIC = {"name": "PLIC", "base": "0xF0000000", "size": "4M"}
 
 
 def _entry(name: str, kind: str, base: int, **extra: Any) -> dict[str, Any]:
-    """Write one external peripheral."""
+    """Escreve um periférico externo."""
     return {"name": name, "kind": kind, "base": f"{base:#x}", **extra}
 
 
 def _platform(
     tmp_path: Path, peripherals: list[dict[str, Any]], **interrupts: Any
 ) -> Path:
-    """Write a platform with the PLIC and the peripherals."""
+    """Grava uma plataforma com o PLIC e os periféricos."""
     section = {"clock_hz": 50000000, "mtime_hz": 1000000}
     section |= interrupts or {"plic": {"priority_bits": 3}}
     return write_zicsr_platform(
@@ -64,13 +64,13 @@ def _platform(
 
 
 def _problems(tmp_path: Path, items: list[dict[str, Any]]) -> list[str]:
-    """Validate a platform and list the messages."""
+    """Valida uma plataforma e lista as mensagens."""
     path = _platform(tmp_path, items)
     return [str(p) for p in validate_platform(load_platform(path))]
 
 
 def test_every_kind_has_an_example_platform() -> None:
-    """The examples are exactly the external kinds of the registry."""
+    """Os exemplos são exatamente os kinds externos do registro."""
     # O exemplo `eth_rgmii` é o modo RGMII do `eth`, não outro kind.
     kinds = (set(EXAMPLES) - {"eth_rgmii"}) | {"sd_native"}
     check_equal(sorted(EXTERNAL), sorted(kinds))
@@ -81,7 +81,7 @@ def test_every_kind_has_an_example_platform() -> None:
 def test_an_unknown_kind_is_refused_with_the_known_ones(
     tmp_path: Path,
 ) -> None:
-    """The message of a bad kind lists every kind of the registry."""
+    """A mensagem de um kind ruim lista todos os kinds do registro."""
     path = _platform(tmp_path, [_entry("X", "vga", 0x80000000, size=64)])
     with pytest.raises(ValueError, match="kind must be one of") as raised:
         load_platform(path)
@@ -91,7 +91,7 @@ def test_an_unknown_kind_is_refused_with_the_known_ones(
 
 @pytest.mark.parametrize("kind", EXAMPLES)
 def test_the_example_platform_is_valid(kind: str, tmp_path: Path) -> None:
-    """The peripherals of each example pass the map validation."""
+    """Os periféricos de cada exemplo passam na validação do mapa."""
     data = yaml.safe_load(
         (FIXTURES / "platforms" / f"{kind}.yaml").read_text(encoding="utf-8")
     )
@@ -104,20 +104,20 @@ def test_the_example_platform_is_valid(kind: str, tmp_path: Path) -> None:
 
 
 def test_a_window_under_the_registers_is_refused(tmp_path: Path) -> None:
-    """V-P11: the registers of the entity do not fit."""
+    """V-P11: os registradores da entidade não cabem."""
     found = _problems(tmp_path, [_entry("SD", "sd_spi", 0x80008000, size=16)])
     check(any("V-P11" in text and "32 bytes" in text for text in found))
 
 
 def test_the_window_defaults_to_the_registers(tmp_path: Path) -> None:
-    """`size` is optional and takes the registers of the entity."""
+    """`size` é opcional e toma os registradores da entidade."""
     path = _platform(tmp_path, [_entry("ETH0", "eth", 0x80008100)])
     text = render_all(path, tmp_path)[tmp_path / "gen/ext_map_pkg.vhd"]
     check_in("constant ETH0_BASE : addr_st", text)
 
 
 def test_a_variant_field_is_checked(tmp_path: Path) -> None:
-    """V-P12: the chip of an ADC is required and must be known."""
+    """V-P12: o chip de um ADC é obrigatório e precisa ser conhecido."""
     missing = _problems(tmp_path, [_entry("A", "adc", 0x80010000)])
     check(
         any(
@@ -132,7 +132,7 @@ def test_a_variant_field_is_checked(tmp_path: Path) -> None:
 
 
 def test_two_peripherals_on_one_instance_are_refused(tmp_path: Path) -> None:
-    """V-P13: the same instance of a role cannot be taken twice."""
+    """V-P13: a instância de um papel não pode ser usada 2 vezes."""
     found = _problems(
         tmp_path,
         [
@@ -144,7 +144,7 @@ def test_two_peripherals_on_one_instance_are_refused(tmp_path: Path) -> None:
 
 
 def test_a_pinned_line_cannot_be_a_fixed_one(tmp_path: Path) -> None:
-    """V-P10 also holds for an external peripheral with a line."""
+    """V-P10 também vale para um periférico externo com linha."""
     path = _platform(
         tmp_path,
         [_entry("IR", "ir", 0x80009000)],
@@ -156,7 +156,7 @@ def test_a_pinned_line_cannot_be_a_fixed_one(tmp_path: Path) -> None:
 
 
 def test_a_field_of_another_kind_is_refused(tmp_path: Path) -> None:
-    """An entry cannot carry a key its kind does not know."""
+    """Uma entrada não pode ter chave que o kind dela não conhece."""
     path = _platform(
         tmp_path, [_entry("SD", "sd_spi", 0x80008000, three_wire=True)]
     )
@@ -165,7 +165,7 @@ def test_a_field_of_another_kind_is_refused(tmp_path: Path) -> None:
 
 
 def test_each_peripheral_with_a_line_gets_a_source(tmp_path: Path) -> None:
-    """Timers and external peripherals share the free lines from 5."""
+    """Timers e periféricos externos dividem as linhas livres da 5."""
     path = _platform(
         tmp_path,
         [
@@ -187,7 +187,7 @@ def test_each_peripheral_with_a_line_gets_a_source(tmp_path: Path) -> None:
 def test_a_platform_without_external_peripherals_has_no_table(
     tmp_path: Path,
 ) -> None:
-    """The generated package is the same as before without the kinds."""
+    """O pacote gerado fica igual ao de antes, sem os kinds."""
     text = render_all(_platform(tmp_path, []), tmp_path)[
         tmp_path / "gen/ext_map_pkg.vhd"
     ]
@@ -195,7 +195,7 @@ def test_a_platform_without_external_peripherals_has_no_table(
 
 
 def test_the_catalog_of_the_example_board_is_clean(tmp_path: Path) -> None:
-    """`check-boards` reads the bus roles and finds every signal."""
+    """O `check-boards` lê os papéis de `buses` e acha todo sinal."""
     catalog(tmp_path)
     found = check_catalog(Catalog.for_root(tmp_path))
     check_equal(found, [])
@@ -204,7 +204,7 @@ def test_the_catalog_of_the_example_board_is_clean(tmp_path: Path) -> None:
 def test_a_bus_role_that_cites_a_missing_signal_is_a_problem(
     tmp_path: Path,
 ) -> None:
-    """A signal of `buses` that the pins file lacks is reported."""
+    """Um sinal de `buses` ausente do arquivo de pinos é apontado."""
     boards = catalog(tmp_path)
     path = boards / "example" / "board.yaml"
     text = path.read_text(encoding="utf-8")
@@ -214,7 +214,7 @@ def test_a_bus_role_that_cites_a_missing_signal_is_a_problem(
 
 
 def test_the_board_schema_refuses_a_bad_bus_role(tmp_path: Path) -> None:
-    """Unknown roles, pins and chips and a missing pin are problems."""
+    """Papéis, pinos e chips desconhecidos ou um pino a menos falham."""
     boards = catalog(tmp_path)
     path = boards / "example" / "board.yaml"
     text = path.read_text(encoding="utf-8")
@@ -232,7 +232,7 @@ def test_the_board_schema_refuses_a_bad_bus_role(tmp_path: Path) -> None:
 def test_the_example_checks_clean_against_the_board(
     kind: str, tmp_path: Path
 ) -> None:
-    """`check_platform` gives no error for any example."""
+    """O `check_platform` não dá erro em nenhum exemplo."""
     req = request(tmp_path, kind)
 
     platform = yaml.safe_load(req.platform_file.read_text(encoding="utf-8"))
@@ -245,7 +245,7 @@ def test_the_example_checks_clean_against_the_board(
 def test_the_ports_of_the_example_are_the_pins_of_the_role(
     tmp_path: Path,
 ) -> None:
-    """The ports carry the name, width, direction and owner."""
+    """As portas trazem o nome, a largura, a direção e o dono."""
     req = request(tmp_path, "sd_spi")
     inputs = load_inputs(
         req.platform_file, None, req.boards_dir, req.chips_dir
@@ -261,7 +261,7 @@ def test_the_ports_of_the_example_are_the_pins_of_the_role(
 def test_a_required_peripheral_the_board_lacks_is_an_error(
     tmp_path: Path,
 ) -> None:
-    """The second copy of a role does not exist on a board with one."""
+    """A segunda cópia de um papel não existe numa placa com só uma."""
     req = request(tmp_path, "sd_spi")
     text = req.platform_file.read_text(encoding="utf-8").replace(
         "  SD: {kind: sd_spi, base: 0x80008000}\n",
@@ -276,7 +276,7 @@ def test_a_required_peripheral_the_board_lacks_is_an_error(
 def test_an_optional_peripheral_the_board_lacks_is_omitted(
     tmp_path: Path,
 ) -> None:
-    """`need: optional` turns the error into a warning."""
+    """`need: optional` transforma o erro em aviso."""
     req = request(tmp_path, "sd_spi")
     text = req.platform_file.read_text(encoding="utf-8").replace(
         "  SD: {kind: sd_spi, base: 0x80008000}\n",
@@ -295,7 +295,7 @@ def test_an_optional_peripheral_the_board_lacks_is_omitted(
 
 
 def _checked(tmp_path: Path, kind: str, accept: bool = True) -> list[str]:
-    """Check an example against the board and list the findings."""
+    """Confere um exemplo contra a placa e lista os achados."""
     req = request(tmp_path, kind)
     platform = yaml.safe_load(req.platform_file.read_text(encoding="utf-8"))
     normalize(platform, req.platform_file)
@@ -306,14 +306,14 @@ def _checked(tmp_path: Path, kind: str, accept: bool = True) -> list[str]:
 def test_an_inferred_pin_of_a_peripheral_needs_the_flag(
     tmp_path: Path,
 ) -> None:
-    """V16 reaches the pins of the bus roles in use."""
+    """V16 alcança os pinos dos papéis de barramento em uso."""
     found = _checked(tmp_path, "ir", accept=False)
     check(any(text.startswith("V16") and "IRDA_RXD" in text for text in found))
     check_equal([t for t in found if t.startswith("V16")][1:], [])
 
 
 def test_a_board_without_the_role_gets_v23(tmp_path: Path) -> None:
-    """V23 is an error if required and a warning if optional."""
+    """V23 é erro se o periférico é obrigatório e aviso se opcional."""
     req = request(tmp_path, "ps2")
     text = req.platform_file.read_text(encoding="utf-8").replace(
         "boards: [example]", "boards: [de0-cv]"
@@ -342,7 +342,7 @@ def test_a_board_without_the_role_gets_v23(tmp_path: Path) -> None:
 
 
 def test_the_external_entities_are_terms_of_the_calibration() -> None:
-    """The fit table accepts one term for each entity."""
+    """A tabela de ocupação aceita um termo para cada entidade."""
     names = {f"peripherals.{t}" for t in EXTERNAL_TERMS}
     check_in("PS2_KEYBOARD", EXTERNAL_TERMS)
     check_in("LTC2308", EXTERNAL_TERMS)
@@ -355,7 +355,7 @@ def test_the_external_entities_are_terms_of_the_calibration() -> None:
 def test_an_entity_without_measure_is_a_warning_not_an_error(
     tmp_path: Path,
 ) -> None:
-    """V18 names the terms of the entities that have no coefficient."""
+    """V18 cita os termos das entidades que não têm coeficiente."""
     req = request(tmp_path, "i2c")
     family = req.boards_dir / "families" / "cyclone-iv-e.yaml"
     family.write_text(
@@ -382,7 +382,7 @@ def test_an_entity_without_measure_is_a_warning_not_an_error(
 def test_lanes_that_differ_from_the_pin_width_are_error_v24(
     tmp_path: Path,
 ) -> None:
-    """`check-boards` compares `lanes` with the bits of the pin `d`."""
+    """O `check-boards` compara `lanes` com os bits do pino `d`."""
     req = request(tmp_path, "mipi")
     text = req.platform_file.read_text(encoding="utf-8").replace(
         "lanes: 2", "lanes: 4"
@@ -399,7 +399,7 @@ def test_lanes_that_differ_from_the_pin_width_are_error_v24(
 
 
 def test_the_wifi_needs_reset_gpio0_and_ack(tmp_path: Path) -> None:
-    """A board role without `ack` is refused."""
+    """Um papel da placa sem `ack` é recusado."""
     req = request(tmp_path, "wifi")
     board = req.boards_dir / "example" / "board.yaml"
     board.write_text(
@@ -413,7 +413,7 @@ def test_the_wifi_needs_reset_gpio0_and_ack(tmp_path: Path) -> None:
 def test_a_tmds_role_with_the_wrong_pair_count_is_error_v24(
     tmp_path: Path,
 ) -> None:
-    """`check-boards` wants three data pairs in the pin `tmds`."""
+    """O `check-boards` exige três pares de dados no pino `tmds`."""
     req = request(tmp_path, "hdmi_tmds")
     board = req.boards_dir / "example" / "board.yaml"
     board.write_text(

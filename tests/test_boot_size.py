@@ -1,4 +1,4 @@
-"""Tests for the measure of the boot memory against the BOOT_MEMORY."""
+"""Testes da medida da boot memory contra a BOOT_MEMORY."""
 
 import shutil
 from pathlib import Path
@@ -51,21 +51,21 @@ needs_toolchain = pytest.mark.skipif(
 
 
 def _project(root: Path, nops: int, **changes: Any) -> Path:
-    """Write a platform, its linker script and a boot memory of a size.
+    """Grava plataforma, script de link e boot memory de um tamanho.
 
     Parameters
     ----------
     root : Path
-        The project root.
+        A raiz do projeto.
     nops : int
-        The `nop` instructions that the included fragment holds.
+        O número de instruções `nop` que o fragmento incluído contém.
     **changes
-        Top-level sections of the platform to replace.
+        Seções do primeiro nível da plataforma a substituir.
 
     Returns
     -------
     Path
-        The platform file.
+        O arquivo de plataforma.
     """
     platform = root / "platform.yaml"
     platform.write_text(dump_platform({**PLATFORM, **changes}))
@@ -82,12 +82,12 @@ def _project(root: Path, nops: int, **changes: Any) -> Path:
 
 
 def _measure(root: Path, platform: Path) -> BootSize:
-    """Measure the project with the build under the root."""
+    """Mede o projeto com o build sob a raiz."""
     return measure_boot_size(platform, root, root / "build")
 
 
 def test_the_measure_script_drops_only_the_end_assert() -> None:
-    """The `ASSERT` against the memory goes, and the memory grows."""
+    """O `ASSERT` contra a memória sai, e a memória cresce."""
     text = (
         "MEMORY { m (rx) : ORIGIN = 0x0, LENGTH = 0x1000 }\n"
         'ASSERT(SIZEOF(.a) <= 4,\n  "a grew")\n'
@@ -101,7 +101,7 @@ def test_the_measure_script_drops_only_the_end_assert() -> None:
 
 @needs_toolchain
 def test_a_boot_memory_that_fits_is_measured(tmp_path: Path) -> None:
-    """The size is where the image ends, gap included."""
+    """O tamanho é onde a imagem termina, com a lacuna incluída."""
     size = _measure(tmp_path, _project(tmp_path, 16))
     check_equal(size.limit, 2048)
     check_equal(size.base, "rv32i")
@@ -114,14 +114,14 @@ def test_a_boot_memory_that_fits_is_measured(tmp_path: Path) -> None:
 
 @needs_toolchain
 def test_the_bytes_are_counted_by_source_file(tmp_path: Path) -> None:
-    """Instructions are attributed to the file that wrote them."""
+    """As instruções são atribuídas ao arquivo que as escreveu."""
     size = _measure(tmp_path, _project(tmp_path, 16))
     check_equal(size.by_file, {"out/fragment.inc": 64, "out/boot_memory.S": 8})
 
 
 @needs_toolchain
 def test_a_boot_memory_that_is_too_big_is_reported(tmp_path: Path) -> None:
-    """The overflow is measured instead of refused by the linker."""
+    """O estouro é medido em vez de recusado pelo linker."""
     size = _measure(tmp_path, _project(tmp_path, 800))
     check_equal(size.used, RESERVED + 4 + 3200)
     check_equal(size.fits, False)
@@ -133,7 +133,7 @@ def test_a_boot_memory_that_is_too_big_is_reported(tmp_path: Path) -> None:
 
 @needs_toolchain
 def test_a_base_e_core_is_built_for_rv32e(tmp_path: Path) -> None:
-    """The base of the core is the `-march` of the build."""
+    """A base do núcleo é o `-march` do build."""
     platform = _project(tmp_path, 2, profile="rv32e")
     check_equal(_measure(tmp_path, platform).base, "rv32e")
 
@@ -141,7 +141,7 @@ def test_a_base_e_core_is_built_for_rv32e(tmp_path: Path) -> None:
 def test_a_platform_without_a_boot_linker_script_is_refused(
     tmp_path: Path,
 ) -> None:
-    """There is no boot memory to measure."""
+    """Não há boot memory para medir."""
     platform = _project(tmp_path, 2, generate={})
     with pytest.raises(ValueError, match=r"no generate\.boot_ld"):
         measure_boot_size(platform, tmp_path, tmp_path / "build")
@@ -153,7 +153,7 @@ def test_the_subcommand_exits_one_when_the_boot_is_too_big(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`check-boot-size` fails with V-B3 and passes when it fits."""
+    """O `check-boot-size` falha com V-B3 e passa quando cabe."""
     argv = ["riscv-tools", "--root", str(tmp_path)]
     _project(tmp_path, 800)
     monkeypatch.setattr(
@@ -173,7 +173,7 @@ def test_the_subcommand_exits_two_without_a_toolchain(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A missing compiler is a failure of the tool, not of the boot."""
+    """Compilador ausente é falha da ferramenta, e não do boot."""
     _project(tmp_path, 16)
     monkeypatch.setattr(
         "sys.argv",

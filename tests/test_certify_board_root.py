@@ -22,7 +22,7 @@ SDRAM_BASE = 0x40000000
 def test_the_project_root_reaches_the_instruction_writer(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, act: dict[str, Any]
 ) -> None:
-    """nor_program finds its programmer under the root, not the CWD."""
+    """O nor_program acha o programador sob a raiz, não sob o CWD."""
     roots: list[object] = []
 
     def write_rom(

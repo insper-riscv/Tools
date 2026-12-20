@@ -1,4 +1,4 @@
-"""Builders of a small board catalog and platform for the tests."""
+"""Construtores de um pequeno catálogo e plataforma para os testes."""
 
 import copy
 from pathlib import Path
@@ -131,21 +131,21 @@ PLATFORM: dict[str, Any] = {
 
 
 def pin(name: str, number: str, confirmed: str = "repo") -> dict[str, str]:
-    """Make one signal of a pins file.
+    """Monta um sinal de um arquivo de pinos.
 
     Parameters
     ----------
     name : str
-        The signal.
+        O sinal.
     number : str
-        The pin.
+        O pino.
     confirmed : str, optional
-        The seal of certainty.
+        O selo de certeza.
 
     Returns
     -------
     dict of str to str
-        The signal entry.
+        A entrada do sinal.
     """
     return {
         "name": name,
@@ -157,14 +157,14 @@ def pin(name: str, number: str, confirmed: str = "repo") -> dict[str, str]:
 
 
 def write(path: Path, data: Any) -> None:
-    """Write a YAML file, creating the folders above it.
+    """Grava um arquivo YAML, criando as pastas acima dele.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
     data : Any
-        The content.
+        O conteúdo.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(data, dict) and ("regions" in data or "profile" in data):
@@ -179,18 +179,18 @@ def write_catalog(
     family: dict[str, Any] | None = None,
     pins: list[dict[str, str]] | None = None,
 ) -> None:
-    """Lay out a catalog with one board, its family and its chips.
+    """Monta um catálogo com uma placa, sua família e seus chips.
 
     Parameters
     ----------
     root : Path
-        The project root.
+        A raiz do projeto.
     board : dict of str to Any, optional
-        The board; by default `BOARD`.
+        A placa, por padrão `BOARD`.
     family : dict of str to Any, optional
-        The family; by default `FAMILY`.
+        A família, por padrão `FAMILY`.
     pins : list of dict of str to str, optional
-        The signals; by default one per signal the board names.
+        Os sinais, por padrão um por sinal que a placa nomeia.
     """
     data = board or copy.deepcopy(BOARD)
     write(root / "boards" / data["board"] / "board.yaml", data)
@@ -210,22 +210,22 @@ def write_catalog(
 
 
 def fresh_platform() -> dict[str, Any]:
-    """Copy the base platform so a test can change it.
+    """Copia a plataforma base para que um teste possa alterá-la.
 
     Returns
     -------
     dict of str to Any
-        A deep copy of `PLATFORM`.
+        Uma cópia profunda de `PLATFORM`.
     """
     return copy.deepcopy(PLATFORM)
 
 
 def fresh_board() -> dict[str, Any]:
-    """Copy the base board so a test can change it.
+    """Copia a placa base para que um teste possa alterá-la.
 
     Returns
     -------
     dict of str to Any
-        A deep copy of `BOARD`.
+        Uma cópia profunda de `BOARD`.
     """
     return copy.deepcopy(BOARD)

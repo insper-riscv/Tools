@@ -1,4 +1,4 @@
-"""Tests for cli_compile."""
+"""Testes do cli_compile."""
 
 import json
 import shutil
@@ -108,7 +108,7 @@ def _cfg_dict(root: Path) -> dict[str, Any]:
 
 
 def test_discover_tests_finds_c_and_asm_sorted_by_name(tmp_path: Path) -> None:
-    """Discover tests finds c and asm sorted by name."""
+    """A descoberta acha testes C e asm, ordenados por nome."""
     _make_project(tmp_path)
 
     sources = discover_tests(tmp_path, _cfg_dict(tmp_path))
@@ -119,7 +119,7 @@ def test_discover_tests_finds_c_and_asm_sorted_by_name(tmp_path: Path) -> None:
 
 
 def test_discover_tests_empty_when_no_folders(tmp_path: Path) -> None:
-    """Discover tests empty when no folders."""
+    """A descoberta vem vazia quando não há pastas de teste."""
     (tmp_path / "c").mkdir()
     (tmp_path / "asm").mkdir()
     (tmp_path / "config.yaml").write_text(
@@ -134,7 +134,7 @@ def test_discover_tests_empty_when_no_folders(tmp_path: Path) -> None:
     reason=f"needs {GCC} and {SPIKE} on PATH",
 )
 def test_cmd_compile_mif_builds_every_kind(tmp_path: Path) -> None:
-    """Cmd compile mif builds every kind."""
+    """O `cmd_compile` em mif compila todos os tipos."""
     _make_project(tmp_path)
 
     cmd_compile(compile_args(tmp_path, "mif"))
@@ -162,7 +162,7 @@ def test_cmd_compile_mif_builds_every_kind(tmp_path: Path) -> None:
 def test_cmd_compile_only_builds_just_the_named_tests(
     tmp_path: Path,
 ) -> None:
-    """Cmd compile only builds just the named tests."""
+    """O `cmd_compile` com `only` compila só os testes citados."""
     _make_project(tmp_path)
 
     cmd_compile(compile_args(tmp_path, "mif", only=["add", "raw"]))
@@ -173,7 +173,7 @@ def test_cmd_compile_only_builds_just_the_named_tests(
 
 
 def test_cmd_compile_only_rejects_an_unknown_test(tmp_path: Path) -> None:
-    """Cmd compile only rejects an unknown test."""
+    """O `cmd_compile` com `only` recusa um teste desconhecido."""
     _make_project(tmp_path)
 
     with pytest.raises(SystemExit):
@@ -185,7 +185,7 @@ def test_cmd_compile_only_rejects_an_unknown_test(tmp_path: Path) -> None:
     reason=f"needs {GCC} and {SPIKE} on PATH",
 )
 def test_cmd_compile_hex_builds_every_kind(tmp_path: Path) -> None:
-    """Cmd compile hex builds every kind."""
+    """O `cmd_compile` em hex compila todos os tipos."""
     _make_project(tmp_path)
 
     cmd_compile(compile_args(tmp_path, "hex"))
@@ -207,9 +207,9 @@ def test_cmd_spike_run_passes_compiled_tests(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # run_log.start redirects the process's stdout into a log tee, which
-    # pytest's own capture can't coexist with.
-    """Cmd spike run passes compiled tests."""
+    # O run_log.start redireciona o stdout do processo para um tee de
+    # log, que não convive com a captura do próprio pytest.
+    """O `cmd_spike_run` aprova os testes compilados."""
     monkeypatch.setattr(run_log, "start", _no_log)
     _make_project(tmp_path)
     cmd_compile(compile_args(tmp_path, "mif"))
@@ -229,7 +229,7 @@ def test_cmd_spike_run_passes_compiled_tests(
 def test_cmd_spike_run_rejects_a_test_missing_from_the_manifest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Cmd spike run rejects a test missing from the manifest."""
+    """O `cmd_spike_run` recusa um teste ausente do manifesto."""
     monkeypatch.setattr(run_log, "start", _no_log)
     _make_project(tmp_path)
     cmd_compile(compile_args(tmp_path, "mif"))
@@ -246,7 +246,7 @@ def test_cmd_spike_run_rejects_a_test_missing_from_the_manifest(
 def test_cmd_compile_hex_uses_the_verilog_format_when_configured(
     tmp_path: Path,
 ) -> None:
-    """Cmd compile hex uses the verilog format when configured."""
+    """O `cmd_compile` em hex usa o formato verilog se configurado."""
     _make_project(tmp_path)
     cfg = _cfg_dict(tmp_path)
     cfg["sim"] = {"hex_format": "verilog"}
@@ -263,7 +263,7 @@ def test_cmd_compile_hex_uses_the_verilog_format_when_configured(
     reason=f"needs {GCC} and {SPIKE} on PATH",
 )
 def test_cmd_compile_packs_the_image_of_the_bank(tmp_path: Path) -> None:
-    """With flash_image in the config the mif starts with the header."""
+    """Com flash_image no config, o mif começa com o cabeçalho."""
     _make_project(tmp_path)
     config = _cfg_dict(tmp_path)
     config["flash_image"] = {"bank": "A", "version": 3}
@@ -288,7 +288,7 @@ def test_cmd_spike_run_times_out_by_header_or_emulator(
     header: str,
     expected: float,
 ) -> None:
-    """The board timeout in the manifest does not limit Spike."""
+    """O timeout de placa no manifesto não limita o Spike."""
     seen: list[float] = []
 
     def run_elf(

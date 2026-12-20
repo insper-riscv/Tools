@@ -1,4 +1,4 @@
-"""The options of the command line: no prefixes, help up to date."""
+"""Opções da linha de comando: sem prefixos e com a ajuda em dia."""
 
 import argparse
 import sys
@@ -15,7 +15,7 @@ GENERATE = ["board", "generate", "--platform", "p.yaml", "--out", "build"]
 def _generate(
     monkeypatch: pytest.MonkeyPatch, *argv: str
 ) -> argparse.Namespace:
-    """Parse a `board generate` line and give what the command got."""
+    """Lê uma linha de `board generate` e dá o que o comando recebeu."""
     seen: list[argparse.Namespace] = []
     monkeypatch.setattr(parser_board_group, "cmd_board_generate", seen.append)
     monkeypatch.setattr(sys, "argv", ["riscv-tools", *argv])
@@ -33,7 +33,7 @@ def _generate(
 def test_board_generate_takes_the_board_on_either_side(
     monkeypatch: pytest.MonkeyPatch, argv: list[str]
 ) -> None:
-    """`--board` names the board, never the catalog folder."""
+    """`--board` nomeia a placa, nunca a pasta do catálogo."""
     args = _generate(monkeypatch, *argv)
     check_equal(args.select_board, "de0-cv")
     check_is(args.boards_dir, None)
@@ -53,7 +53,7 @@ def test_an_option_prefix_is_refused(
     capsys: pytest.CaptureFixture[str],
     argv: list[str],
 ) -> None:
-    """A shortened option is an error, not another option."""
+    """Uma opção abreviada é um erro, e não outra opção."""
     monkeypatch.setattr(sys, "argv", ["riscv-tools", *argv])
     with pytest.raises(SystemExit) as caught:
         main()
@@ -64,7 +64,7 @@ def test_an_option_prefix_is_refused(
 def test_the_help_lists_the_commands_that_need_no_config(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The help follows the list the parser checks."""
+    """A ajuda segue a lista que o parser confere."""
     monkeypatch.setenv("COLUMNS", "1000")
     monkeypatch.setattr(sys, "argv", ["riscv-tools", "--help"])
     with pytest.raises(SystemExit):

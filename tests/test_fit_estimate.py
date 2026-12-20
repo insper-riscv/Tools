@@ -1,4 +1,4 @@
-"""fit_estimate: policy, table, estimator and V11 to V14, V18."""
+"""fit_estimate: política, tabela, estimador e V11 a V14, V18."""
 
 import argparse
 import inspect
@@ -29,7 +29,7 @@ CAPACITY = fe.capacity_from_resources(RESOURCES)
 def fictional_table(
     max_pct: float | None = 4.0, core: float = 6000.0
 ) -> fe.CalibrationTable:
-    """Build a table of made-up coefficients in LEs."""
+    """Monta uma tabela de coeficientes inventados em LEs."""
     coefficients: dict[str, float | None] = {
         "core.rv32i": core,
         "extensions.Zicsr": 300.0,
@@ -61,26 +61,26 @@ def fictional_table(
     ],
 )
 def test_the_policy_thresholds(used: int, expected: fe.Level) -> None:
-    """Up to 85 % passes, up to 100 % warns, above is an error."""
+    """Até 85 % passa, até 100 % avisa e acima é erro."""
     check_equal(fe.classify(used, 100), expected)
 
 
 def test_the_policy_has_no_option_to_force() -> None:
-    """The policy and the estimator take no force option."""
+    """A política e o estimador não aceitam opção de forçar."""
     for func in (fe.classify, fe.estimate, fe.report_findings):
         names = inspect.signature(func).parameters
         check(not any("force" in name for name in names), func.__name__)
 
 
 def test_capacity_needs_every_resource() -> None:
-    """Capacity needs every resource."""
+    """A capacidade exige todos os recursos."""
     with pytest.raises(ValueError, match="incomplete"):
         fe.capacity_from_resources({"logic": {"unit": "le"}})
     check_equal(CAPACITY.ram_bits, 66 * 9216)
 
 
 def test_the_terms_apply_the_isa_implications() -> None:
-    """Zicntr implies Zicsr, M implies Zmmul, Sscofpmf needs a base."""
+    """Zicntr implica Zicsr, M implica Zmmul e Sscofpmf exige base."""
     spec = fe.ProfileSpec(
         isa=fe.IsaSpec(
             extensions=frozenset({"M", "Zicntr"}),
@@ -95,7 +95,7 @@ def test_the_terms_apply_the_isa_implications() -> None:
 
 
 def test_the_estimate_adds_the_terms_of_the_table() -> None:
-    """The estimate adds the terms of the table."""
+    """A estimativa soma os termos da tabela."""
     spec = fe.ProfileSpec(
         isa=fe.IsaSpec(extensions=frozenset({"M", "Zihpm"})),
         hpm=fe.HpmSpec(counters=4, width=40),
@@ -108,7 +108,7 @@ def test_the_estimate_adds_the_terms_of_the_table() -> None:
 
 
 def test_a_null_coefficient_is_reported_as_missing() -> None:
-    """A null coefficient is reported as missing."""
+    """Um coeficiente nulo é relatado como ausente."""
     table = fictional_table()
     table.coefficients["extensions.Zicsr"] = None
     spec = fe.ProfileSpec(isa=fe.IsaSpec(extensions=frozenset({"Zicsr"})))
@@ -117,17 +117,17 @@ def test_a_null_coefficient_is_reported_as_missing() -> None:
 
 
 def test_blocks_follow_the_formula() -> None:
-    """Blocks are the memory ceilings plus caches and registers."""
+    """Blocos são os tetos das memórias mais caches e registradores."""
     spec = fe.ProfileSpec(
         caches=fe.CacheSpec(icache_kbit=32),
         memories=fe.MemorySpec(emulated_bytes=(4096, 1000), register_blocks=2),
     )
-    # 32768 bits = 4 blocks de 9216 (3,55), 8000 = 1, 32768 = 4, + 2
+    # 32768 bits = 4 blocos de 9216 (3,55), 8000 = 1, 32768 = 4, + 2
     check_equal(fe.blocks_needed(spec, 9216), 4 + 1 + 4 + 2)
 
 
 def test_logic_above_capacity_is_v12_and_fails() -> None:
-    """Estimated logic above the capacity is V12, an error."""
+    """Lógica estimada acima da capacidade é V12, um erro."""
     spec = fe.ProfileSpec(isa=fe.IsaSpec(extensions=frozenset({"M"})))
     table = fictional_table(core=25100.0)
     result = fe.estimate(spec, table, CAPACITY, "de0-nano")
@@ -139,7 +139,7 @@ def test_logic_above_capacity_is_v12_and_fails() -> None:
 
 
 def test_logic_between_85_and_100_percent_is_v13() -> None:
-    """Estimated logic between 85 % and 100 % is a V13 warning."""
+    """Lógica estimada entre 85 % e 100 % é um aviso V13."""
     spec = fe.ProfileSpec()
     table = fictional_table(core=20400.0)
     result = fe.estimate(spec, table, CAPACITY, "de0-nano")
@@ -150,7 +150,7 @@ def test_logic_between_85_and_100_percent_is_v13() -> None:
 
 
 def test_emulated_memory_over_the_blocks_is_v11() -> None:
-    """Emulated memory over the blocks of the device is V11."""
+    """Memória emulada acima dos blocos do dispositivo é V11."""
     spec = fe.ProfileSpec(memories=fe.MemorySpec(emulated_bytes=(75 * 1152,)))
     result = fe.estimate(spec, fictional_table(), CAPACITY, "de0-nano")
     first = result.findings[0]
@@ -163,7 +163,7 @@ def test_emulated_memory_over_the_blocks_is_v11() -> None:
 
 
 def test_an_empty_table_only_emits_v18() -> None:
-    """With an empty table the estimator only emits V18."""
+    """Com a tabela vazia, o estimador só emite V18."""
     table = fe.empty_table("max-10", "le")
     result = fe.estimate(fe.ProfileSpec(), table, CAPACITY, "de10-lite")
     check_equal([item.code for item in result.findings], ["V18"])
@@ -176,7 +176,7 @@ def test_an_empty_table_only_emits_v18() -> None:
 
 
 def test_an_unvalidated_family_does_not_fail_on_logic() -> None:
-    """A family above 10 % error stays a warning even over capacity."""
+    """Família com erro acima de 10 % só avisa, mesmo sem caber."""
     spec = fe.ProfileSpec()
     table = fictional_table(12.0, core=25000.0)
     result = fe.estimate(spec, table, CAPACITY, "x")
@@ -185,7 +185,7 @@ def test_an_unvalidated_family_does_not_fail_on_logic() -> None:
 
 
 def test_the_ratio_converts_the_estimate_to_the_fit() -> None:
-    """The ratio fit / synthesis scales the estimate."""
+    """A razão fit / síntese escala a estimativa."""
     table = fictional_table()
     table.error["map_to_fit_ratio"] = 0.5
     result = fe.estimate(fe.ProfileSpec(), table, CAPACITY, "x")
@@ -193,7 +193,7 @@ def test_the_ratio_converts_the_estimate_to_the_fit() -> None:
 
 
 def test_the_report_lists_every_exceeded_resource_at_once() -> None:
-    """The report check lists every exceeded resource at once."""
+    """O relatório lista de uma vez todo recurso estourado."""
     usage = qr.parse_summary(
         "Fitter Status : Successful - x\n"
         "Total logic elements : 22,901 / 22,320 ( 103 % )\n"
@@ -213,7 +213,7 @@ def test_the_report_lists_every_exceeded_resource_at_once() -> None:
 
 
 def test_a_report_inside_the_capacity_passes_with_a_slack_warning() -> None:
-    """A report between 85 % and 100 % only warns."""
+    """Um relatório entre 85 % e 100 % só avisa."""
     usage = qr.parse_summary(
         "Fitter Status : Successful - x\n"
         "Total logic elements : 20,400 / 22,320 ( 91 % )\n"
@@ -225,7 +225,7 @@ def test_a_report_inside_the_capacity_passes_with_a_slack_warning() -> None:
 def test_the_table_is_read_from_a_file_and_the_vocabulary_is_enforced(
     tmp_path: Path,
 ) -> None:
-    """The table is a file; a key outside the catalogs is refused."""
+    """A tabela é um arquivo e chave fora dos catálogos é recusada."""
     path = tmp_path / "t.yaml"
     data: dict[str, Any] = {
         "family": "cyclone-v",
@@ -247,7 +247,7 @@ def test_the_table_is_read_from_a_file_and_the_vocabulary_is_enforced(
 
 
 def test_flatten_and_nest_are_inverse() -> None:
-    """Flatten and nest are inverse."""
+    """Flatten e nest são inversos."""
     nested = {"core": {"rv32i": 1.0}, "cache": {"icache": {"c1": 2.0}}}
     check_equal(fe.nest(fe.flatten(nested)), nested)
 
@@ -255,7 +255,7 @@ def test_flatten_and_nest_are_inverse() -> None:
 def test_check_fit_command_fails_on_an_exceeded_report(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`check-fit` exits 1 and lists the exceeded resources."""
+    """O `check-fit` sai com 1 e lista os recursos estourados."""
     (tmp_path / "x.fit.summary").write_text(
         "Fitter Status : Successful - x\n"
         "Total logic elements : 22,901 / 22,320 ( 103 % )\n",
@@ -275,14 +275,14 @@ def test_check_fit_command_fails_on_an_exceeded_report(
 
 
 def test_a_device_without_blocks_is_reported() -> None:
-    """A capacity of zero is over, not a division by zero."""
+    """Capacidade zero estoura, sem divisão por zero."""
     empty = replace(CAPACITY, ram_blocks=0, logic=0)
     check_equal(blocks_finding(1, empty, "x") is not None, True)
     check_equal(logic_finding(1, empty, "x", None) is not None, True)
 
 
 def test_v18_admits_the_memories_it_still_checks() -> None:
-    """It cannot say the estimate is skipped beside a V12."""
+    """A V18 não pode dizer que pulou a estimativa junto de um V12."""
     spec = fe.ProfileSpec(
         memories=fe.MemorySpec(lut_memories=(LutMemory(INSTR, 1 << 20),))
     )

@@ -27,7 +27,7 @@ end package pkg;
 def _run(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, **sim: Any
 ) -> dict[str, Any]:
-    """Run one fake ELF and return the arguments given to run_test."""
+    """Roda um ELF falso e devolve os argumentos passados a run_test."""
     sources = tmp_path / "vendor_dir"
     sources.mkdir()
     (sources / "top.vhd").write_text(_TOP, encoding="utf-8")
@@ -68,7 +68,7 @@ def _run(
 def test_the_sim_section_reaches_the_certification_run(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Variables, flags, libraries, run files and env are applied."""
+    """Variáveis, flags, bibliotecas, run files e env são aplicados."""
     seen = _run(
         monkeypatch,
         tmp_path,
@@ -92,6 +92,6 @@ def test_the_sim_section_reaches_the_certification_run(
 def test_a_run_file_of_an_image_act4_does_not_write_is_refused(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """ACT4 writes no .mif, so a run file that asks for one fails."""
+    """O ACT4 não grava .mif, então um run file que o pede falha."""
     with pytest.raises(ValueError, match=r"init\.mif"):
         _run(monkeypatch, tmp_path, run_files={"init.mif": "{mif_path}"})

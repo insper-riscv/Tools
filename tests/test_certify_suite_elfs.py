@@ -1,4 +1,4 @@
-"""certify: the tests that run from the RAM variant of the target."""
+"""certify: os testes que rodam na variante de RAM do alvo."""
 
 from pathlib import Path
 from typing import Any
@@ -11,7 +11,7 @@ from riscv_tools.certify import core
 
 
 def _target(vendor: Path, name: str, tests: list[str]) -> Path:
-    """Write a test_config.yaml named `name` and a fake ELF per test."""
+    """Grava um test_config.yaml chamado `name` e um ELF por teste."""
     config = vendor / f"{name}.yaml"
     config.write_text(f"name: {name}\n")
     elfs = vendor / "work" / name / "elfs"
@@ -22,7 +22,7 @@ def _target(vendor: Path, name: str, tests: list[str]) -> Path:
 
 
 def _cfg(**act: Any) -> dict[str, Any]:
-    """Build a config with the keys that suite_elfs reads."""
+    """Monta um config com as chaves que o suite_elfs lê."""
     base = {
         "vendor_dir": ".",
         "target_config": "flash.yaml",
@@ -33,14 +33,14 @@ def _cfg(**act: Any) -> dict[str, Any]:
 
 
 def test_without_ram_tests_the_target_alone_runs(tmp_path: Path) -> None:
-    """Without data_tests the run takes every ELF of the target."""
+    """Sem data_tests, a execução usa todo ELF do alvo."""
     _target(tmp_path, "flash", ["a", "fence"])
     elfs = core.suite_elfs(_cfg(), tmp_path, build=False)
     check_equal([e.stem for e in elfs], ["a", "fence"])
 
 
 def test_a_ram_test_comes_from_the_variant(tmp_path: Path) -> None:
-    """A test of data_tests is taken from the variant, once."""
+    """Um teste de data_tests vem da variante, uma única vez."""
     _target(tmp_path, "flash", ["a", "fence"])
     _target(tmp_path, "flash-ram", ["a", "fence"])
     cfg = _cfg(data_tests=["fence"], data_target_config="flash-ram.yaml")
@@ -51,7 +51,7 @@ def test_a_ram_test_comes_from_the_variant(tmp_path: Path) -> None:
 
 
 def test_a_missing_variant_elf_is_reported(tmp_path: Path) -> None:
-    """A test of data_tests without an ELF in the variant raises."""
+    """Teste de data_tests sem ELF na variante gera exceção."""
     _target(tmp_path, "flash", ["a", "fence"])
     _target(tmp_path, "flash-ram", ["a"])
     cfg = _cfg(data_tests=["fence"], data_target_config="flash-ram.yaml")
@@ -62,7 +62,7 @@ def test_a_missing_variant_elf_is_reported(tmp_path: Path) -> None:
 def test_the_suite_gives_the_toplevel_the_names_it_declares(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A config with the old names runs a top that has the new ones."""
+    """Config com os nomes antigos roda um topo com os novos."""
     _target(tmp_path, "flash", ["a"])
     (tmp_path / "top.vhd").write_text(
         "entity top is\n    generic (\n"

@@ -1,4 +1,4 @@
-"""Tests of the fit rule (V11 to V13) and of its report."""
+"""Testes da regra de fit (V11 a V13) e do seu relatório."""
 
 from pathlib import Path
 from typing import Any
@@ -33,7 +33,7 @@ TABLE: dict[str, Any] = {
 
 
 def _fit_platform() -> dict[str, Any]:
-    """Make a platform whose profile and caches the table prices."""
+    """Monta uma plataforma cujo perfil e caches a tabela precifica."""
     platform = fresh_platform()
     platform["profile"] = "rv32i_zicsr"
     platform["regions"][1]["size"] = "28K"
@@ -47,7 +47,7 @@ def _fit_platform() -> dict[str, Any]:
 
 
 def _board(logic: int = 1000, blocks: int = 100) -> dict[str, Any]:
-    """Make the board with the capacities a test asks for."""
+    """Monta a placa com as capacidades que um teste pede."""
     board = fresh_board()
     board["resources"]["logic"]["total"] = logic
     board["resources"]["block_ram"]["blocks"] = blocks
@@ -60,24 +60,24 @@ def _run(
     board: dict[str, Any],
     table: dict[str, Any] | None = None,
 ) -> list[Finding]:
-    """Lay out the catalog and the table, then check the platform."""
+    """Monta o catálogo e a tabela e depois verifica a plataforma."""
     write_catalog(root, board)
     write(root / "boards" / "calibration" / "fam.yaml", table or TABLE)
     return check_platform(platform, root)
 
 
 def _texts(findings: list[Finding]) -> list[str]:
-    """Format the findings as the messages the plan words."""
+    """Formata os achados como as mensagens redigidas no plano."""
     return [str(finding) for finding in findings]
 
 
 def test_a_reduced_profile_that_fits_gives_no_message(tmp_path: Path) -> None:
-    """531 LEs and 35 blocks are far from the capacity."""
+    """531 LEs e 35 blocos estão longe da capacidade."""
     check_equal(_run(tmp_path, _fit_platform(), _board()), [])
 
 
 def test_blocks_above_the_capacity_are_an_error(tmp_path: Path) -> None:
-    """The memories and the caches need more than the device has."""
+    """As memórias e as caches pedem mais do que o dispositivo tem."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(blocks=30)))
     check_equal(
         found,
@@ -89,7 +89,7 @@ def test_blocks_above_the_capacity_are_an_error(tmp_path: Path) -> None:
 
 
 def test_blocks_between_85_and_100_percent_warn(tmp_path: Path) -> None:
-    """Only the fit decides near the capacity."""
+    """Perto da capacidade, só o fit decide."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(blocks=40)))
     check_equal(
         found,
@@ -101,28 +101,28 @@ def test_blocks_between_85_and_100_percent_warn(tmp_path: Path) -> None:
 
 
 def test_logic_above_the_capacity_is_an_error(tmp_path: Path) -> None:
-    """The terms are 450 + 2 * 8 + 4 * 8 + 33 blocks = 531 LEs."""
+    """Os termos são 450 + 2 * 8 + 4 * 8 + 33 blocos = 531 LEs."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(logic=400)))
     check_equal(len(found), 1)
     check(found[0].startswith("E estimated logic 531 LE exceeds 400 LE"))
 
 
 def test_logic_near_the_capacity_warns(tmp_path: Path) -> None:
-    """531 LEs of 620 is 86 %."""
+    """531 LEs de 620 são 86 %."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(logic=620)))
     check_equal(len(found), 1)
     check(found[0].startswith("W estimated logic 531 LE is 86%"))
 
 
 def test_a_platform_without_profile_is_not_estimated(tmp_path: Path) -> None:
-    """The platforms written before the profile field keep passing."""
+    """Plataformas anteriores ao campo profile seguem passando."""
     platform = _fit_platform()
     del platform["profile"]
     check_equal(_run(tmp_path, platform, _board(logic=1, blocks=1)), [])
 
 
 def test_an_invalid_table_is_a_v1_error(tmp_path: Path) -> None:
-    """A table without the unit is refused, not ignored."""
+    """Uma tabela sem a unidade é recusada, não ignorada."""
     found = _run(tmp_path, _fit_platform(), _board(), {"family": "fam"})
     check_equal([item.rule for item in found], ["V1"])
     check("calibration of family 'fam'" in found[0].text)
@@ -130,7 +130,7 @@ def test_an_invalid_table_is_a_v1_error(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("blocks", [100, 30])
 def test_the_capacity_report(tmp_path: Path, blocks: int) -> None:
-    """The report has the numbers of each resource and the findings."""
+    """O relatório traz os números de cada recurso e os achados."""
     write_catalog(tmp_path, _board(blocks=blocks))
     write(tmp_path / "boards" / "calibration" / "fam.yaml", TABLE)
     report, found = fit_report(
@@ -154,7 +154,7 @@ def test_the_capacity_report(tmp_path: Path, blocks: int) -> None:
 def test_a_zero_capacity_has_no_utilization(
     tmp_path: Path, logic: int, blocks: int, resource: str
 ) -> None:
-    """A capacity of zero is an error finding, not a division."""
+    """Uma capacidade zero é um achado de erro, não uma divisão."""
     write_catalog(tmp_path, _board(logic=logic, blocks=blocks))
     write(tmp_path / "boards" / "calibration" / "fam.yaml", TABLE)
     report, found = fit_report(
@@ -168,7 +168,7 @@ def test_a_zero_capacity_has_no_utilization(
 
 @pytest.mark.parametrize("base", ["rv64i", "rv64e"])
 def test_a_rv64_profile_is_a_lower_bound(tmp_path: Path, base: str) -> None:
-    """The table has no RV64 core: V18 names it and nothing fails."""
+    """A tabela não tem núcleo RV64, então a V18 o cita e nada falha."""
     platform = _fit_platform()
     platform["profile"] = f"{base}_zicsr"
     found = _run(tmp_path, platform, _board())
@@ -183,7 +183,7 @@ def test_a_rv64_profile_is_a_lower_bound(tmp_path: Path, base: str) -> None:
 
 
 def test_no_report_without_the_table(tmp_path: Path) -> None:
-    """A family without the file has nothing to report."""
+    """Uma família sem o arquivo não tem o que reportar."""
     write_catalog(tmp_path, _board())
     (tmp_path / "boards" / "calibration" / "fam.yaml").unlink()
     report, found = fit_report(

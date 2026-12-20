@@ -1,4 +1,4 @@
-"""Tests of `riscv-tools check-names`."""
+"""Testes do `riscv-tools check-names`."""
 
 from pathlib import Path
 
@@ -39,7 +39,7 @@ from riscv_tools.process import run_tool
     ],
 )
 def test_an_earlier_name_is_found(name: str, line: str) -> None:
-    """Each kind of earlier name is refused."""
+    """Cada tipo de nome antigo é recusado."""
     found = check_names.findings(line, name)
     check_equal(bool(found), True, line)
 
@@ -63,12 +63,12 @@ def test_an_earlier_name_is_found(name: str, line: str) -> None:
     ],
 )
 def test_a_technology_is_not_a_finding(name: str, line: str) -> None:
-    """A FLASH chip, a memory block and a peripheral keep theirs."""
+    """Chip FLASH, bloco de memória e periférico mantêm os nomes."""
     check_equal(check_names.findings(line, name), [])
 
 
 def _repository(root: Path, files: dict[str, str]) -> None:
-    """Write a git repository with the files added."""
+    """Escreve um repositório git com os arquivos adicionados."""
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text)
@@ -79,7 +79,7 @@ def _repository(root: Path, files: dict[str, str]) -> None:
 def test_the_tracked_files_are_checked_but_the_excluded(
     tmp_path: Path,
 ) -> None:
-    """`tree.check_names.exclude` leaves a file out."""
+    """O `tree.check_names.exclude` deixa um arquivo de fora."""
     _repository(
         tmp_path,
         {
@@ -95,7 +95,7 @@ def test_the_tracked_files_are_checked_but_the_excluded(
 
 
 def test_a_platform_with_an_earlier_name_is_not_read(tmp_path: Path) -> None:
-    """The reading stops and says what to write."""
+    """A leitura para e diz o que escrever."""
     platform = tmp_path / "platform.yaml"
     platform.write_text("flash:\n  region: FLASH\n")
     with pytest.raises(ValueError, match="instr_banks"):
@@ -103,6 +103,6 @@ def test_a_platform_with_an_earlier_name_is_not_read(tmp_path: Path) -> None:
 
 
 def test_an_earlier_constant_is_not_a_variant() -> None:
-    """`--set` takes only the current names."""
+    """O `--set` aceita só os nomes atuais."""
     with pytest.raises(ValueError, match="ISA_M"):
         parse_overrides(["HAS_M=true"])

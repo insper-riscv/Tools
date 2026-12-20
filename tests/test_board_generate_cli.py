@@ -1,4 +1,4 @@
-"""Tests for the `board generate` subcommand."""
+"""Testes do subcomando `board generate`."""
 
 import argparse
 import shutil
@@ -16,7 +16,7 @@ from riscv_tools.memory_map import Mismatch
 
 @pytest.fixture(name="written", autouse=True)
 def _written_fixture(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    """Stand in for the memory map files."""
+    """Substitui os arquivos do mapa de memória."""
     platforms: list[Path] = []
 
     def write_all(platform: Path, root: Path) -> list[Path]:
@@ -33,7 +33,7 @@ def _written_fixture(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
 
 
 def _root(tmp_path: Path) -> Path:
-    """Copy the fixtures where the command looks for them."""
+    """Copia as fixtures para onde o comando as procura."""
     shutil.copytree(FIXTURES / "boards", tmp_path / "boards")
     shutil.copytree(FIXTURES / "chips", tmp_path / "Memory" / "chips")
     shutil.copytree(FIXTURES / "platforms", tmp_path / "platforms")
@@ -42,7 +42,7 @@ def _root(tmp_path: Path) -> Path:
 
 
 def _args(root: Path, **changes: object) -> argparse.Namespace:
-    """Arguments of `board generate`."""
+    """Argumentos do `board generate`."""
     base: dict[str, object] = {
         "root": str(root),
         "platform": "platforms/de0-cv.yaml",
@@ -66,7 +66,7 @@ def _args(root: Path, **changes: object) -> argparse.Namespace:
 def test_the_command_writes_the_project_under_the_build_folder(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The output is `build/<platform>-<board>/`."""
+    """A saída é `build/<platform>-<board>/`."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root))
     check((root / "build" / "de0-cv-de0-cv" / "de0_cv_de0_cv.qsf").is_file())
@@ -76,7 +76,7 @@ def test_the_command_writes_the_project_under_the_build_folder(
 def test_the_memory_images_of_the_platform_enter_the_project(
     tmp_path: Path,
 ) -> None:
-    """The `.mif` next to the platform file goes into the project."""
+    """O `.mif` ao lado do arquivo da plataforma entra no projeto."""
     root = _root(tmp_path)
     for name in ("init.mif", "boot_memory_init.mif"):
         (root / "platforms" / name).write_text(f"-- {name}\n")
@@ -89,7 +89,7 @@ def test_the_memory_images_of_the_platform_enter_the_project(
 def test_a_platform_without_images_gets_no_mif_in_the_project(
     tmp_path: Path,
 ) -> None:
-    """Nothing is written for an image the platform does not have."""
+    """Nada é gravado para uma imagem que a plataforma não tem."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root))
     folder = root / "build" / "de0-cv-de0-cv"
@@ -100,7 +100,7 @@ def test_a_platform_without_images_gets_no_mif_in_the_project(
 def test_the_check_flags_a_missing_or_stale_memory_image(
     tmp_path: Path,
 ) -> None:
-    """`--check` flags a project whose image differs from the file."""
+    """`--check` acusa projeto cuja imagem difere do arquivo."""
     root = _root(tmp_path)
     (root / "platforms" / "boot_memory_init.mif").write_text("new\n")
     cmd_board_generate(_args(root))
@@ -115,7 +115,7 @@ def test_the_check_flags_a_missing_or_stale_memory_image(
 def test_the_report_flags_exit_zero_when_nothing_is_lost(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Against the real files, only generated names differ."""
+    """Frente aos arquivos reais, só os nomes gerados diferem."""
     root = _root(tmp_path)
     sources = ["--ignore-source"]
     del sources
@@ -146,7 +146,7 @@ def test_the_report_flags_exit_zero_when_nothing_is_lost(
 
 
 def test_an_invalid_input_exits_with_status_two(tmp_path: Path) -> None:
-    """An unknown board is an input error, status 2."""
+    """Uma placa desconhecida é erro de entrada, status 2."""
     root = _root(tmp_path)
     with pytest.raises(SystemExit) as caught:
         cmd_board_generate(_args(root, select_board="de2-116"))
@@ -156,7 +156,7 @@ def test_an_invalid_input_exits_with_status_two(tmp_path: Path) -> None:
 def test_check_passes_after_a_write_and_fails_on_a_changed_file(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`--check` writes nothing and finds a file that differs."""
+    """`--check` não grava nada e acha um arquivo diferente."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root))
     qsf = root / "build" / "de0-cv-de0-cv" / "de0_cv_de0_cv.qsf"
@@ -172,7 +172,7 @@ def test_check_passes_after_a_write_and_fails_on_a_changed_file(
 def test_check_reports_a_project_that_was_never_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A missing project is a problem of `--check`, not a write."""
+    """Projeto ausente é problema para o `--check`, que não o grava."""
     root = _root(tmp_path)
     with pytest.raises(SystemExit) as caught:
         cmd_board_generate(_args(root, check=True))
@@ -186,7 +186,7 @@ def test_the_memory_map_goes_through_generate_memory_map(
     written: list[Path],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A platform with `generate` gets its map from the same code."""
+    """Plataforma com `generate` tem o mapa feito pelo mesmo código."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root))
     check_equal([path.name for path in written], ["de0-cv.yaml"])
@@ -198,7 +198,7 @@ def test_the_memory_map_goes_through_generate_memory_map(
 def test_the_top_field_of_the_platform_is_the_default_target(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Without `--target` the closure is that of the `top` field."""
+    """Sem `--target`, o fecho é o do campo `top`."""
     root = _root(tmp_path)
     seen: list[list[str]] = []
 
@@ -221,7 +221,7 @@ def test_the_top_field_of_the_platform_is_the_default_target(
 def test_sources_start_from_the_checkout_that_holds_the_platform(
     tmp_path: Path,
 ) -> None:
-    """A consumer root uses the repository of the platform submodule."""
+    """Uma raiz consumidora usa o repositório do submódulo."""
     repo = tmp_path / "Insper-RISC-V"
     platform = repo / "src/fam/p/platform.yaml"
     platform.parent.mkdir(parents=True)
@@ -233,7 +233,7 @@ def test_sources_start_from_the_checkout_that_holds_the_platform(
 def test_a_platform_in_the_workspace_keeps_the_workspace_root(
     tmp_path: Path,
 ) -> None:
-    """When the workspace is the repository, nothing changes."""
+    """Quando o workspace é o repositório, nada muda."""
     platform = tmp_path / "src/fam/p/platform.yaml"
     platform.parent.mkdir(parents=True)
     platform.write_text("platform: p\n")
@@ -244,7 +244,7 @@ def test_a_platform_in_the_workspace_keeps_the_workspace_root(
 def test_without_a_manifest_the_workspace_root_is_the_fallback(
     tmp_path: Path,
 ) -> None:
-    """No `paths.yaml` above the platform falls back to the root."""
+    """Sem `paths.yaml` acima da plataforma, vale a raiz."""
     platform = tmp_path / "p/platform.yaml"
     platform.parent.mkdir()
     platform.write_text("platform: p\n")
@@ -255,7 +255,7 @@ def test_without_a_manifest_the_workspace_root_is_the_fallback(
 def test_a_consumer_root_writes_the_map_files_in_the_platform_repo(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The files of the map belong to the repository of the platform."""
+    """Os arquivos do mapa são do repositório da plataforma."""
     repo = _root(tmp_path / "consumer" / "Insper-RISC-V")
     (repo / "paths.yaml").write_text("tree: {}\n")
     roots: list[Path] = []
@@ -280,7 +280,7 @@ def test_a_consumer_root_writes_the_map_files_in_the_platform_repo(
 def test_a_platform_without_the_boot_image_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A missing `boot_memory_init.mif` stops the command with 2."""
+    """Sem o `boot_memory_init.mif`, o comando para com status 2."""
     root = _root(tmp_path)
     with pytest.raises(SystemExit) as stop:
         cmd_board_generate(_args(root, no_boot_image=False))
@@ -292,7 +292,7 @@ def test_a_platform_without_the_boot_image_is_refused(
 def test_the_boot_image_next_to_the_platform_lets_it_go_on(
     tmp_path: Path,
 ) -> None:
-    """With the file beside the platform the project is written."""
+    """Com o arquivo ao lado da plataforma, o projeto é gravado."""
     root = _root(tmp_path)
     (root / "platforms" / project.BOOT_IMAGE).write_text(
         "DEPTH = 1;\n", encoding="utf-8"
@@ -302,7 +302,7 @@ def test_the_boot_image_next_to_the_platform_lets_it_go_on(
 
 
 def test_no_boot_image_goes_on_without_the_file(tmp_path: Path) -> None:
-    """The option is the explicit way to skip the image."""
+    """A opção é o jeito explícito de dispensar a imagem."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root, no_boot_image=True))
     check(any((root / "build").glob("*/*.qpf")))

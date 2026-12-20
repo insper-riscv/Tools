@@ -1,8 +1,8 @@
-"""End-to-end test of generate_golden against real Spike and GCC.
+"""Teste de ponta a ponta do generate_golden com Spike e GCC reais.
 
-Covers the whole chain (compile, run under Spike until tohost, read the
-signature, emit the golden JSON) for a C test and an asm test
-(fixtures/htif_min/). Skipped if either tool is missing.
+Cobre a cadeia inteira (compilar, rodar no Spike até o tohost, ler a
+assinatura, emitir o JSON golden) para um teste C e um teste asm
+(fixtures/htif_min/). É pulado se faltar uma das ferramentas.
 """
 
 import json
@@ -31,8 +31,8 @@ pytestmark = pytest.mark.skipif(
     reason=f"needs {GCC} and spike on PATH (see insper-riscv/Infra)",
 )
 
-# Address/value the fixtures write, and the value each is expected to
-# leave there; see pass_c.c / pass_asm.S.
+# Endereço que as fixtures escrevem e o valor que cada uma deve deixar
+# lá; veja pass_c.c e pass_asm.S.
 ADDR = 0x80000100
 EXPECTED = {
     "pass_c.c": 0xAABBCCDD,
@@ -53,7 +53,7 @@ def _compile(source: Path, tmp_path: Path) -> Path:
 
 
 def _target() -> SpikeTarget:
-    # Presence is guaranteed by the skipif of pytestmark above.
+    # A presença é garantida pelo skipif do pytestmark acima.
     return SpikeTarget(
         spike_bin=require_str(SPIKE_BIN),
         nm_bin=NM,
@@ -67,8 +67,8 @@ def _target() -> SpikeTarget:
 def test_generate_golden_reads_back_expected_bytes(
     source_name: str, tmp_path: Path
 ) -> None:
-    """Generate golden reads back expected bytes."""
-    check_is_not(SPIKE_BIN, None)  # guaranteed by pytestmark's skipif above
+    """O `generate_golden` lê de volta os bytes esperados."""
+    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / source_name, tmp_path)
 
     golden = generate_golden(
@@ -87,13 +87,13 @@ def test_generate_golden_reads_back_expected_bytes(
 def test_generate_golden_json_round_trips_through_compare(
     tmp_path: Path,
 ) -> None:
-    """Exercise the full CLI-facing path.
+    """Exercita o caminho completo que a CLI usa.
 
-    Same as above, but writes the golden JSON to disk, then reads it
-    back with json.loads the way a human/CI would, confirming the
-    file itself (not just the in-memory dict) is correct.
+    Igual ao anterior, mas grava o JSON golden em disco e o relê com
+    json.loads, como faria uma pessoa ou a CI, confirmando que o
+    próprio arquivo (e não só o dict em memória) está certo.
     """
-    check_is_not(SPIKE_BIN, None)  # guaranteed by pytestmark's skipif above
+    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / "pass_c.c", tmp_path)
 
     golden = generate_golden(
@@ -109,16 +109,16 @@ def test_generate_golden_json_round_trips_through_compare(
     check_equal({int(k, 16): v for k, v in on_disk.items()}, golden)
     check_equal(
         on_disk[f"0x{ADDR:08X}"], 0xDD
-    )  # low byte of 0xAABBCCDD, little-endian
+    )  # byte baixo de 0xAABBCCDD, little-endian
 
 
 def test_symbol_range_resolves_address_and_size(tmp_path: Path) -> None:
-    """symbol_range should resolve a global's address and byte size.
+    """O symbol_range resolve o endereço e o tamanho de um global.
 
-    pass_c_symbol.c declares `volatile unsigned int results[2]`, an
-    8-byte object, with no explicit address, unlike the other
-    fixtures' hardcoded 0x80000100 pointer. Proves --symbol needs no
-    address arithmetic from the caller at all, just a name.
+    O pass_c_symbol.c declara `volatile unsigned int results[2]`, um
+    objeto de 8 bytes, sem endereço explícito, ao contrário do
+    ponteiro fixo 0x80000100 das outras fixtures. Prova que o --symbol
+    não exige nenhuma conta de endereço de quem chama, só um nome.
     """
     elf = _compile(FIXTURES / "pass_c_symbol.c", tmp_path)
     start, end = symbol_range(NM, elf, "results")
@@ -128,13 +128,13 @@ def test_symbol_range_resolves_address_and_size(tmp_path: Path) -> None:
 def test_generate_golden_by_symbol_matches_explicit_start_end(
     tmp_path: Path,
 ) -> None:
-    """generate_golden fed symbol_range should match a chosen range.
+    """O generate_golden com o symbol_range bate com a faixa escolhida.
 
-    Cross-checks the --symbol path against the pre-existing
-    --start/--end path on the same fixture, rather than just trusting
-    symbol_range's own address/size math in isolation.
+    Cruza o caminho --symbol com o caminho --start/--end já existente
+    na mesma fixture, em vez de só confiar na conta de endereço e
+    tamanho do symbol_range isolada.
     """
-    check_is_not(SPIKE_BIN, None)  # guaranteed by pytestmark's skipif above
+    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / "pass_c_symbol.c", tmp_path)
     start, end = symbol_range(NM, elf, "results")
 
@@ -156,8 +156,8 @@ def test_generate_golden_by_symbol_matches_explicit_start_end(
 def test_generate_golden_rounds_a_partial_word_range_up(
     tmp_path: Path,
 ) -> None:
-    """Generate golden rounds a partial word range up."""
-    check_is_not(SPIKE_BIN, None)  # guaranteed by pytestmark's skipif above
+    """O `generate_golden` arredonda para cima uma palavra parcial."""
+    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / "pass_asm.S", tmp_path)
 
     golden = generate_golden(

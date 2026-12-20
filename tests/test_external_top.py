@@ -1,4 +1,4 @@
-"""Tests of the top of a board with external peripherals."""
+"""Testes do topo de uma placa com periféricos externos."""
 
 import re
 from pathlib import Path
@@ -12,7 +12,7 @@ from riscv_tools.board_inputs import InputError
 
 
 def _top(tmp_path: Path, kind: str) -> tuple[str, list[str]]:
-    """Generate an example and give the top and the warnings."""
+    """Gera um exemplo e devolve o topo e os avisos."""
     result = generate(request(tmp_path, kind))
     text = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
     return " ".join(text.split()), result.warnings
@@ -22,7 +22,7 @@ def _top(tmp_path: Path, kind: str) -> tuple[str, list[str]]:
 def test_every_example_generates_its_instance(
     kind: str, tmp_path: Path
 ) -> None:
-    """The top instantiates each peripheral next to the SoC."""
+    """O topo instancia cada periférico ao lado do SoC."""
     text, _ = _top(tmp_path, kind)
     check_in("soc_inst : entity work.soc", text)
     check_in("ext_indices => EXT_INDICES", text)
@@ -37,7 +37,7 @@ def test_every_example_generates_its_instance(
 def test_no_local_signal_repeats_the_name_of_a_port(
     kind: str, tmp_path: Path
 ) -> None:
-    """VHDL ignores case: `sd_dat` would collide with `SD_DAT`."""
+    """O VHDL ignora a caixa, e `sd_dat` colidiria com `SD_DAT`."""
     text, _ = _top(tmp_path, kind)
     ports = {
         name.lower()
@@ -52,7 +52,7 @@ def test_no_local_signal_repeats_the_name_of_a_port(
 
 
 def test_the_hdmi_clock_line_is_not_read_back(tmp_path: Path) -> None:
-    """The transmitter has no input for SCL."""
+    """O transmissor não tem entrada para o SCL."""
     text, _ = _top(tmp_path, "hdmi")
     check_not_in(" i_i2c_scl => ", text)
     check_in(" i_i2c_sda => ", text)
@@ -61,7 +61,7 @@ def test_the_hdmi_clock_line_is_not_read_back(tmp_path: Path) -> None:
 def test_ps2_keyboard_and_mouse_take_the_two_channels(
     tmp_path: Path,
 ) -> None:
-    """Each PS/2 peripheral uses the pins of its own copy."""
+    """Cada periférico PS/2 usa os pinos da sua própria cópia."""
     text, warnings = _top(tmp_path, "ps2")
     check_in("inst_kbd : entity work.ps2_keyboard", text)
     check_in("io_ps2_clk => PS2_CLK, io_ps2_dat => PS2_DAT", text)
@@ -73,7 +73,7 @@ def test_ps2_keyboard_and_mouse_take_the_two_channels(
 
 
 def test_ps2_times_follow_the_core_clock(tmp_path: Path) -> None:
-    """The cycle counts are the ones of 50 MHz, scaled to the core."""
+    """As contagens de ciclos são as de 50 MHz, escaladas ao core."""
     (tmp_path / "a").mkdir()
     base, _ = _top(tmp_path / "a", "ps2")
     check_in("filter_cycles => 8", base)
@@ -102,7 +102,7 @@ def test_ps2_times_follow_the_core_clock(tmp_path: Path) -> None:
 def test_the_sd_card_in_spi_mode_uses_clk_cmd_and_dat(
     tmp_path: Path,
 ) -> None:
-    """MOSI goes on CMD, MISO is DAT(0) and CS is DAT(3)."""
+    """O MOSI vai no CMD, o MISO é o DAT(0) e o CS é o DAT(3)."""
     text, _ = _top(tmp_path, "sd_spi")
     check_in(
         "inst_sd : entity work.sd_spi generic map (clock_hz => 50000000)", text
@@ -115,7 +115,7 @@ def test_the_sd_card_in_spi_mode_uses_clk_cmd_and_dat(
 
 
 def test_the_i2c_pins_are_open_drain(tmp_path: Path) -> None:
-    """The bus pulls the pin low or lets it go."""
+    """O barramento puxa o pino para baixo ou o solta."""
     text, _ = _top(tmp_path, "i2c")
     check_in("EEP_I2C_SCLK <= '0' when eeprom_scl_low = '1' else 'Z';", text)
     check_in("I2C_SDAT <= '0' when audio_i2c_sda_low = '1' else 'Z';", text)
@@ -124,7 +124,7 @@ def test_the_i2c_pins_are_open_drain(tmp_path: Path) -> None:
 def test_the_usb_bridge_gets_its_polarity_and_tristate(
     tmp_path: Path,
 ) -> None:
-    """The HPI data bus is tri-stated with the enable of the entity."""
+    """O barramento de dados HPI é tri-state pelo enable da entidade."""
     text, _ = _top(tmp_path, "usb")
     check_in("int_active_low => true", text)
     check_in(
@@ -136,7 +136,7 @@ def test_the_usb_bridge_gets_its_polarity_and_tristate(
 
 
 def test_the_adc_picks_the_entity_by_chip(tmp_path: Path) -> None:
-    """Each chip has its entity, the ADC with its pin."""
+    """Cada chip tem a sua entidade, e o ADC o seu pino."""
     text, warnings = _top(tmp_path, "adc")
     check_in("inst_adc0 : entity work.adc128s022", text)
     check_in("o_adc_saddr => ADC_SADDR", text)
@@ -149,7 +149,7 @@ def test_the_adc_picks_the_entity_by_chip(tmp_path: Path) -> None:
 
 
 def test_video_gets_the_pixel_clock_and_its_generics(tmp_path: Path) -> None:
-    """The video takes a PLL output and the plan as generics."""
+    """O vídeo recebe uma saída da PLL e o plano como generics."""
     result = generate(request(tmp_path, "video"))
     text = " ".join(
         next(
@@ -170,7 +170,7 @@ def test_video_gets_the_pixel_clock_and_its_generics(tmp_path: Path) -> None:
 def test_a_platform_without_external_peripherals_has_no_bus(
     tmp_path: Path,
 ) -> None:
-    """The generated top is the same as before without the kinds."""
+    """Sem esses tipos, o topo gerado é o mesmo de antes."""
     req = request(tmp_path, "ir")
     text = req.platform_file.read_text(encoding="utf-8")
     req.platform_file.write_text(
@@ -186,7 +186,7 @@ def test_a_platform_without_external_peripherals_has_no_bus(
 def test_hdmi_audio_wires_the_i2s_pins_and_its_generics(
     tmp_path: Path,
 ) -> None:
-    """The I2S entity gets the four pins and each field as a generic."""
+    """A entidade I2S recebe os quatro pinos e cada campo em generic."""
     text, _ = _top(tmp_path, "hdmi_audio")
     check_in("inst_hdmi_audio : entity work.hdmi_audio", text)
     for generic in (
@@ -215,7 +215,7 @@ def test_hdmi_audio_wires_the_i2s_pins_and_its_generics(
 def test_hdmi_audio_is_left_out_when_the_board_lacks_the_role(
     tmp_path: Path,
 ) -> None:
-    """With `need: optional` a board without the I2S pins skips it."""
+    """Com `need: optional`, placa sem os pinos I2S fica sem ele."""
     req = request(tmp_path, "hdmi_audio")
     board = req.boards_dir / "example" / "board.yaml"
     board.write_text(
@@ -243,7 +243,7 @@ def test_hdmi_audio_is_left_out_when_the_board_lacks_the_role(
 
 
 def test_the_uart_wires_the_flow_control_lines(tmp_path: Path) -> None:
-    """RTS and CTS reach the pins and the queue depths are generics."""
+    """RTS e CTS chegam aos pinos e as filas têm tamanho em generic."""
     text, _ = _top(tmp_path, "uart")
     check_in("inst_serial : entity work.uart", text)
     for generic in (
@@ -262,7 +262,7 @@ def test_the_uart_wires_the_flow_control_lines(tmp_path: Path) -> None:
 
 
 def test_the_uart_without_flow_pins_ties_cts_low(tmp_path: Path) -> None:
-    """A board with only RX and TX leaves CTS at '0' and RTS open."""
+    """Uma placa só com RX e TX deixa o CTS em '0' e o RTS aberto."""
     req = request(tmp_path, "uart")
     board = req.boards_dir / "example" / "board.yaml"
     board.write_text(
@@ -281,7 +281,7 @@ def test_the_uart_without_flow_pins_ties_cts_low(tmp_path: Path) -> None:
 
 
 def test_the_eth_mac_and_mdio_fields_are_generics(tmp_path: Path) -> None:
-    """The MAC and the MDIO master each take their own generics."""
+    """O MAC e o mestre MDIO recebem cada um os seus generics."""
     text, _ = _top(tmp_path, "eth")
     for generic in (
         "phy_addr => 16",
@@ -297,13 +297,13 @@ def test_the_eth_mac_and_mdio_fields_are_generics(tmp_path: Path) -> None:
 
 
 def _sdc(tmp_path: Path, kind: str) -> str:
-    """Generate an example and give its constraints."""
+    """Gera um exemplo e devolve as suas constraints."""
     result = generate(request(tmp_path, kind))
     return next(t for n, t in result.files.items() if n.endswith(".sdc"))
 
 
 def test_the_wifi_wires_control_spi_and_uart(tmp_path: Path) -> None:
-    """GPIO0 is tri-stated by the enable, the rest goes to the pins."""
+    """O GPIO0 é tri-state pelo enable e o resto vai aos pinos."""
     text, warnings = _top(tmp_path, "wifi")
     check_in("inst_wifi : entity work.wifi", text)
     for generic in (
@@ -337,7 +337,7 @@ def test_the_wifi_wires_control_spi_and_uart(tmp_path: Path) -> None:
 def test_the_wifi_without_spi_and_uart_pins_parks_the_lines(
     tmp_path: Path,
 ) -> None:
-    """Outputs stay open and inputs rest at their idle level."""
+    """As saídas ficam abertas e as entradas no nível de repouso."""
     req = request(tmp_path, "wifi")
     board = req.boards_dir / "example" / "board.yaml"
     board.write_text(
@@ -367,7 +367,7 @@ def test_the_wifi_without_spi_and_uart_pins_parks_the_lines(
 
 
 def test_the_wifi_pins_have_no_timing_requirement(tmp_path: Path) -> None:
-    """Every pin of the module is cut from the core clock."""
+    """Todo pino do módulo é cortado do relógio do core."""
     sdc = _sdc(tmp_path, "wifi")
     check_in("set_false_path -from [get_ports {WM_ACK}]", sdc)
     check_in("set_false_path -to   [get_ports {WM_SCK}]", sdc)
@@ -377,7 +377,7 @@ def test_the_wifi_pins_have_no_timing_requirement(tmp_path: Path) -> None:
 def test_the_camera_samples_the_lanes_in_a_ddr_register(
     tmp_path: Path,
 ) -> None:
-    """The entity gets the camera clock and two bits of each lane."""
+    """A entidade recebe o relógio da câmera e dois bits por lane."""
     text, warnings = _top(tmp_path, "mipi")
     for found in (
         "inst_camera : entity work.mipi generic map (lanes => 2",
@@ -399,7 +399,7 @@ def test_the_camera_samples_the_lanes_in_a_ddr_register(
 def test_the_camera_i2c_is_the_third_copy_of_the_i2c_role(
     tmp_path: Path,
 ) -> None:
-    """The entity has no I2C, so the bus is an `i2c` peripheral."""
+    """A entidade não tem I2C, e o barramento é um periférico `i2c`."""
     text, _ = _top(tmp_path, "mipi")
     check_in("inst_camera_i2c : entity work.i2c_master", text)
     check_in("MIPI_SCL <= '0' when camera_i2c_scl_low = '1'", text)
@@ -407,7 +407,7 @@ def test_the_camera_i2c_is_the_third_copy_of_the_i2c_role(
 
 
 def test_the_lanes_follow_the_width_of_the_pin(tmp_path: Path) -> None:
-    """Without `lanes` the generic is the number of bits of `d`."""
+    """Sem `lanes`, o generic é o número de bits de `d`."""
     req = request(tmp_path, "mipi")
     req.platform_file.write_text(
         req.platform_file.read_text(encoding="utf-8").replace(
@@ -426,7 +426,7 @@ def test_the_lanes_follow_the_width_of_the_pin(tmp_path: Path) -> None:
 def test_lanes_that_differ_from_the_pin_width_are_refused(
     tmp_path: Path,
 ) -> None:
-    """The generator stops, and `check-boards` reports it as V24."""
+    """O gerador para, e o `check-boards` relata o caso como V24."""
     req = request(tmp_path, "mipi")
     req.platform_file.write_text(
         req.platform_file.read_text(encoding="utf-8").replace(
@@ -441,7 +441,7 @@ def test_lanes_that_differ_from_the_pin_width_are_refused(
 def test_the_camera_clock_is_constrained_and_async_to_the_soc(
     tmp_path: Path,
 ) -> None:
-    """The LVDS clock gets a clock of its own, apart from the SoC."""
+    """O relógio LVDS ganha um clock próprio, à parte do SoC."""
     sdc = _sdc(tmp_path, "mipi")
     check_in("create_clock -name MIPI_CLK -period 5.000", sdc)
     check_in("set_clock_groups -asynchronous", sdc)
@@ -451,7 +451,7 @@ def test_the_camera_clock_is_constrained_and_async_to_the_soc(
 def test_the_tmds_output_wires_pairs_clocks_and_hot_plug(
     tmp_path: Path,
 ) -> None:
-    """The pairs, the three clocks and `hpd` reach the wrapper."""
+    """Os pares, os três relógios e o `hpd` chegam ao wrapper."""
     text, warnings = _top(tmp_path, "hdmi_tmds")
     for found in (
         "inst_hdmi : entity work.hdmi_tmds_tx generic map (fb_width => 320",
@@ -474,7 +474,7 @@ def test_the_tmds_output_wires_pairs_clocks_and_hot_plug(
 
 
 def test_the_tmds_ddc_is_a_separate_i2c_master(tmp_path: Path) -> None:
-    """The wrapper has no DDC, so `scl` and `sda` go to an `i2c`."""
+    """O wrapper não tem DDC, e `scl` e `sda` vão a um `i2c`."""
     text, _ = _top(tmp_path, "hdmi_tmds")
     check_in("inst_hdmi_ddc : entity work.i2c_master", text)
     check_in("TMDS_SCL <= '0' when hdmi_ddc_scl_low = '1'", text)
@@ -483,7 +483,7 @@ def test_the_tmds_ddc_is_a_separate_i2c_master(tmp_path: Path) -> None:
 
 
 def test_the_tmds_without_hpd_ties_it_to_zero(tmp_path: Path) -> None:
-    """A board role without `hpd` leaves the monitor as absent."""
+    """Um papel de placa sem `hpd` deixa o monitor como ausente."""
     req = request(tmp_path, "hdmi_tmds")
     board = req.boards_dir / "example" / "board.yaml"
     board.write_text(
@@ -500,7 +500,7 @@ def test_the_tmds_without_hpd_ties_it_to_zero(tmp_path: Path) -> None:
 
 
 def test_the_tmds_pins_have_no_timing_requirement(tmp_path: Path) -> None:
-    """The pairs and `hpd` are cut from the core clock."""
+    """Os pares e o `hpd` são cortados do relógio do core."""
     sdc = _sdc(tmp_path, "hdmi_tmds")
     check_in("set_false_path -to   [get_ports {TMDS[*]}]", sdc)
     check_in("set_false_path -to   [get_ports {TMDS_CLK}]", sdc)

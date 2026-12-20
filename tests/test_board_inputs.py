@@ -1,4 +1,4 @@
-"""Tests for board_inputs (the catalog read by board_schema)."""
+"""Testes do board_inputs (o catálogo lido pelo board_schema)."""
 
 import pytest
 from multifpga_support import BOARD_NAMES, BOARDS, CHIPS, inputs_of
@@ -12,7 +12,7 @@ from riscv_tools.board_inputs import (
 
 
 def test_the_six_boards_load() -> None:
-    """Each board of the fixtures loads with its family and pins."""
+    """Cada placa das fixtures carrega com a sua família e pinos."""
     for name in BOARD_NAMES:
         inputs = inputs_of(name)
         check_equal(inputs.board["board"], name)
@@ -21,7 +21,7 @@ def test_the_six_boards_load() -> None:
 
 
 def test_a_chip_inherits_from_its_parent() -> None:
-    """`extends` brings the parent's timing and keeps own fields."""
+    """`extends` traz o timing do pai e mantém os campos próprios."""
     chip = inputs_of("de2-115").chips["IS42S16320B-7"]
     check_equal(chip["timing"]["trcd_ps"], 15000)
     check_equal(chip["chip"], "IS42S16320B-7")
@@ -31,12 +31,12 @@ def test_a_chip_inherits_from_its_parent() -> None:
 
 
 def test_only_the_chips_with_timings_are_loaded() -> None:
-    """The EPCS64 of the DE0-Nano has no timing to load."""
+    """A EPCS64 da DE0-Nano não tem timing para carregar."""
     check_equal(list(inputs_of("de0-nano").chips), ["IS42S16160B-7"])
 
 
 def test_the_board_name_comes_from_the_platform() -> None:
-    """The command line wins, then `board`, then a single `boards`."""
+    """Vence a linha de comando, depois `board`, depois `boards`."""
     check_equal(
         resolve_board_name({"board": "auto", "boards": ["x"]}, None), "x"
     )
@@ -47,7 +47,7 @@ def test_the_board_name_comes_from_the_platform() -> None:
 
 
 def test_an_unknown_board_lists_the_known_ones() -> None:
-    """V1: the message names the board and the known ones."""
+    """V1: a mensagem cita a placa pedida e as conhecidas."""
     with pytest.raises(InputError, match=r"de2-116.*known: \['de0-cv"):
         load_inputs(
             BOARDS.parent / "platforms" / "de0-cv.yaml",

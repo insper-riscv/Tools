@@ -1,4 +1,4 @@
-"""Tests for the C++ support of the compiler (none needs a GCC)."""
+"""Testes do suporte a C++ do compilador (nenhum precisa de um GCC)."""
 
 import stat
 from pathlib import Path
@@ -31,35 +31,35 @@ PICOLIBC = {"gcc": "riscv32-unknown-elf-gcc", "libc": "picolibc"}
 
 
 def test_cxx_defaults_to_off() -> None:
-    """Without `cxx` the C++ support is off."""
+    """Sem `cxx`, o suporte a C++ fica desligado."""
     check_false(cxx_enabled({}))
     check_false(cxx_enabled({"libc": "picolibc"}))
 
 
 def test_cxx_with_picolibc_is_on() -> None:
-    """`cxx: true` with picolibc turns the C++ support on."""
+    """`cxx: true` com picolibc liga o suporte a C++."""
     check(cxx_enabled({**PICOLIBC, "cxx": True}))
 
 
 def test_cxx_with_a_specs_file_is_on() -> None:
-    """`cxx: true` with a specs file turns the C++ support on."""
+    """`cxx: true` com um arquivo de specs liga o suporte a C++."""
     check(cxx_enabled({"specs": "p.specs", "cxx": True}))
 
 
 def test_cxx_without_picolibc_is_refused() -> None:
-    """C++ has no libc to stand on with `libc: none`."""
+    """Com `libc: none`, o C++ não tem uma libc em que se apoiar."""
     with pytest.raises(ValueError, match=r"toolchain\.cxx needs"):
         cxx_enabled({"libc": "none", "cxx": True})
 
 
 def test_cxx_must_be_a_boolean() -> None:
-    """A string is not a switch."""
+    """Uma string não é uma chave liga/desliga."""
     with pytest.raises(ValueError, match="true or false"):
         cxx_enabled({**PICOLIBC, "cxx": "yes"})
 
 
 def test_the_gxx_is_the_gcc_with_the_name_changed() -> None:
-    """The `g++` of a toolchain is derived from its `gcc`."""
+    """O `g++` de uma toolchain é derivado do `gcc` dela."""
     check_equal(
         gxx_for({"gcc": "riscv32-unknown-elf-gcc"}), "riscv32-unknown-elf-g++"
     )
@@ -70,18 +70,18 @@ def test_the_gxx_is_the_gcc_with_the_name_changed() -> None:
 
 
 def test_the_gxx_can_be_named() -> None:
-    """`toolchain.gxx` wins over the derived name."""
+    """`toolchain.gxx` vence o nome derivado."""
     check_equal(gxx_for({"gcc": "cc", "gxx": "my-g++"}), "my-g++")
 
 
 def test_the_gxx_cannot_be_derived_from_a_odd_name() -> None:
-    """A gcc that does not end in `gcc` needs `toolchain.gxx`."""
+    """Um gcc cujo nome não termina em `gcc` exige `toolchain.gxx`."""
     with pytest.raises(ValueError, match=r"toolchain\.gxx"):
         gxx_for({"gcc": "cc"})
 
 
 def test_cxx_sources_are_cc_and_cpp() -> None:
-    """Only `.cc` and `.cpp` are compiled as C++."""
+    """Só `.cc` e `.cpp` são compilados como C++."""
     check(is_cxx_source(Path("src.cc")))
     check(is_cxx_source(Path("src.cpp")))
     check_false(is_cxx_source(Path("src.c")))
@@ -89,7 +89,7 @@ def test_cxx_sources_are_cc_and_cpp() -> None:
 
 
 def test_cxx_flags_use_the_cpp_specs_and_linker_script() -> None:
-    """The flags link the unwind objects and the C++ linker script."""
+    """As opções linkam os objetos de unwind e o script de C++."""
     flags = cxx_flags(PICOLIBC)
     check_in("--specs=picolibcpp.specs", flags)
     check_in("--crt0=hosted", flags)
@@ -97,21 +97,21 @@ def test_cxx_flags_use_the_cpp_specs_and_linker_script() -> None:
 
 
 def test_cxx_flags_leave_a_project_linker_script_alone() -> None:
-    """With a linker script of its own the project picks it."""
+    """Com script de link próprio, é o projeto que o escolhe."""
     check_false("-T" in cxx_flags(PICOLIBC, own_linker=True))
 
 
 def _library(tmp_path: Path, folder: str) -> str:
-    """Make a `libstdc++.a` in a folder and return a path to it."""
+    """Cria um `libstdc++.a` numa pasta e devolve um caminho até ele."""
     path = tmp_path / "lib" / folder
     path.mkdir(parents=True, exist_ok=True)
     (path / "libstdc++.a").write_text("")
-    # The driver prints the path with a detour through `..`.
+    # O driver imprime o caminho com um desvio por `..`.
     return str(tmp_path / "gcc" / ".." / "lib" / folder / "libstdc++.a")
 
 
 def test_the_library_of_the_variant_is_accepted(tmp_path: Path) -> None:
-    """The file in the folder of the variant is the library."""
+    """O arquivo na pasta da variante é a biblioteca."""
     check(
         library_is_of_variant(_library(tmp_path, "rv32i/ilp32"), "rv32i/ilp32")
     )
@@ -120,25 +120,25 @@ def test_the_library_of_the_variant_is_accepted(tmp_path: Path) -> None:
 def test_the_library_of_the_default_variant_is_accepted(
     tmp_path: Path,
 ) -> None:
-    """The default variant has no folder of its own."""
+    """A variante padrão não tem pasta própria."""
     check(library_is_of_variant(_library(tmp_path, "."), "."))
 
 
 def test_the_library_of_another_variant_is_refused(tmp_path: Path) -> None:
-    """The driver falls back to the default folder, not the variant."""
+    """O driver recorre à pasta padrão, que não é a da variante."""
     found = _library(tmp_path, ".")
     check_false(library_is_of_variant(found, "rv32ima_zaamo_zalrsc/ilp32"))
 
 
 def test_a_bare_name_means_the_library_is_missing(tmp_path: Path) -> None:
-    """The driver prints the bare name when it finds nothing."""
+    """O driver imprime só o nome quando não acha nada."""
     check_false(library_is_of_variant("libstdc++.a", "."))
     check_false(library_is_of_variant("", "."))
     check_false(library_is_of_variant(str(tmp_path / "libstdc++.a"), "."))
 
 
 def _fake_gcc(tmp_path: Path, found: str, multidir: str) -> dict[str, Any]:
-    """Write a gcc that answers the two questions, return its config."""
+    """Grava um gcc que responde às 2 perguntas e dá a config dele."""
     script = tmp_path / "fake-gcc"
     script.write_text(
         "#!/bin/sh\n"
@@ -156,7 +156,7 @@ def _fake_gcc(tmp_path: Path, found: str, multidir: str) -> dict[str, Any]:
 def test_a_variant_without_the_library_is_refused_by_name(
     tmp_path: Path,
 ) -> None:
-    """The message names the variant and says the toolchain needs it."""
+    """A mensagem cita a variante e diz que a toolchain precisa dela."""
     cfg = _fake_gcc(tmp_path, "libstdc++.a", "rv32ima_zaamo_zalrsc/ilp32")
     with pytest.raises(CxxLibraryMissingError) as error:
         require_libstdcxx(cfg, "rv32ima", "ilp32")
@@ -167,7 +167,7 @@ def test_a_variant_without_the_library_is_refused_by_name(
 
 
 def test_a_variant_with_the_library_passes(tmp_path: Path) -> None:
-    """A toolchain that has the library raises nothing."""
+    """Uma toolchain que tem a biblioteca não levanta nada."""
     found = _library(tmp_path, "rv32im_zmmul/ilp32")
     cfg = _fake_gcc(tmp_path, found, "rv32im_zmmul/ilp32")
     require_libstdcxx(cfg, "rv32im", "ilp32")
@@ -192,7 +192,7 @@ def _source(tmp_path: Path, name: str = "src.cc") -> Path:
 
 
 def test_a_cxx_source_needs_cxx_on(tmp_path: Path) -> None:
-    """A `.cc` without `toolchain.cxx` stops before the compiler."""
+    """Um `.cc` sem `toolchain.cxx` para antes do compilador."""
     setup = _setup(
         tmp_path, {"gcc": "riscv32-unknown-elf-gcc", "libc": "picolibc"}
     )
@@ -201,7 +201,7 @@ def test_a_cxx_source_needs_cxx_on(tmp_path: Path) -> None:
 
 
 def test_a_cxx_source_refuses_a_project_crt0(tmp_path: Path) -> None:
-    """A crt0 of the project would drop the unwind frame objects."""
+    """Um crt0 do projeto descartaria os objetos de frame do unwind."""
     setup = _setup(
         tmp_path,
         {"gcc": "riscv32-unknown-elf-gcc", "libc": "picolibc", "cxx": True},
@@ -214,7 +214,7 @@ def test_a_cxx_source_refuses_a_project_crt0(tmp_path: Path) -> None:
 def test_a_cxx_source_without_the_library_stops_clearly(
     tmp_path: Path,
 ) -> None:
-    """The refusal comes before the compile, with the variant named."""
+    """A recusa vem antes da compilação e cita a variante."""
     cfg = _fake_gcc(tmp_path, "libstdc++.a", ".")
     setup = _setup(tmp_path, cfg)
     with pytest.raises(CxxLibraryMissingError, match="rv32i"):
@@ -222,7 +222,7 @@ def test_a_cxx_source_without_the_library_stops_clearly(
 
 
 def test_discovery_finds_cc_and_cpp_tests(tmp_path: Path) -> None:
-    """A C++ test is a folder with a `src.cc` or a `src.cpp`."""
+    """Um teste C++ é uma pasta com um `src.cc` ou um `src.cpp`."""
     for name, source in (("a", "src.c"), ("b", "src.cc"), ("c", "src.cpp")):
         (tmp_path / "c" / name).mkdir(parents=True)
         (tmp_path / "c" / name / source).write_text("")
@@ -244,23 +244,23 @@ def test_cxx_standard_flags_hold_gnu23_and_no_warning() -> None:
 
 
 def test_c_extras_drop_the_flags_only_cpp_takes() -> None:
-    """A C compile with `-fno-rtti` stops, so the flag stays off it."""
+    """Compilar C com `-fno-rtti` para, então o C não recebe a opção."""
     flags = ["-DX=1", "-fno-rtti", "-fno-exceptions", "-std=c++26"]
     check_equal(without_cxx_only_flags(flags), ["-DX=1", "-fno-exceptions"])
 
 
 def test_cxx_options_default_to_none() -> None:
-    """Without `cxx_options` a C++ source gets no extra flag."""
+    """Sem `cxx_options`, um fonte C++ não recebe opção extra."""
     check_equal(cxx_options({}), [])
 
 
 def test_cxx_options_are_read_as_given() -> None:
-    """The flags come out in the order they were written."""
+    """As opções saem na ordem em que foram escritas."""
     cfg = {"cxx_options": ["-fno-exceptions", "-fno-rtti"]}
     check_equal(cxx_options(cfg), ["-fno-exceptions", "-fno-rtti"])
 
 
 def test_cxx_options_must_be_a_list_of_strings() -> None:
-    """A bare string would be read as letters: it is refused."""
+    """Uma string solta seria lida letra a letra, e é recusada."""
     with pytest.raises(ValueError, match="list of strings"):
         cxx_options({"cxx_options": "-fno-rtti"})

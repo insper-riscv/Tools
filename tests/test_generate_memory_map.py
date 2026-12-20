@@ -1,4 +1,4 @@
-"""Tests for the files generated from the memory map."""
+"""Testes dos arquivos gerados a partir do mapa de memória."""
 
 import argparse
 import sys
@@ -57,7 +57,7 @@ def _write(root: Path, platform: dict[str, Any] | None = None) -> Path:
 
 
 def test_specs_carries_the_linker_flags_of_the_map(tmp_path: Path) -> None:
-    """The specs file has the base and size of the ROM and the RAM."""
+    """O arquivo specs tem a base e o tamanho da ROM e da RAM."""
     files = render_all(_write(tmp_path), tmp_path)
     text = files[tmp_path / "out/x.specs"]
     _has(
@@ -70,7 +70,7 @@ def test_specs_carries_the_linker_flags_of_the_map(tmp_path: Path) -> None:
 
 
 def test_boot_linker_script_has_the_boot_region(tmp_path: Path) -> None:
-    """The boot linker script has the boot region and the restart."""
+    """O linker script do boot tem a região de boot e o reinício."""
     files = render_all(_write(tmp_path), tmp_path)
     text = files[tmp_path / "out/boot.ld"]
     _has(
@@ -81,7 +81,7 @@ def test_boot_linker_script_has_the_boot_region(tmp_path: Path) -> None:
 
 
 def _profiled(profile: str, **changes: Any) -> dict[str, Any]:
-    """Copy the platform with a profile of ``matrix.yaml``."""
+    """Copia a plataforma com um perfil de ``matrix.yaml``."""
     platform = yaml.safe_load(yaml.safe_dump(PLATFORM))
     platform |= {"profile": profile, "profiles": "matrix.yaml", **changes}
     set_override(None)
@@ -89,18 +89,18 @@ def _profiled(profile: str, **changes: Any) -> dict[str, Any]:
 
 
 def _has(text: str, *lines: str) -> None:
-    """Check that every line is in the text."""
+    """Confere que cada linha está no texto."""
     for line in lines:
         check_in(line, text)
 
 
 def _map_package(base: Path, platform: dict[str, Any] | None = None) -> str:
-    """Render the files of a platform, return the generics package."""
+    """Gera os arquivos da plataforma e retorna o pacote de generics."""
     return render_all(_write(base, platform), base)[base / "out/map_pkg.vhd"]
 
 
 def test_vhdl_package_has_the_generics_in_kib(tmp_path: Path) -> None:
-    """The VHDL package has the core generics and the peripherals."""
+    """O pacote VHDL tem os generics do núcleo e os periféricos."""
     text = _map_package(tmp_path)
     _has(
         text,
@@ -133,7 +133,7 @@ def test_vhdl_package_has_the_generics_in_kib(tmp_path: Path) -> None:
 def test_write_then_check_passes_and_a_change_is_caught(
     tmp_path: Path,
 ) -> None:
-    """A written set checks clean, and an edited file is reported."""
+    """Um conjunto gravado passa, e um arquivo editado é apontado."""
     platform = _write(tmp_path)
     written = write_all(platform, tmp_path)
     check_equal(len(written), 4)
@@ -150,7 +150,7 @@ def test_write_then_check_passes_and_a_change_is_caught(
 def test_an_address_that_is_not_a_whole_kib_is_rejected(
     tmp_path: Path,
 ) -> None:
-    """The core's generics are in KiB, so a ragged end is an error."""
+    """Os generics do núcleo são em KiB, e um fim quebrado é erro."""
     bad = yaml.safe_load(yaml.safe_dump(PLATFORM))
     bad["regions"][1]["size"] = "0x7A0"
     with pytest.raises(ValueError, match="multiple of 1 KiB"):
@@ -158,7 +158,7 @@ def test_an_address_that_is_not_a_whole_kib_is_rejected(
 
 
 def test_an_inconsistent_map_is_not_generated(tmp_path: Path) -> None:
-    """Overlapping regions stop the generation."""
+    """Regiões sobrepostas interrompem a geração."""
     bad = yaml.safe_load(yaml.safe_dump(PLATFORM))
     bad["regions"][2]["base"] = "0x1000"
     with pytest.raises(ValueError, match="overlap"):
@@ -168,7 +168,7 @@ def test_an_inconsistent_map_is_not_generated(tmp_path: Path) -> None:
 def test_the_command_writes_and_checks(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The subcommand writes the files and `--check` then passes."""
+    """O subcomando grava os arquivos, e então `--check` passa."""
     _write(tmp_path)
     args = argparse.Namespace(
         platform="platform.yaml", check=False, root=str(tmp_path), config=None
@@ -187,7 +187,7 @@ def test_the_command_writes_and_checks(
 def test_the_external_flags_appear_when_the_platform_fixes_them(
     tmp_path: Path,
 ) -> None:
-    """`instr_external` and `data_external` become constants."""
+    """`instr_external` e `data_external` viram constantes."""
     fixed = yaml.safe_load(yaml.safe_dump(PLATFORM))
     fixed["generate"]["vhdl"] |= {
         "instr_external": True,
@@ -202,7 +202,7 @@ def test_the_external_flags_appear_when_the_platform_fixes_them(
 
 
 def test_a_peripheral_over_a_region_is_rejected(tmp_path: Path) -> None:
-    """A window that takes bytes of the RAM is an error (V-P5)."""
+    """Uma janela que toma bytes da RAM é um erro (V-P5)."""
     bad = yaml.safe_load(yaml.safe_dump(PLATFORM))
     bad["peripherals"] = [{"name": "UART", "base": "0x10000", "size": "16"}]
     with pytest.raises(ValueError, match="V-P5 peripheral UART and DATA"):
@@ -210,7 +210,7 @@ def test_a_peripheral_over_a_region_is_rejected(tmp_path: Path) -> None:
 
 
 def test_a_removed_window_key_is_rejected(tmp_path: Path) -> None:
-    """`ext_base` and `periph_base` no longer exist (V-P6)."""
+    """`ext_base` e `periph_base` não existem mais (V-P6)."""
     bad = yaml.safe_load(yaml.safe_dump(PLATFORM))
     bad["generate"]["vhdl"] |= {"ext_base": "0x40000000"}
     with pytest.raises(ValueError, match="V-P6 ext_base"):
@@ -218,7 +218,7 @@ def test_a_removed_window_key_is_rejected(tmp_path: Path) -> None:
 
 
 def test_runtime_header_has_the_shared_addresses(tmp_path: Path) -> None:
-    """The header has the RAM end, tohost, fromhost and stdout."""
+    """O header tem o fim da RAM, tohost, fromhost e stdout."""
     files = render_all(_write(tmp_path), tmp_path)
     text = files[tmp_path / "out/memory_map.h"]
     _has(
@@ -234,7 +234,7 @@ def test_runtime_header_has_the_shared_addresses(tmp_path: Path) -> None:
 
 
 def _matrix(root: Path) -> None:
-    """Write a profile spec with both bases and the M extension."""
+    """Grava a especificação de perfis das duas bases e da ext. M."""
     spec = {
         "bases": [
             {"name": "rv32i", "config": {"num_regs": 32}},
@@ -250,7 +250,7 @@ def _matrix(root: Path) -> None:
 def test_the_profile_gives_the_registers_and_the_switches(
     tmp_path: Path,
 ) -> None:
-    """The package has `HAS_E` and one `HAS_*` per extension."""
+    """O pacote tem `HAS_E` e um `HAS_*` por extensão."""
     _matrix(tmp_path)
     small = _profiled("rv32em")
     text = _map_package(tmp_path, small)
@@ -273,7 +273,7 @@ def test_the_profile_gives_the_registers_and_the_switches(
 def test_the_profile_flag_reaches_the_generated_package(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`--profile` on the command line picks the profile of the run."""
+    """`--profile` na linha de comando escolhe o perfil da execução."""
     _matrix(tmp_path)
     small = yaml.safe_load(yaml.safe_dump(PLATFORM))
     small |= {"profile": "rv32i", "profiles": "matrix.yaml"}
@@ -303,7 +303,7 @@ def test_the_profile_flag_reaches_the_generated_package(
 def test_extras_turn_on_what_the_matrix_omits(
     tmp_path: Path,
 ) -> None:
-    """`extras` sets what the matrix omits; the rest is false."""
+    """`extras` liga o que a matriz omite, e o resto fica falso."""
     _matrix(tmp_path)
     small = _profiled("rv32im", extras=["Zimop", "Zihintpause"])
     text = _map_package(tmp_path, small)
@@ -324,7 +324,7 @@ def test_extras_turn_on_what_the_matrix_omits(
 
 
 def _matrix_hpm(root: Path) -> None:
-    """Write a profile spec with Zicsr and Zihpm."""
+    """Grava uma especificação de perfis com Zicsr e Zihpm."""
     spec = {
         "bases": [{"name": "rv32i", "config": {"num_regs": 32}}],
         "extensions": [
@@ -341,7 +341,7 @@ def _matrix_hpm(root: Path) -> None:
 
 
 def test_sscofpmf_extra_needs_zihpm_and_interrupts(tmp_path: Path) -> None:
-    """`Sscofpmf` needs Zihpm and Interrupts and sets `ISA_SSCOFPMF`."""
+    """`Sscofpmf` exige Zihpm e Interrupts e liga `ISA_SSCOFPMF`."""
     _matrix_hpm(tmp_path)
     full = _profiled("rv32i_zihpm", extras=["Interrupts", "Sscofpmf"])
     text = _map_package(tmp_path, full)
@@ -365,7 +365,7 @@ def test_sscofpmf_extra_needs_zihpm_and_interrupts(tmp_path: Path) -> None:
 def test_the_tables_hold_a_base_and_a_mask_per_peripheral(
     tmp_path: Path,
 ) -> None:
-    """The tables list the peripherals in the order of the platform."""
+    """As tabelas listam os periféricos na ordem da plataforma."""
     plat = yaml.safe_load(yaml.safe_dump(PLATFORM))
     plat["peripherals"] = [
         {"name": "A", "base": "0xB0000000", "size": "4M"},
@@ -386,7 +386,7 @@ def test_the_tables_hold_a_base_and_a_mask_per_peripheral(
 
 
 def test_a_peripheral_must_be_aligned_to_its_window(tmp_path: Path) -> None:
-    """A base off its window is an error (V-P2)."""
+    """Uma base desalinhada da sua janela é um erro (V-P2)."""
     bad = yaml.safe_load(yaml.safe_dump(PLATFORM))
     bad["peripherals"] = [{"name": "A", "base": "0xB0000010", "size": "32"}]
     with pytest.raises(ValueError, match="V-P2 peripheral A"):
@@ -423,7 +423,7 @@ def _banks(**change: Any) -> dict[str, Any]:
 
 
 def test_a_bank_is_linked_after_its_header_page(tmp_path: Path) -> None:
-    """The specs of a bank start the program after the header page."""
+    """Os specs do banco iniciam o programa após a página de header."""
     files = render_all(_write(tmp_path, BANKS_PLATFORM), tmp_path)
     text = files[tmp_path / "out/b.specs"]
     _has(
@@ -434,7 +434,7 @@ def test_a_bank_is_linked_after_its_header_page(tmp_path: Path) -> None:
 
 
 def test_the_banks_header_has_the_layout(tmp_path: Path) -> None:
-    """The header carries the magic, the page and each bank."""
+    """O header traz o número mágico, a página e cada banco."""
     files = render_all(_write(tmp_path, BANKS_PLATFORM), tmp_path)
     text = files[tmp_path / "out/instr_banks.h"]
     _has(
@@ -474,21 +474,21 @@ def test_the_banks_header_has_the_layout(tmp_path: Path) -> None:
 def test_a_bad_bank_is_rejected(
     tmp_path: Path, banks: list[dict[str, str]], message: str
 ) -> None:
-    """Banks off the sector, outside the FLASH or overlapping fail."""
+    """Bancos fora do setor, fora da FLASH ou sobrepostos falham."""
     path = _write(tmp_path, _banks(banks=banks))
     with pytest.raises(ValueError, match=message):
         render_all(path, tmp_path)
 
 
 def test_the_flash_must_name_a_region(tmp_path: Path) -> None:
-    """A bank section whose region does not exist fails."""
+    """Uma seção de bancos cuja região não existe falha."""
     path = _write(tmp_path, _banks(region="NOPE"))
     with pytest.raises(ValueError, match="names no region"):
         render_all(path, tmp_path)
 
 
 def test_the_checker_reads_the_bank_symbols(tmp_path: Path) -> None:
-    """A check may expect a bank symbol of the map."""
+    """Uma checagem pode esperar um símbolo de banco do mapa."""
     (tmp_path / "copy.txt").write_text("base=0x4100\n")
     platform = {
         **BANKS_PLATFORM,

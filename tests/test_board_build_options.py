@@ -1,4 +1,4 @@
-"""`project.build` keeps the options of the request while probing."""
+"""O `project.build` mantém as opções do pedido enquanto sonda."""
 
 import argparse
 import shutil
@@ -15,7 +15,7 @@ from riscv_tools.memory_map import Mismatch
 
 @pytest.fixture(autouse=True)
 def _no_memory_map(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Stand in for the memory map files."""
+    """Faz as vezes dos arquivos do mapa de memória."""
 
     def write_all(_platform: Path, _root: Path) -> list[Path]:
         return []
@@ -28,7 +28,7 @@ def _no_memory_map(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _infer_the_clock(pins: Path) -> None:
-    """Make the reference clock pin only inferred."""
+    """Torna o pino do relógio de referência apenas inferido."""
     lines = pins.read_text(encoding="utf-8").splitlines()
     lines = [
         line.replace('confirmed: "repo"', 'confirmed: "inferred"')
@@ -42,7 +42,7 @@ def _infer_the_clock(pins: Path) -> None:
 def _build(
     root: Path, chips: str, accept: bool, inferred: bool = False
 ) -> Path:
-    """Run `board generate` for the DE0-CV fixture."""
+    """Roda `board generate` para a fixture da DE0-CV."""
     shutil.copytree(FIXTURES / "boards", root / "boards")
     shutil.copytree(FIXTURES / "chips", root / chips)
     shutil.copytree(FIXTURES / "platforms", root / "platforms")
@@ -73,7 +73,7 @@ def _build(
 def test_accepting_inferred_pins_reaches_the_first_pass(
     tmp_path: Path,
 ) -> None:
-    """With the option, a board with an inferred pin is generated."""
+    """Com a opção, uma placa com pino inferido é gerada."""
     built = _build(tmp_path, "Memory/chips", accept=True, inferred=True)
     check(built.is_file())
 
@@ -81,11 +81,11 @@ def test_accepting_inferred_pins_reaches_the_first_pass(
 def test_an_inferred_pin_without_the_option_is_refused(
     tmp_path: Path,
 ) -> None:
-    """Without the option the same board is still refused."""
+    """Sem a opção, a mesma placa continua recusada."""
     with pytest.raises(SystemExit):
         _build(tmp_path, "Memory/chips", accept=False, inferred=True)
 
 
 def test_the_chips_come_from_the_catalog_of_the_root(tmp_path: Path) -> None:
-    """A memory repository holds `chips/` at its root."""
+    """Um repositório de memória tem `chips/` na raiz."""
     check(_build(tmp_path, "chips", accept=False).is_file())
