@@ -10,7 +10,7 @@ The JSON interface the PlatformApp uses. The app collects choices and the Tools 
 | Exit status | `0` with `ok` true, `1` with `ok` false, `2` with an invalid command line |
 | Envelope | `schema_version` 1, `command`, `tools_version`, `ok`, `data`, `problems` and, on failure, `error` with `code` and `message` |
 | Finding | `severity` (`error`, `warning` or `note`), `code`, `message` and `path` in the platform document |
-| `error.code` | `invalid_request`, `unsupported_schema`, `invalid_spec`, `invalid_platform`, `check_failed`, `generation_failed`, `git_failed`, `base_missing`, `exists`, `not_found` or `stale_revision` |
+| `error.code` | `invalid_request`, `unsupported_schema`, `invalid_spec`, `invalid_platform`, `check_failed`, `generation_failed`, `git_failed`, `base_missing`, `exists`, `not_found`, `unknown_board` or `stale_revision` |
 | Addresses | As in the file, as `0x` text; `*_bytes` fields are numbers |
 
 ## 2. Commands
@@ -82,7 +82,7 @@ A `base` of `auto` asks the Tools to pick the address. It applies to a whole blo
 | :--- | :--- |
 | Memory of `memory.instructions` or of `memory.data` | The one the memory would have without `base` |
 | `CLINT` and `PLIC` | `0xE0000000` and `0xF0000000`, when free |
-| Other peripherals | The first free and aligned window of the size of the block, from `0x80000000` |
+| Other peripherals | The first free and aligned window of the size of the block, from the first window after `0x80000000` |
 
 With `derive`, what follows from the changes is updated, except what the request itself wrote.
 

@@ -4,7 +4,7 @@ Drives cocotb/GHDL simulation, the simulation-side counterpart to [`orchestrator
 
 Needs GHDL on `PATH`; cocotb is already a dependency of the package.
 
-The `sim` CLI runs every manifest entry by default. `--only` selects named
+The `sim` CLI runs every manifest entry by default (`<build_dir>/sim/manifest.json`, or the one of `--manifest`). `--only` selects named
 tests and `--exclude` omits named tests; both are repeatable and accept
 comma-separated names. Exclusions win when both options name the same test.
 Unknown names and an empty final selection are errors.
@@ -33,7 +33,7 @@ accidentally turn `--only` into a full-suite run.
 
 `sim.parameters`, `sim.run_files` and `sim.env` are templates: `{hex_path}`, `{mif_path}`, `{boot_memory_hex_path}` and `{boot_memory_mif_path}` are replaced per test (see [configuration.md](../configuration.md)).
 
-A PLIC line generic (`*_irq_id`) the toplevel does not declare is left out.
+A PLIC line generic (`*_irq_id`), or a generic turned off (`false` or `off`), that the toplevel does not declare is left out.
 
 ## 2. Simulating with the hardware memories
 

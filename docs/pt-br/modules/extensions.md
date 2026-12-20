@@ -95,6 +95,8 @@ riscv-tools --root . extensions           # falha se algum arquivo está desatua
 riscv-tools --root . extensions --write   # reescreve os desatualizados
 ```
 
+`--table ARQUIVO` usa outra tabela no lugar da que acompanha o pacote.
+
 A comparação ignora o alinhamento com espaços, e um arquivo em dia não é tocado. Uma fonte nova entra no fim da lista, ou antes de quem a usa.
 
 O decodificador de uma extensão nova ainda precisa ser instanciado no `decode_hub` e testado, o que não sai da tabela.

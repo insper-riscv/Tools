@@ -50,7 +50,7 @@ The signals of `io.<role>` follow the grammar of the `pins.yaml`: `LEDR[9:0]` ar
 | `hsmc` | The 82 `HSMC_*` pins (DE2-115) | No polarity |
 | `clock_extra` | `CLOCK2_50`, `CLOCK3_50`, `SMA_CLKIN` (input) and `SMA_CLKOUT` (output) | No polarity |
 
-`signals` is one group or a list of groups, and the pins of the role are numbered in the order of the list (`GPIO_0` from 0 to 35, `GPIO_1` from 36 to 71). The optional field `bidirectional: true` (or `direction: inout`) asks the top generator for `inout` ports, and in the roles without polarity `active` may be absent (it is `high` and is not used). On the platform the roles `gpio`, `ex_io`, `hsmc`, `leds_green` and `clock_extra` accept only `need: optional`.
+`signals` is one group or a list of groups, and the pins of the role are numbered in the order of the list (`GPIO_0` from 0 to 35, `GPIO_1` from 36 to 71). The optional field `bidirectional: true` (or `direction: inout`) asks the top generator for `inout` ports, and in the roles without polarity `active` may be absent (it is `high` and is not used). On the platform the roles `gpio`, `ex_io`, `hsmc` and `clock_extra` accept only `need: optional`.
 
 
 ### 3.1. The `video` role and the catalog of modes

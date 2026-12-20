@@ -18,10 +18,10 @@ A lógica estimada só falha quando a família está validada, isto é, o erro m
 
 | Regra | Origem | Gravidade |
 | :--- | :--- | :--- |
-| V11 | blocos de memória de dados da memória emulada e das caches acima do orçamento, ou blocos MLAB das memórias em lógica acima dos disponíveis | erro; aviso entre 85 % e 100 % |
+| V11 | blocos de RAM da memória emulada e das caches acima do orçamento, ou blocos MLAB das memórias em lógica acima dos disponíveis | erro; aviso entre 85 % e 100 % |
 | V12 | lógica estimada, ou a das memórias em lógica, acima da capacidade | erro |
 | V13 | lógica estimada entre 85 % e 100 % | aviso |
-| V14 | relatório do ajuste estoura recursos; todos são listados de uma vez (lógica, bits e blocos de memória de dados, multiplicadores, PLLs, pinos) | erro; aviso na faixa de 85 % a 100 % |
+| V14 | relatório do ajuste estoura recursos; todos são listados de uma vez (lógica, bits e blocos de RAM, multiplicadores, PLLs, pinos) | erro; aviso na faixa de 85 % a 100 % |
 | V18 | família sem calibração, ou coeficiente sem medida | aviso |
 
 ### 2.1. As memórias em lógica
@@ -44,7 +44,7 @@ O custo lógico estimado é
 
 $$ \hat{L} = r \left( L_{nucleo} + \sum_e L_e + L_{hpm}(n, w) + \sum_c L_c(s_c) + \sum_p L_p + \sum_b L_b + g N_{glue} \right) + L_{lut} $$
 
-com $L_{hpm} = a_0 + a_1 n + a_2 n w$, $L_c = c_0 + c_1 s_c$ e $r$ a razão entre o ajuste e a síntese (`map_to_fit_ratio`, 1 quando não medida). O termo $g$ é o coeficiente `per_block_glue`, $N_{glue}$ são os blocos das memórias emuladas e de palavras, e $L_{lut}$ é a lógica das memórias em lógica. Os blocos de memória de dados são
+com $L_{hpm} = a_0 + a_1 n + a_2 n w$, $L_c = c_0 + c_1 s_c$ e $r$ a razão entre o ajuste e a síntese (`map_to_fit_ratio`, 1 quando não medida). O termo $g$ é o coeficiente `per_block_glue`, $N_{glue}$ são os blocos das memórias emuladas e de palavras, e $L_{lut}$ é a lógica das memórias em lógica. Os blocos de RAM são
 
 $$ N_{blocos} = \sum_m \left\lceil \frac{8 s_m}{b_{bloco}} \right\rceil + N_{caches} + N_{regs} $$
 
@@ -59,7 +59,7 @@ Cada kind externo da plataforma (seção 9.6 de [memory_map](memory_map.md)) som
 | `estimate(spec, tabela, capacidade, placa)` | blocos, lógica e as mensagens V11, V12, V13 e V18 |
 | `terms(spec, bits_por_bloco)` | valor de cada termo do modelo para um perfil |
 | `estimate_logic(spec, tabela, bits_por_bloco)` | soma dos termos com coeficiente e a lista dos que não têm |
-| `blocks_needed(spec, bits_por_bloco)` | blocos de memória de dados do perfil |
+| `blocks_needed(spec, bits_por_bloco)` | blocos de RAM do perfil |
 | `report_findings(uso, capacidade)` | V14 a partir do relatório do ajuste |
 | `classify(usado, total)` | aplica a política |
 | `capacity_from_resources(mapa)`, `load_capacity(arquivo)` | capacidades a partir do `resources` de um `board.yaml` |

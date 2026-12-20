@@ -13,16 +13,16 @@ Reads the resource summaries that the Quartus writes at the end of the synthesis
 
 ## 2. Units by family
 
-| Family | Logic | Multipliers | Internal data memory |
+| Family | Logic | Multipliers | Block RAM |
 | :--- | :--- | :--- | :--- |
-| Cyclone V | ALMs | `Total DSP Blocks` (DSP blocks; the 5CEBA4 has 66) | `Total block memory bits` and `Total data memory Blocks` |
+| Cyclone V | ALMs | `Total DSP Blocks` (DSP blocks; the 5CEBA4 has 66) | `Total block memory bits` and `Total RAM Blocks` |
 | Cyclone IV E, MAX 10, Cyclone 10 LP | `Total logic elements` | `Embedded Multiplier 9-bit elements` | `Total memory bits` |
 
 ## 3. Functions
 
 | Function | Does |
 | :--- | :--- |
-| `parse_summary(text)` | reads a `*.map.summary` or `*.fit.summary`; a text with no resource line is an error |
+| `parse_summary(text)` | reads a `*.map.summary` or `*.fit.summary`; a text with no identification, logic or pin line is an error |
 | `parse_map_report(report, summary)` | reads the logic estimate of the synthesis, the pins and PLLs of the summary and the hierarchy down to a depth |
 | `parse_fit_report(report, summary)` | reads the fit, each resource with its capacity |
 | `parse_entities(report, depth)` | rows of the table of use by entity (ALUTs, registers and memory bits, with the ones of the children) |

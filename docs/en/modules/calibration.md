@@ -11,7 +11,7 @@ For each profile of the list the loop does, in this order:
 3. completes the package with the interrupt constants that the top still reads when the profile has no interrupts;
 4. with `project.board`, writes the board project with `riscv-tools --board <board> board generate`, so the memory map package of the copy enters the `.qsf` as a source (the sources come from the `top` field of the platform, or from `project.targets` of the profile list, which becomes `--target`);
 5. hashes the sources the Quartus reads (those of the `.qsf` and the `platform.yaml`);
-6. takes the machine lock (`/tmp/quartus-<machine>.lock`, the same one the other tracks use; a link or a non-regular file in its place is refused) and runs `quartus_sh -t <script> <seed> <map|fit> [GENERIC=value ...]`, where the script is the project's or the `compile.tcl` of `program --stop-after`;
+6. takes the machine lock (`quartus-<machine>.lock` in the temporary folder of the system, `/tmp` or that of `TMPDIR`, the same one the other tracks use; a link or a non-regular file in its place is refused) and runs `quartus_sh -t <script> <seed> <map|fit> [GENERIC=value ...]`, where the script is the project's or the `compile.tcl` of `program --stop-after`, with a limit of 3600 s per compilation;
 7. reads `*.map.rpt` and `*.map.summary` (and, with `fit`, `*.fit.rpt` and `*.fit.summary`) and writes a YAML record.
 
 The name of a profile starts with `rv32i`, `rv32e`, `rv64i` or `rv64e`. A profile whose record already holds the same hash, seed and generics is skipped, so an interrupted run resumes where it stopped.
@@ -24,6 +24,7 @@ One file per profile, in `Platform/boards/calibration/raw/<family>/<id>.yaml`. T
 | :--- | :--- |
 | `id`, `group`, `profile`, `extras`, `icache_kbit`, `dcache_kbit`, `generics`, `holdout` | the measured profile |
 | `seed` | seed passed to the script |
+| `family`, `unit`, `device`, `measured_on`, `elapsed_s` | family, logic unit, device, date and duration of the measurement |
 | `tool` | Quartus version |
 | `sources_hash` | SHA-256 of the paths and contents of the sources |
 | `revisions` | commit of the project and of each submodule (the Core's identifies the calibrated core) |

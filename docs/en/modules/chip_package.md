@@ -14,7 +14,7 @@ Catalog keys `t<name>_<unit>` become `T_<NAME>_<UNIT>` (`trcd_ps` becomes `T_RCD
 | :--- | :--- |
 | `timing` | One per timing, rounded up |
 | `organization` | `ROW_BITS`, `COL_BITS`, `DQ_WIDTH` |
-| Chip root | `SECTOR_BYTES`, `BOOT_SECTOR_BYTES` when present |
+| Chip root | `SECTOR_BYTES`, `BOOT_SECTOR_BYTES` when present, and `SIZE_BYTES` in `nor` and `sram` chips |
 | SDRAM | `CAS_LATENCY`, `BANK_BITS` and `MODE_REG` |
 
 The mode register is $A_{2:0} = \log_2 B$ for burst $B$, $A_{3} = 0$ (sequential) and $A_{6:4} = CL$. The burst is $32 / (n_{chips} \cdot w)$, and for a 16-bit chip a burst of 2 reproduces `0000000110001`. An SDRAM missing any of the eleven required timings is refused.

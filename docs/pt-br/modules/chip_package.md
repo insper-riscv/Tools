@@ -14,7 +14,7 @@ As chaves `t<nome>_<unidade>` do catálogo viram `T_<NOME>_<UNIDADE>` (`trcd_ps`
 | :--- | :--- |
 | `timing` | Uma por tempo, arredondada para cima |
 | `organization` | `ROW_BITS`, `COL_BITS`, `DQ_WIDTH` |
-| Raiz do chip | `SECTOR_BYTES`, `BOOT_SECTOR_BYTES` quando existem |
+| Raiz do chip | `SECTOR_BYTES`, `BOOT_SECTOR_BYTES` quando existem, e `SIZE_BYTES` nos chips `nor` e `sram` |
 | SDRAM | `CAS_LATENCY`, `BANK_BITS` e `MODE_REG` |
 
 O registrador de modo é $A_{2:0} = \log_2 B$ para a rajada $B$, $A_{3} = 0$ (sequencial) e $A_{6:4} = CL$. A rajada vale $32 / (n_{chips} \cdot w)$, e para um chip de 16 bits a rajada de 2 reproduz `0000000110001`. Uma SDRAM sem algum dos onze tempos obrigatórios é recusada.

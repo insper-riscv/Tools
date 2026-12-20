@@ -23,7 +23,7 @@ A compilação completa que embute um programa (`program` e `project flash`) rep
 
 ## 3. Gravação em execução
 
-O `write-instr` e o `program` só gravam a primeira memória. Um `.mif` só com zeros depois dela é cortado numa cópia `<nome>.first.mif` e gravado pelo método da plataforma. Um programa com alguma palavra depois da primeira memória é recusado antes de a placa ser tocada.
+O `write-instr` e o `run` só gravam a primeira memória. Um `.mif` só com zeros depois dela é cortado numa cópia `<nome>.first.mif` e gravado pelo método da plataforma. Um programa com alguma palavra depois da primeira memória é recusado antes de a placa ser tocada.
 
 | Memória depois da primeira | Como recebe o conteúdo |
 | :--- | :--- |

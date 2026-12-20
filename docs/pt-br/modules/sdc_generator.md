@@ -22,6 +22,8 @@ Escreve as restrições de tempo de uma plataforma numa placa, a partir do plano
 | 10 | Caminhos falsos dos pares e do `hpd` da saída HDMI com TMDS direto, que saem do registrador DDR do relógio serial e não têm requisito de tempo |
 | 11 | Caminhos falsos do reset, das chaves, dos botões, dos LEDs, dos displays e dos pinos da FLASH NOR e da SRAM |
 
+Os cruzamentos do relógio de pixel (seção 4) entram depois da linha 4, e os pinos de depuração e de trace (seção 6), antes da linha 11.
+
 ## 3. Limite dos cruzamentos
 
 Cada cruzamento é limitado por um atraso menor que a latência do sincronizador de dois flip-flops, sem verificação de hold. O limite é o menor período entre os relógios do SoC,

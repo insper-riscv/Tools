@@ -8,7 +8,7 @@ The fields of a JTAG connection behave differently over time:
 
 | Field | What it is | Stability |
 | :--- | :--- | :--- |
-| `hardware_name` | The `"USB-Blaster [<bus>-<port>]"` cable name | Drifts across reboots/hub renumbering, so it's always live-detected via `detect_jtag_hardware()`, never read from config; it takes the cable whose chain lists the IDCODE of `jtag_device`. The identification of the board, with the USB port as the tie-break, is in [`board`](board.md). |
+| `hardware_name` | The `"USB-Blaster [<bus>-<port>]"` cable name | Drifts across reboots/hub renumbering, so it's always live-detected via `detect_jtag_hardware()`, never read from config; it takes the cable whose chain lists the IDCODE of `jtag_device` (or the first cable, if none lists it). The identification of the board, with the USB port as the tie-break, is in [`board`](board.md). |
 | `device_name` | The target chip's JTAG identity string | Stable across reboots; comes from a project's own config (`quartus.jtag_device`). |
 | `sdram_instance` | The index of the Virtual JTAG instance of the SDRAM debug port | Fixed in the top of the platform (`sld_instance_index`); comes from the config (`quartus.sdram_debug_instance`) and reaches the `sdram_dbg.tcl` script through the environment variable `RV32_SDRAM_DEBUG_INSTANCE`. |
 
@@ -25,7 +25,7 @@ The fields of a JTAG connection behave differently over time:
 | Key | Meaning |
 | :--- | :--- |
 | `quartus.jtag_device` | The FPGA's own JTAG IDCODE string. A project without it selects the board through the [`board`](board.md) module. |
-| `quartus.board` | Board identifier or `auto`, the `board:` of the platform. |
+| `quartus.board` | Board identifier or `auto`, a key of the `config.yaml`. |
 | `quartus.boards` | List of boards that `auto` may take. |
 | `quartus.sdram_debug_instance` | The index of the Virtual JTAG instance of the SDRAM debug port. The default is 0; a platform that also has the instruction memory loader gives the debug port another index. |
 | `quartus.sdram_debug_protocol` | Protocol of the SDRAM debug port, `capabilities` (default) or `memory-v0.6` (see [`sdram_debug`](sdram_debug.md)). |

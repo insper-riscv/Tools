@@ -95,6 +95,8 @@ riscv-tools --root . extensions           # fails when a file is out of date
 riscv-tools --root . extensions --write   # rewrites the stale ones
 ```
 
+`--table FILE` uses another table in place of the one of the package.
+
 The comparison ignores the alignment with spaces, and an up to date file is not touched. A new source goes to the end of the list, or before what uses it.
 
 The decoder of a new extension still has to be instantiated in `decode_hub` and tested, which does not come from the table.

@@ -40,7 +40,7 @@ Três comentários `//` opcionais no topo do `src.c` configuram como o [`compile
 #include "rv32_test.h"
 
 int main(void) {
-    volatile uint32_t *buf = (volatile uint32_t *)0x10;
+    volatile uint32_t *buf = (volatile uint32_t *)0x1000;
     buf[0] = 0x11111111;
 
     if (buf[0] == 0x11111111) {
@@ -61,7 +61,7 @@ uv run riscv-tools --config <project>/config.yaml generate-header
 
 Escreve em `<paths.include_dir>/rv32_test.h` por padrão (`--out` para sobrescrever). A própria `rv32_wait_restart` vem do código de boot do seu projeto (o `crt0.S`, ou o endereço que o arquivo de `toolchain.specs` fixa): este pacote só cuida do lado do `tohost`.
 
-Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como comportamento indefinido e pode otimizar o acesso inteiro para fora, independentemente do `volatile`. Escolha um endereço diferente de zero para qualquer coisa no começo da memória de dados ou de instruções.
+Evite `(volatile unsigned int *)0x0`: o GCC trata um ponteiro nulo literal como comportamento indefinido e pode otimizar o acesso inteiro para fora, independentemente do `volatile`. Um endereço abaixo de `0x1000` também falha a compilação (`-Werror=array-bounds`), então escolha um endereço a partir de `0x1000`.
 
 ## 4. Testes `unit` versus `memory`
 

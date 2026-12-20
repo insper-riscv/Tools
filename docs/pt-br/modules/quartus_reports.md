@@ -13,16 +13,16 @@ Lê os resumos de recursos que o Quartus escreve ao fim da síntese e do ajuste.
 
 ## 2. Unidades por família
 
-| Família | Lógica | Multiplicadores | memória de dados interna |
+| Família | Lógica | Multiplicadores | RAM em bloco |
 | :--- | :--- | :--- | :--- |
-| Cyclone V | ALMs | `Total DSP Blocks` (blocos DSP; a 5CEBA4 tem 66) | `Total block memory bits` e `Total memória de dados Blocks` |
+| Cyclone V | ALMs | `Total DSP Blocks` (blocos DSP; a 5CEBA4 tem 66) | `Total block memory bits` e `Total RAM Blocks` |
 | Cyclone IV E, MAX 10, Cyclone 10 LP | `Total logic elements` | `Embedded Multiplier 9-bit elements` | `Total memory bits` |
 
 ## 3. Funções
 
 | Função | Faz |
 | :--- | :--- |
-| `parse_summary(texto)` | lê um `*.map.summary` ou `*.fit.summary`; sem nenhuma linha de recurso é erro |
+| `parse_summary(texto)` | lê um `*.map.summary` ou `*.fit.summary`; um texto sem linha de identificação, de lógica nem de pinos é erro |
 | `parse_map_report(relatório, resumo)` | lê a estimativa de lógica da síntese, os pinos e PLLs do resumo e a hierarquia até uma profundidade |
 | `parse_fit_report(relatório, resumo)` | lê o ajuste, cada recurso com a sua capacidade |
 | `parse_entities(relatório, profundidade)` | linhas da tabela de uso por entidade (ALUTs, registradores e bits de memória, com os dos filhos) |

@@ -34,7 +34,7 @@ The `-march` of the request first loses the extensions that do not change the co
 
 ### 2.2. Cache
 
-Each key has its own folder at `<cache>/<march>-<mabi>-<width>-<digest>`, and the digest is the SHA-256 of the fields of the key.
+Each key has its own folder at `<cache>/<march>-<mabi>-<width>-<digest>`, with `-posix` before the digest in the model with threads, and the digest is the SHA-256 of the fields of the key.
 
 | Field | Where it comes from |
 | :--- | :--- |
@@ -104,7 +104,7 @@ The first generation downloads from the `cargo` index the dependencies of the st
 
 ## 5. Use by `compile`
 
-`compile` uses the cache of the project without configuration when the machine has `libs-build` and its sources (`<prefix>/libs-src`, or `LIBS_SRC`), including `gcc-support` in the image with the mark of section 2.2. For each test that links a C library (`toolchain.specs`, `libc: picolibc` or C++), it resolves the `-march` of the header, generates the variant if the image does not have it and puts the options of section 2.4 on the line. `toolchain.libs_cache` replaces the folder and `false` turns it off; `toolchain.libs_build` replaces the generator.
+`compile` uses the cache of the project without configuration when the machine has `libs-build` and its sources (`<prefix>/libs-src`, or `LIBS_SRC`; the `LIBS_PREFIX` variable replaces `<prefix>`, which by default is that of the toolchain), including `gcc-support` in the image with the mark of section 2.2. For each test that links a C library (`toolchain.specs`, `libc: picolibc` or C++), it resolves the `-march` of the header, generates the variant if the image does not have it and puts the options of section 2.4 on the line. `toolchain.libs_cache` replaces the folder and `false` turns it off; `toolchain.libs_build` replaces the generator.
 
 ## 6. Debugging
 
