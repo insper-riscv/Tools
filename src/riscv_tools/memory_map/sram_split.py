@@ -25,7 +25,7 @@ class SramUse:
     Parameters
     ----------
     key : str
-        `rom` (instruções) ou `ram` (dados).
+        `instr` (instruções) ou `data` (dados).
     base : int
         O primeiro endereço de byte do segmento no SoC.
     size : int
@@ -101,7 +101,7 @@ def uses(platform: dict[str, Any]) -> dict[str, SramUse]:
     Returns
     -------
     dict of {str: SramUse}
-        Por `rom` e `ram`; vazio quando a SRAM não é usada.
+        Por `instr` e `data`; vazio quando a SRAM não é usada.
     """
     found = (_segment(platform, "instr"), _segment(platform, "data"))
     return {use.key: use for use in found if use is not None}

@@ -32,7 +32,7 @@ class LutMemory:
     Parameters
     ----------
     use : str
-        `loaded`, `rom` ou `ram`.
+        `loaded`, `instr` ou `data`.
     storage_bytes : int
         Os bytes que ela ocupa, uma potência de dois.
     """
@@ -47,7 +47,7 @@ def _power_of_two(value: int) -> int:
 
 
 def _entry(platform: dict[str, Any], key: str) -> dict[str, Any]:
-    """Lê `memory.rom` ou `memory.ram`; vazio sem a escolha."""
+    """Lê `memory.instr` ou `memory.data`; vazio sem a escolha."""
     memory = cast("dict[str, Any]", platform.get("memory") or {})
     return cast("dict[str, Any]", memory.get(key) or {})
 

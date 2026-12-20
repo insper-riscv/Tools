@@ -152,7 +152,7 @@ class PlatformBoardFields:
     targets : PlatformTargets
         O `board` e as `boards` da plataforma.
     memories : dict of str to MemoryUse
-        As memórias externas, com as chaves `rom` e `ram`.
+        As memórias externas, com as chaves `instr` e `data`.
     clocks : dict of str to Clock
         Os clocks, com as chaves `core`, `fetch` e `mem`.
     wiring : PlatformConsoleIo
@@ -253,7 +253,7 @@ def _check_combination(
     entry : Section
         A memória.
     key : str
-        `rom` ou `ram`.
+        `instr` ou `data`.
     use : MemoryUse
         O que foi lido.
     several : bool
@@ -280,7 +280,7 @@ def _check_emulated_only(
     entry : Section
         A memória.
     key : str
-        `rom` ou `ram`.
+        `instr` ou `data`.
     use : MemoryUse
         O que foi lido.
     several : bool
@@ -301,14 +301,14 @@ def _check_emulated_only(
 def _memory_use(
     parent: Section, key: str, several: bool = False
 ) -> MemoryUse | None:
-    """Lê `memory.rom` ou `memory.ram`.
+    """Lê `memory.instr` ou `memory.data`.
 
     Parameters
     ----------
     parent : Section
         A seção `memory`.
     key : str
-        `rom` ou `ram`.
+        `instr` ou `data`.
     several : bool, optional
         A busca alcança uma memória de dados externa de qualquer tipo.
 
@@ -434,7 +434,7 @@ def _io(top: Section) -> dict[str, IoNeed]:
 def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
     """Lista as memórias de cada lado depois da primeira.
 
-    As primeiras são `memory.rom` e `memory.ram`. O
+    As primeiras são `memory.instr` e `memory.data`. O
     `memory_map.segments` já conferiu o tipo de cada uma das outras.
 
     Parameters
@@ -445,7 +445,7 @@ def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
     Returns
     -------
     dict of str to MemoryUse
-        As memórias, com as chaves `rom1`, `ram1` e assim por diante;
+        As memórias, com as chaves `instr1`, `data1` e assim por diante;
         vazio com uma memória por lado.
     """
     return {
@@ -476,7 +476,7 @@ def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
     Returns
     -------
     dict of str to MemoryUse
-        As memórias, com as chaves `rom`, `ram` e as de
+        As memórias, com as chaves `instr`, `data` e as de
         `_more_memories`.
     """
     memory = top.section("memory")
