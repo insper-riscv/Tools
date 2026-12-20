@@ -9,11 +9,11 @@ Converts an already-compiled flat `.bin` into hardware/simulation-loadable forma
 | `.mif` (Intel/Altera Memory Initialization File) | `bin_to_mif` | Real hardware: baked into a Quartus project as an instruction or data memory instance's `init_file`, or JTAG-written by [`rom_writer`](rom_writer.md). |
 | `.hex` (plain text, one 32-bit word per line; the default `sim.hex_format: words`) | `bin_to_hex` | Simulation: loaded by [`sim_runner`](sim_runner.md)'s VHDL testbench. |
 
-Both pad the binary to a fixed word depth (project-specific memory size) with zero words, so a program shorter than the target memory still produces a full-depth image.
+The `.mif` is padded with zero words to a fixed word depth (project-specific memory size), so a program shorter than the target memory still produces a full-depth image. The `.hex` has the size of the program.
 
 ## 2. Configuration
 
-None: takes the binary path, output path, and word depth as direct arguments from its caller; no `config.yaml` section of its own.
+None: takes the binary path, output path and, for the `.mif`, the word depth as direct arguments from its caller; no `config.yaml` section of its own.
 
 ## 3. Tests
 

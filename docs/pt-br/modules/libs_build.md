@@ -34,7 +34,7 @@ O `-march` do pedido perde primeiro as extensões que não mudam o código de um
 
 ### 2.2. Cache
 
-Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o resumo é o SHA-256 dos campos da chave.
+Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, com `-posix` antes do resumo no modelo com threads, e o resumo é o SHA-256 dos campos da chave.
 
 | Campo | De onde vem |
 | :--- | :--- |
@@ -104,7 +104,7 @@ A primeira geração baixa do índice do `cargo` as dependências da biblioteca 
 
 ## 5. Uso pelo `compile`
 
-O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`), incluindo `gcc-support` na imagem com o marcador da seção 2.2. Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
+O `compile` usa o cache do projeto sem configuração quando a máquina tem o `libs-build` e os fontes dele (`<prefixo>/libs-src`, ou `LIBS_SRC`; a variável `LIBS_PREFIX` troca o `<prefixo>`, que por padrão é o da toolchain), incluindo `gcc-support` na imagem com o marcador da seção 2.2. Para cada teste que liga uma biblioteca C (`toolchain.specs`, `libc: picolibc` ou C++), ele resolve o `-march` do cabeçalho, gera a variante se a imagem não a tiver e põe as opções da seção 2.4 na linha. `toolchain.libs_cache` troca a pasta e `false` desliga; `toolchain.libs_build` troca o gerador.
 
 ## 6. Depuração
 

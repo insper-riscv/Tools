@@ -24,7 +24,7 @@ A test's own source file declares its build/run requirements in comments at the 
 
 The startup code stays the project's own `crt0.S` (`-nostartfiles` in both cases). `picolibc.specs` turns on `--gc-sections`, which drops every section a link script neither keeps nor reaches from its entry, so it is switched off again. The library linked is the multilib that the test's `-march` and `-mabi` select (see [`memory_map`](memory_map.md), section 4.1). Without a multilib for the pair, it may use instructions the core lacks.
 
-When the image does not carry the library of the test's `-march` prebuilt, `compile` generates it with [`build-libs`](libs_build.md) and passes its options before the folders of the image. The compile uses `-g`.
+When the test links a C library, the library cache is active (section 5 of [`libs_build`](libs_build.md)) and the image does not carry the one of the test's `-march` prebuilt, `compile` generates it with [`build-libs`](libs_build.md) and passes its options before the folders of the image. The compile uses `-g`.
 
 ## 3. C++
 
@@ -43,7 +43,7 @@ When the image does not carry the library of the test's `-march` prebuilt, `comp
 
 `picolibc.specs` and a specs file that already includes it cannot share a command line. The driver stops with `attempt to rename spec 'link' to already defined spec 'picolibc_link'`, so a test gets one of the two, and the project's `toolchain.specs` already includes `picolibc.specs`.
 
-Before compiling, the compile checks that the toolchain has the `libstdc++.a` of the variant (the test's `-march` and `-mabi`). Without it the test fails with `toolchain.cxx is true but the toolchain has no libstdc++.a for the variant -march=... -mabi=...: the toolchain must be built with libstdc++ for it`, instead of `cannot find -lstdc++` at link time or a missing `bits/c++config.h` at compile time.
+Before compiling, the compile checks that the toolchain has the `libstdc++.a` of the variant (the test's `-march` and `-mabi`). Without it the test fails with `toolchain.cxx is true but the toolchain has no libstdc++.a for the variant -march=... -mabi=... (folder <multidir>): the toolchain must be built with libstdc++ for it`, instead of `cannot find -lstdc++` at link time or a missing `bits/c++config.h` at compile time.
 
 `libstdc++` asks the runtime for `getentropy`, `read`, `open` and `close` (through `std::random_device`, which every program with `new` or an exception carries) and for the `stdout` and `stderr` streams (through the `std::terminate` handler). The four functions come ready from `generate.syscalls` of [`memory_map`](memory_map.md), and the streams are those of the platform's `stdio.c`.
 
@@ -168,7 +168,7 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 
 ## 10. Usage
 
-Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#2-how-to-use-it)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), [`c_to_asm`](c_to_asm.md) (for `.S` inspection), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden).
+Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#2-how-to-use-it)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden). `--emit asm` calls [`c_to_asm`](c_to_asm.md) directly on the source, without going through the `compiler`.
 
 | `compile` option | Effect |
 | :--- | :--- |

@@ -10,7 +10,7 @@ uv run riscv-tools trace-compare --spike-log spike.log --hw-trace hw.jsonl \
     --mask-csr time,mcycle --mask-mmio 0x10000000:0x1000 --mask-interrupts
 ```
 
-O Spike grava o log com `-l --log=spike.log --log-commits`; `trace_compare.record_spike` roda um ELF assim, pelo mesmo caminho do [spike_run](spike_run.md).
+O Spike grava o log com `-l --log=spike.log --log-commits`; `trace_compare.record_spike` roda um ELF assim, pelo mesmo caminho do [spike_run](spike_run.md). `--hart N` escolhe o hart cujas linhas são lidas no log do Spike (padrão `0`).
 
 | Status | Significado |
 | :--- | :--- |
