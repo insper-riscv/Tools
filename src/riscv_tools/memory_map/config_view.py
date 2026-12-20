@@ -1,36 +1,37 @@
-"""The `memory` section of a project config, read from the platform map.
+"""A seção `memory` de uma config de projeto, lida do mapa.
 
-A project config names the platform file with `memory_map: <path>`. The
-platform's `config` section says which regions are the instruction
-memory and the data memory and which simulation memories take their
-address width from the map:
+Uma config de projeto nomeia o arquivo da plataforma com
+`memory_map: <path>`. A seção `config` da plataforma diz quais regiões
+são a memória de instruções e a memória de dados e quais memórias de
+simulação tiram do mapa a largura do endereço:
 
 ```yaml
 config:
-  rom: instruction memory
-  ram: data memory
-  addr_widths: [boot_memory, rom, ram]
+  instr: INSTR
+  data: DATA
+  addr_widths: [boot_memory, instr, data]
 ```
 
-The base ISA of the platform's `profile` (`i` or `e`) becomes
-`isa.base`, which picks `-march` and `-mabi` of the programs and of the
-boot memory. A platform with an `address_bits` other than 32 also gives
-`memory.addr_bits`, and one with an `rv64` profile gives `isa.xlen`. A
-platform whose SDRAM regions do not start at byte 0 of the chip also
-gives `memory.sdram_windows`. An instruction memory whose storage does
-not start at the address 0 (see `flash_storage`) gives
-`memory.instr_origin` and the generic `INSTR_STORAGE_ORIGIN_KIB`. also
-gives `memory.sdram_windows`, and one whose data memory is kept in logic
-(`storage: lut`) gives `memory.data_storage`.
+A ISA base do `profile` da plataforma (`i` ou `e`) vira `isa.base`, que
+escolhe o `-march` e o `-mabi` dos programas e da memória de boot. Uma
+plataforma com `address_bits` diferente de 32 também dá
+`memory.addr_bits`, e uma com perfil `rv64` dá `isa.xlen`. Uma
+plataforma cujas regiões de SDRAM não começam no byte 0 do chip também
+dá `memory.sdram_windows`. Uma memória de instruções cujo armazenamento
+não começa no endereço 0 (veja `flash_storage`) dá
+`memory.instr_origin` e o genérico `INSTR_STORAGE_ORIGIN_KIB`, e uma
+cuja memória de dados fica em lógica (`storage: lut`) dá
+`memory.data_storage`.
 
-The values come out as the `memory` keys the tools read
+Os valores saem como as chaves de `memory` que as ferramentas leem
 (`boot_memory_base`, `boot_memory_words`, `instr_base`, `instr_words`,
-`data_base`, `data_words`, `tohost_addr` and `fromhost_addr`), as the
-`TOHOST_ADDR` and `STDOUT_ADDR` environment of the simulation and as the
-`sim.parameters.*_addr_width`, so no address or size is typed twice.
-With a `memory` section (see `memory`) the parameters also carry the
-choice of memories and caches, and `addr_widths` may be left out: it
-then lists the boot memory and each internal memory.
+`data_base`, `data_words`, `tohost_addr` e `fromhost_addr`), como o
+ambiente `TOHOST_ADDR` e `STDOUT_ADDR` da simulação e como os
+`sim.parameters.*_addr_width`, então nenhum endereço ou tamanho é
+digitado duas vezes. Com uma seção `memory` (veja `memory`) os
+parâmetros também levam a escolha de memórias e caches, e `addr_widths`
+pode ser omitido, caso em que lista a memória de boot e cada memória
+interna.
 """
 
 from pathlib import Path
@@ -59,17 +60,17 @@ DEFAULT_XLEN = 32
 
 
 def _width(words: int) -> str:
-    """Count the address bits of a memory of `words` words.
+    """Conta os bits de endereço de uma memória de `words` palavras.
 
     Parameters
     ----------
     words : int
-        The depth of the memory.
+        A profundidade da memória.
 
     Returns
     -------
     str
-        The bits of the word address, as the generic string.
+        Os bits do endereço de palavra, como a string do genérico.
     """
     return str(max(words - 1, 0).bit_length())
 
@@ -87,21 +88,21 @@ def _instr_origin(platform: dict[str, Any], base: int, size: int) -> int:
 
 
 def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
-    """Read the `memory` keys of the config off the map.
+    """Lê do mapa as chaves `memory` da config.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: the `config` section names the instruction
-        memory and data memory.
+        A plataforma carregada, cuja seção `config` nomeia a memória de
+        instruções e a memória de dados.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
 
     Returns
     -------
     dict of {str: int}
-        The bases and the words of the memories, and `tohost_addr`,
-        `fromhost_addr` and `launch_addr` when the map reserves them.
+        As bases e as palavras das memórias, e `tohost_addr`,
+        `fromhost_addr` e `launch_addr` quando o mapa os reserva.
     """
     spec = platform_dict(platform, "config")
     boot = platform_list(platform, "regions")[0]["name"]
@@ -128,25 +129,25 @@ def _memory(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
 def _parameters(
     platform: dict[str, Any], memory: dict[str, int]
 ) -> dict[str, str | bool]:
-    """Read the generics of the simulation top off the map.
+    """Lê do mapa os genéricos do topo de simulação.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `config.addr_widths` lists the memories.
+        A plataforma carregada, cujo `config.addr_widths` lista as
+        memórias.
     memory : dict of {str: int}
-        The `memory` keys (see `_memory`).
+        As chaves de `memory` (veja `_memory`).
 
     Returns
     -------
     dict of {str: str or bool}
-        The address widths and the generics of the memories and caches
-        (see `memory.parameters`), and the PLIC line of each source
-        the platform lists (see `irq_lines`), which the runner passes
-        only to a top that declares it. The base and the extensions
-        are not generics of the top: they reach the core through the
-        `config_pkg`. Empty for an ASIC platform, whose top takes
-        every size from the package of the map.
+        As larguras de endereço e os genéricos das memórias e caches
+        (veja `memory.parameters`), e a linha do PLIC de cada fonte que
+        a plataforma lista (veja `irq_lines`), que o runner passa só a
+        um topo que a declara. A base e as extensões não são genéricos
+        do topo, elas chegam ao núcleo pelo `config_pkg`. Vazio para uma
+        plataforma ASIC, cujo topo tira todo tamanho do pacote do mapa.
     """
     if platform.get("target") == "asic":
         return {}
@@ -170,24 +171,24 @@ def _parameters(
 
 
 def _config_pkg(platform: dict[str, Any], platform_file: Path) -> str:
-    """Render the `config_pkg` of the profile for the simulation.
+    """Gera o `config_pkg` do perfil para a simulação.
 
-    The base and the extensions of the core are constants of the
-    `config_pkg`, not generics of the top, so the simulation of a
-    profile other than the platform's own (`--profile`) compiles this
-    text in place of the file of the platform.
+    A base e as extensões do núcleo são constantes do `config_pkg`, não
+    genéricos do topo, então a simulação de um perfil diferente do da
+    própria plataforma (`--profile`) compila este texto no lugar do
+    arquivo da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     platform_file : Path
-        The platform YAML, named in the header of the package.
+        O YAML da plataforma, nomeado no cabeçalho do pacote.
 
     Returns
     -------
     str
-        The package, or an empty string when the platform asks for no
+        O pacote, ou uma string vazia quando a plataforma não pede
         `generate.config_pkg`.
     """
     if "config_pkg" not in platform_dict(platform, "generate"):
@@ -198,22 +199,22 @@ def _config_pkg(platform: dict[str, Any], platform_file: Path) -> str:
 def _sdram_windows(
     platform: dict[str, Any],
 ) -> dict[str, dict[str, int]]:
-    """Give the `memory.sdram_windows` of a split SDRAM chip.
+    """Dá o `memory.sdram_windows` de um chip de SDRAM dividido.
 
-    Without the key the host takes the data memory from the first byte
-    of the chip, so the table is written only when a region starts
-    elsewhere.
+    Sem a chave o hospedeiro toma a memória de dados a partir do
+    primeiro byte do chip, então a tabela só é escrita quando uma região
+    começa em outro lugar.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: dict of {str: int}}
-        `base`, `size` and `offset` of each region that writes an
-        `offset`; empty when all of them are at byte 0 of the chip.
+        `base`, `size` e `offset` de cada região que escreve um
+        `offset`; vazio quando todas estão no byte 0 do chip.
     """
     found = chip_split.windows(platform)
     if not any(window.offset for window in found.values()):
@@ -229,19 +230,19 @@ def _sdram_windows(
 
 
 def config_from_platform(platform_file: Path) -> dict[str, Any]:
-    """Build the config keys that the platform map fixes.
+    """Monta as chaves da config que o mapa da plataforma fixa.
 
     Parameters
     ----------
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
 
     Returns
     -------
     dict of {str: Any}
-        A partial config with `isa`, `memory` (with `sdram_windows`
-        when the platform splits the SDRAM chip) and `sim` (the `env`
-        of the host words and the `parameters` of the simulation top).
+        Uma config parcial com `isa`, `memory` (com `sdram_windows`
+        quando a plataforma divide o chip de SDRAM) e `sim` (o `env` das
+        palavras do hospedeiro e os `parameters` do topo de simulação).
     """
     platform = load_platform(platform_file)
     table = symbols(platform)
@@ -306,20 +307,21 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
 
 
 def _bank_specs(generate: dict[str, Any], bank: str) -> str | None:
-    """Find the specs file of one bank in `generate.bank_specs`.
+    """Acha o arquivo specs de um banco em `generate.bank_specs`.
 
     Parameters
     ----------
     generate : dict of {str: Any}
-        The `generate` section of the platform.
+        A seção `generate` da plataforma.
     bank : str
-        The bank the test programs are linked for (`A` or `B`).
+        O banco para o qual os programas de teste são ligados (`A` ou
+        `B`).
 
     Returns
     -------
     str or None
-        The path of the entry whose `rom` is `BANK_<bank>_PAYLOAD`, or
-        None when the platform has no such entry.
+        O caminho da entrada cujo `instr` é `BANK_<bank>_PAYLOAD`, ou
+        None quando a plataforma não tem essa entrada.
     """
     wanted = f"BANK_{bank.upper()}_PAYLOAD"
     entries = cast("list[dict[str, Any]]", generate.get("bank_specs") or [])
@@ -332,28 +334,28 @@ def _bank_specs(generate: dict[str, Any], bank: str) -> str | None:
 def paths_from_platform(
     platform_file: Path, bank: str | None
 ) -> dict[str, Any]:
-    """Give the config paths that the platform already names.
+    """Dá os caminhos da config que a plataforma já nomeia.
 
-    The `generate` section writes the specs file of the linker and the
-    linker script of the boot memory, so the config does not need to
-    repeat their paths. What the config writes itself still wins, since
-    these keys are only defaults.
+    A seção `generate` escreve o arquivo specs do ligador e o script de
+    ligação da memória de boot, então a config não precisa repetir os
+    caminhos deles. O que a própria config escreve ainda vale, já que
+    estas chaves são só padrões.
 
     Parameters
     ----------
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
     bank : str or None
-        The bank of `flash_image.bank` when the programs are packed as
-        an instruction memory image; their specs file is the one of that
-        bank.
+        O banco de `flash_image.bank` quando os programas são
+        empacotados como uma imagem da memória de instruções; o arquivo
+        specs deles é o daquele banco.
 
     Returns
     -------
     dict of {str: Any}
-        A partial config with `toolchain.specs` and
-        `paths.boot_memory_linker_script`, leaving out what the
-        platform does not generate.
+        Uma config parcial com `toolchain.specs` e
+        `paths.boot_memory_linker_script`, sem o que a plataforma não
+        gera.
     """
     generate = platform_dict(load_platform(platform_file), "generate")
     plain = cast("dict[str, Any]", generate.get("specs") or {})

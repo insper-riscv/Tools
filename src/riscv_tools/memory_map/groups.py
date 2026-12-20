@@ -1,9 +1,9 @@
-"""The groups of the GPIO and of the seven-segment display blocks.
+"""Os grupos dos blocos de GPIO e de display de sete segmentos.
 
-A peripheral of `kind: gpio` (or `seg_display`) is a block that
-gathers the pins of one or more roles of the board (`leds`,
-`switches`, `keys`, `display`) into groups, and each group has its
-own register file:
+Um periférico de `kind: gpio` (ou `seg_display`) é um bloco que junta os
+pinos de um ou mais papéis da placa (`leds`, `switches`, `keys`,
+`display`) em grupos, e cada grupo tem o seu próprio banco de
+registradores:
 
 ```yaml
 peripherals:
@@ -11,29 +11,30 @@ peripherals:
     kind: gpio
     role: leds
     base: 0x80002000
-    groups: solo             # one group per pin
+    groups: solo             # um grupo por pino
   KEYS:
     kind: gpio
     role: keys
     base: 0x80004000
-    groups: [[0, 1], [2, 3]] # two groups of two pins
+    groups: [[0, 1], [2, 3]] # dois grupos de dois pinos
   DISPLAY:
     kind: seg_display
     base: 0x80005000
     groups: [[0, 1, 2, 3], [4, 5]]
 ```
 
-`groups` is a list of lists of pin indexes or one of `solo` (a group
-per pin), `all` (one group with every pin), `pairs` and `trios` (groups
-of 2 or 3 consecutive pins, the last one may be smaller). A pin that is
-in no group is off. The pins of a role are numbered from 0, and with
-`roles: [a, b]` the pins of `b` follow the ones of `a`. A group has at
-most 32 pins, a block takes 64 bytes for each group and `size` is not
-written: the window is derived from the number of groups.
+`groups` é uma lista de listas de índices de pinos ou um de `solo` (um
+grupo por pino), `all` (um grupo com todos os pinos), `pairs` e `trios`
+(grupos de 2 ou 3 pinos consecutivos, o último pode ser menor). Um pino
+que não está em nenhum grupo fica desligado. Os pinos de um papel são
+numerados a partir de 0, e com `roles: [a, b]` os pinos de `b` seguem os
+de `a`. Um grupo tem no máximo 32 pinos, um bloco ocupa 64 bytes por
+grupo e `size` não é escrito, porque a janela é derivada do número de
+grupos.
 
-The number of pins of each role and their polarity come from the
-`board.yaml` of each board in `boards`, so the platform is checked
-against every board it lists (rules G-1 to G-7).
+O número de pinos de cada papel e a polaridade deles vêm do `board.yaml`
+de cada placa em `boards`, então a plataforma é conferida contra cada
+placa que ela lista (regras G-1 a G-7).
 """
 
 import re
@@ -75,35 +76,35 @@ _DIRECTION = {
 
 
 def block_size(group_count: int) -> int:
-    """Give the bytes of registers of a block of groups.
+    """Dá os bytes de registradores de um bloco de grupos.
 
     Parameters
     ----------
     group_count : int
-        The number of groups.
+        O número de grupos.
 
     Returns
     -------
     int
-        64 bytes for each group.
+        64 bytes para cada grupo.
     """
     return GROUP_BYTES * group_count
 
 
 def _shortcut(spec: str, count: int) -> list[list[int]] | None:
-    """Write the groups of a shortcut.
+    """Escreve os grupos de um atalho.
 
     Parameters
     ----------
     spec : str
-        `solo`, `all`, `pairs` or `trios`.
+        `solo`, `all`, `pairs` ou `trios`.
     count : int
-        The number of pins.
+        O número de pinos.
 
     Returns
     -------
     list of list of int or None
-        The groups; None when `spec` is not a shortcut.
+        Os grupos; None quando `spec` não é um atalho.
     """
     if spec == "solo":
         return [[pin] for pin in range(count)]
@@ -118,17 +119,17 @@ def _shortcut(spec: str, count: int) -> list[list[int]] | None:
 
 
 def _is_pin_lists(spec: Any) -> bool:
-    """Say whether a value is a list of lists of pin indexes.
+    """Diz se um valor é uma lista de listas de índices de pinos.
 
     Parameters
     ----------
     spec : Any
-        The value.
+        O valor.
 
     Returns
     -------
     bool
-        True for a list whose items are lists of integers.
+        True para uma lista cujos itens são listas de inteiros.
     """
     if not isinstance(spec, list):
         return False
@@ -143,25 +144,25 @@ def _is_pin_lists(spec: Any) -> bool:
 
 
 def expand(spec: Any, count: int) -> list[list[int]]:
-    """Write the groups a `groups` value stands for.
+    """Escreve os grupos que um valor de `groups` representa.
 
     Parameters
     ----------
     spec : Any
-        A shortcut or a list of lists of pin indexes.
+        Um atalho ou uma lista de listas de índices de pinos.
     count : int
-        The number of pins of the roles of the block.
+        O número de pinos dos papéis do bloco.
 
     Returns
     -------
     list of list of int
-        The groups, in order.
+        Os grupos, em ordem.
 
     Raises
     ------
     ValueError
-        If the value is neither a shortcut nor a list of lists of
-        integers.
+        Se o valor não for um atalho nem uma lista de listas de
+        inteiros.
     """
     if isinstance(spec, str):
         shortcut = _shortcut(spec, count)
@@ -176,7 +177,7 @@ def expand(spec: Any, count: int) -> list[list[int]]:
 
 
 def _size_problems(name: str, groups: list[list[int]]) -> list[str]:
-    """Report the groups that are empty or too big (G-3)."""
+    """Relata os grupos vazios ou grandes demais (G-3)."""
     return [
         f"G-3 peripheral {name} group {index} has {len(group)} pins, "
         f"from 1 to {MAX_GROUP_PINS} are allowed"
@@ -186,7 +187,7 @@ def _size_problems(name: str, groups: list[list[int]]) -> list[str]:
 
 
 def _range_problems(name: str, pins: list[int], count: int) -> list[str]:
-    """Report the pins at or above the number of pins (G-1)."""
+    """Relata os pinos no número de pinos ou acima dele (G-1)."""
     return [
         f"G-1 peripheral {name} pin {pin} is out of range: the board "
         f"has {count} pins in the roles"
@@ -196,7 +197,7 @@ def _range_problems(name: str, pins: list[int], count: int) -> list[str]:
 
 
 def _repeat_problems(name: str, pins: list[int]) -> list[str]:
-    """Report the pins that are listed more than once (G-2)."""
+    """Relata os pinos listados mais de uma vez (G-2)."""
     return [
         f"G-2 peripheral {name} repeats pin {pin}"
         for pin in sorted({p for p in pins if pins.count(p) > 1})
@@ -204,22 +205,22 @@ def _repeat_problems(name: str, pins: list[int]) -> list[str]:
 
 
 def problems(name: str, groups: list[list[int]], count: int) -> list[str]:
-    """Check the groups of a block against the pins of a board.
+    """Confere os grupos de um bloco contra os pinos de uma placa.
 
     Parameters
     ----------
     name : str
-        The peripheral, for the messages.
+        O periférico, para as mensagens.
     groups : list of list of int
-        The groups.
+        Os grupos.
     count : int
-        The number of pins the board gives the roles of the block.
+        O número de pinos que a placa dá aos papéis do bloco.
 
     Returns
     -------
     list of str
-        G-1 (an index at or above `count`), G-2 (a repeated pin), G-3
-        (an empty group or one with more than 32 pins).
+        G-1 (um índice em `count` ou acima), G-2 (um pino repetido), G-3
+        (um grupo vazio ou com mais de 32 pinos).
     """
     pins = [pin for group in groups for pin in group]
     return (
@@ -230,62 +231,61 @@ def problems(name: str, groups: list[list[int]], count: int) -> list[str]:
 
 
 def off_pins(groups: list[list[int]], count: int) -> list[int]:
-    """List the pins that no group has.
+    """Lista os pinos que nenhum grupo tem.
 
     Parameters
     ----------
     groups : list of list of int
-        The groups.
+        Os grupos.
     count : int
-        The number of pins.
+        O número de pinos.
 
     Returns
     -------
     list of int
-        The off pins, in order.
+        Os pinos desligados, em ordem.
     """
     used = {pin for group in groups for pin in group}
     return [pin for pin in range(count) if pin not in used]
 
 
 def _span_count(spec: str) -> int:
-    """Count the units of one group of signals.
+    """Conta as unidades de um grupo de sinais.
 
     Parameters
     ----------
     spec : str
-        A signal (`CLOCK_50`) or a bus (`LEDR[9:0]`).
+        Um sinal (`CLOCK_50`) ou um barramento (`LEDR[9:0]`).
 
     Returns
     -------
     int
-        The width of the first index; 1 for a single signal.
+        A largura do primeiro índice; 1 para um sinal só.
     """
     found = _BUS.search(spec)
     return abs(int(found[1]) - int(found[2])) + 1 if found else 1
 
 
 def role_pins(catalog: Path, board: str) -> dict[str, tuple[int, str]]:
-    """Read the pins of each role of a board.
+    """Lê os pinos de cada papel de uma placa.
 
     Parameters
     ----------
     catalog : Path
-        The `boards/` folder.
+        A pasta `boards/`.
     board : str
-        The board.
+        A placa.
 
     Returns
     -------
     dict of {str: tuple of (int, str)}
-        For each role of the `io` of the `board.yaml`, the number of
-        pins (for `display`, the number of digits) and the polarity,
-        `high` or `low`.
+        Para cada papel do `io` do `board.yaml`, o número de pinos (para
+        `display`, o número de dígitos) e a polaridade, `high` ou `low`.
 
     Raises
     ------
     ValueError
-        If the board file is missing.
+        Se faltar o arquivo da placa.
     """
     path = catalog / board / "board.yaml"
     if not path.is_file():
@@ -304,17 +304,17 @@ def role_pins(catalog: Path, board: str) -> dict[str, tuple[int, str]]:
 
 
 def _role_list(entry: dict[str, Any]) -> list[str]:
-    """Name the roles a block gathers.
+    """Nomeia os papéis que um bloco junta.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        A peripheral of the internal form.
+        Um periférico na forma interna.
 
     Returns
     -------
     list of str
-        `roles`, or `display` for a `seg_display`.
+        `roles`, ou `display` para um `seg_display`.
     """
     if entry["kind"] == "seg_display":
         return ["display"]
@@ -324,23 +324,23 @@ def _role_list(entry: dict[str, Any]) -> list[str]:
 def _pins(
     entry: dict[str, Any], io: dict[str, tuple[int, str]], board: str
 ) -> tuple[list[tuple[int, bool]], list[str]]:
-    """List the pins of the roles of a block on one board.
+    """Lista os pinos dos papéis de um bloco em uma placa.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        A peripheral of the internal form.
+        Um periférico na forma interna.
     io : dict of {str: tuple of (int, str)}
-        The pins of each role of the board.
+        Os pinos de cada papel da placa.
     board : str
-        The board, for the messages.
+        A placa, para as mensagens.
 
     Returns
     -------
     tuple of (list of tuple of (int, bool), list of str)
-        For each pin the direction code (`1` input, `2` output) and
-        whether it is active low, then the problems (G-4: the board
-        lacks a role).
+        Para cada pino o código de direção (`1` entrada, `2` saída) e se
+        ele é ativo em nível baixo, depois os problemas (G-4, a placa
+        não tem um papel).
     """
     pins: list[tuple[int, bool]] = []
     found: list[str] = []
@@ -361,23 +361,23 @@ def _pins(
 def _plan(
     entry: dict[str, Any], io: dict[str, tuple[int, str]], board: str
 ) -> tuple[dict[str, Any] | None, list[str]]:
-    """Work out the groups and the pin attributes of a block on a board.
+    """Calcula os grupos e os atributos dos pinos de um bloco.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        A peripheral of the internal form.
+        Um periférico na forma interna.
     io : dict of {str: tuple of (int, str)}
-        The pins of each role of the board.
+        Os pinos de cada papel da placa.
     board : str
-        The board.
+        A placa.
 
     Returns
     -------
     tuple of (dict or None, list of str)
-        The plan (`groups`, `off`, `dirs`, `active_low`; for a
-        `seg_display` the pins are the digits) or None when the board
-        lacks a role or the groups do not hold, and the problems.
+        O plano (`groups`, `off`, `dirs`, `active_low`; para um
+        `seg_display` os pinos são os dígitos), ou None quando a placa
+        não tem um papel ou os grupos não valem, e os problemas.
     """
     pins, found = _pins(entry, io, board)
     if found:
@@ -400,19 +400,19 @@ def _plan(
 
 
 def _sized(entry: dict[str, Any], plans: dict[str, Any]) -> list[str]:
-    """Derive the `size` of a block from its plans.
+    """Deriva o `size` de um bloco a partir dos planos dele.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        A peripheral of the internal form, changed in place.
+        Um periférico na forma interna, alterado no lugar.
     plans : dict of {str: Any}
-        The plan of each board.
+        O plano de cada placa.
 
     Returns
     -------
     list of str
-        G-6 when the boards give a different number of groups.
+        G-6 quando as placas dão um número diferente de grupos.
     """
     counts = {len(plan["groups"]) for plan in plans.values()}
     if len(counts) > 1:
@@ -427,17 +427,17 @@ def _sized(entry: dict[str, Any], plans: dict[str, Any]) -> list[str]:
 
 
 def _fallback(entry: dict[str, Any]) -> list[str]:
-    """Size a block without a board: only when the groups are written.
+    """Dimensiona um bloco sem placa, só com os grupos escritos.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        A peripheral of the internal form, changed in place.
+        Um periférico na forma interna, alterado no lugar.
 
     Returns
     -------
     list of str
-        G-0 when the number of groups needs the pins of a board.
+        G-0 quando o número de grupos precisa dos pinos de uma placa.
     """
     spec = entry["groups"]
     if isinstance(spec, list):
@@ -455,21 +455,21 @@ def _fallback(entry: dict[str, Any]) -> list[str]:
 def _required(
     data: dict[str, Any], entries: list[dict[str, Any]], board: str
 ) -> list[str]:
-    """Warn of a required role whose pins are all off.
+    """Avisa de um papel obrigatório com todos os pinos desligados.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The platform: `io` gives the `need` of each role.
+        A plataforma, cujo `io` dá o `need` de cada papel.
     entries : list of dict of {str: Any}
-        The blocks, with their plans.
+        Os blocos, com os planos.
     board : str
-        The board.
+        A placa.
 
     Returns
     -------
     list of str
-        One warning per required role that no block uses on the board.
+        Um aviso por papel obrigatório que nenhum bloco usa na placa.
     """
     io = cast("dict[str, Any]", data.get("io") or {})
     used = {
@@ -497,23 +497,23 @@ def _on_boards(
     boards: list[str],
     catalog: Path,
 ) -> tuple[list[str], list[str]]:
-    """Plan the blocks on each board of the platform.
+    """Planeja os blocos em cada placa da plataforma.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The platform.
+        A plataforma.
     entries : list of dict of {str: Any}
-        The blocks, changed in place (`plan` and `size`).
+        Os blocos, alterados no lugar (`plan` e `size`).
     boards : list of str
-        The boards of the platform.
+        As placas da plataforma.
     catalog : Path
-        The `boards/` folder.
+        A pasta `boards/`.
 
     Returns
     -------
     tuple of (list of str, list of str)
-        The problems and the notes.
+        Os problemas e as notas.
     """
     found: list[str] = []
     notes: list[str] = []
@@ -533,49 +533,49 @@ def _on_boards(
 
 
 def _blocks(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """List the peripherals that are blocks of groups.
+    """Lista os periféricos que são blocos de grupos.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The platform.
+        A plataforma.
 
     Returns
     -------
     list of dict of {str: Any}
-        The peripherals with a `kind`, in order.
+        Os periféricos com um `kind`, em ordem.
     """
     items = cast("list[dict[str, Any]]", data.get("peripherals") or [])
     return [item for item in items if is_group_block(item)]
 
 
 def _unplanned(entries: list[dict[str, Any]]) -> list[str]:
-    """Size the blocks without a board and collect the problems.
+    """Dimensiona os blocos sem placa e reúne os problemas.
 
     Parameters
     ----------
     entries : list of dict of {str: Any}
-        The blocks, changed in place.
+        Os blocos, alterados no lugar.
 
     Returns
     -------
     list of str
-        The G-0 problems.
+        Os problemas G-0.
     """
     return [text for entry in entries for text in _fallback(entry)]
 
 
 def resolve(data: dict[str, Any], platform_file: Path) -> None:
-    """Resolve the groups of the blocks against the boards.
+    """Resolve os grupos dos blocos contra as placas.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The platform with `peripherals` in the internal form; each
-        block gets its `size` and its `plan` (by board), and the
-        platform gets `_group_problems` and `_group_notes`.
+        A plataforma com `peripherals` na forma interna; cada bloco
+        ganha o seu `size` e o seu `plan` (por placa), e a plataforma
+        ganha `_group_problems` e `_group_notes`.
     platform_file : Path
-        The platform YAML, which locates the catalog of boards.
+        O YAML da plataforma, que localiza o catálogo de placas.
     """
     entries = _blocks(data)
     if not entries:
@@ -595,21 +595,22 @@ def resolve(data: dict[str, Any], platform_file: Path) -> None:
 def _off_notes(
     entry: dict[str, Any], plan: dict[str, Any], board: str
 ) -> list[str]:
-    """Say which pins of a block are off on a board.
+    """Diz quais pinos de um bloco estão desligados em uma placa.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        The block.
+        O bloco.
     plan : dict of {str: Any}
-        Its plan on the board.
+        O plano dele na placa.
     board : str
-        The board.
+        A placa.
 
     Returns
     -------
     list of str
-        One note when some pin is in no group; else empty.
+        Uma nota quando algum pino não está em nenhum grupo; senão
+        vazio.
     """
     if not plan["off"]:
         return []

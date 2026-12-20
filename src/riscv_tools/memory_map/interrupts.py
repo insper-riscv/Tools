@@ -1,24 +1,24 @@
-"""The interrupt wiring of a platform: the CLINT and its tick.
+"""A ligação das interrupções de uma plataforma, o CLINT e o seu tick.
 
-A platform that has the machine interrupts lists the `CLINT` (and,
-for the external lines, `EXT_IRQ`) among its `peripherals` and says in
-`interrupts` how fast its clock is and how fast `mtime` counts:
+Uma plataforma que tem as interrupções de máquina lista o `CLINT` (e,
+para as linhas externas, `EXT_IRQ`) entre os seus `peripherals` e diz em
+`interrupts` quão rápido é o clock dela e quão rápido o `mtime` conta:
 
 ```yaml
 interrupts:
-  clock_hz: 50000000   # clock of the domain of the core and the CLINT
-  mtime_hz: 1000000    # rate at which the mtime of the CLINT counts
+  clock_hz: 50000000   # clock do domínio do núcleo e do CLINT
+  mtime_hz: 1000000    # taxa com que o mtime do CLINT conta
 ```
 
-With `clocks.core` in the platform `clock_hz` is left out: it is the
-core clock rounded to a whole number of cycles per tick.
+Com `clocks.core` na plataforma o `clock_hz` é omitido, porque ele é o
+clock do núcleo arredondado para um número inteiro de ciclos por tick.
 
-The `mtime` of the CLINT is a counter of its own, set by this rate. It
-is independent of the CSR `time` of Zicntr, which the core serves.
+O `mtime` do CLINT é um contador próprio, definido por essa taxa. Ele é
+independente do CSR `time` do Zicntr, que o núcleo atende.
 
-A platform with the PLIC lists it among its `peripherals` (with a
-`size`, the window the PLIC decodes, at least 0x200008 bytes and a power
-of two) and describes it in `interrupts`:
+Uma plataforma com o PLIC o lista entre os seus `peripherals` (com um
+`size`, a janela que o PLIC decodifica, de pelo menos 0x200008 bytes e
+uma potência de dois) e o descreve em `interrupts`:
 
 ```yaml
 peripherals:
@@ -29,25 +29,26 @@ interrupts:
   clock_hz: 50000000
   mtime_hz: 1000000
   plic: {priority_bits: 3}
-  sources:                 # the ids of the lines wired to the PLIC
+  sources:                 # os ids das linhas ligadas ao PLIC
     - {name: UART, id: 1}
 ```
 
-The timers (`kind: timer`, see `riscv_tools.memory_map.timers`) need no
-line in `sources`: each one gets its own, in the order of
-`peripherals`. A timer that `sources` names keeps the number written.
+Os temporizadores (`kind: timer`, veja `riscv_tools.memory_map.timers`)
+não precisam de linha em `sources`, porque cada um ganha a sua, na ordem
+de `peripherals`. Um temporizador que `sources` nomeia mantém o número
+escrito.
 
-The VHDL package then also gets `PLIC_N_SOURCES` (the largest source
-id), `PLIC_PRIORITY_BITS`, `PLIC_ADDR_WIDTH` (the window in words, as a
-power of two) and one `IRQ_<NAME>` per source; the runtime header gets
-the registers of the PLIC (`RV32_PLIC_PRIORITY`, `RV32_PLIC_PENDING`,
-`RV32_PLIC_ENABLE`, `RV32_PLIC_THRESHOLD`, `RV32_PLIC_CLAIM`) and one
-`RV32_IRQ_<NAME>` per source.
+O pacote VHDL então também ganha `PLIC_N_SOURCES` (o maior id de fonte),
+`PLIC_PRIORITY_BITS`, `PLIC_ADDR_WIDTH` (a janela em palavras, como
+potência de dois) e um `IRQ_<NAME>` por fonte; o header do runtime ganha
+os registradores do PLIC (`RV32_PLIC_PRIORITY`, `RV32_PLIC_PENDING`,
+`RV32_PLIC_ENABLE`, `RV32_PLIC_THRESHOLD`, `RV32_PLIC_CLAIM`) e um
+`RV32_IRQ_<NAME>` por fonte.
 
-The VHDL package gets `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`
-(clock cycles per increment of `mtime`, the `tick_cycles` generic of the
-CLINT), and the runtime header gets the three registers of the CLINT
-and the tick rate for the port of the FreeRTOS.
+O pacote VHDL ganha `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES` (ciclos
+de clock por incremento do `mtime`, o genérico `tick_cycles` do CLINT),
+e o header do runtime ganha os três registradores do CLINT e a taxa do
+tick para o port do FreeRTOS.
 """
 
 from typing import Any
@@ -62,8 +63,8 @@ from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.external import line_list
 from riscv_tools.memory_map.timers import auto_lines
 
-# Byte offsets of the registers inside the 64 KiB window of the CLINT
-# (the layout of the CLINT of SiFive that the FreeRTOS port expects).
+# Deslocamentos em bytes dos registradores dentro da janela de 64 KiB do
+# CLINT (o layout do CLINT da SiFive que o port do FreeRTOS espera).
 MSIP_OFFSET = 0x0000
 MTIMECMP_OFFSET = 0x4000
 MTIME_OFFSET = 0xBFF8
@@ -71,48 +72,48 @@ MTIME_OFFSET = 0xBFF8
 CLINT = "CLINT"
 PLIC = "PLIC"
 
-# Byte offsets of the registers of the PLIC (riscv-plic-1.0.0), for the
-# context 0.
+# Deslocamentos em bytes dos registradores do PLIC (riscv-plic-1.0.0),
+# para o contexto 0.
 PLIC_PRIORITY_OFFSET = 0x000000
 PLIC_PENDING_OFFSET = 0x001000
 PLIC_ENABLE_OFFSET = 0x002000
 PLIC_THRESHOLD_OFFSET = 0x200000
 PLIC_CLAIM_OFFSET = 0x200004
-# Smallest window that holds the registers above, and the most sources.
+# Menor janela que guarda os registradores acima, e o máximo de fontes.
 PLIC_MIN_WINDOW = 0x200008
 PLIC_MAX_SOURCES = 1023
 PLIC_MAX_PRIORITY_BITS = 32
 
 
 def declared(platform: dict[str, Any]) -> bool:
-    """Tell whether the platform has an `interrupts` section.
+    """Diz se a plataforma tem uma seção `interrupts`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when the section is there.
+        True quando a seção está lá.
     """
     return bool(platform_dict(platform, "interrupts"))
 
 
 def symbols(platform: dict[str, Any]) -> dict[str, int]:
-    """Name the tick of the `interrupts` section for the checks.
+    """Nomeia o tick da seção `interrupts` para as checagens.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: int}
-        `INTERRUPTS.tick_cycles` (clock cycles per `mtime` tick); empty
-        without the section.
+        `INTERRUPTS.tick_cycles` (ciclos de clock por tick do `mtime`);
+        vazio sem a seção.
     """
     if not declared(platform):
         return {}
@@ -120,17 +121,17 @@ def symbols(platform: dict[str, Any]) -> dict[str, int]:
 
 
 def _rates(platform: dict[str, Any]) -> tuple[int, int]:
-    """Read the clock rate and the tick rate of the section.
+    """Lê a taxa do clock e a taxa do tick da seção.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     tuple of (int, int)
-        `clock_hz` and `mtime_hz`.
+        `clock_hz` e `mtime_hz`.
     """
     section = platform_dict(platform, "interrupts")
     mtime = evaluate(section["mtime_hz"])
@@ -140,20 +141,20 @@ def _rates(platform: dict[str, Any]) -> tuple[int, int]:
 
 
 def derived_clock_hz(platform: dict[str, Any], mtime: int) -> int:
-    """Round the core clock to a whole number of cycles per tick.
+    """Arredonda o clock do núcleo para ciclos inteiros por tick.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     mtime : int
-        The tick rate of `mtime`.
+        A taxa do tick do `mtime`.
 
     Returns
     -------
     int
-        `round(clocks.core / mtime_hz) * mtime_hz`, or 0 without the
-        core clock or with a tick rate that is not positive.
+        `round(clocks.core / mtime_hz) * mtime_hz`, ou 0 sem o clock do
+        núcleo ou com uma taxa de tick que não é positiva.
     """
     rate = sdram_clock.core_hz(platform)
     if rate is None or mtime <= 0:
@@ -162,12 +163,12 @@ def derived_clock_hz(platform: dict[str, Any], mtime: int) -> int:
 
 
 def tick_cycles(platform: dict[str, Any]) -> int:
-    """Count the clock cycles per increment of `mtime`.
+    """Conta os ciclos de clock por incremento do `mtime`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
@@ -182,20 +183,19 @@ def problems(
     platform: dict[str, Any],
     generics: dict[str, bool | int] | None = None,
 ) -> list[Mismatch]:
-    """Check the interrupt section against the rest of the platform.
+    """Confere a seção de interrupções contra o resto da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     generics : dict of {str: bool or int}, optional
-        The generics of the profile; without them the check of the
-        profile is skipped.
+        Os genéricos do perfil; sem eles a checagem do perfil é pulada.
 
     Returns
     -------
     list of Mismatch
-        The problems; empty when the section is consistent or absent.
+        Os problemas; vazio quando a seção é consistente ou ausente.
     """
     if not declared(platform):
         return []
@@ -223,7 +223,7 @@ def problems(
 def _clock_problems(
     platform: dict[str, Any], section: dict[str, Any], has_core_clock: bool
 ) -> list[Mismatch]:
-    """Check clock_hz against clocks.core and against mtime_hz."""
+    """Confere o clock_hz contra o clocks.core e contra o mtime_hz."""
     found: list[Mismatch] = []
     clock, mtime = _rates(platform)
     if "clock_hz" in section and has_core_clock:
@@ -251,19 +251,19 @@ def _clock_problems(
 def _plic_problems(
     platform: dict[str, Any], names: set[str]
 ) -> list[Mismatch]:
-    """Check the PLIC window and the list of sources.
+    """Confere a janela do PLIC e a lista de fontes.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     names : set of str
-        The names of the peripherals.
+        Os nomes dos periféricos.
 
     Returns
     -------
     list of Mismatch
-        The problems; empty without `sources` and `plic`.
+        Os problemas; vazio sem `sources` e `plic`.
     """
     section = platform_dict(platform, "interrupts")
     if "sources" not in section and "plic" not in section:
@@ -279,7 +279,7 @@ def _plic_problems(
 
 
 def _plic_size_problems(size: int) -> list[Mismatch]:
-    """Check the PLIC window is a power of two inside its slot."""
+    """Confere que a janela do PLIC é potência de dois no seu slot."""
     found: list[Mismatch] = []
     if size < PLIC_MIN_WINDOW or size & (size - 1):
         found.append(
@@ -302,7 +302,7 @@ def _plic_size_problems(size: int) -> list[Mismatch]:
 
 
 def _plic_source_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check the PLIC sources and the width of its priorities."""
+    """Confere as fontes do PLIC e a largura das prioridades."""
     found: list[Mismatch] = []
     sources = sources_of(platform)
     ids = [i for _, i in sources]
@@ -325,52 +325,52 @@ def _plic_source_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def _plic_peripheral(platform: dict[str, Any]) -> dict[str, Any]:
-    """Return the `peripherals` entry of the PLIC.
+    """Devolve a entrada de `peripherals` do PLIC.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: Any}
-        The entry named `PLIC`.
+        A entrada chamada `PLIC`.
     """
     return next(p for p in peripheral_list(platform) if p["name"] == PLIC)
 
 
 def _plic_dict(platform: dict[str, Any]) -> dict[str, Any]:
-    """Return the `interrupts.plic` section.
+    """Devolve a seção `interrupts.plic`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: Any}
-        The section; empty without it.
+        A seção; vazia sem ela.
     """
     return dict(platform_dict(platform, "interrupts").get("plic") or {})
 
 
 def sources_of(platform: dict[str, Any]) -> list[tuple[str, int]]:
-    """List the sources wired to the PLIC.
+    """Lista as fontes ligadas ao PLIC.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of tuple of (str, int)
-        `(NAME, id)` in the order of the file, then one source for each
-        timer that the file does not name, in the order of
-        `peripherals` (see `riscv_tools.memory_map.timers`); empty
-        without `sources` and `plic`.
+        `(NAME, id)` na ordem do arquivo, depois uma fonte para cada
+        temporizador que o arquivo não nomeia, na ordem de
+        `peripherals` (veja `riscv_tools.memory_map.timers`); vazio sem
+        `sources` e `plic`.
     """
     raw: list[dict[str, Any]] = (
         platform_dict(platform, "interrupts").get("sources") or []
@@ -389,17 +389,17 @@ def sources_of(platform: dict[str, Any]) -> list[tuple[str, int]]:
 
 
 def has_plic(platform: dict[str, Any]) -> bool:
-    """Tell whether the platform describes a PLIC.
+    """Diz se a plataforma descreve um PLIC.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when `interrupts` has `sources` or `plic`.
+        True quando `interrupts` tem `sources` ou `plic`.
     """
     section = platform_dict(platform, "interrupts")
     return "sources" in section or "plic" in section
@@ -408,18 +408,18 @@ def has_plic(platform: dict[str, Any]) -> bool:
 def _profile_problems(
     generics: dict[str, bool | int] | None,
 ) -> list[Mismatch]:
-    """Check that the profile turns the interrupts on.
+    """Confere que o perfil liga as interrupções.
 
     Parameters
     ----------
     generics : dict of {str: bool or int} or None
-        The generics of the profile; without the switches (a platform
-        with no profile specification) nothing is checked.
+        Os genéricos do perfil; sem as chaves (uma plataforma sem
+        especificação de perfis) nada é conferido.
 
     Returns
     -------
     list of Mismatch
-        The problems found.
+        Os problemas achados.
     """
     if generics is None or "priv_m_interrupts" not in generics:
         return []
@@ -436,18 +436,19 @@ def _profile_problems(
 
 
 def vhdl_lines(platform: dict[str, Any]) -> str:
-    """Write the VHDL constants of the tick of the CLINT.
+    """Escreve as constantes VHDL do tick do CLINT.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`, each preceded by
-        a blank line and a comment; empty without `interrupts`.
+        `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES`, cada uma precedida
+        de uma linha em branco e de um comentário; vazio sem
+        `interrupts`.
     """
     if not declared(platform):
         return ""
@@ -456,17 +457,17 @@ def vhdl_lines(platform: dict[str, Any]) -> str:
 
 
 def _plic_lines(platform: dict[str, Any]) -> str:
-    """Write the VHDL constants of the PLIC and of its sources.
+    """Escreve as constantes VHDL do PLIC e das suas fontes.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        The constants; empty without a PLIC in the interrupts.
+        As constantes; vazio sem um PLIC nas interrupções.
     """
     if not has_plic(platform):
         return ""
@@ -492,19 +493,19 @@ def _plic_lines(platform: dict[str, Any]) -> str:
 
 
 def _clint_lines(clock: int, mtime: int) -> str:
-    """Write the VHDL constants of the tick of the CLINT.
+    """Escreve as constantes VHDL do tick do CLINT.
 
     Parameters
     ----------
     clock : int
-        The clock rate of the core domain, in Hz.
+        A taxa do clock do domínio do núcleo, em Hz.
     mtime : int
-        The rate at which `mtime` counts, in Hz.
+        A taxa com que o `mtime` conta, em Hz.
 
     Returns
     -------
     str
-        The three constants.
+        As três constantes.
     """
     return (
         "\n\t-- Frequência do clock do domínio do núcleo e do CLINT, em Hz.\n"
@@ -521,20 +522,20 @@ def _clint_lines(clock: int, mtime: int) -> str:
 def runtime_values(
     platform: dict[str, Any], table: dict[str, int]
 ) -> dict[str, int]:
-    """Compute the macros of the runtime header for the CLINT.
+    """Calcula as macros do header do runtime para o CLINT.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
 
     Returns
     -------
     dict of {str: int}
-        `RV32_MSIP`, `RV32_MTIMECMP`, `RV32_MTIME` and `RV32_MTIME_HZ`;
-        empty without `interrupts`.
+        `RV32_MSIP`, `RV32_MTIMECMP`, `RV32_MTIME` e `RV32_MTIME_HZ`;
+        vazio sem `interrupts`.
     """
     if not declared(platform):
         return {}
