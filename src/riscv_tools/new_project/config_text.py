@@ -1,10 +1,10 @@
-"""Escreve o que um projeto com programas C precisa além do mapa.
+"""Monta o texto do que um projeto com programas C precisa além do mapa.
 
 O `config.yaml` estende o config base da `Platform` para o tipo da
 memória de dados, que traz a toolchain, o runtime e o que o host faz com
-a placa; aqui só se escreve o que decorre da plataforma. O
-`boot_memory.S` inclui os cabeçalhos gerados e o carregador comum da
-`Platform`.
+a placa; o texto só traz o que decorre da plataforma. O `boot_memory.S`
+inclui os cabeçalhos gerados e o carregador comum da `Platform`. Quem
+chama grava os arquivos.
 """
 
 from riscv_tools.board_schema import Board, role_count
@@ -65,7 +65,7 @@ def runtime_sources(console: str) -> tuple[str, str]:
 def simulation_config_text(
     layout: Layout, console: str, parameters: tuple[str, ...]
 ) -> str:
-    """Escreve o `config.yaml` de uma plataforma simulada.
+    """Monta o texto do `config.yaml` de uma plataforma simulada.
 
     Parameters
     ----------
@@ -137,7 +137,7 @@ def asic_sim_targets(layout: Layout) -> tuple[str, ...]:
 def asic_config_text(
     layout: Layout, console: str, clocks: dict[str, tuple[float, int]]
 ) -> str:
-    """Escreve o `config.yaml` de uma plataforma ASIC.
+    """Monta o texto do `config.yaml` de uma plataforma ASIC.
 
     Parameters
     ----------
@@ -185,7 +185,7 @@ def sim_targets(layout: Layout) -> tuple[str, str]:
 
 
 def boot_memory_text(name: str, *, banks: bool = True) -> str:
-    """Escreve o `boot_memory.S` de uma plataforma.
+    """Monta o texto do `boot_memory.S` de uma plataforma.
 
     Parameters
     ----------
@@ -210,7 +210,7 @@ def boot_memory_text(name: str, *, banks: bool = True) -> str:
 
 
 def _jtag_device(board: Board) -> str:
-    """Escreve o dispositivo JTAG da FPGA da placa, se listado."""
+    """Monta a linha do `jtag_device` da FPGA da placa, se listado."""
     for entry in board.jtag.chain:
         if entry.fpga:
             return f"  jtag_device: '@1: {entry.name} (0x{entry.idcode})'\n"
@@ -224,7 +224,7 @@ def config_text(
     console: str,
     chips_dir: str = "Memory/chips",
 ) -> str:
-    """Escreve o `config.yaml` de uma plataforma.
+    """Monta o texto do `config.yaml` de uma plataforma.
 
     Parameters
     ----------
