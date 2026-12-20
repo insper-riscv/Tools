@@ -1,34 +1,34 @@
-"""Write the files that carry a platform's memory map.
+"""Escreve os arquivos que levam o mapa de memória de uma plataforma.
 
-The platform YAML is the source of truth for the map. Under `generate`
-it names the files to write from it, so no copy of the map is typed by
-hand: the linker flags of the test programs (a GCC specs file), the
-linker script of the boot memory, a C and assembly header with the
-addresses of the words the host shares with the program, and a VHDL
-package with the generics of the core, the base of every peripheral
-and the tables of windows that the interconnect decodes, and the
-`config_pkg` with the constants of the platform (see
-`riscv_tools.memory_map.config_pkg`).
+O YAML da plataforma é a fonte da verdade do mapa. Em `generate` ele
+nomeia os arquivos a escrever a partir dele, para que nenhuma cópia do
+mapa seja digitada à mão. São eles as flags de ligação dos programas de
+teste (um arquivo specs do GCC), o script de ligação da memória de boot,
+um header de C e assembly com os endereços das palavras que o
+hospedeiro compartilha com o programa, um pacote VHDL com os genéricos
+do núcleo, a base de cada periférico e as tabelas de janelas que o
+interconector decodifica, e o `config_pkg` com as constantes da
+plataforma (veja `riscv_tools.memory_map.config_pkg`).
 
 ```yaml
 generate:
   specs:
     path: runtime/rv-fpga.specs
-    rom: instruction memory
-    ram: data memory
+    instr: INSTR
+    data: DATA
     data_limit: stdout
   boot_ld:
     path: runtime/boot_memory.ld
   runtime:
     path: runtime/memory_map.h
-    ram: data memory
+    data: DATA
   syscalls:
     path: runtime/syscalls.c
   vhdl:
     path: rtl/map_pkg.vhd
     package: map_pkg
-    rom: instruction memory
-    ram: data memory
+    instr: INSTR
+    data: DATA
     instr_external: false
     data_external: false
   config_pkg:
@@ -38,22 +38,22 @@ generate:
   platform_h:
     path: tools/riscv_build/include-demo/rv32_platform.h
   bank_specs:
-    - {path: runtime/bank-b.specs, rom: BANK_B_PAYLOAD, ram: RAM}
+    - {path: runtime/bank-b.specs, instr: BANK_B_PAYLOAD, data: DATA}
   banks_h:
     path: runtime/instr_banks.h
 ```
 
-`bank_specs` lists specs files like `specs`, each linking a program for
-an instruction memory bank (see `riscv_tools.memory_map.banks`), and
-`banks_h` is the header with the banks and the layout of the image.
-`boot_config_h` is the header with the extensions of the core and
-`RV32_TEST_WAIT` (see `riscv_tools.memory_map.boot_config`). `march:
-true` in `specs` or in a `bank_specs` entry makes the file carry the
-`-march` and the `-mabi` of the core (see
+`bank_specs` lista arquivos specs como o `specs`, cada um ligando um
+programa para um banco da memória de instruções (veja
+`riscv_tools.memory_map.banks`), e `banks_h` é o header com os bancos e
+o layout da imagem. `boot_config_h` é o header com as extensões do
+núcleo e o `RV32_TEST_WAIT` (veja `riscv_tools.memory_map.boot_config`).
+`march: true` em `specs` ou em uma entrada de `bank_specs` faz o arquivo
+levar o `-march` e o `-mabi` do núcleo (veja
 `riscv_tools.memory_map.march`).
 
-`check` compares the written files with what would be generated, so a
-change of the map without a new generation fails.
+`check` compara os arquivos escritos com o que seria gerado, então uma
+mudança do mapa sem nova geração falha.
 """
 
 from pathlib import Path
@@ -261,26 +261,26 @@ end package {package};
 
 
 def _kib(value: int, what: str) -> int:
-    """Convert an address to KiB, which the core's generics use.
+    """Converte um endereço em KiB, a unidade dos genéricos do núcleo.
 
     Parameters
     ----------
     value : int
-        The address in bytes.
+        O endereço em bytes.
     what : str
-        What the address is, for the error message.
+        O que o endereço é, para a mensagem de erro.
 
     Returns
     -------
     int
-        The address in KiB.
+        O endereço em KiB.
 
     Raises
     ------
     ValueError
-        If the address is not a whole number of KiB, or its KiB do not
-        fit a VHDL `natural` (the `config_pkg` writes such a map in
-        bytes).
+        Se o endereço não for um número inteiro de KiB ou os seus KiB
+        não couberem em um `natural` de VHDL (o `config_pkg` escreve um
+        mapa assim em bytes).
     """
     if value % KIB:
         raise ValueError(f"{what} (0x{value:X}) is not a multiple of 1 KiB")
@@ -293,23 +293,24 @@ def _kib(value: int, what: str) -> int:
 
 
 def _last_page(ram_end: int) -> str:
-    """Write the last 4 KiB page of DATA as bits 31:12 of a word.
+    """Escreve a última página de 4 KiB de DATA como os bits 31:12.
 
     Parameters
     ----------
     ram_end : int
-        The end of the data memory in bytes.
+        O fim da memória de dados em bytes.
 
     Returns
     -------
     str
-        The page number in five hexadecimal digits.
+        O número da página em cinco dígitos hexadecimais.
 
     Raises
     ------
     ValueError
-        If the page number needs more than 20 bits, which the map
-        package cannot hold (the `config_pkg` has no such constant).
+        Se o número da página precisar de mais de 20 bits, o que o
+        pacote do mapa não comporta (o `config_pkg` não tem essa
+        constante).
     """
     # A página é a do último byte, também quando a RAM não termina numa
     # fronteira de 4 KiB.
@@ -324,28 +325,28 @@ def _last_page(ram_end: int) -> str:
 
 
 def _power_of_two(value: int) -> int:
-    """Round a size up to the next power of two.
+    """Arredonda um tamanho para a próxima potência de dois.
 
     Parameters
     ----------
     value : int
-        The size in bytes.
+        O tamanho em bytes.
 
     Returns
     -------
     int
-        The smallest power of two that is at least `value`.
+        A menor potência de dois que é pelo menos `value`.
     """
     return 1 << (value - 1).bit_length()
 
 
 def _hex(value: int) -> str:
-    """Format a number for a linker flag.
+    """Formata um número para uma flag do ligador.
 
     Parameters
     ----------
     value : int
-        The number.
+        O número.
 
     Returns
     -------
@@ -358,26 +359,26 @@ def _hex(value: int) -> str:
 def _with_march(
     text: str, spec: dict[str, Any], platform: dict[str, Any] | None
 ) -> str:
-    """Add the `-march` of the core to a specs file when asked.
+    """Acrescenta o `-march` do núcleo a um arquivo specs se pedido.
 
     Parameters
     ----------
     text : str
-        The specs file.
+        O arquivo specs.
     spec : dict of {str: Any}
-        The `specs` or `bank_specs` entry.
+        A entrada `specs` ou `bank_specs`.
     platform : dict of {str: Any} or None
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        The file, with the rule when `march` is true.
+        O arquivo, com a regra quando `march` é verdadeiro.
 
     Raises
     ------
     ValueError
-        If `march` is true and there is no platform.
+        Se `march` for verdadeiro e não houver plataforma.
     """
     if not spec.get("march"):
         return text
@@ -393,36 +394,36 @@ def render_specs(
     source: str,
     platform: dict[str, Any] | None = None,
 ) -> str:
-    """Render the GCC specs file with the linker flags of the map.
+    """Gera o arquivo specs do GCC com as flags de ligação do mapa.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        The `generate.specs` section: the `rom` and `ram` regions, the
-        optional `data_limit`, a reserved range that ends the data
-        memory the linker may use, `cxx`, which links the objects that
-        register the unwind frames of C++ (see
-        `riscv_tools.memory_map.cxx`), and `march`, true to also write
-        the `-march` and `-mabi` of the core (see
-        `riscv_tools.memory_map.march`), with `default_march` the
-        `-march` the toolchain assumes (`rv32i` when left out).
+        A seção `generate.specs`, com as regiões `instr` e `data`, o
+        `data_limit` opcional (um intervalo reservado onde termina a
+        memória de dados que o ligador pode usar), `cxx`, que liga os
+        objetos que registram os frames de unwind do C++ (veja
+        `riscv_tools.memory_map.cxx`), e `march`, verdadeiro para também
+        escrever o `-march` e o `-mabi` do núcleo (veja
+        `riscv_tools.memory_map.march`), com `default_march` o `-march`
+        que a toolchain supõe (`rv32i` quando omitido).
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
     platform : dict of {str: Any}, optional
-        The loaded platform, which `march` needs.
+        A plataforma carregada, de que `march` precisa.
 
     Returns
     -------
     str
-        The file. The `rv32_wait_restart` flag is written only when the
-        map has `boot.wait_restart` (the boot memory of the tests).
+        O arquivo. A flag `rv32_wait_restart` só é escrita quando o mapa
+        tem `boot.wait_restart` (a memória de boot dos testes).
 
     Raises
     ------
     ValueError
-        If `march` is asked for without the platform.
+        Se `march` for pedido sem a plataforma.
     """
     data_base, ram_end, flags = ram_span(platform or {}, spec["data"], table)
     limit = spec.get("data_limit")
@@ -449,21 +450,21 @@ def render_specs(
 def render_boot_ld(
     platform: dict[str, Any], table: dict[str, int], source: str
 ) -> str:
-    """Render the linker script of the boot memory.
+    """Gera o script de ligação da memória de boot.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: the first region is the boot memory.
+        A plataforma carregada; a primeira região é a memória de boot.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     boot = platform_list(platform, "regions")[0]["name"]
     wait = table.get("boot.wait_restart")
@@ -476,18 +477,18 @@ def render_boot_ld(
 
 
 def _group_total(periph: dict[str, Any]) -> int:
-    """Count the groups of a block of the GPIO or of the display.
+    """Conta os grupos de um bloco do GPIO ou do display.
 
     Parameters
     ----------
     periph : dict of {str: Any}
-        A peripheral completed by `peripheral_list`.
+        Um periférico completado por `peripheral_list`.
 
     Returns
     -------
     int
-        The number of groups (`size` over 64 bytes); 0 for a peripheral
-        that is not a block of groups.
+        O número de grupos (`size` dividido por 64 bytes); 0 para um
+        periférico que não é um bloco de grupos.
     """
     if not is_group_block(periph):
         return 0
@@ -500,29 +501,29 @@ def render_runtime(
     table: dict[str, int],
     source: str,
 ) -> str:
-    """Render the header with the addresses shared with the program.
+    """Gera o header com os endereços compartilhados com o programa.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform, for its peripherals.
+        A plataforma carregada, pelos seus periféricos.
     spec : dict of {str: Any}
-        The `generate.runtime` section: the `ram` region whose end is
+        A seção `generate.runtime`, com a região `data` cujo fim é
         `RV_DATA_END`.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The file: `RV_DATA_END`, and `RV32_TOHOST_ADDR`,
-        `RV32_FROMHOST_ADDR` and `RV32_STDOUT_BASE` for each reserved
-        range the map has, `RV32_BOOT_ENTRY` (where the boot memory
-        jumps), `RV32_<NAME>_BASE` for each peripheral and
-        `RV32_<NAME>_G<k>_BASE` (the base plus 64 bytes for each group)
-        for each block of the GPIO or of the display.
+        O arquivo com `RV_DATA_END`; `RV32_TOHOST_ADDR`,
+        `RV32_FROMHOST_ADDR` e `RV32_STDOUT_BASE` para cada intervalo
+        reservado que o mapa tem; `RV32_BOOT_ENTRY` (para onde a memória
+        de boot salta); `RV32_<NAME>_BASE` para cada periférico; e
+        `RV32_<NAME>_G<k>_BASE` (a base mais 64 bytes por grupo) para
+        cada bloco do GPIO ou do display.
     """
     values = {"RV_DATA_END": table[f"{spec['data']}.end"]}
     for name, macro in (
@@ -549,20 +550,21 @@ def render_runtime(
 
 
 def _vector(value: int, bits: int) -> str:
-    """Write an address as a VHDL `addr_st` expression.
+    """Escreve um endereço como uma expressão `addr_st` de VHDL.
 
     Parameters
     ----------
     value : int
-        The address or the mask, at most `2**bits - 1`.
+        O endereço ou a máscara, no máximo `2**bits - 1`.
     bits : int
-        The width of the physical address.
+        A largura do endereço físico.
 
     Returns
     -------
     str
-        A hexadecimal literal of the digits that `bits` take, resized
-        to `ADDR_BITS` and converted to `std_logic_vector`.
+        Um literal hexadecimal com os dígitos que `bits` ocupam,
+        redimensionado para `ADDR_BITS` e convertido em
+        `std_logic_vector`.
     """
     digits = max((bits + 3) // 4, len(f"{value:X}"))
     return (
@@ -574,22 +576,22 @@ def _vector(value: int, bits: int) -> str:
 def _table_lines(
     name: str, comment: str, values: list[tuple[str, str]]
 ) -> str:
-    """Write one table of the peripherals, an array of `addr_st`.
+    """Escreve uma tabela dos periféricos, um vetor de `addr_st`.
 
     Parameters
     ----------
     name : str
-        The constant, `PERIPH_BASES` or `PERIPH_MASKS`.
+        A constante, `PERIPH_BASES` ou `PERIPH_MASKS`.
     comment : str
-        What the table holds.
+        O que a tabela guarda.
     values : list of tuple of (str, str)
-        The index constant and the value of each peripheral.
+        A constante de índice e o valor de cada periférico.
 
     Returns
     -------
     str
-        The commented constant, with one named association per
-        peripheral (`others` when there is none).
+        A constante comentada, com uma associação nomeada por periférico
+        (`others` quando não há nenhum).
     """
     rows = (
         ",\n".join(f"\t\t{index} => {value}" for index, value in values)
@@ -604,20 +606,20 @@ def _table_lines(
 
 
 def _peripheral_lines(platform: dict[str, Any]) -> str:
-    """Write the VHDL constants and tables of the peripherals.
+    """Escreve as constantes e tabelas VHDL dos periféricos.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        `PERIPH_COUNT`, `STRICT_PERIPH`, the type of the tables, then
-        for each peripheral the `<NAME>_BASE` and the `<NAME>_INDEX`
-        (its position in the tables), then `PERIPH_BASES` and
-        `PERIPH_MASKS`, each preceded by a blank line.
+        `PERIPH_COUNT`, `STRICT_PERIPH`, o tipo das tabelas, depois para
+        cada periférico o `<NAME>_BASE` e o `<NAME>_INDEX` (a posição
+        dele nas tabelas), depois `PERIPH_BASES` e `PERIPH_MASKS`, cada
+        um precedido de uma linha em branco.
     """
     bits = address_bits(platform)
     space = (1 << bits) - 1
@@ -670,20 +672,20 @@ _MEMORY_WORDS = {"INSTR": "memória de instruções", "DATA": "memória de dados
 
 
 def _external_line(kind: str, value: bool | None) -> str:
-    """Write the constant that says a memory is outside the core.
+    """Escreve a constante que diz que uma memória é fora do núcleo.
 
     Parameters
     ----------
     kind : str
-        `INSTR` or `DATA`.
+        `INSTR` ou `DATA`.
     value : bool or None
-        Whether the memory is external; None when the platform leaves
-        the choice to each model.
+        Se a memória é externa; None quando a plataforma deixa a escolha
+        para cada modelo.
 
     Returns
     -------
     str
-        The commented constant, or an empty string for None.
+        A constante comentada, ou uma string vazia para None.
     """
     if value is None:
         return ""
@@ -703,28 +705,28 @@ def render_vhdl(
     source: str,
     platform_file: Path,
 ) -> str:
-    """Render the VHDL package with the generics of the core.
+    """Gera o pacote VHDL com os genéricos do núcleo.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     spec : dict of {str: Any}
-        The `generate.vhdl` section: `package`, the `rom` and `ram`
-        regions and, when the platform fixes them and has no `memory`,
-        `instr_external` and `data_external`, which become
-        `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_BUS`.
+        A seção `generate.vhdl`, com `package`, as regiões `instr` e
+        `data` e, quando a plataforma as fixa e não tem `memory`,
+        `instr_external` e `data_external`, que viram `MEM_INSTR_ON_BUS`
+        e `MEM_DATA_ON_BUS`.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
     platform_file : Path
-        The platform YAML, which locates the profile specification.
+        O YAML da plataforma, que localiza a especificação do perfil.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     boot = platform_list(platform, "regions")[0]["name"]
     rom, ram = spec.get("instr", INSTR), spec.get("data", DATA)
@@ -768,26 +770,26 @@ def _bank_files(
     source: str,
     root: Path,
 ) -> dict[Path, str]:
-    """Render the files that carry the instruction memory banks.
+    """Gera os arquivos que levam os bancos de instruções.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     wanted : dict of {str: Any}
-        The `generate` section.
+        A seção `generate`.
     table : dict of {str: int}
-        The symbols of the map, banks included.
+        Os símbolos do mapa, com os bancos.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
     root : Path
-        The project root the paths are relative to.
+        A raiz do projeto a que os caminhos são relativos.
 
     Returns
     -------
     dict of {Path: str}
-        The specs file of each `bank_specs` entry and the `banks_h`
-        header, when the platform asks for them.
+        O arquivo specs de cada entrada de `bank_specs` e o header
+        `banks_h`, quando a plataforma os pede.
     """
     out: dict[Path, str] = {}
     for spec in cast(list[dict[str, Any]], wanted.get("bank_specs", [])):
@@ -805,25 +807,25 @@ def _generated_files(
     source: str,
     where: tuple[Path, Path],
 ) -> dict[Path, str]:
-    """Render the headers and the `config_pkg` the platform asks for.
+    """Gera os headers e o `config_pkg` que a plataforma pede.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     wanted : dict of {str: Any}
-        The `generate` section.
+        A seção `generate`.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
     where : tuple of (Path, Path)
-        The platform YAML and the project root.
+        O YAML da plataforma e a raiz do projeto.
 
     Returns
     -------
     dict of {Path: str}
-        The `platform_h`, `boot_config_h` and `config_pkg` files.
+        Os arquivos `platform_h`, `boot_config_h` e `config_pkg`.
     """
     platform_file, root = where
     out: dict[Path, str] = {}
@@ -842,24 +844,25 @@ def _generated_files(
 
 
 def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
-    """Render every file the platform asks to generate.
+    """Gera todos os arquivos que a plataforma pede.
 
     Parameters
     ----------
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root the paths in `generate` are relative to.
+        A raiz do projeto a que os caminhos de `generate` são relativos.
 
     Returns
     -------
     dict of {Path: str}
-        The absolute path of each file and its content.
+        O caminho absoluto de cada arquivo e o conteúdo dele.
 
     Raises
     ------
     ValueError
-        If the map is inconsistent or an address is not a whole KiB.
+        Se o mapa for inconsistente ou um endereço não for um número
+        inteiro de KiB.
     """
     platform = load_platform(platform_file)
     wanted = platform_dict(platform, "generate")
@@ -897,19 +900,19 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
 
 
 def write_all(platform_file: Path, root: Path) -> list[Path]:
-    """Write the generated files.
+    """Escreve os arquivos gerados.
 
     Parameters
     ----------
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     list of Path
-        The files written.
+        Os arquivos escritos.
     """
     files = render_all(platform_file, root)
     for path, text in files.items():
@@ -919,20 +922,20 @@ def write_all(platform_file: Path, root: Path) -> list[Path]:
 
 
 def check_all(platform_file: Path, root: Path) -> tuple[int, list[Mismatch]]:
-    """Compare the generated files with what is on disk.
+    """Compara os arquivos gerados com o que está no disco.
 
     Parameters
     ----------
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     tuple of (int, list of Mismatch)
-        How many files were checked and the ones that are missing or
-        out of date.
+        Quantos arquivos foram conferidos e os que faltam ou estão
+        desatualizados.
     """
     files = render_all(platform_file, root)
     problems = [
