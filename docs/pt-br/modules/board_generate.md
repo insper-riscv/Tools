@@ -28,7 +28,7 @@ Uma plataforma que pede no `MIPI20` um pino que o trace já usa (regra V35 de [b
 
 A geração tem um só caminho: o `board generate`, o `program` e o `run` (com a chave `quartus.generate` da configuração, antes de reconfigurar a placa) escrevem o projeto e o mapa de memória por ele, e nunca por um segundo código.
 
-As fontes do projeto vêm do `top` da plataforma. Com uma memória `storage: lut`, a geração acrescenta o componente `Memory/lut_ram` e, com a primeira memória de instruções em lógica, também o `Memory/lut_flash`.
+As fontes do projeto vêm do `top` da plataforma. Com uma memória `storage: lut`, a geração acrescenta o componente `Memory/lut_ram` e, com a primeira memória de instruções em lógica, também o `Memory/lut_flash`. Com várias memórias de instruções, o `init.mif` e os `init_flash<n>.mif` do projeto levam a parte de cada uma ([`instruction_images`](instruction_images.md)).
 
 Os valores escritos no `.qsf` e no `.qpf` passam pelo [`quartus_values`](quartus_values.md), inclusive as linhas `qsf` do arquivo de família, e o caminho do gerador vai entre aspas de shell no `generate_ip.sh`.
 

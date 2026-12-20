@@ -17,7 +17,7 @@ O projeto fica em `./meu-projeto`, dentro da pasta montada, com o espaço de tra
 
 | Opção | Efeito |
 | :--- | :--- |
-| `--new` | Nome do projeto, obrigatório sem `--spec`: letras (maiúsculas e minúsculas, com acentos), dígitos, espaços, hifens e sublinhados; vazio, só espaços ou qualquer outro caractere é recusado |
+| `--new` | Nome do projeto, obrigatório sem `--spec`: letras (maiúsculas e minúsculas, com acentos), dígitos, espaços, hifens e sublinhados; vazio, só espaços ou qualquer outro caractere é recusado, e o identificador derivado dele precisa começar por letra |
 | `--spec` | Documento JSON com as escolhas (`-` lê a entrada padrão), no lugar das opções; a resposta também é JSON ([app_api.md](app_api.md)) |
 | `--base` | Copia a base local de `base fetch` no lugar de baixar |
 | `--board` | Placa do catálogo; uma placa desconhecida é recusada com a lista das conhecidas |

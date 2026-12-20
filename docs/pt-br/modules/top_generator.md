@@ -130,9 +130,11 @@ Cada chave de `debug_pins` vira uma porta do topo, ligada ao `soc`. Os sinais de
 
 As janelas `TRACE_ENCODER`, `TRACE_FUNNEL`, `TRACE_RAM`, `TRACE_PIB` e `TRACE_ATB` de `peripherals` chegam ao `soc` pelos índices do pacote do mapa.
 
+Com `DBG_JTAG` em `VIRTUAL`, o topo instancia um nó Virtual JTAG de índice 4 para o transporte JTAG do módulo de depuração.
+
 ## 3. O que o topo não liga
 
-Um backend sem entidade (`flash-interna` e `serial`) não gera instância: o topo avisa e deixa a região parada. O SoC não exporta o papel de LEDs: os pinos de LED ficam no nível apagado, menos o primeiro, que acende com a bandeira de falha que o hospedeiro grava no display (nó Virtual JTAG de índice 2). O texto de cada backend fica em `templates/`, com os nomes e as portas reais das entidades do Memory.
+Um backend sem entidade (`flash-interna` e `serial`) não gera instância: o topo avisa e deixa a região parada. O SoC não exporta o papel de LEDs: os pinos de LED ficam no nível apagado, menos o primeiro, que, quando a plataforma mapeia o `DISPLAY`, acende com a bandeira de falha que o hospedeiro grava no display (nó Virtual JTAG de índice 2). O texto de cada backend fica em `templates/`, com os nomes e as portas reais das entidades do Memory.
 
 ### 3.1. Vídeo
 

@@ -130,9 +130,11 @@ Each key of `debug_pins` becomes a port of the top, wired to the `soc`. The `aux
 
 The windows `TRACE_ENCODER`, `TRACE_FUNNEL`, `TRACE_RAM`, `TRACE_PIB` and `TRACE_ATB` of `peripherals` reach the `soc` through the indices of the map package.
 
+With `DBG_JTAG` set to `VIRTUAL`, the top instantiates a Virtual JTAG node of index 4 for the JTAG transport of the debug module.
+
 ## 3. What the top does not wire
 
-A backend without an entity (`flash-interna` and `serial`) generates no instance: the top warns and leaves the region idle. The SoC does not export the LED role: the LED pins stay at the off level, except the first one, which lights with the failure flag the host writes to the display (Virtual JTAG node of index 2). The text of each backend lives in `templates/`, with the real names and ports of the Memory entities.
+A backend without an entity (`flash-interna` and `serial`) generates no instance: the top warns and leaves the region idle. The SoC does not export the LED role: the LED pins stay at the off level, except the first one, which, when the platform maps `DISPLAY`, lights with the failure flag the host writes to the display (Virtual JTAG node of index 2). The text of each backend lives in `templates/`, with the real names and ports of the Memory entities.
 
 ### 3.1. Video
 

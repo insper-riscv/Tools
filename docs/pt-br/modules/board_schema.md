@@ -50,7 +50,7 @@ Os sinais de `io.<papel>` seguem a gramática do `pins.yaml`: `LEDR[9:0]` são o
 | `hsmc` | Os 82 pinos `HSMC_*` (DE2-115) | Sem polaridade |
 | `clock_extra` | `CLOCK2_50`, `CLOCK3_50`, `SMA_CLKIN` (entrada) e `SMA_CLKOUT` (saída) | Sem polaridade |
 
-`signals` é um grupo ou uma lista de grupos, e os pinos do papel são numerados na ordem da lista (`GPIO_0` de 0 a 35, `GPIO_1` de 36 a 71). O campo opcional `bidirectional: true` (ou `direction: inout`) pede ao gerador do topo portas `inout`, e nos papéis sem polaridade `active` pode faltar (vale `high` e não é usado). Na plataforma os papéis `gpio`, `ex_io`, `hsmc`, `leds_green` e `clock_extra` só aceitam `need: optional`.
+`signals` é um grupo ou uma lista de grupos, e os pinos do papel são numerados na ordem da lista (`GPIO_0` de 0 a 35, `GPIO_1` de 36 a 71). O campo opcional `bidirectional: true` (ou `direction: inout`) pede ao gerador do topo portas `inout`, e nos papéis sem polaridade `active` pode faltar (vale `high` e não é usado). Na plataforma os papéis `gpio`, `ex_io`, `hsmc` e `clock_extra` só aceitam `need: optional`.
 
 
 ### 3.1. Papel `video` e catálogo de modos

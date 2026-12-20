@@ -22,6 +22,8 @@ Writes the timing constraints of a platform on a board from the clock plan, the 
 | 10 | False paths of the pairs and the `hpd` of the direct TMDS HDMI output, which leave from the DDR register of the serial clock and have no timing requirement |
 | 11 | False paths of the reset, switches, keys, LEDs, displays and the pins of the NOR FLASH and the SRAM |
 
+The crossings of the pixel clock (section 4) come after row 4, and the debug and trace pins (section 6) before row 11.
+
 ## 3. Crossing bound
 
 Each crossing is bounded by a delay shorter than the latency of the two-flip-flop synchronizer, with no hold check. The bound is the smallest period among the SoC clocks,

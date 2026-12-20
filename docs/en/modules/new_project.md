@@ -17,7 +17,7 @@ The project is left in `./meu-projeto`, inside the mounted folder, with the work
 
 | Option | Effect |
 | :--- | :--- |
-| `--new` | Name of the project, required without `--spec`: letters (upper and lower case, with accents), digits, spaces, hyphens and underscores; empty, only spaces or any other character is refused |
+| `--new` | Name of the project, required without `--spec`: letters (upper and lower case, with accents), digits, spaces, hyphens and underscores; empty, only spaces or any other character is refused, and the identifier derived from it has to start with a letter |
 | `--spec` | JSON document with the choices (`-` reads stdin), in place of the options; the answer is JSON too ([app_api.md](app_api.md)) |
 | `--base` | Copies the local base of `base fetch` instead of downloading |
 | `--board` | Board of the catalog; an unknown board is refused with the list of known ones |
