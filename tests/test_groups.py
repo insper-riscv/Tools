@@ -191,8 +191,8 @@ def _with_generate(path: Path) -> Path:
     return path
 
 
-def test_a_group_with_more_than_32_pins_is_refused(tmp_path: Path) -> None:
-    """D7: no máximo 32 pinos em um grupo."""
+def test_a_group_within_the_32_pin_limit_is_accepted(tmp_path: Path) -> None:
+    """D7: os 18 pinos da placa big num grupo cabem no limite de 32."""
     path = _write(
         tmp_path,
         {

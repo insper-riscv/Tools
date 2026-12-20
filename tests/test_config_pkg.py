@@ -494,13 +494,13 @@ def test_a_cache_needs_its_memory_on_the_bus(
 def test_a_variant_cannot_put_a_cache_over_a_memory_off_the_bus(
     tmp_path: Path,
 ) -> None:
-    """Uma cache de dados sobre uma RAM interna é recusada (V-C2)."""
+    """Cache sobre memória de dados fora do barramento falha (V-C2)."""
     with pytest.raises(ValueError, match="V-C2 MEM_L1D needs MEM_DATA_ON_BUS"):
         _config(tmp_path, PLATFORM, MEM_L1D=True)
 
 
 def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
-    """V-M1 a V-M5: BOOT_MEMORY em 0, depois FLASH e depois RAM."""
+    """V-M1 a V-M5: BOOT_MEMORY em 0, depois instruções e dados."""
     flash = {"name": "INSTR", "base": "0x800", "size": "0", "exec": True}
     empty = {**PLATFORM, "regions": [MAP_REGIONS[0], flash, MAP_REGIONS[2]]}
     with pytest.raises(ValueError, match="V-M3 the instruction memory INSTR"):
@@ -518,7 +518,7 @@ def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
 
 
 def _split_platform() -> dict[str, Any]:
-    """Monta FLASH e RAM como duas janelas de um mesmo chip SDRAM."""
+    """Monta instruções e dados como duas janelas de uma mesma SDRAM."""
     chip = {"external": True, "backend": "dispositivo"} | {"device": "sdram"}
     memory: dict[str, Any] = dict.fromkeys(("instr", "data"), chip)
     memory |= {key: {"enabled": False} for key in ("icache", "dcache")}
@@ -594,7 +594,7 @@ def test_a_counter_is_enough_zicsr_for_the_extras(tmp_path: Path) -> None:
 def test_a_profile_override_keeps_the_extras_of_the_platform(
     tmp_path: Path,
 ) -> None:
-    """`--profile` sem Zicsr numa plataforma assim não é recusado."""
+    """`--profile` sem Zicsr passa mesmo com os extras da plataforma."""
     set_override("rv32im_zifencei")
     try:
         text = _config(tmp_path, PLATFORM)

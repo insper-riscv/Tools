@@ -80,7 +80,7 @@ def test_capacity_needs_every_resource() -> None:
 
 
 def test_the_terms_apply_the_isa_implications() -> None:
-    """Zicntr implica Zicsr, M implica Zmmul e Sscofpmf exige base."""
+    """Zicntr implica Zicsr, M implica Zmmul; Sscofpmf só não conta."""
     spec = fe.ProfileSpec(
         isa=fe.IsaSpec(
             extensions=frozenset({"M", "Zicntr"}),

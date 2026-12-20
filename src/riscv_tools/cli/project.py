@@ -1,4 +1,4 @@
-"""Auxiliares da config, descoberta de testes e geração de golden."""
+"""Auxiliares de teste: ELF do Spike, golden e .hex de simulação."""
 
 from dataclasses import replace
 from pathlib import Path

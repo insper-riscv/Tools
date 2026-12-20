@@ -323,7 +323,8 @@ def parse_summary(text: str) -> ResourceUsage:
     Raises
     ------
     ValueError
-        Quando o texto não tem nenhuma linha de recurso.
+        Quando o texto não tem linha de identificação (status, versão,
+        família etc.), nem de lógica, nem de pinos.
     """
     usage = _usage_of_pairs(_pairs_of_summary(text))
     if not usage.meta and usage.logic is None and usage.pins is None:
@@ -411,9 +412,9 @@ def parse_fit_report(report: str, summary: str | None = None) -> ResourceUsage:
 
     Parameters
     ----------
-    report : str or None
+    report : str
         Conteúdo do ``<revision>.fit.rpt``; usado para o que o resumo
-        não traz.
+        não traz. Pode ser vazio.
     summary : str, optional
         Conteúdo do ``<revision>.fit.summary``, a fonte preferida.
 
@@ -425,7 +426,7 @@ def parse_fit_report(report: str, summary: str | None = None) -> ResourceUsage:
     Raises
     ------
     ValueError
-        Quando nenhum dos textos tem uma linha de recurso.
+        Quando os textos não têm linha de lógica nem de pinos.
     """
     pairs = _pairs_of_summary(summary) if summary else []
     pairs += _pairs_of_table(report or "", "Fitter Resource Usage Summary")

@@ -26,17 +26,17 @@ def dump_ram(
     ----------
     link : JtagLink
         De qual cabo/chip JTAG ler.
-    data_mem_instance : int or SdramDebugRam
+    data_mem_instance : RamTarget
         Como a memória de dados é alcançada: o índice da instância da
-        memória de dados no In-System Memory Content Editor, ou
-        SdramDebugRam para uma memória de dados na SDRAM (ver
-        ram_target).
+        memória de dados no In-System Memory Content Editor,
+        SdramDebugRam para uma memória de dados na SDRAM, ou uma
+        SegmentedRam (ver ram_target).
     out_mif : Path
         Caminho em que gravar o .mif (sobrescrito se já existir).
     words : sequence of int, optional
         Deslocamentos em palavras, a partir da base da memória de dados,
-        a salvar. Obrigatório para SdramDebugRam, ignorado para uma
-        instância de memória da FPGA.
+        a salvar. Obrigatório para SdramDebugRam e SegmentedRam,
+        ignorado para uma instância de memória da FPGA.
 
     Returns
     -------
@@ -45,7 +45,8 @@ def dump_ram(
     Raises
     ------
     ValueError
-        A memória de dados está na SDRAM e nenhuma palavra foi dada.
+        A memória de dados não é uma instância da FPGA (está na SDRAM ou
+        é segmentada) e nenhuma palavra foi dada.
     """
     if not isinstance(data_mem_instance, int):
         if words is None:

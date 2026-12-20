@@ -27,7 +27,8 @@ def _compare(args: argparse.Namespace, result: Generated) -> bool:
     Parameters
     ----------
     args : argparse.Namespace
-        Uses args.hand_qsf, args.hand_sdc and args.hand_pll.
+        Argumentos lidos. Usa args.hand_qsf, args.hand_sdc e
+        args.hand_pll.
     result : Generated
         O projeto gerado.
 

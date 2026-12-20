@@ -18,6 +18,9 @@ class MemAccess:
     value : int or None
         O que uma escrita escreve. None numa leitura, cujo valor é o
         escrito no registrador de destino.
+    also : tuple of MemAccess
+        Os outros acessos da mesma instrução no log do Spike (numa AMO
+        ou num `cm.push`). O design pode informar qualquer um deles.
     """
 
     write: bool

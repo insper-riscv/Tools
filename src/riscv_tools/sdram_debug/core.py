@@ -1,10 +1,10 @@
 """Primitivas da porta de depuração da SDRAM, um mem_edit para fora.
 
 A porta de depuração é um segundo mestre do controlador de SDRAM,
-acessado por uma instância de Virtual JTAG (veja docs/SDRAM_DEBUG.md do
-Memory). Os endereços aqui são endereços de palavra contados a partir da
-base da SDRAM. É só mecanismo, sem política, e quem chama decide que
-palavras usar.
+acessado por uma instância de Virtual JTAG (veja
+docs/pt-br/ram/sdram_debug.md do Memory). Os endereços aqui são
+endereços de palavra contados a partir da base da SDRAM. É só mecanismo,
+sem política, e quem chama decide que palavras usar.
 """
 
 import tempfile
@@ -92,8 +92,8 @@ def fill(
     word_count : int
         Quantas palavras escrever.
     value : int, optional
-        O valor de 32 bits escrito em cada byte de cada palavra. O
-        padrão é 0.
+        O valor de 32 bits escrito em cada palavra, com os quatro bytes
+        habilitados. O padrão é 0.
 
     Returns
     -------

@@ -34,13 +34,17 @@ class JtagLink:
         Dígitos do registrador do display de sete segmentos da placa,
         vindo da configuração de um projeto (`quartus.display_digits`);
         o registrador tem quatro bits por dígito.
+    sdram_protocol : str
+        Como controlar a porta de depuração da SDRAM. "capabilities" lê
+        a palavra de capacidades do bitstream; "memory-v0.6" é o
+        protocolo legado, anterior a essa palavra.
     """
 
-    # O protocolo legado explícito verifica hold e CRC no hardware.
     hardware_name: str
     device_name: str
     sdram_instance: int = 0
     display_digits: int = 6
+    # O protocolo legado explícito verifica hold e CRC no hardware.
     sdram_protocol: str = "capabilities"
 
 
@@ -85,7 +89,9 @@ def run_tcl(
 
     Sempre passa (hardware_name, device_name) primeiro, depois *args. O
     índice da instância de depuração da SDRAM vai na variável de
-    ambiente RV32_SDRAM_DEBUG_INSTANCE, que o sdram_dbg.tcl lê.
+    ambiente RV32_SDRAM_DEBUG_INSTANCE, que os scripts sdram_*.tcl
+    leem, e os dígitos do display na RV32_DISPLAY_DIGITS, que o
+    display.tcl lê.
 
     Parameters
     ----------

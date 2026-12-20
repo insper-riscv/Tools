@@ -44,7 +44,7 @@ def _with(**changes: Any) -> dict[str, Any]:
 
 
 def _small(**changes: Any) -> dict[str, Any]:
-    """Copia a plataforma com o mapa de 24 bits (janela em 0x800000)."""
+    """Copia a plataforma com o mapa de 24 bits e a UART em 0xC00000."""
     return _with(
         **{
             "address_bits": 24,
@@ -138,7 +138,7 @@ def test_v_a3_a_region_must_fit_the_space() -> None:
 
 
 def test_v_a4_the_window_must_fit_and_the_base_must_be_aligned() -> None:
-    """V-A4: falham a janela além do espaço e a base fora da janela."""
+    """Base desalinhada (V-P2) e janela além do espaço (V-A4) falham."""
     high = _small(
         regions=[
             *MAP_REGIONS[:2],

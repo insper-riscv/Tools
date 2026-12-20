@@ -2,8 +2,8 @@
 
 O pacote é o único espelho, em VHDL, do que o YAML da plataforma
 escolhe: a ISA base (`RV64`, `RVE`), a largura do endereço físico
-(`ADDR_BITS`), uma constante `HAS_*` para cada extensão, cache e
-periférico que fala com o núcleo, o mapa de memória do núcleo
+(`ADDR_BITS`), uma constante para cada extensão (`ISA_*` e `PRIV_*`) e
+cache (`MEM_L1I` e `MEM_L1D`), o mapa de memória do núcleo
 (BOOT_MEMORY, memória de instruções e memória de dados, em bytes) e as
 checagens da combinação. Os periféricos do SoC estão no pacote do mapa
 (`riscv_tools.memory_map.generate`). É um pacote de constantes, um
@@ -173,8 +173,8 @@ class Config:
     base : BaseChoice
         A ISA base e a largura do endereço.
     flags : dict of {str: bool}
-        Toda constante `HAS_*`, na ordem do pacote, com as extensões, as
-        caches e os periféricos do núcleo.
+        As constantes booleanas das extensões e das caches, na ordem do
+        pacote.
     bus : BusChoice
         Como a memória de instruções, a memória de dados e as caches se
         ligam ao barramento.
@@ -295,7 +295,7 @@ def _rom_ram(platform: dict[str, Any]) -> tuple[str, str]:
 def _flags(
     platform: dict[str, Any], generics: dict[str, bool | int]
 ) -> dict[str, bool]:
-    """Coleta as constantes `HAS_*` das extensões e do resto.
+    """Coleta as constantes booleanas das extensões e das caches.
 
     Parameters
     ----------

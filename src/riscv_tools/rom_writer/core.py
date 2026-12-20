@@ -227,6 +227,9 @@ def write_nor(
 
     Raises
     ------
+    ValueError
+        `flash_image.bank` não é "A", ou o `.mif` não traz o cabeçalho
+        de uma imagem no banco.
     RuntimeError
         O programador não relatou sucesso.
     """

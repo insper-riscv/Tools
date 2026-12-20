@@ -34,7 +34,7 @@ grupos.
 
 O número de pinos de cada papel e a polaridade deles vêm do `board.yaml`
 de cada placa em `boards`, então a plataforma é conferida contra cada
-placa que ela lista (regras G-1 a G-7).
+placa que ela lista (regras G-0 a G-6).
 """
 
 import re

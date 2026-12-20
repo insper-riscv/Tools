@@ -88,7 +88,7 @@ def _cache_kbit(platform: dict[str, Any], key: str) -> float | None:
 
 
 def _side_of(region: dict[str, Any]) -> str:
-    """Nomeia o lado de uma região, `ram` ou `rom`."""
+    """Nomeia o lado de uma região, `data` ou `instr`."""
     return "data" if region.get("kind") == "ram" else "instr"
 
 

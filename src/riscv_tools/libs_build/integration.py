@@ -71,7 +71,9 @@ def library_flags(
     -------
     list of str
         Nada sem `libs_cache` ou quando a imagem tem a variante. Caso
-        contrário, `-isystem` (só em C++), `-B` e `-L` da pasta.
+        contrário, `-B` e `-L` da pasta e, só em C++, `-isystem` dos
+        cabeçalhos (com threads POSIX, também
+        `-D_GLIBCXX_GTHREAD_USE_WEAK=0`).
     """
     cache = toolchain_cfg.get("libs_cache")
     if not cache:

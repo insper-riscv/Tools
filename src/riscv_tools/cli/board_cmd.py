@@ -296,7 +296,7 @@ def _generate_project(
     Parameters
     ----------
     args : argparse.Namespace
-        Uses args.root and args.select_board.
+        Argumentos lidos. Usa args.root e args.select_board.
     generate : dict of {str: Any}
         A chave `quartus.generate` da configuração.
     options : CompileOptions

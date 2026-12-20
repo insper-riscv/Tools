@@ -39,11 +39,12 @@ def _blank_mif(depth: int) -> Path:
 def zero_ram(
     link: JtagLink, data_mem_instance: ram_target.RamTarget, data_words: int
 ) -> None:
-    """Zera por JTAG toda a memória de dados, sem reprogramar.
+    """Zera por JTAG a memória de dados, sem reprogramar.
 
-    Útil entre execuções quando o próprio caminho de reinício do
-    programa não zera a memória de dados, como em um teste de memória
-    que a compara inteira.
+    As partes de uma SegmentedRam guardadas em lógica (storage: lut) não
+    são zeradas; um aviso vai para o stderr. Útil entre execuções quando
+    o próprio caminho de reinício do programa não zera a memória de
+    dados, como em um teste de memória que a compara inteira.
 
     Parameters
     ----------
@@ -54,7 +55,8 @@ def zero_ram(
         SdramDebugRam para um chip, ou as partes de uma SegmentedRam.
     data_words : int
         Profundidade em palavras da memória de dados; toda palavra em
-        [0, data_words) é zerada.
+        [0, data_words) é zerada. Uma SegmentedRam usa o tamanho de cada
+        parte no lugar.
 
     Returns
     -------

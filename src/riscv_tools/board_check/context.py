@@ -49,7 +49,8 @@ class Region:
     size : int
         Os bytes.
     memory : str
-        `rom` ou `ram`.
+        `instr` ou `data`, com o índice quando há várias memórias no
+        lado (`instr1`).
     """
 
     name: str
@@ -136,7 +137,8 @@ class Context:
         Returns
         -------
         dict of str to MemoryUse
-            `rom` e `ram` cujo backend é `dispositivo`.
+            As memórias (`instr`, `data` e, se houver, `instr1` etc.)
+            cujo backend é `dispositivo`.
         """
         return {
             key: use
@@ -217,9 +219,9 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
     -------
     list of Region
         As regiões depois da memória de boot. Com várias memórias num
-        lado, uma por memória no lugar do envelope delas: `FLASH` de
-        `rom`, depois `FLASH1` de `rom1` e assim por diante, e `RAM` de
-        `ram`, depois `RAM1` de `ram1`.
+        lado, uma por memória no lugar do envelope delas: `INSTR` de
+        `instr`, depois `INSTR1` de `instr1` e assim por diante, e
+        `DATA` de `data`, depois `DATA1` de `data1`.
     """
     found = [
         Region(

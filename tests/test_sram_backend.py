@@ -105,7 +105,7 @@ def test_the_sram_pins_are_free_of_timing_requirements(
 
 
 def test_a_board_without_the_sram_pins_warns() -> None:
-    """Missing pins give no fields and a warning."""
+    """Sem os pinos não há campos, só um aviso."""
     plan = ClockPlan("CLOCK_50", Fraction(50), ())
     spec = TopSpec({}, plan, (), "pll", "top", {})
     notes: list[str] = []

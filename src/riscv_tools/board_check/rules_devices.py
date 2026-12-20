@@ -28,7 +28,7 @@ def _written_type(key: str, device: str) -> str:
     Parameters
     ----------
     key : str
-        `rom` ou `ram`.
+        `instr` ou `data` (com o índice, quando há várias memórias).
     device : str
         O dispositivo da memória.
 

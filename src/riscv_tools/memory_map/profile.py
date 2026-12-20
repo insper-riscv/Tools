@@ -183,7 +183,7 @@ def with_implied(
     Parameters
     ----------
     switches : dict of {str: bool or int}
-        As chaves `has_*`.
+        As chaves das extensões (`isa_*` e `priv_*`).
 
     Returns
     -------
@@ -219,7 +219,8 @@ def resolve(
     -------
     tuple of (str, dict, int)
         A letra base (`i` ou `e`), os genéricos do perfil (`num_regs` e
-        as chaves `has_*`; sem `profiles` só `num_regs`) e o `xlen`, 32
+        as chaves `isa_*` e `priv_*`; sem `profiles` só `num_regs`) e o
+        `xlen`, 32
         para um perfil `rv32` e 64 para um `rv64`.
 
     Raises

@@ -1,7 +1,7 @@
 """As constantes do perfil no pacote do mapa.
 
-O pacote do mapa leva `RVE` e uma constante `HAS_*` para cada extensão
-do core, ao lado do que os periféricos precisam.
+O pacote do mapa leva `RVE` e uma constante para cada extensão do core
+(`ISA_*` e `PRIV_*`), ao lado do que os periféricos precisam.
 """
 
 from pathlib import Path
@@ -27,10 +27,11 @@ def profile_lines(platform: dict[str, Any], platform_file: Path) -> str:
     -------
     str
         `RVE` (verdadeiro no RV32E) e, quando a plataforma nomeia a
-        especificação de perfil, uma chave `HAS_*` por extensão do core.
+        especificação de perfil, uma constante por extensão do core
+        (`ISA_*` e `PRIV_*`).
     """
     base, generics, _ = resolve(platform, platform_file)
-    # O `check-memory-map` compara as `HAS_*` daqui com as do
+    # O `check-memory-map` compara estas constantes com as do
     # `config_pkg`, então os dois ligam as mesmas.
     generics = with_implied(generics)
     lines = (

@@ -1,6 +1,7 @@
 """O lado do hospedeiro do registrador de sete segmentos da plataforma.
 
-Os seis dígitos do display são um registrador de 24 bits que o
+Os dígitos do display são um registrador de quatro bits por dígito
+(`quartus.display_digits`, 6 por padrão, ou seja, 24 bits) que o
 programa ou o hospedeiro escreve (ver seg_display em Memory). Este
 módulo o lê e o escreve pela instância Virtual JTAG do registrador. Só
 mecanismo, sem política.
@@ -63,7 +64,7 @@ def encode_act(number: int) -> int:
 def encode_test(number: int) -> int:
     """Valor do registrador enquanto roda o programa próprio number.
 
-    Os seis dígitos mostram o número em decimal, de ``000001`` a
+    O número aparece em decimal, com seis dígitos, de ``000001`` a
     ``999999``.
 
     Parameters
@@ -213,7 +214,7 @@ def read_display(link: JtagLink) -> int:
     Returns
     -------
     int
-        O valor de 24 bits.
+        O valor, com quatro bits por dígito do display.
     """
     return _run(link, "read")
 
@@ -226,7 +227,7 @@ def write_display(link: JtagLink, value: int) -> int:
     link : JtagLink
         Qual cabo e chip JTAG usar.
     value : int
-        O valor de 24 bits a mostrar.
+        O valor a mostrar, com quatro bits por dígito do display.
 
     Returns
     -------
@@ -236,7 +237,7 @@ def write_display(link: JtagLink, value: int) -> int:
     Raises
     ------
     ValueError
-        O valor não cabe em 24 bits.
+        O valor não cabe nos bits do registrador (quatro por dígito).
     """
     digits = _digits(link)
     if not 0 <= value < 1 << (4 * digits):

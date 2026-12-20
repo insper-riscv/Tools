@@ -232,7 +232,7 @@ def test_bank_image_rejects_an_entry_inside_the_header() -> None:
         flash.bank_image({}, b"\0" * 4, 0x1200)
 
 
-def testflash_code_of_a_bank_starts_at_the_storage_origin(
+def test_flash_code_of_a_bank_starts_at_the_storage_origin(
     tmp_path: Path,
 ) -> None:
     """O banco fica no seu endereço no armazenamento endereçado cru."""

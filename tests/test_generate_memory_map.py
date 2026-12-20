@@ -57,7 +57,7 @@ def _write(root: Path, platform: dict[str, Any] | None = None) -> Path:
 
 
 def test_specs_carries_the_linker_flags_of_the_map(tmp_path: Path) -> None:
-    """O arquivo specs tem a base e o tamanho da ROM e da RAM."""
+    """O specs tem base e tamanho das memórias de instruções e dados."""
     files = render_all(_write(tmp_path), tmp_path)
     text = files[tmp_path / "out/x.specs"]
     _has(
@@ -187,7 +187,7 @@ def test_the_command_writes_and_checks(
 def test_the_external_flags_appear_when_the_platform_fixes_them(
     tmp_path: Path,
 ) -> None:
-    """`instr_external` e `data_external` viram constantes."""
+    """`instr_external` e `data_external` viram `MEM_*_ON_BUS`."""
     fixed = yaml.safe_load(yaml.safe_dump(PLATFORM))
     fixed["generate"]["vhdl"] |= {
         "instr_external": True,
@@ -202,7 +202,7 @@ def test_the_external_flags_appear_when_the_platform_fixes_them(
 
 
 def test_a_peripheral_over_a_region_is_rejected(tmp_path: Path) -> None:
-    """Uma janela que toma bytes da RAM é um erro (V-P5)."""
+    """Uma janela sobre a memória de dados é um erro (V-P5)."""
     bad = yaml.safe_load(yaml.safe_dump(PLATFORM))
     bad["peripherals"] = [{"name": "UART", "base": "0x10000", "size": "16"}]
     with pytest.raises(ValueError, match="V-P5 peripheral UART and DATA"):
@@ -218,7 +218,7 @@ def test_a_removed_window_key_is_rejected(tmp_path: Path) -> None:
 
 
 def test_runtime_header_has_the_shared_addresses(tmp_path: Path) -> None:
-    """O header tem o fim da RAM, tohost, fromhost e stdout."""
+    """O header tem o fim dos dados, tohost, fromhost e stdout."""
     files = render_all(_write(tmp_path), tmp_path)
     text = files[tmp_path / "out/memory_map.h"]
     _has(
@@ -250,7 +250,7 @@ def _matrix(root: Path) -> None:
 def test_the_profile_gives_the_registers_and_the_switches(
     tmp_path: Path,
 ) -> None:
-    """O pacote tem `HAS_E` e um `HAS_*` por extensão."""
+    """O pacote tem `RVE` e uma constante `ISA_*` por extensão."""
     _matrix(tmp_path)
     small = _profiled("rv32em")
     text = _map_package(tmp_path, small)
@@ -474,13 +474,13 @@ def test_the_banks_header_has_the_layout(tmp_path: Path) -> None:
 def test_a_bad_bank_is_rejected(
     tmp_path: Path, banks: list[dict[str, str]], message: str
 ) -> None:
-    """Bancos fora do setor, fora da FLASH ou sobrepostos falham."""
+    """Bancos fora do setor, fora da região ou sobrepostos falham."""
     path = _write(tmp_path, _banks(banks=banks))
     with pytest.raises(ValueError, match=message):
         render_all(path, tmp_path)
 
 
-def test_the_flash_must_name_a_region(tmp_path: Path) -> None:
+def test_the_banks_must_name_a_region(tmp_path: Path) -> None:
     """Uma seção de bancos cuja região não existe falha."""
     path = _write(tmp_path, _banks(region="NOPE"))
     with pytest.raises(ValueError, match="names no region"):

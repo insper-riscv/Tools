@@ -241,8 +241,11 @@ def run_spike(
 
     Raises
     ------
-    subprocess.TimeoutExpired
+    ToolTimeoutError
         O Spike ainda rodava depois de timeout_s.
+    ToolRefusedError
+        O comando quebra uma garantia de `Tool`, por exemplo o programa
+        não foi encontrado.
     """
     return run_tool(
         cmd,

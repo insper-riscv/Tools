@@ -1,7 +1,8 @@
 """Compara um dump de RAM com um JSON golden dos bytes esperados.
 
-O dump de RAM é um .mif, com uma palavra de 32 bits por linha. É usado
-nos testes RV32_TEST_KIND: memory, em que só o resultado PASS/FAIL
+O dump de RAM é um .mif de palavras de 32 bits, em que um comando pode
+dar um endereço com um ou mais valores, ou um intervalo de endereços. É
+usado nos testes RV32_TEST_KIND: memory, em que só o resultado PASS/FAIL
 não basta para provar que o teste fez a coisa certa, por exemplo que
 gravou os valores certos na memória, e não apenas que chegou a
 RV32_PASS().

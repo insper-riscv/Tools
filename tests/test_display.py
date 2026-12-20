@@ -51,7 +51,7 @@ def test_output_without_a_value_is_an_error() -> None:
 
 
 def test_write_rejects_a_value_over_24_bits() -> None:
-    """A escrita rejeita um valor acima de 24 bits."""
+    """Com os seis dígitos padrão, o limite de escrita é 24 bits."""
     with pytest.raises(ValueError, match="24 bits"):
         display.write_display(cast(JtagLink, None), 1 << 24)
 
@@ -82,8 +82,8 @@ def test_fail_flag_is_read_from_the_flag_line(
     )  # o stub sempre responde FLAG=1
 
 
-def test_write_accepts_what_fits_in_eight_digits() -> None:
-    """O registrador da DE2-115 tem oito dígitos, 32 bits."""
+def test_write_rejects_a_value_over_eight_digits() -> None:
+    """Com os oito dígitos da DE2-115, o limite passa a 32 bits."""
     link = cast(
         JtagLink,
         type(

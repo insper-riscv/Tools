@@ -211,7 +211,8 @@ def header_flags(libraries: Libraries) -> list[str]:
     Returns
     -------
     list of str
-        `-isystem<pasta>/include`, ou nada quando a imagem tem a
+        `-isystem<pasta>/include` e, com threads POSIX,
+        `-D_GLIBCXX_GTHREAD_USE_WEAK=0`; nada quando a imagem tem a
         variante.
     """
     if libraries.folder is None:

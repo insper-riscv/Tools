@@ -296,6 +296,8 @@ def _walked(root: Path, targets: list[str], variant: str = "") -> _Walk:
     targets : list of str
         Componentes como `<repositório>/<componente>`; um nome sozinho
         quer dizer o repositório da raiz.
+    variant : str, optional
+        Uma chave de `VARIANTS`; vazio usa os componentes como listados.
 
     Returns
     -------
@@ -306,8 +308,8 @@ def _walked(root: Path, targets: list[str], variant: str = "") -> _Walk:
     Raises
     ------
     SourcesError
-        Se um repositório ou componente não for achado ou houver um
-        ciclo.
+        Se um repositório ou componente não for achado, houver um ciclo
+        ou a variante for desconhecida.
     """
     repositories = workspace(root)
     if not repositories:

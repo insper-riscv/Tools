@@ -5,8 +5,8 @@ Uma plataforma diz em `clocks` a velocidade dos seus clocks (o PLL, o
 
 ```yaml
 clocks:
-  core: {mhz: 76.923077, phase_ps: 7500}  # clock of the core
-  mem:  {mhz: 100}                        # SDRAM controller
+  core: {mhz: 76.923077, phase_ps: 7500}  # clock do core
+  mem:  {mhz: 100}                        # controlador da SDRAM
 ```
 
 O pacote VHDL recebe de `clocks.mem` as constantes `SDRAM_CLOCK_HZ` e

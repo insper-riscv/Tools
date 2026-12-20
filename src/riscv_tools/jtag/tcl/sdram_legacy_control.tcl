@@ -1,15 +1,20 @@
-# Lê e escreve palavras da SDRAM pela sua porta de depuração (uma instância Virtual JTAG com um
-# registrador DEBUG de 64 bits, ver docs/SDRAM_DEBUG.md em Memory).
+# Controla a porta de depuração da SDRAM no protocolo legado (memory-v0.6, anterior à palavra de
+# capacidades): além de ler e escrever palavras, faz o info (testa o hold e o CRC na placa), o hold e
+# o crc (ver docs/pt-br/ram/sdram_debug.md no Memory).
 #
-# Uso: quartus_stp -t sdram_dbg.tcl <hardware> <device> read  <word_address> <word_count>
-#      quartus_stp -t sdram_dbg.tcl <hardware> <device> write <word_address> <value> [<byte_enable>]
-#      quartus_stp -t sdram_dbg.tcl <hardware> <device> fill  <word_address> <word_count> <value>
-#      quartus_stp -t sdram_dbg.tcl <hardware> <device> load  <word_address> <file>
+# Uso: quartus_stp -t sdram_legacy_control.tcl <hardware> <device> info
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> hold  <0|1>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> crc   <word_address> <word_count>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> read  <word_address> <word_count>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> write <word_address> <value> [<byte_enable>]
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> fill  <word_address> <word_count> <value>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> load  <word_address> <file>
 #
-# Um endereço de palavra conta palavras de 32 bits a partir da base da SDRAM. read imprime
-# WORDS=<valores, em decimal, separados por espaços>; write e fill imprimem OK. load escreve as
-# palavras de um arquivo de texto (uma palavra hexadecimal por linha) a partir do endereço de
-# palavra, numa só sessão, e imprime OK <count>.
+# Um endereço de palavra conta palavras de 32 bits a partir da base da SDRAM. info imprime
+# INFO=<palavra de capacidades em hex>; crc imprime CRC=<hex>; read imprime WORDS=<valores, em
+# decimal, separados por espaços>; hold, write e fill imprimem OK. load escreve as palavras de um
+# arquivo de texto (uma palavra hexadecimal por linha) a partir do endereço de palavra, numa só
+# sessão, e imprime OK <count>.
 package require ::quartus::jtag
 
 if {[llength $argv] < 3} {

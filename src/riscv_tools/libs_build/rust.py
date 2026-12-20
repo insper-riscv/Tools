@@ -305,7 +305,8 @@ def _environment(target: RustTarget) -> dict[str, str]:
     Returns
     -------
     dict of str to str
-        O do processo com `RUSTC_BOOTSTRAP` e as flags.
+        O do processo sem as variáveis que parecem segredos e sem
+        `CARGO_ENCODED_RUSTFLAGS`, com `RUSTFLAGS` e `RUSTC_BOOTSTRAP`.
     """
     env = clean_environment()
     env.pop("CARGO_ENCODED_RUSTFLAGS", None)

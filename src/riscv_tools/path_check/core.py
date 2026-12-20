@@ -18,7 +18,7 @@ references:
 `file` e `base` são relativos à raiz; `base` pode ser `@file` (o
 diretório do arquivo que referencia, o padrão). Um valor com variável de
 ambiente (`$QUARTUS_ROOTDIR/...`) é ignorado. Uma referência que não
-produz nenhum caminho falha.
+produz nenhum caminho falha, a menos que tenha `optional` verdadeiro.
 """
 
 import os
@@ -203,8 +203,8 @@ def check_paths(manifest: Path, root: Path) -> tuple[int, list[str]]:
     -------
     tuple of (int, list of str)
         Quantos caminhos foram verificados, e uma mensagem por problema
-        (um caminho ausente, um arquivo ilegível, uma referência que não
-        produz nada).
+        (um caminho ausente, um arquivo ilegível, uma referência sem
+        `optional` que não produz nada).
     """
     data = cast(dict[str, Any], yaml.safe_load(manifest.read_text()) or {})
     references = cast(list[dict[str, Any]], data.get("references") or [])

@@ -143,7 +143,7 @@ def _comment_above(lines: list[str], line: int) -> str:
 
 
 def _summary(lines: list[str]) -> str:
-    """Pega a primeira linha de frase do comentário de cabeçalho."""
+    """Dá a primeira linha com texto das 12 primeiras do arquivo."""
     for text in lines[:12]:
         body = text.strip().lstrip("-").strip()
         if body and set(body) != {"="}:

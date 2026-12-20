@@ -100,7 +100,7 @@ def _reduced(spec: Spec, present: set[str]) -> frozenset[str]:
 
 
 def _candidates(spec: Spec, count: int) -> list[set[str]]:
-    """Lista os conjuntos: nenhum, cada um só e depois espalhados."""
+    """Lista conjuntos: vazio, cada um só, todos e depois espalhados."""
     names = [e.name for e in spec.extensions]
     found: list[set[str]] = [set()]
     found += [{n} for n in names]

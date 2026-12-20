@@ -1,5 +1,5 @@
 # Lê e escreve palavras da SDRAM pela sua porta de depuração (uma instância Virtual JTAG com um
-# registrador DEBUG de 64 bits, ver docs/SDRAM_DEBUG.md em Memory).
+# registrador DEBUG de 64 bits, ver docs/pt-br/ram/sdram_debug.md no Memory).
 #
 # Uso: quartus_stp -t sdram_dbg.tcl <hardware> <device> read  <word_address> <word_count>
 #      quartus_stp -t sdram_dbg.tcl <hardware> <device> write <word_address> <value> [<byte_enable>]
