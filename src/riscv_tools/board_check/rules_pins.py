@@ -6,6 +6,7 @@ from riscv_tools.board_check.context import BOARD_KEY, Context
 from riscv_tools.board_check.findings import Finding, error, warning
 from riscv_tools.board_check.rules_buses import placed
 from riscv_tools.board_ports import Placement, signal_problems
+from riscv_tools.board_ports.blocks import missing_block_roles
 from riscv_tools.board_schema import (
     Pin,
     bracketed,
@@ -22,12 +23,16 @@ _GPIO = "gpio"
 def _io_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
     """Lista os sinais dos papéis que a plataforma pede.
 
-    O papel de expansão `gpio` fica de fora, porque a porta dele cede os
-    pinos que um periférico toma.
+    Um papel vem do `io` ou de um bloco que o traz sem listá-lo. O papel
+    de expansão `gpio` fica de fora, porque a porta dele cede os pinos
+    que um periférico toma.
     """
-    for role in ctx.fields.io:
+    asked = {role: f"io.{role}" for role in ctx.fields.io}
+    for role, block in missing_block_roles(ctx.platform, set(asked)).items():
+        asked[role] = f"the block {block}"
+    for role, user in asked.items():
         if role in ctx.board.io and role != _GPIO:
-            yield f"io.{role}", role_signals(ctx.board.io[role])
+            yield user, role_signals(ctx.board.io[role])
 
 
 def _block_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:

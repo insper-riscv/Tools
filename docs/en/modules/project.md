@@ -13,7 +13,7 @@ Short commands to work on a project made by `new-project`, without typing the op
 | `RISCV_TOOLS_HOST` | Name of the computer in the lock of the board (default `hostname -s`) |
 | `RISCV_TOOLS_IMAGE` | Image to use (default `ghcr.io/insper-riscv/dev_tools:latest`) |
 
-Any subcommand goes through the script, for example `./rt project build` or `./rt profiles --spec ...`. On a Docker daemon with user remapping, `--network host` is refused unless the run also uses `--userns=host`.
+Any subcommand goes through the script, for example `./rt project build` or `./rt profiles --spec ...`. On a Docker daemon with user remapping, `--network host` is only accepted together with `--userns=host`, which the script passes. With it the container leaves the remapping and runs as the user of the computer, with no capabilities.
 
 The container runs as the user who called the script, with no Linux capability and no way to gain privileges. Its `HOME` is the folder `riscv-tools/home` inside `XDG_CACHE_HOME` (default `~/.cache`), which only that user can open. An `rt` already written does not update itself; to get these options, generate the project again or copy the file from a new project.
 

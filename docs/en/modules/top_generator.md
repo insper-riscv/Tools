@@ -130,7 +130,7 @@ Each key of `debug_pins` becomes a port of the top, wired to the `soc`. The `aux
 
 The windows `TRACE_ENCODER`, `TRACE_FUNNEL`, `TRACE_RAM`, `TRACE_PIB` and `TRACE_ATB` of `peripherals` reach the `soc` through the indices of the map package.
 
-With `DBG_JTAG` set to `VIRTUAL`, the top instantiates a Virtual JTAG node of index 4 for the JTAG transport of the debug module.
+With `DBG_JTAG` set to `VIRTUAL`, the top instantiates a Virtual JTAG node of index 5 for the JTAG transport of the debug module. An OpenOCD adapter for that board uses the same index.
 
 ## 3. What the top does not wire
 
@@ -193,6 +193,8 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 | `tests/test_sram_memories.py` | The SRAM subsystem, the split of the chip, the access of the host, the write of the program and `memory_support` |
 | `tests/test_instruction_memories.py` | The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
 | `tests/test_onchip_first.py` | The first memory inside the core: the direct window, the packages, the top, the FLASH controller and the SDRAM without cache |
+| `tests/test_io_blocks.py` | The LED, switch, key and display blocks reach the pins without the role in `io` |
+| `tests/test_debug_wiring.py` | JTAG, trace and trace windows go from `platform.yaml` to the top |
 
 ---
 

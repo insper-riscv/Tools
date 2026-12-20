@@ -577,3 +577,24 @@ def test_v16_counts_the_expansion_gpio(tmp_path: Path) -> None:
     write_catalog(tmp_path, board, None, pins)
     found = _texts(check_platform(platform, tmp_path))
     check_in("pin G0 for GPIO[0] is inferred", " ".join(found))
+
+
+@pytest.mark.parametrize(
+    ("block", "signal"),
+    [
+        ({"kind": "gpio", "roles": ["leds"], "groups": [[0, 1]]}, "LED[0]"),
+        ({"kind": "seg_display", "groups": [[0, 1]]}, "HEX0[0]"),
+    ],
+)
+def test_v16_counts_a_block_without_io(
+    tmp_path: Path, block: dict[str, Any], signal: str
+) -> None:
+    """Um bloco de LEDs ou display usa os pinos do papel dele."""
+    platform = fresh_platform()
+    del platform["io"]["leds"]
+    platform["peripherals"] = [block | {"name": "B", "base": "0xD5000000"}]
+    pins = [pin("CLK", "M9"), pin("RST", "P22"), pin("DRAM_CLK", "A1")]
+    pins.append(pin(signal, "Q1", "inferred"))
+    write_catalog(tmp_path, None, None, pins)
+    found = _texts(check_platform(platform, tmp_path))
+    check_in(f"pin Q1 for {signal} is inferred", " ".join(found))

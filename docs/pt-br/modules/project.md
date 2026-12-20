@@ -13,7 +13,7 @@ O `new-project` escreve o `rt` na pasta do projeto. Ele monta a pasta do projeto
 | `RISCV_TOOLS_HOST` | Nome do computador na trava da placa (padrão `hostname -s`) |
 | `RISCV_TOOLS_IMAGE` | Imagem a usar (padrão `ghcr.io/insper-riscv/dev_tools:latest`) |
 
-Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt profiles --spec ...`. Num daemon do Docker com remapeamento de usuários, o `--network host` é recusado a menos que a execução também use `--userns=host`.
+Qualquer subcomando passa pelo script, por exemplo `./rt project build` ou `./rt profiles --spec ...`. Num daemon do Docker com remapeamento de usuários, o `--network host` só é aceito junto do `--userns=host`, que o script passa. Com ele o contêiner sai do remapeamento e roda com o usuário do computador, sem capacidades.
 
 O contêiner roda com o usuário que chamou o script, sem capacidades do Linux e sem poder ganhar privilégios. O `HOME` dele é a pasta `riscv-tools/home` dentro de `XDG_CACHE_HOME` (padrão `~/.cache`), que só o usuário acessa. Um `rt` já escrito não se atualiza sozinho; para receber essas opções, gere o projeto de novo ou copie o arquivo de um projeto novo.
 

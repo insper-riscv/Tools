@@ -168,7 +168,7 @@ A program linked at `0x800` starts at `@00000200` (word address), so it needs no
 
 ## 10. Usage
 
-Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#2-how-to-use-it)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden). `--emit asm` calls [`c_to_asm`](c_to_asm.md) directly on the source, without going through the `compiler`.
+Not its own CLI subcommand: it's what `compile` (see the top-level [README](../../../README.en.md#2-how-to-use-it)) runs once per discovered test, before handing the result to [`bin_to_image`](bin_to_image.md) (for `.mif`/`.hex`), or [`golden_generator`](golden_generator.md) (for a `memory`-kind C test's auto-generated golden). `--emit asm` calls [`c_to_asm`](c_to_asm.md) directly on a C or assembly source; a C++ test is compiled here, with `g++ -S`.
 
 | `compile` option | Effect |
 | :--- | :--- |

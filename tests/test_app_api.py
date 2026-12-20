@@ -709,3 +709,23 @@ def test_the_app_reads_and_writes_a_field_with_its_new_name(
     check_equal(entry["opt_flow_control"], False)
     written = yaml.safe_load(file.read_text())["peripherals"]["SERIAL"]
     check_equal(written["opt_flow_control"], False)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        ("memory", 3),
+        ("memory", "x"),
+        ("memory.instructions", 3),
+        ("memory.data", True),
+        ("peripherals", 3),
+        ("core", "x"),
+    ],
+)
+def test_apply_refuses_a_section_of_another_type(
+    tmp_path: Path, change: tuple[str, object]
+) -> None:
+    """Sai `invalid_request`, dentro do envelope, sem traceback."""
+    root = _project(tmp_path)
+    with pytest.raises(ApiError, match="must be"):
+        _apply(root, _set(*change))

@@ -56,6 +56,30 @@ def _compare(args: argparse.Namespace, result: Generated) -> bool:
     return report.equivalent
 
 
+def _require_all_hand_files(args: argparse.Namespace) -> None:
+    """Recusa o relatório de equivalência pedido pela metade.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Argumentos lidos. Usa args.hand_qsf, args.hand_sdc e
+        args.hand_pll.
+
+    Returns
+    -------
+    None
+        Sai com status 2 quando só algumas das três opções são dadas.
+    """
+    given = [args.hand_qsf, args.hand_sdc, args.hand_pll]
+    if any(given) and not all(given):
+        print(
+            "board generate: --hand-qsf, --hand-sdc and --hand-pll go "
+            "together",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
+
 def cmd_board_generate(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools board generate`.
 
@@ -81,6 +105,7 @@ def cmd_board_generate(args: argparse.Namespace) -> None:
         Sai com status 2 quando uma entrada é inválida e com status 1
         quando o relatório de equivalência acha uma diferença.
     """
+    _require_all_hand_files(args)
     root = project_root(args)
     try:
         built = build(

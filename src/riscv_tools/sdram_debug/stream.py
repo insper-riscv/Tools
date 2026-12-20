@@ -191,7 +191,7 @@ def stream_write(
         tudo palavra a palavra.
     """
     if link.sdram_protocol == "memory-v0.6":
-        # Limit session size; burst framing differs here.
+        # Limita o tamanho da sessão; a rajada tem outro enquadramento.
         for offset in range(0, len(words), 1024):
             load_words(
                 link, word_address + offset, words[offset : offset + 1024]

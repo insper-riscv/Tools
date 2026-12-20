@@ -102,7 +102,7 @@ def cmd_generate_golden(args: argparse.Namespace) -> None:
             sys.exit(2)
 
     golden = golden_generator.generate_golden(
-        spike_target(cfg, args.march),
+        spike_target(cfg, args.march, cfg["emulator"]["entry_symbol"]),
         elf_path,
         (addr_start, addr_end),
         data_base=cfg["memory"]["data_base"],

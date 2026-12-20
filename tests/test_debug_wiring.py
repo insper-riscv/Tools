@@ -161,7 +161,7 @@ def test_the_virtual_jtag_is_in_the_top(tmp_path: Path) -> None:
     platform["core"]["extensions"].append("Sdext")
     top, _ = top_of(tmp_path, platform)
     check_in("debug_vjtag : entity work.virtual_jtag", top)
-    check_in("instance_index => 4", top)
+    check_in("instance_index => 5", top)
     check_in("i_debug_ir_in => debug_ir_in", top)
 
 

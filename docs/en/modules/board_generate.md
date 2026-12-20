@@ -49,7 +49,7 @@ uv run riscv-tools --root <workspace> --board de0-cv board generate \
 | `--accept-inferred-pins` | Accept building with an `inferred` pin |
 | `--no-boot-image` | Do not fail when `boot_memory_init.mif` is missing next to the `platform.yaml` (a project that is only measured, or whose image is written later); see below |
 | `--check` | Write nothing; exit with status 1 when the project or a memory map file on disk differs from what would be generated |
-| `--hand-qsf`, `--hand-sdc`, `--hand-pll`, `--ignore-source` | Print the [board_equivalence](board_equivalence.md) report against the hand-written files |
+| `--hand-qsf`, `--hand-sdc`, `--hand-pll`, `--ignore-source` | Print the [board_equivalence](board_equivalence.md) report against the hand-written files. The three `--hand-*` go together or none is given |
 
 The source list starts from the checkout of the repository that holds the platform: the closest folder above the `platform.yaml` that has a `paths.yaml`. In a consumer project such as Tests the platform is in a submodule, and the repositories the components need are submodules of it, not of the consumer root. The memory map files are also written in that checkout.
 

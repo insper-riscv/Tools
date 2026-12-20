@@ -110,6 +110,22 @@ def test_tohost_and_fromhost_use_the_target(fake: FakeTcl) -> None:
     )
 
 
+def test_fromhost_without_its_key_is_eight_bytes_above_tohost(
+    fake: FakeTcl,
+) -> None:
+    """Sem `memory.fromhost_addr`, o endereço é o do `rv32_test.h`."""
+    cfg: dict[str, Any] = {
+        "memory": {
+            "data_base": 0x40000000,
+            "tohost_addr": 0x40000040,
+            "fromhost_addr": None,
+        },
+        "quartus": {"data_backend": "sdram_debug"},
+    }
+    htif.pulse_fromhost_configured(LINK, cfg)
+    check_equal(fake.calls, [("sdram_dbg.tcl", "write", 0x12, 1, 0xF)])
+
+
 def test_tohost_is_cleared_before_a_test(fake: FakeTcl) -> None:
     """As duas palavras do tohost são limpas antes de um teste."""
     htif.clear_tohost(LINK, SdramDebugRam(), 0x40000000, 0x40000040)

@@ -7,6 +7,7 @@ em `0x1000`, que não convive com uma memória ali.
 """
 
 import re
+import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -88,23 +89,37 @@ def write_dtb(
     -------
     Path
         O arquivo `.dtb`, para o `--dtb`.
+
+    Raises
+    ------
+    RuntimeError
+        O Spike ou o `dtc` saiu com erro.
+    ValueError
+        A árvore não tem um CLINT.
     """
     spike = command[0]
-    dumped = run_tool(
-        [spike, "--dump-dts", *command[1:]],
-        allowed=allow_only(spike),
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=NO_LIMIT,
-    )
+    dumped = _captured([spike, "--dump-dts", *command[1:]], allow_only(spike))
     source = out_dir / "clint.dts"
-    source.write_text(move_clint(dumped.stdout, *clint), encoding="utf-8")
+    source.write_text(move_clint(dumped, *clint), encoding="utf-8")
     blob = out_dir / "clint.dtb"
-    run_tool(
-        ["dtc", "-q", "-O", "dtb", "-o", blob, source],
-        allowed=("dtc",),
-        check=True,
-        timeout=NO_LIMIT,
+    _captured(
+        ["dtc", "-q", "-O", "dtb", "-o", str(blob), str(source)], ("dtc",)
     )
     return blob
+
+
+def _captured(command: list[str], allowed: tuple[str, ...]) -> str:
+    """Roda uma ferramenta da árvore e devolve o que ela imprime."""
+    try:
+        done = run_tool(
+            command,
+            allowed=allowed,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=NO_LIMIT,
+        )
+    except subprocess.CalledProcessError as error:
+        name = Path(command[0]).name
+        raise RuntimeError(f"{name} failed: {error.stderr.strip()}") from error
+    return done.stdout

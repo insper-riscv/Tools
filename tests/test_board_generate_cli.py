@@ -145,6 +145,19 @@ def test_the_report_flags_exit_zero_when_nothing_is_lost(
     check_in("[sources] equivalent", out)
 
 
+@pytest.mark.parametrize("given", ["hand_qsf", "hand_sdc", "hand_pll"])
+def test_the_report_flags_go_together(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], given: str
+) -> None:
+    """Uma opção sozinha é erro de entrada, e nada é gravado."""
+    root = _root(tmp_path)
+    with pytest.raises(SystemExit) as caught:
+        cmd_board_generate(_args(root, **{given: "hand/de0-cv.qsf"}))
+    check_equal(caught.value.code, 2)
+    check_in("go together", capsys.readouterr().err)
+    check(not (root / "build").exists())
+
+
 def test_an_invalid_input_exits_with_status_two(tmp_path: Path) -> None:
     """Uma placa desconhecida é erro de entrada, status 2."""
     root = _root(tmp_path)

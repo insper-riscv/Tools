@@ -73,6 +73,7 @@ O OpenOCD escuta só no *loopback*, sem telnet nem servidor Tcl. O Spike abre a 
 
 - `openocd` e `riscv32-unknown-elf-gdb` no `PATH`, e `rust-gdb` para Rust.
 - Um Spike com o Debug Module em `0x0`, para o alvo `spike`.
+- `dtc` no `PATH`, para o CLINT da plataforma no Spike.
 
 ## 6. Testes
 

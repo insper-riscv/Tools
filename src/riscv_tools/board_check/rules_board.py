@@ -3,6 +3,7 @@
 from riscv_tools.board_check.context import BOARD_KEY, Context
 from riscv_tools.board_check.findings import Finding, error, warning
 from riscv_tools.board_check.rules_buses import used_signals as bus_signals
+from riscv_tools.board_ports.blocks import missing_block_roles
 from riscv_tools.board_schema import (
     Board,
     bracketed,
@@ -25,8 +26,9 @@ def used_signals(ctx: Context) -> list[str]:
     -------
     list of str
         O relógio de referência, o reset, os grupos dos papéis que a
-        plataforma pede e o console, como nomes do arquivo de pinos. Os
-        sinais das memórias são os prefixos, listados à parte.
+        plataforma pede, no `io` ou num bloco, e o console, como nomes
+        do arquivo de pinos. Os sinais das memórias são os prefixos,
+        listados à parte.
     """
     board = ctx.board
     names: list[str] = [
@@ -35,12 +37,14 @@ def used_signals(ctx: Context) -> list[str]:
         if c.name == board.clocks.reference
     ]
     names += expand_group(board.clocks.reset_signal)
-    for role in ctx.fields.io:
+    roles = list(ctx.fields.io)
+    roles += missing_block_roles(ctx.platform, set(roles))
+    for role in roles:
         if role in board.io:
             names += role_signals(board.io[role])
     # Um periférico `gpio` sem `io.gpio` toma a expansão da placa.
     if (
-        "gpio" not in ctx.fields.io
+        "gpio" not in roles
         and "gpio" in board.io
         and board_gpio_list(ctx.platform)
     ):

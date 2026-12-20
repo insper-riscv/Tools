@@ -284,12 +284,17 @@ def _record_of(ctx: Context, indication: Element) -> _Record | None:
 
 
 def _constrained(ctx: Context, indication: Element) -> _Record | None:
-    """Dá o record de um array subtype, com os limites de índice."""
+    """Dá o record de um array subtype, com os limites de índice.
+
+    Os limites escritos aqui são os de fora, e os que o tipo já traz são
+    os dos elementos.
+    """
     mark = indication.find("subtype_type_mark")
     found = None if mark is None else _record_of(ctx, mark)
     if found is None:
         return None
-    return found._replace(vectors=_vectors(ctx, indication) or found.vectors)
+    outer = _vectors(ctx, indication)
+    return found._replace(vectors=(*outer, *found.vectors))
 
 
 def _declared(ctx: Context, decl: Element) -> _Record | None:
@@ -307,7 +312,8 @@ def _declared(ctx: Context, decl: Element) -> _Record | None:
     found = None if element is None else _record_of(ctx, element)
     if found is None:
         return None
-    return _Record(name, package_of(ctx, decl), found.definition, ())
+    package = package_of(ctx, decl)
+    return _Record(name, package, found.definition, found.vectors)
 
 
 def _fields(ctx: Context, record: _Record) -> tuple[Port, ...]:

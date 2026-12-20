@@ -168,7 +168,7 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 
 ## 10. Uso
 
-Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#2-como-usar) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`). O `--emit asm` chama o [`c_to_asm`](c_to_asm.md) direto sobre o fonte, sem passar pelo `compiler`.
+Não é um subcomando próprio da CLI: é o que o `compile` (veja o [README](../../../README.md#2-como-usar) principal) roda uma vez por teste descoberto, antes de passar o resultado para o [`bin_to_image`](bin_to_image.md) (para `.mif`/`.hex`), ou o [`golden_generator`](golden_generator.md) (para o golden gerado automaticamente de um teste C do tipo `memory`). O `--emit asm` chama o [`c_to_asm`](c_to_asm.md) direto sobre um fonte C ou assembly; um teste C++ é compilado aqui, com o `g++ -S`.
 
 | Opção do `compile` | Efeito |
 | :--- | :--- |

@@ -25,7 +25,7 @@ The tests replace GCC; the output of the compiler is not checked in this reposit
 uv run riscv-tools --config /path/to/project/config.yaml compile --emit asm
 ```
 
-Writes only one `.s` file per discovered test, in `<build_dir>/asm/`, for reading rather than running. It writes no `.mif`, `.hex` or manifest. The compile uses `-ffreestanding -nostdlib` and `paths.include_dir`, without `toolchain.specs` or `toolchain.libc`.
+Writes only one `.s` file per discovered test, in `<build_dir>/asm/`, for reading rather than running. It writes no `.mif`, `.hex` or manifest. The compile of a `.c` uses `-ffreestanding -nostdlib` and `paths.include_dir`, without `toolchain.specs` or `toolchain.libc`. A C++ test (`.cc` or `.cpp`) does not go through this module: the [`compiler`](compiler.md) compiles it with `g++` and the same flags as the test, with the headers of the libc and of `libstdc++`.
 
 ---
 

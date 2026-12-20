@@ -26,9 +26,17 @@ def sim_sources(sim_cfg: dict[str, Any], root: Path) -> list[str]:
     ------
     SourcesError
         Se um alvo não for declarado.
+    ValueError
+        Se a seção não tem nem `targets` nem `vhdl_sources`.
     """
     listed: list[Any] = sim_cfg.get("targets") or []
     targets = [str(name) for name in listed]
     if targets:
         return ordered_sources(root, targets, str(sim_cfg.get("variant", "")))
-    return [str(path) for path in sim_cfg["vhdl_sources"]]
+    sources = sim_cfg.get("vhdl_sources")
+    if sources is None:
+        raise ValueError(
+            "the sim: section has no sources: set sim.vhdl_sources or "
+            "sim.targets"
+        )
+    return [str(path) for path in sources]

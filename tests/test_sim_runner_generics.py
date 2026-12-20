@@ -2,12 +2,14 @@
 
 from pathlib import Path
 
+import pytest
 from support import check_equal, check_is
 
 from riscv_tools.sim_runner.generics import (
     declared_generics,
     without_undeclared_off,
 )
+from riscv_tools.sim_runner.sim_sources import sim_sources
 
 _TOP = """\
 -- generic (ghost : string);
@@ -69,6 +71,17 @@ def test_an_enabled_parameter_is_always_passed() -> None:
     """O GHDL acusa um generic ligado que o topo não tem."""
     passed = without_undeclared_off({"INSTR_FILE": "x.hex"}, {"width"})
     check_equal(passed, {"INSTR_FILE": "x.hex"})
+
+
+@pytest.mark.parametrize(
+    "section", [{}, {"vhdl_sources": None, "targets": []}]
+)
+def test_a_sim_section_without_sources_is_refused(
+    tmp_path: Path, section: dict[str, object]
+) -> None:
+    """A falta das fontes é um erro com o nome das chaves."""
+    with pytest.raises(ValueError, match=r"sim\.vhdl_sources"):
+        sim_sources(section, tmp_path)
 
 
 def test_without_the_top_generics_every_parameter_is_passed() -> None:

@@ -1,11 +1,14 @@
 """O CLINT da plataforma no Spike de depuração."""
 
 import shutil
+import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 from support import GCC, check, check_equal, check_in, check_not_in
 
+from riscv_tools.debug_session import clint
 from riscv_tools.debug_session.clint import (
     covers_boot_rom,
     move_clint,
@@ -133,3 +136,20 @@ def test_a_timer_interrupt_arrives_at_the_clint_of_the_platform(
         timeout=30.0,
     )
     check_equal(done.returncode, 0, done.stderr)
+
+
+@pytest.mark.parametrize("failing", ["spike", "dtc"])
+def test_a_tool_of_the_tree_that_fails_is_a_runtime_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failing: str
+) -> None:
+    """O `debug` relata a falha com o erro da ferramenta."""
+
+    def run(command: list[str], **_kwargs: object) -> Any:
+        """Falha numa ferramenta e imprime uma árvore nas outras."""
+        if Path(command[0]).name == failing:
+            raise subprocess.CalledProcessError(1, command, "", "boom\n")
+        return subprocess.CompletedProcess(command, 0, DTS, "")
+
+    monkeypatch.setattr(clint, "run_tool", run)
+    with pytest.raises(RuntimeError, match=f"{failing} failed: boom"):
+        write_dtb(["spike", "a.elf"], (0xE0000000, 0x10000), tmp_path)

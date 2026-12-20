@@ -479,6 +479,8 @@ package rec_pkg is
     flags : inner_t;
   end record stream_t;
   type stream_array_t is array (natural range <>) of stream_t;
+  subtype pair_t is stream_array_t(1 downto 0);
+  type matrix_t is array (natural range <>) of pair_t;
 end package;
 
 library ieee;
@@ -493,7 +495,9 @@ entity demo_record is
     -- Um fluxo.
     i_one  : in  stream_t;
     -- Várias saídas.
-    o_many : out stream_array_t(sources - 1 downto 0)
+    o_many : out stream_array_t(sources - 1 downto 0);
+    -- Pares em linhas.
+    o_grid : out matrix_t(2 downto 0)
   );
 end entity;
 """
@@ -521,6 +525,7 @@ def test_record_ports_are_structured(tmp_path: Path) -> None:
     check_equal([f.name for f in fields["flags"].fields], ["a", "b"])
     check_equal(ports["o_many"].vectors, (("(sources - 1)", "0"),))
     check_equal(ports["o_many"].type_name, "stream_array_t")
+    check_equal(ports["o_grid"].vectors, (("2", "0"), ("1", "0")))
     planned = core.plan(root)
     check_equal(planned.problems, [])
     core.write(root, planned.documents)

@@ -11,7 +11,7 @@ Generates a golden JSON dynamically by running a compiled test's ELF under Spike
 | `emulator.timeout_s` | Seconds to wait for a test to write `tohost` before failing the generation (default `60`). |
 | `toolchain.objcopy` | `objcopy` binary used to add the symbols Spike needs to a copy of the ELF (shared with [`compiler`](compiler.md)). |
 | `emulator.tohost_symbol` | HTIF symbol a test writes a nonzero value to on completion, which Spike watches to know when to snapshot memory (default `tohost`, the standard Spike/riscv-tests convention). |
-| `emulator.entry_symbol` | Symbol Spike starts execution at (default `_start`), overridable for a project whose real entry point is something else, e.g. a shared bootloader's own reset vector. It applies to the golden that `compile` generates and to `spike-run`; the `generate-golden` subcommand always starts at `_start`. |
+| `emulator.entry_symbol` | Symbol Spike starts execution at (default `_start`), overridable for a project whose real entry point is something else, e.g. a shared bootloader's own reset vector. It applies to the golden that `compile` generates, to `spike-run` and to the `generate-golden` subcommand. |
 
 ## 2. Prerequisites
 

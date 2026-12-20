@@ -214,7 +214,10 @@ def _link(_cfg: dict[str, Any]) -> JtagLink:
 
 
 def _run_cli(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *argv: str
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *argv: str,
+    extra: str = "",
 ) -> int:
     """Roda `riscv-tools load-data` sobre uma configuração mínima."""
     config = tmp_path / "config.yaml"
@@ -222,7 +225,7 @@ def _run_cli(
         "memory:\n"
         f"  data_base: {BASE}\n"
         f"  data_words: {DATA_BYTES // 4}\n"
-        f"  launch_addr: {LAUNCH}\n",
+        f"  launch_addr: {LAUNCH}\n" + extra,
         encoding="utf-8",
     )
     monkeypatch.setattr(ram_load_cmd, "jtag_link", _link)
@@ -260,6 +263,24 @@ def test_the_command_loads_a_binary_and_a_wad(
     check_equal(_word(fake, BASE), 1)
     check_equal(_word(fake, 0x40100000), 0x44415749)
     check_equal(_word(fake, LAUNCH), MAGIC)
+
+
+def test_the_command_refuses_a_data_memory_kept_in_logic(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Com a memória de dados em lógica, nada vai para a SDRAM."""
+    fake = _install(monkeypatch, FakeSdram())
+    image = tmp_path / "logic.bin"
+    image.write_bytes(b"abcd")
+    code = _run_cli(
+        monkeypatch,
+        tmp_path,
+        str(image),
+        "--no-launch",
+        extra="  data_storage: lut\n",
+    )
+    check_equal(code, 1)
+    check_equal(fake.events, [])
 
 
 def test_the_command_needs_the_wad_address(

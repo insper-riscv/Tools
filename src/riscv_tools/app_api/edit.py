@@ -337,6 +337,31 @@ def _place_automatic(path: Path, document: CommentedMap) -> None:
     _place_blocks(document, blocks, loaded)
 
 
+#: O que cada seção pode ser, além de ausente.
+_SHAPES: tuple[tuple[str, tuple[type, ...], str], ...] = (
+    ("core", (dict,), "a mapping"),
+    ("interrupts", (dict,), "a mapping"),
+    ("memory", (dict,), "a mapping"),
+    ("memory.instructions", (list,), "a list"),
+    ("memory.data", (list,), "a list"),
+    ("peripherals", (dict, list), "a mapping"),
+)
+
+
+def _require_shapes(document: dict[str, Any]) -> None:
+    """Recusa uma seção de outro tipo, antes de qualquer conta."""
+    for name, kinds, wanted in _SHAPES:
+        found: object = document
+        for key in name.split("."):
+            found = (
+                cast("dict[str, object]", found).get(key)
+                if isinstance(found, dict)
+                else None
+            )
+        if found is not None and not isinstance(found, kinds):
+            raise ApiError("invalid_request", f"{name} must be {wanted}")
+
+
 def _changed(
     root: Path, path: Path, request: ApplyRequest
 ) -> tuple[str, list[list[str]]]:
@@ -345,6 +370,8 @@ def _changed(
     before = cast("dict[str, Any]", yaml_doc.to_json(document))
     for change in request.changes:
         yaml_doc.apply_change(document, change)
+    _require_shapes(before)
+    _require_shapes(document)
     _place_automatic(path, document)
     place_banks(document)
     derived: list[list[str]] = []

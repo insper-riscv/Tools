@@ -27,8 +27,9 @@ def add_build_commands(sub: Any) -> None:
     p.add_argument(
         "--manifest",
         default=None,
-        help="Full path override for the combined manifest.json "
-        "(default: <build_dir>/manifest.json)",
+        help="Full path override for the combined manifest.json (default: "
+        "<build_dir>/real/manifest.json with --emit mif, "
+        "<build_dir>/sim/manifest.json with --emit hex; asm writes none)",
     )
     p.add_argument(
         "--only",
