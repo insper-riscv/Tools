@@ -11,7 +11,7 @@ Para cada perfil da lista o laço executa, nesta ordem:
 3. completa o pacote com as constantes das interrupções que o topo ainda lê quando o perfil não tem interrupções;
 4. com `project.board`, escreve o projeto da placa com `riscv-tools --board <placa> board generate`, de modo que o pacote do mapa de memória da cópia entra no `.qsf` como fonte (as fontes vêm do campo `top` da plataforma, ou de `project.targets` da lista de perfis, que vira `--target`);
 5. calcula o hash das fontes que o Quartus lê (as do `.qsf` e o `platform.yaml`);
-6. toma o travamento da máquina (`/tmp/quartus-<máquina>.lock`, o mesmo das outras trilhas; um link ou um arquivo que não é comum no lugar dele é recusado) e roda `quartus_sh -t <script> <semente> <map|fit> [GENERIC=valor ...]`, em que o script é o do projeto ou o `compile.tcl` de `program --stop-after`;
+6. toma o travamento da máquina (`quartus-<máquina>.lock` na pasta temporária do sistema, `/tmp` ou a de `TMPDIR`, o mesmo das outras trilhas; um link ou um arquivo que não é comum no lugar dele é recusado) e roda `quartus_sh -t <script> <semente> <map|fit> [GENERIC=valor ...]`, em que o script é o do projeto ou o `compile.tcl` de `program --stop-after`, com limite de 3600 s por compilação;
 7. lê o `*.map.rpt` e o `*.map.summary` (e, com `fit`, o `*.fit.rpt` e o `*.fit.summary`) e grava um registro YAML.
 
 O nome do perfil começa por `rv32i`, `rv32e`, `rv64i` ou `rv64e`. Um perfil cujo registro já traz o mesmo hash, semente e generics é pulado, de modo que uma execução interrompida continua de onde parou.
@@ -24,12 +24,13 @@ Um arquivo por perfil, em `Platform/boards/calibration/raw/<família>/<id>.yaml`
 | :--- | :--- |
 | `id`, `group`, `profile`, `extras`, `icache_kbit`, `dcache_kbit`, `generics`, `holdout` | o perfil medido |
 | `seed` | semente passada ao script |
+| `family`, `unit`, `device`, `measured_on`, `elapsed_s` | família, unidade de lógica, dispositivo, data e duração da medida |
 | `tool` | versão do Quartus |
 | `sources_hash` | SHA-256 dos caminhos e do conteúdo das fontes |
 | `revisions` | commit do projeto e de cada submódulo (o do Core identifica o núcleo calibrado) |
 | `added_constants` | constantes completadas no pacote |
 | `command` | comando de compilação executado |
-| `result` | lógica, registradores, bits de memória de dados, multiplicadores, PLLs e pinos da síntese |
+| `result` | lógica, registradores, bits de RAM em bloco, multiplicadores, PLLs e pinos da síntese |
 | `fit_result` | os mesmos campos lidos do ajuste (só com `--stop-after fit`) |
 | `entities` | hierarquia até o primeiro nível |
 

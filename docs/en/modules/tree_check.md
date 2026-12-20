@@ -13,7 +13,7 @@ Each rule looks at one aspect of the tree and applies to some kinds of repositor
 | `vhdl-location` | No `.vhd` outside `src/`, `base/src/` and `tests/vhdl/` | VHDL |
 | `common-submodule` | Common-Components is mounted at `src/common` | `core`, `memory`, `peripherals` |
 | `folder-names` | Folder names in lowercase letters, digits, hyphen, dot and underscore, with no space or accent | VHDL |
-| `entity-coverage` | Every RTL entity of `src/` has an entry in `tests/python/tests.json` with it (or the testbench `<name>_tb`) as `toplevel` and its file in `sources`; every entity of the `formal` table has its proof in `formal/` | VHDL |
+| `entity-coverage` | Every RTL entity of `src/` and `base/src/` has an entry in `tests/python/tests.json` with it (or the testbench `<name>_tb`) as `toplevel` and its file in `sources`; every entity of the `formal` table has its proof in `formal/` | VHDL |
 | `manifest` | The `provides` section of `paths.yaml` lists each `.vhd` of `src/` and `base/src/` exactly once, only files that exist, and acyclic requirements; without the section the rule checks nothing. It also checks the shape of the `ipxact` and `interfaces` sections (see [ipxact](ipxact.md)) | VHDL |
 | `provides-required` | `paths.yaml` declares the `provides` section; a VHDL repository that loses it (through a merge or a rewrite of the file) fails instead of silently turning off the `manifest` rule and `riscv-tools sources`. The `tree.require_provides` key changes the default of the kind | all (requires it on the VHDL kinds) |
 
@@ -29,7 +29,7 @@ The `purity` rule is optional too and only runs when `--only` names it, because 
 | :--- | :--- | :--- |
 | `purity` | No board, FPGA family, device or vendor primitive name in a file outside the vendor folders (see [Purity](#3-purity)) | VHDL |
 
-The coverage rule leaves out simulation models (folders `sim` and `tests`), `vendor/` code and Quartus IPs. The proof of an entity is `formal/<name>.sv`, `formal/<name>_props.sv` or `formal/<name>/props.sv`, or the files the `formal` table names for it. An exception excuses only the entity test, never the proof.
+The coverage rule leaves out simulation models (folders `sim` and `tests`), `vendor/` code, Quartus IPs (including every file whose text cites `altera_mf`) and the files of FPGA family folders, such as `cyclone-v/` and `max-10/`. The proof of an entity is `formal/<name>.sv`, `formal/<name>_props.sv` or `formal/<name>/props.sv`, or the files the `formal` table names for it. An exception excuses only the entity test, never the proof.
 
 The kinds are `common-components`, `core`, `memory`, `peripherals`, `top`, `tests`, `certification`, `infra` and `tools`. The first five are the VHDL ones. Only `common-components` has no `formal/`.
 

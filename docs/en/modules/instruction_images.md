@@ -23,7 +23,7 @@ A full compile that bakes a program in (`program` and `project flash`) splits it
 
 ## 3. Writes at run time
 
-`write-instr` and `program` only write the first memory. A `.mif` with only zeros past it is cut into a `<name>.first.mif` copy and written by the method of the platform. A program with any word past the first memory is refused before the board is touched.
+`write-instr` and `run` only write the first memory. A `.mif` with only zeros past it is cut into a `<name>.first.mif` copy and written by the method of the platform. A program with any word past the first memory is refused before the board is touched.
 
 | Memory after the first | How it gets its content |
 | :--- | :--- |

@@ -19,7 +19,6 @@ With `memory.sram_code`, the words of the instructions in the SRAM go through th
 | `quartus.instr_write_method` | `mem_edit` (default) writes each listed instance through the In-System Memory Content Editor; `jtag_loader` uses the JTAG loader of the instruction memory; [`nor_program`](nor_program.md) writes the NOR chip; `sdram_debug` writes the instruction memory window in the SDRAM. |
 | `quartus.instr_mem_names` | Names (the IP's `INSTANCE_NAME`, e.g. `[INST, INST_MEM]`) of the instruction memory instances; the host turns them into the board's indices once per session. It wins over `quartus.instr_mem_instances`. |
 | `quartus.instr_mem_instances` | Instance index/indices Quartus' In-System Memory Content Editor assigns to the instruction memory debug tap(s), in declaration order in the project. `[0]` is the common case (a single instruction memory instantiated first). |
-| `memory.instr_words` | Instruction memory depth in words, project-specific. Used to validate/format a program's `.mif` before writing it. |
 
 ## 2. Prerequisites
 
@@ -37,7 +36,7 @@ uv run riscv-tools --config /path/to/project/config.yaml write-instr <path-to.mi
 
 Also called internally by [`orchestrator`](orchestrator.md)'s per-test JTAG-reload loop, the fast path used instead of a full recompile between tests.
 
-An empty `quartus.instr_mem_instances` list is valid: the single-copy instruction memory is not an editor instance (only the data memory is). Then only the `jtag_loader` method writes the instruction memory, and `mem_edit` fails with an error saying so.
+An empty `quartus.instr_mem_instances` list is valid: the single-copy instruction memory is not an editor instance (only the data memory is). The other methods do not depend on instances, and `mem_edit` fails with an error saying so.
 
 ---
 

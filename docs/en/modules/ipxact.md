@@ -7,7 +7,7 @@ Generates and checks the IP-XACT descriptions ([IEEE Std 1685-2022](https://stan
 | Command | What it does |
 | :--- | :--- |
 | `riscv-tools --root <repository> ipxact extract` | Prints the generics and ports of every entity, read from the VHDL |
-| `riscv-tools --root <repository> ipxact generate` | Writes `ipxact/<name>.<version>.component.xml` for every entity and validates what it wrote |
+| `riscv-tools --root <repository> ipxact generate` | Writes `ipxact/<name>.<version>.component.xml` for every entity, deletes the documents with no entity and validates what it wrote |
 | `riscv-tools --root <repository> ipxact generate --check` | Writes nothing; fails when a versioned document differs from what the VHDL gives |
 | `riscv-tools --root <repository> ipxact check` | Fails when a document is missing, one is left over, one differs from the VHDL or the standard rejects one |
 
