@@ -1,4 +1,4 @@
-"""Read a pins file and expand the signal groups the board names."""
+"""Lê um arquivo de pinos e expande os grupos que a placa nomeia."""
 
 import re
 from typing import Any, cast
@@ -13,43 +13,42 @@ _BUS_2D = re.compile(r"^(\w+)\[(\d+):(\d+)\]\[(\d+):(\d+)\]$")
 
 
 def _span(high: str, low: str) -> range:
-    """Give the indices of a range written `[high:low]`.
+    """Dá os índices de uma faixa escrita `[high:low]`.
 
     Parameters
     ----------
     high : str
-        The first index.
+        O primeiro índice.
     low : str
-        The last index.
+        O último índice.
 
     Returns
     -------
     range
-        The indices in ascending order.
+        Os índices em ordem crescente.
     """
     first, last = sorted((int(high), int(low)))
     return range(first, last + 1)
 
 
 def expand_group(spec: str) -> list[str]:
-    """List the signals of a group written as a board names it.
+    """Lista os sinais de um grupo escrito como a placa o nomeia.
 
-    A group is a signal (`CLOCK_50`, `KEY[0]`), several signals
-    separated by commas, a bus (`LEDR[9:0]`,
-    which is `LEDR[0]` to `LEDR[9]`) or a bus of buses
-    (`HEX[5:0][6:0]`, which is `HEX0[0]` to `HEX5[6]`, a bus per
-    digit).
+    Um grupo é um sinal (`CLOCK_50`, `KEY[0]`), vários sinais separados
+    por vírgulas, um barramento (`LEDR[9:0]`, que vai de `LEDR[0]` a
+    `LEDR[9]`) ou um barramento de barramentos (`HEX[5:0][6:0]`, que vai
+    de `HEX0[0]` a `HEX5[6]`, um barramento por dígito).
 
     Parameters
     ----------
     spec : str
-        The group.
+        O grupo.
 
     Returns
     -------
     list of str
-        The signals, in ascending order; the ones of a list keep the
-        order written.
+        Os sinais, em ordem crescente. Os de uma lista mantêm a ordem
+        escrita.
     """
     if "," in spec:
         return [n for part in spec.split(",") for n in expand_group(part)]
@@ -69,17 +68,17 @@ def expand_group(spec: str) -> list[str]:
 
 
 def group_count(spec: str) -> int:
-    """Count the units of a group: the bits of a bus or the digits.
+    """Conta as unidades de um grupo, bits de barramento ou dígitos.
 
     Parameters
     ----------
     spec : str
-        The group, as `expand_group` reads it.
+        O grupo, como `expand_group` o lê.
 
     Returns
     -------
     int
-        The width of the first index; 1 for a single signal.
+        A largura do primeiro índice; 1 para um sinal só.
     """
     flat = _BUS_2D.match(spec)
     if flat is not None:
@@ -91,17 +90,17 @@ def group_count(spec: str) -> int:
 
 
 def conflict_pins(raw: Any) -> set[str]:
-    """List the pins a pins file declares as shared by several signals.
+    """Lista os pinos que o arquivo declara partilhados entre sinais.
 
     Parameters
     ----------
     raw : Any
-        The parsed pins file.
+        O arquivo de pinos lido.
 
     Returns
     -------
     set of str
-        The pins of `conflicts`; empty when there are none.
+        Os pinos de `conflicts`; vazio quando não há.
     """
     if not isinstance(raw, dict):
         return set()
@@ -116,24 +115,25 @@ def conflict_pins(raw: Any) -> set[str]:
 
 
 def parse_pins(raw: Any, label: str = "pins") -> list[Pin]:
-    """Read a pins file, checking every signal.
+    """Lê um arquivo de pinos, conferindo cada sinal.
 
     Parameters
     ----------
     raw : Any
-        The parsed YAML.
+        O YAML lido.
     label : str, optional
-        The name used in the messages.
+        O nome usado nas mensagens.
 
     Returns
     -------
     list of Pin
-        The signals, in file order.
+        Os sinais, na ordem do arquivo.
 
     Raises
     ------
     SchemaError
-        If a field is missing, misspelled or of the wrong type.
+        Se um campo faltar, estiver escrito errado ou tiver o tipo
+        errado.
     """
     problems: list[str] = []
     top = Section(label, raw, problems)
@@ -163,51 +163,51 @@ def parse_pins(raw: Any, label: str = "pins") -> list[Pin]:
 
 
 def role_count(role: IoRole) -> int:
-    """Count the units of an I/O role, over all its groups.
+    """Conta as unidades de um papel de E/S, em todos os grupos.
 
     Parameters
     ----------
     role : IoRole
-        The role of the board.
+        O papel da placa.
 
     Returns
     -------
     int
-        The sum of `group_count` of each group: the pins of the role or,
-        for the display, its digits.
+        A soma do `group_count` de cada grupo, ou seja, os pinos do papel
+        ou, no display, os seus dígitos.
     """
     return sum(group_count(spec) for spec in role.all_groups)
 
 
 def role_signals(role: IoRole) -> list[str]:
-    """List the signals of an I/O role, group after group.
+    """Lista os sinais de um papel de E/S, grupo após grupo.
 
     Parameters
     ----------
     role : IoRole
-        The role of the board.
+        O papel da placa.
 
     Returns
     -------
     list of str
-        The signals of each group, as `expand_group` lists them.
+        Os sinais de cada grupo, como `expand_group` os lista.
     """
     return [name for spec in role.all_groups for name in expand_group(spec)]
 
 
 def bracketed(name: str) -> str:
-    """Write a flat pin name the way a bus names its bits.
+    """Escreve um nome de pino plano como um barramento nomeia os bits.
 
     Parameters
     ----------
     name : str
-        The name in the pins file.
+        O nome no arquivo de pinos.
 
     Returns
     -------
     str
-        `HSMC_CLKIN_N1` as `HSMC_CLKIN_N[1]`; the name itself when it
-        does not end in digits.
+        `HSMC_CLKIN_N1` como `HSMC_CLKIN_N[1]`; o próprio nome quando não
+        termina em dígitos.
     """
     found = re.fullmatch(r"(.*[A-Za-z_])(\d+)", name)
     return name if found is None else f"{found[1]}[{found[2]}]"

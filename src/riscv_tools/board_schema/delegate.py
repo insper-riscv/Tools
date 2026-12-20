@@ -1,8 +1,8 @@
-"""A read-only attribute that forwards to a field of a group.
+"""Um atributo somente leitura que repassa a um campo de um grupo.
 
-A record with many fields keeps them in a few frozen groups, so that
-each class holds few attributes, and still answers to the flat name of
-every field: `board.device` reads `board.identity.device`.
+Um registro com muitos campos os guarda em poucos grupos congelados, para
+que cada classe tenha poucos atributos, e ainda responde pelo nome plano
+de cada campo, pois `board.device` lê `board.identity.device`.
 """
 
 from dataclasses import dataclass
@@ -11,49 +11,49 @@ from typing import Any, cast
 
 @dataclass
 class Delegate[Value]:
-    """The attribute `name` of the group `group` of the owner.
+    """O atributo `name` do grupo `group` do dono.
 
     Parameters
     ----------
     group : str
-        The attribute of the owner that holds the group.
+        O atributo do dono que guarda o grupo.
     name : str or None, optional
-        The attribute of the group; the name this one is bound to when
-        None.
+        O atributo do grupo. Quando None, é o nome a que este está
+        ligado.
     """
 
     group: str
     name: str | None = None
 
     def __set_name__(self, owner: type, name: str) -> None:
-        """Take the name the class binds this attribute to.
+        """Adota o nome a que a classe liga este atributo.
 
         Parameters
         ----------
         owner : type
-            The class that holds the attribute; unused.
+            A classe que tem o atributo; não usado.
         name : str
-            The name of the attribute in the class.
+            O nome do atributo na classe.
         """
         del owner
         if self.name is None:
             self.name = name
 
     def __get__(self, instance: object | None, owner: type) -> Value:
-        """Read the field of the group.
+        """Lê o campo do grupo.
 
         Parameters
         ----------
         instance : object or None
-            The owner, None when read from the class.
+            O dono, None quando lido pela classe.
         owner : type
-            The class of the owner; unused.
+            A classe do dono; não usado.
 
         Returns
         -------
         Value
-            The value of the field in the group; this attribute itself
-            when read from the class, which only tools do.
+            O valor do campo no grupo. Lido pela classe, o que só
+            ferramentas fazem, é o próprio atributo.
         """
         del owner
         if instance is None:

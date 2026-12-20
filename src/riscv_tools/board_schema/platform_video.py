@@ -1,4 +1,4 @@
-"""Read the `io.video` request of a `platform.yaml`."""
+"""Lê o pedido `io.video` de um `platform.yaml`."""
 
 import re
 from dataclasses import dataclass, field
@@ -21,18 +21,19 @@ MAX_RATIO_DEN = 7
 
 @dataclass(frozen=True)
 class ModeRequest:
-    """The size and the rate that pick a mode of the board.
+    """O tamanho e a taxa que escolhem um modo da placa.
 
     Parameters
     ----------
     width : int or None
-        The visible columns of the mode.
+        As colunas visíveis do modo.
     height : int or None
-        The visible lines of the mode.
+        As linhas visíveis do modo.
     aspect : str or None
-        `4:3` or `16:9`.
+        `4:3` ou `16:9`.
     refresh_hz : int or None
-        The refresh rate, to tell two modes of one size apart.
+        A taxa de atualização, para distinguir dois modos de um mesmo
+        tamanho.
     """
 
     width: int | None = None
@@ -43,24 +44,24 @@ class ModeRequest:
 
 @dataclass(frozen=True)
 class FramebufferRequest:
-    """The framebuffer the platform asks for.
+    """O framebuffer que a plataforma pede.
 
     Parameters
     ----------
     width : int or None
-        The columns of the framebuffer; the visible columns when None.
+        As colunas do framebuffer; as colunas visíveis quando None.
     height : int or None
-        The lines of the framebuffer; the visible lines when None.
+        As linhas do framebuffer; as linhas visíveis quando None.
     pixel_format : str or None
-        `indexed` (8 bits per pixel and a palette of 256 colors, the
-        default) or `direct` (the color in the pixel).
+        `indexed` (8 bits por pixel e uma paleta de 256 cores, o padrão)
+        ou `direct` (a cor no pixel).
     scale : int or None
-        The enlargement of each framebuffer pixel in x and in y; the
-        largest that fits the visible area when None.
+        A ampliação de cada pixel do framebuffer em x e em y; a maior que
+        cabe na área visível quando None.
     scale_y : tuple of (int, int) or None
-        The rational vertical enlargement `NUM/DEN` (as written in
-        `scale_y: 12/5`), with `scale` as the horizontal one; None keeps
-        the integer enlargement `scale` in y.
+        A ampliação vertical racional `NUM/DEN` (como escrita em
+        `scale_y: 12/5`), com `scale` como a horizontal. None mantém a
+        ampliação inteira `scale` em y.
     """
 
     width: int | None = None
@@ -72,19 +73,19 @@ class FramebufferRequest:
 
 @dataclass(frozen=True)
 class PorchRequest:
-    """The porches the platform asks for, in pixels and in lines.
+    """Os porches que a plataforma pede, em pixels e em linhas.
 
     Parameters
     ----------
     h_front : int or None
-        The front porch in pixels; None keeps that of the mode. Written
-        alone, the back porch takes what keeps the total.
+        O front porch em pixels; None mantém o do modo. Quando escrito
+        sozinho, o back porch fica com o que mantém o total.
     h_back : int or None
-        The back porch in pixels, with the same rule.
+        O back porch em pixels, com a mesma regra.
     v_front : int or None
-        The front porch in lines, with the same rule.
+        O front porch em linhas, com a mesma regra.
     v_back : int or None
-        The back porch in lines, with the same rule.
+        O back porch em linhas, com a mesma regra.
     """
 
     h_front: int | None = None
@@ -94,7 +95,7 @@ class PorchRequest:
 
 
 class VideoFields(TypedDict, total=False):
-    """The flat names `PlatformVideo.of` takes."""
+    """Os nomes planos que `PlatformVideo.of` recebe."""
 
     width: int | None
     height: int | None
@@ -115,29 +116,28 @@ class VideoFields(TypedDict, total=False):
 
 @dataclass(frozen=True)
 class PlatformVideo:
-    """What the platform asks of the video output.
+    """O que a plataforma pede da saída de vídeo.
 
-    Every field is optional, and a request with no field takes the
-    default mode of the board. `PlatformVideo.of` builds one from the
-    flat names of `io.video` (`width`, `height`, `aspect`, `refresh_hz`,
+    Todo campo é opcional, e um pedido sem campos usa o modo padrão da
+    placa. `PlatformVideo.of` monta um a partir dos nomes planos de
+    `io.video` (`width`, `height`, `aspect`, `refresh_hz`,
     `channel_bits`, `fb_width`, `fb_height`, `outside_manual`,
     `pixel_format`, `scale`, `scale_y`, `h_front_porch`, `h_back_porch`,
-    `v_front_porch` and `v_back_porch`), and each of them is also a
-    read-only attribute of the request.
+    `v_front_porch` e `v_back_porch`), e cada um deles também é um
+    atributo somente leitura do pedido.
 
     Parameters
     ----------
     mode : ModeRequest
-        The size and the rate of the mode.
+        O tamanho e a taxa do modo.
     framebuffer : FramebufferRequest
-        The framebuffer.
+        O framebuffer.
     porches : PorchRequest
-        The porches.
+        Os porches.
     channel_bits : int or None
-        The bits of each color channel; the board value when None.
+        Os bits de cada canal de cor; o valor da placa quando None.
     outside_manual : bool
-        Whether a mode that the manual of the board does not list may be
-        used.
+        Se um modo que o manual da placa não lista pode ser usado.
     """
 
     mode: ModeRequest = field(default_factory=ModeRequest)
@@ -148,18 +148,18 @@ class PlatformVideo:
 
     @classmethod
     def of(cls, **given: Unpack[VideoFields]) -> PlatformVideo:
-        """Build a request from the flat names of `io.video`.
+        """Monta um pedido a partir dos nomes planos de `io.video`.
 
         Parameters
         ----------
         **given : Unpack[VideoFields]
-            The fields written; each one left out is None (False for
+            Os campos escritos; cada um omitido é None (False para
             `outside_manual`).
 
         Returns
         -------
         PlatformVideo
-            The request.
+            O pedido.
         """
         return cls(
             ModeRequest(
@@ -187,82 +187,82 @@ class PlatformVideo:
 
     @property
     def width(self) -> int | None:
-        """The visible columns of the mode."""
+        """As colunas visíveis do modo."""
         return self.mode.width
 
     @property
     def height(self) -> int | None:
-        """The visible lines of the mode."""
+        """As linhas visíveis do modo."""
         return self.mode.height
 
     @property
     def aspect(self) -> str | None:
-        """The aspect of the mode."""
+        """A proporção do modo."""
         return self.mode.aspect
 
     @property
     def refresh_hz(self) -> int | None:
-        """The refresh rate of the mode."""
+        """A taxa de atualização do modo."""
         return self.mode.refresh_hz
 
     @property
     def fb_width(self) -> int | None:
-        """The columns of the framebuffer."""
+        """As colunas do framebuffer."""
         return self.framebuffer.width
 
     @property
     def fb_height(self) -> int | None:
-        """The lines of the framebuffer."""
+        """As linhas do framebuffer."""
         return self.framebuffer.height
 
     @property
     def pixel_format(self) -> str | None:
-        """The pixel format."""
+        """O formato de pixel."""
         return self.framebuffer.pixel_format
 
     @property
     def scale(self) -> int | None:
-        """The enlargement of each framebuffer pixel."""
+        """A ampliação de cada pixel do framebuffer."""
         return self.framebuffer.scale
 
     @property
     def scale_y(self) -> tuple[int, int] | None:
-        """The rational vertical enlargement."""
+        """A ampliação vertical racional."""
         return self.framebuffer.scale_y
 
     @property
     def h_front_porch(self) -> int | None:
-        """The horizontal front porch."""
+        """O front porch horizontal."""
         return self.porches.h_front
 
     @property
     def h_back_porch(self) -> int | None:
-        """The horizontal back porch."""
+        """O back porch horizontal."""
         return self.porches.h_back
 
     @property
     def v_front_porch(self) -> int | None:
-        """The vertical front porch."""
+        """O front porch vertical."""
         return self.porches.v_front
 
     @property
     def v_back_porch(self) -> int | None:
-        """The vertical back porch."""
+        """O back porch vertical."""
         return self.porches.v_back
 
 
 def _ratio(entry: Section) -> tuple[int, int] | None:
-    """Read the `scale_y` field, a reduced ratio `NUM/DEN`.
+    """Lê o campo `scale_y`, uma razão reduzida `NUM/DEN`.
 
     Parameters
     ----------
     entry : Section
-        The section.
+        A seção.
 
     Returns
     -------
     tuple of (int, int) or None
-        The numerator and denominator; None when absent or invalid.
+        O numerador e o denominador; None quando ausente ou inválido.
     """
     text = entry.text("scale_y", required=False)
     if text is None:
@@ -286,17 +286,17 @@ def _ratio(entry: Section) -> tuple[int, int] | None:
 
 
 def _requested(platform: dict[str, Any]) -> bool:
-    """Tell whether a platform lists the video peripheral.
+    """Diz se uma plataforma lista o periférico de vídeo.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when `peripherals` has an entry named `VIDEO`.
+        True quando `peripherals` tem uma entrada chamada `VIDEO`.
     """
     items = platform.get("peripherals")
     if not isinstance(items, list):
@@ -309,17 +309,17 @@ def _requested(platform: dict[str, Any]) -> bool:
 
 
 def _read(entry: Section) -> PlatformVideo:
-    """Read the fields of an `io.video` section.
+    """Lê os campos de uma seção `io.video`.
 
     Parameters
     ----------
     entry : Section
-        The section.
+        A seção.
 
     Returns
     -------
     PlatformVideo
-        The request.
+        O pedido.
     """
     width = entry.integer("width", required=False, minimum=1)
     height = entry.integer("height", required=False, minimum=1)
@@ -369,23 +369,23 @@ def _read(entry: Section) -> PlatformVideo:
 def parse_platform_video(
     platform: dict[str, Any], section: Section | None, problems: list[str]
 ) -> PlatformVideo | None:
-    """Read the video request of a platform.
+    """Lê o pedido de vídeo de uma plataforma.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
     section : Section or None
-        The `io` section, None when the platform has none.
+        A seção `io`, None quando a plataforma não tem.
     problems : list of str
-        Receives the problems found.
+        Recebe os problemas achados.
 
     Returns
     -------
     PlatformVideo or None
-        The request. A platform that writes `io.video` (even empty) or
-        lists the `VIDEO` peripheral asks for video; None means it asks
-        for none.
+        O pedido. Uma plataforma que escreve `io.video` (mesmo vazio) ou
+        lista o periférico `VIDEO` pede vídeo; None quer dizer que ela
+        não pede.
     """
     if section is None or "video" not in section.names():
         return PlatformVideo() if _requested(platform) else None
@@ -398,22 +398,23 @@ def parse_platform_video(
 
 
 def read_platform_video(platform: dict[str, Any]) -> PlatformVideo | None:
-    """Read only the video request of a platform.
+    """Lê só o pedido de vídeo de uma plataforma.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     PlatformVideo or None
-        The request; None when the platform asks for no video.
+        O pedido; None quando a plataforma não pede vídeo.
 
     Raises
     ------
     SchemaError
-        If a field of the request is misspelled or of the wrong type.
+        Se um campo do pedido estiver escrito errado ou tiver o tipo
+        errado.
     """
     problems: list[str] = []
     top = Section("platform", platform, problems)

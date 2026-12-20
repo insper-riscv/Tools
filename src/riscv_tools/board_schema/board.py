@@ -1,4 +1,4 @@
-"""Read a board file (`boards/<board>/board.yaml`)."""
+"""Lê um arquivo de placa (`boards/<board>/board.yaml`)."""
 
 import re
 from typing import Any
@@ -45,17 +45,17 @@ _USB_ID = re.compile(r"^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$")
 
 
 def _device(entry: Section) -> JtagDevice | None:
-    """Read one device of the JTAG chain.
+    """Lê um dispositivo da cadeia JTAG.
 
     Parameters
     ----------
     entry : Section
-        The device.
+        O dispositivo.
 
     Returns
     -------
     JtagDevice or None
-        The device; None when it is invalid.
+        O dispositivo; None quando é inválido.
     """
     name = entry.text("name")
     idcode = entry.text("idcode")
@@ -73,17 +73,17 @@ def _device(entry: Section) -> JtagDevice | None:
 
 
 def _usb(jtag: Section) -> tuple[UsbId, ...]:
-    """Read the USB identifiers of the cable.
+    """Lê os identificadores USB do cabo.
 
     Parameters
     ----------
     jtag : Section
-        The `jtag` section.
+        A seção `jtag`.
 
     Returns
     -------
     tuple of UsbId
-        The identifiers.
+        Os identificadores.
     """
     found: list[UsbId] = []
     for index, item in enumerate(jtag.items("usb", required=False)):
@@ -100,17 +100,17 @@ def _usb(jtag: Section) -> tuple[UsbId, ...]:
 
 
 def _jtag(top: Section) -> Jtag | None:
-    """Read the `jtag` section.
+    """Lê a seção `jtag`.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     Jtag or None
-        The cable and the chain; None when the section is invalid.
+        O cabo e a cadeia; None quando a seção é inválida.
     """
     jtag = top.section("jtag")
     if jtag is None:
@@ -142,23 +142,23 @@ def _jtag(top: Section) -> Jtag | None:
 def _capacity(
     parent: Section, key: str, kind_key: str, total_key: str
 ) -> Capacity:
-    """Read one capacity entry of `resources`.
+    """Lê uma entrada de capacidade de `resources`.
 
     Parameters
     ----------
     parent : Section
-        The `resources` section.
+        A seção `resources`.
     key : str
-        The entry (`logic`, `block_ram`, `multipliers`).
+        A entrada (`logic`, `block_ram`, `multipliers`).
     kind_key : str
-        The field that names the unit or kind (`unit` or `kind`).
+        O campo que nomeia a unidade ou o tipo (`unit` ou `kind`).
     total_key : str
-        The field that holds the count.
+        O campo que tem a quantidade.
 
     Returns
     -------
     Capacity
-        The capacity; an unknown total is None.
+        A capacidade; um total desconhecido é None.
     """
     entry = parent.section(key)
     if entry is None:
@@ -173,17 +173,17 @@ def _capacity(
 
 
 def _resources(top: Section) -> Resources | None:
-    """Read the `resources` section.
+    """Lê a seção `resources`.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     Resources or None
-        The capacities; None when the section is missing.
+        As capacidades; None quando a seção falta.
     """
     res = top.section("resources")
     if res is None:
@@ -198,17 +198,17 @@ def _resources(top: Section) -> Resources | None:
 
 
 def _clocks(top: Section) -> Clocks | None:
-    """Read the `clocks` section.
+    """Lê a seção `clocks`.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     Clocks or None
-        The clocks; None when the section is invalid.
+        Os clocks; None quando a seção é inválida.
     """
     clocks = top.section("clocks")
     if clocks is None:
@@ -238,20 +238,20 @@ def _clocks(top: Section) -> Clocks | None:
 
 
 def role_section(io: Section, role: str) -> Section | None:
-    """Open the section of an I/O role with the `signals` form.
+    """Abre a seção de um papel de E/S na forma com `signals`.
 
     Parameters
     ----------
     io : Section
-        The `io` section.
+        A seção `io`.
     role : str
-        The key being read.
+        A chave sendo lida.
 
     Returns
     -------
     Section or None
-        The role section; None for an unknown role (reported) and for
-        the video, which has fields of its own.
+        A seção do papel; None para um papel desconhecido (relatado) e
+        para o vídeo, que tem campos próprios.
     """
     if role not in IO_ROLES:
         io.fail(role, f"is not a role ({', '.join(IO_ROLES)})")
@@ -260,24 +260,24 @@ def role_section(io: Section, role: str) -> Section | None:
 
 
 def _io_role(entry: Section, role: str) -> IoRole | None:
-    """Read one role of the `io` section.
+    """Lê um papel da seção `io`.
 
     Parameters
     ----------
     entry : Section
-        The section of the role.
+        A seção do papel.
     role : str
-        The role.
+        O papel.
 
     Returns
     -------
     IoRole or None
-        The role; None, after reporting, when it is not valid. `signals`
-        is one group or a list of groups (the pins of the role are
-        numbered in the order of the list). `active` is required except
-        in the roles of general use, which have no polarity.
-        `bidirectional: true` (or `direction: inout`) asks the top for
-        `inout` ports.
+        O papel; None, depois de relatar, quando não é válido. `signals`
+        é um grupo ou uma lista de grupos (os pinos do papel são
+        numerados na ordem da lista). `active` é obrigatório, exceto nos
+        papéis de uso geral, que não têm polaridade.
+        `bidirectional: true` (ou `direction: inout`) pede ao top portas
+        `inout`.
     """
     groups = entry.one_or_more("signals")
     general = role in GENERAL_ROLES
@@ -296,17 +296,17 @@ def _io_role(entry: Section, role: str) -> IoRole | None:
 
 
 def _io(top: Section) -> dict[str, IoRole]:
-    """Read the `io` section.
+    """Lê a seção `io`.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     dict of str to IoRole
-        The roles the board has.
+        Os papéis que a placa tem.
     """
     io = top.section("io", required=False)
     roles: dict[str, IoRole] = {}
@@ -323,17 +323,17 @@ def _io(top: Section) -> dict[str, IoRole]:
 
 
 def _video(top: Section) -> VideoRole | None:
-    """Read the `io.video` section.
+    """Lê a seção `io.video`.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     VideoRole or None
-        The video output; None when the board has none or it is invalid.
+        A saída de vídeo; None quando a placa não tem ou ela é inválida.
     """
     io = top.section("io", required=False)
     if io is None or "video" not in io.names():
@@ -343,19 +343,19 @@ def _video(top: Section) -> VideoRole | None:
 
 
 def _memory(key: str, entry: Section) -> MemoryDevice:
-    """Read one entry of `memories`.
+    """Lê uma entrada de `memories`.
 
     Parameters
     ----------
     key : str
-        The kind of the memory.
+        O tipo da memória.
     entry : Section
-        The entry.
+        A entrada.
 
     Returns
     -------
     MemoryDevice
-        The memory.
+        A memória.
     """
     if key == "onchip_flash":
         entry.text("kind")
@@ -377,17 +377,17 @@ def _memory(key: str, entry: Section) -> MemoryDevice:
 
 
 def _memories(top: Section) -> dict[str, MemoryDevice]:
-    """Read the `memories` section.
+    """Lê a seção `memories`.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     dict of str to MemoryDevice
-        The memories the board carries.
+        As memórias que a placa carrega.
     """
     section = top.section("memories", required=False)
     found: dict[str, MemoryDevice] = {}
@@ -405,17 +405,17 @@ def _memories(top: Section) -> dict[str, MemoryDevice]:
 
 
 def _console(top: Section) -> Console:
-    """Read the `console` section.
+    """Lê a seção `console`.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     Console
-        The default console and the UART, empty without one.
+        O console padrão e a UART, vazia quando não há uma.
     """
     console = top.section("console", required=False)
     if console is None:
@@ -433,24 +433,25 @@ def _console(top: Section) -> Console:
 
 
 def parse_board(raw: Any, label: str = "board") -> Board:
-    """Read a board file, checking every field.
+    """Lê um arquivo de placa, conferindo cada campo.
 
     Parameters
     ----------
     raw : Any
-        The parsed YAML.
+        O YAML lido.
     label : str, optional
-        The name used in the messages.
+        O nome usado nas mensagens.
 
     Returns
     -------
     Board
-        The board.
+        A placa.
 
     Raises
     ------
     SchemaError
-        If a field is missing, misspelled or of the wrong type.
+        Se um campo faltar, estiver escrito errado ou tiver o tipo
+        errado.
     """
     problems: list[str] = []
     top = Section(label, raw, problems)

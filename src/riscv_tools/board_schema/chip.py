@@ -1,4 +1,4 @@
-"""Read a memory chip file (`Memory/chips/<chip>.yaml`)."""
+"""Lê um arquivo de chip de memória (`Memory/chips/<chip>.yaml`)."""
 
 from typing import Any
 
@@ -21,21 +21,21 @@ SDRAM_FIELDS = ("banks", "row_bits", "col_bits")
 
 
 def _numbers(parent: Section, key: str, required: bool) -> dict[str, float]:
-    """Read a mapping whose values are all numbers.
+    """Lê um mapeamento cujos valores são todos números.
 
     Parameters
     ----------
     parent : Section
-        The chip.
+        O chip.
     key : str
-        The field.
+        O campo.
     required : bool
-        Whether a missing field is a problem.
+        Se a falta do campo é um problema.
 
     Returns
     -------
     dict of str to float
-        The values; empty when the field is absent.
+        Os valores; vazio quando o campo não existe.
     """
     section = parent.section(key, required=required)
     if section is None:
@@ -50,19 +50,19 @@ def _numbers(parent: Section, key: str, required: bool) -> dict[str, float]:
 
 
 def _organization(parent: Section, kind: str | None) -> dict[str, int]:
-    """Read the `organization` section.
+    """Lê a seção `organization`.
 
     Parameters
     ----------
     parent : Section
-        The chip.
+        O chip.
     kind : str or None
-        The kind of the chip, which decides the fields it needs.
+        O tipo do chip, que decide os campos de que ele precisa.
 
     Returns
     -------
     dict of str to int
-        The fields of the organization.
+        Os campos da organização.
     """
     section = parent.section("organization")
     if section is None:
@@ -84,31 +84,32 @@ def _organization(parent: Section, kind: str | None) -> dict[str, int]:
 
 
 def _sectors(top: Section) -> tuple[int | None, int | None]:
-    """Read the sector sizes of a flash, regular and boot."""
+    """Lê os tamanhos de setor de uma flash, o comum e o de boot."""
     sector = top.integer("sector_bytes", required=False, minimum=1)
     boot = top.integer("boot_sector_bytes", required=False, minimum=1)
     return sector, boot
 
 
 def parse_chip(raw: Any, label: str = "chip") -> Chip:
-    """Read a chip file already merged over its `extends` chain.
+    """Lê um arquivo de chip já mesclado pela cadeia de `extends`.
 
     Parameters
     ----------
     raw : Any
-        The parsed YAML.
+        O YAML lido.
     label : str, optional
-        The name used in the messages.
+        O nome usado nas mensagens.
 
     Returns
     -------
     Chip
-        The chip.
+        O chip.
 
     Raises
     ------
     SchemaError
-        If a field is missing, misspelled or of the wrong type.
+        Se um campo faltar, estiver escrito errado ou tiver o tipo
+        errado.
     """
     top, problems = open_section(raw, label)
     name = top.text("chip")

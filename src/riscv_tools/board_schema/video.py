@@ -1,9 +1,9 @@
-"""Read the video of a board and the catalog of video modes.
+"""Lê o vídeo de uma placa e o catálogo de modos de vídeo.
 
-The board states what its output offers (`io.video` of the
-`board.yaml`), and the timing of each mode lives once in the catalog
-`boards/video-modes.yaml`, so two boards that accept `640x480@60` read
-the same totals, synchronisms and polarities.
+A placa declara o que sua saída oferece (`io.video` do `board.yaml`), e a
+temporização de cada modo fica uma só vez no catálogo
+`boards/video-modes.yaml`, de modo que duas placas que aceitam
+`640x480@60` leem os mesmos totais, sincronismos e polaridades.
 """
 
 import re
@@ -22,19 +22,19 @@ _SEXAGESIMAL = {4 * 60 + 3: "4:3", 16 * 60 + 9: "16:9"}
 
 
 def read_aspect(entry: Section, key: str) -> str | None:
-    """Read a proportion, taking the form YAML turns into a number.
+    """Lê uma proporção, aceitando a forma que o YAML torna número.
 
     Parameters
     ----------
     entry : Section
-        The section that holds the field.
+        A seção que tem o campo.
     key : str
-        The field.
+        O campo.
 
     Returns
     -------
     str or None
-        `4:3` or `16:9`; None when the field is absent or invalid.
+        `4:3` ou `16:9`; None quando o campo falta ou é inválido.
     """
     value = entry.get(key)
     if value is None:
@@ -48,17 +48,17 @@ def read_aspect(entry: Section, key: str) -> str | None:
 
 
 def parse_video_role(entry: Section) -> VideoRole | None:
-    """Read the `io.video` section of a board.
+    """Lê a seção `io.video` de uma placa.
 
     Parameters
     ----------
     entry : Section
-        The `io.video` section.
+        A seção `io.video`.
 
     Returns
     -------
     VideoRole or None
-        The role; None when a field is invalid.
+        O papel; None quando um campo é inválido.
     """
     kind = entry.text("kind", choices=VIDEO_KINDS)
     bits = entry.integer("channel_bits")
@@ -82,19 +82,19 @@ def parse_video_role(entry: Section) -> VideoRole | None:
 
 
 def _axis(parent: Section, key: str) -> VideoAxis | None:
-    """Read the timing of one axis of a mode.
+    """Lê a temporização de um eixo de um modo.
 
     Parameters
     ----------
     parent : Section
-        The mode.
+        O modo.
     key : str
-        `horizontal` or `vertical`.
+        `horizontal` ou `vertical`.
 
     Returns
     -------
     VideoAxis or None
-        The axis; None when it is invalid.
+        O eixo; None quando é inválido.
     """
     entry = parent.section(key)
     if entry is None:
@@ -121,19 +121,19 @@ def _axis(parent: Section, key: str) -> VideoAxis | None:
 
 
 def _mode(name: str, entry: Section) -> VideoMode | None:
-    """Read one mode of the catalog.
+    """Lê um modo do catálogo.
 
     Parameters
     ----------
     name : str
-        The name of the mode.
+        O nome do modo.
     entry : Section
-        Its section.
+        A seção dele.
 
     Returns
     -------
     VideoMode or None
-        The mode; None when it is invalid.
+        O modo; None quando é inválido.
     """
     clock = entry.number("pixel_clock_mhz", minimum=0)
     horizontal = _axis(entry, "horizontal")
@@ -161,24 +161,25 @@ def _mode(name: str, entry: Section) -> VideoMode | None:
 def parse_video_modes(
     raw: Any, label: str = "video-modes"
 ) -> dict[str, VideoMode]:
-    """Read the catalog of video modes.
+    """Lê o catálogo de modos de vídeo.
 
     Parameters
     ----------
     raw : Any
-        The parsed YAML.
+        O YAML lido.
     label : str, optional
-        The name used in the messages.
+        O nome usado nas mensagens.
 
     Returns
     -------
     dict of str to VideoMode
-        The modes by name, in file order.
+        Os modos pelo nome, na ordem do arquivo.
 
     Raises
     ------
     SchemaError
-        If a field is missing, misspelled or of the wrong type.
+        Se um campo faltar, estiver escrito errado ou tiver o tipo
+        errado.
     """
     problems: list[str] = []
     top = Section(label, raw, problems)

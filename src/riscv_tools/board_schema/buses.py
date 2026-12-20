@@ -1,10 +1,10 @@
-"""Read the `buses` section: the pins of the external peripherals.
+"""Lê a seção `buses`, os pinos dos periféricos externos.
 
-Each key of `buses` is a role of the registry of kinds
-(`riscv_tools.memory_map.kinds`) and holds one mapping, or a list of
-them when the board has several copies of the role (the two PS/2
-channels of the DE0-CV). A mapping gives, for each pin of the role, the
-signal of the pins file, which may be a bus:
+Cada chave de `buses` é um papel do registro de tipos
+(`riscv_tools.memory_map.kinds`) e tem um mapeamento, ou uma lista deles
+quando a placa tem várias cópias do papel (os dois canais PS/2 da
+DE0-CV). Um mapeamento dá, para cada pino do papel, o sinal do arquivo de
+pinos, que pode ser um barramento:
 
 ```yaml
 buses:
@@ -16,9 +16,9 @@ buses:
         sdi: ADC_SDI, sdo: ADC_SDO}
 ```
 
-The pins a role needs depend on the entity (see `kinds.EXTERNAL`); a
-pin that is not in the registry, or a missing required one, is a
-problem of the file.
+Os pinos de que um papel precisa dependem da entidade (ver
+`kinds.EXTERNAL`). Um pino que não está no registro, ou um obrigatório
+ausente, é um problema do arquivo.
 """
 
 from typing import Any, cast
@@ -30,20 +30,20 @@ from riscv_tools.memory_map import kinds
 
 
 def role_variants(role: str, chip: str = "") -> list[kinds.Variant]:
-    """List the entities that can use one role of the board.
+    """Lista as entidades que podem usar um papel da placa.
 
     Parameters
     ----------
     role : str
-        The role (`sd`, `adc`).
+        O papel (`sd`, `adc`).
     chip : str, optional
-        The chip a copy of the role wires; limits the list when the
-        role has one entity for each chip.
+        O chip que uma cópia do papel liga; limita a lista quando o papel
+        tem uma entidade para cada chip.
 
     Returns
     -------
     list of Variant
-        The entities of every external kind of the role.
+        As entidades de cada tipo externo do papel.
     """
     found: list[kinds.Variant] = []
     for kind in kinds.EXTERNAL.values():
@@ -57,27 +57,27 @@ def role_variants(role: str, chip: str = "") -> list[kinds.Variant]:
 
 
 def _requires(variant: kinds.Variant, name: str) -> bool:
-    """Tell whether an entity has a pin and requires it."""
+    """Diz se uma entidade tem um pino e o exige."""
     return any(p.name == name and p.required for p in variant.pins)
 
 
 def role_pins(role: str, chip: str = "") -> dict[str, bool]:
-    """List the pins a copy of a role may name.
+    """Lista os pinos que uma cópia de um papel pode nomear.
 
     Parameters
     ----------
     role : str
-        The role.
+        O papel.
     chip : str, optional
-        The chip, for the roles that have one.
+        O chip, para os papéis que têm um.
 
     Returns
     -------
     dict of {str: bool}
-        Each pin, and whether the copy must name it (every entity of
-        the role has it and requires it; a pin that only some entities
-        have, like `gtx_clk` of the RGMII, is optional here and the
-        entity that needs it checks it against the copy).
+        Cada pino e se a cópia tem de nomeá-lo. Isso vale quando toda
+        entidade do papel o tem e o exige. Um pino que só algumas
+        entidades têm, como o `gtx_clk` da RGMII, é opcional aqui, e a
+        entidade que precisa dele o confere na cópia.
     """
     variants = role_variants(role, chip)
     names = dict.fromkeys(p.name for v in variants for p in v.pins)
@@ -85,7 +85,7 @@ def role_pins(role: str, chip: str = "") -> dict[str, bool]:
 
 
 def _chip_choices(role: str) -> tuple[str, ...]:
-    """List the chips the registry knows for a role, empty if none."""
+    """Lista os chips que o registro conhece para um papel, se houver."""
     return tuple(
         key
         for kind in kinds.EXTERNAL.values()
@@ -95,19 +95,19 @@ def _chip_choices(role: str) -> tuple[str, ...]:
 
 
 def _instance(entry: Section, role: str) -> BusInstance:
-    """Read one copy of a role.
+    """Lê uma cópia de um papel.
 
     Parameters
     ----------
     entry : Section
-        The mapping of the copy.
+        O mapeamento da cópia.
     role : str
-        The role, which says the pins and the chips that are allowed.
+        O papel, que diz os pinos e os chips permitidos.
 
     Returns
     -------
     BusInstance
-        The copy; a problem is reported, not raised.
+        A cópia; um problema é relatado, e não levantado.
     """
     chips = _chip_choices(role)
     chip = entry.text("chip", required=bool(chips), choices=chips) or ""
@@ -122,19 +122,19 @@ def _instance(entry: Section, role: str) -> BusInstance:
 
 
 def _role(section: Section, role: str) -> tuple[BusInstance, ...]:
-    """Read the copies of one role.
+    """Lê as cópias de um papel.
 
     Parameters
     ----------
     section : Section
-        The `buses` section.
+        A seção `buses`.
     role : str
-        The role.
+        O papel.
 
     Returns
     -------
     tuple of BusInstance
-        The copies, in order.
+        As cópias, em ordem.
     """
     raw: Any = section.get(role)
     listed = cast("list[Any]", raw) if isinstance(raw, list) else [raw]
@@ -148,17 +148,17 @@ def _role(section: Section, role: str) -> tuple[BusInstance, ...]:
 
 
 def parse_buses(top: Section) -> dict[str, tuple[BusInstance, ...]]:
-    """Read the `buses` section of a board.
+    """Lê a seção `buses` de uma placa.
 
     Parameters
     ----------
     top : Section
-        The board.
+        A placa.
 
     Returns
     -------
     dict of str to tuple of BusInstance
-        The copies of each role; empty without the section.
+        As cópias de cada papel; vazio sem a seção.
     """
     section = top.section("buses", required=False)
     found: dict[str, tuple[BusInstance, ...]] = {}
@@ -175,16 +175,17 @@ def parse_buses(top: Section) -> dict[str, tuple[BusInstance, ...]]:
 
 
 def bus_signals(instance: BusInstance) -> list[str]:
-    """List the signals of the pins file that a copy cites.
+    """Lista os sinais do arquivo de pinos que uma cópia cita.
 
     Parameters
     ----------
     instance : BusInstance
-        The copy.
+        A cópia.
 
     Returns
     -------
     list of str
-        The signals, bus after bus, as `expand_group` lists them.
+        Os sinais, barramento após barramento, como `expand_group` os
+        lista.
     """
     return [name for _, spec in instance.pins for name in expand_group(spec)]
