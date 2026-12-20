@@ -1,4 +1,4 @@
-"""Read the loadable segments of an ACT4 ELF."""
+"""Lê os segmentos carregáveis de um ELF do ACT4."""
 
 import struct
 from pathlib import Path
@@ -20,22 +20,23 @@ _ELF32_PHDR = struct.Struct("<IIIIIIII")
 
 
 def read_elf32(elf: Path) -> bytes:
-    """Read a little-endian 32-bit ELF, checking its header.
+    """Lê um ELF de 32 bits little-endian, conferindo o cabeçalho.
 
     Parameters
     ----------
     elf : Path
-        The ELF file.
+        O arquivo ELF.
 
     Returns
     -------
     bytes
-        The contents of the file.
+        O conteúdo do arquivo.
 
     Raises
     ------
     ValueError
-        The file is not a little-endian 32-bit ELF with a whole header.
+        O arquivo não é um ELF de 32 bits little-endian com o cabeçalho
+        inteiro.
     """
     data = elf.read_bytes()
     if (
@@ -48,19 +49,19 @@ def read_elf32(elf: Path) -> bytes:
 
 
 def load_segments(elf: Path) -> list[tuple[int, bytes]]:
-    """Read the loadable segments of a little-endian 32-bit ELF.
+    """Lê os segmentos carregáveis de um ELF de 32 bits little-endian.
 
     Parameters
     ----------
     elf : Path
-        The ELF file.
+        O arquivo ELF.
 
     Returns
     -------
     list of (int, bytes)
-        The physical address and the file contents of every `PT_LOAD`
-        segment that has contents. Segments that only reserve zeroed
-        space (`.bss`, the HTIF words) have none.
+        O endereço físico e o conteúdo em arquivo de cada segmento
+        `PT_LOAD` que tem conteúdo. Segmentos que só reservam espaço
+        zerado (`.bss`, as palavras HTIF) não têm.
     """
     data = read_elf32(elf)
     fields = _ELF32_HEADER.unpack_from(data)
@@ -77,21 +78,21 @@ def load_segments(elf: Path) -> list[tuple[int, bytes]]:
 def region_image(
     segments: list[tuple[int, bytes]], start: int, end: int
 ) -> bytes:
-    """Build the flat image of the range `[start, end)` from segments.
+    """Monta a imagem plana da faixa `[start, end)` dos segmentos.
 
     Parameters
     ----------
     segments : list of (int, bytes)
-        The result of `load_segments`.
+        O resultado de `load_segments`.
     start, end : int
-        The first address of the range and the first address past it.
+        O primeiro endereço da faixa e o primeiro depois dela.
 
     Returns
     -------
     bytes
-        The bytes of the range from `start` to the last byte any segment
-        puts there, with zeros between segments; empty if no segment
-        touches the range.
+        Os bytes da faixa, de `start` até o último byte que um segmento
+        põe ali, com zeros entre segmentos. Vazio se nenhum segmento
+        toca a faixa.
     """
     image = bytearray()
     for address, contents in segments:

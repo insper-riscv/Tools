@@ -1,4 +1,4 @@
-"""Read a symbol address from the symbol table of a 32-bit ELF."""
+"""Lê o endereço de um símbolo da tabela de um ELF de 32 bits."""
 
 import struct
 from collections.abc import Iterator
@@ -32,26 +32,26 @@ _E_SHENTSIZE_OFFSET = 46
 
 
 def elf_symbol(elf: Path, name: str) -> int:
-    """Read a symbol address from the symbol table of a 32-bit ELF.
+    """Lê o endereço de um símbolo da tabela de um ELF de 32 bits.
 
     Parameters
     ----------
     elf : Path
-        The ELF file.
+        O arquivo ELF.
     name : str
-        The symbol, for example `tohost`.
+        O símbolo, por exemplo `tohost`.
 
     Returns
     -------
     int
-        The address of the symbol.
+        O endereço do símbolo.
 
     Raises
     ------
     KeyError
-        The ELF does not define a symbol of that name.
+        O ELF não define um símbolo com esse nome.
     ValueError
-        The file is not a little-endian 32-bit ELF.
+        O arquivo não é um ELF de 32 bits little-endian.
     """
     data = read_elf32(elf)
     for table in _symbol_tables(data):
@@ -62,19 +62,19 @@ def elf_symbol(elf: Path, name: str) -> int:
 
 
 def _symbol_tables(data: bytes) -> Iterator[tuple[int, int, int, int]]:
-    """Find the symbol tables of a 32-bit ELF.
+    """Acha as tabelas de símbolos de um ELF de 32 bits.
 
     Parameters
     ----------
     data : bytes
-        The contents of the ELF.
+        O conteúdo do ELF.
 
     Yields
     ------
     tuple of int
-        For every `SHT_SYMTAB` section, the file offset and size of its
-        entries, the entry size and the file offset of its string
-        table.
+        Para cada seção `SHT_SYMTAB`, o offset em arquivo e o tamanho
+        das entradas, o tamanho de cada entrada e o offset em arquivo da
+        tabela de strings.
     """
     (shoff,) = _ELF32_HEADER_SHOFF.unpack_from(data, _E_SHOFF_OFFSET)
     shentsize, shnum = _ELF32_SHENT.unpack_from(data, _E_SHENTSIZE_OFFSET)
@@ -96,19 +96,19 @@ def _symbol_tables(data: bytes) -> Iterator[tuple[int, int, int, int]]:
 def _symbols(
     data: bytes, table: tuple[int, int, int, int]
 ) -> Iterator[tuple[str, int]]:
-    """List the symbols of one symbol table.
+    """Lista os símbolos de uma tabela de símbolos.
 
     Parameters
     ----------
     data : bytes
-        The contents of the ELF.
+        O conteúdo do ELF.
     table : tuple of int
-        One item of `_symbol_tables`.
+        Um item de `_symbol_tables`.
 
     Yields
     ------
     tuple of (str, int)
-        The name and the address of each symbol.
+        O nome e o endereço de cada símbolo.
     """
     offset, size, entsize, str_offset = table
     for sym in range(size // entsize):

@@ -1,18 +1,16 @@
-"""Build and run the ACT4 certification suite under cocotb/GHDL.
+"""Constrói e roda a suíte de certificação ACT4 no cocotb/GHDL.
 
-Two stages:
+São duas etapas:
 
-1. `build_elfs` runs ACT4's own `make` to compile the self-checking
-   ELFs of this project's ACT4 target (act.target_config).
-2. `run_suite` splits each ELF by address into the images the
-   simulation loads (code into the instruction memory and the boot
-   memory, data into the data memory) and runs it on the same
-   cocotb/GHDL toplevel as the regular suite. ACT4 tests signal
-   completion through HTIF tohost, not through the PASS/FAIL result of
-   the regular suite.
+1. `build_elfs` roda o `make` do próprio ACT4 para compilar os ELFs
+   autoverificáveis do alvo ACT4 deste projeto (act.target_config).
+2. `run_suite` divide cada ELF por endereço nas imagens que a simulação
+   carrega (código nas memórias de instruções e de boot, dados na memória
+   de dados) e o roda no mesmo toplevel cocotb/GHDL da suíte normal. Os
+   testes ACT4 avisam o fim pelo tohost do HTIF, não pelo resultado
+   PASS/FAIL da suíte normal.
 
-No hardware is involved, and there is no golden: each test checks
-itself.
+Não há hardware envolvido nem golden, e cada teste se confere.
 """
 
 from pathlib import Path
@@ -38,19 +36,19 @@ _ACT_SDRAM_TEST_MODULE = "tools.riscv_build.act.sim.test_act_sdram"
 
 
 def target_name(target_config: Path) -> str:
-    """Read an ACT4 test_config.yaml's own `name:` field.
+    """Lê o campo `name:` de um test_config.yaml do ACT4.
 
     Parameters
     ----------
     target_config : Path
-        Path to the ACT4 target's test_config.yaml.
+        Caminho do test_config.yaml do alvo ACT4.
 
     Returns
     -------
     str
-        The `name:` value; ACT4 builds this config's ELFs into
-        `<vendor_dir>/work/<name>/elfs/` (see vendor/riscv-arch-test's
-        own Makefile: `WORKDIR/$(config-name)`).
+        O valor de `name:`. O ACT4 constrói os ELFs desta configuração em
+        `<vendor_dir>/work/<name>/elfs/` (veja o Makefile de
+        vendor/riscv-arch-test: `WORKDIR/$(config-name)`).
     """
     data = yaml.safe_load(target_config.read_text())
     return str(data["name"])
@@ -59,35 +57,36 @@ def target_name(target_config: Path) -> str:
 def build_elfs(
     vendor_dir: Path, target_config: Path, extensions: str, jobs: int
 ) -> Path:
-    """Build the self-checking ELFs of this project's ACT4 target.
+    """Constrói os ELFs autoverificáveis do alvo ACT4 deste projeto.
 
     Parameters
     ----------
     vendor_dir : Path
-        The vendored, pinned vendor/riscv-arch-test checkout (ACT4
-        framework root, has its own top-level Makefile).
+        O checkout fixado de vendor/riscv-arch-test (a raiz do framework
+        ACT4, com o seu próprio Makefile).
     target_config : Path
-        This project's ACT4 target test_config.yaml (act.target_config
-        in config.yaml), passed to `make` as an absolute path.
+        O test_config.yaml do alvo ACT4 deste projeto (act.target_config
+        no config.yaml), passado ao `make` como caminho absoluto.
     extensions : str
-        Comma-separated extension list (act.extensions in config.yaml,
-        e.g. "I,M"), forwarded as `make`'s own EXTENSIONS=.
+        Lista de extensões separada por vírgulas (act.extensions no
+        config.yaml, por exemplo "I,M"), repassada como EXTENSIONS= do
+        `make`.
     jobs : int
-        Forwarded as `make`'s own JOBS= (0 = auto-detect, ACT4's own
-        default).
+        Repassado como JOBS= do `make` (0 detecta sozinho, o padrão do
+        ACT4).
 
     Returns
     -------
     Path
-        `<vendor_dir>/work/<target-name>/elfs`, where the just-built
-        ELFs landed.
+        `<vendor_dir>/work/<target-name>/elfs`, onde os ELFs recém
+        construídos ficaram.
 
     Raises
     ------
     subprocess.CalledProcessError
-        `make` exited non-zero (e.g. a compile error, or the Ruby/
-        Bundler/UDB toolchain ACT4's own Makefile requires isn't
-        installed; see certification.yml).
+        O `make` saiu com erro (por exemplo, erro de compilação ou o
+        toolchain Ruby/Bundler/UDB que o Makefile do ACT4 exige não está
+        instalado; veja certification.yml).
     """
     proc.run_streaming(
         [
@@ -102,21 +101,21 @@ def build_elfs(
 
 
 def discover_elfs(elfs_dir: Path) -> list[Path]:
-    """Find every self-checking ELF `build_elfs` produced.
+    """Acha todos os ELFs autoverificáveis que `build_elfs` produziu.
 
     Parameters
     ----------
     elfs_dir : Path
-        `build_elfs`'s own return value.
+        O retorno de `build_elfs`.
 
     Returns
     -------
     list of Path
-        Every `*.elf` under elfs_dir, sorted, EXCLUDING `*.sig.elf`
-        (a separate signature-mode build ACT4 produces for
-        `make coverage`'s Sail-comparison flow, irrelevant here,
-        this project only runs the self-checking `.elf` build; see
-        certify/core.py's own module docstring).
+        Todo `*.elf` sob elfs_dir, ordenado, SEM os `*.sig.elf` (uma
+        construção à parte, em modo de assinatura, que o ACT4 faz para a
+        comparação com o Sail do `make coverage`, irrelevante aqui, pois
+        este projeto só roda a construção `.elf` autoverificável; veja a
+        docstring do módulo certify/core.py).
     """
     return sorted(
         p for p in elfs_dir.rglob("*.elf") if not p.name.endswith(".sig.elf")
@@ -129,24 +128,24 @@ def _target_elfs(
     extensions: str,
     how: tuple[int, bool],
 ) -> list[Path]:
-    """List the ELFs of one ACT4 target, building them first when asked.
+    """Lista os ELFs de um alvo ACT4, construindo antes se pedido.
 
     Parameters
     ----------
     vendor_dir : Path
-        The vendored ACT4 checkout.
+        O checkout do ACT4.
     target_config : Path
-        The target's test_config.yaml.
+        O test_config.yaml do alvo.
     extensions : str
-        Comma-separated extension list forwarded to `make`.
+        Lista de extensões separada por vírgulas repassada ao `make`.
     how : tuple of (int, bool)
-        The `make` parallelism and whether to build; with False the ELFs
-        of an earlier build are used.
+        O paralelismo do `make` e se constrói. Com False usa os ELFs de
+        uma construção anterior.
 
     Returns
     -------
     list of Path
-        The ELFs of the target, sorted.
+        Os ELFs do alvo, ordenados.
     """
     jobs, build = how
     if build:
@@ -159,37 +158,36 @@ def _target_elfs(
 def suite_elfs(
     cfg: dict[str, Any], root: Path, *, build: bool = True
 ) -> list[Path]:
-    """Collect the ELFs of a run, with the data memory variant's.
+    """Reúne os ELFs de uma execução, com os da variante de dados.
 
-    A test that rewrites its own code cannot run from a read-only
-    instruction memory. With `act.data_tests` (ELF names) and
-    `act.data_target_config` (an ACT4 target whose linker script puts
-    the body of the test in writable memory) the run takes those tests
-    from the variant and the rest from the target, so the report has one
-    entry per test.
+    Um teste que reescreve o próprio código não roda numa memória de
+    instruções só de leitura. Com `act.data_tests` (nomes de ELF) e
+    `act.data_target_config` (um alvo ACT4 cujo linker script põe o corpo
+    do teste em memória gravável), a execução tira esses testes da
+    variante e o resto do alvo, e o relatório tem uma entrada por teste.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config: act.vendor_dir, target_config,
-        extensions and jobs, and optionally act.data_target_config,
-        data_tests and data_extensions (the extensions the variant
-        builds, the target's own by default).
+        A configuração mesclada do projeto, com act.vendor_dir,
+        target_config, extensions e jobs e, opcionalmente,
+        act.data_target_config, data_tests e data_extensions (as
+        extensões que a variante constrói, por padrão as do alvo).
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     build : bool, optional
-        Build with ACT4's own `make`; with False the ELFs of an earlier
-        build are used.
+        Constrói com o `make` do próprio ACT4. Com False usa os ELFs de
+        uma construção anterior.
 
     Returns
     -------
     list of Path
-        The ELFs to run, sorted by name.
+        Os ELFs a rodar, ordenados por nome.
 
     Raises
     ------
     FileNotFoundError
-        The variant has no ELF for a test of `act.data_tests`.
+        A variante não tem ELF para um teste de `act.data_tests`.
     """
     act_cfg = cfg["act"]
     vendor_dir = root / act_cfg["vendor_dir"]
@@ -223,22 +221,22 @@ def suite_elfs(
 def _write_elf_images(
     act_cfg: dict[str, Any], elf: Path, test_build_dir: Path
 ) -> dict[str, Path]:
-    """Write the images of one ELF for the platform the config picks.
+    """Escreve as imagens de um ELF para a plataforma da configuração.
 
     Parameters
     ----------
     act_cfg : dict of {str: Any}
-        The `act` section of the config.
+        A seção `act` da configuração.
     elf : Path
-        The ELF to convert.
+        O ELF a converter.
     test_build_dir : Path
-        Where the images go.
+        Para onde vão as imagens.
 
     Returns
     -------
     dict of {str: Path}
-        The image paths, keyed as `write_images`, `write_sdram_images`
-        or `write_flash_images` keys them.
+        Os caminhos das imagens, com as chaves de `write_images`,
+        `write_sdram_images` ou `write_flash_images`.
     """
     if act_cfg.get("flash_base") is not None:
         return write_flash_images(
@@ -271,25 +269,26 @@ def _run_elf(
     inputs: sim_runner.SimInputs,
     parameter_templates: dict[str, Any],
 ) -> bool:
-    """Convert one ELF to images and run it under cocotb/GHDL.
+    """Converte um ELF em imagens e o roda no cocotb/GHDL.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     elf : Path
-        The ELF to run.
+        O ELF a rodar.
     test_build_dir : Path
-        The per-ELF build directory.
+        O diretório de construção daquele ELF.
     inputs : sim_runner.SimInputs
-        The sources, libraries and generics of `sim:`.
+        As fontes, bibliotecas e generics de `sim:`.
     parameter_templates : dict of {str: Any}
-        The simulation generics, strings formatted with image paths.
+        Os generics da simulação, strings formatadas com os caminhos das
+        imagens.
 
     Returns
     -------
     bool
-        Whether the ELF passed.
+        Se o ELF passou.
     """
     act_cfg = cfg["act"]
     images = _write_elf_images(act_cfg, elf, test_build_dir)
@@ -321,8 +320,8 @@ def _run_elf(
         ghdl_flags=settings["ghdl_flags"],
         run_files=settings["run_files"],
         extra_env=settings["extra_env"],
-        # the memories are big arrays, which GHDL refuses to put on
-        # the stack by default
+        # As memórias são arrays grandes, que o GHDL recusa pôr na pilha
+        # por padrão.
         ghdl_run_flags=["--max-stack-alloc=0"],
     )
 
@@ -330,22 +329,24 @@ def _run_elf(
 def run_suite(
     cfg: dict[str, Any], root: Path, build_dir: Path
 ) -> dict[str, bool]:
-    """Build then run every ACT4 ELF of this target under cocotb/GHDL.
+    """Constrói e roda no cocotb/GHDL todo ELF ACT4 deste alvo.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses its act and sim sections.
+        A configuração mesclada do projeto, da qual usa as seções act e
+        sim.
     root : Path
-        The project root; act.vendor_dir, act.target_config and
-        sim.vhdl_sources resolve there.
+        A raiz do projeto. act.vendor_dir, act.target_config e
+        sim.vhdl_sources são resolvidos ali.
     build_dir : Path
-        Where the converted images and the per-ELF GHDL artifacts go.
+        Para onde vão as imagens convertidas e os artefatos do GHDL de
+        cada ELF.
 
     Returns
     -------
     dict of {str: bool}
-        {elf stem: passed}, in sorted order.
+        {radical do ELF: passou}, em ordem.
     """
     sim_runner.extend_python_path(
         root, [".", *(cfg["sim"].get("python_path") or [])]

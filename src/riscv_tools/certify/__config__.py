@@ -1,41 +1,41 @@
-"""Defaults to build and run the ACT4 architectural certification.
+"""Padrões para construir e rodar a certificação arquitetural ACT4.
 
-Overridden under `act:` in a project's config.yaml.
+Sobrescritos em `act:` no config.yaml de um projeto.
 """
 
 from typing import Any
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     "act": {
-        # vendor/riscv-arch-test, the ACT4 framework itself, a pinned
-        # git submodule (see AGENTS.md: "config/*/ci.yaml plus each
-        # run_cmd.txt"), relative to the project root.
+        # O vendor/riscv-arch-test, o próprio framework ACT4, é um
+        # submódulo git fixado (veja o AGENTS.md: "config/*/ci.yaml plus
+        # each run_cmd.txt"), relativo à raiz do projeto.
         "vendor_dir": "vendor/riscv-arch-test",
-        # This project's own ACT4 target config (test_config.yaml),
-        # project-specific, no sane default.
+        # A configuração de alvo ACT4 do projeto (test_config.yaml),
+        # específica dele e sem padrão razoável.
         "target_config": None,
-        # Comma-separated extension list forwarded to ACT4's own
-        # `make ... EXTENSIONS=`.
+        # Lista de extensões separada por vírgulas, repassada ao
+        # `make ... EXTENSIONS=` do ACT4.
         "extensions": "I,M",
-        # `make`'s own -j equivalent (0 = auto-detect CPU count, ACT4's
-        # own default; see vendor/riscv-arch-test/Makefile: JOBS).
+        # Equivale ao -j do `make` (0 detecta o número de CPUs, o padrão
+        # do próprio ACT4; veja vendor/riscv-arch-test/Makefile: JOBS).
         "jobs": 0,
-        # Merged on top of sim.parameters (see certify.run_suite), empty
-        # by default, since most of sim.parameters (INSTR_FILE,
-        # boot_memory_addr_width, ...) is exactly what ACT4 wants too.
-        # Only needed to override something ACT4's own, bigger images
-        # actually need different (typically instr_addr_width/
-        # data_addr_width sized to real hardware's actual instruction
-        # memory/data memory budget, too small for an official
-        # architectural test's own combinatorial coverage); see a
-        # project's own config.yaml for whether/how it uses this.
+        # Mesclado sobre sim.parameters (veja certify.run_suite), vazio
+        # por padrão, já que quase todo sim.parameters (INSTR_FILE,
+        # boot_memory_addr_width, ...) é o que o ACT4 também quer. Só é
+        # preciso para sobrescrever o que as imagens maiores do ACT4
+        # pedem diferente (tipicamente instr_addr_width/data_addr_width
+        # dimensionados pelo orçamento real de memória de instruções e
+        # de dados, pequeno demais para a cobertura combinatória de um
+        # teste arquitetural oficial). Veja no config.yaml do projeto se
+        # e como ele usa isto.
         "sim_parameters": {},
-        # Tests that rewrite their own code run from a variant of the
-        # target whose linker script puts the body of the test in
-        # writable memory (see certify.core.suite_elfs): the ELF names,
-        # the variant's test_config.yaml and the extensions it builds
-        # (the target's own when empty). Without data_tests the run uses
-        # the target alone.
+        # Testes que reescrevem o próprio código rodam numa variante do
+        # alvo cujo linker script põe o corpo do teste em memória
+        # gravável (veja certify.core.suite_elfs): os nomes dos ELF, o
+        # test_config.yaml da variante e as extensões que ela constrói
+        # (as do próprio alvo quando vazio). Sem data_tests a execução
+        # usa só o alvo.
         "data_tests": [],
         "data_target_config": None,
         "data_extensions": None,

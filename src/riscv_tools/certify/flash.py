@@ -1,4 +1,4 @@
-"""Build the instruction stub and the SDRAM image of the board."""
+"""Monta o stub de instruções e a imagem da SDRAM da placa."""
 
 from pathlib import Path
 from typing import Any
@@ -35,21 +35,21 @@ _ADDRESS_SPACE = 1 << 32
 
 
 class ElfDoesNotFitError(ValueError):
-    """An ELF does not fit where the board would load it."""
+    """Um ELF não cabe onde a placa o carregaria."""
 
 
 def flash_stub_words(sdram_base: int) -> list[int]:
-    """Return the stub that sends the core to the SDRAM ELF.
+    """Retorna o stub que manda o core para o ELF na SDRAM.
 
     Parameters
     ----------
     sdram_base : int
-        First address of the SDRAM, 4 KiB aligned.
+        Primeiro endereço da SDRAM, alinhado em 4 KiB.
 
     Returns
     -------
     list of int
-        `fence.i`, `lui t0, base` and `jr t0`.
+        `fence.i`, `lui t0, base` e `jr t0`.
     """
     if sdram_base & _LOW_12_BITS:
         raise ValueError(
@@ -62,29 +62,29 @@ def flash_stub_words(sdram_base: int) -> list[int]:
 def image_words(
     elf: Path, sdram_base: int, region_words: int | None = None
 ) -> list[int]:
-    """Return the words of the ELF image that starts at the SDRAM base.
+    """Retorna as palavras da imagem do ELF que começa na base da SDRAM.
 
     Parameters
     ----------
     elf : Path
-        The ACT4 ELF of the SDRAM target.
+        O ELF do ACT4 do alvo com SDRAM.
     sdram_base : int
-        First address of the SDRAM.
+        Primeiro endereço da SDRAM.
     region_words : int, optional
-        Words of the SDRAM that the ELF may use; no limit when
-        omitted.
+        Palavras da SDRAM que o ELF pode usar. Sem limite se omitido.
 
     Returns
     -------
     list of int
-        The 32-bit words from `sdram_base` to the last byte of the ELF,
-        little-endian, zero padded to a whole word, with the 8 bytes of
-        `tohost` clear.
+        As palavras de 32 bits de `sdram_base` até o último byte do ELF,
+        little-endian, completadas com zeros até uma palavra inteira, com
+        os 8 bytes de `tohost` zerados.
 
     Raises
     ------
     ElfDoesNotFitError
-        A segment ends after the region or `tohost` is outside it.
+        Um segmento termina depois da região ou o `tohost` está fora
+        dela.
     """
     tohost = elf_symbol(elf, "tohost")
     segments = load_segments(elf)
@@ -106,7 +106,7 @@ def image_words(
 def _check_region(
     segments: list[tuple[int, bytes]], tohost: int, base: int, size: int
 ) -> None:
-    """Refuse an ELF that the region of `size` bytes cannot hold."""
+    """Recusa um ELF que a região de `size` bytes não comporta."""
     end = base + size
     last = max((addr + len(data) for addr, data in segments), default=base)
     if last > end:
@@ -124,7 +124,7 @@ def _check_region(
 def _without(
     segments: list[tuple[int, bytes]], start: int, end: int
 ) -> list[tuple[int, bytes]]:
-    """Cut the bytes of `[start, end)` out of the segments."""
+    """Retira os bytes de `[start, end)` dos segmentos."""
     kept: list[tuple[int, bytes]] = []
     for address, contents in segments:
         head = contents[: max(start - address, 0)]
@@ -143,32 +143,32 @@ def write_flash_stub(
     sdram_base: int,
     root: Path | None = None,
 ) -> bool:
-    """Write the stub into the instruction memory over JTAG.
+    """Escreve o stub na memória de instruções pelo JTAG.
 
-    The instruction memory is written the way
-    `quartus.instr_write_method` says: the memory editor or the JTAG
-    loader of the instruction memory.
+    A memória de instruções é escrita como `quartus.instr_write_method`
+    manda, pelo editor de memória ou pelo carregador da JTAG da memória
+    de instruções.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
-        The merged project config: memory.instr_base, memory.instr_words
-        and quartus.instr_mem_instances.
+        A configuração mesclada do projeto, com memory.instr_base,
+        memory.instr_words e quartus.instr_mem_instances.
     build_dir : Path
-        Where the scratch image files go.
+        Para onde vão os arquivos temporários de imagem.
     sdram_base : int
-        First address of the SDRAM.
+        Primeiro endereço da SDRAM.
     root : Path, optional
-        The project root, where "nor_program" finds the programmer; the
-        current directory when omitted.
+        A raiz do projeto, onde "nor_program" acha o programador. O
+        diretório atual se omitido.
 
     Returns
     -------
     bool
-        True when the write restarted the core by itself (the JTAG
-        loader), so the caller must not pulse `fromhost`.
+        Verdadeiro quando a escrita reiniciou o core sozinha (o
+        carregador da JTAG), e o chamador não deve pulsar `fromhost`.
     """
     stub = b"".join(
         w.to_bytes(4, "little") for w in flash_stub_words(sdram_base)
@@ -176,9 +176,9 @@ def write_flash_stub(
     bin_path = build_dir / "flash_stub.bin"
     mif_path = build_dir / "flash_stub.mif"
     bin_path.write_bytes(stub)
-    # The instruction memory is addressed raw by the instruction bus, so
-    # the stub sits at the word index of memory.instr_base, where the
-    # boot memory jumps to (the same padding `compile` gives an image).
+    # O barramento de instruções endereça a memória cru, então o stub fica
+    # no índice de palavra de memory.instr_base, para onde a memória de
+    # boot salta (o mesmo enchimento que o `compile` dá a uma imagem).
     origin = int(cfg["memory"].get("instr_origin") or 0)
     pad_words = (int(cfg["memory"]["instr_base"]) - origin) // 4
     bin_to_image.bin_to_mif(
@@ -197,18 +197,18 @@ _JALR_X0_T0 = 0x00028067
 
 
 def bank_stub_words(entry: int) -> list[int]:
-    """Return the payload of the bank that sends the core to an ELF.
+    """Retorna o payload do banco que manda o core para um ELF.
 
     Parameters
     ----------
     entry : int
-        Address of the first instruction of the ELF.
+        Endereço da primeira instrução do ELF.
 
     Returns
     -------
     list of int
-        `lui t0, hi(entry)` and `jalr x0, lo(entry)(t0)`, with the
-        carry of the sign of the low 12 bits in the high part.
+        `lui t0, hi(entry)` e `jalr x0, lo(entry)(t0)`, com o vai-um do
+        sinal dos 12 bits baixos na parte alta.
     """
     high = (entry + 0x800) & _HIGH_20_BITS
     low = entry - high
@@ -220,37 +220,37 @@ def bank_stub_words(entry: int) -> list[int]:
 def bank_image(
     cfg: dict[str, Any], code: bytes, entry: int, bank: str | None = None
 ) -> tuple[bytes, int]:
-    """Wrap the code of an ELF in a valid instruction bank.
+    """Embrulha o código de um ELF num banco de instruções válido.
 
-    The boot memory of a platform with `instr_banks.banks` jumps only to
-    a bank whose header page is valid. The bank here holds a
-    two-instruction payload that jumps to `entry`, and the code of the
-    ELF follows at `entry`, outside the payload that the header
-    checksums, so the ELF may use the whole instruction memory instead
-    of one bank.
+    A memória de boot de uma plataforma com `instr_banks.banks` só salta
+    para um banco cuja página de cabeçalho é válida. Aqui o banco leva um
+    payload de duas instruções que salta para `entry`, e o código do ELF
+    vem em `entry`, fora do payload que o cabeçalho soma, de modo que o
+    ELF pode usar a memória de instruções inteira e não só um banco.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses `instr_banks.banks`.
+        A configuração mesclada do projeto, da qual usa
+        `instr_banks.banks`.
     code : bytes
-        The code of the ELF as it sits from `entry`.
+        O código do ELF como fica a partir de `entry`.
     entry : int
-        Address of the first byte of `code`, after the header page and
-        the payload of the bank.
+        Endereço do primeiro byte de `code`, depois da página de
+        cabeçalho e do payload do banco.
     bank : str, optional
-        Name of the bank; the first one when omitted.
+        Nome do banco. O primeiro se omitido.
 
     Returns
     -------
     tuple of (bytes, int)
-        The image and the address of its first byte.
+        A imagem e o endereço do primeiro byte dela.
 
     Raises
     ------
     ValueError
-        The platform has no bank, the bank is unknown or `entry` falls
-        inside the header page or the payload.
+        A plataforma não tem banco, o banco é desconhecido ou `entry` cai
+        dentro da página de cabeçalho ou do payload.
     """
     flash_cfg: dict[str, Any] = cfg.get("instr_banks") or {}
     banks: list[dict[str, Any]] = flash_cfg.get("banks") or []
