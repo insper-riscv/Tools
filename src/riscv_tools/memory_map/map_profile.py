@@ -1,7 +1,7 @@
-"""The constants of the profile in the package of the map.
+"""As constantes do perfil no pacote do mapa.
 
-The package of the map carries `RVE` and one `HAS_*` constant for each
-extension of the core, next to what the peripherals need.
+O pacote do mapa leva `RVE` e uma constante `HAS_*` para cada extensão do
+core, ao lado do que os periféricos precisam.
 """
 
 from pathlib import Path
@@ -14,21 +14,20 @@ _NAMES = {e.switch: e.name for e in TABLE.extensions}
 
 
 def profile_lines(platform: dict[str, Any], platform_file: Path) -> str:
-    """Write the VHDL constants of the platform profile.
+    """Escreve as constantes VHDL do perfil da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     platform_file : Path
-        The platform YAML, which locates the profile specification.
+        O YAML da plataforma, que localiza a especificação de perfil.
 
     Returns
     -------
     str
-        `RVE` (true for the RV32E) and, when the platform names the
-        profile specification, one `HAS_*` switch per extension of the
-        core.
+        `RVE` (verdadeiro no RV32E) e, quando a plataforma nomeia a
+        especificação de perfil, uma chave `HAS_*` por extensão do core.
     """
     base, generics, _ = resolve(platform, platform_file)
     # O `check-memory-map` compara as `HAS_*` daqui com as do

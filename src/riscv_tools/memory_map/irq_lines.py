@@ -23,18 +23,18 @@ IRQ_GENERICS = {
 
 
 def listed_lines(platform: dict[str, Any]) -> dict[str, int]:
-    """Give the line of each `*_irq_id` generic the platform names.
+    """Dá a linha de cada generic `*_irq_id` que a plataforma nomeia.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: int}
-        By generic, the source id in the PLIC, only for the sources the
-        platform lists; empty without a PLIC.
+        Por generic, o id da fonte no PLIC, só para as fontes que a
+        plataforma lista; vazio sem PLIC.
     """
     if not has_plic(platform):
         return {}

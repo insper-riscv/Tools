@@ -1,4 +1,4 @@
-"""Read each hand-written copy of the memory map and compare it."""
+"""Lê cada cópia escrita à mão do mapa de memória e a compara."""
 
 import re
 from pathlib import Path
@@ -25,25 +25,25 @@ from riscv_tools.memory_map.validation import hex_text
 
 
 def _read_values(check: dict[str, Any], path: Path) -> list[str]:
-    """Read the raw value text(s) a check points at.
+    """Lê os textos crus de valor para os quais uma checagem aponta.
 
     Parameters
     ----------
     check : dict of {str: Any}
-        The check: `pattern` (one capture group) or `yaml` (dotted
-        path).
+        A checagem, com `pattern` (um grupo de captura) ou `yaml`
+        (caminho pontuado).
     path : Path
-        The file to read.
+        O arquivo a ler.
 
     Returns
     -------
     list of str
-        One entry per match; empty when nothing matched.
+        Uma entrada por casamento; vazio quando nada casou.
 
     Raises
     ------
     ValueError
-        If the check has neither `pattern` nor `yaml`.
+        Se a checagem não tiver `pattern` nem `yaml`.
     """
     if "pattern" in check:
         pattern = re.compile(check["pattern"], re.MULTILINE)
@@ -59,24 +59,24 @@ def _read_values(check: dict[str, Any], path: Path) -> list[str]:
 
 
 def _check_name(check: dict[str, Any]) -> str:
-    """Name a check by its `name`, or else by file and value."""
+    """Nomeia uma checagem pelo `name`, ou pelo arquivo e valor."""
     return str(check.get("name") or f"{check['file']}: {check['expect']}")
 
 
 def skipped_checks(platform_path: Path, root: Path) -> list[Mismatch]:
-    """List the optional checks that are not run: their file is absent.
+    """Lista as checagens opcionais não rodadas por faltar o arquivo.
 
     Parameters
     ----------
     platform_path : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root the checks' files are relative to.
+        A raiz do projeto a que os arquivos das checagens são relativos.
 
     Returns
     -------
     list of Mismatch
-        One entry per skipped check, with its name and file.
+        Uma entrada por checagem pulada, com o nome e o arquivo.
     """
     return [
         Mismatch(_check_name(c), c["file"], "optional file not found")
@@ -91,24 +91,25 @@ def _run_check(
     table: dict[str, int],
     require_optional: bool,
 ) -> list[Mismatch]:
-    """Run one check.
+    """Roda uma checagem.
 
     Parameters
     ----------
     check : dict of {str: Any}
-        The check: `file`, `pattern` or `yaml`, `expect`, and optionally
-        `name`, `optional` (skip when the file is absent).
+        A checagem, com `file`, `pattern` ou `yaml`, `expect` e,
+        opcionalmente, `name` e `optional` (pula quando o arquivo falta).
     root : Path
-        The project root the file is relative to.
+        A raiz do projeto a que o arquivo é relativo.
     table : dict of {str: int}
-        The map's symbols.
+        Os símbolos do mapa.
     require_optional : bool
-        Report an absent file of an optional check as a disagreement.
+        Relata como divergência o arquivo ausente de uma checagem
+        opcional.
 
     Returns
     -------
     list of Mismatch
-        Empty when every match equals the expected value.
+        Vazio quando todo casamento é igual ao valor esperado.
     """
     name = _check_name(check)
     path = root / check["file"]
@@ -136,23 +137,23 @@ def _run_check(
 def _compare(
     check: dict[str, Any], name: str, text: str, expected: int
 ) -> Mismatch | None:
-    """Compare one value read from a file with the expected one.
+    """Compara um valor lido de um arquivo com o esperado.
 
     Parameters
     ----------
     check : dict of {str: Any}
-        The check, for its `file` and `expect`.
+        A checagem, pelo `file` e `expect`.
     name : str
-        The check's name.
+        O nome da checagem.
     text : str
-        The raw value text.
+        O texto cru do valor.
     expected : int
-        The expected value.
+        O valor esperado.
 
     Returns
     -------
     Mismatch or None
-        The disagreement, or None when the values are equal.
+        A divergência, ou None quando os valores são iguais.
     """
     try:
         actual = evaluate(text)
@@ -171,20 +172,20 @@ def _compare(
 def _profile_problems(
     platform: dict[str, Any], platform_path: Path
 ) -> list[Mismatch]:
-    """Run the platform checks, with the profile when they need it.
+    """Roda as checagens da plataforma, com o perfil quando precisam.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     platform_path : Path
-        The platform YAML, which locates the profile specification.
+        O YAML da plataforma, que localiza a especificação de perfil.
 
     Returns
     -------
     list of Mismatch
-        The problems of the platform; the failure to resolve the profile
-        is one of them.
+        Os problemas da plataforma; a falha em resolver o perfil é um
+        deles.
     """
     generics = None
     if needs_profile(platform, platform_dict(platform, "generate")):
@@ -198,27 +199,27 @@ def _profile_problems(
 def check_memory_map(
     platform_path: Path, root: Path, *, require_optional: bool = False
 ) -> tuple[int, list[Mismatch]]:
-    """Validate a platform's map and check every copy against it.
+    """Valida o mapa de uma plataforma e confere cada cópia contra ele.
 
-    When the platform writes both the package of the map and the
-    `config_pkg` (`generate.vhdl` and `generate.config_pkg`), the two
-    files must agree on the constants they both carry.
+    Quando a plataforma escreve o pacote do mapa e o `config_pkg`
+    (`generate.vhdl` e `generate.config_pkg`), os dois arquivos têm de
+    concordar nas constantes que ambos levam.
 
     Parameters
     ----------
     platform_path : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root the checks' files are relative to.
+        A raiz do projeto a que os arquivos das checagens são relativos.
     require_optional : bool, optional
-        Fail an optional check whose file is absent, instead of
-        skipping it, by default False.
+        Faz falhar uma checagem opcional cujo arquivo falta, em vez de
+        pulá-la, por padrão False.
 
     Returns
     -------
     tuple of (int, list of Mismatch)
-        How many checks ran, and the disagreements (empty when all
-        agree).
+        Quantas checagens rodaram e as divergências (vazio quando tudo
+        concorda).
     """
     platform = load_platform(platform_path)
     problems = _profile_problems(platform, platform_path)

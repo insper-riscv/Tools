@@ -1,9 +1,9 @@
-"""The header that tells the boot memory which extensions the core has.
+"""O cabeçalho que diz à memória de boot que extensões o core tem.
 
-The boot memory is assembled from one fragment per extension, and a
-`.S` file picks the fragments with the preprocessor. The header is
-generated from the `core` block of the platform, so no switch is typed
-twice:
+A memória de boot é montada com um fragmento por extensão, e um arquivo
+`.S` escolhe os fragmentos com o pré-processador. O cabeçalho é gerado do
+bloco `core` da plataforma, para que nenhuma chave seja digitada duas
+vezes, assim:
 
 ```yaml
 generate:
@@ -11,17 +11,17 @@ generate:
     path: runtime/boot_config.h
 ```
 
-It holds one `RV_ISA_<EXTENSION>` per extension and extra of the
-block (1 when the core has it, 0 when it does not), `RV_RVE` for the
-base E and `RV32_TEST_WAIT`. An extension that another one turns on
-is 1 too: `Zicsr` with `Zicntr` or `Zihpm`, `Zmmul` with `M`, `Zcmt`
-with `Zce`, `Zba` with `B`.
+Ele tem um `RV_ISA_<EXTENSION>` para cada extensão e extra do bloco (1
+quando o core tem, 0 quando não tem), `RV_RVE` para a base E e
+`RV32_TEST_WAIT`. Uma extensão que outra liga também vale 1, como `Zicsr`
+com `Zicntr` ou `Zihpm`, `Zmmul` com `M`, `Zcmt` com `Zce` e `Zba` com
+`B`.
 
-`RV32_TEST_WAIT` separates the two builds of the boot memory. With
-`boot.wait_restart` it is 1: the boot memory is the one of the tests,
-which keeps the wait point that a finished test jumps to, fixed at that
-address. Without the key it is 0: the boot memory is the one of an
-application, and the wait point is not assembled.
+O `RV32_TEST_WAIT` separa as duas compilações da memória de boot. Com
+`boot.wait_restart` ele é 1, e a memória de boot é a dos testes, que
+mantém o ponto de espera para onde um teste terminado salta, fixo naquele
+endereço. Sem a chave ele é 0, a memória de boot é a de uma aplicação e o
+ponto de espera não é montado.
 """
 
 import re
@@ -62,12 +62,12 @@ _SPECIAL = {
 
 
 def macro_of(name: str) -> str:
-    """Name the macro of an extension.
+    """Dá o nome da macro de uma extensão.
 
     Parameters
     ----------
     name : str
-        The canonical name, such as `Zicsr` or `AccessFaults`.
+        O nome canônico, como `Zicsr` ou `AccessFaults`.
 
     Returns
     -------
@@ -79,18 +79,18 @@ def macro_of(name: str) -> str:
 
 
 def flags_of(core: dict[str, Any]) -> dict[str, bool]:
-    """Say which extensions a `core` block turns on.
+    """Diz que extensões um bloco `core` liga.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        The `core` block, with the extras in `extensions`.
+        O bloco `core`, com os extras em `extensions`.
 
     Returns
     -------
     dict of {str: bool}
-        Each name of `FLAGGED`, on when the block lists it or another
-        extension turns it on, along any number of steps.
+        Cada nome de `FLAGGED`, ligado quando o bloco o lista ou outra
+        extensão o liga, por qualquer número de passos.
     """
     listed = extension_names(core)
     known = [e.name for e in TABLE.ranked() if e.name.lower() in listed]
@@ -99,19 +99,19 @@ def flags_of(core: dict[str, Any]) -> dict[str, bool]:
 
 
 def render_boot_config(platform: dict[str, Any], source: str) -> str:
-    """Render the header with the extensions of the core.
+    """Monta o cabeçalho com as extensões do core.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     source : str
-        The platform file, for the header.
+        O arquivo de plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The file: `RV_ISA_*` for each extension, `RV_RVE` and
+        O arquivo, com `RV_ISA_*` para cada extensão, `RV_RVE` e
         `RV32_TEST_WAIT`.
     """
     core = platform_core(platform)
