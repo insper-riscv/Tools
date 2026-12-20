@@ -81,7 +81,8 @@ def timer_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
     Returns
     -------
     list of dict of {str: Any}
-        As entradas completadas (veja `peripheral_list`) do tipo `timer`.
+        As entradas completadas (veja `peripheral_list`) do tipo
+        `timer`.
     """
     return [
         item
@@ -173,7 +174,7 @@ def _problem(code: str, name: str, detail: str) -> Mismatch:
 
 
 def _name_problems(name: str, seen: set[str]) -> list[Mismatch]:
-    """Confere um nome contra os identificadores e os nomes anteriores."""
+    """Confere um nome contra os identificadores e os anteriores."""
     found: list[Mismatch] = []
     if not _NAME.fullmatch(name):
         found.append(

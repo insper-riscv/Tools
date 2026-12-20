@@ -1,8 +1,8 @@
 """O bloco `core` de uma plataforma e o perfil que ele representa.
 
 O YAML da plataforma não nomeia um perfil. Ele descreve o núcleo em um
-bloco `core`, e este módulo infere dele o perfil da especificação do Core
-(`profiles/matrix.yaml`) e os extras.
+bloco `core`, e este módulo infere dele o perfil da especificação do
+Core (`profiles/matrix.yaml`) e os extras.
 
 ```yaml
 core:
@@ -27,8 +27,8 @@ substitui.
 `Zicntr` e `Zihpm` implicam `Zicsr` e `M` implica `Zmmul`, então listar
 `Zicsr` ao lado de `Zicntr` ou `Zihpm` é aceito e o nome inferido não o
 cita. Uma extensão desconhecida ou repetida, uma combinação que a
-especificação recusa (`M` com `Zmmul`), a extensão `Q` (nenhum compilador
-da imagem a suporta) e um `xlen: 64` sem uma base `rv64` na
+especificação recusa (`M` com `Zmmul`), a extensão `Q` (nenhum
+compilador da imagem a suporta) e um `xlen: 64` sem uma base `rv64` na
 especificação são erros. Também são erro `Interrupts` ou `AccessFaults`
 sem `Zicsr`, `Zicntr` ou `Zihpm`; o `--profile` substitui a base sob os
 extras da plataforma, e esse caso fica a cargo do perfil que ele nomeia.
@@ -266,15 +266,15 @@ def _extensions(raw: Any, known: dict[str, str]) -> list[str]:
     Returns
     -------
     list of str
-        As extensões, canônicas, na ordem escrita; uma que outra liga sai
-        (`Zicsr` ao lado de `Zicntr`) e um grupo completo vira o nome
-        dele.
+        As extensões, canônicas, na ordem escrita; uma que outra liga
+        sai (`Zicsr` ao lado de `Zicntr`) e um grupo completo vira o
+        nome dele.
 
     Raises
     ------
     ValueError
-        Se o valor não for uma lista, ou uma extensão for desconhecida ou
-        repetida.
+        Se o valor não for uma lista, ou uma extensão for desconhecida
+        ou repetida.
     """
     if not isinstance(raw, list):
         raise ValueError("core.extensions must be a list (or [])")
@@ -439,8 +439,9 @@ def infer(
         A especificação dos perfis; None quando a plataforma não tem
         `profiles`, e o nome segue então a ordem da matriz do Core.
     check_profile : bool, optional
-        False quando o `--profile` substitui o perfil, então as extensões
-        do bloco não precisam formar um perfil da especificação.
+        False quando o `--profile` substitui o perfil, então as
+        extensões do bloco não precisam formar um perfil da
+        especificação.
 
     Returns
     -------

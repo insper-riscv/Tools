@@ -207,11 +207,12 @@ def _core_map_problems(platform: dict[str, Any], bits: int) -> list[Mismatch]:
     Returns
     -------
     list of Mismatch
-        A BOOT_MEMORY (a primeira região) precisa começar em 0 e terminar
-        na memória de instruções ou antes, que tem tamanho positivo e
-        termina na memória de dados ou antes, que tem tamanho positivo e
-        cabe no espaço de endereços. Vazio quando a plataforma não nomeia
-        nem a memória de instruções nem a memória de dados.
+        A BOOT_MEMORY (a primeira região) precisa começar em 0 e
+        terminar na memória de instruções ou antes, que tem tamanho
+        positivo e termina na memória de dados ou antes, que tem tamanho
+        positivo e cabe no espaço de endereços. Vazio quando a
+        plataforma não nomeia nem a memória de instruções nem a memória
+        de dados.
     """
     flash = memory.region_span(platform, "instr")
     ram = memory.region_span(platform, "data")
@@ -490,8 +491,8 @@ def _address_problems(
     list of Mismatch
         V-A2 (acima de `xlen` bits), V-A3 (uma região além de `2**bits`
         bytes), V-A5 (uma largura abaixo de `xlen` exige as falhas de
-        acesso), V-A6 (um endereço de boot além de `2**bits`) e V-A7 (com
-        PMP, uma largura acima de 34 bits em RV32 ou 56 em RV64).
+        acesso), V-A6 (um endereço de boot além de `2**bits`) e V-A7
+        (com PMP, uma largura acima de 34 bits em RV32 ou 56 em RV64).
     """
     width = _xlen(platform, xlen)
     problems: list[Mismatch] = []

@@ -328,8 +328,8 @@ def _sharing_problems(platform: dict[str, Any]) -> list[Mismatch]:
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
     """Confere o `offset` dos segmentos de uma plataforma.
 
-    A soma dos segmentos contra a capacidade do chip é uma regra da placa
-    (V10 e V2), porque só a placa conhece o chip.
+    A soma dos segmentos contra a capacidade do chip é uma regra da
+    placa (V10 e V2), porque só a placa conhece o chip.
 
     Parameters
     ----------

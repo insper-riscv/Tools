@@ -261,7 +261,7 @@ end package {package};
 
 
 def _kib(value: int, what: str) -> int:
-    """Converte um endereço em KiB, a unidade dos genéricos do núcleo.
+    """Expressa um endereço em KiB, a unidade dos genéricos do núcleo.
 
     Parameters
     ----------

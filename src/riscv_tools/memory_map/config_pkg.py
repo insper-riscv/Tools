@@ -1,11 +1,11 @@
 """Escreve o `config_pkg`, o pacote VHDL de constantes da plataforma.
 
-O pacote é o único espelho, em VHDL, do que o YAML da plataforma escolhe:
-a ISA base (`RV64`, `RVE`), a largura do endereço físico (`ADDR_BITS`),
-uma constante `HAS_*` para cada extensão, cache e periférico que fala com
-o núcleo, o mapa de memória do núcleo (BOOT_MEMORY, memória de instruções
-e memória de dados, em bytes) e as checagens da combinação. Os
-periféricos do SoC estão no pacote do mapa
+O pacote é o único espelho, em VHDL, do que o YAML da plataforma
+escolhe: a ISA base (`RV64`, `RVE`), a largura do endereço físico
+(`ADDR_BITS`), uma constante `HAS_*` para cada extensão, cache e
+periférico que fala com o núcleo, o mapa de memória do núcleo
+(BOOT_MEMORY, memória de instruções e memória de dados, em bytes) e as
+checagens da combinação. Os periféricos do SoC estão no pacote do mapa
 (`riscv_tools.memory_map.generate`). É um pacote de constantes, um
 arquivo por plataforma, porque o Quartus Lite recusa um pacote genérico.
 
@@ -22,8 +22,8 @@ generate:
 ```
 
 `riscv-tools generate-config-pkg` escreve o pacote de uma plataforma ou
-de uma variante dela (`--set RV64=true --set ADDR_BITS=40`), para a prova
-formal e para a matriz de perfis do Core.
+de uma variante dela (`--set RV64=true --set ADDR_BITS=40`), para a
+prova formal e para a matriz de perfis do Core.
 """
 
 from collections.abc import Mapping

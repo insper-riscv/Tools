@@ -1,11 +1,11 @@
 """A seção `memory` de uma plataforma, com memórias e caches.
 
-A plataforma escolhe quatro coisas independentes, que são se a memória de
-instruções e a memória de dados ficam fora do chip e se existem uma cache
-de instruções (`icache`, a $I) e uma cache de dados (`dcache`, a $D).
-Nove das dezesseis combinações são válidas, porque a cache de instruções
-precisa da memória de instruções no barramento e a cache de dados precisa
-da memória de dados no barramento.
+A plataforma escolhe quatro coisas independentes, que são se a memória
+de instruções e a memória de dados ficam fora do chip e se existem uma
+cache de instruções (`icache`, a $I) e uma cache de dados (`dcache`, a
+$D). Nove das dezesseis combinações são válidas, porque a cache de
+instruções precisa da memória de instruções no barramento e a cache de
+dados precisa da memória de dados no barramento.
 
 ```yaml
 memory:
@@ -15,9 +15,9 @@ memory:
   dcache: {enabled: true, size_bits: 4096}
 ```
 
-Nada tem padrão, e um campo ausente é um erro, então uma plataforma nunca
-constrói uma combinação diferente da que o autor escreveu. `size_bits` só
-é necessário quando a cache está habilitada.
+Nada tem padrão, e um campo ausente é um erro, então uma plataforma
+nunca constrói uma combinação diferente da que o autor escreveu.
+`size_bits` só é necessário quando a cache está habilitada.
 
 O `--memory` da linha de comando substitui campos da seção em uma
 execução, para que uma matriz de testes rode a mesma plataforma nas
@@ -27,7 +27,7 @@ dezesseis combinações. A sintaxe é uma lista separada por vírgulas de
 | Chave | Valores |
 | :--- | :--- |
 | `instr`, `data` | `int` ou `ext` |
-| `icache`, `dcache` | `on`, `off` ou um tamanho em bits (liga a cache) |
+| `icache`, `dcache` | `on`, `off` ou um tamanho em bits (liga) |
 
 Uma chave não nomeada mantém a escolha da plataforma. Uma plataforma sem
 seção `memory` precisa das quatro chaves. `on` sem tamanho usa o
@@ -185,7 +185,7 @@ def parse_override(text: str) -> dict[str, dict[str, Any]]:
 
 
 def set_override(text: str | None) -> None:
-    """Substitui campos do `memory` das plataformas lidas a partir daqui.
+    """Substitui campos do `memory` das plataformas lidas depois disto.
 
     Parameters
     ----------

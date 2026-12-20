@@ -95,8 +95,8 @@ def profile_name(platform: dict[str, Any]) -> str:
     Returns
     -------
     str
-        A substituição de `--profile` quando há uma, senão o `profile` da
-        plataforma (`rv32i` quando ela não nomeia nenhum), em
+        A substituição de `--profile` quando há uma, senão o `profile`
+        da plataforma (`rv32i` quando ela não nomeia nenhum), em
         minúsculas.
     """
     return str(_override[0] or platform.get("profile", "rv32i")).lower()

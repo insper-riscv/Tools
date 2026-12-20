@@ -94,7 +94,7 @@ def load_platform(path: Path) -> dict[str, Any]:
 
 
 def _default_bits(platform: dict[str, Any]) -> int:
-    """Dá a largura de uma plataforma sem `address_bits`, o XLEN dela."""
+    """Dá a largura de uma plataforma sem `address_bits`, o XLEN."""
     try:
         return xlen_of(platform)
     except ValueError:
