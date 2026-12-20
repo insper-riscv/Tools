@@ -1,17 +1,17 @@
-"""The inventory of the boards of a host.
+"""O inventário das placas de um host.
 
 ```yaml
-host: ws                       # optional, default: short hostname
-lock_dir: /tmp                 # optional, default: /tmp
+host: ws                       # opcional, padrão: hostname curto
+lock_dir: /tmp                 # opcional, padrão: /tmp
 boards:
 - {id: de0-cv-ws, board: de0-cv, usb_path: "pci-0000:00:14.0-usb-0:2"}
 - {id: de2-115-ws, board: de2-115, usb_path: "pci-0000:00:14.0-usb-0:3"}
 ```
 
-The file is `~/.config/riscv-tools/boards.yaml`, or
-`/etc/riscv-tools/boards.yaml` for all users; the first that exists is
-used. A host without the file still identifies a board that has a single
-candidate, and takes the lock file from the board and the host.
+O arquivo é `~/.config/riscv-tools/boards.yaml` ou, para todos os
+usuários, `/etc/riscv-tools/boards.yaml`, e vale o primeiro que existir.
+Um host sem o arquivo ainda identifica uma placa com uma só candidata e
+tira o arquivo de trava da placa e do host.
 """
 
 import os
@@ -38,18 +38,18 @@ SYSTEM_FILE = Path("/etc/riscv-tools/boards.yaml")
 
 @dataclass(frozen=True)
 class InventoryEntry:
-    """One board of the host, tied to the USB port of its cable.
+    """Uma placa do host, ligada à porta USB do cabo dela.
 
     Attributes
     ----------
     id : str
-        The name of this physical board, for example `de0-cv-ws`.
+        O nome desta placa física, por exemplo `de0-cv-ws`.
     board : str
-        The board it is, an identifier of the board packages.
+        A placa que ela é, um identificador dos pacotes de placa.
     usb_path : str or None
-        The stable path of the USB port (`ID_PATH` of udev).
+        O caminho estável da porta USB (`ID_PATH` do udev).
     lock_file : str or None
-        A lock file in place of the derived one.
+        Um arquivo de trava no lugar do derivado.
     """
 
     id: str
@@ -60,16 +60,16 @@ class InventoryEntry:
 
 @dataclass(frozen=True)
 class Inventory:
-    """The boards of a host and where its locks live.
+    """As placas de um host e onde ficam as travas delas.
 
     Attributes
     ----------
     host : str
-        The label of the host, in the name of the lock files.
+        O rótulo do host, no nome dos arquivos de trava.
     lock_dir : Path
-        The directory of the lock files.
+        O diretório dos arquivos de trava.
     entries : tuple of InventoryEntry
-        The boards.
+        As placas.
     """
 
     host: str
@@ -77,55 +77,55 @@ class Inventory:
     entries: tuple[InventoryEntry, ...] = ()
 
     def by_id(self, ident: str) -> InventoryEntry | None:
-        """Find an entry by its id.
+        """Acha uma entrada pelo id.
 
         Parameters
         ----------
         ident : str
-            The id.
+            O id.
 
         Returns
         -------
         InventoryEntry or None
-            The entry, or None.
+            A entrada, ou None.
         """
         return next((e for e in self.entries if e.id == ident), None)
 
     def by_port(self, usb_path: str | None) -> InventoryEntry | None:
-        """Find the entry of a USB port.
+        """Acha a entrada de uma porta USB.
 
         Parameters
         ----------
         usb_path : str or None
-            The stable path of the port.
+            O caminho estável da porta.
 
         Returns
         -------
         InventoryEntry or None
-            The entry, or None (also when the path is None).
+            A entrada, ou None (também quando o caminho é None).
         """
         if usb_path is None:
             return None
         return next((e for e in self.entries if e.usb_path == usb_path), None)
 
     def lock_path(self, board: str, entry: InventoryEntry | None) -> Path:
-        """Give the lock file of a board.
+        """Dá o arquivo de trava de uma placa.
 
-        The name is the identifier without hyphens plus the short
-        hostname (`de0cv-D-20003267-LINUX.lock`), unless the host has
-        two boards of the same kind, which then take their id.
+        O nome é o identificador sem hífens mais o hostname curto
+        (`de0cv-D-20003267-LINUX.lock`), salvo quando o host tem duas
+        placas do mesmo tipo, que então usam o id delas.
 
         Parameters
         ----------
         board : str
-            The board identifier.
+            O identificador da placa.
         entry : InventoryEntry or None
-            The entry of the physical board, when there is one.
+            A entrada da placa física, quando há uma.
 
         Returns
         -------
         Path
-            The lock file.
+            O arquivo de trava.
         """
         if entry is not None and entry.lock_file:
             return Path(entry.lock_file)
@@ -136,12 +136,12 @@ class Inventory:
 
 
 def default_host() -> str:
-    """Return the label of this host.
+    """Retorna o rótulo deste host.
 
     Returns
     -------
     str
-        `RISCV_TOOLS_HOST` when set, else the short hostname.
+        `RISCV_TOOLS_HOST` quando definida, ou o hostname curto.
     """
     return (
         os.environ.get("RISCV_TOOLS_HOST")
@@ -150,7 +150,7 @@ def default_host() -> str:
 
 
 def _entry(raw: Any) -> InventoryEntry:
-    """Read one element of `boards`."""
+    """Lê um elemento de `boards`."""
     if not isinstance(raw, dict) or "id" not in raw or "board" not in raw:
         raise BoardError("inventory: every board needs `id` and `board`")
     item = cast(dict[str, Any], raw)
@@ -164,7 +164,7 @@ def _entry(raw: Any) -> InventoryEntry:
 
 
 def _require_unique(entries: Sequence[InventoryEntry]) -> None:
-    """Reject entries that repeat an id or a USB port path."""
+    """Recusa entradas que repetem um id ou um caminho de porta USB."""
     ids = [e.id for e in entries]
     ports = [e.usb_path for e in entries if e.usb_path]
     if len(set(ids)) != len(ids) or len(set(ports)) != len(ports):
@@ -172,24 +172,24 @@ def _require_unique(entries: Sequence[InventoryEntry]) -> None:
 
 
 def parse_inventory(data: Any, host: str | None = None) -> Inventory:
-    """Build an Inventory from the parsed file.
+    """Monta um Inventory a partir do arquivo já lido.
 
     Parameters
     ----------
     data : Any
-        The parsed YAML, or None for an empty file.
+        O YAML lido, ou None para um arquivo vazio.
     host : str, optional
-        The label of the host in place of the file's and the default.
+        O rótulo do host no lugar do que está no arquivo e do padrão.
 
     Returns
     -------
     Inventory
-        The inventory.
+        O inventário.
 
     Raises
     ------
     BoardError
-        The file is malformed or repeats an id or a port.
+        O arquivo está malformado ou repete um id ou uma porta.
     """
     if data is not None and not isinstance(data, dict):
         raise BoardError("inventory: the file must be a mapping")
@@ -207,19 +207,19 @@ def parse_inventory(data: Any, host: str | None = None) -> Inventory:
 def load_inventory(
     path: Path | None = None, host: str | None = None
 ) -> Inventory:
-    """Read the inventory of the host.
+    """Lê o inventário do host.
 
     Parameters
     ----------
     path : Path, optional
-        The file; without it the user's, then the system's.
+        O arquivo. Sem ele, o do usuário e depois o do sistema.
     host : str, optional
-        The label of the host, overriding the file's.
+        O rótulo do host, que vale mais que o do arquivo.
 
     Returns
     -------
     Inventory
-        The inventory, empty when there is no file.
+        O inventário, vazio quando não há arquivo.
     """
     candidates: list[Path] = (
         [path] if path else [USER_FILE.expanduser(), SYSTEM_FILE]
@@ -232,17 +232,17 @@ def load_inventory(
 
 
 def dump_inventory(inventory: Inventory) -> str:
-    """Write the inventory as YAML.
+    """Escreve o inventário como YAML.
 
     Parameters
     ----------
     inventory : Inventory
-        The inventory.
+        O inventário.
 
     Returns
     -------
     str
-        The text of the file.
+        O texto do arquivo.
     """
     boards: list[dict[str, str]] = []
     for e in inventory.entries:

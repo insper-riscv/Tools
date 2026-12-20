@@ -1,11 +1,11 @@
-"""Assemble the selection environment from the real host.
+"""Monta o ambiente de escolha a partir do host real.
 
-This is the only place where the identification reads the host: the
-board packages, the inventory, `jtagconfig`, and the USB ports. The
-global options `--board`, `--board-id` and `--cable` of the command
-line (or `RISCV_TOOLS_BOARD`, `RISCV_TOOLS_BOARD_ID` and
-`RISCV_TOOLS_CABLE`, which a lock passes to the command it runs) are
-kept here as the override of a run.
+É o único lugar em que a identificação lê o host: os pacotes de placa,
+o inventário, o `jtagconfig` e as portas USB. As opções globais
+`--board`, `--board-id` e `--cable` da linha de comando (ou
+`RISCV_TOOLS_BOARD`, `RISCV_TOOLS_BOARD_ID` e `RISCV_TOOLS_CABLE`, que
+uma trava passa ao comando que roda) ficam aqui como a sobreposição de
+uma execução.
 """
 
 import os
@@ -34,24 +34,24 @@ _override: dict[str, str | None] = {}
 def set_override(
     board: str | None, board_id: str | None, cable: str | None
 ) -> None:
-    """Keep the global selection options of the command line.
+    """Guarda as opções globais de escolha da linha de comando.
 
     Parameters
     ----------
     board, board_id, cable : str or None
-        `--board`, `--board-id` and `--cable`.
+        `--board`, `--board-id` e `--cable`.
     """
     _override.clear()
     _override.update(board=board, board_id=board_id, cable=cable)
 
 
 def override_request() -> Request:
-    """Return the selection options of this run.
+    """Retorna as opções de escolha desta execução.
 
     Returns
     -------
     Request
-        The command line first, then the environment.
+        A linha de comando primeiro, depois o ambiente.
     """
 
     def pick(key: str, env: str) -> str | None:
@@ -65,21 +65,21 @@ def override_request() -> Request:
 
 
 def boards_directories(explicit: list[str], root: Path) -> list[Path]:
-    """List the `boards/` folders of the catalog to read.
+    """Lista as pastas `boards/` do catálogo a ler.
 
     Parameters
     ----------
     explicit : list of str
-        The `--boards-dir` options.
+        As opções `--boards-dir`.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     list of Path
-        The explicit ones, those of `RISCV_TOOLS_BOARDS`, then the
-        catalog (`Platform/boards` or `boards`) of the root, of the
-        workspace `<root>/hardware` and of `<root>/Insper-RISC-V`.
+        As explícitas, as de `RISCV_TOOLS_BOARDS` e depois o catálogo
+        (`Platform/boards` ou `boards`) da raiz, do workspace
+        `<root>/hardware` e de `<root>/Insper-RISC-V`.
     """
     env = [p for p in os.environ.get(BOARDS_ENV, "").split(os.pathsep) if p]
     return [Path(p) for p in [*explicit, *env]] + [
@@ -90,23 +90,23 @@ def boards_directories(explicit: list[str], root: Path) -> list[Path]:
 
 
 def load_boards(directories: list[Path]) -> dict[str, Board]:
-    """Read every board of the catalogs in the folders.
+    """Lê todas as placas dos catálogos das pastas.
 
     Parameters
     ----------
     directories : list of Path
-        `boards/` folders; a missing one is skipped, and a board found
-        twice keeps the first.
+        Pastas `boards/`. Uma ausente é pulada, e de uma placa achada
+        duas vezes vale a primeira.
 
     Returns
     -------
     dict of {str: Board}
-        The boards by identifier, sorted by it.
+        As placas por identificador, ordenadas por ele.
 
     Raises
     ------
     BoardError
-        A `board.yaml` does not follow the schema.
+        Um `board.yaml` não segue o esquema.
     """
     found: dict[str, Board] = {}
     for directory in directories:
@@ -120,17 +120,17 @@ def load_boards(directories: list[Path]) -> dict[str, Board]:
 
 
 def platform_choice(path: Path | None) -> tuple[str | None, tuple[str, ...]]:
-    """Read the `board` and `boards` fields of a platform.yaml.
+    """Lê os campos `board` e `boards` de um platform.yaml.
 
     Parameters
     ----------
     path : Path or None
-        The platform file.
+        O arquivo de plataforma.
 
     Returns
     -------
     tuple of (str or None, tuple of str)
-        The `board:` value and the list of boards `auto` may take.
+        O valor de `board:` e a lista de placas que `auto` pode pegar.
     """
     if path is None:
         return None, ()
@@ -150,21 +150,21 @@ def build_environment(
     inventory: Path | None = None,
     host: str | None = None,
 ) -> Environment:
-    """Read the host and build the environment of the selection.
+    """Lê o host e monta o ambiente da escolha.
 
     Parameters
     ----------
     directories : list of Path
-        The `boards/` folders of the catalog.
+        As pastas `boards/` do catálogo.
     inventory : Path, optional
-        The inventory file in place of the default.
+        O arquivo de inventário no lugar do padrão.
     host : str, optional
-        The label of the host.
+        O rótulo do host.
 
     Returns
     -------
     Environment
-        The boards, the inventory, the cables and the ports.
+        As placas, o inventário, os cabos e as portas.
     """
     return Environment(
         load_boards(directories),
@@ -175,19 +175,20 @@ def build_environment(
 
 
 def select_for_config(cfg: dict[str, Any], root: Path) -> Selection:
-    """Select the board of a project config, for the JTAG link.
+    """Escolhe a placa da configuração de um projeto, para o JTAG.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged config; uses `quartus.board` and `quartus.boards`.
+        A configuração mesclada, da qual usa `quartus.board` e
+        `quartus.boards`.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     Selection
-        The selected board.
+        A placa escolhida.
     """
     quartus = cfg["quartus"]
     request = override_request()

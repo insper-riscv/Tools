@@ -1,4 +1,4 @@
-"""Identify, select and lock the board that is plugged into a host."""
+"""Identifica, escolhe e trava a placa ligada a um host."""
 
 from riscv_tools.board.errors import BoardBusyError, BoardError
 from riscv_tools.board.inventory import Inventory, InventoryEntry

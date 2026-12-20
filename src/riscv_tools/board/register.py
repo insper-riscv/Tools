@@ -1,4 +1,4 @@
-"""Record the cables of a host in its inventory (`scan --save`)."""
+"""Registra os cabos de um host no inventário dele (`scan --save`)."""
 
 from dataclasses import replace
 
@@ -6,11 +6,11 @@ from riscv_tools.board.inventory import Inventory, InventoryEntry
 from riscv_tools.board.scan import CableReport
 
 MOVED = "moved: "
-"""Start of the note of an entry that took its moved cable's port."""
+"""Início da nota de uma entrada que assumiu a porta do cabo movido."""
 
 
 def _new_id(board: str, host: str, taken: set[str]) -> str:
-    """Pick the id of a new entry: `<board>-<host>`, numbered."""
+    """Escolhe o id `<placa>-<host>`, numerado, de uma entrada nova."""
     base = f"{board}-{host}"
     if base not in taken:
         return base
@@ -23,7 +23,7 @@ def _new_id(board: str, host: str, taken: set[str]) -> str:
 def _board_for(
     report: CableReport, port: str, assign: dict[str, str]
 ) -> str | None:
-    """Give the certain board of a cable, or None."""
+    """Dá a placa certa de um cabo, ou None."""
     chosen = assign.get(port)
     if chosen is not None:
         return chosen if chosen in report.candidates else None
@@ -33,11 +33,11 @@ def _board_for(
 def _stale_entry(
     entries: list[InventoryEntry], reports: list[CableReport], board: str
 ) -> int | None:
-    """Find the one entry of a board whose port has no cable now.
+    """Acha a única entrada de uma placa cuja porta está sem cabo.
 
-    A board whose cable moved to another port leaves an entry that no
-    cable answers; the new port takes its place. More than one such
-    entry would be a guess, and it returns None.
+    Uma placa cujo cabo mudou de porta deixa uma entrada a que nenhum
+    cabo responde, e a porta nova toma o lugar dela. Mais de uma entrada
+    assim seria adivinhação, e a função retorna None.
     """
     present = {r.port for r in reports if r.port is not None}
     stale = [
@@ -55,9 +55,9 @@ def _register_one(
     host: str,
     assign: dict[str, str],
 ) -> str | None:
-    """Register one cable in place, or return why it is left out.
+    """Registra um cabo no lugar ou diz por que ele fica de fora.
 
-    The moved board keeps its id; a new board takes a fresh id.
+    A placa movida mantém o id, e uma placa nova recebe um id novo.
     """
     if report.port is None:
         return f"{report.cable.name}: no USB port path, not saved"
@@ -83,28 +83,29 @@ def register(
     reports: list[CableReport],
     assign: dict[str, str],
 ) -> tuple[Inventory, list[str]]:
-    """Add to the inventory the cables it does not cover.
+    """Acrescenta ao inventário os cabos que ele não cobre.
 
-    A cable is registered when its port is known, no entry has the
-    port, and the board is certain: the only candidate, or the one the
-    user assigned to the port. A cable with several candidates and no
-    assignment is left out and reported.
+    Um cabo é registrado quando a porta é conhecida, nenhuma entrada tem
+    a porta e a placa é certa. Ela é a única candidata ou a que o
+    usuário atribuiu à porta. Um cabo com várias candidatas e sem
+    atribuição fica de fora e é relatado.
 
     Parameters
     ----------
     inventory : Inventory
-        The current inventory.
+        O inventário atual.
     reports : list of CableReport
-        The scan of the host.
+        A varredura do host.
     assign : dict of {str: str}
-        Board by port path, the user's answer for ambiguous cables.
+        Placa por caminho de porta, a resposta do usuário para cabos
+        ambíguos.
 
     Returns
     -------
     tuple of (Inventory, list of str)
-        The new inventory and one note per cable left out, or per
-        entry that took the port of its moved cable (the note starts
-        with `MOVED`).
+        O novo inventário e uma nota por cabo deixado de fora ou por
+        entrada que assumiu a porta do cabo movido (essa nota começa com
+        `MOVED`).
     """
     entries = list(inventory.entries)
     notes: list[str] = []
