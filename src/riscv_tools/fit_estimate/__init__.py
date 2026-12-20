@@ -1,4 +1,4 @@
-"""Estimate whether a profile fits a board, and judge the result."""
+"""Estima se um perfil cabe em uma placa e julga o resultado."""
 
 from riscv_tools.fit_estimate.estimator import (
     CacheSpec,

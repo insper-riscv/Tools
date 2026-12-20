@@ -1,10 +1,10 @@
-"""Fast estimate of the fit of a profile, without the Quartus.
+"""Estimativa rápida do fit de um perfil, sem o Quartus.
 
-The estimate adds the cost of each block of the profile with the
-coefficients of the calibration table of the family (section 7.2 of the
-plan). The mapping from the profile to the terms is one function,
-``terms``, that the calibration also uses to fit the coefficients, so
-the fit and the estimate cannot disagree about what a term means.
+A estimativa soma o custo de cada bloco do perfil com os coeficientes da
+tabela de calibração da família (seção 7.2 do plano). O mapeamento do
+perfil para os termos é uma única função, ``terms``, que a calibração
+também usa para ajustar os coeficientes. Assim o ajuste e a estimativa
+não podem discordar sobre o que um termo significa.
 """
 
 import math
@@ -29,16 +29,16 @@ FLAG_EXTRAS = ("Zihintntl", "Zihintpause", "Interrupts")
 
 @dataclass(frozen=True)
 class IsaSpec:
-    """The ISA of a profile.
+    """A ISA de um perfil.
 
     Parameters
     ----------
     base : str
-        ``"rv32i"``, ``"rv32e"``, ``"rv64i"`` or ``"rv64e"``.
+        ``"rv32i"``, ``"rv32e"``, ``"rv64i"`` ou ``"rv64e"``.
     extensions : frozenset of str
-        Extensions of the profile, as the Core's matrix names them.
+        Extensões do perfil, com os nomes da matriz do Core.
     extras : frozenset of str
-        ``extras`` of the platform.
+        ``extras`` da plataforma.
     """
 
     base: str = "rv32i"
@@ -48,14 +48,14 @@ class IsaSpec:
 
 @dataclass(frozen=True)
 class HpmSpec:
-    """The size of the Zihpm of a profile.
+    """O tamanho do Zihpm de um perfil.
 
     Parameters
     ----------
     counters : int
-        Counters of the Zihpm (0 to 29).
+        Contadores do Zihpm (0 a 29).
     width : int
-        Bits of each counter.
+        Bits de cada contador.
     """
 
     counters: int = 0
@@ -64,14 +64,14 @@ class HpmSpec:
 
 @dataclass(frozen=True)
 class CacheSpec:
-    """The caches of a profile.
+    """As caches de um perfil.
 
     Parameters
     ----------
     icache_kbit : float or None
-        Instruction cache in kbit, None without it.
+        Cache de instruções em kbit, None sem ela.
     dcache_kbit : float or None
-        Data cache in kbit, None without it.
+        Cache de dados em kbit, None sem ela.
     """
 
     icache_kbit: float | None = None
@@ -80,19 +80,19 @@ class CacheSpec:
 
 @dataclass(frozen=True)
 class MemorySpec:
-    """The memories of a profile that take blocks of RAM or logic.
+    """As memórias de um perfil que ocupam blocos de RAM ou lógica.
 
     Parameters
     ----------
     emulated_bytes : tuple of int
-        Bytes of each emulated memory.
+        Bytes de cada memória emulada.
     register_blocks : int
-        Blocks of RAM used by register files and buffers.
+        Blocos de RAM usados por bancos de registradores e buffers.
     word_bytes : tuple of int
-        Bytes of each memory of 32-bit words in blocks that use only a
-        power of two of the bits of a block.
+        Bytes de cada memória de palavras de 32 bits em blocos, que usa
+        só uma potência de dois dos bits de um bloco.
     lut_memories : tuple of LutMemory
-        Memories kept in logic.
+        Memórias mantidas em lógica.
     """
 
     emulated_bytes: tuple[int, ...] = ()
@@ -103,23 +103,23 @@ class MemorySpec:
 
 @dataclass(frozen=True)
 class ProfileSpec:
-    """What the estimate needs to know about a profile.
+    """O que a estimativa precisa saber sobre um perfil.
 
     Parameters
     ----------
     isa : IsaSpec
-        The base, the extensions and the extras.
+        A base, as extensões e os extras.
     hpm : HpmSpec
-        The counters of the Zihpm.
+        Os contadores do Zihpm.
     caches : CacheSpec
-        The instruction and data caches.
+        As caches de instruções e de dados.
     peripherals : frozenset of str
-        Peripherals counted by the table (those it separates).
+        Periféricos contados pela tabela (os que ela separa).
     backends : tuple of str
-        Controllers of device (``sdram_16``, ``nor``, ...).
+        Controladores de dispositivo (``sdram_16``, ``nor``, ...).
     memories : MemorySpec
-        The emulated memories, the register blocks and the memories
-        kept in logic.
+        As memórias emuladas, os blocos de registradores e as memórias
+        mantidas em lógica.
     """
 
     isa: IsaSpec = IsaSpec()
@@ -132,19 +132,19 @@ class ProfileSpec:
 
 @dataclass(frozen=True)
 class Estimate:
-    """Result of the estimate of one profile on one board.
+    """Resultado da estimativa de um perfil em uma placa.
 
     Parameters
     ----------
     logic : float or None
-        Logic estimated in the unit of the family, already multiplied by
-        the ratio fit / synthesis; None without calibration.
+        Lógica estimada na unidade da família, já multiplicada pela
+        razão entre fit e síntese. None sem calibração.
     blocks : int
-        Blocks of RAM the profile needs.
+        Blocos de RAM que o perfil precisa.
     findings : list of Finding
-        V11, V12, V13 and V18.
+        V11, V12, V13 e V18.
     missing : tuple of str
-        Terms of the profile whose coefficient is null.
+        Termos do perfil cujo coeficiente é nulo.
     """
 
     logic: float | None
@@ -154,20 +154,21 @@ class Estimate:
 
     @property
     def ok(self) -> bool:
-        """Tell whether no finding is an error."""
+        """Diz se nenhum achado é erro."""
         return all(finding.severity != "E" for finding in self.findings)
 
 
 def _has(spec: ProfileSpec, name: str) -> bool:
-    """Tell whether an extension is on, whichever list names it."""
+    """Diz se uma extensão está ligada, seja qual for a lista."""
     return name in spec.isa.extensions or name in spec.isa.extras
 
 
 def _memory_blocks(spec: ProfileSpec, bits_per_block: int) -> int:
-    """Count the blocks of the memories of a profile.
+    """Conta os blocos das memórias de um perfil.
 
-    A memory of 32-bit words uses 8 of each 10 bits of an M10K block (8
-    of each 9 of an M9K), as the Quartus reports for ``block_ram``.
+    Uma memória de palavras de 32 bits usa 8 de cada 10 bits de um bloco
+    M10K (8 de cada 9 de um M9K), como o Quartus informa para
+    ``block_ram``.
     """
     word_bits = 1 << (bits_per_block.bit_length() - 1)
     return sum(
@@ -181,24 +182,24 @@ def _memory_blocks(spec: ProfileSpec, bits_per_block: int) -> int:
 def terms(
     spec: ProfileSpec, bits_per_block: int | None = None
 ) -> dict[str, float]:
-    """Map a profile to the value of each term of the model.
+    """Mapeia um perfil para o valor de cada termo do modelo.
 
-    The implications of the ISA are applied here: Zicntr and Zihpm imply
-    Zicsr, M implies Zmmul, and Sscofpmf needs the Zihpm and the
-    interrupts. A term absent from the result is zero.
+    As implicações da ISA são aplicadas aqui. Zicntr e Zihpm implicam
+    Zicsr, M implica Zmmul e Sscofpmf precisa do Zihpm e das
+    interrupções. Um termo ausente do resultado vale zero.
 
     Parameters
     ----------
     spec : ProfileSpec
-        The profile.
+        O perfil.
     bits_per_block : int, optional
-        Bits of a block of RAM; with it the term of the glue of the
-        emulated memories counts their blocks.
+        Bits de um bloco de RAM. Com ele, o termo da cola das memórias
+        emuladas conta os blocos delas.
 
     Returns
     -------
     dict of {str: float}
-        Coefficient path to the value it multiplies.
+        Caminho do coeficiente para o valor que ele multiplica.
     """
     out: dict[str, float] = {f"core.{spec.isa.base}": 1.0}
     out.update(_isa_terms(spec))
@@ -218,7 +219,7 @@ def terms(
 
 
 def _cache_terms(spec: ProfileSpec) -> dict[str, float]:
-    """Return the two terms of each cache the profile has."""
+    """Devolve os dois termos de cada cache que o perfil tem."""
     out: dict[str, float] = {}
     for cache, kbit in (
         ("icache", spec.caches.icache_kbit),
@@ -231,7 +232,7 @@ def _cache_terms(spec: ProfileSpec) -> dict[str, float]:
 
 
 def _isa_terms(spec: ProfileSpec) -> dict[str, float]:
-    """Return the terms of Zicsr, Zicntr, Zmmul and M."""
+    """Devolve os termos de Zicsr, Zicntr, Zmmul e M."""
     out: dict[str, float] = {}
     isa_m = "M" in spec.isa.extensions
     if any(name in spec.isa.extensions for name in CSR_EXTENSIONS):
@@ -246,7 +247,7 @@ def _isa_terms(spec: ProfileSpec) -> dict[str, float]:
 
 
 def _hpm_terms(spec: ProfileSpec) -> dict[str, float]:
-    """Return the terms of the Zihpm counters and of Sscofpmf."""
+    """Devolve os termos dos contadores Zihpm e do Sscofpmf."""
     if "Zihpm" not in spec.isa.extensions:
         return {}
     count = float(spec.hpm.counters)
@@ -261,20 +262,19 @@ def _hpm_terms(spec: ProfileSpec) -> dict[str, float]:
 
 
 def blocks_needed(spec: ProfileSpec, bits_per_block: int) -> int:
-    """Count the blocks of RAM of a profile (section 7.2 of the plan).
+    """Conta os blocos de RAM de um perfil (seção 7.2 do plano).
 
     Parameters
     ----------
     spec : ProfileSpec
-        The profile.
+        O perfil.
     bits_per_block : int
-        Bits of one block of the family.
+        Bits de um bloco da família.
 
     Returns
     -------
     int
-        Blocks of the emulated memories, of the caches and of the
-        registers.
+        Blocos das memórias emuladas, das caches e dos registradores.
     """
     memories = _memory_blocks(spec, bits_per_block)
     caches = sum(
@@ -288,22 +288,22 @@ def blocks_needed(spec: ProfileSpec, bits_per_block: int) -> int:
 def estimate_logic(
     spec: ProfileSpec, table: CalibrationTable, bits_per_block: int | None
 ) -> tuple[float, tuple[str, ...]]:
-    """Add the known terms of the table.
+    """Soma os termos conhecidos da tabela.
 
     Parameters
     ----------
     spec : ProfileSpec
-        The profile.
+        O perfil.
     table : CalibrationTable
-        Calibration of the family.
+        Calibração da família.
     bits_per_block : int or None
-        Bits of a block of RAM of the family.
+        Bits de um bloco de RAM da família.
 
     Returns
     -------
     tuple
-        The sum of the terms with a coefficient and the paths of the
-        terms that have none (null or absent from the table).
+        A soma dos termos com coeficiente e os caminhos dos termos sem
+        nenhum (nulo ou ausente da tabela).
     """
     total = 0.0
     missing: list[str] = []
@@ -325,29 +325,29 @@ def estimate(
     capacity: Capacity,
     board: str,
 ) -> Estimate:
-    """Estimate whether a profile fits a board (V11, V12, V13, V18).
+    """Estima se um perfil cabe em uma placa (V11, V12, V13, V18).
 
-    There is no option to force a result: the thresholds are constants
-    of the policy. The logic is only an error when the family is
-    validated (maximum error up to 10 %); until then the check gives
-    V18 and the fit decides. Memories kept in logic that need more MLAB
-    blocks or logic than the board has are always an error.
+    Não há opção para forçar um resultado, pois os limiares são
+    constantes da política. A lógica só é erro quando a família está
+    validada (erro máximo até 10 %). Até lá, a checagem dá V18 e o fit
+    decide. Memórias mantidas em lógica que precisam de mais blocos MLAB
+    ou de mais lógica do que a placa tem são sempre erro.
 
     Parameters
     ----------
     spec : ProfileSpec
-        The profile with its backends.
+        O perfil com os backends.
     table : CalibrationTable
-        Calibration of the family of the board.
+        Calibração da família da placa.
     capacity : Capacity
-        ``resources`` of the board.
+        ``resources`` da placa.
     board : str
-        Name of the board, for the messages.
+        Nome da placa, para as mensagens.
 
     Returns
     -------
     Estimate
-        The numbers and the findings.
+        Os números e os achados.
     """
     blocks = blocks_needed(spec, capacity.bits_per_block)
     findings: list[Finding] = []

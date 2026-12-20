@@ -1,17 +1,17 @@
-# Writes the SAME .mif's content into multiple memory instances via
-# JTAG, all inside ONE JTAG session (one begin_memory_edit/
-# end_memory_edit pair) instead of one session per instance —
-# write_full.tcl called N times pays N session open/close round-trips
-# for what is, functionally, one logical write. Matters for a project
-# that physically duplicates a memory across several instances that
-# must always hold identical content (see rom_writer.write_rom's
-# docstring for why RV32IM needs this: ENABLE_RUNTIME_MOD doesn't
-# support a true DUAL_PORT memory in this Quartus edition, so it uses
-# two separate single-port ROM copies instead — each JTAG session has
-# real overhead, and this project's tests already stack up a lot of
-# JTAG traffic per run).
+# Grava o conteúdo do MESMO .mif em várias instâncias de memória pelo
+# JTAG, tudo dentro de UMA sessão JTAG (um par begin_memory_edit/
+# end_memory_edit), em vez de uma sessão por instância. Chamar o
+# write_full.tcl N vezes paga N idas e voltas de abrir e fechar sessão
+# pelo que é, na prática, uma única escrita lógica. Isso importa num
+# projeto que duplica fisicamente uma memória em várias instâncias que
+# têm de guardar sempre o mesmo conteúdo (ver na docstring de
+# rom_writer.write_rom por que o RV32IM precisa disso: o
+# ENABLE_RUNTIME_MOD não aceita uma memória DUAL_PORT verdadeira nesta
+# edição do Quartus, então ele usa duas cópias separadas de ROM de porta
+# única; cada sessão JTAG tem um custo real, e os testes deste projeto já
+# acumulam muito tráfego JTAG por execução).
 #
-# Usage: quartus_stp -t write_full_multi.tcl <hardware> <device> <mif_path> <instance>...
+# Uso: quartus_stp -t write_full_multi.tcl <hardware> <device> <mif_path> <instance>...
 
 package require ::quartus::insystem_memory_edit
 

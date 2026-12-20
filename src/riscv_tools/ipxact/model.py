@@ -1,8 +1,8 @@
-"""The internal model of a VHDL entity, from which IP-XACT is built.
+"""Modelo interno de uma entidade VHDL, do qual o IP-XACT é montado.
 
-The model holds what `ipxact:component` needs and nothing else: the
-generics as parameters, the ports with their vector limits as
-expressions of those parameters, and the documentation comments.
+O modelo guarda o que o `ipxact:component` precisa e nada mais, ou seja,
+os generics como parâmetros, as portas com os limites de vetor como
+expressões desses parâmetros e os comentários de documentação.
 """
 
 from dataclasses import dataclass
@@ -10,25 +10,25 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Generic:
-    """A generic of an entity, which becomes a component parameter.
+    """Um generic de entidade, que vira um parâmetro do componente.
 
     Parameters
     ----------
     name : str
-        The generic name as written in the VHDL.
+        O nome do generic como escrito no VHDL.
     vhdl_type : str
-        The name of its VHDL type (`natural`, `boolean`, ...).
+        O nome do seu tipo VHDL (`natural`, `boolean`, ...).
     default : str or None
-        The default value as an expression of the other generics; None
-        when the VHDL gives none.
+        O valor padrão como expressão dos outros generics, None quando o
+        VHDL não dá nenhum.
     description : str
-        The comment above the declaration.
+        O comentário acima da declaração.
     minimum : int or None
-        The lower bound of the subtype, when it has one.
+        O limite inferior do subtype, quando há um.
     maximum : int or None
-        The upper bound of the subtype, when it has one.
+        O limite superior do subtype, quando há um.
     vectors : tuple of (str, str)
-        The (left, right) limits when the generic is a bit vector.
+        Os limites (left, right) quando o generic é um vetor de bits.
     """
 
     name: str
@@ -42,26 +42,26 @@ class Generic:
 
 @dataclass(frozen=True)
 class Port:
-    """A port of an entity, which becomes a component wire port.
+    """Uma porta de entidade, que vira uma wire port do componente.
 
     Parameters
     ----------
     name : str
-        The port name as written in the VHDL.
+        O nome da porta como escrito no VHDL.
     direction : str
-        `in`, `out` or `inout`.
+        `in`, `out` ou `inout`.
     type_name : str
-        The VHDL type mark (`std_logic`, `std_logic_vector`, ...).
+        O type mark VHDL (`std_logic`, `std_logic_vector`, ...).
     vectors : tuple of (str, str)
-        The (left, right) limits of each array dimension as expressions
-        of the generics; empty for a scalar.
+        Os limites (left, right) de cada dimensão do array como
+        expressões dos generics, vazio para um escalar.
     description : str
-        The comment above the declaration.
+        O comentário acima da declaração.
     type_definition : str
-        The package that declares the type (`ieee.std_logic_1164.all`).
+        O package que declara o tipo (`ieee.std_logic_1164.all`).
     fields : tuple of Port
-        The fields of a record port (or of the records of an array),
-        each without direction of its own; empty for a wire port.
+        Os campos de uma porta record (ou dos records de um array), cada
+        um sem direção própria, vazio para uma wire port.
     """
 
     name: str
@@ -75,20 +75,20 @@ class Port:
 
 @dataclass(frozen=True)
 class Entity:
-    """An entity read from the VHDL.
+    """Uma entidade lida do VHDL.
 
     Parameters
     ----------
     name : str
-        The entity name.
+        O nome da entidade.
     source : str
-        The file that declares it, relative to the repository root.
+        O arquivo que a declara, relativo à raiz do repositório.
     generics : tuple of Generic
-        The generics in declaration order.
+        Os generics na ordem de declaração.
     ports : tuple of Port
-        The ports in declaration order.
+        As portas na ordem de declaração.
     description : str
-        The summary line of the header of the file.
+        A linha de resumo do cabeçalho do arquivo.
     """
 
     name: str
@@ -99,4 +99,4 @@ class Entity:
 
 
 class ExtractError(ValueError):
-    """A VHDL construct the extraction cannot turn into IP-XACT."""
+    """Construção VHDL que a extração não sabe passar para IP-XACT."""

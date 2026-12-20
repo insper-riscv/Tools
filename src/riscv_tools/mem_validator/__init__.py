@@ -1,4 +1,4 @@
-"""Compares a RAM dump against a golden JSON of expected byte values."""
+"""Compara um dump de RAM com um JSON golden de valores de byte."""
 
 from riscv_tools.mem_validator.core import (
     compare,

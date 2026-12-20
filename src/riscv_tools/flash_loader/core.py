@@ -1,11 +1,11 @@
-"""Primitives of the instruction loader, a mem_edit for the FLASH.
+"""Primitivas do carregador de instruções, um mem_edit para a FLASH.
 
-The loader is a Virtual JTAG instance in front of the second port of the
-instruction memory (see Memory's docs/pt-br/rom/flash_loader.md). It
-writes only while the core is halted, and releasing the core restarts it
-from the boot memory. Addresses here are word addresses counted from the
-start of the instruction memory IP. Pure mechanism, no policy: the
-callers decide what to load.
+O carregador é uma instância de Virtual JTAG na frente da segunda porta
+da memória de instruções (ver docs/pt-br/rom/flash_loader.md do Memory).
+Ele só grava com o core parado, e soltar o core o reinicia pela memória
+de boot. Os endereços aqui são endereços de palavra contados do início
+do IP da memória de instruções. É só mecanismo, sem política: quem chama
+decide o que carregar.
 """
 
 import tempfile
@@ -19,30 +19,30 @@ _TCL = "flash_loader.tcl"
 
 
 def image_checksum(first_word: int, words: Sequence[int]) -> int:
-    """Return the checksum the loader keeps over the words it writes.
+    """Devolve a soma que o carregador mantém das palavras que grava.
 
     Parameters
     ----------
     first_word : int
-        Word address of the first word of the image.
+        Endereço de palavra da primeira palavra da imagem.
     words : sequence of int
-        The 32-bit values, in address order.
+        Os valores de 32 bits, na ordem dos endereços.
 
     Returns
     -------
     int
-        The sum of every word and its word address, modulo 2**32.
+        A soma de cada palavra e do endereço dela, módulo 2**32.
     """
     return sum(w + first_word + i for i, w in enumerate(words)) & _WORD_MASK
 
 
 def halt(link: JtagLink) -> None:
-    """Halt the core, which gives the loader the second port.
+    """Para o core, o que dá a segunda porta ao carregador.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to talk to.
+        Com qual cabo/chip JTAG falar.
 
     Returns
     -------
@@ -52,12 +52,12 @@ def halt(link: JtagLink) -> None:
 
 
 def release(link: JtagLink) -> None:
-    """Release the core, which restarts from the boot memory.
+    """Solta o core, que reinicia pela memória de boot.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to talk to.
+        Com qual cabo/chip JTAG falar.
 
     Returns
     -------
@@ -69,27 +69,27 @@ def release(link: JtagLink) -> None:
 def read_words(
     link: JtagLink, word_address: int, word_count: int = 1
 ) -> list[int]:
-    """Halt the core and read contiguous instruction words.
+    """Para o core e lê palavras de instrução contíguas.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     word_address : int
-        Word address of the first word.
+        Endereço de palavra da primeira palavra.
     word_count : int, optional
-        How many contiguous words to read. Defaults to 1.
+        Quantas palavras contíguas ler. O padrão é 1.
 
     Returns
     -------
     list of int
-        The word_count values read, in address order. The core stays
-        halted.
+        Os word_count valores lidos, na ordem dos endereços. O core fica
+        parado.
 
     Raises
     ------
     RuntimeError
-        The script's output did not contain the expected "WORDS=" line.
+        A saída do script não tinha a linha "WORDS=" esperada.
     """
     result = run_tcl(link, _TCL, "read", word_address, word_count)
     for line in result.stdout.splitlines():
@@ -105,24 +105,24 @@ def load_image(
     *,
     restart: bool = True,
 ) -> None:
-    """Write an instruction image with the core halted and check it.
+    """Grava uma imagem de instruções com o core parado e a confere.
 
-    One JTAG session halts the core, writes the words in long scans,
-    compares the count and the checksum the loader reports with the
-    image's, and releases the core when restart is true.
+    Uma sessão JTAG para o core, grava as palavras em varreduras longas,
+    compara a contagem e a soma que o carregador informa com as da
+    imagem e solta o core quando restart é verdadeiro.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG gravar.
     words : sequence of int
-        The 32-bit values, in address order.
+        Os valores de 32 bits, na ordem dos endereços.
     word_address : int, optional
-        Word address of the first word. Defaults to 0.
+        Endereço de palavra da primeira palavra. O padrão é 0.
     restart : bool, optional
-        Release the core after the check, so it runs the new image from
-        the boot memory. Defaults to True; with False the core stays
-        halted until release is called.
+        Solta o core depois da conferência, para que ele rode a imagem
+        nova pela memória de boot. O padrão é True. Com False, o core
+        fica parado até release ser chamada.
 
     Returns
     -------
@@ -131,7 +131,7 @@ def load_image(
     Raises
     ------
     subprocess.CalledProcessError
-        The script failed, for instance because the image arrived wrong.
+        O script falhou, por exemplo porque a imagem chegou errada.
     """
     with tempfile.TemporaryDirectory() as tmp:
         image = Path(tmp) / "image.txt"

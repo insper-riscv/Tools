@@ -1,16 +1,16 @@
-# Reads or writes the display register of the platform (a Virtual JTAG instance with a 25-bit
-# register, see Memory's seg_display).
+# Lê ou escreve o registrador de display da plataforma (uma instância Virtual JTAG com um
+# registrador de 25 bits, ver seg_display em Memory).
 #
-# Usage: quartus_stp -t display.tcl <hardware> <device> read
-#        quartus_stp -t display.tcl <hardware> <device> write <24-bit value in hex>
-#        quartus_stp -t display.tcl <hardware> <device> check <count>
-#        quartus_stp -t display.tcl <hardware> <device> fail read|set|clear
+# Uso: quartus_stp -t display.tcl <hardware> <device> read
+#      quartus_stp -t display.tcl <hardware> <device> write <valor de 24 bits em hex>
+#      quartus_stp -t display.tcl <hardware> <device> check <count>
+#      quartus_stp -t display.tcl <hardware> <device> fail read|set|clear
 #
-# Prints VALUE=<six hex digits>: the register as it was when the scan started. After a write, a
-# second scan reads it back, so the line shows what the register holds now.
+# Imprime VALUE=<seis dígitos hex>: o registrador como estava quando o scan começou. Depois de
+# uma escrita, um segundo scan o relê, então a linha mostra o que o registrador contém agora.
 #
-# "check" writes <count> pseudo-random values, reading each back after the write has crossed to
-# the core clock, and prints CHECKED=<count> MISMATCHES=<how many differed>.
+# "check" escreve <count> valores pseudoaleatórios, relendo cada um depois que a escrita
+# atravessou para o relógio do core, e imprime CHECKED=<count> MISMATCHES=<quantos diferiram>.
 package require ::quartus::jtag
 
 if {[llength $argv] < 3} {
@@ -18,9 +18,9 @@ if {[llength $argv] < 3} {
     exit 1
 }
 lassign $argv HW DEV MODE
-# the display is the third Virtual JTAG instance; the SDRAM debug port and the UART come first
+# o display é a terceira instância Virtual JTAG; a porta de depuração da SDRAM e a UART vêm antes
 set INSTANCE 2
-# digits of the register (4 bits each, plus the write bit): RV32_DISPLAY_DIGITS, 6 when the variable is not set
+# dígitos do registrador (4 bits cada, mais o bit de escrita): RV32_DISPLAY_DIGITS, 6 sem a variável
 set DIGITS 6
 if {[info exists ::env(RV32_DISPLAY_DIGITS)]} {
     set DIGITS $::env(RV32_DISPLAY_DIGITS)
@@ -51,7 +51,7 @@ if {[catch {
     fail 2 "cannot open the display: $err"
 }
 
-# the failure flag has its own 2-bit register (instruction 2): bit 0 is the value, bit 1 writes it
+# a flag de falha tem registrador próprio de 2 bits (instrução 2): o bit 0 é o valor, o bit 1 escreve
 if {$MODE eq "fail"} {
     if {[llength $argv] < 4} { fail 1 "fail needs read, set or clear" }
     switch -- [lindex $argv 3] {
@@ -62,7 +62,7 @@ if {$MODE eq "fail"} {
     }
     device_virtual_ir_shift -instance_index $INSTANCE -ir_value 2 -no_captured_ir_value
     device_virtual_dr_shift -instance_index $INSTANCE -length 2 -dr_value [format %x $word] -value_in_hex
-    # a second scan reads back what the flag holds now
+    # um segundo scan relê o que a flag contém agora
     set r [device_virtual_dr_shift -instance_index $INSTANCE -length 2 -dr_value 0 -value_in_hex]
     scan $r %x x
     puts [format "FLAG=%d" [expr {$x & 1}]]
@@ -94,7 +94,7 @@ if {$MODE eq "write"} {
     scan [lindex $argv 3] %x value
     if {$value < 0 || $value > $MASK} { fail 1 "the value does not fit in $BITS bits" }
     scan_register [expr {(1 << $BITS) | $value}]
-    # the write crosses to the core clock: the readback comes after the register has taken it
+    # a escrita atravessa para o relógio do core: a releitura vem depois que o registrador a recebe
     after 5
 }
 set v [scan_register 0]

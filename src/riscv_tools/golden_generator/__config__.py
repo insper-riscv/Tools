@@ -1,7 +1,7 @@
-"""Define defaults for generating a golden reference via Spike.
+"""Define os padrões da geração de um golden de referência pelo Spike.
 
-See core.py. Overridden under `toolchain:` / `emulator:` in a project's
-config.yaml.
+Ver core.py. Sobrescritos em `toolchain:` / `emulator:` no config.yaml
+de um projeto.
 """
 
 from typing import Any
@@ -11,35 +11,36 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "nm": "riscv32-unknown-elf-nm",
     },
     "emulator": {
-        # Name or path of the `spike` binary. The default finds the one
-        # the workstation's toolchain install puts on PATH.
+        # Nome ou caminho do binário `spike`. O padrão acha o que a
+        # instalação da toolchain da workstation põe no PATH.
         "spike_bin": "spike",
-        # HTIF symbol every crt0-linked test binary defines and writes
-        # a nonzero value to once done (see link.ld/crt0.S in the
-        # consuming project); Spike exits on it. Standard
-        # Spike/riscv-tests convention, so "tohost" should rarely need
-        # overriding.
+        # Símbolo HTIF que todo binário de teste ligado com crt0 define
+        # e no qual escreve um valor diferente de zero ao terminar (ver
+        # link.ld/crt0.S no projeto consumidor); o Spike sai com ele.
+        # Convenção padrão do Spike/riscv-tests, então "tohost"
+        # raramente precisa ser sobrescrito.
         "tohost_symbol": "tohost",
-        # Symbol Spike starts execution at (generate_golden's own
-        # entry_symbol): "_start" (the usual crt0 entry label) unless
-        # a project names it something else, e.g. a project with a
-        # fixed shared bootloader whose own reset vector isn't called
-        # "_start".
+        # Símbolo em que o Spike começa a executar (o entry_symbol de
+        # generate_golden): "_start" (o rótulo usual de entrada do
+        # crt0), a menos que o projeto o chame de outro nome, por
+        # exemplo um projeto com um bootloader compartilhado fixo cujo
+        # vetor de reset não se chama "_start".
         "entry_symbol": "_start",
-        # Seconds to wait for a test to write tohost before giving up.
+        # Segundos de espera até um teste escrever no tohost antes de
+        # desistir.
         "timeout_s": 60,
-        # Source files (relative to the project root) linked into the
-        # ELF Spike runs and not into the test's own image. A project
-        # whose image ends in code that lives elsewhere on the hardware
-        # (a boot memory routine at a fixed address) gives Spike a
-        # stand-in here, plus the tohost/fromhost symbols it needs.
-        # Empty: Spike runs the test's own image (or, with the legacy
-        # paths.golden_linker_script, the test linked with
-        # paths.boot_memory).
+        # Fontes (relativas à raiz do projeto) ligadas no ELF que o
+        # Spike roda e não na imagem do próprio teste. Um projeto cuja
+        # imagem termina em código que mora em outro lugar no hardware
+        # (uma rotina da memória de boot num endereço fixo) dá aqui ao
+        # Spike um substituto, mais os símbolos tohost/fromhost de que
+        # ele precisa. Vazia: o Spike roda a imagem do próprio teste
+        # (ou, com o legado paths.golden_linker_script, o teste ligado
+        # com paths.boot_memory).
         "sources": [],
-        # Extra gcc arguments for that ELF (for example a -D that makes
-        # the platform's specs file leave the hardware's fixed address
-        # out).
+        # Argumentos extras do gcc para esse ELF (por exemplo um -D que
+        # faz o arquivo specs da plataforma deixar de fora o endereço
+        # fixo do hardware).
         "gcc_flags": [],
     },
 }

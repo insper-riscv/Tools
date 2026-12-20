@@ -1,4 +1,4 @@
-"""Ask the GCC and the `readelf` of a toolchain about a request."""
+"""Consulta o GCC e o `readelf` de uma toolchain sobre um pedido."""
 
 import tempfile
 from dataclasses import dataclass, field
@@ -14,24 +14,24 @@ _PROBE = "int riscv_tools_probe;\n"
 
 
 class RefusedError(ValueError):
-    """The GCC does not accept a `-march` and `-mabi` pair."""
+    """O GCC não aceita um par de `-march` e `-mabi`."""
 
 
 def in_folder(path: Path, folder: str) -> bool:
-    """Tell whether a file sits in the library folder of a variant.
+    """Diz se um arquivo está na pasta de bibliotecas de uma variante.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
     folder : str
-        What `-print-multi-directory` printed.
+        O que `-print-multi-directory` imprimiu.
 
     Returns
     -------
     bool
-        True for the default variant (`.` or empty), and when the last
-        parts of the folder of the file are `folder`.
+        True para a variante padrão (`.` ou vazio), e quando as últimas
+        partes da pasta do arquivo são `folder`.
     """
     if folder in ("", "."):
         return True
@@ -39,39 +39,39 @@ def in_folder(path: Path, folder: str) -> bool:
 
 
 def _flags(line: str) -> dict[str, str]:
-    """Read the `@name=value` options of a `-print-multi-lib` line.
+    """Lê as opções `@nome=valor` de uma linha de `-print-multi-lib`.
 
     Parameters
     ----------
     line : str
-        `folder;@march=...@mabi=...`, with the options in any order.
+        `folder;@march=...@mabi=...`, com as opções em qualquer ordem.
 
     Returns
     -------
     dict of str to str
-        The value of each option that has one.
+        O valor de cada opção que tem um.
     """
     options = line.partition(";")[2].split("@")
     return dict(o.split("=", 1) for o in options if "=" in o)
 
 
 def readelf_of(gcc: str) -> str:
-    """Name the `readelf` that goes with a GCC driver.
+    """Nomeia o `readelf` que acompanha um driver do GCC.
 
     Parameters
     ----------
     gcc : str
-        The driver, such as `riscv32-unknown-elf-gcc`.
+        O driver, como `riscv32-unknown-elf-gcc`.
 
     Returns
     -------
     str
-        The same name with `readelf` in place of the final `gcc`.
+        O mesmo nome com `readelf` no lugar do `gcc` final.
 
     Raises
     ------
     ValueError
-        The name does not end in `gcc`.
+        O nome não termina em `gcc`.
     """
     if not gcc.endswith("gcc"):
         raise ValueError(f"cannot derive readelf from {gcc!r}: use --readelf")
@@ -79,36 +79,36 @@ def readelf_of(gcc: str) -> str:
 
 
 def _variant(march: str | None, abi: str | None) -> list[str]:
-    """Write the options of a variant; none for the default one.
+    """Escreve as opções de uma variante, nenhuma para a padrão.
 
     Parameters
     ----------
     march : str or None
-        The `-march` value.
+        O valor de `-march`.
     abi : str or None
-        The `-mabi` value.
+        O valor de `-mabi`.
 
     Returns
     -------
     list of str
-        The options.
+        As opções.
     """
     found = [] if march is None else [f"-march={march}"]
     return found if abi is None else [*found, f"-mabi={abi}"]
 
 
 def _first_error(text: str) -> str:
-    """Keep the first line of a compiler message that says `error`.
+    """Guarda a primeira linha com `error` de uma mensagem do GCC.
 
     Parameters
     ----------
     text : str
-        What the compiler wrote to standard error.
+        O que o compilador escreveu na saída de erro.
 
     Returns
     -------
     str
-        That line, or the first one when none says `error`.
+        Essa linha, ou a primeira quando nenhuma diz `error`.
     """
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     errors = [line for line in lines if "error" in line]
@@ -117,14 +117,14 @@ def _first_error(text: str) -> str:
 
 @dataclass
 class Toolchain:
-    """A GCC and its `readelf`, with the files already read kept.
+    """Um GCC e o `readelf` dele, guardando os arquivos já lidos.
 
     Parameters
     ----------
     gcc : str
-        The driver.
+        O driver.
     readelf : str
-        The `readelf` of the same toolchain.
+        O `readelf` da mesma toolchain.
     """
 
     gcc: str
@@ -134,17 +134,17 @@ class Toolchain:
     )
 
     def _gcc(self, args: list[str]) -> tuple[int, str, str]:
-        """Run the driver.
+        """Roda o driver.
 
         Parameters
         ----------
         args : list of str
-            The arguments.
+            Os argumentos.
 
         Returns
         -------
         tuple of (int, str, str)
-            The exit status, standard output and standard error.
+            O status de saída, a saída padrão e a saída de erro.
         """
         done = run_tool(
             [self.gcc, *args],
@@ -157,26 +157,26 @@ class Toolchain:
         return done.returncode, done.stdout, done.stderr
 
     def _ask(self, march: str, abi: str, query: str) -> str:
-        """Ask the driver a `-print-*` question about a variant.
+        """Faz ao driver uma pergunta `-print-*` sobre uma variante.
 
         Parameters
         ----------
         march : str
-            The `-march` value.
+            O valor de `-march`.
         abi : str
-            The `-mabi` value.
+            O valor de `-mabi`.
         query : str
-            The option that asks.
+            A opção que faz a pergunta.
 
         Returns
         -------
         str
-            What the driver prints, stripped.
+            O que o driver imprime, sem espaços nas pontas.
 
         Raises
         ------
         RefusedError
-            The driver fails.
+            O driver falha.
         """
         status, out, err = self._gcc(
             [*_variant(march, abi), f"--specs={SPECS}", query]
@@ -186,39 +186,39 @@ class Toolchain:
         return out.strip()
 
     def version(self) -> str:
-        """Read the version of the driver.
+        """Lê a versão do driver.
 
         Returns
         -------
         str
-            What `-dumpfullversion` prints.
+            O que `-dumpfullversion` imprime.
         """
         return self._gcc(["-dumpfullversion"])[1].strip()
 
     def probe(
         self, march: str | None = None, abi: str | None = None
     ) -> ObjectInfo:
-        """Compile an empty object and read what the GCC records in it.
+        """Compila um objeto vazio e lê o que o GCC registra nele.
 
         Parameters
         ----------
         march : str, optional
-            The `-march` value; None for the default of the compiler.
+            O valor de `-march`. None para o padrão do compilador.
         abi : str, optional
-            The `-mabi` value; None for the default of the compiler.
+            O valor de `-mabi`. None para o padrão do compilador.
 
         Returns
         -------
         ObjectInfo
-            The object, whose architecture is the `-march` expanded by
-            the compiler itself, implied extensions included.
+            O objeto, cuja arquitetura é o `-march` expandido pelo
+            próprio compilador, com as extensões implícitas.
 
         Raises
         ------
         RefusedError
-            The compiler does not accept the pair.
+            O compilador não aceita o par.
         ValueError
-            The object records no architecture.
+            O objeto não registra arquitetura.
         """
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "probe.c"
@@ -243,37 +243,37 @@ class Toolchain:
         return found[0]
 
     def multidir(self, march: str, abi: str) -> str:
-        """Read the library folder that the GCC picks for a variant.
+        """Lê a pasta de bibliotecas do GCC para uma variante.
 
         Parameters
         ----------
         march : str
-            The `-march` value.
+            O valor de `-march`.
         abi : str
-            The `-mabi` value.
+            O valor de `-mabi`.
 
         Returns
         -------
         str
-            What `-print-multi-directory` prints; `.` for the default.
+            O que `-print-multi-directory` imprime, `.` para a padrão.
         """
         return self._ask(march, abi, "-print-multi-directory")
 
     def variants(self, march: str, abi: str) -> list[tuple[Arch, str]]:
-        """List the library variants the toolchain was built with.
+        """Lista as variantes de biblioteca geradas com a toolchain.
 
         Parameters
         ----------
         march : str
-            A `-march` value the compiler accepts.
+            Um valor de `-march` que o compilador aceita.
         abi : str
-            The `-mabi` value.
+            O valor de `-mabi`.
 
         Returns
         -------
         list of tuple of (Arch, str)
-            The architecture and the ABI of each variant, the default
-            one not included.
+            A arquitetura e a ABI de cada variante, sem incluir a
+            padrão.
         """
         listed = self._ask(march, abi, "-print-multi-lib")
         flags = (_flags(line) for line in listed.splitlines())
@@ -284,43 +284,43 @@ class Toolchain:
         ]
 
     def library(self, march: str, abi: str, name: str) -> Path | None:
-        """Find the file the driver links for a library name.
+        """Acha o arquivo que o driver liga para um nome de biblioteca.
 
         Parameters
         ----------
         march : str
-            The `-march` value.
+            O valor de `-march`.
         abi : str
-            The `-mabi` value.
+            O valor de `-mabi`.
         name : str
-            The file name, such as `libc.a`.
+            O nome do arquivo, como `libc.a`.
 
         Returns
         -------
         Path or None
-            The file, or None when the driver does not find it.
+            O arquivo, ou None quando o driver não o acha.
         """
         found = self._ask(march, abi, f"-print-file-name={name}")
         path = Path(found)
         return path.resolve() if path.is_file() else None
 
     def _read(self, path: Path) -> list[ObjectInfo]:
-        """Run `readelf -h -A` on a file.
+        """Roda `readelf -h -A` num arquivo.
 
         Parameters
         ----------
         path : Path
-            An object or an archive.
+            Um objeto ou um arquivo `.a`.
 
         Returns
         -------
         list of ObjectInfo
-            The objects found.
+            Os objetos achados.
 
         Raises
         ------
         ValueError
-            `readelf` fails.
+            O `readelf` falha.
         """
         done = run_tool(
             [self.readelf, "-h", "-A", path],
@@ -336,17 +336,17 @@ class Toolchain:
         return parse_readelf(done.stdout, path.name)
 
     def objects(self, path: Path) -> list[ObjectInfo]:
-        """Read a library, once per file.
+        """Lê uma biblioteca, uma vez por arquivo.
 
         Parameters
         ----------
         path : Path
-            The library.
+            A biblioteca.
 
         Returns
         -------
         list of ObjectInfo
-            The objects of the file.
+            Os objetos do arquivo.
         """
         if path not in self._files:
             self._files[path] = self._read(path)

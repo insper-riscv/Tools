@@ -1,4 +1,4 @@
-"""Generate and check the IP-XACT documents of a repository."""
+"""Gera e verifica os documentos IP-XACT de um repositório."""
 
 import difflib
 from collections import Counter
@@ -25,14 +25,14 @@ SUFFIX = ".component.xml"
 
 @dataclass(frozen=True)
 class Plan:
-    """The documents a repository should have.
+    """Os documentos que um repositório deveria ter.
 
     Parameters
     ----------
     documents : dict of str to str
-        The text of each document, keyed by file name.
+        O texto de cada documento, pelo nome do arquivo.
     problems : list of str
-        What stops a document from being generated.
+        O que impede a geração de um documento.
     """
 
     documents: dict[str, str]
@@ -42,23 +42,22 @@ class Plan:
 def _exception_problems(
     extraction: Extraction, skipped: dict[str, str], components: set[str]
 ) -> list[str]:
-    """List the exceptions that are not needed or match nothing.
+    """Lista as exceções desnecessárias ou que não correspondem a nada.
 
     Parameters
     ----------
     extraction : Extraction
-        What was read from the VHDL.
+        O que foi lido do VHDL.
     skipped : dict of str to str
-        The exceptions of `paths.yaml`.
+        As exceções do `paths.yaml`.
     components : set of str
-        The components of the manifest.
+        Os componentes do manifesto.
 
     Returns
     -------
     list of str
-        An exception on an entity or component that translates, an
-        exception that names nothing, and each failure no exception
-        covers.
+        As exceções sobre entidade ou componente que se traduz, as que
+        não citam nada e cada falha que nenhuma exceção cobre.
     """
     entities = {item.entity.name for item in extraction.found}
     needless = _translated(extraction)
@@ -84,11 +83,11 @@ def _exception_problems(
 
 
 def _translated(extraction: Extraction) -> set[str]:
-    """List the components that need no exception.
+    """Lista os componentes que não precisam de exceção.
 
-    Every entity of such a component translates, and none is also the
-    entity of another component (a simulation model next to the real
-    block, where leaving one out is the reason for the exception).
+    Toda entidade de um componente desses se traduz, e nenhuma é também
+    a entidade de outro componente (um modelo de simulação ao lado do
+    bloco real, caso em que deixar um de fora é o motivo da exceção).
     """
     names = Counter(item.entity.name for item in extraction.found)
     repeated = {
@@ -102,17 +101,17 @@ def _translated(extraction: Extraction) -> set[str]:
 
 
 def plan(root: Path) -> Plan:
-    """Work out the documents of a repository from its VHDL.
+    """Calcula os documentos de um repositório a partir do seu VHDL.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     Plan
-        The documents and the problems that stop others.
+        Os documentos e os problemas que impedem outros.
     """
     root = root.resolve()
     extraction = extract(root)
@@ -141,7 +140,7 @@ def plan(root: Path) -> Plan:
 
 
 def _stored(root: Path) -> dict[str, str]:
-    """Read the component documents the repository has."""
+    """Lê os documentos de componente que o repositório tem."""
     folder = root / OUTPUT
     if not folder.is_dir():
         return {}
@@ -152,19 +151,19 @@ def _stored(root: Path) -> dict[str, str]:
 
 
 def differences(root: Path, documents: dict[str, str]) -> list[str]:
-    """Compare the stored documents with the generated ones.
+    """Compara os documentos armazenados com os gerados.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     documents : dict of str to str
-        The generated documents.
+        Os documentos gerados.
 
     Returns
     -------
     list of str
-        One line for each missing, stale or different document.
+        Uma linha por documento ausente, obsoleto ou diferente.
     """
     stored = _stored(root)
     found = [
@@ -189,19 +188,19 @@ def differences(root: Path, documents: dict[str, str]) -> list[str]:
 
 
 def write(root: Path, documents: dict[str, str]) -> list[str]:
-    """Write the documents and remove the stale ones.
+    """Grava os documentos e remove os obsoletos.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     documents : dict of str to str
-        The generated documents.
+        Os documentos gerados.
 
     Returns
     -------
     list of str
-        The names written.
+        Os nomes gravados.
     """
     folder = root / OUTPUT
     folder.mkdir(exist_ok=True)
@@ -213,17 +212,17 @@ def write(root: Path, documents: dict[str, str]) -> list[str]:
 
 
 def validate(root: Path) -> list[str]:
-    """Validate the stored documents against the standard.
+    """Valida os documentos armazenados contra a norma.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        The schema violations and the broken semantic rules.
+        As violações do esquema e as regras semânticas violadas.
     """
     found: list[str] = []
     for path in sorted((root / OUTPUT).glob(f"*{SUFFIX}")):
@@ -235,18 +234,18 @@ def validate(root: Path) -> list[str]:
 
 
 def check(root: Path) -> list[str]:
-    """Run every check of the repository.
+    """Roda todas as verificações do repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        The problems: what cannot be generated, what differs from the
-        stored documents and what the standard rejects in them.
+        Os problemas, ou seja, o que não pode ser gerado, o que difere
+        dos documentos armazenados e o que a norma rejeita neles.
     """
     try:
         planned = plan(root)

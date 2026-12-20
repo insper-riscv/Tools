@@ -1,4 +1,4 @@
-"""Libraries C and C++ generated on demand, with a cache per project."""
+"""Bibliotecas C e C++ geradas sob demanda, com um cache por projeto."""
 
 from riscv_tools.libs_build.cache import Cache
 from riscv_tools.libs_build.choice import is_prebuilt

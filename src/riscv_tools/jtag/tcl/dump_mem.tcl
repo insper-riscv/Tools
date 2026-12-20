@@ -1,8 +1,8 @@
-# Dumps a memory instance's full content to a .mif via JTAG — used
-# for RV32_TEST_KIND: memory tests that need more than a single
-# PASS/FAIL word checked.
+# Despeja o conteúdo inteiro de uma instância de memória num .mif pelo
+# JTAG. Usado pelos testes RV32_TEST_KIND: memory, que precisam conferir
+# mais do que uma única palavra de PASS/FAIL.
 #
-# Usage: quartus_stp -t dump_mem.tcl <hardware> <device> <instance> <out.mif>
+# Uso: quartus_stp -t dump_mem.tcl <hardware> <device> <instance> <out.mif>
 
 package require ::quartus::insystem_memory_edit
 

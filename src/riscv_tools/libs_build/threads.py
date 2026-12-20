@@ -1,4 +1,4 @@
-"""Decide which threading model of libstdc++ a project needs."""
+"""Decide de que modelo de threads da libstdc++ um projeto precisa."""
 
 import hashlib
 from pathlib import Path
@@ -9,23 +9,23 @@ POSIX = "posix"
 
 
 def headers_digest(folder: Path) -> str:
-    """Hash the headers the libstdc++ of threads is built against.
+    """Resume os cabeçalhos usados pela libstdc++ com threads.
 
     Parameters
     ----------
     folder : Path
-        The folder with the `pthread.h` of the port.
+        A pasta com o `pthread.h` do port.
 
     Returns
     -------
     str
-        The first 16 hexadecimal digits of the SHA-256 of the names and
-        contents of its headers.
+        Os 16 primeiros dígitos hexadecimais do SHA-256 dos nomes e do
+        conteúdo dos cabeçalhos da pasta.
 
     Raises
     ------
     ValueError
-        The folder has no `pthread.h`.
+        A pasta não tem `pthread.h`.
     """
     if not (folder / "pthread.h").is_file():
         raise ValueError(f"{folder} has no pthread.h")
@@ -39,31 +39,30 @@ def headers_digest(folder: Path) -> str:
 def pthread_include(
     toolchain_cfg: dict[str, Any], folders: list[Path]
 ) -> Path | None:
-    """Find the `pthread.h` folder of a project that wants threads.
+    """Acha a pasta do `pthread.h` de um projeto que quer threads.
 
-    Without `toolchain.threads`, a C++ project of FreeRTOS whose include
-    folders have the `pthread.h` of the port gets the `posix` model, if
-    the machine can generate libraries.
+    Sem `toolchain.threads`, um projeto C++ de FreeRTOS cujas pastas de
+    include têm o `pthread.h` do port ganha o modelo `posix`, se a
+    máquina puder gerar bibliotecas.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section, with `libs_cache`
-        already resolved.
+        A seção `toolchain:` da configuração do projeto, com
+        `libs_cache` já resolvido.
     folders : list of Path
-        The include folders of the project.
+        As pastas de include do projeto.
 
     Returns
     -------
     Path or None
-        The folder of `pthread.h`, or None for the model without
-        threads.
+        A pasta do `pthread.h`, ou None para o modelo sem threads.
 
     Raises
     ------
     ValueError
-        `toolchain.threads` is neither `single` nor `posix`, or is
-        `posix` without a `pthread.h` or without the generator.
+        `toolchain.threads` não é `single` nem `posix`, ou é `posix` sem
+        um `pthread.h` ou sem o gerador.
     """
     asked = toolchain_cfg.get("threads")
     if asked not in (None, SINGLE, POSIX):

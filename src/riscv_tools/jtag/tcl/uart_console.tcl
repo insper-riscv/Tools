@@ -1,15 +1,15 @@
-# Reads what the program prints through the JTAG UART (a Virtual JTAG instance with a 48-bit
-# register, see Memory's docs/EXTERNAL_BUS.md), and optionally sends bytes to it.
+# Lê o que o programa imprime pela UART JTAG (uma instância Virtual JTAG com um registrador de
+# 48 bits, ver docs/EXTERNAL_BUS.md em Memory) e, opcionalmente, envia bytes a ela.
 #
-# Usage: quartus_stp -t uart_console.tcl <hardware> <device> <seconds> [<hex bytes to send>]
-#        quartus_stp -t uart_console.tcl <hardware> <device> <seconds> -
+# Uso: quartus_stp -t uart_console.tcl <hardware> <device> <seconds> [<bytes hex a enviar>]
+#      quartus_stp -t uart_console.tcl <hardware> <device> <seconds> -
 #
-# Scans back to back for <seconds> seconds (0 = until the process is killed). Every time bytes
-# arrive it prints a line BYTES=<hex digits> and flushes, so a reader sees the output as it is
-# produced. The bytes to send go one per scan, first thing. With "-" instead of the bytes, the
-# script reads lines of hex digits from its standard input as it scans and sends their bytes,
-# one per scan, until the input ends and the program has been quiet for a second and a half
-# (interactive use: the reader types, the program answers).
+# Faz scans um atrás do outro por <seconds> segundos (0 = até o processo ser morto). Sempre que
+# chegam bytes, imprime uma linha BYTES=<dígitos hex> e descarrega o buffer, então quem lê vê a
+# saída à medida que é produzida. Os bytes a enviar vão um por scan, logo no começo. Com "-" no
+# lugar dos bytes, o script lê linhas de dígitos hex da entrada padrão enquanto faz os scans e
+# envia os bytes delas, um por scan, até a entrada acabar e o programa ficar calado por um
+# segundo e meio (uso interativo: quem lê digita, o programa responde).
 package require ::quartus::jtag
 
 if {[llength $argv] < 3} {
@@ -28,7 +28,7 @@ if {[llength $argv] > 3 && [lindex $argv 3] eq "-"} {
         lappend SEND [scan [string range $hex $i [expr {$i + 1}]] %x]
     }
 }
-# the UART is the second Virtual JTAG instance; the SDRAM debug port is the first
+# a UART é a segunda instância Virtual JTAG; a porta de depuração da SDRAM é a primeira
 set INSTANCE 1
 
 proc fail {code message} {
@@ -47,7 +47,7 @@ if {[catch {
 }
 
 proc read_typed {} {
-    # the hex digits the reader has typed since the last scan, as a list of bytes; sets done at the end of the input
+    # os dígitos hex digitados desde o último scan, como lista de bytes; marca o fim no fim da entrada
     global SEND INPUT_DONE
     while {[gets stdin hex] >= 0} {
         for {set i 0} {$i + 1 < [string length $hex]} {incr i 2} {

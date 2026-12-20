@@ -1,4 +1,4 @@
-"""Live JTAG cable detection and a runner for the bundled .tcl."""
+"""Detecção ao vivo do cabo JTAG e execução dos .tcl embutidos."""
 
 from riscv_tools.jtag.hardware import (
     Cable,

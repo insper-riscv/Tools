@@ -1,9 +1,10 @@
-"""Compare a RAM dump against a golden JSON of expected byte values.
+"""Compara um dump de RAM com um JSON golden dos bytes esperados.
 
-The RAM dump is a .mif, one 32-bit word per line. Used for
-RV32_TEST_KIND: memory tests, where the PASS/FAIL result alone isn't
-enough to prove the test did the right thing, e.g. it wrote the
-right values to memory, not just that it reached RV32_PASS().
+O dump de RAM é um .mif, com uma palavra de 32 bits por linha. É usado
+nos testes RV32_TEST_KIND: memory, em que só o resultado PASS/FAIL
+não basta para provar que o teste fez a coisa certa, por exemplo que
+gravou os valores certos na memória, e não apenas que chegou a
+RV32_PASS().
 """
 
 import json
@@ -21,10 +22,10 @@ DATA_RADIX_RE = re.compile(r"DATA_RADIX\s*=\s*(\w+)\s*;", re.IGNORECASE)
 ADDRESS_RADIX_RE = re.compile(r"ADDRESS_RADIX\s*=\s*(\w+)\s*;", re.IGNORECASE)
 # Comentários do .mif, `-- até o fim` e `% entre por cento %`.
 _COMMENT_RE = re.compile(r"--[^\n]*|%[^%]*%")
-# Quartus' own .mif radix names, mapped to Python's int() base.
+# Nomes de radix do .mif do Quartus e a base correspondente no int().
 _RADIX_TO_BASE = {"BIN": 2, "HEX": 16, "DEC": 10, "OCT": 8, "UNS": 10}
-# How many individual byte diffs compare() prints before truncating,
-# more than this and the output stops being useful anyway.
+# Quantas diferenças de byte compare() imprime antes de truncar; acima
+# disso a saída deixa de ser útil.
 _MAX_DIFFS_SHOWN = 50
 _BYTE_MASK = 0xFF
 
@@ -32,23 +33,23 @@ _BYTE_MASK = 0xFF
 def _parse_mif_statement(
     statement: str, address_base: int, base: int
 ) -> dict[int, int]:
-    """Parse one CONTENT statement, without its `;`.
+    """Interpreta um comando do CONTENT, sem o `;`.
 
     Parameters
     ----------
     statement : str
-        `ADDR : V0 V1` or `[START..END] : V0 V1`.
+        `ADDR : V0 V1` ou `[START..END] : V0 V1`.
     address_base : int
-        Numeric base of the addresses.
+        Base numérica dos endereços.
     base : int
-        Numeric base of the values.
+        Base numérica dos valores.
 
     Returns
     -------
     dict of {int: int}
-        The {word_address: word_value} entries, empty when the
-        statement is neither form. Several values go to consecutive
-        addresses, and repeat to fill a range.
+        As entradas {word_address: word_value}, vazio quando o comando
+        não tem nenhuma das duas formas. Vários valores vão para
+        endereços consecutivos e se repetem para preencher um intervalo.
     """
     found = RANGE_RE.match(statement) or LINE_RE.match(statement)
     if not found:
@@ -68,7 +69,7 @@ def _parse_mif_statement(
 
 
 def _radix(mif_path: Path, text: str, pattern: re.Pattern[str]) -> int:
-    """Read a radix of the header as a base, HEX when it is absent."""
+    """Lê um radix do cabeçalho como base, HEX quando ele não existe."""
     found = pattern.search(text)
     radix = found.group(1).upper() if found else "HEX"
     if radix not in _RADIX_TO_BASE:
@@ -78,36 +79,38 @@ def _radix(mif_path: Path, text: str, pattern: re.Pattern[str]) -> int:
 
 
 def parse_mif_words(mif_path: Path) -> dict[int, int]:
-    """Parse a .mif's CONTENT BEGIN...END; block into a word map.
+    """Traduz o bloco CONTENT BEGIN...END; do .mif em mapa de palavras.
 
-    Handles address lines (`ADDR : V0 V1;`) and Quartus'
-    address-range lines (`[START..END] : VALUE;`, used to fill unused
-    depth), as produced by mem_edit.dump/ram_dump.dump_ram.
+    Trata linhas de endereço (`ADDR : V0 V1;`) e linhas de intervalo de
+    endereços do Quartus (`[START..END] : VALUE;`, usadas para preencher
+    a profundidade não usada), como produzidas por
+    mem_edit.dump/ram_dump.dump_ram.
 
     Parameters
     ----------
     mif_path : Path
-        Path to the .mif to parse.
+        Caminho do .mif a interpretar.
 
     Returns
     -------
     dict of {int: int}
-        A {word_address: word_value} dict, one entry per word address
-        covered by the file's CONTENT block (single lines and
-        expanded ranges alike).
+        Um dicionário {word_address: word_value}, com uma entrada por
+        endereço de palavra coberto pelo bloco CONTENT do arquivo
+        (linhas simples e intervalos expandidos).
 
     Raises
     ------
     ValueError
-        mif_path has no CONTENT ... END; block, or its ADDRESS_RADIX or
-        DATA_RADIX (default HEX) isn't one of BIN, HEX, DEC, OCT, UNS.
+        mif_path não tem bloco CONTENT ... END;, ou o ADDRESS_RADIX ou o
+        DATA_RADIX dele (padrão HEX) não é um de BIN, HEX, DEC, OCT ou
+        UNS.
     """
     text = _COMMENT_RE.sub("", mif_path.read_text())
     m = CONTENT_RE.search(text)
     if not m:
         raise ValueError(f"{mif_path}: no CONTENT ... END; block found")
-    # Quartus' save_content_from_memory_to_file (see dump_mem.tcl)
-    # emits BIN data, so each column takes the base of the header.
+    # O save_content_from_memory_to_file do Quartus (ver dump_mem.tcl)
+    # grava dados em BIN, então cada coluna usa a base do cabeçalho.
     address_base = _radix(mif_path, text, ADDRESS_RADIX_RE)
     base = _radix(mif_path, text, DATA_RADIX_RE)
     words: dict[int, int] = {}
@@ -119,21 +122,22 @@ def parse_mif_words(mif_path: Path) -> dict[int, int]:
 
 
 def words_to_bytes(words: dict[int, int]) -> dict[int, int]:
-    """Expand a word map into a byte map, little-endian.
+    """Transforma um mapa de palavras em mapa de bytes, little-endian.
 
     Parameters
     ----------
     words : dict of {int: int}
-        A {word_address: word_value} dict, as returned by
-        parse_mif_words (word_address is a WORD index, not a byte
-        address).
+        Um dicionário {word_address: word_value}, como o devolvido por
+        parse_mif_words (word_address é um índice de PALAVRA, não um
+        endereço de byte).
 
     Returns
     -------
     dict of {int: int}
-        A {byte_address: byte_value} dict; each word_address maps to
-        4 consecutive byte_address entries (word_address*4 ..
-        word_address*4+3), least-significant byte first.
+        Um dicionário {byte_address: byte_value}. Cada word_address
+        corresponde a 4 entradas byte_address consecutivas
+        (word_address*4 .. word_address*4+3), com o byte menos
+        significativo primeiro.
     """
     out: dict[int, int] = {}
     for waddr, wval in words.items():
@@ -150,33 +154,34 @@ def compare_bytes(
     actual_label: str,
     golden_label: str,
 ) -> bool:
-    """Compare an in-memory byte map against golden bytes.
+    """Compara um mapa de bytes em memória com os bytes golden.
 
-    The diff is printed. This is the shared core of compare() (a JTAG
-    dump parsed from a .mif) and of a simulation testbench that rebuilds
-    data memory from the bus: both produce the same {byte_address:
-    byte_value} map, so both use the same diff and print logic.
+    A diferença é impressa. É o núcleo comum de compare() (um dump JTAG
+    lido de um .mif) e de um testbench de simulação que reconstrói a
+    memória de dados a partir do barramento. Os dois produzem o mesmo
+    mapa {byte_address: byte_value}, então usam a mesma lógica de
+    comparação e impressão.
 
     Parameters
     ----------
     actual : dict of {int: int}
-        {byte_address: byte_value}, data memory-relative (see
-        htif.word_offset's convention), same as golden.
+        {byte_address: byte_value}, relativo à memória de dados (ver a
+        convenção de htif.word_offset), assim como golden.
     golden : dict of {int: int}
-        {byte_address: expected_byte_value}; only these addresses are
-        checked; extra bytes in actual that aren't in golden are
-        ignored.
+        {byte_address: expected_byte_value}. Só esses endereços são
+        verificados, e os bytes a mais em actual que não estão em golden
+        são ignorados.
     actual_label : str
-        Names what actual came from, for the OK/FAIL message (e.g.
-        "add_ram.mif", or a sim test's own name).
+        Nomeia de onde veio actual, para a mensagem OK/FAIL (por exemplo
+        "add_ram.mif", ou o nome de um teste de simulação).
     golden_label : str
-        Names what golden came from (e.g. "add.golden.json").
+        Nomeia de onde veio golden (por exemplo "add.golden.json").
 
     Returns
     -------
     bool
-        True if every address in golden matches actual exactly, False
-        otherwise.
+        True se todo endereço de golden bate exatamente com actual,
+        False caso contrário.
     """
     diffs: list[tuple[int, int, int | None]] = []
     for addr, expected in sorted(golden.items()):
@@ -200,18 +205,19 @@ def compare_bytes(
 
 
 def load_golden(golden_json: Path) -> dict[int, int]:
-    """Load a golden JSON into a {byte_address: expected_byte} dict.
+    """Carrega um JSON golden em um {byte_address: expected_byte}.
 
     Parameters
     ----------
     golden_json : Path
-        Path to the golden JSON, a {hex byte address string: expected
-        int byte value} map.
+        Caminho do JSON golden, um mapa {string hexadecimal do endereço
+        de byte: valor de byte inteiro esperado}.
 
     Returns
     -------
     dict of {int: int}
-        {byte_address: expected_byte_value}, keys parsed as hex.
+        {byte_address: expected_byte_value}, com as chaves lidas como
+        hexadecimal.
     """
     return {
         int(k, 16): int(v)
@@ -220,46 +226,47 @@ def load_golden(golden_json: Path) -> dict[int, int]:
 
 
 def golden_word_offsets(golden_json: Path) -> list[int]:
-    """List the data words a golden checks, as offsets from the base.
+    """Lista as palavras de dados que um golden verifica, como offsets.
 
-    A data memory too big to dump whole (the SDRAM) is dumped only at
-    these words.
+    Uma memória de dados grande demais para o dump inteiro (a SDRAM) tem
+    o dump feito só nessas palavras. Os offsets são relativos à base.
 
     Parameters
     ----------
     golden_json : Path
-        Path to the golden JSON, see load_golden.
+        Caminho do JSON golden, ver load_golden.
 
     Returns
     -------
     list of int
-        The word offsets that hold at least one byte of the golden,
-        ascending.
+        Os offsets de palavra que contêm pelo menos um byte do golden,
+        em ordem crescente.
     """
     return sorted({address // 4 for address in load_golden(golden_json)})
 
 
 def compare(dump_mif: Path, golden_json: Path) -> bool:
-    """Compare a RAM dump against a golden JSON and print the diff.
+    """Compara um dump de RAM com um JSON golden e imprime a diferença.
 
-    Prints OK/FAIL, with a per-address breakdown of the first 50
-    mismatches on failure.
+    Imprime OK/FAIL, com o detalhamento por endereço das 50 primeiras
+    divergências em caso de falha.
 
     Parameters
     ----------
     dump_mif : Path
-        Path to a RAM dump .mif (e.g. from ram_dump.dump_ram).
+        Caminho de um .mif de dump de RAM (por exemplo, de
+        ram_dump.dump_ram).
     golden_json : Path
-        Path to the golden JSON, a {hex byte address string: expected
-        int byte value} map. Only the addresses listed here are
-        checked; extra bytes in dump_mif that aren't in golden_json
-        are ignored.
+        Caminho do JSON golden, um mapa {string hexadecimal do endereço
+        de byte: valor de byte inteiro esperado}. Só os endereços
+        listados ali são verificados, e os bytes a mais em dump_mif que
+        não estão em golden_json são ignorados.
 
     Returns
     -------
     bool
-        True if every address in golden_json matches dump_mif's
-        content exactly, False otherwise.
+        True se todo endereço de golden_json bate exatamente com o
+        conteúdo de dump_mif, False caso contrário.
     """
     actual = words_to_bytes(parse_mif_words(dump_mif))
     golden = load_golden(golden_json)

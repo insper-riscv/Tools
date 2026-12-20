@@ -1,9 +1,9 @@
-"""Read the entities of VHDL files from the syntax tree GHDL exports.
+"""Lê entidades de arquivos VHDL na árvore sintática que o GHDL gera.
 
-`ghdl --file-to-xml` writes the abstract syntax tree of the analyzed
-files, with the names already resolved to their declarations. The
-files it depends on have to be analyzed before, in the order the
-`provides` manifest lists them.
+`ghdl --file-to-xml` grava a árvore sintática abstrata dos arquivos
+analisados, com os nomes já resolvidos para as suas declarações. Os
+arquivos dos quais eles dependem precisam ser analisados antes, na ordem
+em que o manifesto `provides` os lista.
 """
 
 import re
@@ -53,19 +53,19 @@ PACKAGE_LIBRARIES = {
 
 
 def analyze(files: Sequence[Path], workdir: Path) -> None:
-    """Analyze files in order into a GHDL library.
+    """Analisa os arquivos, em ordem, em uma biblioteca do GHDL.
 
     Parameters
     ----------
     files : sequence of Path
-        The files, dependencies first.
+        Os arquivos, com as dependências primeiro.
     workdir : Path
-        The folder that receives the library.
+        A pasta que recebe a biblioteca.
 
     Raises
     ------
     ExtractError
-        If GHDL rejects a file; a warning counts as a rejection.
+        Se o GHDL rejeita um arquivo, e um aviso conta como rejeição.
     """
     command = ["ghdl", "-a", STD, f"--workdir={workdir}", "-Werror"]
     command.extend(str(path) for path in files)
@@ -77,24 +77,24 @@ def analyze(files: Sequence[Path], workdir: Path) -> None:
 
 
 def dump(files: Sequence[Path], workdir: Path) -> Element:
-    """Export the syntax tree of analyzed files.
+    """Exporta a árvore sintática dos arquivos analisados.
 
     Parameters
     ----------
     files : sequence of Path
-        The files whose units are wanted.
+        Os arquivos cujas unidades são desejadas.
     workdir : Path
-        The library the files were analyzed into.
+        A biblioteca em que os arquivos foram analisados.
 
     Returns
     -------
     Element
-        The root of the exported tree.
+        A raiz da árvore exportada.
 
     Raises
     ------
     ExtractError
-        If GHDL fails to export.
+        Se o GHDL não consegue exportar.
     """
     command = ["ghdl", "--file-to-xml", STD, f"--workdir={workdir}"]
     command.extend(str(path) for path in files)
@@ -107,19 +107,19 @@ def dump(files: Sequence[Path], workdir: Path) -> Element:
 
 
 def tree_index(root: Element) -> Index:
-    """Index the elements of a tree by `id`, and bodies by declaration.
+    """Indexa elementos da árvore por `id` e os corpos por declaração.
 
     Parameters
     ----------
     root : Element
-        The tree `dump` returned.
+        A árvore que `dump` devolveu.
 
     Returns
     -------
     dict of str to Element
-        Each element that has an `id`; a function body is also under
-        `body:<id of its declaration>`, because the declaration of a
-        function of a package does not link to its body.
+        Cada elemento que tem um `id`. O corpo de uma função também fica
+        sob `body:<id da sua declaração>`, porque a declaração de uma
+        função de package não aponta para o corpo.
     """
     index: Index = {}
     for node in root.iter():
@@ -133,7 +133,7 @@ def tree_index(root: Element) -> Index:
 
 
 def _comment_above(lines: list[str], line: int) -> str:
-    """Join the comment lines right above a declaration."""
+    """Junta as linhas de comentário logo acima de uma declaração."""
     found: list[str] = []
     cursor = line - 2
     while cursor >= 0 and lines[cursor].strip().startswith("--"):
@@ -143,7 +143,7 @@ def _comment_above(lines: list[str], line: int) -> str:
 
 
 def _summary(lines: list[str]) -> str:
-    """Take the first sentence line of the header comment."""
+    """Pega a primeira linha de frase do comentário de cabeçalho."""
     for text in lines[:12]:
         body = text.strip().lstrip("-").strip()
         if body and set(body) != {"="}:
@@ -152,7 +152,7 @@ def _summary(lines: list[str]) -> str:
 
 
 def _limits(ctx: Context, constraint: Element) -> tuple[str, str]:
-    """Render the two limits of a range constraint."""
+    """Traduz os dois limites de uma restrição de range."""
     if constraint.get("kind") != "range_expression":
         raise refuse(constraint, "range given by an attribute or a name")
     left = constraint.find("left_limit_expr")
@@ -163,7 +163,7 @@ def _limits(ctx: Context, constraint: Element) -> tuple[str, str]:
 
 
 def _vectors(ctx: Context, array: Element) -> tuple[tuple[str, str], ...]:
-    """Render the index constraints of an array and its elements."""
+    """Traduz as restrições de índice de um array e dos elementos."""
     found: list[tuple[str, str]] = []
     listing = array.find("index_constraint_list")
     for dimension in [] if listing is None else list(listing):
@@ -178,7 +178,7 @@ def _vectors(ctx: Context, array: Element) -> tuple[tuple[str, str], ...]:
 
 
 def _is_wire_array(ctx: Context, decl: Element) -> bool:
-    """Tell whether a type is an array of a wire type."""
+    """Diz se um tipo é um array de um tipo wire."""
     definition = decl.find("type_definition")
     if definition is None or definition.get("kind") != "array_type_definition":
         return False
@@ -192,7 +192,7 @@ def _is_wire_array(ctx: Context, decl: Element) -> bool:
 
 
 def package_of(ctx: Context, decl: Element) -> str:
-    """Name the package that declares a type (`library.pkg.all`)."""
+    """Nomeia o package que declara um tipo (`library.pkg.all`)."""
     parent = decl.find("parent")
     unit = None if parent is None else ctx.nodes.get(parent.get("ref", ""))
     if unit is None or unit.get("kind") != "package_declaration":
@@ -204,25 +204,25 @@ def package_of(ctx: Context, decl: Element) -> str:
 def resolve_type(
     ctx: Context, indication: Element
 ) -> tuple[str, tuple[tuple[str, str], ...], str]:
-    """Resolve a subtype indication to a type mark and its vectors.
+    """Resolve uma subtype indication em um type mark e os seus vetores.
 
     Parameters
     ----------
     ctx : Context
-        The index of the tree and the entity.
+        O índice da árvore e a entidade.
     indication : Element
-        The subtype indication of a port or generic.
+        A subtype indication de uma porta ou de um generic.
 
     Returns
     -------
     tuple of (str, tuple of (str, str), str)
-        The type mark, the limits of each dimension and the package
-        that declares the type.
+        O type mark, os limites de cada dimensão e o package que declara
+        o tipo.
 
     Raises
     ------
     ExtractError
-        If the type is not one the translation covers.
+        Se o tipo não é um dos que a conversão cobre.
     """
     kind = indication.get("kind", "")
     if kind in ("array_subtype_definition", "integer_subtype_definition"):
@@ -240,7 +240,7 @@ def resolve_type(
 def _named_type(
     ctx: Context, indication: Element, decl: Element
 ) -> tuple[str, tuple[tuple[str, str], ...], str]:
-    """Resolve a type or subtype name to its type mark."""
+    """Resolve um nome de tipo ou subtype no seu type mark."""
     name = decl.get("identifier", "").lower()
     known = name in WIRE_TYPES | GENERIC_TYPES or _is_wire_array(ctx, decl)
     if decl.get("kind") == "subtype_declaration" and not known:
@@ -254,7 +254,7 @@ def _named_type(
 
 
 class _Record(NamedTuple):
-    """A record type behind a subtype indication."""
+    """Um tipo record por trás de uma subtype indication."""
 
     name: str
     package: str
@@ -263,19 +263,19 @@ class _Record(NamedTuple):
 
 
 def _record_of(ctx: Context, indication: Element) -> _Record | None:
-    """Find the record a subtype indication names, or an array of it.
+    """Acha o record que uma subtype indication cita, ou um array dele.
 
     Parameters
     ----------
     ctx : Context
-        The index of the tree and the entity.
+        O índice da árvore e a entidade.
     indication : Element
-        The subtype indication of a port or of a record field.
+        A subtype indication de uma porta ou de um campo de record.
 
     Returns
     -------
     _Record or None
-        None when the type is not a record nor an array of records.
+        None quando o tipo não é um record nem um array de records.
     """
     if indication.get("kind") == "array_subtype_definition":
         return _constrained(ctx, indication)
@@ -284,7 +284,7 @@ def _record_of(ctx: Context, indication: Element) -> _Record | None:
 
 
 def _constrained(ctx: Context, indication: Element) -> _Record | None:
-    """Give the record of an array subtype, with its index limits."""
+    """Dá o record de um array subtype, com os limites de índice."""
     mark = indication.find("subtype_type_mark")
     found = None if mark is None else _record_of(ctx, mark)
     if found is None:
@@ -293,7 +293,7 @@ def _constrained(ctx: Context, indication: Element) -> _Record | None:
 
 
 def _declared(ctx: Context, decl: Element) -> _Record | None:
-    """Give the record a type or subtype declaration stands for."""
+    """Dá o record que uma declaração de tipo ou subtype representa."""
     if decl.get("kind") == "subtype_declaration":
         inner = decl.find("subtype_indication")
         return None if inner is None else _record_of(ctx, inner)
@@ -311,10 +311,10 @@ def _declared(ctx: Context, decl: Element) -> _Record | None:
 
 
 def _fields(ctx: Context, record: _Record) -> tuple[Port, ...]:
-    """Read the fields of a record, the nested records included.
+    """Lê os campos de um record, incluídos os records aninhados.
 
-    A field of an identifier list (`a, b : std_logic`) takes the type of
-    the first one, which is the only one GHDL writes it on.
+    Um campo de uma lista de identificadores (`a, b : std_logic`) recebe
+    o tipo do primeiro, que é o único em que o GHDL o escreve.
     """
     found: list[Port] = []
     indication: Element | None = None
@@ -329,7 +329,7 @@ def _fields(ctx: Context, record: _Record) -> tuple[Port, ...]:
 
 
 def _field(ctx: Context, node: Element, indication: Element) -> Port:
-    """Read one field of a record."""
+    """Lê um campo de um record."""
     name = node.get("identifier", "")
     nested = _record_of(ctx, indication)
     if nested is not None:
@@ -351,7 +351,7 @@ def _field(ctx: Context, node: Element, indication: Element) -> Port:
 def _bounds(
     ctx: Context, indication: Element
 ) -> tuple[int | None, int | None]:
-    """Read the numeric bounds of a constrained integer subtype."""
+    """Lê os limites numéricos de um subtype inteiro restrito."""
     if indication.get("kind") != "integer_subtype_definition":
         return None, None
     constraint = indication.find("range_constraint")
@@ -362,7 +362,7 @@ def _bounds(
 
 
 def _number(text: str) -> int | None:
-    """Read a rendered limit as a number when it is one."""
+    """Lê como número um limite convertido, quando ele é um."""
     try:
         return int(text)
     except ValueError:
@@ -370,19 +370,19 @@ def _number(text: str) -> int | None:
 
 
 def _literal(lines: list[str], node: Element) -> tuple[str, str]:
-    """Read a string or bit-string literal at its place in the source.
+    """Lê um literal de string ou de bit-string no lugar dele no fonte.
 
     Parameters
     ----------
     lines : list of str
-        The lines of the source.
+        As linhas do fonte.
     node : Element
-        The literal node; GHDL gives its line and column.
+        O nó do literal, para o qual o GHDL dá a linha e a coluna.
 
     Returns
     -------
     tuple of (str, str)
-        The base prefix (`x`, `b`, `o` or empty) and the digits.
+        O prefixo de base (`x`, `b`, `o` ou vazio) e os dígitos.
     """
     row = int(node.get("line", "1")) - 1
     column = int(node.get("col", "1")) - 1
@@ -394,12 +394,12 @@ def _literal(lines: list[str], node: Element) -> tuple[str, str]:
 
 
 def _source_text(lines: list[str], node: Element) -> str:
-    """Read the text of a string generic."""
+    """Lê o texto de um generic do tipo string."""
     return _literal(lines, node)[1]
 
 
 def _sized(lines: list[str], node: Element) -> str:
-    """Write a bit-string literal of the source as a sized literal."""
+    """Escreve um literal bit-string do fonte com o tamanho."""
     base, digits = _literal(lines, node)
     bits = {"x": 4, "o": 3}.get(base, 1)
     letter = {"x": "h", "o": "o"}.get(base, "b")
@@ -409,7 +409,7 @@ def _sized(lines: list[str], node: Element) -> str:
 
 
 def _bits(node: Element, lines: list[str], widths: list[int]) -> str:
-    """Render the default of a bit-vector generic as a sized literal."""
+    """Traduz o padrão de um generic vetor de bits em literal."""
     kind = node.get("kind")
     if kind == "string_literal8":
         return _sized(lines, node)
@@ -433,10 +433,10 @@ def _default(
     node: Element,
     widths: list[int] | None,
 ) -> str:
-    """Render the default value of a generic.
+    """Traduz o valor padrão de um generic.
 
-    `widths` is None for a generic that is not a bit vector; it is empty
-    when the width of the vector depends on another generic.
+    `widths` é None para um generic que não é vetor de bits, e é vazio
+    quando a largura do vetor depende de outro generic.
     """
     kind = node.get("kind")
     if kind == "string_literal8" and widths is None:
@@ -449,7 +449,7 @@ def _default(
 
 
 def _generic(ctx: Context, lines: list[str], node: Element) -> Generic:
-    """Read one generic."""
+    """Lê um generic."""
     name = node.get("identifier", "")
     indication = node.find("subtype_indication")
     default = node.find("default_value")
@@ -482,7 +482,7 @@ def _generic(ctx: Context, lines: list[str], node: Element) -> Generic:
 
 
 def _port(ctx: Context, lines: list[str], node: Element) -> Port:
-    """Read one port."""
+    """Lê uma porta."""
     name = node.get("identifier", "")
     mode = node.get("mode", "")
     indication = node.find("subtype_indication")
@@ -514,14 +514,14 @@ def _port(ctx: Context, lines: list[str], node: Element) -> Port:
 
 
 class Read(NamedTuple):
-    """The entities of an exported tree.
+    """As entidades de uma árvore exportada.
 
     Parameters
     ----------
     entities : list of Entity
-        The entities that were translated.
+        As entidades que foram convertidas.
     failures : dict of str to str
-        For each entity that was not, the reason.
+        Para cada entidade que não foi, o motivo.
     """
 
     entities: list[Entity]
@@ -531,7 +531,7 @@ class Read(NamedTuple):
 def _entity(
     ctx: Context, unit: Element, path: Path, repository: Path
 ) -> Entity:
-    """Translate one entity declaration."""
+    """Traduz uma declaração de entidade."""
     lines = path.read_text().splitlines()
     return Entity(
         unit.get("identifier", ""),
@@ -550,23 +550,24 @@ def _entity(
 def entities(
     root: Element, repository: Path, wanted: dict[Path, Path]
 ) -> Read:
-    """Read the entities of the wanted files from an exported tree.
+    """Lê as entidades dos arquivos desejados de uma árvore exportada.
 
     Parameters
     ----------
     root : Element
-        The tree `dump` returned.
+        A árvore que `dump` devolveu.
     repository : Path
-        The repository root; the sources are named relative to it.
+        A raiz do repositório, à qual os nomes dos fontes são relativos.
     wanted : dict of Path to Path
-        The files whose entities are read, from the path GHDL analyzed
-        to the original file (the same path unless it was reduced).
+        Os arquivos cujas entidades são lidas, do caminho que o GHDL
+        analisou para o arquivo original (o mesmo caminho, a não ser que
+        o arquivo tenha sido reduzido).
 
     Returns
     -------
     Read
-        The entities, in the order of the tree, and the ones that use
-        a construct the translation does not cover.
+        As entidades, na ordem da árvore, e as que usam uma construção
+        que a conversão não cobre.
     """
     index = tree_index(root)
     found: list[Entity] = []

@@ -1,9 +1,9 @@
-"""Compile a single RISC-V C source to human-readable assembly (gcc -S).
+"""Compila uma única fonte C RISC-V em assembly legível (gcc -S).
 
-For inspecting/debugging codegen, a distinct concern from `compiler`
-(which links a full test binary for the mif/hex/JTAG pipeline, not
-just one translation unit). A .S source is already assembly and is
-copied through unchanged.
+Serve para inspecionar e depurar a geração de código, uma preocupação
+distinta da de `compiler` (que liga um binário de teste completo para o
+fluxo mif/hex/JTAG, não só uma unidade de tradução). Uma fonte .S já é
+assembly e é copiada sem alteração.
 """
 
 from pathlib import Path
@@ -20,33 +20,33 @@ def c_to_asm(
     asm_path: Path,
     include_dir: Path,
 ) -> Path:
-    """Compile a single C source to RISC-V assembly.
+    """Compila uma única fonte C em assembly RISC-V.
 
-    Passes a .S source through unchanged.
+    Uma fonte .S passa sem alteração.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section: needs `gcc`
-        (binary name or full path). Unused if c_file is already
-        assembly.
+        A seção `toolchain:` da configuração do projeto: precisa de
+        `gcc` (nome do binário ou caminho completo). Não é usada se
+        c_file já for assembly.
     isa_cfg : dict of {str: Any}
-        The project's `isa:` config section, used to resolve c_file's
-        `// RV32_EXT:` header into a `-march=` string. Unused if
-        c_file is already assembly.
+        A seção `isa:` da configuração do projeto, usada para converter
+        o cabeçalho `// RV32_EXT:` de c_file numa string `-march=`. Não
+        é usada se c_file já for assembly.
     c_file : Path
-        Path to the source (.c or .S) to process.
+        Caminho da fonte (.c ou .S) a processar.
     asm_path : Path
-        Where to write the assembly file; its directory is created if
-        missing.
+        Onde gravar o arquivo assembly; o diretório dele é criado se não
+        existir.
     include_dir : Path
-        Passed as `-I`, where `rv32_test.h` lives. Unused if c_file
-        is already assembly.
+        Passado como `-I`, onde está o `rv32_test.h`. Não é usado se
+        c_file já for assembly.
 
     Returns
     -------
     Path
-        asm_path, the assembly file written.
+        asm_path, o arquivo assembly gravado.
     """
     asm_path.parent.mkdir(parents=True, exist_ok=True)
 

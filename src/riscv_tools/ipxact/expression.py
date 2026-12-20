@@ -1,12 +1,12 @@
-"""Turn an expression of the GHDL syntax tree into a SystemVerilog one.
+"""Converte uma expressão da árvore sintática do GHDL em SystemVerilog.
 
-IP-XACT writes every expression in the SystemVerilog syntax (IEEE Std
-1685-2022, clause C.6 and Annex E), and the only identifiers it allows
-are parameter identifiers (rule SCR 5.18). A VHDL expression of a port
-limit is therefore rendered with the generics as identifiers; a
-constant of a package is folded to its value, and a construct that has
-no such form is refused, so the XML never says something the VHDL does
-not.
+O IP-XACT escreve toda expressão na sintaxe do SystemVerilog (IEEE Std
+1685-2022, cláusula C.6 e Anexo E), e os únicos identificadores que ele
+permite são identificadores de parâmetro (regra SCR 5.18). Uma expressão
+VHDL do limite de uma porta é, por isso, escrita com os generics como
+identificadores. Uma constante de package é reduzida ao seu valor, e uma
+construção sem essa forma é recusada, para que o XML nunca diga algo que
+o VHDL não diz.
 """
 
 import operator
@@ -23,14 +23,14 @@ PICK_ARGUMENTS = 3
 
 
 class Value(NamedTuple):
-    """A rendered expression.
+    """Uma expressão convertida.
 
     Parameters
     ----------
     text : str
-        The SystemVerilog text.
+        O texto em SystemVerilog.
     number : int or None
-        The value, when the expression has no generic in it.
+        O valor, quando a expressão não tem nenhum generic.
     """
 
     text: str
@@ -38,13 +38,13 @@ class Value(NamedTuple):
 
 
 def _div(left: int, right: int) -> int:
-    """Divide as VHDL does, truncating toward zero."""
+    """Divide como o VHDL, truncando em direção a zero."""
     quotient = abs(left) // abs(right)
     return quotient if (left < 0) == (right < 0) else -quotient
 
 
 def _rem(left: int, right: int) -> int:
-    """Take the remainder with the sign of the dividend (VHDL `rem`)."""
+    """Calcula o resto com o sinal do dividendo (`rem` do VHDL)."""
     return left - right * _div(left, right)
 
 
@@ -71,26 +71,26 @@ LOGIC: dict[str, tuple[str, Callable[[int, int], int]]] = {
     "less_than_operator": ("<", lambda a, b: int(a < b)),
     "less_than_or_equal_operator": ("<=", lambda a, b: int(a <= b)),
 }
-# Functions of the shared utilities whose body is a loop; both give the
-# ceiling of the base-2 logarithm, which is the `$clog2` of E.5.1.
+# Funções dos utilitários compartilhados cujo corpo é um laço; as duas
+# dão o teto do logaritmo de base 2, que é o `$clog2` de E.5.1.
 CLOG2 = frozenset({"log2_ceil", "log2_exact"})
 MAX_DEPTH = 16
 
 
 class Context(NamedTuple):
-    """What a name in the expression may refer to.
+    """Aquilo a que um nome da expressão pode se referir.
 
     Parameters
     ----------
     nodes : dict of str to Element
-        Every element of the tree that has an `id`.
+        Todo elemento da árvore que tem um `id`.
     entity : str
-        The `id` of the entity whose generics are the identifiers.
+        O `id` da entidade cujos generics são os identificadores.
     env : dict of str to Value
-        The value of each formal parameter of the function being
-        expanded, by the `id` of its declaration.
+        O valor de cada parâmetro formal da função sendo expandida, pelo
+        `id` da sua declaração.
     depth : int
-        How many function bodies are being expanded.
+        Quantos corpos de função estão sendo expandidos.
     """
 
     nodes: Index
@@ -100,7 +100,7 @@ class Context(NamedTuple):
 
 
 def target(ctx: Context, element: Element, tag: str) -> Element | None:
-    """Follow the `ref` of a child to the element it points at."""
+    """Segue o `ref` de um filho até o elemento que ele aponta."""
     node = element.find(tag)
     if node is None:
         return None
@@ -108,7 +108,7 @@ def target(ctx: Context, element: Element, tag: str) -> Element | None:
 
 
 def _where(element: Element) -> str:
-    """Describe the place of an element in the source."""
+    """Descreve o lugar de um elemento no código-fonte."""
     return (
         f"{element.get('file', '?')}:{element.get('line', '?')}:"
         f"{element.get('col', '?')}"
@@ -116,18 +116,18 @@ def _where(element: Element) -> str:
 
 
 def refuse(element: Element, why: str) -> ExtractError:
-    """Build the error for a construct that cannot be rendered."""
+    """Cria o erro de uma construção que não pode ser convertida."""
     return ExtractError(f"{_where(element)}: {why}")
 
 
 def _literal(element: Element) -> Value:
-    """Render an integer literal."""
+    """Traduz um literal inteiro."""
     number = int(element.get("value", "0").strip())
     return Value(str(number), number)
 
 
 def _enumeration(element: Element) -> Value:
-    """Render `true` and `false`, the only enumerations accepted."""
+    """Traduz `true` e `false`, as únicas enumerações aceitas."""
     word = element.get("identifier", "").lower()
     if word in ("true", "false"):
         number = int(word == "true")
@@ -136,7 +136,7 @@ def _enumeration(element: Element) -> Value:
 
 
 def _name(ctx: Context, element: Element) -> Value:
-    """Render a name: a generic stays, a constant folds to its value."""
+    """Traduz um nome, mantendo o generic e reduzindo a constante."""
     decl = target(ctx, element, "named_entity")
     if decl is None:
         raise refuse(element, "name without a declaration")
@@ -156,7 +156,7 @@ def _name(ctx: Context, element: Element) -> Value:
 
 
 def _constant(ctx: Context, element: Element, decl: Element) -> Value:
-    """Fold a constant of a package to its value."""
+    """Reduz uma constante de package ao seu valor."""
     default = decl.find("default_value")
     if default is None:
         raise refuse(element, "deferred constant has no value to fold")
@@ -167,18 +167,18 @@ def _constant(ctx: Context, element: Element, decl: Element) -> Value:
 
 
 def _choose(cond: Value, yes: Value, no: Value) -> Value:
-    """Render a conditional expression, folded when the condition is."""
+    """Traduz uma expressão condicional, reduzida se a condição for."""
     if cond.number is not None:
         return yes if cond.number else no
     return Value(f"({cond.text} ? {yes.text} : {no.text})", None)
 
 
 def _statements(ctx: Context, chain: list[Element]) -> Value:
-    """Render the statements of a function body as one expression.
+    """Traduz os comandos do corpo de uma função em uma expressão.
 
-    A body is a `return`, or an `if` without `else` whose branch
-    returns and that is followed by the rest of the body; an assertion
-    is a precondition and does not change the value.
+    Um corpo é um `return`, ou um `if` sem `else` cujo ramo retorna e
+    que é seguido do resto do corpo. Uma asserção é uma precondição e
+    não muda o valor.
     """
     for position, statement in enumerate(chain):
         if statement.get("kind") == "assertion_statement":
@@ -188,7 +188,7 @@ def _statements(ctx: Context, chain: list[Element]) -> Value:
 
 
 def _statement(ctx: Context, statement: Element, rest: list[Element]) -> Value:
-    """Render a `return`, or an `if` and the rest of the body."""
+    """Traduz um `return`, ou um `if` e o resto do corpo."""
     kind = statement.get("kind", "")
     if kind == "return_statement":
         return render(ctx, _operand(statement, "expression"))
@@ -204,7 +204,7 @@ _EMPTY = Element("none")
 
 
 def _expand(ctx: Context, element: Element, decl: Element) -> Value:
-    """Expand a call of a function whose body is a few returns."""
+    """Desdobra a chamada a função cujo corpo são poucos retornos."""
     if ctx.depth >= MAX_DEPTH:
         raise refuse(element, "function calls nested too deep")
     body = ctx.nodes.get(f"body:{decl.get('id', '')}")
@@ -222,7 +222,7 @@ def _expand(ctx: Context, element: Element, decl: Element) -> Value:
 
 
 def _call(ctx: Context, element: Element) -> Value:
-    """Render a function call: `pick`, `$clog2` or an expanded body."""
+    """Traduz chamada a `pick`, a `$clog2` ou a função desdobrada."""
     decl = target(ctx, element, "implementation")
     name = "" if decl is None else decl.get("identifier", "").lower()
     actuals = element.findall("parameter_association_chain/el/actual")
@@ -240,7 +240,7 @@ def _call(ctx: Context, element: Element) -> Value:
 
 
 def _binary(ctx: Context, element: Element) -> Value:
-    """Render an arithmetic operator with two operands."""
+    """Traduz um operador aritmético de dois operandos."""
     sign, func = BINARY[element.get("kind", "")]
     left = render(ctx, _operand(element, "left"))
     right = render(ctx, _operand(element, "right"))
@@ -253,15 +253,15 @@ def _binary(ctx: Context, element: Element) -> Value:
 
 
 def _floored(left: str, right: str) -> str:
-    """Write the VHDL `mod` with the remainder of SystemVerilog.
+    """Escreve o `mod` do VHDL com o resto do SystemVerilog.
 
-    `%` follows the sign of the dividend, `mod` that of the divisor.
+    `%` segue o sinal do dividendo, e `mod` o do divisor.
     """
     return f"((({left} % {right}) + {right}) % {right})"
 
 
 def _unary(ctx: Context, element: Element) -> Value:
-    """Render a sign."""
+    """Traduz um sinal."""
     sign, func = UNARY[element.get("kind", "")]
     inner = render(ctx, _operand(element, "operand"))
     if inner.number is not None:
@@ -271,7 +271,7 @@ def _unary(ctx: Context, element: Element) -> Value:
 
 
 def _logic(ctx: Context, element: Element) -> Value:
-    """Render a boolean or relational operator."""
+    """Traduz um operador booleano ou relacional."""
     sign, func = LOGIC[element.get("kind", "")]
     left = render(ctx, _operand(element, "left"))
     right = render(ctx, _operand(element, "right"))
@@ -282,7 +282,7 @@ def _logic(ctx: Context, element: Element) -> Value:
 
 
 def _operand(element: Element, tag: str) -> Element:
-    """Take the operand child of an operator."""
+    """Pega o filho operando de um operador."""
     node = element.find(tag)
     if node is None:
         raise refuse(element, f"operator without {tag}")
@@ -290,12 +290,12 @@ def _operand(element: Element, tag: str) -> Element:
 
 
 def _paren(ctx: Context, element: Element) -> Value:
-    """Render a parenthesis expression as its content."""
+    """Traduz uma expressão entre parênteses no seu conteúdo."""
     return render(ctx, _operand(element, "expression"))
 
 
 def _render_kind(ctx: Context, element: Element, kind: str) -> Value | None:
-    """Render the kinds that have a handler of their own, else None."""
+    """Traduz os tipos que têm tratador próprio, ou devolve None."""
     if kind == "integer_literal":
         return _literal(element)
     if kind == "enumeration_literal":
@@ -316,24 +316,24 @@ _HANDLERS: dict[str, Callable[[Context, Element], Value]] = {
 
 
 def render(ctx: Context, element: Element) -> Value:
-    """Render an expression of the syntax tree.
+    """Traduz uma expressão da árvore sintática.
 
     Parameters
     ----------
     ctx : Context
-        The index of the tree and the entity.
+        O índice da árvore e a entidade.
     element : Element
-        The expression node.
+        O nó da expressão.
 
     Returns
     -------
     Value
-        The SystemVerilog text and the value when it is constant.
+        O texto em SystemVerilog e o valor quando ela é constante.
 
     Raises
     ------
     ExtractError
-        If the expression uses a construct with no SystemVerilog form.
+        Se a expressão usa uma construção sem forma em SystemVerilog.
     """
     kind = element.get("kind", "")
     rendered = _render_kind(ctx, element, kind)

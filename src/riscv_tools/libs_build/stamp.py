@@ -1,4 +1,4 @@
-"""Read and check the `stamp.json` that `libs-build` writes."""
+"""Lê e confere o `stamp.json` que o `libs-build` escreve."""
 
 import hashlib
 import json
@@ -21,17 +21,17 @@ _REQUIRED_LIBGCC = ("libgcc.a", "crtbegin.o", "crtend.o")
 
 
 def _sha256(path: Path) -> str:
-    """Hash a file.
+    """Calcula o hash de um arquivo.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     str
-        The SHA-256, in hexadecimal.
+        O SHA-256, em hexadecimal.
     """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -41,22 +41,22 @@ def _sha256(path: Path) -> str:
 
 
 def _read(folder: Path) -> dict[str, Any]:
-    """Read the stamp of a folder.
+    """Lê o carimbo de uma pasta.
 
     Parameters
     ----------
     folder : Path
-        The folder.
+        A pasta.
 
     Returns
     -------
     dict of {str: Any}
-        The JSON mapping.
+        O mapeamento do JSON.
 
     Raises
     ------
     LibsBuildError
-        The stamp is missing or is not a JSON mapping.
+        O carimbo falta ou não é um mapeamento JSON.
     """
     path = folder / STAMP
     try:
@@ -69,19 +69,19 @@ def _read(folder: Path) -> dict[str, Any]:
 
 
 def _mismatch(stamp: dict[str, Any], key: CacheKey) -> list[str]:
-    """List the fields of a stamp that differ from the key.
+    """Lista os campos de um carimbo que diferem da chave.
 
     Parameters
     ----------
     stamp : dict of {str: Any}
-        The stamp read.
+        O carimbo lido.
     key : CacheKey
-        The key expected.
+        A chave esperada.
 
     Returns
     -------
     list of str
-        One `field: found, expected` text per difference.
+        Um texto `field: found, expected` por diferença.
     """
     expected: dict[str, Any] = {
         "march": key.march,
@@ -101,19 +101,19 @@ def _mismatch(stamp: dict[str, Any], key: CacheKey) -> list[str]:
 
 
 def _hash_errors(stamp: dict[str, Any], folder: Path) -> list[str]:
-    """List the libraries whose hash is not the one of the stamp.
+    """Lista as bibliotecas cujo hash não é o do carimbo.
 
     Parameters
     ----------
     stamp : dict of {str: Any}
-        The stamp read.
+        O carimbo lido.
     folder : Path
-        The folder of the libraries.
+        A pasta das bibliotecas.
 
     Returns
     -------
     list of str
-        One text per file that is missing or differs.
+        Um texto por arquivo que falta ou difere.
     """
     hashes = stamp.get("sha256")
     if not isinstance(hashes, dict):
@@ -129,19 +129,19 @@ def _hash_errors(stamp: dict[str, Any], folder: Path) -> list[str]:
 
 
 def verify(folder: Path, key: CacheKey) -> list[str]:
-    """Check a folder of libraries against the key it should have.
+    """Confere uma pasta de bibliotecas contra a chave esperada.
 
     Parameters
     ----------
     folder : Path
-        The folder.
+        A pasta.
     key : CacheKey
-        The key expected.
+        A chave esperada.
 
     Returns
     -------
     list of str
-        The problems found; empty when the folder is the one of the key.
+        Os problemas achados. Vazia quando a pasta é a da chave.
     """
     try:
         stamp = _read(folder)

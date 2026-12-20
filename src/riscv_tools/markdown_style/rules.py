@@ -1,4 +1,4 @@
-"""The rules of the Markdown guide that a program can check."""
+"""As regras do guia de Markdown que um programa consegue conferir."""
 
 import re
 from collections.abc import Iterator
@@ -30,16 +30,17 @@ _TOP_LEVEL = 2
 
 
 class Problem(NamedTuple):
-    """A rule a line of a file breaks.
+    """Uma regra que uma linha de um arquivo quebra.
 
     Attributes
     ----------
     line : int
-        The line, counted from 1; 0 for the file as a whole.
+        A linha, contada a partir de 1. Vale 0 para o arquivo como um
+        todo.
     rule : str
-        The name of the rule.
+        O nome da regra.
     message : str
-        What is wrong.
+        O que está errado.
     """
 
     line: int
@@ -48,16 +49,17 @@ class Problem(NamedTuple):
 
 
 def _walk(text: str) -> Iterator[tuple[int, str, str | None]]:
-    """Walk the lines and tell prose, opening fences and code apart.
+    """Percorre as linhas e separa prosa, aberturas de bloco e código.
 
-    A block closes with a fence of the same character, at least as long
-    as the one that opened it and with no language (CommonMark).
+    Um bloco fecha com uma cerca do mesmo caractere, pelo menos tão
+    longa quanto a que o abriu e sem linguagem (CommonMark).
 
     Yields
     ------
     tuple of int, str and str or None
-        The line number, the line and what it is: None for prose, the
-        language for an opening fence; code lines are not given.
+        O número da linha, a linha e o que ela é. Vale None para prosa e
+        a linguagem para uma abertura de bloco. As linhas de código não
+        são entregues.
     """
     fence = ""
     for number, line in enumerate(text.splitlines(), start=1):
@@ -73,17 +75,17 @@ def _walk(text: str) -> Iterator[tuple[int, str, str | None]]:
 
 
 def prose_lines(text: str) -> Iterator[tuple[int, str]]:
-    """Walk the lines of a document that are outside fenced code.
+    """Percorre as linhas de um documento que estão fora de código.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Yields
     ------
     tuple of int and str
-        The line number, from 1, and the line.
+        O número da linha, a partir de 1, e a linha.
     """
     for number, line, info in _walk(text):
         if info is None:
@@ -91,17 +93,17 @@ def prose_lines(text: str) -> Iterator[tuple[int, str]]:
 
 
 def check_em_dash(text: str) -> list[Problem]:
-    """Find the em dashes outside code.
+    """Acha os travessões fora de código.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     list of Problem
-        One problem for each line with the character.
+        Um problema para cada linha com o caractere.
     """
     return [
         Problem(number, "no-em-dash", "em dash outside code")
@@ -111,18 +113,18 @@ def check_em_dash(text: str) -> list[Problem]:
 
 
 def _plain(text: str) -> str:
-    """Strip from a text what the colon rule does not count.
+    """Tira de um texto o que a regra do dois-pontos não conta.
 
     Parameters
     ----------
     text : str
-        A block of prose or a row of a table.
+        Um bloco de prosa ou uma linha de tabela.
 
     Returns
     -------
     str
-        The text without inline code, link targets, URLs and times,
-        with the same number of lines.
+        O texto sem código em linha, destinos de link, URLs e horários,
+        com o mesmo número de linhas.
     """
     text = _CODE_SPAN.sub(lambda m: "\n" * m.group().count("\n"), text)
     text = _LINK_TARGET.sub("]", text)
@@ -131,10 +133,10 @@ def _plain(text: str) -> str:
 
 
 def _blocks(text: str) -> Iterator[list[tuple[int, str]]]:
-    """Group the lines of prose that are one paragraph or list item.
+    """Agrupa as linhas de prosa que são um parágrafo ou item de lista.
 
-    A blank line, a fence, a heading, a table row, a new list item and a
-    change of quote end a block.
+    Uma linha em branco, uma cerca, um título, uma linha de tabela, um
+    item novo de lista e uma mudança de citação encerram um bloco.
     """
     block: list[tuple[int, str]] = []
     for number, line in prose_lines(text):
@@ -148,7 +150,7 @@ def _blocks(text: str) -> Iterator[list[tuple[int, str]]]:
 
 
 def _continues(last: tuple[int, str], number: int, line: str) -> bool:
-    """Tell whether a line goes on with the block of the last one."""
+    """Diz se uma linha continua o bloco da anterior."""
     previous, text = last
     if number != previous + 1 or not line.strip() or _ALONE.match(text):
         return False
@@ -158,17 +160,17 @@ def _continues(last: tuple[int, str], number: int, line: str) -> bool:
 
 
 def _units(text: str) -> Iterator[tuple[int, str]]:
-    """Split a block into the cells or sentences the colon rule counts.
+    """Divide um bloco nas células ou frases que a regra conta.
 
     Parameters
     ----------
     text : str
-        The plain text of the block.
+        O texto limpo do bloco.
 
     Yields
     ------
     tuple of int and str
-        Where the unit starts in the text, and the unit.
+        Onde a unidade começa no texto, e a unidade.
     """
     if text.lstrip().startswith("|"):
         for cell in text.strip().strip("|").split("|"):
@@ -182,7 +184,7 @@ def _units(text: str) -> Iterator[tuple[int, str]]:
 
 
 def _colon_lines(block: list[tuple[int, str]]) -> Iterator[int]:
-    """Give the line of each second colon of a unit of the block."""
+    """Devolve a linha de cada segundo dois-pontos de uma unidade."""
     first_number, first_line = block[0]
     lines = [_BOLD_LABEL.sub("", first_line, count=1)]
     lines += [line for _number, line in block[1:]]
@@ -194,18 +196,18 @@ def _colon_lines(block: list[tuple[int, str]]) -> Iterator[int]:
 
 
 def check_colons(text: str) -> list[Problem]:
-    """Find the sentences and cells with more than one colon.
+    """Acha as frases e células com mais de um dois-pontos.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     list of Problem
-        One problem for each line where such a sentence gets its second
-        colon.
+        Um problema para cada linha em que uma frase dessas recebe o
+        segundo dois-pontos.
     """
     found = {
         number
@@ -220,17 +222,17 @@ def check_colons(text: str) -> list[Problem]:
 
 
 def check_sections(text: str) -> list[Problem]:
-    """Find the sections that are not numbered in sequence.
+    """Acha as seções que não estão numeradas em sequência.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     list of Problem
-        One problem for each `##` or `###` heading out of order.
+        Um problema para cada título `##` ou `###` fora de ordem.
     """
     problems: list[Problem] = []
     state = [0, 0]
@@ -245,21 +247,21 @@ def check_sections(text: str) -> list[Problem]:
 def _heading_problem(
     number: int, match: re.Match[str], state: list[int]
 ) -> Problem | None:
-    """Check the number of one heading and advance the counters.
+    """Confere o número de um título e avança os contadores.
 
     Parameters
     ----------
     number : int
-        The line of the heading.
+        A linha do título.
     match : re.Match of str
-        The heading, split into its marks and text.
+        O título, dividido em marcas e texto.
     state : list of int
-        The current section and subsection; updated in place.
+        A seção e a subseção atuais, atualizadas no lugar.
 
     Returns
     -------
     Problem or None
-        The problem, or None when the heading is right.
+        O problema, ou None quando o título está certo.
     """
     mark = _NUMBER.match(f"{match['text']} ")
     top = len(match["hashes"]) == _TOP_LEVEL
@@ -281,19 +283,19 @@ def _heading_problem(
 
 
 def _out_of_order(number: int, expected: str) -> Problem:
-    """Build the problem of a heading with the wrong number.
+    """Monta o problema de um título com o número errado.
 
     Parameters
     ----------
     number : int
-        The line of the heading.
+        A linha do título.
     expected : str
-        The number the heading should start with.
+        O número com que o título deveria começar.
 
     Returns
     -------
     Problem
-        The problem.
+        O problema.
     """
     return Problem(
         number, "numbered-sections", f"heading should start with {expected}"
@@ -301,21 +303,21 @@ def _out_of_order(number: int, expected: str) -> Problem:
 
 
 def check_title(text: str) -> list[Problem]:
-    """Find a document whose only `#` title is not on the first line.
+    """Acha um documento com o título `#` fora da primeira linha.
 
-    A title written in HTML on the first line counts, and a document
-    with no title and no section is left alone.
+    Um título escrito em HTML na primeira linha conta, e um documento
+    sem título e sem seção fica como está.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     list of Problem
-        One problem for each `#` out of place, or one for a document
-        that has sections and no title.
+        Um problema para cada `#` fora do lugar, ou um para um documento
+        que tem seções e não tem título.
     """
     lines = text.splitlines()
     html = bool(lines) and lines[0].lstrip().startswith("<h1")
@@ -336,21 +338,21 @@ def check_title(text: str) -> list[Problem]:
 def check_selector(
     text: str, name: str, files: tuple[str, ...]
 ) -> list[Problem]:
-    """Find a README or CONTRIBUTING without the language selector.
+    """Acha um README ou CONTRIBUTING sem o seletor de língua.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
     name : str
-        The file name, such as `README.en.md`.
+        O nome do arquivo, como `README.en.md`.
     files : tuple of str
-        The names that need the selector, such as `README`.
+        Os nomes que precisam do seletor, como `README`.
 
     Returns
     -------
     list of Problem
-        One problem when the selector is missing from the top.
+        Um problema quando o seletor falta no topo.
     """
     if name.split(".", maxsplit=1)[0] not in files:
         return []
@@ -361,18 +363,18 @@ def check_selector(
 
 
 def check_footer(text: str) -> list[Problem]:
-    """Find a document that does not end with the copyright line.
+    """Acha um documento que não termina com a linha de copyright.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     list of Problem
-        One problem when the last line has no copyright and no link to
-        the license.
+        Um problema quando a última linha não tem o copyright e um link
+        para a licença.
     """
     lines = text.splitlines()
     while lines and not lines[-1].strip():
@@ -384,17 +386,17 @@ def check_footer(text: str) -> list[Problem]:
 
 
 def fence_openings(text: str) -> Iterator[tuple[int, str]]:
-    """Walk the opening fences of the code blocks of a document.
+    """Percorre as cercas de abertura dos blocos de código.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Yields
     ------
     tuple of int and str
-        The line of the fence and what follows the marks, the language.
+        A linha da cerca e o que vem depois das marcas, a linguagem.
     """
     for number, _line, info in _walk(text):
         if info is not None:
@@ -402,17 +404,17 @@ def fence_openings(text: str) -> Iterator[tuple[int, str]]:
 
 
 def check_fences(text: str) -> list[Problem]:
-    """Find the code blocks that open without a language.
+    """Acha os blocos de código que abrem sem linguagem.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     list of Problem
-        One problem for each opening fence with no language.
+        Um problema para cada cerca de abertura sem linguagem.
     """
     return [
         Problem(number, "code-fence-language", "fence has no language")
@@ -422,18 +424,18 @@ def check_fences(text: str) -> list[Problem]:
 
 
 def shape(text: str) -> tuple[int, int, int]:
-    """Count what a mirrored pair must have in common.
+    """Conta o que um par espelhado precisa ter em comum.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     tuple of int, int and int
-        The number of sections (`##` and `###`), of tables and of code
-        blocks.
+        O número de seções (`##` e `###`), de tabelas e de blocos de
+        código.
     """
     sections = tables = 0
     inside_table = False

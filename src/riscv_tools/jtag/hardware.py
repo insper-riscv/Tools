@@ -1,4 +1,4 @@
-"""Live reading of `jtagconfig`: every cable and the chain behind it."""
+"""Leitura ao vivo do `jtagconfig`: cada cabo e a cadeia atrás dele."""
 
 import re
 import subprocess
@@ -21,17 +21,17 @@ _VERSION_MASK = 0x0FFFFFFF
 
 @dataclass(frozen=True)
 class ChainDevice:
-    """One device of a JTAG chain, as `jtagconfig` prints it.
+    """Um dispositivo de uma cadeia JTAG, como o `jtagconfig` imprime.
 
     Attributes
     ----------
     position : int
-        1-based position in the chain, the `@N` of the Quartus
-        device identity.
+        Posição na cadeia, a partir de 1, o `@N` da identidade de
+        dispositivo do Quartus.
     idcode : str
-        The IDCODE in upper case, eight hex digits.
+        O IDCODE em maiúsculas, com oito dígitos hex.
     name : str
-        The name pattern `jtagconfig` prints beside the IDCODE.
+        O padrão de nome que o `jtagconfig` imprime ao lado do IDCODE.
     """
 
     position: int
@@ -40,33 +40,34 @@ class ChainDevice:
 
     @property
     def identity(self) -> str:
-        """Return the Quartus device identity of the device.
+        """Devolve a identidade do dispositivo no formato do Quartus.
 
         Returns
         -------
         str
-            The `@N: name (0xIDCODE)` string that Quartus takes as
-            `-device_name`, the same form as `quartus.jtag_device`.
+            A string `@N: name (0xIDCODE)` que o Quartus aceita como
+            `-device_name`, no mesmo formato de `quartus.jtag_device`.
         """
         return f"@{self.position}: {self.name} (0x{self.idcode})"
 
 
 @dataclass(frozen=True)
 class Cable:
-    """One cable listed by `jtagconfig` and the chain behind it.
+    """Um cabo listado pelo `jtagconfig` e a cadeia atrás dele.
 
     Attributes
     ----------
     name : str
-        The cable name, for example `USB-Blaster [1-2]` or
-        `DE-SoC [USB-1]`; it drifts across reboots, so it only
-        serves as the `-c` argument of one session.
+        O nome do cabo, por exemplo `USB-Blaster [1-2]` ou
+        `DE-SoC [USB-1]`; ele muda entre reinicializações, então serve
+        só como argumento `-c` de uma sessão.
     devices : tuple of ChainDevice
-        The devices of the chain, in order; empty when the chain
-        could not be read.
+        Os dispositivos da cadeia, em ordem; vazia quando a cadeia não
+        pôde ser lida.
     error : str or None
-        The text `jtagconfig` printed instead of a chain (for example
-        `Unable to read device chain - JTAG chain broken`), or None.
+        O texto que o `jtagconfig` imprimiu no lugar de uma cadeia (por
+        exemplo `Unable to read device chain - JTAG chain broken`), ou
+        None.
     """
 
     name: str
@@ -75,67 +76,67 @@ class Cable:
 
     @property
     def broken(self) -> bool:
-        """Tell whether the chain of the cable is reported broken.
+        """Informa se a cadeia do cabo é dada como quebrada.
 
         Returns
         -------
         bool
-            True when `jtagconfig` printed an error for this cable.
+            True quando o `jtagconfig` imprimiu um erro para este cabo.
         """
         return self.error is not None
 
     @property
     def bus_port(self) -> str | None:
-        """Return the `<bus>-<port>` of a cable named `Name [bus-port]`.
+        """Devolve o `<bus>-<port>` de um cabo `Name [bus-port]`.
 
         Returns
         -------
         str or None
-            The `1-2` of `USB-Blaster [1-2]`, or None for a name
-            without it (the USB-Blaster II prints `DE-SoC [USB-1]`).
+            O `1-2` de `USB-Blaster [1-2]`, ou None para um nome sem
+            isso (o USB-Blaster II imprime `DE-SoC [USB-1]`).
         """
         found = _BUS_PORT.search(self.name)
         return found.group(1) if found else None
 
 
 def idcode_of(device_name: str | None) -> str | None:
-    """Pull the JTAG IDCODE out of a device identity string.
+    """Extrai o IDCODE JTAG de uma string de identidade de dispositivo.
 
     Parameters
     ----------
     device_name : str or None
-        The `quartus.jtag_device` of the config, for example
+        O `quartus.jtag_device` da configuração, por exemplo
         `@1: 5CE(BA4|FA4) (0x02B050DD)`.
 
     Returns
     -------
     str or None
-        The IDCODE in upper case (`02B050DD`), or None when the string
-        has none.
+        O IDCODE em maiúsculas (`02B050DD`), ou None quando a string não
+        tem um.
     """
     found = _IDCODE.search(device_name or "")
     return found.group(1).upper() if found else None
 
 
 def same_idcode(left: str, right: str) -> bool:
-    """Compare two IDCODEs without the 4 bits of version.
+    """Compara dois IDCODEs sem os 4 bits de versão.
 
     Parameters
     ----------
     left, right : str
-        IDCODEs of eight hex digits, in any case.
+        IDCODEs de oito dígitos hex, em qualquer caixa.
 
     Returns
     -------
     bool
-        True when they are equal ignoring the version field that IEEE
-        1149.1 reserves in the top 4 bits of every IDCODE.
+        True quando são iguais, ignorando o campo de versão que a IEEE
+        1149.1 reserva nos 4 bits mais altos de todo IDCODE.
     """
     return (int(left, 16) & _VERSION_MASK) == (int(right, 16) & _VERSION_MASK)
 
 
 def _cable(name: str, body: list[str]) -> Cable:
-    """Build a cable from its header name and the lines under it."""
+    """Monta um cabo pelo nome do cabeçalho e pelas linhas sob ele."""
     devices: list[ChainDevice] = []
     errors: list[str] = []
     for line in body:
@@ -154,19 +155,19 @@ def _cable(name: str, body: list[str]) -> Cable:
 
 
 def parse_jtagconfig(text: str) -> list[Cable]:
-    """Parse the output of `jtagconfig` into every cable listed.
+    """Interpreta a saída do `jtagconfig` em todos os cabos listados.
 
     Parameters
     ----------
     text : str
-        The standard output of `jtagconfig`.
+        A saída padrão do `jtagconfig`.
 
     Returns
     -------
     list of Cable
-        One entry per `N) <cable>` line, in the order printed. A line
-        under a cable that is not a device (the "chain broken" and
-        "unable to lock" messages) becomes the `error` of the cable.
+        Uma entrada por linha `N) <cable>`, na ordem impressa. Uma linha
+        sob um cabo que não é um dispositivo (as mensagens "chain
+        broken" e "unable to lock") vira o `error` do cabo.
     """
     blocks: list[tuple[str, list[str]]] = []
     for line in text.splitlines():
@@ -179,7 +180,7 @@ def parse_jtagconfig(text: str) -> list[Cable]:
 
 
 def _run_jtagconfig(*, check: bool) -> subprocess.CompletedProcess[str]:
-    """Run `jtagconfig` once, capturing its output as text."""
+    """Executa o `jtagconfig` uma vez, capturando a saída como texto."""
     return run_tool(
         ["jtagconfig"],
         check=check,
@@ -190,27 +191,27 @@ def _run_jtagconfig(*, check: bool) -> subprocess.CompletedProcess[str]:
 
 
 def read_cables() -> list[Cable]:
-    """Run `jtagconfig` and list every cable with its chain.
+    """Executa o `jtagconfig` e lista cada cabo com sua cadeia.
 
-    This is the only reading of `jtagconfig` of the whole project:
-    the cable choice, the board identification and the diagnostics
-    all go through it.
+    Esta é a única leitura do `jtagconfig` no projeto inteiro: a escolha
+    do cabo, a identificação da placa e os diagnósticos passam todos por
+    ela.
 
     Returns
     -------
     list of Cable
-        Every cable, possibly none.
+        Todos os cabos, possivelmente nenhum.
 
     Raises
     ------
     subprocess.CalledProcessError
-        `jtagconfig` ran and failed.
+        O `jtagconfig` rodou e falhou.
     """
     return parse_jtagconfig(_run_jtagconfig(check=True).stdout)
 
 
 def _forced(cables: list[Cable], name: str, wanted: str | None) -> str:
-    """Check a cable forced by name and return it."""
+    """Confere um cabo imposto pelo nome e o devolve."""
     found = next((c for c in cables if c.name == name), None)
     if found is None:
         listed = ", ".join(c.name for c in cables)
@@ -223,7 +224,7 @@ def _forced(cables: list[Cable], name: str, wanted: str | None) -> str:
 
 
 def _with_idcode(cables: Sequence[Cable], wanted: str | None) -> str | None:
-    """Return the first cable whose chain lists the IDCODE, if any."""
+    """Devolve o primeiro cabo cuja cadeia lista o IDCODE, se houver."""
     if not wanted:
         return None
     for listed in cables:
@@ -235,39 +236,41 @@ def _with_idcode(cables: Sequence[Cable], wanted: str | None) -> str | None:
 def detect_jtag_hardware(
     device_name: str | None = None, cable: str | None = None
 ) -> str:
-    """Detect the live JTAG hardware name for the -c flag of Quartus.
+    """Detecta o nome atual do hardware JTAG para o -c do Quartus.
 
-    The name suffix reflects USB topology, not the physical cable, and
-    drifts across reboots, so it is read from `jtagconfig` instead of
-    the config. A machine with several cables (the workstation has
-    four FPGAs) is told apart by the IDCODE of the chip on each cable:
-    with `device_name` the cable whose chain lists that IDCODE is the
-    one returned. The board identification of `riscv_tools.board`
-    builds on `read_cables` and adds the USB port to this choice.
+    O sufixo do nome reflete a topologia USB, não o cabo físico, e muda
+    entre reinicializações, por isso é lido do `jtagconfig` e não da
+    configuração. Numa máquina com vários cabos (a workstation tem
+    quatro FPGAs), eles se distinguem pelo IDCODE do chip de cada cabo:
+    com `device_name`, o devolvido é o cabo cuja cadeia lista esse
+    IDCODE. A
+    identificação de placa de `riscv_tools.board` se apoia em
+    `read_cables` e acrescenta a porta USB a essa escolha.
 
     Parameters
     ----------
     device_name : str, optional
-        The chip identity of the project (`quartus.jtag_device`); its
-        IDCODE chooses the cable. Without it, or when no cable lists
-        the IDCODE, the first cable is taken.
+        A identidade do chip do projeto (`quartus.jtag_device`); o
+        IDCODE dela escolhe o cabo. Sem ela, ou quando nenhum cabo lista
+        o IDCODE, pega-se o primeiro cabo.
 
     cable : str, optional
-        A cable name forced by the caller (`--cable`): it must be
-        listed and, with `device_name`, its chain must list the IDCODE.
+        Um nome de cabo imposto por quem chama (`--cable`): ele tem de
+        estar listado e, com `device_name`, sua cadeia tem de listar o
+        IDCODE.
 
     Returns
     -------
     str
-        The full cable name, for example "USB-Blaster [<bus>-<port>]",
-        as `jtagconfig` currently reports it.
+        O nome completo do cabo, por exemplo "USB-Blaster
+        [<bus>-<port>]", como o `jtagconfig` informa no momento.
 
     Raises
     ------
     RuntimeError
-        `jtagconfig`'s output has no cable line (cable unplugged,
-        driver not loaded, etc), or a forced cable is not listed or
-        lacks the IDCODE.
+        A saída do `jtagconfig` não tem linha de cabo (cabo
+        desconectado, driver não carregado etc.), ou um cabo imposto não
+        está listado ou não tem o IDCODE.
     """
     cables = read_cables()
     if not cables:
@@ -279,20 +282,22 @@ def detect_jtag_hardware(
 
 
 def jtag_chain_healthy() -> bool:
-    """Check whether `jtagconfig` reports a working device chain.
+    """Confere se o `jtagconfig` informa uma cadeia funcionando.
 
-    detect_jtag_hardware can find the cable while the chain beneath it
-    is broken, because "chain broken" is a separate line of the
-    `jtagconfig` output. Meant for polling after a physical power-cycle.
+    detect_jtag_hardware pode achar o cabo enquanto a cadeia sob ele
+    está quebrada, porque "chain broken" é uma linha à parte na saída do
+    `jtagconfig`. Serve para consultas repetidas depois de um
+    desligamento e religamento físico.
 
     Returns
     -------
     bool
-        False if `jtagconfig` reports "chain broken" (case-insensitive)
-        anywhere in its output, or if `jtagconfig` itself fails to run
-        at all (cable unplugged, driver issue, etc, treated as
-        "still not healthy" rather than raising, since this is meant
-        to be polled in a loop). True otherwise.
+        False se o `jtagconfig` informa "chain broken" (sem distinguir
+        maiúsculas) em qualquer ponto da saída, ou se o próprio
+        `jtagconfig` nem consegue rodar (cabo desconectado, problema de
+        driver etc., tratado como "ainda não está saudável" em vez de
+        levantar exceção, já que a função é para ser chamada em laço).
+        True caso contrário.
     """
     try:
         out = _run_jtagconfig(check=False)

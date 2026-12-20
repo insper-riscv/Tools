@@ -1,4 +1,4 @@
-"""What the compile of a test adds to its line for the libraries."""
+"""O que as bibliotecas acrescentam à compilação de um teste."""
 
 import functools
 from pathlib import Path
@@ -21,23 +21,23 @@ from riscv_tools.multilib.toolchain import Toolchain, readelf_of
 def _libraries(
     gcc: str, request: Request, cache: str, builder: str
 ) -> Libraries:
-    """Resolve the libraries of one request once per process.
+    """Resolve as bibliotecas de um pedido uma vez por processo.
 
     Parameters
     ----------
     gcc : str
-        The driver.
+        O driver.
     request : Request
-        The `-march`, the `-mabi` and the headers of the threads.
+        O `-march`, o `-mabi` e os cabeçalhos das threads.
     cache : str
-        The cache folder.
+        A pasta do cache.
     builder : str
-        The generator of the image.
+        O gerador da imagem.
 
     Returns
     -------
     Libraries
-        The key and the folder, if any.
+        A chave e a pasta, se houver.
     """
     return resolve(
         Toolchain(gcc, readelf_of(gcc)),
@@ -51,26 +51,27 @@ def _libraries(
 def library_flags(
     toolchain_cfg: dict[str, Any], march: str, abi: str, cxx: bool
 ) -> list[str]:
-    """Give the options of the generated libraries a test needs.
+    """Dá as opções das bibliotecas geradas de que um teste precisa.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; `libs_cache` is the
-        cache folder (absolute), `libs_build` names the generator and
-        `pthread_include` is the folder of a C++ project with threads.
+        A seção `toolchain:` da configuração do projeto. Nela,
+        `libs_cache` é a pasta do cache (absoluta), `libs_build` nomeia
+        o gerador e `pthread_include` é a pasta de um projeto C++ com
+        threads.
     march : str
-        The `-march` value of the test.
+        O valor de `-march` do teste.
     abi : str
-        The `-mabi` value of the test.
+        O valor de `-mabi` do teste.
     cxx : bool
-        True for a C++ test, which also needs the headers.
+        True para um teste C++, que também precisa dos cabeçalhos.
 
     Returns
     -------
     list of str
-        Nothing without `libs_cache` or when the image has the variant,
-        otherwise `-isystem` (C++ only), `-B` and `-L` of the folder.
+        Nada sem `libs_cache` ou quando a imagem tem a variante. Caso
+        contrário, `-isystem` (só em C++), `-B` e `-L` da pasta.
     """
     cache = toolchain_cfg.get("libs_cache")
     if not cache:

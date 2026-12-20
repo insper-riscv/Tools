@@ -1,11 +1,11 @@
-"""Generate a golden reference by running a test's ELF under Spike.
+"""Gera um golden de referência rodando o ELF de um teste no Spike.
 
-When the program writes its HTIF "done" value to tohost, Spike exits
-and writes the memory range between the `begin_signature` and
-`end_signature` symbols to a signature file, one 32-bit word per line.
-Those symbols are added to a temporary copy of the ELF, so the
-project's link script needs nothing extra. The golden is whatever the
-program left in the range, whether it signalled pass or fail.
+Quando o programa escreve no tohost o valor HTIF de "pronto", o Spike
+sai e grava num arquivo de assinatura a faixa de memória entre os
+símbolos `begin_signature` e `end_signature`, uma palavra de 32 bits por
+linha. Esses símbolos são acrescentados a uma cópia temporária do ELF,
+então o linker script do projeto não precisa de nada a mais. O golden é
+o que o programa deixou na faixa, tenha ele sinalizado passa ou falha.
 """
 
 import json
@@ -26,44 +26,45 @@ from riscv_tools.spike_exec import (
     symbol_address,
 )
 
-# `nm -S` prints 4 whitespace-separated fields per sized symbol line:
-# address, size, type, name.
+# `nm -S` imprime 4 campos separados por espaço em cada linha de símbolo
+# com tamanho: endereço, tamanho, tipo, nome.
 _NM_SIZED_LINE_FIELDS = 4
 _WORD_BYTES = 4
 _BYTE_MASK = 0xFF
 
 
 def symbol_range(nm_bin: str, elf_path: Path, symbol: str) -> tuple[int, int]:
-    """Resolve a data symbol's [start, end) byte range from an ELF.
+    """Obtém de um ELF a faixa de bytes [start, end) de um símbolo.
 
-    A test declares one C global (for example ``volatile unsigned int
-    results[3];``) or one asm label with an explicit ``.size`` directive
-    as its results region, instead of passing --start and --end by hand.
-    The range comes from ``nm -S``, which reports the size of every
-    sized symbol.
+    Um teste declara uma variável global em C (por exemplo ``volatile
+    unsigned int results[3];``) ou um rótulo em asm com uma diretiva
+    ``.size`` explícita como sua região de resultados, em vez de passar
+    --start e --end à mão. A faixa vem do ``nm -S``, que informa o
+    tamanho de todo símbolo que tem um.
 
     Parameters
     ----------
     nm_bin : str
-        `nm` binary name/path for the target toolchain.
+        Nome ou caminho do binário `nm` da toolchain alvo.
     elf_path : Path
-        Path to the ELF to inspect.
+        Caminho do ELF a inspecionar.
     symbol : str
-        Symbol name to look up (e.g. "results").
+        Nome do símbolo a procurar (por exemplo "results").
 
     Returns
     -------
     tuple of (int, int)
-        (start, end) byte addresses; end is start + the symbol's
-        size, exclusive, same shape generate_golden's addr_start/
-        addr_end expect.
+        Os endereços de byte (start, end); end é start + o tamanho do
+        símbolo, exclusivo, no mesmo formato que addr_start/addr_end de
+        generate_golden esperam.
 
     Raises
     ------
     RuntimeError
-        symbol isn't present in elf_path's symbol table, or has a
-        recorded size of 0 (e.g. it's a code label, not a sized data
-        object; `nm -S` only reports real sizes for the latter).
+        symbol não está na tabela de símbolos de elf_path, ou tem
+        tamanho registrado 0 (por exemplo, é um rótulo de código e não
+        um objeto de dados com tamanho; o `nm -S` só informa tamanhos
+        reais para estes últimos).
     """
     out = nm_listing(nm_bin, elf_path, "-S")
     for line in out.splitlines():
@@ -88,45 +89,47 @@ def generate_golden(
     data_base: int = 0,
     timeout_s: float = 60.0,
 ) -> dict[int, int]:
-    """Run elf_path under Spike and snapshot a data memory range.
+    """Roda elf_path no Spike e captura uma faixa da memória de dados.
 
-    Snapshots the moment the program signals HTIF completion via tohost.
+    A captura é feita no momento em que o programa sinaliza o término
+    HTIF pelo tohost.
 
     Parameters
     ----------
     target : SpikeTarget
-        The Spike run settings: binaries, `--isa=` value, memory regions
-        (every region of real memory, passed as Spike's `-m`) and the
-        tohost and entry symbols.
+        As configurações da execução no Spike: binários, valor de
+        `--isa=`, regiões de memória (toda região de memória real,
+        passada como o `-m` do Spike) e os símbolos tohost e de entrada.
     elf_path : Path
-        Path to the compiled test ELF to run.
+        Caminho do ELF de teste compilado a rodar.
     addr_range : tuple of (int, int)
-        The (start, end) byte addresses to snapshot. `start` is
-        inclusive and `end` exclusive; both are ABSOLUTE ELF/Spike
-        addresses (e.g. straight from `nm`), not data memory-relative.
-        The range is rounded up to whole 32-bit words, so a 1-byte
-        symbol yields the 4 bytes of its word.
+        Os endereços de byte (start, end) a capturar. `start` é
+        inclusivo e `end` exclusivo; os dois são endereços ABSOLUTOS de
+        ELF/Spike (por exemplo direto do `nm`), não relativos à memória
+        de dados. A faixa é arredondada para cima em palavras inteiras
+        de 32 bits, então um símbolo de 1 byte rende os 4 bytes da sua
+        palavra.
     data_base : int, optional
-        RAM's base byte address (memory.data_base). It is subtracted
-        from every address, so the golden keys are data memory-relative.
-        Default 0.
+        Endereço de byte base da RAM (memory.data_base). Ele é subtraído
+        de todo endereço, então as chaves do golden são relativas à
+        memória de dados. Padrão 0.
     timeout_s : float, optional
-        Seconds to wait for the program to signal completion.
+        Segundos de espera pelo sinal de término do programa.
 
     Returns
     -------
     dict of {int: int}
-        A {byte_address: byte_value} dict covering every address in
-        [start, end), data memory-relative (see data_base), in the
-        same shape mem_validator.compare's golden JSON expects (see
-        write_golden_json).
+        Um dict {byte_address: byte_value} cobrindo todo endereço em
+        [start, end), relativo à memória de dados (ver data_base), no
+        mesmo formato que o golden JSON de mem_validator.compare espera
+        (ver write_golden_json).
 
     Raises
     ------
     RuntimeError
-        Spike didn't write a signature (the program never signalled
-        completion within timeout_s, or Spike failed), or the signature
-        has an unexpected size.
+        O Spike não gravou uma assinatura (o programa não sinalizou o
+        término dentro de timeout_s, ou o Spike falhou), ou a assinatura
+        tem um tamanho inesperado.
     """
     addr_start, addr_end = addr_range
     word_count = -(-(addr_end - addr_start) // _WORD_BYTES)
@@ -153,25 +156,25 @@ def generate_golden(
 
 
 def word_range(addr_range: tuple[int, int], size: int) -> tuple[int, int]:
-    """Round a byte range up to whole words of `size` bytes.
+    """Arredonda uma faixa de bytes a palavras inteiras de `size`.
 
     Parameters
     ----------
     addr_range : tuple of (int, int)
-        The (start, end) byte addresses, `end` exclusive.
+        Os endereços de byte (start, end), com `end` exclusivo.
     size : int
-        The word size in bytes (4 or 8).
+        O tamanho da palavra em bytes (4 ou 8).
 
     Returns
     -------
     tuple of (int, int)
-        The same start and an end that makes the length a multiple of
+        O mesmo start e um end que faz o comprimento ser múltiplo de
         `size`.
 
     Raises
     ------
     ValueError
-        The start is not a multiple of `size`.
+        O start não é múltiplo de `size`.
     """
     start, end = addr_range
     if start % size:
@@ -180,25 +183,26 @@ def word_range(addr_range: tuple[int, int], size: int) -> tuple[int, int]:
 
 
 def group_words(golden: dict[int, int], size: int) -> dict[int, int]:
-    """Join the bytes of a golden into little-endian words.
+    """Junta os bytes de um golden em palavras little-endian.
 
     Parameters
     ----------
     golden : dict of {int: int}
-        A {byte_address: byte_value} dict, e.g. from generate_golden.
+        Um dict {byte_address: byte_value}, por exemplo de
+        generate_golden.
     size : int
-        The word size in bytes (4 for 32 bits, 8 for 64 bits).
+        O tamanho da palavra em bytes (4 para 32 bits, 8 para 64 bits).
 
     Returns
     -------
     dict of {int: int}
-        A {word_address: word_value} dict, where the address is the one
-        of the word's first byte.
+        Um dict {word_address: word_value}, em que o endereço é o do
+        primeiro byte da palavra.
 
     Raises
     ------
     ValueError
-        A word is not aligned to `size` or lacks some of its bytes.
+        Uma palavra não tem no golden todos os seus `size` bytes.
     """
     words: dict[int, int] = {}
     for addr in sorted(golden):
@@ -223,29 +227,29 @@ def _signature_words(
     signature_symbols: dict[str, int],
     timeout_s: float,
 ) -> list[int]:
-    """Run elf_path under Spike and read the signature it writes.
+    """Roda elf_path no Spike e lê a assinatura que ele grava.
 
     Parameters
     ----------
     spike : SpikeTarget
-        The run settings, with `spike_bin` already resolved.
+        As configurações da execução, com `spike_bin` já resolvido.
     elf_path : Path
-        The compiled test ELF.
+        O ELF de teste compilado.
     signature_symbols : dict of {str: int}
-        The `begin_signature` and `end_signature` addresses to add to
-        the ELF's symbols.
+        Os endereços de `begin_signature` e `end_signature` a
+        acrescentar aos símbolos do ELF.
     timeout_s : float
-        Seconds to wait for the program to signal completion.
+        Segundos de espera pelo sinal de término do programa.
 
     Returns
     -------
     list of int
-        The 32-bit words of the signature.
+        As palavras de 32 bits da assinatura.
 
     Raises
     ------
     RuntimeError
-        Spike timed out or wrote no signature.
+        O Spike estourou o tempo ou não gravou assinatura.
     """
     entry_pc = symbol_address(spike.nm_bin, elf_path, spike.entry_symbol)
     with (
@@ -284,19 +288,19 @@ def _signature_words(
 
 
 def write_golden_json(golden: dict[int, int], out_path: Path) -> None:
-    """Write a byte map to a golden JSON file.
+    """Grava um mapa de bytes num arquivo golden JSON.
 
-    Uses the format mem_validator.compare expects.
+    Usa o formato que mem_validator.compare espera.
 
     Parameters
     ----------
     golden : dict of {int: int}
-        A {address: value} dict: bytes from generate_golden, or words
-        from group_words.
+        Um dict {address: value}: bytes de generate_golden, ou palavras
+        de group_words.
     out_path : Path
-        Path to write the JSON to (overwritten if it already exists).
-        Keys are written as sorted, zero-padded 8-digit hex strings
-        ("0xNNNNNNNN").
+        Caminho onde gravar o JSON (sobrescrito se já existir). As
+        chaves são gravadas como strings hex de 8 dígitos, ordenadas e
+        com zeros à esquerda ("0xNNNNNNNN").
 
     Returns
     -------

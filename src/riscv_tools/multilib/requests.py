@@ -1,4 +1,4 @@
-"""Derive the `-march` and `-mabi` pairs of platforms and profiles."""
+"""Deriva os pares `-march` e `-mabi` de plataformas e perfis."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -26,16 +26,16 @@ _WIDTH_KEYS = frozenset({"xlen", "type"})
 
 @dataclass(frozen=True)
 class Request:
-    """A `-march` and `-mabi` pair and where it comes from.
+    """Um par de `-march` e `-mabi` e de onde ele vem.
 
     Parameters
     ----------
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
     source : str
-        The platform file, the profile or the command line.
+        O arquivo de plataforma, o perfil ou a linha de comando.
     """
 
     march: str
@@ -44,53 +44,54 @@ class Request:
 
 
 def of_core(core: dict[str, Any], source: str) -> Request:
-    """Derive the request of a `core` block, as the Tools compiles it.
+    """Deriva o pedido de um bloco `core`, como o Tools o compila.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        `xlen`, `base` and `extensions`.
+        `xlen`, `base` e `extensions`.
     source : str
-        Where the block comes from.
+        De onde o bloco vem.
 
     Returns
     -------
     Request
-        The pair.
+        O par.
     """
     return Request(march_of(core), abi_of(core), source)
 
 
 def of_profile(name: str, source: str | None = None) -> Request:
-    """Derive the request of a profile name.
+    """Deriva o pedido de um nome de perfil.
 
     Parameters
     ----------
     name : str
-        A profile such as `rv32im_zicsr`.
+        Um perfil como `rv32im_zicsr`.
     source : str, optional
-        Where the name comes from; by default the name itself.
+        De onde o nome vem. Por padrão, o próprio nome.
 
     Returns
     -------
     Request
-        The pair.
+        O par.
     """
     return of_core(legacy_to_core(name, []), source or f"profile {name}")
 
 
 def _yaml_mapping(path: Path) -> dict[str, Any]:
-    """Read a YAML file, giving nothing when it is not a mapping.
+    """Lê um arquivo YAML, sem dar nada quando não é um mapeamento.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     dict of {str: Any}
-        The mapping, empty when the file is not valid YAML or not one.
+        O mapeamento, vazio quando o arquivo não é um YAML válido ou
+        não é um mapeamento.
     """
     try:
         data: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -100,18 +101,18 @@ def _yaml_mapping(path: Path) -> dict[str, Any]:
 
 
 def _is_core(block: object) -> bool:
-    """Tell whether a value is the `core` block of a platform.
+    """Diz se um valor é o bloco `core` de uma plataforma.
 
     Parameters
     ----------
     block : object
-        The value of `core`.
+        O valor de `core`.
 
     Returns
     -------
     bool
-        True for a mapping with `xlen` (or the refused `type`), `base`
-        and `extensions`.
+        True para um mapeamento com `xlen` (ou o `type`, recusado),
+        `base` e `extensions`.
     """
     if not isinstance(block, dict):
         return False
@@ -120,17 +121,17 @@ def _is_core(block: object) -> bool:
 
 
 def _with_hints(core: dict[str, Any]) -> dict[str, Any]:
-    """Join the `hints` of a `core` block to its extensions.
+    """Junta os `hints` de um bloco `core` às extensões dele.
 
     Parameters
     ----------
     core : dict of {str: Any}
-        The block.
+        O bloco.
 
     Returns
     -------
     dict of {str: Any}
-        The block without `hints`.
+        O bloco sem `hints`.
     """
     if "hints" not in core:
         return core
@@ -144,27 +145,28 @@ def _with_hints(core: dict[str, Any]) -> dict[str, Any]:
 
 
 def core_block(path: Path, source: str | None = None) -> dict[str, Any]:
-    """Read the `core` block of a platform file, validated.
+    """Lê, validado, o bloco `core` de um arquivo de plataforma.
 
-    A target of `new-project` lists the hints apart, in `hints`, and
-    they join the extensions here as they do in the platform it writes.
+    Um alvo do `new-project` lista os hints à parte, em `hints`, e aqui
+    eles se juntam às extensões como fazem na plataforma que ele
+    escreve.
 
     Parameters
     ----------
     path : Path
-        The platform YAML.
+        O YAML da plataforma.
     source : str, optional
-        The name to report; by default the path.
+        O nome a relatar. Por padrão, o caminho.
 
     Returns
     -------
     dict of {str: Any}
-        `xlen`, `base` and `extensions`.
+        `xlen`, `base` e `extensions`.
 
     Raises
     ------
     ValueError
-        The file has no valid `core` block.
+        O arquivo não tem um bloco `core` válido.
     """
     source = source or str(path)
     core = _yaml_mapping(path).get("core")
@@ -179,35 +181,35 @@ def core_block(path: Path, source: str | None = None) -> dict[str, Any]:
 
 
 def of_platform(path: Path, source: str) -> Request:
-    """Derive the request of a platform file.
+    """Deriva o pedido de um arquivo de plataforma.
 
     Parameters
     ----------
     path : Path
-        The platform YAML.
+        O YAML da plataforma.
     source : str
-        The name to report.
+        O nome a relatar.
 
     Returns
     -------
     Request
-        The pair of its `core` block.
+        O par do bloco `core` dele.
     """
     return of_core(core_block(path, source), source)
 
 
 def _is_spec(data: dict[str, Any]) -> bool:
-    """Tell whether a mapping is a specification of profiles.
+    """Diz se um mapeamento é uma especificação de perfis.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The file.
+        O arquivo.
 
     Returns
     -------
     bool
-        True when it has a base and a list of extensions with names.
+        True quando ele tem uma base e uma lista de extensões com nomes.
     """
     listed = data.get("extensions")
     if not isinstance(listed, list) or not ({"base", "bases"} & set(data)):
@@ -219,21 +221,21 @@ def _is_spec(data: dict[str, Any]) -> bool:
 
 
 def of_spec(path: Path, source: str) -> list[Request]:
-    """Derive the request of every profile of a specification.
+    """Deriva o pedido de cada perfil de uma especificação.
 
     Parameters
     ----------
     path : Path
-        The YAML of the specification, such as `profiles/matrix.yaml`.
+        O YAML da especificação, como `profiles/matrix.yaml`.
     source : str
-        The name to report.
+        O nome a relatar.
 
     Returns
     -------
     list of Request
-        One per profile of a sample of the matrix, which has each
-        extension alone, plus the profiles that pick each library (the
-        base, `M`, `Zmmul` and `B`). The matrix is too large to list.
+        Um por perfil de uma amostra da matriz, que tem cada extensão
+        sozinha, mais os perfis que escolhem cada biblioteca (a base,
+        `M`, `Zmmul` e `B`). A matriz é grande demais para listar.
     """
     spec = profiles.load_spec(path)
     chosen = [
@@ -245,17 +247,17 @@ def of_spec(path: Path, source: str) -> list[Request]:
 
 
 def _yaml_files(root: Path) -> Iterator[Path]:
-    """Walk the YAML files of a tree.
+    """Percorre os arquivos YAML de uma árvore.
 
     Parameters
     ----------
     root : Path
-        The folder.
+        A pasta.
 
     Yields
     ------
     Path
-        Each `.yaml` or `.yml` outside the skipped folders, sorted.
+        Cada `.yaml` ou `.yml` fora das pastas puladas, em ordem.
     """
     for folder, folders, files in root.walk():
         folders[:] = sorted(set(folders) - _SKIPPED)
@@ -265,20 +267,20 @@ def _yaml_files(root: Path) -> Iterator[Path]:
 
 
 def _of_file(path: Path, source: str) -> list[Request]:
-    """List the requests that one YAML file stands for.
+    """Lista os pedidos que um arquivo YAML representa.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
     source : str
-        The name to report.
+        O nome a relatar.
 
     Returns
     -------
     list of Request
-        One for a platform, one per profile for a specification and
-        none for any other file.
+        Um para uma plataforma, um por perfil para uma especificação e
+        nenhum para qualquer outro arquivo.
     """
     data = _yaml_mapping(path)
     if _is_core(data.get("core")):
@@ -287,23 +289,23 @@ def _of_file(path: Path, source: str) -> list[Request]:
 
 
 def discover(roots: list[Path]) -> tuple[list[Request], list[str]]:
-    """Find every platform and profile specification under some folders.
+    """Acha em pastas as plataformas e especificações de perfis.
 
     Parameters
     ----------
     roots : list of Path
-        The folders.
+        As pastas.
 
     Returns
     -------
     tuple of (list of Request, list of str)
-        The requests and the message of each file that could not be
-        read as a platform or specification.
+        Os pedidos e a mensagem de cada arquivo que não pôde ser lido
+        como plataforma ou especificação.
 
     Raises
     ------
     ValueError
-        A folder does not exist or nothing is found.
+        Uma pasta não existe ou nada é achado.
     """
     found: list[Request] = []
     broken: list[str] = []

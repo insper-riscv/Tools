@@ -1,10 +1,10 @@
-# Writes a .mif's content into a memory instance via JTAG, without
-# reprogramming the FPGA. Overwrites the instance's ENTIRE depth —
-# correct for reloading a ROM or fully zeroing RAM, wrong for touching
-# a single word without disturbing the rest (see write_word.tcl).
-# Requires the target IP to have ENABLE_RUNTIME_MOD=YES.
+# Grava o conteúdo de um .mif numa instância de memória pelo JTAG, sem
+# reprogramar a FPGA. Sobrescreve a profundidade INTEIRA da instância,
+# o que é certo para recarregar uma ROM ou zerar toda a RAM e errado para
+# mexer numa única palavra sem tocar no resto (ver write_word.tcl).
+# Exige que o IP alvo tenha ENABLE_RUNTIME_MOD=YES.
 #
-# Usage: quartus_stp -t write_full.tcl <hardware> <device> <instance> <mif_path>
+# Uso: quartus_stp -t write_full.tcl <hardware> <device> <instance> <mif_path>
 
 package require ::quartus::insystem_memory_edit
 

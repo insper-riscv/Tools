@@ -1,4 +1,4 @@
-"""In-System Memory Content Editor primitives for the JTAG modules."""
+"""Primitivas do In-System Memory Content Editor para módulos JTAG."""
 
 from riscv_tools.mem_edit.core import (
     dump,

@@ -1,13 +1,14 @@
-"""Per-test header conventions, read from comments in a .c/.S source.
+"""Convenções de cabeçalho por teste, lidas de comentários no .c/.S.
 
-    // RV32_EXT: M,A           extensions added to the rv32i base //
-    RV32_TEST_KIND: unit    (default) PASS/FAIL by tohost only //
-    RV32_TEST_KIND: memory  also compares data memory with a golden JSON
-    // RV32_TIMEOUT_S: 5       seconds to wait for tohost
+    // RV32_EXT: M,A           extensões somadas à base rv32i
+    // RV32_TEST_KIND: unit    (padrão) PASS/FAIL só pelo tohost
+    // RV32_TEST_KIND: memory  também compara a memória de dados com um
+                               golden JSON
+    // RV32_TIMEOUT_S: 5       segundos de espera pelo tohost
 
-The extensions may come in any order; they are normalized with
-isa.canonical_order. Without a timeout header the project's default
-timeout applies.
+As extensões podem vir em qualquer ordem; elas são normalizadas com
+isa.canonical_order. Sem um cabeçalho de timeout vale o timeout padrão
+do projeto.
 """
 
 import re
@@ -31,41 +32,43 @@ TIMEOUT_RE = re.compile(
 
 
 def canonical_march(isa_cfg: dict[str, Any], ext_csv: str) -> str:
-    """Build a normalized `-march=` string from a `RV32_EXT` header.
+    """Monta o `-march=` normalizado de um cabeçalho `RV32_EXT`.
 
     Parameters
     ----------
     isa_cfg : dict of {str: Any}
-        The project's `isa:` config section: needs `base` (the
-        always-implied base ISA letter, e.g. "i") and
-        `canonical_order` (the extension-letter order to sort by).
+        A seção `isa:` da configuração do projeto: precisa de `base` (a
+        letra da ISA base, sempre implícita, por exemplo "i") e
+        `canonical_order` (a ordem das letras de extensão pela qual
+        ordenar).
     ext_csv : str
-        The raw, comma-separated extension list from a test's `//
-        RV32_EXT:` header (e.g. "M,A"), or "" if the test has no such
-        header.
+        A lista de extensões crua, separada por vírgulas, do cabeçalho
+        `// RV32_EXT:` de um teste (por exemplo "M,A"), ou "" se o teste
+        não tem esse cabeçalho.
 
     Returns
     -------
     str
-        The full march string, e.g. "rv32ima" or "rv32im_zicsr".
-        Extension order in ext_csv doesn't affect the result; "M,A" and
-        "A,M" both produce the same string, per canonical_order.
+        A string march completa, por exemplo "rv32ima" ou
+        "rv32im_zicsr". A ordem das extensões em ext_csv não afeta o
+        resultado; "M,A" e "A,M" produzem a mesma string, conforme
+        canonical_order.
 
     Raises
     ------
     ValueError
-        ext_csv names a letter not present in
-        isa_cfg["canonical_order"] or an `S*` extension that the
-        core does not have.
+        ext_csv cita uma letra que não está em
+        isa_cfg["canonical_order"] ou uma extensão `S*` que o core não
+        tem.
     """
     base = "rv32" + isa_cfg["base"]
     if not ext_csv:
         return base
     order = isa_cfg["canonical_order"]
     names = {e.strip().upper() for e in ext_csv.split(",") if e.strip()}
-    # Multi-letter extensions start with Z or S and come after the
-    # single-letter ones, each preceded by "_", the Z ones first and
-    # each group in alphabetical order.
+    # As extensões de várias letras começam com Z ou S e vêm depois das
+    # de uma letra, cada uma precedida de "_", as Z primeiro e cada
+    # grupo em ordem alfabética.
     multi = {n for n in names if len(n) > 1 and n[0] == "Z"}
     multi |= names & _SUPERVISOR
     letters = names - multi
@@ -84,17 +87,17 @@ def canonical_march(isa_cfg: dict[str, Any], ext_csv: str) -> str:
 
 
 def header_timeout_s(text: str) -> float | None:
-    """Read the `RV32_TIMEOUT_S` header of a test source.
+    """Lê o cabeçalho `RV32_TIMEOUT_S` de uma fonte de teste.
 
     Parameters
     ----------
     text : str
-        The full source file contents.
+        O conteúdo completo do arquivo fonte.
 
     Returns
     -------
     float or None
-        The seconds of the header, or None without one.
+        Os segundos do cabeçalho, ou None quando não há um.
     """
     match = TIMEOUT_RE.search(text)
     return float(match.group(1)) if match else None
@@ -103,28 +106,32 @@ def header_timeout_s(text: str) -> float | None:
 def parse_header(
     isa_cfg: dict[str, Any], default_timeout_seconds: float, text: str
 ) -> tuple[str, str, float]:
-    """Resolve a test source's header comments to build/run values.
+    """Resolve os cabeçalhos de um teste em valores de build e run.
 
-    Reads `RV32_EXT`/`RV32_TEST_KIND`/`RV32_TIMEOUT_S` header comments.
+    Lê os comentários de cabeçalho
+    `RV32_EXT`/`RV32_TEST_KIND`/`RV32_TIMEOUT_S`.
 
     Parameters
     ----------
     isa_cfg : dict of {str: Any}
-        The project's `isa:` config section: passed straight through
-        to canonical_march.
+        A seção `isa:` da configuração do projeto: repassada direto a
+        canonical_march.
     default_timeout_seconds : float
-        Timeout to use when the source has no `// RV32_TIMEOUT_S:`
-        header (normally cfg["quartus"]["default_timeout_seconds"]).
+        Timeout usado quando a fonte não tem o cabeçalho
+        `// RV32_TIMEOUT_S:` (normalmente
+        cfg["quartus"]["default_timeout_seconds"]).
     text : str
-        The full source file contents to search for header comments.
+        O conteúdo completo do arquivo fonte onde procurar os
+        comentários de cabeçalho.
 
     Returns
     -------
     tuple of (str, str, float)
-        A (march, kind, timeout_s) tuple: the normalized `-march=`
-        string (see canonical_march), the test kind ("unit" or
-        "memory", "unit" if the header is absent), and the timeout in
-        seconds (default_timeout_seconds if the header is absent).
+        Uma tupla (march, kind, timeout_s): a string `-march=`
+        normalizada (ver canonical_march), o tipo do teste ("unit" ou
+        "memory", "unit" se o cabeçalho estiver ausente) e o timeout em
+        segundos (default_timeout_seconds se o cabeçalho estiver
+        ausente).
     """
     ext_match = EXT_RE.search(text)
     ext_csv = ext_match.group(1) if ext_match else ""

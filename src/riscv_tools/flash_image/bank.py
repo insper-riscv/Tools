@@ -1,15 +1,16 @@
-"""The image of a bank, built from the project config.
+"""A imagem de um banco, montada a partir da configuração do projeto.
 
-A platform whose boot memory chooses the bank by its header (the
-`instr_banks.banks` of its map) runs only a program that starts with the
-header page. The config says which bank the programs are linked for:
+Uma plataforma cuja memória de boot escolhe o banco pelo cabeçalho (o
+`instr_banks.banks` do mapa dela) só roda um programa que começa pela
+página de cabeçalho. A configuração diz para qual banco os programas são
+ligados:
 
 ```yaml
 flash_image: {bank: A, version: 1}
 ```
 
-and `instr_banks.banks`, which comes from the platform map, lists the
-banks with their `name`, `base` and `size`.
+e `instr_banks.banks`, que vem do mapa da plataforma, lista os bancos
+com `name`, `base` e `size`.
 """
 
 from pathlib import Path
@@ -21,33 +22,33 @@ from riscv_tools.flash_image.header import ImageError, pack
 def image_for_config(
     cfg: dict[str, Any], build_dir: Path, name: str, bin_: Path
 ) -> tuple[Path, int | None]:
-    """Pack the binary of a program into the image of its bank.
+    """Empacota o binário de um programa na imagem do banco dele.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config: `flash_image` and
+        A configuração mesclada do projeto, com `flash_image` e
         `instr_banks.banks`.
     build_dir : Path
-        Where the packed image is written.
+        Onde a imagem empacotada é gravada.
     name : str
-        The program name, for the file.
+        O nome do programa, para o arquivo.
     bin_ : Path
-        The flat binary the linker wrote, linked from the end of the
-        header page of the bank.
+        O binário plano que o ligador gravou, ligado a partir do fim da
+        página de cabeçalho do banco.
 
     Returns
     -------
     tuple of (Path, int or None)
-        The file to convert and the address its first byte has in the
-        memória de instruções; the binary itself and None when the
-        config has no `flash_image`.
+        O arquivo a converter e o endereço do primeiro byte dele na
+        memória de instruções. Devolve o próprio binário e None quando a
+        configuração não tem `flash_image`.
 
     Raises
     ------
     ImageError
-        If the config names a bank the map does not have, or the
-        program does not fit in it.
+        Se a configuração nomeia um banco que o mapa não tem, ou se o
+        programa não cabe nele.
     """
     spec = cfg.get("flash_image")
     if not spec:

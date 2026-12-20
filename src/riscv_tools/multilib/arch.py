@@ -1,4 +1,4 @@
-"""Read the architecture strings of the GCC and of the objects."""
+"""Lê as strings de arquitetura do GCC e dos objetos."""
 
 import re
 from dataclasses import dataclass
@@ -12,16 +12,16 @@ _LONG_PREFIXES = ("z", "s", "x")
 
 @dataclass(frozen=True)
 class Arch:
-    """An architecture: the width and the names of the extensions.
+    """Uma arquitetura, com a largura e os nomes das extensões.
 
     Parameters
     ----------
     text : str
-        The string as written, such as `rv32i2p1_m2p0`.
+        A string como foi escrita, como `rv32i2p1_m2p0`.
     xlen : int
-        32 or 64.
+        32 ou 64.
     names : frozenset of str
-        The base letter and each extension, without versions.
+        A letra da base e cada extensão, sem versões.
     """
 
     text: str
@@ -30,17 +30,17 @@ class Arch:
 
 
 def _names_of(token: str) -> list[str]:
-    """Split one token of an architecture string into extension names.
+    """Divide um token de string de arquitetura em nomes de extensão.
 
     Parameters
     ----------
     token : str
-        A part between underscores, such as `zicsr2p0` or `imafdc`.
+        Um trecho entre sublinhados, como `zicsr2p0` ou `imafdc`.
 
     Returns
     -------
     list of str
-        The names without versions.
+        Os nomes sem versões.
     """
     if token.startswith(_LONG_PREFIXES):
         return [_VERSION_RE.sub("", token)]
@@ -48,23 +48,23 @@ def _names_of(token: str) -> list[str]:
 
 
 def parse_arch(text: str) -> Arch:
-    """Read an architecture string.
+    """Lê uma string de arquitetura.
 
     Parameters
     ----------
     text : str
-        A `-march` value or a `Tag_RISCV_arch` attribute, with or
-        without versions.
+        Um valor de `-march` ou um atributo `Tag_RISCV_arch`, com ou sem
+        versões.
 
     Returns
     -------
     Arch
-        The width and the extension names.
+        A largura e os nomes das extensões.
 
     Raises
     ------
     ValueError
-        The string does not start with `rv32`, `rv64` or `rv128`.
+        A string não começa com `rv32`, `rv64` nem `rv128`.
     """
     found = _ARCH_RE.match(text.strip().lower())
     if not found:
@@ -75,16 +75,17 @@ def parse_arch(text: str) -> Arch:
 
 
 def ordered(names: frozenset[str]) -> list[str]:
-    """Sort extension names, single letters first.
+    """Ordena nomes de extensão, as de uma letra primeiro.
 
     Parameters
     ----------
     names : frozenset of str
-        The names.
+        Os nomes.
 
     Returns
     -------
     list of str
-        The names by length and then alphabetically.
+        Os nomes de uma letra antes dos demais, cada grupo em ordem
+        alfabética.
     """
     return sorted(names, key=lambda name: (len(name) > 1, name))

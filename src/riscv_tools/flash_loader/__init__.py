@@ -1,4 +1,4 @@
-"""Load the one copy of the internal FLASH through its JTAG loader."""
+"""Carrega a única cópia da FLASH interna pelo carregador JTAG dela."""
 
 from riscv_tools.flash_loader.core import (
     halt,

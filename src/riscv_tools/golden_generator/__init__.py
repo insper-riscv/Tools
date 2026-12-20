@@ -1,4 +1,4 @@
-"""Generates a golden of the data memory by running Spike."""
+"""Gera um golden da memória de dados rodando o Spike."""
 
 from riscv_tools.golden_generator.core import (
     generate_golden,

@@ -1,4 +1,4 @@
-"""Resolve the libraries a `-march` and `-mabi` link with."""
+"""Resolve as bibliotecas com que um `-march` e um `-mabi` ligam."""
 
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -25,20 +25,20 @@ DEFAULT_CACHE = Path("build") / "libs"
 
 
 class Request(NamedTuple):
-    """What a program asks the libraries for.
+    """O que um programa pede às bibliotecas.
 
     Parameters
     ----------
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
     pthread : Path, optional
-        The folder of the `pthread.h` of a program with threads; None
-        for the model without them.
+        A pasta do `pthread.h` de um programa com threads. É None no
+        modelo sem elas.
     generator : str, optional
-        The generator program, whose digest enters the key; empty for
-        a key without it.
+        O programa gerador, cujo resumo entra na chave. Vazio para uma
+        chave sem ele.
     """
 
     march: str
@@ -49,18 +49,19 @@ class Request(NamedTuple):
 
 @dataclass(frozen=True)
 class Libraries:
-    """Where the libraries of a request are.
+    """Onde estão as bibliotecas de um pedido.
 
     Parameters
     ----------
     key : CacheKey
-        The key of the request.
+        A chave do pedido.
     folder : Path or None
-        The cache folder with the generated libraries; None when the
-        image has the variant or, in a dry run, none is generated yet.
+        A pasta do cache com as bibliotecas geradas. É None quando a
+        imagem tem a variante ou, numa simulação (dry run), quando
+        nenhuma foi gerada ainda.
     prebuilt : bool
-        True when the image already has the variant, so there is nothing
-        to put on the link line.
+        True quando a imagem já tem a variante, de modo que não há o que
+        pôr na linha de link.
     """
 
     key: CacheKey
@@ -75,25 +76,25 @@ def key_of(
     pthread: Path | None = None,
     generator: str = "",
 ) -> CacheKey:
-    """Build the key of a request on the toolchain of an image.
+    """Monta a chave de um pedido sobre a toolchain de uma imagem.
 
     Parameters
     ----------
     march : str
-        The `-march` value of the request.
+        O valor de `-march` do pedido.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
     prefix : Path
-        The toolchain folder with the tag files of the image.
+        A pasta da toolchain com os arquivos de tag da imagem.
     pthread : Path, optional
-        The `pthread.h` folder of the model with threads.
+        A pasta do `pthread.h` do modelo com threads.
     generator : str, optional
-        The generator program, whose digest enters the key.
+        O programa gerador, cujo resumo entra na chave.
 
     Returns
     -------
     CacheKey
-        The key; its `-march` has no `Zicsr` and the like.
+        A chave. O `-march` dela não tem `Zicsr` e similares.
     """
     picolibc, gcc = image_commits(prefix)
     short = library_march(march)
@@ -113,27 +114,26 @@ def resolve(
     cache: Cache,
     builder: Builder,
 ) -> Libraries:
-    """Find the libraries of a request, generating them when needed.
+    """Acha as bibliotecas de um pedido, gerando-as quando preciso.
 
     Parameters
     ----------
     toolchain : Prober
-        The toolchain of the image.
+        A toolchain da imagem.
     prefix : Path
-        The toolchain folder with the tag files of the image.
+        A pasta da toolchain com os arquivos de tag da imagem.
     request : Request
-        The `-march`, the `-mabi`, the headers of the threads and the
-        generator.
+        O `-march`, o `-mabi`, os cabeçalhos das threads e o gerador.
     cache : Cache
-        The cache of generated libraries, which also gets the `gdbinit`
-        that finds their sources.
+        O cache de bibliotecas geradas, que também recebe o `gdbinit`
+        que acha os fontes delas.
     builder : Builder
-        What generates a variant the image does not have.
+        O que gera uma variante que a imagem não tem.
 
     Returns
     -------
     Libraries
-        The key and the folder, or no folder when the image has it.
+        A chave e a pasta, ou nenhuma pasta quando a imagem já a tem.
     """
     key = key_of(
         request.march,
@@ -156,41 +156,41 @@ def resolve(
 
 
 def find(cache: Cache, key: CacheKey) -> Path | None:
-    """Find the libraries of a key in the cache.
+    """Acha no cache as bibliotecas de uma chave.
 
     Parameters
     ----------
     cache : Cache
-        The cache.
+        O cache.
     key : CacheKey
-        The key.
+        A chave.
 
     Returns
     -------
     Path or None
-        The folder, checked, or None.
+        A pasta, já conferida, ou None.
     """
     return cache.lookup(key.folder_name(), lambda found: verify(found, key))
 
 
 def link_flags(libraries: Libraries) -> list[str]:
-    """Write the options that make a link use the generated libraries.
+    """Escreve as opções que fazem um link usar as bibliotecas geradas.
 
-    The `-B` finds the generated `crt0` and the `-L` goes before the
-    folders of the image, because the linker takes the first `libc.a` it
-    finds. The `picolibc.specs` of the image stays, since the build
-    without multilib does not make one.
+    O `-B` acha o `crt0` gerado e o `-L` vem antes das pastas da imagem,
+    porque o linker pega a primeira `libc.a` que encontra. O
+    `picolibc.specs` da imagem continua valendo, já que o build sem
+    multilib não gera um.
 
     Parameters
     ----------
     libraries : Libraries
-        The result of `resolve`.
+        O resultado de `resolve`.
 
     Returns
     -------
     list of str
-        `-B<folder>/` and `-L<folder>`, or nothing when the image has
-        the variant.
+        `-B<pasta>/` e `-L<pasta>`, ou nada quando a imagem tem a
+        variante.
     """
     if libraries.folder is None:
         return []
@@ -198,21 +198,21 @@ def link_flags(libraries: Libraries) -> list[str]:
 
 
 def header_flags(libraries: Libraries) -> list[str]:
-    """Write the options that make a C++ compile use the headers.
+    """Escreve as opções para uma compilação C++ usar os cabeçalhos.
 
-    With threads, the references of `libstdc++` to `pthread` cannot be
-    weak: a static link would leave them without a definition.
+    Com threads, as referências da `libstdc++` a `pthread` não podem ser
+    fracas, pois um link estático as deixaria sem definição.
 
     Parameters
     ----------
     libraries : Libraries
-        The result of `resolve`.
+        O resultado de `resolve`.
 
     Returns
     -------
     list of str
-        `-isystem<folder>/include`, or nothing when the image has the
-        variant.
+        `-isystem<pasta>/include`, ou nada quando a imagem tem a
+        variante.
     """
     if libraries.folder is None:
         return []

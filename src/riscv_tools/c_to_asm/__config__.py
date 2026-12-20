@@ -1,8 +1,8 @@
-"""Define defaults for compiling a C source straight to RISC-V assembly.
+"""Define os padrões da compilação de C direto para assembly RISC-V.
 
-A project's config.yaml overrides these under `toolchain:` / `isa:`
-(shared with the `compiler` module, same toolchain, same ISA rules,
-different output).
+O config.yaml de um projeto os sobrescreve em `toolchain:` / `isa:`
+(compartilhados com o módulo `compiler`, mesma toolchain, mesmas regras
+de ISA, saída diferente).
 """
 
 DEFAULTS = {

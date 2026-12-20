@@ -1,16 +1,17 @@
-# Controls the SDRAM debug port beyond a word per command: the capability word, the hold of the
-# core, the CRC-32 computed by the board and the burst registers (see docs/pt-br/modules/sdram_debug.md,
-# section "Contrato com o Memory").
+# Controla a porta de depuração da SDRAM além de uma palavra por comando: a palavra de
+# capacidades, o hold do core, o CRC-32 calculado pela placa e os registradores de rajada
+# (ver docs/pt-br/modules/sdram_debug.md, seção "Contrato com o Memory").
 #
-# Usage: quartus_stp -t sdram_stream.tcl <hardware> <device> info
-#        quartus_stp -t sdram_stream.tcl <hardware> <device> hold  <0|1>
-#        quartus_stp -t sdram_stream.tcl <hardware> <device> crc   <word_address> <word_count>
-#        quartus_stp -t sdram_stream.tcl <hardware> <device> streamwrite <word_address> <file>
-#        quartus_stp -t sdram_stream.tcl <hardware> <device> streamread  <word_address> <word_count> <file>
+# Uso: quartus_stp -t sdram_stream.tcl <hardware> <device> info
+#      quartus_stp -t sdram_stream.tcl <hardware> <device> hold  <0|1>
+#      quartus_stp -t sdram_stream.tcl <hardware> <device> crc   <word_address> <word_count>
+#      quartus_stp -t sdram_stream.tcl <hardware> <device> streamwrite <word_address> <file>
+#      quartus_stp -t sdram_stream.tcl <hardware> <device> streamread  <word_address> <word_count> <file>
 #
-# info prints INFO=<32-bit capability word in hex>; hold prints OK; crc prints CRC=<hex>; streamwrite
-# writes the words of a text file (one hexadecimal word per line) and prints OK <count>; streamread writes
-# the words read to the file, one hexadecimal word per line, and prints OK <count>.
+# info imprime INFO=<palavra de capacidades de 32 bits em hex>; hold imprime OK; crc imprime
+# CRC=<hex>; streamwrite escreve as palavras de um arquivo de texto (uma palavra hexadecimal por
+# linha) e imprime OK <count>; streamread grava no arquivo as palavras lidas, uma palavra
+# hexadecimal por linha, e imprime OK <count>.
 package require ::quartus::jtag
 
 if {[llength $argv] < 3} {
@@ -25,12 +26,12 @@ if {[info exists ::env(RV32_SDRAM_DEBUG_INSTANCE)]} {
     set INSTANCE $::env(RV32_SDRAM_DEBUG_INSTANCE)
 }
 
-# instructions of the Virtual JTAG node
+# instruções do nó Virtual JTAG
 set IR_DEBUG 1
 set IR_STREAM_WRITE 2
 set IR_STREAM_READ 3
 
-# commands of the DEBUG register (op field) and the sub-commands of OP_CONTROL (be field)
+# comandos do registrador DEBUG (campo op) e subcomandos de OP_CONTROL (campo be)
 set OP_STATUS 0
 set OP_CONTROL 7
 set SUB_INFO 0
@@ -57,7 +58,7 @@ proc select {ir} {
     device_virtual_ir_shift -instance_index $INSTANCE -ir_value $ir -no_captured_ir_value
 }
 
-# one shift of the DEBUG register: returns {status word data} of the previous command
+# um shift do registrador DEBUG: devolve {status word data} do comando anterior
 proc shift {op word data be} {
     global INSTANCE
     set op [expr {$op | ((($word >> 24) & 1) << 3)}]
@@ -81,7 +82,7 @@ proc settle {{deadline_ms 3000}} {
     fail 5 "the debug command never finished"
 }
 
-# a control command: shifts it, waits for it and returns the data of its answer
+# um comando de controle: faz o shift dele, espera e devolve o dado da resposta
 proc control {sub word data {deadline_ms 3000}} {
     global OP_CONTROL
     shift $OP_CONTROL $word $data $sub
@@ -89,7 +90,7 @@ proc control {sub word data {deadline_ms 3000}} {
     return $d
 }
 
-# the stream width, from the capability word (bits 15:8 are the words per shift)
+# a largura do stream, tirada da palavra de capacidades (os bits 15:8 são as palavras por shift)
 proc stream_words {} {
     global SUB_INFO
     set info [control $SUB_INFO 0 0]
@@ -98,7 +99,7 @@ proc stream_words {} {
     return $n
 }
 
-# the words of a text file, as a list
+# as palavras de um arquivo de texto, como lista
 proc read_words {path} {
     if {[catch {open [file join [pwd] $path] r} fh]} { fail 1 "cannot open $path: $fh" }
     set words {}
@@ -112,7 +113,7 @@ proc read_words {path} {
     return $words
 }
 
-# the dr_value of a burst: word 0 in the lowest 32 bits, as a hexadecimal string of 8 digits per word
+# o dr_value de uma rajada: a palavra 0 nos 32 bits mais baixos, em string hex de 8 dígitos por palavra
 proc pack_hex {words} {
     set text ""
     foreach w [lreverse $words] { append text [format %08x $w] }
@@ -150,7 +151,7 @@ switch -- $CMD {
         set n [stream_words]
         set words [read_words $path]
         set total [llength $words]
-        # the last burst is completed with the word it already holds: the host pads the file
+        # a última rajada é completada com a palavra que já está lá: o hospedeiro preenche o arquivo
         if {$total % $n} { fail 1 "the file has $total words, not a multiple of $n" }
         control $SUB_SET_POINTER $first 0
         for {set i 0} {$i < $total} {incr i $n} {
@@ -174,7 +175,7 @@ switch -- $CMD {
                        -dr_value [string repeat 0 [expr {8 * $n}]] -value_in_hex]
             select $IR_DEBUG
             settle
-            # word 0 is the lowest 32 bits, that is, the last 8 digits of the string
+            # a palavra 0 são os 32 bits mais baixos, ou seja, os últimos 8 dígitos da string
             for {set k 0} {$k < $n} {incr k} {
                 set end [expr {[string length $r] - 8 * $k - 1}]
                 lappend out [string range $r [expr {$end - 7}] $end]

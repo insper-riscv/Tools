@@ -1,9 +1,9 @@
-"""The host side of the seven-segment display register of the platform.
+"""O lado do hospedeiro do registrador de sete segmentos da plataforma.
 
-The six digits of the display are a 24-bit register that the program or
-the host writes (see Memory's seg_display). This module reads and writes
-it through the Virtual JTAG instance of the register. Pure mechanism, no
-policy.
+Os seis dígitos do display são um registrador de 24 bits que o
+programa ou o hospedeiro escreve (ver seg_display em Memory). Este
+módulo o lê e o escreve pela instância Virtual JTAG do registrador. Só
+mecanismo, sem política.
 """
 
 from riscv_tools.jtag import JtagLink
@@ -20,37 +20,38 @@ FLAG_PREFIX = "FLAG="
 CHECK_PREFIX = "CHECKED="
 MAX_VALUE = 0xFFFFFF
 DEFAULT_DIGITS = 6
-# HEX5 and HEX4 read "AC" while the ELFs of the ACT4 run
+# HEX5 e HEX4 mostram "AC" enquanto os ELFs do ACT4 rodam
 ACT_PREFIX = 0xAC0000
 MAX_ACT_NUMBER = 9999
 MAX_TEST_NUMBER = 999999
 
 
 def _decimal_digits(number: int) -> int:
-    """Write the decimal digits of number as hex digits: 59 is 0x59."""
+    """Escreve os dígitos decimais do número como hex: 59 vira 0x59."""
     return int(str(number), 16)
 
 
 def encode_act(number: int) -> int:
-    """Value of the register while an ACT4 run's ELF number executes.
+    """Valor do registrador enquanto roda o ELF number do ACT4.
 
-    HEX5 and HEX4 show ``A`` and ``C``; HEX3 to HEX0 show the number in
-    decimal, so the first ELF reads ``AC0001`` and the 59th ``AC0059``.
+    HEX5 e HEX4 mostram ``A`` e ``C``; de HEX3 a HEX0 aparece o número
+    em decimal, então o primeiro ELF mostra ``AC0001`` e o 59º
+    ``AC0059``.
 
     Parameters
     ----------
     number : int
-        Position of the ELF in the session, counted from 1.
+        Posição do ELF na sessão, contada a partir de 1.
 
     Returns
     -------
     int
-        The register value.
+        O valor do registrador.
 
     Raises
     ------
     ValueError
-        The number is not between 1 and 9999.
+        O número não está entre 1 e 9999.
     """
     if not 1 <= number <= MAX_ACT_NUMBER:
         raise ValueError(
@@ -60,24 +61,25 @@ def encode_act(number: int) -> int:
 
 
 def encode_test(number: int) -> int:
-    """Value of the register while the number-th own program runs.
+    """Valor do registrador enquanto roda o programa próprio number.
 
-    The six digits show the number in decimal: ``000001`` to ``999999``.
+    Os seis dígitos mostram o número em decimal, de ``000001`` a
+    ``999999``.
 
     Parameters
     ----------
     number : int
-        Position of the program in the session, counted from 1.
+        Posição do programa na sessão, contada a partir de 1.
 
     Returns
     -------
     int
-        The register value.
+        O valor do registrador.
 
     Raises
     ------
     ValueError
-        The number is not between 1 and 999999.
+        O número não está entre 1 e 999999.
     """
     if not 1 <= number <= MAX_TEST_NUMBER:
         raise ValueError(
@@ -87,22 +89,22 @@ def encode_test(number: int) -> int:
 
 
 def decode_value(output: str) -> int:
-    """Find the register value in the output of the script.
+    """Acha o valor do registrador na saída do script.
 
     Parameters
     ----------
     output : str
-        Everything the script printed.
+        Tudo o que o script imprimiu.
 
     Returns
     -------
     int
-        The value of the last ``VALUE=<hex digits>`` line.
+        O valor da última linha ``VALUE=<dígitos hex>``.
 
     Raises
     ------
     RuntimeError
-        The output has no such line.
+        A saída não tem essa linha.
     """
     for raw in reversed(output.splitlines()):
         line = raw.strip()
@@ -112,12 +114,12 @@ def decode_value(output: str) -> int:
 
 
 def _digits(link: JtagLink | None) -> int:
-    """Digits of the display register of the board of the link."""
+    """Dígitos do registrador de display da placa da ligação."""
     return getattr(link, "display_digits", DEFAULT_DIGITS)
 
 
 def _env(link: JtagLink) -> dict[str, str]:
-    """Environment of display.tcl: the digits of the register."""
+    """Ambiente do display.tcl: os dígitos do registrador."""
     return {
         **clean_environment(),
         "RV32_DISPLAY_DIGITS": str(_digits(link)),
@@ -125,7 +127,7 @@ def _env(link: JtagLink) -> dict[str, str]:
 
 
 def _run(link: JtagLink, *args: str) -> int:
-    """Run display.tcl with args and return the value it reports."""
+    """Executa o display.tcl com args e devolve o valor informado."""
     cmd = [
         "quartus_stp",
         "-t",
@@ -151,24 +153,24 @@ def _run(link: JtagLink, *args: str) -> int:
 
 
 def check_display(link: JtagLink, count: int) -> int:
-    """Write count pseudo-random values and read each back.
+    """Escreve count valores pseudoaleatórios e relê cada um.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Qual cabo e chip JTAG usar.
     count : int
-        How many values to write.
+        Quantos valores escrever.
 
     Returns
     -------
     int
-        How many reads differed from what was written.
+        Quantas leituras diferiram do que foi escrito.
 
     Raises
     ------
     RuntimeError
-        The script failed or printed no result.
+        O script falhou ou não imprimiu resultado.
     """
     cmd = [
         "quartus_stp",
@@ -201,40 +203,40 @@ def check_display(link: JtagLink, count: int) -> int:
 
 
 def read_display(link: JtagLink) -> int:
-    """Read the register.
+    """Lê o registrador.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Qual cabo e chip JTAG usar.
 
     Returns
     -------
     int
-        The 24-bit value.
+        O valor de 24 bits.
     """
     return _run(link, "read")
 
 
 def write_display(link: JtagLink, value: int) -> int:
-    """Write the register and read it back.
+    """Escreve o registrador e o relê.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Qual cabo e chip JTAG usar.
     value : int
-        The 24-bit value to show.
+        O valor de 24 bits a mostrar.
 
     Returns
     -------
     int
-        What the register holds after the write.
+        O que o registrador contém depois da escrita.
 
     Raises
     ------
     ValueError
-        The value does not fit in 24 bits.
+        O valor não cabe em 24 bits.
     """
     digits = _digits(link)
     if not 0 <= value < 1 << (4 * digits):
@@ -245,7 +247,7 @@ def write_display(link: JtagLink, value: int) -> int:
 
 
 def _run_fail(link: JtagLink, action: str) -> bool:
-    """Run display.tcl in fail mode (read, set, clear), return flag."""
+    """Roda o modo fail (read, set, clear) e devolve a flag."""
     cmd = [
         "quartus_stp",
         "-t",
@@ -276,18 +278,18 @@ def _run_fail(link: JtagLink, action: str) -> bool:
 
 
 def write_fail(link: JtagLink, failed: bool) -> bool:
-    """Set or clear the failure flag and read it back.
+    """Liga ou desliga a flag de falha e a relê.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Qual cabo e chip JTAG usar.
     failed : bool
-        True to set the flag (the LED lights), False to clear it.
+        True para ligar a flag (o LED acende), False para desligá-la.
 
     Returns
     -------
     bool
-        What the flag holds after the write.
+        O que a flag contém depois da escrita.
     """
     return _run_fail(link, "set" if failed else "clear")

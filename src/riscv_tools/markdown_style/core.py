@@ -1,4 +1,4 @@
-"""Check the Markdown files of a repository against the guide."""
+"""Confere os arquivos Markdown de um repositório contra o guia."""
 
 import fnmatch
 from pathlib import Path
@@ -8,26 +8,26 @@ from riscv_tools.markdown_style import rules as rule
 from riscv_tools.markdown_style.config import Pairs, Rules, load_rules
 
 _SELECTOR_FILES = ("README", "CONTRIBUTING")
-# A file in these folders is of one language, so it has no `.en.md`
-# twin beside it; the two trees mirror each other instead.
+# Um arquivo nestas pastas é de uma só língua, então não tem um par
+# `.en.md` ao lado. As duas árvores se espelham.
 _LANGUAGE_FOLDERS = frozenset({"pt-br", "en"})
 _PORTUGUESE_DOCS = "/docs/pt-br/"
 _ENGLISH_DOCS = "/docs/en/"
 
 
 class Issue(NamedTuple):
-    """A problem of a Markdown file.
+    """Um problema de um arquivo Markdown.
 
     Attributes
     ----------
     path : str
-        The file, relative to the repository root.
+        O arquivo, relativo à raiz do repositório.
     line : int
-        The line, 0 for the file as a whole.
+        A linha, 0 para o arquivo como um todo.
     rule : str
-        The name of the rule.
+        O nome da regra.
     message : str
-        What is wrong.
+        O que está errado.
     """
 
     path: str
@@ -39,21 +39,21 @@ class Issue(NamedTuple):
 def _file_problems(
     name: str, text: str, enabled: frozenset[str]
 ) -> list[rule.Problem]:
-    """Apply the rules that look at one file.
+    """Aplica as regras que olham um só arquivo.
 
     Parameters
     ----------
     name : str
-        The file name without folders.
+        O nome do arquivo sem as pastas.
     text : str
-        The content.
+        O conteúdo.
     enabled : frozenset of str
-        The names of the rules that are on.
+        Os nomes das regras ligadas.
 
     Returns
     -------
     list of Problem
-        The problems, in the order of the rules.
+        Os problemas, na ordem das regras.
     """
     checks: list[tuple[str, list[rule.Problem]]] = [
         ("no-em-dash", rule.check_em_dash(text)),
@@ -71,22 +71,22 @@ def _file_problems(
 
 
 def _mirror(path: str, pairs: Pairs) -> tuple[str, bool] | None:
-    """Give the other half of a file that exists in two languages.
+    """Devolve a outra metade de um arquivo que existe em duas línguas.
 
     Parameters
     ----------
     path : str
-        The path of the file.
+        O caminho do arquivo.
     pairs : Pairs
-        The settings of the rule.
+        As opções da regra.
 
     Returns
     -------
     tuple of str and bool or None
-        The path of the other half and whether it has to exist, or None
-        when the file is not the half that is checked. A document of
-        `docs/pt-br` is compared with the one of `docs/en` only when
-        both exist (`check-tree` asks for the two).
+        O caminho da outra metade e se ela precisa existir, ou None
+        quando o arquivo não é a metade conferida. Um documento de
+        `docs/pt-br` é comparado com o de `docs/en` só quando os dois
+        existem (o `check-tree` pede os dois).
     """
     if f"/{path}".find(_PORTUGUESE_DOCS) >= 0:
         twin = f"/{path}".replace(_PORTUGUESE_DOCS, _ENGLISH_DOCS, 1)
@@ -103,7 +103,7 @@ def _mirror(path: str, pairs: Pairs) -> tuple[str, bool] | None:
 
 
 def _pair_issue(root: Path, path: str, pairs: Pairs) -> Issue | None:
-    """Compare one file with its other half."""
+    """Compara um arquivo com a outra metade dele."""
     found = _mirror(path, pairs)
     if found is None:
         return None
@@ -126,9 +126,9 @@ def _pair_issue(root: Path, path: str, pairs: Pairs) -> Issue | None:
 
 
 def _excluded(path: str, globs: tuple[str, ...]) -> bool:
-    """Tell whether a glob leaves a file out.
+    """Diz se um glob deixa um arquivo de fora.
 
-    A glob that starts with `**/` also matches at the root.
+    Um glob que começa com `**/` também casa na raiz.
     """
     return any(
         fnmatch.fnmatch(path, glob)
@@ -140,26 +140,26 @@ def _excluded(path: str, globs: tuple[str, ...]) -> bool:
 def check_markdown(
     root: Path, files: list[str], settings: Path
 ) -> list[Issue]:
-    """Check Markdown files against the rules of `markdown.yaml`.
+    """Confere arquivos Markdown contra as regras do `markdown.yaml`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     files : list of str
-        The files to check, relative to the root.
+        Os arquivos a conferir, relativos à raiz.
     settings : Path
-        The `markdown.yaml` with the rules.
+        O `markdown.yaml` com as regras.
 
     Returns
     -------
     list of Issue
-        The problems of every file the settings do not exclude.
+        Os problemas de todos os arquivos que as opções não excluem.
 
     Raises
     ------
     ValueError
-        The settings name a rule that does not exist.
+        As opções nomeiam uma regra que não existe.
     """
     config: Rules = load_rules(settings)
     kept = [path for path in files if not _excluded(path, config.exclude)]
