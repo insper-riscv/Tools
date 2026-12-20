@@ -163,3 +163,10 @@ def test_the_virtual_jtag_is_in_the_top(tmp_path: Path) -> None:
     check_in("debug_vjtag : entity work.virtual_jtag", top)
     check_in("instance_index => 4", top)
     check_in("i_debug_ir_in => debug_ir_in", top)
+
+
+def test_the_top_ties_the_nmi_off(tmp_path: Path) -> None:
+    """Sem papel de NMI na placa, o topo liga `i_nmi` a '0'."""
+    platform = yaml.safe_load(platform_file("de0-cv").read_text("utf-8"))
+    top, _ = top_of(tmp_path, platform)
+    check_in("i_nmi => '0'", top)

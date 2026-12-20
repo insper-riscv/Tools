@@ -119,7 +119,7 @@ A platform of target `asic` has no board, and its top connects only the SoC, the
 
 ### 2.8. Debug and trace
 
-Each key of `debug_pins` becomes a port of the top, wired to the `soc`. The `aux` signals have no port.
+The `i_nmi` port of the `soc` (`Smrnmi`) is tied to `'0'`, because no board role raises an NMI, and the tie creates no FPGA pin.\n\nEach key of `debug_pins` becomes a port of the top, wired to the `soc`. The `aux` signals have no port.
 
 | Key | Port of the top |
 | :--- | :--- |

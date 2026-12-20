@@ -8,6 +8,7 @@ reais dessas entidades.
 
 Ligação dos papéis ao SoC.
 
+- `i_nmi`: fica em `'0'`, porque nenhum papel de placa gera NMI.
 - `switches` e `keys`: pinos de GPIO, portas `inout` ligadas direto a
   `io_switches` e `io_keys`, com a polaridade no generic `*_active_low`.
 - `display`: `o_display_hex` fatiado em uma porta de 7 bits por dígito,
@@ -333,6 +334,9 @@ def _soc_ports(spec: TopSpec) -> list[str]:
         "i_clk_core => clk_core",
         "i_clk_fetch => clk_fetch",
         "i_rst => soc_rst",
+        # Nenhum papel de placa gera NMI, e o valor explícito não usa
+        # o padrão da porta nem cria pino.
+        "i_nmi => '0'",
         "o_if_addr => if_addr",
         "o_if_rden => if_rden",
         "i_boot_data => boot_data",
