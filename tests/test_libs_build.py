@@ -73,13 +73,13 @@ def test_the_key_drops_what_the_libraries_ignore() -> None:
 
 def test_the_digest_follows_every_field() -> None:
     """Each field of the key changes the folder."""
-    key = libs_build.CacheKey("rv32im", "ilp32", 32, "p", "g")
+    key = libs_build.CacheKey("rv32im", "ilp32", "p", "g")
     other = [
-        libs_build.CacheKey("rv32imc", "ilp32", 32, "p", "g"),
-        libs_build.CacheKey("rv32im", "ilp32e", 32, "p", "g"),
-        libs_build.CacheKey("rv32im", "ilp32", 64, "p", "g"),
-        libs_build.CacheKey("rv32im", "ilp32", 32, "q", "g"),
-        libs_build.CacheKey("rv32im", "ilp32", 32, "p", "h"),
+        libs_build.CacheKey("rv32imc", "ilp32", "p", "g"),
+        libs_build.CacheKey("rv32im", "ilp32e", "p", "g"),
+        libs_build.CacheKey("rv64im", "lp64", "p", "g"),
+        libs_build.CacheKey("rv32im", "ilp32", "q", "g"),
+        libs_build.CacheKey("rv32im", "ilp32", "p", "h"),
     ]
     names = {item.folder_name() for item in [key, *other]}
     check_equal(len(names), 6)
@@ -141,7 +141,7 @@ def test_the_root_libgcc_mark_changes_the_key(
     before = libs_build.key_of("rv32im", "ilp32", prefix)
     check_equal(
         before,
-        libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT),
+        libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT),
     )
     (prefix / ".libgcc-root-only").touch()
     after = libs_build.key_of("rv32im", "ilp32", prefix)
@@ -154,7 +154,7 @@ def test_the_folder_brings_what_the_image_lacks(
     tmp_path: Path, name: str
 ) -> None:
     """With the root `libgcc` only, the folder has the variant's."""
-    old = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    old = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     new = replace(old, libgcc=True)
     write_folder(tmp_path, "rv32im", "ilp32", 32)
     check_equal(verify(tmp_path, old), [])
@@ -272,7 +272,7 @@ def test_a_damaged_folder_is_generated_again(
 
 def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
     """The commits of the stamp must be the ones of the image."""
-    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    key = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     cache = libs_build.Cache(tmp_path)
     write_folder(tmp_path / "scratch", "rv32im", "ilp32", 32)
     check_equal(
@@ -283,7 +283,7 @@ def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
         ),
         cache.folder_of(key.folder_name()),
     )
-    old = libs_build.CacheKey("rv32im", "ilp32", 32, "old", GCC_COMMIT)
+    old = libs_build.CacheKey("rv32im", "ilp32", "old", GCC_COMMIT)
     write_folder(tmp_path / "again", "rv32im", "ilp32", 32)
     with pytest.raises(libs_build.LibsBuildError, match="picolibc_commit"):
         cache.publish(
@@ -296,7 +296,7 @@ def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
 
 def test_a_missing_library_is_refused(tmp_path: Path) -> None:
     """A folder without `libstdc++.a` is not a result."""
-    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    key = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     write_folder(tmp_path / "out", "rv32im", "ilp32", 32)
     (tmp_path / "out" / "libstdc++.a").unlink()
     check_in("libstdc++.a", " ".join(verify(tmp_path / "out", key)))
@@ -306,7 +306,7 @@ def test_a_missing_library_is_refused(tmp_path: Path) -> None:
 
 def test_two_requests_at_once_generate_once(tmp_path: Path) -> None:
     """The second waits for the lock and finds the folder."""
-    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    key = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     cache = libs_build.Cache(tmp_path / "cache")
     count: list[int] = []
     gate = threading.Event()
@@ -510,7 +510,7 @@ def test_the_sources_are_looked_for_beside_the_compiler(
 
 def test_a_library_without_a_hash_is_refused(tmp_path: Path) -> None:
     """Sem resumo no carimbo o conteúdo não é conferido."""
-    key = libs_build.CacheKey("rv32im", "ilp32", 32, PICOLIBC, GCC_COMMIT)
+    key = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     write_folder(tmp_path / "out", "rv32im", "ilp32", 32)
     path = tmp_path / "out" / "stamp.json"
     stamp = json.loads(path.read_text("utf-8"))
@@ -536,3 +536,30 @@ def test_the_libgcc_on_demand_needs_its_sources(
     check_false(libs_build.generator_available(builder, fake.gcc))
     (prefix / "libs-src" / "gcc-support").mkdir()
     check(libs_build.generator_available(builder, fake.gcc))
+
+
+def test_a_changed_generator_makes_another_library(tmp_path: Path) -> None:
+    """The digest of `--digest` is in the key; without it, as before."""
+    fake = FakeToolchain(tmp_path / "toolchain", variants=[])
+    fake.install()
+    prefix = install_image(fake)
+    builder = install_builder(tmp_path / "bin")
+    program = str(builder)
+    old = libs_build.key_of(CUSTOM_MARCH, "ilp32", prefix)
+    check_equal(
+        libs_build.key_of(CUSTOM_MARCH, "ilp32", prefix, generator=program),
+        old,
+    )
+    request = libs_build.Request(CUSTOM_MARCH, "ilp32", generator=program)
+    cache = libs_build.Cache(tmp_path / "cache")
+    run = libs_build.run_builder(program)
+    folders: list[Path | None] = []
+    for digest in ("a" * 64, "a" * 64, "b" * 64):
+        (builder.parent / "digest.txt").write_text(f"{digest}\n", "utf-8")
+        found = libs_build.resolve(
+            _toolchain(fake), prefix, request, cache, run
+        )
+        folders.append(found.folder)
+    check_equal(folders[0], folders[1])
+    check(folders[1] != folders[2])
+    check_equal(len(calls(builder.parent)), 2)

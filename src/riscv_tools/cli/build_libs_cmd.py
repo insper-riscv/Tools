@@ -86,7 +86,9 @@ def _resolve_c(args: argparse.Namespace) -> libs_build.Libraries:
         Path(args.pthread_include).resolve() if args.pthread_include else None
     )
     if args.dry_run:
-        key = libs_build.key_of(request.march, request.abi, prefix, pthread)
+        key = libs_build.key_of(
+            request.march, request.abi, prefix, pthread, args.libs_build
+        )
         found = libs_build.find(cache, key)
         has = pthread is None and libs_build.is_prebuilt(
             toolchain, key.march, key.mabi
@@ -95,7 +97,9 @@ def _resolve_c(args: argparse.Namespace) -> libs_build.Libraries:
     return libs_build.resolve(
         toolchain,
         prefix,
-        libs_build.Request(request.march, request.abi, pthread),
+        libs_build.Request(
+            request.march, request.abi, pthread, args.libs_build
+        ),
         cache,
         libs_build.run_builder(args.libs_build, pthread),
     )

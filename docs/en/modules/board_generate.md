@@ -26,6 +26,8 @@ The sources of the project come from the `top` of the platform. With a `storage:
 
 When the platform asks for video (`io.video`), the generation resolves the mode through [board_video](board_video.md) and refuses an impossible request with the message of rule V20. The resolved plan is kept in `Generated.video`, and the V21 and V22 checks run together with the fit check.
 
+A platform that asks the `MIPI20` for a pin the trace already uses (rule V35 of [board_check](board_check.md), such as `trst_n` with four trace bits) is refused before any file is written.
+
 Generation has a single path: `board generate`, `program` and `run` (with the `quartus.generate` key of the configuration, before reconfiguring the board) write the project and the memory map through it, never through a second piece of code.
 
 The values written to the `.qsf` and the `.qpf` go through [`quartus_values`](quartus_values.md), including the `qsf` lines of the family file, and the path of the generator is shell quoted in `generate_ip.sh`.

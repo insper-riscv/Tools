@@ -7,7 +7,7 @@ Makes the [VSG](https://vhdl-style-guide.readthedocs.io) check the style of the 
 | Data | Content |
 | :--- | :--- |
 | `vsg.yaml` | VSG configuration for the whole project, each deviation from the default justified in a comment |
-| `vsg-board.yaml` | Layer for the board top-levels in `cyclone-v/`, which turns the naming rules off |
+| `vsg-board.yaml` | Layer for the board top-levels, which turns the naming rules off |
 | `local_rules/` | The five local rules, one file for each, plus the `capstone_rule.py` they share |
 | `vendor_primitives.yaml` | List of the vendor primitives that `component_900` accepts as `component`, each with its justification and, when required, the visible library |
 
@@ -43,7 +43,7 @@ tree:
     exclude: ["src/generated/*.vhd"]
 ```
 
-The board top-levels in `cyclone-v/` (in any case) are in the list but apart: `vhdl-files --board` lists them, and the VSG checks them with `vsg-board.yaml` over `vsg.yaml`. The pin and signal names come from the Quartus `.qsf` and do not follow the naming rules, but header, libraries, `component`, `port map` and docstrings apply as in the other files.
+The board top-levels live in the folder of a device family (`cyclone-v/`, `cyclone-v-soc/`, `cyclone-iv-e/`, `cyclone-10-lp/` or `max-10/`, in any case), the one where `new-project` writes the platform. They are in the list but apart: `vhdl-files --board` lists them, and the VSG checks them with `vsg-board.yaml` over `vsg.yaml`. The pin and signal names come from the Quartus `.qsf` and do not follow the naming rules, but header, libraries, `component`, `port map` and docstrings apply as in the other files.
 
 ## 4. Subcommands
 
@@ -130,6 +130,7 @@ Each VHDL repository calls the subcommand in a step of the `VHDL: Syntax` job, a
 | `tests/test_vhdl_style.py::test_the_scope_is_src_and_the_tests_folder` | Only `src/**` and `tests/vhdl/*.vhd` are listed. |
 | `tests/test_vhdl_style.py::test_submodules_are_left_out` | The files of a submodule are not listed. |
 | `tests/test_vhdl_style.py::test_board_files_are_listed_apart` | The `cyclone-v/` top-levels come only with `--board`. |
+| `tests/test_vhdl_style.py::test_the_tops_of_every_family_are_apart` | Every family folder sets the top-levels apart; `test/board/` does not. |
 | `tests/test_vhdl_style.py::test_board_files_follow_the_rules_but_not_the_naming` | A board top-level keeps its pin names and still needs a header. |
 | `tests/test_vhdl_style.py::test_the_gate_accepts_what_only_the_full_check_rejects` | A long line passes by default and fails with `--full`. |
 | `tests/test_vhdl_style.py::test_the_packaged_data_exist` | The configuration, the layer, the primitive list and the five rules are package files. |

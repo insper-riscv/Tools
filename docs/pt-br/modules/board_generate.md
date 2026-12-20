@@ -24,6 +24,8 @@ O `generate_ip.sh` chama o `ip/generate.sh` do `Peripherals` (Platform Designer 
 
 Quando a plataforma pede vídeo (`io.video`), a geração resolve o modo pelo [board_video](board_video.md) e recusa um pedido impossível com a mensagem da regra V20. O plano resolvido fica em `Generated.video`, e a conferência de V21 e V22 roda junto com a do cabimento.
 
+Uma plataforma que pede no `MIPI20` um pino que o trace já usa (regra V35 de [board_check](board_check.md), como `trst_n` com quatro bits de trace) é recusada antes de qualquer arquivo ser escrito.
+
 A geração tem um só caminho: o `board generate`, o `program` e o `run` (com a chave `quartus.generate` da configuração, antes de reconfigurar a placa) escrevem o projeto e o mapa de memória por ele, e nunca por um segundo código.
 
 As fontes do projeto vêm do `top` da plataforma. Com uma memória `storage: lut`, a geração acrescenta o componente `Memory/lut_ram` e, com a primeira memória de instruções em lógica, também o `Memory/lut_flash`.

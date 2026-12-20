@@ -25,6 +25,7 @@ As fontes seguem a ordem do manifesto `provides` (ver [sources](sources.md)). Pa
 | Generic `string` | `ipxact:parameter` do tipo `string` |
 | Porta `std_logic`, `std_logic_vector`, `unsigned`, `signed`, `bit`, `bit_vector` | `ipxact:port` com `ipxact:wire`, direção e `wireTypeDef` |
 | Porta de um tipo matriz de vetores declarado num pacote | `ipxact:wire` com um `ipxact:vector` por dimensão |
+| Porta `record` ou matriz de `record` | `ipxact:structured` (`struct`) com um `ipxact:subPort` por campo, um `record` aninhado como outro `structured`, e um `ipxact:vector` por dimensão da matriz |
 | Limites de vetor e padrões | Expressões em SystemVerilog dos generics (`(width - 1)`) |
 
 O comentário logo acima de cada generic e porta vira o `ipxact:description`, e a primeira linha de texto do cabeçalho do arquivo vira a descrição do componente.

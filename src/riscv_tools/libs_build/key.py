@@ -60,8 +60,6 @@ class CacheKey:
         The `-march` value the library is built for.
     mabi : str
         The `-mabi` value.
-    width : int
-        32 or 64.
     picolibc_commit : str
         The commit of the picolibc the image carries.
     gcc_commit : str
@@ -72,15 +70,29 @@ class CacheKey:
     libgcc : bool, optional
         True when the image has only the default `libgcc`, so the folder
         has to bring the one of the variant.
+    builder : str, optional
+        The digest of the scripts of the generator, so that a changed
+        generator makes another library; empty when it gives none.
     """
 
     march: str
     mabi: str
-    width: int
     picolibc_commit: str
     gcc_commit: str
     pthread: str = ""
     libgcc: bool = False
+    builder: str = ""
+
+    @property
+    def width(self) -> int:
+        """Read the width of the key from its `-march`.
+
+        Returns
+        -------
+        int
+            32 or 64.
+        """
+        return width_of(self.march)
 
     @property
     def threads(self) -> str:
@@ -101,15 +113,17 @@ class CacheKey:
         str
             The first 16 hexadecimal digits of the SHA-256.
         """
-        fields = asdict(self)
-        # As chaves de antes das threads e da libgcc sob demanda
-        # continuam as mesmas.
+        fields = {**asdict(self), "width": self.width}
+        # As chaves de antes das threads, da libgcc sob demanda e do
+        # resumo do gerador continuam as mesmas.
         if self.pthread:
             fields["threads"] = self.threads
         else:
             del fields["pthread"]
         if not self.libgcc:
             del fields["libgcc"]
+        if not self.builder:
+            del fields["builder"]
         text = json.dumps(fields, sort_keys=True)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 

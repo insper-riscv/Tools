@@ -8,6 +8,7 @@ reais dessas entidades.
 
 Ligação dos papéis ao SoC.
 
+- `i_nmi`: fica em `'0'`, porque nenhum papel de placa gera NMI.
 - `switches` e `keys`: pinos de GPIO, portas `inout` ligadas direto a
   `io_switches` e `io_keys`, com a polaridade no generic `*_active_low`.
 - `display`: `o_display_hex` fatiado em uma porta de 7 bits por dígito,
@@ -69,6 +70,7 @@ from riscv_tools.top_generator.spec import (
     flash_ctrl_index,
     mapped_ports,
     role_ports,
+    soc_role_ports,
 )
 
 SOC_ENTITY = "soc"
@@ -332,6 +334,9 @@ def _soc_ports(spec: TopSpec) -> list[str]:
         "i_clk_core => clk_core",
         "i_clk_fetch => clk_fetch",
         "i_rst => soc_rst",
+        # Nenhum papel de placa gera NMI, e o valor explícito não usa
+        # o padrão da porta nem cria pino.
+        "i_nmi => '0'",
         "o_if_addr => if_addr",
         "o_if_rden => if_rden",
         "i_boot_data => boot_data",
@@ -408,7 +413,8 @@ def _role_ports(spec: TopSpec) -> list[str]:
     """
     maps = [
         f"io_{port.role} => {port.name}"
-        for port in role_ports(spec, "switches") + role_ports(spec, "keys")
+        for port in soc_role_ports(spec, "switches")
+        + soc_role_ports(spec, "keys")
     ]
     if mapped_ports(spec, "display"):
         maps += [
@@ -501,11 +507,11 @@ def _display_and_led_lines(spec: TopSpec) -> list[str]:
     soc_display = bool(mapped_ports(spec, "display"))
     digits = [
         f"\t{port.name} <= {_display_value(port, i, soc_display)};"
-        for i, port in enumerate(role_ports(spec, "display"))
+        for i, port in enumerate(soc_role_ports(spec, "display"))
     ]
     leds = [
         f"\t{port.name} <= {_led_value(port, soc_display)};"
-        for port in role_ports(spec, "leds")
+        for port in soc_role_ports(spec, "leds")
     ]
     return digits + leds
 

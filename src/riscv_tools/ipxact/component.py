@@ -126,12 +126,31 @@ def _module_parameters(parent: Element, generics: tuple[Generic, ...]) -> None:
         _text(node, "value", generic.name)
 
 
-def _port(parent: Element, port: Port) -> None:
-    """Add one wire port."""
-    node = SubElement(parent, _q("port"))
-    _name_group(node, port.name, port.description)
-    wire = SubElement(node, _q("wire"))
-    _text(wire, "direction", port.direction)
+def _structured(parent: Element, port: Port, direction: str) -> None:
+    """Add the structured form of a record port or field."""
+    node = SubElement(parent, _q("structured"))
+    SubElement(node, _q("struct")).set("direction", direction)
+    _vectors(node, port.vectors)
+    listed = SubElement(node, _q("subPorts"))
+    for field in port.fields:
+        entry = SubElement(listed, _q("subPort"))
+        _name_group(entry, field.name, field.description)
+        if field.fields:
+            _structured(entry, field, direction)
+        else:
+            _wire(entry, field, direction)
+    defs = SubElement(node, _q("structPortTypeDefs"))
+    definition = SubElement(defs, _q("structPortTypeDef"))
+    _text(definition, "typeName", port.type_name)
+    if port.type_definition:
+        _text(definition, "typeDefinition", port.type_definition)
+    _text(definition, "viewRef", VIEW)
+
+
+def _wire(parent: Element, port: Port, direction: str) -> None:
+    """Add the wire form of a port or field."""
+    wire = SubElement(parent, _q("wire"))
+    _text(wire, "direction", direction)
     _vectors(wire, port.vectors)
     defs = SubElement(wire, _q("wireTypeDefs"))
     definition = SubElement(defs, _q("wireTypeDef"))
@@ -139,6 +158,16 @@ def _port(parent: Element, port: Port) -> None:
     if port.type_definition:
         _text(definition, "typeDefinition", port.type_definition)
     _text(definition, "viewRef", VIEW)
+
+
+def _port(parent: Element, port: Port) -> None:
+    """Add one port, wire or structured."""
+    node = SubElement(parent, _q("port"))
+    _name_group(node, port.name, port.description)
+    if port.fields:
+        _structured(node, port, port.direction)
+    else:
+        _wire(node, port, port.direction)
 
 
 def _model(parent: Element, entity: Entity) -> None:

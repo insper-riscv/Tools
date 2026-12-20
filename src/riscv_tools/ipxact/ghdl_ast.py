@@ -253,6 +253,101 @@ def _named_type(
     return name, (), package_of(ctx, decl)
 
 
+class _Record(NamedTuple):
+    """A record type behind a subtype indication."""
+
+    name: str
+    package: str
+    definition: Element
+    vectors: tuple[tuple[str, str], ...]
+
+
+def _record_of(ctx: Context, indication: Element) -> _Record | None:
+    """Find the record a subtype indication names, or an array of it.
+
+    Parameters
+    ----------
+    ctx : Context
+        The index of the tree and the entity.
+    indication : Element
+        The subtype indication of a port or of a record field.
+
+    Returns
+    -------
+    _Record or None
+        None when the type is not a record nor an array of records.
+    """
+    if indication.get("kind") == "array_subtype_definition":
+        return _constrained(ctx, indication)
+    decl = target(ctx, indication, "named_entity")
+    return None if decl is None else _declared(ctx, decl)
+
+
+def _constrained(ctx: Context, indication: Element) -> _Record | None:
+    """Give the record of an array subtype, with its index limits."""
+    mark = indication.find("subtype_type_mark")
+    found = None if mark is None else _record_of(ctx, mark)
+    if found is None:
+        return None
+    return found._replace(vectors=_vectors(ctx, indication) or found.vectors)
+
+
+def _declared(ctx: Context, decl: Element) -> _Record | None:
+    """Give the record a type or subtype declaration stands for."""
+    if decl.get("kind") == "subtype_declaration":
+        inner = decl.find("subtype_indication")
+        return None if inner is None else _record_of(ctx, inner)
+    definition = decl.find("type_definition")
+    if definition is None:
+        return None
+    name = decl.get("identifier", "").lower()
+    if definition.get("kind") == "record_type_definition":
+        return _Record(name, package_of(ctx, decl), definition, ())
+    element = definition.find("element_subtype_indication")
+    found = None if element is None else _record_of(ctx, element)
+    if found is None:
+        return None
+    return _Record(name, package_of(ctx, decl), found.definition, ())
+
+
+def _fields(ctx: Context, record: _Record) -> tuple[Port, ...]:
+    """Read the fields of a record, the nested records included.
+
+    A field of an identifier list (`a, b : std_logic`) takes the type of
+    the first one, which is the only one GHDL writes it on.
+    """
+    found: list[Port] = []
+    indication: Element | None = None
+    listing = record.definition.find("elements_declaration_list")
+    for node in [] if listing is None else list(listing):
+        written = node.find("subtype_indication")
+        indication = indication if written is None else written
+        if indication is None:
+            raise refuse(node, f"field {node.get('identifier')} without type")
+        found.append(_field(ctx, node, indication))
+    return tuple(found)
+
+
+def _field(ctx: Context, node: Element, indication: Element) -> Port:
+    """Read one field of a record."""
+    name = node.get("identifier", "")
+    nested = _record_of(ctx, indication)
+    if nested is not None:
+        return Port(
+            name,
+            "",
+            nested.name,
+            nested.vectors,
+            "",
+            nested.package,
+            _fields(ctx, nested),
+        )
+    type_name, vectors, package = resolve_type(ctx, indication)
+    if type_name not in WIRE_TYPES and not package.startswith("work."):
+        raise refuse(node, f"field {name} of type {type_name}")
+    return Port(name, "", type_name, vectors, "", package)
+
+
 def _bounds(
     ctx: Context, indication: Element
 ) -> tuple[int | None, int | None]:
@@ -393,6 +488,17 @@ def _port(ctx: Context, lines: list[str], node: Element) -> Port:
     indication = node.find("subtype_indication")
     if mode not in DIRECTIONS or indication is None:
         raise refuse(node, f"port {name} of mode {mode}")
+    record = _record_of(ctx, indication)
+    if record is not None:
+        return Port(
+            name,
+            DIRECTIONS[mode],
+            record.name,
+            record.vectors,
+            _comment_above(lines, int(node.get("line", "0"))),
+            record.package,
+            _fields(ctx, record),
+        )
     type_name, vectors, package = resolve_type(ctx, indication)
     if type_name not in WIRE_TYPES and not package.startswith("work."):
         raise refuse(node, f"port {name} of type {type_name}")

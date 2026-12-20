@@ -99,7 +99,8 @@ def _debug(
     Returns
     -------
     int
-        O status de saída.
+        O status do GDB; quando ele é 0, o status com que o programa
+        terminou, se terminou.
     """
     if args.files_only:
         scripts = debug_session.write_scripts(options, target)
@@ -109,7 +110,15 @@ def _debug(
         return _serve(options, target)
     gdb = args.gdb or ("rust-gdb" if args.rust else "riscv32-unknown-elf-gdb")
     with debug_session.running(options, target) as (scripts, _):
-        return debug_session.run_gdb(gdb, scripts, options.elf, tuple(args.ex))
+        status = debug_session.run_gdb(
+            gdb, scripts, options.elf, tuple(args.ex)
+        )
+    # Lido com os servidores parados, quando o log está completo.
+    program = debug_session.program_status(options.out_dir / "openocd.log")
+    if status or not program:
+        return status
+    print(f"debug: the program exited with status {program}", file=sys.stderr)
+    return program
 
 
 def cmd_debug(args: argparse.Namespace) -> None:
@@ -127,8 +136,8 @@ def cmd_debug(args: argparse.Namespace) -> None:
     Returns
     -------
     None
-        Encerra o processo com o status do GDB, ou 1 quando a sessão não
-        sobe.
+        Encerra o processo com o status do GDB ou, quando ele é 0, com o
+        do programa; 1 quando a sessão não sobe.
     """
     root = project_root(args)
     elf = (root / args.elf).resolve()

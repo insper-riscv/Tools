@@ -631,3 +631,23 @@ def test_a_variant_needs_what_sscofpmf_counts_on(tmp_path: Path) -> None:
             ISA_SSCOFPMF=True,
             PRIV_M_INTERRUPTS=False,
         )
+
+
+def test_the_core_block_reaches_the_package_without_profiles(
+    tmp_path: Path,
+) -> None:
+    """Sem `profiles`, o `core` ainda liga as constantes."""
+    platform = {
+        key: value
+        for key, value in PLATFORM.items()
+        if key not in ("profile", "profiles", "extras")
+    }
+    platform["core"] = {
+        "xlen": 32,
+        "base": "I",
+        "extensions": ["M", "Zicsr", "Zifencei", "Sdext"],
+    }
+    text = _config(tmp_path, platform)
+    for name in ("M", "ZMMUL", "ZICSR", "ZIFENCEI", "SDEXT"):
+        check_in(f"constant ISA_{name:<15}: boolean := true;", text)
+    check_in(f"constant ISA_{'ZICOND':<15}: boolean := false;", text)

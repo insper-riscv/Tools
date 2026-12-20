@@ -7,7 +7,7 @@ Faz o [VSG](https://vhdl-style-guide.readthedocs.io) conferir o estilo dos arqui
 | Dado | Conteúdo |
 | :--- | :--- |
 | `vsg.yaml` | Configuração do VSG para todo o projeto, cada desvio do padrão justificado em comentário |
-| `vsg-board.yaml` | Camada para os topos de placa em `cyclone-v/`, que desliga as regras de nome |
+| `vsg-board.yaml` | Camada para os topos de placa, que desliga as regras de nome |
 | `local_rules/` | As cinco regras locais, um arquivo por regra, mais o `capstone_rule.py` que elas compartilham |
 | `vendor_primitives.yaml` | Lista das primitivas de fabricante que a `component_900` aceita por `component`, cada uma com justificativa e, quando exigida, a biblioteca visível |
 
@@ -43,7 +43,7 @@ tree:
     exclude: ["src/gerado/*.vhd"]
 ```
 
-Os topos de placa em `cyclone-v/` (sem distinção de maiúsculas) ficam na lista, mas à parte: `vhdl-files --board` os lista, e o VSG os confere com o `vsg-board.yaml` por cima do `vsg.yaml`. Os nomes de pino e de sinal vêm do `.qsf` do Quartus e não seguem as regras de nome, mas cabeçalho, bibliotecas, `component`, `port map` e docstrings valem como nos outros arquivos.
+Os topos de placa ficam na pasta de uma família de dispositivo (`cyclone-v/`, `cyclone-v-soc/`, `cyclone-iv-e/`, `cyclone-10-lp/` ou `max-10/`, sem distinção de maiúsculas), a mesma em que o `new-project` escreve a plataforma. Eles ficam na lista, mas à parte: `vhdl-files --board` os lista, e o VSG os confere com o `vsg-board.yaml` por cima do `vsg.yaml`. Os nomes de pino e de sinal vêm do `.qsf` do Quartus e não seguem as regras de nome, mas cabeçalho, bibliotecas, `component`, `port map` e docstrings valem como nos outros arquivos.
 
 ## 4. Subcomandos
 
@@ -130,6 +130,7 @@ Cada repositório de VHDL chama o subcomando num passo do job `VHDL: Syntax`, de
 | `tests/test_vhdl_style.py::test_the_scope_is_src_and_the_tests_folder` | Só `src/**` e `tests/vhdl/*.vhd` entram. |
 | `tests/test_vhdl_style.py::test_submodules_are_left_out` | Os arquivos de um submódulo não entram. |
 | `tests/test_vhdl_style.py::test_board_files_are_listed_apart` | Os topos de `cyclone-v/` só saem com `--board`. |
+| `tests/test_vhdl_style.py::test_the_tops_of_every_family_are_apart` | Toda pasta de família separa os topos; `test/board/` não separa. |
 | `tests/test_vhdl_style.py::test_board_files_follow_the_rules_but_not_the_naming` | Topo de placa mantém os nomes de pino e ainda exige cabeçalho. |
 | `tests/test_vhdl_style.py::test_the_gate_accepts_what_only_the_full_check_rejects` | Linha longa passa no padrão e falha no `--full`. |
 | `tests/test_vhdl_style.py::test_the_packaged_data_exist` | Configuração, camada, lista de primitivas e as cinco regras são arquivos do pacote. |

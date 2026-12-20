@@ -80,7 +80,7 @@ def library_flags(
     pthread = Path(str(include)) if include else None
     found = _libraries(
         str(toolchain_cfg["gcc"]),
-        Request(march, abi, pthread),
+        Request(march, abi, pthread, builder),
         str(cache),
         builder,
     )

@@ -22,7 +22,10 @@ from typing import Any
 
 from riscv_tools.board_inputs import InputError
 from riscv_tools.board_ports import Port
-from riscv_tools.memory_map.board_gpio import board_gpio_list
+from riscv_tools.memory_map.board_gpio import (
+    board_gpio_list,
+    io_block_list,
+)
 from riscv_tools.memory_map.external import external_list
 from riscv_tools.memory_map.kind_fields import FieldSpec
 from riscv_tools.memory_map.kinds import (
@@ -33,6 +36,7 @@ from riscv_tools.memory_map.kinds import (
     Variant,
 )
 from riscv_tools.top_generator.board_gpio import gpio_address_bits, gpio_lines
+from riscv_tools.top_generator.io_blocks import io_block_bits, io_block_lines
 from riscv_tools.top_generator.spec import TopSpec
 from riscv_tools.top_generator.wiring import Wiring, wire
 
@@ -313,7 +317,8 @@ def external_top(spec: TopSpec) -> ExternalTop:
         Vazio sem periférico externo na plataforma.
     """
     gpios = board_gpio_list(spec.platform)
-    items = external_list(spec.platform) + gpios
+    blocks = io_block_list(spec.platform)
+    items = external_list(spec.platform) + gpios + blocks
     result = ExternalTop()
     if not items:
         return result
@@ -321,12 +326,13 @@ def external_top(spec: TopSpec) -> ExternalTop:
         (
             v.addr_bits
             for i in items
-            if i.get("kind") != "gpio"
+            if i.get("kind") not in ("gpio", "seg_display")
             and (v := EXTERNAL[str(i["kind"])].variant(i))
         ),
         default=1,
     )
     bits = max(bits, gpio_address_bits(spec, gpios))
+    bits = max(bits, io_block_bits(spec, blocks))
     count = len(items)
     result.generics = [
         "ext_indices => EXT_INDICES",
@@ -383,6 +389,11 @@ def _place_gpio(
 def _place(spec: TopSpec, item: dict[str, Any], result: ExternalTop) -> None:
     """Instancia um periférico ou zera o que ele deixa no barramento."""
     name = str(item["name"])
+    if item in io_block_list(spec.platform):
+        lines, signals = io_block_lines(spec, item)
+        result.signals += [f"\t{s}" for s in signals]
+        result.body += lines
+        return
     if item.get("kind") == "gpio":
         _place_gpio(spec, item, result)
         return

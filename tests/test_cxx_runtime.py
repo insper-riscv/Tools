@@ -8,11 +8,11 @@ calls come from the generator, as a project gets them.
 
 import copy
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
 import pytest
+from cxx_support import MEMORY_MAP, RUNTIME, SPECS, has_libstdcxx
 from support import (
     GCC,
     ISA,
@@ -35,30 +35,11 @@ from riscv_tools.spike_exec import nm_listing
 
 NM = "riscv32-unknown-elf-nm"
 SPIKE = "spike"
-RUNTIME = (
-    Path(__file__).resolve().parent / "fixtures" / "cxx_min" / "runtime.c"
-)
-
 PLATFORM: dict[str, Any] = {
-    "regions": [
-        {"name": "BOOT_MEMORY", "base": "0x0", "size": "2K", "exec": True},
-        {"name": "INSTR", "base": "0x800", "size": "1022K", "exec": True},
-        {"name": "DATA", "base": "0x100000", "size": "1024K", "kind": "ram"},
-    ],
-    "reserved": {
-        "stdout": {"base": "0x1FFBE0", "size": "1K+8"},
-        "tohost": {"base": "0x1FFFE8", "size": "8"},
-        "fromhost": {"base": "0x1FFFF0", "size": "8"},
-    },
+    **MEMORY_MAP,
     "boot": {"entry": "0x800", "wait_restart": "0x100"},
     "generate": {
-        "specs": {
-            "path": "out/cxx.specs",
-            "instr": "INSTR",
-            "data": "DATA",
-            "data_limit": "stdout",
-            "cxx": True,
-        },
+        "specs": SPECS,
         "syscalls": {"path": "out/syscalls.c"},
     },
 }
@@ -225,21 +206,12 @@ def _small_ram() -> dict[str, Any]:
     return small
 
 
-def _has_libstdcxx(march: str) -> bool:
-    """Tell whether the GCC on PATH has libstdc++ for a variant."""
-    try:
-        require_libstdcxx({"gcc": GCC}, march, "ilp32")
-    except CxxLibraryMissingError, subprocess.CalledProcessError:
-        return False
-    return True
-
-
 pytestmark = pytest.mark.skipif(
     not has_picolibc()
     or shutil.which(gxx_for({"gcc": GCC})) is None
     or shutil.which(SPIKE) is None
-    or not _has_libstdcxx("rv32i")
-    or not _has_libstdcxx("rv32im"),
+    or not has_libstdcxx("rv32i")
+    or not has_libstdcxx("rv32im"),
     reason=f"needs {GCC} with picolibc and libstdc++, g++ and {SPIKE}",
 )
 
@@ -345,7 +317,7 @@ def test_no_exceptions_no_rtti_runs(tmp_path: Path, variant: str) -> None:
 
 def test_a_variant_without_libstdcxx_is_refused() -> None:
     """The toolchain may lack one: the message names it."""
-    if _has_libstdcxx("rv32ima"):
+    if has_libstdcxx("rv32ima"):
         pytest.skip("this toolchain has libstdc++ for rv32ima as well")
     with pytest.raises(CxxLibraryMissingError, match="rv32ima"):
         require_libstdcxx({"gcc": GCC}, "rv32ima", "ilp32")

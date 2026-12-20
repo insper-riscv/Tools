@@ -138,3 +138,19 @@ def test_a_heap_size_bounds_the_heap(tmp_path: Path) -> None:
     check_equal(_link(tmp_path, "rv32im_zicsr").returncode, 0)
     found = _symbols(tmp_path / "t.elf")
     check_equal(found["__heap_end"] - found["__heap_start"], 0x4000)
+
+
+def test_the_atomics_build_with_the_warnings_as_errors(
+    tmp_path: Path,
+) -> None:
+    """The types match the built-in declarations of GCC."""
+    _generate(tmp_path)
+    flags = ["-march=rv32im_zicsr", "-mabi=ilp32", "-Os", "-std=gnu23"]
+    warnings = ["-Wall", "-Wextra", "-Werror", "--specs=picolibc.specs"]
+    source = str(tmp_path / "out" / "atomics.c")
+    output = str(tmp_path / "atomics.o")
+    run_tool(
+        [GCC, *flags, *warnings, "-c", source, "-o", output],
+        check=True,
+        timeout=NO_LIMIT,
+    )

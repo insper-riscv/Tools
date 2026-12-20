@@ -14,6 +14,8 @@ O Debug Module do Spike ocupa os endereços de `0x0` a `0xFFF`. Uma memória int
 
 A ROM de depuração do Spike só funciona com o Debug Module em `0x0`. O comando usa o `spike-debug` quando ele está no `PATH`, e o `spike` nos demais casos. Um Spike compilado com o módulo noutro endereço não para o hart, e o OpenOCD informa `Unable to halt`.
 
+O CLINT da plataforma vem de uma árvore de dispositivos gerada a cada sessão, e precisa do `dtc`. Com a árvore o Spike grava uma ROM de partida em `0x1000`. Numa plataforma com memória ali, como as de placa, o Spike sobe sem CLINT, as interrupções de temporizador não chegam e o comando avisa. Depure um programa assim no JTAG simulado (`--target remote-bitbang`).
+
 ## 2. Uso
 
 ```bash
@@ -41,6 +43,8 @@ riscv-tools debug build/programa.elf --platform platform.yaml --target remote-bi
 | `--out` | Pasta onde ficam os scripts e os logs. |
 
 Os caminhos relativos do programa, de `--platform`, `--adapter`, `--gdb-script` e `--out` partem da raiz do projeto (`--root`, ou a pasta atual).
+
+O `riscv-tools debug` termina com o status do GDB e, quando ele é 0, com o status com que o programa saiu pelo *semihosting*. Assim um `main` que devolve 3 faz o comando terminar com 3. O status vem do log do OpenOCD, e um programa que não chega a sair não muda o do GDB. Com `--serve` quem controla a sessão é o editor, e o status do programa não é propagado.
 
 ## 3. Semihosting
 
@@ -75,6 +79,8 @@ O OpenOCD escuta só no *loopback*, sem telnet nem servidor Tcl. O Spike abre a 
 | Teste | O que verifica |
 | :--- | :--- |
 | `tests/test_debug_session.py` | O mapa, os scripts, o comando do Spike, as portas e o comando `debug`. |
+| `tests/test_debug_exit_status.py` | O status do programa lido do log do OpenOCD. |
+| `tests/test_debug_clint.py` | A árvore com o CLINT da plataforma, a recusa da ROM sobre a memória e uma interrupção de temporizador no Spike. |
 | `tests/test_debug_flow.py` | Uma sessão real em C e C++: parar, andar, pilha, console e leitura de arquivo. Roda onde há `openocd` e `spike-debug`. |
 
 ---

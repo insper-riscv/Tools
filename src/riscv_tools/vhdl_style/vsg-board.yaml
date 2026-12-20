@@ -1,4 +1,4 @@
-# Camada para os topos de placa em src/cyclone-v/ (usar depois do vsg.yaml: vsg -c vsg.yaml vsg-board.yaml).
+# Camada para os topos de placa nas pastas de família de dispositivo (src/cyclone-v/, src/max-10/, ...) (usar depois do vsg.yaml: vsg -c vsg.yaml vsg-board.yaml).
 # Os nomes de pino e de sinal desses arquivos vêm do .qsf do Quartus e não seguem as convenções de nome do
 # projeto; as demais regras (cabeçalho, bibliotecas, component, port map e docstrings) valem como nos outros.
 # O VSG troca a configuração inteira de uma regra por vez, então cada entrada abaixo só desativa a regra.

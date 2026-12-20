@@ -460,3 +460,72 @@ def test_clog2_of_zero(tmp_path: Path) -> None:
     ]
     (address,) = [port for port in entity.ports if port.name == "i_addr"]
     check_equal(address.vectors, (("0", "0"),))
+
+
+RECORDS = """\
+-- =====================================================================
+-- Bloco com portas record
+-- =====================================================================
+library ieee;
+use ieee.std_logic_1164.all;
+
+package rec_pkg is
+  type inner_t is record
+    a, b : std_logic;
+  end record inner_t;
+  type stream_t is record
+    valid : std_logic;
+    data  : std_logic_vector(7 downto 0);
+    flags : inner_t;
+  end record stream_t;
+  type stream_array_t is array (natural range <>) of stream_t;
+end package;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use work.rec_pkg.all;
+
+entity demo_record is
+  generic (
+    sources : positive := 2
+  );
+  port (
+    -- Um fluxo.
+    i_one  : in  stream_t;
+    -- Várias saídas.
+    o_many : out stream_array_t(sources - 1 downto 0)
+  );
+end entity;
+"""
+
+
+@needs_ghdl
+def test_record_ports_are_structured(tmp_path: Path) -> None:
+    """Fields become subPorts, and the document follows the schema."""
+    root = _repo(
+        tmp_path,
+        manifest=MANIFEST.replace(
+            "src/demo_vendor.vhd]", "src/demo_vendor.vhd, src/demo_rec.vhd]"
+        ),
+    )
+    (root / "src" / "demo_rec.vhd").write_text(RECORDS)
+    result = extract(root)
+    check_equal(result.failures, {})
+    entity = next(
+        f.entity for f in result.found if f.entity.name == "demo_record"
+    )
+    ports = {p.name: p for p in entity.ports}
+    fields = {f.name: f for f in ports["i_one"].fields}
+    check_equal(sorted(fields), ["data", "flags", "valid"])
+    check_equal(fields["data"].vectors, (("7", "0"),))
+    check_equal([f.name for f in fields["flags"].fields], ["a", "b"])
+    check_equal(ports["o_many"].vectors, (("(sources - 1)", "0"),))
+    check_equal(ports["o_many"].type_name, "stream_array_t")
+    planned = core.plan(root)
+    check_equal(planned.problems, [])
+    core.write(root, planned.documents)
+    check_equal(core.validate(root), [])
+    text = (root / "ipxact" / "demo_record.1.2.3.component.xml").read_text()
+    check_in("<ipxact:structured>", text)
+    check_in('<ipxact:struct direction="out"', text)
+    check_in("<ipxact:typeName>stream_array_t</ipxact:typeName>", text)

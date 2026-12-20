@@ -60,12 +60,15 @@ class DebugTarget:
         As regiões de memória do mapa.
     peripherals : tuple of Region
         As janelas dos periféricos.
+    clint : Region or None
+        A janela do CLINT, None sem um.
     """
 
     march: str
     privileges: str
     memories: tuple[Region, ...]
     peripherals: tuple[Region, ...]
+    clint: Region | None = None
 
 
 def from_platform(platform_file: Path) -> DebugTarget:
@@ -87,15 +90,25 @@ def from_platform(platform_file: Path) -> DebugTarget:
         Region(evaluate(item["base"]), evaluate(item["size"]))
         for item in platform_list(platform, "regions")
     )
+    listed = peripheral_list(platform)
     peripherals = tuple(
         Region(evaluate(item["base"]), evaluate(item["size"]))
-        for item in peripheral_list(platform)
+        for item in listed
+    )
+    clint = next(
+        (
+            window
+            for item, window in zip(listed, peripherals, strict=True)
+            if str(item["name"]) == "CLINT"
+        ),
+        None,
     )
     return DebugTarget(
         march=march_of(core),
         privileges="mu" if "u" in extension_names(core) else "m",
         memories=memories,
         peripherals=peripherals,
+        clint=clint,
     )
 
 

@@ -6,6 +6,7 @@ from typing import Any, cast
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.board_ports import Port
 from riscv_tools.board_video import VideoPlan
+from riscv_tools.memory_map.board_gpio import block_roles, io_block_list
 from riscv_tools.rtl_names import RtlNames
 
 
@@ -91,6 +92,30 @@ def role_ports(spec: TopSpec, role: str) -> list[Port]:
         As portas.
     """
     return [p for p in spec.ports if p.role == role]
+
+
+def soc_role_ports(spec: TopSpec, role: str) -> list[Port]:
+    """Filtra as portas de um papel que o SoC, e não um bloco, dirige.
+
+    Parameters
+    ----------
+    spec : TopSpec
+        O topo.
+    role : str
+        O papel.
+
+    Returns
+    -------
+    list of Port
+        As portas do papel; vazia quando um bloco `gpio` ou
+        `seg_display` da plataforma é o dono dos pinos.
+    """
+    owned = {
+        name
+        for item in io_block_list(spec.platform)
+        for name in block_roles(item)
+    }
+    return [] if role in owned else role_ports(spec, role)
 
 
 def mapped_ports(spec: TopSpec, role: str) -> list[Port]:
