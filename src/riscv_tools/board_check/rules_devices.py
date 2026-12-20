@@ -188,8 +188,8 @@ def _window(
 ) -> chip_split.ChipWindow | None:
     """Acha onde uma região fica na SDRAM dela.
 
-    Só a SDRAM tem janela aqui. Entre várias memórias de um lado, ela é a
-    do lado, qualquer que seja o segmento na SDRAM, e uma memória de
+    Só a SDRAM tem janela aqui. Entre várias memórias de um lado, ela é
+    a do lado, qualquer que seja o segmento na SDRAM, e uma memória de
     instruções sem uma declarada vê o endereço do mapa.
 
     Parameters

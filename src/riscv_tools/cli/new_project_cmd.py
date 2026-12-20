@@ -164,7 +164,7 @@ def cmd_new_project(args: argparse.Namespace) -> None:
 
     Baixa o `Platform` e os módulos (ou copia a base de `--base`, ou usa
     o workspace de `--repo`), escreve a plataforma da placa a partir das
-    escolhas, a lista em `paths.yaml`, gera os arquivos que decorrem dela
+    escolhas, a lista em `paths.yaml`, gera os arquivos que vêm dela
     e imprime uma ajuda curta. Com `--spec`, as escolhas vêm de um
     documento JSON e a resposta também é um. Não mexe em args.config.
 

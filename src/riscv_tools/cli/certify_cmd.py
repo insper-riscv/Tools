@@ -49,16 +49,16 @@ def cmd_certify_board(args: argparse.Namespace) -> None:
 
     Constrói os ELFs ACT4 do alvo com SDRAM e roda cada um na placa. O
     host escreve o ELF na SDRAM pela porta de depuração, reinicia o core
-    e lê a palavra HTIF `tohost`. A placa já precisa estar programada com
-    a plataforma da SDRAM.
+    e lê a palavra HTIF `tohost`. A placa já precisa estar programada
+    com a plataforma da SDRAM.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Argumentos lidos, com args.config, args.root, args.only (nomes de
-        ELF separados por vírgula, opcional), args.extensions (vale mais
-        que act.extensions), args.skip_build e args.build_only (constrói
-        os ELFs e para, sem placa).
+        Argumentos lidos, com args.config, args.root, args.only (nomes
+        de ELF separados por vírgula, opcional), args.extensions (vale
+        mais que act.extensions), args.skip_build e args.build_only
+        (constrói os ELFs e para, sem placa).
 
     Returns
     -------

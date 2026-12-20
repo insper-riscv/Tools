@@ -201,9 +201,9 @@ def cmd_run(args: argparse.Namespace) -> None:
     ----------
     args : argparse.Namespace
         Opções lidas do `run`, com config, root, manifest (padrão
-        <build_dir>/real/manifest.json), only e exclude (nomes de teste),
-        skip_reconfigure, skip_recompile e wait_for_hardware (espera a
-        placa em vez de sair com status 2).
+        <build_dir>/real/manifest.json), only e exclude (nomes de
+        teste), skip_reconfigure, skip_recompile e wait_for_hardware
+        (espera a placa em vez de sair com status 2).
 
     Returns
     -------
@@ -215,18 +215,18 @@ def cmd_run(args: argparse.Namespace) -> None:
         cli.generate_c_golden) ou está versionado no repositório (um
         teste .S). Apaga o run_progress.json, porque não sobra o que
         continuar. Sai com status 1 se o manifest falta, se
-        --only/--exclude nomeia um teste que não está nele ou não escolhe
-        nenhum, ou se algum teste concluído falhou. Sai com status 2 se a
-        suíte parou cedo para intervenção humana (nesse caso o
-        run_progress.json fica, para uma nova execução achá-lo).
+        --only/--exclude nomeia um teste que não está nele ou não
+        escolhe nenhum, ou se algum teste concluído falhou. Sai com
+        status 2 se a suíte parou cedo para intervenção humana (nesse
+        caso o run_progress.json fica, para uma nova execução achá-lo).
     """
     cfg, root, build_dir, manifest_path, manifest = start_real_run(
         args, "real"
     )
     # Guardado à parte do `manifest`, que é filtrado abaixo (pelo --only
-    # e depois pelo que já está em results_so_far). O resumo do fim ainda
-    # precisa do kind e do golden de todo teste pedido, inclusive dos que
-    # esta execução nunca tocou.
+    # e depois pelo que já está em results_so_far). O resumo do fim
+    # ainda precisa do kind e do golden de todo teste pedido, inclusive
+    # dos que esta execução nunca tocou.
     manifest_by_name = {entry["name"]: entry for entry in manifest}
 
     manifest = _select_run_manifest(cfg, args, manifest, manifest_path)
@@ -240,7 +240,7 @@ def cmd_run(args: argparse.Namespace) -> None:
 
     durations: dict[str, float] = {}
     if not manifest:
-        # Todo teste pedido já estava em results_so_far.
+        # Cada teste pedido já estava em results_so_far.
         results = results_so_far
     else:
         results = orchestrator.run_suite(
@@ -282,7 +282,7 @@ def cmd_sim(args: argparse.Namespace) -> None:
 
     Roda a suíte de simulação no cocotb/GHDL a partir de um
     manifest.json, todas as entradas por padrão ou um subconjunto
-    escolhido com --only/--exclude. Tudo o que imprime, inclusive a saída
+    escolhido com --only/--exclude. Tudo o que imprime, inclusive saída
     do GHDL e do cocotb, também vai para
     <run_log.logs_dir>/sim/latest.log, e o log anterior é arquivado.
 
@@ -297,8 +297,8 @@ def cmd_sim(args: argparse.Namespace) -> None:
     -------
     None
         Imprime um resumo PASS/FAIL. Sai com status 1 se o manifest
-        falta, um filtro nomeia um teste desconhecido, nenhum teste resta
-        escolhido ou algum teste falhou.
+        falta, um filtro nomeia um teste desconhecido, nenhum teste
+        resta escolhido ou algum teste falhou.
     """
     cfg, root = start_run(args, "sim")
     build_dir = root / cfg["paths"]["build_dir"] / "sim"

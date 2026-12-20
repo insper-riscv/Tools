@@ -5,10 +5,10 @@ São duas etapas:
 1. `build_elfs` roda o `make` do próprio ACT4 para compilar os ELFs
    autoverificáveis do alvo ACT4 deste projeto (act.target_config).
 2. `run_suite` divide cada ELF por endereço nas imagens que a simulação
-   carrega (código nas memórias de instruções e de boot, dados na memória
-   de dados) e o roda no mesmo toplevel cocotb/GHDL da suíte normal. Os
-   testes ACT4 avisam o fim pelo tohost do HTIF, não pelo resultado
-   PASS/FAIL da suíte normal.
+   carrega (código nas memórias de instruções e de boot, dados na
+   memória de dados) e o roda no mesmo toplevel cocotb/GHDL da suíte
+   normal. Os testes ACT4 avisam o fim pelo tohost do HTIF, não pelo
+   resultado PASS/FAIL da suíte normal.
 
 Não há hardware envolvido nem golden, e cada teste se confere.
 """
@@ -46,8 +46,8 @@ def target_name(target_config: Path) -> str:
     Returns
     -------
     str
-        O valor de `name:`. O ACT4 constrói os ELFs desta configuração em
-        `<vendor_dir>/work/<name>/elfs/` (veja o Makefile de
+        O valor de `name:`. O ACT4 constrói os ELFs desta configuração
+        em `<vendor_dir>/work/<name>/elfs/` (veja o Makefile de
         vendor/riscv-arch-test: `WORKDIR/$(config-name)`).
     """
     data = yaml.safe_load(target_config.read_text())
@@ -162,8 +162,8 @@ def suite_elfs(
 
     Um teste que reescreve o próprio código não roda numa memória de
     instruções só de leitura. Com `act.data_tests` (nomes de ELF) e
-    `act.data_target_config` (um alvo ACT4 cujo linker script põe o corpo
-    do teste em memória gravável), a execução tira esses testes da
+    `act.data_target_config` (um alvo ACT4 cujo linker script põe o
+    corpo do teste em memória gravável), a execução tira esses testes da
     variante e o resto do alvo, e o relatório tem uma entrada por teste.
 
     Parameters
@@ -269,7 +269,7 @@ def _run_elf(
     inputs: sim_runner.SimInputs,
     parameter_templates: dict[str, Any],
 ) -> bool:
-    """Converte um ELF em imagens e o roda no cocotb/GHDL.
+    """Gera as imagens de um ELF e o roda no cocotb/GHDL.
 
     Parameters
     ----------

@@ -38,8 +38,8 @@ def cmd_compile(args: argparse.Namespace) -> None:
         ou "asm"), manifest (caminho do manifest.json combinado, padrão
         <build_dir>/manifest.json), manifest_per_test (modelo de caminho
         com "{name}", que escreve também um manifest por teste) e o
-        opcional only (nomes de teste repetíveis e separados por vírgula,
-        que constrói só esses, e o manifest só lista eles).
+        opcional only (nomes de teste repetíveis e separados por
+        vírgula, que constrói só esses, e o manifest só lista eles).
 
     Returns
     -------
@@ -192,9 +192,9 @@ def _compile_one(
     _attach_image(entry, cfg, root, (build_dir, bin_), is_real)
 
     # Anexado igual em "real" e "sim". O testbench cocotb do sim_runner
-    # compara a memória de dados vista no barramento com o golden, como o
-    # orchestrator.run_one compara o dump da JTAG no hardware real, então
-    # um valor calculado errado aparece na simulação.
+    # compara a memória de dados vista no barramento com o golden, como
+    # o orchestrator.run_one compara o dump da JTAG no hardware real,
+    # então um valor calculado errado aparece na simulação.
     if kind == "memory":
         golden_path = _golden_for(cfg, root, build_dir, src, march)
         entry["golden"] = str(golden_path.relative_to(root))
@@ -215,11 +215,11 @@ def _attach_image(
     built: tuple[Path, Path],
     is_real: bool,
 ) -> None:
-    """Converte o binário de um teste em .mif/.hex e anota o caminho.
+    """Gera o .mif/.hex do binário de um teste e anota o caminho.
 
-    A memória de instruções é endereçada crua, sem subtrair a base, então
-    uma imagem ligada em memory.instr_base ganha esse número de palavras
-    zero no começo, e o conteúdo cai no índice de palavra certo. Com
+    A memória de instruções é endereçada crua, sem subtrair a base,
+    então uma imagem ligada em memory.instr_base ganha esse número de
+    palavras zero no começo, e o conteúdo cai no índice certo. Com
     memory.instr_origin (o endereço da primeira palavra do armazenamento
     da memória de instruções, 0 por padrão), o enchimento conta a partir
     dali, de modo que uma memória de instruções atrás das caches começa

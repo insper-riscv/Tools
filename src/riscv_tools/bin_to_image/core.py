@@ -74,7 +74,7 @@ def read_words(bin_path: Path, pad_words: int = 0) -> list[int]:
 def bin_to_mif(
     bin_path: Path, mif_path: Path, depth: int, pad_words: int = 0
 ) -> int:
-    """Converte um .bin plano RV32 num .mif da Intel/Altera.
+    """Passa um .bin plano RV32 para um .mif da Intel/Altera.
 
     Serve a um IP de memória que o Quartus lê na síntese ou a uma
     escrita da profundidade toda pelo editor de memória em sistema
@@ -122,7 +122,7 @@ def bin_to_mif(
 
 
 def bin_to_hex(bin_path: Path, hex_path: Path, pad_words: int = 0) -> int:
-    """Converte um .bin plano RV32 em hex puro, uma palavra por linha.
+    """Passa um .bin plano RV32 para hex puro, uma palavra por linha.
 
     É o formato que um testbench de simulação cocotb/GHDL carrega.
 

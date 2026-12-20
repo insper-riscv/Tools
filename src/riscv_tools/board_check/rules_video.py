@@ -105,8 +105,8 @@ def rule_video(ctx: Context) -> list[Finding]:
     list of Finding
         V20 para um modo que não existe, uma proporção que não casa com
         o tamanho, um modo fora do manual ou mais bits do que a placa
-        liga; V21 para um relógio de pixel que o PLL não faz; V22 para um
-        framebuffer que não cabe. Vazio quando a plataforma não pede
+        liga; V21 para um relógio de pixel que o PLL não faz; V22 para
+        um framebuffer que não cabe. Vazio quando a plataforma não pede
         vídeo.
     """
     request = ctx.fields.video

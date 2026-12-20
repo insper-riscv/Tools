@@ -131,7 +131,7 @@ def document(
 
 @contextmanager
 def _output_to_stderr() -> Generator[None]:
-    """Manda para o stderr o que as etapas imprimem, filhos inclusive."""
+    """Manda ao stderr o que as etapas imprimem, filhos inclusive."""
     sys.stdout.flush()
     saved = os.dup(1)
     os.dup2(2, 1)

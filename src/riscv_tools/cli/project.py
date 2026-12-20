@@ -48,11 +48,11 @@ def spike_elf(
     Path
         O ELF a entregar ao Spike.
     """
-    # Um projeto dividido em BOOT_MEMORY, memória de instruções e memória
-    # de dados (veja riscv_tools.boot_memory) nem sempre pode dar ao
-    # Spike o elf_path normal, só da memória de instruções. No hardware
-    # real a memória de boot é uma imagem à parte, então esse ELF não tem
-    # nada no endereço para onde o programa salta ao terminar
+    # Um projeto dividido em BOOT_MEMORY, memória de instruções e de
+    # dados (veja riscv_tools.boot_memory) nem sempre pode dar ao Spike
+    # o elf_path normal, só da memória de instruções. No hardware real a
+    # memória de boot é uma imagem à parte, então esse ELF não tem nada
+    # no endereço para onde o programa salta ao terminar
     # (rv32_wait_restart, o código que avisa o HTIF).
     #
     # - emulator.sources é um substituto desse código (e dos símbolos

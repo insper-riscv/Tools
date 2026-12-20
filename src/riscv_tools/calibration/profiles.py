@@ -371,8 +371,8 @@ def load_profile_list(path: Path) -> ProfileList:
     Raises
     ------
     ValueError
-        Num campo ausente, num id repetido, num id que não é nome simples
-        ou num nome de perfil que a matriz não faz.
+        Num campo ausente, num id repetido, num id que não é nome
+        simples ou num nome de perfil que a matriz não faz.
     """
     data = cast(
         "Mapping[str, Any]", yaml.safe_load(path.read_text(encoding="utf-8"))

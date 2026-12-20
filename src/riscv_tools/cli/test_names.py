@@ -2,7 +2,7 @@
 
 
 def split_test_name_groups(groups: list[str] | None) -> list[str]:
-    """Expande valores repetíveis com vírgulas, sem repetição.
+    """Separa valores repetíveis por vírgula, sem repetição.
 
     Parameters
     ----------

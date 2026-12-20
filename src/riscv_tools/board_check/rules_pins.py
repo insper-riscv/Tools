@@ -193,7 +193,7 @@ def _own(ctx: Context, place: Placement) -> set[str]:
 
 
 def _fixed(ctx: Context, places: list[Placement]) -> list[Finding]:
-    """Avisa de sinal escolhido que é de um componente da placa (V28)."""
+    """Avisa de sinal escolhido que é de componente da placa (V28)."""
     uses = pin_uses(ctx.board, ctx.pins or [])
     chosen = [
         (place, signal)
@@ -223,10 +223,10 @@ def rule_pins(ctx: Context) -> list[Finding]:
     Returns
     -------
     list of Finding
-        V26 para um sinal que a placa não tem, uma direção que o pino não
-        permite ou uma largura errada; V27 para um pino usado duas vezes;
-        V28, um aviso, para um pino de componente da placa. Vazio sem
-        `pins`.
+        V26 para um sinal que a placa não tem, uma direção que o pino
+        não permite ou uma largura errada; V27 para um pino usado duas
+        vezes; V28, um aviso, para um pino de componente da placa. Vazio
+        sem `pins`.
     """
     places = placed(ctx)
     if ctx.pins is None or not any(p.custom for p in places):

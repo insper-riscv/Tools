@@ -102,8 +102,8 @@ def _by_size(
     Returns
     -------
     VideoMode
-        O modo. Entre várias taxas de atualização vale o padrão da placa,
-        depois um modo que a placa lista e depois a menor taxa.
+        O modo. Entre várias taxas de atualização vale o padrão da
+        placa, depois um modo que a placa lista e depois a menor taxa.
 
     Raises
     ------
@@ -152,7 +152,7 @@ def _by_aspect(
     Returns
     -------
     VideoMode
-        O modo com mais pixels e, no empate, a menor taxa de atualização.
+        O modo com mais pixels e, no empate, menor taxa de atualização.
 
     Raises
     ------

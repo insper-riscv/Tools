@@ -95,8 +95,8 @@ def _pin_problems(
     Returns
     -------
     list of str
-        Um problema por sinal citado que não existe e por pino usado duas
-        vezes fora de `conflicts`.
+        Um problema por sinal citado que não existe e por pino usado
+        duas vezes fora de `conflicts`.
     """
     names = {pin.name for pin in pins}
     names |= {bracketed(pin.name) for pin in pins}

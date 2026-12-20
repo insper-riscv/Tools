@@ -175,10 +175,10 @@ class VideoPlan:
         Returns
         -------
         list of str
-            Um `name => value` por generic, com o tipo, os bits do canal,
-            o tamanho e o formato do framebuffer, a escala e, para cada
-            eixo (`h` e `v`), a área visível, os porches, o sincronismo,
-            o total e a polaridade.
+            Um `name => value` por generic, com o tipo, os bits do
+            canal, o tamanho e o formato do framebuffer, a escala e,
+            para cada eixo (`h` e `v`), a área visível, os porches, o
+            sincronismo, o total e a polaridade.
         """
         out = [
             f'video_kind => "{self.kind}"',

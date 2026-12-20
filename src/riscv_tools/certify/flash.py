@@ -77,8 +77,8 @@ def image_words(
     -------
     list of int
         As palavras de 32 bits de `sdram_base` até o último byte do ELF,
-        little-endian, completadas com zeros até uma palavra inteira, com
-        os 8 bytes de `tohost` zerados.
+        little-endian, completadas com zeros até uma palavra inteira,
+        com os 8 bytes de `tohost` zerados.
 
     Raises
     ------
@@ -176,9 +176,10 @@ def write_flash_stub(
     bin_path = build_dir / "flash_stub.bin"
     mif_path = build_dir / "flash_stub.mif"
     bin_path.write_bytes(stub)
-    # O barramento de instruções endereça a memória cru, então o stub fica
-    # no índice de palavra de memory.instr_base, para onde a memória de
-    # boot salta (o mesmo enchimento que o `compile` dá a uma imagem).
+    # O barramento de instruções endereça a memória cru, então o stub
+    # fica no índice de palavra de memory.instr_base, para onde a
+    # memória de boot salta (o mesmo enchimento que o `compile` dá a uma
+    # imagem).
     origin = int(cfg["memory"].get("instr_origin") or 0)
     pad_words = (int(cfg["memory"]["instr_base"]) - origin) // 4
     bin_to_image.bin_to_mif(
@@ -223,10 +224,11 @@ def bank_image(
     """Embrulha o código de um ELF num banco de instruções válido.
 
     A memória de boot de uma plataforma com `instr_banks.banks` só salta
-    para um banco cuja página de cabeçalho é válida. Aqui o banco leva um
-    payload de duas instruções que salta para `entry`, e o código do ELF
-    vem em `entry`, fora do payload que o cabeçalho soma, de modo que o
-    ELF pode usar a memória de instruções inteira e não só um banco.
+    para um banco cuja página de cabeçalho é válida. Aqui o banco leva
+    um payload de duas instruções que salta para `entry`, e o código do
+    ELF vem em `entry`, fora do payload que o cabeçalho soma, de modo
+    que o ELF pode usar a memória de instruções inteira e não só um
+    banco.
 
     Parameters
     ----------
@@ -249,8 +251,8 @@ def bank_image(
     Raises
     ------
     ValueError
-        A plataforma não tem banco, o banco é desconhecido ou `entry` cai
-        dentro da página de cabeçalho ou do payload.
+        A plataforma não tem banco, o banco é desconhecido ou `entry`
+        cai dentro da página de cabeçalho ou do payload.
     """
     flash_cfg: dict[str, Any] = cfg.get("instr_banks") or {}
     banks: list[dict[str, Any]] = flash_cfg.get("banks") or []

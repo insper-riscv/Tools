@@ -82,14 +82,14 @@ def main() -> None:
     """Ponto de entrada da linha de comando (script `riscv-tools`).
 
     Monta o leitor de argumentos, registra cada subcomando e despacha
-    para o cmd_* dele. Lê sys.argv pelo argparse e não recebe parâmetros.
+    para o cmd_* dele. Lê sys.argv pelo argparse, sem parâmetros.
 
     Returns
     -------
     None
         Sai com status diferente de zero em erro de argumento, ou com o
-        que a função cmd_* despachada causar (veja Returns/Raises de cada
-        uma).
+        que a função cmd_* despachada causar (veja Returns/Raises de
+        cada uma).
     """
     # Quartus de QUARTUS_ROOT e QUARTUS_VERSION (ou de /opt/altera_lite)
     # alcançável pelos subprocessos sem exigir o PATH do usuário.

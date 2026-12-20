@@ -48,8 +48,9 @@ def cmd_generate_header(args: argparse.Namespace) -> None:
 def cmd_generate_golden(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools generate-golden`.
 
-    Roda um ELF no Spike e escreve um retrato golden em JSON de uma faixa
-    de bytes da memória de dados (veja golden_generator.generate_golden).
+    Roda um ELF no Spike e escreve um retrato golden em JSON de uma
+    faixa de bytes da memória de dados (veja
+    golden_generator.generate_golden).
 
     Parameters
     ----------

@@ -55,7 +55,7 @@ def cmd_check_names(args: argparse.Namespace) -> None:
     Returns
     -------
     None
-        Imprime o resultado e sai com status 1 em qualquer nome recusado.
+        Imprime o resultado e sai com status 1 se há um nome recusado.
     """
     found = check_names.check(project_root(args))
     if found:

@@ -483,8 +483,8 @@ def fit_report(
     -------
     tuple of (dict or None, list of Finding)
         O relatório de `capacity.json`, None quando a família não tem
-        calibração, e os achados do cabimento (V11 a V13, V18) e do vídeo
-        (V20 a V22).
+        calibração, e os achados do cabimento (V11 a V13, V18) e do
+        vídeo (V20 a V22).
     """
     try:
         fields = parse_platform_fields(platform)

@@ -215,7 +215,7 @@ class ApplyRequest:
 
 @contextmanager
 def _candidate(path: Path, text: str) -> Generator[Path]:
-    """Guarda o novo texto ao lado da plataforma, onde os caminhos valem."""
+    """Põe o texto novo junto à plataforma, onde os caminhos valem."""
     handle, name = tempfile.mkstemp(
         prefix=".candidate-", suffix=".yaml", dir=path.parent
     )

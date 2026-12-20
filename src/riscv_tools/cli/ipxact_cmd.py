@@ -22,8 +22,9 @@ def _fail(problems: list[str], label: str) -> None:
 def cmd_ipxact_extract(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools ipxact extract`.
 
-    Imprime os generics e as portas de toda entidade do repositório, como
-    lidos do VHDL (veja ipxact.extract.extract). Não mexe em args.config.
+    Imprime os generics e as portas de toda entidade do repositório,
+    como lidos do VHDL (veja ipxact.extract.extract). Não mexe em
+    args.config.
 
     Parameters
     ----------
@@ -60,10 +61,10 @@ def cmd_ipxact_extract(args: argparse.Namespace) -> None:
 def cmd_ipxact_generate(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools ipxact generate`.
 
-    Escreve `ipxact/<name>.<version>.component.xml` para toda entidade do
-    repositório e valida o que escreveu. Com `--check`, não escreve nada
-    e falha quando um documento guardado difere do que o VHDL dá. Não
-    mexe em args.config.
+    Escreve `ipxact/<name>.<version>.component.xml` para toda entidade
+    do repositório e valida o que escreveu. Com `--check`, não escreve
+    nada e falha quando um documento guardado difere do que o VHDL dá.
+    Não mexe em args.config.
 
     Parameters
     ----------

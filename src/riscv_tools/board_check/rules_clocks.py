@@ -128,9 +128,9 @@ def _video_clocks(ctx: Context) -> list[Fraction]:
 def pll_outputs(ctx: Context) -> int:
     """Conta as saídas de PLL que a plataforma precisa.
 
-    Cada par distinto de frequência e fase entre os relógios é uma saída,
-    uma SDRAM acrescenta a saída do relógio que vai para o chip, e os
-    periféricos RGMII e de vídeo acrescentam os relógios deles.
+    Cada par distinto de frequência e fase entre os relógios é uma
+    saída, uma SDRAM acrescenta a saída do relógio que vai para o chip,
+    e os periféricos RGMII e de vídeo acrescentam os relógios deles.
 
     Parameters
     ----------
@@ -171,8 +171,8 @@ def rule_v15(ctx: Context) -> list[Finding]:
     Returns
     -------
     list of Finding
-        O erro, quando os relógios passam das saídas de um PLL ou a placa
-        não tem nenhum.
+        O erro, quando os relógios passam das saídas de um PLL ou a
+        placa não tem nenhum.
     """
     provided = ctx.board.resources.plls
     outputs = pll_outputs(ctx)

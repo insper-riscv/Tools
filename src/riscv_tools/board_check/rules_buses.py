@@ -190,11 +190,11 @@ def rule_buses(ctx: Context) -> list[Finding]:
     Returns
     -------
     list of Finding
-        V23 quando a placa não tem o papel (ou a cópia, ou o chip) que um
-        periférico usa, um erro para um periférico obrigatório e um aviso
-        para um opcional; V24 para um pino que a entidade exige e a placa
-        não liga; V25 para um sinal que dois periféricos ligam. Vazio sem
-        periféricos externos.
+        V23 quando a placa não tem o papel (ou a cópia, ou o chip) que
+        um periférico usa, um erro para um periférico obrigatório e um
+        aviso para um opcional; V24 para um pino que a entidade exige e
+        a placa não liga; V25 para um sinal que dois periféricos ligam.
+        Vazio sem periféricos externos.
     """
     found: list[Finding] = []
     places = placed(ctx)

@@ -30,9 +30,9 @@ def write_images(
 
     A região de código (abaixo de `data_base`) vai para a memória de
     instruções, e os primeiros `boot_bytes` bytes dela também para a
-    memória de boot. A região de dados (a partir de `data_base`) vai para
-    a memória de dados. Cada seção do ELF é carregada no endereço em que
-    roda.
+    memória de boot. A região de dados (a partir de `data_base`) vai
+    para a memória de dados. Cada seção do ELF é carregada no endereço
+    em que roda.
 
     Parameters
     ----------
@@ -78,8 +78,8 @@ def write_images(
 def sdram_boot_words(sdram_base: int) -> list[int]:
     """Retorna a memória de boot que salta para a SDRAM.
 
-    As palavras são um nop, `lui x1, base` e `jalr x0, 0(x1)`. O core não
-    executa a primeira palavra após o reset, e a base tem os 12 bits
+    As palavras são um nop, `lui x1, base` e `jalr x0, 0(x1)`. O core
+    não executa a primeira palavra após o reset, e a base tem os 12 bits
     baixos zerados (a SDRAM é alinhada em 64 MB).
     """
     if sdram_base & _LOW_12_BITS:
@@ -97,8 +97,8 @@ def write_sdram_images(
     """Escreve de um ELF as duas imagens hex da simulação com SDRAM.
 
     O ELF tem tudo na SDRAM, carregado no endereço em que roda. A imagem
-    do chip de SDRAM começa em `sdram_base`, e a memória de instruções de
-    boot só salta para lá.
+    do chip de SDRAM começa em `sdram_base`, e a memória de instruções
+    de boot só salta para lá.
 
     Parameters
     ----------
@@ -142,8 +142,8 @@ def write_flash_images(
 ) -> dict[str, Path]:
     """Escreve de um ELF as três imagens hex da plataforma.
 
-    O ELF tem o código na memória de instruções e os dados na SDRAM, cada
-    um carregado no endereço em que roda. A imagem da memória de
+    O ELF tem o código na memória de instruções e os dados na SDRAM,
+    cada um carregado no endereço em que roda. A imagem da memória de
     instruções começa em `flash_base`, a da SDRAM em `sdram_base`, e a
     memória de boot só salta para a memória de instruções.
 

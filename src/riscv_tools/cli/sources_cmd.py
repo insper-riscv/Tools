@@ -11,8 +11,8 @@ def cmd_sources(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools sources`.
 
     Imprime, um por linha, os arquivos dos alvos em ordem de análise
-    (veja sources.ordered_sources). Não mexe em args.config, porque só lê
-    os manifestos `provides`.
+    (veja sources.ordered_sources). Não mexe em args.config, porque só
+    lê os manifestos `provides`.
 
     Parameters
     ----------

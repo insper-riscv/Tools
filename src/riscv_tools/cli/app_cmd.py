@@ -108,7 +108,7 @@ def run_platform(args: argparse.Namespace) -> None:
     Parameters
     ----------
     args : argparse.Namespace
-        Argumentos lidos, com args.action, args.root, args.platform_file,
-        args.changes, args.dry_run e args.generate.
+        Argumentos lidos, com args.action, args.root,
+        args.platform_file, args.changes, args.dry_run e args.generate.
     """
     envelope.run(f"platform.{args.action}", partial(_platform, args))

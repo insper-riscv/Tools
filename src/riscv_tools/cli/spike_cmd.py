@@ -17,7 +17,7 @@ from riscv_tools.compiler.headers import header_timeout_s
 
 
 def _entry_detail(entry: dict[str, Any], root: Path, build_dir: Path) -> str:
-    """Descreve uma entrada do manifest, ``lang, kind[, golden: ...]``."""
+    """Descreve uma entrada como ``lang, kind[, golden: ...]``."""
     kind = entry.get("kind", "?")
     detail = f"{entry.get('lang', '?')}, {kind}"
     if kind != "memory" or "golden" not in entry:
@@ -164,8 +164,8 @@ def cmd_spike_run(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools spike-run`.
 
     Roda até o fim no Spike cada teste de um manifest compilado e relata
-    PASS/FAIL pelo veredito HTIF que o teste escreve em tohost, sem tocar
-    em hardware nem simulador. Tudo o que imprime também vai para
+    PASS/FAIL pelo veredito HTIF que o teste escreve em tohost, sem
+    tocar em hardware nem simulador. Tudo o que imprime também vai para
     <run_log.logs_dir>/spike/latest.log.
 
     Parameters

@@ -22,9 +22,9 @@ from riscv_tools.settings import load_config
 def cmd_vhdl_sort(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools vhdl-sort`.
 
-    Imprime args.files reordenados para que as dependências de entidade e
-    pacote de cada arquivo venham antes, para a fase de análise do GHDL
-    ou o `$(shell ...)` de um Makefile. Não precisa da configuração do
+    Imprime args.files reordenados para que as dependências de entidade
+    e pacote de cada arquivo venham antes, para a análise do GHDL ou o
+    `$(shell ...)` de um Makefile. Não precisa da configuração do
     projeto.
 
     Parameters
@@ -44,9 +44,9 @@ def cmd_vhdl_sort(args: argparse.Namespace) -> None:
 def cmd_check_paths(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools check-paths`.
 
-    Falha quando um caminho de arquivo listado na configuração do projeto
-    não existe (veja path_check.check_paths). Não mexe em args.config,
-    pois o manifesto lista as referências a ler.
+    Falha quando um caminho de arquivo listado na configuração do
+    projeto não existe (veja path_check.check_paths). Não mexe em
+    args.config, pois o manifesto lista as referências a ler.
 
     Parameters
     ----------

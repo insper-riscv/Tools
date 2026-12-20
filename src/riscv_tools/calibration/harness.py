@@ -5,8 +5,8 @@ trabalho, escreve o perfil no ``platform.yaml`` da cópia, regenera o
 pacote do mapa de memória com ``generate-memory-map`` e roda o script de
 compilação do projeto só na síntese (``quartus_map``), sob a trava da
 máquina. Ele não sintetiza de outro jeito, o script é o que o projeto já
-tem. O resumo de cada execução vai para um registro com a semente, o hash
-das fontes e a versão do Quartus, em YAML para poder ser versionado.
+tem. O resumo de cada execução vai para um registro com a semente, o
+hash das fontes e a versão do Quartus, em YAML para ser versionado.
 """
 
 import fcntl
@@ -851,8 +851,8 @@ def run_all(
 ) -> dict[str, str]:
     """Mede os perfis do plano um depois do outro.
 
-    Um perfil cujo registro já tem as mesmas fontes, semente e generics é
-    pulado, de modo que uma execução interrompida continua.
+    Um perfil cujo registro já tem as mesmas fontes, semente e generics
+    é pulado, de modo que uma execução interrompida continua.
 
     Parameters
     ----------

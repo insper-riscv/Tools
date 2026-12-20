@@ -118,8 +118,8 @@ def framebuffer_problem(
 def window_problem(plan: VideoPlan) -> str | None:
     """Diz se o framebuffer cabe na janela do periférico.
 
-    O framebuffer ocupa a metade superior da janela de `WINDOW_BITS` bits
-    de endereço da entidade `video`.
+    O framebuffer ocupa a metade superior da janela de `WINDOW_BITS`
+    bits de endereço da entidade `video`.
 
     Parameters
     ----------

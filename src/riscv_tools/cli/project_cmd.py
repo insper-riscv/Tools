@@ -24,8 +24,8 @@ def _find(args: argparse.Namespace) -> tuple[Path, project.Manifest]:
     Returns
     -------
     tuple of (Path, Manifest)
-        A pasta do projeto e o manifest dele. Sai com status 1 quando não
-        há nenhum.
+        A pasta do projeto e o manifest dele. Sai com status 1 quando
+        não há nenhum.
     """
     try:
         return project.find_manifest(Path(args.dir).resolve())

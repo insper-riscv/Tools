@@ -63,7 +63,7 @@ class Derivation:
         return cast("dict[str, Any]", to_json(self.document))
 
     def put(self, value: Any, *path: str) -> None:
-        """Escreve um valor derivado e cria os mapeamentos no caminho."""
+        """Escreve um valor derivado e cria os mapas do caminho."""
         node = self.document
         for key in path[:-1]:
             if key not in node:

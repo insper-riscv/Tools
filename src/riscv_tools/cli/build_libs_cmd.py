@@ -279,8 +279,8 @@ def _flags(data: dict[str, Any]) -> list[str]:
 def cmd_build_libs(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools build-libs`.
 
-    Lê o `-march` e o `-mabi` de um perfil, de uma plataforma ou da linha
-    de comando. Em C e C++, quando a imagem tem a biblioteca exatamente
+    Lê o `-march` e o `-mabi` de um perfil, de uma plataforma ou da
+    linha de comando. Em C e C++, quando a imagem tem a biblioteca exata
     dessa variante, nada é gerado; senão o `libs-build` a gera no cache.
     Com `--rust`, `core` e `alloc` são sempre construídos no cache, uma
     vez para cada `rustc` e alvo.
@@ -290,9 +290,9 @@ def cmd_build_libs(args: argparse.Namespace) -> None:
     args : argparse.Namespace
         Argumentos lidos. Usa args.march, args.mabi, args.platform,
         args.profile, args.rust, args.threads, args.pthread_include,
-        args.gcc, args.readelf, args.prefix, args.cache, args.libs_build,
-        args.rustc, args.cargo, args.dry_run, args.print_flags, args.root
-        e args.json.
+        args.gcc, args.readelf, args.prefix, args.cache,
+        args.libs_build, args.rustc, args.cargo, args.dry_run,
+        args.print_flags, args.root e args.json.
 
     Returns
     -------

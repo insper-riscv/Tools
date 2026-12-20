@@ -52,9 +52,9 @@ def _spike_mem_regions(cfg: dict[str, Any]) -> list[tuple[int, int]]:
     -------
     list of (int, int)
         As regiões da memória de instruções e depois a da memória de
-        dados, em bytes. O Spike precisa da memória de instruções tanto a
-        partir de `instr_origin`, onde um ELF bare-metal pode ser ligado,
-        como em `instr_base`, onde o mapa a põe.
+        dados, em bytes. O Spike precisa da memória de instruções tanto
+        a partir de `instr_origin`, onde um ELF bare-metal pode ser
+        ligado, como em `instr_base`, onde o mapa a põe.
     """
     mem = cfg["memory"]
     return [*_rom_regions(mem), (mem["data_base"], mem["data_words"] * 4)]
@@ -150,8 +150,8 @@ def optional_path(cfg: dict[str, Any], root: Path, key: str) -> Path | None:
 def syscalls_sources(cfg: dict[str, Any], root: Path) -> list[Path]:
     """Resolve as fontes da plataforma compiladas com todo teste.
 
-    São `paths.sources` (as partes próprias da plataforma no runtime, por
-    exemplo `_exit`) e o opcional `paths.syscalls`, uma implementação
+    São `paths.sources` (as partes próprias da plataforma no runtime,
+    por exemplo `_exit`) e o opcional `paths.syscalls`, implementação
     autocontida (por exemplo de malloc()) para projetos que ligam com
     libc "none" (-nostdlib). Um projeto que não precisa de nenhuma as
     omite, e a função retorna uma lista vazia.
@@ -191,8 +191,8 @@ def include_dirs(cfg: dict[str, Any], root: Path) -> list[Path]:
     Returns
     -------
     list of Path
-        As pastas sob a raiz do projeto, na ordem escrita (vazia quando a
-        chave não existe).
+        As pastas sob a raiz do projeto, na ordem escrita (vazia quando
+        a chave não existe).
 
     Raises
     ------

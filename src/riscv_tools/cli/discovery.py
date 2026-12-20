@@ -41,7 +41,8 @@ def discover_tests(root: Path, cfg: dict[str, Any]) -> list[Path]:
     root : Path
         O diretório raiz do projeto que consome.
     cfg : dict of {str: Any}
-        A configuração mesclada do projeto. Usa paths.c_dir/paths.asm_dir.
+        A configuração mesclada do projeto. Usa paths.c_dir e
+        paths.asm_dir.
 
     Returns
     -------

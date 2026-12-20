@@ -101,10 +101,10 @@ def cmd_calibrate(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools calibrate run|fit|verify`.
 
     ``run`` mede os perfis de uma família com o comando de compilação do
-    projeto e escreve um registro cru por perfil. ``fit`` lê os registros
-    e escreve a tabela de calibração da família. ``verify`` compara essa
-    tabela com os registros de outro dispositivo da família. Não mexe em
-    args.config.
+    projeto e escreve um registro cru por perfil. ``fit`` lê os
+    registros e escreve a tabela de calibração da família. ``verify``
+    compara essa tabela com os registros de outro dispositivo da
+    família. Não mexe em args.config.
 
     Parameters
     ----------
@@ -139,8 +139,8 @@ def cmd_check_fit(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools check-fit`.
 
     Lê o resumo (e o relatório) do fitter que uma compilação deixou e
-    lista de uma vez todo recurso acima da capacidade da placa (V14). Não
-    mexe em args.config.
+    lista de uma vez todo recurso acima da capacidade da placa (V14).
+    Não mexe em args.config.
 
     Parameters
     ----------

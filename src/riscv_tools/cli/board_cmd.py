@@ -169,7 +169,8 @@ def _dump_region(
     Parameters
     ----------
     args : argparse.Namespace
-        Usa args.region, args.range, args.full, args.platform e args.out.
+        Usa args.region, args.range, args.full, args.platform e
+        args.out.
     cfg : dict of {str: Any}
         A configuração mesclada do projeto.
     link : JtagLink

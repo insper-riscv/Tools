@@ -53,7 +53,7 @@ def single_request(args: argparse.Namespace) -> multilib.Request:
     -------
     multilib.Request
         O par pedido, ou o derivado do perfil ou da plataforma. Com os
-        dois, o perfil substitui o da plataforma, e os extras dela ficam.
+        dois, o perfil troca o da plataforma, e os extras dela ficam.
     """
     if args.march is not None:
         return multilib.Request(args.march, args.mabi, "command line")
@@ -187,8 +187,8 @@ def _reply(args: argparse.Namespace) -> Reply:
     Raises
     ------
     ApiError
-        `check_failed`, com os achados e os dados, quando um pedido falha
-        ou um arquivo não se lê.
+        `check_failed`, com os achados e os dados, quando um pedido
+        falha ou um arquivo não se lê.
     """
     toolchain, results, broken = _check(args)
     data = {

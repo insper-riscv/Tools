@@ -151,15 +151,15 @@ def _save_inventory(
 def cmd_board_scan(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools board scan`.
 
-    Lista cada cabo com a cadeia, a porta USB, as placas que pode ser e a
-    entrada de inventário da porta. Com --save, registra no inventário do
-    host os cabos certos.
+    Lista cada cabo com a cadeia, a porta USB, as placas que pode ser e
+    a entrada de inventário da porta. Com --save, registra no inventário
+    do host os cabos certos.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Argumentos lidos, com boards_dir, inventory, host, save, assign e
-        json.
+        Argumentos lidos, com boards_dir, inventory, host, save, assign
+        e json.
     """
     env = _environment(args)
     reports = scan(env.cables, env.boards, env.inventory, env.resolve_port)
@@ -225,13 +225,14 @@ def cmd_board_lock(args: argparse.Namespace) -> None:
     """Implementa `riscv-tools board lock`.
 
     Escolhe a placa, toma a trava dela com o dono registrado e a mantém
-    enquanto o comando depois de `--` roda, ou, com --hold, até a entrada
-    padrão fechar (um runner a mantém aberta na sessão dele).
+    enquanto o comando depois de `--` roda, ou, com --hold, até a
+    entrada padrão fechar (um runner a mantém aberta na sessão dele).
 
     Parameters
     ----------
     args : argparse.Namespace
-        Argumentos lidos, com as opções de escolha, wait, hold e command.
+        Argumentos lidos, com as opções de escolha, wait, hold e
+        command.
     """
     env = _environment(args)
     command: list[str] = list(args.lock_command)

@@ -131,7 +131,7 @@ class Context:
     video_modes: ClassVar[Delegate[dict[str, VideoMode]]] = Delegate("catalog")
 
     def used_devices(self) -> dict[str, MemoryUse]:
-        """Lista as memórias que a plataforma realiza com um dispositivo.
+        """Lista as memórias que a plataforma faz com um dispositivo.
 
         Returns
         -------
@@ -205,8 +205,8 @@ def external_regions(platform: dict[str, Any]) -> list[Region]:
     """Lista as regiões atrás das memórias externas.
 
     A primeira região de uma plataforma é a memória de boot, sempre
-    dentro do core, e as outras são a memória de instruções ou a de dados
-    conforme o `kind`.
+    dentro do core, e as outras são a memória de instruções ou a de
+    dados conforme o `kind`.
 
     Parameters
     ----------

@@ -65,8 +65,8 @@ def uses_pixel(platform: dict[str, Any]) -> bool:
     Returns
     -------
     bool
-        Verdadeiro quando um periférico externo tem a porta do relógio de
-        pixel.
+        Verdadeiro quando um periférico externo tem a porta do relógio
+        de pixel.
     """
     return any(e in PIXEL_ENTITIES for e, _ in _entities(platform))
 

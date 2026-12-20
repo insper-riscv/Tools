@@ -1,16 +1,16 @@
 """Roda os ELFs do ACT4 na placa, a partir da SDRAM.
 
-Cada ELF é uma imagem plana que começa na base da SDRAM. O host a carrega
-pela porta de depuração da SDRAM enquanto o core está parado na memória
-de boot e depois solta o core:
+Cada ELF é uma imagem plana que começa na base da SDRAM. O host a
+carrega pela porta de depuração da SDRAM enquanto o core está parado na
+memória de boot e depois solta o core:
 
 1. Para cada ELF, o host zera a região da SDRAM, escreve a imagem,
    reinicia o core escrevendo em fromhost e lê a palavra HTIF `tohost`
    até ela ficar ímpar (1 é PASS) ou o tempo acabar.
-2. Uma única vez, com o primeiro ELF já na SDRAM, a memória de instruções
-   recebe um stub de três instruções (`fence.i`, `lui t0, base`, `jr t0`)
-   que manda o core para ele. Um carregador que libera o core sozinho
-   ocupa o lugar desse primeiro pulso de fromhost.
+2. Uma só vez, com o primeiro ELF já na SDRAM, a memória de instruções
+   recebe um stub de três instruções (`fence.i`, `lui t0, base` e
+   `jr t0`) que manda o core para ele. Um carregador que libera o core
+   sozinho ocupa o lugar desse primeiro pulso de fromhost.
 3. Com `act.board_display` ligado, o display mostra `AC` e o número do
    ELF (`AC0001`), e o primeiro LED vermelho fica aceso após uma falha.
 
@@ -161,8 +161,8 @@ class BoardRun:
     """O que todo ELF de uma execução na placa compartilha.
 
     `root` é a raiz do projeto, onde o escritor de instruções acha o
-    programador dele. `start` libera o core num ELF carregado na SDRAM, e
-    None mantém o pulso de fromhost.
+    programador dele. `start` libera o core num ELF carregado na SDRAM,
+    e None mantém o pulso de fromhost.
     """
 
     build_dir: Path
@@ -192,8 +192,8 @@ def run_elf_flash(
     cfg : dict of {str: Any}
         A configuração mesclada do projeto, com
         memory.data_base/fromhost_addr, quartus.instr_mem_instances,
-        act.flash_base e act.flash_words (as palavras do armazenamento da
-        memória de instruções na FPGA).
+        act.flash_base e act.flash_words (as palavras do armazenamento
+        da memória de instruções na FPGA).
     elf : Path
         O ELF do ACT4 do alvo com a memória de instruções atrás das
         caches.
@@ -236,8 +236,8 @@ def run_elf_flash(
     tohost_word = (elf_symbol(elf, "tohost") - region.base) // 4
     sdram_debug.fill(link, 0, region.words, 0)
     sdram_debug.load_words(link, 0, words)
-    # O carregador da JTAG reinicia o core sozinho, e o editor de memória
-    # precisa do pulso de fromhost.
+    # O carregador da JTAG reinicia o core sozinho, e o editor de
+    # memória precisa do pulso de fromhost.
     restarted = rom_writer.write_rom_configured(link, cfg, mif_path, run.root)
 
     if not restarted:
@@ -427,8 +427,8 @@ def _run_elfs(
     region : SdramRegion
         Onde os ELFs são carregados e quanto cada um pode rodar.
     run : BoardRun
-        O diretório dos arquivos temporários e se escreve o número do ELF
-        e o sinal de falha no display da placa.
+        O diretório dos arquivos temporários e se escreve o número do
+        ELF e o sinal de falha no display da placa.
 
     Returns
     -------

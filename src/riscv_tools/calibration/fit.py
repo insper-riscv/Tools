@@ -1,10 +1,10 @@
 """Ajusta os coeficientes de uma família a partir das medidas cruas.
 
-O modelo é linear nos coeficientes (seção 7.2 do plano), então o ajuste é
-um mínimos quadrados comum sobre os perfis que não ficam de fora. Os
-termos de cada perfil vêm de ``fit_estimate.terms``, a mesma função que o
-estimador usa, e o erro é medido pela soma do próprio estimador, de modo
-que a tabela e o estimador não divergem.
+O modelo é linear nos coeficientes (seção 7.2 do plano), então o ajuste
+é um mínimos quadrados comum sobre os perfis que não ficam de fora. Os
+termos de cada perfil vêm de ``fit_estimate.terms``, a mesma função que
+o estimador usa, e o erro é medido pela soma do próprio estimador, de
+modo que a tabela e o estimador não divergem.
 """
 
 import math
@@ -355,12 +355,12 @@ def verify_table(
     """Compara uma tabela com perfis medidos em outro dispositivo.
 
     A tabela de uma família é o ajuste de um dispositivo e um topo. Um
-    segundo dispositivo da mesma família (outro tamanho, outras memórias)
-    desloca o termo do core pela parte do topo que difere, e os
-    incrementos das extensões e caches ainda precisam valer. Por isso
+    segundo dispositivo da mesma família (outro tamanho, outras
+    memórias) desloca o termo do core pela parte do topo que difere, e
+    os incrementos das extensões e caches ainda precisam valer. Por isso
     cada perfil é comparado duas vezes, com a tabela como está
-    (``error_pct``) e com o termo do core deslocado pela diferença medida
-    no perfil ``anchor`` (``anchored_error_pct``).
+    (``error_pct``) e com o termo do core deslocado pela diferença
+    medida no perfil ``anchor`` (``anchored_error_pct``).
 
     Parameters
     ----------

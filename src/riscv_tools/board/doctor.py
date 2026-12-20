@@ -186,7 +186,7 @@ def _usb_checks(env: Environment, usb: list[UsbDevice]) -> list[Check]:
 
 
 def _hps_checks(env: Environment) -> list[Check]:
-    """Sugere o ajuste da cadeia quando o HPS está nela (erro 209025)."""
+    """Sugere ajuste da cadeia quando o HPS está nela (erro 209025)."""
     checks: list[Check] = []
     for cable in env.cables:
         has_hps = any(d.idcode == "4BA00477" for d in cable.devices)
