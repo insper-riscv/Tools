@@ -1,4 +1,4 @@
-"""Register the subcommand that creates a project."""
+"""Registra o subcomando que cria um projeto."""
 
 import argparse
 from typing import Any
@@ -14,12 +14,12 @@ from riscv_tools.new_project import (
 
 
 def add_new_project_command(sub: Any) -> None:
-    """Register `new-project` and its options.
+    """Registra `new-project` e as opções dele.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

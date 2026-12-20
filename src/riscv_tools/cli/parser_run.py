@@ -1,4 +1,4 @@
-"""Register the subcommands that run test suites."""
+"""Registra os subcomandos que rodam suítes de teste."""
 
 from typing import Any
 
@@ -9,12 +9,12 @@ from riscv_tools.cli.suite_cmd import cmd_run, cmd_sim
 
 
 def add_run_commands(sub: Any) -> None:
-    """Register the subcommands that run test suites.
+    """Registra os subcomandos que rodam suítes de teste.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

@@ -1,4 +1,4 @@
-"""Register the `ipxact` command group."""
+"""Registra o grupo de comandos `ipxact`."""
 
 from typing import Any
 
@@ -11,12 +11,12 @@ from riscv_tools.cli.parser_util import add_command, add_group
 
 
 def add_ipxact_commands(sub: Any) -> None:
-    """Register `ipxact extract`, `ipxact generate` and `ipxact check`.
+    """Registra `ipxact extract`, `ipxact generate` e `ipxact check`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     group = add_group(
         sub, "ipxact", "Extract, generate and check IP-XACT descriptions"

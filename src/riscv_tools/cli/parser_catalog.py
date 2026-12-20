@@ -1,4 +1,4 @@
-"""Register the subcommands of the board catalog."""
+"""Registra os subcomandos do catálogo de placas."""
 
 from typing import Any
 
@@ -7,12 +7,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def add_catalog_commands(sub: Any) -> None:
-    """Register the subcommands that read the board catalog.
+    """Registra os subcomandos que leem o catálogo de placas.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     add_command(
         sub,

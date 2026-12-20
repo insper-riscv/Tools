@@ -1,4 +1,4 @@
-"""Helper shared by the modules that register the subcommands."""
+"""Auxiliar comum aos módulos que registram os subcomandos."""
 
 import argparse
 from collections.abc import Callable
@@ -11,23 +11,23 @@ def add_command(
     name: str,
     description: str,
 ) -> argparse.ArgumentParser:
-    """Register a subcommand and the handler that runs it.
+    """Registra um subcomando e a função que o executa.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     func : Callable
-        The cmd_* function that implements the subcommand.
+        A função cmd_* que implementa o subcomando.
     name : str
-        The subcommand name on the command line.
+        O nome do subcomando na linha de comando.
     description : str
-        The one-line description shown in the usage.
+        A descrição de uma linha mostrada no uso.
 
     Returns
     -------
     argparse.ArgumentParser
-        The parser of the subcommand, ready for add_argument.
+        O leitor do subcomando, pronto para add_argument.
     """
     parser = sub.add_parser(name, help=description, allow_abbrev=False)
     parser.set_defaults(func=func)
@@ -35,24 +35,24 @@ def add_command(
 
 
 def add_group(sub: Any, name: str, description: str) -> Any:
-    """Return the subparsers of a command group, creating it once.
+    """Retorna os subparsers de um grupo de comandos, criado uma vez.
 
-    Several modules add subcommands to the same group (`board`), so the
-    group is created by the first and found by the others.
+    Vários módulos acrescentam subcomandos ao mesmo grupo (`board`),
+    então o primeiro cria o grupo e os outros o acham.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     name : str
-        The group name on the command line.
+        O nome do grupo na linha de comando.
     description : str
-        The one-line description shown in the usage.
+        A descrição de uma linha mostrada no uso.
 
     Returns
     -------
     Any
-        The subparsers of the group.
+        Os subparsers do grupo.
     """
     groups: dict[str, Any] = sub.__dict__.setdefault("_riscv_groups", {})
     if name not in groups:

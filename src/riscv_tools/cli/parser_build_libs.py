@@ -1,4 +1,4 @@
-"""Register the subcommand that generates the libraries of a request."""
+"""Registra o subcomando que gera as bibliotecas de um pedido."""
 
 from typing import Any
 
@@ -8,12 +8,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def add_build_libs_command(sub: Any) -> None:
-    """Register `build-libs`.
+    """Registra `build-libs`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,
@@ -53,12 +53,12 @@ def add_build_libs_command(sub: Any) -> None:
 
 
 def _add_language_options(p: Any) -> None:
-    """Add the options of what only one of the languages takes.
+    """Acrescenta as opções que só uma das linguagens aceita.
 
     Parameters
     ----------
     p : Any
-        The parser of `build-libs`.
+        O leitor do `build-libs`.
     """
     p.add_argument(
         "--rust",

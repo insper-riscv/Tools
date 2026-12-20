@@ -1,4 +1,4 @@
-"""Register the subcommands that only read files or run small tools."""
+"""Registra os subcomandos que só leem arquivos ou rodam ferramentas."""
 
 from typing import Any
 
@@ -31,12 +31,12 @@ _DEFAULT_NPATHS = 30
 
 
 def _add_check_boot_size(sub: Any) -> None:
-    """Register `check-boot-size`.
+    """Registra `check-boot-size`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,
@@ -69,12 +69,12 @@ def _add_check_boot_size(sub: Any) -> None:
 
 
 def _add_trace_compare(sub: Any) -> None:
-    """Register `trace-compare`.
+    """Registra `trace-compare`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,
@@ -130,12 +130,12 @@ def _add_trace_compare(sub: Any) -> None:
 
 
 def add_tool_commands(sub: Any) -> None:
-    """Register the subcommands that only read files or run small tools.
+    """Registra os subcomandos que só leem arquivos ou ferramentas.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,
@@ -443,12 +443,12 @@ def add_tool_commands(sub: Any) -> None:
 
 
 def _add_tree_commands(sub: Any) -> None:
-    """Register the checks of the files of a repository.
+    """Registra as conferências dos arquivos de um repositório.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

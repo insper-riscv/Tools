@@ -1,4 +1,4 @@
-"""Register the subcommands of the fit check."""
+"""Registra os subcomandos do cabimento."""
 
 from typing import Any
 
@@ -7,12 +7,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def add_fit_commands(sub: Any) -> None:
-    """Register `calibrate` and `check-fit`.
+    """Registra `calibrate` e `check-fit`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,
