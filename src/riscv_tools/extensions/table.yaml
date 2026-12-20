@@ -569,6 +569,9 @@ parameter_rules:
     needs: {DBG_TRACE_RETURN_STACK: {not: [0]}}
     message: DBG_TRACE_RETURN_MODE exige DBG_TRACE_RETURN_STACK maior que 0
   - parameter: DBG_TRACE_RETURN_STACK
+    needs: {DBG_TRACE_RETURN_MODE: {not: [NONE]}}
+    message: DBG_TRACE_RETURN_STACK diferente de 0 exige DBG_TRACE_RETURN_MODE diferente de NONE
+  - parameter: DBG_TRACE_RETURN_STACK
     is: [6, 7]
     also: {DBG_TRACE_FORMAT: [NTRACE]}
     needs: {DBG_TRACE_RETURN_MODE: [NONE]}

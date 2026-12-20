@@ -503,7 +503,7 @@ O pacote VHDL ganha as constantes abaixo. `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS`
 | `MEM_L1D` | boolean | `data` tem `cache` |
 | `MEM_L1I_SIZE_BITS` | positive | `cache.size_bits` de `instructions`, ou 256 sem a cache |
 | `MEM_L1D_SIZE_BITS` | positive | `cache.size_bits` de `data`, ou 256 sem a cache |
-| `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que as regiões de instruções e de dados cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo |
+| `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | natural | Menor largura de 26 a 29 tal que as regiões de instruções e de dados cabem cada uma numa janela alinhada de $2^{\text{largura}}$ bytes (26 é 64 MiB, 27 é 128 MiB), derivada das regiões; as duas valem o mesmo. Com `ADDR_BITS` menor que 26, valem `ADDR_BITS` |
 
 No `config.yaml` os valores chegam como `sim.parameters` com os nomes `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`, `MEM_L1I_SIZE_BITS` e `MEM_L1D_SIZE_BITS`, e com `CACHE_WINDOW_BITS` só quando passa de 26, e o topo de simulação precisa declarar os genéricos correspondentes. Sem `config.addr_widths` na plataforma, as larguras de endereço vêm da escolha, e saem a `boot_memory` e cada memória interna, já que uma memória externa é um chip dimensionado pelo próprio topo. Com `config.addr_widths` listado, a lista vale.
 
