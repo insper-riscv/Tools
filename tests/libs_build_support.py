@@ -16,6 +16,10 @@ _FILES = ("libc.a", "libm.a", "libstdc++.a", "libsupc++.a")
 
 _FAKE_BUILDER = """#!/bin/bash
 set -eu
+if [ "$1" = --digest ]; then
+  cat "$(dirname "$0")/digest.txt" 2>/dev/null || exit 2
+  exit 0
+fi
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --march) march="$2" ;;

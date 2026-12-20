@@ -43,6 +43,7 @@ Each key has its own folder at `<cache>/<march>-<mabi>-<width>-<digest>`, and th
 | `picolibc_commit` | The first line of `.picolibc.tag`, in the toolchain prefix |
 | `gcc_commit` | The first line of `.tag`, in the toolchain prefix |
 | `libgcc` | Present only when the prefix has `.libgcc-root-only`, the mark of the image that carries the `libgcc` and the GCC `crt`s of the default variant only |
+| `builder` | The first 16 digits of what `libs-build --digest` prints, the digest of the scripts of the generator; a generator without that option leaves the field out |
 
 A folder is valid only when its `stamp.json` repeats the key, `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` and some `crt0*.o` exist, and each required `.a` has its SHA-256 in the stamp, which matches as do all the others listed. In the image with the mark, the folder also needs `libgcc.a`, `crtbegin.o` and `crtend.o`, because without them the GCC would use those of the default variant.
 
@@ -50,6 +51,7 @@ A folder is valid only when its `stamp.json` repeats the key, `libc.a`, `libstdc
 
 ```bash
 libs-build --march <string> --mabi <abi> --width 32|64 --out <folder>
+libs-build --digest
 ```
 
 The Tools expects in the folder the libraries, the `crt0*.o` (and, in the image with the mark of section 2.2, the `libgcc.a` and the GCC `crt*.o`), the `picolibc.ld`, the `include` folder and the `stamp.json` with `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` and the `sha256` of each `.a`. Any status other than zero is a failure, and the cause comes on the stderr of the generator.

@@ -7,12 +7,15 @@ from typing import NamedTuple
 from riscv_tools.libs_build.cache import Cache
 from riscv_tools.libs_build.choice import Prober, is_prebuilt
 from riscv_tools.libs_build.debug import library_sources, write_gdbinit
-from riscv_tools.libs_build.generate import Builder, ensure
+from riscv_tools.libs_build.generate import (
+    Builder,
+    builder_digest,
+    ensure,
+)
 from riscv_tools.libs_build.image import image_commits, root_libgcc_only
 from riscv_tools.libs_build.key import (
     CacheKey,
     library_march,
-    width_of,
 )
 from riscv_tools.libs_build.stamp import verify
 from riscv_tools.libs_build.threads import POSIX, headers_digest
@@ -33,11 +36,15 @@ class Request(NamedTuple):
     pthread : Path, optional
         The folder of the `pthread.h` of a program with threads; None
         for the model without them.
+    generator : str, optional
+        The generator program, whose digest enters the key; empty for
+        a key without it.
     """
 
     march: str
     abi: str
     pthread: Path | None = None
+    generator: str = ""
 
 
 @dataclass(frozen=True)
@@ -62,7 +69,11 @@ class Libraries:
 
 
 def key_of(
-    march: str, abi: str, prefix: Path, pthread: Path | None = None
+    march: str,
+    abi: str,
+    prefix: Path,
+    pthread: Path | None = None,
+    generator: str = "",
 ) -> CacheKey:
     """Build the key of a request on the toolchain of an image.
 
@@ -76,6 +87,8 @@ def key_of(
         The toolchain folder with the tag files of the image.
     pthread : Path, optional
         The `pthread.h` folder of the model with threads.
+    generator : str, optional
+        The generator program, whose digest enters the key.
 
     Returns
     -------
@@ -84,8 +97,10 @@ def key_of(
     """
     picolibc, gcc = image_commits(prefix)
     short = library_march(march)
-    key = CacheKey(short, abi, width_of(short), picolibc, gcc)
+    key = CacheKey(short, abi, picolibc, gcc)
     key = replace(key, libgcc=root_libgcc_only(prefix))
+    if generator:
+        key = replace(key, builder=builder_digest(generator))
     if pthread is None:
         return key
     return replace(key, pthread=headers_digest(pthread))
@@ -107,7 +122,8 @@ def resolve(
     prefix : Path
         The toolchain folder with the tag files of the image.
     request : Request
-        The `-march`, the `-mabi` and the headers of the threads.
+        The `-march`, the `-mabi`, the headers of the threads and the
+        generator.
     cache : Cache
         The cache of generated libraries, which also gets the `gdbinit`
         that finds their sources.
@@ -119,7 +135,13 @@ def resolve(
     Libraries
         The key and the folder, or no folder when the image has it.
     """
-    key = key_of(request.march, request.abi, prefix, request.pthread)
+    key = key_of(
+        request.march,
+        request.abi,
+        prefix,
+        request.pthread,
+        request.generator,
+    )
     # A imagem não traz bibliotecas com threads.
     if request.pthread is None and is_prebuilt(toolchain, key.march, key.mabi):
         return Libraries(key, None, prebuilt=True)

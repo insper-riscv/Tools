@@ -1,5 +1,6 @@
 """Generate the libraries of a key with a generator, once per key."""
 
+import re
 import shutil
 import sys
 from collections.abc import Callable
@@ -16,6 +17,37 @@ from riscv_tools.process import (
 
 BUILDER = "libs-build"
 Builder = Callable[[CacheKey, Path], None]
+_DIGEST_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def builder_digest(program: str) -> str:
+    """Ask the generator for the digest of its scripts.
+
+    Parameters
+    ----------
+    program : str
+        The generator, by name or absolute path.
+
+    Returns
+    -------
+    str
+        The first 16 hexadecimal digits of what `--digest` prints; empty
+        when the generator is not found or is one without `--digest`.
+    """
+    if shutil.which(program) is None:
+        return ""
+    done = run_tool(
+        [program, "--digest"],
+        capture_output=True,
+        text=True,
+        check=False,
+        allowed=allow_only(program),
+        timeout=60,
+    )
+    text = str(done.stdout).strip()
+    if done.returncode or not _DIGEST_RE.fullmatch(text):
+        return ""
+    return text[:16]
 
 
 def run_builder(

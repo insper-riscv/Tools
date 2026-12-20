@@ -43,6 +43,7 @@ Cada chave tem a sua pasta em `<cache>/<march>-<mabi>-<largura>-<resumo>`, e o r
 | `picolibc_commit` | A primeira linha de `.picolibc.tag`, no prefixo da toolchain |
 | `gcc_commit` | A primeira linha de `.tag`, no prefixo da toolchain |
 | `libgcc` | Só existe quando o prefixo tem `.libgcc-root-only`, o marcador da imagem que só traz a `libgcc` e os `crt` do GCC da variante padrão |
+| `builder` | Os 16 primeiros dígitos do que `libs-build --digest` imprime, o resumo dos scripts do gerador; um gerador sem essa opção deixa o campo de fora |
 
 Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, `libstdc++.a`, `libsupc++.a`, `picolibc.ld`, `include/bits/c++config.h` e algum `crt0*.o`, e cada `.a` exigida tem no carimbo o SHA-256 dela, igual ao de todas as outras listadas. Na imagem com o marcador, a pasta também precisa de `libgcc.a`, `crtbegin.o` e `crtend.o`, porque sem eles o GCC usaria os da variante padrão.
 
@@ -50,6 +51,7 @@ Uma pasta só vale quando o `stamp.json` dela repete a chave, existem `libc.a`, 
 
 ```bash
 libs-build --march <string> --mabi <abi> --width 32|64 --out <pasta>
+libs-build --digest
 ```
 
 O Tools espera na pasta as bibliotecas, os `crt0*.o` (e, na imagem com o marcador da seção 2.2, a `libgcc.a` e os `crt*.o` do GCC), o `picolibc.ld`, a pasta `include` e o `stamp.json` com `picolibc_commit`, `gcc_commit`, `march`, `mabi`, `width` e o `sha256` de cada `.a`. Qualquer status diferente de zero é uma falha, e a causa vem no stderr do gerador.
