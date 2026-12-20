@@ -1,20 +1,19 @@
-"""Write the `config_pkg`, the VHDL package of constants of a platform.
+"""Escreve o `config_pkg`, o pacote VHDL de constantes da plataforma.
 
-The package is the single mirror, in VHDL, of what the platform YAML
-chooses: the base ISA (`RV64`, `RVE`), the width of the physical address
-(`ADDR_BITS`), one `HAS_*` constant for each extension, cache and
-peripheral that talks to the core, the memory map of the core
-(BOOT_MEMORY, instruction memory and data memory, in bytes) and the
-checks of the combination. The peripherals of the SoC are in the package
-of the map (`riscv_tools.memory_map.generate`). It is a package of
-constants, one file for each platform, because the Quartus Lite refuses
-a generic package.
+O pacote é o único espelho, em VHDL, do que o YAML da plataforma escolhe:
+a ISA base (`RV64`, `RVE`), a largura do endereço físico (`ADDR_BITS`),
+uma constante `HAS_*` para cada extensão, cache e periférico que fala com
+o núcleo, o mapa de memória do núcleo (BOOT_MEMORY, memória de instruções
+e memória de dados, em bytes) e as checagens da combinação. Os
+periféricos do SoC estão no pacote do mapa
+(`riscv_tools.memory_map.generate`). É um pacote de constantes, um
+arquivo por plataforma, porque o Quartus Lite recusa um pacote genérico.
 
-The unit has the name `config_pkg`, the same as the default package of
-the Common-Components, so the generated file takes the place of the
-default one in the list of sources (see `riscv_tools.sources`). It is
-written next to the package of the map (`generate.vhdl`), which keeps
-the constants that are not in it, under `generate.config_pkg`:
+A unidade tem o nome `config_pkg`, o mesmo do pacote padrão do
+Common-Components, então o arquivo gerado ocupa o lugar do padrão na
+lista de fontes (veja `riscv_tools.sources`). Ele é escrito ao lado do
+pacote do mapa (`generate.vhdl`), que guarda as constantes que não estão
+nele, em `generate.config_pkg`:
 
 ```yaml
 generate:
@@ -22,9 +21,9 @@ generate:
     path: rtl/config_pkg.vhd
 ```
 
-`riscv-tools generate-config-pkg` writes the package of a platform or
-of a variant of it (`--set RV64=true --set ADDR_BITS=40`), for the
-formal proof and for the matrix of profiles of the Core.
+`riscv-tools generate-config-pkg` escreve o pacote de uma plataforma ou
+de uma variante dela (`--set RV64=true --set ADDR_BITS=40`), para a prova
+formal e para a matriz de perfis do Core.
 """
 
 from collections.abc import Mapping
@@ -102,16 +101,16 @@ _HEADER = """\
 
 @dataclass(frozen=True)
 class BaseChoice:
-    """The base ISA and the width of the address.
+    """A ISA base e a largura do endereço.
 
     Parameters
     ----------
     is_64 : bool
-        The base is RV64.
+        A base é RV64.
     is_e : bool
-        The base is E (16 registers).
+        A base é E (16 registradores).
     address_bits : int
-        The width of the physical address.
+        A largura do endereço físico.
     """
 
     is_64: bool
@@ -121,18 +120,19 @@ class BaseChoice:
 
 @dataclass(frozen=True)
 class BusChoice:
-    """How the two memories and the caches meet the bus.
+    """Como as duas memórias e as caches se ligam ao barramento.
 
     Parameters
     ----------
     instr_on_bus : bool
-        The instruction memory is reached through the bus
+        A memória de instruções é alcançada pelo barramento
         (`MEM_INSTR_ON_BUS`).
     data_on_bus : bool
-        The data memory is reached through the bus (`MEM_DATA_ON_BUS`).
+        A memória de dados é alcançada pelo barramento
+        (`MEM_DATA_ON_BUS`).
     cache_window_bits : int
-        The width of the window of the tag of the caches, the same for
-        `MEM_L1I_WINDOW_BITS` and `MEM_L1D_WINDOW_BITS`.
+        A largura da janela da tag das caches, a mesma para
+        `MEM_L1I_WINDOW_BITS` e `MEM_L1D_WINDOW_BITS`.
     """
 
     instr_on_bus: bool
@@ -142,18 +142,18 @@ class BusChoice:
 
 @dataclass(frozen=True)
 class MemoryChoice:
-    """The sizes and the addresses of the memories.
+    """Os tamanhos e os endereços das memórias.
 
     Parameters
     ----------
     boot_bits : int
-        The exponent of the size of the BOOT_MEMORY.
+        O expoente do tamanho da BOOT_MEMORY.
     addresses : dict of {str: int}
-        `INSTR_BASE`, `INSTR_END`, `DATA_BASE` and `DATA_END`, in bytes.
+        `INSTR_BASE`, `INSTR_END`, `DATA_BASE` e `DATA_END`, em bytes.
     windows : dict of {str: ChipWindow}
-        The chip window of each region that writes `offset`.
+        A janela no chip de cada região que escreve `offset`.
     sizes : dict of {str: int}
-        The bytes of the `FLASH` and of the `RAM`.
+        Os bytes de `INSTR` e de `DATA`.
     """
 
     boot_bits: int
@@ -166,25 +166,25 @@ class MemoryChoice:
 
 @dataclass(frozen=True)
 class Config:
-    """The choices of one platform that the `config_pkg` mirrors.
+    """As escolhas de uma plataforma que o `config_pkg` espelha.
 
     Parameters
     ----------
     base : BaseChoice
-        The base ISA and the width of the address.
+        A ISA base e a largura do endereço.
     flags : dict of {str: bool}
-        Every `HAS_*` constant, in the order of the package: the
-        extensions, the caches and the peripherals of the core.
+        Toda constante `HAS_*`, na ordem do pacote, com as extensões, as
+        caches e os periféricos do núcleo.
     bus : BusChoice
-        How the instruction memory, the data memory and the caches meet
-        the bus.
+        Como a memória de instruções, a memória de dados e as caches se
+        ligam ao barramento.
     memory : MemoryChoice
-        The sizes and the addresses of the memories.
+        Os tamanhos e os endereços das memórias.
     riscv_profile : str, optional
-        The RISC-V profile the platform declares, empty without one.
+        O perfil RISC-V que a plataforma declara, vazio sem um.
     parameters : dict of {str: str}, optional
-        The circuit parameters (`MUL_IMPL`, ...) a variant changes; the
-        others keep the default of the table.
+        Os parâmetros de circuito (`MUL_IMPL`, ...) que uma variante
+        muda; os demais mantêm o padrão da tabela.
     """
 
     base: BaseChoice
@@ -196,27 +196,27 @@ class Config:
 
 
 def _override_value(item: str, name: str, text: str) -> bool | int | str:
-    """Read the value of one `--set` pair.
+    """Lê o valor de um par de `--set`.
 
     Parameters
     ----------
     item : str
-        The pair as written, for the messages.
+        O par como escrito, para as mensagens.
     name : str
-        The constant, in upper case.
+        A constante, em maiúsculas.
     text : str
-        The value, in lower case.
+        O valor, em minúsculas.
 
     Returns
     -------
     bool, int or str
-        An integer for `ADDR_BITS`, the value of a circuit parameter in
-        upper case, else a boolean.
+        Um inteiro para `ADDR_BITS`, o valor de um parâmetro de circuito
+        em maiúsculas, senão um booleano.
 
     Raises
     ------
     ValueError
-        If the value is not of the type of the constant.
+        Se o valor não for do tipo da constante.
     """
     if name in _PARAMETERS:
         boolean = _PARAMETERS[name].type == BOOLEAN
@@ -231,25 +231,25 @@ def _override_value(item: str, name: str, text: str) -> bool | int | str:
 
 
 def parse_overrides(items: list[str]) -> dict[str, bool | int | str]:
-    """Read the `--set NAME=VALUE` pairs of a variant.
+    """Lê os pares `--set NAME=VALUE` de uma variante.
 
     Parameters
     ----------
     items : list of str
-        The pairs: `ADDR_BITS` takes an integer, a circuit parameter one
-        of its values and every other name a boolean (`true` or
-        `false`).
+        Os pares, em que `ADDR_BITS` recebe um inteiro, um parâmetro de
+        circuito um dos seus valores e todo outro nome um booleano
+        (`true` ou `false`).
 
     Returns
     -------
     dict of {str: bool, int or str}
-        The value of each name.
+        O valor de cada nome.
 
     Raises
     ------
     ValueError
-        If a pair is malformed, a value is not of the type of its name
-        or the two names of a constant have different values.
+        Se um par for malformado, um valor não for do tipo do seu nome
+        ou os dois nomes de uma constante tiverem valores diferentes.
     """
     written: dict[str, bool | int | str] = {}
     for item in items:
@@ -265,24 +265,25 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int | str]:
 
 
 def _vhdl_spec(platform: dict[str, Any]) -> dict[str, Any]:
-    """Read `generate.vhdl`, which names the two memories."""
+    """Lê `generate.vhdl`, que nomeia as duas memórias."""
     wanted = platform_dict(platform, "generate")
     return cast(dict[str, Any], wanted.get("vhdl") or {})
 
 
 def _rom_ram(platform: dict[str, Any]) -> tuple[str, str]:
-    """Find the regions that are the two memories.
+    """Acha as regiões que são as duas memórias.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `generate.vhdl` or `config` may name them.
+        A plataforma carregada, em que `generate.vhdl` ou `config` podem
+        nomeá-las.
 
     Returns
     -------
     tuple of (str, str)
-        The name of the instruction memory region and of the data memory
-        region (`FLASH` and `RAM` by default).
+        O nome da região da memória de instruções e o da região da
+        memória de dados (`INSTR` e `DATA` por padrão).
     """
     spec = _vhdl_spec(platform)
     config = platform_dict(platform, "config")
@@ -294,21 +295,21 @@ def _rom_ram(platform: dict[str, Any]) -> tuple[str, str]:
 def _flags(
     platform: dict[str, Any], generics: dict[str, bool | int]
 ) -> dict[str, bool]:
-    """Collect the `HAS_*` constants of the extensions and the rest.
+    """Coleta as constantes `HAS_*` das extensões e do resto.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     generics : dict of {str: bool or int}
-        The generics of the profile.
+        Os genéricos do perfil.
 
     Returns
     -------
     dict of {str: bool}
-        The extensions of `SWITCHES`, then `MEM_L1I` and
-        `MEM_L1D`. The package has no constant for a peripheral: its
-        presence comes from `peripherals` and the map of the platform.
+        As extensões de `SWITCHES`, depois `MEM_L1I` e `MEM_L1D`. O
+        pacote não tem constante para um periférico, porque a presença
+        dele vem de `peripherals` e do mapa da plataforma.
     """
     choice = memory_choice.resolve(platform)
     flags = {key.upper(): bool(generics.get(key)) for key in SWITCHES}
@@ -320,26 +321,26 @@ def _flags(
 def _apply(
     flags: dict[str, bool], overrides: Mapping[str, bool | int | str]
 ) -> dict[str, bool]:
-    """Replace the flags that a variant sets.
+    """Substitui as flags que uma variante define.
 
     Parameters
     ----------
     flags : dict of {str: bool}
-        The flags of the platform.
+        As flags da plataforma.
     overrides : dict of {str: bool or int}
-        The variant: `RV64`, `RVE`, `ADDR_BITS` and the circuit
-        parameters are read by the caller, the other names must be
-        flags.
+        A variante, em que `RV64`, `RVE`, `ADDR_BITS` e os parâmetros de
+        circuito são lidos por quem chama, e os demais nomes precisam
+        ser flags.
 
     Returns
     -------
     dict of {str: bool}
-        The flags with the variant applied.
+        As flags com a variante aplicada.
 
     Raises
     ------
     ValueError
-        If a name is neither a flag nor one of the ones above.
+        Se um nome não for uma flag nem um dos de cima.
     """
     own = {"RV64", "RVE", "ADDR_BITS", *_PARAMETERS}
     unknown = sorted(set(overrides) - own - set(flags))
@@ -354,7 +355,7 @@ def _apply(
 
 
 def _with_implied(flags: dict[str, bool]) -> dict[str, bool]:
-    """Write the package faithful to the ISA (`with_implied`)."""
+    """Escreve o pacote fiel à ISA (`with_implied`)."""
     closed = with_implied({key.lower(): value for key, value in flags.items()})
     return {key: bool(closed[key.lower()]) for key in flags}
 
@@ -398,7 +399,7 @@ def _parameters(
     *,
     is_64: bool,
 ) -> dict[str, str]:
-    """Read the parameters of a platform or variant and check them."""
+    """Lê os parâmetros de uma plataforma ou variante e os confere."""
     values = dict(platform.get(CORE_PARAMETERS) or {})
     switches = {key: str(value).lower() for key, value in flags.items()}
     switches["RV64"] = str(is_64).lower()
@@ -417,23 +418,23 @@ def _parameters(
 def _dependency_problem(
     flags: dict[str, bool], overrides: Mapping[str, bool | int | str]
 ) -> str:
-    """Name what a variant turns on without what it needs.
+    """Nomeia o que uma variante liga sem o que ele precisa.
 
-    Only the rules of a constant the variant writes are checked: the
-    platform was checked when it was read, and `--profile` alone keeps
-    the extras of the platform.
+    Só as regras de uma constante que a variante escreve são conferidas,
+    porque a plataforma já foi conferida ao ser lida, e o `--profile`
+    sozinho mantém os extras da plataforma.
 
     Parameters
     ----------
     flags : dict of {str: bool}
-        The flags, with the variant applied.
+        As flags, com a variante aplicada.
     overrides : dict of {str: bool or int}
-        The variant.
+        A variante.
 
     Returns
     -------
     str
-        The message of the first rule broken; empty when none is.
+        A mensagem da primeira regra quebrada; vazia quando nenhuma é.
     """
     for name, needs in _NEEDS:
         written = {name, *needs} & set(overrides)
@@ -446,19 +447,19 @@ def _dependency_problem(
 def _addresses(
     platform: dict[str, Any], table: dict[str, int]
 ) -> dict[str, int]:
-    """Read the bases and ends of the two memories, in bytes.
+    """Lê as bases e os fins das duas memórias, em bytes.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
 
     Returns
     -------
     dict of {str: int}
-        `INSTR_BASE`, `INSTR_END`, `DATA_BASE` and `DATA_END`.
+        `INSTR_BASE`, `INSTR_END`, `DATA_BASE` e `DATA_END`.
     """
     rom, ram = _rom_ram(platform)
     return {
@@ -470,30 +471,30 @@ def _addresses(
 
 
 def _relocated(platform: dict[str, Any], bits: int) -> dict[str, Any]:
-    """Give the platform another address width and move its peripherals.
+    """Dá outra largura de endereço à plataforma e move os periféricos.
 
-    A peripheral in the upper half of the old space keeps its place
-    relative to the upper half of the new one, scaled the way the
-    window of sixteen slots scales: the slot (`address_bits - 4` bits
-    up) is kept and the bytes inside the slot too.
+    Um periférico na metade superior do espaço antigo mantém o lugar em
+    relação à metade superior do novo, escalado como a janela de
+    dezesseis slots escala, ou seja, o slot (`address_bits - 4` bits
+    acima) é mantido e os bytes dentro do slot também.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     bits : int
-        The width of the physical address of the variant.
+        A largura do endereço físico da variante.
 
     Returns
     -------
     dict of {str: Any}
-        A copy with `address_bits` and the bases of the peripherals
-        replaced.
+        Uma cópia com `address_bits` e as bases dos periféricos
+        substituídos.
 
     Raises
     ------
     ValueError
-        If `bits` is not an integer from 1 to 64.
+        Se `bits` não for um inteiro de 1 a 64.
     """
     moved = {**platform, "address_bits": bits}
     address_bits(moved)
@@ -513,22 +514,22 @@ def _relocated(platform: dict[str, Any], bits: int) -> dict[str, Any]:
 
 
 def _bus_problem(flags: dict[str, bool], flash: bool, ram: bool) -> str:
-    """Name the cache that a variant put over a memory off the bus.
+    """Nomeia a cache que uma variante pôs sobre memória fora do bus.
 
     Parameters
     ----------
     flags : dict of {str: bool}
-        The flags, with the variant applied.
+        As flags, com a variante aplicada.
     flash : bool
-        The instruction memory is on the bus.
+        A memória de instruções está no barramento.
     ram : bool
-        The data memory is on the bus.
+        A memória de dados está no barramento.
 
     Returns
     -------
     str
-        The message of the first cache that lacks its memory on the
-        bus; empty when none does.
+        A mensagem da primeira cache a que falta a memória no
+        barramento; vazia quando nenhuma é.
     """
     if flags["MEM_L1I"] and not flash:
         return "V-C1 MEM_L1I needs MEM_INSTR_ON_BUS"
@@ -540,23 +541,23 @@ def _bus_problem(flags: dict[str, bool], flash: bool, ram: bool) -> str:
 def _hardware_view(
     platform: dict[str, Any], boot_bits: int, addresses: dict[str, int]
 ) -> tuple[int, dict[str, int]]:
-    """Give the BOOT_MEMORY and INSTR_BASE that the core decodes.
+    """Dá a BOOT_MEMORY e o INSTR_BASE que o núcleo decodifica.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     boot_bits : int
-        The exponent of the BOOT_MEMORY of the map.
+        O expoente da BOOT_MEMORY do mapa.
     addresses : dict of {str: int}
-        The addresses of the map (see `_addresses`).
+        Os endereços do mapa (veja `_addresses`).
 
     Returns
     -------
     tuple of (int, dict of {str: int})
-        The same two values; with the first instruction memory inside
-        the core, the direct window as BOOT_MEMORY and as instruction
-        memory base.
+        Os mesmos dois valores; com a primeira memória de instruções
+        dentro do núcleo, a janela direta como BOOT_MEMORY e como base
+        da memória de instruções.
     """
     window = direct_window(platform)
     if window is None:
@@ -575,15 +576,15 @@ def _of_the_core(
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     generics : dict of {str: bool or int}
-        What `resolve` found.
+        O que o `resolve` achou.
 
     Returns
     -------
     dict of {str: bool or int}
-        The generics, with one switch per extension of the block when
-        the platform has no `profiles`.
+        Os genéricos, com uma chave por extensão do bloco quando a
+        plataforma não tem `profiles`.
     """
     if platform.get("profiles") is not None or "core" not in platform:
         return generics
@@ -601,29 +602,30 @@ def build_config(
     platform_file: Path,
     overrides: Mapping[str, bool | int | str] | None = None,
 ) -> Config:
-    """Read the choices of a platform, or of a variant of it.
+    """Lê as escolhas de uma plataforma ou de uma variante dela.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     platform_file : Path
-        The platform YAML, which locates the profile specification.
+        O YAML da plataforma, que localiza a especificação do perfil.
     overrides : dict of {str: bool or int}, optional
-        The variant (see `parse_overrides`), checked as a platform of
-        its own: V-A1 to V-A6 hold for its `ADDR_BITS` and `RV64`, and
-        its peripherals move to the upper half of that width.
+        A variante (veja `parse_overrides`), conferida como uma
+        plataforma própria, com o V-A1 ao V-A6 valendo para o seu
+        `ADDR_BITS` e `RV64`, e os periféricos dela indo para a metade
+        superior dessa largura.
 
     Returns
     -------
     Config
-        The choices.
+        As escolhas.
 
     Raises
     ------
     ValueError
-        If the variant names an unknown constant or the platform (with
-        the variant applied) is inconsistent.
+        Se a variante nomear uma constante desconhecida ou a plataforma
+        (com a variante aplicada) for inconsistente.
     """
     overrides = overrides or {}
     if "ADDR_BITS" in overrides:
@@ -681,21 +683,21 @@ def build_config(
 
 
 def _address(value: int, bits: int) -> str:
-    """Write a byte address as a `map_addr_st` literal.
+    """Escreve um endereço de byte como um literal `map_addr_st`.
 
     Parameters
     ----------
     value : int
-        The address in bytes, at most `2**bits`.
+        O endereço em bytes, no máximo `2**bits`.
     bits : int
-        The width of the physical address.
+        A largura do endereço físico.
 
     Returns
     -------
     str
-        The expression: a hexadecimal literal of the digits that `bits`
-        take (eight for 32 bits) or the value needs, resized to the
-        `bits + 1` bits of `map_addr_st`.
+        A expressão, um literal hexadecimal com os dígitos que `bits`
+        ocupam (oito para 32 bits) ou que o valor precisa,
+        redimensionado para os `bits + 1` bits de `map_addr_st`.
     """
     digits = max((bits + 3) // 4, len(f"{value:X}"))
     return f'resize(unsigned\'(x"{value:0{digits}X}"), ADDR_BITS + 1)'
@@ -756,22 +758,22 @@ def render_config_pkg(
     source: str,
     overrides: Mapping[str, bool | int | str] | None = None,
 ) -> str:
-    """Render the `config_pkg` of a platform.
+    """Gera o `config_pkg` de uma plataforma.
 
     Parameters
     ----------
     config : Config
-        The choices (see `build_config`).
+        As escolhas (veja `build_config`).
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
     overrides : dict of {str: bool or int}, optional
-        The variant, named in the header.
+        A variante, nomeada no cabeçalho.
 
     Returns
     -------
     str
-        The file: the header, then the text of the package of the
-        Common-Components with the values of the platform.
+        O arquivo, com o cabeçalho e depois o texto do pacote do
+        Common-Components com os valores da plataforma.
     """
     variant = "".join(
         f"\n-- Variante: {key}={str(value).lower()}."
@@ -807,20 +809,20 @@ def render_config_pkg(
 
 
 def source_name(platform_file: Path, root: Path) -> str:
-    """Name the platform file for the header of a generated file.
+    """Nomeia o arquivo da plataforma no cabeçalho de um arquivo gerado.
 
     Parameters
     ----------
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     str
-        The path relative to the root, or the file name when the
-        platform is outside it.
+        O caminho relativo à raiz, ou o nome do arquivo quando a
+        plataforma está fora dela.
     """
     try:
         return str(platform_file.relative_to(root))
@@ -834,28 +836,28 @@ def render_variant(
     root: Path,
     overrides: Mapping[str, bool | int | str] | None = None,
 ) -> str:
-    """Render the `config_pkg` of a platform or of a variant of it.
+    """Gera o `config_pkg` de uma plataforma ou de uma variante dela.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     platform_file : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root, for the header.
+        A raiz do projeto, para o cabeçalho.
     overrides : dict of {str: bool or int}, optional
-        The variant (see `parse_overrides`).
+        A variante (veja `parse_overrides`).
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
 
     Raises
     ------
     ValueError
-        If the platform or the variant is inconsistent.
+        Se a plataforma ou a variante for inconsistente.
     """
     config = build_config(platform, platform_file, overrides)
     return render_config_pkg(
@@ -866,19 +868,19 @@ def render_variant(
 
 
 def _sizes(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
-    """Read the bytes of the instruction memory and of the data memory.
+    """Lê os bytes da memória de instruções e da memória de dados.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
 
     Returns
     -------
     dict of {str: int}
-        `FLASH` and `RAM`.
+        `INSTR` e `DATA`.
     """
     rom, ram = _rom_ram(platform)
     return {INSTR: table[f"{rom}.size"], DATA: table[f"{ram}.size"]}
@@ -888,20 +890,20 @@ _MEMORY_WORDS = {"INSTR": "memória de instruções", "DATA": "memória de dados
 
 
 def _chip_lines(prefix: str, window: ChipWindow | None) -> str:
-    """Write the VHDL constants of the place of a region in its chip.
+    """Escreve as constantes VHDL do lugar de uma região no chip.
 
     Parameters
     ----------
     prefix : str
-        `INSTR` or `DATA`.
+        `INSTR` ou `DATA`.
     window : ChipWindow or None
-        The window; None when the platform gives no `offset`.
+        A janela; None quando a plataforma não dá `offset`.
 
     Returns
     -------
     str
-        Four constants, each with its comment, after a line break each;
-        empty without a window.
+        Quatro constantes, cada uma com o comentário, cada uma depois de
+        uma quebra de linha; vazio sem janela.
     """
     if window is None:
         return ""
@@ -940,19 +942,19 @@ def _chip_lines(prefix: str, window: ChipWindow | None) -> str:
 
 
 def _flash_window(config: Config) -> str:
-    """Write the constant of the instruction window, in KiB.
+    """Escreve a constante da janela de instruções, em KiB.
 
     Parameters
     ----------
     config : Config
-        The choices.
+        As escolhas.
 
     Returns
     -------
     str
-        `INSTR_WINDOW_KIB` with its comment, which the region router
-        takes as its window; empty when the platform declares no
-        `offset`, so the package stays the default one.
+        `INSTR_WINDOW_KIB` com o comentário, que o roteador de regiões
+        toma como janela; vazio quando a plataforma não declara
+        `offset`, para o pacote continuar o padrão.
     """
     if not config.memory.windows:
         return ""
@@ -966,17 +968,17 @@ def _flash_window(config: Config) -> str:
 
 
 def _chip_fields(config: Config) -> dict[str, str]:
-    """Write the fields of the template that carry the chip windows.
+    """Escreve os campos do template que levam as janelas do chip.
 
     Parameters
     ----------
     config : Config
-        The choices.
+        As escolhas.
 
     Returns
     -------
     dict of {str: str}
-        `flash_chip` and `ram_chip`, empty without an `offset`.
+        `flash_chip` e `ram_chip`, vazios sem um `offset`.
     """
     return {
         "flash_chip": _flash_window(config)
