@@ -211,7 +211,7 @@ def _check_sizes(spec: ProjectSpec) -> None:
     if spec.instr_bytes is not None and spec.instr_bytes % unit:
         raise ValueError(
             f"the instruction memory "
-            "holds two banks of whole {SECTOR_BYTES}-byte "
+            f"holds two banks of whole {SECTOR_BYTES}-byte "
             f"sectors, so its size must be a multiple of {unit} bytes"
         )
     if spec.data_bytes is not None and spec.data_bytes % SECTOR_BYTES:

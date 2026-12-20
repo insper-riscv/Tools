@@ -120,6 +120,7 @@ def test_the_choices_are_checked_against_the_catalog() -> None:
         ({"target": "asic"}, "no board"),
         ({"target": "simulation"}, "no board"),
         ({"instr_bytes": 12288}, "multiple of 8192"),
+        ({"instr_bytes": 12288}, "whole 4096-byte sectors"),
         ({"data_bytes": 1000}, "multiple of 4096"),
     ]
     for change, message in bad:
