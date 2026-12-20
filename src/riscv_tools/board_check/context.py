@@ -1,4 +1,4 @@
-"""What the rules compare: the platform, one board and its catalog."""
+"""O que as regras comparam, a plataforma, uma placa e o catálogo."""
 
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
@@ -38,18 +38,18 @@ DEVICE_LABEL = {
 
 @dataclass(frozen=True)
 class Region:
-    """A region behind the external port of the core.
+    """Uma região atrás da porta externa do core.
 
     Parameters
     ----------
     name : str
-        The region name.
+        O nome da região.
     base : int
-        The first address.
+        O primeiro endereço.
     size : int
-        The bytes.
+        Os bytes.
     memory : str
-        `rom` or `ram`.
+        `rom` ou `ram`.
     """
 
     name: str
@@ -60,23 +60,23 @@ class Region:
 
 @dataclass(frozen=True)
 class BoardCatalog:
-    """What the catalog says about the board the platform is checked on.
+    """O que o catálogo diz da placa em que a plataforma é conferida.
 
     Parameters
     ----------
     family : Family
-        The family of the board.
+        A família da placa.
     chips : dict of str to Chip
-        The chips the board carries, keyed by name.
+        Os chips que a placa carrega, por nome.
     pins : list of Pin or None
-        The signals of the board; None when the file was not read.
+        Os sinais da placa, None quando o arquivo não foi lido.
     calibrated : bool
-        Whether the calibration file of the family exists.
+        Se o arquivo de calibração da família existe.
     table : CalibrationTable or None
-        The calibration table of the family; None without the file.
+        A tabela de calibração da família, None sem o arquivo.
     video_modes : dict of str to VideoMode
-        The catalog of video modes, read when the platform asks for
-        video.
+        O catálogo de modos de vídeo, lido quando a plataforma pede
+        vídeo.
     """
 
     family: Family
@@ -91,28 +91,28 @@ class BoardCatalog:
 
 @dataclass(frozen=True)
 class Context:
-    """A platform against one board.
+    """Uma plataforma contra uma placa.
 
-    Every field of `catalog` is also a read-only attribute of the
-    context (`ctx.family` reads `ctx.catalog.family`).
+    Todo campo de `catalog` também é um atributo só de leitura do
+    contexto (`ctx.family` lê `ctx.catalog.family`).
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform, for the map.
+        A plataforma carregada, para o mapa.
     fields : PlatformBoardFields
-        The board fields of the platform.
+        Os campos de placa da plataforma.
     board : Board
-        The board.
+        A placa.
     catalog : BoardCatalog
-        The family, the chips, the pins, the calibration and the video
-        modes of the board.
+        A família, os chips, os pinos, a calibração e os modos de vídeo
+        da placa.
     needs : tuple of str
-        The board resource types the closure of the top needs.
+        Os tipos de recurso de placa que o fecho do topo pede.
     accept_inferred_pins : bool
-        Whether a pin that is only inferred may be used.
+        Se um pino apenas inferido pode ser usado.
     regions : list of Region
-        The regions behind the external memories.
+        As regiões atrás das memórias externas.
     """
 
     platform: dict[str, Any]
@@ -131,12 +131,12 @@ class Context:
     video_modes: ClassVar[Delegate[dict[str, VideoMode]]] = Delegate("catalog")
 
     def used_devices(self) -> dict[str, MemoryUse]:
-        """List the memories the platform realizes with a device.
+        """Lista as memórias que a plataforma realiza com um dispositivo.
 
         Returns
         -------
         dict of str to MemoryUse
-            `rom` and `ram` whose backend is `dispositivo`.
+            `rom` e `ram` cujo backend é `dispositivo`.
         """
         return {
             key: use
@@ -145,35 +145,35 @@ class Context:
         }
 
     def chip_of(self, device: str) -> Chip | None:
-        """Find the chip of a kind of device on the board.
+        """Acha o chip de um tipo de dispositivo na placa.
 
         Parameters
         ----------
         device : str
-            A device of the platform vocabulary.
+            Um dispositivo do vocabulário da plataforma.
 
         Returns
         -------
         Chip or None
-            The chip; None when the board lacks the memory or it has
-            none in the catalog.
+            O chip, ou None quando a placa não tem a memória ou ela não
+            está no catálogo.
         """
         memory = self.board.memories.get(BOARD_KEY[device])
         return None if memory is None else self.chips.get(memory.chip or "")
 
     def capacity(self, device: str) -> int | None:
-        """Give the bytes the board has of one kind of device.
+        """Dá os bytes que a placa tem de um tipo de dispositivo.
 
         Parameters
         ----------
         device : str
-            A device of the platform vocabulary.
+            Um dispositivo do vocabulário da plataforma.
 
         Returns
         -------
         int or None
-            The bytes; None when the board lacks the device or the size
-            is not known.
+            Os bytes, ou None quando a placa não tem o dispositivo ou o
+            tamanho é desconhecido.
         """
         memory = self.board.memories.get(BOARD_KEY[device])
         if memory is None:
@@ -187,7 +187,7 @@ class Context:
 def _split(
     found: list[Region], memory: str, name: str, listed: list[Part]
 ) -> list[Region]:
-    """Put the memories of a side in place of its envelope."""
+    """Põe as memórias de um lado no lugar do envelope dele."""
     if not listed:
         return [r for r in found if r.memory == memory]
     return [
@@ -202,24 +202,24 @@ def _split(
 
 
 def external_regions(platform: dict[str, Any]) -> list[Region]:
-    """List the regions that sit behind the external memories.
+    """Lista as regiões atrás das memórias externas.
 
-    The first region of a platform is the boot memory, which is always
-    inside the core; the others are the instruction memory or the data
-    memory by their `kind`.
+    A primeira região de uma plataforma é a memória de boot, sempre
+    dentro do core, e as outras são a memória de instruções ou a de dados
+    conforme o `kind`.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Region
-        The regions after the boot memory. With several memories on a
-        side, one per memory in place of their envelope: `FLASH` of
-        `rom`, then `FLASH1` of `rom1` and so on, and `RAM` of `ram`,
-        then `RAM1` of `ram1`.
+        As regiões depois da memória de boot. Com várias memórias num
+        lado, uma por memória no lugar do envelope delas: `FLASH` de
+        `rom`, depois `FLASH1` de `rom1` e assim por diante, e `RAM` de
+        `ram`, depois `RAM1` de `ram1`.
     """
     found = [
         Region(

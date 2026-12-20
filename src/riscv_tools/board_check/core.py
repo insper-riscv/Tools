@@ -1,8 +1,9 @@
-"""Run the provides and requires rules on a platform and its boards.
+"""Roda as regras de provê e exige numa plataforma e nas placas dela.
 
-The rules run in `check-memory-map`, on every board the platform names.
-A platform that names no board (`board` or `boards`) is not checked, so
-the platforms written before the board catalog keep passing.
+As regras rodam no `check-memory-map`, em toda placa que a plataforma
+nomeia. Uma plataforma que não nomeia placa (`board` ou `boards`) não é
+conferida, de modo que as plataformas escritas antes do catálogo de
+placas continuam passando.
 """
 
 from dataclasses import replace
@@ -77,17 +78,17 @@ KNOWN_SHOWN = 12
 
 
 def _known(names: list[str]) -> str:
-    """Write the names the catalog has, for a not-found message.
+    """Escreve os nomes do catálogo para uma mensagem de não achado.
 
     Parameters
     ----------
     names : list of str
-        The names.
+        Os nomes.
 
     Returns
     -------
     str
-        The first names, with `...` when there are more.
+        Os primeiros nomes, com `...` quando há mais.
     """
     shown = ", ".join(names[:KNOWN_SHOWN])
     return shown + (", ..." if len(names) > KNOWN_SHOWN else "")
@@ -96,21 +97,21 @@ def _known(names: list[str]) -> str:
 def _chips(
     catalog: Catalog, board_name: str, names: list[str]
 ) -> tuple[dict[str, Chip], list[Finding]]:
-    """Read the chips a board carries.
+    """Lê os chips que uma placa carrega.
 
     Parameters
     ----------
     catalog : Catalog
-        The catalog.
+        O catálogo.
     board_name : str
-        The board, for the messages.
+        A placa, para as mensagens.
     names : list of str
-        The chips the board names.
+        Os chips que a placa nomeia.
 
     Returns
     -------
     tuple of (dict of str to Chip, list of Finding)
-        The chips read and one V1 error for each one that failed.
+        Os chips lidos e um erro V1 por cada um que falhou.
     """
     chips: dict[str, Chip] = {}
     found: list[Finding] = []
@@ -136,22 +137,21 @@ def _chips(
 def _pins(
     catalog: Catalog, board_name: str, board: Board
 ) -> tuple[list[Pin] | None, list[Finding]]:
-    """Read the pins file of a board.
+    """Lê o arquivo de pinos de uma placa.
 
     Parameters
     ----------
     catalog : Catalog
-        The catalog.
+        O catálogo.
     board_name : str
-        The board.
+        A placa.
     board : Board
-        The board, which names its pins file.
+        A placa, que nomeia o arquivo de pinos dela.
 
     Returns
     -------
     tuple of (list of Pin or None, list of Finding)
-        The signals, None when the file cannot be read, and the V1
-        errors.
+        Os sinais, None quando o arquivo não se lê, e os erros V1.
     """
     try:
         return catalog.load_pins(board_name, board), []
@@ -163,19 +163,20 @@ def _pins(
 
 
 def _calibrated(catalog: Catalog, family: Family) -> bool:
-    """Tell whether the family has its calibration file.
+    """Diz se a família tem o arquivo de calibração.
 
     Parameters
     ----------
     catalog : Catalog
-        The catalog.
+        O catálogo.
     family : Family
-        The family.
+        A família.
 
     Returns
     -------
     bool
-        True when the family names a calibration file that exists.
+        Verdadeiro quando a família nomeia um arquivo de calibração que
+        existe.
     """
     return bool(
         family.calibration and (catalog.boards / family.calibration).is_file()
@@ -185,20 +186,20 @@ def _calibrated(catalog: Catalog, family: Family) -> bool:
 def _table(
     catalog: Catalog, family: Family
 ) -> tuple[CalibrationTable | None, list[Finding]]:
-    """Read the calibration table of the family.
+    """Lê a tabela de calibração da família.
 
     Parameters
     ----------
     catalog : Catalog
-        The catalog.
+        O catálogo.
     family : Family
-        The family.
+        A família.
 
     Returns
     -------
     tuple of (CalibrationTable or None, list of Finding)
-        The table, None when the family names no file, it is absent or
-        it is invalid, and the V1 error of an invalid one.
+        A tabela, None quando a família não nomeia arquivo, ele falta ou
+        é inválido, e o erro V1 de um inválido.
     """
     if not _calibrated(catalog, family):
         return None, []
@@ -212,19 +213,19 @@ def _table(
 
 
 def _not_found(missing: NotFoundError, board_name: str) -> Finding:
-    """Word the error of a board or a family the catalog lacks.
+    """Escreve o erro de placa ou família ausente do catálogo.
 
     Parameters
     ----------
     missing : NotFoundError
-        What was not found.
+        O que não foi achado.
     board_name : str
-        The board being read.
+        A placa sendo lida.
 
     Returns
     -------
     Finding
-        The V1 error.
+        O erro V1.
     """
     where = "boards/" if missing.kind == "board" else "boards/families/"
     owner = "" if missing.kind == "board" else f" of board '{board_name}'"
@@ -248,9 +249,9 @@ def _catalog_parts(
     dict[str, VideoMode],
     list[Finding],
 ]:
-    """Read the chips, pins, table and video modes of a board.
+    """Lê chips, pinos, tabela e modos de vídeo de uma placa.
 
-    Returns them with the findings of the readings.
+    Retorna tudo com os achados das leituras.
     """
     chips, found = _chips(
         catalog,
@@ -272,20 +273,20 @@ def _catalog_parts(
 def _video_modes(
     catalog: Catalog, fields: PlatformBoardFields
 ) -> tuple[dict[str, VideoMode], list[Finding]]:
-    """Read the catalog of video modes when the platform asks for video.
+    """Lê o catálogo de modos de vídeo quando a plataforma pede vídeo.
 
     Parameters
     ----------
     catalog : Catalog
-        The catalog.
+        O catálogo.
     fields : PlatformBoardFields
-        The board fields of the platform.
+        Os campos de placa da plataforma.
 
     Returns
     -------
     tuple of (dict of str to VideoMode, list of Finding)
-        The modes, empty without a request or when the file is invalid,
-        and the V1 errors of an invalid file.
+        Os modos, vazios sem pedido ou com arquivo inválido, e os erros
+        V1 de um arquivo inválido.
     """
     if fields.video is None:
         return {}, []
@@ -305,26 +306,26 @@ def _context(
     catalog: Catalog,
     accept_inferred_pins: bool,
 ) -> tuple[Context | None, list[Finding]]:
-    """Read a board and what it names, ready for the rules.
+    """Lê uma placa e o que ela nomeia, prontos para as regras.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
     fields : PlatformBoardFields
-        Its board fields.
+        Os campos de placa dela.
     board_name : str
-        The board to read.
+        A placa a ler.
     catalog : Catalog
-        The catalog.
+        O catálogo.
     accept_inferred_pins : bool
-        Whether a pin only inferred may be used.
+        Se um pino apenas inferido pode ser usado.
 
     Returns
     -------
     tuple of (Context or None, list of Finding)
-        The context, None when the board or its family cannot be read,
-        and the V1 errors.
+        O contexto, None quando a placa ou a família dela não se lê, e
+        os erros V1.
     """
     try:
         board = catalog.load_board(board_name)
@@ -361,20 +362,19 @@ def _context(
 def _needs(
     root: Path, fields: PlatformBoardFields
 ) -> tuple[tuple[str, ...], list[Finding]]:
-    """Collect the `needs` of the closure of the top of the platform.
+    """Reúne os `needs` do fecho do topo da plataforma.
 
     Parameters
     ----------
     root : Path
-        The workspace root, whose `paths.yaml` files are read.
+        A raiz do workspace, cujos arquivos `paths.yaml` são lidos.
     fields : PlatformBoardFields
-        The board fields, which name the top.
+        Os campos de placa, que nomeiam o topo.
 
     Returns
     -------
     tuple of (tuple of str, list of Finding)
-        The resource types, and a V2 error when the top cannot be
-        resolved.
+        Os tipos de recurso e um erro V2 quando o topo não se resolve.
     """
     if not fields.top:
         return (), []
@@ -391,24 +391,24 @@ def check_platform(
     accept_inferred_pins: bool = False,
     catalog: Catalog | None = None,
 ) -> list[Finding]:
-    """Check a loaded platform against the boards it names.
+    """Confere uma plataforma carregada com as placas que ela nomeia.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
     root : Path
-        The project root, where the catalog and the manifests are.
+        A raiz do projeto, onde estão o catálogo e os manifestos.
     accept_inferred_pins : bool, optional
-        Whether a pin only inferred may be used.
+        Se um pino apenas inferido pode ser usado.
     catalog : Catalog, optional
-        The catalog; by default the one found from the root.
+        O catálogo, por padrão o achado a partir da raiz.
 
     Returns
     -------
     list of Finding
-        Errors and warnings, board by board; empty for a platform that
-        names no board.
+        Erros e avisos, placa por placa. Vazio para uma plataforma que
+        não nomeia placa.
     """
     if not declares_board(platform):
         return []
@@ -437,21 +437,21 @@ def check_platform_file(
     *,
     accept_inferred_pins: bool = False,
 ) -> list[Finding]:
-    """Read a platform file with its `extends` chain and check it.
+    """Lê um arquivo de plataforma com a cadeia `extends` e o confere.
 
     Parameters
     ----------
     path : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root.
+        A raiz do projeto.
     accept_inferred_pins : bool, optional
-        Whether a pin only inferred may be used.
+        Se um pino apenas inferido pode ser usado.
 
     Returns
     -------
     list of Finding
-        The errors and warnings.
+        Os erros e avisos.
     """
     return check_platform(
         read_platform_file(path),
@@ -463,27 +463,28 @@ def check_platform_file(
 def fit_report(
     platform: dict[str, Any], board_name: str, catalog: Catalog
 ) -> tuple[dict[str, Any] | None, list[Finding]]:
-    """Estimate the fit of a platform on one board.
+    """Estima se uma plataforma cabe numa placa.
 
-    The video rules (V20 to V22) come with the fit because the
-    framebuffer takes memory blocks and the pixel clock takes a PLL
-    output, so `board generate` refuses the same platforms.
+    As regras de vídeo (V20 a V22) vêm junto com o cabimento porque o
+    framebuffer ocupa blocos de memória e o relógio de pixel ocupa uma
+    saída de PLL, e assim o `board generate` recusa as mesmas
+    plataformas.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
     board_name : str
-        The board.
+        A placa.
     catalog : Catalog
-        The catalog.
+        O catálogo.
 
     Returns
     -------
     tuple of (dict or None, list of Finding)
-        The report of `capacity.json`, None when the family has no
-        calibration, and the findings of the fit (V11 to V13, V18) and
-        of the video (V20 to V22).
+        O relatório de `capacity.json`, None quando a família não tem
+        calibração, e os achados do cabimento (V11 a V13, V18) e do vídeo
+        (V20 a V22).
     """
     try:
         fields = parse_platform_fields(platform)

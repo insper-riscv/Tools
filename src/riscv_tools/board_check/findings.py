@@ -1,4 +1,4 @@
-"""The result of a rule and the helpers to word its message."""
+"""O resultado de uma regra e os auxiliares da mensagem dele."""
 
 from dataclasses import dataclass
 
@@ -8,16 +8,16 @@ WARNING = "W"
 
 @dataclass(frozen=True)
 class Finding:
-    """One message of the validator.
+    """Uma mensagem do validador.
 
     Parameters
     ----------
     rule : str
-        The rule that produced it (`V1` to `V22`, or `schema`).
+        A regra que a gerou (`V1` a `V22`, ou `schema`).
     level : str
-        `E` for an error, `W` for a warning.
+        `E` para erro, `W` para aviso.
     text : str
-        The message without the level.
+        A mensagem sem o nível.
     """
 
     rule: str
@@ -25,64 +25,64 @@ class Finding:
     text: str
 
     def __str__(self) -> str:
-        """Format the finding as the plan words it.
+        """Formata o achado como o plano o escreve.
 
         Returns
         -------
         str
-            The level, a space and the message.
+            O nível, um espaço e a mensagem.
         """
         return f"{self.level} {self.text}"
 
 
 def error(rule: str, text: str) -> Finding:
-    """Make an error.
+    """Cria um erro.
 
     Parameters
     ----------
     rule : str
-        The rule.
+        A regra.
     text : str
-        The message.
+        A mensagem.
 
     Returns
     -------
     Finding
-        The error.
+        O erro.
     """
     return Finding(rule, ERROR, text)
 
 
 def warning(rule: str, text: str) -> Finding:
-    """Make a warning.
+    """Cria um aviso.
 
     Parameters
     ----------
     rule : str
-        The rule.
+        A regra.
     text : str
-        The message.
+        A mensagem.
 
     Returns
     -------
     Finding
-        The warning.
+        O aviso.
     """
     return Finding(rule, WARNING, text)
 
 
 def size_text(value: int) -> str:
-    """Write a byte count the way the platform files do.
+    """Escreve uma contagem de bytes como os arquivos de plataforma.
 
     Parameters
     ----------
     value : int
-        The bytes.
+        Os bytes.
 
     Returns
     -------
     str
-        `128M`, `64K` or the plain number when no unit divides it.
+        `128M`, `64K` ou o número puro quando nenhuma unidade divide.
     """
     for unit, factor in (("G", 1 << 30), ("M", 1 << 20), ("K", 1 << 10)):
         if value >= factor and value % factor == 0:
@@ -91,16 +91,16 @@ def size_text(value: int) -> str:
 
 
 def mhz_text(value: float) -> str:
-    """Write a frequency without a useless decimal point.
+    """Escreve uma frequência sem ponto decimal inútil.
 
     Parameters
     ----------
     value : float
-        The frequency in MHz.
+        A frequência em MHz.
 
     Returns
     -------
     str
-        `143` for 143.0 and `33.3` for 33.3.
+        `143` para 143.0 e `33.3` para 33.3.
     """
     return str(int(value)) if value == int(value) else str(value)

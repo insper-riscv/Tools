@@ -1,9 +1,9 @@
-"""Check the catalog of boards, families and chips by itself.
+"""Confere o catálogo de placas, famílias e chips por si só.
 
-Independent of any platform: every file follows its schema, every board
-names a family and chips that exist, and every signal a board cites is a
-signal of its pins file. A pin shared by two signals must be listed in
-the `conflicts` of the pins file.
+Independe de qualquer plataforma. Todo arquivo segue o seu esquema, toda
+placa nomeia uma família e chips que existem e todo sinal que uma placa
+cita é um sinal do arquivo de pinos dela. Um pino dividido por dois
+sinais precisa estar em `conflicts` no arquivo de pinos.
 """
 
 from collections import defaultdict
@@ -23,17 +23,17 @@ from riscv_tools.board_schema import (
 
 
 def _bus_cited(board: Board) -> list[tuple[str, str]]:
-    """List the signals the `buses` of a board cite.
+    """Lista os sinais que os `buses` de uma placa citam.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
 
     Returns
     -------
     list of tuple of (str, str)
-        The signal and the copy of the role that names it.
+        O sinal e a cópia do papel que o nomeia.
     """
     return [
         (signal, f"buses.{role}[{index}]")
@@ -44,18 +44,18 @@ def _bus_cited(board: Board) -> list[tuple[str, str]]:
 
 
 def _cited(board: Board) -> list[tuple[str, str]]:
-    """List the signals a board cites, with where it cites them.
+    """Lista os sinais que uma placa cita e onde os cita.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
 
     Returns
     -------
     list of tuple of (str, str)
-        The signal and the field that names it; the prefixes of the
-        memories are given with a trailing underscore.
+        O sinal e o campo que o nomeia. Os prefixos das memórias vêm com
+        um sublinhado no fim.
     """
     cited = [
         (c.signal, f"clocks.inputs {c.name}") for c in board.clocks.inputs
@@ -81,22 +81,22 @@ def _cited(board: Board) -> list[tuple[str, str]]:
 def _pin_problems(
     board: Board, pins: list[Pin], allowed: set[str]
 ) -> list[str]:
-    """Check the signals of a board against its pins file.
+    """Confere os sinais de uma placa com o arquivo de pinos dela.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
     pins : list of Pin
-        Its signals.
+        Os sinais dela.
     allowed : set of str
-        The pins the pins file lists in `conflicts`.
+        Os pinos que o arquivo de pinos lista em `conflicts`.
 
     Returns
     -------
     list of str
-        One problem for each cited signal that does not exist, and for
-        each pin used twice outside `conflicts`.
+        Um problema por sinal citado que não existe e por pino usado duas
+        vezes fora de `conflicts`.
     """
     names = {pin.name for pin in pins}
     names |= {bracketed(pin.name) for pin in pins}
@@ -122,19 +122,19 @@ def _pin_problems(
 
 
 def _mode_problems(board: Board, modes: dict[str, VideoMode]) -> list[str]:
-    """Check that the modes a board lists are in the catalog of modes.
+    """Confere se os modos que a placa lista estão no catálogo.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
     modes : dict of str to VideoMode
-        The catalog of video modes.
+        O catálogo de modos de vídeo.
 
     Returns
     -------
     list of str
-        One problem for each listed mode the catalog lacks.
+        Um problema por modo listado que falta no catálogo.
     """
     if board.video is None:
         return []
@@ -149,21 +149,21 @@ def _mode_problems(board: Board, modes: dict[str, VideoMode]) -> list[str]:
 def _check_board(
     catalog: Catalog, name: str, modes: dict[str, VideoMode]
 ) -> list[str]:
-    """Check one board and everything it names.
+    """Confere uma placa e tudo o que ela nomeia.
 
     Parameters
     ----------
     catalog : Catalog
-        The catalog.
+        O catálogo.
     name : str
-        The board.
+        A placa.
     modes : dict of str to VideoMode
-        The catalog of video modes.
+        O catálogo de modos de vídeo.
 
     Returns
     -------
     list of str
-        The problems.
+        Os problemas.
     """
     try:
         board = catalog.load_board(name)
@@ -189,17 +189,17 @@ def _check_board(
 
 
 def check_catalog(catalog: Catalog) -> list[str]:
-    """Check every family, chip and board of the catalog.
+    """Confere toda família, chip e placa do catálogo.
 
     Parameters
     ----------
     catalog : Catalog
-        The catalog.
+        O catálogo.
 
     Returns
     -------
     list of str
-        The problems; empty when the catalog is consistent.
+        Os problemas, vazio quando o catálogo é coerente.
     """
     problems: list[str] = []
     for family in catalog.family_names():
