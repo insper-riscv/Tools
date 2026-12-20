@@ -1,4 +1,4 @@
-"""Readers of the output that the tools of the guides print."""
+"""Leitores da saída que as ferramentas dos guias imprimem."""
 
 import json
 import re
@@ -42,18 +42,18 @@ _RAW_LINES = 5
 
 
 def split_code(text: str) -> tuple[str, str]:
-    """Separate a message code from the text of a message.
+    """Separa o código de uma mensagem do texto dela.
 
     Parameters
     ----------
     text : str
-        What follows `path:line:col:` in a line of a tool.
+        O que vem depois de `path:line:col:` na linha de uma ferramenta.
 
     Returns
     -------
     tuple of str and str
-        The code and the message; the code is empty when the line has
-        none. A severity word before the text is dropped.
+        O código e a mensagem; o código é vazio quando a linha não tem.
+        A palavra de severidade antes do texto é descartada.
     """
     text = _LEVEL.sub("", text.strip())
     trailing = _TRAILING_CODE.match(text)
@@ -66,17 +66,17 @@ def split_code(text: str) -> tuple[str, str]:
 
 
 def colon_lines(text: str) -> list[Finding]:
-    """Read lines in the `path:line:col: message` shape.
+    """Lê linhas no formato `path:line:col: message`.
 
     Parameters
     ----------
     text : str
-        The output of the tool.
+        A saída da ferramenta.
 
     Returns
     -------
     list of Finding
-        One finding for each line that has the shape.
+        Um achado para cada linha que tem o formato.
     """
     found: list[Finding] = []
     for line in text.splitlines():
@@ -90,17 +90,17 @@ def colon_lines(text: str) -> list[Finding]:
 
 
 def arrow_lines(text: str) -> list[Finding]:
-    """Read the `--> path:line` locations of the Ruff formatter.
+    """Lê os locais `--> path:line` do formatador do Ruff.
 
     Parameters
     ----------
     text : str
-        The output of `ruff format --check`.
+        A saída de `ruff format --check`.
 
     Returns
     -------
     list of Finding
-        One finding for each file that would change.
+        Um achado para cada arquivo que mudaria.
     """
     return [
         Finding(m["path"], int(m["line"]), "format", "would be reformatted")
@@ -110,18 +110,17 @@ def arrow_lines(text: str) -> list[Finding]:
 
 
 def ruff_json(text: str) -> list[Finding]:
-    """Read the JSON list of `ruff check --output-format=json`.
+    """Lê a lista JSON de `ruff check --output-format=json`.
 
     Parameters
     ----------
     text : str
-        The output of the tool.
+        A saída da ferramenta.
 
     Returns
     -------
     list of Finding
-        One finding for each diagnostic; empty when the text is not
-        JSON.
+        Um achado por diagnóstico; vazia quando o texto não é JSON.
     """
     try:
         data = cast("list[_Json]", json.loads(text))
@@ -139,18 +138,18 @@ def ruff_json(text: str) -> list[Finding]:
 
 
 def pyright_json(text: str) -> list[Finding]:
-    """Read the JSON of `pyright --outputjson`.
+    """Lê o JSON de `pyright --outputjson`.
 
     Parameters
     ----------
     text : str
-        The output of the tool.
+        A saída da ferramenta.
 
     Returns
     -------
     list of Finding
-        One finding for each error or warning; empty when the text is
-        not JSON.
+        Um achado para cada erro ou aviso; vazia quando o texto não é
+        JSON.
     """
     try:
         data = cast("_Json", json.loads(text))
@@ -169,17 +168,17 @@ def pyright_json(text: str) -> list[Finding]:
 
 
 def pyrefly_lines(text: str) -> list[Finding]:
-    """Read the `ERROR path:line:col-col: message [code]` lines.
+    """Lê as linhas `ERROR path:line:col-col: message [code]`.
 
     Parameters
     ----------
     text : str
-        The output of `pyrefly check --output-format min-text`.
+        A saída de `pyrefly check --output-format min-text`.
 
     Returns
     -------
     list of Finding
-        One finding for each error line.
+        Um achado para cada linha de erro.
     """
     found: list[Finding] = []
     for line in text.splitlines():
@@ -193,18 +192,18 @@ def pyrefly_lines(text: str) -> list[Finding]:
 
 
 def pydocstyle_lines(text: str) -> list[Finding]:
-    """Read the two-line entries of pydocstyle.
+    """Lê as entradas de duas linhas do pydocstyle.
 
     Parameters
     ----------
     text : str
-        The output of the tool: a `path:line in ...` line and, below it,
-        an indented `D103: message` line.
+        A saída da ferramenta, com uma linha `path:line in ...` e,
+        abaixo, uma linha recuada `D103: message`.
 
     Returns
     -------
     list of Finding
-        One finding for each entry.
+        Um achado para cada entrada.
     """
     found: list[Finding] = []
     path = ""
@@ -221,36 +220,36 @@ def pydocstyle_lines(text: str) -> list[Finding]:
 
 
 def listed_files(message: str, code: str, prefix: str = "") -> Parser:
-    """Build a reader for a tool that prints one file per line.
+    """Monta o leitor de uma saída com um arquivo por linha.
 
     Parameters
     ----------
     message : str
-        What is wrong with each listed file.
+        O que há de errado com cada arquivo listado.
     code : str
-        The code to give to each finding.
+        O código dado a cada achado.
     prefix : str
-        What starts the lines that name a file; the other lines are
-        skipped. Empty when every line names one.
+        O começo das linhas que nomeiam um arquivo; as outras linhas são
+        puladas. Vazio quando toda linha nomeia um.
 
     Returns
     -------
     Parser
-        A parser that turns every non-empty line into a finding.
+        Um leitor que transforma toda linha não vazia em achado.
     """
 
     def read(text: str) -> list[Finding]:
-        """Turn each line of the output into a finding.
+        """Transforma cada linha da saída num achado.
 
         Parameters
         ----------
         text : str
-            The output of the tool.
+            A saída da ferramenta.
 
         Returns
         -------
         list of Finding
-            One finding for each file named.
+            Um achado para cada arquivo nomeado.
         """
         return [
             Finding(line.strip().removeprefix("Changed "), 0, code, message)
@@ -262,17 +261,17 @@ def listed_files(message: str, code: str, prefix: str = "") -> Parser:
 
 
 def dart_analyze_lines(text: str) -> list[Finding]:
-    """Read the `severity - path:line:col - message - code` lines.
+    """Lê as linhas `severity - path:line:col - message - code`.
 
     Parameters
     ----------
     text : str
-        The output of `dart analyze`.
+        A saída de `dart analyze`.
 
     Returns
     -------
     list of Finding
-        One finding for each diagnostic.
+        Um achado para cada diagnóstico.
     """
     return [
         Finding(m["path"], int(m["line"]), m["code"], m["text"])
@@ -282,17 +281,17 @@ def dart_analyze_lines(text: str) -> list[Finding]:
 
 
 def hadolint_lines(text: str) -> list[Finding]:
-    """Read the `path:line CODE level: message` lines of hadolint.
+    """Lê as linhas `path:line CODE level: message` do hadolint.
 
     Parameters
     ----------
     text : str
-        The output of `hadolint --no-color`.
+        A saída de `hadolint --no-color`.
 
     Returns
     -------
     list of Finding
-        One finding for each line of the shape.
+        Um achado para cada linha com o formato.
     """
     return [
         Finding(m["path"], int(m["line"]), m["code"], m["text"])
@@ -302,17 +301,17 @@ def hadolint_lines(text: str) -> list[Finding]:
 
 
 def vsg_lines(text: str) -> list[Finding]:
-    """Read the `ERROR: path(line)rule -- message` lines of the VSG.
+    """Lê as linhas `ERROR: path(line)rule -- message` do VSG.
 
     Parameters
     ----------
     text : str
-        The output of `vsg -of syntastic`.
+        A saída de `vsg -of syntastic`.
 
     Returns
     -------
     list of Finding
-        One finding for each error line.
+        Um achado para cada linha de erro.
     """
     return [
         Finding(m["path"], int(m["line"]), m["code"], m["text"])
@@ -322,17 +321,17 @@ def vsg_lines(text: str) -> list[Finding]:
 
 
 def cargo_diff_lines(text: str) -> list[Finding]:
-    """Read the `Diff in path:line:` headers of `cargo fmt --check`.
+    """Lê os cabeçalhos `Diff in path:line:` de `cargo fmt --check`.
 
     Parameters
     ----------
     text : str
-        The output of the tool.
+        A saída da ferramenta.
 
     Returns
     -------
     list of Finding
-        One finding for each hunk.
+        Um achado para cada trecho.
     """
     return [
         Finding(m["path"], int(m["line"]), "format", "would be reformatted")
@@ -342,17 +341,17 @@ def cargo_diff_lines(text: str) -> list[Finding]:
 
 
 def raw_tail(text: str) -> list[Finding]:
-    """Keep the last lines of an output that no parser could read.
+    """Guarda as últimas linhas de uma saída que nenhum leitor entendeu.
 
     Parameters
     ----------
     text : str
-        The output of the tool.
+        A saída da ferramenta.
 
     Returns
     -------
     list of Finding
-        One finding without a file with the last lines of the output.
+        Um achado sem arquivo com as últimas linhas da saída.
     """
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     tail = " | ".join(lines[-_RAW_LINES:]) or "failed without output"

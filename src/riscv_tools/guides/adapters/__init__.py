@@ -1,4 +1,4 @@
-"""One adapter for each language: what to run and how to read it."""
+"""Um adaptador para cada linguagem, com o que rodar e como ler."""
 
 from collections.abc import Callable
 

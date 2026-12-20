@@ -1,4 +1,4 @@
-"""Dockerfile: hadolint with the configuration of the guide."""
+"""Dockerfile: hadolint com a configuração do guia."""
 
 from riscv_tools.guides import parsers
 from riscv_tools.guides.model import Context, ToolSpec
@@ -7,17 +7,17 @@ LANGUAGE = "dockerfile"
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
-    """List the tool of the Dockerfile guide.
+    """Lista a ferramenta do guia de Dockerfile.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of ToolSpec
-        `hadolint` over every Dockerfile.
+        O `hadolint` sobre todo Dockerfile.
     """
     config = ctx.reference(LANGUAGE, ".hadolint.yaml")
     command = ["hadolint", "--config", str(config), "--no-color"]

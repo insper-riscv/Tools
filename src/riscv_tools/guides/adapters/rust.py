@@ -1,4 +1,4 @@
-"""Rust: rustfmt, clippy, cargo audit and cargo deny."""
+"""Rust: rustfmt, clippy, cargo audit e cargo deny."""
 
 from riscv_tools.guides import parsers
 from riscv_tools.guides.model import Context, ToolSpec
@@ -8,19 +8,20 @@ LANGUAGE = "rust"
 
 
 def _loose(ctx: Context, config: str) -> list[ToolSpec]:
-    """Check the format of Rust files that belong to no crate.
+    """Confere o formato de arquivos Rust que não são de nenhum crate.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
     config : str
-        The `--config-path` option of the reference.
+        A opção `--config-path` da referência.
 
     Returns
     -------
     list of ToolSpec
-        `rustfmt` over the files; `cargo` needs a manifest.
+        O `rustfmt` sobre os arquivos, pois o `cargo` precisa de um
+        manifesto.
     """
     command = ["rustfmt", config, *ctx.arguments("rustfmt")]
     files = ctx.files.get(LANGUAGE, [])
@@ -37,19 +38,20 @@ def _loose(ctx: Context, config: str) -> list[ToolSpec]:
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
-    """List the tools of the Rust guide.
+    """Lista as ferramentas do guia de Rust.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of ToolSpec
-        The checks, run from the root of the repository; only `rustfmt`
-        when the repository has no `Cargo.toml` at all. A manifest
-        below the root keeps the `cargo` checks, which then fail.
+        As verificações, rodadas na raiz do repositório; só o `rustfmt`
+        quando o repositório não tem nenhum `Cargo.toml`. Um manifesto
+        abaixo da raiz mantém as verificações do `cargo`, que então
+        falham.
     """
     folder = ctx.reference(LANGUAGE, "rustfmt.toml").parent
     config = f"--config-path={folder}"

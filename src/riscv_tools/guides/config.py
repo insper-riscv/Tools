@@ -1,4 +1,4 @@
-"""Find the configuration of the guides and keep a repository to it."""
+"""Acha a configuração dos guias e mantém o repositório nela."""
 
 import filecmp
 import os
@@ -15,8 +15,8 @@ _VSG_MODULE = Path(__file__).resolve().parent.parent / "vhdl_style"
 _VSG_FILES = ("vsg.yaml", "vsg-board.yaml")
 _VSG_SOURCE = "riscv_tools/vhdl_style/"
 
-# Standalone files a repository must not keep different from the
-# reference of the organization: file name and the language folder.
+# Arquivos avulsos que um repositório não pode manter diferentes da
+# referência da organização: nome do arquivo e pasta da linguagem.
 _LOCAL_COPIES: dict[str, tuple[str, ...]] = {
     "ruff.toml": ("python",),
     ".ruff.toml": ("python",),
@@ -43,7 +43,7 @@ _LOCAL_COPIES: dict[str, tuple[str, ...]] = {
     "vsg-board.yaml": ("vhdl",),
 }
 _PACKAGED_COPY = "guides/packaged/referencias/"
-# Names a tool also reads, by the name the reference has.
+# Nomes que uma ferramenta também lê, pelo nome que a referência tem.
 _REFERENCE_NAME = {
     ".ruff.toml": "ruff.toml",
     "pylintrc": "pylint.toml",
@@ -51,8 +51,9 @@ _REFERENCE_NAME = {
     ".rustfmt.toml": "rustfmt.toml",
     ".clippy.toml": "clippy.toml",
 }
-# What a repository may add to the tables of `pyproject.toml`: paths and
-# exceptions of its own, never a rule set (guide of Python, section 2).
+# O que um repositório pode acrescentar às tabelas do `pyproject.toml`:
+# caminhos e exceções próprios, nunca um conjunto de regras (guia de
+# Python, seção 2).
 _ALLOWED: dict[str, frozenset[str]] = {
     "ruff": frozenset({"exclude", "extend-exclude", "src", "lint", "format"}),
     "pyright": frozenset(
@@ -90,38 +91,38 @@ _ALLOWED_NESTED: dict[tuple[str, str], frozenset[str]] = {
 
 
 class ManifestError(ValueError):
-    """The `pyproject.toml` of the repository cannot be read."""
+    """O `pyproject.toml` do repositório não pode ser lido."""
 
 
 def vsg_reference(guides: Path, name: str) -> Path:
-    """Give the configuration of the VSG that a run uses.
+    """Dá a configuração do VSG que uma execução usa.
 
     Parameters
     ----------
     guides : Path
-        The folder with `referencias/`.
+        A pasta com `referencias/`.
     name : str
-        `vsg.yaml` or `vsg-board.yaml`.
+        `vsg.yaml` ou `vsg-board.yaml`.
 
     Returns
     -------
     Path
-        The file of `referencias/vhdl/`, else the one of the
-        `vhdl_style` module.
+        O arquivo de `referencias/vhdl/`, ou então o do módulo
+        `vhdl_style`.
     """
     found = guides / "referencias" / "vhdl" / name
     return found if found.is_file() else _VSG_MODULE / name
 
 
 def guides_folder() -> tuple[Path, bool]:
-    """Find the folder with the configuration of the guides.
+    """Acha a pasta com a configuração dos guias.
 
     Returns
     -------
     tuple of Path and bool
-        The folder that has `referencias/` and whether it is the copy
-        the package carries because no folder of the image exists. The
-        folder comes from `ORG_GUIDES_DIR`, else `/opt/org-guides`.
+        A pasta que tem `referencias/` e se ela é a cópia que o pacote
+        traz porque não existe pasta na imagem. A pasta vem de
+        `ORG_GUIDES_DIR`, ou então de `/opt/org-guides`.
     """
     chosen = Path(os.environ.get(ENVIRONMENT, DEFAULT_DIR))
     if (chosen / "referencias").is_dir():
@@ -130,20 +131,20 @@ def guides_folder() -> tuple[Path, bool]:
 
 
 def _references(name: str, guides: Path) -> list[Path]:
-    """Give the reference files that a local copy may stand for.
+    """Dá as referências que uma cópia local pode representar.
 
     Parameters
     ----------
     name : str
-        The name of the local file.
+        O nome do arquivo local.
     guides : Path
-        The folder with `referencias/`.
+        A pasta com `referencias/`.
 
     Returns
     -------
     list of Path
-        The reference files that exist; one for each language folder
-        that has a file of that name.
+        Os arquivos de referência que existem; um para cada pasta de
+        linguagem que tem um arquivo com esse nome.
     """
     if name in _VSG_FILES:
         return [vsg_reference(guides, name)]
@@ -156,23 +157,23 @@ def _references(name: str, guides: Path) -> list[Path]:
 def divergent_copies(
     root: Path, files: list[str], guides: Path, languages: frozenset[str]
 ) -> list[str]:
-    """List the local copies of a configuration that differ.
+    """Lista as cópias locais de configuração que diferem.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     files : list of str
-        The tracked files, relative to the root.
+        Os arquivos rastreados, relativos à raiz.
     guides : Path
-        The folder with `referencias/`.
+        A pasta com `referencias/`.
     languages : frozenset of str
-        The languages of the run; a file of another one is not checked.
+        As linguagens da execução; o arquivo de outra não é conferido.
 
     Returns
     -------
     list of str
-        One problem for each file that has a reference and differs.
+        Um problema para cada arquivo que tem referência e difere dela.
     """
     problems: list[str] = []
     for path in files:
@@ -193,22 +194,22 @@ def divergent_copies(
 
 
 def tool_tables(root: Path) -> dict[str, Any]:
-    """Read the `[tool]` tables of the `pyproject.toml`.
+    """Lê as tabelas `[tool]` do `pyproject.toml`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     dict of str to Any
-        The tables; empty when there is no `pyproject.toml`.
+        As tabelas; vazio quando não há `pyproject.toml`.
 
     Raises
     ------
     ManifestError
-        The file is not valid TOML or not UTF-8 text.
+        O arquivo não é TOML válido ou não é texto UTF-8.
     """
     manifest = root / "pyproject.toml"
     if not manifest.is_file():
@@ -222,18 +223,19 @@ def tool_tables(root: Path) -> dict[str, Any]:
 
 
 def divergent_tables(root: Path) -> list[str]:
-    """List the rule sets that `pyproject.toml` defines on its own.
+    """Lista os conjuntos de regras que o `pyproject.toml` cria.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        One problem for each key of a tool table that sets a rule the
-        guide already sets, or the reason the file cannot be read.
+        Um problema para cada chave de uma tabela de ferramenta que
+        define uma regra que o guia já define, ou o motivo de o arquivo
+        não poder ser lido.
     """
     problems: list[str] = []
     try:

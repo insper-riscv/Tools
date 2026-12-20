@@ -1,4 +1,4 @@
-"""Records shared by the checks of the contribution guides."""
+"""Registros que as verificações dos guias compartilham."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -23,19 +23,20 @@ LANGUAGES = (
 
 
 class Finding(NamedTuple):
-    """One problem as a parser reads it from the output of a tool.
+    """Um problema como um leitor o tira da saída de uma ferramenta.
 
     Attributes
     ----------
     path : str
-        The file, relative to the repository when it is inside it;
-        empty when the tool names none.
+        O arquivo, relativo ao repositório quando está dentro dele;
+        vazio quando a ferramenta não nomeia nenhum.
     line : int
-        The line, 0 when the tool names none.
+        A linha, 0 quando a ferramenta não diz.
     code : str
-        The rule or message code, empty when the tool has none.
+        O código da regra ou da mensagem, vazio quando a ferramenta não
+        tem.
     message : str
-        What is wrong.
+        O que há de errado.
     """
 
     path: str
@@ -46,22 +47,22 @@ class Finding(NamedTuple):
 
 @dataclass(frozen=True)
 class Violation:
-    """One problem found by a tool in a repository.
+    """Um problema que uma ferramenta achou num repositório.
 
     Attributes
     ----------
     tool : str
-        The tool that reported it.
+        A ferramenta que o relatou.
     language : str
-        The language of the guide it belongs to.
+        A linguagem do guia a que ele pertence.
     path : str
-        The file, relative to the repository; empty when none.
+        O arquivo, relativo ao repositório; vazio quando não há.
     line : int
-        The line, 0 when none.
+        A linha, 0 quando não há.
     code : str
-        The rule or message code.
+        O código da regra ou da mensagem.
     message : str
-        What is wrong.
+        O que há de errado.
     """
 
     tool: str
@@ -77,21 +78,21 @@ Parser = Callable[[str], list[Finding]]
 
 @dataclass(frozen=True)
 class _ToolCommand:
-    """What it takes to run one tool and read what it says.
+    """O que é preciso para rodar uma ferramenta e ler o que ela diz.
 
     Attributes
     ----------
     name : str
-        The name shown in the report.
+        O nome mostrado no relatório.
     language : str
-        The language the tool checks.
+        A linguagem que a ferramenta confere.
     binary : str
-        The executable that must exist; the first word of the command
-        unless the tool runs through another program (`uv run`).
+        O executável que tem de existir; a primeira palavra do comando,
+        a menos que a ferramenta rode por outro programa (`uv run`).
     command : list of str
-        The command line, run from the repository root.
+        A linha de comando, rodada na raiz do repositório.
     parse : Parser
-        Turns the combined output into findings.
+        Transforma a saída combinada em achados.
     """
 
     name: str
@@ -103,27 +104,27 @@ class _ToolCommand:
 
 @dataclass(frozen=True)
 class ToolSpec(_ToolCommand):
-    """How to run one tool and read what it says.
+    """Como rodar uma ferramenta e ler o que ela diz.
 
-    Besides the fields of `_ToolCommand` (name, language, binary,
-    command and parse), it tells how to fix, whether it needs the
-    network and what to run in place of the command.
+    Além dos campos de `_ToolCommand` (name, language, binary, command e
+    parse), diz como corrigir, se precisa de rede e o que rodar no lugar
+    do comando.
 
     Attributes
     ----------
     fix : list of str or None
-        The command that applies the changes of a formatter; None for a
-        tool that only reads.
+        O comando que aplica as mudanças de um formatador; None para uma
+        ferramenta que só lê.
     network : bool
-        True when the tool needs the network; it fails without it.
+        Verdadeiro quando a ferramenta precisa de rede; sem ela, falha.
     call : Callable or None
-        A function run in place of the command, for a check that lives
-        in this package; it returns the findings.
+        Uma função rodada no lugar do comando, para uma verificação que
+        mora neste pacote; devolve os achados.
     env : dict of str to str
-        Variables added to the cleaned environment of the process.
+        Variáveis somadas ao ambiente limpo do processo.
     lists : bool
-        True for a tool whose output names the problems even when it
-        exits with 0, as old versions of `shfmt -l` do.
+        Verdadeiro para uma ferramenta cuja saída nomeia os problemas
+        mesmo quando ela sai com 0, como o `shfmt -l` antigo.
     """
 
     fix: list[str] | None = None
@@ -135,20 +136,21 @@ class ToolSpec(_ToolCommand):
 
 @dataclass
 class Context:
-    """What an adapter needs to build the commands of its language.
+    """O que um adaptador precisa para montar os comandos da linguagem.
 
     Attributes
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     guides : Path
-        The folder with `referencias/<language>/`.
+        A pasta com `referencias/<language>/`.
     files : dict of str to list of str
-        The files of each language, relative to the root.
+        Os arquivos de cada linguagem, relativos à raiz.
     scratch : Path
-        A folder for the configurations the adapter generates.
+        Uma pasta para as configurações que o adaptador gera.
     extra : dict of str to list of str
-        The arguments `paths.yaml` adds for each tool (`tree.guides`).
+        Os argumentos que o `paths.yaml` acrescenta a cada ferramenta
+        (`tree.guides`).
     """
 
     root: Path
@@ -158,33 +160,34 @@ class Context:
     extra: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
 
     def arguments(self, tool: str) -> list[str]:
-        """Give the arguments `paths.yaml` adds to a tool.
+        """Dá os argumentos que o `paths.yaml` soma a uma ferramenta.
 
         Parameters
         ----------
         tool : str
-            The name of the tool in the report.
+            O nome da ferramenta no relatório.
 
         Returns
         -------
         list of str
-            The arguments; empty when the repository adds none.
+            Os argumentos; vazia quando o repositório não acrescenta
+            nenhum.
         """
         return self.extra.get(tool, [])
 
     def reference(self, language: str, name: str) -> Path:
-        """Give the reference file of a language.
+        """Dá o arquivo de referência de uma linguagem.
 
         Parameters
         ----------
         language : str
-            The language folder under `referencias/`.
+            A pasta da linguagem dentro de `referencias/`.
         name : str
-            The file name.
+            O nome do arquivo.
 
         Returns
         -------
         Path
-            The path of the file in the guides folder.
+            O caminho do arquivo na pasta dos guias.
         """
         return self.guides / "referencias" / language / name
