@@ -1,4 +1,4 @@
-"""The resolved video of a platform on a board, ready for the top."""
+"""O vídeo resolvido de uma plataforma na placa, pronto para o topo."""
 
 from dataclasses import dataclass, replace
 from typing import ClassVar, cast
@@ -26,23 +26,23 @@ HALF_WORD_BITS = 16
 
 @dataclass(frozen=True)
 class FramebufferPlan:
-    """The framebuffer of the resolved video.
+    """O framebuffer do vídeo resolvido.
 
     Parameters
     ----------
     width : int
-        The columns of the framebuffer.
+        As colunas do framebuffer.
     height : int
-        The lines of the framebuffer.
+        As linhas do framebuffer.
     pixel_format : str
-        `indexed` (a byte that indexes the palette) or `direct` (the
-        color in the pixel).
+        `indexed` (um byte que indexa a paleta) ou `direct` (a cor no
+        pixel).
     scale : int
-        The enlargement of each framebuffer pixel in x (and in y when
-        `scale_y` is None).
+        A ampliação de cada pixel do framebuffer em x (e em y quando
+        `scale_y` é None).
     scale_y : tuple of (int, int) or None
-        The rational vertical enlargement `NUM/DEN` (12/5 takes 200
-        lines to 480); None when y uses the integer `scale`.
+        A ampliação vertical racional `NUM/DEN` (12/5 leva 200 linhas a
+        480), ou None quando y usa o `scale` inteiro.
     """
 
     width: int
@@ -54,24 +54,23 @@ class FramebufferPlan:
 
 @dataclass(frozen=True)
 class VideoPlan:
-    """The video the generated top is built with.
+    """O vídeo com que o topo gerado é construído.
 
-    Every field of `framebuffer` is also a read-only attribute of the
-    plan (`plan.fb_width` reads `plan.framebuffer.width`).
+    Todo campo de `framebuffer` também é um atributo só de leitura do
+    plano (`plan.fb_width` lê `plan.framebuffer.width`).
 
     Parameters
     ----------
     kind : str
-        `vga` or `hdmi`.
+        `vga` ou `hdmi`.
     mode : VideoMode
-        The resolved mode.
+        O modo resolvido.
     channel_bits : int
-        The bits of each color channel.
+        Os bits de cada canal de cor.
     framebuffer : FramebufferPlan
-        The size, the pixel format and the enlargement of the
-        framebuffer.
+        O tamanho, o formato de pixel e a ampliação do framebuffer.
     warnings : tuple of str
-        The warnings found while resolving.
+        Os avisos achados ao resolver.
     """
 
     kind: str
@@ -90,18 +89,18 @@ class VideoPlan:
 
     @property
     def indexed(self) -> bool:
-        """Tell whether the pixel is an index of the palette."""
+        """Diz se o pixel é um índice da paleta."""
         return self.pixel_format == INDEXED
 
     @property
     def pixel_bits(self) -> int:
-        """Give the bits one pixel of the framebuffer stores.
+        """Dá os bits que um pixel do framebuffer guarda.
 
         Returns
         -------
         int
-            8 when indexed; when direct, 16 if the three channels fit
-            in 16 bits, else 32 (the storage of the `video` entity).
+            8 quando indexado; quando direto, 16 se os três canais cabem
+            em 16 bits, senão 32 (o armazenamento da entidade `video`).
         """
         if self.indexed:
             return INDEXED_BITS
@@ -110,40 +109,40 @@ class VideoPlan:
 
     @property
     def row_words(self) -> int:
-        """Give the 32-bit words one line of the framebuffer takes."""
+        """Dá as palavras de 32 bits de uma linha do framebuffer."""
         return -(-self.fb_width * self.pixel_bits // WORD_BITS)
 
     @property
     def framebuffer_words(self) -> int:
-        """Give the 32-bit words of the whole framebuffer."""
+        """Dá as palavras de 32 bits do framebuffer inteiro."""
         return self.row_words * self.fb_height
 
     @property
     def framebuffer_bits(self) -> int:
-        """Give the bits of the whole framebuffer."""
+        """Dá os bits do framebuffer inteiro."""
         return self.framebuffer_words * WORD_BITS
 
     @property
     def palette_bits(self) -> int:
-        """Give the bits of the palette (zero when direct)."""
+        """Dá os bits da paleta (zero quando direto)."""
         if not self.indexed:
             return 0
         return PALETTE_ENTRIES * CHANNELS * self.channel_bits
 
     @property
     def memory_bits(self) -> int:
-        """Give the bits of memory the framebuffer and palette take."""
+        """Dá os bits de memória do framebuffer e da paleta."""
         return self.framebuffer_bits + self.palette_bits
 
     def entity_generics(self) -> list[str]:
-        """Write the generics of the `video` entity of the Peripherals.
+        """Escreve os generics da entidade `video` do Peripherals.
 
         Returns
         -------
         list of str
-            One `name => value` per generic the entity has: the
-            framebuffer, the channel, the format, the scale and the
-            timing of each axis.
+            Um `name => value` por generic que a entidade tem, com o
+            framebuffer, o canal, o formato, a escala e o timing de cada
+            eixo.
         """
         out = [
             f"fb_width => {self.fb_width}",
@@ -171,15 +170,15 @@ class VideoPlan:
         return out
 
     def generics(self) -> list[str]:
-        """Write the generics of the video, as VHDL associations.
+        """Escreve os generics do vídeo como associações VHDL.
 
         Returns
         -------
         list of str
-            One `name => value` per generic: the kind, the bits of the
-            channel, the size and format of the framebuffer, the scale,
-            and for each axis (`h` and `v`) the visible area, the
-            porches, the synchronism, the total and the polarity.
+            Um `name => value` por generic, com o tipo, os bits do canal,
+            o tamanho e o formato do framebuffer, a escala e, para cada
+            eixo (`h` e `v`), a área visível, os porches, o sincronismo,
+            o total e a polaridade.
         """
         out = [
             f'video_kind => "{self.kind}"',
@@ -213,30 +212,30 @@ class VideoPlan:
 def _porches(
     axis: VideoAxis, front: int | None, back: int | None, label: str
 ) -> VideoAxis:
-    """Apply the porches written by the platform to one axis.
+    """Aplica a um eixo os porches que a plataforma escreveu.
 
     Parameters
     ----------
     axis : VideoAxis
-        The axis of the resolved mode.
+        O eixo do modo resolvido.
     front : int or None
-        The front porch asked for, None to keep the mode's.
+        O front porch pedido, None para manter o do modo.
     back : int or None
-        The back porch asked for, None to keep the mode's.
+        O back porch pedido, None para manter o do modo.
     label : str
-        The axis prefix (`h` or `v`), for the message.
+        O prefixo do eixo (`h` ou `v`), para a mensagem.
 
     Returns
     -------
     VideoAxis
-        The axis with the porches; the one not written takes what keeps
-        the total of the mode.
+        O eixo com os porches. O que não foi escrito fica com o que
+        mantém o total do modo.
 
     Raises
     ------
     VideoError
-        If the visible area, the porches and the synchronism do not add
-        up to the total of the mode.
+        Se a área visível, os porches e o sincronismo não somam o total
+        do modo.
     """
     if front is None and back is None:
         return axis
@@ -255,19 +254,19 @@ def _porches(
 
 
 def _with_porches(mode: VideoMode, request: PlatformVideo) -> VideoMode:
-    """Apply the porches of the request to the resolved mode.
+    """Aplica ao modo resolvido os porches do pedido.
 
     Parameters
     ----------
     mode : VideoMode
-        The resolved mode.
+        O modo resolvido.
     request : PlatformVideo
-        The request.
+        O pedido.
 
     Returns
     -------
     VideoMode
-        The mode with the requested porches, the same when none.
+        O modo com os porches pedidos, o mesmo quando não há nenhum.
     """
     return replace(
         mode,
@@ -281,24 +280,24 @@ def _with_porches(mode: VideoMode, request: PlatformVideo) -> VideoMode:
 
 
 def _size(plan_mode: VideoMode, request: PlatformVideo) -> tuple[int, int]:
-    """Choose the size of the framebuffer.
+    """Escolhe o tamanho do framebuffer.
 
     Parameters
     ----------
     plan_mode : VideoMode
-        The resolved mode.
+        O modo resolvido.
     request : PlatformVideo
-        The request.
+        O pedido.
 
     Returns
     -------
     tuple of (int, int)
-        The columns and lines, the visible area when not requested.
+        As colunas e linhas, a área visível quando não pedidas.
 
     Raises
     ------
     VideoError
-        If the framebuffer is larger than the visible area.
+        Se o framebuffer é maior que a área visível.
     """
     width = request.fb_width or plan_mode.width
     height = request.fb_height or plan_mode.height
@@ -316,28 +315,28 @@ def plan_video(
     catalog: dict[str, VideoMode],
     request: PlatformVideo,
 ) -> VideoPlan:
-    """Resolve the video of a platform on a board.
+    """Resolve o vídeo de uma plataforma numa placa.
 
     Parameters
     ----------
     role : VideoRole
-        The video output of the board.
+        A saída de vídeo da placa.
     catalog : dict of str to VideoMode
-        The catalog of modes.
+        O catálogo de modos.
     request : PlatformVideo
-        The request of the platform.
+        O pedido da plataforma.
 
     Returns
     -------
     VideoPlan
-        The mode, the width of the channel and the framebuffer.
+        O modo, a largura do canal e o framebuffer.
 
     Raises
     ------
     VideoError
-        If the mode is missing from the catalog, is outside the manual
-        of the board without `outside_manual`, does not match the
-        proportion, or asks for more bits per channel than the board.
+        Se o modo falta no catálogo, está fora do manual da placa sem
+        `outside_manual`, não casa com a proporção ou pede mais bits por
+        canal que a placa.
     """
     mode = resolve_mode(role, catalog, request)
     warnings: list[str] = []
@@ -379,28 +378,28 @@ def plan_video(
 def _scale(
     mode: VideoMode, request: PlatformVideo, width: int, height: int
 ) -> int:
-    """Choose the enlargement of each framebuffer pixel.
+    """Escolhe a ampliação de cada pixel do framebuffer.
 
     Parameters
     ----------
     mode : VideoMode
-        The resolved mode.
+        O modo resolvido.
     request : PlatformVideo
-        The request.
+        O pedido.
     width : int
-        The columns of the framebuffer.
+        As colunas do framebuffer.
     height : int
-        The lines of the framebuffer.
+        As linhas do framebuffer.
 
     Returns
     -------
     int
-        The requested scale, or the largest that fits the visible area.
+        A escala pedida, ou a maior que cabe na área visível.
 
     Raises
     ------
     VideoError
-        If the enlarged image is larger than the visible area.
+        Se a imagem ampliada é maior que a área visível.
     """
     if request.scale_y is not None:
         return _scale_x(mode, request, width, height)
@@ -419,28 +418,28 @@ def _scale(
 def _scale_x(
     mode: VideoMode, request: PlatformVideo, width: int, height: int
 ) -> int:
-    """Choose the horizontal enlargement for a rational vertical one.
+    """Escolhe a ampliação horizontal para uma vertical racional.
 
     Parameters
     ----------
     mode : VideoMode
-        The resolved mode.
+        O modo resolvido.
     request : PlatformVideo
-        The request, with `scale_y` set.
+        O pedido, com `scale_y` definido.
     width : int
-        The columns of the framebuffer.
+        As colunas do framebuffer.
     height : int
-        The lines of the framebuffer.
+        As linhas do framebuffer.
 
     Returns
     -------
     int
-        The requested scale, or the largest that fits the columns.
+        A escala pedida, ou a maior que cabe nas colunas.
 
     Raises
     ------
     VideoError
-        If the enlarged image is larger than the visible area.
+        Se a imagem ampliada é maior que a área visível.
     """
     num, den = cast("tuple[int, int]", request.scale_y)
     lines = -(-height * num // den)

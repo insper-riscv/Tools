@@ -1,4 +1,4 @@
-"""Resolve and check the video output of a platform on a board."""
+"""Resolve e confere a saída de vídeo de uma plataforma na placa."""
 
 from riscv_tools.board_video.feasibility import (
     framebuffer_problem,
