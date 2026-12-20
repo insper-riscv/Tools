@@ -1,7 +1,7 @@
-"""Read one entry of `peripherals` whose `kind` is an external kind.
+"""Lê uma entrada de `peripherals` cujo `kind` é um tipo externo.
 
-Apart from `external` so that `layout`, which `core` loads, can read the
-entries without importing `core` back.
+Fica fora de `external` para que `layout`, que `core` carrega, possa ler
+as entradas sem importar `core` de volta.
 """
 
 import re
@@ -13,7 +13,7 @@ from riscv_tools.memory_map.kind_fields import ADDR7_MAX, HEX_GROUP, FieldSpec
 NEEDS = ("required", "optional")
 _COMMON = {"kind", "base", "size", "instance", "need", "pins"}
 _HEX = re.compile(r"[0-9A-Fa-f]*")
-# Keys no longer read, and the key that takes the place of each one.
+# Chaves que não são mais lidas, e a chave que toma o lugar de cada uma.
 _RENAMED = {
     "auto_init": "auto_start",
     "autostart": "auto_start",
@@ -30,12 +30,12 @@ _RENAMED = {
 
 
 def _is_int(value: Any) -> bool:
-    """Tell whether a value is an integer and not a boolean."""
+    """Diz se um valor é um inteiro e não um booleano."""
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _int_error(spec: FieldSpec, value: Any) -> str:
-    """Say what is wrong with an `int` value, if anything."""
+    """Diz o que há de errado com um valor `int`, se houver."""
     if not _is_int(value):
         return "must be of type int"
     if value < spec.minimum:
@@ -46,26 +46,26 @@ def _int_error(spec: FieldSpec, value: Any) -> str:
 
 
 def _bool_error(_spec: FieldSpec, value: Any) -> str:
-    """Say what is wrong with a `bool` value, if anything."""
+    """Diz o que há de errado com um valor `bool`, se houver."""
     return "" if isinstance(value, bool) else "must be of type bool"
 
 
 def _addr7_error(_spec: FieldSpec, value: Any) -> str:
-    """Say what is wrong with an `addr7` value, if anything."""
+    """Diz o que há de errado com um valor `addr7`, se houver."""
     if _is_int(value) and 0 <= value <= ADDR7_MAX:
         return ""
     return f"must be an integer from 0 to {ADDR7_MAX}"
 
 
 def _choice_error(spec: FieldSpec, value: Any) -> str:
-    """Say what is wrong with a `choice` value, if anything."""
+    """Diz o que há de errado com um valor `choice`, se houver."""
     if isinstance(value, str) and value in spec.choices:
         return ""
     return f"must be one of {list(spec.choices)}"
 
 
 def _hex_error(_spec: FieldSpec, value: Any) -> str:
-    """Say what is wrong with a `hex` value, if anything."""
+    """Diz o que há de errado com um valor `hex`, se houver."""
     ok = isinstance(value, str) and _HEX.fullmatch(value)
     if ok and len(value) % HEX_GROUP == 0:
         return ""
@@ -82,31 +82,31 @@ _CHECKS = {
 
 
 def _value_error(where: str, spec: FieldSpec, value: Any) -> str:
-    """Say what is wrong with the value of a field, if anything.
+    """Diz o que há de errado com o valor de um campo, se houver.
 
     Parameters
     ----------
     where : str
-        The path of the entry.
+        O caminho da entrada.
     spec : FieldSpec
-        The field.
+        O campo.
     value : Any
-        The value written.
+        O valor escrito.
 
     Returns
     -------
     str
-        The message; empty when the value fits the type of the field.
+        A mensagem; vazia quando o valor serve ao tipo do campo.
     """
     text = _CHECKS[spec.type](spec, value)
     return f"{where}.{spec.name} {text}" if text else ""
 
 
 def _renamed_message(where: str, key: str, value: Any) -> str:
-    """Say which key takes the place of a renamed one.
+    """Diz qual chave toma o lugar de uma renomeada.
 
-    `int_active_low` has the polarity of `int_active_high` inverted, so
-    the message also gives the value to write.
+    `int_active_low` tem a polaridade de `int_active_high` invertida,
+    então a mensagem também dá o valor a escrever.
     """
     new = _RENAMED[key]
     text = f"{where}.{key} was renamed {new}"
@@ -119,7 +119,7 @@ def _renamed_message(where: str, key: str, value: Any) -> str:
 def _check_keys(
     where: str, kind: kinds.ExternalKind, value: dict[str, Any]
 ) -> None:
-    """Check the keys of an entry: no unknown one, `base` and `need`."""
+    """Confere as chaves de uma entrada, `base` e `need` inclusive."""
     allowed = _COMMON | {f.name for f in kind.fields}
     if kind.variant_field:
         allowed.add(kind.variant_field)
@@ -138,7 +138,7 @@ def _check_keys(
 def _check_fields(
     where: str, kind: kinds.ExternalKind, value: dict[str, Any]
 ) -> None:
-    """Check the fields the kind adds: their type, and their entity."""
+    """Confere o tipo e a entidade dos campos que o tipo acrescenta."""
     chosen = str(value.get(kind.variant_field, kind.default_variant))
     for spec in kind.fields:
         if spec.name not in value:
@@ -154,7 +154,7 @@ def _check_fields(
 
 
 def _is_signals(value: Any) -> bool:
-    """Tell whether a value names one signal, a group or a list."""
+    """Diz se um valor nomeia um sinal, um grupo ou uma lista."""
     items = cast("list[Any]", value) if isinstance(value, list) else [value]
     return bool(items) and all(isinstance(i, str) and i for i in items)
 
@@ -162,7 +162,7 @@ def _is_signals(value: Any) -> bool:
 def _check_pins(
     where: str, kind: kinds.ExternalKind, value: dict[str, Any]
 ) -> None:
-    """Check `pins`: the signals of the board chosen for the entity."""
+    """Confere `pins`, os sinais da placa escolhidos para a entidade."""
     if "pins" not in value:
         return
     if kind.role == "video":
@@ -189,26 +189,26 @@ def _check_pins(
 
 
 def entry(name: str, value: dict[str, Any]) -> dict[str, Any]:
-    """Read one entry of an external kind.
+    """Lê uma entrada de um tipo externo.
 
     Parameters
     ----------
     name : str
-        The key of the entry.
+        A chave da entrada.
     value : dict of {str: Any}
-        The entry.
+        A entrada.
 
     Returns
     -------
     dict of {str: Any}
-        The entry with its `name`; `size` is the registers of the
-        entity when it is not written.
+        A entrada com o `name`; `size` são os registradores da entidade
+        quando não é escrito.
 
     Raises
     ------
     ValueError
-        If the entry has a key the kind does not know, lacks `base`,
-        or a field has the wrong type.
+        Se a entrada tiver uma chave que o tipo não conhece, não tiver
+        `base` ou um campo tiver o tipo errado.
     """
     where = f"peripherals.{name}"
     kind = kinds.EXTERNAL[str(value["kind"])]

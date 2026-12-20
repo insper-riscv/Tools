@@ -1,25 +1,25 @@
-"""Refuse the cores and boot memories the toolchain cannot serve.
+"""Recusa os núcleos e memórias de boot que a toolchain não atende.
 
-Each rule is a problem of the platform, found before any file is
-generated and by `check-memory-map`, with what to do in the message.
+Cada regra é um problema da plataforma, achado antes de qualquer arquivo
+ser gerado e pelo `check-memory-map`, com o que fazer na mensagem.
 
-1. `V-B1`: the BOOT_MEMORY size is not a power of two.
-2. `V-B2`: `boot.wait_restart` leaves no room in the BOOT_MEMORY for
-   the wait loop.
-3. `V-I2`: the platform has an instruction cache or an instruction
-   memory on the bus, and `core.extensions` has no `Zifencei`. Without
-   `fence.i` the fetch keeps a stale copy of what the boot wrote.
+1. `V-B1`: o tamanho da BOOT_MEMORY não é uma potência de dois.
+2. `V-B2`: `boot.wait_restart` não deixa espaço na BOOT_MEMORY para o
+   laço de espera.
+3. `V-I2`: a plataforma tem uma cache de instruções ou uma memória de
+   instruções no barramento, e `core.extensions` não tem `Zifencei`. Sem
+   `fence.i` o fetch mantém uma cópia velha do que o boot escreveu.
 
-A platform without either of them does not need `Zifencei`: `fence.i`
-has no effect there, so the extension is not required. A data cache
-alone does not count, because it never holds code the fetch reads (the
-instructions come from a memory the data side does not reach), and
-`fence.i` then only flushes data.
+Uma plataforma sem nenhum dos dois não precisa de `Zifencei`, porque o
+`fence.i` não tem efeito ali, então a extensão não é exigida. Só uma
+cache de dados não conta, porque ela nunca guarda código que o fetch lê
+(as instruções vêm de uma memória que o lado de dados não alcança), e o
+`fence.i` então só descarrega dados.
 
-The image has the RV64 multilibs (`rv64i/lp64` and the others), so a
-64-bit core is not refused. The extension `Q` is refused when the `core`
-block is read (see `core_profile`), because no compiler of the image can
-generate it.
+A imagem tem as multilibs RV64 (`rv64i/lp64` e as outras), então um
+núcleo de 64 bits não é recusado. A extensão `Q` é recusada quando o
+bloco `core` é lido (veja `core_profile`), porque nenhum compilador da
+imagem consegue gerá-la.
 """
 
 from typing import Any, cast
@@ -36,35 +36,35 @@ WAIT_LOOP_BYTES = 20
 
 
 def _problem(detail: str) -> Mismatch:
-    """Wrap a message as a problem of the platform.
+    """Embrulha uma mensagem como um problema da plataforma.
 
     Parameters
     ----------
     detail : str
-        What is wrong and what to do.
+        O que está errado e o que fazer.
 
     Returns
     -------
     Mismatch
-        The problem.
+        O problema.
     """
     return Mismatch("platform", "", detail)
 
 
 def boot_size_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check the size of the BOOT_MEMORY (V-B1, V-B2).
+    """Confere o tamanho da BOOT_MEMORY (V-B1, V-B2).
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform; the first region is the BOOT_MEMORY.
+        A plataforma carregada; a primeira região é a BOOT_MEMORY.
 
     Returns
     -------
     list of Mismatch
-        V-B1 when the size is not a power of two, and V-B2 when
-        `boot.wait_restart` is inside the memory but leaves less than
-        the wait loop after it.
+        V-B1 quando o tamanho não é uma potência de dois, e V-B2 quando
+        `boot.wait_restart` está dentro da memória mas deixa menos que o
+        laço de espera depois dele.
     """
     regions = platform_list(platform, "regions")
     if not regions:
@@ -97,19 +97,19 @@ def boot_size_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def fetch_sources(platform: dict[str, Any]) -> list[str]:
-    """Name what keeps the instruction fetch away from the memory.
+    """Nomeia o que afasta o fetch de instruções da memória.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of str
-        The instruction cache, the instruction memory on the bus and the
-        data memory that the fetch reaches, for the ones the platform
-        has; empty without a `memory` choice or with an invalid one.
+        A cache de instruções, a memória de instruções no barramento e a
+        memória de dados que o fetch alcança, para os que a plataforma
+        tem; vazio sem uma escolha em `memory` ou com uma inválida.
     """
     memory, invalid = memory_choice.read(platform)
     if memory is None or invalid:
@@ -127,20 +127,20 @@ def fetch_sources(platform: dict[str, Any]) -> list[str]:
 
 
 def zifencei_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check that the platform has the `Zifencei` it needs (V-I2).
+    """Confere que a plataforma tem o `Zifencei` de que precisa (V-I2).
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        V-I2 when the instruction fetch can see a copy of the code
-        (see `fetch_sources`) and the core has no `Zifencei`; empty
-        when the platform has neither, because `fence.i` then has no
-        effect and the extension is not required.
+        V-I2 quando o fetch de instruções pode ver uma cópia do código
+        (veja `fetch_sources`) e o núcleo não tem `Zifencei`; vazio
+        quando a plataforma não tem nenhum dos dois, porque o `fence.i`
+        então não tem efeito e a extensão não é exigida.
     """
     sources = fetch_sources(platform)
     if not sources:
@@ -167,17 +167,18 @@ def zifencei_problems(platform: dict[str, Any]) -> list[Mismatch]:
 def core_problems(
     platform: dict[str, Any],
 ) -> list[Mismatch]:
-    """Check the core against what the toolchain and the memories need.
+    """Confere o núcleo contra o que a toolchain e as memórias exigem.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        V-I2 when the platform needs `Zifencei` and the core lacks it.
+        V-I2 quando a plataforma precisa de `Zifencei` e o núcleo não
+        tem.
     """
     return zifencei_problems(platform)
 
@@ -186,22 +187,22 @@ def problems(
     platform: dict[str, Any],
     xlen: int | None = None,
 ) -> list[Mismatch]:
-    """Gather the problems of the BOOT_MEMORY and of the core.
+    """Reúne os problemas da BOOT_MEMORY e do núcleo.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     xlen : int, optional
-        Given for a variant of the `config_pkg` (see `config_pkg`),
-        which a formal proof may make 64 bits wide or without
-        `Zifencei` on purpose; the rule of the core (V-I2) is
-        then skipped, because no program is built for a variant.
+        Dado para uma variante do `config_pkg` (veja `config_pkg`), que
+        uma prova formal pode fazer com 64 bits ou sem `Zifencei` de
+        propósito; a regra do núcleo (V-I2) é então pulada, porque
+        nenhum programa é construído para uma variante.
 
     Returns
     -------
     list of Mismatch
-        The problems; empty when the platform is served.
+        Os problemas; vazio quando a plataforma é atendida.
     """
     found = boot_size_problems(platform)
     if xlen is None:

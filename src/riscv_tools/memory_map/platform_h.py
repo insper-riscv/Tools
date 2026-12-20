@@ -1,8 +1,8 @@
-"""The `rv32_platform.h` of the test programs, from the platform.
+"""O `rv32_platform.h` dos programas de teste, a partir da plataforma.
 
-The header gives the memory map as plain `#define` numbers, so assembly
-(`.S`) and C programs use it alike, and the macros that end an assembly
-test. It is asked under `generate`:
+O header dá o mapa de memória como números `#define` simples, para que
+programas em assembly (`.S`) e em C o usem do mesmo jeito, e as macros
+que terminam um teste em assembly. Ele é pedido em `generate`:
 
 ```yaml
 generate:
@@ -10,12 +10,12 @@ generate:
     path: tools/riscv_build/include-demo/rv32_platform.h
 ```
 
-The numbers come from the platform, so no copy is typed by hand: the
-data memory and the host words (`RV_DATA_BASE`, `RV_DATA_END`,
-`RV32_STDOUT_BASE`, `RV32_TOHOST`), the base of each peripheral
-(`RV32_<NAME>_BASE`) and of each group of a block of the GPIO or of the
-display (`RV32_<NAME>_G<k>_BASE`), the banks of the instruction memory
-and the ticks of the `mtime`.
+Os números vêm da plataforma, então nenhuma cópia é digitada à mão. São
+eles a memória de dados e as palavras do hospedeiro (`RV_DATA_BASE`,
+`RV_DATA_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`), a base de cada
+periférico (`RV32_<NAME>_BASE`) e de cada grupo de um bloco do GPIO ou
+do display (`RV32_<NAME>_G<k>_BASE`), os bancos da memória de instruções
+e os ticks do `mtime`.
 """
 
 import re
@@ -66,41 +66,41 @@ _BANK = re.compile(r"^BANK_([A-Z0-9]+)\.base$")
 
 
 def _define(name: str, value: int, comment: str = "") -> str:
-    """Write one `#define` line.
+    """Escreve uma linha `#define`.
 
     Parameters
     ----------
     name : str
-        The macro.
+        A macro.
     value : int
-        The number, written in hexadecimal with 8 digits.
+        O número, escrito em hexadecimal com 8 dígitos.
     comment : str, optional
-        What the number is.
+        O que o número é.
 
     Returns
     -------
     str
-        The line, with the comment after it when there is one.
+        A linha, com o comentário depois quando há um.
     """
     text = f"#define {name} 0x{value:08X}"
     return f"{text}   /* {comment} */" if comment else text
 
 
 def _loose_lines(platform: dict[str, Any]) -> list[str]:
-    """Write the data memories that the program data memory leaves out.
+    """Escreve as memórias de dados que a do programa deixa de fora.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of str
-        `RV32_DATA<n>_BASE` and `RV32_DATA<n>_SIZE` for each data
-        memory outside the run that holds the stack (`n` is its
-        position in `memory.data`); empty when the data memories form
-        one run.
+        `RV32_DATA<n>_BASE` e `RV32_DATA<n>_SIZE` para cada memória de
+        dados fora do trecho contíguo que guarda a pilha (`n` é a
+        posição dela em `memory.data`); vazio quando as memórias de
+        dados formam um só trecho.
     """
     lines: list[str] = []
     for part in loose_parts(platform):
@@ -113,19 +113,19 @@ def _loose_lines(platform: dict[str, Any]) -> list[str]:
 
 
 def _peripheral_lines(platform: dict[str, Any]) -> list[str]:
-    """Write the bases of the peripherals and of their groups.
+    """Escreve as bases dos periféricos e dos grupos deles.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of str
-        `RV32_<NAME>_BASE` of each peripheral, then the
-        `RV32_<NAME>_G<k>_BASE` of each group of a block of the GPIO or
-        of the display.
+        `RV32_<NAME>_BASE` de cada periférico, depois o
+        `RV32_<NAME>_G<k>_BASE` de cada grupo de um bloco do GPIO ou do
+        display.
     """
     lines: list[str] = []
     for periph in peripheral_list(platform):
@@ -142,18 +142,18 @@ def _peripheral_lines(platform: dict[str, Any]) -> list[str]:
 
 
 def _bank_lines(table: dict[str, int]) -> list[str]:
-    """Write the banks of the instruction memory.
+    """Escreve os bancos da memória de instruções.
 
     Parameters
     ----------
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
 
     Returns
     -------
     list of str
-        The magic number and, for each bank, its base and size; empty
-        without banks.
+        O número mágico e, para cada banco, a base e o tamanho; vazio
+        sem bancos.
     """
     banks = sorted(m[1] for key in table if (m := _BANK.match(key)))
     if not banks:
@@ -170,23 +170,22 @@ def _bank_lines(table: dict[str, int]) -> list[str]:
 
 
 def _chip_lines(platform: dict[str, Any], table: dict[str, int]) -> list[str]:
-    """Write the place of each region in its chip.
+    """Escreve o lugar de cada região no chip dela.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
 
     Returns
     -------
     list of str
-        For each region that writes `offset`, the byte of the chip, the
-        width of the low bits and the constant of the high bits (the
-        host builds its window table from them), and the window of the
-        memória de instruções in KiB; empty when no region writes
-        `offset`.
+        Para cada região que escreve `offset`, o byte do chip, a largura
+        dos bits baixos e a constante dos bits altos (o hospedeiro monta
+        a tabela de janelas com eles), e a janela da memória de
+        instruções em KiB; vazio quando nenhuma região escreve `offset`.
     """
     found = chip_split.windows(platform)
     if not found:
@@ -207,21 +206,21 @@ def _chip_lines(platform: dict[str, Any], table: dict[str, int]) -> list[str]:
 def render_platform_h(
     platform: dict[str, Any], table: dict[str, int], source: str
 ) -> str:
-    """Render the header of the test programs.
+    """Gera o header dos programas de teste.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     lines = [
         _define("RV_DATA_BASE", table["DATA.base"], "primeiro byte da RAM"),
