@@ -1,4 +1,4 @@
-"""Read a device family file (`boards/families/<family>.yaml`)."""
+"""Lê um arquivo de família (`boards/families/<family>.yaml`)."""
 
 from typing import Any
 
@@ -23,17 +23,17 @@ VCO_BOUNDS = 2
 
 
 def _pll(parent: Section) -> PllSpec | None:
-    """Read the `pll` section.
+    """Lê a seção `pll`.
 
     Parameters
     ----------
     parent : Section
-        The family.
+        A família.
 
     Returns
     -------
     PllSpec or None
-        The PLL, None when the section is invalid.
+        O PLL, None quando a seção é inválida.
     """
     pll = parent.section("pll")
     if pll is None:
@@ -58,17 +58,17 @@ def _pll(parent: Section) -> PllSpec | None:
 
 
 def _fmax(parent: Section) -> dict[str, float | None]:
-    """Read the measured frequency of each speed grade.
+    """Lê a frequência medida de cada grau de velocidade.
 
     Parameters
     ----------
     parent : Section
-        The family.
+        A família.
 
     Returns
     -------
     dict of str to float or None
-        The core frequency in MHz, keyed by speed grade.
+        A frequência do core em MHz, pelo grau de velocidade.
     """
     fmax = parent.section("fmax")
     if fmax is None:
@@ -86,17 +86,17 @@ def _fmax(parent: Section) -> dict[str, float | None]:
 
 
 def _block_ram(parent: Section) -> tuple[str | None, int | None]:
-    """Read the `block_ram` section.
+    """Lê a seção `block_ram`.
 
     Parameters
     ----------
     parent : Section
-        The family.
+        A família.
 
     Returns
     -------
     tuple of (str or None, int or None)
-        The kind of the block and its bits.
+        O tipo do bloco e seus bits.
     """
     block = parent.section("block_ram")
     if block is None:
@@ -108,7 +108,7 @@ def _block_ram(parent: Section) -> tuple[str | None, int | None]:
 
 
 def _options(top: Section) -> tuple[str | None, bool, tuple[str, ...]]:
-    """Read the optional fields: calibration, slew rate, QSF lines."""
+    """Lê os opcionais (calibração, slew rate e linhas do QSF)."""
     calibration = top.text("calibration", required=False, nullable=True)
     slew_rate = top.flag("slew_rate", required=False, default=True)
     qsf = tuple(top.texts("qsf", required=False))
@@ -116,24 +116,25 @@ def _options(top: Section) -> tuple[str | None, bool, tuple[str, ...]]:
 
 
 def parse_family(raw: Any, label: str = "family") -> Family:
-    """Read a family file, checking every field.
+    """Lê um arquivo de família, conferindo cada campo.
 
     Parameters
     ----------
     raw : Any
-        The parsed YAML.
+        O YAML lido.
     label : str, optional
-        The name used in the messages.
+        O nome usado nas mensagens.
 
     Returns
     -------
     Family
-        The family.
+        A família.
 
     Raises
     ------
     SchemaError
-        If a field is missing, misspelled or of the wrong type.
+        Se um campo faltar, estiver escrito errado ou tiver o tipo
+        errado.
     """
     top, problems = open_section(raw, label)
     name = top.text("family")

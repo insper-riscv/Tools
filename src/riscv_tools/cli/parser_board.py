@@ -1,4 +1,4 @@
-"""Register the subcommands that talk to the board."""
+"""Registra os subcomandos que falam com a placa."""
 
 import argparse
 from typing import Any
@@ -18,38 +18,38 @@ from riscv_tools.cli.ram_load_cmd import DEFAULT_MAGIC, cmd_load_ram
 
 
 def _integer(text: str) -> int:
-    """Read an integer argument in decimal, hex (0x) or binary (0b).
+    """Lê um argumento inteiro em decimal, hex (0x) ou binário (0b).
 
     Parameters
     ----------
     text : str
-        The text of the argument.
+        O texto do argumento.
 
     Returns
     -------
     int
-        The value.
+        O valor.
     """
     return int(text, 0)
 
 
 def _region(text: str) -> str:
-    """Read the region of `dump-data`, instructions or data.
+    """Lê a região do `dump-data`, instruções ou dados.
 
     Parameters
     ----------
     text : str
-        The text of the argument.
+        O texto do argumento.
 
     Returns
     -------
     str
-        The inner name of the region.
+        O nome interno da região.
 
     Raises
     ------
     argparse.ArgumentTypeError
-        If the text names neither memory.
+        Se o texto não nomeia nenhuma das memórias.
     """
     found = text.upper()
     if found not in ("INSTR", "DATA"):
@@ -58,12 +58,12 @@ def _region(text: str) -> str:
 
 
 def add_board_commands(sub: Any) -> None:
-    """Register the subcommands that talk to the board.
+    """Registra os subcomandos que falam com a placa.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

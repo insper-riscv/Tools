@@ -1,10 +1,10 @@
-"""Say what each signal of a board is wired to.
+"""Diz a que cada sinal de uma placa está ligado.
 
-A signal of an expansion header is free for a peripheral to take; the
-others belong to a component of the board. Both answers come from the
-`board.yaml`: the headers are the roles of `io` marked `bidirectional`,
-and the components are the other roles, the memories, the video output,
-the buses, the console and the clocks.
+Um sinal de um conector de expansão está livre para um periférico usar,
+e os demais pertencem a um componente da placa. As duas respostas vêm do
+`board.yaml`. Os conectores são os papéis de `io` marcados como
+`bidirectional`, e os componentes são os outros papéis, as memórias, a
+saída de vídeo, os barramentos, o console e os clocks.
 """
 
 from collections.abc import Iterator
@@ -16,17 +16,17 @@ from riscv_tools.board_schema.pins import expand_group, role_signals
 
 @dataclass(frozen=True)
 class PinUse:
-    """What a signal of the pins file is wired to.
+    """A que um sinal do arquivo de pinos está ligado.
 
     Parameters
     ----------
     header : str or None
-        The expansion role of `io` that holds it (`gpio`, `hsmc`).
+        O papel de expansão de `io` que o contém (`gpio`, `hsmc`).
     index : int or None
-        Its number in the header role, as the GPIO blocks count.
+        O número dele no papel do conector, como os blocos GPIO contam.
     component : str or None
-        The component of the board that owns it (`leds`, `serial`,
-        `sdram`); None for a signal of a header or of no use.
+        O componente da placa que é dono dele (`leds`, `serial`,
+        `sdram`); None para um sinal de conector ou sem uso.
     """
 
     header: str | None = None
@@ -35,12 +35,12 @@ class PinUse:
 
     @property
     def free(self) -> bool:
-        """True for a signal of an expansion header."""
+        """True para um sinal de um conector de expansão."""
         return self.header is not None
 
 
 def _headers(board: Board) -> dict[str, tuple[str, int]]:
-    """Give the role and the number of each signal of a header."""
+    """Dá o papel e o número de cada sinal de um conector."""
     return {
         signal: (name, index)
         for name, role in board.io.items()
@@ -50,7 +50,7 @@ def _headers(board: Board) -> dict[str, tuple[str, int]]:
 
 
 def _listed(board: Board) -> Iterator[tuple[str, list[str]]]:
-    """List the components that name their signals one by one."""
+    """Lista os componentes que nomeiam os sinais um a um."""
     for name, role in board.io.items():
         if not role.bidirectional:
             yield name, role_signals(role)
@@ -64,7 +64,7 @@ def _listed(board: Board) -> Iterator[tuple[str, list[str]]]:
 
 
 def _prefixed(board: Board) -> list[tuple[str, str]]:
-    """List the components that own every signal of a prefix."""
+    """Lista os componentes donos de todos os sinais de um prefixo."""
     found = [
         (f"{prefix}_", name)
         for name, memory in board.memories.items()
@@ -76,19 +76,19 @@ def _prefixed(board: Board) -> list[tuple[str, str]]:
 
 
 def pin_uses(board: Board, pins: list[Pin]) -> dict[str, PinUse]:
-    """Say what each signal of the pins file is wired to.
+    """Diz a que cada sinal do arquivo de pinos está ligado.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
     pins : list of Pin
-        The signals of its pins file.
+        Os sinais do arquivo de pinos dela.
 
     Returns
     -------
     dict of {str: PinUse}
-        By signal name, in file order.
+        Por nome de sinal, na ordem do arquivo.
     """
     headers = _headers(board)
     owners: dict[str, str] = {}

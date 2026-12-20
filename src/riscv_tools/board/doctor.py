@@ -1,8 +1,8 @@
-"""The checks of `board doctor`: cable, chain and processes.
+"""As checagens do `board doctor`, de cabo, cadeia e processos.
 
-Nothing here changes the host. Each check says what it found and, when
-something is missing, what to do about it; the commands that fix a
-problem are suggested, never run.
+Nada aqui altera o host. Cada checagem diz o que achou e, quando falta
+algo, o que fazer a respeito. Os comandos que consertam um problema são
+sugeridos, nunca executados.
 """
 
 from dataclasses import dataclass
@@ -24,18 +24,18 @@ FAIL = "fail"
 
 @dataclass(frozen=True)
 class Check:
-    """The result of one check.
+    """O resultado de uma checagem.
 
     Attributes
     ----------
     name : str
-        What was checked.
+        O que foi checado.
     level : str
-        `ok`, `warn` or `fail`.
+        `ok`, `warn` ou `fail`.
     detail : str
-        What was found.
+        O que foi achado.
     hint : str
-        What to do, empty when `ok`.
+        O que fazer, vazio quando `ok`.
     """
 
     name: str
@@ -45,7 +45,7 @@ class Check:
 
 
 def _cable_checks(report: CableReport) -> list[Check]:
-    """Check the chain and the identification of one cable."""
+    """Checa a cadeia e a identificação de um cabo."""
     name = report.cable.name
     if report.cable.broken:
         return [
@@ -92,12 +92,12 @@ def _cable_checks(report: CableReport) -> list[Check]:
 
 
 def _chain_text(report: CableReport) -> str:
-    """Write the chain of a cable as `IDCODE name` pairs."""
+    """Escreve a cadeia de um cabo como pares `IDCODE nome`."""
     return ", ".join(f"{d.idcode} {d.name}" for d in report.cable.devices)
 
 
 def _entry_checks(env: Environment, ports: set[str | None]) -> list[Check]:
-    """Check each inventory entry: cable present, lock owner."""
+    """Checa cada entrada do inventário, o cabo e o dono da trava."""
     checks: list[Check] = []
     for entry in env.inventory.entries:
         lock = env.inventory.lock_path(entry.board, entry)
@@ -123,7 +123,7 @@ def _entry_checks(env: Environment, ports: set[str | None]) -> list[Check]:
 def _inventory_checks(
     env: Environment, reports: list[CableReport]
 ) -> list[Check]:
-    """Compare the inventory with the cables and show the locks."""
+    """Compara o inventário com os cabos e mostra as travas."""
     checks = _entry_checks(env, {r.port for r in reports})
     checks.extend(
         Check(
@@ -139,7 +139,7 @@ def _inventory_checks(
 
 
 def _usb_checks(env: Environment, usb: list[UsbDevice]) -> list[Check]:
-    """Check the boards that need more than a USB-Blaster."""
+    """Checa as placas que pedem mais que um USB-Blaster."""
     ids = {d.ident for d in usb}
     checks: list[Check] = []
     if ARDUINO_MKR_VIDOR in ids and not any(
@@ -186,7 +186,7 @@ def _usb_checks(env: Environment, usb: list[UsbDevice]) -> list[Check]:
 
 
 def _hps_checks(env: Environment) -> list[Check]:
-    """Suggest the chain setup when the HPS is in it (error 209025)."""
+    """Sugere ajuste da cadeia quando o HPS está nela (erro 209025)."""
     checks: list[Check] = []
     for cable in env.cables:
         has_hps = any(d.idcode == "4BA00477" for d in cable.devices)
@@ -205,12 +205,12 @@ def _hps_checks(env: Environment) -> list[Check]:
 
 
 def missing_tool() -> Check:
-    """Build the check for a host without `jtagconfig`.
+    """Monta a checagem de um host sem `jtagconfig`.
 
     Returns
     -------
     Check
-        A failure that says how to get the tool.
+        Uma falha que diz como obter a ferramenta.
     """
     return Check(
         "jtagconfig",
@@ -225,21 +225,21 @@ def run_doctor(
     usb: list[UsbDevice],
     users: list[tuple[int, str]],
 ) -> list[Check]:
-    """Run every check of the host.
+    """Roda todas as checagens do host.
 
     Parameters
     ----------
     env : Environment
-        The host as the selection sees it.
+        O host como a escolha o vê.
     usb : list of UsbDevice
-        The devices `lsusb` listed.
+        Os dispositivos que o `lsusb` listou.
     users : list of tuple of (int, str)
-        The processes that use a cable (pid, command line).
+        Os processos que usam um cabo (pid, linha de comando).
 
     Returns
     -------
     list of Check
-        The results, in the order of the checks.
+        Os resultados, na ordem das checagens.
     """
     reports = env.reports()
     checks = [Check("jtagconfig", OK, f"{len(env.cables)} cable(s) listed")]

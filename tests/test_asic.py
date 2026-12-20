@@ -1,4 +1,4 @@
-"""Tests for the ASIC target: top, files, netlist reading and check."""
+"""Testes do alvo ASIC: top, arquivos, leitura da netlist e check."""
 
 import json
 import re
@@ -34,7 +34,7 @@ FOLDER = "src/asic/chip"
 
 
 def _components(repository: str, found: dict[str, str]) -> str:
-    """Write a `paths.yaml` with one file per component."""
+    """Escreve um `paths.yaml` com um arquivo por componente."""
     return f"repository: {repository}\nprovides:\n" + "".join(
         f"  {name}:\n    requires: []\n    sources: [{path}]\n"
         for name, path in found.items()
@@ -42,7 +42,7 @@ def _components(repository: str, found: dict[str, str]) -> str:
 
 
 def _workspace(root: Path) -> Path:
-    """Add to the small workspace the memories of both variants."""
+    """Põe no workspace pequeno as memórias das duas variantes."""
     workspace_of(root)
     memory = {
         "block_ram": "altera/block_ram.vhd",
@@ -75,7 +75,7 @@ def _workspace(root: Path) -> Path:
 
 
 def _spec(**changes: Any) -> ProjectSpec:
-    """Give the choices of an ASIC project."""
+    """Fornece as escolhas de um projeto ASIC."""
     base: dict[str, Any] = {
         "name": "chip",
         "board": "",
@@ -86,7 +86,7 @@ def _spec(**changes: Any) -> ProjectSpec:
 
 
 def _design(tmp_path: Path, **changes: Any) -> AsicDesign:
-    """Create an ASIC project and read its design."""
+    """Cria um projeto ASIC e lê seu design."""
     root = _workspace(tmp_path)
     create_platform(root, _spec(**changes))
     platform = root / FOLDER / "platform.yaml"
@@ -95,7 +95,7 @@ def _design(tmp_path: Path, **changes: Any) -> AsicDesign:
 
 
 def _platform(root: Path) -> dict[str, Any]:
-    """Read the platform file of the project."""
+    """Lê o arquivo de plataforma do projeto."""
     text = (root / FOLDER / "platform.yaml").read_text(encoding="utf-8")
     return cast("dict[str, Any]", yaml.safe_load(text))
 
@@ -103,7 +103,7 @@ def _platform(root: Path) -> dict[str, Any]:
 def test_an_asic_project_has_onchip_memories_and_pins(
     tmp_path: Path,
 ) -> None:
-    """No board, no caches, console on pins and the widths written."""
+    """Sem placa nem caches, console nos pinos e larguras escritas."""
     design = _design(tmp_path)
     data = _platform(design.root)
     check_equal(data["target"], "asic")
@@ -142,7 +142,7 @@ def test_an_asic_project_has_onchip_memories_and_pins(
 def test_what_an_asic_does_not_have_is_refused(
     tmp_path: Path, change: dict[str, Any], message: str
 ) -> None:
-    """No board, no JTAG console, no caches, no board peripherals."""
+    """Sem placa, console JTAG, caches nem periféricos de placa."""
     root = _workspace(tmp_path)
     with pytest.raises(ValueError, match=message):
         create_platform(root, _spec(**change))
@@ -161,7 +161,7 @@ def test_what_an_asic_does_not_have_is_refused(
 def test_a_platform_the_target_cannot_build_is_refused(
     tmp_path: Path, old: str, new: str, message: str
 ) -> None:
-    """The design is refused before anything is written."""
+    """O design é recusado antes de qualquer escrita."""
     design = _design(tmp_path)
     text = design.platform_file.read_text(encoding="utf-8")
     check_in(old, text)
@@ -171,7 +171,7 @@ def test_a_platform_the_target_cannot_build_is_refused(
 
 
 def test_the_top_has_no_vendor_unit(tmp_path: Path) -> None:
-    """External clocks and reset, the console on pins and no PLL."""
+    """Clocks e reset externos, console nos pinos e nenhum PLL."""
     text = render_asic_top(_design(tmp_path).top)
     for wanted in (
         "entity chip_asic_top is",
@@ -188,7 +188,7 @@ def test_the_top_has_no_vendor_unit(tmp_path: Path) -> None:
 
 
 def test_a_platform_without_pins_omits_their_ports(tmp_path: Path) -> None:
-    """A role that is not listed has no port."""
+    """Um papel que não está listado não tem porta."""
     text = render_asic_top(_design(tmp_path, peripherals=()).top)
     check_not_in("io_switches => ", text)
     check_not_in("o_display_hex", text)
@@ -198,7 +198,7 @@ def test_a_platform_without_pins_omits_their_ports(tmp_path: Path) -> None:
 
 
 def test_generate_writes_the_files_of_the_flow(tmp_path: Path) -> None:
-    """Top, constraints, sources with the ASIC memory and macros."""
+    """Top, restrições, fontes com a memória ASIC e macros."""
     design = _design(tmp_path)
     done = generate_files(design, design.root / "build")
     check(done.files["top"].is_file())
@@ -226,7 +226,7 @@ def test_generate_writes_the_files_of_the_flow(tmp_path: Path) -> None:
 def test_the_variant_swaps_only_the_listed_components(
     tmp_path: Path,
 ) -> None:
-    """Without a variant the FPGA memory stays; an unknown one fails."""
+    """Sem variante fica a memória FPGA e uma desconhecida falha."""
     root = _workspace(tmp_path)
     check_equal(
         ordered_sources(root, ["Memory/flash"]),
@@ -245,7 +245,7 @@ def _cell(
     connections: dict[str, list[int]],
     parameters: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Build a cell of a netlist in JSON."""
+    """Monta uma célula de uma netlist em JSON."""
     return {
         "type": kind,
         "connections": connections,
@@ -254,18 +254,18 @@ def _cell(
 
 
 def _netlist(cells: dict[str, Any], nets: dict[str, Any]) -> dict[str, Any]:
-    """Build a netlist with one module `top`."""
+    """Monta uma netlist com um módulo `top`."""
     return {"modules": {"top": {"cells": cells, "netnames": nets}}}
 
 
 def _net(bits: list[int], init: str = "") -> dict[str, Any]:
-    """Build a public net, with an initial value or not."""
+    """Monta uma net pública, com ou sem valor inicial."""
     attributes = {"init": init} if init else {}
     return {"bits": bits, "hide_name": 0, "attributes": attributes}
 
 
 def test_stored_bits_are_split_by_reset_and_initial_value() -> None:
-    """A reset covers a bit; without it the value is reported."""
+    """Um reset cobre o bit e, sem ele, o valor é relatado."""
     cells = {
         "a": _cell("$adff", {"Q": [2]}),
         "b": _cell("$dffe", {"Q": [3, 4]}),
@@ -288,7 +288,7 @@ def test_stored_bits_are_split_by_reset_and_initial_value() -> None:
 
 
 def test_latches_tristates_and_black_boxes_are_found() -> None:
-    """Each kind of cell is listed, with the generics of the boxes."""
+    """Cada tipo de célula é listado, com os generics das caixas."""
     cells = {
         "l": _cell("$dlatch", {"Q": [2]}),
         "t": _cell("$tribuf", {"Y": [3]}),
@@ -312,7 +312,7 @@ def test_latches_tristates_and_black_boxes_are_found() -> None:
 
 
 def test_a_port_cut_to_another_width_is_found() -> None:
-    """A macro port must have the width its generic says."""
+    """Uma porta de macro precisa ter a largura dita no generic."""
     cells = {
         "r": _cell("rom_1r", {"i_address": [2]}, {"addr_bits": "1110"}),
         "p": _cell("io_pad_bidir", {"io_pad": [3, 4]}, {"width": "11"}),
@@ -324,7 +324,7 @@ def test_a_port_cut_to_another_width_is_found() -> None:
 
 
 def test_missing_and_undeclared_macros_are_errors() -> None:
-    """The black boxes have to be exactly the declared ones."""
+    """As caixas-pretas precisam ser exatamente as declaradas."""
     rom = key("rom_1r", word_count=4)
     declared = grouped([rom, rom])
     check_equal(check_module.macro_findings(declared, [rom, rom]), [])
@@ -348,14 +348,17 @@ def test_missing_and_undeclared_macros_are_errors() -> None:
 def test_vendor_sources_are_refused(
     tmp_path: Path, path: str, text: str, bad: bool
 ) -> None:
-    """A vendor folder, library or megafunction fails; a comment not."""
+    """Pasta, biblioteca ou megafunção de fabricante falha.
+
+    Um comentário não falha.
+    """
     write(tmp_path / path, text)
     found = check_module.vendor_findings(tmp_path, [path])
     check_equal(bool(found), bad)
 
 
 def test_the_synthesis_replaces_the_boxes_of_ghdl() -> None:
-    """The parametrised boxes are read before the hierarchy."""
+    """As caixas parametrizadas são lidas antes da hierarquia."""
     text = script(("a.vhd", "b/c.vhd"), "top")
     check(text.index("delete =rom_1r") < text.index("read_verilog -lib"))
     check(text.index("read_verilog -lib") < text.index("hierarchy"))
@@ -364,14 +367,14 @@ def test_the_synthesis_replaces_the_boxes_of_ghdl() -> None:
 
 
 def _synthesis(netlists: dict[str, Any], problems: int = 0) -> Synthesis:
-    """Give a synthesis that did not run Yosys."""
+    """Fornece uma síntese que não rodou o Yosys."""
     return Synthesis("", netlists, netlists, problems)
 
 
 def test_check_reports_what_the_netlist_has(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The macros that are not there and the latch fail the check."""
+    """As macros ausentes e o latch reprovam o check."""
     design = _design(tmp_path)
     generate_files(design, design.root / "build")
     cells = {"l": _cell("$dlatch", {"Q": [2]})}
@@ -389,7 +392,7 @@ def test_check_reports_what_the_netlist_has(
 
 
 def test_check_does_not_synthesize_a_stale_top(tmp_path: Path) -> None:
-    """Without the generated top nothing runs."""
+    """Sem o top gerado, nada roda."""
     design = _design(tmp_path)
     result = check_module.check_design(design, design.root / "build")
     check_equal([item.code for item in result.findings], ["stale_top"])
@@ -400,7 +403,7 @@ def _run(
     capfd: pytest.CaptureFixture[str],
     *argv: str,
 ) -> tuple[object, dict[str, Any]]:
-    """Run the command line and read its JSON."""
+    """Roda a linha de comando e lê o JSON dela."""
     monkeypatch.setattr("sys.argv", ["riscv-tools", *argv])
     with pytest.raises(SystemExit) as done:
         cli.main()
@@ -412,7 +415,7 @@ def test_the_command_answers_in_json(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """`generate` lists the files; `check` fails without a top."""
+    """O `generate` lista os arquivos e o `check` falha sem top."""
     design = _design(tmp_path)
     common = ("--root", str(design.root), "asic")
     platform = f"{FOLDER}/platform.yaml"
@@ -437,7 +440,7 @@ def test_the_command_answers_in_json(
 def test_a_failed_synthesis_leaves_no_old_netlist(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The netlist of an earlier run is removed before Yosys runs."""
+    """A netlist de uma execução anterior é removida antes do Yosys."""
     out = tmp_path / "out"
     write(out / "netlist.v", "old")
 
@@ -458,7 +461,7 @@ def test_a_failed_synthesis_leaves_no_old_netlist(
 def test_a_misaligned_flash_shifts_the_word_address(
     tmp_path: Path,
 ) -> None:
-    """The storage origin inside the macro is taken out of the index."""
+    """A origem do armazenamento na macro é descontada do índice."""
     top = _design(tmp_path).top
     regions = [dict(region) for region in top.platform["regions"]]
     regions[1] |= {"base": 0x30000, "size": 0x1F000}
@@ -469,7 +472,7 @@ def test_a_misaligned_flash_shifts_the_word_address(
 
 
 def test_every_process_closes_with_its_own_label(tmp_path: Path) -> None:
-    """Each `end process X;` closes a process opened with label X."""
+    """Cada `end process X;` fecha um process aberto com o rótulo X."""
     text = render_asic_top(_design(tmp_path).top)
     opened = re.findall(r"^\s*(\w+)\s*:\s*process\b", text, re.MULTILINE)
     closed = re.findall(r"^\s*end\s+process\s+(\w+)\s*;", text, re.MULTILINE)
@@ -479,7 +482,7 @@ def test_every_process_closes_with_its_own_label(tmp_path: Path) -> None:
 
 
 def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
-    """GHDL accepts the syntax of the generated ASIC top."""
+    """O GHDL aceita a sintaxe do top ASIC gerado."""
     source = tmp_path / "asic_top.vhd"
     source.write_text(render_asic_top(_design(tmp_path).top))
     check_equal(ghdl_syntax_errors(source), [])

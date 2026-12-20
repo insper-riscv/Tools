@@ -1,4 +1,4 @@
-"""Sort VHDL sources into GHDL-analyzable dependency order."""
+"""Ordena fontes VHDL numa ordem de dependência que o GHDL analisa."""
 
 from riscv_tools.vhdl_sort.core import strip_comments, topo_sort
 

@@ -1,4 +1,4 @@
-"""Rule component_900: no `component`, only direct instantiation."""
+"""Regra component_900: sem `component`, só instanciação direta."""
 
 from pathlib import Path
 from typing import override
@@ -27,13 +27,13 @@ _MESSAGE = (
 
 
 def _vendor_libraries() -> dict[str, str]:
-    """Read the vendor primitives that `component` may name.
+    """Lê as primitivas de fabricante que `component` pode nomear.
 
     Returns
     -------
     dict of str to str
-        The library each primitive requires, keyed by its lower-case
-        name; empty when the primitive needs no library.
+        A biblioteca que cada primitiva exige, indexada pelo nome em
+        minúsculas; vazia quando a primitiva não precisa de biblioteca.
     """
     data = yaml.safe_load(VENDOR_PRIMITIVES.read_text("utf-8"))
     return {
@@ -45,20 +45,20 @@ def _vendor_libraries() -> dict[str, str]:
 
 
 def _use_at(code: list[Tok], index: int) -> tuple[int, str] | None:
-    """Give the component a code token refers to, when it opens a use.
+    """Dá o componente a que um token se refere, quando abre um uso.
 
     Parameters
     ----------
     code : list of Tok
-        The code tokens of the file.
+        Os tokens de código do arquivo.
     index : int
-        The position of the token.
+        A posição do token.
 
     Returns
     -------
     tuple of int and str or None
-        The line and the lower-case name, or None when the token does
-        not open a declaration or an instance.
+        A linha e o nome em minúsculas, ou None quando o token não abre
+        uma declaração nem uma instância.
     """
     tok = code[index]
     if tok.kind in _NAME_OF:
@@ -73,18 +73,18 @@ def _use_at(code: list[Tok], index: int) -> tuple[int, str] | None:
 
 
 def _uses(tokens: list[Tok]) -> list[tuple[int, str]]:
-    """List each `component` use of the file with the name it refers to.
+    """Lista cada uso de `component` no arquivo com o nome referido.
 
     Parameters
     ----------
     tokens : list of Tok
-        The tokens of the file.
+        Os tokens do arquivo.
 
     Returns
     -------
     list of tuple of int and str
-        The line and the lower-case component name of each declaration
-        or instance.
+        A linha e o nome do componente em minúsculas de cada declaração
+        ou instância.
     """
     code = [tok for tok in tokens if is_code(tok)]
     found = (_use_at(code, index) for index in range(len(code)))
@@ -92,18 +92,18 @@ def _uses(tokens: list[Tok]) -> list[tuple[int, str]]:
 
 
 class rule_component_900(LocalRule):
-    """Forbid `component`: the instance is `inst_x : entity work.x`.
+    """Proíbe `component`: a instância é `inst_x : entity work.x`.
 
-    The rule has no exception for generated IP (PLLs), which the
-    repository leaves out of the check in `paths.yaml`. The only
-    exception is a vendor primitive listed in `vendor_primitives.yaml`
-    (`altsyncram`, `sld_virtual_jtag`, `sdram_platform_pll` and the ASIC
-    macros `rom_1r`, `sram_1rw`, `sram_2rw` and `io_pad_bidir`), which
-    have no entity visible to the VHDL, and for the entries that
-    name a `requires_library` only in a file that makes it visible.
-    The rule reports the instance written with the name of a component
-    and no `entity` (`inst_x : name port map`) when the name is not in
-    the list; the instance of an entity never has that form.
+    A regra não tem exceção para IP gerado (PLLs), que o repositório
+    deixa fora da checagem no `paths.yaml`. A única exceção é uma
+    primitiva de fabricante listada no `vendor_primitives.yaml`
+    (`altsyncram`, `sld_virtual_jtag`, `sdram_platform_pll` e as macros
+    ASIC `rom_1r`, `sram_1rw`, `sram_2rw` e `io_pad_bidir`), que não têm
+    entidade visível ao VHDL, e, para as entradas que citam um
+    `requires_library`, só num arquivo que a torne visível. A regra
+    relata a instância escrita com o nome de um componente e sem
+    `entity` (`inst_x : name port map`) quando o nome não está na lista;
+    a instância de uma entidade nunca tem essa forma.
     """
 
     group = "component"
@@ -111,17 +111,17 @@ class rule_component_900(LocalRule):
 
     @override
     def find(self, vhdl_file: VhdlFile) -> list[tuple[int, str]]:
-        """Report each component declaration and instance not allowed.
+        """Relata declarações e instâncias de componente não permitidas.
 
         Parameters
         ----------
         vhdl_file : VhdlFile
-            The file the VSG parsed.
+            O arquivo que o VSG analisou.
 
         Returns
         -------
         list of tuple of int and str
-            The line and the message of each use of `component`.
+            A linha e a mensagem de cada uso de `component`.
         """
         tokens = scan(vhdl_file)
         visible = {tok.value for tok in tokens if tok.kind in _LIBRARY_KINDS}

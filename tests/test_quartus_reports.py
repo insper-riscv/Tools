@@ -1,4 +1,4 @@
-"""quartus_reports: summaries and tables of the Quartus."""
+"""quartus_reports: resumos e tabelas do Quartus."""
 
 from pathlib import Path
 
@@ -27,12 +27,12 @@ Total PLLs : 2 / 4 ( 50 % )
 
 
 def read(name: str) -> str:
-    """Read a fixture of the Cyclone V."""
+    """Lê uma fixture da Cyclone V."""
     return (CYCLONE_V / name).read_text(encoding="utf-8")
 
 
 def test_the_fit_summary_gives_each_resource_with_its_capacity() -> None:
-    """The fit summary gives each resource with its capacity."""
+    """O resumo do ajuste dá cada recurso com a capacidade."""
     usage = qr.parse_summary(read("core_fpga_sdram.fit.summary"))
     check_equal(usage.logic_unit, "alm")
     check_equal(usage.logic, qr.Quantity(4354, 18480))
@@ -46,14 +46,14 @@ def test_the_fit_summary_gives_each_resource_with_its_capacity() -> None:
 
 
 def test_the_synthesis_summary_has_no_logic_line() -> None:
-    """The synthesis summary leaves the logic as N/A."""
+    """O resumo da síntese deixa a lógica como N/A."""
     usage = qr.parse_summary(read("core_fpga_sdram.map.summary"))
     check(usage.logic is None)
     check_equal(usage.pins, qr.Quantity(93, None))
 
 
 def test_the_map_report_gives_the_alm_estimate() -> None:
-    """The map report gives the ALM estimate and the project's PLLs."""
+    """O relatório de síntese dá a estimativa de ALM e os PLLs."""
     usage = qr.parse_map_report(
         read("core_fpga_sdram.map.rpt"), read("core_fpga_sdram.map.summary")
     )
@@ -65,7 +65,7 @@ def test_the_map_report_gives_the_alm_estimate() -> None:
 
 
 def test_the_hierarchy_is_read_with_its_depth() -> None:
-    """The hierarchy is read with its depth."""
+    """A hierarquia é lida com a profundidade."""
     usage = qr.parse_map_report(read("core_fpga_sdram.map.rpt"))
     top = usage.entities[0]
     check_equal((top.name, top.depth, top.luts), ("core_fpga_sdram", 0, 5909))
@@ -74,7 +74,7 @@ def test_the_hierarchy_is_read_with_its_depth() -> None:
 
 
 def test_a_logic_element_family_is_read_too() -> None:
-    """A logic element family is read in LE and 9-bit multipliers."""
+    """Família de elementos lógicos é lida em LE e mult. de 9 bits."""
     usage = qr.parse_summary(LE_FIT)
     check_equal(usage.logic_unit, "le")
     check_equal(usage.logic, qr.Quantity(22901, 22320))
@@ -83,7 +83,7 @@ def test_a_logic_element_family_is_read_too() -> None:
 
 
 def test_the_fit_report_table_is_the_fallback() -> None:
-    """The fit report table is read when no summary exists."""
+    """A tabela do relatório de ajuste é lida sem resumo."""
     table = (
         "; Fitter Resource Usage Summary                    ;\n"
         "+------+------+-----+\n"
@@ -101,7 +101,7 @@ def test_the_fit_report_table_is_the_fallback() -> None:
 
 @pytest.mark.parametrize("text", ["", "nothing here\n"])
 def test_a_file_without_resources_is_an_error(text: str) -> None:
-    """A file without resource lines is an error."""
+    """Um arquivo sem linhas de recurso é um erro."""
     with pytest.raises(ValueError, match="no "):
         qr.parse_summary(text)
     with pytest.raises(ValueError, match="no "):

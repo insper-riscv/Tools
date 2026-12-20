@@ -1,4 +1,4 @@
-"""Escalate through the recovery tiers when a test times out."""
+"""Sobe pelos níveis de recuperação quando um teste esgota o tempo."""
 
 import subprocess
 import time
@@ -24,69 +24,74 @@ def run_with_recovery(
     root: Path,
     project_dir: Path,
 ) -> int | None:
-    """Run entry via JTAG, escalating through recovery tiers on timeout.
+    """Executa entry por JTAG, subindo os níveis quando o tempo acaba.
 
-    Each tier is tried only if the previous one got no tohost result:
+    Cada nível só é tentado se o anterior não obteve resultado no
+    tohost:
 
-    1. A soft restart: reload the instruction memory and write fromhost
-       again.
-    2. A plain reprogram from the existing .sof, about 10 s instead of
-       the minutes a full compile takes; the design never changes
-       between tests, so recompiling would give the same bitstream.
-    3. A full recompile and reprogram, only if tier 2 failed because the
-       .sof does not exist (FileNotFoundError); recompiling cannot fix a
-       JTAG chain that is down.
+    1. Um reinício leve, que recarrega a memória de instruções e escreve
+       o fromhost de novo.
+    2. Uma reprogramação simples a partir do .sof existente, cerca de
+       10 s em vez dos minutos de uma compilação completa; o projeto não
+       muda entre os testes, então recompilar daria o mesmo bitstream.
+    3. Uma recompilação completa seguida de reprogramação, só se o nível
+       2 falhou porque o .sof não existe (FileNotFoundError); recompilar
+       não conserta uma cadeia JTAG fora do ar.
 
-    Raises NeedsHumanInterventionError as soon as a tier's failure text
-    matches a known hardware or cable signature (see
-    _is_hardware_failure), since no automated tier recovers from one.
-    Any other failure, or a timeout with no subprocess error, goes on to
-    the next tier; when all fail, it returns None.
+    Levanta NeedsHumanInterventionError assim que o texto da falha de um
+    nível corresponde a uma assinatura conhecida de hardware ou cabo
+    (ver _is_hardware_failure), já que nenhum nível automático se
+    recupera dessas. Qualquer outra falha, ou um tempo esgotado sem erro
+    de subprocesso, passa para o nível seguinte; quando todos falham,
+    retorna None.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; see run_test_via_jtag and
-        full_reconfigure_entry for the fields used, plus
-        quartus.program_wait_seconds (wait after the tier-3
-        reconfigure).
+        A configuração mesclada do projeto; ver run_test_via_jtag e
+        full_reconfigure_entry para os campos usados, além de
+        quartus.program_wait_seconds (espera após a reconfiguração do
+        nível 3).
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Qual cabo/chip JTAG usar.
     entry : dict of {str: Any}
-        One manifest entry: uses "name", "march", "kind", "timeout_s",
-        "mif" (see run_test_via_jtag/full_reconfigure_entry).
+        Uma entrada do manifesto: usa "name", "march", "kind",
+        "timeout_s", "mif" (ver
+        run_test_via_jtag/full_reconfigure_entry).
     root : Path
-        The consuming project's root directory, entry["mif"] is
-        relative to this.
+        O diretório raiz do projeto consumidor; entry["mif"] é relativo
+        a ele.
     project_dir : Path
-        Path to the Quartus project directory, used only by tiers 2/3.
+        Caminho do diretório do projeto Quartus, usado só pelos níveis
+        2/3.
 
     Returns
     -------
     int or None
-        The tohost low word (1 for a pass, (code << 1) | 1 for a
-        failure), or None if every tier failed to get one without
-        ever hitting a recognized hardware-failure signature.
+        A palavra baixa do tohost (1 para aprovação, (code << 1) | 1
+        para falha), ou None se todos os níveis não conseguiram obtê-la
+        sem nunca topar com uma assinatura reconhecida de falha de
+        hardware.
 
     Raises
     ------
     NeedsHumanInterventionError
-        A tier's own subprocess failure matched a known JTAG/cable
-        signature; see _is_hardware_failure.
+        A falha de subprocesso de um nível correspondeu a uma assinatura
+        conhecida de JTAG/cabo; ver _is_hardware_failure.
     """
     name = entry["name"]
 
-    # A JTAG chain that's already down when this test starts (for
-    # example because the previous test's fallback never got the board
-    # back) fails right away, before any polling begins.
+    # Uma cadeia JTAG que já está fora do ar quando este teste começa
+    # (por exemplo, porque o recurso do teste anterior nunca trouxe a
+    # placa de volta) falha na hora, antes de começar qualquer consulta.
     value = _try_jtag(cfg, link, entry, root)
     if value is not None:
         return value
 
-    # Tier 1: cheap soft restart. A tier-3 recompile leaves the core
-    # running unsupervised while `quartus_sh --flow compile` takes
-    # minutes, which can make things worse before the expensive path
-    # is even tried.
+    # Nível 1: reinício leve e barato. Uma recompilação do nível 3 deixa
+    # o núcleo rodando sem supervisão enquanto o `quartus_sh --flow
+    # compile` leva minutos, o que pode piorar as coisas antes mesmo de
+    # o caminho caro ser tentado.
     print(
         f"{name}: no tohost result after {entry['timeout_s']}s; "
         "retrying a soft restart (rewrite the "
@@ -97,7 +102,7 @@ def run_with_recovery(
     if value is not None:
         return value
 
-    # Tier 2: plain reprogram, no recompile.
+    # Nível 2: reprogramação simples, sem recompilar.
     print(
         f"{name}: still no tohost result after a soft restart; "
         "trying a plain reprogram (existing .sof, no recompile)"
@@ -116,7 +121,8 @@ def run_with_recovery(
         )
         return None
 
-    # Tier 3: full recompile + reprogram, only when there is no .sof.
+    # Nível 3: recompilação completa + reprogramação, só quando não há
+    # .sof.
     print(
         f"{name}: still no tohost result, and no .sof exists to "
         "reprogram from, falling back to a full recompile+reprogram, "
@@ -128,17 +134,18 @@ def run_with_recovery(
 def _try_jtag(
     cfg: dict[str, Any], link: JtagLink, entry: dict[str, Any], root: Path
 ) -> int | None:
-    """Run entry via JTAG once.
+    """Executa entry por JTAG uma vez.
 
     Returns
     -------
     int or None
-        The tohost low word, or None if the test never answered.
+        A palavra baixa do tohost, ou None se o teste nunca respondeu.
 
     Raises
     ------
     NeedsHumanInterventionError
-        The failure matches a known hardware or cable signature.
+        A falha corresponde a uma assinatura conhecida de hardware ou
+        cabo.
     """
     try:
         return run_test_via_jtag(cfg, link, entry, root)
@@ -159,20 +166,22 @@ def _try_reprogram(
     root: Path,
     project_dir: Path,
 ) -> tuple[int | None, bool]:
-    """Reprogram from the existing .sof (tier 2), then run entry.
+    """Reprograma a partir do .sof existente (nível 2) e executa entry.
 
-    A missing .sof means tier 3 can help; a failed quartus_pgm that is
-    not a known hardware failure is an ordinary timeout.
+    Um .sof ausente significa que o nível 3 pode ajudar; um quartus_pgm
+    que falhou sem ser uma falha de hardware conhecida é um tempo
+    esgotado comum.
 
     Returns
     -------
     tuple of (int or None, bool)
-        The tohost low word, and whether the .sof was missing.
+        A palavra baixa do tohost, e se o .sof estava ausente.
 
     Raises
     ------
     NeedsHumanInterventionError
-        The failure matches a known hardware or cable signature.
+        A falha corresponde a uma assinatura conhecida de hardware ou
+        cabo.
     """
     try:
         quartus_program.program_only(
@@ -202,18 +211,19 @@ def _try_recompile(
     root: Path,
     project_dir: Path,
 ) -> int | None:
-    """Recompile, reprogram and run entry (tier 3).
+    """Recompila, reprograma e executa entry (nível 3).
 
     Returns
     -------
     int or None
-        The tohost low word, or None if the recompile failed or the
-        test did not end in time.
+        A palavra baixa do tohost, ou None se a recompilação falhou ou o
+        teste não terminou a tempo.
 
     Raises
     ------
     NeedsHumanInterventionError
-        The failure matches a known hardware or cable signature.
+        A falha corresponde a uma assinatura conhecida de hardware ou
+        cabo.
     """
     try:
         full_reconfigure_entry(cfg, link, entry, root, project_dir)
@@ -230,12 +240,13 @@ def _try_recompile(
 def _poll_tohost(
     cfg: dict[str, Any], link: JtagLink, timeout_s: float
 ) -> int | None:
-    """Poll tohost until the test ends.
+    """Consulta o tohost até o teste terminar.
 
     Returns
     -------
     int or None
-        The tohost low word, or None if timeout_s elapses first.
+        A palavra baixa do tohost, ou None se timeout_s se esgotar
+        antes.
     """
     poll_s = cfg["quartus"]["poll_interval_seconds"]
     deadline = time.monotonic() + timeout_s

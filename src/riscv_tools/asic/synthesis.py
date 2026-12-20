@@ -1,4 +1,4 @@
-"""Run the synthesis of an ASIC design in Yosys with the GHDL plugin."""
+"""Roda a síntese de um projeto ASIC no Yosys com o plugin do GHDL."""
 
 import json
 import re
@@ -22,20 +22,20 @@ _SAFE = re.compile(r"[\w./+-]+")
 
 @dataclass(frozen=True)
 class Synthesis:
-    """The result of a synthesis.
+    """O resultado de uma síntese.
 
     Parameters
     ----------
     log : str
-        Everything Yosys printed.
+        Tudo o que o Yosys imprimiu.
     memories : dict of {str: Any} or None
-        The netlist with the memories still whole.
+        A netlist com as memórias ainda inteiras.
     netlist : dict of {str: Any} or None
-        The final netlist; None, like `memories`, when Yosys failed.
+        A netlist final. É None, como `memories`, quando o Yosys falha.
     problems : int
-        What `check` of Yosys reported.
+        O que o `check` do Yosys relatou.
     resized : tuple of str
-        The ports of instances whose width Yosys changed.
+        As portas de instâncias cuja largura o Yosys mudou.
     """
 
     log: str
@@ -46,25 +46,25 @@ class Synthesis:
 
 
 def script(sources: tuple[str, ...], top: str) -> str:
-    """Write the commands of the synthesis.
+    """Escreve os comandos da síntese.
 
     Parameters
     ----------
     sources : tuple of str
-        The VHDL files, in analysis order.
+        Os arquivos VHDL, na ordem de análise.
     top : str
-        The entity.
+        A entidade.
 
     Returns
     -------
     str
-        The commands; the netlists are written to the current folder
-        of `$OUT`, replaced by the caller.
+        Os comandos. As netlists são escritas na pasta `$OUT`, que o
+        chamador substitui.
 
     Raises
     ------
     ValueError
-        If a name could change the meaning of a command.
+        Se um nome puder mudar o sentido de um comando.
     """
     unsafe = [n for n in (*sources, top) if not _SAFE.fullmatch(n)]
     if unsafe:
@@ -100,29 +100,28 @@ def script(sources: tuple[str, ...], top: str) -> str:
 def synthesize(
     root: Path, sources: tuple[str, ...], top: str, out: Path
 ) -> Synthesis:
-    """Synthesize the design and keep the netlist in `out`.
+    """Sintetiza o projeto e guarda a netlist em `out`.
 
     Parameters
     ----------
     root : Path
-        The workspace root, which the sources are relative to.
+        A raiz do workspace, a que as fontes são relativas.
     sources : tuple of str
-        The VHDL files.
+        Os arquivos VHDL.
     top : str
-        The entity.
+        A entidade.
     out : Path
-        Folder that receives `netlist.v`, `netlist.json` and
-        `yosys.log`.
+        Pasta que recebe `netlist.v`, `netlist.json` e `yosys.log`.
 
     Returns
     -------
     Synthesis
-        The result.
+        O resultado.
 
     Raises
     ------
     ValueError
-        If Yosys is not installed or a name is unsafe.
+        Se o Yosys não estiver instalado ou um nome não for seguro.
     """
     yosys = shutil.which("yosys")
     if yosys is None:

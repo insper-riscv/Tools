@@ -1,4 +1,4 @@
-"""Check that VHDL files follow the style guide of the project."""
+"""Confere se os arquivos VHDL seguem o guia de estilo do projeto."""
 
 from riscv_tools.vhdl_style.core import check_vhdl_style
 from riscv_tools.vhdl_style.files import is_generated_ip, vhdl_files

@@ -1,9 +1,9 @@
-"""The VLNV of a component: vendor, library, name and version.
+"""O VLNV de um componente, formado por vendor, library, name e version.
 
-The vendor is the domain of the project; the library is the short name
-of the repository; the name is the entity; the version is the one of
-the repository. Rule SCR 1.1 (IEEE Std 1685-2022, annex B) asks the
-VLNV of every document to be unique, and the file name carries it.
+O vendor é o domínio do projeto, a library é o nome curto do
+repositório, o name é a entidade e a version é a do repositório. A regra
+SCR 1.1 (IEEE Std 1685-2022, anexo B) exige que o VLNV de cada documento
+seja único, e o nome do arquivo o carrega.
 """
 
 import tomllib
@@ -25,18 +25,18 @@ LIBRARIES = {
 
 @dataclass(frozen=True)
 class Vlnv:
-    """The identifier of an IP-XACT document.
+    """O identificador de um documento IP-XACT.
 
     Parameters
     ----------
     vendor : str
-        The vendor domain.
+        O domínio do vendor.
     library : str
-        The library, one per repository.
+        A biblioteca, uma por repositório.
     name : str
-        The document name.
+        O nome do documento.
     version : str
-        The version of the document.
+        A versão do documento.
     """
 
     vendor: str
@@ -45,12 +45,12 @@ class Vlnv:
     version: str
 
     def file_name(self, kind: str) -> str:
-        """Give the file name of a document of this VLNV.
+        """Dá o nome de arquivo de um documento deste VLNV.
 
         Parameters
         ----------
         kind : str
-            The kind of document (`component`, `design`, ...).
+            O tipo de documento (`component`, `design`, ...).
 
         Returns
         -------
@@ -61,27 +61,27 @@ class Vlnv:
 
 
 def library_of(repository: str) -> str:
-    """Give the library name of a repository."""
+    """Dá o nome da biblioteca de um repositório."""
     return LIBRARIES.get(repository, repository.lower())
 
 
 def repository_version(root: Path) -> str:
-    """Read the version of a repository from its `pyproject.toml`.
+    """Lê a versão de um repositório no seu `pyproject.toml`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     str
-        The `project.version` value.
+        O valor de `project.version`.
 
     Raises
     ------
     ExtractError
-        If the file or the version is missing.
+        Se faltar o arquivo ou a versão.
     """
     manifest = root / "pyproject.toml"
     if not manifest.is_file():

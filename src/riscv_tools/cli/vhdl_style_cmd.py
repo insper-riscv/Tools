@@ -1,4 +1,4 @@
-"""The subcommands of the VHDL style guide, which the VSG enforces."""
+"""Os subcomandos do guia de estilo VHDL, que o VSG faz valer."""
 
 import argparse
 import sys
@@ -8,23 +8,23 @@ from riscv_tools.cli.common import project_root
 
 
 def cmd_check_vhdl_style(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-vhdl-style`.
+    """Implementa `riscv-tools check-vhdl-style`.
 
-    A shortcut for the VSG: runs it with the configuration and the
-    local rules of the project over the files `vhdl-files` lists. By
-    default it applies the rules the CI gate demands; `--full` applies
-    every rule of `vsg.yaml`. Doesn't touch args.config.
+    Um atalho para o VSG, que o roda com a configuração e as regras
+    locais do projeto sobre os arquivos que o `vhdl-files` lista. Por
+    padrão aplica as regras que o gate do CI exige, e `--full` aplica
+    todas as regras de `vsg.yaml`. Não mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.full and args.root.
+        Argumentos lidos. Usa args.full e args.root.
 
     Returns
     -------
     None
-        Prints the output of the VSG; exits the process with status 1
-        when the VSG reports a violation.
+        Imprime a saída do VSG e sai com status 1 quando ele relata uma
+        violação.
     """
     status, output = vhdl_style.run_vsg(project_root(args), args.full)
     print(output, end="", file=sys.stderr if status else sys.stdout)
@@ -34,50 +34,50 @@ def cmd_check_vhdl_style(args: argparse.Namespace) -> None:
 
 
 def cmd_vsg_config(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools vsg-config`.
+    """Implementa `riscv-tools vsg-config`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.board.
+        Argumentos lidos. Usa args.board.
 
     Returns
     -------
     None
-        Prints the path of `vsg.yaml`, or of the layer for the board.
+        Imprime o caminho do `vsg.yaml` ou da camada da placa.
     """
     print(vhdl_style.BOARD_CONFIG if args.board else vhdl_style.CONFIG)
 
 
 def cmd_vsg_rules(_args: argparse.Namespace) -> None:
-    """Implement `riscv-tools vsg-rules`.
+    """Implementa `riscv-tools vsg-rules`.
 
     Parameters
     ----------
     _args : argparse.Namespace
-        Parsed CLI arguments; unused.
+        Argumentos lidos, sem uso.
 
     Returns
     -------
     None
-        Prints the path of the folder with the local rules.
+        Imprime o caminho da pasta com as regras locais.
     """
     print(vhdl_style.LOCAL_RULES)
 
 
 def cmd_vhdl_files(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools vhdl-files`.
+    """Implementa `riscv-tools vhdl-files`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.board and args.root.
+        Argumentos lidos. Usa args.board e args.root.
 
     Returns
     -------
     None
-        Prints the VHDL files the style guide covers, one per line,
-        relative to the root.
+        Imprime os arquivos VHDL que o guia de estilo cobre, um por
+        linha, relativos à raiz.
     """
     for relative in vhdl_style.vhdl_files(project_root(args), args.board):
         print(relative)

@@ -1,4 +1,4 @@
-"""Tests for spike_exec."""
+"""Testes do spike_exec."""
 
 import shutil
 from collections.abc import Callable
@@ -33,7 +33,7 @@ def _fake_spike(tmp_path: Path, name: str, stderr: str) -> Path:
 
 
 def test_require_spike_missing_binary_points_at_setup_doc() -> None:
-    """Require spike missing binary points at setup doc."""
+    """Sem o binário do Spike, o erro aponta o guia de instalação."""
     with pytest.raises(FileNotFoundError, match=r"SPIKE_SETUP\.md"):
         require_spike("spike-that-does-not-exist")
 
@@ -41,7 +41,7 @@ def test_require_spike_missing_binary_points_at_setup_doc() -> None:
 def test_require_spike_rejects_debug_module_at_address_zero(
     tmp_path: Path,
 ) -> None:
-    """Require spike rejects debug module at address zero."""
+    """Spike com o módulo de debug no endereço zero é recusado."""
     fake = _fake_spike(
         tmp_path,
         "spike_unpatched",
@@ -55,14 +55,14 @@ def test_require_spike_rejects_debug_module_at_address_zero(
 def test_require_spike_accepts_a_binary_without_the_overlap(
     tmp_path: Path,
 ) -> None:
-    """Require spike accepts a binary without the overlap."""
+    """Um Spike sem a sobreposição é aceito."""
     fake = _fake_spike(tmp_path, "spike_patched", "some other error")
 
     check_equal(require_spike(str(fake)), str(fake))
 
 
 def test_spike_command_lists_every_region_and_the_entry_point() -> None:
-    """Spike command lists every region and the entry point."""
+    """O comando do Spike lista toda região e o ponto de entrada."""
     target = SpikeTarget(
         spike_bin="spike",
         nm_bin="nm",
@@ -93,7 +93,7 @@ def test_spike_command_lists_every_region_and_the_entry_point() -> None:
 
 @needs_toolchain
 def test_prepared_elf_adds_fromhost_and_extra_symbols(tmp_path: Path) -> None:
-    """Prepared elf adds fromhost and extra symbols."""
+    """O ELF preparado ganha fromhost e símbolos extras."""
     elf = tmp_path / "t.elf"
     link_bare(
         [FIXTURES / "crt0.S", FIXTURES / "pass_asm.S"],
@@ -119,7 +119,7 @@ def test_prepared_elf_adds_fromhost_and_extra_symbols(tmp_path: Path) -> None:
 def test_prepared_elf_aliases_a_custom_tohost_symbol(
     build_bare_elf: Callable[[str, str], Path],
 ) -> None:
-    """Prepared elf aliases a custom tohost symbol."""
+    """O ELF preparado dá um apelido ao símbolo tohost próprio."""
     elf = build_bare_elf(
         ".globl _start\n_start: j _start\n"
         ".section .bss\n.balign 8\n.globl my_tohost\nmy_tohost: .space 8\n",

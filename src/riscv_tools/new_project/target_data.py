@@ -1,9 +1,9 @@
-"""The defaults of a project, which the `Platform` holds.
+"""Os padrões de um projeto, que a `Platform` guarda.
 
-`targets/<target>.yaml` has what every board shares, among it the
-peripherals a project can ask for, and `boards/<board>/defaults.yaml`
-has the memories of a new project on the board. Nothing of this is
-written in the Tools.
+O `targets/<alvo>.yaml` tem o que todas as placas compartilham,
+inclusive os periféricos que um projeto pode pedir, e o
+`boards/<placa>/defaults.yaml` tem as memórias de um projeto novo na
+placa. Nada disso é escrito no Tools.
 """
 
 from dataclasses import dataclass
@@ -24,14 +24,14 @@ SIM_KIND = "onchip"
 
 @dataclass(frozen=True)
 class Clock:
-    """One clock of the PLL.
+    """Um clock da PLL.
 
     Parameters
     ----------
     mhz : float
-        Frequency.
+        Frequência.
     phase_ps : int or None
-        Phase against the reference; None when none is written.
+        Fase em relação à referência; None quando nenhuma é escrita.
     """
 
     mhz: float
@@ -40,20 +40,20 @@ class Clock:
 
 @dataclass(frozen=True)
 class _PeripheralNeeds:
-    """The block of a peripheral and the board roles it needs.
+    """O bloco de um periférico e os papéis de placa que ele exige.
 
     Parameters
     ----------
     key : str
-        Name of the block in `peripherals`.
+        Nome do bloco em `peripherals`.
     block : dict of {str: Any}
-        The fields of the block.
+        Os campos do bloco.
     io : str
-        The role of `io` of the board it needs; empty for none.
+        O papel de `io` da placa de que ele precisa; vazio se nenhum.
     bus : str
-        The role of `buses` it needs; empty for none.
+        O papel de `buses` de que ele precisa; vazio se nenhum.
     copy : int
-        Which copy of the role of `buses`, from 0.
+        Qual cópia do papel de `buses`, a partir de 0.
     """
 
     key: str
@@ -65,21 +65,20 @@ class _PeripheralNeeds:
 
 @dataclass(frozen=True)
 class PeripheralDefault(_PeripheralNeeds):
-    """A peripheral a project can ask for by name.
+    """Um periférico que um projeto pode pedir pelo nome.
 
-    Besides the fields of `_PeripheralNeeds` (key, block, io, bus and
-    copy), it holds the following.
+    Além dos campos de `_PeripheralNeeds` (key, block, io, bus e copy),
+    há os seguintes.
 
     Parameters
     ----------
     output : str
-        The kind of video output it needs; empty for none.
+        O tipo de saída de vídeo de que ele precisa; vazio se nenhum.
     parameter : str
-        The generic of the simulation top that turns it on; empty for
-        none.
+        O generic do topo de simulação que o liga; vazio se nenhum.
     width : int
-        Pins (or digits) of the role on a target without a board; 0 for
-        a block without pins.
+        Pinos (ou dígitos) do papel num alvo sem placa; 0 para um bloco
+        sem pinos.
     """
 
     output: str = ""
@@ -89,17 +88,17 @@ class PeripheralDefault(_PeripheralNeeds):
 
 @dataclass(frozen=True)
 class _Placement:
-    """Where the memories of a new project start.
+    """Onde começam as memórias de um projeto novo.
 
     Parameters
     ----------
     boot_base, boot_bytes : int
-        The BOOT_MEMORY.
+        A BOOT_MEMORY.
     instr_base : int
-        First address of the instruction memory, where the program
-        starts.
+        Primeiro endereço da memória de instruções, onde o programa
+        começa.
     data_base : int
-        First address of the data memory.
+        Primeiro endereço da memória de dados.
     """
 
     boot_base: int
@@ -110,19 +109,19 @@ class _Placement:
 
 @dataclass(frozen=True)
 class MemoryMap(_Placement):
-    """Where the new memories start and how the instructions act.
+    """Onde as memórias começam e como a de instruções se comporta.
 
-    Besides the fields of `_Placement` (the BOOT_MEMORY, the instruction
-    memory and the data memory), it holds the following.
+    Além dos campos de `_Placement` (a BOOT_MEMORY, a memória de
+    instruções e a de dados), há os seguintes.
 
     Parameters
     ----------
     first_latency, next_latency : int
-        Cycles of an emulated instruction memory; 0 without one.
+        Ciclos de uma memória de instruções emulada; 0 sem ela.
     sector_bytes : int
-        Erase sector of the instruction memory; 0 without one.
+        Setor de apagamento da memória de instruções; 0 sem ele.
     wait_restart : int
-        Address of the wait routine of the loader.
+        Endereço da rotina de espera do carregador.
     """
 
     first_latency: int
@@ -133,18 +132,18 @@ class MemoryMap(_Placement):
 
 @dataclass(frozen=True)
 class BoardDefaults:
-    """The memories a new project of a board starts with.
+    """As memórias com que um projeto novo de uma placa começa.
 
     Parameters
     ----------
     rom_kind : str
-        Kind of the instruction memory.
+        Tipo da memória de instruções.
     instr_bytes : int
-        Its size.
+        O tamanho dela.
     ram_kind : str
-        `sdram` or `emulated`.
+        `sdram` ou `emulated`.
     data_bytes : int
-        Size of the data memory.
+        Tamanho da memória de dados.
     """
 
     rom_kind: str
@@ -155,20 +154,20 @@ class BoardDefaults:
 
 @dataclass(frozen=True)
 class _CoreChoice:
-    """The core a target gives a project.
+    """O core que um alvo dá a um projeto.
 
     Parameters
     ----------
     xlen : int
-        Width of the core.
+        Largura do core.
     base : str
-        `I` or `E`.
+        `I` ou `E`.
     extensions : tuple of str
-        The extensions of a project without a profile.
+        As extensões de um projeto sem perfil.
     hints : tuple of str
-        The extensions every project gets.
+        As extensões que todo projeto recebe.
     icache_bits, dcache_bits : int
-        Size of each cache.
+        Tamanho de cada cache.
     """
 
     xlen: int
@@ -181,27 +180,27 @@ class _CoreChoice:
 
 @dataclass(frozen=True)
 class _Surroundings(_CoreChoice):
-    """The core of a target and what surrounds it.
+    """O core de um alvo e o que o cerca.
 
-    Besides the fields of `_CoreChoice` (width, base, extensions and
-    caches), it holds the following.
+    Além dos campos de `_CoreChoice` (largura, base, extensões e
+    caches), há os seguintes.
 
     Parameters
     ----------
     clocks : dict of {str: Clock}
-        The clocks by role.
+        Os clocks por papel.
     memory : MemoryMap
-        Where the memories start.
+        Onde as memórias começam.
     console : str
-        The console of the platform.
+        O console da plataforma.
     mtime_hz : int
-        Frequency of the `mtime` of the CLINT.
+        Frequência do `mtime` do CLINT.
     plic_priority_bits : int
-        Width of the priority of the PLIC.
+        Largura da prioridade do PLIC.
     video : dict of {str: Any}
-        The `io.video` of a project with video.
+        O `io.video` de um projeto com vídeo.
     peripherals : dict of {str: PeripheralDefault}
-        The peripherals by the name `--peripherals` takes.
+        Os periféricos pelo nome que o `--peripherals` aceita.
     """
 
     clocks: dict[str, Clock]
@@ -215,18 +214,17 @@ class _Surroundings(_CoreChoice):
 
 @dataclass(frozen=True)
 class Target(_Surroundings):
-    """What the projects of a target share.
+    """O que os projetos de um alvo compartilham.
 
-    Besides the fields of `_CoreChoice` and `_Surroundings`, it holds
-    the following.
+    Além dos campos de `_CoreChoice` e `_Surroundings`, há os seguintes.
 
     Parameters
     ----------
     clock_hz : int
-        Frequency of the clock of the interrupts, when the target has
-        no clocks of its own; 0 takes the one of `clocks`.
+        Frequência do clock das interrupções, quando o alvo não tem
+        clocks próprios; 0 usa a de `clocks`.
     memories : BoardDefaults or None
-        The memories a project of a board starts with.
+        As memórias com que um projeto de uma placa começa.
     """
 
     clock_hz: int = 0
@@ -234,12 +232,12 @@ class Target(_Surroundings):
 
 
 def _size(node: Node, key: str) -> int:
-    """Read a size written as a number or as `64K`."""
+    """Lê um tamanho escrito como número ou como `64K`."""
     return parse_size(str(node.values.get(key)))
 
 
 def _clocks(node: Node) -> dict[str, Clock]:
-    """Read the clocks of a target."""
+    """Lê os clocks de um alvo."""
     found: dict[str, Clock] = {}
     for name in node.values:
         entry = node.node(name)
@@ -251,7 +249,7 @@ def _clocks(node: Node) -> dict[str, Clock]:
 
 
 def _memory_map(data: Node) -> MemoryMap:
-    """Read where the memories start."""
+    """Lê onde as memórias começam."""
     memory = data.node("memory")
     boot = memory.node("boot")
     rom = memory.node("instructions")
@@ -273,7 +271,7 @@ def _memory_map(data: Node) -> MemoryMap:
 
 
 def _sim_memories(data: Node) -> BoardDefaults | None:
-    """Read the memories a target without boards gives itself."""
+    """Lê as memórias que um alvo sem placas dá a si mesmo."""
     memory = data.node("memory")
     sides = [memory.node(name) for name in ("instructions", "data")]
     if "size" not in sides[0].values:
@@ -285,7 +283,7 @@ def _sim_memories(data: Node) -> BoardDefaults | None:
 
 
 def _peripheral(node: Node) -> PeripheralDefault:
-    """Read one entry of `peripherals`."""
+    """Lê uma entrada de `peripherals`."""
     optional = {
         key: node.text(key)
         for key in ("io", "bus", "output", "parameter")
@@ -310,7 +308,7 @@ _OLD_KEYS = (
 
 
 def _refuse_old_keys(path: Path, core: Node, cache: Node) -> None:
-    """Refuse a key of a target file that has another name."""
+    """Recusa uma chave de arquivo de alvo que mudou de nome."""
     blocks = {"core": core, "cache": cache}
     for block, old, new in _OLD_KEYS:
         if old in blocks[block].values:
@@ -320,30 +318,30 @@ def _refuse_old_keys(path: Path, core: Node, cache: Node) -> None:
 
 
 def target_file(workspace: Path, target: str) -> Path:
-    """Give the file of the `Platform` with the defaults of a target."""
+    """Dá o arquivo da `Platform` com os padrões de um alvo."""
     name = TARGET_FILES.get(target, target)
     return workspace / PLATFORM_FOLDER / TARGETS_FOLDER / f"{name}.yaml"
 
 
 def load_target(workspace: Path, target: str) -> Target:
-    """Read the defaults of a target from the `Platform`.
+    """Lê da `Platform` os padrões de um alvo.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace.
+        Raiz do espaço de trabalho.
     target : str
-        `fpga`, `simulation` or `asic`.
+        `fpga`, `simulation` ou `asic`.
 
     Returns
     -------
     Target
-        The defaults.
+        Os padrões.
 
     Raises
     ------
     ValueError
-        If the file is missing or lacks a field.
+        Se o arquivo não existir ou faltar um campo.
     """
     data = read_data(target_file(workspace, target))
     core = data.node("core")
@@ -376,25 +374,25 @@ def load_target(workspace: Path, target: str) -> Target:
 
 
 def load_board_defaults(workspace: Path, board: str) -> BoardDefaults:
-    """Read the memories of a new project on a board.
+    """Lê as memórias de um projeto novo numa placa.
 
     Parameters
     ----------
     workspace : Path
-        Root of the workspace.
+        Raiz do espaço de trabalho.
     board : str
-        A board of the catalog.
+        Uma placa do catálogo.
 
     Returns
     -------
     BoardDefaults
-        The memories.
+        As memórias.
 
     Raises
     ------
     ValueError
-        If the board has no `defaults.yaml`, or it lacks a field or
-        names a kind of memory a new project cannot use.
+        Se a placa não tiver `defaults.yaml`, ou se nele faltar um campo
+        ou houver um tipo de memória que um projeto novo não usa.
     """
     data = read_data(boards_folder(workspace) / board / BOARD_FILE)
     memory = data.node("memory")

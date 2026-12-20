@@ -1,4 +1,4 @@
-"""run_streaming: it echoes, captures and never leaves the child."""
+"""run_streaming: ecoa, captura e nunca abandona o filho."""
 
 import selectors
 import sys
@@ -30,7 +30,7 @@ CALLER = (
 def test_both_streams_are_captured_and_echoed(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The text comes back and is also printed, newlines translated."""
+    """O texto volta e também é impresso, com quebras traduzidas."""
     code = "import sys;print('a', end='\\r\\n');sys.stderr.write('b')"
     done = run_streaming([PYTHON, "-c", code])
     check_equal((done.stdout, done.stderr), ("a\n", "b"), "captured")
@@ -40,7 +40,7 @@ def test_both_streams_are_captured_and_echoed(
 
 
 def test_a_line_without_end_does_not_stall_the_other_stream() -> None:
-    """Reading one stream never blocks the other."""
+    """Ler um fluxo nunca bloqueia o outro."""
     done = run_tool(
         [PYTHON, "-c", CALLER, UNFINISHED],
         timeout=30,
@@ -51,7 +51,7 @@ def test_a_line_without_end_does_not_stall_the_other_stream() -> None:
 
 
 def test_the_timeout_kills_the_program() -> None:
-    """A program past its time is stopped."""
+    """Um programa que passa do tempo é parado."""
     start = time.monotonic()
     with pytest.raises(ToolTimeoutError, match="ran past"):
         run_streaming(
@@ -61,21 +61,21 @@ def test_the_timeout_kills_the_program() -> None:
 
 
 class _BrokenOutput:
-    """A terminal that fails on the output of the program."""
+    """Um terminal que falha na saída do programa."""
 
     def write(self, text: str) -> None:
-        """Fail on what the program printed, not on the command."""
+        """Falha no que o programa imprimiu, não no comando."""
         if text == "x\n":
             raise OSError("broken terminal")
 
     def flush(self) -> None:
-        """Do nothing."""
+        """Não faz nada."""
 
 
 def test_an_error_while_echoing_stops_the_program(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The caller does not wait for a program it gave up on."""
+    """O chamador não espera um programa de que desistiu."""
     code = "import time; print('x', flush=True); time.sleep(30)"
     monkeypatch.setattr(sys, "stdout", _BrokenOutput())
     start = time.monotonic()
@@ -85,7 +85,7 @@ def test_an_error_while_echoing_stops_the_program(
 
 
 def test_the_selector_is_closed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No file descriptor is left to the garbage collector."""
+    """Nenhum descritor de arquivo fica para o coletor de lixo."""
     made: list[selectors.BaseSelector] = []
     real = selectors.DefaultSelector
 

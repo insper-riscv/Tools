@@ -1,4 +1,4 @@
-"""Tests for the memory block and the old keys it replaces."""
+"""Testes do bloco memory e das chaves antigas que ele substitui."""
 
 from pathlib import Path
 from typing import Any
@@ -29,7 +29,7 @@ MEMORY: dict[str, Any] = {
 
 
 def _load(root: Path, **changes: Any) -> dict[str, Any]:
-    """Write a platform with the memory block and load it."""
+    """Grava uma plataforma com o bloco memory e a carrega."""
     reserved = {"fromhost": {"base": 0x43FFFFF0, "size": 8}}
     data = {"memory": MEMORY, "reserved": reserved} | changes
     path = root / "platform.yaml"
@@ -40,7 +40,7 @@ def _load(root: Path, **changes: Any) -> dict[str, Any]:
 def test_the_block_gives_the_regions_and_the_four_choices(
     tmp_path: Path,
 ) -> None:
-    """Names and kinds are fixed; the choice is `type` and `on_bus`."""
+    """Nomes e tipos são fixos. A escolha é `type` e `on_bus`."""
     platform = _load(tmp_path)
     check_equal(
         [(r["name"], r.get("exec", False)) for r in platform["regions"]],
@@ -66,7 +66,7 @@ def test_the_block_gives_the_regions_and_the_four_choices(
 
 
 def test_a_chip_twice_in_the_data_is_refused(tmp_path: Path) -> None:
-    """The board has one SDRAM."""
+    """A placa tem uma SDRAM."""
     memory = dict(MEMORY)
     memory["data"] = [
         *MEMORY["data"],
@@ -85,7 +85,7 @@ def test_a_chip_twice_in_the_data_is_refused(tmp_path: Path) -> None:
     ],
 )
 def test_the_old_keys_are_refused(tmp_path: Path, key: str, text: str) -> None:
-    """`regions` and the four choices say how to migrate."""
+    """`regions` e as quatro escolhas dizem como migrar."""
     value: Any = (
         [{"name": "BOOT_MEMORY", "base": 0, "size": "4K", "kind": "rom"}]
         if key == "regions"
@@ -108,7 +108,7 @@ def test_the_old_keys_are_refused(tmp_path: Path, key: str, text: str) -> None:
 def test_a_bad_segment_is_refused(
     tmp_path: Path, change: dict[str, Any], text: str
 ) -> None:
-    """Each mistake in a segment has its own message."""
+    """Cada erro num segmento tem a própria mensagem."""
     memory = dict(MEMORY)
     memory["data"] = [dict(MEMORY["data"][0], **change)]
     with pytest.raises(ValueError, match=text):
@@ -116,14 +116,14 @@ def test_a_bad_segment_is_refused(
 
 
 def test_boot_takes_only_base_and_size(tmp_path: Path) -> None:
-    """`kind` and `exec` of the old BOOT_MEMORY are gone."""
+    """`kind` e `exec` da antiga BOOT_MEMORY não existem mais."""
     memory = dict(MEMORY, boot={"base": 0, "size": "4K", "exec": True})
     with pytest.raises(ValueError, match="no longer exists"):
         _load(tmp_path, memory=memory)
 
 
 def test_on_bus_comes_in_both_segments_or_in_none(tmp_path: Path) -> None:
-    """Without it the choice is left to `--memory`."""
+    """Sem ele a escolha fica com `--memory`."""
     data = dict(MEMORY["data"][0])
     del data["on_bus"]
     data["type"] = "onchip"

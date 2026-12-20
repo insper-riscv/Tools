@@ -1,4 +1,4 @@
-"""Read and write the SDRAM through its JTAG debug port."""
+"""Lê e escreve a SDRAM pela porta de depuração JTAG."""
 
 from riscv_tools.sdram_debug.core import (
     fill,

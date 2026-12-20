@@ -1,8 +1,8 @@
-"""The general-purpose timers of a platform: any number of them.
+"""Os temporizadores de uso geral de uma plataforma, quantos forem.
 
-A timer is an entry of `peripherals` with `kind: timer`, with a free
-name, its own `base` and its own window (`size` of at least 32 bytes,
-the eight registers of the timer):
+Um temporizador é uma entrada de `peripherals` com `kind: timer`, com um
+nome livre, a própria `base` e a própria janela (`size` de pelo menos 32
+bytes, os oito registradores do temporizador):
 
 ```yaml
 peripherals:
@@ -16,15 +16,16 @@ peripherals:
     size: 64
 ```
 
-The entry named `TIMER`, with no `kind`, is a timer too, so the
-platforms that have one timer keep working as they are written.
+A entrada chamada `TIMER`, sem `kind`, também é um temporizador, para
+que as plataformas com um temporizador sigam funcionando como estão
+escritas.
 
-Each timer has one interrupt source of the PLIC. A source that
-`interrupts.sources` names keeps its number; a timer that it does not
-name takes the smallest number from 5 up that no source uses and that
-is not one of the fixed lines of the SoC, in the order of
-`peripherals`. The number of a timer therefore depends only on the
-file, and the sources of the other peripherals never move.
+Cada temporizador tem uma fonte de interrupção do PLIC. Uma fonte que
+`interrupts.sources` nomeia mantém o número; um temporizador que ela não
+nomeia pega o menor número a partir de 5 que nenhuma fonte usa e que não
+é uma das linhas fixas do SoC, na ordem de `peripherals`. O número de um
+temporizador depende, portanto, só do arquivo, e as fontes dos outros
+periféricos nunca mudam.
 """
 
 import re
@@ -40,7 +41,7 @@ from riscv_tools.memory_map.kinds import KIND_TIMER, KINDS
 # A entrada sem `kind` com este nome é um temporizador.
 DEFAULT_TIMER_NAME = "TIMER"
 # As linhas do PLIC que o SoC liga por nome, fora a do temporizador:
-# UART, UART_JTAG, SWITCHES, KEYS e instruction memory.
+# UART, UART_JTAG, SWITCHES, KEYS e a memória de instruções.
 FIXED_LINES = (1, 2, 3, 4, 6)
 FIRST_TIMER_LINE = 5
 # Menor janela de um temporizador: oito registradores de uma palavra.
@@ -49,18 +50,18 @@ _NAME = re.compile(r"[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)*")
 
 
 def kind_of(item: dict[str, Any]) -> str | None:
-    """Tell the kind of a peripheral.
+    """Diz o tipo de um periférico.
 
     Parameters
     ----------
     item : dict of {str: Any}
-        One entry of `peripherals`, with its `name`.
+        Uma entrada de `peripherals`, com o `name`.
 
     Returns
     -------
     str or None
-        The `kind` as written; `timer` for the entry named `TIMER`
-        that has none; None for any other peripheral.
+        O `kind` como escrito; `timer` para a entrada chamada `TIMER`
+        que não tem um; None para qualquer outro periférico.
     """
     if "kind" in item:
         return str(item["kind"])
@@ -70,17 +71,18 @@ def kind_of(item: dict[str, Any]) -> str | None:
 
 
 def timer_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
-    """List the timers of the platform, in the order of `peripherals`.
+    """Lista os temporizadores da plataforma, na ordem de `peripherals`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of dict of {str: Any}
-        The completed entries (see `peripheral_list`) of kind `timer`.
+        As entradas completadas (veja `peripheral_list`) do tipo
+        `timer`.
     """
     return [
         item
@@ -90,37 +92,36 @@ def timer_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def soc_timer(platform: dict[str, Any]) -> bool:
-    """Tell whether the platform has at least one timer.
+    """Diz se a plataforma tem pelo menos um temporizador.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when one entry of `peripherals` is a timer.
+        True quando uma entrada de `peripherals` é um temporizador.
     """
     return bool(timer_list(platform))
 
 
 def auto_lines(taken: set[int], count: int) -> list[int]:
-    """Choose the interrupt lines of the timers that no source names.
+    """Escolhe as linhas dos temporizadores que nenhuma fonte nomeia.
 
     Parameters
     ----------
     taken : set of int
-        The numbers that the sources already use.
+        Os números que as fontes já usam.
     count : int
-        How many lines are needed.
+        Quantas linhas são necessárias.
 
     Returns
     -------
     list of int
-        The smallest numbers from `FIRST_TIMER_LINE` up that are
-        neither in `taken` nor one of `FIXED_LINES`, in ascending
-        order.
+        Os menores números a partir de `FIRST_TIMER_LINE` que não estão
+        em `taken` nem em `FIXED_LINES`, em ordem crescente.
     """
     found: list[int] = []
     line = FIRST_TIMER_LINE
@@ -132,20 +133,21 @@ def auto_lines(taken: set[int], count: int) -> list[int]:
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check the names, the kinds and the windows of the peripherals.
+    """Confere os nomes, os tipos e as janelas dos periféricos.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        V-P7 for a kind that does not exist, V-P8 for a timer window
-        under 32 bytes, V-P9 for a name that is not a VHDL identifier
-        or that repeats once in upper case, and V-P10 for a timer
-        pinned to a line that the SoC wires to another peripheral.
+        V-P7 para um tipo que não existe, V-P8 para uma janela de
+        temporizador menor que 32 bytes, V-P9 para um nome que não é um
+        identificador de VHDL ou que se repete em maiúsculas, e V-P10
+        para um temporizador preso a uma linha que o SoC liga a outro
+        periférico.
     """
     found: list[Mismatch] = []
     seen: set[str] = set()
@@ -167,12 +169,12 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def _problem(code: str, name: str, detail: str) -> Mismatch:
-    """Write one problem of a peripheral."""
+    """Escreve um problema de um periférico."""
     return Mismatch("platform", "", f"{code} peripheral {name}: {detail}")
 
 
 def _name_problems(name: str, seen: set[str]) -> list[Mismatch]:
-    """Check one name against the identifiers and the earlier names."""
+    """Confere um nome contra os identificadores e os anteriores."""
     found: list[Mismatch] = []
     if not _NAME.fullmatch(name):
         found.append(
@@ -192,7 +194,7 @@ def _name_problems(name: str, seen: set[str]) -> list[Mismatch]:
 def _timer_problems(
     item: dict[str, Any], pinned: int | None
 ) -> list[Mismatch]:
-    """Check the window and the pinned line of one timer."""
+    """Confere a janela e a linha presa de um temporizador."""
     found: list[Mismatch] = []
     name = str(item["name"])
     if int(item.get("size", TIMER_MIN_SIZE)) < TIMER_MIN_SIZE:
@@ -217,7 +219,7 @@ def _timer_problems(
 
 
 def _pinned(platform: dict[str, Any]) -> dict[str, int]:
-    """Read the ids of `interrupts.sources`, by upper-case name."""
+    """Lê os ids de `interrupts.sources`, pelo nome em maiúsculas."""
     section = platform_dict(platform, "interrupts")
     raw: list[dict[str, Any]] = section.get("sources") or []
     return {str(s["name"]).upper(): int(s["id"]) for s in raw}
@@ -226,23 +228,23 @@ def _pinned(platform: dict[str, Any]) -> dict[str, int]:
 def table(
     name: str, comment: str, rows: list[str], count: str = "TIMER_COUNT"
 ) -> str:
-    """Write one table of the peripherals, an array of `integer_vector`.
+    """Escreve uma tabela dos periféricos, um `integer_vector`.
 
     Parameters
     ----------
     name : str
-        The constant.
+        A constante.
     comment : str
-        The comment above it.
+        O comentário acima dela.
     rows : list of str
-        The value of each element, in order.
+        O valor de cada elemento, em ordem.
     count : str
-        The constant that holds the number of elements.
+        A constante que guarda o número de elementos.
 
     Returns
     -------
     str
-        The declaration; `others => 0` when `rows` is empty.
+        A declaração; `others => 0` quando `rows` é vazio.
     """
     body = (
         ",\n".join(f"\t\t{i} => {row}" for i, row in enumerate(rows))
@@ -257,21 +259,22 @@ def table(
 
 
 def vhdl_lines(platform: dict[str, Any]) -> str:
-    """Write the VHDL tables of the timers.
+    """Escreve as tabelas VHDL dos temporizadores.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        `TIMER_COUNT`, then `TIMER_INDICES` (the index of each timer in
-        `PERIPH_BASES`) and `TIMER_IRQ_IDS` (its source in the PLIC, 0
-        without a PLIC), each preceded by a blank line; the tables are
-        empty without timers. They read `<NAME>_INDEX` and `IRQ_<NAME>`
-        of the lines above, so they come after the interrupt constants.
+        `TIMER_COUNT`, depois `TIMER_INDICES` (o índice de cada
+        temporizador em `PERIPH_BASES`) e `TIMER_IRQ_IDS` (a fonte dele
+        no PLIC, 0 sem PLIC), cada um precedido de uma linha em branco;
+        as tabelas ficam vazias sem temporizadores. Elas leem
+        `<NAME>_INDEX` e `IRQ_<NAME>` das linhas acima, então vêm depois
+        das constantes de interrupção.
     """
     names = [str(item["name"]).upper() for item in timer_list(platform)]
     section = platform_dict(platform, "interrupts")

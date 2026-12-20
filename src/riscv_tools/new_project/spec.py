@@ -1,4 +1,4 @@
-"""The choices that define a new project and the checks on them."""
+"""As escolhas que definem um projeto novo e as validações delas."""
 
 import re
 from collections.abc import Collection
@@ -20,14 +20,14 @@ _OFF_WORDS = ("off", "0", "no")
 
 
 class ChoiceError(ValueError):
-    """A choice that is not accepted, with a code the app understands.
+    """Uma escolha não aceita, com um código que o aplicativo entende.
 
     Parameters
     ----------
     code : str
-        `invalid_spec`, `unknown_board` or `unavailable_target`.
+        `invalid_spec`, `unknown_board` ou `unavailable_target`.
     message : str
-        What is not accepted.
+        O que não é aceito.
     """
 
     def __init__(self, code: str, message: str) -> None:
@@ -37,20 +37,20 @@ class ChoiceError(ValueError):
 
 @dataclass(frozen=True)
 class _Named:
-    """The name, the board and the profile of a new project.
+    """O nome, a placa e o perfil de um projeto novo.
 
-    A field left at None takes the default of the board.
+    Um campo deixado em None assume o padrão da placa.
 
     Parameters
     ----------
     name : str
-        Identifier of the project (the slug of its name): lower case
-        letters, digits and hyphens. It names the platform, the folder
-        and the files.
+        Identificador do projeto (o nome convertido), com letras
+        minúsculas, dígitos e hifens. Ele nomeia a plataforma, a pasta e
+        os arquivos.
     board : str
-        A board of the catalog.
+        Uma placa do catálogo.
     profile : str or None
-        Profile of the core (`rv32im_zicclsm_zicntr_zihpm`).
+        Perfil do core (`rv32im_zicclsm_zicntr_zihpm`).
     """
 
     name: str
@@ -60,19 +60,19 @@ class _Named:
 
 @dataclass(frozen=True)
 class _Sizes(_Named):
-    """The sizes of the memories of a new project.
+    """Os tamanhos das memórias de um projeto novo.
 
     Parameters
     ----------
     instr_bytes : int or None
-        Size of the instruction memory (the instruction memory region),
-        in bytes.
+        Tamanho da memória de instruções (a região da memória de
+        instruções), em bytes.
     data_bytes : int or None
-        Size of the data memory region, in bytes.
+        Tamanho da região da memória de dados, em bytes.
     icache_bits : int or None
-        Size of the instruction cache in bits; 0 turns it off.
+        Tamanho da cache de instruções em bits; 0 a desliga.
     dcache_bits : int or None
-        Size of the data cache in bits; 0 turns it off.
+        Tamanho da cache de dados em bits; 0 a desliga.
     """
 
     instr_bytes: int | None = None
@@ -83,27 +83,27 @@ class _Sizes(_Named):
 
 @dataclass(frozen=True)
 class ProjectSpec(_Sizes):
-    """What the person chose for the new project.
+    """O que a pessoa escolheu para o projeto novo.
 
-    A field left at None takes the default of the board. Besides the
-    fields of `_Named` and `_Sizes` (name, board, profile and the sizes
-    of the memories), it holds the following.
+    Um campo deixado em None assume o padrão da placa. Além dos campos
+    de `_Named` e `_Sizes` (nome, placa, perfil e tamanhos das
+    memórias), há os seguintes.
 
     Parameters
     ----------
     title : str or None
-        The name of the project as the person typed it; None means the
-        identifier.
+        O nome do projeto como a pessoa digitou; None significa o
+        identificador.
     peripherals : tuple of str
-        The peripherals asked for, among the ones the board offers;
-        the UART of the console is always listed.
+        Os periféricos pedidos, entre os que a placa oferece; a UART do
+        console sempre é listada.
     target : str
-        What the project is for: `fpga`, `simulation` or `asic`.
+        Para que serve o projeto, `fpga`, `simulation` ou `asic`.
     software : bool
-        Whether the project compiles C programs.
+        Se o projeto compila programas C.
     console : str or None
-        `jtag` or `pins` (the UART on two pins of the board); None
-        takes the one of the target.
+        `jtag` ou `pins` (a UART em dois pinos da placa); None usa o do
+        alvo.
     """
 
     title: str | None = None
@@ -114,27 +114,27 @@ class ProjectSpec(_Sizes):
 
     @property
     def display(self) -> str:
-        """The name to show: as typed, or the identifier."""
+        """O nome a mostrar, como foi digitado ou o identificador."""
         return self.name if self.title is None else self.title
 
 
 def parse_size(text: str) -> int:
-    """Read a size such as `64K`, `1M` or `4096` into bytes.
+    """Transforma um tamanho como `64K`, `1M` ou `4096` em bytes.
 
     Parameters
     ----------
     text : str
-        The size, with an optional `K` or `M` suffix.
+        O tamanho, com sufixo `K` ou `M` opcional.
 
     Returns
     -------
     int
-        The size in bytes.
+        O tamanho em bytes.
 
     Raises
     ------
     ValueError
-        If the text is not a positive size.
+        Se o texto não for um tamanho positivo.
     """
     found = _SIZE.fullmatch(text.strip().upper())
     if found is None or int(found[1]) == 0:
@@ -143,22 +143,22 @@ def parse_size(text: str) -> int:
 
 
 def parse_cache(text: str) -> int:
-    """Read the size of a cache in bits, or `off`.
+    """Lê o tamanho de uma cache em bits, ou `off`.
 
     Parameters
     ----------
     text : str
-        `off` (or `0`) or a number of bits.
+        `off` (ou `0`) ou um número de bits.
 
     Returns
     -------
     int
-        The size in bits; 0 for a cache that is off.
+        O tamanho em bits; 0 para uma cache desligada.
 
     Raises
     ------
     ValueError
-        If the text is neither `off` nor a number of bits.
+        Se o texto não for `off` nem um número de bits.
     """
     word = text.strip().lower()
     if word in _OFF_WORDS:
@@ -169,7 +169,7 @@ def parse_cache(text: str) -> int:
 
 
 def _check_console(console: str | None) -> None:
-    """Refuse a console that is not one of `CONSOLES`."""
+    """Recusa um console que não esteja em `CONSOLES`."""
     if console is not None and console not in CONSOLES:
         raise ValueError(
             f"unknown console {console!r}; use one of: {', '.join(CONSOLES)}"
@@ -177,7 +177,7 @@ def _check_console(console: str | None) -> None:
 
 
 def _check_simulation(spec: ProjectSpec) -> None:
-    """Refuse what a simulated project does not have."""
+    """Recusa o que um projeto simulado não tem."""
     if spec.board:
         raise ValueError("a simulation project has no board")
     if spec.console == "pins":
@@ -189,7 +189,7 @@ def _check_simulation(spec: ProjectSpec) -> None:
 
 
 def _check_asic(spec: ProjectSpec) -> None:
-    """Refuse what an ASIC project does not have."""
+    """Recusa o que um projeto ASIC não tem."""
     if spec.board:
         raise ValueError("an asic project has no board")
     if spec.console == "jtag":
@@ -204,14 +204,14 @@ _BOARDLESS = {SIMULATION: _check_simulation, ASIC: _check_asic}
 
 
 def _check_sizes(spec: ProjectSpec) -> None:
-    """Refuse memory sizes the target cannot split into sectors."""
+    """Recusa tamanhos de memória que o alvo não divide em setores."""
     # Só a FPGA divide a memória de instruções em duas bancas.
     banks = BANK_COUNT if spec.target != ASIC else 1
     unit = SECTOR_BYTES * banks
     if spec.instr_bytes is not None and spec.instr_bytes % unit:
         raise ValueError(
             f"the instruction memory "
-            "holds two banks of whole {SECTOR_BYTES}-byte "
+            f"holds two banks of whole {SECTOR_BYTES}-byte "
             f"sectors, so its size must be a multiple of {unit} bytes"
         )
     if spec.data_bytes is not None and spec.data_bytes % SECTOR_BYTES:
@@ -225,21 +225,21 @@ def validate(
     boards: Collection[str],
     profiles: Collection[str],
 ) -> None:
-    """Check the choices against the catalog and the profile matrix.
+    """Valida as escolhas contra o catálogo e a matriz de perfis.
 
     Parameters
     ----------
     spec : ProjectSpec
-        The choices.
+        As escolhas.
     boards : Collection of str
-        The boards of the catalog.
+        As placas do catálogo.
     profiles : Collection of str
-        The names of the valid profiles.
+        Os nomes dos perfis válidos.
 
     Raises
     ------
     ValueError
-        With the first problem found, naming what is accepted.
+        Com o primeiro problema encontrado e o que é aceito.
     """
     check_slug(spec.name)
     _check_console(spec.console)

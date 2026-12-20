@@ -1,8 +1,8 @@
-"""End-to-end test of sim_runner.run_test against a real GHDL install.
+"""Teste de ponta a ponta do sim_runner.run_test com um GHDL real.
 
-Covers the whole chain (GHDL build, simulation, results.xml parsing) for
-a passing and a failing cocotb test (fixtures/sim_min/). Skipped if
-GHDL is missing.
+Cobre a cadeia toda (build do GHDL, simulação e leitura do results.xml)
+num teste cocotb que passa e num que falha (fixtures/sim_min/). É pulado
+se faltar o GHDL.
 """
 
 import importlib
@@ -19,10 +19,10 @@ from riscv_tools import sim_runner
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sim_min"
 FIXTURES_LIB = Path(__file__).resolve().parent / "fixtures" / "sim_lib"
-# cocotb_tools.runner's subprocess inherits PYTHONPATH from *this*
-# process' sys.path (see cocotb_tools.runner.Simulator._set_env), so
-# test_module below can use bare names ("test_pass") once this is on
-# sys.path, no __init__.py/dotted-package plumbing needed.
+# O subprocesso do cocotb_tools.runner herda o PYTHONPATH do sys.path
+# *deste* processo (ver cocotb_tools.runner.Simulator._set_env). Por
+# isso o test_module abaixo pode usar nomes simples ("test_pass") quando
+# isto está no sys.path, sem __init__.py nem pacotes com ponto.
 sys.path.insert(0, str(FIXTURES))
 sys.path.insert(0, str(FIXTURES_LIB))
 
@@ -51,7 +51,7 @@ end package body helper_pkg;
 
 
 def _helper_library(tmp_path: Path) -> dict[str, list[str]]:
-    """Write the helper library and describe it for build_libraries."""
+    """Grava a biblioteca auxiliar e a descreve ao build_libraries."""
     source = tmp_path / "helper.vhd"
     source.write_text(HELPER_VHDL)
     return {"helper": [str(source)]}
@@ -73,14 +73,14 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(name="dummy_hex")
 def _dummy_hex_fixture(tmp_path: Path) -> Path:
-    """Return the path of a placeholder hex file."""
+    """Dá o caminho de um arquivo hex de preenchimento."""
     hex_path = tmp_path / "dummy.hex"
     hex_path.write_text("00000000\n")
     return hex_path
 
 
 def test_sim_runner_reports_pass(tmp_path: Path, dummy_hex: Path) -> None:
-    """Sim runner reports pass."""
+    """O sim_runner relata sucesso."""
     passed = sim_runner.run_test(
         toplevel="dut",
         vhdl_sources=[str(FIXTURES / "dut.vhd")],
@@ -94,7 +94,7 @@ def test_sim_runner_reports_pass(tmp_path: Path, dummy_hex: Path) -> None:
 
 
 def test_sim_runner_reports_fail(tmp_path: Path, dummy_hex: Path) -> None:
-    """Sim runner reports fail."""
+    """O sim_runner relata falha."""
     passed = sim_runner.run_test(
         toplevel="dut",
         vhdl_sources=[str(FIXTURES / "dut.vhd")],
@@ -110,13 +110,13 @@ def test_sim_runner_reports_fail(tmp_path: Path, dummy_hex: Path) -> None:
 def test_sim_runner_parameters_reach_ghdl(
     tmp_path: Path, dummy_hex: Path
 ) -> None:
-    # dut.vhd's cycles generic defaults to 5 (test_pass passes well
-    # within its own 20-cycle poll loop). Overriding it to 50 via
-    # `parameters` must make the same otherwise-passing test fail,
-    # if `parameters` weren't actually reaching GHDL's `-g` (e.g. sat
-    # in .build() instead of .test(), which GHDL silently ignores),
-    # cycles would stay at its default and this would wrongly pass.
-    """Sim runner parameters reach ghdl."""
+    # O generic cycles do dut.vhd vale 5 por padrão, e o test_pass passa
+    # bem dentro do laço de 20 ciclos dele. Trocar para 50 por
+    # `parameters` tem de fazer o mesmo teste falhar. Se `parameters`
+    # não chegasse ao `-g` do GHDL (por exemplo, se ficasse no .build()
+    # em vez do .test(), que o GHDL ignora em silêncio), cycles ficaria
+    # no padrão e o teste passaria por engano.
+    """Os parameters do sim_runner chegam ao GHDL."""
     passed = sim_runner.run_test(
         toplevel="dut",
         vhdl_sources=[str(FIXTURES / "dut.vhd")],
@@ -165,18 +165,18 @@ def _run_lib_test(
 def test_sim_runner_libraries_flags_run_files_and_env(
     tmp_path: Path, dummy_hex: Path
 ) -> None:
-    # 42 comes from data.txt, copied into the run directory; +1 from
-    # helper.bump, in a library analyzed separately and found by -P;
-    # the library only analyzes with -fsynopsys; EXPECTED reaches the
-    # cocotb module as an environment variable.
-    """Sim runner libraries flags run files and env."""
+    # O 42 vem do data.txt, copiado para a pasta da execução. O +1 vem
+    # de helper.bump, numa biblioteca analisada à parte e achada por -P,
+    # que só analisa com -fsynopsys. EXPECTED chega ao módulo cocotb
+    # como variável de ambiente.
+    """Bibliotecas, flags, arquivos e ambiente chegam ao sim_runner."""
     check_is(_run_lib_test(tmp_path, dummy_hex, flags=["-fsynopsys"]), True)
 
 
 def test_sim_runner_env_reaches_the_test_module(
     tmp_path: Path, dummy_hex: Path
 ) -> None:
-    """Sim runner env reaches the test module."""
+    """O ambiente do sim_runner chega ao módulo de teste."""
     check_is(
         _run_lib_test(tmp_path, dummy_hex, flags=["-fsynopsys"], expected=99),
         False,
@@ -186,7 +186,7 @@ def test_sim_runner_env_reaches_the_test_module(
 def test_build_libraries_needs_the_flags_the_library_needs(
     tmp_path: Path,
 ) -> None:
-    """Build libraries needs the flags the library needs."""
+    """build_libraries precisa das flags que a biblioteca pede."""
     with pytest.raises(subprocess.CalledProcessError):
         sim_runner.build_libraries(
             _helper_library(tmp_path),
@@ -199,7 +199,7 @@ def test_build_libraries_needs_the_flags_the_library_needs(
 def test_expand_env_replaces_variables(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Expand env replaces variables."""
+    """A expansão de ambiente substitui as variáveis."""
     monkeypatch.setenv("SIM_TEST_DIR", "/opt/quartus")
 
     check_equal(sim_runner.expand_env("$SIM_TEST_DIR/eda"), "/opt/quartus/eda")
@@ -211,7 +211,7 @@ def test_expand_env_replaces_variables(
 def test_expand_env_rejects_an_unset_variable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Expand env rejects an unset variable."""
+    """A expansão de ambiente recusa variável não definida."""
     monkeypatch.delenv("SIM_TEST_UNSET", raising=False)
 
     with pytest.raises(SystemExit, match="SIM_TEST_UNSET"):
@@ -222,7 +222,7 @@ def test_run_suite_isolates_work_directories_by_simulation_profile(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Run suite isolates work directories by simulation profile."""
+    """A suíte separa as pastas de trabalho por perfil de simulação."""
     work_dirs: list[Path] = []
 
     def fake_run_test(**kwargs: Any) -> bool:

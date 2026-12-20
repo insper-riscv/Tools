@@ -1,4 +1,4 @@
-"""Tests for the `memory` section and the `--memory` option."""
+"""Testes da seção `memory` e da opção `--memory`."""
 
 import itertools
 import re
@@ -56,24 +56,24 @@ PACKAGE = "out/map_pkg.vhd"
 
 @pytest.fixture(autouse=True)
 def _no_override() -> Iterator[None]:
-    """Start each test with the memory of the platform."""
+    """Começa cada teste com a memória da plataforma."""
     set_memory_override(None)
     yield
     set_memory_override(None)
 
 
 def _platform(**changes: Any) -> dict[str, Any]:
-    """Copy the platform and replace top-level sections.
+    """Copia a plataforma e troca seções do topo.
 
     Parameters
     ----------
     **changes : Any
-        Sections to replace; None removes the section.
+        Seções a trocar. None remove a seção.
 
     Returns
     -------
     dict of {str: Any}
-        The platform.
+        A plataforma.
     """
     platform = deepcopy(PLATFORM)
     for key, value in changes.items():
@@ -85,19 +85,19 @@ def _platform(**changes: Any) -> dict[str, Any]:
 
 
 def _render(root: Path, platform: dict[str, Any]) -> str:
-    """Write the platform and render its VHDL package.
+    """Grava a plataforma e gera o pacote VHDL dela.
 
     Parameters
     ----------
     root : Path
-        The project root.
+        A raiz do projeto.
     platform : dict of {str: Any}
-        The platform.
+        A plataforma.
 
     Returns
     -------
     str
-        The package.
+        O pacote.
     """
     path = root / "platform.yaml"
     path.write_text(dump_platform(platform))
@@ -105,29 +105,29 @@ def _render(root: Path, platform: dict[str, Any]) -> str:
 
 
 def _choice(rom: str, ram: str, icache: str, dcache: str) -> str:
-    """Spell a combination as the value of `--memory`.
+    """Escreve uma combinação como o valor de `--memory`.
 
     Parameters
     ----------
     rom : str
-        `int` or `ext`.
+        `int` ou `ext`.
     ram : str
-        `int` or `ext`.
+        `int` ou `ext`.
     icache : str
-        `on` or `off`.
+        `on` ou `off`.
     dcache : str
-        `on` or `off`.
+        `on` ou `off`.
 
     Returns
     -------
     str
-        The comma list.
+        A lista separada por vírgulas.
     """
     return f"instr={rom},data={ram},icache={icache},dcache={dcache}"
 
 
 def test_the_memory_section_writes_the_constants(tmp_path: Path) -> None:
-    """The package has the choice, the sizes and the port flags."""
+    """O pacote tem a escolha, os tamanhos e as flags das portas."""
     text = _render(tmp_path, _platform())
     check_in("constant MEM_INSTR_ON_BUS        : boolean  := true;", text)
     check_in("constant MEM_DATA_ON_BUS         : boolean  := true;", text)
@@ -142,7 +142,7 @@ def test_the_memory_section_writes_the_constants(tmp_path: Path) -> None:
 def test_a_platform_without_memory_keeps_the_old_package(
     tmp_path: Path,
 ) -> None:
-    """Without `memory` none of the new constants appears."""
+    """Sem `memory` nenhuma das constantes novas aparece."""
     text = _render(tmp_path, _platform(memory=None))
     for name in ("MEM_L1I", "SIZE_BITS", "VIA_PORT", "ON_BUS"):
         check_not_in(name, text)
@@ -151,7 +151,7 @@ def test_a_platform_without_memory_keeps_the_old_package(
 def test_nine_of_the_sixteen_combinations_are_valid(
     tmp_path: Path,
 ) -> None:
-    """The caches need their memory on the bus: seven are refused."""
+    """As caches pedem a memória no barramento. Sete são recusadas."""
     packages: set[str] = set()
     refused = 0
     for rom, ram, icache, dcache in itertools.product(
@@ -174,7 +174,7 @@ def test_nine_of_the_sixteen_combinations_are_valid(
 
 
 def test_off_caches_have_the_minimum_size(tmp_path: Path) -> None:
-    """A cache that is off writes 256 bits."""
+    """Uma cache desligada escreve 256 bits."""
     set_memory_override(_choice("int", "int", "off", "off"))
     text = _render(tmp_path, _platform())
     check_in("MEM_L1I_SIZE_BITS    : positive := 256;", text)
@@ -184,7 +184,7 @@ def test_off_caches_have_the_minimum_size(tmp_path: Path) -> None:
 def test_the_override_without_a_section_needs_the_four_keys(
     tmp_path: Path,
 ) -> None:
-    """A platform with no `memory` takes the choice from `--memory`."""
+    """Uma plataforma sem `memory` pega a escolha de `--memory`."""
     set_memory_override(_choice("ext", "int", "on", "off"))
     text = _render(tmp_path, _platform(memory=None))
     check_in("MEM_INSTR_ON_BUS        : boolean  := true;", text)
@@ -195,7 +195,7 @@ def test_the_override_without_a_section_needs_the_four_keys(
 
 
 def test_a_size_in_the_override_turns_the_cache_on(tmp_path: Path) -> None:
-    """`icache=512` is an enabled cache of 512 bits."""
+    """`icache=512` é uma cache ligada de 512 bits."""
     set_memory_override("icache=512,dcache=off")
     text = _render(tmp_path, _platform())
     check_in("MEM_L1I_SIZE_BITS    : positive := 512;", text)
@@ -213,7 +213,7 @@ def test_a_size_in_the_override_turns_the_cache_on(tmp_path: Path) -> None:
     ],
 )
 def test_a_malformed_override_is_rejected(text: str, message: str) -> None:
-    """The message names the pair that is wrong."""
+    """A mensagem diz o par que está errado."""
     with pytest.raises(ValueError, match=message):
         set_memory_override(text)
 
@@ -221,7 +221,7 @@ def test_a_malformed_override_is_rejected(text: str, message: str) -> None:
 def test_the_flag_reaches_the_generated_package(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`--memory` of the command line picks the combination."""
+    """`--memory` da linha de comando escolhe a combinação."""
     (tmp_path / "platform.yaml").write_text(dump_platform(PLATFORM))
     argv = ["riscv-tools", "--root", str(tmp_path)]
     argv += ["--memory", _choice("int", "int", "off", "off")]
@@ -238,7 +238,7 @@ def test_the_flag_reaches_the_generated_package(
 def test_a_bad_flag_stops_the_command(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A malformed `--memory` is an argument error."""
+    """Um `--memory` malformado é erro de argumento."""
     monkeypatch.setattr(
         sys,
         "argv",
@@ -251,19 +251,19 @@ def test_a_bad_flag_stops_the_command(
 
 
 def _bad(section: dict[str, Any], **changes: Any) -> dict[str, Any]:
-    """Replace entries of the memory section of the platform.
+    """Troca entradas da seção memory da plataforma.
 
     Parameters
     ----------
     section : dict of {str: Any}
-        Entries of `memory`; None removes the entry.
+        Entradas de `memory`. None remove a entrada.
     **changes : Any
-        Top-level sections to replace.
+        Seções do topo a trocar.
 
     Returns
     -------
     dict of {str: Any}
-        The platform.
+        A plataforma.
     """
     memory = deepcopy(MEMORY)
     for key, value in section.items():
@@ -306,13 +306,13 @@ def _bad(section: dict[str, Any], **changes: Any) -> dict[str, Any]:
 def test_a_malformed_section_is_rejected(
     platform: dict[str, Any], message: str
 ) -> None:
-    """V1 and V2 fail with the field that is wrong."""
+    """V1 e V2 falham dizendo o campo errado."""
     problems = [str(p) for p in validate_platform(platform)]
     check(any(re.search(message, p) for p in problems), str(problems))
 
 
 def test_memory_must_be_a_mapping() -> None:
-    """A list under `memory` is rejected."""
+    """Uma lista sob `memory` é recusada."""
     problems = [str(p) for p in validate_platform(_platform(memory=[1]))]
     check(any("must be a mapping" in p for p in problems), str(problems))
 
@@ -320,7 +320,7 @@ def test_memory_must_be_a_mapping() -> None:
 def test_the_old_external_flags_cannot_sit_beside_memory(
     tmp_path: Path,
 ) -> None:
-    """`instr_external` of `generate.vhdl` excludes `memory`."""
+    """`instr_external` de `generate.vhdl` exclui `memory`."""
     platform = _platform()
     platform["generate"]["vhdl"]["instr_external"] = True
     with pytest.raises(ValueError, match=r"generate\.vhdl\.instr_external"):
@@ -328,21 +328,21 @@ def test_the_old_external_flags_cannot_sit_beside_memory(
 
 
 def _big_ram(base: str, size: str, fromhost: str) -> dict[str, Any]:
-    """Build a platform whose RAM is placed at base with the given size.
+    """Monta uma plataforma com a RAM em base e o tamanho dado.
 
     Parameters
     ----------
     base : str
-        The base of the RAM.
+        A base da RAM.
     size : str
-        The size of the RAM.
+        O tamanho da RAM.
     fromhost : str
-        The address of the host word, inside the RAM.
+        O endereço da palavra do hospedeiro, dentro da RAM.
 
     Returns
     -------
     dict of {str: Any}
-        The platform.
+        A plataforma.
     """
     regions = deepcopy(MAP_REGIONS)
     regions[2] |= {"base": base, "size": size}
@@ -352,7 +352,7 @@ def _big_ram(base: str, size: str, fromhost: str) -> dict[str, Any]:
 
 
 def test_a_region_across_the_last_window_is_rejected(tmp_path: Path) -> None:
-    """V3: no window up to 512 MiB holds a region across its edge."""
+    """V3: janela de até 512 MiB não contém região que cruze a borda."""
     platform = _big_ram("0x1FFF0000", "128K", "0x1FFFFFF0")
     with pytest.raises(ValueError, match="512 MiB window"):
         _render(tmp_path, platform)
@@ -361,7 +361,7 @@ def test_a_region_across_the_last_window_is_rejected(tmp_path: Path) -> None:
 
 
 def test_the_window_widens_to_hold_the_ram(tmp_path: Path) -> None:
-    """V3: a 128 MiB RAM makes the window of the cache tag 128 MiB."""
+    """V3: RAM de 128 MiB faz a janela da tag da cache ter 128 MiB."""
     platform = _big_ram("0x40000000", "128M", "0x47FFFFF0")
     check_in(
         "MEM_L1I_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
@@ -374,7 +374,7 @@ def test_the_window_widens_to_hold_the_ram(tmp_path: Path) -> None:
 def test_a_region_that_crosses_64_mib_fits_a_wider_window(
     tmp_path: Path,
 ) -> None:
-    """V3: 0x3FF0000 to 0x4010000 sits in one 128 MiB window."""
+    """V3: 0x3FF0000 a 0x4010000 cabe numa janela de 128 MiB."""
     platform = _big_ram("0x3FF0000", "128K", "0x400FFF0")
     check_in(
         "MEM_L1I_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
@@ -384,7 +384,7 @@ def test_a_region_that_crosses_64_mib_fits_a_wider_window(
 def test_the_simulation_gets_the_window_only_when_it_is_wide(
     tmp_path: Path,
 ) -> None:
-    """The parameters carry CACHE_WINDOW_BITS above the default only."""
+    """Os parâmetros só levam CACHE_WINDOW_BITS acima do padrão."""
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_platform()))
     parameters = config_from_platform(path)["sim"]["parameters"]
@@ -396,17 +396,17 @@ def test_the_simulation_gets_the_window_only_when_it_is_wide(
 
 
 def _big_rom(device: str) -> dict[str, Any]:
-    """Build a platform whose ROM is 2 MiB of the given device.
+    """Monta uma plataforma com ROM de 2 MiB do dispositivo dado.
 
     Parameters
     ----------
     device : str
-        The `memory.rom.device`.
+        O `memory.rom.device`.
 
     Returns
     -------
     dict of {str: Any}
-        The platform.
+        A plataforma.
     """
     regions = deepcopy(MAP_REGIONS)
     regions[1] |= {"size": "2M"}
@@ -422,7 +422,7 @@ def _big_rom(device: str) -> dict[str, Any]:
 
 
 def test_a_rom_above_one_mebibyte_is_accepted(tmp_path: Path) -> None:
-    """The window of the region router follows the end of the ROM."""
+    """A janela do roteador de regiões segue o fim da ROM."""
     regions = deepcopy(MAP_REGIONS)
     regions[1] |= {"size": "2M"}
     regions[2] |= {"base": "0x300000"}
@@ -435,12 +435,12 @@ def test_a_rom_above_one_mebibyte_is_accepted(tmp_path: Path) -> None:
 def test_a_chip_rom_above_one_mebibyte_is_accepted(
     tmp_path: Path, device: str
 ) -> None:
-    """A chip is not held to a size either."""
+    """Um chip também não fica preso a um tamanho."""
     check_in("INSTR", _render(tmp_path, _big_rom(device)))
 
 
 def test_a_cache_needs_the_bypassed_host_words(tmp_path: Path) -> None:
-    """V10: the host words sit in the page the cache skips."""
+    """V10: as palavras do hospedeiro ficam na página sem cache."""
     with pytest.raises(ValueError, match=r"needs reserved\.fromhost"):
         _render(tmp_path, _platform(reserved={}))
     moved = {"fromhost": {"base": "0x9000", "size": "8"}}
@@ -451,7 +451,7 @@ def test_a_cache_needs_the_bypassed_host_words(tmp_path: Path) -> None:
 
 
 def test_notes_say_what_is_not_an_error() -> None:
-    """The path of the peripherals is a remark, not an error."""
+    """O caminho dos periféricos é uma observação, não um erro."""
     set_memory_override(_choice("ext", "ext", "on", "on"))
     notes = memory_notes(_platform(peripherals=[{"name": "U"}]))
     check_equal(len(notes), 1)
@@ -463,7 +463,7 @@ def test_notes_say_what_is_not_an_error() -> None:
 def test_the_config_carries_the_choice_and_the_widths(
     tmp_path: Path,
 ) -> None:
-    """The simulation gets the choice; internal memories get widths."""
+    """A simulação recebe a escolha e as memórias internas, larguras."""
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_platform()))
     parameters = config_from_platform(path)["sim"]["parameters"]
@@ -482,7 +482,7 @@ def test_the_config_carries_the_choice_and_the_widths(
 def test_listed_widths_win_and_no_memory_adds_nothing(
     tmp_path: Path,
 ) -> None:
-    """`config.addr_widths` is kept; no `memory` adds no parameter."""
+    """`config.addr_widths` fica. Sem `memory` não entra parâmetro."""
     path = tmp_path / "platform.yaml"
     listed = _platform()
     listed["config"]["addr_widths"] = ["data"]
@@ -499,7 +499,7 @@ def test_listed_widths_win_and_no_memory_adds_nothing(
 
 
 def test_the_board_fields_of_a_memory_are_known_fields() -> None:
-    """The fields of the board catalog are not typos."""
+    """Os campos do catálogo de placas não são erros de digitação."""
     platform = {
         "regions": [
             {"name": "BOOT_MEMORY", "base": "0x0", "size": "4K"},
@@ -528,7 +528,7 @@ def test_the_board_fields_of_a_memory_are_known_fields() -> None:
 
 
 def test_the_write_buffer_and_scratch_are_fields_of_dcache() -> None:
-    """The write buffer and the internal memory pass the field check."""
+    """O buffer de escrita e a memória interna passam nos campos."""
     memory = deepcopy(MEMORY)
     memory["dcache"].update(
         {"write_buffer": 4, "scratch_kib": 32, "scratch_base": 0x43FE8000}
@@ -541,7 +541,7 @@ def test_the_write_buffer_and_scratch_are_fields_of_dcache() -> None:
 def test_a_write_buffer_outside_zero_to_sixteen_is_rejected(
     depth: Any,
 ) -> None:
-    """A depth that is not an integer from 0 to 16 names the field."""
+    """Profundidade que não é inteiro de 0 a 16 diz o campo."""
     memory = deepcopy(MEMORY)
     memory["dcache"]["write_buffer"] = depth
     problems = [str(p) for p in validate_platform(_platform(memory=memory))]
@@ -554,7 +554,7 @@ def test_a_write_buffer_outside_zero_to_sixteen_is_rejected(
 def test_the_bypassed_page_holds_the_last_byte_of_the_ram(
     tmp_path: Path,
 ) -> None:
-    """A RAM that ends in the middle of a page bypasses that page."""
+    """Uma RAM que acaba no meio de uma página contorna essa página."""
     # A DATA vai de 0x8000 a 0x30800: a última página é a 0x30.
     platform = _big_ram("0x8000", "162K", "0x307F0")
     check_in('x"00030"', _render(tmp_path, platform))

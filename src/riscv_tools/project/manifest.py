@@ -1,4 +1,4 @@
-"""The file that tells the commands which project they work on."""
+"""O arquivo que diz aos comandos em qual projeto eles trabalham."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,21 +14,21 @@ PROJECT_FILE = "project.yaml"
 
 @dataclass(frozen=True)
 class Manifest:
-    """What a project folder remembers about itself.
+    """O que uma pasta de projeto lembra sobre si mesma.
 
     Parameters
     ----------
     name : str
-        Name of the project as the person typed it.
+        Nome do projeto como a pessoa o digitou.
     slug : str
-        Identifier derived from the name; it names the platform, the
-        folder and the files.
+        Identificador derivado do nome; ele nomeia a plataforma, a pasta
+        e os arquivos.
     board : str
-        Board of the catalog the platform is built on.
+        Placa do catálogo sobre a qual a plataforma é construída.
     repo : str
-        Folder of the workspace, from the project.
+        Pasta do workspace, a partir do projeto.
     platform : str
-        Folder of the platform, from the checkout.
+        Pasta da plataforma, a partir do checkout.
     """
 
     name: str
@@ -38,65 +38,65 @@ class Manifest:
     platform: str
 
     def repo_path(self, project: Path) -> Path:
-        """Locate the checkout.
+        """Localiza o checkout.
 
         Parameters
         ----------
         project : Path
-            The project folder.
+            A pasta do projeto.
 
         Returns
         -------
         Path
-            The workspace.
+            O workspace.
         """
         return project / self.repo
 
     def has_platform_base(self, project: Path) -> bool:
-        """Tell whether the workspace mounts the Platform base.
+        """Diz se o workspace monta a base Platform.
 
-        Such a project compiles and programs on its own `config.yaml`;
-        an older one holds an `Insper-RISC-V` clone without the base and
-        uses `Tests`. Only the workspace of the project counts, not the
-        layout of the `Tests` repository.
+        Um projeto assim compila e programa com o próprio `config.yaml`;
+        um mais antigo tem um clone do `Insper-RISC-V` sem a base e usa
+        o `Tests`. Só o workspace do projeto conta, não o layout do
+        repositório `Tests`.
 
         Parameters
         ----------
         project : Path
-            The project folder.
+            A pasta do projeto.
 
         Returns
         -------
         bool
-            True when `Platform/paths.yaml` is in the workspace.
+            True quando `Platform/paths.yaml` está no workspace.
         """
         return (self.repo_path(project) / "Platform/paths.yaml").is_file()
 
     def config_path(self) -> str:
-        """Name the `config.yaml` of the platform, from the checkout.
+        """Nomeia o `config.yaml` da plataforma, a partir do checkout.
 
         Returns
         -------
         str
-            The path of the file.
+            O caminho do arquivo.
         """
         return f"{self.platform}/config.yaml"
 
 
 def write_manifest(project: Path, manifest: Manifest) -> Path:
-    """Write the manifest of a project.
+    """Grava o manifesto de um projeto.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        What to write.
+        O que gravar.
 
     Returns
     -------
     Path
-        The file that was written.
+        O arquivo que foi gravado.
     """
     path = project / PROJECT_FILE
     fields = {
@@ -114,22 +114,23 @@ def write_manifest(project: Path, manifest: Manifest) -> Path:
 
 
 def read_manifest(path: Path) -> Manifest:
-    """Read a manifest.
+    """Lê um manifesto.
 
     Parameters
     ----------
     path : Path
-        The `project.yaml`.
+        O `project.yaml`.
 
     Returns
     -------
     Manifest
-        The fields of the file.
+        Os campos do arquivo.
 
     Raises
     ------
     ValueError
-        If the file is not valid YAML, not a mapping or lacks a field.
+        Se o arquivo não é YAML válido, não é um mapeamento ou não tem
+        um campo.
     """
     data = load_yaml(path)
     if not isinstance(data, dict):
@@ -151,22 +152,22 @@ def read_manifest(path: Path) -> Manifest:
 
 
 def find_manifest(start: Path) -> tuple[Path, Manifest]:
-    """Find the project that holds a folder.
+    """Acha o projeto que contém uma pasta.
 
     Parameters
     ----------
     start : Path
-        A folder inside the project, or the project itself.
+        Uma pasta dentro do projeto, ou o próprio projeto.
 
     Returns
     -------
     tuple of (Path, Manifest)
-        The project folder and its manifest.
+        A pasta do projeto e o manifesto dele.
 
     Raises
     ------
     FileNotFoundError
-        If no folder from `start` up to the root has a `project.yaml`.
+        Se nenhuma pasta de `start` até a raiz tem um `project.yaml`.
     """
     for folder in (start, *start.parents):
         if (folder / PROJECT_FILE).is_file():

@@ -1,4 +1,4 @@
-"""Read the JSON document `new-project --spec` takes."""
+"""Lê o documento JSON que `new-project --spec` recebe."""
 
 import json
 from collections.abc import Callable
@@ -30,14 +30,14 @@ _OPTIONAL = (
 
 @dataclass(frozen=True)
 class SpecFile:
-    """What a spec document asks for.
+    """O que um documento de especificação pede.
 
     Parameters
     ----------
     spec : ProjectSpec
-        The choices of the project.
+        As escolhas do projeto.
     generate : bool
-        Whether to generate the files that follow from the platform.
+        Se gera os arquivos que decorrem da plataforma.
     """
 
     spec: ProjectSpec
@@ -45,23 +45,23 @@ class SpecFile:
 
 
 def read_request(text: str) -> dict[str, Any]:
-    """Read a JSON request and check its `schema_version`.
+    """Lê um pedido JSON e confere o `schema_version` dele.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     dict of {str: Any}
-        The fields.
+        Os campos.
 
     Raises
     ------
     ApiError
-        `invalid_request` for a text that is not a JSON object and
-        `unsupported_schema` for another version.
+        `invalid_request` para um texto que não é um objeto JSON e
+        `unsupported_schema` para outra versão.
     """
     try:
         found = json.loads(text)
@@ -81,7 +81,7 @@ def read_request(text: str) -> dict[str, Any]:
 def _typed(
     fields: dict[str, Any], key: str, kind: type, default: Any = None
 ) -> Any:
-    """Read an optional field with its type; null takes the default."""
+    """Lê um campo opcional com o tipo dele. Null assume o padrão."""
     value = fields.get(key)
     if value is None:
         return default
@@ -94,13 +94,13 @@ def _typed(
 def _size(
     fields: dict[str, Any], key: str, parse: Callable[[str], int]
 ) -> int | None:
-    """Read an optional size, a number or a text such as `64K`."""
+    """Lê um tamanho opcional, número ou texto como `64K`."""
     value = fields.get(key)
     return None if value is None else parse(str(value))
 
 
 def _names(fields: dict[str, Any]) -> tuple[str, ...]:
-    """Read the list of peripherals."""
+    """Lê a lista de periféricos."""
     listed: list[Any] = _typed(fields, "peripherals", list, [])
     names = tuple(str(name).lower() for name in listed)
     if len(set(names)) != len(names):
@@ -109,7 +109,7 @@ def _names(fields: dict[str, Any]) -> tuple[str, ...]:
 
 
 def _check_keys(fields: dict[str, Any]) -> None:
-    """Refuse an unknown or a missing field."""
+    """Recusa um campo desconhecido ou ausente."""
     unknown = sorted(set(fields) - set(_REQUIRED) - set(_OPTIONAL))
     if unknown:
         raise ApiError("invalid_spec", f"unknown fields: {unknown}")
@@ -119,22 +119,22 @@ def _check_keys(fields: dict[str, Any]) -> None:
 
 
 def read_spec(text: str) -> SpecFile:
-    """Read the document of `new-project --spec`.
+    """Lê o documento de `new-project --spec`.
 
     Parameters
     ----------
     text : str
-        The document.
+        O documento.
 
     Returns
     -------
     SpecFile
-        The choices.
+        As escolhas.
 
     Raises
     ------
     ApiError
-        If the document does not follow the contract.
+        Se o documento não segue o contrato.
     """
     fields = read_request(text)
     _check_keys(fields)

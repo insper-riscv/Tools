@@ -13,7 +13,7 @@ LINK = JtagLink("cable", "chip")
 
 
 def reply(text: str) -> Callable[..., subprocess.CompletedProcess[str]]:
-    """Stand for run_tcl: answer with the given `WORDS=` values."""
+    """Faz as vezes do run_tcl: responde com os `WORDS=` dados."""
 
     def run(*_: object) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess([], 0, f"WORDS={text}\n", "")

@@ -1,4 +1,4 @@
-"""Check the consistency of a memory map before any copy is read."""
+"""Confere a consistência do mapa antes de ler qualquer cópia."""
 
 from typing import Any, cast
 
@@ -32,30 +32,30 @@ LEGACY_FIELDS = ("id", "offset", "padding")
 
 
 def hex_text(value: int) -> str:
-    """Format an integer as hexadecimal, keeping the sign in front.
+    """Formata um inteiro em hexadecimal, com o sinal na frente.
 
     Parameters
     ----------
     value : int
-        The number.
+        O número.
 
     Returns
     -------
     str
-        `0x1F`, or `-0x8` for a negative value.
+        `0x1F`, ou `-0x8` para um valor negativo.
     """
     return f"-0x{-value:X}" if value < 0 else f"0x{value:X}"
 
 
 def span(base: int, size: int) -> str:
-    """Format an address range for messages.
+    """Formata um intervalo de endereços para as mensagens.
 
     Parameters
     ----------
     base : int
-        First address.
+        O primeiro endereço.
     size : int
-        Length in bytes.
+        O comprimento em bytes.
 
     Returns
     -------
@@ -66,19 +66,20 @@ def span(base: int, size: int) -> str:
 
 
 def overlaps(label: str, spans: list[tuple[str, int, int]]) -> list[Mismatch]:
-    """Find pairs of ranges that overlap.
+    """Acha pares de intervalos que se sobrepõem.
 
     Parameters
     ----------
     label : str
-        What the ranges are, for the message (`regions`, `reserved`).
+        O que os intervalos são, para a mensagem (`regions`,
+        `reserved`).
     spans : list of tuple of (str, int, int)
-        `(name, base, size)` of each range.
+        `(name, base, size)` de cada intervalo.
 
     Returns
     -------
     list of Mismatch
-        One per overlapping pair.
+        Um por par sobreposto.
     """
     return [
         Mismatch("platform", "", f"{label} {name_a} and {name_b} overlap")
@@ -93,23 +94,23 @@ def _boot_problems(
     spans: list[tuple[str, int, int]],
     execs: list[tuple[str, int, int]],
 ) -> list[Mismatch]:
-    """Check the boot entry points against the regions.
+    """Confere os pontos de entrada do boot contra as regiões.
 
     Parameters
     ----------
     boot : dict of {str: Any}
-        The platform's `boot` section.
+        A seção `boot` da plataforma.
     spans : list of tuple of (str, int, int)
-        Every region, in declaration order (the first is the boot
-        memory).
+        Todas as regiões, na ordem da declaração (a primeira é a memória
+        de boot).
     execs : list of tuple of (str, int, int)
-        The executable regions.
+        As regiões executáveis.
 
     Returns
     -------
     list of Mismatch
-        `entry` outside every executable region, `wait_restart` outside
-        the first region.
+        `entry` fora de toda região executável e `wait_restart` fora da
+        primeira região.
     """
     problems: list[Mismatch] = []
     if "entry" in boot and not any(
@@ -134,20 +135,20 @@ def _boot_problems(
 def _bits(
     platform: dict[str, Any], xlen: int | None
 ) -> tuple[int, list[Mismatch]]:
-    """Read the address width.
+    """Lê a largura do endereço.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     xlen : int or None
-        The register width, or None to read it off the profile.
+        A largura dos registradores, ou None para lê-la do perfil.
 
     Returns
     -------
     tuple of (int, list of Mismatch)
-        The width (32 when `address_bits` is invalid) and the
-        V-A1 problem, if any.
+        A largura (32 quando `address_bits` é inválido) e o problema
+        V-A1, se houver.
     """
     try:
         return address_bits(platform, xlen), []
@@ -158,19 +159,19 @@ def _bits(
 
 
 def _removed_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Refuse the keys that the free peripheral addresses removed.
+    """Recusa as chaves que os endereços livres removeram.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        One per `periph_window` at the top and per `ext_base` or
-        `periph_base` in `generate.vhdl`: the core no longer knows an
-        external or peripheral window.
+        Um por `periph_window` no topo e por `ext_base` ou `periph_base`
+        em `generate.vhdl`, porque o núcleo não conhece mais uma janela
+        externa ou de periféricos.
     """
     vhdl = cast(
         dict[str, Any], platform_dict(platform, "generate").get("vhdl") or {}
@@ -192,24 +193,26 @@ def _removed_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def _core_map_problems(platform: dict[str, Any], bits: int) -> list[Mismatch]:
-    """Check the order of the regions of the core (V-M1 to V-M5).
+    """Confere a ordem das regiões do núcleo (V-M1 a V-M5).
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `config` or `generate.vhdl` names the
-        instruction memory and the data memory in `rom` and `ram`.
+        A plataforma carregada, em que `config` ou `generate.vhdl`
+        nomeia a memória de instruções e a memória de dados em `instr` e
+        `data`.
     bits : int
-        The width of the physical address.
+        A largura do endereço físico.
 
     Returns
     -------
     list of Mismatch
-        The BOOT_MEMORY (the first region) must start at 0, end at or
-        before the instruction memory, which has a positive size and
-        ends at or before the data memory, which has a positive size and
-        fits the address space. Empty when the platform names neither
-        the instruction memory nor the data memory.
+        A BOOT_MEMORY (a primeira região) precisa começar em 0 e
+        terminar na memória de instruções ou antes, que tem tamanho
+        positivo e termina na memória de dados ou antes, que tem tamanho
+        positivo e cabe no espaço de endereços. Vazio quando a
+        plataforma não nomeia nem a memória de instruções nem a memória
+        de dados.
     """
     flash = memory.region_span(platform, "instr")
     ram = memory.region_span(platform, "data")
@@ -255,7 +258,7 @@ def _sign_problems(
     spans: list[tuple[str, int, int]],
     reserved: list[tuple[str, int, int]],
 ) -> list[Mismatch]:
-    """Refuse a negative address and a size that is not positive."""
+    """Recusa um endereço negativo e um tamanho que não é positivo."""
     found = [
         Mismatch(
             "platform",
@@ -289,33 +292,34 @@ def validate_platform(
     generics: dict[str, bool | int] | None = None,
     xlen: int | None = None,
 ) -> list[Mismatch]:
-    """Check the map's own consistency, before any copy is read.
+    """Confere a consistência do mapa antes de ler qualquer cópia.
 
-    Regions must not overlap; reserved words must sit inside a data
-    memory region and not overlap each other; the boot entry must be
-    inside an executable region and `wait_restart` inside the first one;
-    every peripheral must have an aligned window that overlaps neither
-    another peripheral nor a region (see `_peripheral_problems`); the
-    three regions the core knows must be in order (see
-    `_core_map_problems`); the width `address_bits` must satisfy V-A1 to
-    V-A6 (see `_address_problems`); and the `memory` choice, when there
-    is one, must be well formed and fit the map (see `memory.problems`).
+    As regiões não podem se sobrepor; as palavras reservadas precisam
+    ficar dentro de uma região de memória de dados sem se sobrepor; a
+    entrada do boot precisa estar em uma região executável e
+    `wait_restart` na primeira; todo periférico precisa ter uma janela
+    alinhada que não se sobrepõe a outro periférico nem a uma região
+    (veja `_peripheral_problems`); as três regiões que o núcleo conhece
+    precisam estar em ordem (veja `_core_map_problems`); a largura
+    `address_bits` precisa atender V-A1 a V-A6 (veja
+    `_address_problems`); e a escolha `memory`, quando há uma, precisa
+    ser bem formada e caber no mapa (veja `memory.problems`).
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     generics : dict of {str: bool or int}, optional
-        The generics of the profile, for the access faults of V-A5;
-        without them that check is skipped.
+        Os genéricos do perfil, para as falhas de acesso do V-A5; sem
+        eles essa checagem é pulada.
     xlen : int, optional
-        The register width of V-A2 and V-A5, in place of the one of the
-        profile of the platform.
+        A largura dos registradores do V-A2 e V-A5, no lugar da do
+        perfil da plataforma.
 
     Returns
     -------
     list of Mismatch
-        The problems; empty when the map is consistent.
+        Os problemas; vazio quando o mapa é consistente.
     """
     regions = platform_list(platform, "regions")
     spans = [
@@ -363,17 +367,17 @@ def validate_platform(
 
 
 def _strict_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check that `strict_periph`, when given, is a boolean (V-S1).
+    """Confere que `strict_periph`, quando dado, é booleano (V-S1).
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        One problem when the key is not a boolean; else empty.
+        Um problema quando a chave não é booleana; senão vazio.
     """
     try:
         strict_periph(platform)
@@ -383,20 +387,20 @@ def _strict_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def _xlen(platform: dict[str, Any], xlen: int | None) -> int:
-    """Find the register width a width check compares against.
+    """Acha a largura dos registradores que uma checagem compara.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     xlen : int or None
-        The width given by the caller.
+        A largura dada por quem chama.
 
     Returns
     -------
     int
-        `xlen` when given, else the one of the profile; 32 when the
-        profile name is not valid (the profile checks report that).
+        `xlen` quando dado, senão a do perfil; 32 quando o nome do
+        perfil não é válido (as checagens de perfil relatam isso).
     """
     if xlen is not None:
         return xlen
@@ -407,19 +411,19 @@ def _xlen(platform: dict[str, Any], xlen: int | None) -> int:
 
 
 def _boot_address_problems(boot: dict[str, Any], bits: int) -> list[Mismatch]:
-    """Check that the boot addresses are inside the space (V-A6).
+    """Confere que os endereços do boot estão no espaço (V-A6).
 
     Parameters
     ----------
     boot : dict of {str: Any}
-        The platform's `boot` section.
+        A seção `boot` da plataforma.
     bits : int
-        The width of the physical address.
+        A largura do endereço físico.
 
     Returns
     -------
     list of Mismatch
-        One per `entry` or `wait_restart` at or above `2**bits`.
+        Um por `entry` ou `wait_restart` em `2**bits` ou acima.
     """
     return [
         Mismatch(
@@ -463,32 +467,32 @@ def _address_problems(
     generics: dict[str, bool | int] | None,
     xlen: int | None,
 ) -> list[Mismatch]:
-    """Check the width of the address against the rest (V-A2 to V-A7).
+    """Confere a largura do endereço contra o resto (V-A2 a V-A7).
 
-    V-A1 (the field is an integer from 1 to 64) is checked when the
-    field is read, and V-A4 (the peripheral window) with the regions and
-    the peripherals.
+    V-A1 (o campo é um inteiro de 1 a 64) é conferido quando o campo é
+    lido, e V-A4 (a janela dos periféricos) junto com as regiões e os
+    periféricos.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     bits : int
-        The width of the physical address.
+        A largura do endereço físico.
     spans : list of tuple of (str, int, int)
-        Every region, as `(name, base, size)`.
+        Todas as regiões, como `(name, base, size)`.
     generics : dict of {str: bool or int} or None
-        The generics of the profile; without them V-A5 is skipped.
+        Os genéricos do perfil; sem eles o V-A5 é pulado.
     xlen : int or None
-        The register width, or None to read it off the profile.
+        A largura dos registradores, ou None para lê-la do perfil.
 
     Returns
     -------
     list of Mismatch
-        V-A2 (above `xlen` bits), V-A3 (a region
-        beyond `2**bits` bytes), V-A5 (a width below `xlen` needs the
-        access faults), V-A6 (a boot address beyond `2**bits`) and V-A7
-        (with PMP, a width above 34 bits in RV32 or 56 in RV64).
+        V-A2 (acima de `xlen` bits), V-A3 (uma região além de `2**bits`
+        bytes), V-A5 (uma largura abaixo de `xlen` exige as falhas de
+        acesso), V-A6 (um endereço de boot além de `2**bits`) e V-A7
+        (com PMP, uma largura acima de 34 bits em RV32 ou 56 em RV64).
     """
     width = _xlen(platform, xlen)
     problems: list[Mismatch] = []
@@ -535,19 +539,19 @@ def _address_problems(
 
 
 def _legacy_problems(raw: dict[str, Any]) -> list[Mismatch]:
-    """Refuse the fields that the window derived from `size` replaced.
+    """Recusa os campos que a janela derivada de `size` substituiu.
 
     Parameters
     ----------
     raw : dict of {str: Any}
-        One entry of `peripherals`, as written.
+        Uma entrada de `peripherals`, como escrita.
 
     Returns
     -------
     list of Mismatch
-        One per `id`, `offset` and `padding`, with the migration: the
-        entry gives its absolute `base` (`id: 5` becomes
-        `base: 0xD0000000`) and the `size` in bytes of its registers.
+        Um por `id`, `offset` e `padding`, com a migração: a entrada dá
+        a `base` absoluta (`id: 5` vira `base: 0xD0000000`) e o `size`
+        em bytes dos registradores.
     """
     return [
         Mismatch(
@@ -564,22 +568,22 @@ def _legacy_problems(raw: dict[str, Any]) -> list[Mismatch]:
 
 
 def _window_problems(item: dict[str, Any], bits: int) -> list[Mismatch]:
-    """Check the size, the alignment and the room of one peripheral.
+    """Confere o tamanho, o alinhamento e o espaço de um periférico.
 
     Parameters
     ----------
     item : dict of {str: Any}
-        A peripheral completed by `peripheral_list`, with `base` and
+        Um periférico completado por `peripheral_list`, com `base` e
         `size`.
     bits : int
-        The width of the physical address.
+        A largura do endereço físico.
 
     Returns
     -------
     list of Mismatch
-        V-P1 for a size that is not positive, V-P2 for a base that is
-        not a multiple of the window and V-A4 for a window that goes
-        past `2**bits`.
+        V-P1 para um tamanho que não é positivo, V-P2 para uma base que
+        não é múltiplo da janela e V-A4 para uma janela que passa de
+        `2**bits`.
     """
     name, base, size = item["name"], int(item["base"]), int(item["size"])
     if size <= 0:
@@ -618,26 +622,26 @@ def _peripheral_problems(
     spans: list[tuple[str, int, int]],
     bits: int,
 ) -> list[Mismatch]:
-    """Check the peripherals against the address space and the regions.
+    """Confere os periféricos contra o espaço e as regiões.
 
-    Each entry gives `base` and `size` and none of the removed fields
-    (V-P1), its base is aligned to its window (V-P2), no two windows
-    overlap (V-P4), no window overlaps a region (V-P5) and the window is
-    inside the address space (V-A4).
+    Cada entrada dá `base` e `size` e nenhum dos campos removidos
+    (V-P1), a base é alinhada à janela (V-P2), duas janelas não se
+    sobrepõem (V-P4), nenhuma janela se sobrepõe a uma região (V-P5) e a
+    janela fica dentro do espaço de endereços (V-A4).
 
     Parameters
     ----------
     peripherals : list of dict of {str: Any}
-        The `peripherals` section, as written.
+        A seção `peripherals`, como escrita.
     spans : list of tuple of (str, int, int)
-        Every region, as `(name, base, size)`.
+        Todas as regiões, como `(name, base, size)`.
     bits : int
-        The width of the physical address.
+        A largura do endereço físico.
 
     Returns
     -------
     list of Mismatch
-        The problems; empty when the peripherals are consistent.
+        Os problemas; vazio quando os periféricos são consistentes.
     """
     problems: list[Mismatch] = []
     windows: list[tuple[str, int, int]] = []
@@ -667,18 +671,18 @@ def _peripheral_problems(
 
 
 def _completed(raw: dict[str, Any]) -> dict[str, Any]:
-    """Evaluate the numbers of one entry and derive its window.
+    """Avalia os números de uma entrada e deriva a janela dela.
 
     Parameters
     ----------
     raw : dict of {str: Any}
-        An entry of `peripherals` that has `base` and `size`.
+        Uma entrada de `peripherals` que tem `base` e `size`.
 
     Returns
     -------
     dict of {str: Any}
-        The entry with `base`, `size` and `window` (when `size` is
-        positive) as numbers.
+        A entrada com `base`, `size` e `window` (quando `size` é
+        positivo) como números.
     """
     return peripheral_list({"peripherals": [raw]})[0]
 
@@ -689,23 +693,23 @@ def _overlap_problems(
     label: str,
     same: bool,
 ) -> list[Mismatch]:
-    """Find windows that take the same bytes as a window or a region.
+    """Acha janelas que ocupam os bytes de outra janela ou região.
 
     Parameters
     ----------
     first : list of tuple of (str, int, int)
-        `(name, base, size)` of each peripheral window.
+        `(name, base, size)` de cada janela de periférico.
     second : list of tuple of (str, int, int)
-        The windows (`same`) or the regions to compare with.
+        As janelas (`same`) ou as regiões a comparar.
     label : str
-        The start of the message, with the code of the rule.
+        O começo da mensagem, com o código da regra.
     same : bool
-        The two lists are one, so each pair counts once.
+        As duas listas são uma só, então cada par conta uma vez.
 
     Returns
     -------
     list of Mismatch
-        One per overlapping pair.
+        Um por par sobreposto.
     """
     found: list[Mismatch] = []
     for i, (name_a, base_a, size_a) in enumerate(first):

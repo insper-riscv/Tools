@@ -1,4 +1,4 @@
-"""Tests for `Tests` over the Platform or over Insper-RISC-V."""
+"""Testes do `Tests` sobre a Platform ou sobre o Insper-RISC-V."""
 
 from pathlib import Path
 
@@ -25,7 +25,7 @@ IDENTITY = (
 
 
 def _gitmodules(folder: Path, *names: str) -> None:
-    """Declare the submodules of a folder."""
+    """Declara os submódulos de uma pasta."""
     folder.mkdir(parents=True, exist_ok=True)
     (folder / ".gitmodules").write_text(
         "".join(
@@ -36,7 +36,7 @@ def _gitmodules(folder: Path, *names: str) -> None:
 
 
 def _repository(folder: Path, name: str, component: str, *needs: str) -> None:
-    """Lay out a `paths.yaml` with one component and its source."""
+    """Monta um `paths.yaml` com um componente e o fonte dele."""
     (folder / "src").mkdir(parents=True, exist_ok=True)
     (folder / "src" / f"{component}.vhd").write_text("")
     requires = f"    requires: [{', '.join(needs)}]\n" if needs else ""
@@ -47,7 +47,7 @@ def _repository(folder: Path, name: str, component: str, *needs: str) -> None:
 
 
 def _tests_over_the_platform(root: Path) -> Path:
-    """Write a `Tests` checkout whose only submodule is the Platform."""
+    """Grava um `Tests` cujo único submódulo é a Platform."""
     _gitmodules(root, "Platform")
     _gitmodules(root / "Platform", *PLATFORM_MODULES)
     _repository(
@@ -63,7 +63,7 @@ def _tests_over_the_platform(root: Path) -> Path:
 def test_a_platform_top_resolves_from_a_root_that_mounts_it(
     tmp_path: Path,
 ) -> None:
-    """The modules come from the `.gitmodules` of the Platform."""
+    """Os módulos vêm do `.gitmodules` da Platform."""
     root = _tests_over_the_platform(tmp_path)
     check_equal(
         ordered_sources(root, ["Platform/de0_cv_board"]),
@@ -78,7 +78,7 @@ def test_a_platform_top_resolves_from_a_root_that_mounts_it(
 def test_the_modules_and_the_boards_are_found_below_the_platform(
     tmp_path: Path,
 ) -> None:
-    """A root with only the Platform finds its modules and catalog."""
+    """Uma raiz só com a Platform acha os módulos e o catálogo."""
     root = _tests_over_the_platform(tmp_path)
     (root / "Platform/boards").mkdir()
     check_equal(module_folder(root, "Core"), root / "Platform/Core")
@@ -86,12 +86,12 @@ def test_the_modules_and_the_boards_are_found_below_the_platform(
 
 
 def test_the_platform_has_its_own_library() -> None:
-    """The tops that live in the Platform have a VLNV library."""
+    """Os topos que moram na Platform têm uma biblioteca VLNV."""
     check_equal(library_of("Platform"), "platform")
 
 
 def test_the_paths_of_a_platform_are_rebased_on_the_platform() -> None:
-    """`platform sync --prefix Platform` moves every path below it."""
+    """`platform sync --prefix Platform` leva os caminhos para lá."""
     config = {
         "paths": {"sources": ["src/test/modular/runtime/_exit.c"]},
         "sim": {"vhdl_sources": ["Core/src/core.vhd", "src/soc/soc.vhd"]},
@@ -108,7 +108,7 @@ def test_the_paths_of_a_platform_are_rebased_on_the_platform() -> None:
 
 
 def _git(folder: Path, *args: str) -> str:
-    """Run git in a folder and give what it prints."""
+    """Roda o git numa pasta e dá o que ele imprime."""
     done = run_tool(
         ["git", "-C", str(folder), *IDENTITY, *args],
         check=True,
@@ -120,13 +120,13 @@ def _git(folder: Path, *args: str) -> str:
 
 
 def _commit(repo: Path, path: str, message: str) -> None:
-    """Add or remove one file and commit the change."""
+    """Acrescenta ou remove um arquivo e faz o commit."""
     _git(repo, "add", "--all", path)
     _git(repo, "commit", "-q", "-m", message)
 
 
 def _removal_snippet() -> str:
-    """Take from the help the lines that step back to the submodule."""
+    """Tira da ajuda as linhas que voltam ao submódulo."""
     manifest = Manifest("Demo", "demo", "demo-board", "Insper-RISC-V", "src/d")
     text = render_tests_help(
         "en",
@@ -144,7 +144,7 @@ def _removal_snippet() -> str:
 def test_the_help_reaches_the_tests_that_has_insper(
     tmp_path: Path, migrated: bool
 ) -> None:
-    """Before and after `Tests` drops the submodule, it is there."""
+    """Antes e depois de o `Tests` tirar o submódulo, ele está lá."""
     repo = tmp_path / "Tests"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")

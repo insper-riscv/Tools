@@ -1,4 +1,4 @@
-"""Gather every consistency problem of a platform's own sections."""
+"""Reúne os problemas de coerência das seções de uma plataforma."""
 
 from typing import Any
 
@@ -18,23 +18,23 @@ def platform_problems(
     generics: dict[str, bool | int] | None = None,
     xlen: int | None = None,
 ) -> list[Mismatch]:
-    """Check the map, the banks, the chip split, the interrupts, clocks.
+    """Confere mapa, bancos, chips, interrupções e clocks.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     generics : dict of {str: bool or int}, optional
-        The generics of the profile; without them the checks that need
-        the profile (the interrupts, V-A5) are skipped.
+        Os generics do perfil; sem eles, as checagens que precisam do
+        perfil (as interrupções, a V-A5) são puladas.
     xlen : int, optional
-        The register width of V-A2 and V-A5, in place of the one of the
-        profile of the platform.
+        A largura de registrador da V-A2 e da V-A5, no lugar da do
+        perfil da plataforma.
 
     Returns
     -------
     list of Mismatch
-        The problems; empty when the platform is consistent.
+        Os problemas; vazio quando a plataforma é coerente.
     """
     return (
         validate_platform(platform, generics, xlen)

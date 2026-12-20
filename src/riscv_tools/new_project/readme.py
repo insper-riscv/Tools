@@ -1,4 +1,4 @@
-"""The README written into the folder of a new project."""
+"""O README escrito na pasta de um projeto novo."""
 
 from pathlib import Path
 
@@ -42,24 +42,24 @@ def write_readme(
     language: str,
     fields: dict[str, str],
 ) -> Path:
-    """Write the README of a project, with its name as typed.
+    """Escreve o README de um projeto, com o nome como foi digitado.
 
-    The name is placed in a Markdown heading, so a character that
-    Markdown reads as markup is escaped.
+    O nome vai num título Markdown, por isso um caractere que o Markdown
+    leria como marcação é escapado.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     language : str
-        `pt` or `en`.
+        `pt` ou `en`.
     fields : dict of {str: str}
-        `title`, `slug`, `board`, `repo` and `platform`.
+        `title`, `slug`, `board`, `repo` e `platform`.
 
     Returns
     -------
     Path
-        The file that was written.
+        O arquivo escrito.
     """
     safe = dict(fields)
     safe["title"] = fields["title"].replace("_", "\\_")

@@ -52,7 +52,7 @@ def _script(generator: str) -> str:
 
 
 def uses_max10(platform: dict[str, Any]) -> bool:
-    """Tell whether the platform has the internal ADC of the MAX 10."""
+    """Diz se a plataforma tem o ADC interno do MAX 10."""
     return any(
         item["kind"] == "adc" and item.get("chip") == "max10"
         for item in external_list(platform)

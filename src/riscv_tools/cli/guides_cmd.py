@@ -1,4 +1,4 @@
-"""The subcommand that checks a repository against the guides."""
+"""O subcomando que confere um repositório contra os guias."""
 
 import argparse
 import sys
@@ -8,30 +8,31 @@ from riscv_tools.cli.common import project_root
 
 
 def _print_tools(tools: dict[str, list[str]]) -> None:
-    """Print one line for each language with its tools."""
+    """Imprime uma linha para cada linguagem com as ferramentas dela."""
     for language, names in tools.items():
         print(f"{language}: {', '.join(names)}")
 
 
 def cmd_check_guides(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-guides`.
+    """Implementa o `riscv-tools check-guides`.
 
-    Runs the tools of each guide over the languages the repository has
-    and reports one line for each violation. Doesn't touch args.config.
+    Roda as ferramentas de cada guia sobre as linguagens que o
+    repositório tem e relata uma linha para cada violação. Não mexe em
+    args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.lang, args.format, args.fix,
-        args.list and args.root.
+        Argumentos já lidos da linha de comando: usa args.lang,
+        args.format, args.fix, args.list e args.root.
 
     Returns
     -------
     None
-        Prints the report and exits with status 0 (clean), 1
-        (violations), 2 (wrong use, bad configuration or no `.git`) or
-        3 (a tool is missing from the image). With `--format json` the
-        report is the only text printed.
+        Imprime o relatório e sai com o status 0 (limpo), 1 (violações),
+        2 (uso errado, configuração inválida ou sem `.git`) ou 3 (falta
+        uma ferramenta na imagem). Com `--format json` o relatório é o
+        único texto impresso.
     """
     names = args.lang.split(",") if args.lang else None
     report = guides.check_guides(

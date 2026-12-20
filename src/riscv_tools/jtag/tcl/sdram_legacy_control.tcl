@@ -1,14 +1,20 @@
-# Reads and writes words of the SDRAM through its debug port (a Virtual JTAG instance with a
-# 64-bit DEBUG register, see Memory's docs/SDRAM_DEBUG.md).
+# Controla a porta de depuração da SDRAM no protocolo legado (memory-v0.6, anterior à palavra de
+# capacidades): além de ler e escrever palavras, faz o info (testa o hold e o CRC na placa), o hold e
+# o crc (ver docs/pt-br/ram/sdram_debug.md no Memory).
 #
-# Usage: quartus_stp -t sdram_dbg.tcl <hardware> <device> read  <word_address> <word_count>
-#        quartus_stp -t sdram_dbg.tcl <hardware> <device> write <word_address> <value> [<byte_enable>]
-#        quartus_stp -t sdram_dbg.tcl <hardware> <device> fill  <word_address> <word_count> <value>
-#        quartus_stp -t sdram_dbg.tcl <hardware> <device> load  <word_address> <file>
+# Uso: quartus_stp -t sdram_legacy_control.tcl <hardware> <device> info
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> hold  <0|1>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> crc   <word_address> <word_count>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> read  <word_address> <word_count>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> write <word_address> <value> [<byte_enable>]
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> fill  <word_address> <word_count> <value>
+#      quartus_stp -t sdram_legacy_control.tcl <hardware> <device> load  <word_address> <file>
 #
-# A word address counts 32-bit words from the base of the SDRAM. read prints WORDS=<values,
-# in decimal, separated by spaces>; write and fill print OK. load writes the words of a text file (one
-# hexadecimal word per line) from the word address, in one session, and prints OK <count>.
+# Um endereço de palavra conta palavras de 32 bits a partir da base da SDRAM. info imprime
+# INFO=<palavra de capacidades em hex>; crc imprime CRC=<hex>; read imprime WORDS=<valores, em
+# decimal, separados por espaços>; hold, write e fill imprimem OK. load escreve as palavras de um
+# arquivo de texto (uma palavra hexadecimal por linha) a partir do endereço de palavra, numa só
+# sessão, e imprime OK <count>.
 package require ::quartus::jtag
 
 if {[llength $argv] < 3} {
@@ -18,14 +24,14 @@ if {[llength $argv] < 3} {
 lassign $argv HW DEV CMD
 set ARGS [lrange $argv 3 end]
 
-# the Virtual JTAG instance of the debug port: the platform's sld_instance_index, passed by riscv-tools in
-# RV32_SDRAM_DEBUG_INSTANCE (0 when the variable is not set)
+# a instância Virtual JTAG da porta de depuração: o sld_instance_index da plataforma, passado pelo
+# riscv-tools em RV32_SDRAM_DEBUG_INSTANCE (0 sem a variável)
 set INSTANCE 0
 if {[info exists ::env(RV32_SDRAM_DEBUG_INSTANCE)]} {
     set INSTANCE $::env(RV32_SDRAM_DEBUG_INSTANCE)
 }
 
-# commands of the DEBUG register (op field)
+# comandos do registrador DEBUG (campo op)
 set OP_STATUS 0
 set OP_READ 1
 set OP_WRITE 2
@@ -36,8 +42,8 @@ set OP_READ_NEXT 5
 set BUSY 1
 set ERROR 2
 set INITIALIZED 4
-# how long a command may take before it is declared lost: a read or a write is quick; a fill of the whole
-# SDRAM runs for about two seconds on the board
+# quanto um comando pode demorar antes de ser dado como perdido: uma leitura ou escrita é rápida; um
+# fill da SDRAM inteira leva cerca de dois segundos na placa
 set DEADLINE_MS 3000
 set FILL_DEADLINE_MS 60000
 
@@ -48,11 +54,11 @@ proc fail {code message} {
     exit $code
 }
 
-# one shift of the DEBUG register: returns {status word data} of the previous command
+# um shift do registrador DEBUG: devolve {status word data} do comando anterior
 proc shift {op word data be} {
     global INSTANCE
-    # bit 24 of the word address travels in bit 3 of the op (the controller of the 128 MB SDRAM of the DE2-115 uses it;
-    # the 64 MB one ignores it)
+    # o bit 24 do endereço de palavra viaja no bit 3 do op (o controlador da SDRAM de 128 MB da DE2-115 o usa;
+    # o de 64 MB o ignora)
     set op [expr {$op | ((($word >> 24) & 1) << 3)}]
     set v [expr {($op << 60) | ($be << 56) | (($word & 0xFFFFFF) << 32) | ($data & 0xFFFFFFFF)}]
     set r [device_virtual_dr_shift -instance_index $INSTANCE -length 64 \
@@ -61,7 +67,7 @@ proc shift {op word data be} {
     return [list [expr {($x >> 56) & 0xFF}] [expr {($x >> 32) & 0xFFFFFF}] [expr {$x & 0xFFFFFFFF}]]
 }
 
-# shifts until the previous command has finished (or deadline_ms passes): returns its {status word data}
+# faz shifts até o comando anterior terminar (ou passar deadline_ms): devolve o {status word data} dele
 proc settle {{deadline_ms 3000}} {
     global OP_STATUS BUSY ERROR
     set end [expr {[clock milliseconds] + $deadline_ms}]
@@ -89,7 +95,7 @@ if {!($status & $INITIALIZED)} { fail 6 "the SDRAM is not initialized" }
 
 switch -- $CMD {
     info {
-        # This protocol predates INFO. Positively probe hold and CRC without writes.
+        # Este protocolo é anterior ao INFO. Testa de fato o hold e o CRC sem escritas.
         set prior [expr {($status >> 5) & 1}]
         shift 7 0 1 0
         lassign [settle] status word data

@@ -356,7 +356,7 @@ def linked_bytes(platform: dict[str, Any], size: int) -> int:
 def part_devices(platform: dict[str, Any]) -> list[str]:
     """Lista os chips das memórias depois da primeira de cada lado.
 
-    As primeiras são as de `memory.rom` e `memory.ram`, que quem
+    As primeiras são as de `memory.instr` e `memory.data`, que quem
     pergunta já lê.
 
     Parameters

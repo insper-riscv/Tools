@@ -1,18 +1,19 @@
-"""The header of a program image in a bank, and its packing.
+"""O cabeçalho da imagem de um programa em um banco, e o empacotamento.
 
-A bank starts with a header page of `HEADER_SIZE` bytes, followed by the
-program (the payload). The header holds five little-endian words and
-the rest of the page stays in the erased state (0xFF), so the update
-routine writes the payload first and the header page last: a bank whose
-header is not valid is a bank whose update did not finish.
+Um banco começa por uma página de cabeçalho de `HEADER_SIZE` bytes,
+seguida do programa (a carga útil). O cabeçalho tem cinco palavras
+little-endian e o resto da página fica no estado apagado (0xFF). Por
+isso a rotina de atualização grava primeiro a carga útil e por último a
+página de cabeçalho: um banco com cabeçalho inválido é um banco cuja
+atualização não terminou.
 
-| Offset | Word | Content |
+| Deslocamento | Palavra | Conteúdo |
 | :--- | :--- | :--- |
 | 0 | magic | `MAGIC` |
-| 4 | size | bytes of the payload, a multiple of 4 |
-| 8 | crc | CRC-32 (IEEE 802.3, as zlib) of the payload |
-| 12 | version | version of the image, newer is larger |
-| 16 | header_crc | CRC-32 of the first 16 bytes of the header |
+| 4 | size | bytes da carga útil, múltiplo de 4 |
+| 8 | crc | CRC-32 (IEEE 802.3, como no zlib) da carga útil |
+| 12 | version | versão da imagem, a mais nova é a maior |
+| 16 | header_crc | CRC-32 dos primeiros 16 bytes do cabeçalho |
 """
 
 import struct
@@ -30,21 +31,21 @@ _MAX_WORD = 0xFFFFFFFF
 
 
 class ImageError(ValueError):
-    """The image or the header breaks the format."""
+    """A imagem ou o cabeçalho quebra o formato."""
 
 
 @dataclass(frozen=True)
 class ImageHeader:
-    """The fields of a valid header.
+    """Os campos de um cabeçalho válido.
 
     Attributes
     ----------
     size : int
-        Bytes of the payload.
+        Bytes da carga útil.
     crc : int
-        CRC-32 of the payload.
+        CRC-32 da carga útil.
     version : int
-        Version of the image.
+        Versão da imagem.
     """
 
     size: int
@@ -53,45 +54,45 @@ class ImageHeader:
 
 
 def payload_crc(payload: bytes) -> int:
-    """Compute the CRC-32 the header carries.
+    """Calcula o CRC-32 que o cabeçalho leva.
 
     Parameters
     ----------
     payload : bytes
-        The payload, already padded to a whole number of words.
+        A carga útil, já completada até um número inteiro de palavras.
 
     Returns
     -------
     int
-        The CRC-32 as an unsigned 32-bit number.
+        O CRC-32 como número de 32 bits sem sinal.
     """
     return zlib.crc32(payload) & _MAX_WORD
 
 
 def pack(payload: bytes, version: int, bank_size: int | None = None) -> bytes:
-    """Build the image of a bank: the header page, then the payload.
+    """Monta a imagem de um banco: a página de cabeçalho e a carga útil.
 
     Parameters
     ----------
     payload : bytes
-        The program as the linker wrote it (a flat .bin).
+        O programa como o ligador o gravou (um .bin plano).
     version : int
-        Version of the image, from 0 to 2**32 - 2 (an erased word is
-        not a version).
+        Versão da imagem, de 0 a 2**32 - 2 (uma palavra apagada não é
+        uma versão).
     bank_size : int, optional
-        Size of the bank, in bytes; the image must fit in it.
+        Tamanho do banco em bytes. A imagem precisa caber nele.
 
     Returns
     -------
     bytes
-        The header page followed by the payload, padded with 0xFF to a
-        whole number of words.
+        A página de cabeçalho seguida da carga útil, completada com 0xFF
+        até um número inteiro de palavras.
 
     Raises
     ------
     ImageError
-        If the payload is empty, the version is out of range or the
-        image does not fit in the bank.
+        Se a carga útil está vazia, a versão está fora do intervalo ou a
+        imagem não cabe no banco.
     """
     if not payload:
         raise ImageError("the payload is empty")
@@ -111,23 +112,23 @@ def pack(payload: bytes, version: int, bank_size: int | None = None) -> bytes:
 
 
 def parse_header(image: bytes) -> ImageHeader:
-    """Read and validate the header page of an image.
+    """Lê e valida a página de cabeçalho de uma imagem.
 
     Parameters
     ----------
     image : bytes
-        The image, or at least its header page.
+        A imagem, ou pelo menos a página de cabeçalho.
 
     Returns
     -------
     ImageHeader
-        The fields of the header.
+        Os campos do cabeçalho.
 
     Raises
     ------
     ImageError
-        If the page is short, the magic is wrong, the header CRC does
-        not match or the size is not a whole number of words.
+        Se a página é curta, o magic está errado, o CRC do cabeçalho não
+        confere ou o tamanho não é um número inteiro de palavras.
     """
     if len(image) < _FIELDS.size:
         raise ImageError("the image is shorter than its header")
@@ -142,23 +143,23 @@ def parse_header(image: bytes) -> ImageHeader:
 
 
 def verify(image: bytes) -> ImageHeader:
-    """Check a whole image against its header.
+    """Confere uma imagem inteira contra o cabeçalho dela.
 
     Parameters
     ----------
     image : bytes
-        The header page followed by the payload.
+        A página de cabeçalho seguida da carga útil.
 
     Returns
     -------
     ImageHeader
-        The fields of the header.
+        Os campos do cabeçalho.
 
     Raises
     ------
     ImageError
-        If the header is invalid, the payload is shorter than the
-        header says, or its CRC does not match.
+        Se o cabeçalho é inválido, a carga útil é mais curta do que o
+        cabeçalho diz ou o CRC dela não confere.
     """
     header = parse_header(image)
     payload = image[HEADER_SIZE : HEADER_SIZE + header.size]

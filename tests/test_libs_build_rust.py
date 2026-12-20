@@ -1,4 +1,4 @@
-"""Tests for `build-libs --rust`, with a fake `rustc` and `cargo`."""
+"""Testes do `build-libs --rust`, com `rustc` e `cargo` de mentira."""
 
 import json
 from pathlib import Path
@@ -46,7 +46,7 @@ echo '{"reason":"build-finished","success":true}'
 
 @pytest.fixture(name="tools")
 def fake_tools(tmp_path: Path) -> libs_build.RustTools:
-    """Write a fake `rustc` and `cargo`."""
+    """Grava um `rustc` e um `cargo` de mentira."""
     folder = tmp_path / "bin"
     folder.mkdir()
     for name, text in (("rustc", _RUSTC), ("cargo", _CARGO)):
@@ -56,7 +56,7 @@ def fake_tools(tmp_path: Path) -> libs_build.RustTools:
 
 
 def test_the_target_follows_the_core() -> None:
-    """The base, the A and the unknown names pick the target."""
+    """A base, o A e os nomes desconhecidos escolhem o alvo."""
     plain = target_for("rv32im_zmmul_zba", "ilp32", KNOWN)
     check_equal(plain.name, "riscv32i-unknown-none-elf")
     check_equal(plain.features, "+m,+zba")
@@ -71,7 +71,7 @@ def test_the_target_follows_the_core() -> None:
 
 
 def test_a_64_bit_core_gets_a_specification() -> None:
-    """Without A the atomics of the specification are forced."""
+    """Sem A os atômicos da especificação são forçados."""
     found = target_for("rv64im_zbb", "lp64", KNOWN)
     spec = json.loads(found.spec)
     check_equal(found.name, "riscv64i-unknown-none-elf")
@@ -85,7 +85,7 @@ def test_a_64_bit_core_gets_a_specification() -> None:
 
 
 def test_a_float_abi_has_no_target() -> None:
-    """The cores of the Tools pass no float in registers."""
+    """Os núcleos do Tools não passam float em registradores."""
     with pytest.raises(libs_build.LibsBuildError, match="ilp32f"):
         target_for("rv32if", "ilp32f", KNOWN)
 
@@ -93,7 +93,7 @@ def test_a_float_abi_has_no_target() -> None:
 def test_core_is_built_once_and_used_as_sysroot(
     tools: libs_build.RustTools, tmp_path: Path
 ) -> None:
-    """The second request calls no `cargo`; debug info stays on."""
+    """O 2º pedido não chama `cargo`. A informação de debug fica."""
     cache = libs_build.Cache(tmp_path / "cache")
     request = ("rv32imc_zicsr", "ilp32")
     first = libs_build.resolve_rust(tools, request, cache)
@@ -119,7 +119,7 @@ def test_core_is_built_once_and_used_as_sysroot(
 def test_a_64_bit_build_passes_the_specification(
     tools: libs_build.RustTools, tmp_path: Path
 ) -> None:
-    """The target is the JSON file, which the `cargo` reads as such."""
+    """O alvo é o arquivo JSON, que o `cargo` lê como tal."""
     cache = libs_build.Cache(tmp_path / "cache")
     found = libs_build.resolve_rust(tools, ("rv64im", "lp64"), cache)
     check(found.target.endswith("riscv64i-unknown-none-elf.json"))
@@ -130,7 +130,7 @@ def test_a_64_bit_build_passes_the_specification(
 def test_a_failed_cargo_leaves_nothing(
     tools: libs_build.RustTools, tmp_path: Path
 ) -> None:
-    """The status is in the error and no folder is kept."""
+    """O status vai no erro e nenhuma pasta fica."""
     (tmp_path / "bin" / "fail").write_text("", "utf-8")
     cache = libs_build.Cache(tmp_path / "cache")
     with pytest.raises(libs_build.LibsBuildError, match="status 101"):
@@ -145,7 +145,7 @@ def test_the_command_answers_for_rust(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """`--json` gives the target, the flags and the GDB script."""
+    """`--json` dá o alvo, as flags e o script do GDB."""
     argv = [
         "riscv-tools",
         "build-libs",

@@ -10,7 +10,7 @@ ISA = DEFAULTS["isa"]
 
 
 def test_an_active_s_extension_reaches_the_march() -> None:
-    """`RV32_EXT: Sscofpmf` compiles, after the Z ones."""
+    """`RV32_EXT: Sscofpmf` compila, depois das extensões Z."""
     check_equal(
         canonical_march(ISA, "Smrnmi,Sscofpmf,Zicsr,M"),
         "rv32im_zicsr_smrnmi_sscofpmf",
@@ -19,6 +19,6 @@ def test_an_active_s_extension_reaches_the_march() -> None:
 
 @pytest.mark.parametrize("name", ["Sfoo"])
 def test_an_s_extension_without_hardware_is_refused(name: str) -> None:
-    """An unknown `S*` is an error."""
+    """Uma `S*` desconhecida é um erro."""
     with pytest.raises(ValueError, match="Unknown extension"):
         canonical_march(ISA, name)

@@ -1,4 +1,4 @@
-"""Register the command of the ASIC target."""
+"""Registra o comando do alvo ASIC."""
 
 from typing import Any
 
@@ -7,12 +7,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def add_asic_commands(sub: Any) -> None:
-    """Register `asic`.
+    """Registra `asic`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

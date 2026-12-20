@@ -1,4 +1,4 @@
-"""Emit the ordered list of source files of a target."""
+"""Emite a lista ordenada dos arquivos fonte de um alvo."""
 
 from riscv_tools.sources.core import (
     VARIANTS,

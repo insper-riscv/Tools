@@ -22,7 +22,7 @@ from riscv_tools.new_project import build as build_module
 
 OFF = Change("delete", ("instr_banks", "banks"))
 ON = Change("set", ("instr_banks", "banks"), "auto")
-ROM_SIZE = ("memory", "instructions", 0, "size")
+INSTR_SIZE = ("memory", "instructions", 0, "size")
 
 
 def _map_only(platform: Path, root: Path) -> Checked:
@@ -83,8 +83,8 @@ def _boot_source(root: Path, file: str) -> str:
     return (root / file).parent.joinpath("runtime/boot_memory.S").read_text()
 
 
-def test_turning_the_banks_off_uses_the_whole_flash(tmp_path: Path) -> None:
-    """Sem bancos, o programa e o boot usam a base da FLASH."""
+def test_turning_the_banks_off_uses_the_whole_memory(tmp_path: Path) -> None:
+    """Sem bancos, o programa e o boot usam a base de instruções."""
     root, file = _created(tmp_path)
     memory_map.write_all(root / file, root)
     leftover = (root / file).parent / "runtime/instr_banks.h"
@@ -122,7 +122,7 @@ def test_turning_the_banks_on_again_restores_the_project(
 
 
 def test_deleting_the_whole_section_also_turns_off(tmp_path: Path) -> None:
-    """Apagar `flash` vale o mesmo que apagar `instr_banks.banks`."""
+    """Apagar `instr_banks` vale como apagar `instr_banks.banks`."""
     root, file = _created(tmp_path)
     _apply(root, file, Change("delete", ("instr_banks",)))
     data, config = _files(root, file)
@@ -134,13 +134,13 @@ def test_deleting_the_whole_section_also_turns_off(tmp_path: Path) -> None:
     check_equal(config["flash_image"], {"bank": "A", "version": 1})
 
 
-def test_a_new_rom_size_does_not_bring_the_banks_back(
+def test_a_new_instr_size_does_not_bring_the_banks_back(
     tmp_path: Path,
 ) -> None:
     """Sem bancos, o tamanho só move o ponto de entrada."""
     root, file = _created(tmp_path)
     _apply(root, file, OFF)
-    done = _apply(root, file, Change("set", ROM_SIZE, "64K"))
+    done = _apply(root, file, Change("set", INSTR_SIZE, "64K"))
     data, _ = _files(root, file)
     check_not_in("instr_banks", data)
     check_not_in(["instr_banks", "banks"], done["derived"])
@@ -155,10 +155,10 @@ def test_a_new_rom_size_does_not_bring_the_banks_back(
 def test_the_banks_follow_the_size_of_the_same_request(
     tmp_path: Path,
 ) -> None:
-    """`auto` divide a FLASH como ela fica depois das mudanças."""
+    """`auto` divide a memória como ela fica depois das mudanças."""
     root, file = _created(tmp_path)
     _apply(root, file, OFF)
-    _apply(root, file, ON, Change("set", ROM_SIZE, "64K"))
+    _apply(root, file, ON, Change("set", INSTR_SIZE, "64K"))
     data, _ = _files(root, file)
     check_equal(data["instr_banks"]["banks"][1]["base"], 0x00009000)
 

@@ -22,7 +22,7 @@ _NOP = 0x00000013
 
 
 def _records(tmp_path: Path, text: str) -> list[Retired]:
-    """Parse a Spike log given as text."""
+    """Lê um log do Spike dado como texto."""
     log = tmp_path / "s.log"
     log.write_text(text, encoding="utf-8")
     return parse_spike_log(log)
@@ -46,7 +46,7 @@ def _records(tmp_path: Path, text: str) -> list[Retired]:
 def test_the_size_of_a_load(
     tmp_path: Path, line: str, insn: str, size: int
 ) -> None:
-    """Each load form gives its own number of bytes."""
+    """Cada forma de carga dá o próprio número de bytes."""
     record = _records(tmp_path, line.format(insn=insn))[0]
     check_equal(record.mem.size if record.mem else None, size)
 
@@ -55,13 +55,13 @@ def test_the_size_of_a_load(
 def test_an_unpaired_word_at_the_end_is_ignored(
     tmp_path: Path, tail: str
 ) -> None:
-    """A line cut short does not raise IndexError."""
+    """Uma linha cortada não levanta IndexError."""
     record = _records(tmp_path, f"core   0: 3 0x0 (0x00000013) {tail}")[0]
     check_is(record.rd, None)
 
 
 def test_the_store_of_an_amo_is_the_access(tmp_path: Path) -> None:
-    """The load does not take the place of the store."""
+    """A carga não toma o lugar da escrita."""
     record = _records(
         tmp_path,
         "core   0: 3 0x00000000 (0x00b5252f) x10 0x00000001"
@@ -71,7 +71,7 @@ def test_the_store_of_an_amo_is_the_access(tmp_path: Path) -> None:
 
 
 def test_any_of_the_stores_of_a_push_is_accepted(tmp_path: Path) -> None:
-    """The design reports one access of the several of `cm.push`."""
+    """O projeto relata um acesso dos vários do `cm.push`."""
     spike = _records(
         tmp_path,
         "core   0: 3 0x00000000 (0xb842) x2  0x00000ff0"
@@ -88,7 +88,7 @@ def test_any_of_the_stores_of_a_push_is_accepted(tmp_path: Path) -> None:
 
 
 def test_the_spin_tail_is_not_counted_as_matched() -> None:
-    """Only what the design retired is matched."""
+    """Só se casa o que o projeto aposentou."""
     spike = [Retired(i, pc, _NOP) for i, pc in enumerate((0, 4, 4, 4))]
     result = compare_traces(spike, spike[:2])
     check_is(result.divergence, None)
@@ -96,7 +96,7 @@ def test_the_spin_tail_is_not_counted_as_matched() -> None:
 
 
 def test_trailing_records_left_out_do_not_fail_strict_length() -> None:
-    """A trap after the last instruction is not an extra record."""
+    """Um trap depois da última instrução não é registro extra."""
     spike = [Retired(0, 0, _NOP)]
     hw = [*spike, Retired(1, 4, _NOP, event="trap")]
     result = compare_traces(spike, hw, Masks(), strict_length=True)

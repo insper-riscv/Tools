@@ -1,17 +1,17 @@
-"""Write a platform config for the project that consumes it.
+"""Grava uma configuração de plataforma para o projeto que a consome.
 
-A platform keeps its `config.yaml` with every path written from the
-root of the repository that owns it. A project that runs tests on the
-platform (Tests, Certification) has the platform repository as a
-submodule, so the same paths start one folder deeper there. This
-module reads the platform config with its `extends:` chain resolved,
-puts the folder of the submodule in front of every path the platform
-owns, and writes one standalone file. The paths the consumer owns
-(`paths.include_dir`, `paths.build_dir`, `paths.c_dir` and
-`paths.asm_dir`) are left alone, and a variant config of the consumer
-extends the written file.
+Uma plataforma mantém seu `config.yaml` com todos os caminhos escritos a
+partir da raiz do repositório dono dela. Um projeto que roda testes na
+plataforma (Tests, Certification) tem o repositório da plataforma como
+submódulo, então os mesmos caminhos começam ali uma pasta mais fundo.
+Este módulo lê a configuração da plataforma com a cadeia `extends:` já
+resolvida, coloca a pasta do submódulo na frente de todo caminho que a
+plataforma possui e grava um único arquivo independente. Os caminhos que
+o consumidor possui (`paths.include_dir`, `paths.build_dir`,
+`paths.c_dir` e `paths.asm_dir`) ficam como estão, e uma configuração
+variante do consumidor estende o arquivo gravado.
 
-The keys the platform owns are in `PATH_KEYS`.
+As chaves que a plataforma possui estão em `PATH_KEYS`.
 """
 
 import copy
@@ -46,35 +46,37 @@ _HEADER = """\
 
 
 def flatten(config: Path) -> dict[str, Any]:
-    """Read a platform config with its `extends:` chain resolved.
+    """Lê a config da plataforma com a cadeia `extends:` resolvida.
 
     Parameters
     ----------
     config : Path
-        The `config.yaml` of the platform.
+        O `config.yaml` da plataforma.
 
     Returns
     -------
     dict of str to Any
-        The config merged over its bases, without the `extends` key.
+        A configuração mesclada sobre as suas bases, sem a chave
+        `extends`.
     """
     return read_config(config)
 
 
 def _prefixed(prefix: str, value: str) -> str:
-    """Put the folder of the submodule in front of one path.
+    """Coloca a pasta do submódulo na frente de um caminho.
 
     Parameters
     ----------
     prefix : str
-        The folder of the platform repository in the consumer.
+        A pasta do repositório da plataforma no consumidor.
     value : str
-        One path from the platform config.
+        Um caminho da configuração da plataforma.
 
     Returns
     -------
     str
-        The path from the root of the consumer; an absolute one is kept.
+        O caminho a partir da raiz do consumidor; um caminho absoluto é
+        mantido.
     """
     path = PurePosixPath(value)
     if path.is_absolute():
@@ -85,19 +87,19 @@ def _prefixed(prefix: str, value: str) -> str:
 def _parent_of(
     config: dict[str, Any], keys: tuple[str, ...]
 ) -> dict[str, Any] | None:
-    """Find the dict that holds the last key of a path, if there is one.
+    """Acha o dict que contém a última chave do caminho, se existir.
 
     Parameters
     ----------
     config : dict of str to Any
-        The config to look in.
+        A configuração em que procurar.
     keys : tuple of str
-        The key path, from the top.
+        O caminho de chaves, a partir do topo.
 
     Returns
     -------
     dict of str to Any or None
-        The dict that holds `keys[-1]`, or None when a level is missing.
+        O dict que contém `keys[-1]`, ou None quando falta um nível.
     """
     node: Any = config
     for key in keys[:-1]:
@@ -108,20 +110,20 @@ def _parent_of(
 
 
 def _rebased_value(prefix: str, value: Any) -> Any:
-    """Put the submodule folder in front of a path or a list of them.
+    """Coloca a pasta do submódulo na frente de um caminho ou de vários.
 
     Parameters
     ----------
     prefix : str
-        The folder of the platform repository in the consumer.
+        A pasta do repositório da plataforma no consumidor.
     value : Any
-        What the config holds under a path key.
+        O que a configuração guarda sob uma chave de caminho.
 
     Returns
     -------
     Any
-        The path, or each path of the list, from the root of the
-        consumer; anything that is not a path is returned as it is.
+        O caminho, ou cada caminho da lista, a partir da raiz do
+        consumidor; o que não é caminho é devolvido como está.
     """
     if isinstance(value, str):
         return _prefixed(prefix, value)
@@ -133,20 +135,20 @@ def _rebased_value(prefix: str, value: Any) -> Any:
 
 
 def rebase(config: dict[str, Any], prefix: str) -> dict[str, Any]:
-    """Put the folder of the submodule in front of the platform's paths.
+    """Coloca a pasta do submódulo na frente dos caminhos da plataforma.
 
     Parameters
     ----------
     config : dict of str to Any
-        The flattened platform config.
+        A configuração achatada da plataforma.
     prefix : str
-        The folder of the platform repository in the consumer, such as
+        A pasta do repositório da plataforma no consumidor, como
         `Insper-RISC-V`.
 
     Returns
     -------
     dict of str to Any
-        A new config; `config` is not changed.
+        Uma configuração nova; `config` não é alterado.
     """
     result = copy.deepcopy(config)
     for keys in PATH_KEYS:
@@ -157,21 +159,21 @@ def rebase(config: dict[str, Any], prefix: str) -> dict[str, Any]:
 
 
 def render(config: dict[str, Any], source: str, prefix: str) -> str:
-    """Format a rebased config as the text of the written file.
+    """Formata a configuração rebaseada como o texto a ser gravado.
 
     Parameters
     ----------
     config : dict of str to Any
-        The rebased config.
+        A configuração rebaseada.
     source : str
-        The platform config it came from, for the header.
+        A configuração da plataforma de origem, para o cabeçalho.
     prefix : str
-        The folder of the platform repository in the consumer.
+        A pasta do repositório da plataforma no consumidor.
 
     Returns
     -------
     str
-        The header and the YAML, ending in a newline.
+        O cabeçalho e o YAML, terminando em quebra de linha.
     """
     body = yaml.safe_dump(
         config, sort_keys=False, default_flow_style=False, width=1000
@@ -180,19 +182,19 @@ def render(config: dict[str, Any], source: str, prefix: str) -> str:
 
 
 def check_output(output: Path, text: str) -> list[str]:
-    """Compare the file on disk with what the command would write.
+    """Compara o arquivo em disco com o que o comando gravaria.
 
     Parameters
     ----------
     output : Path
-        The file the command writes.
+        O arquivo que o comando grava.
     text : str
-        What the command would write.
+        O que o comando gravaria.
 
     Returns
     -------
     list of str
-        One problem when the file is missing or differs, else empty.
+        Um problema quando o arquivo falta ou difere; senão, vazia.
     """
     if not output.is_file():
         return [f"{output}: missing, run `riscv-tools platform sync`"]
@@ -202,14 +204,14 @@ def check_output(output: Path, text: str) -> list[str]:
 
 
 def write_output(output: Path, text: str) -> None:
-    """Write the file, creating the folders above it.
+    """Grava o arquivo, criando as pastas acima dele.
 
     Parameters
     ----------
     output : Path
-        The file to write.
+        O arquivo a gravar.
     text : str
-        Its content.
+        O conteúdo dele.
     """
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(text)

@@ -1,4 +1,4 @@
-"""Tests for cli_filters."""
+"""Testes de cli_filters."""
 
 import argparse
 import json
@@ -30,7 +30,7 @@ def _names(entries: list[dict[str, Any]]) -> list[str]:
 
 
 def test_manifest_filter_without_options_preserves_order() -> None:
-    """Manifest filter without options preserves order."""
+    """O filtro do manifesto sem opções preserva a ordem."""
     selected = filter_manifest(MANIFEST, MANIFEST_PATH, [], [])
 
     check_equal(_names(selected), ["alpha", "uart-echo", "beta", "uart-tx"])
@@ -39,7 +39,7 @@ def test_manifest_filter_without_options_preserves_order() -> None:
 def test_manifest_filter_only_accepts_repeated_comma_separated_groups() -> (
     None
 ):
-    """Manifest filter only accepts repeated comma separated groups."""
+    """O only aceita grupos repetidos separados por vírgula."""
     selected = filter_manifest(
         MANIFEST,
         MANIFEST_PATH,
@@ -51,7 +51,7 @@ def test_manifest_filter_only_accepts_repeated_comma_separated_groups() -> (
 
 
 def test_manifest_filter_exclude_preserves_remaining_manifest_order() -> None:
-    """Manifest filter exclude preserves remaining manifest order."""
+    """O exclude preserva a ordem das entradas restantes."""
     selected = filter_manifest(
         MANIFEST,
         MANIFEST_PATH,
@@ -63,7 +63,7 @@ def test_manifest_filter_exclude_preserves_remaining_manifest_order() -> None:
 
 
 def test_manifest_filter_exclude_wins_over_only() -> None:
-    """Manifest filter exclude wins over only."""
+    """O exclude vence o only no filtro do manifesto."""
     selected = filter_manifest(
         MANIFEST,
         MANIFEST_PATH,
@@ -79,7 +79,7 @@ def test_manifest_filter_rejects_unknown_names(
     option: str,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Manifest filter rejects unknown names."""
+    """O filtro do manifesto rejeita nomes desconhecidos."""
     only = ["missing"] if option == "only" else []
     exclude = ["missing"] if option == "exclude" else []
 
@@ -97,7 +97,7 @@ def test_manifest_filter_rejects_an_explicit_empty_filter(
     group: str,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Manifest filter rejects an explicit empty filter."""
+    """O filtro do manifesto rejeita um filtro vazio explícito."""
     only = [group] if option == "only" else []
     exclude = [group] if option == "exclude" else []
 
@@ -122,7 +122,7 @@ def test_manifest_filter_rejects_an_empty_selection(
     exclude: list[str],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Manifest filter rejects an empty selection."""
+    """O filtro do manifesto rejeita uma seleção vazia."""
     with pytest.raises(SystemExit) as exc_info:
         filter_manifest(manifest, MANIFEST_PATH, [], exclude)
 
@@ -133,7 +133,7 @@ def test_manifest_filter_rejects_an_empty_selection(
 def test_cmd_run_rejects_bad_filter_before_opening_jtag(
     tmp_path: Path,
 ) -> None:
-    """Cmd run rejects bad filter before opening jtag."""
+    """O cmd run rejeita filtro ruim antes de abrir o JTAG."""
     manifest_path = tmp_path / "manifest.json"
     manifest_path.write_text(json.dumps(MANIFEST))
     args = argparse.Namespace(
@@ -162,7 +162,7 @@ def test_cmd_run_rejects_bad_filter_before_opening_jtag(
 def test_cmd_sim_rejects_bad_filter_before_building_boot_memory(
     tmp_path: Path,
 ) -> None:
-    """Cmd sim rejects bad filter before building boot memory."""
+    """O cmd sim rejeita filtro ruim antes de montar a boot memory."""
     manifest_path = tmp_path / "manifest.json"
     manifest_path.write_text(json.dumps(MANIFEST))
     args = argparse.Namespace(

@@ -1,16 +1,18 @@
-"""Defaults for zeroing data memory over JTAG.."""
+"""Padrões para zerar a memória de dados por JTAG."""
 
 from typing import Any
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     "quartus": {
-        # Instance index Quartus' In-System Memory Content Editor
-        # assigns to the RAM debug tap. 1 is the common case (data
-        # memory instantiated right after instruction memory).
+        # Índice da instância que o In-System Memory Content Editor do
+        # Quartus atribui ao acesso de depuração da RAM. 1 é o caso
+        # comum (memória de dados instanciada logo depois da de
+        # instruções).
         "data_mem_instance": 1,
     },
     "memory": {
-        # data memory depth (in words), project-specific.
+        # profundidade da memória de dados (em palavras), específica do
+        # projeto.
         "data_words": None,
     },
 }

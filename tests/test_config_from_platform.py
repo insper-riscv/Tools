@@ -1,4 +1,4 @@
-"""Tests for the config keys that the platform map fixes."""
+"""Testes das chaves de config que o mapa da plataforma fixa."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -52,7 +52,7 @@ MATRIX = {
 
 @pytest.fixture(autouse=True)
 def _no_override() -> Iterator[None]:
-    """Start each test with the profile of the platform."""
+    """Começa cada teste com o perfil da plataforma."""
     set_override(None)
     yield
     set_override(None)
@@ -66,7 +66,7 @@ def _platform(root: Path) -> Path:
 
 
 def test_memory_and_widths_come_from_the_map(tmp_path: Path) -> None:
-    """The words, bases, HTIF words and widths are derived."""
+    """Palavras, bases, palavras HTIF e larguras são derivadas."""
     config = config_from_platform(_platform(tmp_path))
     check_equal(
         config["memory"],
@@ -101,7 +101,7 @@ def test_memory_and_widths_come_from_the_map(tmp_path: Path) -> None:
 
 
 def test_the_map_wins_over_what_the_config_says(tmp_path: Path) -> None:
-    """A `memory_map` key replaces the values the files would give."""
+    """A chave `memory_map` substitui os valores dos arquivos."""
     _platform(tmp_path)
     (tmp_path / "base.yaml").write_text(
         yaml.safe_dump({"memory": {"data_words": 1, "other": 7}})
@@ -124,7 +124,7 @@ def test_the_map_wins_over_what_the_config_says(tmp_path: Path) -> None:
 def test_the_override_replaces_the_profile_of_the_platform(
     tmp_path: Path,
 ) -> None:
-    """`--profile` picks the base, the registers and the extensions."""
+    """O `--profile` escolhe a base, os registradores e as extensões."""
     path = _platform(tmp_path)
     set_override("rv32e")
     config = config_from_platform(path)
@@ -136,7 +136,7 @@ def test_the_override_replaces_the_profile_of_the_platform(
 def test_a_name_outside_the_specification_is_rejected(
     tmp_path: Path,
 ) -> None:
-    """A profile that the specification does not list fails."""
+    """Um perfil que a especificação não lista falha."""
     path = _platform(tmp_path)
     set_override("rv32im_zicsr_zicntr")
     with pytest.raises(ValueError, match="is not a profile"):
@@ -169,7 +169,7 @@ def _letter_platform(root: Path) -> Path:
 
 
 def test_the_letter_format_picks_the_base(tmp_path: Path) -> None:
-    """The base letter follows the letter of the name."""
+    """A letra da base segue a letra do nome."""
     path = _letter_platform(tmp_path)
     for name, base in (
         ("rv32im_zicntr", "i"),
@@ -185,7 +185,7 @@ def test_the_letter_format_picks_the_base(tmp_path: Path) -> None:
 def test_the_profile_reaches_the_core_through_the_config_pkg(
     tmp_path: Path,
 ) -> None:
-    """The base and the extensions are constants of `sim.config_pkg`."""
+    """A base e as extensões são constantes do `sim.config_pkg`."""
     (tmp_path / "matrix.yaml").write_text(yaml.safe_dump(CONFIG_PKG_MATRIX))
     path = tmp_path / "platform.yaml"
     platform = {**CONFIG_PKG_PLATFORM, "config": PLATFORM["config"]}
@@ -203,7 +203,7 @@ def test_the_profile_reaches_the_core_through_the_config_pkg(
 def test_the_letter_format_rejects_a_name_with_no_letter(
     tmp_path: Path,
 ) -> None:
-    """`rv32` with no I and no E is not a profile."""
+    """O `rv32` sem I e sem E não é um perfil."""
     path = _letter_platform(tmp_path)
     for name in ("rv32", "rv32m", "rv32iem"):
         set_override(name)
@@ -214,7 +214,7 @@ def test_the_letter_format_rejects_a_name_with_no_letter(
 
 
 def test_the_flash_banks_of_the_map_reach_the_config(tmp_path: Path) -> None:
-    """The banks come out evaluated, for the tests that pack."""
+    """Os bancos saem avaliados, para os testes que empacotam."""
     banks = [
         {"name": "A", "base": 0x1000, "size": "124K"},
         {"name": "B", "base": 0x20000, "size": "128K"},
@@ -234,14 +234,14 @@ def test_the_flash_banks_of_the_map_reach_the_config(tmp_path: Path) -> None:
 
 
 def test_a_map_without_banks_adds_no_flash_key(tmp_path: Path) -> None:
-    """A platform with a single image has no `flash` in its config."""
+    """Uma plataforma de imagem única não tem `flash` no config."""
     check_not_in("instr_banks", config_from_platform(_platform(tmp_path)))
 
 
 def test_a_flash_at_a_high_address_gives_its_storage_origin(
     tmp_path: Path,
 ) -> None:
-    """The images and the simulation top count from the origin."""
+    """As imagens e o top de simulação contam a partir da origem."""
     path = _platform(tmp_path)
     boot, flash, ram = MAP_REGIONS
     moved = flash | {"size": "2K"}

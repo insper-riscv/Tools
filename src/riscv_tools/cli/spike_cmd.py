@@ -1,4 +1,4 @@
-"""The `spike-run` subcommand."""
+"""O subcomando `spike-run`."""
 
 import argparse
 import sys
@@ -17,15 +17,14 @@ from riscv_tools.compiler.headers import header_timeout_s
 
 
 def _entry_detail(entry: dict[str, Any], root: Path, build_dir: Path) -> str:
-    """Describe one manifest entry: ``lang, kind[, golden: ...]``."""
+    """Descreve uma entrada como ``lang, kind[, golden: ...]``."""
     kind = entry.get("kind", "?")
     detail = f"{entry.get('lang', '?')}, {kind}"
     if kind != "memory" or "golden" not in entry:
         return detail
-    # Same test/repo distinction as generate_c_golden's own ephemeral
-    # build/real/<name>.golden.json vs an asm test's checked-in
-    # <test_dir>/golden.json, whichever one this test's golden path
-    # actually resolves under.
+    # A mesma distinção entre o build/real/<name>.golden.json passageiro
+    # do generate_c_golden e o <test_dir>/golden.json versionado de um
+    # teste asm, conforme onde o caminho do golden deste teste resolve.
     golden_path = root / entry["golden"]
     origin = "spike" if golden_path.is_relative_to(build_dir) else "checked-in"
     return f"{detail}, golden: {origin}"
@@ -38,9 +37,9 @@ def print_run_summary(
     root: Path,
     build_dir: Path,
 ) -> None:
-    """Print the final table of cmd_run.
+    """Imprime a tabela final do cmd_run.
 
-    Each row is ``PASS/FAIL  name  [lang, kind, golden: ..., Ns]``.
+    Cada linha é ``PASS/FAIL  name  [lang, kind, golden: ..., Ns]``.
     """
     print("\n=== Summary ===")
     name_width = max((len(name) for name in results), default=0)
@@ -58,21 +57,21 @@ def _wanted_names(
     by_name: dict[str, dict[str, Any]],
     manifest_path: Path,
 ) -> list[str]:
-    """Resolve the tests `spike-run` should run.
+    """Resolve os testes que o `spike-run` deve rodar.
 
     Parameters
     ----------
     only : str or None
-        Comma-separated test names, or None/empty for all.
+        Nomes de teste separados por vírgula, ou None/vazio para todos.
     by_name : dict of {str: dict of {str: Any}}
-        The manifest entries by name.
+        As entradas do manifest por nome.
     manifest_path : Path
-        Path used in error diagnostics.
+        Caminho usado nas mensagens de erro.
 
     Returns
     -------
     list of str
-        The names to run. Exits with status 1 on an unknown name.
+        Os nomes a rodar. Sai com status 1 num nome desconhecido.
     """
     wanted = [n for n in (only or "").split(",") if n] or list(by_name)
     unknown = [n for n in wanted if n not in by_name]
@@ -83,31 +82,31 @@ def _wanted_names(
 
 
 def _print_failure_output(result: spike_run.SpikeRunResult) -> None:
-    """Print the Spike output of a failed run.
+    """Imprime a saída do Spike de uma execução que falhou.
 
     Parameters
     ----------
     result : spike_run.SpikeRunResult
-        The run outcome.
+        O desfecho da execução.
     """
     if not result.passed and result.output:
         print(result.output.rstrip())
 
 
 def _timeout_s(source: Path, default_s: float) -> float:
-    """Give the seconds Spike may run one test.
+    """Dá os segundos que o Spike pode rodar um teste.
 
     Parameters
     ----------
     source : Path
-        The source of the test.
+        A fonte do teste.
     default_s : float
-        emulator.timeout_s, for a source without `RV32_TIMEOUT_S`.
+        emulator.timeout_s, para uma fonte sem `RV32_TIMEOUT_S`.
 
     Returns
     -------
     float
-        The header's seconds, else default_s.
+        Os segundos do cabeçalho ou default_s.
     """
     own = header_timeout_s(source.read_text(encoding="utf-8"))
     return default_s if own is None else own
@@ -120,25 +119,25 @@ def _spike_run_all(
     by_name: dict[str, dict[str, Any]],
     wanted: list[str],
 ) -> tuple[dict[str, bool], dict[str, float]]:
-    """Run the wanted tests under Spike and time each one.
+    """Roda os testes pedidos no Spike e mede o tempo de cada um.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The loaded config.yaml.
+        O config.yaml carregado.
     root : Path
-        The consuming project's root.
+        A raiz do projeto que consome.
     build_dir : Path
-        The real build directory (holds the ELFs).
+        O diretório de construção real (guarda os ELFs).
     by_name : dict of {str: dict of {str: Any}}
-        The manifest entries by test name.
+        As entradas do manifest por nome de teste.
     wanted : list of str
-        The names to run, in order.
+        Os nomes a rodar, em ordem.
 
     Returns
     -------
     tuple of dict
-        Whether each test passed, and how long each took in seconds.
+        Se cada teste passou e quanto cada um levou em segundos.
     """
     sources = {src.parent.name: src for src in discover_tests(root, cfg)}
     emulator = cfg["emulator"]
@@ -151,7 +150,8 @@ def _spike_run_all(
         result = spike_run.run_elf(
             spike_target(cfg, entry["march"], emulator["entry_symbol"]),
             spike_elf(cfg, name, build_dir, root, sources[name]),
-            # O `timeout_s` do manifest é o limite da placa.
+            # O `timeout_s` do manifest é o limite da placa e não vale
+            # aqui.
             timeout_s=_timeout_s(sources[name], emulator["timeout_s"]),
         )
         durations[name] = time.monotonic() - started
@@ -161,26 +161,25 @@ def _spike_run_all(
 
 
 def cmd_spike_run(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools spike-run`.
+    """Implementa `riscv-tools spike-run`.
 
-    Runs every test of a compiled manifest to completion under Spike and
-    reports PASS/FAIL from the HTIF verdict each test writes to tohost,
-    without touching hardware or a simulator. Everything it prints is
-    also written to <run_log.logs_dir>/spike/latest.log.
+    Roda até o fim no Spike cada teste de um manifest compilado e relata
+    PASS/FAIL pelo veredito HTIF que o teste escreve em tohost, sem
+    tocar em hardware nem simulador. Tudo o que imprime também vai para
+    <run_log.logs_dir>/spike/latest.log.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: args.config, args.root, args.manifest
-        (defaults to <build_dir>/real/manifest.json) and args.only
-        (comma-separated test names to run, default all).
+        Argumentos lidos, com args.config, args.root, args.manifest
+        (padrão <build_dir>/real/manifest.json) e args.only (nomes de
+        teste separados por vírgula, padrão todos).
 
     Returns
     -------
     None
-        Prints a PASS/FAIL summary to stdout. Exits the process with
-        status 1 if the manifest is missing, a requested test isn't in
-        it, or any test failed.
+        Imprime um resumo PASS/FAIL. Sai com status 1 se o manifest
+        falta, um teste pedido não está nele ou algum teste falhou.
     """
     cfg, root, build_dir, manifest_path, manifest = start_real_run(
         args, "spike"

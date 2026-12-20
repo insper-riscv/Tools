@@ -1,19 +1,20 @@
-"""The fields of the external kinds that become generics.
+"""Os campos dos tipos externos que viram generics.
 
-Each field of an entry of `peripherals` is the generic of an entity of
-`Peripherals` with the same name. The registry of kinds
-(`riscv_tools.memory_map.kinds`) lists them with the helpers below, and
-the entry reader and the generated top read the types from here.
+Cada campo de uma entrada de `peripherals` é o generic de uma entidade
+de `Peripherals` com o mesmo nome. O registro de tipos
+(`riscv_tools.memory_map.kinds`) os lista com os auxiliares abaixo, e o
+leitor das entradas e o top gerado leem os tipos daqui.
 
-The types are the ones a generic can take.
+Os tipos são os que um generic pode receber.
 
-- `int` is a natural or positive number (`minimum`, and `maximum` when
-  not zero, bound it).
-- `bool` is a boolean.
-- `choice` is one of `choices`, written as a VHDL string.
-- `hex` is a string of hexadecimal digits, a multiple of four of them
-  (one register and one value for each four), written as a VHDL string.
-- `addr7` is a 7-bit I2C address, written as a bit string.
+- `int` é um número natural ou positivo (`minimum`, e `maximum` quando
+  não é zero, o limitam).
+- `bool` é um booleano.
+- `choice` é uma das `choices`, escrita como string VHDL.
+- `hex` é uma cadeia de dígitos hexadecimais, um múltiplo de quatro
+  deles (um registrador e um valor para cada quatro), escrita como
+  string VHDL.
+- `addr7` é um endereço I2C de 7 bits, escrito como cadeia de bits.
 """
 
 from dataclasses import dataclass
@@ -25,14 +26,14 @@ HEX_GROUP = 4
 
 @dataclass(frozen=True)
 class Limits:
-    """The range of the value of an `int` field.
+    """A faixa do valor de um campo `int`.
 
     Parameters
     ----------
     minimum : int
-        The least value of an `int` (1 for a `positive` generic).
+        O menor valor de um `int` (1 para um generic `positive`).
     maximum : int
-        The greatest value of an `int`; zero for no limit.
+        O maior valor de um `int`; zero para sem limite.
     """
 
     minimum: int = 0
@@ -41,27 +42,27 @@ class Limits:
 
 @dataclass(frozen=True)
 class FieldSpec:
-    """A field of an entry of `peripherals`, written as a generic.
+    """Um campo de uma entrada de `peripherals`, escrito como generic.
 
     Parameters
     ----------
     name : str
-        The key of the entry.
+        A chave da entrada.
     type : str
-        One of `TYPES`.
+        Um dos `TYPES`.
     generic : str
-        The generic of the entity that receives the value.
+        O generic da entidade que recebe o valor.
     group : str
-        The part of the entity the field belongs to (`mac`, `mdio`),
-        empty for a field with no part.
+        A parte da entidade a que o campo pertence (`mac`, `mdio`),
+        vazio para um campo sem parte.
     limits : Limits
-        The least and the greatest value of an `int`; the properties
-        `minimum` and `maximum` read them.
+        O menor e o maior valor de um `int`; as propriedades `minimum` e
+        `maximum` os leem.
     choices : tuple of str
-        The values of a `choice`.
+        Os valores de um `choice`.
     only : tuple of str
-        The entities (keys of the variants) that have the generic;
-        empty when every entity of the kind has it.
+        As entidades (chaves das variantes) que têm o generic; vazio
+        quando toda entidade do tipo o tem.
     """
 
     name: str
@@ -74,33 +75,33 @@ class FieldSpec:
 
     @property
     def minimum(self) -> int:
-        """Give the least value of an `int`."""
+        """Dá o menor valor de um `int`."""
         return self.limits.minimum
 
     @property
     def maximum(self) -> int:
-        """Give the greatest value of an `int`; zero for no limit."""
+        """Dá o maior valor de um `int`; zero para sem limite."""
         return self.limits.maximum
 
 
 def ints(
     names: str, minimum: int = 0, only: tuple[str, ...] = ()
 ) -> tuple[FieldSpec, ...]:
-    """Write integer fields whose generic has the name of the field.
+    """Escreve campos inteiros cujo generic tem o nome do campo.
 
     Parameters
     ----------
     names : str
-        The names, separated by spaces.
+        Os nomes, separados por espaços.
     minimum : int
-        The least value (1 for a `positive` generic).
+        O menor valor (1 para um generic `positive`).
     only : tuple of str
-        The entities that have the generics.
+        As entidades que têm os generics.
 
     Returns
     -------
     tuple of FieldSpec
-        One field for each name.
+        Um campo para cada nome.
     """
     return tuple(
         FieldSpec(n, "int", n, limits=Limits(minimum), only=only)
@@ -109,38 +110,38 @@ def ints(
 
 
 def ranged(name: str, minimum: int, maximum: int) -> FieldSpec:
-    """Write an integer field with both limits.
+    """Escreve um campo inteiro com os dois limites.
 
     Parameters
     ----------
     name : str
-        The field and the generic.
+        O campo e o generic.
     minimum : int
-        The least value.
+        O menor valor.
     maximum : int
-        The greatest value.
+        O maior valor.
 
     Returns
     -------
     FieldSpec
-        The field.
+        O campo.
     """
     return FieldSpec(name, "int", name, limits=Limits(minimum, maximum))
 
 
 def bools(names: str, only: tuple[str, ...] = ()) -> tuple[FieldSpec, ...]:
-    """Write boolean fields whose generic has the name of the field.
+    """Escreve campos booleanos cujo generic tem o nome do campo.
 
     Parameters
     ----------
     names : str
-        The names, separated by spaces.
+        Os nomes, separados por espaços.
     only : tuple of str
-        The entities that have the generics.
+        As entidades que têm os generics.
 
     Returns
     -------
     tuple of FieldSpec
-        One field for each name.
+        Um campo para cada nome.
     """
     return tuple(FieldSpec(n, "bool", n, only=only) for n in names.split())

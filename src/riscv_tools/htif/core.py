@@ -1,75 +1,75 @@
-"""Read the HTIF tohost word and write fromhost over JTAG."""
+"""Lê a palavra tohost do HTIF e escreve fromhost pelo JTAG."""
 
 from typing import Any
 
 from riscv_tools import ram_target
 from riscv_tools.jtag import JtagLink
 
-#: tohost low word of a test that passed. A failure is (code << 1) | 1,
-#: with code != 0.
+#: Palavra baixa de tohost de um teste que passou. Uma falha é
+#: (code << 1) | 1, com code != 0.
 PASS = 1
 
 
 def is_done(tohost: int) -> bool:
-    """Tell whether a tohost low word means the test has ended.
+    """Diz se uma palavra baixa de tohost indica o fim do teste.
 
     Parameters
     ----------
     tohost : int
-        The low word of tohost.
+        A palavra baixa de tohost.
 
     Returns
     -------
     bool
-        True when bit 0 is set (a pass or a failure).
+        True quando o bit 0 está ligado (sucesso ou falha).
     """
     return bool(tohost & 1)
 
 
 def fail_code(tohost: int) -> int:
-    """Return the failure code that a tohost low word carries.
+    """Devolve o código de falha que a palavra baixa de tohost traz.
 
     Parameters
     ----------
     tohost : int
-        The low word of a finished test (bit 0 set).
+        A palavra baixa de um teste terminado (bit 0 ligado).
 
     Returns
     -------
     int
-        0 for a pass, otherwise the code passed to RV32_FAIL().
+        0 para sucesso, senão o código passado a RV32_FAIL().
     """
     return 0 if tohost == PASS else tohost >> 1
 
 
 def word_offset(data_base: int, addr: int, *, relative: bool = True) -> int:
-    """Convert a byte address into a word offset.
+    """Calcula o deslocamento em palavras de um endereço de byte.
 
-    - relative=True (default): offset from the data memory base, (addr -
-      data_base) // 4, which is what the In-System Memory Content Editor
-      expects.
-    - relative=False: absolute word offset, addr // 4, for code that
-      reads the CPU's raw address bus (for example a cocotb testbench),
-      which always carries absolute addresses.
+    - relative=True (padrão): deslocamento a partir da base da memória
+      de dados, (addr - data_base) // 4, que é o que o In-System Memory
+      Content Editor espera.
+    - relative=False: deslocamento absoluto em palavras, addr // 4, para
+      código que lê o barramento de endereços da CPU diretamente (por
+      exemplo um testbench cocotb), que sempre traz endereços absolutos.
 
-    The two differ whenever data_base != 0; picking the wrong one
-    silently misses every tohost and fromhost access.
+    Os dois diferem sempre que data_base != 0, e escolher o errado faz
+    todo acesso a tohost e fromhost errar sem aviso.
 
     Parameters
     ----------
     data_base : int
-        RAM's base byte address (memory.data_base). Ignored when
-        relative=False.
+        Endereço de byte da base da RAM (memory.data_base). Ignorado
+        quando relative=False.
     addr : int
-        The byte address to convert (for example memory.tohost_addr),
-        always absolute either way.
+        O endereço de byte a converter (por exemplo memory.tohost_addr),
+        sempre absoluto nos dois casos.
     relative : bool
-        Which convention to use. Defaults to True, the JTAG convention.
+        Qual convenção usar. O padrão é True, a convenção do JTAG.
 
     Returns
     -------
     int
-        The word offset, in whichever convention `relative` selected.
+        O deslocamento em palavras, na convenção de `relative`.
     """
     if relative:
         return (addr - data_base) // 4
@@ -82,26 +82,26 @@ def read_tohost(
     data_base: int,
     tohost_addr: int,
 ) -> int:
-    """Read the low word of tohost.
+    """Lê a palavra baixa de tohost.
 
-    It is 0 while the test runs, 1 for a pass and (code << 1) | 1 for a
-    failure; a test writes it through RV32_PASS() and RV32_FAIL().
+    Vale 0 enquanto o teste roda, 1 para sucesso e (code << 1) | 1 para
+    falha. O teste a escreve com RV32_PASS() e RV32_FAIL().
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     data_mem_instance : int or SdramDebugRam
-        How the data memory is reached (see ram_target).
+        Como se chega à memória de dados (ver ram_target).
     data_base : int
-        RAM's base byte address (memory.data_base).
+        Endereço de byte da base da RAM (memory.data_base).
     tohost_addr : int
-        Byte address of tohost (memory.tohost_addr).
+        Endereço de byte de tohost (memory.tohost_addr).
 
     Returns
     -------
     int
-        The tohost low word.
+        A palavra baixa de tohost.
     """
     words = ram_target.read_words(
         link, data_mem_instance, word_offset(data_base, tohost_addr), 1
@@ -115,22 +115,21 @@ def pulse_fromhost(
     data_base: int,
     fromhost_addr: int,
 ) -> None:
-    """Write a nonzero word to fromhost, the restart request.
+    """Escreve em fromhost uma palavra não nula, o pedido de reinício.
 
-    A core waiting in rv32_wait_restart (crt0.S) then jumps back to
-    _start and runs whatever instruction memory content is currently
-    loaded.
+    Um core que espera em rv32_wait_restart (crt0.S) então volta para
+    _start e roda o que estiver carregado na memória de instruções.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     data_mem_instance : int or SdramDebugRam
-        How the data memory is reached (see ram_target).
+        Como se chega à memória de dados (ver ram_target).
     data_base : int
-        RAM's base byte address (memory.data_base).
+        Endereço de byte da base da RAM (memory.data_base).
     fromhost_addr : int
-        Byte address of fromhost (memory.fromhost_addr).
+        Endereço de byte de fromhost (memory.fromhost_addr).
     """
     ram_target.write_word(
         link, data_mem_instance, word_offset(data_base, fromhost_addr), 1
@@ -143,22 +142,22 @@ def clear_tohost(
     data_base: int,
     tohost_addr: int,
 ) -> None:
-    """Set both words of tohost back to 0 before a test starts.
+    """Volta as duas palavras de tohost a 0 antes de um teste começar.
 
-    Without this, a test is judged by what the previous test left in
-    tohost, so a boot code that does not clear it makes the host read
-    the old result at once and report a test that never ran.
+    Sem isso, o teste seria julgado pelo que o anterior deixou em
+    tohost. Um código de boot que não a zera faz o host ler o resultado
+    velho de imediato e relatar um teste que nunca rodou.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     data_mem_instance : int or SdramDebugRam
-        How the data memory is reached (see ram_target).
+        Como se chega à memória de dados (ver ram_target).
     data_base : int
-        RAM's base byte address (memory.data_base).
+        Endereço de byte da base da RAM (memory.data_base).
     tohost_addr : int
-        Byte address of tohost (memory.tohost_addr).
+        Endereço de byte de tohost (memory.tohost_addr).
     """
     offset = word_offset(data_base, tohost_addr)
     ram_target.write_word(link, data_mem_instance, offset, 0)
@@ -166,20 +165,20 @@ def clear_tohost(
 
 
 def read_tohost_configured(link: JtagLink, cfg: dict[str, Any]) -> int:
-    """Read the tohost of the project's data memory.
+    """Lê o tohost da memória de dados do projeto.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     cfg : dict of {str: Any}
-        The loaded config.yaml; needs `memory` and the data memory
-        backend.
+        O config.yaml carregado, com `memory` e o backend da memória de
+        dados.
 
     Returns
     -------
     int
-        The tohost low word (see read_tohost).
+        A palavra baixa de tohost (ver read_tohost).
     """
     memory = cfg["memory"]
     return read_tohost(
@@ -191,15 +190,15 @@ def read_tohost_configured(link: JtagLink, cfg: dict[str, Any]) -> int:
 
 
 def clear_tohost_configured(link: JtagLink, cfg: dict[str, Any]) -> None:
-    """Clear the tohost of the project's data memory.
+    """Zera o tohost da memória de dados do projeto.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
-        The loaded config.yaml; needs `memory` and the data memory
-        backend.
+        O config.yaml carregado, com `memory` e o backend da memória de
+        dados.
     """
     memory = cfg["memory"]
     clear_tohost(
@@ -211,15 +210,15 @@ def clear_tohost_configured(link: JtagLink, cfg: dict[str, Any]) -> None:
 
 
 def pulse_fromhost_configured(link: JtagLink, cfg: dict[str, Any]) -> None:
-    """Write fromhost of the project's data memory.
+    """Escreve o fromhost da memória de dados do projeto.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     cfg : dict of {str: Any}
-        The loaded config.yaml; needs `memory` and the data memory
-        backend.
+        O config.yaml carregado, com `memory` e o backend da memória de
+        dados.
     """
     memory = cfg["memory"]
     pulse_fromhost(

@@ -1,10 +1,10 @@
-# Lists the worst setup paths of every clock domain of a compiled Quartus project.
+# Lista os piores caminhos de setup de cada domínio de clock de um projeto Quartus compilado.
 #
-# Usage: quartus_sta -t paths.tcl <project> <paths per clock> <slow|fast>
+# Uso: quartus_sta -t paths.tcl <project> <paths per clock> <slow|fast>
 #
-# Prints one line per path, tab separated, after the marker PATH:
+# Imprime uma linha por caminho, separada por tabulações, depois do marcador PATH:
 #   PATH <destination clock> <slack ns> <data delay ns> <source node> <destination node>
-# The clocks without a setup path print nothing.
+# Os clocks sem caminho de setup não imprimem nada.
 if {[llength $argv] < 3} {
     puts stderr "Usage: quartus_sta -t paths.tcl <project> <paths per clock> <slow|fast>"
     exit 1

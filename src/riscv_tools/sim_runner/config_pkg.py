@@ -1,4 +1,4 @@
-"""Compile the `config_pkg` of the profile, not the platform's."""
+"""Compila o `config_pkg` do perfil, e não o da plataforma."""
 
 from pathlib import Path
 
@@ -8,31 +8,31 @@ FILE_NAME = "config_pkg.vhd"
 def with_profile_config_pkg(
     sources: list[str], text: str, directory: Path
 ) -> list[str]:
-    """Replace the `config_pkg.vhd` of the sources by the profile's.
+    """Troca o `config_pkg.vhd` das fontes pelo do perfil.
 
-    The base and the extensions of the core are constants of the
-    `config_pkg`, so a profile other than the one the platform file was
-    written for only reaches the core through another copy of it.
+    A base e as extensões do núcleo são constantes do `config_pkg`,
+    então um perfil diferente daquele para o qual o arquivo da
+    plataforma foi escrito só chega ao núcleo por outra cópia dele.
 
     Parameters
     ----------
     sources : list of str
-        The VHDL sources, in dependency order.
+        As fontes VHDL, em ordem de dependência.
     text : str
-        The `config_pkg` of the profile (`sim.config_pkg`); empty keeps
-        the sources as they are.
+        O `config_pkg` do perfil (`sim.config_pkg`); vazio mantém as
+        fontes como estão.
     directory : Path
-        Where the profile's copy is written.
+        Onde a cópia do perfil é escrita.
 
     Returns
     -------
     list of str
-        The sources, with every `config_pkg.vhd` taken from `directory`.
+        As fontes, com todo `config_pkg.vhd` tirado de `directory`.
 
     Raises
     ------
     ValueError
-        `text` is given and no source is a `config_pkg.vhd`.
+        `text` foi dado e nenhuma fonte é um `config_pkg.vhd`.
     """
     if not text:
         return sources

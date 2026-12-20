@@ -1,4 +1,4 @@
-"""Check a repository against the guides of the organization."""
+"""Confere um repositório contra os guias da organização."""
 
 from riscv_tools.guides.core import Report, check_guides
 from riscv_tools.guides.model import (

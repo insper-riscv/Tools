@@ -1,23 +1,26 @@
-"""The records both sides of a trace comparison are reduced to."""
+"""Os registros a que os dois lados de uma comparação são reduzidos."""
 
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class MemAccess:
-    """One data memory access of an instruction.
+    """Um acesso à memória de dados de uma instrução.
 
     Attributes
     ----------
     write : bool
-        True for a store, False for a load.
+        True numa escrita, False numa leitura.
     address : int
-        Byte address of the access.
+        Endereço em bytes do acesso.
     size : int
-        Bytes accessed (1, 2, 4 or 8).
+        Bytes acessados (1, 2, 4 ou 8).
     value : int or None
-        What a store writes. None for a load, whose value is the one
-        written to the destination register.
+        O que uma escrita escreve. None numa leitura, cujo valor é o
+        escrito no registrador de destino.
+    also : tuple of MemAccess
+        Os outros acessos da mesma instrução no log do Spike (numa AMO
+        ou num `cm.push`). O design pode informar qualquer um deles.
     """
 
     write: bool
@@ -29,25 +32,26 @@ class MemAccess:
 
 @dataclass(frozen=True)
 class Retired:
-    """One retired instruction.
+    """Uma instrução aposentada.
 
     Attributes
     ----------
     index : int
-        Position in its own trace, from 0.
+        Posição no próprio trace, a partir de 0.
     pc : int
-        Address of the instruction.
+        Endereço da instrução.
     insn : int
-        Encoding; a compressed instruction keeps its 16 bits.
+        Codificação; uma instrução comprimida mantém os 16 bits.
     rd : int or None
-        Destination register, None when it writes none (x0 included).
+        Registrador de destino, None quando não escreve nenhum (x0
+        incluso).
     rd_value : int or None
-        Value written to rd.
+        Valor escrito em rd.
     mem : MemAccess or None
-        The data access, when there is one.
+        O acesso a dados, quando há um.
     event : str
-        "" for a plain instruction, "trap" for one that trapped and
-        "intr" for the first one of an interrupt handler.
+        "" numa instrução simples, "trap" numa que causou trap e "intr"
+        na primeira de um tratador de interrupção.
     """
 
     index: int
@@ -61,21 +65,21 @@ class Retired:
 
 @dataclass(frozen=True)
 class Divergence:
-    """The first point where the two traces differ.
+    """O primeiro ponto em que os dois traces diferem.
 
     Attributes
     ----------
     index : int
-        Position of the instruction in the reference trace.
+        Posição da instrução no trace de referência.
     field : str
-        What differs: pc, insn, rd, rd_value, mem, mem_value or length.
+        O que difere: pc, insn, rd, rd_value, mem, mem_value ou length.
     spike : Retired or None
-        The reference record, None when the reference ended first.
+        O registro de referência, None quando a referência acabou antes.
     hw : Retired or None
-        The record of the design, None when it ended first.
+        O registro do design, None quando ele acabou antes.
     note : str
-        What the person needs to read the difference, such as the
-        masked value the instruction depends on.
+        O que a pessoa precisa para ler a diferença, como o valor
+        mascarado de que a instrução depende.
     """
 
     index: int
@@ -89,16 +93,16 @@ _LENGTH_BITS = 0b11
 
 
 def is_compressed(insn: int) -> bool:
-    """Tell whether an encoding is a 16-bit instruction.
+    """Diz se uma codificação é uma instrução de 16 bits.
 
     Parameters
     ----------
     insn : int
-        The encoding; only its low two bits are read.
+        A codificação; só os dois bits baixos são lidos.
 
     Returns
     -------
     bool
-        True when the low two bits aren't both set.
+        True quando os dois bits baixos não estão ambos em 1.
     """
     return insn & _LENGTH_BITS != _LENGTH_BITS

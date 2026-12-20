@@ -1,4 +1,4 @@
-"""Register the subcommand that works on a project."""
+"""Registra o subcomando que trabalha num projeto."""
 
 from typing import Any
 
@@ -9,12 +9,12 @@ from riscv_tools.project import STOP_AFTER
 
 
 def add_project_command(sub: Any) -> None:
-    """Register `project` and its options.
+    """Registra `project` e as opções dele.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

@@ -1,23 +1,23 @@
-"""Check the semantic consistency rules of IEEE Std 1685-2022.
+"""Verifica as regras de consistência semântica da IEEE Std 1685-2022.
 
-The schema cannot say that an expression names an existing parameter
-or that a value fits its type. This module checks, on one
-`ipxact:component` document, the rules of annexes B and C that a single
-document can break. Each message begins with the number of the rule.
+O esquema não consegue dizer que uma expressão cita um parâmetro
+existente nem que um valor cabe no seu tipo. Este módulo verifica, em um
+documento `ipxact:component`, as regras dos anexos B e C que um único
+documento pode violar. Cada mensagem começa com o número da regra.
 
-| Rule | Clause | What is checked |
+| Regra | Cláusula | O que é verificado |
 | :--- | :--- | :--- |
-| SCR 1.10 | B.2.1 | the document element is a legal type |
-| SCR 5.2 | C.6.2 | `parameterId` on a user or generated parameter |
-| SCR 5.13 | C.7 | a value is inside `minimum` and `maximum` |
-| SCR 5.14 | 6.15.2.2 | a module parameter stays in its instantiation |
-| SCR 5.16 | C.21 | a value resolves to the type of the parameter |
-| SCR 5.17 | Annex E | an expression is well formed |
-| SCR 5.18 | C.9.2 | an identifier of an expression is a `parameterId` |
-| SCR 5.19 | B.2.5 | an expression does not refer to itself |
-| SCR 6.26 | 6.15.1.2 | no view means only phantom ports |
-| C.29.2 | C.29 | a `viewRef` names a view, once per `wireTypeDefs` |
-| C.7.11 | C.7.11 | a vector limit is a non-negative integer |
+| SCR 1.10 | B.2.1 | o elemento do documento é um tipo permitido |
+| SCR 5.2 | C.6.2 | `parameterId` em parâmetro de usuário ou gerado |
+| SCR 5.13 | C.7 | um valor está entre `minimum` e `maximum` |
+| SCR 5.14 | 6.15.2.2 | um module parameter fica na sua instanciação |
+| SCR 5.16 | C.21 | um valor resolve para o tipo do parâmetro |
+| SCR 5.17 | Anexo E | uma expressão é bem formada |
+| SCR 5.18 | C.9.2 | um identificador de expressão é um `parameterId` |
+| SCR 5.19 | B.2.5 | uma expressão não se refere a si mesma |
+| SCR 6.26 | 6.15.1.2 | sem view, só há portas phantom |
+| C.29.2 | C.29 | `viewRef` cita uma view, uma vez por `wireTypeDefs` |
+| C.7.11 | C.7.11 | o limite de um vetor é um inteiro não negativo |
 """
 
 from collections import Counter
@@ -67,29 +67,29 @@ SIGNED_WIDTHS = {"byte": 8, "shortint": 16, "int": 32, "longint": 64}
 
 
 def _tag(name: str) -> str:
-    """Qualify a tag with the IP-XACT namespace."""
+    """Qualifica uma tag com o namespace do IP-XACT."""
     return f"{{{NAMESPACE}}}{name}"
 
 
 def _text(node: Element | None, tag: str) -> str:
-    """Read the text of a child, empty when absent."""
+    """Lê o texto de um filho, vazio quando não existe."""
     child = None if node is None else node.find(_tag(tag))
     return "" if child is None else (child.text or "").strip()
 
 
 class UnresolvedError(ExpressionError):
-    """A parameter the user sets, so it has no value to evaluate."""
+    """Parâmetro definido pelo usuário, sem valor para avaliar."""
 
 
 class _Parameters:
-    """The parameters of a component and the value of each one.
+    """Os parâmetros de um componente e o valor de cada um.
 
-    The parameters are indexed by `parameterId`.
+    Os parâmetros são indexados por `parameterId`.
 
     Parameters
     ----------
     root : Element
-        The component element.
+        O elemento do componente.
     """
 
     def __init__(self, root: Element) -> None:
@@ -103,7 +103,7 @@ class _Parameters:
                 self._add(node, tag == "moduleParameter")
 
     def _add(self, node: Element, module: bool) -> None:
-        """Index a parameter and report a missing `parameterId`."""
+        """Indexa um parâmetro e relata a falta de `parameterId`."""
         identifier = node.get("parameterId", "")
         if node.get("resolve", "immediate") in ("user", "generated") and (
             not identifier
@@ -118,32 +118,32 @@ class _Parameters:
                 self.module_ids.add(identifier)
 
     def report(self) -> list[str]:
-        """List the problems found while the parameters were indexed.
+        """Lista os problemas achados na indexação dos parâmetros.
 
         Returns
         -------
         list of str
-            A copy of the problems, in the order they were found.
+            Uma cópia dos problemas, na ordem em que foram achados.
         """
         return list(self.problems)
 
     def value_of(self, identifier: str) -> int:
-        """Evaluate a parameter, following the ones it names.
+        """Avalia um parâmetro, seguindo os que ele cita.
 
         Parameters
         ----------
         identifier : str
-            A `parameterId`.
+            Um `parameterId`.
 
         Returns
         -------
         int
-            The value.
+            O valor.
 
         Raises
         ------
         ExpressionError
-            If the name does not exist, is circular or has no value.
+            Se o nome não existe, é circular ou não tem valor.
         """
         if identifier in self.cache:
             return self.cache[identifier]
@@ -169,7 +169,7 @@ class _Parameters:
 def _expression_problems(
     where: str, text: str, params: _Parameters
 ) -> list[str]:
-    """Check the syntax, the names and the value of an expression."""
+    """Verifica a sintaxe, os nomes e o valor de uma expressão."""
     try:
         evaluate(text, params.value_of)
     except UnresolvedError:
@@ -182,7 +182,7 @@ def _expression_problems(
 
 
 def _bound_problems(node: Element, name: str, number: int) -> list[str]:
-    """Check a value against the `minimum` and `maximum` of its node."""
+    """Verifica um valor contra o `minimum` e o `maximum` do seu nó."""
     found: list[str] = []
     low, high = node.get("minimum"), node.get("maximum")
     if low is not None and number < int(low):
@@ -193,7 +193,7 @@ def _bound_problems(node: Element, name: str, number: int) -> list[str]:
 
 
 def _parameter_problems(node: Element, params: _Parameters) -> list[str]:
-    """Check that a parameter value fits its type and bounds."""
+    """Verifica se o valor do parâmetro cabe no tipo e nos limites."""
     name, text = _text(node, "name"), _text(node, "value")
     kind = node.get("type", "string")
     if not text or kind == "string":
@@ -216,21 +216,21 @@ def _parameter_problems(node: Element, params: _Parameters) -> list[str]:
 def _type_range(
     node: Element, kind: str, params: _Parameters
 ) -> tuple[int | None, int | None]:
-    """Give the smallest and the largest value of a parameter type.
+    """Dá o menor e o maior valor de um tipo de parâmetro.
 
     Parameters
     ----------
     node : Element
-        The parameter.
+        O parâmetro.
     kind : str
-        Its `type`.
+        O seu `type`.
     params : _Parameters
-        The parameters, for the limits of the vectors.
+        Os parâmetros, para os limites dos vetores.
 
     Returns
     -------
     tuple of (int or None, int or None)
-        The limits, both None when the type has none to check.
+        Os limites, ambos None quando o tipo não tem o que verificar.
     """
     if kind in SIGNED_WIDTHS:
         half = 1 << (SIGNED_WIDTHS[kind] - 1)
@@ -242,9 +242,9 @@ def _type_range(
 
 
 def _width(node: Element, params: _Parameters) -> int | None:
-    """Count the bits of the vectors of a parameter, 1 without them.
+    """Conta os bits dos vetores de um parâmetro, 1 quando não há vetor.
 
-    None when a limit has no value here.
+    Devolve None quando um limite não tem valor aqui.
     """
     width = 1
     for vector in node.findall(f"{_tag('vectors')}/{_tag('vector')}"):
@@ -260,7 +260,7 @@ def _width(node: Element, params: _Parameters) -> int | None:
 
 
 def _vector_problems(root: Element, params: _Parameters) -> list[str]:
-    """Check the limits of every vector."""
+    """Verifica os limites de todos os vetores."""
     found: list[str] = []
     for node in root.iter():
         short = node.tag.split("}")[-1]
@@ -276,7 +276,7 @@ def _vector_problems(root: Element, params: _Parameters) -> list[str]:
 
 
 def _negative(text: str, params: _Parameters) -> bool:
-    """Tell whether an expression evaluates below zero."""
+    """Diz se uma expressão resulta em valor menor que zero."""
     try:
         return evaluate(text, params.value_of) < 0
     except ExpressionError:
@@ -284,18 +284,18 @@ def _negative(text: str, params: _Parameters) -> bool:
 
 
 def _scopes(root: Element) -> tuple[dict[int, int], dict[str, int]]:
-    """Map what is inside each component instantiation.
+    """Mapeia o que está dentro de cada instanciação de componente.
 
     Parameters
     ----------
     root : Element
-        The component element.
+        O elemento do componente.
 
     Returns
     -------
     tuple of (dict of int to int, dict of str to int)
-        The instantiation of each element (by `id` of the object) and
-        the one that declares each module parameter.
+        A instanciação de cada elemento (pelo `id` do objeto) e a que
+        declara cada module parameter.
     """
     inside: dict[int, int] = {}
     owner: dict[str, int] = {}
@@ -311,7 +311,7 @@ def _scopes(root: Element) -> tuple[dict[int, int], dict[str, int]]:
 
 
 def _outside_use(root: Element, params: _Parameters) -> list[str]:
-    """Check that no expression names a module parameter outside."""
+    """Verifica se nenhuma expressão cita module parameter de fora."""
     inside, owner = _scopes(root)
     tags = {_tag(name) for name in EXPRESSIONS}
     return [
@@ -325,7 +325,7 @@ def _outside_use(root: Element, params: _Parameters) -> list[str]:
 
 
 def _names(node: Element) -> set[str]:
-    """List the identifiers in the text of an element, if it is one."""
+    """Lista os identificadores no texto de um elemento, se houver."""
     try:
         return set(identifiers(node.text or ""))
     except ExpressionError:
@@ -333,12 +333,12 @@ def _names(node: Element) -> set[str]:
 
 
 def _view_names(root: Element) -> list[str]:
-    """List the names of the views of the component."""
+    """Lista os nomes das views do componente."""
     return [_text(view, "name") for view in root.iter(_tag("view"))]
 
 
 def _port_problems(root: Element) -> list[str]:
-    """Check that a component without views has only phantom ports."""
+    """Verifica se um componente sem views só tem portas phantom."""
     if _view_names(root):
         return []
     return [
@@ -350,7 +350,7 @@ def _port_problems(root: Element) -> list[str]:
 
 
 def _view_reference_problems(root: Element) -> list[str]:
-    """Check that a `viewRef` names a view, once in each list."""
+    """Verifica se um `viewRef` cita uma view, uma vez em cada lista."""
     views = _view_names(root)
     found: list[str] = []
     for defs in root.iter(_tag("wireTypeDefs")):
@@ -369,17 +369,17 @@ def _view_reference_problems(root: Element) -> list[str]:
 
 
 def check_component(path: Path) -> list[str]:
-    """Check the semantic rules a single component document can break.
+    """Verifica as regras semânticas que um só componente pode violar.
 
     Parameters
     ----------
     path : Path
-        The `ipxact:component` file.
+        O arquivo `ipxact:component`.
 
     Returns
     -------
     list of str
-        One line for each broken rule, naming the rule.
+        Uma linha por regra violada, com o nome da regra.
     """
     root = ElementTree.parse(path).getroot()
     if root is None:

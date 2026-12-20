@@ -1,4 +1,4 @@
-"""The subcommand that works on a project made by `new-project`."""
+"""O subcomando que trabalha num projeto do `new-project`."""
 
 import argparse
 import sys
@@ -14,18 +14,18 @@ from riscv_tools.process import NO_LIMIT, run_tool
 
 
 def _find(args: argparse.Namespace) -> tuple[Path, project.Manifest]:
-    """Find the project the command works on.
+    """Acha o projeto em que o comando trabalha.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.dir.
+        Argumentos lidos. Usa args.dir.
 
     Returns
     -------
     tuple of (Path, Manifest)
-        The project folder and its manifest; exits with status 1 when
-        there is none.
+        A pasta do projeto e o manifest dele. Sai com status 1 quando
+        não há nenhum.
     """
     try:
         return project.find_manifest(Path(args.dir).resolve())
@@ -35,14 +35,14 @@ def _find(args: argparse.Namespace) -> tuple[Path, project.Manifest]:
 
 
 def _run(command: list[str], cwd: Path) -> None:
-    """Run a command and exit with its status when it fails.
+    """Roda um comando e sai com o status dele quando falha.
 
     Parameters
     ----------
     command : list of str
-        The command.
+        O comando.
     cwd : Path
-        The working folder.
+        A pasta de trabalho.
     """
     print("+", " ".join(command), flush=True)
     status = run_tool(
@@ -53,16 +53,16 @@ def _run(command: list[str], cwd: Path) -> None:
 
 
 def _flash(folder: Path, manifest: project.Manifest, image: Path) -> None:
-    """Program the board with an image.
+    """Programa a placa com uma imagem.
 
     Parameters
     ----------
     folder : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
     image : Path
-        The `.mif` of the program.
+        O `.mif` do programa.
     """
     try:
         command = project.flash_command(folder, manifest, image)
@@ -73,16 +73,16 @@ def _flash(folder: Path, manifest: project.Manifest, image: Path) -> None:
 
 
 def _build(folder: Path, manifest: project.Manifest, stop_after: str) -> None:
-    """Compile the Quartus project of a project with a board.
+    """Compila o projeto Quartus de um projeto com placa.
 
     Parameters
     ----------
     folder : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
     stop_after : str
-        The last Quartus step to run.
+        A última etapa do Quartus a rodar.
     """
     try:
         command = project.build_command(folder, manifest, stop_after)
@@ -93,14 +93,14 @@ def _build(folder: Path, manifest: project.Manifest, stop_after: str) -> None:
 
 
 def _doctor(folder: Path, manifest: project.Manifest) -> None:
-    """Print the checks of the project and exit 1 if one fails.
+    """Imprime as checagens do projeto e sai com 1 se uma falha.
 
     Parameters
     ----------
     folder : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
     """
     checks = [
         *project.check_files(folder, manifest),
@@ -117,23 +117,23 @@ def _doctor(folder: Path, manifest: project.Manifest) -> None:
 
 
 def _migrate(args: argparse.Namespace) -> Reply:
-    """Run `project migrate` from the command line.
+    """Roda `project migrate` a partir da linha de comando.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.dir, args.migrate_board,
-        args.to, args.base and args.dry_run.
+        Argumentos lidos. Usa args.dir, args.migrate_board, args.to,
+        args.base e args.dry_run.
 
     Returns
     -------
     Reply
-        The new project and what is pending.
+        O projeto novo e o que ficou pendente.
 
     Raises
     ------
     ApiError
-        If an option is missing or the migration is refused.
+        Se uma opção falta ou a migração é recusada.
     """
     if not args.migrate_board or not args.to:
         raise ApiError("invalid_request", "migrate needs --board and --to")
@@ -150,27 +150,26 @@ def _migrate(args: argparse.Namespace) -> Reply:
 
 
 def cmd_project(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools project`.
+    """Implementa `riscv-tools project`.
 
-    Works on the project whose `project.yaml` is in `--dir` or above
-    it: `build` compiles the Quartus project without programming the
-    board, `flash` programs the board with an image while holding the
-    lock of the board, `doctor` checks the files, the Quartus tools
-    and the JTAG cable, and `help` prints how to compile and run a
-    program. `migrate` answers a JSON document: it makes the project
-    of another board in a new folder and never writes the original.
-    Doesn't touch args.config.
+    Trabalha no projeto cujo `project.yaml` está em `--dir` ou acima.
+    `build` compila o projeto Quartus sem programar a placa, `flash`
+    programa a placa com uma imagem segurando a trava dela, `doctor`
+    confere os arquivos, as ferramentas do Quartus e o cabo JTAG, e
+    `help` imprime como compilar e rodar um programa. `migrate` responde
+    um documento JSON, pois faz o projeto de outra placa numa pasta nova
+    e nunca escreve no original. Não mexe em args.config.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.action, args.target, args.dir,
-        args.stop_after, args.lang and the ones of `migrate`.
+        Argumentos lidos. Usa args.action, args.target, args.dir,
+        args.stop_after, args.lang e os do `migrate`.
 
     Returns
     -------
     None
-        Exits the process with the status of the command that failed.
+        Sai com o status do comando que falhou.
     """
     if args.action == "migrate":
         envelope.run("project.migrate", partial(_migrate, args))

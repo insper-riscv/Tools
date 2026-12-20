@@ -1,4 +1,4 @@
-"""Markdown: the rules of the guide that `markdown_style` checks."""
+"""Markdown: as regras do guia que o `markdown_style` confere."""
 
 from riscv_tools import markdown_style
 from riscv_tools.guides.model import Context, Finding, ToolSpec
@@ -8,17 +8,17 @@ LANGUAGE = "markdown"
 
 
 def _run(ctx: Context) -> list[Finding]:
-    """Check the Markdown files of the repository.
+    """Confere os arquivos Markdown do repositório.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of Finding
-        One finding for each problem.
+        Um achado para cada problema.
     """
     settings = ctx.reference(LANGUAGE, "markdown.yaml")
     files = ctx.files.get(LANGUAGE, [])
@@ -27,17 +27,17 @@ def _run(ctx: Context) -> list[Finding]:
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
-    """List the check of the Markdown guide.
+    """Lista a verificação do guia de Markdown.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of ToolSpec
-        The `markdown-style` check, which runs in process.
+        A verificação `markdown-style`, que roda dentro do processo.
     """
     return [
         ToolSpec(

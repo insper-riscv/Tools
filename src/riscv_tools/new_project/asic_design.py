@@ -1,4 +1,4 @@
-"""Read an ASIC platform and refuse what the target does not have."""
+"""Lê uma plataforma ASIC e recusa o que o alvo não tem."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,16 +24,16 @@ _PIN_LIMITS = {"switches": 32, "keys": 32, "display": 8}
 
 @dataclass(frozen=True)
 class AsicDesign:
-    """The design of an ASIC platform.
+    """O projeto de uma plataforma ASIC.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do espaço de trabalho.
     platform_file : Path
-        The `platform.yaml`.
+        O `platform.yaml`.
     top : AsicTop
-        What the top is written from.
+        Aquilo de que o topo é escrito.
     """
 
     root: Path
@@ -42,32 +42,32 @@ class AsicDesign:
 
     @property
     def folder(self) -> Path:
-        """The folder of the platform."""
+        """A pasta da plataforma."""
         return self.platform_file.parent
 
     @property
     def slug(self) -> str:
-        """Name of the platform folder."""
+        """Nome da pasta da plataforma."""
         return self.folder.name
 
     @property
     def component(self) -> str:
-        """Component of the top in `paths.yaml`."""
+        """Componente do topo no `paths.yaml`."""
         return f"Project/{snake(self.slug)}_asic"
 
     @property
     def top_file(self) -> Path:
-        """Where the top is written."""
+        """Onde o topo é escrito."""
         return self.folder / f"{self.top.entity}.vhd"
 
 
 def section(container: dict[str, Any], name: str) -> dict[str, Any]:
-    """Give a mapping of a platform, empty when it is not there."""
+    """Devolve um mapeamento da plataforma, vazio se não existir."""
     return cast("dict[str, Any]", container.get(name) or {})
 
 
 def _unsupported(platform: dict[str, Any]) -> list[str]:
-    """List what a platform asks for that the ASIC target lacks."""
+    """Lista o que a plataforma pede e o alvo ASIC não tem."""
     memory = section(platform, "memory")
     found = [
         f"a {side} on the bus (only on-chip memories)"
@@ -91,7 +91,7 @@ def _unsupported(platform: dict[str, Any]) -> list[str]:
 
 
 def _width(widths: dict[str, Any], listed: set[str], role: str) -> int:
-    """Give the width of one role of E/S, 0 when it is not listed."""
+    """Devolve a largura de um papel de E/S, 0 quando não listado."""
     name = role.upper()
     if name not in listed:
         return 0
@@ -103,7 +103,7 @@ def _width(widths: dict[str, Any], listed: set[str], role: str) -> int:
 
 
 def _pins(platform: dict[str, Any]) -> AsicPins:
-    """Read the widths of the roles of E/S."""
+    """Lê as larguras dos papéis de E/S."""
     widths = section(platform, "asic")
     listed = {str(entry["name"]) for entry in peripheral_list(platform)}
     return AsicPins(
@@ -114,25 +114,24 @@ def _pins(platform: dict[str, Any]) -> AsicPins:
 
 
 def load_design(root: Path, platform_file: Path) -> AsicDesign:
-    """Read the design of an ASIC platform.
+    """Lê o projeto de uma plataforma ASIC.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do espaço de trabalho.
     platform_file : Path
-        The `platform.yaml`.
+        O `platform.yaml`.
 
     Returns
     -------
     AsicDesign
-        The design.
+        O projeto.
 
     Raises
     ------
     ValueError
-        If the platform is not an ASIC one or asks for what the target
-        does not have.
+        Se a plataforma não for ASIC ou pedir o que o alvo não tem.
     """
     platform = memory_map.load_platform(platform_file)
     if platform.get("target") != ASIC:

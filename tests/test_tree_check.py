@@ -1,4 +1,4 @@
-"""Tests for tree_check."""
+"""Testes do tree_check."""
 
 import argparse
 from pathlib import Path
@@ -30,13 +30,13 @@ GITMODULES = """[submodule "Common-Components"]
 
 
 def _write(path: Path, text: str = "") -> None:
-    """Create a file and the folders above it."""
+    """Cria um arquivo e as pastas acima dele."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
 
 def _conforming(root: Path) -> None:
-    """Lay out a Core repository that meets every rule."""
+    """Monta um repositório Core que cumpre todas as regras."""
     folders = {".github/workflows", "src", "tests/python/unittests"}
     for name in (*STANDARD_FILES, *VHDL_FILES, *FORMAL_FILES):
         if name in folders:
@@ -61,13 +61,13 @@ def _conforming(root: Path) -> None:
 
 
 def test_a_conforming_tree_has_no_problem(tmp_path: Path) -> None:
-    """A repository that meets every rule passes."""
+    """Um repositório que cumpre todas as regras passa."""
     _conforming(tmp_path)
     check_false(check_tree(tmp_path, "core"))
 
 
 def test_standard_files_reports_each_missing_file(tmp_path: Path) -> None:
-    """A missing standard file is reported by name."""
+    """Um arquivo padrão ausente é relatado pelo nome."""
     _conforming(tmp_path)
     (tmp_path / "CITATION.cff").unlink()
     (tmp_path / "formal" / "run.py").unlink()
@@ -82,14 +82,14 @@ def test_standard_files_reports_each_missing_file(tmp_path: Path) -> None:
 
 
 def test_common_components_needs_no_formal_folder(tmp_path: Path) -> None:
-    """The kind without proofs is not asked for `formal/run.py`."""
+    """O tipo sem provas não é cobrado de `formal/run.py`."""
     _conforming(tmp_path)
     (tmp_path / "formal" / "run.py").unlink()
     check_false(check_tree(tmp_path, "common-components"))
 
 
 def test_the_shell_runner_still_counts_during_the_move(tmp_path: Path) -> None:
-    """A repository that still has `formal/run.sh` passes."""
+    """Um repositório que ainda tem `formal/run.sh` passa."""
     _conforming(tmp_path)
     (tmp_path / "formal" / "run.py").unlink()
     _write(tmp_path / "formal" / "run.sh")
@@ -97,7 +97,7 @@ def test_the_shell_runner_still_counts_during_the_move(tmp_path: Path) -> None:
 
 
 def test_a_formal_kind_without_any_runner_is_reported(tmp_path: Path) -> None:
-    """Without `run.py` and `run.sh`, the problem names `run.py`."""
+    """Sem `run.py` e `run.sh`, o problema cita `run.py`."""
     _conforming(tmp_path)
     (tmp_path / "formal" / "run.py").unlink()
     check_equal(
@@ -107,7 +107,7 @@ def test_a_formal_kind_without_any_runner_is_reported(tmp_path: Path) -> None:
 
 
 def test_language_pairs_reports_a_missing_half(tmp_path: Path) -> None:
-    """A README without its English half is reported."""
+    """Um README sem a metade em inglês é relatado."""
     _conforming(tmp_path)
     (tmp_path / "README.en.md").unlink()
     problems = check_tree(tmp_path, "core", ["language-pairs"])
@@ -120,7 +120,7 @@ def test_language_pairs_reports_a_missing_half(tmp_path: Path) -> None:
 def test_language_pairs_reports_a_document_without_its_mirror(
     tmp_path: Path,
 ) -> None:
-    """A document has the same path in the other language."""
+    """Um documento tem o mesmo caminho no outro idioma."""
     _conforming(tmp_path)
     _write(tmp_path / "docs" / "pt-br" / "ISA" / "I" / "alu.md")
     _write(tmp_path / "docs" / "en" / "pipeline" / "extra.md")
@@ -136,7 +136,7 @@ def test_language_pairs_reports_a_document_without_its_mirror(
 
 
 def test_vhdl_location_reports_a_file_outside_src(tmp_path: Path) -> None:
-    """A `.vhd` outside `src/` and `tests/vhdl/` fails."""
+    """Um `.vhd` fora de `src/` e `tests/vhdl/` falha."""
     _conforming(tmp_path)
     _write(tmp_path / "common" / "adder.vhd")
     _write(tmp_path / "top.vhd")
@@ -154,7 +154,7 @@ def test_vhdl_location_reports_a_file_outside_src(tmp_path: Path) -> None:
 def test_vhdl_location_accepts_the_shared_base_folder(
     tmp_path: Path,
 ) -> None:
-    """A `.vhd` under `base/src/` is in a folder meant for it."""
+    """Um `.vhd` em `base/src/` está numa pasta feita para ele."""
     _conforming(tmp_path)
     _write(tmp_path / "base" / "src" / "soc" / "soc.vhd")
     check_equal(check_tree(tmp_path, "core", ["vhdl-location"]), [])
@@ -163,7 +163,7 @@ def test_vhdl_location_accepts_the_shared_base_folder(
 def test_vhdl_location_leaves_out_build_output_and_submodules(
     tmp_path: Path,
 ) -> None:
-    """Build output and submodule folders are not checked."""
+    """Saídas de build e pastas de submódulo não são conferidas."""
     _conforming(tmp_path)
     _write(tmp_path / "build" / "work" / "gen.vhd")
     _write(tmp_path / "other" / "x.vhd")
@@ -174,7 +174,7 @@ def test_vhdl_location_leaves_out_build_output_and_submodules(
 def test_common_submodule_requires_the_mount_at_src_common(
     tmp_path: Path,
 ) -> None:
-    """Common-Components must be declared at `src/common`."""
+    """O Common-Components tem de ser declarado em `src/common`."""
     _conforming(tmp_path)
     (tmp_path / ".gitmodules").write_text(
         GITMODULES.replace("src/common", "Common-Components")
@@ -189,7 +189,7 @@ def test_common_submodule_requires_the_mount_at_src_common(
 def test_common_submodule_requires_the_right_repository(
     tmp_path: Path,
 ) -> None:
-    """The submodule at `src/common` must be Common-Components."""
+    """O submódulo em `src/common` tem de ser o Common-Components."""
     _conforming(tmp_path)
     (tmp_path / ".gitmodules").write_text(
         GITMODULES.replace("Common-Components.git", "Memory.git")
@@ -202,7 +202,7 @@ def test_common_submodule_requires_the_right_repository(
 def test_common_submodule_is_reported_without_gitmodules(
     tmp_path: Path,
 ) -> None:
-    """A repository with no `.gitmodules` does not mount it."""
+    """Um repositório sem `.gitmodules` não o monta."""
     _conforming(tmp_path)
     (tmp_path / ".gitmodules").unlink()
     check_equal(
@@ -214,7 +214,7 @@ def test_common_submodule_is_reported_without_gitmodules(
 def test_folder_names_reject_space_accent_and_capitals(
     tmp_path: Path,
 ) -> None:
-    """A folder a build tool would split or mangle is reported."""
+    """Pasta que um build quebraria ou deformaria é relatada."""
     _conforming(tmp_path)
     (tmp_path / "docs" / "pt-br" / "meu doc").mkdir()
     (tmp_path / "docs" / "pt-br" / "memória").mkdir()
@@ -233,7 +233,7 @@ def test_folder_names_reject_space_accent_and_capitals(
 def test_folder_names_accept_the_identifiers_listed_in_paths_yaml(
     tmp_path: Path,
 ) -> None:
-    """Identifiers named in `paths.yaml` keep their capitals."""
+    """Identificadores citados no `paths.yaml` mantêm as maiúsculas."""
     _conforming(tmp_path)
     (tmp_path / "src" / "Zicsr").mkdir()
     problems = check_tree(tmp_path, "core", ["folder-names"])
@@ -251,14 +251,14 @@ def test_folder_names_accept_the_identifiers_listed_in_paths_yaml(
 
 
 def test_folder_names_leave_out_vendor_code(tmp_path: Path) -> None:
-    """Third-party code keeps the names it came with."""
+    """Código de terceiros mantém os nomes com que veio."""
     _conforming(tmp_path)
     (tmp_path / "src" / "vendor" / "OpenCores_Uart").mkdir(parents=True)
     check_false(check_tree(tmp_path, "core", ["folder-names"]))
 
 
 def test_rules_depend_on_the_kind() -> None:
-    """The layout rules of VHDL do not apply to the other kinds."""
+    """As regras de layout de VHDL não valem nos outros tipos."""
     check_equal(
         rule_names("tools"),
         ["standard-files", "language-pairs", "provides-required"],
@@ -281,7 +281,7 @@ def test_rules_depend_on_the_kind() -> None:
 
 
 def test_an_unknown_kind_or_rule_is_an_error(tmp_path: Path) -> None:
-    """A kind or rule that does not exist or apply fails."""
+    """Tipo ou regra que não existe ou não se aplica falha."""
     with pytest.raises(ValueError, match="unknown kind"):
         check_tree(tmp_path, "nothing")
     with pytest.raises(ValueError, match="does not apply to tools"):
@@ -291,7 +291,7 @@ def test_an_unknown_kind_or_rule_is_an_error(tmp_path: Path) -> None:
 def test_cmd_check_tree_exit_status(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The command prints OK, or exits 1 listing the problems."""
+    """O comando imprime OK ou sai com 1 listando os problemas."""
     _conforming(tmp_path)
     args = argparse.Namespace(
         kind="core", only=None, root=str(tmp_path), config=None
@@ -316,7 +316,7 @@ def test_the_subcommand_is_registered_without_a_config(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """`riscv-tools check-tree` runs without `--config`."""
+    """`riscv-tools check-tree` roda sem `--config`."""
     _conforming(tmp_path)
     run_check_tree_main(
         monkeypatch, tmp_path, "core", "standard-files,language-pairs"
@@ -327,7 +327,7 @@ def test_the_subcommand_is_registered_without_a_config(
 def test_language_pairs_ignores_en_twins_inside_a_language_folder(
     tmp_path: Path,
 ) -> None:
-    """A `README.en.md` in `docs/<lang>/` needs no mirror."""
+    """Um `README.en.md` em `docs/<lang>/` dispensa espelho."""
     _conforming(tmp_path)
     _write(tmp_path / "docs" / "pt-br" / "boards" / "README.md")
     _write(tmp_path / "docs" / "pt-br" / "boards" / "README.en.md")
@@ -337,7 +337,7 @@ def test_language_pairs_ignores_en_twins_inside_a_language_folder(
 
 
 def test_folder_names_say_what_is_accepted(tmp_path: Path) -> None:
-    """The message names the underscore and the dot it accepts."""
+    """A mensagem cita o sublinhado e o ponto que aceita."""
     _conforming(tmp_path)
     (tmp_path / "src" / "a_b.c").mkdir()
     (tmp_path / "src" / "A").mkdir()

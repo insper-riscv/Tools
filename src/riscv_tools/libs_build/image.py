@@ -1,4 +1,4 @@
-"""Read the commits of the image, which key the cache."""
+"""Lê os commits da imagem, que entram na chave do cache."""
 
 import os
 import shutil
@@ -13,22 +13,22 @@ LIBGCC_ROOT_ONLY = ".libgcc-root-only"
 
 
 def toolchain_prefix(gcc: str) -> Path:
-    """Find the folder a GCC driver is installed under.
+    """Acha a pasta sob a qual um driver do GCC está instalado.
 
     Parameters
     ----------
     gcc : str
-        The driver, by name or path.
+        O driver, por nome ou caminho.
 
     Returns
     -------
     Path
-        The folder above the `bin` of the driver.
+        A pasta acima da `bin` do driver.
 
     Raises
     ------
     LibsBuildError
-        The driver is not found.
+        O driver não é achado.
     """
     found = shutil.which(gcc)
     if found is None:
@@ -37,24 +37,24 @@ def toolchain_prefix(gcc: str) -> Path:
 
 
 def _commit_of(prefix: Path, name: str) -> str:
-    """Read the commit on the first line of a tag file.
+    """Lê o commit na primeira linha de um arquivo de tag.
 
     Parameters
     ----------
     prefix : Path
-        The toolchain folder.
+        A pasta da toolchain.
     name : str
-        The file name under it.
+        O nome do arquivo sob ela.
 
     Returns
     -------
     str
-        The commit.
+        O commit.
 
     Raises
     ------
     LibsBuildError
-        The file is missing or its first line is empty.
+        O arquivo falta ou a primeira linha dele está vazia.
     """
     path = prefix / name
     try:
@@ -67,53 +67,54 @@ def _commit_of(prefix: Path, name: str) -> str:
 
 
 def image_commits(prefix: Path) -> tuple[str, str]:
-    """Read the commits the image was built from.
+    """Lê os commits a partir dos quais a imagem foi construída.
 
     Parameters
     ----------
     prefix : Path
-        The toolchain folder, such as `riscv-foundation/riscv32-elf`.
+        A pasta da toolchain, como `riscv-foundation/riscv32-elf`.
 
     Returns
     -------
     tuple of (str, str)
-        The commit of the picolibc and the one of the GCC toolchain.
+        O commit da picolibc e o da toolchain GCC.
     """
     return _commit_of(prefix, PICOLIBC_TAG), _commit_of(prefix, GCC_TAG)
 
 
 def root_libgcc_only(prefix: Path) -> bool:
-    """Tell whether the image has only the default `libgcc`.
+    """Diz se a imagem só tem a `libgcc` padrão.
 
     Parameters
     ----------
     prefix : Path
-        The toolchain folder.
+        A pasta da toolchain.
 
     Returns
     -------
     bool
-        True when the `libgcc` and the `crt`s of the other variants come
-        from `libs-build`.
+        True quando a `libgcc` e os `crt` das outras variantes vêm do
+        `libs-build`.
     """
     return (prefix / LIBGCC_ROOT_ONLY).is_file()
 
 
 def generator_available(builder: str, gcc: str) -> bool:
-    """Tell whether this machine can generate a variant's libraries.
+    """Diz se esta máquina pode gerar as bibliotecas de uma variante.
 
     Parameters
     ----------
     builder : str
-        The generator, by name or path.
+        O gerador, por nome ou caminho.
     gcc : str
-        The driver, whose folder has the sources of the image.
+        O driver, cuja pasta tem os fontes da imagem.
 
     Returns
     -------
     bool
-        True when the generator and the sources it builds from exist:
-        an image may carry `libs-build` and not yet `libs-src`.
+        True quando existem o gerador e os fontes de que ele constrói,
+        pois uma imagem pode levar o `libs-build` e ainda não o
+        `libs-src`.
     """
     if shutil.which(builder) is None:
         return False

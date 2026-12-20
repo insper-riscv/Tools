@@ -1,4 +1,4 @@
-"""The short help the command prints when the project is ready."""
+"""A ajuda curta que o comando imprime quando o projeto fica pronto."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -154,22 +154,23 @@ tests/c/<name>/src.c)
 
 @dataclass(frozen=True)
 class Summary:
-    """What the help tells about a project that was just created.
+    """O que a ajuda conta sobre um projeto recém-criado.
 
     Parameters
     ----------
     project : Path
-        The folder of the project.
+        A pasta do projeto.
     repo : Path
-        The workspace.
+        O espaço de trabalho.
     folder : Path
-        Folder of the new platform, from the repository root.
+        Pasta da nova plataforma, a partir da raiz do repositório.
     board : str
-        The board of the project.
+        A placa do projeto.
     platform : dict of {str: Any}
-        The new `platform.yaml`, parsed.
+        O novo `platform.yaml`, já interpretado.
     title : str or None
-        The name of the project as typed; None means the platform name.
+        O nome do projeto como foi digitado; None significa o nome da
+        plataforma.
     """
 
     project: Path
@@ -181,17 +182,17 @@ class Summary:
 
 
 def _peripherals(platform: dict[str, Any]) -> str:
-    """List the peripherals of a platform with their addresses.
+    """Lista os periféricos de uma plataforma com os endereços.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The platform, parsed.
+        A plataforma, já interpretada.
 
     Returns
     -------
     str
-        One line per peripheral, or a dash when there is none.
+        Uma linha por periférico, ou um hífen quando não há nenhum.
     """
     lines = [
         f"  {item['name']:<12} 0x{int(item['base']):08X}"
@@ -202,17 +203,17 @@ def _peripherals(platform: dict[str, Any]) -> str:
 
 
 def _memories(platform: dict[str, Any]) -> str:
-    """Describe the two memories and the caches in one line.
+    """Descreve as duas memórias e as caches em uma linha.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The platform, parsed.
+        A plataforma, já interpretada.
 
     Returns
     -------
     str
-        The sizes of the regions and the state of the caches.
+        Os tamanhos das regiões e o estado das caches.
     """
     sizes = [
         f"{r['name']} {size_text(int(evaluate(r['size'])))}"
@@ -233,17 +234,17 @@ def _memories(platform: dict[str, Any]) -> str:
 
 
 def _core(platform: dict[str, Any]) -> str:
-    """Describe the `core` block of a platform in one line.
+    """Descreve o bloco `core` de uma plataforma em uma linha.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The platform, parsed.
+        A plataforma, já interpretada.
 
     Returns
     -------
     str
-        The base and the extensions, or a dash when there is no block.
+        A base e as extensões, ou um hífen quando não há o bloco.
     """
     raw = platform.get("core")
     if not isinstance(raw, dict):
@@ -255,19 +256,19 @@ def _core(platform: dict[str, Any]) -> str:
 
 
 def render_help(language: str, summary: Summary) -> str:
-    """Write the help for a project that was just created.
+    """Escreve a ajuda de um projeto recém-criado.
 
     Parameters
     ----------
     language : str
-        `pt` or `en`.
+        `pt` ou `en`.
     summary : Summary
-        What to tell about the project.
+        O que contar sobre o projeto.
 
     Returns
     -------
     str
-        The help text.
+        O texto da ajuda.
     """
     platform = summary.platform
     text = (_PT if language == "pt" else _EN).format(

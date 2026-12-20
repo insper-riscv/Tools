@@ -1,4 +1,4 @@
-"""Judge the libraries that the GCC picks for a request."""
+"""Julga as bibliotecas que o GCC escolhe para um pedido."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -16,16 +16,16 @@ ROOT = "."
 
 @dataclass(frozen=True)
 class Finding:
-    """One thing the check says about a request.
+    """Uma coisa que a conferência diz sobre um pedido.
 
     Parameters
     ----------
     severity : str
-        `error`, `warning` or `note`.
+        `error`, `warning` ou `note`.
     code : str
-        The code of the rule.
+        O código da regra.
     message : str
-        What was found.
+        O que foi achado.
     """
 
     severity: str
@@ -35,24 +35,24 @@ class Finding:
 
 @dataclass(frozen=True)
 class Library:
-    """One library file that the GCC picks, and what it records.
+    """Um arquivo de biblioteca que o GCC escolhe, e o que ele registra.
 
     Parameters
     ----------
     name : str
-        The file name asked for, such as `libc.a`.
+        O nome de arquivo pedido, como `libc.a`.
     path : Path
-        The file found.
+        O arquivo achado.
     objects : int
-        How many ELF objects it has.
+        Quantos objetos ELF ele tem.
     without_arch : int
-        How many of them record no architecture.
+        Quantos deles não registram arquitetura.
     extensions : frozenset of str
-        The union of the extensions of the objects.
+        A união das extensões dos objetos.
     abis : frozenset of str
-        The ABIs of the headers.
+        As ABIs dos cabeçalhos.
     widths : frozenset of int
-        The ELF classes, 32 or 64.
+        As classes ELF, 32 ou 64.
     """
 
     name: str
@@ -66,24 +66,25 @@ class Library:
 
 @dataclass(frozen=True)
 class Result:
-    """What the check found for one `-march` and `-mabi`.
+    """O que a conferência achou para um `-march` e um `-mabi`.
 
     Parameters
     ----------
     march : str
-        The `-march` asked for.
+        O `-march` pedido.
     abi : str
-        The `-mabi` asked for.
+        O `-mabi` pedido.
     canonical : str
-        The architecture as the compiler expands it; empty when refused.
+        A arquitetura como o compilador a expande. Vazia quando
+        recusada.
     multilib : str
-        The library folder; empty when refused.
+        A pasta de bibliotecas. Vazia quando recusada.
     libraries : tuple of Library
-        The files read.
+        Os arquivos lidos.
     unused : tuple of str
-        Extensions of the request that no library uses.
+        Extensões do pedido que nenhuma biblioteca usa.
     findings : tuple of Finding
-        The findings.
+        Os achados.
     """
 
     march: str
@@ -96,32 +97,32 @@ class Result:
 
     @property
     def ok(self) -> bool:
-        """Tell whether no finding is an error.
+        """Diz se nenhum achado é um erro.
 
         Returns
         -------
         bool
-            True when the libraries serve the request.
+            True quando as bibliotecas atendem ao pedido.
         """
         return all(found.severity != "error" for found in self.findings)
 
 
 def summarize(name: str, path: Path, objects: list[ObjectInfo]) -> Library:
-    """Join what the objects of one library record.
+    """Junta o que os objetos de uma biblioteca registram.
 
     Parameters
     ----------
     name : str
-        The file name asked for.
+        O nome de arquivo pedido.
     path : Path
-        The file.
+        O arquivo.
     objects : list of ObjectInfo
-        Its objects.
+        Os objetos dele.
 
     Returns
     -------
     Library
-        The union of what they record.
+        A união do que eles registram.
     """
     archs = [info.arch for info in objects if info.arch is not None]
     return Library(
@@ -136,20 +137,20 @@ def summarize(name: str, path: Path, objects: list[ObjectInfo]) -> Library:
 
 
 def _to_generate(path: Path | None, folder: str) -> bool:
-    """Tell whether a library of the variant has to be generated.
+    """Diz se uma biblioteca da variante precisa ser gerada.
 
     Parameters
     ----------
     path : Path or None
-        What the driver found.
+        O que o driver achou.
     folder : str
-        The library folder of the variant.
+        A pasta de bibliotecas da variante.
 
     Returns
     -------
     bool
-        True when the image has no file of the variant: the driver
-        found nothing, or the one of another folder.
+        True quando a imagem não tem arquivo da variante, ou seja, o
+        driver não achou nada ou achou o de outra pasta.
     """
     if path is None:
         return True
@@ -159,24 +160,24 @@ def _to_generate(path: Path | None, folder: str) -> bool:
 def _libraries(
     toolchain: Toolchain, march: str, abi: str, generated: str | None
 ) -> tuple[list[Library], list[Finding]]:
-    """Read the files the GCC picks, and report the ones missing.
+    """Lê os arquivos que o GCC escolhe e relata os que faltam.
 
     Parameters
     ----------
     toolchain : Toolchain
-        The toolchain.
+        A toolchain.
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
     generated : str or None
-        The folder of the variant when `libs-build` can generate the
-        libraries the image lacks; None without the generator.
+        A pasta da variante quando o `libs-build` pode gerar as
+        bibliotecas que faltam na imagem. É None sem o gerador.
 
     Returns
     -------
     tuple of (list of Library, list of Finding)
-        The files read and a finding per file that is not there.
+        Os arquivos lidos e um achado por arquivo que não está lá.
     """
     read: list[Library] = []
     missing: list[Finding] = []
@@ -204,35 +205,35 @@ def _libraries(
 
 
 def _names(libraries: Iterable[Library]) -> str:
-    """List library names in a message.
+    """Lista nomes de biblioteca numa mensagem.
 
     Parameters
     ----------
     libraries : iterable of Library
-        The libraries.
+        As bibliotecas.
 
     Returns
     -------
     str
-        The names, comma separated.
+        Os nomes, separados por vírgulas.
     """
     return ", ".join(library.name for library in libraries)
 
 
 def _width_findings(libraries: list[Library], xlen: int) -> Iterable[Finding]:
-    """Report libraries of the other width.
+    """Relata bibliotecas da outra largura.
 
     Parameters
     ----------
     libraries : list of Library
-        The libraries.
+        As bibliotecas.
     xlen : int
-        The width of the request.
+        A largura do pedido.
 
     Yields
     ------
     Finding
-        One `wrong-width` when some library has another width.
+        Um `wrong-width` quando alguma biblioteca tem outra largura.
     """
     wrong = [library for library in libraries if library.widths - {xlen}]
     if wrong:
@@ -244,19 +245,19 @@ def _width_findings(libraries: list[Library], xlen: int) -> Iterable[Finding]:
 
 
 def _abi_findings(libraries: list[Library], abi: str) -> Iterable[Finding]:
-    """Report libraries built for another ABI.
+    """Relata bibliotecas construídas para outra ABI.
 
     Parameters
     ----------
     libraries : list of Library
-        The libraries.
+        As bibliotecas.
     abi : str
-        The `-mabi` of the request.
+        O `-mabi` do pedido.
 
     Yields
     ------
     Finding
-        One `abi-mismatch` when some object records another ABI.
+        Um `abi-mismatch` quando algum objeto registra outra ABI.
     """
     wrong = [library for library in libraries if library.abis - {abi}]
     if wrong:
@@ -272,19 +273,19 @@ def _abi_findings(libraries: list[Library], abi: str) -> Iterable[Finding]:
 def _extra_findings(
     libraries: list[Library], names: frozenset[str]
 ) -> Iterable[Finding]:
-    """Report libraries that use extensions the request lacks.
+    """Relata bibliotecas que usam extensões que o pedido não tem.
 
     Parameters
     ----------
     libraries : list of Library
-        The libraries.
+        As bibliotecas.
     names : frozenset of str
-        The extensions of the request.
+        As extensões do pedido.
 
     Yields
     ------
     Finding
-        One `extra-extension` naming the extensions and the libraries.
+        Um `extra-extension` que nomeia as extensões e as bibliotecas.
     """
     wrong = [library for library in libraries if library.extensions - names]
     if wrong:
@@ -298,19 +299,20 @@ def _extra_findings(
 
 
 def _attribute_findings(libraries: list[Library]) -> Iterable[Finding]:
-    """Report libraries whose architecture cannot be read.
+    """Relata bibliotecas cuja arquitetura não pode ser lida.
 
     Parameters
     ----------
     libraries : list of Library
-        The libraries.
+        As bibliotecas.
 
     Yields
     ------
     Finding
-        An error for a file with no attribute at all, so that what
-        cannot be checked does not pass, and a note for a file where
-        only some objects lack it or with no object (no code).
+        Um erro para um arquivo sem atributo algum, para que o que não
+        pode ser conferido não passe, e uma nota para um arquivo em que
+        só alguns objetos não o têm ou que não tem objeto algum (sem
+        código).
     """
     for library in libraries:
         if not library.objects:
@@ -339,25 +341,24 @@ def _better_variants(
     pair: tuple[str, str],
     default: Arch,
 ) -> list[str]:
-    """List the variants that would serve a request better.
+    """Lista as variantes que atenderiam melhor um pedido.
 
     Parameters
     ----------
     toolchain : Toolchain
-        The toolchain.
+        A toolchain.
     request : ObjectInfo
-        The probe object of the request.
+        O objeto de sondagem do pedido.
     pair : tuple of (str, str)
-        The `-march` and `-mabi` asked for.
+        O `-march` e o `-mabi` pedidos.
     default : Arch
-        The architecture of the default library.
+        A arquitetura da biblioteca padrão.
 
     Returns
     -------
     list of str
-        The `-march` of each variant of the same width and ABI that uses
-        nothing the request lacks and something the default one does
-        not have.
+        O `-march` de cada variante de mesma largura e ABI que não usa
+        nada que falte ao pedido e usa algo que a padrão não tem.
     """
     march, abi = pair
     wanted = request.arch.names if request.arch else frozenset[str]()
@@ -377,25 +378,25 @@ def _root_findings(
     pair: tuple[str, str],
     multilib: str,
 ) -> Iterable[Finding]:
-    """Report a silent fall back to the default library.
+    """Relata um recuo silencioso para a biblioteca padrão.
 
     Parameters
     ----------
     toolchain : Toolchain
-        The toolchain.
+        A toolchain.
     request : ObjectInfo
-        The probe object of the request.
+        O objeto de sondagem do pedido.
     pair : tuple of (str, str)
-        The `-march` and `-mabi` asked for.
+        O `-march` e o `-mabi` pedidos.
     multilib : str
-        The library folder picked.
+        A pasta de bibliotecas escolhida.
 
     Yields
     ------
     Finding
-        One `root-fallback` when the folder is the default one and the
-        default library is not the right one: it has another width or
-        ABI, or some variant would serve the request better.
+        Um `root-fallback` quando a pasta é a padrão e a biblioteca
+        padrão não é a certa, porque tem outra largura ou ABI ou porque
+        alguma variante atenderia melhor o pedido.
     """
     default = toolchain.probe()
     if multilib != ROOT or default.arch is None:
@@ -417,19 +418,19 @@ def _root_findings(
 
 
 def _unused(libraries: list[Library], names: frozenset[str]) -> list[str]:
-    """List the extensions of the request that no library uses.
+    """Lista as extensões do pedido que nenhuma biblioteca usa.
 
     Parameters
     ----------
     libraries : list of Library
-        The libraries.
+        As bibliotecas.
     names : frozenset of str
-        The extensions of the request.
+        As extensões do pedido.
 
     Returns
     -------
     list of str
-        The names, ordered.
+        Os nomes, ordenados.
     """
     used = frozenset[str]().union(*(lib.extensions for lib in libraries))
     return ordered(names - used) if used else []
@@ -438,24 +439,24 @@ def _unused(libraries: list[Library], names: frozenset[str]) -> list[str]:
 def check_request(
     toolchain: Toolchain, march: str, abi: str, generator: bool = False
 ) -> Result:
-    """Check the libraries the GCC picks for a `-march` and `-mabi`.
+    """Confere as bibliotecas do GCC para um `-march` e um `-mabi`.
 
     Parameters
     ----------
     toolchain : Toolchain
-        The toolchain.
+        A toolchain.
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
     generator : bool, optional
-        True when `libs-build` and its sources are there, so a variant
-        without prebuilt libraries is served too.
+        True quando o `libs-build` e os fontes dele estão presentes, de
+        modo que uma variante sem bibliotecas prontas também é atendida.
 
     Returns
     -------
     Result
-        The library folder, the files read and the findings.
+        A pasta de bibliotecas, os arquivos lidos e os achados.
     """
     try:
         request = toolchain.probe(march, abi)

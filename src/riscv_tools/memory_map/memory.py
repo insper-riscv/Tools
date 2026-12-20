@@ -1,36 +1,37 @@
-"""The `memory` section of a platform: memories and caches.
+"""A seção `memory` de uma plataforma, com memórias e caches.
 
-The platform picks four independent choices: whether the instruction
-memory (the instruction memory) and the data memory are outside the
-chip, and whether an instruction cache (`icache`, the $I) and a data
-cache (`dcache`, the $D) exist. Nine of the sixteen combinations are
-valid: the instruction cache needs the instruction memory on the bus and
-the data cache needs the data memory on the bus.
+A plataforma escolhe quatro coisas independentes, que são se a memória
+de instruções e a memória de dados ficam fora do chip e se existem uma
+cache de instruções (`icache`, a $I) e uma cache de dados (`dcache`, a
+$D). Nove das dezesseis combinações são válidas, porque a cache de
+instruções precisa da memória de instruções no barramento e a cache de
+dados precisa da memória de dados no barramento.
 
 ```yaml
 memory:
-  rom:    {external: true}
-  ram:    {external: true}
+  instr:  {external: true}
+  data:   {external: true}
   icache: {enabled: true, size_bits: 4096}
   dcache: {enabled: true, size_bits: 4096}
 ```
 
-Nothing has a default: a missing field is an error, so a platform never
-builds a combination other than the one its author wrote. `size_bits`
-is only needed when the cache is enabled.
+Nada tem padrão, e um campo ausente é um erro, então uma plataforma
+nunca constrói uma combinação diferente da que o autor escreveu.
+`size_bits` só é necessário quando a cache está habilitada.
 
-`--memory` of the command line replaces fields of the section for one
-run, so a matrix of tests runs the same platform over the sixteen
-combinations. Its syntax is a comma list of `key=value`:
+O `--memory` da linha de comando substitui campos da seção em uma
+execução, para que uma matriz de testes rode a mesma plataforma nas
+dezesseis combinações. A sintaxe é uma lista separada por vírgulas de
+`chave=valor`:
 
-| Key | Values |
+| Chave | Valores |
 | :--- | :--- |
-| `rom`, `ram` | `int` or `ext` |
-| `icache`, `dcache` | `on`, `off` or a size in bits (turns it on) |
+| `instr`, `data` | `int` ou `ext` |
+| `icache`, `dcache` | `on`, `off` ou um tamanho em bits (liga) |
 
-A key that is not named keeps the platform's choice. A platform
-without a `memory` section needs the four keys. `on` without a size
-takes the `size_bits` of the platform, or 4096 when it has none.
+Uma chave não nomeada mantém a escolha da plataforma. Uma plataforma sem
+seção `memory` precisa das quatro chaves. `on` sem tamanho usa o
+`size_bits` da plataforma, ou 4096 quando ela não tem um.
 """
 
 from copy import deepcopy
@@ -51,7 +52,8 @@ MIN_CACHE_BITS = 256
 DEFAULT_CACHE_BITS = 4096
 MIN_WINDOW_BITS = 26
 MAX_WINDOW_BITS = 29
-# The instruction memory devices the core cannot erase or program.
+# Os dispositivos de memória de instruções que o núcleo não consegue
+# apagar nem programar.
 WINDOWLESS_ROM_DEVICES = ("sdram", "sram")
 PAGE = 4096
 MAX_WRITE_BUFFER = 16
@@ -68,7 +70,7 @@ _FIELDS = {
         "scratch_base",
     ),
 }
-# Where each choice is written in the `memory` block of a platform.
+# Onde cada escolha é escrita no bloco `memory` de uma plataforma.
 _WRITTEN = {
     "instr": "instructions",
     "data": "data",
@@ -88,24 +90,24 @@ _override: list[dict[str, dict[str, Any]] | None] = [None]
 
 @dataclass(frozen=True)
 class Memory:
-    """The memories and caches a platform chose.
+    """As memórias e caches que uma plataforma escolheu.
 
     Parameters
     ----------
     instr_external : bool
-        The instruction memory sits outside the chip.
+        A memória de instruções fica fora do chip.
     data_external : bool
-        The data memory sits outside the chip.
+        A memória de dados fica fora do chip.
     mem_l1i : bool
-        The instruction cache exists.
+        A cache de instruções existe.
     mem_l1d : bool
-        The data cache exists.
+        A cache de dados existe.
     mem_l1i_size_bits : int
-        The size of the instruction cache in bits (256 without one).
+        O tamanho da cache de instruções em bits (256 sem ela).
     mem_l1d_size_bits : int
-        The size of the data cache in bits (256 without one).
+        O tamanho da cache de dados em bits (256 sem ela).
     mem_l1d_write_buffer : int
-        The words of the write buffer of the data cache (0 for none).
+        As palavras do write buffer da cache de dados (0 sem ele).
     """
 
     instr_external: bool
@@ -118,24 +120,24 @@ class Memory:
 
 
 def _entry(key: str, value: str) -> dict[str, Any]:
-    """Turn one `key=value` of `--memory` into a section entry.
+    """Transforma um `chave=valor` de `--memory` em entrada da seção.
 
     Parameters
     ----------
     key : str
-        `rom`, `ram`, `icache` or `dcache`.
+        `instr`, `data`, `icache` ou `dcache`.
     value : str
-        What follows the `=`.
+        O que vem depois do `=`.
 
     Returns
     -------
     dict of {str: Any}
-        The fields to merge into the entry of the section.
+        Os campos a mesclar na entrada da seção.
 
     Raises
     ------
     ValueError
-        If the key or the value is not valid.
+        Se a chave ou o valor não for válido.
     """
     if key not in _FIELDS:
         raise ValueError(
@@ -152,23 +154,24 @@ def _entry(key: str, value: str) -> dict[str, Any]:
 
 
 def parse_override(text: str) -> dict[str, dict[str, Any]]:
-    """Read the value of `--memory`.
+    """Lê o valor de `--memory`.
 
     Parameters
     ----------
     text : str
-        A comma list such as `instr=ext,data=int,icache=on,dcache=off`.
+        Uma lista por vírgulas, como
+        `instr=ext,data=int,icache=on,dcache=off`.
 
     Returns
     -------
     dict of {str: dict of {str: Any}}
-        The entries of the section the text names.
+        As entradas da seção que o texto nomeia.
 
     Raises
     ------
     ValueError
-        If a pair is malformed, repeated, or has an unknown key or
-        value.
+        Se um par for malformado, repetido ou tiver uma chave ou um
+        valor desconhecido.
     """
     out: dict[str, dict[str, Any]] = {}
     for pair in text.split(","):
@@ -182,35 +185,35 @@ def parse_override(text: str) -> dict[str, dict[str, Any]]:
 
 
 def set_override(text: str | None) -> None:
-    """Replace fields of the `memory` of the platforms read from now on.
+    """Substitui campos do `memory` das plataformas lidas depois disto.
 
     Parameters
     ----------
     text : str or None
-        The value of `--memory`, or None to follow each platform.
+        O valor de `--memory`, ou None para seguir cada plataforma.
 
     Raises
     ------
     ValueError
-        If the text is not valid (see `parse_override`).
+        Se o texto não for válido (veja `parse_override`).
     """
     _override[0] = None if text is None else parse_override(text)
 
 
 def _merged(platform: dict[str, Any]) -> Any:
-    """Lay the override over the `memory` section of the platform.
+    """Aplica a substituição sobre a seção `memory` da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     Any
-        The section as the platform wrote it when there is no
-        override, None when neither exists, otherwise the merged
-        mapping.
+        A seção como a plataforma a escreveu quando não há
+        substituição, None quando nenhuma das duas existe, senão o
+        mapeamento mesclado.
     """
     section = platform.get("memory")
     override = _override[0]
@@ -226,33 +229,33 @@ def _merged(platform: dict[str, Any]) -> Any:
 
 
 def declared(platform: dict[str, Any]) -> bool:
-    """Say whether the platform (or the command line) has a `memory`.
+    """Diz se a plataforma (ou a linha de comando) tem um `memory`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when a `memory` section is to be read.
+        True quando há uma seção `memory` a ler.
     """
     return _merged(platform) is not None
 
 
 def _problem(detail: str) -> Mismatch:
-    """Wrap a message as a problem of the memory choice.
+    """Embrulha uma mensagem como problema da escolha de memória.
 
     Parameters
     ----------
     detail : str
-        What is wrong.
+        O que está errado.
 
     Returns
     -------
     Mismatch
-        The problem.
+        O problema.
     """
     return Mismatch("memory", "", detail)
 
@@ -260,23 +263,23 @@ def _problem(detail: str) -> Mismatch:
 def _flag(
     raw: dict[str, Any], key: str, field: str, found: list[Mismatch]
 ) -> bool:
-    """Read one boolean field of the section.
+    """Lê um campo booleano da seção.
 
     Parameters
     ----------
     raw : dict of {str: Any}
-        The merged section.
+        A seção mesclada.
     key : str
-        `rom`, `ram`, `icache` or `dcache`.
+        `instr`, `data`, `icache` ou `dcache`.
     field : str
-        `external` or `enabled`.
+        `external` ou `enabled`.
     found : list of Mismatch
-        Where a missing or malformed field is reported.
+        Onde um campo ausente ou malformado é relatado.
 
     Returns
     -------
     bool
-        The value; False when it is not valid.
+        O valor; False quando não é válido.
     """
     entry = raw.get(key)
     fields = cast(dict[str, Any], entry) if isinstance(entry, dict) else {}
@@ -295,23 +298,23 @@ def _flag(
 def _bits(
     raw: dict[str, Any], key: str, enabled: bool, found: list[Mismatch]
 ) -> int:
-    """Read the size of a cache.
+    """Lê o tamanho de uma cache.
 
     Parameters
     ----------
     raw : dict of {str: Any}
-        The merged section.
+        A seção mesclada.
     key : str
-        `icache` or `dcache`.
+        `icache` ou `dcache`.
     enabled : bool
-        Whether the cache exists.
+        Se a cache existe.
     found : list of Mismatch
-        Where a missing or invalid size is reported.
+        Onde um tamanho ausente ou inválido é relatado.
 
     Returns
     -------
     int
-        `size_bits` of an enabled cache, the minimum otherwise.
+        O `size_bits` de uma cache habilitada, senão o mínimo.
     """
     entry = raw.get(key)
     fields = cast(dict[str, Any], entry) if isinstance(entry, dict) else {}
@@ -342,19 +345,19 @@ def _bits(
 
 
 def _buffer(raw: dict[str, Any], found: list[Mismatch]) -> int:
-    """Read the write buffer of the data cache.
+    """Lê o write buffer da cache de dados.
 
     Parameters
     ----------
     raw : dict of {str: Any}
-        The merged section.
+        A seção mesclada.
     found : list of Mismatch
-        Where an invalid depth is reported.
+        Onde uma profundidade inválida é relatada.
 
     Returns
     -------
     int
-        `write_buffer` of the data cache, 0 when it is left out.
+        O `write_buffer` da cache de dados, 0 quando omitido.
     """
     entry = raw.get("dcache")
     fields = cast(dict[str, Any], entry) if isinstance(entry, dict) else {}
@@ -375,17 +378,17 @@ def _buffer(raw: dict[str, Any], found: list[Mismatch]) -> int:
 
 
 def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
-    """Find keys of the section that no combination uses.
+    """Acha chaves da seção que nenhuma combinação usa.
 
     Parameters
     ----------
     raw : dict of {str: Any}
-        The merged section.
+        A seção mesclada.
 
     Returns
     -------
     list of Mismatch
-        One per unknown key.
+        Um por chave desconhecida.
     """
     found = [
         _problem(f"memory.{key} is not a memory choice")
@@ -407,18 +410,18 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
 
 
 def read(platform: dict[str, Any]) -> tuple[Memory | None, list[Mismatch]]:
-    """Read the memory choice and check that it is well formed.
+    """Lê a escolha de memória e confere que é bem formada.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     tuple of (Memory or None, list of Mismatch)
-        The choice (None when the platform and the command line leave
-        it out) and the problems of its fields.
+        A escolha (None quando a plataforma e a linha de comando a
+        deixam de fora) e os problemas dos campos dela.
     """
     raw = _merged(platform)
     if raw is None:
@@ -442,22 +445,22 @@ def read(platform: dict[str, Any]) -> tuple[Memory | None, list[Mismatch]]:
 
 
 def resolve(platform: dict[str, Any]) -> Memory | None:
-    """Read the memory choice, which must be well formed.
+    """Lê a escolha de memória, que precisa ser bem formada.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     Memory or None
-        The choice; None when the platform leaves it out.
+        A escolha; None quando a plataforma a deixa de fora.
 
     Raises
     ------
     ValueError
-        If a field is missing or invalid.
+        Se um campo faltar ou for inválido.
     """
     memory, found = read(platform)
     if found:
@@ -468,25 +471,25 @@ def resolve(platform: dict[str, Any]) -> Memory | None:
 def region_span(
     platform: dict[str, Any], key: str
 ) -> tuple[str, int, int] | None:
-    """Find the region the platform names as one of its memories.
+    """Acha a região que a plataforma nomeia como uma das memórias.
 
-    The default regions, `FLASH` and `RAM`, are the envelopes of the
-    segments of `memory.instructions` and `memory.data` (see
+    As regiões padrão, `INSTR` e `DATA`, são os envelopes dos segmentos
+    de `memory.instructions` e `memory.data` (veja
     `riscv_tools.memory_map.segments`).
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `config` or `generate.vhdl` names the
-        regions in `rom` and `ram`.
+        A plataforma carregada, em que `config` ou `generate.vhdl`
+        nomeia as regiões em `instr` e `data`.
     key : str
-        `rom` or `ram`.
+        `instr` ou `data`.
 
     Returns
     -------
     tuple of (str, int, int) or None
-        The name, base and size of the region; None when the platform
-        does not name it.
+        O nome, a base e o tamanho da região; None quando a plataforma
+        não a nomeia.
     """
     vhdl = cast(
         dict[str, Any], platform_dict(platform, "generate").get("vhdl") or {}
@@ -506,19 +509,19 @@ def region_span(
 
 
 def _fits(regions: list[tuple[str, int, int]], bits: int) -> bool:
-    """Say whether every region sits inside one aligned window.
+    """Diz se toda região fica dentro de uma janela alinhada.
 
     Parameters
     ----------
     regions : list of tuple of (str, int, int)
-        The name, base and size of the regions.
+        O nome, a base e o tamanho das regiões.
     bits : int
-        The width of the window: it spans `2**bits` bytes.
+        A largura da janela, que abrange `2**bits` bytes.
 
     Returns
     -------
     bool
-        True when no region crosses a multiple of the window.
+        True quando nenhuma região cruza um múltiplo da janela.
     """
     return all(
         base >> bits == (base + size - 1) >> bits for _, base, size in regions
@@ -528,21 +531,21 @@ def _fits(regions: list[tuple[str, int, int]], bits: int) -> bool:
 def window_bits(
     rom: tuple[str, int, int] | None, ram: tuple[str, int, int] | None
 ) -> int | None:
-    """Find the narrowest tag window that holds the regions.
+    """Acha a janela de tag mais estreita que comporta as regiões.
 
     Parameters
     ----------
     rom : tuple of (str, int, int) or None
-        The instruction memory region, when named.
+        A região da memória de instruções, quando nomeada.
     ram : tuple of (str, int, int) or None
-        The data memory region, when named.
+        A região da memória de dados, quando nomeada.
 
     Returns
     -------
     int or None
-        The smallest width from `MIN_WINDOW_BITS` (64 MiB) to
-        `MAX_WINDOW_BITS` (512 MiB) such that each region sits in one
-        aligned window of `2**width` bytes; None when none does.
+        A menor largura de `MIN_WINDOW_BITS` (64 MiB) a
+        `MAX_WINDOW_BITS` (512 MiB) tal que cada região fique em uma
+        janela alinhada de `2**width` bytes; None quando nenhuma fica.
     """
     regions = [r for r in (rom, ram) if r]
     for bits in range(MIN_WINDOW_BITS, MAX_WINDOW_BITS + 1):
@@ -552,21 +555,22 @@ def window_bits(
 
 
 def cache_window_bits(platform: dict[str, Any]) -> int:
-    """Name the tag window that the map of the platform needs.
+    """Nomeia a janela de tag que o mapa da plataforma precisa.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     int
-        The width in bits of the window of the tag of the caches
-        (`MIN_WINDOW_BITS` when no region needs more, and also when the
-        regions fit no window, which `problems` rejects under a cache),
-        never above `address_bits`: a platform whose address space is
-        narrower than the window has the whole space as its window.
+        A largura em bits da janela da tag das caches
+        (`MIN_WINDOW_BITS` quando nenhuma região precisa de mais, e
+        também quando as regiões não cabem em nenhuma janela, o que
+        `problems` recusa com uma cache), nunca acima de `address_bits`,
+        porque uma plataforma com espaço de endereços mais estreito que
+        a janela tem o espaço todo como janela.
     """
     found = window_bits(
         region_span(platform, "instr"), region_span(platform, "data")
@@ -580,7 +584,7 @@ def _window_problems(
     rom: tuple[str, int, int] | None,
     ram: tuple[str, int, int] | None,
 ) -> list[Mismatch]:
-    """Check each region fits one aligned window of the cache tag."""
+    """Confere que cada região cabe numa janela alinhada da tag."""
     if not (memory.mem_l1i or memory.mem_l1d):
         return []
     if window_bits(rom, ram) is not None:
@@ -597,20 +601,21 @@ def _window_problems(
 
 
 def _bus_problems(memory: Memory) -> list[Mismatch]:
-    """Check that each cache sits over a memory on the bus (V-C1, V-C2).
+    """Confere que cada cache fica sobre uma memória no barramento.
 
     Parameters
     ----------
     memory : Memory
-        The choice.
+        A escolha.
 
     Returns
     -------
     list of Mismatch
-        V-C1 when the instruction cache has the instruction memory
-        inside the core and V-C2 when the data cache has the data memory
-        inside the core: each cache belongs to a region and needs it on
-        the bus (`MEM_INSTR_ON_BUS`, `MEM_DATA_ON_BUS`).
+        V-C1 quando a cache de instruções tem a memória de instruções
+        dentro do núcleo e V-C2 quando a cache de dados tem a memória de
+        dados dentro do núcleo, porque cada cache pertence a uma região
+        e precisa dela no barramento (`MEM_INSTR_ON_BUS`,
+        `MEM_DATA_ON_BUS`).
     """
     return [
         _problem(f"{code} {name} needs memory.{side}.on_bus: true")
@@ -637,26 +642,26 @@ def _cache_problems(
     rom: tuple[str, int, int] | None,
     ram: tuple[str, int, int] | None,
 ) -> list[Mismatch]:
-    """Check what the memories on the bus and the tags impose (V3).
+    """Confere o que as memórias no barramento e as tags impõem (V3).
 
-    The window of the region router of the SoC follows the end of the
-    memória de instruções, so the size of the instruction memory has no
-    limit of its own.
+    A janela do roteador de regiões do SoC segue o fim da memória de
+    instruções, então o tamanho da memória de instruções não tem limite
+    próprio.
 
     Parameters
     ----------
     memory : Memory
-        The choice.
+        A escolha.
     rom : tuple of (str, int, int) or None
-        The instruction memory region, when named.
+        A região da memória de instruções, quando nomeada.
     ram : tuple of (str, int, int) or None
-        The data memory region, when named.
+        A região da memória de dados, quando nomeada.
 
     Returns
     -------
     list of Mismatch
-        A cache over a memory off the bus and a region that fits no
-        aligned window of the cache tag.
+        Uma cache sobre uma memória fora do barramento e uma região que
+        não cabe em nenhuma janela alinhada da tag da cache.
     """
     return _bus_problems(memory) + _window_problems(memory, rom, ram)
 
@@ -666,22 +671,22 @@ def _host_problems(
     platform: dict[str, Any],
     ram: tuple[str, int, int] | None,
 ) -> list[Mismatch]:
-    """Check the words the host shares behind a cache (V10).
+    """Confere as palavras que o hospedeiro compartilha atrás da cache.
 
     Parameters
     ----------
     memory : Memory
-        The choice.
+        A escolha.
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     ram : tuple of (str, int, int) or None
-        The data memory region, when named.
+        A região da memória de dados, quando nomeada.
 
     Returns
     -------
     list of Mismatch
-        A cache needs `reserved.fromhost`, in the last page of the data
-        memory, which the cache bypasses.
+        Uma cache precisa de `reserved.fromhost`, na última página da
+        memória de dados, que a cache contorna.
     """
     if not (memory.mem_l1i or memory.mem_l1d):
         return []
@@ -708,17 +713,17 @@ def _host_problems(
 
 
 def _legacy_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Reject the old external flags of `generate.vhdl` beside `memory`.
+    """Recusa as flags externas antigas de `generate.vhdl` com `memory`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        One per `instr_external` or `data_external` found.
+        Um por `instr_external` ou `data_external` achado.
     """
     vhdl = cast(
         dict[str, Any], platform_dict(platform, "generate").get("vhdl") or {}
@@ -733,19 +738,19 @@ def _legacy_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def _flash_ctrl_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Reject the FLASH controller over instructions only JTAG writes.
+    """Recusa o controlador FLASH sobre instruções gravadas só por JTAG.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        One when `FLASH_CTRL` is a peripheral and the instruction memory
-        is the sdram or the sram: the core cannot erase or program
-        those, so the peripheral would have no chip to command.
+        Um quando `FLASH_CTRL` é um periférico e a memória de instruções
+        é a sdram ou a sram, que o núcleo não consegue apagar nem
+        programar, então o periférico não teria chip a comandar.
     """
     if _rom_device(platform) not in WINDOWLESS_ROM_DEVICES:
         return []
@@ -761,17 +766,17 @@ def _flash_ctrl_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check the memory choice against the map.
+    """Confere a escolha de memória contra o mapa.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        Empty when the platform has no `memory` or it is valid.
+        Vazio quando a plataforma não tem `memory` ou ela é válida.
     """
     memory, found = read(platform)
     if memory is None or found:
@@ -787,18 +792,18 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def notes(platform: dict[str, Any]) -> list[str]:
-    """List the remarks the choice deserves, which are not errors.
+    """Lista as observações que a escolha merece, que não são erros.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of str
-        The pins that no group has, the required roles without a pin
-        and the path that peripherals need in every combination.
+        Os pinos que nenhum grupo tem, os papéis obrigatórios sem pino e
+        o caminho que os periféricos precisam em toda combinação.
     """
     found = [str(note) for note in platform.get("_group_notes", [])]
     if resolve(platform) is not None and peripheral_list(platform):
@@ -810,20 +815,19 @@ def notes(platform: dict[str, Any]) -> list[str]:
 
 
 def addr_width_names(platform: dict[str, Any]) -> list[str]:
-    """Name the memories whose address width the simulation receives.
+    """Nomeia as memórias cuja largura a simulação recebe.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of str
-        `config.addr_widths` when the platform lists it; otherwise,
-        with a `memory` choice, the boot memory and each internal memory
-        (an external one is a chip that the top sizes by itself);
-        otherwise empty.
+        `config.addr_widths` quando a plataforma o lista; senão, com uma
+        escolha em `memory`, a memória de boot e cada memória interna (a
+        externa é um chip que o topo dimensiona sozinho); senão vazio.
     """
     listed = platform_dict(platform, "config").get("addr_widths")
     if listed is not None:
@@ -842,20 +846,20 @@ def addr_width_names(platform: dict[str, Any]) -> list[str]:
 
 
 def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
-    """Name the generics of the simulation top that the choice fixes.
+    """Nomeia os genéricos do topo de simulação que a escolha fixa.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: str or bool}
         `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`,
-        `MEM_L1I_SIZE_BITS` and `MEM_L1D_SIZE_BITS`, and
-        `CACHE_WINDOW_BITS` when the map needs a window wider than the
-        default of the caches (64 MiB); empty without a `memory`.
+        `MEM_L1I_SIZE_BITS` e `MEM_L1D_SIZE_BITS`, e
+        `CACHE_WINDOW_BITS` quando o mapa precisa de uma janela maior
+        que o padrão das caches (64 MiB); vazio sem um `memory`.
     """
     memory = resolve(platform)
     if memory is None:
@@ -877,21 +881,21 @@ def parameters(platform: dict[str, Any]) -> dict[str, str | bool]:
 def externals(
     spec: dict[str, Any], memory: Memory | None
 ) -> tuple[bool | None, bool | None]:
-    """Find whether the two memories are external.
+    """Descobre se as duas memórias são externas.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        The `generate.vhdl` section, which may fix `instr_external` and
-        `data_external` when the platform has no `memory`.
+        A seção `generate.vhdl`, que pode fixar `instr_external` e
+        `data_external` quando a plataforma não tem `memory`.
     memory : Memory or None
-        The memory choice, which takes over when there is one.
+        A escolha de memória, que prevalece quando há uma.
 
     Returns
     -------
     tuple of (bool or None, bool or None)
-        The instruction memory and the data memory; None where nothing
-        fixes the choice.
+        A memória de instruções e a memória de dados; None onde nada
+        fixa a escolha.
     """
     if memory is not None:
         return memory.instr_external, memory.data_external
@@ -904,21 +908,21 @@ def externals(
 
 
 def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
-    """Write the VHDL constants of the caches.
+    """Escreve as constantes VHDL das caches.
 
     Parameters
     ----------
     memory : Memory
-        The choice.
+        A escolha.
     window : int, optional
-        The width of the tag window (see `cache_window_bits`).
+        A largura da janela da tag (veja `cache_window_bits`).
 
     Returns
     -------
     str
         `MEM_L1I`, `MEM_L1D`, `MEM_L1I_SIZE_BITS`,
-        `MEM_L1D_SIZE_BITS`, `MEM_L1I_WINDOW_BITS` and
-        `MEM_L1D_WINDOW_BITS`, each with its comment.
+        `MEM_L1D_SIZE_BITS`, `MEM_L1I_WINDOW_BITS` e
+        `MEM_L1D_WINDOW_BITS`, cada uma com o seu comentário.
     """
     rows = (
         (
@@ -964,18 +968,18 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
 
 
 def _rom_device(platform: dict[str, Any]) -> str | None:
-    """Read the device the instruction memory is made of.
+    """Lê o dispositivo de que a memória de instruções é feita.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str or None
-        The `device` of `memory.rom` (`nor`, `sdram`, ...), or None when
-        the platform does not name one.
+        O `device` de `memory.instr` (`nor`, `sdram`, ...), ou None
+        quando a plataforma não nomeia um.
     """
     section = platform_dict(platform, "memory")
     rom = section.get("instr")

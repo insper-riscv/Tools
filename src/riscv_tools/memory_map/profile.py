@@ -1,21 +1,20 @@
-"""The profile of a platform: its base ISA and the generics it turns on.
+"""O perfil de uma plataforma, com a ISA base e os genéricos ligados.
 
-The platform picks its profile in `profile:` (`rv32im`,
-`rv32em_zicsr`, ...) and says where the specification of the profiles is
-in `profiles:`, a path relative to the platform file (the
-`profiles/matrix.yaml` of the Core). `--profile NAME` of the command
-line replaces the `profile:` of the platform, so a matrix of tests can
-run the same platform over many profiles without editing it.
+A plataforma escolhe o perfil em `profile:` (`rv32im`, `rv32em_zicsr`,
+...) e diz onde está a especificação dos perfis em `profiles:`, um
+caminho relativo ao arquivo da plataforma (o `profiles/matrix.yaml` do
+Core). O `--profile NAME` da linha de comando substitui o `profile:` da
+plataforma, para que uma matriz de testes rode a mesma plataforma em
+muitos perfis sem editá-la.
 
-Zihintntl, Zihintpause, Interrupts (the machine interrupts, which
-the core enables with Zicsr) and Sscofpmf (the counter-overflow
-interrupt, which needs Zihpm and Interrupts) and AccessFaults (the
-access-fault exceptions of the memory map) are not in the
-specification of the Core (Zimop and Zicond are), so the platform turns
-them on with `extras: [Zihintntl, Zihintpause, Interrupts, Sscofpmf]`,
-which also survives `--profile`. `extras` still accepts Zimop and
-Zicond. Every switch the profile and the extras do not turn on comes
-out false.
+Zihintntl, Zihintpause, Interrupts (as interrupções de máquina, que o
+núcleo habilita com Zicsr), Sscofpmf (a interrupção de estouro de
+contador, que precisa de Zihpm e Interrupts) e AccessFaults (as
+exceções de falha de acesso do mapa de memória) não estão na
+especificação do Core (Zimop e Zicond estão), então a plataforma os liga
+com `extras: [Zihintntl, Zihintpause, Interrupts, Sscofpmf]`, que também
+sobrevive ao `--profile`. `extras` ainda aceita Zimop e Zicond. Toda
+chave que o perfil e os extras não ligam sai falsa.
 """
 
 from pathlib import Path
@@ -48,35 +47,34 @@ _override: list[str | None] = [None]
 
 
 def set_override(name: str | None) -> None:
-    """Replace the profile of every platform read from now on.
+    """Substitui o perfil de toda plataforma lida a partir de agora.
 
     Parameters
     ----------
     name : str or None
-        The profile of `--profile`, or None to follow each platform.
+        O perfil de `--profile`, ou None para seguir cada plataforma.
     """
     _override[0] = name
 
 
 def _base_of(name: str) -> tuple[str, int]:
-    """Read the base letter and the register width off a profile name.
+    """Lê a letra base e a largura dos registradores de um nome.
 
     Parameters
     ----------
     name : str
-        The profile name.
+        O nome do perfil.
 
     Returns
     -------
     tuple of (str, int)
-        The base letter, `i` or `e`, and `xlen`, 32 for the `rv32`
-        prefix and 64 for the `rv64` prefix.
+        A letra base, `i` ou `e`, e o `xlen`, 32 para o prefixo `rv32` e
+        64 para o prefixo `rv64`.
 
     Raises
     ------
     ValueError
-        If the name does not start with `rv32i`, `rv32e`, `rv64i` or
-        `rv64e`.
+        Se o nome não começar com `rv32i`, `rv32e`, `rv64i` ou `rv64e`.
     """
     xlen = _XLEN_OF_PREFIX.get(name[:4])
     if xlen is None or name[4:5] not in ("i", "e"):
@@ -87,39 +85,40 @@ def _base_of(name: str) -> tuple[str, int]:
 
 
 def profile_name(platform: dict[str, Any]) -> str:
-    """Name the profile of the platform, the override included.
+    """Nomeia o perfil da plataforma, com a substituição.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        The `--profile` override when there is one, else the `profile`
-        of the platform (`rv32i` when it names none), in lower case.
+        A substituição de `--profile` quando há uma, senão o `profile`
+        da plataforma (`rv32i` quando ela não nomeia nenhum), em
+        minúsculas.
     """
     return str(_override[0] or platform.get("profile", "rv32i")).lower()
 
 
 def xlen_of(platform: dict[str, Any]) -> int:
-    """Read the register width of the platform's profile.
+    """Lê a largura dos registradores do perfil da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     int
-        32 for an `rv32` profile and 64 for an `rv64` one.
+        32 para um perfil `rv32` e 64 para um `rv64`.
 
     Raises
     ------
     ValueError
-        If the profile name has no valid base prefix.
+        Se o nome do perfil não tiver um prefixo base válido.
     """
     return _base_of(profile_name(platform))[1]
 
@@ -127,13 +126,13 @@ def xlen_of(platform: dict[str, Any]) -> int:
 def _apply_extras(
     generics: dict[str, bool | int], platform: dict[str, Any]
 ) -> None:
-    """Switch on the generics of the `extras` the platform lists.
+    """Liga os genéricos dos `extras` que a plataforma lista.
 
     Raises
     ------
     ValueError
-        If an extra is not a switch, or Sscofpmf lacks Zihpm or the
-        interrupts.
+        Se um extra não for uma chave, ou o Sscofpmf vier sem Zihpm ou
+        sem as interrupções.
     """
     extras = cast("list[Any]", platform.get("extras") or [])
     for extra in extras:
@@ -179,18 +178,18 @@ def _require_all(
 def with_implied(
     switches: dict[str, bool | int],
 ) -> dict[str, bool | int]:
-    """Turn on the extensions that the ones chosen carry along.
+    """Liga as extensões que as escolhidas trazem junto.
 
     Parameters
     ----------
     switches : dict of {str: bool or int}
-        The `has_*` switches.
+        As chaves das extensões (`isa_*` e `priv_*`).
 
     Returns
     -------
     dict of {str: bool or int}
-        A copy with `isa_zmmul` on when `isa_m` is, and `isa_zicsr` on
-        when `isa_zicntr` or `isa_zihpm` is.
+        Uma cópia com `isa_zmmul` ligado quando `isa_m` está, e
+        `isa_zicsr` ligado quando `isa_zicntr` ou `isa_zihpm` está.
     """
     found = dict(switches)
     changed = True
@@ -206,30 +205,30 @@ def with_implied(
 def resolve(
     platform: dict[str, Any], platform_file: Path
 ) -> tuple[str, dict[str, bool | int], int]:
-    """Find the base ISA, the generics and the width of the profile.
+    """Acha a ISA base, os genéricos e a largura do perfil.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `profile`, and `profiles` when the generics
-        of the extensions are wanted.
+        A plataforma carregada, com `profile` e, quando os genéricos das
+        extensões são pedidos, `profiles`.
     platform_file : Path
-        The platform YAML, which `profiles` is relative to.
+        O YAML da plataforma, a que `profiles` é relativo.
 
     Returns
     -------
     tuple of (str, dict, int)
-        The base letter (`i` or `e`), the generics of the profile
-        (`num_regs` and the `has_*` switches; without `profiles` only
-        `num_regs`) and `xlen`, 32 for an `rv32` profile and 64 for an
-        `rv64` one.
+        A letra base (`i` ou `e`), os genéricos do perfil (`num_regs` e
+        as chaves `isa_*` e `priv_*`; sem `profiles` só `num_regs`) e o
+        `xlen`, 32
+        para um perfil `rv32` e 64 para um `rv64`.
 
     Raises
     ------
     ValueError
-        If the name is not a profile of the specification, has no valid
-        base prefix, or the override has no specification to be found
-        in.
+        Se o nome não for um perfil da especificação, não tiver um
+        prefixo base válido ou a substituição não tiver especificação
+        onde ser procurada.
     """
     name = profile_name(platform)
     spec_ref = platform.get("profiles")
@@ -250,11 +249,11 @@ def resolve(
 
 
 def profile_replaced() -> bool:
-    """Say whether `--profile` replaces the profile of the platforms.
+    """Diz se `--profile` substitui o perfil das plataformas.
 
     Returns
     -------
     bool
-        True when an override is set.
+        True quando há uma substituição definida.
     """
     return bool(_override[0])

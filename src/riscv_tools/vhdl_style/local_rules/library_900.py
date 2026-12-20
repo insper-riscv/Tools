@@ -1,4 +1,4 @@
-"""Rule library_900: only two packages of the IEEE library."""
+"""Regra library_900: só dois pacotes da biblioteca IEEE."""
 
 from typing import override
 
@@ -8,11 +8,11 @@ ALLOWED = frozenset({"std_logic_1164", "numeric_std"})
 
 
 class rule_library_900(LocalRule):
-    """Allow only `std_logic_1164` and `numeric_std` from IEEE.
+    """Permite só `std_logic_1164` e `numeric_std` da IEEE.
 
-    The packages `std_logic_arith`, `std_logic_unsigned` and
-    `std_logic_signed` are not part of the standard (CONTRIBUTING,
-    section 1).
+    Os pacotes `std_logic_arith`, `std_logic_unsigned` e
+    `std_logic_signed` não fazem parte do padrão (CONTRIBUTING, seção
+    1).
     """
 
     group = "library"
@@ -20,17 +20,17 @@ class rule_library_900(LocalRule):
 
     @override
     def find(self, vhdl_file: VhdlFile) -> list[tuple[int, str]]:
-        """Report each `use ieee.<package>` of another package.
+        """Relata cada `use ieee.<pacote>` de outro pacote.
 
         Parameters
         ----------
         vhdl_file : VhdlFile
-            The file the VSG parsed.
+            O arquivo que o VSG analisou.
 
         Returns
         -------
         list of tuple of int and str
-            The line and the message of each package not allowed.
+            A linha e a mensagem de cada pacote não permitido.
         """
         found: list[tuple[int, str]] = []
         in_ieee = False

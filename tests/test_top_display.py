@@ -1,4 +1,4 @@
-"""The display without a window, and a board with one scalar LED."""
+"""O display sem janela e uma placa com um LED escalar."""
 
 import shutil
 from pathlib import Path
@@ -10,7 +10,7 @@ from riscv_tools.board_generate import Generated, GenerateRequest, generate
 
 
 def _top(tmp_path: Path, old: str, new: str) -> str:
-    """Generate the DE0-CV top with one platform text replaced."""
+    """Gera o topo da DE0-CV com um texto da plataforma trocado."""
     text = platform_file("de0-cv").read_text(encoding="utf-8")
     check_in(old, text)
     target = tmp_path / "platform.yaml"
@@ -23,7 +23,7 @@ def _top(tmp_path: Path, old: str, new: str) -> str:
 
 
 def test_a_display_without_a_window_is_left_off(tmp_path: Path) -> None:
-    """Without `DISPLAY` in `peripherals` the SoC rejects the index."""
+    """Sem `DISPLAY` em `peripherals` o SoC recusa o índice."""
     block = "  DISPLAY:\n    base: 0xD0000000\n    size: 16\n"
     top = _top(tmp_path, block, "")
     check_in("soc_display => false", top)
@@ -34,7 +34,7 @@ def test_a_display_without_a_window_is_left_off(tmp_path: Path) -> None:
 
 
 def test_a_single_led_is_not_an_aggregate(tmp_path: Path) -> None:
-    """A scalar port takes a scalar value."""
+    """Uma porta escalar recebe um valor escalar."""
     boards = tmp_path / "boards"
     shutil.copytree(BOARDS, boards)
     board = boards / "de0-cv" / "board.yaml"

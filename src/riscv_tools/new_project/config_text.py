@@ -1,10 +1,10 @@
-"""Write the files a project with C programs needs beyond the map.
+"""Monta o texto do que um projeto com programas C precisa além do mapa.
 
-The `config.yaml` extends the base of the `Platform` for the kind of the
-data memory, which brings the toolchain, the runtime and what the host
-does with the board; only what follows from the platform is written
-here. The `boot_memory.S` includes the generated headers and the common
-loader of the `Platform`.
+O `config.yaml` estende o config base da `Platform` para o tipo da
+memória de dados, que traz a toolchain, o runtime e o que o host faz com
+a placa; o texto só traz o que decorre da plataforma. O `boot_memory.S`
+inclui os cabeçalhos gerados e o carregador comum da `Platform`. Quem
+chama grava os arquivos.
 """
 
 from riscv_tools.board_schema import Board, role_count
@@ -29,35 +29,35 @@ _UP = "../../../.."
 
 
 def base_config(ram_kind: str) -> str:
-    """Name the base of the `Platform` for a kind of data memory.
+    """Dá o config base da `Platform` para um tipo de memória de dados.
 
     Parameters
     ----------
     ram_kind : str
-        `sdram` or `emulated`.
+        `sdram` ou `emulated`.
 
     Returns
     -------
     str
-        The file, from the workspace root.
+        O arquivo, a partir da raiz do espaço de trabalho.
     """
     memory = "data-sdram" if ram_kind == SDRAM else "onchip"
     return f"Platform/config/{memory}.yaml"
 
 
 def runtime_sources(console: str) -> tuple[str, str]:
-    """List the sources of the runtime of a console.
+    """Lista as fontes do runtime de um console.
 
     Parameters
     ----------
     console : str
-        `jtag` or `pins`.
+        `jtag` ou `pins`.
 
     Returns
     -------
     tuple of (str, str)
-        The common `_exit` and the `stdio` of the console, from the
-        workspace root.
+        O `_exit` comum e o `stdio` do console, a partir da raiz do
+        espaço de trabalho.
     """
     return (f"{RUNTIME}/_exit.c", f"{RUNTIME}/{console}/stdio.c")
 
@@ -65,22 +65,22 @@ def runtime_sources(console: str) -> tuple[str, str]:
 def simulation_config_text(
     layout: Layout, console: str, parameters: tuple[str, ...]
 ) -> str:
-    """Write the `config.yaml` of a simulated platform.
+    """Monta o texto do `config.yaml` de uma plataforma simulada.
 
     Parameters
     ----------
     layout : Layout
-        Where the platform lives.
+        Onde a plataforma fica.
     console : str
-        `jtag` or `pins`.
+        `jtag` ou `pins`.
     parameters : tuple of str
-        The generics of the simulation top that turn on the
-        peripherals of the platform.
+        Os generics do topo de simulação que ligam os periféricos da
+        plataforma.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     folder = layout.folder
     up = "../" * (folder.count("/") + 1)
@@ -106,19 +106,18 @@ def simulation_config_text(
 def asic_clock_env(
     clocks: dict[str, tuple[float, int]],
 ) -> dict[str, str]:
-    """Give the clock settings of the simulation of an ASIC top.
+    """Dá os ajustes de clock da simulação de um topo ASIC.
 
     Parameters
     ----------
     clocks : dict of {str: tuple of (float, int)}
-        Frequency in MHz and phase in picoseconds of `core` and
-        `fetch`.
+        Frequência em MHz e fase em picossegundos de `core` e `fetch`.
 
     Returns
     -------
     dict of {str: str}
-        The period and how long after the fetch clock the core clock
-        starts, in nanoseconds.
+        O período e quanto tempo depois do clock de busca o clock do
+        core começa, em nanossegundos.
     """
     mhz, fetch_ps = clocks["fetch"]
     period = 1000 / mhz
@@ -130,7 +129,7 @@ def asic_clock_env(
 
 
 def asic_sim_targets(layout: Layout) -> tuple[str, ...]:
-    """List the components a simulation of an ASIC top analyzes."""
+    """Lista os componentes analisados na simulação de um topo ASIC."""
     own = f"{REPOSITORY}/{snake(layout.slug)}"
     return (*ASIC_MODELS, f"{own}_map", f"{own}_asic")
 
@@ -138,21 +137,21 @@ def asic_sim_targets(layout: Layout) -> tuple[str, ...]:
 def asic_config_text(
     layout: Layout, console: str, clocks: dict[str, tuple[float, int]]
 ) -> str:
-    """Write the `config.yaml` of an ASIC platform.
+    """Monta o texto do `config.yaml` de uma plataforma ASIC.
 
     Parameters
     ----------
     layout : Layout
-        Where the platform lives.
+        Onde a plataforma fica.
     console : str
         `pins`.
     clocks : dict of {str: tuple of (float, int)}
-        Frequency and phase of `core` and `fetch`.
+        Frequência e fase de `core` e `fetch`.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     folder = layout.folder
     up = "../" * (folder.count("/") + 1)
@@ -181,24 +180,24 @@ def asic_config_text(
 
 
 def sim_targets(layout: Layout) -> tuple[str, str]:
-    """List the components a simulation analyzes."""
+    """Lista os componentes analisados numa simulação."""
     return (f"{REPOSITORY}/{layout.map_component}", SIM_TOP)
 
 
 def boot_memory_text(name: str, *, banks: bool = True) -> str:
-    """Write the `boot_memory.S` of a platform.
+    """Monta o texto do `boot_memory.S` de uma plataforma.
 
     Parameters
     ----------
     name : str
-        Name of the platform.
+        Nome da plataforma.
     banks : bool
-        Whether the platform has instruction memory banks.
+        Se a plataforma tem bancas de memória de instruções.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     listed = '#include "instr_banks.h"\n' if banks else ""
     return (
@@ -211,7 +210,7 @@ def boot_memory_text(name: str, *, banks: bool = True) -> str:
 
 
 def _jtag_device(board: Board) -> str:
-    """Write the JTAG device of the FPGA of a board, if it is listed."""
+    """Monta a linha do `jtag_device` da FPGA da placa, se listado."""
     for entry in board.jtag.chain:
         if entry.fpga:
             return f"  jtag_device: '@1: {entry.name} (0x{entry.idcode})'\n"
@@ -225,25 +224,25 @@ def config_text(
     console: str,
     chips_dir: str = "Memory/chips",
 ) -> str:
-    """Write the `config.yaml` of a platform.
+    """Monta o texto do `config.yaml` de uma plataforma.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
     ram_kind : str
-        `sdram` or `emulated`.
+        `sdram` ou `emulated`.
     layout : Layout
-        Where the platform lives.
+        Onde a plataforma fica.
     console : str
-        `jtag` or `pins`, which picks the `stdio` of the runtime.
+        `jtag` ou `pins`, que escolhe o `stdio` do runtime.
     chips_dir : str, optional
-        The `chips` folder from the workspace root.
+        A pasta `chips` a partir da raiz do espaço de trabalho.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     sources = "".join(f"    - {path}\n" for path in runtime_sources(console))
     folder = layout.folder

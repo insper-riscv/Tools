@@ -1,9 +1,9 @@
-"""Sort VHDL sources into GHDL-analyzable dependency order.
+"""Ordena fontes VHDL numa ordem de dependência que o GHDL analisa.
 
-GHDL analyzes a design unit only after the entities it instantiates and
-the packages it uses, so the order matters. The order is derived from
-the files' own content with lightweight regex parsing, without invoking
-GHDL.
+O GHDL só analisa uma unidade de projeto depois das entidades que ela
+instancia e dos pacotes que usa, então a ordem importa. Ela é deduzida
+do próprio conteúdo dos arquivos, por uma análise leve com regex, sem
+chamar o GHDL.
 """
 
 import re
@@ -17,17 +17,17 @@ USE_DEP_RE = re.compile(r"\buse\s+work\.(\w+)", re.IGNORECASE)
 
 
 def strip_comments(text: str) -> str:
-    """Remove the line comments of VHDL text.
+    """Remove os comentários de linha de um texto VHDL.
 
     Parameters
     ----------
     text : str
-        The content of a file.
+        O conteúdo de um arquivo.
 
     Returns
     -------
     str
-        The text without comments.
+        O texto sem os comentários.
     """
     return re.sub(r"--[^\n]*", "", text)
 
@@ -38,20 +38,20 @@ def _scan_file(
     unit_file: dict[str, Path],
     file_deps: dict[Path, set[str]],
 ) -> None:
-    """Record the design units a file declares and the ones it uses.
+    """Registra as unidades de projeto que um arquivo declara e usa.
 
     Parameters
     ----------
     f : Path
-        The file the text was read from.
+        O arquivo de onde o texto foi lido.
     text : str
-        The file's content.
+        O conteúdo do arquivo.
     unit_file : dict of {str: Path}
-        Maps a design unit name to its declaring file; updated in
-        place.
+        Liga o nome de uma unidade ao arquivo que a declara; atualizado
+        no próprio objeto.
     file_deps : dict of {Path: set of str}
-        Maps a file to the names of the units it depends on; updated
-        in place.
+        Liga um arquivo aos nomes das unidades de que ele depende;
+        atualizado no próprio objeto.
     """
     text = strip_comments(text)
     for m in ENTITY_DECL_RE.finditer(text):
@@ -73,7 +73,7 @@ def _local_deps(
     file_deps: dict[Path, set[str]],
     file_set: set[Path],
 ) -> Iterator[Path]:
-    """Yield the other files of `file_set` that `file` depends on."""
+    """Entrega os arquivos de `file_set` de que `file` depende."""
     for dep_name in sorted(file_deps.get(file, set())):
         dep_file = unit_file.get(dep_name)
         if dep_file is not None and dep_file != file and dep_file in file_set:
@@ -85,22 +85,22 @@ def _dependency_order(
     unit_file: dict[str, Path],
     file_deps: dict[Path, set[str]],
 ) -> list[Path]:
-    """Depth-first order of files, dependencies first.
+    """Ordena os arquivos em profundidade, com as dependências primeiro.
 
     Parameters
     ----------
     files : list of Path
-        The files to order; traversal follows their order.
+        Os arquivos a ordenar; o percurso segue a ordem deles.
     unit_file : dict of {str: Path}
-        Maps a design unit name to its declaring file.
+        Liga o nome de uma unidade ao arquivo que a declara.
     file_deps : dict of {Path: set of str}
-        Maps a file to the names of the units it depends on.
+        Liga um arquivo aos nomes das unidades de que ele depende.
 
     Returns
     -------
     list of Path
-        `files`, each one after the files it depends on; a cycle is
-        broken arbitrarily.
+        `files`, cada um depois dos arquivos de que depende; um ciclo é
+        quebrado arbitrariamente.
     """
     file_set = set(files)
     visited: set[Path] = set()
@@ -124,43 +124,44 @@ def _dependency_order(
 
 
 def topo_sort(files: list[Path]) -> list[Path]:
-    """Sort VHDL files so each one's `work.*` dependencies precede it.
+    """Ordena arquivos VHDL com as dependências `work.*` primeiro.
 
     Parameters
     ----------
     files : list of Path
-        VHDL source files to order. A dependency whose declaring file
-        isn't in `files` is ignored, and an unreadable file is skipped
-        but still appears in the output.
+        Arquivos fonte VHDL a ordenar. Uma dependência cujo arquivo não
+        está em `files` é ignorada, e um arquivo ilegível é pulado, mas
+        ainda aparece na saída.
 
     Returns
     -------
     list of Path
-        `files`, reordered so each file's `work.*` dependencies (per
-        this module's regex parsing of entity/package declarations
-        and references) appear before it. Traversal starts from
-        `files` sorted alphabetically, so the result is deterministic
-        across runs for the same input set. A dependency cycle is
-        broken arbitrarily rather than raising; GHDL itself will
-        reject a genuine circular dependency at analyze time with a
-        clearer error than this module could produce.
+        `files`, reordenados para que as dependências `work.*` de cada
+        arquivo (segundo a análise por regex deste módulo das
+        declarações e referências de entidades e pacotes) apareçam antes
+        dele. O percurso começa de `files` em ordem alfabética, então o
+        resultado é o mesmo entre execuções para o mesmo conjunto de
+        entrada. Um ciclo de dependência é quebrado arbitrariamente em
+        vez de gerar erro; o próprio GHDL recusa na análise uma
+        dependência circular de verdade, com um erro mais claro do que
+        este módulo daria.
     """
     return dependency_sorted(sorted(files))
 
 
 def dependency_sorted(files: list[Path]) -> list[Path]:
-    """Put each file after its dependencies and keep the given order.
+    """Põe cada arquivo depois das dependências e mantém a ordem dada.
 
     Parameters
     ----------
     files : list of Path
-        VHDL source files, in the order to keep. One that is already
-        after everything it depends on stays where it is.
+        Arquivos fonte VHDL, na ordem a manter. Um que já está depois de
+        tudo de que depende fica onde está.
 
     Returns
     -------
     list of Path
-        `files`, with each dependency moved before what uses it.
+        `files`, com cada dependência movida para antes de quem a usa.
     """
     unit_file: dict[str, Path] = {}
     file_deps: dict[Path, set[str]] = {}

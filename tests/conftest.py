@@ -1,4 +1,4 @@
-"""Fixtures shared by the whole test suite."""
+"""Fixtures compartilhadas por toda a suíte de testes."""
 
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -13,10 +13,10 @@ from riscv_tools.memory_map import set_override
 def build_bare_elf(
     tmp_path: Path,
 ) -> Callable[[str, str], Path]:
-    """Return a function that links assembly and a script to an ELF."""
+    """Retorna uma função que liga assembly e um script em um ELF."""
 
     def build(asm: str, script: str) -> Path:
-        """Write asm and script to tmp_path, then link them."""
+        """Grava o asm e o script em tmp_path e depois os liga."""
         src = tmp_path / "bare.S"
         src.write_text(asm)
         ld = tmp_path / "bare.ld"
@@ -30,7 +30,7 @@ def build_bare_elf(
 
 @pytest.fixture(autouse=True)
 def reset_profile_override() -> Iterator[None]:
-    """Run every test with the profile that its platform names."""
+    """Executa cada teste com o perfil que a sua plataforma nomeia."""
     set_override(None)
     yield
     set_override(None)

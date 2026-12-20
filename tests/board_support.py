@@ -1,4 +1,4 @@
-"""Helpers of the board identification tests: the host from fixtures."""
+"""Apoio aos testes de identificação de placa: o host das fixtures."""
 
 from pathlib import Path
 
@@ -25,23 +25,23 @@ def host(
     extra_boards: bool = False,
     busy: frozenset[str] = frozenset(),
 ) -> Environment:
-    """Build the environment of a host from a `jtagconfig` fixture.
+    """Monta o ambiente de um host a partir de uma fixture `jtagconfig`.
 
     Parameters
     ----------
     jtagconfig : str
-        The name of the file in fixtures/jtagconfig, without `.txt`.
+        O nome do arquivo em fixtures/jtagconfig, sem `.txt`.
     entries : tuple of InventoryEntry
-        The inventory of the host.
+        O inventário do host.
     extra_boards : bool
-        Also know a second board with the IDCODE of the DE0-Nano.
+        Conhece também uma segunda placa com o IDCODE da DE0-Nano.
     busy : frozenset of str
-        The names of the lock files that are held.
+        Os nomes dos arquivos de lock que estão tomados.
 
     Returns
     -------
     Environment
-        The host, with fake ports and locks.
+        O host, com portas e locks falsos.
     """
     directories = [FIXTURES / "boards"]
     if extra_boards:

@@ -1,4 +1,4 @@
-"""Check that a repository tree has the layout all of them share."""
+"""Confere se a árvore de um repositório tem o layout comum a todos."""
 
 from riscv_tools.tree_check.core import (
     FORMAL_FILES,

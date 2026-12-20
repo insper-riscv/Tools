@@ -1,10 +1,10 @@
-"""Fit the coefficients of a family from the raw measurements.
+"""Ajusta os coeficientes de uma família a partir das medidas cruas.
 
-The model is linear in the coefficients (section 7.2 of the plan), so
-the fit is an ordinary least squares over the profiles that are not left
-out. The terms of each profile come from ``fit_estimate.terms``, the
-same function the estimator uses, and the error is measured by the
-estimator's own sum, so the table and the estimator cannot disagree.
+O modelo é linear nos coeficientes (seção 7.2 do plano), então o ajuste
+é um mínimos quadrados comum sobre os perfis que não ficam de fora. Os
+termos de cada perfil vêm de ``fit_estimate.terms``, a mesma função que
+o estimador usa, e o erro é medido pela soma do próprio estimador, de
+modo que a tabela e o estimador não divergem.
 """
 
 import math
@@ -34,7 +34,7 @@ PERCENT = 100.0
 
 
 def load_records(directory: Path) -> dict[str, dict[str, Any]]:
-    """Read the raw records of a directory.
+    """Lê os registros crus de um diretório.
 
     Parameters
     ----------
@@ -44,7 +44,7 @@ def load_records(directory: Path) -> dict[str, dict[str, Any]]:
     Returns
     -------
     dict of {str: dict}
-        Record by profile id.
+        Registro por id de perfil.
     """
     records: dict[str, dict[str, Any]] = {}
     for path in sorted(directory.glob("*.yaml")):
@@ -59,14 +59,14 @@ def load_records(directory: Path) -> dict[str, dict[str, Any]]:
 def _effective(
     values: Mapping[str, float], plan: ProfileList
 ) -> tuple[dict[str, float], float]:
-    """Apply the fixed terms and the cache tie to a row of terms.
+    """Aplica os termos fixos e o vínculo da cache a uma linha.
 
-    The reference size of a cache is already in the base term, so the
-    tie ``c0 = -reference * c1`` folds the column of ``c0`` into the one
-    of ``c1``.
+    O tamanho de referência de uma cache já está no termo base, então o
+    vínculo ``c0 = -reference * c1`` dobra a coluna de ``c0`` na de
+    ``c1``.
 
-    Returns the free columns and the part of the value the fixed terms
-    explain.
+    Retorna as colunas livres e a parte do valor que os termos fixos
+    explicam.
     """
     free = dict(values)
     fixed_part = 0.0
@@ -80,16 +80,16 @@ def _effective(
 
 
 def _dot(left: Sequence[float], right: Sequence[float]) -> float:
-    """Return the inner product of two vectors."""
+    """Retorna o produto interno de dois vetores."""
     return sum(a * b for a, b in zip(left, right, strict=True))
 
 
 def _orthogonalize(
     vector: list[float], basis: Sequence[tuple[str, list[float], list[float]]]
 ) -> tuple[list[float], list[float]]:
-    """Remove from a column its components along the basis so far.
+    """Tira de uma coluna os componentes dela na base já montada.
 
-    Returns the remainder and the coefficients of the removed parts.
+    Retorna o resto e os coeficientes das partes removidas.
     """
     coeffs = [0.0] * len(basis)
     for index, (_, unit, _) in enumerate(basis):
@@ -104,7 +104,7 @@ def _back_substitute(
     basis: Sequence[tuple[str, list[float], list[float]]],
     projections: Sequence[float],
 ) -> list[float]:
-    """Solve the upper triangular system the Gram-Schmidt leaves."""
+    """Resolve o sistema triangular superior do Gram-Schmidt."""
     solution = [0.0] * len(basis)
     for i in reversed(range(len(basis))):
         upper = sum(
@@ -119,10 +119,10 @@ def _least_squares(
     rows: Sequence[Mapping[str, float]],
     y: Sequence[float],
 ) -> tuple[dict[str, float], list[str]]:
-    """Solve by modified Gram-Schmidt, dropping dependent columns.
+    """Resolve por Gram-Schmidt modificado, sem as colunas dependentes.
 
-    Returns the coefficients and the columns that no combination of the
-    earlier ones separates.
+    Retorna os coeficientes e as colunas que nenhuma combinação das
+    anteriores separa.
     """
     basis: list[tuple[str, list[float], list[float]]] = []
     dependent: list[str] = []
@@ -143,7 +143,7 @@ def _least_squares(
 def _rows(
     plan: ProfileList, records: Mapping[str, Mapping[str, Any]]
 ) -> list[tuple[ProfileDef, dict[str, float], float]]:
-    """Pair each measured profile with its terms and its logic."""
+    """Junta cada perfil medido com os termos e a lógica dele."""
     out: list[tuple[ProfileDef, dict[str, float], float]] = []
     for definition in plan.profiles:
         record = records.get(definition.id)
@@ -159,7 +159,7 @@ def _coefficients(
     plan: ProfileList,
     fit_rows: Sequence[tuple[ProfileDef, dict[str, float], float]],
 ) -> tuple[dict[str, float | None], list[str]]:
-    """Fit the free terms and lay out the whole schema."""
+    """Ajusta os termos livres e monta o esquema inteiro."""
     free_rows: list[dict[str, float]] = []
     targets: list[float] = []
     for _, values, logic in fit_rows:
@@ -181,7 +181,7 @@ def _coefficients(
 def _tie_caches(
     coefficients: dict[str, float | None], plan: ProfileList
 ) -> None:
-    """Set ``c0`` of each cache from its ``c1`` and the reference."""
+    """Calcula ``c0`` de cada cache do ``c1`` e da referência."""
     for cache in CACHES:
         c1 = coefficients.get(f"cache.{cache}.c1")
         if c1 is not None:
@@ -195,7 +195,7 @@ def _errors(
     table: CalibrationTable,
     rows: Sequence[tuple[ProfileDef, dict[str, float], float]],
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Measure the residual of each profile with the estimator's sum."""
+    """Mede o resíduo de cada perfil pela soma do estimador."""
     residuals: list[dict[str, Any]] = []
     for definition, _, logic in rows:
         predicted, missing = estimate_logic(
@@ -216,7 +216,7 @@ def _errors(
 
 
 def _summary(residuals: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Summarize the residuals of the profiles inside the domain."""
+    """Resume os resíduos dos perfis dentro do domínio."""
     inside = [r for r in residuals if not r["outside"]]
     fit = [r["error_pct"] for r in inside if not r["holdout"]]
     held = [abs(r["error_pct"]) for r in inside if r["holdout"]]
@@ -230,7 +230,7 @@ def _summary(residuals: Sequence[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _ids(residuals: Sequence[dict[str, Any]], flag: str) -> list[str]:
-    """Return the ids of the profiles that carry the flag."""
+    """Retorna os ids dos perfis que carregam a marca."""
     return [r["id"] for r in residuals if r[flag]]
 
 
@@ -238,13 +238,13 @@ def known_fit_check(
     plan: ProfileList,
     rows: Sequence[tuple[ProfileDef, dict[str, float], float]],
 ) -> dict[str, Any] | None:
-    """Compare the synthesis estimate with the fit known for a profile.
+    """Compara a estimativa de síntese com o fit conhecido do perfil.
 
     Returns
     -------
     dict or None
-        The synthesis estimate, the known fit range and the ratio
-        fit / synthesis at both ends; None without a measured profile.
+        A estimativa de síntese, a faixa de fit conhecida e a razão
+        fit / síntese nas duas pontas, ou None sem perfil medido.
     """
     known = plan.known_fit
     for definition, _, logic in rows:
@@ -264,19 +264,19 @@ def known_fit_check(
 def fit_ratio_check(
     plan: ProfileList, records: Mapping[str, Mapping[str, Any]]
 ) -> dict[str, Any] | None:
-    """Measure the ratio fitter / synthesis over the records with a fit.
+    """Mede a razão fitter / síntese nos registros que têm fit.
 
-    A run that stops after the fitter records what the fitter reported
-    next to the synthesis estimate. The ratio of the family is the mean
-    of fit over synthesis, and the spread is kept so the table shows how
-    far one profile is from it.
+    Uma execução que para depois do fitter registra o que ele relatou ao
+    lado da estimativa de síntese. A razão da família é a média de fit
+    sobre síntese, e a dispersão é guardada para a tabela mostrar quanto
+    um perfil se afasta dela.
 
     Returns
     -------
     dict or None
-        ``profiles``, the ratio of each one, ``ratio_low``,
-        ``ratio_high`` and ``ratio_mid`` (the mean); None when no record
-        carries a fit.
+        ``profiles``, com a razão de cada um, ``ratio_low``,
+        ``ratio_high`` e ``ratio_mid`` (a média), ou None quando nenhum
+        registro tem fit.
     """
     ratios: dict[str, float] = {}
     for definition in plan.profiles:
@@ -300,25 +300,25 @@ def fit_ratio_check(
 def fit_table(
     plan: ProfileList, records: Mapping[str, Mapping[str, Any]]
 ) -> dict[str, Any]:
-    """Fit a family and build the content of its calibration file.
+    """Ajusta uma família e monta o conteúdo do arquivo de calibração.
 
     Parameters
     ----------
     plan : ProfileList
-        The family's plan.
+        O plano da família.
     records : mapping
-        Raw records by profile id (see load_records).
+        Registros crus por id de perfil (veja load_records).
 
     Returns
     -------
     dict of {str: Any}
-        The calibration table in the schema of section 7.2 of the plan,
-        with the residuals of every profile.
+        A tabela de calibração no esquema da seção 7.2 do plano, com os
+        resíduos de todos os perfis.
 
     Raises
     ------
     ValueError
-        When no profile of the plan has a record.
+        Quando nenhum perfil do plano tem registro.
     """
     rows = _rows(plan, records)
     fit_rows = [
@@ -352,36 +352,36 @@ def verify_table(
     records: Mapping[str, Mapping[str, Any]],
     anchor: str,
 ) -> dict[str, Any]:
-    """Compare a table with profiles measured on another device.
+    """Compara uma tabela com perfis medidos em outro dispositivo.
 
-    The table of a family is a fit of one device and one top. A second
-    device of the same family (another size, other memories) shifts the
-    core term by the part of the top that differs, and the increments of
-    the extensions and caches must still hold. So each profile is
-    compared twice: with the table as it is (``error_pct``) and with the
-    core term moved by the difference measured on the ``anchor`` profile
-    (``anchored_error_pct``).
+    A tabela de uma família é o ajuste de um dispositivo e um topo. Um
+    segundo dispositivo da mesma família (outro tamanho, outras
+    memórias) desloca o termo do core pela parte do topo que difere, e
+    os incrementos das extensões e caches ainda precisam valer. Por isso
+    cada perfil é comparado duas vezes, com a tabela como está
+    (``error_pct``) e com o termo do core deslocado pela diferença
+    medida no perfil ``anchor`` (``anchored_error_pct``).
 
     Parameters
     ----------
     plan : ProfileList
-        The profiles measured on the second device.
+        Os perfis medidos no segundo dispositivo.
     table : CalibrationTable
-        The table of the family, fitted on the first device.
+        A tabela da família, ajustada no primeiro dispositivo.
     records : mapping
-        Raw records of the second device by profile id.
+        Registros crus do segundo dispositivo por id de perfil.
     anchor : str
-        Id of the profile that fixes the shift.
+        Id do perfil que fixa o deslocamento.
 
     Returns
     -------
     dict of {str: Any}
-        The shift, the residuals and the errors of both comparisons.
+        O deslocamento, os resíduos e os erros das duas comparações.
 
     Raises
     ------
     ValueError
-        When the anchor has no record.
+        Quando a âncora não tem registro.
     """
     rows = _rows(plan, records)
     predicted: dict[str, float] = {}
@@ -436,7 +436,7 @@ def _description(
     records: Mapping[str, Mapping[str, Any]],
     fit_rows: Sequence[tuple[ProfileDef, dict[str, float], float]],
 ) -> dict[str, Any]:
-    """Describe what the fit was made from (tool, hashes, revisions)."""
+    """Descreve de que o ajuste saiu (ferramenta, hashes, revisões)."""
     revs = {
         str(r.get("revisions", {}).get("Core"))
         for r in records.values()
@@ -462,12 +462,12 @@ def _description(
 
 
 def write_table(content: Mapping[str, Any], path: Path) -> None:
-    """Write the calibration file.
+    """Escreve o arquivo de calibração.
 
     Parameters
     ----------
     content : mapping
-        What fit_table returned.
+        O que fit_table retornou.
     path : Path
         ``boards/calibration/<family>.yaml``.
     """

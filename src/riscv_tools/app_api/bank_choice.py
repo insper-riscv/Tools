@@ -1,7 +1,7 @@
-"""Turn the banks A and B of the instruction memory on and off.
+"""Liga e desliga os bancos A e B da memória de instruções.
 
-A platform has banks while `instr_banks.banks` lists them. Everything
-else that tells the two cases apart follows from that one section.
+Uma plataforma tem bancos enquanto `instr_banks.banks` os lista. Tudo o
+mais que distingue os dois casos decorre dessa única seção.
 """
 
 import re
@@ -26,31 +26,31 @@ _CONFIG_INCLUDE = '#include "boot_config.h"\n'
 
 
 def has_banks(document: dict[str, Any]) -> bool:
-    """Tell whether a platform splits its instructions into banks."""
+    """Diz se uma plataforma divide as instruções em bancos."""
     flash = cast("dict[str, Any]", document.get("instr_banks") or {})
     return bool(flash.get("banks"))
 
 
 def _flow(values: dict[str, Any]) -> CommentedMap:
-    """Make a mapping written in one line."""
+    """Cria um mapeamento escrito em uma linha."""
     made: Any = to_yaml(values)
     made.fa.set_flow_style()
     return cast("CommentedMap", made)
 
 
 def default_base(document: dict[str, Any]) -> int | None:
-    """Give where the first instruction memory without a base starts.
+    """Dá o início da primeira memória de instruções sem base.
 
     Parameters
     ----------
     document : dict of {str: Any}
-        The platform, as JSON.
+        A plataforma, como JSON.
 
     Returns
     -------
     int or None
-        The end of the boot memory, or the next flash sector with the
-        banks; None without a boot memory.
+        O fim da memória de boot ou, com bancos, o setor de flash
+        seguinte; None sem memória de boot.
     """
     memory = cast("dict[str, Any]", document.get("memory") or {})
     boot = cast("dict[str, Any]", memory.get("boot") or {})
@@ -61,9 +61,9 @@ def default_base(document: dict[str, Any]) -> int | None:
 
 
 def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
-    """Give base, size and sector of the first instruction memory.
+    """Dá base, tamanho e setor da primeira memória de instruções.
 
-    A base left out is where `memory_map.segments` puts it.
+    Uma base omitida é onde o `memory_map.segments` a coloca.
     """
     memory = cast("dict[str, Any]", document.get("memory") or {})
     listed = cast("list[dict[str, Any]]", memory.get("instructions") or [{}])
@@ -83,18 +83,18 @@ def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
 
 
 def place_banks(document: CommentedMap) -> None:
-    """Replace `instr_banks.banks: auto` by the banks A and B.
+    """Troca `instr_banks.banks: auto` pelos bancos A e B.
 
     Parameters
     ----------
     document : CommentedMap
-        The document with the changes of the request.
+        O documento com as mudanças do pedido.
 
     Raises
     ------
     ApiError
-        `invalid_request` for a platform without a board or without an
-        instruction memory to split.
+        `invalid_request` para uma plataforma sem placa ou sem memória
+        de instruções para dividir.
     """
     found = cast("dict[str, Any]", to_json(document))
     flash = cast("dict[str, Any]", found.get("instr_banks") or {})
@@ -127,23 +127,23 @@ def place_banks(document: CommentedMap) -> None:
 
 
 def entry_address(document: dict[str, Any]) -> str:
-    """Give where the boot jumps without banks: INSTR_BASE."""
+    """Dá o endereço para onde o boot salta sem bancos, INSTR_BASE."""
     return f"0x{_instructions(document)[0]:08X}"
 
 
 def generated_entries(specs: dict[str, Any]) -> dict[str, Any]:
-    """Give the `generate` entries a platform with banks adds.
+    """Dá as entradas de `generate` que os bancos acrescentam.
 
     Parameters
     ----------
     specs : dict of {str: Any}
-        The `generate.specs` entry, whose folder and options the bank
-        files share.
+        A entrada `generate.specs`, cuja pasta e cujas opções os
+        arquivos dos bancos compartilham.
 
     Returns
     -------
     dict of {str: Any}
-        `bank_specs` and `banks_h`.
+        `bank_specs` e `banks_h`.
     """
     path = PurePosixPath(str(specs["path"]))
     listed = [
@@ -161,7 +161,7 @@ def generated_entries(specs: dict[str, Any]) -> dict[str, Any]:
 
 
 def _bank_a_specs(document: dict[str, Any]) -> str | None:
-    """Find the specs file that links a program for bank A."""
+    """Acha o arquivo specs que liga um programa para o banco A."""
     generate = cast("dict[str, Any]", document.get("generate") or {})
     listed = cast("list[dict[str, Any]]", generate.get("bank_specs") or [])
     for entry in listed:
@@ -171,15 +171,15 @@ def _bank_a_specs(document: dict[str, Any]) -> str | None:
 
 
 def follow_config(config: CommentedMap, document: dict[str, Any]) -> None:
-    """Point a `config.yaml` at a bank, or at all the instructions.
+    """Aponta um `config.yaml` para um banco ou para toda a memória.
 
     Parameters
     ----------
     config : CommentedMap
-        The config, changed in place when the banks of the platform
-        just turned on or off.
+        A configuração, alterada no lugar quando os bancos da
+        plataforma acabam de ser ligados ou desligados.
     document : dict of {str: Any}
-        The platform, as JSON.
+        A plataforma, como JSON.
     """
     generate = cast("dict[str, Any]", document.get("generate") or {})
     plain = cast("dict[str, Any]", generate.get("specs") or {}).get("path")
@@ -201,23 +201,23 @@ def follow_config(config: CommentedMap, document: dict[str, Any]) -> None:
 
 
 def follow_boot_memory(text: str, banks: bool) -> str:
-    """Include the header of the banks only while there are banks.
+    """Inclui o cabeçalho dos bancos só enquanto há bancos.
 
-    The common loader chooses between the banks when that header is
-    included and jumps to `boot.entry` without it, so a leftover header
-    must not be included.
+    O carregador comum escolhe entre os bancos quando esse cabeçalho é
+    incluído e salta para `boot.entry` sem ele. Por isso um cabeçalho
+    que sobrou não pode ser incluído.
 
     Parameters
     ----------
     text : str
-        The `boot_memory.S` of the platform.
+        O `boot_memory.S` da plataforma.
     banks : bool
-        Whether the platform has banks.
+        Se a plataforma tem bancos.
 
     Returns
     -------
     str
-        The new text.
+        O novo texto.
     """
     if not banks:
         return text.replace(_BANKS_INCLUDE, "")

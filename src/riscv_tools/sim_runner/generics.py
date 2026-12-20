@@ -1,15 +1,16 @@
-"""Which generics the toplevel of a simulation declares.
+"""Que generics o toplevel de uma simulação declara.
 
-A platform can switch a generic off (`INSTR_FILE: false`) when its
-toplevel has no such generic, for example a top whose memória de
-instruções sits in the SDRAM chip and so has no `instr_file`. GHDL
-refuses `-gROM_FILE=False` for a generic the entity does not have, so
-the runner leaves out a parameter that is off and that the toplevel does
-not declare. An enabled parameter is always passed, and an undeclared
-one then fails in GHDL with its own message.
+Uma plataforma pode desligar um generic (`INSTR_FILE: false`) quando o
+toplevel dela não o tem, por exemplo um topo cuja memória de instruções
+fica no chip de SDRAM e que por isso não tem `instr_file`. O GHDL recusa
+`-gROM_FILE=False` para um generic que a entidade não tem, então o
+runner deixa de fora um parâmetro que está desligado e que o toplevel
+não declara. Um parâmetro ligado é sempre passado, e um não declarado
+falha no GHDL com a mensagem dele.
 
-A PLIC line (`riscv_tools.memory_map.irq_lines`) is left out unless the
-toplevel declares its generic: an older top has the line fixed.
+Uma linha do PLIC (`riscv_tools.memory_map.irq_lines`) fica de fora, a
+menos que o toplevel declare o generic dela, porque um topo mais antigo
+tem a linha fixa.
 """
 
 from collections.abc import Mapping
@@ -29,27 +30,27 @@ _OFF = ("false", "off")
 
 
 def _is_off(value: Any) -> bool:
-    """Tell whether a parameter value switches the generic off."""
+    """Diz se o valor de um parâmetro desliga o generic."""
     return value is False or str(value).strip().lower() in _OFF
 
 
 def without_undeclared_off(
     parameters: Mapping[str, Any], declared: set[str] | None
 ) -> dict[str, Any]:
-    """Drop the parameters that are off and the toplevel lacks.
+    """Tira os parâmetros que estão desligados e faltam no toplevel.
 
     Parameters
     ----------
     parameters : mapping of {str: Any}
-        The `sim.parameters`, with their templates filled.
+        Os `sim.parameters`, com os modelos preenchidos.
     declared : set of str or None
-        The generics of the toplevel (`declared_generics`); None keeps
-        every parameter.
+        Os generics do toplevel (`declared_generics`); None mantém todos
+        os parâmetros.
 
     Returns
     -------
     dict of {str: Any}
-        The parameters to pass to GHDL.
+        Os parâmetros a passar ao GHDL.
     """
     if declared is None:
         return dict(parameters)
@@ -63,20 +64,20 @@ def without_undeclared_off(
 def to_declared(
     parameters: Mapping[str, Any], declared: set[str] | None
 ) -> dict[str, Any]:
-    """Leave out the PLIC lines that the top does not declare.
+    """Deixa de fora as linhas do PLIC que o topo não declara.
 
     Parameters
     ----------
     parameters : mapping of {str: Any}
-        The `sim.parameters`.
+        Os `sim.parameters`.
     declared : set of str or None
-        The generics of the toplevel, in lower case; None keeps every
-        parameter as written, except the PLIC lines.
+        Os generics do toplevel, em minúsculas; None mantém todos os
+        parâmetros como escritos, menos as linhas do PLIC.
 
     Returns
     -------
     dict of {str: Any}
-        The parameters that go to the simulator.
+        Os parâmetros que vão ao simulador.
     """
     known = declared or set[str]()
     return {
@@ -91,21 +92,21 @@ def merged_to_declared(
     own: Mapping[str, Any],
     declared: set[str] | None,
 ) -> dict[str, Any]:
-    """Join two sets of parameters.
+    """Junta dois conjuntos de parâmetros.
 
     Parameters
     ----------
     defaults : mapping of {str: Any}
-        The parameters of the `sim` section.
+        Os parâmetros da seção `sim`.
     own : mapping of {str: Any}
-        The ones that win over them, such as `act.sim_parameters`.
+        Os que vencem sobre eles, como `act.sim_parameters`.
     declared : set of str or None
-        The generics of the toplevel (`to_declared`).
+        Os generics do toplevel (`to_declared`).
 
     Returns
     -------
     dict of {str: Any}
-        Both, each switch once.
+        Os dois, cada chave uma vez.
     """
     winners = to_declared(own, declared)
     taken = {name.lower() for name in winners}

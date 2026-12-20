@@ -1,4 +1,4 @@
-"""Compiles a C source to readable RISC-V assembly (codegen check)."""
+"""Compila uma fonte C em assembly RISC-V legível (conferir código)."""
 
 from riscv_tools.c_to_asm.core import c_to_asm
 

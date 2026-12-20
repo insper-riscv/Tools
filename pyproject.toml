@@ -1,9 +1,9 @@
 [project]
 name = "riscv-tools"
-version = "2.11.0"
+version = "2.12.0"
 description = "CLI do Insper-RISC-V: Compila, simula (GHDL/cocotb), testa e certifica (ACT4) os módulos do core RISC-V RV32 a partir de manifestos YAML."
 license = "Apache-2.0"
-# Capped at <3.15: 3.14 is the newest Python version that cocotb run on.
+# Limitado a <3.15: 3.14 é a versão mais nova do Python em que o cocotb roda.
 # (https://docs.cocotb.org/en/v2.1.0/release_notes.html)
 requires-python = ">=3.14,<3.15"
 dependencies = [
@@ -40,9 +40,9 @@ dev = [
 [tool.deptry]
 known_first_party = ["riscv_tools", "capstone_rule"]
 
-# What the repository adds to the reference configuration of the
-# organization (contributing/referencias/python of insper-riscv/.github):
-# paths and exceptions of its own, never a rule set.
+# O que o repositório acrescenta à configuração de referência da
+# organização (contributing/referencias/python de insper-riscv/.github):
+# caminhos e exceções próprios, nunca um conjunto de regras.
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
@@ -50,10 +50,10 @@ stubPath = "stubs"
 extraPaths = ["src", "tests", "src/riscv_tools/vhdl_style/local_rules"]
 
 [tool.ruff.lint.per-file-ignores]
-# The one place that starts a subprocess: the argument list is checked
-# there (name, type, NUL, timeout, no shell), and no shell reads it.
+# O único lugar que inicia um subprocesso: a lista de argumentos é
+# conferida lá (nome, tipo, NUL, timeout, sem shell), e nenhum shell a lê.
 "src/riscv_tools/process.py" = ["S603"]
-# The VSG fixes the names its API uses (oFile, lAllObjects, rule_*).
+# O VSG fixa os nomes que a API dele usa (oFile, lAllObjects, rule_*).
 "src/riscv_tools/vhdl_style/local_rules/*" = ["N801", "N802", "N803", "N815"]
 "stubs/**" = ["N", "D", "PLR0913"]
 

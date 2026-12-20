@@ -1,12 +1,11 @@
-/* Minimal standalone linker script for the HTIF fixture programs used
- * by tests/test_generate_golden.py — NOT the consuming project's real
- * link.ld/crt0.S, just enough to prove
- * golden_generator.generate_golden's Spike orchestration actually works
- * end to end. 0x80000000 matches Spike's default DRAM base — test_generate_golden.py
- * still passes it explicitly via mem_regions (generate_golden always
- * requires that now — see its own docstring), but picking the same
- * address Spike would have used by default keeps this fixture
- * unsurprising. */
+/* Linker script mínimo e independente dos programas de fixture HTIF do
+ * tests/test_generate_golden.py. NÃO é o link.ld/crt0.S real do projeto
+ * que usa o Tools, só o bastante para provar que a orquestração do Spike
+ * no golden_generator.generate_golden funciona de ponta a ponta.
+ * 0x80000000 é a base de DRAM padrão do Spike. O test_generate_golden.py
+ * ainda a passa em mem_regions (o generate_golden sempre a exige, ver a
+ * docstring dele), mas usar o mesmo endereço padrão do Spike evita
+ * surpresas nesta fixture. */
 ENTRY(_start)
 
 MEMORY

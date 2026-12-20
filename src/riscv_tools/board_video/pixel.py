@@ -1,4 +1,4 @@
-"""The pixel clock the generated top asks the PLL for."""
+"""O relógio de pixel que o topo gerado pede ao PLL."""
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -18,15 +18,15 @@ _KHZ_PER_MHZ = 1000
 
 @dataclass(frozen=True)
 class PixelRequest:
-    """The video clocks the peripherals of a platform need.
+    """Os relógios de vídeo que os periféricos de uma plataforma pedem.
 
     Parameters
     ----------
     mhz : Fraction
-        The pixel clock.
+        O relógio de pixel.
     serial : bool
-        Whether a peripheral also takes the serial clock, five times
-        the pixel clock.
+        Se um periférico também usa o relógio serial, cinco vezes o de
+        pixel.
     """
 
     mhz: Fraction
@@ -34,17 +34,17 @@ class PixelRequest:
 
 
 def _entities(platform: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """List the entities of the platform, with their entries.
+    """Lista as entidades da plataforma com as entradas delas.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of tuple
-        The entity and the entry of each external peripheral.
+        A entidade e a entrada de cada periférico externo.
     """
     out: list[tuple[str, dict[str, Any]]] = []
     for item in external_list(platform):
@@ -55,38 +55,39 @@ def _entities(platform: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
 
 
 def uses_pixel(platform: dict[str, Any]) -> bool:
-    """Tell whether a peripheral of the platform takes a pixel clock.
+    """Diz se um periférico da plataforma usa um relógio de pixel.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when an external peripheral has the pixel clock port.
+        Verdadeiro quando um periférico externo tem a porta do relógio
+        de pixel.
     """
     return any(e in PIXEL_ENTITIES for e, _ in _entities(platform))
 
 
 def _written_khz(users: list[dict[str, Any]]) -> int | None:
-    """Read the `pixel_clock_khz` the peripherals write.
+    """Lê o `pixel_clock_khz` que os periféricos escrevem.
 
     Parameters
     ----------
     users : list of dict of str to Any
-        The peripherals that take a pixel clock.
+        Os periféricos que usam um relógio de pixel.
 
     Returns
     -------
     int or None
-        The written value, or None when no peripheral writes one.
+        O valor escrito, ou None quando nenhum periférico escreve um.
 
     Raises
     ------
     VideoError
-        If two peripherals write different values.
+        Se dois periféricos escrevem valores diferentes.
     """
     written = {
         int(i["pixel_clock_khz"]) for i in users if "pixel_clock_khz" in i
@@ -102,30 +103,30 @@ def _written_khz(users: list[dict[str, Any]]) -> int | None:
 def pixel_request(
     platform: dict[str, Any], video: VideoPlan | None
 ) -> PixelRequest | None:
-    """Tell which video clocks the peripherals of a platform take.
+    """Diz que relógios de vídeo os periféricos da plataforma usam.
 
-    The pixel clock is the one of the resolved mode; a peripheral that
-    writes `pixel_clock_khz` asks for the same value, and the two must
-    agree. Without a resolved mode the written value is the only source.
+    O relógio de pixel é o do modo resolvido. Um periférico que escreve
+    `pixel_clock_khz` pede o mesmo valor, e os dois precisam concordar.
+    Sem modo resolvido, o valor escrito é a única fonte.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
     video : VideoPlan or None
-        The resolved video.
+        O vídeo resolvido.
 
     Returns
     -------
     PixelRequest or None
-        None when no peripheral takes a pixel clock, or when no source
-        gives its frequency.
+        None quando nenhum periférico usa relógio de pixel ou quando
+        nenhuma fonte dá a frequência dele.
 
     Raises
     ------
     VideoError
-        If a `pixel_clock_khz` differs from the clock of the mode, or
-        two peripherals write different values.
+        Se um `pixel_clock_khz` difere do relógio do modo ou dois
+        periféricos escrevem valores diferentes.
     """
     users = [
         item

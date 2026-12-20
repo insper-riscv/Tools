@@ -1,8 +1,8 @@
-// Writes a known, byte-distinguishable pattern to a fixed address —
-// the assembly counterpart to pass_c.c, so
-// tests/test_generate_golden.py exercises generate_golden against
-// both a compiled C test and a hand-written asm test, same as the
-// consuming project's own tests/c/real/*.c and *.S.
+// Escreve num endereço fixo um padrão conhecido, com bytes distinguíveis.
+// É o par em assembly do pass_c.c, para que o
+// tests/test_generate_golden.py exercite o generate_golden com um teste C
+// compilado e com um teste asm escrito à mão, como os tests/c/real/*.c e
+// *.S do projeto que usa o Tools.
 .section .text
 .globl main
 main:

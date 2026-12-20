@@ -1,14 +1,15 @@
-"""Check that each entity of `src/` has its test and, if due, its proof.
+"""Confere se cada entidade de `src/` tem teste e, se devido, prova.
 
-The coverage rule of the target tree (section 4.2 of the reorganization
-plan): each entity of the RTL has an entry in `tests/python/tests.json`
-whose top level is that entity (or its testbench, `<name>_tb`) and
-whose sources include its file, and each entity named in the table of
-proofs has its proof in `formal/`: `<name>.sv`, `<name>_props.sv` or
-`<name>/props.sv`, or the files the table names for it.
+A regra de cobertura da árvore alvo (seção 4.2 do plano de
+reorganização): cada entidade do RTL tem uma entrada no
+`tests/python/tests.json` cujo topo é essa entidade (ou o testbench
+dela, `<nome>_tb`) e cujas fontes incluem o arquivo dela, e cada
+entidade citada na tabela de provas tem a prova em `formal/`:
+`<nome>.sv`, `<nome>_props.sv` ou `<nome>/props.sv`, ou os arquivos que
+a tabela citar para ela.
 
-The repository's `paths.yaml` carries the data in a `coverage` section
-of `tree`:
+O `paths.yaml` do repositório traz os dados numa seção `coverage` de
+`tree`:
 
 ```yaml
 tree:
@@ -17,11 +18,11 @@ tree:
       sdram_arbiter: []
       axi_master_bridge: [formal/axi_master/props.sv]
     exceptions:
-      boot_memory_shell: wraps a Quartus IP, covered by the synthesis
+      boot_memory_shell: envolve um IP do Quartus, coberto pela síntese
 ```
 
-An exception excuses the test only, never the proof, and is never
-accepted without its justification.
+Uma exceção dispensa só o teste, nunca a prova, e nunca é aceita sem a
+justificativa.
 """
 
 import json
@@ -42,21 +43,21 @@ _TESTS = Path("tests/python/tests.json")
 
 
 def rtl_entities(root: Path) -> dict[str, str]:
-    """Find the entities of the RTL under `src/` and `base/src/`.
+    """Acha as entidades do RTL em `src/` e `base/src/`.
 
-    Simulation models and wrappers (folders `sim` and `tests`), third
-    party code and Quartus IPs are not RTL and are left out.
+    Modelos de simulação e wrappers (pastas `sim` e `tests`), código de
+    terceiros e IPs do Quartus não são RTL e ficam de fora.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     dict of str to str
-        The file of each entity, relative to the root, keyed by the
-        entity name in lowercase.
+        O arquivo de cada entidade, relativo à raiz, indexado pelo nome
+        da entidade em minúsculas.
     """
     found: dict[str, str] = {}
     paths = [p for base in RTL_ROOTS for p in list_files(root, ".vhd", base)]
@@ -73,18 +74,19 @@ def rtl_entities(root: Path) -> dict[str, str]:
 
 
 def _test_entries(root: Path) -> list[dict[str, Any]]:
-    """Read the entries of `tests/python/tests.json`.
+    """Lê as entradas do `tests/python/tests.json`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of dict of str to Any
-        The entries; empty when the file is absent, empty or malformed
-        (`check-paths` and the test run report a broken file).
+        As entradas; vazio quando o arquivo falta, está vazio ou
+        malformado (o `check-paths` e a execução dos testes relatam um
+        arquivo quebrado).
     """
     manifest = root / _TESTS
     if not manifest.is_file():
@@ -103,19 +105,18 @@ def _test_entries(root: Path) -> list[dict[str, Any]]:
 
 
 def _tested(entries: list[dict[str, Any]]) -> dict[str, set[str]]:
-    """Index the top levels of the tests with their sources.
+    """Indexa os topos dos testes com as fontes deles.
 
     Parameters
     ----------
     entries : list of dict of str to Any
-        The entries of `tests.json`.
+        As entradas do `tests.json`.
 
     Returns
     -------
     dict of str to set of str
-        For each top level in lowercase, the sources of the tests that
-        have it. A testbench named after its entity (`<name>_tb`) counts
-        as that entity.
+        Para cada topo em minúsculas, as fontes dos testes que o têm. Um
+        testbench com o nome da entidade (`<nome>_tb`) conta como ela.
     """
     index: dict[str, set[str]] = {}
     for entry in entries:
@@ -129,17 +130,17 @@ def _tested(entries: list[dict[str, Any]]) -> dict[str, set[str]]:
 
 
 def _section(config: dict[str, Any]) -> dict[str, Any]:
-    """Read the `coverage` section of the `tree` configuration.
+    """Lê a seção `coverage` da configuração `tree`.
 
     Parameters
     ----------
     config : dict of str to Any
-        The `tree` section of `paths.yaml`.
+        A seção `tree` do `paths.yaml`.
 
     Returns
     -------
     dict of str to Any
-        The section, empty when absent.
+        A seção, vazia quando não existe.
     """
     section = config.get("coverage")
     if not isinstance(section, dict):
@@ -148,18 +149,18 @@ def _section(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def _exceptions(section: dict[str, Any]) -> dict[str, str]:
-    """Read the entities that are excused, with their justification.
+    """Lê as entidades dispensadas, com a justificativa.
 
     Parameters
     ----------
     section : dict of str to Any
-        The `coverage` section.
+        A seção `coverage`.
 
     Returns
     -------
     dict of str to str
-        The justification of each excused entity, keyed by lowercase
-        name.
+        A justificativa de cada entidade dispensada, indexada pelo nome
+        em minúsculas.
     """
     listed = section.get("exceptions", {})
     if not isinstance(listed, dict):
@@ -171,17 +172,18 @@ def _exceptions(section: dict[str, Any]) -> dict[str, str]:
 
 
 def _proof_files(files: Any) -> list[str]:
-    """Read the proof files named for one entity.
+    """Lê os arquivos de prova citados para uma entidade.
 
     Parameters
     ----------
     files : Any
-        A file name or a list of them.
+        Um nome de arquivo ou uma lista deles.
 
     Returns
     -------
     list of str
-        The names, or an empty list when `files` is neither.
+        Os nomes, ou uma lista vazia quando `files` não é nenhum dos
+        dois.
     """
     named = [files] if isinstance(files, str) else files
     if not isinstance(named, list):
@@ -190,20 +192,20 @@ def _proof_files(files: Any) -> list[str]:
 
 
 def _formal(section: dict[str, Any]) -> dict[str, list[str]]:
-    """Read the entities that must have a proof.
+    """Lê as entidades que precisam ter prova.
 
     Parameters
     ----------
     section : dict of str to Any
-        The `coverage` section: a list of entity names, or a mapping
-        from the name to the proof files when they do not follow the
-        naming of `_candidates`.
+        A seção `coverage`: uma lista de nomes de entidade, ou um mapa
+        do nome para os arquivos de prova quando eles não seguem a
+        nomeação de `_candidates`.
 
     Returns
     -------
     dict of str to list of str
-        The proof files named for each entity (empty for the default
-        names), keyed by lowercase entity name.
+        Os arquivos de prova citados para cada entidade (vazio para os
+        nomes padrão), indexados pelo nome da entidade em minúsculas.
     """
     listed = section.get("formal", [])
     if isinstance(listed, list):
@@ -217,17 +219,17 @@ def _formal(section: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def _candidates(name: str) -> list[str]:
-    """List the default places of the proof of an entity.
+    """Lista os lugares padrão da prova de uma entidade.
 
     Parameters
     ----------
     name : str
-        The entity name in lowercase.
+        O nome da entidade em minúsculas.
 
     Returns
     -------
     list of str
-        The paths relative to the root.
+        Os caminhos relativos à raiz.
     """
     return [
         f"formal/{name}.sv",
@@ -241,21 +243,22 @@ def _formal_problems(
     proofs: dict[str, list[str]],
     entities: dict[str, str],
 ) -> list[str]:
-    """Report the proofs that are missing.
+    """Relata as provas que faltam.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     proofs : dict of str to list of str
-        The table of proofs.
+        A tabela de provas.
     entities : dict of str to str
-        The RTL entities.
+        As entidades do RTL.
 
     Returns
     -------
     list of str
-        One problem for each proof that names no entity or has no file.
+        Um problema para cada prova que não nomeia entidade nenhuma ou
+        não tem arquivo.
     """
     problems: list[str] = []
     for name, files in proofs.items():
@@ -278,21 +281,21 @@ def _formal_problems(
 def _test_problems(
     entities: dict[str, str], tested: dict[str, set[str]], skip: set[str]
 ) -> list[str]:
-    """Report the entities without a test of their own.
+    """Relata as entidades sem teste próprio.
 
     Parameters
     ----------
     entities : dict of str to str
-        The RTL entities and their files.
+        As entidades do RTL e os arquivos delas.
     tested : dict of str to set of str
-        The top levels of `tests.json` and their sources.
+        Os topos do `tests.json` e as fontes deles.
     skip : set of str
-        The excused entities.
+        As entidades dispensadas.
 
     Returns
     -------
     list of str
-        One problem for each entity not covered.
+        Um problema para cada entidade não coberta.
     """
     problems: list[str] = []
     for name, file in sorted(entities.items()):
@@ -313,23 +316,23 @@ def _test_problems(
 def rule_entity_coverage(
     root: Path, _kind: str, config: dict[str, Any]
 ) -> list[str]:
-    """Report entities without a test and proofs that are missing.
+    """Relata entidades sem teste e provas que faltam.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     config : dict of str to Any
-        The `tree` section, with the optional `coverage`.
+        A seção `tree`, com o `coverage` opcional.
 
     Returns
     -------
     list of str
-        One problem for each entity without a test, each named proof
-        without its file, each excuse without justification and each
-        excuse or proof for an entity that does not exist.
+        Um problema para cada entidade sem teste, cada prova citada sem
+        o arquivo, cada dispensa sem justificativa e cada dispensa ou
+        prova de uma entidade que não existe.
     """
     section = _section(config)
     entities = rtl_entities(root)

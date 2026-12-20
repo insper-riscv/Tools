@@ -1,4 +1,4 @@
-"""Write the minimum timing constraints of an ASIC design."""
+"""Escreve as restrições mínimas de temporização de um projeto ASIC."""
 
 from riscv_tools.board_clocks import ClockRole
 from riscv_tools.new_project.asic_design import AsicDesign
@@ -6,7 +6,7 @@ from riscv_tools.top_generator.asic import clock_plan
 
 
 def _clock(role: ClockRole) -> str:
-    """Write the `create_clock` of one clock input."""
+    """Escreve o `create_clock` de uma entrada de clock."""
     period = float(role.period_ns)
     rise = (role.phase_ps / 1000) % period
     fall = (rise + period / 2) % period
@@ -20,18 +20,18 @@ def _clock(role: ClockRole) -> str:
 
 
 def sdc_text(design: AsicDesign) -> str:
-    """Write the constraints: the two clocks and the async reset.
+    """Escreve as restrições dos dois clocks e do reset assíncrono.
 
     Parameters
     ----------
     design : AsicDesign
-        The design.
+        O projeto.
 
     Returns
     -------
     str
-        The `.sdc`. Input and output delays depend on the board around
-        the chip and are not written.
+        O `.sdc`. Os atrasos de entrada e de saída dependem da placa em
+        volta do chip e não são escritos.
     """
     plan = clock_plan(design.top.platform)
     lines = [

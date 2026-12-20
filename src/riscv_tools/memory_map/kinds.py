@@ -1,17 +1,16 @@
-"""The kinds of peripheral that `peripherals` accepts in `kind`.
+"""Os tipos de periférico que `peripherals` aceita em `kind`.
 
-A peripheral with no `kind` is a plain window (`base` and `size`). With
-a `kind` it is one of these, and this is the only place that lists
-them.
+Um periférico sem `kind` é uma janela simples (`base` e `size`). Com um
+`kind` ele é um destes, e este é o único lugar que os lista.
 
-- `gpio` and `seg_display` take `base` and `groups`, never `size`: the
-  window comes from the groups.
-- `timer` takes `base` and `size`, which is at least 32 bytes.
-- The external kinds (`EXTERNAL`) are the peripherals of the
-  `Peripherals` repository that the generated top of a board
-  instantiates next to the SoC: each one takes `base`, `size` (optional,
-  at least the registers of the entity) and the fields of its entry
-  here, and has the pins of a role of the board (`role`).
+- `gpio` e `seg_display` levam `base` e `groups`, nunca `size`, porque a
+  janela vem dos grupos.
+- `timer` leva `base` e `size`, que é de pelo menos 32 bytes.
+- Os tipos externos (`EXTERNAL`) são os periféricos do repositório
+  `Peripherals` que o topo gerado de uma placa instancia ao lado do SoC.
+  Cada um leva `base`, `size` (opcional, pelo menos os registradores da
+  entidade) e os campos da entrada dele aqui, e tem os pinos de um papel
+  da placa (`role`).
 """
 
 from dataclasses import dataclass, field
@@ -40,19 +39,19 @@ WORD_BYTES = 4
 
 @dataclass(frozen=True)
 class BusPin:
-    """One signal of a role of the board.
+    """Um sinal de um papel da placa.
 
     Parameters
     ----------
     name : str
-        The name in the role of `board.yaml` (`clk`, `dat`).
+        O nome no papel do `board.yaml` (`clk`, `dat`).
     direction : str
-        `in`, `out` or `inout`, seen from the top of the board.
+        `in`, `out` ou `inout`, visto do topo da placa.
     required : bool
-        Whether the role must name it.
+        Se o papel precisa nomeá-lo.
     width : int
-        The bits of the signal in the entity; 0 when the board or the
-        platform says how many there are.
+        Os bits do sinal na entidade; 0 quando a placa ou a plataforma
+        diz quantos são.
     """
 
     name: str
@@ -63,19 +62,19 @@ class BusPin:
 
 @dataclass(frozen=True)
 class Variant:
-    """One entity of the `Peripherals` that a kind can stand for.
+    """Uma entidade do `Peripherals` que um tipo pode representar.
 
     Parameters
     ----------
     entity : str
-        The entity the top instantiates.
+        A entidade que o topo instancia.
     addr_bits : int
-        The bits of the word address the entity takes.
+        Os bits do endereço de palavra que a entidade recebe.
     pins : tuple of BusPin
-        The pins the entity needs on the board.
+        Os pinos que a entidade precisa na placa.
     clock_generic : str
-        The generic that takes the clock of the core in hertz; empty
-        when the entity has none.
+        O genérico que recebe o clock do núcleo em hertz; vazio quando a
+        entidade não tem.
     """
 
     entity: str
@@ -85,40 +84,40 @@ class Variant:
 
     @property
     def window(self) -> int:
-        """Give the bytes of registers of the entity.
+        """Dá os bytes de registradores da entidade.
 
         Returns
         -------
         int
-            One word for each address the entity decodes.
+            Uma palavra para cada endereço que a entidade decodifica.
         """
         return WORD_BYTES << self.addr_bits
 
 
 @dataclass(frozen=True)
 class ExternalKind:
-    """A peripheral of the `Peripherals` that sits outside the SoC.
+    """Um periférico do `Peripherals` que fica fora do SoC.
 
     Parameters
     ----------
     name : str
-        The `kind` as written.
+        O `kind` como escrito.
     role : str
-        The role of the board whose pins it uses: a key of `buses` in
-        `board.yaml`, or `video` for the video output.
+        O papel da placa cujos pinos ele usa, uma chave de `buses` no
+        `board.yaml`, ou `video` para a saída de vídeo.
     irq : bool
-        Whether the entity has an interrupt line for the PLIC.
+        Se a entidade tem uma linha de interrupção para o PLIC.
     variants : dict of {str: Variant}
-        The entities, by the value of `variant_field`; the key is empty
-        for a kind with one entity.
+        As entidades, pelo valor de `variant_field`; a chave é vazia
+        para um tipo com uma entidade só.
     variant_field : str
-        The field that picks the entity (`device`, `chip`); empty when
-        there is only one.
+        O campo que escolhe a entidade (`device`, `chip`); vazio quando
+        há só uma.
     default_variant : str
-        The value taken when the field is not written; empty when the
-        field is required.
+        O valor tomado quando o campo não é escrito; vazio quando o
+        campo é obrigatório.
     fields : tuple of FieldSpec
-        The other fields the entry accepts.
+        Os demais campos que a entrada aceita.
     """
 
     name: str
@@ -130,18 +129,18 @@ class ExternalKind:
     fields: tuple[FieldSpec, ...] = field(default_factory=tuple)
 
     def variant(self, item: dict[str, Any]) -> Variant | None:
-        """Pick the entity of a peripheral.
+        """Escolhe a entidade de um periférico.
 
         Parameters
         ----------
         item : dict of {str: Any}
-            One entry of `peripherals`.
+            Uma entrada de `peripherals`.
 
         Returns
         -------
         Variant or None
-            The entity; None when `variant_field` is missing and has no
-            default, or names none of the entities.
+            A entidade; None quando `variant_field` falta e não tem
+            padrão, ou não nomeia nenhuma das entidades.
         """
         if not self.variant_field:
             return self.variants[""]
@@ -155,20 +154,20 @@ _IO = "inout"
 
 
 def _pins(spec: str) -> tuple[BusPin, ...]:
-    """Write the pins of a role from a short text.
+    """Escreve os pinos de um papel a partir de um texto curto.
 
     Parameters
     ----------
     spec : str
-        Names separated by spaces, each with a prefix for the direction
-        (`>` out, `<` in, `=` inout), an optional `:` with the width in
-        bits (1 when not written, 0 for a variable one) and a trailing
-        `?` when optional.
+        Nomes separados por espaços, cada um com um prefixo para a
+        direção (`>` saída, `<` entrada, `=` inout), um `:` opcional com
+        a largura em bits (1 quando não escrito, 0 para uma variável) e
+        um `?` ao final quando opcional.
 
     Returns
     -------
     tuple of BusPin
-        The pins, in the order written.
+        Os pinos, na ordem escrita.
     """
     way = {">": _OUT, "<": _IN, "=": _IO}
     out: list[BusPin] = []
@@ -183,23 +182,23 @@ def _pins(spec: str) -> tuple[BusPin, ...]:
 def _one(
     entity: str, bits: int, pins: str, clock: str = ""
 ) -> dict[str, Variant]:
-    """Make the table of a kind that has one entity.
+    """Faz a tabela de um tipo que tem uma entidade só.
 
     Parameters
     ----------
     entity : str
-        The entity.
+        A entidade.
     bits : int
-        The bits of its word address.
+        Os bits do endereço de palavra dela.
     pins : str
-        The pins, as `_pins` reads them.
+        Os pinos, como `_pins` os lê.
     clock : str
-        The generic of the clock, if any.
+        O genérico do clock, se houver.
 
     Returns
     -------
     dict of {str: Variant}
-        The table, with the empty key.
+        A tabela, com a chave vazia.
     """
     return {"": Variant(entity, bits, _pins(pins), clock)}
 
@@ -575,32 +574,32 @@ KINDS = (*GROUP_KINDS, KIND_TIMER, *EXTERNAL)
 
 
 def is_group_block(item: dict[str, Any]) -> bool:
-    """Tell whether a peripheral is a block of groups.
+    """Diz se um periférico é um bloco de grupos.
 
     Parameters
     ----------
     item : dict of {str: Any}
-        One entry of `peripherals`.
+        Uma entrada de `peripherals`.
 
     Returns
     -------
     bool
-        True for `gpio` and `seg_display`.
+        True para `gpio` e `seg_display`.
     """
     return item.get("kind") in GROUP_KINDS
 
 
 def external_of(item: dict[str, Any]) -> ExternalKind | None:
-    """Give the external kind of a peripheral.
+    """Dá o tipo externo de um periférico.
 
     Parameters
     ----------
     item : dict of {str: Any}
-        One entry of `peripherals`.
+        Uma entrada de `peripherals`.
 
     Returns
     -------
     ExternalKind or None
-        The kind; None for any other peripheral.
+        O tipo; None para qualquer outro periférico.
     """
     return EXTERNAL.get(str(item.get("kind")))

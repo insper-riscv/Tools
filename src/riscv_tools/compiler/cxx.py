@@ -1,9 +1,9 @@
-"""C++ on top of picolibc: which flags, which driver, which library.
+"""C++ sobre a picolibc: quais flags, qual driver, qual biblioteca.
 
-`toolchain.cxx: true` (with `toolchain.libc: picolibc` or a
-`toolchain.specs` file) lets a test be written in C++ (`src.cc` or
-`src.cpp`). The test is compiled and linked by the `g++` driver, against
-the `libstdc++` the toolchain carries for the ISA of the test.
+`toolchain.cxx: true` (com `toolchain.libc: picolibc` ou um arquivo
+`toolchain.specs`) permite escrever um teste em C++ (`src.cc` ou
+`src.cpp`). O teste é compilado e ligado pelo driver `g++`, contra a
+`libstdc++` que a toolchain traz para a ISA do teste.
 """
 
 import functools
@@ -14,11 +14,11 @@ from typing import Any, cast
 from riscv_tools.multilib.toolchain import in_folder
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
-#: Suffixes of the sources compiled as C++.
+#: Sufixos das fontes compiladas como C++.
 CXX_SUFFIXES = (".cc", ".cpp")
 
-#: Flags that only a C++ compile accepts: a C compile of the same line
-#: stops at them, with every diagnostic an error.
+#: Flags que só uma compilação C++ aceita: uma compilação C da mesma
+#: linha para nelas, com todo diagnóstico como erro.
 CXX_ONLY_FLAGS = (
     "-std=",
     "-frtti",
@@ -35,72 +35,72 @@ CXX_ONLY_FLAGS = (
 #: todo aviso como erro, o par de `build.C_STANDARD_FLAGS`.
 CXX_STANDARD_FLAGS = ["-std=gnu++23", "-Wall", "-Wextra", "-Werror"]
 
-#: The linker script of picolibc for C++ (the C one is `picolibc.ld`).
+#: O linker script da picolibc para C++ (o de C é `picolibc.ld`).
 CXX_LINKER_SCRIPT = "picolibcpp.ld"
 
-#: The specs file of picolibc that links the start and end objects the
-#: C++ runtime registers its unwind frames with.
+#: O arquivo specs da picolibc que liga os objetos de início e de fim
+#: com que o runtime de C++ registra seus quadros de unwind.
 CXX_SPECS = "picolibcpp.specs"
 
-#: The library of the C++ runtime the link needs.
+#: A biblioteca do runtime de C++ de que a ligação precisa.
 LIBSTDCXX = "libstdc++.a"
 
 
 class CxxLibraryMissingError(ValueError):
-    """The toolchain has no `libstdc++` for the variant of a test."""
+    """A toolchain não tem `libstdc++` para a variante de um teste."""
 
 
 def without_cxx_only_flags(flags: list[str]) -> list[str]:
-    """Drop the flags a C compile refuses.
+    """Descarta as flags que uma compilação C recusa.
 
     Parameters
     ----------
     flags : list of str
-        The extra gcc flags of a project.
+        As flags extras do gcc de um projeto.
 
     Returns
     -------
     list of str
-        The flags without those of `CXX_ONLY_FLAGS`, which the C and
-        assembly sources of a C++ test are compiled without.
+        As flags sem as de `CXX_ONLY_FLAGS`, que ficam de fora da
+        compilação das fontes C e assembly de um teste C++.
     """
     return [flag for flag in flags if not flag.startswith(CXX_ONLY_FLAGS)]
 
 
 def is_cxx_source(path: Path) -> bool:
-    """Tell whether a source file is compiled as C++.
+    """Informa se um arquivo fonte é compilado como C++.
 
     Parameters
     ----------
     path : Path
-        The source file.
+        O arquivo fonte.
 
     Returns
     -------
     bool
-        True for `.cc` and `.cpp`.
+        True para `.cc` e `.cpp`.
     """
     return path.suffix in CXX_SUFFIXES
 
 
 def cxx_enabled(toolchain_cfg: dict[str, Any]) -> bool:
-    """Read `toolchain.cxx` and check it fits the rest of the section.
+    """Lê `toolchain.cxx` e confere se combina com o resto da seção.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section.
+        A seção `toolchain:` da configuração do projeto.
 
     Returns
     -------
     bool
-        The value of `cxx` (False when absent).
+        O valor de `cxx` (False quando ausente).
 
     Raises
     ------
     ValueError
-        `cxx` is not a boolean, or is true without picolibc (`libc:
-        picolibc`, or a `specs` file, which includes it).
+        `cxx` não é um booleano, ou é verdadeiro sem a picolibc (`libc:
+        picolibc`, ou um arquivo `specs`, que a inclui).
     """
     cxx = toolchain_cfg.get("cxx", False)
     if not isinstance(cxx, bool):
@@ -116,24 +116,24 @@ def cxx_enabled(toolchain_cfg: dict[str, Any]) -> bool:
 
 
 def cxx_options(toolchain_cfg: dict[str, Any]) -> list[str]:
-    """Read `toolchain.cxx_options`, the extra flags of C++ sources.
+    """Lê `toolchain.cxx_options`, as flags extras das fontes C++.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section.
+        A seção `toolchain:` da configuração do projeto.
 
     Returns
     -------
     list of str
-        The flags, such as `-fno-exceptions` and `-fno-rtti` for a
-        smaller program. They go to the compile and the link of C++
-        sources only (empty when absent).
+        As flags, como `-fno-exceptions` e `-fno-rtti` para um programa
+        menor. Elas vão só para a compilação e a ligação das fontes C++
+        (vazia quando ausente).
 
     Raises
     ------
     ValueError
-        `cxx_options` is not a list of strings.
+        `cxx_options` não é uma lista de strings.
     """
     options = cast("object", toolchain_cfg.get("cxx_options") or [])
     if not isinstance(options, list) or not all(
@@ -144,24 +144,24 @@ def cxx_options(toolchain_cfg: dict[str, Any]) -> list[str]:
 
 
 def gxx_for(toolchain_cfg: dict[str, Any]) -> str:
-    """Name the `g++` driver of the toolchain.
+    """Dá o nome do driver `g++` da toolchain.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; `gxx` names it
-        outright, otherwise it is `gcc` with its `gcc` ending turned
-        into `g++`.
+        A seção `toolchain:` da configuração do projeto; `gxx` o nomeia
+        diretamente, senão é o `gcc` com o final `gcc` trocado por
+        `g++`.
 
     Returns
     -------
     str
-        The binary name or path.
+        O nome ou o caminho do binário.
 
     Raises
     ------
     ValueError
-        No `gxx`, and `gcc` does not end in `gcc`.
+        Não há `gxx` e `gcc` não termina em `gcc`.
     """
     named = toolchain_cfg.get("gxx")
     if named:
@@ -177,23 +177,23 @@ def gxx_for(toolchain_cfg: dict[str, Any]) -> str:
 def cxx_flags(
     toolchain_cfg: dict[str, Any], own_linker: bool = False
 ) -> list[str]:
-    """Return the flags of a C++ link with the toolchain's own startup.
+    """Devolve as flags de uma ligação C++ com o startup da toolchain.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section.
+        A seção `toolchain:` da configuração do projeto.
     own_linker : bool
-        True when the project passes its own linker script.
+        True quando o projeto passa seu próprio linker script.
 
     Returns
     -------
     list of str
-        `--specs=picolibcpp.specs`, which keeps `--crt0=` and links
-        `crtbegin.o` and `crtend.o` (they register the unwind frames),
-        `--crt0=hosted` (so `main` returning calls `exit`),
-        `--no-gc-sections`, as the C flags of picolibc do, and the
-        linker script of picolibc for C++ unless `own_linker`.
+        `--specs=picolibcpp.specs`, que mantém `--crt0=` e liga
+        `crtbegin.o` e `crtend.o` (eles registram os quadros de unwind),
+        `--crt0=hosted` (para o retorno de `main` chamar `exit`),
+        `--no-gc-sections`, como fazem as flags C da picolibc, e o
+        linker script da picolibc para C++, a menos que `own_linker`.
     """
     del toolchain_cfg
     return [
@@ -206,23 +206,23 @@ def cxx_flags(
 
 @functools.cache
 def _driver_answer(gcc: str, march: str, abi: str, query: str) -> str:
-    """Ask the driver a `-print-*` question for a variant.
+    """Faz ao driver uma pergunta `-print-*` sobre uma variante.
 
     Parameters
     ----------
     gcc : str
-        The gcc binary.
+        O binário do gcc.
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
     query : str
-        The option that asks, such as `-print-multi-directory`.
+        A opção que pergunta, como `-print-multi-directory`.
 
     Returns
     -------
     str
-        What the driver prints, stripped.
+        O que o driver imprime, sem os espaços das pontas.
     """
     done = run_tool(
         [
@@ -242,26 +242,26 @@ def _driver_answer(gcc: str, march: str, abi: str, query: str) -> str:
 
 
 def library_is_of_variant(found: str, multidir: str) -> bool:
-    """Tell whether a `libstdc++.a` found is the one of the variant.
+    """Informa se a `libstdc++.a` encontrada é a da variante.
 
-    The driver looks for a library in the folder of the variant first
-    and then in every other folder, so a toolchain built with
-    `libstdc++` for the default variant only still prints a path for
-    any other, and that library would link the wrong code.
+    O driver procura uma biblioteca primeiro na pasta da variante e
+    depois em todas as outras, então uma toolchain construída com
+    `libstdc++` só para a variante padrão ainda imprime um caminho para
+    qualquer outra, e essa biblioteca ligaria o código errado.
 
     Parameters
     ----------
     found : str
-        What `-print-file-name=libstdc++.a` printed: a path, or the bare
-        name when the driver finds nothing.
+        O que `-print-file-name=libstdc++.a` imprimiu: um caminho, ou o
+        nome sozinho quando o driver não encontra nada.
     multidir : str
-        What `-print-multi-directory` printed: the folder of the
-        variant under the library folder, `.` for the default one.
+        O que `-print-multi-directory` imprimiu: a pasta da variante sob
+        a pasta de bibliotecas, `.` para a padrão.
 
     Returns
     -------
     bool
-        True when the file exists and sits in the folder of the variant.
+        True quando o arquivo existe e está na pasta da variante.
     """
     if not found or found == LIBSTDCXX:
         return False
@@ -274,24 +274,25 @@ def library_is_of_variant(found: str, multidir: str) -> bool:
 def require_libstdcxx(
     toolchain_cfg: dict[str, Any], march: str, abi: str
 ) -> None:
-    """Fail clearly when the toolchain has no `libstdc++` for a variant.
+    """Falha com clareza quando falta a `libstdc++` de uma variante.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; needs `gcc`.
+        A seção `toolchain:` da configuração do projeto; precisa de
+        `gcc`.
     march : str
-        The `-march` value of the test.
+        O valor de `-march` do teste.
     abi : str
-        The `-mabi` value of the test.
+        O valor de `-mabi` do teste.
 
     Raises
     ------
     CxxLibraryMissingError
-        The driver does not find `libstdc++.a` for `march` and `abi`.
-        The toolchain must be built with it for that variant (a C++
-        source of it would otherwise stop at `cannot find -lstdc++`, or
-        at a missing `bits/c++config.h`).
+        O driver não encontra `libstdc++.a` para `march` e `abi`. A
+        toolchain tem de ser construída com ela para essa variante
+        (senão uma fonte C++ pararia em `cannot find -lstdc++`, ou na
+        falta de `bits/c++config.h`).
     """
     gcc = str(toolchain_cfg["gcc"])
     found = _driver_answer(gcc, march, abi, f"-print-file-name={LIBSTDCXX}")

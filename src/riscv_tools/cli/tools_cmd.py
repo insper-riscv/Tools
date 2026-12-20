@@ -1,4 +1,4 @@
-"""The subcommands that only read files or run small tools."""
+"""Os subcomandos que só leem arquivos ou rodam ferramentas."""
 
 import argparse
 import json
@@ -20,44 +20,43 @@ from riscv_tools.settings import load_config
 
 
 def cmd_vhdl_sort(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools vhdl-sort`.
+    """Implementa `riscv-tools vhdl-sort`.
 
-    Prints args.files reordered so each file's entity and package
-    dependencies come first, for GHDL's analyze phase or a Makefile's
-    `$(shell ...)`. It needs no project config.
+    Imprime args.files reordenados para que as dependências de entidade
+    e pacote de cada arquivo venham antes, para a análise do GHDL ou o
+    `$(shell ...)` de um Makefile. Não precisa da configuração do
+    projeto.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.files.
+        Argumentos lidos. Usa args.files.
 
     Returns
     -------
     None
-        Prints the reordered file paths, space-separated, to stdout.
+        Imprime os caminhos reordenados, separados por espaço.
     """
     ordered = vhdl_sort.topo_sort([Path(f) for f in args.files])
     print(" ".join(str(f) for f in ordered))
 
 
 def cmd_check_paths(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-paths`.
+    """Implementa `riscv-tools check-paths`.
 
-    Fails when a file path listed in the project's configuration does
-    not exist (see path_check.check_paths). Doesn't touch args.config:
-    the
-    manifest lists the references to read.
+    Falha quando um caminho de arquivo listado na configuração do
+    projeto não existe (veja path_check.check_paths). Não mexe em
+    args.config, pois o manifesto lista as referências a ler.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.manifest and args.root.
+        Argumentos lidos. Usa args.manifest e args.root.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 on any
-        problem.
+        Imprime o resultado e sai com status 1 em qualquer problema.
     """
     root = project_root(args)
     manifest = Path(args.manifest)
@@ -73,22 +72,21 @@ def cmd_check_paths(args: argparse.Namespace) -> None:
 
 
 def cmd_profiles(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools profiles`.
+    """Implementa `riscv-tools profiles`.
 
-    Prints every valid combination of the extensions of a profile
-    specification (see profiles.expand). Doesn't touch args.config: the
-    specification lists
-    the extensions and the rules between them.
+    Imprime toda combinação válida das extensões de uma especificação de
+    perfil (veja profiles.expand). Não mexe em args.config, pois a
+    especificação lista as extensões e as regras entre elas.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.spec and args.format.
+        Argumentos lidos. Usa args.spec e args.format.
 
     Returns
     -------
     None
-        Prints one line per profile, or one JSON list.
+        Imprime uma linha por perfil ou uma lista JSON.
     """
     spec = profiles.load_spec(Path(args.spec))
     if args.sample is None:
@@ -101,17 +99,17 @@ def cmd_profiles(args: argparse.Namespace) -> None:
 
 
 def _profiles_json(found: list[profiles.Profile]) -> list[str]:
-    """Format profiles as one JSON list.
+    """Formata os perfis como uma lista JSON.
 
     Parameters
     ----------
     found : list of Profile
-        The profiles.
+        Os perfis.
 
     Returns
     -------
     list of str
-        One line holding the JSON text.
+        Uma linha com o texto JSON.
     """
     return [
         json.dumps(
@@ -129,17 +127,17 @@ def _profiles_json(found: list[profiles.Profile]) -> list[str]:
 
 
 def _profiles_generics(found: list[profiles.Profile]) -> list[str]:
-    """Format profiles as a name and its GHDL `-g` flags per line.
+    """Formata cada perfil como nome e flags `-g` do GHDL.
 
     Parameters
     ----------
     found : list of Profile
-        The profiles.
+        Os perfis.
 
     Returns
     -------
     list of str
-        One line per profile.
+        Uma linha por perfil.
     """
     return [
         f"{p.name} "
@@ -149,41 +147,40 @@ def _profiles_generics(found: list[profiles.Profile]) -> list[str]:
 
 
 def _profiles_names(found: list[profiles.Profile]) -> list[str]:
-    """Format profiles as one name per line.
+    """Formata os perfis como um nome por linha.
 
     Parameters
     ----------
     found : list of Profile
-        The profiles.
+        Os perfis.
 
     Returns
     -------
     list of str
-        One line per profile.
+        Uma linha por perfil.
     """
     return [p.name for p in found]
 
 
 def cmd_check_memory_map(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-memory-map`.
+    """Implementa `riscv-tools check-memory-map`.
 
-    Checks every copy of a platform's memory map against the platform's
-    YAML (see memory_map.check_memory_map). Doesn't touch args.config:
-    the
-    platform file lists the copies to read.
+    Confere toda cópia do mapa de memória de uma plataforma com o YAML
+    dela (veja memory_map.check_memory_map). Não mexe em args.config,
+    pois o arquivo de plataforma lista as cópias a ler.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.platform, args.root,
-        args.accept_inferred_pins and args.require_optional_checks.
+        Argumentos lidos. Usa args.platform, args.root,
+        args.accept_inferred_pins e args.require_optional_checks.
 
     Returns
     -------
     None
-        Prints the result, naming each optional check skipped because
-        its file is absent; exits the process with status 1 on any
-        disagreement.
+        Imprime o resultado, nomeando cada conferência opcional pulada
+        porque o arquivo dela não existe, e sai com status 1 em qualquer
+        desacordo.
     """
     root = project_root(args)
     platform = platform_file(args, root)
@@ -206,7 +203,7 @@ def cmd_check_memory_map(args: argparse.Namespace) -> None:
 
 
 def _report_passed(platform: Path, root: Path, count: int) -> None:
-    """Say how many checks ran and name the ones that were skipped."""
+    """Diz quantas conferências rodaram e nomeia as puladas."""
     skipped = memory_map.skipped_checks(platform, root) if count else []
     for check in skipped:
         print(f"SKIPPED {check}", file=sys.stderr)
@@ -220,24 +217,22 @@ def _report_passed(platform: Path, root: Path, count: int) -> None:
 
 
 def cmd_generate_memory_map(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools generate-memory-map`.
+    """Implementa `riscv-tools generate-memory-map`.
 
-    Writes the files the platform YAML asks for under `generate` (the
-    linker flags, the linker script of the boot memory and the VHDL
-    package of the map), or with `--check` only compares them with
-    what is on disk.
+    Escreve os arquivos que o YAML da plataforma pede em `generate` (as
+    flags do linker, o linker script da memória de boot e o pacote VHDL
+    do mapa), ou com `--check` só os compara com o que está no disco.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.platform, args.check and
-        args.root.
+        Argumentos lidos. Usa args.platform, args.check e args.root.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 when a file
-        is out of date in `--check` or the map is inconsistent.
+        Imprime o resultado e sai com status 1 quando um arquivo está
+        desatualizado no `--check` ou o mapa é incoerente.
     """
     root = project_root(args)
     platform = Path(args.platform)
@@ -264,22 +259,22 @@ def cmd_generate_memory_map(args: argparse.Namespace) -> None:
 
 
 def _load_checked(platform: Path) -> dict[str, Any]:
-    """Load a `platform.yaml` and check its `io.video` request.
+    """Carrega um `platform.yaml` e confere o pedido `io.video` dele.
 
     Parameters
     ----------
     platform : Path
-        The `platform.yaml`.
+        O `platform.yaml`.
 
     Returns
     -------
     dict of {str: Any}
-        The platform.
+        A plataforma.
 
     Raises
     ------
     ValueError
-        If the file is not valid or the video request is wrong.
+        Se o arquivo não é válido ou o pedido de vídeo está errado.
     """
     loaded = memory_map.load_platform(platform)
     try:
@@ -290,23 +285,22 @@ def _load_checked(platform: Path) -> dict[str, Any]:
 
 
 def cmd_timing_paths(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools timing-paths`.
+    """Implementa `riscv-tools timing-paths`.
 
-    Runs the Timing Analyzer on the compiled project and prints the
-    worst setup paths of every clock domain, the bits of a register
-    folded into one
-    row.
+    Roda o Timing Analyzer no projeto compilado e imprime os piores
+    caminhos de setup de cada domínio de relógio, com os bits de um
+    registrador dobrados numa linha.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: args.config, args.root, args.npaths,
-        args.model and args.out (optional file for the table).
+        Argumentos lidos, com args.config, args.root, args.npaths,
+        args.model e args.out (arquivo opcional para a tabela).
 
     Returns
     -------
     None
-        Prints the table, and writes it to args.out when given.
+        Imprime a tabela e a escreve em args.out quando dado.
     """
     cfg = load_config(args.config)
     root = project_root(args)

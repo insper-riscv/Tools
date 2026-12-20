@@ -1,4 +1,4 @@
-"""Tests of the storage of a FLASH at any address."""
+"""Testes do armazenamento de uma FLASH em qualquer endereço."""
 
 from pathlib import Path
 from typing import Any
@@ -31,13 +31,13 @@ KIB = 1 << 10
 def test_the_storage_follows_the_size_of_the_flash(
     base: int, size: int, origin: int, storage: int
 ) -> None:
-    """The storage never grows with the address of the FLASH."""
+    """O armazenamento não cresce com o endereço da FLASH."""
     found = flash_storage(base, size)
     check_equal((found.origin, found.size), (origin, storage))
 
 
 def test_only_the_bits_the_chip_checks_are_taken_out() -> None:
-    """An origin that is a multiple of 64 MiB needs no logic."""
+    """Uma origem múltipla de 64 MiB não precisa de lógica."""
     check_equal(flash_storage(0x10000000, 124 * KIB).chip_offset, 0)
     check_equal(flash_storage(0x10000000, 124 * KIB).index_offset, 0)
     check_equal(flash_storage(0x00100000, 64 * KIB).chip_offset, 0x00100000)
@@ -45,14 +45,14 @@ def test_only_the_bits_the_chip_checks_are_taken_out() -> None:
 
 
 def test_an_offset_of_zero_writes_nothing() -> None:
-    """The default address keeps the text of the top."""
+    """O endereço padrão mantém o texto do topo."""
     kept = offset("fl_addr", "fl_chip_addr", 0)
     check_equal((kept.name, kept.body), ("fl_addr", ""))
     check_equal(len(kept.signals), 0)
 
 
 def _top(tmp_path: Path, size: str, ctrl: bool = True) -> str:
-    """Generate the DE0-CV top with a FLASH of `size` after the boot."""
+    """Gera o topo da DE0-CV com uma FLASH de `size` após o boot."""
     platform: dict[str, Any] = yaml.safe_load(
         platform_file("de0-cv").read_text("utf-8")
     )
@@ -68,7 +68,7 @@ def _top(tmp_path: Path, size: str, ctrl: bool = True) -> str:
 def test_the_top_takes_the_origin_out_of_the_addresses(
     tmp_path: Path,
 ) -> None:
-    """The chip and the commands get addresses inside the storage."""
+    """O chip e os comandos recebem endereços do armazenamento."""
     top = _top(tmp_path, "4K")
     check_in(
         "fl_chip_addr <= std_logic_vector(unsigned(fl_addr) - "
@@ -81,7 +81,7 @@ def test_the_top_takes_the_origin_out_of_the_addresses(
 
 
 def test_the_default_address_keeps_the_top(tmp_path: Path) -> None:
-    """Nothing is taken out when the storage starts at zero."""
+    """Nada é subtraído se o armazenamento começa em zero."""
     top = _top(tmp_path, "252K")
     check_not_in("chip_addr", top)
     check_in("base_addr => (others => '0')", top)

@@ -1,4 +1,4 @@
-"""The name of a project and the identifier derived from it."""
+"""O nome de um projeto e o identificador derivado dele."""
 
 import re
 import unicodedata
@@ -10,17 +10,17 @@ _SEPARATORS = re.compile(r"[\s_-]+")
 
 
 def _forbidden(title: str) -> str | None:
-    """Find the first character a project name cannot have.
+    """Encontra o primeiro caractere que um nome de projeto não aceita.
 
     Parameters
     ----------
     title : str
-        The name as typed.
+        O nome como foi digitado.
 
     Returns
     -------
     str or None
-        The character, or None when every character is accepted.
+        O caractere, ou None quando todos são aceitos.
     """
     for char in title:
         letter = char.isalpha()
@@ -30,27 +30,27 @@ def _forbidden(title: str) -> str | None:
 
 
 def check_title(title: str) -> str:
-    """Check the name of a project as the person typed it.
+    """Valida o nome de um projeto como a pessoa digitou.
 
-    The name is data: it is never placed in a shell command, a path or
-    a YAML document without being derived into a slug or escaped.
+    O nome é um dado e nunca entra num comando de shell, num caminho ou
+    num documento YAML sem antes virar um identificador ou ser escapado.
 
     Parameters
     ----------
     title : str
-        The name: letters (any case, with accents), digits, spaces,
-        hyphens and underscores.
+        O nome, com letras (maiúsculas ou minúsculas, com acentos),
+        dígitos, espaços, hifens e sublinhados.
 
     Returns
     -------
     str
-        The name without the spaces at its ends.
+        O nome sem os espaços das pontas.
 
     Raises
     ------
     ValueError
-        If the name is empty, has only spaces or has another character
-        (slash, dot, quote, control character).
+        Se o nome estiver vazio, tiver só espaços ou tiver outro
+        caractere (barra, ponto, aspas, caractere de controle).
     """
     clean = title.strip(" ")
     if not clean:
@@ -65,29 +65,29 @@ def check_title(title: str) -> str:
 
 
 def slugify(title: str) -> str:
-    """Derive the identifier of a project from its name.
+    """Deriva o identificador de um projeto a partir do nome.
 
-    The identifier is lower case without accents, with spaces and
-    underscores turned into hyphens, repeated hyphens collapsed and
-    none at the ends. It names the project folder, the platform, the
-    files, the configurations and the Quartus project.
+    O identificador fica em minúsculas e sem acentos, com espaços e
+    sublinhados trocados por hifens, hifens repetidos reunidos num só e
+    nenhum nas pontas. Ele nomeia a pasta do projeto, a plataforma, os
+    arquivos, as configurações e o projeto do Quartus.
 
     Parameters
     ----------
     title : str
-        The name as typed.
+        O nome como foi digitado.
 
     Returns
     -------
     str
-        The identifier, which starts with a letter and has only lower
-        case letters, digits and single hyphens.
+        O identificador, que começa com letra e só tem letras
+        minúsculas, dígitos e hifens isolados.
 
     Raises
     ------
     ValueError
-        If the name is not accepted, or its identifier does not start
-        with a letter or keeps a character outside `a-z` and `0-9`.
+        Se o nome não for aceito, ou se o identificador não começar com
+        letra ou mantiver um caractere fora de `a-z` e `0-9`.
     """
     clean = check_title(title)
     plain = unicodedata.normalize("NFKD", clean)
@@ -103,23 +103,23 @@ def slugify(title: str) -> str:
 
 
 def check_slug(slug: str) -> str:
-    """Check an identifier that is about to name a folder or a file.
+    """Valida um identificador que vai nomear uma pasta ou um arquivo.
 
     Parameters
     ----------
     slug : str
-        The identifier.
+        O identificador.
 
     Returns
     -------
     str
-        The same identifier.
+        O mesmo identificador.
 
     Raises
     ------
     ValueError
-        If it is not made of lower case letters, digits and single
-        hyphens, starting with a letter.
+        Se ele não for formado por letras minúsculas, dígitos e hifens
+        isolados, começando com letra.
     """
     if _SLUG.fullmatch(slug) is None:
         raise ValueError(
@@ -130,16 +130,16 @@ def check_slug(slug: str) -> str:
 
 
 def snake(name: str) -> str:
-    """Turn a platform name into its VHDL form.
+    """Transforma o nome de uma plataforma na forma usada em VHDL.
 
     Parameters
     ----------
     name : str
-        Name with hyphens.
+        Nome com hifens.
 
     Returns
     -------
     str
-        The same name with underscores.
+        O mesmo nome com sublinhados.
     """
     return name.replace("-", "_")

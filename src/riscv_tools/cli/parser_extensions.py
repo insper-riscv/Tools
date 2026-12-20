@@ -1,4 +1,4 @@
-"""Register the `extensions` subcommand."""
+"""Registra o subcomando `extensions`."""
 
 from pathlib import Path
 from typing import Any
@@ -8,12 +8,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def add_extensions_command(sub: Any) -> None:
-    """Register `extensions`.
+    """Registra `extensions`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

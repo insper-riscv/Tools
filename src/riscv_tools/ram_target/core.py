@@ -1,13 +1,14 @@
-"""Where the data memory lives and how the host reaches it.
+"""Onde a memória de dados fica e como o host a alcança.
 
-A data memory inside the FPGA is a memory instance of the In-System
-Memory Content Editor, named by its instance index (an int). A data
-memory outside the FPGA, such as the SDRAM or the SRAM, is reached
-through its debug port (SdramDebugRam). A data memory made of several
-memories, or in a SRAM shared with the instructions, is listed in
-memory.data_segments and reached part by part (SegmentedRam). Callers
-take a RamTarget and work with any of them. Word offsets count from the
-data memory base (memory.data_base).
+Uma memória de dados dentro da FPGA é uma instância de memória do
+In-System Memory Content Editor, identificada pelo índice da instância
+(um int). Uma memória de dados fora da FPGA, como a SDRAM ou a SRAM, é
+alcançada pela porta de debug dela (SdramDebugRam). Uma memória de dados
+formada por várias memórias, ou em uma SRAM compartilhada com as
+instruções, é listada em memory.data_segments e alcançada parte por
+parte (SegmentedRam). Os chamadores recebem um RamTarget e trabalham com
+qualquer um deles. Os deslocamentos em palavras contam a partir da base
+da memória de dados (memory.data_base).
 """
 
 import tempfile
@@ -25,17 +26,17 @@ _WORD = 4
 
 @dataclass(frozen=True)
 class SdramDebugRam:
-    """The data memory is a chip reached through its JTAG debug port.
+    """A memória de dados é um chip alcançado pela porta de debug JTAG.
 
     Parameters
     ----------
     chip_words : int, optional
-        The word of the chip where the data memory starts (its window
-        offset over 4); 0 when the data memory is the whole chip or
-        starts it.
+        A palavra do chip em que a memória de dados começa (o
+        deslocamento da janela dela sobre 4); 0 quando a memória de
+        dados é o chip inteiro ou o começa.
     instance : int, optional
-        The Virtual JTAG instance of the debug port; None keeps the one
-        of the link.
+        A instância Virtual JTAG da porta de debug; None mantém a da
+        conexão.
     """
 
     chip_words: int = 0
@@ -44,17 +45,18 @@ class SdramDebugRam:
 
 @dataclass(frozen=True)
 class RamPart:
-    """One memory of a SegmentedRam.
+    """Uma memória de uma SegmentedRam.
 
     Parameters
     ----------
     first : int
-        Word offset from the data memory base where the memory starts.
+        Deslocamento em palavras, a partir da base da memória de dados,
+        em que a memória começa.
     words : int
-        Its words.
+        As palavras dela.
     target : int, SdramDebugRam or None
-        How it is reached; None for a memory kept in logic, which
-        JTAG does not reach.
+        Como ela é alcançada; None para uma memória mantida em lógica,
+        que o JTAG não alcança.
     """
 
     first: int
@@ -64,13 +66,14 @@ class RamPart:
 
 @dataclass(frozen=True)
 class SegmentedRam:
-    """The data memory is several memories, holes allowed.
+    """A memória de dados são várias memórias, com buracos permitidos.
 
     Parameters
     ----------
     parts : tuple of RamPart
-        The memories, in address order. A word that no memory holds
-        (a hole) is outside the data memory for the host.
+        As memórias, em ordem de endereço. Uma palavra que nenhuma
+        memória guarda (um buraco) fica fora da memória de dados para o
+        host.
     """
 
     parts: tuple[RamPart, ...]
@@ -80,19 +83,19 @@ RamTarget = int | SdramDebugRam | SegmentedRam
 
 
 def debug_link(link: JtagLink, target: SdramDebugRam) -> JtagLink:
-    """Point the link at the debug port of a target.
+    """Aponta a conexão para a porta de debug de um alvo.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip.
+        Qual cabo/chip JTAG.
     target : SdramDebugRam
-        The chip.
+        O chip.
 
     Returns
     -------
     JtagLink
-        The link with the instance of the target, when it names one.
+        A conexão com a instância do alvo, quando ele nomeia uma.
     """
     if target.instance is None:
         return link
@@ -102,26 +105,28 @@ def debug_link(link: JtagLink, target: SdramDebugRam) -> JtagLink:
 def spans(
     target: SegmentedRam, word_offset: int, word_count: int
 ) -> Iterator[tuple[RamPart, int, int]]:
-    """Split a run of words among the memories that hold it.
+    """Divide uma sequência de palavras entre as memórias que a guardam.
 
     Parameters
     ----------
     target : SegmentedRam
-        The memories.
+        As memórias.
     word_offset : int
-        Word offset from the data memory base of the first word.
+        Deslocamento em palavras da primeira palavra, a partir da base
+        da memória de dados.
     word_count : int
-        How many words.
+        Quantas palavras.
 
     Yields
     ------
     tuple of (RamPart, int, int)
-        The memory, the first word counted from its start and how many.
+        A memória, a primeira palavra contada a partir do começo dela e
+        quantas são.
 
     Raises
     ------
     ValueError
-        A word is outside every memory.
+        Uma palavra está fora de todas as memórias.
     """
     end = word_offset + word_count
     for part in target.parts:
@@ -140,22 +145,22 @@ def spans(
 
 
 def reachable(part: RamPart) -> int | SdramDebugRam:
-    """Give how the host reaches one memory of a SegmentedRam.
+    """Dá como o host alcança uma memória de uma SegmentedRam.
 
     Parameters
     ----------
     part : RamPart
-        The memory.
+        A memória.
 
     Returns
     -------
     int or SdramDebugRam
-        Its target.
+        O alvo dela.
 
     Raises
     ------
     ValueError
-        The memory is kept in logic (memory.data storage: lut).
+        A memória é mantida em lógica (memory.data storage: lut).
     """
     if part.target is None:
         raise ValueError(
@@ -167,7 +172,7 @@ def reachable(part: RamPart) -> int | SdramDebugRam:
 
 
 def _segment(cfg: dict[str, Any], link: JtagLink | None, raw: Any) -> RamPart:
-    """Read one entry of memory.data_segments."""
+    """Lê uma entrada de memory.data_segments."""
     first = (int(raw["base"]) - int(cfg["memory"]["data_base"])) // _WORD
     words = int(raw["size"]) // _WORD
     if raw["backend"] == "lut":
@@ -184,7 +189,7 @@ def _segment(cfg: dict[str, Any], link: JtagLink | None, raw: Any) -> RamPart:
 def _segmented(
     cfg: dict[str, Any], link: JtagLink | None
 ) -> SegmentedRam | None:
-    """Give the target of a data memory listed memory by memory."""
+    """Dá o alvo de uma memória de dados listada memória por memória."""
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
     listed = cast("list[Any]", memory.get("data_segments") or [])
     if not listed:
@@ -196,34 +201,34 @@ def _segmented(
 def target_from_config(
     cfg: dict[str, Any], link: JtagLink | None = None
 ) -> RamTarget:
-    """Pick how to reach the data memory from a project's merged config.
+    """Escolhe como alcançar a memória de dados pela config do projeto.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; quartus.data_backend is "ismce" (the
-        default, a memory instance of the FPGA given by
-        quartus.data_mem_name, or by quartus.data_mem_instance when no
-        name is set) or "sdram_debug". With memory.data_segments the
-        list decides, and quartus is not read.
+        A configuração mesclada do projeto; quartus.data_backend é
+        "ismce" (o padrão, uma instância de memória da FPGA dada por
+        quartus.data_mem_name, ou por quartus.data_mem_instance quando
+        não há nome) ou "sdram_debug". Com memory.data_segments a lista
+        decide, e quartus não é lido.
     link : JtagLink, optional
-        Which JTAG cable/chip to ask for the instances; needed only
-        when the data memory is given by name.
+        A qual cabo/chip JTAG perguntar pelas instâncias; só é
+        necessário quando a memória de dados é dada pelo nome.
 
     Returns
     -------
     int, SdramDebugRam or SegmentedRam
-        The ISMCE instance index of the data memory, SdramDebugRam, or
-        the parts of memory.data_segments.
+        O índice da instância ISMCE da memória de dados, SdramDebugRam,
+        ou as partes de memory.data_segments.
 
     Raises
     ------
     ValueError
-        quartus.data_backend is not one of the two backends, or the data
-        memory is given by name and no link was passed, or the data
-        memory is kept in logic (memory.data_storage).
+        quartus.data_backend não é um dos dois backends, ou a memória de
+        dados é dada pelo nome e nenhuma conexão foi passada, ou a
+        memória de dados é mantida em lógica (memory.data_storage).
     mem_edit.MemNameError
-        The name of the data memory is not on the board.
+        O nome da memória de dados não está na placa.
     """
     memory = cast("dict[str, Any]", cfg.get("memory") or {})
     if memory.get("data_storage") == "lut":
@@ -253,23 +258,24 @@ def target_from_config(
 def read_words(
     link: JtagLink, target: RamTarget, word_offset: int, word_count: int = 1
 ) -> list[int]:
-    """Read contiguous words of the data memory.
+    """Lê palavras contíguas da memória de dados.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     target : RamTarget
-        How the data memory is reached.
+        Como a memória de dados é alcançada.
     word_offset : int
-        Word offset from the base of the data memory of the first word.
+        Deslocamento em palavras da primeira palavra, a partir da base
+        da memória de dados.
     word_count : int, optional
-        How many contiguous words to read. Defaults to 1.
+        Quantas palavras contíguas ler. O padrão é 1.
 
     Returns
     -------
     list of int
-        The values read, in address order.
+        Os valores lidos, em ordem de endereço.
     """
     if isinstance(target, SegmentedRam):
         found: list[int] = []
@@ -288,18 +294,18 @@ def read_words(
 def write_word(
     link: JtagLink, target: RamTarget, word_offset: int, value: int
 ) -> None:
-    """Write one word of the data memory.
+    """Escreve uma palavra da memória de dados.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     target : RamTarget
-        How the data memory is reached.
+        Como a memória de dados é alcançada.
     word_offset : int
-        Word offset from the base of the data memory.
+        Deslocamento em palavras a partir da base da memória de dados.
     value : int
-        32-bit unsigned value to write.
+        Valor sem sinal de 32 bits a escrever.
 
     Returns
     -------
@@ -319,10 +325,10 @@ def write_word(
 def _patch_instance(
     link: JtagLink, instance: int, first: int, words: Sequence[int]
 ) -> None:
-    """Rewrite a memory instance with some words changed.
+    """Reescreve uma instância de memória com algumas palavras trocadas.
 
-    The editor writes one word per session, so a block goes by reading
-    the whole instance and writing it back once.
+    O editor escreve uma palavra por sessão, então um bloco é gravado
+    lendo a instância inteira e escrevendo-a de volta uma vez.
     """
     with tempfile.TemporaryDirectory() as tmp:
         image = Path(tmp) / "ram.mif"
@@ -343,18 +349,19 @@ def write_words(
     word_offset: int,
     words: Sequence[int],
 ) -> None:
-    """Write contiguous words of the data memory.
+    """Escreve palavras contíguas da memória de dados.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     target : RamTarget
-        How the data memory is reached.
+        Como a memória de dados é alcançada.
     word_offset : int
-        Word offset from the base of the data memory of the first word.
+        Deslocamento em palavras da primeira palavra, a partir da base
+        da memória de dados.
     words : sequence of int
-        The 32-bit values, in address order.
+        Os valores de 32 bits, em ordem de endereço.
     """
     if isinstance(target, SegmentedRam):
         done = 0
@@ -374,22 +381,23 @@ def write_words(
 def sparse_mif_words(
     link: JtagLink, target: RamTarget, words: Sequence[int], out_mif: Path
 ) -> None:
-    """Save only the given words of the data memory to a .mif.
+    """Salva em um .mif só as palavras dadas da memória de dados.
 
-    A data memory of 64 MB cannot be dumped whole over JTAG, and a
-    golden checks a few words. The file has one line per word, which
-    mem_validator reads like any other dump.
+    Uma memória de dados de 64 MB não pode ser lida inteira por JTAG, e
+    um golden verifica poucas palavras. O arquivo tem uma linha por
+    palavra, que o mem_validator lê como qualquer outro dump.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     target : RamTarget
-        How the data memory is reached.
+        Como a memória de dados é alcançada.
     words : sequence of int
-        Word offsets to save (any order, repeats allowed).
+        Deslocamentos em palavras a salvar (em qualquer ordem, com
+        repetições permitidas).
     out_mif : Path
-        Path to write the .mif to (overwritten if it already exists).
+        Caminho em que gravar o .mif (sobrescrito se já existir).
 
     Returns
     -------

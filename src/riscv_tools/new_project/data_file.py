@@ -1,7 +1,7 @@
-"""Read a data file of the `Platform` field by field.
+"""Lê um arquivo de dados da `Platform` campo a campo.
 
-Every field is read with the type it must have, and a problem names the
-file and the dotted path of the field.
+Cada campo é lido com o tipo que precisa ter, e um problema informa o
+arquivo e o caminho pontuado do campo.
 """
 
 from dataclasses import dataclass
@@ -13,73 +13,73 @@ import yaml
 
 @dataclass(frozen=True)
 class Node:
-    """A mapping of a data file and where it was read from.
+    """Um mapeamento de um arquivo de dados e de onde ele foi lido.
 
     Parameters
     ----------
     values : dict of {str: Any}
-        The mapping.
+        O mapeamento.
     where : str
-        The file and the dotted path of the mapping.
+        O arquivo e o caminho pontuado do mapeamento.
     """
 
     values: dict[str, Any]
     where: str
 
     def _get(self, key: str, kind: type) -> Any:
-        """Read a field that must be there with one type."""
+        """Lê um campo obrigatório de um tipo dado."""
         value = self.values.get(key)
         if not isinstance(value, kind) or isinstance(value, bool):
             raise ValueError(f"{self.where}.{key} must be a {kind.__name__}")
         return cast("Any", value)
 
     def number(self, key: str) -> int:
-        """Read a whole number."""
+        """Lê um número inteiro."""
         return int(self._get(key, int))
 
     def text(self, key: str) -> str:
-        """Read a text."""
+        """Lê um texto."""
         return str(self._get(key, str))
 
     def real(self, key: str) -> float:
-        """Read a number that may have a fraction."""
+        """Lê um número que pode ter parte fracionária."""
         value = self.values.get(key)
         if not isinstance(value, int | float) or isinstance(value, bool):
             raise ValueError(f"{self.where}.{key} must be a number")
         return value
 
     def names(self, key: str) -> tuple[str, ...]:
-        """Read a list of texts."""
+        """Lê uma lista de textos."""
         value: list[Any] = self._get(key, list)
         return tuple(str(item) for item in value)
 
     def mapping(self, key: str) -> dict[str, Any]:
-        """Read a mapping as it is."""
+        """Lê um mapeamento como ele está."""
         value: dict[Any, Any] = self._get(key, dict)
         return {str(name): item for name, item in value.items()}
 
     def node(self, key: str) -> Node:
-        """Read a mapping to read further."""
+        """Lê um mapeamento para continuar a leitura dentro dele."""
         return Node(self.mapping(key), f"{self.where}.{key}")
 
 
 def read_data(path: Path) -> Node:
-    """Read a YAML file that holds a mapping.
+    """Lê um arquivo YAML que contém um mapeamento.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     Node
-        The mapping.
+        O mapeamento.
 
     Raises
     ------
     ValueError
-        If the file is missing, is not YAML or is not a mapping.
+        Se o arquivo não existir, não for YAML ou não for um mapeamento.
     """
     if not path.is_file():
         raise ValueError(f"{path}: the Platform has no such file")

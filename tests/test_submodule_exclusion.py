@@ -1,4 +1,4 @@
-"""Tests that the checks leave out the files of submodules."""
+"""Testes de que as conferências deixam de fora os submódulos."""
 
 import json
 from pathlib import Path
@@ -27,14 +27,14 @@ provides:
 
 
 def _write(root: Path, name: str, text: str = "") -> None:
-    """Create a file and the folders above it."""
+    """Cria um arquivo e as pastas acima dele."""
     path = root / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
 
 def _repository(root: Path, marker: bool) -> None:
-    """Build a repository with a simulated submodule at `src/common`."""
+    """Monta um repositório com submódulo simulado em `src/common`."""
     _write(root, ".gitmodules", GITMODULES)
     _write(root, "paths.yaml", MANIFEST)
     _write(root, "src/top.vhd", "entity top is\nend entity;\n")
@@ -51,39 +51,39 @@ def _repository(root: Path, marker: bool) -> None:
 
 
 def test_paths_are_read_from_gitmodules(tmp_path: Path) -> None:
-    """The submodule paths come from `.gitmodules`, without `.git`."""
+    """Os caminhos vêm do `.gitmodules`, sem `.git`."""
     _write(tmp_path, ".gitmodules", GITMODULES)
     check_equal(sorted(submodule_paths(tmp_path)), ["src/common"])
     check_equal(sorted(submodule_paths(tmp_path / "missing")), [])
 
 
 def test_a_broken_gitmodules_names_no_submodule(tmp_path: Path) -> None:
-    """A `.gitmodules` that cannot be parsed excludes nothing."""
+    """Um `.gitmodules` que não se lê não exclui nada."""
     _write(tmp_path, ".gitmodules", "path = src/common\n")
     check_equal(sorted(submodule_paths(tmp_path)), [])
 
 
 def test_manifest_ignores_files_of_a_submodule(tmp_path: Path) -> None:
-    """The files of `src/common` are not demanded of this manifest."""
+    """Os arquivos de `src/common` não são exigidos deste manifesto."""
     _repository(tmp_path, marker=True)
     check_equal(check_tree(tmp_path, "core", ["manifest"]), [])
 
 
 def test_manifest_ignores_a_submodule_without_git(tmp_path: Path) -> None:
-    """A copy with no `.git` (rsync) still leaves the submodule out."""
+    """Cópia sem `.git` (rsync) ainda deixa o submódulo de fora."""
     _repository(tmp_path, marker=False)
     check_equal(check_tree(tmp_path, "core", ["manifest"]), [])
 
 
 def test_coverage_and_location_ignore_a_submodule(tmp_path: Path) -> None:
-    """Entity coverage and VHDL location skip the submodule's files."""
+    """Cobertura de entidades e local de VHDL pulam o submódulo."""
     _repository(tmp_path, marker=False)
     rules = ["entity-coverage", "vhdl-location"]
     check_equal(check_tree(tmp_path, "core", rules), [])
 
 
 def test_the_walk_lists_own_files_only(tmp_path: Path) -> None:
-    """The listing keeps own files and drops the submodule's."""
+    """A lista mantém os próprios arquivos e tira os do submódulo."""
     _repository(tmp_path, marker=False)
     found = {
         path.relative_to(tmp_path).as_posix()
@@ -95,7 +95,7 @@ def test_the_walk_lists_own_files_only(tmp_path: Path) -> None:
 def test_a_folder_that_is_not_a_submodule_is_still_checked(
     tmp_path: Path,
 ) -> None:
-    """Only the paths of `.gitmodules` are left out."""
+    """Só os caminhos do `.gitmodules` ficam de fora."""
     _repository(tmp_path, marker=False)
     _write(tmp_path, "src/other/extra.vhd")
     problems = check_tree(tmp_path, "core", ["manifest"])
@@ -108,7 +108,7 @@ def test_a_folder_that_is_not_a_submodule_is_still_checked(
 def test_sources_still_follow_requires_into_the_submodule(
     tmp_path: Path,
 ) -> None:
-    """`sources` reads the submodule's manifest for `requires`."""
+    """`sources` lê o manifesto do submódulo para o `requires`."""
     _repository(tmp_path, marker=False)
     files = ordered_sources(tmp_path, ["top"])
     check_equal(files, ["src/common/src/leaf.vhd", "src/top.vhd"])

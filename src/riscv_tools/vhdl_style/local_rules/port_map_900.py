@@ -1,4 +1,4 @@
-"""Rule port_map_900: every association of a port map is by name."""
+"""Regra port_map_900: toda associação de port map é por nome."""
 
 from typing import override
 
@@ -8,17 +8,17 @@ _MESSAGE = "Associe a porta pelo nome, `i_x => sinal` (CONTRIBUTING, seção 1)"
 
 
 def _associations(tokens: list[Tok]) -> list[list[Tok]]:
-    """Split the `port map` of the file into its associations.
+    """Separa os `port map` do arquivo nas associações deles.
 
     Parameters
     ----------
     tokens : list of Tok
-        The tokens of the file.
+        Os tokens do arquivo.
 
     Returns
     -------
     list of list of Tok
-        The code tokens of each association of each `port map`.
+        Os tokens de código de cada associação de cada `port map`.
     """
     groups: list[list[Tok]] = []
     current: list[list[Tok]] | None = None
@@ -38,10 +38,10 @@ def _associations(tokens: list[Tok]) -> list[list[Tok]]:
 
 
 class rule_port_map_900(LocalRule):
-    """Require the `port map` associations to be by name.
+    """Exige que as associações de `port map` sejam por nome.
 
-    Each association is `i_porta => sinal`; the positional form
-    `sinal` is forbidden (CONTRIBUTING, section 1).
+    Cada associação é `i_porta => sinal`; a forma posicional `sinal` é
+    proibida (CONTRIBUTING, seção 1).
     """
 
     group = "port_map"
@@ -49,17 +49,17 @@ class rule_port_map_900(LocalRule):
 
     @override
     def find(self, vhdl_file: VhdlFile) -> list[tuple[int, str]]:
-        """Report each positional association of a `port map`.
+        """Relata cada associação posicional de um `port map`.
 
         Parameters
         ----------
         vhdl_file : VhdlFile
-            The file the VSG parsed.
+            O arquivo que o VSG analisou.
 
         Returns
         -------
         list of tuple of int and str
-            The line and the message of each positional association.
+            A linha e a mensagem de cada associação posicional.
         """
         return [
             (association[0].line, _MESSAGE)

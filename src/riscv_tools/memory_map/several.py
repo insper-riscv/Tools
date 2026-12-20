@@ -1,12 +1,12 @@
-"""Check what several memories of a side need from the map.
+"""Confere o que várias memórias de um lado precisam do mapa.
 
-The limits of each segment are of `riscv_tools.memory_map.segments`,
-which refuses them while reading. These are the ones that depend on the
-memory choice, which `--memory` may change: what the range decoder of
-the top and the SoC around it need.
+Os limites de cada segmento são do `riscv_tools.memory_map.segments`,
+que os recusa na leitura. Estes são os que dependem da escolha de
+memória, que o `--memory` pode mudar, e do que o decodificador de faixas
+do top e o SoC em volta dele precisam.
 
-The router of the SoC covers the whole set, so the limit of the window
-of one memory does not apply to them (see `memory.problems`).
+O roteador do SoC cobre o conjunto inteiro, então o limite da janela de
+uma memória não se aplica a elas (ver `memory.problems`).
 """
 
 from typing import Any
@@ -26,7 +26,7 @@ _HOST_WORDS = ("tohost", "fromhost", "stdout")
 def _decoder_details(
     choice: memory_choice.Memory, platform: dict[str, Any]
 ) -> list[str]:
-    """List what the range decoder needs and the platform lacks."""
+    """Lista o que o decodificador de faixas precisa e falta."""
     rom = memory_choice.region_span(platform, "instr")
     wide = 1 << (memory_choice.MAX_WINDOW_BITS - 20)
     checks = (
@@ -52,7 +52,7 @@ def _decoder_details(
 
 
 def _host_words(platform: dict[str, Any]) -> list[str]:
-    """List the host words that sit outside the highest data memory."""
+    """Lista palavras do hospedeiro fora da última memória de dados."""
     top = host_part(platform)
     if top is None:
         return []
@@ -70,7 +70,7 @@ def _host_words(platform: dict[str, Any]) -> list[str]:
 def _data_details(
     choice: memory_choice.Memory, platform: dict[str, Any]
 ) -> list[str]:
-    """List what the data range decoders need and is missing."""
+    """Lista o que os decodificadores de dados precisam e falta."""
     ram = memory_choice.region_span(platform, "data")
     wide = 1 << (memory_choice.MAX_WINDOW_BITS - 20)
     checks = (
@@ -95,22 +95,22 @@ def _data_details(
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check several memories of a side against the memory choice.
+    """Confere várias memórias de um lado contra a escolha de memória.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        A `--memory` that takes a side with several memories off the
-        bus, an ASIC target, whose top has no decoder, a first base that
-        is not a multiple of 1 KiB, an envelope that does not fit one
-        aligned window and a host word before the last data memory;
-        empty with one memory per side, or when the choice is missing or
-        malformed, which `memory` reports.
+        Um `--memory` que tira do barramento um lado com várias
+        memórias, um alvo ASIC, cujo top não tem decodificador, uma
+        primeira base que não é múltiplo de 1 KiB, um envelope que não
+        cabe numa janela alinhada e uma palavra do hospedeiro antes da
+        última memória de dados. Vazio com uma memória por lado, ou
+        quando a escolha falta ou é malformada, o que o `memory` relata.
     """
     if not (parts(platform) or data_parts(platform)):
         return []

@@ -103,9 +103,9 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.binary,
-        args.address, args.wad, args.wad_address, args.launch_address,
-        args.magic, args.no_launch e args.no_verify.
+        Argumentos lidos. Usa args.config, args.binary, args.address,
+        args.wad, args.wad_address, args.launch_address, args.magic,
+        args.no_launch e args.no_verify.
 
     Returns
     -------

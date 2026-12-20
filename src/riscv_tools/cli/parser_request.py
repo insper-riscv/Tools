@@ -1,4 +1,4 @@
-"""The options of a request and its toolchain, shared by parsers."""
+"""As opções de um pedido e do toolchain dele, comuns aos leitores."""
 
 import argparse
 
@@ -7,12 +7,12 @@ from riscv_tools.multilib import GCC
 
 
 def add_request_options(parser: argparse.ArgumentParser) -> None:
-    """Add the options of a `-march` and `-mabi` request and its GCC.
+    """Acrescenta as opções de um pedido `-march`/`-mabi` e do GCC.
 
     Parameters
     ----------
     parser : argparse.ArgumentParser
-        The parser of a subcommand.
+        O leitor de um subcomando.
     """
     parser.add_argument("--march", help="-march of the request, with --mabi")
     parser.add_argument("--mabi", help="-mabi of the request, with --march")

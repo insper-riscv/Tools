@@ -1,4 +1,4 @@
-"""VHDL: the VSG with the rules of the project (`check-vhdl-style`)."""
+"""VHDL: o VSG com as regras do projeto (`check-vhdl-style`)."""
 
 from riscv_tools import vhdl_style
 from riscv_tools.guides import parsers
@@ -9,18 +9,18 @@ LANGUAGE = "vhdl"
 
 
 def _run(ctx: Context) -> list[Finding]:
-    """Run the VSG over every VHDL file the guides cover.
+    """Roda o VSG sobre todo arquivo VHDL que os guias cobrem.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of Finding
-        The violations of the files the guides cover; empty when the
-        VSG passes.
+        As violações dos arquivos que os guias cobrem; vazia quando o
+        VSG passa.
     """
     selection = vhdl_style.Selection(
         files=ctx.files.get(LANGUAGE, []),
@@ -37,17 +37,18 @@ def _run(ctx: Context) -> list[Finding]:
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
-    """List the check of the VHDL guide.
+    """Lista a verificação do guia de VHDL.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of ToolSpec
-        The `vsg` check, which calls `check-vhdl-style` in process.
+        A verificação `vsg`, que chama o `check-vhdl-style` dentro do
+        processo.
     """
     return [
         ToolSpec(

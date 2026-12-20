@@ -1,4 +1,4 @@
-"""Compile the whole Quartus project and program the board (slow)."""
+"""Compila o projeto Quartus inteiro e programa a placa (lento)."""
 
 import re
 import shlex
@@ -12,9 +12,10 @@ from riscv_tools.memory_map.parts import Part
 from riscv_tools.proc import run_streaming
 from riscv_tools.quartus_values import program_operation, revision
 
-# Thin alias: this module's own callers/docs refer to "_run_captured";
-# see riscv_tools.proc.run_streaming for the streaming/classification
-# rationale, shared with jtag.link.run.
+# Apelido simples: os chamadores e a documentação deste módulo citam
+# "_run_captured"; ver riscv_tools.proc.run_streaming para o motivo da
+# transmissão e da classificação da saída, compartilhado com
+# jtag.link.run.
 _run_captured = run_streaming
 
 # Script de compilação único de todos os projetos, no lugar dos
@@ -121,27 +122,27 @@ def compile_command(project_name: str, options: CompileOptions) -> list[str]:
 
 
 def program_only(hardware_name: str, project_dir: Path, sof_file: str) -> None:
-    """Reprogram the board from the existing .sof, without recompiling.
+    """Reprograma a placa a partir do .sof existente, sem recompilar.
 
-    Takes about 10 s instead of the minutes a full compile takes, and is
-    enough when the design has not changed (only the instruction memory
-    content, which is loaded over JTAG). The board boots with the
-    instruction memory baked into the .sof, so the caller still has to
-    write the current test's instruction memory and pulse the restart
-    flag afterwards.
+    Leva cerca de 10 s em vez dos minutos de uma compilação completa, e
+    basta quando o projeto não mudou (só o conteúdo da memória de
+    instruções, que é carregado por JTAG). A placa inicia com a memória
+    de instruções embutida no .sof, então o chamador ainda precisa
+    escrever a memória de instruções do teste atual e pulsar o sinal de
+    reinício depois.
 
     Parameters
     ----------
     hardware_name : str
-        The JTAG cable name to program with (see
-        jtag.detect_jtag_hardware), pinned explicitly via
-        quartus_pgm's -c so a second board's cable can't be picked by
-        mistake.
+        O nome do cabo JTAG com que programar (ver
+        jtag.detect_jtag_hardware), fixado explicitamente pelo -c do
+        quartus_pgm para que o cabo de uma segunda placa não seja
+        escolhido por engano.
     project_dir : Path
-        Path to the Quartus project directory (quartus.project_dir in
-        the project's config.yaml).
+        Caminho do diretório do projeto Quartus (quartus.project_dir no
+        config.yaml do projeto).
     sof_file : str
-        Path (relative to project_dir) to the compiled .sof, passed to
+        Caminho (relativo a project_dir) do .sof compilado, passado ao
         quartus_pgm (quartus.sof_file).
 
     Returns
@@ -151,15 +152,16 @@ def program_only(hardware_name: str, project_dir: Path, sof_file: str) -> None:
     Raises
     ------
     FileNotFoundError
-        sof_file doesn't exist (e.g. a previous full_reconfigure got
-        interrupted after its stale_cache_dirs cleanup but before the
-        Assembler produced a new one); nothing to reprogram from,
-        caller should fall back to full_reconfigure instead.
+        sof_file não existe (por exemplo, um full_reconfigure anterior
+        foi interrompido depois da limpeza de stale_cache_dirs, mas
+        antes de o Assembler produzir um novo); não há de onde
+        reprogramar, e o chamador deve recorrer a full_reconfigure.
     ValueError
-        sof_file is outside project_dir, or the path has a character
-        `quartus_pgm -o` would interpret.
+        sof_file está fora de project_dir, ou o caminho tem um caractere
+        que o `quartus_pgm -o` interpretaria.
     """
-    # The memory instances may get other indices with the new design.
+    # As instâncias de memória podem receber outros índices no projeto
+    # novo.
     mem_edit.invalidate()
     sof_path = contained(project_dir, sof_file)
     if not sof_path.is_file():
@@ -180,27 +182,28 @@ def program_only(hardware_name: str, project_dir: Path, sof_file: str) -> None:
 
 @dataclass(frozen=True)
 class QuartusProject:
-    """The Quartus project settings a full compile and program needs.
+    """A configuração Quartus que compilar e programar exigem.
 
     Attributes
     ----------
     hardware_name : str
-        The JTAG cable name to program with (see
-        jtag.detect_jtag_hardware), pinned explicitly via quartus_pgm's
-        -c so a second board's cable can't be picked by mistake.
+        O nome do cabo JTAG com que programar (ver
+        jtag.detect_jtag_hardware), fixado explicitamente pelo -c do
+        quartus_pgm para que o cabo de uma segunda placa não seja
+        escolhido por engano.
     project_dir : Path
-        Path to the Quartus project directory (quartus.project_dir in
-        the project's config.yaml).
+        Caminho do diretório do projeto Quartus (quartus.project_dir no
+        config.yaml do projeto).
     project_name : str
-        Quartus project/revision name passed to `quartus_sh --flow
+        Nome do projeto/revisão Quartus passado ao `quartus_sh --flow
         compile` (quartus.project_name).
     sof_file : str
-        Path (relative to project_dir) to the compiled .sof, passed to
+        Caminho (relativo a project_dir) do .sof compilado, passado ao
         quartus_pgm (quartus.sof_file).
     stale_cache_dirs : list of str
-        Directory names (relative to project_dir) to delete before
-        compiling, since Quartus' incremental build cache doesn't
-        track init_file content as a project source
+        Nomes de diretórios (relativos a project_dir) a apagar antes de
+        compilar, porque o cache de compilação incremental do Quartus
+        não acompanha o conteúdo do init_file como fonte do projeto
         (quartus.stale_cache_dirs).
     """
 
@@ -213,22 +216,23 @@ class QuartusProject:
 
 @dataclass(frozen=True)
 class MifInit:
-    """A .mif baked in as a memory's initial content.
+    """Um .mif embutido como conteúdo inicial de uma memória.
 
     Attributes
     ----------
     target : str
-        Path (relative to project_dir) the memory megafunction reads
-        its init_file from at compile time (e.g.
-        quartus.instr_mif_target); `path` is copied here before
-        compiling.
+        Caminho (relativo a project_dir) de onde a megafunção de memória
+        lê o init_file na compilação (por exemplo,
+        quartus.instr_mif_target); `path` é copiado para cá antes de
+        compilar.
     path : Path
-        Path to the .mif to bake in as the memory's initial content.
+        Caminho do .mif a embutir como conteúdo inicial da memória.
     emulated : tuple of Part, optional
-        The emulated memories among several instruction memories: the
-        program is split into one file for each, beside `target`.
+        As memórias emuladas entre várias memórias de instruções: o
+        programa é dividido em um arquivo para cada uma, ao lado de
+        `target`.
     origin : int, optional
-        The address of word 0 of `path` (memory.instr_origin).
+        O endereço da palavra 0 de `path` (memory.instr_origin).
     """
 
     target: str
@@ -243,28 +247,29 @@ def full_reconfigure(
     boot_memory: MifInit | None = None,
     options: CompileOptions | None = None,
 ) -> None:
-    """Compile the whole Quartus project and program the board.
+    """Compila o projeto Quartus inteiro e programa a placa.
 
-    Bakes rom.path in as the ROM's init_file, then programs the board.
-    It is the slow path: run it once up front to get a baseline
-    bitstream, and again as a fallback when a JTAG-reloaded test times
-    out.
+    Embute rom.path como init_file da ROM e depois programa a placa. É o
+    caminho lento: rode uma vez no começo para obter um bitstream de
+    base, e de novo como recurso quando um teste recarregado por JTAG
+    esgota o tempo.
 
     Parameters
     ----------
     project : QuartusProject
-        The Quartus project to compile and program.
+        O projeto Quartus a compilar e programar.
     rom : MifInit or None
-        The .mif to bake in as the ROM's initial content; None leaves
-        the project's own.
+        O .mif a embutir como conteúdo inicial da ROM; None mantém o do
+        próprio projeto.
     boot_memory : MifInit, optional
-        The .mif to bake in as the shared bootloader's initial content
-        (quartus.boot_memory_mif_target), only for a project with a
-        BOOT_MEMORY/instruction memory/data memory split. It is written
-        only by this full compile, never per test.
+        O .mif a embutir como conteúdo inicial do bootloader
+        compartilhado (quartus.boot_memory_mif_target), só para um
+        projeto com a divisão BOOT_MEMORY/memória de instruções/memória
+        de dados. Só é escrito por esta compilação completa, nunca por
+        teste.
     options : CompileOptions, optional
-        Seed, generics, stop point and compile-only; without them the
-        flow is the direct `quartus_sh --flow compile` plus programming.
+        Semente, generics, ponto de parada e só compilar; sem elas, o
+        fluxo é o `quartus_sh --flow compile` direto mais a programação.
 
     Returns
     -------
@@ -273,14 +278,16 @@ def full_reconfigure(
     Raises
     ------
     ValueError
-        A target, cache directory or the .sof is outside project_dir,
-        or the project name or .sof path would be read as something
-        else. Nothing is written or deleted in that case.
+        Um alvo, um diretório de cache ou o .sof está fora de
+        project_dir, ou o nome do projeto ou o caminho do .sof seria
+        lido como outra
+        coisa. Nesse caso nada é gravado nem apagado.
     """
-    # The memory instances may get other indices with the new design.
+    # As instâncias de memória podem receber outros índices no projeto
+    # novo.
     mem_edit.invalidate()
     project_dir = project.project_dir
-    # Every value is checked before the first write or delete.
+    # Cada valor é verificado antes da primeira escrita ou remoção.
     options = options or CompileOptions()
     compile_cmd = compile_command(project.project_name, options)
     operation = program_operation(
@@ -305,11 +312,11 @@ def full_reconfigure(
     for stale in caches:
         shutil.rmtree(stale, ignore_errors=True)
 
-    # Compile and program run as ONE bash -c chain, not as two
-    # subprocess.run() calls: quartus_pgm launched on its own right
-    # after quartus_sh fails with "Can't scan JTAG chain" (error 87),
-    # whatever the delay between the two, while the same two commands
-    # in a single shell succeed.
+    # Compilar e programar rodam em UMA cadeia bash -c, e não em duas
+    # chamadas subprocess.run(): o quartus_pgm lançado sozinho logo
+    # depois do quartus_sh falha com "Can't scan JTAG chain" (erro 87),
+    # seja qual for a espera entre os dois, enquanto os mesmos dois
+    # comandos em um único shell funcionam.
     pgm_cmd = [
         "quartus_pgm",
         "-c",

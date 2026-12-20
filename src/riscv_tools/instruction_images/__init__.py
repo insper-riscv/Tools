@@ -1,4 +1,4 @@
-"""Images of a program across several instruction memories."""
+"""Imagens de um programa em várias memórias de instruções."""
 
 from riscv_tools.instruction_images.core import (
     FIRST_IMAGE,

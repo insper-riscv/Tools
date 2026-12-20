@@ -1,8 +1,8 @@
-"""Update what follows from a change of the platform.
+"""Atualiza o que decorre de uma mudança da plataforma.
 
-The app changes what the person chose; the addresses and sections that
-follow from it are the Tools' to keep. A field the request itself wrote
-is never touched.
+O app muda o que a pessoa escolheu, e cabe ao Tools manter os endereços
+e as seções que decorrem disso. Um campo que o próprio pedido escreveu
+nunca é alterado.
 """
 
 from collections.abc import Callable
@@ -33,18 +33,18 @@ _CHIPS = ("flash", SDRAM, "sram")
 
 @dataclass
 class Derivation:
-    """The document being changed and what was derived in it.
+    """O documento em mudança e o que foi derivado nele.
 
     Parameters
     ----------
     document : Any
-        The document, already with the changes of the request.
+        O documento, já com as mudanças do pedido.
     before : dict of {str: Any}
-        The document before them, as JSON.
+        O documento antes delas, como JSON.
     touched : tuple of tuple
-        The paths the request wrote.
+        Os caminhos que o pedido escreveu.
     target : Target
-        The defaults of the target.
+        Os padrões do alvo.
     """
 
     document: Any
@@ -54,16 +54,16 @@ class Derivation:
     derived: list[list[str]] = field(default_factory=list[list[str]])
 
     def wrote(self, *path: str) -> bool:
-        """Tell whether the request wrote at or under a path."""
+        """Diz se o pedido escreveu em um caminho ou abaixo dele."""
         return any(done[: len(path)] == path for done in self.touched)
 
     @property
     def after(self) -> dict[str, Any]:
-        """The document as it is now, as JSON."""
+        """O documento como está agora, como JSON."""
         return cast("dict[str, Any]", to_json(self.document))
 
     def put(self, value: Any, *path: str) -> None:
-        """Write a derived value, creating the mappings on the way."""
+        """Escreve um valor derivado e cria os mapas do caminho."""
         node = self.document
         for key in path[:-1]:
             if key not in node:
@@ -73,7 +73,7 @@ class Derivation:
         self.derived.append(list(path))
 
     def drop(self, *path: str) -> None:
-        """Remove a derived section when it is there."""
+        """Remove uma seção derivada quando ela existe."""
         node: Any = self.document
         for key in path[:-1]:
             node = node.get(key)
@@ -85,10 +85,10 @@ class Derivation:
 
 
 def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
-    """Give the first segment of a side of `memory`, or nothing.
+    """Dá o primeiro segmento de um lado de `memory`, se houver.
 
-    The first instruction memory holds the boot entry and the banks, and
-    the first memory of a side holds its cache.
+    A primeira memória de instruções guarda a entrada do boot e os
+    bancos, e a primeira memória de um lado guarda a cache dele.
     """
     memory: dict[str, Any] = document.get("memory") or {}
     listed: list[Any] = memory.get(side) or []
@@ -97,12 +97,11 @@ def _segment(document: dict[str, Any], side: str) -> dict[str, Any]:
 
 
 def _range(document: dict[str, Any], side: str) -> tuple[int, int] | None:
-    """Give base and size of a side, None when it has neither.
+    """Dá base e tamanho de um lado, ou None quando faltam.
 
-    The data memories are one data memory, from the lowest base to the
-    highest end, with the words of the host at the end of the highest
-    memory; the instructions are the first memory, which holds the entry
-    and the banks.
+    As memórias de dados formam uma só, da menor base ao maior fim, com
+    as palavras do host no fim da memória mais alta. As instruções são a
+    primeira memória, que guarda a entrada e os bancos.
     """
     segment = _segment(document, side)
     if side == "data":
@@ -116,9 +115,9 @@ def _range(document: dict[str, Any], side: str) -> tuple[int, int] | None:
 
 
 def _data_range(document: dict[str, Any]) -> tuple[int, int] | None:
-    """Give base and size of the data memories, None when unknown.
+    """Dá base e tamanho das memórias de dados, ou None.
 
-    A base left out follows the end of the memory before it.
+    Uma base omitida vem logo depois do fim da memória anterior.
     """
     memory: dict[str, Any] = document.get("memory") or {}
     listed: list[dict[str, Any]] = memory.get("data") or []
@@ -138,13 +137,13 @@ def _data_range(document: dict[str, Any]) -> tuple[int, int] | None:
 
 
 def _moved(change: Derivation, side: str) -> tuple[int, int] | None:
-    """Give the new range of a side when it changed."""
+    """Dá a nova faixa de um lado quando ela mudou."""
     new = _range(change.after, side)
     return None if new == _range(change.before, side) else new
 
 
 def _reserved(change: Derivation) -> None:
-    """Move the words of the host with the end of the data memory."""
+    """Move as palavras do host com o fim da memória de dados."""
     new = _moved(change, "data")
     words: dict[str, Any] = change.after.get("reserved") or {}
     if new is None or change.wrote("reserved"):
@@ -155,7 +154,7 @@ def _reserved(change: Derivation) -> None:
 
 
 def _flash(change: Derivation) -> None:
-    """Move the entry and the banks with the instruction memory."""
+    """Move a entrada e os bancos com a memória de instruções."""
     moved = _moved(change, "instructions")
     document = change.after
     segment = _segment(document, "instructions")
@@ -181,7 +180,7 @@ def _flash(change: Derivation) -> None:
 
 
 def _banks(change: Derivation, banks: tuple[Bank, ...]) -> None:
-    """Move the listed banks in place, keeping their layout."""
+    """Move os bancos listados no lugar e mantém o layout deles."""
     listed: Any = change.document["instr_banks"]["banks"]
     wanted = {bank.name: bank for bank in banks}
     for entry in listed:
@@ -193,7 +192,7 @@ def _banks(change: Derivation, banks: tuple[Bank, ...]) -> None:
 
 
 def _empty_flash(change: Derivation) -> None:
-    """Drop a `flash` section that only names a region."""
+    """Remove uma seção `flash` que só nomeia uma região."""
     section: dict[str, Any] = change.after.get("instr_banks") or {}
     only_region = set(section) <= {"region", "banks"}
     if only_region and not change.wrote("instr_banks", "region"):
@@ -201,7 +200,7 @@ def _empty_flash(change: Derivation) -> None:
 
 
 def _bank_files(change: Derivation, banks: bool) -> None:
-    """Add or remove the files of the banks in `generate`."""
+    """Acrescenta ou remove os arquivos dos bancos em `generate`."""
     if change.wrote("generate"):
         return
     if not banks:
@@ -221,10 +220,10 @@ def _bank_files(change: Derivation, banks: bool) -> None:
 
 
 def _bank_switch(change: Derivation) -> None:
-    """Follow the instruction banks when they turn on or off.
+    """Acompanha os bancos de instruções quando ligam ou desligam.
 
-    Without banks the boot jumps to `boot.entry`, which is the base of
-    the instruction memory; with them the same address is kept.
+    Sem bancos, o boot salta para `boot.entry`, que é a base da memória
+    de instruções. Com eles, o mesmo endereço é mantido.
     """
     banks = has_banks(change.after)
     if banks == has_banks(change.before):
@@ -240,10 +239,10 @@ def _bank_switch(change: Derivation) -> None:
 
 
 def _needs_mem_clock(document: dict[str, Any]) -> bool:
-    """Tell whether a memory of the platform takes the clock `mem`.
+    """Diz se uma memória da plataforma usa o relógio `mem`.
 
-    The data memory does in the SDRAM; among several memories of a side,
-    a chip does too.
+    A memória de dados o usa na SDRAM, e um chip entre várias memórias
+    de um lado também o usa.
     """
     memory: dict[str, Any] = document.get("memory") or {}
     listed: list[dict[str, Any]] = memory.get("instructions") or []
@@ -257,7 +256,7 @@ def _needs_mem_clock(document: dict[str, Any]) -> bool:
 
 
 def _mem_clock(change: Derivation) -> None:
-    """Give the SDRAM its clock, and take it away without it."""
+    """Dá à SDRAM o relógio dela e o retira quando ela sai."""
     old = _needs_mem_clock(change.before)
     new = _needs_mem_clock(change.after)
     if old == new or change.wrote("clocks"):
@@ -271,7 +270,7 @@ def _mem_clock(change: Derivation) -> None:
 
 
 def _uses_chip(document: dict[str, Any]) -> bool:
-    """Tell whether a memory is on a chip outside the FPGA."""
+    """Diz se alguma memória está em um chip fora da FPGA."""
     memory: dict[str, Any] = document.get("memory") or {}
     return any(
         cast("dict[str, Any]", segment).get("type") in _CHIPS
@@ -281,25 +280,25 @@ def _uses_chip(document: dict[str, Any]) -> bool:
 
 
 def _extensions(document: dict[str, Any]) -> list[str]:
-    """List the extensions of the core."""
+    """Lista as extensões do core."""
     core: dict[str, Any] = document.get("core") or {}
     listed: list[Any] = core.get("extensions") or []
     return [str(name) for name in listed]
 
 
 def _peripherals(document: dict[str, Any]) -> dict[str, Any]:
-    """Give the `peripherals` of a document."""
+    """Dá os `peripherals` de um documento."""
     return cast("dict[str, Any]", document.get("peripherals") or {})
 
 
 def _takes_interrupts(document: dict[str, Any]) -> bool:
-    """Tell whether the core has CSRs and there is a CLINT."""
+    """Diz se o core tem CSRs e existe um CLINT."""
     csr = any(name.lower() in _CSR for name in _extensions(document))
     return csr and "CLINT" in _peripherals(document)
 
 
 def _with_interrupts(names: list[str], wanted: bool) -> list[str]:
-    """Add or remove the interrupt extensions of a list."""
+    """Acrescenta ou remove as extensões de interrupção da lista."""
     if not wanted:
         return [n for n in names if n not in ("Interrupts", "Sscofpmf")]
     added = ["Interrupts", "AccessFaults"]
@@ -309,7 +308,7 @@ def _with_interrupts(names: list[str], wanted: bool) -> list[str]:
 
 
 def _core_interrupts(change: Derivation, wanted: bool) -> None:
-    """Add or remove the interrupt extensions of the core."""
+    """Acrescenta ou remove as extensões de interrupção do core."""
     if change.wrote("core"):
         return
     names = _extensions(change.after)
@@ -319,7 +318,7 @@ def _core_interrupts(change: Derivation, wanted: bool) -> None:
 
 
 def _sources(change: Derivation) -> list[dict[str, Any]]:
-    """List the sources of the PLIC the peripherals allow."""
+    """Lista as fontes do PLIC que os periféricos permitem."""
     document = change.after
     peripherals = _peripherals(document)
     section: dict[str, Any] = document.get("interrupts") or {}
@@ -338,7 +337,7 @@ def _sources(change: Derivation) -> list[dict[str, Any]]:
 
 
 def _interrupt_section(change: Derivation) -> None:
-    """Keep the `interrupts` section as the platform allows."""
+    """Mantém a seção `interrupts` como a plataforma permite."""
     document = change.after
     if change.wrote("interrupts"):
         return
@@ -361,7 +360,7 @@ def _interrupt_section(change: Derivation) -> None:
 
 
 def _interrupt_key(document: dict[str, Any]) -> tuple[Any, ...]:
-    """Give what the interrupts of a platform follow from."""
+    """Dá aquilo de que as interrupções de uma plataforma decorrem."""
     peripherals = _peripherals(document)
     return (
         _takes_interrupts(document),
@@ -371,7 +370,7 @@ def _interrupt_key(document: dict[str, Any]) -> tuple[Any, ...]:
 
 
 def _interrupts(change: Derivation) -> None:
-    """Update the interrupts when what they follow from changed."""
+    """Atualiza as interrupções quando a origem delas mudou."""
     old = _interrupt_key(change.before)
     new = _interrupt_key(change.after)
     if old == new:
@@ -382,7 +381,7 @@ def _interrupts(change: Derivation) -> None:
 
 
 def _has_video(document: dict[str, Any]) -> bool:
-    """Tell whether a peripheral drives the video output."""
+    """Diz se algum periférico aciona a saída de vídeo."""
     return any(
         isinstance(block, dict)
         and cast("dict[str, Any]", block).get("kind") == "video"
@@ -391,7 +390,7 @@ def _has_video(document: dict[str, Any]) -> bool:
 
 
 def _video(change: Derivation) -> None:
-    """Keep `io.video` while there is a video peripheral."""
+    """Mantém `io.video` enquanto há um periférico de vídeo."""
     old, new = _has_video(change.before), _has_video(change.after)
     if old == new or change.wrote("io"):
         return
@@ -412,17 +411,17 @@ _STEPS: tuple[Callable[[Derivation], None], ...] = (
 
 
 def derive(change: Derivation) -> list[list[str]]:
-    """Update what follows from the changes.
+    """Atualiza o que decorre das mudanças.
 
     Parameters
     ----------
     change : Derivation
-        The changed document.
+        O documento alterado.
 
     Returns
     -------
     list of list of str
-        The paths that were derived.
+        Os caminhos que foram derivados.
     """
     for step in _STEPS:
         step(change)

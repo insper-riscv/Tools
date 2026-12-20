@@ -1,4 +1,4 @@
-"""Decide whether the image already carries the library of a request."""
+"""Decide se a imagem já leva a biblioteca de um pedido."""
 
 from pathlib import Path
 from typing import Protocol
@@ -15,50 +15,50 @@ ROOT = "."
 
 
 class Prober(Protocol):
-    """What the decision asks of a `multilib.Toolchain`."""
+    """O que a decisão pede a um `multilib.Toolchain`."""
 
     def probe(
         self, march: str | None = None, abi: str | None = None
     ) -> ObjectInfo:
-        """Compile an empty object and read what the GCC records."""
+        """Compila um objeto vazio e lê o que o GCC registra."""
         ...
 
     def variants(self, march: str, abi: str) -> list[tuple[Arch, str]]:
-        """List the variants the toolchain was built with."""
+        """Lista as variantes com que a toolchain foi construída."""
         ...
 
     def multidir(self, march: str, abi: str) -> str:
-        """Read the library folder that the GCC picks for a variant."""
+        """Lê a pasta de bibliotecas do GCC para uma variante."""
         ...
 
     def library(self, march: str, abi: str, name: str) -> Path | None:
-        """Find the file the driver links for a library name."""
+        """Acha o arquivo que o driver liga para uma biblioteca."""
         ...
 
 
 def _is_listed(toolchain: Prober, march: str, abi: str) -> bool:
-    """Tell whether a variant of the GCC has exactly this request.
+    """Diz se uma variante do GCC tem exatamente este pedido.
 
     Parameters
     ----------
     toolchain : Prober
-        The toolchain of the image.
+        A toolchain da imagem.
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
 
     Returns
     -------
     bool
-        True when a variant, or the default one, has the same width,
-        the same ABI and the same extensions the compiler expands the
-        request to.
+        True quando uma variante, ou a padrão, tem a mesma largura, a
+        mesma ABI e as mesmas extensões em que o compilador expande o
+        pedido.
 
     Raises
     ------
     ValueError
-        The compiler records no architecture in its objects.
+        O compilador não registra arquitetura nos objetos.
     """
     wanted = toolchain.probe(march, abi)
     default = toolchain.probe()
@@ -75,27 +75,27 @@ def _is_listed(toolchain: Prober, march: str, abi: str) -> bool:
 
 
 def _has_files(toolchain: Prober, march: str, abi: str) -> bool:
-    """Tell whether the libraries of the variant are on disk.
+    """Diz se as bibliotecas da variante estão no disco.
 
-    The GCC lists every variant it was built with, but the image may
-    carry the libraries of only some. For a variant without them the
-    driver falls back to the library of another folder, so the file
-    has to sit in the folder of the variant.
+    O GCC lista todas as variantes com que foi construído, mas a imagem
+    pode levar as bibliotecas de só algumas. Numa variante sem elas o
+    driver recorre à biblioteca de outra pasta, então o arquivo tem de
+    estar na pasta da variante.
 
     Parameters
     ----------
     toolchain : Prober
-        The toolchain of the image.
+        A toolchain da imagem.
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
 
     Returns
     -------
     bool
-        True when `libgcc.a`, `libc.a` and `libstdc++.a` of the variant
-        exist.
+        True quando `libgcc.a`, `libc.a` e `libstdc++.a` da variante
+        existem.
     """
     folder = toolchain.multidir(march, abi)
     for name in _NEEDED:
@@ -108,27 +108,27 @@ def _has_files(toolchain: Prober, march: str, abi: str) -> bool:
 
 
 def is_prebuilt(toolchain: Prober, march: str, abi: str) -> bool:
-    """Tell whether the image has the library of exactly this request.
+    """Diz se a imagem tem a biblioteca exatamente deste pedido.
 
-    The GCC picks, among the variants it was built with, the closest to
-    the request, and an exact one always wins. So the library exists
-    when some variant (or the default one) has the same width, the same
-    ABI and the same extensions the compiler expands the request to,
-    and its files are in the image.
+    O GCC escolhe, entre as variantes com que foi construído, a mais
+    próxima do pedido, e uma exata sempre vence. Assim, a biblioteca
+    existe quando alguma variante (ou a padrão) tem a mesma largura, a
+    mesma ABI e as mesmas extensões em que o compilador expande o
+    pedido, e os arquivos dela estão na imagem.
 
     Parameters
     ----------
     toolchain : Prober
-        The toolchain of the image.
+        A toolchain da imagem.
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
 
     Returns
     -------
     bool
-        True when no library has to be generated.
+        True quando nenhuma biblioteca precisa ser gerada.
     """
     return _is_listed(toolchain, march, abi) and _has_files(
         toolchain, march, abi

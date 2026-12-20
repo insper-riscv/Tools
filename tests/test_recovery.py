@@ -1,4 +1,4 @@
-"""orchestrator.recovery: a stuck core escalates to a reprogram."""
+"""orchestrator.recovery: um núcleo travado leva à reprogramação."""
 
 from pathlib import Path
 from typing import Any, cast
@@ -17,7 +17,7 @@ ENTRY: dict[str, Any] = {"name": "t", "timeout_s": 1}
 def test_a_stuck_core_is_reprogrammed_and_the_test_runs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Two JTAG tries time out and the reprogram revives the core."""
+    """Duas tentativas JTAG estouram e reprogramar revive o núcleo."""
     calls: list[str] = []
 
     def run(*_: object) -> int:
@@ -40,7 +40,7 @@ def test_a_stuck_core_is_reprogrammed_and_the_test_runs(
 def _without_a_sof(
     monkeypatch: pytest.MonkeyPatch, reads: list[int], timeout_s: float
 ) -> int | None:
-    """Run the tiers down to the recompile, with these tohost reads."""
+    """Roda os níveis até recompilar, com estas leituras de tohost."""
 
     def read(*_: object) -> int:
         return reads.pop(0) if len(reads) > 1 else reads[0]
@@ -66,12 +66,12 @@ def _without_a_sof(
 def test_a_recompiled_test_is_polled_until_it_ends(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Tier 3 waits for the result for the time of the entry."""
+    """O nível 3 espera o resultado pelo tempo da entrada."""
     check_equal(_without_a_sof(monkeypatch, [0, 0, 1], 1), 1)
 
 
 def test_a_recompiled_test_that_never_ends_is_a_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A tohost that stays at zero is no result."""
+    """Um tohost que fica em zero não é resultado."""
     check_equal(_without_a_sof(monkeypatch, [0], 0.05), None)

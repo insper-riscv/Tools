@@ -1,24 +1,24 @@
-r"""Verify that the file paths a project configuration names exist.
+r"""Verifica se existem os caminhos que a config de um projeto cita.
 
-A manifest (YAML) lists the references to check:
+Um manifesto (YAML) lista as referências a verificar:
 
 ```yaml
 references:
   - name: sim sources
     file: Tests/tools/riscv_build/config.yaml
-    yaml: sim.vhdl_sources    # dotted path; `*` walks a mapping or list
-    base: Tests               # what the paths are relative to
+    yaml: sim.vhdl_sources    # caminho com pontos; `*` percorre o nó
+    base: Tests               # a que os caminhos são relativos
   - name: quartus project
     file: tests/FPGA/core/quartus/core_fpga_test.qsf
-    pattern: 'VHDL_FILE (\S+)'  # group 1 of every match
+    pattern: 'VHDL_FILE (\S+)'  # grupo 1 de cada ocorrência
   - name: directories
-    paths: [src, tests/FPGA]  # literal paths
+    paths: [src, tests/FPGA]  # caminhos literais
 ```
 
-`file` and `base` are relative to the root; `base` may be `@file` (the
-directory of the referencing file, the default). A value with an
-environment variable (`$QUARTUS_ROOTDIR/...`) is skipped. A reference
-that yields no path fails.
+`file` e `base` são relativos à raiz; `base` pode ser `@file` (o
+diretório do arquivo que referencia, o padrão). Um valor com variável de
+ambiente (`$QUARTUS_ROOTDIR/...`) é ignorado. Uma referência que não
+produz nenhum caminho falha, a menos que tenha `optional` verdadeiro.
 """
 
 import os
@@ -30,17 +30,18 @@ import yaml
 
 
 def _children(node: Any) -> list[Any]:
-    """List the values a `*` wildcard walks over.
+    """Lista os valores que o curinga `*` percorre.
 
     Parameters
     ----------
     node : Any
-        A parsed YAML node.
+        Um nó de YAML já interpretado.
 
     Returns
     -------
     list of Any
-        A mapping's values, a list itself, or nothing for a scalar.
+        Os valores de um mapeamento, a própria lista, ou nada no caso de
+        um escalar.
     """
     if isinstance(node, dict):
         return list(cast(dict[str, Any], node).values())
@@ -50,19 +51,20 @@ def _children(node: Any) -> list[Any]:
 
 
 def _walk(node: Any, keys: list[str]) -> list[Any]:
-    """Follow a dotted path through parsed YAML, with `*` as a wildcard.
+    """Segue um caminho pontilhado no YAML, com `*` como curinga.
 
     Parameters
     ----------
     node : Any
-        The parsed document or a part of it.
+        O documento interpretado ou uma parte dele.
     keys : list of str
-        The remaining path components.
+        Os componentes restantes do caminho.
 
     Returns
     -------
     list of Any
-        Every value the path reaches; empty when it does not exist.
+        Todos os valores que o caminho alcança; vazia quando ele não
+        existe.
     """
     if not keys:
         return [node]
@@ -75,17 +77,18 @@ def _walk(node: Any, keys: list[str]) -> list[Any]:
 
 
 def _strings(values: list[Any]) -> list[str]:
-    """Flatten values that are strings or lists of strings.
+    """Achata valores que são strings ou listas de strings.
 
     Parameters
     ----------
     values : list of Any
-        Values reached in a document.
+        Valores alcançados em um documento.
 
     Returns
     -------
     list of str
-        The strings among them, lists expanded; anything else dropped.
+        As strings entre eles, com as listas expandidas; o resto é
+        descartado.
     """
     out: list[str] = []
     for value in values:
@@ -97,46 +100,46 @@ def _strings(values: list[Any]) -> list[str]:
 
 
 def _base_of(reference: dict[str, Any], file: Path, root: Path) -> Path:
-    """Return the directory a reference's paths are relative to.
+    """Retorna o diretório base dos caminhos relativos da referência.
 
     Parameters
     ----------
     reference : dict of {str: Any}
-        A manifest entry, optionally with `base`.
+        Uma entrada do manifesto, opcionalmente com `base`.
     file : Path
-        The referencing file.
+        O arquivo que referencia.
     root : Path
-        The root that `base` is relative to.
+        A raiz a que `base` é relativo.
 
     Returns
     -------
     Path
-        The file's directory for `@file` (the default), else the base
-        under the root.
+        O diretório do arquivo para `@file` (o padrão); caso contrário,
+        a base sob a raiz.
     """
     base = reference.get("base", "@file")
     return file.parent if base == "@file" else root / base
 
 
 def _found_in(reference: dict[str, Any], file: Path) -> list[str]:
-    """Read the raw path strings a `yaml` or `pattern` entry yields.
+    """Lê os textos de caminho de uma entrada `yaml` ou `pattern`.
 
     Parameters
     ----------
     reference : dict of {str: Any}
-        A manifest entry with `yaml` or `pattern`.
+        Uma entrada do manifesto com `yaml` ou `pattern`.
     file : Path
-        The file to read.
+        O arquivo a ler.
 
     Returns
     -------
     list of str
-        The path strings found.
+        Os textos de caminho encontrados.
 
     Raises
     ------
     ValueError
-        If the entry has neither `yaml` nor `pattern`.
+        Se a entrada não tem `yaml` nem `pattern`.
     """
     if "yaml" in reference:
         data = yaml.safe_load(file.read_text())
@@ -152,29 +155,29 @@ def _found_in(reference: dict[str, Any], file: Path) -> list[str]:
 
 
 def collect(reference: dict[str, Any], root: Path) -> list[Path]:
-    """Resolve the paths one reference names.
+    """Resolve os caminhos que uma referência cita.
 
     Parameters
     ----------
     reference : dict of {str: Any}
-        A manifest entry: `paths`, or `file` with `yaml` or `pattern`,
-        and optionally `base`.
+        Uma entrada do manifesto: `paths`, ou `file` com `yaml` ou
+        `pattern`, e opcionalmente `base`.
     root : Path
-        The root that `file`, `base` and `paths` are relative to.
+        A raiz a que `file`, `base` e `paths` são relativos.
 
     Returns
     -------
     list of Path
-        The absolute path of each reference; empty when the reference
-        yields none. Values holding `$VARIABLE` are left out.
+        O caminho absoluto de cada referência; vazia quando a referência
+        não produz nenhum. Valores com `$VARIABLE` ficam de fora.
 
     Raises
     ------
     ValueError
-        If the entry has neither `paths` nor `file`, no `yaml` or
-        `pattern`, or a `pattern` without a group.
+        Se a entrada não tem `paths` nem `file`, não tem `yaml` nem
+        `pattern`, ou tem um `pattern` sem grupo.
     OSError
-        If `file` cannot be read.
+        Se `file` não puder ser lido.
     """
     if "paths" in reference:
         return [root / p for p in reference["paths"]]
@@ -187,21 +190,21 @@ def collect(reference: dict[str, Any], root: Path) -> list[Path]:
 
 
 def check_paths(manifest: Path, root: Path) -> tuple[int, list[str]]:
-    """Check that every path a manifest's references name exists.
+    """Verifica se existem todos os caminhos citados pelo manifesto.
 
     Parameters
     ----------
     manifest : Path
-        The manifest YAML.
+        O YAML do manifesto.
     root : Path
-        The root the manifest's files and bases are relative to.
+        A raiz a que os arquivos e as bases do manifesto são relativos.
 
     Returns
     -------
     tuple of (int, list of str)
-        How many paths were checked, and one message per problem (a
-        missing path, an unreadable file, a reference that yields
-        nothing).
+        Quantos caminhos foram verificados, e uma mensagem por problema
+        (um caminho ausente, um arquivo ilegível, uma referência sem
+        `optional` que não produz nada).
     """
     data = cast(dict[str, Any], yaml.safe_load(manifest.read_text()) or {})
     references = cast(list[dict[str, Any]], data.get("references") or [])
@@ -217,19 +220,19 @@ def check_paths(manifest: Path, root: Path) -> tuple[int, list[str]]:
 def _check_reference(
     reference: dict[str, Any], root: Path
 ) -> tuple[int, list[str]]:
-    """Check the paths of one manifest reference.
+    """Verifica os caminhos de uma referência do manifesto.
 
     Parameters
     ----------
     reference : dict of {str: Any}
-        A manifest entry.
+        Uma entrada do manifesto.
     root : Path
-        The root the entry's files and bases are relative to.
+        A raiz a que os arquivos e as bases da entrada são relativos.
 
     Returns
     -------
     tuple of (int, list of str)
-        How many paths were checked, and one message per problem.
+        Quantos caminhos foram verificados, e uma mensagem por problema.
     """
     name = str(reference.get("name") or reference.get("file") or "paths")
     try:

@@ -1,10 +1,11 @@
-"""Read the blocks of a platform YAML into what the Tools use inside.
+"""Lê os blocos de um YAML de plataforma no que os Tools usam dentro.
 
-A platform file describes the core (`core`), the memories (`memory`) and
-the peripherals (`peripherals`) in blocks. `normalize` derives from them
-the profile and extras (see `riscv_tools.memory_map.core_profile`) and
-the regions, the four memory choices and the list of peripherals (see
-`riscv_tools.memory_map.layout`), and refuses the keys they replace.
+Um arquivo de plataforma descreve em blocos o core (`core`), as memórias
+(`memory`) e os periféricos (`peripherals`). O `normalize` deriva deles
+o perfil e os extras (ver `riscv_tools.memory_map.core_profile`) e as
+regiões, as quatro escolhas de memória e a lista de periféricos (ver
+`riscv_tools.memory_map.layout`), e recusa as chaves que eles
+substituem.
 """
 
 from pathlib import Path
@@ -19,21 +20,22 @@ from riscv_tools.memory_map.layout import normalize_layout
 def normalize(
     data: dict[str, Any], platform_file: Path, *, replaced: bool = False
 ) -> None:
-    """Derive the internal keys of a platform just read.
+    """Deriva as chaves internas de uma plataforma recém-lida.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The platform as read, changed in place.
+        A plataforma como lida, alterada no próprio dicionário.
     platform_file : Path
-        The platform YAML, which `profiles` is relative to.
+        O YAML da plataforma, a que `profiles` é relativo.
     replaced : bool, optional
-        True when `--profile` replaces the profile.
+        True quando `--profile` substitui o perfil.
 
     Raises
     ------
     ValueError
-        If a block is not valid or the file writes a refused name.
+        Se um bloco não for válido ou o arquivo escrever um nome
+        recusado.
     """
     check_names.refuse(platform_file)
     normalize_core(data, platform_file, replaced=replaced)

@@ -15,7 +15,7 @@ SDRAM_BASE = 0x40000000
 
 
 def _fake_board(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Replace the board by a list of what was done to it."""
+    """Substitui a placa por uma lista do que foi feito nela."""
     calls: list[str] = []
 
     def write_rom(_link: object, cfg: dict[str, Any], *_a: object) -> bool:
@@ -37,7 +37,7 @@ def _fake_board(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 def _run_two_elfs(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, method: str
 ) -> list[str]:
-    """Run two ELFs from the SDRAM and list what was done."""
+    """Executa dois ELFs a partir da SDRAM e lista o que foi feito."""
     calls = _fake_board(monkeypatch)
     elfs: list[Path] = []
     for name in ("a", "b"):
@@ -64,7 +64,7 @@ def _run_two_elfs(
 def test_the_loader_releases_the_core_on_a_loaded_sdram(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The stub comes after the first load and replaces its pulse."""
+    """O stub vem após a primeira carga e substitui o pulso dela."""
     check_equal(
         _run_two_elfs(monkeypatch, tmp_path, "jtag_loader"),
         ["load", "stub", "load", "pulse"],
@@ -74,7 +74,7 @@ def test_the_loader_releases_the_core_on_a_loaded_sdram(
 def test_the_memory_editor_pulses_after_the_stub(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The editor does not restart the core, so fromhost does."""
+    """O editor não reinicia o núcleo, então o fromhost o faz."""
     check_equal(
         _run_two_elfs(monkeypatch, tmp_path, "mem_edit"),
         ["load", "stub", "pulse", "load", "pulse"],

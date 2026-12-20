@@ -1,4 +1,4 @@
-"""HTIF tohost read, fromhost write and rv32_test.h generation."""
+"""Leitura de tohost, escrita de fromhost e geração do rv32_test.h."""
 
 from riscv_tools.htif.core import (
     PASS,

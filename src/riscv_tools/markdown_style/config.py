@@ -1,4 +1,4 @@
-"""Read the rules of the Markdown guide from `markdown.yaml`."""
+"""Lê as regras do guia de Markdown do `markdown.yaml`."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -21,14 +21,14 @@ RULE_NAMES = (
 
 @dataclass(frozen=True)
 class Pairs:
-    """The files that exist in two languages.
+    """Os arquivos que existem em duas línguas.
 
     Attributes
     ----------
     files : tuple of str
-        The names without extension, such as `README`.
+        Os nomes sem extensão, como `README`.
     suffix : str
-        The ending of the English version, such as `.en.md`.
+        A terminação da versão em inglês, como `.en.md`.
     """
 
     files: tuple[str, ...] = ()
@@ -37,16 +37,16 @@ class Pairs:
 
 @dataclass(frozen=True)
 class Rules:
-    """Which rules apply and which files are left out.
+    """Quais regras valem e quais arquivos ficam de fora.
 
     Attributes
     ----------
     enabled : frozenset of str
-        The names of the rules that are on.
+        Os nomes das regras ligadas.
     pairs : Pairs
-        The settings of the `mirrored-pairs` rule.
+        As opções da regra `mirrored-pairs`.
     exclude : tuple of str
-        The globs of the files the rules skip.
+        Os globs dos arquivos que as regras ignoram.
     """
 
     enabled: frozenset[str] = field(default_factory=frozenset[str])
@@ -55,22 +55,22 @@ class Rules:
 
 
 def load_rules(path: Path) -> Rules:
-    """Read the rules from a `markdown.yaml`.
+    """Lê as regras de um `markdown.yaml`.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     Rules
-        The rules; an unknown rule name is an error.
+        As regras. Um nome de regra desconhecido é erro.
 
     Raises
     ------
     ValueError
-        The file names a rule that does not exist or is not a mapping.
+        O arquivo nomeia uma regra que não existe ou não é um mapa.
     """
     data = yaml.safe_load(path.read_text())
     if not isinstance(data, dict):

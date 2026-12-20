@@ -1,9 +1,10 @@
-"""Read the fields of a YAML mapping with their types checked.
+"""Lê os campos de um mapeamento YAML conferindo os tipos.
 
-Every schema of the board catalog (board, family, chip, pins and the
-new fields of the platform) reads its mapping through `Section`, so a
-wrong type, a missing field or a misspelled key is reported the same way
-everywhere, all together, with the dotted path of the field.
+Todo esquema do catálogo de placas (placa, família, chip, pinos e os
+campos novos da plataforma) lê seu mapeamento por `Section`, para que um
+tipo errado, um campo ausente ou uma chave escrita errada sejam
+relatados do mesmo jeito em toda parte, todos juntos, com o caminho
+pontuado do campo.
 """
 
 from collections.abc import Callable
@@ -11,12 +12,13 @@ from typing import Any, cast
 
 
 class SchemaError(ValueError):
-    """A file whose content does not follow its schema.
+    """Um arquivo cujo conteúdo não segue o esquema.
 
     Parameters
     ----------
     problems : list of str
-        One line per problem, each starting with the dotted path.
+        Uma linha por problema, cada uma começando com o caminho
+        pontuado.
     """
 
     def __init__(self, problems: list[str]) -> None:
@@ -25,33 +27,33 @@ class SchemaError(ValueError):
 
 
 def _is_int(value: Any) -> bool:
-    """Tell whether a value is an integer and not a boolean.
+    """Diz se um valor é um inteiro e não um booleano.
 
     Parameters
     ----------
     value : Any
-        The parsed value.
+        O valor lido.
 
     Returns
     -------
     bool
-        True for an `int` that is not a `bool`.
+        True para um `int` que não é `bool`.
     """
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _is_number(value: Any) -> bool:
-    """Tell whether a value is an integer or a float, not a boolean.
+    """Diz se um valor é um inteiro ou um float, e não um booleano.
 
     Parameters
     ----------
     value : Any
-        The parsed value.
+        O valor lido.
 
     Returns
     -------
     bool
-        True for a number.
+        True para um número.
     """
     return _is_int(value) or isinstance(value, float)
 
@@ -67,18 +69,18 @@ _KINDS: dict[str, tuple[str, Callable[[Any], bool]]] = {
 
 
 class Section:
-    """A mapping read field by field, collecting what is wrong.
+    """Um mapeamento lido campo a campo, juntando o que está errado.
 
     Parameters
     ----------
     label : str
-        The dotted path of the mapping, for the messages.
+        O caminho pontuado do mapeamento, para as mensagens.
     raw : Any
-        The parsed value; a value that is not a mapping is reported and
-        read as an empty one.
+        O valor lido. Um valor que não é mapeamento é relatado e lido
+        como um vazio.
     problems : list of str
-        Receives one line for each problem found by this section and by
-        the sections taken from it.
+        Recebe uma linha para cada problema achado por esta seção e
+        pelas seções tiradas dela.
     """
 
     def __init__(self, label: str, raw: Any, problems: list[str]) -> None:
@@ -92,38 +94,38 @@ class Section:
             self.raw = {}
 
     def fail(self, key: str, detail: str) -> None:
-        """Report a problem of one field.
+        """Relata um problema de um campo.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         detail : str
-            What is wrong with it.
+            O que há de errado nele.
         """
         self.problems.append(f"{self.label}.{key} {detail}")
 
     def _read(
         self, key: str, kind: str, required: bool, nullable: bool
     ) -> Any:
-        """Read one field and check its type.
+        """Lê um campo e confere o tipo.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         kind : str
-            A key of the table of types.
+            Uma chave da tabela de tipos.
         required : bool
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
         nullable : bool
-            Whether an explicit `null` is a valid value.
+            Se um `null` explícito é um valor válido.
 
         Returns
         -------
         Any
-            The value; None when it is missing, null or of a wrong type
-            (the latter two after reporting).
+            O valor; None quando falta, é nulo ou tem o tipo errado (os
+            dois últimos depois de relatados).
         """
         self.seen.add(key)
         if key not in self.raw:
@@ -149,23 +151,23 @@ class Section:
         nullable: bool = False,
         choices: tuple[str, ...] = (),
     ) -> str | None:
-        """Read a string field, optionally one of a fixed set.
+        """Lê um campo de texto, opcionalmente de um conjunto fixo.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         required : bool, optional
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
         nullable : bool, optional
-            Whether `null` is valid.
+            Se `null` é válido.
         choices : tuple of str, optional
-            The accepted values; any string when empty.
+            Os valores aceitos; qualquer texto quando vazio.
 
         Returns
         -------
         str or None
-            The value, None when absent or invalid.
+            O valor, None quando ausente ou inválido.
         """
         value = cast("str | None", self._read(key, "text", required, nullable))
         if value is not None and choices and value not in choices:
@@ -181,23 +183,23 @@ class Section:
         nullable: bool = False,
         minimum: int | None = None,
     ) -> int | None:
-        """Read an integer field.
+        """Lê um campo inteiro.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         required : bool, optional
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
         nullable : bool, optional
-            Whether `null` is valid.
+            Se `null` é válido.
         minimum : int, optional
-            The smallest accepted value.
+            O menor valor aceito.
 
         Returns
         -------
         int or None
-            The value, None when absent or invalid.
+            O valor, None quando ausente ou inválido.
         """
         value = cast("int | None", self._read(key, "int", required, nullable))
         if value is not None and minimum is not None and value < minimum:
@@ -213,23 +215,23 @@ class Section:
         nullable: bool = False,
         minimum: float | None = None,
     ) -> float | None:
-        """Read an integer or float field.
+        """Lê um campo inteiro ou float.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         required : bool, optional
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
         nullable : bool, optional
-            Whether `null` is valid.
+            Se `null` é válido.
         minimum : float, optional
-            The smallest accepted value.
+            O menor valor aceito.
 
         Returns
         -------
         float or None
-            The value, None when absent or invalid.
+            O valor, None quando ausente ou inválido.
         """
         value = cast(
             "float | None", self._read(key, "number", required, nullable)
@@ -242,21 +244,21 @@ class Section:
     def flag(
         self, key: str, *, required: bool = True, default: bool = False
     ) -> bool:
-        """Read a boolean field.
+        """Lê um campo booleano.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         required : bool, optional
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
         default : bool, optional
-            The value when the field is absent or invalid.
+            O valor quando o campo falta ou é inválido.
 
         Returns
         -------
         bool
-            The value, or the default.
+            O valor, ou o padrão.
         """
         value = cast("bool | None", self._read(key, "flag", required, False))
         return default if value is None else value
@@ -264,21 +266,22 @@ class Section:
     def section(
         self, key: str, *, required: bool = True, nullable: bool = False
     ) -> Section | None:
-        """Read a nested mapping as a section of its own.
+        """Lê um mapeamento aninhado como uma seção própria.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         required : bool, optional
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
         nullable : bool, optional
-            Whether `null` is valid.
+            Se `null` é válido.
 
         Returns
         -------
         Section or None
-            The nested section, None when absent, null or not a mapping.
+            A seção aninhada, None quando ausente, nula ou se não for um
+            mapeamento.
         """
         value = self._read(key, "map", required, nullable)
         if value is None:
@@ -286,37 +289,37 @@ class Section:
         return Section(f"{self.label}.{key}", value, self.problems)
 
     def items(self, key: str, *, required: bool = True) -> list[Any]:
-        """Read a list field.
+        """Lê um campo de lista.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         required : bool, optional
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
 
         Returns
         -------
         list of Any
-            The items; empty when absent or not a list.
+            Os itens; vazio quando ausente ou se não for uma lista.
         """
         value = self._read(key, "list", required, False)
         return [] if value is None else cast("list[Any]", value)
 
     def texts(self, key: str, *, required: bool = True) -> list[str]:
-        """Read a list of strings.
+        """Lê uma lista de textos.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
         required : bool, optional
-            Whether a missing field is a problem.
+            Se a falta do campo é um problema.
 
         Returns
         -------
         list of str
-            The strings; empty when absent or malformed.
+            Os textos; vazio quando ausente ou malformada.
         """
         found = self.items(key, required=required)
         if all(isinstance(item, str) for item in found):
@@ -325,18 +328,18 @@ class Section:
         return []
 
     def one_or_more(self, key: str) -> tuple[str, ...]:
-        """Read a field that is one string or a non-empty list of them.
+        """Lê um campo que é um texto ou uma lista não vazia deles.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
 
         Returns
         -------
         tuple of str
-            The strings; empty, after reporting, when the field is
-            neither (and when it is absent).
+            Os textos; vazio, depois de relatar, quando o campo não é
+            nenhum dos dois (e quando falta).
         """
         raw = self.get(key)
         if isinstance(raw, str):
@@ -349,33 +352,33 @@ class Section:
         return ()
 
     def names(self) -> list[str]:
-        """List the keys the mapping has.
+        """Lista as chaves que o mapeamento tem.
 
         Returns
         -------
         list of str
-            The keys, in file order.
+            As chaves, na ordem do arquivo.
         """
         return list(self.raw)
 
     def get(self, key: str) -> Any:
-        """Take a raw value, marking its key as known.
+        """Pega um valor cru, marcando a chave como conhecida.
 
         Parameters
         ----------
         key : str
-            The field.
+            O campo.
 
         Returns
         -------
         Any
-            The raw value, None when absent.
+            O valor cru, None quando ausente.
         """
         self.seen.add(key)
         return self.raw.get(key)
 
     def done(self) -> None:
-        """Report the keys no accessor read, which no schema defines."""
+        """Relata as chaves não lidas, que o esquema não define."""
         self.problems.extend(
             f"{self.label}.{key} is not a field of the schema"
             for key in self.raw
@@ -384,78 +387,78 @@ class Section:
 
 
 def open_section(raw: Any, label: str) -> tuple[Section, list[str]]:
-    """Open the root section of a file and the list of its problems.
+    """Abre a seção raiz de um arquivo e a lista de seus problemas.
 
     Parameters
     ----------
     raw : Any
-        The parsed YAML.
+        O YAML lido.
     label : str
-        The name used in the messages.
+        O nome usado nas mensagens.
 
     Returns
     -------
     tuple of (Section, list of str)
-        The root section and the problems it will fill.
+        A seção raiz e os problemas que ela vai preencher.
     """
     problems: list[str] = []
     return Section(label, raw, problems), problems
 
 
 def finish(top: Section, problems: list[str]) -> None:
-    """Check the section has no unknown key, then raise what was found.
+    """Confere se não há chave desconhecida e levanta o que foi achado.
 
     Parameters
     ----------
     top : Section
-        The root section of the file.
+        A seção raiz do arquivo.
     problems : list of str
-        What the sections collected.
+        O que as seções juntaram.
 
     Raises
     ------
     SchemaError
-        If a key is unknown or `problems` is not empty.
+        Se uma chave for desconhecida ou `problems` não estiver vazio.
     """
     top.done()
     raise_if(problems)
 
 
 def raise_if(problems: list[str]) -> None:
-    """Raise the schema error of the problems, when there are any.
+    """Levanta o erro de esquema dos problemas, quando há algum.
 
     Parameters
     ----------
     problems : list of str
-        What the sections collected.
+        O que as seções juntaram.
 
     Raises
     ------
     SchemaError
-        If `problems` is not empty.
+        Se `problems` não estiver vazio.
     """
     if problems:
         raise SchemaError(problems)
 
 
 def present(value: Any) -> Any:
-    """Take a value that `raise_if` already guaranteed to exist.
+    """Pega um valor que o `raise_if` já garantiu existir.
 
     Parameters
     ----------
     value : Any
-        A field read after the problems were checked.
+        Um campo lido depois que os problemas foram conferidos.
 
     Returns
     -------
     Any
-        The same value.
+        O mesmo valor.
 
     Raises
     ------
     SchemaError
-        If the value is None, which only happens when a reader forgot to
-        report the field as a problem.
+        Se o valor for None, o que só acontece quando um leitor esqueceu
+        de relatar o campo como problema.
     """
     if value is None:
         raise SchemaError(["a required field was read as missing"])

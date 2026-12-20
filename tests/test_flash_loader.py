@@ -1,4 +1,4 @@
-"""The FLASH loader: host side and the choice of the write method."""
+"""O loader da FLASH: lado do host e a escolha do método de escrita."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,13 +18,13 @@ LINK = JtagLink(hardware_name="cable", device_name="device")
 
 @dataclass
 class FakeTcl:
-    """Stands for run_tcl: records calls, answers reads from a list."""
+    """Faz o papel de run_tcl, registra chamadas e responde leituras."""
 
     calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
     image: list[int] = field(default_factory=list[int])
 
     def __call__(self, _link: JtagLink, script: str, *args: Any) -> Any:
-        """Record the call and answer it like the script would."""
+        """Registra a chamada e responde como o script responderia."""
         self.calls.append((script, *args))
         stdout = ""
         if args[0] == "load":
@@ -42,14 +42,14 @@ class FakeTcl:
 
 @pytest.fixture(name="fake")
 def _fake_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeTcl:
-    """Replace run_tcl of the loader module."""
+    """Substitui o run_tcl do módulo do loader."""
     tcl = FakeTcl()
     monkeypatch.setattr(loader_core, "run_tcl", tcl)
     return tcl
 
 
 def write_mif(path: Path, words: dict[int, int], depth: int) -> Path:
-    """Write a small .mif with the given words."""
+    """Escreve um .mif pequeno com as palavras dadas."""
     lines = [f"{a:X} : {v:08X};" for a, v in words.items()]
     path.write_text(
         encoding="utf-8",
@@ -60,7 +60,7 @@ def write_mif(path: Path, words: dict[int, int], depth: int) -> Path:
 
 
 def test_checksum_adds_each_word_and_its_address() -> None:
-    """The sum adds each word and its address, modulo 2**32."""
+    """A soma acumula cada palavra e seu endereço, módulo 2**32."""
     check_equal(flash_loader.image_checksum(0, [1, 2, 3]), 1 + 3 + 5)
     check_equal(flash_loader.image_checksum(4, [1]), 5)
     check_equal(flash_loader.image_checksum(0, [0xFFFFFFFF, 1]), 1)
@@ -69,7 +69,7 @@ def test_checksum_adds_each_word_and_its_address() -> None:
 def test_load_image_passes_the_image_the_count_and_the_sum(
     fake: FakeTcl,
 ) -> None:
-    """One session carries the file, the expected count and the sum."""
+    """Uma sessão leva o arquivo, a contagem esperada e a soma."""
     flash_loader.load_image(LINK, [10, 20, 30], 2)
     (call,) = fake.calls
     check_equal(call[0], "flash_loader.tcl")
@@ -80,14 +80,14 @@ def test_load_image_passes_the_image_the_count_and_the_sum(
 
 
 def test_load_image_can_leave_the_core_halted(fake: FakeTcl) -> None:
-    """Without a restart the script is told to hold the core."""
+    """Sem reinício, o script é instruído a segurar o core."""
     flash_loader.load_image(LINK, [1], restart=False)
     check_equal(fake.calls[0][-1], "hold")
 
 
 @pytest.mark.usefixtures("fake")
 def test_read_words_parses_the_reply() -> None:
-    """The words come back in address order."""
+    """As palavras voltam na ordem dos endereços."""
     flash_loader.load_image(LINK, [7, 8, 9])
     check_equal(flash_loader.read_words(LINK, 1, 2), [8, 9])
 
@@ -95,10 +95,10 @@ def test_read_words_parses_the_reply() -> None:
 def test_read_words_without_a_reply_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A script that prints no WORDS line is an error."""
+    """Um script que não imprime a linha WORDS é um erro."""
 
     def silent(_link: JtagLink, _script: str, *_args: Any) -> Any:
-        """Answer with output that holds no WORDS line."""
+        """Responde com uma saída sem linha WORDS."""
         return type("Completed", (), {"stdout": "nothing"})()
 
     monkeypatch.setattr(loader_core, "run_tcl", silent)
@@ -107,20 +107,20 @@ def test_read_words_without_a_reply_fails(
 
 
 def test_halt_and_release_use_the_script(fake: FakeTcl) -> None:
-    """Both commands are one call of the script."""
+    """Os dois comandos são uma chamada do script."""
     flash_loader.halt(LINK)
     flash_loader.release(LINK)
     check_equal([c[1] for c in fake.calls], ["halt", "run"])
 
 
 def test_mif_words_fills_the_gaps_with_zeros(tmp_path: Path) -> None:
-    """The image runs from word 0 to the last word the file defines."""
+    """A imagem vai da palavra 0 à última definida no arquivo."""
     mif = write_mif(tmp_path / "a.mif", {0: 1, 3: 4}, 8)
     check_equal(rom_writer.mif_words(mif), [1, 0, 0, 4])
 
 
 def test_method_from_config() -> None:
-    """The key picks the method, with mem_edit as the default."""
+    """A chave escolhe o método, com mem_edit como padrão."""
     check_equal(rom_writer.method_from_config({"quartus": {}}), "mem_edit")
     cfg = {"quartus": {"instr_write_method": "jtag_loader"}}
     check_equal(rom_writer.method_from_config(cfg), "jtag_loader")
@@ -131,7 +131,7 @@ def test_method_from_config() -> None:
 def test_write_rom_by_the_loader_restarts_the_core(
     fake: FakeTcl, tmp_path: Path
 ) -> None:
-    """The loader method writes one copy and reports the restart."""
+    """O método do loader grava uma cópia e informa o reinício."""
     mif = write_mif(tmp_path / "a.mif", {0: 5, 1: 6}, 4)
     check(rom_writer.write_rom(LINK, [0, 2], mif, "jtag_loader"))
     check_equal(fake.image, [5, 6])
@@ -143,11 +143,11 @@ def test_write_rom_by_the_loader_restarts_the_core(
 def test_write_rom_by_the_editor_writes_every_instance(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The editor method writes each instance and asks for the pulse."""
+    """O método do editor grava cada instância e pede o pulso."""
     seen: list[Any] = []
 
     def record(*args: Any) -> None:
-        """Record the call."""
+        """Registra a chamada."""
         seen.append(args)
 
     monkeypatch.setattr(writer_core.mem_edit, "write_full_multi", record)
@@ -159,7 +159,7 @@ def test_write_rom_by_the_editor_writes_every_instance(
 def test_an_empty_rom_list_is_only_written_by_the_loader(
     fake: FakeTcl, tmp_path: Path
 ) -> None:
-    """Only the loader writes a ROM with no editor instance."""
+    """Só o loader grava uma ROM sem instância do editor."""
     mif = write_mif(tmp_path / "a.mif", {0: 5}, 2)
     with pytest.raises(ValueError, match="jtag_loader"):
         rom_writer.write_rom(LINK, [], mif)
@@ -175,27 +175,27 @@ def test_an_empty_rom_list_is_only_written_by_the_loader(
 
 
 class Board:
-    """Fakes the htif and rom_writer calls and keeps their order."""
+    """Simula as chamadas de htif e rom_writer e guarda a ordem."""
 
     def __init__(self, restarts: bool) -> None:
-        """Start with no events; restarts is what the write reports."""
+        """Começa sem eventos e restarts é o que a escrita informa."""
         self.events: list[str] = []
         self.restarts = restarts
 
     def clear(self, *_args: Any) -> None:
-        """Record the clearing of tohost."""
+        """Registra a limpeza do tohost."""
         self.events.append("clear")
 
     def pulse(self, *_args: Any) -> None:
-        """Record the pulse of fromhost."""
+        """Registra o pulso de fromhost."""
         self.events.append("pulse")
 
     def passed(self, *_args: Any) -> int:
-        """Answer that the test passed."""
+        """Responde que o teste passou."""
         return htif.PASS
 
     def write(self, *_args: Any) -> bool:
-        """Record the write and say whether the core restarted."""
+        """Registra a escrita e informa se o core reiniciou."""
         self.events.append("write")
         return self.restarts
 
@@ -203,7 +203,7 @@ class Board:
 def run_one_test(
     monkeypatch: pytest.MonkeyPatch, method: str, tmp_path: Path
 ) -> list[str]:
-    """Run run_test_via_jtag with fakes and return what it did."""
+    """Roda run_test_via_jtag com falsos e retorna o que foi feito."""
     board = Board(method == "jtag_loader")
     monkeypatch.setattr(htif, "clear_tohost_configured", board.clear)
     monkeypatch.setattr(htif, "pulse_fromhost_configured", board.pulse)
@@ -224,7 +224,7 @@ def run_one_test(
 def test_the_pulse_follows_only_the_editor_write(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The loader restarts the core, so the host does not pulse."""
+    """O loader reinicia o core, então o host não dá o pulso."""
     check_equal(
         run_one_test(monkeypatch, "mem_edit", tmp_path),
         ["clear", "write", "pulse"],

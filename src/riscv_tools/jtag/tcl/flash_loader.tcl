@@ -1,19 +1,20 @@
-# Writes and reads the single copy of the internal FLASH through its JTAG loader (a Virtual JTAG
-# instance with a 64-bit CMD register and a STREAM register, see Memory's docs/*/rom/flash_loader.md).
+# Grava e lê a única cópia da FLASH interna pelo seu carregador JTAG (uma instância Virtual JTAG
+# com um registrador CMD de 64 bits e um registrador STREAM, ver docs/*/rom/flash_loader.md em
+# Memory).
 #
-# Usage: quartus_stp -t flash_loader.tcl <hardware> <device> halt
-#        quartus_stp -t flash_loader.tcl <hardware> <device> run
-#        quartus_stp -t flash_loader.tcl <hardware> <device> summary
-#        quartus_stp -t flash_loader.tcl <hardware> <device> read <word_address> <word_count>
-#        quartus_stp -t flash_loader.tcl <hardware> <device> load <word_address> <file> <count> <sum> <run|hold>
+# Uso: quartus_stp -t flash_loader.tcl <hardware> <device> halt
+#      quartus_stp -t flash_loader.tcl <hardware> <device> run
+#      quartus_stp -t flash_loader.tcl <hardware> <device> summary
+#      quartus_stp -t flash_loader.tcl <hardware> <device> read <word_address> <word_count>
+#      quartus_stp -t flash_loader.tcl <hardware> <device> load <word_address> <file> <count> <sum> <run|hold>
 #
-# A word address counts 32-bit words from the start of the FLASH IP. halt stops the core, run releases it (it
-# restarts from the boot memory). summary prints SUMMARY=<count> <sum>, the words written since the last halt and
-# their checksum. read prints WORDS=<values, in decimal, separated by spaces>. load halts the core, writes the
-# words of a text file (one hexadecimal word per line) from the word address in a few long scans, each one
-# opened by a start bit, compares the
-# count and the checksum the loader reports with the expected ones, and releases the core when the last
-# argument is run; it prints OK <count> <sum>.
+# Um endereço de palavra conta palavras de 32 bits a partir do início do IP de FLASH. halt para o
+# core, run o libera (ele reinicia pela memória de boot). summary imprime SUMMARY=<count> <sum>, as
+# palavras gravadas desde o último halt e o checksum delas. read imprime WORDS=<valores, em decimal,
+# separados por espaços>. load para o core, grava as palavras de um arquivo de texto (uma palavra
+# hexadecimal por linha) a partir do endereço de palavra em poucos scans longos, cada um aberto por
+# um start bit, compara a contagem e o checksum que o carregador informa com os esperados e libera o
+# core quando o último argumento é run; imprime OK <count> <sum>.
 package require ::quartus::jtag
 
 if {[llength $argv] < 3} {
@@ -23,14 +24,14 @@ if {[llength $argv] < 3} {
 lassign $argv HW DEV CMD
 set ARGS [lrange $argv 3 end]
 
-# commands of the CMD register (op field)
+# comandos do registrador CMD (campo op)
 set OP_NOP 0
 set OP_HALT 1
 set OP_RUN 2
 set OP_READ 4
 set OP_SUMMARY 5
 set OP_CURSOR 6
-# instructions of the Virtual JTAG instance
+# instruções da instância Virtual JTAG
 set IR_CMD 1
 set IR_STREAM 2
 
@@ -39,7 +40,7 @@ set HALTED 2
 set REFUSED 4
 set OVERRUN 8
 set DEADLINE_MS 3000
-# words per scan of the STREAM register
+# palavras por scan do registrador STREAM
 set CHUNK_WORDS 1024
 
 proc fail {code message} {
@@ -49,7 +50,7 @@ proc fail {code message} {
     exit $code
 }
 
-# one shift of the CMD register: returns {status word data} of the previous command
+# um shift do registrador CMD: devolve {status word data} do comando anterior
 proc shift {op word data} {
     set v [expr {($op << 60) | (($word & 0xFFFFFF) << 32) | ($data & 0xFFFFFFFF)}]
     set r [device_virtual_dr_shift -instance_index 0 -length 64 \
@@ -58,7 +59,7 @@ proc shift {op word data} {
     return [list [expr {($x >> 56) & 0xFF}] [expr {($x >> 32) & 0xFFFFFF}] [expr {$x & 0xFFFFFFFF}]]
 }
 
-# shifts until the previous command has finished: returns its {status word data}
+# faz shifts até o comando anterior terminar: devolve o {status word data} dele
 proc settle {} {
     global OP_NOP BUSY DEADLINE_MS
     set end [expr {[clock milliseconds] + $DEADLINE_MS}]
@@ -81,7 +82,7 @@ if {[catch {
     fail 2 "cannot open the loader port: $err"
 }
 
-# halts the core and waits for the loader to say so
+# para o core e espera o carregador confirmar
 proc halt_core {} {
     global OP_HALT HALTED
     shift $OP_HALT 0 0
@@ -135,10 +136,10 @@ switch -- $CMD {
         set total [llength $words]
         for {set at 0} {$at < $total} {incr at $CHUNK_WORDS} {
             set chunk [lrange $words $at [expr {$at + $CHUNK_WORDS - 1}]]
-            # the scan starts with a start bit (1), then the words, the first one in the least
-            # significant bits: the loader takes no word before the start bit, so the scan does
-            # not depend on how many clocks the Virtual JTAG hub puts between its state flags
-            # and the data
+            # o scan começa com um start bit (1) e depois vêm as palavras, a primeira nos bits
+            # menos significativos: o carregador não aceita palavra antes do start bit, então o
+            # scan não depende de quantos clocks o hub Virtual JTAG põe entre suas flags de
+            # estado e o dado
             set value 0
             foreach w [lreverse $chunk] { set value [expr {($value << 32) | $w}] }
             set value [expr {($value << 1) | 1}]

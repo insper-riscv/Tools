@@ -1,4 +1,4 @@
-"""Register the subcommand that checks the library of a request."""
+"""Registra o subcomando que confere a biblioteca de um pedido."""
 
 from typing import Any
 
@@ -8,12 +8,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def add_multilib_commands(sub: Any) -> None:
-    """Register `check-multilib`.
+    """Registra `check-multilib`.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

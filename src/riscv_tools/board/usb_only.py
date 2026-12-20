@@ -1,4 +1,4 @@
-"""Boards the USB shows but whose JTAG chain is not readable yet."""
+"""Placas que o USB mostra, mas cuja cadeia JTAG ainda não se lê."""
 
 from dataclasses import dataclass
 
@@ -9,16 +9,16 @@ from riscv_tools.board_schema.model import Board
 
 @dataclass(frozen=True)
 class UsbOnly:
-    """A board seen on the USB without a chain.
+    """Uma placa vista no USB sem cadeia.
 
     Attributes
     ----------
     board : str
-        The board whose package lists the USB identifier.
+        A placa cujo pacote lista o identificador USB.
     usb_id : str
-        The `vid:pid` found by `lsusb`.
+        O `vid:pid` achado pelo `lsusb`.
     state : str
-        What the package says that identifier means.
+        O que o pacote diz que esse identificador significa.
     """
 
     board: str
@@ -31,27 +31,27 @@ def usb_only(
     usb: list[UsbDevice],
     reports: list[CableReport],
 ) -> list[UsbOnly]:
-    """List the boards the USB shows but no cable chain explains.
+    """Lista as placas do USB que nenhuma cadeia de cabo explica.
 
-    The USB identifiers come from `jtag.usb` of each package, so a new
-    board with a cable of its own needs no code. The identifier of the
-    plain USB-Blaster names no board and is skipped. A board that some
-    cable already presents is not listed, and neither is a board that
-    shares an identifier with one of those (the two DE-SoC boards).
+    Os identificadores USB vêm de `jtag.usb` de cada pacote, então uma
+    placa nova com cabo próprio não precisa de código. O identificador
+    do USB-Blaster simples não nomeia placa e é pulado. Uma placa que um
+    cabo já apresenta não é listada, nem uma placa que compartilhe um
+    identificador com uma dessas (as duas placas DE-SoC).
 
     Parameters
     ----------
     boards : dict of str to Board
-        The known boards.
+        As placas conhecidas.
     usb : list of UsbDevice
-        The devices `lsusb` listed.
+        Os dispositivos que o `lsusb` listou.
     reports : list of CableReport
-        The cables `jtagconfig` listed, with the boards they may be.
+        Os cabos que o `jtagconfig` listou, com as placas que podem ser.
 
     Returns
     -------
     list of UsbOnly
-        One per board and identifier, in the order of the boards.
+        Uma por placa e identificador, na ordem das placas.
     """
     seen = {d.ident for d in usb}
     explained = {name for report in reports for name in report.candidates}

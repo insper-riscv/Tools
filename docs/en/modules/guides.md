@@ -36,7 +36,7 @@ The detection uses the tracked files and leaves out submodules, hidden folders (
 | VHDL | `*.vhd` | VSG with the rules of `check-vhdl-style`, called in process |
 | C and C++ | `*.c`, `*.h`, `*.cpp`, `*.hpp`, `*.cc` | `clang-format --dry-run --Werror`, `clang-tidy` (`-std=gnu23` for C and `-std=gnu++23` for C++) |
 | Rust | `*.rs` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, `cargo deny check`; `rustfmt --check` when there is no `Cargo.toml` |
-| Bash | `*.sh` | `shellcheck`, `shfmt`, limit of 100 lines |
+| Bash | `*.sh` | `shellcheck`, `shfmt`, limit of 100 lines, `#!/bin/bash`, 80 columns and `[[ ... ]]` |
 | Dockerfile | `Dockerfile*` | `hadolint` |
 | Markdown | `*.md` | `markdown_style` (see [markdown_style](markdown_style.md)), in process |
 | Dart and Flutter | `*.dart`, `pubspec.yaml` | `dart format -o none --set-exit-if-changed`, `dart analyze --fatal-infos` |
@@ -51,9 +51,21 @@ A `pyproject.toml` that is not valid TOML ends the command with code 2.
 
 `semgrep`, `uv audit`, `cargo audit` and `cargo deny` need the network. Without it the command fails, with the message `needs the network` in the violation, and never skips the tool with a warning.
 
-The Bash limit counts the lines of the script after formatting it with `shfmt`, not the lines of the file as written.
+The Bash limit of 100 lines counts the lines of the script after formatting it with `shfmt`, not the lines of the file as written.
 
-`dart analyze` runs in each folder that has a `pubspec.yaml`. If the package has no `analysis_options.yaml`, the reference file (`dart` or, when the pubspec depends on the Flutter SDK, `flutter`) is copied into the folder only during the run and deleted afterwards. The copy lives inside the tree because `dart analyze` has no option that reads the file from elsewhere. If the process is killed with `SIGKILL`, the file stays in the package and must be deleted by hand.
+The `bash-style` check covers three rules of the Bash guide that `shellcheck` and `shfmt` do not look at. It reads the file as written and has no exceptions, not even for libraries that are only loaded with `source`.
+
+| Code | Rule |
+| :--- | :--- |
+| `shebang` | The first line is exactly `#!/bin/bash` |
+| `line-length` | No line is longer than 80 characters |
+| `double-bracket` | Tests use `[[ ... ]]`, never `[ ... ]` nor `test`. The script is parsed by `shfmt`, so a bracket in a comment, a string or a here-document does not count |
+
+A script that `shfmt` cannot parse gets the code `parse`.
+
+`dart analyze` runs in each folder that has a `pubspec.yaml`. A package with its own `analysis_options.yaml` is analyzed in place. Without that file, the command copies the repository to a temporary folder, puts the reference file there (`dart` or, when the pubspec depends on the Flutter SDK, `flutter`) and analyzes the copy, writing nothing in the tree of the user. The paths of the findings point to the original files.
+
+The copy leaves out `.git`, `node_modules`, the `build` folder of a package and the cache of the `.dart_tool` folders, of which the loose files and `flutter_gen` stay. A link into the repository is made again in the copy. A link out of it is not followed, and an import that depends on it is reported as unresolved. A relative path of `package_config.json` that leaves the repository becomes absolute, so local dependencies are still read.
 
 ## 3. Configuration
 
@@ -71,7 +83,7 @@ The repository does not replace the reference configuration. What is its own sta
 | :--- | :--- |
 | `pyproject.toml` | The paths and the exceptions by file. Of `ruff`, the `per-file-ignores` and the exclusions; of `pyright`, `extraPaths`, `stubPath`, `venvPath`, `venv` and `exclude`; of `pyrefly`, `search-path`, `project-includes` and `project-excludes`; of `pylint`, `ignore` and `source-roots`; of `complexipy`, `paths` and `exclude`; of `deptry`, everything that declares paths, packages and exceptions by module, except `ignore`. The paths of `pyrefly` and `complexipy` filter the files before the call, and a tool with no file left does not run |
 | `paths.yaml`, `tree.guides.exclude` | Globs of the files no guide checks; `semgrep`, which walks the folder, gets each one as `--exclude`, and `deptry` as `--extend-exclude`, added to the one of `pyproject.toml`. `codeclone` has no such option and runs over a copy of the Python files without the excluded ones |
-| `paths.yaml`, `tree.guides.arguments` | Arguments added to the command line of a tool, by name (`pylint`, `clang-tidy`, `vsg`), in the check and in `--fix`. `markdown-style` and `bash-length` have no command line, and an argument for them gives code 2 (`bash-length` uses the ones of `shfmt`) |
+| `paths.yaml`, `tree.guides.arguments` | Arguments added to the command line of a tool, by name (`pylint`, `clang-tidy`, `vsg`), in the check and in `--fix`. `markdown-style`, `bash-length` and `bash-style` have no command line, and an argument for them gives code 2 (`bash-length` uses the ones of `shfmt`) |
 
 Any other key of these tables, such as `select`, `line-length` or `max-complexity-allowed`, is a rule the guide already defines, and the command ends with code 2 and says which key it is. The same goes for a `ruff.toml`, a `.clang-format`, a `.hadolint.yaml` or another configuration file of the repository that differs from the reference one. A file equal to the reference is accepted, and the rule covers `vsg.yaml` and `vsg-board.yaml` too.
 
@@ -105,6 +117,9 @@ With `--format json`, the report is the only text printed, an object with the fi
 | `tests/test_guides_adapters.py::test_pyrefly_skips_the_files_its_exclusions_name` | `project-excludes` takes the files off the `pyrefly` command |
 | `tests/test_guides_core.py::test_a_rule_set_in_pyproject_is_refused` | A rule of its own in `pyproject.toml` gives code 2 |
 | `tests/test_guides_core.py::test_a_script_longer_than_the_limit_is_reported` | The Bash limit counts after `shfmt` |
+| `tests/test_guides_adapters.py::test_bash_style_follows_the_rules_of_the_guide` | The first line, the width and the tests with double brackets |
+| `tests/test_guides_adapters.py::test_dart_analyze_reads_a_copy_and_leaves_the_tree_alone` | The analysis writes nothing in the tree, follows no link out of it and points to the originals |
+| `tests/test_guides_adapters.py::test_dart_analyze_uses_the_options_of_the_package_in_place` | A package with its own options is analyzed in place |
 | `tests/test_guides_core.py::test_fix_runs_the_formatter_before_checking` | `--fix` runs the formatter and checks again |
 | `tests/test_guides_core.py::test_the_command_prints_json_and_exits_with_the_status` | `--format json` writes the report and exits with the code |
 

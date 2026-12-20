@@ -1,9 +1,9 @@
-"""Assemble the merged config dict that functions take as `cfg`.
+"""Monta o dict de configuração que as funções recebem como `cfg`.
 
-Each module owns its own defaults (its `__config__.py` DEFAULTS
-dict), this just deep-merges all of them together and then layers the
-consuming project's own config.yaml on top, which always wins. Add a
-new module's DEFAULTS to _MODULE_DEFAULTS to wire it in.
+Cada módulo é dono dos próprios padrões (o dict DEFAULTS do seu
+`__config__.py`). Este módulo só faz a mesclagem profunda de todos e põe
+por cima o config.yaml do projeto consumidor, que sempre vence. Para
+ligar um módulo novo, acrescente os DEFAULTS dele a _MODULE_DEFAULTS.
 """
 
 from pathlib import Path
@@ -48,20 +48,21 @@ _MODULE_DEFAULTS = [
 
 
 def load_config(project_config_path: Path) -> dict[str, Any]:
-    """Merge every module's DEFAULTS, then the project's config.yaml.
+    """Mescla os DEFAULTS dos módulos e o config.yaml do projeto.
 
     Parameters
     ----------
     project_config_path : Path
-        Path to the consuming project's own config.yaml (memory map,
-        Quartus project paths, toolchain, etc.).
+        Caminho do config.yaml do projeto consumidor (mapa de memória,
+        caminhos do projeto Quartus, toolchain etc.).
 
     Returns
     -------
     dict of {str: Any}
-        The fully merged config dict, in the same nested shape every
-        module's functions expect as `cfg` (top-level keys like
-        "toolchain", "isa", "paths", "quartus", "memory", "emulator").
+        O dict de configuração totalmente mesclado, no mesmo formato
+        aninhado que as funções de cada módulo esperam como `cfg`
+        (chaves de topo como "toolchain", "isa", "paths", "quartus",
+        "memory", "emulator").
     """
     cfg: dict[str, Any] = {}
 

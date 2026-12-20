@@ -1,4 +1,4 @@
-"""The rules about the clocks: V7, V8 and V15."""
+"""As regras dos relógios, V7, V8 e V15."""
 
 from fractions import Fraction
 
@@ -20,17 +20,17 @@ from riscv_tools.board_video import (
 
 
 def rule_v7(ctx: Context) -> list[Finding]:
-    """Report a clock beyond what the PLL or the chip can do.
+    """Relata um relógio além do que o PLL ou o chip fazem.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        The errors.
+        Os erros.
     """
     found: list[Finding] = []
     ceiling = ctx.family.pll.vco_mhz[1]
@@ -67,17 +67,17 @@ def rule_v7(ctx: Context) -> list[Finding]:
 
 
 def rule_v8(ctx: Context) -> list[Finding]:
-    """Warn of a core clock above the measured Fmax of the family.
+    """Avisa de relógio do core acima do Fmax medido da família.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        The warning, when there is a measured value to compare with.
+        O aviso, quando há um valor medido para comparar.
     """
     core = ctx.fields.clocks.get("core")
     measured = ctx.family.fmax_by_grade.get(ctx.board.speed_grade)
@@ -94,18 +94,18 @@ def rule_v8(ctx: Context) -> list[Finding]:
 
 
 def _video_clocks(ctx: Context) -> list[Fraction]:
-    """List the clocks the video peripherals ask the PLL for.
+    """Lista os relógios que os periféricos de vídeo pedem ao PLL.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Fraction
-        The pixel clock and, when serial, five times it; empty without
-        video or with a request the video rules refuse.
+        O relógio de pixel e, quando serial, cinco vezes ele. Vazio sem
+        vídeo ou com um pedido que as regras de vídeo recusam.
     """
     role = ctx.board.video
     request = ctx.fields.video
@@ -126,21 +126,21 @@ def _video_clocks(ctx: Context) -> list[Fraction]:
 
 
 def pll_outputs(ctx: Context) -> int:
-    """Count the PLL outputs the platform needs.
+    """Conta as saídas de PLL que a plataforma precisa.
 
-    Each distinct pair of frequency and phase among the clocks is one
-    output, an SDRAM adds the output of the clock that leaves for the
-    chip, and the RGMII and video peripherals add their own clocks.
+    Cada par distinto de frequência e fase entre os relógios é uma
+    saída, uma SDRAM acrescenta a saída do relógio que vai para o chip,
+    e os periféricos RGMII e de vídeo acrescentam os relógios deles.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     int
-        The outputs.
+        As saídas.
     """
     outputs = {(c.mhz, c.phase_ps) for c in ctx.fields.clocks.values()}
     mem = ctx.fields.clocks.get("mem")
@@ -159,21 +159,20 @@ def pll_outputs(ctx: Context) -> int:
 
 
 def rule_v15(ctx: Context) -> list[Finding]:
-    """Report more clocks than the PLL of the project can make.
+    """Relata mais relógios do que o PLL do projeto faz.
 
-    The project has a single PLL, so the outputs of the others do not
-    count.
+    O projeto tem um único PLL, então as saídas dos outros não contam.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        The error, when the clocks pass the outputs of one PLL or the
-        board has none.
+        O erro, quando os relógios passam das saídas de um PLL ou a
+        placa não tem nenhum.
     """
     provided = ctx.board.resources.plls
     outputs = pll_outputs(ctx)

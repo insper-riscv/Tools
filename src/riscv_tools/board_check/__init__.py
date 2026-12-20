@@ -1,4 +1,4 @@
-"""Check what a platform requires against what its boards provide."""
+"""Confere o que uma plataforma exige com o que as placas dão."""
 
 from riscv_tools.board_check.catalog_check import check_catalog
 from riscv_tools.board_check.core import (

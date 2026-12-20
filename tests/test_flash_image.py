@@ -1,4 +1,4 @@
-"""Tests for the FLASH bank image: header, packing and sending."""
+"""Testes da imagem de banco da FLASH: cabeçalho, empacote e envio."""
 
 import struct
 import zlib
@@ -17,7 +17,7 @@ PROGRAM = bytes(range(1, 11))
 
 
 def test_pack_puts_the_header_page_before_the_program() -> None:
-    """The image is the header page, then the padded program."""
+    """A imagem é a página de cabeçalho e o programa com enchimento."""
     image = flash_image.pack(PROGRAM, 7)
     payload = PROGRAM + b"\xff\xff"
     check_equal(len(image), flash_image.HEADER_SIZE + len(payload))
@@ -32,14 +32,14 @@ def test_pack_puts_the_header_page_before_the_program() -> None:
 
 
 def test_a_packed_image_verifies() -> None:
-    """Verify returns the fields that pack wrote."""
+    """O verify devolve os campos que o pack gravou."""
     header = flash_image.verify(flash_image.pack(PROGRAM, 3))
     check_equal(header.version, 3)
     check_equal(header.size, 12)
 
 
 def test_an_erased_bank_has_no_valid_header() -> None:
-    """An erased page (all ones) is not an image."""
+    """Uma página apagada (tudo em um) não é uma imagem."""
     with pytest.raises(flash_image.ImageError, match="bad magic"):
         flash_image.parse_header(b"\xff" * flash_image.HEADER_SIZE)
 
@@ -55,7 +55,7 @@ def test_an_erased_bank_has_no_valid_header() -> None:
     ],
 )
 def test_a_damaged_image_is_rejected(offset: int, message: str) -> None:
-    """A flipped bit in the header or in the payload is caught."""
+    """Um bit invertido no cabeçalho ou no conteúdo é detectado."""
     image = bytearray(flash_image.pack(PROGRAM, 1))
     image[offset] ^= 0x01
     with pytest.raises(flash_image.ImageError, match=message):
@@ -63,7 +63,7 @@ def test_a_damaged_image_is_rejected(offset: int, message: str) -> None:
 
 
 def test_a_cut_image_is_rejected() -> None:
-    """An image shorter than its header says is rejected."""
+    """Uma imagem menor do que o cabeçalho diz é rejeitada."""
     image = flash_image.pack(PROGRAM, 1)
     with pytest.raises(flash_image.ImageError, match="shorter"):
         flash_image.verify(image[:-4])
@@ -72,7 +72,7 @@ def test_a_cut_image_is_rejected() -> None:
 
 
 def test_pack_refuses_what_does_not_fit_or_make_sense() -> None:
-    """Empty payloads, bad versions and oversized images fail."""
+    """Conteúdo vazio, versão ruim e imagem grande demais falham."""
     with pytest.raises(flash_image.ImageError, match="empty"):
         flash_image.pack(b"", 0)
     with pytest.raises(flash_image.ImageError, match="version"):
@@ -85,7 +85,7 @@ def test_pack_refuses_what_does_not_fit_or_make_sense() -> None:
 
 
 def test_send_gives_the_image_in_order_in_chunks() -> None:
-    """The reader receives every byte once, in order."""
+    """O leitor recebe cada byte uma vez, em ordem."""
     image = flash_image.pack(b"\x01" * 40000, 1)
     sent: list[bytes] = []
 
@@ -109,7 +109,7 @@ def test_the_command_packs_verifies_and_checks_the_bank(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The command writes an image, checks it and honours the bank."""
+    """O comando grava uma imagem, a confere e respeita o banco."""
     (tmp_path / "prog.bin").write_bytes(PROGRAM)
     (tmp_path / "platform.yaml").write_text(
         MEMORY_TEXT + "instr_banks:\n  region: INSTR\n  banks:\n"
@@ -167,7 +167,7 @@ def _compile_bin(tmp_path: Path) -> Path:
 def test_a_config_without_flash_image_leaves_the_binary_alone(
     tmp_path: Path,
 ) -> None:
-    """Platforms with a single image keep the raw binary."""
+    """Plataformas com uma só imagem mantêm o binário cru."""
     bin_ = _compile_bin(tmp_path)
     config = {k: v for k, v in BANKS_CONFIG.items() if k != "flash_image"}
     got = flash_image.image_for_config(config, tmp_path, "t", bin_)
@@ -177,7 +177,7 @@ def test_a_config_without_flash_image_leaves_the_binary_alone(
 def test_flash_image_packs_the_binary_for_the_named_bank(
     tmp_path: Path,
 ) -> None:
-    """The packed image verifies and starts at the base of the bank."""
+    """A imagem empacotada confere e começa na base do banco."""
     packed, base = flash_image.image_for_config(
         BANKS_CONFIG, tmp_path, "t", _compile_bin(tmp_path)
     )
@@ -187,7 +187,7 @@ def test_flash_image_packs_the_binary_for_the_named_bank(
 
 
 def test_flash_image_rejects_a_bank_the_map_lacks(tmp_path: Path) -> None:
-    """A wrong bank name is an error, not a silent raw image."""
+    """Banco com nome errado é erro, não imagem crua em silêncio."""
     config = {**BANKS_CONFIG, "flash_image": {"bank": "C"}}
     with pytest.raises(flash_image.ImageError):
         flash_image.image_for_config(

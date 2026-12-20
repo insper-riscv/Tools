@@ -1,4 +1,4 @@
-"""Tests for `toolchain.cflags` and `paths.include_dirs`, no GCC."""
+"""Testes de `toolchain.cflags` e `paths.include_dirs`, sem GCC."""
 
 from pathlib import Path
 from typing import Any
@@ -20,7 +20,7 @@ Calls = list[list[str]]
 
 
 def _record(monkeypatch: pytest.MonkeyPatch) -> Calls:
-    """Swap the compiler for a recorder of the gcc lines."""
+    """Troca o compilador por um registrador das linhas do gcc."""
     calls: Calls = []
 
     def run_gcc(_toolchain_cfg: dict[str, Any], args: list[str]) -> None:
@@ -56,29 +56,29 @@ def _source(tmp_path: Path, name: str) -> Path:
 
 
 def test_cflags_default_to_none() -> None:
-    """Without `cflags` a source gets no extra flag."""
+    """Sem `cflags`, um fonte não recebe nenhuma flag extra."""
     check_equal(c_flags({}), [])
 
 
 def test_cflags_are_read_as_given() -> None:
-    """The flags come out in the order they were written."""
+    """As flags saem na ordem em que foram escritas."""
     cfg = {"cflags": ["-DCONFIG_X=1", "-Wno-unused-parameter"]}
     check_equal(c_flags(cfg), ["-DCONFIG_X=1", "-Wno-unused-parameter"])
 
 
 def test_cflags_must_be_a_list_of_strings() -> None:
-    """A bare string would be read as letters: it is refused."""
+    """Uma string solta seria lida letra a letra, e é recusada."""
     with pytest.raises(ValueError, match=r"toolchain\.cflags"):
         c_flags({"cflags": "-DX=1"})
 
 
 def test_include_dirs_default_to_none(tmp_path: Path) -> None:
-    """Without `include_dirs` the project has only `include_dir`."""
+    """Sem `include_dirs`, o projeto só tem `include_dir`."""
     check_equal(include_dirs({"paths": {}}, tmp_path), [])
 
 
 def test_include_dirs_are_under_the_project_root(tmp_path: Path) -> None:
-    """Each folder is resolved against the root, in order."""
+    """Cada pasta é resolvida a partir da raiz, em ordem."""
     cfg = {"paths": {"include_dirs": ["extern/kernel", "port"]}}
     check_equal(
         include_dirs(cfg, tmp_path),
@@ -87,13 +87,13 @@ def test_include_dirs_are_under_the_project_root(tmp_path: Path) -> None:
 
 
 def test_include_dirs_must_be_a_list_of_strings(tmp_path: Path) -> None:
-    """A bare string is refused, with the key named."""
+    """Uma string solta é recusada, com o nome da chave."""
     with pytest.raises(ValueError, match=r"paths\.include_dirs"):
         include_dirs({"paths": {"include_dirs": "port"}}, tmp_path)
 
 
 def test_build_setup_carries_the_include_dirs(tmp_path: Path) -> None:
-    """The setup of the project gets the folders of the config."""
+    """O setup do projeto recebe as pastas da configuração."""
     cfg = {
         "toolchain": {"gcc": "gcc", "objcopy": "objcopy"},
         "isa": ISA,
@@ -105,7 +105,7 @@ def test_build_setup_carries_the_include_dirs(tmp_path: Path) -> None:
 
 
 def test_include_flags_put_the_include_dir_first(tmp_path: Path) -> None:
-    """`include_dir` comes first, then the extra folders in order."""
+    """`include_dir` vem primeiro, depois as pastas extras em ordem."""
     check_equal(
         include_flags(_setup(tmp_path, {})),
         [
@@ -119,7 +119,7 @@ def test_include_flags_put_the_include_dir_first(tmp_path: Path) -> None:
 def test_a_c_test_gets_the_cflags_and_every_include(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The test and its extra sources are compiled by one gcc line."""
+    """O teste e seus fontes extras são compilados por uma linha gcc."""
     calls = _record(monkeypatch)
     setup = _setup(tmp_path, {"cflags": ["-DCONFIG_X=1"]})
     compile_test(setup, _source(tmp_path, "src.c"), "t", tmp_path / "build")
@@ -133,7 +133,7 @@ def test_a_c_test_gets_the_cflags_and_every_include(
 def test_a_project_without_the_keys_builds_the_same_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With neither key set, the gcc line has only the old flags."""
+    """Sem nenhuma das chaves, o gcc só recebe as flags antigas."""
     calls = _record(monkeypatch)
     setup = BuildSetup(
         toolchain_cfg={"gcc": "riscv32-unknown-elf-gcc"},
@@ -153,7 +153,7 @@ def test_a_project_without_the_keys_builds_the_same_line(
 def test_a_cxx_test_gives_the_cflags_to_its_c_extras_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The C++ source takes `cxx_options`, the C extras `cflags`."""
+    """O fonte C++ usa `cxx_options` e os extras em C usam `cflags`."""
     calls = _record(monkeypatch)
     setup = _setup(
         tmp_path,

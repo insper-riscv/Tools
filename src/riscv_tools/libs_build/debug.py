@@ -1,4 +1,4 @@
-"""The GDB script that finds the sources of the generated libraries."""
+"""O script do GDB que acha os fontes das bibliotecas geradas."""
 
 import json
 import tempfile
@@ -21,21 +21,21 @@ DEFAULT_SOURCES = {
 
 
 def library_sources(prefix: Path, folder: Path | None) -> dict[str, str]:
-    """Map the paths of the debug information to the image's sources.
+    """Mapeia os caminhos da depuração para os fontes da imagem.
 
     Parameters
     ----------
     prefix : Path
-        The toolchain folder.
+        A pasta da toolchain.
     folder : Path or None
-        The cache folder of generated libraries; a `sources` mapping of
-        its stamp wins over the default one.
+        A pasta do cache com as bibliotecas geradas. O mapeamento
+        `sources` do carimbo dela prevalece sobre o padrão.
 
     Returns
     -------
     dict of {str: str}
-        The path the debug information records and the one that has the
-        sources.
+        O caminho que a informação de depuração registra e o que tem os
+        fontes.
     """
     found = {
         recorded: str(prefix / "libs-src" / name)
@@ -48,22 +48,23 @@ def library_sources(prefix: Path, folder: Path | None) -> dict[str, str]:
 
 
 def write_gdbinit(root: Path, sources: dict[str, str]) -> Path:
-    """Write, in the cache, the GDB commands that find the sources.
+    """Escreve, no cache, os comandos do GDB que acham os fontes.
 
-    The file gathers the paths of every library of the project, so a
-    second generation adds its lines to the ones already there.
+    O arquivo reúne os caminhos de todas as bibliotecas do projeto, de
+    modo que uma segunda geração acrescenta suas linhas às que já estão
+    lá.
 
     Parameters
     ----------
     root : Path
-        The cache folder.
+        A pasta do cache.
     sources : dict of {str: str}
-        The recorded path and the path of the sources.
+        O caminho registrado e o caminho dos fontes.
 
     Returns
     -------
     Path
-        The file, for `gdb -x`.
+        O arquivo, para `gdb -x`.
     """
     path = root / GDBINIT
     new = [
@@ -79,7 +80,7 @@ def write_gdbinit(root: Path, sources: dict[str, str]) -> Path:
 
 
 def _replace(path: Path, text: str) -> None:
-    """Write a file beside the old one and put it in its place."""
+    """Grava um arquivo ao lado do antigo e o põe no lugar."""
     with tempfile.NamedTemporaryFile(
         "w", encoding="utf-8", dir=path.parent, prefix=".tmp-", delete=False
     ) as stream:

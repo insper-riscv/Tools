@@ -1,4 +1,4 @@
-"""Tests for the `purity` rule of `check-tree`."""
+"""Testes da regra `purity` do `check-tree`."""
 
 import argparse
 from pathlib import Path
@@ -18,19 +18,19 @@ from riscv_tools.tree_check import purity as purity_module
 
 
 def _write(root: Path, relative: str, text: str) -> None:
-    """Write one file, creating its folders."""
+    """Grava um arquivo, criando as pastas dele."""
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
 
 def _purity(root: Path, kind: str = "memory") -> list[str]:
-    """Run only the `purity` rule."""
+    """Roda só a regra `purity`."""
     return check_tree(root, kind, ["purity"])
 
 
 def test_a_portable_tree_passes(tmp_path: Path) -> None:
-    """A file that names no board, family or primitive is clean."""
+    """Arquivo sem nome de placa, família ou primitiva fica limpo."""
     _write(tmp_path, "src/ram.vhd", "-- a RAM that obeys the contract\n")
     check_equal(_purity(tmp_path), [])
 
@@ -50,7 +50,7 @@ def test_a_portable_tree_passes(tmp_path: Path) -> None:
 def test_a_vendor_primitive_outside_a_vendor_folder_fails(
     tmp_path: Path, term: str
 ) -> None:
-    """Each primitive of the data is reported with file and line."""
+    """Cada primitiva dos dados é relatada com arquivo e linha."""
     _write(tmp_path, "src/ram.vhd", f"entity ram is\nu: {term}\n")
     problems = _purity(tmp_path)
     check_equal(len(problems), 1)
@@ -64,7 +64,7 @@ def test_a_vendor_primitive_outside_a_vendor_folder_fails(
 def test_a_board_name_fails_in_any_spelling(
     tmp_path: Path, spelling: str
 ) -> None:
-    """Case, hyphen, underscore and no separator are the same board."""
+    """Caixa, hífen, sublinhado e sem separador dão a mesma placa."""
     _write(tmp_path, "src/top.vhd", f"-- for the {spelling} board\n")
     problems = _purity(tmp_path)
     check_equal(len(problems), 1)
@@ -72,7 +72,7 @@ def test_a_board_name_fails_in_any_spelling(
 
 
 def test_a_family_a_device_and_an_idcode_fail(tmp_path: Path) -> None:
-    """The family, the part number and the JTAG IDCODE are names too."""
+    """Família, part number e IDCODE do JTAG também são nomes."""
     _write(
         tmp_path,
         "src/top.vhd",
@@ -84,7 +84,7 @@ def test_a_family_a_device_and_an_idcode_fail(tmp_path: Path) -> None:
 
 
 def test_a_vendor_folder_is_exempt_at_any_depth(tmp_path: Path) -> None:
-    """`altera/` and `boards/` may name vendor, family and board."""
+    """`altera/` e `boards/` podem citar fornecedor, família e placa."""
     text = "u: altsyncram\n-- Cyclone V in the DE0-CV\n"
     _write(tmp_path, "src/block_ram/altera/ram.vhd", text)
     _write(tmp_path, "src/boards/de0-cv/top.vhd", text)
@@ -95,7 +95,7 @@ def test_a_vendor_folder_is_exempt_at_any_depth(tmp_path: Path) -> None:
 
 
 def test_a_word_that_only_looks_like_a_term_passes(tmp_path: Path) -> None:
-    """The boundary keeps Portuguese and unrelated words out."""
+    """A fronteira deixa fora palavras em português e sem relação."""
     _write(
         tmp_path,
         "src/a.vhd",
@@ -106,7 +106,7 @@ def test_a_word_that_only_looks_like_a_term_passes(tmp_path: Path) -> None:
 
 
 def test_only_the_listed_suffixes_are_read(tmp_path: Path) -> None:
-    """Documents and board files are not RTL sources."""
+    """Documentos e arquivos de placa não são fontes RTL."""
     _write(tmp_path, "docs/pt-br/a.md", "DE0-CV altsyncram\n")
     _write(tmp_path, "src/top.qsf", "set_global_assignment DE0-CV\n")
     _write(tmp_path, "src/pll.v", "altera_pll p();\n")
@@ -116,7 +116,7 @@ def test_only_the_listed_suffixes_are_read(tmp_path: Path) -> None:
 
 
 def test_the_first_line_and_the_count_are_reported(tmp_path: Path) -> None:
-    """Many hits of one term in a file make one problem."""
+    """Vários achados de um termo num arquivo dão um problema."""
     _write(tmp_path, "src/a.vhd", "x\naltpll\naltpll\nx\naltpll\n")
     check_equal(
         _purity(tmp_path),
@@ -130,7 +130,7 @@ def test_the_first_line_and_the_count_are_reported(tmp_path: Path) -> None:
 def test_an_exception_excuses_a_file_a_folder_or_a_pattern(
     tmp_path: Path,
 ) -> None:
-    """The three forms of path cover the files they match."""
+    """As três formas de caminho cobrem os arquivos que casam."""
     for name in ("a.vhd", "legacy/b.vhd", "gen/top_1.vhd", "c.vhd"):
         _write(tmp_path, f"src/{name}", "altpll\n")
     _write(
@@ -149,7 +149,7 @@ def test_an_exception_excuses_a_file_a_folder_or_a_pattern(
 def test_an_exception_needs_a_justification_and_a_file(
     tmp_path: Path,
 ) -> None:
-    """An exception without text or without a hit is a problem."""
+    """Exceção sem texto ou sem achado é um problema."""
     _write(tmp_path, "src/a.vhd", "altpll\n")
     _write(
         tmp_path,
@@ -167,7 +167,7 @@ def test_an_exception_needs_a_justification_and_a_file(
 def test_the_repository_adds_terms_folders_and_suffixes(
     tmp_path: Path,
 ) -> None:
-    """`paths.yaml` extends the data without replacing it."""
+    """O `paths.yaml` estende os dados sem substituí-los."""
     _write(tmp_path, "src/a.vhd", "-- my-board\n")
     _write(tmp_path, "src/vendor-x/b.vhd", "altpll my-board\n")
     _write(tmp_path, "src/c.tcl", "my-board\n")
@@ -189,7 +189,7 @@ def test_the_repository_adds_terms_folders_and_suffixes(
 def test_the_terms_come_from_the_data_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Changing `purity.yaml` changes the verdict, not the code."""
+    """Mudar o `purity.yaml` muda o veredito, não o código."""
     data = tmp_path / "data.yaml"
     data.write_text(
         "vendor_folders: [maker]\nsuffixes: [.vhd]\n"
@@ -207,7 +207,7 @@ def test_the_terms_come_from_the_data_file(
 
 
 def test_a_submodule_is_left_to_its_own_repository(tmp_path: Path) -> None:
-    """The walk skips the folders the `.gitmodules` declares."""
+    """A varredura pula as pastas que o `.gitmodules` declara."""
     _write(tmp_path, "src/common/a.vhd", "altpll\n")
     _write(
         tmp_path,
@@ -218,7 +218,7 @@ def test_a_submodule_is_left_to_its_own_repository(tmp_path: Path) -> None:
 
 
 def test_the_rule_is_opt_in_and_for_the_vhdl_kinds(tmp_path: Path) -> None:
-    """The default run leaves it out; non-VHDL kinds reject it."""
+    """A execução padrão a omite, e tipos sem VHDL a recusam."""
     _write(tmp_path, "src/a.vhd", "altpll\n")
     check_not_in("purity", rule_names("memory"))
     check_in("purity", opt_in_rules("top"))
@@ -232,7 +232,7 @@ def test_cmd_check_tree_runs_the_rule(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The command exits 1 with a `TREE purity` line, or 0 if clean."""
+    """O comando sai com 1 e linha `TREE purity`, ou 0 se limpo."""
     _write(tmp_path, "src/a.vhd", "altpll\n")
     args = argparse.Namespace(
         kind="memory", only="purity", root=str(tmp_path), config=None

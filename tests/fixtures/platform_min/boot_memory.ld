@@ -1,4 +1,4 @@
-/* Linker script for boot_memory.S alone: the boot memory image. */
+/* Linker script só do boot_memory.S, a imagem da memória de boot. */
 
 MEMORY
 {

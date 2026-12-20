@@ -1,4 +1,4 @@
-"""Tests of the MAX 10 ADC shell, the vendor IP and the pin roles."""
+"""Testes da casca do ADC do MAX 10, do IP de fornecedor e dos pinos."""
 
 from pathlib import Path
 
@@ -22,20 +22,20 @@ SOURCES = (
 
 
 def _edit(path: Path, old: str, new: str) -> None:
-    """Replace a text in a file of the example."""
+    """Troca um texto num arquivo do exemplo."""
     path.write_text(
         path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8"
     )
 
 
 def _text(result: Generated, suffix: str) -> str:
-    """Join the lines of the generated file with the suffix."""
+    """Junta as linhas do arquivo gerado com o sufixo."""
     name = next(n for n in result.files if n.endswith(suffix))
     return " ".join(result.files[name].split())
 
 
 def _with_sources(req: GenerateRequest) -> GenerateRequest:
-    """Give the request the sources that hold the ADC instance."""
+    """Dá ao pedido os fontes que têm a instância do ADC."""
     return GenerateRequest(
         req.platform_file,
         req.board,
@@ -47,7 +47,7 @@ def _with_sources(req: GenerateRequest) -> GenerateRequest:
 
 
 def test_the_ip_is_recognised_by_the_file_that_instances_it() -> None:
-    """The `.qip` line and the script point at the generator."""
+    """A linha do `.qip` e o script apontam para o gerador."""
     found = vendor_ip(SOURCES, PLATFORM)
     check_equal(
         found.qsf_lines,
@@ -61,7 +61,7 @@ def test_the_ip_is_recognised_by_the_file_that_instances_it() -> None:
 
 
 def test_no_ip_without_the_instance() -> None:
-    """Sources without the file add nothing to the project."""
+    """Fontes sem o arquivo não somam nada ao projeto."""
     found = vendor_ip(("a.vhd", "b.v"), PLATFORM)
     check_equal(vendor_ip(SOURCES, {}).qsf_lines, ())
     check_equal(found.qsf_lines, ())
@@ -71,7 +71,7 @@ def test_no_ip_without_the_instance() -> None:
 def test_the_ip_script_does_not_expand_the_generator_path(
     tmp_path: Path,
 ) -> None:
-    """A folder named `$(...)` is a folder, not a command."""
+    """Uma pasta chamada `$(...)` é pasta, não comando."""
     found = vendor_ip(("$(touch ran)/max10_adc_ip.vhd",), PLATFORM)
     script = tmp_path / "generate_ip.sh"
     script.write_text(found.files["generate_ip.sh"], encoding="utf-8")
@@ -86,7 +86,7 @@ def test_the_ip_script_does_not_expand_the_generator_path(
 
 
 def test_the_project_carries_the_ip(tmp_path: Path) -> None:
-    """The `.qsf` includes the `.qip` and the script is written."""
+    """O `.qsf` inclui o `.qip` e o script é gravado."""
     result = generate(_with_sources(request(tmp_path, "adc")))
     qsf = _text(result, ".qsf")
     check_in("QIP_FILE max10_adc_core/synthesis/max10_adc_core.qip", qsf)
@@ -95,14 +95,14 @@ def test_the_project_carries_the_ip(tmp_path: Path) -> None:
 
 
 def test_a_project_without_the_adc_has_no_ip(tmp_path: Path) -> None:
-    """The other platforms get neither the line nor the script."""
+    """As outras plataformas não ganham a linha nem o script."""
     result = generate(_with_sources(request(tmp_path, "ir")))
     check_not_in("generate_ip.sh", " ".join(result.files))
     check_not_in("QIP_FILE max10", _text(result, ".qsf"))
 
 
 def test_the_sdc_has_the_10_mhz_clock(tmp_path: Path) -> None:
-    """ADC_CLK_10 is a 100 ns clock, asynchronous to the SoC."""
+    """ADC_CLK_10 é um relógio de 100 ns, assíncrono ao SoC."""
     sdc = _text(generate(request(tmp_path, "adc")), ".sdc")
     check_in("create_clock -name ADC_CLK_10 -period 100.000", sdc)
     check_in(
@@ -111,7 +111,7 @@ def test_the_sdc_has_the_10_mhz_clock(tmp_path: Path) -> None:
 
 
 def test_the_usb_dma_pins_are_optional(tmp_path: Path) -> None:
-    """Without `dreq` and `dack` the entity ties them off."""
+    """Sem `dreq` e `dack` a entidade os amarra."""
     text = _text(generate(request(tmp_path, "usb")), "_top.vhd")
     check_in("i_otg_dreq => '0'", text)
     check_in("o_otg_dack => open", text)
@@ -120,7 +120,7 @@ def test_the_usb_dma_pins_are_optional(tmp_path: Path) -> None:
 def test_the_usb_dma_pins_are_wired_when_the_board_has_them(
     tmp_path: Path,
 ) -> None:
-    """A role that names `dreq` and `dack` reaches the entity."""
+    """Um papel que cita `dreq` e `dack` chega à entidade."""
     req = request(tmp_path, "usb")
     board = req.boards_dir / "example" / "board.yaml"
     both = "int: OTG_INT, dreq: OTG_DREQ, dack: OTG_DACK}"
@@ -131,7 +131,7 @@ def test_the_usb_dma_pins_are_wired_when_the_board_has_them(
 
 
 def test_two_peripherals_on_one_pin_are_an_error(tmp_path: Path) -> None:
-    """The I2C pair shared by the EEPROM and the ADXL345 is V25."""
+    """O par I2C dividido entre a EEPROM e o ADXL345 é V25."""
     req = request(tmp_path, "adxl345")
     board = req.boards_dir / "example" / "board.yaml"
     shared = "sclk: I2C_SCLK, mosi: I2C_SDAT,"

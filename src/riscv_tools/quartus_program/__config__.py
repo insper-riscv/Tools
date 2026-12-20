@@ -1,8 +1,8 @@
-"""Define defaults for compiling+programming the base Quartus bitstream.
+"""Define os padrões para compilar e programar o bitstream Quartus base.
 
-A project's config.yaml overrides these under `quartus:`,
-project_dir/project_name/sof_file/instr_mif_target are project-specific,
-no sane generic default.
+O config.yaml de um projeto os substitui em `quartus:`;
+project_dir/project_name/sof_file/instr_mif_target são específicos de
+cada projeto, sem um padrão genérico que faça sentido.
 """
 
 DEFAULTS = {
@@ -11,16 +11,17 @@ DEFAULTS = {
         "project_name": None,
         "sof_file": None,
         "instr_mif_target": None,
-        # When set (`platform`, `out`, and optionally `boards_dir` and
-        # `chips_dir`), `program` writes the project of that platform
-        # with `board generate` before compiling it, so the project is
-        # never a hand-written file.
+        # Quando definido (`platform`, `out` e, opcionalmente,
+        # `boards_dir` e `chips_dir`), `program` grava o projeto daquela
+        # plataforma com `board generate` antes de compilá-lo, de modo
+        # que o projeto nunca é um arquivo escrito à mão.
         "generate": None,
-        # Directories quartus_sh's incremental compilation caches under,
-        # deleted before every compile, since an instruction memory
-        # megafunction's init_file is a string parameter, not a tracked
-        # project source: changing it does NOT invalidate the cache on
-        # its own.
+        # Diretórios em que a compilação incremental do quartus_sh
+        # guarda cache, apagados antes de cada compilação, porque o
+        # init_file de uma megafunção de memória de instruções é um
+        # parâmetro de
+        # texto, e não um fonte acompanhado do projeto: mudá-lo NÃO
+        # invalida o cache por si só.
         "stale_cache_dirs": [
             "db",
             "incremental_db",

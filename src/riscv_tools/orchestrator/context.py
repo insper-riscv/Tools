@@ -1,4 +1,4 @@
-"""The state and the options shared by the runs of a suite."""
+"""O estado e as opções compartilhados pelas execuções de uma suíte."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,20 +9,20 @@ from riscv_tools.jtag import JtagLink
 
 @dataclass(frozen=True)
 class RunContext:
-    """The orchestration state shared by every test of a suite.
+    """O estado de orquestração compartilhado pelos testes de uma suíte.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Qual cabo/chip JTAG usar.
     build_dir : Path
-        Directory the RAM dumps are written into.
+        Diretório em que os dumps da RAM são gravados.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto consumidor.
     project_dir : Path
-        Path to the Quartus project directory.
+        Caminho do diretório do projeto Quartus.
     """
 
     cfg: dict[str, Any]
@@ -34,34 +34,35 @@ class RunContext:
 
 @dataclass(frozen=True)
 class SuiteOptions:
-    """The optional behaviors of run_suite.
+    """Os comportamentos opcionais de run_suite.
 
     Parameters
     ----------
     reconfigure : bool, optional
-        If True (the default), compile+program the board once before
-        running any test. If False, assume the board is ALREADY
-        correctly programmed; only use it when you are sure, since a
-        wrong guess looks like every test timing out.
+        Se True (o padrão), compila e programa a placa uma vez antes de
+        executar qualquer teste. Se False, presume que a placa JÁ está
+        corretamente programada; use só quando tiver certeza, pois um
+        palpite errado parece com todos os testes esgotando o tempo.
     results_path : Path, optional
-        If given, write the results here as JSON ({test_name: passed})
-        after every single test. None (the default) persists nothing.
+        Se for dado, grava os resultados aqui como JSON
+        ({nome_do_teste: passou}) depois de cada teste. None (o padrão)
+        não persiste nada.
     results_so_far : dict of {str: bool}, optional
-        Results of an earlier, interrupted invocation covering entries
-        NOT in this call's manifest, merged into the returned dict and
-        into results_path.
+        Resultados de uma invocação anterior interrompida, que cobrem
+        entradas que NÃO estão no manifesto desta chamada, mesclados no
+        dicionário retornado e em results_path.
     wait_for_hardware : bool, optional
-        If False (the default), a NeedsHumanInterventionError stops
-        the suite. If True, block until the JTAG chain is healthy
-        again, then retry the step that failed.
+        Se False (o padrão), um NeedsHumanInterventionError para a
+        suíte. Se True, bloqueia até a cadeia JTAG voltar a ficar
+        saudável e então repete o passo que falhou.
     durations : dict of {str: float}, optional
-        If given, mutated in place with the wall-clock seconds of each
-        test actually run.
+        Se for dado, é alterado no próprio objeto com os segundos de
+        relógio de cada teste efetivamente executado.
     skip_recompile : bool, optional
-        Only meaningful when reconfigure is True. If True, the initial
-        step is quartus_program.program_only (reprogram the already
-        built .sof) instead of a full recompile. Safe only when the
-        VHDL source has not changed since that .sof was built.
+        Só tem sentido quando reconfigure é True. Se True, o passo
+        inicial é quartus_program.program_only (reprogramar o .sof já
+        gerado) em vez de uma recompilação completa. Só é seguro quando
+        o código VHDL não mudou desde que aquele .sof foi gerado.
     """
 
     reconfigure: bool = True

@@ -441,15 +441,15 @@ set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to SW[9]
 
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
 
-# --- the SDRAM platform ----------------------------------------------------
-# the core is written in VHDL-2008
+# --- a plataforma SDRAM -----------------------------------------------------
+# o núcleo é escrito em VHDL-2008
 set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008
 
 set_instance_assignment -name PLL_COMPENSATION_MODE DIRECT -to "*sdram_platform_pll*|altera_pll:altera_pll_i*|*"
 set_instance_assignment -name PLL_AUTO_RESET OFF -to "*sdram_platform_pll*|altera_pll:altera_pll_i*|*"
 set_instance_assignment -name PLL_BANDWIDTH_PRESET AUTO -to "*sdram_platform_pll*|altera_pll:altera_pll_i*|*"
 
-# SDRAM pins (Table 3-13 of the DE0-CV manual)
+# pinos da SDRAM (tabela 3-13 do manual da DE0-CV)
 set_location_assignment PIN_W8 -to DRAM_ADDR[0]
 set_location_assignment PIN_T8 -to DRAM_ADDR[1]
 set_location_assignment PIN_U11 -to DRAM_ADDR[2]
@@ -529,7 +529,7 @@ set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to DRAM_CLK
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to DRAM_WE_N
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to DRAM_CS_N
 
-# registers inside the IO cells (see docs/SDRAM_BRINGUP.md)
+# registradores dentro das células de E/S (ver docs/SDRAM_BRINGUP.md)
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to DRAM_ADDR[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to DRAM_BA[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to DRAM_CAS_N
@@ -544,7 +544,7 @@ set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to DRAM_DQ[*]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to DRAM_DQ[*]
 set_instance_assignment -name PAD_TO_INPUT_REGISTER_DELAY 0 -to DRAM_DQ[*]
 
-# Synthesis and fitter effort chosen by the sweep of TX2.1 (documento 15): this mode and seed close the core
-# clocks at 50 MHz in the slow 85C model, where the default effort leaves them 1.3 to 2.9 ns short.
+# Esforço de síntese e de ajuste escolhido pela varredura do TX2.1 (documento 15). Este modo e esta semente fecham os
+# relógios do núcleo a 50 MHz no modelo lento de 85C, onde o esforço padrão os deixa 1,3 a 2,9 ns aquém.
 set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"
 set_global_assignment -name SEED 5

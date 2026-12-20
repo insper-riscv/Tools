@@ -1,29 +1,29 @@
-"""Read the IP-XACT sections of a repository's `paths.yaml`.
+"""Lê as seções de IP-XACT do `paths.yaml` de um repositório.
 
-Two sections hold the data a person writes; everything else in the
-IP-XACT files is generated from the VHDL.
+Duas seções guardam os dados que uma pessoa escreve. Todo o resto dos
+arquivos IP-XACT é gerado a partir do VHDL.
 
 ```yaml
 ipxact:
-  # Entities (or components of `provides`) with no IP-XACT component,
-  # and the reason; the list changes only with a justification.
+  # Entidades (ou componentes de `provides`) sem componente IP-XACT,
+  # e o motivo; a lista só muda com justificativa.
   exceptions:
-    sdram_ctrl: the limit of a port calls dram_a_bits
+    sdram_ctrl: o limite de uma porta chama dram_a_bits
 
 interfaces:
-  generic_register:          # an entity
-    buses:                   # the bus interfaces of the entity
-      - name: clock          # unique in the entity
-        contract: clock      # the bus definition the interface follows
+  generic_register:          # uma entidade
+    buses:                   # as interfaces de barramento da entidade
+      - name: clock          # único na entidade
+        contract: clock      # a definição de barramento seguida
         role: target         # initiator, target, system, ...
-        ports: {prefix: i_clk}      # or {names: [i_clk, i_rst]}
-    unbound:                 # ports that belong to no interface
-      i_d: data input with no bus contract
+        ports: {prefix: i_clk}      # ou {names: [i_clk, i_rst]}
+    unbound:                 # portas que não são de nenhuma interface
+      i_d: entrada de dados sem contrato de barramento
 ```
 
-A port belongs to exactly one interface or is listed in `unbound` with
-its justification; the check that every port is covered runs with the
-bus definitions.
+Uma porta pertence a exatamente uma interface ou é listada em `unbound`
+com a sua justificativa. A verificação de que toda porta está coberta
+roda junto com as definições de barramento.
 """
 
 from dataclasses import dataclass
@@ -47,21 +47,21 @@ ROLES = frozenset(
 
 @dataclass(frozen=True)
 class Bus:
-    """A bus interface of an entity.
+    """Uma interface de barramento de uma entidade.
 
     Parameters
     ----------
     name : str
-        The interface name, unique in the entity.
+        O nome da interface, único na entidade.
     contract : str
-        The name of the bus definition it follows.
+        O nome da definição de barramento que ela segue.
     role : str
-        The interface mode (`ROLES`).
+        O modo da interface (`ROLES`).
     prefix : str
-        The prefix of the ports that belong to it, empty when `names`
-        lists them.
+        O prefixo das portas que pertencem a ela, vazio quando `names`
+        as lista.
     names : tuple of str
-        The ports that belong to it by name.
+        As portas que pertencem a ela pelo nome.
     """
 
     name: str
@@ -73,14 +73,14 @@ class Bus:
 
 @dataclass(frozen=True)
 class EntityInterfaces:
-    """The interface data of one entity.
+    """Os dados de interface de uma entidade.
 
     Parameters
     ----------
     buses : tuple of Bus
-        The bus interfaces.
+        As interfaces de barramento.
     unbound : dict of str to str
-        The ports that belong to no interface and why.
+        As portas que não são de nenhuma interface, e o motivo.
     """
 
     buses: tuple[Bus, ...]
@@ -88,7 +88,7 @@ class EntityInterfaces:
 
 
 def _section(root: Path) -> dict[str, Any]:
-    """Read `paths.yaml` as a mapping, empty when absent."""
+    """Lê o `paths.yaml` como mapeamento, vazio quando não existe."""
     manifest = root / "paths.yaml"
     if not manifest.is_file():
         return {}
@@ -97,17 +97,17 @@ def _section(root: Path) -> dict[str, Any]:
 
 
 def exceptions(root: Path) -> tuple[dict[str, str], list[str]]:
-    """Read the entities that have no component, with their reasons.
+    """Lê as entidades que não têm componente, com os motivos.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     tuple of (dict of str to str, list of str)
-        The exceptions and one line for each malformation.
+        As exceções e uma linha para cada erro de formação.
     """
     raw = _section(root).get("ipxact")
     if raw is None:
@@ -128,7 +128,7 @@ def exceptions(root: Path) -> tuple[dict[str, str], list[str]]:
 def _ports(
     where: str, raw: Any, problems: list[str]
 ) -> tuple[str, tuple[str, ...]]:
-    """Read the `prefix` and the `names` of an interface."""
+    """Lê o `prefix` e os `names` de uma interface."""
     if not isinstance(raw, dict):
         return "", ()
     listed = cast("dict[str, Any]", raw)
@@ -141,7 +141,7 @@ def _ports(
 
 
 def _bus(entity: str, raw: Any, problems: list[str]) -> Bus | None:
-    """Read one bus interface, reporting what is malformed."""
+    """Lê uma interface de barramento e relata o que está malformado."""
     where = f"interfaces.{entity}.buses"
     if not isinstance(raw, dict):
         problems.append(f"{where}: an interface is a mapping")
@@ -171,7 +171,7 @@ def _bus(entity: str, raw: Any, problems: list[str]) -> Bus | None:
 def _entity(
     name: str, raw: Any, problems: list[str]
 ) -> EntityInterfaces | None:
-    """Read the interface data of one entity."""
+    """Lê os dados de interface de uma entidade."""
     if not isinstance(raw, dict):
         problems.append(f"interfaces.{name}: a mapping with buses and unbound")
         return None
@@ -196,7 +196,7 @@ def _entity(
 
 
 def _unbound(name: str, raw: Any, problems: list[str]) -> dict[str, str]:
-    """Read the ports that belong to no interface and their reasons."""
+    """Lê as portas que não são de nenhuma interface e os motivos."""
     listed = cast("dict[Any, Any]", raw) if isinstance(raw, dict) else None
     if listed is None or not all(
         isinstance(v, str) and v.strip() for v in listed.values()
@@ -209,17 +209,17 @@ def _unbound(name: str, raw: Any, problems: list[str]) -> dict[str, str]:
 def load_interfaces(
     root: Path,
 ) -> tuple[dict[str, EntityInterfaces], list[str]]:
-    """Read the `interfaces` section of the repository.
+    """Lê a seção `interfaces` do repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     tuple of (dict of str to EntityInterfaces, list of str)
-        The data of each entity and one line for each malformation.
+        Os dados de cada entidade e uma linha por erro de formação.
     """
     raw = _section(root).get("interfaces")
     if raw is None:
@@ -236,17 +236,17 @@ def load_interfaces(
 
 
 def manifest_problems(root: Path) -> list[str]:
-    """List what is malformed in the IP-XACT sections of `paths.yaml`.
+    """Lista o que está malformado nas seções IP-XACT do `paths.yaml`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        One line for each malformation, empty when both sections are
-        absent or well formed.
+        Uma linha por erro de formação, vazia quando as duas seções não
+        existem ou estão bem formadas.
     """
     return [*exceptions(root)[1], *load_interfaces(root)[1]]

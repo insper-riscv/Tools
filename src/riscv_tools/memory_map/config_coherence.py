@@ -1,10 +1,10 @@
-"""Check that the `config_pkg` and the package of the map agree.
+"""Confere se o `config_pkg` e o pacote do mapa concordam.
 
-The first stage of the migration writes the constants that both packages
-carry (the extensions, the caches, the memory on the bus and the memory
-map) in both files. `check-memory-map` reads the two files of a
-platform that asks for both (`generate.vhdl` and `generate.config_pkg`)
-and fails when a constant has another value in each.
+A primeira etapa da migração escreve nos dois arquivos as constantes que
+ambos os pacotes levam (as extensões, os caches, a memória no barramento
+e o mapa de memória). O `check-memory-map` lê os dois arquivos de uma
+plataforma que pede ambos (`generate.vhdl` e `generate.config_pkg`) e
+falha quando uma constante tem outro valor em cada um.
 """
 
 import re
@@ -38,7 +38,7 @@ _BIT_STRING = re.compile(r'x"([0-9A-F]+)"', re.I)
 
 
 def _constants(text: str) -> dict[str, str]:
-    """Read the value text of every constant of a VHDL file."""
+    """Lê o texto do valor de cada constante de um arquivo VHDL."""
     code = re.sub(r"--[^\n]*", "", text)
     return {
         name.upper(): value.strip() for name, value in _CONSTANT.findall(code)
@@ -46,18 +46,19 @@ def _constants(text: str) -> dict[str, str]:
 
 
 def _number(value: str) -> int | bool | None:
-    """Read the value of a constant that this module writes.
+    """Lê o valor de uma constante que este módulo escreve.
 
     Parameters
     ----------
     value : str
-        The text after `:=`.
+        O texto depois de `:=`.
 
     Returns
     -------
     int or bool or None
-        A boolean, a natural, a hexadecimal address literal or a bit
-        string of slots; None when the text is none of them.
+        Um booleano, um natural, um literal de endereço em hexadecimal
+        ou uma cadeia de bits de slots; None quando o texto não é nenhum
+        deles.
     """
     # O VHDL não distingue maiúsculas.
     if value.lower() in ("true", "false"):
@@ -75,22 +76,22 @@ def _number(value: str) -> int | bool | None:
 def _disagrees(
     old: dict[str, str], new: dict[str, str]
 ) -> list[tuple[str, str, int | bool, int | bool]]:
-    """List the constants that the two files carry with other values.
+    """Lista constantes que os dois arquivos levam com outros valores.
 
     Parameters
     ----------
     old : dict of {str: str}
-        The constants of the package of the map.
+        As constantes do pacote do mapa.
     new : dict of {str: str}
-        The constants of the `config_pkg`.
+        As constantes do `config_pkg`.
 
     Returns
     -------
     list of tuple of (str, str, int or bool, int or bool)
-        The name in the map package, the name in the `config_pkg`, the
-        value of the first (in bytes where it was in KiB) and the value
-        of the second. A constant missing in either file, or of another
-        kind, is not compared.
+        O nome no pacote do mapa, o nome no `config_pkg`, o valor do
+        primeiro (em bytes onde era em KiB) e o valor do segundo. Uma
+        constante que falta em um dos arquivos, ou é de outro tipo, não
+        é comparada.
     """
     found: list[tuple[str, str, int | bool, int | bool]] = []
     # Com a janela direta, o config_pkg traz a visão do hardware: a
@@ -117,22 +118,22 @@ def _disagrees(
 
 
 def coherence_problems(platform: dict[str, Any], root: Path) -> list[Mismatch]:
-    """Compare the `config_pkg` on disk with the package of the map.
+    """Compara o `config_pkg` em disco com o pacote do mapa.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `generate.vhdl` and `generate.config_pkg`
-        give the two files.
+        A plataforma carregada. `generate.vhdl` e `generate.config_pkg`
+        dão os dois arquivos.
     root : Path
-        The project root the paths are relative to.
+        A raiz do projeto a que os caminhos são relativos.
 
     Returns
     -------
     list of Mismatch
-        A missing file, or a constant that has another value in the
-        other file. Empty when the platform does not ask for both
-        files.
+        Um arquivo que falta, ou uma constante que tem outro valor no
+        outro arquivo. Vazio quando a plataforma não pede os dois
+        arquivos.
     """
     wanted = platform_dict(platform, "generate")
     map_spec = cast(dict[str, Any], wanted.get("vhdl") or {})
@@ -164,23 +165,23 @@ def coherence_problems(platform: dict[str, Any], root: Path) -> list[Mismatch]:
 def stale_problems(
     platform: dict[str, Any], platform_path: Path, root: Path
 ) -> list[Mismatch]:
-    """Compare the `config_pkg` on disk with the one the Tools write.
+    """Compara o `config_pkg` em disco com o que os Tools escrevem.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform; `generate.config_pkg` names the file.
+        A plataforma carregada; `generate.config_pkg` nomeia o arquivo.
     platform_path : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root the path is relative to.
+        A raiz do projeto a que o caminho é relativo.
 
     Returns
     -------
     list of Mismatch
-        One entry naming the constants that are missing, left over or
-        with another value. Empty when the platform asks for no
-        `config_pkg` or the file is not there.
+        Uma entrada que nomeia as constantes que faltam, sobram ou têm
+        outro valor. Vazio quando a plataforma não pede um `config_pkg`
+        ou o arquivo não existe.
     """
     wanted_files = platform_dict(platform, "generate")
     spec = cast(dict[str, Any], wanted_files.get("config_pkg") or {})

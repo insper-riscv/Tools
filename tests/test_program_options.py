@@ -1,7 +1,7 @@
-"""Tests for the compile options of `program` and its compile script.
+"""Testes das opções de compilação do `program` e do script dele.
 
-The old scripts (`de0-cv_synth.tcl`, `de0-cv_program.sh`) are kept
-as fixtures: the new path must do what they do.
+Os scripts antigos (`de0-cv_synth.tcl`, `de0-cv_program.sh`) ficam como
+fixtures. O caminho novo tem de fazer o que eles fazem.
 """
 
 import argparse
@@ -40,7 +40,7 @@ TCLSH = shutil.which("tclsh")
 
 
 def _tclsh() -> str:
-    """Return the tclsh path, or skip the test without one."""
+    """Dá o caminho do tclsh, ou pula o teste sem ele."""
     if TCLSH is None:
         pytest.skip("tclsh not installed")
     return TCLSH
@@ -63,7 +63,7 @@ DRIVER = textwrap.dedent(
 
 
 def _tcl_log(script: Path, args: str, tmp: Path) -> list[str]:
-    """Run a Quartus Tcl script under tclsh with recording stubs."""
+    """Roda um Tcl do Quartus no tclsh com stubs que registram."""
     driver = tmp / "driver.tcl"
     driver.write_text(DRIVER)
     done = run_tool(
@@ -95,7 +95,7 @@ def _tcl_log(script: Path, args: str, tmp: Path) -> list[str]:
 def test_the_compile_script_does_what_the_synth_script_does(
     tmp_path: Path, old: str, new: str
 ) -> None:
-    """The recorded Quartus calls are the same for the DE0-CV."""
+    """As chamadas ao Quartus registradas são as mesmas na DE0-CV."""
     shutil.copy(HAND / "de0-cv_synth.tcl", tmp_path / "de0-cv_synth.tcl")
     before = _tcl_log(tmp_path / "de0-cv_synth.tcl", old, tmp_path)
     after = _tcl_log(program_core.COMPILE_TCL, new, tmp_path)
@@ -105,7 +105,7 @@ def test_the_compile_script_does_what_the_synth_script_does(
 
 @pytest.mark.skipif(TCLSH is None, reason="tclsh not installed")
 def test_fit_and_sta_run_the_stages_in_order(tmp_path: Path) -> None:
-    """`fit` adds the fitter and `sta` adds the timing analysis."""
+    """`fit` soma o ajuste e `sta` soma a análise de tempo."""
     fit = _tcl_log(program_core.COMPILE_TCL, "p 5 fit", tmp_path)
     sta = _tcl_log(program_core.COMPILE_TCL, "p 5 sta", tmp_path)
     check_equal(
@@ -126,7 +126,7 @@ def test_fit_and_sta_run_the_stages_in_order(tmp_path: Path) -> None:
 def test_the_compile_script_refuses_bad_arguments(
     tmp_path: Path, args: str
 ) -> None:
-    """Seed, stop point, generics and arity are validated."""
+    """Seed, ponto de parada, generics e aridade são validados."""
     driver = tmp_path / "driver.tcl"
     driver.write_text(DRIVER)
     done = run_tool(
@@ -146,7 +146,7 @@ def test_the_compile_script_refuses_bad_arguments(
 
 
 def test_the_compile_command_without_options_is_the_direct_flow() -> None:
-    """Without new options the compile is exactly what it was."""
+    """Sem opções novas a compilação é exatamente a de antes."""
     check_equal(
         compile_command("de0-cv", CompileOptions()),
         ["quartus_sh", "--flow", "compile", "de0-cv"],
@@ -158,7 +158,7 @@ def test_the_compile_command_without_options_is_the_direct_flow() -> None:
 
 
 def test_the_compile_command_with_options_uses_the_script() -> None:
-    """Seed, generics and stop point go to the single script."""
+    """Seed, generics e ponto de parada vão para o script único."""
     command = compile_command(
         "p",
         CompileOptions(
@@ -176,14 +176,14 @@ def test_the_compile_command_with_options_uses_the_script() -> None:
 
 
 def test_generics_are_parsed_and_checked() -> None:
-    """Only NAME=INTEGER is accepted."""
+    """Só NOME=INTEIRO é aceito."""
     check_equal(parse_generics(["A=1", "B_2=30"]), (("A", 1), ("B_2", 30)))
     with pytest.raises(ValueError, match="NAME=INTEGER"):
         parse_generics(["A=x"])
 
 
 def test_programming_follows_the_options() -> None:
-    """Compile-only and any stop point skip the programmer."""
+    """Só compilar e qualquer ponto de parada pulam o programador."""
     check(CompileOptions().programs)
     check(CompileOptions(seed=4).programs)
     check(not CompileOptions(compile_only=True).programs)
@@ -193,7 +193,7 @@ def test_programming_follows_the_options() -> None:
 def test_the_chain_compiles_then_programs_unless_compile_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """One `bash -c` chain, with the programmer only when asked."""
+    """Uma cadeia `bash -c`, com o programador só quando pedido."""
     seen: list[list[str]] = []
     monkeypatch.setattr(program_core, "_run_captured", seen.append)
     project = QuartusProject(
@@ -209,7 +209,7 @@ def test_the_chain_compiles_then_programs_unless_compile_only(
 
 
 def _fake_tools(directory: Path, log: Path) -> None:
-    """Put a fake `jtagconfig` and `quartus_pgm` ahead on PATH."""
+    """Põe `jtagconfig` e `quartus_pgm` de mentira à frente no PATH."""
     directory.mkdir()
     (directory / "jtagconfig").write_text(
         "#!/bin/sh\necho '1) USB-Blaster [1-2]'\n"
@@ -223,7 +223,7 @@ def _fake_tools(directory: Path, log: Path) -> None:
 def test_program_only_runs_what_the_program_script_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Same `quartus_pgm` arguments as the old script, same cable."""
+    """Os mesmos argumentos do `quartus_pgm` do script antigo e cabo."""
     bin_dir = tmp_path / "bin"
     old_log, new_log = tmp_path / "old.log", tmp_path / "new.log"
     _fake_tools(bin_dir, old_log)
@@ -251,7 +251,7 @@ def test_program_only_runs_what_the_program_script_runs(
 
 
 def _config(tmp_path: Path) -> Path:
-    """Write the config of a project with a Quartus section."""
+    """Grava a configuração de um projeto com seção Quartus."""
     write_config(
         tmp_path,
         {
@@ -268,7 +268,7 @@ def _config(tmp_path: Path) -> Path:
 
 
 def _args(tmp_path: Path, **changes: object) -> argparse.Namespace:
-    """Build the arguments of `program`."""
+    """Monta os argumentos do `program`."""
     base: dict[str, object] = {
         "config": str(_config(tmp_path)),
         "root": str(tmp_path),
@@ -286,7 +286,7 @@ def _args(tmp_path: Path, **changes: object) -> argparse.Namespace:
 def test_program_compile_only_needs_no_mif_and_no_cable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A compile-only run detects no cable."""
+    """Uma execução só de compilação não detecta cabo."""
     calls: list[tuple[QuartusProject, CompileOptions]] = []
 
     def fake(
@@ -315,7 +315,7 @@ def test_program_compile_only_needs_no_mif_and_no_cable(
 def test_program_programs_through_the_selected_cable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Programming takes the cable the board selection picked."""
+    """A programação usa o cabo que a escolha de placa apontou."""
     calls: list[QuartusProject] = []
 
     def link(_cfg: object) -> JtagLink:
@@ -331,7 +331,7 @@ def test_program_programs_through_the_selected_cable(
 
 
 def test_program_without_mif_or_compile_only_fails(tmp_path: Path) -> None:
-    """Programming needs the image."""
+    """A programação precisa da imagem."""
     with pytest.raises(SystemExit):
         board_cmd.cmd_program(_args(tmp_path))
 
@@ -339,7 +339,7 @@ def test_program_without_mif_or_compile_only_fails(tmp_path: Path) -> None:
 def test_program_writes_the_generated_project_first(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With `quartus.generate` the project is written, then compiled."""
+    """Com `quartus.generate` o projeto é gravado e depois compilado."""
     order: list[str] = []
     seen: list[ProjectRequest] = []
 

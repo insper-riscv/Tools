@@ -1,4 +1,4 @@
-"""Rule docstring_900: a comment above each declaration."""
+"""Regra docstring_900: um comentário acima de cada declaração."""
 
 import re
 from typing import override
@@ -25,17 +25,17 @@ _CLOSES = frozenset(
 
 
 def _elements(tokens: list[Tok]) -> list[tuple[int, str]]:
-    """Find the first line of each generic and port.
+    """Acha a primeira linha de cada generic e port.
 
     Parameters
     ----------
     tokens : list of Tok
-        The tokens of the file.
+        Os tokens do arquivo.
 
     Returns
     -------
     list of tuple of int and str
-        The line and the clause (`generic` or `port`) of each element.
+        A linha e a cláusula (`generic` ou `port`) de cada elemento.
     """
     found: list[tuple[int, str]] = []
     clause = ""
@@ -54,17 +54,17 @@ def _elements(tokens: list[Tok]) -> list[tuple[int, str]]:
 
 
 def _statements(tokens: list[Tok]) -> list[tuple[int, str]]:
-    """Find the line of each declaration written as a statement.
+    """Acha a linha de cada declaração escrita como comando.
 
     Parameters
     ----------
     tokens : list of Tok
-        The tokens of the file.
+        Os tokens do arquivo.
 
     Returns
     -------
     list of tuple of int and str
-        The line and the kind of each declaration.
+        A linha e o tipo de cada declaração.
     """
     return [
         (tok.line, _STATEMENTS[tok.kind])
@@ -74,13 +74,12 @@ def _statements(tokens: list[Tok]) -> list[tuple[int, str]]:
 
 
 class rule_docstring_900(LocalRule):
-    """Require a comment on the line above each declaration.
+    """Exige um comentário na linha acima de cada declaração.
 
-    Covers `generic`, `port`, `constant`, `subtype`, `type`, `signal`,
-    `alias` and `variable`. A comment at the end of the line does not
-    count, and neither does a line of separator (CONTRIBUTING, section
-    3). The parameters of a function or procedure are not declarations
-    for this rule.
+    Cobre `generic`, `port`, `constant`, `subtype`, `type`, `signal`,
+    `alias` e `variable`. Um comentário no fim da linha não conta, nem
+    uma linha de separador (CONTRIBUTING, seção 3). Os parâmetros de uma
+    função ou procedimento não são declarações para esta regra.
     """
 
     group = "docstring"
@@ -88,17 +87,17 @@ class rule_docstring_900(LocalRule):
 
     @override
     def find(self, vhdl_file: VhdlFile) -> list[tuple[int, str]]:
-        """Report each declaration without its comment above.
+        """Relata cada declaração sem o comentário acima.
 
         Parameters
         ----------
         vhdl_file : VhdlFile
-            The file the VSG parsed.
+            O arquivo que o VSG analisou.
 
         Returns
         -------
         list of tuple of int and str
-            The line and the message of each declaration.
+            A linha e a mensagem de cada declaração.
         """
         lines = vhdl_file.get_lines()
         tokens = scan(vhdl_file)

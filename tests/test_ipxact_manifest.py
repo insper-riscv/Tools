@@ -1,4 +1,4 @@
-"""Tests for the IP-XACT sections of paths.yaml and the vendor stub."""
+"""Testes das seções IP-XACT do paths.yaml e do stub de fornecedor."""
 
 from pathlib import Path
 
@@ -34,13 +34,13 @@ interfaces:
 
 
 def _paths(tmp_path: Path, text: str) -> Path:
-    """Write a paths.yaml."""
+    """Grava um paths.yaml."""
     (tmp_path / "paths.yaml").write_text(text)
     return tmp_path
 
 
 def test_sections_are_read(tmp_path: Path) -> None:
-    """Exceptions, buses and unbound ports come out as written."""
+    """Exceções, barramentos e portas soltas saem como escritos."""
     root = _paths(tmp_path, GOOD)
     found_exceptions, problems_exceptions = exceptions(root)
     check_equal(found_exceptions, {"sdram_ctrl": "the limit calls a function"})
@@ -55,13 +55,13 @@ def test_sections_are_read(tmp_path: Path) -> None:
 
 
 def test_absent_sections_are_fine(tmp_path: Path) -> None:
-    """A repository with neither section has no problem."""
+    """Um repositório sem nenhuma das seções não tem problema."""
     check_equal(manifest_problems(_paths(tmp_path, "repository: X\n")), [])
     check_equal(manifest_problems(tmp_path / "nowhere"), [])
 
 
 def test_malformed_sections_are_reported(tmp_path: Path) -> None:
-    """Every malformation names the place it is in."""
+    """Cada malformação diz o lugar onde está."""
     bad = """\
 ipxact:
   exceptions:
@@ -87,7 +87,7 @@ interfaces:
 
 
 def test_tree_manifest_rule_reports_them(tmp_path: Path) -> None:
-    """The manifest rule of check-tree includes the IP-XACT sections."""
+    """A regra manifest do check-tree inclui as seções IP-XACT."""
     root = _paths(
         tmp_path,
         "provides:\n  a:\n    sources: [src/a.vhd]\ninterfaces:\n  e: 3\n",
@@ -99,7 +99,7 @@ def test_tree_manifest_rule_reports_them(tmp_path: Path) -> None:
 
 
 def test_vendor_stub() -> None:
-    """The stub keeps the entity and the line numbers."""
+    """O stub mantém a entidade e os números de linha."""
     text = (
         "library ieee;\nlibrary altera_mf;\nuse altera_mf.all;\n"
         "entity e is\n  port (i : in bit);\nend entity;\n"
@@ -135,7 +135,7 @@ def test_vendor_stub() -> None:
 def test_a_value_that_is_not_a_list_is_reported(
     tmp_path: Path, body: str, part: str
 ) -> None:
-    """A null or a string never breaks the read or splits in letters."""
+    """Nulo ou texto não quebra a leitura nem se divide em letras."""
     root = _paths(tmp_path, f"interfaces:\n  e: {body}\n")
     found, problems = load_interfaces(root)
     check_in(part, " | ".join(problems))

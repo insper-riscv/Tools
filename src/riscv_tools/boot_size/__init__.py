@@ -1,4 +1,4 @@
-"""Measures the assembled boot memory against the BOOT_MEMORY."""
+"""Mede a memória de boot montada em relação à BOOT_MEMORY."""
 
 from riscv_tools.boot_size.core import (
     BootSize,

@@ -1,8 +1,9 @@
-"""Prepare and launch Spike runs, shared by golden and spike-run.
+"""Prepara e lança execuções do Spike, comuns ao golden e ao spike-run.
 
-Spike and the GCC binutils come from the toolchain installed on the
-workstation; this module only builds the command line, adds the symbols
-Spike needs to an ELF copy, and checks the installed Spike is usable.
+O Spike e os binutils do GCC vêm da toolchain instalada na workstation.
+Este módulo só monta a linha de comando, acrescenta a uma cópia do ELF
+os símbolos que o Spike precisa e confere se o Spike instalado é
+utilizável.
 """
 
 import functools
@@ -16,10 +17,11 @@ from pathlib import Path
 
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
-# `nm`'s default output has exactly 3 whitespace-separated fields per
-# symbol line: address, type, name.
+# A saída padrão do `nm` tem exatamente 3 campos separados por espaço em
+# cada linha de símbolo: endereço, tipo, nome.
 _NM_LINE_FIELDS = 3
-# Size in bytes of Spike's HTIF tohost register; fromhost follows it.
+# Tamanho em bytes do registrador tohost do HTIF do Spike; o fromhost
+# vem logo depois.
 _HTIF_REGISTER_BYTES = 8
 _SETUP_HINT = (
     "install Spike as described in insper-riscv/Infra's SPIKE_SETUP.md "
@@ -29,26 +31,26 @@ _SETUP_HINT = (
 
 @dataclass(frozen=True)
 class SpikeTarget:
-    """The settings of one Spike run, shared by every ELF it runs.
+    """Os ajustes de uma execução do Spike, comuns a todos os ELFs.
 
     Attributes
     ----------
     spike_bin : str
-        `spike` binary name/path (see require_spike).
+        Nome ou caminho do binário `spike` (veja require_spike).
     nm_bin : str
-        `nm` binary for the target toolchain, used to resolve the
-        entry and tohost symbols.
+        Binário `nm` da toolchain do alvo, usado para resolver os
+        símbolos de entrada e tohost.
     isa : str
-        `--isa=` value; should match the test's own march.
+        Valor de `--isa=`; deve corresponder ao march do próprio teste.
     mem_regions : list of (int, int)
-        (base, size) byte pairs, one per region of real memory.
+        Pares (base, tamanho) em bytes, um por região de memória real.
     tohost_symbol : str
-        Symbol the program writes its verdict to.
+        Símbolo em que o programa escreve o veredito.
     entry_symbol : str
-        Symbol execution starts at.
+        Símbolo em que a execução começa.
     objcopy_bin : str
-        `objcopy` binary for the target toolchain, used to add the
-        symbols Spike needs to a copy of the ELF.
+        Binário `objcopy` da toolchain do alvo, usado para acrescentar a
+        uma cópia do ELF os símbolos que o Spike precisa.
     """
 
     spike_bin: str
@@ -61,21 +63,21 @@ class SpikeTarget:
 
 
 def nm_listing(nm_bin: str, elf_path: Path, *flags: str) -> str:
-    """Give the symbol listing that `nm` prints for an ELF.
+    """Dá a lista de símbolos que o `nm` imprime para um ELF.
 
     Parameters
     ----------
     nm_bin : str
-        The `nm` of the toolchain.
+        O `nm` da toolchain.
     elf_path : Path
-        The ELF to read.
+        O ELF a ler.
     *flags : str
-        Options for `nm`, such as `-S`.
+        Opções do `nm`, como `-S`.
 
     Returns
     -------
     str
-        What `nm` printed.
+        O que o `nm` imprimiu.
     """
     done = run_tool(
         [nm_bin, *flags, str(elf_path)],
@@ -89,27 +91,27 @@ def nm_listing(nm_bin: str, elf_path: Path, *flags: str) -> str:
 
 
 def symbol_address(nm_bin: str, elf_path: Path, symbol: str) -> int:
-    """Resolve a symbol's address from an ELF's symbol table.
+    """Resolve o endereço de um símbolo pela tabela de um ELF.
 
     Parameters
     ----------
     nm_bin : str
-        `nm` binary name/path for the target toolchain (e.g.
-        "riscv32-unknown-elf-nm").
+        Nome ou caminho do binário `nm` da toolchain do alvo (por
+        exemplo "riscv32-unknown-elf-nm").
     elf_path : Path
-        Path to the ELF to inspect.
+        Caminho do ELF a inspecionar.
     symbol : str
-        Symbol name to look up.
+        Nome do símbolo a procurar.
 
     Returns
     -------
     int
-        The symbol's address.
+        O endereço do símbolo.
 
     Raises
     ------
     RuntimeError
-        symbol isn't present in elf_path's symbol table.
+        symbol não está na tabela de símbolos de elf_path.
     """
     out = nm_listing(nm_bin, elf_path)
     for line in out.splitlines():
@@ -121,30 +123,30 @@ def symbol_address(nm_bin: str, elf_path: Path, symbol: str) -> int:
 
 @functools.cache
 def require_spike(spike_bin: str) -> str:
-    """Return the path of a usable Spike, or raise with install help.
+    """Devolve o caminho de um Spike utilizável, ou levanta com ajuda.
 
-    "Usable" means the binary exists and places its debug module away
-    from address 0: a stock build aborts at startup with `devices at [0,
-    1000) and [0, 10000) overlap` for any target whose instruction
-    memory starts at address 0.
+    "Utilizável" quer dizer que o binário existe e põe o módulo de
+    depuração longe do endereço 0: uma construção padrão aborta na
+    partida com `devices at [0, 1000) and [0, 10000) overlap` para
+    qualquer alvo cuja memória de instruções comece no endereço 0.
 
     Parameters
     ----------
     spike_bin : str
-        The project's `emulator.spike_bin` (a name on `PATH`, or a
-        path).
+        O `emulator.spike_bin` do projeto (um nome no `PATH`, ou um
+        caminho).
 
     Returns
     -------
     str
-        Resolved path of the `spike` binary.
+        Caminho resolvido do binário `spike`.
 
     Raises
     ------
     FileNotFoundError
-        spike_bin isn't on `PATH` and isn't an existing file.
+        spike_bin não está no `PATH` e não é um arquivo existente.
     RuntimeError
-        The binary still places its debug module at address 0.
+        O binário ainda põe o módulo de depuração no endereço 0.
     """
     found = shutil.which(spike_bin)
     if found is None and Path(spike_bin).is_file():
@@ -180,30 +182,30 @@ def spike_command(
     elf_path: Path,
     extra_args: tuple[str, ...] = (),
 ) -> list[str]:
-    """Build a Spike command line that runs elf_path on the target.
+    """Monta a linha de comando do Spike que roda elf_path no alvo.
 
-    Spike's default memory (0x80000000) and boot memory reset vector
-    (0x1000) collide with a target whose memory starts near address 0,
-    so the command passes every real region and starts at the ELF's
-    entry point with no device tree.
+    A memória padrão do Spike (0x80000000) e o vetor de reset da memória
+    de boot (0x1000) colidem com um alvo cuja memória começa perto do
+    endereço 0, então o comando passa todas as regiões reais e começa no
+    ponto de entrada do ELF sem device tree.
 
     Parameters
     ----------
     target : SpikeTarget
-        The run settings; its `spike_bin` must be the resolved binary
-        (see require_spike) and its `isa` must list extensions in
-        Spike's canonical order.
+        Os ajustes da execução; o `spike_bin` dele precisa ser o binário
+        resolvido (veja require_spike) e o `isa` precisa listar as
+        extensões na ordem canônica do Spike.
     entry_pc : int
-        Byte address execution starts at.
+        Endereço em bytes em que a execução começa.
     elf_path : Path
-        ELF to run.
+        ELF a rodar.
     extra_args : tuple of str, optional
-        Arguments placed before the ELF (e.g. `+signature=...`).
+        Argumentos postos antes do ELF (por exemplo `+signature=...`).
 
     Returns
     -------
     list of str
-        The argument list for `subprocess.run`.
+        A lista de argumentos para `subprocess.run`.
     """
     mem_flag = ",".join(
         f"{base:#x}:{size:#x}" for base, size in target.mem_regions
@@ -222,24 +224,28 @@ def spike_command(
 def run_spike(
     cmd: list[str], timeout_s: float
 ) -> subprocess.CompletedProcess[str]:
-    """Run a Spike command line and capture its text output.
+    """Roda uma linha de comando do Spike e captura a saída em texto.
 
     Parameters
     ----------
     cmd : list of str
-        The command line (see spike_command).
+        A linha de comando (veja spike_command).
     timeout_s : float
-        Seconds to wait before giving up.
+        Segundos a esperar antes de desistir.
 
     Returns
     -------
     subprocess.CompletedProcess
-        The finished process; a non-zero exit code is not an error.
+        O processo terminado; um código de saída diferente de zero não é
+        erro.
 
     Raises
     ------
-    subprocess.TimeoutExpired
-        Spike was still running after timeout_s.
+    ToolTimeoutError
+        O Spike ainda rodava depois de timeout_s.
+    ToolRefusedError
+        O comando quebra uma garantia de `Tool`, por exemplo o programa
+        não foi encontrado.
     """
     return run_tool(
         cmd,
@@ -259,38 +265,38 @@ def prepared_elf(
     tohost_symbol: str,
     extra_symbols: dict[str, int] | None = None,
 ) -> Generator[Path]:
-    """Yield a temporary copy of elf_path with the symbols Spike needs.
+    """Entrega cópia temporária de elf_path com os símbolos do Spike.
 
-    Spike's HTIF looks up `tohost` and `fromhost` by those names, and
-    without both it never exits on completion. The copy gets `tohost` as
-    an alias when the project uses another name, `fromhost` right after
-    `tohost` when the link script lacks it, and any extra symbols
-    requested (for example `begin_signature`).
+    O HTIF do Spike procura `tohost` e `fromhost` por esses nomes, e sem
+    os dois ele nunca encerra ao terminar. A cópia ganha `tohost` como
+    apelido quando o projeto usa outro nome, `fromhost` logo depois de
+    `tohost` quando o script de ligação não o tem, e os símbolos extras
+    pedidos (por exemplo `begin_signature`).
 
     Parameters
     ----------
     objcopy_bin : str
-        `objcopy` binary for the target toolchain.
+        Binário `objcopy` da toolchain do alvo.
     nm_bin : str
-        `nm` binary for the target toolchain.
+        Binário `nm` da toolchain do alvo.
     elf_path : Path
-        Original ELF, left untouched.
+        ELF original, que não é alterado.
     tohost_symbol : str
-        Name of the symbol the program writes on completion.
+        Nome do símbolo em que o programa escreve ao terminar.
     extra_symbols : dict of {str: int}, optional
-        Additional absolute symbols to define, name to address.
+        Símbolos absolutos adicionais a definir, do nome ao endereço.
 
     Yields
     ------
     Path
-        Path of the temporary ELF; removed when the context exits.
+        Caminho do ELF temporário; removido quando o contexto termina.
 
     Raises
     ------
     RuntimeError
-        tohost_symbol isn't in the ELF.
+        tohost_symbol não está no ELF.
     subprocess.CalledProcessError
-        `objcopy` failed.
+        O `objcopy` falhou.
     """
     tohost_addr = symbol_address(nm_bin, elf_path, tohost_symbol)
     symbols = dict(extra_symbols or {})

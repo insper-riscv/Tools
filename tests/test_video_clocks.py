@@ -1,4 +1,4 @@
-"""Tests of the pixel clock of the video and the clock pins."""
+"""Testes do relógio de pixel do vídeo e dos pinos de relógio."""
 
 from fractions import Fraction
 from pathlib import Path
@@ -15,7 +15,7 @@ from riscv_tools.memory_map import load_platform
 
 
 def _file(result: Generated, suffix: str) -> str:
-    """Give the text of the generated file that ends with a suffix."""
+    """Dá o texto do arquivo gerado que termina com um sufixo."""
     return next(t for n, t in result.files.items() if n.endswith(suffix))
 
 
@@ -25,7 +25,7 @@ def _file(result: Generated, suffix: str) -> str:
 def test_the_pixel_clock_reaches_the_pll_top_and_sdc(
     kind: str, entity: str, tmp_path: Path
 ) -> None:
-    """The mode of the board makes the pixel output of the PLL."""
+    """O modo da placa faz a saída de pixel do PLL."""
     result = generate(request(tmp_path, kind))
     top = " ".join(_file(result, "_top.vhd").split())
     check_in("signal clk_pixel : std_logic;", top)
@@ -40,14 +40,14 @@ def test_the_pixel_clock_reaches_the_pll_top_and_sdc(
 
 
 def test_a_platform_without_video_has_no_pixel_clock(tmp_path: Path) -> None:
-    """The PLL and the `.sdc` keep only the clocks of the SoC."""
+    """O PLL e o `.sdc` mantêm só os relógios do SoC."""
     result = generate(request(tmp_path, "ir"))
     check_not_in("clk_pixel", _file(result, "_top.vhd"))
     check_not_in("video_clocks", _file(result, ".sdc"))
 
 
 def test_the_pixel_clock_is_its_own_domain(tmp_path: Path) -> None:
-    """The pixel clock is out of the bound of the SoC crossings."""
+    """O relógio de pixel fica fora do limite dos cruzamentos do SoC."""
     req = request(tmp_path, "video")
     inputs = load_inputs(
         req.platform_file, None, req.boards_dir, req.chips_dir
@@ -64,7 +64,7 @@ def test_the_pixel_clock_is_its_own_domain(tmp_path: Path) -> None:
 def test_the_pixel_clock_comes_from_the_mode_or_the_kind(
     tmp_path: Path,
 ) -> None:
-    """A written `pixel_clock_khz` must agree with the mode."""
+    """Um `pixel_clock_khz` escrito tem de bater com o modo."""
     req = request(tmp_path, "hdmi")
     platform = load_platform(req.platform_file)
     check(uses_pixel(platform))
@@ -79,7 +79,7 @@ def test_the_pixel_clock_comes_from_the_mode_or_the_kind(
 def test_a_pixel_clock_that_disagrees_with_the_mode_is_refused(
     tmp_path: Path,
 ) -> None:
-    """The kind and the mode ask for different clocks."""
+    """O tipo e o modo pedem relógios diferentes."""
     req = request(tmp_path, "hdmi")
     text = req.platform_file.read_text(encoding="utf-8")
     req.platform_file.write_text(
@@ -96,7 +96,7 @@ def test_a_pixel_clock_that_disagrees_with_the_mode_is_refused(
 def test_a_pixel_clock_the_pll_cannot_make_stops_the_generation(
     tmp_path: Path,
 ) -> None:
-    """The refusal comes as an input error, not as a traceback."""
+    """A recusa vem como erro de entrada, não como traceback."""
     req = request(tmp_path, "hdmi")
     text = req.platform_file.read_text(encoding="utf-8")
     req.platform_file.write_text(
@@ -113,7 +113,7 @@ def test_a_pixel_clock_the_pll_cannot_make_stops_the_generation(
 def test_the_tmds_kind_asks_the_pll_for_the_serial_clock(
     tmp_path: Path,
 ) -> None:
-    """The PLL makes `pixel` and `pixel_x5`, the `.sdc` pairs them."""
+    """O PLL faz `pixel` e `pixel_x5`, e o `.sdc` os pareia."""
     result = generate(request(tmp_path, "hdmi_tmds"))
     top = " ".join(_file(result, "_top.vhd").split())
     check_in("signal clk_pixel, clk_pixel_x5 : std_logic;", top)
@@ -127,7 +127,7 @@ def test_the_tmds_kind_asks_the_pll_for_the_serial_clock(
 
 
 def _with_dac_clock(tmp_path: Path) -> Generated:
-    """Generate the video example on a board with a video DAC clock."""
+    """Gera o exemplo de vídeo numa placa com relógio de DAC."""
     req = request(tmp_path, "video")
     pins = req.boards_dir / "example" / "pins.yaml"
     extra = "".join(
@@ -147,7 +147,7 @@ def _with_dac_clock(tmp_path: Path) -> Generated:
 def test_the_dac_clock_pin_gets_the_inverted_pixel_clock(
     tmp_path: Path,
 ) -> None:
-    """The DAC samples in the middle of the data and is constrained."""
+    """O DAC amostra no meio do dado e é restringido."""
     result = _with_dac_clock(tmp_path)
     top = " ".join(_file(result, "_top.vhd").split())
     check_in("VGA_CLK <= not clk_pixel;", top)
@@ -163,7 +163,7 @@ def test_the_dac_clock_pin_gets_the_inverted_pixel_clock(
 def test_a_video_without_a_dac_clock_pin_has_no_clock_output(
     tmp_path: Path,
 ) -> None:
-    """A resistor DAC takes no clock, so nothing is added."""
+    """Um DAC de resistores não usa relógio, e nada é somado."""
     result = generate(request(tmp_path, "video"))
     check_not_in("not clk_pixel", _file(result, "_top.vhd"))
     check_not_in("set_output_delay -clock VGA", _file(result, ".sdc"))

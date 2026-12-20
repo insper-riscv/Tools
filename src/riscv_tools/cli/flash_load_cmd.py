@@ -71,8 +71,8 @@ def cmd_load_flash(args: argparse.Namespace) -> None:
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.config, args.platform,
-        args.image, args.elf, args.bank, args.address and args.version.
+        Argumentos lidos. Usa args.config, args.platform, args.image,
+        args.elf, args.bank, args.address e args.version.
 
     Returns
     -------

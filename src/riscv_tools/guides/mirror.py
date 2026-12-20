@@ -1,4 +1,4 @@
-"""Leave `tree.guides.exclude` out of tools that lack a flag."""
+"""Tira `tree.guides.exclude` de ferramentas sem opção para isso."""
 
 import fnmatch
 import os
@@ -14,18 +14,18 @@ _ROOT_FILES = ("codeclone.baseline.json", "pyproject.toml")
 
 
 def glob_regex(glob: str) -> str:
-    """Turn a glob into a regular expression `deptry` understands.
+    """Transforma um glob numa expressão regular que o `deptry` entende.
 
     Parameters
     ----------
     glob : str
-        A glob of `tree.guides.exclude`, where `*` also crosses `/`.
+        Um glob de `tree.guides.exclude`, em que `*` atravessa `/`.
 
     Returns
     -------
     str
-        The anchored expression, without the constructs only Python
-        reads (`deptry` compiles it in Rust).
+        A expressão ancorada, sem as construções que só o Python lê (o
+        `deptry` a compila em Rust).
     """
     words = {"*": ".*", "?": "."}
     parts = re.split(r"(\*|\?|\[[^\]]+\])", glob)
@@ -42,12 +42,12 @@ def glob_regex(glob: str) -> str:
 
 
 def _excluded(path: str, globs: list[str]) -> bool:
-    """Tell whether one of the globs names a file."""
+    """Diz se um dos globs nomeia um arquivo."""
     return any(fnmatch.fnmatch(path, glob) for glob in globs)
 
 
 def _python_files(root: Path) -> list[str]:
-    """List the Python files a tool that walks the root would find."""
+    """Lista os Python que uma ferramenta acharia a partir da raiz."""
     found: list[str] = []
     for current, folders, names in os.walk(root):
         folders[:] = [
@@ -65,18 +65,18 @@ def _python_files(root: Path) -> list[str]:
 
 
 def mirror_without(ctx: Context) -> Path | None:
-    """Copy the Python of the repository without the excluded files.
+    """Copia o Python do repositório sem os arquivos excluídos.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     Path or None
-        The folder of the copy, in the scratch folder and with the name
-        of the repository; None when no glob excludes a Python file.
+        A pasta da cópia, dentro da pasta temporária e com o nome do
+        repositório; None quando nenhum glob exclui um arquivo Python.
     """
     globs = excluded_globs(ctx.root)
     if not globs:

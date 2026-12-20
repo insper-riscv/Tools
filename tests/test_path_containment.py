@@ -1,4 +1,4 @@
-"""Paths from a configuration or a repository stay in their folder."""
+"""Caminhos de uma configuração ou repositório ficam na pasta deles."""
 
 from pathlib import Path
 
@@ -17,10 +17,10 @@ from riscv_tools.quartus_program import core as program_core
 
 @pytest.fixture(name="project")
 def _project_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Give a project folder beside a folder that must survive."""
+    """Dá uma pasta de projeto ao lado de uma que tem de sobreviver."""
 
     def nothing(_command: list[str]) -> None:
-        """Stand for the Quartus run."""
+        """Faz as vezes da execução do Quartus."""
 
     monkeypatch.setattr(program_core, "_run_captured", nothing)
     write(tmp_path / "victim/keep", "keep")
@@ -32,7 +32,7 @@ def _project_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_only_folders_inside_the_project_are_deleted(
     tmp_path: Path, project: Path, stale: str
 ) -> None:
-    """`stale_cache_dirs` cannot delete outside the project."""
+    """`stale_cache_dirs` não apaga nada fora do projeto."""
     (project / "link").symlink_to(tmp_path / "victim")
     write(project / "keep", "keep")
     if stale == "/":
@@ -48,7 +48,7 @@ def test_only_folders_inside_the_project_are_deleted(
 def test_the_mif_is_copied_only_inside_the_project(
     tmp_path: Path, project: Path
 ) -> None:
-    """A `*_mif_target` cannot overwrite a file elsewhere."""
+    """Um `*_mif_target` não sobrescreve arquivo em outro lugar."""
     write(tmp_path / "new.mif", "new")
     with pytest.raises(ValueError, match="not a path inside"):
         full_reconfigure(
@@ -62,7 +62,7 @@ def test_the_mif_is_copied_only_inside_the_project(
 def test_the_sof_stays_inside_the_project(
     tmp_path: Path, project: Path, sof: str
 ) -> None:
-    """A `quartus.sof_file` cannot name a bitstream elsewhere."""
+    """Um `quartus.sof_file` não aponta um bitstream em outro lugar."""
     (project / "link").symlink_to(tmp_path / "victim")
     write(tmp_path / "victim/p.sof", "sof")
     with pytest.raises(ValueError, match="not a path inside"):

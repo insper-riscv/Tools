@@ -1,21 +1,21 @@
-"""Run the ACT4 ELFs on the board, from the SDRAM.
+"""Roda os ELFs do ACT4 na placa, a partir da SDRAM.
 
-Each ELF is one flat image that starts at the base of the SDRAM. The
-host loads it through the SDRAM debug port while the core is parked in
-the boot memory, then lets the core go:
+Cada ELF é uma imagem plana que começa na base da SDRAM. O host a
+carrega pela porta de depuração da SDRAM enquanto o core está parado na
+memória de boot e depois solta o core:
 
-1. For each ELF, the host zeroes the SDRAM region, writes the image,
-   restarts the core by writing fromhost and reads the HTIF `tohost`
-   word until it is odd (1 is a PASS) or the time runs out.
-2. Once, with the first ELF already in the SDRAM, the instruction
-   memory gets a three-instruction stub (`fence.i`, `lui t0, base`,
-   `jr t0`) that sends the core to it. A loader that releases the core
-   by itself takes the place of that first pulse of fromhost.
-3. With `act.board_display` set, the display shows `AC` and the ELF
-   number (`AC0001`), and the first red LED stays lit after a failure.
+1. Para cada ELF, o host zera a região da SDRAM, escreve a imagem,
+   reinicia o core escrevendo em fromhost e lê a palavra HTIF `tohost`
+   até ela ficar ímpar (1 é PASS) ou o tempo acabar.
+2. Uma só vez, com o primeiro ELF já na SDRAM, a memória de instruções
+   recebe um stub de três instruções (`fence.i`, `lui t0, base` e
+   `jr t0`) que manda o core para ele. Um carregador que libera o core
+   sozinho ocupa o lugar desse primeiro pulso de fromhost.
+3. Com `act.board_display` ligado, o display mostra `AC` e o número do
+   ELF (`AC0001`), e o primeiro LED vermelho fica aceso após uma falha.
 
-The board must be programmed with the SDRAM platform and the core
-parked.
+A placa precisa estar programada com a plataforma da SDRAM e o core
+parado.
 """
 
 import time
@@ -48,18 +48,18 @@ _DEFAULT_REGION_BYTES = 0x100000
 _DEFAULT_TIMEOUT_S = 30
 
 
-# What run_elf's result means: True is a PASS, False a FAIL and None a
-# timeout.
+# O que o resultado de run_elf significa: True é PASS, False é FAIL e
+# None é tempo esgotado.
 VERDICTS = {True: "PASS", False: "FAIL", None: "TIMEOUT"}
 
 
 class CodeTooLargeError(ElfDoesNotFitError):
-    """The code of an ELF does not fit in the instruction storage."""
+    """O código de um ELF não cabe no armazenamento de instruções."""
 
 
 @dataclass(frozen=True)
 class SdramRegion:
-    """Where and for how long an ELF runs in the SDRAM."""
+    """Onde e por quanto tempo um ELF roda na SDRAM."""
 
     base: int
     words: int
@@ -73,36 +73,34 @@ def run_elf(
     region: SdramRegion,
     start: Callable[[], None] | None = None,
 ) -> tuple[bool | None, int, float]:
-    """Load one ELF into the SDRAM, run it and read its `tohost`.
+    """Carrega um ELF na SDRAM, roda e lê o `tohost` dele.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Que cabo/chip JTAG usar.
     cfg : dict of {str: Any}
-        The merged project config: memory.data_base/fromhost_addr and
-        the data memory backend.
+        A configuração mesclada do projeto, com
+        memory.data_base/fromhost_addr e o backend da memória de dados.
     elf : Path
-        The ACT4 ELF.
+        O ELF do ACT4.
     region : SdramRegion
-        The first address of the SDRAM, the words of it that the ELF
-        may use (zeroed before the load) and how long to wait for
-        `tohost`.
+        O primeiro endereço da SDRAM, as palavras dela que o ELF pode
+        usar (zeradas antes da carga) e quanto esperar pelo `tohost`.
     start : callable, optional
-        Releases the core on the loaded image; the pulse of fromhost
-        when omitted.
+        Libera o core na imagem carregada. Sem ele, o pulso de fromhost.
 
     Returns
     -------
     tuple of (bool or None, int, float)
-        True for a PASS, False for a FAIL, None for a timeout; the
-        number of words loaded; the seconds from the restart to the end.
+        True em PASS, False em FAIL, None em tempo esgotado; o número de
+        palavras carregadas; os segundos do reinício até o fim.
 
     Raises
     ------
     ElfDoesNotFitError
-        The ELF or `tohost` is outside the SDRAM region; the board is
-        not touched.
+        O ELF ou o `tohost` está fora da região da SDRAM. A placa não é
+        tocada.
     """
     tohost_word = (elf_symbol(elf, "tohost") - region.base) // 4
     words = image_words(elf, region.base, region.words)
@@ -122,28 +120,28 @@ def run_elf(
 
 
 def flash_code(cfg: dict[str, Any], elf: Path, sdram_base: int) -> bytes:
-    """Build the image of one ELF for the instruction memory storage.
+    """Monta a imagem de um ELF para o armazenamento de instruções.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config: act.flash_base and, for a platform
-        whose boot memory runs only a bank with a valid header,
-        act.flash_bank and act.flash_entry (the address the code of
-        the ELF is linked at, after the header page and the payload of
-        the bank).
+        A configuração mesclada do projeto, com act.flash_base e, numa
+        plataforma cuja memória de boot só roda um banco com cabeçalho
+        válido, act.flash_bank e act.flash_entry (o endereço em que o
+        código do ELF é ligado, depois da página de cabeçalho e do
+        payload do banco).
     elf : Path
-        The ACT4 ELF.
+        O ELF do ACT4.
     sdram_base : int
-        First address of the SDRAM, where the code ends.
+        Primeiro endereço da SDRAM, onde o código termina.
 
     Returns
     -------
     bytes
-        The code from `flash_base`, or the bank (header, payload that
-        jumps to the code, then the code) when a bank is named, placed
-        from `memory.instr_origin`, the address of word 0 of the
-        storage.
+        O código a partir de `flash_base` ou, quando um banco é nomeado,
+        o banco (cabeçalho, payload que salta para o código e o código),
+        posto a partir de `memory.instr_origin`, o endereço da palavra 0
+        do armazenamento.
     """
     segments = load_segments(elf)
     if cfg["act"].get("flash_bank") is None:
@@ -152,18 +150,19 @@ def flash_code(cfg: dict[str, Any], elf: Path, sdram_base: int) -> bytes:
     entry = int(str(cfg["act"]["flash_entry"]), 0)
     code = region_image(segments, entry, sdram_base)
     image, base = bank_image(cfg, code, entry, cfg["act"]["flash_bank"])
-    # the storage is addressed raw: its word 0 is memory.instr_origin
+    # O armazenamento é endereçado cru, com a palavra 0 em
+    # memory.instr_origin.
     origin = int(cfg.get("memory", {}).get("instr_origin") or 0)
     return bytes(base - origin) + image
 
 
 @dataclass(frozen=True)
 class BoardRun:
-    """What every ELF of a run on the board shares.
+    """O que todo ELF de uma execução na placa compartilha.
 
-    `root` is the project root, where the instruction writer finds its
-    programmer. `start` releases the core on an ELF loaded into the
-    SDRAM; None keeps the pulse of fromhost.
+    `root` é a raiz do projeto, onde o escritor de instruções acha o
+    programador dele. `start` libera o core num ELF carregado na SDRAM,
+    e None mantém o pulso de fromhost.
     """
 
     build_dir: Path
@@ -179,46 +178,47 @@ def run_elf_flash(
     region: SdramRegion,
     run: BoardRun,
 ) -> tuple[bool | None, int, float]:
-    """Load one ELF into both memories, run it, read `tohost`.
+    """Carrega um ELF nas duas memórias, roda e lê o `tohost`.
 
-    The code and the constants of the ELF go to the storage of the FLASH
-    chip over the memory editor, the data to the SDRAM through the debug
-    port. The boot memory jumps to the instruction memory after the
-    restart, with a `fence.i` that drops the lines of the previous ELF.
+    O código e as constantes do ELF vão para o armazenamento do chip de
+    FLASH pelo editor de memória, e os dados para a SDRAM pela porta de
+    depuração. A memória de boot salta para a memória de instruções após
+    o reinício, com um `fence.i` que descarta as linhas do ELF anterior.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Que cabo/chip JTAG usar.
     cfg : dict of {str: Any}
-        The merged project config: memory.data_base/fromhost_addr,
-        quartus.instr_mem_instances, act.flash_base and act.flash_words
-        (the words of the instruction memory storage in the FPGA).
+        A configuração mesclada do projeto, com
+        memory.data_base/fromhost_addr, quartus.instr_mem_instances,
+        act.flash_base e act.flash_words (as palavras do armazenamento
+        da memória de instruções na FPGA).
     elf : Path
-        The ACT4 ELF of the target with the instruction memory behind
-        the caches.
+        O ELF do ACT4 do alvo com a memória de instruções atrás das
+        caches.
     region : SdramRegion
-        The first address of the SDRAM, the words of it that the ELF
-        may use (zeroed before the load) and how long to wait for
-        `tohost`.
+        O primeiro endereço da SDRAM, as palavras dela que o ELF pode
+        usar (zeradas antes da carga) e quanto esperar pelo `tohost`.
     run : BoardRun
-        Where the instruction memory image goes and the project root.
+        Para onde vai a imagem da memória de instruções e a raiz do
+        projeto.
 
     Returns
     -------
     tuple of (bool or None, int, float)
-        True for a PASS, False for a FAIL, None for a timeout; the
-        number of words of code in the instruction memory; the seconds
-        from the restart to the end.
+        True em PASS, False em FAIL, None em tempo esgotado; o número de
+        palavras de código na memória de instruções; os segundos do
+        reinício até o fim.
 
     Raises
     ------
     CodeTooLargeError
-        The code of the ELF does not fit in the instruction memory
-        storage; the board is not touched.
+        O código do ELF não cabe no armazenamento da memória de
+        instruções. A placa não é tocada.
     ElfDoesNotFitError
-        The data or `tohost` of the ELF is outside the SDRAM region; the
-        board is not touched.
+        Os dados ou o `tohost` do ELF estão fora da região da SDRAM. A
+        placa não é tocada.
     """
     flash_words = int(cfg["act"]["flash_words"])
     image = flash_code(cfg, elf, region.base)
@@ -236,8 +236,8 @@ def run_elf_flash(
     tohost_word = (elf_symbol(elf, "tohost") - region.base) // 4
     sdram_debug.fill(link, 0, region.words, 0)
     sdram_debug.load_words(link, 0, words)
-    # the JTAG loader restarts the core by itself; the memory editor
-    # needs the pulse of fromhost
+    # O carregador da JTAG reinicia o core sozinho, e o editor de
+    # memória precisa do pulso de fromhost.
     restarted = rom_writer.write_rom_configured(link, cfg, mif_path, run.root)
 
     if not restarted:
@@ -251,7 +251,7 @@ def run_elf_flash(
 
 
 class BoardOptions(TypedDict, total=False):
-    """The optional settings of `run_suite_on_board`."""
+    """Os ajustes opcionais de `run_suite_on_board`."""
 
     build: bool
 
@@ -263,23 +263,23 @@ def find_elfs(
     *,
     build: bool,
 ) -> list[Path]:
-    """List the ACT4 ELFs to run, building them first when asked.
+    """Lista os ELFs do ACT4 a rodar, construindo antes se pedido.
 
     Parameters
     ----------
     act_cfg : dict of {str: Any}
-        The `act` section of the config.
+        A seção `act` da configuração.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     only : list of str or None
-        Names of the ELFs to keep; all when empty or None.
+        Nomes dos ELFs a manter. Todos quando vazio ou None.
     build : bool
-        Build with ACT4's own `make` first.
+        Constrói antes com o `make` do próprio ACT4.
 
     Returns
     -------
     list of Path
-        The ELFs to run.
+        Os ELFs a rodar.
     """
     return [
         e
@@ -296,36 +296,35 @@ def run_suite_on_board(
     only: list[str] | None = None,
     **options: Unpack[BoardOptions],
 ) -> dict[str, bool | None]:
-    """Build the SDRAM target ACT4 ELFs and run each one on the board.
+    """Constrói os ELFs ACT4 do alvo com SDRAM e roda cada um na placa.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config:
+        A configuração mesclada do projeto, com
         act.vendor_dir/target_config/extensions/jobs/
-        sdram_base/sdram_region_bytes/board_timeout_s, memory and
-        quartus.
+        sdram_base/sdram_region_bytes/board_timeout_s, memory e quartus.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     build_dir : Path
-        Where scratch files go.
+        Para onde vão os arquivos temporários.
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Que cabo/chip JTAG usar.
     only : list of str, optional
-        Names of the ELFs to run (without the extension); all when
-        omitted.
+        Nomes dos ELFs a rodar (sem a extensão). Todos se omitido.
     **options : Unpack[BoardOptions]
-        The keyword settings, described below.
+        Os ajustes por palavra-chave, descritos abaixo.
     build : bool, optional
-        Build the ELFs with ACT4's own `make` first. With False the ELFs
-        that an earlier build left under the ACT4 work directory are
-        used: the build needs the Ruby and Sail toolchain, which a
-        machine with the board may not have.
+        Constrói os ELFs antes com o `make` do próprio ACT4. Com False
+        usa os ELFs que uma construção anterior deixou no diretório de
+        trabalho do ACT4, porque a construção exige o toolchain Ruby e
+        Sail, que uma máquina com a placa pode não ter.
 
     Returns
     -------
     dict of {str: bool or None}
-        The result of each ELF run: True PASS, False FAIL, None timeout.
+        O resultado de cada ELF, True PASS, False FAIL e None tempo
+        esgotado.
     """
     act_cfg = cfg["act"]
     region = _sdram_region(act_cfg)
@@ -347,28 +346,28 @@ def run_suite_on_board(
 def _stub_starter(
     link: JtagLink, cfg: dict[str, Any], run: BoardRun, sdram_base: int
 ) -> Callable[[], None]:
-    """Build the release of the core for ELFs that run from the SDRAM.
+    """Monta a liberação do core para ELFs que rodam da SDRAM.
 
-    The stub in the instruction memory is written on the first call,
-    with the first ELF already in the SDRAM, because the loader of the
-    instruction memory releases the core by itself. Every other release
-    is the pulse of fromhost.
+    O stub na memória de instruções é escrito na primeira chamada, com o
+    primeiro ELF já na SDRAM, porque o carregador da memória de
+    instruções libera o core sozinho. Toda outra liberação é o pulso de
+    fromhost.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Que cabo/chip JTAG usar.
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     run : BoardRun
-        Where the image of the stub goes and the project root.
+        Para onde vai a imagem do stub e a raiz do projeto.
     sdram_base : int
-        First address of the SDRAM.
+        Primeiro endereço da SDRAM.
 
     Returns
     -------
     callable
-        The release, to call after each load.
+        A liberação, a chamar depois de cada carga.
     """
     written = False
 
@@ -386,17 +385,17 @@ def _stub_starter(
 
 
 def _sdram_region(act_cfg: dict[str, Any]) -> SdramRegion:
-    """Read the SDRAM region and the timeout from the `act:` config.
+    """Lê a região da SDRAM e o tempo limite da configuração `act:`.
 
     Parameters
     ----------
     act_cfg : dict of {str: Any}
-        The `act:` section of the config.
+        A seção `act:` da configuração.
 
     Returns
     -------
     SdramRegion
-        The base, the size in words and the per-ELF timeout.
+        A base, o tamanho em palavras e o tempo limite por ELF.
     """
     return SdramRegion(
         base=int(str(act_cfg["sdram_base"]), 0),
@@ -415,30 +414,31 @@ def _run_elfs(
     region: SdramRegion,
     run: BoardRun,
 ) -> dict[str, bool | None]:
-    """Run each ELF on the board, showing its number on the display.
+    """Roda cada ELF na placa e mostra o número dele no display.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Que cabo/chip JTAG usar.
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     elfs : list of Path
-        The ELFs to run, in order.
+        Os ELFs a rodar, em ordem.
     region : SdramRegion
-        Where the ELFs are loaded and how long each may run.
+        Onde os ELFs são carregados e quanto cada um pode rodar.
     run : BoardRun
-        The directory of the scratch files and whether to write the ELF
-        number and the failure flag to the board's display.
+        O diretório dos arquivos temporários e se escreve o número do
+        ELF e o sinal de falha no display da placa.
 
     Returns
     -------
     dict of {str: bool or None}
-        The result of each ELF run: True PASS, False FAIL, None timeout.
+        O resultado de cada ELF, True PASS, False FAIL e None tempo
+        esgotado.
     """
     show_display = run.show_display
     if show_display:
-        # a new session starts without a failure
+        # Uma sessão nova começa sem falha.
         display.write_fail(link, False)
     results: dict[str, bool | None] = {}
     for index, elf in enumerate(elfs):
@@ -447,8 +447,8 @@ def _run_elfs(
         passed, detail = _run_one(link, cfg, elf, region, run)
         results[elf.stem] = passed
         if show_display and passed is not True:
-            # the first red LED stays lit once any ELF has failed or
-            # timed out
+            # O primeiro LED vermelho fica aceso depois que um ELF falha
+            # ou estoura o tempo.
             display.write_fail(link, True)
         print(f"{elf.stem}: {VERDICTS[passed]} ({detail})")
     return results
@@ -461,26 +461,27 @@ def _run_one(
     region: SdramRegion,
     run: BoardRun,
 ) -> tuple[bool | None, str]:
-    """Run one ELF of the suite and describe the run.
+    """Roda um ELF da suíte e descreve a execução.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to use.
+        Que cabo/chip JTAG usar.
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     elf : Path
-        The ACT4 ELF.
+        O ELF do ACT4.
     region : SdramRegion
-        Where the ELF is loaded and how long it may run.
+        Onde o ELF é carregado e quanto pode rodar.
     run : BoardRun
-        Where the instruction memory image goes and how the core starts.
+        Para onde vai a imagem da memória de instruções e como o core
+        parte.
 
     Returns
     -------
     tuple of (bool or None, str)
-        The verdict (False for an ELF that does not fit, which is not
-        run) and the text shown beside it.
+        O veredito (False para um ELF que não cabe e não roda) e o texto
+        mostrado ao lado.
     """
     try:
         if cfg["act"].get("flash_base") is not None:

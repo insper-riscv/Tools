@@ -1,71 +1,70 @@
-"""The memory layout of a platform, written in blocks.
+"""O layout de memória de uma plataforma, escrito em blocos.
 
-The platform YAML describes the memories of the core in a `memory`
-block with three fixed names, and its peripherals as a mapping by name:
+O YAML da plataforma descreve as memórias do núcleo em um bloco `memory`
+com três nomes fixos, e os periféricos como um mapeamento por nome:
 
 ```yaml
 memory:
-  boot:                  # executable, always at address 0
+  boot:                  # executável, sempre no endereço 0
     base: 0x00000000
     size: 4K
-    storage: lut         # omitted means block (the blocks of RAM)
-  instructions:          # executable; one or several segments
-    - type: emulated     # flash, sdram, sram, onchip or emulated
+    storage: lut         # omitido é block (os blocos de RAM)
+  instructions:          # executável; um ou vários segmentos
+    - type: emulated     # flash, sdram, sram, onchip ou emulated
       base: 0x00001000
       size: 252K
-      on_bus: true       # reached through the bus (true) or the port
-      latency:           # the emulated memory only
+      on_bus: true       # pelo barramento (true) ou pela porta
+      latency:           # só a memória emulada
         first: 24
         next: 4
       sector_bytes: 4096
-      storage: lut       # emulated or onchip; omitted means block
-      offset: 0x1000     # sdram or sram: byte of the chip it starts at
-      cache:             # present: the instruction cache exists
+      storage: lut       # emulated ou onchip; omitido é block
+      offset: 0x1000     # sdram ou sram: byte do chip onde começa
+      cache:             # presente: a cache de instruções existe
         size_bits: 32768
-  data:                  # not executable; one or several segments
+  data:                  # não executável; um ou vários segmentos
     - type: sdram
       base: 0x40000000
       size: 64M
       on_bus: true
-      fetch: false       # sdram only: the port reaches the data memory
+      fetch: false       # só sdram: a porta alcança a memória de dados
       cache:
         size_bits: 32768
-peripherals:             # the order is the order of `<NAME>_INDEX`
+peripherals:             # a ordem é a ordem de `<NAME>_INDEX`
   UART:
     base: 0xC0000000
     size: 16
 ```
 
-`type` says what the memory is: `flash` (a NOR chip), `sdram`, `sram`,
-`onchip` (blocks of the FPGA) or `emulated` (blocks of the FPGA with the
-latency of a chip). `instructions` takes all five types, and `data`
-takes all but `flash`, which the CPU does not write by an ordinary
-access. `on_bus: false` means the core reads the memory straight from
-its own port, and `on_bus: true` means it reads through the bus, so
-`onchip` is `on_bus: false` and every other type (`emulated`, `sdram`,
-`sram`, `flash`) is `on_bus: true`. `on_bus` is given in both segments
-or in none (the choice then comes from `--memory`).
+`type` diz o que a memória é: `flash` (um chip NOR), `sdram`, `sram`,
+`onchip` (blocos da FPGA) ou `emulated` (blocos da FPGA com a latência
+de um chip). `instructions` aceita os cinco tipos, e `data` aceita todos
+menos `flash`, que a CPU não escreve por um acesso comum. `on_bus:
+false` quer dizer que o núcleo lê a memória direto pela própria porta, e
+`on_bus: true` que ele a lê pelo barramento, então `onchip` é `on_bus:
+false` e todos os outros tipos (`emulated`, `sdram`, `sram`, `flash`)
+são `on_bus: true`. `on_bus` é dado nos dois segmentos ou em nenhum (a
+escolha então vem de `--memory`).
 
-`offset` (optional, `sdram` only) is the byte of the chip where the
-segment starts. Two segments that share the chip give it in both (see
+`offset` (opcional, só `sdram`) é o byte do chip onde o segmento começa.
+Dois segmentos que dividem o chip o dão nos dois (veja
 `riscv_tools.memory_map.chip_split`).
 
-The first instruction memory starts where the boot memory ends (with
-the A and B banks also at the next flash sector), and a `base` that
-leaves a hole there is refused. Both sides take several memories, within
-the limits that `riscv_tools.memory_map.segments` states. The
-instruction memories may sit anywhere above without overlapping, and so
-may the data memories, which sit above all of them; a `base` left out
-follows the segment before, and what lies between two memories is a hole
-that reads zero.
+A primeira memória de instruções começa onde a memória de boot termina
+(com os bancos A e B, também no próximo setor da flash), e uma `base`
+que deixa um buraco ali é recusada. Os dois lados aceitam várias
+memórias, dentro dos limites que `riscv_tools.memory_map.segments`
+define. As memórias de instruções podem ficar em qualquer lugar acima
+sem se sobrepor, assim como as de dados, que ficam acima de todas elas;
+uma `base` omitida segue o segmento anterior, e o que fica entre duas
+memórias é um buraco que lê zero.
 
-The rest of the Tools reads the lists `regions` (`BOOT_MEMORY`, `FLASH`,
-`RAM`), the section `memory` of the four choices (`rom`, `ram`,
-`icache`, `dcache`) and the list `peripherals`, so `normalize_layout`
-derives them. `FLASH` and `RAM` are the envelopes of the segments of
-each side, which `riscv_tools.memory_map.segments` reads and the
-platform keeps in `_segments`. The old keys are refused with the way to
-migrate.
+O resto do Tools lê as listas `regions` (`BOOT_MEMORY`, `INSTR`,
+`DATA`), a seção `memory` das quatro escolhas (`instr`, `data`,
+`icache`, `dcache`) e a lista `peripherals`, então `normalize_layout` as
+deriva. `INSTR` e `DATA` são os envelopes dos segmentos de cada lado,
+que `riscv_tools.memory_map.segments` lê e a plataforma guarda em
+`_segments`. As chaves antigas são recusadas com o modo de migrar.
 """
 
 from typing import Any, cast
@@ -88,29 +87,29 @@ _DEVICE = {"flash": "nor", "sdram": "sdram", "sram": "sram"}
 _OF_DEVICE = {value: key for key, value in _DEVICE.items()}
 _SIDES = (("instructions", "instr", "icache"), ("data", "data", "dcache"))
 _OLD_MEMORY = ("rom", "ram", "icache", "dcache")
-# The fields of a data cache that the layout carries to the segment.
+# Os campos de uma cache de dados que o layout leva para o segmento.
 _CACHE_KEYS = ("size_bits", "write_buffer", "scratch_kib", "scratch_base")
 
 
 def _boot(raw: Any) -> dict[str, Any]:
-    """Read `memory.boot`.
+    """Lê `memory.boot`.
 
     Parameters
     ----------
     raw : Any
-        The value.
+        O valor.
 
     Returns
     -------
     dict of {str: Any}
-        The region `BOOT_MEMORY`: `base`, `size`, read only and
-        executable.
+        A região `BOOT_MEMORY`, com `base`, `size`, só de leitura e
+        executável.
 
     Raises
     ------
     ValueError
-        If it has other keys than `base`, `size` and `storage`, or the
-        `storage` is not one of `STORAGES`.
+        Se tiver outras chaves além de `base`, `size` e `storage`, ou o
+        `storage` não for um de `STORAGES`.
     """
     block = mapping(raw, "memory.boot")
     for old in ("kind", "exec"):
@@ -135,25 +134,25 @@ def _boot(raw: Any) -> dict[str, Any]:
 
 
 def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
-    """Write the four-choice entry (`rom` or `ram`) of a segment.
+    """Escreve a entrada das quatro escolhas (`instr` ou `data`).
 
     Parameters
     ----------
     seg : dict of {str: Any}
-        The segment.
+        O segmento.
     where : str
-        `memory.instructions` or `memory.data`, for the message.
+        `memory.instructions` ou `memory.data`, para a mensagem.
 
     Returns
     -------
     dict of {str: Any}
-        `external` and, by `type`, `backend` and `device`, with the
-        `latency` and `sector_bytes` the segment has.
+        `external` e, conforme o `type`, `backend` e `device`, com a
+        `latency` e o `sector_bytes` que o segmento tem.
 
     Raises
     ------
     ValueError
-        If a type outside the core is not on the bus.
+        Se um tipo fora do núcleo não estiver no barramento.
     """
     kind = seg["type"]
     if kind != "onchip" and seg.get("on_bus") is not True:
@@ -174,23 +173,23 @@ def _side(seg: dict[str, Any], where: str) -> dict[str, Any]:
 
 
 def _declared(segments: list[dict[str, Any]]) -> bool:
-    """Say whether the platform declares the memory choice.
+    """Diz se a plataforma declara a escolha de memória.
 
     Parameters
     ----------
     segments : list of dict of {str: Any}
-        The segments of `instructions` and of `data`.
+        Os segmentos de `instructions` e de `data`.
 
     Returns
     -------
     bool
-        False when neither segment gives `on_bus` or a `cache`.
+        False quando nenhum segmento dá `on_bus` ou uma `cache`.
 
     Raises
     ------
     ValueError
-        If only one segment gives `on_bus`, or a type outside the core
-        comes without it.
+        Se só um segmento der `on_bus`, ou um tipo fora do núcleo vier
+        sem ele.
     """
     given = ["on_bus" in seg for seg in segments]
     if not any(given) and not any("cache" in seg for seg in segments):
@@ -205,21 +204,21 @@ def _declared(segments: list[dict[str, Any]]) -> bool:
 def _behind_the_decoder(
     listed: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], Any]:
-    """Write the entry of a side of several whose first is `onchip`.
+    """Escreve a entrada de um lado de várias cuja primeira é `onchip`.
 
-    The side sits on the bus, with the cache of the first segment that
-    is not `onchip`; the block of the FPGA is an emulated memory. The
-    `fetch`, of the data only, stays the one of the first segment.
+    O lado fica no barramento, com a cache do primeiro segmento que não
+    é `onchip`; o bloco da FPGA é uma memória emulada. O `fetch`, só dos
+    dados, continua o do primeiro segmento.
 
     Parameters
     ----------
     listed : list of dict of {str: Any}
-        The segments, two or more.
+        Os segmentos, dois ou mais.
 
     Returns
     -------
     tuple of (dict of {str: Any}, Any)
-        The entry and the cache, None without one.
+        A entrada e a cache, None sem uma.
     """
     entry: dict[str, Any] = {"external": True, "backend": "emulado"}
     if "fetch" in listed[0]:
@@ -233,24 +232,24 @@ def _behind_the_decoder(
 
 
 def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
-    """Write the section `memory` of the four choices.
+    """Escreve a seção `memory` das quatro escolhas.
 
     Parameters
     ----------
     sides : list of list of dict of {str: Any}
-        The segments of `instructions` and the ones of `data`.
+        Os segmentos de `instructions` e os de `data`.
 
     Returns
     -------
     dict of {str: Any} or None
-        `rom`, `ram`, `icache` and `dcache`; None when neither segment
-        gives `on_bus` or a `cache` (the choice is left out).
+        `instr`, `data`, `icache` e `dcache`; None quando nenhum
+        segmento dá `on_bus` ou uma `cache` (a escolha fica de fora).
 
     Raises
     ------
     ValueError
-        If only one segment gives `on_bus`, or a segment is outside the
-        core without it.
+        Se só um segmento der `on_bus`, ou um segmento estiver fora do
+        núcleo sem ele.
     """
     if not _declared([seg for listed in sides for seg in listed]):
         return None
@@ -271,25 +270,25 @@ def _memory(sides: list[list[dict[str, Any]]]) -> dict[str, Any] | None:
 
 
 def _gpio_roles(where: str, value: dict[str, Any]) -> list[str]:
-    """Read `role` or `roles` of a block of the GPIO.
+    """Lê `role` ou `roles` de um bloco do GPIO.
 
     Parameters
     ----------
     where : str
-        The path of the entry, for the messages.
+        O caminho da entrada, para as mensagens.
     value : dict of {str: Any}
-        The entry.
+        A entrada.
 
     Returns
     -------
     list of str
-        The roles.
+        Os papéis.
 
     Raises
     ------
     ValueError
-        If both or none of `role` and `roles` are written, or a role
-        cannot be a GPIO.
+        Se `role` e `roles` forem escritos os dois ou nenhum, ou um
+        papel não puder ser um GPIO.
     """
     if ("role" in value) == ("roles" in value):
         raise ValueError(f"{where} needs exactly one of role and roles")
@@ -304,26 +303,26 @@ def _gpio_roles(where: str, value: dict[str, Any]) -> list[str]:
 
 
 def _block_roles(where: str, kind: str, value: dict[str, Any]) -> list[str]:
-    """Read the roles of a block of groups.
+    """Lê os papéis de um bloco de grupos.
 
     Parameters
     ----------
     where : str
-        The path of the entry, for the messages.
+        O caminho da entrada, para as mensagens.
     kind : str
-        `gpio` or `seg_display`.
+        `gpio` ou `seg_display`.
     value : dict of {str: Any}
-        The entry.
+        A entrada.
 
     Returns
     -------
     list of str
-        `role` or `roles`; `display` for a `seg_display`.
+        `role` ou `roles`; `display` para um `seg_display`.
 
     Raises
     ------
     ValueError
-        If the roles are missing, unknown or both written.
+        Se os papéis faltarem, forem desconhecidos ou os dois escritos.
     """
     if kind == "seg_display":
         if "roles" in value or value.get("role", "display") != "display":
@@ -333,24 +332,24 @@ def _block_roles(where: str, kind: str, value: dict[str, Any]) -> list[str]:
 
 
 def _timer(name: str, value: dict[str, Any]) -> dict[str, Any]:
-    """Read one entry of `kind: timer`.
+    """Lê uma entrada de `kind: timer`.
 
     Parameters
     ----------
     name : str
-        The key of the entry.
+        A chave da entrada.
     value : dict of {str: Any}
-        The entry.
+        A entrada.
 
     Returns
     -------
     dict of {str: Any}
-        The entry with its `name`, `kind`, `base` and `size`.
+        A entrada com o `name`, `kind`, `base` e `size`.
 
     Raises
     ------
     ValueError
-        If `base` or `size` is missing or the entry has another key.
+        Se faltar `base` ou `size` ou a entrada tiver outra chave.
     """
     where = f"peripherals.{name}"
     extra = sorted(set(value) - {"kind", "base", "size"})
@@ -363,25 +362,25 @@ def _timer(name: str, value: dict[str, Any]) -> dict[str, Any]:
 
 
 def _peripheral(name: str, value: dict[str, Any]) -> dict[str, Any]:
-    """Read one entry of `peripherals`.
+    """Lê uma entrada de `peripherals`.
 
     Parameters
     ----------
     name : str
-        The key of the entry.
+        A chave da entrada.
     value : dict of {str: Any}
-        The entry.
+        A entrada.
 
     Returns
     -------
     dict of {str: Any}
-        The entry with its `name`; a block of groups (`kind`) has
-        `roles` as a list and no `size`.
+        A entrada com o `name`; um bloco de grupos (`kind`) tem `roles`
+        como lista e nenhum `size`.
 
     Raises
     ------
     ValueError
-        If a block of groups is not well formed.
+        Se um bloco de grupos não for bem formado.
     """
     if "kind" not in value:
         return {"name": name, **value}
@@ -414,24 +413,25 @@ def _peripheral(name: str, value: dict[str, Any]) -> dict[str, Any]:
 
 
 def _peripherals(raw: Any) -> list[dict[str, Any]]:
-    """Turn the mapping of peripherals into the list the Tools read.
+    """Transforma o mapeamento de periféricos na lista que o Tools lê.
 
     Parameters
     ----------
     raw : Any
-        The value of `peripherals`: a mapping by name, in file order.
+        O valor de `peripherals`, um mapeamento por nome, na ordem do
+        arquivo.
 
     Returns
     -------
     list of dict of {str: Any}
-        One entry per peripheral, with `name`, `base` and `size`, in the
-        order of the file, which is the order of `<NAME>_INDEX`.
+        Uma entrada por periférico, com `name`, `base` e `size`, na
+        ordem do arquivo, que é a ordem de `<NAME>_INDEX`.
 
     Raises
     ------
     ValueError
-        If `peripherals` is a list (the old form) or an entry is not a
-        mapping.
+        Se `peripherals` for uma lista (a forma antiga) ou uma entrada
+        não for um mapeamento.
     """
     if raw is None or raw == []:
         return []
@@ -449,18 +449,18 @@ def _peripherals(raw: Any) -> list[dict[str, Any]]:
 
 
 def normalize_layout(data: dict[str, Any]) -> None:
-    """Derive `regions`, `memory` and `peripherals` for the Tools.
+    """Deriva `regions`, `memory` e `peripherals` para o Tools.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The platform as read, changed in place.
+        A plataforma como lida, alterada no lugar.
 
     Raises
     ------
     ValueError
-        If the platform has the old `regions` list or the old four
-        choices in `memory`, or a block is not valid.
+        Se a plataforma tiver a lista `regions` antiga ou as quatro
+        escolhas antigas em `memory`, ou um bloco não for válido.
     """
     if "regions" in data:
         raise ValueError(
@@ -514,28 +514,28 @@ def normalize_layout(data: dict[str, Any]) -> None:
 
 
 def _carried(source: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
-    """Copy the listed keys that the source has."""
+    """Copia as chaves listadas que a origem tem."""
     return {k: source[k] for k in keys if k in source}
 
 
 def _segment_of(
     region: dict[str, Any], entry: dict[str, Any] | None, cache: Any
 ) -> dict[str, Any]:
-    """Write a segment from a region and its four-choice entries.
+    """Escreve um segmento a partir da região e das quatro escolhas.
 
     Parameters
     ----------
     region : dict of {str: Any}
-        The region.
+        A região.
     entry : dict of {str: Any} or None
-        The `rom` or `ram` entry; None without a `memory` choice.
+        A entrada `instr` ou `data`; None sem uma escolha em `memory`.
     cache : Any
-        The `icache` or `dcache` entry, or None.
+        A entrada `icache` ou `dcache`, ou None.
 
     Returns
     -------
     dict of {str: Any}
-        The segment.
+        O segmento.
     """
     seg: dict[str, Any] = {"type": "onchip"}
     seg |= {"base": region["base"], "size": region["size"]}
@@ -558,20 +558,20 @@ def _segment_of(
 def _memory_block(
     regions: list[dict[str, Any]], choice: Any
 ) -> dict[str, Any]:
-    """Write the `memory` block of a platform of the internal form.
+    """Escreve o bloco `memory` de uma plataforma na forma interna.
 
     Parameters
     ----------
     regions : list of dict of {str: Any}
-        The boot, instruction memory and data memory regions, in that
-        order.
+        As regiões de boot, da memória de instruções e da memória de
+        dados, nessa ordem.
     choice : Any
-        The section of the four choices, or None.
+        A seção das quatro escolhas, ou None.
 
     Returns
     -------
     dict of {str: Any}
-        `boot`, `instructions` and `data`.
+        `boot`, `instructions` e `data`.
     """
     old = cast("dict[str, Any]", choice or {})
     boot = _carried(regions[0], ("base", "size", "storage"))
@@ -585,18 +585,18 @@ def _memory_block(
 
 
 def _written(entry: dict[str, Any]) -> dict[str, Any]:
-    """Write one peripheral as the file has it.
+    """Escreve um periférico como o arquivo o tem.
 
     Parameters
     ----------
     entry : dict of {str: Any}
-        The peripheral of the internal form.
+        O periférico na forma interna.
 
     Returns
     -------
     dict of {str: Any}
-        Without `name`; a block of groups also without the derived
-        `size` and `plan`, and with `role` or `roles`.
+        Sem `name`; um bloco de grupos também sem o `size` e o `plan`
+        derivados, e com `role` ou `roles`.
     """
     out = {k: v for k, v in entry.items() if k != "name"}
     if not kinds.is_group_block(entry):
@@ -612,17 +612,17 @@ def _written(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def _peripheral_map(items: Any) -> dict[str, dict[str, Any]]:
-    """Write the list of peripherals as a mapping by name.
+    """Escreve a lista de periféricos como um mapeamento por nome.
 
     Parameters
     ----------
     items : Any
-        The list, in the internal form.
+        A lista, na forma interna.
 
     Returns
     -------
     dict of {str: dict of {str: Any}}
-        The entries without `name`, in the order of the list.
+        As entradas sem `name`, na ordem da lista.
     """
     return {
         str(p["name"]): _written(p)
@@ -631,19 +631,20 @@ def _peripheral_map(items: Any) -> dict[str, dict[str, Any]]:
 
 
 def to_layout(platform: dict[str, Any]) -> dict[str, Any]:
-    """Write a platform of the internal form in the block form.
+    """Escreve na forma em blocos uma plataforma da forma interna.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        A platform with the list `regions` (boot, instruction memory and
-        data memory, in that order), the optional section `memory` of
-        the four choices and the list `peripherals`.
+        Uma plataforma com a lista `regions` (boot, memória de
+        instruções e memória de dados, nessa ordem), a seção opcional
+        `memory` das quatro escolhas e a lista `peripherals`.
 
     Returns
     -------
     dict of {str: Any}
-        A copy with `memory` in blocks and `peripherals` as a mapping.
+        Uma cópia com `memory` em blocos e `peripherals` como um
+        mapeamento.
     """
     derived = ("regions", SEGMENTS_KEY)
     out = {k: v for k, v in platform.items() if k not in derived}

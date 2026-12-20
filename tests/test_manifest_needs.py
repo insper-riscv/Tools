@@ -1,4 +1,4 @@
-"""Tests of the `needs` key of the `provides` manifest."""
+"""Testes da chave `needs` do manifesto `provides`."""
 
 from pathlib import Path
 
@@ -25,14 +25,14 @@ provides:
 
 
 def _tree(root: Path, manifest: str) -> None:
-    """Lay out a manifest and the empty sources it lists."""
+    """Monta um manifesto e os fontes vazios que ele lista."""
     (root / "paths.yaml").write_text(manifest)
     for name in "abcd":
         (root / f"{name}.vhd").write_text("")
 
 
 def test_needs_of_the_closure_are_the_union(tmp_path: Path) -> None:
-    """Only the components the target reaches contribute."""
+    """Só contribuem os componentes que o alvo alcança."""
     _tree(tmp_path, MANIFEST)
     check_equal(
         closure_needs(tmp_path, ["top"]), ["block_ram", "nor", "sdram"]
@@ -41,7 +41,7 @@ def test_needs_of_the_closure_are_the_union(tmp_path: Path) -> None:
 
 
 def test_needs_default_to_empty(tmp_path: Path) -> None:
-    """A component without `needs` keeps the older manifests valid."""
+    """Componente sem `needs` mantém válidos os manifestos antigos."""
     _tree(tmp_path, MANIFEST)
     provides, problems = load_provides(tmp_path)
     check_equal(problems, [])
@@ -51,7 +51,7 @@ def test_needs_default_to_empty(tmp_path: Path) -> None:
 
 
 def test_an_unknown_need_is_a_manifest_problem(tmp_path: Path) -> None:
-    """The types are a closed set, so a typo cannot go unnoticed."""
+    """Os tipos são fechados, e um erro de digitação aparece."""
     _tree(tmp_path, MANIFEST.replace("[sdram]", "[sdramm]"))
     provides, problems = load_provides(tmp_path)
     check(provides is None)
@@ -65,7 +65,7 @@ def test_an_unknown_need_is_a_manifest_problem(tmp_path: Path) -> None:
 
 
 def test_needs_must_be_a_list(tmp_path: Path) -> None:
-    """A scalar `needs` is refused with the other malformations."""
+    """Um `needs` escalar é recusado com as outras malformações."""
     _tree(tmp_path, MANIFEST.replace("[sdram]", "sdram"))
     _, problems = load_provides(tmp_path)
     check_equal(problems, ["top: `needs` is a list of resource types"])

@@ -1,3 +1,3 @@
-"""Build/JTAG tooling for bare-metal RV32IM test programs."""
+"""Ferramentas de build e JTAG para testes RV32IM bare-metal."""
 
-__version__ = "2.11.0"
+__version__ = "2.12.0"

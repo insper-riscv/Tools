@@ -1,4 +1,4 @@
-"""Print the outcome of a comparison."""
+"""Imprime o resultado de uma comparação."""
 
 import json
 
@@ -7,12 +7,12 @@ from riscv_tools.trace_compare.model import MemAccess, Retired
 
 
 def _hex(value: int | None) -> str:
-    """Format a value, `-` for none."""
+    """Formata um valor, `-` para nenhum."""
     return "-" if value is None else f"{value:#010x}"
 
 
 def _mem_text(mem: MemAccess | None) -> str:
-    """Describe a data access in one phrase."""
+    """Descreve um acesso a dados numa frase."""
     if mem is None:
         return "no access"
     kind = "store" if mem.write else "load"
@@ -21,21 +21,21 @@ def _mem_text(mem: MemAccess | None) -> str:
 
 
 def _side(name: str, record: Retired | None, field: str) -> str:
-    """Describe what one side holds in the field that differs.
+    """Descreve o que um lado tem no campo que difere.
 
     Parameters
     ----------
     name : str
-        `spike` or `hw`.
+        `spike` ou `hw`.
     record : Retired or None
-        The record of that side.
+        O registro daquele lado.
     field : str
-        The field that differs.
+        O campo que difere.
 
     Returns
     -------
     str
-        One line.
+        Uma linha.
     """
     if record is None:
         return f"  {name:<5} (no record)"
@@ -50,17 +50,17 @@ def _side(name: str, record: Retired | None, field: str) -> str:
 
 
 def as_text(result: CompareResult) -> str:
-    """Write the report for a person.
+    """Escreve o relatório para uma pessoa.
 
     Parameters
     ----------
     result : CompareResult
-        The outcome.
+        O resultado.
 
     Returns
     -------
     str
-        The lines of the report.
+        As linhas do relatório.
     """
     lines: list[str] = []
     div = result.divergence
@@ -84,7 +84,7 @@ def as_text(result: CompareResult) -> str:
 
 
 def _record(record: Retired | None) -> dict[str, object] | None:
-    """Turn a record into plain data for JSON."""
+    """Transforma um registro em dados simples para JSON."""
     if record is None:
         return None
     mem = record.mem
@@ -106,18 +106,18 @@ def _record(record: Retired | None) -> dict[str, object] | None:
 
 
 def as_json(result: CompareResult) -> str:
-    """Write the report for a program.
+    """Escreve o relatório para um programa.
 
     Parameters
     ----------
     result : CompareResult
-        The outcome.
+        O resultado.
 
     Returns
     -------
     str
-        A JSON object with `agree`, `matched`, `masked`, `hw_extra`
-        and, on a difference, `divergence`.
+        Um objeto JSON com `agree`, `matched`, `masked`, `hw_extra` e,
+        havendo diferença, `divergence`.
     """
     div = result.divergence
     body: dict[str, object] = {

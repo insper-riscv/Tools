@@ -1,4 +1,4 @@
-"""Tests for compiler_headers."""
+"""Testes de compiler_headers."""
 
 import pytest
 from support import check_equal
@@ -15,29 +15,29 @@ ISA = DEFAULTS["isa"]
 
 
 def test_canonical_march_no_ext() -> None:
-    """Canonical march no ext."""
+    """A march canônica sem extensão."""
     check_equal(canonical_march(ISA, ""), "rv32i")
 
 
 def test_canonical_march_single_ext() -> None:
-    """Canonical march single ext."""
+    """A march canônica com uma extensão."""
     check_equal(canonical_march(ISA, "M"), "rv32im")
 
 
 def test_canonical_march_order_independent() -> None:
-    """Canonical march order independent."""
+    """A march canônica não depende da ordem."""
     check_equal(canonical_march(ISA, "M,A"), canonical_march(ISA, "A,M"))
     check_equal(canonical_march(ISA, "A,M"), "rv32ima")
 
 
 def test_canonical_march_multi_letter_ext() -> None:
-    """Canonical march multi letter ext."""
+    """A march canônica com extensão de várias letras."""
     check_equal(canonical_march(ISA, "Zicsr"), "rv32i_zicsr")
     check_equal(canonical_march(ISA, "M,Zicsr"), "rv32im_zicsr")
 
 
 def test_canonical_march_multi_letter_sorted_and_order_independent() -> None:
-    """Canonical march multi letter sorted and order independent."""
+    """Extensões de várias letras saem ordenadas em qualquer ordem."""
     check_equal(
         canonical_march(ISA, "Zifencei,M,Zicsr"), "rv32im_zicsr_zifencei"
     )
@@ -47,13 +47,13 @@ def test_canonical_march_multi_letter_sorted_and_order_independent() -> None:
 
 
 def test_canonical_march_unknown_single_letter_still_rejected() -> None:
-    """Canonical march unknown single letter still rejected."""
+    """Uma letra desconhecida continua rejeitada."""
     with pytest.raises(ValueError):
         canonical_march(ISA, "M,K")
 
 
 def test_parse_header_defaults() -> None:
-    """Parse header defaults."""
+    """Os padrões da leitura do cabeçalho."""
     march, kind, timeout_s = parse_header(
         ISA, 15, "int main(void) { return 0; }"
     )
@@ -63,7 +63,7 @@ def test_parse_header_defaults() -> None:
 
 
 def test_parse_header_all_fields() -> None:
-    """Parse header all fields."""
+    """A leitura do cabeçalho com todos os campos."""
     text = "// RV32_EXT: M\n// RV32_TEST_KIND: memory\n// RV32_TIMEOUT_S: 30\n"
     march, kind, timeout_s = parse_header(ISA, 15, text)
     check_equal(march, "rv32im")
@@ -72,7 +72,7 @@ def test_parse_header_all_fields() -> None:
 
 
 def test_abi_follows_the_base_isa() -> None:
-    """RV32E programs use the `ilp32e` ABI and the others `ilp32`."""
+    """Programas RV32E usam a ABI `ilp32e` e os demais `ilp32`."""
     check_equal(abi_for("rv32e"), "ilp32e")
     check_equal(abi_for("rv32em_zicsr"), "ilp32e")
     check_equal(abi_for("rv32im"), "ilp32")

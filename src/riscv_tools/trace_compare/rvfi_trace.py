@@ -1,17 +1,17 @@
-"""Read the trace file of the Core testbench (RVFI layout).
+"""Lê o arquivo de trace do testbench do Core (formato RVFI).
 
-One line by cycle that retires or traps, 21 columns separated by a
-space, in lower-case hexadecimal without `0x`:
+Uma linha por ciclo que aposenta ou causa trap, 21 colunas separadas por
+espaço, em hexadecimal minúsculo sem `0x`:
 
     order valid insn trap halt intr mode ixl rs1_addr rs2_addr
     rs1_rdata rs2_rdata rd_addr rd_wdata pc_rdata pc_wdata mem_addr
     mem_rmask mem_wmask mem_rdata mem_wdata
 
-A line with `valid` is a retired instruction; a line with `trap` and
-no `valid` is an instruction that took a synchronous exception, of
-which only `insn` and `pc_rdata` hold. The access size is the number
-of bits of the byte mask and the value is the word shifted down to
-the lowest bit of the mask.
+Uma linha com `valid` é uma instrução aposentada; uma linha com `trap` e
+sem `valid` é uma instrução que tomou uma exceção síncrona, da qual só
+valem `insn` e `pc_rdata`. O tamanho do acesso é o número de bits da
+máscara de bytes, e o valor é a palavra deslocada até o bit mais baixo
+da máscara.
 """
 
 from pathlib import Path
@@ -46,17 +46,17 @@ _COLUMNS = 21
 
 
 def _access(cols: list[int]) -> MemAccess | None:
-    """Turn the memory columns of a line into an access.
+    """Transforma as colunas de memória de uma linha num acesso.
 
     Parameters
     ----------
     cols : list of int
-        The columns of the line, already read as numbers.
+        As colunas da linha, já lidas como números.
 
     Returns
     -------
     MemAccess or None
-        The access, None when both byte masks are zero.
+        O acesso, None quando as duas máscaras de bytes são zero.
     """
     write = cols[_MEM_WMASK] != 0
     mask = cols[_MEM_WMASK] if write else cols[_MEM_RMASK]
@@ -75,18 +75,18 @@ def _access(cols: list[int]) -> MemAccess | None:
 
 
 def _event(cols: list[int]) -> str:
-    """Give the event a line marks.
+    """Dá o evento que uma linha marca.
 
     Parameters
     ----------
     cols : list of int
-        The columns of the line.
+        As colunas da linha.
 
     Returns
     -------
     str
-        `trap` for an exception, `intr` for the first instruction of
-        a handler, "" otherwise.
+        `trap` numa exceção, `intr` na primeira instrução de um
+        tratador, "" nos outros casos.
     """
     if cols[_TRAP] and not cols[_VALID]:
         return "trap"
@@ -94,26 +94,26 @@ def _event(cols: list[int]) -> str:
 
 
 def _line(text: str, number: int, index: int) -> Retired:
-    """Read one line of the file.
+    """Lê uma linha do arquivo.
 
     Parameters
     ----------
     text : str
-        The line.
+        A linha.
     number : int
-        The line of the file, for the error.
+        A linha do arquivo, para o erro.
     index : int
-        Position of the record in the trace.
+        Posição do registro no trace.
 
     Returns
     -------
     Retired
-        The instruction.
+        A instrução.
 
     Raises
     ------
     TraceFormatError
-        The line doesn't have 21 hexadecimal columns.
+        A linha não tem 21 colunas hexadecimais.
     """
     words = text.split()
     if len(words) != _COLUMNS:
@@ -139,22 +139,22 @@ def _line(text: str, number: int, index: int) -> Retired:
 
 
 def parse_rvfi_trace(path: Path) -> list[Retired]:
-    """Read the trace file of the Core testbench.
+    """Lê o arquivo de trace do testbench do Core.
 
     Parameters
     ----------
     path : Path
-        The file, one line by cycle that retires or traps.
+        O arquivo, uma linha por ciclo que aposenta ou causa trap.
 
     Returns
     -------
     list of Retired
-        The instructions in retirement order.
+        As instruções na ordem de aposentadoria.
 
     Raises
     ------
     TraceFormatError
-        A line doesn't follow the layout.
+        Uma linha não segue o formato.
     """
     records: list[Retired] = []
     lines = path.read_text(encoding="utf-8").splitlines()

@@ -1,4 +1,4 @@
-"""The platform shared by the tests of the debug session."""
+"""A plataforma compartilhada pelos testes da sessão de depuração."""
 
 from pathlib import Path
 
@@ -20,23 +20,23 @@ _SEGMENT = """\
 def write_debug_platform(
     folder: Path, extensions: str, instructions: str, extra: str = ""
 ) -> Path:
-    """Write a platform with its boot memory at 0, as the real ones.
+    """Grava uma plataforma com a boot memory em 0, como as reais.
 
     Parameters
     ----------
     folder : Path
-        Where to write `platform.yaml`.
+        Onde gravar o `platform.yaml`.
     extensions : str
-        The `core.extensions` list, without the brackets.
+        A lista `core.extensions`, sem os colchetes.
     instructions : str
-        The size of the instruction memory at 0x1000.
+        O tamanho da memória de instruções em 0x1000.
     extra : str, optional
-        More YAML at the end, such as `peripherals`.
+        Mais YAML no final, como `peripherals`.
 
     Returns
     -------
     Path
-        The file.
+        O arquivo.
     """
     text = (
         "platform: debug-test\n"

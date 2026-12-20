@@ -1,4 +1,4 @@
-"""Each kind of generated text is written by exactly one module."""
+"""Cada tipo de texto gerado é escrito por exatamente um módulo."""
 
 from pathlib import Path
 
@@ -33,11 +33,11 @@ def _modules_with(marker: str) -> set[str]:
 
 
 def test_no_two_generators_write_the_same_kind_of_text() -> None:
-    """A second writer of any marker would be a second generator."""
+    """Um segundo escritor de um marcador seria um segundo gerador."""
     for marker, owner in WRITERS.items():
         check_equal(_modules_with(marker), {owner}, marker)
 
 
 def test_only_the_quartus_program_module_compiles() -> None:
-    """The compile command lives in one place."""
+    """O comando de compilação fica em um só lugar."""
     check_equal(_modules_with('"--flow"'), {"quartus_program"})

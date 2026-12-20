@@ -70,14 +70,14 @@ SCRIPT = (
 
 
 def test_the_boot_rom_needs_its_address_free() -> None:
-    """A memory over 0x1000 takes the place of the ROM of Spike."""
+    """Uma memória sobre 0x1000 toma o lugar da ROM do Spike."""
     check(covers_boot_rom([(0x1000, 0x4000)]))
     check(covers_boot_rom([(0x0, 0x1800)]))
     check(not covers_boot_rom([(0x2000, 0x1000), (0x40000000, 0x1000)]))
 
 
 def test_the_tree_keeps_only_the_clint_of_the_platform() -> None:
-    """The CLINT moves; the PLIC and the UART of Spike go away."""
+    """O CLINT muda de lugar e o PLIC e a UART do Spike saem."""
     text = move_clint(DTS, 0xE0000000, 0x10000)
     check_in("clint@e0000000", text)
     check_in("reg = <0x0 0xe0000000 0x0 0x10000>;", text)
@@ -86,7 +86,7 @@ def test_the_tree_keeps_only_the_clint_of_the_platform() -> None:
 
 
 def test_a_tree_without_a_clint_is_refused() -> None:
-    """Spike always writes one: its absence is an error."""
+    """O Spike sempre escreve um, então a falta dele é um erro."""
     with pytest.raises(ValueError, match="CLINT"):
         move_clint("/ {\n};\n", 0xE0000000, 0x10000)
 
@@ -98,7 +98,7 @@ def test_a_tree_without_a_clint_is_refused() -> None:
 def test_a_timer_interrupt_arrives_at_the_clint_of_the_platform(
     tmp_path: Path,
 ) -> None:
-    """With the tree, mtime runs at the base the platform gives."""
+    """Com a árvore, o mtime roda na base que a plataforma dá."""
     (tmp_path / "t.S").write_text(TIMER)
     (tmp_path / "t.ld").write_text(SCRIPT)
     elf = tmp_path / "t.elf"

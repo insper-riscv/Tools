@@ -1,4 +1,4 @@
-"""`describe`: everything the app needs to know about the base."""
+"""`describe`, tudo o que o app precisa saber sobre a base."""
 
 from dataclasses import asdict
 from pathlib import Path
@@ -46,7 +46,7 @@ _OFFERED = 512
 
 
 def _memories(board: Board, catalog: Catalog) -> dict[str, Any]:
-    """Describe the memories of a board with their bytes."""
+    """Descreve as memórias de uma placa com os bytes delas."""
     found: dict[str, Any] = {}
     for kind, memory in board.memories.items():
         size = memory.bytes
@@ -62,7 +62,7 @@ def _memories(board: Board, catalog: Catalog) -> dict[str, Any]:
 
 
 def _defaults(target: Target, memories: BoardDefaults) -> dict[str, Any]:
-    """Describe what a new project of a board starts with."""
+    """Descreve com o que um projeto novo de uma placa começa."""
     clocks = {
         name: {
             key: value
@@ -98,7 +98,7 @@ def _defaults(target: Target, memories: BoardDefaults) -> dict[str, Any]:
 
 
 def _offers(board: Board, target: Target) -> list[dict[str, Any]]:
-    """List the peripherals a board offers."""
+    """Lista os periféricos que uma placa oferece."""
     return [
         {
             "offer": name,
@@ -112,7 +112,7 @@ def _offers(board: Board, target: Target) -> list[dict[str, Any]]:
 
 
 def _io(board: Board) -> dict[str, Any]:
-    """Describe the roles of inputs and outputs."""
+    """Descreve os papéis de entradas e saídas."""
     return {
         name: {
             "signals": list(role.all_groups),
@@ -126,7 +126,7 @@ def _io(board: Board) -> dict[str, Any]:
 def _board(
     catalog: Catalog, board: Board, storages: list[str]
 ) -> dict[str, Any]:
-    """Describe what the catalog says of a board."""
+    """Descreve o que o catálogo diz de uma placa."""
     resources = board.resources
     video = board.video
     return {
@@ -172,7 +172,7 @@ def _board(
 
 
 def _pins(catalog: Catalog, board: Board) -> dict[str, Any]:
-    """Describe the pins of a board and its notes."""
+    """Descreve os pinos de uma placa e as notas dela."""
     shared = catalog.load_conflicts(board.board, board)
     pins = catalog.load_pins(board.board, board)
     uses = pin_uses(board, pins)
@@ -202,7 +202,7 @@ def _boards(
     detailed: str | None,
     storages: list[str],
 ) -> tuple[list[dict[str, Any]], list[Problem]]:
-    """Describe every board of the catalog."""
+    """Descreve todas as placas do catálogo."""
     catalog = Catalog.for_root(workspace)
     found: list[dict[str, Any]] = []
     problems: list[Problem] = []
@@ -223,11 +223,11 @@ def _boards(
 
 
 def _valid(matrix: profiles.Spec) -> list[str]:
-    """List the profiles to offer: a sample, since the matrix is large.
+    """Lista uma amostra dos perfis, porque a matriz é grande.
 
-    The sample has each base, each extension alone and spread
-    combinations, in the order of the matrix; `new-project` and
-    `platform check` accept any valid name, listed or not.
+    A amostra tem cada base, cada extensão sozinha e combinações
+    espalhadas, na ordem da matriz. O `new-project` e o
+    `platform check` aceitam qualquer nome válido, listado ou não.
     """
     order = {base.name: i for i, base in enumerate(matrix.bases)}
     names = [e.name for e in matrix.extensions]
@@ -243,7 +243,7 @@ def _valid(matrix: profiles.Spec) -> list[str]:
 
 
 def _parameters() -> list[dict[str, Any]]:
-    """Describe the parameters of `core.parameters`."""
+    """Descreve os parâmetros de `core.parameters`."""
     return [
         {
             "name": parameter.name,
@@ -259,7 +259,7 @@ def _parameters() -> list[dict[str, Any]]:
 
 
 def _riscv_profiles() -> list[dict[str, Any]]:
-    """Describe the profiles that `core.riscv_profile` accepts."""
+    """Descreve os perfis que `core.riscv_profile` aceita."""
     return [
         {
             "name": profile.name,
@@ -275,7 +275,7 @@ def _riscv_profiles() -> list[dict[str, Any]]:
 
 
 def _extra_implies() -> dict[str, list[str]]:
-    """List what each extra turns on, such as `C` with `Zca`."""
+    """Lista o que cada extra liga, como `C` com `Zca`."""
     found: dict[str, list[str]] = {}
     for name, implied in TABLE.implications():
         if name in EXTRAS:
@@ -284,7 +284,7 @@ def _extra_implies() -> dict[str, list[str]]:
 
 
 def _profiles(workspace: Path) -> dict[str, Any]:
-    """Describe the profiles of the core."""
+    """Descreve os perfis do core."""
     matrix = profiles.load_spec(matrix_file(workspace))
     names = {e.config_key: e.name for e in matrix.extensions if e.config_key}
     return {
@@ -308,7 +308,7 @@ def _profiles(workspace: Path) -> dict[str, Any]:
 
 
 def _fields(kind: ExternalKind) -> list[dict[str, Any]]:
-    """Describe the fields a kind of external peripheral accepts."""
+    """Descreve os campos de um tipo de periférico externo."""
     found: list[dict[str, Any]] = []
     if kind.variant_field:
         found.append(
@@ -333,7 +333,7 @@ def _fields(kind: ExternalKind) -> list[dict[str, Any]]:
 
 
 def _pin_list(kind: ExternalKind, variant: Variant) -> list[dict[str, Any]]:
-    """Describe the pins of one entity of a kind."""
+    """Descreve os pinos de uma entidade de um tipo."""
     flags = {field.name for field in kind.fields}
     found: list[dict[str, Any]] = []
     for pin in variant.pins:
@@ -351,7 +351,7 @@ def _pin_list(kind: ExternalKind, variant: Variant) -> list[dict[str, Any]]:
 
 
 def _pins_by_variant(kind: ExternalKind) -> dict[str, list[dict[str, Any]]]:
-    """Describe the pins of a kind, by the value of the variant."""
+    """Descreve os pinos de um tipo, por valor da variante."""
     return {
         name: _pin_list(kind, variant)
         for name, variant in kind.variants.items()
@@ -360,7 +360,7 @@ def _pins_by_variant(kind: ExternalKind) -> dict[str, list[dict[str, Any]]]:
 
 
 def _kinds() -> list[dict[str, Any]]:
-    """Describe the kinds `peripherals` accepts."""
+    """Descreve os tipos que `peripherals` aceita."""
     found: list[dict[str, Any]] = [
         {
             "kind": kind,
@@ -382,7 +382,7 @@ def _kinds() -> list[dict[str, Any]]:
 
 
 def _boardless(workspace: Path, name: str) -> dict[str, Any]:
-    """Describe what a project without a board starts with and has."""
+    """Descreve o que um projeto sem placa tem desde o começo."""
     target = load_target(workspace, name)
     memories = target.memories
     return {
@@ -406,10 +406,10 @@ def _boardless(workspace: Path, name: str) -> dict[str, Any]:
 
 
 def _targets(workspace: Path) -> list[dict[str, Any]]:
-    """List the targets of a project.
+    """Lista os alvos de um projeto.
 
-    A target without a board is available when the `Platform` has its
-    file.
+    Um alvo sem placa está disponível quando o `Platform` tem o arquivo
+    dele.
     """
     found: list[dict[str, Any]] = []
     for name in project_spec.TARGETS:
@@ -425,10 +425,10 @@ def _targets(workspace: Path) -> list[dict[str, Any]]:
 
 
 def _storages(workspace: Path) -> list[str]:
-    """List where a base can keep an emulated or on-chip memory.
+    """Lista onde uma base pode guardar memória emulada ou on-chip.
 
-    `lut` needs a `Memory` that provides the memory in logic and the
-    instruction memory in logic.
+    `lut` exige um `Memory` que forneça a memória em lógica e a memória
+    de instruções em lógica.
     """
     try:
         found = sources.workspace(workspace).get("Memory")
@@ -441,21 +441,21 @@ def _storages(workspace: Path) -> list[str]:
 
 
 def describe(workspace: Path, kind: str, board: str | None) -> Reply:
-    """Describe a base or the base of a project.
+    """Descreve uma base ou a base de um projeto.
 
     Parameters
     ----------
     workspace : Path
-        Folder that mounts the `Platform` and the modules.
+        Pasta que monta o `Platform` e os módulos.
     kind : str
-        `base` or `workspace`.
+        `base` ou `workspace`.
     board : str or None
-        A board whose pins and notes are added.
+        Uma placa cujos pinos e notas são acrescentados.
 
     Returns
     -------
     Reply
-        The fields of the contract.
+        Os campos do contrato.
     """
     target = load_target(workspace, "fpga")
     storages = _storages(workspace)

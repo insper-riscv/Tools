@@ -1,4 +1,4 @@
-"""Run a whole manifest under cocotb/GHDL."""
+"""Roda um manifesto inteiro sob cocotb/GHDL."""
 
 import hashlib
 import json
@@ -24,7 +24,7 @@ _READABLE_NAME_LIMIT = 48
 
 
 def _profile_build_dir(build_dir: Path, sim_cfg: dict[str, Any]) -> Path:
-    """Return a stable, path-safe work directory for one profile."""
+    """Devolve um diretório de trabalho estável e seguro do perfil."""
     toplevel = str(sim_cfg["toplevel"])
     readable = re.sub(r"[^A-Za-z0-9_.-]+", "-", toplevel).strip("._-")
     readable = (readable or "toplevel")[:_READABLE_NAME_LIMIT]
@@ -36,20 +36,20 @@ def _profile_build_dir(build_dir: Path, sim_cfg: dict[str, Any]) -> Path:
 
 
 class BootMemoryImages(TypedDict, total=False):
-    """The optional boot memory images that `run_suite` passes on."""
+    """Imagens opcionais da memória de boot que `run_suite` repassa."""
 
     boot_memory_hex_path: Path | None
     boot_memory_mif_path: Path | None
 
 
 def _resolved(path: Path | None) -> str:
-    """Return a path as an absolute string, or "" when it is None."""
+    """Devolve o caminho como texto absoluto, ou "" quando é None."""
     return str(path.resolve()) if path else ""
 
 
 @dataclass(frozen=True)
 class _Suite:
-    """What every test of a suite shares, resolved once."""
+    """O que os testes de uma suíte compartilham, resolvido uma vez."""
 
     cfg: dict[str, Any]
     root: Path
@@ -58,31 +58,32 @@ class _Suite:
     boot_memories: BootMemoryImages
 
     def run_entry(self, entry: dict[str, Any]) -> bool:
-        """Run one manifest test under cocotb/GHDL.
+        """Roda um teste do manifesto sob cocotb/GHDL.
 
         Parameters
         ----------
         entry : dict of {str: Any}
-            A manifest entry.
+            Uma entrada do manifesto.
 
         Returns
         -------
         bool
-            Whether the test passed.
+            Se o teste passou.
         """
         sim_cfg = self.sim_cfg
         name = str(entry["name"])
         print(f"\n=== {name} ({entry['march']}) ===")
         image_key = "mif" if sim_cfg["image"] == "mif" else "hex"
         image_path = self.root / entry[image_key]
-        # Lets a project's own sim.parameters, sim.run_files and
-        # sim.env reference this test's compiled image (e.g. a VHDL
-        # generic that loads the instruction memory image by path, see
-        # sim_runner.__config__) without hardcoding one. The boot memory
-        # paths are the SAME for every entry (built once by the
-        # caller); still routed through .format() per test so a
-        # project's config can reference them exactly like the test's
-        # own image, e.g. `BOOT_MEMORY_FILE: "{boot_memory_hex_path}"`.
+        # Deixa os sim.parameters, sim.run_files e sim.env do próprio
+        # projeto referirem a imagem compilada deste teste (por exemplo
+        # um generic VHDL que carrega a imagem da memória de instruções
+        # pelo caminho, veja sim_runner.__config__) sem fixar nenhuma no
+        # código. Os caminhos da memória de boot são os MESMOS para
+        # todas as entradas (construídos uma vez por quem chama); ainda
+        # passam pelo .format() a cada teste para o config do projeto os
+        # referir como a imagem do próprio teste, por exemplo
+        # `BOOT_MEMORY_FILE: "{boot_memory_hex_path}"`.
         names = {
             "hex_path": _resolved(image_path) if image_key == "hex" else "",
             "mif_path": _resolved(image_path) if image_key == "mif" else "",
@@ -127,7 +128,7 @@ class _Suite:
 
     @property
     def sim_cfg(self) -> dict[str, Any]:
-        """The `sim` section of the config."""
+        """A seção `sim` do config."""
         return self.cfg["sim"]
 
 
@@ -138,38 +139,39 @@ def run_suite(
     build_dir: Path,
     **boot_memories: Unpack[BootMemoryImages],
 ) -> dict[str, bool]:
-    """Run every test in manifest under cocotb/GHDL.
+    """Roda todos os testes do manifesto sob cocotb/GHDL.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config; uses its sim section.
+        O config mesclado do projeto; usa a seção sim dele.
     manifest : list of dict of {str: Any}
-        The tests from manifest.json. Each needs "name" and its image
-        ("hex", or "mif" when sim.image is "mif"), plus "golden" for a
-        "memory"-kind test.
+        Os testes do manifest.json. Cada um precisa de "name" e da
+        imagem ("hex", ou "mif" quando sim.image é "mif"), mais "golden"
+        num teste do tipo "memory".
     root : Path
-        The project root; entry images and vhdl_sources resolve there.
+        A raiz do projeto; as imagens das entradas e o vhdl_sources são
+        resolvidos nela.
     build_dir : Path
-        Base directory for GHDL artifacts, with one subdirectory per
-        simulation profile and one below it per test.
+        Diretório base dos artefatos do GHDL, com um subdiretório por
+        perfil de simulação e, abaixo dele, um por teste.
     boot_memory_hex_path : Path, optional
-        Compiled .hex of the shared boot memory, exposed to
-        sim.parameters templates as `{boot_memory_hex_path}`.
+        O .hex compilado da memória de boot compartilhada, exposto aos
+        modelos de sim.parameters como `{boot_memory_hex_path}`.
     boot_memory_mif_path : Path, optional
-        The same boot memory as a .mif (sim.image "mif"), exposed as
-        `{boot_memory_mif_path}`.
+        A mesma memória de boot como .mif (sim.image "mif"), exposta
+        como `{boot_memory_mif_path}`.
 
     Returns
     -------
     dict of {str: bool}
-        {test_name: passed}, in manifest order.
+        {nome_do_teste: passou}, na ordem do manifesto.
     """
-    # sim.test_module is a root-relative dotted path (e.g.
-    # "tools.riscv_build.sim.test_c_program"): the cocotb subprocess
-    # finds it only through the sys.path of this process, also when
-    # riscv-tools runs as an installed console script; without it the
-    # import fails with "No module named 'tools'".
+    # sim.test_module é um caminho com pontos relativo à raiz (por
+    # exemplo "tools.riscv_build.sim.test_c_program"): o subprocesso do
+    # cocotb só o acha pelo sys.path deste processo, também quando o
+    # riscv-tools roda como script de console instalado; sem isso o
+    # import falha com "No module named 'tools'".
     sim_cfg = cfg["sim"]
     profile_build_dir = _profile_build_dir(build_dir, sim_cfg)
     extend_python_path(root, [".", *sim_cfg["python_path"]])

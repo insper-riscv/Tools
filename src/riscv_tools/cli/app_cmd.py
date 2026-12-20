@@ -1,4 +1,4 @@
-"""The commands of the JSON interface of the app."""
+"""Os comandos da interface JSON do app."""
 
 import argparse
 import sys
@@ -15,12 +15,12 @@ from riscv_tools.catalog_location import PLATFORM_FOLDER
 
 
 def _base_folder(args: argparse.Namespace) -> Path:
-    """Give the folder of the local base a command works on."""
+    """Dá a pasta da base local em que um comando trabalha."""
     return Path(args.base) if args.base else app_base.default_base()
 
 
 def _describe(args: argparse.Namespace) -> Reply:
-    """Describe the project of `--root`, else the local base."""
+    """Descreve o projeto de `--root`, ou a base local sem ele."""
     root = Path(args.root) if args.root else None
     if root is not None and (root / PLATFORM_FOLDER).is_dir():
         return describe(root, "workspace", args.described_board)
@@ -30,19 +30,19 @@ def _describe(args: argparse.Namespace) -> Reply:
 
 
 def cmd_describe(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools describe`.
+    """Implementa `riscv-tools describe`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: args.root, args.base and
+        Argumentos lidos da linha de comando, com args.root, args.base e
         args.described_board.
     """
     envelope.run("describe", partial(_describe, args))
 
 
 def _base(args: argparse.Namespace) -> Reply:
-    """Run an action on the local base and describe it."""
+    """Executa uma ação na base local e a descreve."""
     folder = _base_folder(args)
     if args.action == "fetch":
         app_base.fetch(folder, args.source)
@@ -52,19 +52,19 @@ def _base(args: argparse.Namespace) -> Reply:
 
 
 def cmd_base(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools base status|fetch|update`.
+    """Implementa `riscv-tools base status|fetch|update`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: args.action, args.base, args.source and
+        Argumentos lidos, com args.action, args.base, args.source e
         args.no_remote.
     """
     envelope.run(f"base.{args.action}", partial(_base, args))
 
 
 def _apply_request(args: argparse.Namespace) -> edit.ApplyRequest:
-    """Read the document of `platform apply`."""
+    """Lê o documento do `platform apply`."""
     if not args.changes:
         raise ApiError("invalid_request", "apply needs --changes")
     text = (
@@ -91,7 +91,7 @@ def _apply_request(args: argparse.Namespace) -> edit.ApplyRequest:
 
 
 def _platform(args: argparse.Namespace) -> Reply:
-    """Run `platform show|apply|check` on the workspace."""
+    """Roda `platform show|apply|check` no workspace."""
     if not args.platform_file:
         raise ApiError("invalid_request", f"{args.action} needs --platform")
     root = Path(args.root or ".")
@@ -103,13 +103,12 @@ def _platform(args: argparse.Namespace) -> Reply:
 
 
 def run_platform(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools platform show|apply|check`.
+    """Implementa `riscv-tools platform show|apply|check`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: args.action, args.root,
-        args.platform_file, args.changes, args.dry_run and
-        args.generate.
+        Argumentos lidos, com args.action, args.root,
+        args.platform_file, args.changes, args.dry_run e args.generate.
     """
     envelope.run(f"platform.{args.action}", partial(_platform, args))

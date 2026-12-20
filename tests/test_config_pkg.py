@@ -1,4 +1,4 @@
-"""Tests for the `config_pkg` that is generated from a platform."""
+"""Testes do `config_pkg` gerado a partir de uma plataforma."""
 
 import argparse
 import shutil
@@ -109,7 +109,7 @@ WIDE: dict[str, Any] = {
 
 
 def _write(root: Path, platform: dict[str, Any]) -> Path:
-    """Write the platform and the matrix of its profiles."""
+    """Grava a plataforma e a matriz dos seus perfis."""
     (root / "matrix.yaml").write_text(yaml.safe_dump(MATRIX))
     path = root / "platform.yaml"
     path.write_text(dump_platform(platform))
@@ -121,19 +121,19 @@ def _config(
     platform: dict[str, Any],
     **overrides: bool | int,
 ) -> str:
-    """Render the `config_pkg` of a platform or of a variant of it."""
+    """Gera o `config_pkg` de uma plataforma ou de uma variante dela."""
     path = _write(root, platform)
     return render_variant(load_platform(path), path, root, overrides)
 
 
 def _has(text: str, *lines: str) -> None:
-    """Check that every line is in the text."""
+    """Confere que cada linha está no texto."""
     for line in lines:
         check_in(line, text)
 
 
 def test_a_32_bit_platform_gets_the_defaults_of_today(tmp_path: Path) -> None:
-    """Without `address_bits` the package is the RV32 one of 32 bits."""
+    """Sem `address_bits` o pacote é o RV32 de 32 bits."""
     text = _config(tmp_path, PLATFORM)
     _has(
         text,
@@ -169,7 +169,7 @@ def test_a_32_bit_platform_gets_the_defaults_of_today(tmp_path: Path) -> None:
 
 
 def test_a_24_bit_platform_narrows_the_package(tmp_path: Path) -> None:
-    """`address_bits: 24` gives 6-digit literals and a 24-bit tag."""
+    """`address_bits: 24` dá literais de 6 dígitos e tag de 24 bits."""
     text = _config(tmp_path, SMALL)
     _has(
         text,
@@ -182,7 +182,7 @@ def test_a_24_bit_platform_narrows_the_package(tmp_path: Path) -> None:
 
 
 def test_a_64_bit_platform_gets_the_wide_package(tmp_path: Path) -> None:
-    """An rv64 profile with 40 address bits gives `RV64`, 10 digits."""
+    """Um perfil rv64 com 40 bits de endereço dá `RV64` e 10 dígitos."""
     text = _config(tmp_path, WIDE)
     _has(
         text,
@@ -194,13 +194,13 @@ def test_a_64_bit_platform_gets_the_wide_package(tmp_path: Path) -> None:
 
 
 def test_the_base_e_is_a_constant_of_the_package(tmp_path: Path) -> None:
-    """The E base turns `RVE` on."""
+    """A base E liga `RVE`."""
     text = _config(tmp_path, {**PLATFORM, "profile": "rv32em_zicntr"})
     _has(text, "constant RVE : boolean := true;")
 
 
 def test_a_variant_changes_the_width_and_the_base(tmp_path: Path) -> None:
-    """`RV64` and `ADDR_BITS` of a variant replace the platform's."""
+    """`RV64` e `ADDR_BITS` da variante substituem os da plataforma."""
     text = _config(tmp_path, PLATFORM, RV64=True, ADDR_BITS=40)
     _has(
         text,
@@ -231,13 +231,13 @@ def test_a_variant_changes_the_width_and_the_base(tmp_path: Path) -> None:
 def test_an_invalid_variant_is_refused(
     tmp_path: Path, overrides: dict[str, bool | int], message: str
 ) -> None:
-    """A variant is checked as a platform of its own."""
+    """Uma variante é validada como uma plataforma própria."""
     with pytest.raises(ValueError, match=message):
         _config(tmp_path, PLATFORM, **overrides)
 
 
 def test_parse_overrides_reads_booleans_and_the_width() -> None:
-    """`--set` takes booleans and an integer for `ADDR_BITS`."""
+    """`--set` aceita booleanos e um inteiro para `ADDR_BITS`."""
     check_equal(
         parse_overrides(["rv64=True", "ADDR_BITS=40", "ISA_M=false"]),
         {"RV64": True, "ADDR_BITS": 40, "ISA_M": False},
@@ -250,7 +250,7 @@ def test_parse_overrides_reads_booleans_and_the_width() -> None:
 def test_the_peripherals_are_not_constants_of_the_package(
     tmp_path: Path,
 ) -> None:
-    """No peripheral of the list becomes a constant of the package."""
+    """Nenhum periférico da lista vira constante do pacote."""
     text = _config(
         tmp_path,
         {
@@ -269,7 +269,7 @@ def test_the_peripherals_are_not_constants_of_the_package(
 def test_generate_writes_the_config_pkg_and_check_catches_a_change(
     tmp_path: Path,
 ) -> None:
-    """The file is part of the generated set that `--check` compares."""
+    """O arquivo está no conjunto gerado que o `--check` compara."""
     platform = _write(tmp_path, PLATFORM)
     files = render_all(platform, tmp_path)
     check_in(tmp_path / "out/config_pkg.vhd", list(files))
@@ -285,7 +285,7 @@ def test_generate_writes_the_config_pkg_and_check_catches_a_change(
 
 
 def test_check_memory_map_compares_the_two_packages(tmp_path: Path) -> None:
-    """The constants both packages carry must agree on disk."""
+    """As constantes dos dois pacotes têm de concordar no disco."""
     platform = _write(tmp_path, PLATFORM)
     _, problems = check_memory_map(platform, tmp_path)
     check_equal([p.detail for p in problems], ["file not found"] * 2)
@@ -326,7 +326,7 @@ def test_check_memory_map_reports_an_old_config_pkg(tmp_path: Path) -> None:
 def test_a_platform_without_config_pkg_is_not_compared(
     tmp_path: Path,
 ) -> None:
-    """A platform with no `config_pkg` entry runs nothing new."""
+    """Plataforma sem a entrada `config_pkg` não executa nada novo."""
     platform = {
         **PLATFORM,
         "generate": {"vhdl": PLATFORM["generate"]["vhdl"]},
@@ -342,7 +342,7 @@ def test_a_platform_without_config_pkg_is_not_compared(
 def test_cmd_generate_config_pkg_prints_and_writes(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The command prints or writes the package, or fails."""
+    """O comando imprime ou grava o pacote, ou falha."""
     _write(tmp_path, PLATFORM)
     args = argparse.Namespace(
         root=str(tmp_path),
@@ -369,7 +369,7 @@ def test_cmd_generate_config_pkg_prints_and_writes(
 
 
 def test_the_real_platform_files_do_not_change(tmp_path: Path) -> None:
-    """The DE0-CV map package is the one written before."""
+    """O pacote de mapa da DE0-CV é o mesmo que já era gravado antes."""
     shutil.copytree(REAL, tmp_path, dirs_exist_ok=True)
     platform = tmp_path / REAL_PLATFORM
     files = render_all(platform, tmp_path)
@@ -380,7 +380,7 @@ def test_the_real_platform_files_do_not_change(tmp_path: Path) -> None:
 
 
 def test_the_real_platform_config_pkg_is_stable(tmp_path: Path) -> None:
-    """The DE0-CV `config_pkg` is the frozen one and agrees."""
+    """O `config_pkg` da DE0-CV é o congelado e concorda com o mapa."""
     shutil.copytree(REAL, tmp_path, dirs_exist_ok=True)
     platform = tmp_path / REAL_PLATFORM
     text = render_variant(load_platform(platform), platform, tmp_path)
@@ -419,14 +419,14 @@ DEFAULT_PLATFORM: dict[str, Any] = {
 
 
 def _after_header(text: str) -> str:
-    """Cut a package file at its `library` clause."""
+    """Corta um arquivo de pacote na sua cláusula `library`."""
     return text[text.index("library ieee;") :]
 
 
 def test_the_defaults_are_the_package_of_the_common_components(
     tmp_path: Path,
 ) -> None:
-    """With the default values the package is the one of the Common."""
+    """Com os valores padrão o pacote é o mesmo do Common."""
     default = (REAL.parent / "config_pkg_default.vhd").read_text()
     text = _config(tmp_path, DEFAULT_PLATFORM)
     check_equal(_after_header(text), _after_header(default))
@@ -437,7 +437,7 @@ def test_the_defaults_are_the_package_of_the_common_components(
 def test_on_bus_is_the_external_flag_of_the_memory(
     tmp_path: Path, flash: bool, data: bool
 ) -> None:
-    """The two bus constants follow `memory.*.external`."""
+    """As duas constantes de barramento seguem `memory.*.external`."""
     memory = {
         "instr": {"external": flash},
         "data": {"external": data},
@@ -486,7 +486,7 @@ def test_on_bus_is_the_external_flag_of_the_memory(
 def test_a_cache_needs_its_memory_on_the_bus(
     tmp_path: Path, memory: dict[str, Any], message: str
 ) -> None:
-    """Each cache needs its memory on the bus."""
+    """Cada cache precisa que sua memória esteja no barramento."""
     with pytest.raises(ValueError, match=message):
         _config(tmp_path, {**PLATFORM, "memory": memory})
 
@@ -494,13 +494,13 @@ def test_a_cache_needs_its_memory_on_the_bus(
 def test_a_variant_cannot_put_a_cache_over_a_memory_off_the_bus(
     tmp_path: Path,
 ) -> None:
-    """A data cache over an internal RAM is refused (V-C2)."""
+    """Cache sobre memória de dados fora do barramento falha (V-C2)."""
     with pytest.raises(ValueError, match="V-C2 MEM_L1D needs MEM_DATA_ON_BUS"):
         _config(tmp_path, PLATFORM, MEM_L1D=True)
 
 
 def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
-    """V-M1 to V-M5: BOOT_MEMORY at 0, then FLASH, then RAM."""
+    """V-M1 a V-M5: BOOT_MEMORY em 0, depois instruções e dados."""
     flash = {"name": "INSTR", "base": "0x800", "size": "0", "exec": True}
     empty = {**PLATFORM, "regions": [MAP_REGIONS[0], flash, MAP_REGIONS[2]]}
     with pytest.raises(ValueError, match="V-M3 the instruction memory INSTR"):
@@ -518,7 +518,7 @@ def test_the_core_map_must_be_in_order(tmp_path: Path) -> None:
 
 
 def _split_platform() -> dict[str, Any]:
-    """Write the FLASH and the RAM as two windows of one SDRAM chip."""
+    """Monta instruções e dados como duas janelas de uma mesma SDRAM."""
     chip = {"external": True, "backend": "dispositivo"} | {"device": "sdram"}
     memory: dict[str, Any] = dict.fromkeys(("instr", "data"), chip)
     memory |= {key: {"enabled": False} for key in ("icache", "dcache")}
@@ -543,7 +543,7 @@ def _split_platform() -> dict[str, Any]:
 
 
 def test_the_split_of_the_chip_reaches_the_config_pkg(tmp_path: Path) -> None:
-    """Only a platform with `offset` carries the window constants."""
+    """Só uma plataforma com `offset` leva as constantes de janela."""
     platform = _write(tmp_path, _split_platform())
     write_all(platform, tmp_path)
     config = " ".join((tmp_path / "out/config_pkg.vhd").read_text().split())
@@ -564,7 +564,7 @@ def test_the_split_of_the_chip_reaches_the_config_pkg(tmp_path: Path) -> None:
 def test_a_platform_without_offset_keeps_the_default_package(
     tmp_path: Path,
 ) -> None:
-    """No window constant appears without a declared `offset`."""
+    """Sem `offset` declarado não surge nenhuma constante de janela."""
     platform = _write(tmp_path, PLATFORM)
     write_all(platform, tmp_path)
     config = (tmp_path / "out/config_pkg.vhd").read_text()
@@ -576,7 +576,7 @@ def test_a_platform_without_offset_keeps_the_default_package(
 def test_an_extra_that_needs_zicsr_is_refused_without_it(
     tmp_path: Path, extra: str
 ) -> None:
-    """The platform is refused: nothing turns `Zicsr` on for it."""
+    """A plataforma é recusada, pois nada liga `Zicsr` para ela."""
     platform: dict[str, Any] = {
         **PLATFORM,
         "profile": "rv32im_zifencei",
@@ -587,14 +587,14 @@ def test_an_extra_that_needs_zicsr_is_refused_without_it(
 
 
 def test_a_counter_is_enough_zicsr_for_the_extras(tmp_path: Path) -> None:
-    """The implied extensions are applied before the refusal."""
+    """As extensões implícitas são aplicadas antes da recusa."""
     _has(_config(tmp_path, PLATFORM), "constant ISA_ZICSR         : boolean")
 
 
 def test_a_profile_override_keeps_the_extras_of_the_platform(
     tmp_path: Path,
 ) -> None:
-    """`--profile` without Zicsr over such a platform is not refused."""
+    """`--profile` sem Zicsr passa mesmo com os extras da plataforma."""
     set_override("rv32im_zifencei")
     try:
         text = _config(tmp_path, PLATFORM)
@@ -607,7 +607,7 @@ def test_a_profile_override_keeps_the_extras_of_the_platform(
 def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
     tmp_path: Path, extra: str
 ) -> None:
-    """`--set` is checked as `check_config` would."""
+    """`--set` é validado como o `check_config` faria."""
     platform: dict[str, Any] = {
         **PLATFORM,
         "profile": "rv32im_zifencei",
@@ -618,7 +618,7 @@ def test_a_variant_that_drops_zicsr_under_an_extra_is_refused(
 
 
 def test_a_variant_needs_what_sscofpmf_counts_on(tmp_path: Path) -> None:
-    """Sscofpmf needs Zihpm and the interrupts, as in `check_config`."""
+    """Sscofpmf exige Zihpm e interrupções, como no `check_config`."""
     with pytest.raises(ValueError, match="ISA_SSCOFPMF needs ISA_ZIHPM"):
         _config(tmp_path, PLATFORM, ISA_SSCOFPMF=True)
     text = _config(tmp_path, PLATFORM, ISA_ZIHPM=True, ISA_SSCOFPMF=True)

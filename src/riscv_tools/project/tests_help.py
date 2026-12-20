@@ -1,4 +1,4 @@
-"""The how-to for the tests and for a program of one's own."""
+"""O passo a passo dos testes e de um programa próprio."""
 
 from pathlib import Path
 from typing import Any
@@ -141,33 +141,33 @@ Run the tests and compile a program of your own
 
 
 def _hex(value: int) -> str:
-    """Write an address the way the header does.
+    """Escreve um endereço do jeito que o cabeçalho escreve.
 
     Parameters
     ----------
     value : int
-        The address.
+        O endereço.
 
     Returns
     -------
     str
-        Eight hexadecimal digits after `0x`.
+        Oito dígitos hexadecimais depois de `0x`.
     """
     return f"0x{value:08X}"
 
 
 def header_values(platform: dict[str, Any]) -> dict[str, str]:
-    """Work out the header constants that follow from the map.
+    """Calcula as constantes do cabeçalho que derivam do mapa.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The `platform.yaml`, parsed.
+        O `platform.yaml`, interpretado.
 
     Returns
     -------
     dict of {str: str}
-        The value of each constant, for those the platform defines.
+        O valor de cada constante que a plataforma define.
     """
     values: dict[str, str] = {}
     for region in platform["regions"]:
@@ -187,19 +187,19 @@ def header_values(platform: dict[str, Any]) -> dict[str, str]:
 
 
 def header_sed(values: dict[str, str], header: str) -> str:
-    """Write the `sed` command that sets the header constants.
+    """Escreve o comando `sed` que ajusta as constantes do cabeçalho.
 
     Parameters
     ----------
     values : dict of {str: str}
-        The value of each constant.
+        O valor de cada constante.
     header : str
-        Name of the header file.
+        Nome do arquivo de cabeçalho.
 
     Returns
     -------
     str
-        An indented shell command.
+        Um comando de shell indentado.
     """
     lines = [
         f"       -e 's/^(#define {name} +)0x[0-9A-Fa-f]+/\\1{value}/' \\"
@@ -211,21 +211,21 @@ def header_sed(values: dict[str, str], header: str) -> str:
 def render_tests_help(
     language: str, manifest: Manifest, platform: dict[str, Any]
 ) -> str:
-    """Write the how-to for the tests and for a program of one's own.
+    """Escreve o passo a passo dos testes e de um programa próprio.
 
     Parameters
     ----------
     language : str
-        `pt` or `en`.
+        `pt` ou `en`.
     manifest : Manifest
-        The project.
+        O projeto.
     platform : dict of {str: Any}
-        The `platform.yaml` of the project, parsed.
+        O `platform.yaml` do projeto, interpretado.
 
     Returns
     -------
     str
-        The text.
+        O texto.
     """
     path = Path("Tests/tools/riscv_build") / f"include-{manifest.slug}"
     return (_PT if language == "pt" else _EN).format(

@@ -1,11 +1,12 @@
-"""Evaluate the integer subset of SystemVerilog the IP-XACT files use.
+"""Avalia o subconjunto inteiro do SystemVerilog usado nos IP-XACT.
 
-IEEE Std 1685-2022 writes every expression in the SystemVerilog syntax
-(Annex E) and requires it to be well formed (SCR 5.17), to name only
-existing parameters (SCR 5.18) and not to refer to itself (SCR 5.19).
-The subset is the one the extraction produces: integer and sized
-literals, parameter names, parentheses, the arithmetic, relational and
-logical operators, the conditional operator and `$clog2` (E.5.1).
+A IEEE Std 1685-2022 escreve toda expressão na sintaxe do SystemVerilog
+(Anexo E) e exige que ela seja bem formada (SCR 5.17), que cite apenas
+parâmetros existentes (SCR 5.18) e que não se refira a si mesma
+(SCR 5.19). O subconjunto é o que a extração produz, com literais
+inteiros e com tamanho, nomes de parâmetro, parênteses, os operadores
+aritméticos, relacionais e lógicos, o operador condicional e `$clog2`
+(E.5.1).
 """
 
 import operator
@@ -14,18 +15,18 @@ from collections.abc import Callable, Iterator, Mapping
 
 
 def _div(left: int, right: int) -> int:
-    """Divide as SystemVerilog does, truncating toward zero."""
+    """Divide como o SystemVerilog, truncando em direção a zero."""
     quotient = abs(left) // abs(right)
     return quotient if (left < 0) == (right < 0) else -quotient
 
 
 def clog2(value: int) -> int:
-    """Give `$clog2` of a value (IEEE Std 1800, 20.8.1); 0 gives 0."""
+    """Dá o `$clog2` de um valor (IEEE Std 1800, 20.8.1), e 0 dá 0."""
     return max(value - 1, 0).bit_length()
 
 
 def _power(base: int, exponent: int) -> int:
-    """Raise as SystemVerilog does (IEEE Std 1800, table 11-4)."""
+    """Eleva como o SystemVerilog (IEEE Std 1800, tabela 11-4)."""
     if exponent >= 0:
         return base**exponent
     if base == 0:
@@ -63,16 +64,16 @@ LEVELS: tuple[dict[str, Callable[[int, int], int]], ...] = (
 
 
 class ExpressionError(ValueError):
-    """An expression that is malformed or cannot be evaluated."""
+    """Expressão malformada ou que não pode ser avaliada."""
 
 
 def _tokens(text: str) -> list[str]:
-    """Split an expression into tokens.
+    """Divide uma expressão em tokens.
 
     Raises
     ------
     ExpressionError
-        If a character belongs to no token.
+        Se um caractere não pertence a nenhum token.
     """
     found: list[str] = []
     position = 0
@@ -87,17 +88,17 @@ def _tokens(text: str) -> list[str]:
 
 
 def identifiers(text: str) -> Iterator[str]:
-    """List the names an expression uses.
+    """Lista os nomes que uma expressão usa.
 
     Parameters
     ----------
     text : str
-        The expression.
+        A expressão.
 
     Yields
     ------
     str
-        Each identifier, in order of appearance.
+        Cada identificador, na ordem em que aparece.
     """
     for token in _tokens(text):
         if re.fullmatch(r"[A-Za-z_]\w*", token):
@@ -105,7 +106,7 @@ def identifiers(text: str) -> Iterator[str]:
 
 
 def _sized(token: str) -> int:
-    """Read a sized literal such as `8'hFF`."""
+    """Lê um literal com tamanho, como `8'hFF`."""
     _, _, rest = token.partition("'")
     rest = rest.lstrip("sS")
     try:
@@ -117,16 +118,16 @@ def _sized(token: str) -> int:
 
 
 class _Parser:
-    """A recursive-descent evaluator over the tokens.
+    """Avaliador de descida recursiva sobre os tokens.
 
-    The evaluation starts at the first token.
+    A avaliação começa no primeiro token.
 
     Parameters
     ----------
     tokens : list of str
-        The tokens of the expression.
+        Os tokens da expressão.
     lookup : Callable
-        Gives the value of a parameter name.
+        Dá o valor de um nome de parâmetro.
     """
 
     def __init__(
@@ -137,13 +138,13 @@ class _Parser:
         self.position = 0
 
     def peek(self) -> str:
-        """Give the next token, or an empty string at the end."""
+        """Dá o próximo token, ou uma string vazia no fim."""
         if self.position < len(self.tokens):
             return self.tokens[self.position]
         return ""
 
     def take(self, expected: str | None = None) -> str:
-        """Consume the next token, which must be the expected one."""
+        """Consome o próximo token, que deve ser o esperado."""
         token = self.peek()
         if not token or (expected is not None and token != expected):
             raise ExpressionError(f"expected {expected or 'a token'}")
@@ -151,7 +152,7 @@ class _Parser:
         return token
 
     def ternary(self) -> int:
-        """Parse the conditional operator."""
+        """Analisa o operador condicional."""
         cond = self.binary(0)
         if self.peek() != "?":
             return cond
@@ -162,7 +163,7 @@ class _Parser:
         return yes if cond else no
 
     def binary(self, level: int) -> int:
-        """Parse a left-associative binary level."""
+        """Analisa um nível binário associativo à esquerda."""
         if level == len(LEVELS):
             return self.power()
         value = self.binary(level + 1)
@@ -172,7 +173,7 @@ class _Parser:
         return value
 
     def power(self) -> int:
-        """Parse the right-associative power operator."""
+        """Analisa o operador de potência, associativo à direita."""
         base = self.unary()
         if self.peek() == "**":
             self.take()
@@ -180,7 +181,7 @@ class _Parser:
         return base
 
     def unary(self) -> int:
-        """Parse a sign."""
+        """Analisa um sinal."""
         if self.peek() in ("-", "+"):
             sign = self.take()
             value = self.unary()
@@ -188,7 +189,7 @@ class _Parser:
         return self.atom()
 
     def atom(self) -> int:
-        """Parse a literal, a name or a parenthesis."""
+        """Analisa um literal, um nome ou um parêntese."""
         item = self.take()
         if item == "$clog2":
             self.take("(")
@@ -209,25 +210,25 @@ class _Parser:
 
 
 def evaluate(text: str, lookup: Callable[[str], int]) -> int:
-    """Evaluate an expression.
+    """Avalia uma expressão.
 
     Parameters
     ----------
     text : str
-        The expression.
+        A expressão.
     lookup : Callable
-        Gives the value of a parameter name; it raises `ExpressionError`
-        for a name that does not exist or whose value is circular.
+        Dá o valor de um nome de parâmetro e lança `ExpressionError`
+        para um nome que não existe ou cujo valor é circular.
 
     Returns
     -------
     int
-        The value.
+        O valor.
 
     Raises
     ------
     ExpressionError
-        If the expression is malformed or cannot be evaluated.
+        Se a expressão é malformada ou não pode ser avaliada.
     """
     parser = _Parser(_tokens(text), lookup)
     try:
@@ -240,7 +241,7 @@ def evaluate(text: str, lookup: Callable[[str], int]) -> int:
 
 
 def evaluate_with(text: str, names: Mapping[str, int]) -> int:
-    """Evaluate an expression whose names have known values."""
+    """Avalia uma expressão cujos nomes têm valores conhecidos."""
 
     def lookup(name: str) -> int:
         if name not in names:

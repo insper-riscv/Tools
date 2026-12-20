@@ -1,8 +1,8 @@
-"""Find the components a generated board top needs.
+"""Encontra os componentes de que um topo de placa gerado precisa.
 
-The top is rendered first, and every entity and package it names is
-looked up in the sources of the components of the workspace, so the
-list follows the generator and never a fixed table.
+O topo é renderizado primeiro, e cada entidade e pacote que ele cita é
+procurado nas fontes dos componentes do espaço de trabalho, então a
+lista acompanha o gerador e nunca uma tabela fixa.
 """
 
 import re
@@ -19,52 +19,52 @@ _DECLARED = re.compile(
 
 
 def used_units(texts: Iterable[str]) -> set[str]:
-    """List the units a set of VHDL files takes from the library.
+    """Lista as unidades que arquivos VHDL usam da biblioteca.
 
     Parameters
     ----------
     texts : iterable of str
-        The contents of the files.
+        O conteúdo dos arquivos.
 
     Returns
     -------
     set of str
-        Names in lower case.
+        Nomes em minúsculas.
     """
     return {name.lower() for text in texts for name in _USED.findall(text)}
 
 
 def declared_units(texts: Iterable[str]) -> set[str]:
-    """List the entities and packages a set of VHDL files declares.
+    """Lista as entidades e os pacotes que arquivos VHDL declaram.
 
     Parameters
     ----------
     texts : iterable of str
-        The contents of the files.
+        O conteúdo dos arquivos.
 
     Returns
     -------
     set of str
-        Names in lower case.
+        Nomes em minúsculas.
     """
     return {name.lower() for text in texts for name in _DECLARED.findall(text)}
 
 
 def _component_units(folder: Path, sources: tuple[str, ...]) -> set[str]:
-    """List the units the files of a component declare.
+    """Lista as unidades que os arquivos de um componente declaram.
 
     Parameters
     ----------
     folder : Path
-        Folder of the repository of the component.
+        Pasta do repositório do componente.
     sources : tuple of str
-        Its files.
+        Seus arquivos.
 
     Returns
     -------
     set of str
-        Names in lower case; a file that is missing or is not VHDL
-        declares nothing.
+        Nomes em minúsculas; um arquivo ausente ou que não seja VHDL não
+        declara nada.
     """
     return declared_units(
         (folder / path).read_text(encoding="utf-8", errors="replace")
@@ -74,19 +74,19 @@ def _component_units(folder: Path, sources: tuple[str, ...]) -> set[str]:
 
 
 def providers(root: Path) -> Mapping[str, list[tuple[int, str]]]:
-    """Index the components of a workspace by the units they hold.
+    """Indexa os componentes de um espaço de trabalho pelas unidades.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do espaço de trabalho.
 
     Returns
     -------
     Mapping of str to list of (int, str)
-        For each unit, the components whose own files declare it, as
-        the number of files of the component and
-        `<repository>/<component>`.
+        Para cada unidade, os componentes cujos próprios arquivos a
+        declaram, como o número de arquivos do componente e
+        `<repositório>/<componente>`.
     """
     found: dict[str, list[tuple[int, str]]] = {}
     for repository, (folder, provides) in workspace(root).items():
@@ -100,23 +100,23 @@ def providers(root: Path) -> Mapping[str, list[tuple[int, str]]]:
 def top_requires(
     root: Path, files: Mapping[str, str], own: tuple[str, ...]
 ) -> tuple[str, ...]:
-    """List the components the rendered files of a board need.
+    """Lista os componentes de que os arquivos renderizados precisam.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do espaço de trabalho.
     files : Mapping of str to str
-        The rendered files of the board project, by name.
+        Os arquivos renderizados do projeto da placa, por nome.
     own : tuple of str
-        Components listed first whatever the files name (the SoC and
-        the packages of the platform).
+        Componentes listados primeiro, quaisquer que sejam os nomes
+        citados nos arquivos (o SoC e os pacotes da plataforma).
 
     Returns
     -------
     tuple of str
-        `own` and, for each unit the files use and do not declare, the
-        component with the fewest files that holds it.
+        `own` e, para cada unidade que os arquivos usam e não declaram,
+        o componente com menos arquivos que a contém.
     """
     vhdl = [text for name, text in files.items() if name.endswith(".vhd")]
     wanted = used_units(vhdl) - declared_units(vhdl)

@@ -1,4 +1,4 @@
-"""C and C++: clang-format and clang-tidy, as the guides ask."""
+"""C e C++: clang-format e clang-tidy, como os guias pedem."""
 
 from riscv_tools.guides import parsers
 from riscv_tools.guides.model import Context, ToolSpec
@@ -9,23 +9,24 @@ LANGUAGE = "c-cpp"
 def _tidy(
     ctx: Context, name: str, suffix: tuple[str, ...], standard: str
 ) -> list[ToolSpec]:
-    """Build the clang-tidy spec of the files of one language.
+    """Monta o spec do clang-tidy para os arquivos de uma linguagem.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
     name : str
-        The name of the check in the report.
+        O nome da verificação no relatório.
     suffix : tuple of str
-        The file endings the check covers.
+        As terminações de arquivo que a verificação cobre.
     standard : str
-        The `-std` option of the compiler.
+        A opção `-std` do compilador.
 
     Returns
     -------
     list of ToolSpec
-        The spec, or an empty list when no file has the endings.
+        O spec, ou uma lista vazia quando nenhum arquivo tem as
+        terminações.
     """
     files = [f for f in ctx.files.get(LANGUAGE, []) if f.endswith(suffix)]
     if not files:
@@ -52,18 +53,18 @@ def _tidy(
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
-    """List the tools of the C and C++ guides.
+    """Lista as ferramentas dos guias de C e C++.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of ToolSpec
-        `clang-format` for every file, and `clang-tidy` for the sources
-        of each language (headers are read through the sources).
+        O `clang-format` para todo arquivo e o `clang-tidy` para os
+        fontes de cada linguagem (os cabeçalhos são lidos por eles).
     """
     files = ctx.files.get(LANGUAGE, [])
     style = f"--style=file:{ctx.reference(LANGUAGE, '.clang-format')}"

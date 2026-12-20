@@ -1,14 +1,14 @@
-"""Static quality gate: deptry must be clean.
+"""Portão estático de qualidade, em que o deptry tem de sair limpo.
 
-Runs the same check CI/a human would run by hand, as a real subprocess
-invocation against this repo's actual source (not a lint-rule unit
-test), so a dependency regression fails `pytest`, not just a
-separately-remembered `uv run deptry .` step.
+Roda a mesma conferência que o CI ou uma pessoa rodaria à mão, num
+subprocesso real sobre o código deste repositório, e não num teste
+unitário de regra. Assim uma regressão de dependência reprova o
+`pytest`, e não só um passo `uv run deptry .` lembrado à parte.
 
-The style and the types (ruff, pyright and the others) follow the
-configuration of the organization and are checked by `riscv-tools
-check-guides`, which CI runs; a test here would need that copy of the
-guides, so it does not repeat them.
+O estilo e os tipos (ruff, pyright e os outros) seguem a configuração da
+organização e são conferidos pelo `riscv-tools check-guides`, que o CI
+roda. Um teste aqui precisaria dessa cópia dos guias, e por isso não os
+repete.
 """
 
 import sys
@@ -17,9 +17,9 @@ from pathlib import Path
 from riscv_tools.process import NO_LIMIT, run_tool
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-# Resolved relative to sys.executable rather than left as a bare name
-# on PATH, guarantees we run *this* venv's deptry (the dev-group version
-# pinned in pyproject.toml), regardless of what invoked pytest.
+# Resolvido a partir do sys.executable, e não como nome solto no PATH.
+# Assim roda o deptry *deste* venv (a versão do grupo dev fixada no
+# pyproject.toml), seja quem for que chamou o pytest.
 _BIN_DIR = Path(sys.executable).parent
 
 
@@ -45,5 +45,5 @@ def _run(cmd: list[str]) -> None:
 
 
 def test_deptry() -> None:
-    """Deptry."""
+    """O deptry sai limpo."""
     _run([_tool("deptry"), "."])

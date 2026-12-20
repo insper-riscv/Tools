@@ -1,4 +1,4 @@
-"""The subcommands `board scan`, `select`, `lock` and `doctor`."""
+"""Os subcomandos `board scan`, `select`, `lock` e `doctor`."""
 
 import argparse
 import json
@@ -39,7 +39,7 @@ from riscv_tools.process import NO_LIMIT, run_tool
 
 
 def _environment(args: argparse.Namespace) -> Environment:
-    """Read the host the way the options say."""
+    """Lê o host como as opções dizem."""
     directories = boards_directories(args.boards_dir, project_root(args))
     inventory = Path(args.inventory) if args.inventory else None
     try:
@@ -50,10 +50,10 @@ def _environment(args: argparse.Namespace) -> Environment:
 
 
 def _request(args: argparse.Namespace) -> Request:
-    """Build the selection request from the options.
+    """Monta o pedido de escolha a partir das opções.
 
-    Each choice the subcommand leaves open comes from the global option
-    or from its environment variable.
+    Cada escolha que o subcomando deixa em aberto vem da opção global ou
+    da variável de ambiente dela.
     """
     override = override_request()
     platform = Path(args.platform) if args.platform else None
@@ -69,7 +69,7 @@ def _request(args: argparse.Namespace) -> Request:
 
 
 def _print_selection(selection: Selection, as_json: bool) -> None:
-    """Print one selection."""
+    """Imprime uma escolha."""
     data = selection.as_dict()
     if as_json:
         print(json.dumps(data, indent=2))
@@ -82,14 +82,14 @@ def _print_selection(selection: Selection, as_json: bool) -> None:
 
 
 def _fail(error: BoardError) -> None:
-    """Report a board error and exit."""
+    """Relata um erro de placa e sai."""
     prefix = f"case {error.case}: " if error.case else ""
     print(f"error: {prefix}{error}", file=sys.stderr)
     sys.exit(3 if isinstance(error, BoardBusyError) else 2)
 
 
 def _scan_json(reports: list[CableReport], only: list[UsbOnly]) -> str:
-    """Write the scan as JSON, the USB-only boards after the cables."""
+    """Escreve a varredura em JSON, com as placas só de USB no fim."""
     return json.dumps(
         [
             {
@@ -116,7 +116,7 @@ def _scan_json(reports: list[CableReport], only: list[UsbOnly]) -> str:
 
 
 def _print_scan(reports: list[CableReport], only: list[UsbOnly]) -> None:
-    """Print the scan as text: the cables, then the USB-only boards."""
+    """Imprime a varredura, os cabos e depois as placas só de USB."""
     for report in reports:
         chain = " ".join(d.idcode for d in report.cable.devices) or "-"
         known = ", ".join(report.boards) or "unknown"
@@ -133,7 +133,7 @@ def _print_scan(reports: list[CableReport], only: list[UsbOnly]) -> None:
 def _save_inventory(
     args: argparse.Namespace, env: Environment, reports: list[CableReport]
 ) -> None:
-    """Record the certain cables in the inventory file."""
+    """Registra os cabos certos no arquivo de inventário."""
     assign = dict(a.split("=", 1) for a in args.assign)
     saved, notes = register(env.inventory, reports, assign)
     default = USER_FILE.expanduser()
@@ -149,17 +149,17 @@ def _save_inventory(
 
 
 def cmd_board_scan(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools board scan`.
+    """Implementa `riscv-tools board scan`.
 
-    Lists every cable with its chain, its USB port, the boards it can
-    be and the inventory entry of its port; with --save records the
-    cables that are certain in the inventory of the host.
+    Lista cada cabo com a cadeia, a porta USB, as placas que pode ser e
+    a entrada de inventário da porta. Com --save, registra no inventário
+    do host os cabos certos.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: boards_dir, inventory, host, save,
-        assign, json.
+        Argumentos lidos, com boards_dir, inventory, host, save, assign
+        e json.
     """
     env = _environment(args)
     reports = scan(env.cables, env.boards, env.inventory, env.resolve_port)
@@ -173,16 +173,16 @@ def cmd_board_scan(args: argparse.Namespace) -> None:
 
 
 def cmd_board_select(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools board select`.
+    """Implementa `riscv-tools board select`.
 
-    Chooses the board and cable by the precedence --cable,
-    --board-id, --board, the `board:` of the platform, auto; with
-    --all lists every present board of the request instead.
+    Escolhe a placa e o cabo pela precedência --cable, --board-id,
+    --board, o `board:` da plataforma e auto. Com --all, lista todas as
+    placas presentes do pedido.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: the selection options, json, all.
+        Argumentos lidos, com as opções de escolha, json e all.
     """
     env = _environment(args)
     request = _request(args)
@@ -199,19 +199,19 @@ def cmd_board_select(args: argparse.Namespace) -> None:
 
 
 def _hold(selection: Selection) -> int:
-    """Print the selection, then keep the lock until stdin closes."""
+    """Imprime a escolha e mantém a trava até o stdin fechar."""
     print(json.dumps(selection.as_dict()), flush=True)
     sys.stdin.read()
     return 0
 
 
 def _run_command(selection: Selection, command: list[str]) -> int:
-    """Run the command of a lock, telling it which board it holds."""
+    """Roda o comando de uma trava, avisando que placa ele segura."""
     env = dict(os.environ)
     env["RISCV_TOOLS_CABLE"] = selection.cable
     env["RISCV_TOOLS_BOARD"] = selection.board
-    # The person typed the command after `--`, so its name is the one
-    # allowed.
+    # A pessoa digitou o comando depois de `--`, então o nome dele é o
+    # permitido.
     return run_tool(
         command,
         allowed=[Path(command[0]).name],
@@ -222,16 +222,16 @@ def _run_command(selection: Selection, command: list[str]) -> int:
 
 
 def cmd_board_lock(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools board lock`.
+    """Implementa `riscv-tools board lock`.
 
-    Selects the board, takes its lock with the owner recorded, and
-    holds it while the command after `--` runs, or with --hold until
-    the standard input closes (a runner keeps it open for its session).
+    Escolhe a placa, toma a trava dela com o dono registrado e a mantém
+    enquanto o comando depois de `--` roda, ou, com --hold, até a
+    entrada padrão fechar (um runner a mantém aberta na sessão dele).
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: the selection options, wait, hold,
+        Argumentos lidos, com as opções de escolha, wait, hold e
         command.
     """
     env = _environment(args)
@@ -261,7 +261,7 @@ def cmd_board_lock(args: argparse.Namespace) -> None:
 
 
 def _doctor_checks(args: argparse.Namespace) -> list[Check]:
-    """Run the checks, or say why they cannot run."""
+    """Roda as checagens ou diz por que não rodam."""
     if shutil.which("jtagconfig") is None:
         return [missing_tool()]
     try:
@@ -272,15 +272,15 @@ def _doctor_checks(args: argparse.Namespace) -> list[Check]:
 
 
 def cmd_board_doctor(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools board doctor`.
+    """Implementa `riscv-tools board doctor`.
 
-    Runs the checks of cable, chain, processes and special boards, and
-    prints what is missing; changes nothing. Exits 1 on a failure.
+    Roda as checagens de cabo, cadeia, processos e placas especiais e
+    imprime o que falta, sem mudar nada. Sai com 1 numa falha.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: boards_dir, inventory, host, json.
+        Argumentos lidos, com boards_dir, inventory, host e json.
     """
     checks = _doctor_checks(args)
     if args.json:

@@ -1,4 +1,4 @@
-"""Tests for memory_map."""
+"""Testes do memory_map."""
 
 import argparse
 from pathlib import Path
@@ -100,7 +100,7 @@ def _project(root: Path, platform: dict[str, Any] | None = None) -> Path:
 
 
 def test_evaluate_number_notations() -> None:
-    """Evaluate number notations."""
+    """Avalia as notações numéricas."""
     check_equal(evaluate("0x800"), 0x800)
     check_equal(evaluate("16#0800#"), 0x800)
     check_equal(evaluate("30K"), 30 * 1024)
@@ -109,7 +109,7 @@ def test_evaluate_number_notations() -> None:
 
 
 def test_evaluate_symbols_and_log2() -> None:
-    """Evaluate symbols and log2."""
+    """Avalia símbolos e log2."""
     names = {
         "DATA.words": 40960,
         "INSTR.words": 7680,
@@ -124,7 +124,7 @@ def test_evaluate_symbols_and_log2() -> None:
 
 
 def test_evaluate_rejects_unknown_symbol_inexact_division_and_code() -> None:
-    """Evaluate rejects unknown symbol inexact division and code."""
+    """A avaliação recusa símbolo novo, divisão inexata e código."""
     with pytest.raises(ValueError, match=r"unknown symbol 'NOPE\.base'"):
         evaluate("NOPE.base")
     with pytest.raises(ValueError, match="inexact division"):
@@ -134,7 +134,7 @@ def test_evaluate_rejects_unknown_symbol_inexact_division_and_code() -> None:
 
 
 def test_symbols_flattens_regions_reserved_boot_and_peripherals() -> None:
-    """Symbols flattens regions reserved boot and peripherals."""
+    """Os símbolos achatam regiões, reservadas, boot e periféricos."""
     table = symbols(PLATFORM)
     check_equal(table["DATA.end"], 0x8000 + 160 * 1024)
     check_equal(table["INSTR.words"], 7680)
@@ -146,7 +146,7 @@ def test_symbols_flattens_regions_reserved_boot_and_peripherals() -> None:
 
 
 def test_the_reference_platform_is_consistent() -> None:
-    """The reference platform is consistent."""
+    """A plataforma de referência é coerente."""
     check_equal(validate_platform(PLATFORM), [])
 
 
@@ -199,13 +199,13 @@ def _with(**changes: Any) -> dict[str, Any]:
 def test_validate_platform_reports_an_inconsistent_map(
     platform: dict[str, Any], message: str
 ) -> None:
-    """Validate platform reports an inconsistent map."""
+    """A validação da plataforma relata um mapa incoerente."""
     problems = validate_platform(platform)
     check(any(message in str(p) for p in problems), str(problems))
 
 
 def test_check_passes_when_every_copy_agrees(tmp_path: Path) -> None:
-    """Check passes when every copy agrees."""
+    """A conferência passa quando todas as cópias concordam."""
     count, problems = check_memory_map(_project(tmp_path), tmp_path)
     check_equal(count, 5)
     check_equal(problems, [])
@@ -229,7 +229,7 @@ def test_check_passes_when_every_copy_agrees(tmp_path: Path) -> None:
 def test_check_fails_when_one_copy_diverges(
     tmp_path: Path, file: str, old: str, new: str, raised: str
 ) -> None:
-    """Check fails when one copy diverges."""
+    """A conferência falha quando uma cópia diverge."""
     path = _project(tmp_path)
     (tmp_path / file).write_text(COPIES[file].replace(old, new))
     _, problems = check_memory_map(path, tmp_path)
@@ -239,7 +239,7 @@ def test_check_fails_when_one_copy_diverges(
 def test_check_reports_every_divergent_match_of_one_pattern(
     tmp_path: Path,
 ) -> None:
-    """Check reports every divergent match of one pattern."""
+    """A conferência relata todo casamento divergente de um padrão."""
     path = _project(tmp_path)
     (tmp_path / "boot.S").write_text(
         "    li   t0, 0x00038000\n    li   t0, 0x00038000\n"
@@ -251,7 +251,7 @@ def test_check_reports_every_divergent_match_of_one_pattern(
 def test_check_fails_when_a_copy_no_longer_matches_the_pattern(
     tmp_path: Path,
 ) -> None:
-    """Check fails when a copy no longer matches the pattern."""
+    """A conferência falha quando uma cópia deixa de casar o padrão."""
     path = _project(tmp_path)
     (tmp_path / "ip.vhd").write_text("numwords_a=>40960\n")
     _, problems = check_memory_map(path, tmp_path)
@@ -259,7 +259,7 @@ def test_check_fails_when_a_copy_no_longer_matches_the_pattern(
 
 
 def test_check_fails_on_a_missing_file_unless_optional(tmp_path: Path) -> None:
-    """Check fails on a missing file unless optional."""
+    """Arquivo ausente faz a conferência falhar, salvo se opcional."""
     path = _project(tmp_path)
     (tmp_path / "ip.vhd").unlink()
     _, problems = check_memory_map(path, tmp_path)
@@ -280,7 +280,7 @@ def test_check_fails_on_a_missing_file_unless_optional(tmp_path: Path) -> None:
 def test_cmd_check_memory_map_names_a_skipped_check(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], require: bool
 ) -> None:
-    """A skipped check is named, and fails when it is required."""
+    """Uma conferência pulada é nomeada e falha quando é obrigatória."""
     path = _project(tmp_path)
     platform = yaml.safe_load(path.read_text())
     platform["checks"][-1]["optional"] = True
@@ -306,7 +306,7 @@ def test_cmd_check_memory_map_names_a_skipped_check(
 
 
 def test_check_stops_at_an_inconsistent_map(tmp_path: Path) -> None:
-    """Check stops at an inconsistent map."""
+    """A conferência para num mapa incoerente."""
     platform = _with(boot={"entry": "0x8000"})
     count, problems = check_memory_map(_project(tmp_path, platform), tmp_path)
     check_equal(count, 0)
@@ -314,7 +314,7 @@ def test_check_stops_at_an_inconsistent_map(tmp_path: Path) -> None:
 
 
 def test_load_platform_rejects_a_non_mapping(tmp_path: Path) -> None:
-    """Load platform rejects a non mapping."""
+    """A leitura da plataforma recusa o que não é um mapeamento."""
     path = tmp_path / "p.yaml"
     path.write_text("- 1\n")
     with pytest.raises(ValueError, match="not a YAML mapping"):
@@ -324,7 +324,7 @@ def test_load_platform_rejects_a_non_mapping(tmp_path: Path) -> None:
 def test_cmd_check_memory_map_exit_status(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Cmd check memory map exit status."""
+    """Status de saída do comando que confere o mapa de memória."""
     _project(tmp_path)
     args = argparse.Namespace(
         root=str(tmp_path),
@@ -343,7 +343,7 @@ def test_cmd_check_memory_map_exit_status(
 
 
 def test_a_negative_offset_is_reported_with_its_sign(tmp_path: Path) -> None:
-    """A negative offset is reported with its sign."""
+    """Um deslocamento negativo é relatado com o sinal."""
     platform = _with(
         checks=[
             {
@@ -375,7 +375,7 @@ def test_config_carries_the_windows_of_a_split_sdram(
     offset: str | None,
     expected: dict[str, int] | None,
 ) -> None:
-    """The host needs the windows only when the RAM is not at byte 0."""
+    """O hospedeiro só precisa das janelas com a RAM fora do byte 0."""
     ram: dict[str, Any] = {"name": "DATA", "base": 0x40000000, "size": "32M"}
     if offset:
         ram["offset"] = offset

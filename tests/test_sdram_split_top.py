@@ -1,4 +1,4 @@
-"""Tests of the SDRAM backend: one controller for FLASH and RAM."""
+"""Testes do backend SDRAM: um controlador para FLASH e RAM."""
 
 from pathlib import Path
 from typing import Any
@@ -15,7 +15,7 @@ CACHE = {"size_bits": 32768}
 
 
 def _segment(kind: str, base: int, size: int, **extra: Any) -> dict[str, Any]:
-    """Write a segment; only `onchip` is read through the core port."""
+    """Escreve um segmento. Só `onchip` é lido pela porta do núcleo."""
     return {
         "type": kind,
         "base": base,
@@ -32,9 +32,9 @@ def _top(
     board: str = "de0-cv",
     drop: tuple[str, ...] = (),
 ) -> tuple[str, list[str]]:
-    """Generate the top of a board with the given segments.
+    """Gera o topo de uma placa com os segmentos dados.
 
-    Returns the top, with blanks squeezed, and the warnings.
+    Devolve o topo, com os brancos juntados, e os avisos.
     """
     platform = yaml.safe_load(platform_file(board).read_text("utf-8"))
     platform["memory"]["instructions"] = [instructions]
@@ -51,7 +51,7 @@ def _top(
 def _split(
     tmp_path: Path, flash_mib: int, ram_mib: int, **data: Any
 ) -> tuple[str, list[str]]:
-    """Generate the DE0-CV with FLASH and RAM sharing the SDRAM."""
+    """Gera a DE0-CV com FLASH e RAM dividindo a SDRAM."""
     flash = _segment(
         "sdram",
         0x1000,
@@ -71,12 +71,12 @@ def _split(
 
 
 def _count(text: str, needle: str) -> int:
-    """Count the occurrences of a text."""
+    """Conta as ocorrências de um texto."""
     return text.count(needle)
 
 
 def test_the_two_regions_share_one_controller(tmp_path: Path) -> None:
-    """One `sdram_ctrl`, one set of pins, one arbiter, one debug."""
+    """Um `sdram_ctrl`, um conjunto de pinos, um árbitro e um debug."""
     top, warnings = _split(tmp_path, 32, 32)
     check_equal([w for w in warnings if "no entity" in w], [])
     check_equal(_count(top, "entity work.sdram_ctrl"), 1)
@@ -89,7 +89,7 @@ def test_the_two_regions_share_one_controller(tmp_path: Path) -> None:
 def test_the_32_32_split_forces_the_bit_above_the_low_25(
     tmp_path: Path,
 ) -> None:
-    """The FLASH keeps the low half of the chip, the RAM the high."""
+    """A FLASH fica na metade baixa do chip e a RAM na alta."""
     top, warnings = _split(tmp_path, 32, 32)
     check_in(
         "rd_addr_c <= rd_addr(31 downto SDRAM_BYTE_BITS) & "
@@ -111,7 +111,7 @@ def test_the_32_32_split_forces_the_bit_above_the_low_25(
 def test_the_48_16_split_changes_the_bits_not_the_hardware(
     tmp_path: Path,
 ) -> None:
-    """The FLASH has 26 low bits and the RAM 24, with the constant 3."""
+    """A FLASH tem 26 bits baixos e a RAM 24, com a constante 3."""
     top, _ = _split(tmp_path, 48, 16)
     check_in("fl_addr(25 downto 0);", top)
     check_in(
@@ -125,7 +125,7 @@ def test_the_48_16_split_changes_the_bits_not_the_hardware(
 def test_the_16_48_split_adds_a_constant_to_the_ram_address(
     tmp_path: Path,
 ) -> None:
-    """A RAM offset that is not a multiple of its window is a sum."""
+    """Offset de RAM que não é múltiplo da janela vira uma soma."""
     top, warnings = _split(tmp_path, 16, 48)
     check_in(
         "rd_addr_c <= rd_addr(31 downto SDRAM_BYTE_BITS) & "
@@ -138,7 +138,7 @@ def test_the_16_48_split_adds_a_constant_to_the_ram_address(
 
 
 def test_a_flash_in_the_sdram_has_no_flash_controller(tmp_path: Path) -> None:
-    """No `flash_loader`, `flash_cmd_port`, `FLASH_CTRL` or storage."""
+    """Sem `flash_loader`, `flash_cmd_port` nem `FLASH_CTRL`."""
     top, _ = _split(tmp_path, 32, 32)
     for name in (
         "flash_loader",
@@ -155,7 +155,7 @@ def test_a_flash_in_the_sdram_has_no_flash_controller(tmp_path: Path) -> None:
 def test_the_debug_port_holds_the_core_while_the_flash_is_written(
     tmp_path: Path,
 ) -> None:
-    """The level of `hold` reaches the core clock and its reset."""
+    """O nível de `hold` chega ao relógio do núcleo e ao reset."""
     top, _ = _split(tmp_path, 32, 32)
     check_in("o_core_hold => core_hold", top)
     check_in("core_hold_sr <= core_hold_sr(0) & core_hold;", top)
@@ -166,7 +166,7 @@ def test_the_debug_port_holds_the_core_while_the_flash_is_written(
 def test_the_reset_button_does_not_restart_the_controller(
     tmp_path: Path,
 ) -> None:
-    """Only the lock of the PLL resets the controller of the SDRAM."""
+    """Só o lock do PLL reinicia o controlador da SDRAM."""
     top, _ = _split(tmp_path, 32, 32)
     check_in("rst_mem_async <= not pll_locked;", top)
     check_not_in("rst_mem_async <= (not pll_locked) or reset_active", top)
@@ -175,7 +175,7 @@ def test_the_reset_button_does_not_restart_the_controller(
 def test_executing_from_the_ram_is_a_choice_of_the_platform(
     tmp_path: Path,
 ) -> None:
-    """Without `fetch` the instruction port never reaches the RAM."""
+    """Sem `fetch` a porta de instrução nunca chega à RAM."""
     top, _ = _split(tmp_path, 32, 32)
     check_not_in("flash_arbiter", top)
     check_in("ri_ready <= '0';", top)
@@ -187,7 +187,7 @@ def test_executing_from_the_ram_is_a_choice_of_the_platform(
 
 
 def test_the_flash_face_of_the_soc_reaches_the_bridge(tmp_path: Path) -> None:
-    """The SoC wires the `fl_*` face, and the bridge answers it."""
+    """O SoC liga a face `fl_*`, e a ponte responde."""
     top, _ = _split(tmp_path, 32, 32)
     for formal in ("addr", "rden", "line", "advance", "ready", "rdata"):
         check_in(f"imem_{formal} => fl_", top)
@@ -198,7 +198,7 @@ def test_the_flash_face_of_the_soc_reaches_the_bridge(tmp_path: Path) -> None:
 def test_a_instructions_in_the_chip_with_the_data_on_the_core_port(
     tmp_path: Path,
 ) -> None:
-    """Option c, the data in the FPGA: only the instruction bridge."""
+    """Opção c, com os dados no FPGA e só a ponte de instrução."""
     flash = _segment("sdram", 0x1000, 8 * MIB - 0x1000, cache=CACHE)
     ram = _segment("emulated", 0x40000000, 64 * 1024, cache=CACHE)
     ram["latency"] = {"first": 2, "next": 1}
@@ -214,7 +214,7 @@ def test_a_instructions_in_the_chip_with_the_data_on_the_core_port(
 def test_option_a_the_instructions_in_the_fpga_and_the_data_in_the_sdram(
     tmp_path: Path,
 ) -> None:
-    """The instruction memory is on the core port: no FLASH face."""
+    """A memória de instrução fica na porta do núcleo, sem FLASH."""
     flash = _segment("onchip", 0x1000, 252 * 1024)
     ram = _segment("sdram", 0x40000000, 64 * MIB, cache=CACHE)
     top, _ = _top(tmp_path, flash, ram, drop=("FLASH_CTRL",))
@@ -229,7 +229,7 @@ def test_option_a_the_instructions_in_the_fpga_and_the_data_in_the_sdram(
 def test_option_b_the_instructions_emulated_and_the_data_in_the_sdram(
     tmp_path: Path,
 ) -> None:
-    """The emulated FLASH keeps its storage and its loader."""
+    """A FLASH emulada mantém a memória e o carregador."""
     flash = _segment(
         "emulated",
         0x1000,
@@ -248,7 +248,7 @@ def test_option_b_the_instructions_emulated_and_the_data_in_the_sdram(
 
 
 def test_option_d_the_instructions_in_a_real_nor_chip(tmp_path: Path) -> None:
-    """The NOR keeps its controller beside the SDRAM of the data."""
+    """A NOR mantém o controlador ao lado da SDRAM dos dados."""
     flash = _segment("flash", 0x1000, 1024 * 1024, cache=CACHE)
     ram = _segment("sdram", 0x40000000, 128 * MIB, cache=CACHE)
     top, _ = _top(tmp_path, flash, ram, board="de2-115")
@@ -261,7 +261,7 @@ def test_option_d_the_instructions_in_a_real_nor_chip(tmp_path: Path) -> None:
 
 
 def test_option_d_with_the_data_in_the_sram(tmp_path: Path) -> None:
-    """The NOR and the SRAM, and no SDRAM controller at all."""
+    """A NOR e a SRAM, sem nenhum controlador de SDRAM."""
     flash = _segment("flash", 0x1000, 1024 * 1024, cache=CACHE)
     ram = _segment("sram", 0x40000000, 2 * MIB, cache=CACHE)
     top, _ = _top(tmp_path, flash, ram, board="de2-115")
@@ -274,7 +274,7 @@ def test_option_d_with_the_data_in_the_sram(tmp_path: Path) -> None:
 def test_a_platform_without_offset_keeps_the_address(
     tmp_path: Path, fetch: bool
 ) -> None:
-    """The DE2-115 of today: the SoC address goes to the bridge."""
+    """A DE2-115 de hoje, com o endereço do SoC indo à ponte."""
     flash = _segment("flash", 0x1000, 1024 * 1024, cache=CACHE)
     ram = _segment("sdram", 0x40000000, 128 * MIB, cache=CACHE, fetch=fetch)
     top, _ = _top(tmp_path, flash, ram, board="de2-115")
@@ -284,7 +284,7 @@ def test_a_platform_without_offset_keeps_the_address(
 
 
 def _with_mem_clock(tmp_path: Path, **mem: Any) -> str:
-    """Generate the DE0-CV top with the given `clocks.mem` entry."""
+    """Gera o topo da DE0-CV com a entrada `clocks.mem` dada."""
     platform = yaml.safe_load(platform_file("de0-cv").read_text("utf-8"))
     platform["clocks"]["core"] = {"mhz": 100}
     platform["clocks"].pop("fetch", None)
@@ -293,7 +293,7 @@ def _with_mem_clock(tmp_path: Path, **mem: Any) -> str:
 
 
 def test_cas_latency_two_reaches_the_controller(tmp_path: Path) -> None:
-    """CAS latency 2 at 7500 ps sets the generic of the controller."""
+    """Latência CAS 2 em 7500 ps define o generic do controlador."""
     top = _with_mem_clock(
         tmp_path, mhz=133.333333, cas_latency=2, pin_phase_ps=3750
     )
@@ -304,7 +304,7 @@ def test_cas_latency_two_reaches_the_controller(tmp_path: Path) -> None:
 def test_the_default_cas_latency_adds_no_generic(
     tmp_path: Path, extra: dict[str, int]
 ) -> None:
-    """Without latency 2 the top is the same as before."""
+    """Sem latência 2 o topo é o mesmo de antes."""
     top = _with_mem_clock(tmp_path, mhz=100, **extra)
     check_not_in("cas_ck", top)
 
@@ -319,6 +319,6 @@ def test_the_default_cas_latency_adds_no_generic(
 def test_a_cas_latency_the_chip_cannot_do_is_refused(
     tmp_path: Path, mem: dict[str, Any], message: str
 ) -> None:
-    """A latency out of the catalog limits is an error."""
+    """Uma latência fora dos limites do catálogo é um erro."""
     with pytest.raises(InputError, match=message):
         _with_mem_clock(tmp_path, **mem)

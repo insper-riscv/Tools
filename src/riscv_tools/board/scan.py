@@ -1,10 +1,10 @@
-"""Match every cable of the host to the boards it can be.
+"""Casa cada cabo do host com as placas que ele pode ser.
 
-The algorithm of the identification plan, steps 1 to 5: the cables come
-from `jtagconfig`, each gets the stable path of its USB port, each chain
-is compared with the `jtag.chain` of the known boards, and the inventory
-of the host ties a port to a board. The listing order never decides
-between candidates.
+É o algoritmo do plano de identificação, passos 1 a 5. Os cabos vêm do
+`jtagconfig`, cada um recebe o caminho estável da porta USB, cada cadeia
+é comparada com o `jtag.chain` das placas conhecidas e o inventário do
+host liga uma porta a uma placa. A ordem da listagem nunca decide entre
+candidatas.
 """
 
 from collections.abc import Callable
@@ -21,20 +21,21 @@ PortResolver = Callable[[str], str | None]
 
 @dataclass(frozen=True)
 class CableReport:
-    """What the host knows about one cable.
+    """O que o host sabe sobre um cabo.
 
     Attributes
     ----------
     cable : Cable
-        The cable and its chain.
+        O cabo e a cadeia dele.
     port : str or None
-        The stable path of its USB port, None when the name has none.
+        O caminho estável da porta USB, None quando o nome não tem.
     candidates : tuple of str
-        The known boards whose chain this cable presents.
+        As placas conhecidas cuja cadeia este cabo apresenta.
     entry : InventoryEntry or None
-        The inventory entry of the port.
+        A entrada do inventário da porta.
     problem : str or None
-        Why the cable cannot be used, with the case number of the plan.
+        Por que o cabo não pode ser usado, com o número do caso do
+        plano.
     """
 
     cable: Cable
@@ -45,30 +46,30 @@ class CableReport:
 
     @property
     def boards(self) -> tuple[str, ...]:
-        """Return the boards this cable may be.
+        """Retorna as placas que este cabo pode ser.
 
         Returns
         -------
         tuple of str
-            The board of the inventory entry when the port has one,
-            else the candidates.
+            A placa da entrada do inventário quando a porta tem uma,
+            senão as candidatas.
         """
         return (self.entry.board,) if self.entry else self.candidates
 
 
 def cable_kind(cable: Cable) -> str:
-    """Tell the kind of cable from the name `jtagconfig` gives it.
+    """Diz o tipo de cabo pelo nome que o `jtagconfig` dá.
 
     Parameters
     ----------
     cable : Cable
-        The cable.
+        O cabo.
 
     Returns
     -------
     str
-        `usb-blaster-ii` for the `DE-SoC [USB-1]` and `USB-BlasterII`
-        names, `usb-blaster` for the rest.
+        `usb-blaster-ii` para os nomes `DE-SoC [USB-1]` e
+        `USB-BlasterII`, `usb-blaster` para os demais.
     """
     name = cable.name.lower()
     if name.startswith(("de-soc", "usb-blasterii", "usb-blaster ii")):
@@ -77,40 +78,40 @@ def cable_kind(cable: Cable) -> str:
 
 
 def fpga_of(board: Board) -> JtagDevice:
-    """Give the FPGA device of the chain of a board.
+    """Dá o dispositivo FPGA da cadeia de uma placa.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
 
     Returns
     -------
     JtagDevice
-        The element marked `fpga`, or the last one.
+        O elemento marcado `fpga`, ou o último.
     """
     marked = [d for d in board.jtag.chain if d.fpga]
     return marked[0] if marked else board.jtag.chain[-1]
 
 
 def chain_matches(board: Board, cable: Cable) -> bool:
-    """Tell whether a cable presents the chain a board declares.
+    """Diz se um cabo apresenta a cadeia que uma placa declara.
 
-    The kind of cable must agree, and the chain is compared by the
-    rule V17 of the validator (`board_check.check_chain`), so the
-    comparison is written once.
+    O tipo de cabo precisa concordar, e a cadeia é comparada pela regra
+    V17 do validador (`board_check.check_chain`), de modo que a
+    comparação é escrita uma só vez.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
     cable : Cable
-        The cable.
+        O cabo.
 
     Returns
     -------
     bool
-        True when the cable can be that board.
+        Verdadeiro quando o cabo pode ser essa placa.
     """
     kind = board.jtag.cable
     if kind == "usb-blaster-ii" and cable_kind(cable) != kind:
@@ -127,7 +128,7 @@ def _problem(
     candidates: tuple[str, ...],
     entry: InventoryEntry | None,
 ) -> str | None:
-    """Say why a cable is unusable, or None."""
+    """Diz por que um cabo não serve, ou None."""
     if cable.broken:
         return (
             f"case 8: the chain of {cable.name} is broken "
@@ -153,24 +154,24 @@ def scan(
     inventory: Inventory,
     resolve_port: PortResolver,
 ) -> list[CableReport]:
-    """Identify every cable of the host.
+    """Identifica todos os cabos do host.
 
     Parameters
     ----------
     cables : list of Cable
-        The cables `jtagconfig` listed.
+        Os cabos que o `jtagconfig` listou.
     boards : dict of {str: Board}
-        The known boards.
+        As placas conhecidas.
     inventory : Inventory
-        The inventory of the host.
+        O inventário do host.
     resolve_port : callable
-        Maps the `<bus>-<port>` of a cable to its stable port path.
+        Leva o `<bus>-<port>` de um cabo ao caminho estável da porta.
 
     Returns
     -------
     list of CableReport
-        One per cable, ordered by port path (cables without one last),
-        so the order does not depend on the listing of `jtagconfig`.
+        Um por cabo, ordenados pelo caminho da porta (os sem porta por
+        último), para a ordem não depender da listagem do `jtagconfig`.
     """
     reports: list[CableReport] = []
     for cable in cables:

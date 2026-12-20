@@ -1,4 +1,4 @@
-"""Tests for the first program of a new project."""
+"""Testes do primeiro programa de um projeto novo."""
 
 from pathlib import Path
 
@@ -19,7 +19,7 @@ _TOP = "entity top is end entity;\n"
 
 @pytest.fixture(autouse=True)
 def fake_top(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Replace the rendering of the board project by an empty top."""
+    """Troca a geração do projeto de placa por um topo vazio."""
 
     def render(request: GenerateRequest) -> Generated:
         check(request.platform_file.is_file())
@@ -29,7 +29,7 @@ def fake_top(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _create(tmp_path: Path, *, software: bool) -> Path:
-    """Create a project in a small workspace and give the workspace."""
+    """Cria um projeto num workspace pequeno e dá o workspace."""
     workspace = workspace_of(tmp_path / "hardware")
     spec = ProjectSpec(
         name="demo", board="de0-cv", profile="rv32im", software=software
@@ -47,7 +47,7 @@ def _create(tmp_path: Path, *, software: bool) -> Path:
 
 
 def test_a_project_with_programs_starts_with_one(tmp_path: Path) -> None:
-    """`compile` finds the starter program, which uses `stdio`."""
+    """O `compile` acha o programa inicial, que usa `stdio`."""
     workspace = _create(tmp_path, software=True)
     program = workspace / STARTER_PROGRAM
     check_equal(discover_tests(workspace, _CONFIG), [program])
@@ -55,14 +55,14 @@ def test_a_project_with_programs_starts_with_one(tmp_path: Path) -> None:
 
 
 def test_a_project_without_programs_gets_none(tmp_path: Path) -> None:
-    """Without `software` no test folder is made."""
+    """Sem `software` nenhuma pasta de teste é criada."""
     workspace = _create(tmp_path, software=False)
     check_false((workspace / "tests").exists())
 
 
 @pytest.mark.parametrize("taken", [STARTER_PROGRAM, "tests/asm/ola/src.S"])
 def test_an_existing_program_is_kept(tmp_path: Path, taken: str) -> None:
-    """A program with the same name is left as it is, and alone."""
+    """Um programa com o mesmo nome fica como está, e sozinho."""
     own = tmp_path / taken
     own.parent.mkdir(parents=True)
     own.write_text("mine\n", encoding="utf-8")
@@ -72,7 +72,7 @@ def test_an_existing_program_is_kept(tmp_path: Path, taken: str) -> None:
 
 
 def test_other_programs_stay_beside_the_starter(tmp_path: Path) -> None:
-    """A workspace with other programs also gets the starter."""
+    """Um workspace com outros programas também ganha o inicial."""
     other = tmp_path / "tests/c/outro/src.c"
     other.parent.mkdir(parents=True)
     other.write_text("mine\n", encoding="utf-8")

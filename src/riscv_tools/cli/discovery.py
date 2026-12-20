@@ -1,4 +1,4 @@
-"""Find the test sources of a project."""
+"""Acha as fontes de teste de um projeto."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,16 +7,16 @@ from typing import Any
 
 @dataclass(frozen=True)
 class CTest:
-    """The identity of one C test.
+    """A identidade de um teste C.
 
     Parameters
     ----------
     name : str
-        This test's name.
+        O nome deste teste.
     march : str
-        This test's own `-march=` string (from compiler.compile_test).
+        A string `-march=` deste teste (de compiler.compile_test).
     src : Path
-        This test's own source file (.c).
+        A fonte deste teste (.c).
     """
 
     name: str
@@ -25,30 +25,31 @@ class CTest:
 
 
 def discover_tests(root: Path, cfg: dict[str, Any]) -> list[Path]:
-    """Find every test source under paths.c_dir/paths.asm_dir.
+    """Acha toda fonte de teste em paths.c_dir/paths.asm_dir.
 
-    Each test is a <c_dir|asm_dir>/<name>/ folder with exactly one
-    `src.c`, `src.cc`, `src.cpp` (C++, see `toolchain.cxx`) or `src.S`
-    and, for "memory"-kind tests, a `golden.json` with the expected
-    {byte address: byte value} map.
+    Cada teste é uma pasta <c_dir|asm_dir>/<name>/ com exatamente um
+    `src.c`, `src.cc`, `src.cpp` (C++, veja `toolchain.cxx`) ou `src.S`
+    e, nos testes do tipo "memory", um `golden.json` com o mapa esperado
+    {endereço de byte: valor do byte}.
 
-    A folder with a `.off` file is skipped, and the file's content is
-    printed as the reason. Use it for a test that can never build or run
-    on this target, not to silence a test that should work.
+    Uma pasta com um arquivo `.off` é pulada, e o conteúdo do arquivo é
+    impresso como motivo. Use-o num teste que nunca vai construir ou
+    rodar neste alvo, não para calar um teste que deveria funcionar.
 
     Parameters
     ----------
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     cfg : dict of {str: Any}
-        The merged project config: uses paths.c_dir/paths.asm_dir.
+        A configuração mesclada do projeto. Usa paths.c_dir e
+        paths.asm_dir.
 
     Returns
     -------
     list of Path
-        Every `src.c`, `src.cc`, `src.cpp` and `src.S` found (excluding
-        `.off` folders), sorted by test name (the parent folder's name);
-        folder names must be unique across c_dir/asm_dir combined.
+        Todo `src.c`, `src.cc`, `src.cpp` e `src.S` achado (menos as
+        pastas `.off`), ordenado por nome de teste (o da pasta pai). Os
+        nomes de pasta precisam ser únicos entre c_dir e asm_dir.
     """
     c_dir = root / cfg["paths"]["c_dir"]
     asm_dir = root / cfg["paths"]["asm_dir"]

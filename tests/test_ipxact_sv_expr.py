@@ -1,4 +1,4 @@
-"""Tests for the SystemVerilog expression evaluator of ipxact."""
+"""Testes do avaliador de expressões SystemVerilog do ipxact."""
 
 import pytest
 from support import check_equal
@@ -34,7 +34,7 @@ NAMES = {"data_width": 8, "n": 5, "flag": 1}
     ],
 )
 def test_evaluate(text: str, value: int) -> None:
-    """The evaluator follows the precedence of SystemVerilog."""
+    """O avaliador segue a precedência do SystemVerilog."""
     check_equal(evaluate_with(text, NAMES), value)
 
 
@@ -42,13 +42,13 @@ def test_evaluate(text: str, value: int) -> None:
     "text", ["", "1 +", "(1", "1 2", "unknown", "3 $ 4", "1 / 0"]
 )
 def test_malformed(text: str) -> None:
-    """A malformed or unresolvable expression is refused."""
+    """Uma expressão malformada ou sem solução é recusada."""
     with pytest.raises(ExpressionError):
         evaluate_with(text, NAMES)
 
 
 def test_identifiers() -> None:
-    """The names of an expression come out in order of appearance."""
+    """Os nomes de uma expressão saem na ordem em que aparecem."""
     check_equal(
         list(identifiers("(a_1 + b) * 8'hFF - a_1")), ["a_1", "b", "a_1"]
     )
@@ -56,7 +56,7 @@ def test_identifiers() -> None:
 
 @pytest.mark.parametrize("text", ["8'b2", "3'o8", "8'dA", "4'b_"])
 def test_a_digit_outside_the_base(text: str) -> None:
-    """A wrong digit is an expression error, not a crash."""
+    """Um dígito errado é erro de expressão, não uma queda."""
     with pytest.raises(ExpressionError, match="literal"):
         evaluate_with(text, NAMES)
 
@@ -73,13 +73,13 @@ def test_a_digit_outside_the_base(text: str) -> None:
     ],
 )
 def test_integer_results(text: str, value: int) -> None:
-    """A negative exponent follows IEEE 1800, table 11-4."""
+    """Um expoente negativo segue a IEEE 1800, tabela 11-4."""
     result = evaluate_with(text, NAMES)
     check_equal(result, value)
     check_equal(type(result), int)
 
 
 def test_zero_to_a_negative_power() -> None:
-    """It has no value, so the expression is refused."""
+    """Não há valor, logo a expressão é recusada."""
     with pytest.raises(ExpressionError, match="zero"):
         evaluate_with("0 ** -1", NAMES)

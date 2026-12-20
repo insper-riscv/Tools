@@ -1,4 +1,4 @@
-"""Host side of the seven-segment display register."""
+"""Lado do hospedeiro do registrador do display de sete segmentos."""
 
 from riscv_tools.display.core import (
     check_display,

@@ -1,4 +1,4 @@
-"""Tests of the SRAM subsystem of the SRAM as the only RAM."""
+"""Testes do subsistema SRAM com a SRAM como única RAM."""
 
 from fractions import Fraction
 from pathlib import Path
@@ -20,7 +20,7 @@ from riscv_tools.top_generator.sram import chip_fields
 
 
 def _sram_platform(tmp_path: Path) -> Path:
-    """Write the DE2-115 platform with the RAM in the SRAM chip."""
+    """Grava a plataforma da DE2-115 com a RAM no chip SRAM."""
     text = platform_file("de2-115").read_text(encoding="utf-8")
     text = text.replace("type: sdram", "type: sram").replace(
         "size: 128M", "size: 2M"
@@ -31,7 +31,7 @@ def _sram_platform(tmp_path: Path) -> Path:
 
 
 def _generate(tmp_path: Path) -> tuple[str, str, list[str]]:
-    """Generate the SRAM top; give the top, the SDC and the warnings."""
+    """Gera o topo da SRAM e dá o topo, o SDC e os avisos."""
     result = generate(
         GenerateRequest(
             _sram_platform(tmp_path),
@@ -49,7 +49,7 @@ def _generate(tmp_path: Path) -> tuple[str, str, list[str]]:
 def test_the_sram_ram_gets_the_controller_and_its_pins(
     tmp_path: Path,
 ) -> None:
-    """The data port reaches the chip pins through `sram_ctrl`."""
+    """A porta de dados chega aos pinos do chip pelo `sram_ctrl`."""
     top, _, warnings = _generate(tmp_path)
     check_equal([w for w in warnings if "no entity" in w], [])
     check_in("sram_ctrl_inst : entity work.sram_ctrl", top)
@@ -68,7 +68,7 @@ def test_the_sram_ram_gets_the_controller_and_its_pins(
 
 
 def test_the_only_sram_has_the_loader_of_the_host(tmp_path: Path) -> None:
-    """The debug port sits in front of the chip, without holding."""
+    """A porta de debug fica na frente do chip, sem segurar."""
     top, _, _ = _generate(tmp_path)
     check_in("sram_dbg_port_inst : entity work.ram_dbg_port", top)
     check_in("sram_jtag_inst : entity work.sdram_jtag_shell", top)
@@ -90,7 +90,7 @@ def test_the_only_sram_has_the_loader_of_the_host(tmp_path: Path) -> None:
 
 
 def test_the_sram_size_comes_from_the_chip_package(tmp_path: Path) -> None:
-    """The window of the chip is the size of its package."""
+    """A janela do chip é o tamanho do encapsulamento dele."""
     top, _, _ = _generate(tmp_path)
     check_in("size_bytes => work.chip_is61wv102416bll_10_pkg.SIZE_BYTES", top)
 
@@ -98,14 +98,14 @@ def test_the_sram_size_comes_from_the_chip_package(tmp_path: Path) -> None:
 def test_the_sram_pins_are_free_of_timing_requirements(
     tmp_path: Path,
 ) -> None:
-    """The controller counts the cycles of the chip: false paths."""
+    """O controlador conta os ciclos do chip, com false paths."""
     _, sdc, _ = _generate(tmp_path)
     check_in("set_false_path -from [get_ports {SRAM_DQ[*]}]", sdc)
     check_in("set_false_path -to   [get_ports {SRAM_ADDR[*]}]", sdc)
 
 
 def test_a_board_without_the_sram_pins_warns() -> None:
-    """Missing pins give no fields and a warning."""
+    """Sem os pinos não há campos, só um aviso."""
     plan = ClockPlan("CLOCK_50", Fraction(50), ())
     spec = TopSpec({}, plan, (), "pll", "top", {})
     notes: list[str] = []
@@ -116,7 +116,7 @@ def test_a_board_without_the_sram_pins_warns() -> None:
 def test_a_fetch_from_the_sram_without_icache_is_delayed(
     tmp_path: Path,
 ) -> None:
-    """The fetch bridge takes the data one cycle after the chip."""
+    """A ponte de busca pega o dado um ciclo depois do chip."""
     path = _sram_platform(tmp_path)
     platform = yaml.safe_load(path.read_text("utf-8"))
     del platform["memory"]["instructions"][0]["cache"]

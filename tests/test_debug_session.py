@@ -1,4 +1,4 @@
-"""The debug session: the platform, the scripts and the command line."""
+"""A sessão de depuração, com plataforma, scripts e linha de comando."""
 
 import socket
 import subprocess
@@ -23,12 +23,12 @@ peripherals:
 
 
 def _platform(folder: Path) -> Path:
-    """Write the platform of the tests."""
+    """Grava a plataforma dos testes."""
     return write_debug_platform(folder, "M, Zicsr, U", "28K", _PERIPHERALS)
 
 
 def _elf(folder: Path, entry: int = 0x1000) -> Path:
-    """Write the header of an ELF32, enough to read its entry."""
+    """Grava o header de um ELF32, o bastante para ler a sua entrada."""
     path = folder / "program.elf"
     header = b"\x7fELF\x01\x01\x01" + bytes(17)
     path.write_bytes(header + entry.to_bytes(4, "little") + bytes(8))
@@ -36,7 +36,7 @@ def _elf(folder: Path, entry: int = 0x1000) -> Path:
 
 
 def test_the_platform_gives_the_march_and_the_map(tmp_path: Path) -> None:
-    """`-march`, the privileges and the regions come from the YAML."""
+    """`-march`, os privilégios e as regiões vêm do YAML."""
     target = debug_session.from_platform(_platform(tmp_path))
     check_equal(target.march, "rv32im_zicsr")
     check_equal(target.privileges, "mu")
@@ -46,7 +46,7 @@ def test_the_platform_gives_the_march_and_the_map(tmp_path: Path) -> None:
 
 
 def test_spike_leaves_out_the_memory_under_its_debug_module() -> None:
-    """The boot memory goes out; neighbours merge into whole pages."""
+    """A memória de boot sai, e vizinhas se unem em páginas inteiras."""
     memories = (
         Region(0x40000000, 0x10),
         Region(0x0, 0x1000),
@@ -63,13 +63,13 @@ def test_spike_leaves_out_the_memory_under_its_debug_module() -> None:
 
 
 def test_spike_refuses_a_memory_across_its_debug_module() -> None:
-    """A region that only partly overlaps cannot be left out."""
+    """Uma região sobreposta em parte não pode ficar de fora."""
     with pytest.raises(ValueError, match="remote-bitbang"):
         debug_session.spike_regions((Region(0x0, 0x10000),))
 
 
 def test_the_openocd_script_stays_on_the_loopback(tmp_path: Path) -> None:
-    """No telnet, no Tcl server, semihosting from one folder."""
+    """Sem telnet nem servidor Tcl, com semihosting de uma só pasta."""
     text = debug_session.openocd_config(
         Ports(1234, 4321), semihosting_dir=tmp_path
     )
@@ -83,7 +83,7 @@ def test_the_openocd_script_stays_on_the_loopback(tmp_path: Path) -> None:
 
 
 def test_a_board_adapter_replaces_remote_bitbang(tmp_path: Path) -> None:
-    """The script of the board is sourced, with no semihosting."""
+    """O script da placa é carregado com source, sem semihosting."""
     text = debug_session.openocd_config(Ports(), adapter=tmp_path / "de0.cfg")
     check_in(f"source {{{tmp_path / 'de0.cfg'}}}", text)
     check_not_in("remote_bitbang", text)
@@ -93,7 +93,7 @@ def test_a_board_adapter_replaces_remote_bitbang(tmp_path: Path) -> None:
 def test_a_path_that_breaks_the_tcl_quoting_is_refused(
     tmp_path: Path,
 ) -> None:
-    """A brace in a folder name would inject OpenOCD commands."""
+    """Uma chave no nome de uma pasta injetaria comandos do OpenOCD."""
     with pytest.raises(ValueError, match="cannot be written"):
         debug_session.openocd_config(
             Ports(), semihosting_dir=tmp_path / "a}; shutdown; {"
@@ -101,7 +101,7 @@ def test_a_path_that_breaks_the_tcl_quoting_is_refused(
 
 
 def test_the_gdb_script_has_the_map_and_loads(tmp_path: Path) -> None:
-    """Memories, 32-bit peripherals, the extra script and `load`."""
+    """Memórias, periféricos de 32 bits, o script extra e `load`."""
     target = debug_session.from_platform(_platform(tmp_path))
     lines = debug_session.gdb_commands(
         target, Ports(), extra=(tmp_path / "libs.gdb",)
@@ -115,7 +115,7 @@ def test_the_gdb_script_has_the_map_and_loads(tmp_path: Path) -> None:
 
 
 def test_spike_waits_halted_on_the_map(tmp_path: Path) -> None:
-    """The command takes the march, the pages and the entry."""
+    """O comando leva o march, as páginas e a entrada."""
     target = debug_session.from_platform(_platform(tmp_path))
     elf = _elf(tmp_path, 0x1004)
     command = debug_session.spike_debug_command(
@@ -130,7 +130,7 @@ def test_spike_waits_halted_on_the_map(tmp_path: Path) -> None:
 
 
 def test_a_file_that_is_no_elf_is_refused(tmp_path: Path) -> None:
-    """The entry is only read off a little-endian ELF."""
+    """A entrada só é lida de um ELF little-endian."""
     path = tmp_path / "program.bin"
     path.write_bytes(bytes(32))
     with pytest.raises(ValueError, match="ELF"):
@@ -138,7 +138,7 @@ def test_a_file_that_is_no_elf_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_taken_port_stops_the_session(tmp_path: Path) -> None:
-    """A server of someone else is never attached to."""
+    """A sessão nunca se conecta ao servidor de outra pessoa."""
     target = debug_session.from_platform(_platform(tmp_path))
     with socket.socket() as other:
         other.bind(("127.0.0.1", 0))
@@ -158,7 +158,7 @@ def test_a_taken_port_stops_the_session(tmp_path: Path) -> None:
 
 
 def test_the_rust_module_is_copied_into_the_crate(tmp_path: Path) -> None:
-    """The module has the call of the specification."""
+    """O módulo tem a chamada da especificação."""
     path = debug_session.write_rust_module(tmp_path / "src")
     text = path.read_text(encoding="utf-8")
     check_equal(path.name, "semihosting.rs")
@@ -167,7 +167,7 @@ def test_the_rust_module_is_copied_into_the_crate(tmp_path: Path) -> None:
 
 
 def _cli(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    """Run `riscv-tools` in a folder."""
+    """Executa o `riscv-tools` em uma pasta."""
     return run_tool(
         [sys.executable, "-m", "riscv_tools.cli", "--root", root, *args],
         capture_output=True,
@@ -178,7 +178,7 @@ def _cli(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def test_files_only_writes_the_scripts(tmp_path: Path) -> None:
-    """`debug --files-only` needs no tool of the toolchain."""
+    """`debug --files-only` não precisa de ferramenta da toolchain."""
     _platform(tmp_path)
     _elf(tmp_path)
     done = _cli(
@@ -193,7 +193,7 @@ def test_files_only_writes_the_scripts(tmp_path: Path) -> None:
 
 
 def test_a_missing_program_is_reported(tmp_path: Path) -> None:
-    """The command fails before it starts anything."""
+    """O comando falha antes de iniciar qualquer coisa."""
     _platform(tmp_path)
     done = _cli(tmp_path, "debug", "none.elf", "--platform", "platform.yaml")
     check_equal(done.returncode, 1)

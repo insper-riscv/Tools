@@ -1,4 +1,4 @@
-"""Whether the board can run a resolved video (PLL and memory)."""
+"""Se a placa roda um vídeo resolvido, pelo PLL e pela memória."""
 
 from fractions import Fraction
 from typing import Any
@@ -18,26 +18,26 @@ def pixel_clock_problem(
     others: tuple[ClockRole, ...],
     pll: dict[str, Any],
 ) -> str | None:
-    """Tell whether the PLL can make the pixel clock.
+    """Diz se o PLL consegue fazer o relógio de pixel.
 
-    The pixel clock is one more output of the PLL that already makes the
-    clocks of the platform, so it has to share their oscillator.
+    O relógio de pixel é mais uma saída do PLL que já faz os relógios da
+    plataforma, então precisa dividir o oscilador deles.
 
     Parameters
     ----------
     plan : VideoPlan
-        The resolved video.
+        O vídeo resolvido.
     reference_mhz : Fraction
-        The frequency that feeds the PLL.
+        A frequência que alimenta o PLL.
     others : tuple of ClockRole
-        The clocks the platform already asks the PLL for.
+        Os relógios que a plataforma já pede ao PLL.
     pll : dict of str to Any
-        The `pll` section of the family.
+        A seção `pll` da família.
 
     Returns
     -------
     str or None
-        The message; None when the PLL can make all the clocks.
+        A mensagem, ou None quando o PLL faz todos os relógios.
     """
     clock = ClockRole(VIDEO_ROLE, Fraction(str(plan.mode.pixel_clock_mhz)), 0)
     try:
@@ -55,22 +55,22 @@ def pixel_clock_problem(
 def _alone(
     clock: ClockRole, reference_mhz: Fraction, pll: dict[str, Any]
 ) -> str:
-    """Say whether the pixel clock alone is within reach of the PLL.
+    """Diz se o PLL alcança o relógio de pixel sozinho.
 
     Parameters
     ----------
     clock : ClockRole
-        The pixel clock.
+        O relógio de pixel.
     reference_mhz : Fraction
-        The frequency that feeds the PLL.
+        A frequência que alimenta o PLL.
     pll : dict of str to Any
-        The `pll` section of the family.
+        A seção `pll` da família.
 
     Returns
     -------
     str
-        A phrase that tells the cause apart: the clock itself or the
-        other clocks of the platform.
+        Uma frase que separa a causa, o próprio relógio ou os outros
+        relógios da plataforma.
     """
     try:
         solve(reference_mhz, (clock,), pll)
@@ -82,23 +82,23 @@ def _alone(
 def framebuffer_problem(
     plan: VideoPlan, free_blocks: int, total_blocks: int, block_bits: int
 ) -> str | None:
-    """Tell whether the framebuffer fits the free memory blocks.
+    """Diz se o framebuffer cabe nos blocos de memória livres.
 
     Parameters
     ----------
     plan : VideoPlan
-        The resolved video.
+        O vídeo resolvido.
     free_blocks : int
-        The memory blocks the rest of the platform leaves free.
+        Os blocos de memória que o resto da plataforma deixa livres.
     total_blocks : int
-        The memory blocks of the device.
+        Os blocos de memória do dispositivo.
     block_bits : int
-        The bits of one memory block.
+        Os bits de um bloco de memória.
 
     Returns
     -------
     str or None
-        The message; None when the framebuffer fits.
+        A mensagem, ou None quando o framebuffer cabe.
     """
     needed = -(-plan.memory_bits // block_bits)
     if needed <= free_blocks:
@@ -116,20 +116,20 @@ def framebuffer_problem(
 
 
 def window_problem(plan: VideoPlan) -> str | None:
-    """Tell whether the framebuffer fits the window of the peripheral.
+    """Diz se o framebuffer cabe na janela do periférico.
 
-    The framebuffer takes the upper half of the window of
-    `WINDOW_BITS` address bits of the `video` entity.
+    O framebuffer ocupa a metade superior da janela de `WINDOW_BITS`
+    bits de endereço da entidade `video`.
 
     Parameters
     ----------
     plan : VideoPlan
-        The resolved video.
+        O vídeo resolvido.
 
     Returns
     -------
     str or None
-        The message; None when the framebuffer fits.
+        A mensagem, ou None quando o framebuffer cabe.
     """
     room = 1 << (WINDOW_BITS - 1)
     if plan.framebuffer_words <= room:

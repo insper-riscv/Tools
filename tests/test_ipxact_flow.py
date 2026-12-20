@@ -1,4 +1,4 @@
-"""Tests for the extraction, generation and check of IP-XACT files."""
+"""Testes da extração, geração e conferência de arquivos IP-XACT."""
 
 import shutil
 import sys
@@ -148,7 +148,7 @@ provides:
 
 
 def _repo(root: Path, extra: str = "", manifest: str = MANIFEST) -> Path:
-    """Lay out a small repository with three entities."""
+    """Monta um repositório pequeno com três entidades."""
     (root / "src").mkdir(parents=True)
     (root / "src" / "demo_pkg.vhd").write_text(PACKAGE)
     (root / "src" / "demo_reg.vhd").write_text(REGISTER)
@@ -162,7 +162,7 @@ def _repo(root: Path, extra: str = "", manifest: str = MANIFEST) -> Path:
 
 @needs_ghdl
 def test_extract_translates_generics_and_ports(tmp_path: Path) -> None:
-    """Generics become parameters and limits become expressions."""
+    """Generics viram parâmetros e os limites viram expressões."""
     result = extract(_repo(tmp_path))
     check_equal(result.failures, {})
     entities = {item.entity.name: item.entity for item in result.found}
@@ -188,7 +188,7 @@ def test_extract_translates_generics_and_ports(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_vendor_library_is_reduced_to_the_entity(tmp_path: Path) -> None:
-    """A file that needs a vendor library is read by its entity only."""
+    """Arquivo que pede biblioteca de terceiro só lê a entidade."""
     result = extract(_repo(tmp_path))
     names = [item.entity.name for item in result.found]
     check_in("demo_vendor", names)
@@ -196,7 +196,7 @@ def test_vendor_library_is_reduced_to_the_entity(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_generate_writes_valid_documents(tmp_path: Path) -> None:
-    """The documents validate against the schema and the rules."""
+    """Os documentos passam no schema e nas regras."""
     root = _repo(tmp_path)
     planned = core.plan(root)
     check_equal(planned.problems, [])
@@ -217,7 +217,7 @@ def test_generate_writes_valid_documents(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_check_finds_a_stale_document(tmp_path: Path) -> None:
-    """A change in the VHDL makes the stored document differ."""
+    """Uma mudança no VHDL faz o documento guardado divergir."""
     root = _repo(tmp_path)
     core.write(root, core.plan(root).documents)
     source = root / "src" / "demo_reg.vhd"
@@ -228,7 +228,7 @@ def test_check_finds_a_stale_document(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_check_finds_missing_and_stray_documents(tmp_path: Path) -> None:
-    """A missing document and an unmatched one are both reported."""
+    """Um documento ausente e um sem par são ambos relatados."""
     root = _repo(tmp_path)
     core.write(root, core.plan(root).documents)
     (root / "ipxact" / "demo_vendor.1.2.3.component.xml").unlink()
@@ -241,7 +241,7 @@ def test_check_finds_missing_and_stray_documents(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_unsupported_construct_needs_an_exception(tmp_path: Path) -> None:
-    """An entity with no IP-XACT form is a problem until excepted."""
+    """Entidade sem forma IP-XACT é problema até ganhar exceção."""
     root = _repo(
         tmp_path,
         manifest=MANIFEST.replace(
@@ -261,7 +261,7 @@ def test_unsupported_construct_needs_an_exception(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_needless_exception_is_a_problem(tmp_path: Path) -> None:
-    """An exception on an entity that translates is reported."""
+    """Uma exceção para entidade que se traduz é relatada."""
     root = _repo(
         tmp_path, "ipxact:\n  exceptions:\n    demo_reg: not needed\n"
     )
@@ -278,11 +278,11 @@ def test_command_line(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The three subcommands run from the command line."""
+    """Os três subcomandos rodam pela linha de comando."""
     root = _repo(tmp_path)
 
     def run(*words: str) -> None:
-        """Run riscv-tools with the arguments."""
+        """Roda o riscv-tools com os argumentos."""
         monkeypatch.setattr(
             sys, "argv", ["riscv-tools", "--root", str(root), *words]
         )
@@ -338,7 +338,7 @@ end architecture;
 
 @needs_ghdl
 def test_bit_vector_defaults(tmp_path: Path) -> None:
-    """Every way of writing the default gives the sized literal."""
+    """Toda forma de escrever o padrão dá o literal com largura."""
     root = _repo(
         tmp_path,
         manifest=MANIFEST.replace(
@@ -369,7 +369,7 @@ def test_bit_vector_defaults(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_a_component_exception_that_covers_nothing(tmp_path: Path) -> None:
-    """A component whose entities all translate needs no exception."""
+    """Componente com entidades todas traduzíveis dispensa exceção."""
     root = _repo(tmp_path, "ipxact:\n  exceptions:\n    blocks: not needed\n")
     check_equal(
         core.plan(root).problems,
@@ -382,7 +382,7 @@ def test_a_component_exception_that_covers_nothing(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_a_component_exception_that_is_needed(tmp_path: Path) -> None:
-    """A component with no entity, or a repeated one, keeps it."""
+    """Um componente sem entidade, ou com uma repetida, a mantém."""
     second = "  sim:\n    requires: [base]\n    sources: [src/demo_reg.vhd]\n"
     root = _repo(
         tmp_path,
@@ -420,7 +420,7 @@ end architecture;
 
 @needs_ghdl
 def test_mod_and_rem_keep_their_meaning(tmp_path: Path) -> None:
-    """`mod` floors and `rem` truncates, with a generic too."""
+    """`mod` arredonda para baixo e `rem` trunca, também com generic."""
     root = _repo(
         tmp_path,
         manifest=MANIFEST.replace(
@@ -441,7 +441,7 @@ def test_mod_and_rem_keep_their_meaning(tmp_path: Path) -> None:
 
 @needs_ghdl
 def test_clog2_of_zero(tmp_path: Path) -> None:
-    """The fold of a constant call agrees with `$clog2`."""
+    """A redução de uma chamada constante concorda com `$clog2`."""
     package = PACKAGE.replace(
         "  -- Largura da palavra.\n",
         "  -- Nenhum bit.\n  constant NONE_BITS : natural := 0;\n"
@@ -501,7 +501,7 @@ end entity;
 
 @needs_ghdl
 def test_record_ports_are_structured(tmp_path: Path) -> None:
-    """Fields become subPorts, and the document follows the schema."""
+    """Campos viram subPorts e o documento segue o schema."""
     root = _repo(
         tmp_path,
         manifest=MANIFEST.replace(

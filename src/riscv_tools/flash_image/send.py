@@ -1,4 +1,4 @@
-"""Send an image to the program that receives it, over the JTAG UART."""
+"""Envia uma imagem ao programa que a recebe, pela UART do JTAG."""
 
 from collections.abc import Callable
 
@@ -17,27 +17,29 @@ def send_image(
     on_bytes: Callable[[bytes], None],
     reader: Reader = uart_console.read_console,
 ) -> int:
-    """Give the bytes of an image to the program, in order.
+    """Entrega os bytes de uma imagem ao programa, em ordem.
 
-    The program reads the header first and then as many payload bytes
-    as the header says, so the stream is the image itself with no
-    framing. What the program prints meanwhile goes to `on_bytes`.
+    O programa lê o cabeçalho primeiro e depois tantos bytes de carga
+    útil quanto o cabeçalho diz. Assim o fluxo é a própria imagem, sem
+    enquadramento. O que o programa imprime enquanto isso vai para
+    `on_bytes`.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to send through.
+        Qual cabo/chip JTAG usar no envio.
     image : bytes
-        The packed image.
+        A imagem empacotada.
     on_bytes : callable
-        Called with each chunk the program prints.
+        Chamada com cada bloco que o programa imprime.
     reader : callable, optional
-        The UART scan (`uart_console.read_console`); replaced in tests.
+        A varredura da UART (`uart_console.read_console`), substituída
+        nos testes.
 
     Returns
     -------
     int
-        How many bytes were sent.
+        Quantos bytes foram enviados.
     """
     for start in range(0, len(image), CHUNK):
         reader(

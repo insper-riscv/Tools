@@ -1,4 +1,4 @@
-"""Evaluate the arithmetic expressions of a memory map file."""
+"""Avalia as expressões aritméticas de um arquivo de mapa de memória."""
 
 import ast
 import operator
@@ -19,27 +19,27 @@ _LOG_FUNCTIONS = frozenset({"log2", "clog2"})
 
 
 def evaluate(expr: str | int, names: dict[str, int] | None = None) -> int:
-    """Evaluate a number or an arithmetic expression.
+    """Avalia um número ou uma expressão aritmética.
 
-    The expression ranges over the symbols of the map.
+    A expressão usa os símbolos do mapa.
 
     Parameters
     ----------
     expr : str or int
-        A number in any of the accepted notations, or an expression.
+        Um número em qualquer das notações aceitas, ou uma expressão.
     names : dict of {str: int}, optional
-        Symbols, dotted as in `RAM.base`.
+        Símbolos, com ponto como em `RAM.base`.
 
     Returns
     -------
     int
-        The value.
+        O valor.
 
     Raises
     ------
     ValueError
-        If the expression is malformed, names an unknown symbol, uses an
-        unsupported operation, or divides inexactly.
+        Se a expressão for malformada, nomear um símbolo desconhecido,
+        usar uma operação sem suporte ou tiver divisão inexata.
     """
     if isinstance(expr, bool):
         raise ValueError(f"a boolean is not a number: {expr!r}")
@@ -66,26 +66,27 @@ def evaluate(expr: str | int, names: dict[str, int] | None = None) -> int:
 
 
 def _log2(func: str, value: int, source: str) -> int:
-    """Compute `log2` (exact) or `clog2` (rounded up).
+    """Calcula `log2` (exato) ou `clog2` (arredondado para cima).
 
     Parameters
     ----------
     func : str
-        `log2` or `clog2`.
+        `log2` ou `clog2`.
     value : int
-        The argument.
+        O argumento.
     source : str
-        The original text, for error messages.
+        O texto original, para as mensagens de erro.
 
     Returns
     -------
     int
-        The logarithm.
+        O logaritmo.
 
     Raises
     ------
     ValueError
-        If `value` is not positive, or `log2` gets a non power of two.
+        Se `value` não for positivo, ou o `log2` receber o que não é
+        potência de dois.
     """
     if value <= 0:
         raise ValueError(f"{func} of a non positive value in {source!r}")
@@ -97,27 +98,27 @@ def _log2(func: str, value: int, source: str) -> int:
 
 
 def _eval_node(node: ast.expr, table: dict[str, int], source: str) -> int:
-    """Evaluate one node of a parsed expression.
+    """Avalia um nó de uma expressão analisada.
 
     Parameters
     ----------
     node : ast.expr
-        The node.
+        O nó.
     table : dict of {str: int}
-        Symbols, with dots replaced by double underscores.
+        Símbolos, com os pontos trocados por sublinhado duplo.
     source : str
-        The original text, for error messages.
+        O texto original, para as mensagens de erro.
 
     Returns
     -------
     int
-        The node's value.
+        O valor do nó.
 
     Raises
     ------
     ValueError
-        On an unknown symbol, an unsupported operation or an inexact
-        division.
+        Num símbolo desconhecido, numa operação sem suporte ou numa
+        divisão inexata.
     """
     if isinstance(node, ast.Constant) and isinstance(node.value, bool):
         raise ValueError(f"a boolean is not a number: {source!r}")
@@ -135,24 +136,24 @@ def _eval_node(node: ast.expr, table: dict[str, int], source: str) -> int:
 
 
 def _eval_name(node: ast.Name, table: dict[str, int]) -> int:
-    """Look a symbol up.
+    """Procura um símbolo.
 
     Parameters
     ----------
     node : ast.Name
-        The symbol node.
+        O nó do símbolo.
     table : dict of {str: int}
-        Symbols, with dots replaced by double underscores.
+        Símbolos, com os pontos trocados por sublinhado duplo.
 
     Returns
     -------
     int
-        The symbol's value.
+        O valor do símbolo.
 
     Raises
     ------
     ValueError
-        If the symbol is unknown.
+        Se o símbolo for desconhecido.
     """
     if node.id not in table:
         raise ValueError(f"unknown symbol {node.id.replace('__', '.')!r}")
@@ -160,26 +161,26 @@ def _eval_name(node: ast.Name, table: dict[str, int]) -> int:
 
 
 def _eval_binop(node: ast.BinOp, table: dict[str, int], source: str) -> int:
-    """Evaluate a binary operation.
+    """Avalia uma operação binária.
 
     Parameters
     ----------
     node : ast.BinOp
-        The operation node.
+        O nó da operação.
     table : dict of {str: int}
-        Symbols, with dots replaced by double underscores.
+        Símbolos, com os pontos trocados por sublinhado duplo.
     source : str
-        The original text, for error messages.
+        O texto original, para as mensagens de erro.
 
     Returns
     -------
     int
-        The operation's value.
+        O valor da operação.
 
     Raises
     ------
     ValueError
-        On an unsupported operator or an inexact division.
+        Num operador sem suporte ou numa divisão inexata.
     """
     left = _eval_node(node.left, table, source)
     right = _eval_node(node.right, table, source)
@@ -193,26 +194,26 @@ def _eval_binop(node: ast.BinOp, table: dict[str, int], source: str) -> int:
 
 
 def _eval_call(node: ast.Call, table: dict[str, int], source: str) -> int:
-    """Evaluate a `log2` or `clog2` call.
+    """Avalia uma chamada `log2` ou `clog2`.
 
     Parameters
     ----------
     node : ast.Call
-        The call node.
+        O nó da chamada.
     table : dict of {str: int}
-        Symbols, with dots replaced by double underscores.
+        Símbolos, com os pontos trocados por sublinhado duplo.
     source : str
-        The original text, for error messages.
+        O texto original, para as mensagens de erro.
 
     Returns
     -------
     int
-        The call's value.
+        O valor da chamada.
 
     Raises
     ------
     ValueError
-        If the call is not `log2`/`clog2` of one argument.
+        Se a chamada não for `log2`/`clog2` de um argumento.
     """
     if (
         isinstance(node.func, ast.Name)

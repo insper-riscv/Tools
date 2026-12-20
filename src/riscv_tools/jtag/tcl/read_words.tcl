@@ -1,6 +1,6 @@
-# Reads N contiguous words from a memory instance via JTAG.
+# Lê N palavras contíguas de uma instância de memória pelo JTAG.
 #
-# Usage: quartus_stp -t read_words.tcl <hardware> <device> <instance> <word_offset> <word_count>
+# Uso: quartus_stp -t read_words.tcl <hardware> <device> <instance> <word_offset> <word_count>
 
 package require ::quartus::insystem_memory_edit
 

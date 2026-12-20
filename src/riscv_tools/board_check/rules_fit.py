@@ -1,9 +1,8 @@
-"""The rule of the fit: V11 to V13 and the V18 of a missing coefficient.
+"""A regra do cabimento, V11 a V13 e a V18 de coeficiente ausente.
 
-The rule reads the platform and the board and runs the estimator of
-`fit_estimate` (section 7 of the plan), which is the one place that
-knows the cost of a block. The same function feeds `capacity.json` of
-`board generate`.
+A regra lê a plataforma e a placa e roda o estimador de `fit_estimate`
+(seção 7 do plano), que é o único lugar que sabe o custo de um bloco. A
+mesma função alimenta o `capacity.json` do `board generate`.
 """
 
 from typing import Any, cast
@@ -37,7 +36,7 @@ from riscv_tools.memory_map.parts import Part, data_parts, parts
 from riscv_tools.memory_map.storage import lut_memories
 
 BITS_PER_KBIT = 1024
-# Peripherals of the platform that the calibration table separates.
+# Periféricos da plataforma que a tabela de calibração separa.
 TABLE_PERIPHERALS = {
     "CLINT": "CLINT",
     "PLIC": "PLIC_base",
@@ -45,40 +44,41 @@ TABLE_PERIPHERALS = {
     "DISPLAY": "DISPLAY",
     "FLASH_CTRL": "FLASH_CTRL",
 }
-# Widths (bits) of the data bus that have a controller in the table.
+# Larguras do barramento de dados, em bits, com controlador na tabela.
 SDRAM_WIDTHS = (16, 32)
 
 
 def _power_of_two(value: int) -> int:
-    """Round a byte count up to the size an address width stores.
+    """Arredonda bytes ao tamanho que uma largura de endereço guarda.
 
     Parameters
     ----------
     value : int
-        The bytes.
+        Os bytes.
 
     Returns
     -------
     int
-        The least power of two that is not below `value`.
+        A menor potência de dois que não fica abaixo de `value`.
     """
     return 1 << max(0, (value - 1).bit_length())
 
 
 def _cache_kbit(platform: dict[str, Any], key: str) -> float | None:
-    """Read the size of a cache of the platform.
+    """Lê o tamanho de uma cache da plataforma.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
     key : str
-        `icache` or `dcache`.
+        `icache` ou `dcache`.
 
     Returns
     -------
     float or None
-        The size in kbit; None when the cache is off or absent.
+        O tamanho em kbit, ou None quando a cache está desligada ou não
+        existe.
     """
     memory = cast(dict[str, Any], platform.get("memory") or {})
     entry = cast(dict[str, Any], memory.get(key) or {})
@@ -88,14 +88,14 @@ def _cache_kbit(platform: dict[str, Any], key: str) -> float | None:
 
 
 def _side_of(region: dict[str, Any]) -> str:
-    """Name the side of a region: `ram` or `rom`."""
+    """Nomeia o lado de uma região, `data` ou `instr`."""
     return "data" if region.get("kind") == "ram" else "instr"
 
 
 def _single(
     platform: dict[str, Any], regions: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """Keep the regions of the sides that have one memory only."""
+    """Fica com as regiões dos lados que têm uma só memória."""
     split = {
         "data": bool(data_parts(platform)),
         "instr": bool(parts(platform)),
@@ -106,23 +106,23 @@ def _single(
 def _memory_bytes(
     platform: dict[str, Any],
 ) -> tuple[tuple[int, ...], tuple[int, ...]]:
-    """List the memories the FPGA holds in blocks of RAM.
+    """Lista as memórias que a FPGA guarda em blocos de RAM.
 
-    The boot memory is always inside the core, and an emulated region
-    stores a whole power of two of bytes because the address width, and
-    not the size, decides the blocks. A memory kept in logic
-    (`storage: lut`) takes no block.
+    A memória de boot fica sempre dentro do core, e uma região emulada
+    guarda uma potência de dois de bytes porque a largura de endereço, e
+    não o tamanho, decide os blocos. Uma memória mantida em lógica
+    (`storage: lut`) não ocupa bloco.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     tuple of (tuple of int, tuple of int)
-        The bytes of each emulated instruction memory, and of each
-        memory of 32-bit words (boot, data and on-chip).
+        Os bytes de cada memória de instruções emulada e de cada memória
+        de palavras de 32 bits (boot, dados e on-chip).
     """
     regions = platform_list(platform, "regions")
     memory = cast(dict[str, Any], platform.get("memory") or {})
@@ -148,19 +148,19 @@ def _memory_bytes(
 
 
 def _boot_words(regions: list[dict[str, Any]]) -> list[int]:
-    """Give the boot bytes kept in blocks, none when in logic."""
+    """Dá os bytes de boot em blocos, nenhum quando em lógica."""
     if not regions or regions[0].get("storage") == "lut":
         return []
     return [evaluate(regions[0]["size"])]
 
 
 def _emulated_part(part: Part) -> bool:
-    """Tell whether an instruction memory is emulated in blocks."""
+    """Diz se uma memória de instruções é emulada em blocos."""
     return part.device is None and part.storage != "lut"
 
 
 def _block_bytes(region: dict[str, Any], entry: dict[str, Any]) -> list[int]:
-    """Give the bytes a region takes in blocks, none or one value."""
+    """Dá os bytes que uma região ocupa em blocos, um valor ou nada."""
     if entry.get("storage") == "lut":
         return []
     if entry.get("external") and entry.get("backend") != "emulado":
@@ -169,7 +169,7 @@ def _block_bytes(region: dict[str, Any], entry: dict[str, Any]) -> list[int]:
 
 
 def _sdram_width(ctx: Context) -> int:
-    """Give the width of the SDRAM of the board; 0 without one."""
+    """Dá a largura da SDRAM da placa, ou 0 sem ela."""
     chip = ctx.chip_of("sdram")
     memory = ctx.board.memories.get("sdram")
     if chip is None or memory is None:
@@ -178,17 +178,17 @@ def _sdram_width(ctx: Context) -> int:
 
 
 def _backends(ctx: Context) -> tuple[str, ...]:
-    """Name the controllers of device the platform uses.
+    """Nomeia os controladores de dispositivo que a plataforma usa.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board, for the width of the SDRAM.
+        A plataforma contra uma placa, para a largura da SDRAM.
 
     Returns
     -------
     tuple of str
-        `sdram_16`, `sdram_32`, `nor` or `sram`, without repeats.
+        `sdram_16`, `sdram_32`, `nor` ou `sram`, sem repetições.
     """
     found: list[str] = []
     for use in ctx.used_devices().values():
@@ -202,23 +202,23 @@ def _backends(ctx: Context) -> tuple[str, ...]:
 
 
 def profile_spec(ctx: Context) -> ProfileSpec:
-    """Read the profile of a platform as the estimator sees it.
+    """Lê o perfil de uma plataforma como o estimador o vê.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     ProfileSpec
-        Base, extensions, extras, Zihpm size, caches, peripherals,
-        backends and memories, in blocks and in logic.
+        Base, extensões, extras, tamanho do Zihpm, caches, periféricos,
+        backends e memórias, em blocos e em lógica.
     """
     platform = ctx.platform
     base, extensions = parse_profile_name(str(platform["profile"]))
     emulated, words = _memory_bytes(platform)
-    # Um bloco com `kind` é de fora do SoC, mesmo com um destes nomes.
+    # Um bloco com `kind` é externo ao SoC, mesmo com um destes nomes.
     names = {
         str(item["name"])
         for item in platform_list(platform, "peripherals")
@@ -253,17 +253,17 @@ def profile_spec(ctx: Context) -> ProfileSpec:
 
 
 def capacity_of(board: Board) -> Capacity | None:
-    """Read the capacities of a board for the estimator.
+    """Lê as capacidades de uma placa para o estimador.
 
     Parameters
     ----------
     board : Board
-        The board.
+        A placa.
 
     Returns
     -------
     Capacity or None
-        The capacities; None when the board lacks one of them.
+        As capacidades, ou None quando a placa não tem alguma delas.
     """
     res = board.resources
     bits = res.block_ram.bits_per_block
@@ -288,18 +288,18 @@ def capacity_of(board: Board) -> Capacity | None:
 
 
 def estimate_context(ctx: Context) -> tuple[Estimate, Capacity] | None:
-    """Estimate the fit of the platform on the board of the context.
+    """Estima o cabimento da plataforma na placa do contexto.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board and the table of its family.
+        A plataforma contra uma placa e a tabela da família dela.
 
     Returns
     -------
     tuple of (Estimate, Capacity) or None
-        The estimate and the capacities; None when the family has no
-        table or the board lacks a capacity (V18 says so).
+        A estimativa e as capacidades, ou None quando a família não tem
+        tabela ou a placa não tem uma capacidade (a V18 diz isso).
     """
     capacity = capacity_of(ctx.board)
     table: CalibrationTable | None = ctx.table
@@ -312,20 +312,20 @@ def estimate_context(ctx: Context) -> tuple[Estimate, Capacity] | None:
 
 
 def _unpriced_lut(ctx: Context) -> list[PolicyFinding]:
-    """Check the memories in logic when nothing else is estimated.
+    """Confere as memórias em lógica quando nada mais é estimado.
 
-    Their logic is measured, so a family without calibration still
-    refuses what does not fit.
+    A lógica delas é medida, então uma família sem calibração ainda
+    recusa o que não cabe.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of PolicyFinding
-        The errors of the memories alone.
+        Os erros só das memórias.
     """
     capacity = capacity_of(ctx.board)
     if capacity is None:
@@ -335,18 +335,18 @@ def _unpriced_lut(ctx: Context) -> list[PolicyFinding]:
 
 
 def rule_fit(ctx: Context) -> list[Finding]:
-    """Check that the profile fits the board (V11 to V13).
+    """Confere se o perfil cabe na placa (V11 a V13).
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        The errors above 100 % of a resource, the warnings above 85 %
-        and the V18 of a coefficient the table lacks.
+        Os erros acima de 100 % de um recurso, os avisos acima de 85 % e
+        a V18 de um coeficiente que a tabela não tem.
     """
     result = estimate_context(ctx)
     found = _unpriced_lut(ctx) if result is None else result[0].findings
@@ -356,25 +356,25 @@ def rule_fit(ctx: Context) -> list[Finding]:
 
 
 def _utilization(used: int | None, total: int) -> float | None:
-    """Give the fraction used; None without a number or a capacity."""
+    """Dá a fração usada, ou None sem número ou capacidade."""
     if used is None or total == 0:
         return None
     return round(used / total, 4)
 
 
 def capacity_report(ctx: Context) -> dict[str, Any] | None:
-    """Write the estimate as the report of `board generate`.
+    """Escreve a estimativa como o relatório do `board generate`.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board and the table of its family.
+        A plataforma contra uma placa e a tabela da família dela.
 
     Returns
     -------
     dict of str to Any or None
-        The board, the unit, the numbers of each resource and the
-        findings; None when there is nothing to estimate.
+        A placa, a unidade, os números de cada recurso e os achados, ou
+        None quando não há o que estimar.
     """
     result = estimate_context(ctx)
     if result is None:

@@ -1,9 +1,9 @@
-"""Run the VSG over the VHDL files of a repository.
+"""Roda o VSG sobre os arquivos VHDL de um repositório.
 
-The configuration (`vsg.yaml`), the layer for the board
-(`vsg-board.yaml`) and the local rules are data of this package. The
-VSG runs in the environment of `riscv-tools`, once for the sources and
-once for the top-levels of the board, which skip the naming rules.
+A configuração (`vsg.yaml`), a camada da placa (`vsg-board.yaml`) e as
+regras locais são dados deste pacote. O VSG roda no ambiente do
+`riscv-tools`, uma vez para as fontes e outra para os top-levels da
+placa, que pulam as regras de nomes.
 """
 
 import subprocess
@@ -25,8 +25,8 @@ BOARD_CONFIG = _HERE / "vsg-board.yaml"
 LOCAL_RULES = _HERE / "local_rules"
 _ENTRY = "from vsg.__main__ import main; main()"
 
-# What the CI gate demands today, the checks the former parser of
-# `check-vhdl-style` made; `--full` runs every rule of `vsg.yaml`.
+# O que o gate do CI exige hoje, as checagens que o antigo parser do
+# `check-vhdl-style` fazia; `--full` roda todas as regras do `vsg.yaml`.
 GATE_RULES = (
     "header_900",
     "library_900",
@@ -46,20 +46,20 @@ GATE_RULES = (
 
 @dataclass(frozen=True)
 class Selection:
-    """What a caller changes in a run of the VSG.
+    """O que quem chama muda numa execução do VSG.
 
     Attributes
     ----------
     files : Sequence of str or None
-        The files to choose from, relative to the root; None for the
-        ones `vhdl_files` lists. The exclusions of `tree.vhdl_style`
-        apply to both.
+        Os arquivos entre os quais escolher, relativos à raiz; None para
+        os que `vhdl_files` lista. As exclusões de `tree.vhdl_style`
+        valem nos dois casos.
     config : Path
-        The `vsg.yaml` of the run.
+        O `vsg.yaml` da execução.
     board_config : Path
-        The layer for the top-levels of the board.
+        A camada para os top-levels da placa.
     arguments : Sequence of str
-        Arguments added to the command line of the VSG.
+        Argumentos acrescentados à linha de comando do VSG.
     """
 
     files: Sequence[str] | None = None
@@ -69,34 +69,34 @@ class Selection:
 
 
 def _load(path: Path) -> dict[str, Any]:
-    """Read a YAML file into a mapping.
+    """Lê um arquivo YAML num mapa.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     dict of str to Any
-        The content of the file.
+        O conteúdo do arquivo.
     """
     return cast("dict[str, Any]", yaml.safe_load(path.read_text("utf-8")))
 
 
 def _gate_config(base: dict[str, Any]) -> dict[str, Any]:
-    """Keep only the gate rules enabled in a configuration.
+    """Deixa habilitadas na configuração só as regras do gate.
 
     Parameters
     ----------
     base : dict of str to Any
-        The content of `vsg.yaml`.
+        O conteúdo do `vsg.yaml`.
 
     Returns
     -------
     dict of str to Any
-        The same configuration with every rule disabled but the ones in
-        `GATE_RULES`, which keep their options.
+        A mesma configuração com todas as regras desabilitadas, menos as
+        de `GATE_RULES`, que mantêm as opções.
     """
     rules = cast("dict[str, Any]", base["rule"])
     rules["global"]["disable"] = True
@@ -111,23 +111,23 @@ def _gate_config(base: dict[str, Any]) -> dict[str, Any]:
 def _write_config(
     full: bool, board: bool, folder: Path, selection: Selection
 ) -> Path:
-    """Write the configuration of a run to a temporary file.
+    """Escreve a configuração de uma execução num arquivo temporário.
 
     Parameters
     ----------
     full : bool
-        True for every rule of `vsg.yaml`, False for the gate rules.
+        True para todas as regras do `vsg.yaml`, False para as do gate.
     board : bool
-        True to turn off the naming rules, for the board.
+        True para desligar as regras de nomes, para a placa.
     folder : Path
-        The folder that holds the file.
+        A pasta que guarda o arquivo.
     selection : Selection
-        The configuration files of the run.
+        Os arquivos de configuração da execução.
 
     Returns
     -------
     Path
-        The file, to give to `vsg -c`.
+        O arquivo, para dar ao `vsg -c`.
     """
     config = _load(selection.config)
     if not full:
@@ -147,23 +147,23 @@ def _run_group(
     files: list[str],
     options: Sequence[str],
 ) -> subprocess.CompletedProcess[str]:
-    """Run the VSG over a list of files.
+    """Roda o VSG sobre uma lista de arquivos.
 
     Parameters
     ----------
     root : Path
-        The repository root, where the VSG runs.
+        A raiz do repositório, onde o VSG roda.
     config : Path
-        The configuration file.
+        O arquivo de configuração.
     files : list of str
-        The files, relative to the root.
+        Os arquivos, relativos à raiz.
     options : Sequence of str
-        The `-of` format and the arguments the caller adds.
+        O formato do `-of` e os argumentos que quem chama acrescenta.
 
     Returns
     -------
     subprocess.CompletedProcess of str
-        The finished process, with its output captured.
+        O processo terminado, com a saída capturada.
     """
     command = [
         sys.executable,
@@ -195,26 +195,26 @@ def run_vsg(
     output_format: str = "vsg",
     selection: Selection | None = None,
 ) -> tuple[int, str]:
-    """Run the VSG over the VHDL files of a repository.
+    """Roda o VSG sobre os arquivos VHDL de um repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     full : bool, optional
-        True to apply every rule of `vsg.yaml`, False for the rules the
-        CI gate demands today, by default False.
+        True para aplicar todas as regras do `vsg.yaml`, False para as
+        regras que o gate do CI exige hoje; por padrão False.
     output_format : str, optional
-        The `-of` format of the VSG, by default `vsg`.
+        O formato do `-of` do VSG, por padrão `vsg`.
     selection : Selection or None, optional
-        The files and the configuration of another caller, by default
-        the ones of `check-vhdl-style`.
+        Os arquivos e a configuração de outro chamador; por padrão, os
+        do `check-vhdl-style`.
 
     Returns
     -------
     tuple of int and str
-        The status (0 when no file has a violation) and the output of
-        the VSG.
+        O status (0 quando nenhum arquivo tem violação) e a saída do
+        VSG.
     """
     chosen = selection or Selection()
     options = ["-of", output_format, *chosen.arguments]

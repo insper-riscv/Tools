@@ -1,4 +1,4 @@
-"""The `altpll` writer and the equivalence reader."""
+"""O gerador de `altpll` e o leitor de equivalência."""
 
 from fractions import Fraction
 
@@ -14,7 +14,7 @@ PLL = {"ip": "altpll", "vco_mhz": [600, 1300], "outputs_max": 5}
 
 
 def _altpll(core_mhz: int) -> str:
-    """Write an `altpll` of one output."""
+    """Grava um `altpll` de uma saída."""
     role = ClockRole("core", Fraction(core_mhz), 0)
     rendered, _ = generate_pll(
         "pll", Fraction(50), (role,), PLL, "Cyclone IV E"
@@ -23,19 +23,19 @@ def _altpll(core_mhz: int) -> str:
 
 
 def _pll_of(hand: str, generated: str) -> bool:
-    """Tell whether the two PLL texts are reported as equivalent."""
+    """Diz se os dois textos de PLL são dados como equivalentes."""
     report = compare(HandWritten("", "", hand), HandWritten("", "", generated))
     return report.section("pll").equivalent
 
 
 def test_a_different_altpll_frequency_is_reported() -> None:
-    """The report no longer finds every `altpll` equivalent."""
+    """O relatório não acha mais todo `altpll` equivalente."""
     check(not _pll_of(_altpll(50), _altpll(75)))
     check(_pll_of(_altpll(50), _altpll(50)))
 
 
 def test_the_megawizard_defparam_is_read() -> None:
-    """A hand-written file uses `defparam` assignments."""
+    """Um arquivo escrito à mão usa atribuições `defparam`."""
     hand = (
         "altpll_component.clk0_divide_by = 2,\n"
         "altpll_component.clk0_multiply_by = 3,\n"
@@ -46,12 +46,12 @@ def test_the_megawizard_defparam_is_read() -> None:
 
 
 def test_an_unknown_pll_is_not_equivalent() -> None:
-    """A text with no recognized output cannot pass."""
+    """Um texto sem saída reconhecida não pode passar."""
     check(not _pll_of("module other; endmodule\n", _altpll(50)))
 
 
 def test_quoted_names_are_the_same_pins() -> None:
-    """A hand-written `.qsf` may quote the signal."""
+    """Um `.qsf` escrito à mão pode pôr o sinal entre aspas."""
     bare = (
         "set_location_assignment PIN_A1 -to LED[0]\n"
         'set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" '
@@ -62,7 +62,7 @@ def test_quoted_names_are_the_same_pins() -> None:
 
 
 def test_altpll_refuses_more_than_five_outputs() -> None:
-    """A family file cannot ask for outputs the primitive lacks."""
+    """Um arquivo de família não pede saídas que a primitiva não tem."""
     roles = tuple(ClockRole(f"c{i}", Fraction(50), i * 1000) for i in range(6))
     family = {**PLL, "outputs_max": 6}
     with pytest.raises(PllError, match="5 clock outputs") as raised:

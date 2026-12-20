@@ -1,4 +1,4 @@
-"""Register the subcommands that build and generate files."""
+"""Registra os subcomandos que constroem e geram arquivos."""
 
 from typing import Any
 
@@ -8,12 +8,12 @@ from riscv_tools.cli.parser_util import add_command
 
 
 def add_build_commands(sub: Any) -> None:
-    """Register the subcommands that build and generate files.
+    """Registra os subcomandos que constroem e geram arquivos.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     p = add_command(
         sub,

@@ -1,10 +1,11 @@
-"""Run a compiled test's ELF to completion under Spike.
+"""Roda até o fim, no Spike, o ELF de um teste compilado.
 
-The test signals its verdict through HTIF: crt0.S in the consuming
-project writes 1 to tohost for a pass and 3 for a fail. Spike exits
-with that value shifted right by one, so 0 is a pass and any other
-status is a fail. No hardware is involved, which makes this a fast
-software check to run before a real-hardware or simulation suite.
+O teste sinaliza o veredito pelo HTIF: o crt0.S do projeto consumidor
+escreve 1 em tohost para aprovação e 3 para reprovação. O Spike sai com
+esse valor deslocado um bit à direita, então 0 é aprovação e qualquer
+outro status é reprovação. Não há hardware envolvido, o que faz disto
+uma checagem de software rápida para rodar antes de uma suíte em
+hardware real ou em simulação.
 """
 
 from dataclasses import dataclass, replace
@@ -23,17 +24,18 @@ from riscv_tools.spike_exec import (
 
 @dataclass(frozen=True)
 class SpikeRunResult:
-    """Outcome of one Spike run.
+    """Resultado de uma execução do Spike.
 
     Attributes
     ----------
     passed : bool
-        True when Spike exited with status 0 before the timeout.
+        True quando o Spike saiu com status 0 antes do tempo limite.
     exit_code : int or None
-        Spike's exit status, or None when the run timed out.
+        Status de saída do Spike, ou None quando a execução estourou o
+        tempo.
     output : str
-        Everything Spike printed (stdout then stderr), including its
-        own `*** FAILED ***` line for a failing test.
+        Tudo o que o Spike imprimiu (stdout e depois stderr), incluindo
+        a própria linha `*** FAILED ***` num teste reprovado.
     """
 
     passed: bool
@@ -47,30 +49,30 @@ def run_elf(
     timeout_s: float = 60.0,
     extra_args: tuple[str, ...] = (),
 ) -> SpikeRunResult:
-    """Run elf_path under Spike until it writes tohost or times out.
+    """Roda elf_path no Spike até escrever tohost ou estourar o tempo.
 
     Parameters
     ----------
     target : SpikeTarget
-        The Spike run settings: binaries, ISA, memory regions and the
-        tohost and entry symbols.
+        Os ajustes da execução do Spike: binários, ISA, regiões de
+        memória e os símbolos de tohost e de entrada.
     elf_path : Path
-        Compiled test ELF to run.
+        ELF de teste compilado a rodar.
     timeout_s : float, optional
-        Seconds to wait before declaring the test hung.
+        Segundos a esperar antes de declarar o teste travado.
     extra_args : tuple of str, optional
-        Spike arguments placed before the ELF, such as the ones of the
-        commit log.
+        Argumentos do Spike postos antes do ELF, como os do log de
+        commit.
 
     Returns
     -------
     SpikeRunResult
-        The verdict and Spike's output.
+        O veredito e a saída do Spike.
 
     Raises
     ------
     RuntimeError
-        The entry or tohost symbol isn't in the ELF.
+        O símbolo de entrada ou de tohost não está no ELF.
     """
     spike = replace(target, spike_bin=require_spike(target.spike_bin))
     entry_pc = symbol_address(spike.nm_bin, elf_path, spike.entry_symbol)

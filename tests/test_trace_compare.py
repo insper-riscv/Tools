@@ -1,4 +1,4 @@
-"""Tests for trace_compare."""
+"""Testes do trace_compare."""
 
 import json
 from collections.abc import Mapping, Sequence
@@ -22,7 +22,7 @@ from riscv_tools.trace_compare import (
     parse_spike_log,
 )
 
-# What Spike 1.1 prints with `-l --log-commits` for a small program.
+# O que o Spike 1.1 imprime com `-l --log-commits` num programa pequeno.
 SPIKE_LOG = """\
 core   0: >>>>
 core   0: 0x00000000 (0x000012b7) lui     t0, 0x1
@@ -52,7 +52,7 @@ def _write(tmp_path: Path, name: str, text: str) -> Path:
 
 
 def _hw_lines(spike_log: Path) -> list[dict[str, object]]:
-    """Give the records of the design that match the Spike log."""
+    """Dá os registros do projeto que casam com o log do Spike."""
     out: list[dict[str, object]] = []
     for rec in parse_spike_log(spike_log):
         line: dict[str, object] = {"pc": rec.pc, "insn": rec.insn}
@@ -76,7 +76,7 @@ def _hw(tmp_path: Path, lines: Sequence[Mapping[str, object]]) -> Path:
 
 
 def test_spike_log_reads_registers_memory_and_sizes(tmp_path: Path) -> None:
-    """Each commit line gives pc, insn, rd, access and its size."""
+    """Cada linha de commit dá pc, insn, rd, acesso e o tamanho."""
     records = parse_spike_log(_write(tmp_path, "s.log", SPIKE_LOG))
     check_equal([r.pc for r in records], SPIKE_PCS)
     check_equal((records[0].rd, records[0].rd_value), (5, 0x1000))
@@ -93,7 +93,7 @@ def test_spike_log_reads_registers_memory_and_sizes(tmp_path: Path) -> None:
 def test_equal_traces_agree_and_the_spin_tail_is_ignored(
     tmp_path: Path,
 ) -> None:
-    """A design that stops before the wait loop of Spike agrees."""
+    """Projeto que para antes do laço de espera do Spike concorda."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)[:8]
     result = compare_traces(
@@ -115,7 +115,7 @@ def test_equal_traces_agree_and_the_spin_tail_is_ignored(
 def test_first_divergence_names_the_field(
     tmp_path: Path, index: int, change: dict[str, int], field: str
 ) -> None:
-    """The comparison stops at the first difference and names it."""
+    """A comparação para na primeira diferença e a nomeia."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)
     lines[index].update(change)
@@ -129,7 +129,7 @@ def test_first_divergence_names_the_field(
 
 
 def test_store_value_and_load_address_are_compared(tmp_path: Path) -> None:
-    """A wrong stored value and a wrong load address diverge."""
+    """Valor escrito errado e endereço de carga errado divergem."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     spike = parse_spike_log(log)
     lines = _hw_lines(log)
@@ -147,7 +147,7 @@ def test_store_value_and_load_address_are_compared(tmp_path: Path) -> None:
 def test_a_design_that_stops_early_is_a_length_divergence(
     tmp_path: Path,
 ) -> None:
-    """Missing records before the end of the program diverge."""
+    """Registros que faltam antes do fim do programa divergem."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)[:4]
     result = compare_traces(
@@ -157,7 +157,7 @@ def test_a_design_that_stops_early_is_a_length_divergence(
 
 
 def test_extra_records_fail_only_in_strict_length(tmp_path: Path) -> None:
-    """Records after the reference are counted, or fail if strict."""
+    """Registros após a referência contam, ou falham no modo estrito."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     spike = parse_spike_log(log)
     lines = _hw_lines(log) + [{"pc": 0x1C, "insn": 0x6F}] * 3
@@ -170,7 +170,7 @@ def test_extra_records_fail_only_in_strict_length(tmp_path: Path) -> None:
 
 
 def test_masked_csr_read_and_what_depends_on_it(tmp_path: Path) -> None:
-    """A masked CSR read is counted, its dependants aren't compared."""
+    """Leitura de CSR mascarada conta, e os dependentes não entram."""
     log = _write(
         tmp_path,
         "s.log",
@@ -200,7 +200,7 @@ def test_masked_csr_read_and_what_depends_on_it(tmp_path: Path) -> None:
 def test_branch_on_a_masked_value_explains_the_pc_divergence(
     tmp_path: Path,
 ) -> None:
-    """A control flow that depends on a masked value says so."""
+    """Fluxo de controle que depende de valor mascarado avisa."""
     log = _write(
         tmp_path,
         "s.log",
@@ -224,7 +224,7 @@ def test_branch_on_a_masked_value_explains_the_pc_divergence(
 
 
 def test_masked_mmio_load_is_counted(tmp_path: Path) -> None:
-    """A load from a masked range isn't compared."""
+    """Uma carga de uma faixa mascarada não é comparada."""
     log = _write(
         tmp_path,
         "s.log",
@@ -248,7 +248,7 @@ def test_masked_mmio_load_is_counted(tmp_path: Path) -> None:
 
 
 def test_interrupt_handler_is_skipped_up_to_mret(tmp_path: Path) -> None:
-    """With the mask, the records from `intr` to `mret` are left out."""
+    """Com a máscara, os registros de `intr` a `mret` ficam de fora."""
     log = _write(
         tmp_path,
         "s.log",
@@ -270,13 +270,13 @@ def test_interrupt_handler_is_skipped_up_to_mret(tmp_path: Path) -> None:
 
 
 def test_hw_trace_rejects_a_malformed_line(tmp_path: Path) -> None:
-    """A line lacking `pc` and `insn` is an error that names it."""
+    """Linha sem `pc` e `insn` é um erro que a identifica."""
     with pytest.raises(TraceFormatError, match="line 2"):
         parse_hw_trace(_write(tmp_path, "h", '{"pc": 0, "insn": 1}\n{"x": 1}'))
 
 
 def test_json_report_carries_the_divergence(tmp_path: Path) -> None:
-    """The JSON report has the field, the index and both records."""
+    """O relatório JSON tem o campo, o índice e os dois registros."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)
     lines[1]["rd_value"] = 1
@@ -312,7 +312,7 @@ def test_cli_exit_status(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Exit 0 when they agree, 1 on a divergence, 2 on a bad input."""
+    """Sai com 0 se concordam, 1 se divergem, 2 em entrada ruim."""
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)
     _hw(tmp_path, lines)
@@ -325,7 +325,7 @@ def test_cli_exit_status(
 
 
 def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
-    """Spike commits nothing for a trap, so the record is skipped."""
+    """O Spike não registra um trap, então o registro é pulado."""
     log = _write(
         tmp_path,
         "s.log",
@@ -345,7 +345,7 @@ def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
 
 
 def _rvfi(**fields: int) -> str:
-    """Write one line of the Core testbench file."""
+    """Escreve uma linha do arquivo do testbench do Core."""
     widths = [
         ("order", 16), ("valid", 1), ("insn", 8), ("trap", 1),
         ("halt", 1), ("intr", 1), ("mode", 1), ("ixl", 1),
@@ -363,7 +363,7 @@ def _rvfi(**fields: int) -> str:
 def test_rvfi_file_gives_register_access_and_events(
     tmp_path: Path,
 ) -> None:
-    """The byte mask gives the size and the shifted value of a store."""
+    """A máscara de bytes dá o tamanho e o valor deslocado."""
     text = "\n".join(
         [
             _rvfi(valid=1, insn=0x500093, mode=3, ixl=1, rd_addr=1,
@@ -396,7 +396,7 @@ def test_rvfi_file_gives_register_access_and_events(
 
 
 def test_rvfi_file_with_a_bad_line_names_the_line(tmp_path: Path) -> None:
-    """A line without the 21 hexadecimal columns is an error."""
+    """Uma linha sem as 21 colunas hexadecimais é um erro."""
     short = _write(tmp_path, "a.txt", _rvfi(valid=1) + "\n0 1 2")
     with pytest.raises(TraceFormatError, match="line 2"):
         parse_rvfi_trace(short)
@@ -406,7 +406,7 @@ def test_rvfi_file_with_a_bad_line_names_the_line(tmp_path: Path) -> None:
 
 
 def _rvfi_row(rec: Retired) -> str:
-    """Write the line of the Core file for a Spike record."""
+    """Escreve a linha do arquivo do Core de um registro do Spike."""
     mem = rec.mem
     mask = 0 if mem is None else ((1 << mem.size) - 1)
     write = mem is not None and mem.write
@@ -426,7 +426,7 @@ def _rvfi_row(rec: Retired) -> str:
 def test_cli_reads_the_rvfi_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """`--hw-format rvfi` compares the Core file with the Spike log."""
+    """`--hw-format rvfi` compara o arquivo do Core ao log do Spike."""
     _write(tmp_path, "s.log", SPIKE_LOG)
     spike = parse_spike_log(tmp_path / "s.log")
     rows = [_rvfi_row(rec) for rec in spike]

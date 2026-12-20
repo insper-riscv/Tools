@@ -1,12 +1,11 @@
-"""Find and read the files of the board catalog.
+"""Acha e lê os arquivos do catálogo de placas.
 
-The catalog lives in two places. The boards and the families are in the
-`boards/` folder of the repository that owns the platforms (or of the
-`Platform` folder it mounts), and the
-chips are in the `chips/` folder of the memory repository, which is the
-owner of the controllers that read their timings. The chip files name
-their base chip with `extends: <chip>`, the same key the config files
-use, read by the same code.
+O catálogo fica em dois lugares. As placas e as famílias estão na pasta
+`boards/` do repositório dono das plataformas (ou da pasta `Platform`
+que ele monta), e os chips estão na pasta `chips/` do repositório de
+memória, dono dos controladores que leem seus tempos. Os arquivos de
+chip nomeiam o chip base com `extends: <chip>`, a mesma chave que os
+arquivos de configuração usam, lida pelo mesmo código.
 """
 
 from dataclasses import dataclass
@@ -37,16 +36,16 @@ VIDEO_MODES_FILE = "video-modes.yaml"
 
 
 class NotFoundError(LookupError):
-    """A board, family or chip that the catalog does not have.
+    """Uma placa, família ou chip que o catálogo não tem.
 
     Parameters
     ----------
     kind : str
-        `board`, `family` or `chip`.
+        `board`, `family` ou `chip`.
     name : str
-        What was asked for.
+        O que foi pedido.
     known : list of str
-        What the catalog has.
+        O que o catálogo tem.
     """
 
     def __init__(self, kind: str, name: str, known: list[str]) -> None:
@@ -57,35 +56,36 @@ class NotFoundError(LookupError):
 
 
 def _chip_base(path: Path, ref: str) -> Path:
-    """Name the file of the chip that a chip extends.
+    """Nomeia o arquivo do chip que um chip estende.
 
     Parameters
     ----------
     path : Path
-        The chip file that holds the `extends` key.
+        O arquivo de chip que tem a chave `extends`.
     ref : str
-        The name of the base chip.
+        O nome do chip base.
 
     Returns
     -------
     Path
-        The file of the base chip, next to this one.
+        O arquivo do chip base, ao lado deste.
     """
     return path.parent / f"{ref}.yaml"
 
 
 def _names(folder: Path) -> list[str]:
-    """List the YAML files of a folder by name.
+    """Lista os arquivos YAML de uma pasta pelo nome.
 
     Parameters
     ----------
     folder : Path
-        The folder.
+        A pasta.
 
     Returns
     -------
     list of str
-        The stems, sorted; empty when the folder does not exist.
+        Os nomes sem extensão, ordenados; vazio quando a pasta não
+        existe.
     """
     if not folder.is_dir():
         return []
@@ -93,22 +93,22 @@ def _names(folder: Path) -> list[str]:
 
 
 def _yaml(path: Path) -> Any:
-    """Read a YAML file.
+    """Lê um arquivo YAML.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     Any
-        The parsed content.
+        O conteúdo lido.
 
     Raises
     ------
     SchemaError
-        If the file is not valid YAML.
+        Se o arquivo não for um YAML válido.
     """
     try:
         return yaml.safe_load(path.read_text())
@@ -118,15 +118,15 @@ def _yaml(path: Path) -> Any:
 
 @dataclass(frozen=True)
 class Catalog:
-    """The folders of the board catalog.
+    """As pastas do catálogo de placas.
 
     Parameters
     ----------
     boards : Path
-        The `boards/` folder: a folder per board, `families/` and
+        A pasta `boards/`, com uma pasta por placa, `families/` e
         `calibration/`.
     chips : Path
-        The `chips/` folder.
+        A pasta `chips/`.
     """
 
     boards: Path
@@ -134,21 +134,20 @@ class Catalog:
 
     @classmethod
     def for_root(cls, root: Path) -> Catalog:
-        """Locate the catalog from the root of a project.
+        """Localiza o catálogo a partir da raiz de um projeto.
 
         Parameters
         ----------
         root : Path
-            The project root: the repository of the platforms, which
-            mounts the memory repository as `Memory`, or the memory
-            repository itself.
+            A raiz do projeto, seja o repositório das plataformas, que
+            monta o repositório de memória como `Memory`, ou o próprio
+            repositório de memória.
 
         Returns
         -------
         Catalog
-            The folders; `Platform/boards` wins over `boards`, and
-            `Memory/chips` (or `Platform/Memory/chips`) wins over
-            `chips`.
+            As pastas. `Platform/boards` vence `boards`, e
+            `Memory/chips` (ou `Platform/Memory/chips`) vence `chips`.
         """
         mounted = module_folder(root, "Memory") / "chips"
         return cls(
@@ -157,12 +156,12 @@ class Catalog:
         )
 
     def board_names(self) -> list[str]:
-        """List the boards of the catalog.
+        """Lista as placas do catálogo.
 
         Returns
         -------
         list of str
-            The folders that hold a `board.yaml`, sorted.
+            As pastas que têm um `board.yaml`, ordenadas.
         """
         if not self.boards.is_dir():
             return []
@@ -174,66 +173,66 @@ class Catalog:
         )
 
     def family_names(self) -> list[str]:
-        """List the families of the catalog.
+        """Lista as famílias do catálogo.
 
         Returns
         -------
         list of str
-            The family files, sorted.
+            Os arquivos de família, ordenados.
         """
         return _names(self.boards / "families")
 
     def chip_names(self) -> list[str]:
-        """List the chips of the catalog.
+        """Lista os chips do catálogo.
 
         Returns
         -------
         list of str
-            The chip files, sorted.
+            Os arquivos de chip, ordenados.
         """
         return _names(self.chips)
 
     def board_folder(self, name: str) -> Path:
-        """Give the folder of a board.
+        """Dá a pasta de uma placa.
 
         Parameters
         ----------
         name : str
-            The board.
+            A placa.
 
         Returns
         -------
         Path
-            The folder.
+            A pasta.
 
         Raises
         ------
         NotFoundError
-            If the board is not in the catalog.
+            Se a placa não estiver no catálogo.
         """
         if name not in self.board_names():
             raise NotFoundError("board", name, self.board_names())
         return self.boards / name
 
     def load_board(self, name: str) -> Board:
-        """Read a board.
+        """Lê uma placa.
 
         Parameters
         ----------
         name : str
-            The board.
+            A placa.
 
         Returns
         -------
         Board
-            The board.
+            A placa.
 
         Raises
         ------
         NotFoundError
-            If the board is not in the catalog.
+            Se a placa não estiver no catálogo.
         SchemaError
-            If the file does not follow the schema.
+            Se o arquivo não seguir o esquema.
         """
         path = self.board_folder(name) / "board.yaml"
         board = parse_board(_yaml(path), f"board {name}")
@@ -244,24 +243,24 @@ class Catalog:
         return board
 
     def load_pins(self, name: str, board: Board) -> list[Pin]:
-        """Read the pins file of a board.
+        """Lê o arquivo de pinos de uma placa.
 
         Parameters
         ----------
         name : str
-            The board.
+            A placa.
         board : Board
-            The board, which names its pins file.
+            A placa, que nomeia seu arquivo de pinos.
 
         Returns
         -------
         list of Pin
-            The signals.
+            Os sinais.
 
         Raises
         ------
         SchemaError
-            If the file is missing or does not follow the schema.
+            Se o arquivo faltar ou não seguir o esquema.
         """
         path = self.board_folder(name) / board.pins
         if not path.is_file():
@@ -271,47 +270,47 @@ class Catalog:
         return parse_pins(_yaml(path), f"pins {name}")
 
     def load_conflicts(self, name: str, board: Board) -> set[str]:
-        """Read the pins a board declares as shared by several signals.
+        """Lê os pinos que uma placa declara partilhados entre sinais.
 
         Parameters
         ----------
         name : str
-            The board.
+            A placa.
         board : Board
-            The board, which names its pins file.
+            A placa, que nomeia seu arquivo de pinos.
 
         Returns
         -------
         set of str
-            The pins of `conflicts` in the pins file.
+            Os pinos de `conflicts` no arquivo de pinos.
 
         Raises
         ------
         SchemaError
-            If the pins file is not valid YAML.
+            Se o arquivo de pinos não for um YAML válido.
         """
         path = self.board_folder(name) / board.pins
         return conflict_pins(_yaml(path))
 
     def load_family(self, name: str) -> Family:
-        """Read a family.
+        """Lê uma família.
 
         Parameters
         ----------
         name : str
-            The family.
+            A família.
 
         Returns
         -------
         Family
-            The family.
+            A família.
 
         Raises
         ------
         NotFoundError
-            If the family is not in the catalog.
+            Se a família não estiver no catálogo.
         SchemaError
-            If the file does not follow the schema.
+            Se o arquivo não seguir o esquema.
         """
         if name not in self.family_names():
             raise NotFoundError("family", name, self.family_names())
@@ -324,24 +323,24 @@ class Catalog:
         return family
 
     def load_chip(self, name: str) -> Chip:
-        """Read a chip, with its `extends` chain resolved.
+        """Lê um chip, com a cadeia de `extends` resolvida.
 
         Parameters
         ----------
         name : str
-            The chip.
+            O chip.
 
         Returns
         -------
         Chip
-            The chip.
+            O chip.
 
         Raises
         ------
         NotFoundError
-            If the chip is not in the catalog.
+            Se o chip não estiver no catálogo.
         SchemaError
-            If the file does not follow the schema.
+            Se o arquivo não seguir o esquema.
         """
         if name not in self.chip_names():
             raise NotFoundError("chip", name, self.chip_names())
@@ -356,18 +355,18 @@ class Catalog:
         return chip
 
     def load_video_modes(self) -> dict[str, VideoMode]:
-        """Read the catalog of video modes.
+        """Lê o catálogo de modos de vídeo.
 
         Returns
         -------
         dict of str to VideoMode
-            The modes by name; empty when the catalog has no
+            Os modos pelo nome; vazio quando o catálogo não tem
             `video-modes.yaml`.
 
         Raises
         ------
         SchemaError
-            If the file does not follow the schema.
+            Se o arquivo não seguir o esquema.
         """
         path = self.boards / VIDEO_MODES_FILE
         if not path.is_file():

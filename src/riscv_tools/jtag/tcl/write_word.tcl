@@ -1,11 +1,12 @@
-# Writes ONE word into a memory instance via JTAG, without touching
-# the rest of that memory's content — unlike write_full.tcl
-# (update_content_to_memory_from_file), which always overwrites the
-# whole instance depth from a .mif. Used for single-word protocol
-# words (e.g. a restart "go" flag) where wiping the rest of RAM would
-# destroy data a running program has already written.
+# Grava UMA palavra numa instância de memória pelo JTAG, sem tocar no
+# resto do conteúdo dessa memória, ao contrário do write_full.tcl
+# (update_content_to_memory_from_file), que sempre sobrescreve a
+# profundidade inteira da instância a partir de um .mif. Usado em
+# palavras de protocolo isoladas (por exemplo uma flag "go" de reinício),
+# em que apagar o resto da RAM destruiria dados que um programa em
+# execução já escreveu.
 #
-# Usage: quartus_stp -t write_word.tcl <hardware> <device> <instance> <word_offset> <value>
+# Uso: quartus_stp -t write_word.tcl <hardware> <device> <instance> <word_offset> <value>
 
 package require ::quartus::insystem_memory_edit
 

@@ -1,4 +1,4 @@
-"""The rules about the console and the roles of I/O: V4, V5 and V6."""
+"""As regras do console e dos papéis de E/S, V4, V5 e V6."""
 
 from riscv_tools.board_check.context import Context
 from riscv_tools.board_check.findings import Finding, error, warning
@@ -6,17 +6,17 @@ from riscv_tools.board_schema import IoNeed, IoRole, role_count
 
 
 def rule_v4(ctx: Context) -> list[Finding]:
-    """Report a console on pins when the board has no UART.
+    """Relata um console em pinos quando a placa não tem UART.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        The error, when the platform asks for the console on pins.
+        O erro, quando a plataforma pede o console em pinos.
     """
     if ctx.fields.console != "pins" or ctx.board.console.uart:
         return []
@@ -32,23 +32,23 @@ def rule_v4(ctx: Context) -> list[Finding]:
 def _io_finding(
     role: str, need: IoNeed, have: IoRole | None, board: str
 ) -> Finding | None:
-    """Judge one role the platform asks for against the board.
+    """Julga contra a placa um papel que a plataforma pede.
 
     Parameters
     ----------
     role : str
-        The role.
+        O papel.
     need : IoNeed
-        What the platform wants.
+        O que a plataforma quer.
     have : IoRole or None
-        What the board has, None when it lacks the role.
+        O que a placa tem, None quando não tem o papel.
     board : str
-        The board name.
+        O nome da placa.
 
     Returns
     -------
     Finding or None
-        The message, None when the board has enough units.
+        A mensagem, ou None quando a placa tem unidades suficientes.
     """
     count = 0 if have is None else role_count(have)
     if count >= need.count:
@@ -75,21 +75,21 @@ def _io_finding(
 
 
 def rule_io(ctx: Context) -> list[Finding]:
-    """Report the roles of I/O the board lacks, V5 and V6.
+    """Relata os papéis de E/S que a placa não tem, V5 e V6.
 
-    A required role the board does not have, or has with fewer units, is
-    an error. An optional one is a warning, because the peripheral is
-    left out and its slot stays empty.
+    Um papel obrigatório que a placa não tem, ou tem com menos unidades,
+    é erro. Um opcional é aviso, porque o periférico fica de fora e o
+    lugar dele fica vazio.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        The errors (V5) and the warnings (V6).
+        Os erros (V5) e os avisos (V6).
     """
     found = [
         _io_finding(role, need, ctx.board.io.get(role), ctx.board.board)

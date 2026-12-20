@@ -1,4 +1,4 @@
-"""Generate the libraries of a key with a generator, once per key."""
+"""Gera com um gerador as bibliotecas de uma chave, uma só vez."""
 
 import re
 import shutil
@@ -21,18 +21,18 @@ _DIGEST_RE = re.compile(r"[0-9a-f]{64}")
 
 
 def builder_digest(program: str) -> str:
-    """Ask the generator for the digest of its scripts.
+    """Pede ao gerador o resumo dos scripts dele.
 
     Parameters
     ----------
     program : str
-        The generator, by name or absolute path.
+        O gerador, por nome ou caminho absoluto.
 
     Returns
     -------
     str
-        The first 16 hexadecimal digits of what `--digest` prints; empty
-        when the generator is not found or is one without `--digest`.
+        Os 16 primeiros dígitos hexadecimais do que `--digest` imprime.
+        Vazio quando o gerador não é achado ou não tem `--digest`.
     """
     if shutil.which(program) is None:
         return ""
@@ -53,37 +53,37 @@ def builder_digest(program: str) -> str:
 def run_builder(
     program: str = BUILDER, pthread: Path | None = None
 ) -> Builder:
-    """Make the function that runs the generator of the image.
+    """Cria a função que roda o gerador da imagem.
 
     Parameters
     ----------
     program : str, optional
-        The generator, by name or absolute path.
+        O gerador, por nome ou caminho absoluto.
     pthread : Path, optional
-        The folder of the `pthread.h`, for a key with threads.
+        A pasta do `pthread.h`, para uma chave com threads.
 
     Returns
     -------
     Callable
-        A function that takes the key and the output folder and runs
-        `libs-build --march --mabi --width --out` and, for a key with
-        threads, `--threads` with `LIBS_PTHREAD_INCLUDE`.
+        Uma função que recebe a chave e a pasta de saída e roda
+        `libs-build --march --mabi --width --out` e, para uma chave com
+        threads, `--threads` com `LIBS_PTHREAD_INCLUDE`.
     """
 
     def build(key: CacheKey, out: Path) -> None:
-        """Run the generator for one key.
+        """Roda o gerador para uma chave.
 
         Parameters
         ----------
         key : CacheKey
-            The key.
+            A chave.
         out : Path
-            The folder `libs-build` writes.
+            A pasta que o `libs-build` escreve.
 
         Raises
         ------
         LibsBuildError
-            The generator exits with a status other than zero.
+            O gerador sai com um status diferente de zero.
         """
         model: list[str] = []
         env = None
@@ -121,26 +121,26 @@ def run_builder(
 def ensure(
     cache: Cache, name: str, check: Check, build: Callable[[Path], None]
 ) -> Path:
-    """Give the folder of a key, generating it when it is not cached.
+    """Dá a pasta de uma chave, gerando-a quando não está no cache.
 
-    Two processes that ask for the same key at the same time generate
-    it once: the second waits for the lock and then finds the folder.
+    Dois processos que pedem a mesma chave ao mesmo tempo a geram uma só
+    vez, pois o segundo espera a trava e então acha a pasta.
 
     Parameters
     ----------
     cache : Cache
-        The cache.
+        O cache.
     name : str
-        The folder name of the key.
+        O nome de pasta da chave.
     check : Check
-        Gives the problems of a folder that should be of the key.
+        Dá os problemas de uma pasta que deveria ser da chave.
     build : Callable
-        Generates the libraries of the key into a folder.
+        Gera numa pasta as bibliotecas da chave.
 
     Returns
     -------
     Path
-        The folder of the key.
+        A pasta da chave.
     """
     found = cache.lookup(name, check)
     if found is not None:

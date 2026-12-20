@@ -1,4 +1,4 @@
-"""Rule header_900: the file opens with the header block."""
+"""Regra header_900: o arquivo abre com o bloco de cabeçalho."""
 
 import re
 from typing import override
@@ -10,18 +10,18 @@ _COMMENT = re.compile(r"^\s*--")
 
 
 def _closes(lines: list[str]) -> bool:
-    """Tell whether the comment block that follows is a header.
+    """Diz se o bloco de comentário que segue é um cabeçalho.
 
     Parameters
     ----------
     lines : list of str
-        The lines after the opening bar.
+        As linhas depois da barra de abertura.
 
     Returns
     -------
     bool
-        True when a closing bar follows at least one line of text, with
-        nothing but comments in between.
+        True quando uma barra de fechamento vem depois de pelo menos uma
+        linha de texto, sem nada além de comentários no meio.
     """
     body = 0
     for line in lines:
@@ -34,10 +34,10 @@ def _closes(lines: list[str]) -> bool:
 
 
 class rule_header_900(LocalRule):
-    """Require the header block at the top of the file.
+    """Exige o bloco de cabeçalho no topo do arquivo.
 
-    The block is a line of `=`, the description in Portuguese and a
-    closing line of `=`, of any width (CONTRIBUTING, section 3).
+    O bloco é uma linha de `=`, a descrição em português e uma linha de
+    `=` de fechamento, de qualquer largura (CONTRIBUTING, seção 3).
     """
 
     group = "header"
@@ -45,17 +45,17 @@ class rule_header_900(LocalRule):
 
     @override
     def find(self, vhdl_file: VhdlFile) -> list[tuple[int, str]]:
-        """Report a file whose first lines are not the header.
+        """Relata um arquivo cujas primeiras linhas não são o cabeçalho.
 
         Parameters
         ----------
         vhdl_file : VhdlFile
-            The file the VSG parsed.
+            O arquivo que o VSG analisou.
 
         Returns
         -------
         list of tuple of int and str
-            One violation on line 1 when the header is missing.
+            Uma violação na linha 1 quando falta o cabeçalho.
         """
         lines = vhdl_file.get_lines()[1:]
         if lines and _BAR.match(lines[0]) and _closes(lines[1:]):

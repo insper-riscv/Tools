@@ -1,4 +1,4 @@
-"""Builders of the catalog and platforms of external peripherals."""
+"""Montagem do catálogo e das plataformas de periféricos externos."""
 
 import shutil
 from pathlib import Path
@@ -14,19 +14,19 @@ GENERATED = list(EXAMPLES)
 
 
 def catalog(tmp_path: Path) -> Path:
-    """Copy the catalog of the fixtures and add the example board.
+    """Copia o catálogo das fixtures e acrescenta a placa de exemplo.
 
     Parameters
     ----------
     tmp_path : Path
-        An empty folder.
+        Uma pasta vazia.
 
     Returns
     -------
     Path
-        The `boards` folder: the boards of the multi-FPGA fixtures, the
-        example board with the bus roles of every kind and the modes of
-        the video.
+        A pasta `boards`, com as placas das fixtures multi-FPGA, a placa
+        de exemplo com os papéis de barramento de todos os tipos e os
+        modos de vídeo.
     """
     boards = tmp_path / "boards"
     shutil.copytree(BOARDS, boards)
@@ -37,19 +37,19 @@ def catalog(tmp_path: Path) -> Path:
 
 
 def request(tmp_path: Path, kind: str) -> GenerateRequest:
-    """Prepare the generation of the example platform of a kind.
+    """Prepara a geração da plataforma de exemplo de um tipo.
 
     Parameters
     ----------
     tmp_path : Path
-        An empty folder.
+        Uma pasta vazia.
     kind : str
-        The example (`ps2`, `adc`, `sd_spi`).
+        O exemplo (`ps2`, `adc`, `sd_spi`).
 
     Returns
     -------
     GenerateRequest
-        The request, with the catalog and the chips of the fixtures.
+        O pedido, com o catálogo e os chips das fixtures.
     """
     target = tmp_path / "platform.yaml"
     shutil.copy(FIXTURES / "platforms" / f"{kind}.yaml", target)

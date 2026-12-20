@@ -1,11 +1,11 @@
-"""Find In-System Memory Content Editor instances by name.
+"""Acha instâncias do In-System Memory Content Editor pelo nome.
 
-The index of an instance changes whenever the design gains or loses a
-memory with ENABLE_RUNTIME_MOD, while the INSTANCE_NAME of the IP stays.
-The config names the memories (quartus.instr_mem_names and
-quartus.data_mem_name) and this module turns the names into the indices
-of the board that is programmed now. The board is listed once per link
-and the listing is kept until the board is programmed again.
+O índice de uma instância muda sempre que o design ganha ou perde uma
+memória com ENABLE_RUNTIME_MOD, enquanto o INSTANCE_NAME do IP
+permanece. A configuração nomeia as memórias (quartus.instr_mem_names e
+quartus.data_mem_name) e este módulo converte os nomes nos índices da
+placa que está programada agora. A placa é listada uma vez por link e a
+listagem é mantida até a placa ser programada de novo.
 """
 
 from dataclasses import dataclass
@@ -13,33 +13,33 @@ from typing import Any
 
 from riscv_tools.jtag import JtagLink, run_tcl
 
-# The editor keeps only the first characters of an INSTANCE_NAME: a
-# name listed with exactly this many may be the start of a longer one.
+# O editor guarda só os primeiros caracteres de um INSTANCE_NAME, então
+# um nome listado com essa exata quantidade pode começar um maior.
 NAME_LIMIT = 4
 
-# Fields of a MEM line before the name (MEM, index, depth, width,
-# mode and type).
+# Campos de uma linha MEM antes do nome (MEM, índice, profundidade,
+# largura, modo e tipo).
 _MEM_FIELDS = 6
 
 
 class MemNameError(LookupError):
-    """A configured memory name has no usable instance on the board."""
+    """Um nome de memória configurado sem instância usável na placa."""
 
 
 @dataclass(frozen=True)
 class MemInstance:
-    """One editable memory instance of the programmed board.
+    """Uma instância de memória editável da placa programada.
 
     Attributes
     ----------
     index : int
-        The instance index the editor commands take.
+        O índice de instância que os comandos do editor recebem.
     depth : int
-        Number of words.
+        Número de palavras.
     width : int
-        Width of a word, in bits.
+        Largura de uma palavra, em bits.
     name : str
-        The name as the editor lists it, empty for an unnamed instance.
+        O nome como o editor o lista, vazio para instância sem nome.
     """
 
     index: int
@@ -52,24 +52,24 @@ _LISTINGS: dict[JtagLink, list[MemInstance]] = {}
 
 
 def parse_listing(text: str) -> list[MemInstance]:
-    """Read the output of list_mems.tcl.
+    """Lê a saída do list_mems.tcl.
 
     Parameters
     ----------
     text : str
-        The standard output of the script: MEM lines and a COUNT line.
-        Other lines are ignored.
+        A saída padrão do script, com linhas MEM e uma linha COUNT. As
+        outras linhas são ignoradas.
 
     Returns
     -------
     list of MemInstance
-        The instances, in the order listed.
+        As instâncias, na ordem listada.
 
     Raises
     ------
     RuntimeError
-        The output has no COUNT line, or the COUNT does not match the
-        MEM lines, so the listing is incomplete.
+        A saída não tem linha COUNT, ou o COUNT não bate com as linhas
+        MEM, de modo que a listagem está incompleta.
     """
     found: list[MemInstance] = []
     count: int | None = None
@@ -96,20 +96,20 @@ def parse_listing(text: str) -> list[MemInstance]:
 
 
 def instances(link: JtagLink) -> list[MemInstance]:
-    """List the editable memory instances of the programmed board.
+    """Lista as instâncias de memória editáveis da placa programada.
 
-    The board is asked once per link; later calls return the same
-    listing until invalidate() runs.
+    A placa é consultada uma vez por link, e as chamadas seguintes
+    devolvem a mesma listagem até invalidate() rodar.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to list.
+        Qual cabo/chip JTAG listar.
 
     Returns
     -------
     list of MemInstance
-        The instances, in the order of their indices.
+        As instâncias, na ordem dos índices.
     """
     if link not in _LISTINGS:
         _LISTINGS[link] = parse_listing(run_tcl(link, "list_mems.tcl").stdout)
@@ -117,23 +117,23 @@ def instances(link: JtagLink) -> list[MemInstance]:
 
 
 def invalidate() -> None:
-    """Forget every listing, because the board is programmed again."""
+    """Esquece as listagens, pois a placa será programada de novo."""
     _LISTINGS.clear()
 
 
 def describe(found: list[MemInstance]) -> str:
-    """Describe the instances for an error message.
+    """Descreve as instâncias para uma mensagem de erro.
 
     Parameters
     ----------
     found : list of MemInstance
-        The instances of the board.
+        As instâncias da placa.
 
     Returns
     -------
     str
-        One entry per instance with its name and index, or a note that
-        the board has none.
+        Uma entrada por instância, com o nome e o índice, ou um aviso de
+        que a placa não tem nenhuma.
     """
     if not found:
         return "the board has no editable memory instances"
@@ -145,33 +145,33 @@ def describe(found: list[MemInstance]) -> str:
 
 
 def _matches(listed: str, wanted: str) -> bool:
-    """Tell whether the listed name is the wanted one."""
+    """Diz se o nome listado é o desejado."""
     if listed == wanted:
         return True
     return len(listed) >= NAME_LIMIT and wanted.startswith(listed)
 
 
 def find(found: list[MemInstance], wanted: str) -> list[MemInstance]:
-    """Pick the instances that carry a name.
+    """Escolhe as instâncias que têm um nome.
 
     Parameters
     ----------
     found : list of MemInstance
-        The instances of the board.
+        As instâncias da placa.
     wanted : str
-        The INSTANCE_NAME of the IP.
+        O INSTANCE_NAME do IP.
 
     Returns
     -------
     list of MemInstance
-        Every instance listed under that name; the editor cuts long
-        names, so a name listed with the maximum length also matches a
-        longer wanted name that starts with it.
+        Toda instância listada com esse nome. O editor corta nomes
+        longos, por isso um nome listado com o tamanho máximo também
+        corresponde a um nome desejado maior que começa com ele.
 
     Raises
     ------
     MemNameError
-        No instance carries the name; the message lists the instances.
+        Nenhuma instância tem o nome, e a mensagem lista as instâncias.
     """
     chosen = [inst for inst in found if _matches(inst.name, wanted)]
     if not chosen:
@@ -182,35 +182,36 @@ def find(found: list[MemInstance], wanted: str) -> list[MemInstance]:
 
 
 def _as_names(value: Any) -> list[str]:
-    """Turn a configured name or list of names into a list of names."""
+    """Transforma o nome ou a lista configurada em lista de nomes."""
     if isinstance(value, str):
         return [value]
     return [str(name) for name in value]
 
 
 def rom_instances(link: JtagLink, cfg: dict[str, Any]) -> list[int]:
-    """Get the indices of the instruction memory instances to write.
+    """Obtém os índices das memórias de instrução a escrever.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to list, when names are configured.
+        Qual cabo/chip JTAG listar, quando há nomes configurados.
     cfg : dict of {str: Any}
-        The merged project config; quartus.instr_mem_names wins over
-        quartus.instr_mem_instances when both are set.
+        A configuração mesclada do projeto. quartus.instr_mem_names tem
+        prioridade sobre quartus.instr_mem_instances quando os dois
+        estão definidos.
 
     Returns
     -------
     list of int
-        The indices, in the order of the names, without repeats. A name
-        the editor listed cut short (for example instruction memory and
-        FLASH_MEM both as FLAS) stands for every instance with that
-        start; they hold the same image, so all of them are written.
+        Os índices, na ordem dos nomes, sem repetições. Um nome que o
+        editor listou cortado (por exemplo, a memória de instrução e a
+        FLASH_MEM ambas como FLAS) representa toda instância com esse
+        começo. Elas guardam a mesma imagem, então todas são escritas.
 
     Raises
     ------
     MemNameError
-        A configured name is not on the board.
+        Um nome configurado não está na placa.
     """
     quartus = cfg["quartus"]
     names = quartus.get("instr_mem_names")
@@ -226,26 +227,27 @@ def rom_instances(link: JtagLink, cfg: dict[str, Any]) -> list[int]:
 
 
 def ram_instance(link: JtagLink, cfg: dict[str, Any]) -> int:
-    """Get the index of the data memory instance.
+    """Obtém o índice da instância da memória de dados.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to list, when a name is configured.
+        Qual cabo/chip JTAG listar, quando há um nome configurado.
     cfg : dict of {str: Any}
-        The merged project config; quartus.data_mem_name wins over
-        quartus.data_mem_instance when both are set.
+        A configuração mesclada do projeto. quartus.data_mem_name tem
+        prioridade sobre quartus.data_mem_instance quando os dois estão
+        definidos.
 
     Returns
     -------
     int
-        The index of the instance.
+        O índice da instância.
 
     Raises
     ------
     MemNameError
-        The name is not on the board, or more than one instance carries
-        it, so the data memory cannot be told apart.
+        O nome não está na placa, ou mais de uma instância o tem, de
+        modo que não dá para distinguir a memória de dados.
     """
     quartus = cfg["quartus"]
     name = quartus.get("data_mem_name")

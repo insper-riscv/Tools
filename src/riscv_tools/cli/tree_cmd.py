@@ -1,4 +1,4 @@
-"""The subcommand that checks the layout of a repository."""
+"""O subcomando que confere o layout de um repositório."""
 
 import argparse
 import sys
@@ -8,22 +8,22 @@ from riscv_tools.cli.common import project_root
 
 
 def cmd_check_tree(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-tree`.
+    """Implementa `riscv-tools check-tree`.
 
-    Fails when the tree of the repository breaks a rule of its kind (see
-    tree_check.check_tree). Doesn't touch args.config: it only reads the
-    files of the repository.
+    Falha quando a árvore do repositório quebra uma regra do tipo dele
+    (veja tree_check.check_tree). Não mexe em args.config, pois só lê os
+    arquivos do repositório.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.kind, args.only and args.root.
+        Argumentos lidos. Usa args.kind, args.only e args.root.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 on any
-        problem and with status 2 on an unknown rule.
+        Imprime o resultado. Sai com status 1 em qualquer problema e com
+        status 2 numa regra desconhecida.
     """
     root = project_root(args)
     only = args.only.split(",") if args.only else None
@@ -42,21 +42,20 @@ def cmd_check_tree(args: argparse.Namespace) -> None:
 
 
 def cmd_check_names(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools check-names`.
+    """Implementa `riscv-tools check-names`.
 
-    Fails when a tracked file of the repository writes a name that
-    configuration and RTL no longer take.
+    Falha quando um arquivo rastreado do repositório escreve um nome que
+    a configuração e o RTL já não aceitam.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.root.
+        Argumentos lidos. Usa args.root.
 
     Returns
     -------
     None
-        Prints the result; exits the process with status 1 on any
-        refused name.
+        Imprime o resultado e sai com status 1 se há um nome recusado.
     """
     found = check_names.check(project_root(args))
     if found:

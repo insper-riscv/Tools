@@ -1,14 +1,14 @@
-"""The external peripherals of a platform: those of `Peripherals`.
+"""Os periféricos externos de uma plataforma, os do `Peripherals`.
 
-An entry of `peripherals` whose `kind` is one of `kinds.EXTERNAL` is a
-peripheral that the generated top of the board instantiates next to the
-SoC and wires to the pins of a role of the board:
+Uma entrada de `peripherals` cujo `kind` é um de `kinds.EXTERNAL` é um
+periférico que o topo gerado da placa instancia ao lado do SoC e liga
+aos pinos de um papel da placa:
 
 ```yaml
 peripherals:
   KBD:
     kind: ps2
-    device: keyboard         # or mouse
+    device: keyboard         # ou mouse
     base: 0x80007000
   MOUSE:
     kind: ps2
@@ -17,17 +17,17 @@ peripherals:
   SD:
     kind: sd_spi
     base: 0x80008000
-    need: optional           # omitted, with a warning, if no pins
+    need: optional           # omitido, com aviso, sem pinos
 ```
 
-`size` is optional and defaults to the registers of the entity (the
-word address bits it decodes). `instance` picks the instance of the
-board role, and by default each peripheral of a role takes the next
-one, in the order of `peripherals`. `need: optional` lets the board
-lack the role: the peripheral is then left out of the top.
+`size` é opcional e por padrão são os registradores da entidade (os bits
+de endereço de palavra que ela decodifica). `instance` escolhe a
+instância do papel da placa, e por padrão cada periférico de um papel
+pega a próxima, na ordem de `peripherals`. `need: optional` permite que
+a placa não tenha o papel, e o periférico fica então de fora do topo.
 
-An entity with an interrupt line gets a source of the PLIC like a
-timer does (see `riscv_tools.memory_map.timers`).
+Uma entidade com linha de interrupção ganha uma fonte do PLIC como um
+temporizador (veja `riscv_tools.memory_map.timers`).
 """
 
 from typing import Any
@@ -44,18 +44,18 @@ from riscv_tools.memory_map.timers import FIXED_LINES, table, timer_list
 
 
 def external_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
-    """List the external peripherals, in the order of `peripherals`.
+    """Lista os periféricos externos, na ordem de `peripherals`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of dict of {str: Any}
-        The completed entries (see `peripheral_list`) of the external
-        kinds.
+        As entradas completadas (veja `peripheral_list`) dos tipos
+        externos.
     """
     return [
         item
@@ -65,18 +65,18 @@ def external_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def line_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
-    """List the peripherals that take a line of the PLIC by default.
+    """Lista os periféricos que pegam uma linha do PLIC por padrão.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of dict of {str: Any}
-        The timers and the external peripherals whose entity has an
-        interrupt line, in the order of `peripherals`.
+        Os temporizadores e os periféricos externos cuja entidade tem
+        linha de interrupção, na ordem de `peripherals`.
     """
     timers = {str(item["name"]) for item in timer_list(platform)}
     return [
@@ -87,37 +87,37 @@ def line_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _has_irq(item: dict[str, Any]) -> bool:
-    """Tell whether an external peripheral has an interrupt line.
+    """Diz se um periférico externo tem linha de interrupção.
 
     Parameters
     ----------
     item : dict of {str: Any}
-        An external peripheral.
+        Um periférico externo.
 
     Returns
     -------
     bool
-        True when the kind has one.
+        True quando o tipo tem uma.
     """
     kind = external_of(item)
     return kind is not None and kind.irq
 
 
 def instances(platform: dict[str, Any]) -> dict[str, int]:
-    """Give the instance of the board role each peripheral uses.
+    """Devolve a instância do papel da placa que cada periférico usa.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: int}
-        By name, `instance` when written, else the least number of the
-        role that no earlier peripheral of the role took. The
-        peripherals with `pins` take theirs after the others, so a
-        copy of the board goes first to who has no other pins.
+        Por nome, o `instance` quando escrito, senão o menor número do
+        papel que nenhum periférico anterior do papel pegou. Os
+        periféricos com `pins` pegam o deles depois dos outros, para que
+        uma cópia da placa vá primeiro para quem não tem outros pinos.
     """
     taken: dict[str, set[int]] = {}
     found: dict[str, int] = {}
@@ -141,14 +141,14 @@ def instances(platform: dict[str, Any]) -> dict[str, int]:
 
 
 def _problem(code: str, name: str, detail: str) -> Mismatch:
-    """Write one problem of an external peripheral."""
+    """Escreve um problema de um periférico externo."""
     return Mismatch("platform", "", f"{code} peripheral {name}: {detail}")
 
 
 def _variant_problems(
     item: dict[str, Any], kind: ExternalKind
 ) -> list[Mismatch]:
-    """Check the field that picks the entity and the window."""
+    """Confere o campo que escolhe a entidade e a janela."""
     name = str(item["name"])
     variant = kind.variant(item)
     field_name = kind.variant_field
@@ -173,7 +173,7 @@ def _variant_problems(
 
 
 def _instance_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check that no two peripherals take one instance of a role."""
+    """Confere que dois periféricos não pegam a mesma instância."""
     seen: dict[tuple[str, int], str] = {}
     found: list[Mismatch] = []
     for name, number in instances(platform).items():
@@ -192,7 +192,7 @@ def _instance_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def _role_of(platform: dict[str, Any], name: str) -> str:
-    """Give the board role of an external peripheral by name."""
+    """Dá o papel da placa de um periférico externo pelo nome."""
     for item in external_list(platform):
         if str(item["name"]) == name:
             return kinds.EXTERNAL[str(item["kind"])].role
@@ -200,20 +200,20 @@ def _role_of(platform: dict[str, Any], name: str) -> str:
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check the external peripherals of the platform.
+    """Confere os periféricos externos da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        V-P11 for a window under the registers of the entity, V-P12 for
-        a missing or unknown `device` or `chip`, V-P13 for two
-        peripherals on one instance of a board role, and V-P10 for a
-        source pinned to a fixed line of the SoC.
+        V-P11 para uma janela menor que os registradores da entidade,
+        V-P12 para um `device` ou `chip` ausente ou desconhecido, V-P13
+        para dois periféricos em uma mesma instância de um papel da
+        placa e V-P10 para uma fonte presa a uma linha fixa do SoC.
     """
     found: list[Mismatch] = []
     section = platform_dict(platform, "interrupts")
@@ -236,22 +236,21 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def vhdl_lines(platform: dict[str, Any]) -> str:
-    """Write the VHDL tables of the external peripherals.
+    """Escreve as tabelas VHDL dos periféricos externos.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     str
-        Empty without external peripherals. Else `EXT_COUNT`,
-        `EXT_INDICES` (the index of each in `PERIPH_BASES`),
-        `EXT_IRQ_IDS` (its source in the PLIC, 0 without a line or a
-        PLIC) and `<NAME>_EXT_POS`, the position of each in the tables.
-        They read `<NAME>_INDEX` and `IRQ_<NAME>`, so they come after
-        the interrupt constants.
+        Vazia sem periféricos externos. Senão `EXT_COUNT`, `EXT_INDICES`
+        (o índice de cada um em `PERIPH_BASES`), `EXT_IRQ_IDS` (a fonte
+        dele no PLIC, 0 sem linha ou sem PLIC) e `<NAME>_EXT_POS`, a
+        posição de cada um nas tabelas. Elas leem `<NAME>_INDEX` e
+        `IRQ_<NAME>`, então vêm depois das constantes de interrupção.
     """
     items = (
         external_list(platform)

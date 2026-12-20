@@ -1,4 +1,4 @@
-"""The board identification: the cases of the plan, by fixtures."""
+"""A identificação de placas, com os casos do plano em fixtures."""
 
 from dataclasses import replace
 
@@ -26,7 +26,7 @@ TWINS = (
 
 
 def test_the_parser_reads_cables_chains_and_errors() -> None:
-    """Every cable comes out with its devices or its error."""
+    """Cada cabo sai com os seus dispositivos ou com o seu erro."""
     broken = parse_jtagconfig(
         "1) USB-Blaster [1-2]\n  Unable to read device chain - JTAG chain "
         "broken\n\n2) DE-SoC [USB-1]\n  4BA00477   SOCVHPS\n  02D020DD   X\n"
@@ -46,13 +46,13 @@ def test_the_parser_reads_cables_chains_and_errors() -> None:
 
 
 def test_the_idcode_comparison_ignores_the_version() -> None:
-    """The top 4 bits of an IDCODE are the version, not the identity."""
+    """Os 4 bits altos do IDCODE são a versão, não a identidade."""
     check_equal(same_idcode("4BA00477", "0BA00477"), True, "version")
     check_equal(same_idcode("02B050DD", "031050DD"), False, "other device")
 
 
 def test_case_1_one_cable_one_candidate() -> None:
-    """A cable with one candidate is that board, with no inventory."""
+    """Um cabo com um só candidato é aquela placa, sem inventário."""
     chosen = select_board(host("one-chain"), Request(platform_board="auto"))
     check_equal(chosen.board, "de0-cv", "board")
     check_equal(chosen.cable, "USB-Blaster [1-2]", "cable")
@@ -64,7 +64,7 @@ def test_case_1_one_cable_one_candidate() -> None:
 
 
 def test_the_four_cables_of_the_workstation_pick_by_idcode() -> None:
-    """Each board is found among four cables, whatever the order."""
+    """Cada placa é achada entre quatro cabos, em qualquer ordem."""
     env = host("four-cables")
     for board, cable in (
         ("de0-cv", "[1-2]"),
@@ -77,7 +77,7 @@ def test_the_four_cables_of_the_workstation_pick_by_idcode() -> None:
 
 
 def test_case_2_two_equal_boards_need_the_inventory() -> None:
-    """Two DE0-CV: --board alone is an error that lists both cables."""
+    """Com duas DE0-CV, só --board é um erro que lista os dois cabos."""
     env = host("two-same")
     with pytest.raises(BoardError, match="2 boards match") as raised:
         select_board(env, Request(board="de0-cv"))
@@ -90,7 +90,7 @@ def test_case_2_two_equal_boards_need_the_inventory() -> None:
 
 
 def test_case_2_the_inventory_tells_them_apart() -> None:
-    """With the ports registered, --board-id picks one, by its port."""
+    """Com as portas registradas, --board-id escolhe uma pela porta."""
     env = host("two-same", TWINS)
     chosen = select_board(env, Request(board_id="de0-cv-ws-2"))
     check_equal(chosen.cable, "USB-Blaster [1-4]", "cable of the second")
@@ -100,7 +100,7 @@ def test_case_2_the_inventory_tells_them_apart() -> None:
 
 
 def test_the_free_flag_takes_the_first_free_board() -> None:
-    """--free skips the busy board of two equal ones, in port order."""
+    """--free pula a placa ocupada entre iguais, na ordem das portas."""
     env = host("two-same", TWINS, busy=frozenset({"de0-cv-ws.lock"}))
     chosen = select_board(env, Request(board="de0-cv", free=True))
     check_equal(chosen.id, "de0-cv-ws-2", "the free one")
@@ -114,7 +114,7 @@ def test_the_free_flag_takes_the_first_free_board() -> None:
 
 
 def test_case_3_each_host_has_its_own_inventory() -> None:
-    """The id carries the host, and so does the lock file."""
+    """O id leva o nome do host, assim como o arquivo de lock."""
     env = host("one-chain")
     ws = select_board(env, Request(board="de0-cv"))
     check_equal(ws.id, "de0-cv-ws", "id")
@@ -127,7 +127,7 @@ def test_case_3_each_host_has_its_own_inventory() -> None:
 
 
 def test_case_4_same_idcode_several_devices_warns_variant() -> None:
-    """020F70DD is three devices; the board declares which one."""
+    """020F70DD são três dispositivos, e a placa declara qual é."""
     chosen = select_board(
         host("same-idcode-two-boards"), Request(board="de2-115")
     )
@@ -138,7 +138,7 @@ def test_case_4_same_idcode_several_devices_warns_variant() -> None:
 
 
 def test_case_5_same_device_other_board_needs_board_or_inventory() -> None:
-    """The EP4CE22 cable may be two boards; --board decides."""
+    """O cabo EP4CE22 pode ser duas placas, e --board decide."""
     env = host("four-cables", extra_boards=True)
     reports = {r.cable.name: r for r in env.reports()}
     check_equal(
@@ -165,13 +165,13 @@ def test_case_5_same_device_other_board_needs_board_or_inventory() -> None:
 
 
 def test_case_6_the_10m50_variants_are_not_told_apart() -> None:
-    """031050DD gives DA or DC; the warning names both."""
+    """031050DD pode ser DA ou DC, e o aviso cita as duas."""
     chosen = select_board(host("four-cables"), Request(board="de10-lite"))
     check_equal("10M50DA(.|ES)/10M50DC" in chosen.warnings[0], True, "warning")
 
 
 def test_case_7_unknown_idcode_lists_what_was_searched() -> None:
-    """A cable no board owns is an error with the IDCODEs searched."""
+    """Um cabo sem placa dona é um erro com os IDCODEs buscados."""
     with pytest.raises(BoardError, match="IDCODE 12345678") as raised:
         select_board(host("unknown"), Request(platform_board="auto"))
     check_equal(raised.value.case, 7, "case")
@@ -182,7 +182,7 @@ def test_case_7_unknown_idcode_lists_what_was_searched() -> None:
 
 
 def test_case_8_a_broken_chain_is_an_infrastructure_error() -> None:
-    """The broken cable is reported, the healthy one selectable."""
+    """O cabo quebrado é reportado, e o sadio pode ser selecionado."""
     env = host("broken")
     with pytest.raises(BoardError, match="chain of USB-Blaster") as raised:
         select_board(env, Request(board="de0-cv"))
@@ -198,7 +198,7 @@ def test_case_8_a_broken_chain_is_an_infrastructure_error() -> None:
 
 
 def test_case_9_a_busy_board_is_refused_by_auto() -> None:
-    """Auto takes free boards; all busy raises with the owners."""
+    """Auto pega placas livres, e sem nenhuma o erro cita os donos."""
     busy = frozenset({"de0cv-ws.lock"})
     with pytest.raises(BoardBusyError, match="busy"):
         select_board(
@@ -209,7 +209,7 @@ def test_case_9_a_busy_board_is_refused_by_auto() -> None:
 
 
 def test_the_precedence_cable_id_board_platform() -> None:
-    """--cable beats --board-id, then --board, then board:."""
+    """--cable vence --board-id, depois vêm --board e board:."""
     env = host("four-cables", (DE0CV,))
     by_platform = select_board(env, Request(platform_board="de2-115"))
     check_equal(by_platform.board, "de2-115", "platform")
@@ -231,7 +231,7 @@ def test_the_precedence_cable_id_board_platform() -> None:
 
 
 def test_a_forced_cable_still_checks_the_idcode() -> None:
-    """--cable with a board whose IDCODE the cable lacks is refused."""
+    """--cable com uma placa cujo IDCODE o cabo não tem é recusado."""
     env = host("four-cables")
     with pytest.raises(BoardError, match="expects IDCODE 02B050DD"):
         select_board(env, Request(cable="USB-Blaster [1-3]", board="de0-cv"))
@@ -240,7 +240,7 @@ def test_a_forced_cable_still_checks_the_idcode() -> None:
 
 
 def test_an_unknown_id_or_board_lists_the_known_ones() -> None:
-    """A name that does not exist is answered with the known ones."""
+    """Um nome que não existe é respondido com os nomes conhecidos."""
     env = host("one-chain", (DE0CV,))
     with pytest.raises(BoardError, match="known ids: de0-cv-ws"):
         select_board(env, Request(board_id="nope"))
@@ -249,7 +249,7 @@ def test_an_unknown_id_or_board_lists_the_known_ones() -> None:
 
 
 def test_a_moved_board_fails_with_the_idcode_message() -> None:
-    """The port of an entry now answers another IDCODE (rule V17)."""
+    """A porta de uma entrada passa a dar outro IDCODE (regra V17)."""
     moved = (
         InventoryEntry("de0-cv-ws", "de0-cv", "pci-0000:00:14.0-usb-0:3"),
     )
@@ -266,7 +266,7 @@ def test_a_moved_board_fails_with_the_idcode_message() -> None:
 
 
 def test_the_scan_is_ordered_by_port_not_by_listing() -> None:
-    """Reversing the listing does not change the order of reports."""
+    """Inverter a listagem não muda a ordem dos relatórios."""
     env = host("four-cables")
     reversed_env = replace(env, cables=env.cables[::-1])
     check_equal(
@@ -277,7 +277,7 @@ def test_the_scan_is_ordered_by_port_not_by_listing() -> None:
 
 
 def test_register_saves_the_certain_cables_and_numbers_twins() -> None:
-    """Certain cables get an id, twins a number, ambiguous ones wait."""
+    """Cabo certo ganha id, gêmeo ganha número e o ambíguo espera."""
     env = host("two-same")
     saved, notes = register(env.inventory, env.reports(), {})
     check_equal(
@@ -296,7 +296,7 @@ def test_register_saves_the_certain_cables_and_numbers_twins() -> None:
 
 
 def test_the_scan_reports_candidates_and_problems() -> None:
-    """The unknown cable has a problem, the known one a board."""
+    """O cabo desconhecido tem um problema, o conhecido uma placa."""
     env = host("unknown")
     report = scan(env.cables, env.boards, env.inventory, env.resolve_port)[0]
     check_equal(report.candidates, (), "no candidate")
@@ -304,7 +304,7 @@ def test_the_scan_reports_candidates_and_problems() -> None:
 
 
 def test_register_moves_the_entry_of_a_board_whose_cable_moved() -> None:
-    """The one stale entry of the board takes the new port, no twin."""
+    """A única entrada velha da placa assume a porta nova, sem gêmeo."""
     stale = (
         InventoryEntry("de2-115-ws", "de2-115", "pci-0000:00:14.0-usb-0:7"),
     )
@@ -325,7 +325,7 @@ def test_register_moves_the_entry_of_a_board_whose_cable_moved() -> None:
 
 
 def test_an_empty_boards_list_in_the_inventory_is_an_empty_inventory() -> None:
-    """`boards:` with no value is not a crash."""
+    """`boards:` sem valor não provoca uma quebra."""
     check_equal(
         parse_inventory({"host": "x", "boards": None}).entries, (), "empty"
     )
@@ -334,12 +334,12 @@ def test_an_empty_boards_list_in_the_inventory_is_an_empty_inventory() -> None:
 
 
 def _no_port(_path: str) -> str | None:
-    """Stand for a host that cannot place a cable."""
+    """Representa um host que não consegue localizar um cabo."""
     return None
 
 
 def test_an_entry_without_a_port_matches_no_cable() -> None:
-    """`None` is not the port of a cable the host cannot place."""
+    """`None` não é a porta de um cabo que o host não localiza."""
     entry = InventoryEntry("loose", "de0-cv", None)
     env = replace(host("two-same", (entry,)), resolve_port=_no_port)
     with pytest.raises(BoardError, match="no usb_path"):

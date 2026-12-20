@@ -1,4 +1,4 @@
-"""Compare a reference trace with the trace of the design."""
+"""Compara um trace de referência com o trace do design."""
 
 from dataclasses import dataclass, field
 
@@ -22,19 +22,20 @@ _Found = tuple[str, str]
 
 @dataclass(frozen=True)
 class CompareResult:
-    """The outcome of a comparison.
+    """O resultado de uma comparação.
 
     Attributes
     ----------
     matched : int
-        Instructions that matched before the divergence (or all).
+        Instruções que bateram antes da divergência (ou todas).
     divergence : Divergence or None
-        The first difference, None when the traces agree.
+        A primeira diferença, None quando os traces concordam.
     masked : dict of {str: int}
-        How many values were left out, by reason: `csr`, `mmio`,
-        `derived` (from a masked value), `interrupt` and `trap`.
+        Quantos valores ficaram de fora, por motivo: `csr`, `mmio`,
+        `derived` (de um valor mascarado), `interrupt` e `trap`.
     hw_extra : int
-        Instructions the design retired after the reference ended.
+        Instruções que o design aposentou depois que a referência
+        acabou.
     """
 
     matched: int
@@ -44,34 +45,34 @@ class CompareResult:
 
 
 def _same_insn(spike: Retired, hw: Retired) -> bool:
-    """Compare the encodings by the length of the reference one.
+    """Compara as codificações pelo comprimento da de referência.
 
     Parameters
     ----------
     spike : Retired
-        The reference record.
+        O registro de referência.
     hw : Retired
-        The record of the design.
+        O registro do design.
 
     Returns
     -------
     bool
-        True when they are the same instruction.
+        True quando são a mesma instrução.
     """
     bits = 0xFFFF if is_compressed(spike.insn) else 0xFFFF_FFFF
     return spike.insn == hw.insn & bits
 
 
 class _State:
-    """The registers whose value comes from a masked one."""
+    """Os registradores cujo valor vem de um mascarado."""
 
     def __init__(self, masks: Masks) -> None:
-        """Start with no masked register.
+        """Começa sem nenhum registrador mascarado.
 
         Parameters
         ----------
         masks : Masks
-            What the person asked to leave out.
+            O que a pessoa pediu para deixar de fora.
         """
         self.masks = masks
         self.tainted: set[int] = set()
@@ -79,47 +80,47 @@ class _State:
         self.pending_note = ""
 
     def count(self, reason: str) -> None:
-        """Count one value left out.
+        """Conta um valor deixado de fora.
 
         Parameters
         ----------
         reason : str
-            The key of the count.
+            A chave da contagem.
         """
         self.counts[reason] = self.counts.get(reason, 0) + 1
 
     def derived(self, record: Retired) -> list[int]:
-        """Give the masked registers an instruction reads.
+        """Dá os registradores mascarados que uma instrução lê.
 
         Parameters
         ----------
         record : Retired
-            The instruction.
+            A instrução.
 
         Returns
         -------
         list of int
-            The registers; for a compressed instruction, all of the
-            masked ones, as its sources aren't decoded.
+            Os registradores; numa instrução comprimida, todos os
+            mascarados, porque as fontes dela não são decodificadas.
         """
         if is_compressed(record.insn):
             return sorted(self.tainted)
         return [reg for reg in sources(record.insn) if reg in self.tainted]
 
     def reason(self, record: Retired, derived: list[int]) -> str:
-        """Tell why the value of a record isn't compared, if it isn't.
+        """Diz por que o valor de um registro não é comparado.
 
         Parameters
         ----------
         record : Retired
-            The reference record.
+            O registro de referência.
         derived : list of int
-            The masked registers it reads.
+            Os registradores mascarados que ele lê.
 
         Returns
         -------
         str
-            `csr`, `mmio`, `derived` or "" when it is compared.
+            `csr`, `mmio`, `derived` ou "" quando é comparado.
         """
         csr = csr_read(record)
         if csr is not None and csr in self.masks.csrs:
@@ -134,14 +135,14 @@ class _State:
         return "derived" if derived else ""
 
     def follow(self, record: Retired, reason: str) -> None:
-        """Update the masked registers with a record.
+        """Atualiza os registradores mascarados com um registro.
 
         Parameters
         ----------
         record : Retired
-            The reference record.
+            O registro de referência.
         reason : str
-            Why its value isn't compared, "" when it is.
+            Por que o valor dele não é comparado, "" quando é.
         """
         if reason:
             self.count(reason)
@@ -154,19 +155,19 @@ class _State:
 
 
 def _branch_note(record: Retired, derived: list[int]) -> str:
-    """Explain a later pc divergence by a branch on a masked value.
+    """Explica uma divergência posterior de pc por um desvio mascarado.
 
     Parameters
     ----------
     record : Retired
-        The reference record.
+        O registro de referência.
     derived : list of int
-        The masked registers it reads.
+        Os registradores mascarados que ele lê.
 
     Returns
     -------
     str
-        The note, "" when the record isn't such a branch.
+        A nota, "" quando o registro não é um desvio desse tipo.
     """
     if derived and is_branch(record.insn):
         return f"the previous branch read masked x{derived[0]}"
@@ -174,21 +175,21 @@ def _branch_note(record: Retired, derived: list[int]) -> str:
 
 
 def _diff(spike: Retired, hw: Retired, state: _State) -> _Found | None:
-    """Find the first field where two records differ.
+    """Acha o primeiro campo em que dois registros diferem.
 
     Parameters
     ----------
     spike : Retired
-        The reference record.
+        O registro de referência.
     hw : Retired
-        The record of the design.
+        O registro do design.
     state : _State
-        The masked registers; it is updated with this record.
+        Os registradores mascarados; é atualizado com este registro.
 
     Returns
     -------
     tuple of str or None
-        The field and a note, None when the records agree.
+        O campo e uma nota, None quando os registros concordam.
     """
     if spike.pc != hw.pc:
         return "pc", state.pending_note
@@ -206,22 +207,22 @@ def _diff(spike: Retired, hw: Retired, state: _State) -> _Found | None:
 
 
 def _diff_mem(spike: Retired, hw: Retired, derived: bool) -> _Found | None:
-    """Compare the data accesses of two records.
+    """Compara os acessos a dados de dois registros.
 
     Parameters
     ----------
     spike : Retired
-        The reference record.
+        O registro de referência.
     hw : Retired
-        The record of the design.
+        O registro do design.
     derived : bool
-        The instruction reads a masked register, so its address and
-        value aren't compared.
+        A instrução lê um registrador mascarado, então o endereço e o
+        valor não são comparados.
 
     Returns
     -------
     tuple of str or None
-        The field and a note, None when they agree.
+        O campo e uma nota, None quando concordam.
     """
     a, b = spike.mem, hw.mem
     if a is None or b is None:
@@ -235,7 +236,7 @@ def _diff_mem(spike: Retired, hw: Retired, derived: bool) -> _Found | None:
 
 
 def _diff_access(a: MemAccess, b: MemAccess, derived: bool) -> _Found | None:
-    """Compare one access of the reference with one of the design."""
+    """Compara um acesso da referência com um do design."""
     if (a.write, a.size) != (b.write, b.size):
         return "mem", ""
     if derived:
@@ -246,37 +247,37 @@ def _diff_access(a: MemAccess, b: MemAccess, derived: bool) -> _Found | None:
 
 
 def _spin_tail(spike: list[Retired], start: int) -> bool:
-    """Tell whether the rest of the reference is the wait loop.
+    """Diz se o resto da referência é o laço de espera.
 
     Parameters
     ----------
     spike : list of Retired
-        The reference trace.
+        O trace de referência.
     start : int
-        The first record the design didn't retire.
+        O primeiro registro que o design não aposentou.
 
     Returns
     -------
     bool
-        True when they all repeat the pc of the last compared one,
-        which is what Spike does until it reads `tohost`.
+        True quando todos repetem o pc do último comparado, que é o que
+        o Spike faz até ler o `tohost`.
     """
     last = spike[start - 1].pc
     return start > 0 and all(rec.pc == last for rec in spike[start:])
 
 
 class _Design:
-    """A cursor on the design trace that skips what is left out."""
+    """Um cursor no trace do design que pula o que fica de fora."""
 
     def __init__(self, hw: list[Retired], state: _State) -> None:
-        """Place the cursor on the first record.
+        """Posiciona o cursor no primeiro registro.
 
         Parameters
         ----------
         hw : list of Retired
-            The trace of the design.
+            O trace do design.
         state : _State
-            Where the skipped traps are counted.
+            Onde as traps puladas são contadas.
         """
         self.hw = hw
         self.state = state
@@ -285,18 +286,18 @@ class _Design:
         self._in_handler = False
 
     def _skips(self, record: Retired) -> bool:
-        """Tell whether a record is left out of the comparison.
+        """Diz se um registro fica de fora da comparação.
 
         Parameters
         ----------
         record : Retired
-            The record under the cursor.
+            O registro sob o cursor.
 
         Returns
         -------
         bool
-            True for an instruction that trapped and for the ones of
-            an interrupt handler, when those are masked.
+            True para uma instrução que causou trap e para as de um
+            tratador de interrupção, quando estas estão mascaradas.
         """
         if record.event == "trap":
             self.state.count("trap")
@@ -312,40 +313,40 @@ class _Design:
         return True
 
     def current(self) -> Retired | None:
-        """Move past what is left out and give the next record.
+        """Passa do que fica de fora e dá o próximo registro.
 
         Returns
         -------
         Retired or None
-            The record to compare, None at the end of the trace.
+            O registro a comparar, None no fim do trace.
         """
         while self.pos < len(self.hw) and self._skips(self.hw[self.pos]):
             self.pos += 1
         return self.hw[self.pos] if self.pos < len(self.hw) else None
 
     def step(self) -> None:
-        """Move the cursor past the record that was compared."""
+        """Avança o cursor para além do registro comparado."""
         self.pos += 1
 
 
 def _walk(
     spike: list[Retired], design: _Design, state: _State
 ) -> tuple[int, Divergence | None]:
-    """Compare the records until one differs or the reference ends.
+    """Compara os registros até um diferir ou a referência acabar.
 
     Parameters
     ----------
     spike : list of Retired
-        The reference trace.
+        O trace de referência.
     design : _Design
-        The cursor on the trace of the design.
+        O cursor no trace do design.
     state : _State
-        The masked registers.
+        Os registradores mascarados.
 
     Returns
     -------
     tuple
-        The records compared and the first divergence, if any.
+        Os registros comparados e a primeira divergência, se houver.
     """
     for index, ref in enumerate(spike):
         other = design.current()
@@ -368,25 +369,25 @@ def compare_traces(
     masks: Masks | None = None,
     strict_length: bool = False,
 ) -> CompareResult:
-    """Compare the two traces instruction by instruction.
+    """Compara os dois traces instrução por instrução.
 
     Parameters
     ----------
     spike : list of Retired
-        The reference trace.
+        O trace de referência.
     hw : list of Retired
-        The trace of the design.
+        O trace do design.
     masks : Masks or None, optional
-        What not to compare; nothing by default.
+        O que não comparar; por padrão, nada.
     strict_length : bool, optional
-        Fail when the design retires more than the reference; by
-        default they are counted, as the simulation may run on a few
-        instructions after `tohost`.
+        Falha quando o design aposenta mais que a referência; por padrão
+        essas instruções são contadas, porque a simulação pode seguir
+        por algumas instruções depois do `tohost`.
 
     Returns
     -------
     CompareResult
-        The first divergence, if any, and the counts.
+        A primeira divergência, se houver, e as contagens.
     """
     state = _State(masks or Masks())
     design = _Design(hw, state)
@@ -410,23 +411,23 @@ def _result(
     design: _Design,
     extra: int,
 ) -> CompareResult:
-    """Build the result from the state of the comparison.
+    """Monta o resultado a partir do estado da comparação.
 
     Parameters
     ----------
     matched : int
-        Records compared before the end.
+        Registros comparados antes do fim.
     divergence : Divergence or None
-        The difference found.
+        A diferença achada.
     design : _Design
-        Holds the counts of what was left out.
+        Guarda as contagens do que ficou de fora.
     extra : int
-        Records the design retired after the reference.
+        Registros que o design aposentou depois da referência.
 
     Returns
     -------
     CompareResult
-        The outcome.
+        O resultado.
     """
     counts = dict(design.state.counts)
     if design.skipped:

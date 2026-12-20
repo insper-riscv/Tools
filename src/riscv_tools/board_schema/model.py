@@ -1,4 +1,4 @@
-"""The typed records the board catalog files are read into."""
+"""Os registros tipados em que os arquivos do catálogo são lidos."""
 
 from dataclasses import dataclass, field
 from typing import ClassVar
@@ -8,18 +8,18 @@ from riscv_tools.board_schema.delegate import Delegate
 
 @dataclass(frozen=True)
 class PllSpec:
-    """The PLL of a device family.
+    """O PLL de uma família de dispositivos.
 
     Parameters
     ----------
     ip : str
-        The IP that makes the PLL (`altera_pll` or `altpll`).
+        O IP que faz o PLL (`altera_pll` ou `altpll`).
     vco_mhz : tuple of float
-        The lowest and the highest frequency of the oscillator.
+        A menor e a maior frequência do oscilador.
     clock_node_pattern : str
-        The name of the internal clock nodes (for the constraints).
+        O nome dos nós internos de clock (para as restrições).
     outputs_max : int
-        The outputs one PLL has.
+        As saídas que um PLL tem.
     """
 
     ip: str
@@ -30,16 +30,16 @@ class PllSpec:
 
 @dataclass(frozen=True)
 class FamilyNames:
-    """The names of a device family.
+    """Os nomes de uma família de dispositivos.
 
     Parameters
     ----------
     family : str
-        The identifier (`cyclone-v`).
+        O identificador (`cyclone-v`).
     quartus_family : str
-        The family as Quartus writes it (`Cyclone V`).
+        A família como o Quartus a escreve (`Cyclone V`).
     logic_unit : str
-        `alm` or `le`.
+        `alm` ou `le`.
     """
 
     family: str
@@ -49,16 +49,16 @@ class FamilyNames:
 
 @dataclass(frozen=True)
 class BlockRam:
-    """The memory blocks of a device family.
+    """Os blocos de memória de uma família de dispositivos.
 
     Parameters
     ----------
     kind : str
-        The kind of the memory block (`m10k`).
+        O tipo do bloco de memória (`m10k`).
     bits : int
-        The bits of one memory block.
+        Os bits de um bloco de memória.
     memory_ip : str
-        The IP that infers the memories.
+        O IP que infere as memórias.
     """
 
     kind: str
@@ -68,21 +68,21 @@ class BlockRam:
 
 @dataclass(frozen=True)
 class FamilyFeatures:
-    """What a device family has or accepts.
+    """O que uma família de dispositivos tem ou aceita.
 
     Parameters
     ----------
     virtual_jtag : bool
-        Whether the family has the Virtual JTAG node.
+        Se a família tem o nó Virtual JTAG.
     onchip_flash : str or None
-        The IP of the internal FLASH, None when the family has none.
+        O IP da FLASH interna, None quando a família não tem uma.
     slew_rate : bool
-        Whether the family accepts the `SLEW_RATE` option on the
-        3.3 V LVTTL pins (the MAX 10 fitter refuses it).
+        Se a família aceita a opção `SLEW_RATE` nos pinos 3.3 V LVTTL (o
+        fitter do MAX 10 a recusa).
     qsf : tuple of str
-        Assignments the `.qsf` of every project of the family carries
-        (the MAX 10 needs its configuration mode for the memories that
-        have an initial content).
+        Atribuições que o `.qsf` de todo projeto da família leva (o MAX
+        10 precisa do seu modo de configuração para as memórias com
+        conteúdo inicial).
     """
 
     virtual_jtag: bool
@@ -93,26 +93,26 @@ class FamilyFeatures:
 
 @dataclass(frozen=True)
 class Family:
-    """What holds for every device of a family.
+    """O que vale para todo dispositivo de uma família.
 
-    Every field of the groups is also a read-only attribute of the
-    family (`family.logic_unit` reads `family.names.logic_unit`).
+    Cada campo dos grupos também é um atributo somente leitura da
+    família (`family.logic_unit` lê `family.names.logic_unit`).
 
     Parameters
     ----------
     names : FamilyNames
-        The identifier, the Quartus name and the logic unit.
+        O identificador, o nome no Quartus e a unidade lógica.
     pll : PllSpec
-        The PLL of the family.
+        O PLL da família.
     ram : BlockRam
-        The memory blocks.
+        Os blocos de memória.
     features : FamilyFeatures
-        What the family has or accepts.
+        O que a família tem ou aceita.
     fmax_by_grade : dict of str to float or None
-        The core frequency measured for each speed grade, in MHz; None
-        for a grade that was not measured.
+        A frequência de core medida para cada grau de velocidade, em
+        MHz; None para um grau que não foi medido.
     calibration : str or None
-        The calibration file, relative to the catalog of boards.
+        O arquivo de calibração, relativo ao catálogo de placas.
     """
 
     names: FamilyNames
@@ -136,17 +136,17 @@ class Family:
 
 @dataclass(frozen=True)
 class ChipShape:
-    """The size and the organization of a memory chip.
+    """O tamanho e a organização de um chip de memória.
 
     Parameters
     ----------
     words : int
-        The words of the chip.
+        As palavras do chip.
     width : int
-        The bits of one word.
+        Os bits de uma palavra.
     organization : dict of str to int
-        Every field of the organization (banks and the address bits of
-        the SDRAM included).
+        Todos os campos da organização (incluídos os bancos e os bits de
+        endereço da SDRAM).
     """
 
     words: int
@@ -156,21 +156,21 @@ class ChipShape:
 
 @dataclass(frozen=True)
 class ChipTiming:
-    """The timings and limits of a memory chip.
+    """Os tempos e limites de um chip de memória.
 
     Parameters
     ----------
     timing : dict of str to float
-        The timings, with the names of the datasheet.
+        Os tempos, com os nomes do datasheet.
     io_timing : dict of str to float
-        The setup, hold and access times of the pins.
+        Os tempos de setup, hold e acesso dos pinos.
     max_mhz : float or None
-        The clock ceiling of the speed grade.
+        O teto de clock do grau de velocidade.
     cas_latency : int or None
-        The CAS latency of the SDRAM.
+        A latência CAS da SDRAM.
     tck_cl2_ps : int or None
-        The shortest clock period of the SDRAM at CAS latency 2; None
-        when the catalog does not state it.
+        O menor período de clock da SDRAM com latência CAS 2; None
+        quando o catálogo não o informa.
     """
 
     timing: dict[str, float]
@@ -182,14 +182,14 @@ class ChipTiming:
 
 @dataclass(frozen=True)
 class ChipSectors:
-    """The erase sectors of a NOR chip.
+    """Os setores de apagamento de um chip NOR.
 
     Parameters
     ----------
     sector_bytes : int or None
-        The erase sector of the NOR.
+        O setor de apagamento da NOR.
     boot_sector_bytes : int or None
-        The boot sector of the NOR.
+        O setor de boot da NOR.
     """
 
     sector_bytes: int | None
@@ -198,25 +198,25 @@ class ChipSectors:
 
 @dataclass(frozen=True)
 class Chip:
-    """A memory chip of the catalog, with its `extends` resolved.
+    """Um chip de memória do catálogo, com o `extends` resolvido.
 
-    Every field of the groups is also a read-only attribute of the chip
-    (`chip.words` reads `chip.shape.words`).
+    Cada campo dos grupos também é um atributo somente leitura do chip
+    (`chip.words` lê `chip.shape.words`).
 
     Parameters
     ----------
     chip : str
-        The name.
+        O nome.
     kind : str
-        `sdram`, `sram` or `nor`.
+        `sdram`, `sram` ou `nor`.
     shape : ChipShape
-        The words, the width and the organization.
+        As palavras, a largura e a organização.
     timings : ChipTiming
-        The timings and the limits.
+        Os tempos e os limites.
     sectors : ChipSectors
-        The sectors of a NOR.
+        Os setores de uma NOR.
     source : str
-        `datasheet` or `inferido`.
+        `datasheet` ou `inferido`.
     """
 
     chip: str
@@ -239,32 +239,32 @@ class Chip:
 
     @property
     def capacity_bytes(self) -> int:
-        """Give the bytes one chip holds.
+        """Dá os bytes que um chip guarda.
 
         Returns
         -------
         int
-            Words times the width in bytes.
+            As palavras vezes a largura em bytes.
         """
         return self.words * self.width // 8
 
 
 @dataclass(frozen=True)
 class JtagDevice:
-    """One device of the JTAG chain.
+    """Um dispositivo da cadeia JTAG.
 
     Parameters
     ----------
     name : str
-        The pattern `jtagconfig` prints for it.
+        O padrão que o `jtagconfig` imprime para ele.
     idcode : str
-        The IDCODE, in hexadecimal.
+        O IDCODE, em hexadecimal.
     fpga : bool
-        Whether it is the FPGA.
+        Se é a FPGA.
     hps : bool
-        Whether it is the ARM hard processor system of the device.
+        Se é o hard processor system ARM do dispositivo.
     confirmed : str or None
-        How the entry was learned (`manual`, `repo`, `inferred` or
+        Como a entrada foi obtida (`manual`, `repo`, `inferred` ou
         `measured`).
     """
 
@@ -277,16 +277,16 @@ class JtagDevice:
 
 @dataclass(frozen=True)
 class UsbId:
-    """A USB identifier that tells the cable apart before a chain.
+    """Um identificador USB que distingue o cabo antes de uma cadeia.
 
     Parameters
     ----------
     usb_id : str
-        The `vid:pid` pair.
+        O par `vid:pid`.
     state : str
-        The state of the cable it stands for.
+        O estado do cabo que ele representa.
     confirmed : str
-        How the entry was learned.
+        Como a entrada foi obtida.
     """
 
     usb_id: str
@@ -296,17 +296,17 @@ class UsbId:
 
 @dataclass(frozen=True)
 class Capacity:
-    """One capacity of the device, a count with the unit around it.
+    """Uma capacidade do dispositivo, uma quantidade com sua unidade.
 
     Parameters
     ----------
     kind : str
-        The unit or kind (`alm`, `m10k`, `dsp18x18`); empty for a bare
-        count.
+        A unidade ou o tipo (`alm`, `m10k`, `dsp18x18`); vazio para uma
+        contagem simples.
     total : int or None
-        The elements the device has; None when it is not known.
+        Os elementos que o dispositivo tem; None quando não se sabe.
     bits_per_block : int or None
-        The bits of one block, for the memory blocks.
+        Os bits de um bloco, para os blocos de memória.
     """
 
     kind: str
@@ -316,21 +316,21 @@ class Capacity:
 
 @dataclass(frozen=True)
 class IoRole:
-    """A role of the board's inputs and outputs.
+    """Um papel das entradas e saídas da placa.
 
     Parameters
     ----------
     signals : str
-        The group of the pins file (`LEDR[9:0]`); the first group when
-        the role has several.
+        O grupo do arquivo de pinos (`LEDR[9:0]`); o primeiro grupo
+        quando o papel tem vários.
     active : str
-        `high` or `low`; the roles of general use (`gpio`, `ex_io`,
-        `hsmc`, `clock_extra`) have no polarity and say `high`.
+        `high` ou `low`. Os papéis de uso geral (`gpio`, `ex_io`,
+        `hsmc`, `clock_extra`) não têm polaridade e dizem `high`.
     groups : tuple of str
-        Every group of the role, in the order the pins of the role are
-        numbered; empty means `signals` alone.
+        Todos os grupos do papel, na ordem em que os pinos do papel são
+        numerados; vazio quer dizer só `signals`.
     bidirectional : bool
-        The pins are bidirectional, so the top makes `inout` ports.
+        Os pinos são bidirecionais, então o top faz portas `inout`.
     """
 
     signals: str
@@ -340,32 +340,32 @@ class IoRole:
 
     @property
     def all_groups(self) -> tuple[str, ...]:
-        """List the groups of the role.
+        """Lista os grupos do papel.
 
         Returns
         -------
         tuple of str
-            `groups`, or `signals` alone when there is one group.
+            `groups`, ou só `signals` quando há um grupo.
         """
         return self.groups or (self.signals,)
 
 
 @dataclass(frozen=True)
 class VideoRole:
-    """The video output of the board, from `io.video`.
+    """A saída de vídeo da placa, de `io.video`.
 
     Parameters
     ----------
     kind : str
-        `vga` or `hdmi`.
+        `vga` ou `hdmi`.
     channel_bits : int
-        The bits of each color channel the board wires (4 or 8).
+        Os bits de cada canal de cor que a placa liga (4 ou 8).
     signals : str
-        The prefix of the video signals in the pins file (`VGA`).
+        O prefixo dos sinais de vídeo no arquivo de pinos (`VGA`).
     default_mode : str
-        The mode used when the platform asks for none.
+        O modo usado quando a plataforma não pede nenhum.
     modes : tuple of str
-        The modes the manual of the board specifies.
+        Os modos que o manual da placa especifica.
     """
 
     kind: str
@@ -377,22 +377,22 @@ class VideoRole:
 
 @dataclass(frozen=True)
 class VideoAxis:
-    """The timing of one axis of a video mode, in pixels or lines.
+    """A temporização de um eixo de um modo, em pixels ou linhas.
 
     Parameters
     ----------
     visible : int
-        The visible pixels (columns or lines).
+        Os pixels visíveis (colunas ou linhas).
     front_porch : int
-        The blank before the synchronism.
+        O apagamento antes do sincronismo.
     sync : int
-        The width of the synchronism.
+        A largura do sincronismo.
     back_porch : int
-        The blank after the synchronism.
+        O apagamento depois do sincronismo.
     total : int
-        The whole period.
+        O período inteiro.
     positive : bool
-        Whether the synchronism pulse is high (`polarity: positive`).
+        Se o pulso de sincronismo é alto (`polarity: positive`).
     """
 
     visible: int
@@ -405,18 +405,18 @@ class VideoAxis:
 
 @dataclass(frozen=True)
 class VideoMode:
-    """One entry of the catalog of video modes.
+    """Uma entrada do catálogo de modos de vídeo.
 
     Parameters
     ----------
     name : str
-        The identifier, `<width>x<height>@<hertz>`.
+        O identificador, `<width>x<height>@<hertz>`.
     pixel_clock_mhz : float
-        The pixel clock.
+        O clock de pixel.
     horizontal : VideoAxis
-        The timing of a line.
+        A temporização de uma linha.
     vertical : VideoAxis
-        The timing of a frame.
+        A temporização de um quadro.
     """
 
     name: str
@@ -426,38 +426,38 @@ class VideoMode:
 
     @property
     def width(self) -> int:
-        """Give the visible columns."""
+        """Dá as colunas visíveis."""
         return self.horizontal.visible
 
     @property
     def height(self) -> int:
-        """Give the visible lines."""
+        """Dá as linhas visíveis."""
         return self.vertical.visible
 
     @property
     def refresh_hz(self) -> int:
-        """Give the refresh rate written in the name."""
+        """Dá a taxa de atualização escrita no nome."""
         return int(self.name.rsplit("@", 1)[1])
 
 
 @dataclass(frozen=True)
 class MemoryDevice:
-    """A memory the board carries, in the shape each kind needs.
+    """Uma memória da placa, no formato que cada tipo precisa.
 
     Parameters
     ----------
     chip : str or None
-        The chip of the catalog; None for a memory inside the FPGA.
+        O chip do catálogo; None para uma memória dentro da FPGA.
     chips : int
-        The chips in parallel (the SDRAM); 1 for the others.
+        Os chips em paralelo (a SDRAM); 1 para as demais.
     bus_width : int or None
-        The width wired, for the SRAM and the NOR.
+        A largura ligada, para a SRAM e a NOR.
     signals : tuple of str
-        The prefixes of the signals in the pins file.
+        Os prefixos dos sinais no arquivo de pinos.
     clk_phase_ps : int or None
-        The phase of the clock that leaves for the SDRAM.
+        A fase do clock que sai para a SDRAM.
     bytes : int or None
-        The bytes, for the memories with no chip of the catalog.
+        Os bytes, para as memórias sem chip do catálogo.
     """
 
     chip: str | None = None
@@ -470,16 +470,16 @@ class MemoryDevice:
 
 @dataclass(frozen=True)
 class ClockInput:
-    """A clock that enters the board.
+    """Um clock que entra na placa.
 
     Parameters
     ----------
     name : str
-        The name the rest of the file uses.
+        O nome que o resto do arquivo usa.
     signal : str
-        The signal of the pins file.
+        O sinal do arquivo de pinos.
     mhz : float
-        The frequency.
+        A frequência.
     """
 
     name: str
@@ -489,18 +489,18 @@ class ClockInput:
 
 @dataclass(frozen=True)
 class Jtag:
-    """The JTAG side of a board.
+    """O lado JTAG de uma placa.
 
     Parameters
     ----------
     cable : str
-        The kind of cable.
+        O tipo de cabo.
     cable_name : str or None
-        The name `jtagconfig` gives the cable.
+        O nome que o `jtagconfig` dá ao cabo.
     chain : tuple of JtagDevice
-        The devices expected in the chain, in order.
+        Os dispositivos esperados na cadeia, em ordem.
     usb : tuple of UsbId
-        The USB identifiers of the cable.
+        Os identificadores USB do cabo.
     """
 
     cable: str
@@ -511,20 +511,20 @@ class Jtag:
 
 @dataclass(frozen=True)
 class Resources:
-    """What the device has, from `resources`.
+    """O que o dispositivo tem, de `resources`.
 
     Parameters
     ----------
     logic : Capacity
-        The logic of the device.
+        A lógica do dispositivo.
     block_ram : Capacity
-        The memory blocks.
+        Os blocos de memória.
     multipliers : Capacity
-        The multiplier elements.
+        Os elementos multiplicadores.
     plls : int or None
-        The PLLs.
+        Os PLLs.
     user_pins : int or None
-        The user pins of the package.
+        Os pinos de usuário do encapsulamento.
     """
 
     logic: Capacity
@@ -536,18 +536,18 @@ class Resources:
 
 @dataclass(frozen=True)
 class Clocks:
-    """The clocks and the reset of a board.
+    """Os clocks e o reset de uma placa.
 
     Parameters
     ----------
     inputs : tuple of ClockInput
-        The clocks that enter.
+        Os clocks que entram.
     reference : str
-        The input that feeds the PLL.
+        A entrada que alimenta o PLL.
     reset_signal : str
-        The user reset signal.
+        O sinal de reset do usuário.
     reset_active : str
-        `high` or `low`.
+        `high` ou `low`.
     """
 
     inputs: tuple[ClockInput, ...]
@@ -558,14 +558,14 @@ class Clocks:
 
 @dataclass(frozen=True)
 class Console:
-    """The console of a board.
+    """O console de uma placa.
 
     Parameters
     ----------
     default : str
-        The default console, `jtag`.
+        O console padrão, `jtag`.
     uart : tuple of str
-        The receive and transmit signals of the UART, empty without one.
+        Os sinais de recepção e transmissão da UART, vazio sem uma.
     """
 
     default: str
@@ -574,56 +574,56 @@ class Console:
 
 @dataclass(frozen=True)
 class BusInstance:
-    """One copy of a role of the pins of an external peripheral.
+    """Uma cópia de um papel dos pinos de um periférico externo.
 
     Parameters
     ----------
     pins : tuple of tuple of (str, str)
-        The pins of the role as `(name, signal)`, in the order of the
-        role in `board.yaml`; the signal is a pin name of the pins file
-        or a bus (`SD_DAT[3:0]`).
+        Os pinos do papel como `(name, signal)`, na ordem do papel no
+        `board.yaml`. O sinal é um nome de pino do arquivo de pinos ou
+        um barramento (`SD_DAT[3:0]`).
     chip : str
-        The chip the copy wires, for a role that has several (`adc`);
-        empty otherwise.
+        O chip que a cópia liga, num papel que tem vários (`adc`); vazio
+        nos demais.
     """
 
     pins: tuple[tuple[str, str], ...]
     chip: str = ""
 
     def signal(self, name: str) -> str | None:
-        """Find the signal of one pin of the role.
+        """Acha o sinal de um pino do papel.
 
         Parameters
         ----------
         name : str
-            The pin of the role (`clk`).
+            O pino do papel (`clk`).
 
         Returns
         -------
         str or None
-            The signal, None when the copy does not wire the pin.
+            O sinal, None quando a cópia não liga o pino.
         """
         return dict(self.pins).get(name)
 
 
 @dataclass(frozen=True)
 class BoardIdentity:
-    """Who a board is.
+    """Quem é uma placa.
 
     Parameters
     ----------
     board : str
-        The identifier.
+        O identificador.
     name : str
-        The commercial name.
+        O nome comercial.
     family : str
-        The family file.
+        O arquivo de família.
     device : str
-        The complete device name.
+        O nome completo do dispositivo.
     speed_grade : str
-        The speed grade.
+        O grau de velocidade.
     target_level : str or None
-        The support level aimed at, `N0` to `N4`.
+        O nível de suporte pretendido, `N0` a `N4`.
     """
 
     board: str
@@ -636,25 +636,26 @@ class BoardIdentity:
 
 @dataclass(frozen=True)
 class BoardIo:
-    """The inputs, outputs and memories a board offers.
+    """As entradas, saídas e memórias que uma placa oferece.
 
     Parameters
     ----------
     io : dict of str to IoRole
-        The roles of inputs and outputs, except the video.
+        Os papéis de entradas e saídas, exceto o vídeo.
     memories : dict of str to MemoryDevice
-        The memories, keyed `sdram`, `sram`, `nor`, `onchip_flash`,
-        `serial_flash`.
+        As memórias, com as chaves `sdram`, `sram`, `nor`,
+        `onchip_flash`, `serial_flash`.
     console : Console
-        The default console and the UART.
+        O console padrão e a UART.
     video : VideoRole or None
-        The video output; None when the board has none.
+        A saída de vídeo; None quando a placa não tem.
     buses : dict of str to tuple of BusInstance
-        The pins of each role of the external peripherals (`ps2`, `sd`,
-        `i2c` and so on), one instance for each copy the board has.
+        Os pinos de cada papel dos periféricos externos (`ps2`, `sd`,
+        `i2c` e assim por diante), uma instância para cada cópia da
+        placa.
     connectors : dict of str to tuple of str
-        For each debug connector (`MIPI20`, `MICTOR38`), one group of
-        signals per header that can take its adapter.
+        Para cada conector de depuração (`MIPI20`, `MICTOR38`), um grupo
+        de sinais por header que aceita o adaptador.
     """
 
     io: dict[str, IoRole]
@@ -671,14 +672,14 @@ class BoardIo:
 
 @dataclass(frozen=True)
 class BoardFiles:
-    """The pins file of a board and the notes about it.
+    """O arquivo de pinos de uma placa e as notas sobre ela.
 
     Parameters
     ----------
     pins : str
-        The pins file, relative to the board folder.
+        O arquivo de pinos, relativo à pasta da placa.
     notes : tuple of str
-        The traps of the board.
+        As armadilhas da placa.
     """
 
     pins: str = "pins.yaml"
@@ -687,27 +688,27 @@ class BoardFiles:
 
 @dataclass(frozen=True)
 class Board:
-    """What a board offers, from its `board.yaml`.
+    """O que uma placa oferece, segundo o seu `board.yaml`.
 
-    Every field of the groups is also a read-only attribute of the
-    board (`board.device` reads `board.identity.device`).
+    Cada campo dos grupos também é um atributo somente leitura da placa
+    (`board.device` lê `board.identity.device`).
 
     Parameters
     ----------
     identity : BoardIdentity
-        Who the board is: identifier, name, family, device, speed grade
-        and support level.
+        Quem é a placa (identificador, nome, família, dispositivo, grau
+        de velocidade e nível de suporte).
     jtag : Jtag
-        The cable and the chain.
+        O cabo e a cadeia.
     resources : Resources
-        The capacities of the device.
+        As capacidades do dispositivo.
     clocks : Clocks
-        The clocks and the reset.
+        Os clocks e o reset.
     offers : BoardIo
-        The roles of inputs and outputs, the memories, the console, the
-        video and the buses.
+        Os papéis de entradas e saídas, as memórias, o console, o vídeo
+        e os barramentos.
     files : BoardFiles
-        The pins file and the notes.
+        O arquivo de pinos e as notas.
     """
 
     identity: BoardIdentity
@@ -739,20 +740,20 @@ class Board:
 
 @dataclass(frozen=True)
 class Pin:
-    """One signal of a pins file.
+    """Um sinal de um arquivo de pinos.
 
     Parameters
     ----------
     name : str
-        The signal, with the index in brackets for a bus.
+        O sinal, com o índice entre colchetes num barramento.
     pin : str
-        The pin of the device.
+        O pino do dispositivo.
     io_standard : str
-        The I/O standard of Quartus.
+        O padrão de E/S do Quartus.
     direction : str
-        `in`, `out` or `inout`.
+        `in`, `out` ou `inout`.
     confirmed : str
-        `manual`, `repo` or `inferred`.
+        `manual`, `repo` ou `inferred`.
     """
 
     name: str

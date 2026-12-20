@@ -1,4 +1,4 @@
-"""Read and check the board, family, chip and pins catalog files."""
+"""Lê e confere o catálogo de placas, famílias, chips e pinos."""
 
 from riscv_tools.board_schema.board import parse_board
 from riscv_tools.board_schema.buses import bus_signals

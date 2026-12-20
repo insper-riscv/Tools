@@ -1,4 +1,4 @@
-"""Find the refused names in texts and in the files of a repository."""
+"""Acha os nomes recusados em textos e arquivos de um repositório."""
 
 import fnmatch
 from pathlib import Path
@@ -14,18 +14,18 @@ _ALWAYS_SKIPPED = ("*/vendor/*", "vendor/*", "*.lock")
 
 
 class Finding(NamedTuple):
-    """A refused name in a file.
+    """Um nome recusado num arquivo.
 
     Parameters
     ----------
     path : str
-        The file, relative to the root.
+        O arquivo, relativo à raiz.
     line : int
-        The line, from 1.
+        A linha, a partir de 1.
     found : str
-        The text refused.
+        O texto recusado.
     replacement : str
-        What to write instead.
+        O que escrever no lugar.
     """
 
     path: str
@@ -34,7 +34,7 @@ class Finding(NamedTuple):
     replacement: str
 
     def __str__(self) -> str:
-        """Say where the name is and what takes its place."""
+        """Diz onde está o nome e o que o substitui."""
         return (
             f"{self.path}:{self.line}: {self.found.strip()!r}: "
             f"use {self.replacement}"
@@ -42,19 +42,19 @@ class Finding(NamedTuple):
 
 
 def findings(text: str, path: str) -> list[Finding]:
-    """List the refused names of a text.
+    """Lista os nomes recusados de um texto.
 
     Parameters
     ----------
     text : str
-        The content of the file.
+        O conteúdo do arquivo.
     path : str
-        The file, whose suffix picks the rules.
+        O arquivo, cujo sufixo escolhe as regras.
 
     Returns
     -------
     list of Finding
-        In order of line.
+        Em ordem de linha.
     """
     suffix = Path(path).suffix.lower()
     rules = [r for r in RULES if not r.suffixes or suffix in r.suffixes]
@@ -67,17 +67,17 @@ def findings(text: str, path: str) -> list[Finding]:
 
 
 def refuse(path: Path) -> None:
-    """Stop the reading of a configuration file that has a refused name.
+    """Interrompe a leitura de um arquivo com nome recusado.
 
     Parameters
     ----------
     path : pathlib.Path
-        The platform or configuration file.
+        O arquivo de plataforma ou de configuração.
 
     Raises
     ------
     ValueError
-        With each refused name and what to write instead.
+        Com cada nome recusado e o que escrever no lugar.
     """
     if not path.is_file():
         return
@@ -87,7 +87,7 @@ def refuse(path: Path) -> None:
 
 
 def _excluded(root: Path) -> list[str]:
-    """Read `tree.check_names.exclude` of `paths.yaml`."""
+    """Lê `tree.check_names.exclude` de `paths.yaml`."""
     manifest = root / "paths.yaml"
     if not manifest.is_file():
         return []
@@ -102,21 +102,22 @@ def _excluded(root: Path) -> list[str]:
 
 
 def check(root: Path) -> list[Finding]:
-    """List the refused names of the files git tracks in a repository.
+    """Lista os nomes recusados nos arquivos rastreados pelo git.
 
-    Submodules are checked in their own repositories. `.github/`, vendor
-    code, lock files and binary files are left out, and so is what
-    `tree.check_names.exclude` of `paths.yaml` names.
+    Os submódulos são conferidos nos repositórios deles. `.github/`,
+    código de terceiros, arquivos de lock e arquivos binários ficam de
+    fora, assim como o que `tree.check_names.exclude` de `paths.yaml`
+    nomear.
 
     Parameters
     ----------
     root : pathlib.Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of Finding
-        In order of file and line.
+        Em ordem de arquivo e linha.
     """
     skipped = (".github/*", *_ALWAYS_SKIPPED, *_excluded(root))
     found: list[Finding] = []

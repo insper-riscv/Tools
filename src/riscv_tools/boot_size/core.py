@@ -1,16 +1,16 @@
-"""Assemble the boot memory of a platform and measure it.
+"""Monta a memória de boot de uma plataforma e a mede.
 
-The generated linker script already has an `ASSERT` that fails a boot
-memory larger than the BOOT_MEMORY, but only when someone links it. The
-measure here runs before the hardware: it assembles and links the
-`boot_memory.S` of the platform with the toolchain, with the size
-checks of the linker script switched off, so a boot memory that is too
-big is measured instead of refused, and it says how many bytes each
-source file (the base and one fragment per extension) put in the image.
+O linker script gerado já tem um `ASSERT` que recusa uma memória de boot
+maior que a BOOT_MEMORY, mas só quando alguém faz o link. A medida daqui
+roda antes do hardware. Ela monta e liga o `boot_memory.S` da plataforma
+com o toolchain, com as checagens de tamanho do linker script
+desligadas, para que uma memória de boot grande demais seja medida em
+vez de recusada, e diz quantos bytes cada arquivo fonte (a base e um
+fragmento por extensão) colocou na imagem.
 
-The `boot_memory.S` is the sibling of the generated linker script
-(`generate.boot_ld` of the platform), and the base ISA of the core
-(`rv32i`, `rv32e`, `rv64i` or `rv64e`) is the `-march` of the build.
+O `boot_memory.S` fica ao lado do linker script gerado
+(`generate.boot_ld` da plataforma), e a ISA base do core (`rv32i`,
+`rv32e`, `rv64i` ou `rv64e`) é o `-march` da compilação.
 """
 
 import re
@@ -42,22 +42,23 @@ _INSN = re.compile(r"^\s+[0-9a-f]+:\s")
 
 @dataclass(frozen=True)
 class BootSize:
-    """What the assembled boot memory takes.
+    """O que a memória de boot montada ocupa.
 
     Parameters
     ----------
     platform : str
-        The platform file, from the project root, for the messages.
+        O arquivo de plataforma, a partir da raiz do projeto, para as
+        mensagens.
     used : int
-        The bytes from the base of the BOOT_MEMORY to the end of the
-        last section, the reserved gap of the wait point included.
+        Os bytes da base da BOOT_MEMORY até o fim da última seção,
+        incluído o espaço reservado do ponto de espera.
     limit : int
-        The size of the BOOT_MEMORY in bytes.
+        O tamanho da BOOT_MEMORY em bytes.
     base : str
-        `rv32i`, `rv32e`, `rv64i` or `rv64e`, the `-march` of the build.
+        `rv32i`, `rv32e`, `rv64i` ou `rv64e`, o `-march` da compilação.
     by_file : dict of {str: int}
-        The bytes of instructions that each source file put in the
-        image, the heaviest first.
+        Os bytes de instruções que cada arquivo fonte colocou na imagem,
+        os maiores primeiro.
     """
 
     platform: str
@@ -68,12 +69,12 @@ class BootSize:
 
     @property
     def fits(self) -> bool:
-        """Say whether the boot memory fits the BOOT_MEMORY."""
+        """Diz se a memória de boot cabe na BOOT_MEMORY."""
         return self.used <= self.limit
 
 
 def _without_end_asserts(text: str) -> str:
-    """Drop each `ASSERT` that compares with a memory `LENGTH`."""
+    """Remove cada `ASSERT` que compara com `LENGTH` de uma memória."""
     kept: list[str] = []
     done = 0
     for found in _ASSERT.finditer(text):
@@ -86,7 +87,7 @@ def _without_end_asserts(text: str) -> str:
 
 
 def _closing(text: str, start: int) -> int:
-    """Find where the parenthesis open just before `start` closes."""
+    """Acha onde fecha o parêntese aberto logo antes de `start`."""
     depth = 1
     for found in _PARENTHESES.finditer(text, start):
         depth += {"(": 1, ")": -1}.get(found.group(0), 0)
@@ -96,41 +97,41 @@ def _closing(text: str, start: int) -> int:
 
 
 def measure_script(text: str) -> str:
-    """Turn a generated linker script into one that never refuses.
+    """Transforma um linker script gerado num que nunca recusa.
 
     Parameters
     ----------
     text : str
-        The generated `boot_memory.ld`.
+        O `boot_memory.ld` gerado.
 
     Returns
     -------
     str
-        The script without the `ASSERT` that compares the end of the
-        image with the memory, and with a memory long enough for any
-        boot memory. The `ASSERT` of the reset section stays.
+        O script sem o `ASSERT` que compara o fim da imagem com a
+        memória, e com uma memória grande o bastante para qualquer
+        memória de boot. O `ASSERT` da seção de reset permanece.
     """
     out = _without_end_asserts(text)
     return _LENGTH.sub(_WIDE, out)
 
 
 def _run(command: list[str]) -> str:
-    """Run a tool and return what it prints.
+    """Roda uma ferramenta e devolve o que ela imprime.
 
     Parameters
     ----------
     command : list of str
-        The program and its arguments.
+        O programa e seus argumentos.
 
     Returns
     -------
     str
-        The standard output.
+        A saída padrão.
 
     Raises
     ------
     ValueError
-        If the tool fails; the message has its error output.
+        Se a ferramenta falhar. A mensagem traz a saída de erro dela.
     """
     try:
         done = run_tool(
@@ -152,24 +153,24 @@ def _run(command: list[str]) -> str:
 
 
 def image_end(objdump: str, elf: Path) -> int:
-    """Find the address where the last section of the image ends.
+    """Acha o endereço onde termina a última seção da imagem.
 
     Parameters
     ----------
     objdump : str
-        The `objdump` of the toolchain.
+        O `objdump` do toolchain.
     elf : Path
-        The linked boot memory.
+        A memória de boot já ligada.
 
     Returns
     -------
     int
-        The largest `address + size` of the sections that hold code.
+        O maior `endereço + tamanho` das seções que têm código.
 
     Raises
     ------
     ValueError
-        If the tool fails or the ELF has no `.text*` section.
+        Se a ferramenta falhar ou o ELF não tiver seção `.text*`.
     """
     end = 0
     for line in _run([objdump, "-h", str(elf)]).splitlines():
@@ -186,21 +187,21 @@ def image_end(objdump: str, elf: Path) -> int:
 
 
 def _bytes_by_file(objdump: str, elf: Path, root: Path) -> dict[str, int]:
-    """Count the bytes of instructions that each source file put in.
+    """Conta os bytes de instruções que cada arquivo fonte colocou.
 
     Parameters
     ----------
     objdump : str
-        The `objdump` of the toolchain.
+        O `objdump` do toolchain.
     elf : Path
-        The boot memory linked with `-g`.
+        A memória de boot ligada com `-g`.
     root : Path
-        The project root, which the names are made relative to.
+        A raiz do projeto, a que os nomes ficam relativos.
 
     Returns
     -------
     dict of {str: int}
-        The instruction bytes of each file, the heaviest first.
+        Os bytes de instruções de cada arquivo, os maiores primeiro.
     """
     count: Counter[str] = Counter()
     current = ""
@@ -215,20 +216,20 @@ def _bytes_by_file(objdump: str, elf: Path, root: Path) -> dict[str, int]:
 
 
 def _relative(name: str, root: Path) -> str:
-    """Write a source path relative to the project root.
+    """Escreve um caminho de fonte relativo à raiz do projeto.
 
     Parameters
     ----------
     name : str
-        The path as the debug information holds it.
+        O caminho como está na informação de depuração.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     str
-        The path from the root when the file is under it, with the
-        `..` of the includes resolved, otherwise the name as it is.
+        O caminho a partir da raiz quando o arquivo está sob ela, com os
+        `..` dos includes resolvidos. Caso contrário, o nome como está.
     """
     path = Path(name).resolve()
     if path.is_relative_to(root.resolve()):
@@ -239,28 +240,28 @@ def _relative(name: str, root: Path) -> str:
 def _platform_paths(
     platform: dict[str, Any], platform_path: Path, root: Path
 ) -> tuple[Path, Path, int, int]:
-    """Find the files and the BOOT_MEMORY of a platform.
+    """Acha os arquivos e a BOOT_MEMORY de uma plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     platform_path : Path
-        The platform file.
+        O arquivo de plataforma.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     tuple of (Path, Path, int, int)
-        The generated linker script, the `boot_memory.S` beside it,
-        and the base and size of the BOOT_MEMORY.
+        O linker script gerado, o `boot_memory.S` ao lado dele e a base
+        e o tamanho da BOOT_MEMORY.
 
     Raises
     ------
     ValueError
-        If the platform does not generate a boot linker script or its
-        `boot_memory.S` is missing.
+        Se a plataforma não gerar um linker script de boot ou o
+        `boot_memory.S` dele não existir.
     """
     spec = map_core.platform_dict(platform, "generate").get("boot_ld")
     if not isinstance(spec, dict) or "path" not in spec:
@@ -283,31 +284,31 @@ def measure_boot_size(
     gcc: str = "riscv32-unknown-elf-gcc",
     objdump: str = "riscv32-unknown-elf-objdump",
 ) -> BootSize:
-    """Assemble the boot memory of a platform and measure it.
+    """Monta a memória de boot de uma plataforma e a mede.
 
     Parameters
     ----------
     platform_path : Path
-        The platform YAML.
+        O YAML da plataforma.
     root : Path
-        The project root, which the paths of the platform start from.
+        A raiz do projeto, de onde partem os caminhos da plataforma.
     build_dir : Path
-        Where the measure build is written (created when missing).
+        Onde a compilação de medida é escrita (criado se não existir).
     gcc : str, optional
-        The compiler of the toolchain.
+        O compilador do toolchain.
     objdump : str, optional
-        The `objdump` of the toolchain.
+        O `objdump` do toolchain.
 
     Returns
     -------
     BootSize
-        The bytes the boot memory takes, the size of the BOOT_MEMORY
-        and the bytes of each source file.
+        Os bytes que a memória de boot ocupa, o tamanho da BOOT_MEMORY e
+        os bytes de cada arquivo fonte.
 
     Raises
     ------
     ValueError
-        If the platform has nothing to measure or the toolchain fails.
+        Se a plataforma não tiver o que medir ou o toolchain falhar.
     """
     platform = map_core.load_platform(platform_path)
     script, source, origin, limit = _platform_paths(
@@ -330,18 +331,19 @@ def measure_boot_size(
 
 
 def boot_size_message(size: BootSize) -> str:
-    """Write the result of a measure for the terminal.
+    """Escreve o resultado de uma medida para o terminal.
 
     Parameters
     ----------
     size : BootSize
-        The measure.
+        A medida.
 
     Returns
     -------
     str
-        A headline (the size, or V-B3 with the overflow and what to
-        do), then the bytes of each source file, the heaviest first.
+        Uma linha inicial (o tamanho, ou V-B3 com o excesso e o que
+        fazer) e depois os bytes de cada arquivo fonte, os maiores
+        primeiro.
     """
     if size.fits:
         head = (

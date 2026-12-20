@@ -1,14 +1,14 @@
-"""The errors of the board identification, one per case of the plan."""
+"""Os erros da identificação de placas, um por caso do plano."""
 
 
 class BoardError(Exception):
-    """A board could not be identified, selected or locked.
+    """Uma placa não pôde ser identificada, escolhida ou travada.
 
     Attributes
     ----------
     case : int or None
-        The number of the ambiguity case of the identification plan
-        (1 to 9) that the error reports, or None.
+        O número do caso de ambiguidade do plano de identificação (1 a
+        9) que o erro relata, ou None.
     """
 
     def __init__(self, message: str, case: int | None = None) -> None:
@@ -17,14 +17,14 @@ class BoardError(Exception):
 
 
 class BoardBusyError(BoardError):
-    """The lock of the board is held by another process.
+    """A trava da placa está com outro processo.
 
-    This is case 9 of the identification plan.
+    É o caso 9 do plano de identificação.
 
     Parameters
     ----------
     message : str
-        The lock file and the owner it records.
+        O arquivo de trava e o dono que ele registra.
     """
 
     def __init__(self, message: str) -> None:

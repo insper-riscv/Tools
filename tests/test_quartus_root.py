@@ -1,4 +1,4 @@
-"""Tests of the Quartus folder that the environment can move."""
+"""Testes da pasta do Quartus que o ambiente pode mudar."""
 
 import os
 from pathlib import Path
@@ -18,14 +18,14 @@ from riscv_tools.quartus_root import (
 
 
 def _install(root: Path, version: str) -> Path:
-    """Create the bin folder of one Quartus version."""
+    """Cria a pasta bin de uma versão do Quartus."""
     folder = root / version / "quartus" / "bin"
     folder.mkdir(parents=True)
     return folder
 
 
 def test_the_default_folder_is_the_opt_install() -> None:
-    """Without variables the folder is the one of the install guide."""
+    """Sem variáveis a pasta é a do guia de instalação."""
     check_equal(
         bin_dir({}),
         Path(DEFAULT_ROOT) / DEFAULT_VERSION / "quartus" / "bin",
@@ -33,18 +33,18 @@ def test_the_default_folder_is_the_opt_install() -> None:
 
 
 def test_an_empty_variable_counts_as_unset() -> None:
-    """A variable left empty by a script keeps the default."""
+    """Uma variável deixada vazia por um script mantém o padrão."""
     check_equal(bin_dir({ROOT_VAR: "", VERSION_VAR: ""}), bin_dir({}))
 
 
 def test_the_variables_move_the_root_and_the_version(tmp_path: Path) -> None:
-    """Both variables take part in the folder."""
+    """As duas variáveis entram na pasta."""
     env = {ROOT_VAR: str(tmp_path), VERSION_VAR: "26.1std"}
     check_equal(bin_dir(env), tmp_path / "26.1std" / "quartus" / "bin")
 
 
 def test_a_chosen_root_goes_to_the_front_of_the_path(tmp_path: Path) -> None:
-    """The person's folder wins over a Quartus already on the PATH."""
+    """A pasta da pessoa vence um Quartus já no PATH."""
     folder = _install(tmp_path, DEFAULT_VERSION)
     env = {ROOT_VAR: str(tmp_path), "PATH": "/usr/bin"}
     check_is(prepend_to_path(env), True)
@@ -54,7 +54,7 @@ def test_a_chosen_root_goes_to_the_front_of_the_path(tmp_path: Path) -> None:
 def test_the_default_root_goes_to_the_end(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Without the variable the folder only fills a gap."""
+    """Sem a variável a pasta só preenche uma lacuna."""
     folder = _install(tmp_path, DEFAULT_VERSION)
     monkeypatch.setattr(core, "DEFAULT_ROOT", str(tmp_path))
     env = {"PATH": "/usr/bin"}
@@ -63,14 +63,14 @@ def test_the_default_root_goes_to_the_end(
 
 
 def test_a_missing_folder_leaves_the_path_alone(tmp_path: Path) -> None:
-    """Nothing is added when the Quartus is not there."""
+    """Nada é acrescentado quando o Quartus não está lá."""
     env = {ROOT_VAR: str(tmp_path / "none"), "PATH": "/usr/bin"}
     check_is(prepend_to_path(env), False)
     check_equal(env["PATH"], "/usr/bin")
 
 
 def test_a_folder_already_on_the_path_is_not_repeated(tmp_path: Path) -> None:
-    """Running twice does not grow the PATH."""
+    """Rodar duas vezes não aumenta o PATH."""
     _install(tmp_path, DEFAULT_VERSION)
     env = {ROOT_VAR: str(tmp_path), "PATH": "/usr/bin"}
     check_is(prepend_to_path(env), True)

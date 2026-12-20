@@ -1,4 +1,4 @@
-"""Compiles bare-metal test sources into linked .elf/.bin."""
+"""Compila fontes de teste bare-metal em .elf/.bin ligados."""
 
 from riscv_tools.compiler.build import (
     BuildSetup,

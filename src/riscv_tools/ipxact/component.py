@@ -1,10 +1,10 @@
-"""Build the `ipxact:component` document of an entity.
+"""Monta o documento `ipxact:component` de uma entidade.
 
-The document follows IEEE Std 1685-2022: the generics are component
-parameters and, in the instantiation of the RTL view, module parameters
-whose value is the parameter; the ports are wire ports whose vector
-limits are expressions of the parameters; the sources of the component
-of the manifest are one file set.
+O documento segue a IEEE Std 1685-2022. Os generics são parâmetros do
+componente e, na instanciação da view RTL, module parameters cujo valor
+é o parâmetro. As portas são wire ports cujos limites de vetor são
+expressões dos parâmetros. Os fontes do componente do manifesto formam
+um file set.
 """
 
 from dataclasses import dataclass
@@ -47,18 +47,18 @@ FORMATS = {
 
 @dataclass(frozen=True)
 class Source:
-    """What the document says about where the entity comes from.
+    """O que o documento informa sobre a origem da entidade.
 
     Parameters
     ----------
     vlnv : Vlnv
-        The identifier of the component.
+        O identificador do componente.
     component : str
-        The component of the `provides` manifest that lists the file.
+        O componente do manifesto `provides` que lista o arquivo.
     sources : tuple of str
-        The files of that component, relative to the repository root.
+        Os arquivos desse componente, relativos à raiz do repositório.
     requires : tuple of str
-        The components it requires, as written in the manifest.
+        Os componentes que ele requer, como escritos no manifesto.
     """
 
     vlnv: Vlnv
@@ -68,26 +68,26 @@ class Source:
 
 
 def _q(tag: str) -> str:
-    """Qualify a tag with the IP-XACT namespace."""
+    """Qualifica uma tag com o namespace do IP-XACT."""
     return f"{{{NAMESPACE}}}{tag}"
 
 
 def _text(parent: Element, tag: str, text: str) -> Element:
-    """Add a child element that holds text."""
+    """Acrescenta um elemento filho com texto."""
     child = SubElement(parent, _q(tag))
     child.text = text
     return child
 
 
 def _name_group(parent: Element, name: str, description: str) -> None:
-    """Add the name and, if there is one, the description."""
+    """Acrescenta o nome e, se houver, a descrição."""
     _text(parent, "name", name)
     if description:
         _text(parent, "description", description)
 
 
 def _vectors(parent: Element, vectors: tuple[tuple[str, str], ...]) -> None:
-    """Add the vectors of a port or parameter."""
+    """Acrescenta os vetores de uma porta ou de um parâmetro."""
     if not vectors:
         return
     container = SubElement(parent, _q("vectors"))
@@ -98,7 +98,7 @@ def _vectors(parent: Element, vectors: tuple[tuple[str, str], ...]) -> None:
 
 
 def _parameter(parent: Element, generic: Generic) -> None:
-    """Add the component parameter of a generic."""
+    """Acrescenta o parâmetro de componente de um generic."""
     node = SubElement(parent, _q("parameter"))
     node.set("parameterId", generic.name)
     node.set("resolve", "user")
@@ -113,7 +113,7 @@ def _parameter(parent: Element, generic: Generic) -> None:
 
 
 def _module_parameters(parent: Element, generics: tuple[Generic, ...]) -> None:
-    """Add the module parameters that bind the generics."""
+    """Acrescenta os module parameters que ligam os generics."""
     if not generics:
         return
     container = SubElement(parent, _q("moduleParameters"))
@@ -127,7 +127,7 @@ def _module_parameters(parent: Element, generics: tuple[Generic, ...]) -> None:
 
 
 def _structured(parent: Element, port: Port, direction: str) -> None:
-    """Add the structured form of a record port or field."""
+    """Acrescenta a forma estruturada de uma porta ou campo record."""
     node = SubElement(parent, _q("structured"))
     SubElement(node, _q("struct")).set("direction", direction)
     _vectors(node, port.vectors)
@@ -148,7 +148,7 @@ def _structured(parent: Element, port: Port, direction: str) -> None:
 
 
 def _wire(parent: Element, port: Port, direction: str) -> None:
-    """Add the wire form of a port or field."""
+    """Acrescenta a forma wire de uma porta ou de um campo."""
     wire = SubElement(parent, _q("wire"))
     _text(wire, "direction", direction)
     _vectors(wire, port.vectors)
@@ -161,7 +161,7 @@ def _wire(parent: Element, port: Port, direction: str) -> None:
 
 
 def _port(parent: Element, port: Port) -> None:
-    """Add one port, wire or structured."""
+    """Acrescenta uma porta, wire ou estruturada."""
     node = SubElement(parent, _q("port"))
     _name_group(node, port.name, port.description)
     if port.fields:
@@ -171,7 +171,7 @@ def _port(parent: Element, port: Port) -> None:
 
 
 def _model(parent: Element, entity: Entity) -> None:
-    """Add the view, the instantiation and the ports."""
+    """Acrescenta a view, a instanciação e as portas."""
     model = SubElement(parent, _q("model"))
     views = SubElement(model, _q("views"))
     view = SubElement(views, _q("view"))
@@ -194,7 +194,7 @@ def _model(parent: Element, entity: Entity) -> None:
 
 
 def _file_sets(parent: Element, sources: tuple[str, ...]) -> None:
-    """Add the file set with the sources of the component."""
+    """Acrescenta o file set com os fontes do componente."""
     container = SubElement(parent, _q("fileSets"))
     node = SubElement(container, _q("fileSet"))
     _text(node, "name", FILE_SET)
@@ -206,7 +206,7 @@ def _file_sets(parent: Element, sources: tuple[str, ...]) -> None:
 
 
 def _extensions(parent: Element, source: Source) -> None:
-    """Add the project data the standard has no element for."""
+    """Acrescenta os dados do projeto sem elemento na norma."""
     container = SubElement(parent, _q("vendorExtensions"))
     node = SubElement(container, f"{{{EXTENSION}}}provides")
     node.set("component", source.component)
@@ -215,19 +215,19 @@ def _extensions(parent: Element, source: Source) -> None:
 
 
 def build(entity: Entity, source: Source) -> Element:
-    """Build the component document of an entity.
+    """Monta o documento de componente de uma entidade.
 
     Parameters
     ----------
     entity : Entity
-        The entity read from the VHDL.
+        A entidade lida do VHDL.
     source : Source
-        The identifier and the origin of the component.
+        O identificador e a origem do componente.
 
     Returns
     -------
     Element
-        The `ipxact:component` element.
+        O elemento `ipxact:component`.
     """
     root = Element(_q("component"))
     root.set(f"{{{XSI}}}schemaLocation", SCHEMA_LOCATION)
@@ -249,17 +249,17 @@ def build(entity: Entity, source: Source) -> Element:
 
 
 def serialize(root: Element) -> str:
-    """Write a document as indented XML text.
+    """Escreve um documento como texto XML indentado.
 
     Parameters
     ----------
     root : Element
-        The document root.
+        A raiz do documento.
 
     Returns
     -------
     str
-        The text, with the XML declaration and the banner comment.
+        O texto, com a declaração XML e o comentário de cabeçalho.
     """
     indent(root, space="  ")
     body = tostring(root, encoding="unicode")

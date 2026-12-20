@@ -1,4 +1,4 @@
-"""Tests for the rv32_test.h generated for the HTIF convention."""
+"""Testes do rv32_test.h gerado para a convenção HTIF."""
 
 import shutil
 from pathlib import Path
@@ -14,14 +14,14 @@ TOHOST = 0x0002FFF0
 
 
 def test_addresses_follow_tohost() -> None:
-    """The fromhost word sits 8 bytes above tohost."""
+    """A palavra fromhost fica 8 bytes acima de tohost."""
     text = generate_header(TOHOST)
     check_in("RV32_TOHOST_ADDR   ((volatile unsigned int *)0x0002FFF0)", text)
     check_in("RV32_FROMHOST_ADDR ((volatile unsigned int *)0x0002FFF8)", text)
 
 
 def test_fail_encoding_and_model_macros() -> None:
-    """A failure is (code << 1) | 1, with the ACT4 model macro names."""
+    """A falha é (code << 1) | 1, com os nomes de macro do ACT4."""
     text = generate_header(0x43FFFFE8)
     check_in("(code << 1) | 1", text)
     check_in("#define RVMODEL_HALT_PASS", text)
@@ -29,14 +29,14 @@ def test_fail_encoding_and_model_macros() -> None:
 
 
 def test_noreturn_uses_the_standard_attribute() -> None:
-    """The header declares rv32_wait_restart with C23 [[noreturn]]."""
+    """O cabeçalho declara rv32_wait_restart com [[noreturn]] do C23."""
     text = generate_header(TOHOST)
     check_in("[[noreturn]] extern void rv32_wait_restart(void);", text)
     check_equal("__attribute__" in text, False)
 
 
 def test_write_header(tmp_path: Path) -> None:
-    """The file holds exactly the generated text."""
+    """O arquivo contém exatamente o texto gerado."""
     out = tmp_path / "rv32_test.h"
     write_header(TOHOST, out)
     check_equal(out.read_text(encoding="utf-8"), generate_header(TOHOST))
@@ -46,7 +46,7 @@ def test_write_header(tmp_path: Path) -> None:
     shutil.which("gcc") is None, reason="needs a host C compiler"
 )
 def test_header_compiles(tmp_path: Path) -> None:
-    """Every macro of the header compiles without a warning."""
+    """Toda macro do cabeçalho compila sem aviso."""
     write_header(TOHOST, tmp_path / "rv32_test.h")
     src = tmp_path / "t.c"
     src.write_text(

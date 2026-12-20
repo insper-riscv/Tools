@@ -1,24 +1,25 @@
-"""The one place that starts a subprocess.
+"""O único lugar que inicia um subprocesso.
 
-The package runs programs of the toolchain (GHDL, GCC, Spike, Quartus,
-git and others) with argument lists it builds itself. Every one of
-those runs goes through `Tool`, which gives these guarantees.
+O pacote roda programas da toolchain (GHDL, GCC, Spike, Quartus, git e
+outros) com listas de argumentos que ele mesmo monta. Cada uma dessas
+execuções passa por `Tool`, que dá estas garantias.
 
-- The program comes in by name, and the name has to match the list of
-  names the caller allows (`KNOWN_TOOLS` by default). It is resolved to
-  an absolute path with `shutil.which`, so the `PATH` is read once and
-  the program that runs is the one that was checked.
-- A relative path, a path with `..`, an empty name, a name outside the
-  list and a program that isn't there are refused with
-  `ToolRefusedError`.
-- No shell reads the arguments. They are `str` or `Path`, and a NUL or
-  an empty one is refused (unless `allow_empty` says otherwise).
-- Arguments that come from a configuration or from outside go in
-  `external`, and one that starts with `-` is refused, or it is put
-  after a `--` when `dashdash` is set.
-- The timeout has to be given (`NO_LIMIT` says so on purpose).
-- The environment is the one of the process minus what looks like a
-  secret, and `env=` replaces it entirely.
+- O programa chega pelo nome, que precisa casar com a lista de nomes que
+  o chamador permite (`KNOWN_TOOLS` por padrão). Ele é resolvido para um
+  caminho absoluto com `shutil.which`, de modo que o `PATH` é lido uma
+  vez e o programa que roda é o que foi conferido.
+- São recusados com `ToolRefusedError` um caminho relativo, um caminho
+  com `..`, um nome vazio, um nome fora da lista e um programa que não
+  existe.
+- Nenhum shell lê os argumentos. Eles são `str` ou `Path`, e um NUL ou
+  um argumento vazio é recusado (a menos que `allow_empty` diga o
+  contrário).
+- Argumentos que vêm de uma configuração ou de fora vão em `external`, e
+  um que comece com `-` é recusado, ou é posto depois de um `--` quando
+  `dashdash` está ligado.
+- O timeout tem de ser informado (`NO_LIMIT` diz isso de propósito).
+- O ambiente é o do processo menos o que parece um segredo, e `env=` o
+  substitui por inteiro.
 """
 
 import fnmatch
@@ -88,24 +89,24 @@ _SENSITIVE = ("*TOKEN*", "*SECRET*", "*PASSWORD*", "*KEY*", "GH_*", "SSH_*")
 
 
 class ToolRefusedError(ValueError):
-    """The program or an argument broke a guarantee of `Tool`."""
+    """O programa ou um argumento quebrou uma garantia de `Tool`."""
 
 
 class ToolTimeoutError(RuntimeError):
-    """The program ran past its timeout and was killed."""
+    """O programa passou do timeout e foi encerrado à força."""
 
 
 @dataclass(frozen=True)
 class External:
-    """Arguments that come from a configuration or from outside.
+    """Argumentos que vêm de uma configuração ou de fora.
 
     Attributes
     ----------
     values : tuple of str or Path
-        The arguments; they go last on the command line.
+        Os argumentos; vão por último na linha de comando.
     dashdash : bool
-        Put `--` before them, which lets them start with `-`. Without
-        it one that starts with `-` is refused.
+        Põe `--` antes deles, o que permite que comecem com `-`. Sem
+        isso, um que comece com `-` é recusado.
     """
 
     values: tuple[str | Path, ...] = ()
@@ -115,17 +116,17 @@ class External:
 def clean_environment(
     base: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
-    """Give an environment without the variables that look like secrets.
+    """Devolve um ambiente sem as variáveis que parecem segredos.
 
     Parameters
     ----------
     base : mapping of str to str, optional
-        The environment to clean; that of the process by default.
+        O ambiente a limpar; por padrão, o do processo.
 
     Returns
     -------
     dict of str to str
-        The variables whose name matches none of the secret patterns.
+        As variáveis cujo nome não casa com nenhum padrão de segredo.
     """
     source = os.environ if base is None else base
     return {
@@ -136,24 +137,24 @@ def clean_environment(
 
 
 def _text(item: object, allow_empty: bool) -> str:
-    """Check one argument and give it as text.
+    """Confere um argumento e o devolve como texto.
 
     Parameters
     ----------
     item : object
-        The argument.
+        O argumento.
     allow_empty : bool
-        Accept an empty one.
+        Aceita um vazio.
 
     Returns
     -------
     str
-        The argument as text.
+        O argumento como texto.
 
     Raises
     ------
     ToolRefusedError
-        It is neither `str` nor `Path`, has a NUL or is empty.
+        Não é `str` nem `Path`, tem um NUL ou está vazio.
     """
     if not isinstance(item, (str, Path)):
         raise ToolRefusedError(f"{item!r} is neither str nor Path")
@@ -166,39 +167,40 @@ def _text(item: object, allow_empty: bool) -> str:
 
 
 def _refuse_shell(options: Mapping[str, Any]) -> None:
-    """Refuse the options that would let a shell read the command.
+    """Recusa as opções que deixariam um shell ler o comando.
 
     Parameters
     ----------
     options : mapping of str to Any
-        The options for `subprocess`.
+        As opções para o `subprocess`.
 
     Raises
     ------
     ToolRefusedError
-        `shell` is true or `executable` is set.
+        `shell` é verdadeiro ou `executable` foi informado.
     """
     if options.get("shell") or "executable" in options:
         raise ToolRefusedError("no shell and no other executable")
 
 
 class Tool:
-    """A program that may be run, resolved and checked once.
+    """Um programa que pode ser rodado, resolvido e conferido uma vez.
 
     Parameters
     ----------
     name : str or Path
-        The name of the program, or the absolute path of it.
+        O nome do programa, ou o caminho absoluto dele.
     allowed : iterable of str, optional
-        The name patterns the caller allows (`fnmatch`); `KNOWN_TOOLS`
-        by default.
+        Os padrões de nome que o chamador permite (`fnmatch`); por
+        padrão, `KNOWN_TOOLS`.
     allow_empty : bool, optional
-        Accept an empty argument.
+        Aceita um argumento vazio.
 
     Raises
     ------
     ToolRefusedError
-        The name is empty, relative, outside the list or not found.
+        O nome está vazio, é relativo, está fora da lista ou não foi
+        encontrado.
     """
 
     def __init__(
@@ -212,24 +214,24 @@ class Tool:
 
     @staticmethod
     def _resolve(name: str, allowed: tuple[str, ...]) -> str:
-        """Check a name and turn it into an absolute path.
+        """Confere um nome e o transforma em um caminho absoluto.
 
         Parameters
         ----------
         name : str
-            The name or absolute path of the program.
+            O nome ou o caminho absoluto do programa.
         allowed : tuple of str
-            The name patterns allowed.
+            Os padrões de nome permitidos.
 
         Returns
         -------
         str
-            The absolute path of the program.
+            O caminho absoluto do programa.
 
         Raises
         ------
         ToolRefusedError
-            The name breaks one of the rules.
+            O nome quebra uma das regras.
         """
         if not name or "\0" in name:
             raise ToolRefusedError("the program has no usable name")
@@ -248,24 +250,24 @@ class Tool:
     def _argv(
         self, args: Sequence[object], external: External | None
     ) -> list[str]:
-        """Check the arguments and put the whole command in order.
+        """Confere os argumentos e põe o comando inteiro em ordem.
 
         Parameters
         ----------
         args : sequence of object
-            The arguments the code wrote.
+            Os argumentos que o código escreveu.
         external : External or None
-            The arguments that come from outside the code.
+            Os argumentos que vêm de fora do código.
 
         Returns
         -------
         list of str
-            The program and its arguments.
+            O programa e seus argumentos.
 
         Raises
         ------
         ToolRefusedError
-            An argument is refused.
+            Um argumento é recusado.
         """
         argv = [self.path, *(_text(a, self.allow_empty) for a in args)]
         if external is None or not external.values:
@@ -286,34 +288,34 @@ class Tool:
         env: Mapping[str, str] | None = None,
         **options: Any,
     ) -> subprocess.CompletedProcess[Any]:
-        """Run the program to its end.
+        """Roda o programa até o fim.
 
         Parameters
         ----------
         args : sequence of str or Path
-            The arguments the code wrote.
+            Os argumentos que o código escreveu.
         timeout : float or None
-            Seconds before the program is killed; `NO_LIMIT` for none.
+            Segundos antes de o programa ser encerrado; `NO_LIMIT` para
+            não haver limite.
         external : External, optional
-            Arguments from a configuration or from outside.
+            Argumentos vindos de uma configuração ou de fora.
         env : mapping of str to str, optional
-            The whole environment; the cleaned one of the process by
-            default.
+            O ambiente inteiro; por padrão, o do processo já limpo.
         **options : Any
-            The other options of `subprocess.run` (`cwd`, `input`,
+            As outras opções de `subprocess.run` (`cwd`, `input`,
             `check`, `capture_output`, `text`, `stdout`...).
 
         Returns
         -------
         subprocess.CompletedProcess
-            The result.
+            O resultado.
 
         Raises
         ------
         ToolRefusedError
-            An argument, or an option such as `shell`, is refused.
+            Um argumento, ou uma opção como `shell`, é recusado.
         ToolTimeoutError
-            The program ran past the timeout.
+            O programa passou do timeout.
         """
         argv = self._argv(args, external)
         _refuse_shell(options)
@@ -345,28 +347,28 @@ class Tool:
         env: Mapping[str, str] | None = None,
         **options: Any,
     ) -> subprocess.Popen[Any]:
-        """Start the program and leave it running.
+        """Inicia o programa e o deixa rodando.
 
         Parameters
         ----------
         args : sequence of str or Path
-            The arguments the code wrote.
+            Os argumentos que o código escreveu.
         external : External, optional
-            Arguments from a configuration or from outside.
+            Argumentos vindos de uma configuração ou de fora.
         env : mapping of str to str, optional
-            The whole environment; the cleaned one by default.
+            O ambiente inteiro; por padrão, o já limpo.
         **options : Any
-            The other options of `subprocess.Popen`.
+            As outras opções de `subprocess.Popen`.
 
         Returns
         -------
         subprocess.Popen
-            The started process.
+            O processo iniciado.
 
         Raises
         ------
         ToolRefusedError
-            An argument, or an option such as `shell`, is refused.
+            Um argumento, ou uma opção como `shell`, é recusado.
         """
         argv = self._argv(args, external)
         _refuse_shell(options)
@@ -381,28 +383,29 @@ def run_tool(
     allowed: Iterable[str] = KNOWN_TOOLS,
     **options: Any,
 ) -> subprocess.CompletedProcess[Any]:
-    """Run a command whose first item is the program.
+    """Roda um comando cujo primeiro item é o programa.
 
     Parameters
     ----------
     argv : sequence of str or Path
-        The program and its arguments.
+        O programa e seus argumentos.
     timeout : float or None
-        Seconds before it is killed; `NO_LIMIT` for none.
+        Segundos antes de ele ser encerrado; `NO_LIMIT` para não haver
+        limite.
     allowed : iterable of str, optional
-        The name patterns allowed for the program.
+        Os padrões de nome permitidos para o programa.
     **options : Any
-        The options of `Tool.run`.
+        As opções de `Tool.run`.
 
     Returns
     -------
     subprocess.CompletedProcess
-        The result.
+        O resultado.
 
     Raises
     ------
     ToolRefusedError
-        The command is empty or breaks a guarantee.
+        O comando está vazio ou quebra uma garantia.
     """
     if not argv:
         raise ToolRefusedError("the command is empty")
@@ -415,26 +418,26 @@ def start_tool(
     allowed: Iterable[str] = KNOWN_TOOLS,
     **options: Any,
 ) -> subprocess.Popen[Any]:
-    """Start a command whose first item is the program.
+    """Inicia um comando cujo primeiro item é o programa.
 
     Parameters
     ----------
     argv : sequence of str or Path
-        The program and its arguments.
+        O programa e seus argumentos.
     allowed : iterable of str, optional
-        The name patterns allowed for the program.
+        Os padrões de nome permitidos para o programa.
     **options : Any
-        The options of `Tool.popen`.
+        As opções de `Tool.popen`.
 
     Returns
     -------
     subprocess.Popen
-        The started process.
+        O processo iniciado.
 
     Raises
     ------
     ToolRefusedError
-        The command is empty or breaks a guarantee.
+        O comando está vazio ou quebra uma garantia.
     """
     if not argv:
         raise ToolRefusedError("the command is empty")
@@ -442,17 +445,17 @@ def start_tool(
 
 
 def allow_only(program: str | Path) -> tuple[str, ...]:
-    """Allow just the program that a configuration or a person chose.
+    """Permite só o programa que a configuração ou a pessoa escolheu.
 
     Parameters
     ----------
     program : str or Path
-        The program, by name or by absolute path.
+        O programa, pelo nome ou pelo caminho absoluto.
 
     Returns
     -------
     tuple of str
-        Its base name with the glob characters escaped, for the
-        `allowed` argument.
+        O nome-base dele com os caracteres de glob escapados, para o
+        argumento `allowed`.
     """
     return (glob.escape(Path(program).name),)

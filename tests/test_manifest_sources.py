@@ -1,4 +1,4 @@
-"""Tests for the `manifest` rule and for `riscv-tools sources`."""
+"""Testes da regra `manifest` e do `riscv-tools sources`."""
 
 import argparse
 from pathlib import Path
@@ -27,25 +27,25 @@ provides:
 
 
 def _write(root: Path, name: str, text: str = "") -> None:
-    """Create a file and the folders above it."""
+    """Cria um arquivo e as pastas acima dele."""
     path = root / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 
 
 def _manifest(root: Path) -> list[str]:
-    """Run only the manifest rule."""
+    """Roda só a regra manifest."""
     return check_tree(root, "memory", ["manifest"])
 
 
 def test_without_provides_the_rule_is_silent(tmp_path: Path) -> None:
-    """A repository that declares nothing has nothing to check."""
+    """Um repositório que nada declara não tem o que conferir."""
     _write(tmp_path, "src/a.vhd")
     check_false(_manifest(tmp_path))
 
 
 def test_a_complete_manifest_passes(tmp_path: Path) -> None:
-    """Every file is listed once and every file exists."""
+    """Cada arquivo é listado uma vez e todos existem."""
     _write(
         tmp_path,
         "paths.yaml",
@@ -60,7 +60,7 @@ def test_a_complete_manifest_passes(tmp_path: Path) -> None:
 
 
 def test_unlisted_missing_duplicate_and_unknown(tmp_path: Path) -> None:
-    """Each kind of mismatch is reported."""
+    """Cada tipo de divergência é relatado."""
     _write(
         tmp_path,
         "paths.yaml",
@@ -83,7 +83,7 @@ def test_unlisted_missing_duplicate_and_unknown(tmp_path: Path) -> None:
 
 
 def test_a_malformed_manifest_is_reported(tmp_path: Path) -> None:
-    """A component without sources is a problem."""
+    """Um componente sem fontes é um problema."""
     _write(tmp_path, "paths.yaml", "provides:\n  a:\n    requires: []\n")
     check_in(
         "manifest a: `sources` is a non-empty list of paths",
@@ -92,7 +92,7 @@ def test_a_malformed_manifest_is_reported(tmp_path: Path) -> None:
 
 
 def test_a_component_may_only_group_others(tmp_path: Path) -> None:
-    """Without sources, a component that requires others is a group."""
+    """Sem fontes, um componente que exige outros é um grupo."""
     _write(tmp_path, "src/a.vhd", "entity a is end;\n")
     _write(
         tmp_path,
@@ -104,7 +104,7 @@ def test_a_component_may_only_group_others(tmp_path: Path) -> None:
 
 
 def test_the_repository_name_defaults_to_the_folder(tmp_path: Path) -> None:
-    """Without `repository`, the root folder names the repository."""
+    """Sem `repository`, a pasta raiz dá o nome do repositório."""
     root = tmp_path / "Mine"
     _write(root, "paths.yaml", "provides:\n  a:\n    sources: [src/a.vhd]\n")
     _write(root, "src/a.vhd")
@@ -112,7 +112,7 @@ def test_the_repository_name_defaults_to_the_folder(tmp_path: Path) -> None:
 
 
 def test_sources_orders_dependencies_first(tmp_path: Path) -> None:
-    """Dependencies of another repository come before the target."""
+    """Dependências de outro repositório vêm antes do alvo."""
     _write(tmp_path, "paths.yaml", UPPER)
     _write(tmp_path, ".gitmodules", "")
     _write(tmp_path, "src/common/paths.yaml", LOWER)
@@ -128,7 +128,7 @@ def test_sources_orders_dependencies_first(tmp_path: Path) -> None:
 
 
 def test_sources_rejects_unknown_targets(tmp_path: Path) -> None:
-    """A component or repository that is not declared fails."""
+    """Um componente ou repositório não declarado falha."""
     _write(tmp_path, "paths.yaml", LOWER)
     with pytest.raises(SourcesError, match="Lower/nope not declared"):
         ordered_sources(tmp_path, ["nope"])
@@ -141,7 +141,7 @@ def test_sources_rejects_unknown_targets(tmp_path: Path) -> None:
 def test_the_subcommand_prints_and_fails(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The command prints one path per line, and exits 2 on error."""
+    """O comando imprime um caminho por linha e sai com 2 em erro."""
     _write(tmp_path, "paths.yaml", LOWER)
     args = argparse.Namespace(root=str(tmp_path), target=["base"])
     cmd_sources(args)
@@ -155,7 +155,7 @@ def test_the_subcommand_prints_and_fails(
 def test_a_file_twice_in_a_component_and_unlisted_in_base_src(
     tmp_path: Path,
 ) -> None:
-    """A repeated line and a file of `base/src/` left out are found."""
+    """Linha repetida e arquivo de `base/src/` de fora são achados."""
     _write(
         tmp_path,
         "paths.yaml",

@@ -1,47 +1,46 @@
-r"""Expand a profile specification into valid extension combinations.
+r"""Expande uma especificação de perfis em combinações válidas.
 
-A core profile is a set of optional extensions on top of a base ISA. A
-specification states the extensions and the rules between them (for
-example M excludes Zmmul), and this module expands it into the
-combinations that obey every rule.
+Um perfil de núcleo é um conjunto de extensões opcionais sobre uma ISA
+base. Uma especificação declara as extensões e as regras entre elas (por
+exemplo, M exclui Zmmul), e este módulo a expande nas combinações que
+obedecem a todas as regras.
 
 ```yaml
-base: rv32                   # name of the profile with no letter
-extensions:                  # order = order of the tokens in the name
+base: rv32                   # nome do perfil sem nenhuma letra
+extensions:                  # a ordem é a dos tokens no nome
   - {name: I,      base_letter: i}                  # rv32+i = rv32i
   - {name: E,      config_key: RVE, base_letter: e}
   - {name: Zicsr,  config_key: ISA_ZICSR}
   - {name: Zicntr, config_key: ISA_ZICNTR,
                    implies: [ISA_ZICSR]}
   - {name: M,      config_key: ISA_M, base_letter: m}
-mutually_exclusive:          # at most one extension of each group
+mutually_exclusive:          # no máximo uma extensão de cada grupo
   - [I, E]
   - [M, Zmmul]
-requires_any:                # at least one of each group (optional)
+requires_any:                # ao menos uma de cada grupo (opcional)
   - [I, E]
 ```
 
-The base letter may also come from the bases:
+A letra da base também pode vir das bases:
 
 ```yaml
-bases:                       # name of the profile with no extension
+bases:                       # nome do perfil sem nenhuma extensão
   - {name: rv32i, config: {RVE: false}}
   - {name: rv32e, config: {RVE: true}}
 ```
 
-A specification with a single base may write `base: rv32i` instead of
-`bases`. Every base is combined with every valid set of extensions, and
-the `config` constants of the base go into the profile before the
-extension ones. An extension with `base_letter` may omit
-`config_key`, as the extension I does: it only gives its letter to the
-name.
+Uma especificação com uma única base pode escrever `base: rv32i` no
+lugar de `bases`. Cada base é combinada com todo conjunto válido de
+extensões, e as constantes de `config` da base entram no perfil antes
+das das extensões. Uma extensão com `base_letter` pode omitir
+`config_key`, como faz a extensão I, que só dá a sua letra ao nome.
 
-A profile is named after its extensions: `base_letter` goes into the
-base name and every other extension adds `_<name in lowercase>`. An
-extension with `implies` also turns on the listed constants, so its name
-never cites the implied extension. An extension with `absent_token` is
-on by default: its name stays out while present, and the token is added
-when it is missing.
+Um perfil é nomeado pelas suas extensões: `base_letter` entra no nome da
+base e cada uma das outras extensões acrescenta `_<nome em minúsculas>`.
+Uma extensão com `implies` também liga as constantes listadas, então o
+nome nunca cita a extensão implicada. Uma extensão com `absent_token`
+vem ligada por padrão: o nome dela fica de fora enquanto está presente,
+e o token é acrescentado quando ela falta.
 """
 
 from __future__ import annotations
@@ -57,7 +56,7 @@ import yaml
 
 @dataclass(frozen=True)
 class Extension:
-    """One optional extension, as shown in the core and in the name."""
+    """Uma extensão opcional, como aparece no núcleo e no nome."""
 
     name: str
     config_key: str | None = None
@@ -69,7 +68,7 @@ class Extension:
 
 @dataclass(frozen=True)
 class Base:
-    """One base ISA, with the config_pkg constants that select it."""
+    """Uma ISA base, com as constantes config_pkg que a selecionam."""
 
     name: str
     config: Mapping[str, bool | int] = field(
@@ -79,7 +78,7 @@ class Base:
 
 @dataclass(frozen=True)
 class Spec:
-    """The bases and extensions of a core and the rules between them."""
+    """As bases e extensões de um núcleo e as regras entre elas."""
 
     bases: tuple[Base, ...]
     extensions: tuple[Extension, ...]
@@ -89,7 +88,7 @@ class Spec:
 
 @dataclass(frozen=True)
 class Profile:
-    """One valid combination of extensions."""
+    """Uma combinação válida de extensões."""
 
     name: str
     extensions: tuple[str, ...]
@@ -103,7 +102,7 @@ def _optional(entry: dict[str, Any], key: str) -> str | None:
 
 
 def _extension(path: Path, entry: dict[str, Any]) -> Extension:
-    """Read one extension, which needs a config_key or a base letter."""
+    """Lê uma extensão, que precisa de config_key ou de letra base."""
     extension = Extension(
         name=str(entry["name"]),
         config_key=_optional(entry, "config_key"),
@@ -143,7 +142,7 @@ def _groups(
 
 
 def _bases(path: Path, raw: dict[str, Any]) -> tuple[Base, ...]:
-    """Read the `base` or the `bases` entry of a specification."""
+    """Lê a entrada `base` ou `bases` de uma especificação."""
     if "base" in raw and "bases" not in raw:
         return (Base(name=str(raw["base"])),)
     entries = cast("list[dict[str, Any]]", raw.get("bases") or [])
@@ -166,24 +165,24 @@ def _bases(path: Path, raw: dict[str, Any]) -> tuple[Base, ...]:
 
 
 def load_spec(path: Path) -> Spec:
-    """Read a profile specification from a YAML file.
+    """Lê uma especificação de perfis de um arquivo YAML.
 
     Parameters
     ----------
     path : Path
-        The YAML file.
+        O arquivo YAML.
 
     Returns
     -------
     Spec
-        The extensions and rules of the file.
+        As extensões e regras do arquivo.
 
     Raises
     ------
     ValueError
-        If the file lacks the base or an extension, repeats a name, has
-        an extension with neither `config_key` nor `base_letter`, or a
-        rule mentions an extension that is not listed.
+        Se falta ao arquivo a base ou uma extensão, se ele repete um
+        nome, tem uma extensão sem `config_key` nem `base_letter`, ou
+        uma regra cita uma extensão não listada.
     """
     loaded: Any = yaml.safe_load(path.read_text())
     raw: dict[str, Any] = {}
@@ -211,7 +210,7 @@ def load_spec(path: Path) -> Spec:
 def _generics(
     present: frozenset[str], base: Base, spec: Spec
 ) -> dict[str, bool | int]:
-    """Give the generics of the base and of the extensions on."""
+    """Dá os generics da base e das extensões ligadas."""
     generics: dict[str, bool | int] = dict(base.config)
     generics.update(
         {
@@ -228,7 +227,7 @@ def _generics(
 
 
 def _missing_group(present: frozenset[str], spec: Spec) -> bool:
-    """Say whether a group is complete but not named by its own name."""
+    """Diz se há um grupo completo, mas não citado pelo próprio nome."""
     on: set[str] = set()
     for e in spec.extensions:
         if e.name in present:
@@ -269,22 +268,22 @@ def _name(present: frozenset[str], base_name: str, spec: Spec) -> str:
 def profile_of(
     spec: Spec, base: Base, present: frozenset[str]
 ) -> Profile | None:
-    """Check one combination against the rules, without expanding.
+    """Verifica uma combinação contra as regras, sem expandir.
 
     Parameters
     ----------
     spec : Spec
-        The bases, extensions and rules.
+        As bases, extensões e regras.
     base : Base
-        The base of the combination.
+        A base da combinação.
     present : frozenset of str
-        The names of the extensions on.
+        Os nomes das extensões ligadas.
 
     Returns
     -------
     Profile or None
-        The profile, or None when a rule refuses the combination or a
-        name is not in the specification.
+        O perfil, ou None quando uma regra recusa a combinação ou um
+        nome não está na especificação.
     """
     names = [e.name for e in spec.extensions]
     if not present <= set(names) or not _valid(present, spec):
@@ -298,7 +297,7 @@ def profile_of(
 
 
 def _of_base(base: Base, names: Sequence[str], spec: Spec) -> list[Profile]:
-    """List the valid combinations of the extensions over one base."""
+    """Lista as combinações válidas das extensões sobre uma base."""
     profiles: list[Profile] = []
     for flags in itertools.product([False, True], repeat=len(names)):
         present = frozenset(
@@ -311,19 +310,19 @@ def _of_base(base: Base, names: Sequence[str], spec: Spec) -> list[Profile]:
 
 
 def expand(spec: Spec) -> list[Profile]:
-    """List every combination of the extensions that obeys the rules.
+    """Lista toda combinação das extensões que obedece às regras.
 
     Parameters
     ----------
     spec : Spec
-        The bases, extensions and rules.
+        As bases, extensões e regras.
 
     Returns
     -------
     list[Profile]
-        The valid profiles, ordered by base (in the order of the
-        specification), then by how many extensions they have and then
-        by the order of the extensions in the specification.
+        Os perfis válidos, ordenados pela base (na ordem da
+        especificação), depois pela quantidade de extensões e depois
+        pela ordem das extensões na especificação.
     """
     names: Sequence[str] = [e.name for e in spec.extensions]
     profiles = [p for b in spec.bases for p in _of_base(b, names, spec)]

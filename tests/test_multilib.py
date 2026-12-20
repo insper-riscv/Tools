@@ -1,4 +1,4 @@
-"""Tests for `check-multilib`."""
+"""Testes do `check-multilib`."""
 
 import json
 import shutil
@@ -29,7 +29,7 @@ needs_toolchain = pytest.mark.skipif(
 
 @pytest.fixture(name="fake")
 def fake_toolchain(tmp_path: Path) -> FakeToolchain:
-    """Make a toolchain with the default library and `rv32im`."""
+    """Monta uma toolchain com a biblioteca padrão e `rv32im`."""
     fake = FakeToolchain(
         tmp_path / "toolchain",
         variants=[
@@ -46,18 +46,18 @@ def fake_toolchain(tmp_path: Path) -> FakeToolchain:
 
 
 def _check(fake: FakeToolchain, march: str, abi: str) -> multilib.Result:
-    """Check a pair with the fake toolchain."""
+    """Confere um par com a toolchain de mentira."""
     toolchain = multilib.Toolchain(fake.gcc, multilib.readelf_of(fake.gcc))
     return multilib.check_request(toolchain, march, abi)
 
 
 def _codes(result: multilib.Result, severity: str = "error") -> set[str]:
-    """Collect the codes of the findings of one severity."""
+    """Junta os códigos dos achados de uma gravidade."""
     return {f.code for f in result.findings if f.severity == severity}
 
 
 def test_the_arch_string_gives_names_without_versions() -> None:
-    """Versions go away, in attributes and in `-march` values."""
+    """As versões somem, nos atributos e nos valores de `-march`."""
     found = parse_arch("rv32i2p1_m2p0_zicsr2p0_zve32x1p0_zvl32b1p0")
     check_equal(found.xlen, 32)
     check_equal(found.names, {"i", "m", "zicsr", "zve32x", "zvl32b"})
@@ -67,7 +67,7 @@ def test_the_arch_string_gives_names_without_versions() -> None:
 
 
 def test_the_header_flags_name_the_abi() -> None:
-    """The float and E bits of `e_flags` become the ABI name."""
+    """Os bits de float e E de `e_flags` viram o nome da ABI."""
     check_equal(abi_of_header(32, 0), "ilp32")
     check_equal(abi_of_header(32, RVE), "ilp32e")
     check_equal(abi_of_header(32, FLOAT_D | 1), "ilp32d")
@@ -75,7 +75,7 @@ def test_the_header_flags_name_the_abi() -> None:
 
 
 def test_readelf_output_is_read_member_by_member() -> None:
-    """Each member of an archive keeps its name and attribute."""
+    """Cada membro de um `.a` mantém o nome e o atributo."""
     text = member("rv32i2p1", name="a.o") + member(None, name="b.o")
     found = parse_readelf(text, "x.a")
     check_equal([info.name for info in found], ["a.o", "b.o"])
@@ -83,7 +83,7 @@ def test_readelf_output_is_read_member_by_member() -> None:
 
 
 def test_the_library_of_the_request_passes(fake: FakeToolchain) -> None:
-    """The variant built for the request has no finding."""
+    """A variante feita para o pedido não tem achado."""
     result = _check(fake, "rv32im", "ilp32")
     check(result.ok)
     check_equal(result.multilib, "rv32im/ilp32")
@@ -93,7 +93,7 @@ def test_the_library_of_the_request_passes(fake: FakeToolchain) -> None:
 def test_unused_extensions_are_told_without_failing(
     fake: FakeToolchain,
 ) -> None:
-    """A library that leaves out an extension only gets a note."""
+    """Biblioteca que deixa uma extensão de fora só ganha uma nota."""
     fake.request("rv32im_zbb", "ilp32", f"{IM}_zbb1p0", "rv32im/ilp32")
     result = _check(fake, "rv32im_zbb", "ilp32")
     check(result.ok)
@@ -104,7 +104,7 @@ def test_unused_extensions_are_told_without_failing(
 def test_a_library_with_an_extension_to_spare_fails(
     fake: FakeToolchain,
 ) -> None:
-    """A library with float serves no core without it."""
+    """Uma biblioteca com float não serve a núcleo sem ele."""
     fake.request("rv32imc", "ilp32", f"{IM}_c2p0", "rv32imfd/ilp32")
     fake.libraries("rv32imfd/ilp32", IMFD)
     result = _check(fake, "rv32imc", "ilp32")
@@ -113,7 +113,7 @@ def test_a_library_with_an_extension_to_spare_fails(
 
 
 def test_a_library_of_another_abi_fails(fake: FakeToolchain) -> None:
-    """The header flags of the objects decide, not the folder name."""
+    """Quem decide são as flags do cabeçalho, não o nome da pasta."""
     fake.libraries("rv32im/ilp32", IM, flags=FLOAT_D)
     result = _check(fake, "rv32im", "ilp32")
     check_equal(_codes(result), {"abi-mismatch"})
@@ -123,7 +123,7 @@ def test_a_library_of_another_abi_fails(fake: FakeToolchain) -> None:
 def test_a_64_bit_request_in_the_default_folder_fails(
     fake: FakeToolchain,
 ) -> None:
-    """A width nothing is built for falls to the 32 bit default."""
+    """Largura sem nada construído cai no padrão de 32 bits."""
     fake.request("rv64i", "lp64", "rv64i2p1", ".", xlen=64)
     result = _check(fake, "rv64i", "lp64")
     check_equal(
@@ -134,7 +134,7 @@ def test_a_64_bit_request_in_the_default_folder_fails(
 def test_a_silent_fall_to_the_default_library_fails(
     fake: FakeToolchain,
 ) -> None:
-    """The `rv32im` library fits, so the default one is a loss."""
+    """A biblioteca `rv32im` serve, e a padrão é uma perda."""
     fake.request("rv32imc_zfh", "ilp32", f"{IM}_c2p0_zfh1p0", ".")
     result = _check(fake, "rv32imc_zfh", "ilp32")
     check_equal(_codes(result), {"root-fallback"})
@@ -144,7 +144,7 @@ def test_a_silent_fall_to_the_default_library_fails(
 def test_the_default_library_serves_what_no_variant_tells_apart(
     fake: FakeToolchain,
 ) -> None:
-    """`Zicsr` comes only with `F` in the variants, so it is right."""
+    """Nas variantes `Zicsr` só vem com `F`, e por isso está certo."""
     fake.request("rv32i_zicsr", "ilp32", "rv32i2p1_zicsr2p0", ".")
     result = _check(fake, "rv32i_zicsr", "ilp32")
     check(result.ok)
@@ -152,7 +152,7 @@ def test_the_default_library_serves_what_no_variant_tells_apart(
 
 
 def test_a_march_the_gcc_refuses_fails(fake: FakeToolchain) -> None:
-    """The message of the compiler reaches the finding."""
+    """A mensagem do compilador chega ao achado."""
     result = _check(fake, "rv32imafdq", "ilp32d")
     check_equal(_codes(result), {"march-refused"})
     check_in("bad -march rv32imafdq", result.findings[0].message)
@@ -161,7 +161,7 @@ def test_a_march_the_gcc_refuses_fails(fake: FakeToolchain) -> None:
 def test_a_library_without_the_attribute_fails(
     fake: FakeToolchain,
 ) -> None:
-    """What cannot be checked does not pass."""
+    """O que não se consegue conferir não passa."""
     fake.libraries("rv32im/ilp32", None, names=("libc.a",))
     result = _check(fake, "rv32im", "ilp32")
     check_equal(_codes(result), {"no-arch-attribute"})
@@ -171,7 +171,7 @@ def test_a_library_without_the_attribute_fails(
 def test_some_objects_without_the_attribute_only_get_a_note(
     fake: FakeToolchain,
 ) -> None:
-    """The rest of the archive is still checked."""
+    """O resto do `.a` continua conferido."""
     archive = fake.root / "lib" / "rv32im" / "ilp32" / "libc.a"
     archive.write_text(member(IM, name="a.o") + member(None, name="b.o"))
     result = _check(fake, "rv32im", "ilp32")
@@ -182,7 +182,7 @@ def test_some_objects_without_the_attribute_only_get_a_note(
 def test_a_missing_c_library_fails_and_a_missing_cxx_one_warns(
     fake: FakeToolchain,
 ) -> None:
-    """A C program cannot link without `libc.a`."""
+    """Um programa C não liga sem `libc.a`."""
     folder = fake.root / "lib" / "rv32im" / "ilp32"
     (folder / "libc.a").unlink()
     (folder / "libstdc++.a").unlink()
@@ -192,7 +192,7 @@ def test_a_missing_c_library_fails_and_a_missing_cxx_one_warns(
 
 
 def _without_prebuilt(fake: FakeToolchain) -> multilib.Toolchain:
-    """Leave the variant `rv32im` with its `libgcc` only."""
+    """Deixa a variante `rv32im` só com a `libgcc` dela."""
     folder = fake.root / "lib" / "rv32im" / "ilp32"
     for path in folder.iterdir():
         if path.name != "libgcc.a":
@@ -203,7 +203,7 @@ def _without_prebuilt(fake: FakeToolchain) -> multilib.Toolchain:
 def test_a_variant_the_generator_serves_passes(
     fake: FakeToolchain,
 ) -> None:
-    """The fallback files are not read; the variant is still checked."""
+    """Arquivos de reserva não são lidos, e a variante é conferida."""
     toolchain = _without_prebuilt(fake)
     result = multilib.check_request(toolchain, "rv32im", "ilp32", True)
     check(result.ok, str(result.findings))
@@ -215,7 +215,7 @@ def test_a_variant_the_generator_serves_passes(
 def test_a_libgcc_the_image_lacks_is_generated(
     fake: FakeToolchain,
 ) -> None:
-    """The `libgcc` of another folder is not read for the variant."""
+    """A `libgcc` de outra pasta não é lida para a variante."""
     toolchain = _without_prebuilt(fake)
     (fake.root / "lib" / "rv32im" / "ilp32" / "libgcc.a").unlink()
     result = multilib.check_request(toolchain, "rv32im", "ilp32", True)
@@ -227,7 +227,7 @@ def test_a_libgcc_the_image_lacks_is_generated(
 def test_no_library_and_no_generator_still_fails(
     fake: FakeToolchain,
 ) -> None:
-    """Without either, a missing `libc.a` is an error."""
+    """Sem nenhum dos dois, faltar `libc.a` é um erro."""
     toolchain = _without_prebuilt(fake)
     for name in ("libc.a", "libm.a", "crt0.o"):
         (fake.root / "lib" / name).unlink()
@@ -243,7 +243,7 @@ def test_the_command_takes_the_generator_into_account(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """`check-multilib` passes with `libs-build` and its sources."""
+    """O `check-multilib` passa com `libs-build` e os fontes dele."""
     _without_prebuilt(fake)
     builder = tmp_path / "libs-build"
     builder.write_text("#!/bin/sh\n", "utf-8")
@@ -260,14 +260,14 @@ def test_the_command_takes_the_generator_into_account(
 
 
 def _platform(path: Path, *extensions: str, base: str = "I") -> None:
-    """Write a platform with a `core` block."""
+    """Grava uma plataforma com um bloco `core`."""
     path.parent.mkdir(parents=True, exist_ok=True)
     core = {"xlen": 32, "base": base, "extensions": list(extensions)}
     path.write_text(yaml.safe_dump({"core": core}))
 
 
 def _matrix(path: Path) -> None:
-    """Write a specification with the profiles `rv32i` and `rv32im`."""
+    """Grava uma especificação com os perfis `rv32i` e `rv32im`."""
     path.parent.mkdir(parents=True, exist_ok=True)
     spec = {
         "base": "rv32i",
@@ -279,7 +279,7 @@ def _matrix(path: Path) -> None:
 
 
 def test_platforms_and_specifications_are_found(tmp_path: Path) -> None:
-    """`--all` takes `core` blocks and profile lists, and no other."""
+    """`--all` aceita blocos `core` e listas de perfil, e só."""
     _platform(tmp_path / "board" / "platform.yaml", "M")
     _platform(tmp_path / "build" / "platform.yaml", "Zicond")
     _matrix(tmp_path / "profiles" / "matrix.yaml")
@@ -293,7 +293,7 @@ def test_platforms_and_specifications_are_found(tmp_path: Path) -> None:
 def test_the_hints_of_a_target_join_its_extensions(
     tmp_path: Path,
 ) -> None:
-    """A target of `new-project` lists the hints apart."""
+    """Um alvo do `new-project` lista as dicas à parte."""
     core = {
         "xlen": 32,
         "base": "I",
@@ -307,7 +307,7 @@ def test_the_hints_of_a_target_join_its_extensions(
 
 
 def test_an_invalid_platform_is_reported(tmp_path: Path) -> None:
-    """A `core` block with an unknown extension is not skipped."""
+    """Um bloco `core` com extensão desconhecida não é pulado."""
     _platform(tmp_path / "platform.yaml", "Zfoo")
     found, broken = multilib.discover([tmp_path])
     check_equal(found, [])
@@ -315,7 +315,7 @@ def test_an_invalid_platform_is_reported(tmp_path: Path) -> None:
 
 
 def test_a_folder_without_platforms_is_an_error(tmp_path: Path) -> None:
-    """A wrong path does not pass with nothing to check."""
+    """Um caminho errado não passa por não ter o que conferir."""
     with pytest.raises(ValueError, match="no platform"):
         multilib.discover([tmp_path])
     with pytest.raises(ValueError, match="not a directory"):
@@ -327,7 +327,7 @@ def _run(
     capfd: pytest.CaptureFixture[str],
     *args: str,
 ) -> tuple[int, str, str]:
-    """Run the CLI and give its status and outputs."""
+    """Roda a CLI e dá o status e as saídas."""
     monkeypatch.setattr("sys.argv", ["riscv-tools", *args])
     status = 0
     try:
@@ -345,7 +345,7 @@ def test_the_command_passes_and_fails_by_status(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """Exit 0 when the libraries serve, 1 when they do not."""
+    """Sai com 0 quando as bibliotecas servem e 1 quando não."""
     command = ["check-multilib", "--gcc", fake.gcc]
     status, out, _ = _run(
         monkeypatch, capfd, *command, "--march", "rv32im", "--mabi", "ilp32"
@@ -364,7 +364,7 @@ def test_the_command_writes_the_json_document(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """`--json` answers with the envelope of the Tools."""
+    """`--json` responde com o envelope do Tools."""
     fake.libraries("rv32im/ilp32", IMFD)
     status, out, _ = _run(
         monkeypatch,
@@ -393,7 +393,7 @@ def test_the_command_checks_each_pair_once(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """Platforms and profiles of the same pair share one result."""
+    """Plataformas e perfis do mesmo par dividem um resultado."""
     project = tmp_path / "project"
     _platform(project / "platform.yaml", "M")
     _matrix(project / "matrix.yaml")
@@ -418,7 +418,7 @@ def test_a_profile_replaces_the_one_of_the_platform(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """The extras of the platform stay, as with every command."""
+    """Os extras da plataforma ficam, como em todo comando."""
     _platform(tmp_path / "platform.yaml", "Zicond", "Zihintpause")
     command = ["check-multilib", "--gcc", fake.gcc, "--platform"]
     _, out, _ = _run(
@@ -448,7 +448,7 @@ def test_the_command_takes_one_mode(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """No request, half a pair and two modes are refused."""
+    """Sem pedido, meio par e dois modos são recusados."""
     status, out, _ = _run(monkeypatch, capfd, "check-multilib", *options)
     check_equal(status, 1)
     check_in("check-multilib:", out)
@@ -456,7 +456,7 @@ def test_the_command_takes_one_mode(
 
 @needs_toolchain
 def test_the_real_gcc_serves_the_default_pair() -> None:
-    """The default library is the one of `rv32i`."""
+    """A biblioteca padrão é a do `rv32i`."""
     toolchain = multilib.Toolchain(
         multilib.GCC, multilib.readelf_of(multilib.GCC)
     )
@@ -468,7 +468,7 @@ def test_the_real_gcc_serves_the_default_pair() -> None:
 
 @needs_toolchain
 def test_the_real_gcc_counts_the_float_that_v_implies() -> None:
-    """`V` brings `F` and `D`, so their library adds no instruction."""
+    """`V` traz `F` e `D`, e a biblioteca deles não soma instrução."""
     toolchain = multilib.Toolchain(
         multilib.GCC, multilib.readelf_of(multilib.GCC)
     )
@@ -484,7 +484,7 @@ def test_the_real_gcc_counts_the_float_that_v_implies() -> None:
 
 @needs_toolchain
 def test_the_real_gcc_refuses_q() -> None:
-    """The compiler of the image has no `Q`."""
+    """O compilador da imagem não tem `Q`."""
     toolchain = multilib.Toolchain(
         multilib.GCC, multilib.readelf_of(multilib.GCC)
     )
@@ -495,7 +495,7 @@ def test_the_real_gcc_refuses_q() -> None:
 def test_an_archive_without_objects_has_nothing_to_check(
     fake: FakeToolchain,
 ) -> None:
-    """The `libm.a` of a libc that keeps the math inside it."""
+    """A `libm.a` de uma libc que guarda a matemática dentro dela."""
     (fake.root / "lib" / "rv32im" / "ilp32" / "libm.a").write_text("")
     result = _check(fake, "rv32im", "ilp32")
     check(result.ok)

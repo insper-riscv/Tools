@@ -1,4 +1,4 @@
-"""certify.board: the pieces that need no board."""
+"""certify.board: as partes que não precisam de placa."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,7 +17,7 @@ SDRAM_BASE = 0x40000000
 
 
 def test_flash_stub_words() -> None:
-    """Flash stub words."""
+    """Palavras do stub da FLASH."""
     fence_i, lui_t0, jr_t0 = flash.flash_stub_words(SDRAM_BASE)
     check_equal(fence_i, 0x0000100F)
     check_equal(lui_t0, 0x400002B7)  # lui t0, 0x40000
@@ -25,13 +25,13 @@ def test_flash_stub_words() -> None:
 
 
 def test_flash_stub_rejects_an_unaligned_base() -> None:
-    """Flash stub rejects an unaligned base."""
+    """O stub da FLASH rejeita uma base desalinhada."""
     with pytest.raises(ValueError):
         flash.flash_stub_words(SDRAM_BASE + 8)
 
 
 def test_elf_symbol(tmp_path: Path) -> None:
-    """Elf symbol."""
+    """Símbolo do ELF."""
     elf = tmp_path / "t.elf"
     symbols = {"tohost": 0x400FFFE0, "main": 0x40000010}
     elf.write_bytes(build_elf([(SDRAM_BASE, bytes(8))], symbols))
@@ -42,20 +42,20 @@ def test_elf_symbol(tmp_path: Path) -> None:
 
 
 def test_image_words_stop_before_tohost(tmp_path: Path) -> None:
-    """Image words stop before tohost."""
+    """As palavras da imagem param antes do tohost."""
     code = bytes(range(8))
     htif = b"\xff" * 8
     elf = tmp_path / "t.elf"
     segments = [(SDRAM_BASE, code), (SDRAM_BASE + 0x20, htif)]
     elf.write_bytes(build_elf(segments, {"tohost": SDRAM_BASE + 0x20}))
-    # the HTIF segment starts at tohost and stays out of the image
+    # o segmento HTIF começa em tohost e fica fora da imagem
     check_equal(flash.image_words(elf, SDRAM_BASE), [0x03020100, 0x07060504])
 
 
 def test_display_follows_each_elf(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """With board_display the display shows AC and the ELF number."""
+    """Com board_display, o display mostra AC e o número do ELF."""
     writes: list[int] = []
     verdicts: Iterator[bool | None] = iter([True, False, None])
 
@@ -105,15 +105,15 @@ def test_display_follows_each_elf(
     )
     check_equal(result, {"a": True, "b": False, "c": None})
     check_equal(writes, [0xAC0001, 0xAC0002, 0xAC0003])
-    # cleared at the start, then set by the failed ELF and by the
-    # timed-out one
+    # limpa no início, depois ligada pelo ELF que falhou e pelo que
+    # estourou o tempo
     check_equal(flags, [False, True, True])
 
 
 def test_flash_stub_sits_at_rom_base(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Flash stub sits at rom base."""
+    """O stub da FLASH fica na base da ROM."""
     written: list[Path] = []
 
     def write_rom(_link: object, _cfg: object, mif: Path, *_a: object) -> bool:
@@ -143,7 +143,7 @@ def test_flash_stub_sits_at_rom_base(
 def _written_as(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, method: str
 ) -> list[str]:
-    """Run an ELF from the FLASH on a fake board; list what it did."""
+    """Roda um ELF da FLASH numa placa falsa e lista o que foi feito."""
     calls: list[str] = []
 
     def write_rom(_link: object, cfg: dict[str, Any], *_a: object) -> bool:
@@ -178,7 +178,7 @@ def _written_as(
 def test_run_elf_flash_follows_the_write_method(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The memory editor needs the pulse of fromhost, the loader not."""
+    """O editor de memória exige o pulso de fromhost e o loader não."""
     check_equal(
         _written_as(monkeypatch, tmp_path, "mem_edit"),
         ["write:mem_edit", "pulse"],
@@ -190,14 +190,14 @@ def test_run_elf_flash_follows_the_write_method(
 
 
 def test_bank_stub_words_jump_to_the_entry() -> None:
-    """The payload of the bank is lui t0 and jalr x0 to the entry."""
+    """O payload do banco é lui t0 e jalr x0 para a entrada."""
     check_equal(flash.bank_stub_words(0x1200), [0x000012B7, 0x20028067])
-    # a low part with the sign bit set is carried into the high part
+    # parte baixa com o bit de sinal ligado gera carry na parte alta
     check_equal(flash.bank_stub_words(0x1800), [0x000022B7, 0x80028067])
 
 
 def test_bank_image_wraps_the_code_in_a_valid_bank() -> None:
-    """The image starts at the bank, with the code at the entry."""
+    """A imagem começa no banco, com o código na entrada."""
     cfg = {
         "instr_banks": {
             "banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]
@@ -218,7 +218,7 @@ def test_bank_image_wraps_the_code_in_a_valid_bank() -> None:
 
 
 def test_bank_image_rejects_an_entry_inside_the_header() -> None:
-    """An entry before the end of the payload is an error."""
+    """Uma entrada antes do fim do payload é um erro."""
     cfg = {
         "instr_banks": {
             "banks": [{"name": "A", "base": 0x1000, "size": 0x1F000}]
@@ -232,10 +232,10 @@ def test_bank_image_rejects_an_entry_inside_the_header() -> None:
         flash.bank_image({}, b"\0" * 4, 0x1200)
 
 
-def testflash_code_of_a_bank_starts_at_the_storage_origin(
+def test_flash_code_of_a_bank_starts_at_the_storage_origin(
     tmp_path: Path,
 ) -> None:
-    """The bank sits at its address inside the raw-addressed storage."""
+    """O banco fica no seu endereço no armazenamento endereçado cru."""
     elf = tmp_path / "t.elf"
     code = bytes(range(16))
     segments = [(0x1200, code), (SDRAM_BASE + 0x20, b"\xff" * 8)]
@@ -258,7 +258,7 @@ def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Code that does not fit the FLASH is reported, not raised."""
+    """Código que não cabe na FLASH é relatado, sem exceção."""
 
     def write_rom(*_a: object) -> bool:
         return True
@@ -296,7 +296,7 @@ def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
 def test_flash_stub_counts_from_the_storage_origin(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With `instr_origin` the stub is not padded up to its address."""
+    """Com `instr_origin`, o stub não é preenchido até o endereço."""
     written: list[Path] = []
 
     def write_rom(_link: object, _cfg: object, mif: Path, *_a: object) -> bool:

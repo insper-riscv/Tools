@@ -1,4 +1,4 @@
-"""Python: ruff, pycodestyle, pydocstyle, pylint, the type checkers."""
+"""Python: ruff, pycodestyle, pydocstyle, pylint e tipagem."""
 
 import json
 import os
@@ -16,19 +16,19 @@ LANGUAGE = "python"
 
 
 def _table(root: Path, *keys: str) -> dict[str, Any]:
-    """Read a table of the `pyproject.toml` of the repository.
+    """Lê uma tabela do `pyproject.toml` do repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     *keys : str
-        The path of the table under `[tool]`.
+        O caminho da tabela dentro de `[tool]`.
 
     Returns
     -------
     dict of str to Any
-        The table; empty when it is absent.
+        A tabela; vazia quando não existe.
     """
     node: Any = tool_tables(root)
     for key in keys:
@@ -39,19 +39,20 @@ def _table(root: Path, *keys: str) -> dict[str, Any]:
 
 
 def _absolute(root: Path, values: object) -> list[str]:
-    """Make a list of paths of the repository absolute.
+    """Torna absoluta uma lista de caminhos do repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     values : object
-        A list of relative paths; anything else gives an empty list.
+        Uma lista de caminhos relativos; qualquer outra coisa dá uma
+        lista vazia.
 
     Returns
     -------
     list of str
-        The paths under the root.
+        Os caminhos dentro da raiz.
     """
     if not isinstance(values, list):
         return []
@@ -59,17 +60,17 @@ def _absolute(root: Path, values: object) -> list[str]:
 
 
 def _toml_inline(value: Any) -> str:
-    """Write a Python value as a TOML inline value.
+    """Escreve um valor do Python como valor TOML em linha.
 
     Parameters
     ----------
     value : Any
-        A string, a list or a mapping of them.
+        Um texto, uma lista ou um mapeamento deles.
 
     Returns
     -------
     str
-        The TOML text of the value.
+        O texto TOML do valor.
     """
     if isinstance(value, dict):
         pairs = (
@@ -84,18 +85,19 @@ def _toml_inline(value: Any) -> str:
 
 
 def _ruff_options(ctx: Context) -> list[str]:
-    """Build the `--config` options of Ruff.
+    """Monta as opções `--config` do Ruff.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of str
-        The reference file first, then what the repository adds: the
-        per-file ignores, the source folders and the exclusions.
+        Primeiro o arquivo de referência, depois o que o repositório
+        acrescenta, que são os ignores por arquivo, as pastas de fontes
+        e as exclusões.
     """
     options = ["--config", str(ctx.reference(LANGUAGE, "ruff.toml"))]
     extra = _table(ctx.root, "ruff")
@@ -117,19 +119,19 @@ def _ruff_options(ctx: Context) -> list[str]:
 
 
 def _pyright_local(root: Path, local: dict[str, Any]) -> dict[str, Any]:
-    """Read what the repository adds to Pyright, with absolute paths.
+    """Lê o que o repositório soma ao Pyright, com caminhos absolutos.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     local : dict of str to Any
-        The `[tool.pyright]` table.
+        A tabela `[tool.pyright]`.
 
     Returns
     -------
     dict of str to Any
-        The search paths, the stubs, the exclusions and the environment.
+        Os caminhos de busca, os stubs, as exclusões e o ambiente.
     """
     added: dict[str, Any] = {}
     for key in ("extraPaths", "exclude"):
@@ -144,19 +146,19 @@ def _pyright_local(root: Path, local: dict[str, Any]) -> dict[str, Any]:
 
 
 def _pyright_config(ctx: Context) -> Path:
-    """Write the Pyright configuration of the run.
+    """Escreve a configuração do Pyright da execução.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     Path
-        A `pyrightconfig.json` in the scratch folder: the reference
-        plus the files and what the repository adds (search paths and
-        the environment), with absolute paths.
+        Um `pyrightconfig.json` na pasta temporária, com a referência
+        mais os arquivos e o que o repositório acrescenta (caminhos de
+        busca e o ambiente), com caminhos absolutos.
     """
     config = cast(
         "dict[str, Any]",
@@ -177,19 +179,19 @@ def _pyright_config(ctx: Context) -> Path:
 
 
 def _interpreter(root: Path) -> Path | None:
-    """Find the Python of the environment the repository installs.
+    """Acha o Python do ambiente que o repositório instala.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     Path or None
-        The `bin/python` of the environment `uv sync` built: the one in
-        `UV_PROJECT_ENVIRONMENT` or `VIRTUAL_ENV`, else `.venv` of the
-        repository; None when there is none.
+        O `bin/python` do ambiente que o `uv sync` criou, que é o de
+        `UV_PROJECT_ENVIRONMENT` ou `VIRTUAL_ENV`, ou então o `.venv` do
+        repositório; None quando não há nenhum.
     """
     named = [
         Path(os.environ[name])
@@ -204,20 +206,20 @@ def _interpreter(root: Path) -> Path | None:
 
 
 def _pyrefly_config(ctx: Context) -> Path:
-    """Write the Pyrefly configuration of the run.
+    """Escreve a configuração do Pyrefly da execução.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     Path
-        A `pyrefly.toml` in the scratch folder: the reference plus the
-        search paths of the repository, with absolute paths, and the
-        Python of the environment the repository installs, which Pyrefly
-        would not find from the scratch folder.
+        Um `pyrefly.toml` na pasta temporária, com a referência mais os
+        caminhos de busca do repositório, absolutos, e o Python do
+        ambiente que o repositório instala, que o Pyrefly não acharia a
+        partir da pasta temporária.
     """
     text = ctx.reference(LANGUAGE, "pyrefly.toml").read_text()
     local = _table(ctx.root, "pyrefly")
@@ -234,17 +236,17 @@ def _pyrefly_config(ctx: Context) -> Path:
 
 
 def _strings(value: object) -> list[str]:
-    """Give the items of a list of a table as text.
+    """Dá como texto os itens de uma lista de uma tabela.
 
     Parameters
     ----------
     value : object
-        A value read from `pyproject.toml`.
+        Um valor lido do `pyproject.toml`.
 
     Returns
     -------
     list of str
-        The items; empty when the value is not a list.
+        Os itens; vazia quando o valor não é uma lista.
     """
     if not isinstance(value, list):
         return []
@@ -252,20 +254,20 @@ def _strings(value: object) -> list[str]:
 
 
 def _matches(path: str, patterns: list[str]) -> bool:
-    """Tell whether a file is named by one of the paths or globs.
+    """Diz se um arquivo é nomeado por um dos caminhos ou globs.
 
     Parameters
     ----------
     path : str
-        The file, relative to the root.
+        O arquivo, relativo à raiz.
     patterns : list of str
-        Files, folders or globs, relative to the root.
+        Arquivos, pastas ou globs, relativos à raiz.
 
     Returns
     -------
     bool
-        True when a pattern is the file, a folder of it or a glob that
-        matches it.
+        Verdadeiro quando um padrão é o arquivo, uma pasta dele ou um
+        glob que o casa.
     """
     parts = PurePosixPath(path)
     return any(
@@ -276,24 +278,26 @@ def _matches(path: str, patterns: list[str]) -> bool:
 
 
 def _narrowed(ctx: Context, included: object, excluded: object) -> list[str]:
-    """Apply the paths of a tool table to the Python files.
+    """Aplica os caminhos da tabela de uma ferramenta aos Python.
 
-    The tools check the files given on the command line whatever their
-    table says, so what the repository declares is applied here.
+    As ferramentas conferem os arquivos dados na linha de comando, diga
+    a tabela o que disser, então o que o repositório declara é aplicado
+    aqui.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
     included : object
-        The paths to keep; every file when the list is empty or absent.
+        Os caminhos a manter; todo arquivo quando a lista é vazia ou não
+        existe.
     excluded : object
-        The paths to leave out.
+        Os caminhos a deixar de fora.
 
     Returns
     -------
     list of str
-        The files left.
+        Os arquivos que sobram.
     """
     keep = _strings(included)
     skip = _strings(excluded)
@@ -305,17 +309,17 @@ def _narrowed(ctx: Context, included: object, excluded: object) -> list[str]:
 
 
 def _complexity(ctx: Context) -> list[str]:
-    """Read the limit of complexity of the reference.
+    """Lê o limite de complexidade da referência.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of str
-        The `--max-complexity-allowed` option with the reference value.
+        A opção `--max-complexity-allowed` com o valor da referência.
     """
     path = ctx.reference(LANGUAGE, "complexipy.toml")
     limit = tomllib.loads(path.read_text())["max-complexity-allowed"]
@@ -323,36 +327,37 @@ def _complexity(ctx: Context) -> list[str]:
 
 
 def _files(ctx: Context) -> list[str]:
-    """Give the Python files of the repository.
+    """Dá os arquivos Python do repositório.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of str
-        The paths relative to the root.
+        Os caminhos relativos à raiz.
     """
     return ctx.files.get(LANGUAGE, [])
 
 
 def _pylint_inputs(ctx: Context) -> tuple[list[str], list[str]]:
-    """Give the options and the files of the Pylint run.
+    """Dá as opções e os arquivos da execução do Pylint.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     tuple of list of str and list of str
-        The `--source-roots` option the repository adds and the files
-        to lint: those with no part of the path in `ignore` of
-        `[tool.pylint.main]`, which Pylint skips only when it walks a
-        folder, not for a file named on the command line.
+        A opção `--source-roots` que o repositório acrescenta e os
+        arquivos a conferir, que são os que não têm nenhuma parte do
+        caminho no `ignore` de `[tool.pylint.main]`. O Pylint só o
+        aplica quando percorre uma pasta, não a um arquivo nomeado na
+        linha de comando.
     """
     table = _table(ctx.root, "pylint", "main")
     ignored = {
@@ -367,17 +372,17 @@ def _pylint_inputs(ctx: Context) -> tuple[list[str], list[str]]:
 
 
 def _runner(ctx: Context) -> list[str]:
-    """Give the prefix of the tools that need the project environment.
+    """Dá o prefixo das ferramentas que precisam do ambiente do projeto.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of str
-        `uv run` when the repository has a lock file, else nothing.
+        `uv run` quando o repositório tem arquivo de lock, senão nada.
     """
     return ["uv", "run"] if (ctx.root / "uv.lock").is_file() else []
 
@@ -389,25 +394,25 @@ def _spec(
     parse: Parser,
     **options: Any,
 ) -> ToolSpec:
-    """Build the spec of a tool with the arguments `paths.yaml` adds.
+    """Monta o spec de uma ferramenta com os argumentos do `paths.yaml`.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
     name : str
-        The name of the tool in the report.
+        O nome da ferramenta no relatório.
     command : list of str
-        The command line.
+        A linha de comando.
     parse : Parser
-        The reader of the output.
+        O leitor da saída.
     **options : Any
-        `fix` and `network` of the spec.
+        O `fix` e o `network` do spec.
 
     Returns
     -------
     ToolSpec
-        The spec; `binary` is the executable the command calls.
+        O spec; `binary` é o executável que o comando chama.
     """
     full = [*command, *ctx.arguments(name)]
     if options.get("fix"):
@@ -423,56 +428,56 @@ _NEEDS = {
 
 
 def _applies(ctx: Context, name: str) -> bool:
-    """Tell whether a tool has what it needs in the repository.
+    """Diz se uma ferramenta tem no repositório o que precisa.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
     name : str
-        The name of the tool.
+        O nome da ferramenta.
 
     Returns
     -------
     bool
-        False for a tool that reads a file the repository lacks: the
-        manifest of `deptry`, the baseline of `codeclone` and the lock
-        file of `uv audit`.
+        Falso para uma ferramenta que lê um arquivo que o repositório
+        não tem, como o manifesto do `deptry`, a baseline do `codeclone`
+        e o arquivo de lock do `uv audit`.
     """
     needed = _NEEDS.get(name)
     return needed is None or (ctx.root / needed).is_file()
 
 
 def _semgrep_excludes(ctx: Context) -> list[str]:
-    """Give `semgrep` the globs the guides leave out.
+    """Dá ao `semgrep` os globs que os guias deixam de fora.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of str
-        One `--exclude` for each glob of `tree.guides.exclude`.
+        Um `--exclude` para cada glob de `tree.guides.exclude`.
     """
     return [f"--exclude={glob}" for glob in excluded_globs(ctx.root)]
 
 
 def _deptry_excludes(ctx: Context) -> list[str]:
-    """Give `deptry` the globs the guides leave out.
+    """Dá ao `deptry` os globs que os guias deixam de fora.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of str
-        `--extend-exclude` options: the ones of `[tool.deptry]`, which
-        the command line would replace, and one for each glob of
-        `tree.guides.exclude`. Empty when there is no glob.
+        Opções `--extend-exclude`, com as de `[tool.deptry]`, que a
+        linha de comando substituiria, e uma para cada glob de
+        `tree.guides.exclude`. Vazia quando não há glob.
     """
     globs = excluded_globs(ctx.root)
     if not globs:
@@ -483,21 +488,21 @@ def _deptry_excludes(ctx: Context) -> list[str]:
 
 
 def _codeclone(ctx: Context) -> ToolSpec:
-    """Build the check of duplicated code.
+    """Monta a verificação de código duplicado.
 
-    `codeclone` has no option that excludes a path, so when
-    `tree.guides.exclude` names Python files it runs over a copy of the
-    repository without them.
+    O `codeclone` não tem opção que exclua um caminho, então quando o
+    `tree.guides.exclude` nomeia arquivos Python ele roda sobre uma
+    cópia do repositório sem eles.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     ToolSpec
-        The `codeclone` check.
+        A verificação do `codeclone`.
     """
     mirror = mirror_without(ctx)
     if mirror is None:
@@ -514,17 +519,17 @@ def _codeclone(ctx: Context) -> ToolSpec:
 
 
 def specs(ctx: Context) -> list[ToolSpec]:
-    """List the tools of the Python guide.
+    """Lista as ferramentas do guia de Python.
 
     Parameters
     ----------
     ctx : Context
-        The repository and the guides folder.
+        O repositório e a pasta dos guias.
 
     Returns
     -------
     list of ToolSpec
-        The checks, in the order the report lists them.
+        As verificações, na ordem em que o relatório as lista.
     """
     files = _files(ctx)
     ref = ctx.reference

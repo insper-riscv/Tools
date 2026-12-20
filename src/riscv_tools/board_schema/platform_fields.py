@@ -1,10 +1,10 @@
-"""Read the board fields of a `platform.yaml`.
+"""Lê os campos de placa de um `platform.yaml`.
 
-A platform that names a board (`board` or `boards`) also chooses the
-backend of its external memories, its clocks, its console and the roles
-of inputs and outputs it wants. The older fields (the map, the profile,
-the peripherals) belong to the memory map module; this one reads only
-the new ones, with the same checks of type as the other catalog files.
+Uma plataforma que nomeia uma placa (`board` ou `boards`) também escolhe
+o backend das memórias externas, os clocks, o console e os papéis de
+entradas e saídas que quer. Os campos mais antigos (o mapa, o perfil, os
+periféricos) são do módulo do mapa de memória, e este lê só os novos,
+com as mesmas checagens de tipo dos outros arquivos do catálogo.
 """
 
 from dataclasses import dataclass
@@ -34,26 +34,27 @@ CLOCK_NAMES = ("core", "fetch", "mem")
 
 @dataclass(frozen=True)
 class MemoryUse:
-    """How the platform realizes one external memory.
+    """Como a plataforma realiza uma memória externa.
 
     Parameters
     ----------
     external : bool
-        Whether the region sits behind the external port of the core.
+        Se a região fica atrás da porta externa do core.
     backend : str or None
-        `emulado` or `dispositivo`, None for an internal region.
+        `emulado` ou `dispositivo`, None numa região interna.
     device : str or None
-        The kind of device, with the backend `dispositivo`.
+        O tipo de dispositivo, com o backend `dispositivo`.
     latency : tuple of int or None
-        The first and the next access, in cycles, of an emulated memory.
+        O primeiro acesso e o seguinte, em ciclos, de uma memória
+        emulada.
     sector_bytes : int or None
-        The sector of an emulated instruction memory.
+        O setor de uma memória de instruções emulada.
     fetch : bool
-        Whether the instruction port of the core also reaches the data
-        memory (execution from the data memory).
+        Se a porta de instruções do core também alcança a memória de
+        dados (execução a partir da memória de dados).
     storage : str
-        Where the FPGA keeps an emulated memory: `block` (blocks of
-        data memory) or `lut` (logic).
+        Onde a FPGA guarda uma memória emulada, `block` (blocos de
+        memória de dados) ou `lut` (lógica).
     """
 
     external: bool
@@ -67,20 +68,20 @@ class MemoryUse:
 
 @dataclass(frozen=True)
 class Clock:
-    """One clock the platform asks for.
+    """Um clock que a plataforma pede.
 
     Parameters
     ----------
     mhz : float
-        The frequency.
+        A frequência.
     phase_ps : int
-        The phase against the reference, in picoseconds.
+        A fase em relação à referência, em picossegundos.
     cas_latency : int or None
-        The CAS latency of the SDRAM (`mem` only); None keeps the
-        default of the controller.
+        A latência CAS da SDRAM (só no `mem`); None mantém o padrão do
+        controlador.
     pin_phase_ps : int or None
-        The phase of the SDRAM pin clock (`mem` only); None keeps the
-        one of the board.
+        A fase do clock do pino da SDRAM (só no `mem`); None mantém a da
+        placa.
     """
 
     mhz: float
@@ -91,14 +92,14 @@ class Clock:
 
 @dataclass(frozen=True)
 class IoNeed:
-    """A role of inputs and outputs the platform wants.
+    """Um papel de entradas e saídas que a plataforma quer.
 
     Parameters
     ----------
     count : int
-        How many units (LEDs, switches, digits).
+        Quantas unidades (LEDs, chaves, dígitos).
     need : str
-        `required` or `optional`.
+        `required` ou `optional`.
     """
 
     count: int
@@ -107,14 +108,14 @@ class IoNeed:
 
 @dataclass(frozen=True)
 class PlatformTargets:
-    """The boards a platform is built on.
+    """As placas sobre as quais uma plataforma é construída.
 
     Parameters
     ----------
     board : str
-        `auto` or a board name.
+        `auto` ou o nome de uma placa.
     boards : tuple of str
-        The boards the platform is built on.
+        As placas sobre as quais a plataforma é construída.
     """
 
     board: str
@@ -123,14 +124,14 @@ class PlatformTargets:
 
 @dataclass(frozen=True)
 class PlatformConsoleIo:
-    """The console and the inputs and outputs of a platform.
+    """O console e as entradas e saídas de uma plataforma.
 
     Parameters
     ----------
     console : str
-        `jtag` or `pins`.
+        `jtag` ou `pins`.
     io : dict of str to IoNeed
-        The roles of inputs and outputs.
+        Os papéis de entradas e saídas.
     """
 
     console: str
@@ -139,28 +140,27 @@ class PlatformConsoleIo:
 
 @dataclass(frozen=True)
 class PlatformBoardFields:
-    """The board fields of a platform.
+    """Os campos de placa de uma plataforma.
 
-    Every field of `targets` and `wiring` is also a read-only attribute
-    (`fields.board` reads `fields.targets.board`).
+    Cada campo de `targets` e de `wiring` também é um atributo somente
+    leitura (`fields.board` lê `fields.targets.board`).
 
     Parameters
     ----------
     name : str
-        The platform name.
+        O nome da plataforma.
     targets : PlatformTargets
-        The `board` and the `boards` of the platform.
+        O `board` e as `boards` da plataforma.
     memories : dict of str to MemoryUse
-        The external memories, keyed `rom` and `ram`.
+        As memórias externas, com as chaves `instr` e `data`.
     clocks : dict of str to Clock
-        The clocks, keyed `core`, `fetch` and `mem`.
+        Os clocks, com as chaves `core`, `fetch` e `mem`.
     wiring : PlatformConsoleIo
-        The console and the roles of inputs and outputs.
+        O console e os papéis de entradas e saídas.
     top : tuple of str
-        The components whose closure holds the `needs`.
+        Os componentes cujo fecho contém os `needs`.
     video : PlatformVideo or None
-        What the platform asks of the video output; None when it asks
-        for none.
+        O que a plataforma pede da saída de vídeo; None quando não pede.
     """
 
     name: str
@@ -177,62 +177,62 @@ class PlatformBoardFields:
     io: ClassVar[Delegate[dict[str, IoNeed]]] = Delegate("wiring")
 
     def candidates(self) -> tuple[str, ...]:
-        """List the boards the platform has to be checked against.
+        """Lista as placas contra as quais a plataforma é conferida.
 
         Returns
         -------
         tuple of str
-            The named board and the `boards` list, without repeats;
-            empty when the board is `auto` and the list is empty.
+            A placa nomeada e a lista `boards`, sem repetições; vazio
+            quando a placa é `auto` e a lista é vazia.
         """
         named = () if self.board == "auto" else (self.board,)
         return tuple(dict.fromkeys((*named, *self.boards)))
 
 
 def declares_board(platform: dict[str, Any]) -> bool:
-    """Tell whether a platform uses the board fields.
+    """Diz se uma plataforma usa os campos de placa.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        True when `board` or `boards` is written.
+        True quando `board` ou `boards` está escrito.
     """
     return "board" in platform or "boards" in platform
 
 
 def _is_power_of_two(value: int) -> bool:
-    """Tell whether an integer is a power of two.
+    """Diz se um inteiro é uma potência de dois.
 
     Parameters
     ----------
     value : int
-        The number.
+        O número.
 
     Returns
     -------
     bool
-        True when exactly one bit is set.
+        True quando há exatamente um bit ligado.
     """
     return value > 0 and value & (value - 1) == 0
 
 
 def _latency(entry: Section) -> tuple[int, int] | None:
-    """Read the `latency` of an emulated memory.
+    """Lê a `latency` de uma memória emulada.
 
     Parameters
     ----------
     entry : Section
-        The memory.
+        A memória.
 
     Returns
     -------
     tuple of int or None
-        The first and the next access.
+        O primeiro acesso e o seguinte.
     """
     latency = entry.section("latency", required=False)
     if latency is None:
@@ -246,18 +246,18 @@ def _latency(entry: Section) -> tuple[int, int] | None:
 def _check_combination(
     entry: Section, key: str, use: MemoryUse, several: bool
 ) -> None:
-    """Check which fields may appear together in a memory.
+    """Confere que campos podem aparecer juntos numa memória.
 
     Parameters
     ----------
     entry : Section
-        The memory.
+        A memória.
     key : str
-        `rom` or `ram`.
+        `instr` ou `data`.
     use : MemoryUse
-        What was read.
+        O que foi lido.
     several : bool
-        The fetch reaches an external data memory whatever its type is.
+        A busca alcança uma memória de dados externa de qualquer tipo.
     """
     if use.external and use.backend is None:
         entry.fail("backend", "is required when external is true")
@@ -273,18 +273,18 @@ def _check_combination(
 def _check_emulated_only(
     entry: Section, key: str, use: MemoryUse, several: bool
 ) -> None:
-    """Check the fields that only an emulated memory may have.
+    """Confere os campos que só uma memória emulada pode ter.
 
     Parameters
     ----------
     entry : Section
-        The memory.
+        A memória.
     key : str
-        `rom` or `ram`.
+        `instr` ou `data`.
     use : MemoryUse
-        What was read.
+        O que foi lido.
     several : bool
-        The fetch reaches an external data memory whatever its type is.
+        A busca alcança uma memória de dados externa de qualquer tipo.
     """
     if use.backend != "emulado" and "latency" in entry.raw:
         entry.fail("latency", "is only valid with the backend emulado")
@@ -301,21 +301,21 @@ def _check_emulated_only(
 def _memory_use(
     parent: Section, key: str, several: bool = False
 ) -> MemoryUse | None:
-    """Read `memory.rom` or `memory.ram`.
+    """Lê `memory.instr` ou `memory.data`.
 
     Parameters
     ----------
     parent : Section
-        The `memory` section.
+        A seção `memory`.
     key : str
-        `rom` or `ram`.
+        `instr` ou `data`.
     several : bool, optional
-        The fetch reaches an external data memory whatever its type is.
+        A busca alcança uma memória de dados externa de qualquer tipo.
 
     Returns
     -------
     MemoryUse or None
-        The memory; None when it is absent.
+        A memória; None quando ausente.
     """
     entry = parent.section(key, required=False)
     if entry is None:
@@ -351,17 +351,17 @@ def _memory_use(
 
 
 def _mem_clock(entry: Section) -> tuple[int | None, int | None]:
-    """Read the fields that only the `mem` clock has.
+    """Lê os campos que só o clock `mem` tem.
 
     Parameters
     ----------
     entry : Section
-        The `clocks.mem` section.
+        A seção `clocks.mem`.
 
     Returns
     -------
     tuple of (int or None, int or None)
-        The CAS latency and the phase of the SDRAM pin clock.
+        A latência CAS e a fase do clock do pino da SDRAM.
     """
     return (
         entry.integer("cas_latency", required=False, minimum=2),
@@ -370,17 +370,17 @@ def _mem_clock(entry: Section) -> tuple[int | None, int | None]:
 
 
 def _clocks(top: Section) -> dict[str, Clock]:
-    """Read the `clocks` section.
+    """Lê a seção `clocks`.
 
     Parameters
     ----------
     top : Section
-        The platform.
+        A plataforma.
 
     Returns
     -------
     dict of str to Clock
-        The clocks the platform asks for.
+        Os clocks que a plataforma pede.
     """
     section = top.section("clocks")
     found: dict[str, Clock] = {}
@@ -401,17 +401,17 @@ def _clocks(top: Section) -> dict[str, Clock]:
 
 
 def _io(top: Section) -> dict[str, IoNeed]:
-    """Read the `io` section.
+    """Lê a seção `io`.
 
     Parameters
     ----------
     top : Section
-        The platform.
+        A plataforma.
 
     Returns
     -------
     dict of str to IoNeed
-        The roles the platform wants.
+        Os papéis que a plataforma quer.
     """
     section = top.section("io", required=False)
     found: dict[str, IoNeed] = {}
@@ -432,22 +432,21 @@ def _io(top: Section) -> dict[str, IoNeed]:
 
 
 def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
-    """List the memories of each side after the first.
+    """Lista as memórias de cada lado depois da primeira.
 
-    The first ones are `memory.rom` and `memory.ram`.
-    `memory_map.segments` already checked the type of each of the
-    others.
+    As primeiras são `memory.instr` e `memory.data`. O
+    `memory_map.segments` já conferiu o tipo de cada uma das outras.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of str to MemoryUse
-        The memories, keyed `rom1`, `ram1` and so on; empty with one
-        memory per side.
+        As memórias, com as chaves `instr1`, `data1` e assim por diante;
+        vazio com uma memória por lado.
     """
     return {
         f"{key}{part.index}": MemoryUse(
@@ -465,19 +464,19 @@ def _more_memories(platform: dict[str, Any]) -> dict[str, MemoryUse]:
 
 
 def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
-    """Read the external memories of the `memory` section.
+    """Lê as memórias externas da seção `memory`.
 
     Parameters
     ----------
     top : Section
-        The platform.
+        A plataforma.
     platform : dict of str to Any
-        The loaded platform, for the other memories of each side.
+        A plataforma carregada, para as outras memórias de cada lado.
 
     Returns
     -------
     dict of str to MemoryUse
-        The memories, keyed `rom`, `ram` and the ones of
+        As memórias, com as chaves `instr`, `data` e as de
         `_more_memories`.
     """
     memory = top.section("memory")
@@ -496,25 +495,26 @@ def _memories(top: Section, platform: dict[str, Any]) -> dict[str, MemoryUse]:
 
 
 def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
-    """Read the board fields of a platform, checking their types.
+    """Lê os campos de placa de uma plataforma, conferindo os tipos.
 
-    The fields of the map are not read here, and the keys this function
-    does not know are left to the module that owns them.
+    Os campos do mapa não são lidos aqui, e as chaves que esta função
+    não conhece ficam para o módulo que é dono delas.
 
     Parameters
     ----------
     platform : dict of str to Any
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     PlatformBoardFields
-        The fields.
+        Os campos.
 
     Raises
     ------
     SchemaError
-        If a field is missing, misspelled or of the wrong type.
+        Se um campo faltar, estiver escrito errado ou tiver o tipo
+        errado.
     """
     problems: list[str] = []
     top = Section("platform", platform, problems)
@@ -546,17 +546,17 @@ def parse_platform_fields(platform: dict[str, Any]) -> PlatformBoardFields:
 
 
 def read_platform_file(path: Path) -> dict[str, Any]:
-    """Read a platform file with its `extends:` chain resolved.
+    """Lê um arquivo de plataforma com a cadeia `extends:` resolvida.
 
     Parameters
     ----------
     path : Path
-        The platform YAML.
+        O YAML da plataforma.
 
     Returns
     -------
     dict of str to Any
-        The platform merged over its bases.
+        A plataforma mesclada sobre suas bases.
     """
     data = read_config(path)
     normalize(data, path)

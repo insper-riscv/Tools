@@ -15,13 +15,13 @@ PLATFORM: dict[str, Any] = {
 
 
 def _messages(platform: dict[str, Any]) -> str:
-    """Join the problems of a platform."""
+    """Junta os problemas de uma plataforma."""
     return " ".join(str(p) for p in validate_platform(platform))
 
 
 @pytest.mark.parametrize("value", [True, False, "True", "1 + False"])
 def test_a_boolean_is_not_a_number(value: bool | str) -> None:
-    """A YAML `yes` in a numeric field is an error, not 1."""
+    """Um `yes` do YAML em campo numérico é erro, não 1."""
     with pytest.raises(ValueError, match="boolean"):
         evaluate(value)
 
@@ -41,7 +41,7 @@ def test_a_boolean_is_not_a_number(value: bool | str) -> None:
 def test_a_negative_address_or_size_is_a_problem(
     section: str, index: int | str, key: str | None, value: str
 ) -> None:
-    """The map names the field with the wrong sign."""
+    """O mapa diz o campo com o sinal errado."""
     platform = deepcopy(PLATFORM)
     if key is None:
         platform[section][index] = value

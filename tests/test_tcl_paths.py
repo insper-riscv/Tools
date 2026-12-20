@@ -1,4 +1,4 @@
-"""A file name given to a Tcl script is never a command."""
+"""Um nome de arquivo dado a um script Tcl nunca é comando."""
 
 import shutil
 from pathlib import Path
@@ -39,7 +39,7 @@ source $env(SCRIPT)
 def test_a_tcl_path_is_never_a_pipeline(
     tmp_path: Path, script: str, status: str, args: str
 ) -> None:
-    """`open "|command"` would run a program; the path stays a path."""
+    """`open "|command"` rodaria um programa. Caminho segue caminho."""
     driver = tmp_path / "driver.tcl"
     driver.write_text(DRIVER % status, encoding="utf-8")
     run_tool(

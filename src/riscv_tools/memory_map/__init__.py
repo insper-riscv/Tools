@@ -1,4 +1,4 @@
-"""Check that every copy of a platform's memory map agrees."""
+"""Confere se todas as cópias do mapa de uma plataforma concordam."""
 
 from riscv_tools.memory_map.checks import (
     check_memory_map,

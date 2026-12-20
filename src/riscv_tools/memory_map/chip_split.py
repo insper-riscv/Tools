@@ -1,10 +1,10 @@
-"""Split one memory chip between the two memories of a platform.
+"""Divide um chip de memória entre as duas memórias de uma plataforma.
 
-A chip (today the SDRAM) can hold the instruction segment and the data
-segment at the same time. The platform says where each segment starts
-inside the chip with `offset` (in bytes), so the split is whatever the
-platform wants (32 MiB and 32 MiB, 16 MiB and 48 MiB, 48 MiB and 16
-MiB, or any other), and nothing here fixes a size or a bit.
+Um chip (hoje a SDRAM) pode ter o segmento de instruções e o de dados
+ao mesmo tempo. A plataforma diz onde cada segmento começa dentro do
+chip com `offset` (em bytes), então a divisão é a que a plataforma
+quiser (32 MiB e 32 MiB, 16 MiB e 48 MiB, 48 MiB e 16 MiB ou outra), e
+nada aqui fixa um tamanho ou um bit.
 
 ```yaml
 memory:
@@ -16,22 +16,22 @@ memory:
        on_bus: true}
 ```
 
-The core addresses a segment by its SoC address `A` in `[base, base +
-size)`, and the chip by `offset + (A - base)`. The top turns the first
-into the second without a subtraction whenever it can.
+O núcleo endereça um segmento pelo endereço `A` do SoC em `[base, base +
+size)`, e o chip por `offset + (A - base)`. O topo transforma o primeiro
+no segundo sem uma subtração sempre que pode.
 
-1. `low_bits` is the smallest `w` such that the segment does not cross
-   a multiple of `2**w` in the SoC address, so the low `w` bits of `A`
-   walk the segment.
-2. When `offset - (base mod 2**w)` is a multiple of `2**w`, the bits of
-   the chip address above `w` are a constant (`fixed_high`), and the
-   address is the concatenation of that constant with the low `w` bits.
-   This costs no logic.
-3. Otherwise the chip address is the low `w` bits plus the constant
-   `delta`, one adder of constant (`aligned` is false).
+1. `low_bits` é o menor `w` tal que o segmento não cruza um múltiplo de
+   `2**w` no endereço do SoC, então os `w` bits baixos de `A` percorrem
+   o segmento.
+2. Quando `offset - (base mod 2**w)` é múltiplo de `2**w`, os bits do
+   endereço do chip acima de `w` são uma constante (`fixed_high`), e o
+   endereço é a concatenação dessa constante com os `w` bits baixos.
+   Isso não custa lógica.
+3. Caso contrário, o endereço do chip são os `w` bits baixos mais a
+   constante `delta`, um somador de constante (`aligned` é falso).
 
-A segment without `offset` keeps the address of the SoC as it is, as
-before.
+Um segmento sem `offset` mantém o endereço do SoC como ele é, como
+antes.
 """
 
 from dataclasses import dataclass
@@ -55,25 +55,25 @@ _SIDES = (("instr", INSTR, "instructions"), ("data", DATA, "data"))
 
 @dataclass(frozen=True)
 class ChipWindow:
-    """Where one region sits inside its chip.
+    """Onde uma região fica dentro do chip dela.
 
     Parameters
     ----------
     name : str
-        The region (`FLASH` or `RAM`).
+        A região (`INSTR` ou `DATA`).
     base : int
-        The first SoC address of the region.
+        O primeiro endereço da região no SoC.
     size : int
-        The bytes of the region.
+        Os bytes da região.
     offset : int
-        The byte of the chip where the region starts.
+        O byte do chip onde a região começa.
     low_bits : int
-        The width of the low part of the SoC address that walks the
-        region.
+        A largura da parte baixa do endereço do SoC que percorre a
+        região.
     delta : int
-        `offset - (base mod 2**low_bits)`, the constant that turns the
-        low part of the SoC address into the chip address (negative
-        when the region starts above its offset).
+        `offset - (base mod 2**low_bits)`, a constante que transforma a
+        parte baixa do endereço do SoC no endereço do chip (negativa
+        quando a região começa acima do seu deslocamento).
     """
 
     name: str
@@ -85,30 +85,30 @@ class ChipWindow:
 
     @property
     def aligned(self) -> bool:
-        """Say whether the chip address needs no adder.
+        """Diz se o endereço do chip dispensa somador.
 
         Returns
         -------
         bool
-            True when `delta` is a non-negative multiple of
+            True quando `delta` é um múltiplo não negativo de
             `2**low_bits`.
         """
         return self.delta >= 0 and self.delta % (1 << self.low_bits) == 0
 
     @property
     def fixed_high(self) -> int:
-        """Give the constant of the chip bits above the low bits.
+        """Devolve a constante dos bits do chip acima dos bits baixos.
 
         Returns
         -------
         int
-            `delta >> low_bits` when `aligned`, 0 otherwise.
+            `delta >> low_bits` quando `aligned`, senão 0.
         """
         return self.delta >> self.low_bits if self.aligned else 0
 
     @property
     def end(self) -> int:
-        """Give the first chip byte after the region.
+        """Devolve o primeiro byte do chip depois da região.
 
         Returns
         -------
@@ -119,19 +119,19 @@ class ChipWindow:
 
 
 def low_bits(base: int, size: int) -> int:
-    """Find the narrowest low part that walks a region without wrapping.
+    """Acha a parte baixa mais estreita que percorre sem dar a volta.
 
     Parameters
     ----------
     base : int
-        The first SoC address.
+        O primeiro endereço no SoC.
     size : int
-        The bytes.
+        Os bytes.
 
     Returns
     -------
     int
-        The smallest `w` with `(base mod 2**w) + size <= 2**w`.
+        O menor `w` com `(base mod 2**w) + size <= 2**w`.
     """
     bits = max(size - 1, 1).bit_length()
     while (base % (1 << bits)) + size > 1 << bits:
@@ -140,20 +140,20 @@ def low_bits(base: int, size: int) -> int:
 
 
 def _device(platform: dict[str, Any], key: str) -> str | None:
-    """Read the device behind `rom` or `ram`.
+    """Lê o dispositivo por trás de `instr` ou `data`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     key : str
-        `rom` or `ram`.
+        `instr` ou `data`.
 
     Returns
     -------
     str or None
-        The `device` of `memory.<key>`; None without one. With several
-        memories on a side, its key is `sdram` when one of them is.
+        O `device` de `memory.<key>`; None sem ele. Com várias memórias
+        de um lado, a chave dele é `sdram` quando uma delas é.
     """
     part = sdram_part if key == "instr" else data_sdram_part
     if part(platform) is not None:
@@ -168,18 +168,18 @@ def _device(platform: dict[str, Any], key: str) -> str | None:
 def _declared(
     platform: dict[str, Any],
 ) -> list[tuple[str, str, int, int, Any]]:
-    """List the regions that write `offset`.
+    """Lista as regiões que escrevem `offset`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of tuple
-        For each region with an `offset`: the key (`rom` or `ram`), the
-        region name, the base, the size and the raw offset.
+        Para cada região com `offset`, a chave (`instr` ou `data`), o
+        nome da região, a base, o tamanho e o deslocamento cru.
     """
     regions = {str(r["name"]): r for r in platform_list(platform, "regions")}
     found: list[tuple[str, str, int, int, Any]] = []
@@ -210,18 +210,18 @@ def _declared(
 
 
 def windows(platform: dict[str, Any]) -> dict[str, ChipWindow]:
-    """Give the chip window of each region that writes `offset`.
+    """Devolve a janela no chip de cada região que escreve `offset`.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform, already checked by `problems`.
+        A plataforma carregada, já conferida por `problems`.
 
     Returns
     -------
     dict of {str: ChipWindow}
-        Keyed by the region name (`FLASH`, `RAM`); a region without
-        `offset` is not in it.
+        Indexado pelo nome da região (`INSTR`, `DATA`); uma região sem
+        `offset` não aparece.
     """
     out: dict[str, ChipWindow] = {}
     for _, name, base, size, raw in _declared(platform):
@@ -236,25 +236,25 @@ def windows(platform: dict[str, Any]) -> dict[str, ChipWindow]:
 def _offset_problems(
     platform: dict[str, Any], key: str, name: str, size: int, raw: Any
 ) -> list[Mismatch]:
-    """Check the `offset` of one region.
+    """Confere o `offset` de uma região.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     key : str
-        `rom` or `ram`.
+        `instr` ou `data`.
     name : str
-        The region.
+        A região.
     size : int
-        The bytes of the region.
+        Os bytes da região.
     raw : Any
-        The offset as written.
+        O deslocamento como escrito.
 
     Returns
     -------
     list of Mismatch
-        The problems of this offset alone.
+        Os problemas só deste deslocamento.
     """
     where = f"memory {name}.offset"
     if _device(platform, key) != OFFSET_DEVICE:
@@ -279,18 +279,18 @@ def _offset_problems(
 
 
 def _sharing_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check two regions that sit in the same chip.
+    """Confere duas regiões que ficam no mesmo chip.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        A missing `offset` on one of the two regions and an overlap of
-        the two ranges of the chip.
+        Um `offset` ausente em uma das duas regiões e uma sobreposição
+        dos dois intervalos do chip.
     """
     devices = [_device(platform, key) for key, _, _ in _SIDES]
     # Várias memórias de dados sem SDRAM não dividem o chip.
@@ -326,21 +326,21 @@ def _sharing_problems(platform: dict[str, Any]) -> list[Mismatch]:
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check the `offset` of the segments of a platform.
+    """Confere o `offset` dos segmentos de uma plataforma.
 
-    The sum of the segments against the capacity of the chip is a rule
-    of the board (V10 and V2), because only the board knows the chip.
+    A soma dos segmentos contra a capacidade do chip é uma regra da
+    placa (V10 e V2), porque só a placa conhece o chip.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        One per offset that is not valid and one per pair of regions
-        that overlap or lack their offset.
+        Um por deslocamento inválido e um por par de regiões que se
+        sobrepõem ou a que falta o deslocamento.
     """
     found: list[Mismatch] = []
     for key, name, _, size, raw in _declared(platform):

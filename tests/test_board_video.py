@@ -1,4 +1,4 @@
-"""Tests of the video role: schema, resolution and rules V20-V22."""
+"""Testes do papel de vídeo, com esquema, resolução e regras V20-V22."""
 
 from pathlib import Path
 from typing import Any
@@ -36,17 +36,17 @@ from riscv_tools.board_video import (
 
 
 def _modes() -> dict[str, Any]:
-    """Read the modes of the tests with the real reader."""
+    """Lê os modos dos testes com o leitor real."""
     return parse_video_modes(video_modes())
 
 
 def _plan(request: PlatformVideo, role: VideoRole = ROLE) -> VideoPlan:
-    """Resolve a request on the role of the tests."""
+    """Resolve um pedido sobre o papel dos testes."""
     return plan_video(role, _modes(), request)
 
 
 def test_a_board_reads_its_video_role() -> None:
-    """The role keeps the kind, the bits, the prefix and the modes."""
+    """O papel guarda o tipo, os bits, o prefixo e os modos."""
     board = parse_board(video_board())
     check_equal(board.video, ROLE)
     check_in("leds", board.io)
@@ -54,7 +54,7 @@ def test_a_board_reads_its_video_role() -> None:
 
 
 def test_a_board_without_video_has_none() -> None:
-    """The role is optional."""
+    """O papel é opcional."""
     check_equal(parse_board(fresh_board()).video, None)
 
 
@@ -79,7 +79,7 @@ def test_a_board_without_video_has_none() -> None:
 def test_a_wrong_video_field_is_reported(
     field: str, value: Any, message: str
 ) -> None:
-    """Each mistake of the role has a message with its path."""
+    """Cada erro do papel tem uma mensagem com o seu caminho."""
     raw = video_board(modes=("640x480@60",))
     raw["io"]["video"][field] = value
     with pytest.raises(SchemaError) as bad:
@@ -88,7 +88,7 @@ def test_a_wrong_video_field_is_reported(
 
 
 def test_the_catalog_of_modes_is_read() -> None:
-    """The totals, the porches and the polarity are typed."""
+    """Os totais, os porches e a polaridade têm tipo."""
     mode = _modes()["800x600@60"]
     check_equal((mode.width, mode.height, mode.refresh_hz), (800, 600, 60))
     check_equal(mode.pixel_clock_mhz, 40)
@@ -98,7 +98,7 @@ def test_the_catalog_of_modes_is_read() -> None:
 
 
 def test_a_mode_total_must_add_up() -> None:
-    """A total that is not visible + porches + sync is refused."""
+    """Um total que não é visível + porches + sync é recusado."""
     raw = video_modes()
     raw["modes"]["640x480@60"]["horizontal"]["total"] = 801
     with pytest.raises(SchemaError) as bad:
@@ -111,7 +111,7 @@ def test_a_mode_total_must_add_up() -> None:
 
 
 def test_a_mode_name_must_match_its_visible_area() -> None:
-    """The name and the visible area cannot disagree."""
+    """O nome e a área visível não podem discordar."""
     raw = video_modes()
     raw["modes"]["640x480@60"]["vertical"] = raw["modes"]["800x600@60"][
         "vertical"
@@ -126,7 +126,7 @@ def test_a_mode_name_must_match_its_visible_area() -> None:
 
 
 def test_an_unknown_mode_key_is_refused() -> None:
-    """A misspelled key of a mode is not ignored."""
+    """Uma chave de modo escrita errada não é ignorada."""
     raw = video_modes()
     raw["modes"]["640x480@60"]["clock"] = 25
     with pytest.raises(SchemaError):
@@ -134,18 +134,18 @@ def test_an_unknown_mode_key_is_refused() -> None:
 
 
 def _platform_video(text: str) -> PlatformVideo | None:
-    """Read the video request of a platform written in YAML."""
+    """Lê o pedido de vídeo de uma plataforma escrita em YAML."""
     return read_platform_video(yaml.safe_load(text))
 
 
 def test_a_platform_without_video_asks_for_none() -> None:
-    """Nothing is planned when the platform does not mention video."""
+    """Nada é planejado quando a plataforma não menciona vídeo."""
     check_equal(read_platform_video(fresh_platform()), None)
     check_equal(parse_platform_fields(fresh_platform()).video, None)
 
 
 def test_an_empty_video_request_takes_the_board_default() -> None:
-    """`io.video: {}`, a null value and the peripheral ask for it."""
+    """`io.video: {}`, um valor nulo e o periférico pedem vídeo."""
     check_equal(_platform_video("io: {video: {}}"), PlatformVideo())
     check_equal(_platform_video("io: {video: null}"), PlatformVideo())
     peripheral = "peripherals: [{name: VIDEO, base: 0x10, size: 16}]"
@@ -153,7 +153,7 @@ def test_an_empty_video_request_takes_the_board_default() -> None:
 
 
 def test_an_unquoted_aspect_is_understood() -> None:
-    """YAML reads 16:9 as a number; the reader still gets the aspect."""
+    """O YAML lê 16:9 como número, e o leitor obtém a proporção."""
     wide = _platform_video("io: {video: {aspect: 16:9}}")
     check_equal(wide, PlatformVideo.of(aspect="16:9"))
     classic = _platform_video("io: {video: {aspect: '4:3'}}")
@@ -161,7 +161,7 @@ def test_an_unquoted_aspect_is_understood() -> None:
 
 
 def test_the_other_request_fields_are_read() -> None:
-    """Every field of the request lands in the record."""
+    """Cada campo do pedido chega ao registro."""
     request = _platform_video(
         "io: {video: {width: 1280, height: 720, refresh_hz: 60, "
         "channel_bits: 4, fb_width: 320, fb_height: 200, "
@@ -192,21 +192,21 @@ def test_the_other_request_fields_are_read() -> None:
     ],
 )
 def test_a_wrong_request_is_reported(text: str, message: str) -> None:
-    """Each mistake of the request has a message with its path."""
+    """Cada erro do pedido tem uma mensagem com o seu caminho."""
     with pytest.raises(SchemaError) as bad:
         _platform_video(f"io: {{video: {text}}}")
     check(any(message in problem for problem in bad.value.problems))
 
 
 def test_the_video_role_does_not_become_a_count_and_need() -> None:
-    """`io.video` is not read as `{count, need}`."""
+    """`io.video` não é lido como `{count, need}`."""
     fields = parse_platform_fields(video_platform(aspect="4:3"))
     check_equal(fields.video, PlatformVideo.of(aspect="4:3"))
     check("video" not in fields.io)
 
 
 def test_the_default_mode_is_the_board_default() -> None:
-    """Without a field the mode is the `default_mode`."""
+    """Sem nenhum campo o modo é o `default_mode`."""
     plan = _plan(PlatformVideo())
     check_equal(plan.mode.name, "640x480@60")
     check_equal((plan.fb_width, plan.fb_height), (640, 480))
@@ -214,7 +214,7 @@ def test_the_default_mode_is_the_board_default() -> None:
 
 
 def test_an_aspect_picks_the_largest_mode_of_the_board() -> None:
-    """The board lists 800x600 as 4:3 and 1280x720 as 16:9."""
+    """A placa lista 800x600 como 4:3 e 1280x720 como 16:9."""
     check_equal(_plan(PlatformVideo.of(aspect="4:3")).mode.name, "800x600@60")
     check_equal(
         _plan(PlatformVideo.of(aspect="16:9")).mode.name, "1280x720@60"
@@ -222,7 +222,7 @@ def test_an_aspect_picks_the_largest_mode_of_the_board() -> None:
 
 
 def test_an_aspect_ignores_the_modes_the_board_does_not_list() -> None:
-    """1024x768 is 4:3 in the catalog but not in the board modes."""
+    """1024x768 é 4:3 no catálogo, mas não está nos modos da placa."""
     role = VideoRole("vga", 8, "VGA", "640x480@60", ("640x480@60",))
     with pytest.raises(VideoError) as bad:
         _plan(PlatformVideo.of(aspect="16:9"), role)
@@ -231,13 +231,13 @@ def test_an_aspect_ignores_the_modes_the_board_does_not_list() -> None:
 
 
 def test_a_size_finds_the_mode_in_the_catalog() -> None:
-    """The size 800x600 gives the mode of the catalog."""
+    """O tamanho 800x600 dá o modo do catálogo."""
     plan = _plan(PlatformVideo.of(width=800, height=600))
     check_equal(plan.mode.name, "800x600@60")
 
 
 def test_a_size_prefers_the_default_and_the_listed_refresh() -> None:
-    """Two refresh rates of one size: the one the board lists wins."""
+    """Entre duas taxas de um tamanho, vence a que a placa lista."""
     check_equal(
         _plan(PlatformVideo.of(width=640, height=480)).mode.name, "640x480@60"
     )
@@ -248,7 +248,7 @@ def test_a_size_prefers_the_default_and_the_listed_refresh() -> None:
 
 
 def test_a_size_that_is_not_in_the_catalog_lists_the_known_modes() -> None:
-    """The message names what the catalog has."""
+    """A mensagem cita o que o catálogo tem."""
     with pytest.raises(VideoError) as bad:
         _plan(PlatformVideo.of(width=320, height=200))
     check_in("io.video 320x200 is not in video-modes.yaml", str(bad.value))
@@ -256,7 +256,7 @@ def test_a_size_that_is_not_in_the_catalog_lists_the_known_modes() -> None:
 
 
 def test_the_aspect_must_match_the_size() -> None:
-    """1280x720 is 16:9, so asking 4:3 for it is refused."""
+    """1280x720 é 16:9, então pedir 4:3 para ele é recusado."""
     request = PlatformVideo.of(width=1280, height=720, aspect="4:3")
     with pytest.raises(VideoError) as bad:
         _plan(request)
@@ -264,13 +264,13 @@ def test_the_aspect_must_match_the_size() -> None:
 
 
 def test_the_aspect_is_reduced_to_lowest_terms() -> None:
-    """1280x1024 is 5:4, which neither accepted aspect covers."""
+    """1280x1024 é 5:4, que nenhuma proporção aceita cobre."""
     check_equal(aspect_of(1280, 1024), "5:4")
     check_equal(aspect_of(1920, 1080), "16:9")
 
 
 def test_a_mode_outside_the_manual_needs_the_mark() -> None:
-    """1024x768 exists in the catalog but the board does not list it."""
+    """1024x768 existe no catálogo, mas a placa não o lista."""
     request = PlatformVideo.of(width=1024, height=768)
     with pytest.raises(VideoError) as bad:
         _plan(request)
@@ -283,7 +283,7 @@ def test_a_mode_outside_the_manual_needs_the_mark() -> None:
 
 
 def test_the_channel_bits_cannot_exceed_the_board() -> None:
-    """A 4 bit board refuses 8 bits per channel."""
+    """Uma placa de 4 bits recusa 8 bits por canal."""
     role = VideoRole("vga", 4, "VGA", "640x480@60", ("640x480@60",))
     with pytest.raises(VideoError) as bad:
         _plan(PlatformVideo.of(channel_bits=8), role)
@@ -296,20 +296,20 @@ def test_the_channel_bits_cannot_exceed_the_board() -> None:
 
 
 def test_the_framebuffer_cannot_exceed_the_visible_area() -> None:
-    """A 800x600 framebuffer does not fit a 640x480 mode."""
+    """Um framebuffer 800x600 não cabe em um modo 640x480."""
     with pytest.raises(VideoError) as bad:
         _plan(PlatformVideo.of(fb_width=800, fb_height=600))
     check_in("framebuffer 800x600 is larger", str(bad.value))
 
 
 def test_the_refresh_alone_cannot_choose_a_mode() -> None:
-    """The refresh rate only narrows a size or an aspect."""
+    """A taxa de atualização só restringe tamanho ou proporção."""
     with pytest.raises(VideoError):
         resolve_mode(ROLE, _modes(), PlatformVideo.of(refresh_hz=60))
 
 
 def test_the_generics_describe_the_timing() -> None:
-    """The top gets the totals, the sync, the polarity and the frame."""
+    """O top recebe os totais, o sync, a polaridade e o quadro."""
     plan = _plan(PlatformVideo.of(aspect="16:9", fb_width=320, fb_height=200))
     generics = dict(line.split(" => ") for line in plan.generics())
     check_equal(generics["video_kind"], '"vga"')
@@ -335,32 +335,32 @@ def _check(
     platform: dict[str, Any],
     board: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Lay out the catalog and return the messages of the platform."""
+    """Monta o catálogo e retorna as mensagens da plataforma."""
     write_video_catalog(root, board)
     return [f"{f.rule} {f}" for f in check_platform(platform, root)]
 
 
 def test_a_clean_video_platform_passes(tmp_path: Path) -> None:
-    """The default mode at 25 MHz fits the PLL and the memory."""
+    """O modo padrão a 25 MHz cabe no PLL e na memória."""
     check_equal(
         _check(tmp_path, video_platform(fb_width=160, fb_height=100)), []
     )
 
 
 def test_a_platform_without_video_ignores_the_catalog(tmp_path: Path) -> None:
-    """A board with video and a platform that does not ask for it."""
+    """Uma placa com vídeo e uma plataforma que não o pede."""
     check_equal(_check(tmp_path, fresh_platform()), [])
 
 
 def test_v20_a_board_without_video(tmp_path: Path) -> None:
-    """Asking for video on a board that has none is an error."""
+    """Pedir vídeo em uma placa que não o tem é um erro."""
     board = fresh_board()
     found = _check(tmp_path, video_platform(), board)
     check_equal(found, ["V20 E io.video asked but board 'bd' has no io.video"])
 
 
 def test_v20_a_catalog_without_the_mode(tmp_path: Path) -> None:
-    """The mode of the board that the catalog lacks is named."""
+    """O modo da placa que falta no catálogo é citado."""
     modes = video_modes()
     del modes["modes"]["640x480@60"]
     write_video_catalog(tmp_path, modes=modes)
@@ -370,7 +370,7 @@ def test_v20_a_catalog_without_the_mode(tmp_path: Path) -> None:
 
 
 def test_v20_the_mismatched_aspect_is_an_error(tmp_path: Path) -> None:
-    """The message says what the size really is."""
+    """A mensagem diz qual é de fato a proporção do tamanho."""
     request = video_platform(width=800, height=600, aspect="16:9")
     check_equal(
         _check(tmp_path, request),
@@ -379,7 +379,7 @@ def test_v20_the_mismatched_aspect_is_an_error(tmp_path: Path) -> None:
 
 
 def test_v20_outside_the_manual_warns_when_marked(tmp_path: Path) -> None:
-    """The mark turns the error into a warning."""
+    """A marca transforma o erro em aviso."""
     request = video_platform(
         width=1024,
         height=768,
@@ -394,7 +394,7 @@ def test_v20_outside_the_manual_warns_when_marked(tmp_path: Path) -> None:
 
 
 def test_v20_channel_bits_above_the_board(tmp_path: Path) -> None:
-    """A 4 bit board refuses 8 bits per channel."""
+    """Uma placa de 4 bits recusa 8 bits por canal."""
     found = _check(
         tmp_path,
         video_platform(channel_bits=8, fb_width=160, fb_height=100),
@@ -405,7 +405,7 @@ def test_v20_channel_bits_above_the_board(tmp_path: Path) -> None:
 
 
 def test_v21_the_pll_cannot_make_the_pixel_clock(tmp_path: Path) -> None:
-    """74.25 MHz is not an integer divider of any VCO from 50 MHz."""
+    """74,25 MHz não divide inteiro nenhum VCO a partir de 50 MHz."""
     found = _check(
         tmp_path, video_platform(aspect="16:9", fb_width=160, fb_height=100)
     )
@@ -417,7 +417,7 @@ def test_v21_the_pll_cannot_make_the_pixel_clock(tmp_path: Path) -> None:
 def test_v21_names_the_other_clocks_when_they_are_the_cause(
     tmp_path: Path,
 ) -> None:
-    """A pixel clock the PLL makes alone but not with the platform."""
+    """Clock de pixel que o PLL gera só, mas não com a plataforma."""
     board = video_board()
     platform = video_platform(fb_width=160, fb_height=100)
     platform["clocks"]["core"] = {"mhz": 33, "phase_ps": 0}
@@ -427,7 +427,7 @@ def test_v21_names_the_other_clocks_when_they_are_the_cause(
 
 
 def test_v22_the_framebuffer_does_not_fit(tmp_path: Path) -> None:
-    """320x200 indexed plus palette needs 57 blocks, and 50 exist."""
+    """320x200 indexado mais a paleta pede 57 blocos, e existem 50."""
     board = video_board(blocks=50)
     request = video_platform(fb_width=320, fb_height=200)
     found = _check(tmp_path, request, board)
@@ -438,7 +438,7 @@ def test_v22_the_framebuffer_does_not_fit(tmp_path: Path) -> None:
 
 
 def test_v22_the_direct_format_has_no_palette(tmp_path: Path) -> None:
-    """160x100 direct at 8 bits per channel is 32 bits per pixel."""
+    """160x100 direto com 8 bits por canal são 32 bits por pixel."""
     board = video_board(blocks=50)
     request = video_platform(
         fb_width=160, fb_height=100, pixel_format="direct"
@@ -450,7 +450,7 @@ def test_v22_the_direct_format_has_no_palette(tmp_path: Path) -> None:
 
 
 def test_v22_the_framebuffer_must_fit_the_window(tmp_path: Path) -> None:
-    """The default 640x480 indexed takes more words than the window."""
+    """O padrão 640x480 indexado ocupa mais palavras que a janela."""
     found = _check(tmp_path, video_platform())
     check_equal(len(found), 1)
     check(found[0].startswith("V22 E framebuffer 640x480 at 8 bits per"))
@@ -458,7 +458,7 @@ def test_v22_the_framebuffer_must_fit_the_window(tmp_path: Path) -> None:
 
 
 def test_the_indexed_format_is_the_default() -> None:
-    """Eight bits per pixel and a palette of 256 colors."""
+    """Oito bits por pixel e uma paleta de 256 cores."""
     plan = _plan(PlatformVideo.of(fb_width=320, fb_height=200))
     check_equal(plan.pixel_format, "indexed")
     check_equal(plan.pixel_bits, 8)
@@ -468,7 +468,7 @@ def test_the_indexed_format_is_the_default() -> None:
 
 
 def test_the_direct_format_has_the_storage_of_the_entity() -> None:
-    """Three channels in 16 bits when they fit, else 32; no palette."""
+    """Três canais em 16 bits se couberem, senão em 32, sem paleta."""
     narrow = VideoRole("vga", 4, "VGA", "640x480@60", ("640x480@60",))
     four = _plan(
         PlatformVideo.of(pixel_format="direct", channel_bits=4), narrow
@@ -482,7 +482,7 @@ def test_the_direct_format_has_the_storage_of_the_entity() -> None:
 
 
 def test_the_indexed_palette_follows_the_channel_width() -> None:
-    """The palette of a 4 bit board has 12 bit entries."""
+    """A paleta de uma placa de 4 bits tem entradas de 12 bits."""
     narrow = VideoRole("vga", 4, "VGA", "640x480@60", ("640x480@60",))
     plan = _plan(PlatformVideo.of(fb_width=320, fb_height=200), narrow)
     check_equal(plan.pixel_bits, 8)
@@ -490,7 +490,7 @@ def test_the_indexed_palette_follows_the_channel_width() -> None:
 
 
 def test_the_scale_is_the_largest_that_fits() -> None:
-    """320x200 doubles in 640x480; the default 640x480 stays at one."""
+    """320x200 dobra em 640x480, e o padrão 640x480 fica em um."""
     check_equal(_plan(PlatformVideo.of(fb_width=320, fb_height=200)).scale, 2)
     check_equal(_plan(PlatformVideo()).scale, 1)
     wide = _plan(PlatformVideo.of(aspect="16:9", fb_width=320, fb_height=200))
@@ -498,7 +498,7 @@ def test_the_scale_is_the_largest_that_fits() -> None:
 
 
 def test_a_scale_is_taken_when_it_fits() -> None:
-    """A smaller scale is honored; a larger one is refused."""
+    """Uma escala menor é respeitada e uma maior é recusada."""
     check_equal(
         _plan(PlatformVideo.of(fb_width=320, fb_height=200, scale=1)).scale, 1
     )
@@ -508,7 +508,7 @@ def test_a_scale_is_taken_when_it_fits() -> None:
 
 
 def test_the_format_and_the_scale_are_read_from_the_platform() -> None:
-    """`pixel_format` and `scale` land in the request."""
+    """`pixel_format` e `scale` chegam ao pedido."""
     request = _platform_video("io: {video: {pixel_format: direct, scale: 2}}")
     check_equal(request, PlatformVideo.of(pixel_format="direct", scale=2))
     with pytest.raises(SchemaError) as bad:
@@ -517,7 +517,7 @@ def test_the_format_and_the_scale_are_read_from_the_platform() -> None:
 
 
 def test_the_entity_generics_use_the_names_of_the_video_entity() -> None:
-    """The names are the generics of `video` in the Peripherals."""
+    """Os nomes são os generics de `video` no Peripherals."""
     plan = _plan(PlatformVideo.of(fb_width=320, fb_height=200))
     generics = dict(line.split(" => ") for line in plan.entity_generics())
     check_equal(generics["pixel_format"], '"indexed"')
@@ -530,7 +530,7 @@ def test_the_entity_generics_use_the_names_of_the_video_entity() -> None:
 
 
 def test_v22_a_smaller_framebuffer_fits(tmp_path: Path) -> None:
-    """The remedy of the message works."""
+    """A correção sugerida pela mensagem funciona."""
     board = video_board(blocks=100)
     found = _check(
         tmp_path, video_platform(fb_width=160, fb_height=100), board
@@ -539,13 +539,13 @@ def test_v22_a_smaller_framebuffer_fits(tmp_path: Path) -> None:
 
 
 def _video_problems(root: Path) -> list[str]:
-    """List the catalog problems that concern the video."""
+    """Lista os problemas do catálogo que tratam de vídeo."""
     problems = check_catalog(Catalog.for_root(root))
     return [problem for problem in problems if "video" in problem]
 
 
 def test_the_catalog_check_wants_the_modes(tmp_path: Path) -> None:
-    """A board mode missing from the catalog is a catalog problem."""
+    """Um modo da placa que falta no catálogo é um problema dele."""
     write_video_catalog(tmp_path)
     check_equal(_video_problems(tmp_path), [])
     modes = video_modes()
@@ -561,7 +561,7 @@ def test_the_catalog_check_wants_the_modes(tmp_path: Path) -> None:
 
 
 def test_the_catalog_check_wants_the_video_pins(tmp_path: Path) -> None:
-    """The prefix of the video signals has to exist in the pins file."""
+    """O prefixo dos sinais de vídeo tem de existir nos pinos."""
     board = video_board()
     board["io"]["video"]["signals"] = "HDMI"
     write_video_catalog(tmp_path, board)
@@ -572,7 +572,7 @@ def test_the_catalog_check_wants_the_video_pins(tmp_path: Path) -> None:
 
 
 def test_an_invalid_catalog_of_modes_is_reported(tmp_path: Path) -> None:
-    """The catalog check and the V1 rule both read the file."""
+    """A verificação do catálogo e a regra V1 leem o mesmo arquivo."""
     modes = video_modes()
     modes["modes"]["640x480@60"]["horizontal"]["total"] = 1
     write_video_catalog(tmp_path, modes=modes)

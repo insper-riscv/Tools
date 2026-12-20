@@ -1,8 +1,8 @@
-"""End-to-end test of the FreeRTOS files, run in Spike.
+"""Teste de ponta a ponta dos arquivos do FreeRTOS, rodado no Spike.
 
-They need a GCC configured with picolibc (the `ci-elf` image of the
-Infra repository) and Spike. The linker script, the start-up code and
-the atomic calls come from the generator, as a project gets them.
+Eles precisam de um GCC configurado com picolibc (a imagem `ci-elf` do
+repositório Infra) e do Spike. O script de link, o código de partida e
+as chamadas atômicas vêm do gerador, como um projeto os recebe.
 """
 
 import shutil
@@ -38,7 +38,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _generate(tmp_path: Path, **section: Any) -> None:
-    """Write the three files for the memory map of the tests."""
+    """Grava os três arquivos do mapa de memória dos testes."""
     platform = freertos_platform(**section)
     (tmp_path / "platform.yaml").write_text(dump_platform(platform))
     write_all(tmp_path / "platform.yaml", tmp_path)
@@ -47,7 +47,7 @@ def _generate(tmp_path: Path, **section: Any) -> None:
 def _link(
     tmp_path: Path, march: str, *, atomics: bool = True
 ) -> subprocess.CompletedProcess[str]:
-    """Link the test program with the generated files."""
+    """Faz o link do programa de teste com os arquivos gerados."""
     sources = [tmp_path / "out" / "crt0.S", MAIN, SYMBOLS]
     if atomics:
         sources.append(tmp_path / "out" / "atomics.c")
@@ -75,7 +75,7 @@ def _link(
 
 
 def _symbols(elf: Path) -> dict[str, int]:
-    """Read the symbols of an ELF."""
+    """Lê os símbolos de um ELF."""
     out = nm_listing(NM, elf)
     found: dict[str, int] = {}
     for line in out.splitlines():
@@ -86,7 +86,7 @@ def _symbols(elf: Path) -> dict[str, int]:
 
 
 def _spike(elf: Path, march: str) -> int:
-    """Run the ELF from `_start` in Spike and give its exit code."""
+    """Roda o ELF de `_start` no Spike e dá o código de saída."""
     entry = _symbols(elf)["_start"]
     cmd = [SPIKE, f"--isa={march}", "-m0x0:0x200000", "--disable-dtb"]
     return run_spike([*cmd, f"--pc={entry:#x}", str(elf)], 20.0).returncode
@@ -96,7 +96,7 @@ def _spike(elf: Path, march: str) -> int:
 def test_the_program_runs_with_and_without_the_a_extension(
     tmp_path: Path, march: str
 ) -> None:
-    """Data, bss, TLS, the stack and the atomics all work."""
+    """Data, bss, TLS, a pilha e as operações atômicas funcionam."""
     _generate(tmp_path)
     done = _link(tmp_path, march)
     check_equal(done.returncode, 0, done.stderr)
@@ -106,7 +106,7 @@ def test_the_program_runs_with_and_without_the_a_extension(
 def test_without_the_shim_a_core_without_a_does_not_link(
     tmp_path: Path,
 ) -> None:
-    """The atomic calls are what the generated file supplies."""
+    """As chamadas atômicas são o que o arquivo gerado fornece."""
     _generate(tmp_path)
     done = _link(tmp_path, "rv32im_zicsr", atomics=False)
     check_equal(done.returncode, 1)
@@ -114,7 +114,7 @@ def test_without_the_shim_a_core_without_a_does_not_link(
 
 
 def test_the_stack_ends_at_the_top_of_the_ram(tmp_path: Path) -> None:
-    """`__stack_top` is the RAM limit; the size is the one asked."""
+    """`__stack_top` é o limite da RAM e o tamanho é o pedido."""
     _generate(tmp_path, stack_size="8K")
     check_equal(_link(tmp_path, "rv32im_zicsr").returncode, 0)
     found = _symbols(tmp_path / "t.elf")
@@ -124,7 +124,7 @@ def test_the_stack_ends_at_the_top_of_the_ram(tmp_path: Path) -> None:
 
 
 def test_the_heap_lies_between_the_bss_and_the_stack(tmp_path: Path) -> None:
-    """Without `heap_size` the heap takes what the program leaves."""
+    """Sem `heap_size`, o heap ocupa o que o programa deixa livre."""
     _generate(tmp_path)
     check_equal(_link(tmp_path, "rv32im_zicsr").returncode, 0)
     found = _symbols(tmp_path / "t.elf")
@@ -133,7 +133,7 @@ def test_the_heap_lies_between_the_bss_and_the_stack(tmp_path: Path) -> None:
 
 
 def test_a_heap_size_bounds_the_heap(tmp_path: Path) -> None:
-    """With `heap_size` the heap ends that many bytes from its start."""
+    """Com `heap_size`, o heap termina esses bytes após o começo."""
     _generate(tmp_path, heap_size="16K")
     check_equal(_link(tmp_path, "rv32im_zicsr").returncode, 0)
     found = _symbols(tmp_path / "t.elf")
@@ -143,7 +143,7 @@ def test_a_heap_size_bounds_the_heap(tmp_path: Path) -> None:
 def test_the_atomics_build_with_the_warnings_as_errors(
     tmp_path: Path,
 ) -> None:
-    """The types match the built-in declarations of GCC."""
+    """Os tipos batem com as declarações embutidas do GCC."""
     _generate(tmp_path)
     flags = ["-march=rv32im_zicsr", "-mabi=ilp32", "-Os", "-std=gnu23"]
     warnings = ["-Wall", "-Wextra", "-Werror", "--specs=picolibc.specs"]

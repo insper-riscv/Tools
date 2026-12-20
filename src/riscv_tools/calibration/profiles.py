@@ -1,11 +1,10 @@
-"""The list of profiles to measure, read from a data file.
+"""A lista dos perfis a medir, lida de um arquivo de dados.
 
-``boards/calibration/profiles/<family>.yaml`` names the profiles of
-section 7.6 of the plan: for each one, what to change in the
-``platform.yaml`` of the project and which generics to pass to the
-compile command. The profile name is the one of the Core's matrix
-(``rv32im_zicntr_zifencei``), and the base and the extensions are read
-from it.
+``boards/calibration/profiles/<family>.yaml`` nomeia os perfis da seção
+7.6 do plano. Para cada um, diz o que mudar no ``platform.yaml`` do
+projeto e que generics passar ao comando de compilação. O nome do perfil
+é o da matriz do Core (``rv32im_zicntr_zifencei``), e a base e as
+extensões são lidas dele.
 """
 
 import re
@@ -36,14 +35,14 @@ _ID = re.compile(r"(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 @dataclass(frozen=True)
 class CacheSizes:
-    """The caches of a profile.
+    """As caches de um perfil.
 
     Parameters
     ----------
     icache_kbit : int
-        Instruction cache in kbit.
+        Cache de instruções em kbit.
     dcache_kbit : int
-        Data cache in kbit.
+        Cache de dados em kbit.
     """
 
     icache_kbit: int = 32
@@ -52,16 +51,16 @@ class CacheSizes:
 
 @dataclass(frozen=True)
 class Role:
-    """What a profile is for in the fit.
+    """Para que um perfil serve no ajuste.
 
     Parameters
     ----------
     holdout : bool
-        Left out of the fit, to validate it.
+        Fica fora do ajuste, para validá-lo.
     outside : bool
-        Measured but outside the linear domain of the model (for
-        instance a cache the synthesis turns into registers): neither
-        fitted nor counted in the errors.
+        Medido, mas fora do domínio linear do modelo (por exemplo, uma
+        cache que a síntese transforma em registradores), e por isso não
+        entra no ajuste nem nos erros.
     """
 
     holdout: bool = False
@@ -70,27 +69,27 @@ class Role:
 
 @dataclass(frozen=True)
 class ProfileDef:
-    """One profile to measure.
+    """Um perfil a medir.
 
-    The properties ``icache_kbit``, ``dcache_kbit``, ``holdout`` and
-    ``outside`` read the groups ``caches`` and ``role``.
+    As propriedades ``icache_kbit``, ``dcache_kbit``, ``holdout`` e
+    ``outside`` leem os grupos ``caches`` e ``role``.
 
     Parameters
     ----------
     id : str
-        Name of the record (``p4_hpm_4x40``).
+        Nome do registro (``p4_hpm_4x40``).
     group : int
-        Row of the table of section 7.6 of the plan (1 to 9).
+        Linha da tabela da seção 7.6 do plano (1 a 9).
     profile : str
-        Name of the profile of the Core's matrix.
+        Nome do perfil da matriz do Core.
     extras : tuple of str
-        ``extras`` of the platform for this run.
+        ``extras`` da plataforma nesta execução.
     caches : CacheSizes
-        Instruction and data caches in kbit.
+        Caches de instruções e de dados em kbit.
     generics : dict of {str: int}
-        Generics of the top passed to the compile command.
+        Generics do topo passados ao comando de compilação.
     role : Role
-        Whether the profile is held out of the fit or outside the model.
+        Se o perfil fica fora do ajuste ou fora do modelo.
     """
 
     id: str
@@ -103,46 +102,47 @@ class ProfileDef:
 
     @property
     def icache_kbit(self) -> int:
-        """Give the instruction cache in kbit."""
+        """Dá a cache de instruções em kbit."""
         return self.caches.icache_kbit
 
     @property
     def dcache_kbit(self) -> int:
-        """Give the data cache in kbit."""
+        """Dá a cache de dados em kbit."""
         return self.caches.dcache_kbit
 
     @property
     def holdout(self) -> bool:
-        """Tell whether the profile is left out of the fit."""
+        """Diz se o perfil fica fora do ajuste."""
         return self.role.holdout
 
     @property
     def outside(self) -> bool:
-        """Tell whether the profile is outside the linear domain."""
+        """Diz se o perfil está fora do domínio linear."""
         return self.role.outside
 
 
 @dataclass(frozen=True)
 class ProjectFiles:
-    """What the project measured is made of.
+    """Do que é feito o projeto medido.
 
     Parameters
     ----------
     platform : str
-        Platform YAML of the project, relative to its root.
+        YAML de plataforma do projeto, relativo à raiz dele.
     synth : str
-        Compile script of the project, relative to its root; empty when
-        the project is written by ``board generate`` (``board`` is set).
+        Script de compilação do projeto, relativo à raiz dele. Vazio
+        quando o projeto é escrito pelo ``board generate`` (``board`` é
+        definido).
     qsf : str
-        Quartus settings file, relative to its root; empty with
-        ``board``.
+        Arquivo de configuração do Quartus, relativo à raiz dele. Vazio
+        com ``board``.
     board : str
-        Board of ``boards/``; when set the harness writes the project
-        with ``board generate`` and compiles it with the single compile
-        script of ``program`` instead of the hand-written script.
+        Placa de ``boards/``. Quando definida, o harness escreve o
+        projeto com ``board generate`` e o compila com o único script de
+        compilação do ``program`` no lugar do script escrito à mão.
     targets : tuple of str
-        Components whose source closure ``board generate`` lists in the
-        project (``--target``), plus the package of the memory map.
+        Componentes cujo fecho de fontes o ``board generate`` lista no
+        projeto (``--target``), mais o pacote do mapa de memória.
     """
 
     platform: str
@@ -154,18 +154,18 @@ class ProjectFiles:
 
 @dataclass(frozen=True)
 class ModelTerms:
-    """What the model of the family is fitted with.
+    """Com o que o modelo da família é ajustado.
 
     Parameters
     ----------
     bits_per_block : int
-        Bits of a block of RAM of the family.
+        Bits de um bloco de RAM da família.
     reference_kbit : int
-        Cache size that the base term already contains.
+        Tamanho de cache que o termo base já contém.
     fixed : dict of {str: float}
-        Terms held at a value (the ones the fixed top absorbs).
+        Termos presos num valor (os que o topo fixo absorve).
     known_fit : dict of {str: Any}
-        ``profile`` and ``alms`` (a range) known after the fit.
+        ``profile`` e ``alms`` (uma faixa) conhecidos após o fit.
     """
 
     bits_per_block: int
@@ -176,27 +176,27 @@ class ModelTerms:
 
 @dataclass(frozen=True)
 class ProfileList:
-    """The measurement plan of one family.
+    """O plano de medição de uma família.
 
-    The properties ``platform``, ``synth``, ``qsf``, ``board``,
-    ``targets``, ``bits_per_block``, ``reference_kbit``, ``fixed`` and
-    ``known_fit`` read the groups ``project`` and ``model``.
+    As propriedades ``platform``, ``synth``, ``qsf``, ``board``,
+    ``targets``, ``bits_per_block``, ``reference_kbit``, ``fixed`` e
+    ``known_fit`` leem os grupos ``project`` e ``model``.
 
     Parameters
     ----------
     family : str
-        Identifier of the family.
+        Identificador da família.
     unit : str
-        ``"alm"`` or ``"le"``.
+        ``"alm"`` ou ``"le"``.
     seed : int
-        Seed of the placement passed to the script.
+        Semente do posicionamento passada ao script.
     project : ProjectFiles
-        The platform, the scripts and the board of the project.
+        A plataforma, os scripts e a placa do projeto.
     model : ModelTerms
-        The terms of the model: block size, reference cache, fixed
-        terms and the fit already known.
+        Os termos do modelo, com o tamanho do bloco, a cache de
+        referência, os termos fixos e o fit já conhecido.
     profiles : tuple of ProfileDef
-        The profiles.
+        Os perfis.
     """
 
     family: str
@@ -208,52 +208,52 @@ class ProfileList:
 
     @property
     def platform(self) -> str:
-        """Give the platform YAML of the project."""
+        """Dá o YAML de plataforma do projeto."""
         return self.project.platform
 
     @property
     def synth(self) -> str:
-        """Give the compile script of the project."""
+        """Dá o script de compilação do projeto."""
         return self.project.synth
 
     @property
     def qsf(self) -> str:
-        """Give the Quartus settings file."""
+        """Dá o arquivo de configuração do Quartus."""
         return self.project.qsf
 
     @property
     def board(self) -> str:
-        """Give the board the project is generated for."""
+        """Dá a placa para a qual o projeto é gerado."""
         return self.project.board
 
     @property
     def targets(self) -> tuple[str, ...]:
-        """Give the components ``board generate`` lists."""
+        """Dá os componentes que o ``board generate`` lista."""
         return self.project.targets
 
     @property
     def bits_per_block(self) -> int:
-        """Give the bits of a block of RAM of the family."""
+        """Dá os bits de um bloco de RAM da família."""
         return self.model.bits_per_block
 
     @property
     def reference_kbit(self) -> int:
-        """Give the cache size that the base term already contains."""
+        """Dá o tamanho de cache que o termo base já contém."""
         return self.model.reference_kbit
 
     @property
     def fixed(self) -> dict[str, float]:
-        """Give the terms held at a value."""
+        """Dá os termos presos num valor."""
         return self.model.fixed
 
     @property
     def known_fit(self) -> dict[str, Any]:
-        """Give the fit known after the fit."""
+        """Dá o fit conhecido após o fit."""
         return self.model.known_fit
 
 
 def parse_profile_name(name: str) -> tuple[str, frozenset[str]]:
-    """Split a profile name into the base and the extensions.
+    """Separa o nome de um perfil em base e extensões.
 
     Parameters
     ----------
@@ -263,13 +263,13 @@ def parse_profile_name(name: str) -> tuple[str, frozenset[str]]:
     Returns
     -------
     tuple
-        One of ``BASES`` and the set of extensions (``M`` and the names
-        of the Z extensions).
+        Uma de ``BASES`` e o conjunto de extensões (``M`` e os nomes das
+        extensões Z).
 
     Raises
     ------
     ValueError
-        On an unknown base or extension.
+        Numa base ou extensão desconhecida.
     """
     head, *rest = name.split("_")
     base = head[:5]
@@ -292,19 +292,19 @@ def parse_profile_name(name: str) -> tuple[str, frozenset[str]]:
 
 
 def spec_of(definition: ProfileDef) -> ProfileSpec:
-    """Build the estimator's view of a profile.
+    """Monta a visão que o estimador tem de um perfil.
 
     Parameters
     ----------
     definition : ProfileDef
-        The profile.
+        O perfil.
 
     Returns
     -------
     ProfileSpec
-        Base, extensions, extras, Zihpm size and caches. Peripherals,
-        backends and memories stay empty: the fixed top of the project
-        carries them in every measurement.
+        Base, extensões, extras, tamanho do Zihpm e caches. Periféricos,
+        backends e memórias ficam vazios, porque o topo fixo do projeto
+        os carrega em toda medição.
     """
     base, extensions = parse_profile_name(definition.profile)
     return ProfileSpec(
@@ -322,7 +322,7 @@ def spec_of(definition: ProfileDef) -> ProfileSpec:
 
 
 def _profile_id(value: str) -> str:
-    """Check that an id is a plain name, not a path."""
+    """Confere que um id é um nome simples e não um caminho."""
     if _ID.fullmatch(value) is None:
         msg = f"profile id {value!r}: only letters, digits, '_', '.' and '-'"
         raise ValueError(msg)
@@ -330,7 +330,7 @@ def _profile_id(value: str) -> str:
 
 
 def _profile(entry: Mapping[str, Any]) -> ProfileDef:
-    """Read one entry of the ``profiles`` list."""
+    """Lê uma entrada da lista ``profiles``."""
     generics = cast("Mapping[str, int]", entry.get("generics") or {})
     return ProfileDef(
         id=_profile_id(str(entry["id"])),
@@ -350,13 +350,13 @@ def _profile(entry: Mapping[str, Any]) -> ProfileDef:
 
 
 def _floats(node: Any) -> dict[str, float]:
-    """Read a mapping of numbers, empty for a missing section."""
+    """Lê um mapa de números, vazio quando a seção falta."""
     items = cast("Mapping[str, Any]", node or {})
     return {str(key): float(value) for key, value in items.items()}
 
 
 def load_profile_list(path: Path) -> ProfileList:
-    """Read the measurement plan of a family.
+    """Lê o plano de medição de uma família.
 
     Parameters
     ----------
@@ -366,13 +366,13 @@ def load_profile_list(path: Path) -> ProfileList:
     Returns
     -------
     ProfileList
-        The plan.
+        O plano.
 
     Raises
     ------
     ValueError
-        On a missing field, a repeated id, an id that is not a plain
-        name or a profile name the matrix cannot make.
+        Num campo ausente, num id repetido, num id que não é nome
+        simples ou num nome de perfil que a matriz não faz.
     """
     data = cast(
         "Mapping[str, Any]", yaml.safe_load(path.read_text(encoding="utf-8"))

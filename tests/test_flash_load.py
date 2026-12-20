@@ -1,4 +1,4 @@
-"""Tests of the host side of the FLASH in the SDRAM."""
+"""Testes do lado do host para a FLASH na SDRAM."""
 
 import struct
 import zlib
@@ -33,10 +33,10 @@ BURST = 32
 
 @dataclass
 class Board:
-    """Stands for the board: answers the two scripts like the hardware.
+    """Representa a placa e responde aos dois scripts como o hardware.
 
-    The capability word, the hold level, the CRC and the burst follow
-    the contract of `sdram_debug.md`.
+    A palavra de capacidades, o nível do hold, o CRC e o burst seguem
+    o contrato de `sdram_debug.md`.
     """
 
     info: int = 0x30000 | (BURST << 8)
@@ -48,7 +48,7 @@ class Board:
     calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
 
     def run(self, _link: JtagLink, script: str, *args: Any) -> Any:
-        """Record the call and answer it."""
+        """Registra a chamada e a responde."""
         self.calls.append((script, *args))
         stdout = getattr(self, f"_{args[0]}")(*args[1:])
         return type("Completed", (), {"stdout": stdout})()
@@ -103,7 +103,7 @@ class Board:
 
 @pytest.fixture(name="board")
 def _board_fixture(monkeypatch: pytest.MonkeyPatch) -> Board:
-    """Replace the quartus scripts by the model of the board."""
+    """Substitui os scripts do quartus pelo modelo da placa."""
     model = Board()
     monkeypatch.setattr(sdram_core, "run_tcl", model.run)
     monkeypatch.setattr(sdram_stream, "run_tcl", model.run)
@@ -111,12 +111,12 @@ def _board_fixture(monkeypatch: pytest.MonkeyPatch) -> Board:
 
 
 def _image(size: int) -> bytes:
-    """Give a packed image of the given payload size."""
+    """Fornece uma imagem empacotada com o payload do tamanho pedido."""
     return flash_image.pack(bytes(range(256)) * (size // 256), 7)
 
 
 def test_the_capability_word_tells_what_the_bitstream_has() -> None:
-    """Bits 15:8 are the burst, bit 16 the hold and bit 17 the CRC."""
+    """Os bits 15:8 são o burst, o bit 16 o hold e o bit 17 o CRC."""
     caps = sdram_debug.decode_capabilities(0x00030000 | (32 << 8))
     check_equal((caps.stream_words, caps.hold, caps.crc), (32, True, True))
     check(caps.can_load_flash)
@@ -128,7 +128,7 @@ def test_the_capability_word_tells_what_the_bitstream_has() -> None:
 def test_the_flash_is_written_by_burst_and_checked_by_the_crc(
     board: Board,
 ) -> None:
-    """The image lands in the window, then the core is released."""
+    """A imagem chega à janela e depois o núcleo é liberado."""
     image = _image(4096)
     crc = flash_load.load_flash(
         LINK, INSTR, flash_load.FlashImage(0x1000, image, 256)
@@ -142,7 +142,7 @@ def test_the_flash_is_written_by_burst_and_checked_by_the_crc(
 
 
 def test_the_header_of_a_bank_is_written_last(board: Board) -> None:
-    """An interrupted write leaves a bank the BOOT does not validate."""
+    """Uma escrita interrompida deixa um banco que o BOOT não valida."""
     image = _image(4096)
     flash_load.load_flash(
         LINK, INSTR, flash_load.FlashImage(0x1000, image, 256)
@@ -151,7 +151,7 @@ def test_the_header_of_a_bank_is_written_last(board: Board) -> None:
 
 
 def test_a_tail_that_is_not_a_burst_goes_word_by_word(board: Board) -> None:
-    """The write never goes past the end of the image."""
+    """A escrita nunca passa do fim da imagem."""
     data = bytes(range(200))
     flash_load.load_flash(LINK, INSTR, flash_load.FlashImage(0x1000, data))
     check_equal(len([c for c in board.calls if c[1] == "streamwrite"]), 1)
@@ -161,7 +161,7 @@ def test_a_tail_that_is_not_a_burst_goes_word_by_word(board: Board) -> None:
 
 
 def test_a_bitstream_without_hold_is_refused(board: Board) -> None:
-    """The FLASH is never written while the core can run."""
+    """A FLASH nunca é escrita enquanto o núcleo pode rodar."""
     board.info = (BURST << 8) | 0x20000
     with pytest.raises(flash_load.FlashLoadError, match="no hold and CRC"):
         flash_load.load_flash(
@@ -174,7 +174,7 @@ def test_a_bitstream_without_hold_is_refused(board: Board) -> None:
 def test_a_crc_that_differs_is_an_error_and_the_core_is_released(
     board: Board,
 ) -> None:
-    """The BOOT validates the banks and picks the intact one."""
+    """O BOOT valida os bancos e escolhe o que está íntegro."""
     board.crc_fault = True
     with pytest.raises(flash_load.FlashLoadError, match="CRC-32 of the board"):
         flash_load.load_flash(
@@ -195,7 +195,7 @@ def test_a_crc_that_differs_is_an_error_and_the_core_is_released(
 def test_a_bad_request_never_touches_the_board(
     board: Board, address: int, size: int, message: str
 ) -> None:
-    """The window and the alignment are checked first."""
+    """A janela e o alinhamento são verificados antes."""
     with pytest.raises(flash_load.FlashLoadError, match=message):
         flash_load.load_flash(
             LINK, INSTR, flash_load.FlashImage(address, b"\0" * size)
@@ -204,7 +204,7 @@ def test_a_bad_request_never_touches_the_board(
 
 
 def test_the_dump_of_a_region_reads_its_window(board: Board) -> None:
-    """The RAM is at the offset of its window, in order of address."""
+    """A RAM fica no offset da sua janela, em ordem de endereço."""
     base = DATA.offset // 4
     board.memory |= {base + 4 + i: 0x1000 + i for i in range(40)}
     data = ram_dump.dump_region(LINK, DATA, DATA.base + 16, 160)
@@ -216,7 +216,7 @@ def test_the_dump_of_a_region_reads_its_window(board: Board) -> None:
 
 
 def test_the_dump_is_saved_as_bytes_or_as_mif(tmp_path: Path) -> None:
-    """`.bin` is the raw bytes; anything else is a `.mif`."""
+    """`.bin` são os bytes crus, e outra extensão é um `.mif`."""
     data = struct.pack("<2I", 1, 0xDEADBEEF)
     ram_dump.save_region(tmp_path / "x.bin", DATA, DATA.base + 8, data)
     check_equal((tmp_path / "x.bin").read_bytes(), data)
@@ -229,7 +229,7 @@ def test_the_dump_is_saved_as_bytes_or_as_mif(tmp_path: Path) -> None:
 def test_the_ram_target_counts_from_the_window_of_the_ram(
     board: Board,
 ) -> None:
-    """Word offsets of the RAM are added to the offset of its window."""
+    """Offsets de palavra da RAM somam-se ao offset da sua janela."""
     cfg = {
         "quartus": {"data_backend": "sdram_debug"},
         "memory": {
@@ -248,7 +248,7 @@ def test_the_ram_target_counts_from_the_window_of_the_ram(
 
 
 def test_load_ram_counts_from_the_window_of_the_ram(board: Board) -> None:
-    """`load-data` keeps working in a split chip."""
+    """`load-data` continua funcionando em um chip dividido."""
     segment = ram_load.Segment("binary", DATA.base + 8, struct.pack("<I", 5))
     options = ram_load.LoadOptions(chip_words=DATA.offset // 4)
     ram_load.load_ram(LINK, [segment], DATA.base, None, options)
@@ -258,7 +258,7 @@ def test_load_ram_counts_from_the_window_of_the_ram(board: Board) -> None:
 def test_the_rom_method_sdram_debug_writes_the_flash_window(
     board: Board, tmp_path: Path
 ) -> None:
-    """`quartus.instr_write_method: sdram_debug` loads the `.mif`."""
+    """`quartus.instr_write_method: sdram_debug` carrega o `.mif`."""
     mif = tmp_path / "flash.mif"
     lines = [f"  {0x1000 // 4 + i:X} : {i + 1:08X};" for i in range(40)]
     mif.write_text(
@@ -281,7 +281,7 @@ def test_the_rom_method_sdram_debug_writes_the_flash_window(
 
 
 def test_the_elf_segments_become_a_bank_image(tmp_path: Path) -> None:
-    """The program of a bank is linked after the header page."""
+    """O programa de um banco é ligado depois da página de header."""
     path = tmp_path / "app.elf"
     path.write_bytes(build_elf([(0x1100, bytes(range(1, 65)))]))
     segments = flash_load.load_segments(path)

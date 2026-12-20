@@ -1,4 +1,4 @@
-"""Resources the Quartus reports after the synthesis and the fit."""
+"""Os recursos que o Quartus relata depois da síntese e do fit."""
 
 from riscv_tools.quartus_reports.core import (
     Entity,

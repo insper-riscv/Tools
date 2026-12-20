@@ -1,21 +1,21 @@
-"""Verify a platform's memory map against every copy written by hand.
+"""Confere o mapa de memória contra todas as cópias escritas à mão.
 
-One YAML file is the source of truth for the map (region bases and
-sizes, the words reserved at the top of data memory, the boot entry
-points, the peripheral windows) and lists, under `checks`, where each
-copy lives and how to read the number out of it.
+Um arquivo YAML é a fonte da verdade do mapa (bases e tamanhos das
+regiões, as palavras reservadas no topo da memória de dados, os pontos
+de entrada do boot, as janelas dos periféricos) e lista, em `checks`,
+onde cada cópia fica e como ler o número dela.
 
-A check names a `file` (relative to the project root), reads one value
-out of it (a regular expression with one capture group, or a dotted
-`yaml` path) and compares it with an `expect` expression over the map's
-symbols. A check whose pattern matches nothing fails.
+Uma checagem nomeia um `file` (relativo à raiz do projeto), lê um valor
+dele (uma expressão regular com um grupo de captura ou um caminho
+`yaml` pontuado) e o compara com uma expressão `expect` sobre os
+símbolos do mapa. Uma checagem cujo padrão não casa com nada falha.
 
-Symbols are `<REGION>.base|size|end|words`, `<reserved>.base|size|end`,
-`boot.entry`, `boot.wait_restart` and
+Os símbolos são `<REGION>.base|size|end|words`,
+`<reserved>.base|size|end`, `boot.entry`, `boot.wait_restart` e
 `<PERIPHERAL>.base|size|window|index`.
-Expressions accept `+ - * /` (exact division only), `log2()` (exact),
-`clog2()` (rounded up), and hexadecimal, decimal, VHDL-based
-(`16#800#`) and suffixed (`30K`, `0x800u`) numbers.
+As expressões aceitam `+ - * /` (só divisão exata), `log2()` (exato),
+`clog2()` (arredondado para cima) e números hexadecimais, decimais, em
+base do VHDL (`16#800#`) e com sufixo (`30K`, `0x800u`).
 """
 
 from dataclasses import dataclass
@@ -37,17 +37,18 @@ MIN_WINDOW = 16
 
 @dataclass(frozen=True)
 class Mismatch:
-    """One disagreement (or unreadable copy) found by the check.
+    """Uma divergência (ou cópia ilegível) achada pela checagem.
 
     Parameters
     ----------
     check : str
-        The check's name, or `platform` for a problem in the map itself.
+        O nome da checagem, ou `platform` para um problema no próprio
+        mapa.
     file : str
-        The file the value was read from ("" for the map itself).
+        O arquivo de onde o valor foi lido ("" para o próprio mapa).
     detail : str
-        What disagrees: actual and expected values, or why it could not
-        be read.
+        O que diverge, com os valores lido e esperado, ou por que não
+        foi possível ler.
     """
 
     check: str
@@ -55,7 +56,7 @@ class Mismatch:
     detail: str
 
     def __str__(self) -> str:
-        """Format the mismatch as one line for the command's report.
+        """Formata a divergência em uma linha do relatório do comando.
 
         Returns
         -------
@@ -67,22 +68,22 @@ class Mismatch:
 
 
 def load_platform(path: Path) -> dict[str, Any]:
-    """Read a platform's YAML file.
+    """Lê o arquivo YAML de uma plataforma.
 
     Parameters
     ----------
     path : Path
-        The platform file.
+        O arquivo da plataforma.
 
     Returns
     -------
     dict of {str: Any}
-        The parsed map and checks.
+        O mapa e as checagens já lidos.
 
     Raises
     ------
     ValueError
-        If the file is not a mapping.
+        Se o arquivo não for um mapeamento.
     """
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -93,7 +94,7 @@ def load_platform(path: Path) -> dict[str, Any]:
 
 
 def _default_bits(platform: dict[str, Any]) -> int:
-    """Give the width of a platform without `address_bits`, its XLEN."""
+    """Dá a largura de uma plataforma sem `address_bits`, o XLEN."""
     try:
         return xlen_of(platform)
     except ValueError:
@@ -102,26 +103,26 @@ def _default_bits(platform: dict[str, Any]) -> int:
 
 
 def address_bits(platform: dict[str, Any], xlen: int | None = None) -> int:
-    """Read the width of the physical address of the platform.
+    """Lê a largura do endereço físico da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform: `address_bits`, an integer from 1 to 64.
-        The map sets the real lower limit.
+        A plataforma carregada, com `address_bits`, um inteiro de 1 a
+        64. O mapa define o limite inferior de fato.
     xlen : int, optional
-        The width that is the value when the field is absent, in
-        place of the one of the profile of the platform.
+        A largura que é o valor quando o campo falta, no lugar da do
+        perfil da plataforma.
 
     Returns
     -------
     int
-        The width in bits.
+        A largura em bits.
 
     Raises
     ------
     ValueError
-        If the field is not an integer from 1 to 64.
+        Se o campo não for um inteiro de 1 a 64.
     """
     value = platform.get("address_bits", xlen or _default_bits(platform))
     if (
@@ -137,58 +138,58 @@ def address_bits(platform: dict[str, Any], xlen: int | None = None) -> int:
 
 
 def platform_list(platform: dict[str, Any], key: str) -> list[dict[str, Any]]:
-    """Read a section of the platform that is a list of mappings.
+    """Lê uma seção da plataforma que é uma lista de mapeamentos.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     key : str
-        The section (`regions`, `peripherals`, `checks`).
+        A seção (`regions`, `peripherals`, `checks`).
 
     Returns
     -------
     list of dict of {str: Any}
-        The section; empty when absent.
+        A seção; vazia quando ausente.
     """
     return cast(list[dict[str, Any]], platform.get(key) or [])
 
 
 def platform_dict(platform: dict[str, Any], key: str) -> dict[str, Any]:
-    """Read a section of the platform that is a mapping.
+    """Lê uma seção da plataforma que é um mapeamento.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     key : str
-        The section (`reserved`, `boot`).
+        A seção (`reserved`, `boot`).
 
     Returns
     -------
     dict of {str: Any}
-        The section; empty when absent.
+        A seção; vazia quando ausente.
     """
     return cast(dict[str, Any], platform.get(key) or {})
 
 
 def strict_periph(platform: dict[str, Any]) -> bool:
-    """Read the `strict_periph` key of the platform.
+    """Lê a chave `strict_periph` da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     bool
-        The value of the key; true when it is absent.
+        O valor da chave; verdadeiro quando ela falta.
 
     Raises
     ------
     ValueError
-        If the key is present and is not a boolean.
+        Se a chave existir e não for um booleano.
     """
     value = platform.get("strict_periph", True)
     if not isinstance(value, bool):
@@ -197,39 +198,39 @@ def strict_periph(platform: dict[str, Any]) -> bool:
 
 
 def window_of(size: int) -> int:
-    """Name the window of a peripheral, derived from its size.
+    """Nomeia a janela de um periférico, derivada do tamanho dele.
 
     Parameters
     ----------
     size : int
-        The bytes of registers of the peripheral.
+        Os bytes de registradores do periférico.
 
     Returns
     -------
     int
-        The smallest power of two that is not below `size`, and never
-        below `MIN_WINDOW` (16 bytes).
+        A menor potência de dois que não fica abaixo de `size`, nunca
+        abaixo de `MIN_WINDOW` (16 bytes).
     """
     return 1 << (max(size, MIN_WINDOW) - 1).bit_length()
 
 
 def _complete(raw: dict[str, Any], index: int) -> dict[str, Any]:
-    """Complete one peripheral with its numbers and its `window`.
+    """Completa um periférico com os números dele e a `window`.
 
     Parameters
     ----------
     raw : dict of {str: Any}
-        The entry as written.
+        A entrada como escrita.
     index : int
-        The position of the entry in `peripherals`.
+        A posição da entrada em `peripherals`.
 
     Returns
     -------
     dict of {str: Any}
-        A copy with `index` and, for each of `base` and `size` that the
-        entry gives, the evaluated number; `window` when `size` is
-        positive. A field that is missing stays missing, for the
-        validation to report.
+        Uma cópia com `index` e, para cada um de `base` e `size` que a
+        entrada dá, o número avaliado; `window` quando `size` é
+        positivo. Um campo que falta continua faltando, para a validação
+        relatar.
     """
     item = dict(raw)
     item["index"] = index
@@ -242,23 +243,23 @@ def _complete(raw: dict[str, Any], index: int) -> dict[str, Any]:
 
 
 def peripheral_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
-    """Read the peripherals, each with its `base`, `size` and `window`.
+    """Lê os periféricos, cada um com `base`, `size` e `window`.
 
-    A peripheral gives its `base` (absolute, aligned to its window) and
-    its `size` (bytes of registers). The window is derived: the
-    smallest power of two that is not below `size`, with at least 16
-    bytes. The `index` of a peripheral is its position in the list,
-    which is also its position in the tables of the SoC.
+    Um periférico dá a `base` (absoluta, alinhada à janela dele) e o
+    `size` (bytes de registradores). A janela é derivada, a menor
+    potência de dois que não fica abaixo de `size`, com pelo menos 16
+    bytes. O `index` de um periférico é a posição dele na lista, que é
+    também a posição nas tabelas do SoC.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of dict of {str: Any}
-        A copy of each entry of `peripherals`, completed.
+        Uma cópia completada de cada entrada de `peripherals`.
     """
     return [
         _complete(raw, index)
@@ -267,12 +268,12 @@ def peripheral_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def symbols(platform: dict[str, Any]) -> dict[str, int]:
-    """Flatten a platform's map into the symbols checks can name.
+    """Achata o mapa nos símbolos que as checagens podem nomear.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------

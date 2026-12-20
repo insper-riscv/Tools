@@ -1,10 +1,10 @@
-"""The lock of a board, held for a session with its owner recorded.
+"""A trava de uma placa, mantida numa sessão com o dono registrado.
 
-One lock file per board, taken with `flock`. It is the same file the
-agents and the runner of the Tests already take with the `flock`
-command (`/tmp/de0cv-<host>.lock`), so every user of a board waits for
-the others. The holder writes who it is into the file, to be shown to
-whoever finds the board busy.
+Há um arquivo de trava por placa, tomado com `flock`. É o mesmo arquivo
+que os agentes e o runner do Tests já tomam com o comando `flock`
+(`/tmp/de0cv-<host>.lock`), de modo que todo usuário de uma placa espera
+pelos outros. Quem segura a trava escreve no arquivo quem é, para ser
+mostrado a quem achar a placa ocupada.
 """
 
 import fcntl
@@ -29,20 +29,20 @@ POLL_S = 5.0
 
 @dataclass(frozen=True)
 class LockOwner:
-    """Who holds a lock, as written in the lock file.
+    """Quem segura uma trava, como escrito no arquivo de trava.
 
     Attributes
     ----------
     host : str
-        The machine.
+        A máquina.
     user : str
-        The user.
+        O usuário.
     pid : int
-        The process.
+        O processo.
     command : str
-        Its command line.
+        A linha de comando dele.
     since : str
-        When it took the lock, UTC ISO 8601.
+        Quando tomou a trava, em UTC ISO 8601.
     """
 
     host: str
@@ -53,12 +53,12 @@ class LockOwner:
 
 
 def current_owner() -> LockOwner:
-    """Describe this process as a lock owner.
+    """Descreve este processo como dono de uma trava.
 
     Returns
     -------
     LockOwner
-        This process.
+        Este processo.
     """
     return LockOwner(
         socket.gethostname(),
@@ -70,19 +70,19 @@ def current_owner() -> LockOwner:
 
 
 def read_owner(path: Path) -> LockOwner | None:
-    """Read the owner recorded in a lock file.
+    """Lê o dono registrado num arquivo de trava.
 
     Parameters
     ----------
     path : Path
-        The lock file.
+        O arquivo de trava.
 
     Returns
     -------
     LockOwner or None
-        The owner, or None when the file is empty, absent, or written
-        by another program (a plain `flock` records nothing). A link or
-        anything other than a regular file is not read.
+        O dono, ou None quando o arquivo está vazio, ausente ou foi
+        escrito por outro programa (um `flock` simples não registra
+        nada). Um link ou algo que não seja arquivo comum não é lido.
     """
     try:
         with os.fdopen(open_plain(path, os.O_RDONLY), "rb") as handle:
@@ -92,24 +92,24 @@ def read_owner(path: Path) -> LockOwner | None:
 
 
 def is_free(path: Path) -> bool:
-    """Tell whether nobody holds the lock right now.
+    """Diz se ninguém segura a trava agora.
 
-    Nothing is created: a lock file that does not exist is free.
+    Nada é criado, e um arquivo de trava que não existe está livre.
 
     Parameters
     ----------
     path : Path
-        The lock file.
+        O arquivo de trava.
 
     Returns
     -------
     bool
-        True when the lock could be taken (and was let go at once).
+        Verdadeiro quando a trava pôde ser tomada (e foi logo solta).
 
     Raises
     ------
     BoardError
-        The path is a link or something other than a regular file.
+        O caminho é um link ou algo que não é um arquivo comum.
     """
     try:
         fd = open_plain(path, os.O_RDONLY)
@@ -127,18 +127,18 @@ def is_free(path: Path) -> bool:
 
 
 class BoardLock:
-    """The exclusive lock of one board, as a context manager.
+    """A trava exclusiva de uma placa, como gerenciador de contexto.
 
-    Nothing is taken until `acquire`.
+    Nada é tomado antes do `acquire`.
 
     Parameters
     ----------
     path : Path
-        The lock file.
+        O arquivo de trava.
     wait_s : float
-        How long to wait for a busy lock; 0 fails at once.
+        Quanto esperar por uma trava ocupada. 0 falha na hora.
     poll_s : float
-        The pause between tries.
+        A pausa entre tentativas.
     """
 
     def __init__(
@@ -153,15 +153,15 @@ class BoardLock:
         self._fd: int | None = None
 
     def acquire(self) -> None:
-        """Take the lock and record this process as its owner.
+        """Toma a trava e registra este processo como dono.
 
         Raises
         ------
         BoardBusyError
-            The lock stayed busy for the whole wait; the message names
-            the owner.
+            A trava ficou ocupada durante toda a espera, e a mensagem
+            nomeia o dono.
         BoardError
-            The path is a link or something other than a regular file.
+            O caminho é um link ou algo que não é um arquivo comum.
         """
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -182,7 +182,7 @@ class BoardLock:
         self._record()
 
     def _record(self) -> None:
-        """Write the owner into the file, when it is writable."""
+        """Escreve o dono no arquivo, quando ele é gravável."""
         if self._fd is None:
             return
         try:
@@ -193,7 +193,7 @@ class BoardLock:
             return
 
     def _busy_message(self) -> str:
-        """Say who holds the lock."""
+        """Diz quem segura a trava."""
         owner = read_owner(self.path)
         who = (
             f"{owner.user}@{owner.host} (pid {owner.pid}, since "
@@ -204,7 +204,7 @@ class BoardLock:
         return f"lock {self.path} is busy, held by {who}"
 
     def release(self) -> None:
-        """Clear the owner and let the lock go."""
+        """Apaga o dono e solta a trava."""
         if self._fd is None:
             return
         with suppress(OSError):
@@ -213,12 +213,12 @@ class BoardLock:
         self._fd = None
 
     def __enter__(self) -> Self:
-        """Take the lock.
+        """Toma a trava.
 
         Returns
         -------
         BoardLock
-            This lock, held.
+            Esta trava, já tomada.
         """
         self.acquire()
         return self
@@ -229,5 +229,5 @@ class BoardLock:
         exc: BaseException | None,
         tb: TracebackType | None,
     ) -> None:
-        """Let the lock go."""
+        """Solta a trava."""
         self.release()

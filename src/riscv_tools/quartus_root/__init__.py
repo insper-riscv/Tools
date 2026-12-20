@@ -1,4 +1,4 @@
-"""Finds the Quartus of the machine and puts it on the PATH."""
+"""Acha o Quartus da máquina e o coloca no PATH."""
 
 from riscv_tools.quartus_root.core import (
     DEFAULT_ROOT,

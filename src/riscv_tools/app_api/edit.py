@@ -1,4 +1,4 @@
-"""`platform show|apply|check`: read and change a platform file."""
+"""`platform show|apply|check`, que leem e mudam uma plataforma."""
 
 import hashlib
 import os
@@ -35,24 +35,24 @@ _FIELD = 2
 
 
 def platform_file(root: Path, relative: str) -> Path:
-    """Locate a platform file inside the workspace.
+    """Localiza um arquivo de plataforma dentro do workspace.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     relative : str
-        The file, from the root.
+        O arquivo, a partir da raiz.
 
     Returns
     -------
     Path
-        The file.
+        O arquivo.
 
     Raises
     ------
     ApiError
-        `not_found` when there is no such file inside the workspace.
+        `not_found` quando o arquivo não existe no workspace.
     """
     path = (root / relative).resolve()
     if not path.is_relative_to(root.resolve()) or not path.is_file():
@@ -61,12 +61,12 @@ def platform_file(root: Path, relative: str) -> Path:
 
 
 def revision(text: str) -> str:
-    """Name the content of a file, to detect a change under the app."""
+    """Nomeia o conteúdo de um arquivo para detectar mudanças nele."""
     return f"sha256:{hashlib.sha256(text.encode()).hexdigest()}"
 
 
 def _resolved(platform: Path) -> dict[str, Any]:
-    """Give the profile, the regions and the windows of a platform."""
+    """Dá o perfil, as regiões e as janelas de uma plataforma."""
     try:
         loaded = memory_map.load_platform(platform)
     except (ValueError, KeyError, TypeError) as error:
@@ -101,26 +101,26 @@ def _resolved(platform: Path) -> dict[str, Any]:
 
 
 def _board_of(document: dict[str, Any]) -> str | None:
-    """Give the board of a platform, None when it has none."""
+    """Dá a placa de uma plataforma, ou None quando não há."""
     listed = cast("list[Any]", document.get("boards") or [])
     return str(listed[0]) if listed else None
 
 
 def show(root: Path, relative: str) -> Reply:
-    """Describe a platform file.
+    """Descreve um arquivo de plataforma.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     relative : str
-        The file, from the root.
+        O arquivo, a partir da raiz.
 
     Returns
     -------
     Reply
-        The document, its revision, what it resolves to and, for a
-        migrated project, what is still pending.
+        O documento, a revisão dele, o que ele resolve e, num projeto
+        migrado, o que ainda está pendente.
     """
     path = platform_file(root, relative)
     text = path.read_text(encoding="utf-8")
@@ -142,7 +142,7 @@ def show(root: Path, relative: str) -> Reply:
 
 
 def _stale(root: Path, path: Path, found: Checked) -> list[Problem]:
-    """Warn when `paths.yaml` no longer lists what the top needs."""
+    """Avisa quando `paths.yaml` já não lista o que o topo pede."""
     text = path.read_text(encoding="utf-8")
     document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(text)))
     if not project_files.created_here(text) or (
@@ -156,19 +156,19 @@ def _stale(root: Path, path: Path, found: Checked) -> list[Problem]:
 
 
 def check(root: Path, relative: str) -> Reply:
-    """Check a platform file.
+    """Confere um arquivo de plataforma.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     relative : str
-        The file, from the root.
+        O arquivo, a partir da raiz.
 
     Returns
     -------
     Reply
-        Whether it passed, and every finding.
+        Se passou e todos os achados.
     """
     path = platform_file(root, relative)
     text = path.read_text(encoding="utf-8")
@@ -187,22 +187,22 @@ def check(root: Path, relative: str) -> Reply:
 
 @dataclass(frozen=True)
 class ApplyRequest:
-    """What `platform apply` was asked.
+    """O que foi pedido ao `platform apply`.
 
     Parameters
     ----------
     changes : tuple of Change
-        The operations, in order.
+        As operações, em ordem.
     revision : str or None
-        The revision the app read, if it says.
+        A revisão que o app leu, se ele a informar.
     derive : bool
-        Whether to update what follows from the changes.
+        Se atualiza o que decorre das mudanças.
     dry_run : bool
-        Do everything but write.
+        Faz tudo menos escrever.
     generate : bool
-        Run the generation after writing.
+        Roda a geração depois de escrever.
     resolve : tuple of str
-        Pending items of a migration the request settles.
+        Itens pendentes de uma migração que o pedido resolve.
     """
 
     changes: tuple[yaml_doc.Change, ...]
@@ -215,7 +215,7 @@ class ApplyRequest:
 
 @contextmanager
 def _candidate(path: Path, text: str) -> Generator[Path]:
-    """Hold the new text beside the platform, where its paths work."""
+    """Põe o texto novo junto à plataforma, onde os caminhos valem."""
     handle, name = tempfile.mkstemp(
         prefix=".candidate-", suffix=".yaml", dir=path.parent
     )
@@ -233,7 +233,7 @@ _SIDES = ("instructions", "data")
 
 
 def _automatic_memories(document: CommentedMap) -> list[tuple[str, int]]:
-    """List the memories with `base: auto`, as side and index."""
+    """Lista as memórias com `base: auto`, como lado e índice."""
     memory = cast(
         "dict[str, Any]", yaml_doc.to_json(document.get("memory") or {})
     )
@@ -247,10 +247,10 @@ def _automatic_memories(document: CommentedMap) -> list[tuple[str, int]]:
 
 
 def _automatic_blocks(document: CommentedMap) -> dict[str, Any]:
-    """Give the peripherals when one of them has `base: auto`.
+    """Dá os periféricos quando algum deles tem `base: auto`.
 
-    Only the blocks that are mappings come back; the check of the
-    platform reports the others.
+    Só voltam os blocos que são mapeamentos. A conferência da plataforma
+    relata os demais.
     """
     listed: object = yaml_doc.to_json(document.get("peripherals"))
     if not isinstance(listed, dict):
@@ -265,7 +265,7 @@ def _automatic_blocks(document: CommentedMap) -> dict[str, Any]:
 
 
 def _loaded(path: Path, draft: CommentedMap) -> dict[str, Any]:
-    """Load a draft, or nothing when it does not load."""
+    """Carrega um rascunho ou nada, quando ele não carrega."""
     with _candidate(path, yaml_doc.dump(draft)) as candidate:
         try:
             return memory_map.load_platform(candidate)
@@ -277,7 +277,7 @@ def _loaded(path: Path, draft: CommentedMap) -> dict[str, Any]:
 def _write_base(
     document: CommentedMap, path: tuple[str | int, ...], base: str
 ) -> None:
-    """Write the address picked for `auto`."""
+    """Escreve o endereço escolhido para `auto`."""
     change = yaml_doc.Change("set", (*path, "base"), base)
     yaml_doc.apply_change(document, change)
 
@@ -287,7 +287,7 @@ def _place_memories(
     wanted: list[tuple[str, int]],
     loaded: dict[str, Any],
 ) -> None:
-    """Write where the loader puts the memories without `base`."""
+    """Escreve onde o carregador coloca as memórias sem `base`."""
     segments = cast("dict[str, Any]", loaded.get(SEGMENTS_KEY) or {})
     for side, index in wanted:
         if side not in segments:
@@ -304,7 +304,7 @@ def _place_blocks(
     blocks: dict[str, Any],
     loaded: dict[str, Any],
 ) -> None:
-    """Give each peripheral with `auto` a window of its size."""
+    """Dá a cada periférico com `auto` uma janela do seu tamanho."""
     if not blocks:
         return
     sizes = {
@@ -316,10 +316,10 @@ def _place_blocks(
 
 
 def _place_automatic(path: Path, document: CommentedMap) -> None:
-    """Replace each `base: auto` by the address the Tools picks.
+    """Troca cada `base: auto` pelo endereço que o Tools escolhe.
 
-    A memory goes where the loader puts one without `base`; a
-    peripheral takes the first free window of its size.
+    Uma memória vai para onde o carregador põe uma sem `base`, e um
+    periférico fica com a primeira janela livre do seu tamanho.
     """
     wanted = _automatic_memories(document)
     blocks = _automatic_blocks(document)
@@ -340,7 +340,7 @@ def _place_automatic(path: Path, document: CommentedMap) -> None:
 def _changed(
     root: Path, path: Path, request: ApplyRequest
 ) -> tuple[str, list[list[str]]]:
-    """Apply the changes to the text of a platform file."""
+    """Aplica as mudanças ao texto de um arquivo de plataforma."""
     document = yaml_doc.load(path.read_text(encoding="utf-8"))
     before = cast("dict[str, Any]", yaml_doc.to_json(document))
     for change in request.changes:
@@ -356,7 +356,7 @@ def _changed(
 
 
 def _staged(target: Path, text: str) -> Path:
-    """Write the new text of a file beside it, with the same mode."""
+    """Escreve o novo texto ao lado do arquivo, com o mesmo modo."""
     handle, name = tempfile.mkstemp(
         prefix=f".{target.name}.", dir=target.parent
     )
@@ -375,17 +375,17 @@ def _staged(target: Path, text: str) -> Path:
 
 
 def write_files(files: Mapping[Path, str]) -> None:
-    """Replace several files, none of them before all are written.
+    """Substitui vários arquivos só depois de escrever todos.
 
     Parameters
     ----------
     files : Mapping of Path to str
-        The new text of each file.
+        O novo texto de cada arquivo.
 
     Raises
     ------
     OSError
-        A file cannot be written; the files keep their old text.
+        Um arquivo não pode ser escrito, e todos mantêm o texto antigo.
     """
     staged: list[tuple[Path, Path]] = []
     try:
@@ -400,7 +400,7 @@ def write_files(files: Mapping[Path, str]) -> None:
 
 
 def _write(root: Path, path: Path, new: str, found: Checked) -> list[str]:
-    """Write the platform and the files that follow from it."""
+    """Escreve a plataforma e os arquivos que decorrem dela."""
     document = cast("dict[str, Any]", yaml_doc.to_json(yaml_doc.load(new)))
     old = yaml_doc.load(path.read_text(encoding="utf-8"))
     switched = has_banks(document) != has_banks(
@@ -427,7 +427,7 @@ def _write(root: Path, path: Path, new: str, found: Checked) -> list[str]:
 
 
 def _generate(root: Path, relative: str, board: str | None) -> None:
-    """Run the generation of a platform that was written."""
+    """Roda a geração de uma plataforma que foi escrita."""
     created = Created(Path(relative).parent, ())
     try:
         run_steps(root, generation_steps(root, created, board or ""))
@@ -441,12 +441,13 @@ def _settle(
     request: ApplyRequest,
     ledger: pending.Ledger | None,
 ) -> tuple[list[str], list[Problem]]:
-    """Record what is still pending and generate when nothing blocks.
+    """Registra o que falta e gera quando nada impede.
 
     Returns
     -------
     tuple of (list of str, list of Problem)
-        The pending file, when written, and why the generation waits.
+        O arquivo de pendências, quando escrito, e por que a geração
+        espera.
     """
     path = platform_file(root, relative)
     written: list[str] = []
@@ -466,28 +467,28 @@ def _settle(
 
 
 def apply(root: Path, relative: str, request: ApplyRequest) -> Reply:
-    """Change a platform file, keeping its comments.
+    """Muda um arquivo de plataforma sem perder os comentários.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     relative : str
-        The file, from the root.
+        O arquivo, a partir da raiz.
     request : ApplyRequest
-        The changes and how to make them.
+        As mudanças e como fazê-las.
 
     Returns
     -------
     Reply
-        The new document and what was written.
+        O novo documento e o que foi escrito.
 
     Raises
     ------
     ApiError
-        `stale_revision` when the file changed since the app read it;
-        `check_failed`, with the findings, when the result has errors,
-        and then nothing is written.
+        `stale_revision` quando o arquivo mudou desde que o app o leu;
+        `check_failed`, com os achados, quando o resultado tem erros, e
+        então nada é escrito.
     """
     path = platform_file(root, relative)
     text = path.read_text(encoding="utf-8")

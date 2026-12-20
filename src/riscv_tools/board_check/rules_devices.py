@@ -1,4 +1,4 @@
-"""The rules about the memory devices: V2, V3, V9, V10 and V19."""
+"""As regras dos dispositivos de memória, V2, V3, V9, V10 e V19."""
 
 from typing import Any
 
@@ -17,42 +17,42 @@ from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.validation import hex_text
 
-# As larguras de dado (bits) que o controlador de cada dispositivo liga.
+# As larguras de dado, em bits, que cada controlador liga.
 BACKEND_WIDTHS = {"sdram": (16, 32), "sram": (16, 32), "nor": (8, 16)}
 WORD_BITS = 32
 
 
 def _written_type(key: str, device: str) -> str:
-    """Name a device the way the platform.yaml writes it.
+    """Nomeia um dispositivo como o platform.yaml o escreve.
 
     Parameters
     ----------
     key : str
-        `rom` or `ram`.
+        `instr` ou `data` (com o índice, quando há várias memórias).
     device : str
-        The device of the memory.
+        O dispositivo da memória.
 
     Returns
     -------
     str
-        The segment and its `type`.
+        O segmento e o `type` dele.
     """
     segment = "data" if key.startswith("data") else "instructions"
     return f"memory.{segment}.type {'flash' if device == 'nor' else device}"
 
 
 def rule_v3(ctx: Context) -> list[Finding]:
-    """Report a backend that asks for a device the board lacks.
+    """Relata um backend que pede um dispositivo que a placa não tem.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        One error for each memory whose device the board does not carry.
+        Um erro por memória cujo dispositivo a placa não carrega.
     """
     provided = sorted(DEVICE_OF[key] for key in ctx.board.memories)
     listing = ", ".join(provided) or "none"
@@ -68,18 +68,18 @@ def rule_v3(ctx: Context) -> list[Finding]:
 
 
 def _provided_types(ctx: Context) -> set[str]:
-    """List the resource types the board provides.
+    """Lista os tipos de recurso que a placa provê.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     set of str
-        The keys of `memories`, plus `block_ram` and `vjtag` when the
-        device has memory blocks and the family has the node.
+        As chaves de `memories`, mais `block_ram` e `vjtag` quando o
+        dispositivo tem blocos de memória e a família tem o nó.
     """
     found = set(ctx.board.memories)
     if ctx.board.resources.block_ram.total != 0:
@@ -90,17 +90,17 @@ def _provided_types(ctx: Context) -> set[str]:
 
 
 def _missing_types(ctx: Context) -> list[str]:
-    """List the needed types that neither V3 nor the board cover.
+    """Lista os tipos pedidos que nem a V3 nem a placa cobrem.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of str
-        The types, sorted.
+        Os tipos, ordenados.
     """
     reported = {
         BOARD_KEY[str(use.device)] for use in ctx.used_devices().values()
@@ -109,19 +109,19 @@ def _missing_types(ctx: Context) -> list[str]:
 
 
 def _sizes(ctx: Context, device: str) -> list[int]:
-    """List the sizes of the regions a device realizes.
+    """Lista os tamanhos das regiões que um dispositivo realiza.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
     device : str
-        A device of the platform vocabulary.
+        Um dispositivo do vocabulário da plataforma.
 
     Returns
     -------
     list of int
-        The bytes of each region whose memory uses the device.
+        Os bytes de cada região cuja memória usa o dispositivo.
     """
     used = ctx.used_devices()
     return [
@@ -132,22 +132,21 @@ def _sizes(ctx: Context, device: str) -> list[int]:
 
 
 def rule_v2(ctx: Context) -> list[Finding]:
-    """Report a requirement of the platform that the board cannot meet.
+    """Relata um requisito da plataforma que a placa não atende.
 
-    The requirements are the `needs` of the components of the top and
-    the total bytes of the regions each device realizes. A region
-    that is
-    alone bigger than the device is V10's.
+    Os requisitos são os `needs` dos componentes do topo e o total de
+    bytes das regiões que cada dispositivo realiza. Uma região que
+    sozinha é maior que o dispositivo é da V10.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        The errors.
+        Os erros.
     """
     name = ctx.fields.name
     board = ctx.board.board
@@ -187,28 +186,27 @@ def _window(
     region: Region,
     use: MemoryUse | None,
 ) -> chip_split.ChipWindow | None:
-    """Find where a region sits in its SDRAM.
+    """Acha onde uma região fica na SDRAM dela.
 
-    Only the SDRAM has a window here. Among several memories of a side
-    it is the one of the side, whatever segment is in the SDRAM, and an
-    instruction memory without a declared one sees the address of the
-    map.
+    Só a SDRAM tem janela aqui. Entre várias memórias de um lado, ela é
+    a do lado, qualquer que seja o segmento na SDRAM, e uma memória de
+    instruções sem uma declarada vê o endereço do mapa.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
     chip : dict of str to ChipWindow
-        The declared windows, by region name.
+        As janelas declaradas, por nome de região.
     region : Region
-        The region.
+        A região.
     use : MemoryUse or None
-        How the region is realized.
+        Como a região é realizada.
 
     Returns
     -------
     ChipWindow or None
-        The window; None without one.
+        A janela, ou None sem ela.
     """
     if use is None or use.device != "sdram":
         return None
@@ -225,7 +223,7 @@ def _window(
 
 
 def _sram_window(ctx: Context, region: Region) -> chip_split.ChipWindow | None:
-    """Find where a region sits in the sram it may share."""
+    """Acha onde uma região fica na sram que ela pode compartilhar."""
     side = "data" if region.memory.startswith("data") else "instr"
     use = sram_split.uses(ctx.platform).get(side)
     if use is None or region.memory != f"{side}{use.index or ''}":
@@ -236,17 +234,17 @@ def _sram_window(ctx: Context, region: Region) -> chip_split.ChipWindow | None:
 
 
 def rule_v10(ctx: Context) -> list[Finding]:
-    """Report a region bigger than its device, or past the end of it.
+    """Relata uma região maior que o dispositivo ou além do fim dele.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        One error for each region that does not fit.
+        Um erro por região que não cabe.
     """
     used = ctx.used_devices()
     found: list[Finding] = []
@@ -285,18 +283,18 @@ def rule_v10(ctx: Context) -> list[Finding]:
 
 
 def _sector(ctx: Context) -> tuple[int, str] | None:
-    """Find the sector the instruction memory banks must align to.
+    """Acha o setor em que os bancos de instruções se alinham.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     tuple of (int, str) or None
-        The sector and the words that name where it comes from; None
-        when the instruction memory has none.
+        O setor e o texto que diz de onde ele vem, ou None quando a
+        memória de instruções não tem nenhum.
     """
     rom = ctx.fields.memories.get("instr")
     if rom is None:
@@ -314,20 +312,20 @@ def _sector(ctx: Context) -> tuple[int, str] | None:
 
 
 def rule_v9(ctx: Context) -> list[Finding]:
-    """Report an instruction bank that does not start on a sector.
+    """Relata um banco de instruções que não começa num setor.
 
-    The offset counted is the one from the start of the instruction
-    memory region, which is the offset 0 of the chip.
+    O offset contado é o do início da região da memória de instruções,
+    que é o offset 0 do chip.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        One error for each misaligned bank.
+        Um erro por banco desalinhado.
     """
     sector = _sector(ctx)
     flash = platform_dict(ctx.platform, "instr_banks")
@@ -354,17 +352,17 @@ def rule_v9(ctx: Context) -> list[Finding]:
 
 
 def _widths(ctx: Context) -> dict[str, int]:
-    """Give the data width each used device is wired with.
+    """Dá a largura de dado com que cada dispositivo usado é ligado.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     dict of str to int
-        The bits, keyed by device, for the devices that have a width.
+        Os bits, por dispositivo, dos dispositivos que têm largura.
     """
     found: dict[str, int] = {}
     for use in ctx.used_devices().values():
@@ -381,17 +379,17 @@ def _widths(ctx: Context) -> dict[str, int]:
 
 
 def rule_v19(ctx: Context) -> list[Finding]:
-    """Report a bus width the backend of a device cannot slice.
+    """Relata uma largura de barramento que o backend não fatia.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        One error for each device wired with an unsupported width.
+        Um erro por dispositivo ligado com largura não suportada.
     """
     found: list[Finding] = []
     for device, width in _widths(ctx).items():

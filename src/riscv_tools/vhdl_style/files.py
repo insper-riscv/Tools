@@ -1,11 +1,11 @@
-"""List the VHDL files that the style guide covers.
+"""Lista os arquivos VHDL que o guia de estilo cobre.
 
-The list is the files the project writes by hand: `src/**/*.vhd` and
-`tests/vhdl/*.vhd`, without third-party code (`vendor/`), submodules
-(`src/common`) and the files that `paths.yaml` names under
-`tree.vhdl_style.exclude`. The top-levels of the board, in the folder
-of a device family (`cyclone-v/`, `cyclone-iv-e/`, `max-10/`, ...),
-are in the list but apart, because their names come from the `.qsf` of
+A lista são os arquivos que o projeto escreve à mão: `src/**/*.vhd` e
+`tests/vhdl/*.vhd`, sem código de terceiros (`vendor/`), sem submódulos
+(`src/common`) e sem os arquivos que o `paths.yaml` cita em
+`tree.vhdl_style.exclude`. Os top-levels da placa, na pasta de uma
+família de dispositivos (`cyclone-v/`, `cyclone-iv-e/`, `max-10/`, ...),
+estão na lista, mas à parte, porque os nomes deles vêm do `.qsf` do
 Quartus.
 """
 
@@ -26,17 +26,17 @@ _IP_MARKERS = ("megafunction wizard", "altera_mf")
 
 
 def _extra_excludes(root: Path) -> list[str]:
-    """Read the globs that `paths.yaml` adds to the exclusions.
+    """Lê os globs que o `paths.yaml` acrescenta às exclusões.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        The globs, empty when the repository names none.
+        Os globs, vazio quando o repositório não cita nenhum.
     """
     section = tree_config(root).get("vhdl_style")
     if not isinstance(section, dict):
@@ -48,70 +48,72 @@ def _extra_excludes(root: Path) -> list[str]:
 
 
 def is_generated_ip(relative: str, text: str) -> bool:
-    """Tell a Quartus IP from a file written by hand.
+    """Distingue um IP do Quartus de um arquivo escrito à mão.
 
     Parameters
     ----------
     relative : str
-        The path relative to the repository root, in POSIX form.
+        O caminho relativo à raiz do repositório, em formato POSIX.
     text : str
-        The content of the file.
+        O conteúdo do arquivo.
 
     Returns
     -------
     bool
-        True when the file sits in the folder of a device family or
-        instantiates a Quartus megafunction (`altera_mf`).
+        True quando o arquivo está na pasta de uma família de
+        dispositivos ou instancia uma megafunção do Quartus
+        (`altera_mf`).
     """
     return is_board_file(relative) or has_ip_marker(text)
 
 
 def has_ip_marker(text: str) -> bool:
-    """Tell whether a file says it is a Quartus megafunction.
+    """Diz se um arquivo se declara uma megafunção do Quartus.
 
     Parameters
     ----------
     text : str
-        The content of the file.
+        O conteúdo do arquivo.
 
     Returns
     -------
     bool
-        True when the text mentions `altera_mf` or the wizard.
+        True quando o texto cita `altera_mf` ou o assistente.
     """
     lowered = text.lower()
     return any(marker in lowered for marker in _IP_MARKERS)
 
 
 def is_board_file(relative: str) -> bool:
-    """Tell a top-level of the board from the rest of the sources.
+    """Distingue um top-level da placa do resto das fontes.
 
     Parameters
     ----------
     relative : str
-        The path relative to the repository root, in POSIX form.
+        O caminho relativo à raiz do repositório, em formato POSIX.
 
     Returns
     -------
     bool
-        True when a folder of the path is a device family, in any case.
+        True quando uma pasta do caminho é uma família de dispositivos,
+        em maiúsculas ou minúsculas.
     """
     folders = relative.split("/")[:-1]
     return not BOARD_FOLDERS.isdisjoint(part.lower() for part in folders)
 
 
 def _in_scope(relative: str) -> bool:
-    """Tell whether a path is one the style guide covers.
+    """Diz se um caminho é um dos que o guia de estilo cobre.
 
     Parameters
     ----------
     relative : str
-        The path relative to the repository root, in POSIX form.
+        O caminho relativo à raiz do repositório, em formato POSIX.
 
     Returns
     -------
     bool
-        True for `src/**/*.vhd` and `tests/vhdl/*.vhd`.
+        True para `src/**/*.vhd` e `tests/vhdl/*.vhd`.
     """
     parts = relative.split("/")
     return parts[0] == "src" or (
@@ -122,22 +124,22 @@ def _in_scope(relative: str) -> bool:
 def select_files(
     root: Path, candidates: Sequence[str], board: bool
 ) -> list[str]:
-    """Choose, among given files, the ones of a run of the VSG.
+    """Escolhe, entre os arquivos dados, os de uma execução do VSG.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     candidates : Sequence of str
-        The files, relative to the root, in POSIX form.
+        Os arquivos, relativos à raiz, em formato POSIX.
     board : bool
-        True for the top-levels of the board, False for the others.
+        True para os top-levels da placa, False para os demais.
 
     Returns
     -------
     list of str
-        The candidates of that group that `tree.vhdl_style.exclude`
-        does not name.
+        Os candidatos desse grupo que `tree.vhdl_style.exclude` não
+        cita.
     """
     excludes = _extra_excludes(root)
     return [
@@ -149,21 +151,21 @@ def select_files(
 
 
 def vhdl_files(root: Path, board: bool = False) -> list[str]:
-    """List the VHDL files the style guide covers.
+    """Lista os arquivos VHDL que o guia de estilo cobre.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     board : bool, optional
-        True for the top-levels of the board (in the folder of a device
-        family), False
-        for all the other files, by default False.
+        True para os top-levels da placa (na pasta de uma família de
+        dispositivos), False para todos os outros arquivos; por padrão
+        False.
 
     Returns
     -------
     list of str
-        The paths relative to the root, in POSIX form and in order.
+        Os caminhos relativos à raiz, em formato POSIX e em ordem.
     """
     paths = (p.relative_to(root).as_posix() for p in list_files(root, ".vhd"))
     return select_files(root, [p for p in paths if _in_scope(p)], board)

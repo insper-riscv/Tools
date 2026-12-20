@@ -186,6 +186,6 @@ def test_snake() -> None:
 def test_an_earlier_peripheral_name_says_the_new_one(
     old: str, new: str
 ) -> None:
-    """A renamed name of `--peripherals` is refused with the new one."""
+    """Nome renomeado de `--peripherals` é recusado, com o novo."""
     with pytest.raises(ValueError, match=f"{old!r} is called {new!r}"):
         check_offered((old,), {}, "board de0-cv")

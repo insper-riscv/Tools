@@ -1,12 +1,12 @@
-# Lists the editable memory instances of the programmed board: the index,
-# the depth, the width, the access mode, the type and the name of each.
+# Lista as instâncias de memória editáveis da placa programada: o índice,
+# a profundidade, a largura, o modo de acesso, o tipo e o nome de cada.
 #
-# Usage: quartus_stp -t list_mems.tcl <hardware> <device>
+# Uso: quartus_stp -t list_mems.tcl <hardware> <device>
 #
-# Prints one line MEM <index> <depth> <width> <mode> <type> <name> per
-# instance (the name is the INSTANCE_NAME of the IP, which the editor may
-# cut to its first four characters; it is empty for an unnamed instance)
-# and, last, COUNT=<how many instances there are>.
+# Imprime uma linha MEM <index> <depth> <width> <mode> <type> <name> por
+# instância (o nome é o INSTANCE_NAME do IP, que o editor pode cortar nos
+# quatro primeiros caracteres; fica vazio numa instância sem nome) e, por
+# último, COUNT=<quantas instâncias há>.
 
 package require ::quartus::insystem_memory_edit
 

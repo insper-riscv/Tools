@@ -1,4 +1,4 @@
-"""Check which library variant a `-march` and `-mabi` pair links."""
+"""Confere que variante de biblioteca um par `-march` e `-mabi` liga."""
 
 from riscv_tools.multilib.check import Finding, Library, Result, check_request
 from riscv_tools.multilib.requests import (

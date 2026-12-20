@@ -1,7 +1,7 @@
-"""Say whether a platform needs the generics of its profile.
+"""Diz se uma plataforma precisa dos generics do seu perfil.
 
-`generate-memory-map` and `check-memory-map` answer the question the
-same way, so a platform that one refuses the other refuses too.
+O `generate-memory-map` e o `check-memory-map` respondem a pergunta do
+mesmo jeito, para que o que um recusa o outro também recuse.
 """
 
 from typing import Any
@@ -13,21 +13,21 @@ from riscv_tools.memory_map.profile import xlen_of
 
 
 def needs_profile(platform: dict[str, Any], wanted: dict[str, Any]) -> bool:
-    """Say whether the checks and the files need the profile generics.
+    """Diz se as checagens e arquivos precisam dos generics do perfil.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     wanted : dict of {str: Any}
-        The `generate` section.
+        A seção `generate`.
 
     Returns
     -------
     bool
-        True with a `memory` or `interrupts` section, with a
-        `config_pkg` to write, or when `address_bits` is below the
-        register width (V-A5 needs the access faults of the profile).
+        True com uma seção `memory` ou `interrupts`, com um `config_pkg`
+        a escrever, ou quando `address_bits` é menor que a largura do
+        registrador (a V-A5 precisa das falhas de acesso do perfil).
     """
     if (
         memory_choice.declared(platform)

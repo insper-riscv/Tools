@@ -1,4 +1,4 @@
-"""Gather every problem of a platform, as the app shows them."""
+"""Reúne todos os problemas de uma plataforma, como o app os mostra."""
 
 import re
 from collections.abc import Mapping
@@ -22,14 +22,14 @@ _FAILURES = (ValueError, OSError, KeyError, TypeError)
 
 @dataclass(frozen=True)
 class Checked:
-    """The findings of a platform and the files of its board top.
+    """Os achados de uma plataforma e os arquivos do topo da placa.
 
     Parameters
     ----------
     problems : tuple of Problem
-        Every finding.
+        Todos os achados.
     files : Mapping of str to str
-        The rendered board project; empty when it was not rendered.
+        O projeto de placa renderizado, vazio quando não foi.
     """
 
     problems: tuple[Problem, ...]
@@ -37,26 +37,26 @@ class Checked:
 
     @property
     def passed(self) -> bool:
-        """True when no finding is an error."""
+        """Verdadeiro quando nenhum achado é erro."""
         return all(item.severity != "error" for item in self.problems)
 
 
 def problem(message: str, severity: str = "error", code: str = "") -> Problem:
-    """Build a problem, reading the rule and the peripheral it names.
+    """Monta um problema lendo a regra e o periférico que ele nomeia.
 
     Parameters
     ----------
     message : str
-        The message of the rule.
+        A mensagem da regra.
     severity : str
-        `error`, `warning` or `note`.
+        `error`, `warning` ou `note`.
     code : str
-        The code of the rule; empty reads it from the message.
+        O código da regra. Vazio o lê da mensagem.
 
     Returns
     -------
     Problem
-        The problem.
+        O problema.
     """
     found = _CODE.match(message)
     named = _PERIPHERAL.search(message)
@@ -67,7 +67,7 @@ def problem(message: str, severity: str = "error", code: str = "") -> Problem:
 
 
 def _console_problems(loaded: Mapping[str, Any]) -> list[Problem]:
-    """Check that a project platform has the UART of its console."""
+    """Confere que a plataforma de um projeto tem a UART do console."""
     boardless = (SIMULATION, ASIC)
     if not loaded.get("boards") and loaded.get("target") not in boardless:
         return []
@@ -83,11 +83,11 @@ def _console_problems(loaded: Mapping[str, Any]) -> list[Problem]:
 
 
 def _severity(item: memory_map.Mismatch) -> str:
-    """Say how serious a mismatch of the map is for the app.
+    """Diz quão grave um desacordo do mapa é para o app.
 
-    A `config_pkg` behind the platform is what every change looks like
-    before it is generated, so it only warns; the app saves it and
-    generates later.
+    Um `config_pkg` atrasado em relação à plataforma é como toda mudança
+    fica antes de ser gerada, então só gera aviso. O app a salva e gera
+    depois.
     """
     stale = item.check == "config-pkg" and item.detail.startswith(
         "out of date"
@@ -96,7 +96,7 @@ def _severity(item: memory_map.Mismatch) -> str:
 
 
 def _map_problems(platform: Path, root: Path) -> list[Problem]:
-    """Check the map and the board rules of a platform."""
+    """Confere o mapa e as regras de placa de uma plataforma."""
     loaded = memory_map.load_platform(platform)
     _, mismatches = memory_map.check_memory_map(platform, root)
     found = _console_problems(loaded)
@@ -110,10 +110,10 @@ def _map_problems(platform: Path, root: Path) -> list[Problem]:
 
 
 def _render(platform: Path, root: Path) -> Checked:
-    """Render the map files and the board project, in memory.
+    """Renderiza em memória os arquivos do mapa e o projeto de placa.
 
-    A simulation has no board project, and an ASIC platform has only
-    its top, rendered to find what it refuses.
+    Uma simulação não tem projeto de placa, e uma plataforma ASIC tem só
+    o topo, renderizado para achar o que ele recusa.
     """
     memory_map.render_all(platform, root)
     target = memory_map.load_platform(platform).get("target")
@@ -131,20 +131,20 @@ def _render(platform: Path, root: Path) -> Checked:
 
 
 def check_platform(platform: Path, root: Path) -> Checked:
-    """Check a platform file as `new-project` would build it.
+    """Confere uma plataforma como o `new-project` a construiria.
 
     Parameters
     ----------
     platform : Path
-        The platform file.
+        O arquivo de plataforma.
     root : Path
-        The workspace root.
+        A raiz do workspace.
 
     Returns
     -------
     Checked
-        The findings; the board project is rendered only when the map
-        and the board rules have no error.
+        Os achados. O projeto de placa só é renderizado quando o mapa e
+        as regras de placa não têm erro.
     """
     try:
         found = Checked(tuple(_map_problems(platform, root)))

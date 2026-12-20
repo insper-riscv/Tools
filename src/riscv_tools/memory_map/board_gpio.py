@@ -6,7 +6,7 @@ from riscv_tools.memory_map.core import peripheral_list
 
 
 def board_gpio_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return expansion banks, preserving legacy SW/KEY roles."""
+    """Devolve os bancos de expansão e preserva os papéis SW/KEY."""
     return [
         item
         for item in peripheral_list(platform)

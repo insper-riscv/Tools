@@ -1,4 +1,4 @@
-"""Tests for profiles."""
+"""Testes do profiles."""
 
 import argparse
 import json
@@ -31,7 +31,7 @@ mutually_exclusive:
   - [Zicsr, Zicntr]
 """
 
-# The thirty-six names of the profile table of the extra plan.
+# Os trinta e seis nomes da tabela de perfis do plano extra.
 PROFILE_NAMES = [
     "rv32i",
     "rv32i_zifencei",
@@ -79,34 +79,34 @@ def _write(tmp_path: Path, text: str) -> Path:
 
 
 def test_core_spec_has_thirty_six_profiles(tmp_path: Path) -> None:
-    """Zicclsm x2, CSRs x3, Zifencei x2 and multiplier x3."""
+    """Zicclsm x2, CSRs x3, Zifencei x2 e multiplicador x3."""
     profiles = expand(load_spec(_write(tmp_path, CORE_SPEC)))
     check_equal(len(profiles), 36)
     check_equal(len({p.name for p in profiles}), 36)
 
 
 def test_the_names_are_exactly_the_table_of_the_plan(tmp_path: Path) -> None:
-    """The names are exactly the table of the plan."""
+    """Os nomes são exatamente a tabela do plano."""
     names = {p.name for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))}
     check_equal(names, set(PROFILE_NAMES))
 
 
 def test_no_profile_breaks_a_rule(tmp_path: Path) -> None:
-    """No profile breaks a rule."""
+    """Nenhum perfil fere uma regra."""
     for p in expand(load_spec(_write(tmp_path, CORE_SPEC))):
         check_false({"M", "Zmmul"} <= set(p.extensions))
         check_false({"Zicsr", "Zicntr"} <= set(p.extensions))
 
 
 def test_a_name_never_cites_zicsr_next_to_zicntr(tmp_path: Path) -> None:
-    """A name never cites zicsr next to zicntr."""
+    """Um nome nunca cita zicsr ao lado de zicntr."""
     for p in expand(load_spec(_write(tmp_path, CORE_SPEC))):
         if "Zicntr" in p.extensions:
             check_not_in("zicsr", p.name)
 
 
 def test_zicntr_turns_zicsr_on(tmp_path: Path) -> None:
-    """Zicntr turns zicsr on."""
+    """Zicntr liga zicsr."""
     by_name = {
         p.name: p for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))
     }
@@ -124,7 +124,7 @@ def test_zicntr_turns_zicsr_on(tmp_path: Path) -> None:
 def test_the_core_without_csrs_and_without_zicclsm_is_valid(
     tmp_path: Path,
 ) -> None:
-    """The core without csrs and without zicclsm is valid."""
+    """O núcleo sem csrs e sem zicclsm é válido."""
     by_name = {
         p.name: p for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))
     }
@@ -136,7 +136,7 @@ def test_the_core_without_csrs_and_without_zicclsm_is_valid(
 def test_the_order_of_the_specification_orders_the_profiles(
     tmp_path: Path,
 ) -> None:
-    """The order of the specification orders the profiles."""
+    """A ordem da especificação ordena os perfis."""
     profiles = expand(load_spec(_write(tmp_path, CORE_SPEC)))
     check_equal(
         [len(p.extensions) for p in profiles],
@@ -147,7 +147,7 @@ def test_the_order_of_the_specification_orders_the_profiles(
 def test_an_absent_token_still_marks_a_missing_extension(
     tmp_path: Path,
 ) -> None:
-    """An absent token still marks a missing extension."""
+    """Um token ausente ainda marca uma extensão que falta."""
     text = CORE_SPEC.replace(
         "{name: Zicclsm,  config_key: ISA_ZICCLSM}",
         "{name: Zicclsm,  config_key: ISA_ZICCLSM, absent_token: nozicclsm}",
@@ -158,14 +158,14 @@ def test_an_absent_token_still_marks_a_missing_extension(
 
 
 def test_a_rule_naming_an_unknown_extension_fails(tmp_path: Path) -> None:
-    """A rule naming an unknown extension fails."""
+    """Uma regra que cita extensão desconhecida falha."""
     text = CORE_SPEC.replace("[M, Zmmul]", "[M, Zbb]")
     with pytest.raises(ValueError, match="Zbb"):
         load_spec(_write(tmp_path, text))
 
 
 def test_a_repeated_extension_fails(tmp_path: Path) -> None:
-    """A repeated extension fails."""
+    """Uma extensão repetida falha."""
     text = CORE_SPEC.replace(
         "  - {name: Zifencei, config_key: ISA_ZIFENCEI}\n",
         "  - {name: Zicsr, config_key: ISA_ZICSR}\n",
@@ -175,7 +175,7 @@ def test_a_repeated_extension_fails(tmp_path: Path) -> None:
 
 
 def test_a_spec_without_extensions_fails(tmp_path: Path) -> None:
-    """A spec without extensions fails."""
+    """Uma especificação sem extensões falha."""
     with pytest.raises(ValueError, match="extensions"):
         load_spec(_write(tmp_path, "base: rv32i\n"))
 
@@ -183,7 +183,7 @@ def test_a_spec_without_extensions_fails(tmp_path: Path) -> None:
 def test_cli_prints_ghdl_generics(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Cli prints ghdl generics."""
+    """A CLI imprime os generics do GHDL."""
     spec = _write(tmp_path, CORE_SPEC)
     args = argparse.Namespace(spec=str(spec), format="generics", sample=None)
     cli.cmd_profiles(args)
@@ -202,7 +202,7 @@ def test_the_command_needs_no_config(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The command needs no config."""
+    """O comando não precisa de configuração."""
     spec = _write(tmp_path, CORE_SPEC)
     monkeypatch.setattr(
         "sys.argv", ["riscv-tools", "profiles", "--spec", str(spec)]
@@ -211,8 +211,8 @@ def test_the_command_needs_no_config(
     check_equal(len(capsys.readouterr().out.splitlines()), 36)
 
 
-# The matrix of the core with the event counters: Zihpm joins Zicntr and
-# each implies Zicsr.
+# A matriz do núcleo com os contadores de evento. Zihpm se junta a
+# Zicntr e cada um implica Zicsr.
 HPM_SPEC = CORE_SPEC.replace(
     "  - {name: Zifencei,",
     "  - {name: Zihpm,    config_key: ISA_ZIHPM,  implies: [ISA_ZICSR]}\n"
@@ -221,14 +221,14 @@ HPM_SPEC = CORE_SPEC.replace(
 
 
 def test_the_matrix_with_zihpm_has_sixty_profiles(tmp_path: Path) -> None:
-    """Five states of CSR block give sixty profiles."""
+    """Cinco estados do bloco de CSRs dão sessenta perfis."""
     profiles = expand(load_spec(_write(tmp_path, HPM_SPEC)))
     check_equal(len(profiles), 60)
     check_equal(len({p.name for p in profiles}), 60)
 
 
 def test_zihpm_turns_zicsr_on_and_never_cites_it(tmp_path: Path) -> None:
-    """A profile with Zihpm has Zicsr on and no zicsr in its name."""
+    """Perfil com Zihpm tem Zicsr ligado e nenhum zicsr no nome."""
     for p in expand(load_spec(_write(tmp_path, HPM_SPEC))):
         if "Zihpm" in p.extensions:
             check_is(p.generics["ISA_ZICSR"], True)
@@ -238,15 +238,15 @@ def test_zihpm_turns_zicsr_on_and_never_cites_it(tmp_path: Path) -> None:
 def test_zicntr_and_zihpm_come_together_in_the_spec_order(
     tmp_path: Path,
 ) -> None:
-    """Zicntr and Zihpm together are named zicntr_zihpm."""
+    """Zicntr e Zihpm juntos se chamam zicntr_zihpm."""
     names = {p.name for p in expand(load_spec(_write(tmp_path, HPM_SPEC)))}
     check_in("rv32im_zicclsm_zicntr_zihpm_zifencei", names)
     check_in("rv32i_zihpm_zifencei_zmmul", names)
     check_false(any("zihpm_zicntr" in n for n in names))
 
 
-# The same matrix with the two bases of the core: 32 registers (RV32I)
-# and 16 registers (RV32E).
+# A mesma matriz com as duas bases do núcleo, de 32 registradores
+# (RV32I) e de 16 registradores (RV32E).
 TWO_BASES_SPEC = HPM_SPEC.replace(
     "base: rv32i\n",
     "bases:\n"
@@ -258,7 +258,7 @@ TWO_BASES_SPEC = HPM_SPEC.replace(
 def test_two_bases_give_a_hundred_and_twenty_profiles(
     tmp_path: Path,
 ) -> None:
-    """Each base takes the sixty combinations."""
+    """Cada base recebe as sessenta combinações."""
     profiles = expand(load_spec(_write(tmp_path, TWO_BASES_SPEC)))
     check_equal(len(profiles), 120)
     check_equal(len({p.name for p in profiles}), 120)
@@ -266,7 +266,7 @@ def test_two_bases_give_a_hundred_and_twenty_profiles(
 
 
 def test_the_rv32e_names_follow_the_rv32i_names(tmp_path: Path) -> None:
-    """Only the base name changes from rv32i to rv32e."""
+    """Só o nome da base muda de rv32i para rv32e."""
     profiles = expand(load_spec(_write(tmp_path, TWO_BASES_SPEC)))
     by_base = {
         b: {p.name for p in profiles if p.base == b}
@@ -281,7 +281,7 @@ def test_the_rv32e_names_follow_the_rv32i_names(tmp_path: Path) -> None:
 
 
 def test_the_base_sets_num_regs(tmp_path: Path) -> None:
-    """The generic of the base comes first in the profile."""
+    """O generic da base vem primeiro no perfil."""
     by_name = {
         p.name: p for p in expand(load_spec(_write(tmp_path, TWO_BASES_SPEC)))
     }
@@ -291,7 +291,7 @@ def test_the_base_sets_num_regs(tmp_path: Path) -> None:
 
 
 def test_the_profiles_come_base_by_base(tmp_path: Path) -> None:
-    """Every rv32i profile comes before the first rv32e profile."""
+    """Todo perfil rv32i vem antes do primeiro rv32e."""
     bases = [
         p.base for p in expand(load_spec(_write(tmp_path, TWO_BASES_SPEC)))
     ]
@@ -301,7 +301,7 @@ def test_the_profiles_come_base_by_base(tmp_path: Path) -> None:
 def test_cli_prints_the_register_count_flag(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The generics format carries -gnum_regs with the number."""
+    """O formato generics leva -gnum_regs com o número."""
     spec = _write(tmp_path, TWO_BASES_SPEC)
     cli.cmd_profiles(
         argparse.Namespace(spec=str(spec), format="generics", sample=None)
@@ -312,28 +312,28 @@ def test_cli_prints_the_register_count_flag(
 
 
 def test_base_and_bases_together_fail(tmp_path: Path) -> None:
-    """A specification gives `base` or `bases`, not both."""
+    """A especificação dá `base` ou `bases`, não os dois."""
     text = TWO_BASES_SPEC + "base: rv32i\n"
     with pytest.raises(ValueError, match="base"):
         load_spec(_write(tmp_path, text))
 
 
 def test_a_repeated_base_fails(tmp_path: Path) -> None:
-    """A repeated base name fails."""
+    """Um nome de base repetido falha."""
     text = TWO_BASES_SPEC.replace("rv32e", "rv32i")
     with pytest.raises(ValueError, match="repeated"):
         load_spec(_write(tmp_path, text))
 
 
 def test_a_spec_without_a_base_fails(tmp_path: Path) -> None:
-    """A specification without base fails."""
+    """Uma especificação sem base falha."""
     text = CORE_SPEC.replace("base: rv32i\n", "")
     with pytest.raises(ValueError, match="base"):
         load_spec(_write(tmp_path, text))
 
 
-# The two bases as generics of the core (the base list format) and as
-# the extensions I and E over a base with no letter (the letter format).
+# As duas bases como generics do núcleo (formato de lista de bases) e
+# como as extensões I e E sobre uma base sem letra (formato de letras).
 HAS_E_BASES_SPEC = HPM_SPEC.replace(
     "base: rv32i\n",
     "bases:\n"
@@ -371,7 +371,7 @@ def _printed(
 def test_the_letter_format_gives_the_names_of_the_bases_format(
     tmp_path: Path,
 ) -> None:
-    """Both formats give the same 120 names and generics."""
+    """Os dois formatos dão os mesmos 120 nomes e generics."""
     old = _generics_of(tmp_path, HAS_E_BASES_SPEC)
     new = _generics_of(tmp_path, LETTER_SPEC)
     check_equal(len(new), 120)
@@ -384,7 +384,7 @@ def test_the_letter_format_gives_the_names_of_the_bases_format(
 def test_the_letter_format_prints_the_same_generics_lines(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The generics format prints the same flags in the same order."""
+    """O formato generics imprime as mesmas flags na mesma ordem."""
     lines = [
         sorted(_printed(tmp_path, capsys, "generics", t).splitlines())
         for t in (HAS_E_BASES_SPEC, LETTER_SPEC)
@@ -401,7 +401,7 @@ def test_the_letter_format_prints_the_same_generics_lines(
 def test_the_letter_format_prints_the_same_json_names(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The json format lists the same names and generics."""
+    """O formato json lista os mesmos nomes e generics."""
     seen = [
         {
             p["name"]: p["generics"]
@@ -415,7 +415,7 @@ def test_the_letter_format_prints_the_same_json_names(
 def test_every_letter_profile_has_exactly_one_of_i_and_e(
     tmp_path: Path,
 ) -> None:
-    """Each profile has exactly one of I and E."""
+    """Cada perfil tem exatamente um entre I e E."""
     for p in expand(load_spec(_write(tmp_path, LETTER_SPEC))):
         check_equal(len({"I", "E"} & set(p.extensions)), 1)
         check_equal(p.generics["RVE"], "E" in p.extensions)
@@ -424,7 +424,7 @@ def test_every_letter_profile_has_exactly_one_of_i_and_e(
 def test_without_the_requirement_a_profile_may_lack_both_letters(
     tmp_path: Path,
 ) -> None:
-    """Without `requires_any` a profile may have neither letter."""
+    """Sem `requires_any` um perfil pode não ter letra alguma."""
     text = LETTER_SPEC.replace("requires_any:\n  - [I, E]\n", "")
     names = {p.name for p in expand(load_spec(_write(tmp_path, text)))}
     check_in("rv32", names)
@@ -434,7 +434,7 @@ def test_without_the_requirement_a_profile_may_lack_both_letters(
 def test_without_the_exclusion_a_profile_may_have_both_letters(
     tmp_path: Path,
 ) -> None:
-    """Without the exclusion the name carries both letters."""
+    """Sem a exclusão o nome leva as duas letras."""
     text = LETTER_SPEC.replace("  - [I, E]\nrequires_any", "requires_any")
     names = {p.name for p in expand(load_spec(_write(tmp_path, text)))}
     check_in("rv32ie", names)
@@ -443,7 +443,7 @@ def test_without_the_exclusion_a_profile_may_have_both_letters(
 def test_an_extension_with_a_letter_may_omit_the_generic(
     tmp_path: Path,
 ) -> None:
-    """Extension I carries no generic."""
+    """A extensão I não leva generic."""
     profiles = expand(load_spec(_write(tmp_path, LETTER_SPEC)))
     check_equal(len(profiles[0].generics), 8)
     check_not_in("I", profiles[0].generics)
@@ -452,7 +452,7 @@ def test_an_extension_with_a_letter_may_omit_the_generic(
 def test_an_extension_without_config_key_or_letter_fails(
     tmp_path: Path,
 ) -> None:
-    """An extension needs a config_key or a base letter."""
+    """Uma extensão precisa de config_key ou de letra de base."""
     text = LETTER_SPEC.replace("{name: I,        base_letter: i}", "{name: I}")
     with pytest.raises(ValueError, match="config_key"):
         load_spec(_write(tmp_path, text))

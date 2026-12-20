@@ -1,17 +1,17 @@
-"""Read the resource summaries that the Quartus writes.
+"""Lê os resumos de recursos que o Quartus escreve.
 
-Three files carry the resources of a compilation: the summary of the
-synthesis (``<revision>.map.summary``), the summary of the fitter
-(``<revision>.fit.summary``) and the tables of the reports
-(``<revision>.map.rpt``, ``<revision>.fit.rpt``). The summaries are
-``Name : value`` lines; the reports are boxed tables. The synthesis
-leaves ``N/A`` in the logic line of its summary, and the estimate of the
-logic lives in the table of resource usage of ``map.rpt``.
+Três arquivos trazem os recursos de uma compilação: o resumo da síntese
+(``<revision>.map.summary``), o resumo do fitter
+(``<revision>.fit.summary``) e as tabelas dos relatórios
+(``<revision>.map.rpt``, ``<revision>.fit.rpt``). Os resumos são linhas
+``Nome : valor``; os relatórios são tabelas com bordas. A síntese deixa
+``N/A`` na linha de lógica do resumo, e a estimativa da lógica fica na
+tabela de uso de recursos do ``map.rpt``.
 
-The module reads the three kinds of file of every family of the project
-(ALMs on the Cyclone V; logic elements on the Cyclone IV E, the MAX 10
-and the Cyclone 10 LP). It only reads: the capacities, the limits and
-the policy belong to ``fit_estimate``.
+O módulo lê os três tipos de arquivo de todas as famílias do projeto
+(ALMs no Cyclone V; elementos lógicos no Cyclone IV E, no MAX 10 e no
+Cyclone 10 LP). Ele só lê: as capacidades, os limites e a política são
+de ``fit_estimate``.
 """
 
 import re
@@ -56,15 +56,15 @@ TABLE_BORDERS = 3
 
 @dataclass(frozen=True)
 class Quantity:
-    """A resource as the Quartus reports it.
+    """Um recurso como o Quartus o relata.
 
     Parameters
     ----------
     used : int
-        Amount used (or estimated).
+        Quantidade usada (ou estimada).
     total : int or None
-        Capacity of the device, ``None`` when the file does not carry it
-        (the synthesis does not know the fitter's totals).
+        Capacidade do dispositivo, ``None`` quando o arquivo não a traz
+        (a síntese não conhece os totais do fitter).
     """
 
     used: int
@@ -73,20 +73,20 @@ class Quantity:
 
 @dataclass(frozen=True)
 class Entity:
-    """One row of the table of resource use by entity of ``map.rpt``.
+    """Uma linha da tabela de recursos por entidade do ``map.rpt``.
 
     Parameters
     ----------
     name : str
-        Name of the instance in the hierarchy.
+        Nome da instância na hierarquia.
     depth : int
-        Depth in the hierarchy (0 for the top).
+        Profundidade na hierarquia (0 para o topo).
     luts : int
-        Combinational ALUTs, with the ones of the children.
+        ALUTs combinacionais, com as dos filhos.
     registers : int
-        Dedicated logic registers, with the ones of the children.
+        Registradores lógicos dedicados, com os dos filhos.
     memory_bits : int
-        Block memory bits, with the ones of the children.
+        Bits de memória em bloco, com os dos filhos.
     """
 
     name: str
@@ -98,14 +98,14 @@ class Entity:
 
 @dataclass(frozen=True)
 class RamUsage:
-    """The block memory of one compilation step.
+    """A memória em bloco de uma etapa da compilação.
 
     Parameters
     ----------
     bits : Quantity or None
-        Bits of block memory.
+        Bits de memória em bloco.
     blocks : Quantity or None
-        Blocks of RAM (M10K, M9K).
+        Blocos de RAM (M10K, M9K).
     """
 
     bits: Quantity | None = None
@@ -114,16 +114,16 @@ class RamUsage:
 
 @dataclass(frozen=True)
 class DedicatedUsage:
-    """The dedicated blocks and pins of one compilation step.
+    """Os blocos dedicados e pinos de uma etapa da compilação.
 
     Parameters
     ----------
     multipliers : Quantity or None
-        DSP blocks or embedded multiplier elements.
+        Blocos DSP ou elementos de multiplicador embarcado.
     plls : Quantity or None
         PLLs.
     pins : Quantity or None
-        Pins.
+        Pinos.
     """
 
     multipliers: Quantity | None = None
@@ -133,28 +133,28 @@ class DedicatedUsage:
 
 @dataclass(frozen=True)
 class ResourceUsage:
-    """The resources of one compilation step, by kind.
+    """Os recursos de uma etapa da compilação, por tipo.
 
-    The properties ``ram_bits``, ``ram_blocks``, ``multipliers``,
-    ``plls`` and ``pins`` read the groups ``ram`` and ``dedicated``.
+    As propriedades ``ram_bits``, ``ram_blocks``, ``multipliers``,
+    ``plls`` e ``pins`` leem os grupos ``ram`` e ``dedicated``.
 
     Parameters
     ----------
     logic_unit : str or None
-        ``"alm"`` or ``"le"``, the unit of ``logic``.
+        ``"alm"`` ou ``"le"``, a unidade de ``logic``.
     logic : Quantity or None
-        ALMs or logic elements.
+        ALMs ou elementos lógicos.
     ram : RamUsage
-        Bits and blocks of block memory.
+        Bits e blocos de memória em bloco.
     dedicated : DedicatedUsage
-        DSP blocks, PLLs and pins.
+        Blocos DSP, PLLs e pinos.
     registers : int or None
-        Dedicated logic registers.
+        Registradores lógicos dedicados.
     meta : dict of {str: str}
         ``status``, ``version``, ``revision``, ``top_entity``,
-        ``family`` and ``device`` when the file has them.
+        ``family`` e ``device`` quando o arquivo os tem.
     entities : tuple of Entity
-        Hierarchy of ``map.rpt`` (empty for the other files).
+        Hierarquia do ``map.rpt`` (vazia nos outros arquivos).
     """
 
     logic_unit: str | None = None
@@ -167,43 +167,43 @@ class ResourceUsage:
 
     @property
     def ram_bits(self) -> Quantity | None:
-        """Give the bits of block memory."""
+        """Dá os bits de memória em bloco."""
         return self.ram.bits
 
     @property
     def ram_blocks(self) -> Quantity | None:
-        """Give the blocks of RAM (M10K, M9K)."""
+        """Dá os blocos de RAM (M10K, M9K)."""
         return self.ram.blocks
 
     @property
     def multipliers(self) -> Quantity | None:
-        """Give the DSP blocks or embedded multiplier elements."""
+        """Dá os blocos DSP ou elementos de multiplicador embarcado."""
         return self.dedicated.multipliers
 
     @property
     def plls(self) -> Quantity | None:
-        """Give the PLLs."""
+        """Dá os PLLs."""
         return self.dedicated.plls
 
     @property
     def pins(self) -> Quantity | None:
-        """Give the pins."""
+        """Dá os pinos."""
         return self.dedicated.pins
 
 
 def parse_quantity(text: str) -> Quantity | None:
-    """Read ``8,058 / 18,480 ( 44 % )`` or ``4638``; ``N/A`` is None.
+    """Lê ``8,058 / 18,480 ( 44 % )`` ou ``4638``; ``N/A`` é None.
 
     Parameters
     ----------
     text : str
-        Value of a summary line or cell of a table.
+        Valor de uma linha de resumo ou célula de uma tabela.
 
     Returns
     -------
     Quantity or None
-        The amount and the capacity when there is one; None when the
-        text does not start with a number.
+        A quantidade e a capacidade, quando há uma; None quando o texto
+        não começa com um número.
     """
     found = _NUMBER.match(text)
     if found is None:
@@ -214,7 +214,7 @@ def parse_quantity(text: str) -> Quantity | None:
 
 
 def _pairs_of_summary(text: str) -> list[tuple[str, str]]:
-    """Return the ``(name, value)`` pairs of a summary file."""
+    """Retorna os pares ``(name, value)`` de um arquivo de resumo."""
     pairs: list[tuple[str, str]] = []
     for line in text.splitlines():
         found = _SUMMARY_LINE.match(line.strip())
@@ -224,7 +224,7 @@ def _pairs_of_summary(text: str) -> list[tuple[str, str]]:
 
 
 def _pairs_of_table(text: str, title: str) -> list[tuple[str, str]]:
-    """Return the ``(label, usage)`` rows of the table ``title``."""
+    """Retorna as linhas ``(label, usage)`` da tabela ``title``."""
     rows: list[tuple[str, str]] = []
     inside = False
     borders = 0
@@ -245,7 +245,7 @@ def _pairs_of_table(text: str, title: str) -> list[tuple[str, str]]:
 
 
 def _usage_row(line: str) -> tuple[str, str] | None:
-    """Return the ``(label, usage)`` of a table line, or None."""
+    """Retorna o ``(label, usage)`` de uma linha de tabela, ou None."""
     found = _TABLE_ROW.match(line)
     if found is None:
         return None
@@ -256,7 +256,7 @@ def _usage_row(line: str) -> tuple[str, str] | None:
 
 
 def _field_of(label: str) -> str | None:
-    """Return the ResourceUsage quantity a table label feeds, if any."""
+    """Retorna o campo de ResourceUsage que o rótulo alimenta, se há."""
     for name, labels in (
         ("ram_bits", RAM_BIT_LABELS),
         ("ram_blocks", RAM_BLOCK_LABELS),
@@ -273,7 +273,7 @@ def _usage_of_pairs(
     pairs: list[tuple[str, str]],
     entities: tuple[Entity, ...] = (),
 ) -> ResourceUsage:
-    """Fold ``(label, value)`` pairs into a ResourceUsage."""
+    """Reúne os pares ``(label, value)`` em um ResourceUsage."""
     fields: dict[str, Quantity | None] = {}
     meta: dict[str, str] = {}
     unit: str | None = None
@@ -307,23 +307,24 @@ def _usage_of_pairs(
 
 
 def parse_summary(text: str) -> ResourceUsage:
-    """Read a ``*.map.summary`` or ``*.fit.summary`` file.
+    """Lê um arquivo ``*.map.summary`` ou ``*.fit.summary``.
 
     Parameters
     ----------
     text : str
-        Contents of the summary.
+        Conteúdo do resumo.
 
     Returns
     -------
     ResourceUsage
-        The resources of the file. In the synthesis summary the logic of
-        the ALM families is ``N/A`` and so ``logic`` is None.
+        Os recursos do arquivo. No resumo da síntese, a lógica das
+        famílias com ALM é ``N/A``, então ``logic`` é None.
 
     Raises
     ------
     ValueError
-        When the text has no resource line at all.
+        Quando o texto não tem linha de identificação (status, versão,
+        família etc.), nem de lógica, nem de pinos.
     """
     usage = _usage_of_pairs(_pairs_of_summary(text))
     if not usage.meta and usage.logic is None and usage.pins is None:
@@ -333,20 +334,20 @@ def parse_summary(text: str) -> ResourceUsage:
 
 
 def parse_entities(text: str, depth_limit: int = 2) -> tuple[Entity, ...]:
-    """Read the hierarchy table of ``map.rpt`` down to a depth.
+    """Lê a tabela de hierarquia do ``map.rpt`` até uma profundidade.
 
     Parameters
     ----------
     text : str
-        Contents of ``map.rpt``.
+        Conteúdo do ``map.rpt``.
     depth_limit : int, optional
-        Deepest level kept (0 is the top), by default 2.
+        Nível mais profundo mantido (0 é o topo); o padrão é 2.
 
     Returns
     -------
     tuple of Entity
-        The rows of "Analysis & Synthesis Resource Utilization by
-        Entity" down to ``depth_limit``, in file order.
+        As linhas de "Analysis & Synthesis Resource Utilization by
+        Entity" até ``depth_limit``, na ordem do arquivo.
     """
     rows: list[Entity] = []
     for line in text.splitlines():
@@ -370,27 +371,27 @@ def parse_entities(text: str, depth_limit: int = 2) -> tuple[Entity, ...]:
 def parse_map_report(
     report: str, summary: str | None = None, depth_limit: int = 2
 ) -> ResourceUsage:
-    """Read the synthesis: the logic estimate of ``map.rpt``.
+    """Lê a síntese: a estimativa de lógica do ``map.rpt``.
 
     Parameters
     ----------
     report : str
-        Contents of ``<revision>.map.rpt``.
+        Conteúdo do ``<revision>.map.rpt``.
     summary : str, optional
-        Contents of ``<revision>.map.summary``; its status, version and
-        pin lines complete the ones of the report.
+        Conteúdo do ``<revision>.map.summary``; as linhas de status,
+        versão e pinos dele completam as do relatório.
     depth_limit : int, optional
-        Depth of the hierarchy kept, by default 2.
+        Profundidade mantida da hierarquia; o padrão é 2.
 
     Returns
     -------
     ResourceUsage
-        The resources after the synthesis, with the logic estimate.
+        Os recursos depois da síntese, com a estimativa de lógica.
 
     Raises
     ------
     ValueError
-        When the report has no table of resource usage.
+        Quando o relatório não tem a tabela de uso de recursos.
     """
     pairs = _pairs_of_table(report, "Analysis & Synthesis Resource Usage")
     if not pairs:
@@ -407,25 +408,25 @@ def parse_map_report(
 
 
 def parse_fit_report(report: str, summary: str | None = None) -> ResourceUsage:
-    """Read the fitter: capacities and use, from its summary or report.
+    """Lê o fitter: capacidades e uso, do resumo ou do relatório dele.
 
     Parameters
     ----------
-    report : str or None
-        Contents of ``<revision>.fit.rpt``; used for what the summary
-        does not carry.
+    report : str
+        Conteúdo do ``<revision>.fit.rpt``; usado para o que o resumo
+        não traz. Pode ser vazio.
     summary : str, optional
-        Contents of ``<revision>.fit.summary``, the preferred source.
+        Conteúdo do ``<revision>.fit.summary``, a fonte preferida.
 
     Returns
     -------
     ResourceUsage
-        The resources after the fit, each with its capacity.
+        Os recursos depois do fit, cada um com a sua capacidade.
 
     Raises
     ------
     ValueError
-        When neither text has a resource line.
+        Quando os textos não têm linha de lógica nem de pinos.
     """
     pairs = _pairs_of_summary(summary) if summary else []
     pairs += _pairs_of_table(report or "", "Fitter Resource Usage Summary")
@@ -437,17 +438,17 @@ def parse_fit_report(report: str, summary: str | None = None) -> ResourceUsage:
 
 
 def succeeded(usage: ResourceUsage) -> bool:
-    """Tell whether the step ended with ``Successful``.
+    """Diz se a etapa terminou com ``Successful``.
 
     Parameters
     ----------
     usage : ResourceUsage
-        Resources read from a summary.
+        Recursos lidos de um resumo.
 
     Returns
     -------
     bool
-        True when the status line starts with ``Successful``.
+        True quando a linha de status começa com ``Successful``.
     """
     word = _STATUS_WORD.match(usage.meta.get("status", ""))
     return word is not None and word.group(1) == "Successful"

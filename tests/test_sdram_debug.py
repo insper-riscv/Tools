@@ -1,4 +1,4 @@
-"""The SDRAM debug backend: RAM target, JTAG helpers, sparse dump."""
+"""O backend de debug da SDRAM: alvo, funções JTAG e dump esparso."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,13 +25,13 @@ LINK = JtagLink(hardware_name="cable", device_name="device")
 
 @dataclass
 class FakeTcl:
-    """Stands for run_tcl: records calls, answers reads from a dict."""
+    """Imita o run_tcl: registra chamadas e responde de um dict."""
 
     memory: dict[int, int] = field(default_factory=dict[int, int])
     calls: list[tuple[Any, ...]] = field(default_factory=list[tuple[Any, ...]])
 
     def __call__(self, _link: JtagLink, script: str, *args: Any) -> Any:
-        """Record the call and answer it like the script would."""
+        """Registra a chamada e responde como o script responderia."""
         self.calls.append((script, *args))
         stdout = ""
         if args[0] == "read":
@@ -44,14 +44,14 @@ class FakeTcl:
 
 @pytest.fixture(name="fake")
 def _fake_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeTcl:
-    """Fake."""
+    """Falso."""
     tcl = FakeTcl({0x10: 7, 0x11: 8, 0x12: 9, 0x40: 1})
     monkeypatch.setattr(sdram_core, "run_tcl", tcl)
     return tcl
 
 
 def test_target_from_config() -> None:
-    """Target from config."""
+    """Alvo a partir da configuração."""
     check_equal(
         ram_target.target_from_config({"quartus": {"data_mem_instance": 2}}), 2
     )
@@ -66,7 +66,7 @@ def test_target_from_config() -> None:
 
 
 def test_reads_and_writes_go_to_the_debug_port(fake: FakeTcl) -> None:
-    """Reads and writes go to the debug port."""
+    """Leituras e escritas vão à porta de debug."""
     check_equal(sdram_debug.read_words(LINK, 0x10, 3), [7, 8, 9])
     sdram_debug.write_word(LINK, 0x20, 5)
     sdram_debug.write_word(LINK, 0x21, 6, 0b0101)
@@ -83,7 +83,7 @@ def test_reads_and_writes_go_to_the_debug_port(fake: FakeTcl) -> None:
 
 
 def test_a_missing_reply_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A missing reply is an error."""
+    """Uma resposta ausente é um erro."""
     reply = SimpleNamespace(stdout="oops")
 
     def run_tcl(*_args: object, **_kw: object) -> SimpleNamespace:
@@ -95,8 +95,8 @@ def test_a_missing_reply_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_tohost_and_fromhost_use_the_target(fake: FakeTcl) -> None:
-    # byte address 0x40 above a RAM base of 0: word offset 0x10
-    """Tohost and fromhost use the target."""
+    # endereço de byte 0x40 sobre a base 0 da RAM, deslocamento 0x10
+    """Tohost e fromhost usam o alvo."""
     check_equal(
         htif.read_tohost(LINK, SdramDebugRam(), 0x40000000, 0x40000040), 7
     )
@@ -111,7 +111,7 @@ def test_tohost_and_fromhost_use_the_target(fake: FakeTcl) -> None:
 
 
 def test_tohost_is_cleared_before_a_test(fake: FakeTcl) -> None:
-    """Both words of tohost are cleared before a test."""
+    """As duas palavras do tohost são limpas antes de um teste."""
     htif.clear_tohost(LINK, SdramDebugRam(), 0x40000000, 0x40000040)
     check_equal(
         fake.calls,
@@ -123,14 +123,14 @@ def test_tohost_is_cleared_before_a_test(fake: FakeTcl) -> None:
 
 
 def test_zero_ram_fills_the_sdram(fake: FakeTcl) -> None:
-    """Zero ram fills the sdram."""
+    """Zerar a RAM preenche a SDRAM."""
     ram_zero.zero_ram(LINK, SdramDebugRam(), 1 << 24)
     check_equal(fake.calls, [("sdram_dbg.tcl", "fill", 0, 1 << 24, 0)])
 
 
 @pytest.mark.usefixtures("fake")
 def test_a_dump_of_the_sdram_needs_the_words(tmp_path: Path) -> None:
-    """A dump of the sdram needs the words."""
+    """Um dump da SDRAM precisa das palavras."""
     with pytest.raises(ValueError, match="too big to dump whole"):
         ram_dump.dump_ram(LINK, SdramDebugRam(), tmp_path / "x.mif")
 
@@ -138,12 +138,12 @@ def test_a_dump_of_the_sdram_needs_the_words(tmp_path: Path) -> None:
 def test_a_sparse_dump_reads_runs_and_parses_back(
     fake: FakeTcl, tmp_path: Path
 ) -> None:
-    """A sparse dump reads runs and parses back."""
+    """Um dump esparso lê trechos e é relido."""
     out = tmp_path / "dump.mif"
     ram_dump.dump_ram(
         LINK, SdramDebugRam(), out, [0x12, 0x10, 0x11, 0x40, 0x10]
     )
-    # two runs: 0x10..0x12 and 0x40
+    # dois trechos, 0x10..0x12 e 0x40
     check_equal(
         fake.calls,
         [
@@ -163,7 +163,7 @@ def test_a_sparse_dump_reads_runs_and_parses_back(
 
 
 def test_the_golden_names_the_words_to_dump(tmp_path: Path) -> None:
-    """The golden names the words to dump."""
+    """O golden diz as palavras a despejar."""
     golden = tmp_path / "golden.json"
     golden.write_text(
         '{"0x00000010": 1, "0x00000011": 2, "0x00000044": 3, "0x00000045": 4}'
@@ -174,7 +174,7 @@ def test_the_golden_names_the_words_to_dump(tmp_path: Path) -> None:
 def test_a_sparse_dump_compares_with_a_golden(
     fake: FakeTcl, tmp_path: Path
 ) -> None:
-    """A sparse dump compares with a golden."""
+    """Um dump esparso é comparado com um golden."""
     fake.memory = {4: 0x04030201}
     golden = tmp_path / "golden.json"
     golden.write_text(

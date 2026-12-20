@@ -1,4 +1,4 @@
-"""Tests of the video resolved by the generator for the thin top."""
+"""Testes do vídeo que o gerador resolve para o topo fino."""
 
 import shutil
 from fractions import Fraction
@@ -26,7 +26,7 @@ BOARD_VIDEO: dict[str, Any] = {
 
 
 def _copy(tmp_path: Path, request: dict[str, Any] | None) -> GenerateRequest:
-    """Copy the DE0-CV fixtures, give the board video and ask for it."""
+    """Copia as fixtures da DE0-CV, dá vídeo à placa e o pede."""
     boards = tmp_path / "boards"
     shutil.copytree(BOARDS, boards)
     path = boards / "de0-cv" / "board.yaml"
@@ -45,7 +45,7 @@ def _copy(tmp_path: Path, request: dict[str, Any] | None) -> GenerateRequest:
 
 
 def test_a_platform_without_video_resolves_none(tmp_path: Path) -> None:
-    """The existing platforms generate as before, with no video."""
+    """As plataformas existentes geram como antes, sem vídeo."""
     result = generate(_copy(tmp_path, None))
     check_equal(result.video, None)
 
@@ -53,7 +53,7 @@ def test_a_platform_without_video_resolves_none(tmp_path: Path) -> None:
 def test_the_resolved_video_reaches_the_generated_result(
     tmp_path: Path,
 ) -> None:
-    """An empty request takes the default mode of the board."""
+    """Um pedido vazio usa o modo padrão da placa."""
     result = generate(_copy(tmp_path, {"fb_width": 320, "fb_height": 200}))
     video = result.video
     if video is None:
@@ -64,14 +64,14 @@ def test_the_resolved_video_reaches_the_generated_result(
 
 
 def test_the_video_does_not_change_the_generated_top(tmp_path: Path) -> None:
-    """The peripheral is not instantiated, so the files are equal."""
+    """O periférico não é instanciado, e os arquivos são iguais."""
     plain = generate(_copy(tmp_path / "a", None))
     with_video = generate(_copy(tmp_path / "b", {}))
     check_equal(with_video.files, plain.files)
 
 
 def test_the_generics_are_available_to_the_top() -> None:
-    """The top spec hands the generics of the video to the generator."""
+    """O TopSpec entrega ao gerador os generics do vídeo."""
     request = GenerateRequest(
         platform_file("de0-cv"), None, BOARDS, CHIPS, accept_inferred=True
     )
@@ -83,7 +83,7 @@ def test_the_generics_are_available_to_the_top() -> None:
 
 
 def test_the_generics_of_a_resolved_video(tmp_path: Path) -> None:
-    """The lines are the ones of the plan, one per generic."""
+    """As linhas são as do plano, uma por generic."""
     video = generate(_copy(tmp_path, {})).video
     spec = TopSpec(
         {},
@@ -114,7 +114,7 @@ def test_the_generics_of_a_resolved_video(tmp_path: Path) -> None:
 def test_an_unsatisfiable_request_stops_the_generation(
     tmp_path: Path, request_fields: dict[str, Any], message: str
 ) -> None:
-    """The generator refuses with the same message as the validator."""
+    """O gerador recusa com a mesma mensagem do validador."""
     with pytest.raises(InputError) as bad:
         generate(_copy(tmp_path, request_fields))
     check_in(message, str(bad.value))

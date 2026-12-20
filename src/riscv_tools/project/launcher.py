@@ -1,4 +1,4 @@
-"""The script that runs `riscv-tools` with the host's Quartus."""
+"""O script que roda o `riscv-tools` com o Quartus do computador."""
 
 import stat
 from pathlib import Path
@@ -47,17 +47,17 @@ exec docker run --rm --network host \\
 
 
 def write_launcher(project: Path) -> Path:
-    """Write the launcher script into a project folder.
+    """Grava o script lançador em uma pasta de projeto.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
 
     Returns
     -------
     Path
-        The script, executable by its owner and readable by all.
+        O script, executável pelo dono e legível por todos.
     """
     path = project / LAUNCHER_FILE
     path.write_text(_SCRIPT)

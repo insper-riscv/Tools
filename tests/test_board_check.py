@@ -1,4 +1,4 @@
-"""Tests of the provides and requires rules V1 to V10 and V15 to V19."""
+"""Testes das regras de provides e requires, V1 a V10 e V15 a V19."""
 
 from copy import deepcopy
 from pathlib import Path
@@ -30,37 +30,37 @@ def _run(
     platform: dict[str, Any],
     board: dict[str, Any] | None = None,
 ) -> list[Finding]:
-    """Lay out the catalog and check the platform against it."""
+    """Monta o catálogo e verifica a plataforma contra ele."""
     write_catalog(root, board)
     return check_platform(platform, root)
 
 
 def _texts(findings: list[Finding]) -> list[str]:
-    """Format the findings as the messages the plan words."""
+    """Formata os achados como as mensagens redigidas no plano."""
     return [str(finding) for finding in findings]
 
 
 def test_the_base_platform_passes_without_a_message(tmp_path: Path) -> None:
-    """The fixture is clean, so each test below breaks one thing."""
+    """A fixture é limpa, então cada teste abaixo quebra uma coisa."""
     check_equal(_run(tmp_path, fresh_platform()), [])
 
 
 def test_a_platform_without_a_board_is_not_checked(tmp_path: Path) -> None:
-    """The platforms written before the catalog keep passing."""
+    """As plataformas escritas antes do catálogo seguem passando."""
     platform = fresh_platform()
     del platform["board"]
     check_equal(_run(tmp_path, platform), [])
 
 
 def test_auto_without_boards_checks_nothing(tmp_path: Path) -> None:
-    """The identification by the JTAG happens at run time, not here."""
+    """A identificação pelo JTAG ocorre na execução, não aqui."""
     platform = fresh_platform()
     platform["board"] = "auto"
     check_equal(_run(tmp_path, platform), [])
 
 
 def test_v1_unknown_board(tmp_path: Path) -> None:
-    """A board that is not in the catalog lists the known ones."""
+    """Uma placa fora do catálogo gera a lista das conhecidas."""
     platform = fresh_platform()
     platform["board"] = "bd2"
     check_equal(
@@ -70,7 +70,7 @@ def test_v1_unknown_board(tmp_path: Path) -> None:
 
 
 def test_v1_unknown_family(tmp_path: Path) -> None:
-    """A board whose family file is missing is refused."""
+    """Uma placa sem o arquivo da família é recusada."""
     board = fresh_board()
     board["family"] = "nope"
     check_equal(
@@ -83,7 +83,7 @@ def test_v1_unknown_family(tmp_path: Path) -> None:
 
 
 def test_v1_unknown_chip(tmp_path: Path) -> None:
-    """A board that names a chip the catalog lacks is refused."""
+    """Uma placa que cita um chip ausente do catálogo é recusada."""
     board = fresh_board()
     board["memories"]["nor"]["chip"] = "NOR-X"
     messages = _texts(_run(tmp_path, fresh_platform(), board))
@@ -95,7 +95,7 @@ def test_v1_unknown_chip(tmp_path: Path) -> None:
 
 
 def test_v1_a_malformed_board_is_reported(tmp_path: Path) -> None:
-    """A schema problem of the board shows with its path."""
+    """Um problema de esquema da placa aparece com o caminho."""
     board = fresh_board()
     board["speed_grade"] = 7
     messages = _texts(_run(tmp_path, fresh_platform(), board))
@@ -106,7 +106,7 @@ def test_v1_a_malformed_board_is_reported(tmp_path: Path) -> None:
 
 
 def test_v2_size_across_regions(tmp_path: Path) -> None:
-    """Two regions that fit alone but not together are V2's."""
+    """Regiões que cabem sozinhas, mas não juntas, são da V2."""
     platform = fresh_platform()
     platform["regions"].append(
         {"name": "RAM2", "base": "0x50000000", "size": "40M", "kind": "ram"}
@@ -122,7 +122,7 @@ def test_v2_size_across_regions(tmp_path: Path) -> None:
 
 
 def test_v2_needs_of_the_closure(tmp_path: Path) -> None:
-    """A `needs` type the board does not provide is an error."""
+    """Um tipo de `needs` que a placa não fornece é um erro."""
     board = fresh_board()
     del board["memories"]["nor"]
     platform = fresh_platform()
@@ -144,7 +144,7 @@ def test_v2_needs_of_the_closure(tmp_path: Path) -> None:
 
 
 def test_v2_top_that_cannot_be_resolved(tmp_path: Path) -> None:
-    """A top that no manifest declares is reported."""
+    """Um top que nenhum manifesto declara é relatado."""
     platform = fresh_platform()
     platform["top"] = ["ghost"]
     messages = _texts(_run(tmp_path, platform))
@@ -152,7 +152,7 @@ def test_v2_top_that_cannot_be_resolved(tmp_path: Path) -> None:
 
 
 def test_v3_device_the_board_lacks(tmp_path: Path) -> None:
-    """A backend dispositivo needs the device on the board."""
+    """O backend dispositivo exige o dispositivo na placa."""
     board = fresh_board()
     del board["memories"]["nor"]
     platform = fresh_platform()
@@ -171,7 +171,7 @@ def test_v3_device_the_board_lacks(tmp_path: Path) -> None:
 
 
 def test_v4_console_on_pins_without_a_uart(tmp_path: Path) -> None:
-    """The console on pins needs the UART of the board."""
+    """O console nos pinos exige a UART da placa."""
     board = fresh_board()
     del board["console"]["uart"]
     platform = fresh_platform()
@@ -186,7 +186,7 @@ def test_v4_console_on_pins_without_a_uart(tmp_path: Path) -> None:
 
 
 def test_v5_required_role_missing_or_short(tmp_path: Path) -> None:
-    """A required role the board lacks, or has fewer of, is an error."""
+    """Um papel obrigatório ausente ou insuficiente na placa é erro."""
     platform = fresh_platform()
     platform["io"] = {
         "leds": {"count": 18, "need": "required"},
@@ -202,7 +202,7 @@ def test_v5_required_role_missing_or_short(tmp_path: Path) -> None:
 
 
 def test_v6_optional_role_missing_or_short(tmp_path: Path) -> None:
-    """An optional role only warns, and the peripheral is omitted."""
+    """Um papel opcional só avisa, e o periférico é omitido."""
     platform = fresh_platform()
     platform["io"] = {
         "display": {"count": 6, "need": "optional"},
@@ -220,7 +220,7 @@ def test_v6_optional_role_missing_or_short(tmp_path: Path) -> None:
 
 
 def test_v7_clock_over_the_chip_limit(tmp_path: Path) -> None:
-    """The memory clock cannot pass the ceiling of the chip."""
+    """O clock da memória não pode passar do teto do chip."""
     platform = fresh_platform()
     platform["clocks"]["mem"]["mhz"] = 150
     check_equal(
@@ -230,7 +230,7 @@ def test_v7_clock_over_the_chip_limit(tmp_path: Path) -> None:
 
 
 def test_v7_clock_over_the_pll_range(tmp_path: Path) -> None:
-    """No clock can pass the oscillator of the family."""
+    """Nenhum clock pode passar do oscilador da família."""
     platform = fresh_platform()
     platform["clocks"]["core"]["mhz"] = 2000
     messages = _texts(_run(tmp_path, platform))
@@ -242,7 +242,7 @@ def test_v7_clock_over_the_pll_range(tmp_path: Path) -> None:
 
 
 def test_v8_core_above_the_measured_fmax(tmp_path: Path) -> None:
-    """A core clock above the measured Fmax only warns."""
+    """Um clock do core acima do Fmax medido só avisa."""
     platform = fresh_platform()
     platform["clocks"]["core"]["mhz"] = 100
     check_equal(
@@ -255,7 +255,7 @@ def test_v8_core_above_the_measured_fmax(tmp_path: Path) -> None:
 
 
 def test_v9_flash_bank_not_aligned_to_the_sector(tmp_path: Path) -> None:
-    """The bank offset counts from the FLASH and aligns to the chip."""
+    """O offset do banco conta a partir da FLASH e alinha ao chip."""
     platform = fresh_platform()
     platform["memory"]["instr"] = {
         "external": True,
@@ -275,7 +275,7 @@ def test_v9_flash_bank_not_aligned_to_the_sector(tmp_path: Path) -> None:
 
 
 def test_v9_emulated_sector(tmp_path: Path) -> None:
-    """An emulated FLASH aligns to its own `sector_bytes`."""
+    """Uma FLASH emulada alinha pelo próprio `sector_bytes`."""
     platform = fresh_platform()
     platform["instr_banks"]["banks"][1]["base"] = "0x11800"
     check_equal(
@@ -289,7 +289,7 @@ def test_v9_emulated_sector(tmp_path: Path) -> None:
 
 
 def test_v10_region_above_the_device(tmp_path: Path) -> None:
-    """A region cannot be bigger than the device behind it."""
+    """Uma região não pode ser maior que o dispositivo por trás."""
     platform = fresh_platform()
     platform["regions"][2]["size"] = "128M"
     check_equal(
@@ -299,7 +299,7 @@ def test_v10_region_above_the_device(tmp_path: Path) -> None:
 
 
 def test_v15_more_clocks_than_pll_outputs(tmp_path: Path) -> None:
-    """The project has one PLL, so two PLLs do not add outputs."""
+    """O projeto tem um PLL, então dois PLLs não somam saídas."""
     family = deepcopy(FAMILY)
     family["pll"]["outputs_max"] = 2
     write_catalog(tmp_path, None, family)
@@ -313,7 +313,7 @@ def test_v15_more_clocks_than_pll_outputs(tmp_path: Path) -> None:
 
 
 def test_v15_counts_the_ethernet_clocks(tmp_path: Path) -> None:
-    """RGMII adds its transmit clocks to the outputs of the PLL."""
+    """O RGMII soma seus clocks de transmissão às saídas do PLL."""
     platform = fresh_platform()
     platform["peripherals"] = [
         {"name": "E", "kind": "eth", "mode": "rgmii", "base": "0xD5000000"}
@@ -325,7 +325,7 @@ def test_v15_counts_the_ethernet_clocks(tmp_path: Path) -> None:
 def test_v2_two_regions_of_one_device_give_one_error(
     tmp_path: Path,
 ) -> None:
-    """Data and instructions in the same SDRAM are counted once."""
+    """Dados e instruções na mesma SDRAM contam uma só vez."""
     platform = fresh_platform()
     platform["memory"]["instr"] = {
         "external": True,
@@ -343,7 +343,7 @@ def test_v2_two_regions_of_one_device_give_one_error(
 
 
 def test_v16_inferred_pin_in_use(tmp_path: Path) -> None:
-    """A pin that is only inferred needs the option to be accepted."""
+    """Um pino apenas inferido exige a opção para ser aceito."""
     pins = [pin("CLK", "M9"), pin("RST", "P22")]
     pins += [pin(f"LED[{i}]", f"L{i}") for i in range(10)]
     pins.append(pin("DRAM_CLK", "A1", "inferred"))
@@ -364,7 +364,7 @@ def test_v16_inferred_pin_in_use(tmp_path: Path) -> None:
 
 
 def test_v17_chain_that_is_not_the_boards(tmp_path: Path) -> None:
-    """The IDCODEs read from the cable must be the board's."""
+    """Os IDCODEs lidos do cabo precisam ser os da placa."""
     write_catalog(tmp_path)
     board: Board = Catalog.for_root(tmp_path).load_board("bd")
     check_equal(check_chain(board, "[1-3]", ["020f70dd"]), [])
@@ -378,7 +378,7 @@ def test_v17_chain_that_is_not_the_boards(tmp_path: Path) -> None:
 
 
 def test_v18_family_without_calibration(tmp_path: Path) -> None:
-    """A family whose calibration file is absent warns once."""
+    """Uma família sem arquivo de calibração avisa uma vez."""
     (tmp_path / "boards" / "calibration").mkdir(parents=True)
     write_catalog(tmp_path)
     (tmp_path / "boards" / "calibration" / "fam.yaml").unlink()
@@ -392,7 +392,7 @@ def test_v18_family_without_calibration(tmp_path: Path) -> None:
 
 
 def test_v18_capacity_that_is_not_known(tmp_path: Path) -> None:
-    """A `null` capacity of the board warns."""
+    """Uma capacidade `null` da placa gera aviso."""
     board = fresh_board()
     board["resources"]["logic"]["total"] = None
     check_equal(
@@ -427,7 +427,7 @@ def test_v18_capacity_that_is_not_known(tmp_path: Path) -> None:
 def test_v19_bus_width_the_backend_cannot_slice(
     tmp_path: Path, width: int, message: str
 ) -> None:
-    """The width of the NOR must be one the backend supports."""
+    """A largura da NOR precisa ser uma que o backend suporte."""
     board = fresh_board()
     board["memories"]["nor"]["bus_width"] = width
     platform = fresh_platform()
@@ -443,7 +443,7 @@ def test_v19_bus_width_the_backend_cannot_slice(
 def test_a_platform_with_a_wrong_field_is_a_schema_error(
     tmp_path: Path,
 ) -> None:
-    """The board fields of the platform are typed."""
+    """Os campos de placa da plataforma são tipados."""
     platform = fresh_platform()
     platform["clocks"]["core"]["mhz"] = "fast"
     write(tmp_path / "unused.yaml", {})
@@ -456,7 +456,7 @@ def test_a_platform_with_a_wrong_field_is_a_schema_error(
 def test_the_catalog_check_finds_what_a_board_cites_wrongly(
     tmp_path: Path,
 ) -> None:
-    """A signal that is not in the pins file, or a pin used twice."""
+    """Um sinal fora do arquivo de pinos ou um pino usado duas vezes."""
     board = fresh_board()
     del board["io"]["display"]
     board["io"]["leds"]["signals"] = "LED[11:0]"
@@ -479,7 +479,7 @@ def test_the_catalog_check_finds_what_a_board_cites_wrongly(
 def test_the_catalog_check_passes_a_consistent_catalog(
     tmp_path: Path,
 ) -> None:
-    """The fixture catalog is consistent but for the NOR pins."""
+    """O catálogo da fixture é consistente, salvo os pinos da NOR."""
     pins = [pin("CLK", "M9"), pin("RST", "P22"), pin("DRAM_CLK", "A1")]
     pins += [pin(f"LED[{i}]", f"L{i}") for i in range(10)]
     pins += [pin("FL_CE", "F1"), pin("RX", "R1"), pin("TX", "R2")]
@@ -495,7 +495,7 @@ def test_the_subcommands_exit_with_the_findings(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`check-memory-map` fails on a board error."""
+    """O `check-memory-map` falha com um erro de placa."""
     platform = fresh_platform()
     platform["clocks"]["mem"]["mhz"] = 150
     platform["memory"]["icache"] = {"enabled": False}
@@ -521,7 +521,7 @@ def test_the_subcommands_exit_with_the_findings(
 def test_a_device_the_board_lacks_does_not_break_the_other_rules(
     tmp_path: Path,
 ) -> None:
-    """V3 reports it, and the clock rules still run without the chip."""
+    """A V3 relata, e as regras de clock ainda rodam sem o chip."""
     board = fresh_board()
     del board["memories"]["sdram"]
     messages = _texts(_run(tmp_path, fresh_platform(), board))
@@ -535,7 +535,7 @@ def test_a_device_the_board_lacks_does_not_break_the_other_rules(
 
 
 def test_the_chips_are_read_through_the_platform(tmp_path: Path) -> None:
-    """`Platform/Memory/chips` is the chips of a Platform-only root."""
+    """O `Platform/Memory/chips` atende uma raiz só com Platform."""
     chips = tmp_path / "Platform" / "Memory" / "chips"
     chips.mkdir(parents=True)
     check_equal(Catalog.for_root(tmp_path).chips, chips)
@@ -545,7 +545,7 @@ def test_the_chips_are_read_through_the_platform(tmp_path: Path) -> None:
 
 
 def test_v7_two_memories_of_one_chip_give_one_error(tmp_path: Path) -> None:
-    """Data and instructions in the same SDRAM are reported once."""
+    """Dados e instruções na mesma SDRAM são relatados uma vez."""
     platform = fresh_platform()
     platform["memory"]["instr"] = {
         "external": True,
@@ -558,7 +558,7 @@ def test_v7_two_memories_of_one_chip_give_one_error(tmp_path: Path) -> None:
 
 
 def test_v16_counts_the_expansion_gpio(tmp_path: Path) -> None:
-    """A `gpio` peripheral takes the header of the board."""
+    """Um periférico `gpio` ocupa o conector da placa."""
     board = fresh_board()
     board["io"]["gpio"] = {"signals": "GPIO[1:0]", "active": "high"}
     platform = fresh_platform()

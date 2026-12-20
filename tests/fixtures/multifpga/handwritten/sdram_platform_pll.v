@@ -1,13 +1,13 @@
-// PLL of the SDRAM platform: one 1000 MHz VCO from the 50 MHz board clock, so the same PLL gives the
-// SDRAM clock (1000 / 10 = 100 MHz) and the core clocks (1000 / 13 = 76.923 MHz, the highest frequency that closed the timing of the five seeds; 1000 / 10 = 100 MHz).
-// The frequency and the phase of the SDRAM clocks are the `sdram` section of platform.yaml (its checks keep this file
-// equal to it): the controller runs at the clock of the core at 100 MHz, so the pin paths have 10 ns.
+// PLL da plataforma SDRAM, com um VCO de 1000 MHz a partir do relógio de 50 MHz da placa. O mesmo PLL dá o
+// relógio da SDRAM (1000 / 10 = 100 MHz) e os do núcleo (1000 / 13 = 76,923 MHz, a maior frequência que fechou o tempo nas cinco sementes; 1000 / 10 = 100 MHz).
+// A frequência e a fase dos relógios da SDRAM são a seção `sdram` do platform.yaml (as conferências dele mantêm este
+// arquivo igual). O controlador roda no relógio do núcleo a 100 MHz, e por isso os caminhos dos pinos têm 10 ns.
 //
-//   outclk_0  100.000 MHz, phase 0        the SDRAM controller
-//   outclk_1  100.000 MHz, phase 4000 ps  the DRAM_CLK pin (measured by the Quartus timing of the 5 seeds)
-//   outclk_2   76.923 MHz, phase 0        instruction memories (clk_if)
-//   outclk_3   76.923 MHz, phase 7500 ps  the core and the data memories (clk_idexmem), about 208 degrees later
-//                                          (the `pll` section of platform.yaml; the step of a 1000 MHz VCO is 125 ps)
+//   outclk_0  100,000 MHz, fase 0        o controlador da SDRAM
+//   outclk_1  100,000 MHz, fase 4000 ps  o pino DRAM_CLK (medido pela análise de tempo do Quartus nas 5 sementes)
+//   outclk_2   76,923 MHz, fase 0        memórias de instrução (clk_if)
+//   outclk_3   76,923 MHz, fase 7500 ps  o núcleo e as memórias de dados (clk_idexmem), cerca de 208 graus depois
+//                                         (a seção `pll` do platform.yaml; o passo de um VCO de 1000 MHz é 125 ps)
 `timescale 1ns/10ps
 module sdram_platform_pll (
 	input  wire refclk,

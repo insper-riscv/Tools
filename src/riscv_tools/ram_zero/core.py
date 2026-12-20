@@ -1,4 +1,4 @@
-"""Clear every word of a data memory instance over JTAG."""
+"""Zera por JTAG as palavras de uma instância da memória de dados."""
 
 import sys
 import tempfile
@@ -10,23 +10,23 @@ from riscv_tools.jtag import JtagLink
 
 
 def _blank_mif(depth: int) -> Path:
-    """Build a full-depth all-zero .mif.
+    """Monta um .mif de profundidade completa, todo zerado.
 
-    mem_edit.write_full always overwrites the whole instance, so
-    "zero it" just means "write this" rather than needing a dedicated
-    zeroing primitive on the Quartus side.
+    mem_edit.write_full sempre sobrescreve a instância inteira, então
+    "zerar" é só "escrever isto", sem precisar de uma primitiva dedicada
+    de zeramento do lado do Quartus.
 
     Parameters
     ----------
     depth : int
-        Word depth of the target memory instance; the .mif covers
-        addresses [0, depth), all zero.
+        Profundidade em palavras da instância de memória alvo; o .mif
+        cobre os endereços [0, depth), todos zero.
 
     Returns
     -------
     Path
-        Path to a newly created temp file holding the .mif content.
-        Caller is responsible for deleting it.
+        Caminho de um arquivo temporário recém-criado com o conteúdo do
+        .mif. O chamador é responsável por apagá-lo.
     """
     text = mif_text(depth, [f"    [0000..{depth - 1:04X}] : 00000000;"])
     with tempfile.NamedTemporaryFile(
@@ -39,22 +39,24 @@ def _blank_mif(depth: int) -> Path:
 def zero_ram(
     link: JtagLink, data_mem_instance: ram_target.RamTarget, data_words: int
 ) -> None:
-    """Clear every word of data memory over JTAG, without reprogramming.
+    """Zera por JTAG a memória de dados, sem reprogramar.
 
-    Useful between runs when the program's own restart path does not
-    clear the data memory, such as a memory test that compares all of
-    it.
+    As partes de uma SegmentedRam guardadas em lógica (storage: lut) não
+    são zeradas; um aviso vai para o stderr. Útil entre execuções quando
+    o próprio caminho de reinício do programa não zera a memória de
+    dados, como em um teste de memória que a compara inteira.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     data_mem_instance : RamTarget
-        How the data memory is reached: an instance index, SdramDebugRam
-        for a chip, or the parts of a SegmentedRam.
+        Como a memória de dados é alcançada: um índice de instância,
+        SdramDebugRam para um chip, ou as partes de uma SegmentedRam.
     data_words : int
-        Word depth of the data memory; every word in [0, data_words) is
-        cleared.
+        Profundidade em palavras da memória de dados; toda palavra em
+        [0, data_words) é zerada. Uma SegmentedRam usa o tamanho de cada
+        parte no lugar.
 
     Returns
     -------

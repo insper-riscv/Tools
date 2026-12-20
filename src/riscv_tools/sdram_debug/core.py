@@ -1,9 +1,10 @@
-"""Primitives of the SDRAM debug port, a mem_edit for outside memory.
+"""Primitivas da porta de depuração da SDRAM, um mem_edit para fora.
 
-The debug port is a second master of the SDRAM controller reached
-through a Virtual JTAG instance (see Memory's docs/SDRAM_DEBUG.md).
-Addresses here are word addresses counted from the base of the SDRAM.
-Pure mechanism, no policy: the callers decide which words to use.
+A porta de depuração é um segundo mestre do controlador de SDRAM,
+acessado por uma instância de Virtual JTAG (veja
+docs/pt-br/ram/sdram_debug.md do Memory). Os endereços aqui são
+endereços de palavra contados a partir da base da SDRAM. É só mecanismo,
+sem política, e quem chama decide que palavras usar.
 """
 
 import tempfile
@@ -19,20 +20,20 @@ _SDRAM_TCL = "sdram_dbg.tcl"
 def write_word(
     link: JtagLink, word_address: int, value: int, byte_enable: int = 0xF
 ) -> None:
-    """Write one 32-bit word of the SDRAM.
+    """Escreve uma palavra de 32 bits da SDRAM.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo JTAG e chip escrever.
     word_address : int
-        Word address (not byte address) counted from the base of the
+        Endereço de palavra (não de byte) contado a partir da base da
         SDRAM.
     value : int
-        32-bit unsigned value to write.
+        Valor sem sinal de 32 bits a escrever.
     byte_enable : int, optional
-        Which bytes to write: bit i enables byte i of the word. Defaults
-        to 0xF.
+        Quais bytes escrever, em que o bit i habilita o byte i da
+        palavra. O padrão é 0xF.
 
     Returns
     -------
@@ -44,28 +45,28 @@ def write_word(
 def read_words(
     link: JtagLink, word_address: int, word_count: int = 1
 ) -> list[int]:
-    """Read contiguous 32-bit words of the SDRAM.
+    """Lê palavras de 32 bits contíguas da SDRAM.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo JTAG e chip ler.
     word_address : int
-        Word address (not byte address) of the first word, counted from
-        the base of the SDRAM.
+        Endereço de palavra (não de byte) da primeira palavra, contado a
+        partir da base da SDRAM.
     word_count : int, optional
-        How many contiguous words to read. Defaults to 1.
+        Quantas palavras contíguas ler. O padrão é 1.
 
     Returns
     -------
     list of int
-        The word_count values read, in address order.
+        Os word_count valores lidos, em ordem de endereço.
 
     Raises
     ------
     RuntimeError
-        The script's output did not contain the expected "WORDS=" reply
-        line.
+        A saída do script não trouxe a linha de resposta "WORDS="
+        esperada.
     """
     result = run_tcl(link, _SDRAM_TCL, "read", word_address, word_count)
     for line in result.stdout.splitlines():
@@ -79,20 +80,20 @@ def read_words(
 def fill(
     link: JtagLink, word_address: int, word_count: int, value: int = 0
 ) -> None:
-    """Fill contiguous SDRAM words with one value (done by the board).
+    """Preenche na placa palavras contíguas da SDRAM com um valor.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo JTAG e chip escrever.
     word_address : int
-        Word address of the first word, counted from the base of the
-        SDRAM.
+        Endereço de palavra da primeira palavra, contado a partir da
+        base da SDRAM.
     word_count : int
-        How many words to write.
+        Quantas palavras escrever.
     value : int, optional
-        The 32-bit value written to every byte of every word. Defaults
-        to 0.
+        O valor de 32 bits escrito em cada palavra, com os quatro bytes
+        habilitados. O padrão é 0.
 
     Returns
     -------
@@ -104,20 +105,20 @@ def fill(
 def load_words(
     link: JtagLink, word_address: int, words: Sequence[int]
 ) -> None:
-    """Write contiguous 32-bit words of the SDRAM in one JTAG session.
+    """Escreve palavras de 32 bits contíguas da SDRAM numa sessão JTAG.
 
-    One session for the whole image: starting the script once per word
-    would spend most of the time starting processes.
+    É uma sessão para a imagem inteira, porque iniciar o script uma vez
+    por palavra gastaria a maior parte do tempo iniciando processos.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo JTAG e chip escrever.
     word_address : int
-        Word address of the first word, counted from the base of the
-        SDRAM.
+        Endereço de palavra da primeira palavra, contado a partir da
+        base da SDRAM.
     words : sequence of int
-        The 32-bit values, in address order.
+        Os valores de 32 bits, em ordem de endereço.
 
     Returns
     -------

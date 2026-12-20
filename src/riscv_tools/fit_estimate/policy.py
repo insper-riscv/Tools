@@ -1,9 +1,9 @@
-"""Policy of the fit check: thresholds, capacities and the V11 to V14.
+"""Política da checagem de fit: limiares, capacidades e V11 a V14.
 
-The thresholds are constants of the Tools with no option to change them
-or to force a result (decision DM7 of the Multi-FPGA plan): a resource
-above its capacity is an error, one between 85 % and 100 % is a warning.
-The same policy reads an estimate and a report of the Quartus.
+Os limiares são constantes do Tools, sem opção para mudá-los ou para
+forçar um resultado (decisão DM7 do plano Multi-FPGA). Um recurso acima
+da capacidade é erro e um entre 85 % e 100 % é aviso. A mesma política
+lê uma estimativa e um relatório do Quartus.
 """
 
 from collections.abc import Mapping, Sequence
@@ -32,7 +32,7 @@ UNIT_NAMES = {"alm": "ALM", "le": "LE"}
 
 
 class Level(Enum):
-    """Result of the policy for one resource."""
+    """Resultado da política para um recurso."""
 
     PASS = 0
     WARN = 1
@@ -41,16 +41,16 @@ class Level(Enum):
 
 @dataclass(frozen=True)
 class Finding:
-    """One message of the fit check.
+    """Uma mensagem da checagem de fit.
 
     Parameters
     ----------
     code : str
-        Rule of the plan (``V11`` to ``V14`` and ``V18``).
+        Regra do plano (``V11`` a ``V14`` e ``V18``).
     severity : str
-        ``"E"`` or ``"W"``.
+        ``"E"`` ou ``"W"``.
     message : str
-        Text with the severity prefix, as section 8 of the plan has it.
+        Texto com o prefixo de severidade, como na seção 8 do plano.
     """
 
     code: str
@@ -60,24 +60,24 @@ class Finding:
 
 @dataclass(frozen=True)
 class Capacity:
-    """Capacities of the device, from ``resources`` of the board.
+    """Capacidades do dispositivo, lidas de ``resources`` da placa.
 
     Parameters
     ----------
     logic_unit : str
-        ``"alm"`` or ``"le"``.
+        ``"alm"`` ou ``"le"``.
     logic : int
-        Logic units of the device.
+        Unidades lógicas do dispositivo.
     ram_blocks : int
-        Blocks of RAM.
+        Blocos de RAM.
     bits_per_block : int
-        Bits of one block of RAM.
+        Bits de um bloco de RAM.
     multipliers : int
-        Multipliers in the unit the Quartus counts.
+        Multiplicadores na unidade que o Quartus conta.
     plls : int
         PLLs.
     user_pins : int or None
-        User pins of the package, None when the board does not say.
+        Pinos de usuário do encapsulamento, None quando a placa não diz.
     """
 
     logic_unit: str
@@ -90,27 +90,27 @@ class Capacity:
 
     @property
     def ram_bits(self) -> int:
-        """Bits of block memory of the device."""
+        """Bits de memória em bloco do dispositivo."""
         return self.ram_blocks * self.bits_per_block
 
 
 def capacity_from_resources(resources: Mapping[str, Any]) -> Capacity:
-    """Build the capacities from the ``resources`` map of a board.
+    """Monta as capacidades a partir do mapa ``resources`` de uma placa.
 
     Parameters
     ----------
     resources : mapping
-        The ``resources`` section of a ``board.yaml``.
+        A seção ``resources`` de um ``board.yaml``.
 
     Returns
     -------
     Capacity
-        The capacities.
+        As capacidades.
 
     Raises
     ------
     ValueError
-        When a resource is missing or has no number.
+        Quando falta um recurso ou ele não tem número.
     """
     try:
         logic = resources["logic"]
@@ -134,22 +134,23 @@ def capacity_from_resources(resources: Mapping[str, Any]) -> Capacity:
 
 
 def load_capacity(path: Path) -> Capacity:
-    """Read the capacities from a ``board.yaml``.
+    """Lê as capacidades de um ``board.yaml``.
 
     Parameters
     ----------
     path : Path
-        The ``board.yaml``.
+        O ``board.yaml``.
 
     Returns
     -------
     Capacity
-        The capacities of its ``resources`` section.
+        As capacidades da seção ``resources``.
 
     Raises
     ------
     ValueError
-        When the file has no ``resources`` section or it is incomplete.
+        Quando o arquivo não tem a seção ``resources`` ou ela está
+        incompleta.
     """
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, Mapping):
@@ -163,19 +164,19 @@ def load_capacity(path: Path) -> Capacity:
 
 
 def classify(used: int, total: int) -> Level:
-    """Apply the policy: pass up to 85 %, warn up to 100 %, else error.
+    """Aplica a política: passa até 85 %, avisa até 100 %, senão erra.
 
     Parameters
     ----------
     used : int
-        Amount used or estimated.
+        Quantidade usada ou estimada.
     total : int
-        Capacity.
+        Capacidade.
 
     Returns
     -------
     Level
-        PASS, WARN or ERROR.
+        PASS, WARN ou ERROR.
     """
     if used * ERROR_DEN > total * ERROR_NUM:
         return Level.ERROR
@@ -185,28 +186,28 @@ def classify(used: int, total: int) -> Level:
 
 
 def _fmt(value: int) -> str:
-    """Write an integer with the thousands separator."""
+    """Escreve um inteiro com o separador de milhar."""
     return f"{value:,}"
 
 
 def blocks_finding(
     blocks: int, capacity: Capacity, board: str
 ) -> Finding | None:
-    """Check the estimated blocks of RAM (V11).
+    """Checa os blocos de RAM estimados (V11).
 
     Parameters
     ----------
     blocks : int
-        Blocks the profile needs.
+        Blocos que o perfil precisa.
     capacity : Capacity
-        Capacities of the board.
+        Capacidades da placa.
     board : str
-        Name of the board, for the message.
+        Nome da placa, para a mensagem.
 
     Returns
     -------
     Finding or None
-        Error above the capacity, warning above 85 %, else None.
+        Erro acima da capacidade, aviso acima de 85 %, senão None.
     """
     level = classify(blocks, capacity.ram_blocks)
     if level is Level.ERROR:
@@ -236,23 +237,23 @@ def logic_finding(
     board: str,
     error_pct: float | None,
 ) -> Finding | None:
-    """Check the estimated logic (V12 and V13).
+    """Checa a lógica estimada (V12 e V13).
 
     Parameters
     ----------
     estimate : int
-        Estimated logic in the unit of the family.
+        Lógica estimada na unidade da família.
     capacity : Capacity
-        Capacities of the board.
+        Capacidades da placa.
     board : str
-        Name of the board, for the message.
+        Nome da placa, para a mensagem.
     error_pct : float or None
-        Expected error of the family, for the message.
+        Erro esperado da família, para a mensagem.
 
     Returns
     -------
     Finding or None
-        V12 above the capacity, V13 between 85 % and 100 %, else None.
+        V12 acima da capacidade, V13 entre 85 % e 100 %, senão None.
     """
     unit = UNIT_NAMES.get(capacity.logic_unit, capacity.logic_unit)
     level = classify(estimate, capacity.logic)
@@ -287,27 +288,27 @@ def lut_findings(
     capacity: Capacity,
     board: str,
 ) -> list[Finding]:
-    """Check the memories kept in logic (V11 and V12).
+    """Checa as memórias mantidas em lógica (V11 e V12).
 
     Parameters
     ----------
     mlabs : int
-        MLAB blocks the memories need.
+        Blocos MLAB que as memórias precisam.
     available : int
-        MLAB blocks of the board.
+        Blocos MLAB da placa.
     logic : tuple of (int, int)
-        Logic of the memories and estimated logic of the rest (0 when
-        the family has no calibration).
+        Lógica das memórias e lógica estimada do restante (0 quando a
+        família não tem calibração).
     capacity : Capacity
-        Capacities of the board.
+        Capacidades da placa.
     board : str
-        Name of the board, for the message.
+        Nome da placa, para a mensagem.
 
     Returns
     -------
     list of Finding
-        The V11 of the MLAB blocks and the V12 of the logic; empty
-        without memories in logic or when they fit.
+        O V11 dos blocos MLAB e o V12 da lógica. Vazia sem memórias em
+        lógica ou quando elas cabem.
     """
     memories, rest = logic
     if not memories:
@@ -339,21 +340,21 @@ def lut_findings(
 def uncalibrated_finding(
     family: str, reason: str | None = None, checked_memories: bool = False
 ) -> Finding:
-    """Word V18: the family or a coefficient has no measurement.
+    """Redige o V18: a família ou um coeficiente não tem medição.
 
     Parameters
     ----------
     family : str
-        Identifier of the family.
+        Identificador da família.
     reason : str, optional
-        What is missing, when it is a coefficient and not the table.
+        O que falta, quando é um coeficiente e não a tabela.
     checked_memories : bool, optional
-        The memories kept in logic were measured and reported (V12).
+        As memórias mantidas em lógica foram medidas e reportadas (V12).
 
     Returns
     -------
     Finding
-        The V18 warning.
+        O aviso V18.
     """
     if reason is None and checked_memories:
         text = (
@@ -377,7 +378,7 @@ def uncalibrated_finding(
 def _exceeds(
     label: str, quantity: Quantity | None, total: int | None
 ) -> str | None:
-    """Return ``label used/total`` when the quantity is above total."""
+    """Devolve ``label used/total`` se a quantidade passa do total."""
     if quantity is None:
         return None
     limit = quantity.total if quantity.total is not None else total
@@ -387,7 +388,10 @@ def _exceeds(
 
 
 def _limits(cap: Capacity | None) -> tuple[int | None, ...]:
-    """Return logic, RAM bits, blocks, multipliers, PLLs and pins."""
+    """Devolve o limite de cada recurso.
+
+    São lógica, bits de RAM, blocos, multiplicadores, PLLs e pinos.
+    """
     if cap is None:
         return (None,) * len(RESOURCE_LABELS)
     return (
@@ -401,7 +405,7 @@ def _limits(cap: Capacity | None) -> tuple[int | None, ...]:
 
 
 def _quantities(usage: ResourceUsage) -> tuple[Quantity | None, ...]:
-    """Return the six resources in the order of RESOURCE_LABELS."""
+    """Devolve os seis recursos na ordem de RESOURCE_LABELS."""
     return (
         usage.logic,
         usage.ram_bits,
@@ -415,24 +419,24 @@ def _quantities(usage: ResourceUsage) -> tuple[Quantity | None, ...]:
 def report_findings(
     usage: ResourceUsage, capacity: Capacity | None = None
 ) -> list[Finding]:
-    """Compare a fitter report with the capacities (V14).
+    """Compara um relatório do fitter com as capacidades (V14).
 
-    Every resource over its limit is listed at once, not only the first.
-    The limit is the capacity the report carries, or the one of
-    ``capacity`` when the report has none (the synthesis).
+    Todos os recursos acima do limite são listados de uma vez, não só o
+    primeiro. O limite é a capacidade que o relatório traz ou a de
+    ``capacity`` quando o relatório não traz nenhuma (a síntese).
 
     Parameters
     ----------
     usage : ResourceUsage
-        Resources read from the fitter.
+        Recursos lidos do fitter.
     capacity : Capacity, optional
-        Capacities of the board, complementing those of the report.
+        Capacidades da placa, que completam as do relatório.
 
     Returns
     -------
     list of Finding
-        Empty, or one V14 error naming all resources over their limit.
-        The slack band (85 % to 100 %) is a warning per resource.
+        Vazia, ou um erro V14 que nomeia todos os recursos acima do
+        limite. A faixa de folga (85 % a 100 %) é um aviso por recurso.
     """
     unit = UNIT_NAMES.get(usage.logic_unit or "", "")
     labels = (f"logic {unit}".strip(), *RESOURCE_LABELS[1:])
@@ -456,7 +460,7 @@ def report_findings(
 def _tight(
     rows: Sequence[tuple[str, Quantity | None, int | None]],
 ) -> list[Finding]:
-    """Warn for the resources between 85 % and 100 % of their limit."""
+    """Avisa sobre os recursos entre 85 % e 100 % do limite."""
     out: list[Finding] = []
     for label, quantity, fallback in rows:
         if quantity is None:

@@ -1,8 +1,9 @@
-"""Write what a platform needs to run FreeRTOS.
+"""Escreve o que uma plataforma precisa para rodar o FreeRTOS.
 
-Under `generate`, `freertos` names three files made from the map, so no
-size is typed by hand: a linker script, the start-up code and the
-`__atomic_*` calls of a core without the A extension.
+Em `generate`, `freertos` nomeia três arquivos feitos a partir do mapa,
+para que nenhum tamanho seja digitado à mão. São um script de ligação, o
+código de partida e as chamadas `__atomic_*` de um núcleo sem a extensão
+A.
 
 ```yaml
 generate:
@@ -10,37 +11,36 @@ generate:
     ld: runtime/freertos.ld
     crt0: runtime/freertos_crt0.S
     atomics: runtime/freertos_atomics.c
-    rom: instruction memory
-    ram: data memory
+    instr: INSTR
+    data: DATA
     data_limit: stdout
     stack_size: 8K
     heap_size: 64K
     tls: true
 ```
 
-`ld`, `crt0` and `atomics` are the paths (each is optional, and only the
-files named are written); `rom` and `ram` are the regions of the
-program, as in `generate.specs`, and `data_limit` ends the data memory
-at a reserved range. `stack_size` and `heap_size` are optional sizes
-(the number or an expression such as `8K`). Without `stack_size` the
-stack is a sixteenth of the data memory; without `heap_size` the heap is
-what lies between the end of the `.bss` and the stack. `tls: false`
-leaves the thread pointer alone.
+`ld`, `crt0` e `atomics` são os caminhos (cada um é opcional, e só os
+arquivos nomeados são escritos); `instr` e `data` são as regiões do
+programa, como em `generate.specs`, e `data_limit` termina a memória de
+dados num intervalo reservado. `stack_size` e `heap_size` são tamanhos
+opcionais (o número ou uma expressão como `8K`). Sem `stack_size` a
+pilha é um dezesseis avos da memória de dados; sem `heap_size` o heap é
+o que fica entre o fim do `.bss` e a pilha. `tls: false` não mexe no
+thread pointer.
 
-The linker script lays out the instruction memory (`.text`, `.rodata`,
-and the load image of `.data`) and the data memory (`.data`, `.tdata`,
-`.tbss`, `.bss`, the heap and the stack, which ends at the top of the
-data memory). It defines the symbols of the picolibc, so its `crt0` and
-`_set_tls` work with it, and `__stack_top` and `__stack_bottom` for the
-stack.
+O script de ligação organiza a memória de instruções (`.text`, `.rodata`
+e a imagem de carga do `.data`) e a memória de dados (`.data`, `.tdata`,
+`.tbss`, `.bss`, o heap e a pilha, que termina no topo da memória de
+dados). Ele define os símbolos da picolibc, para que o `crt0` e o
+`_set_tls` dela funcionem com ele, e `__stack_top` e `__stack_bottom`
+para a pilha.
 
-The boundary with the boot memory: `BOOT_MEMORY` (`boot_core.S`) jumps
-to the program with `a0` holding the hart and sets none of `sp`, `gp`,
-`tp`, `.data` or `.bss`. The `crt0` here does all of them and keeps the
-hart in `__boot_hart`. It installs no `mtvec`, because the FreeRTOS
-port does it when the scheduler starts. The `_exit` of the project (the
-write to `tohost`) is
-the one `exit` ends in.
+Na fronteira com a memória de boot, a `BOOT_MEMORY` (`boot_core.S`)
+salta para o programa com o hart em `a0` e não configura `sp`, `gp`,
+`tp`, `.data` nem `.bss`. O `crt0` daqui faz tudo isso e guarda o hart
+em `__boot_hart`. Ele não instala `mtvec`, porque o port do FreeRTOS o
+faz quando o escalonador inicia. O `_exit` do projeto (a escrita em
+`tohost`) é aquele em que o `exit` termina.
 """
 
 from pathlib import Path
@@ -508,24 +508,24 @@ bool __atomic_is_lock_free(size_t size, const volatile void *ptr)
 
 
 def _size(value: Any, what: str) -> int:
-    """Read a size of the section.
+    """Lê um tamanho da seção.
 
     Parameters
     ----------
     value : Any
-        The number or the expression.
+        O número ou a expressão.
     what : str
-        The key, for the message.
+        A chave, para a mensagem.
 
     Returns
     -------
     int
-        The size in bytes.
+        O tamanho em bytes.
 
     Raises
     ------
     ValueError
-        The size is not positive.
+        Se o tamanho não for positivo.
     """
     size = evaluate(value)
     if size <= 0:
@@ -534,18 +534,18 @@ def _size(value: Any, what: str) -> int:
 
 
 def _check_keys(spec: dict[str, Any]) -> None:
-    """Refuse a key the section does not know.
+    """Recusa uma chave que a seção não conhece.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        The `generate.freertos` section.
+        A seção `generate.freertos`.
 
     Raises
     ------
     ValueError
-        A key is not one of the section, or `rom` or `ram` is absent
-        from a section that writes a linker script.
+        Se uma chave não for da seção, ou faltar `instr` ou `data` numa
+        seção que escreve um script de ligação.
     """
     unknown = sorted(set(spec) - _KEYS)
     if unknown:
@@ -559,19 +559,20 @@ def _check_keys(spec: dict[str, Any]) -> None:
 
 
 def _stack_size(spec: dict[str, Any], ram_size: int) -> int:
-    """Give the size of the stack.
+    """Dá o tamanho da pilha.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        The `generate.freertos` section.
+        A seção `generate.freertos`.
     ram_size : int
-        The bytes of the data memory of the program.
+        Os bytes da memória de dados do programa.
 
     Returns
     -------
     int
-        `stack_size`, or a sixteenth of the data memory, up to 16 bytes.
+        `stack_size`, ou um dezesseis avos da memória de dados,
+        arredondado para cima a múltiplo de 16 bytes.
     """
     if "stack_size" in spec:
         size = _size(spec["stack_size"], "stack_size")
@@ -586,31 +587,31 @@ def render_ld(
     table: dict[str, int],
     source: str,
 ) -> str:
-    """Render the linker script.
+    """Gera o script de ligação.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        The `generate.freertos` section.
+        A seção `generate.freertos`.
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The script: the instruction memory and the data memory of the
-        program, the stack at the top of the data memory and the heap
-        below it.
+        O script, com a memória de instruções e a memória de dados do
+        programa, a pilha no topo da memória de dados e o heap abaixo
+        dela.
 
     Raises
     ------
     ValueError
-        A size is not positive, or the stack does not fit the data
-        memory.
+        Se um tamanho não for positivo, ou a pilha não couber na memória
+        de dados.
     """
     data_base, ram_end, _ = ram_span(platform, spec["data"], table)
     limit = spec.get("data_limit")
@@ -641,12 +642,12 @@ def render_ld(
 
 
 def _hex(value: int) -> str:
-    """Format a number for the linker script.
+    """Formata um número para o script de ligação.
 
     Parameters
     ----------
     value : int
-        The number.
+        O número.
 
     Returns
     -------
@@ -657,40 +658,40 @@ def _hex(value: int) -> str:
 
 
 def _header(source: str, prefix: str) -> str:
-    """Write the lines that say where a file comes from.
+    """Escreve as linhas que dizem de onde um arquivo vem.
 
     Parameters
     ----------
     source : str
-        The platform file.
+        O arquivo da plataforma.
     prefix : str
-        What starts the second line (the first follows the comment
-        opener of the file).
+        O que começa a segunda linha (a primeira segue a abertura de
+        comentário do arquivo).
 
     Returns
     -------
     str
-        The two lines.
+        As duas linhas.
     """
     first, second = _HEADER.replace("@SOURCE@", source).split("\n")
     return f"{first}\n{prefix}{second}"
 
 
 def render_crt0(spec: dict[str, Any], source: str) -> str:
-    """Render the start-up code.
+    """Gera o código de partida.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        The `generate.freertos` section.
+        A seção `generate.freertos`.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The assembly file; it sets the thread pointer unless the section
-        has `tls: false`.
+        O arquivo em assembly; ele configura o thread pointer, a menos
+        que a seção tenha `tls: false`.
     """
     tls = _TLS if spec.get("tls", True) else ""
     return _CRT0.replace("@HEADER@", _header(source, " * ")).replace(
@@ -699,17 +700,17 @@ def render_crt0(spec: dict[str, Any], source: str) -> str:
 
 
 def render_atomics(source: str) -> str:
-    """Render the C file with the `__atomic_*` calls.
+    """Gera o arquivo C com as chamadas `__atomic_*`.
 
     Parameters
     ----------
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The file.
+        O arquivo.
     """
     return _ATOMICS.replace("@HEADER@", _header(source, " * "))
 
@@ -720,29 +721,29 @@ def freertos_files(
     table: dict[str, int],
     where: tuple[str, Path],
 ) -> dict[Path, str]:
-    """Render the files of `generate.freertos`.
+    """Gera os arquivos de `generate.freertos`.
 
     Parameters
     ----------
     wanted : dict of {str: Any}
-        The `generate` section.
+        A seção `generate`.
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map.
+        Os símbolos do mapa.
     where : tuple of (str, Path)
-        The platform file, for the header, and the project root the
-        paths are relative to.
+        O arquivo da plataforma, para o cabeçalho, e a raiz do projeto a
+        que os caminhos são relativos.
 
     Returns
     -------
     dict of {Path: str}
-        The files the section names, or nothing without it.
+        Os arquivos que a seção nomeia, ou nada sem ela.
 
     Raises
     ------
     ValueError
-        The section is wrong (see `render_ld`).
+        Se a seção estiver errada (veja `render_ld`).
     """
     if "freertos" not in wanted:
         return {}

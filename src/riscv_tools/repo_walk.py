@@ -1,12 +1,13 @@
-"""Walk the files of a repository that belong to it.
+"""Percorre os arquivos de um repositório que pertencem a ele.
 
-The checks that read a whole repository (`tree_check`, `vhdl_style`)
-share this walk, so they agree on what is part of the repository: it
-leaves out hidden folders, build output, third-party code in `vendor`
-and any folder that is a repository of its own (a submodule), whose
-files are checked in its own repository. A submodule is recognized by
-its path in `.gitmodules` (so a clone without `.git`, such as a copy
-made by rsync, still leaves it out) and by a `.git` entry in the folder.
+As checagens que leem um repositório inteiro (`tree_check`,
+`vhdl_style`) compartilham esta varredura, por isso concordam sobre o
+que faz parte do repositório: ela deixa de fora pastas ocultas, saídas
+de build, código de terceiros em `vendor` e qualquer pasta que seja um
+repositório próprio (um submódulo), cujos arquivos são checados no
+repositório dele. Um submódulo é reconhecido pelo caminho em
+`.gitmodules` (assim um clone sem `.git`, como uma cópia feita por
+rsync, ainda o deixa de fora) e por uma entrada `.git` na pasta.
 """
 
 import configparser
@@ -31,18 +32,18 @@ _NOT_SOURCES = frozenset(
 
 
 def tree_config(root: Path) -> dict[str, Any]:
-    """Read the `tree` section of the repository's `paths.yaml`.
+    """Lê a seção `tree` do `paths.yaml` do repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     dict of str to Any
-        The section, or an empty mapping when the file or the section
-        is absent.
+        A seção, ou um mapeamento vazio quando o arquivo ou a seção não
+        existe.
     """
     manifest = root / "paths.yaml"
     if not manifest.is_file():
@@ -57,18 +58,18 @@ def tree_config(root: Path) -> dict[str, Any]:
 
 
 def _submodule_sections(root: Path) -> list[dict[str, str]]:
-    """Read the sections of the `.gitmodules` of a root.
+    """Lê as seções do `.gitmodules` de uma raiz.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of dict of {str: str}
-        The keys of each section; empty when there is no `.gitmodules`
-        or it cannot be read.
+        As chaves de cada seção; vazia quando não há `.gitmodules` ou
+        ele não pode ser lido.
     """
     gitmodules = root / ".gitmodules"
     if not gitmodules.is_file():
@@ -82,23 +83,23 @@ def _submodule_sections(root: Path) -> list[dict[str, str]]:
 
 
 def _module_path(section: dict[str, str]) -> str:
-    """Normalize the `path` of a section of `.gitmodules`."""
+    """Normaliza o `path` de uma seção do `.gitmodules`."""
     return Path(section["path"]).as_posix().strip("/")
 
 
 def submodule_paths(root: Path) -> frozenset[str]:
-    """Read the submodule paths declared in the `.gitmodules` of a root.
+    """Lê os caminhos de submódulos do `.gitmodules` de uma raiz.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     frozenset of str
-        The paths, relative to the root and with `/` separators; empty
-        when there is no `.gitmodules` or it cannot be read.
+        Os caminhos, relativos à raiz e com separadores `/`; vazio
+        quando não há `.gitmodules` ou ele não pode ser lido.
     """
     return frozenset(
         _module_path(section)
@@ -108,18 +109,18 @@ def submodule_paths(root: Path) -> frozenset[str]:
 
 
 def submodule_urls(root: Path) -> dict[str, str]:
-    """Read the address of each submodule of a root.
+    """Lê o endereço de cada submódulo de uma raiz.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     dict of {str: str}
-        The address by submodule path; a section without a `path` or a
-        `url` is left out.
+        O endereço por caminho de submódulo; uma seção sem `path` ou sem
+        `url` fica de fora.
     """
     return {
         _module_path(section): section["url"]
@@ -129,21 +130,20 @@ def submodule_urls(root: Path) -> dict[str, str]:
 
 
 def directories(root: Path, under: str = ".") -> Iterator[Path]:
-    """Walk the folders of the repository that belong to it.
+    """Percorre as pastas do repositório que pertencem a ele.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     under : str, optional
-        The folder, relative to the root, where the walk starts; the
-        root itself by default. Submodules are always matched against
-        the root.
+        A pasta, relativa à raiz, onde a varredura começa; por padrão, a
+        própria raiz. Os submódulos são sempre comparados com a raiz.
 
     Yields
     ------
     Path
-        Each folder, below the starting folder.
+        Cada pasta abaixo da pasta inicial.
     """
     modules = submodule_paths(root)
     for current, names, _ in os.walk(root / under):
@@ -162,22 +162,22 @@ def directories(root: Path, under: str = ".") -> Iterator[Path]:
 
 
 def list_files(root: Path, suffix: str, under: str = ".") -> Iterator[Path]:
-    """List the files with a suffix in the folders of the repository.
+    """Lista os arquivos com um sufixo nas pastas do repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     suffix : str
-        The file name ending, such as `.vhd`.
+        O final do nome do arquivo, como `.vhd`.
     under : str, optional
-        The folder, relative to the root, where the listing starts; the
-        root itself by default.
+        A pasta, relativa à raiz, onde a listagem começa; por padrão, a
+        própria raiz.
 
     Yields
     ------
     Path
-        Each file found, including the ones in the starting folder.
+        Cada arquivo encontrado, incluindo os da pasta inicial.
     """
     start = root / under
     if not start.is_dir():
@@ -189,23 +189,23 @@ def list_files(root: Path, suffix: str, under: str = ".") -> Iterator[Path]:
 
 
 def nested_submodule_paths(root: Path) -> frozenset[str]:
-    """Read the submodule paths of a root and of those below it.
+    """Lê os caminhos de submódulos de uma raiz e das que estão abaixo.
 
-    A project whose only submodule is the `Platform` reaches the modules
-    through the `.gitmodules` of the `Platform`, as `Platform/Core`; a
-    project that lists the modules itself has them at `Core`.
+    Um projeto cujo único submódulo é o `Platform` chega aos módulos
+    pelo `.gitmodules` do `Platform`, como `Platform/Core`; um projeto
+    que lista ele mesmo os módulos os tem em `Core`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     frozenset of str
-        The paths, relative to the root and with `/` separators, at any
-        depth, of the submodules a `.gitmodules` lists; empty when there
-        is none.
+        Os caminhos, relativos à raiz e com separadores `/`, em
+        qualquer profundidade, dos submódulos que um `.gitmodules`
+        lista; vazio quando não há nenhum.
     """
     found: set[str] = set()
     pending = [""]
@@ -220,20 +220,20 @@ def nested_submodule_paths(root: Path) -> frozenset[str]:
 
 
 def module_folder(root: Path, name: str) -> Path:
-    """Find the folder of a module in a project.
+    """Acha a pasta de um módulo em um projeto.
 
     Parameters
     ----------
     root : Path
-        The project root.
+        A raiz do projeto.
     name : str
-        The module, such as `Core` or `Memory`.
+        O módulo, como `Core` ou `Memory`.
 
     Returns
     -------
     Path
-        `<root>/<name>` when it exists, else `<root>/Platform/<name>`
-        when that exists, else `<root>/<name>`.
+        `<root>/<name>` quando existe, senão `<root>/Platform/<name>`
+        quando essa existe, senão `<root>/<name>`.
     """
     direct = root / name
     nested = root / "Platform" / name

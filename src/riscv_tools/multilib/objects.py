@@ -1,4 +1,4 @@
-"""Read what `readelf -h -A` says about objects and archives."""
+"""Lê o que o `readelf -h -A` diz sobre objetos e arquivos `.a`."""
 
 import re
 from dataclasses import dataclass
@@ -19,18 +19,18 @@ _XLEN32 = 32
 
 @dataclass(frozen=True)
 class ObjectInfo:
-    """What one object records about how it was built.
+    """O que um objeto registra sobre como foi construído.
 
     Parameters
     ----------
     name : str
-        The member name in an archive, or the file name.
+        O nome do membro num arquivo `.a`, ou o nome do arquivo.
     xlen : int
-        32 or 64, the class of the ELF file.
+        32 ou 64, a classe do arquivo ELF.
     abi : str
-        The ABI of the header flags, such as `ilp32` or `lp64d`.
+        A ABI das flags do cabeçalho, como `ilp32` ou `lp64d`.
     arch : Arch or None
-        The `Tag_RISCV_arch` attribute; None when the object has none.
+        O atributo `Tag_RISCV_arch`. É None quando o objeto não o tem.
     """
 
     name: str
@@ -40,19 +40,19 @@ class ObjectInfo:
 
 
 def abi_of_header(xlen: int, flags: int) -> str:
-    """Name the ABI that the flags of an ELF header record.
+    """Nomeia a ABI que as flags de um cabeçalho ELF registram.
 
     Parameters
     ----------
     xlen : int
-        32 or 64.
+        32 ou 64.
     flags : int
-        The `e_flags` field.
+        O campo `e_flags`.
 
     Returns
     -------
     str
-        `ilp32`, `ilp32f`, `ilp32d`, `ilp32e` or the `lp64` ones.
+        `ilp32`, `ilp32f`, `ilp32d`, `ilp32e` ou as `lp64`.
     """
     base = "ilp32" if xlen == _XLEN32 else "lp64"
     suffix = _FLOAT_ABIS[(flags >> _FLOAT_SHIFT) & _FLOAT_MASK]
@@ -60,19 +60,19 @@ def abi_of_header(xlen: int, flags: int) -> str:
 
 
 def _object_of(name: str, lines: list[str]) -> ObjectInfo | None:
-    """Read the block of one ELF file.
+    """Lê o bloco de um arquivo ELF.
 
     Parameters
     ----------
     name : str
-        The name of the object.
+        O nome do objeto.
     lines : list of str
-        The lines from its ELF header to the next one.
+        As linhas do cabeçalho ELF dele até o próximo.
 
     Returns
     -------
     ObjectInfo or None
-        None when the block has no class or no flags.
+        None quando o bloco não tem classe ou não tem flags.
     """
     xlen = 0
     flags: int | None = None
@@ -90,19 +90,19 @@ def _object_of(name: str, lines: list[str]) -> ObjectInfo | None:
 
 
 def parse_readelf(text: str, name: str) -> list[ObjectInfo]:
-    """Read the output of `readelf -h -A` of one file.
+    """Lê a saída do `readelf -h -A` de um arquivo.
 
     Parameters
     ----------
     text : str
-        The output; an archive has one `File:` line per member.
+        A saída. Um arquivo `.a` tem uma linha `File:` por membro.
     name : str
-        The name to give to a file that is not an archive.
+        O nome a dar a um arquivo que não é um `.a`.
 
     Returns
     -------
     list of ObjectInfo
-        One entry per ELF file found.
+        Uma entrada por arquivo ELF achado.
     """
     blocks: list[tuple[str, list[str]]] = []
     member = name

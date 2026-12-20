@@ -1,4 +1,4 @@
-"""The rules about the external peripherals: V23, V24 and V25."""
+"""As regras dos periféricos externos, V23, V24 e V25."""
 
 from riscv_tools.board_check.context import Context
 from riscv_tools.board_check.findings import Finding, error, warning
@@ -11,34 +11,34 @@ TMDS_DATA_PAIRS = 3
 
 
 def placed(ctx: Context) -> list[Placement]:
-    """Put the external peripherals of the platform on the board.
+    """Põe os periféricos externos da plataforma na placa.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Placement
-        One for each external peripheral, in the order of the file.
+        Um por periférico externo, na ordem do arquivo.
     """
     return placements(ctx.platform, board_view(ctx.board))
 
 
 def used_signals(ctx: Context) -> tuple[list[str], list[str]]:
-    """List the signals of the board the external peripherals use.
+    """Lista os sinais da placa que os periféricos externos usam.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     tuple of (list of str, list of str)
-        The signals of the pins file and the prefixes (`VGA_`, for the
-        video), for the rule of the inferred pins.
+        Os sinais do arquivo de pinos e os prefixos (`VGA_`, para o
+        vídeo), para a regra dos pinos inferidos.
     """
     names: list[str] = []
     prefixes: list[str] = []
@@ -55,20 +55,20 @@ def used_signals(ctx: Context) -> tuple[list[str], list[str]]:
 
 
 def _missing(place: Placement, board: str) -> Finding:
-    """Word the finding of a peripheral the board cannot serve.
+    """Escreve o achado de um periférico que a placa não atende.
 
     Parameters
     ----------
     place : Placement
-        The peripheral, with the reason.
+        O periférico, com o motivo.
     board : str
-        The board name.
+        O nome da placa.
 
     Returns
     -------
     Finding
-        The error (V23) of a required peripheral, else the warning that
-        the peripheral is omitted.
+        O erro (V23) de um periférico obrigatório, ou o aviso de que o
+        periférico é omitido.
     """
     where = (
         f"peripheral {place.name} (kind {place.kind.name}) on board '{board}'"
@@ -81,7 +81,7 @@ def _missing(place: Placement, board: str) -> Finding:
 
 
 def _pin_findings(place: Placement) -> list[Finding]:
-    """Check the pins a peripheral needs beyond the role (V24)."""
+    """Confere os pinos que um periférico pede além do papel (V24)."""
     wired = place.pins or {}
     found: list[Finding] = []
     variant = place.variant
@@ -116,7 +116,7 @@ def _pin_findings(place: Placement) -> list[Finding]:
 
 
 def _tmds_findings(place: Placement, wired: dict[str, str]) -> list[Finding]:
-    """Check that the pin `tmds` has the three data pairs (V24)."""
+    """Confere se o pino `tmds` tem os três pares de dados (V24)."""
     if place.kind.name != "hdmi_tmds" or "tmds" not in wired:
         return []
     width = len(expand_group(wired["tmds"]))
@@ -132,7 +132,7 @@ def _tmds_findings(place: Placement, wired: dict[str, str]) -> list[Finding]:
 
 
 def _lane_findings(place: Placement, wired: dict[str, str]) -> list[Finding]:
-    """Check that `lanes` of the camera is the width of the pin `d`."""
+    """Confere se `lanes` da câmera é a largura do pino `d`."""
     if place.kind.name != "mipi" or "d" not in wired:
         return []
     width = len(expand_group(wired["d"]))
@@ -149,7 +149,7 @@ def _lane_findings(place: Placement, wired: dict[str, str]) -> list[Finding]:
 
 
 def _signals_of(place: Placement) -> set[str]:
-    """List the signals of the board a placed peripheral wires."""
+    """Lista os sinais da placa que um periférico posto liga."""
     return {
         signal
         for spec in (place.pins or {}).values()
@@ -158,11 +158,11 @@ def _signals_of(place: Placement) -> set[str]:
 
 
 def _shared_signals(places: list[Placement]) -> list[Finding]:
-    """Find a signal of the board that two peripherals wire (V25).
+    """Acha um sinal da placa que dois periféricos ligam (V25).
 
-    Two entities that drive one pin (the I2C pair of the EEPROM and of
-    the ADXL345 on the DE0-Nano) would make two ports of one name in
-    the top and two drivers on the line, so the platform keeps only one.
+    Duas entidades que acionam um mesmo pino (o par I2C da EEPROM e do
+    ADXL345 na DE0-Nano) criariam duas portas de mesmo nome no topo e
+    dois drivers na linha, então a plataforma fica com uma só.
     """
     owners: dict[str, list[str]] = {}
     for place in places:
@@ -180,21 +180,21 @@ def _shared_signals(places: list[Placement]) -> list[Finding]:
 
 
 def rule_buses(ctx: Context) -> list[Finding]:
-    """Check the external peripherals against the board.
+    """Confere os periféricos externos contra a placa.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        V23 when the board lacks the role (or the copy, or the chip)
-        that a peripheral uses, an error for a required peripheral and a
-        warning for an optional one; V24 for a pin the entity needs
-        and the board does not wire; V25 for a signal that two
-        peripherals wire. Empty without external peripherals.
+        V23 quando a placa não tem o papel (ou a cópia, ou o chip) que
+        um periférico usa, um erro para um periférico obrigatório e um
+        aviso para um opcional; V24 para um pino que a entidade exige e
+        a placa não liga; V25 para um sinal que dois periféricos ligam.
+        Vazio sem periféricos externos.
     """
     found: list[Finding] = []
     places = placed(ctx)

@@ -670,7 +670,7 @@ def test_new_project_with_a_spec_answers_in_json(
 def test_a_simulation_turns_its_generics_with_the_peripherals(
     tmp_path: Path,
 ) -> None:
-    """`apply` keeps `sim.parameters` of a simulated project."""
+    """O `apply` mantém o `sim.parameters` de um projeto simulado."""
     root = _project(tmp_path)
     (root / FILE).write_text(
         PLATFORM.replace("boards: [de0-cv]", "target: simulation")
@@ -689,7 +689,7 @@ def test_a_simulation_turns_its_generics_with_the_peripherals(
 def test_the_app_reads_and_writes_a_field_with_its_new_name(
     tmp_path: Path,
 ) -> None:
-    """`describe` gives `opt_flow_control` and the edit writes it."""
+    """O `describe` traz `opt_flow_control` e a edição o grava."""
     root = _project(tmp_path)
     file = root / FILE
     bus = "\n      on_bus: true\n"

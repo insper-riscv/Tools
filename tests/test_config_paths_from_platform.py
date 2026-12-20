@@ -1,4 +1,4 @@
-"""Tests for the config paths that the platform's `generate` names."""
+"""Testes dos caminhos de config que o `generate` da plataforma dá."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -30,14 +30,14 @@ GENERATE: dict[str, Any] = {
 
 @pytest.fixture(autouse=True)
 def _no_override() -> Iterator[None]:
-    """Start each test with the profile of the platform."""
+    """Começa cada teste com o perfil da plataforma."""
     set_override(None)
     yield
     set_override(None)
 
 
 def _write(root: Path, generate: dict[str, Any] | None) -> None:
-    """Write the platform, its matrix and nothing else."""
+    """Grava a plataforma, a sua matriz e nada mais."""
     (root / "matrix.yaml").write_text(yaml.safe_dump(MATRIX))
     platform: dict[str, Any] = {
         "regions": MAP_REGIONS,
@@ -54,7 +54,7 @@ def _write(root: Path, generate: dict[str, Any] | None) -> None:
 def _config(
     root: Path, body: dict[str, Any], name: str = "config.yaml"
 ) -> dict[str, Any]:
-    """Write a config that names the platform and read it."""
+    """Grava um config que cita a plataforma e o lê."""
     (root / name).write_text(
         yaml.safe_dump({"memory_map": "platform.yaml", **body})
     )
@@ -62,7 +62,7 @@ def _config(
 
 
 def test_the_specs_and_the_linker_come_from_generate(tmp_path: Path) -> None:
-    """A config that names neither takes the paths of the platform."""
+    """Config que não cita nenhum usa os caminhos da plataforma."""
     _write(tmp_path, GENERATE)
     merged = _config(tmp_path, {})
     check_equal(merged["toolchain"]["specs"], "r/plain.specs")
@@ -72,14 +72,14 @@ def test_the_specs_and_the_linker_come_from_generate(tmp_path: Path) -> None:
 def test_a_flash_image_bank_picks_the_specs_of_that_bank(
     tmp_path: Path,
 ) -> None:
-    """Programs packed for bank B link with the specs of bank B."""
+    """Programas do banco B são ligados com o specs do banco B."""
     _write(tmp_path, GENERATE)
     merged = _config(tmp_path, {"flash_image": {"bank": "B"}})
     check_equal(merged["toolchain"]["specs"], "r/bank-b.specs")
 
 
 def test_the_bank_may_come_from_the_base_config(tmp_path: Path) -> None:
-    """A config that extends another keeps the bank of that one."""
+    """Um config que estende outro mantém o banco daquele."""
     _write(tmp_path, GENERATE)
     (tmp_path / "base.yaml").write_text(
         yaml.safe_dump({"flash_image": {"bank": "A", "version": 1}})
@@ -91,7 +91,7 @@ def test_the_bank_may_come_from_the_base_config(tmp_path: Path) -> None:
 def test_what_the_config_writes_wins_over_the_platform(
     tmp_path: Path,
 ) -> None:
-    """The paths of `generate` are only defaults."""
+    """Os caminhos do `generate` são só padrões."""
     _write(tmp_path, GENERATE)
     merged = _config(
         tmp_path,
@@ -105,7 +105,7 @@ def test_what_the_config_writes_wins_over_the_platform(
 
 
 def test_a_platform_without_generate_adds_no_paths(tmp_path: Path) -> None:
-    """Nothing is invented when the platform writes no such file."""
+    """Nada é inventado se a plataforma não grava esses arquivos."""
     _write(tmp_path, None)
     merged = _config(tmp_path, {})
     check_not_in("specs", merged.get("toolchain", {}))

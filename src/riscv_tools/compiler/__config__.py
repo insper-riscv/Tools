@@ -1,6 +1,6 @@
-"""Define defaults for compiling test sources into ELF/bin/mif/hex.
+"""Define os padrões da compilação dos testes em ELF/bin/mif/hex.
 
-A project's config.yaml overrides these under `isa:` / `toolchain:`.
+O config.yaml de um projeto os sobrescreve em `isa:` / `toolchain:`.
 """
 
 from typing import Any
@@ -9,77 +9,80 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "toolchain": {
         "gcc": "riscv32-unknown-elf-gcc",
         "objcopy": "riscv32-unknown-elf-objcopy",
-        # C library the tests link against: "none" (-nostdlib, a project
-        # supplies what it needs through paths.syscalls) or "picolibc"
-        # (the toolchain's own, for a GCC built with it).
+        # Biblioteca C contra a qual os testes ligam: "none"
+        # (-nostdlib, o projeto fornece o que precisa por
+        # paths.syscalls) ou "picolibc" (a da própria toolchain, para um
+        # GCC construído com ela).
         "libc": "none",
-        # C++ on top of picolibc (`src.cc`, `src.cpp`): links libstdc++,
-        # the C++ linker script and the objects that register the
-        # unwind frames. Needs libc "picolibc" or a specs file made
-        # with `cxx: true`, and a toolchain built with libstdc++.
+        # C++ sobre a picolibc (`src.cc`, `src.cpp`): liga a libstdc++,
+        # o linker script de C++ e os objetos que registram os quadros
+        # de unwind. Precisa de libc "picolibc" ou de um arquivo specs
+        # feito com `cxx: true`, e de uma toolchain construída com
+        # libstdc++.
         "cxx": False,
-        # The g++ driver; by default the gcc one with g++ in its place.
+        # O driver g++; por padrão o do gcc com g++ no lugar.
         "gxx": None,
-        # Extra flags for C++ sources only, such as ["-fno-exceptions",
-        # "-fno-rtti"] for a smaller program.
+        # Flags extras só das fontes C++, como ["-fno-exceptions",
+        # "-fno-rtti"] para um programa menor.
         "cxx_options": [],
-        # Extra flags for the C and assembly sources of a test (the test
-        # and paths.sources), such as ["-DCONFIG_X=1"] or a warning
-        # flag; never for the C++ test itself (see cxx_options) nor for
-        # the boot memory.
+        # Flags extras das fontes C e assembly de um teste (o teste e
+        # paths.sources), como ["-DCONFIG_X=1"] ou uma flag de aviso;
+        # nunca do teste C++ em si (ver cxx_options) nem da memória de
+        # boot.
         "cflags": [],
-        # A GCC specs file (path relative to the project root) that
-        # describes the platform: it includes picolibc.specs and adds
-        # the memory map and the crt0 to use (see insper-riscv/Testes'
-        # rv-fpga.specs). When set, tests are compiled as hosted
-        # programs with `--specs=<file>` and link against the
-        # toolchain's own crt0 and linker script, so paths.crt0 and
-        # paths.linker_script are not needed, and `libc` is ignored.
+        # Um arquivo specs do GCC (caminho relativo à raiz do projeto)
+        # que descreve a plataforma: ele inclui o picolibc.specs e
+        # acrescenta o mapa de memória e o crt0 a usar (ver o
+        # rv-fpga.specs de insper-riscv/Testes). Quando definido, os
+        # testes são compilados como programas hospedados com
+        # `--specs=<file>` e ligam contra o crt0 e o linker script da
+        # própria toolchain, então paths.crt0 e paths.linker_script não
+        # são necessários, e `libc` é ignorado.
         "specs": None,
-        # Folder (relative to the project root) of the libraries made
-        # on demand (`riscv-tools build-libs`). When set, a test whose
-        # `-march` the image has no library for links against the
-        # ones of this folder, which go before the image's.
+        # Pasta (relativa à raiz do projeto) das bibliotecas feitas sob
+        # demanda (`riscv-tools build-libs`). Quando definida, um teste
+        # cujo `-march` não tem biblioteca na imagem liga contra as
+        # desta pasta, que vêm antes das da imagem.
         "libs_cache": None,
-        # The generator of the image; by default `libs-build`.
+        # O gerador da imagem; por padrão `libs-build`.
         "libs_build": None,
-        # The threading model of libstdc++, "single" or "posix"; by
-        # default posix for a C++ project of FreeRTOS whose include
-        # folders have the pthread.h of the port.
+        # O modelo de threads da libstdc++, "single" ou "posix"; por
+        # padrão posix num projeto C++ de FreeRTOS cujas pastas de
+        # include têm o pthread.h do port.
         "threads": None,
     },
     "isa": {
-        "base": "i",  # always implied, never written in a test's header
-        # Canonical order standard RISC-V extension letters get sorted
-        # into before being appended to the base ISA string, so
-        # "// RV32_EXT: A,M" and "// RV32_EXT: M,A" both normalize to
-        # the same march string.
+        "base": "i",  # sempre implícita, nunca escrita no cabeçalho do teste
+        # Ordem canônica pela qual as letras de extensão padrão do
+        # RISC-V são ordenadas antes de irem para o fim da string da ISA
+        # base, então "// RV32_EXT: A,M" e "// RV32_EXT: M,A" se
+        # normalizam na mesma string march.
         "canonical_order": "MAFDQLCBJTPVNH",
     },
     "paths": {
-        # All project-specific (paths inside the CONSUMING repo, not
-        # this package), no sane generic default.
+        # Tudo específico do projeto (caminhos dentro do repositório que
+        # CONSOME, não deste pacote), sem padrão genérico sensato.
         "include_dir": None,
-        # Optional: more -I folders after include_dir, relative to the
-        # project root (the headers of a library the project builds).
+        # Opcional: mais pastas de -I depois de include_dir, relativas à
+        # raiz do projeto (os cabeçalhos de uma biblioteca que o projeto
+        # constrói).
         "include_dirs": [],
-        # Optional: a project's own startup file and linker script.
-        # Leave both unset with toolchain.specs, which selects the
-        # toolchain's.
+        # Opcional: arquivo de startup e linker script do próprio
+        # projeto. Deixe os dois sem valor com toolchain.specs, que
+        # escolhe os da toolchain.
         "crt0": None,
         "linker_script": None,
-        # Optional: source files (relative to the project root) compiled
-        # into every test, for the parts of the runtime that are the
-        # platform's own (for instance the _exit the toolchain's crt0
-        # ends in, and the write function of stdout). Not the boot
-        # memory.
+        # Opcional: fontes (relativas à raiz do projeto) compiladas em
+        # cada teste, para as partes do runtime que são da própria
+        # plataforma (por exemplo o _exit em que termina o crt0 da
+        # toolchain, e a função write do stdout). Não a memória de boot.
         "sources": [],
         "build_dir": None,
-        # Each holds one <name>/ folder per test (src.c under c_dir,
-        # src.S under asm_dir), optionally with a golden.json for
-        # "memory"-kind tests (see cli.discover_tests), no real/sim
-        # split: a test's kind decides where it builds/runs (real
-        # always; sim only for "unit"-kind, see cli.cmd_compile).
+        # Cada um tem uma pasta <name>/ por teste (src.c em c_dir, src.S
+        # em asm_dir), opcionalmente com um golden.json nos testes do
+        # tipo "memory" (ver cli.discover_tests), sem separação
+        # real/sim: o tipo do teste decide onde ele compila e roda (real
+        # sempre; sim só no tipo "unit", ver cli.cmd_compile).
         "c_dir": None,
         "asm_dir": None,
     },

@@ -1,4 +1,4 @@
-"""Register the board identification subcommands."""
+"""Registra os subcomandos de identificação de placas."""
 
 import argparse
 from typing import Any
@@ -13,7 +13,7 @@ from riscv_tools.cli.parser_util import add_command, add_group
 
 
 def _host_options(p: argparse.ArgumentParser) -> None:
-    """Add the options that say where the boards and inventory are."""
+    """Acrescenta as opções de onde estão as placas e o inventário."""
     p.add_argument(
         "--boards-dir",
         action="append",
@@ -37,7 +37,7 @@ def _host_options(p: argparse.ArgumentParser) -> None:
 
 
 def _select_options(p: argparse.ArgumentParser) -> None:
-    """Add the options of the board choice."""
+    """Acrescenta as opções da escolha de placa."""
     p.add_argument("--board", default=None, help="board identifier")
     p.add_argument("--board-id", default=None, help="entry of the inventory")
     p.add_argument(
@@ -58,12 +58,12 @@ def _select_options(p: argparse.ArgumentParser) -> None:
 
 
 def add_board_id_commands(sub: Any) -> None:
-    """Register the board identification subcommands.
+    """Registra os subcomandos de identificação de placas.
 
     Parameters
     ----------
     sub : Any
-        The subparsers of the main parser.
+        Os subparsers do leitor principal.
     """
     group = add_group(sub, "board", "Identify, select and lock a board")
     p = add_command(

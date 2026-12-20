@@ -1,4 +1,4 @@
-"""Tests of the stack limit of a simulation."""
+"""Testes do limite de pilha de uma simulação."""
 
 import resource
 
@@ -11,7 +11,7 @@ from riscv_tools.sim_runner.memories import raise_stack_limit
 def test_the_stack_limit_goes_up_to_the_hard_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The soft limit of the stack becomes the hard limit."""
+    """O limite flexível da pilha vira o limite rígido."""
     asked: list[tuple[int, tuple[int, int]]] = []
 
     def limits(_kind: int) -> tuple[int, int]:

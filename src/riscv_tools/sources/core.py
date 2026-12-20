@@ -1,22 +1,23 @@
-"""Resolve the files of a target from the `provides` manifests.
+"""Resolve os arquivos de um alvo a partir dos manifestos `provides`.
 
-The target is a component. Its dependencies come first, depth first and
-in the order the manifest lists them, then its own files in their listed
-order, and no file appears twice. The manifests searched are the one of
-the root itself and the ones of the repositories mounted below it (the
-submodules of `.gitmodules` and the ones below them, and `src/common`).
+O alvo é um componente. As dependências dele vêm primeiro, em
+profundidade e na ordem em que o manifesto as lista, depois os arquivos
+próprios na ordem listada, e nenhum arquivo aparece duas vezes. Os
+manifestos pesquisados são o da própria raiz e os dos repositórios
+montados abaixo dela (os submódulos do `.gitmodules` e os abaixo deles,
+e `src/common`).
 
-A unit that a platform generates in place of a default one has the same
-file name in both: the `config_pkg.vhd` of the Common-Components (the
-default package of constants) and the one the platform generates. The
-list keeps one file for each such name, the generated one, in the place
-where the default would have been analyzed, so every unit that uses the
-package still comes after it.
+Uma unidade que a plataforma gera no lugar de uma padrão tem o mesmo
+nome de arquivo nas duas: o `config_pkg.vhd` do Common-Components (o
+pacote padrão de constantes) e o que a plataforma gera. A lista guarda
+um arquivo para cada um desses nomes, o gerado, no lugar em que o padrão
+seria analisado, de modo que toda unidade que usa o pacote continua
+vindo depois dele.
 
-A variant swaps whole components for the ones of a target that cannot
-use the default: the `asic` variant takes the memories and the I/O pins
-made of macros in place of the ones made of FPGA or behavioural code.
-The components that require the swapped one do not change.
+Uma variante troca componentes inteiros pelos de um alvo que não pode
+usar o padrão: a variante `asic` usa as memórias e os pinos de E/S
+feitos de macros no lugar dos feitos de FPGA ou de código
+comportamental. Os componentes que requerem o trocado não mudam.
 """
 
 import os
@@ -46,23 +47,23 @@ VARIANTS: dict[str, dict[tuple[str, str], str]] = {
 
 
 class SourcesError(ValueError):
-    """A target or dependency that no manifest declares."""
+    """Um alvo ou dependência que nenhum manifesto declara."""
 
 
 def _mounts(root: Path) -> list[Path]:
-    """List the folders below the root that may hold a repository.
+    """Lista as pastas abaixo da raiz que podem conter um repositório.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
 
     Returns
     -------
     list of Path
-        The submodule paths of `.gitmodules` and of the submodules below
-        them (`Platform/Core` for a root that holds only the
-        `Platform`), then `src/common`.
+        Os caminhos dos submódulos do `.gitmodules` e dos submódulos
+        abaixo deles (`Platform/Core` numa raiz que só tem a
+        `Platform`), e então `src/common`.
     """
     found = [root / path for path in sorted(nested_submodule_paths(root))]
     found.append(root / "src" / "common")
@@ -70,24 +71,24 @@ def _mounts(root: Path) -> list[Path]:
 
 
 def workspace(root: Path) -> dict[str, tuple[Path, Provides]]:
-    """Load the manifests of the root and of the repositories below it.
+    """Carrega os manifestos da raiz e dos repositórios abaixo dela.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
 
     Returns
     -------
     dict of str to tuple of (Path, Provides)
-        The folder and the manifest of each repository, keyed by the
-        repository name; the root comes first, and a repository seen
-        twice keeps its first folder.
+        A pasta e o manifesto de cada repositório, indexados pelo nome
+        do repositório; a raiz vem primeiro, e um repositório visto duas
+        vezes mantém a primeira pasta.
 
     Raises
     ------
     SourcesError
-        If a manifest is malformed.
+        Se um manifesto estiver malformado.
     """
     found: dict[str, tuple[Path, Provides]] = {}
     for folder in (root, *_mounts(root)):
@@ -105,19 +106,19 @@ def workspace(root: Path) -> dict[str, tuple[Path, Provides]]:
 
 
 def _split(name: str, current: str) -> tuple[str, str]:
-    """Split `<repository>/<component>`, defaulting to the current one.
+    """Separa `<repositório>/<componente>`, usando o atual como padrão.
 
     Parameters
     ----------
     name : str
-        The component as written.
+        O componente como escrito.
     current : str
-        The repository the name was written in.
+        O repositório em que o nome foi escrito.
 
     Returns
     -------
     tuple of (str, str)
-        The repository and the component.
+        O repositório e o componente.
     """
     repository, _, component = name.rpartition("/")
     return (repository or current), component
@@ -128,27 +129,27 @@ def _lookup(
     repository: str,
     component: str,
 ) -> tuple[Path, Component]:
-    """Find a component in the loaded repositories.
+    """Acha um componente nos repositórios carregados.
 
     Parameters
     ----------
     repositories : dict of str to tuple of (Path, Provides)
-        The folder and the manifest of each repository.
+        A pasta e o manifesto de cada repositório.
     repository : str
-        The repository the component is expected in.
+        O repositório em que o componente é esperado.
     component : str
-        The component name.
+        O nome do componente.
 
     Returns
     -------
     tuple of (Path, Component)
-        The folder of the repository and the component.
+        A pasta do repositório e o componente.
 
     Raises
     ------
     SourcesError
-        If the repository is not loaded or does not declare the
-        component.
+        Se o repositório não estiver carregado ou não declarar o
+        componente.
     """
     if repository not in repositories:
         raise SourcesError(f"repository {repository} not found")
@@ -160,11 +161,11 @@ def _lookup(
 
 @dataclass
 class _Listing:
-    """The files listed so far and the slots of the swappable ones.
+    """Os arquivos já listados e as posições dos substituíveis.
 
-    A file of `SWAPPABLE` shares one slot with the others of its name:
-    a file of another repository than the default one takes the slot of
-    the default, and the default never takes the slot of another.
+    Um arquivo de `SWAPPABLE` divide uma posição com os outros do mesmo
+    nome: o de um repositório que não é o padrão toma a posição do
+    padrão, e o padrão nunca toma a posição de outro.
     """
 
     paths: list[str] = field(default_factory=list[str])
@@ -173,14 +174,14 @@ class _Listing:
     )
 
     def add(self, path: str, repository: str) -> None:
-        """Add a file, unless it is listed already.
+        """Adiciona um arquivo, a menos que já esteja listado.
 
         Parameters
         ----------
         path : str
-            The path relative to the workspace root, in POSIX form.
+            O caminho relativo à raiz do workspace, em formato POSIX.
         repository : str
-            The repository of the component that lists the file.
+            O repositório do componente que lista o arquivo.
         """
         name = posixpath.basename(path)
         if name not in SWAPPABLE:
@@ -197,18 +198,18 @@ class _Listing:
 
 
 class _Walk:
-    """The depth-first walk over the components of the manifests.
+    """A caminhada em profundidade pelos componentes dos manifestos.
 
-    A walk starts with nothing visited.
+    Uma caminhada começa sem nada visitado.
 
     Parameters
     ----------
     repositories : dict of str to tuple of (Path, Provides)
-        The folder and the manifest of each repository.
+        A pasta e o manifesto de cada repositório.
     root : Path
-        The workspace root, which the paths are relative to.
+        A raiz do workspace, à qual os caminhos são relativos.
     swaps : dict of tuple of (str, str) to str
-        The components the variant replaces.
+        Os componentes que a variante substitui.
     """
 
     def __init__(
@@ -227,34 +228,34 @@ class _Walk:
 
     @property
     def result(self) -> list[str]:
-        """The files listed, dependencies first."""
+        """Os arquivos listados, com as dependências primeiro."""
         return self.listing.paths
 
     def files(self) -> list[str]:
-        """List the files of the walk.
+        """Lista os arquivos da caminhada.
 
         Returns
         -------
         list of str
-            A copy of the paths relative to the workspace root, in the
-            order the walk reached them.
+            Uma cópia dos caminhos relativos à raiz do workspace, na
+            ordem em que a caminhada chegou a eles.
         """
         return list(self.result)
 
     def visit(self, repository: str, component: str) -> None:
-        """Add a component after its dependencies.
+        """Adiciona um componente depois das dependências dele.
 
         Parameters
         ----------
         repository : str
-            The repository of the component.
+            O repositório do componente.
         component : str
-            The component name.
+            O nome do componente.
 
         Raises
         ------
         SourcesError
-            If the component is missing or part of a cycle.
+            Se o componente faltar ou fizer parte de um ciclo.
         """
         component = self.swaps.get((repository, component), component)
         key = (repository, component)
@@ -275,7 +276,7 @@ class _Walk:
 
 
 def _swaps(variant: str) -> dict[tuple[str, str], str]:
-    """Give the replacements of a variant; none for an empty one."""
+    """Dá as substituições de uma variante; nenhuma se for vazia."""
     if not variant:
         return {}
     if variant not in VARIANTS:
@@ -286,26 +287,29 @@ def _swaps(variant: str) -> dict[tuple[str, str], str]:
 
 
 def _walked(root: Path, targets: list[str], variant: str = "") -> _Walk:
-    """Walk the components of the targets, dependencies first.
+    """Percorre os componentes dos alvos, com as dependências primeiro.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     targets : list of str
-        Components as `<repository>/<component>`; a bare name means the
-        repository of the root.
+        Componentes como `<repositório>/<componente>`; um nome sozinho
+        quer dizer o repositório da raiz.
+    variant : str, optional
+        Uma chave de `VARIANTS`; vazio usa os componentes como listados.
 
     Returns
     -------
     _Walk
-        The finished walk, which holds the files and the board
-        resource types of the closure.
+        A caminhada terminada, que guarda os arquivos e os tipos de
+        recurso de placa do fecho.
 
     Raises
     ------
     SourcesError
-        If a repository or component is not found or a cycle is met.
+        Se um repositório ou componente não for achado, houver um ciclo
+        ou a variante for desconhecida.
     """
     repositories = workspace(root)
     if not repositories:
@@ -320,55 +324,57 @@ def _walked(root: Path, targets: list[str], variant: str = "") -> _Walk:
 def ordered_sources(
     root: Path, targets: list[str], variant: str = ""
 ) -> list[str]:
-    """List the files of the targets, dependencies first.
+    """Lista os arquivos dos alvos, com as dependências primeiro.
 
     Parameters
     ----------
     root : Path
-        The workspace root; the paths returned are relative to it.
+        A raiz do workspace; os caminhos devolvidos são relativos a ela.
     targets : list of str
-        Components as `<repository>/<component>`; a bare name means the
-        repository of the root.
+        Componentes como `<repositório>/<componente>`; um nome sozinho
+        quer dizer o repositório da raiz.
     variant : str, optional
-        A key of `VARIANTS`; empty takes the components as listed.
+        Uma chave de `VARIANTS`; vazio usa os componentes como listados.
 
     Returns
     -------
     list of str
-        The files in analysis order, without repeats, in POSIX form.
+        Os arquivos em ordem de análise, sem repetição, em formato
+        POSIX.
 
     Raises
     ------
     SourcesError
-        If a repository or component is not found, a cycle is met or
-        the variant is unknown.
+        Se um repositório ou componente não for achado, houver um ciclo
+        ou a variante for desconhecida.
     """
     return _walked(root, targets, variant).files()
 
 
 def closure_needs(root: Path, targets: list[str]) -> list[str]:
-    """List the board resource types the closure of the targets needs.
+    """Lista os tipos de recurso de placa que o fecho dos alvos precisa.
 
-    The same walk as `ordered_sources`, so the `needs` come from the
-    components that would be analyzed, the targets and everything they
-    require.
+    É a mesma caminhada de `ordered_sources`, então os `needs` vêm dos
+    componentes que seriam analisados, os alvos e tudo o que eles
+    requerem.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     targets : list of str
-        Components as `<repository>/<component>`; a bare name means the
-        repository of the root.
+        Componentes como `<repositório>/<componente>`; um nome sozinho
+        quer dizer o repositório da raiz.
 
     Returns
     -------
     list of str
-        The union of the `needs` of every component, sorted.
+        A união dos `needs` de todos os componentes, ordenada.
 
     Raises
     ------
     SourcesError
-        If a repository or component is not found or a cycle is met.
+        Se um repositório ou componente não for achado ou houver um
+        ciclo.
     """
     return sorted(_walked(root, targets).needs)

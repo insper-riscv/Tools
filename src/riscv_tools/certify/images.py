@@ -1,4 +1,4 @@
-"""Write the images that the simulation and the board load."""
+"""Escreve as imagens que a simulação e a placa carregam."""
 
 from pathlib import Path
 
@@ -26,30 +26,31 @@ _HIGH_20_BITS = 0xFFFFF000
 def write_images(
     elf: Path, out_dir: Path, name: str, data_base: int, boot_bytes: int
 ) -> dict[str, Path]:
-    """Write the three hex images the simulation loads from an ELF.
+    """Escreve de um ELF as três imagens hex que a simulação carrega.
 
-    The code region (below `data_base`) goes to the instruction memory
-    and its first `boot_bytes` bytes also to the boot memory; the data
-    region (from `data_base`) goes to the data memory. Every section of
-    the ELF is loaded at the address it runs from.
+    A região de código (abaixo de `data_base`) vai para a memória de
+    instruções, e os primeiros `boot_bytes` bytes dela também para a
+    memória de boot. A região de dados (a partir de `data_base`) vai
+    para a memória de dados. Cada seção do ELF é carregada no endereço
+    em que roda.
 
     Parameters
     ----------
     elf : Path
-        The ACT4 ELF.
+        O ELF do ACT4.
     out_dir : Path
-        Where the `.bin` and `.hex` files are written.
+        Onde os arquivos `.bin` e `.hex` são escritos.
     name : str
-        Stem of the file names.
+        Radical dos nomes de arquivo.
     data_base : int
-        First address of the data memory.
+        Primeiro endereço da memória de dados.
     boot_bytes : int
-        Size in bytes of the boot memory, at address 0.
+        Tamanho em bytes da memória de boot, no endereço 0.
 
     Returns
     -------
     dict of {str: Path}
-        The hex files, under the keys `boot_hex_path`, `hex_path` and
+        Os arquivos hex, sob as chaves `boot_hex_path`, `hex_path` e
         `data_hex_path`.
     """
     segments = load_segments(elf)
@@ -67,7 +68,7 @@ def write_images(
         )
         bin_path = out_dir / f"{name}.{suffix}.bin"
         hex_path = out_dir / f"{name}.{suffix}.hex"
-        # at least one word, so that the file is never empty
+        # Ao menos uma palavra, para o arquivo nunca ficar vazio.
         bin_path.write_bytes(image or bytes(4))
         bin_to_image.bin_to_hex(bin_path, hex_path)
         paths[key] = hex_path
@@ -75,11 +76,11 @@ def write_images(
 
 
 def sdram_boot_words(sdram_base: int) -> list[int]:
-    """Return the boot memory that jumps to the SDRAM.
+    """Retorna a memória de boot que salta para a SDRAM.
 
-    The words are a nop, `lui x1, base` and `jalr x0, 0(x1)`. The core
-    does not execute the first word after the reset, and the base has
-    the low 12 bits clear (the SDRAM is 64 MB aligned).
+    As palavras são um nop, `lui x1, base` e `jalr x0, 0(x1)`. O core
+    não executa a primeira palavra após o reset, e a base tem os 12 bits
+    baixos zerados (a SDRAM é alinhada em 64 MB).
     """
     if sdram_base & _LOW_12_BITS:
         raise ValueError(
@@ -93,29 +94,29 @@ def sdram_boot_words(sdram_base: int) -> list[int]:
 def write_sdram_images(
     elf: Path, out_dir: Path, name: str, sdram_base: int
 ) -> dict[str, Path]:
-    """Write the two hex images the SDRAM simulation loads from an ELF.
+    """Escreve de um ELF as duas imagens hex da simulação com SDRAM.
 
-    The ELF has everything in the SDRAM, loaded at the address it runs
-    from. The image of the SDRAM chip starts at `sdram_base`; the boot
-    instruction memory only jumps there.
+    O ELF tem tudo na SDRAM, carregado no endereço em que roda. A imagem
+    do chip de SDRAM começa em `sdram_base`, e a memória de instruções
+    de boot só salta para lá.
 
     Parameters
     ----------
     elf : Path
-        The ACT4 ELF.
+        O ELF do ACT4.
     out_dir : Path
-        Where the files are written.
+        Onde os arquivos são escritos.
     name : str
-        Stem of the file names.
+        Radical dos nomes de arquivo.
     sdram_base : int
-        First address of the SDRAM.
+        Primeiro endereço da SDRAM.
 
     Returns
     -------
     dict of {str: Path}
-        The hex files, under the keys `boot_hex_path` and
-        `sdram_hex_path`; `hex_path` is the boot image too, for the
-        flash that the platform still has and nobody reads.
+        Os arquivos hex, sob as chaves `boot_hex_path` e
+        `sdram_hex_path`. `hex_path` é também a imagem de boot, para a
+        flash que a plataforma ainda tem e ninguém lê.
     """
     segments = load_segments(elf)
     sdram = region_image(segments, sdram_base, _ADDRESS_SPACE)
@@ -139,32 +140,31 @@ def write_sdram_images(
 def write_flash_images(
     elf: Path, out_dir: Path, name: str, flash_base: int, sdram_base: int
 ) -> dict[str, Path]:
-    """Write from one ELF the three hex images of the platform.
+    """Escreve de um ELF as três imagens hex da plataforma.
 
-    The ELF has its code in the instruction memory and its data in the
-    SDRAM, each loaded at the address it runs from. The image of the
-    instruction memory starts at `flash_base`, the one of the SDRAM at
-    `sdram_base`, and the boot memory only jumps to the instruction
-    memory.
+    O ELF tem o código na memória de instruções e os dados na SDRAM,
+    cada um carregado no endereço em que roda. A imagem da memória de
+    instruções começa em `flash_base`, a da SDRAM em `sdram_base`, e a
+    memória de boot só salta para a memória de instruções.
 
     Parameters
     ----------
     elf : Path
-        The ACT4 ELF.
+        O ELF do ACT4.
     out_dir : Path
-        Where the files are written.
+        Onde os arquivos são escritos.
     name : str
-        Stem of the file names.
+        Radical dos nomes de arquivo.
     flash_base : int
-        First address of the instruction memory.
+        Primeiro endereço da memória de instruções.
     sdram_base : int
-        First address of the SDRAM.
+        Primeiro endereço da SDRAM.
 
     Returns
     -------
     dict of {str: Path}
-        The hex files, under the keys `boot_hex_path`, `hex_path` (the
-        instruction memory) and `sdram_hex_path`.
+        Os arquivos hex, sob as chaves `boot_hex_path`, `hex_path` (a
+        memória de instruções) e `sdram_hex_path`.
     """
     segments = load_segments(elf)
     flash = region_image(segments, flash_base, sdram_base)

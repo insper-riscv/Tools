@@ -1,4 +1,4 @@
-"""Build `core` and `alloc` with `cargo -Zbuild-std`, once a core."""
+"""Constrói `core` e `alloc` com `cargo -Zbuild-std`, por núcleo."""
 
 import hashlib
 import json
@@ -44,36 +44,36 @@ _DUMMY = "librv32_build_std"
 
 @dataclass(frozen=True)
 class RustTools:
-    """The `rustc` and the `cargo` that build the libraries.
+    """O `rustc` e o `cargo` que constroem as bibliotecas.
 
     Parameters
     ----------
     rustc : str
-        The compiler.
+        O compilador.
     cargo : str
-        The package manager.
+        O gerenciador de pacotes.
     """
 
     rustc: str = "rustc"
     cargo: str = "cargo"
 
     def ask(self, args: list[str]) -> str:
-        """Run the `rustc` and give what it prints.
+        """Roda o `rustc` e dá o que ele imprime.
 
         Parameters
         ----------
         args : list of str
-            The arguments.
+            Os argumentos.
 
         Returns
         -------
         str
-            The standard output.
+            A saída padrão.
 
         Raises
         ------
         LibsBuildError
-            The `rustc` fails.
+            O `rustc` falha.
         """
         done = run_tool(
             [self.rustc, *args],
@@ -88,12 +88,12 @@ class RustTools:
         return str(done.stdout)
 
     def identity(self) -> str:
-        """Name the version of the `rustc`.
+        """Nomeia a versão do `rustc`.
 
         Returns
         -------
         str
-            The release and the commit, such as `1.100.1-20ddd0171...`.
+            A release e o commit, como `1.100.1-20ddd0171...`.
         """
         fields = dict(
             line.split(": ", 1)
@@ -103,12 +103,12 @@ class RustTools:
         return f"{fields.get('release')}-{fields.get('commit-hash')}"
 
     def features(self) -> frozenset[str]:
-        """List the target features the `rustc` knows for RISC-V.
+        """Lista as features de alvo que o `rustc` conhece para RISC-V.
 
         Returns
         -------
         frozenset of str
-            The names.
+            Os nomes.
         """
         listed = self.ask(
             [
@@ -127,26 +127,26 @@ class RustTools:
 
 @dataclass(frozen=True)
 class RustKey:
-    """What decides the content of the libraries of Rust.
+    """O que decide o conteúdo das bibliotecas do Rust.
 
     Parameters
     ----------
     rustc : str
-        The release and commit of the compiler.
+        A release e o commit do compilador.
     target : RustTarget
-        The target and the features.
+        O alvo e as features.
     """
 
     rustc: str
     target: RustTarget
 
     def folder_name(self) -> str:
-        """Name the folder of the key in the cache.
+        """Nomeia a pasta da chave no cache.
 
         Returns
         -------
         str
-            `rust-<target>-<digest>`.
+            `rust-<alvo>-<resumo>`.
         """
         text = json.dumps(asdict(self), sort_keys=True)
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
@@ -155,14 +155,15 @@ class RustKey:
 
 @dataclass(frozen=True)
 class RustLibraries:
-    """Where the `core` and `alloc` of a core are and how to use them.
+    """Onde estão o `core` e o `alloc` de um núcleo e como usá-los.
 
     Parameters
     ----------
     key : RustKey
-        The key.
+        A chave.
     folder : Path or None
-        The cache folder; None in a dry run that found nothing.
+        A pasta do cache. É None numa simulação (dry run) que não achou
+        nada.
     """
 
     key: RustKey
@@ -170,36 +171,36 @@ class RustLibraries:
 
     @property
     def sysroot(self) -> Path | None:
-        """Give the `--sysroot` of the libraries.
+        """Dá o `--sysroot` das bibliotecas.
 
         Returns
         -------
         Path or None
-            The folder, or None when nothing was generated.
+            A pasta, ou None quando nada foi gerado.
         """
         return None if self.folder is None else self.folder / "sysroot"
 
     @property
     def target(self) -> str:
-        """Give the `--target` value.
+        """Dá o valor de `--target`.
 
         Returns
         -------
         str
-            The triple, or the path of the specification file.
+            O triple, ou o caminho do arquivo de especificação.
         """
         if self.key.target.spec and self.folder is not None:
             return str(self.folder / f"{self.key.target.name}.json")
         return self.key.target.name
 
     def rustflags(self) -> list[str]:
-        """Write the `RUSTFLAGS` of a program of the core.
+        """Escreve o `RUSTFLAGS` de um programa do núcleo.
 
         Returns
         -------
         list of str
-            `--sysroot` and the target features; empty when nothing was
-            generated.
+            `--sysroot` e as features de alvo. Vazia quando nada foi
+            gerado.
         """
         if self.sysroot is None:
             return []
@@ -209,64 +210,64 @@ class RustLibraries:
         )
 
     def cargo_flags(self) -> list[str]:
-        """Give the `cargo` options a custom target needs.
+        """Dá as opções do `cargo` que um alvo próprio exige.
 
         Returns
         -------
         list of str
-            `-Zjson-target-spec` for a specification file.
+            `-Zjson-target-spec` para um arquivo de especificação.
         """
         return ["-Zjson-target-spec"] if self.key.target.spec else []
 
 
 def _sha256(path: Path) -> str:
-    """Hash a file.
+    """Calcula o hash de um arquivo.
 
     Parameters
     ----------
     path : Path
-        The file.
+        O arquivo.
 
     Returns
     -------
     str
-        The SHA-256, in hexadecimal.
+        O SHA-256, em hexadecimal.
     """
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _rlibs(folder: Path, name: str) -> Path:
-    """Name the library folder of a target inside a generated folder.
+    """Nomeia a pasta de bibliotecas de um alvo numa pasta gerada.
 
     Parameters
     ----------
     folder : Path
-        The generated folder.
+        A pasta gerada.
     name : str
-        The target name.
+        O nome do alvo.
 
     Returns
     -------
     Path
-        `sysroot/lib/rustlib/<target>/lib`.
+        `sysroot/lib/rustlib/<alvo>/lib`.
     """
     return folder / "sysroot" / "lib" / "rustlib" / name / "lib"
 
 
 def verify(folder: Path, key: RustKey) -> list[str]:
-    """Check a folder of Rust libraries against the key it should have.
+    """Confere uma pasta de bibliotecas do Rust contra a chave esperada.
 
     Parameters
     ----------
     folder : Path
-        The folder.
+        A pasta.
     key : RustKey
-        The key expected.
+        A chave esperada.
 
     Returns
     -------
     list of str
-        The problems found; empty when the folder is the one of the key.
+        Os problemas achados. Vazia quando a pasta é a da chave.
     """
     try:
         stamp: Any = json.loads((folder / STAMP).read_text("utf-8"))
@@ -294,17 +295,18 @@ def verify(folder: Path, key: RustKey) -> list[str]:
 
 
 def _environment(target: RustTarget) -> dict[str, str]:
-    """Build the environment of the `cargo` of a build of `core`.
+    """Monta o ambiente do `cargo` de um build do `core`.
 
     Parameters
     ----------
     target : RustTarget
-        The target.
+        O alvo.
 
     Returns
     -------
     dict of str to str
-        The one of the process with `RUSTC_BOOTSTRAP` and the flags.
+        O do processo sem as variáveis que parecem segredos e sem
+        `CARGO_ENCODED_RUSTFLAGS`, com `RUSTFLAGS` e `RUSTC_BOOTSTRAP`.
     """
     env = clean_environment()
     env.pop("CARGO_ENCODED_RUSTFLAGS", None)
@@ -317,21 +319,21 @@ def _environment(target: RustTarget) -> dict[str, str]:
 
 
 def build(tools: RustTools, key: RustKey, out: Path) -> None:
-    """Build `core` and `alloc` of a key into a folder.
+    """Constrói numa pasta o `core` e o `alloc` de uma chave.
 
     Parameters
     ----------
     tools : RustTools
-        The compiler and the `cargo`.
+        O compilador e o `cargo`.
     key : RustKey
-        The key.
+        A chave.
     out : Path
-        The folder, which gets `sysroot` and `rust.json`.
+        A pasta, que recebe `sysroot` e `rust.json`.
 
     Raises
     ------
     LibsBuildError
-        The `cargo` fails or leaves no `libcore`.
+        O `cargo` falha ou não deixa nenhuma `libcore`.
     """
     work = out / "work"
     work.mkdir()
@@ -374,20 +376,20 @@ def build(tools: RustTools, key: RustKey, out: Path) -> None:
 
 
 def _artifacts(messages: str) -> list[Path]:
-    """List the libraries that the messages of `cargo` report.
+    """Lista as bibliotecas que as mensagens do `cargo` informam.
 
-    Where `cargo` puts them changes between releases, so they are read
-    from what it says and not looked for in the target folder.
+    O lugar onde o `cargo` as põe muda entre releases, por isso elas são
+    lidas do que ele diz, e não procuradas na pasta do alvo.
 
     Parameters
     ----------
     messages : str
-        The output of `--message-format=json`.
+        A saída de `--message-format=json`.
 
     Returns
     -------
     list of Path
-        The `.rlib` files, but the one of the empty crate.
+        Os arquivos `.rlib`, menos o do crate vazio.
     """
     found: list[Path] = []
     for line in messages.splitlines():
@@ -406,16 +408,16 @@ def _artifacts(messages: str) -> list[Path]:
 
 
 def _collect(libraries: list[Path], key: RustKey, out: Path) -> None:
-    """Copy the libraries of `cargo` to the sysroot and write the stamp.
+    """Copia as bibliotecas do `cargo` para o sysroot e grava o carimbo.
 
     Parameters
     ----------
     libraries : list of Path
-        The libraries `cargo` built.
+        As bibliotecas que o `cargo` construiu.
     key : RustKey
-        The key.
+        A chave.
     out : Path
-        The folder of the key.
+        A pasta da chave.
     """
     library = _rlibs(out, key.target.name)
     library.mkdir(parents=True)
@@ -434,39 +436,39 @@ def _collect(libraries: list[Path], key: RustKey, out: Path) -> None:
 
 
 def find_rust(cache: Cache, key: RustKey) -> Path | None:
-    """Find the libraries of a key in the cache.
+    """Acha no cache as bibliotecas de uma chave.
 
     Parameters
     ----------
     cache : Cache
-        The cache.
+        O cache.
     key : RustKey
-        The key.
+        A chave.
 
     Returns
     -------
     Path or None
-        The folder, checked, or None.
+        A pasta, já conferida, ou None.
     """
     return cache.lookup(key.folder_name(), lambda found: verify(found, key))
 
 
 def key_of_rust(tools: RustTools, march: str, abi: str) -> RustKey:
-    """Build the key of a request for Rust.
+    """Monta a chave de um pedido para o Rust.
 
     Parameters
     ----------
     tools : RustTools
-        The compiler.
+        O compilador.
     march : str
-        The `-march` value.
+        O valor de `-march`.
     abi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
 
     Returns
     -------
     RustKey
-        The key.
+        A chave.
     """
     target = target_for(library_march(march), abi, tools.features())
     return RustKey(tools.identity(), target)
@@ -475,24 +477,24 @@ def key_of_rust(tools: RustTools, march: str, abi: str) -> RustKey:
 def resolve_rust(
     tools: RustTools, request: tuple[str, str], cache: Cache
 ) -> RustLibraries:
-    """Find the `core` and `alloc` of a core, building them when needed.
+    """Acha o `core` e o `alloc` de um núcleo, ou os constrói.
 
-    The image carries no library of a target, so they are always the
-    ones of the cache.
+    A imagem não leva biblioteca de nenhum alvo, então elas são sempre
+    as do cache.
 
     Parameters
     ----------
     tools : RustTools
-        The compiler and the `cargo`.
+        O compilador e o `cargo`.
     request : tuple of (str, str)
-        The `-march` and `-mabi` values.
+        Os valores de `-march` e `-mabi`.
     cache : Cache
-        The cache.
+        O cache.
 
     Returns
     -------
     RustLibraries
-        The key and the folder.
+        A chave e a pasta.
     """
     key = key_of_rust(tools, request[0], request[1])
     folder = ensure(

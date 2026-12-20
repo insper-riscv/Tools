@@ -1,92 +1,97 @@
-"""Define defaults for driving cocotb/GHDL simulation.
+"""Define os valores padrão para conduzir a simulação cocotb/GHDL.
 
-Overridden under `sim:` in a project's config.yaml.
+São sobrescritos em `sim:` no config.yaml de um projeto.
 """
 
 from typing import Any
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     "sim": {
-        # Top-level VHDL entity GHDL elaborates and cocotb attaches to;
-        # project-specific, no sane default.
+        # Entidade VHDL de topo que o GHDL elabora e à qual o cocotb se
+        # liga; é específica do projeto, sem padrão razoável.
         "toplevel": None,
-        # VHDL source files, in dependency order, project-specific,
-        # no sane default.
+        # Arquivos VHDL, em ordem de dependência, específicos do
+        # projeto, sem padrão razoável.
         "vhdl_sources": None,
-        # Components of the `provides` manifests whose files are the
-        # sources, in dependency order, in place of vhdl_sources (e.g.
-        # [Project/x_map, Platform/modular_sim_top]).
+        # Componentes dos manifestos `provides` cujos arquivos são as
+        # fontes, em ordem de dependência, no lugar de vhdl_sources (por
+        # exemplo [Project/x_map, Platform/modular_sim_top]).
         "targets": [],
-        # Variant of the components of `targets` (`asic` swaps the
-        # memories and the pins for the ones made of macros); empty
-        # takes them as listed.
+        # Variante dos componentes de `targets` (`asic` troca as
+        # memórias e os pinos pelos feitos de macros); vazio os usa como
+        # estão listados.
         "variant": "",
-        # The project's own cocotb test module (e.g.
-        # "sim.test_c_program"); it knows the DUT's actual signal
-        # hierarchy (instruction memory/data memory memory array
-        # handles, clk/rst names), which this package can't, and polls
-        # tohost the same way the htif module does for real hardware. No
-        # sane default.
+        # O módulo de teste cocotb do próprio projeto (por exemplo
+        # "sim.test_c_program"); ele conhece a hierarquia de sinais real
+        # do DUT (os handles dos vetores da memória de instruções e da
+        # memória de dados, os nomes de clk/rst), que este pacote não
+        # tem como saber, e consulta o tohost da mesma forma que o
+        # módulo htif faz no hardware real. Sem padrão razoável.
         "test_module": None,
-        # VHDL-2008 (IEEE Std 1076-2008), the newest dialect Quartus
-        # accepts (VHDL93 and VHDL_2008 only), so simulation and
-        # synthesis use the same one.
+        # VHDL-2008 (IEEE Std 1076-2008), o dialeto mais novo que o
+        # Quartus aceita (só VHDL93 e VHDL_2008), para que a simulação e
+        # a síntese usem o mesmo.
         "ghdl_std": "08",
-        # VHDL generics to set on toplevel at GHDL's run step (see
-        # sim_runner.run_test), e.g. a project whose sim-only
-        # instruction memory model loads its program image via a
-        # `INSTR_FILE` generic (rather than sim_runner's own
-        # INSTR_HEX/TEST_NAME env vars) sets {"INSTR_FILE":
-        # "{hex_path}"} here. Templates may use {hex_path} and
-        # {mif_path} (this test's image, whichever sim.image selects;
-        # the other is empty) and {boot_memory_hex_path} and
-        # {boot_memory_mif_path} (the boot memory's, the same for every
-        # test). See run_suite. Empty by default, most toplevels need no
-        # generic overrides at all.
+        # Generics VHDL a definir no toplevel no passo de execução do
+        # GHDL (veja sim_runner.run_test). Por exemplo, um projeto cujo
+        # modelo de memória de instruções só de simulação carrega a
+        # imagem do programa por um generic `INSTR_FILE` (em vez das
+        # variáveis INSTR_HEX/TEST_NAME do sim_runner) define aqui
+        # {"INSTR_FILE": "{hex_path}"}. Os modelos podem usar
+        # {hex_path} e {mif_path} (a imagem deste teste, a que sim.image
+        # selecionar; a outra fica vazia) e {boot_memory_hex_path} e
+        # {boot_memory_mif_path} (as da memória de boot, iguais para
+        # todos os testes). Veja run_suite. Vazio por padrão, porque a
+        # maioria dos toplevels não precisa de generic sobrescrito.
         "parameters": {},
-        # Text of the config_pkg of the profile (the base and the
-        # extensions of the core are constants of that package, not
-        # generics of the toplevel). `platform sync` writes it from the
-        # platform; the runner compiles it in place of the
-        # config_pkg.vhd of vhdl_sources. Empty keeps the file as is.
+        # Texto do config_pkg do perfil (a base e as extensões do núcleo
+        # são constantes desse pacote, e não generics do toplevel). O
+        # `platform sync` o escreve a partir da plataforma, e o runner o
+        # compila no lugar do config_pkg.vhd de vhdl_sources. Vazio
+        # mantém o arquivo como está.
         "config_pkg": "",
-        # Format of the .hex a simulation loads: "words" is one 32-bit
-        # word per line, with leading zero words so a program linked
-        # above address 0 lands at its real word index; "verilog" is
-        # what `objcopy -O verilog` writes, with `@<word address>`
-        # lines and four words per line, so the memory model loading it
-        # must understand both.
+        # Formato do .hex que a simulação carrega: "words" é uma palavra
+        # de 32 bits por linha, com palavras zero no começo para que um
+        # programa ligado acima do endereço 0 caia no índice de palavra
+        # real; "verilog" é o que o `objcopy -O verilog` escreve, com
+        # linhas `@<endereço de palavra>` e quatro palavras por linha,
+        # então o modelo de memória que o carrega precisa entender os
+        # dois.
         "hex_format": "words",
-        # Which image a simulation loads, and so which manifest `sim`
-        # reads by default: "hex" is <build_dir>/sim/manifest.json (from
-        # `compile --emit hex`), "mif" is <build_dir>/real/manifest.json
-        # (from `compile --emit mif`), the same images the hardware
-        # loads. With "mif", `sim` also builds the boot memory's .mif
-        # (`{boot_memory_mif_path}` below).
+        # Qual imagem a simulação carrega e, assim, qual manifesto o
+        # `sim` lê por padrão: "hex" é <build_dir>/sim/manifest.json (do
+        # `compile --emit hex`), "mif" é <build_dir>/real/manifest.json
+        # (do `compile --emit mif`), as mesmas imagens que o hardware
+        # carrega. Com "mif", o `sim` também gera o .mif da memória de
+        # boot (`{boot_memory_mif_path}` abaixo).
         "image": "hex",
-        # Extra arguments for GHDL's analyze, elaborate and run steps,
-        # e.g. ["-fsynopsys", "-fexplicit"] for a vendor simulation
-        # library that needs them.
+        # Argumentos extras para os passos de análise, elaboração e
+        # execução do GHDL, por exemplo ["-fsynopsys", "-fexplicit"]
+        # para uma biblioteca de simulação de fabricante que os exige.
         "ghdl_flags": [],
-        # VHDL libraries to analyze once per `sim` run, before
-        # vhdl_sources, as {library name: [source files]} (e.g.
-        # Quartus' altera_mf, for a toplevel that instantiates its
-        # memory IP). `$VAR` and `${VAR}` in a path are replaced from
-        # the environment; an unset variable is an error.
+        # Bibliotecas VHDL a analisar uma vez por execução do `sim`,
+        # antes de vhdl_sources, como
+        # {nome da biblioteca: [arquivos fonte]}
+        # (por exemplo a altera_mf do Quartus, para um toplevel que
+        # instancia o IP de memória dele). `$VAR` e `${VAR}` num caminho
+        # são substituídos pelo ambiente; variável não definida é erro.
         "libraries": {},
-        # Files copied into each test's run directory (the simulator's
-        # working directory) before it runs, as {file name: source},
-        # for a design that opens a file by a fixed name (e.g. an
-        # altsyncram `init_file`). The source is a template, see
-        # `parameters` for the names.
+        # Arquivos copiados para o diretório de execução de cada teste
+        # (o diretório de trabalho do simulador) antes de ele rodar,
+        # como {nome do arquivo: origem}, para um design que abre um
+        # arquivo por um nome fixo (por exemplo o `init_file` de uma
+        # altsyncram). A origem é um modelo; os nomes estão em
+        # `parameters`.
         "run_files": {},
-        # Extra environment variables for the project's test module, as
-        # {name: template}; same templates as `parameters`.
+        # Variáveis de ambiente extras para o módulo de teste do
+        # projeto, como {nome: modelo}; os mesmos modelos de
+        # `parameters`.
         "env": {},
-        # Directories (relative to the project root) put on the module
-        # search path of the simulation's test module, so `test_module`
-        # can live outside the project, e.g. in the platform repository
-        # a config `extends:`.
+        # Diretórios (relativos à raiz do projeto) postos no caminho de
+        # busca de módulos do módulo de teste da simulação, para que
+        # `test_module` possa ficar fora do projeto, por exemplo no
+        # repositório de plataforma que um config estende com
+        # `extends:`.
         "python_path": [],
     },
 }

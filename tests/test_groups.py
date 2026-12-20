@@ -1,4 +1,4 @@
-"""Tests for the groups of the GPIO and of the display blocks."""
+"""Testes dos grupos dos blocos de GPIO e de display."""
 
 from pathlib import Path
 from typing import Any
@@ -43,7 +43,7 @@ MEMORY = {
 
 
 def _catalog(root: Path) -> None:
-    """Write the `board.yaml` of the boards above."""
+    """Grava o `board.yaml` das placas acima."""
     (root / "boards/families").mkdir(parents=True)
     for name, roles in BOARDS.items():
         folder = root / "boards" / name
@@ -56,7 +56,7 @@ def _catalog(root: Path) -> None:
 
 
 def _write(root: Path, peripherals: dict[str, Any], **changes: Any) -> Path:
-    """Write a platform with the blocks and the catalog."""
+    """Grava uma plataforma com os blocos e o catálogo."""
     _catalog(root)
     data = {
         "boards": ["small"],
@@ -70,7 +70,7 @@ def _write(root: Path, peripherals: dict[str, Any], **changes: Any) -> Path:
 
 
 def _leds(groups: Any) -> dict[str, Any]:
-    """Describe a block of the LEDs."""
+    """Descreve um bloco dos LEDs."""
     return {
         "LEDR": {
             "kind": "gpio",
@@ -94,7 +94,7 @@ def _leds(groups: Any) -> dict[str, Any]:
 def test_the_size_is_64_bytes_per_group(
     tmp_path: Path, groups: Any, count: int
 ) -> None:
-    """The groups come from the pins of the board."""
+    """Os grupos vêm dos pinos da placa."""
     platform = load_platform(_write(tmp_path, _leds(groups)))
     check_equal(platform["_group_problems"], [])
     table = symbols(platform)
@@ -105,7 +105,7 @@ def test_the_size_is_64_bytes_per_group(
 
 
 def test_the_runtime_header_has_the_base_of_each_group(tmp_path: Path) -> None:
-    """`RV32_<NAME>_G<k>_BASE` is the base plus 64 bytes per group."""
+    """`RV32_<NAME>_G<k>_BASE` é a base mais 64 bytes por grupo."""
     path = _write(tmp_path, _leds("pairs"))
     text = _write_runtime(tmp_path, path)
     check_in("#define RV32_LEDR_BASE RV32_ADDRESS(0x80002000)", text)
@@ -114,7 +114,7 @@ def test_the_runtime_header_has_the_base_of_each_group(tmp_path: Path) -> None:
 
 
 def _write_runtime(root: Path, platform: Path) -> str:
-    """Render the runtime header of a platform."""
+    """Renderiza o cabeçalho de runtime de uma plataforma."""
     data = yaml.safe_load(platform.read_text())
     data["generate"] = {"runtime": {"path": "out/m.h", "data": "DATA"}}
     data["reserved"] = {}
@@ -123,14 +123,14 @@ def _write_runtime(root: Path, platform: Path) -> str:
 
 
 def test_a_pin_in_no_group_is_off_and_noted(tmp_path: Path) -> None:
-    """The note lists the off pins by board."""
+    """A nota lista os pinos desligados por placa."""
     platform = load_platform(_write(tmp_path, _leds([[0, 1], [3]])))
     notes = memory_notes(platform)
     check_in("pins [2, 4, 5, 6, 7, 8, 9] are off on board small", notes[0])
 
 
 def test_roles_follow_one_another(tmp_path: Path) -> None:
-    """The pins of the second role come after the ones of the first."""
+    """Os pinos do segundo papel vêm depois dos do primeiro."""
     block = {
         "PANEL": {
             "kind": "gpio",
@@ -150,7 +150,7 @@ def test_roles_follow_one_another(tmp_path: Path) -> None:
 def test_the_display_block_has_one_group_per_digit_group(
     tmp_path: Path,
 ) -> None:
-    """A `seg_display` takes the digits of the board."""
+    """Um `seg_display` usa os dígitos da placa."""
     block = {
         "HEX": {
             "kind": "seg_display",
@@ -176,14 +176,14 @@ BAD_GROUPS: list[tuple[Any, str]] = [
 def test_a_bad_group_is_refused(
     tmp_path: Path, groups: Any, code: str
 ) -> None:
-    """Index out of range, repeated pin, empty or too big group."""
+    """Índice fora, pino repetido, grupo vazio ou grande demais."""
     path = _write(tmp_path, _leds(groups))
     with pytest.raises(ValueError, match=code):
         render_all(_with_generate(path), tmp_path)
 
 
 def _with_generate(path: Path) -> Path:
-    """Give the platform a `generate` entry so it is rendered."""
+    """Dá à plataforma uma entrada `generate` para renderizar."""
     data = yaml.safe_load(path.read_text())
     data["generate"] = {"runtime": {"path": "out/m.h", "data": "DATA"}}
     data["reserved"] = {}
@@ -191,8 +191,8 @@ def _with_generate(path: Path) -> Path:
     return path
 
 
-def test_a_group_with_more_than_32_pins_is_refused(tmp_path: Path) -> None:
-    """D7: at most 32 pins in a group."""
+def test_a_group_within_the_32_pin_limit_is_accepted(tmp_path: Path) -> None:
+    """D7: os 18 pinos da placa big num grupo cabem no limite de 32."""
     path = _write(
         tmp_path,
         {
@@ -213,7 +213,7 @@ def test_a_group_with_more_than_32_pins_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_role_the_board_lacks_is_refused(tmp_path: Path) -> None:
-    """The nano board has no switches."""
+    """A placa nano não tem chaves."""
     block = {
         "SW": {
             "kind": "gpio",
@@ -230,7 +230,7 @@ def test_a_role_the_board_lacks_is_refused(tmp_path: Path) -> None:
 
 
 def test_every_board_of_the_platform_is_checked(tmp_path: Path) -> None:
-    """Pin 12 exists on the big board only; the small one refuses it."""
+    """O pino 12 só existe na placa big, e a small o recusa."""
     path = _write(tmp_path, _leds([[12]]), boards=["big", "small"])
     problems = load_platform(path)["_group_problems"]
     check(any("G-1" in p and "10 pins" in p for p in problems), str(problems))
@@ -239,7 +239,7 @@ def test_every_board_of_the_platform_is_checked(tmp_path: Path) -> None:
 def test_boards_with_another_number_of_groups_are_refused(
     tmp_path: Path,
 ) -> None:
-    """`solo` gives 18 groups on one board and 10 on the other."""
+    """`solo` dá 18 grupos em uma placa e 10 na outra."""
     path = _write(tmp_path, _leds("solo"), boards=["big", "small"])
     problems = load_platform(path)["_group_problems"]
     check(any("G-6" in p for p in problems), str(problems))
@@ -248,7 +248,7 @@ def test_boards_with_another_number_of_groups_are_refused(
 def test_a_required_role_with_every_pin_off_is_a_warning(
     tmp_path: Path,
 ) -> None:
-    """`io.leds.need: required` and no group at all."""
+    """`io.leds.need: required` e nenhum grupo."""
     path = _write(
         tmp_path,
         _leds([]),
@@ -259,7 +259,7 @@ def test_a_required_role_with_every_pin_off_is_a_warning(
 
 
 def test_the_size_cannot_be_written(tmp_path: Path) -> None:
-    """The window is derived from the groups."""
+    """A janela é derivada dos grupos."""
     block = _leds("all")
     block["LEDR"]["size"] = 64
     with pytest.raises(ValueError, match="derived from the groups"):
@@ -278,7 +278,7 @@ def test_the_size_cannot_be_written(tmp_path: Path) -> None:
 def test_a_bad_block_is_refused(
     tmp_path: Path, change: dict[str, Any], text: str
 ) -> None:
-    """Each mistake of a block has its message."""
+    """Cada erro de um bloco tem a sua mensagem."""
     block = _leds("all")
     block["LEDR"].update(change)
     with pytest.raises(ValueError, match=text):
@@ -286,7 +286,7 @@ def test_a_bad_block_is_refused(
 
 
 def test_a_block_round_trips_through_the_test_writer(tmp_path: Path) -> None:
-    """`to_layout` writes the kind, the role and the groups back."""
+    """`to_layout` grava de volta o tipo, o papel e os grupos."""
     platform = load_platform(_write(tmp_path, _leds("pairs")))
     written = to_layout({"peripherals": platform["peripherals"]})
     check_equal(
@@ -303,7 +303,7 @@ def test_a_block_round_trips_through_the_test_writer(tmp_path: Path) -> None:
 
 
 def test_the_platform_header_of_the_tests_is_generated(tmp_path: Path) -> None:
-    """`generate.platform_h` writes the numbers of the platform."""
+    """`generate.platform_h` grava os números da plataforma."""
     path = _write(tmp_path, _leds("pairs"))
     data = yaml.safe_load(path.read_text())
     data["reserved"] = {
@@ -326,7 +326,7 @@ def test_the_platform_header_of_the_tests_is_generated(tmp_path: Path) -> None:
 def test_the_roles_of_general_use_number_their_pins_by_group(
     tmp_path: Path,
 ) -> None:
-    """`gpio` has the pins of `GPIO_0` and then those of `GPIO_1`."""
+    """`gpio` tem os pinos de `GPIO_0` e depois os de `GPIO_1`."""
     block = {
         "HEADERS": {
             "kind": "gpio",

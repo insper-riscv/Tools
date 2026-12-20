@@ -1,22 +1,23 @@
-"""The instruction banks of a platform and their files.
+"""Os bancos de instruções de uma plataforma e os seus arquivos.
 
-A platform that updates its program in the field splits the instruction
-memory into banks, each holding one image (see
+Uma plataforma que atualiza o programa em campo divide a memória de
+instruções em bancos, cada um com uma imagem (veja
 `riscv_tools.flash_image`):
 
 ```yaml
 instr_banks:
-  region: instruction memory
+  region: INSTR
   banks:
     - {name: A, base: 0x1000,  size: 124K}
     - {name: B, base: 0x20000, size: 128K}
 ```
 
-Each bank starts with the header page, so the program of a bank is
-linked from `base + HEADER_SIZE`. The map gets, for the bank `A`, the
-symbols `BANK_A.base|size|end|words` and `BANK_A_PAYLOAD.base|size|end|
-words` (the part after the header page), which `generate.specs` takes as
-its `rom` to link a program for that bank.
+Cada banco começa com a página do cabeçalho, então o programa de um
+banco é ligado a partir de `base + HEADER_SIZE`. O mapa ganha, para o
+banco `A`, os símbolos `BANK_A.base|size|end|words` e
+`BANK_A_PAYLOAD.base|size|end|words` (a parte depois da página do
+cabeçalho), que `generate.specs` usa como `instr` para ligar um
+programa para aquele banco.
 """
 
 from typing import Any, cast
@@ -63,22 +64,22 @@ _HEADER = """\
 
 
 def bank_step(segment: dict[str, Any]) -> int:
-    """Give the multiple the banks of an instruction memory come in.
+    """Devolve o múltiplo em que vêm os bancos de instruções.
 
-    Only a memory that is erased before it is written needs whole
-    sectors: the NOR chip, or a memory with `sector_bytes` written. The
-    others take 1 KiB, the unit the SoC counts in.
+    Só uma memória apagada antes da gravação precisa de setores
+    inteiros, que são o chip NOR ou uma memória com `sector_bytes`
+    escrito. As outras usam 1 KiB, a unidade em que o SoC conta.
 
     Parameters
     ----------
     segment : dict of {str: Any}
-        The first segment of `memory.instructions`; empty when the
-        platform does not write one.
+        O primeiro segmento de `memory.instructions`; vazio quando a
+        plataforma não escreve nenhum.
 
     Returns
     -------
     int
-        The step in bytes, of the base and the size of each bank.
+        O passo em bytes, da base e do tamanho de cada banco.
     """
     if "sector_bytes" in segment:
         sector = evaluate(segment["sector_bytes"])
@@ -91,42 +92,42 @@ def bank_step(segment: dict[str, Any]) -> int:
 
 
 def _platform_step(platform: dict[str, Any]) -> int:
-    """Read the step of the first instruction memory of a platform."""
+    """Lê o passo da primeira memória de instruções da plataforma."""
     sides = platform_dict(platform, SEGMENTS_KEY)
     listed = cast("list[dict[str, Any]]", sides.get("instructions") or [{}])
     return bank_step(listed[0])
 
 
 def bank_list(platform: dict[str, Any]) -> list[dict[str, Any]]:
-    """Read the banks of the platform.
+    """Lê os bancos da plataforma.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of dict of {str: Any}
-        The `instr_banks.banks` section; empty when the platform has
-        none.
+        A seção `instr_banks.banks`; vazia quando a plataforma não tem
+        nenhum.
     """
     return platform_list(platform_dict(platform, "instr_banks"), "banks")
 
 
 def symbols(platform: dict[str, Any]) -> dict[str, int]:
-    """Name the banks and their payloads for the checks and the specs.
+    """Nomeia os bancos e os seus payloads para as checagens e os specs.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: int}
-        `BANK_<name>` and `BANK_<name>_PAYLOAD`, each with `base`,
-        `size`, `end` and `words`.
+        `BANK_<name>` e `BANK_<name>_PAYLOAD`, cada um com `base`,
+        `size`, `end` e `words`.
     """
     out: dict[str, int] = {}
     for bank in bank_list(platform):
@@ -152,22 +153,22 @@ def symbols(platform: dict[str, Any]) -> dict[str, int]:
 def _bank_problems(
     bank: dict[str, Any], rom: tuple[int, int] | None, step: int
 ) -> list[Mismatch]:
-    """Check one bank against the step and the region.
+    """Confere um banco contra o passo e a região.
 
     Parameters
     ----------
     bank : dict of {str: Any}
-        The bank.
+        O banco.
     rom : tuple of (int, int) or None
-        Base and size of the instruction memory region, or None if it is
-        missing.
+        Base e tamanho da região da memória de instruções, ou None se
+        ela faltar.
     step : int
-        The multiple of the base and the size, from `bank_step`.
+        O múltiplo da base e do tamanho, vindo de `bank_step`.
 
     Returns
     -------
     list of Mismatch
-        The problems of the bank.
+        Os problemas do banco.
     """
     name = f"instruction bank {bank['name']}"
     base, size = evaluate(bank["base"]), evaluate(bank["size"])
@@ -198,20 +199,21 @@ def _bank_problems(
 
 
 def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Check that the banks are well formed and fit the region.
+    """Confere que os bancos são bem formados e cabem na região.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     list of Mismatch
-        Missing region, banks that are not sector aligned, have no room
-        for a program, fall outside the instruction memory region (its
-        first memory, when there are several), overlap, or share a name;
-        empty when the platform has no banks.
+        Região ausente e bancos que não estão alinhados ao setor, não
+        têm espaço para um programa, caem fora da região da memória de
+        instruções (a primeira memória dela, quando há várias), se
+        sobrepõem ou repetem um nome; vazio quando a plataforma não tem
+        bancos.
     """
     banks = bank_list(platform)
     if not banks:
@@ -256,23 +258,24 @@ def problems(platform: dict[str, Any]) -> list[Mismatch]:
 def render_header(
     platform: dict[str, Any], table: dict[str, int], source: str
 ) -> str:
-    """Render the header with the banks and the image layout.
+    """Gera o header com os bancos e o layout da imagem.
 
     Parameters
     ----------
     platform : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
     table : dict of {str: int}
-        The symbols of the map, banks included.
+        Os símbolos do mapa, com os bancos.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        The file: `RV32_IMAGE_MAGIC`, `RV32_IMAGE_HEADER_SIZE` and, for
-        each bank, `RV32_BANK_<name>_BASE`, `_SIZE` and `_ENTRY` (where
-        its program starts, right after the header page).
+        O arquivo com `RV32_IMAGE_MAGIC`, `RV32_IMAGE_HEADER_SIZE` e,
+        para cada banco, `RV32_BANK_<name>_BASE`, `_SIZE` e `_ENTRY`
+        (onde o programa dele começa, logo depois da página do
+        cabeçalho).
     """
     lines: list[str] = []
     for bank in bank_list(platform):
@@ -296,17 +299,17 @@ def render_header(
 
 
 def header_path(wanted: dict[str, Any]) -> str | None:
-    """Find where the banks header goes.
+    """Descobre onde vai o header dos bancos.
 
     Parameters
     ----------
     wanted : dict of {str: Any}
-        The `generate` section.
+        A seção `generate`.
 
     Returns
     -------
     str or None
-        The `banks_h.path`, or None when the platform does not ask.
+        O `banks_h.path`, ou None quando a plataforma não pede.
     """
     spec = wanted.get("banks_h")
     return None if spec is None else str(cast(dict[str, Any], spec)["path"])

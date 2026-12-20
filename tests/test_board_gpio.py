@@ -1,4 +1,4 @@
-"""Expansion GPIO connects MMIO to physical board pins."""
+"""O GPIO de expansão liga o MMIO aos pinos físicos da placa."""
 
 from dataclasses import replace
 from typing import Any
@@ -19,7 +19,7 @@ def make_spec(
     groups: list[list[int]] | None = None,
     second: list[list[int]] | None = None,
 ) -> TopSpec:
-    """Build a four-pin expansion role from the board fixture."""
+    """Monta um papel de expansão de quatro pinos da placa fixture."""
     inputs = inputs_of("de0-cv")
     item: dict[str, Any] = {
         "name": "MOTOR",
@@ -63,7 +63,7 @@ def make_spec(
 
 
 def test_board_exports_expansion_ports_and_register_bank() -> None:
-    """The register bank must drive physical GPIO ports."""
+    """O banco de registradores deve acionar portas físicas de GPIO."""
     spec = make_spec()
     check(
         any(p.name == "GPIO_0" and p.direction == "inout" for p in spec.ports)
@@ -84,13 +84,13 @@ def test_board_exports_expansion_ports_and_register_bank() -> None:
 
 
 def test_out_of_range_pin_is_rejected() -> None:
-    """A group cannot point to an unimplemented physical pin."""
+    """Um grupo não pode apontar para um pino físico inexistente."""
     with pytest.raises(InputError, match="invalid groups"):
         external_top(make_spec([[4]]))
 
 
 def test_duplicate_pin_between_blocks_is_rejected() -> None:
-    """Two banks cannot drive the same physical pin."""
+    """Dois bancos não podem acionar o mesmo pino físico."""
     with pytest.raises(InputError, match="same physical pin"):
         external_top(make_spec([[0, 1]], [[1, 2]]))
 
@@ -98,7 +98,7 @@ def test_duplicate_pin_between_blocks_is_rejected() -> None:
 def test_disjoint_banks_share_one_physical_port_without_duplicate_ports() -> (
     None
 ):
-    """Disjoint MMIO banks share one physical port declaration."""
+    """Bancos MMIO disjuntos dividem uma só declaração de porta."""
     spec = make_spec([[0, 1]], [[2, 3]])
     check_equal(sum(p.name == "GPIO_0" for p in spec.ports), 1)
     body = "\n".join(external_top(spec).body)
@@ -108,7 +108,7 @@ def test_disjoint_banks_share_one_physical_port_without_duplicate_ports() -> (
 
 
 def _loose_pins() -> TopSpec:
-    """Build a role of scalar pins, one indexed and one input only."""
+    """Monta um papel de pinos escalares, um indexado e um entrada."""
     inputs = inputs_of("de0-cv")
     item: dict[str, Any] = {
         "name": "PEX",
@@ -143,7 +143,7 @@ def _loose_pins() -> TopSpec:
 
 
 def test_scalar_and_input_only_pins_join_the_bank() -> None:
-    """Scalar ports connect bit by bit and input pins are only read."""
+    """Portas escalares ligam bit a bit e as entradas só são lidas."""
     spec = _loose_pins()
     found = {p.name: p.direction for p in spec.ports if p.role == "gpio"}
     check_equal(
@@ -160,7 +160,7 @@ def test_scalar_and_input_only_pins_join_the_bank() -> None:
 
 
 def _shared_pin(groups: list[list[int]]) -> TopSpec:
-    """Build a four-pin role whose pin 2 is the clock of a PS/2 port."""
+    """Monta um papel de quatro pinos com o 2 de clock de um PS/2."""
     spec_inputs = inputs_of("de0-cv")
     signals = dict(spec_inputs.signals)
     for i in range(4):
@@ -206,7 +206,7 @@ def _shared_pin(groups: list[list[int]]) -> TopSpec:
 
 
 def test_a_pin_of_a_peripheral_leaves_the_bank() -> None:
-    """The bank keeps its numbering and does not drive that pin."""
+    """O banco mantém a numeração e não aciona aquele pino."""
     spec = _shared_pin([[0, 1], [3]])
     held = {p.name: p.alias for p in spec.ports if p.role == "gpio"}
     check_equal(held["GPIO_0_2"], "open")

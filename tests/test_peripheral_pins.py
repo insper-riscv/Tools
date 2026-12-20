@@ -1,4 +1,4 @@
-"""Tests of `pins`, the signals a platform picks for a peripheral."""
+"""Testes de `pins`, os sinais que a plataforma dá a um periférico."""
 
 from pathlib import Path
 from typing import Any, cast
@@ -28,7 +28,7 @@ _ON_GPIO = {
 def _prepare(
     tmp_path: Path, pins: dict[str, Any] | None, **extra: Any
 ) -> GenerateRequest:
-    """Give the UART example with `pins` and other peripherals."""
+    """Dá o exemplo de UART com `pins` e outros periféricos."""
     found = request(tmp_path, "uart")
     text = found.platform_file.read_text(encoding="utf-8")
     document = cast("dict[str, Any]", yaml.safe_load(text))
@@ -42,7 +42,7 @@ def _prepare(
 
 
 def _top(found: GenerateRequest) -> tuple[str, str]:
-    """Generate and give the top and the pin assignments."""
+    """Gera e dá o topo e as atribuições de pinos."""
     files = generate(found).files
     top = next(t for n, t in files.items() if n.endswith("_top.vhd"))
     qsf = next(t for n, t in files.items() if n.endswith(".qsf"))
@@ -50,7 +50,7 @@ def _top(found: GenerateRequest) -> tuple[str, str]:
 
 
 def _findings(tmp_path: Path, found: GenerateRequest) -> list[str]:
-    """Give the findings of the rules about `pins`."""
+    """Dá os achados das regras sobre `pins`."""
     return [
         f"{item.rule} {item}"
         for item in check_platform_file(found.platform_file, tmp_path)
@@ -61,7 +61,7 @@ def _findings(tmp_path: Path, found: GenerateRequest) -> list[str]:
 def test_the_chosen_signals_reach_the_top_and_the_qsf(
     tmp_path: Path,
 ) -> None:
-    """The UART on the expansion header, and not on its connector."""
+    """A UART no conector de expansão, e não no conector dela."""
     text, qsf = _top(_prepare(tmp_path, _ON_GPIO))
     check_in("i_uart_rx => GPIO_0", text)
     check_in("o_uart_tx => GPIO_1", text)
@@ -75,7 +75,7 @@ def test_the_chosen_signals_reach_the_top_and_the_qsf(
 def test_a_pin_not_written_keeps_the_one_of_the_board(
     tmp_path: Path,
 ) -> None:
-    """Only `tx` moves."""
+    """Só o `tx` muda de lugar."""
     text, _ = _top(_prepare(tmp_path, {"tx": "GPIO[1]"}))
     check_in("o_uart_tx => GPIO_1", text)
     check_in("i_uart_rx => SER_RXD", text)
@@ -84,7 +84,7 @@ def test_a_pin_not_written_keeps_the_one_of_the_board(
 def test_a_board_without_the_bus_serves_a_peripheral_with_pins(
     tmp_path: Path,
 ) -> None:
-    """A second UART takes no copy of the board and lives on `pins`."""
+    """Uma segunda UART não copia a placa e vive de `pins`."""
     second = {
         "kind": "uart",
         "base": 0x80230000,
@@ -99,7 +99,7 @@ def test_a_board_without_the_bus_serves_a_peripheral_with_pins(
 
 
 def test_a_wide_pin_takes_a_list_of_signals(tmp_path: Path) -> None:
-    """The four data lines of the SD card, from separate signals."""
+    """As quatro linhas de dados do cartão SD, de sinais separados."""
     card = {
         "kind": "sd_spi",
         "base": 0x80008000,
@@ -130,7 +130,7 @@ def test_a_wide_pin_takes_a_list_of_signals(tmp_path: Path) -> None:
 def test_signals_that_cannot_be_wired_are_refused(
     tmp_path: Path, pins: dict[str, str], message: str
 ) -> None:
-    """The generation and the rule give the same message."""
+    """A geração e a regra dão a mesma mensagem."""
     found = _prepare(tmp_path, pins)
     with pytest.raises(InputError) as refused:
         generate(found)
@@ -141,7 +141,7 @@ def test_signals_that_cannot_be_wired_are_refused(
 def test_a_bidirectional_pin_needs_a_bidirectional_signal(
     tmp_path: Path,
 ) -> None:
-    """The I2C lines do not fit an output."""
+    """As linhas I2C não cabem numa saída."""
     bus = {
         "kind": "i2c",
         "base": 0x80008000,
@@ -153,7 +153,7 @@ def test_a_bidirectional_pin_needs_a_bidirectional_signal(
 
 
 def test_a_missing_required_pin_is_refused(tmp_path: Path) -> None:
-    """Without a copy of the board, `pins` names every pin it needs."""
+    """Sem cópia da placa, `pins` cita todo pino de que precisa."""
     second = {"kind": "uart", "base": 0x80230000, "pins": {"rx": "GPIO[4]"}}
     with pytest.raises(InputError) as refused:
         generate(_prepare(tmp_path, None, SERIAL2=second))
@@ -167,7 +167,7 @@ def test_a_missing_required_pin_is_refused(tmp_path: Path) -> None:
 def test_a_pin_of_the_board_is_refused_or_warned(
     tmp_path: Path, signal: str, owner: str
 ) -> None:
-    """A used pin is an error; one of an unused component warns."""
+    """Pino em uso é erro. O de um componente sem uso gera aviso."""
     found = _findings(tmp_path, _prepare(tmp_path, {"rx": signal}))
     if owner:
         check(any(t.startswith("V27") and owner in t for t in found))
@@ -176,7 +176,7 @@ def test_a_pin_of_the_board_is_refused_or_warned(
 
 
 def test_a_flat_reset_signal_is_still_refused(tmp_path: Path) -> None:
-    """The board says `KEY[0]` and the pins file writes `KEY0`."""
+    """A placa diz `KEY[0]` e o arquivo de pinos escreve `KEY0`."""
     found = _prepare(tmp_path, {"rx": "KEY0"})
     path = tmp_path / "boards" / "example" / "pins.yaml"
     text = path.read_text(encoding="utf-8")
@@ -186,7 +186,7 @@ def test_a_flat_reset_signal_is_still_refused(tmp_path: Path) -> None:
 
 
 def test_two_peripherals_on_one_pin_are_refused(tmp_path: Path) -> None:
-    """One signal in two peripherals is the rule of the shared ones."""
+    """Um sinal em dois periféricos cai na regra dos compartilhados."""
     second = {
         "kind": "uart",
         "base": 0x80230000,
@@ -204,7 +204,7 @@ def test_two_peripherals_on_one_pin_are_refused(tmp_path: Path) -> None:
 
 
 def test_a_gpio_block_keeps_its_pins(tmp_path: Path) -> None:
-    """A pin in a group of an expansion block cannot be chosen."""
+    """Um pino num grupo de bloco de expansão não pode ser escolhido."""
     block = {
         "kind": "gpio",
         "role": "gpio",
@@ -237,14 +237,14 @@ def test_a_gpio_block_keeps_its_pins(tmp_path: Path) -> None:
     ["GPIO[0]", {"nope": "GPIO[0]"}, {"tx": 3}, {"tx": []}],
 )
 def test_a_malformed_pins_field_is_refused(tmp_path: Path, pins: Any) -> None:
-    """The platform does not load."""
+    """A plataforma não carrega."""
     found = _prepare(tmp_path, pins)
     with pytest.raises(ValueError, match=r"peripherals\.SERIAL\.pins"):
         load_platform(found.platform_file)
 
 
 def test_describe_gives_the_pins_of_each_kind(tmp_path: Path) -> None:
-    """The app learns direction, need and width from the base."""
+    """O app aprende direção, necessidade e largura da base."""
     data = describe(workspace_of(tmp_path), "workspace", None).data
     check_equal(data["limits"]["peripheral_pins"], True)
     listed = cast("list[dict[str, Any]]", data["peripheral_kinds"])

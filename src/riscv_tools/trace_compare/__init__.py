@@ -1,4 +1,4 @@
-"""Compare the retired instructions of Spike and of the design."""
+"""Compara as instruções aposentadas do Spike e do design."""
 
 from riscv_tools.trace_compare.compare import CompareResult, compare_traces
 from riscv_tools.trace_compare.hw_trace import TraceFormatError, parse_hw_trace

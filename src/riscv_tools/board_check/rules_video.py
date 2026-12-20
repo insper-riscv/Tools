@@ -1,4 +1,4 @@
-"""The rules about the video output: V20, V21 and V22."""
+"""As regras da saída de vídeo, V20, V21 e V22."""
 
 from riscv_tools.board_check.context import Context
 from riscv_tools.board_check.findings import Finding, error, warning
@@ -22,20 +22,20 @@ from riscv_tools.board_video import (
 
 
 def _pixel_clock(ctx: Context, plan: VideoPlan) -> list[Finding]:
-    """Check that the PLL of the board can make the pixel clock.
+    """Confere se o PLL da placa faz o relógio de pixel.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
     plan : VideoPlan
-        The resolved video.
+        O vídeo resolvido.
 
     Returns
     -------
     list of Finding
-        The V21 error; empty when the PLL can make it, or when the
-        clocks of the platform are invalid (the clock rules say so).
+        O erro V21. Vazio quando o PLL o faz, ou quando os relógios da
+        plataforma são inválidos (as regras de relógio dizem isso).
     """
     inputs = BoardInputs(
         ctx.platform,
@@ -58,20 +58,20 @@ def _pixel_clock(ctx: Context, plan: VideoPlan) -> list[Finding]:
 
 
 def _framebuffer(ctx: Context, plan: VideoPlan) -> list[Finding]:
-    """Check that the framebuffer fits the free memory blocks.
+    """Confere se o framebuffer cabe nos blocos de memória livres.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
     plan : VideoPlan
-        The resolved video.
+        O vídeo resolvido.
 
     Returns
     -------
     list of Finding
-        The V22 error; empty when it fits or when the board lacks the
-        capacity to compare with.
+        O erro V22. Vazio quando cabe ou quando a placa não tem a
+        capacidade para comparar.
     """
     result = estimate_context(ctx)
     if result is not None:
@@ -93,21 +93,21 @@ def _framebuffer(ctx: Context, plan: VideoPlan) -> list[Finding]:
 
 
 def rule_video(ctx: Context) -> list[Finding]:
-    """Check the video the platform asks for against the board.
+    """Confere contra a placa o vídeo que a plataforma pede.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board and the catalog of modes.
+        A plataforma contra uma placa e o catálogo de modos.
 
     Returns
     -------
     list of Finding
-        V20 for a mode that does not exist, a proportion that does not
-        match the size, a mode outside the manual or more bits than the
-        board wires; V21 for a pixel clock the PLL cannot make; V22 for
-        a framebuffer that does not fit. Empty when the platform asks
-        for no video.
+        V20 para um modo que não existe, uma proporção que não casa com
+        o tamanho, um modo fora do manual ou mais bits do que a placa
+        liga; V21 para um relógio de pixel que o PLL não faz; V22 para
+        um framebuffer que não cabe. Vazio quando a plataforma não pede
+        vídeo.
     """
     request = ctx.fields.video
     if request is None:

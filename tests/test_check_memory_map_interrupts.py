@@ -26,7 +26,7 @@ PLATFORM: dict[str, Any] = {
 def test_a_usual_address_width_still_needs_the_extension(
     tmp_path: Path,
 ) -> None:
-    """`interrupts:` without `Interrupts` is a problem of the check."""
+    """O `interrupts:` sem `Interrupts` é um problema do check."""
     path = write_zicsr_platform(tmp_path, PLATFORM, extras=[])
     _, problems = check_memory_map(path, tmp_path)
     check(problems)
@@ -36,7 +36,7 @@ def test_a_usual_address_width_still_needs_the_extension(
 def test_a_profile_that_does_not_resolve_is_a_mismatch(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The failure of `resolve` is reported, not raised."""
+    """A falha do `resolve` é relatada, sem exceção."""
 
     def resolve(*_a: object) -> object:
         raise ValueError("no such profile")

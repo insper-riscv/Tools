@@ -1,4 +1,4 @@
-"""Write a bank of the NOR chip of a board with no loader."""
+"""Grava um banco do chip NOR de uma placa sem loader."""
 
 from riscv_tools.nor_program.core import (
     JOB_MAGIC,

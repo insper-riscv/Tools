@@ -1,4 +1,4 @@
-"""The JTAG UART console: script line decoding and its process."""
+"""O console UART por JTAG: leitura das linhas do script e processo."""
 
 import io
 import os
@@ -19,12 +19,12 @@ LINK = JtagLink(hardware_name="cable", device_name="device")
 
 
 class FakeProcess:
-    """Stands for quartus_stp: prints the given lines, then exits."""
+    """Faz as vezes do quartus_stp: imprime as linhas dadas e sai."""
 
     def __init__(
         self, lines: list[str], returncode: int = 0, stderr: str = ""
     ) -> None:
-        """Feed the given lines to stdout and stderr, then exit."""
+        """Manda as linhas dadas a stdout e stderr e sai."""
         self.stdout = io.StringIO("".join(line + "\n" for line in lines))
         self.stderr = io.StringIO(stderr)
         self.returncode = returncode
@@ -33,26 +33,26 @@ class FakeProcess:
     stdin = io.StringIO()
 
     def __enter__(self) -> FakeProcess:
-        """Return the fake itself, as a real process does."""
+        """Devolve o próprio falso, como um processo real."""
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        """Nothing to close."""
+        """Nada a fechar."""
 
     def wait(self, timeout: float | None = None) -> int:
-        """Return the exit code, at once."""
+        """Devolve o código de saída na hora."""
         del timeout
         return self.returncode
 
     def poll(self) -> int | None:
-        """Answer as a process that has already ended."""
+        """Responde como um processo que já terminou."""
         return self.returncode
 
     def terminate(self) -> None:
-        """Nothing to stop."""
+        """Nada a parar."""
 
     def kill(self) -> None:
-        """Nothing to kill."""
+        """Nada a matar."""
 
 
 def _popen(fake: FakeProcess, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -65,7 +65,7 @@ def _popen(fake: FakeProcess, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_decode_line_reads_data_lines_only() -> None:
-    """Decode line reads data lines only."""
+    """A decodificação só lê as linhas de dados."""
     check_equal(uart_console.decode_line("BYTES=68656c6c6f"), b"hello")
     check_equal(uart_console.decode_line("  BYTES=0a\n"), b"\n")
     check_is(uart_console.decode_line("info: Quartus Prime"), None)
@@ -75,7 +75,7 @@ def test_decode_line_reads_data_lines_only() -> None:
 def test_read_console_delivers_the_chunks_in_order(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Read console delivers the chunks in order."""
+    """A leitura do console entrega os pedaços em ordem."""
     fake = FakeProcess(["info: opening", "BYTES=6865", "BYTES=6c6c6f0a"])
     _popen(fake, monkeypatch)
     chunks: list[bytes] = []
@@ -88,7 +88,7 @@ def test_read_console_delivers_the_chunks_in_order(
 def test_read_console_passes_the_bytes_to_send(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Read console passes the bytes to send."""
+    """A leitura do console repassa os bytes a enviar."""
     fake = FakeProcess([])
     _popen(fake, monkeypatch)
     uart_console.read_console(LINK, lambda _c: None, send=b"hi")
@@ -98,7 +98,7 @@ def test_read_console_passes_the_bytes_to_send(
 def test_read_console_reports_a_failed_script(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Read console reports a failed script."""
+    """A leitura do console relata um script que falhou."""
     _popen(
         FakeProcess([], returncode=2, stderr="cannot open the UART"),
         monkeypatch,
@@ -110,7 +110,7 @@ def test_read_console_reports_a_failed_script(
 def test_interactive_console_gives_the_typed_lines_to_the_script(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Interactive console gives the typed lines to the script."""
+    """O console interativo entrega as linhas digitadas ao script."""
     fake = FakeProcess(["BYTES=6f6b0a"])
     fake.stdin = _KeepOpen()
     _popen(fake, monkeypatch)
@@ -121,7 +121,7 @@ def test_interactive_console_gives_the_typed_lines_to_the_script(
 
     check_equal(fake.cmd[-1], "-")
     check_equal(got, b"ok\n")
-    # the lines are forwarded by a thread: give it the time it needs
+    # uma thread repassa as linhas, então damos a ela o tempo necessário
     for _ in range(100):
         if fake.stdin.closed_with is not None:
             break
@@ -133,7 +133,7 @@ def test_interactive_console_gives_the_typed_lines_to_the_script(
 
 
 class _KeepOpen(io.StringIO):
-    """A stdin whose content survives close(), for the test to read."""
+    """Um stdin cujo conteúdo sobrevive ao close(), para o teste ler."""
 
     closed_with: str | None = None
 
@@ -144,10 +144,10 @@ class _KeepOpen(io.StringIO):
 
 
 class _Stubborn(FakeProcess):
-    """A quartus_stp that ignores the request to terminate."""
+    """Um quartus_stp que ignora o pedido para terminar."""
 
     def __init__(self, lines: list[str]) -> None:
-        """Start alive, with the given output."""
+        """Começa vivo, com a saída dada."""
         super().__init__(lines)
         self.alive = True
         self.calls: list[str] = []
@@ -176,7 +176,7 @@ class _Stubborn(FakeProcess):
 def test_a_broken_line_stops_the_script(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A line that cannot be decoded still stops quartus_stp."""
+    """Uma linha que não se decodifica ainda encerra o quartus_stp."""
     fake = _Stubborn(["BYTES=zz"])
     _popen(fake, monkeypatch)
     with pytest.raises(ValueError, match="non-hexadecimal"):
@@ -187,7 +187,7 @@ def test_a_broken_line_stops_the_script(
 def test_an_interrupt_kills_a_script_that_ignores_terminate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Ctrl-C ends the console even when terminate is not enough."""
+    """Ctrl-C encerra o console mesmo se o terminate não bastar."""
     fake = _Stubborn(["BYTES=6f6b"])
     _popen(fake, monkeypatch)
 
@@ -212,7 +212,7 @@ READ = (
 
 
 def test_a_loud_stderr_does_not_stall_the_console(tmp_path: Path) -> None:
-    """Stderr is drained while the output is read."""
+    """O stderr é esvaziado enquanto a saída é lida."""
     script = tmp_path / "quartus_stp"
     script.write_text(FAKE_STP)
     script.chmod(0o755)

@@ -1,4 +1,4 @@
-"""The rules about the `pins` of a peripheral: V26, V27 and V28."""
+"""As regras dos `pins` de um periférico, V26, V27 e V28."""
 
 from collections.abc import Iterator
 
@@ -20,10 +20,10 @@ _GPIO = "gpio"
 
 
 def _io_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
-    """List the signals of the roles the platform asks for.
+    """Lista os sinais dos papéis que a plataforma pede.
 
-    The expansion `gpio` role is left out: its port gives up the pins
-    that a peripheral takes.
+    O papel de expansão `gpio` fica de fora, porque a porta dele cede os
+    pinos que um periférico toma.
     """
     for role in ctx.fields.io:
         if role in ctx.board.io and role != _GPIO:
@@ -31,7 +31,7 @@ def _io_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
 
 
 def _block_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
-    """List the pins in the groups of the expansion GPIO blocks."""
+    """Lista os pinos dos grupos dos blocos GPIO de expansão."""
     role = ctx.board.io.get(_GPIO)
     if role is None:
         return
@@ -45,7 +45,7 @@ def _block_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
 
 
 def _memory_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
-    """List the signals of the memories and of the video in use."""
+    """Lista os sinais das memórias e do vídeo em uso."""
     prefixes: list[tuple[str, str]] = []
     for use in ctx.used_devices().values():
         memory = ctx.board.memories.get(BOARD_KEY[str(use.device)])
@@ -61,7 +61,7 @@ def _memory_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
 
 
 def _board_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
-    """List the signals the rest of the top uses, by who uses them."""
+    """Lista os sinais que o resto do topo usa, por quem os usa."""
     clocks = ctx.board.clocks
     yield (
         "the reference clock",
@@ -76,7 +76,7 @@ def _board_users(ctx: Context) -> Iterator[tuple[str, list[str]]]:
 
 
 def _taken(ctx: Context, location: dict[str, str]) -> dict[str, str]:
-    """Give who uses each pin of the device, before the peripherals."""
+    """Dá quem usa cada pino, antes dos periféricos."""
     # A placa e o `pins.yaml` podem escrever o bit nas duas grafias.
     by_bits = {bracketed(name): number for name, number in location.items()}
     found: dict[str, str] = {}
@@ -111,7 +111,7 @@ def pin_owners(ctx: Context, location: dict[str, str]) -> dict[str, str]:
 
 
 def _wired(place: Placement) -> list[str]:
-    """List the signals a placed peripheral wires, video aside."""
+    """Lista os sinais que um periférico liga, fora o vídeo."""
     if place.kind.role == "video":
         return []
     specs = (place.pins or {}).values()
@@ -119,14 +119,14 @@ def _wired(place: Placement) -> list[str]:
 
 
 def _chosen(place: Placement) -> set[str]:
-    """List the signals the `pins` of a peripheral chose."""
+    """Lista os sinais que os `pins` de um periférico escolheram."""
     return {name for names in place.custom.values() for name in names}
 
 
 def _clashes(
     ctx: Context, places: list[Placement], pins: list[Pin]
 ) -> list[Finding]:
-    """Find a pin of the device a chosen signal takes twice (V27)."""
+    """Acha um pino que um sinal escolhido toma duas vezes (V27)."""
     location = {pin.name: pin.pin for pin in pins}
     taken = _taken(ctx, location)
     found: list[Finding] = []
@@ -147,7 +147,7 @@ def _clashes(
 def _located(
     places: list[Placement], location: dict[str, str]
 ) -> Iterator[tuple[str, Placement, str]]:
-    """List the pin of the device of every signal a peripheral wires."""
+    """Lista o pino de cada sinal que um periférico liga."""
     for place in places:
         for signal in _wired(place):
             if signal in location:
@@ -157,10 +157,10 @@ def _located(
 def _between(
     places: list[Placement], location: dict[str, str]
 ) -> list[Finding]:
-    """Find two peripherals on two names of one pin of the device (V27).
+    """Acha dois periféricos em dois nomes de um mesmo pino (V27).
 
-    Only when one of them was chosen in `pins`; two peripherals on one
-    signal name are the rule V25.
+    Só quando um deles foi escolhido em `pins`. Dois periféricos num
+    mesmo nome de sinal são a regra V25.
     """
     seen: dict[str, tuple[Placement, str]] = {}
     found: list[Finding] = []
@@ -180,7 +180,7 @@ def _between(
 
 
 def _own(ctx: Context, place: Placement) -> set[str]:
-    """List the signals the board gives to the function of a kind."""
+    """Lista os sinais que a placa dá à função de um tipo."""
     found = {
         name
         for copy in ctx.board.buses.get(place.kind.role, ())
@@ -193,7 +193,7 @@ def _own(ctx: Context, place: Placement) -> set[str]:
 
 
 def _fixed(ctx: Context, places: list[Placement]) -> list[Finding]:
-    """Warn when a chosen signal belongs to a board component (V28)."""
+    """Avisa de sinal escolhido que é de componente da placa (V28)."""
     uses = pin_uses(ctx.board, ctx.pins or [])
     chosen = [
         (place, signal)
@@ -213,19 +213,20 @@ def _fixed(ctx: Context, places: list[Placement]) -> list[Finding]:
 
 
 def rule_pins(ctx: Context) -> list[Finding]:
-    """Check the signals the platform chose for its peripherals.
+    """Confere os sinais que a plataforma escolheu para os periféricos.
 
     Parameters
     ----------
     ctx : Context
-        The platform against one board.
+        A plataforma contra uma placa.
 
     Returns
     -------
     list of Finding
-        V26 for a signal the board lacks, a direction the pin does not
-        allow or a wrong width; V27 for a pin used twice; V28, a
-        warning, for a pin of a board component. Empty without `pins`.
+        V26 para um sinal que a placa não tem, uma direção que o pino
+        não permite ou uma largura errada; V27 para um pino usado duas
+        vezes; V28, um aviso, para um pino de componente da placa. Vazio
+        sem `pins`.
     """
     places = placed(ctx)
     if ctx.pins is None or not any(p.custom for p in places):

@@ -1,4 +1,4 @@
-"""List the files of a repository that each guide covers."""
+"""Lista os arquivos de um repositório que cada guia cobre."""
 
 import fnmatch
 from pathlib import Path
@@ -17,7 +17,7 @@ _SUFFIXES: dict[str, tuple[str, ...]] = {
     "markdown": (".md",),
     "dart": (".dart",),
 }
-# The only hidden folder the organization writes code in (CI scripts).
+# A única pasta oculta com código da organização (scripts de CI).
 _CI_FOLDER = ".github"
 _THIRD_PARTY = frozenset(
     {"vendor", "node_modules", "build", "sim_build", "third_party"}
@@ -25,17 +25,17 @@ _THIRD_PARTY = frozenset(
 
 
 def classify(path: str) -> str | None:
-    """Tell which guide covers a file.
+    """Diz qual guia cobre um arquivo.
 
     Parameters
     ----------
     path : str
-        The path relative to the repository root, in POSIX form.
+        O caminho relativo à raiz do repositório, na forma POSIX.
 
     Returns
     -------
     str or None
-        The language, or None when no guide covers the file.
+        A linguagem, ou None quando nenhum guia cobre o arquivo.
     """
     name = path.rsplit("/", 1)[-1]
     if name.startswith("Dockerfile"):
@@ -49,17 +49,17 @@ def classify(path: str) -> str | None:
 
 
 def _guides_section(root: Path) -> dict[str, object]:
-    """Read the `guides` section of the `tree` of `paths.yaml`.
+    """Lê a seção `guides` da `tree` do `paths.yaml`.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     dict of str to object
-        The section; empty when the repository has none.
+        A seção; vazia quando o repositório não tem.
     """
     section = tree_config(root).get("guides")
     if not isinstance(section, dict):
@@ -68,17 +68,17 @@ def _guides_section(root: Path) -> dict[str, object]:
 
 
 def extra_arguments(root: Path) -> dict[str, list[str]]:
-    """Read the arguments `paths.yaml` adds to the tools.
+    """Lê os argumentos que o `paths.yaml` acrescenta às ferramentas.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     dict of str to list of str
-        The extra command-line arguments of each tool name.
+        Os argumentos extras de linha de comando de cada ferramenta.
     """
     listed = _guides_section(root).get("arguments")
     if not isinstance(listed, dict):
@@ -91,17 +91,17 @@ def extra_arguments(root: Path) -> dict[str, list[str]]:
 
 
 def excluded_globs(root: Path) -> list[str]:
-    """Read the globs `paths.yaml` leaves out of every guide.
+    """Lê os globs que o `paths.yaml` tira de todos os guias.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        The globs; generated files and copies of other projects.
+        Os globs, de arquivos gerados e de cópias de outros projetos.
     """
     listed = _guides_section(root).get("exclude")
     if not isinstance(listed, list):
@@ -110,28 +110,28 @@ def excluded_globs(root: Path) -> list[str]:
 
 
 class GitListingError(RuntimeError):
-    """Git could not list the files of the repository."""
+    """O git não conseguiu listar os arquivos do repositório."""
 
 
 def git_files(root: Path) -> list[str]:
-    """List the files git tracks in a repository.
+    """Lista os arquivos que o git rastreia num repositório.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        The tracked paths, relative to the root.
+        Os caminhos rastreados, relativos à raiz.
 
     Raises
     ------
     GitListingError
-        Git failed, such as when it refuses a folder that another user
-        owns (`safe.directory`), which would otherwise look like a
-        repository with nothing to check.
+        O git falhou, por exemplo quando recusa uma pasta que é de outro
+        usuário (`safe.directory`), o que de outro modo pareceria um
+        repositório sem nada a conferir.
     """
     done = run_tool(
         ["git", "-C", str(root), "ls-files", "-z"],
@@ -149,22 +149,22 @@ def git_files(root: Path) -> list[str]:
 
 
 def _is_ours(path: str, skipped: tuple[str, ...], globs: list[str]) -> bool:
-    """Tell a file of the organization from a third-party one.
+    """Distingue um arquivo da organização de um de terceiros.
 
     Parameters
     ----------
     path : str
-        The path relative to the root.
+        O caminho relativo à raiz.
     skipped : tuple of str
-        The submodule folders.
+        As pastas de submódulo.
     globs : list of str
-        The globs `paths.yaml` excludes.
+        Os globs que o `paths.yaml` exclui.
 
     Returns
     -------
     bool
-        False for submodules, vendor code, build output and the files
-        the globs name.
+        Falso para submódulos, código de terceiros, saída de build e os
+        arquivos que os globs nomeiam.
     """
     parts = path.split("/")
     hidden = parts[1:] if parts[0] == _CI_FOLDER else parts
@@ -176,18 +176,18 @@ def _is_ours(path: str, skipped: tuple[str, ...], globs: list[str]) -> bool:
 
 
 def guide_files(root: Path) -> dict[str, list[str]]:
-    """Group the files of the repository by the guide that covers them.
+    """Agrupa os arquivos do repositório pelo guia que os cobre.
 
     Parameters
     ----------
     root : Path
-        The repository root, with a `.git` folder.
+        A raiz do repositório, com uma pasta `.git`.
 
     Returns
     -------
     dict of str to list of str
-        The files of each language that has at least one, in the order
-        of `LANGUAGES`.
+        Os arquivos de cada linguagem que tem pelo menos um, na ordem de
+        `LANGUAGES`.
     """
     skipped = tuple(sorted(submodule_paths(root)))
     globs = excluded_globs(root)

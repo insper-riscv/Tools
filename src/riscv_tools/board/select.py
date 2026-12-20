@@ -1,11 +1,11 @@
-"""Choose the board and the cable of a platform, by precedence.
+"""Escolhe a placa e o cabo de uma plataforma, por precedência.
 
-From the strongest to the weakest source: `--cable`, `--board-id`,
-`--board`, the `board:` of the platform, and `auto`. A weaker source
-only fills what a stronger one left open. The key of a board is the
-IDCODE of its chain plus the stable path of its USB port; neither the
-cable name (it drifts) nor the USB serial number (it repeats between
-cables) is used as a key.
+Da fonte mais forte para a mais fraca: `--cable`, `--board-id`,
+`--board`, o `board:` da plataforma e `auto`. Uma fonte mais fraca só
+preenche o que a mais forte deixou em aberto. A chave de uma placa é o
+IDCODE da cadeia mais o caminho estável da porta USB. Nem o nome do cabo
+(que muda) nem o número de série USB (que se repete entre cabos) é
+usado como chave.
 """
 
 from collections.abc import Callable
@@ -32,23 +32,23 @@ AUTO = "auto"
 
 @dataclass(frozen=True)
 class Request:
-    """What the caller asked for.
+    """O que o chamador pediu.
 
     Attributes
     ----------
     cable : str or None
-        `--cable`: the cable name, forced.
+        `--cable`, o nome do cabo, forçado.
     board_id : str or None
-        `--board-id`: an entry of the inventory.
+        `--board-id`, uma entrada do inventário.
     board : str or None
-        `--board`: a board identifier.
+        `--board`, um identificador de placa.
     platform_board : str or None
-        The `board:` of the platform, a board identifier or `auto`.
+        O `board:` da plataforma, um identificador de placa ou `auto`.
     allowed : tuple of str
-        The `boards` list of the platform, the boards `auto` may take.
+        A lista `boards` da plataforma, as placas que `auto` pode pegar.
     free : bool
-        Take the first free board among equal ones instead of failing
-        with an ambiguity.
+        Pega a primeira placa livre entre iguais em vez de falhar por
+        ambiguidade.
     """
 
     cable: str | None = None
@@ -61,20 +61,20 @@ class Request:
 
 @dataclass(frozen=True)
 class Environment:
-    """The host seen by the selection.
+    """O host visto pela escolha.
 
     Attributes
     ----------
     boards : dict of {str: Board}
-        The known boards.
+        As placas conhecidas.
     inventory : Inventory
-        The inventory of the host.
+        O inventário do host.
     cables : list of Cable
-        The cables `jtagconfig` listed.
+        Os cabos que o `jtagconfig` listou.
     resolve_port : callable
-        Maps `<bus>-<port>` to the stable port path.
+        Leva `<bus>-<port>` ao caminho estável da porta.
     lock_free : callable
-        Tells whether a lock file is free.
+        Diz se um arquivo de trava está livre.
     """
 
     boards: dict[str, Board]
@@ -84,12 +84,12 @@ class Environment:
     lock_free: Callable[[Path], bool] = is_free
 
     def reports(self) -> list[CableReport]:
-        """Identify the cables of the host.
+        """Identifica os cabos do host.
 
         Returns
         -------
         list of CableReport
-            The scan of the host.
+            A varredura do host.
         """
         return scan(
             self.cables, self.boards, self.inventory, self.resolve_port
@@ -98,16 +98,16 @@ class Environment:
 
 @dataclass(frozen=True)
 class Wire:
-    """Where the FPGA of a board is reached.
+    """Por onde se chega à FPGA de uma placa.
 
     Attributes
     ----------
     cable : str
-        The cable name for the `-c` of Quartus, valid for this session.
+        O nome do cabo para o `-c` do Quartus, válido nesta sessão.
     fpga : ChainDevice
-        The FPGA on the chain of the cable.
+        A FPGA na cadeia do cabo.
     port : str or None
-        The stable path of the USB port.
+        O caminho estável da porta USB.
     """
 
     cable: str
@@ -117,23 +117,23 @@ class Wire:
 
 @dataclass(frozen=True)
 class Selection:
-    """A board chosen, with what a program needs to use it.
+    """Uma placa escolhida, com o que um programa precisa para usá-la.
 
     Attributes
     ----------
     board : str
-        The board identifier.
+        O identificador da placa.
     id : str
-        The name of this physical board (inventory id, or
+        O nome desta placa física (id do inventário ou
         `<board>-<host>`).
     wire : Wire
-        The cable, the FPGA on it and the USB port.
+        O cabo, a FPGA nele e a porta USB.
     lock_file : Path
-        The lock file of the board.
+        O arquivo de trava da placa.
     warnings : tuple of str
-        What the IDCODE does not prove, to be shown to the user.
+        O que o IDCODE não prova, para mostrar ao usuário.
     free : bool or None
-        Whether the lock was free when checked; None when unchecked.
+        Se a trava estava livre na checagem, None quando não checada.
     """
 
     board: str
@@ -145,37 +145,37 @@ class Selection:
 
     @property
     def cable(self) -> str:
-        """Return the cable name for the `-c` of Quartus."""
+        """Retorna o nome do cabo para o `-c` do Quartus."""
         return self.wire.cable
 
     @property
     def device(self) -> str:
-        """Return the Quartus identity of the FPGA on the cable.
+        """Retorna a identidade do Quartus da FPGA no cabo.
 
         Returns
         -------
         str
-            The `@1: 5CE(BA4|FA4) (0x02B050DD)` string.
+            O texto `@1: 5CE(BA4|FA4) (0x02B050DD)`.
         """
         return self.wire.fpga.identity
 
     @property
     def idcode(self) -> str:
-        """Return the IDCODE of the FPGA."""
+        """Retorna o IDCODE da FPGA."""
         return self.wire.fpga.idcode
 
     @property
     def port(self) -> str | None:
-        """Return the stable path of the USB port."""
+        """Retorna o caminho estável da porta USB."""
         return self.wire.port
 
     def as_dict(self) -> dict[str, Any]:
-        """Return the selection as plain data for JSON.
+        """Retorna a escolha como dados simples para JSON.
 
         Returns
         -------
         dict of {str: Any}
-            The fields, with the lock file as text.
+            Os campos, com o arquivo de trava como texto.
         """
         return {
             "board": self.board,
@@ -191,7 +191,7 @@ class Selection:
 
 
 def _warnings(spec: Board, cable: Cable) -> tuple[str, ...]:
-    """Say what the IDCODE does not prove (case 6 and case 4)."""
+    """Diz o que o IDCODE não prova (caso 6 e caso 4)."""
     fpga = fpga_of(spec)
     for device in cable.devices:
         if same_idcode(device.idcode, fpga.idcode) and "/" in device.name:
@@ -204,7 +204,7 @@ def _warnings(spec: Board, cable: Cable) -> tuple[str, ...]:
 
 
 def _selection(env: Environment, report: CableReport, board: str) -> Selection:
-    """Build the selection of one cable taken as a board."""
+    """Monta a escolha de um cabo tomado como uma placa."""
     spec = env.boards[board]
     fpga = fpga_of(spec)
     device = next(
@@ -224,7 +224,7 @@ def _selection(env: Environment, report: CableReport, board: str) -> Selection:
 
 
 def _searched(env: Environment, wanted: set[str] | None) -> str:
-    """List the IDCODEs searched and the cables seen, for an error."""
+    """Lista os IDCODEs buscados e os cabos vistos, para um erro."""
     names = sorted(wanted if wanted is not None else env.boards)
     ids = sorted(
         {fpga_of(env.boards[n]).idcode for n in names if n in env.boards}
@@ -236,19 +236,20 @@ def _searched(env: Environment, wanted: set[str] | None) -> str:
 def present(
     env: Environment, wanted: set[str] | None = None
 ) -> list[Selection]:
-    """List the boards present on the host.
+    """Lista as placas presentes no host.
 
     Parameters
     ----------
     env : Environment
-        The host.
+        O host.
     wanted : set of str, optional
-        Keep only these boards; without it all known ones.
+        Fica só com estas placas. Sem ele, todas as conhecidas.
 
     Returns
     -------
     list of Selection
-        One per (usable cable, board it may be), in port order.
+        Uma por par (cabo utilizável, placa que ele pode ser), na ordem
+        das portas.
     """
     return [
         _selection(env, report, board)
@@ -260,14 +261,14 @@ def present(
 
 
 def _describe(options: list[Selection]) -> str:
-    """List selections for an ambiguity error."""
+    """Lista escolhas para um erro de ambiguidade."""
     return "; ".join(
         f"{s.id} on {s.cable} at {s.port or 'unknown port'}" for s in options
     )
 
 
 def _no_board(env: Environment, wanted: set[str] | None) -> BoardError:
-    """Build the error of a request nothing answers."""
+    """Monta o erro de um pedido a que nada responde."""
     problems = [r.problem for r in env.reports() if r.problem]
     detail = f" ({'; '.join(problems)})" if problems else ""
     case = 8 if any("case 8" in p for p in problems) else 7
@@ -277,7 +278,7 @@ def _no_board(env: Environment, wanted: set[str] | None) -> BoardError:
 
 
 def _busy(options: list[Selection]) -> BoardBusyError:
-    """Build the error of boards that are all in use."""
+    """Monta o erro de placas que estão todas em uso."""
     parts: list[str] = []
     for option in options:
         owner = read_owner(option.lock_file)
@@ -292,7 +293,7 @@ def _pick(
     request: Request,
     wanted: set[str] | None,
 ) -> Selection:
-    """Take the one board of the options, or say why none."""
+    """Pega a única placa das opções ou diz por que não há."""
     if not options:
         raise _no_board(env, wanted)
     if len(options) == 1:
@@ -310,7 +311,7 @@ def _pick(
 
 
 def _forced_report(env: Environment, request: Request) -> CableReport:
-    """Find the report of the cable that was forced."""
+    """Acha o relatório do cabo que foi forçado."""
     for report in env.reports():
         if report.cable.name == request.cable:
             if report.cable.broken:
@@ -325,7 +326,7 @@ def _forced_report(env: Environment, request: Request) -> CableReport:
 def _chain_mismatch(
     env: Environment, request: Request, expected: str | None, cable: Cable
 ) -> BoardError:
-    """Build the error of a forced cable with the wrong chain."""
+    """Monta o erro de um cabo forçado com a cadeia errada."""
     observed = [d.idcode for d in cable.devices]
     found = (
         check_chain(env.boards[expected], request.cable or "", observed)
@@ -341,7 +342,7 @@ def _chain_mismatch(
 
 
 def _by_cable(env: Environment, request: Request) -> Selection:
-    """Use the cable that was forced; the IDCODE is still checked."""
+    """Usa o cabo forçado, ainda conferindo o IDCODE."""
     report = _forced_report(env, request)
     expected = _expected_board(request)
     if expected is not None and expected not in env.boards:
@@ -361,10 +362,10 @@ def _by_cable(env: Environment, request: Request) -> Selection:
 
 
 def _expected_board(request: Request) -> str | None:
-    """Name the board a weaker source asks for, if any.
+    """Nomeia a placa que uma fonte mais fraca pede, se houver.
 
-    A forced cable dispenses with the inventory, so `--board-id` does
-    not name a board here.
+    Um cabo forçado dispensa o inventário, então `--board-id` não nomeia
+    uma placa aqui.
     """
     for name in (request.board, request.platform_board):
         if name and name != AUTO:
@@ -373,7 +374,7 @@ def _expected_board(request: Request) -> str | None:
 
 
 def _by_id(env: Environment, request: Request) -> Selection:
-    """Use an entry of the inventory."""
+    """Usa uma entrada do inventário."""
     entry = env.inventory.by_id(request.board_id or "")
     if entry is None:
         known = ", ".join(e.id for e in env.inventory.entries) or "none"
@@ -398,7 +399,7 @@ def _by_id(env: Environment, request: Request) -> Selection:
 
 
 def _by_name(env: Environment, request: Request, name: str) -> Selection:
-    """Use the board that was named; the IDCODE is checked."""
+    """Usa a placa nomeada, conferindo o IDCODE."""
     if name not in env.boards:
         known = ", ".join(env.boards) or "none"
         raise BoardError(f"unknown board {name!r}; known boards: {known}")
@@ -406,7 +407,7 @@ def _by_name(env: Environment, request: Request, name: str) -> Selection:
 
 
 def _by_auto(env: Environment, request: Request) -> Selection:
-    """Resolve by JTAG among the boards present and free."""
+    """Resolve pelo JTAG entre as placas presentes e livres."""
     wanted = set(request.allowed) if request.allowed else None
     options = present(env, wanted)
     free = [o for o in options if o.free]
@@ -416,27 +417,27 @@ def _by_auto(env: Environment, request: Request) -> Selection:
 
 
 def select_board(env: Environment, request: Request) -> Selection:
-    """Choose the board and cable for a request.
+    """Escolhe a placa e o cabo de um pedido.
 
     Parameters
     ----------
     env : Environment
-        The host.
+        O host.
     request : Request
-        The sources of the choice.
+        As fontes da escolha.
 
     Returns
     -------
     Selection
-        The chosen board.
+        A placa escolhida.
 
     Raises
     ------
     BoardError
-        Nothing matches, or more than one does (the case numbers of
-        the plan are on the error), or the chain is broken.
+        Nada corresponde, ou mais de uma corresponde (o erro traz o
+        número do caso do plano), ou a cadeia está quebrada.
     BoardBusyError
-        Every matching board is in use.
+        Todas as placas correspondentes estão em uso.
     """
     if request.cable:
         return _by_cable(env, request)

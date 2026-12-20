@@ -1,4 +1,4 @@
-"""Choose a free window for a peripheral written with `base: auto`."""
+"""Escolhe uma janela livre para um periférico com `base: auto`."""
 
 from typing import Any, cast
 
@@ -16,17 +16,17 @@ _USUAL = {"CLINT": 0xE0000000, "PLIC": 0xF0000000}
 
 
 def window_of(block: dict[str, Any]) -> int:
-    """Give the window a block takes: a power of two.
+    """Dá a janela que um bloco ocupa, sempre uma potência de dois.
 
     Parameters
     ----------
     block : dict of {str: Any}
-        A block of `peripherals`, as JSON.
+        Um bloco de `peripherals`, como JSON.
 
     Returns
     -------
     int
-        The window in bytes, never less than the written size.
+        A janela em bytes, nunca menor que o tamanho escrito.
     """
     written = block.get("size")
     size = _DEFAULT_WINDOW if written is None else int(evaluate(written))
@@ -37,7 +37,7 @@ def window_of(block: dict[str, Any]) -> int:
 
 
 def _taken(peripherals: dict[str, Any]) -> list[tuple[int, int]]:
-    """List the ranges the blocks with an address take."""
+    """Lista as faixas que os blocos com endereço ocupam."""
     found: list[tuple[int, int]] = []
     for raw in peripherals.values():
         block = cast("dict[str, Any]", raw)
@@ -52,27 +52,27 @@ def _taken(peripherals: dict[str, Any]) -> list[tuple[int, int]]:
 def free_base(
     peripherals: dict[str, Any], block: dict[str, Any], name: str = ""
 ) -> str:
-    """Find the first free and aligned window.
+    """Acha a primeira janela livre e alinhada.
 
     Parameters
     ----------
     peripherals : dict of {str: Any}
-        The `peripherals` of the platform, as JSON.
+        O `peripherals` da plataforma, como JSON.
     block : dict of {str: Any}
-        The block that needs an address.
+        O bloco que precisa de um endereço.
     name : str, optional
-        The key of the block: `CLINT` and `PLIC` keep their usual
-        address when it is free.
+        A chave do bloco. `CLINT` e `PLIC` ficam no endereço usual
+        quando ele está livre.
 
     Returns
     -------
     str
-        The address as a `0x` text.
+        O endereço como texto `0x`.
 
     Raises
     ------
     ValueError
-        If the region of the peripherals is full.
+        Se a região dos periféricos está cheia.
     """
     window = window_of(block)
     taken = _taken(peripherals)
@@ -88,25 +88,25 @@ def free_base(
 def place_automatic(
     peripherals: dict[str, Any], sizes: dict[str, int]
 ) -> dict[str, str]:
-    """Give an address to every block written with `base: auto`.
+    """Dá um endereço a cada bloco escrito com `base: auto`.
 
     Parameters
     ----------
     peripherals : dict of {str: Any}
-        The `peripherals` of the platform, as JSON.
+        O `peripherals` da plataforma, como JSON.
     sizes : dict of {str: int}
-        The bytes each block takes, as the loader sees it: most kinds
-        do not write their `size`.
+        Os bytes que cada bloco ocupa, como o carregador os vê. A
+        maioria dos tipos não escreve o seu `size`.
 
     Returns
     -------
     dict of {str: str}
-        The address of each block that had `auto`.
+        O endereço de cada bloco que tinha `auto`.
 
     Raises
     ------
     ValueError
-        If the region of the peripherals is full.
+        Se a região dos periféricos está cheia.
     """
     blocks: dict[str, Any] = {
         name: cast("dict[str, Any]", block)

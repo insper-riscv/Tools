@@ -1,1 +1,1 @@
-"""IP-XACT descriptions of the VHDL entities (IEEE Std 1685-2022)."""
+"""Descrições IP-XACT das entidades VHDL (IEEE Std 1685-2022)."""

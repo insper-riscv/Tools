@@ -1,4 +1,4 @@
-"""Values written to the Quartus files must not become commands."""
+"""Valores gravados nos arquivos do Quartus não viram comandos."""
 
 from dataclasses import replace
 
@@ -27,13 +27,13 @@ SPEC = ProjectSpec("p", "top", "Cyclone V", "5CEBA4F23C7", "p.sdc", ())
     ],
 )
 def test_the_qsf_refuses_tcl_syntax(change: ProjectSpec) -> None:
-    """No value of the project may be read as Tcl."""
+    """Nenhum valor do projeto pode ser lido como Tcl."""
     with pytest.raises(ValueError, match="E "):
         render_qsf(change)
 
 
 def test_the_qpf_refuses_tcl_syntax() -> None:
-    """The revision name is Tcl too."""
+    """O nome da revisão também é Tcl."""
     with pytest.raises(ValueError, match="E "):
         render_qpf("p[exec id]")
 
@@ -46,7 +46,7 @@ def test_the_qpf_refuses_tcl_syntax() -> None:
     ],
 )
 def test_the_pins_refuse_tcl_syntax(change: dict[str, str]) -> None:
-    """Pin and I/O standard of the board catalog are not trusted."""
+    """Pino e padrão de E/S do catálogo não são confiáveis."""
     port: Port = build_ports(inputs_of("de0-cv")).ports[0]
     bad = replace(port.signals[0], **change)
     signals = (bad, *port.signals[1:])
@@ -65,7 +65,7 @@ def test_the_pins_refuse_tcl_syntax(change: dict[str, str]) -> None:
     ],
 )
 def test_a_family_line_is_one_literal_assignment(line: str) -> None:
-    """The `qsf` list of a family cannot run anything."""
+    """A lista `qsf` de uma família não roda nada."""
     with pytest.raises(ValueError, match="E qsf line"):
         assignment_line(line)
 
@@ -80,7 +80,7 @@ def test_a_family_line_is_one_literal_assignment(line: str) -> None:
     ],
 )
 def test_the_family_lines_of_the_catalog_pass(line: str) -> None:
-    """The lines the real catalog writes stay accepted."""
+    """As linhas que o catálogo real escreve continuam aceitas."""
     check_equal(assignment_line(line), line)
 
 
@@ -97,6 +97,6 @@ def test_the_family_lines_of_the_catalog_pass(line: str) -> None:
     ],
 )
 def test_a_family_line_cannot_bring_a_file(name: str) -> None:
-    """Only the listed assignments pass, whatever their value."""
+    """Só passam as atribuições listadas, seja qual for o valor."""
     with pytest.raises(ValueError, match="E qsf line"):
         assignment_line(f"set_global_assignment -name {name} a.tcl")

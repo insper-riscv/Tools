@@ -1,4 +1,4 @@
-"""The key that names a generated library."""
+"""A chave que nomeia uma biblioteca gerada."""
 
 import hashlib
 import json
@@ -47,32 +47,32 @@ _WIDTH_RE = re.compile(r"^rv(32|64)")
 
 
 class LibsBuildError(RuntimeError):
-    """The libraries of a request cannot be found or generated."""
+    """As bibliotecas de um pedido não podem ser achadas nem geradas."""
 
 
 @dataclass(frozen=True)
 class CacheKey:
-    """What decides the content of a generated library.
+    """O que decide o conteúdo de uma biblioteca gerada.
 
     Parameters
     ----------
     march : str
-        The `-march` value the library is built for.
+        O valor de `-march` para o qual a biblioteca é construída.
     mabi : str
-        The `-mabi` value.
+        O valor de `-mabi`.
     picolibc_commit : str
-        The commit of the picolibc the image carries.
+        O commit da picolibc que a imagem leva.
     gcc_commit : str
-        The commit of the GCC toolchain the image carries.
+        O commit da toolchain GCC que a imagem leva.
     pthread : str, optional
-        The digest of the `pthread` headers of the `posix` threading
-        model of `libstdc++`; empty without threads.
+        O resumo dos cabeçalhos de `pthread` do modelo de threads
+        `posix` da `libstdc++`. Vazio sem threads.
     libgcc : bool, optional
-        True when the image has only the default `libgcc`, so the folder
-        has to bring the one of the variant.
+        True quando a imagem só tem a `libgcc` padrão, de modo que a
+        pasta precisa trazer a da variante.
     builder : str, optional
-        The digest of the scripts of the generator, so that a changed
-        generator makes another library; empty when it gives none.
+        O resumo dos scripts do gerador, para que um gerador alterado
+        faça outra biblioteca. Vazio quando ele não dá nenhum.
     """
 
     march: str
@@ -85,33 +85,33 @@ class CacheKey:
 
     @property
     def width(self) -> int:
-        """Read the width of the key from its `-march`.
+        """Lê a largura da chave a partir do `-march` dela.
 
         Returns
         -------
         int
-            32 or 64.
+            32 ou 64.
         """
         return width_of(self.march)
 
     @property
     def threads(self) -> str:
-        """Name the threading model of `libstdc++`.
+        """Nomeia o modelo de threads da `libstdc++`.
 
         Returns
         -------
         str
-            `posix` with `pthread` headers, `single` without.
+            `posix` com cabeçalhos de `pthread`, `single` sem eles.
         """
         return "posix" if self.pthread else "single"
 
     def digest(self) -> str:
-        """Hash the fields, leaving out the ones at their default.
+        """Calcula o hash dos campos, sem os que estão no padrão.
 
         Returns
         -------
         str
-            The first 16 hexadecimal digits of the SHA-256.
+            Os 16 primeiros dígitos hexadecimais do SHA-256.
         """
         fields = {**asdict(self), "width": self.width}
         # As chaves de antes das threads, da libgcc sob demanda e do
@@ -128,13 +128,13 @@ class CacheKey:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
     def folder_name(self) -> str:
-        """Name the folder of the key in the cache.
+        """Nomeia a pasta da chave no cache.
 
         Returns
         -------
         str
-            The `-march`, the `-mabi`, the width, `posix` for the model
-            with threads and the digest.
+            O `-march`, o `-mabi`, a largura, `posix` para o modelo com
+            threads e o resumo.
         """
         model = "" if self.threads == "single" else f"-{self.threads}"
         name = f"{self.march}-{self.mabi}-{self.width}{model}"
@@ -142,22 +142,22 @@ class CacheKey:
 
 
 def width_of(march: str) -> int:
-    """Read the width a `-march` value asks for.
+    """Lê a largura que um valor de `-march` pede.
 
     Parameters
     ----------
     march : str
-        A value that starts with `rv32` or `rv64`.
+        Um valor que começa com `rv32` ou `rv64`.
 
     Returns
     -------
     int
-        32 or 64.
+        32 ou 64.
 
     Raises
     ------
     LibsBuildError
-        The value starts with neither.
+        O valor não começa com nenhum dos dois.
     """
     found = _WIDTH_RE.match(march.lower())
     if not found:
@@ -166,19 +166,19 @@ def width_of(march: str) -> int:
 
 
 def library_march(march: str) -> str:
-    """Drop from a `-march` value the extensions the libraries ignore.
+    """Tira de um `-march` as extensões que as bibliotecas ignoram.
 
     Parameters
     ----------
     march : str
-        The `-march` value of a request.
+        O valor de `-march` de um pedido.
 
     Returns
     -------
     str
-        The same value without the extensions of `NEUTRAL_EXTENSIONS`
-        and with `Zca` in place of `Zcmop`, so that two requests that
-        differ only by them share one library.
+        O mesmo valor sem as extensões de `NEUTRAL_EXTENSIONS` e com
+        `Zca` no lugar de `Zcmop`, para que dois pedidos que só diferem
+        por elas compartilhem uma biblioteca.
     """
     first, *rest = march.split("_")
     kept: dict[str, str] = {}

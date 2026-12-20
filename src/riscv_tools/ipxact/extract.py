@@ -1,8 +1,8 @@
-"""Extract the entities of a repository from its VHDL.
+"""Extrai as entidades de um repositório a partir do seu VHDL.
 
-The files are analyzed in the order the `provides` manifests give, the
-ones of the repository and those of the repositories mounted below it,
-then the syntax tree of each component is read for its entities.
+Os arquivos são analisados na ordem que os manifestos `provides` dão, os
+do repositório e os dos repositórios montados abaixo dele, e então a
+árvore sintática de cada componente é lida para obter as entidades.
 """
 
 import tempfile
@@ -18,16 +18,16 @@ from riscv_tools.sources.core import workspace
 
 @dataclass(frozen=True)
 class Found:
-    """An entity and the component of the manifest that lists its file.
+    """Uma entidade e o componente do manifesto que lista seu arquivo.
 
     Parameters
     ----------
     entity : Entity
-        The entity read from the VHDL.
+        A entidade lida do VHDL.
     component : str
-        The name of the component in `provides`.
+        O nome do componente em `provides`.
     sources : tuple of str
-        The files of that component, relative to the repository root.
+        Os arquivos desse componente, relativos à raiz do repositório.
     """
 
     entity: Entity
@@ -36,21 +36,21 @@ class Found:
 
 
 def _prepare(root: Path, paths: list[str], scratch: Path) -> dict[Path, Path]:
-    """Choose the file to analyze for each source.
+    """Escolhe o arquivo a analisar para cada fonte.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     paths : list of str
-        The sources, dependencies first, relative to the root.
+        Os fontes, com as dependências primeiro, relativos à raiz.
     scratch : Path
-        Where the reduced files go.
+        Onde os arquivos reduzidos são gravados.
 
     Returns
     -------
     dict of Path to Path
-        The analyzed path of each source, in order, to the original.
+        O caminho analisado de cada fonte, em ordem, para o original.
     """
     chosen: dict[Path, Path] = {}
     for position, name in enumerate(paths):
@@ -67,24 +67,24 @@ def _prepare(root: Path, paths: list[str], scratch: Path) -> dict[Path, Path]:
 def _component(
     root: Path, own: str, name: str, sources: tuple[str, ...]
 ) -> tuple[list[Found], dict[str, str]]:
-    """Read the entities of one component, analyzing its closure.
+    """Lê as entidades de um componente, analisando o fecho dele.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     own : str
-        The name of the repository.
+        O nome do repositório.
     name : str
-        The component name.
+        O nome do componente.
     sources : tuple of str
-        The files of the component.
+        Os arquivos do componente.
 
     Returns
     -------
     tuple of (list of Found, dict of str to str)
-        The entities of the component and, for each one that could not
-        be translated, the reason.
+        As entidades do componente e, para cada uma que não pôde ser
+        convertida, o motivo.
     """
     order = ordered_sources(root, [f"{own}/{name}"])
     with tempfile.TemporaryDirectory() as scratch:
@@ -104,17 +104,17 @@ def _component(
 
 
 class Extraction(NamedTuple):
-    """The result of reading a repository.
+    """O resultado da leitura de um repositório.
 
     Parameters
     ----------
     found : list of Found
-        The entities read.
+        As entidades lidas.
     failures : dict of str to str
-        For each entity, or component when GHDL rejects it, that could
-        not be read, the reason.
+        Para cada entidade, ou componente quando o GHDL o rejeita, que
+        não pôde ser lido, o motivo.
     failed : frozenset of str
-        The components with a failure.
+        Os componentes com falha.
     """
 
     found: list[Found]
@@ -123,28 +123,29 @@ class Extraction(NamedTuple):
 
 
 def extract(root: Path) -> Extraction:
-    """Read every entity the manifest of a repository lists.
+    """Lê todas as entidades que o manifesto de um repositório lista.
 
-    Each component is analyzed with its own closure in a library of its
-    own, because a repository may list two components that declare the
-    same entity (a simulation model next to the real block).
+    Cada componente é analisado com o próprio fecho em uma biblioteca
+    própria, porque um repositório pode listar dois componentes que
+    declaram a mesma entidade (um modelo de simulação ao lado do bloco
+    real).
 
     Parameters
     ----------
     root : Path
-        The repository root (a workspace whose first manifest is the
-        repository's own).
+        A raiz do repositório (um workspace cujo primeiro manifesto é o
+        do próprio repositório).
 
     Returns
     -------
     Extraction
-        The entities with their component, in manifest order, and the
-        components that failed.
+        As entidades com os componentes, na ordem do manifesto, e os
+        componentes que falharam.
 
     Raises
     ------
     ExtractError
-        If the repository has no manifest.
+        Se o repositório não tem manifesto.
     """
     root = root.resolve()
     repositories = workspace(root)

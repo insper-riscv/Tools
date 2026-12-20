@@ -1,7 +1,7 @@
-"""Find and sample profiles by the rules, without expanding them all.
+"""Acha e amostra perfis pelas regras, sem expandir todos.
 
-The number of profiles doubles with each extension, so a name is checked
-against the rules of the specification and a test builds a sample.
+O número de perfis dobra a cada extensão, então um nome é verificado
+contra as regras da especificação e um teste constrói uma amostra.
 """
 
 import itertools
@@ -17,7 +17,7 @@ _ATTEMPTS = 40
 
 
 def _letters(spec: Spec, letters: str) -> set[str] | None:
-    """Read the extensions that the letters of a name stand for."""
+    """Lê as extensões que as letras de um nome representam."""
     by_letter = {
         e.base_letter: e.name for e in spec.extensions if e.base_letter
     }
@@ -27,7 +27,7 @@ def _letters(spec: Spec, letters: str) -> set[str] | None:
 
 
 def _tokens(spec: Spec, tokens: list[str]) -> set[str] | None:
-    """Read the extensions that the `_` tokens of a name stand for."""
+    """Lê as extensões que os tokens `_` de um nome representam."""
     plain = {
         e.name.lower(): e.name
         for e in spec.extensions
@@ -45,7 +45,7 @@ def _tokens(spec: Spec, tokens: list[str]) -> set[str] | None:
 
 
 def _of_base(spec: Spec, base: Base, name: str) -> Profile | None:
-    """Read a name as a profile of one base."""
+    """Lê um nome como um perfil de uma base."""
     head, *tokens = name.split("_")
     if not head.startswith(base.name):
         return None
@@ -59,19 +59,19 @@ def _of_base(spec: Spec, base: Base, name: str) -> Profile | None:
 
 
 def find(spec: Spec, name: str) -> Profile | None:
-    """Find a profile by its name.
+    """Acha um perfil pelo nome.
 
     Parameters
     ----------
     spec : Spec
-        The bases, extensions and rules.
+        As bases, extensões e regras.
     name : str
-        The name of the profile.
+        O nome do perfil.
 
     Returns
     -------
     Profile or None
-        The profile, or None when the specification has no such name.
+        O perfil, ou None quando a especificação não tem esse nome.
     """
     for base in spec.bases:
         found = _of_base(spec, base, name)
@@ -81,7 +81,7 @@ def find(spec: Spec, name: str) -> Profile | None:
 
 
 def _reduced(spec: Spec, present: set[str]) -> frozenset[str]:
-    """Drop the implied extensions and name the complete groups."""
+    """Remove as extensões implicadas e nomeia os grupos completos."""
     for group in (e for e in spec.extensions if e.group):
         on = {
             k for e in spec.extensions if e.name in present for k in e.implies
@@ -100,7 +100,7 @@ def _reduced(spec: Spec, present: set[str]) -> frozenset[str]:
 
 
 def _candidates(spec: Spec, count: int) -> list[set[str]]:
-    """List the sets to try: none, each alone, then spread ones."""
+    """Lista conjuntos: vazio, cada um só, todos e depois espalhados."""
     names = [e.name for e in spec.extensions]
     found: list[set[str]] = [set()]
     found += [{n} for n in names]
@@ -112,22 +112,22 @@ def _candidates(spec: Spec, count: int) -> list[set[str]]:
 
 
 def sample(spec: Spec, count: int) -> list[Profile]:
-    """Pick up to `count` valid profiles, always the same ones.
+    """Escolhe até `count` perfis válidos, sempre os mesmos.
 
-    Each base alone and each extension alone come first, then
-    combinations spread over the space.
+    Cada base sozinha e cada extensão sozinha vêm primeiro, depois
+    combinações espalhadas pelo espaço.
 
     Parameters
     ----------
     spec : Spec
-        The bases, extensions and rules.
+        As bases, extensões e regras.
     count : int
-        The most profiles to return.
+        O máximo de perfis a retornar.
 
     Returns
     -------
     list of Profile
-        Valid profiles with distinct names.
+        Perfis válidos com nomes distintos.
     """
     found: dict[str, Profile] = {}
     for names in _candidates(spec, count):
@@ -142,7 +142,7 @@ def sample(spec: Spec, count: int) -> list[Profile]:
 
 
 def _chosen(groups: Sequence[set[str]], flags: Sequence[bool]) -> set[str]:
-    """Join the groups whose flag is on."""
+    """Une os grupos cujo sinal está ligado."""
     on = [group for group, flag in zip(groups, flags, strict=True) if flag]
     joined: set[str] = set()
     for group in on:
@@ -153,24 +153,25 @@ def _chosen(groups: Sequence[set[str]], flags: Sequence[bool]) -> set[str]:
 def combinations(
     spec: Spec, groups: Sequence[Collection[str]]
 ) -> list[Profile]:
-    """List the valid profiles that turn groups of extensions on or off.
+    """Lista perfis válidos que ligam ou desligam grupos de extensões.
 
-    Every other extension stays off, so the result has at most
-    `2 ** len(groups)` profiles per base however large the matrix is.
+    Todas as outras extensões ficam desligadas, então o resultado tem no
+    máximo `2 ** len(groups)` perfis por base, por maior que seja a
+    matriz.
 
     Parameters
     ----------
     spec : Spec
-        The bases, extensions and rules.
+        As bases, extensões e regras.
     groups : sequence of collection of str
-        The names that go on and off together, as `("Zba", "Zbb",
-        "Zbs")`. A group with a name the specification lacks is
-        skipped.
+        Os nomes que ligam e desligam juntos, como `("Zba", "Zbb",
+        "Zbs")`. Um grupo com um nome que a especificação não tem é
+        ignorado.
 
     Returns
     -------
     list of Profile
-        The valid profiles, with distinct names.
+        Os perfis válidos, com nomes distintos.
     """
     known = {e.name for e in spec.extensions}
     kept = [set(g) for g in groups if set(g) <= known]

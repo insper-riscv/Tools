@@ -1,4 +1,4 @@
-"""Project config helpers, test discovery and golden generation."""
+"""Auxiliares de teste: ELF do Spike, golden e .hex de simulação."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -21,50 +21,49 @@ from riscv_tools.cli.toolchain import (
 def spike_elf(
     cfg: dict[str, Any], name: str, build_dir: Path, root: Path, src: Path
 ) -> Path:
-    """Return the ELF Spike should run for one test.
+    """Retorna o ELF que o Spike deve rodar num teste.
 
-    The ELF is built if needed.
+    O ELF é construído se preciso.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     name : str
-        This test's name; build_dir/{name}.elf must already exist
-        (compiler.compile_test's own output), unless
-        paths.golden_linker_script is configured, in which case a
-        separate build_dir/{name}.golden.elf is built instead.
+        O nome deste teste. build_dir/{name}.elf já precisa existir (a
+        saída de compiler.compile_test), a não ser que
+        paths.golden_linker_script esteja configurado, e então um
+        build_dir/{name}.golden.elf separado é construído.
     build_dir : Path
-        Where the ELFs live.
+        Onde ficam os ELFs.
     root : Path
-        The consuming project's root directory; resolves
+        O diretório raiz do projeto que consome, que resolve
         paths.boot_memory/golden_linker_script.
     src : Path
-        This test's own source file, recompiled against
-        paths.golden_linker_script when configured.
+        A fonte deste teste, recompilada contra
+        paths.golden_linker_script quando configurado.
 
     Returns
     -------
     Path
-        The ELF to hand to Spike.
+        O ELF a entregar ao Spike.
     """
-    # A project with a BOOT_MEMORY/instruction memory/data memory split
-    # (see riscv_tools.boot_memory) can't always hand Spike its normal,
-    # instruction memory-only elf_path: on real hardware the boot memory
-    # is a SEPARATE image, so that ELF has nothing at the address the
-    # program jumps to when it finishes (rv32_wait_restart, the code
-    # that signals HTIF).
+    # Um projeto dividido em BOOT_MEMORY, memória de instruções e de
+    # dados (veja riscv_tools.boot_memory) nem sempre pode dar ao Spike
+    # o elf_path normal, só da memória de instruções. No hardware real a
+    # memória de boot é uma imagem à parte, então esse ELF não tem nada
+    # no endereço para onde o programa salta ao terminar
+    # (rv32_wait_restart, o código que avisa o HTIF).
     #
-    # - emulator.sources: a stand-in for that code (and the tohost/
-    #   fromhost symbols), linked into an ELF built just for Spike, with
-    #   emulator.gcc_flags. No linker script of the project's: the
-    #   toolchain's does the linking (see toolchain.specs).
-    # - paths.golden_linker_script (legacy): the test linked together
-    # with
-    #   the boot memory source (paths.boot_memory) by the project's own
-    #   script, and Spike starts at the boot memory's entry
+    # - emulator.sources é um substituto desse código (e dos símbolos
+    #   tohost/fromhost), ligado num ELF feito só para o Spike, com
+    #   emulator.gcc_flags. Sem linker script do projeto, quem liga é o
+    #   do toolchain (veja toolchain.specs).
+    # - paths.golden_linker_script (legado) liga o teste junto com a
+    #   fonte da memória de boot (paths.boot_memory) pelo script do
+    #   projeto, e o Spike parte da entrada da memória de boot
     #   (emulator.entry_symbol).
-    # - Neither: reuse build_dir/{name}.elf.
+    # - Sem nenhum dos dois, reusa build_dir/{name}.elf.
     golden_linker = optional_path(cfg, root, "golden_linker_script")
     boot_memory_src = optional_path(cfg, root, "boot_memory")
     spike_sources = [root / s for s in cfg["emulator"].get("sources", [])]
@@ -99,27 +98,27 @@ def spike_elf(
 def generate_c_golden(
     cfg: dict[str, Any], test: CTest, build_dir: Path, root: Path
 ) -> Path:
-    """Generate the golden.json of one .c memory test by running it.
+    """Gera o golden.json de um teste .c de memória rodando-o.
 
-    The test's ELF runs under Spike, so the golden always comes from the
-    reference model and never from a hand-written value. The test
-    declares `volatile <type> results[N];` and writes there what it
-    wants checked.
+    O ELF do teste roda no Spike, de modo que o golden vem sempre do
+    modelo de referência e nunca de um valor escrito à mão. O teste
+    declara `volatile <type> results[N];` e escreve ali o que quer que
+    seja conferido.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     test : CTest
-        The test. Its march is passed to Spike as `--isa=`.
-        build_dir/{name}.elf must exist, unless
-        paths.golden_linker_script is set; then
-        build_dir/{name}.golden.elf is built from the source against
-        that script.
+        O teste. O march dele vai ao Spike como `--isa=`.
+        build_dir/{name}.elf precisa existir, a não ser que
+        paths.golden_linker_script esteja definido, e então
+        build_dir/{name}.golden.elf é construído da fonte contra esse
+        script.
     build_dir : Path
-        Where {name}.elf lives and {name}.golden.json gets written.
+        Onde fica {name}.elf e onde {name}.golden.json é escrito.
     root : Path
-        The consuming project's root directory, resolves
+        O diretório raiz do projeto que consome, que resolve
         paths.boot_memory/golden_linker_script.
 
     Returns
@@ -150,25 +149,25 @@ def generate_c_golden(
 def write_sim_hex(
     cfg: dict[str, Any], stem: Path, bin_: Path, hex_: Path, pad_words: int
 ) -> None:
-    """Write the simulation .hex of a test.
+    """Escreve o .hex de simulação de um teste.
 
-    The format is the one that sim.hex_format selects.
+    O formato é o que sim.hex_format escolhe.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     stem : Path
-        The test's build path without extension; `<stem>.elf` is the
-        ELF used for the "verilog" format.
+        O caminho de construção do teste sem extensão. `<stem>.elf` é o
+        ELF usado no formato "verilog".
     bin_ : Path
-        The flat binary used for the "words" format.
+        O binário plano usado no formato "words".
     hex_ : Path
-        Where to write the .hex.
+        Onde escrever o .hex.
     pad_words : int
-        Leading zero words for the "words" format (see
-        bin_to_image.read_words); the "verilog" format carries real
-        addresses instead.
+        Palavras zero no começo do formato "words" (veja
+        bin_to_image.read_words). O formato "verilog" leva endereços
+        reais no lugar delas.
 
     Returns
     -------

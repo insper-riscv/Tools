@@ -1,4 +1,4 @@
-"""The cache of generated libraries, one folder per key, with a lock."""
+"""O cache de bibliotecas geradas, uma pasta por chave, com trava."""
 
 import fcntl
 import shutil
@@ -14,46 +14,46 @@ Check = Callable[[Path], list[str]]
 
 
 class Cache:
-    """A folder of generated libraries.
+    """Uma pasta de bibliotecas geradas.
 
     Parameters
     ----------
     root : Path
-        The folder, created when it is first written.
+        A pasta, criada na primeira escrita.
     """
 
     def __init__(self, root: Path) -> None:
         self.root = root
 
     def folder_of(self, name: str) -> Path:
-        """Name the folder of an entry.
+        """Nomeia a pasta de uma entrada.
 
         Parameters
         ----------
         name : str
-            The folder name of a key.
+            O nome de pasta de uma chave.
 
         Returns
         -------
         Path
-            The folder, which may not exist.
+            A pasta, que pode não existir.
         """
         return self.root / name
 
     def lookup(self, name: str, check: Check) -> Path | None:
-        """Find an entry, checking it.
+        """Procura uma entrada e a confere.
 
         Parameters
         ----------
         name : str
-            The folder name of a key.
+            O nome de pasta de uma chave.
         check : Check
-            Gives the problems of the folder, an empty list when none.
+            Dá os problemas da pasta, uma lista vazia quando não há.
 
         Returns
         -------
         Path or None
-            The folder when it has no problem; None otherwise.
+            A pasta quando ela não tem problema, None caso contrário.
         """
         folder = self.folder_of(name)
         if not folder.is_dir():
@@ -67,17 +67,18 @@ class Cache:
 
     @contextmanager
     def locked(self, name: str) -> Generator[None]:
-        """Hold the lock of an entry, so that one process generates it.
+        """Segura a trava de uma entrada para um só processo a gerar.
 
         Parameters
         ----------
         name : str
-            The folder name of a key.
+            O nome de pasta de uma chave.
 
         Yields
         ------
         None
-            While the lock is held; others of the same key wait.
+            Enquanto a trava está presa. Os demais da mesma chave
+            esperam.
         """
         self.root.mkdir(parents=True, exist_ok=True)
         path = self.root / f".{name}.lock"
@@ -89,38 +90,38 @@ class Cache:
                 fcntl.flock(stream, fcntl.LOCK_UN)
 
     def scratch(self) -> Path:
-        """Make an empty folder in the cache for a generation.
+        """Cria no cache uma pasta vazia para uma geração.
 
         Returns
         -------
         Path
-            The folder, on the same file system as the final ones, so
-            that renaming it into place is atomic.
+            A pasta, no mesmo sistema de arquivos das finais, para que
+            renomeá-la para o lugar seja atômico.
         """
         self.root.mkdir(parents=True, exist_ok=True)
         return Path(tempfile.mkdtemp(prefix=".tmp-", dir=self.root))
 
     def publish(self, name: str, scratch: Path, check: Check) -> Path:
-        """Check a generated folder and put it in its place.
+        """Confere uma pasta gerada e a coloca no lugar.
 
         Parameters
         ----------
         name : str
-            The folder name of the key.
+            O nome de pasta da chave.
         scratch : Path
-            The folder the generator wrote.
+            A pasta que o gerador escreveu.
         check : Check
-            Gives the problems of the folder.
+            Dá os problemas da pasta.
 
         Returns
         -------
         Path
-            The folder of the key.
+            A pasta da chave.
 
         Raises
         ------
         LibsBuildError
-            The folder has a problem.
+            A pasta tem algum problema.
         """
         problems = check(scratch)
         if problems:
@@ -136,7 +137,7 @@ class Cache:
         return final
 
     def _swap(self, scratch: Path, final: Path) -> None:
-        """Replace a folder without removing it under its own name."""
+        """Substitui uma pasta sem removê-la sob o próprio nome."""
         old = Path(tempfile.mkdtemp(prefix=".old-", dir=self.root))
         final.rename(old / final.name)
         try:

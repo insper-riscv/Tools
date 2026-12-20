@@ -1,4 +1,4 @@
-"""The subcommand that lists the source files of a target."""
+"""O subcomando que lista os arquivos fonte de um alvo."""
 
 import argparse
 import sys
@@ -8,23 +8,22 @@ from riscv_tools.sources import SourcesError, ordered_sources
 
 
 def cmd_sources(args: argparse.Namespace) -> None:
-    """Implement `riscv-tools sources`.
+    """Implementa `riscv-tools sources`.
 
-    Prints, one per line, the files of the targets in analysis order
-    (see sources.ordered_sources). Doesn't touch args.config: it only
-    reads the `provides` manifests.
+    Imprime, um por linha, os arquivos dos alvos em ordem de análise
+    (veja sources.ordered_sources). Não mexe em args.config, porque só
+    lê os manifestos `provides`.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.target, args.variant and
-        args.root.
+        Argumentos lidos. Usa args.target, args.variant e args.root.
 
     Returns
     -------
     None
-        Prints the paths; exits the process with status 2 when a target
-        or manifest is invalid.
+        Imprime os caminhos e sai com status 2 quando um alvo ou um
+        manifesto é inválido.
     """
     root = project_root(args)
     try:

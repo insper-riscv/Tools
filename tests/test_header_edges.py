@@ -14,13 +14,13 @@ TOHOST = 0x0002FFF0
 
 
 def test_fromhost_comes_from_the_config() -> None:
-    """A fromhost apart from tohost is the one of the header."""
+    """Um fromhost separado do tohost é o que vai no cabeçalho."""
     text = generate_header(TOHOST, 0x00030000)
     check_in("RV32_FROMHOST_ADDR ((volatile unsigned int *)0x00030000)", text)
 
 
 def test_the_written_header_has_that_fromhost(tmp_path: Path) -> None:
-    """`write_header` passes the address on."""
+    """O `write_header` repassa o endereço."""
     out = tmp_path / "rv32_test.h"
     write_header(TOHOST, out, 0x00030000)
     check_in("*)0x00030000)", out.read_text(encoding="utf-8"))
@@ -31,7 +31,7 @@ def test_the_written_header_has_that_fromhost(tmp_path: Path) -> None:
 )
 @pytest.mark.parametrize("code", ["0x80000000u", "0xFFFFFFFFu"])
 def test_a_large_failure_code_is_not_a_pass(tmp_path: Path, code: str) -> None:
-    """`(code << 1) | 1` must not wrap around to 1."""
+    """`(code << 1) | 1` não pode dar a volta e virar 1."""
     header = generate_header(TOHOST).replace(
         f"((volatile unsigned int *)0x{TOHOST:08X})", "fake_tohost"
     )

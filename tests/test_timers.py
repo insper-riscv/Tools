@@ -1,4 +1,4 @@
-"""Tests for the general-purpose timers of the platform (any number)."""
+"""Testes dos timers de uso geral da plataforma (em qualquer número)."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -25,7 +25,7 @@ UART = {"name": "UART", "base": "0xC0000000", "size": "1K"}
 
 
 def _timer(name: str, base: int, **extra: Any) -> dict[str, Any]:
-    """Write one timer entry, 64 bytes wide."""
+    """Escreve uma entrada de timer, de 64 bytes."""
     return {
         "name": name,
         "kind": "timer",
@@ -38,7 +38,7 @@ def _timer(name: str, base: int, **extra: Any) -> dict[str, Any]:
 def _platform(
     peripherals: list[dict[str, Any]], sources: list[dict[str, Any]] | None
 ) -> dict[str, Any]:
-    """Return a platform with interrupts, the PLIC and the timers."""
+    """Dá uma plataforma com interrupções, o PLIC e os timers."""
     interrupts: dict[str, Any] = {"clock_hz": 50000000, "mtime_hz": 1000000}
     if sources is not None:
         interrupts |= {"plic": {"priority_bits": 3}, "sources": sources}
@@ -59,7 +59,7 @@ def _platform(
 
 
 def _three(tmp_path: Path) -> Path:
-    """Write the platform with UART, the PLIC and three timers."""
+    """Grava a plataforma com UART, o PLIC e três timers."""
     peripherals = [
         UART,
         _timer("TIMER0", 0x80006000),
@@ -73,7 +73,7 @@ def _three(tmp_path: Path) -> Path:
 
 
 def test_three_timers_get_a_window_and_a_line_each(tmp_path: Path) -> None:
-    """The tables list the timers in the order of `peripherals`."""
+    """As tabelas listam os timers na ordem de `peripherals`."""
     text = render_all(_three(tmp_path), tmp_path)[tmp_path / "gen/map_pkg.vhd"]
     check_in("constant TIMER0_BASE : addr_st", text)
     check_in("constant TIMER2_INDEX : natural := 3;", text)
@@ -89,7 +89,7 @@ def test_three_timers_get_a_window_and_a_line_each(tmp_path: Path) -> None:
 
 
 def test_the_header_names_each_timer(tmp_path: Path) -> None:
-    """The runtime header has the base and the line of every timer."""
+    """O header do runtime tem a base e a linha de cada timer."""
     header = render_all(_three(tmp_path), tmp_path)[tmp_path / "gen/rv32.h"]
     check_in("#define RV32_TIMER1_BASE RV32_ADDRESS(0x80006100)", header)
     check_in("#define RV32_IRQ_TIMER0 RV32_ADDRESS(0x00000005)", header)
@@ -97,14 +97,14 @@ def test_the_header_names_each_timer(tmp_path: Path) -> None:
 
 
 def test_the_package_has_no_timer_constant(tmp_path: Path) -> None:
-    """The timers do not become a constant of config_pkg."""
+    """Os timers não viram constante do config_pkg."""
     path = _three(tmp_path)
     text = render_variant(load_platform(path), path, tmp_path)
     check_not_in("HAS_TIMER", text)
 
 
 def test_no_timer_gives_empty_tables(tmp_path: Path) -> None:
-    """Without timers the count is zero and the tables are empty."""
+    """Sem timers a contagem é zero e as tabelas ficam vazias."""
     platform = _platform([UART, CLINT, PLIC], [{"name": "UART", "id": 1}])
     path = write_zicsr_platform(tmp_path, platform)
     text = render_all(path, tmp_path)[tmp_path / "gen/map_pkg.vhd"]
@@ -114,7 +114,7 @@ def test_no_timer_gives_empty_tables(tmp_path: Path) -> None:
 
 
 def test_the_name_timer_is_still_a_timer(tmp_path: Path) -> None:
-    """The entry TIMER with no kind keeps its pinned line."""
+    """A entrada TIMER sem kind mantém a linha fixa."""
     timer = {"name": "TIMER", "base": "0x80000000", "size": 32}
     sources = [{"name": "UART", "id": 1}, {"name": "TIMER", "id": 5}]
     path = write_zicsr_platform(
@@ -128,7 +128,7 @@ def test_the_name_timer_is_still_a_timer(tmp_path: Path) -> None:
 
 
 def test_a_timer_without_a_source_takes_the_old_line(tmp_path: Path) -> None:
-    """One unpinned TIMER lands on 5, where the SoC always put it."""
+    """Um TIMER sem linha fixa cai na 5, onde o SoC sempre o pôs."""
     timer = {"name": "TIMER", "base": "0x80000000", "size": 32}
     path = write_zicsr_platform(
         tmp_path,
@@ -139,7 +139,7 @@ def test_a_timer_without_a_source_takes_the_old_line(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("count", [0, 1, 3, 8])
 def test_the_other_sources_never_move(tmp_path: Path, count: int) -> None:
-    """The listed sources keep their numbers whatever the timers."""
+    """As fontes listadas mantêm os números, haja os timers que for."""
     timers = [_timer(f"T{i}", 0x80006000 + 0x100 * i) for i in range(count)]
     listed = [
         {"name": "UART", "id": 1},
@@ -156,7 +156,7 @@ def test_the_other_sources_never_move(tmp_path: Path, count: int) -> None:
 
 
 def test_timers_without_a_plic_have_no_line(tmp_path: Path) -> None:
-    """With no PLIC the table of lines is zero."""
+    """Sem PLIC a tabela de linhas é zero."""
     platform = _platform([_timer("T0", 0x80006000), CLINT], None)
     path = write_zicsr_platform(tmp_path, platform)
     text = render_all(path, tmp_path)[tmp_path / "gen/map_pkg.vhd"]
@@ -180,7 +180,7 @@ def test_timers_without_a_plic_have_no_line(tmp_path: Path) -> None:
 def test_a_wrong_timer_is_refused(
     tmp_path: Path, change: dict[str, Any], message: str
 ) -> None:
-    """Kind, window size, name and alignment are checked."""
+    """Tipo, tamanho da janela, nome e alinhamento são conferidos."""
     timer = _timer("T0", 0x80006000) | change
     path = write_zicsr_platform(
         tmp_path, _platform([timer, CLINT, PLIC], [{"name": "UART", "id": 1}])
@@ -190,7 +190,7 @@ def test_a_wrong_timer_is_refused(
 
 
 def test_two_timers_may_not_overlap(tmp_path: Path) -> None:
-    """The windows of two timers are checked like any other pair."""
+    """As janelas de dois timers são conferidas como qualquer par."""
     timers = [_timer("T0", 0x80006000), _timer("T1", 0x80006000)]
     path = write_zicsr_platform(
         tmp_path,
@@ -201,7 +201,7 @@ def test_two_timers_may_not_overlap(tmp_path: Path) -> None:
 
 
 def test_a_timer_cannot_take_a_fixed_line(tmp_path: Path) -> None:
-    """A source id that the SoC gives to the UART is refused."""
+    """Um id de fonte que o SoC dá à UART é recusado."""
     sources = [{"name": "T0", "id": 1}]
     path = write_zicsr_platform(
         tmp_path,
@@ -212,12 +212,12 @@ def test_a_timer_cannot_take_a_fixed_line(tmp_path: Path) -> None:
 
 
 def _spec(platform: dict[str, Any]) -> TopSpec:
-    """Stand in for the top, whose timer generics read the platform."""
+    """Imita o topo, cujos generics de timer leem a plataforma."""
     return cast(TopSpec, SimpleNamespace(platform=platform))
 
 
 def test_the_board_top_passes_the_timer_tables(tmp_path: Path) -> None:
-    """The generated top gives the SoC one timer per table row."""
+    """O topo gerado dá ao SoC um timer por linha da tabela."""
     platform = load_platform(_three(tmp_path))
     check_equal(
         timer_generics(_spec(platform)),
@@ -226,12 +226,12 @@ def test_the_board_top_passes_the_timer_tables(tmp_path: Path) -> None:
 
 
 def test_the_board_top_without_timers_is_unchanged() -> None:
-    """A platform with no timer adds no generic to the top."""
+    """Uma plataforma sem timer não soma generic ao topo."""
     check_equal(timer_generics(_spec({"peripherals": []})), [])
 
 
 def test_the_file_uses_the_block_format(tmp_path: Path) -> None:
-    """The platform file has `memory` blocks and peripherals by name."""
+    """A plataforma tem blocos `memory` e periféricos por nome."""
     text = _three(tmp_path).read_text()
     check_in("memory:\n  boot:", text)
     check_in("peripherals:\n  UART:", text)
@@ -240,7 +240,7 @@ def test_the_file_uses_the_block_format(tmp_path: Path) -> None:
 
 
 def test_a_timer_must_give_its_size(tmp_path: Path) -> None:
-    """The entry of a timer needs `size`, unlike a block of groups."""
+    """A entrada de um timer pede `size`, ao contrário do grupo."""
     timer = {"name": "T0", "kind": "timer", "base": "0x80006000"}
     path = write_zicsr_platform(
         tmp_path, _platform([timer, CLINT, PLIC], [{"name": "UART", "id": 1}])

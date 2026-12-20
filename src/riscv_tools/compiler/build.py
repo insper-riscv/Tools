@@ -1,4 +1,4 @@
-"""Compiles one bare-metal test source (.c or .S) into a flat binary."""
+"""Compila uma fonte de teste bare-metal (.c ou .S) em binário plano."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,38 +19,39 @@ from riscv_tools.libs_build.integration import library_flags
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 _LIBC_FLAGS = {
-    # No libc: a project needing malloc() and friends supplies its own
-    # (paths.syscalls). Safe with any toolchain, including a downloaded
-    # one whose bundled libc.a targets another ABI (the riscv-collab
-    # release ships a single rv32imafdc/hard-float one, unusable with
+    # Sem libc: um projeto que precise de malloc() e afins fornece os
+    # seus (paths.syscalls). Seguro com qualquer toolchain, inclusive
+    # uma baixada cuja libc.a embutida é de outra ABI (o release do
+    # riscv-collab traz uma só, rv32imafdc/hard-float, inutilizável com
     # -mabi=ilp32).
     "none": ["-nostdlib"],
-    # picolibc, for a toolchain configured with it (insper-riscv/Infra's
-    # GCC_SETUP.md builds one for rv32i/ilp32). picolibc.specs turns on
-    # --gc-sections, which drops every section a link script doesn't
-    # KEEP or reach from its entry, so it is switched off again.
+    # picolibc, para uma toolchain configurada com ela (o GCC_SETUP.md
+    # de insper-riscv/Infra constrói uma para rv32i/ilp32). O
+    # picolibc.specs liga --gc-sections, que descarta toda seção que o
+    # linker script não mantém com KEEP nem alcança pela entrada, por
+    # isso é desligado.
     "picolibc": ["--specs=picolibc.specs", "-Wl,--no-gc-sections"],
 }
 
 
 def libc_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
-    """Return the gcc flags that select the C library (toolchain.libc).
+    """Devolve as flags do gcc que escolhem a libc (toolchain.libc).
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; `libc` is "none" (the
-        default) or "picolibc".
+        A seção `toolchain:` da configuração do projeto; `libc` é "none"
+        (o padrão) ou "picolibc".
 
     Returns
     -------
     list of str
-        The flags to place on the gcc command line.
+        As flags a pôr na linha de comando do gcc.
 
     Raises
     ------
     ValueError
-        `libc` is neither "none" nor "picolibc".
+        `libc` não é "none" nem "picolibc".
     """
     libc = str(toolchain_cfg.get("libc", "none"))
     if libc not in _LIBC_FLAGS:
@@ -62,20 +63,19 @@ def libc_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
 
 
 def _linker_script_flags(linker: Path | None) -> list[str]:
-    """Return the gcc flags that select a project's own linker script.
+    """Devolve as flags do gcc que escolhem o linker script do projeto.
 
     Parameters
     ----------
     linker : Path or None
-        The project's linker script, or None to leave it to the
-        toolchain.
+        O linker script do projeto, ou None para deixar com a toolchain.
 
     Returns
     -------
     list of str
-        `-T <script>` plus `-L` for its directory (ld's own `INCLUDE`
-        only searches the process cwd plus -L dirs, NOT the including
-        script's own directory), or an empty list.
+        `-T <script>` mais `-L` para a pasta dele (o `INCLUDE` do ld só
+        procura no cwd do processo e nas pastas de -L, NÃO na pasta do
+        script que inclui), ou uma lista vazia.
     """
     if linker is None:
         return []
@@ -84,27 +84,27 @@ def _linker_script_flags(linker: Path | None) -> list[str]:
 
 @dataclass(frozen=True)
 class LinkSetup:
-    """What goes into the link of a test besides the test itself.
+    """O que entra na ligação de um teste além do próprio teste.
 
     Attributes
     ----------
     crt0 : Path or None
-        Path to the project's crt0.S, compiled and linked in alongside
-        the test (which also turns the toolchain's startup files off).
-        None to use the toolchain's crt0.
+        Caminho do crt0.S do projeto, compilado e ligado junto com o
+        teste (o que também desliga os arquivos de startup da
+        toolchain). None para usar o crt0 da toolchain.
     linker : Path or None
-        Path to the project's linker script, passed as `-T`. None to
-        use the toolchain's (picolibc.ld, which the GCC driver adds
-        when it sees no `-T`).
+        Caminho do linker script do projeto, passado como `-T`. None
+        para usar o da toolchain (picolibc.ld, que o driver do GCC
+        acrescenta quando não vê `-T`).
     extra_sources : list of Path
-        Additional source files compiled in alongside crt0 and the test,
-        before the test on the command line (for example a shared
-        bootloader linked into one self-contained ELF). Empty by
-        default.
+        Fontes adicionais compiladas junto com o crt0 e o teste, antes
+        do teste na linha de comando (por exemplo um bootloader
+        compartilhado ligado num único ELF autocontido). Vazia por
+        padrão.
     link_flags : list of str
-        Extra gcc arguments placed before the sources (for that
-        combined ELF: where the boot memory's sections go, the entry
-        symbol). Empty by default.
+        Argumentos extras do gcc postos antes das fontes (para esse ELF
+        combinado: onde vão as seções da memória de boot, o símbolo de
+        entrada). Vazia por padrão.
     """
 
     crt0: Path | None = None
@@ -115,29 +115,30 @@ class LinkSetup:
 
 @dataclass(frozen=True)
 class BuildSetup:
-    """The build settings shared by every test of a project.
+    """As configurações de build comuns a todos os testes do projeto.
 
     Attributes
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; needs `gcc` and
-        `objcopy` (binary names or full paths). `specs`, when set,
-        must be a path that resolves from the current directory (the
-        CLI makes it absolute).
+        A seção `toolchain:` da configuração do projeto; precisa de
+        `gcc` e `objcopy` (nomes de binário ou caminhos completos).
+        `specs`, quando definido, tem de ser um caminho que se resolve a
+        partir do diretório atual (a CLI o torna absoluto).
     isa_cfg : dict of {str: Any}
-        The project's `isa:` config section, passed through to
+        A seção `isa:` da configuração do projeto, repassada a
         headers.parse_header.
     default_timeout_seconds : float
-        Timeout to use if a test has no `// RV32_TIMEOUT_S:` header,
-        passed through to headers.parse_header.
+        Timeout usado se um teste não tem o cabeçalho
+        `// RV32_TIMEOUT_S:`, repassado a headers.parse_header.
     include_dir : Path
-        Passed as `-I`, where `rv32_test.h` lives.
+        Passado como `-I`, onde está o `rv32_test.h`.
     include_dirs : list of Path
-        More `-I` folders, after `include_dir` (the headers of a library
-        the project builds, such as an RTOS kernel). Empty by default.
+        Mais pastas de `-I`, depois de `include_dir` (os cabeçalhos de
+        uma biblioteca que o projeto constrói, como um kernel de RTOS).
+        Vazia por padrão.
     link : LinkSetup
-        Startup file, linker script and extra link inputs. The
-        defaults use the toolchain's own.
+        Arquivo de startup, linker script e entradas extras da ligação.
+        Os padrões usam os da própria toolchain.
     """
 
     toolchain_cfg: dict[str, Any]
@@ -149,17 +150,18 @@ class BuildSetup:
 
 
 def abi_for(march: str) -> str:
-    """Pick the ABI that goes with a `-march` value.
+    """Escolhe a ABI que acompanha um valor de `-march`.
 
     Parameters
     ----------
     march : str
-        The `-march` value (see headers.canonical_march).
+        O valor de `-march` (ver headers.canonical_march).
 
     Returns
     -------
     str
-        `ilp32e` for the RV32E base (16 registers), `ilp32` otherwise.
+        `ilp32e` para a base RV32E (16 registradores), `ilp32` caso
+        contrário.
     """
     return "ilp32e" if march.startswith("rv32e") else "ilp32"
 
@@ -170,21 +172,20 @@ C_STANDARD_FLAGS = ["-std=gnu23", "-Wall", "-Wextra", "-Werror"]
 
 
 def optimize_flags(march: str, cxx: bool = False) -> list[str]:
-    """Return the gcc flags that pick the ISA, the ABI, -Os and GNU23.
+    """Devolve as flags do gcc que escolhem ISA, ABI, -Os e GNU23.
 
     Parameters
     ----------
     march : str
-        The `-march` value (see headers.canonical_march).
+        O valor de `-march` (ver headers.canonical_march).
     cxx : bool
-        True for a C++ source, which is held to `CXX_STANDARD_FLAGS`
-        instead.
+        True para uma fonte C++, que segue `CXX_STANDARD_FLAGS`.
 
     Returns
     -------
     list of str
-        The flags shared by every compile of a test source, ending
-        with `C_STANDARD_FLAGS` (or `CXX_STANDARD_FLAGS`).
+        As flags comuns a toda compilação de uma fonte de teste,
+        terminando com `C_STANDARD_FLAGS` (ou `CXX_STANDARD_FLAGS`).
     """
     return [
         f"-march={march}",
@@ -196,27 +197,27 @@ def optimize_flags(march: str, cxx: bool = False) -> list[str]:
 
 
 def c_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
-    """Read `toolchain.cflags`, the flags of C and assembly sources.
+    """Lê `toolchain.cflags`, as flags das fontes C e assembly.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section.
+        A seção `toolchain:` da configuração do projeto.
 
     Returns
     -------
     list of str
-        The flags, such as `-DCONFIG_X=1`, in the order they were
-        written (empty when absent). They go to the compile of every C
-        and assembly source of a test: the test and `paths.sources`.
-        The C++ test itself takes `cxx_options` instead, and the boot
-        memory, the C-to-assembly listing and the NOR programmer take
-        neither.
+        As flags, como `-DCONFIG_X=1`, na ordem em que foram escritas
+        (vazia quando ausente). Elas vão para a compilação de toda fonte
+        C e assembly de um teste: o teste e `paths.sources`. O teste C++
+        em si recebe `cxx_options`, e a memória de boot, a listagem de C
+        para assembly e o programador da NOR não recebem nenhuma das
+        duas.
 
     Raises
     ------
     ValueError
-        `cflags` is not a list of strings.
+        `cflags` não é uma lista de strings.
     """
     flags = cast("object", toolchain_cfg.get("cflags") or [])
     if not isinstance(flags, list) or not all(
@@ -227,17 +228,18 @@ def c_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
 
 
 def include_flags(setup: BuildSetup) -> list[str]:
-    """Give the `-I` flags of a project.
+    """Dá as flags `-I` de um projeto.
 
     Parameters
     ----------
     setup : BuildSetup
-        The build settings; uses `include_dir` and `include_dirs`.
+        As configurações de build; usa `include_dir` e `include_dirs`.
 
     Returns
     -------
     list of str
-        `-I` for `include_dir`, then one for each of `include_dirs`.
+        `-I` para `include_dir`, depois um para cada item de
+        `include_dirs`.
     """
     return [
         f"-I{folder}" for folder in (setup.include_dir, *setup.include_dirs)
@@ -245,19 +247,20 @@ def include_flags(setup: BuildSetup) -> list[str]:
 
 
 def run_gcc(toolchain_cfg: dict[str, Any], args: list[str]) -> None:
-    """Run the project's gcc with args, raising if it fails.
+    """Executa o gcc do projeto com args, levantando exceção se falhar.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; needs `gcc`.
+        A seção `toolchain:` da configuração do projeto; precisa de
+        `gcc`.
     args : list of str
-        Everything after the gcc binary on the command line.
+        Tudo o que vem depois do binário do gcc na linha de comando.
 
     Raises
     ------
     subprocess.CalledProcessError
-        gcc exited non-zero.
+        O gcc saiu com código diferente de zero.
     """
     run_tool(
         [str(toolchain_cfg["gcc"]), *args],
@@ -268,21 +271,22 @@ def run_gcc(toolchain_cfg: dict[str, Any], args: list[str]) -> None:
 
 
 def elf_to_bin(toolchain_cfg: dict[str, Any], elf: Path, bin_: Path) -> None:
-    """Write an ELF's loadable content as a flat binary.
+    """Grava o conteúdo carregável de um ELF como binário plano.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; needs `objcopy`.
+        A seção `toolchain:` da configuração do projeto; precisa de
+        `objcopy`.
     elf : Path
-        Linked ELF to convert.
+        ELF já ligado a converter.
     bin_ : Path
-        Path to write the flat binary to (overwritten if it exists).
+        Caminho onde gravar o binário plano (sobrescrito se existir).
 
     Raises
     ------
     subprocess.CalledProcessError
-        `objcopy` failed.
+        O `objcopy` falhou.
     """
     run_tool(
         [str(toolchain_cfg["objcopy"]), "-O", "binary", str(elf), str(bin_)],
@@ -295,34 +299,34 @@ def elf_to_bin(toolchain_cfg: dict[str, Any], elf: Path, bin_: Path) -> None:
 def compile_test(
     setup: BuildSetup, c_file: Path, name: str, build_dir: Path
 ) -> tuple[Path, str, str, float]:
-    """Compile one bare-metal test source (.c or .S) into a flat binary.
+    """Compila um teste bare-metal (.c ou .S) num binário plano.
 
-    With `toolchain.specs`, the test is a hosted program linked by
-    `--specs=<file>` against the toolchain's own crt0 and linker script,
-    so crt0 and linker are None. Without it, the project's own crt0 and
-    linker script are linked in.
+    Com `toolchain.specs`, o teste é um programa hospedado, ligado por
+    `--specs=<file>` contra o crt0 e o linker script da própria
+    toolchain, então crt0 e linker são None. Sem ele, o crt0 e o linker
+    script do próprio projeto entram na ligação.
 
     Parameters
     ----------
     setup : BuildSetup
-        The build settings shared by every test of the project.
+        As configurações de build comuns a todos os testes do projeto.
     c_file : Path
-        Path to the test source (.c or .S) to compile.
+        Caminho da fonte do teste (.c ou .S) a compilar.
     name : str
-        This test's name, used for the output .elf/.bin basename,
-        not necessarily c_file.stem, since every test source is
-        conventionally named `src.c`/`src.S` inside its own
-        <c_dir|asm_dir>/<name>/ folder (see cli.py's test discovery).
+        Nome deste teste, usado no nome base do .elf/.bin de saída, que
+        não é necessariamente c_file.stem, já que toda fonte de teste se
+        chama por convenção `src.c`/`src.S` dentro de sua própria pasta
+        <c_dir|asm_dir>/<name>/ (ver a descoberta de testes em cli.py).
     build_dir : Path
-        Directory to write the .elf/.bin into (created if missing).
+        Diretório onde gravar o .elf/.bin (criado se não existir).
 
     Returns
     -------
     tuple of (Path, str, str, float)
-        A (bin_path, march, kind, timeout_s) tuple: the path to the
-        flat .bin produced (build_dir/<name>.bin), and the
-        march/kind/timeout_s resolved from c_file's header comments
-        (see headers.parse_header).
+        Uma tupla (bin_path, march, kind, timeout_s): o caminho do .bin
+        plano produzido (build_dir/<name>.bin) e o march/kind/timeout_s
+        obtidos dos comentários de cabeçalho de c_file (ver
+        headers.parse_header).
     """
     toolchain_cfg = setup.toolchain_cfg
     crt0 = setup.link.crt0
@@ -336,8 +340,8 @@ def compile_test(
 
     cxx = is_cxx_source(c_file)
     runtime_flags = _runtime_flags(toolchain_cfg, march, setup.link, cxx)
-    # The g++ driver would take a .c file for C++, so the C and assembly
-    # sources of a C++ test are compiled apart, as C.
+    # O driver g++ tomaria um arquivo .c por C++, então as fontes C e
+    # assembly de um teste C++ são compiladas à parte, como C.
     sources = (
         _compile_extras(
             setup, march, runtime_flags, build_dir / f"{name}.extras"
@@ -354,15 +358,15 @@ def compile_test(
             *optimize_flags(march, cxx),
             *(cxx_options(toolchain_cfg) if cxx else c_flags(toolchain_cfg)),
             *runtime_flags,
-            # Own startup file: the toolchain's are turned off.
+            # Arquivo de startup próprio: os da toolchain são omitidos.
             *(["-nostartfiles"] if crt0 is not None else []),
             *include_flags(setup),
             *_linker_script_flags(setup.link.linker),
-            # A memory test is checked through its `results` array,
-            # which it may only declare (a test that just checks .bss
-            # is zeroed never reads it). The toolchain's linker script
-            # collects unreferenced sections (--gc-sections), so the
-            # symbol is named as needed to keep it.
+            # Um teste de memória é conferido pelo vetor `results`, que
+            # ele pode só declarar (um teste que só confere se o .bss
+            # está zerado nunca o lê). O linker script da toolchain
+            # descarta seções sem referência (--gc-sections), então o
+            # símbolo é marcado como necessário para mantê-lo.
             *(
                 ["-Wl,--undefined=results"]
                 if kind == "memory" and c_file.suffix != ".S"
@@ -383,25 +387,26 @@ def compile_test(
 def _runtime_flags(
     toolchain_cfg: dict[str, Any], march: str, link: LinkSetup, cxx: bool
 ) -> list[str]:
-    """Return the runtime flags, the generated libraries first.
+    """Devolve as flags de runtime, com as bibliotecas geradas primeiro.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section.
+        A seção `toolchain:` da configuração do projeto.
     march : str
-        The `-march` value of the test.
+        O valor de `-march` do teste.
     link : LinkSetup
-        The startup file and linker script of the project, if any.
+        O arquivo de startup e o linker script do projeto, se houver.
     cxx : bool
-        True when the test is a C++ source.
+        True quando o teste é uma fonte C++.
 
     Returns
     -------
     list of str
-        The options of the libraries generated on demand (`libs_cache`),
-        which go before the ones of the image, and then the flags of
-        `_image_runtime_flags`. A link without a C library needs none.
+        As opções das bibliotecas geradas sob demanda (`libs_cache`),
+        que vêm antes das da imagem, e depois as flags de
+        `_image_runtime_flags`. Uma ligação sem biblioteca C não precisa
+        de nenhuma biblioteca gerada.
     """
     uses_libc = cxx or bool(toolchain_cfg.get("specs"))
     uses_libc = uses_libc or toolchain_cfg.get("libc") == "picolibc"
@@ -423,37 +428,37 @@ def _image_runtime_flags(
     cxx: bool,
     generated: bool,
 ) -> list[str]:
-    """Return the flags that choose the runtime a test links against.
+    """Devolve as flags que escolhem o runtime com que o teste liga.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section.
+        A seção `toolchain:` da configuração do projeto.
     march : str
-        The `-march` value of the test.
+        O valor de `-march` do teste.
     link : LinkSetup
-        The startup file and linker script of the project, if any.
+        O arquivo de startup e o linker script do projeto, se houver.
     cxx : bool
-        True when the test is a C++ source.
+        True quando o teste é uma fonte C++.
     generated : bool
-        True when the libraries of the test come from the cache, so the
-        image need not have a `libstdc++` for its variant.
+        True quando as bibliotecas do teste vêm do cache, de modo que a
+        imagem não precisa ter uma `libstdc++` para a variante dele.
 
     Returns
     -------
     list of str
-        `--specs=<file>` with `toolchain.specs`; for C++ without it,
-        the picolibc flags of `cxx_flags`; otherwise
-        `-ffreestanding` and the flags of `libc_flags`.
+        `--specs=<file>` com `toolchain.specs`; para C++ sem ele, as
+        flags da picolibc de `cxx_flags`; caso contrário,
+        `-ffreestanding` e as flags de `libc_flags`.
 
     Raises
     ------
     ValueError
-        A C++ source without `toolchain.cxx: true`, or with the
-        project's own `crt0` (it would leave out the objects that
-        register the unwind frames).
+        Uma fonte C++ sem `toolchain.cxx: true`, ou com o `crt0` do
+        próprio projeto (ele deixaria de fora os objetos que registram
+        os quadros de unwind).
     CxxLibraryMissingError
-        The toolchain has no `libstdc++` for the variant of the test.
+        A toolchain não tem `libstdc++` para a variante do teste.
     """
     specs = toolchain_cfg.get("specs")
     if cxx:
@@ -466,10 +471,10 @@ def _image_runtime_flags(
             )
         if not generated:
             require_libstdcxx(toolchain_cfg, march, abi_for(march))
-    # A specs file describes a hosted platform: main() returns to the
-    # crt0, which calls exit(), so the compiler must not be told the
-    # program is freestanding (that also drops main's implicit return
-    # 0).
+    # Um arquivo specs descreve uma plataforma hospedada: main() retorna
+    # ao crt0, que chama exit(), então o compilador não pode ouvir que o
+    # programa é freestanding (isso também tira o return 0 implícito de
+    # main).
     if specs:
         return [f"--specs={specs}"]
     if cxx:
@@ -483,23 +488,24 @@ def _compile_extras(
     runtime_flags: list[str],
     out_dir: Path,
 ) -> list[str]:
-    """Compile the extra sources of a C++ test into objects, as C.
+    """Compila em objetos, como C, as fontes extras de um teste C++.
 
     Parameters
     ----------
     setup : BuildSetup
-        The build settings; `link.extra_sources` is what is compiled.
+        As configurações de build; `link.extra_sources` é o que se
+        compila.
     march : str
-        The `-march` value of the test.
+        O valor de `-march` do teste.
     runtime_flags : list of str
-        The runtime flags of the test.
+        As flags de runtime do teste.
     out_dir : Path
-        Directory for the objects (created if missing).
+        Diretório dos objetos (criado se não existir).
 
     Returns
     -------
     list of str
-        The object files, in the order of the sources.
+        Os arquivos objeto, na ordem das fontes.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     objects: list[str] = []
@@ -527,21 +533,23 @@ def _compile_extras(
 def elf_to_verilog_hex(
     toolchain_cfg: dict[str, Any], elf: Path, hex_path: Path
 ) -> None:
-    """Write an ELF's loadable content as a Verilog-style hex file.
+    """Grava o conteúdo carregável de um ELF como hex no estilo Verilog.
 
-    Uses `objcopy -O verilog` with one 32-bit word per entry. The file
-    has a `@<word address>` line wherever the image starts or jumps, so
-    a program linked above address 0 keeps its real word address and
-    needs no leading zero padding; four words share a line.
+    Usa `objcopy -O verilog` com uma palavra de 32 bits por entrada. O
+    arquivo tem uma linha `@<endereço de palavra>` sempre que a imagem
+    começa ou salta, então um programa ligado acima do endereço 0
+    mantém seu endereço de palavra real e não precisa de preenchimento
+    com zeros no início; quatro palavras dividem uma linha.
 
     Parameters
     ----------
     toolchain_cfg : dict of {str: Any}
-        The project's `toolchain:` config section; needs `objcopy`.
+        A seção `toolchain:` da configuração do projeto; precisa de
+        `objcopy`.
     elf : Path
-        Linked ELF to convert.
+        ELF já ligado a converter.
     hex_path : Path
-        Path to write the hex file to (overwritten if it exists).
+        Caminho onde gravar o arquivo hex (sobrescrito se existir).
 
     Returns
     -------
@@ -550,7 +558,7 @@ def elf_to_verilog_hex(
     Raises
     ------
     subprocess.CalledProcessError
-        `objcopy` failed.
+        O `objcopy` falhou.
     """
     run_tool(
         [

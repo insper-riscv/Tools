@@ -1,4 +1,4 @@
-"""The commands a project runs, built from its manifest."""
+"""Os comandos que um projeto executa, montados pelo manifesto dele."""
 
 import sys
 from pathlib import Path
@@ -11,21 +11,21 @@ _MODULE = [sys.executable, "-m", "riscv_tools.cli"]
 
 
 def _program(project: Path, manifest: Manifest, *args: str) -> list[str]:
-    """Build a `program` command for the platform of the project.
+    """Monta um comando `program` para a plataforma do projeto.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
     *args : str
-        Options and arguments of `program`.
+        Opções e argumentos de `program`.
 
     Returns
     -------
     list of str
-        The command; run it with the checkout as the working folder.
+        O comando; execute-o com o checkout como pasta de trabalho.
     """
     return [
         *_MODULE,
@@ -43,27 +43,27 @@ def _program(project: Path, manifest: Manifest, *args: str) -> list[str]:
 def build_command(
     project: Path, manifest: Manifest, stop_after: str
 ) -> list[str]:
-    """Build the command that compiles the Quartus project.
+    """Monta o comando que compila o projeto Quartus.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
     stop_after : str
-        The last Quartus step to run: `map`, `fit` or `sta`.
+        A última etapa do Quartus a rodar: `map`, `fit` ou `sta`.
 
     Returns
     -------
     list of str
-        The command; it does not program the board.
+        O comando; ele não programa a placa.
 
     Raises
     ------
     ValueError
-        If `stop_after` is not a known step, or the project has no
-        board, as a simulation or an ASIC.
+        Se `stop_after` não é uma etapa conhecida, ou o projeto não tem
+        placa, como uma simulação ou um ASIC.
     """
     if not manifest.board:
         raise ValueError("this project has no board to build for")
@@ -75,22 +75,22 @@ def build_command(
 
 
 def config_of_tests(project: Path, manifest: Manifest) -> Path:
-    """Locate the config of the `Tests` repository for the platform.
+    """Localiza a config do repositório `Tests` para a plataforma.
 
-    Programming the board with an image needs the build folder that
-    only the configuration of `Tests` names, so `flash` runs on it.
+    Programar a placa com uma imagem exige a pasta de build que só a
+    configuração do `Tests` nomeia, então o `flash` roda com ela.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
 
     Returns
     -------
     Path
-        The `config.<slug>.yaml` under `Tests/tools/riscv_build`.
+        O `config.<slug>.yaml` sob `Tests/tools/riscv_build`.
     """
     return (
         project
@@ -101,20 +101,20 @@ def config_of_tests(project: Path, manifest: Manifest) -> Path:
 
 
 def flash_folder(project: Path, manifest: Manifest) -> Path:
-    """Locate the folder the programming of the board runs in.
+    """Localiza a pasta em que a programação da placa roda.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
 
     Returns
     -------
     Path
-        The workspace of a project on the Platform base, or the `Tests`
-        folder of an older one.
+        O workspace de um projeto sobre a base Platform, ou a pasta
+        `Tests` de um mais antigo.
     """
     if manifest.has_platform_base(project):
         return manifest.repo_path(project)
@@ -122,34 +122,34 @@ def flash_folder(project: Path, manifest: Manifest) -> Path:
 
 
 def flash_command(project: Path, manifest: Manifest, image: Path) -> list[str]:
-    """Build the command that programs the board with an image.
+    """Monta o comando que programa a placa com uma imagem.
 
-    The board is locked while it runs, waiting if someone else has it.
-    A project on the Platform base programs on its own configuration;
-    an older one on the configuration of `Tests`, which names the build
-    folder the `.mif` is merged in.
+    A placa fica travada enquanto ele roda, esperando se outra pessoa
+    estiver com ela. Um projeto sobre a base Platform programa com a
+    própria configuração; um mais antigo, com a configuração do `Tests`,
+    que nomeia a pasta de build em que o `.mif` é mesclado.
 
     Parameters
     ----------
     project : Path
-        The project folder.
+        A pasta do projeto.
     manifest : Manifest
-        The project.
+        O projeto.
     image : Path
-        The `.mif` of the program.
+        O `.mif` do programa.
 
     Returns
     -------
     list of str
-        The command; run it in the folder `flash_folder` names.
+        O comando; execute-o na pasta que `flash_folder` indica.
 
     Raises
     ------
     FileNotFoundError
-        If the `Tests` configuration of an older project does not exist
-        yet.
+        Se a configuração do `Tests` de um projeto antigo ainda não
+        existe.
     ValueError
-        If the project has no board, as a simulation or an ASIC.
+        Se o projeto não tem placa, como uma simulação ou um ASIC.
     """
     if not manifest.board:
         raise ValueError("this project has no board to program")

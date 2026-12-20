@@ -1,4 +1,4 @@
-"""The local copy of the base: the `Platform` and the four modules."""
+"""A cópia local da base, o `Platform` e os quatro módulos."""
 
 import os
 import shutil
@@ -25,13 +25,13 @@ _REMOTE_TIMEOUT_S = 30
 
 
 def default_base() -> Path:
-    """Give the folder of the copy when none is named.
+    """Dá a pasta da cópia quando nenhuma é informada.
 
     Returns
     -------
     Path
-        `RISCV_TOOLS_BASE`, else `riscv-tools/base` in the cache folder
-        of the user.
+        `RISCV_TOOLS_BASE` ou, sem ela, `riscv-tools/base` na pasta de
+        cache do usuário.
     """
     named = os.environ.get(BASE_ENV)
     if named:
@@ -41,7 +41,7 @@ def default_base() -> Path:
 
 
 def _git(folder: Path, *args: str) -> str | None:
-    """Run a `git` query, giving None when it cannot answer."""
+    """Faz uma consulta `git` e dá None quando ela não responde."""
     try:
         done = run_tool(
             ["git", "-C", str(folder), *args],
@@ -62,34 +62,34 @@ def _git(folder: Path, *args: str) -> str | None:
 
 
 def commit_of(folder: Path) -> str | None:
-    """Give the commit of a checkout, None when there is none."""
+    """Dá o commit de um checkout, ou None quando não há."""
     if not (folder / ".git").exists():
         return None
     return _git(folder, "rev-parse", "HEAD")
 
 
 def present(base: Path) -> bool:
-    """Tell whether a folder holds a copy of the base."""
+    """Diz se uma pasta tem uma cópia da base."""
     return commit_of(base / PLATFORM_FOLDER) is not None
 
 
 def require(base: Path) -> Path:
-    """Give the copy of the base, or say that there is none.
+    """Dá a cópia da base ou avisa que não há nenhuma.
 
     Parameters
     ----------
     base : Path
-        Folder of the copy.
+        Pasta da cópia.
 
     Returns
     -------
     Path
-        The same folder.
+        A mesma pasta.
 
     Raises
     ------
     ApiError
-        `base_missing` when the folder holds no copy.
+        `base_missing` quando a pasta não tem cópia.
     """
     if not present(base):
         raise ApiError(
@@ -99,19 +99,19 @@ def require(base: Path) -> Path:
 
 
 def status(base: Path, *, remote: bool) -> dict[str, Any]:
-    """Describe the copy of the base.
+    """Descreve a cópia da base.
 
     Parameters
     ----------
     base : Path
-        Folder of the copy.
+        Pasta da cópia.
     remote : bool
-        Ask the remote for its current commit.
+        Pergunta ao remoto o commit atual dele.
 
     Returns
     -------
     dict of {str: Any}
-        The fields of the contract; without a copy they are null.
+        Os campos do contrato, nulos quando não há cópia.
     """
     platform = base / PLATFORM_FOLDER
     found: dict[str, Any] = {
@@ -139,19 +139,19 @@ def status(base: Path, *, remote: bool) -> dict[str, Any]:
 
 
 def fetch(base: Path, source: str = DEFAULT_SOURCE) -> None:
-    """Download a new copy of the base.
+    """Baixa uma nova cópia da base.
 
     Parameters
     ----------
     base : Path
-        Folder to create.
+        Pasta a criar.
     source : str
-        Address of the `Platform` repository.
+        Endereço do repositório `Platform`.
 
     Raises
     ------
     ApiError
-        `exists` when the folder already exists.
+        `exists` quando a pasta já existe.
     """
     if base.exists():
         raise ApiError("exists", f"{base} already exists; use base update")
@@ -166,20 +166,20 @@ def fetch(base: Path, source: str = DEFAULT_SOURCE) -> None:
 
 
 def update(base: Path) -> None:
-    """Replace the copy of the base by the current one.
+    """Substitui a cópia da base pela atual.
 
-    The new copy is downloaded beside the old one and swapped in at the
-    end, so a failure keeps the old copy.
+    A nova cópia é baixada ao lado da antiga e trocada no fim, de modo
+    que uma falha mantém a cópia antiga.
 
     Parameters
     ----------
     base : Path
-        Folder of the copy.
+        Pasta da cópia.
 
     Raises
     ------
     ApiError
-        `base_missing` when there is no copy.
+        `base_missing` quando não há cópia.
     """
     require(base)
     source = _git(base / PLATFORM_FOLDER, "remote", "get-url", "origin")
@@ -198,18 +198,18 @@ def update(base: Path) -> None:
 
 
 def copy_base(base: Path, workspace: Path) -> None:
-    """Make the workspace of a project from the copy of the base.
+    """Cria o workspace de um projeto a partir da cópia da base.
 
     Parameters
     ----------
     base : Path
-        Folder of the copy.
+        Pasta da cópia.
     workspace : Path
-        Folder to create.
+        Pasta a criar.
 
     Raises
     ------
     ApiError
-        `base_missing` when there is no copy.
+        `base_missing` quando não há cópia.
     """
     shutil.copytree(require(base), workspace, symlinks=True)

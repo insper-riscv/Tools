@@ -1,4 +1,4 @@
-"""Read the toolchain and build settings from the project config."""
+"""Lê da config o toolchain e os ajustes de construção."""
 
 from pathlib import Path
 from typing import Any, cast
@@ -14,18 +14,19 @@ from riscv_tools.spike_exec import SpikeTarget
 
 
 def _rom_regions(mem: dict[str, Any]) -> list[tuple[int, int]]:
-    """Cover the instruction storage and where it is linked at.
+    """Cobre o armazenamento de instruções e onde ele é ligado.
 
     Parameters
     ----------
     mem : dict of {str: Any}
-        The `memory` keys of the config.
+        As chaves `memory` da configuração.
 
     Returns
     -------
     list of (int, int)
-        One region when the two touch, else the storage that starts at
-        `instr_origin` and then the instruction memory at `instr_base`.
+        Uma região quando os dois se tocam, senão o armazenamento que
+        começa em `instr_origin` e depois a memória de instruções em
+        `instr_base`.
     """
     origin = int(mem.get("instr_origin") or 0)
     size = int(mem["instr_words"]) * 4
@@ -36,23 +37,24 @@ def _rom_regions(mem: dict[str, Any]) -> list[tuple[int, int]]:
 
 
 def _spike_mem_regions(cfg: dict[str, Any]) -> list[tuple[int, int]]:
-    """Build the mem_regions of generate_golden from a config.
+    """Monta os mem_regions do generate_golden a partir da config.
 
-    The config is the one of the project.
+    A configuração é a do projeto.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config: uses memory.instr_words/data_base/
-        data_words and, optionally, memory.instr_origin and instr_base.
+        A configuração mesclada do projeto. Usa
+        memory.instr_words/data_base/data_words e, opcionalmente,
+        memory.instr_origin e instr_base.
 
     Returns
     -------
     list of (int, int)
-        The regions of the instruction memory and then the one of the
-        data memory, byte-sized. Spike needs the instruction memory both
-        from `instr_origin`, where a bare-metal ELF may be linked, and
-        at `instr_base`, where the map puts it.
+        As regiões da memória de instruções e depois a da memória de
+        dados, em bytes. O Spike precisa da memória de instruções tanto
+        a partir de `instr_origin`, onde um ELF bare-metal pode ser
+        ligado, como em `instr_base`, onde o mapa a põe.
     """
     mem = cfg["memory"]
     return [*_rom_regions(mem), (mem["data_base"], mem["data_words"] * 4)]
@@ -61,21 +63,21 @@ def _spike_mem_regions(cfg: dict[str, Any]) -> list[tuple[int, int]]:
 def spike_target(
     cfg: dict[str, Any], isa: str, entry_symbol: str = "_start"
 ) -> SpikeTarget:
-    """Build the Spike run settings of a project.
+    """Monta os ajustes de execução do Spike de um projeto.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     isa : str
-        The `--isa=` value, which should match the test's own march.
+        O valor de `--isa=`, que deve bater com o march do teste.
     entry_symbol : str, optional
-        The symbol execution starts at. Defaults to `_start`.
+        O símbolo onde a execução começa. Padrão `_start`.
 
     Returns
     -------
     SpikeTarget
-        The binaries, ISA, memory regions and symbols of the run.
+        Os binários, a ISA, as regiões de memória e os símbolos.
     """
     return SpikeTarget(
         spike_bin=cfg["emulator"]["spike_bin"],
@@ -89,24 +91,24 @@ def spike_target(
 
 
 def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
-    """Return the `toolchain:` section with `specs` resolved.
+    """Retorna a seção `toolchain:` com o `specs` resolvido.
 
-    The specs and the library cache are resolved against the project
-    root; without `libs_cache`, the cache of `build-libs` is used when
-    the machine has the generator of the image and its sources.
+    O specs e o cache de bibliotecas são resolvidos contra a raiz do
+    projeto. Sem `libs_cache`, o cache do `build-libs` é usado quando a
+    máquina tem o gerador da imagem e as fontes dele.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
 
     Returns
     -------
     dict of {str: Any}
-        A copy of `cfg["toolchain"]` whose `specs` (when set) is an
-        absolute path, so gcc finds it from any working directory.
+        Uma cópia de `cfg["toolchain"]` cujo `specs` (quando definido) é
+        um caminho absoluto, para o gcc o achar de qualquer diretório.
     """
     toolchain = dict(cfg["toolchain"])
     if toolchain.get("specs"):
@@ -125,48 +127,48 @@ def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def optional_path(cfg: dict[str, Any], root: Path, key: str) -> Path | None:
-    """Resolve an optional `paths.<key>` against the project root.
+    """Resolve um `paths.<key>` opcional contra a raiz do projeto.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
     key : str
-        The key under `paths:` (e.g. "crt0", "linker_script").
+        A chave em `paths:` (por exemplo "crt0", "linker_script").
 
     Returns
     -------
     Path or None
-        `root / paths.<key>`, or None when the key is not set.
+        `root / paths.<key>`, ou None quando a chave não está definida.
     """
     value = cfg.get("paths", {}).get(key)
     return root / value if value else None
 
 
 def syscalls_sources(cfg: dict[str, Any], root: Path) -> list[Path]:
-    """Resolve the platform sources every test is compiled with.
+    """Resolve as fontes da plataforma compiladas com todo teste.
 
-    These are `paths.sources` (the platform's own parts of the runtime,
-    for instance `_exit`) and the optional `paths.syscalls`, a
-    self-contained implementation (for example of malloc()) for projects
-    that link with libc "none" (-nostdlib). A project that needs neither
-    omits them, and this returns an empty list.
+    São `paths.sources` (as partes próprias da plataforma no runtime,
+    por exemplo `_exit`) e o opcional `paths.syscalls`, implementação
+    autocontida (por exemplo de malloc()) para projetos que ligam com
+    libc "none" (-nostdlib). Um projeto que não precisa de nenhuma as
+    omite, e a função retorna uma lista vazia.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
 
     Returns
     -------
     list of Path
-        The `paths.sources` entries, then `paths.syscalls` if set, each
-        under the project root, meant to be spliced into a compile_test
-        call's extra_sources.
+        As entradas de `paths.sources` e depois `paths.syscalls`, se
+        definido, cada uma sob a raiz do projeto, para entrar nos
+        extra_sources de uma chamada do compile_test.
     """
     paths = cfg.get("paths", {})
     syscalls = paths.get("syscalls")
@@ -177,25 +179,25 @@ def syscalls_sources(cfg: dict[str, Any], root: Path) -> list[Path]:
 
 
 def include_dirs(cfg: dict[str, Any], root: Path) -> list[Path]:
-    """Resolve `paths.include_dirs` against the project root.
+    """Resolve `paths.include_dirs` contra a raiz do projeto.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
 
     Returns
     -------
     list of Path
-        The folders under the project root, in the order written (empty
-        when the key is absent).
+        As pastas sob a raiz do projeto, na ordem escrita (vazia quando
+        a chave não existe).
 
     Raises
     ------
     ValueError
-        `paths.include_dirs` is not a list of strings.
+        `paths.include_dirs` não é uma lista de strings.
     """
     listed = cast("object", cfg.get("paths", {}).get("include_dirs") or [])
     if not isinstance(listed, list) or not all(
@@ -206,20 +208,20 @@ def include_dirs(cfg: dict[str, Any], root: Path) -> list[Path]:
 
 
 def build_setup(cfg: dict[str, Any], root: Path) -> BuildSetup:
-    """Build the compile settings shared by every test of a project.
+    """Monta os ajustes de compilação de todo teste de um projeto.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config.
+        A configuração mesclada do projeto.
     root : Path
-        The consuming project's root directory.
+        O diretório raiz do projeto que consome.
 
     Returns
     -------
     BuildSetup
-        The toolchain, ISA, include directory, crt0, linker script and
-        platform sources of the project.
+        O toolchain, a ISA, o diretório de include, o crt0, o linker
+        script e as fontes de plataforma do projeto.
     """
     return BuildSetup(
         toolchain_cfg=_toolchain_cfg(cfg, root),

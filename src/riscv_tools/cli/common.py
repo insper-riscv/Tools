@@ -1,4 +1,4 @@
-"""Helpers shared by the subcommands: config, run log, manifest."""
+"""Auxiliares dos subcomandos, de config, log de execução e manifest."""
 
 import argparse
 import json
@@ -15,27 +15,26 @@ from riscv_tools.settings import load_config
 
 
 def jtag_link(cfg: dict[str, Any]) -> JtagLink:
-    """Build a JtagLink for the connected cable and the chip.
+    """Monta um JtagLink para o cabo conectado e o chip.
 
-    With `quartus.jtag_device` set and neither `--board` nor
-    `--board-id` (nor their environment variables), the cable is the
-    one whose chain lists the IDCODE of that device, or the one that
-    `--cable` forces when it lists it. Otherwise the board is selected
-    by its IDCODE and USB port (see riscv_tools.board.select) and the
-    cable and device come from it.
+    Com `quartus.jtag_device` definido e sem `--board` nem `--board-id`
+    (nem as variáveis de ambiente deles), o cabo é o que tem na cadeia o
+    IDCODE daquele dispositivo, ou o que `--cable` força quando o tem.
+    Senão a placa é escolhida pelo IDCODE e pela porta USB (veja
+    riscv_tools.board.select), e o cabo e o dispositivo vêm dela.
 
     Parameters
     ----------
     cfg : dict of {str: Any}
-        The merged project config, uses quartus.jtag_device,
-        quartus.board, quartus.boards, quartus.sdram_debug_instance and
-        quartus.sdram_debug_protocol.
+        A configuração mesclada do projeto, da qual usa
+        quartus.jtag_device, quartus.board, quartus.boards,
+        quartus.sdram_debug_instance e quartus.sdram_debug_protocol.
 
     Returns
     -------
     JtagLink
-        A JtagLink with a live-detected hardware_name and the device
-        name of the chip.
+        Um JtagLink com o hardware_name detectado na hora e o nome de
+        dispositivo do chip.
     """
     quartus = cfg["quartus"]
     protocol = quartus.get("sdram_debug_protocol", "capabilities")
@@ -64,19 +63,19 @@ def jtag_link(cfg: dict[str, Any]) -> JtagLink:
 def start_run(
     args: argparse.Namespace, kind: str
 ) -> tuple[dict[str, Any], Path]:
-    """Load the config, resolve the project root and open the run log.
+    """Carrega a configuração, resolve a raiz e abre o log.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments (uses args.config and args.root).
+        Argumentos lidos (usa args.config e args.root).
     kind : str
-        Name of the log directory under run_log.logs_dir.
+        Nome do diretório de log em run_log.logs_dir.
 
     Returns
     -------
     tuple[dict[str, Any], Path]
-        The loaded config and the project root.
+        A configuração carregada e a raiz do projeto.
     """
     cfg = load_config(args.config)
     root = project_root(args)
@@ -87,19 +86,19 @@ def start_run(
 def start_certification(
     args: argparse.Namespace, kind: str
 ) -> tuple[dict[str, Any], Path]:
-    """Start a certification run, applying the --extensions override.
+    """Inicia uma certificação, aplicando a troca de --extensions.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments (uses args.extensions as well).
+        Argumentos lidos (usa também args.extensions).
     kind : str
-        Name of the log directory under run_log.logs_dir.
+        Nome do diretório de log em run_log.logs_dir.
 
     Returns
     -------
     tuple[dict[str, Any], Path]
-        The loaded config and the project root.
+        A configuração carregada e a raiz do projeto.
     """
     cfg, root = start_run(args, kind)
     if args.extensions is not None:
@@ -110,22 +109,22 @@ def start_certification(
 def load_manifest(
     args: argparse.Namespace, manifest_dir: Path, emit: str
 ) -> tuple[Path, list[dict[str, Any]]]:
-    """Read the manifest.json of a run, or exit if it is missing.
+    """Lê o manifest.json de uma execução ou sai se ele falta.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments (uses args.manifest).
+        Argumentos lidos (usa args.manifest).
     manifest_dir : Path
-        Directory holding the default manifest.json.
+        Diretório que guarda o manifest.json padrão.
     emit : str
-        Value of `compile --emit` that writes the manifest, for the
-        hint printed when the file is missing.
+        Valor de `compile --emit` que escreve o manifest, para a dica
+        impressa quando o arquivo falta.
 
     Returns
     -------
     tuple[Path, list[dict[str, Any]]]
-        The manifest path and its parsed entries.
+        O caminho do manifest e as entradas lidas dele.
     """
     manifest_path = (
         Path(args.manifest)
@@ -146,7 +145,7 @@ def load_manifest(
 
 
 class _RealRun(NamedTuple):
-    """Everything a subcommand needs to run a real-hardware manifest."""
+    """O que um subcomando precisa para um manifest no hardware real."""
 
     cfg: dict[str, Any]
     root: Path
@@ -156,21 +155,20 @@ class _RealRun(NamedTuple):
 
 
 def start_real_run(args: argparse.Namespace, kind: str) -> _RealRun:
-    """Start a run over the manifest compiled for the board.
+    """Inicia uma execução sobre o manifest compilado para a placa.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments (uses args.config, args.root and
-        args.manifest).
+        Argumentos lidos (usa args.config, args.root e args.manifest).
     kind : str
-        Name of the log directory under run_log.logs_dir.
+        Nome do diretório de log em run_log.logs_dir.
 
     Returns
     -------
     _RealRun
-        The config, project root, real build directory, manifest path
-        and manifest entries.
+        A configuração, a raiz do projeto, o diretório de construção
+        real, o caminho do manifest e as entradas dele.
     """
     cfg, root = start_run(args, kind)
     build_dir = root / cfg["paths"]["build_dir"] / "real"
@@ -179,36 +177,35 @@ def start_real_run(args: argparse.Namespace, kind: str) -> _RealRun:
 
 
 def project_root(args: argparse.Namespace) -> Path:
-    """Resolve the consuming project's root directory for a subcommand.
+    """Resolve a raiz do projeto que consome, para um subcomando.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments.
+        Argumentos lidos.
 
     Returns
     -------
     Path
-        Path(args.root).resolve() if --root was passed, else the
-        current working directory.
+        Path(args.root).resolve() com --root, senão o diretório atual.
     """
     return Path(args.root).resolve() if args.root else Path.cwd()
 
 
 def platform_file(args: argparse.Namespace, root: Path) -> Path:
-    """Resolve the `--platform` of a subcommand against the root.
+    """Resolve o `--platform` de um subcomando contra a raiz.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed CLI arguments: uses args.platform.
+        Argumentos lidos. Usa args.platform.
     root : Path
-        The project root.
+        A raiz do projeto.
 
     Returns
     -------
     Path
-        The platform file, absolute.
+        O arquivo de plataforma, absoluto.
     """
     platform = Path(args.platform)
     return platform if platform.is_absolute() else root / platform

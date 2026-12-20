@@ -1,4 +1,4 @@
-"""Regions of memory that Spike receives for a project."""
+"""As regiões de memória que o Spike recebe de um projeto."""
 
 from typing import Any
 
@@ -31,6 +31,6 @@ def _config(**rom: int) -> dict[str, Any]:
 def test_the_instruction_memory_is_covered_where_it_is_linked(
     instr: dict[str, int], expected: list[tuple[int, int]]
 ) -> None:
-    """Spike gets the ROM at its storage and at its address."""
+    """O Spike recebe a ROM no armazenamento e no endereço dela."""
     target = spike_target(_config(**instr), "rv32i")
     check_equal(target.mem_regions, [*expected, DATA])

@@ -1,14 +1,14 @@
-"""Generate rv32_test.h from a project's own config.yaml.
+"""Gera o rv32_test.h a partir do config.yaml do próprio projeto.
 
-rv32_test.h is the C header a test program #includes to end the test
-the way the RISC-V HTIF convention does: a write to tohost. Generating
-it keeps every consuming project from maintaining a copy that can drift
-out of sync with its memory.tohost_addr.
+O rv32_test.h é o cabeçalho C que um programa de teste inclui para
+terminar o teste pela convenção HTIF do RISC-V, uma escrita em tohost.
+Gerá-lo evita que cada projeto consumidor mantenha uma cópia que pode
+divergir do seu memory.tohost_addr.
 """
 
 from pathlib import Path
 
-#: Byte distance from tohost to fromhost: tohost is a 64-bit word.
+#: Distância em bytes de tohost a fromhost, pois tohost tem 64 bits.
 FROMHOST_OFFSET = 8
 
 _TEMPLATE = """\
@@ -73,20 +73,21 @@ static inline void RV32_FAIL_CODE(unsigned int code) {{
 
 
 def generate_header(tohost_addr: int, fromhost_addr: int | None = None) -> str:
-    """Render rv32_test.h's content for a given tohost address.
+    """Monta o conteúdo do rv32_test.h para um endereço de tohost.
 
     Parameters
     ----------
     tohost_addr : int
-        Byte address of the 64-bit tohost word (memory.tohost_addr).
+        Endereço de byte da palavra tohost de 64 bits
+        (memory.tohost_addr).
     fromhost_addr : int, optional
-        Byte address of fromhost (memory.fromhost_addr); 8 bytes above
-        tohost when omitted.
+        Endereço de byte de fromhost (memory.fromhost_addr). Quando
+        omitido, são 8 bytes acima de tohost.
 
     Returns
     -------
     str
-        The full C header source.
+        O código completo do cabeçalho C.
     """
     if fromhost_addr is None:
         fromhost_addr = tohost_addr + FROMHOST_OFFSET
@@ -99,16 +100,16 @@ def generate_header(tohost_addr: int, fromhost_addr: int | None = None) -> str:
 def write_header(
     tohost_addr: int, out_path: Path, fromhost_addr: int | None = None
 ) -> None:
-    """Render and write rv32_test.h to out_path.
+    """Monta o rv32_test.h e o escreve em out_path.
 
     Parameters
     ----------
     tohost_addr : int
-        Byte address of tohost, passed to generate_header.
+        Endereço de byte de tohost, repassado a generate_header.
     out_path : Path
-        Where to write the header (overwritten if it exists).
+        Onde escrever o cabeçalho (sobrescrito se existir).
     fromhost_addr : int, optional
-        Address of fromhost, passed to generate_header.
+        Endereço de fromhost, repassado a generate_header.
     """
     text = generate_header(tohost_addr, fromhost_addr)
     Path(out_path).write_text(text, encoding="utf-8")

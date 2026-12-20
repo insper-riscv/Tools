@@ -1,4 +1,4 @@
-"""Where the data memory lives and how the host reaches it."""
+"""Onde a memória de dados fica e como o host a alcança."""
 
 from riscv_tools.ram_target.core import (
     RamPart,

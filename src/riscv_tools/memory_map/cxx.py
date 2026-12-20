@@ -1,16 +1,16 @@
-"""Write what a platform needs to run C++ programs.
+"""Escreve o que uma plataforma precisa para rodar programas C++.
 
-Under `generate`, `specs: {cxx: true}` makes the specs file link the
-start and end objects of the GCC that register the unwind frames, and
-`syscalls: {path: ...}` writes the C file with the system calls the
-`libstdc++` asks of the runtime and picolibc does not provide.
+Em `generate`, `specs: {cxx: true}` faz o arquivo specs ligar os objetos
+de início e fim do GCC que registram os frames de unwind, e
+`syscalls: {path: ...}` escreve o arquivo C com as chamadas de sistema
+que a `libstdc++` pede ao runtime e a picolibc não fornece.
 
 ```yaml
 generate:
   specs:
     path: runtime/rv-fpga.specs
-    rom: instruction memory
-    ram: data memory
+    instr: INSTR
+    data: DATA
     cxx: true
   syscalls:
     path: runtime/syscalls.c
@@ -24,11 +24,11 @@ _START = "*startfile:\ncrt0-hosted%O%s\n"
 _RENAME = "%rename link rv32imfpga_picolibc_link\n"
 _LINK = "\n*link:\n"
 
-# picolibc.ld has no place for the unwind tables the C++ link keeps,
-# so the default linker script is picolibcpp.ld. A self_spec runs
-# before the link spec, so the `%{!T*:}` test of picolibc.specs then
-# sees a script and adds none; the spec the target had is renamed and
-# kept.
+# O picolibc.ld não tem lugar para as tabelas de unwind que a ligação de
+# C++ mantém, então o script de ligação padrão é o picolibcpp.ld. Um
+# self_spec roda antes do spec de link, então o teste `%{!T*:}` do
+# picolibc.specs já vê um script e não acrescenta nenhum; o spec que o
+# alvo tinha é renomeado e mantido.
 _CXX_RENAME = _RENAME + "%rename self_spec rv32imfpga_self_spec\n"
 _CXX_SELF = (
     "\n*self_spec:\n%(rv32imfpga_self_spec) %{!T:-T picolibcpp.ld}\n\n*link:\n"
@@ -86,22 +86,22 @@ int close(int fd)
 
 
 def wants_cxx(spec: dict[str, Any]) -> bool:
-    """Tell whether a `specs` section asks for C++.
+    """Diz se uma seção `specs` pede C++.
 
     Parameters
     ----------
     spec : dict of {str: Any}
-        A `specs` or `bank_specs` entry.
+        Uma entrada `specs` ou `bank_specs`.
 
     Returns
     -------
     bool
-        The `cxx` key, False when absent.
+        A chave `cxx`, False quando ausente.
 
     Raises
     ------
     ValueError
-        `cxx` is not a boolean.
+        Se `cxx` não for um booleano.
     """
     cxx = spec.get("cxx", False)
     if not isinstance(cxx, bool):
@@ -110,28 +110,29 @@ def wants_cxx(spec: dict[str, Any]) -> bool:
 
 
 def cxx_specs(text: str) -> str:
-    """Turn a rendered specs file into the one for C++.
+    """Transforma um arquivo specs gerado no de C++.
 
     Parameters
     ----------
     text : str
-        The specs file of a C program: it picks the `crt0` directly.
+        O arquivo specs de um programa C, que escolhe o `crt0`
+        diretamente.
 
     Returns
     -------
     str
-        The file with `crtbegin` after the `crt0`, a `*endfile` with
-        `crtend`, and `picolibcpp.ld` as the default linker script.
-        `picolibc.specs` leaves the objects out, so nothing would
-        register the unwind frames and the end of `.eh_frame` would be
-        garbage. It also drops the `--crt0=` switch of `picolibc.specs`,
-        which is why the `crt0` is picked here.
+        O arquivo com `crtbegin` depois do `crt0`, um `*endfile` com
+        `crtend` e o `picolibcpp.ld` como script de ligação padrão.
+        O `picolibc.specs` deixa os objetos de fora, então nada
+        registraria os frames de unwind e o fim de `.eh_frame` seria
+        lixo. Ele também descarta a opção `--crt0=` do `picolibc.specs`,
+        por isso o `crt0` é escolhido aqui.
 
     Raises
     ------
     ValueError
-        The file lacks the `*startfile`, `%rename link` or `*link` the
-        change hangs on.
+        Se faltar no arquivo o `*startfile`, o `%rename link` ou o
+        `*link` em que a mudança se apoia.
     """
     for anchor in (_START, _RENAME, _LINK):
         if anchor not in text:
@@ -144,27 +145,27 @@ def cxx_specs(text: str) -> str:
 
 
 def render_syscalls(wanted: dict[str, Any], source: str) -> str:
-    """Render the C file with the system calls of the `libstdc++`.
+    """Gera o arquivo C com as chamadas de sistema da `libstdc++`.
 
     Parameters
     ----------
     wanted : dict of {str: Any}
-        The `generate` section, which must ask for C++ in `specs` or in
-        a `bank_specs` entry.
+        A seção `generate`, que precisa pedir C++ em `specs` ou em uma
+        entrada de `bank_specs`.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
 
     Returns
     -------
     str
-        `getentropy`, `read`, `open` and `close`, each failing with
+        `getentropy`, `read`, `open` e `close`, cada uma falhando com
         `ENOSYS`.
 
     Raises
     ------
     ValueError
-        No specs file of the section has `cxx: true`: the stubs are for
-        C++ only, and a C platform has no use for them.
+        Se nenhum arquivo specs da seção tiver `cxx: true`, porque os
+        stubs são só para C++ e uma plataforma em C não os usa.
     """
     entries = [
         cast(dict[str, Any], wanted.get("specs") or {}),
@@ -180,21 +181,21 @@ def render_syscalls(wanted: dict[str, Any], source: str) -> str:
 def syscalls_file(
     wanted: dict[str, Any], source: str, root: Path
 ) -> dict[Path, str]:
-    """Render the syscalls file when the platform asks for it.
+    """Gera o arquivo de syscalls quando a plataforma o pede.
 
     Parameters
     ----------
     wanted : dict of {str: Any}
-        The `generate` section.
+        A seção `generate`.
     source : str
-        The platform file, for the header.
+        O arquivo da plataforma, para o cabeçalho.
     root : Path
-        The project root the path is relative to.
+        A raiz do projeto a que o caminho é relativo.
 
     Returns
     -------
     dict of {Path: str}
-        The file of `generate.syscalls`, or nothing without it.
+        O arquivo de `generate.syscalls`, ou nada sem ele.
     """
     if "syscalls" not in wanted:
         return {}

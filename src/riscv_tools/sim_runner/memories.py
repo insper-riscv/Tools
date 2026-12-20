@@ -4,12 +4,12 @@ import resource
 
 
 def raise_stack_limit() -> None:
-    """Raise the soft stack limit of this process to the hard one.
+    """Sobe o limite flexível de pilha deste processo até o rígido.
 
-    The simulated memories are signal arrays, and GHDL allocates them on
-    the stack. With the usual 8 MiB a memory of 1 MiB already ends the
-    simulation with exit code 255 and no message. The processes started
-    afterwards inherit the limit.
+    As memórias simuladas são vetores de sinais, e o GHDL as aloca na
+    pilha. Com os 8 MiB usuais, uma memória de 1 MiB já encerra a
+    simulação com código de saída 255 e sem mensagem. Os processos
+    iniciados depois herdam o limite.
     """
     _soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
     resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))

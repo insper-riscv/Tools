@@ -1,4 +1,4 @@
-"""The samples of tests/fixtures/jtagconfig, read by Tools."""
+"""As amostras de tests/fixtures/jtagconfig, lidas pelo Tools."""
 
 from pathlib import Path
 
@@ -12,7 +12,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "jtagconfig"
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
-    """Make `jtagconfig` print the content of one sample."""
+    """Faz o `jtagconfig` imprimir o conteúdo de uma amostra."""
     text = (FIXTURES / name).read_text(encoding="utf-8")
 
     def run(*_a: object, **_k: object) -> object:
@@ -23,14 +23,14 @@ def _serve(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
 
 
 def _manifest() -> list[dict[str, str]]:
-    """Read the entries of the MANIFEST.yaml of the samples."""
+    """Lê as entradas do MANIFEST.yaml das amostras."""
     text = (FIXTURES / "MANIFEST.yaml").read_text(encoding="utf-8")
     data = yaml.safe_load(text)
     return list(data["fixtures"])
 
 
 def test_every_sample_is_listed_with_its_origin() -> None:
-    """Each listed sample exists and says where it came from."""
+    """Cada amostra listada existe e diz de onde veio."""
     listed = {entry["arquivo"] for entry in _manifest()}
     for name in listed:
         check_equal((FIXTURES / name).is_file(), True, name)
@@ -53,7 +53,7 @@ def test_every_sample_is_listed_with_its_origin() -> None:
 def test_the_four_cables_of_the_workstation_are_told_by_idcode(
     monkeypatch: pytest.MonkeyPatch, device: str, cable: str
 ) -> None:
-    """Each IDCODE of the measured PC1 listing picks its own cable."""
+    """Cada IDCODE da listagem medida no PC1 escolhe o próprio cabo."""
     _serve(monkeypatch, "four-cables.txt")
     check_equal(detect_jtag_hardware(device), cable, "cable")
 
@@ -64,7 +64,7 @@ def test_the_four_cables_of_the_workstation_are_told_by_idcode(
 def test_the_node_lines_do_not_hide_the_cable(
     monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    """The -n listing (Design hash and nodes) still picks the cable."""
+    """A listagem -n (Design hash e nós) ainda escolhe o cabo."""
     _serve(monkeypatch, name)
     notebook = name.startswith("notebook")
     want = "USB-Blaster [3-6]" if notebook else "USB-Blaster [1-2]"
@@ -84,6 +84,6 @@ def test_the_node_lines_do_not_hide_the_cable(
 def test_a_broken_chain_is_told_from_a_healthy_one(
     monkeypatch: pytest.MonkeyPatch, name: str, healthy: bool
 ) -> None:
-    """Only the samples with the 'chain broken' text are unhealthy."""
+    """Só as amostras com o texto 'chain broken' não estão sadias."""
     _serve(monkeypatch, name)
     check_equal(jtag_chain_healthy(), healthy, name)

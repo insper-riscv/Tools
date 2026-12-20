@@ -1,29 +1,29 @@
-"""Check that no board, family or vendor name leaks out of its folder.
+"""Confere se nomes de placa, família ou fabricante não vazam da pasta.
 
-The portable part of a repository (the SoC, the cores, the memories)
-talks to its neighbours through interface contracts and does not name a
-board, an FPGA family or a vendor primitive. Those names live in the
-vendor folders (`altera/`) and in the board data (`boards/`). The
-`purity` rule of `check-tree` reads the files of the walk (see
-`repo_walk`) outside those folders and reports each term it finds.
+A parte portável de um repositório (o SoC, os núcleos, as memórias) fala
+com os vizinhos por contratos de interface e não nomeia uma placa, uma
+família de FPGA nem uma primitiva de fabricante. Esses nomes ficam nas
+pastas de fabricante (`altera/`) e nos dados de placa (`boards/`). A
+regra `purity` do `check-tree` lê os arquivos da caminhada (veja
+`repo_walk`) fora dessas pastas e relata cada termo que achar.
 
-The terms are data. `purity.yaml`, next to this module, carries the
-defaults; the `purity` subsection of the `tree` section of the
-repository's `paths.yaml` adds to them:
+Os termos são dados. O `purity.yaml`, ao lado deste módulo, traz os
+padrões; a subseção `purity` da seção `tree` do `paths.yaml` do
+repositório acrescenta a eles:
 
 ```yaml
 tree:
   purity:
-    vendor_folders: [cyclone-v]   # added to the default folders
+    vendor_folders: [cyclone-v]   # somado às pastas padrão
     terms:
-      boards: [my-board]          # added to the group of the same name
+      boards: [my-board]          # somado ao grupo de mesmo nome
     exceptions:
-      src/legacy/top.vhd: wrapper kept until the board package exists
+      src/legacy/top.vhd: wrapper mantido até o pacote da placa existir
 ```
 
-An exception is a path, a folder or a pattern (`fnmatch`) with its
-justification. An exception without justification, or one that excuses
-nothing, is a problem.
+Uma exceção é um caminho, uma pasta ou um padrão (`fnmatch`) com a
+justificativa. Uma exceção sem justificativa, ou que não dispense nada,
+é um problema.
 """
 
 import re
@@ -45,15 +45,15 @@ _SEPARATOR = "[-_ ]?"
 
 @dataclass
 class _Term:
-    """One forbidden term, compiled.
+    """Um termo proibido, compilado.
 
     Parameters
     ----------
     group : str
-        The group of the term, such as `boards`.
+        O grupo do termo, como `boards`.
     text : str
-        The term as written in the data; a trailing `*` drops the
-        boundary on the right.
+        O termo como escrito nos dados; um `*` no fim tira a fronteira
+        da direita.
     """
 
     group: str
@@ -61,7 +61,7 @@ class _Term:
     pattern: re.Pattern[str] = field(init=False)
 
     def __post_init__(self) -> None:
-        """Compile the pattern of the term."""
+        """Compila o padrão do termo."""
         text = self.text
         body = text.removesuffix("*")
         parts = [
@@ -74,17 +74,17 @@ class _Term:
 
 
 def _mapping(value: Any) -> dict[str, Any]:
-    """Read a YAML value that must be a mapping.
+    """Lê um valor YAML que precisa ser um mapa.
 
     Parameters
     ----------
     value : Any
-        The parsed value.
+        O valor lido.
 
     Returns
     -------
     dict of str to Any
-        The mapping; empty when the value is not one.
+        O mapa; vazio quando o valor não é um.
     """
     if not isinstance(value, dict):
         return {}
@@ -94,17 +94,17 @@ def _mapping(value: Any) -> dict[str, Any]:
 
 
 def _strings(value: Any) -> list[str]:
-    """Read a YAML value that must be a list of strings.
+    """Lê um valor YAML que precisa ser uma lista de strings.
 
     Parameters
     ----------
     value : Any
-        The parsed value.
+        O valor lido.
 
     Returns
     -------
     list of str
-        The items as strings; empty when the value is not a list.
+        Os itens como strings; vazio quando o valor não é uma lista.
     """
     if not isinstance(value, list):
         return []
@@ -112,30 +112,30 @@ def _strings(value: Any) -> list[str]:
 
 
 def _load_defaults() -> dict[str, Any]:
-    """Read the default data of the rule.
+    """Lê os dados padrão da regra.
 
     Returns
     -------
     dict of str to Any
-        The content of `purity.yaml`.
+        O conteúdo do `purity.yaml`.
     """
     return _mapping(yaml.safe_load(_DEFAULTS.read_text(encoding="utf-8")))
 
 
 def _terms(default: dict[str, Any], extra: dict[str, Any]) -> list[_Term]:
-    """Join the default terms with the ones of the repository.
+    """Junta os termos padrão com os do repositório.
 
     Parameters
     ----------
     default : dict of str to Any
-        The data of `purity.yaml`.
+        Os dados do `purity.yaml`.
     extra : dict of str to Any
-        The `purity` subsection of the repository.
+        A subseção `purity` do repositório.
 
     Returns
     -------
     list of _Term
-        The terms, each group in the order it was written.
+        Os termos, cada grupo na ordem em que foi escrito.
     """
     groups = _mapping(default.get("terms"))
     for group, items in _mapping(extra.get("terms")).items():
@@ -150,22 +150,22 @@ def _terms(default: dict[str, Any], extra: dict[str, Any]) -> list[_Term]:
 def _outside(
     root: Path, suffixes: tuple[str, ...], folders: frozenset[str]
 ) -> Iterator[Path]:
-    """List the files the rule reads.
+    """Lista os arquivos que a regra lê.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     suffixes : tuple of str
-        The extensions to read.
+        As extensões a ler.
     folders : frozenset of str
-        The vendor folders, by lowercase name.
+        As pastas de fabricante, pelo nome em minúsculas.
 
     Yields
     ------
     Path
-        Each file with one of the suffixes that has no vendor folder in
-        its path.
+        Cada arquivo com uma das extensões que não tem pasta de
+        fabricante no caminho.
     """
     seen: set[Path] = set()
     for suffix in suffixes:
@@ -177,20 +177,20 @@ def _outside(
 
 
 def _hits(text: str, terms: list[_Term]) -> dict[str, tuple[int, int]]:
-    """Find the forbidden terms in a text.
+    """Acha os termos proibidos num texto.
 
     Parameters
     ----------
     text : str
-        The content of a file.
+        O conteúdo de um arquivo.
     terms : list of _Term
-        The terms to look for.
+        Os termos a procurar.
 
     Returns
     -------
     dict of str to tuple of int and int
-        For each term as `<group>:<term>`, the first line it appears on
-        and how many times it appears.
+        Para cada termo como `<grupo>:<termo>`, a primeira linha em que
+        aparece e quantas vezes aparece.
     """
     found: dict[str, tuple[int, int]] = {}
     for term in terms:
@@ -202,19 +202,19 @@ def _hits(text: str, terms: list[_Term]) -> dict[str, tuple[int, int]]:
 
 
 def _excused(relative: str, exceptions: dict[str, str]) -> list[str]:
-    """Find the exceptions that cover a file.
+    """Acha as exceções que cobrem um arquivo.
 
     Parameters
     ----------
     relative : str
-        The path of the file, relative to the root.
+        O caminho do arquivo, relativo à raiz.
     exceptions : dict of str to str
-        The exceptions, by path, folder or pattern.
+        As exceções, por caminho, pasta ou padrão.
 
     Returns
     -------
     list of str
-        The keys of the exceptions that match the file.
+        As chaves das exceções que casam com o arquivo.
     """
     return [
         key
@@ -227,7 +227,7 @@ def _excused(relative: str, exceptions: dict[str, str]) -> list[str]:
 def _scope(
     default: dict[str, Any], extra: dict[str, Any]
 ) -> tuple[frozenset[str], tuple[str, ...]]:
-    """Join the vendor folders and suffixes of defaults and extras."""
+    """Junta pastas de fabricante e extensões dos padrões e extras."""
     folders = frozenset(
         name.lower()
         for name in (
@@ -249,7 +249,7 @@ def _scope(
 def _exceptions(
     default: dict[str, Any], extra: dict[str, Any]
 ) -> dict[str, str]:
-    """Join the excused files of defaults and extras, with reasons."""
+    """Junta arquivos dispensados dos padrões e extras, com motivos."""
     return {
         str(key): str(why or "").strip()
         for key, why in {
@@ -260,23 +260,23 @@ def _exceptions(
 
 
 def rule_purity(root: Path, _kind: str, config: dict[str, Any]) -> list[str]:
-    """Report board, family and vendor names outside the vendor folders.
+    """Relata nomes de placa e fabricante fora das pastas certas.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     _kind : str
-        The kind of repository; unused by this rule.
+        O tipo de repositório; não usado por esta regra.
     config : dict of str to Any
-        The `tree` section, with the optional `purity` subsection.
+        A seção `tree`, com a subseção `purity` opcional.
 
     Returns
     -------
     list of str
-        One problem for each term in each file, with the first line and
-        the count; one for each exception without justification and one
-        for each exception that excuses no file.
+        Um problema para cada termo em cada arquivo, com a primeira
+        linha e a contagem; um para cada exceção sem justificativa e um
+        para cada exceção que não dispensa arquivo nenhum.
     """
     default = _load_defaults()
     extra = _mapping(config.get("purity"))

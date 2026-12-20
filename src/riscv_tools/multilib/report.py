@@ -1,4 +1,4 @@
-"""Write the results of the check as text and as the JSON data."""
+"""Escreve os resultados da conferência como texto e como dados JSON."""
 
 from typing import Any
 
@@ -10,17 +10,17 @@ _SHOWN_SOURCES = 3
 
 
 def _sources_text(sources: list[str]) -> str:
-    """Name the first sources of a request and count the others.
+    """Nomeia as primeiras origens de um pedido e conta as demais.
 
     Parameters
     ----------
     sources : list of str
-        The sources.
+        As origens.
 
     Returns
     -------
     str
-        The text.
+        O texto.
     """
     shown = ", ".join(sources[:_SHOWN_SOURCES])
     rest = len(sources) - _SHOWN_SOURCES
@@ -28,17 +28,17 @@ def _sources_text(sources: list[str]) -> str:
 
 
 def text_report(results: list[tuple[Result, list[str]]]) -> str:
-    """Write the results for a person.
+    """Escreve os resultados para uma pessoa.
 
     Parameters
     ----------
     results : list of tuple of (Result, list of str)
-        Each result with the sources of its request.
+        Cada resultado com as origens do pedido dele.
 
     Returns
     -------
     str
-        One block per request and a final count.
+        Um bloco por pedido e uma contagem final.
     """
     lines: list[str] = []
     for result, sources in results:
@@ -56,17 +56,17 @@ def text_report(results: list[tuple[Result, list[str]]]) -> str:
 
 
 def _library_data(library: Library) -> dict[str, Any]:
-    """Write one library as JSON data.
+    """Escreve uma biblioteca como dados JSON.
 
     Parameters
     ----------
     library : Library
-        The library.
+        A biblioteca.
 
     Returns
     -------
     dict of {str: Any}
-        The data.
+        Os dados.
     """
     return {
         "name": library.name,
@@ -79,19 +79,19 @@ def _library_data(library: Library) -> dict[str, Any]:
 
 
 def result_data(result: Result, sources: list[str]) -> dict[str, Any]:
-    """Write one result as JSON data.
+    """Escreve um resultado como dados JSON.
 
     Parameters
     ----------
     result : Result
-        The result.
+        O resultado.
     sources : list of str
-        Where the request comes from.
+        De onde o pedido vem.
 
     Returns
     -------
     dict of {str: Any}
-        The data.
+        Os dados.
     """
     return {
         "march": result.march,

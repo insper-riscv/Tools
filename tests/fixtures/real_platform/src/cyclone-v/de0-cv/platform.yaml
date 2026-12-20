@@ -1,23 +1,23 @@
-# The memory map of the SDRAM platform with the FLASH behind the caches: the BOOT_MEMORY inside the core, the
-# FLASH (right after the BOOT_MEMORY, up to 256 KiB) and the board's 64 MB SDRAM (the RAM) reached through the instruction and data
-# caches: the source of truth `riscv-tools check-memory-map` checks every hand-written copy against.
+# O mapa de memória da plataforma SDRAM com a FLASH atrás das caches. A BOOT_MEMORY fica dentro do núcleo, e a
+# FLASH (logo depois dela, até 256 KiB) e a SDRAM de 64 MB da placa (a RAM) são alcançadas pelas caches de instrução
+# e de dados. É a fonte da verdade contra a qual o `riscv-tools check-memory-map` confere cada cópia escrita à mão.
 #
 #   uv run riscv-tools --root . check-memory-map --platform src/cyclone-v/de0-cv/platform.yaml
 #
-# Paths in `checks` are relative to the root of this repository; `Core` and
-# `Memory` are the submodules of this repository.
-# The copies that the project running the tests owns (its config.yaml, the
-# generated rv32_test.h) are not here: its memory section is this platform's
-# config.yaml, extended, and the header is generated from it.
+# Os caminhos de `checks` são relativos à raiz deste repositório. `Core` e
+# `Memory` são submódulos dele.
+# As cópias que pertencem ao projeto que roda os testes (o config.yaml e o
+# rv32_test.h gerado dele) não estão aqui. A seção memory dele é o config.yaml
+# desta plataforma, estendido, e o header é gerado a partir dele.
 platform: de0-cv
-# The board of the platform: `auto` asks for the identification by the JTAG; `boards` lists the boards it is built on.
+# A placa da plataforma: `auto` pede a identificação pelo JTAG, e `boards` lista as placas em que ela é montada.
 board: auto
 boards: [de0-cv]
-# The component of paths.yaml whose closure of `requires` is the source list of the generated project.
+# O componente do paths.yaml cujo fechamento de `requires` é a lista de fontes do projeto gerado.
 top: Insper-RISC-V/de0_cv_board
-# The core of the platform: the width (type), the base ISA (I: 32 registers, E: 16) and the extensions, from which the
-# Tools infer the profile of the matrix; the ones the matrix lacks (Zihintntl, Zihintpause, Interrupts, Sscofpmf, AccessFaults)
-# stay on. `--profile NAME` of riscv-tools replaces the profile of the matrix for one run; `profiles` is the specification.
+# O núcleo da plataforma: a largura (tipo), a ISA base (I: 32 registradores, E: 16) e as extensões, de onde o
+# Tools infere o perfil da matriz. As que a matriz não tem (Zihintntl, Zihintpause, Interrupts, Sscofpmf, AccessFaults)
+# ficam ligadas. `--profile NOME` do riscv-tools troca o perfil da matriz numa execução, e `profiles` é a especificação.
 core:
   xlen: 32
   base: I
@@ -36,9 +36,9 @@ core:
     - AccessFaults
 profiles: ../../../Core/profiles/matrix.yaml
 
-# The memory map and model: the BOOT_MEMORY inside the core, the FLASH emulated in the M10K blocks with the latency of a serial
-# chip (24 cycles for the first word of a burst, 4 for each following) and the SDRAM of the board, both on the bus behind
-# the instruction and the data caches (32768 bits, 4 KiB, the size of the cache entities).
+# O mapa e o modelo de memória: a BOOT_MEMORY dentro do núcleo, a FLASH emulada em blocos M10K com a latência de um chip
+# serial (24 ciclos na primeira palavra de uma rajada, 4 nas seguintes) e a SDRAM da placa, as duas no barramento atrás das
+# caches de instrução e de dados (32768 bits, 4 KiB, o tamanho das entidades de cache).
 memory:
   boot:
     base: 0x00000000
@@ -62,8 +62,8 @@ memory:
       cache:
         size_bits: 32768
 
-# Words at the top of RAM: the contract between the boot memory, the program and
-# the host (platform/boot_memory.S clears them at every reset).
+# Palavras no topo da RAM, o contrato entre a memória de boot, o programa e o
+# hospedeiro (o platform/boot_memory.S as limpa a cada reset).
 reserved:
   stdout:
     base: 0x43FFFBE0
@@ -79,19 +79,20 @@ boot:
   entry: 0x00001000
   wait_restart: 0x00000100
 
-# The two banks of the FLASH for the program update: each starts with the 256-byte header page of the image
-# (riscv-tools flash-image), so its program is linked from the bank base + 0x100. Bank A [0x1000, 0x20000) and
-# bank B [0x20000, 0x40000) are aligned to the 4 KiB sector.
+# Os dois bancos da FLASH para a atualização do programa. Cada um começa com a página de cabeçalho de 256 bytes da
+# imagem (riscv-tools flash-image), e o programa é ligado a partir da base do banco + 0x100. O banco A [0x1000, 0x20000)
+# e o banco B [0x20000, 0x40000) são alinhados ao setor de 4 KiB.
 instr_banks:
   region: INSTR
   banks:
     - {name: A, base: 0x00001000, size: 124K}
     - {name: B, base: 0x00020000, size: 128K}
 
-# The windows of the external interconnect (base and size of the registers; the window is the next power of two, at least 16 bytes): the FLASH controller of the program update
-# (commands of the FLASH chip; wired in the board top and, with HAS_FLASH_CONTROLLER, in the simulation top), the
-# JTAG UART and the seven-segment display of the board top, the CLINT (a 64 KiB slot: msip, mtimecmp and mtime) and the
-# PLIC (a 4 MiB window), the controller of the external interrupt lines, whose output is the MEIP of the core.
+# As janelas do barramento externo (base e tamanho dos registradores, e a janela é a próxima potência de dois, no mínimo
+# 16 bytes). São o controlador de FLASH da atualização de programa (comandos do chip de FLASH, ligado no topo de placa e,
+# com HAS_FLASH_CONTROLLER, no topo de simulação), a JTAG UART e o display de sete segmentos do topo de placa, o CLINT
+# (um espaço de 64 KiB: msip, mtimecmp e mtime) e o PLIC (janela de 4 MiB), o controlador das linhas de interrupção
+# externas, cuja saída é o MEIP do núcleo.
 peripherals:
   FLASH_CTRL:
     base: 0xB0000000
@@ -109,34 +110,34 @@ peripherals:
     base: 0xF0000000
     size: 4M
 
-# The machine interrupts: MTIP and MSIP come from the CLINT, MEIP from the PLIC, all in the clock domain of the core
-# (76.923077 MHz here), so no synchronizer is needed. The mtime of the CLINT counts at mtime_hz (77 cycles per tick) and is
-# mirrored by the CSR time of Zicntr, which the core serves (o_mtime of the CLINT into i_mtime of the core).
+# As interrupções de máquina: MTIP e MSIP vêm do CLINT e MEIP do PLIC, todos no domínio de relógio do núcleo
+# (76,923077 MHz aqui), sem precisar de sincronizador. O mtime do CLINT conta a mtime_hz (77 ciclos por tick) e é
+# espelhado pelo CSR time do Zicntr, que o núcleo atende (o_mtime do CLINT no i_mtime do núcleo).
 interrupts:
-  # `clock_hz` is left out: it is `clocks.core` (76.923077 MHz) rounded to a whole number of cycles per tick, 77 MHz, so the
-  # mtime counts 0.1 % slower than mtime_hz.
+  # `clock_hz` fica de fora: é o `clocks.core` (76,923077 MHz) arredondado a um número inteiro de ciclos por tick, 77 MHz,
+  # e o mtime conta 0,1 % mais devagar que mtime_hz.
   mtime_hz: 1000000
-  # The PLIC: three-bit priorities, and the lines wired in this platform: the JTAG UART (board and simulation) and the
-  # FLASH controller (board and simulation).
+  # O PLIC: prioridades de três bits e as linhas ligadas nesta plataforma, a JTAG UART (placa e simulação) e o
+  # controlador de FLASH (placa e simulação).
   plic: {priority_bits: 3}
   sources:
     - {name: UART_JTAG, id: 2}
     - {name: FLASH,     id: 6}
 
-# The clocks of the PLL, the single source of the generated PLL (`riscv-tools board generate`) and of the periods the
-# generated files convert with. `mem` is the clock of the SDRAM controller (the DRAM_CLK pin has the same frequency, its
-# phase comes from the board), at 100 MHz against the core, a 1.3 to 1 ratio, so its pin paths have 10 ns instead of 7 ns.
-# `core` and `fetch` run at 76.923077 MHz (1000 MHz / 13): the highest frequency whose five seeds close the setup at 85 C and
-# the hold at 0 C in every domain (docs/pt-br/platform/timing/FRENTE-F-ONDA2.md); `interrupts.clock_hz` rounds it to a
-# whole number of cycles per tick. The phase of the core (7500 ps) against the fetch clock was measured by the Quartus timing
-# of the 5 seeds: it splits the 20 ns of the loop through the instruction cache between its two crossings
+# Os relógios do PLL, a única fonte do PLL gerado (`riscv-tools board generate`) e dos períodos com que os arquivos
+# gerados convertem. `mem` é o relógio do controlador da SDRAM (o pino DRAM_CLK tem a mesma frequência, e a fase vem da
+# placa), a 100 MHz contra o núcleo, razão de 1,3 para 1, e os caminhos dos pinos têm 10 ns em vez de 7 ns.
+# `core` e `fetch` rodam a 76,923077 MHz (1000 MHz / 13), a maior frequência cujas cinco sementes fecham o setup a 85 C e
+# o hold a 0 C em todo domínio (docs/pt-br/platform/timing/FRENTE-F-ONDA2.md). O `interrupts.clock_hz` a arredonda a um
+# número inteiro de ciclos por tick. A fase do núcleo (7500 ps) contra o relógio de busca foi medida pela análise de tempo
+# do Quartus nas 5 sementes. Ela divide os 20 ns do laço pela cache de instrução entre os dois cruzamentos dele
 # (docs/pt-br/platform/timing/MARCOS.md).
 clocks:
   core:  {mhz: 76.923077, phase_ps: 7500}
   fetch: {mhz: 76.923077, phase_ps: 0}
   mem:   {mhz: 100}
 
-# The console is the JTAG UART (Virtual JTAG); the roles of inputs and outputs the platform wires.
+# O console é a JTAG UART (Virtual JTAG), e abaixo vão os papéis de entradas e saídas que a plataforma liga.
 console: jtag
 io:
   leds:
@@ -151,8 +152,8 @@ io:
   display:
     count: 6
     need: optional
-# The files written from this map by `riscv-tools generate-memory-map` (`make generate`): the linker
-# flags of the test programs and the linker script of the boot memory. `make memory-map` checks they are up to date.
+# Os arquivos escritos a partir deste mapa pelo `riscv-tools generate-memory-map` (`make generate`): as flags de link
+# dos programas de teste e o linker script da memória de boot. O `make memory-map` confere se estão em dia.
 generate:
   specs: {path: src/cyclone-v/de0-cv/runtime/rv32im-fpga.specs, instr: INSTR, data: DATA, data_limit: stdout}
   bank_specs:
@@ -167,8 +168,8 @@ generate:
     instr: INSTR
     data: DATA
 
-# What the config.yaml of the platform reads from this map (`memory_map: platform.yaml`). The RAM is the SDRAM, so
-# only the BOOT_MEMORY and the FLASH are simulation arrays with an address width.
+# O que o config.yaml da plataforma lê deste mapa (`memory_map: platform.yaml`). A RAM é a SDRAM, e só a
+# BOOT_MEMORY e a FLASH são arrays de simulação com largura de endereço.
 config:
   instr: INSTR
   data: DATA
@@ -178,15 +179,15 @@ checks:
   # --- config.yaml ---------------------------------------------------------
   - {name: config.yaml UART_SLOT, file: src/cyclone-v/de0-cv/config.yaml, pattern: 'UART_SLOT: "(\d+)"', expect: UART.index}
 
-  # --- boot memory (boot_memory.S; its linker script is generated) --------------
+  # --- memória de boot (boot_memory.S, com o linker script gerado) --------------
 
-  # --- runtime and Spike stand-in (shared with the sdram platform) ----------
+  # --- runtime e substituto do Spike (dividido com a plataforma sdram) ------
 
-  # --- VHDL of the core ----------------------------------------------------
+  # --- VHDL do núcleo ------------------------------------------------------
 
-  # --- the SDRAM is the RAM: the core decodes it as its external data region -------------
+  # --- a SDRAM é a RAM, que o núcleo decodifica como região externa de dados ---------------
 
-  # --- the testbench and the test programs' header (only in RV32IM's tree) -----------------
+  # --- o testbench e o header dos programas de teste (só na árvore do RV32IM) --------------
   - {name: Tests header RV_DATA_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV_DATA_BASE\s+(0x[0-9A-Fa-f]+)', expect: DATA.base}
   - {name: Tests header RV_DATA_END, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV_DATA_END\s+(0x[0-9A-Fa-f]+)', expect: DATA.end}
   - {name: Tests header RV32_STDOUT_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_STDOUT_BASE\s+(0x[0-9A-Fa-f]+)', expect: stdout.base}

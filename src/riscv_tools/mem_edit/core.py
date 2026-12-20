@@ -1,8 +1,8 @@
-"""Generic In-System Memory Content Editor primitives.
+"""Primitivas genéricas do In-System Memory Content Editor.
 
-Shared by rom_writer/ram_zero/ram_dump/htif. Pure mechanism, no
-policy: each of those modules decides WHICH instance/address/content
-to use.
+Compartilhadas por rom_writer/ram_zero/ram_dump/htif. É só mecanismo,
+sem política, e cada um desses módulos decide QUAL instância, endereço e
+conteúdo usar.
 """
 
 from collections.abc import Sequence
@@ -14,19 +14,19 @@ _WORD_BITS = 32
 
 
 def write_full(link: JtagLink, instance: int, mif_path: Path) -> None:
-    """Overwrite a memory instance's ENTIRE depth from a .mif.
+    """Sobrescreve a profundidade INTEIRA de uma memória com um .mif.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     instance : int
-        In-System Memory Content Editor instance index of the target
-        memory (Quartus assigns these in declaration order in the
-        project).
+        Índice da instância do In-System Memory Content Editor da
+        memória de destino (o Quartus os atribui na ordem de declaração
+        no projeto).
     mif_path : Path
-        Path to the .mif whose content replaces the instance's entire
-        depth.
+        Caminho do .mif cujo conteúdo substitui a profundidade inteira
+        da instância.
 
     Returns
     -------
@@ -38,23 +38,23 @@ def write_full(link: JtagLink, instance: int, mif_path: Path) -> None:
 def write_full_multi(
     link: JtagLink, instances: Sequence[int], mif_path: Path
 ) -> None:
-    """Overwrite the entire depth of several instances from one .mif.
+    """Sobrescreve toda a profundidade de várias instâncias com um .mif.
 
-    Writes every instance in one JTAG session instead of one
-    write_full() call each, which avoids the open and close overhead
-    when a memory is duplicated across instances that must hold the same
-    content (see rom_writer.write_rom).
+    Escreve todas as instâncias em uma única sessão JTAG em vez de uma
+    chamada a write_full() para cada, o que evita o custo de abrir e
+    fechar quando uma memória é duplicada em instâncias que precisam ter
+    o mesmo conteúdo (ver rom_writer.write_rom).
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     instances : sequence of int
-        In-System Memory Content Editor instance indices to write,
-        every one gets the exact same content, in order.
+        Índices das instâncias do In-System Memory Content Editor a
+        escrever, todas recebem exatamente o mesmo conteúdo, em ordem.
     mif_path : Path
-        Path to the .mif whose content replaces each instance's entire
-        depth.
+        Caminho do .mif cujo conteúdo substitui a profundidade inteira
+        de cada instância.
 
     Returns
     -------
@@ -66,19 +66,19 @@ def write_full_multi(
 def write_word(
     link: JtagLink, instance: int, word_offset: int, value: int
 ) -> None:
-    """Overwrite exactly one word, leaving the rest untouched.
+    """Sobrescreve exatamente uma palavra, sem tocar no resto.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to write to.
+        Em qual cabo/chip JTAG escrever.
     instance : int
-        In-System Memory Content Editor instance index of the target
-        memory.
+        Índice da instância do In-System Memory Content Editor da
+        memória de destino.
     word_offset : int
-        Word address (not byte address) to write.
+        Endereço de palavra (não de byte) a escrever.
     value : int
-        32-bit unsigned value to write at word_offset.
+        Valor sem sinal de 32 bits a escrever em word_offset.
 
     Returns
     -------
@@ -90,32 +90,32 @@ def write_word(
 def read_words(
     link: JtagLink, instance: int, word_offset: int, word_count: int = 1
 ) -> list[int]:
-    """Read N contiguous words from a memory instance.
+    """Lê N palavras contíguas de uma instância de memória.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     instance : int
-        In-System Memory Content Editor instance index of the target
-        memory.
+        Índice da instância do In-System Memory Content Editor da
+        memória de destino.
     word_offset : int
-        Word address (not byte address) of the first word to read.
+        Endereço de palavra (não de byte) da primeira palavra a ler.
     word_count : int, optional
-        How many contiguous words to read, starting at word_offset.
-        Defaults to 1.
+        Quantas palavras contíguas ler, a partir de word_offset. O
+        padrão é 1.
 
     Returns
     -------
     list of int
-        The word_count values read, in address order (word_offset
-        first).
+        Os word_count valores lidos, em ordem de endereço (word_offset
+        primeiro).
 
     Raises
     ------
     RuntimeError
-        The tcl script's output didn't contain the expected "WORDS="
-        reply line.
+        A saída do script tcl não continha a linha de resposta "WORDS="
+        esperada.
     """
     result = run_tcl(link, "read_words.tcl", instance, word_offset, word_count)
     for line in result.stdout.splitlines():
@@ -127,28 +127,28 @@ def read_words(
 
 
 def _decode_words(tokens: list[str], word_count: int) -> list[int]:
-    """Decode the words the memory editor returns.
+    """Decodifica as palavras que o editor de memória devolve.
 
-    The editor answers with strings of bits, one bit per character, in
-    which several words come glued together with the highest address
-    first. Any other reply is read as one decimal number per word.
+    O editor responde com strings de bits, um bit por caractere, nas
+    quais várias palavras vêm coladas, com o maior endereço primeiro.
+    Qualquer outra resposta é lida como um número decimal por palavra.
 
     Parameters
     ----------
     tokens : list of str
-        The values of the `WORDS=` line.
+        Os valores da linha `WORDS=`.
     word_count : int
-        How many words were asked for.
+        Quantas palavras foram pedidas.
 
     Returns
     -------
     list of int
-        The words in address order.
+        As palavras em ordem de endereço.
 
     Raises
     ------
     RuntimeError
-        The reply does not hold `word_count` words.
+        A resposta não contém `word_count` palavras.
     """
     packed = bool(tokens) and all(
         set(token) <= {"0", "1"} and len(token) % _WORD_BITS == 0
@@ -170,17 +170,17 @@ def _decode_words(tokens: list[str], word_count: int) -> list[int]:
 
 
 def dump(link: JtagLink, instance: int, out_mif: Path) -> None:
-    """Save a memory instance's entire content to a .mif.
+    """Salva o conteúdo inteiro de uma instância de memória em um .mif.
 
     Parameters
     ----------
     link : JtagLink
-        Which JTAG cable/chip to read from.
+        De qual cabo/chip JTAG ler.
     instance : int
-        In-System Memory Content Editor instance index of the target
-        memory.
+        Índice da instância do In-System Memory Content Editor da
+        memória de destino.
     out_mif : Path
-        Path to write the .mif to (overwritten if it already exists).
+        Caminho onde gravar o .mif (sobrescrito se já existir).
 
     Returns
     -------

@@ -1,4 +1,4 @@
-"""The files of a downloaded repository are not trusted."""
+"""Os arquivos de um repositório baixado não são confiáveis."""
 
 from pathlib import Path
 
@@ -10,14 +10,14 @@ from riscv_tools.new_project.fetch import MODULES, fetch_workspace
 
 
 def _record(platform: Path, gitmodules: str) -> None:
-    """Replace the `.gitmodules` of a repository and commit it."""
+    """Substitui o `.gitmodules` de um repositório e commita."""
     (platform / ".gitmodules").write_text(gitmodules, encoding="utf-8")
     git(platform, "add", ".gitmodules")
     git(platform, "commit", "--quiet", "-m", "modules")
 
 
 def test_a_submodule_path_of_a_clone_stays_inside(tmp_path: Path) -> None:
-    """A `path = ../..` of a downloaded file removes nothing."""
+    """Um `path = ../..` de um arquivo baixado não apaga nada."""
     platform_source(tmp_path / "remote")
     platform = tmp_path / "remote/Platform"
     text = (platform / ".gitmodules").read_text(encoding="utf-8")
@@ -30,7 +30,7 @@ def test_a_submodule_path_of_a_clone_stays_inside(tmp_path: Path) -> None:
 
 
 def test_an_empty_gitmodules_is_not_an_error(tmp_path: Path) -> None:
-    """A module with an empty `.gitmodules` is downloaded."""
+    """Um módulo com `.gitmodules` vazio é baixado."""
     platform_source(tmp_path / "remote")
     module = tmp_path / "remote" / MODULES[0]
     _record(module, "")
@@ -48,14 +48,14 @@ def test_an_empty_gitmodules_is_not_an_error(tmp_path: Path) -> None:
     ["ext::sh -c id", "git://example.com/P.git", "https://x/P\n\tpath = y"],
 )
 def test_the_platform_address_is_checked(tmp_path: Path, source: str) -> None:
-    """The first address is checked like the ones of the modules."""
+    """O primeiro endereço é verificado como os dos módulos."""
     with pytest.raises(ValueError, match="https or ssh"):
         fetch_workspace(source, tmp_path / "hardware")
     check(not (tmp_path / "hardware").exists())
 
 
 def test_a_submodule_name_with_a_space_is_read(tmp_path: Path) -> None:
-    """The name and the path of a section are not split at a space."""
+    """Nome e caminho de uma seção não são cortados no espaço."""
     platform_source(tmp_path / "remote")
     platform = tmp_path / "remote/Platform"
     text = (platform / ".gitmodules").read_text(encoding="utf-8")
@@ -75,7 +75,7 @@ def test_a_submodule_name_with_a_space_is_read(tmp_path: Path) -> None:
 def test_a_module_address_with_blanks_is_refused(
     tmp_path: Path, url: str
 ) -> None:
-    """A module address is checked before git reads it."""
+    """O endereço de um módulo é verificado antes de o git o ler."""
     platform_source(tmp_path / "remote")
     platform = tmp_path / "remote/Platform"
     text = (platform / ".gitmodules").read_text(encoding="utf-8")

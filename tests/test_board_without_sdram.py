@@ -1,4 +1,4 @@
-"""A platform that uses SDRAM on a board that has none."""
+"""Uma plataforma que usa SDRAM numa placa que não a tem."""
 
 import shutil
 from pathlib import Path
@@ -30,7 +30,7 @@ TABLE = {
 
 
 def test_the_fit_estimate_runs_without_the_memory(tmp_path: Path) -> None:
-    """The estimate does not stop on the board without SDRAM."""
+    """A estimativa não para na placa sem SDRAM."""
     board = fresh_board()
     board["resources"]["logic"]["total"] = 100000
     board["resources"]["block_ram"]["blocks"] = 1000
@@ -45,7 +45,7 @@ def test_the_fit_estimate_runs_without_the_memory(tmp_path: Path) -> None:
 
 
 def test_the_generation_says_the_board_has_no_sdram(tmp_path: Path) -> None:
-    """The clock plan refuses it instead of failing on a key."""
+    """O plano de clock a recusa em vez de falhar numa chave."""
     boards = tmp_path / "boards"
     shutil.copytree(BOARDS, boards)
     board = boards / "de0-cv" / "board.yaml"

@@ -1,10 +1,10 @@
-"""Check that the netlist of an ASIC design can go to a library.
+"""Confere se a netlist de um projeto ASIC pode ir para uma biblioteca.
 
-The check is structural: no vendor source, no latch, no tri-state, the
-declared macros and only them as black boxes, every port with the width
-its generics say and no large memory made of logic. It does not
-simulate; the behaviour is checked by running programs on the top with
-the models of the macros (`riscv-tools sim`).
+A checagem é estrutural. Não admite fonte de fabricante, latch nem
+tri-state, exige como caixas-pretas as macros declaradas e apenas elas,
+cada porta com a largura que os generics dizem e nenhuma memória grande
+feita de lógica. Ela não simula, e o comportamento é conferido rodando
+programas no top com os modelos das macros (`riscv-tools sim`).
 """
 
 import re
@@ -36,19 +36,18 @@ _VENDOR_CELL = re.compile(
 
 @dataclass(frozen=True)
 class Finding:
-    """Something the check found.
+    """Algo que a checagem encontrou.
 
     Parameters
     ----------
     code : str
         `vendor_source`, `stale_top`, `missing_source`, `synthesis`,
-        `latch`,
-        `tristate`, `missing_macro`, `unexpected_black_box`,
-        `port_width`, `inferred_memory` or `netlist`.
+        `latch`, `tristate`, `missing_macro`, `unexpected_black_box`,
+        `port_width`, `inferred_memory` ou `netlist`.
     message : str
-        What was found.
+        O que foi encontrado.
     severity : str
-        `error` or `warning`.
+        `error` ou `warning`.
     """
 
     code: str
@@ -58,14 +57,14 @@ class Finding:
 
 @dataclass(frozen=True)
 class CheckResult:
-    """The report of a check.
+    """O relatório de uma checagem.
 
     Parameters
     ----------
     findings : tuple of Finding
-        What was found.
+        O que foi encontrado.
     data : dict of {str: Any}
-        The numbers of the report.
+        Os números do relatório.
     """
 
     findings: tuple[Finding, ...]
@@ -73,25 +72,26 @@ class CheckResult:
 
     @property
     def passed(self) -> bool:
-        """True when no finding is an error."""
+        """True quando nenhum achado é um erro."""
         return all(item.severity != "error" for item in self.findings)
 
 
 def vendor_findings(root: Path, sources: Iterable[str]) -> list[Finding]:
-    """Refuse a source that only an FPGA vendor can build.
+    """Recusa uma fonte que só um fabricante de FPGA consegue gerar.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     sources : iterable of str
-        The files of the design.
+        Os arquivos do projeto.
 
     Returns
     -------
     list of Finding
-        One for each vendor source: in an `altera` folder, using a
-        vendor library or instantiating a vendor megafunction.
+        Um para cada fonte de fabricante, ou seja, que está numa pasta
+        `altera`, usa uma biblioteca dele ou instancia uma megafunção
+        dele.
     """
     found: list[Finding] = []
     for name in sources:
@@ -107,7 +107,7 @@ def vendor_findings(root: Path, sources: Iterable[str]) -> list[Finding]:
 
 
 def _describe(item: Key) -> str:
-    """Write a macro and its generics."""
+    """Escreve uma macro e seus generics."""
     name, generics = item
     listed = ", ".join(f"{k}={v}" for k, v in generics)
     return f"{name}({listed})"
@@ -116,20 +116,20 @@ def _describe(item: Key) -> str:
 def macro_findings(
     declared: tuple[Macro, ...], found: list[Key]
 ) -> list[Finding]:
-    """Compare the black boxes of the netlist with the declared ones.
+    """Compara as caixas-pretas da netlist com as declaradas.
 
     Parameters
     ----------
     declared : tuple of Macro
-        What the platform asks for.
+        O que a plataforma pede.
     found : list of Key
-        The black boxes of the netlist.
+        As caixas-pretas da netlist.
 
     Returns
     -------
     list of Finding
-        One for each macro that is missing and each black box that is
-        not declared.
+        Um para cada macro ausente e para cada caixa-preta não
+        declarada.
     """
     wanted: Counter[Key] = Counter(
         {(m.name, m.generics): m.instances for m in declared}
@@ -149,19 +149,19 @@ def macro_findings(
 
 
 def init_values(bits: list[netlist.FlopBit]) -> dict[str, Any]:
-    """Split the stored bits by what gives them a value at start.
+    """Separa os bits armazenados pelo que lhes dá valor na partida.
 
     Parameters
     ----------
     bits : list of FlopBit
-        Every stored bit.
+        Todos os bits armazenados.
 
     Returns
     -------
     dict of {str: Any}
-        `reset_covered`, `power_up` (no reset, with an initial value in
-        the source, which an ASIC ignores), `no_init` (no reset and no
-        initial value) and `items`, the signals without reset.
+        `reset_covered`, `power_up` (sem reset e com valor inicial na
+        fonte, que um ASIC ignora), `no_init` (sem reset e sem valor
+        inicial) e `items`, os sinais sem reset.
     """
     without = [bit for bit in bits if not bit.reset]
     uncovered: Counter[tuple[str, bool]] = Counter(
@@ -180,7 +180,7 @@ def init_values(bits: list[netlist.FlopBit]) -> dict[str, Any]:
 
 
 def _structure_findings(done: Synthesis, top: str) -> list[Finding]:
-    """Find latches, tri-states, large memories and Yosys problems."""
+    """Acha latches, tri-states, memórias grandes e erros do Yosys."""
     if done.netlist is None or done.memories is None:
         return []
     found = [
@@ -208,7 +208,7 @@ def _structure_findings(done: Synthesis, top: str) -> list[Finding]:
 
 
 def _report(done: Synthesis, top: str) -> dict[str, Any]:
-    """Collect the numbers of a netlist."""
+    """Reúne os números de uma netlist."""
     if done.netlist is None or done.memories is None:
         return {}
     bits = netlist.flop_bits(done.netlist, top)
@@ -226,7 +226,7 @@ def _report(done: Synthesis, top: str) -> dict[str, Any]:
 
 
 def _synthesis_error(log: str) -> str:
-    """Give the lines of the log that tell why Yosys stopped."""
+    """Devolve as linhas do log que dizem por que o Yosys parou."""
     lines = [
         line
         for line in log.splitlines()
@@ -236,7 +236,7 @@ def _synthesis_error(log: str) -> str:
 
 
 def _top_findings(design: AsicDesign) -> list[Finding]:
-    """Refuse a top that is not the one the platform gives."""
+    """Recusa um top diferente do que a plataforma gera."""
     path = design.top_file
     if path.is_file() and path.read_text(encoding="utf-8") == render_asic_top(
         design.top
@@ -247,7 +247,7 @@ def _top_findings(design: AsicDesign) -> list[Finding]:
 
 
 def _missing_findings(root: Path, sources: Iterable[str]) -> list[Finding]:
-    """Refuse a design whose files were not all written."""
+    """Recusa um projeto cujos arquivos não foram todos escritos."""
     return [
         Finding(
             "missing_source",
@@ -259,20 +259,20 @@ def _missing_findings(root: Path, sources: Iterable[str]) -> list[Finding]:
 
 
 def check_design(design: AsicDesign, out: Path) -> CheckResult:
-    """Synthesize a design and check its netlist.
+    """Sintetiza um projeto e confere sua netlist.
 
     Parameters
     ----------
     design : AsicDesign
-        The design.
+        O projeto.
     out : Path
-        Folder of the netlist and the log.
+        Pasta da netlist e do log.
 
     Returns
     -------
     CheckResult
-        The findings and the numbers; synthesis does not run with a
-        stale top, a missing file or a vendor source.
+        Os achados e os números. A síntese não roda com um top
+        desatualizado, um arquivo faltando ou uma fonte de fabricante.
     """
     macros = declared_macros(design, map_package(design))
     data: dict[str, Any] = {

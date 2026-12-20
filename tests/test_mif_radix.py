@@ -25,7 +25,7 @@ _MIF = (
 def test_the_addresses_follow_their_radix(
     tmp_path: Path, radix: str, address: str, word: int
 ) -> None:
-    """ADDRESS_RADIX applies to single lines and to ranges."""
+    """ADDRESS_RADIX vale para linhas avulsas e para faixas."""
     mif = tmp_path / "a.mif"
     body = f"{address} : AB;\n[{address}..{address}] : AB;\n"
     mif.write_text(_MIF.format(radix=radix, body=body))
@@ -35,7 +35,7 @@ def test_the_addresses_follow_their_radix(
 def test_a_line_with_several_values_fills_consecutive_words(
     tmp_path: Path,
 ) -> None:
-    """`ADDR : V0 V1 V2;` and two statements on one line."""
+    """`ADDR : V0 V1 V2;` e duas instruções na mesma linha."""
     mif = tmp_path / "a.mif"
     body = "0 : 1 2\n  3; 8 : 4; 9 : 5; -- fim\n[C..E] : 6 7;\n"
     mif.write_text(_MIF.format(radix="", body=body))
@@ -46,7 +46,7 @@ def test_a_line_with_several_values_fills_consecutive_words(
 
 
 def test_an_unknown_address_radix_is_refused(tmp_path: Path) -> None:
-    """A radix that is not one of Quartus' is an error."""
+    """Uma base que o Quartus não tem é um erro."""
     mif = tmp_path / "a.mif"
     mif.write_text(_MIF.format(radix="ADDRESS_RADIX=XYZ;\n", body=""))
     with pytest.raises(ValueError, match="ADDRESS_RADIX"):

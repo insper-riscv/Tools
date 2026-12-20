@@ -1,4 +1,4 @@
-"""The addresses that follow from the sizes of the memories."""
+"""Os endereços que decorrem dos tamanhos das memórias."""
 
 from dataclasses import dataclass
 
@@ -11,16 +11,16 @@ FROMHOST_BELOW_TOP = 0x10
 
 @dataclass(frozen=True)
 class Bank:
-    """One bank of the instruction memory.
+    """Uma banca da memória de instruções.
 
     Parameters
     ----------
     name : str
-        `A` or `B`.
+        `A` ou `B`.
     base : int
-        First address of the bank.
+        Primeiro endereço da banca.
     size : int
-        Size of the bank in bytes.
+        Tamanho da banca em bytes.
     """
 
     name: str
@@ -29,22 +29,22 @@ class Bank:
 
 
 def reserved_bases(data_base: int, data_bytes: int) -> dict[str, int]:
-    """Place the words the host shares with the program.
+    """Posiciona as palavras que o host divide com o programa.
 
-    They sit at the top of the data memory: the `stdout` buffer, then
-    the `tohost` and `fromhost` words.
+    Elas ficam no topo da memória de dados, primeiro o buffer `stdout`
+    e depois as palavras `tohost` e `fromhost`.
 
     Parameters
     ----------
     data_base : int
-        First address of the data memory.
+        Primeiro endereço da memória de dados.
     data_bytes : int
-        Size of the data memory in bytes.
+        Tamanho da memória de dados em bytes.
 
     Returns
     -------
     dict of {str: int}
-        The base address of `stdout`, `tohost` and `fromhost`.
+        O endereço base de `stdout`, `tohost` e `fromhost`.
     """
     top = data_base + data_bytes
     return {
@@ -55,22 +55,24 @@ def reserved_bases(data_base: int, data_bytes: int) -> dict[str, int]:
 
 
 def instr_banks(base: int, size: int, sector: int) -> tuple[Bank, ...]:
-    """Split the instruction memory into two banks of whole sectors.
+    """Divide a memória de instruções em duas bancas de setores.
+
+    Cada banca tem um número inteiro de setores.
 
     Parameters
     ----------
     base : int
-        First address of the instruction memory.
+        Primeiro endereço da memória de instruções.
     size : int
-        Size of the instruction memory in bytes.
+        Tamanho da memória de instruções em bytes.
     sector : int
-        Erase sector of the instruction memory in bytes.
+        Setor de apagamento da memória de instruções em bytes.
 
     Returns
     -------
     tuple of Bank
-        Banks A and B, side by side; the first takes the larger half
-        when the sectors do not divide evenly.
+        Bancas A e B, lado a lado; a primeira fica com a metade maior
+        quando a divisão dos setores não é exata.
     """
     sectors = size // sector
     first = (sectors + BANK_COUNT - 1) // BANK_COUNT * sector
@@ -81,17 +83,17 @@ def instr_banks(base: int, size: int, sector: int) -> tuple[Bank, ...]:
 
 
 def size_text(size: int) -> str:
-    """Write a size the way `platform.yaml` does.
+    """Escreve um tamanho como o `platform.yaml` escreve.
 
     Parameters
     ----------
     size : int
-        Size in bytes.
+        Tamanho em bytes.
 
     Returns
     -------
     str
-        `4M`, `64K` or the plain number of bytes.
+        `4M`, `64K` ou o número de bytes sem sufixo.
     """
     for suffix, unit in (("M", 1 << 20), ("K", 1 << 10)):
         if size % unit == 0:

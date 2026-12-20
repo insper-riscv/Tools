@@ -1,7 +1,8 @@
-"""Validate an IP-XACT document against IEEE Std 1685-2022.
+"""Valida um documento IP-XACT contra a IEEE Std 1685-2022.
 
-The schemas are the ones Accellera publishes, packaged unchanged in the
-`schemas` folder (see its NOTICE), so the validation needs no network.
+Os esquemas são os que a Accellera publica, empacotados sem alteração na
+pasta `schemas` (ver o NOTICE dela), de modo que a validação não precisa
+de rede.
 """
 
 from functools import cache
@@ -14,28 +15,28 @@ SCHEMA_DIR = Path(__file__).parent / "schemas" / "1685-2022"
 
 @cache
 def load_schema() -> xmlschema.XMLSchema:
-    """Load the IP-XACT schema once.
+    """Carrega o esquema IP-XACT uma única vez.
 
     Returns
     -------
     xmlschema.XMLSchema
-        The schema built from `index.xsd` and the files it includes.
+        O esquema montado de `index.xsd` e dos arquivos que ele inclui.
     """
     return xmlschema.XMLSchema(str(SCHEMA_DIR / "index.xsd"))
 
 
 def schema_errors(path: Path) -> list[str]:
-    """List what a document breaks in the schema.
+    """Lista o que um documento viola no esquema.
 
     Parameters
     ----------
     path : Path
-        The XML file.
+        O arquivo XML.
 
     Returns
     -------
     list of str
-        One line for each violation; empty when the document is valid.
+        Uma linha por violação, vazia quando o documento é válido.
     """
     schema = load_schema()
     return [
