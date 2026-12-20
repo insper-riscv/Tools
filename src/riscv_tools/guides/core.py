@@ -1,4 +1,4 @@
-"""Run the checks of the contribution guides over a repository."""
+"""Roda as verificações dos guias de contribuição num repositório."""
 
 import json
 import shutil
@@ -32,23 +32,23 @@ from riscv_tools.process import NO_LIMIT, clean_environment, run_tool
 
 @dataclass
 class Report:
-    """What a run of the guides found.
+    """O que uma execução dos guias encontrou.
 
     Attributes
     ----------
     status : int
-        The exit status: 0, 1, 2 or 3.
+        O código de saída: 0, 1, 2 ou 3.
     violations : list of Violation
-        The problems found.
+        Os problemas encontrados.
     problems : list of str
-        Why the run could not start (status 2), or the tools missing
-        from the image (status 3).
+        Por que a execução não começou (status 2), ou as ferramentas que
+        faltam na imagem (status 3).
     tools : dict of str to list of str
-        The tools of each language that the repository has.
+        As ferramentas de cada linguagem que o repositório tem.
     guides : str
-        The folder the configuration came from.
+        A pasta de onde veio a configuração.
     packaged : bool
-        True when that folder is the copy the package carries.
+        Verdadeiro quando essa pasta é a cópia que o pacote traz.
     """
 
     status: int = EXIT_OK
@@ -59,24 +59,25 @@ class Report:
     packaged: bool = False
 
     def counts(self) -> dict[str, int]:
-        """Count the violations of each tool.
+        """Conta as violações de cada ferramenta.
 
         Returns
         -------
         dict of str to int
-            The count of each `language/tool`, only for those with any.
+            A contagem de cada `linguagem/ferramenta`, só das que têm
+            alguma.
         """
         count = Counter(f"{v.language}/{v.tool}" for v in self.violations)
         return dict(sorted(count.items()))
 
     def as_json(self) -> str:
-        """Write the report as JSON for the CI.
+        """Escreve o relatório em JSON para o CI.
 
         Returns
         -------
         str
-            An object with the tools, the violations, the counts and
-            the status.
+            Um objeto com as ferramentas, as violações, as contagens e o
+            status.
         """
         return json.dumps(
             {
@@ -92,13 +93,13 @@ class Report:
         )
 
     def as_text(self) -> str:
-        """Write the report for a person.
+        """Escreve o relatório para uma pessoa.
 
         Returns
         -------
         str
-            One line for each violation and problem, then the count of
-            each tool.
+            Uma linha para cada violação e problema, e depois a contagem
+            de cada ferramenta.
         """
         lines = [f"check-guides: {p}" for p in self.problems]
         lines.extend(
@@ -112,19 +113,20 @@ class Report:
 
 
 def _relative(path: str, root: Path) -> str:
-    """Show a path of a tool relative to the repository when inside it.
+    """Mostra o caminho de uma ferramenta relativo ao repositório.
 
     Parameters
     ----------
     path : str
-        The path as the tool printed it.
+        O caminho como a ferramenta o imprimiu.
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     str
-        The path relative to the root, or the path unchanged.
+        O caminho relativo à raiz, ou o caminho sem mudança quando está
+        fora dela.
     """
     try:
         return Path(path).resolve().relative_to(root.resolve()).as_posix()
@@ -133,20 +135,20 @@ def _relative(path: str, root: Path) -> str:
 
 
 def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
-    """Run one tool and read its findings.
+    """Roda uma ferramenta e lê os achados dela.
 
     Parameters
     ----------
     spec : ToolSpec
-        The tool.
+        A ferramenta.
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of Finding
-        The findings; empty when the tool exits with 0, unless its
-        output is the list of problems (`lists`).
+        Os achados; vazia quando a ferramenta sai com 0, a menos que a
+        saída dela seja a própria lista de problemas (`lists`).
     """
     if spec.call is not None:
         return spec.call()
@@ -177,19 +179,19 @@ def _execute(spec: ToolSpec, root: Path) -> list[Finding]:
 def _selected(
     root: Path, languages: list[str] | None
 ) -> tuple[dict[str, list[str]], list[str]]:
-    """Choose the languages of a run.
+    """Escolhe as linguagens de uma execução.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     languages : list of str or None
-        The names asked for; None for every language the repository has.
+        Os nomes pedidos; None para toda linguagem do repositório.
 
     Returns
     -------
     tuple of dict and list
-        The files of each chosen language, and the unknown names.
+        Os arquivos das linguagens escolhidas e os nomes desconhecidos.
     """
     present = guide_files(root)
     if languages is None:
@@ -199,17 +201,17 @@ def _selected(
 
 
 def _missing(specs: list[ToolSpec]) -> list[str]:
-    """Find the tools that the image does not have.
+    """Acha as ferramentas que a imagem não tem.
 
     Parameters
     ----------
     specs : list of ToolSpec
-        The tools of the run.
+        As ferramentas da execução.
 
     Returns
     -------
     list of str
-        One line for each missing program, with the language.
+        Uma linha para cada programa que falta, com a linguagem.
     """
     seen: dict[str, str] = {}
     for spec in specs:
@@ -219,23 +221,23 @@ def _missing(specs: list[ToolSpec]) -> list[str]:
 
 
 def _unused_arguments(root: Path) -> list[str]:
-    """Refuse arguments for a check that has no command line.
+    """Recusa argumentos para uma verificação sem linha de comando.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of str
-        One problem for each such name under `tree.guides.arguments`,
-        which would otherwise be ignored in silence.
+        Um problema para cada nome desses em `tree.guides.arguments`,
+        que de outro modo seria ignorado em silêncio.
     """
     named = extra_arguments(root)
     return [
         f"paths.yaml tree.guides.arguments: {tool} takes none"
-        for tool in ("markdown-style", "bash-length")
+        for tool in ("markdown-style", "bash-length", "bash-style")
         if tool in named
     ]
 
@@ -243,23 +245,23 @@ def _unused_arguments(root: Path) -> list[str]:
 def _build(
     root: Path, files: dict[str, list[str]], scratch: Path, guides: Path
 ) -> dict[str, list[ToolSpec]]:
-    """Ask each adapter for the tools of its language.
+    """Pede a cada adaptador as ferramentas da sua linguagem.
 
     Parameters
     ----------
     root : Path
-        The repository root.
+        A raiz do repositório.
     files : dict of str to list of str
-        The files of each language.
+        Os arquivos de cada linguagem.
     scratch : Path
-        A folder for generated configuration.
+        Uma pasta para configurações geradas.
     guides : Path
-        The folder with `referencias/`.
+        A pasta com `referencias/`.
 
     Returns
     -------
     dict of str to list of ToolSpec
-        The tools of each language.
+        As ferramentas de cada linguagem.
     """
     context = Context(root, guides, files, scratch, extra_arguments(root))
     return {name: ADAPTERS[name](context) for name in files}
@@ -268,21 +270,21 @@ def _build(
 def _normalized(
     spec: ToolSpec, found: list[Finding], root: Path
 ) -> list[Violation]:
-    """Turn findings into violations with paths inside the repository.
+    """Faz dos achados violações com caminhos dentro do repositório.
 
     Parameters
     ----------
     spec : ToolSpec
-        The tool that reported them.
+        A ferramenta que os relatou.
     found : list of Finding
-        The findings.
+        Os achados.
     root : Path
-        The repository root.
+        A raiz do repositório.
 
     Returns
     -------
     list of Violation
-        The violations.
+        As violações.
     """
     return [
         Violation(
@@ -303,24 +305,24 @@ def check_guides(
     fix: bool = False,
     only_list: bool = False,
 ) -> Report:
-    """Check a repository against the contribution guides.
+    """Confere um repositório contra os guias de contribuição.
 
     Parameters
     ----------
     root : Path
-        The repository root, a git repository.
+        A raiz do repositório, um repositório git.
     languages : list of str or None
-        The languages to check; None for the ones the repository has.
+        As linguagens a conferir; None para as que o repositório tem.
     fix : bool
-        Apply the formatters before checking.
+        Aplica os formatadores antes de conferir.
     only_list : bool
-        Fill `tools` and `problems` without running any tool.
+        Preenche `tools` e `problems` sem rodar nenhuma ferramenta.
 
     Returns
     -------
     Report
-        The result; status 2 for a wrong use, 3 for a missing tool, 1
-        for violations and 0 otherwise.
+        O resultado; status 2 para uso errado, 3 para ferramenta que
+        falta, 1 para violações e 0 nos outros casos.
     """
     guides, packaged = config.guides_folder()
     report = Report(guides=str(guides), packaged=packaged)
@@ -363,23 +365,23 @@ def check_guides(
 def _run(
     report: Report, specs: list[ToolSpec], root: Path, fix: bool
 ) -> Report:
-    """Run the tools and fill the report.
+    """Roda as ferramentas e preenche o relatório.
 
     Parameters
     ----------
     report : Report
-        The report to fill.
+        O relatório a preencher.
     specs : list of ToolSpec
-        The tools to run.
+        As ferramentas a rodar.
     root : Path
-        The repository root.
+        A raiz do repositório.
     fix : bool
-        Apply the formatters first.
+        Aplica os formatadores antes.
 
     Returns
     -------
     Report
-        The same report with its status and violations.
+        O mesmo relatório, com o status e as violações.
     """
     missing = _missing(specs)
     if missing:
