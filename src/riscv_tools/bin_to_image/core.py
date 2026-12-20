@@ -1,9 +1,9 @@
-"""Convert a flat .bin into hardware/sim-loadable formats (.mif, .hex).
+"""Converte um .bin plano nos formatos de hardware e simulação.
 
-A distinct concern from `compiler` (source -> .elf/.bin): this module
-only ever touches an already-compiled flat binary, never a compiler.
-No JTAG/hardware interaction either; that's rom_writer/ram_zero's
-job.
+Os formatos são .mif e .hex. É uma responsabilidade separada da do
+`compiler` (fonte -> .elf/.bin): este módulo só mexe num binário plano
+já compilado, nunca num compilador. Também não há interação com JTAG ou
+hardware, que é trabalho do rom_writer e do ram_zero.
 """
 
 import struct
@@ -13,19 +13,19 @@ _WORD = struct.Struct("<I")
 
 
 def mif_text(depth: int, content: list[str]) -> str:
-    """Build the text of a .mif with 32-bit words and hex radix.
+    """Monta o texto de um .mif com palavras de 32 bits em hexadecimal.
 
     Parameters
     ----------
     depth : int
-        Word depth of the memory the .mif describes.
+        Profundidade em palavras da memória que o .mif descreve.
     content : list of str
-        The lines between `CONTENT BEGIN` and `END;`.
+        As linhas entre `CONTENT BEGIN` e `END;`.
 
     Returns
     -------
     str
-        The complete .mif, ending with a newline.
+        O .mif completo, terminado em quebra de linha.
     """
     lines = [
         "WIDTH=32;",
@@ -42,28 +42,28 @@ def mif_text(depth: int, content: list[str]) -> str:
 
 
 def read_words(bin_path: Path, pad_words: int = 0) -> list[int]:
-    """Read a flat binary as little-endian 32-bit words.
+    """Lê um binário plano como palavras de 32 bits little-endian.
 
-    `objcopy -O binary` starts the file at the ELF's lowest address, so
-    an instruction memory image linked at 0x800 would land at word 0;
-    pad_words restores its real word index.
+    O `objcopy -O binary` começa o arquivo no menor endereço do ELF,
+    então uma imagem de memória de instruções ligada em 0x800 cairia na
+    palavra 0. O pad_words restaura o índice real da palavra.
 
     Parameters
     ----------
     bin_path : Path
-        Path to the flat .bin file (e.g. from `objcopy -O binary`).
-        Zero-padded up to the next 4-byte boundary if its length isn't
-        a multiple of 4.
+        Caminho do .bin plano (por exemplo, de `objcopy -O binary`). É
+        completado com zeros até o próximo múltiplo de 4 bytes quando o
+        tamanho não é múltiplo de 4.
     pad_words : int, optional
-        Zero words to prepend before the file's content, for a memory
-        addressed raw from a nonzero base (for example an instruction
-        memory linked at 0x800). Default 0.
+        Palavras zero antes do conteúdo do arquivo, para uma memória
+        endereçada a partir de uma base diferente de zero (por exemplo,
+        uma memória de instruções ligada em 0x800). Padrão 0.
 
     Returns
     -------
     list of int
-        `pad_words` zeros, followed by the file's content as 32-bit
-        unsigned ints, in file order.
+        `pad_words` zeros seguidos do conteúdo do arquivo como inteiros
+        sem sinal de 32 bits, na ordem do arquivo.
     """
     data = Path(bin_path).read_bytes()
     if len(data) % 4:
@@ -74,36 +74,37 @@ def read_words(bin_path: Path, pad_words: int = 0) -> list[int]:
 def bin_to_mif(
     bin_path: Path, mif_path: Path, depth: int, pad_words: int = 0
 ) -> int:
-    """Convert a flat RV32 .bin into an Intel/Altera .mif.
+    """Converte um .bin plano RV32 num .mif da Intel/Altera.
 
-    For a memory IP that Quartus reads at synthesis time or an
-    in-system-memory-editor full-depth write (mem_edit.write_full).
+    Serve a um IP de memória que o Quartus lê na síntese ou a uma
+    escrita da profundidade toda pelo editor de memória em sistema
+    (mem_edit.write_full).
 
     Parameters
     ----------
     bin_path : Path
-        Path to the source flat .bin file.
+        Caminho do .bin plano de origem.
     mif_path : Path
-        Path to write the .mif to (overwritten if it already exists).
+        Caminho do .mif a escrever (sobrescrito se já existir).
     depth : int
-        Total word depth of the target memory. Addresses beyond the
-        program's own words are filled with zero via a MIF
-        address-range entry.
+        Profundidade total em palavras da memória de destino. Os
+        endereços além das palavras do programa são preenchidos com zero
+        por uma entrada de faixa do MIF.
     pad_words : int, optional
-        Zero words to prepend before the file's content, for a memory
-        addressed raw from a nonzero base (for example an instruction
-        memory linked at 0x800). Default 0.
+        Palavras zero antes do conteúdo do arquivo, para uma memória
+        endereçada a partir de uma base diferente de zero (por exemplo,
+        uma memória de instruções ligada em 0x800). Padrão 0.
 
     Returns
     -------
     int
-        The number of words written (<= depth): the ones read from
-        bin_path plus the `pad_words` zeros before them.
+        O número de palavras escritas (<= depth), as lidas de bin_path
+        mais os `pad_words` zeros antes delas.
 
     Raises
     ------
     ValueError
-        bin_path has more words than depth.
+        bin_path tem mais palavras que depth.
     """
     words = read_words(bin_path, pad_words=pad_words)
     if len(words) > depth:
@@ -121,25 +122,25 @@ def bin_to_mif(
 
 
 def bin_to_hex(bin_path: Path, hex_path: Path, pad_words: int = 0) -> int:
-    """Convert a flat RV32 .bin into plain hex, one word per line.
+    """Converte um .bin plano RV32 em hex puro, uma palavra por linha.
 
-    The format a cocotb/GHDL sim testbench loads.
+    É o formato que um testbench de simulação cocotb/GHDL carrega.
 
     Parameters
     ----------
     bin_path : Path
-        Path to the source flat .bin file.
+        Caminho do .bin plano de origem.
     hex_path : Path
-        Path to write the .hex to (overwritten if it already exists).
+        Caminho do .hex a escrever (sobrescrito se já existir).
     pad_words : int, optional
-        Zero words to prepend before the file's content, for a memory
-        addressed raw from a nonzero base (for example an instruction
-        memory linked at 0x800). Default 0.
+        Palavras zero antes do conteúdo do arquivo, para uma memória
+        endereçada a partir de uma base diferente de zero (por exemplo,
+        uma memória de instruções ligada em 0x800). Padrão 0.
 
     Returns
     -------
     int
-        The number of words written.
+        O número de palavras escritas.
     """
     words = read_words(bin_path, pad_words=pad_words)
     Path(hex_path).write_text(

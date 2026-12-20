@@ -1,8 +1,8 @@
-"""The map of each memory of a platform, for `platform show`.
+"""O mapa de cada memória de uma plataforma, para o `platform show`.
 
-With free bases the app cannot add sizes to find where a memory sits, so
-`show` lists each one with the base the Tools placed it at, and says
-which memory holds each special role.
+Com bases livres, o app não pode somar tamanhos para achar onde uma
+memória fica. Por isso o `show` lista cada uma com a base em que o Tools
+a colocou e diz qual memória exerce cada papel especial.
 """
 
 from itertools import pairwise
@@ -13,7 +13,7 @@ from riscv_tools.memory_map.segments import SEGMENTS_KEY
 
 
 def _entry(side: str, index: int, seg: dict[str, Any]) -> dict[str, Any]:
-    """Describe one placed segment."""
+    """Descreve um segmento já posicionado."""
     base = evaluate(seg["base"])
     size = evaluate(seg["size"])
     return {
@@ -28,7 +28,7 @@ def _entry(side: str, index: int, seg: dict[str, Any]) -> dict[str, Any]:
 
 
 def _holes(listed: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """List the gaps between the memories of a side, by address."""
+    """Lista os vãos entre as memórias de um lado, por endereço."""
     spans = sorted(
         (evaluate(s["base"]), evaluate(s["base"]) + evaluate(s["size"]))
         for s in listed
@@ -41,11 +41,11 @@ def _holes(listed: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _roles(data: list[dict[str, Any]]) -> dict[str, Any]:
-    """Give the position in `memory.data` of each special role.
+    """Dá a posição em `memory.data` de cada papel especial.
 
-    The host words and the stack are in the memory of the highest
-    address, the cache is declared by the first memory that is not
-    `onchip` and `fetch` by the first memory.
+    As palavras do host e a pilha ficam na memória de endereço mais
+    alto. A cache é declarada pela primeira memória que não é `onchip`,
+    e o `fetch` pela primeira memória.
     """
     top = max(range(len(data)), key=lambda i: evaluate(data[i]["base"]))
     cached = next((i for i, s in enumerate(data) if s["type"] != "onchip"), 0)
@@ -57,22 +57,22 @@ def _roles(data: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def memory_map(loaded: dict[str, Any]) -> dict[str, Any]:
-    """Describe the memories of a loaded platform.
+    """Descreve as memórias de uma plataforma carregada.
 
     Parameters
     ----------
     loaded : dict of {str: Any}
-        The loaded platform.
+        A plataforma carregada.
 
     Returns
     -------
     dict of {str: Any}
-        `memories`, one entry per segment of `instructions` and `data`
-        with the placed `base`, the `end` and the size; `holes`, the
-        gaps between the memories of each side (they read zero and drop
-        the writes); and `data_roles`, the position in `memory.data` of
-        the memory that holds `host_words_and_stack`, the `cache` and
-        the `fetch` (null when off). Empty without the segments.
+        `memories`, uma entrada por segmento de `instructions` e `data`
+        com a `base` atribuída, o `end` e o tamanho; `holes`, os vãos
+        entre as memórias de cada lado (leem zero e descartam as
+        escritas); e `data_roles`, a posição em `memory.data` da memória
+        que exerce `host_words_and_stack`, a `cache` e o `fetch` (null
+        quando desligado). Vazio sem os segmentos.
     """
     sides = cast("dict[str, list[dict[str, Any]]]", loaded.get(SEGMENTS_KEY))
     if not sides:

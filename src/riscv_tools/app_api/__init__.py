@@ -1,6 +1,6 @@
-"""The JSON interface the PlatformApp uses.
+"""A interface JSON que o PlatformApp usa.
 
-Each command prints one JSON document with `schema_version`, so the app
-holds no rule of the platform file: it collects choices and the Tools
-validate, derive and write.
+Cada comando imprime um documento JSON com `schema_version`, de modo que
+o app não guarda nenhuma regra do arquivo de plataforma. Ele coleta as
+escolhas, e o Tools valida, deriva e escreve.
 """

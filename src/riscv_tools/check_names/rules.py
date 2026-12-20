@@ -1,11 +1,11 @@
-"""The names that are refused and what to write instead.
+"""Os nomes que são recusados e o que escrever no lugar.
 
-The switches take a prefix that says what they turn on (`ISA_`, `PRIV_`,
-`MEM_`, `CAP_`, `SOC_`, `DBG_`, `OPT_`) and the two memories take the
-name of what they hold, instructions and data. `FLASH`, `ROM` and `RAM`
-stay where they are about a technology, such as a FLASH controller, an
-SDRAM or the `type` of a memory, so every rule looks only for the
-contexts that name one of the two memories.
+As chaves levam um prefixo que diz o que ligam (`ISA_`, `PRIV_`,
+`MEM_`, `CAP_`, `SOC_`, `DBG_`, `OPT_`), e as duas memórias levam o nome
+do que guardam, instruções e dados. `FLASH`, `ROM` e `RAM` continuam
+onde falam de uma tecnologia, como um controlador de FLASH, uma SDRAM ou
+o `type` de uma memória. Por isso cada regra procura só os contextos que
+nomeiam uma das duas memórias.
 """
 
 import re
@@ -13,16 +13,16 @@ from typing import NamedTuple
 
 
 class Rule(NamedTuple):
-    """One refused spelling.
+    """Uma grafia recusada.
 
     Parameters
     ----------
     pattern : re.Pattern of str
-        What is refused; the whole match is reported.
+        O que é recusado. O casamento inteiro é relatado.
     replacement : str
-        What to write instead, for the message.
+        O que escrever no lugar, para a mensagem.
     suffixes : tuple of str
-        The file suffixes the rule reads; empty reads every file.
+        Os sufixos de arquivo que a regra lê. Vazio lê todos.
     """
 
     pattern: re.Pattern[str]
@@ -138,7 +138,7 @@ _AFTER = r"(?![A-Za-z0-9_])"
 def _words(
     table: dict[str, str], after: str = _AFTER, flags: int = 0
 ) -> list[Rule]:
-    """Build one rule for each word of a table."""
+    """Monta uma regra para cada palavra de uma tabela."""
     return [
         Rule(re.compile(_BEFORE + re.escape(old) + after, flags), new)
         for old, new in table.items()
@@ -146,7 +146,7 @@ def _words(
 
 
 def _build() -> tuple[Rule, ...]:
-    """Build every rule."""
+    """Monta todas as regras."""
     rules = _words(_CONSTANTS) + _words(_MACROS)
     # Uma chamada de função com o mesmo nome não é um generic.
     rules += _words(_GENERICS, _AFTER + r"(?!\()")

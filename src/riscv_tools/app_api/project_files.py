@@ -1,9 +1,9 @@
-"""The files `new-project` wrote beside a platform, kept up to date.
+"""Mantém em dia os arquivos que o `new-project` escreveu.
 
-Only a platform `new-project` created is touched: the `requires` of its
-board component in `paths.yaml`, the base, the `stdio` and the
-instruction memory bank of its `config.yaml`, and the header of the
-banks in its `boot_memory.S`.
+São os arquivos ao lado da plataforma. Só se mexe numa plataforma que o
+`new-project` criou, no `requires` do componente de placa em
+`paths.yaml`, na base, no `stdio` e no banco da memória de instruções do
+`config.yaml` e no cabeçalho dos bancos em `boot_memory.S`.
 """
 
 from collections.abc import Mapping
@@ -39,12 +39,12 @@ BOOT_SOURCE = "runtime/boot_memory.S"
 
 
 def created_here(text: str) -> bool:
-    """Tell whether `new-project` wrote a file."""
+    """Diz se o `new-project` escreveu um arquivo."""
     return CREATED_MARK in text
 
 
 def _component(document: dict[str, Any]) -> str | None:
-    """Name the board component of a platform, if it is a project's."""
+    """Nomeia o componente de placa de uma plataforma de projeto."""
     repository, _, name = str(document.get("top", "")).partition("/")
     if repository != REPOSITORY or not name.endswith(_BOARD):
         return None
@@ -52,12 +52,12 @@ def _component(document: dict[str, Any]) -> str | None:
 
 
 def listed_requires(text: str, name: str) -> list[str] | None:
-    """Give the `requires` `paths.yaml` has for a component.
+    """Dá o `requires` que `paths.yaml` tem para um componente.
 
     Raises
     ------
     ValueError
-        The text is not YAML or does not have the shape of the file.
+        O texto não é YAML ou não tem o formato do arquivo.
     """
     try:
         data: object = yaml.safe_load(text)
@@ -87,21 +87,21 @@ def listed_requires(text: str, name: str) -> list[str] | None:
 def requires_update(
     root: Path, document: dict[str, Any], files: Mapping[str, str]
 ) -> str | None:
-    """Work out the new `paths.yaml` for the rendered top.
+    """Calcula o novo `paths.yaml` para o topo renderizado.
 
     Parameters
     ----------
     root : Path
-        The workspace root.
+        A raiz do workspace.
     document : dict of {str: Any}
-        The platform, as JSON.
+        A plataforma, como JSON.
     files : Mapping of str to str
-        The rendered board project; empty when it was not rendered.
+        O projeto de placa renderizado, vazio quando não foi.
 
     Returns
     -------
     str or None
-        The new text, None when nothing has to change.
+        O novo texto, ou None quando nada precisa mudar.
     """
     name = _component(document)
     paths = root / PATHS_FILE
@@ -117,14 +117,14 @@ def requires_update(
 
 
 def _ram_kind(document: dict[str, Any]) -> str:
-    """Give the kind of the data memory of a platform."""
+    """Dá o tipo da memória de dados de uma plataforma."""
     memory = cast("dict[str, Any]", document.get("memory") or {})
     listed = cast("list[dict[str, Any]]", memory.get("data") or [])
     return str(listed[0].get("type", "")) if listed else ""
 
 
 def _parameters(config: Any, root: Path, document: dict[str, Any]) -> None:
-    """Turn on in the simulation top what the platform lists."""
+    """Liga no topo de simulação o que a plataforma lista."""
     peripherals = cast("dict[str, Any]", document.get("peripherals") or {})
     target = load_target(root, SIMULATION)
     sim: Any = config.get("sim") or {}
@@ -146,7 +146,7 @@ def _parameters(config: Any, root: Path, document: dict[str, Any]) -> None:
 
 
 def _clock_env(config: Any, document: dict[str, Any]) -> None:
-    """Follow the clocks of an ASIC platform in its simulation."""
+    """Acompanha na simulação os relógios de uma plataforma ASIC."""
     clocks = section(document, "clocks")
     wanted = {
         role: (
@@ -165,22 +165,22 @@ def _clock_env(config: Any, document: dict[str, Any]) -> None:
 def boot_memory_update(
     platform: Path, document: dict[str, Any], switched: bool
 ) -> str | None:
-    """Work out the new `boot_memory.S` when the banks turn on or off.
+    """Calcula o novo `boot_memory.S` quando os bancos mudam.
 
     Parameters
     ----------
     platform : Path
-        The platform file.
+        O arquivo de plataforma.
     document : dict of {str: Any}
-        The platform, as JSON.
+        A plataforma, como JSON.
     switched : bool
-        Whether the banks just turned on or off.
+        Se os bancos acabaram de ligar ou desligar.
 
     Returns
     -------
     str or None
-        The new text, None when there is no `boot_memory.S` of
-        `new-project` or nothing has to change.
+        O novo texto, ou None quando não há `boot_memory.S` do
+        `new-project` ou nada precisa mudar.
     """
     path = platform.parent / BOOT_SOURCE
     if not switched or not path.is_file():
@@ -199,25 +199,25 @@ def config_update(
     *,
     switched: bool = False,
 ) -> str | None:
-    """Work out the new `config.yaml` of a platform.
+    """Calcula o novo `config.yaml` de uma plataforma.
 
     Parameters
     ----------
     platform : Path
-        The platform file.
+        O arquivo de plataforma.
     root : Path
-        The workspace root.
+        A raiz do workspace.
     document : dict of {str: Any}
-        The platform, as JSON.
+        A plataforma, como JSON.
     switched : bool, optional
-        Whether the banks of the instruction memory just turned on or
-        off.
+        Se os bancos da memória de instruções acabaram de ligar ou
+        desligar.
 
     Returns
     -------
     str or None
-        The new text, None when there is no `config.yaml` of
-        `new-project` or nothing has to change.
+        O novo texto, ou None quando não há `config.yaml` do
+        `new-project` ou nada precisa mudar.
     """
     path = platform.parent / "config.yaml"
     if not path.is_file():

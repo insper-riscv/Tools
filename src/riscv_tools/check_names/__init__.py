@@ -1,4 +1,4 @@
-"""Refuse the names that configuration and RTL no longer take."""
+"""Recusa os nomes que a configuração e o RTL já não aceitam."""
 
 from riscv_tools.check_names.core import Finding, check, findings, refuse
 

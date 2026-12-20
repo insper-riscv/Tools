@@ -1,4 +1,4 @@
-"""The envelope of the JSON documents and the errors they report."""
+"""O envelope dos documentos JSON e os erros que eles relatam."""
 
 import json
 import os
@@ -19,18 +19,18 @@ SCHEMA_VERSION = 1
 
 @dataclass(frozen=True)
 class Problem:
-    """One finding about a platform or a request.
+    """Um achado sobre uma plataforma ou um pedido.
 
     Parameters
     ----------
     severity : str
-        `error`, `warning` or `note`.
+        `error`, `warning` ou `note`.
     message : str
-        What is wrong.
+        O que está errado.
     code : str
-        The code of the rule, or `check`.
+        O código da regra, ou `check`.
     path : tuple of (str or int), optional
-        Where in the platform document; empty when not known.
+        Onde no documento da plataforma. Vazio quando não se sabe.
     """
 
     severity: str
@@ -39,7 +39,7 @@ class Problem:
     path: tuple[str | int, ...] = ()
 
     def as_json(self) -> dict[str, Any]:
-        """Write the problem as the contract does."""
+        """Escreve o problema como o contrato pede."""
         return {
             "severity": self.severity,
             "code": self.code,
@@ -49,18 +49,18 @@ class Problem:
 
 
 class ApiError(Exception):
-    """A failure the app is told about.
+    """Uma falha que o app fica sabendo.
 
     Parameters
     ----------
     code : str
-        One of the codes of the contract.
+        Um dos códigos do contrato.
     message : str
-        What failed.
+        O que falhou.
     problems : sequence of Problem, optional
-        The findings behind the failure.
+        Os achados por trás da falha.
     data : dict of {str: Any}, optional
-        What was made before the failure.
+        O que foi feito antes da falha.
     """
 
     def __init__(
@@ -78,14 +78,14 @@ class ApiError(Exception):
 
 @dataclass(frozen=True)
 class Reply:
-    """What a command answers when it succeeds.
+    """O que um comando responde quando dá certo.
 
     Parameters
     ----------
     data : dict of {str: Any}
-        The result.
+        O resultado.
     problems : tuple of Problem
-        Findings that do not stop the command.
+        Achados que não param o comando.
     """
 
     data: dict[str, Any]
@@ -98,23 +98,23 @@ def document(
     problems: Sequence[Problem],
     error: ApiError | None = None,
 ) -> dict[str, Any]:
-    """Build the envelope of a reply or of a failure.
+    """Monta o envelope de uma resposta ou de uma falha.
 
     Parameters
     ----------
     command : str
-        Name of the command, such as `platform.show`.
+        Nome do comando, como `platform.show`.
     data : dict of {str: Any} or None
-        The result.
+        O resultado.
     problems : sequence of Problem
-        The findings.
+        Os achados.
     error : ApiError, optional
-        The failure; None for a success.
+        A falha, ou None em caso de sucesso.
 
     Returns
     -------
     dict of {str: Any}
-        The document.
+        O documento.
     """
     found: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -131,7 +131,7 @@ def document(
 
 @contextmanager
 def _output_to_stderr() -> Generator[None]:
-    """Send what the steps print, subprocesses included, to stderr."""
+    """Manda para o stderr o que as etapas imprimem, filhos inclusive."""
     sys.stdout.flush()
     saved = os.dup(1)
     os.dup2(2, 1)
@@ -144,7 +144,7 @@ def _output_to_stderr() -> Generator[None]:
 
 
 def _failure(error: Exception) -> ApiError:
-    """Turn an unplanned failure of a step into one of the contract."""
+    """Transforma uma falha imprevista de etapa numa do contrato."""
     if isinstance(error, ApiError):
         return error
     if isinstance(error, subprocess.CalledProcessError):
@@ -157,14 +157,14 @@ def _failure(error: Exception) -> ApiError:
 
 
 def run(command: str, action: Callable[[], Reply]) -> NoReturn:
-    """Run a command, print its document and leave.
+    """Roda um comando, imprime o documento dele e sai.
 
     Parameters
     ----------
     command : str
-        Name of the command.
+        Nome do comando.
     action : Callable
-        Does the work and gives the reply.
+        Faz o trabalho e dá a resposta.
     """
     try:
         with _output_to_stderr():

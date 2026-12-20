@@ -1,4 +1,4 @@
-"""Read, change and write a platform file keeping its comments."""
+"""Lê, muda e escreve uma plataforma sem perder os comentários."""
 
 import io
 import re
@@ -16,7 +16,7 @@ _OPS = ("set", "delete", "rename")
 
 
 def _yaml() -> YAML:
-    """Give the reader and writer with the layout of a platform."""
+    """Dá o leitor e escritor com o layout de uma plataforma."""
     yaml = YAML()
     yaml.preserve_quotes = True
     yaml.width = 4096
@@ -25,22 +25,22 @@ def _yaml() -> YAML:
 
 
 def load(text: str) -> CommentedMap:
-    """Read a document that must be a mapping.
+    """Lê um documento que precisa ser um mapeamento.
 
     Parameters
     ----------
     text : str
-        The file.
+        O arquivo.
 
     Returns
     -------
     CommentedMap
-        The document, with its comments.
+        O documento, com os comentários.
 
     Raises
     ------
     ApiError
-        `invalid_platform` when the text is not a YAML mapping.
+        `invalid_platform` quando o texto não é um mapeamento YAML.
     """
     try:
         found = _yaml().load(text)
@@ -52,14 +52,14 @@ def load(text: str) -> CommentedMap:
 
 
 def dump(document: CommentedMap) -> str:
-    """Write a document back."""
+    """Escreve um documento de volta."""
     out = io.StringIO()
     _yaml().dump(document, out)
     return out.getvalue()
 
 
 def _address(text: str) -> Any:
-    """Keep a `0x` text as a number written in hexadecimal."""
+    """Mantém um texto `0x` como número escrito em hexadecimal."""
     found = _HEX.fullmatch(text)
     if found is None:
         return text
@@ -67,7 +67,7 @@ def _address(text: str) -> Any:
 
 
 def _mapping(values: dict[str, Any]) -> CommentedMap:
-    """Make a block mapping of the document."""
+    """Cria um mapeamento em bloco do documento."""
     made = CommentedMap()
     for key, item in values.items():
         made[key] = to_yaml(item)
@@ -75,7 +75,7 @@ def _mapping(values: dict[str, Any]) -> CommentedMap:
 
 
 def _sequence(items: list[Any]) -> CommentedSeq:
-    """Make a list; one without mappings is written in one line."""
+    """Cria uma lista. Sem mapeamentos, ela é escrita numa linha."""
     made = CommentedSeq(to_yaml(item) for item in items)
     if not any(isinstance(item, dict) for item in items):
         made.fa.set_flow_style()
@@ -83,17 +83,17 @@ def _sequence(items: list[Any]) -> CommentedSeq:
 
 
 def to_yaml(value: Any) -> Any:
-    """Turn a value of a JSON request into one of the document.
+    """Transforma um valor de um pedido JSON num do documento.
 
     Parameters
     ----------
     value : Any
-        The value; a text such as `0x80001000` is an address.
+        O valor. Um texto como `0x80001000` é um endereço.
 
     Returns
     -------
     Any
-        The value to put in the document.
+        O valor a colocar no documento.
     """
     if isinstance(value, str):
         return _address(value)
@@ -105,18 +105,18 @@ def to_yaml(value: Any) -> Any:
 
 
 def to_json(node: Any) -> Any:
-    """Turn a node of the document into a JSON value.
+    """Transforma um nó do documento num valor JSON.
 
     Parameters
     ----------
     node : Any
-        A value of the document.
+        Um valor do documento.
 
     Returns
     -------
     Any
-        The same value; a number written in hexadecimal comes as its
-        `0x` text.
+        O mesmo valor. Um número escrito em hexadecimal vem como o texto
+        `0x` dele.
     """
     if isinstance(node, dict):
         return {
@@ -133,24 +133,24 @@ def to_json(node: Any) -> Any:
 
 
 def _width(number: ScalarInt) -> int:
-    """Give how many digits a number was written with."""
+    """Dá com quantos dígitos um número foi escrito."""
     return int(vars(number).get("_width") or 1)
 
 
 @dataclass(frozen=True)
 class Change:
-    """One operation of `platform apply`.
+    """Uma operação do `platform apply`.
 
     Parameters
     ----------
     op : str
-        `set`, `delete` or `rename`.
+        `set`, `delete` ou `rename`.
     path : tuple of (str or int)
-        Keys of mappings and indices of lists.
+        Chaves de mapeamentos e índices de listas.
     value : Any
-        What `set` writes.
+        O que o `set` escreve.
     to : str
-        The new key of `rename`.
+        A nova chave do `rename`.
     """
 
     op: str
@@ -160,22 +160,22 @@ class Change:
 
 
 def read_change(raw: Any) -> Change:
-    """Read one item of `changes`.
+    """Lê um item de `changes`.
 
     Parameters
     ----------
     raw : Any
-        The item.
+        O item.
 
     Returns
     -------
     Change
-        The operation.
+        A operação.
 
     Raises
     ------
     ApiError
-        `invalid_request` when the item is not well formed.
+        `invalid_request` quando o item está malformado.
     """
     item = cast("dict[str, Any]", raw) if isinstance(raw, dict) else {}
     op = item.get("op")
@@ -193,7 +193,7 @@ def read_change(raw: Any) -> Change:
 
 
 def _child(node: Any, key: str | int, *, create: bool) -> Any:
-    """Step into a mapping or a list, making a mapping when asked."""
+    """Entra num mapeamento ou lista e cria o mapeamento se pedido."""
     if isinstance(node, CommentedMap):
         if key not in node and create:
             node[key] = CommentedMap()
@@ -205,7 +205,7 @@ def _child(node: Any, key: str | int, *, create: bool) -> Any:
 
 
 def _parent(document: CommentedMap, change: Change) -> Any:
-    """Find the node that holds the last key of a change."""
+    """Acha o nó que guarda a última chave de uma mudança."""
     node: Any = document
     for key in change.path[:-1]:
         node = _child(node, key, create=change.op == "set")
@@ -213,7 +213,7 @@ def _parent(document: CommentedMap, change: Change) -> Any:
 
 
 def _set(parent: Any, key: str | int, value: Any) -> None:
-    """Write a value in a mapping or a list."""
+    """Escreve um valor num mapeamento ou numa lista."""
     if isinstance(parent, CommentedSeq) and key == len(parent):
         parent.append(to_yaml(value))
         return
@@ -222,7 +222,7 @@ def _set(parent: Any, key: str | int, value: Any) -> None:
 
 
 def _rename(parent: Any, key: str, to: str) -> None:
-    """Change a key of a mapping without moving it."""
+    """Troca a chave de um mapeamento sem mudá-la de lugar."""
     mapping = cast("CommentedMap", parent)
     if to in mapping:
         raise ApiError("invalid_request", f"{to!r} already exists")
@@ -232,19 +232,19 @@ def _rename(parent: Any, key: str, to: str) -> None:
 
 
 def apply_change(document: CommentedMap, change: Change) -> None:
-    """Make one change in the document.
+    """Faz uma mudança no documento.
 
     Parameters
     ----------
     document : CommentedMap
-        The document, changed in place.
+        O documento, alterado no lugar.
     change : Change
-        The operation.
+        A operação.
 
     Raises
     ------
     ApiError
-        `invalid_request` when the path does not lead anywhere.
+        `invalid_request` quando o caminho não leva a lugar algum.
     """
     key = change.path[-1]
     try:
