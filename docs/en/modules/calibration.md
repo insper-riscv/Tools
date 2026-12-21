@@ -58,7 +58,7 @@ The table of a family is the fit of one device and one top. `calibrate verify` c
 | `verify_table(plan, table, records, anchor)` | compares the table with the records of another device |
 | `fit_ratio_check(plan, records)` | fit over synthesis ratio measured on the records with `fit_result` |
 
-The data of the plan have groups. The `ProfileDef` keeps `id`, `group`, `profile`, `extras` and `generics`, and the groups `caches` (`CacheSizes`, with `icache_kbit` and `dcache_kbit`) and `role` (`Role`, with `holdout` and `outside`). The `ProfileList` keeps `family`, `unit`, `seed` and `profiles`, and the groups `project` (`ProjectFiles`, with `platform`, `synth`, `qsf`, `board` and `targets`) and `model` (`ModelTerms`, with `bits_per_block`, `reference_kbit`, `fixed` and `known_fit`). The `Settings` keep the four paths and the groups `tools` (`Tools`, with `riscv_tools` and `quartus_sh`) and `run` (`RunOptions`, with `keep`, `log` and `stop_after`).
+The data of the plan have groups. Each profile keeps `id`, `group`, `profile`, `extras` and `generics`, plus the groups `caches` (`icache_kbit` and `dcache_kbit`) and `role` (`holdout` and `outside`). The list of profiles keeps `family`, `unit`, `seed` and the profiles, plus the groups `project` (`platform`, `synth`, `qsf`, `board` and `targets`) and `model` (`bits_per_block`, `reference_kbit`, `fixed` and `known_fit`). The settings keep the four paths and the groups `tools` (`riscv_tools` and `quartus_sh`) and `run` (`keep`, `log` and `stop_after`).
 
 ## 6. Command
 
