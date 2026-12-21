@@ -90,7 +90,7 @@ def test_cxx_sources_are_cc_and_cpp() -> None:
 
 def test_cxx_flags_use_the_cpp_specs_and_linker_script() -> None:
     """As opções linkam os objetos de unwind e o script de C++."""
-    flags = cxx_flags(PICOLIBC)
+    flags = cxx_flags()
     check_in("--specs=picolibcpp.specs", flags)
     check_in("--crt0=hosted", flags)
     check_equal(flags[-2:], ["-T", "picolibcpp.ld"])
@@ -98,7 +98,7 @@ def test_cxx_flags_use_the_cpp_specs_and_linker_script() -> None:
 
 def test_cxx_flags_leave_a_project_linker_script_alone() -> None:
     """Com script de link próprio, é o projeto que o escolhe."""
-    check_false("-T" in cxx_flags(PICOLIBC, own_linker=True))
+    check_false("-T" in cxx_flags(own_linker=True))
 
 
 def _library(tmp_path: Path, folder: str) -> str:

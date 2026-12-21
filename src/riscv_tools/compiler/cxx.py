@@ -174,15 +174,11 @@ def gxx_for(toolchain_cfg: dict[str, Any]) -> str:
     return gcc.removesuffix("gcc") + "g++"
 
 
-def cxx_flags(
-    toolchain_cfg: dict[str, Any], own_linker: bool = False
-) -> list[str]:
+def cxx_flags(own_linker: bool = False) -> list[str]:
     """Devolve as flags de uma ligação C++ com o startup da toolchain.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
-        A seção `toolchain:` da configuração do projeto.
     own_linker : bool
         True quando o projeto passa seu próprio linker script.
 
@@ -195,7 +191,6 @@ def cxx_flags(
         `--no-gc-sections`, como fazem as flags C da picolibc, e o
         linker script da picolibc para C++, a menos que `own_linker`.
     """
-    del toolchain_cfg
     return [
         f"--specs={CXX_SPECS}",
         "--crt0=hosted",
