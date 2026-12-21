@@ -355,7 +355,7 @@ def test_a_complete_profile_is_accepted(
 @pytest.mark.parametrize(
     ("profile", "names", "missing"),
     [
-        ("RVI20U32", _RVI, "Ztso"),
+        ("MC100-32", _MC, "Ztso"),
         ("MC100-32", _MC, "AccessFaults"),
         ("MC100-32", _MC, "Interrupts"),
         ("MC200-32", _MC200, "Zcmt"),
