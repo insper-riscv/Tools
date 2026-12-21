@@ -78,22 +78,14 @@ Of those, `flash-image send` still needs it.
 """
 
 
-def main() -> None:
-    """Ponto de entrada da linha de comando (script `riscv-tools`).
-
-    Monta o leitor de argumentos, registra cada subcomando e despacha
-    para o cmd_* dele. Lê sys.argv pelo argparse, sem parâmetros.
+def build_parser() -> argparse.ArgumentParser:
+    """Monta o leitor de argumentos com os subcomandos.
 
     Returns
     -------
-    None
-        Sai com status diferente de zero em erro de argumento, ou com o
-        que a função cmd_* despachada causar (veja Returns/Raises de
-        cada uma).
+    argparse.ArgumentParser
+        O leitor da raiz, sem ter lido nenhum argumento.
     """
-    # Quartus de QUARTUS_ROOT e QUARTUS_VERSION (ou de /opt/altera_lite)
-    # alcançável pelos subprocessos sem exigir o PATH do usuário.
-    prepend_to_path()
     parser = argparse.ArgumentParser(
         prog="riscv-tools",
         allow_abbrev=False,
@@ -173,7 +165,26 @@ def main() -> None:
     add_app_commands(sub)
     add_asic_commands(sub)
     add_project_command(sub)
+    return parser
 
+
+def main() -> None:
+    """Ponto de entrada da linha de comando (script `riscv-tools`).
+
+    Monta o leitor de argumentos, registra cada subcomando e despacha
+    para o cmd_* dele. Lê sys.argv pelo argparse, sem parâmetros.
+
+    Returns
+    -------
+    None
+        Sai com status diferente de zero em erro de argumento, ou com o
+        que a função cmd_* despachada causar (veja Returns/Raises de
+        cada uma).
+    """
+    # Quartus de QUARTUS_ROOT e QUARTUS_VERSION (ou de /opt/altera_lite)
+    # alcançável pelos subprocessos sem exigir o PATH do usuário.
+    prepend_to_path()
+    parser = build_parser()
     args = parser.parse_args(sys.argv[1:])
     set_profile_override(args.profile)
     set_board_override(

@@ -8,6 +8,10 @@
 | :--- | :--- |
 | [Command reference](commands.md) | Every command, grouped by task. |
 | [Configuration reference](configuration.md) | The keys of `config.yaml`. |
+| [Options per command](command-options.md) | Every option of every command, generated from the argument parser. |
+| [Installation](installation.md) | Install from the published package or from the source. |
+| [Architecture](architecture.md) | Inputs, data flow and layers of the package. |
+| [Troubleshooting](troubleshooting.md) | Common errors of `./rt`, `project doctor` and the board. |
 | [Creating a C test](creating-a-c-test.md) | How to write a test in C. |
 | [Creating an assembly test](creating-an-asm-test.md) | How to write a test in assembly. |
 | [Generating a golden with Spike](generating-a-golden.md) | How to obtain the expected result of a test. |
