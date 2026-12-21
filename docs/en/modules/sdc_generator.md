@@ -53,7 +53,7 @@ The calculation assumes traces of equal length for clock and data on the board. 
 
 ## 5. PLL clock nodes
 
-The node name comes from the family field `pll.clock_node_pattern`, with `<instance>` and `[N]`, replaced by the PLL instance name and the output index. A family without the pattern fails with `SdcError`.
+The node name comes from the family field `pll.clock_node_pattern`, with `<instance>` and `[N]`, replaced by the PLL instance name and the output index. A family without the pattern, or with a character outside the hierarchical name (the pattern goes between Tcl braces), fails with `SdcError`; the family reader refuses the same value when it reads the YAML.
 
 Two PLL outputs with the same frequency and phase are the same clock, and Quartus merges them into the one with the lowest index; the `.sdc` names the node of that output for every role involved, and the crossing between the controller and the core leaves out the domain that coincides with the controller one.
 

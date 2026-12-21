@@ -12,6 +12,7 @@ O `.qsf` e o `.qpf` são Tcl, e o `-o` do `quartus_pgm` tem sintaxe própria. Os
 | :--- | :--- |
 | Texto em Tcl (família, padrão de E/S, revisão) | Vazio, caracteres de controle, `[`, `]`, `$`, `{`, `}`, `;`, `\` e `"` |
 | Palavra sem aspas (dispositivo, topo, `.sdc`, fontes, pino, papel) | O mesmo, e espaços |
+| Padrão do nó de relógio do PLL (`clock_node_pattern`, entre chaves no `.sdc`) | Tudo fora de letras, dígitos e `_ . \| ~ : < > [ ] * -`, o que barra espaço, chaves, aspas, `$`, `;` e `\` |
 | Sinal de `-to` | O que não é `NOME`, `NOME[3]` ou `NOME[*]` |
 | Linha `qsf` da família | O que não é uma única `set_global_assignment` ou `set_instance_assignment` literal, e todo nome fora da lista de permitidos (seção 3) |
 | Nome de revisão na linha de comando | Vazio ou começado por `-` |
@@ -31,7 +32,7 @@ A lista só tem configuração do dispositivo e dos pinos. Um nome que aponta pa
 
 | Teste | O que verifica |
 | :--- | :--- |
-| `tests/test_quartus_values.py` | Cada recusa do `.qsf`, do `.qpf` e dos pinos, e as linhas do catálogo real |
+| `tests/test_quartus_values.py` | Cada recusa do `.qsf`, do `.qpf`, dos pinos e do padrão do nó de relógio, e as linhas do catálogo real |
 | `tests/test_program_arguments.py` | O `-o` do `quartus_pgm` e o nome da revisão |
 
 ---
