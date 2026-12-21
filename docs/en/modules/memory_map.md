@@ -319,8 +319,8 @@ The `core` block also takes the optional key `riscv_profile`, with the name of a
 
 | Profile | Required extensions | `PRIV_PMP_ENTRIES` |
 | :--- | :--- | :--- |
-| `RVI20U32` | `M`, `Zca`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Ztso` | any |
-| `MC100-32` | the ones of `RVI20U32`, `Interrupts` and `AccessFaults` | 16 or 64 |
+| `RVI20U32` | none beyond the I base, as in the ratified profile | any |
+| `MC100-32` | `M`, `Zca`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zicclsm`, `Ztso`, `Interrupts` and `AccessFaults` | 16 or 64 |
 | `MC200-32` | the ones of `MC100-32`, `Zba`, `Zbb`, `Zbs`, `Zcb`, `Zcmp`, `Zcmt` and `U` | 16 or 64 |
 
 The `core` block also takes the optional key `parameters`, which chooses how an extension is built. Each name is that of a parameter constant of the table of extensions, and a `--set` of the same name wins over the platform. The Tools refuse an unknown name, a value out of range and a combination that `check_config` would refuse.
