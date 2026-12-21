@@ -238,7 +238,7 @@ package config_pkg is
 
     -- Configurações da memória de instruções
 
-    -- Largura em bits da janela de tag da cache de instruções, de 26 a 29 (26 = 64 MiB).
+    -- Largura em bits da janela de tag da cache de instruções, de 26 a 29 (26 = 64 MiB), ou ADDR_BITS se menor.
     constant MEM_L1I_WINDOW_BITS : natural    := 26;
     -- Base da memória de instruções em bytes, logo depois da BOOT_MEMORY.
     constant INSTR_BASE          : map_addr_st := resize(unsigned'(x"00001000"), ADDR_BITS + 1);
@@ -247,7 +247,7 @@ package config_pkg is
 
     -- Configurações da memória de dados
 
-    -- Largura em bits da janela de tag da cache de dados, de 26 a 29 (26 = 64 MiB).
+    -- Largura em bits da janela de tag da cache de dados, de 26 a 29 (26 = 64 MiB), ou ADDR_BITS se menor.
     constant MEM_L1D_WINDOW_BITS : natural    := 26;
     -- Base da memória de dados em bytes.
     constant DATA_BASE            : map_addr_st := resize(unsigned'(x"40000000"), ADDR_BITS + 1);
@@ -518,6 +518,9 @@ package body config_pkg is
         assert DBG_TRACE_RETURN_MODE = NONE or DBG_TRACE_RETURN_STACK /= 0
             report "DBG_TRACE_RETURN_MODE exige DBG_TRACE_RETURN_STACK maior que 0"
             severity failure;
+        assert DBG_TRACE_RETURN_STACK = 0 or DBG_TRACE_RETURN_MODE /= NONE
+            report "DBG_TRACE_RETURN_STACK diferente de 0 exige DBG_TRACE_RETURN_MODE diferente de NONE"
+            severity failure;
         assert (DBG_TRACE_RETURN_STACK /= 6 and DBG_TRACE_RETURN_STACK /= 7) or DBG_TRACE_FORMAT /= NTRACE
             or DBG_TRACE_RETURN_MODE = NONE
             report "NTRACE com retorno implicito aceita DBG_TRACE_RETURN_STACK ate 5"
@@ -545,6 +548,14 @@ package body config_pkg is
             severity failure;
         assert PRIV_PMP_ENTRIES = 0 or ADDR_BITS <= pick(RV64, 56, 34)
             report "ADDR_BITS acima do limite do PMP, 34 bits em RV32 e 56 em RV64"
+            severity failure;
+        assert (MEM_L1I_WINDOW_BITS >= 26 and MEM_L1I_WINDOW_BITS <= 29)
+            or (ADDR_BITS < 26 and MEM_L1I_WINDOW_BITS = ADDR_BITS)
+            report "MEM_L1I_WINDOW_BITS aceita 26 a 29, ou ADDR_BITS quando menor que 26"
+            severity failure;
+        assert (MEM_L1D_WINDOW_BITS >= 26 and MEM_L1D_WINDOW_BITS <= 29)
+            or (ADDR_BITS < 26 and MEM_L1D_WINDOW_BITS = ADDR_BITS)
+            report "MEM_L1D_WINDOW_BITS aceita 26 a 29, ou ADDR_BITS quando menor que 26"
             severity failure;
         assert BOOT_MEMORY_BITS < ADDR_BITS
             report "BOOT_MEMORY_BITS deve ser menor que ADDR_BITS"

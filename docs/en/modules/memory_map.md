@@ -503,7 +503,7 @@ The VHDL package gains the constants below. `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_
 | `MEM_L1D` | boolean | `data` has a `cache` |
 | `MEM_L1I_SIZE_BITS` | positive | `cache.size_bits` of `instructions`, or 256 without the cache |
 | `MEM_L1D_SIZE_BITS` | positive | `cache.size_bits` of `data`, or 256 without the cache |
-| `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | natural | Smallest width from 26 to 29 such that the instruction and data regions each fit one aligned window of $2^{\text{width}}$ bytes (26 is 64 MiB, 27 is 128 MiB), derived from the regions; both have the same value |
+| `MEM_L1I_WINDOW_BITS`, `MEM_L1D_WINDOW_BITS` | natural | Smallest width from 26 to 29 such that the instruction and data regions each fit one aligned window of $2^{\text{width}}$ bytes (26 is 64 MiB, 27 is 128 MiB), derived from the regions; both have the same value. With `ADDR_BITS` below 26, they are `ADDR_BITS` |
 
 In the `config.yaml` the values arrive as `sim.parameters` named `INSTR_ON_BUS`, `DATA_ON_BUS`, `MEM_L1I`, `MEM_L1D`, `MEM_L1I_SIZE_BITS` and `MEM_L1D_SIZE_BITS`, and `CACHE_WINDOW_BITS` only when it is above 26, and the simulation top must declare the matching generics. Without `config.addr_widths` in the platform, the address widths come from the choice, and the `boot_memory` and each internal memory come out, since an external memory is a chip that the top sizes by itself. With `config.addr_widths` listed, the list wins.
 
