@@ -53,7 +53,7 @@ uv run pytest                        # Suíte de testes
 uv run riscv-tools --root . check-tree --kind tools                                    # Árvore do repositório
 ```
 
-O `check-guides` roda na imagem `ci-elf` do repositório Infra, que traz o `clang-format`, o `clang-tidy`, o `rustfmt` e a picolibc. O `paths.yaml` passa ao `clang-tidy` o alvo RISC-V e o caminho dos cabeçalhos dessa toolchain.
+A parte do `check-guides` que confere C, Rust, Bash, Dockerfile, VHDL e Markdown roda no job `Repository: Guides`, na imagem `ci-elf` do repositório Infra, que traz o `clang-format`, o `clang-tidy`, o `rustfmt` e a picolibc; a parte de Python roda no job `Python: Lint`, na imagem `ci-vhdl`. O `paths.yaml` passa ao `clang-tidy` o alvo RISC-V e o caminho dos cabeçalhos dessa toolchain.
 
 O job `Repository: Tree`, de um workflow à parte, roda `riscv-tools check-tree --kind tools` e `riscv-tools check-names` (antes dele o job marca o checkout como seguro para o git, porque roda dentro do contêiner). Um PR que muda código ou configuração sobe a versão do `pyproject.toml` e do `uv.lock` acima da `main` (job `Repository: Version-Bump`); um que muda só documentação, arquivos de CI ou ponteiros de submódulo não precisa.
 

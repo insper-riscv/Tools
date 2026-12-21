@@ -25,11 +25,13 @@ O `Dockerfile` parte da imagem `ci-elf` que o [Infra](https://github.com/insper-
 
 ```bash
 docker build -t riscv-tools-tests .
-docker run --rm --security-opt=no-new-privileges --cap-drop all \
+docker run --rm --security-opt=no-new-privileges --cap-drop all --cap-add DAC_OVERRIDE \
     -v "$PWD:/workspace" riscv-tools-tests
-docker run --rm --security-opt=no-new-privileges --cap-drop all \
+docker run --rm --security-opt=no-new-privileges --cap-drop all --cap-add DAC_OVERRIDE \
     -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
 ```
+
+O contêiner roda como `root` e a pasta montada é do seu usuário; a capacidade `DAC_OVERRIDE` é a única que ele mantém, para escrever nela.
 
 A imagem base é a `latest` da `ci-elf`. Para testar contra uma publicação específica, passe a tag `sha-` dela:
 
