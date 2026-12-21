@@ -8,6 +8,10 @@
 | :--- | :--- |
 | [Referência de comandos](commands.md) | Cada comando, agrupado por tarefa. |
 | [Referência de configuração](configuration.md) | As chaves do `config.yaml`. |
+| [Opções por comando](command-options.md) | Cada opção de cada comando, gerada do leitor de argumentos. |
+| [Instalação](installation.md) | Instalar a partir do pacote publicado ou do código. |
+| [Arquitetura](architecture.md) | Entradas, fluxo de dados e camadas do pacote. |
+| [Solução de problemas](troubleshooting.md) | Erros comuns do `./rt`, do `project doctor` e da placa. |
 | [Criando um teste em C](creating-a-c-test.md) | Como escrever um teste em C. |
 | [Criando um teste em assembly](creating-an-asm-test.md) | Como escrever um teste em assembly. |
 | [Gerando um golden pelo Spike](generating-a-golden.md) | Como obter o resultado esperado de um teste. |
