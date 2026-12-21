@@ -11,6 +11,7 @@ from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.process import (
     NO_LIMIT,
+    TRUSTED_DIRS_VAR,
     External,
     Tool,
     ToolRefusedError,
@@ -138,7 +139,7 @@ def test_the_secrets_do_not_reach_the_program(
     """O ambiente perde o que parece segredo."""
     for name in ("GH_TOKEN", "MY_SECRET", "DB_PASSWORD", "API_KEY", "SSH_X"):
         monkeypatch.setenv(name, "x")
-    monkeypatch.setenv("KEPT_VARIABLE", "y")
+    monkeypatch.setenv("LC_KEPT_VARIABLE", "y")
     done = run_tool(
         [PYTHON, "-c", "import os; print(sorted(os.environ))"],
         timeout=30,
@@ -147,7 +148,7 @@ def test_the_secrets_do_not_reach_the_program(
     )
     for name in ("GH_TOKEN", "MY_SECRET", "DB_PASSWORD", "API_KEY", "SSH_X"):
         check_not_in(name, done.stdout)
-    check_in("KEPT_VARIABLE", done.stdout)
+    check_in("LC_KEPT_VARIABLE", done.stdout)
 
 
 def test_an_explicit_environment_replaces_everything() -> None:
@@ -162,6 +163,56 @@ def test_an_explicit_environment_replaces_everything() -> None:
     check_in("ONLY", done.stdout)
     check_not_in("PATH", done.stdout)
     check_not_in("GH_TOKEN", clean_environment({"GH_TOKEN": "a", "B": "b"}))
+
+
+def test_only_the_variables_the_tools_need_are_passed() -> None:
+    """O ambiente é lista de permissão e a de segredos ainda vale."""
+    base = {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "QUARTUS_ROOTDIR": "/opt/q",
+        "DOCKER_HOST": "unix:///x",
+        "DOCKER_AUTH_CONFIG": "{}",
+        "NETRC": "/home/u/.netrc",
+        "MY_CREDENTIAL": "c",
+        "AWS_ACCESS_KEY_ID": "k",
+        "UV_PUBLISH_TOKEN": "t",
+        "UNRELATED": "u",
+    }
+    check_equal(
+        sorted(clean_environment(base)),
+        ["DOCKER_HOST", "LANG", "PATH", "QUARTUS_ROOTDIR"],
+    )
+
+
+def test_a_program_outside_the_trusted_directories_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Um `git` absoluto em outra pasta não passa pelo nome."""
+    fake = tmp_path / "git"
+    fake.write_text("#!/bin/sh\necho hi\n")
+    fake.chmod(0o755)
+    monkeypatch.delenv(TRUSTED_DIRS_VAR)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    with pytest.raises(ToolRefusedError, match="trusted directory"):
+        Tool(fake)
+    monkeypatch.setenv(TRUSTED_DIRS_VAR, str(tmp_path))
+    check_equal(Tool(fake).path, str(fake))
+
+
+def test_a_relative_path_entry_does_not_make_a_program_trusted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Uma entrada relativa do `PATH` não é pasta confiável."""
+    (tmp_path / "bin").mkdir()
+    fake = tmp_path / "bin" / "git"
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o755)
+    monkeypatch.delenv(TRUSTED_DIRS_VAR)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PATH", "bin")
+    with pytest.raises(ToolRefusedError, match="trusted directory"):
+        Tool("git")
 
 
 def test_an_external_value_that_starts_with_a_dash_is_refused() -> None:
