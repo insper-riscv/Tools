@@ -9,7 +9,7 @@ from support import check, check_equal, check_in, check_not_in
 from riscv_tools.board_clocks import ClockPlan, ClockRole
 from riscv_tools.board_ports import Port
 from riscv_tools.board_ports.core import PortLink
-from riscv_tools.sdc_generator import render_sdc
+from riscv_tools.sdc_generator import SdcError, render_sdc
 
 PATTERN = "pll|general[N].gpll|divclk"
 
@@ -89,3 +89,11 @@ def test_only_the_distinct_video_clocks_cross() -> None:
     sdc = _sdc(("core", 25, 0), ("pixel", 25, 0), ("pixel_x5", 125, 0))
     check_in("set video_clocks [get_clocks [list $clk_pixel_x5]]", sdc)
     check(_node(2) in sdc)
+
+
+def test_a_pattern_with_tcl_syntax_never_reaches_the_sdc() -> None:
+    """O padrão do nó entra entre chaves, então `}` seria injeção."""
+    core = ClockRole("core", Fraction(50), 0)
+    plan = ClockPlan("CLK", Fraction(50), (core,))
+    with pytest.raises(SdcError, match="only letters"):
+        render_sdc(plan, (), None, "a} ; exec id ; set x {")

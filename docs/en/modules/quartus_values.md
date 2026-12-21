@@ -12,6 +12,7 @@ The `.qsf` and the `.qpf` are Tcl, and the `-o` of `quartus_pgm` has its own syn
 | :--- | :--- |
 | Tcl text (family, I/O standard, revision) | Empty, control characters, `[`, `]`, `$`, `{`, `}`, `;`, `\` and `"` |
 | Unquoted word (device, top, `.sdc`, sources, pin, role) | The same, and spaces |
+| PLL clock node pattern (`clock_node_pattern`, between braces in the `.sdc`) | Anything but letters, digits and `_ . \| ~ : < > [ ] * -`, which bars spaces, braces, quotes, `$`, `;` and `\` |
 | Signal of `-to` | What is not `NAME`, `NAME[3]` or `NAME[*]` |
 | `qsf` line of the family | What is not a single literal `set_global_assignment` or `set_instance_assignment`, and every name outside the allowed list (section 3) |
 | Revision name on the command line | Empty or starting with `-` |
@@ -31,7 +32,7 @@ The list holds only settings of the device and of the pins. A name that points t
 
 | Test | What it checks |
 | :--- | :--- |
-| `tests/test_quartus_values.py` | Each refusal of the `.qsf`, the `.qpf` and the pins, and the lines of the real catalog |
+| `tests/test_quartus_values.py` | Each refusal of the `.qsf`, the `.qpf`, the pins and the clock node pattern, and the lines of the real catalog |
 | `tests/test_program_arguments.py` | The `-o` of `quartus_pgm` and the revision name |
 
 ---

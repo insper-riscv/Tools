@@ -9,7 +9,7 @@ from support import check_equal
 from riscv_tools.board_ports import Port, build_ports
 from riscv_tools.pin_assignments import render_pins
 from riscv_tools.quartus_project import ProjectSpec, render_qpf, render_qsf
-from riscv_tools.quartus_values import assignment_line
+from riscv_tools.quartus_values import assignment_line, clock_node_pattern
 
 SPEC = ProjectSpec("p", "top", "Cyclone V", "5CEBA4F23C7", "p.sdc", ())
 
@@ -100,3 +100,35 @@ def test_a_family_line_cannot_bring_a_file(name: str) -> None:
     """Só passam as atribuições listadas, seja qual for o valor."""
     with pytest.raises(ValueError, match="E qsf line"):
         assignment_line(f"set_global_assignment -name {name} a.tcl")
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        "<instance>|altpll_component|auto_generated|pll1|clk[N]",
+        "<instance>|altera_pll_i|general[N].gpll~PLL_OUTPUT_COUNTER|divclk",
+    ],
+)
+def test_the_real_clock_node_patterns_pass(pattern: str) -> None:
+    """Os padrões das famílias reais são aceitos."""
+    check_equal(clock_node_pattern(pattern, "p"), pattern)
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        "",
+        "a} ; exec id ; set x {",
+        "a b",
+        "a$b",
+        "a\\b",
+        'a"b',
+        "a;b",
+        "a\nb",
+        "{a}",
+    ],
+)
+def test_a_clock_node_pattern_with_tcl_syntax_is_refused(pattern: str) -> None:
+    """O padrão vai entre chaves no `.sdc`, então nada de Tcl nele."""
+    with pytest.raises(ValueError, match="E "):
+        clock_node_pattern(pattern, "p")

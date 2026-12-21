@@ -12,7 +12,8 @@ O único lugar do pacote que inicia um subprocesso. Todo programa da toolchain (
 | Um argumento é um `str` ou `Path` não vazio e sem NUL. | `ToolRefusedError`; `allow_empty=True` na `Tool` aceita um vazio. |
 | Um argumento que vem de uma configuração ou de fora entra em `External`, e um que começa com `-` é recusado. | Com `External(valores, dashdash=True)` os valores vão depois de um `--` e podem começar com `-`. |
 | O timeout é um argumento nomeado obrigatório (`NO_LIMIT` diz de propósito que não há). | Uma execução que passa dele é morta e levanta `ToolTimeoutError`. |
-| O ambiente é o do processo sem o que parece segredo (`*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `*KEY*`, `GH_*`, `SSH_*`). | `env=` o substitui por inteiro. |
+| O programa resolvido fica numa pasta confiável: as do sistema (`/usr`, `/bin`, `/sbin`, `/opt`, `/snap`), as do Python em uso, `~/.local/bin`, `~/.cargo/bin`, as entradas absolutas do `PATH` e as de `RISCV_TOOLS_TRUSTED_DIRS` (lista separada por `:`). | Um caminho absoluto fora delas, ou achado por uma entrada relativa do `PATH`, levanta `ToolRefusedError` mesmo com o nome permitido. |
+| O ambiente é só o que a toolchain precisa (sessão, idioma, terminal, display, Docker, Quartus, RISC-V, Rust, `uv`, proxy e certificados), e dele sai o que parece segredo (`*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `*KEY*`, `*CREDENTIAL*`, `*AUTH*`, `NETRC`, `GH_*`, `SSH_*`). | Uma variável fora da lista não chega ao filho; `env=` substitui o ambiente por inteiro. |
 
 ## 2. Uso
 
@@ -31,6 +32,8 @@ done = run_tool(
 
 O `allowed` recebe padrões do `fnmatch`. Um programa que uma configuração ou uma pessoa escolheu (o compilador, o `nm` da toolchain, o comando do `board lock`) é permitido pelo próprio nome com `allow_only(programa)`, que escapa os caracteres de glob do nome. Quem precisa acrescentar variáveis passa `env={**clean_environment(), ...}`.
 
+O nome que chega a `allow_only` vem do `config.yaml` do projeto ou da linha de comando, e por isso o `config.yaml` é entrada confiável: quem o escreve já escolhe o compilador e os programas que o pacote roda. A conferência da pasta confiável impede que um caminho absoluto de outro lugar passe apenas por ter o nome certo.
+
 ## 3. Testes
 
 | Teste | O que verifica |
@@ -47,6 +50,9 @@ O `allowed` recebe padrões do `fnmatch`. Um programa que uma configuração ou 
 | `tests/test_process.py::test_no_limit_is_a_choice_that_runs_to_the_end` | O `NO_LIMIT`. |
 | `tests/test_process.py::test_the_secrets_do_not_reach_the_program` | O ambiente limpo. |
 | `tests/test_process.py::test_an_explicit_environment_replaces_everything` | O `env=`. |
+| `tests/test_process.py::test_only_the_variables_the_tools_need_are_passed` | A lista de permissão do ambiente e a de segredos. |
+| `tests/test_process.py::test_a_program_outside_the_trusted_directories_is_refused` | Um programa fora das pastas confiáveis. |
+| `tests/test_process.py::test_a_relative_path_entry_does_not_make_a_program_trusted` | Uma entrada relativa do `PATH`. |
 | `tests/test_process.py::test_an_external_value_that_starts_with_a_dash_is_refused` | Valores externos e um `-` no início. |
 | `tests/test_process.py::test_an_external_value_goes_after_a_double_dash_when_asked` | O `dashdash`. |
 | `tests/test_process.py::test_the_result_is_typed_and_check_raises` | O resultado e o `check`. |

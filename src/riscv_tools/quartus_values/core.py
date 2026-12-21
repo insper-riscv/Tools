@@ -12,6 +12,11 @@ import re
 # Caracteres que o Tcl interpreta, entre aspas ou fora delas.
 _TCL = re.compile(r'[\x00-\x1f\x7f\[\]$\\{}";]')
 _SPACE = re.compile(r"\s")
+# O padrão do nó de relógio do PLL: o nome hierárquico que o Quartus
+# mostra (`<instance>|altpll_component|auto_generated|pll1|clk[N]`).
+# Só letras, dígitos e os separadores desse nome; nenhum espaço, aspas,
+# chave, barra invertida, `$` nem `;`.
+_NODE_PATTERN = re.compile(r"[A-Za-z0-9_.|~:<>\[\]*-]+")
 _TARGET = r"[A-Za-z_][A-Za-z0-9_]*(?:\[(?:\d+|\*)\])?"
 _TARGET_ONLY = re.compile(_TARGET)
 # Atribuições que o arquivo de família pode escrever: só configuração do
@@ -111,6 +116,37 @@ def word(value: str, what: str) -> str:
     quoted(value, what)
     if _SPACE.search(value):
         raise QuartusValueError(f"E {what} {value!r}: cannot have spaces")
+    return value
+
+
+def clock_node_pattern(value: str, what: str) -> str:
+    """Confere o padrão do nó de relógio do PLL de uma família.
+
+    O padrão entra entre chaves num `set` do `.sdc`, onde uma chave, uma
+    barra invertida ou uma quebra de linha mudariam o comando.
+
+    Parameters
+    ----------
+    value : str
+        O padrão, com `<instance>` e `[N]` como marcadores.
+    what : str
+        O que ele é, para a mensagem de erro.
+
+    Returns
+    -------
+    str
+        O mesmo padrão.
+
+    Raises
+    ------
+    QuartusValueError
+        Se está vazio ou tem um caractere fora do nome hierárquico.
+    """
+    if _NODE_PATTERN.fullmatch(value) is None:
+        raise QuartusValueError(
+            f"E {what} {value!r}: only letters, digits and "
+            "'_ . | ~ : < > [ ] * -' are allowed"
+        )
     return value
 
 

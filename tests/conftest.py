@@ -1,5 +1,6 @@
 """Fixtures compartilhadas por toda a suíte de testes."""
 
+import tempfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pytest
 from support import link_bare
 
 from riscv_tools.memory_map import set_override
+from riscv_tools.process import TRUSTED_DIRS_VAR
 
 
 @pytest.fixture
@@ -34,3 +36,9 @@ def reset_profile_override() -> Iterator[None]:
     set_override(None)
     yield
     set_override(None)
+
+
+@pytest.fixture(autouse=True)
+def trust_the_temporary_directory(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deixa os programas de teste, gravados em `tmp_path`, rodarem."""
+    monkeypatch.setenv(TRUSTED_DIRS_VAR, tempfile.gettempdir())

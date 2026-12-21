@@ -3,6 +3,7 @@
 from riscv_tools.quartus_values.core import (
     QuartusValueError,
     assignment_line,
+    clock_node_pattern,
     port_name,
     program_operation,
     quoted,
@@ -13,6 +14,7 @@ from riscv_tools.quartus_values.core import (
 __all__ = [
     "QuartusValueError",
     "assignment_line",
+    "clock_node_pattern",
     "port_name",
     "program_operation",
     "quoted",
