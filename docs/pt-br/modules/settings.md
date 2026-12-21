@@ -9,6 +9,8 @@ Monta a configuração completa que os comandos usam.
 1. Os padrões de cada módulo que tem um `__config__.py`.
 2. O `config.yaml` do projeto, lido por [`config_files`](config_files.md), que sempre vence.
 
+O resultado é entregue como seções de [`config_section`](config_section.md), de modo que uma chave que falta num `cfg["seção"]["chave"]` vira um erro que nomeia a seção e a chave, no lugar de um traceback.
+
 Um módulo novo com padrões próprios entra na lista deste módulo. Quem não precisa dos padrões lê o arquivo direto por `config_files`.
 
 ## 2. Testes

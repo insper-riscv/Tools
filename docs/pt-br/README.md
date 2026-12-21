@@ -26,6 +26,7 @@
 | [`proc`](modules/proc.md) | Roda um programa mostrando e guardando a saída. |
 | [`settings`](modules/settings.md) | Monta a configuração com os padrões dos módulos. |
 | [`config_files`](modules/config_files.md) | Lê os arquivos de configuração e o `extends:`. |
+| [`config_section`](modules/config_section.md) | Nomeia a chave ausente da configuração. |
 | [`catalog_location`](modules/catalog_location.md) | Acha o catálogo de placas. |
 | [`repo_walk`](modules/repo_walk.md) | Percorre os arquivos que são do repositório. |
 | [`rtl_names`](modules/rtl_names.md) | Lê os generics das entidades VHDL do projeto. |

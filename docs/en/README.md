@@ -26,6 +26,7 @@
 | [`proc`](modules/proc.md) | Runs a program showing and keeping its output. |
 | [`settings`](modules/settings.md) | Builds the configuration with the defaults of the modules. |
 | [`config_files`](modules/config_files.md) | Reads the configuration files and `extends:`. |
+| [`config_section`](modules/config_section.md) | Names the missing key of the configuration. |
 | [`catalog_location`](modules/catalog_location.md) | Finds the board catalogue. |
 | [`repo_walk`](modules/repo_walk.md) | Walks the files that belong to the repository. |
 | [`rtl_names`](modules/rtl_names.md) | Reads the generics of the VHDL entities of the project. |
