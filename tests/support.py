@@ -310,6 +310,11 @@ def run_check_tree_main(
     cli.main()
 
 
+def _detail(message: str, compared: str) -> str:
+    """Junta a mensagem escrita à mão aos valores comparados."""
+    return f"{message}: {compared}" if message else compared
+
+
 def check(condition: object, message: str = "") -> None:
     """Falha o teste se a condição não for verdadeira.
 
@@ -327,7 +332,7 @@ def check(condition: object, message: str = "") -> None:
     """
     if not condition:
         raise AssertionError(
-            message or f"expected a true value: {condition!r}"
+            _detail(message, f"expected a true value: {condition!r}")
         )
 
 
@@ -348,7 +353,7 @@ def check_false(condition: object, message: str = "") -> None:
     """
     if condition:
         raise AssertionError(
-            message or f"expected a false value: {condition!r}"
+            _detail(message, f"expected a false value: {condition!r}")
         )
 
 
@@ -370,7 +375,7 @@ def check_equal(actual: object, expected: object, message: str = "") -> None:
         Se os valores forem diferentes.
     """
     if actual != expected:
-        raise AssertionError(message or f"{actual!r} != {expected!r}")
+        raise AssertionError(_detail(message, f"{actual!r} != {expected!r}"))
 
 
 def check_not_equal(actual: object, other: object, message: str = "") -> None:
@@ -391,7 +396,7 @@ def check_not_equal(actual: object, other: object, message: str = "") -> None:
         Se os valores forem iguais.
     """
     if actual == other:
-        raise AssertionError(message or f"{actual!r} == {other!r}")
+        raise AssertionError(_detail(message, f"{actual!r} == {other!r}"))
 
 
 def _unaligned(text: str) -> str:
@@ -402,7 +407,9 @@ def _unaligned(text: str) -> str:
 def _check_text(item: str, container: str, message: str) -> None:
     """Falha o teste se o texto não tiver o item."""
     if item not in container:
-        raise AssertionError(message or f"{item!r} not in {container!r}")
+        raise AssertionError(
+            _detail(message, f"{item!r} not in {container!r}")
+        )
 
 
 def check_in(
@@ -429,7 +436,9 @@ def check_in(
         _check_text(_unaligned(item), _unaligned(container), message)
         return
     if item not in container:
-        raise AssertionError(message or f"{item!r} not in {container!r}")
+        raise AssertionError(
+            _detail(message, f"{item!r} not in {container!r}")
+        )
 
 
 def check_not_in(
@@ -452,7 +461,7 @@ def check_not_in(
         Se o item estiver presente.
     """
     if item in container:
-        raise AssertionError(message or f"{item!r} in {container!r}")
+        raise AssertionError(_detail(message, f"{item!r} in {container!r}"))
 
 
 def check_is(actual: object, expected: object, message: str = "") -> None:
@@ -473,7 +482,9 @@ def check_is(actual: object, expected: object, message: str = "") -> None:
         Se forem objetos diferentes.
     """
     if actual is not expected:
-        raise AssertionError(message or f"{actual!r} is not {expected!r}")
+        raise AssertionError(
+            _detail(message, f"{actual!r} is not {expected!r}")
+        )
 
 
 def check_is_not(actual: object, other: object, message: str = "") -> None:
@@ -494,7 +505,7 @@ def check_is_not(actual: object, other: object, message: str = "") -> None:
         Se forem o mesmo objeto.
     """
     if actual is other:
-        raise AssertionError(message or f"{actual!r} is {other!r}")
+        raise AssertionError(_detail(message, f"{actual!r} is {other!r}"))
 
 
 def require_str(value: str | None, message: str = "") -> str:
