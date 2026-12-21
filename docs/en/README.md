@@ -15,6 +15,7 @@
 | [HTIF protocol](htif-protocol.md) | How the program reports its result to the computer. |
 | [Board identification in the lab](board-identification-lab.md) | Ambiguity cases between boards observed on hardware. |
 | [Development](development.md) | Tests and package organization. |
+| [Publishing a version](release.md) | What the release does and what the pull request of a version updates. |
 | [Adding a board](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/guide/adicionar-placa.md) | Guide of the Insper-RISC-V repository for a new board. |
 
 ## 2. Command line and build modules

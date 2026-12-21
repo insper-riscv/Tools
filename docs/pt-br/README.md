@@ -15,6 +15,7 @@
 | [Protocolo HTIF](htif-protocol.md) | Como o programa informa o resultado ao computador. |
 | [Identificação da placa no laboratório](board-identification-lab.md) | Casos de ambiguidade entre placas observados em hardware. |
 | [Desenvolvimento](development.md) | Testes e organização do pacote. |
+| [Publicação de uma versão](release.md) | O que o release faz e o que o pull request de uma versão atualiza. |
 | [Adicionar uma placa](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/guide/adicionar-placa.md) | Guia do repositório Insper-RISC-V para uma placa nova. |
 
 ## 2. Módulos de linha de comando e compilação
