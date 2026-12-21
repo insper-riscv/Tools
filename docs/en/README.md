@@ -19,6 +19,7 @@
 | [HTIF protocol](htif-protocol.md) | How the program reports its result to the computer. |
 | [Board identification in the lab](board-identification-lab.md) | Ambiguity cases between boards observed on hardware. |
 | [Development](development.md) | Tests and package organization. |
+| [Publishing a version](release.md) | What the release does and what the pull request of a version updates. |
 | [Adding a board](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/guide/adicionar-placa.md) | Guide of the Insper-RISC-V repository for a new board. |
 
 ## 2. Command line and build modules
@@ -30,6 +31,7 @@
 | [`proc`](modules/proc.md) | Runs a program showing and keeping its output. |
 | [`settings`](modules/settings.md) | Builds the configuration with the defaults of the modules. |
 | [`config_files`](modules/config_files.md) | Reads the configuration files and `extends:`. |
+| [`config_section`](modules/config_section.md) | Names the missing key of the configuration. |
 | [`catalog_location`](modules/catalog_location.md) | Finds the board catalogue. |
 | [`repo_walk`](modules/repo_walk.md) | Walks the files that belong to the repository. |
 | [`rtl_names`](modules/rtl_names.md) | Reads the generics of the VHDL entities of the project. |

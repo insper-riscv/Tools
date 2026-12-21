@@ -6,12 +6,29 @@ Todas as mudanças relevantes de cada versão do `riscv-tools`. O formato segue 
 
 Mudanças já integradas à `main` que ainda não têm versão publicada entram aqui, no pull request que as faz.
 
-## 2. 2.12.8 (2026-12-21)
+## 2. 2.12.9 (2026-12-21)
+
+A versão reúne as mudanças das versões de trabalho 2.12.3 a 2.12.8, feitas em pull requests separados e trazidas por um pull request único.
 
 ### 2.1. Adicionado
 
 - `SECURITY.md`, `CODEOWNERS`, `CHANGELOG.md` e a página de publicação de versão.
 - `version` e `date-released` no `CITATION.cff`.
+- Referência de opções por comando gerada do leitor de argumentos, com teste de conferência; páginas de instalação, arquitetura e solução de problemas.
+- Cobertura de linha e de ramo medida, com mínimo de 90%, e `RISCV_TOOLS_REQUIRE_TOOLS`, que transforma o pulo por ferramenta ausente em falha.
+- `config_section`, que nomeia a seção e a chave ausentes do `config.yaml`.
+
+### 2.2. Alterado
+
+- O `RVI20U32` exige só a base RV32I, como a especificação de perfis.
+- O programa de terceiros só roda de pasta confiável (`RISCV_TOOLS_TRUSTED_DIRS` acrescenta pastas, por exemplo para um Quartus fora das pastas padrão) e os subprocessos recebem só o ambiente da toolchain, por lista de permissão.
+- Os `check_*` dos testes mostram sempre os dois valores comparados.
+- Documentação corrigida e sem nomes internos; comandos de ferramentas divididos e parâmetros mortos removidos.
+
+### 2.3. Corrigido
+
+- O padrão do nó de relógio do `.sdc` recusa metacaracteres de Tcl.
+- A docstring do `ipxact extract` diz os dois status de saída.
 
 ## 3. 2.12.2 (2026-12-20)
 
