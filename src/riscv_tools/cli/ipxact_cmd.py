@@ -34,8 +34,9 @@ def cmd_ipxact_extract(args: argparse.Namespace) -> None:
     Returns
     -------
     None
-        Imprime as entidades e sai com status 1 quando o GHDL recusa as
-        fontes ou uma entidade usa uma construção sem forma IP-XACT.
+        Imprime as entidades, sai com status 2 quando o GHDL recusa as
+        fontes e com status 1 quando uma entidade usa uma construção sem
+        forma IP-XACT.
     """
     try:
         extraction = extract(project_root(args))
