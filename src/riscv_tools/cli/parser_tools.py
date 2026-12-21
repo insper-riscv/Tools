@@ -199,7 +199,18 @@ def add_tool_commands(sub: Any) -> None:
     )
 
     _add_check_boot_size(sub)
+    _add_generation_commands(sub)
+    _add_style_commands(sub)
 
+
+def _add_generation_commands(sub: Any) -> None:
+    """Registra os comandos que geram arquivos do mapa de memória.
+
+    Parameters
+    ----------
+    sub : Any
+        Os subparsers do leitor principal.
+    """
     p = add_command(
         sub,
         cmd_generate_memory_map,
@@ -287,6 +298,15 @@ def add_tool_commands(sub: Any) -> None:
         "and pins made of macros)",
     )
 
+
+def _add_style_commands(sub: Any) -> None:
+    """Registra as conferências de estilo e a troca de componentes.
+
+    Parameters
+    ----------
+    sub : Any
+        Os subparsers do leitor principal.
+    """
     p = add_command(
         sub,
         cmd_check_vhdl_style,

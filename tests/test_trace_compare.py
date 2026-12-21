@@ -347,14 +347,28 @@ def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
 def _rvfi(**fields: int) -> str:
     """Escreve uma linha do arquivo do testbench do Core."""
     widths = [
-        ("order", 16), ("valid", 1), ("insn", 8), ("trap", 1),
-        ("halt", 1), ("intr", 1), ("mode", 1), ("ixl", 1),
-        ("rs1_addr", 2), ("rs2_addr", 2), ("rs1_rdata", 8),
-        ("rs2_rdata", 8), ("rd_addr", 2), ("rd_wdata", 8),
-        ("pc_rdata", 8), ("pc_wdata", 8), ("mem_addr", 8),
-        ("mem_rmask", 1), ("mem_wmask", 1), ("mem_rdata", 8),
+        ("order", 16),
+        ("valid", 1),
+        ("insn", 8),
+        ("trap", 1),
+        ("halt", 1),
+        ("intr", 1),
+        ("mode", 1),
+        ("ixl", 1),
+        ("rs1_addr", 2),
+        ("rs2_addr", 2),
+        ("rs1_rdata", 8),
+        ("rs2_rdata", 8),
+        ("rd_addr", 2),
+        ("rd_wdata", 8),
+        ("pc_rdata", 8),
+        ("pc_wdata", 8),
+        ("mem_addr", 8),
+        ("mem_rmask", 1),
+        ("mem_wmask", 1),
+        ("mem_rdata", 8),
         ("mem_wdata", 8),
-    ]  # fmt: skip
+    ]
     return " ".join(
         f"{fields.get(name, 0):0{width}x}" for name, width in widths
     )
@@ -366,17 +380,37 @@ def test_rvfi_file_gives_register_access_and_events(
     """A máscara de bytes dá o tamanho e o valor deslocado."""
     text = "\n".join(
         [
-            _rvfi(valid=1, insn=0x500093, mode=3, ixl=1, rd_addr=1,
-                  rd_wdata=5, pc_wdata=4),
-            _rvfi(valid=1, insn=0x00A00023, mem_addr=0x1001,
-                  mem_wmask=0b0010, mem_wdata=0x2A00, pc_rdata=4),
-            _rvfi(valid=1, insn=0x00100503, rd_addr=10, rd_wdata=0x2A,
-                  mem_addr=0x1001, mem_rmask=0b0010, mem_rdata=0x2A00,
-                  pc_rdata=8),
+            _rvfi(
+                valid=1,
+                insn=0x500093,
+                mode=3,
+                ixl=1,
+                rd_addr=1,
+                rd_wdata=5,
+                pc_wdata=4,
+            ),
+            _rvfi(
+                valid=1,
+                insn=0x00A00023,
+                mem_addr=0x1001,
+                mem_wmask=0b0010,
+                mem_wdata=0x2A00,
+                pc_rdata=4,
+            ),
+            _rvfi(
+                valid=1,
+                insn=0x00100503,
+                rd_addr=10,
+                rd_wdata=0x2A,
+                mem_addr=0x1001,
+                mem_rmask=0b0010,
+                mem_rdata=0x2A00,
+                pc_rdata=8,
+            ),
             _rvfi(trap=1, insn=0x00000073, pc_rdata=12),
             _rvfi(valid=1, intr=1, insn=0x13, pc_rdata=0x100),
         ]
-    )  # fmt: skip
+    )
     records = parse_rvfi_trace(_write(tmp_path, "rvfi.txt", text))
     check_equal([r.event for r in records], ["", "", "", "trap", "intr"])
     check_equal((records[0].rd, records[0].rd_value), (1, 5))

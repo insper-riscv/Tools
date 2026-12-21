@@ -521,7 +521,7 @@ def _image_runtime_flags(
     if specs:
         return [f"--specs={specs}"]
     if cxx:
-        return cxx_flags(toolchain_cfg, own_linker=link.linker is not None)
+        return cxx_flags(own_linker=link.linker is not None)
     return ["-ffreestanding", *libc_flags(toolchain_cfg)]
 
 
