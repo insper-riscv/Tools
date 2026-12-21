@@ -15,20 +15,22 @@ uv sync --group dev
 uv run pytest
 ```
 
-Os testes que precisam do GHDL, do GCC RISC-V ou do Spike são pulados quando a ferramenta não existe. O documento de cada módulo lista seus pré-requisitos e os testes que o cobrem. Os testes verificam o ferramental deste pacote; o processador é verificado pelas suítes do projeto consumidor.
+Os testes que precisam do GHDL, do GCC RISC-V, do Spike ou de outra ferramenta externa são pulados quando ela não existe. Com a variável `RISCV_TOOLS_REQUIRE_TOOLS` definida, esse pulo vira falha, para que um ambiente sem a ferramenta não passe como verde sem rodar o teste. A imagem de testes da seção 3 define a variável. A libstdc++ é a exceção: a imagem não a traz, e os testes que a pedem seguem pulados.
+
+A cobertura de linha e de ramo sai de `uv run pytest --cov`. A execução da suíte inteira falha quando a cobertura fica abaixo do mínimo de `fail_under` em `[tool.coverage.report]` do `pyproject.toml`, que só sobe. Uma execução de poucos arquivos cobre pouco por natureza, então ela leva `--no-cov`. O documento de cada módulo lista seus pré-requisitos e os testes que o cobrem. Os testes verificam o ferramental deste pacote; o processador é verificado pelas suítes do projeto consumidor.
 
 `tests/test_static_analysis.py` roda o `deptry` sobre o pacote inteiro, por isso não pertence a nenhum módulo em particular. O estilo e os tipos seguem a configuração da organização e são conferidos pelo `riscv-tools check-guides`.
 
 ## 3. Testes no Docker
 
-O `Dockerfile` parte da imagem `ci-elf` que o [Infra](https://github.com/insper-riscv/Infra) publica (`ghcr.io/insper-riscv/ci-elf`, descrita em `docs/pt-br/docker/ci-elf.md` daquele repositório). Ela traz o GHDL, o GCC RISC-V com picolibc, o Spike com o módulo de debug longe do endereço 0 e o `uv`. O `Dockerfile` acrescenta as dependências deste projeto, de modo que nada é pulado.
+O `Dockerfile` parte da imagem `ci-elf` que o [Infra](https://github.com/insper-riscv/Infra) publica (`ghcr.io/insper-riscv/ci-elf`, descrita em `docs/pt-br/docker/ci-elf.md` daquele repositório). Ela traz o GHDL, o GCC RISC-V com picolibc, o Spike com o módulo de debug longe do endereço 0 e o `uv`. O `Dockerfile` acrescenta as dependências deste projeto, de modo que nada é pulado. A imagem também liga a cobertura e a variável `RISCV_TOOLS_REQUIRE_TOOLS`.
 
 ```bash
 docker build -t riscv-tools-tests .
 docker run --rm --security-opt=no-new-privileges --cap-drop all \
     -v "$PWD:/workspace" riscv-tools-tests
 docker run --rm --security-opt=no-new-privileges --cap-drop all \
-    -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v
+    -v "$PWD:/workspace" riscv-tools-tests tests/test_sim_runner.py -v --no-cov
 ```
 
 A imagem base é a `latest` da `ci-elf`. Para testar contra uma publicação específica, passe a tag `sha-` dela:
