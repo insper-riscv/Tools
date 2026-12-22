@@ -93,9 +93,22 @@ jobs:
 
       - name: Run the test suite
         # DAC_OVERRIDE: o contêiner roda como root e o checkout é do usuário do runner.
+        # A cobertura vai também em XML e HTML dentro do checkout, para o passo seguinte publicá-la.
         run: >
           docker run --rm --security-opt=no-new-privileges --cap-drop all --cap-add DAC_OVERRIDE
+          -e PYTEST_ADDOPTS="--cov --cov-report=term:skip-covered --cov-report=xml:/workspace/coverage.xml --cov-report=html:/workspace/htmlcov"
           -v "$PWD:/workspace" riscv-tools-tests:ci -v
+
+      - name: Publish the coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            htmlcov
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Record the pass of these inputs
         # Only reached when every step above passed: a later run with the same key skips this gate.
