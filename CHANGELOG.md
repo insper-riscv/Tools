@@ -8,6 +8,7 @@ Mudanças já integradas à `main` que ainda não têm versão publicada entram 
 
 ### 1.1. Alterado
 
+- A ordem das extensões nomeadas no `isa_string` segue a seção de nomenclatura da especificação (as `Z` por categoria e em ordem alfabética, depois as `S`), e o `config_pkg` gerado concorda com o do Common-Components.
 - O `CODEOWNERS` passa a ter o time `@insper-riscv/maintainers` como dono, no lugar de usuários.
 
 ## 2. 2.12.9 (2026-12-21)
