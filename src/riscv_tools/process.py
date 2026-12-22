@@ -28,6 +28,7 @@ execuções passa por `Tool`, que dá estas garantias.
 
 import fnmatch
 import glob
+import logging
 import os
 import shutil
 import subprocess
@@ -160,6 +161,9 @@ _ALLOWED_ENV = (
     "CXX",
     "GIT_TERMINAL_PROMPT",
 )
+
+
+LOG = logging.getLogger(__name__)
 
 
 class ToolRefusedError(ValueError):
@@ -464,6 +468,7 @@ class Tool:
         _refuse_shell(options)
         check = bool(options.pop("check", False))
         environment = clean_environment() if env is None else dict(env)
+        LOG.debug("run %s", " ".join(argv))
         done: subprocess.CompletedProcess[Any]
         try:
             done = cast(
