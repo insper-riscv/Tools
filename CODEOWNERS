@@ -1,3 +1,3 @@
 # Quem revisa cada mudança. A regra `require_code_owner_review` do ruleset da branch
-# padrão exige a aprovação de um destes donos.
-* @Peng1104 @rafaelcorsi
+# padrão exige a aprovação de um membro deste time da organização.
+* @insper-riscv/maintainers

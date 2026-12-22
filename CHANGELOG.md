@@ -6,6 +6,10 @@ Todas as mudanças relevantes de cada versão do `riscv-tools`. O formato segue 
 
 Mudanças já integradas à `main` que ainda não têm versão publicada entram aqui, no pull request que as faz.
 
+### 1.1. Alterado
+
+- O `CODEOWNERS` passa a ter o time `@insper-riscv/maintainers` como dono, no lugar de usuários.
+
 ## 2. 2.12.9 (2026-12-21)
 
 A versão reúne as mudanças das versões de trabalho 2.12.3 a 2.12.8, feitas em pull requests separados e trazidas por um pull request único.
