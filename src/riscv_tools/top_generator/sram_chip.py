@@ -13,7 +13,7 @@ carregado com o núcleo preso.
 """
 
 from riscv_tools.board_inputs import InputError
-from riscv_tools.memory_map import sram_split
+from riscv_tools.memory_choice import sram_split
 from riscv_tools.memory_map.host_map import SRAM_INSTANCE
 from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.address import minus

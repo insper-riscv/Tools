@@ -10,7 +10,7 @@ memória de dados.
 
 from typing import Any, cast
 
-from riscv_tools.memory_map import memory, sram_split
+from riscv_tools.memory_choice import memory, sram_split
 from riscv_tools.memory_map.parts import data_parts
 from riscv_tools.top_generator import backends
 from riscv_tools.top_generator.segments import Block
