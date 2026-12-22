@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from support import check_equal
 
 from riscv_tools import display
 from riscv_tools.jtag import JtagLink
@@ -57,9 +56,9 @@ def test_display_shows_the_number_of_each_program(
         cfg, cast(JtagLink, None), tmp_path, tmp_path, tmp_path
     )
     suite.run_suite(ctx, manifest, context.SuiteOptions(reconfigure=False))
-    check_equal(writes, expected)
+    assert writes == expected
     # limpo no começo e depois marcado pelo único programa que falha
-    check_equal(flags, [False, True] if enabled else [])
+    assert flags == ([False, True] if enabled else [])
 
 
 JTAG_DOWN = "Error (209014): CONF_DONE pin failed to go high"
@@ -102,5 +101,5 @@ def test_a_dead_cable_at_the_display_stops_gracefully(
         context.SuiteOptions(reconfigure=False, results_path=saved),
     )
     done = {} if failing == "write_display" else {"t1": False}
-    check_equal(results, done, "results")
-    check_equal(json.loads(saved.read_text()), done, "saved")
+    assert results == done, "results"
+    assert json.loads(saved.read_text()) == done, "saved"

@@ -3,8 +3,6 @@
 import json
 from pathlib import Path
 
-from support import check_equal
-
 from riscv_tools.repo_walk import list_files, submodule_paths
 from riscv_tools.sources import ordered_sources
 from riscv_tools.tree_check import check_tree
@@ -53,33 +51,33 @@ def _repository(root: Path, marker: bool) -> None:
 def test_paths_are_read_from_gitmodules(tmp_path: Path) -> None:
     """Os caminhos vêm do `.gitmodules`, sem `.git`."""
     _write(tmp_path, ".gitmodules", GITMODULES)
-    check_equal(sorted(submodule_paths(tmp_path)), ["src/common"])
-    check_equal(sorted(submodule_paths(tmp_path / "missing")), [])
+    assert sorted(submodule_paths(tmp_path)) == ["src/common"]
+    assert not sorted(submodule_paths(tmp_path / "missing"))
 
 
 def test_a_broken_gitmodules_names_no_submodule(tmp_path: Path) -> None:
     """Um `.gitmodules` que não se lê não exclui nada."""
     _write(tmp_path, ".gitmodules", "path = src/common\n")
-    check_equal(sorted(submodule_paths(tmp_path)), [])
+    assert not sorted(submodule_paths(tmp_path))
 
 
 def test_manifest_ignores_files_of_a_submodule(tmp_path: Path) -> None:
     """Os arquivos de `src/common` não são exigidos deste manifesto."""
     _repository(tmp_path, marker=True)
-    check_equal(check_tree(tmp_path, "core", ["manifest"]), [])
+    assert not check_tree(tmp_path, "core", ["manifest"])
 
 
 def test_manifest_ignores_a_submodule_without_git(tmp_path: Path) -> None:
     """Cópia sem `.git` (rsync) ainda deixa o submódulo de fora."""
     _repository(tmp_path, marker=False)
-    check_equal(check_tree(tmp_path, "core", ["manifest"]), [])
+    assert not check_tree(tmp_path, "core", ["manifest"])
 
 
 def test_coverage_and_location_ignore_a_submodule(tmp_path: Path) -> None:
     """Cobertura de entidades e local de VHDL pulam o submódulo."""
     _repository(tmp_path, marker=False)
     rules = ["entity-coverage", "vhdl-location"]
-    check_equal(check_tree(tmp_path, "core", rules), [])
+    assert not check_tree(tmp_path, "core", rules)
 
 
 def test_the_walk_lists_own_files_only(tmp_path: Path) -> None:
@@ -89,7 +87,7 @@ def test_the_walk_lists_own_files_only(tmp_path: Path) -> None:
         path.relative_to(tmp_path).as_posix()
         for path in list_files(tmp_path, ".vhd", "src")
     }
-    check_equal(found, {"src/top.vhd"})
+    assert found == {"src/top.vhd"}
 
 
 def test_a_folder_that_is_not_a_submodule_is_still_checked(
@@ -99,10 +97,9 @@ def test_a_folder_that_is_not_a_submodule_is_still_checked(
     _repository(tmp_path, marker=False)
     _write(tmp_path, "src/other/extra.vhd")
     problems = check_tree(tmp_path, "core", ["manifest"])
-    check_equal(
-        problems,
-        ["manifest src/other/extra.vhd is listed by no component"],
-    )
+    assert problems == [
+        "manifest src/other/extra.vhd is listed by no component"
+    ]
 
 
 def test_sources_still_follow_requires_into_the_submodule(
@@ -111,4 +108,4 @@ def test_sources_still_follow_requires_into_the_submodule(
     """`sources` lê o manifesto do submódulo para o `requires`."""
     _repository(tmp_path, marker=False)
     files = ordered_sources(tmp_path, ["top"])
-    check_equal(files, ["src/common/src/leaf.vhd", "src/top.vhd"])
+    assert files == ["src/common/src/leaf.vhd", "src/top.vhd"]

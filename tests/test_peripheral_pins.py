@@ -7,7 +7,6 @@ import pytest
 import yaml
 from new_project_support import workspace_of
 from peripherals_support import request
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.app_api.describe import describe
 from riscv_tools.board_check import check_platform_file
@@ -63,13 +62,13 @@ def test_the_chosen_signals_reach_the_top_and_the_qsf(
 ) -> None:
     """A UART no conector de expansão, e não no conector dela."""
     text, qsf = _top(_prepare(tmp_path, _ON_GPIO))
-    check_in("i_uart_rx => GPIO_0", text)
-    check_in("o_uart_tx => GPIO_1", text)
-    check_in("i_uart_cts => GPIO_2", text)
-    check_in("o_uart_rts => GPIO_3", text)
-    check_in("set_location_assignment PIN_AB22 -to GPIO_0", qsf)
-    check_in("set_location_assignment PIN_AC15 -to GPIO_1", qsf)
-    check_not_in("SER_TXD", text)
+    assert "i_uart_rx => GPIO_0" in text
+    assert "o_uart_tx => GPIO_1" in text
+    assert "i_uart_cts => GPIO_2" in text
+    assert "o_uart_rts => GPIO_3" in text
+    assert "set_location_assignment PIN_AB22 -to GPIO_0" in qsf
+    assert "set_location_assignment PIN_AC15 -to GPIO_1" in qsf
+    assert "SER_TXD" not in text
 
 
 def test_a_pin_not_written_keeps_the_one_of_the_board(
@@ -77,8 +76,8 @@ def test_a_pin_not_written_keeps_the_one_of_the_board(
 ) -> None:
     """Só o `tx` muda de lugar."""
     text, _ = _top(_prepare(tmp_path, {"tx": "GPIO[1]"}))
-    check_in("o_uart_tx => GPIO_1", text)
-    check_in("i_uart_rx => SER_RXD", text)
+    assert "o_uart_tx => GPIO_1" in text
+    assert "i_uart_rx => SER_RXD" in text
 
 
 def test_a_board_without_the_bus_serves_a_peripheral_with_pins(
@@ -92,10 +91,10 @@ def test_a_board_without_the_bus_serves_a_peripheral_with_pins(
     }
     found = _prepare(tmp_path, None, SERIAL2=second)
     text, _ = _top(found)
-    check_in("i_uart_rx => GPIO_4", text)
-    check_in("i_uart_cts => '0'", text)
+    assert "i_uart_rx => GPIO_4" in text
+    assert "i_uart_cts => '0'" in text
     loaded = load_platform(found.platform_file)
-    check_equal(external.instances(loaded), {"SERIAL": 0, "SERIAL2": 1})
+    assert external.instances(loaded) == {"SERIAL": 0, "SERIAL2": 1}
 
 
 def test_a_wide_pin_takes_a_list_of_signals(tmp_path: Path) -> None:
@@ -110,8 +109,8 @@ def test_a_wide_pin_takes_a_list_of_signals(tmp_path: Path) -> None:
         },
     }
     text, qsf = _top(_prepare(tmp_path, None, CARD=card))
-    check_in("CARD_dat_pins : inout std_logic_vector(3 downto 0)", text)
-    check_in("set_location_assignment PIN_AE16 -to CARD_dat_pins[1]", qsf)
+    assert "CARD_dat_pins : inout std_logic_vector(3 downto 0)" in text
+    assert "set_location_assignment PIN_AE16 -to CARD_dat_pins[1]" in qsf
 
 
 @pytest.mark.parametrize(
@@ -134,8 +133,8 @@ def test_signals_that_cannot_be_wired_are_refused(
     found = _prepare(tmp_path, pins)
     with pytest.raises(InputError) as refused:
         generate(found)
-    check_in(message, str(refused.value))
-    check(any(message in text for text in _findings(tmp_path, found)))
+    assert message in str(refused.value)
+    assert any(message in text for text in _findings(tmp_path, found))
 
 
 def test_a_bidirectional_pin_needs_a_bidirectional_signal(
@@ -149,7 +148,7 @@ def test_a_bidirectional_pin_needs_a_bidirectional_signal(
     }
     with pytest.raises(InputError) as refused:
         generate(_prepare(tmp_path, None, BUS=bus))
-    check_in("pin scl is inout", str(refused.value))
+    assert "pin scl is inout" in str(refused.value)
 
 
 def test_a_missing_required_pin_is_refused(tmp_path: Path) -> None:
@@ -157,7 +156,7 @@ def test_a_missing_required_pin_is_refused(tmp_path: Path) -> None:
     second = {"kind": "uart", "base": 0x80230000, "pins": {"rx": "GPIO[4]"}}
     with pytest.raises(InputError) as refused:
         generate(_prepare(tmp_path, None, SERIAL2=second))
-    check_in("the pins ['tx'] have no signal", str(refused.value))
+    assert "the pins ['tx'] have no signal" in str(refused.value)
 
 
 @pytest.mark.parametrize(
@@ -170,9 +169,9 @@ def test_a_pin_of_the_board_is_refused_or_warned(
     """Pino em uso é erro. O de um componente sem uso gera aviso."""
     found = _findings(tmp_path, _prepare(tmp_path, {"rx": signal}))
     if owner:
-        check(any(t.startswith("V27") and owner in t for t in found))
+        assert any(t.startswith("V27") and owner in t for t in found)
     else:
-        check(any(t.startswith("V28 W") and "switches" in t for t in found))
+        assert any(t.startswith("V28 W") and "switches" in t for t in found)
 
 
 def test_a_flat_reset_signal_is_still_refused(tmp_path: Path) -> None:
@@ -182,7 +181,7 @@ def test_a_flat_reset_signal_is_still_refused(tmp_path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     path.write_text(text.replace("KEY[0]", "KEY0"), encoding="utf-8")
     refused = [t for t in _findings(tmp_path, found) if t.startswith("V27")]
-    check(any("the reset" in t for t in refused), str(refused))
+    assert any("the reset" in t for t in refused), str(refused)
 
 
 def test_two_peripherals_on_one_pin_are_refused(tmp_path: Path) -> None:
@@ -198,7 +197,7 @@ def test_two_peripherals_on_one_pin_are_refused(tmp_path: Path) -> None:
         for item in check_platform_file(found.platform_file, tmp_path)
         if item.rule == "V25"
     ]
-    check(any("GPIO[0]" in text and "SERIAL2" in text for text in refused))
+    assert any("GPIO[0]" in text and "SERIAL2" in text for text in refused)
     with pytest.raises(PinError, match="assigned to both"):
         generate(found)
 
@@ -222,14 +221,14 @@ def test_a_gpio_block_keeps_its_pins(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     refused = [t for t in _findings(tmp_path, found) if t.startswith("V27")]
-    check(any("the GPIO block EXP" in t for t in refused))
+    assert any("the GPIO block EXP" in t for t in refused)
     catalog = Catalog.for_root(tmp_path)
     loaded = catalog.load_board("example")
     uses = pin_uses(loaded, catalog.load_pins("example", loaded))
-    check_equal((uses["GPIO[2]"].free, uses["GPIO[2]"].index), (True, 2))
-    check_equal(uses["SW[0]"].component, "switches")
-    check_equal(uses["SER_TXD"].component, "serial")
-    check_equal(uses["DRAM_CLK"].component, "sdram")
+    assert (uses["GPIO[2]"].free, uses["GPIO[2]"].index) == (True, 2)
+    assert uses["SW[0]"].component == "switches"
+    assert uses["SER_TXD"].component == "serial"
+    assert uses["DRAM_CLK"].component == "sdram"
 
 
 @pytest.mark.parametrize(
@@ -246,21 +245,20 @@ def test_a_malformed_pins_field_is_refused(tmp_path: Path, pins: Any) -> None:
 def test_describe_gives_the_pins_of_each_kind(tmp_path: Path) -> None:
     """O app aprende direção, necessidade e largura da base."""
     data = describe(workspace_of(tmp_path), "workspace", None).data
-    check_equal(data["limits"]["peripheral_pins"], True)
+    assert data["limits"]["peripheral_pins"] is True
     listed = cast("list[dict[str, Any]]", data["peripheral_kinds"])
     kinds = {item["kind"]: item for item in listed}
-    check_in("buses", data["boards"][0])
+    assert "buses" in data["boards"][0]
     serial = {p["name"]: p for p in kinds["uart"]["pins"][""]}
-    check_equal(
-        (serial["rx"]["direction"], serial["tx"]["direction"]), ("in", "out")
+    assert (serial["rx"]["direction"], serial["tx"]["direction"]) == (
+        "in",
+        "out",
     )
-    check_equal(serial["cts"]["when"], "opt_flow_control")
-    check_equal(serial["cts"]["required"], False)
-    check_equal(kinds["sd_spi"]["pins"][""][2]["width"], 4)
-    check_equal(
-        sorted(kinds["adc"]["pins"]), ["adc128s022", "ltc2308", "max10"]
-    )
-    check_equal(kinds["video"]["pins"], {})
+    assert serial["cts"]["when"] == "opt_flow_control"
+    assert serial["cts"]["required"] is False
+    assert kinds["sd_spi"]["pins"][""][2]["width"] == 4
+    assert sorted(kinds["adc"]["pins"]) == ["adc128s022", "ltc2308", "max10"]
+    assert not kinds["video"]["pins"]
 
 
 def test_a_pin_of_a_block_without_io_is_refused(tmp_path: Path) -> None:
@@ -274,4 +272,4 @@ def test_a_pin_of_a_block_without_io_is_refused(tmp_path: Path) -> None:
     found = _findings(
         tmp_path, _prepare(tmp_path, {"rx": "SW[3]"}, SWITCHES=block)
     )
-    check(any(t.startswith("V27") and "SWITCHES" in t for t in found))
+    assert any(t.startswith("V27") and "SWITCHES" in t for t in found)

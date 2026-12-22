@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 from debug_support import DEBUG_ARGS, write_debug_platform
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools import debug_session
 from riscv_tools.debug_session import Link, Ports, Region, SessionOptions
@@ -38,11 +37,11 @@ def _elf(folder: Path, entry: int = 0x1000) -> Path:
 def test_the_platform_gives_the_march_and_the_map(tmp_path: Path) -> None:
     """`-march`, os privilégios e as regiões vêm do YAML."""
     target = debug_session.from_platform(_platform(tmp_path))
-    check_equal(target.march, "rv32im_zicsr")
-    check_equal(target.privileges, "mu")
-    check_in(Region(0x1000, 0x7000), target.memories)
-    check_in(Region(0x40000000, 0x10000), target.memories)
-    check_equal(target.peripherals, (Region(0xC0000000, 0x400),))
+    assert target.march == "rv32im_zicsr"
+    assert target.privileges == "mu"
+    assert Region(0x1000, 0x7000) in target.memories
+    assert Region(0x40000000, 0x10000) in target.memories
+    assert target.peripherals == (Region(0xC0000000, 0x400),)
 
 
 def test_spike_leaves_out_the_memory_under_its_debug_module() -> None:
@@ -53,12 +52,11 @@ def test_spike_leaves_out_the_memory_under_its_debug_module() -> None:
         Region(0x2000, 0x1000),
         Region(0x1000, 0x1000),
     )
-    check_equal(
-        debug_session.spike_regions(memories),
+    assert debug_session.spike_regions(memories) == (
         [
             (0x1000, 0x2000),
             (0x40000000, 0x1000),
-        ],
+        ]
     )
 
 
@@ -73,21 +71,21 @@ def test_the_openocd_script_stays_on_the_loopback(tmp_path: Path) -> None:
     text = debug_session.openocd_config(
         Ports(1234, 4321), semihosting_dir=tmp_path
     )
-    check_in("remote_bitbang port 1234", text)
-    check_in("gdb port 4321", text)
-    check_in("bindto 127.0.0.1", text)
-    check_in("telnet port disabled", text)
-    check_in("tcl port disabled", text)
-    check_in("arm semihosting enable", text)
-    check_in(f"arm semihosting_basedir {{{tmp_path}}}", text)
+    assert "remote_bitbang port 1234" in text
+    assert "gdb port 4321" in text
+    assert "bindto 127.0.0.1" in text
+    assert "telnet port disabled" in text
+    assert "tcl port disabled" in text
+    assert "arm semihosting enable" in text
+    assert f"arm semihosting_basedir {{{tmp_path}}}" in text
 
 
 def test_a_board_adapter_replaces_remote_bitbang(tmp_path: Path) -> None:
     """O script da placa é carregado com source, sem semihosting."""
     text = debug_session.openocd_config(Ports(), adapter=tmp_path / "de0.cfg")
-    check_in(f"source {{{tmp_path / 'de0.cfg'}}}", text)
-    check_not_in("remote_bitbang", text)
-    check_not_in("semihosting", text)
+    assert f"source {{{tmp_path / 'de0.cfg'}}}" in text
+    assert "remote_bitbang" not in text
+    assert "semihosting" not in text
 
 
 def test_a_path_that_breaks_the_tcl_quoting_is_refused(
@@ -106,12 +104,12 @@ def test_the_gdb_script_has_the_map_and_loads(tmp_path: Path) -> None:
     lines = debug_session.gdb_commands(
         target, Ports(), extra=(tmp_path / "libs.gdb",)
     ).splitlines()
-    check_in("mem 0x1000 0x8000 rw", lines)
-    check_in("mem 0xc0000000 0xc0000400 rw 32", lines)
-    check_in(f"source {tmp_path / 'libs.gdb'}", lines)
-    check_equal(lines[-2:], ["target extended-remote 127.0.0.1:3333", "load"])
+    assert "mem 0x1000 0x8000 rw" in lines
+    assert "mem 0xc0000000 0xc0000400 rw 32" in lines
+    assert f"source {tmp_path / 'libs.gdb'}" in lines
+    assert lines[-2:] == ["target extended-remote 127.0.0.1:3333", "load"]
     quiet = debug_session.gdb_commands(target, Ports(), load=False)
-    check_not_in("load", quiet.splitlines())
+    assert "load" not in quiet.splitlines()
 
 
 def test_spike_waits_halted_on_the_map(tmp_path: Path) -> None:
@@ -121,12 +119,12 @@ def test_spike_waits_halted_on_the_map(tmp_path: Path) -> None:
     command = debug_session.spike_debug_command(
         SessionOptions(elf, tmp_path), target, debug_session.elf_entry(elf)
     )
-    check_in("--isa=rv32im_zicsr", command)
-    check_in("--priv=mu", command)
-    check_in("-m0x1000:0x7000,0x40000000:0x10000", command)
-    check_in("--pc=0x1004", command)
-    check_in("--halted", command)
-    check_in("--rbb-port=9824", command)
+    assert "--isa=rv32im_zicsr" in command
+    assert "--priv=mu" in command
+    assert "-m0x1000:0x7000,0x40000000:0x10000" in command
+    assert "--pc=0x1004" in command
+    assert "--halted" in command
+    assert "--rbb-port=9824" in command
 
 
 def test_a_file_that_is_no_elf_is_refused(tmp_path: Path) -> None:
@@ -144,7 +142,7 @@ def test_a_taken_port_stops_the_session(tmp_path: Path) -> None:
         other.bind(("127.0.0.1", 0))
         other.listen(1)
         port = int(other.getsockname()[1])
-        check(debug_session.port_in_use(port))
+        assert debug_session.port_in_use(port)
         options = SessionOptions(
             _elf(tmp_path),
             tmp_path / "out",
@@ -161,9 +159,9 @@ def test_the_rust_module_is_copied_into_the_crate(tmp_path: Path) -> None:
     """O módulo tem a chamada da especificação."""
     path = debug_session.write_rust_module(tmp_path / "src")
     text = path.read_text(encoding="utf-8")
-    check_equal(path.name, "semihosting.rs")
-    check_in('"slli x0, x0, 0x1f"', text)
-    check_in('"srai x0, x0, 7"', text)
+    assert path.name == "semihosting.rs"
+    assert '"slli x0, x0, 0x1f"' in text
+    assert '"srai x0, x0, 7"' in text
 
 
 def _cli(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -186,18 +184,18 @@ def test_files_only_writes_the_scripts(tmp_path: Path) -> None:
         *DEBUG_ARGS,
         "--files-only",
     )
-    check_equal(done.returncode, 0, done.stderr)
+    assert done.returncode == 0, done.stderr
     openocd = (tmp_path / "build/debug/openocd.cfg").read_text("utf-8")
-    check_in(f"semihosting_basedir {{{tmp_path}}}", openocd)
-    check((tmp_path / "build/debug/gdbinit").is_file())
+    assert f"semihosting_basedir {{{tmp_path}}}" in openocd
+    assert (tmp_path / "build/debug/gdbinit").is_file()
 
 
 def test_a_missing_program_is_reported(tmp_path: Path) -> None:
     """O comando falha antes de iniciar qualquer coisa."""
     _platform(tmp_path)
     done = _cli(tmp_path, "debug", "none.elf", "--platform", "platform.yaml")
-    check_equal(done.returncode, 1)
-    check_in("is not a file", done.stderr)
+    assert done.returncode == 1
+    assert "is not a file" in done.stderr
 
 
 @pytest.mark.parametrize("ports", [(0, 3333), (9824, 65536)])
@@ -268,8 +266,8 @@ def test_adapter_and_gdb_script_follow_the_root(tmp_path: Path) -> None:
         "--gdb-script",
         "libs.gdb",
     )
-    check_equal(done.returncode, 0, done.stderr)
+    assert done.returncode == 0, done.stderr
     openocd = (tmp_path / "build/debug/openocd.cfg").read_text("utf-8")
-    check_in(f"source {{{tmp_path / 'board.cfg'}}}", openocd)
+    assert f"source {{{tmp_path / 'board.cfg'}}}" in openocd
     gdbinit = (tmp_path / "build/debug/gdbinit").read_text("utf-8")
-    check_in(f"source {tmp_path / 'libs.gdb'}", gdbinit)
+    assert f"source {tmp_path / 'libs.gdb'}" in gdbinit

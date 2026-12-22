@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-from support import check_equal
-
 SRC = Path(__file__).resolve().parents[1] / "src" / "riscv_tools"
 
 # Marcador do texto escrito, e o único módulo que pode tê-lo.
@@ -35,9 +33,9 @@ def _modules_with(marker: str) -> set[str]:
 def test_no_two_generators_write_the_same_kind_of_text() -> None:
     """Um segundo escritor de um marcador seria um segundo gerador."""
     for marker, owner in WRITERS.items():
-        check_equal(_modules_with(marker), {owner}, marker)
+        assert _modules_with(marker) == {owner}, marker
 
 
 def test_only_the_quartus_program_module_compiles() -> None:
     """O comando de compilação fica em um só lugar."""
-    check_equal(_modules_with('"--flow"'), {"quartus_program"})
+    assert _modules_with('"--flow"') == {"quartus_program"}

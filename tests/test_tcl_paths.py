@@ -4,7 +4,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from support import check_false
 
 from riscv_tools.process import NO_LIMIT, run_tool
 
@@ -54,4 +53,4 @@ def test_a_tcl_path_is_never_a_pipeline(
         capture_output=True,
         timeout=NO_LIMIT,
     )
-    check_false((tmp_path / "ran").exists())
+    assert not (tmp_path / "ran").exists()

@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_in
 
 from riscv_tools.board.runtime import boards_directories
 from riscv_tools.ipxact.vlnv import library_of
@@ -65,13 +64,12 @@ def test_a_platform_top_resolves_from_a_root_that_mounts_it(
 ) -> None:
     """Os módulos vêm do `.gitmodules` da Platform."""
     root = _tests_over_the_platform(tmp_path)
-    check_equal(
-        ordered_sources(root, ["Platform/de0_cv_board"]),
+    assert ordered_sources(root, ["Platform/de0_cv_board"]) == (
         [
             "Platform/Common-Components/src/utils.vhd",
             "Platform/Core/src/core.vhd",
             "Platform/src/de0_cv_board.vhd",
-        ],
+        ]
     )
 
 
@@ -81,13 +79,13 @@ def test_the_modules_and_the_boards_are_found_below_the_platform(
     """Uma raiz só com a Platform acha os módulos e o catálogo."""
     root = _tests_over_the_platform(tmp_path)
     (root / "Platform/boards").mkdir()
-    check_equal(module_folder(root, "Core"), root / "Platform/Core")
-    check_in(root / "Platform/boards", boards_directories([], root))
+    assert module_folder(root, "Core") == root / "Platform/Core"
+    assert root / "Platform/boards" in boards_directories([], root)
 
 
 def test_the_platform_has_its_own_library() -> None:
     """Os topos que moram na Platform têm uma biblioteca VLNV."""
-    check_equal(library_of("Platform"), "platform")
+    assert library_of("Platform") == "platform"
 
 
 def test_the_paths_of_a_platform_are_rebased_on_the_platform() -> None:
@@ -97,14 +95,13 @@ def test_the_paths_of_a_platform_are_rebased_on_the_platform() -> None:
         "sim": {"vhdl_sources": ["Core/src/core.vhd", "src/soc/soc.vhd"]},
     }
     result = rebase(config, "Platform")
-    check_equal(
-        result["sim"]["vhdl_sources"],
-        ["Platform/Core/src/core.vhd", "Platform/src/soc/soc.vhd"],
-    )
-    check_equal(
-        result["paths"]["sources"],
-        ["Platform/src/test/modular/runtime/_exit.c"],
-    )
+    assert result["sim"]["vhdl_sources"] == [
+        "Platform/Core/src/core.vhd",
+        "Platform/src/soc/soc.vhd",
+    ]
+    assert result["paths"]["sources"] == [
+        "Platform/src/test/modular/runtime/_exit.c"
+    ]
 
 
 def _git(folder: Path, *args: str) -> str:
@@ -164,4 +161,4 @@ def test_the_help_reaches_the_tests_that_has_insper(
         check=True,
         timeout=QUICK,
     )
-    check_equal((repo / "Insper-RISC-V").read_text(), "pinned\n")
+    assert (repo / "Insper-RISC-V").read_text() == "pinned\n"

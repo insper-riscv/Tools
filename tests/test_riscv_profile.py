@@ -6,9 +6,6 @@ from typing import Any
 import pytest
 import yaml
 from support import (
-    check_equal,
-    check_in,
-    check_not_in,
     write_de0cv,
     write_full_matrix,
 )
@@ -51,16 +48,16 @@ def test_rvi20u32_is_accepted_on_the_platform_of_today(
 ) -> None:
     """A DE0-CV com as extensões do RVI20U32 o declara e confere."""
     text = _render(tmp_path, {**_RVI20U32, "riscv_profile": "rvi20u32"})
-    check_in('constant ISA_PROFILE : string := "RVI20U32";', text)
-    check_in('report "RVI20U32 exige a base I"', text)
-    check_in('report "RVI20U32 exige XLEN 32"', text)
+    assert 'constant ISA_PROFILE : string := "RVI20U32";' in text
+    assert 'report "RVI20U32 exige a base I"' in text
+    assert 'report "RVI20U32 exige XLEN 32"' in text
 
 
 def test_without_a_profile_the_package_does_not_change(
     tmp_path: Path,
 ) -> None:
     """Sem a chave o pacote não ganha nada."""
-    check_not_in("ISA_PROFILE", _render(tmp_path, {}))
+    assert "ISA_PROFILE" not in _render(tmp_path, {})
 
 
 @pytest.mark.parametrize(
@@ -103,17 +100,15 @@ def test_a_required_extension_is_named(tmp_path: Path) -> None:
     table = load_table(path)
     with pytest.raises(ValueError, match="TEST needs M"):
         table.check_riscv_profile("test", 32, "I", {"Zicsr"})
-    check_equal(
-        table.check_riscv_profile("test", 32, "I", {"Zicsr", "M"}), "TEST"
-    )
+    assert table.check_riscv_profile("test", 32, "I", {"Zicsr", "M"}) == "TEST"
     text = profile_asserts(table, switch_of, "RV64", "RVE")
-    check_in('assert ISA_PROFILE /= "TEST" or ISA_M', text)
-    check_in('report "TEST exige M"', text)
-    check_equal(TABLE.riscv_profile("RVI20U32").requires, ())
-    check_in("Ztso", TABLE.riscv_profile("MC100-32").requires)
+    assert 'assert ISA_PROFILE /= "TEST" or ISA_M' in text
+    assert 'report "TEST exige M"' in text
+    assert not TABLE.riscv_profile("RVI20U32").requires
+    assert "Ztso" in TABLE.riscv_profile("MC100-32").requires
 
 
 def test_the_rv32i_alone_meets_rvi20u32() -> None:
     """O RVI20U32 da especificação não obriga extensão alguma."""
     found = TABLE.check_riscv_profile("RVI20U32", 32, "I", set())
-    check_equal(found, "RVI20U32")
+    assert found == "RVI20U32"

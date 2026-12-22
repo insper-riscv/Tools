@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-from support import check_equal, fake_which
+from support import fake_which
 
 from riscv_tools.cli.common import jtag_link
 from riscv_tools.jtag import JtagLink, detect_jtag_hardware, link
@@ -36,14 +36,14 @@ def _fake_run_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeRun:
 def test_the_debug_instance_defaults_to_zero(fake_run: FakeRun) -> None:
     """Um link sem instância roda o script na instância 0."""
     link.run_tcl(JtagLink("cable", "chip"), "sdram_dbg.tcl", "read", 0, 1)
-    check_equal(fake_run.env["RV32_SDRAM_DEBUG_INSTANCE"], "0", "instance")
-    check_equal(fake_run.cmd[-5:], ["cable", "chip", "read", "0", "1"], "args")
+    assert fake_run.env["RV32_SDRAM_DEBUG_INSTANCE"] == "0", "instance"
+    assert fake_run.cmd[-5:] == ["cable", "chip", "read", "0", "1"], "args"
 
 
 def test_the_debug_instance_reaches_the_script(fake_run: FakeRun) -> None:
     """O índice do link vai ao script pelo ambiente."""
     link.run_tcl(JtagLink("cable", "chip", 3), "sdram_dbg.tcl", "read", 0, 1)
-    check_equal(fake_run.env["RV32_SDRAM_DEBUG_INSTANCE"], "3", "instance")
+    assert fake_run.env["RV32_SDRAM_DEBUG_INSTANCE"] == "3", "instance"
 
 
 def test_the_config_gives_the_instance_to_the_link(
@@ -57,7 +57,7 @@ def test_the_config_gives_the_instance_to_the_link(
     monkeypatch.setattr("riscv_tools.cli.common.detect_jtag_hardware", cable)
     cfg = {"quartus": {"jtag_device": "chip", "sdram_debug_instance": 3}}
     made = jtag_link(cfg)
-    check_equal(made.sdram_instance, 3, "sdram_instance")
+    assert made.sdram_instance == 3, "sdram_instance"
 
 
 JTAGCONFIG = """1) USB-Blaster [1-2]
@@ -86,11 +86,10 @@ def test_the_cable_is_chosen_by_the_idcode(
 ) -> None:
     """O cabo que lista o IDCODE do chip do projeto é o escolhido."""
     _fake_jtagconfig(monkeypatch)
-    check_equal(
-        detect_jtag_hardware("@1: 10M50DA(.|ES)/10M50DC (0x031050DD)"),
-        "USB-Blaster [1-6]",
-        "cable",
-    )
+    assert (
+        detect_jtag_hardware("@1: 10M50DA(.|ES)/10M50DC (0x031050DD)")
+        == "USB-Blaster [1-6]"
+    ), "cable"
 
 
 def test_without_a_device_the_first_cable_is_taken(
@@ -98,7 +97,7 @@ def test_without_a_device_the_first_cable_is_taken(
 ) -> None:
     """Sem dispositivo não há como escolher, e vai o primeiro."""
     _fake_jtagconfig(monkeypatch)
-    check_equal(detect_jtag_hardware(), "USB-Blaster [1-2]", "no device")
+    assert detect_jtag_hardware() == "USB-Blaster [1-2]", "no device"
 
 
 def test_among_several_cables_an_unlisted_idcode_is_refused(
@@ -124,15 +123,15 @@ def test_a_single_cable_is_taken_even_without_the_idcode(
 
     monkeypatch.setattr("riscv_tools.process.subprocess.run", run)
     fake_which(monkeypatch)
-    check_equal(
-        detect_jtag_hardware("chip (0x12345678)"), "USB-Blaster [1-2]", "one"
+    assert detect_jtag_hardware("chip (0x12345678)") == "USB-Blaster [1-2]", (
+        "one"
     )
 
 
 def test_the_idcode_of_a_device_name() -> None:
     """O IDCODE sai em maiúsculas, ou None."""
-    check_equal(idcode_of("@1: x (0x02b050dd)"), "02B050DD", "idcode")
-    check_equal(idcode_of("chip"), None, "none")
+    assert idcode_of("@1: x (0x02b050dd)") == "02B050DD", "idcode"
+    assert idcode_of("chip") is None, "none"
 
 
 def test_a_forced_cable_must_list_the_idcode(
@@ -140,11 +139,10 @@ def test_a_forced_cable_must_list_the_idcode(
 ) -> None:
     """--cable mantém o cabo, e o IDCODE continua conferido."""
     _fake_jtagconfig(monkeypatch)
-    check_equal(
-        detect_jtag_hardware("x (0x020F70DD)", "USB-Blaster [1-3]"),
-        "USB-Blaster [1-3]",
-        "forced",
-    )
+    assert (
+        detect_jtag_hardware("x (0x020F70DD)", "USB-Blaster [1-3]")
+        == "USB-Blaster [1-3]"
+    ), "forced"
     with pytest.raises(RuntimeError, match="does not list the IDCODE"):
         detect_jtag_hardware("x (0x02B050DD)", "USB-Blaster [1-3]")
     with pytest.raises(RuntimeError, match="not listed"):
@@ -175,4 +173,4 @@ def test_the_config_gives_the_debug_protocol_to_the_link(
         **extra,
     }
     made = jtag_link({"quartus": quartus})
-    check_equal(made.sdram_protocol, expected, "sdram_protocol")
+    assert made.sdram_protocol == expected, "sdram_protocol"

@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 from new_project_support import write
-from support import check
 
 from riscv_tools.quartus_program import (
     MifInit,
@@ -41,8 +40,8 @@ def test_only_folders_inside_the_project_are_deleted(
         full_reconfigure(
             QuartusProject("c", project, "p", "p.sof", [stale]), None
         )
-    check((tmp_path / "victim/keep").is_file())
-    check((project / "keep").is_file())
+    assert (tmp_path / "victim/keep").is_file()
+    assert (project / "keep").is_file()
 
 
 def test_the_mif_is_copied_only_inside_the_project(
@@ -55,7 +54,7 @@ def test_the_mif_is_copied_only_inside_the_project(
             QuartusProject("c", project, "p", "p.sof", []),
             MifInit("../victim/keep", tmp_path / "new.mif"),
         )
-    check((tmp_path / "victim/keep").read_text(encoding="utf-8") == "keep")
+    assert (tmp_path / "victim/keep").read_text(encoding="utf-8") == "keep"
 
 
 @pytest.mark.parametrize("sof", ["../victim/p.sof", "link/p.sof"])

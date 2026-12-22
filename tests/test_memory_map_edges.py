@@ -4,7 +4,7 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from support import ZICSR_INTERRUPTS_PLATFORM, check, check_in
+from support import ZICSR_INTERRUPTS_PLATFORM
 
 from riscv_tools.memory_map import evaluate, validate_platform
 
@@ -47,6 +47,6 @@ def test_a_negative_address_or_size_is_a_problem(
         platform[section][index] = value
     else:
         platform[section][index][key] = value
-    check(validate_platform(platform))
+    assert validate_platform(platform)
     expected = "positive" if key == "size" else "negative"
-    check_in(expected, _messages(platform))
+    assert expected in _messages(platform)

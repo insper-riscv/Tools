@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal
 
 from riscv_tools import mem_edit, quartus_program, ram_target
 from riscv_tools.jtag import JtagLink
@@ -55,17 +54,16 @@ def clean_listings() -> None:
 def test_parse_listing_reads_every_field() -> None:
     """A análise da lista lê todos os campos."""
     found = names_core.parse_listing(LISTING)
-    check_equal(
-        found[2],
-        mem_edit.MemInstance(index=2, depth=8192, width=32, name="DATA"),
+    assert found[2] == mem_edit.MemInstance(
+        index=2, depth=8192, width=32, name="DATA"
     )
-    check_equal([inst.name for inst in found], ["INST", "INST", "DATA"])
+    assert [inst.name for inst in found] == ["INST", "INST", "DATA"]
 
 
 def test_parse_listing_accepts_an_unnamed_instance() -> None:
     """A análise da lista aceita uma instância sem nome."""
     found = names_core.parse_listing("MEM 0 16 8 W CONSTANT\nCOUNT=1\n")
-    check_equal(found[0].name, "")
+    assert found[0].name == ""
 
 
 def test_parse_listing_rejects_a_cut_output() -> None:
@@ -80,7 +78,7 @@ def test_ram_resolves_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
     """A RAM é resolvida pelo nome."""
     serve(monkeypatch, SPLIT)
     cfg = {"quartus": {"data_mem_name": "DATA", "data_mem_instance": 9}}
-    check_equal(mem_edit.ram_instance(LINK, cfg), 1)
+    assert mem_edit.ram_instance(LINK, cfg) == 1
 
 
 def test_rom_resolves_by_name_in_the_order_of_the_names(
@@ -93,7 +91,7 @@ def test_rom_resolves_by_name_in_the_order_of_the_names(
         "MEM 2 8 32 RW ROM/RAM BBB\nCOUNT=3\n",
     )
     cfg = {"quartus": {"instr_mem_names": ["BBB", "AAAA"]}}
-    check_equal(mem_edit.rom_instances(LINK, cfg), [2, 1])
+    assert mem_edit.rom_instances(LINK, cfg) == [2, 1]
 
 
 def test_name_cut_by_the_editor_matches_the_long_names(
@@ -102,7 +100,7 @@ def test_name_cut_by_the_editor_matches_the_long_names(
     """Nome cortado pelo editor casa com os nomes longos."""
     serve(monkeypatch, LISTING)
     cfg = {"quartus": {"instr_mem_names": ["INST", "INST_MEM"]}}
-    check_equal(mem_edit.rom_instances(LINK, cfg), [0, 1])
+    assert mem_edit.rom_instances(LINK, cfg) == [0, 1]
 
 
 def test_short_listed_name_is_not_a_prefix(
@@ -123,9 +121,9 @@ def test_missing_name_lists_the_instances(
     with pytest.raises(mem_edit.MemNameError) as caught:
         mem_edit.rom_instances(LINK, cfg)
     message = str(caught.value)
-    check("'BOOT'" in message)
-    check("INST (index 0, 1024x32)" in message)
-    check("DATA (index 1, 8192x32)" in message)
+    assert "'BOOT'" in message
+    assert "INST (index 0, 1024x32)" in message
+    assert "DATA (index 1, 8192x32)" in message
 
 
 def test_missing_name_on_an_empty_board(
@@ -157,8 +155,8 @@ def test_name_wins_over_the_index(monkeypatch: pytest.MonkeyPatch) -> None:
             "data_mem_instance": 7,
         }
     }
-    check_equal(mem_edit.rom_instances(LINK, cfg), [0])
-    check_equal(mem_edit.ram_instance(LINK, cfg), 1)
+    assert mem_edit.rom_instances(LINK, cfg) == [0]
+    assert mem_edit.ram_instance(LINK, cfg) == 1
 
 
 def test_indices_still_work_without_asking_the_board(
@@ -167,13 +165,13 @@ def test_indices_still_work_without_asking_the_board(
     """Índices continuam valendo sem consultar a placa."""
     fake = serve(monkeypatch, SPLIT)
     cfg = {"quartus": {"instr_mem_instances": [0, 3], "data_mem_instance": 2}}
-    check_equal(mem_edit.rom_instances(LINK, cfg), [0, 3])
-    check_equal(mem_edit.ram_instance(LINK, cfg), 2)
+    assert mem_edit.rom_instances(LINK, cfg) == [0, 3]
+    assert mem_edit.ram_instance(LINK, cfg) == 2
     cfg: dict[str, Any] = {
         "quartus": {"instr_mem_names": [], "instr_mem_instances": [1]}
     }
-    check_equal(mem_edit.rom_instances(LINK, cfg), [1])
-    check_equal(fake.calls, [])
+    assert mem_edit.rom_instances(LINK, cfg) == [1]
+    assert not fake.calls
 
 
 def test_the_board_is_listed_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -183,7 +181,7 @@ def test_the_board_is_listed_once(monkeypatch: pytest.MonkeyPatch) -> None:
     for _ in range(3):
         mem_edit.rom_instances(LINK, cfg)
         mem_edit.ram_instance(LINK, cfg)
-    check_equal(fake.calls, [("list_mems.tcl",)])
+    assert fake.calls == [("list_mems.tcl",)]
 
 
 def test_programming_the_board_drops_the_listing(
@@ -196,7 +194,7 @@ def test_programming_the_board_drops_the_listing(
     with pytest.raises(FileNotFoundError):
         quartus_program.program_only("cable", tmp_path, "none.sof")
     mem_edit.ram_instance(LINK, cfg)
-    check_equal(len(fake.calls), 2)
+    assert len(fake.calls) == 2
 
 
 def test_target_from_config_uses_the_name(
@@ -205,7 +203,7 @@ def test_target_from_config_uses_the_name(
     """O alvo da configuração usa o nome."""
     serve(monkeypatch, SPLIT)
     cfg = {"quartus": {"data_mem_name": "DATA", "data_mem_instance": 1}}
-    check_equal(ram_target.target_from_config(cfg, LINK), 1)
+    assert ram_target.target_from_config(cfg, LINK) == 1
     with pytest.raises(ValueError, match="link"):
         ram_target.target_from_config(cfg)
 
@@ -216,7 +214,7 @@ def test_sdram_backend_never_asks_the_board(
     """O backend de SDRAM nunca consulta a placa."""
     fake = serve(monkeypatch, SPLIT)
     cfg = {"quartus": {"data_backend": "sdram_debug", "data_mem_name": "DATA"}}
-    check_equal(
-        ram_target.target_from_config(cfg, LINK), ram_target.SdramDebugRam()
+    assert (
+        ram_target.target_from_config(cfg, LINK) == ram_target.SdramDebugRam()
     )
-    check_equal(fake.calls, [])
+    assert not fake.calls

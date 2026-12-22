@@ -4,7 +4,6 @@ from dataclasses import replace
 
 import pytest
 from multifpga_support import inputs_of
-from support import check_equal
 
 from riscv_tools.board_ports import Port, build_ports
 from riscv_tools.pin_assignments import render_pins
@@ -81,7 +80,7 @@ def test_a_family_line_is_one_literal_assignment(line: str) -> None:
 )
 def test_the_family_lines_of_the_catalog_pass(line: str) -> None:
     """As linhas que o catálogo real escreve continuam aceitas."""
-    check_equal(assignment_line(line), line)
+    assert assignment_line(line) == line
 
 
 @pytest.mark.parametrize(
@@ -111,7 +110,7 @@ def test_a_family_line_cannot_bring_a_file(name: str) -> None:
 )
 def test_the_real_clock_node_patterns_pass(pattern: str) -> None:
     """Os padrões das famílias reais são aceitos."""
-    check_equal(clock_node_pattern(pattern, "p"), pattern)
+    assert clock_node_pattern(pattern, "p") == pattern
 
 
 @pytest.mark.parametrize(

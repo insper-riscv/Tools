@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 from new_project_support import git, platform_source
-from support import check, check_equal
 
 from riscv_tools.new_project.fetch import MODULES, fetch_workspace
 
@@ -26,7 +25,7 @@ def test_a_submodule_path_of_a_clone_stays_inside(tmp_path: Path) -> None:
     (tmp_path / "out/victim").mkdir(parents=True)
     with pytest.raises(ValueError, match="not a path inside"):
         fetch_workspace(str(platform), tmp_path / "out/hardware")
-    check((tmp_path / "out/victim").is_dir())
+    assert (tmp_path / "out/victim").is_dir()
 
 
 def test_an_empty_gitmodules_is_not_an_error(tmp_path: Path) -> None:
@@ -40,7 +39,7 @@ def test_an_empty_gitmodules_is_not_an_error(tmp_path: Path) -> None:
     git(platform, "update-index", "--add", "--cacheinfo", entry)
     git(platform, "commit", "--quiet", "-m", "bump")
     fetch_workspace(str(platform), tmp_path / "hardware")
-    check((tmp_path / "hardware" / MODULES[0] / ".gitmodules").is_file())
+    assert (tmp_path / "hardware" / MODULES[0] / ".gitmodules").is_file()
 
 
 @pytest.mark.parametrize(
@@ -51,7 +50,7 @@ def test_the_platform_address_is_checked(tmp_path: Path, source: str) -> None:
     """O primeiro endereço é verificado como os dos módulos."""
     with pytest.raises(ValueError, match="https or ssh"):
         fetch_workspace(source, tmp_path / "hardware")
-    check(not (tmp_path / "hardware").exists())
+    assert not (tmp_path / "hardware").exists()
 
 
 def test_a_submodule_name_with_a_space_is_read(tmp_path: Path) -> None:
@@ -66,7 +65,7 @@ def test_a_submodule_name_with_a_space_is_read(tmp_path: Path) -> None:
     _record(platform, text)
     fetch_workspace(str(platform), tmp_path / "hardware")
     clone = tmp_path / "hardware/Platform"
-    check_equal(git(clone, "config", "submodule.my mod.ignore"), "all")
+    assert git(clone, "config", "submodule.my mod.ignore") == "all"
 
 
 @pytest.mark.parametrize(

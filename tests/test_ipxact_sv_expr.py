@@ -1,7 +1,6 @@
 """Testes do avaliador de expressões SystemVerilog do ipxact."""
 
 import pytest
-from support import check_equal
 
 from riscv_tools.ipxact.sv_expr import (
     ExpressionError,
@@ -35,7 +34,7 @@ NAMES = {"data_width": 8, "n": 5, "flag": 1}
 )
 def test_evaluate(text: str, value: int) -> None:
     """O avaliador segue a precedência do SystemVerilog."""
-    check_equal(evaluate_with(text, NAMES), value)
+    assert evaluate_with(text, NAMES) == value
 
 
 @pytest.mark.parametrize(
@@ -49,9 +48,7 @@ def test_malformed(text: str) -> None:
 
 def test_identifiers() -> None:
     """Os nomes de uma expressão saem na ordem em que aparecem."""
-    check_equal(
-        list(identifiers("(a_1 + b) * 8'hFF - a_1")), ["a_1", "b", "a_1"]
-    )
+    assert list(identifiers("(a_1 + b) * 8'hFF - a_1")) == ["a_1", "b", "a_1"]
 
 
 @pytest.mark.parametrize("text", ["8'b2", "3'o8", "8'dA", "4'b_"])
@@ -75,8 +72,9 @@ def test_a_digit_outside_the_base(text: str) -> None:
 def test_integer_results(text: str, value: int) -> None:
     """Um expoente negativo segue a IEEE 1800, tabela 11-4."""
     result = evaluate_with(text, NAMES)
-    check_equal(result, value)
-    check_equal(type(result), int)
+    assert result == value
+    assert isinstance(result, int)
+    assert not isinstance(result, bool)
 
 
 def test_zero_to_a_negative_power() -> None:

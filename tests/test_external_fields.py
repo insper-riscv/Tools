@@ -5,7 +5,6 @@ from fractions import Fraction
 from typing import Any
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.memory_map import kinds
@@ -80,15 +79,13 @@ def test_hdmi_fields_become_the_generics_of_the_transmitter() -> None:
         "scl_hz => 400000",
         "int_active_low => false",
     ):
-        check_in(text, found)
-    check_equal(len(found), len(HDMI) - 1)
+        assert text in found
+    assert len(found) == len(HDMI) - 1
 
 
 def test_only_the_fields_written_become_generics() -> None:
     """Uma entrada sem campos deixa todo padrão com a entidade."""
-    check_equal(
-        _generics({"kind": "hdmi", "base": 0}), ["clock_hz => 50000000"]
-    )
+    assert _generics({"kind": "hdmi", "base": 0}) == ["clock_hz => 50000000"]
 
 
 @pytest.mark.parametrize(
@@ -158,15 +155,14 @@ def test_the_fields_of_the_entity_chosen_are_generics() -> None:
             "init_timeout_cycles": 1000,
         }
     )
-    check_equal(
-        mouse,
+    assert mouse == (
         [
             "filter_cycles => 4",
             "init_timeout_cycles => 1000",
             "inhibit_cycles => 6000",
             "timeout_cycles => 1000000",
             "packet_timeout_cycles => 5000000",
-        ],
+        ]
     )
     adc = _generics(
         {
@@ -178,14 +174,13 @@ def test_the_fields_of_the_entity_chosen_are_generics() -> None:
             "channel_latency": 0,
         }
     )
-    check_equal(
-        adc,
+    assert adc == (
         [
             "clock_hz => 50000000",
             "sclk_hz => 5000000",
             "channel_latency => 0",
             "convst_ns => 120",
-        ],
+        ]
     )
 
 
@@ -193,11 +188,11 @@ def test_every_field_names_a_known_type_and_a_valid_entity() -> None:
     """O registro só usa os tipos e entidades que ele define."""
     for kind in kinds.EXTERNAL.values():
         names = [f.name for f in kind.fields]
-        check_equal(len(names), len(set(names)), kind.name)
+        assert len(names) == len(set(names)), kind.name
         for spec in kind.fields:
-            check(spec.type in ("int", "bool", "choice", "hex", "addr7"))
-            check(set(spec.only) <= set(kind.variants), spec.name)
-            check(spec.generic != "", spec.name)
+            assert spec.type in ("int", "bool", "choice", "hex", "addr7")
+            assert set(spec.only) <= set(kind.variants), spec.name
+            assert spec.generic != "", spec.name
 
 
 def test_wifi_and_mipi_fields_become_generics() -> None:
@@ -213,8 +208,7 @@ def test_wifi_and_mipi_fields_become_generics() -> None:
             "opt_flow_control": False,
         }
     )
-    check_equal(
-        wifi,
+    assert wifi == (
         [
             "clock_hz => 50000000",
             "reset_pulse_ms => 20",
@@ -222,12 +216,12 @@ def test_wifi_and_mipi_fields_become_generics() -> None:
             "uart_baud_freq => 576",
             "run_at_reset => true",
             "opt_flow_control => false",
-        ],
+        ]
     )
     mipi = _generics(
         {"kind": "mipi", "base": 0, "lanes": 1, "fb_line_bytes": 64}
     )
-    check_equal(mipi, ["lanes => 1", "fb_line_bytes => 64"])
+    assert mipi == ["lanes => 1", "fb_line_bytes => 64"]
 
 
 @pytest.mark.parametrize(
@@ -261,17 +255,16 @@ def test_tmds_fields_become_generics_with_no_clock_or_ddc() -> None:
             "pixel_clock_khz": 27000,
         }
     )
-    check_equal(
-        found,
+    assert found == (
         [
             "fb_width => 160",
             'pixel_format => "direct"',
             "h_sync_positive => false",
             "pixel_clock_khz => 27000",
-        ],
+        ]
     )
     names = {f.name for f in kinds.EXTERNAL["hdmi_tmds"].fields}
-    check(names.isdisjoint({"clock_hz", "opt_init", "scl_hz"}))
+    assert names.isdisjoint({"clock_hz", "opt_init", "scl_hz"})
 
 
 def test_a_tmds_field_of_the_adv7513_is_refused() -> None:
@@ -315,4 +308,4 @@ def test_the_old_usb_polarity_asks_for_the_inverted_value(
 def test_the_usb_polarity_reaches_the_bridge(value: bool) -> None:
     """O valor de `int_active_low` é o generic tal como escrito."""
     found = _generics({"kind": "usb", "base": 0, "int_active_low": value})
-    check_equal(found, [f"int_active_low => {str(value).lower()}"])
+    assert found == [f"int_active_low => {str(value).lower()}"]

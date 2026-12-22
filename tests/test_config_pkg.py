@@ -10,11 +10,9 @@ import yaml
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
-    check_equal,
-    check_in,
-    check_not_in,
     dump_platform,
     profile_matrix,
+    unaligned,
 )
 
 from riscv_tools import cli
@@ -129,7 +127,7 @@ def _config(
 def _has(text: str, *lines: str) -> None:
     """Confere que cada linha está no texto."""
     for line in lines:
-        check_in(line, text)
+        assert unaligned(line) in unaligned(text)
 
 
 def test_a_32_bit_platform_gets_the_defaults_of_today(tmp_path: Path) -> None:
@@ -163,9 +161,9 @@ def test_a_32_bit_platform_gets_the_defaults_of_today(tmp_path: Path) -> None:
         "function check_config return boolean;",
         "end package body config_pkg;",
     )
-    check_not_in("std_logic_arith", text)
+    assert unaligned("std_logic_arith") not in unaligned(text)
     for gone in REMOVED:
-        check_not_in(gone, text)
+        assert gone not in text
 
 
 def test_a_24_bit_platform_narrows_the_package(tmp_path: Path) -> None:
@@ -238,10 +236,11 @@ def test_an_invalid_variant_is_refused(
 
 def test_parse_overrides_reads_booleans_and_the_width() -> None:
     """`--set` aceita booleanos e um inteiro para `ADDR_BITS`."""
-    check_equal(
-        parse_overrides(["rv64=True", "ADDR_BITS=40", "ISA_M=false"]),
-        {"RV64": True, "ADDR_BITS": 40, "ISA_M": False},
-    )
+    assert parse_overrides(["rv64=True", "ADDR_BITS=40", "ISA_M=false"]) == {
+        "RV64": True,
+        "ADDR_BITS": 40,
+        "ISA_M": False,
+    }
     for bad in ("RV64", "ADDR_BITS=x", "RV64=1", "=true"):
         with pytest.raises(ValueError, match="--set"):
             parse_overrides([bad])
@@ -263,7 +262,7 @@ def test_the_peripherals_are_not_constants_of_the_package(
         },
     )
     for name in ("HAS_GPIO", "HAS_CLINT", "HAS_PLIC", "HAS_TIMER", "HAS_UART"):
-        check_not_in(name, text)
+        assert name not in text
 
 
 def test_generate_writes_the_config_pkg_and_check_catches_a_change(
@@ -272,25 +271,25 @@ def test_generate_writes_the_config_pkg_and_check_catches_a_change(
     """O arquivo está no conjunto gerado que o `--check` compara."""
     platform = _write(tmp_path, PLATFORM)
     files = render_all(platform, tmp_path)
-    check_in(tmp_path / "out/config_pkg.vhd", list(files))
-    check_in(tmp_path / "out/map_pkg.vhd", list(files))
+    assert tmp_path / "out/config_pkg.vhd" in list(files)
+    assert tmp_path / "out/map_pkg.vhd" in list(files)
     written = write_all(platform, tmp_path)
-    check_equal(len(written), 2)
+    assert len(written) == 2
     count, problems = check_all(platform, tmp_path)
-    check_equal(count, 2)
-    check_equal(problems, [])
+    assert count == 2
+    assert not problems
     (tmp_path / "out/config_pkg.vhd").write_text("hand edited\n")
     _, problems = check_all(platform, tmp_path)
-    check_equal([str(p.file) for p in problems], ["out/config_pkg.vhd"])
+    assert [str(p.file) for p in problems] == ["out/config_pkg.vhd"]
 
 
 def test_check_memory_map_compares_the_two_packages(tmp_path: Path) -> None:
     """As constantes dos dois pacotes têm de concordar no disco."""
     platform = _write(tmp_path, PLATFORM)
     _, problems = check_memory_map(platform, tmp_path)
-    check_equal([p.detail for p in problems], ["file not found"] * 2)
+    assert [p.detail for p in problems] == ["file not found"] * 2
     write_all(platform, tmp_path)
-    check_equal(check_memory_map(platform, tmp_path)[1], [])
+    assert not check_memory_map(platform, tmp_path)[1]
     config = tmp_path / "out/config_pkg.vhd"
     config.write_text(
         config.read_text().replace(
@@ -299,12 +298,12 @@ def test_check_memory_map_compares_the_two_packages(tmp_path: Path) -> None:
         )
     )
     _, problems = check_memory_map(platform, tmp_path)
-    check_equal(len(problems), 1)
-    check_in("MEM_L1I is False but MEM_L1I of", str(problems[0]))
+    assert len(problems) == 1
+    assert "MEM_L1I is False but MEM_L1I of" in str(problems[0])
     write_all(platform, tmp_path)
     config.write_text(config.read_text().replace('x"00008000"', 'x"00008400"'))
     _, problems = check_memory_map(platform, tmp_path)
-    check_in("INSTR_END is 33792 but INSTR_END_KIB", str(problems[0]))
+    assert "INSTR_END is 33792 but INSTR_END_KIB" in str(problems[0])
 
 
 def test_check_memory_map_reports_an_old_config_pkg(tmp_path: Path) -> None:
@@ -315,12 +314,12 @@ def test_check_memory_map_reports_an_old_config_pkg(tmp_path: Path) -> None:
     text = config.read_text()
     lines = text.split("\n")
     old = [n for n in lines if "constant DBG_TRACE_CONTEXT_BITS" not in n]
-    check_equal(len(old), len(lines) - 1)
+    assert len(old) == len(lines) - 1
     config.write_text("\n".join(old))
     _, problems = check_memory_map(platform, tmp_path)
-    check_equal(len(problems), 1)
-    check_in("out of date", str(problems[0]))
-    check_in("DBG_TRACE_CONTEXT_BITS", str(problems[0]))
+    assert len(problems) == 1
+    assert "out of date" in str(problems[0])
+    assert "DBG_TRACE_CONTEXT_BITS" in str(problems[0])
 
 
 def test_a_platform_without_config_pkg_is_not_compared(
@@ -332,11 +331,11 @@ def test_a_platform_without_config_pkg_is_not_compared(
         "generate": {"vhdl": PLATFORM["generate"]["vhdl"]},
     }
     path = _write(tmp_path, platform)
-    check_equal(len(render_all(path, tmp_path)), 1)
+    assert len(render_all(path, tmp_path)) == 1
     write_all(path, tmp_path)
     count, problems = check_memory_map(path, tmp_path)
-    check_equal(count, 0)
-    check_equal(problems, [])
+    assert count == 0
+    assert not problems
 
 
 def test_cmd_generate_config_pkg_prints_and_writes(
@@ -359,13 +358,13 @@ def test_cmd_generate_config_pkg_prints_and_writes(
     )
     args.output = "rtl/config_pkg.vhd"
     cli.cmd_generate_config_pkg(args)
-    check_in("generated:", capsys.readouterr().out)
-    check_equal((tmp_path / "rtl/config_pkg.vhd").read_text(), out)
+    assert "generated:" in capsys.readouterr().out
+    assert (tmp_path / "rtl/config_pkg.vhd").read_text() == out
     args.set = ["ADDR_BITS=70"]
     with pytest.raises(SystemExit) as exc:
         cli.cmd_generate_config_pkg(args)
-    check_equal(exc.value.code, 1)
-    check_in("ERROR address_bits", capsys.readouterr().err)
+    assert exc.value.code == 1
+    assert "ERROR address_bits" in capsys.readouterr().err
 
 
 def test_the_real_platform_files_do_not_change(tmp_path: Path) -> None:
@@ -374,8 +373,8 @@ def test_the_real_platform_files_do_not_change(tmp_path: Path) -> None:
     platform = tmp_path / REAL_PLATFORM
     files = render_all(platform, tmp_path)
     expected = (REAL / "expected/de0_cv_map_pkg.vhd").read_text()
-    check_equal(
-        files[tmp_path / "src/cyclone-v/de0-cv/de0_cv_map_pkg.vhd"], expected
+    assert (
+        files[tmp_path / "src/cyclone-v/de0-cv/de0_cv_map_pkg.vhd"] == expected
     )
 
 
@@ -384,13 +383,13 @@ def test_the_real_platform_config_pkg_is_stable(tmp_path: Path) -> None:
     shutil.copytree(REAL, tmp_path, dirs_exist_ok=True)
     platform = tmp_path / REAL_PLATFORM
     text = render_variant(load_platform(platform), platform, tmp_path)
-    check_equal(text, (REAL / "expected/config_pkg.vhd").read_text())
+    assert text == (REAL / "expected/config_pkg.vhd").read_text()
     data = yaml.safe_load(platform.read_text())
     data["generate"]["config_pkg"] = {"path": "rtl/config_pkg.vhd"}
     data.pop("checks", None)
     platform.write_text(yaml.safe_dump(data, sort_keys=False))
     write_all(platform, tmp_path)
-    check_equal(check_memory_map(platform, tmp_path)[1], [])
+    assert not check_memory_map(platform, tmp_path)[1]
 
 
 DEFAULT_PLATFORM: dict[str, Any] = {
@@ -429,7 +428,7 @@ def test_the_defaults_are_the_package_of_the_common_components(
     """Com os valores padrão o pacote é o mesmo do Common."""
     default = (REAL.parent / "config_pkg_default.vhd").read_text()
     text = _config(tmp_path, DEFAULT_PLATFORM)
-    check_equal(_after_header(text), _after_header(default))
+    assert _after_header(text) == _after_header(default)
 
 
 @pytest.mark.parametrize("flash", [False, True])
@@ -453,11 +452,10 @@ def test_on_bus_is_the_external_flag_of_the_memory(
         f"constant MEM_DATA_ON_BUS  : boolean := {str(data).lower()};",
     )
     mapped = (tmp_path / "out/map_pkg.vhd").read_text()
-    check_in(
-        f"constant MEM_INSTR_ON_BUS : boolean  := {str(flash).lower()};",
-        mapped,
-    )
-    check_equal(check_memory_map(platform, tmp_path)[1], [])
+    assert unaligned(
+        f"constant MEM_INSTR_ON_BUS : boolean  := {str(flash).lower()};"
+    ) in unaligned(mapped)
+    assert not check_memory_map(platform, tmp_path)[1]
 
 
 @pytest.mark.parametrize(
@@ -558,7 +556,7 @@ def test_the_split_of_the_chip_reaches_the_config_pkg(tmp_path: Path) -> None:
         "constant DATA_CHIP_LOW_BITS : natural := 18;",
         "constant DATA_CHIP_ALIGNED : boolean := false;",
     )
-    check_equal(check_memory_map(platform, tmp_path)[1], [])
+    assert not check_memory_map(platform, tmp_path)[1]
 
 
 def test_a_platform_without_offset_keeps_the_default_package(
@@ -568,8 +566,8 @@ def test_a_platform_without_offset_keeps_the_default_package(
     platform = _write(tmp_path, PLATFORM)
     write_all(platform, tmp_path)
     config = (tmp_path / "out/config_pkg.vhd").read_text()
-    check_not_in("CHIP_OFFSET", config)
-    check_not_in("INSTR_WINDOW_KIB", config)
+    assert unaligned("CHIP_OFFSET") not in unaligned(config)
+    assert unaligned("INSTR_WINDOW_KIB") not in unaligned(config)
 
 
 @pytest.mark.parametrize("extra", ["Interrupts", "AccessFaults"])
@@ -649,5 +647,9 @@ def test_the_core_block_reaches_the_package_without_profiles(
     }
     text = _config(tmp_path, platform)
     for name in ("M", "ZMMUL", "ZICSR", "ZIFENCEI", "SDEXT"):
-        check_in(f"constant ISA_{name:<15}: boolean := true;", text)
-    check_in(f"constant ISA_{'ZICOND':<15}: boolean := false;", text)
+        assert unaligned(
+            f"constant ISA_{name:<15}: boolean := true;"
+        ) in unaligned(text)
+    assert unaligned(
+        f"constant ISA_{'ZICOND':<15}: boolean := false;"
+    ) in unaligned(text)

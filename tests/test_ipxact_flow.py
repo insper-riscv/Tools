@@ -5,7 +5,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools import cli
 from riscv_tools.ipxact import core
@@ -164,26 +163,24 @@ def _repo(root: Path, extra: str = "", manifest: str = MANIFEST) -> Path:
 def test_extract_translates_generics_and_ports(tmp_path: Path) -> None:
     """Generics viram parâmetros e os limites viram expressões."""
     result = extract(_repo(tmp_path))
-    check_equal(result.failures, {})
+    assert not result.failures
     entities = {item.entity.name: item.entity for item in result.found}
-    check_equal(sorted(entities), ["demo_reg", "demo_vendor"])
+    assert sorted(entities) == ["demo_reg", "demo_vendor"]
     generics = {g.name: g for g in entities["demo_reg"].generics}
-    check_equal(generics["width"].default, "8")
-    check_equal(
-        (generics["width"].minimum, generics["width"].maximum), (1, 64)
-    )
-    check_equal(generics["depth"].minimum, 0)
-    check_equal(generics["has_reset"].default, "1")
-    check_equal(generics["init"].default, "8'hA5")
-    check_equal(generics["label_id"].default, "NO")
-    check_equal(generics["width"].description, "Largura do dado.")
+    assert generics["width"].default == "8"
+    assert (generics["width"].minimum, generics["width"].maximum) == (1, 64)
+    assert generics["depth"].minimum == 0
+    assert generics["has_reset"].default == "1"
+    assert generics["init"].default == "8'hA5"
+    assert generics["label_id"].default == "NO"
+    assert generics["width"].description == "Largura do dado."
     ports = {p.name: p for p in entities["demo_reg"].ports}
-    check_equal(ports["i_d"].vectors, (("(width - 1)", "0"),))
-    check_equal(ports["i_addr"].vectors, (("($clog2(depth) - 1)", "0"),))
-    check_equal(ports["o_arr"].vectors[1], ("31", "0"))
-    check_equal(ports["o_arr"].type_name, "word_array_t")
-    check_equal(ports["o_arr"].type_definition, "work.demo_pkg.all")
-    check_in("(has_reset ? 3 : 1)", ports["o_arr"].vectors[0][0])
+    assert ports["i_d"].vectors == (("(width - 1)", "0"),)
+    assert ports["i_addr"].vectors == (("($clog2(depth) - 1)", "0"),)
+    assert ports["o_arr"].vectors[1] == ("31", "0")
+    assert ports["o_arr"].type_name == "word_array_t"
+    assert ports["o_arr"].type_definition == "work.demo_pkg.all"
+    assert "(has_reset ? 3 : 1)" in ports["o_arr"].vectors[0][0]
 
 
 @needs_ghdl
@@ -191,7 +188,7 @@ def test_vendor_library_is_reduced_to_the_entity(tmp_path: Path) -> None:
     """Arquivo que pede biblioteca de terceiro só lê a entidade."""
     result = extract(_repo(tmp_path))
     names = [item.entity.name for item in result.found]
-    check_in("demo_vendor", names)
+    assert "demo_vendor" in names
 
 
 @needs_ghdl
@@ -199,20 +196,19 @@ def test_generate_writes_valid_documents(tmp_path: Path) -> None:
     """Os documentos passam no schema e nas regras."""
     root = _repo(tmp_path)
     planned = core.plan(root)
-    check_equal(planned.problems, [])
+    assert not planned.problems
     names = core.write(root, planned.documents)
-    check_equal(
-        names,
+    assert names == (
         [
             "demo_reg.1.2.3.component.xml",
             "demo_vendor.1.2.3.component.xml",
-        ],
+        ]
     )
-    check_equal(core.validate(root), [])
-    check_equal(core.check(root), [])
+    assert not core.validate(root)
+    assert not core.check(root)
     text = (root / "ipxact" / names[0]).read_text()
-    check_in("<ipxact:vendor>insper.edu.br</ipxact:vendor>", text)
-    check_in("<ipxact:library>demo</ipxact:library>", text)
+    assert "<ipxact:vendor>insper.edu.br</ipxact:vendor>" in text
+    assert "<ipxact:library>demo</ipxact:library>" in text
 
 
 @needs_ghdl
@@ -223,7 +219,7 @@ def test_check_finds_a_stale_document(tmp_path: Path) -> None:
     source = root / "src" / "demo_reg.vhd"
     source.write_text(source.read_text().replace(":= 8;", ":= 16;"))
     found = core.check(root)
-    check(any("differs from the VHDL" in line for line in found), str(found))
+    assert any("differs from the VHDL" in line for line in found), str(found)
 
 
 @needs_ghdl
@@ -235,8 +231,8 @@ def test_check_finds_missing_and_stray_documents(tmp_path: Path) -> None:
     stray = root / "ipxact" / "gone.1.2.3.component.xml"
     stray.write_text("<x/>")
     found = " ".join(core.differences(root, core.plan(root).documents))
-    check_in("demo_vendor.1.2.3.component.xml: missing", found)
-    check_in("gone.1.2.3.component.xml: stale", found)
+    assert "demo_vendor.1.2.3.component.xml: missing" in found
+    assert "gone.1.2.3.component.xml: stale" in found
 
 
 @needs_ghdl
@@ -250,13 +246,12 @@ def test_unsupported_construct_needs_an_exception(tmp_path: Path) -> None:
     )
     (root / "src" / "demo_int.vhd").write_text(INTEGER_PORT)
     problems = core.plan(root).problems
-    check(
-        any(line.startswith("demo_int:") for line in problems),
-        str(problems),
+    assert any(line.startswith("demo_int:") for line in problems), str(
+        problems
     )
     with (root / "paths.yaml").open("a") as handle:
         handle.write("ipxact:\n  exceptions:\n    demo_int: integer port\n")
-    check_equal(core.plan(root).problems, [])
+    assert not core.plan(root).problems
 
 
 @needs_ghdl
@@ -266,9 +261,8 @@ def test_needless_exception_is_a_problem(tmp_path: Path) -> None:
         tmp_path, "ipxact:\n  exceptions:\n    demo_reg: not needed\n"
     )
     problems = core.plan(root).problems
-    check(
-        any("the entity translates" in line for line in problems),
-        str(problems),
+    assert any("the entity translates" in line for line in problems), str(
+        problems
     )
 
 
@@ -290,14 +284,14 @@ def test_command_line(
 
     with pytest.raises(SystemExit) as raised:
         run("ipxact", "generate", "--check")
-    check_equal(raised.value.code, 1)
+    assert raised.value.code == 1
     run("ipxact", "generate")
     run("ipxact", "generate", "--check")
     run("ipxact", "check")
     run("ipxact", "extract")
     output = capsys.readouterr().out
-    check_in("demo_reg (blocks, src/demo_reg.vhd)", output)
-    check_not_in("Traceback", output)
+    assert "demo_reg (blocks, src/demo_reg.vhd)" in output
+    assert "Traceback" not in output
 
 
 SHAPES = """\
@@ -347,14 +341,13 @@ def test_bit_vector_defaults(tmp_path: Path) -> None:
     )
     (root / "src" / "demo_shapes.vhd").write_text(SHAPES)
     found = extract(root)
-    check_equal(found.failures, {})
+    assert not found.failures
     (shapes,) = [
         item.entity
         for item in found.found
         if item.entity.name == "demo_shapes"
     ]
-    check_equal(
-        {generic.name: generic.default for generic in shapes.generics},
+    assert {generic.name: generic.default for generic in shapes.generics} == (
         {
             "width": "8",
             "word": "32'h0000_0000",
@@ -363,7 +356,7 @@ def test_bit_vector_defaults(tmp_path: Path) -> None:
             "value": "8'b00000001",
             "lo": "4'h1",
             "hi": "HI",
-        },
+        }
     )
 
 
@@ -371,12 +364,11 @@ def test_bit_vector_defaults(tmp_path: Path) -> None:
 def test_a_component_exception_that_covers_nothing(tmp_path: Path) -> None:
     """Componente com entidades todas traduzíveis dispensa exceção."""
     root = _repo(tmp_path, "ipxact:\n  exceptions:\n    blocks: not needed\n")
-    check_equal(
-        core.plan(root).problems,
+    assert core.plan(root).problems == (
         [
-            "exception blocks: every entity of the component translates,"
-            " remove it"
-        ],
+            "exception blocks: every entity of the component translates, "
+            "remove it"
+        ]
     )
 
 
@@ -389,7 +381,7 @@ def test_a_component_exception_that_is_needed(tmp_path: Path) -> None:
         "ipxact:\n  exceptions:\n    sim: model\n    base: package\n",
         MANIFEST + second,
     )
-    check_equal(core.plan(root).problems, [])
+    assert not core.plan(root).problems
 
 
 MODULUS = """\
@@ -434,9 +426,9 @@ def test_mod_and_rem_keep_their_meaning(tmp_path: Path) -> None:
         if item.entity.name == "demo_mod"
     ]
     floored, truncated = (port.vectors[0][0] for port in module.ports)
-    check_equal(evaluate_with(floored, {"width": 8}), 2)
-    check_equal(evaluate_with(truncated, {"width": 8}), 2)
-    check_equal(evaluate_with(floored, {"width": 1}), 1)
+    assert evaluate_with(floored, {"width": 8}) == 2
+    assert evaluate_with(truncated, {"width": 8}) == 2
+    assert evaluate_with(floored, {"width": 1}) == 1
 
 
 @needs_ghdl
@@ -459,7 +451,7 @@ def test_clog2_of_zero(tmp_path: Path) -> None:
         if item.entity.name == "demo_reg"
     ]
     (address,) = [port for port in entity.ports if port.name == "i_addr"]
-    check_equal(address.vectors, (("0", "0"),))
+    assert address.vectors == (("0", "0"),)
 
 
 RECORDS = """\
@@ -514,23 +506,23 @@ def test_record_ports_are_structured(tmp_path: Path) -> None:
     )
     (root / "src" / "demo_rec.vhd").write_text(RECORDS)
     result = extract(root)
-    check_equal(result.failures, {})
+    assert not result.failures
     entity = next(
         f.entity for f in result.found if f.entity.name == "demo_record"
     )
     ports = {p.name: p for p in entity.ports}
     fields = {f.name: f for f in ports["i_one"].fields}
-    check_equal(sorted(fields), ["data", "flags", "valid"])
-    check_equal(fields["data"].vectors, (("7", "0"),))
-    check_equal([f.name for f in fields["flags"].fields], ["a", "b"])
-    check_equal(ports["o_many"].vectors, (("(sources - 1)", "0"),))
-    check_equal(ports["o_many"].type_name, "stream_array_t")
-    check_equal(ports["o_grid"].vectors, (("2", "0"), ("1", "0")))
+    assert sorted(fields) == ["data", "flags", "valid"]
+    assert fields["data"].vectors == (("7", "0"),)
+    assert [f.name for f in fields["flags"].fields] == ["a", "b"]
+    assert ports["o_many"].vectors == (("(sources - 1)", "0"),)
+    assert ports["o_many"].type_name == "stream_array_t"
+    assert ports["o_grid"].vectors == (("2", "0"), ("1", "0"))
     planned = core.plan(root)
-    check_equal(planned.problems, [])
+    assert not planned.problems
     core.write(root, planned.documents)
-    check_equal(core.validate(root), [])
+    assert not core.validate(root)
     text = (root / "ipxact" / "demo_record.1.2.3.component.xml").read_text()
-    check_in("<ipxact:structured>", text)
-    check_in('<ipxact:struct direction="out"', text)
-    check_in("<ipxact:typeName>stream_array_t</ipxact:typeName>", text)
+    assert "<ipxact:structured>" in text
+    assert '<ipxact:struct direction="out"' in text
+    assert "<ipxact:typeName>stream_array_t</ipxact:typeName>" in text

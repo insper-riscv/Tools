@@ -6,9 +6,6 @@ from typing import Any
 import pytest
 from support import (
     ZICSR_INTERRUPTS_PLATFORM,
-    check,
-    check_equal,
-    check_in,
     write_zicsr_platform,
 )
 
@@ -29,8 +26,8 @@ def test_a_usual_address_width_still_needs_the_extension(
     """O `interrupts:` sem `Interrupts` é um problema do check."""
     path = write_zicsr_platform(tmp_path, PLATFORM, extras=[])
     _, problems = check_memory_map(path, tmp_path)
-    check(problems)
-    check_in("Interrupts", " ".join(str(p) for p in problems))
+    assert problems
+    assert "Interrupts" in " ".join(str(p) for p in problems)
 
 
 def test_a_profile_that_does_not_resolve_is_a_mismatch(
@@ -44,5 +41,5 @@ def test_a_profile_that_does_not_resolve_is_a_mismatch(
     monkeypatch.setattr(checks, "resolve", resolve)
     path = write_zicsr_platform(tmp_path, PLATFORM)
     count, problems = check_memory_map(path, tmp_path)
-    check_equal(count, 0)
-    check_in("no such profile", str(problems[0]))
+    assert count == 0
+    assert "no such profile" in str(problems[0])

@@ -5,7 +5,6 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_in, check_is
 
 from riscv_tools.cli.parser import main
 from riscv_tools.trace_compare import (
@@ -78,16 +77,16 @@ def _hw(tmp_path: Path, lines: Sequence[Mapping[str, object]]) -> Path:
 def test_spike_log_reads_registers_memory_and_sizes(tmp_path: Path) -> None:
     """Cada linha de commit dá pc, insn, rd, acesso e o tamanho."""
     records = parse_spike_log(_write(tmp_path, "s.log", SPIKE_LOG))
-    check_equal([r.pc for r in records], SPIKE_PCS)
-    check_equal((records[0].rd, records[0].rd_value), (5, 0x1000))
+    assert [r.pc for r in records] == SPIKE_PCS
+    assert (records[0].rd, records[0].rd_value) == (5, 0x1000)
     store, load, byte_store = records[2].mem, records[3].mem, records[4].mem
-    check(store is not None and store.write)
-    check_equal(store.size if store else None, 4)
-    check(load is not None and not load.write)
-    check_equal(load.size if load else None, 4)
-    check_equal(byte_store.size if byte_store else None, 1)
-    check_equal(byte_store.value if byte_store else None, 0x2A)
-    check_is(records[6].rd, None)
+    assert store is not None and store.write
+    assert (store.size if store else None) == 4
+    assert load is not None and not load.write
+    assert (load.size if load else None) == 4
+    assert (byte_store.size if byte_store else None) == 1
+    assert (byte_store.value if byte_store else None) == 0x2A
+    assert records[6].rd is None
 
 
 def test_equal_traces_agree_and_the_spin_tail_is_ignored(
@@ -99,8 +98,8 @@ def test_equal_traces_agree_and_the_spin_tail_is_ignored(
     result = compare_traces(
         parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
     )
-    check_is(result.divergence, None)
-    check_equal(result.matched, 8)
+    assert result.divergence is None
+    assert result.matched == 8
 
 
 @pytest.mark.parametrize(
@@ -123,9 +122,9 @@ def test_first_divergence_names_the_field(
         parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
     )
     div = result.divergence
-    check(div is not None)
-    check_equal((div.index, div.field) if div else None, (index, field))
-    check_in(f"field {field}", as_text(result))
+    assert div is not None
+    assert ((div.index, div.field) if div else None) == (index, field)
+    assert f"field {field}" in as_text(result)
 
 
 def test_store_value_and_load_address_are_compared(tmp_path: Path) -> None:
@@ -135,13 +134,11 @@ def test_store_value_and_load_address_are_compared(tmp_path: Path) -> None:
     lines = _hw_lines(log)
     lines[2]["mem"] = {"op": "w", "addr": 0x1000, "size": 4, "value": 7}
     first = compare_traces(spike, parse_hw_trace(_hw(tmp_path, lines)))
-    check_equal(
-        first.divergence.field if first.divergence else "", "mem_value"
-    )
+    assert (first.divergence.field if first.divergence else "") == "mem_value"
     lines = _hw_lines(log)
     lines[3]["mem"] = {"op": "r", "addr": 0x1004, "size": 4}
     second = compare_traces(spike, parse_hw_trace(_hw(tmp_path, lines)))
-    check_equal(second.divergence.field if second.divergence else "", "mem")
+    assert (second.divergence.field if second.divergence else "") == "mem"
 
 
 def test_a_design_that_stops_early_is_a_length_divergence(
@@ -153,7 +150,7 @@ def test_a_design_that_stops_early_is_a_length_divergence(
     result = compare_traces(
         parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
     )
-    check_equal(result.divergence.field if result.divergence else "", "length")
+    assert (result.divergence.field if result.divergence else "") == "length"
 
 
 def test_extra_records_fail_only_in_strict_length(tmp_path: Path) -> None:
@@ -163,10 +160,10 @@ def test_extra_records_fail_only_in_strict_length(tmp_path: Path) -> None:
     lines = _hw_lines(log) + [{"pc": 0x1C, "insn": 0x6F}] * 3
     hw = parse_hw_trace(_hw(tmp_path, lines))
     lax = compare_traces(spike, hw)
-    check_is(lax.divergence, None)
-    check_equal(lax.hw_extra, 3)
+    assert lax.divergence is None
+    assert lax.hw_extra == 3
     strict = compare_traces(spike, hw, strict_length=True)
-    check_equal(strict.divergence.field if strict.divergence else "", "length")
+    assert (strict.divergence.field if strict.divergence else "") == "length"
 
 
 def test_masked_csr_read_and_what_depends_on_it(tmp_path: Path) -> None:
@@ -191,10 +188,10 @@ def test_masked_csr_read_and_what_depends_on_it(tmp_path: Path) -> None:
     ]
     spike, hw = parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
     plain = compare_traces(spike, hw)
-    check_equal(plain.divergence.field if plain.divergence else "", "rd_value")
+    assert (plain.divergence.field if plain.divergence else "") == "rd_value"
     masked = compare_traces(spike, hw, Masks(csrs=parse_csrs("time")))
-    check_is(masked.divergence, None)
-    check_equal(masked.masked, {"csr": 1, "derived": 2})
+    assert masked.divergence is None
+    assert masked.masked == {"csr": 1, "derived": 2}
 
 
 def test_branch_on_a_masked_value_explains_the_pc_divergence(
@@ -219,8 +216,8 @@ def test_branch_on_a_masked_value_explains_the_pc_divergence(
         Masks(csrs=parse_csrs("0xc01")),
     )
     div = result.divergence
-    check_equal(div.field if div else "", "pc")
-    check_in("masked x10", div.note if div else "")
+    assert (div.field if div else "") == "pc"
+    assert "masked x10" in (div.note if div else "")
 
 
 def test_masked_mmio_load_is_counted(tmp_path: Path) -> None:
@@ -240,11 +237,11 @@ def test_masked_mmio_load_is_counted(tmp_path: Path) -> None:
         }
     ]
     spike, hw = parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
-    check(compare_traces(spike, hw).divergence is not None)
+    assert compare_traces(spike, hw).divergence is not None
     masks = Masks(mmio=(parse_range("0x10000000:0x1000"),))
     result = compare_traces(spike, hw, masks)
-    check_is(result.divergence, None)
-    check_equal(result.masked, {"mmio": 1})
+    assert result.divergence is None
+    assert result.masked == {"mmio": 1}
 
 
 def test_interrupt_handler_is_skipped_up_to_mret(tmp_path: Path) -> None:
@@ -252,8 +249,8 @@ def test_interrupt_handler_is_skipped_up_to_mret(tmp_path: Path) -> None:
     log = _write(
         tmp_path,
         "s.log",
-        "core   0: 3 0x00000000 (0x00000013)\n"
-        "core   0: 3 0x00000004 (0x00000013)\n",
+        "core   0: 3 0x00000000 (0x00000013)\ncore   0: 3 0x00000004 "
+        "(0x00000013)\n",
     )
     lines = [
         {"pc": 0, "insn": 0x13},
@@ -263,10 +260,10 @@ def test_interrupt_handler_is_skipped_up_to_mret(tmp_path: Path) -> None:
         {"pc": 4, "insn": 0x13},
     ]
     spike, hw = parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
-    check(compare_traces(spike, hw).divergence is not None)
+    assert compare_traces(spike, hw).divergence is not None
     result = compare_traces(spike, hw, Masks(interrupts=True))
-    check_is(result.divergence, None)
-    check_equal(result.masked, {"interrupt": 3})
+    assert result.divergence is None
+    assert result.masked == {"interrupt": 3}
 
 
 def test_hw_trace_rejects_a_malformed_line(tmp_path: Path) -> None:
@@ -284,9 +281,9 @@ def test_json_report_carries_the_divergence(tmp_path: Path) -> None:
         parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
     )
     body = json.loads(as_json(result))
-    check_equal(body["agree"], False)
-    check_equal(body["divergence"]["field"], "rd_value")
-    check_equal(body["divergence"]["hw"]["rd_value"], 1)
+    assert body["agree"] is False
+    assert body["divergence"]["field"] == "rd_value"
+    assert body["divergence"]["hw"]["rd_value"] == 1
 
 
 def _run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *extra: str) -> int:
@@ -316,12 +313,12 @@ def test_cli_exit_status(
     log = _write(tmp_path, "s.log", SPIKE_LOG)
     lines = _hw_lines(log)
     _hw(tmp_path, lines)
-    check_equal(_run(monkeypatch, tmp_path), 0)
+    assert _run(monkeypatch, tmp_path) == 0
     lines[1]["rd_value"] = 1
     _hw(tmp_path, lines)
-    check_equal(_run(monkeypatch, tmp_path), 1)
-    check_in("first divergence", capsys.readouterr().out)
-    check_equal(_run(monkeypatch, tmp_path, "--mask-csr", "nope"), 2)
+    assert _run(monkeypatch, tmp_path) == 1
+    assert "first divergence" in capsys.readouterr().out
+    assert _run(monkeypatch, tmp_path, "--mask-csr", "nope") == 2
 
 
 def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
@@ -329,8 +326,8 @@ def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
     log = _write(
         tmp_path,
         "s.log",
-        "core   0: 3 0x00000000 (0x00000013)\n"
-        "core   0: 3 0x00000100 (0x00000013)\n",
+        "core   0: 3 0x00000000 (0x00000013)\ncore   0: 3 0x00000100 "
+        "(0x00000013)\n",
     )
     lines = [
         {"pc": 0, "insn": 0x13},
@@ -340,8 +337,8 @@ def test_trapped_instruction_of_the_design_is_skipped(tmp_path: Path) -> None:
     result = compare_traces(
         parse_spike_log(log), parse_hw_trace(_hw(tmp_path, lines))
     )
-    check_is(result.divergence, None)
-    check_equal(result.masked, {"trap": 1})
+    assert result.divergence is None
+    assert result.masked == {"trap": 1}
 
 
 def _rvfi(**fields: int) -> str:
@@ -412,21 +409,21 @@ def test_rvfi_file_gives_register_access_and_events(
         ]
     )
     records = parse_rvfi_trace(_write(tmp_path, "rvfi.txt", text))
-    check_equal([r.event for r in records], ["", "", "", "trap", "intr"])
-    check_equal((records[0].rd, records[0].rd_value), (1, 5))
+    assert [r.event for r in records] == ["", "", "", "trap", "intr"]
+    assert (records[0].rd, records[0].rd_value) == (1, 5)
     store, load = records[1].mem, records[2].mem
-    check_equal(
+    assert (
         (store.write, store.size, store.address, store.value)
         if store
-        else None,
-        (True, 1, 0x1001, 0x2A),
+        else None
+    ) == (True, 1, 0x1001, 0x2A)
+    assert ((load.write, load.size, load.value) if load else None) == (
+        False,
+        1,
+        None,
     )
-    check_equal(
-        (load.write, load.size, load.value) if load else None,
-        (False, 1, None),
-    )
-    check_is(records[3].mem, None)
-    check_equal(records[3].pc, 12)
+    assert records[3].mem is None
+    assert records[3].pc == 12
 
 
 def test_rvfi_file_with_a_bad_line_names_the_line(tmp_path: Path) -> None:
@@ -465,4 +462,4 @@ def test_cli_reads_the_rvfi_file(
     spike = parse_spike_log(tmp_path / "s.log")
     rows = [_rvfi_row(rec) for rec in spike]
     _write(tmp_path, "hw.jsonl", "\n".join(rows))
-    check_equal(_run(monkeypatch, tmp_path, "--hw-format", "rvfi"), 0)
+    assert _run(monkeypatch, tmp_path, "--hw-format", "rvfi") == 0

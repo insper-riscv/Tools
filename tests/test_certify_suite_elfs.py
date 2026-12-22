@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check_equal
 
 from riscv_tools import sim_runner
 from riscv_tools.certify import core
@@ -36,7 +35,7 @@ def test_without_ram_tests_the_target_alone_runs(tmp_path: Path) -> None:
     """Sem data_tests, a execução usa todo ELF do alvo."""
     _target(tmp_path, "flash", ["a", "fence"])
     elfs = core.suite_elfs(_cfg(), tmp_path, build=False)
-    check_equal([e.stem for e in elfs], ["a", "fence"])
+    assert [e.stem for e in elfs] == ["a", "fence"]
 
 
 def test_a_ram_test_comes_from_the_variant(tmp_path: Path) -> None:
@@ -45,9 +44,9 @@ def test_a_ram_test_comes_from_the_variant(tmp_path: Path) -> None:
     _target(tmp_path, "flash-ram", ["a", "fence"])
     cfg = _cfg(data_tests=["fence"], data_target_config="flash-ram.yaml")
     elfs = core.suite_elfs(cfg, tmp_path, build=False)
-    check_equal([e.stem for e in elfs], ["a", "fence"])
-    check_equal(elfs[0].parent.parent.name, "flash")
-    check_equal(elfs[1].parent.parent.name, "flash-ram")
+    assert [e.stem for e in elfs] == ["a", "fence"]
+    assert elfs[0].parent.parent.name == "flash"
+    assert elfs[1].parent.parent.name == "flash-ram"
 
 
 def test_a_missing_variant_elf_is_reported(tmp_path: Path) -> None:
@@ -93,4 +92,4 @@ def test_the_suite_gives_the_toplevel_the_names_it_declares(
         "parameters": {"ISA_M": "false", "MEM_L1I": "true"},
     }
     core.run_suite(cfg, tmp_path, tmp_path / "build")
-    check_equal(passed, [{"MEM_L1I": "true", "isa_m": "true"}])
+    assert passed == [{"MEM_L1I": "true", "isa_m": "true"}]

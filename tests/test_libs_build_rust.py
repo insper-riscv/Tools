@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools import cli, libs_build
 from riscv_tools.libs_build.rust import verify
@@ -58,30 +57,30 @@ def fake_tools(tmp_path: Path) -> libs_build.RustTools:
 def test_the_target_follows_the_core() -> None:
     """A base, o A e os nomes desconhecidos escolhem o alvo."""
     plain = target_for("rv32im_zmmul_zba", "ilp32", KNOWN)
-    check_equal(plain.name, "riscv32i-unknown-none-elf")
-    check_equal(plain.features, "+m,+zba")
-    check_equal(target_for("rv32i_zmmul", "ilp32", KNOWN).features, "+zmmul")
-    check_equal(plain.spec, "")
+    assert plain.name == "riscv32i-unknown-none-elf"
+    assert plain.features == "+m,+zba"
+    assert target_for("rv32i_zmmul", "ilp32", KNOWN).features == "+zmmul"
+    assert plain.spec == ""
     atomic = target_for("rv32ia", "ilp32", KNOWN)
-    check_equal(atomic.name, "riscv32imac-unknown-none-elf")
-    check_equal(atomic.features, "-c,-m")
+    assert atomic.name == "riscv32imac-unknown-none-elf"
+    assert atomic.features == "-c,-m"
     embedded = target_for("rv32ec_zicond", "ilp32e", KNOWN)
-    check_equal(embedded.name, "riscv32e-unknown-none-elf")
-    check_equal(embedded.features, "+c")
+    assert embedded.name == "riscv32e-unknown-none-elf"
+    assert embedded.features == "+c"
 
 
 def test_a_64_bit_core_gets_a_specification() -> None:
     """Sem A os atômicos da especificação são forçados."""
     found = target_for("rv64im_zbb", "lp64", KNOWN)
     spec = json.loads(found.spec)
-    check_equal(found.name, "riscv64i-unknown-none-elf")
-    check_equal(found.features, "")
-    check_equal(spec["features"], "+forced-atomics,+m,+zbb")
-    check_equal(spec["atomic-cas"], False)
-    check_equal(spec["llvm-abiname"], "lp64")
+    assert found.name == "riscv64i-unknown-none-elf"
+    assert found.features == ""
+    assert spec["features"] == "+forced-atomics,+m,+zbb"
+    assert spec["atomic-cas"] is False
+    assert spec["llvm-abiname"] == "lp64"
     wide = json.loads(target_for("rv64ea", "lp64e", KNOWN).spec)
-    check_equal(wide["features"], "+a,+e")
-    check_equal(wide["atomic-cas"], True)
+    assert wide["features"] == "+a,+e"
+    assert wide["atomic-cas"] is True
 
 
 def test_a_float_abi_has_no_target() -> None:
@@ -98,22 +97,22 @@ def test_core_is_built_once_and_used_as_sysroot(
     request = ("rv32imc_zicsr", "ilp32")
     first = libs_build.resolve_rust(tools, request, cache)
     second = libs_build.resolve_rust(tools, request, cache)
-    check_equal(second.folder, first.folder)
+    assert second.folder == first.folder
     calls = (tmp_path / "bin" / "calls.txt").read_text("utf-8")
-    check_equal(len(calls.splitlines()), 1)
-    check_in("1|-Cembed-bitcode=yes -Ctarget-feature=+c,+m|", calls)
-    check_in("-Zbuild-std=core,alloc", calls)
-    check_equal(first.target, "riscv32i-unknown-none-elf")
-    check_equal(first.rustflags()[0], f"--sysroot={first.sysroot}")
-    check_equal(first.cargo_flags(), [])
+    assert len(calls.splitlines()) == 1
+    assert "1|-Cembed-bitcode=yes -Ctarget-feature=+c,+m|" in calls
+    assert "-Zbuild-std=core,alloc" in calls
+    assert first.target == "riscv32i-unknown-none-elf"
+    assert first.rustflags()[0] == f"--sysroot={first.sysroot}"
+    assert not first.cargo_flags()
     library = (
         (first.sysroot or tmp_path) / "lib/rustlib" / first.target / "lib"
     )
     names = sorted(path.name for path in library.iterdir())
-    check_equal(names, ["liballoc-1.rlib", "libcore-1.rlib"])
+    assert names == ["liballoc-1.rlib", "libcore-1.rlib"]
     (library / "libcore-1.rlib").write_text("changed", "utf-8")
     folder = first.folder or tmp_path
-    check_in("libcore-1.rlib", " ".join(verify(folder, first.key)))
+    assert "libcore-1.rlib" in " ".join(verify(folder, first.key))
 
 
 def test_a_64_bit_build_passes_the_specification(
@@ -122,9 +121,9 @@ def test_a_64_bit_build_passes_the_specification(
     """O alvo é o arquivo JSON, que o `cargo` lê como tal."""
     cache = libs_build.Cache(tmp_path / "cache")
     found = libs_build.resolve_rust(tools, ("rv64im", "lp64"), cache)
-    check(found.target.endswith("riscv64i-unknown-none-elf.json"))
-    check(Path(found.target).is_file())
-    check_equal(found.cargo_flags(), ["-Zjson-target-spec"])
+    assert found.target.endswith("riscv64i-unknown-none-elf.json")
+    assert Path(found.target).is_file()
+    assert found.cargo_flags() == ["-Zjson-target-spec"]
 
 
 def test_a_failed_cargo_leaves_nothing(
@@ -136,7 +135,7 @@ def test_a_failed_cargo_leaves_nothing(
     with pytest.raises(libs_build.LibsBuildError, match="status 101"):
         libs_build.resolve_rust(tools, ("rv32i", "ilp32"), cache)
     left = [p for p in (tmp_path / "cache").iterdir() if p.suffix != ".lock"]
-    check_equal(left, [])
+    assert not left
 
 
 def test_the_command_answers_for_rust(
@@ -165,10 +164,10 @@ def test_the_command_answers_for_rust(
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit) as stop:
         cli.main()
-    check_equal(stop.value.code, 0)
+    assert stop.value.code == 0
     data = json.loads(capfd.readouterr().out)["data"]
-    check_equal(data["lang"], "rust")
-    check_equal(data["target"], "riscv32i-unknown-none-elf")
-    check_equal(data["rustflags"][1], "-Ctarget-feature=+m")
+    assert data["lang"] == "rust"
+    assert data["target"] == "riscv32i-unknown-none-elf"
+    assert data["rustflags"][1] == "-Ctarget-feature=+m"
     script = Path(data["gdbinit"]).read_text("utf-8")
-    check_in("substitute-path /rustc/abc123 /opt/rust/toolchain", script)
+    assert "substitute-path /rustc/abc123 /opt/rust/toolchain" in script

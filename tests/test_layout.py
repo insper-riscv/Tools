@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check_equal, check_in
 
 from riscv_tools.memory_map import load_platform, validate_platform
 
@@ -42,27 +41,30 @@ def test_the_block_gives_the_regions_and_the_four_choices(
 ) -> None:
     """Nomes e tipos são fixos. A escolha é `type` e `on_bus`."""
     platform = _load(tmp_path)
-    check_equal(
-        [(r["name"], r.get("exec", False)) for r in platform["regions"]],
-        [("BOOT_MEMORY", True), ("INSTR", True), ("DATA", False)],
-    )
+    assert [
+        (r["name"], r.get("exec", False)) for r in platform["regions"]
+    ] == [
+        ("BOOT_MEMORY", True),
+        ("INSTR", True),
+        ("DATA", False),
+    ]
     memory = platform["memory"]
-    check_equal(
-        memory["instr"],
+    assert memory["instr"] == (
         {
             "external": True,
             "backend": "emulado",
             "latency": {"first": 24, "next": 4},
             "sector_bytes": 4096,
-        },
+        }
     )
-    check_equal(
-        memory["data"],
-        {"external": True, "backend": "dispositivo", "device": "sdram"},
-    )
-    check_equal(memory["icache"], {"enabled": True, "size_bits": 32768})
-    check_equal(memory["dcache"], {"enabled": False})
-    check_equal([str(p) for p in validate_platform(platform)], [])
+    assert memory["data"] == {
+        "external": True,
+        "backend": "dispositivo",
+        "device": "sdram",
+    }
+    assert memory["icache"] == {"enabled": True, "size_bits": 32768}
+    assert memory["dcache"] == {"enabled": False}
+    assert not [str(p) for p in validate_platform(platform)]
 
 
 def test_a_chip_twice_in_the_data_is_refused(tmp_path: Path) -> None:
@@ -74,7 +76,7 @@ def test_a_chip_twice_in_the_data_is_refused(tmp_path: Path) -> None:
     ]
     with pytest.raises(ValueError, match="two segments of type sdram") as e:
         _load(tmp_path, memory=memory)
-    check_in("memory.data", str(e.value))
+    assert "memory.data" in str(e.value)
 
 
 @pytest.mark.parametrize(
@@ -129,8 +131,8 @@ def test_on_bus_comes_in_both_segments_or_in_none(tmp_path: Path) -> None:
     data["type"] = "onchip"
     inst = {"type": "onchip", "base": 0x1000, "size": "252K"}
     memory = dict(MEMORY, instructions=[inst], data=[data])
-    check_in("regions", _load(tmp_path, memory=memory))
-    check_equal("memory" in _load(tmp_path, memory=memory), False)
+    assert "regions" in _load(tmp_path, memory=memory)
+    assert ("memory" in _load(tmp_path, memory=memory)) is False
     half = dict(MEMORY, instructions=[inst])
     with pytest.raises(ValueError, match="both segments or in none"):
         _load(tmp_path, memory=half)

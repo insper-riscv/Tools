@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 import yaml
 from multifpga_support import platform_file, top_of
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools.memory_map import (
     config_from_platform,
@@ -75,16 +74,16 @@ def test_the_next_memory_starts_at_the_end_of_the_window(
     instructions = [_inside("32K"), _bus(cache=CACHE)]
     path = _write(tmp_path, _platform(instructions, config=names))
     platform = load_platform(path)
-    check_equal(
-        [(p.base, p.size, p.direct) for p in parts(platform)],
-        [(0x1000, 32 * KIB, True), (0x10000, 64 * KIB, False)],
-    )
-    check_equal(direct_window(platform), 64 * KIB)
+    assert [(p.base, p.size, p.direct) for p in parts(platform)] == [
+        (0x1000, 32 * KIB, True),
+        (0x10000, 64 * KIB, False),
+    ]
+    assert direct_window(platform) == 64 * KIB
     flash = platform["regions"][1]
-    check_equal((flash["base"], flash["size"]), (0x1000, 124 * KIB))
-    check_equal([str(p) for p in validate_platform(platform)], [])
+    assert (flash["base"], flash["size"]) == (0x1000, 124 * KIB)
+    assert not [str(p) for p in validate_platform(platform)]
     memory = config_from_platform(path)["memory"]
-    check_equal(memory["instr_first_end"], 64 * KIB)
+    assert memory["instr_first_end"] == 64 * KIB
 
 
 @pytest.mark.parametrize(
@@ -124,14 +123,14 @@ def test_the_config_pkg_has_the_hardware_view(tmp_path: Path) -> None:
     platform = _platform([_inside(), _bus(cache=CACHE)])
     platform["generate"]["config_pkg"] = {"path": "config_pkg.vhd"}
     vhdl, config = _packages(tmp_path, platform)
-    check_in("constant BOOT_MEMORY_BITS : natural := 12;", vhdl)
-    check_in("constant DIRECT_MEMORY_SIZE_BYTES : positive := 65536;", vhdl)
-    check_in("constant DIRECT_MEMORY_END_KIB : natural := 64;", vhdl)
-    check_in("constant BOOT_MEMORY_BITS : natural := 16;", config)
-    check_in(
-        'INSTR_BASE : map_addr_st := resize(unsigned\'(x"00010000")', config
+    assert "constant BOOT_MEMORY_BITS : natural := 12;" in vhdl
+    assert "constant DIRECT_MEMORY_SIZE_BYTES : positive := 65536;" in vhdl
+    assert "constant DIRECT_MEMORY_END_KIB : natural := 64;" in vhdl
+    assert "constant BOOT_MEMORY_BITS : natural := 16;" in config
+    assert (
+        'INSTR_BASE : map_addr_st := resize(unsigned\'(x"00010000")' in config
     )
-    check_in("constant MEM_INSTR_ON_BUS : boolean := true;", config)
+    assert "constant MEM_INSTR_ON_BUS : boolean := true;" in config
 
 
 def test_a_map_without_the_window_has_no_new_constant(
@@ -143,7 +142,7 @@ def test_a_map_without_the_window_has_no_new_constant(
     loaded = load_platform(path)
     spec = loaded["generate"]["vhdl"]
     vhdl = render_vhdl(loaded, spec, symbol_table(loaded), "p", path)
-    check_not_in("DIRECT", vhdl)
+    assert "DIRECT" not in vhdl
 
 
 def _top(
@@ -171,9 +170,9 @@ def test_the_top_joins_the_boot_and_the_memory_inside(
         'init_file => "./init_flash1.mif"',
         "flash_halt <= em0_halt;",
     )
-    check_equal([text for text in expected if text not in top], [])
-    check_not_in("i_imem_data => ", top)
-    check_equal(top.count("entity work.flash_jtag_shell"), 1)
+    assert not [text for text in expected if text not in top]
+    assert "i_imem_data => " not in top
+    assert top.count("entity work.flash_jtag_shell") == 1
 
 
 def test_the_nor_first_on_the_bus_takes_the_commands(
@@ -186,10 +185,10 @@ def test_the_nor_first_on_the_bus_takes_the_commands(
         board="de2-115",
         flash_ctrl=True,
     )
-    check_in("i_cmd_valid => fcmd_valid", top)
-    check_in("unsigned(fx_addr) - to_unsigned(65536, 32)", top)
-    check_not_in("ncmd_", top)
-    check_not_in("fcmd_busy <= '0';", top)
+    assert "i_cmd_valid => fcmd_valid" in top
+    assert "unsigned(fx_addr) - to_unsigned(65536, 32)" in top
+    assert "ncmd_" not in top
+    assert "fcmd_busy <= '0';" not in top
 
 
 def test_the_flash_controller_without_a_chip_answers_idle(
@@ -200,8 +199,8 @@ def test_the_flash_controller_without_a_chip_answers_idle(
         [_inside(), _bus(cache=CACHE)], board="de2-115", flash_ctrl=True
     )
     top = top_of(tmp_path, platform)[0]
-    check_in("fcmd_busy <= '0';", top)
-    check_in("signal fcmd_valid, fcmd_busy", top)
+    assert "fcmd_busy <= '0';" in top
+    assert "signal fcmd_valid, fcmd_busy" in top
 
 
 @pytest.mark.parametrize(
@@ -216,5 +215,5 @@ def test_the_sdram_shows_the_word_early_without_a_cache(
 ) -> None:
     """A busca sem cache toma o dado no ciclo do ready."""
     top = _top(tmp_path, [_inside(), _bus("sdram", **cache)])
-    check_in(late, top)
-    check_equal("early_rdata => true" in top, early)
+    assert late in top
+    assert ("early_rdata => true" in top) == early

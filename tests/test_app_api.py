@@ -7,7 +7,6 @@ from typing import Any, cast
 import pytest
 import yaml
 from new_project_support import git, platform_source, workspace_of, write
-from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools import cli, memory_map
 from riscv_tools.app_api import base, edit, problems, project_files, spec_file
@@ -110,7 +109,7 @@ def _set(path: str, value: Any) -> Change:
 
 def _no_errors(platform: Path, root: Path) -> Checked:
     """Passa sem achados, com um topo que usa a boot memory."""
-    check(platform.is_file() and root.is_dir())
+    assert platform.is_file() and root.is_dir()
     return Checked((), {"top.vhd": "x : entity work.boot_memory;"})
 
 
@@ -136,10 +135,10 @@ def test_changes_keep_the_comments_and_the_hex() -> None:
     apply_change(document, _set("core.extensions.1", "M"))
     text = dump(document)
     for kept in ("# the SDRAM", "# CSRs", "base: 0x80001000", "size: 32M"):
-        check_in(kept, text)
-    check_equal(list(yaml.safe_load(text)["peripherals"]), ["U", "NEW"])
-    check_not_in("io:", text)
-    check_equal(to_json(load(text))["boot"]["entry"], "0x00001000")
+        assert kept in text
+    assert list(yaml.safe_load(text)["peripherals"]) == ["U", "NEW"]
+    assert "io:" not in text
+    assert to_json(load(text))["boot"]["entry"] == "0x00001000"
 
 
 @pytest.mark.parametrize(
@@ -172,10 +171,10 @@ def test_a_path_that_leads_nowhere_is_refused() -> None:
 
 def test_an_automatic_address_avoids_the_taken_windows() -> None:
     """A janela é potência de dois, livre e alinhada."""
-    check_equal(window_of({"size": 40}), 64)
-    check_equal(window_of({}), 256)
+    assert window_of({"size": 40}) == 64
+    assert window_of({}) == 256
     taken = {"A": {"base": "0x80000100", "size": 256}, "B": {"base": "auto"}}
-    check_equal(free_base(taken, {}), "0x80000200")
+    assert free_base(taken, {}) == "0x80000200"
 
 
 def test_automatic_addresses_use_the_size_of_each_block() -> None:
@@ -185,10 +184,11 @@ def test_automatic_addresses_use_the_size_of_each_block() -> None:
         "VIDEO": {"base": "auto", "kind": "video"},
         "LEDR": {"base": "auto", "kind": "gpio"},
     }
-    check_equal(
-        place_automatic(blocks, {"VIDEO": 0x40000, "LEDR": 0x280}),
-        {"CLINT": "0xE0000000", "VIDEO": "0x80040000", "LEDR": "0x80000400"},
-    )
+    assert place_automatic(blocks, {"VIDEO": 0x40000, "LEDR": 0x280}) == {
+        "CLINT": "0xE0000000",
+        "VIDEO": "0x80040000",
+        "LEDR": "0x80000400",
+    }
 
 
 @pytest.mark.usefixtures("passing")
@@ -198,7 +198,7 @@ def test_apply_accepts_auto_in_the_address_field(tmp_path: Path) -> None:
     _apply(root, _set("peripherals.TIMER0", {"kind": "timer", "base": "auto"}))
     _apply(root, _set("peripherals.TIMER0.base", "auto"))
     data = yaml.safe_load((root / FILE).read_text())
-    check_not_in("auto", str(data["peripherals"]["TIMER0"]["base"]))
+    assert "auto" not in str(data["peripherals"]["TIMER0"]["base"])
 
 
 @pytest.mark.parametrize("sibling", [None, 1, "x", []])
@@ -214,10 +214,9 @@ def test_apply_reports_a_block_beside_auto_that_is_not_a_mapping(
             _set("peripherals.TIMER0", {"kind": "timer", "base": "auto"}),
             dry_run=True,
         )
-    check_equal(refused.value.code, "check_failed")
-    check_in(
-        "peripherals.B must be a mapping",
-        str([item.message for item in refused.value.problems]),
+    assert refused.value.code == "check_failed"
+    assert "peripherals.B must be a mapping" in str(
+        [item.message for item in refused.value.problems]
     )
 
 
@@ -249,9 +248,7 @@ def test_a_config_pkg_still_to_generate_only_warns(
     monkeypatch.setattr(problems.board_check, "check_platform_file", no_board)
     monkeypatch.setattr(problems, "_render", rendered)
     checked = problems.check_platform(tmp_path / "platform.yaml", tmp_path)
-    check_equal(
-        [item.severity for item in checked.problems], ["warning", "error"]
-    )
+    assert [item.severity for item in checked.problems] == ["warning", "error"]
 
 
 @pytest.mark.usefixtures("passing")
@@ -266,8 +263,8 @@ def test_apply_accepts_auto_in_the_memory_addresses(tmp_path: Path) -> None:
         _set("memory.data.0.base", "auto"),
     )
     data = yaml.safe_load((root / FILE).read_text())
-    check_equal(data["memory"]["instructions"][0]["base"], 0x00001000)
-    check_equal(data["memory"]["data"][0]["base"], 0x40000000)
+    assert data["memory"]["instructions"][0]["base"] == 0x00001000
+    assert data["memory"]["data"][0]["base"] == 0x40000000
 
 
 @pytest.mark.usefixtures("passing")
@@ -282,19 +279,20 @@ def test_apply_updates_what_follows(tmp_path: Path) -> None:
         _set("console", "pins"),
     )
     data = yaml.safe_load((root / FILE).read_text())
-    check_equal(data["reserved"]["tohost"]["base"], 0x40007FE8)
-    check_equal(data["instr_banks"]["banks"][1]["base"], 0x00005000)
-    check_not_in("mem", data["clocks"])
+    assert data["reserved"]["tohost"]["base"] == 0x40007FE8
+    assert data["instr_banks"]["banks"][1]["base"] == 0x00005000
+    assert "mem" not in data["clocks"]
     config = yaml.safe_load((root / FOLDER / "config.yaml").read_text())
-    check_equal(config["extends"], "../../../Platform/config/onchip.yaml")
-    check_in("Platform/runtime/pins/stdio.c", config["paths"]["sources"])
+    assert config["extends"] == "../../../Platform/config/onchip.yaml"
+    assert "Platform/runtime/pins/stdio.c" in config["paths"]["sources"]
     paths = yaml.safe_load((root / "paths.yaml").read_text())
-    check_equal(
-        paths["provides"]["x_board"]["requires"],
-        ["Platform/soc", "x_map", "Memory/boot_memory"],
-    )
-    check_in(["clocks", "mem"], done["derived"])
-    check_equal(len(done["files"]), 3)
+    assert paths["provides"]["x_board"]["requires"] == [
+        "Platform/soc",
+        "x_map",
+        "Memory/boot_memory",
+    ]
+    assert ["clocks", "mem"] in done["derived"]
+    assert len(done["files"]) == 3
 
 
 @pytest.mark.usefixtures("passing")
@@ -310,12 +308,10 @@ def test_the_clint_and_the_video_bring_their_sections(
         _set("peripherals.VIDEO", {"kind": "video", "base": "auto"}),
     )
     data = yaml.safe_load((root / FILE).read_text())
-    check_in("Interrupts", data["core"]["extensions"])
-    check_equal(
-        data["interrupts"]["sources"], [{"name": "UART_JTAG", "id": 2}]
-    )
-    check_equal(data["io"]["video"]["fb_width"], 320)
-    check_in("VIDEO", data["peripherals"])
+    assert "Interrupts" in data["core"]["extensions"]
+    assert data["interrupts"]["sources"] == [{"name": "UART_JTAG", "id": 2}]
+    assert data["io"]["video"]["fb_width"] == 320
+    assert "VIDEO" in data["peripherals"]
     _apply(
         root,
         Change("delete", ("peripherals", "CLINT")),
@@ -323,9 +319,9 @@ def test_the_clint_and_the_video_bring_their_sections(
         Change("delete", ("peripherals", "VIDEO")),
     )
     data = yaml.safe_load((root / FILE).read_text())
-    check_not_in("interrupts", data)
-    check_not_in("Interrupts", data["core"]["extensions"])
-    check_equal(data["io"], {})
+    assert "interrupts" not in data
+    assert "Interrupts" not in data["core"]["extensions"]
+    assert not data["io"]
 
 
 @pytest.mark.usefixtures("passing")
@@ -336,8 +332,8 @@ def test_the_host_words_follow_the_last_data_memory(tmp_path: Path) -> None:
     second = {"type": "sdram", "size": "64K"}
     _apply(root, _set("memory.data", [first, second]))
     data = yaml.safe_load((root / FILE).read_text())
-    check_equal(data["reserved"]["tohost"]["base"], 0x4001FFE8)
-    check_in("mem", data["clocks"])
+    assert data["reserved"]["tohost"]["base"] == 0x4001FFE8
+    assert "mem" in data["clocks"]
 
 
 @pytest.mark.usefixtures("passing")
@@ -354,10 +350,10 @@ def test_the_host_words_follow_the_highest_data_memory(
         _set("memory.data", [high | _BUS, low | _BUS]),
     )
     data = yaml.safe_load((root / FILE).read_text())
-    check_equal(data["reserved"]["tohost"]["base"], 0x4400FFE8)
+    assert data["reserved"]["tohost"]["base"] == 0x4400FFE8
     shown = edit.show(root, FILE).data
     roles = shown["resolved"]["data_roles"]
-    check_equal(roles["host_words_and_stack"], 0)
+    assert roles["host_words_and_stack"] == 0
 
 
 @pytest.mark.usefixtures("passing")
@@ -370,9 +366,9 @@ def test_a_field_the_request_wrote_is_not_derived(tmp_path: Path) -> None:
         _set("reserved.tohost.base", "0x40000008"),
     )
     data = yaml.safe_load((root / FILE).read_text())
-    check_equal(data["reserved"]["tohost"]["base"], 0x40000008)
-    check_equal(data["reserved"]["stdout"]["base"], 0x43FFFBE0)
-    check_equal(done["derived"], [])
+    assert data["reserved"]["tohost"]["base"] == 0x40000008
+    assert data["reserved"]["stdout"]["base"] == 0x43FFFBE0
+    assert not done["derived"]
 
 
 @pytest.mark.usefixtures("passing")
@@ -380,10 +376,10 @@ def test_a_dry_run_writes_nothing(tmp_path: Path) -> None:
     """A resposta mostra o resultado, o disco fica como estava."""
     root = _project(tmp_path)
     done = _apply(root, _set("memory.data.0.size", "32M"), dry_run=True)
-    check_false(done["applied"])
-    check_equal(done["files"], [])
-    check_equal((root / FILE).read_text(), PLATFORM)
-    check_equal(len(list((root / FOLDER).iterdir())), 2)
+    assert not done["applied"]
+    assert not done["files"]
+    assert (root / FILE).read_text() == PLATFORM
+    assert len(list((root / FOLDER).iterdir())) == 2
 
 
 def test_a_result_with_errors_is_not_written(
@@ -394,15 +390,15 @@ def test_a_result_with_errors_is_not_written(
     found = Checked((Problem("error", "ruim"),))
 
     def fail(platform: Path, root: Path) -> Checked:
-        check(platform.is_file() and root.is_dir())
+        assert platform.is_file() and root.is_dir()
         return found
 
     monkeypatch.setattr(edit, "check_platform", fail)
     with pytest.raises(ApiError) as failure:
         _apply(root, _set("console", "pins"))
-    check_equal(failure.value.code, "check_failed")
-    check_equal(failure.value.problems, found.problems)
-    check_equal((root / FILE).read_text(), PLATFORM)
+    assert failure.value.code == "check_failed"
+    assert failure.value.problems == found.problems
+    assert (root / FILE).read_text() == PLATFORM
 
 
 def test_a_stale_revision_and_a_bad_path_are_refused(tmp_path: Path) -> None:
@@ -418,9 +414,9 @@ def test_a_stale_revision_and_a_bad_path_are_refused(tmp_path: Path) -> None:
 def test_the_problems_name_their_rule_and_peripheral() -> None:
     """O código e o caminho saem da mensagem."""
     found = problem("G-5 peripheral LEDR: groups")
-    check_equal((found.code, found.path), ("G-5", ("peripherals", "LEDR")))
-    check_equal(problem("algo").as_json()["path"], None)
-    check_false(Checked((found,)).passed)
+    assert (found.code, found.path) == ("G-5", ("peripherals", "LEDR"))
+    assert problem("algo").as_json()["path"] is None
+    assert not Checked((found,)).passed
 
 
 def test_a_platform_of_another_repository_is_left_alone(
@@ -429,13 +425,11 @@ def test_a_platform_of_another_repository_is_left_alone(
     """Só as plataformas criadas pelo comando são reescritas."""
     root = _project(tmp_path)
     document = {"top": "Insper-RISC-V/de0_cv_board"}
-    check_equal(
-        project_files.requires_update(root, document, {"a.vhd": ""}), None
-    )
+    assert project_files.requires_update(root, document, {"a.vhd": ""}) is None
     config = root / FOLDER / "config.yaml"
     config.write_text("extends: x\n")
     found = project_files.config_update(root / FILE, root, document)
-    check_equal(found, None)
+    assert found is None
 
 
 @pytest.mark.parametrize(
@@ -454,8 +448,10 @@ def test_a_platform_of_another_repository_is_left_alone(
             "invalid_spec",
         ),
         (
-            '{"schema_version": 1, "name": "a", "target": "fpga", '
-            '"software": "yes"}',
+            (
+                '{"schema_version": 1, "name": "a", '
+                '"target": "fpga", "software": "yes"}'
+            ),
             "invalid_spec",
         ),
         (
@@ -469,7 +465,7 @@ def test_a_bad_spec_says_why(text: str, code: str) -> None:
     """Cada recusa tem o seu código."""
     with pytest.raises(ApiError) as failure:
         spec_file.read_spec(text)
-    check_equal(failure.value.code, code)
+    assert failure.value.code == code
 
 
 def test_a_spec_is_read() -> None:
@@ -488,10 +484,10 @@ def test_a_spec_is_read() -> None:
             }
         )
     )
-    check_equal(found.spec.name, "meu-projeto")
-    check_equal((found.spec.data_bytes, found.spec.dcache_bits), (65536, 0))
-    check_equal(found.spec.peripherals, ("clint",))
-    check_false(found.generate)
+    assert found.spec.name == "meu-projeto"
+    assert (found.spec.data_bytes, found.spec.dcache_bits) == (65536, 0)
+    assert found.spec.peripherals == ("clint",)
+    assert not found.generate
 
 
 def test_the_local_base_is_fetched_updated_and_copied(
@@ -501,24 +497,24 @@ def test_the_local_base_is_fetched_updated_and_copied(
     platform_source(tmp_path / "remote")
     source = str(tmp_path / "remote/Platform")
     folder = tmp_path / "base"
-    check_equal(base.status(folder, remote=True)["present"], False)
+    assert base.status(folder, remote=True)["present"] is False
     with pytest.raises(ApiError, match="fetch it first"):
         base.update(folder)
     base.fetch(folder, source)
     with pytest.raises(ApiError, match="already exists"):
         base.fetch(folder, source)
     before = base.status(folder, remote=True)
-    check_equal(before["update_available"], False)
-    check_equal(len(before["modules"]), 4)
+    assert before["update_available"] is False
+    assert len(before["modules"]) == 4
     remote = tmp_path / "remote/Platform"
     (remote / "new").write_text("x")
     git(remote, "add", "new")
     git(remote, "commit", "--quiet", "-m", "new")
-    check_equal(base.status(folder, remote=True)["update_available"], True)
+    assert base.status(folder, remote=True)["update_available"] is True
     base.update(folder)
-    check_equal(base.status(folder, remote=False)["update_available"], None)
+    assert base.status(folder, remote=False)["update_available"] is None
     base.copy_base(folder, tmp_path / "p" / "hardware")
-    check((tmp_path / "p/hardware/Platform/new").is_file())
+    assert (tmp_path / "p/hardware/Platform/new").is_file()
 
 
 def test_the_default_base_follows_the_environment(
@@ -527,9 +523,9 @@ def test_the_default_base_follows_the_environment(
     """A variável vence a pasta de cache."""
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     monkeypatch.delenv("RISCV_TOOLS_BASE", raising=False)
-    check_equal(base.default_base(), tmp_path / "riscv-tools" / "base")
+    assert base.default_base() == tmp_path / "riscv-tools" / "base"
     monkeypatch.setenv("RISCV_TOOLS_BASE", "/x")
-    check_equal(base.default_base(), Path("/x"))
+    assert base.default_base() == Path("/x")
 
 
 def _run(
@@ -553,34 +549,34 @@ def test_describe_lists_the_boards_and_the_profiles(
     """O documento tem o envelope e os campos do contrato."""
     root = workspace_of(tmp_path)
     status, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
-    check_equal((status, found["ok"], found["schema_version"]), (0, True, 1))
+    assert (status, found["ok"], found["schema_version"]) == (0, True, 1)
     data = found["data"]
     board = data["boards"][0]
-    check_equal(board["name"], "de0-cv")
-    check_equal(board["memories"]["sdram"]["bytes"], 64 * 1024 * 1024)
-    check_equal(board["defaults"]["memory"]["data"]["type"], "sdram")
-    check_in("leds", [item["offer"] for item in board["peripherals"]])
-    check_in("rv32im", data["profiles"]["valid"])
-    check_equal(data["profiles"]["extra_implies"]["C"], ["Zca"])
+    assert board["name"] == "de0-cv"
+    assert board["memories"]["sdram"]["bytes"] == 64 * 1024 * 1024
+    assert board["defaults"]["memory"]["data"]["type"] == "sdram"
+    assert "leds" in [item["offer"] for item in board["peripherals"]]
+    assert "rv32im" in data["profiles"]["valid"]
+    assert data["profiles"]["extra_implies"]["C"] == ["Zca"]
     fixed = {p["name"]: p for p in data["profiles"]["riscv_profiles"]}
-    check_in("Zcmp", fixed["MC200-32"]["requires"])
-    check_equal(
-        fixed["MC200-32"]["parameters"], {"PRIV_PMP_ENTRIES": ["16", "64"]}
-    )
+    assert "Zcmp" in fixed["MC200-32"]["requires"]
+    assert fixed["MC200-32"]["parameters"] == {
+        "PRIV_PMP_ENTRIES": ["16", "64"]
+    }
     knobs = {p["name"]: p for p in data["profiles"]["parameters"]}
-    check_equal(knobs["MUL_IMPL"]["default"], "FPGA_DSP")
-    check_equal(knobs["DBG_TRACE_SINK"]["planned_values"], ["SMEM"])
-    check_in("ps2", [item["kind"] for item in data["peripheral_kinds"]])
-    check_equal(data["source"]["kind"], "workspace")
-    check_equal(data["limits"]["emulated_storage"], ["block"])
-    check_equal(data["limits"]["onchip_storage"], ["block"])
-    check_equal(data["limits"]["boot_storage"], ["block"])
+    assert knobs["MUL_IMPL"]["default"] == "FPGA_DSP"
+    assert knobs["DBG_TRACE_SINK"]["planned_values"] == ["SMEM"]
+    assert "ps2" in [item["kind"] for item in data["peripheral_kinds"]]
+    assert data["source"]["kind"] == "workspace"
+    assert data["limits"]["emulated_storage"] == ["block"]
+    assert data["limits"]["onchip_storage"] == ["block"]
+    assert data["limits"]["boot_storage"] == ["block"]
     support = board["memory_support"]
-    check_equal(support["boot"], {"storage": ["block"]})
-    check_equal(support["logic"], None)
-    check_equal(data["limits"]["onchip_first_with_bus"], True)
-    check_equal(data["limits"]["data_free_base"], True)
-    check_equal(data["limits"]["data_holes"], True)
+    assert support["boot"] == {"storage": ["block"]}
+    assert support["logic"] is None
+    assert data["limits"]["onchip_first_with_bus"] is True
+    assert data["limits"]["data_free_base"] is True
+    assert data["limits"]["data_holes"] is True
 
 
 def test_describe_offers_the_memory_in_logic_with_both_components(
@@ -596,22 +592,22 @@ def test_describe_offers_the_memory_in_logic_with_both_components(
     paths.write_text(paths.read_text() + lut)
     write(root / "Memory/lut_ram.vhd", "entity lut_ram is end;\n")
     _, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
-    check_equal(found["data"]["limits"]["emulated_storage"], ["block"])
+    assert found["data"]["limits"]["emulated_storage"] == ["block"]
     paths.write_text(paths.read_text() + flash)
     write(root / "Memory/lf.vhd", "entity lut_flash is end;\n")
     _, found = _run(monkeypatch, capfd, "--root", str(root), "describe")
     both = ["block", "lut"]
     limits = found["data"]["limits"]
     for key in ("emulated_storage", "onchip_storage", "boot_storage"):
-        check_equal(limits[key], both)
+        assert limits[key] == both
     support = found["data"]["boards"][0]["memory_support"]
-    check_equal(support["boot"], {"storage": both})
+    assert support["boot"] == {"storage": both}
     types = {t["type"]: t["storage"] for t in support["data"]["types"]}
-    check_equal(types["onchip"], both)
-    check_equal(types["emulated"], both)
-    check_equal(types["sdram"], ["block"])
-    check_equal(support["logic"]["mlab"], True)
-    check_equal(support["logic"]["data_host_access"], False)
+    assert types["onchip"] == both
+    assert types["emulated"] == both
+    assert types["sdram"] == ["block"]
+    assert support["logic"]["mlab"] is True
+    assert support["logic"]["data_host_access"] is False
 
 
 def test_a_failure_is_a_document_too(
@@ -623,8 +619,8 @@ def test_a_failure_is_a_document_too(
     status, found = _run(
         monkeypatch, capfd, "describe", "--base", str(tmp_path / "nada")
     )
-    check_equal((status, found["ok"]), (1, False))
-    check_equal(found["error"]["code"], "base_missing")
+    assert (status, found["ok"]) == (1, False)
+    assert found["error"]["code"] == "base_missing"
 
 
 def test_show_and_the_commands_of_the_platform(
@@ -638,9 +634,9 @@ def test_show_and_the_commands_of_the_platform(
     status, found = _run(
         monkeypatch, capfd, *args, "apply", "--platform", FILE
     )
-    check_equal((status, found["error"]["code"]), (1, "invalid_request"))
+    assert (status, found["error"]["code"]) == (1, "invalid_request")
     status, found = _run(monkeypatch, capfd, *args, "show")
-    check_equal(found["error"]["code"], "invalid_request")
+    assert found["error"]["code"] == "invalid_request"
 
 
 def test_new_project_with_a_spec_answers_in_json(
@@ -663,7 +659,7 @@ def test_new_project_with_a_spec_answers_in_json(
         "--repo",
         str(root),
     )
-    check_equal((status, found["error"]["code"]), (1, "unknown_board"))
+    assert (status, found["error"]["code"]) == (1, "unknown_board")
 
 
 @pytest.mark.usefixtures("passing")
@@ -682,7 +678,7 @@ def test_a_simulation_turns_its_generics_with_the_peripherals(
     )
     _apply(root, _set("peripherals.SWITCHES", {"base": "0x90000000"}))
     found = yaml.safe_load(config.read_text())["sim"]["parameters"]
-    check_equal(found, {"HAS_SWITCHES": "true", "HAS_UART_JTAG": "true"})
+    assert found == {"HAS_SWITCHES": "true", "HAS_UART_JTAG": "true"}
 
 
 @pytest.mark.usefixtures("passing")
@@ -701,14 +697,14 @@ def test_the_app_reads_and_writes_a_field_with_its_new_name(
         + "    opt_flow_control: true\n"
     )
     shown = edit.show(root, FILE).data["document"]["peripherals"]["SERIAL"]
-    check_equal(shown["opt_flow_control"], True)
+    assert shown["opt_flow_control"] is True
     done = _apply(
         root, _set("peripherals.SERIAL.opt_flow_control", value=False)
     )
     entry = done["document"]["peripherals"]["SERIAL"]
-    check_equal(entry["opt_flow_control"], False)
+    assert entry["opt_flow_control"] is False
     written = yaml.safe_load(file.read_text())["peripherals"]["SERIAL"]
-    check_equal(written["opt_flow_control"], False)
+    assert written["opt_flow_control"] is False
 
 
 @pytest.mark.parametrize(

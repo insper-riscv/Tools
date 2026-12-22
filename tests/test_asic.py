@@ -11,10 +11,6 @@ import pytest
 import yaml
 from new_project_support import workspace_of, write
 from support import (
-    check,
-    check_equal,
-    check_in,
-    check_not_in,
     fake_which,
     ghdl_syntax_errors,
 )
@@ -106,28 +102,28 @@ def test_an_asic_project_has_onchip_memories_and_pins(
     """Sem placa nem caches, console nos pinos e larguras escritas."""
     design = _design(tmp_path)
     data = _platform(design.root)
-    check_equal(data["target"], "asic")
-    check_not_in("boards", data)
-    check_equal(data["console"], "pins")
-    check_equal(data["asic"], {"switches": 10, "keys": 4, "display": 6})
-    check_equal(data["memory"]["data"][0]["type"], "onchip")
-    check_equal(sorted(data["clocks"]), ["core", "fetch"])
+    assert data["target"] == "asic"
+    assert "boards" not in data
+    assert data["console"] == "pins"
+    assert data["asic"] == {"switches": 10, "keys": 4, "display": 6}
+    assert data["memory"]["data"][0]["type"] == "onchip"
+    assert sorted(data["clocks"]) == ["core", "fetch"]
     config = yaml.safe_load(
         (design.folder / "config.yaml").read_text(encoding="utf-8")
     )
-    check_equal(config["extends"], "../../../Platform/config/asic.yaml")
-    check_equal(config["sim"]["toplevel"], "chip_asic_top")
-    check_equal(config["sim"]["variant"], "asic")
-    check_equal(
-        config["sim"]["env"],
-        {"SIM_CLOCK_PERIOD_NS": "20", "SIM_DELAYED_CLOCK_NS": "8.25"},
-    )
+    assert config["extends"] == "../../../Platform/config/asic.yaml"
+    assert config["sim"]["toplevel"] == "chip_asic_top"
+    assert config["sim"]["variant"] == "asic"
+    assert config["sim"]["env"] == {
+        "SIM_CLOCK_PERIOD_NS": "20",
+        "SIM_DELAYED_CLOCK_NS": "8.25",
+    }
     paths = yaml.safe_load(
         (design.root / "paths.yaml").read_text(encoding="utf-8")
     )
     requires = paths["provides"]["chip_asic"]["requires"]
-    check_in("Memory/flash", requires)
-    check_in("chip_map", requires)
+    assert "Memory/flash" in requires
+    assert "chip_map" in requires
 
 
 @pytest.mark.parametrize(
@@ -164,7 +160,7 @@ def test_a_platform_the_target_cannot_build_is_refused(
     """O design é recusado antes de qualquer escrita."""
     design = _design(tmp_path)
     text = design.platform_file.read_text(encoding="utf-8")
-    check_in(old, text)
+    assert old in text
     design.platform_file.write_text(text.replace(old, new), encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         load_design(design.root, design.platform_file)
@@ -182,31 +178,31 @@ def test_the_top_has_no_vendor_unit(tmp_path: Path) -> None:
         "entity work.flash",
         "i_wren_b    => '0'",
     ):
-        check_in(wanted, text)
+        assert wanted in text
     for unwanted in ("virtual_jtag", "pll", "fast_mem_l1i_select", "altera"):
-        check_not_in(unwanted, text)
+        assert unwanted not in text
 
 
 def test_a_platform_without_pins_omits_their_ports(tmp_path: Path) -> None:
     """Um papel que não está listado não tem porta."""
     text = render_asic_top(_design(tmp_path, peripherals=()).top)
-    check_not_in("io_switches => ", text)
-    check_not_in("o_display_hex", text)
-    check_in("switches_width => 0", text)
-    check_in("keys_width => 0", text)
-    check_in("soc_display => false", text)
+    assert "io_switches => " not in text
+    assert "o_display_hex" not in text
+    assert "switches_width => 0" in text
+    assert "keys_width => 0" in text
+    assert "soc_display => false" in text
 
 
 def test_generate_writes_the_files_of_the_flow(tmp_path: Path) -> None:
     """Top, restrições, fontes com a memória ASIC e macros."""
     design = _design(tmp_path)
     done = generate_files(design, design.root / "build")
-    check(done.files["top"].is_file())
+    assert done.files["top"].is_file()
     sdc = done.files["sdc"].read_text(encoding="utf-8")
-    check_in("-waveform {8.250 18.250} [get_ports i_clk_core]", sdc)
-    check_in("-waveform {0.000 10.000} [get_ports i_clk_fetch]", sdc)
-    check_in("Memory/asic/block_ram.vhd", done.sources)
-    check_not_in("Memory/altera/block_ram.vhd", done.sources)
+    assert "-waveform {8.250 18.250} [get_ports i_clk_core]" in sdc
+    assert "-waveform {0.000 10.000} [get_ports i_clk_fetch]" in sdc
+    assert "Memory/asic/block_ram.vhd" in done.sources
+    assert "Memory/altera/block_ram.vhd" not in done.sources
     manifest = json.loads(done.files["macros"].read_text(encoding="utf-8"))[
         "macros"
     ]
@@ -214,13 +210,13 @@ def test_generate_writes_the_files_of_the_flow(tmp_path: Path) -> None:
         (m["name"], m["generics"].get("init_file", ""), m["instances"])
         for m in manifest
     }
-    check_in(("rom_1r", "./boot_memory_init.mif", 1), counted)
-    check_in(("rom_1r", "./init.mif", 2), counted)
-    check_in(("sram_1rw", "", 1), counted)
+    assert ("rom_1r", "./boot_memory_init.mif", 1) in counted
+    assert ("rom_1r", "./init.mif", 2) in counted
+    assert ("sram_1rw", "", 1) in counted
     widths = [
         m["generics"]["width"] for m in manifest if m["name"] == "io_pad_bidir"
     ]
-    check_equal(sorted(widths), [4, 10])
+    assert sorted(widths) == [4, 10]
 
 
 def test_the_variant_swaps_only_the_listed_components(
@@ -228,14 +224,14 @@ def test_the_variant_swaps_only_the_listed_components(
 ) -> None:
     """Sem variante fica a memória FPGA e uma desconhecida falha."""
     root = _workspace(tmp_path)
-    check_equal(
-        ordered_sources(root, ["Memory/flash"]),
-        ["Memory/altera/block_ram.vhd", "Memory/flash.vhd"],
-    )
-    check_equal(
-        ordered_sources(root, ["Memory/flash"], "asic"),
-        ["Memory/asic/block_ram.vhd", "Memory/flash.vhd"],
-    )
+    assert ordered_sources(root, ["Memory/flash"]) == [
+        "Memory/altera/block_ram.vhd",
+        "Memory/flash.vhd",
+    ]
+    assert ordered_sources(root, ["Memory/flash"], "asic") == [
+        "Memory/asic/block_ram.vhd",
+        "Memory/flash.vhd",
+    ]
     with pytest.raises(SourcesError, match="unknown variant"):
         ordered_sources(root, ["Memory/flash"], "tape")
 
@@ -274,16 +270,16 @@ def test_stored_bits_are_split_by_reset_and_initial_value() -> None:
     found = check_module.init_values(
         netlist.flop_bits(_netlist(cells, nets), "top")
     )
-    check_equal(
-        (found["reset_covered"], found["power_up"], found["no_init"]),
-        (1, 1, 1),
+    assert (found["reset_covered"], found["power_up"], found["no_init"]) == (
+        1,
+        1,
+        1,
     )
-    check_equal(
-        found["items"],
+    assert found["items"] == (
         [
             {"signal": "pair", "bits": 1, "init": False},
             {"signal": "pair", "bits": 1, "init": True},
-        ],
+        ]
     )
 
 
@@ -301,14 +297,13 @@ def test_latches_tristates_and_black_boxes_are_found() -> None:
         "s": _cell("$scopeinfo", {}),
     }
     found = _netlist(cells, {})
-    check_equal(netlist.latches(found, "top"), ["l"])
-    check_equal(netlist.tristates(found, "top"), ["t"])
-    check_equal(netlist.multipliers(found, "top"), 1)
-    check_equal(
-        netlist.black_boxes(found, "top"),
-        [key("rom_1r", addr_bits=2, init_file="./init.mif")],
-    )
-    check_equal(netlist.wrong_widths(found, "top"), [])
+    assert netlist.latches(found, "top") == ["l"]
+    assert netlist.tristates(found, "top") == ["t"]
+    assert netlist.multipliers(found, "top") == 1
+    assert netlist.black_boxes(found, "top") == [
+        key("rom_1r", addr_bits=2, init_file="./init.mif")
+    ]
+    assert not netlist.wrong_widths(found, "top")
 
 
 def test_a_port_cut_to_another_width_is_found() -> None:
@@ -317,22 +312,22 @@ def test_a_port_cut_to_another_width_is_found() -> None:
         "r": _cell("rom_1r", {"i_address": [2]}, {"addr_bits": "1110"}),
         "p": _cell("io_pad_bidir", {"io_pad": [3, 4]}, {"width": "11"}),
     }
-    check_equal(
-        netlist.wrong_widths(_netlist(cells, {}), "top"),
-        ["r.i_address has 1 bits, not 14", "p.io_pad has 2 bits, not 3"],
-    )
+    assert netlist.wrong_widths(_netlist(cells, {}), "top") == [
+        "r.i_address has 1 bits, not 14",
+        "p.io_pad has 2 bits, not 3",
+    ]
 
 
 def test_missing_and_undeclared_macros_are_errors() -> None:
     """As caixas-pretas precisam ser exatamente as declaradas."""
     rom = key("rom_1r", word_count=4)
     declared = grouped([rom, rom])
-    check_equal(check_module.macro_findings(declared, [rom, rom]), [])
+    assert not check_module.macro_findings(declared, [rom, rom])
     found = check_module.macro_findings(declared, [rom, key("other")])
-    check_equal(
-        [item.code for item in found],
-        ["missing_macro", "unexpected_black_box"],
-    )
+    assert [item.code for item in found] == [
+        "missing_macro",
+        "unexpected_black_box",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -354,14 +349,14 @@ def test_vendor_sources_are_refused(
     """
     write(tmp_path / path, text)
     found = check_module.vendor_findings(tmp_path, [path])
-    check_equal(bool(found), bad)
+    assert bool(found) == bad
 
 
 def test_the_synthesis_replaces_the_boxes_of_ghdl() -> None:
     """As caixas parametrizadas são lidas antes da hierarquia."""
     text = script(("a.vhd", "b/c.vhd"), "top")
-    check(text.index("delete =rom_1r") < text.index("read_verilog -lib"))
-    check(text.index("read_verilog -lib") < text.index("hierarchy"))
+    assert text.index("delete =rom_1r") < text.index("read_verilog -lib")
+    assert text.index("read_verilog -lib") < text.index("hierarchy")
     with pytest.raises(ValueError, match="unsafe"):
         script(("a.vhd; shell",), "top")
 
@@ -387,15 +382,15 @@ def test_check_reports_what_the_netlist_has(
     monkeypatch.setattr(check_module, "synthesize", fake)
     result = check_module.check_design(design, design.root / "build")
     codes = {item.code for item in result.findings}
-    check_equal(codes, {"missing_macro", "latch", "netlist"})
-    check(not result.passed)
+    assert codes == {"missing_macro", "latch", "netlist"}
+    assert not result.passed
 
 
 def test_check_does_not_synthesize_a_stale_top(tmp_path: Path) -> None:
     """Sem o top gerado, nada roda."""
     design = _design(tmp_path)
     result = check_module.check_design(design, design.root / "build")
-    check_equal([item.code for item in result.findings], ["stale_top"])
+    assert [item.code for item in result.findings] == ["stale_top"]
 
 
 def _run(
@@ -422,19 +417,17 @@ def test_the_command_answers_in_json(
     status, found = _run(
         monkeypatch, capfd, *common, "check", "--platform", platform
     )
-    check_equal((status, found["error"]["code"]), (1, "check_failed"))
-    check_equal(found["problems"][0]["code"], "stale_top")
+    assert (status, found["error"]["code"]) == (1, "check_failed")
+    assert found["problems"][0]["code"] == "stale_top"
     status, found = _run(
         monkeypatch, capfd, *common, "generate", "--platform", platform
     )
-    check_equal((status, found["ok"]), (0, True))
-    check_equal(
-        found["data"]["files"]["sdc"], "build/asic/chip/chip_asic_top.sdc"
-    )
+    assert (status, found["ok"]) == (0, True)
+    assert found["data"]["files"]["sdc"] == "build/asic/chip/chip_asic_top.sdc"
     status, found = _run(
         monkeypatch, capfd, *common, "check", "--platform", "none.yaml"
     )
-    check_equal(found["error"]["code"], "not_found")
+    assert found["error"]["code"] == "not_found"
 
 
 def test_a_failed_synthesis_leaves_no_old_netlist(
@@ -454,8 +447,8 @@ def test_a_failed_synthesis_leaves_no_old_netlist(
     monkeypatch.setattr(process.subprocess, "run", failed)
     fake_which(monkeypatch)
     done = synthesis.synthesize(tmp_path, ("a.vhd",), "top", out)
-    check(done.netlist is None)
-    check(not (out / "netlist.v").exists())
+    assert done.netlist is None
+    assert not (out / "netlist.v").exists()
 
 
 def test_a_misaligned_flash_shifts_the_word_address(
@@ -467,8 +460,8 @@ def test_a_misaligned_flash_shifts_the_word_address(
     regions[1] |= {"base": 0x30000, "size": 0x1F000}
     moved = replace(top, platform=top.platform | {"regions": regions})
     text = render_asic_top(moved)
-    check_in("- to_unsigned(32768 mod (INSTR_STORAGE_BYTES / 4), ", text)
-    check_not_in("to_unsigned(32768", render_asic_top(top))
+    assert "- to_unsigned(32768 mod (INSTR_STORAGE_BYTES / 4), " in text
+    assert "to_unsigned(32768" not in render_asic_top(top)
 
 
 def test_every_process_closes_with_its_own_label(tmp_path: Path) -> None:
@@ -476,13 +469,13 @@ def test_every_process_closes_with_its_own_label(tmp_path: Path) -> None:
     text = render_asic_top(_design(tmp_path).top)
     opened = re.findall(r"^\s*(\w+)\s*:\s*process\b", text, re.MULTILINE)
     closed = re.findall(r"^\s*end\s+process\s+(\w+)\s*;", text, re.MULTILINE)
-    check(len(opened) > 0, "the top has no labelled process")
-    check_equal(opened, closed)
-    check_in("proc_reset : process", text)
+    assert len(opened) > 0, "the top has no labelled process"
+    assert opened == closed
+    assert "proc_reset : process" in text
 
 
 def test_the_top_is_valid_vhdl_syntax(tmp_path: Path) -> None:
     """O GHDL aceita a sintaxe do top ASIC gerado."""
     source = tmp_path / "asic_top.vhd"
     source.write_text(render_asic_top(_design(tmp_path).top))
-    check_equal(ghdl_syntax_errors(source), [])
+    assert not ghdl_syntax_errors(source)

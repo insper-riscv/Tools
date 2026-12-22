@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 from peripherals_support import request
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.board_clocks import clock_plan
 from riscv_tools.board_generate import Generated, generate
@@ -28,22 +27,22 @@ def test_the_pixel_clock_reaches_the_pll_top_and_sdc(
     """O modo da placa faz a saída de pixel do PLL."""
     result = generate(request(tmp_path, kind))
     top = " ".join(_file(result, "_top.vhd").split())
-    check_in("signal clk_pixel : std_logic;", top)
-    check_in("outclk_3 => clk_pixel", top)
-    check_in(f"entity work.{entity}", top)
-    check_in("i_pixel_clk => clk_pixel", top)
-    check_equal([w for w in result.warnings if "pixel clock" in w], [])
+    assert "signal clk_pixel : std_logic;" in top
+    assert "outclk_3 => clk_pixel" in top
+    assert f"entity work.{entity}" in top
+    assert "i_pixel_clk => clk_pixel" in top
+    assert not [w for w in result.warnings if "pixel clock" in w]
     sdc = _file(result, ".sdc")
-    check_in("set clk_pixel {", sdc)
-    check_in("set_max_delay -from $video_clocks -to $core_clocks", sdc)
-    check_in("25.000000", _file(result, "_pll.v"))
+    assert "set clk_pixel {" in sdc
+    assert "set_max_delay -from $video_clocks -to $core_clocks" in sdc
+    assert "25.000000" in _file(result, "_pll.v")
 
 
 def test_a_platform_without_video_has_no_pixel_clock(tmp_path: Path) -> None:
     """O PLL e o `.sdc` mantêm só os relógios do SoC."""
     result = generate(request(tmp_path, "ir"))
-    check_not_in("clk_pixel", _file(result, "_top.vhd"))
-    check_not_in("video_clocks", _file(result, ".sdc"))
+    assert "clk_pixel" not in _file(result, "_top.vhd")
+    assert "video_clocks" not in _file(result, ".sdc")
 
 
 def test_the_pixel_clock_is_its_own_domain(tmp_path: Path) -> None:
@@ -54,11 +53,11 @@ def test_the_pixel_clock_is_its_own_domain(tmp_path: Path) -> None:
     )
     plain = clock_plan(inputs)
     fast = clock_plan(inputs, Fraction(148), True)
-    check_equal([c.role for c in fast.video_roles], ["pixel", "pixel_x5"])
+    assert [c.role for c in fast.video_roles] == ["pixel", "pixel_x5"]
     x5 = fast.get("pixel_x5")
-    check_equal(x5.mhz if x5 else None, 5 * 148)
-    check_equal(fast.min_period_ns, plain.min_period_ns)
-    check_equal(plain.video_roles, ())
+    assert (x5.mhz if x5 else None) == 5 * 148
+    assert fast.min_period_ns == plain.min_period_ns
+    assert not plain.video_roles
 
 
 def test_the_pixel_clock_comes_from_the_mode_or_the_kind(
@@ -67,13 +66,13 @@ def test_the_pixel_clock_comes_from_the_mode_or_the_kind(
     """Um `pixel_clock_khz` escrito tem de bater com o modo."""
     req = request(tmp_path, "hdmi")
     platform = load_platform(req.platform_file)
-    check(uses_pixel(platform))
-    check_equal(pixel_request(platform, None), None)
+    assert uses_pixel(platform)
+    assert pixel_request(platform, None) is None
     for item in platform["peripherals"]:
         if item["name"] == "HDMI":
             item["pixel_clock_khz"] = 25000
     found = pixel_request(platform, None)
-    check_equal(found.mhz if found else None, Fraction(25))
+    assert (found.mhz if found else None) == Fraction(25)
 
 
 def test_a_pixel_clock_that_disagrees_with_the_mode_is_refused(
@@ -116,14 +115,14 @@ def test_the_tmds_kind_asks_the_pll_for_the_serial_clock(
     """O PLL faz `pixel` e `pixel_x5`, e o `.sdc` os pareia."""
     result = generate(request(tmp_path, "hdmi_tmds"))
     top = " ".join(_file(result, "_top.vhd").split())
-    check_in("signal clk_pixel, clk_pixel_x5 : std_logic;", top)
-    check_in("i_serial_clk => clk_pixel_x5", top)
+    assert "signal clk_pixel, clk_pixel_x5 : std_logic;" in top
+    assert "i_serial_clk => clk_pixel_x5" in top
     sdc = _file(result, ".sdc")
-    check_in("set clk_pixel_x5 {", sdc)
-    check_in(
-        "set video_clocks [get_clocks [list $clk_pixel $clk_pixel_x5]]", sdc
+    assert "set clk_pixel_x5 {" in sdc
+    assert (
+        "set video_clocks [get_clocks [list $clk_pixel $clk_pixel_x5]]" in sdc
     )
-    check_in("set_max_delay -from $video_clocks -to $core_clocks", sdc)
+    assert "set_max_delay -from $video_clocks -to $core_clocks" in sdc
 
 
 def _with_dac_clock(tmp_path: Path) -> Generated:
@@ -150,14 +149,14 @@ def test_the_dac_clock_pin_gets_the_inverted_pixel_clock(
     """O DAC amostra no meio do dado e é restringido."""
     result = _with_dac_clock(tmp_path)
     top = " ".join(_file(result, "_top.vhd").split())
-    check_in("VGA_CLK <= not clk_pixel;", top)
-    check_in("o_vga_blank_n => VGA_BLANK_N", top)
+    assert "VGA_CLK <= not clk_pixel;" in top
+    assert "o_vga_blank_n => VGA_BLANK_N" in top
     sdc = _file(result, ".sdc")
-    check_in("create_generated_clock -name VGA_CLK_pin -source", sdc)
-    check_in("-invert [get_ports VGA_CLK]", sdc)
+    assert "create_generated_clock -name VGA_CLK_pin -source" in sdc
+    assert "-invert [get_ports VGA_CLK]" in sdc
     data = "[get_ports {VGA_R[*] VGA_G[*] VGA_B[*] VGA_BLANK_N}]"
-    check_in(f"set_output_delay -clock VGA_CLK_pin -max 1.5 {data}", sdc)
-    check_in(f"set_output_delay -clock VGA_CLK_pin -min -2.5 {data}", sdc)
+    assert f"set_output_delay -clock VGA_CLK_pin -max 1.5 {data}" in sdc
+    assert f"set_output_delay -clock VGA_CLK_pin -min -2.5 {data}" in sdc
 
 
 def test_a_video_without_a_dac_clock_pin_has_no_clock_output(
@@ -165,5 +164,5 @@ def test_a_video_without_a_dac_clock_pin_has_no_clock_output(
 ) -> None:
     """Um DAC de resistores não usa relógio, e nada é somado."""
     result = generate(request(tmp_path, "video"))
-    check_not_in("not clk_pixel", _file(result, "_top.vhd"))
-    check_not_in("set_output_delay -clock VGA", _file(result, ".sdc"))
+    assert "not clk_pixel" not in _file(result, "_top.vhd")
+    assert "set_output_delay -clock VGA" not in _file(result, ".sdc")

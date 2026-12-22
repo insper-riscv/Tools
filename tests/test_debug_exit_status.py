@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check_equal
 
 from riscv_tools.debug_session import program_status
 
@@ -29,9 +28,9 @@ def test_the_last_report_gives_the_status(
     """Cada mensagem de saída vira um status de processo."""
     path = tmp_path / "openocd.log"
     path.write_text(log, encoding="utf-8")
-    check_equal(program_status(path), status)
+    assert program_status(path) == status
 
 
 def test_a_missing_log_has_no_status(tmp_path: Path) -> None:
     """Sem log não há status."""
-    check_equal(program_status(tmp_path / "openocd.log"), None)
+    assert program_status(tmp_path / "openocd.log") is None

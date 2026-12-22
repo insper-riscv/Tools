@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import build_elf, check, check_equal, check_in
+from support import build_elf
 
 from riscv_tools import (
     flash_image,
@@ -71,10 +71,10 @@ class Board:
         return f"CRC={zlib.crc32(data):08x}"
 
     def _streamwrite(self, first: int, path: Path) -> str:
-        check(self.hold, "the FLASH is written with the core held")
+        assert self.hold, "the FLASH is written with the core held"
         self.bursts.append(first)
         words = [int(t, 16) for t in Path(path).read_text("utf-8").split()]
-        check(len(words) % BURST == 0, "a burst is whole")
+        assert len(words) % BURST == 0, "a burst is whole"
         self.memory |= {first + i: w for i, w in enumerate(words)}
         return f"OK {len(words)}"
 
@@ -118,11 +118,11 @@ def _image(size: int) -> bytes:
 def test_the_capability_word_tells_what_the_bitstream_has() -> None:
     """Os bits 15:8 são o burst, o bit 16 o hold e o bit 17 o CRC."""
     caps = sdram_debug.decode_capabilities(0x00030000 | (32 << 8))
-    check_equal((caps.stream_words, caps.hold, caps.crc), (32, True, True))
-    check(caps.can_load_flash)
+    assert (caps.stream_words, caps.hold, caps.crc) == (32, True, True)
+    assert caps.can_load_flash
     none = sdram_debug.decode_capabilities(0)
-    check_equal((none.stream_words, none.hold, none.crc), (0, False, False))
-    check(not none.can_load_flash)
+    assert (none.stream_words, none.hold, none.crc) == (0, False, False)
+    assert not none.can_load_flash
 
 
 def test_the_flash_is_written_by_burst_and_checked_by_the_crc(
@@ -133,12 +133,12 @@ def test_the_flash_is_written_by_burst_and_checked_by_the_crc(
     crc = flash_load.load_flash(
         LINK, INSTR, flash_load.FlashImage(0x1000, image, 256)
     )
-    check_equal(crc, zlib.crc32(image))
+    assert crc == zlib.crc32(image)
     words = len(image) // 4
     stored = [board.memory[0x1000 // 4 + i] for i in range(words)]
-    check_equal(struct.pack(f"<{words}I", *stored), image)
-    check_equal(board.holds, [True, False])
-    check_equal(board.hold, False)
+    assert struct.pack(f"<{words}I", *stored) == image
+    assert board.holds == [True, False]
+    assert board.hold is False
 
 
 def test_the_header_of_a_bank_is_written_last(board: Board) -> None:
@@ -147,17 +147,17 @@ def test_the_header_of_a_bank_is_written_last(board: Board) -> None:
     flash_load.load_flash(
         LINK, INSTR, flash_load.FlashImage(0x1000, image, 256)
     )
-    check_equal(board.bursts, [0x1000 // 4 + 64, 0x1000 // 4])
+    assert board.bursts == [0x1000 // 4 + 64, 0x1000 // 4]
 
 
 def test_a_tail_that_is_not_a_burst_goes_word_by_word(board: Board) -> None:
     """A escrita nunca passa do fim da imagem."""
     data = bytes(range(200))
     flash_load.load_flash(LINK, INSTR, flash_load.FlashImage(0x1000, data))
-    check_equal(len([c for c in board.calls if c[1] == "streamwrite"]), 1)
-    check_equal(board.memory.get(0x1000 // 4 + 50), None)
+    assert len([c for c in board.calls if c[1] == "streamwrite"]) == 1
+    assert board.memory.get(0x1000 // 4 + 50) is None
     loads = [c[:3] for c in board.calls if c[1] == "load"]
-    check_equal(loads, [("sdram_dbg.tcl", "load", 0x1000 // 4 + 32)])
+    assert loads == [("sdram_dbg.tcl", "load", 0x1000 // 4 + 32)]
 
 
 def test_a_bitstream_without_hold_is_refused(board: Board) -> None:
@@ -167,8 +167,8 @@ def test_a_bitstream_without_hold_is_refused(board: Board) -> None:
         flash_load.load_flash(
             LINK, INSTR, flash_load.FlashImage(0x1000, b"\0" * 16)
         )
-    check_equal(board.holds, [])
-    check_equal(board.memory, {})
+    assert not board.holds
+    assert not board.memory
 
 
 def test_a_crc_that_differs_is_an_error_and_the_core_is_released(
@@ -180,7 +180,7 @@ def test_a_crc_that_differs_is_an_error_and_the_core_is_released(
         flash_load.load_flash(
             LINK, INSTR, flash_load.FlashImage(0x1000, b"\1" * 64)
         )
-    check_equal(board.holds, [True, False])
+    assert board.holds == [True, False]
 
 
 @pytest.mark.parametrize(
@@ -200,7 +200,7 @@ def test_a_bad_request_never_touches_the_board(
         flash_load.load_flash(
             LINK, INSTR, flash_load.FlashImage(address, b"\0" * size)
         )
-    check_equal(board.calls, [])
+    assert not board.calls
 
 
 def test_the_dump_of_a_region_reads_its_window(board: Board) -> None:
@@ -208,9 +208,9 @@ def test_the_dump_of_a_region_reads_its_window(board: Board) -> None:
     base = DATA.offset // 4
     board.memory |= {base + 4 + i: 0x1000 + i for i in range(40)}
     data = ram_dump.dump_region(LINK, DATA, DATA.base + 16, 160)
-    check_equal(struct.unpack("<40I", data), tuple(range(0x1000, 0x1028)))
+    assert struct.unpack("<40I", data) == tuple(range(0x1000, 0x1028))
     heads = [c[:4] for c in board.calls]
-    check_in(("sdram_stream.tcl", "streamread", base + 4, 32), heads)
+    assert ("sdram_stream.tcl", "streamread", base + 4, 32) in heads
     with pytest.raises(ValueError, match="outside DATA"):
         ram_dump.dump_region(LINK, DATA, DATA.end - 4, 8)
 
@@ -219,11 +219,11 @@ def test_the_dump_is_saved_as_bytes_or_as_mif(tmp_path: Path) -> None:
     """`.bin` são os bytes crus, e outra extensão é um `.mif`."""
     data = struct.pack("<2I", 1, 0xDEADBEEF)
     ram_dump.save_region(tmp_path / "x.bin", DATA, DATA.base + 8, data)
-    check_equal((tmp_path / "x.bin").read_bytes(), data)
+    assert (tmp_path / "x.bin").read_bytes() == data
     ram_dump.save_region(tmp_path / "x.mif", DATA, DATA.base + 8, data)
     text = (tmp_path / "x.mif").read_text()
-    check_in("  2 : 00000001;", text)
-    check_in("  3 : DEADBEEF;", text)
+    assert "  2 : 00000001;" in text
+    assert "  3 : DEADBEEF;" in text
 
 
 def test_the_ram_target_counts_from_the_window_of_the_ram(
@@ -239,12 +239,12 @@ def test_the_ram_target_counts_from_the_window_of_the_ram(
         },
     }
     target = ram_target.target_from_config(cfg)
-    check_equal(target, SdramDebugRam(32 * 1024 * 1024 // 4))
+    assert target == SdramDebugRam(32 * 1024 * 1024 // 4)
     ram_target.write_word(LINK, target, 3, 9)
-    check_equal(board.memory, {32 * 1024 * 1024 // 4 + 3: 9})
-    check_equal(ram_target.read_words(LINK, target, 3, 1), [9])
+    assert board.memory == {32 * 1024 * 1024 // 4 + 3: 9}
+    assert ram_target.read_words(LINK, target, 3, 1) == [9]
     ram_zero.zero_ram(LINK, target, 4)
-    check_equal(board.memory[32 * 1024 * 1024 // 4 + 3], 0)
+    assert board.memory[32 * 1024 * 1024 // 4 + 3] == 0
 
 
 def test_load_ram_counts_from_the_window_of_the_ram(board: Board) -> None:
@@ -252,7 +252,7 @@ def test_load_ram_counts_from_the_window_of_the_ram(board: Board) -> None:
     segment = ram_load.Segment("binary", DATA.base + 8, struct.pack("<I", 5))
     options = ram_load.LoadOptions(chip_words=DATA.offset // 4)
     ram_load.load_ram(LINK, [segment], DATA.base, None, options)
-    check_equal(board.memory, {DATA.offset // 4 + 2: 5})
+    assert board.memory == {DATA.offset // 4 + 2: 5}
 
 
 def test_the_rom_method_sdram_debug_writes_the_flash_window(
@@ -273,11 +273,11 @@ def test_the_rom_method_sdram_debug_writes_the_flash_window(
             }
         },
     }
-    check_equal(rom_writer.method_from_config(cfg), "sdram_debug")
+    assert rom_writer.method_from_config(cfg) == "sdram_debug"
     restarted = rom_writer.write_rom_configured(LINK, cfg, mif)
-    check(restarted, "the release of the hold restarts the core")
-    check_equal(board.memory[0x1000 // 4 + 39], 40)
-    check_equal(board.holds, [True, False])
+    assert restarted, "the release of the hold restarts the core"
+    assert board.memory[0x1000 // 4 + 39] == 40
+    assert board.holds == [True, False]
 
 
 def test_the_elf_segments_become_a_bank_image(tmp_path: Path) -> None:
@@ -285,9 +285,9 @@ def test_the_elf_segments_become_a_bank_image(tmp_path: Path) -> None:
     path = tmp_path / "app.elf"
     path.write_bytes(build_elf([(0x1100, bytes(range(1, 65)))]))
     segments = flash_load.load_segments(path)
-    check_equal([s.address for s in segments], [0x1100])
+    assert [s.address for s in segments] == [0x1100]
     first, payload = flash_load.flat_binary(segments)
-    check_equal((first, payload), (0x1100, bytes(range(1, 65))))
+    assert (first, payload) == (0x1100, bytes(range(1, 65)))
     bad = tmp_path / "bad.elf"
     bad.write_bytes(b"not an elf")
     with pytest.raises(flash_load.ElfError):

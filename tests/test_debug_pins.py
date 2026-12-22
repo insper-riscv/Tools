@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 from catalog_support import fresh_board, fresh_platform, pin, write_catalog
-from support import check, check_equal, check_in
 
 from riscv_tools.board_check import check_platform
 from riscv_tools.board_check.catalog_check import check_catalog
@@ -99,7 +98,7 @@ def _expected(
 ) -> None:
     """Confere que um achado da regra tem o texto."""
     found = _findings(root, platform)
-    check(any(f.startswith(rule) and text in f for f in found), str(found))
+    assert any(f.startswith(rule) and text in f for f in found), str(found)
 
 
 def _pib(width: int, connector: str, **more: str) -> dict[str, str]:
@@ -129,7 +128,7 @@ def test_every_width_fits_the_small_connector(
     if jtag == "PINS":
         pins["jtag"] = _JTAG
     platform = _platform(pins, **_pib(width, connector, DBG_JTAG=jtag))
-    check_equal(_findings(tmp_path, platform), [])
+    assert not _findings(tmp_path, platform)
 
 
 @pytest.mark.parametrize("width", [1, 2, 4, 8, 16])
@@ -143,7 +142,7 @@ def test_every_width_fits_the_high_speed_connector(
         {"trace": trace, "jtag": _JTAG},
         **_pib(width, "MICTOR38", DBG_JTAG="PINS"),
     )
-    check_equal(_findings(tmp_path, platform), [])
+    assert not _findings(tmp_path, platform)
 
 
 @pytest.mark.parametrize(
@@ -165,7 +164,7 @@ def test_the_serial_mode_takes_one_pin_and_no_clock(
     if jtag:
         pins["jtag"] = jtag
         asked["DBG_JTAG"] = "PINS"
-    check_equal(_findings(tmp_path, _platform(pins, **asked)), [])
+    assert not _findings(tmp_path, _platform(pins, **asked))
 
 
 @pytest.mark.parametrize(
@@ -191,9 +190,9 @@ def test_wrong_pins_of_the_serial_mode(
 def test_a_platform_without_debug_pins_has_no_findings(tmp_path: Path) -> None:
     """Sem pedido nada é conferido; o destino RAM não usa pinos."""
     _catalog(tmp_path)
-    check_equal(_findings(tmp_path, _platform(None)), [])
+    assert not _findings(tmp_path, _platform(None))
     ram = _platform(None, DBG_TRACE="True", DBG_JTAG="VIRTUAL")
-    check_equal(_findings(tmp_path, ram), [])
+    assert not _findings(tmp_path, ram)
 
 
 def test_a_connector_the_board_lacks_is_refused(tmp_path: Path) -> None:
@@ -288,7 +287,7 @@ def test_an_inferred_pin_in_the_other_spelling_needs_the_flag(
         for item in check_platform(platform, tmp_path)
         if item.rule == "V16"
     ]
-    check(any(written in text for text in refused), str(refused))
+    assert any(written in text for text in refused), str(refused)
 
 
 def test_a_gpio_block_keeps_its_pins(tmp_path: Path) -> None:
@@ -388,7 +387,7 @@ def test_the_shared_pins_within_the_width(
         {"trace": _trace(width) | trace, "jtag": _JTAG | jtag},
         **_pib(width, "MIPI20", DBG_JTAG="PINS"),
     )
-    check_equal(_findings(tmp_path, platform), [])
+    assert not _findings(tmp_path, platform)
 
 
 def test_an_inferred_debug_pin_needs_the_flag(tmp_path: Path) -> None:
@@ -401,19 +400,19 @@ def test_an_inferred_debug_pin_needs_the_flag(tmp_path: Path) -> None:
         for item in check_platform(platform, tmp_path)
         if item.rule == "V16"
     ]
-    check(any("EXT" in text for text in refused), str(refused))
+    assert any("EXT" in text for text in refused), str(refused)
 
 
 def test_a_connector_cites_signals_of_the_board(tmp_path: Path) -> None:
     """O `check-boards` recusa um sinal que a placa não tem."""
     _catalog(tmp_path)
-    check_equal(check_catalog(Catalog.for_root(tmp_path)), [])
+    assert not check_catalog(Catalog.for_root(tmp_path))
     path = tmp_path / "boards" / "bd" / "board.yaml"
     text = path.read_text(encoding="utf-8")
     renamed = text.replace("GPIO_1[9:0]", "GPIO_2[0:0]")
     path.write_text(renamed, encoding="utf-8")
     problems = check_catalog(Catalog.for_root(tmp_path))
-    check(any("connectors.MIPI20" in text for text in problems), str(problems))
+    assert any("connectors.MIPI20" in text for text in problems), str(problems)
 
 
 @pytest.mark.parametrize(
@@ -430,14 +429,14 @@ def test_a_malformed_connector_is_refused(
     board = fresh_board() | {"connectors": connectors}
     with pytest.raises(SchemaError) as refused:
         parse_board(board)
-    check_in(message, str(refused.value))
+    assert message in str(refused.value)
 
 
 def test_a_section_that_is_no_mapping_is_reported() -> None:
     """`debug_pins` escrito como lista."""
     signals, problems = parse_debug_pins({"debug_pins": []})
-    check_equal(len(signals), 0)
-    check_equal(problems, ["debug_pins must be a mapping"])
+    assert len(signals) == 0
+    assert problems == ["debug_pins must be a mapping"]
 
 
 def test_a_block_without_io_keeps_its_pins(tmp_path: Path) -> None:

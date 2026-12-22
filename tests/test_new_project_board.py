@@ -6,7 +6,6 @@ from typing import Any, cast
 import pytest
 import yaml
 from new_project_support import vga, write_platform_data
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools.board_schema import Board, parse_board
 from riscv_tools.new_project.naming import snake
@@ -89,9 +88,10 @@ def test_the_memories_come_from_the_board_file(tmp_path: Path) -> None:
     """Tamanhos e tipos são os do `defaults.yaml` da placa."""
     write_platform_data(tmp_path, "de0-cv")
     found = load_board_defaults(tmp_path / ".", "de0-cv")
-    check_equal(
-        (found.instr_bytes, found.ram_kind, found.data_bytes),
-        (124 * 1024, "sdram", 64 * 1024 * 1024),
+    assert (found.instr_bytes, found.ram_kind, found.data_bytes) == (
+        124 * 1024,
+        "sdram",
+        64 * 1024 * 1024,
     )
 
 
@@ -125,26 +125,26 @@ def test_the_peripherals_follow_the_board(tmp_path: Path) -> None:
     target = _target(tmp_path)
     names = offered(_board("de0-cv"), target)
     for name in ("uart", "clint", "plic", "leds", "kbd", "mouse", "sd"):
-        check_in(name, names)
-    check_in("video", names)
-    check_not_in("i2c", names)
-    check_equal(names["kbd"].signals, ("PS2_CLK", "PS2_DAT"))
-    check_equal(names["leds"].signals, ("LEDR[9:0]",))
+        assert name in names
+    assert "video" in names
+    assert "i2c" not in names
+    assert names["kbd"].signals == ("PS2_CLK", "PS2_DAT")
+    assert names["leds"].signals == ("LEDR[9:0]",)
     mkr = offered(_board("mkr-vidor-4000"), target)
-    check_not_in("leds", mkr)
-    check_in("serial", mkr)
+    assert "leds" not in mkr
+    assert "serial" in mkr
 
 
 def test_the_pins_of_a_bus_set_its_fields(tmp_path: Path) -> None:
     """Chip do ADC, três fios do acelerômetro e cópias do papel."""
     target = _target(tmp_path)
     nano = offered(_board("de0-nano"), target)
-    check_equal(nano["adc"].block["chip"], "adc128s022")
-    check_equal(nano["accel"].block["three_wire"], True)
+    assert nano["adc"].block["chip"] == "adc128s022"
+    assert nano["accel"].block["three_wire"] is True
     de2 = offered(_board("de2-115"), target)
-    check_equal(de2["mouse"].block["device"], "mouse")
-    check_equal(de2["i2c1"].key, "I2C1")
-    check_equal(json_block(de2["mouse"].block)["base"], "0x80007100")
+    assert de2["mouse"].block["device"] == "mouse"
+    assert de2["i2c1"].key == "I2C1"
+    assert json_block(de2["mouse"].block)["base"] == "0x80007100"
 
 
 def test_the_block_is_written_in_the_order_asked(tmp_path: Path) -> None:
@@ -153,11 +153,11 @@ def test_the_block_is_written_in_the_order_asked(tmp_path: Path) -> None:
     groups = Offer("GPIO", {"kind": "gpio", "groups": [[0, 1], [2]]})
     text = block_text(("uart", "gpio", "leds"), {**offers, "gpio": groups})
     data = yaml.safe_load(text)["peripherals"]
-    check_equal(list(data), ["UART", "GPIO", "LEDS"])
-    check_equal(data["GPIO"]["groups"], [[0, 1], [2]])
-    check_equal(data["LEDS"]["groups"], "solo")
-    check_in("base: 0xC0000000", text)
-    check_equal(block_text((), offers), "peripherals: {}\n")
+    assert list(data) == ["UART", "GPIO", "LEDS"]
+    assert data["GPIO"]["groups"] == [[0, 1], [2]]
+    assert data["LEDS"]["groups"] == "solo"
+    assert "base: 0xC0000000" in text
+    assert block_text((), offers) == "peripherals: {}\n"
 
 
 def test_a_peripheral_the_board_lacks_is_refused(tmp_path: Path) -> None:
@@ -171,7 +171,7 @@ def test_a_peripheral_the_board_lacks_is_refused(tmp_path: Path) -> None:
 
 def test_snake() -> None:
     """Hifens viram sublinhados no VHDL."""
-    check_equal(snake("de0-cv"), "de0_cv")
+    assert snake("de0-cv") == "de0_cv"
 
 
 @pytest.mark.parametrize(

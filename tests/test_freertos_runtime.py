@@ -14,8 +14,6 @@ import pytest
 from freertos_support import freertos_platform
 from support import (
     GCC,
-    check_equal,
-    check_in,
     dump_platform,
     has_picolibc,
 )
@@ -99,8 +97,8 @@ def test_the_program_runs_with_and_without_the_a_extension(
     """Data, bss, TLS, a pilha e as operações atômicas funcionam."""
     _generate(tmp_path)
     done = _link(tmp_path, march)
-    check_equal(done.returncode, 0, done.stderr)
-    check_equal(_spike(tmp_path / "t.elf", march), 0)
+    assert done.returncode == 0, done.stderr
+    assert _spike(tmp_path / "t.elf", march) == 0
 
 
 def test_without_the_shim_a_core_without_a_does_not_link(
@@ -109,35 +107,35 @@ def test_without_the_shim_a_core_without_a_does_not_link(
     """As chamadas atômicas são o que o arquivo gerado fornece."""
     _generate(tmp_path)
     done = _link(tmp_path, "rv32im_zicsr", atomics=False)
-    check_equal(done.returncode, 1)
-    check_in("__atomic_", done.stderr)
+    assert done.returncode == 1
+    assert "__atomic_" in done.stderr
 
 
 def test_the_stack_ends_at_the_top_of_the_ram(tmp_path: Path) -> None:
     """`__stack_top` é o limite da RAM e o tamanho é o pedido."""
     _generate(tmp_path, stack_size="8K")
-    check_equal(_link(tmp_path, "rv32im_zicsr").returncode, 0)
+    assert _link(tmp_path, "rv32im_zicsr").returncode == 0
     found = _symbols(tmp_path / "t.elf")
-    check_equal(found["__stack_top"], 0x2FBE0)
-    check_equal(found["__stack_size"], 0x2000)
-    check_equal(found["__stack_bottom"], 0x2FBE0 - 0x2000)
+    assert found["__stack_top"] == 0x2FBE0
+    assert found["__stack_size"] == 0x2000
+    assert found["__stack_bottom"] == 0x2FBE0 - 0x2000
 
 
 def test_the_heap_lies_between_the_bss_and_the_stack(tmp_path: Path) -> None:
     """Sem `heap_size`, o heap ocupa o que o programa deixa livre."""
     _generate(tmp_path)
-    check_equal(_link(tmp_path, "rv32im_zicsr").returncode, 0)
+    assert _link(tmp_path, "rv32im_zicsr").returncode == 0
     found = _symbols(tmp_path / "t.elf")
-    check_equal(found["__heap_start"], found["__bss_end"])
-    check_equal(found["__heap_end"], found["__stack_bottom"])
+    assert found["__heap_start"] == found["__bss_end"]
+    assert found["__heap_end"] == found["__stack_bottom"]
 
 
 def test_a_heap_size_bounds_the_heap(tmp_path: Path) -> None:
     """Com `heap_size`, o heap termina esses bytes após o começo."""
     _generate(tmp_path, heap_size="16K")
-    check_equal(_link(tmp_path, "rv32im_zicsr").returncode, 0)
+    assert _link(tmp_path, "rv32im_zicsr").returncode == 0
     found = _symbols(tmp_path / "t.elf")
-    check_equal(found["__heap_end"] - found["__heap_start"], 0x4000)
+    assert found["__heap_end"] - found["__heap_start"] == 0x4000
 
 
 def test_the_atomics_build_with_the_warnings_as_errors(

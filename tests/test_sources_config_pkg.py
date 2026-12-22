@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-from support import check_equal
-
 from riscv_tools.sources import ordered_sources
 
 MOUNTS = ("Common-Components", "Core")
@@ -52,14 +50,13 @@ def test_the_generated_config_pkg_takes_the_place_of_the_default(
 ) -> None:
     """Um `config_pkg.vhd` gerado, antes das unidades que o usam."""
     _workspace(tmp_path)
-    check_equal(
-        ordered_sources(tmp_path, ["top"]),
+    assert ordered_sources(tmp_path, ["top"]) == (
         [
             "src/de0-cv/config_pkg.vhd",
             "Common-Components/src/counter64.vhd",
             "Core/src/core.vhd",
             "src/top.vhd",
-        ],
+        ]
     )
 
 
@@ -68,25 +65,23 @@ def test_the_generated_one_wins_when_it_is_listed_first(
 ) -> None:
     """O padrão que chega depois nunca toma o lugar."""
     _workspace(tmp_path)
-    check_equal(
-        ordered_sources(tmp_path, ["top_map_first"]),
+    assert ordered_sources(tmp_path, ["top_map_first"]) == (
         [
             "src/de0-cv/config_pkg.vhd",
             "Common-Components/src/counter64.vhd",
             "Core/src/core.vhd",
             "src/top.vhd",
-        ],
+        ]
     )
 
 
 def test_without_a_generated_one_the_default_stays(tmp_path: Path) -> None:
     """Um alvo sem pacote gerado fica com o padrão."""
     _workspace(tmp_path)
-    check_equal(
-        ordered_sources(tmp_path, ["Core/core"]),
+    assert ordered_sources(tmp_path, ["Core/core"]) == (
         [
             "Common-Components/src/config_pkg.vhd",
             "Common-Components/src/counter64.vhd",
             "Core/src/core.vhd",
-        ],
+        ]
     )

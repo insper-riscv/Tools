@@ -9,7 +9,6 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from support import check_equal
 
 from riscv_tools.board import BoardBusyError, BoardError, BoardLock
 from riscv_tools.board.lock import is_free, read_owner
@@ -28,10 +27,10 @@ def test_the_lock_records_its_owner_and_clears_it(tmp_path: Path) -> None:
         owner = read_owner(path)
         if owner is None:
             pytest.fail("no owner recorded")
-        check_equal(owner.pid > 0, True, "pid")
-        check_equal(is_free(path), False, "held")
-    check_equal(read_owner(path), None, "cleared")
-    check_equal(is_free(path), True, "free")
+        assert (owner.pid > 0) is True, "pid"
+        assert is_free(path) is False, "held"
+    assert read_owner(path) is None, "cleared"
+    assert is_free(path) is True, "free"
 
 
 def test_a_second_taker_fails_naming_the_owner(tmp_path: Path) -> None:
@@ -42,7 +41,7 @@ def test_a_second_taker_fails_naming_the_owner(tmp_path: Path) -> None:
         pytest.raises(BoardBusyError, match="held by") as raised,
     ):
         BoardLock(path).acquire()
-    check_equal(raised.value.case, 9, "case")
+    assert raised.value.case == 9, "case"
 
 
 @contextmanager
@@ -69,8 +68,8 @@ def test_a_plain_flock_holder_is_respected(tmp_path: Path) -> None:
     with plain_flock_holder(path, 30):
         with pytest.raises(BoardBusyError, match="did not record itself"):
             BoardLock(path).acquire()
-        check_equal(is_free(path), False, "busy")
-    check_equal(is_free(path), True, "free after the holder died")
+        assert is_free(path) is False, "busy"
+    assert is_free(path) is True, "free after the holder died"
 
 
 def test_the_wait_ends_when_the_lock_is_released(tmp_path: Path) -> None:
@@ -78,14 +77,14 @@ def test_the_wait_ends_when_the_lock_is_released(tmp_path: Path) -> None:
     path = tmp_path / "board.lock"
     with plain_flock_holder(path, 1), BoardLock(path, wait_s=10, poll_s=0.2):
         written = json.loads(path.read_text())
-        check_equal(written["pid"] > 0, True, "taken after the wait")
+        assert (written["pid"] > 0) is True, "taken after the wait"
 
 
 def test_looking_at_a_missing_lock_creates_nothing(tmp_path: Path) -> None:
     """O `board doctor` só olha e nenhum arquivo de trava surge."""
     path = tmp_path / "de0cv-ws.lock"
-    check_equal(is_free(path), True, "free")
-    check_equal(path.exists(), False, "not created")
+    assert is_free(path) is True, "free"
+    assert path.exists() is False, "not created"
 
 
 def test_a_symlink_in_place_of_the_lock_is_refused(tmp_path: Path) -> None:
@@ -98,7 +97,7 @@ def test_a_symlink_in_place_of_the_lock_is_refused(tmp_path: Path) -> None:
         BoardLock(path).acquire()
     with pytest.raises(BoardError, match="not a regular file"):
         is_free(path)
-    check_equal(target.read_text(), "keep me", "target")
+    assert target.read_text() == "keep me", "target"
 
 
 def test_a_fifo_in_place_of_the_lock_is_refused(tmp_path: Path) -> None:
@@ -115,11 +114,11 @@ def test_the_owner_is_not_read_through_a_link(tmp_path: Path) -> None:
     with BoardLock(target):
         path = tmp_path / "de0cv-ws.lock"
         path.symlink_to(target)
-        check_equal(read_owner(path), None, "link")
+        assert read_owner(path) is None, "link"
 
 
 def test_the_owner_is_not_read_from_a_fifo(tmp_path: Path) -> None:
     """Um FIFO não é aberto para leitura, o que bloquearia."""
     path = tmp_path / "de0cv-ws.lock"
     os.mkfifo(path)
-    check_equal(read_owner(path), None, "fifo")
+    assert read_owner(path) is None, "fifo"

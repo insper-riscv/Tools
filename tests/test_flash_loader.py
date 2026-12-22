@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal
 
 from riscv_tools import flash_loader, htif, rom_writer
 from riscv_tools.flash_loader import core as loader_core
@@ -61,9 +60,9 @@ def write_mif(path: Path, words: dict[int, int], depth: int) -> Path:
 
 def test_checksum_adds_each_word_and_its_address() -> None:
     """A soma acumula cada palavra e seu endereço, módulo 2**32."""
-    check_equal(flash_loader.image_checksum(0, [1, 2, 3]), 1 + 3 + 5)
-    check_equal(flash_loader.image_checksum(4, [1]), 5)
-    check_equal(flash_loader.image_checksum(0, [0xFFFFFFFF, 1]), 1)
+    assert flash_loader.image_checksum(0, [1, 2, 3]) == 1 + 3 + 5
+    assert flash_loader.image_checksum(4, [1]) == 5
+    assert flash_loader.image_checksum(0, [0xFFFFFFFF, 1]) == 1
 
 
 def test_load_image_passes_the_image_the_count_and_the_sum(
@@ -72,24 +71,24 @@ def test_load_image_passes_the_image_the_count_and_the_sum(
     """Uma sessão leva o arquivo, a contagem esperada e a soma."""
     flash_loader.load_image(LINK, [10, 20, 30], 2)
     (call,) = fake.calls
-    check_equal(call[0], "flash_loader.tcl")
-    check_equal(call[1], "load")
-    check_equal(call[2], 2)
-    check_equal(call[4:], (3, 10 + 2 + 20 + 3 + 30 + 4, "run"))
-    check_equal(fake.image, [10, 20, 30])
+    assert call[0] == "flash_loader.tcl"
+    assert call[1] == "load"
+    assert call[2] == 2
+    assert call[4:] == (3, 10 + 2 + 20 + 3 + 30 + 4, "run")
+    assert fake.image == [10, 20, 30]
 
 
 def test_load_image_can_leave_the_core_halted(fake: FakeTcl) -> None:
     """Sem reinício, o script é instruído a segurar o core."""
     flash_loader.load_image(LINK, [1], restart=False)
-    check_equal(fake.calls[0][-1], "hold")
+    assert fake.calls[0][-1] == "hold"
 
 
 @pytest.mark.usefixtures("fake")
 def test_read_words_parses_the_reply() -> None:
     """As palavras voltam na ordem dos endereços."""
     flash_loader.load_image(LINK, [7, 8, 9])
-    check_equal(flash_loader.read_words(LINK, 1, 2), [8, 9])
+    assert flash_loader.read_words(LINK, 1, 2) == [8, 9]
 
 
 def test_read_words_without_a_reply_fails(
@@ -110,20 +109,20 @@ def test_halt_and_release_use_the_script(fake: FakeTcl) -> None:
     """Os dois comandos são uma chamada do script."""
     flash_loader.halt(LINK)
     flash_loader.release(LINK)
-    check_equal([c[1] for c in fake.calls], ["halt", "run"])
+    assert [c[1] for c in fake.calls] == ["halt", "run"]
 
 
 def test_mif_words_fills_the_gaps_with_zeros(tmp_path: Path) -> None:
     """A imagem vai da palavra 0 à última definida no arquivo."""
     mif = write_mif(tmp_path / "a.mif", {0: 1, 3: 4}, 8)
-    check_equal(rom_writer.mif_words(mif), [1, 0, 0, 4])
+    assert rom_writer.mif_words(mif) == [1, 0, 0, 4]
 
 
 def test_method_from_config() -> None:
     """A chave escolhe o método, com mem_edit como padrão."""
-    check_equal(rom_writer.method_from_config({"quartus": {}}), "mem_edit")
+    assert rom_writer.method_from_config({"quartus": {}}) == "mem_edit"
     cfg = {"quartus": {"instr_write_method": "jtag_loader"}}
-    check_equal(rom_writer.method_from_config(cfg), "jtag_loader")
+    assert rom_writer.method_from_config(cfg) == "jtag_loader"
     with pytest.raises(ValueError, match="instr_write_method"):
         rom_writer.method_from_config({"quartus": {"instr_write_method": "x"}})
 
@@ -133,10 +132,10 @@ def test_write_rom_by_the_loader_restarts_the_core(
 ) -> None:
     """O método do loader grava uma cópia e informa o reinício."""
     mif = write_mif(tmp_path / "a.mif", {0: 5, 1: 6}, 4)
-    check(rom_writer.write_rom(LINK, [0, 2], mif, "jtag_loader"))
-    check_equal(fake.image, [5, 6])
-    check(
-        not rom_writer.write_rom(LINK, [0], mif, "jtag_loader", restart=False)
+    assert rom_writer.write_rom(LINK, [0, 2], mif, "jtag_loader")
+    assert fake.image == [5, 6]
+    assert not rom_writer.write_rom(
+        LINK, [0], mif, "jtag_loader", restart=False
     )
 
 
@@ -152,8 +151,8 @@ def test_write_rom_by_the_editor_writes_every_instance(
 
     monkeypatch.setattr(writer_core.mem_edit, "write_full_multi", record)
     mif = write_mif(tmp_path / "a.mif", {0: 1}, 2)
-    check(not rom_writer.write_rom(LINK, [0, 2], mif))
-    check_equal(seen, [(LINK, [0, 2], mif)])
+    assert not rom_writer.write_rom(LINK, [0, 2], mif)
+    assert seen == [(LINK, [0, 2], mif)]
 
 
 def test_an_empty_rom_list_is_only_written_by_the_loader(
@@ -170,8 +169,8 @@ def test_an_empty_rom_list_is_only_written_by_the_loader(
             "instr_mem_instances": no_instances,
         }
     }
-    check(rom_writer.write_rom_configured(LINK, cfg, mif))
-    check_equal(fake.image, [5])
+    assert rom_writer.write_rom_configured(LINK, cfg, mif)
+    assert fake.image == [5]
 
 
 class Board:
@@ -215,9 +214,7 @@ def run_one_test(
         "quartus": {"instr_write_method": method, "poll_interval_seconds": 0}
     }
     entry = {"mif": "a.mif", "timeout_s": 1}
-    check_equal(
-        jtag_run.run_test_via_jtag(cfg, LINK, entry, tmp_path), htif.PASS
-    )
+    assert jtag_run.run_test_via_jtag(cfg, LINK, entry, tmp_path) == htif.PASS
     return board.events
 
 
@@ -225,11 +222,12 @@ def test_the_pulse_follows_only_the_editor_write(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """O loader reinicia o core, então o host não dá o pulso."""
-    check_equal(
-        run_one_test(monkeypatch, "mem_edit", tmp_path),
-        ["clear", "write", "pulse"],
-    )
-    check_equal(
-        run_one_test(monkeypatch, "jtag_loader", tmp_path),
-        ["clear", "write"],
-    )
+    assert run_one_test(monkeypatch, "mem_edit", tmp_path) == [
+        "clear",
+        "write",
+        "pulse",
+    ]
+    assert run_one_test(monkeypatch, "jtag_loader", tmp_path) == [
+        "clear",
+        "write",
+    ]

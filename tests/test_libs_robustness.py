@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools import libs_build
 from riscv_tools.compiler import cxx
@@ -31,13 +30,13 @@ def test_the_gdbinit_is_written_under_a_lock_and_replaced(
     debug.write_gdbinit(tmp_path, {"a": "1"})
     first = (tmp_path / "gdbinit").stat().st_ino
     path = debug.write_gdbinit(tmp_path, {"b": "2"})
-    check_equal(taken, ["gdbinit", "gdbinit"])
-    check(path.stat().st_ino != first)
-    check_equal(
-        path.read_text(),
-        "set substitute-path a 1\nset substitute-path b 2\n",
+    assert taken == ["gdbinit", "gdbinit"]
+    assert path.stat().st_ino != first
+    assert (
+        path.read_text()
+        == "set substitute-path a 1\nset substitute-path b 2\n"
     )
-    check_equal(path.stat().st_mode & 0o777, 0o644)
+    assert path.stat().st_mode & 0o777 == 0o644
 
 
 def test_a_republish_never_shows_a_half_removed_folder(
@@ -54,8 +53,8 @@ def test_a_republish_never_shows_a_half_removed_folder(
                 "riscv_tools.libs_build.cache.shutil.rmtree", removed.append
             )
         cache.publish("key", scratch, lambda _: [])
-    check_equal((tmp_path / "key" / "file").read_text(), "new")
-    check(all(path != tmp_path / "key" for path in removed))
+    assert (tmp_path / "key" / "file").read_text() == "new"
+    assert all(path != tmp_path / "key" for path in removed)
 
 
 def test_a_folder_that_vanishes_during_the_check_is_not_cached(
@@ -67,7 +66,7 @@ def test_a_folder_that_vanishes_during_the_check_is_not_cached(
     def gone(folder: Path) -> list[str]:
         return [(folder / "missing").read_text()]
 
-    check(libs_build.Cache(tmp_path).lookup("key", gone) is None)
+    assert libs_build.Cache(tmp_path).lookup("key", gone) is None
 
 
 def test_a_folder_that_only_ends_alike_is_not_the_variant(
@@ -77,8 +76,8 @@ def test_a_folder_that_only_ends_alike_is_not_the_variant(
     found = tmp_path / "my_rv32i" / "ilp32" / "libstdc++.a"
     found.parent.mkdir(parents=True)
     found.write_text("")
-    check(not cxx.library_is_of_variant(str(found), "rv32i/ilp32"))
-    check(cxx.library_is_of_variant(str(found), "my_rv32i/ilp32"))
+    assert not cxx.library_is_of_variant(str(found), "rv32i/ilp32")
+    assert cxx.library_is_of_variant(str(found), "my_rv32i/ilp32")
 
 
 @pytest.mark.parametrize(
@@ -99,7 +98,7 @@ def test_the_variants_are_read_in_any_order(
 
     monkeypatch.setattr(Toolchain, "_ask", ask)
     found = toolchain.variants("rv32i", "ilp32")
-    check_equal([abi for _, abi in found], ["ilp32"])
+    assert [abi for _, abi in found] == ["ilp32"]
 
 
 @pytest.mark.parametrize(
@@ -112,7 +111,7 @@ def test_the_variants_are_read_in_any_order(
 )
 def test_one_extension_stays_once(march: str, expected: str) -> None:
     """A mesma extensão com outra caixa ou versão não se repete."""
-    check_equal(library_march(march), expected)
+    assert library_march(march) == expected
 
 
 def _rust(tmp_path: Path, stamp: object) -> RustKey:
@@ -128,15 +127,15 @@ def test_a_stamp_with_hashes_of_another_type_is_a_problem(
 ) -> None:
     """`sha256` que não é objeto é relatado, sem AttributeError."""
     key = _rust(tmp_path, {"sha256": ["x"]})
-    check_in("sha256", " ".join(verify(tmp_path, key)))
+    assert "sha256" in " ".join(verify(tmp_path, key))
 
 
 def test_the_specification_of_the_target_is_checked(tmp_path: Path) -> None:
     """Um `<target>.json` ausente ou alterado recusa a pasta."""
     key = _rust(tmp_path, {"sha256": {}})
     spec = tmp_path / "riscv64i-x.json"
-    check_in("riscv64i-x.json", " ".join(verify(tmp_path, key)))
+    assert "riscv64i-x.json" in " ".join(verify(tmp_path, key))
     spec.write_text('{"a": 2}')
-    check_in("riscv64i-x.json", " ".join(verify(tmp_path, key)))
+    assert "riscv64i-x.json" in " ".join(verify(tmp_path, key))
     spec.write_text(key.target.spec)
-    check("riscv64i-x.json" not in " ".join(verify(tmp_path, key)))
+    assert "riscv64i-x.json" not in " ".join(verify(tmp_path, key))

@@ -4,7 +4,6 @@ import argparse
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_false, check_in
 
 from riscv_tools import cli
 from riscv_tools.cli.vhdl_style_cmd import (
@@ -165,27 +164,23 @@ def _line_of(text: str, needle: str) -> int:
 
 def test_a_conforming_file_has_no_violation(tmp_path: Path) -> None:
     """Um arquivo que segue o guia passa em todas as regras."""
-    check_false(_violations(tmp_path, GOOD))
+    assert not _violations(tmp_path, GOOD)
 
 
 def test_header_is_required(tmp_path: Path) -> None:
     """Arquivo sem o bloco de cabeçalho é acusado na linha 1."""
     problems = _violations(tmp_path, GOOD.removeprefix(HEADER))
-    check_equal(_lines_of(problems, "header_900"), [1])
-    check_in("cabeçalho", problems[0])
+    assert _lines_of(problems, "header_900") == [1]
+    assert "cabeçalho" in problems[0]
 
 
 def test_header_needs_description_and_closing_line(tmp_path: Path) -> None:
     """Cabeçalho sem texto ou sem a barra final falha."""
     body = GOOD.removeprefix(HEADER)
-    check_equal(
-        _rule_lines(tmp_path, f"{BAR}\n{BAR}\n{body}", "header_900"),
-        [1],
-    )
-    check_equal(
-        _rule_lines(tmp_path, f"{BAR}\n-- texto\n{body}", "header_900"),
-        [1],
-    )
+    assert _rule_lines(tmp_path, f"{BAR}\n{BAR}\n{body}", "header_900") == [1]
+    assert _rule_lines(tmp_path, f"{BAR}\n-- texto\n{body}", "header_900") == [
+        1
+    ]
 
 
 def test_header_has_no_minimum_width(tmp_path: Path) -> None:
@@ -194,7 +189,7 @@ def test_header_has_no_minimum_width(tmp_path: Path) -> None:
     for width in (40, 100):
         line = "-- " + "=" * (width - 3)
         problems = _violations(tmp_path, f"{line}\n-- texto\n{line}\n{body}")
-        check_equal(_lines_of(problems, "header_900"), [])
+        assert not _lines_of(problems, "header_900")
 
 
 def test_libraries_allow_only_the_two_packages(tmp_path: Path) -> None:
@@ -203,31 +198,29 @@ def test_libraries_allow_only_the_two_packages(tmp_path: Path) -> None:
         "use ieee.std_logic_1164.all;",
         "use ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;",
     )
-    check_equal(_rule_lines(tmp_path, text, "library_900"), [])
+    assert not _rule_lines(tmp_path, text, "library_900")
     text = GOOD.replace(
         "use ieee.std_logic_1164.all;",
         "use ieee.std_logic_1164.all;\nuse ieee.std_logic_arith.all;",
     )
     problems = _violations(tmp_path, text)
-    check_equal(
-        _lines_of(problems, "library_900"),
-        [_line_of(text, "std_logic_arith")],
-    )
-    check_in("ieee.std_logic_arith", problems[0])
+    assert _lines_of(problems, "library_900") == [
+        _line_of(text, "std_logic_arith")
+    ]
+    assert "ieee.std_logic_arith" in problems[0]
 
 
 def test_component_is_forbidden_but_not_in_comments(tmp_path: Path) -> None:
     """Declarar component falha. A palavra num comentário não."""
-    check_equal(_rule_lines(tmp_path, GOOD, "component_900"), [])
+    assert not _rule_lines(tmp_path, GOOD, "component_900")
     text = GOOD.replace(
         "    -- Sinal interno\n",
-        "    component other is\n    end component other;\n"
-        "    -- Sinal interno\n",
+        "    component other is\n    end component other;\n    -- Sinal "
+        "interno\n",
     )
-    check_equal(
-        _rule_lines(tmp_path, text, "component_900"),
-        [_line_of(text, "component other")],
-    )
+    assert _rule_lines(tmp_path, text, "component_900") == [
+        _line_of(text, "component other")
+    ]
 
 
 def test_component_has_no_exception_for_generated_wrappers(
@@ -241,11 +234,10 @@ def test_component_has_no_exception_for_generated_wrappers(
     )
     _write(tmp_path, "src/pll/pll.vhd", text)
     problems = check_vhdl_style(tmp_path)
-    check_equal(
-        _lines_of(problems, "component_900"),
-        [_line_of(text, "component pll_0002")],
-    )
-    check_in("src/pll/pll.vhd", problems[0])
+    assert _lines_of(problems, "component_900") == [
+        _line_of(text, "component pll_0002")
+    ]
+    assert "src/pll/pll.vhd" in problems[0]
 
 
 def test_component_instance_is_forbidden(tmp_path: Path) -> None:
@@ -253,24 +245,22 @@ def test_component_instance_is_forbidden(tmp_path: Path) -> None:
     text = GOOD.replace(
         "inst_sub : entity work.other", "inst_sub : component other"
     )
-    check_equal(
-        _rule_lines(tmp_path, text, "component_900"),
-        [_line_of(text, "component other")],
-    )
+    assert _rule_lines(tmp_path, text, "component_900") == [
+        _line_of(text, "component other")
+    ]
 
 
 def test_port_map_must_associate_by_name(tmp_path: Path) -> None:
     """Cada associação posicional de um `port map` falha."""
     text = GOOD.replace("i_a => i_d0,", "i_d0,")
-    check_equal(
-        _rule_lines(tmp_path, text, "port_map_900"),
-        [_line_of(text, "i_d0,")],
-    )
+    assert _rule_lines(tmp_path, text, "port_map_900") == [
+        _line_of(text, "i_d0,")
+    ]
     text = GOOD.replace(
         "i_a => i_d0,\n            o_b => o_out", "i_d0, o_out"
     )
     line = _line_of(text, "i_d0, o_out")
-    check_equal(_rule_lines(tmp_path, text, "port_map_900"), [line, line])
+    assert _rule_lines(tmp_path, text, "port_map_900") == [line, line]
 
 
 def test_docstrings_are_needed_above_each_declaration(
@@ -278,37 +268,32 @@ def test_docstrings_are_needed_above_each_declaration(
 ) -> None:
     """Falta de comentário, comentário no fim e separador falham."""
     text = GOOD.replace("    -- Sinal interno\n", "")
-    check_equal(
-        _rule_lines(tmp_path, text, "docstring_900"),
-        [_line_of(text, "signal sel")],
-    )
+    assert _rule_lines(tmp_path, text, "docstring_900") == [
+        _line_of(text, "signal sel")
+    ]
     text = GOOD.replace(
         "    -- Sinal interno\n    signal sel : std_logic;",
         "    signal sel : std_logic; -- Sinal interno",
     )
-    check_equal(
-        _rule_lines(tmp_path, text, "docstring_900"),
-        [_line_of(text, "signal sel")],
-    )
+    assert _rule_lines(tmp_path, text, "docstring_900") == [
+        _line_of(text, "signal sel")
+    ]
     text = GOOD.replace("    -- Sinal interno\n", f"    {BAR}\n")
-    check_equal(
-        _rule_lines(tmp_path, text, "docstring_900"),
-        [_line_of(text, "signal sel")],
-    )
+    assert _rule_lines(tmp_path, text, "docstring_900") == [
+        _line_of(text, "signal sel")
+    ]
 
 
 def test_docstrings_cover_generics_and_ports(tmp_path: Path) -> None:
     """Cada generic e porta precisa do próprio comentário."""
     text = GOOD.replace("        -- Largura em bits dos barramentos\n", "")
-    check_equal(
-        _rule_lines(tmp_path, text, "docstring_900"),
-        [_line_of(text, "DATA_WIDTH :")],
-    )
+    assert _rule_lines(tmp_path, text, "docstring_900") == [
+        _line_of(text, "DATA_WIDTH :")
+    ]
     text = GOOD.replace("        -- Bit seletor\n", "")
-    check_equal(
-        _rule_lines(tmp_path, text, "docstring_900"),
-        [_line_of(text, "i_sel :")],
-    )
+    assert _rule_lines(tmp_path, text, "docstring_900") == [
+        _line_of(text, "i_sel :")
+    ]
 
 
 def test_docstrings_skip_subprogram_parameters(tmp_path: Path) -> None:
@@ -319,28 +304,28 @@ def test_docstrings_skip_subprogram_parameters(tmp_path: Path) -> None:
         "    begin\n        return x + 1;\n    end function inc;\n"
         "    -- Sinal interno\n",
     )
-    check_equal(_rule_lines(tmp_path, text, "docstring_900"), [])
+    assert not _rule_lines(tmp_path, text, "docstring_900")
 
 
 def test_real_memory_signals_before_the_fix_pass(tmp_path: Path) -> None:
     """Um comentário para cinco nomes é uma só declaração."""
     problems = _violations(tmp_path, HEADER + ENTITY + ORIGINAL_SIGNALS)
-    check_equal(_lines_of(problems, "docstring_900"), [])
+    assert not _lines_of(problems, "docstring_900")
 
 
 def test_real_memory_signals_after_the_fix_fail(tmp_path: Path) -> None:
     """Os quatro nomes que a correção separou perdem o comentário."""
     problems = _violations(tmp_path, HEADER + ENTITY + FIXED_SIGNALS)
     lines = _lines_of(problems, "docstring_900")
-    check_equal(len(lines), 4)
-    check_equal(lines, list(range(lines[0], lines[0] + 4)))
-    check_in("signal", problems[0])
+    assert len(lines) == 4
+    assert lines == list(range(lines[0], lines[0] + 4))
+    assert "signal" in problems[0]
 
 
 def test_real_insper_signals_after_the_fix_fail(tmp_path: Path) -> None:
     """Três sinais do SoC perdem o comentário e dois o mantêm."""
     problems = _violations(tmp_path, HEADER + ENTITY + FIXED_IRQ_SIGNALS)
-    check_equal(len(_lines_of(problems, "docstring_900")), 2)
+    assert len(_lines_of(problems, "docstring_900")) == 2
 
 
 def test_ports_and_names_come_from_the_vsg_rules(tmp_path: Path) -> None:
@@ -349,14 +334,14 @@ def test_ports_and_names_come_from_the_vsg_rules(tmp_path: Path) -> None:
     text = text.replace("state_t", "state").replace("inst_sub", "sub")
     problems = _violations(tmp_path, text)
     for rule in ("port_600", "constant_004", "type_600", "instantiation_601"):
-        check(_lines_of(problems, rule), rule)
+        assert _lines_of(problems, rule), rule
 
 
 def test_vendor_code_is_left_out(tmp_path: Path) -> None:
     """Os arquivos de `vendor/` não são listados."""
     _write(tmp_path, "src/uart/vendor/x.vhd", "entity x is end;\n")
     _write(tmp_path, "src/a.vhd", GOOD)
-    check_equal(vhdl_files(tmp_path), ["src/a.vhd"])
+    assert vhdl_files(tmp_path) == ["src/a.vhd"]
 
 
 def test_quartus_megafunction_files_are_listed(tmp_path: Path) -> None:
@@ -364,7 +349,7 @@ def test_quartus_megafunction_files_are_listed(tmp_path: Path) -> None:
     _write(tmp_path, "src/a.vhd", GOOD)
     _write(tmp_path, "src/b.vhd", "library altera_mf;\n" + GOOD)
     _write(tmp_path, "src/c.vhd", "-- Megafunction Wizard\n" + GOOD)
-    check_equal(vhdl_files(tmp_path), ["src/a.vhd", "src/b.vhd", "src/c.vhd"])
+    assert vhdl_files(tmp_path) == ["src/a.vhd", "src/b.vhd", "src/c.vhd"]
 
 
 PROCESS_GOOD = GOOD.replace(
@@ -391,8 +376,8 @@ def test_process_label_with_the_prefix_passes(
     """Rótulo que começa com `proc_` passa, com ou sem fim `_proc`."""
     text = PROCESS_GOOD.replace("proc_x", label)
     problems = _full(tmp_path, text)
-    check_equal(_lines_of(problems, "process_036"), [])
-    check_equal(_lines_of(problems, "process_600"), [])
+    assert not _lines_of(problems, "process_036")
+    assert not _lines_of(problems, "process_600")
 
 
 @pytest.mark.parametrize("label", ["x", "p_x"])
@@ -402,10 +387,10 @@ def test_process_label_without_the_prefix_fails(
     """O rótulo e o do `end process` são acusados."""
     text = PROCESS_GOOD.replace("proc_x", label)
     problems = _full(tmp_path, text)
-    check_equal(
-        _lines_of(problems, "process_036"),
-        [_line_of(text, "process (i_d0)"), _line_of(text, "end process")],
-    )
+    assert _lines_of(problems, "process_036") == [
+        _line_of(text, "process (i_d0)"),
+        _line_of(text, "end process"),
+    ]
 
 
 def test_process_without_a_label_fails(tmp_path: Path) -> None:
@@ -413,7 +398,7 @@ def test_process_without_a_label_fails(tmp_path: Path) -> None:
     text = PROCESS_GOOD.replace("proc_x : process", "process").replace(
         "end process proc_x", "end process"
     )
-    check(_lines_of(_full(tmp_path, text), "process_016"), "process_016")
+    assert _lines_of(_full(tmp_path, text), "process_016"), "process_016"
 
 
 def test_the_other_prefix_rules_apply_their_prefix(tmp_path: Path) -> None:
@@ -422,15 +407,15 @@ def test_the_other_prefix_rules_apply_their_prefix(tmp_path: Path) -> None:
     text = text.replace("o_out", "i_out")
     problems = _full(tmp_path, text)
     for rule in ("port_600", "port_601", "instantiation_601"):
-        check(_lines_of(problems, rule), rule)
+        assert _lines_of(problems, rule), rule
     text = GOOD.replace(
         "    inst_sub",
-        "    g_x : for k in 0 to 1 generate\n    end generate g_x;\n\n"
-        "    inst_sub",
+        "    g_x : for k in 0 to 1 generate\n    end generate g_x;\n\n    "
+        "inst_sub",
     )
-    check(_lines_of(_full(tmp_path, text), "generate_017"), "generate_017")
+    assert _lines_of(_full(tmp_path, text), "generate_017"), "generate_017"
     text = text.replace("g_x", "gen_x")
-    check_equal(_lines_of(_full(tmp_path, text), "generate_017"), [])
+    assert not _lines_of(_full(tmp_path, text), "generate_017")
 
 
 @pytest.mark.parametrize("name", ["altsyncram", "sld_virtual_jtag"])
@@ -440,8 +425,8 @@ def test_vendor_primitive_component_is_accepted(
     """Uma primitiva listada passa com a biblioteca visível."""
     text = MEGAFUNCTION.format(name=name)
     problems = _full(tmp_path, text)
-    check_equal(_lines_of(problems, "component_900"), [])
-    check_equal(_lines_of(problems, "instantiation_034"), [])
+    assert not _lines_of(problems, "component_900")
+    assert not _lines_of(problems, "instantiation_034")
 
 
 def test_vendor_primitive_instance_without_keyword_is_accepted(
@@ -452,7 +437,7 @@ def test_vendor_primitive_instance_without_keyword_is_accepted(
         "library ieee;",
         "library ieee;\nuse altera_mf.altera_mf_components.all;",
     ).replace("inst_sub : entity work.other", "inst_sub : altsyncram")
-    check_equal(_rule_lines(tmp_path, text, "component_900"), [])
+    assert not _rule_lines(tmp_path, text, "component_900")
 
 
 def test_vendor_primitive_component_declaration_is_accepted(
@@ -464,7 +449,7 @@ def test_vendor_primitive_component_declaration_is_accepted(
         "    component altsyncram is\n    end component altsyncram;\n"
         "    -- Sinal interno\n",
     )
-    check_equal(_rule_lines(tmp_path, text, "component_900"), [])
+    assert not _rule_lines(tmp_path, text, "component_900")
 
 
 @pytest.mark.parametrize(
@@ -477,7 +462,7 @@ def test_asic_macro_component_needs_no_library(
     text = GOOD.replace(
         "inst_sub : entity work.other", f"inst_sub : component {name}"
     )
-    check_equal(_rule_lines(tmp_path, text, "component_900"), [])
+    assert not _rule_lines(tmp_path, text, "component_900")
 
 
 def test_generated_pll_component_needs_no_library(tmp_path: Path) -> None:
@@ -486,7 +471,7 @@ def test_generated_pll_component_needs_no_library(tmp_path: Path) -> None:
         "inst_sub : entity work.other",
         "inst_sub : component sdram_platform_pll",
     )
-    check_equal(_rule_lines(tmp_path, text, "component_900"), [])
+    assert not _rule_lines(tmp_path, text, "component_900")
 
 
 def test_vendor_primitive_needs_the_library(tmp_path: Path) -> None:
@@ -494,10 +479,9 @@ def test_vendor_primitive_needs_the_library(tmp_path: Path) -> None:
     text = GOOD.replace(
         "inst_sub : entity work.other", "inst_sub : component altsyncram"
     )
-    check_equal(
-        _rule_lines(tmp_path, text, "component_900"),
-        [_line_of(text, "altsyncram")],
-    )
+    assert _rule_lines(tmp_path, text, "component_900") == [
+        _line_of(text, "altsyncram")
+    ]
 
 
 @pytest.mark.parametrize("name", ["meu_bloco", "pll_0002"])
@@ -506,10 +490,9 @@ def test_component_outside_the_list_is_reported(
 ) -> None:
     """Bloco nosso e PLL gerado falham mesmo com a biblioteca."""
     text = MEGAFUNCTION.format(name=name)
-    check_equal(
-        _rule_lines(tmp_path, text, "component_900"),
-        [_line_of(text, name)],
-    )
+    assert _rule_lines(tmp_path, text, "component_900") == [
+        _line_of(text, name)
+    ]
 
 
 def test_aligned_others_arrow_is_not_reported(tmp_path: Path) -> None:
@@ -520,9 +503,7 @@ def test_aligned_others_arrow_is_not_reported(tmp_path: Path) -> None:
         "    signal vec : std_logic_vector(3 downto 0)"
         " := (others           => '0');",
     )
-    check_equal(
-        _lines_of(_full(tmp_path, text), "element_association_100"), []
-    )
+    assert not _lines_of(_full(tmp_path, text), "element_association_100")
 
 
 def test_instance_by_component_name_is_forbidden(tmp_path: Path) -> None:
@@ -530,10 +511,9 @@ def test_instance_by_component_name_is_forbidden(tmp_path: Path) -> None:
     text = GOOD.replace(
         "inst_sub : entity work.other", "inst_sub : altsyncram"
     )
-    check_equal(
-        _rule_lines(tmp_path, text, "component_900"),
-        [_line_of(text, "altsyncram")],
-    )
+    assert _rule_lines(tmp_path, text, "component_900") == [
+        _line_of(text, "altsyncram")
+    ]
 
 
 def test_paths_yaml_can_leave_out_more_files(tmp_path: Path) -> None:
@@ -545,7 +525,7 @@ def test_paths_yaml_can_leave_out_more_files(tmp_path: Path) -> None:
         "paths.yaml",
         "tree:\n  vhdl_style:\n    exclude: [src/gerado/*.vhd]\n",
     )
-    check_equal(vhdl_files(tmp_path), ["src/b.vhd"])
+    assert vhdl_files(tmp_path) == ["src/b.vhd"]
 
 
 def test_the_scope_is_src_and_the_tests_folder(tmp_path: Path) -> None:
@@ -558,7 +538,7 @@ def test_the_scope_is_src_and_the_tests_folder(tmp_path: Path) -> None:
         "x.vhd",
     ):
         _write(tmp_path, name, GOOD)
-    check_equal(vhdl_files(tmp_path), ["src/a/b/c.vhd", "tests/vhdl/t.vhd"])
+    assert vhdl_files(tmp_path) == ["src/a/b/c.vhd", "tests/vhdl/t.vhd"]
 
 
 def test_submodules_are_left_out(tmp_path: Path) -> None:
@@ -570,15 +550,15 @@ def test_submodules_are_left_out(tmp_path: Path) -> None:
         ".gitmodules",
         '[submodule "common"]\n\tpath = src/common\n\turl = x\n',
     )
-    check_equal(vhdl_files(tmp_path), ["src/b.vhd"])
+    assert vhdl_files(tmp_path) == ["src/b.vhd"]
 
 
 def test_board_files_are_listed_apart(tmp_path: Path) -> None:
     """Os topos de `cyclone-v/` só vêm com `board`."""
     _write(tmp_path, "src/a.vhd", GOOD)
     _write(tmp_path, "src/Cyclone-V/top.vhd", GOOD)
-    check_equal(vhdl_files(tmp_path), ["src/a.vhd"])
-    check_equal(vhdl_files(tmp_path, board=True), ["src/Cyclone-V/top.vhd"])
+    assert vhdl_files(tmp_path) == ["src/a.vhd"]
+    assert vhdl_files(tmp_path, board=True) == ["src/Cyclone-V/top.vhd"]
 
 
 def test_board_files_follow_the_rules_but_not_the_naming(
@@ -588,9 +568,9 @@ def test_board_files_follow_the_rules_but_not_the_naming(
     body = GOOD.removeprefix(HEADER)
     pins = body.replace("i_sel", "KEY").replace("WIDTH_MAX", "width_max")
     _write(tmp_path, "src/cyclone-v/top.vhd", HEADER + pins)
-    check_false(check_vhdl_style(tmp_path))
+    assert not check_vhdl_style(tmp_path)
     _write(tmp_path, "src/cyclone-v/top.vhd", pins)
-    check_equal(_lines_of(check_vhdl_style(tmp_path), "header_900"), [1])
+    assert _lines_of(check_vhdl_style(tmp_path), "header_900") == [1]
 
 
 def test_the_gate_accepts_what_only_the_full_check_rejects(
@@ -599,25 +579,24 @@ def test_the_gate_accepts_what_only_the_full_check_rejects(
     """Uma linha longa passa no portão e falha no `full`."""
     text = GOOD.replace("    -- Sinal interno\n", "    -- " + "x" * 130 + "\n")
     _write(tmp_path, "src/x.vhd", text)
-    check_false(check_vhdl_style(tmp_path))
+    assert not check_vhdl_style(tmp_path)
     problems = check_vhdl_style(tmp_path, full=True)
-    check_in("length_001", "\n".join(problems))
+    assert "length_001" in "\n".join(problems)
 
 
 def test_the_packaged_data_exist() -> None:
     """A configuração, a camada e as regras locais são arquivos."""
-    check(CONFIG.is_file())
-    check(BOARD_CONFIG.is_file())
+    assert CONFIG.is_file()
+    assert BOARD_CONFIG.is_file()
     names = {path.name for path in LOCAL_RULES.glob("*_900.py")}
-    check_equal(
-        names,
+    assert names == (
         {
             "header_900.py",
             "library_900.py",
             "component_900.py",
             "port_map_900.py",
             "docstring_900.py",
-        },
+        }
     )
 
 
@@ -625,7 +604,7 @@ def test_local_rule_messages_are_in_portuguese(tmp_path: Path) -> None:
     """As mensagens citam a seção do CONTRIBUTING."""
     text = GOOD.replace("i_a => i_d0,", "i_d0,")
     problems = _violations(tmp_path, text)
-    check_in("CONTRIBUTING", problems[0])
+    assert "CONTRIBUTING" in problems[0]
 
 
 def _args(root: Path, **extra: object) -> argparse.Namespace:
@@ -639,12 +618,12 @@ def test_cmd_check_vhdl_style_exit_status(
     """O comando imprime OK ou sai com 1 listando as violações."""
     _write(tmp_path, "src/x.vhd", GOOD)
     cmd_check_vhdl_style(_args(tmp_path))
-    check_in("vhdl style OK", capsys.readouterr().out)
+    assert "vhdl style OK" in capsys.readouterr().out
     _write(tmp_path, "src/x.vhd", ENTITY)
     with pytest.raises(SystemExit) as raised:
         cmd_check_vhdl_style(_args(tmp_path))
-    check_equal(raised.value.code, 1)
-    check_in("header_900", capsys.readouterr().err)
+    assert raised.value.code == 1
+    assert "header_900" in capsys.readouterr().err
 
 
 def test_the_vsg_subcommands_print_paths_and_files(
@@ -652,14 +631,14 @@ def test_the_vsg_subcommands_print_paths_and_files(
 ) -> None:
     """Os subcomandos imprimem a config, as regras e os arquivos."""
     cmd_vsg_config(_args(tmp_path))
-    check_equal(capsys.readouterr().out.strip(), str(CONFIG))
+    assert capsys.readouterr().out.strip() == str(CONFIG)
     cmd_vsg_config(argparse.Namespace(board=True))
-    check_equal(capsys.readouterr().out.strip(), str(BOARD_CONFIG))
+    assert capsys.readouterr().out.strip() == str(BOARD_CONFIG)
     cmd_vsg_rules(_args(tmp_path))
-    check_equal(capsys.readouterr().out.strip(), str(LOCAL_RULES))
+    assert capsys.readouterr().out.strip() == str(LOCAL_RULES)
     _write(tmp_path, "src/x.vhd", GOOD)
     cmd_vhdl_files(_args(tmp_path))
-    check_equal(capsys.readouterr().out.strip(), "src/x.vhd")
+    assert capsys.readouterr().out.strip() == "src/x.vhd"
 
 
 def test_the_subcommands_are_registered_without_a_config(
@@ -674,13 +653,13 @@ def test_the_subcommands_are_registered_without_a_config(
             "sys.argv", ["riscv-tools", "--root", str(tmp_path), command]
         )
         cli.main()
-    check_in("src/x.vhd", capsys.readouterr().out)
+    assert "src/x.vhd" in capsys.readouterr().out
 
 
 def test_an_empty_file_is_reported_not_a_crash(tmp_path: Path) -> None:
     """Um `.vhd` vazio não tem cabeçalho."""
     problems = _violations(tmp_path, "")
-    check_equal(_lines_of(problems, "header_900"), [1])
+    assert _lines_of(problems, "header_900") == [1]
 
 
 @pytest.mark.parametrize(
@@ -693,8 +672,8 @@ def test_the_messages_cite_section_three(tmp_path: Path, rule: str) -> None:
     )
     problems = _violations(tmp_path, text)
     found = [line for line in problems if f"){rule} -- " in line]
-    check(bool(found))
-    check(all("seção 3)" in line for line in found))
+    assert bool(found)
+    assert all("seção 3)" in line for line in found)
 
 
 @pytest.mark.parametrize(
@@ -707,5 +686,5 @@ def test_the_tops_of_every_family_are_apart(
     for name in (f"src/{family}/p/top.vhd", "src/test/board/de0-cv/sim.vhd"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text("")
-    check_equal(vhdl_files(tmp_path, board=True), [f"src/{family}/p/top.vhd"])
-    check_equal(vhdl_files(tmp_path), ["src/test/board/de0-cv/sim.vhd"])
+    assert vhdl_files(tmp_path, board=True) == [f"src/{family}/p/top.vhd"]
+    assert vhdl_files(tmp_path) == ["src/test/board/de0-cv/sim.vhd"]

@@ -5,11 +5,6 @@ from pathlib import Path
 
 import pytest
 from support import (
-    check,
-    check_equal,
-    check_false,
-    check_in,
-    check_not_in,
     run_check_tree_main,
 )
 
@@ -63,7 +58,7 @@ def _conforming(root: Path) -> None:
 def test_a_conforming_tree_has_no_problem(tmp_path: Path) -> None:
     """Um repositório que cumpre todas as regras passa."""
     _conforming(tmp_path)
-    check_false(check_tree(tmp_path, "core"))
+    assert not check_tree(tmp_path, "core")
 
 
 def test_standard_files_reports_each_missing_file(tmp_path: Path) -> None:
@@ -72,12 +67,11 @@ def test_standard_files_reports_each_missing_file(tmp_path: Path) -> None:
     (tmp_path / "CITATION.cff").unlink()
     (tmp_path / "formal" / "run.py").unlink()
     problems = check_tree(tmp_path, "core", ["standard-files"])
-    check_equal(
-        problems,
+    assert problems == (
         [
             "standard-files missing CITATION.cff",
             "standard-files missing formal/run.py",
-        ],
+        ]
     )
 
 
@@ -85,7 +79,7 @@ def test_common_components_needs_no_formal_folder(tmp_path: Path) -> None:
     """O tipo sem provas não é cobrado de `formal/run.py`."""
     _conforming(tmp_path)
     (tmp_path / "formal" / "run.py").unlink()
-    check_false(check_tree(tmp_path, "common-components"))
+    assert not check_tree(tmp_path, "common-components")
 
 
 def test_the_shell_runner_still_counts_during_the_move(tmp_path: Path) -> None:
@@ -93,17 +87,16 @@ def test_the_shell_runner_still_counts_during_the_move(tmp_path: Path) -> None:
     _conforming(tmp_path)
     (tmp_path / "formal" / "run.py").unlink()
     _write(tmp_path / "formal" / "run.sh")
-    check_false(check_tree(tmp_path, "core"))
+    assert not check_tree(tmp_path, "core")
 
 
 def test_a_formal_kind_without_any_runner_is_reported(tmp_path: Path) -> None:
     """Sem `run.py` e `run.sh`, o problema cita `run.py`."""
     _conforming(tmp_path)
     (tmp_path / "formal" / "run.py").unlink()
-    check_equal(
-        check_tree(tmp_path, "core", ["standard-files"]),
-        ["standard-files missing formal/run.py"],
-    )
+    assert check_tree(tmp_path, "core", ["standard-files"]) == [
+        "standard-files missing formal/run.py"
+    ]
 
 
 def test_language_pairs_reports_a_missing_half(tmp_path: Path) -> None:
@@ -111,10 +104,9 @@ def test_language_pairs_reports_a_missing_half(tmp_path: Path) -> None:
     _conforming(tmp_path)
     (tmp_path / "README.en.md").unlink()
     problems = check_tree(tmp_path, "core", ["language-pairs"])
-    check_equal(
-        problems,
-        ["language-pairs missing README.en.md, the pair of its other half"],
-    )
+    assert problems == [
+        "language-pairs missing README.en.md, the pair of its other half"
+    ]
 
 
 def test_language_pairs_reports_a_document_without_its_mirror(
@@ -125,13 +117,12 @@ def test_language_pairs_reports_a_document_without_its_mirror(
     _write(tmp_path / "docs" / "pt-br" / "ISA" / "I" / "alu.md")
     _write(tmp_path / "docs" / "en" / "pipeline" / "extra.md")
     problems = check_tree(tmp_path, "core", ["language-pairs"])
-    check_equal(
-        problems,
+    assert problems == (
         [
             "language-pairs missing docs/en/ISA/I/alu.md, mirror of pt-br",
-            "language-pairs missing docs/pt-br/pipeline/extra.md,"
-            " mirror of en",
-        ],
+            "language-pairs missing docs/pt-br/pipeline/extra.md, mirror of "
+            "en",
+        ]
     )
 
 
@@ -141,13 +132,12 @@ def test_vhdl_location_reports_a_file_outside_src(tmp_path: Path) -> None:
     _write(tmp_path / "common" / "adder.vhd")
     _write(tmp_path / "top.vhd")
     problems = check_tree(tmp_path, "core", ["vhdl-location"])
-    check_equal(
-        problems,
+    assert problems == (
         [
             "vhdl-location top.vhd is outside src/, base/src/ and tests/vhdl/",
-            "vhdl-location common/adder.vhd is outside src/, base/src/"
-            " and tests/vhdl/",
-        ],
+            "vhdl-location common/adder.vhd is outside src/, base/src/ and "
+            "tests/vhdl/",
+        ]
     )
 
 
@@ -157,7 +147,7 @@ def test_vhdl_location_accepts_the_shared_base_folder(
     """Um `.vhd` em `base/src/` está numa pasta feita para ele."""
     _conforming(tmp_path)
     _write(tmp_path / "base" / "src" / "soc" / "soc.vhd")
-    check_equal(check_tree(tmp_path, "core", ["vhdl-location"]), [])
+    assert not check_tree(tmp_path, "core", ["vhdl-location"])
 
 
 def test_vhdl_location_leaves_out_build_output_and_submodules(
@@ -168,7 +158,7 @@ def test_vhdl_location_leaves_out_build_output_and_submodules(
     _write(tmp_path / "build" / "work" / "gen.vhd")
     _write(tmp_path / "other" / "x.vhd")
     _write(tmp_path / "other" / ".git")
-    check_false(check_tree(tmp_path, "core", ["vhdl-location"]))
+    assert not check_tree(tmp_path, "core", ["vhdl-location"])
 
 
 def test_common_submodule_requires_the_mount_at_src_common(
@@ -180,10 +170,9 @@ def test_common_submodule_requires_the_mount_at_src_common(
         GITMODULES.replace("src/common", "Common-Components")
     )
     problems = check_tree(tmp_path, "core", ["common-submodule"])
-    check_equal(
-        problems,
-        ["common-submodule src/common is not declared in .gitmodules"],
-    )
+    assert problems == [
+        "common-submodule src/common is not declared in .gitmodules"
+    ]
 
 
 def test_common_submodule_requires_the_right_repository(
@@ -195,8 +184,8 @@ def test_common_submodule_requires_the_right_repository(
         GITMODULES.replace("Common-Components.git", "Memory.git")
     )
     problems = check_tree(tmp_path, "core", ["common-submodule"])
-    check_equal(len(problems), 1)
-    check_in("not Common-Components", problems[0])
+    assert len(problems) == 1
+    assert "not Common-Components" in problems[0]
 
 
 def test_common_submodule_is_reported_without_gitmodules(
@@ -205,10 +194,9 @@ def test_common_submodule_is_reported_without_gitmodules(
     """Um repositório sem `.gitmodules` não o monta."""
     _conforming(tmp_path)
     (tmp_path / ".gitmodules").unlink()
-    check_equal(
-        check_tree(tmp_path, "core", ["common-submodule"]),
-        ["common-submodule src/common is not declared in .gitmodules"],
-    )
+    assert check_tree(tmp_path, "core", ["common-submodule"]) == [
+        "common-submodule src/common is not declared in .gitmodules"
+    ]
 
 
 def test_folder_names_reject_space_accent_and_capitals(
@@ -220,13 +208,12 @@ def test_folder_names_reject_space_accent_and_capitals(
     (tmp_path / "docs" / "pt-br" / "memória").mkdir()
     (tmp_path / "src" / "Cache").mkdir()
     problems = check_tree(tmp_path, "core", ["folder-names"])
-    check_equal(
-        [line.split(":")[0] for line in problems],
+    assert [line.split(":")[0] for line in problems] == (
         [
             "folder-names docs/pt-br/memória",
             "folder-names docs/pt-br/meu doc",
             "folder-names src/Cache",
-        ],
+        ]
     )
 
 
@@ -237,34 +224,33 @@ def test_folder_names_accept_the_identifiers_listed_in_paths_yaml(
     _conforming(tmp_path)
     (tmp_path / "src" / "Zicsr").mkdir()
     problems = check_tree(tmp_path, "core", ["folder-names"])
-    check_equal(
-        problems,
+    assert problems == (
         [
             "folder-names src/Zicsr: use lowercase letters, digits,"
             " hyphens, underscores and dots, with no space or accent"
-        ],
+        ]
     )
     (tmp_path / "paths.yaml").write_text(
         "tree:\n  identifier_folders: [I, Zicsr]\n"
     )
-    check_false(check_tree(tmp_path, "core", ["folder-names"]))
+    assert not check_tree(tmp_path, "core", ["folder-names"])
 
 
 def test_folder_names_leave_out_vendor_code(tmp_path: Path) -> None:
     """Código de terceiros mantém os nomes com que veio."""
     _conforming(tmp_path)
     (tmp_path / "src" / "vendor" / "OpenCores_Uart").mkdir(parents=True)
-    check_false(check_tree(tmp_path, "core", ["folder-names"]))
+    assert not check_tree(tmp_path, "core", ["folder-names"])
 
 
 def test_rules_depend_on_the_kind() -> None:
     """As regras de layout de VHDL não valem nos outros tipos."""
-    check_equal(
-        rule_names("tools"),
-        ["standard-files", "language-pairs", "provides-required"],
-    )
-    check_equal(
-        rule_names("core"),
+    assert rule_names("tools") == [
+        "standard-files",
+        "language-pairs",
+        "provides-required",
+    ]
+    assert rule_names("core") == (
         [
             "standard-files",
             "language-pairs",
@@ -274,10 +260,10 @@ def test_rules_depend_on_the_kind() -> None:
             "entity-coverage",
             "manifest",
             "provides-required",
-        ],
+        ]
     )
-    check_not_in("common-submodule", rule_names("common-components"))
-    check(set(KINDS) >= {"top", "tests", "certification", "infra"})
+    assert "common-submodule" not in rule_names("common-components")
+    assert set(KINDS) >= {"top", "tests", "certification", "infra"}
 
 
 def test_an_unknown_kind_or_rule_is_an_error(tmp_path: Path) -> None:
@@ -297,18 +283,18 @@ def test_cmd_check_tree_exit_status(
         kind="core", only=None, root=str(tmp_path), config=None
     )
     cmd_check_tree(args)
-    check_in("tree OK: core", capsys.readouterr().out)
+    assert "tree OK: core" in capsys.readouterr().out
     (tmp_path / "LICENSE").unlink()
     with pytest.raises(SystemExit) as failed:
         cmd_check_tree(args)
-    check_equal(failed.value.code, 1)
-    check_in("TREE standard-files missing LICENSE", capsys.readouterr().err)
+    assert failed.value.code == 1
+    assert "TREE standard-files missing LICENSE" in capsys.readouterr().err
     bad = argparse.Namespace(
         kind="core", only="nothing", root=str(tmp_path), config=None
     )
     with pytest.raises(SystemExit) as unknown:
         cmd_check_tree(bad)
-    check_equal(unknown.value.code, 2)
+    assert unknown.value.code == 2
 
 
 def test_the_subcommand_is_registered_without_a_config(
@@ -321,7 +307,7 @@ def test_the_subcommand_is_registered_without_a_config(
     run_check_tree_main(
         monkeypatch, tmp_path, "core", "standard-files,language-pairs"
     )
-    check_in("rules standard-files, language-pairs", capsys.readouterr().out)
+    assert "rules standard-files, language-pairs" in capsys.readouterr().out
 
 
 def test_language_pairs_ignores_en_twins_inside_a_language_folder(
@@ -333,7 +319,7 @@ def test_language_pairs_ignores_en_twins_inside_a_language_folder(
     _write(tmp_path / "docs" / "pt-br" / "boards" / "README.en.md")
     _write(tmp_path / "docs" / "en" / "boards" / "README.md")
     problems = check_tree(tmp_path, "core", ["language-pairs"])
-    check_equal(problems, [])
+    assert not problems
 
 
 def test_folder_names_say_what_is_accepted(tmp_path: Path) -> None:
@@ -342,5 +328,5 @@ def test_folder_names_say_what_is_accepted(tmp_path: Path) -> None:
     (tmp_path / "src" / "a_b.c").mkdir()
     (tmp_path / "src" / "A").mkdir()
     problems = check_tree(tmp_path, "core", ["folder-names"])
-    check_equal(len(problems), 1)
-    check_in("underscores and dots", problems[0])
+    assert len(problems) == 1
+    assert "underscores and dots" in problems[0]

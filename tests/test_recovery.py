@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from support import check_equal
 
 from riscv_tools.orchestrator import recovery
 
@@ -33,8 +32,8 @@ def test_a_stuck_core_is_reprogrammed_and_the_test_runs(
     monkeypatch.setattr(recovery.quartus_program, "program_only", program)
     link = cast(Any, type("Link", (), {"hardware_name": "cable"})())
     value = recovery.run_with_recovery(CFG, link, ENTRY, Path(), Path())
-    check_equal(value, 1)
-    check_equal(calls, ["run", "run", "program", "run"])
+    assert value == 1
+    assert calls == ["run", "run", "program", "run"]
 
 
 def _without_a_sof(
@@ -67,11 +66,11 @@ def test_a_recompiled_test_is_polled_until_it_ends(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """O nível 3 espera o resultado pelo tempo da entrada."""
-    check_equal(_without_a_sof(monkeypatch, [0, 0, 1], 1), 1)
+    assert _without_a_sof(monkeypatch, [0, 0, 1], 1) == 1
 
 
 def test_a_recompiled_test_that_never_ends_is_a_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Um tohost que fica em zero não é resultado."""
-    check_equal(_without_a_sof(monkeypatch, [0], 0.05), None)
+    assert _without_a_sof(monkeypatch, [0], 0.05) is None

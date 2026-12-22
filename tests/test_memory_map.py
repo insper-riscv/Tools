@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check, check_equal, check_in, dump_platform
+from support import dump_platform
 
 from riscv_tools import cli
 from riscv_tools.memory_map import (
@@ -101,11 +101,11 @@ def _project(root: Path, platform: dict[str, Any] | None = None) -> Path:
 
 def test_evaluate_number_notations() -> None:
     """Avalia as notações numéricas."""
-    check_equal(evaluate("0x800"), 0x800)
-    check_equal(evaluate("16#0800#"), 0x800)
-    check_equal(evaluate("30K"), 30 * 1024)
-    check_equal(evaluate("0x0002FFFCu"), 0x2FFFC)
-    check_equal(evaluate("160K-24-1032"), 160 * 1024 - 1056)
+    assert evaluate("0x800") == 0x800
+    assert evaluate("16#0800#") == 0x800
+    assert evaluate("30K") == 30 * 1024
+    assert evaluate("0x0002FFFCu") == 0x2FFFC
+    assert evaluate("160K-24-1032") == 160 * 1024 - 1056
 
 
 def test_evaluate_symbols_and_log2() -> None:
@@ -115,12 +115,12 @@ def test_evaluate_symbols_and_log2() -> None:
         "INSTR.words": 7680,
         "BOOT_MEMORY.words": 512,
     }
-    check_equal(evaluate("DATA.words / 4", names), 10240)
-    check_equal(evaluate("log2(BOOT_MEMORY.words)", names), 9)
+    assert evaluate("DATA.words / 4", names) == 10240
+    assert evaluate("log2(BOOT_MEMORY.words)", names) == 9
     with pytest.raises(ValueError, match="non power of two"):
         evaluate("log2(INSTR.words)", names)
-    check_equal(evaluate("clog2(INSTR.words)", names), 13)
-    check_equal(evaluate("clog2(BOOT_MEMORY.words)", names), 9)
+    assert evaluate("clog2(INSTR.words)", names) == 13
+    assert evaluate("clog2(BOOT_MEMORY.words)", names) == 9
 
 
 def test_evaluate_rejects_unknown_symbol_inexact_division_and_code() -> None:
@@ -136,18 +136,18 @@ def test_evaluate_rejects_unknown_symbol_inexact_division_and_code() -> None:
 def test_symbols_flattens_regions_reserved_boot_and_peripherals() -> None:
     """Os símbolos achatam regiões, reservadas, boot e periféricos."""
     table = symbols(PLATFORM)
-    check_equal(table["DATA.end"], 0x8000 + 160 * 1024)
-    check_equal(table["INSTR.words"], 7680)
-    check_equal(table["stdout.size"], 1032)
-    check_equal(table["boot.wait_restart"], 0x100)
-    check_equal(table["GPIO.index"], 0)
-    check_equal(table["GPIO.size"], 16)
-    check_equal(table["GPIO.window"], 16)
+    assert table["DATA.end"] == 0x8000 + 160 * 1024
+    assert table["INSTR.words"] == 7680
+    assert table["stdout.size"] == 1032
+    assert table["boot.wait_restart"] == 0x100
+    assert table["GPIO.index"] == 0
+    assert table["GPIO.size"] == 16
+    assert table["GPIO.window"] == 16
 
 
 def test_the_reference_platform_is_consistent() -> None:
     """A plataforma de referência é coerente."""
-    check_equal(validate_platform(PLATFORM), [])
+    assert not validate_platform(PLATFORM)
 
 
 def _with(**changes: Any) -> dict[str, Any]:
@@ -201,14 +201,14 @@ def test_validate_platform_reports_an_inconsistent_map(
 ) -> None:
     """A validação da plataforma relata um mapa incoerente."""
     problems = validate_platform(platform)
-    check(any(message in str(p) for p in problems), str(problems))
+    assert any(message in str(p) for p in problems), str(problems)
 
 
 def test_check_passes_when_every_copy_agrees(tmp_path: Path) -> None:
     """A conferência passa quando todas as cópias concordam."""
     count, problems = check_memory_map(_project(tmp_path), tmp_path)
-    check_equal(count, 5)
-    check_equal(problems, [])
+    assert count == 5
+    assert not problems
 
 
 @pytest.mark.parametrize(
@@ -233,7 +233,7 @@ def test_check_fails_when_one_copy_diverges(
     path = _project(tmp_path)
     (tmp_path / file).write_text(COPIES[file].replace(old, new))
     _, problems = check_memory_map(path, tmp_path)
-    check_equal([p.check for p in problems], [raised])
+    assert [p.check for p in problems] == [raised]
 
 
 def test_check_reports_every_divergent_match_of_one_pattern(
@@ -245,7 +245,7 @@ def test_check_reports_every_divergent_match_of_one_pattern(
         "    li   t0, 0x00038000\n    li   t0, 0x00038000\n"
     )
     _, problems = check_memory_map(path, tmp_path)
-    check_equal(len(problems), 2)
+    assert len(problems) == 2
 
 
 def test_check_fails_when_a_copy_no_longer_matches_the_pattern(
@@ -255,7 +255,7 @@ def test_check_fails_when_a_copy_no_longer_matches_the_pattern(
     path = _project(tmp_path)
     (tmp_path / "ip.vhd").write_text("numwords_a=>40960\n")
     _, problems = check_memory_map(path, tmp_path)
-    check_in("nothing matched", str(problems[0]))
+    assert "nothing matched" in str(problems[0])
 
 
 def test_check_fails_on_a_missing_file_unless_optional(tmp_path: Path) -> None:
@@ -263,17 +263,15 @@ def test_check_fails_on_a_missing_file_unless_optional(tmp_path: Path) -> None:
     path = _project(tmp_path)
     (tmp_path / "ip.vhd").unlink()
     _, problems = check_memory_map(path, tmp_path)
-    check_in("file not found", str(problems[0]))
+    assert "file not found" in str(problems[0])
 
     platform = yaml.safe_load(path.read_text())
     platform["checks"][-1]["optional"] = True
     path.write_text(yaml.safe_dump(platform))
-    check_equal(check_memory_map(path, tmp_path)[1], [])
-    check_equal(
-        [c.check for c in skipped_checks(path, tmp_path)], ["ip words"]
-    )
+    assert not check_memory_map(path, tmp_path)[1]
+    assert [c.check for c in skipped_checks(path, tmp_path)] == ["ip words"]
     _, problems = check_memory_map(path, tmp_path, require_optional=True)
-    check_in("file not found", str(problems[0]))
+    assert "file not found" in str(problems[0])
 
 
 @pytest.mark.parametrize("require", [False, True])
@@ -295,22 +293,22 @@ def test_cmd_check_memory_map_names_a_skipped_check(
     if require:
         with pytest.raises(SystemExit) as exc:
             cli.cmd_check_memory_map(args)
-        check_equal(exc.value.code, 1)
-        check_in("MISMATCH ip words", capsys.readouterr().err)
+        assert exc.value.code == 1
+        assert "MISMATCH ip words" in capsys.readouterr().err
         return
     cli.cmd_check_memory_map(args)
     seen = capsys.readouterr()
-    check_in("memory map OK: 4 checks", seen.out)
-    check_in("1 skipped", seen.out)
-    check_in("SKIPPED ip words", seen.err)
+    assert "memory map OK: 4 checks" in seen.out
+    assert "1 skipped" in seen.out
+    assert "SKIPPED ip words" in seen.err
 
 
 def test_check_stops_at_an_inconsistent_map(tmp_path: Path) -> None:
     """A conferência para num mapa incoerente."""
     platform = _with(boot={"entry": "0x8000"})
     count, problems = check_memory_map(_project(tmp_path, platform), tmp_path)
-    check_equal(count, 0)
-    check_in("boot.entry", str(problems[0]))
+    assert count == 0
+    assert "boot.entry" in str(problems[0])
 
 
 def test_load_platform_rejects_a_non_mapping(tmp_path: Path) -> None:
@@ -333,13 +331,13 @@ def test_cmd_check_memory_map_exit_status(
         require_optional_checks=False,
     )
     cli.cmd_check_memory_map(args)
-    check_in("memory map OK: 5 checks", capsys.readouterr().out)
+    assert "memory map OK: 5 checks" in capsys.readouterr().out
 
     (tmp_path / "ip.vhd").write_text("numwords_a => 1,\n")
     with pytest.raises(SystemExit) as exc:
         cli.cmd_check_memory_map(args)
-    check_equal(exc.value.code, 1)
-    check_in("MISMATCH ip words", capsys.readouterr().err)
+    assert exc.value.code == 1
+    assert "MISMATCH ip words" in capsys.readouterr().err
 
 
 def test_a_negative_offset_is_reported_with_its_sign(tmp_path: Path) -> None:
@@ -357,9 +355,9 @@ def test_a_negative_offset_is_reported_with_its_sign(tmp_path: Path) -> None:
     path = _project(tmp_path, platform)
     (tmp_path / "off.S").write_text("sw x0, -12(t0)\n")
     _, problems = check_memory_map(path, tmp_path)
-    check_in(
-        "found -12 (-0xC), expected last_word.base - DATA.end (-0x4)",
-        str(problems[0]),
+    assert (
+        "found -12 (-0xC), expected last_word.base - DATA.end (-0x4)"
+        in str(problems[0])
     )
 
 
@@ -393,4 +391,4 @@ def test_config_carries_the_windows_of_a_split_sdram(
     platform = {"platform": "split", "regions": regions, "config": spec}
     path.write_text(dump_platform(platform))
     windows = config_from_platform(path)["memory"].get("sdram_windows", {})
-    check_equal(windows.get("DATA"), expected)
+    assert windows.get("DATA") == expected

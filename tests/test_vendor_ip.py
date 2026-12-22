@@ -4,7 +4,6 @@ from pathlib import Path
 
 import yaml
 from peripherals_support import request
-from support import check, check_equal, check_false, check_in, check_not_in
 
 from riscv_tools.board_check import check_platform
 from riscv_tools.board_generate import Generated, GenerateRequest, generate
@@ -49,23 +48,22 @@ def _with_sources(req: GenerateRequest) -> GenerateRequest:
 def test_the_ip_is_recognised_by_the_file_that_instances_it() -> None:
     """A linha do `.qip` e o script apontam para o gerador."""
     found = vendor_ip(SOURCES, PLATFORM)
-    check_equal(
-        found.qsf_lines,
+    assert found.qsf_lines == (
         (
             "set_global_assignment -name QIP_FILE "
             "max10_adc_core/synthesis/max10_adc_core.qip",
-        ),
+        )
     )
     script = found.files["generate_ip.sh"]
-    check_in('"$here"/../../Peripherals/src/ADC/max10/ip/generate.sh', script)
+    assert '"$here"/../../Peripherals/src/ADC/max10/ip/generate.sh' in script
 
 
 def test_no_ip_without_the_instance() -> None:
     """Fontes sem o arquivo não somam nada ao projeto."""
     found = vendor_ip(("a.vhd", "b.v"), PLATFORM)
-    check_equal(vendor_ip(SOURCES, {}).qsf_lines, ())
-    check_equal(found.qsf_lines, ())
-    check_equal(found.files, {})
+    assert not vendor_ip(SOURCES, {}).qsf_lines
+    assert not found.qsf_lines
+    assert not found.files
 
 
 def test_the_ip_script_does_not_expand_the_generator_path(
@@ -82,39 +80,39 @@ def test_the_ip_script_does_not_expand_the_generator_path(
         capture_output=True,
         timeout=NO_LIMIT,
     )
-    check_false((tmp_path / "ran").exists())
+    assert not (tmp_path / "ran").exists()
 
 
 def test_the_project_carries_the_ip(tmp_path: Path) -> None:
     """O `.qsf` inclui o `.qip` e o script é gravado."""
     result = generate(_with_sources(request(tmp_path, "adc")))
     qsf = _text(result, ".qsf")
-    check_in("QIP_FILE max10_adc_core/synthesis/max10_adc_core.qip", qsf)
-    check_in("generate_ip.sh", " ".join(result.files))
-    check_in("ADC_CLK_10", qsf)
+    assert "QIP_FILE max10_adc_core/synthesis/max10_adc_core.qip" in qsf
+    assert "generate_ip.sh" in " ".join(result.files)
+    assert "ADC_CLK_10" in qsf
 
 
 def test_a_project_without_the_adc_has_no_ip(tmp_path: Path) -> None:
     """As outras plataformas não ganham a linha nem o script."""
     result = generate(_with_sources(request(tmp_path, "ir")))
-    check_not_in("generate_ip.sh", " ".join(result.files))
-    check_not_in("QIP_FILE max10", _text(result, ".qsf"))
+    assert "generate_ip.sh" not in " ".join(result.files)
+    assert "QIP_FILE max10" not in _text(result, ".qsf")
 
 
 def test_the_sdc_has_the_10_mhz_clock(tmp_path: Path) -> None:
     """ADC_CLK_10 é um relógio de 100 ns, assíncrono ao SoC."""
     sdc = _text(generate(request(tmp_path, "adc")), ".sdc")
-    check_in("create_clock -name ADC_CLK_10 -period 100.000", sdc)
-    check_in(
-        "set_clock_groups -asynchronous -group [get_clocks {ADC_CLK_10", sdc
+    assert "create_clock -name ADC_CLK_10 -period 100.000" in sdc
+    assert (
+        "set_clock_groups -asynchronous -group [get_clocks {ADC_CLK_10" in sdc
     )
 
 
 def test_the_usb_dma_pins_are_optional(tmp_path: Path) -> None:
     """Sem `dreq` e `dack` a entidade os amarra."""
     text = _text(generate(request(tmp_path, "usb")), "_top.vhd")
-    check_in("i_otg_dreq => '0'", text)
-    check_in("o_otg_dack => open", text)
+    assert "i_otg_dreq => '0'" in text
+    assert "o_otg_dack => open" in text
 
 
 def test_the_usb_dma_pins_are_wired_when_the_board_has_them(
@@ -126,8 +124,8 @@ def test_the_usb_dma_pins_are_wired_when_the_board_has_them(
     both = "int: OTG_INT, dreq: OTG_DREQ, dack: OTG_DACK}"
     _edit(board, "int: OTG_INT}", both)
     text = _text(generate(req), "_top.vhd")
-    check_in("i_otg_dreq => OTG_DREQ", text)
-    check_in("o_otg_dack => OTG_DACK", text)
+    assert "i_otg_dreq => OTG_DREQ" in text
+    assert "o_otg_dack => OTG_DACK" in text
 
 
 def test_two_peripherals_on_one_pin_are_an_error(tmp_path: Path) -> None:
@@ -142,5 +140,5 @@ def test_two_peripherals_on_one_pin_are_an_error(tmp_path: Path) -> None:
     normalize(platform, req.platform_file)
     found = check_platform(platform, tmp_path, accept_inferred_pins=True)
     texts = [str(f) for f in found if f.rule == "V25"]
-    check(any("I2C_SCLK" in t and "EEP" in t and "ACCEL" in t for t in texts))
-    check(any("I2C_SDAT" in t for t in texts))
+    assert any("I2C_SCLK" in t and "EEP" in t and "ACCEL" in t for t in texts)
+    assert any("I2C_SDAT" in t for t in texts)

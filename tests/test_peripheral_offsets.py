@@ -7,10 +7,6 @@ import pytest
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
-    check,
-    check_equal,
-    check_in,
-    check_not_in,
     dump_platform,
 )
 
@@ -49,7 +45,7 @@ def _problems(platform: dict[str, Any]) -> list[str]:
 
 def _has(problems: list[str], text: str) -> None:
     """Confere que um dos problemas tem o texto."""
-    check(any(text in p for p in problems), str(problems))
+    assert any(text in p for p in problems), str(problems)
 
 
 @pytest.mark.parametrize(
@@ -60,7 +56,7 @@ def test_the_window_is_the_next_power_of_two_with_16_bytes_at_least(
     size: int, window: int
 ) -> None:
     """A janela é derivada de `size`."""
-    check_equal(window_of(size), window)
+    assert window_of(size) == window
 
 
 def test_the_symbols_have_the_base_the_size_the_window_and_the_index() -> None:
@@ -70,21 +66,21 @@ def test_the_symbols_have_the_base_the_size_the_window_and_the_index() -> None:
         {"name": "PLIC", "base": "0xF0000000", "size": "4M"},
     )
     table = symbols(platform)
-    check_equal(table["UART.base"], 0xC0000000)
-    check_equal(table["UART.size"], 20)
-    check_equal(table["UART.window"], 32)
-    check_equal(table["UART.index"], 0)
-    check_equal(table["PLIC.window"], 4 * 1024 * 1024)
-    check_equal(table["PLIC.index"], 1)
-    check_equal(_problems(platform), [])
+    assert table["UART.base"] == 0xC0000000
+    assert table["UART.size"] == 20
+    assert table["UART.window"] == 32
+    assert table["UART.index"] == 0
+    assert table["PLIC.window"] == 4 * 1024 * 1024
+    assert table["PLIC.index"] == 1
+    assert not _problems(platform)
 
 
 def test_a_base_in_the_low_half_is_a_peripheral_like_any_other() -> None:
     """O núcleo não tem janela de periférico, e todo livre serve."""
     platform = _with({"name": "DISPLAY", "base": "0x80001000", "size": "4"})
-    check_equal(_problems(platform), [])
+    assert not _problems(platform)
     free = _with({"name": "LEDS", "base": "0x50000000", "size": "1K"})
-    check_equal(_problems(free), [])
+    assert not _problems(free)
 
 
 @pytest.mark.parametrize("field", ["id", "offset", "padding"])
@@ -116,7 +112,7 @@ def test_v_p2_the_base_must_be_aligned_to_the_window() -> None:
     bad = _with({"name": "A", "base": "0xC0000020", "size": "64"})
     _has(_problems(bad), "V-P2 peripheral A base 0xC0000020")
     good = _with({"name": "A", "base": "0xC0000040", "size": "64"})
-    check_equal(_problems(good), [])
+    assert not _problems(good)
 
 
 def test_v_p4_peripherals_must_not_overlap() -> None:
@@ -130,7 +126,7 @@ def test_v_p4_peripherals_must_not_overlap() -> None:
         {"name": "A", "base": "0xC0000000", "size": "1K"},
         {"name": "B", "base": "0xC0000400", "size": "16"},
     )
-    check_equal(_problems(apart), [])
+    assert not _problems(apart)
 
 
 def test_the_window_of_a_peripheral_counts_not_only_its_size() -> None:
@@ -174,9 +170,9 @@ def test_the_tables_follow_the_order_of_the_platform(tmp_path: Path) -> None:
         'std_logic_vector(resize(unsigned\'(x"FFFFFFF0"), ADDR_BITS)),',
         'std_logic_vector(resize(unsigned\'(x"FFC00000"), ADDR_BITS))\n',
     ):
-        check_in(line, text)
+        assert line in text
     for gone in ("_ID ", "_OFFSET", "_PAD", "PERIPH_SLOTS", "EXT_BASE"):
-        check_not_in(gone, text)
+        assert gone not in text
 
 
 def test_a_platform_without_peripherals_has_empty_tables(
@@ -186,15 +182,15 @@ def test_a_platform_without_peripherals_has_empty_tables(
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_with()))
     text = render_all(path, tmp_path)[tmp_path / "out/offsets_pkg.vhd"]
-    check_in("constant PERIPH_COUNT : natural := 0;", text)
-    check_in("others => (others => '0')", text)
+    assert "constant PERIPH_COUNT : natural := 0;" in text
+    assert "others => (others => '0')" in text
 
 
 def test_strict_periph_must_be_a_boolean() -> None:
     """V-S1: `strict_periph` que não é true ou false é recusado."""
     _has(_problems(_with(strict_periph="yes")), "V-S1 strict_periph")
-    check_equal(_problems(_with(strict_periph=False)), [])
-    check_equal(_problems(_with()), [])
+    assert not _problems(_with(strict_periph=False))
+    assert not _problems(_with())
 
 
 @pytest.mark.parametrize("strict", [True, False])
@@ -209,9 +205,7 @@ def test_strict_periph_is_a_constant_of_the_map_package(
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(platform))
     out = render_all(path, tmp_path)[tmp_path / "out/offsets_pkg.vhd"]
-    check_in(
-        f"constant STRICT_PERIPH : boolean := {str(strict).lower()};", out
-    )
+    assert f"constant STRICT_PERIPH : boolean := {str(strict).lower()};" in out
 
 
 def test_the_order_of_the_file_is_the_order_of_the_indexes(
@@ -230,10 +224,11 @@ def test_the_order_of_the_file_is_the_order_of_the_indexes(
     path = tmp_path / "platform.yaml"
     path.write_text(text)
     table = symbols(load_platform(path))
-    check_equal(
-        [table["ZED.index"], table["ALPHA.index"], table["MID.index"]],
-        [0, 1, 2],
-    )
+    assert [table["ZED.index"], table["ALPHA.index"], table["MID.index"]] == [
+        0,
+        1,
+        2,
+    ]
 
 
 def test_a_peripheral_list_is_refused_with_the_migration(
