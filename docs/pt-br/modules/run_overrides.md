@@ -7,14 +7,14 @@ Guarda as opções globais da linha de comando que valem para o comando inteiro,
 ## 1. Comportamento
 
 1. `--profile`, `--memory`, `--board`, `--board-id` e `--cable` formam um objeto imutável, com um campo para cada uma.
-2. A linha de comando monta o objeto uma vez, no início do comando.
-3. Cada plataforma lida pelo [`memory_map`](memory_map.md) carrega as opções que a afetam, e é dela que o perfil e as memórias são decididos. A escolha da placa recebe o objeto como parâmetro.
+2. A linha de comando monta o objeto uma vez, no início do comando, e o entrega a cada subcomando.
+3. A leitura da configuração e da plataforma recebe o objeto. A plataforma lida pelo [`memory_map`](memory_map.md) e a configuração carregam as opções que as afetam, e é delas que o perfil, as memórias e a escolha da placa são decididos.
 4. Sem nenhuma opção, o objeto é vazio, e cada plataforma segue o próprio perfil e as próprias memórias.
-5. Um bloco pode trocar as opções e restaurar as anteriores ao sair, o que isola cada teste.
+5. Não há estado global: duas leituras com opções diferentes, na mesma execução, não se afetam.
 
 ## 2. Testes
 
-`tests/test_run_overrides.py` cobre o objeto vazio, a troca de só um campo e a restauração ao sair do bloco.
+Os testes cobrem o objeto vazio, a troca de só um campo e a restauração ao sair do bloco.
 
 ---
 

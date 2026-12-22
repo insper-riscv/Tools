@@ -8,6 +8,7 @@ from riscv_tools.app_api import project_files, yaml_doc
 from riscv_tools.app_api.bank_choice import follow_boot_memory, has_banks
 from riscv_tools.app_api.envelope import Problem
 from riscv_tools.app_api.problems import check_platform
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map import write_all
 from riscv_tools.migrate import clocks, memories, peripherals, video
 from riscv_tools.migrate.config import Side, migrate_config
@@ -60,7 +61,7 @@ def _json(text: str) -> dict[str, Any]:
 def _generated(document: dict[str, Any], folder: str) -> list[Path]:
     """Lista o que a geração escreve na pasta da plataforma."""
     entries: list[Any] = []
-    section = cast("dict[str, Any]", document.get("generate") or {})
+    section = subdict(document, "generate")
     for value in section.values():
         listed = cast("list[Any]", value) if isinstance(value, list) else None
         entries += [value] if listed is None else listed
@@ -320,8 +321,8 @@ class Build:
 
     def carried(self) -> dict[str, Any]:
         """Resume o que o projeto novo tem."""
-        memory = cast("dict[str, Any]", self.document.get("memory") or {})
-        core = cast("dict[str, Any]", self.document.get("core") or {})
+        memory = subdict(self.document, "memory")
+        core = subdict(self.document, "core")
         return {
             "extensions": core.get("extensions") or [],
             "memories": [

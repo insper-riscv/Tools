@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import Any, cast
 
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.direct import DIRECT_TYPE, window_end
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_origin import flash_storage
@@ -176,7 +177,7 @@ def _listed(platform: dict[str, Any], side: str) -> list[Part]:
             Extent(
                 evaluate(seg["base"]), evaluate(seg["size"]), seg.get("offset")
             ),
-            cast("dict[str, Any]", seg.get("latency") or {}),
+            subdict(seg, "latency"),
             side == "data",
             str(seg.get("storage", "block")),
         )

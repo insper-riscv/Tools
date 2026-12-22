@@ -20,9 +20,11 @@ from support import (
     C_MEM_SOURCE,
     GCC,
     ISA,
+    ISA_SECTION,
     compile_args,
     has_picolibc,
     read_manifest,
+    tc,
     toolchain_section,
     write_c_test,
     write_config,
@@ -168,12 +170,14 @@ def test_compile_needs_no_crt0_or_linker_script(tmp_path: Path) -> None:
     )
 
     setup = BuildSetup(
-        toolchain_cfg={
-            "gcc": GCC,
-            "objcopy": "riscv32-unknown-elf-objcopy",
-            "specs": str(FIXTURE / "rv32im-fpga.specs"),
-        },
-        isa_cfg=ISA,
+        toolchain=tc(
+            {
+                "gcc": GCC,
+                "objcopy": "riscv32-unknown-elf-objcopy",
+                "specs": str(FIXTURE / "rv32im-fpga.specs"),
+            }
+        ),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=LinkSetup(extra_sources=[FIXTURE / "_exit.c"]),

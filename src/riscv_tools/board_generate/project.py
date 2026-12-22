@@ -28,6 +28,7 @@ from riscv_tools.catalog_location import boards_folder
 from riscv_tools.memory_map.parts import parts
 from riscv_tools.memory_map.storage import LOADED, lut_memories
 from riscv_tools.migrate import pending
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 from riscv_tools.sources import ordered_sources
 
 # Os nomes que as IPs de memória leem na pasta do projeto: a memória de
@@ -107,6 +108,8 @@ class ProjectRequest:
     options : ProjectOptions
         Os componentes do `.qsf`, a semente, os pinos inferidos e o
         modo de só conferir.
+    overrides : RunOverrides
+        As opções globais da linha de comando.
     """
 
     root: Path
@@ -114,6 +117,7 @@ class ProjectRequest:
     out: str
     catalogs: ProjectCatalogs = field(default_factory=ProjectCatalogs)
     options: ProjectOptions = field(default_factory=ProjectOptions)
+    overrides: RunOverrides = NO_OVERRIDES
 
     board: ClassVar[Delegate[str | None]] = Delegate("catalogs")
     boards_dir: ClassVar[Delegate[str | None]] = Delegate("catalogs")
@@ -240,7 +244,11 @@ def repository_root(platform: Path, fallback: Path) -> Path:
     return fallback
 
 
-def targets_of(platform: Path, given: tuple[str, ...]) -> list[str]:
+def targets_of(
+    platform: Path,
+    given: tuple[str, ...],
+    overrides: RunOverrides = NO_OVERRIDES,
+) -> list[str]:
     """Escolhe os componentes cujo fecho de fontes entra no `.qsf`.
 
     Parameters
@@ -249,6 +257,8 @@ def targets_of(platform: Path, given: tuple[str, ...]) -> list[str]:
         O `platform.yaml`, cujo campo `top` vale sem alvos dados.
     given : tuple of str
         Os alvos pedidos.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -256,7 +266,7 @@ def targets_of(platform: Path, given: tuple[str, ...]) -> list[str]:
         Os alvos dados ou, sem eles, o `top` da plataforma; com uma
         memória `storage: lut`, também a memória em lógica.
     """
-    loaded = memory_map.load_platform(platform)
+    loaded = memory_map.load_platform(platform, overrides)
     top: Any = list(given) or loaded.get("top") or []
     listed: list[Any] = (
         [top] if isinstance(top, str) else cast("list[Any]", top)
@@ -273,7 +283,10 @@ def targets_of(platform: Path, given: tuple[str, ...]) -> list[str]:
 
 
 def _memory_map(
-    root: Path, platform: Path, check: bool
+    root: Path,
+    platform: Path,
+    check: bool,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> tuple[list[str], list[Path]]:
     """Escreve ou confere os arquivos do mapa de memória da plataforma.
 
@@ -285,6 +298,8 @@ def _memory_map(
         O `platform.yaml`.
     check : bool
         Verdadeiro compara com o disco em vez de escrever.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -292,12 +307,12 @@ def _memory_map(
         Os problemas da conferência e os arquivos escritos; ambos vazios
         sem a seção `generate`.
     """
-    if "generate" not in memory_map.load_platform(platform):
+    if "generate" not in memory_map.load_platform(platform, overrides):
         return [], []
     if check:
-        _, problems = memory_map.check_all(platform, root)
+        _, problems = memory_map.check_all(platform, root, overrides)
         return [str(problem) for problem in problems], []
-    return [], memory_map.write_all(platform, root)
+    return [], memory_map.write_all(platform, root, overrides)
 
 
 def _with_capacity(
@@ -351,7 +366,9 @@ def _with_capacity(
     )
 
 
-def _with_images(result: Generated, platform: Path) -> Generated:
+def _with_images(
+    result: Generated, platform: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> Generated:
     """Junta ao projeto as imagens de memória da plataforma.
 
     As IPs de memória de instruções e de BOOT_MEMORY leem `./init.mif` e
@@ -364,6 +381,8 @@ def _with_images(result: Generated, platform: Path) -> Generated:
         O projeto gerado.
     platform : Path
         O `platform.yaml`; as imagens ficam na pasta dele.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -379,7 +398,7 @@ def _with_images(result: Generated, platform: Path) -> Generated:
         for name in MEMORY_IMAGES
         if (platform.parent / name).is_file()
     }
-    several = parts(memory_map.load_platform(platform))
+    several = parts(memory_map.load_platform(platform, overrides))
     if several:
         source = platform.parent / instruction_images.FIRST_IMAGE
         words = instruction_images.words_of(source) if source.is_file() else []
@@ -478,9 +497,9 @@ def build(request: ProjectRequest) -> ProjectResult:
         accept_inferred=request.accept_inferred,
         seed=request.seed,
     )
-    probe = generate(base)
+    probe = generate(base, request.overrides)
     project = out / probe.folder
-    targets = targets_of(platform, request.targets)
+    targets = targets_of(platform, request.targets, request.overrides)
     repository = repository_root(platform, root)
     result = _with_images(
         _with_capacity(
@@ -493,19 +512,23 @@ def build(request: ProjectRequest) -> ProjectResult:
                     sources_of(repository, targets, project),
                     request.accept_inferred,
                     request.seed,
-                )
+                ),
+                request.overrides,
             ),
             platform,
             request,
         ),
         platform,
+        request.overrides,
     )
     if request.check:
         problems = check_project(out, result)
-        map_problems, _ = _memory_map(repository, platform, True)
+        map_problems, _ = _memory_map(
+            repository, platform, True, request.overrides
+        )
         return ProjectResult(result, project, problems + map_problems)
     folder = write_project(out, result)
-    _, written = _memory_map(repository, platform, False)
+    _, written = _memory_map(repository, platform, False, request.overrides)
     return ProjectResult(result, folder, [], written)
 
 
@@ -514,6 +537,7 @@ def request_from_config(
     generate_cfg: dict[str, Any],
     board: str | None = None,
     seed: int = 5,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> ProjectRequest:
     """Monta o pedido da chave `quartus.generate` da configuração.
 
@@ -528,6 +552,8 @@ def request_from_config(
         A placa pedida na linha de comando.
     seed : int
         Semente do `.qsf`.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -547,4 +573,5 @@ def request_from_config(
             seed=seed,
             accept_inferred=bool(generate_cfg.get("accept_inferred_pins")),
         ),
+        overrides=overrides,
     )

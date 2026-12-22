@@ -5,6 +5,7 @@ from typing import Any, cast
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.interrupt_map.irq_lines import IRQ_GENERICS, listed_lines
 from riscv_tools.interrupt_map.timers import soc_timer
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_choice import memory as memory_choice
 from riscv_tools.memory_map.parts import direct_window
 from riscv_tools.rtl_names import RtlNames
@@ -53,7 +54,7 @@ def _interrupt_generics(spec: TopSpec) -> list[str]:
     list of str
         As associações de generic.
     """
-    section = cast(dict[str, Any], spec.platform.get("interrupts") or {})
+    section = subdict(spec.platform, "interrupts")
     wired = "sources" in section or "plic" in section
     values = _PLIC_FROM_PACKAGE if wired else _NO_INTERRUPTS
     return [f"{name} => {value}" for name, value in values.items()]
@@ -161,7 +162,7 @@ def _dcache_generics(spec: TopSpec) -> list[str]:
     list of str
         As associações de generic; vazia sem fila nem memória interna.
     """
-    memory = cast(dict[str, Any], spec.platform.get("memory") or {})
+    memory = subdict(spec.platform, "memory")
     entry = memory.get("dcache")
     dcache = cast(dict[str, Any], entry) if isinstance(entry, dict) else {}
     generics: list[str] = []

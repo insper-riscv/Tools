@@ -10,6 +10,7 @@ memória de dados pela JTAG pergunta aqui.
 from dataclasses import dataclass
 from typing import Any, cast
 
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.core import Mismatch, platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_origin import flash_storage
@@ -48,7 +49,7 @@ def _power_of_two(value: int) -> int:
 
 def _entry(platform: dict[str, Any], key: str) -> dict[str, Any]:
     """Lê `memory.instr` ou `memory.data`; vazio sem a escolha."""
-    memory = cast("dict[str, Any]", platform.get("memory") or {})
+    memory = subdict(platform, "memory")
     return cast("dict[str, Any]", memory.get(key) or {})
 
 

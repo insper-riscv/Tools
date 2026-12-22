@@ -29,6 +29,7 @@ from riscv_tools.board_ports.model import (
     vector_port,
 )
 from riscv_tools.board_schema.board import IO_ROLES
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.board_gpio import board_gpio_list
 from riscv_tools.memory_map.parts import part_devices
 
@@ -147,7 +148,7 @@ def _offered_ports(inputs: BoardInputs, role: str) -> tuple[list[Port], int]:
     tuple of (list of Port, int)
         As portas e quantos itens elas dão (dígitos, no display).
     """
-    offered = cast(dict[str, Any], inputs.board.get("io") or {})
+    offered = subdict(inputs.board, "io")
     found = cast(dict[str, Any], offered.get(role) or {})
     if not found:
         return [], 0
@@ -174,7 +175,7 @@ def _io_ports(inputs: BoardInputs) -> PortPlan:
     InputError
         Se um papel obrigatório falta ou tem menos bits que o pedido.
     """
-    wanted = cast(dict[str, Any], inputs.platform.get("io") or {})
+    wanted = subdict(inputs.platform, "io")
     name = inputs.board.get("board")
     ports: list[Port] = []
     warnings: list[str] = []
@@ -227,7 +228,7 @@ def _used_devices(inputs: BoardInputs) -> list[str]:
     list of str
         Os valores de `device` dos backends `dispositivo`.
     """
-    memory = cast(dict[str, Any], inputs.platform.get("memory") or {})
+    memory = subdict(inputs.platform, "memory")
     regions = [
         cast(dict[str, Any], r) for r in memory.values() if isinstance(r, dict)
     ]
@@ -257,7 +258,7 @@ def _memory_ports(inputs: BoardInputs) -> list[Port]:
     InputError
         Se a plataforma pede um dispositivo que a placa não tem.
     """
-    offered = cast(dict[str, Any], inputs.board.get("memories") or {})
+    offered = subdict(inputs.board, "memories")
     used = _used_devices(inputs)
     ports: list[Port] = []
     for kind in (k for k in _MEMORY_KEYS if k in used):
@@ -310,8 +311,8 @@ def _uart_ports(inputs: BoardInputs) -> list[Port]:
     """
     if inputs.platform.get("console") != "pins":
         return []
-    console = cast(dict[str, Any], inputs.board.get("console") or {})
-    uart = cast(dict[str, Any], console.get("uart") or {})
+    console = subdict(inputs.board, "console")
+    uart = subdict(console, "uart")
     if not uart:
         raise InputError(
             f"E console pins needs console.uart but board "
@@ -373,7 +374,7 @@ def build_ports(inputs: BoardInputs) -> PortPlan:
     PortPlan
         As portas e os avisos.
     """
-    clocks = cast(dict[str, Any], inputs.board.get("clocks") or {})
+    clocks = subdict(inputs.board, "clocks")
     reference = next(
         c
         for c in cast(list[dict[str, Any]], clocks["inputs"])

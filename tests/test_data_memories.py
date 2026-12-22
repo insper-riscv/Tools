@@ -14,13 +14,13 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import set_memory_override
 
 from riscv_tools import memory_map
 from riscv_tools.memory_choice import chip_split
-from riscv_tools.memory_choice.memory import cache_window_bits
+from riscv_tools.memory_choice.memory import cache_window_bits, parse_override
 from riscv_tools.memory_map import load_platform, validate_platform
 from riscv_tools.memory_map.parts import data_parts, part_devices
+from riscv_tools.run_overrides import RunOverrides
 from riscv_tools.sdram_windows import windows_from_platform
 
 KIB = 1024
@@ -147,12 +147,9 @@ def test_the_ram_stays_on_the_bus(tmp_path: Path) -> None:
     """`--memory data=int` não cabe com várias memórias."""
     data = [_first("emulated"), _segment("emulated", "64K")]
     path = _write(tmp_path, data)
-    try:
-        set_memory_override("data=int,dcache=off")
-        platform = load_platform(path)
-        found = " ".join(str(p) for p in validate_platform(platform))
-    finally:
-        set_memory_override(None)
+    overrides = RunOverrides(memory=parse_override("data=int,dcache=off"))
+    platform = load_platform(path, overrides)
+    found = " ".join(str(p) for p in validate_platform(platform))
     assert "data memories need on_bus: true" in found
 
 

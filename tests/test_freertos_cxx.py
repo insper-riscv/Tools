@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from cxx_support import MEMORY_MAP, RUNTIME, SPECS, has_libstdcxx
 from freertos_support import freertos_platform
-from support import GCC, dump_platform, has_picolibc
+from support import GCC, dump_platform, has_picolibc, tc
 
 from riscv_tools.compiler import gxx_for
 from riscv_tools.memory_map import write_all
@@ -50,7 +50,7 @@ int main() {
 
 pytestmark = pytest.mark.skipif(
     not has_picolibc()
-    or shutil.which(gxx_for({"gcc": GCC})) is None
+    or shutil.which(gxx_for(tc({"gcc": GCC}))) is None
     or shutil.which(SPIKE) is None
     or not has_libstdcxx("rv32i"),
     reason="needs a picolibc GCC with libstdc++ and Spike",
@@ -92,7 +92,7 @@ def test_a_throw_is_caught_with_the_freertos_script(tmp_path: Path) -> None:
         )
     run_tool(
         [
-            gxx_for({"gcc": GCC}),
+            gxx_for(tc({"gcc": GCC})),
             f"-march={MARCH}",
             "-mabi=ilp32",
             "-Os",

@@ -34,7 +34,9 @@ class Generated:
 
 def map_package(design: AsicDesign) -> str:
     """Devolve o texto do pacote do mapa de memória de um projeto."""
-    rendered = memory_map.render_all(design.platform_file, design.root)
+    rendered = memory_map.render_all(
+        design.platform_file, design.root, design.overrides
+    )
     wanted = f"{design.top.package}.vhd"
     for path, text in rendered.items():
         if path.name == wanted:

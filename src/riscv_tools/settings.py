@@ -29,6 +29,7 @@ from riscv_tools.ram_dump.__config__ import DEFAULTS as _RAM_DUMP_DEFAULTS
 from riscv_tools.ram_zero.__config__ import DEFAULTS as _RAM_ZERO_DEFAULTS
 from riscv_tools.rom_writer.__config__ import DEFAULTS as _ROM_WRITER_DEFAULTS
 from riscv_tools.run_log.__config__ import DEFAULTS as _RUN_LOG_DEFAULTS
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 from riscv_tools.sim_runner.__config__ import DEFAULTS as _SIM_RUNNER_DEFAULTS
 
 _MODULE_DEFAULTS = [
@@ -48,7 +49,9 @@ _MODULE_DEFAULTS = [
 ]
 
 
-def load_config(project_config_path: Path) -> dict[str, Any]:
+def load_config(
+    project_config_path: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> dict[str, Any]:
     """Mescla os DEFAULTS dos módulos e o config.yaml do projeto.
 
     Parameters
@@ -56,6 +59,9 @@ def load_config(project_config_path: Path) -> dict[str, Any]:
     project_config_path : Path
         Caminho do config.yaml do projeto consumidor (mapa de memória,
         caminhos do projeto Quartus, toolchain etc.).
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando, que a configuração e as
+        plataformas que ela nomeia passam a carregar.
 
     Returns
     -------
@@ -72,5 +78,9 @@ def load_config(project_config_path: Path) -> dict[str, Any]:
     for defaults in _MODULE_DEFAULTS:
         cfg = deep_merge(cfg, defaults)
 
-    project = read_project_config(Path(project_config_path), ())
-    return as_section(deep_merge(cfg, project))
+    project = read_project_config(
+        Path(project_config_path), (), overrides=overrides
+    )
+    section = as_section(deep_merge(cfg, project))
+    section.overrides = overrides
+    return section

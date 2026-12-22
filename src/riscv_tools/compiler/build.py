@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 from riscv_tools.compiler.cxx import (
     CXX_STANDARD_FLAGS,
@@ -15,6 +15,7 @@ from riscv_tools.compiler.cxx import (
     without_cxx_only_flags,
 )
 from riscv_tools.compiler.headers import parse_header
+from riscv_tools.config_schema import IsaSection, ToolchainConfig
 from riscv_tools.libs_build.integration import library_flags
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
@@ -34,12 +35,12 @@ _LIBC_FLAGS = {
 }
 
 
-def libc_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
+def libc_flags(toolchain: ToolchainConfig) -> list[str]:
     """Devolve as flags do gcc que escolhem a libc (toolchain.libc).
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto; `libc` é "none"
         (o padrão) ou "picolibc".
 
@@ -53,7 +54,7 @@ def libc_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
     ValueError
         `libc` não é "none" nem "picolibc".
     """
-    libc = str(toolchain_cfg.get("libc", "none"))
+    libc = str(toolchain.libc)
     if libc not in _LIBC_FLAGS:
         raise ValueError(
             f"toolchain.libc must be one of {sorted(_LIBC_FLAGS)}, "
@@ -119,12 +120,12 @@ class BuildSetup:
 
     Attributes
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto; precisa de
         `gcc` e `objcopy` (nomes de binário ou caminhos completos).
         `specs`, quando definido, tem de ser um caminho que se resolve a
         partir do diretório atual (a CLI o torna absoluto).
-    isa_cfg : dict of {str: Any}
+    isa : IsaSection
         A seção `isa:` da configuração do projeto, repassada a
         headers.parse_header.
     default_timeout_seconds : float
@@ -141,8 +142,8 @@ class BuildSetup:
         Os padrões usam os da própria toolchain.
     """
 
-    toolchain_cfg: dict[str, Any]
-    isa_cfg: dict[str, Any]
+    toolchain: ToolchainConfig
+    isa: IsaSection
     default_timeout_seconds: float
     include_dir: Path
     include_dirs: list[Path] = field(default_factory=list[Path])
@@ -196,12 +197,12 @@ def optimize_flags(march: str, cxx: bool = False) -> list[str]:
     ]
 
 
-def c_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
+def c_flags(toolchain: ToolchainConfig) -> list[str]:
     """Lê `toolchain.cflags`, as flags das fontes C e assembly.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto.
 
     Returns
@@ -219,7 +220,7 @@ def c_flags(toolchain_cfg: dict[str, Any]) -> list[str]:
     ValueError
         `cflags` não é uma lista de strings.
     """
-    flags = cast("object", toolchain_cfg.get("cflags") or [])
+    flags = cast("object", toolchain.cflags or [])
     if not isinstance(flags, list) or not all(
         isinstance(flag, str) for flag in cast("list[object]", flags)
     ):
@@ -246,12 +247,12 @@ def include_flags(setup: BuildSetup) -> list[str]:
     ]
 
 
-def run_gcc(toolchain_cfg: dict[str, Any], args: list[str]) -> None:
+def run_gcc(toolchain: ToolchainConfig, args: list[str]) -> None:
     """Executa o gcc do projeto com args, levantando exceção se falhar.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto; precisa de
         `gcc`.
     args : list of str
@@ -263,19 +264,19 @@ def run_gcc(toolchain_cfg: dict[str, Any], args: list[str]) -> None:
         O gcc saiu com código diferente de zero.
     """
     run_tool(
-        [str(toolchain_cfg["gcc"]), *args],
+        [str(toolchain.gcc), *args],
         check=True,
-        allowed=allow_only(toolchain_cfg["gcc"]),
+        allowed=allow_only(toolchain.gcc),
         timeout=NO_LIMIT,
     )
 
 
-def elf_to_bin(toolchain_cfg: dict[str, Any], elf: Path, bin_: Path) -> None:
+def elf_to_bin(toolchain: ToolchainConfig, elf: Path, bin_: Path) -> None:
     """Grava o conteúdo carregável de um ELF como binário plano.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto; precisa de
         `objcopy`.
     elf : Path
@@ -289,9 +290,9 @@ def elf_to_bin(toolchain_cfg: dict[str, Any], elf: Path, bin_: Path) -> None:
         O `objcopy` falhou.
     """
     run_tool(
-        [str(toolchain_cfg["objcopy"]), "-O", "binary", str(elf), str(bin_)],
+        [str(toolchain.objcopy), "-O", "binary", str(elf), str(bin_)],
         check=True,
-        allowed=allow_only(toolchain_cfg["objcopy"]),
+        allowed=allow_only(toolchain.objcopy),
         timeout=NO_LIMIT,
     )
 
@@ -328,10 +329,10 @@ def compile_test(
         obtidos dos comentários de cabeçalho de c_file (ver
         headers.parse_header).
     """
-    toolchain_cfg = setup.toolchain_cfg
+    toolchain = setup.toolchain
     crt0 = setup.link.crt0
     march, kind, timeout_s = parse_header(
-        setup.isa_cfg, setup.default_timeout_seconds, c_file.read_text()
+        setup.isa, setup.default_timeout_seconds, c_file.read_text()
     )
 
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -339,7 +340,7 @@ def compile_test(
     bin_ = build_dir / f"{name}.bin"
 
     cxx = is_cxx_source(c_file)
-    runtime_flags = _runtime_flags(toolchain_cfg, march, setup.link, cxx)
+    runtime_flags = _runtime_flags(toolchain, march, setup.link, cxx)
     # O driver g++ tomaria um arquivo .c por C++, então as fontes C e
     # assembly de um teste C++ são compiladas à parte, como C.
     sources = (
@@ -351,12 +352,10 @@ def compile_test(
     )
 
     run_gcc(
-        {**toolchain_cfg, "gcc": gxx_for(toolchain_cfg)}
-        if cxx
-        else toolchain_cfg,
+        toolchain.replace(gcc=gxx_for(toolchain)) if cxx else toolchain,
         [
             *optimize_flags(march, cxx),
-            *(cxx_options(toolchain_cfg) if cxx else c_flags(toolchain_cfg)),
+            *(cxx_options(toolchain) if cxx else c_flags(toolchain)),
             *runtime_flags,
             # Arquivo de startup próprio: os da toolchain são omitidos.
             *(["-nostartfiles"] if crt0 is not None else []),
@@ -380,7 +379,7 @@ def compile_test(
             str(elf),
         ],
     )
-    elf_to_bin(toolchain_cfg, elf, bin_)
+    elf_to_bin(toolchain, elf, bin_)
     return bin_, march, kind, timeout_s
 
 
@@ -405,17 +404,17 @@ def cxx_to_asm(setup: BuildSetup, cxx_file: Path, asm_path: Path) -> Path:
     Path
         asm_path, o arquivo gravado.
     """
-    toolchain_cfg = setup.toolchain_cfg
+    toolchain = setup.toolchain
     march = parse_header(
-        setup.isa_cfg, setup.default_timeout_seconds, cxx_file.read_text()
+        setup.isa, setup.default_timeout_seconds, cxx_file.read_text()
     )[0]
-    runtime_flags = _runtime_flags(toolchain_cfg, march, setup.link, True)
+    runtime_flags = _runtime_flags(toolchain, march, setup.link, True)
     asm_path.parent.mkdir(parents=True, exist_ok=True)
     run_gcc(
-        {**toolchain_cfg, "gcc": gxx_for(toolchain_cfg)},
+        toolchain.replace(gcc=gxx_for(toolchain)),
         [
             *optimize_flags(march, True),
-            *cxx_options(toolchain_cfg),
+            *cxx_options(toolchain),
             *runtime_flags,
             *include_flags(setup),
             "-S",
@@ -428,13 +427,13 @@ def cxx_to_asm(setup: BuildSetup, cxx_file: Path, asm_path: Path) -> Path:
 
 
 def _runtime_flags(
-    toolchain_cfg: dict[str, Any], march: str, link: LinkSetup, cxx: bool
+    toolchain: ToolchainConfig, march: str, link: LinkSetup, cxx: bool
 ) -> list[str]:
     """Devolve as flags de runtime, com as bibliotecas geradas primeiro.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto.
     march : str
         O valor de `-march` do teste.
@@ -451,21 +450,21 @@ def _runtime_flags(
         `_image_runtime_flags`. Uma ligação sem biblioteca C não precisa
         de nenhuma biblioteca gerada.
     """
-    uses_libc = cxx or bool(toolchain_cfg.get("specs"))
-    uses_libc = uses_libc or toolchain_cfg.get("libc") == "picolibc"
+    uses_libc = cxx or bool(toolchain.specs)
+    uses_libc = uses_libc or toolchain.libc == "picolibc"
     libs = (
-        library_flags(toolchain_cfg, march, abi_for(march), cxx)
+        library_flags(toolchain, march, abi_for(march), cxx)
         if uses_libc
         else []
     )
     return [
         *libs,
-        *_image_runtime_flags(toolchain_cfg, march, link, cxx, bool(libs)),
+        *_image_runtime_flags(toolchain, march, link, cxx, bool(libs)),
     ]
 
 
 def _image_runtime_flags(
-    toolchain_cfg: dict[str, Any],
+    toolchain: ToolchainConfig,
     march: str,
     link: LinkSetup,
     cxx: bool,
@@ -475,7 +474,7 @@ def _image_runtime_flags(
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto.
     march : str
         O valor de `-march` do teste.
@@ -503,9 +502,9 @@ def _image_runtime_flags(
     CxxLibraryMissingError
         A toolchain não tem `libstdc++` para a variante do teste.
     """
-    specs = toolchain_cfg.get("specs")
+    specs = toolchain.specs
     if cxx:
-        if not cxx_enabled(toolchain_cfg):
+        if not cxx_enabled(toolchain):
             raise ValueError("a C++ source needs toolchain.cxx: true")
         if link.crt0 is not None:
             raise ValueError(
@@ -513,7 +512,7 @@ def _image_runtime_flags(
                 "registers the unwind frames"
             )
         if not generated:
-            require_libstdcxx(toolchain_cfg, march, abi_for(march))
+            require_libstdcxx(toolchain, march, abi_for(march))
     # Um arquivo specs descreve uma plataforma hospedada: main() retorna
     # ao crt0, que chama exit(), então o compilador não pode ouvir que o
     # programa é freestanding (isso também tira o return 0 implícito de
@@ -522,7 +521,7 @@ def _image_runtime_flags(
         return [f"--specs={specs}"]
     if cxx:
         return cxx_flags(own_linker=link.linker is not None)
-    return ["-ffreestanding", *libc_flags(toolchain_cfg)]
+    return ["-ffreestanding", *libc_flags(toolchain)]
 
 
 def _compile_extras(
@@ -555,12 +554,12 @@ def _compile_extras(
     for index, source in enumerate(setup.link.extra_sources):
         obj = out_dir / f"{index}-{source.stem}.o"
         run_gcc(
-            setup.toolchain_cfg,
+            setup.toolchain,
             [
                 *optimize_flags(march),
                 # Os cabeçalhos de C++ gerados não entram numa fonte C.
                 *[f for f in runtime_flags if not f.startswith("-isystem")],
-                *without_cxx_only_flags(c_flags(setup.toolchain_cfg)),
+                *without_cxx_only_flags(c_flags(setup.toolchain)),
                 *include_flags(setup),
                 *without_cxx_only_flags(setup.link.link_flags),
                 "-c",
@@ -574,7 +573,7 @@ def _compile_extras(
 
 
 def elf_to_verilog_hex(
-    toolchain_cfg: dict[str, Any], elf: Path, hex_path: Path
+    toolchain: ToolchainConfig, elf: Path, hex_path: Path
 ) -> None:
     """Grava o conteúdo carregável de um ELF como hex no estilo Verilog.
 
@@ -586,7 +585,7 @@ def elf_to_verilog_hex(
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto; precisa de
         `objcopy`.
     elf : Path
@@ -605,7 +604,7 @@ def elf_to_verilog_hex(
     """
     run_tool(
         [
-            str(toolchain_cfg["objcopy"]),
+            str(toolchain.objcopy),
             "-O",
             "verilog",
             "--verilog-data-width=4",
@@ -613,6 +612,6 @@ def elf_to_verilog_hex(
             str(hex_path),
         ],
         check=True,
-        allowed=allow_only(toolchain_cfg["objcopy"]),
+        allowed=allow_only(toolchain.objcopy),
         timeout=NO_LIMIT,
     )

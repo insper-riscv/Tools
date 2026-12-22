@@ -12,7 +12,6 @@ from support import (
     MAP_REGIONS,
     MAP_RESERVED,
     dump_platform,
-    set_override,
 )
 
 from riscv_tools.core_map.march import march_of, platform_core
@@ -23,6 +22,7 @@ from riscv_tools.memory_map import (
     render_all,
 )
 from riscv_tools.process import NO_LIMIT, run_tool
+from riscv_tools.run_overrides import RunOverrides
 
 PLATFORM: dict[str, Any] = {
     "profile": "rv32im_zicntr",
@@ -52,12 +52,6 @@ HEADER = "out/boot_config.h"
 SPECS = "out/x.specs"
 # Palavras de uma linha `#define NOME valor`.
 DEFINE_WORDS = 3
-
-
-@pytest.fixture(autouse=True)
-def _no_override() -> None:
-    """Começa cada teste sem `--profile`."""
-    set_override(None)
 
 
 def _platform(**changes: Any) -> dict[str, Any]:
@@ -287,11 +281,8 @@ def test_specs_march_follows_the_profile_and_the_default(
 def test_the_profile_override_changes_the_march(tmp_path: Path) -> None:
     """`--profile` substitui o perfil de onde vem o `-march`."""
     path = _write(tmp_path, _with_march())
-    set_override("rv32e")
-    try:
-        text = render_all(path, tmp_path)[tmp_path / SPECS]
-    finally:
-        set_override(None)
+    overrides = RunOverrides(profile="rv32e")
+    text = render_all(path, tmp_path, overrides)[tmp_path / SPECS]
     assert "-march=rv32e -mabi=ilp32e}" in text
 
 

@@ -7,7 +7,6 @@ reaproveita a imagem.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from riscv_tools.bin_to_image.core import bin_to_hex
 from riscv_tools.compiler.build import (
@@ -16,6 +15,8 @@ from riscv_tools.compiler.build import (
     elf_to_verilog_hex,
     run_gcc,
 )
+from riscv_tools.config_schema import ToolchainConfig
+from riscv_tools.config_views import BootPaths
 
 
 def boot_gcc_args(
@@ -85,8 +86,8 @@ class BootMemoryOptions:
 
 
 def build_boot_memory(
-    toolchain_cfg: dict[str, Any],
-    paths_cfg: dict[str, Any],
+    toolchain: ToolchainConfig,
+    paths: BootPaths,
     root: Path,
     build_dir: Path,
     options: BootMemoryOptions | None = None,
@@ -95,15 +96,15 @@ def build_boot_memory(
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto, com `gcc` e
         `objcopy`.
-    paths_cfg : dict of {str: Any}
+    paths : BootPaths
         A seção `paths:` da configuração do projeto, com `boot_memory` e
         `boot_memory_linker_script`.
     root : Path
         O diretório raiz do projeto consumidor, a partir do qual as
-        entradas de paths_cfg são resolvidas.
+        entradas de paths são resolvidas.
     build_dir : Path
         Diretório onde escrever boot_memory.elf/.bin/.hex (criado se não
         existir).
@@ -118,8 +119,8 @@ def build_boot_memory(
     """
     options = options or BootMemoryOptions()
     base = options.base
-    boot_memory_src = root / paths_cfg["boot_memory"]
-    linker = root / paths_cfg["boot_memory_linker_script"]
+    boot_memory_src = root / paths.boot_memory
+    linker = root / paths.boot_memory_linker_script
 
     build_dir.mkdir(parents=True, exist_ok=True)
     elf = build_dir / "boot_memory.elf"
@@ -127,7 +128,7 @@ def build_boot_memory(
     hex_ = build_dir / "boot_memory.hex"
 
     run_gcc(
-        toolchain_cfg,
+        toolchain,
         boot_gcc_args(
             f"rv32{base}",
             "ilp32e" if base == "e" else "ilp32",
@@ -136,9 +137,9 @@ def build_boot_memory(
             elf,
         ),
     )
-    elf_to_bin(toolchain_cfg, elf, bin_)
+    elf_to_bin(toolchain, elf, bin_)
     if options.hex_format == "verilog":
-        elf_to_verilog_hex(toolchain_cfg, elf, hex_)
+        elf_to_verilog_hex(toolchain, elf, hex_)
     else:
         bin_to_hex(bin_, hex_)
     return hex_

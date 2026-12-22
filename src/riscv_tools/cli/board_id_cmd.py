@@ -9,7 +9,6 @@ import sys
 import time
 from pathlib import Path
 
-from riscv_tools import run_overrides
 from riscv_tools.board import (
     BoardBusyError,
     BoardError,
@@ -35,7 +34,7 @@ from riscv_tools.board.select import (
 )
 from riscv_tools.board.usb import list_cable_users, read_usb
 from riscv_tools.board.usb_only import UsbOnly, usb_only
-from riscv_tools.cli.common import project_root
+from riscv_tools.cli.common import overrides_from, project_root
 from riscv_tools.process import NO_LIMIT, run_tool
 
 
@@ -56,7 +55,7 @@ def _request(args: argparse.Namespace) -> Request:
     Cada escolha que o subcomando deixa em aberto vem da opção global ou
     da variável de ambiente dela.
     """
-    override = override_request(run_overrides.current())
+    override = override_request(overrides_from(args))
     platform = Path(args.platform) if args.platform else None
     board, allowed = platform_choice(platform)
     return Request(

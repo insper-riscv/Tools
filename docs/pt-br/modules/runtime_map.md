@@ -53,12 +53,10 @@ A fronteira com a memória de boot é que a `BOOT_MEMORY` (`boot_core.S`) salta 
 
 ## 3. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_cxx_generate.py` | `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`. |
-| `tests/test_freertos_generate.py` | Os três arquivos saem do mapa e só os nomeados são escritos; a memória de dados segue o `data_limit`; a pilha é um dezesseis avos da memória de dados, salvo se `stack_size` disser outra coisa, e o heap fica abaixo dela; os símbolos do runtime; o `crt0` define o que a memória de boot não define; `tls: false`; as chamadas atômicas desligam as interrupções; uma chave desconhecida, uma região ausente, um tamanho não positivo, uma pilha do tamanho da memória de dados e um `tls` que não é booleano são recusados; `--check`. |
-| `tests/test_freertos_runtime.py` | Um programa ligado com os arquivos gerados roda com e sem a extensão A, um núcleo sem A não liga sem o arquivo `atomics`, a pilha termina no topo da memória de dados e o heap fica entre o `.bss` e a pilha, limitado por `heap_size`. |
-| `tests/test_freertos_cxx.py` | Um programa C++ ligado com o `freertos.ld` roda o construtor global e apanha a exceção que lança. |
+- `cxx: true` troca o `*startfile`, acrescenta o `*endfile` e o `*self_spec`; sem ele o arquivo não muda; `syscalls` escreve as quatro funções e só vale com `cxx`.
+- Os três arquivos saem do mapa e só os nomeados são escritos; a memória de dados segue o `data_limit`; a pilha é um dezesseis avos da memória de dados, salvo se `stack_size` disser outra coisa, e o heap fica abaixo dela; os símbolos do runtime; o `crt0` define o que a memória de boot não define; `tls: false`; as chamadas atômicas desligam as interrupções; uma chave desconhecida, uma região ausente, um tamanho não positivo, uma pilha do tamanho da memória de dados e um `tls` que não é booleano são recusados; `--check`.
+- Um programa ligado com os arquivos gerados roda com e sem a extensão A, um núcleo sem A não liga sem o arquivo `atomics`, a pilha termina no topo da memória de dados e o heap fica entre o `.bss` e a pilha, limitado por `heap_size`.
+- Um programa C++ ligado com o `freertos.ld` roda o construtor global e apanha a exceção que lança.
 
 ---
 

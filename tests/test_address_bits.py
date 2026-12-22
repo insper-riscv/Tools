@@ -10,7 +10,6 @@ from support import (
     MAP_RESERVED,
     dump_platform,
     profile_matrix,
-    set_override,
 )
 
 from riscv_tools.memory_map import (
@@ -20,6 +19,7 @@ from riscv_tools.memory_map import (
     validate_platform,
 )
 from riscv_tools.memory_map.core import address_bits
+from riscv_tools.run_overrides import RunOverrides
 
 MATRIX = profile_matrix("rv32i", "rv64e", "rv64i")
 
@@ -222,8 +222,8 @@ def test_resolve_rejects_a_name_without_a_valid_base(tmp_path: Path) -> None:
 def test_the_override_can_pick_an_rv64_profile(tmp_path: Path) -> None:
     """`--profile rv64im` substitui o perfil da plataforma."""
     path = _write(tmp_path, PLATFORM)
-    set_override("rv64im")
-    assert resolve(load_platform(path), path)[2] == 64
+    overrides = RunOverrides(profile="rv64im")
+    assert resolve(load_platform(path, overrides), path)[2] == 64
 
 
 def test_the_config_gets_the_new_keys_only_off_the_default(

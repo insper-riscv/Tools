@@ -69,6 +69,7 @@ que `riscv_tools.memory_map.segments` lê e a plataforma guarda em
 
 from typing import Any, cast
 
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map import external_entry, groups, kinds
 from riscv_tools.memory_map.direct import is_direct
 from riscv_tools.memory_map.expressions import evaluate
@@ -485,7 +486,7 @@ def normalize_layout(data: dict[str, Any]) -> None:
     if unknown or len(block) != len(("boot", "instructions", "data")):
         raise ValueError("memory takes boot, instructions and data")
     boot = _boot(block["boot"])
-    flash = cast("dict[str, Any]", data.get("instr_banks") or {})
+    flash = subdict(data, "instr_banks")
     boot_end = evaluate(boot["base"]) + evaluate(boot["size"])
     banked = bool(flash.get("banks"))
     code = read_segments(

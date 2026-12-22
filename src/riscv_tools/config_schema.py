@@ -11,7 +11,7 @@ import types
 import typing
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Self, cast
 
 import yaml
 
@@ -401,3 +401,170 @@ def raw_section(cfg: dict[str, Any], name: str) -> dict[str, Any]:
         A seção, vazia quando o arquivo não a escreve.
     """
     return cast("dict[str, Any]", cfg.get(name) or {})
+
+
+@dataclass(frozen=True)
+class ToolchainConfig:
+    """A seção `toolchain` inteira, como o compilador a lê.
+
+    As chaves se dividem em duas dataclasses, `Compilers` e `CxxBuild`,
+    e cada uma é lida pelo nome, como um campo desta.
+
+    Parameters
+    ----------
+    compilers : Compilers
+        Os programas e a biblioteca C.
+    build : CxxBuild
+        As opções de C++ e das bibliotecas sob demanda.
+    pthread_include : str or None
+        A pasta de cabeçalhos de threads que a linha de comando achou.
+    """
+
+    compilers: Compilers = field(default_factory=Compilers)
+    build: CxxBuild = field(default_factory=CxxBuild)
+    pthread_include: str | None = None
+
+    @classmethod
+    def from_mapping(cls, values: dict[str, Any]) -> Self:
+        """Lê a seção de um mapa, ignorando as chaves que não conhece.
+
+        Parameters
+        ----------
+        values : dict of {str: Any}
+            A seção `toolchain` da configuração.
+
+        Returns
+        -------
+        ToolchainConfig
+            A seção tipada, com os padrões onde o mapa calou.
+        """
+
+        def pick(schema: type) -> dict[str, Any]:
+            names = {e.name for e in dataclasses.fields(schema)}
+            return {k: v for k, v in values.items() if k in names}
+
+        return cls(
+            Compilers(**pick(Compilers)),
+            CxxBuild(**pick(CxxBuild)),
+            values.get("pthread_include"),
+        )
+
+    def replace(self, **changes: Any) -> ToolchainConfig:
+        """Devolve uma cópia com campos trocados, pelo nome da chave.
+
+        Parameters
+        ----------
+        **changes : Any
+            Chaves de `Compilers`, de `CxxBuild` ou `pthread_include`.
+
+        Returns
+        -------
+        ToolchainConfig
+            A cópia.
+        """
+        extra = changes.pop("pthread_include", self.pthread_include)
+        compilers = {
+            e.name: changes.pop(e.name, getattr(self.compilers, e.name))
+            for e in dataclasses.fields(Compilers)
+        }
+        build = {
+            e.name: changes.pop(e.name, getattr(self.build, e.name))
+            for e in dataclasses.fields(CxxBuild)
+        }
+        if changes:
+            raise ConfigValueError(f"not a toolchain key: {sorted(changes)}")
+        return ToolchainConfig(
+            Compilers(**compilers), CxxBuild(**build), extra
+        )
+
+    @property
+    def gcc(self) -> str:
+        """O compilador C."""
+        return self.compilers.gcc
+
+    @property
+    def objcopy(self) -> str:
+        """O `objcopy`."""
+        return self.compilers.objcopy
+
+    @property
+    def nm(self) -> str:
+        """O `nm`."""
+        return self.compilers.nm
+
+    @property
+    def gxx(self) -> str | None:
+        """O compilador C++, quando o projeto o nomeia."""
+        return self.compilers.gxx
+
+    @property
+    def specs(self) -> str | None:
+        """O arquivo specs da plataforma."""
+        return self.compilers.specs
+
+    @property
+    def libc(self) -> str:
+        """A biblioteca C."""
+        return self.compilers.libc
+
+    @property
+    def threads(self) -> str | None:
+        """O modelo de threads da libstdc++."""
+        return self.compilers.threads
+
+    @property
+    def cxx(self) -> bool:
+        """Se o projeto compila C++."""
+        return self.build.cxx
+
+    @property
+    def cxx_options(self) -> list[str]:
+        """As flags extras do C++."""
+        return self.build.cxx_options
+
+    @property
+    def cflags(self) -> list[str]:
+        """As flags extras do C e do assembly."""
+        return self.build.cflags
+
+    @property
+    def libs_cache(self) -> str | None:
+        """A pasta das bibliotecas sob demanda."""
+        return self.build.libs_cache
+
+    @property
+    def libs_build(self) -> str | None:
+        """O gerador das bibliotecas."""
+        return self.build.libs_build
+
+
+def toolchain_of(cfg: dict[str, Any]) -> ToolchainConfig:
+    """Lê a seção `toolchain` da configuração mesclada.
+
+    Parameters
+    ----------
+    cfg : dict of {str: Any}
+        A configuração mesclada.
+
+    Returns
+    -------
+    ToolchainConfig
+        A seção tipada.
+    """
+    return ToolchainConfig.from_mapping(raw_section(cfg, "toolchain"))
+
+
+def isa_of(cfg: dict[str, Any]) -> IsaSection:
+    """Lê a seção `isa` da configuração mesclada.
+
+    Parameters
+    ----------
+    cfg : dict of {str: Any}
+        A configuração mesclada.
+
+    Returns
+    -------
+    IsaSection
+        A seção tipada, com os padrões onde o arquivo calou.
+    """
+    return view(cfg, "isa", IsaSection)

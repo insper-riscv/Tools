@@ -33,6 +33,8 @@
 | [`config_files`](modules/config_files.md) | Lê os arquivos de configuração e o `extends:`. |
 | [`config_section`](modules/config_section.md) | Nomeia a chave ausente da configuração. |
 | [`config_schema`](modules/config_schema.md) | Confere o tipo e o nome de cada chave do `config.yaml`. |
+| [`config_views`](modules/config_views.md) | Lista as chaves que cada comando exige de uma seção da configuração. |
+| [`mapping_access`](modules/mapping_access.md) | Lê uma chave de um mapa de YAML como uma tabela. |
 | [`run_overrides`](modules/run_overrides.md) | Guarda as opções globais `--profile`, `--memory`, `--board`, `--board-id` e `--cable`. |
 | [`log_setup`](modules/log_setup.md) | Escolhe o nível dos registros de diagnóstico por `-v` e `-q`. |
 | [`catalog_location`](modules/catalog_location.md) | Acha o catálogo de placas. |

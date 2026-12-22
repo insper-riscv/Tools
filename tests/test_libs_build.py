@@ -21,6 +21,7 @@ from libs_build_support import (
 from multilib_support import FakeToolchain
 from support import (
     ISA,
+    tc,
 )
 
 from riscv_tools import cli, libs_build, multilib
@@ -338,15 +339,15 @@ def test_the_compile_flags_follow_the_cache(
     fake, _ = image
     builder = install_builder(tmp_path / "bin")
     config = {"gcc": fake.gcc, "libs_build": str(builder)}
-    assert not library_flags(config, CUSTOM_MARCH, "ilp32", False)
+    assert not library_flags(tc(config), CUSTOM_MARCH, "ilp32", False)
     config["libs_cache"] = str(tmp_path / "cache")
-    flags = library_flags(config, CUSTOM_MARCH, "ilp32", False)
+    flags = library_flags(tc(config), CUSTOM_MARCH, "ilp32", False)
     start = f"{tmp_path / 'cache'}/{CUSTOM_MARCH}-ilp32"
     assert flags[0].startswith(f"-B{start}") and flags[1].startswith("-L")
-    cxx = library_flags(config, CUSTOM_MARCH, "ilp32", True)
+    cxx = library_flags(tc(config), CUSTOM_MARCH, "ilp32", True)
     assert cxx[0].startswith(f"-isystem{start}")
     assert cxx[1:] == flags
-    assert not library_flags(config, "rv32im", "ilp32", False)
+    assert not library_flags(tc(config), "rv32im", "ilp32", False)
     assert abi_for("rv32im") == "ilp32"
 
 
@@ -476,7 +477,7 @@ def test_the_compile_cache_needs_the_generator_and_its_sources(
         "paths": {"include_dir": "include"},
     }
     setup = build_setup(cfg, tmp_path)
-    assert setup.toolchain_cfg["libs_cache"] == (
+    assert setup.toolchain.libs_cache == (
         str(tmp_path / "build" / "libs") if folders else None
     )
 

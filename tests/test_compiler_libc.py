@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from support import GCC, ISA, has_picolibc
+from support import GCC, ISA_SECTION, has_picolibc, tc
 
 from riscv_tools.compiler import (
     BuildSetup,
@@ -23,14 +23,14 @@ needs_picolibc = pytest.mark.skipif(
 
 def test_libc_flags_defaults_to_no_libc() -> None:
     """As flags de libc têm como padrão não usar libc."""
-    assert libc_flags({}) == ["-nostdlib"]
+    assert libc_flags(tc({})) == ["-nostdlib"]
 
 
 def test_libc_flags_picolibc_keeps_sections_the_script_does_not_reach() -> (
     None
 ):
     """Com picolibc ficam as seções que o script não alcança."""
-    assert libc_flags({"libc": "picolibc"}) == (
+    assert libc_flags(tc({"libc": "picolibc"})) == (
         [
             "--specs=picolibc.specs",
             "-Wl,--no-gc-sections",
@@ -41,7 +41,7 @@ def test_libc_flags_picolibc_keeps_sections_the_script_does_not_reach() -> (
 def test_libc_flags_rejects_an_unknown_library() -> None:
     """As flags de libc recusam uma biblioteca desconhecida."""
     with pytest.raises(ValueError, match=r"toolchain\.libc"):
-        libc_flags({"libc": "glibc"})
+        libc_flags(tc({"libc": "glibc"}))
 
 
 def _compile(tmp_path: Path, libc: str) -> Path:
@@ -56,12 +56,14 @@ def _compile(tmp_path: Path, libc: str) -> Path:
         "}\n"
     )
     setup = BuildSetup(
-        toolchain_cfg={
-            "gcc": GCC,
-            "objcopy": "riscv32-unknown-elf-objcopy",
-            "libc": libc,
-        },
-        isa_cfg=ISA,
+        toolchain=tc(
+            {
+                "gcc": GCC,
+                "objcopy": "riscv32-unknown-elf-objcopy",
+                "libc": libc,
+            }
+        ),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=LinkSetup(crt0=FIXTURES / "crt0.S", linker=FIXTURES / "link.ld"),

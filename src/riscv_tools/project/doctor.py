@@ -9,6 +9,7 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools.catalog_location import boards_folder
+from riscv_tools.mapping_access import subdict
 from riscv_tools.process import (
     ToolRefusedError,
     ToolTimeoutError,
@@ -168,7 +169,7 @@ def board_idcode(repo: Path, board: str) -> str | None:
     if not path.is_file():
         return None
     data = cast(dict[str, Any], yaml.safe_load(path.read_text()) or {})
-    jtag = cast(dict[str, Any], data.get("jtag") or {})
+    jtag = subdict(data, "jtag")
     for entry in cast(list[dict[str, Any]], jtag.get("chain") or []):
         if entry.get("fpga"):
             return str(entry["idcode"]).upper()

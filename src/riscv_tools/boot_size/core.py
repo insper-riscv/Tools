@@ -24,6 +24,7 @@ from riscv_tools.core_map.march import abi_of, platform_core
 from riscv_tools.memory_map import core as map_core
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 
 # Bytes de uma instrução da BOOT, que é só da base (sem a extensão C).
 INSTRUCTION_BYTES = 4
@@ -38,6 +39,22 @@ _WIDE = "LENGTH = 0x10000000"
 _SECTION = re.compile(r"^\s*\d+\s+(\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s")
 _LINE = re.compile(r"^(\S.*?):(\d+)(?: \(discriminator \d+\))?$")
 _INSN = re.compile(r"^\s+[0-9a-f]+:\s")
+
+
+@dataclass(frozen=True)
+class BootTools:
+    """Os programas da toolchain que medem a memória de boot.
+
+    Parameters
+    ----------
+    gcc : str
+        O compilador.
+    objdump : str
+        O `objdump`.
+    """
+
+    gcc: str = "riscv32-unknown-elf-gcc"
+    objdump: str = "riscv32-unknown-elf-objdump"
 
 
 @dataclass(frozen=True)
@@ -281,8 +298,8 @@ def measure_boot_size(
     platform_path: Path,
     root: Path,
     build_dir: Path,
-    gcc: str = "riscv32-unknown-elf-gcc",
-    objdump: str = "riscv32-unknown-elf-objdump",
+    tools: BootTools | None = None,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> BootSize:
     """Monta a memória de boot de uma plataforma e a mede.
 
@@ -294,10 +311,10 @@ def measure_boot_size(
         A raiz do projeto, de onde partem os caminhos da plataforma.
     build_dir : Path
         Onde a compilação de medida é escrita (criado se não existir).
-    gcc : str, optional
-        O compilador do toolchain.
-    objdump : str, optional
-        O `objdump` do toolchain.
+    tools : BootTools, optional
+        O compilador e o `objdump` do toolchain.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -310,7 +327,8 @@ def measure_boot_size(
     ValueError
         Se a plataforma não tiver o que medir ou o toolchain falhar.
     """
-    platform = map_core.load_platform(platform_path)
+    tools = tools or BootTools()
+    platform = map_core.load_platform(platform_path, overrides)
     script, source, origin, limit = _platform_paths(
         platform, platform_path, root
     )
@@ -320,13 +338,18 @@ def measure_boot_size(
     wide = build_dir / "boot_memory_measure.ld"
     wide.write_text(measure_script(script.read_text()))
     elf = build_dir / "boot_memory_measure.elf"
-    _run([gcc, *boot_gcc_args(base, abi_of(core), wide, source, elf, "-g")])
+    _run(
+        [
+            tools.gcc,
+            *boot_gcc_args(base, abi_of(core), wide, source, elf, "-g"),
+        ]
+    )
     return BootSize(
         platform=_relative(str(platform_path), root),
-        used=image_end(objdump, elf) - origin,
+        used=image_end(tools.objdump, elf) - origin,
         limit=limit,
         base=base,
-        by_file=_bytes_by_file(objdump, elf, root),
+        by_file=_bytes_by_file(tools.objdump, elf, root),
     )
 
 

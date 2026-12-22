@@ -16,7 +16,11 @@ from riscv_tools.cli.toolchain import (
     spike_target,
     syscalls_sources,
 )
-from riscv_tools.config_schema import Compilers, raw_section, view
+from riscv_tools.config_schema import (
+    Compilers,
+    toolchain_of,
+    view,
+)
 from riscv_tools.config_views import (
     DataMemory,
     EmulatorKeys,
@@ -183,7 +187,7 @@ def write_sim_hex(
     """
     if cfg["sim"]["hex_format"] == "verilog":
         compiler_mod.elf_to_verilog_hex(
-            raw_section(cfg, "toolchain"), stem.with_suffix(".elf"), hex_
+            toolchain_of(cfg), stem.with_suffix(".elf"), hex_
         )
     else:
         bin_to_image.bin_to_hex(bin_, hex_, pad_words=pad_words)

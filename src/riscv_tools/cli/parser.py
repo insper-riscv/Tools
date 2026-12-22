@@ -5,7 +5,7 @@ import logging
 import sys
 from importlib.metadata import version
 
-from riscv_tools import log_setup, run_overrides
+from riscv_tools import log_setup
 from riscv_tools.cli.errors import EXPECTED
 from riscv_tools.cli.parser_app import add_app_commands
 from riscv_tools.cli.parser_asic import add_asic_commands
@@ -210,14 +210,12 @@ def main() -> None:
         memory = None if args.memory is None else parse_override(args.memory)
     except ValueError as error:
         parser.error(str(error))
-    run_overrides.activate(
-        RunOverrides(
-            profile=args.profile,
-            memory=memory,
-            board=args.select_board,
-            board_id=args.select_board_id,
-            cable=args.select_cable,
-        )
+    args.overrides = RunOverrides(
+        profile=args.profile,
+        memory=memory,
+        board=args.select_board,
+        board_id=args.select_board_id,
+        cable=args.select_cable,
     )
     if args.command not in _COMMANDS_WITHOUT_CONFIG and args.config is None:
         parser.error("--config is required for this subcommand")

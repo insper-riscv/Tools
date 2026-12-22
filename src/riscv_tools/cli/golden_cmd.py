@@ -8,7 +8,7 @@ from riscv_tools import (
     golden_generator,
     htif,
 )
-from riscv_tools.cli.common import project_root
+from riscv_tools.cli.common import overrides_from, project_root
 from riscv_tools.cli.toolchain import spike_target
 from riscv_tools.config_schema import Compilers, view
 from riscv_tools.config_views import (
@@ -36,7 +36,7 @@ def cmd_generate_header(args: argparse.Namespace) -> None:
     None
         Imprime o caminho escrito.
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     root = project_root(args)
     out_path = (
         Path(args.out)
@@ -85,7 +85,7 @@ def cmd_generate_golden(args: argparse.Namespace) -> None:
         )
         sys.exit(2)
 
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     nm_bin = view(cfg, "toolchain", Compilers).nm
     elf_path = Path(args.elf)
 

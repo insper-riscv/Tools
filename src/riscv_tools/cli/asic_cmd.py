@@ -9,7 +9,7 @@ from typing import Any
 from riscv_tools import asic
 from riscv_tools.app_api import envelope
 from riscv_tools.app_api.envelope import ApiError, Problem, Reply
-from riscv_tools.cli.common import project_root
+from riscv_tools.cli.common import overrides_from, project_root
 
 REPORT_FILE = "asic-check.json"
 
@@ -21,7 +21,7 @@ def _design(args: argparse.Namespace) -> asic.AsicDesign:
     if not path.is_file():
         raise ApiError("not_found", f"no platform {args.platform_file}")
     try:
-        return asic.load_design(root, path)
+        return asic.load_design(root, path, overrides_from(args))
     except ValueError as error:
         raise ApiError("invalid_platform", str(error)) from error
 

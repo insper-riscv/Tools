@@ -6,6 +6,7 @@ from typing import Any, cast
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.board_ports import Port
 from riscv_tools.board_video import VideoPlan
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.board_gpio import block_roles, io_block_list
 from riscv_tools.rtl_names import RtlNames
 
@@ -152,7 +153,7 @@ def external(spec: TopSpec) -> dict[str, tuple[str, str]]:
     dict of {str: tuple of (str, str)}
         Para `rom` e `ram`: o backend e o dispositivo.
     """
-    memory = cast(dict[str, Any], spec.platform.get("memory") or {})
+    memory = subdict(spec.platform, "memory")
     out: dict[str, tuple[str, str]] = {}
     for key in ("instr", "data"):
         fields = memory.get(key)

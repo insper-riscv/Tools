@@ -1,7 +1,8 @@
 """Os campos do `config_pkg` que descrevem as janelas dos chips."""
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_choice.chip_split import ChipWindow
 from riscv_tools.memory_map.core import (
     platform_dict,
@@ -135,7 +136,7 @@ def chip_fields(config: Config) -> dict[str, str]:
 def vhdl_spec(platform: dict[str, Any]) -> dict[str, Any]:
     """Lê `generate.vhdl`, que nomeia as duas memórias."""
     wanted = platform_dict(platform, "generate")
-    return cast(dict[str, Any], wanted.get("vhdl") or {})
+    return subdict(wanted, "vhdl")
 
 
 def rom_ram(platform: dict[str, Any]) -> tuple[str, str]:

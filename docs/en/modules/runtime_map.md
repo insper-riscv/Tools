@@ -53,12 +53,10 @@ The boundary with the boot memory is that `BOOT_MEMORY` (`boot_core.S`) jumps to
 
 ## 3. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_cxx_generate.py` | `cxx: true` replaces `*startfile`, adds `*endfile` and `*self_spec`; without it the file does not change; `syscalls` writes the four functions and is valid only with `cxx`. |
-| `tests/test_freertos_generate.py` | The three files come out of the map and only the ones named are written; the data memory follows `data_limit`; the stack is a sixteenth of the data memory unless `stack_size` says otherwise and the heap lies below it; the symbols of the runtime; the `crt0` sets what the boot memory does not; `tls: false`; the atomic calls switch the interrupts off; an unknown key, a missing region, a size that is not positive, a stack as large as the data memory and a `tls` that is not a boolean are refused; `--check`. |
-| `tests/test_freertos_runtime.py` | A program linked with the generated files runs with and without the A extension, a core without A does not link without the `atomics` file, the stack ends at the top of the data memory and the heap lies between the `.bss` and the stack, bounded by `heap_size`. |
-| `tests/test_freertos_cxx.py` | A C++ program linked with the `freertos.ld` runs its global constructor and catches the exception it throws. |
+- `cxx: true` replaces `*startfile`, adds `*endfile` and `*self_spec`; without it the file does not change; `syscalls` writes the four functions and is valid only with `cxx`.
+- The three files come out of the map and only the ones named are written; the data memory follows `data_limit`; the stack is a sixteenth of the data memory unless `stack_size` says otherwise and the heap lies below it; the symbols of the runtime; the `crt0` sets what the boot memory does not; `tls: false`; the atomic calls switch the interrupts off; an unknown key, a missing region, a size that is not positive, a stack as large as the data memory and a `tls` that is not a boolean are refused; `--check`.
+- A program linked with the generated files runs with and without the A extension, a core without A does not link without the `atomics` file, the stack ends at the top of the data memory and the heap lies between the `.bss` and the stack, bounded by `heap_size`.
+- A C++ program linked with the `freertos.ld` runs its global constructor and catches the exception it throws.
 
 ---
 

@@ -15,7 +15,6 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import set_memory_override
 from test_board_fit import TABLE
 
 from riscv_tools import (
@@ -28,6 +27,7 @@ from riscv_tools.board_inputs import InputError
 from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.memory_choice import banks as banks_of
+from riscv_tools.memory_choice.memory import parse_override
 from riscv_tools.memory_map import (
     config_from_platform,
     load_platform,
@@ -35,6 +35,7 @@ from riscv_tools.memory_map import (
 )
 from riscv_tools.memory_map.parts import linked_bytes, parts
 from riscv_tools.quartus_program import core as program_core
+from riscv_tools.run_overrides import RunOverrides
 from riscv_tools.sdram_windows import windows_from_platform
 
 KIB = 1024
@@ -135,12 +136,9 @@ def test_the_ram_on_the_chip_does_not_take_the_rom_off(
 ) -> None:
     """`--memory instr=int` não cabe com várias memórias."""
     path = _write(tmp_path, _emulated_pair())
-    try:
-        set_memory_override("instr=int,icache=off")
-        platform = load_platform(path)
-        found = " ".join(str(p) for p in validate_platform(platform))
-    finally:
-        set_memory_override(None)
+    overrides = RunOverrides(memory=parse_override("instr=int,icache=off"))
+    platform = load_platform(path, overrides)
+    found = " ".join(str(p) for p in validate_platform(platform))
     assert "instruction memories need on_bus: true" in found
 
 

@@ -12,6 +12,7 @@ from ruamel.yaml.comments import CommentedMap
 
 from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_choice.banks import bank_step
 from riscv_tools.memory_map import evaluate
 from riscv_tools.memory_map.segments import instructions_start
@@ -27,7 +28,7 @@ _CONFIG_INCLUDE = '#include "boot_config.h"\n'
 
 def has_banks(document: dict[str, Any]) -> bool:
     """Diz se uma plataforma divide as instruções em bancos."""
-    flash = cast("dict[str, Any]", document.get("instr_banks") or {})
+    flash = subdict(document, "instr_banks")
     return bool(flash.get("banks"))
 
 
@@ -52,8 +53,8 @@ def default_base(document: dict[str, Any]) -> int | None:
         O fim da memória de boot ou, com bancos, o setor de flash
         seguinte; None sem memória de boot.
     """
-    memory = cast("dict[str, Any]", document.get("memory") or {})
-    boot = cast("dict[str, Any]", memory.get("boot") or {})
+    memory = subdict(document, "memory")
+    boot = subdict(memory, "boot")
     if "base" not in boot or "size" not in boot:
         return None
     end = int(evaluate(boot["base"])) + int(evaluate(boot["size"]))
@@ -65,7 +66,7 @@ def _instructions(document: dict[str, Any]) -> tuple[int, int, int]:
 
     Uma base omitida é onde o `memory_map.segments` a coloca.
     """
-    memory = cast("dict[str, Any]", document.get("memory") or {})
+    memory = subdict(document, "memory")
     listed = cast("list[dict[str, Any]]", memory.get("instructions") or [{}])
     first = listed[0]
     base = first.get("base", default_base(document))
@@ -97,7 +98,7 @@ def place_banks(document: CommentedMap) -> None:
         de instruções para dividir.
     """
     found = cast("dict[str, Any]", to_json(document))
-    flash = cast("dict[str, Any]", found.get("instr_banks") or {})
+    flash = subdict(found, "instr_banks")
     if flash.get("banks") != AUTO_BANKS:
         return
     if found.get("target") in (SIMULATION, ASIC):
@@ -162,7 +163,7 @@ def generated_entries(specs: dict[str, Any]) -> dict[str, Any]:
 
 def _bank_a_specs(document: dict[str, Any]) -> str | None:
     """Acha o arquivo specs que liga um programa para o banco A."""
-    generate = cast("dict[str, Any]", document.get("generate") or {})
+    generate = subdict(document, "generate")
     listed = cast("list[dict[str, Any]]", generate.get("bank_specs") or [])
     for entry in listed:
         if entry.get("instr") == "BANK_A_PAYLOAD":
@@ -181,8 +182,8 @@ def follow_config(config: CommentedMap, document: dict[str, Any]) -> None:
     document : dict of {str: Any}
         A plataforma, como JSON.
     """
-    generate = cast("dict[str, Any]", document.get("generate") or {})
-    plain = cast("dict[str, Any]", generate.get("specs") or {}).get("path")
+    generate = subdict(document, "generate")
+    plain = subdict(generate, "specs").get("path")
     toolchain: Any = config.get("toolchain") or {}
     current = str(toolchain.get("specs", ""))
     if not has_banks(document):

@@ -8,6 +8,7 @@ from riscv_tools import memory_map
 from riscv_tools.memory_map.core import peripheral_list
 from riscv_tools.new_project.naming import snake
 from riscv_tools.new_project.spec import ASIC
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 from riscv_tools.top_generator.asic import (
     AsicPins,
     AsicTop,
@@ -34,11 +35,14 @@ class AsicDesign:
         O `platform.yaml`.
     top : AsicTop
         Aquilo de que o topo é escrito.
+    overrides : RunOverrides
+        As opções globais da linha de comando.
     """
 
     root: Path
     platform_file: Path
     top: AsicTop
+    overrides: RunOverrides = NO_OVERRIDES
 
     @property
     def folder(self) -> Path:
@@ -113,7 +117,11 @@ def _pins(platform: dict[str, Any]) -> AsicPins:
     )
 
 
-def load_design(root: Path, platform_file: Path) -> AsicDesign:
+def load_design(
+    root: Path,
+    platform_file: Path,
+    overrides: RunOverrides = NO_OVERRIDES,
+) -> AsicDesign:
     """Lê o projeto de uma plataforma ASIC.
 
     Parameters
@@ -122,6 +130,8 @@ def load_design(root: Path, platform_file: Path) -> AsicDesign:
         A raiz do espaço de trabalho.
     platform_file : Path
         O `platform.yaml`.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -133,7 +143,7 @@ def load_design(root: Path, platform_file: Path) -> AsicDesign:
     ValueError
         Se a plataforma não for ASIC ou pedir o que o alvo não tem.
     """
-    platform = memory_map.load_platform(platform_file)
+    platform = memory_map.load_platform(platform_file, overrides)
     if platform.get("target") != ASIC:
         raise ValueError(f"{platform_file.name}: the target is not asic")
     refused = _unsupported(platform)
@@ -152,4 +162,4 @@ def load_design(root: Path, platform_file: Path) -> AsicDesign:
         _pins(platform),
         platform_file.parent,
     )
-    return AsicDesign(root, platform_file, top)
+    return AsicDesign(root, platform_file, top, overrides)

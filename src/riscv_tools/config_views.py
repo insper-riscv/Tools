@@ -168,3 +168,11 @@ class InstrBase:
 
     instr_base: int
     instr_origin: int | None = None
+
+
+@dataclass(frozen=True)
+class BootPaths:
+    """Os arquivos da memória de boot."""
+
+    boot_memory: str
+    boot_memory_linker_script: str

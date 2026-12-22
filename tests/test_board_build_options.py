@@ -16,10 +16,14 @@ from riscv_tools.memory_map import Mismatch
 def _no_memory_map(monkeypatch: pytest.MonkeyPatch) -> None:
     """Faz as vezes dos arquivos do mapa de memória."""
 
-    def write_all(_platform: Path, _root: Path) -> list[Path]:
+    def write_all(
+        _platform: Path, _root: Path, _overrides: object = None
+    ) -> list[Path]:
         return []
 
-    def check_all(_platform: Path, _root: Path) -> tuple[int, list[Mismatch]]:
+    def check_all(
+        _platform: Path, _root: Path, _overrides: object = None
+    ) -> tuple[int, list[Mismatch]]:
         return 0, []
 
     monkeypatch.setattr(memory_map, "write_all", write_all)

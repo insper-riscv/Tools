@@ -12,7 +12,6 @@ from support import (
     MAP_RESERVED,
     dump_platform,
     profile_matrix,
-    set_override,
     unaligned,
 )
 
@@ -28,6 +27,7 @@ from riscv_tools.memory_map import (
     render_all,
     write_all,
 )
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 
 REAL = Path(__file__).resolve().parent / "fixtures" / "real_platform"
 REAL_PLATFORM = "src/cyclone-v/de0-cv/platform.yaml"
@@ -114,14 +114,22 @@ def _write(root: Path, platform: dict[str, Any]) -> Path:
     return path
 
 
-def _config(
+def _config_run(
     root: Path,
     platform: dict[str, Any],
-    **overrides: bool | int,
+    run: RunOverrides,
+    variant: dict[str, bool | int],
+) -> str:
+    """Gera o `config_pkg` com as opções globais da linha de comando."""
+    path = _write(root, platform)
+    return render_variant(load_platform(path, run), path, root, variant)
+
+
+def _config(
+    root: Path, platform: dict[str, Any], **overrides: bool | int
 ) -> str:
     """Gera o `config_pkg` de uma plataforma ou de uma variante dela."""
-    path = _write(root, platform)
-    return render_variant(load_platform(path), path, root, overrides)
+    return _config_run(root, platform, NO_OVERRIDES, overrides)
 
 
 def _has(text: str, *lines: str) -> None:
@@ -593,11 +601,9 @@ def test_a_profile_override_keeps_the_extras_of_the_platform(
     tmp_path: Path,
 ) -> None:
     """`--profile` sem Zicsr passa mesmo com os extras da plataforma."""
-    set_override("rv32im_zifencei")
-    try:
-        text = _config(tmp_path, PLATFORM)
-    finally:
-        set_override(None)
+    text = _config_run(
+        tmp_path, PLATFORM, RunOverrides(profile="rv32im_zifencei"), {}
+    )
     _has(text, "constant ISA_ZICSR         : boolean := false;")
 
 

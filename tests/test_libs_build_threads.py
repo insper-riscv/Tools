@@ -12,7 +12,7 @@ from libs_build_support import (
     install_image,
 )
 from multilib_support import FakeToolchain
-from support import ISA
+from support import ISA, tc
 
 from riscv_tools import cli, libs_build
 from riscv_tools.cli.toolchain import build_setup
@@ -53,25 +53,25 @@ def test_a_cxx_project_of_freertos_gets_posix(tmp_path: Path) -> None:
     pthread = _port(tmp_path)
     folders = [tmp_path / "kernel", pthread]
     config: dict[str, Any] = {"cxx": True, "libs_cache": "cache"}
-    assert libs_build.pthread_include(config, folders) == pthread
-    assert libs_build.pthread_include(config, [pthread]) is None
-    assert libs_build.pthread_include({"cxx": True}, folders) is None
-    assert libs_build.pthread_include({"libs_cache": "c"}, folders) is None
+    assert libs_build.pthread_include(tc(config), folders) == pthread
+    assert libs_build.pthread_include(tc(config), [pthread]) is None
+    assert libs_build.pthread_include(tc({"cxx": True}), folders) is None
+    assert libs_build.pthread_include(tc({"libs_cache": "c"}), folders) is None
     single = {**config, "threads": "single"}
-    assert libs_build.pthread_include(single, folders) is None
+    assert libs_build.pthread_include(tc(single), folders) is None
 
 
 def test_threads_asked_for_need_what_they_use(tmp_path: Path) -> None:
     """Pedir `posix` falha sem headers ou gerador."""
     pthread = _port(tmp_path)
     asked: dict[str, Any] = {"threads": "posix", "libs_cache": "cache"}
-    assert libs_build.pthread_include(asked, [pthread]) == pthread
+    assert libs_build.pthread_include(tc(asked), [pthread]) == pthread
     with pytest.raises(ValueError, match=r"pthread\.h"):
-        libs_build.pthread_include(asked, [tmp_path / "kernel"])
+        libs_build.pthread_include(tc(asked), [tmp_path / "kernel"])
     with pytest.raises(ValueError, match="libs-build"):
-        libs_build.pthread_include({"threads": "posix"}, [pthread])
+        libs_build.pthread_include(tc({"threads": "posix"}), [pthread])
     with pytest.raises(ValueError, match="single or posix"):
-        libs_build.pthread_include({"threads": "win32"}, [pthread])
+        libs_build.pthread_include(tc({"threads": "win32"}), [pthread])
 
 
 def test_the_compile_generates_the_posix_libstdcxx(
@@ -94,8 +94,8 @@ def test_the_compile_generates_the_posix_libstdcxx(
             "include_dirs": ["pthread"],
         },
     }
-    toolchain = build_setup(cfg, tmp_path).toolchain_cfg
-    assert toolchain["pthread_include"] == str(pthread)
+    toolchain = build_setup(cfg, tmp_path).toolchain
+    assert toolchain.pthread_include == str(pthread)
     assert not library_flags(toolchain, "rv32i", "ilp32", False)
     flags = library_flags(toolchain, "rv32i", "ilp32", True)
     assert flags[0].startswith("-isystem")

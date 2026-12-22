@@ -14,6 +14,7 @@ from riscv_tools import (
 from riscv_tools.config_schema import view
 from riscv_tools.config_views import InstrOrigin
 from riscv_tools.jtag import JtagLink
+from riscv_tools.run_overrides import overrides_of
 
 
 def run_test_via_jtag(
@@ -146,6 +147,8 @@ def full_reconfigure_entry(
     generate = cfg["quartus"].get("generate")
     if generate:
         board_generate.build(
-            board_generate.request_from_config(root, generate)
+            board_generate.request_from_config(
+                root, generate, overrides=overrides_of(cfg)
+            )
         )
     reconfigure_with_rom(cfg, link, project_dir, root / entry["mif"])

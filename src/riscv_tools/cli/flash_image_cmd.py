@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from riscv_tools import flash_image, flash_load, sdram_windows
-from riscv_tools.cli.common import jtag_link, project_root
+from riscv_tools.cli.common import jtag_link, overrides_from, project_root
 from riscv_tools.cli.sdram_window_args import banks_of, windows_of
 from riscv_tools.memory_choice import banks
 from riscv_tools.memory_map import evaluate, load_platform
@@ -35,7 +35,9 @@ def _bank_size(args: argparse.Namespace) -> int | None:
         return None
     if args.bank is None or args.platform is None:
         raise flash_image.ImageError("--platform and --bank go together")
-    platform = load_platform(project_root(args) / args.platform)
+    platform = load_platform(
+        project_root(args) / args.platform, overrides_from(args)
+    )
     for bank in banks.bank_list(platform):
         if str(bank["name"]) == args.bank:
             return evaluate(bank["size"])
@@ -66,7 +68,7 @@ def _verify(args: argparse.Namespace) -> None:
 
 def _send_debug(args: argparse.Namespace, image: bytes) -> None:
     """Escreve uma imagem no banco dela pela porta de depuração."""
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     if args.bank is None:
         raise flash_image.ImageError("--via debug needs --bank")
     try:
@@ -95,7 +97,7 @@ def _send(args: argparse.Namespace) -> None:
     if args.via == "debug":
         _send_debug(args, image)
         return
-    link = jtag_link(load_config(args.config))
+    link = jtag_link(load_config(args.config, overrides_from(args)))
 
     def show(chunk: bytes) -> None:
         sys.stdout.buffer.write(chunk)

@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 import yaml
-from support import ISA
+from support import ISA_SECTION, tc
 
 from riscv_tools.cli import discover_tests
 from riscv_tools.compiler import (
@@ -32,53 +32,53 @@ PICOLIBC = {"gcc": "riscv32-unknown-elf-gcc", "libc": "picolibc"}
 
 def test_cxx_defaults_to_off() -> None:
     """Sem `cxx`, o suporte a C++ fica desligado."""
-    assert not cxx_enabled({})
-    assert not cxx_enabled({"libc": "picolibc"})
+    assert not cxx_enabled(tc({}))
+    assert not cxx_enabled(tc({"libc": "picolibc"}))
 
 
 def test_cxx_with_picolibc_is_on() -> None:
     """`cxx: true` com picolibc liga o suporte a C++."""
-    assert cxx_enabled({**PICOLIBC, "cxx": True})
+    assert cxx_enabled(tc({**PICOLIBC, "cxx": True}))
 
 
 def test_cxx_with_a_specs_file_is_on() -> None:
     """`cxx: true` com um arquivo de specs liga o suporte a C++."""
-    assert cxx_enabled({"specs": "p.specs", "cxx": True})
+    assert cxx_enabled(tc({"specs": "p.specs", "cxx": True}))
 
 
 def test_cxx_without_picolibc_is_refused() -> None:
     """Com `libc: none`, o C++ não tem uma libc em que se apoiar."""
     with pytest.raises(ValueError, match=r"toolchain\.cxx needs"):
-        cxx_enabled({"libc": "none", "cxx": True})
+        cxx_enabled(tc({"libc": "none", "cxx": True}))
 
 
 def test_cxx_must_be_a_boolean() -> None:
     """Uma string não é uma chave liga/desliga."""
     with pytest.raises(ValueError, match="true or false"):
-        cxx_enabled({**PICOLIBC, "cxx": "yes"})
+        cxx_enabled(tc({**PICOLIBC, "cxx": "yes"}))
 
 
 def test_the_gxx_is_the_gcc_with_the_name_changed() -> None:
     """O `g++` de uma toolchain é derivado do `gcc` dela."""
     assert (
-        gxx_for({"gcc": "riscv32-unknown-elf-gcc"})
+        gxx_for(tc({"gcc": "riscv32-unknown-elf-gcc"}))
         == "riscv32-unknown-elf-g++"
     )
     assert (
-        gxx_for({"gcc": "/opt/x/bin/riscv64-unknown-elf-gcc"})
+        gxx_for(tc({"gcc": "/opt/x/bin/riscv64-unknown-elf-gcc"}))
         == "/opt/x/bin/riscv64-unknown-elf-g++"
     )
 
 
 def test_the_gxx_can_be_named() -> None:
     """`toolchain.gxx` vence o nome derivado."""
-    assert gxx_for({"gcc": "cc", "gxx": "my-g++"}) == "my-g++"
+    assert gxx_for(tc({"gcc": "cc", "gxx": "my-g++"})) == "my-g++"
 
 
 def test_the_gxx_cannot_be_derived_from_a_odd_name() -> None:
     """Um gcc cujo nome não termina em `gcc` exige `toolchain.gxx`."""
     with pytest.raises(ValueError, match=r"toolchain\.gxx"):
-        gxx_for({"gcc": "cc"})
+        gxx_for(tc({"gcc": "cc"}))
 
 
 def test_cxx_sources_are_cc_and_cpp() -> None:
@@ -160,7 +160,7 @@ def test_a_variant_without_the_library_is_refused_by_name(
     """A mensagem cita a variante e diz que a toolchain precisa dela."""
     cfg = _fake_gcc(tmp_path, "libstdc++.a", "rv32ima_zaamo_zalrsc/ilp32")
     with pytest.raises(CxxLibraryMissingError) as error:
-        require_libstdcxx(cfg, "rv32ima", "ilp32")
+        require_libstdcxx(tc(cfg), "rv32ima", "ilp32")
     message = str(error.value)
     assert "-march=rv32ima -mabi=ilp32" in message
     assert "libstdc++.a" in message
@@ -171,15 +171,15 @@ def test_a_variant_with_the_library_passes(tmp_path: Path) -> None:
     """Uma toolchain que tem a biblioteca não levanta nada."""
     found = _library(tmp_path, "rv32im_zmmul/ilp32")
     cfg = _fake_gcc(tmp_path, found, "rv32im_zmmul/ilp32")
-    require_libstdcxx(cfg, "rv32im", "ilp32")
+    require_libstdcxx(tc(cfg), "rv32im", "ilp32")
 
 
 def _setup(
     tmp_path: Path, cfg: dict[str, Any], link: LinkSetup | None = None
 ) -> BuildSetup:
     return BuildSetup(
-        toolchain_cfg={"objcopy": "objcopy", **cfg},
-        isa_cfg=ISA,
+        toolchain=tc({"objcopy": "objcopy", **cfg}),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=link or LinkSetup(),
@@ -255,16 +255,16 @@ def test_c_extras_drop_the_flags_only_cpp_takes() -> None:
 
 def test_cxx_options_default_to_none() -> None:
     """Sem `cxx_options`, um fonte C++ não recebe opção extra."""
-    assert not cxx_options({})
+    assert not cxx_options(tc({}))
 
 
 def test_cxx_options_are_read_as_given() -> None:
     """As opções saem na ordem em que foram escritas."""
     cfg = {"cxx_options": ["-fno-exceptions", "-fno-rtti"]}
-    assert cxx_options(cfg) == ["-fno-exceptions", "-fno-rtti"]
+    assert cxx_options(tc(cfg)) == ["-fno-exceptions", "-fno-rtti"]
 
 
 def test_cxx_options_must_be_a_list_of_strings() -> None:
     """Uma string solta seria lida letra a letra, e é recusada."""
     with pytest.raises(ValueError, match="list of strings"):
-        cxx_options({"cxx_options": "-fno-rtti"})
+        cxx_options(tc({"cxx_options": "-fno-rtti"}))

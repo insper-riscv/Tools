@@ -3,9 +3,8 @@
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
-from support import profile_matrix, set_override
+from support import profile_matrix
 
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.sync import SECTIONS
@@ -16,12 +15,6 @@ from riscv_tools.extensions.vhdl import (
     rule_asserts,
 )
 from riscv_tools.memory_map import load_platform
-
-
-@pytest.fixture(autouse=True)
-def _no_override() -> None:
-    """Começa cada teste sem `--profile`."""
-    set_override(None)
 
 
 def _load(root: Path, extensions: list[str]) -> dict[str, Any]:

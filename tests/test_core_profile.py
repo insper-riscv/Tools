@@ -5,10 +5,11 @@ from typing import Any
 
 import pytest
 import yaml
-from support import profile_matrix, set_override
+from support import profile_matrix
 
 from riscv_tools.core_map.core_profile import legacy_to_core, normalize
 from riscv_tools.memory_map import load_platform
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 
 MATRIX = profile_matrix("rv32i", "rv32e", "rv64i")
 
@@ -17,6 +18,7 @@ def _load(
     root: Path,
     core: Any,
     matrix: dict[str, Any] | None = None,
+    run: RunOverrides = NO_OVERRIDES,
     **changes: Any,
 ) -> dict[str, Any]:
     """Escreve uma plataforma com um bloco `core` e a carrega."""
@@ -24,18 +26,12 @@ def _load(
     data = {"core": core, "profiles": "matrix.yaml"} | changes
     path = root / "platform.yaml"
     path.write_text(yaml.safe_dump(data, sort_keys=False))
-    return load_platform(path)
+    return load_platform(path, run)
 
 
 def _block(extensions: list[str], **changes: Any) -> dict[str, Any]:
     """Escreve um bloco de um core RV32I."""
     return {"xlen": 32, "base": "I", "extensions": extensions} | changes
-
-
-@pytest.fixture(autouse=True)
-def _no_override() -> None:
-    """Começa cada teste sem `--profile`."""
-    set_override(None)
 
 
 def test_the_profile_is_inferred_in_the_order_of_the_matrix(
@@ -68,8 +64,11 @@ def test_the_extensions_the_matrix_lacks_are_the_extras(
 
 def test_profile_replaces_only_the_part_of_the_matrix(tmp_path: Path) -> None:
     """O `--profile` mantém os extras e ignora as extensões."""
-    set_override("rv32i_zicsr")
-    platform = _load(tmp_path, _block(["M", "Zicsr", "Interrupts"]))
+    platform = _load(
+        tmp_path,
+        _block(["M", "Zicsr", "Interrupts"]),
+        run=RunOverrides(profile="rv32i_zicsr"),
+    )
     assert platform["extras"] == ["Interrupts"]
 
 

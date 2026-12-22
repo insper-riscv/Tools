@@ -12,6 +12,7 @@ from riscv_tools import memory_map, new_project
 from riscv_tools.app_api import base as app_base
 from riscv_tools.app_api import envelope, spec_file
 from riscv_tools.app_api.envelope import ApiError, Reply
+from riscv_tools.cli.common import overrides_from
 from riscv_tools.new_project import ProjectSpec
 
 
@@ -197,7 +198,9 @@ def cmd_new_project(args: argparse.Namespace) -> None:
         print(f"new-project: {error}", file=sys.stderr)
         sys.exit(1)
     created = project.created
-    platform = memory_map.load_platform(project.workspace / created.platform)
+    platform = memory_map.load_platform(
+        project.workspace / created.platform, overrides_from(args)
+    )
     print(
         new_project.render_help(
             args.lang,

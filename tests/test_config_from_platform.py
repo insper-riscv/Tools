@@ -1,6 +1,5 @@
 """Testes das chaves de config que o mapa da plataforma fixa."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -9,13 +8,13 @@ from support import (
     MAP_REGIONS,
     MAP_RESERVED,
     dump_platform,
-    set_override,
 )
 from test_config_pkg import MATRIX as CONFIG_PKG_MATRIX
 from test_config_pkg import PLATFORM as CONFIG_PKG_PLATFORM
 
 from riscv_tools.config_files import read_config
 from riscv_tools.memory_map import config_from_platform
+from riscv_tools.run_overrides import RunOverrides
 
 PLATFORM = {
     "regions": MAP_REGIONS,
@@ -46,14 +45,6 @@ MATRIX = {
     ],
     "mutually_exclusive": [["Zicsr", "Zicntr"]],
 }
-
-
-@pytest.fixture(autouse=True)
-def _no_override() -> Iterator[None]:
-    """Começa cada teste com o perfil da plataforma."""
-    set_override(None)
-    yield
-    set_override(None)
 
 
 def _platform(root: Path) -> Path:
@@ -121,8 +112,7 @@ def test_the_override_replaces_the_profile_of_the_platform(
 ) -> None:
     """O `--profile` escolhe a base, os registradores e as extensões."""
     path = _platform(tmp_path)
-    set_override("rv32e")
-    config = config_from_platform(path)
+    config = config_from_platform(path, RunOverrides(profile="rv32e"))
     assert config["isa"] == {"base": "e"}
     for generic in ("HAS_E", "ISA_M"):
         assert generic not in config["sim"]["parameters"]
@@ -133,9 +123,9 @@ def test_a_name_outside_the_specification_is_rejected(
 ) -> None:
     """Um perfil que a especificação não lista falha."""
     path = _platform(tmp_path)
-    set_override("rv32im_zicsr_zicntr")
+    overrides = RunOverrides(profile="rv32im_zicsr_zicntr")
     with pytest.raises(ValueError, match="is not a profile"):
-        config_from_platform(path)
+        config_from_platform(path, overrides)
 
 
 LETTER_MATRIX = {
@@ -171,8 +161,7 @@ def test_the_letter_format_picks_the_base(tmp_path: Path) -> None:
         ("rv32em", "e"),
         ("rv32e", "e"),
     ):
-        set_override(name)
-        config = config_from_platform(path)
+        config = config_from_platform(path, RunOverrides(profile=name))
         assert config["isa"] == {"base": base}
         assert "HAS_E" not in config["sim"]["parameters"]
 
@@ -189,8 +178,8 @@ def test_the_profile_reaches_the_core_through_the_config_pkg(
         ("rv32im_zicntr", "false"),
         ("rv32em_zicntr", "true"),
     ):
-        set_override(name)
-        text = config_from_platform(path)["sim"]["config_pkg"]
+        overrides = RunOverrides(profile=name)
+        text = config_from_platform(path, overrides)["sim"]["config_pkg"]
         assert f"constant RVE : boolean := {base_e};" in text
         assert "constant ISA_M             : boolean := true;" in text
 
@@ -201,11 +190,10 @@ def test_the_letter_format_rejects_a_name_with_no_letter(
     """O `rv32` sem I e sem E não é um perfil."""
     path = _letter_platform(tmp_path)
     for name in ("rv32", "rv32m", "rv32iem"):
-        set_override(name)
         with pytest.raises(
             ValueError, match=r"rv32i or rv32e|is not a profile"
         ):
-            config_from_platform(path)
+            config_from_platform(path, RunOverrides(profile=name))
 
 
 def test_the_flash_banks_of_the_map_reach_the_config(tmp_path: Path) -> None:

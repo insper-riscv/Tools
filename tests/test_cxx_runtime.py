@@ -15,9 +15,10 @@ import pytest
 from cxx_support import MEMORY_MAP, RUNTIME, SPECS, has_libstdcxx
 from support import (
     GCC,
-    ISA,
+    ISA_SECTION,
     dump_platform,
     has_picolibc,
+    tc,
 )
 
 from riscv_tools.compiler import (
@@ -207,7 +208,7 @@ def _small_ram() -> dict[str, Any]:
 
 pytestmark = pytest.mark.skipif(
     not has_picolibc()
-    or shutil.which(gxx_for({"gcc": GCC})) is None
+    or shutil.which(gxx_for(tc({"gcc": GCC}))) is None
     or shutil.which(SPIKE) is None
     or not has_libstdcxx("rv32i")
     or not has_libstdcxx("rv32im"),
@@ -247,19 +248,21 @@ def _run(
     src.parent.mkdir()
     src.write_text(VARIANTS[variant] + PROGRAMS[name])
     setup = BuildSetup(
-        toolchain_cfg={
-            "gcc": GCC,
-            "objcopy": "riscv32-unknown-elf-objcopy",
-            "libc": "picolibc",
-            "cxx": True,
-            "cxx_options": list(flags),
-            **(
-                {"specs": str(tmp_path / "out" / "cxx.specs")}
-                if own_specs
-                else {}
-            ),
-        },
-        isa_cfg=ISA,
+        toolchain=tc(
+            {
+                "gcc": GCC,
+                "objcopy": "riscv32-unknown-elf-objcopy",
+                "libc": "picolibc",
+                "cxx": True,
+                "cxx_options": list(flags),
+                **(
+                    {"specs": str(tmp_path / "out" / "cxx.specs")}
+                    if own_specs
+                    else {}
+                ),
+            }
+        ),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=LinkSetup(
@@ -318,7 +321,7 @@ def test_a_variant_without_libstdcxx_is_refused() -> None:
     if has_libstdcxx("rv32ima"):
         pytest.skip("this toolchain has libstdc++ for rv32ima as well")
     with pytest.raises(CxxLibraryMissingError, match="rv32ima"):
-        require_libstdcxx({"gcc": GCC}, "rv32ima", "ilp32")
+        require_libstdcxx(tc({"gcc": GCC}), "rv32ima", "ilp32")
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))

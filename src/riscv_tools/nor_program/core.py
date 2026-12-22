@@ -18,7 +18,7 @@ from typing import Any
 
 from riscv_tools import htif, ram_target, sdram_debug
 from riscv_tools.compiler.build import C_STANDARD_FLAGS, elf_to_bin, run_gcc
-from riscv_tools.config_schema import raw_section, view
+from riscv_tools.config_schema import toolchain_of, view
 from riscv_tools.config_views import (
     DataLayoutKeys,
     DataMemory,
@@ -123,7 +123,7 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
         O `.bin` do programador.
     """
     layout = layout_of(cfg)
-    toolchain = raw_section(cfg, "toolchain")
+    toolchain = toolchain_of(cfg)
     nor = view(cfg, "paths", NorBuild)
     tools = view(cfg, "toolchain", SpecsAndNm)
     build_dir.mkdir(parents=True, exist_ok=True)
