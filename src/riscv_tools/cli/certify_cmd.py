@@ -8,6 +8,8 @@ from riscv_tools import (
 )
 from riscv_tools.certify.board import VERDICTS, find_elfs
 from riscv_tools.cli.common import jtag_link, start_certification
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import BuildDir, OptionalBuildDir
 
 
 def cmd_certify(args: argparse.Namespace) -> None:
@@ -33,7 +35,7 @@ def cmd_certify(args: argparse.Namespace) -> None:
         falhou ou se nenhum ELF foi produzido (veja certify.run_suite).
     """
     cfg, root = start_certification(args, "certification")
-    build_dir = root / cfg["paths"]["build_dir"] / "act"
+    build_dir = root / view(cfg, "paths", BuildDir).build_dir / "act"
 
     results = certify.run_suite(cfg, root, build_dir)
 
@@ -75,7 +77,9 @@ def cmd_certify_board(args: argparse.Namespace) -> None:
     results = certify.run_suite_on_board(
         cfg,
         root,
-        root / (cfg["paths"].get("build_dir") or "build") / "act-board",
+        root
+        / (view(cfg, "paths", OptionalBuildDir).build_dir or "build")
+        / "act-board",
         jtag_link(cfg),
         only,
         build=not args.skip_build,

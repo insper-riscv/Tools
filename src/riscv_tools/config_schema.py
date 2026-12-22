@@ -15,6 +15,8 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.config_section import ConfigKeyError
+
 
 @dataclass(frozen=True)
 class Compilers:
@@ -331,3 +333,71 @@ def typed_section(cfg: dict[str, Any], name: str, schema: type) -> Any:
     values = cast("dict[str, Any]", cfg.get(name) or {})
     names = {entry.name for entry in dataclasses.fields(schema)}
     return schema(**{k: v for k, v in values.items() if k in names})
+
+
+def view(cfg: dict[str, Any], name: str, schema: type) -> Any:
+    """Lê as chaves que um comando exige de uma seção, tipadas.
+
+    Uma chave sem padrão na dataclass é exigida: se falta, o erro nomeia
+    a chave e a seção, como o de `config_section`. Chaves que a
+    dataclass não declara são ignoradas.
+
+    Parameters
+    ----------
+    cfg : dict of {str: Any}
+        A configuração mesclada.
+    name : str
+        A seção (`memory`, `paths`, `toolchain`, ...).
+    schema : type
+        A dataclass com as chaves exigidas.
+
+    Returns
+    -------
+    Any
+        A dataclass preenchida.
+
+    Raises
+    ------
+    ConfigKeyError
+        Falta uma chave sem padrão.
+    ConfigValueError
+        Uma chave tem o tipo errado.
+    """
+    values = cast("dict[str, Any]", cfg.get(name) or {})
+    hints = typing.get_type_hints(schema)
+    found: dict[str, Any] = {}
+    for entry in dataclasses.fields(cast("Any", schema)):
+        if entry.name in values:
+            found[entry.name] = values[entry.name]
+        elif (
+            entry.default is dataclasses.MISSING
+            and entry.default_factory is dataclasses.MISSING
+        ):
+            raise ConfigKeyError(
+                f"missing config key `{entry.name}` in `{name}`"
+            )
+    for key, value in found.items():
+        if not _matches(value, hints[key]):
+            raise ConfigValueError(
+                f"`{name}.{key}` must be {_describe(hints[key])}, "
+                f"got {value!r}"
+            )
+    return schema(**found)
+
+
+def raw_section(cfg: dict[str, Any], name: str) -> dict[str, Any]:
+    """Devolve uma seção como mapa, para as funções que ainda a recebem.
+
+    Parameters
+    ----------
+    cfg : dict of {str: Any}
+        A configuração mesclada.
+    name : str
+        A seção.
+
+    Returns
+    -------
+    dict of {str: Any}
+        A seção, vazia quando o arquivo não a escreve.
+    """
+    return cast("dict[str, Any]", cfg.get(name) or {})

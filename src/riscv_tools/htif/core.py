@@ -3,6 +3,8 @@
 from typing import Any
 
 from riscv_tools import ram_target
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import HostMemory
 from riscv_tools.htif.header import FROMHOST_OFFSET
 from riscv_tools.jtag import JtagLink
 
@@ -181,12 +183,12 @@ def read_tohost_configured(link: JtagLink, cfg: dict[str, Any]) -> int:
     int
         A palavra baixa de tohost (ver read_tohost).
     """
-    memory = cfg["memory"]
+    memory = view(cfg, "memory", HostMemory)
     return read_tohost(
         link,
         ram_target.target_from_config(cfg, link),
-        memory["data_base"],
-        memory["tohost_addr"],
+        memory.data_base,
+        memory.tohost_addr,
     )
 
 
@@ -201,12 +203,12 @@ def clear_tohost_configured(link: JtagLink, cfg: dict[str, Any]) -> None:
         O config.yaml carregado, com `memory` e o backend da memória de
         dados.
     """
-    memory = cfg["memory"]
+    memory = view(cfg, "memory", HostMemory)
     clear_tohost(
         link,
         ram_target.target_from_config(cfg, link),
-        memory["data_base"],
-        memory["tohost_addr"],
+        memory.data_base,
+        memory.tohost_addr,
     )
 
 
@@ -223,13 +225,13 @@ def pulse_fromhost_configured(link: JtagLink, cfg: dict[str, Any]) -> None:
         `FROMHOST_OFFSET` bytes acima do `tohost`, como no
         `rv32_test.h`.
     """
-    memory = cfg["memory"]
-    fromhost_addr = memory.get("fromhost_addr")
+    memory = view(cfg, "memory", HostMemory)
+    fromhost_addr = memory.fromhost_addr
     if fromhost_addr is None:
-        fromhost_addr = memory["tohost_addr"] + FROMHOST_OFFSET
+        fromhost_addr = memory.tohost_addr + FROMHOST_OFFSET
     pulse_fromhost(
         link,
         ram_target.target_from_config(cfg, link),
-        memory["data_base"],
+        memory.data_base,
         fromhost_addr,
     )

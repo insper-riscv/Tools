@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict, Unpack
 
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import DataBase
 from riscv_tools.sim_runner.core import run_test
 from riscv_tools.sim_runner.generics import (
     to_declared,
@@ -116,7 +118,7 @@ class _Suite:
                 ),
                 declared,
             ),
-            data_base=self.cfg["memory"]["data_base"],
+            data_base=view(self.cfg, "memory", DataBase).data_base,
             golden_path=golden_path,
             libraries_dir=self.inputs.libraries_dir,
             ghdl_flags=settings["ghdl_flags"],

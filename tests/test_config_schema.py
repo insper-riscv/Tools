@@ -12,7 +12,10 @@ from riscv_tools.config_schema import (
     key_lines,
     typed_section,
     validate_config,
+    view,
 )
+from riscv_tools.config_section import ConfigKeyError
+from riscv_tools.config_views import DataMemory, InstrMemory
 
 
 def _write(path: Path, text: str) -> Path:
@@ -78,3 +81,27 @@ def test_an_unknown_section_name_is_refused() -> None:
     """Pedir uma seção sem esquema é um erro nomeado."""
     with pytest.raises(ConfigValueError, match="not a typed"):
         typed_section({}, "nope", CxxBuild)
+
+
+def test_a_view_names_the_missing_required_key() -> None:
+    """Uma chave exigida que falta é nomeada com a seção."""
+    with pytest.raises(ConfigKeyError, match="`data_words` in `memory`"):
+        view({"memory": {"data_base": 0}}, "memory", DataMemory)
+
+
+def test_a_view_keeps_the_defaults_of_optional_keys() -> None:
+    """Uma chave opcional que falta fica com o padrão da dataclass."""
+    memory = view(
+        {"memory": {"instr_base": 0, "instr_words": 4}}, "memory", InstrMemory
+    )
+    check_equal(memory, InstrMemory(0, 4, None))
+
+
+def test_a_view_refuses_a_key_of_the_wrong_type() -> None:
+    """O tipo da chave exigida é conferido."""
+    with pytest.raises(ConfigValueError, match=r"memory\.data_base"):
+        view(
+            {"memory": {"data_base": "x", "data_words": 1}},
+            "memory",
+            DataMemory,
+        )

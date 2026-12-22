@@ -19,6 +19,8 @@ from typing import Any, cast
 
 from riscv_tools import mem_edit, mem_validator, sdram_debug, sdram_windows
 from riscv_tools.bin_to_image import mif_text
+from riscv_tools.config_schema import raw_section, view
+from riscv_tools.config_views import DataBase
 from riscv_tools.jtag import JtagLink
 
 _WORD = 4
@@ -173,7 +175,9 @@ def reachable(part: RamPart) -> int | SdramDebugRam:
 
 def _segment(cfg: dict[str, Any], link: JtagLink | None, raw: Any) -> RamPart:
     """Lê uma entrada de memory.data_segments."""
-    first = (int(raw["base"]) - int(cfg["memory"]["data_base"])) // _WORD
+    first = (
+        int(raw["base"]) - int(view(cfg, "memory", DataBase).data_base)
+    ) // _WORD
     words = int(raw["size"]) // _WORD
     if raw["backend"] == "lut":
         return RamPart(first, words, None)
@@ -190,7 +194,7 @@ def _segmented(
     cfg: dict[str, Any], link: JtagLink | None
 ) -> SegmentedRam | None:
     """Dá o alvo de uma memória de dados listada memória por memória."""
-    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    memory = raw_section(cfg, "memory")
     listed = cast("list[Any]", memory.get("data_segments") or [])
     if not listed:
         return None
@@ -230,7 +234,7 @@ def target_from_config(
     mem_edit.MemNameError
         O nome da memória de dados não está na placa.
     """
-    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    memory = raw_section(cfg, "memory")
     if memory.get("data_storage") == "lut":
         raise ValueError(
             "the data memory is kept in logic (memory.data storage: lut) "

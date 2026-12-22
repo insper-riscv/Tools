@@ -22,6 +22,14 @@ from riscv_tools import (
 from riscv_tools import display as display_mod
 from riscv_tools.cli.common import jtag_link, project_root
 from riscv_tools.cli.sdram_window_args import windows_of
+from riscv_tools.config_schema import IsaSection, raw_section, view
+from riscv_tools.config_views import (
+    BootSource,
+    BootWords,
+    BuildDir,
+    DataMemory,
+    InstrOrigin,
+)
 from riscv_tools.quartus_program.core import DEFAULT_SEED
 from riscv_tools.settings import load_config
 from riscv_tools.sources import SourcesError
@@ -71,7 +79,7 @@ def cmd_zero_ram(args: argparse.Namespace) -> None:
     ram_zero.zero_ram(
         link,
         ram_target.target_from_config(cfg, link),
-        cfg["memory"]["data_words"],
+        view(cfg, "memory", DataMemory).data_words,
     )
 
 
@@ -235,23 +243,23 @@ def _boot_init(
         BOOT_MEMORY/instruction memory/data memory.
     """
     if not (
-        cfg.get("paths", {}).get("boot_memory")
+        view(cfg, "paths", BootSource).boot_memory
         and cfg["quartus"].get("boot_memory_mif_target")
     ):
         return None
-    build_dir = root / cfg["paths"]["build_dir"] / "boot_memory"
+    build_dir = root / view(cfg, "paths", BuildDir).build_dir / "boot_memory"
     boot_memory.build_boot_memory(
-        cfg["toolchain"],
-        cfg["paths"],
+        raw_section(cfg, "toolchain"),
+        raw_section(cfg, "paths"),
         root,
         build_dir,
-        boot_memory.BootMemoryOptions(base=cfg["isa"]["base"]),
+        boot_memory.BootMemoryOptions(base=view(cfg, "isa", IsaSection).base),
     )
     path = build_dir / "boot_memory.mif"
     bin_to_image.bin_to_mif(
         build_dir / "boot_memory.bin",
         path,
-        depth=cfg["memory"]["boot_memory_words"],
+        depth=view(cfg, "memory", BootWords).boot_memory_words,
     )
     return quartus_program.MifInit(
         target=cfg["quartus"]["boot_memory_mif_target"], path=path
@@ -373,7 +381,7 @@ def cmd_program(args: argparse.Namespace) -> None:
                 target=quartus["instr_mif_target"],
                 path=Path(args.mif),
                 emulated=tuple(instruction_images.emulated_of(cfg)),
-                origin=int(cfg.get("memory", {}).get("instr_origin") or 0),
+                origin=int(view(cfg, "memory", InstrOrigin).instr_origin or 0),
             )
             if args.mif
             else None

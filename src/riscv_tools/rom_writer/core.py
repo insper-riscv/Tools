@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from riscv_tools import (
     flash_image,
@@ -16,6 +16,8 @@ from riscv_tools import (
     sdram_windows,
 )
 from riscv_tools.bin_to_image import mif_text
+from riscv_tools.config_schema import raw_section, view
+from riscv_tools.config_views import BuildDir, InstrBase, InstrOrigin, SramCode
 from riscv_tools.jtag import JtagLink
 
 MEM_EDIT = "mem_edit"
@@ -176,7 +178,7 @@ def write_rom_configured(
         instância do editor.
     """
     method = method_from_config(cfg)
-    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    memory = raw_section(cfg, "memory")
     if "sram_code" in memory:
         remaining = _write_sram_code(link, cfg, mif_path)
         if remaining is None:
@@ -233,17 +235,17 @@ def write_nor(
     RuntimeError
         O programador não relatou sucesso.
     """
-    memory = cfg["memory"]
-    origin = int(memory.get("instr_origin") or 0)
+    instr = view(cfg, "memory", InstrBase)
+    origin = int(instr.instr_origin or 0)
     image = nor_program.load_bank_image(
-        mif_words(mif_path), int(memory["instr_base"]) - origin
+        mif_words(mif_path), int(instr.instr_base) - origin
     )
     if cfg.get("flash_image", {}).get("bank", "A") != "A":
         raise ValueError("nor_program writes bank A of the NOR chip")
-    dest = int(memory["instr_base"])
+    dest = int(instr.instr_base)
     programmer = (
         root
-        / cfg["paths"]["build_dir"]
+        / view(cfg, "paths", BuildDir).build_dir
         / "nor_programmer"
         / "nor_programmer.bin"
     )
@@ -305,7 +307,8 @@ def _load_window(
     """
     data = b"".join(w.to_bytes(4, "little") for w in words)
     start = window.base
-    payload = data[start - int(cfg["memory"].get("instr_origin") or 0) :]
+    origin = int(view(cfg, "memory", InstrOrigin).instr_origin or 0)
+    payload = data[start - origin :]
     header_size = 0
     if cfg.get("flash_image"):
         header = flash_image.verify(payload)
@@ -348,17 +351,20 @@ def _write_sram_code(
     ValueError
         O programa passa do fim de uma SRAM que é a primeira memória.
     """
-    memory = cfg["memory"]
-    code = memory["sram_code"]
+    memory = raw_section(cfg, "memory")
+    sram = view(cfg, "memory", SramCode)
+    code = sram.sram_code
     window = sdram_windows.Window(
         "INSTR", int(code["base"]), int(code["size"]), int(code["offset"])
     )
     words = mif_words(mif_path)
     # Daqui em diante as palavras contam do endereço 0 do SoC.
-    lead = int(memory.get("instr_origin") or 0) // 4
+    lead = int(sram.instr_origin or 0) // 4
     words = [0] * lead + words
     low, high = window.base // 4, window.end // 4
-    alone = window.base == int(memory.get("instr_base", window.base))
+    alone = window.base == int(
+        window.base if sram.instr_base is None else sram.instr_base
+    )
     if alone and any(words[high:]):
         raise ValueError("the program goes past the instructions in the SRAM")
     if len(words[low:high]):

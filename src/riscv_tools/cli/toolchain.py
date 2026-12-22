@@ -4,6 +4,12 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.compiler import BuildSetup, LinkSetup
+from riscv_tools.config_schema import Compilers, raw_section, view
+from riscv_tools.config_views import (
+    IncludeDir,
+    SpikeMemory,
+    SpikeTools,
+)
 from riscv_tools.libs_build import (
     BUILDER,
     DEFAULT_CACHE,
@@ -13,12 +19,12 @@ from riscv_tools.libs_build import (
 from riscv_tools.spike_exec import SpikeTarget
 
 
-def _rom_regions(mem: dict[str, Any]) -> list[tuple[int, int]]:
+def _rom_regions(mem: SpikeMemory) -> list[tuple[int, int]]:
     """Cobre o armazenamento de instruções e onde ele é ligado.
 
     Parameters
     ----------
-    mem : dict of {str: Any}
+    mem : SpikeMemory
         As chaves `memory` da configuração.
 
     Returns
@@ -28,9 +34,9 @@ def _rom_regions(mem: dict[str, Any]) -> list[tuple[int, int]]:
         começa em `instr_origin` e depois a memória de instruções em
         `instr_base`.
     """
-    origin = int(mem.get("instr_origin") or 0)
-    size = int(mem["instr_words"]) * 4
-    base = int(mem.get("instr_base", origin))
+    origin = int(mem.instr_origin or 0)
+    size = int(mem.instr_words) * 4
+    base = int(origin if mem.instr_base is None else mem.instr_base)
     if base < origin or base > origin + size:
         return [(origin, size), (base, size)]
     return [(origin, base - origin + size)]
@@ -56,8 +62,8 @@ def _spike_mem_regions(cfg: dict[str, Any]) -> list[tuple[int, int]]:
         a partir de `instr_origin`, onde um ELF bare-metal pode ser
         ligado, como em `instr_base`, onde o mapa a põe.
     """
-    mem = cfg["memory"]
-    return [*_rom_regions(mem), (mem["data_base"], mem["data_words"] * 4)]
+    mem = view(cfg, "memory", SpikeMemory)
+    return [*_rom_regions(mem), (mem.data_base, mem.data_words * 4)]
 
 
 def spike_target(
@@ -79,14 +85,16 @@ def spike_target(
     SpikeTarget
         Os binários, a ISA, as regiões de memória e os símbolos.
     """
+    spike = view(cfg, "emulator", SpikeTools)
+    tools = view(cfg, "toolchain", Compilers)
     return SpikeTarget(
-        spike_bin=cfg["emulator"]["spike_bin"],
-        nm_bin=cfg["toolchain"]["nm"],
+        spike_bin=spike.spike_bin,
+        nm_bin=tools.nm,
         isa=isa,
         mem_regions=_spike_mem_regions(cfg),
-        tohost_symbol=cfg["emulator"]["tohost_symbol"],
+        tohost_symbol=spike.tohost_symbol,
         entry_symbol=entry_symbol,
-        objcopy_bin=cfg["toolchain"]["objcopy"],
+        objcopy_bin=tools.objcopy,
     )
 
 
@@ -110,7 +118,7 @@ def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
         Uma cópia de `cfg["toolchain"]` cujo `specs` (quando definido) é
         um caminho absoluto, para o gcc o achar de qualquer diretório.
     """
-    toolchain = dict(cfg["toolchain"])
+    toolchain = dict(raw_section(cfg, "toolchain"))
     if toolchain.get("specs"):
         toolchain["specs"] = str((root / toolchain["specs"]).resolve())
     cache = toolchain.get("libs_cache")
@@ -120,7 +128,10 @@ def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
         found = generator_available(builder, gcc)
         cache = str(DEFAULT_CACHE) if found else None
     toolchain["libs_cache"] = str((root / cache).resolve()) if cache else None
-    folders = [root / cfg["paths"]["include_dir"], *include_dirs(cfg, root)]
+    folders = [
+        root / view(cfg, "paths", IncludeDir).include_dir,
+        *include_dirs(cfg, root),
+    ]
     found = pthread_include(toolchain, folders)
     toolchain["pthread_include"] = None if found is None else str(found)
     return toolchain
@@ -143,7 +154,7 @@ def optional_path(cfg: dict[str, Any], root: Path, key: str) -> Path | None:
     Path or None
         `root / paths.<key>`, ou None quando a chave não está definida.
     """
-    value = cfg.get("paths", {}).get(key)
+    value = raw_section(cfg, "paths").get(key)
     return root / value if value else None
 
 
@@ -170,7 +181,7 @@ def syscalls_sources(cfg: dict[str, Any], root: Path) -> list[Path]:
         definido, cada uma sob a raiz do projeto, para entrar nos
         extra_sources de uma chamada do compile_test.
     """
-    paths = cfg.get("paths", {})
+    paths = raw_section(cfg, "paths")
     syscalls = paths.get("syscalls")
     return [
         *[root / source for source in paths.get("sources", [])],
@@ -199,7 +210,9 @@ def include_dirs(cfg: dict[str, Any], root: Path) -> list[Path]:
     ValueError
         `paths.include_dirs` não é uma lista de strings.
     """
-    listed = cast("object", cfg.get("paths", {}).get("include_dirs") or [])
+    listed = cast(
+        "object", raw_section(cfg, "paths").get("include_dirs") or []
+    )
     if not isinstance(listed, list) or not all(
         isinstance(item, str) for item in cast("list[object]", listed)
     ):
@@ -225,9 +238,9 @@ def build_setup(cfg: dict[str, Any], root: Path) -> BuildSetup:
     """
     return BuildSetup(
         toolchain_cfg=_toolchain_cfg(cfg, root),
-        isa_cfg=cfg["isa"],
+        isa_cfg=raw_section(cfg, "isa"),
         default_timeout_seconds=cfg["quartus"]["default_timeout_seconds"],
-        include_dir=root / cfg["paths"]["include_dir"],
+        include_dir=root / view(cfg, "paths", IncludeDir).include_dir,
         include_dirs=include_dirs(cfg, root),
         link=LinkSetup(
             crt0=optional_path(cfg, root, "crt0"),

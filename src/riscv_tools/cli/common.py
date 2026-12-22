@@ -8,8 +8,11 @@ from typing import Any, NamedTuple
 
 from riscv_tools import (
     run_log,
+    run_overrides,
 )
 from riscv_tools.board.runtime import override_request, select_for_config
+from riscv_tools.config_schema import RunLogSection, view
+from riscv_tools.config_views import BuildDir
 from riscv_tools.jtag import JtagLink, detect_jtag_hardware
 from riscv_tools.settings import load_config
 
@@ -38,10 +41,10 @@ def jtag_link(cfg: dict[str, Any]) -> JtagLink:
     """
     quartus = cfg["quartus"]
     protocol = quartus.get("sdram_debug_protocol", "capabilities")
-    request = override_request()
+    request = override_request(run_overrides.current())
     named = request.board_id or request.board
     if quartus["jtag_device"] is None or named:
-        selection = select_for_config(cfg, Path.cwd())
+        selection = select_for_config(cfg, Path.cwd(), run_overrides.current())
         return JtagLink(
             hardware_name=selection.cable,
             device_name=selection.device,
@@ -79,7 +82,7 @@ def start_run(
     """
     cfg = load_config(args.config)
     root = project_root(args)
-    run_log.start(root, kind, cfg["run_log"]["logs_dir"])
+    run_log.start(root, kind, view(cfg, "run_log", RunLogSection).logs_dir)
     return cfg, root
 
 
@@ -171,7 +174,7 @@ def start_real_run(args: argparse.Namespace, kind: str) -> _RealRun:
         real, o caminho do manifest e as entradas dele.
     """
     cfg, root = start_run(args, kind)
-    build_dir = root / cfg["paths"]["build_dir"] / "real"
+    build_dir = root / view(cfg, "paths", BuildDir).build_dir / "real"
     manifest_path, manifest = load_manifest(args, build_dir, "mif")
     return _RealRun(cfg, root, build_dir, manifest_path, manifest)
 

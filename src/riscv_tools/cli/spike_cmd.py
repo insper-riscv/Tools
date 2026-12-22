@@ -14,6 +14,8 @@ from riscv_tools.cli.discovery import discover_tests
 from riscv_tools.cli.project import spike_elf
 from riscv_tools.cli.toolchain import spike_target
 from riscv_tools.compiler.headers import header_timeout_s
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import SpikeTools
 
 
 def _entry_detail(entry: dict[str, Any], root: Path, build_dir: Path) -> str:
@@ -140,7 +142,7 @@ def _spike_run_all(
         Se cada teste passou e quanto cada um levou em segundos.
     """
     sources = {src.parent.name: src for src in discover_tests(root, cfg)}
-    emulator = cfg["emulator"]
+    emulator = view(cfg, "emulator", SpikeTools)
     results: dict[str, bool] = {}
     durations: dict[str, float] = {}
     for name in wanted:
@@ -148,11 +150,11 @@ def _spike_run_all(
         print(f"Running {name} under Spike ...")
         started = time.monotonic()
         result = spike_run.run_elf(
-            spike_target(cfg, entry["march"], emulator["entry_symbol"]),
+            spike_target(cfg, entry["march"], emulator.entry_symbol),
             spike_elf(cfg, name, build_dir, root, sources[name]),
             # O `timeout_s` do manifest é o limite da placa e não vale
             # aqui.
-            timeout_s=_timeout_s(sources[name], emulator["timeout_s"]),
+            timeout_s=_timeout_s(sources[name], emulator.timeout_s),
         )
         durations[name] = time.monotonic() - started
         results[name] = result.passed
