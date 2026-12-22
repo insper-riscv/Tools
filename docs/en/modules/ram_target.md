@@ -5,9 +5,9 @@ Where a project's data memory lives, and how the host reaches it over JTAG. `hti
 | Target | The data memory is | Reached through |
 | :--- | :--- | :--- |
 | an `int` | a memory instance inside the FPGA | [`mem_edit`](mem_edit.md), by the instance index |
-| `SdramDebugRam` | the SDRAM | [`sdram_debug`](sdram_debug.md) |
+| SDRAM target | the SDRAM | [`sdram_debug`](sdram_debug.md) |
 
-`SdramDebugRam` carries `chip_words`, the word of the chip where the data memory starts (the `offset` of the window of that memory over 4, read from `memory.sdram_windows`), and adds it to every word offset, so it also works in a chip split with the instruction memory.
+The SDRAM target carries `chip_words`, the word of the chip where the data memory starts (the `offset` of the window of that memory over 4, read from `memory.sdram_windows`), and adds it to every word offset, so it also works in a chip split with the instruction memory.
 
 `target_from_config(cfg, link)` picks one from `quartus.data_backend` (`ismce`, the default, with `quartus.data_mem_name` or, without a name, `quartus.data_mem_instance`, or `sdram_debug`).
 
@@ -19,7 +19,7 @@ A data memory of 64 MB cannot be dumped whole over JTAG, and a golden only check
 
 ## 1. Tests
 
-`tests/test_sdram_debug.py` and `tests/test_flash_load.py` (`SdramDebugRam` with the window of the data memory) and `tests/test_sram_memories.py` (the memories by parts).
+The tests cover the SDRAM target with the window of the data memory and the memories by parts.
 
 ---
 

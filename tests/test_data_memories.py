@@ -14,16 +14,13 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools import memory_map
-from riscv_tools.memory_map import (
-    chip_split,
-    load_platform,
-    validate_platform,
-)
-from riscv_tools.memory_map.memory import cache_window_bits
+from riscv_tools.memory_choice import chip_split
+from riscv_tools.memory_choice.memory import cache_window_bits, parse_override
+from riscv_tools.memory_map import load_platform, validate_platform
 from riscv_tools.memory_map.parts import data_parts, part_devices
+from riscv_tools.run_overrides import RunOverrides
 from riscv_tools.sdram_windows import windows_from_platform
 
 KIB = 1024
@@ -84,23 +81,23 @@ def test_the_bases_left_out_follow_one_another(tmp_path: Path) -> None:
     data = [_first("sdram", "128M"), _segment("sram", "2M")]
     path = _write(tmp_path, data)
     platform = load_platform(path)
-    check_equal(
-        [(p.base, p.size) for p in data_parts(platform)],
-        [(DATA, 128 * MIB), (DATA + 128 * MIB, 2 * MIB)],
-    )
+    assert [(p.base, p.size) for p in data_parts(platform)] == [
+        (DATA, 128 * MIB),
+        (DATA + 128 * MIB, 2 * MIB),
+    ]
     ram = platform["regions"][2]
-    check_equal((ram["base"], ram["size"]), (DATA, 130 * MIB))
+    assert (ram["base"], ram["size"]) == (DATA, 130 * MIB)
     # 130 MiB não é potência de dois: a janela é a de 256 MiB.
-    check_equal(cache_window_bits(platform), 28)
-    check_equal(map_problems(path), "")
-    check_equal(part_devices(platform), ["sram"])
+    assert cache_window_bits(platform) == 28
+    assert map_problems(path) == ""
+    assert part_devices(platform) == ["sram"]
 
 
 def test_the_first_base_left_out_has_a_default(tmp_path: Path) -> None:
     """Sem a primeira base ela vale a base padrão dos dados."""
     data = [_segment("emulated", "64K"), _segment("emulated", "64K")]
     path = _write(tmp_path, data, end=DATA + 128 * KIB)
-    check_equal(data_parts(load_platform(path))[0].base, DATA)
+    assert data_parts(load_platform(path))[0].base == DATA
 
 
 @pytest.mark.parametrize(
@@ -136,26 +133,24 @@ def test_the_host_words_stay_in_the_last_memory(tmp_path: Path) -> None:
     data = [_first("emulated"), _segment("emulated", "64K")]
     path = _write(tmp_path, data, end=DATA + 64 * KIB)
     found = map_problems(path)
-    check_in("reserved.tohost is not in the last data memory", found)
+    assert "reserved.tohost is not in the last data memory" in found
 
 
 def test_an_asic_has_one_data_memory(tmp_path: Path) -> None:
     """O topo ASIC não tem o decodificador."""
     data = [_first("emulated"), _segment("emulated", "64K")]
     path = _write(tmp_path, data, target="asic")
-    check_in("an ASIC platform has one data memory", map_problems(path))
+    assert "an ASIC platform has one data memory" in map_problems(path)
 
 
 def test_the_ram_stays_on_the_bus(tmp_path: Path) -> None:
     """`--memory data=int` não cabe com várias memórias."""
     data = [_first("emulated"), _segment("emulated", "64K")]
-    platform = load_platform(_write(tmp_path, data))
-    try:
-        memory_map.set_memory_override("data=int,dcache=off")
-        found = " ".join(str(p) for p in validate_platform(platform))
-    finally:
-        memory_map.set_memory_override(None)
-    check_in("data memories need on_bus: true", found)
+    path = _write(tmp_path, data)
+    overrides = RunOverrides(memory=parse_override("data=int,dcache=off"))
+    platform = load_platform(path, overrides)
+    found = " ".join(str(p) for p in validate_platform(platform))
+    assert "data memories need on_bus: true" in found
 
 
 def test_one_port_memories_get_decoders_and_arbiters(
@@ -184,19 +179,19 @@ def test_one_port_memories_get_decoders_and_arbiters(
         "o_dmemd_addr => rd_addr",
         "o_dmemi_addr => ri_addr",
     )
-    check_equal(_missing(top, expected), [])
-    check_not_in("DATA_BASE_KIB mod 65536", top)
-    check_not_in("ri_ready <= '0';", top)
+    assert _missing(top, expected) == []
+    assert "DATA_BASE_KIB mod 65536" not in top
+    assert "ri_ready <= '0';" not in top
 
 
 def test_without_fetch_the_instruction_port_is_idle(tmp_path: Path) -> None:
     """Sem `fetch` há um decodificador e o árbitro atende só dados."""
     data = [_first("emulated"), _segment("emulated", "64K")]
     top = _top(_write(tmp_path, data, "de0-cv"))
-    check_not_in("ram_fetch_range_inst", top)
-    check_in("i_b_rden => '0'", top)
-    check_in("ri_ready <= '0';", top)
-    check_in("size_bytes => 65536, base_kib => 0", top)
+    assert "ram_fetch_range_inst" not in top
+    assert "i_b_rden => '0'" in top
+    assert "ri_ready <= '0';" in top
+    assert "size_bytes => 65536, base_kib => 0" in top
 
 
 def test_the_sdram_takes_both_bridges(tmp_path: Path) -> None:
@@ -212,13 +207,14 @@ def test_the_sdram_takes_both_bridges(tmp_path: Path) -> None:
         "rsi_ready(1) <= sdi_ready;",
         "ins_rden <= sdi_rden;",
     )
-    check_equal(_missing(top, expected), [])
-    check_equal(top.count("entity work.sdram_ctrl"), 1)
-    check_equal(top.count("entity work.ram_port_arbiter"), 1)
+    assert _missing(top, expected) == []
+    assert top.count("entity work.sdram_ctrl") == 1
+    assert top.count("entity work.ram_port_arbiter") == 1
     window = windows_from_platform(load_platform(path))["DATA"]
-    check_equal(
-        (window.base, window.size, window.offset),
-        (DATA + 64 * KIB, 64 * KIB, 0),
+    assert (window.base, window.size, window.offset) == (
+        DATA + 64 * KIB,
+        64 * KIB,
+        0,
     )
 
 
@@ -229,11 +225,10 @@ def test_the_chip_offset_of_the_sdram_is_added(tmp_path: Path) -> None:
         _segment("emulated", "64K"),
     ]
     top = _top(_write(tmp_path, data, "de0-cv"))
-    check_in(
+    assert (
         "sdd_addr <= std_logic_vector(unsigned(rsd_addr) - unsigned'(x\""
-        '3FF00000"));',
-        top,
-    )
+        '3FF00000"));'
+    ) in top
 
 
 def test_a_chip_shared_with_the_instructions_needs_offsets(
@@ -246,17 +241,17 @@ def test_a_chip_shared_with_the_instructions_needs_offsets(
     platform = yaml.safe_load(path.read_text("utf-8"))
     platform["memory"]["instructions"] = code
     path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
-    check_in("needs an offset", _sharing(path))
+    assert "needs an offset" in _sharing(path)
     code[0]["offset"] = 0
     data[1]["offset"] = "1M"
     platform["memory"]["instructions"] = code
     platform["memory"]["data"] = data
     path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
-    check_equal(_sharing(path), "")
+    assert _sharing(path) == ""
     top = _top(path)
-    check_equal(top.count("entity work.sdram_ctrl"), 1)
-    check_in("rsd_ready(1) <= sdd_ready;", top)
-    check_in("ins_addr <= fl_addr_c;", top)
+    assert top.count("entity work.sdram_ctrl") == 1
+    assert "rsd_ready(1) <= sdd_ready;" in top
+    assert "ins_addr <= fl_addr_c;" in top
 
 
 def test_a_data_memory_bigger_than_its_chip_is_refused(

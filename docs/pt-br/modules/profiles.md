@@ -48,7 +48,7 @@ As letras do nome seguem a ordem das extensões. Cada base se combina com todos 
 
 Uma extensão sem `base_letter` nem `absent_token` acrescenta `_<nome em minúsculas>` ao nome do perfil. Uma regra que cita uma extensão que não está na lista, um nome repetido ou uma extensão sem `config_key` nem `base_letter` falha ao ler a especificação. Um nome que as regras excluem, como `rv32` quando `requires_any` exige I ou E, não é um perfil.
 
-A exclusão entre M e Zmmul, ou entre Zicsr e os contadores, é de nomeação: cada combinação tem um só nome. O `config_pkg` de um perfil liga o que a extensão escolhida contém ([memory_map](memory_map.md)).
+A exclusão entre M e Zmmul, ou entre Zicsr e os contadores, é de nomeação: cada combinação tem um só nome. O `config_pkg` de um perfil liga o que a extensão escolhida contém ([config_package](config_package.md)).
 
 ## 2. Uso
 
@@ -68,31 +68,31 @@ uv run riscv-tools profiles --spec profiles/matrix.yaml --format generics --samp
 
 ## 3. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_profiles.py::test_core_spec_has_thirty_six_profiles` | Uma base com seis extensões dá trinta e seis perfis com nomes distintos |
-| `tests/test_profiles.py::test_no_profile_breaks_a_rule` | Nenhum perfil tem M e Zmmul juntos, nem Zicsr e Zicntr |
-| `tests/test_profiles.py::test_zicntr_turns_zicsr_on` | O Zicntr liga o generic do Zicsr sem citá-lo no nome |
-| `tests/test_profiles.py::test_an_absent_token_still_marks_a_missing_extension` | Uma extensão ausente com `absent_token` acrescenta o token ao nome |
-| `tests/test_profiles.py::test_two_bases_give_a_hundred_and_twenty_profiles` | Duas bases tomam sessenta combinações cada, todas com nomes distintos |
-| `tests/test_profiles.py::test_the_rv32e_names_follow_the_rv32i_names` | Só o nome da base muda de `rv32i` para `rv32e` |
-| `tests/test_profiles.py::test_the_profiles_come_base_by_base` | Os perfis da primeira base vêm antes dos da segunda |
-| `tests/test_profiles.py::test_base_and_bases_together_fail` | Uma especificação dá `base` ou `bases`, nunca os dois |
-| `tests/test_profiles.py::test_a_repeated_base_fails` | Um nome de base repetido falha |
-| `tests/test_profiles.py::test_the_letter_format_gives_the_names_of_the_bases_format` | O formato com letra dá os mesmos 120 nomes e generics do formato com lista de bases |
-| `tests/test_profiles.py::test_the_letter_format_prints_the_same_generics_lines` | A saída `generics` traz as mesmas flags nos dois formatos |
-| `tests/test_profiles.py::test_the_letter_format_prints_the_same_json_names` | A saída `json` lista os mesmos nomes e generics nos dois formatos |
-| `tests/test_profiles.py::test_every_letter_profile_has_exactly_one_of_i_and_e` | Todo perfil tem exatamente um entre I e E, e `rve` acompanha o E |
-| `tests/test_profiles.py::test_without_the_requirement_a_profile_may_lack_both_letters` | Sem `requires_any` existe o perfil `rv32`, sem nenhuma das duas letras |
-| `tests/test_profiles.py::test_without_the_exclusion_a_profile_may_have_both_letters` | Sem a exclusão existe o perfil `rv32ie`, com as duas letras |
-| `tests/test_profiles.py::test_an_extension_with_a_letter_may_omit_the_generic` | A extensão I não acrescenta generic ao perfil |
-| `tests/test_profiles.py::test_an_extension_without_config_key_or_letter_fails` | Uma extensão sem `config_key` nem `base_letter` falha |
-| `tests/test_planned.py::test_a_profile_is_checked_by_rule` | Um nome é conferido pelas regras, e um conjunto que completa um grupo só vale pelo nome do grupo |
-| `tests/test_planned.py::test_a_sample_is_valid_repeatable_and_has_each_alone` | A amostra é sempre a mesma, só tem perfis válidos e traz cada extensão sozinha |
-| `tests/test_planned.py::test_the_combinations_that_pick_a_library_are_few` | As escolhas que mudam a biblioteca (M, Zmmul e B) dão seis perfis por base, e cada um cai na biblioteca medida |
-| `tests/test_planned.py::test_the_requests_of_a_matrix_are_a_bounded_sample` | O `check-multilib --all` confere uma amostra da matriz, não as centenas de milhares de perfis |
-| `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | A letra da base acompanha a letra do nome no formato com letra |
-| `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | Um nome sem `i` nem `e` não é um perfil |
+| Comportamento verificado |
+| :--- |
+| Uma base com seis extensões dá trinta e seis perfis com nomes distintos |
+| Nenhum perfil tem M e Zmmul juntos, nem Zicsr e Zicntr |
+| O Zicntr liga o generic do Zicsr sem citá-lo no nome |
+| Uma extensão ausente com `absent_token` acrescenta o token ao nome |
+| Duas bases tomam sessenta combinações cada, todas com nomes distintos |
+| Só o nome da base muda de `rv32i` para `rv32e` |
+| Os perfis da primeira base vêm antes dos da segunda |
+| Uma especificação dá `base` ou `bases`, nunca os dois |
+| Um nome de base repetido falha |
+| O formato com letra dá os mesmos 120 nomes e generics do formato com lista de bases |
+| A saída `generics` traz as mesmas flags nos dois formatos |
+| A saída `json` lista os mesmos nomes e generics nos dois formatos |
+| Todo perfil tem exatamente um entre I e E, e `rve` acompanha o E |
+| Sem `requires_any` existe o perfil `rv32`, sem nenhuma das duas letras |
+| Sem a exclusão existe o perfil `rv32ie`, com as duas letras |
+| A extensão I não acrescenta generic ao perfil |
+| Uma extensão sem `config_key` nem `base_letter` falha |
+| Um nome é conferido pelas regras, e um conjunto que completa um grupo só vale pelo nome do grupo |
+| A amostra é sempre a mesma, só tem perfis válidos e traz cada extensão sozinha |
+| As escolhas que mudam a biblioteca (M, Zmmul e B) dão seis perfis por base, e cada um cai na biblioteca medida |
+| O `check-multilib --all` confere uma amostra da matriz, não as centenas de milhares de perfis |
+| A letra da base acompanha a letra do nome no formato com letra |
+| Um nome sem `i` nem `e` não é um perfil |
 
 ---
 

@@ -15,10 +15,10 @@ import pytest
 from cxx_support import MEMORY_MAP, RUNTIME, SPECS, has_libstdcxx
 from support import (
     GCC,
-    ISA,
-    check_equal,
+    ISA_SECTION,
     dump_platform,
     has_picolibc,
+    tc,
 )
 
 from riscv_tools.compiler import (
@@ -208,7 +208,7 @@ def _small_ram() -> dict[str, Any]:
 
 pytestmark = pytest.mark.skipif(
     not has_picolibc()
-    or shutil.which(gxx_for({"gcc": GCC})) is None
+    or shutil.which(gxx_for(tc({"gcc": GCC}))) is None
     or shutil.which(SPIKE) is None
     or not has_libstdcxx("rv32i")
     or not has_libstdcxx("rv32im"),
@@ -248,19 +248,21 @@ def _run(
     src.parent.mkdir()
     src.write_text(VARIANTS[variant] + PROGRAMS[name])
     setup = BuildSetup(
-        toolchain_cfg={
-            "gcc": GCC,
-            "objcopy": "riscv32-unknown-elf-objcopy",
-            "libc": "picolibc",
-            "cxx": True,
-            "cxx_options": list(flags),
-            **(
-                {"specs": str(tmp_path / "out" / "cxx.specs")}
-                if own_specs
-                else {}
-            ),
-        },
-        isa_cfg=ISA,
+        toolchain=tc(
+            {
+                "gcc": GCC,
+                "objcopy": "riscv32-unknown-elf-objcopy",
+                "libc": "picolibc",
+                "cxx": True,
+                "cxx_options": list(flags),
+                **(
+                    {"specs": str(tmp_path / "out" / "cxx.specs")}
+                    if own_specs
+                    else {}
+                ),
+            }
+        ),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path,
         link=LinkSetup(
@@ -293,7 +295,7 @@ def _run(
 )
 def test_cxx_programs_run(tmp_path: Path, name: str, variant: str) -> None:
     """Construtores, chamadas virtuais, new, delete e os contêineres."""
-    check_equal(_run(tmp_path, name, variant), 0)
+    assert _run(tmp_path, name, variant) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
@@ -301,18 +303,17 @@ def test_throw_and_catch_run_the_destructors(
     tmp_path: Path, variant: str
 ) -> None:
     """O unwinder acha os frames que os objetos de partida registram."""
-    check_equal(_run(tmp_path, "throw_catch", variant), 0)
+    assert _run(tmp_path, "throw_catch", variant) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_no_exceptions_no_rtti_runs(tmp_path: Path, variant: str) -> None:
     """Com as opções que economizam espaço, ainda linka e roda."""
-    check_equal(
+    assert (
         _run(
             tmp_path, "no_exceptions", variant, "-fno-exceptions", "-fno-rtti"
-        ),
-        0,
-    )
+        )
+    ) == 0
 
 
 def test_a_variant_without_libstdcxx_is_refused() -> None:
@@ -320,16 +321,13 @@ def test_a_variant_without_libstdcxx_is_refused() -> None:
     if has_libstdcxx("rv32ima"):
         pytest.skip("this toolchain has libstdc++ for rv32ima as well")
     with pytest.raises(CxxLibraryMissingError, match="rv32ima"):
-        require_libstdcxx({"gcc": GCC}, "rv32ima", "ilp32")
+        require_libstdcxx(tc({"gcc": GCC}), "rv32ima", "ilp32")
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_cxx_links_without_a_specs_file(tmp_path: Path, variant: str) -> None:
     """Só com `libc: picolibc` e `cxx` a exceção também é capturada."""
-    check_equal(
-        _run(tmp_path, "throw_catch", variant, own_specs=False),
-        0,
-    )
+    assert _run(tmp_path, "throw_catch", variant, own_specs=False) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
@@ -341,18 +339,17 @@ def test_an_allocation_beyond_the_ram_fails_as_cxx_says(
     tmp_path: Path, name: str, variant: str
 ) -> None:
     """`new` lança, `nothrow` dá nulo e `malloc` define ENOMEM."""
-    check_equal(_run(tmp_path, name, variant), 0)
+    assert _run(tmp_path, name, variant) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_the_heap_ends_with_the_ram(tmp_path: Path, variant: str) -> None:
     """Uma RAM de 64 KiB dá alguns blocos de 1 KiB, menos de 64."""
-    check_equal(
+    assert (
         _run(
             tmp_path,
             "heap_ends_with_the_ram",
             variant,
             platform=_small_ram(),
-        ),
-        0,
-    )
+        )
+    ) == 0

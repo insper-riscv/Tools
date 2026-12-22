@@ -10,6 +10,8 @@ from riscv_tools import (
 )
 from riscv_tools.certify.segments import load_segments, region_image
 from riscv_tools.certify.symbols import elf_symbol
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import InstrMemory
 from riscv_tools.jtag import JtagLink
 
 _FENCE_I = 0x0000100F
@@ -180,12 +182,13 @@ def write_flash_stub(
     # fica no índice de palavra de memory.instr_base, para onde a
     # memória de boot salta (o mesmo enchimento que o `compile` dá a uma
     # imagem).
-    origin = int(cfg["memory"].get("instr_origin") or 0)
-    pad_words = (int(cfg["memory"]["instr_base"]) - origin) // 4
+    instr = view(cfg, "memory", InstrMemory)
+    origin = int(instr.instr_origin or 0)
+    pad_words = (int(instr.instr_base) - origin) // 4
     bin_to_image.bin_to_mif(
         bin_path,
         mif_path,
-        depth=pad_words + int(cfg["memory"]["instr_words"]),
+        depth=pad_words + int(instr.instr_words),
         pad_words=pad_words,
     )
     return rom_writer.write_rom_configured(link, cfg, mif_path, root)

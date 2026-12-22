@@ -12,10 +12,10 @@ Shares the same toolchain/ISA settings as [`compiler`](compiler.md) (`toolchain.
 
 ## 3. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_c_to_asm.py::test_an_assembly_source_is_copied_without_the_compiler` | A `.S` is copied without calling GCC. |
-| `tests/test_c_to_asm.py::test_a_c_source_is_compiled_for_the_march_of_its_header` | The `RV32_EXT` header sets the `-march` of a `.c`. |
+| Behavior checked |
+| :--- |
+| A `.S` is copied without calling GCC. |
+| The `RV32_EXT` header sets the `-march` of a `.c`. |
 
 The tests replace GCC; the output of the compiler is not checked in this repository.
 

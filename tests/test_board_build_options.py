@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from multifpga_support import FIXTURES
-from support import check
 
 from riscv_tools import memory_map
 from riscv_tools.cli.board_generate_cmd import cmd_board_generate
@@ -17,10 +16,14 @@ from riscv_tools.memory_map import Mismatch
 def _no_memory_map(monkeypatch: pytest.MonkeyPatch) -> None:
     """Faz as vezes dos arquivos do mapa de memória."""
 
-    def write_all(_platform: Path, _root: Path) -> list[Path]:
+    def write_all(
+        _platform: Path, _root: Path, _overrides: object = None
+    ) -> list[Path]:
         return []
 
-    def check_all(_platform: Path, _root: Path) -> tuple[int, list[Mismatch]]:
+    def check_all(
+        _platform: Path, _root: Path, _overrides: object = None
+    ) -> tuple[int, list[Mismatch]]:
         return 0, []
 
     monkeypatch.setattr(memory_map, "write_all", write_all)
@@ -75,7 +78,7 @@ def test_accepting_inferred_pins_reaches_the_first_pass(
 ) -> None:
     """Com a opção, uma placa com pino inferido é gerada."""
     built = _build(tmp_path, "Memory/chips", accept=True, inferred=True)
-    check(built.is_file())
+    assert built.is_file()
 
 
 def test_an_inferred_pin_without_the_option_is_refused(
@@ -88,4 +91,4 @@ def test_an_inferred_pin_without_the_option_is_refused(
 
 def test_the_chips_come_from_the_catalog_of_the_root(tmp_path: Path) -> None:
     """Um repositório de memória tem `chips/` na raiz."""
-    check(_build(tmp_path, "chips", accept=False).is_file())
+    assert _build(tmp_path, "chips", accept=False).is_file()

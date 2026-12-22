@@ -20,8 +20,21 @@ from riscv_tools import (
     uart_console,
 )
 from riscv_tools import display as display_mod
-from riscv_tools.cli.common import jtag_link, project_root
+from riscv_tools.cli.common import jtag_link, overrides_from, project_root
 from riscv_tools.cli.sdram_window_args import windows_of
+from riscv_tools.config_schema import (
+    isa_of,
+    toolchain_of,
+    view,
+)
+from riscv_tools.config_views import (
+    BootPaths,
+    BootSource,
+    BootWords,
+    BuildDir,
+    DataMemory,
+    InstrOrigin,
+)
 from riscv_tools.quartus_program.core import DEFAULT_SEED
 from riscv_tools.settings import load_config
 from riscv_tools.sources import SourcesError
@@ -44,7 +57,7 @@ def cmd_write_rom(args: argparse.Namespace) -> None:
     -------
     None
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     link = jtag_link(cfg)
     rom_writer.write_rom_configured(
         link, cfg, Path(args.mif), project_root(args)
@@ -66,12 +79,12 @@ def cmd_zero_ram(args: argparse.Namespace) -> None:
     -------
     None
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     link = jtag_link(cfg)
     ram_zero.zero_ram(
         link,
         ram_target.target_from_config(cfg, link),
-        cfg["memory"]["data_words"],
+        view(cfg, "memory", DataMemory).data_words,
     )
 
 
@@ -92,7 +105,7 @@ def cmd_console(args: argparse.Namespace) -> None:
     -------
     None
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     link = jtag_link(cfg)
 
     def show(chunk: bytes) -> None:
@@ -123,7 +136,7 @@ def cmd_display(args: argparse.Namespace) -> None:
     -------
     None
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     link = jtag_link(cfg)
     if args.check:
         bad = display_mod.check_display(link, args.check)
@@ -203,7 +216,7 @@ def cmd_dump_ram(args: argparse.Namespace) -> None:
     -------
     None
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     link = jtag_link(cfg)
     if args.region is not None:
         _dump_region(args, cfg, link)
@@ -235,23 +248,23 @@ def _boot_init(
         BOOT_MEMORY/instruction memory/data memory.
     """
     if not (
-        cfg.get("paths", {}).get("boot_memory")
+        view(cfg, "paths", BootSource).boot_memory
         and cfg["quartus"].get("boot_memory_mif_target")
     ):
         return None
-    build_dir = root / cfg["paths"]["build_dir"] / "boot_memory"
+    build_dir = root / view(cfg, "paths", BuildDir).build_dir / "boot_memory"
     boot_memory.build_boot_memory(
-        cfg["toolchain"],
-        cfg["paths"],
+        toolchain_of(cfg),
+        view(cfg, "paths", BootPaths),
         root,
         build_dir,
-        boot_memory.BootMemoryOptions(base=cfg["isa"]["base"]),
+        boot_memory.BootMemoryOptions(base=isa_of(cfg).base),
     )
     path = build_dir / "boot_memory.mif"
     bin_to_image.bin_to_mif(
         build_dir / "boot_memory.bin",
         path,
-        depth=cfg["memory"]["boot_memory_words"],
+        depth=view(cfg, "memory", BootWords).boot_memory_words,
     )
     return quartus_program.MifInit(
         target=cfg["quartus"]["boot_memory_mif_target"], path=path
@@ -310,6 +323,7 @@ def _generate_project(
                 generate,
                 getattr(args, "select_board", None),
                 seed,
+                overrides_from(args),
             )
         )
     except (ValueError, SourcesError) as error:
@@ -338,7 +352,7 @@ def cmd_program(args: argparse.Namespace) -> None:
     -------
     None
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     root = project_root(args)
     options = quartus_program.CompileOptions(
         seed=args.seed,
@@ -373,7 +387,7 @@ def cmd_program(args: argparse.Namespace) -> None:
                 target=quartus["instr_mif_target"],
                 path=Path(args.mif),
                 emulated=tuple(instruction_images.emulated_of(cfg)),
-                origin=int(cfg.get("memory", {}).get("instr_origin") or 0),
+                origin=int(view(cfg, "memory", InstrOrigin).instr_origin or 0),
             )
             if args.mif
             else None
@@ -400,7 +414,7 @@ def cmd_htif(args: argparse.Namespace) -> None:
     None
         Com args.action == "read", imprime "TOHOST=<value>".
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     link = jtag_link(cfg)
 
     if args.action == "read":

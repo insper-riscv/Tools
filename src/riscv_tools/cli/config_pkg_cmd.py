@@ -4,9 +4,12 @@ import argparse
 import sys
 from pathlib import Path
 
-from riscv_tools.cli.common import project_root
+from riscv_tools.cli.common import overrides_from, project_root
+from riscv_tools.config_package.config_pkg import (
+    parse_overrides,
+    render_variant,
+)
 from riscv_tools.memory_map import load_platform
-from riscv_tools.memory_map.config_pkg import parse_overrides, render_variant
 
 
 def cmd_generate_config_pkg(args: argparse.Namespace) -> None:
@@ -36,7 +39,10 @@ def cmd_generate_config_pkg(args: argparse.Namespace) -> None:
     try:
         overrides = parse_overrides(args.set or [])
         text = render_variant(
-            load_platform(platform_file), platform_file, root, overrides
+            load_platform(platform_file, overrides_from(args)),
+            platform_file,
+            root,
+            overrides,
         )
     except ValueError as error:
         print(f"ERROR {error}", file=sys.stderr)

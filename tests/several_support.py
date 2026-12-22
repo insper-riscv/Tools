@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 import yaml
 from multifpga_support import BOARDS, CHIPS, platform_file
-from support import check_in
 
 from riscv_tools import board_check
 from riscv_tools.board_generate import Generated, GenerateRequest, generate
@@ -173,4 +172,4 @@ def check_board_finds(path: Path, tmp_path: Path, text: str) -> None:
         catalog=Catalog(BOARDS, CHIPS),
         accept_inferred_pins=True,
     )
-    check_in(text, " ".join(str(f) for f in found))
+    assert text in " ".join(str(f) for f in found)

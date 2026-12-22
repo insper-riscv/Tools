@@ -50,7 +50,7 @@ $$ N_{blocos} = \sum_m \left\lceil \frac{8 s_m}{b_{bloco}} \right\rceil + N_{cac
 
 As implicações da ISA valem na função `terms`: Zicntr e Zihpm implicam Zicsr, M implica Zmmul, e Sscofpmf exige Zihpm e interrupções. A calibração usa a mesma função para ajustar, de modo que o ajuste e a estimativa não divergem.
 
-Cada kind externo da plataforma (seção 9.6 de [memory_map](memory_map.md)) soma o termo `peripherals.<ENTIDADE>`, com o nome da entidade de `Peripherals` em maiúsculas (`PS2_KEYBOARD`, `LTC2308`, `HDMI_TX`). A tabela da família pode listá-lo com `null` ou nem citá-lo, e as duas formas são "sem medição", um aviso V18 que nomeia o termo e não um erro. Um termo conta uma vez por entidade, mesmo com duas instâncias, até haver medida.
+Cada kind externo da plataforma (seção 4.6 de [memory_map](memory_map.md)) soma o termo `peripherals.<ENTIDADE>`, com o nome da entidade de `Peripherals` em maiúsculas (`PS2_KEYBOARD`, `LTC2308`, `HDMI_TX`). A tabela da família pode listá-lo com `null` ou nem citá-lo, e as duas formas são "sem medição", um aviso V18 que nomeia o termo e não um erro. Um termo conta uma vez por entidade, mesmo com duas instâncias, até haver medida.
 
 ## 4. Funções
 
@@ -65,7 +65,7 @@ Cada kind externo da plataforma (seção 9.6 de [memory_map](memory_map.md)) som
 | `capacity_from_resources(mapa)`, `load_capacity(arquivo)` | capacidades a partir do `resources` de um `board.yaml` |
 | `load_table(arquivo, vocabulário)`, `table_from_mapping`, `empty_table` | tabela de calibração |
 
-O `ProfileSpec` reúne o que a estimativa lê em seis grupos: `isa` (`IsaSpec`, com `base`, `extensions` e `extras`), `hpm` (`HpmSpec`, com `counters` e `width`), `caches` (`CacheSpec`, com `icache_kbit` e `dcache_kbit`), `peripherals`, `backends` e `memories` (`MemorySpec`, com `emulated_bytes`, `register_blocks`, `word_bytes` e `lut_memories`). Todos têm valor padrão vazio.
+A especificação do perfil reúne o que a estimativa lê em seis grupos: `isa` (com `base`, `extensions` e `extras`), `hpm` (com `counters` e `width`), `caches` (com `icache_kbit` e `dcache_kbit`), `peripherals`, `backends` e `memories` (com `emulated_bytes`, `register_blocks`, `word_bytes` e `lut_memories`). Todos têm valor padrão vazio.
 
 ## 5. Comando
 
@@ -77,7 +77,7 @@ Lista todos os recursos que passam da capacidade, sai com status 1 quando há er
 
 ## 6. Testes
 
-`tests/test_fit_estimate.py` cobre os limiares, a ausência de opção de forçar, as implicações da ISA, a soma sobre tabelas fictícias, cada mensagem V11 a V14 e V18, a tabela vazia, a validação do vocabulário e o comando `check-fit`.
+Os testes cobrem os limiares, a ausência de opção de forçar, as implicações da ISA, a soma sobre tabelas fictícias, cada mensagem V11 a V14 e V18, a tabela vazia, a validação do vocabulário e o comando `check-fit`.
 
 ---
 

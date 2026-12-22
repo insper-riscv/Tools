@@ -8,7 +8,7 @@ um header de C e assembly com os endereços das palavras que o
 hospedeiro compartilha com o programa, um pacote VHDL com os genéricos
 do núcleo, a base de cada periférico e as tabelas de janelas que o
 interconector decodifica, e o `config_pkg` com as constantes da
-plataforma (veja `riscv_tools.memory_map.config_pkg`).
+plataforma (veja `riscv_tools.config_package.config_pkg`).
 
 ```yaml
 generate:
@@ -45,12 +45,13 @@ generate:
 
 `bank_specs` lista arquivos specs como o `specs`, cada um ligando um
 programa para um banco da memória de instruções (veja
-`riscv_tools.memory_map.banks`), e `banks_h` é o header com os bancos e
-o layout da imagem. `boot_config_h` é o header com as extensões do
-núcleo e o `RV32_TEST_WAIT` (veja `riscv_tools.memory_map.boot_config`).
+`riscv_tools.memory_choice.banks`), e `banks_h` é o header com os
+bancos e o layout da imagem. `boot_config_h` é o header com as extensões
+do núcleo e o `RV32_TEST_WAIT` (veja
+`riscv_tools.core_map.boot_config`).
 `march: true` em `specs` ou em uma entrada de `bank_specs` faz o arquivo
 levar o `-march` e o `-mabi` do núcleo (veja
-`riscv_tools.memory_map.march`).
+`riscv_tools.core_map.march`).
 
 `check` compara os arquivos escritos com o que seria gerado, então uma
 mudança do mapa sem nova geração falha.
@@ -59,17 +60,21 @@ mudança do mapa sem nova geração falha.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools.memory_map import (
-    banks,
-    external,
-    interrupts,
-    sdram_clock,
-    timers,
+from riscv_tools.config_package.config_pkg import render_variant, source_name
+from riscv_tools.core_map.boot_config import render_boot_config
+from riscv_tools.core_map.map_profile import profile_lines
+from riscv_tools.core_map.march import (
+    DEFAULT_MARCH,
+    add_self_spec,
+    platform_core,
 )
-from riscv_tools.memory_map import cxx as cxx_runtime
-from riscv_tools.memory_map import memory as memory_choice
-from riscv_tools.memory_map.boot_config import render_boot_config
-from riscv_tools.memory_map.config_pkg import render_variant, source_name
+from riscv_tools.core_map.profile import resolve
+from riscv_tools.core_map.profile_need import needs_profile
+from riscv_tools.interrupt_map import interrupts, timers
+from riscv_tools.memory_choice import banks
+from riscv_tools.memory_choice import memory as memory_choice
+from riscv_tools.memory_choice.specs_ram import ram_span
+from riscv_tools.memory_map import external
 from riscv_tools.memory_map.core import (
     Mismatch,
     address_bits,
@@ -84,23 +89,17 @@ from riscv_tools.memory_map.flash_storage import (
     flash_storage,
     storage_comment,
 )
-from riscv_tools.memory_map.freertos import freertos_files
 from riscv_tools.memory_map.groups import GROUP_BYTES
 from riscv_tools.memory_map.kinds import is_group_block
 from riscv_tools.memory_map.layout import DATA, INSTR
-from riscv_tools.memory_map.map_profile import profile_lines
-from riscv_tools.memory_map.march import (
-    DEFAULT_MARCH,
-    add_self_spec,
-    platform_core,
-)
 from riscv_tools.memory_map.parts import direct_vhdl_lines, linked_bytes
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
-from riscv_tools.memory_map.profile import resolve
-from riscv_tools.memory_map.profile_need import needs_profile
-from riscv_tools.memory_map.specs_ram import ram_span
 from riscv_tools.memory_map.symbol_table import symbol_table
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
+from riscv_tools.runtime_map import cxx as cxx_runtime
+from riscv_tools.runtime_map.freertos import freertos_files
+from riscv_tools.sdram_clock import sdram_clock
 
 KIB = 1024
 PAGE = 4096
@@ -402,10 +401,10 @@ def render_specs(
         A seção `generate.specs`, com as regiões `instr` e `data`, o
         `data_limit` opcional (um intervalo reservado onde termina a
         memória de dados que o ligador pode usar), `cxx`, que liga os
-        objetos que registram os frames de unwind do C++ (veja
-        `riscv_tools.memory_map.cxx`), e `march`, verdadeiro para também
-        escrever o `-march` e o `-mabi` do núcleo (veja
-        `riscv_tools.memory_map.march`), com `default_march` o `-march`
+        objetos que registram os frames de unwind do C++
+        (veja `riscv_tools.runtime_map.cxx`), e `march`, verdadeiro
+        para também escrever o `-march` e o `-mabi` do núcleo (veja
+        `riscv_tools.core_map.march`), com `default_march` o `-march`
         que a toolchain supõe (`rv32i` quando omitido).
     table : dict of {str: int}
         Os símbolos do mapa.
@@ -843,7 +842,9 @@ def _generated_files(
     return out
 
 
-def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
+def render_all(
+    platform_file: Path, root: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> dict[Path, str]:
     """Gera todos os arquivos que a plataforma pede.
 
     Parameters
@@ -852,6 +853,8 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
         O YAML da plataforma.
     root : Path
         A raiz do projeto a que os caminhos de `generate` são relativos.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -864,7 +867,7 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
         Se o mapa for inconsistente ou um endereço não for um número
         inteiro de KiB.
     """
-    platform = load_platform(platform_file)
+    platform = load_platform(platform_file, overrides)
     wanted = platform_dict(platform, "generate")
     generics = None
     if needs_profile(platform, wanted):
@@ -899,7 +902,9 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
     )
 
 
-def write_all(platform_file: Path, root: Path) -> list[Path]:
+def write_all(
+    platform_file: Path, root: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> list[Path]:
     """Escreve os arquivos gerados.
 
     Parameters
@@ -908,20 +913,24 @@ def write_all(platform_file: Path, root: Path) -> list[Path]:
         O YAML da plataforma.
     root : Path
         A raiz do projeto.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
     list of Path
         Os arquivos escritos.
     """
-    files = render_all(platform_file, root)
+    files = render_all(platform_file, root, overrides)
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
     return list(files)
 
 
-def check_all(platform_file: Path, root: Path) -> tuple[int, list[Mismatch]]:
+def check_all(
+    platform_file: Path, root: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> tuple[int, list[Mismatch]]:
     """Compara os arquivos gerados com o que está no disco.
 
     Parameters
@@ -930,6 +939,8 @@ def check_all(platform_file: Path, root: Path) -> tuple[int, list[Mismatch]]:
         O YAML da plataforma.
     root : Path
         A raiz do projeto.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -937,7 +948,7 @@ def check_all(platform_file: Path, root: Path) -> tuple[int, list[Mismatch]]:
         Quantos arquivos foram conferidos e os que faltam ou estão
         desatualizados.
     """
-    files = render_all(platform_file, root)
+    files = render_all(platform_file, root, overrides)
     problems = [
         Mismatch(
             "generate-memory-map",

@@ -3,7 +3,6 @@
 import resource
 
 import pytest
-from support import check_equal
 
 from riscv_tools.sim_runner.memories import raise_stack_limit
 
@@ -23,4 +22,4 @@ def test_the_stack_limit_goes_up_to_the_hard_one(
     monkeypatch.setattr(resource, "getrlimit", limits)
     monkeypatch.setattr(resource, "setrlimit", keep)
     raise_stack_limit()
-    check_equal(asked, [(resource.RLIMIT_STACK, (64, 64))])
+    assert asked == [(resource.RLIMIT_STACK, (64, 64))]

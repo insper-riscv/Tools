@@ -16,8 +16,9 @@ from riscv_tools.app_api.bank_choice import (
     has_banks,
 )
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
+from riscv_tools.mapping_access import subdict
+from riscv_tools.memory_choice.banks import bank_step
 from riscv_tools.memory_map import evaluate
-from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.new_project.layout import (
     Bank,
     instr_banks,
@@ -160,9 +161,7 @@ def _flash(change: Derivation) -> None:
     segment = _segment(document, "instructions")
     step = bank_step(segment)
     # Uma troca de tipo pede setores maiores sem mudar base nem tamanho.
-    listed: Any = cast(
-        "dict[str, Any]", document.get("instr_banks") or {}
-    ).get("banks")
+    listed: Any = subdict(document, "instr_banks").get("banks")
     stale = isinstance(listed, list) and any(
         int(evaluate(bank[key])) % step
         for bank in cast("list[dict[str, Any]]", listed)
@@ -288,7 +287,7 @@ def _extensions(document: dict[str, Any]) -> list[str]:
 
 def _peripherals(document: dict[str, Any]) -> dict[str, Any]:
     """Dá os `peripherals` de um documento."""
-    return cast("dict[str, Any]", document.get("peripherals") or {})
+    return subdict(document, "peripherals")
 
 
 def _takes_interrupts(document: dict[str, Any]) -> bool:

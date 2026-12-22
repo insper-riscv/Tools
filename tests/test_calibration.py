@@ -8,7 +8,6 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools import calibration as cal
 from riscv_tools import cli
@@ -127,7 +126,7 @@ def test_profile_names_are_split(
     name: str, base: str, extensions: set[str]
 ) -> None:
     """Os nomes de perfil são separados em base e extensões."""
-    check_equal(cal.parse_profile_name(name), (base, frozenset(extensions)))
+    assert cal.parse_profile_name(name) == (base, frozenset(extensions))
 
 
 @pytest.mark.parametrize("name", ["rv128i", "rv32ix", "rv32i_zfoo"])
@@ -140,8 +139,8 @@ def test_unknown_profile_names_are_refused(name: str) -> None:
 def test_the_plan_is_read_and_checked(tmp_path: Path) -> None:
     """O plano é lido e um id repetido é recusado."""
     plan = cal.load_profile_list(write_plan(tmp_path))
-    check_equal(len(plan.profiles), 8)
-    check(plan.profiles[-1].holdout)
+    assert len(plan.profiles) == 8
+    assert plan.profiles[-1].holdout
     PLAN["profiles"].append(dict(PLAN["profiles"][0]))
     try:
         with pytest.raises(ValueError, match="repeated"):
@@ -159,7 +158,7 @@ def test_the_spec_takes_hpm_from_the_generics() -> None:
         generics={"HPM_COUNTERS": 4, "HPM_WIDTH": 40},
     )
     spec = cal.spec_of(definition)
-    check_equal((spec.hpm.counters, spec.hpm.width), (4, 40))
+    assert (spec.hpm.counters, spec.hpm.width) == (4, 40)
 
 
 def test_apply_profile_drops_the_interrupts_without_the_extra(
@@ -173,14 +172,14 @@ def test_apply_profile_drops_the_interrupts_without_the_extra(
     )
     harness.apply_profile(path, definition)
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    check_equal(data["core"], {"xlen": 32, "base": "I", "extensions": []})
-    check_not_in("profile", data)
-    check_not_in("extras", data)
-    check("interrupts" not in data)
-    check_equal(list(data["peripherals"]), ["UART"])
+    assert data["core"] == {"xlen": 32, "base": "I", "extensions": []}
+    assert "profile" not in data
+    assert "extras" not in data
+    assert "interrupts" not in data
+    assert list(data["peripherals"]) == ["UART"]
     memory = data["memory"]
-    check_equal(memory["instructions"][0]["cache"]["size_bits"], 8192)
-    check_equal(memory["data"][0]["cache"]["size_bits"], 16384)
+    assert memory["instructions"][0]["cache"]["size_bits"] == 8192
+    assert memory["data"][0]["cache"]["size_bits"] == 16384
 
 
 def test_apply_profile_keeps_the_interrupts_with_the_extra(
@@ -192,8 +191,8 @@ def test_apply_profile_keeps_the_interrupts_with_the_extra(
     definition = cal.ProfileDef("x", 1, "rv32im", extras=("Interrupts",))
     harness.apply_profile(path, definition)
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    check_in("interrupts", data)
-    check_equal(len(data["peripherals"]), 3)
+    assert "interrupts" in data
+    assert len(data["peripherals"]) == 3
 
 
 def test_complete_package_adds_only_the_missing_constants(
@@ -203,11 +202,11 @@ def test_complete_package_adds_only_the_missing_constants(
     package = tmp_path / "pkg.vhd"
     package.write_text(PACKAGE, encoding="utf-8")
     added = harness.complete_package(package, REFERENCE)
-    check_equal(added, ["PLIC_ADDR_WIDTH"])
+    assert added == ["PLIC_ADDR_WIDTH"]
     text = package.read_text(encoding="utf-8")
-    check_in("-- So com interrupcoes.", text)
-    check(text.rstrip().endswith("end package demo_pkg;"))
-    check_equal(harness.complete_package(package, REFERENCE), [])
+    assert "-- So com interrupcoes." in text
+    assert text.rstrip().endswith("end package demo_pkg;")
+    assert not harness.complete_package(package, REFERENCE)
 
 
 def test_the_sources_hash_follows_the_sources(tmp_path: Path) -> None:
@@ -219,7 +218,7 @@ def test_the_sources_hash_follows_the_sources(tmp_path: Path) -> None:
     )
     first = harness.sources_hash(tmp_path, qsf, [])
     (tmp_path / "a.vhd").write_text("b", encoding="utf-8")
-    check(harness.sources_hash(tmp_path, qsf, []) != first)
+    assert harness.sources_hash(tmp_path, qsf, []) != first
 
 
 def synthetic_record(
@@ -255,16 +254,16 @@ def test_the_fit_recovers_known_coefficients(tmp_path: Path) -> None:
     records = {d.id: synthetic_record(d, truth) for d in plan.profiles}
     content = cal.fit_table(plan, records)
     flat = fe.flatten(content["coefficients"])
-    check_equal(flat["core.rv32i"], 1000.0)
-    check_equal(flat["extensions.M"], 50.0)
-    check_equal(flat["cache.icache.c1"], 2.0)
-    check_equal(flat["cache.icache.c0"], -64.0)
-    check(flat["extensions.Zicntr"] is None)
-    check_equal(content["error"]["holdout"], ["ic64", "full"])
-    check(content["error"]["max_pct"] < MAX_ROUNDING_PCT)
-    check_equal(content["error"]["rms_pct"], 0.0)
-    check(content["known_fit_check"]["ratio_mid"] > 0)
-    check_equal(content["absorbed"], ["peripherals.UART"])
+    assert flat["core.rv32i"] == 1000.0
+    assert flat["extensions.M"] == 50.0
+    assert flat["cache.icache.c1"] == 2.0
+    assert flat["cache.icache.c0"] == -64.0
+    assert flat["extensions.Zicntr"] is None
+    assert content["error"]["holdout"] == ["ic64", "full"]
+    assert content["error"]["max_pct"] < MAX_ROUNDING_PCT
+    assert content["error"]["rms_pct"] == 0.0
+    assert content["known_fit_check"]["ratio_mid"] > 0
+    assert content["absorbed"] == ["peripherals.UART"]
 
 
 def test_the_fit_needs_a_measured_profile(tmp_path: Path) -> None:
@@ -290,8 +289,8 @@ def test_the_table_written_by_the_fit_loads_back(tmp_path: Path) -> None:
     cal.write_table(cal.fit_table(plan, records), target)
     table = fe.load_table(target, fe.DEFAULT_VOCABULARY)
     # Sem os termos c0 a cache de referência fica dentro do núcleo.
-    check_equal(table.coefficients["core.rv32i"], 1160.0)
-    check(table.logic_error_enabled)
+    assert table.coefficients["core.rv32i"] == 1160.0
+    assert table.logic_error_enabled
 
 
 def write_fake_tools(tmp_path: Path) -> tuple[list[str], Path]:
@@ -372,15 +371,15 @@ def test_the_harness_measures_and_resumes(tmp_path: Path) -> None:
         run=cal.RunOptions(log=messages.append),
     )
     first = cal.run_all(plan, settings, ["base"])
-    check_equal(first, {"base": "measured"})
+    assert first == {"base": "measured"}
     record = yaml.safe_load((tmp_path / "raw" / "base.yaml").read_text())
-    check_equal(record["result"]["logic"], 1234)
-    check_equal(record["seed"], 5)
-    check_equal(record["added_constants"], ["PLIC_ADDR_WIDTH"])
-    check_equal(record["tool"], "Quartus 25.1")
-    check_equal(len(record["sources_hash"]), 64)
-    check(not (tmp_path / "work" / "base").exists())
-    check_equal(cal.run_all(plan, settings, ["base"]), {"base": "current"})
+    assert record["result"]["logic"] == 1234
+    assert record["seed"] == 5
+    assert record["added_constants"] == ["PLIC_ADDR_WIDTH"]
+    assert record["tool"] == "Quartus 25.1"
+    assert len(record["sources_hash"]) == 64
+    assert not (tmp_path / "work" / "base").exists()
+    assert cal.run_all(plan, settings, ["base"]) == {"base": "current"}
     with pytest.raises(ValueError, match="unknown profile id"):
         cal.run_all(plan, settings, ["nope"])
 
@@ -399,8 +398,8 @@ def test_a_generated_project_is_compiled_with_the_single_script(
     path = tmp_path / "board_plan.yaml"
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     plan = cal.load_profile_list(path)
-    check_equal(plan.board, "demo-board")
-    check_equal(plan.targets, ("soc", "demo_map"))
+    assert plan.board == "demo-board"
+    assert plan.targets == ("soc", "demo_map")
     riscv_tools, quartus = write_fake_tools(tmp_path)
     settings = cal.Settings(
         project=make_project(tmp_path),
@@ -410,14 +409,14 @@ def test_a_generated_project_is_compiled_with_the_single_script(
         tools=cal.Tools(tuple(riscv_tools), str(quartus)),
         run=cal.RunOptions(stop_after="fit"),
     )
-    check_equal(cal.run_all(plan, settings, ["base"]), {"base": "measured"})
+    assert cal.run_all(plan, settings, ["base"]) == {"base": "measured"}
     record = yaml.safe_load((tmp_path / "raw" / "base.yaml").read_text())
-    check_equal(record["seed"], 7)
-    check_equal(record["result"]["logic"], 1234)
-    check_equal(record["fit_result"]["logic"], 1000)
-    check_in("compile.tcl", " ".join(record["command"]))
-    check_equal(record["command"][-3:], ["demo_board", "7", "fit"])
-    check_equal(cal.run_all(plan, settings, ["base"]), {"base": "current"})
+    assert record["seed"] == 7
+    assert record["result"]["logic"] == 1234
+    assert record["fit_result"]["logic"] == 1000
+    assert "compile.tcl" in " ".join(record["command"])
+    assert record["command"][-3:] == ["demo_board", "7", "fit"]
+    assert cal.run_all(plan, settings, ["base"]) == {"base": "current"}
     settings_map = cal.Settings(
         project=settings.project,
         work_dir=settings.work_dir,
@@ -425,7 +424,7 @@ def test_a_generated_project_is_compiled_with_the_single_script(
         lock=settings.lock,
         tools=settings.tools,
     )
-    check_equal(cal.run_all(plan, settings_map, ["base"]), {"base": "current"})
+    assert cal.run_all(plan, settings_map, ["base"]) == {"base": "current"}
 
 
 def test_a_project_needs_a_board_or_a_script(tmp_path: Path) -> None:
@@ -456,11 +455,11 @@ def test_the_ratio_comes_from_the_records_with_a_fit(tmp_path: Path) -> None:
     ratio_check = cal.fit_ratio_check(plan, records)
     if ratio_check is None:
         pytest.fail("no ratio from the records with a fit")
-    check_equal(ratio_check["ratio_low"], 0.8)
-    check_equal(ratio_check["ratio_high"], 0.85)
-    check_equal(ratio_check["ratio_mid"], 0.825)
-    check_equal(sorted(ratio_check["profiles"]), ["base", "mul"])
-    check_equal(cal.fit_ratio_check(plan, {"csr": records["csr"]}), None)
+    assert ratio_check["ratio_low"] == 0.8
+    assert ratio_check["ratio_high"] == 0.85
+    assert ratio_check["ratio_mid"] == 0.825
+    assert sorted(ratio_check["profiles"]) == ["base", "mul"]
+    assert cal.fit_ratio_check(plan, {"csr": records["csr"]}) is None
 
 
 def test_a_failed_synthesis_names_the_profile(tmp_path: Path) -> None:
@@ -490,7 +489,7 @@ def test_the_machine_lock_is_exclusive(tmp_path: Path) -> None:
         with pytest.raises(BlockingIOError):
             fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
         other.close()
-    check_equal(waited, [])
+    assert not waited
 
 
 def test_a_table_is_verified_on_another_device(tmp_path: Path) -> None:
@@ -511,11 +510,11 @@ def test_a_table_is_verified_on_another_device(tmp_path: Path) -> None:
         item["result"]["logic"] += 300
     records["csr"]["result"]["logic"] += 30
     content = cal.verify_table(plan, table, records, "base")
-    check_equal(content["shift"], 300.0)
-    check_equal(content["profiles"], 3)
+    assert content["shift"] == 300.0
+    assert content["profiles"] == 3
     csr = next(r for r in content["residuals"] if r["id"] == "csr")
-    check_equal(csr["anchored_error_pct"], -1.84)
-    check(content["max_pct"] > content["anchored_max_pct"])
+    assert csr["anchored_error_pct"] == -1.84
+    assert content["max_pct"] > content["anchored_max_pct"]
     with pytest.raises(ValueError, match="no record"):
         cal.verify_table(plan, table, records, "nope")
 
@@ -531,14 +530,14 @@ def test_the_table_ratio_is_fit_over_synthesis(tmp_path: Path) -> None:
     }
     records["base"]["fit_result"] = {"logic": 880}
     content = cal.fit_table(plan, records)
-    check_equal(content["error"]["map_to_fit_ratio"], 0.88)
+    assert content["error"]["map_to_fit_ratio"] == 0.88
     table = fe.table_from_mapping(content, fe.DEFAULT_VOCABULARY)
     spec = cal.spec_of(plan.profiles[0])
     total, _ = fe.estimate_logic(spec, table, 10240)
     ratio = table.map_to_fit_ratio
     if ratio is None:
         pytest.fail("the table has no ratio")
-    check_equal(round(total * ratio), 880)
+    assert round(total * ratio) == 880
 
 
 def test_a_profile_outside_the_domain_is_neither_fitted_nor_counted(
@@ -564,8 +563,8 @@ def test_a_profile_outside_the_domain_is_neither_fitted_nor_counted(
     records = {d.id: synthetic_record(d, coefficients) for d in plan.profiles}
     records["ic128"]["result"]["logic"] += 5000
     content = cal.fit_table(plan, records)
-    check_equal(content["error"]["outside"], ["ic128"])
-    check(content["error"]["rms_pct"] < 1.0)
+    assert content["error"]["outside"] == ["ic128"]
+    assert content["error"]["rms_pct"] < 1.0
 
 
 @pytest.mark.parametrize(
@@ -590,8 +589,8 @@ def test_fit_and_verify_ask_for_the_files_they_need(
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit) as stop:
         cli.main()
-    check_equal(stop.value.code, 1)
-    check_in(f"{command[0]} needs {missing}", capsys.readouterr().err)
+    assert stop.value.code == 1
+    assert f"{command[0]} needs {missing}" in capsys.readouterr().err
 
 
 def test_the_sources_hash_reads_quoted_and_flagged_files(
@@ -610,7 +609,7 @@ def test_the_sources_hash_reads_quoted_and_flagged_files(
     for name in ("a b.vhd", "c.vhd"):
         (tmp_path / name).write_text("b", encoding="utf-8")
         changed = harness.sources_hash(tmp_path, qsf, [])
-        check(changed != first, f"{name} is not in the hash")
+        assert changed != first, f"{name} is not in the hash"
         first = changed
 
 
@@ -651,9 +650,9 @@ def test_the_default_work_folder_is_private_and_removed(
     monkeypatch.setattr("sys.argv", argv)
     cli.main()
     cli.main()
-    check(seen[0][0] != seen[1][0], "the folder has a fixed name")
-    check_equal(seen[0][1], 0o700)
-    check(not seen[0][0].exists())
+    assert seen[0][0] != seen[1][0], "the folder has a fixed name"
+    assert seen[0][1] == 0o700
+    assert not seen[0][0].exists()
 
 
 @pytest.mark.parametrize("name", ["../victim", "a/b", "..", ".", "a..b", ""])
@@ -684,7 +683,7 @@ def test_a_run_stays_in_its_folders(tmp_path: Path, folder: str) -> None:
     )
     with pytest.raises(ValueError, match="not a path inside"):
         cal.run_all(plan, settings, ["base"])
-    check_equal((victim / "keep").read_text(encoding="utf-8"), "keep")
+    assert (victim / "keep").read_text(encoding="utf-8") == "keep"
 
 
 @pytest.mark.parametrize("kind", ["link", "fifo"])
@@ -701,4 +700,4 @@ def test_the_machine_lock_takes_only_a_file(tmp_path: Path, kind: str) -> None:
         cal.machine_lock(lock),
     ):
         pytest.fail("the lock was taken")
-    check_equal(target.exists(), False)
+    assert target.exists() is False

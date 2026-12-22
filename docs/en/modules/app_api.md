@@ -42,7 +42,7 @@ In `describe`, `profiles.valid` is a sample of valid profiles, up to 512: each b
 
 In `describe`, `limits.emulated_storage`, `limits.onchip_storage` and `limits.boot_storage` list where the base can keep an `emulated` memory, an `onchip` one and the BOOT_MEMORY: `block`, and also `lut` when its Memory provides the memory in logic and the instruction memory in logic. What each board accepts is checked by `platform check` and `platform apply`.
 
-`describe` carries what is needed to choose the pins of a peripheral ([memory_map.md](memory_map.md), section 9.6.1).
+`describe` carries what is needed to choose the pins of a peripheral ([memory_map.md](memory_map.md), section 4.6.1).
 
 | Field | Content |
 | :--- | :--- |
@@ -134,10 +134,10 @@ Switching to a type with a larger sector recomputes the banks, even without a ch
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_app_api.py` | Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
-| `tests/test_bank_choice.py` | Banks turned off and on again in a created project, with the map generated and checked, the instruction memory size changing and the leftover files |
+| Behavior checked |
+| :--- |
+| Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
+| Banks turned off and on again in a created project, with the map generated and checked, the instruction memory size changing and the leftover files |
 
 ## 5. Memory support in `describe`
 
@@ -147,13 +147,13 @@ Switching to a type with a larger sector recomputes the banks, even without a ch
 | :--- | :--- |
 | `features` | What exists beyond the initial contract; `project.migrate` is the command `project migrate` ([migrate.md](migrate.md)) |
 | `limits.bank_step_bytes` | The sector of the banks in a memory that is not erased (section 3.2) |
-| `limits.peripheral_pins` | True when an external peripheral takes `pins` ([memory_map.md](memory_map.md), section 9.6.1) |
+| `limits.peripheral_pins` | True when an external peripheral takes `pins` ([memory_map.md](memory_map.md), section 4.6.1) |
 | `limits.emulated_storage` | `["block"]`, or `["block", "lut"]` when the Memory of the base provides the memory in logic |
 | `limits.onchip_storage` | The same for the `onchip` memory, of instructions or of data, inside the core |
 | `limits.boot_storage` | The same for the BOOT_MEMORY (`memory.boot.storage`) |
 | `limits.onchip_first_with_bus` | True when the first instruction memory may be `onchip` with the others on the bus |
 | `limits.data_free_base` | True: every memory of `memory.data` takes `base` (left out, it follows the one before) and may sit in any order, as long as it is above the instructions and does not overlap |
-| `limits.data_holes` | True: what lies between two data memories is a hole that reads zero and drops the write ([memory_map.md](memory_map.md), section 7.8.1) |
+| `limits.data_holes` | True: what lies between two data memories is a hole that reads zero and drops the write ([memory_choice.md](memory_choice.md), section 2.8.1) |
 | `boards[].memory_support` | The memory types of each side on a board (section 5.2) |
 
 In `platform show`, `resolved` carries the computed map of each memory, so the app does not add sizes.

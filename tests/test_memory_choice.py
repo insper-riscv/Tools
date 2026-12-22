@@ -3,7 +3,6 @@
 import itertools
 import re
 import sys
-from collections.abc import Iterator
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -12,22 +11,19 @@ import pytest
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
-    check,
-    check_equal,
-    check_in,
-    check_is,
-    check_not_in,
     dump_platform,
+    unaligned,
 )
 
 from riscv_tools import cli
+from riscv_tools.memory_choice.memory import parse_override
 from riscv_tools.memory_map import (
     config_from_platform,
     memory_notes,
     render_all,
-    set_memory_override,
     validate_platform,
 )
+from riscv_tools.run_overrides import Platform, RunOverrides
 
 MEMORY: dict[str, Any] = {
     "instr": {"external": True},
@@ -54,14 +50,6 @@ PLATFORM: dict[str, Any] = {
 PACKAGE = "out/map_pkg.vhd"
 
 
-@pytest.fixture(autouse=True)
-def _no_override() -> Iterator[None]:
-    """Começa cada teste com a memória da plataforma."""
-    set_memory_override(None)
-    yield
-    set_memory_override(None)
-
-
 def _platform(**changes: Any) -> dict[str, Any]:
     """Copia a plataforma e troca seções do topo.
 
@@ -84,7 +72,9 @@ def _platform(**changes: Any) -> dict[str, Any]:
     return platform
 
 
-def _render(root: Path, platform: dict[str, Any]) -> str:
+def _render(
+    root: Path, platform: dict[str, Any], memory: str | None = None
+) -> str:
     """Grava a plataforma e gera o pacote VHDL dela.
 
     Parameters
@@ -93,6 +83,8 @@ def _render(root: Path, platform: dict[str, Any]) -> str:
         A raiz do projeto.
     platform : dict of {str: Any}
         A plataforma.
+    memory : str or None, optional
+        O valor de `--memory`.
 
     Returns
     -------
@@ -101,7 +93,10 @@ def _render(root: Path, platform: dict[str, Any]) -> str:
     """
     path = root / "platform.yaml"
     path.write_text(dump_platform(platform))
-    return render_all(path, root)[root / PACKAGE]
+    overrides = RunOverrides(
+        memory=None if memory is None else parse_override(memory)
+    )
+    return render_all(path, root, overrides)[root / PACKAGE]
 
 
 def _choice(rom: str, ram: str, icache: str, dcache: str) -> str:
@@ -129,14 +124,26 @@ def _choice(rom: str, ram: str, icache: str, dcache: str) -> str:
 def test_the_memory_section_writes_the_constants(tmp_path: Path) -> None:
     """O pacote tem a escolha, os tamanhos e as flags das portas."""
     text = _render(tmp_path, _platform())
-    check_in("constant MEM_INSTR_ON_BUS        : boolean  := true;", text)
-    check_in("constant MEM_DATA_ON_BUS         : boolean  := true;", text)
-    check_in("constant MEM_L1I             : boolean  := true;", text)
-    check_in("constant MEM_L1D             : boolean  := true;", text)
-    check_in("constant MEM_L1I_SIZE_BITS    : positive := 4096;", text)
-    check_in("constant MEM_L1D_SIZE_BITS    : positive := 1024;", text)
-    check_not_in("VIA_PORT", text)
-    check_not_in(" CACHE_WINDOW_BITS ", text)
+    assert unaligned(
+        "constant MEM_INSTR_ON_BUS        : boolean  := true;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant MEM_DATA_ON_BUS         : boolean  := true;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant MEM_L1I             : boolean  := true;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant MEM_L1D             : boolean  := true;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant MEM_L1I_SIZE_BITS    : positive := 4096;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant MEM_L1D_SIZE_BITS    : positive := 1024;"
+    ) in unaligned(text)
+    assert unaligned("VIA_PORT") not in unaligned(text)
+    assert unaligned(" CACHE_WINDOW_BITS ") not in unaligned(text)
 
 
 def test_a_platform_without_memory_keeps_the_old_package(
@@ -145,7 +152,7 @@ def test_a_platform_without_memory_keeps_the_old_package(
     """Sem `memory` nenhuma das constantes novas aparece."""
     text = _render(tmp_path, _platform(memory=None))
     for name in ("MEM_L1I", "SIZE_BITS", "VIA_PORT", "ON_BUS"):
-        check_not_in(name, text)
+        assert name not in text
 
 
 def test_nine_of_the_sixteen_combinations_are_valid(
@@ -157,49 +164,61 @@ def test_nine_of_the_sixteen_combinations_are_valid(
     for rom, ram, icache, dcache in itertools.product(
         ("int", "ext"), ("int", "ext"), ("on", "off"), ("on", "off")
     ):
-        set_memory_override(_choice(rom, ram, icache, dcache))
+        choice = _choice(rom, ram, icache, dcache)
         if (icache == "on" and rom == "int") or (
             dcache == "on" and ram == "int"
         ):
             with pytest.raises(ValueError, match=r"V-C[12]"):
-                _render(tmp_path, _platform())
+                _render(tmp_path, _platform(), choice)
             refused += 1
             continue
-        text = _render(tmp_path, _platform())
+        text = _render(tmp_path, _platform(), choice)
         packages.add(text)
-        check_in(f"{str(rom == 'ext').lower()};", text)
+        assert unaligned(f"{str(rom == 'ext').lower()};") in unaligned(text)
         flag = str(dcache == "on").lower()
-        check_in(f"MEM_L1D             : boolean  := {flag};", text)
-    check_equal((len(packages), refused), (9, 7))
+        assert unaligned(
+            f"MEM_L1D             : boolean  := {flag};"
+        ) in unaligned(text)
+    assert (len(packages), refused) == (9, 7)
 
 
 def test_off_caches_have_the_minimum_size(tmp_path: Path) -> None:
     """Uma cache desligada escreve 256 bits."""
-    set_memory_override(_choice("int", "int", "off", "off"))
-    text = _render(tmp_path, _platform())
-    check_in("MEM_L1I_SIZE_BITS    : positive := 256;", text)
-    check_in("MEM_L1D_SIZE_BITS    : positive := 256;", text)
+    text = _render(tmp_path, _platform(), _choice("int", "int", "off", "off"))
+    assert unaligned("MEM_L1I_SIZE_BITS    : positive := 256;") in unaligned(
+        text
+    )
+    assert unaligned("MEM_L1D_SIZE_BITS    : positive := 256;") in unaligned(
+        text
+    )
 
 
 def test_the_override_without_a_section_needs_the_four_keys(
     tmp_path: Path,
 ) -> None:
     """Uma plataforma sem `memory` pega a escolha de `--memory`."""
-    set_memory_override(_choice("ext", "int", "on", "off"))
-    text = _render(tmp_path, _platform(memory=None))
-    check_in("MEM_INSTR_ON_BUS        : boolean  := true;", text)
-    check_in("MEM_L1I_SIZE_BITS    : positive := 4096;", text)
-    set_memory_override("instr=ext")
+    text = _render(
+        tmp_path, _platform(memory=None), _choice("ext", "int", "on", "off")
+    )
+    assert unaligned(
+        "MEM_INSTR_ON_BUS        : boolean  := true;"
+    ) in unaligned(text)
+    assert unaligned("MEM_L1I_SIZE_BITS    : positive := 4096;") in unaligned(
+        text
+    )
     with pytest.raises(ValueError, match=r"memory\.data\.on_bus"):
-        _render(tmp_path, _platform(memory=None))
+        _render(tmp_path, _platform(memory=None), "instr=ext")
 
 
 def test_a_size_in_the_override_turns_the_cache_on(tmp_path: Path) -> None:
     """`icache=512` é uma cache ligada de 512 bits."""
-    set_memory_override("icache=512,dcache=off")
-    text = _render(tmp_path, _platform())
-    check_in("MEM_L1I_SIZE_BITS    : positive := 512;", text)
-    check_in("MEM_L1D             : boolean  := false;", text)
+    text = _render(tmp_path, _platform(), "icache=512,dcache=off")
+    assert unaligned("MEM_L1I_SIZE_BITS    : positive := 512;") in unaligned(
+        text
+    )
+    assert unaligned("MEM_L1D             : boolean  := false;") in unaligned(
+        text
+    )
 
 
 @pytest.mark.parametrize(
@@ -215,7 +234,7 @@ def test_a_size_in_the_override_turns_the_cache_on(tmp_path: Path) -> None:
 def test_a_malformed_override_is_rejected(text: str, message: str) -> None:
     """A mensagem diz o par que está errado."""
     with pytest.raises(ValueError, match=message):
-        set_memory_override(text)
+        parse_override(text)
 
 
 def test_the_flag_reaches_the_generated_package(
@@ -227,12 +246,11 @@ def test_the_flag_reaches_the_generated_package(
     argv += ["--memory", _choice("int", "int", "off", "off")]
     argv += ["generate-memory-map", "--platform", "platform.yaml"]
     monkeypatch.setattr(sys, "argv", argv)
-    try:
-        cli.main()
-    finally:
-        set_memory_override(None)
+    cli.main()
     text = (tmp_path / PACKAGE).read_text()
-    check_in("MEM_INSTR_ON_BUS        : boolean  := false;", text)
+    assert unaligned(
+        "MEM_INSTR_ON_BUS        : boolean  := false;"
+    ) in unaligned(text)
 
 
 def test_a_bad_flag_stops_the_command(
@@ -246,8 +264,8 @@ def test_a_bad_flag_stops_the_command(
     )
     with pytest.raises(SystemExit) as stop:
         cli.main()
-    check_equal(stop.value.code, 2)
-    check_in("instr='x' is not valid", capsys.readouterr().err)
+    assert stop.value.code == 2
+    assert "instr='x' is not valid" in capsys.readouterr().err
 
 
 def _bad(section: dict[str, Any], **changes: Any) -> dict[str, Any]:
@@ -308,13 +326,13 @@ def test_a_malformed_section_is_rejected(
 ) -> None:
     """V1 e V2 falham dizendo o campo errado."""
     problems = [str(p) for p in validate_platform(platform)]
-    check(any(re.search(message, p) for p in problems), str(problems))
+    assert any(re.search(message, p) for p in problems), str(problems)
 
 
 def test_memory_must_be_a_mapping() -> None:
     """Uma lista sob `memory` é recusada."""
     problems = [str(p) for p in validate_platform(_platform(memory=[1]))]
-    check(any("must be a mapping" in p for p in problems), str(problems))
+    assert any("must be a mapping" in p for p in problems), str(problems)
 
 
 def test_the_old_external_flags_cannot_sit_beside_memory(
@@ -356,18 +374,17 @@ def test_a_region_across_the_last_window_is_rejected(tmp_path: Path) -> None:
     platform = _big_ram("0x1FFF0000", "128K", "0x1FFFFFF0")
     with pytest.raises(ValueError, match="512 MiB window"):
         _render(tmp_path, platform)
-    set_memory_override(_choice("int", "int", "off", "off"))
-    _render(tmp_path, platform)
+    _render(tmp_path, platform, _choice("int", "int", "off", "off"))
 
 
 def test_the_window_widens_to_hold_the_ram(tmp_path: Path) -> None:
     """V3: RAM de 128 MiB faz a janela da tag da cache ter 128 MiB."""
     platform = _big_ram("0x40000000", "128M", "0x47FFFFF0")
-    check_in(
-        "MEM_L1I_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
+    assert "MEM_L1I_WINDOW_BITS : natural  := 27;" in _render(
+        tmp_path, platform
     )
-    check_in(
-        "MEM_L1D_WINDOW_BITS : natural  := 26;", _render(tmp_path, _platform())
+    assert "MEM_L1D_WINDOW_BITS : natural  := 26;" in _render(
+        tmp_path, _platform()
     )
 
 
@@ -376,8 +393,8 @@ def test_a_region_that_crosses_64_mib_fits_a_wider_window(
 ) -> None:
     """V3: 0x3FF0000 a 0x4010000 cabe numa janela de 128 MiB."""
     platform = _big_ram("0x3FF0000", "128K", "0x400FFF0")
-    check_in(
-        "MEM_L1I_WINDOW_BITS : natural  := 27;", _render(tmp_path, platform)
+    assert "MEM_L1I_WINDOW_BITS : natural  := 27;" in _render(
+        tmp_path, platform
     )
 
 
@@ -388,11 +405,11 @@ def test_the_simulation_gets_the_window_only_when_it_is_wide(
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_platform()))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_not_in("CACHE_WINDOW_BITS", parameters)
+    assert "CACHE_WINDOW_BITS" not in parameters
     wide = _big_ram("0x40000000", "128M", "0x47FFFFF0")
     path.write_text(dump_platform(wide))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_equal(parameters["CACHE_WINDOW_BITS"], "27")
+    assert parameters["CACHE_WINDOW_BITS"] == "27"
 
 
 def _big_rom(device: str) -> dict[str, Any]:
@@ -428,7 +445,7 @@ def test_a_rom_above_one_mebibyte_is_accepted(tmp_path: Path) -> None:
     regions[2] |= {"base": "0x300000"}
     reserved = {"fromhost": {"base": "0x327FF0", "size": "8"}}
     platform = _platform(regions=regions, reserved=reserved)
-    check_in("INSTR", _render(tmp_path, platform))
+    assert "INSTR" in _render(tmp_path, platform)
 
 
 @pytest.mark.parametrize("device", ["nor", "sdram"])
@@ -436,7 +453,7 @@ def test_a_chip_rom_above_one_mebibyte_is_accepted(
     tmp_path: Path, device: str
 ) -> None:
     """Um chip também não fica preso a um tamanho."""
-    check_in("INSTR", _render(tmp_path, _big_rom(device)))
+    assert "INSTR" in _render(tmp_path, _big_rom(device))
 
 
 def test_a_cache_needs_the_bypassed_host_words(tmp_path: Path) -> None:
@@ -446,18 +463,22 @@ def test_a_cache_needs_the_bypassed_host_words(tmp_path: Path) -> None:
     moved = {"fromhost": {"base": "0x9000", "size": "8"}}
     with pytest.raises(ValueError, match="last 4 KiB page"):
         _render(tmp_path, _platform(reserved=moved))
-    set_memory_override(_choice("ext", "ext", "off", "off"))
-    _render(tmp_path, _platform(reserved={}))
+    _render(
+        tmp_path, _platform(reserved={}), _choice("ext", "ext", "off", "off")
+    )
 
 
 def test_notes_say_what_is_not_an_error() -> None:
     """O caminho dos periféricos é uma observação, não um erro."""
-    set_memory_override(_choice("ext", "ext", "on", "on"))
-    notes = memory_notes(_platform(peripherals=[{"name": "U"}]))
-    check_equal(len(notes), 1)
-    check_in("peripherals", notes[0])
-    check_equal(memory_notes(_platform()), [])
-    check_equal(memory_notes(_platform(memory=None)), [])
+    memory = parse_override(_choice("ext", "ext", "on", "on"))
+    platform = Platform(
+        _platform(peripherals=[{"name": "U"}]), RunOverrides(memory=memory)
+    )
+    notes = memory_notes(platform)
+    assert len(notes) == 1
+    assert unaligned("peripherals") in unaligned(notes[0])
+    assert memory_notes(_platform()) == []
+    assert memory_notes(_platform(memory=None)) == []
 
 
 def test_the_config_carries_the_choice_and_the_widths(
@@ -467,16 +488,18 @@ def test_the_config_carries_the_choice_and_the_widths(
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(_platform()))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_is(parameters["INSTR_ON_BUS"], True)
-    check_is(parameters["MEM_L1I"], True)
-    check_equal(parameters["MEM_L1D_SIZE_BITS"], "1024")
-    check_in("boot_memory_addr_width", parameters)
-    check_not_in("instr_addr_width", parameters)
-    set_memory_override(_choice("int", "int", "off", "off"))
-    parameters = config_from_platform(path)["sim"]["parameters"]
-    check_in("instr_addr_width", parameters)
-    check_in("data_addr_width", parameters)
-    check_is(parameters["INSTR_ON_BUS"], False)
+    assert parameters["INSTR_ON_BUS"] is True
+    assert parameters["MEM_L1I"] is True
+    assert parameters["MEM_L1D_SIZE_BITS"] == "1024"
+    assert "boot_memory_addr_width" in parameters
+    assert "instr_addr_width" not in parameters
+    overrides = RunOverrides(
+        memory=parse_override(_choice("int", "int", "off", "off"))
+    )
+    parameters = config_from_platform(path, overrides)["sim"]["parameters"]
+    assert "instr_addr_width" in parameters
+    assert "data_addr_width" in parameters
+    assert parameters["INSTR_ON_BUS"] is False
 
 
 def test_listed_widths_win_and_no_memory_adds_nothing(
@@ -488,13 +511,13 @@ def test_listed_widths_win_and_no_memory_adds_nothing(
     listed["config"]["addr_widths"] = ["data"]
     path.write_text(dump_platform(listed))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_in("data_addr_width", parameters)
-    check_not_in("boot_memory_addr_width", parameters)
+    assert "data_addr_width" in parameters
+    assert "boot_memory_addr_width" not in parameters
     path.write_text(dump_platform(_platform(memory=None)))
     parameters = config_from_platform(path)["sim"]["parameters"]
-    check_not_in("INSTR_ON_BUS", parameters)
-    check_equal(
-        render_all(path, tmp_path)[tmp_path / PACKAGE].count("VIA_PORT"), 0
+    assert "INSTR_ON_BUS" not in parameters
+    assert (
+        render_all(path, tmp_path)[tmp_path / PACKAGE].count("VIA_PORT") == 0
     )
 
 
@@ -521,10 +544,9 @@ def test_the_board_fields_of_a_memory_are_known_fields() -> None:
             "dcache": {"enabled": False},
         },
     }
-    check_equal(
-        [p for p in validate_platform(platform) if "not a field" in str(p)],
-        [],
-    )
+    assert [
+        p for p in validate_platform(platform) if "not a field" in str(p)
+    ] == []
 
 
 def test_the_write_buffer_and_scratch_are_fields_of_dcache() -> None:
@@ -534,7 +556,7 @@ def test_the_write_buffer_and_scratch_are_fields_of_dcache() -> None:
         {"write_buffer": 4, "scratch_kib": 32, "scratch_base": 0x43FE8000}
     )
     problems = [str(p) for p in validate_platform(_platform(memory=memory))]
-    check_equal([p for p in problems if "not a field" in p], [])
+    assert [p for p in problems if "not a field" in p] == []
 
 
 @pytest.mark.parametrize("depth", [-1, 17, True, "4"])
@@ -545,9 +567,8 @@ def test_a_write_buffer_outside_zero_to_sixteen_is_rejected(
     memory = deepcopy(MEMORY)
     memory["dcache"]["write_buffer"] = depth
     problems = [str(p) for p in validate_platform(_platform(memory=memory))]
-    check(
-        any("memory.data.cache.write_buffer" in p for p in problems),
-        str(problems),
+    assert any("memory.data.cache.write_buffer" in p for p in problems), str(
+        problems
     )
 
 
@@ -557,6 +578,6 @@ def test_the_bypassed_page_holds_the_last_byte_of_the_ram(
     """Uma RAM que acaba no meio de uma página contorna essa página."""
     # A DATA vai de 0x8000 a 0x30800: a última página é a 0x30.
     platform = _big_ram("0x8000", "162K", "0x307F0")
-    check_in('x"00030"', _render(tmp_path, platform))
+    assert 'x"00030"' in _render(tmp_path, platform)
     with pytest.raises(ValueError, match="last 4 KiB page"):
         _render(tmp_path, _big_ram("0x8000", "162K", "0x2FFF0"))

@@ -68,9 +68,9 @@ Precisa da toolchain no `PATH`, que as imagens `ci-elf` e `dev_tools` do [Infra]
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_multilib.py` | A leitura da arquitetura, dos cabeçalhos e do `readelf`, cada código de resultado com um GCC e um `readelf` falsos, a descoberta de plataformas e especificações, os modos, os status e o JSON do comando, e, onde há toolchain, o par padrão e a recusa do `Q` no GCC real. |
+| Comportamento verificado |
+| :--- |
+| A leitura da arquitetura, dos cabeçalhos e do `readelf`, cada código de resultado com um GCC e um `readelf` falsos, a descoberta de plataformas e especificações, os modos, os status e o JSON do comando, e, onde há toolchain, o par padrão e a recusa do `Q` no GCC real. |
 
 ---
 

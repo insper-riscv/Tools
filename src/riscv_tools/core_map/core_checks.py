@@ -24,10 +24,11 @@ imagem consegue gerá-la.
 
 from typing import Any, cast
 
-from riscv_tools.memory_map import memory as memory_choice
+from riscv_tools.core_map.march import extension_names, platform_core
+from riscv_tools.mapping_access import subdict
+from riscv_tools.memory_choice import memory as memory_choice
 from riscv_tools.memory_map.core import Mismatch, platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.march import extension_names, platform_core
 
 # Bytes que o laço de espera ocupa a partir de `wait_restart`: carregar
 # o fim da memória de dados (lui e addi), ler o `fromhost`, desviar e
@@ -119,7 +120,7 @@ def fetch_sources(platform: dict[str, Any]) -> list[str]:
         found.append("an instruction cache")
     if memory.instr_external:
         found.append("the instruction memory on the bus")
-    section = cast(dict[str, Any], platform.get("memory") or {})
+    section = subdict(platform, "memory")
     ram = section.get("data")
     if isinstance(ram, dict) and cast(dict[str, Any], ram).get("fetch"):
         found.append("a data memory that the instruction fetch reaches")

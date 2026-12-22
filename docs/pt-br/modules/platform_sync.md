@@ -32,15 +32,15 @@ Não precisa de `--config`.
 
 ## 3. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_platform_sync.py::test_flatten_resolves_the_extends_chain` | A cadeia `extends:` da plataforma é resolvida |
-| `tests/test_platform_sync.py::test_rebase_prefixes_every_path_the_platform_owns` | Textos e listas de caminhos ganham o prefixo |
-| `tests/test_platform_sync.py::test_rebase_leaves_the_consumers_paths_and_other_keys` | Os caminhos do consumidor e os nomes ficam como estão |
-| `tests/test_platform_sync.py::test_rebase_keeps_an_absolute_path_and_does_not_mutate` | Um caminho absoluto fica igual e a entrada não muda |
-| `tests/test_platform_sync.py::test_sync_then_check_passes_and_a_change_fails` | O arquivo escrito passa em `--check` até a plataforma mudar |
-| `tests/test_platform_sync.py::test_command_runs_through_the_cli_without_config` | O comando roda sem `--config` |
-| `tests/test_platform_layout.py::test_the_paths_of_a_platform_are_rebased_on_the_platform` | O prefixo `Platform` leva cada caminho para o submódulo |
+| Comportamento verificado |
+| :--- |
+| A cadeia `extends:` da plataforma é resolvida |
+| Textos e listas de caminhos ganham o prefixo |
+| Os caminhos do consumidor e os nomes ficam como estão |
+| Um caminho absoluto fica igual e a entrada não muda |
+| O arquivo escrito passa em `--check` até a plataforma mudar |
+| O comando roda sem `--config` |
+| O prefixo `Platform` leva cada caminho para o submódulo |
 
 ---
 

@@ -4,7 +4,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_in
 
 from riscv_tools.compiler.build import C_STANDARD_FLAGS
 from riscv_tools.htif import generate_header, write_header
@@ -16,30 +15,30 @@ TOHOST = 0x0002FFF0
 def test_addresses_follow_tohost() -> None:
     """A palavra fromhost fica 8 bytes acima de tohost."""
     text = generate_header(TOHOST)
-    check_in("RV32_TOHOST_ADDR   ((volatile unsigned int *)0x0002FFF0)", text)
-    check_in("RV32_FROMHOST_ADDR ((volatile unsigned int *)0x0002FFF8)", text)
+    assert "RV32_TOHOST_ADDR   ((volatile unsigned int *)0x0002FFF0)" in text
+    assert "RV32_FROMHOST_ADDR ((volatile unsigned int *)0x0002FFF8)" in text
 
 
 def test_fail_encoding_and_model_macros() -> None:
     """A falha é (code << 1) | 1, com os nomes de macro do ACT4."""
     text = generate_header(0x43FFFFE8)
-    check_in("(code << 1) | 1", text)
-    check_in("#define RVMODEL_HALT_PASS", text)
-    check_in("#define RVMODEL_HALT_FAIL(code)", text)
+    assert "(code << 1) | 1" in text
+    assert "#define RVMODEL_HALT_PASS" in text
+    assert "#define RVMODEL_HALT_FAIL(code)" in text
 
 
 def test_noreturn_uses_the_standard_attribute() -> None:
     """O cabeçalho declara rv32_wait_restart com [[noreturn]] do C23."""
     text = generate_header(TOHOST)
-    check_in("[[noreturn]] extern void rv32_wait_restart(void);", text)
-    check_equal("__attribute__" in text, False)
+    assert "[[noreturn]] extern void rv32_wait_restart(void);" in text
+    assert ("__attribute__" in text) is False
 
 
 def test_write_header(tmp_path: Path) -> None:
     """O arquivo contém exatamente o texto gerado."""
     out = tmp_path / "rv32_test.h"
     write_header(TOHOST, out)
-    check_equal(out.read_text(encoding="utf-8"), generate_header(TOHOST))
+    assert out.read_text(encoding="utf-8") == generate_header(TOHOST)
 
 
 @pytest.mark.skipif(
@@ -73,4 +72,4 @@ def test_header_compiles(tmp_path: Path) -> None:
         text=True,
         timeout=NO_LIMIT,
     )
-    check_equal(result.returncode, 0, result.stderr)
+    assert result.returncode == 0, result.stderr

@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_is
 
 from riscv_tools.sim_runner.generics import (
     declared_generics,
@@ -38,16 +37,18 @@ def test_the_generics_of_the_toplevel_are_listed_in_lowercase(
 ) -> None:
     """Listas com vírgula contam, comentários e a port não."""
     top = _write(tmp_path, "top.vhd", _TOP)
-    check_equal(
-        declared_generics([top], "TOP"),
-        {"boot_file", "other_file", "width", "enabled"},
-    )
+    assert declared_generics([top], "TOP") == {
+        "boot_file",
+        "other_file",
+        "width",
+        "enabled",
+    }
 
 
 def test_a_toplevel_that_is_in_no_file_is_unknown(tmp_path: Path) -> None:
     """Nada se presume de uma entidade que nenhum fonte declara."""
     other = _write(tmp_path, "other.vhd", "entity other is end entity other;")
-    check_is(declared_generics([other, "missing.vhd"], "top"), None)
+    assert declared_generics([other, "missing.vhd"], "top") is None
 
 
 def test_an_off_parameter_that_the_toplevel_lacks_is_not_passed() -> None:
@@ -57,20 +58,20 @@ def test_an_off_parameter_that_the_toplevel_lacks_is_not_passed() -> None:
         {"INSTR_FILE": False, "instr_addr_width": "false", "width": 16},
         declared,
     )
-    check_equal(passed, {"width": 16})
+    assert passed == {"width": 16}
 
 
 def test_an_off_parameter_that_the_toplevel_has_is_passed() -> None:
     """Um generic booleano em false é um valor do generic."""
     declared = {"enabled", "width"}
     passed = without_undeclared_off({"ENABLED": False, "width": 4}, declared)
-    check_equal(passed, {"ENABLED": False, "width": 4})
+    assert passed == {"ENABLED": False, "width": 4}
 
 
 def test_an_enabled_parameter_is_always_passed() -> None:
     """O GHDL acusa um generic ligado que o topo não tem."""
     passed = without_undeclared_off({"INSTR_FILE": "x.hex"}, {"width"})
-    check_equal(passed, {"INSTR_FILE": "x.hex"})
+    assert passed == {"INSTR_FILE": "x.hex"}
 
 
 @pytest.mark.parametrize(
@@ -87,4 +88,4 @@ def test_a_sim_section_without_sources_is_refused(
 def test_without_the_top_generics_every_parameter_is_passed() -> None:
     """Generics desconhecidos do topo mantêm o comportamento antigo."""
     parameters = {"INSTR_FILE": False, "width": 1}
-    check_equal(without_undeclared_off(parameters, None), parameters)
+    assert without_undeclared_off(parameters, None) == parameters

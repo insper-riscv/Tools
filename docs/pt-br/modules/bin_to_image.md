@@ -19,10 +19,10 @@ Nenhuma: recebe o caminho do binário, o caminho de saída e, no `.mif`, a profu
 
 Não há teste dedicado. Ele é exercitado pelo `compile`:
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_cli_compile.py::test_cmd_compile_mif_builds_every_kind` | O `.mif` de cada teste é escrito a partir do binário compilado. |
-| `tests/test_cli_compile.py::test_cmd_compile_hex_builds_every_kind` | O `.hex` de cada teste é escrito a partir do binário compilado. |
+| Comportamento verificado |
+| :--- |
+| O `.mif` de cada teste é escrito a partir do binário compilado. |
+| O `.hex` de cada teste é escrito a partir do binário compilado. |
 
 ## 4. Uso
 

@@ -31,7 +31,7 @@ The editor keeps only the first four characters of an `INSTANCE_NAME`: `INSTR` i
 
 ## 3. Configuration
 
-It takes a `JtagLink` (see [`jtag`](jtag.md)), an instance index, and paths/addresses as direct arguments; `rom_instances` and `ram_instance` read the keys `quartus.instr_mem_names`, `quartus.data_mem_name`, `quartus.instr_mem_instances` and `quartus.data_mem_instance`. Callers decide which instance index and depth apply to their own use case.
+It takes a JTAG connection (see [`jtag`](jtag.md)), an instance index, and paths/addresses as direct arguments; `rom_instances` and `ram_instance` read the keys `quartus.instr_mem_names`, `quartus.data_mem_name`, `quartus.instr_mem_instances` and `quartus.data_mem_instance`. Callers decide which instance index and depth apply to their own use case.
 
 ## 4. Prerequisites
 

@@ -80,7 +80,7 @@ Em cada eixo, `visible + front_porch + sync + back_porch` tem de ser igual a `to
 
 ### 3.2. A seção `buses`
 
-A seção `buses` do `board.yaml` diz, para cada papel de um periférico externo, que sinal do `pins.yaml` liga cada pino do periférico. A chave é o papel (a coluna "Papel da placa" da seção 9.6 de [memory_map](memory_map.md), menos o `video`, que continua em `io.video`) e o valor é um mapa, ou uma lista de mapas quando a placa tem mais de uma cópia do papel (os dois canais PS/2 da DE0-CV).
+A seção `buses` do `board.yaml` diz, para cada papel de um periférico externo, que sinal do `pins.yaml` liga cada pino do periférico. A chave é o papel (a coluna "Papel da placa" da seção 4.6 de [memory_map](memory_map.md), menos o `video`, que continua em `io.video`) e o valor é um mapa, ou uma lista de mapas quando a placa tem mais de uma cópia do papel (os dois canais PS/2 da DE0-CV).
 
 ```yaml
 buses:
@@ -134,7 +134,7 @@ connectors:
 | Campo | Regra |
 | :--- | :--- |
 | `board`, `boards` | `auto` ou um nome de placa, e a lista de placas em que a plataforma é construída |
-| `memory.instructions`, `memory.data` | O segmento de cada memória (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), no formato da seção 7 de [memory_map](memory_map.md). `latency` só vale no tipo `emulated`, `sector_bytes` só em `instructions` emulada e `fetch` só em `data` na `sdram` |
+| `memory.instructions`, `memory.data` | O segmento de cada memória (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), no formato da seção 2 de [`memory_choice`](memory_choice.md). `latency` só vale no tipo `emulated`, `sector_bytes` só em `instructions` emulada e `fetch` só em `data` na `sdram` |
 | `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; o `core` é obrigatório e o `mem` é obrigatório com uma memória `flash`, `sdram` ou `sram`; `phase_ps` é opcional. Só o `mem` aceita também `cas_latency` (2 ou 3; sem o campo vale a 3 do controlador) e `pin_phase_ps` (fase do `DRAM_CLK` que substitui a da placa). A latência 2 exige `tck_cl2_ps` no chip e um período do `mem` não menor que ele |
 | `console` | `jtag` (padrão) ou `pins` |
 | `io.<papel>` | `{count, need}` com `need` igual a `required` ou `optional` |
@@ -160,29 +160,29 @@ O comando `check-boards` lê todo o catálogo e confere cada arquivo contra o es
 
 ## 6. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_schema.py::test_a_chip_extends_another_by_name` | O chip que estende mantém o que não diz e sobrescreve o resto |
-| `tests/test_board_schema.py::test_a_chip_extends_loop_is_refused` | Um ciclo de `extends` falha |
-| `tests/test_board_schema.py::test_a_chip_file_must_carry_its_own_name` | O nome do arquivo e o do chip coincidem |
-| `tests/test_board_schema_groups.py::test_a_family_answers_to_the_flat_names_of_its_groups` | Cada campo de um grupo da família lê-se pelo nome plano |
-| `tests/test_board_schema_groups.py::test_a_delegate_read_from_the_class_is_the_delegate` | O atributo plano não é campo do registro |
-| `tests/test_board_schema_groups.py::test_a_video_request_built_from_flat_names_groups_them` | `PlatformVideo.of` põe cada nome plano no seu grupo |
-| `tests/test_board_schema.py::test_unknown_names_list_what_exists` | Placa, família e chip ausentes dizem o que existe |
-| `tests/test_board_schema.py::test_the_catalog_reads_a_board_with_its_pins` | Placa, família e pinos carregam juntos |
-| `tests/test_board_schema.py::test_chip_problems_are_all_reported` | Todos os campos errados do chip aparecem de uma vez |
-| `tests/test_board_schema.py::test_an_sdram_chip_needs_its_organization` | Bancos e bits de endereço são obrigatórios na SDRAM |
-| `tests/test_board_schema.py::test_family_types_are_checked` | Tipo errado e faixa de VCO invertida são recusados |
-| `tests/test_board_schema.py::test_a_board_must_name_exactly_one_fpga` | A cadeia tem exatamente um FPGA |
-| `tests/test_board_schema.py::test_a_board_accepts_the_fields_of_the_boards_package` | Os campos do pacote de placas são aceitos |
-| `tests/test_board_schema.py::test_a_board_rejects_a_wrong_idcode_and_unknown_key` | IDCODE malformado e chave desconhecida |
-| `tests/test_board_schema.py::test_pins_signals_and_conflicts` | O selo de certeza do pino é conferido e `conflicts` é aceito |
-| `tests/test_io_roles.py` | Os papéis de uso geral: vários grupos de sinais, `bidirectional` e `direction: inout`, `active` opcional, a contagem por papel, `need: optional` na plataforma, o nome plano de pino e as portas `inout` em ordem de lista. |
-| `tests/test_board_schema.py::test_signal_groups_expand_as_the_format_says` | Expansão de barramentos e de barramentos de barramentos |
-| `tests/test_board_schema.py::test_platform_fields_are_read_and_typed` | Os campos novos da plataforma carregam |
-| `tests/test_board_schema.py::test_platform_field_problems` | Cada uso inválido dos campos novos é um problema tipado |
-| `tests/test_board_schema.py::test_platform_extends_is_resolved_by_the_config_reader` | Uma variante de plataforma só diz o que muda |
-| `tests/test_board_video.py` | O papel `video`, o catálogo de modos e o pedido de vídeo da plataforma |
+| Comportamento verificado |
+| :--- |
+| O chip que estende mantém o que não diz e sobrescreve o resto |
+| Um ciclo de `extends` falha |
+| O nome do arquivo e o do chip coincidem |
+| Cada campo de um grupo da família lê-se pelo nome plano |
+| O atributo plano não é campo do registro |
+| `PlatformVideo.of` põe cada nome plano no seu grupo |
+| Placa, família e chip ausentes dizem o que existe |
+| Placa, família e pinos carregam juntos |
+| Todos os campos errados do chip aparecem de uma vez |
+| Bancos e bits de endereço são obrigatórios na SDRAM |
+| Tipo errado e faixa de VCO invertida são recusados |
+| A cadeia tem exatamente um FPGA |
+| Os campos do pacote de placas são aceitos |
+| IDCODE malformado e chave desconhecida |
+| O selo de certeza do pino é conferido e `conflicts` é aceito |
+| Os papéis de uso geral: vários grupos de sinais, `bidirectional` e `direction: inout`, `active` opcional, a contagem por papel, `need: optional` na plataforma, o nome plano de pino e as portas `inout` em ordem de lista. |
+| Expansão de barramentos e de barramentos de barramentos |
+| Os campos novos da plataforma carregam |
+| Cada uso inválido dos campos novos é um problema tipado |
+| Uma variante de plataforma só diz o que muda |
+| O papel `video`, o catálogo de modos e o pedido de vídeo da plataforma |
 
 ## 7. Uso
 

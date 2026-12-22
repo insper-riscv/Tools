@@ -12,7 +12,7 @@ from libs_build_support import (
     install_image,
 )
 from multilib_support import FakeToolchain
-from support import ISA, check, check_equal, check_in, check_is, check_not_in
+from support import ISA, tc
 
 from riscv_tools import cli, libs_build
 from riscv_tools.cli.toolchain import build_setup
@@ -43,9 +43,9 @@ def test_threads_make_another_library() -> None:
     single = libs_build.CacheKey("rv32i", "ilp32", "p", "g")
     posix = libs_build.CacheKey("rv32i", "ilp32", "p", "g", "a")
     other = libs_build.CacheKey("rv32i", "ilp32", "p", "g", "b")
-    check_not_in("posix", single.folder_name())
-    check_in("rv32i-ilp32-32-posix-", posix.folder_name())
-    check(posix.folder_name() != other.folder_name())
+    assert "posix" not in single.folder_name()
+    assert "rv32i-ilp32-32-posix-" in posix.folder_name()
+    assert posix.folder_name() != other.folder_name()
 
 
 def test_a_cxx_project_of_freertos_gets_posix(tmp_path: Path) -> None:
@@ -53,25 +53,25 @@ def test_a_cxx_project_of_freertos_gets_posix(tmp_path: Path) -> None:
     pthread = _port(tmp_path)
     folders = [tmp_path / "kernel", pthread]
     config: dict[str, Any] = {"cxx": True, "libs_cache": "cache"}
-    check_equal(libs_build.pthread_include(config, folders), pthread)
-    check_is(libs_build.pthread_include(config, [pthread]), None)
-    check_is(libs_build.pthread_include({"cxx": True}, folders), None)
-    check_is(libs_build.pthread_include({"libs_cache": "c"}, folders), None)
+    assert libs_build.pthread_include(tc(config), folders) == pthread
+    assert libs_build.pthread_include(tc(config), [pthread]) is None
+    assert libs_build.pthread_include(tc({"cxx": True}), folders) is None
+    assert libs_build.pthread_include(tc({"libs_cache": "c"}), folders) is None
     single = {**config, "threads": "single"}
-    check_is(libs_build.pthread_include(single, folders), None)
+    assert libs_build.pthread_include(tc(single), folders) is None
 
 
 def test_threads_asked_for_need_what_they_use(tmp_path: Path) -> None:
     """Pedir `posix` falha sem headers ou gerador."""
     pthread = _port(tmp_path)
     asked: dict[str, Any] = {"threads": "posix", "libs_cache": "cache"}
-    check_equal(libs_build.pthread_include(asked, [pthread]), pthread)
+    assert libs_build.pthread_include(tc(asked), [pthread]) == pthread
     with pytest.raises(ValueError, match=r"pthread\.h"):
-        libs_build.pthread_include(asked, [tmp_path / "kernel"])
+        libs_build.pthread_include(tc(asked), [tmp_path / "kernel"])
     with pytest.raises(ValueError, match="libs-build"):
-        libs_build.pthread_include({"threads": "posix"}, [pthread])
+        libs_build.pthread_include(tc({"threads": "posix"}), [pthread])
     with pytest.raises(ValueError, match="single or posix"):
-        libs_build.pthread_include({"threads": "win32"}, [pthread])
+        libs_build.pthread_include(tc({"threads": "win32"}), [pthread])
 
 
 def test_the_compile_generates_the_posix_libstdcxx(
@@ -94,13 +94,13 @@ def test_the_compile_generates_the_posix_libstdcxx(
             "include_dirs": ["pthread"],
         },
     }
-    toolchain = build_setup(cfg, tmp_path).toolchain_cfg
-    check_equal(toolchain["pthread_include"], str(pthread))
-    check_equal(library_flags(toolchain, "rv32i", "ilp32", False), [])
+    toolchain = build_setup(cfg, tmp_path).toolchain
+    assert toolchain.pthread_include == str(pthread)
+    assert not library_flags(toolchain, "rv32i", "ilp32", False)
     flags = library_flags(toolchain, "rv32i", "ilp32", True)
-    check(flags[0].startswith("-isystem"))
-    check_in("-D_GLIBCXX_GTHREAD_USE_WEAK=0", flags)
-    check_equal(calls(builder.parent), [f"rv32i ilp32 32 posix {pthread}"])
+    assert flags[0].startswith("-isystem")
+    assert "-D_GLIBCXX_GTHREAD_USE_WEAK=0" in flags
+    assert calls(builder.parent) == [f"rv32i ilp32 32 posix {pthread}"]
 
 
 def test_the_command_builds_with_threads(
@@ -122,15 +122,15 @@ def test_the_command_builds_with_threads(
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit) as stop:
         cli.main()
-    check_equal(stop.value.code, 1)
-    check_in("go together", capfd.readouterr().out)
+    assert stop.value.code == 1
+    assert "go together" in capfd.readouterr().out
     monkeypatch.setattr("sys.argv", [*argv, "--pthread-include", str(pthread)])
     with pytest.raises(SystemExit) as done:
         cli.main()
-    check_equal(done.value.code, 0)
+    assert done.value.code == 0
     data = json.loads(capfd.readouterr().out)["data"]
-    check_equal(data["threads"], "posix")
-    check_in("-D_GLIBCXX_GTHREAD_USE_WEAK=0", data["compile_flags"])
+    assert data["threads"] == "posix"
+    assert "-D_GLIBCXX_GTHREAD_USE_WEAK=0" in data["compile_flags"]
 
 
 def test_threads_need_the_pthread_header(tmp_path: Path) -> None:

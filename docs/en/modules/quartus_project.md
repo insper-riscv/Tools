@@ -19,9 +19,9 @@ The module writes no per-pin assignments, and a source list only enters through 
 
 ## 3. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_generate.py` | Family, device, top, `.sdc` and generated sources in the `.qsf` |
+| Behavior checked |
+| :--- |
+| Family, device, top, `.sdc` and generated sources in the `.qsf` |
 
 ---
 

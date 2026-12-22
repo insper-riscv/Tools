@@ -13,7 +13,6 @@ from catalog_support import (
     write,
     write_catalog,
 )
-from support import check, check_equal, check_in
 
 from riscv_tools.board_check import (
     Finding,
@@ -42,43 +41,41 @@ def _texts(findings: list[Finding]) -> list[str]:
 
 def test_the_base_platform_passes_without_a_message(tmp_path: Path) -> None:
     """A fixture é limpa, então cada teste abaixo quebra uma coisa."""
-    check_equal(_run(tmp_path, fresh_platform()), [])
+    assert not _run(tmp_path, fresh_platform())
 
 
 def test_a_platform_without_a_board_is_not_checked(tmp_path: Path) -> None:
     """As plataformas escritas antes do catálogo seguem passando."""
     platform = fresh_platform()
     del platform["board"]
-    check_equal(_run(tmp_path, platform), [])
+    assert not _run(tmp_path, platform)
 
 
 def test_auto_without_boards_checks_nothing(tmp_path: Path) -> None:
     """A identificação pelo JTAG ocorre na execução, não aqui."""
     platform = fresh_platform()
     platform["board"] = "auto"
-    check_equal(_run(tmp_path, platform), [])
+    assert not _run(tmp_path, platform)
 
 
 def test_v1_unknown_board(tmp_path: Path) -> None:
     """Uma placa fora do catálogo gera a lista das conhecidas."""
     platform = fresh_platform()
     platform["board"] = "bd2"
-    check_equal(
-        _texts(_run(tmp_path, platform)),
-        ["E board 'bd2' not found in boards/ (known: bd)"],
-    )
+    assert _texts(_run(tmp_path, platform)) == [
+        "E board 'bd2' not found in boards/ (known: bd)"
+    ]
 
 
 def test_v1_unknown_family(tmp_path: Path) -> None:
     """Uma placa sem o arquivo da família é recusada."""
     board = fresh_board()
     board["family"] = "nope"
-    check_equal(
-        _texts(_run(tmp_path, fresh_platform(), board)),
+    assert _texts(_run(tmp_path, fresh_platform(), board)) == (
         [
-            "E family 'nope' of board 'bd' not found in boards/families/"
-            " (known: fam)"
-        ],
+            "E family 'nope' of board 'bd' not found in boards/families/ "
+            "(known: fam)"
+        ]
     )
 
 
@@ -87,11 +84,10 @@ def test_v1_unknown_chip(tmp_path: Path) -> None:
     board = fresh_board()
     board["memories"]["nor"]["chip"] = "NOR-X"
     messages = _texts(_run(tmp_path, fresh_platform(), board))
-    check_in(
-        "E chip 'NOR-X' of board 'bd' not found in chips/"
-        " (known: NOR-A, SDR-A)",
-        messages,
-    )
+    assert (
+        "E chip 'NOR-X' of board 'bd' not found in chips/ (known: NOR-A, "
+        "SDR-A)"
+    ) in messages
 
 
 def test_v1_a_malformed_board_is_reported(tmp_path: Path) -> None:
@@ -99,10 +95,9 @@ def test_v1_a_malformed_board_is_reported(tmp_path: Path) -> None:
     board = fresh_board()
     board["speed_grade"] = 7
     messages = _texts(_run(tmp_path, fresh_platform(), board))
-    check_equal(
-        messages,
-        ["E board 'bd' is invalid: board bd.speed_grade must be a string"],
-    )
+    assert messages == [
+        "E board 'bd' is invalid: board bd.speed_grade must be a string"
+    ]
 
 
 def test_v2_size_across_regions(tmp_path: Path) -> None:
@@ -112,12 +107,11 @@ def test_v2_size_across_regions(tmp_path: Path) -> None:
         {"name": "RAM2", "base": "0x50000000", "size": "40M", "kind": "ram"}
     )
     platform["regions"][2]["size"] = "40M"
-    check_equal(
-        _texts(_run(tmp_path, platform)),
+    assert _texts(_run(tmp_path, platform)) == (
         [
-            "E platform 'plat' requires sdram (80M) but board 'bd' provides"
-            " sdram of 64M"
-        ],
+            "E platform 'plat' requires sdram (80M) but board 'bd' provides "
+            "sdram of 64M"
+        ]
     )
 
 
@@ -134,12 +128,11 @@ def test_v2_needs_of_the_closure(tmp_path: Path) -> None:
     )
     for name in ("a.vhd", "b.vhd"):
         (tmp_path / name).write_text("")
-    check_equal(
-        _texts(_run(tmp_path, platform, board)),
+    assert _texts(_run(tmp_path, platform, board)) == (
         [
             "E platform 'plat' requires nor but board 'bd' provides:"
             " block_ram, sdram, vjtag"
-        ],
+        ]
     )
 
 
@@ -148,7 +141,7 @@ def test_v2_top_that_cannot_be_resolved(tmp_path: Path) -> None:
     platform = fresh_platform()
     platform["top"] = ["ghost"]
     messages = _texts(_run(tmp_path, platform))
-    check(messages[0].startswith("E top cannot be resolved"))
+    assert messages[0].startswith("E top cannot be resolved")
 
 
 def test_v3_device_the_board_lacks(tmp_path: Path) -> None:
@@ -161,12 +154,11 @@ def test_v3_device_the_board_lacks(tmp_path: Path) -> None:
         "backend": "dispositivo",
         "device": "nor",
     }
-    check_equal(
-        _texts(_run(tmp_path, platform, board)),
+    assert _texts(_run(tmp_path, platform, board)) == (
         [
             "E memory.instructions.type flash is not provided by board 'bd'"
             " (provides: sdram); use type: emulated"
-        ],
+        ]
     )
 
 
@@ -176,12 +168,11 @@ def test_v4_console_on_pins_without_a_uart(tmp_path: Path) -> None:
     del board["console"]["uart"]
     platform = fresh_platform()
     platform["console"] = "pins"
-    check_equal(
-        _texts(_run(tmp_path, platform, board)),
+    assert _texts(_run(tmp_path, platform, board)) == (
         [
             "E console pins needs console.uart but board 'bd' declares none;"
             " use console jtag"
-        ],
+        ]
     )
 
 
@@ -192,12 +183,11 @@ def test_v5_required_role_missing_or_short(tmp_path: Path) -> None:
         "leds": {"count": 18, "need": "required"},
         "switches": {"count": 4, "need": "required"},
     }
-    check_equal(
-        _texts(_run(tmp_path, platform)),
+    assert _texts(_run(tmp_path, platform)) == (
         [
             "E io.leds count 18 required but board 'bd' has 10",
             "E io.switches count 4 required but board 'bd' has none",
-        ],
+        ]
     )
 
 
@@ -208,14 +198,13 @@ def test_v6_optional_role_missing_or_short(tmp_path: Path) -> None:
         "display": {"count": 6, "need": "optional"},
         "keys": {"count": 4, "need": "optional"},
     }
-    check_equal(
-        _texts(_run(tmp_path, platform)),
+    assert _texts(_run(tmp_path, platform)) == (
         [
             "W io.display count 6 optional but board 'bd' has 4;"
             " the DISPLAY peripheral is omitted",
-            "W io.keys optional and not on board 'bd';"
-            " the KEYS peripheral is omitted",
-        ],
+            "W io.keys optional and not on board 'bd'; the KEYS peripheral "
+            "is omitted",
+        ]
     )
 
 
@@ -223,10 +212,9 @@ def test_v7_clock_over_the_chip_limit(tmp_path: Path) -> None:
     """O clock da memória não pode passar do teto do chip."""
     platform = fresh_platform()
     platform["clocks"]["mem"]["mhz"] = 150
-    check_equal(
-        _texts(_run(tmp_path, platform)),
-        ["E clocks.mem 150 MHz exceeds chip SDR-A limit (143 MHz)"],
-    )
+    assert _texts(_run(tmp_path, platform)) == [
+        "E clocks.mem 150 MHz exceeds chip SDR-A limit (143 MHz)"
+    ]
 
 
 def test_v7_clock_over_the_pll_range(tmp_path: Path) -> None:
@@ -234,23 +222,21 @@ def test_v7_clock_over_the_pll_range(tmp_path: Path) -> None:
     platform = fresh_platform()
     platform["clocks"]["core"]["mhz"] = 2000
     messages = _texts(_run(tmp_path, platform))
-    check_in(
-        "E clocks.core 2000 MHz exceeds the PLL range of family 'fam'"
-        " (1300 MHz)",
-        messages,
-    )
+    assert (
+        "E clocks.core 2000 MHz exceeds the PLL range of family 'fam' (1300 "
+        "MHz)"
+    ) in messages
 
 
 def test_v8_core_above_the_measured_fmax(tmp_path: Path) -> None:
     """Um clock do core acima do Fmax medido só avisa."""
     platform = fresh_platform()
     platform["clocks"]["core"]["mhz"] = 100
-    check_equal(
-        _texts(_run(tmp_path, platform)),
+    assert _texts(_run(tmp_path, platform)) == (
         [
             "W clocks.core 100 MHz exceeds the measured Fmax (about 64 MHz,"
             " family fam, grade C7)"
-        ],
+        ]
     )
 
 
@@ -264,13 +250,12 @@ def test_v9_flash_bank_not_aligned_to_the_sector(tmp_path: Path) -> None:
     }
     platform["instr_banks"]["banks"][1]["base"] = "0x80000"
     platform["instr_banks"]["banks"][0]["base"] = "0x1000"
-    check_equal(
-        _texts(_run(tmp_path, platform)),
+    assert _texts(_run(tmp_path, platform)) == (
         [
             "E instruction bank B base 0x7F000 is not a multiple of the NOR "
             "sector"
             " 0x10000 of chip NOR-A"
-        ],
+        ]
     )
 
 
@@ -278,13 +263,12 @@ def test_v9_emulated_sector(tmp_path: Path) -> None:
     """Uma FLASH emulada alinha pelo próprio `sector_bytes`."""
     platform = fresh_platform()
     platform["instr_banks"]["banks"][1]["base"] = "0x11800"
-    check_equal(
-        _texts(_run(tmp_path, platform)),
+    assert _texts(_run(tmp_path, platform)) == (
         [
             "E instruction bank B base 0x10800 is not a multiple of the "
             "emulated"
             " sector 0x1000 (memory.instructions.sector_bytes)"
-        ],
+        ]
     )
 
 
@@ -292,10 +276,9 @@ def test_v10_region_above_the_device(tmp_path: Path) -> None:
     """Uma região não pode ser maior que o dispositivo por trás."""
     platform = fresh_platform()
     platform["regions"][2]["size"] = "128M"
-    check_equal(
-        _texts(_run(tmp_path, platform)),
-        ["E region DATA 128M exceeds SDRAM capacity 64M of board 'bd'"],
-    )
+    assert _texts(_run(tmp_path, platform)) == [
+        "E region DATA 128M exceeds SDRAM capacity 64M of board 'bd'"
+    ]
 
 
 def test_v15_more_clocks_than_pll_outputs(tmp_path: Path) -> None:
@@ -303,12 +286,11 @@ def test_v15_more_clocks_than_pll_outputs(tmp_path: Path) -> None:
     family = deepcopy(FAMILY)
     family["pll"]["outputs_max"] = 2
     write_catalog(tmp_path, None, family)
-    check_equal(
-        _texts(check_platform(fresh_platform(), tmp_path)),
+    assert _texts(check_platform(fresh_platform(), tmp_path)) == (
         [
             "E platform needs 3 PLL outputs on one PLL; board 'bd' has 2 "
             "on each and provides 2 PLLs"
-        ],
+        ]
     )
 
 
@@ -319,7 +301,7 @@ def test_v15_counts_the_ethernet_clocks(tmp_path: Path) -> None:
         {"name": "E", "kind": "eth", "mode": "rgmii", "base": "0xD5000000"}
     ]
     found = _texts(_run(tmp_path, platform))
-    check_in("5 PLL outputs", " ".join(found))
+    assert "5 PLL outputs" in " ".join(found)
 
 
 def test_v2_two_regions_of_one_device_give_one_error(
@@ -339,7 +321,7 @@ def test_v2_two_regions_of_one_device_give_one_error(
     found = [
         t for t in _texts(_run(tmp_path, platform)) if "requires sdram" in t
     ]
-    check_equal(len(found), 1, str(found))
+    assert len(found) == 1, str(found)
 
 
 def test_v16_inferred_pin_in_use(tmp_path: Path) -> None:
@@ -350,30 +332,28 @@ def test_v16_inferred_pin_in_use(tmp_path: Path) -> None:
     pins.append(pin("SW[0]", "S1", "inferred"))
     write_catalog(tmp_path, None, None, pins)
     found = check_platform(fresh_platform(), tmp_path)
-    check_equal(
-        _texts(found),
+    assert _texts(found) == (
         [
             "E pin A1 for DRAM_CLK is inferred, not confirmed;"
             " pass --accept-inferred-pins"
-        ],
+        ]
     )
     accepted = check_platform(
         fresh_platform(), tmp_path, accept_inferred_pins=True
     )
-    check_equal(accepted, [])
+    assert not accepted
 
 
 def test_v17_chain_that_is_not_the_boards(tmp_path: Path) -> None:
     """Os IDCODEs lidos do cabo precisam ser os da placa."""
     write_catalog(tmp_path)
     board: Board = Catalog.for_root(tmp_path).load_board("bd")
-    check_equal(check_chain(board, "[1-3]", ["020f70dd"]), [])
-    check_equal(
-        _texts(check_chain(board, "[1-3]", ["02B050DD"])),
+    assert not check_chain(board, "[1-3]", ["020f70dd"])
+    assert _texts(check_chain(board, "[1-3]", ["02B050DD"])) == (
         [
             "E board 'bd' expects IDCODE 020F70DD on cable [1-3] but the chain"
             " has 02B050DD"
-        ],
+        ]
     )
 
 
@@ -382,12 +362,11 @@ def test_v18_family_without_calibration(tmp_path: Path) -> None:
     (tmp_path / "boards" / "calibration").mkdir(parents=True)
     write_catalog(tmp_path)
     (tmp_path / "boards" / "calibration" / "fam.yaml").unlink()
-    check_equal(
-        _texts(check_platform(fresh_platform(), tmp_path)),
+    assert _texts(check_platform(fresh_platform(), tmp_path)) == (
         [
             "W family 'fam' has no calibration; capacity estimate skipped,"
             " only the fit decides"
-        ],
+        ]
     )
 
 
@@ -395,12 +374,11 @@ def test_v18_capacity_that_is_not_known(tmp_path: Path) -> None:
     """Uma capacidade `null` da placa gera aviso."""
     board = fresh_board()
     board["resources"]["logic"]["total"] = None
-    check_equal(
-        _texts(_run(tmp_path, fresh_platform(), board)),
+    assert _texts(_run(tmp_path, fresh_platform(), board)) == (
         [
             "W board 'bd' has no capacity for logic; its estimate is skipped,"
             " only the fit decides"
-        ],
+        ]
     )
 
 
@@ -409,8 +387,8 @@ def test_v18_capacity_that_is_not_known(tmp_path: Path) -> None:
     [
         (
             4,
-            "E nor bus_width 4 needs 8 reads per word;"
-            " backend nor supports 8, 16",
+            "E nor bus_width 4 needs 8 reads per word; backend nor supports "
+            "8, 16",
         ),
         (
             12,
@@ -419,8 +397,8 @@ def test_v18_capacity_that_is_not_known(tmp_path: Path) -> None:
         ),
         (
             32,
-            "E nor bus_width 32 needs 1 reads per word;"
-            " backend nor supports 8, 16",
+            "E nor bus_width 32 needs 1 reads per word; backend nor supports "
+            "8, 16",
         ),
     ],
 )
@@ -437,7 +415,7 @@ def test_v19_bus_width_the_backend_cannot_slice(
         "device": "nor",
     }
     platform["instr_banks"]["banks"] = []
-    check_equal(_texts(_run(tmp_path, platform, board)), [message])
+    assert _texts(_run(tmp_path, platform, board)) == [message]
 
 
 def test_a_platform_with_a_wrong_field_is_a_schema_error(
@@ -448,9 +426,9 @@ def test_a_platform_with_a_wrong_field_is_a_schema_error(
     platform["clocks"]["core"]["mhz"] = "fast"
     write(tmp_path / "unused.yaml", {})
     found = _run(tmp_path, platform)
-    check_equal(
-        _texts(found), ["E platform platform.clocks.core.mhz must be a number"]
-    )
+    assert _texts(found) == [
+        "E platform platform.clocks.core.mhz must be a number"
+    ]
 
 
 def test_the_catalog_check_finds_what_a_board_cites_wrongly(
@@ -465,14 +443,13 @@ def test_the_catalog_check_finds_what_a_board_cites_wrongly(
     pins += [pin(f"LED[{i}]", f"L{i}") for i in range(10)]
     write_catalog(tmp_path, board, None, pins)
     problems = check_catalog(Catalog.for_root(tmp_path))
-    check_equal(
-        problems,
+    assert problems == (
         [
             "board bd: io.leds cites LED[10], which is not in pins",
             "board bd: io.leds cites LED[11], which is not in pins",
             "board bd: memories.nor cites FL_, which is not in pins",
             "board bd: pin M9 is used by CLK, RST and is not in conflicts",
-        ],
+        ]
     )
 
 
@@ -487,7 +464,7 @@ def test_the_catalog_check_passes_a_consistent_catalog(
         pin(f"HEX{i}[{j}]", f"H{i}{j}") for i in range(4) for j in range(7)
     ]
     write_catalog(tmp_path, None, None, pins)
-    check_equal(check_catalog(Catalog.for_root(tmp_path)), [])
+    assert not check_catalog(Catalog.for_root(tmp_path))
 
 
 def test_the_subcommands_exit_with_the_findings(
@@ -508,14 +485,14 @@ def test_the_subcommands_exit_with_the_findings(
     )
     with pytest.raises(SystemExit) as caught:
         main()
-    check_equal(caught.value.code, 1)
-    check_in(
-        "BOARD V7 E clocks.mem 150 MHz exceeds chip", capsys.readouterr().err
+    assert caught.value.code == 1
+    assert (
+        "BOARD V7 E clocks.mem 150 MHz exceeds chip" in capsys.readouterr().err
     )
     monkeypatch.setattr("sys.argv", [*argv, "check-boards"])
     with pytest.raises(SystemExit) as caught:
         main()
-    check_equal(caught.value.code, 1)
+    assert caught.value.code == 1
 
 
 def test_a_device_the_board_lacks_does_not_break_the_other_rules(
@@ -525,12 +502,11 @@ def test_a_device_the_board_lacks_does_not_break_the_other_rules(
     board = fresh_board()
     del board["memories"]["sdram"]
     messages = _texts(_run(tmp_path, fresh_platform(), board))
-    check_equal(
-        messages,
+    assert messages == (
         [
             "E memory.data.type sdram is not provided by board 'bd'"
             " (provides: nor); use type: emulated"
-        ],
+        ]
     )
 
 
@@ -538,10 +514,10 @@ def test_the_chips_are_read_through_the_platform(tmp_path: Path) -> None:
     """O `Platform/Memory/chips` atende uma raiz só com Platform."""
     chips = tmp_path / "Platform" / "Memory" / "chips"
     chips.mkdir(parents=True)
-    check_equal(Catalog.for_root(tmp_path).chips, chips)
+    assert Catalog.for_root(tmp_path).chips == chips
     direct = tmp_path / "Memory" / "chips"
     direct.mkdir(parents=True)
-    check_equal(Catalog.for_root(tmp_path).chips, direct)
+    assert Catalog.for_root(tmp_path).chips == direct
 
 
 def test_v7_two_memories_of_one_chip_give_one_error(tmp_path: Path) -> None:
@@ -554,7 +530,7 @@ def test_v7_two_memories_of_one_chip_give_one_error(tmp_path: Path) -> None:
     }
     platform["clocks"]["mem"]["mhz"] = 150
     found = [t for t in _texts(_run(tmp_path, platform)) if "chip" in t]
-    check_equal(len([t for t in found if "150 MHz" in t]), 1, str(found))
+    assert len([t for t in found if "150 MHz" in t]) == 1, str(found)
 
 
 def test_v16_counts_the_expansion_gpio(tmp_path: Path) -> None:
@@ -576,7 +552,7 @@ def test_v16_counts_the_expansion_gpio(tmp_path: Path) -> None:
     pins += [pin("GPIO[0]", "G0", "inferred"), pin("GPIO[1]", "G1")]
     write_catalog(tmp_path, board, None, pins)
     found = _texts(check_platform(platform, tmp_path))
-    check_in("pin G0 for GPIO[0] is inferred", " ".join(found))
+    assert "pin G0 for GPIO[0] is inferred" in " ".join(found)
 
 
 @pytest.mark.parametrize(
@@ -597,4 +573,4 @@ def test_v16_counts_a_block_without_io(
     pins.append(pin(signal, "Q1", "inferred"))
     write_catalog(tmp_path, None, None, pins)
     found = _texts(check_platform(platform, tmp_path))
-    check_in(f"pin Q1 for {signal} is inferred", " ".join(found))
+    assert f"pin Q1 for {signal} is inferred" in " ".join(found)

@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 from new_project_support import workspace_of
-from support import check, check_equal, check_false, check_in
 
 from riscv_tools.board_generate.core import Generated, GenerateRequest
 from riscv_tools.cli.discovery import discover_tests
@@ -22,7 +21,7 @@ def fake_top(monkeypatch: pytest.MonkeyPatch) -> None:
     """Troca a geração do projeto de placa por um topo vazio."""
 
     def render(request: GenerateRequest) -> Generated:
-        check(request.platform_file.is_file())
+        assert request.platform_file.is_file()
         return Generated("n", "f", {"top.vhd": _TOP}, [], None)
 
     monkeypatch.setattr(build_module, "generate", render)
@@ -50,14 +49,14 @@ def test_a_project_with_programs_starts_with_one(tmp_path: Path) -> None:
     """O `compile` acha o programa inicial, que usa `stdio`."""
     workspace = _create(tmp_path, software=True)
     program = workspace / STARTER_PROGRAM
-    check_equal(discover_tests(workspace, _CONFIG), [program])
-    check_in("#include <stdio.h>", program.read_text(encoding="utf-8"))
+    assert discover_tests(workspace, _CONFIG) == [program]
+    assert "#include <stdio.h>" in program.read_text(encoding="utf-8")
 
 
 def test_a_project_without_programs_gets_none(tmp_path: Path) -> None:
     """Sem `software` nenhuma pasta de teste é criada."""
     workspace = _create(tmp_path, software=False)
-    check_false((workspace / "tests").exists())
+    assert not (workspace / "tests").exists()
 
 
 @pytest.mark.parametrize("taken", [STARTER_PROGRAM, "tests/asm/ola/src.S"])
@@ -66,9 +65,9 @@ def test_an_existing_program_is_kept(tmp_path: Path, taken: str) -> None:
     own = tmp_path / taken
     own.parent.mkdir(parents=True)
     own.write_text("mine\n", encoding="utf-8")
-    check(write_starter(tmp_path) is None)
-    check_equal(own.read_text(encoding="utf-8"), "mine\n")
-    check_equal(discover_tests(tmp_path, _CONFIG), [own])
+    assert write_starter(tmp_path) is None
+    assert own.read_text(encoding="utf-8") == "mine\n"
+    assert discover_tests(tmp_path, _CONFIG) == [own]
 
 
 def test_other_programs_stay_beside_the_starter(tmp_path: Path) -> None:
@@ -76,5 +75,5 @@ def test_other_programs_stay_beside_the_starter(tmp_path: Path) -> None:
     other = tmp_path / "tests/c/outro/src.c"
     other.parent.mkdir(parents=True)
     other.write_text("mine\n", encoding="utf-8")
-    check(write_starter(tmp_path) == tmp_path / STARTER_PROGRAM)
-    check_equal(other.read_text(encoding="utf-8"), "mine\n")
+    assert write_starter(tmp_path) == tmp_path / STARTER_PROGRAM
+    assert other.read_text(encoding="utf-8") == "mine\n"

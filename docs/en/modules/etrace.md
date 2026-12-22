@@ -60,10 +60,10 @@ The branch predictor, the jump target cache, the implicit exception and the pack
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_etrace.py` | The `riscv-etrace` vectors, the packets, the envelope, the predictor, the stack, the cache and the data trace. |
-| `tests/test_etrace_reference.py` | The path and the accesses decoded from streams recorded by the reference encoder. |
+| Behavior checked |
+| :--- |
+| The `riscv-etrace` vectors, the packets, the envelope, the predictor, the stack, the cache and the data trace. |
+| The path and the accesses decoded from streams recorded by the reference encoder. |
 
 ---
 

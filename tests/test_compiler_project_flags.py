@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import ISA, check_equal, check_in, check_not_in
+from support import ISA, ISA_SECTION, tc
 
 from riscv_tools.cli.toolchain import build_setup, include_dirs
 from riscv_tools.compiler import (
@@ -40,8 +40,8 @@ def _record(monkeypatch: pytest.MonkeyPatch) -> Calls:
 
 def _setup(tmp_path: Path, toolchain: dict[str, Any]) -> BuildSetup:
     return BuildSetup(
-        toolchain_cfg={"gcc": "riscv32-unknown-elf-gcc", **toolchain},
-        isa_cfg=ISA,
+        toolchain=tc({"gcc": "riscv32-unknown-elf-gcc", **toolchain}),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path / "include",
         include_dirs=[tmp_path / "kernel", tmp_path / "port"],
@@ -57,33 +57,33 @@ def _source(tmp_path: Path, name: str) -> Path:
 
 def test_cflags_default_to_none() -> None:
     """Sem `cflags`, um fonte não recebe nenhuma flag extra."""
-    check_equal(c_flags({}), [])
+    assert not c_flags(tc({}))
 
 
 def test_cflags_are_read_as_given() -> None:
     """As flags saem na ordem em que foram escritas."""
     cfg = {"cflags": ["-DCONFIG_X=1", "-Wno-unused-parameter"]}
-    check_equal(c_flags(cfg), ["-DCONFIG_X=1", "-Wno-unused-parameter"])
+    assert c_flags(tc(cfg)) == ["-DCONFIG_X=1", "-Wno-unused-parameter"]
 
 
 def test_cflags_must_be_a_list_of_strings() -> None:
     """Uma string solta seria lida letra a letra, e é recusada."""
     with pytest.raises(ValueError, match=r"toolchain\.cflags"):
-        c_flags({"cflags": "-DX=1"})
+        c_flags(tc({"cflags": "-DX=1"}))
 
 
 def test_include_dirs_default_to_none(tmp_path: Path) -> None:
     """Sem `include_dirs`, o projeto só tem `include_dir`."""
-    check_equal(include_dirs({"paths": {}}, tmp_path), [])
+    assert not include_dirs({"paths": {}}, tmp_path)
 
 
 def test_include_dirs_are_under_the_project_root(tmp_path: Path) -> None:
     """Cada pasta é resolvida a partir da raiz, em ordem."""
     cfg = {"paths": {"include_dirs": ["extern/kernel", "port"]}}
-    check_equal(
-        include_dirs(cfg, tmp_path),
-        [tmp_path / "extern" / "kernel", tmp_path / "port"],
-    )
+    assert include_dirs(cfg, tmp_path) == [
+        tmp_path / "extern" / "kernel",
+        tmp_path / "port",
+    ]
 
 
 def test_include_dirs_must_be_a_list_of_strings(tmp_path: Path) -> None:
@@ -101,18 +101,17 @@ def test_build_setup_carries_the_include_dirs(tmp_path: Path) -> None:
         "paths": {"include_dir": "include", "include_dirs": ["port"]},
     }
     setup = build_setup(cfg, tmp_path)
-    check_equal(setup.include_dirs, [tmp_path / "port"])
+    assert setup.include_dirs == [tmp_path / "port"]
 
 
 def test_include_flags_put_the_include_dir_first(tmp_path: Path) -> None:
     """`include_dir` vem primeiro, depois as pastas extras em ordem."""
-    check_equal(
-        include_flags(_setup(tmp_path, {})),
+    assert include_flags(_setup(tmp_path, {})) == (
         [
             f"-I{tmp_path / 'include'}",
             f"-I{tmp_path / 'kernel'}",
             f"-I{tmp_path / 'port'}",
-        ],
+        ]
     )
 
 
@@ -124,10 +123,10 @@ def test_a_c_test_gets_the_cflags_and_every_include(
     setup = _setup(tmp_path, {"cflags": ["-DCONFIG_X=1"]})
     compile_test(setup, _source(tmp_path, "src.c"), "t", tmp_path / "build")
     line = calls[0]
-    check_equal(len(calls), 1)
-    check_in("-DCONFIG_X=1", line)
-    check_in(f"-I{tmp_path / 'kernel'}", line)
-    check_in(str(tmp_path / "queue.c"), line)
+    assert len(calls) == 1
+    assert "-DCONFIG_X=1" in line
+    assert f"-I{tmp_path / 'kernel'}" in line
+    assert str(tmp_path / "queue.c") in line
 
 
 def test_a_project_without_the_keys_builds_the_same_line(
@@ -136,18 +135,17 @@ def test_a_project_without_the_keys_builds_the_same_line(
     """Sem nenhuma das chaves, o gcc só recebe as flags antigas."""
     calls = _record(monkeypatch)
     setup = BuildSetup(
-        toolchain_cfg={"gcc": "riscv32-unknown-elf-gcc"},
-        isa_cfg=ISA,
+        toolchain=tc({"gcc": "riscv32-unknown-elf-gcc"}),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path / "include",
     )
     compile_test(setup, _source(tmp_path, "src.c"), "t", tmp_path / "build")
     line = calls[0]
-    check_equal(len(calls), 1)
-    check_equal(
-        [flag for flag in line if flag.startswith("-I")],
-        [f"-I{tmp_path / 'include'}"],
-    )
+    assert len(calls) == 1
+    assert [flag for flag in line if flag.startswith("-I")] == [
+        f"-I{tmp_path / 'include'}"
+    ]
 
 
 def test_a_cxx_test_gives_the_cflags_to_its_c_extras_only(
@@ -165,11 +163,11 @@ def test_a_cxx_test_gives_the_cflags_to_its_c_extras_only(
         },
     )
     compile_test(setup, _source(tmp_path, "src.cc"), "t", tmp_path / "build")
-    check_equal(len(calls), 2)
+    assert len(calls) == 2
     extras, main = calls[0], calls[1]
-    check_in("-DCONFIG_X=1", extras)
-    check_not_in("-fno-rtti", extras)
-    check_not_in("-DCONFIG_X=1", main)
-    check_in("-fno-exceptions", main)
-    check_in(f"-I{tmp_path / 'port'}", extras)
-    check_in(f"-I{tmp_path / 'port'}", main)
+    assert "-DCONFIG_X=1" in extras
+    assert "-fno-rtti" not in extras
+    assert "-DCONFIG_X=1" not in main
+    assert "-fno-exceptions" in main
+    assert f"-I{tmp_path / 'port'}" in extras
+    assert f"-I{tmp_path / 'port'}" in main

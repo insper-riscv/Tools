@@ -10,7 +10,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_is_not, link_bare, require_str
+from support import link_bare, require_str
 
 from riscv_tools.golden_generator import (
     generate_golden,
@@ -68,7 +68,7 @@ def test_generate_golden_reads_back_expected_bytes(
     source_name: str, tmp_path: Path
 ) -> None:
     """O `generate_golden` lê de volta os bytes esperados."""
-    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
+    assert SPIKE_BIN is not None  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / source_name, tmp_path)
 
     golden = generate_golden(
@@ -81,7 +81,7 @@ def test_generate_golden_reads_back_expected_bytes(
     expected_bytes = {
         ADDR + i: (expected_word >> (8 * i)) & 0xFF for i in range(4)
     }
-    check_equal(golden, expected_bytes)
+    assert golden == expected_bytes
 
 
 def test_generate_golden_json_round_trips_through_compare(
@@ -93,7 +93,7 @@ def test_generate_golden_json_round_trips_through_compare(
     json.loads, como faria uma pessoa ou a CI, confirmando que o
     próprio arquivo (e não só o dict em memória) está certo.
     """
-    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
+    assert SPIKE_BIN is not None  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / "pass_c.c", tmp_path)
 
     golden = generate_golden(
@@ -104,11 +104,11 @@ def test_generate_golden_json_round_trips_through_compare(
     out_path = tmp_path / "golden.json"
     write_golden_json(golden, out_path)
 
-    check(out_path.is_file())
+    assert out_path.is_file()
     on_disk = json.loads(out_path.read_text())
-    check_equal({int(k, 16): v for k, v in on_disk.items()}, golden)
-    check_equal(
-        on_disk[f"0x{ADDR:08X}"], 0xDD
+    assert {int(k, 16): v for k, v in on_disk.items()} == golden
+    assert (
+        on_disk[f"0x{ADDR:08X}"] == 0xDD
     )  # byte baixo de 0xAABBCCDD, little-endian
 
 
@@ -122,7 +122,7 @@ def test_symbol_range_resolves_address_and_size(tmp_path: Path) -> None:
     """
     elf = _compile(FIXTURES / "pass_c_symbol.c", tmp_path)
     start, end = symbol_range(NM, elf, "results")
-    check_equal(end - start, 8)  # 2 * sizeof(unsigned int)
+    assert end - start == 8  # 2 * sizeof(unsigned int)
 
 
 def test_generate_golden_by_symbol_matches_explicit_start_end(
@@ -134,7 +134,7 @@ def test_generate_golden_by_symbol_matches_explicit_start_end(
     na mesma fixture, em vez de só confiar na conta de endereço e
     tamanho do symbol_range isolada.
     """
-    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
+    assert SPIKE_BIN is not None  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / "pass_c_symbol.c", tmp_path)
     start, end = symbol_range(NM, elf, "results")
 
@@ -150,14 +150,14 @@ def test_generate_golden_by_symbol_matches_explicit_start_end(
         for i, word in enumerate(expected_words)
         for b in range(4)
     }
-    check_equal(golden, expected_bytes)
+    assert golden == expected_bytes
 
 
 def test_generate_golden_rounds_a_partial_word_range_up(
     tmp_path: Path,
 ) -> None:
     """O `generate_golden` arredonda para cima uma palavra parcial."""
-    check_is_not(SPIKE_BIN, None)  # garantido pelo skipif do pytestmark
+    assert SPIKE_BIN is not None  # garantido pelo skipif do pytestmark
     elf = _compile(FIXTURES / "pass_asm.S", tmp_path)
 
     golden = generate_golden(
@@ -166,6 +166,6 @@ def test_generate_golden_rounds_a_partial_word_range_up(
         (ADDR, ADDR + 1),
     )
 
-    check_equal(
-        golden, {ADDR + i: (0x11223344 >> (8 * i)) & 0xFF for i in range(4)}
-    )
+    assert golden == {
+        ADDR + i: (0x11223344 >> (8 * i)) & 0xFF for i in range(4)
+    }

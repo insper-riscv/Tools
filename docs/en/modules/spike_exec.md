@@ -25,14 +25,14 @@ Prepares and launches Spike runs. It is the shared step behind [`golden_generato
 
 ## 4. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_spike_exec.py::test_require_spike_missing_binary_points_at_setup_doc` | A missing Spike raises an error that points at `SPIKE_SETUP.md`. |
-| `tests/test_spike_exec.py::test_require_spike_rejects_debug_module_at_address_zero` | A Spike whose debug module overlaps an instruction memory at address 0 is rejected. |
-| `tests/test_spike_exec.py::test_require_spike_accepts_a_binary_without_the_overlap` | A Spike without the overlap is accepted. |
-| `tests/test_spike_exec.py::test_spike_command_lists_every_region_and_the_entry_point` | The command line carries every memory region, the entry point and the extra arguments. |
-| `tests/test_spike_exec.py::test_prepared_elf_adds_fromhost_and_extra_symbols` | `fromhost` and the requested symbols are added to a temporary copy, and the original is untouched. |
-| `tests/test_spike_exec.py::test_prepared_elf_aliases_a_custom_tohost_symbol` | A project's own `tohost` name gets a `tohost` alias. |
+| Behavior checked |
+| :--- |
+| A missing Spike raises an error that points at `SPIKE_SETUP.md`. |
+| A Spike whose debug module overlaps an instruction memory at address 0 is rejected. |
+| A Spike without the overlap is accepted. |
+| The command line carries every memory region, the entry point and the extra arguments. |
+| `fromhost` and the requested symbols are added to a temporary copy, and the original is untouched. |
+| A project's own `tohost` name gets a `tohost` alias. |
 
 ---
 

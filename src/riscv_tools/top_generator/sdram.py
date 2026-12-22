@@ -14,7 +14,7 @@ pela JTAG e existe sempre.
 
 Com as duas origens no mestre I, um `flash_arbiter` as junta, um pedido
 por vez. O endereço de cada origem é levado ao endereço do chip pelo
-`offset` da região (ver `riscv_tools.memory_map.chip_split`): uma
+`offset` da região (ver `riscv_tools.memory_choice.chip_split`): uma
 constante nos bits altos quando o deslocamento é alinhado e um somador
 de constante caso contrário. Uma região sem `offset` mantém o endereço
 do SoC, como antes.
@@ -25,12 +25,13 @@ grava a memória de instruções.
 """
 
 import re
-from typing import Any, cast
+from typing import Any
 
 from riscv_tools.board_ports import Port
-from riscv_tools.memory_map import chip_split
-from riscv_tools.memory_map import memory as memory_choice
-from riscv_tools.memory_map.chip_split import ChipWindow
+from riscv_tools.mapping_access import subdict
+from riscv_tools.memory_choice import chip_split
+from riscv_tools.memory_choice import memory as memory_choice
+from riscv_tools.memory_choice.chip_split import ChipWindow
 from riscv_tools.memory_map.parts import (
     data_parts,
     data_sdram_part,
@@ -176,8 +177,8 @@ def _uses(spec: TopSpec) -> tuple[bool, bool, bool]:
     ram = regions.get("data", ("", ""))[1] == "sdram"
     if data_parts(spec.platform):
         ram = data_sdram_part(spec.platform) is not None
-    memory = cast(dict[str, Any], spec.platform.get("memory") or {})
-    entry = cast(dict[str, Any], memory.get("data") or {})
+    memory = subdict(spec.platform, "memory")
+    entry = subdict(memory, "data")
     return rom, ram, ram and bool(entry.get("fetch"))
 
 
@@ -306,8 +307,8 @@ def _cas_generic(spec: TopSpec) -> str:
         A linha do `generic map`, ou vazio com a latência padrão do
         controlador.
     """
-    clocks = cast(dict[str, Any], spec.platform.get("clocks") or {})
-    mem = cast(dict[str, Any], clocks.get("mem") or {})
+    clocks = subdict(spec.platform, "clocks")
+    mem = subdict(clocks, "mem")
     short = mem.get("cas_latency") == _CAS_SHORT
     return "\n\t\t\tcas_ck => 2," if short else ""
 

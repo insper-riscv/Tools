@@ -4,7 +4,6 @@ from fractions import Fraction
 
 import pytest
 from multifpga_support import inputs_of
-from support import check, check_equal, check_in
 
 from riscv_tools.board_clocks import ClockRole, clock_plan
 from riscv_tools.pll_generator import (
@@ -32,9 +31,9 @@ def test_the_de0_cv_clocks_solve_to_the_1000_mhz_vco() -> None:
     """O menor VCO com passos de fase exatos é o de 1000 MHz de hoje."""
     reference, roles = _de0_cv()
     solution = solve(reference, roles, CYCLONE_V)
-    check_equal(solution.vco_mhz, 1000)
-    check_equal((solution.n, solution.m), (1, 20))
-    check_equal([o.divider for o in solution.outputs], [10, 10, 13, 13])
+    assert solution.vco_mhz == 1000
+    assert (solution.n, solution.m) == (1, 20)
+    assert [o.divider for o in solution.outputs] == [10, 10, 13, 13]
 
 
 def test_the_text_has_the_parameters_of_the_handwritten_pll() -> None:
@@ -54,9 +53,9 @@ def test_the_text_has_the_parameters_of_the_handwritten_pll() -> None:
         ".number_of_clocks(4)",
         "module pll_x (",
     ):
-        check_in(fragment, text)
-    check_equal(len(rendered.qsf_lines), 3)
-    check_in("*pll_x*", rendered.qsf_lines[0])
+        assert fragment in text
+    assert len(rendered.qsf_lines) == 3
+    assert "*pll_x*" in rendered.qsf_lines[0]
 
 
 def test_a_phase_off_the_vco_step_is_refused() -> None:
@@ -101,8 +100,8 @@ def test_altpll_writes_the_measured_primitive() -> None:
         "assign outclk_3 = clk_bus[3];",
         ") altpll_component (",
     ):
-        check_in(fragment, text)
-    check_equal(rendered.qsf_lines, ())
+        assert fragment in text
+    assert not rendered.qsf_lines
 
 
 def test_an_unknown_primitive_is_the_extension_point() -> None:
@@ -120,8 +119,8 @@ def test_an_unknown_primitive_is_the_extension_point() -> None:
     register_renderer("other_pll", fake)
     try:
         rendered, _ = generate_pll("p", reference, roles, other, "X")
-        check_equal(rendered.text, "fake")
-        check_equal(calls, ["p"])
-        check(renderer_for("other_pll") is fake)
+        assert rendered.text == "fake"
+        assert calls == ["p"]
+        assert renderer_for("other_pll") is fake
     finally:
         del pll_core.RENDERERS["other_pll"]

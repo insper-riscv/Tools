@@ -61,25 +61,25 @@ The simulated memories are signal arrays, which GHDL allocates on the stack. Bef
 
 The tests skip when GHDL is missing.
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_sim_runner.py::test_sim_runner_reports_pass` | A DUT whose test passes is reported as a pass. |
-| `tests/test_sim_runner.py::test_sim_runner_reports_fail` | A DUT whose test fails is reported as a fail. |
-| `tests/test_sim_runner_results.py` | The `results.xml` of an earlier run is deleted before simulating, so a simulation that crashes is not reported as a pass. |
-| `tests/test_sim_runner.py::test_sim_runner_parameters_reach_ghdl` | `sim.parameters` become VHDL generics at the GHDL run step. |
-| `tests/test_sim_runner.py::test_sim_runner_libraries_flags_run_files_and_env` | A separately analyzed library is found, `sim.ghdl_flags` reach it, `sim.run_files` land in the run directory and `sim.env` reaches the cocotb module. |
-| `tests/test_sim_runner.py::test_sim_runner_env_reaches_the_test_module` | A wrong expected value in `sim.env` fails the test, so the previous one proves the value arrives. |
-| `tests/test_sim_config_pkg.py::test_the_profile_copy_takes_the_place_of_the_file` | The `config_pkg` of the profile replaces the `config_pkg.vhd` of the sources in the same position and the rest is kept. |
-| `tests/test_sim_config_pkg.py::test_an_empty_text_keeps_the_sources` | Without `sim.config_pkg` the sources do not change. |
-| `tests/test_sim_config_pkg.py::test_a_text_with_no_file_to_replace_is_refused` | A `sim.config_pkg` with no `config_pkg.vhd` in the sources is refused. |
-| `tests/test_config_from_platform.py::test_the_profile_reaches_the_core_through_the_config_pkg` | The E base and the extensions of the profile come out as constants of `sim.config_pkg`, not as `sim.parameters`. |
-| `tests/test_sim_runner_python_path.py::test_extend_python_path_adds_the_root_relative_entries_once` | `sim.python_path` entries (and the project root) are added to `sys.path` once, ahead of what is there. |
-| `tests/test_sim_runner.py::test_build_libraries_needs_the_flags_the_library_needs` | A library that needs `-fsynopsys` fails to analyze without it. |
-| `tests/test_sim_runner.py::test_expand_env_replaces_variables` | `$VAR` and `${VAR}` in a path are replaced from the environment. |
-| `tests/test_sim_runner.py::test_expand_env_rejects_an_unset_variable` | An unset variable is an error that names it. |
-| `tests/test_sim_runner.py::test_run_suite_isolates_work_directories_by_simulation_profile` | Different `sim` configurations that share a top-level use different GHDL work directories, while repeating the same profile reuses its stable path. |
-| `tests/test_sim_memories.py` | The stack limit goes up to the maximum. |
-| `tests/test_config_extends.py` | `extends:` merges over the base, replaces lists, is relative to the file that names it, rejects a loop, and leaves a config without it unchanged. |
+| Behavior checked |
+| :--- |
+| A DUT whose test passes is reported as a pass. |
+| A DUT whose test fails is reported as a fail. |
+| The `results.xml` of an earlier run is deleted before simulating, so a simulation that crashes is not reported as a pass. |
+| `sim.parameters` become VHDL generics at the GHDL run step. |
+| A separately analyzed library is found, `sim.ghdl_flags` reach it, `sim.run_files` land in the run directory and `sim.env` reaches the cocotb module. |
+| A wrong expected value in `sim.env` fails the test, so the previous one proves the value arrives. |
+| The `config_pkg` of the profile replaces the `config_pkg.vhd` of the sources in the same position and the rest is kept. |
+| Without `sim.config_pkg` the sources do not change. |
+| A `sim.config_pkg` with no `config_pkg.vhd` in the sources is refused. |
+| The E base and the extensions of the profile come out as constants of `sim.config_pkg`, not as `sim.parameters`. |
+| `sim.python_path` entries (and the project root) are added to `sys.path` once, ahead of what is there. |
+| A library that needs `-fsynopsys` fails to analyze without it. |
+| `$VAR` and `${VAR}` in a path are replaced from the environment. |
+| An unset variable is an error that names it. |
+| Different `sim` configurations that share a top-level use different GHDL work directories, while repeating the same profile reuses its stable path. |
+| The stack limit goes up to the maximum. |
+| `extends:` merges over the base, replaces lists, is relative to the file that names it, rejects a loop, and leaves a config without it unchanged. |
 
 ## 6. Usage
 

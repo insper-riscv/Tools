@@ -2,7 +2,8 @@
 
 import hashlib
 from pathlib import Path
-from typing import Any
+
+from riscv_tools.config_schema import ToolchainConfig
 
 SINGLE = "single"
 POSIX = "posix"
@@ -37,7 +38,7 @@ def headers_digest(folder: Path) -> str:
 
 
 def pthread_include(
-    toolchain_cfg: dict[str, Any], folders: list[Path]
+    toolchain: ToolchainConfig, folders: list[Path]
 ) -> Path | None:
     """Acha a pasta do `pthread.h` de um projeto que quer threads.
 
@@ -47,7 +48,7 @@ def pthread_include(
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto, com
         `libs_cache` já resolvido.
     folders : list of Path
@@ -64,7 +65,7 @@ def pthread_include(
         `toolchain.threads` não é `single` nem `posix`, ou é `posix` sem
         um `pthread.h` ou sem o gerador.
     """
-    asked = toolchain_cfg.get("threads")
+    asked = toolchain.threads
     if asked not in (None, SINGLE, POSIX):
         raise ValueError(
             f"toolchain.threads must be {SINGLE} or {POSIX}, got {asked!r}"
@@ -72,7 +73,7 @@ def pthread_include(
     if asked == SINGLE:
         return None
     found = next((f for f in folders if (f / "pthread.h").is_file()), None)
-    usable = bool(toolchain_cfg.get("libs_cache"))
+    usable = bool(toolchain.libs_cache)
     if asked == POSIX:
         if found is None:
             raise ValueError(
@@ -86,5 +87,5 @@ def pthread_include(
             )
         return found
     freertos = any((folder / "FreeRTOS.h").is_file() for folder in folders)
-    wanted = freertos and usable and bool(toolchain_cfg.get("cxx"))
+    wanted = freertos and usable and bool(toolchain.cxx)
     return found if wanted else None

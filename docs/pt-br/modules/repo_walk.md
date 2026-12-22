@@ -17,7 +17,7 @@ O módulo também lê a seção `tree` do `paths.yaml`, os caminhos e endereços
 
 ## 2. Testes
 
-As checagens que usam o percurso o exercitam em `tests/test_tree_check.py` e `tests/test_vhdl_style.py`.
+As checagens que usam o percurso o exercitam nos testes da árvore e do estilo de VHDL.
 
 ---
 

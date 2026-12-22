@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from riscv_tools import flash_image, flash_load, sdram_windows
-from riscv_tools.cli.common import jtag_link
+from riscv_tools.cli.common import jtag_link, overrides_from
 from riscv_tools.cli.sdram_window_args import banks_of, windows_of
 from riscv_tools.flash_image import HEADER_SIZE
 from riscv_tools.settings import load_config
@@ -78,7 +78,7 @@ def cmd_load_flash(args: argparse.Namespace) -> None:
     -------
     None
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     try:
         window = sdram_windows.window_named(windows_of(args, cfg), "INSTR")
         bank = None

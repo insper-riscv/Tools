@@ -11,7 +11,7 @@ uma memória não se aplica a elas (ver `memory.problems`).
 
 from typing import Any
 
-from riscv_tools.memory_map import memory as memory_choice
+from riscv_tools.memory_choice import memory as memory_choice
 from riscv_tools.memory_map.core import Mismatch, platform_dict
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.parts import data_parts, host_part, parts

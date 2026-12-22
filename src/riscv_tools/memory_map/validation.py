@@ -2,15 +2,20 @@
 
 from typing import Any, cast
 
-from riscv_tools.memory_map import (
-    external,
+from riscv_tools.core_map.core_profile import CORE_PARAMETERS
+from riscv_tools.core_map.profile import (
+    RV32_XLEN,
+    profile_name,
+    xlen_of,
+)
+from riscv_tools.interrupt_map import timers
+from riscv_tools.memory_choice import (
     memory,
+    memory_problems,
     several,
     sram_split,
-    storage,
-    timers,
-    trace_windows,
 )
+from riscv_tools.memory_map import external, storage, trace_windows
 from riscv_tools.memory_map.core import (
     DEFAULT_ADDRESS_BITS,
     Mismatch,
@@ -20,13 +25,7 @@ from riscv_tools.memory_map.core import (
     platform_list,
     strict_periph,
 )
-from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.profile import (
-    RV32_XLEN,
-    profile_name,
-    xlen_of,
-)
 
 LEGACY_FIELDS = ("id", "offset", "padding")
 
@@ -350,7 +349,7 @@ def validate_platform(
     ]
     problems += _boot_problems(platform_dict(platform, "boot"), spans, execs)
     problems += _address_problems(platform, bits, spans, generics, xlen)
-    problems += memory.problems(platform) + several.problems(platform)
+    problems += memory_problems.problems(platform) + several.problems(platform)
     problems += sram_split.problems(platform)
     problems += storage.problems(platform)
     problems += _strict_problems(platform) + _removed_problems(platform)

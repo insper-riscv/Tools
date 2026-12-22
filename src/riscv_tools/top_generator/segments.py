@@ -11,7 +11,7 @@ colidiriam e liga as faces.
 
 from dataclasses import dataclass
 
-from riscv_tools.memory_map import memory
+from riscv_tools.memory_choice import memory
 from riscv_tools.memory_map.parts import (
     Part,
     contiguous,

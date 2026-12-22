@@ -6,7 +6,7 @@ Reparte a imagem do programa entre várias memórias de instrução.
 
 ## 1. Função
 
-Com várias memórias de instrução (seção 7.6 de [memory_map](memory_map.md)), o programa é ligado no conjunto delas e o `.mif` dele tem a palavra 0 no endereço 0 do mapa. Este módulo dá a cada bloco do FPGA o seu arquivo e limita a gravação em execução.
+Com várias memórias de instrução (seção 2.6 de [`memory_choice`](memory_choice.md)), o programa é ligado no conjunto delas e o `.mif` dele tem a palavra 0 no endereço 0 do mapa. Este módulo dá a cada bloco do FPGA o seu arquivo e limita a gravação em execução.
 
 ## 2. Imagens do projeto
 
@@ -33,11 +33,11 @@ O `write-instr` e o `run` só gravam a primeira memória. Um `.mif` só com zero
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_instruction_memories.py::test_the_images_are_split_by_memory` | Cada memória emulada recebe a sua parte da imagem. |
-| `tests/test_instruction_memories.py::test_only_the_first_memory_is_written_at_run_time` | A gravação em execução para na primeira memória. |
-| `tests/test_instruction_memories.py::test_a_full_compile_splits_the_program_again` | A compilação completa reparte o programa de novo. |
+| Comportamento verificado |
+| :--- |
+| Cada memória emulada recebe a sua parte da imagem. |
+| A gravação em execução para na primeira memória. |
+| A compilação completa reparte o programa de novo. |
 
 ---
 

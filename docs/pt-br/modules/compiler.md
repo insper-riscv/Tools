@@ -22,7 +22,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 | `none` (padrão) | `-nostdlib` | Funciona com qualquer toolchain. Um teste que precisa de `malloc` ou algo parecido o obtém do `paths.syscalls` do próprio projeto. |
 | `picolibc` | `--specs=picolibc.specs -Wl,--no-gc-sections` | Para um GCC configurado com picolibc, como o que o `manual/GCC_SETUP.md` do Infra compila. `strlen`, `memcpy`, `printf` e o resto vêm da picolibc. |
 
-O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. A biblioteca linkada é o multilib que o `-march` e o `-mabi` do teste selecionam (ver [`memory_map`](memory_map.md), seção 4.1). Sem um multilib para o par, ela pode usar instruções que o núcleo não tem.
+O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. A biblioteca linkada é o multilib que o `-march` e o `-mabi` do teste selecionam (ver [`core_map`](core_map.md), seção 1.1). Sem um multilib para o par, ela pode usar instruções que o núcleo não tem.
 
 Quando o teste liga uma biblioteca C, o cache de bibliotecas está ativo (seção 5 de [`libs_build`](libs_build.md)) e a imagem não traz pré-compilada a do `-march` do teste, o `compile` a gera com [`build-libs`](libs_build.md) e passa as opções dela antes das pastas da imagem. O compile usa `-g`.
 
@@ -36,7 +36,7 @@ Quando o teste liga uma biblioteca C, o cache de bibliotecas está ativo (seçã
 | Norma | ISO/IEC 14882:2024 (C++23), `-std=gnu++23 -Wall -Wextra -Werror` |
 | Flags extras | `toolchain.cxx_options`, uma lista só para fontes C++, como `["-fno-exceptions", "-fno-rtti"]` |
 | Specs, sem `toolchain.specs` | `--specs=picolibcpp.specs --crt0=hosted`, que liga `crtbegin.o` e `crtend.o` e faz o `main` que retorna chamar `exit`, e o linker script `picolibcpp.ld` (`-T`, salvo `paths.linker_script`) |
-| Specs, com `toolchain.specs` | O arquivo gerado com `cxx: true` (ver [`memory_map`](memory_map.md)), que já traz tudo isso |
+| Specs, com `toolchain.specs` | O arquivo gerado com `cxx: true` (ver [`runtime_map`](runtime_map.md)), que já traz tudo isso |
 | Fontes C do projeto | Os de `paths.sources` são compilados à parte, como C, e ligados ao teste; as flags só de C++ de `emulator.gcc_flags` ficam fora desse compile |
 
 O `crtbegin.o` registra os quadros de desenrolamento, e o `crtend.o` termina o `.eh_frame`. O `picolibc.specs` deixa os dois de fora, e sem eles um `throw` salta para o endereço 0 ou lê lixo no fim da tabela. Por isso o `crt0` do projeto (`paths.crt0`) não vale com C++, e o compile recusa essa combinação.
@@ -45,7 +45,7 @@ O `picolibc.specs` e um arquivo de specs que já o inclui não convivem na mesma
 
 Antes de compilar, o compile confere se a toolchain tem a `libstdc++.a` da variante (`-march` e `-mabi` do teste). Sem ela o teste falha com a mensagem `toolchain.cxx is true but the toolchain has no libstdc++.a for the variant -march=... -mabi=... (folder <multidir>): the toolchain must be built with libstdc++ for it`, e não com `cannot find -lstdc++` na ligação nem com `bits/c++config.h` ausente na compilação.
 
-A `libstdc++` pede ao runtime `getentropy`, `read`, `open` e `close` (pelo `std::random_device`, que todo programa com `new` ou exceção carrega) e as streams `stdout` e `stderr` (pelo tratador de `std::terminate`). As quatro funções saem prontas do `generate.syscalls` do [`memory_map`](memory_map.md), e as streams são as do `stdio.c` da plataforma.
+A `libstdc++` pede ao runtime `getentropy`, `read`, `open` e `close` (pelo `std::random_device`, que todo programa com `new` ou exceção carrega) e as streams `stdout` e `stderr` (pelo tratador de `std::terminate`). As quatro funções saem prontas do `generate.syscalls` do [`runtime_map`](runtime_map.md), e as streams são as do `stdio.c` da plataforma.
 
 Os atômicos ficam fora do escopo. O GCC não constrói a `libatomic` para `riscv32-unknown-elf`, então um `std::atomic` de 8 bytes, e qualquer `std::atomic` numa variante sem a extensão A, fica com `__atomic_*` sem definição na ligação.
 
@@ -122,49 +122,49 @@ Um programa linkado em `0x800` começa em `@00000200` (endereço de palavra), en
 
 ## 9. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_compiler_headers.py::test_canonical_march_no_ext` | Um teste sem cabeçalho de extensão resolve para a ISA base. |
-| `tests/test_compiler_headers.py::test_canonical_march_single_ext` | Uma letra de extensão é acrescentada à base. |
-| `tests/test_compiler_headers.py::test_canonical_march_order_independent` | As letras de extensão são ordenadas na ordem canônica. |
-| `tests/test_compiler_headers.py::test_parse_header_defaults` | Cabeçalhos ausentes voltam aos padrões. |
-| `tests/test_compiler_headers.py::test_parse_header_all_fields` | `RV32_EXT`, `RV32_TEST_KIND` e `RV32_TIMEOUT_S` são todos lidos. |
-| `tests/test_cli_compile.py::test_discover_tests_finds_c_and_asm_sorted_by_name` | Testes em C e assembly são encontrados e ordenados por nome. |
-| `tests/test_cli_compile.py::test_discover_tests_empty_when_no_folders` | Nenhuma pasta de testes resulta em nenhum teste. |
-| `tests/test_cli_compile.py::test_cmd_compile_mif_builds_every_kind` | Um teste C, um teste C de memória e um teste assembly compilam e entram no manifest. |
-| `tests/test_cli_compile.py::test_cmd_compile_only_builds_just_the_named_tests` | `--only` compila só os testes nomeados e o manifest lista apenas eles. |
-| `tests/test_cli_compile.py::test_cmd_compile_only_rejects_an_unknown_test` | `--only` com um nome inexistente termina com erro. |
-| `tests/test_cli_compile.py::test_cmd_compile_hex_builds_every_kind` | Os mesmos testes compilam para simulação. |
-| `tests/test_cli_compile.py::test_cmd_compile_hex_uses_the_verilog_format_when_configured` | `sim.hex_format: verilog` escreve o layout do `objcopy`. |
-| `tests/test_compiler_hex.py::test_elf_to_verilog_hex_keeps_the_real_word_address` | Uma imagem linkada em `0x800` começa em `@00000200`, sem preenchimento de zeros. |
-| `tests/test_compiler_libc.py::test_libc_flags_defaults_to_no_libc` | Sem `toolchain.libc`, os testes linkam com `-nostdlib`. |
-| `tests/test_compiler_libc.py::test_libc_flags_picolibc_keeps_sections_the_script_does_not_reach` | `picolibc` seleciona as specs e desliga a coleta de lixo de seções. |
-| `tests/test_compiler_libc.py::test_libc_flags_rejects_an_unknown_library` | Um valor desconhecido levanta um erro que cita a chave. |
-| `tests/test_compiler_libc.py::test_picolibc_provides_libc_functions` | Um teste que chama `strlen` linka com `picolibc` (pulado sem um GCC configurado com picolibc). |
-| `tests/test_compiler_libc.py::test_no_libc_leaves_libc_functions_undefined` | O mesmo teste falha no link com `none` (pulado sem um GCC configurado com picolibc). |
-| `tests/test_platform_runtime.py::test_compile_needs_no_crt0_or_linker_script` | Com um arquivo de especificação, um teste compila e linka sem `crt0` e sem linker script: o `_start` fica na base da flash e a rotina da memória de boot no endereço fixo dela. |
-| `tests/test_platform_runtime.py::test_cmd_compile_builds_every_kind_and_the_goldens` | Um teste C, um teste C de memória, um que retorna de `main`, um com dados inicializados e um em assembly compilam; o Spike gera o golden a partir da imagem montada com o substituto. |
-| `tests/test_platform_runtime.py::test_cmd_spike_run_passes_programs_that_return_from_main` | Os mesmos testes passam no Spike, inclusive os que retornam de `main` e o que confere `.data`, `.bss` e uma constante. |
-| `tests/test_platform_runtime.py::test_cmd_compile_hex_places_the_image_at_the_flash_base` | A imagem de simulação começa na base da memória de instruções. |
-| `tests/test_compiler_cxx.py::test_cxx_with_picolibc_is_on` | `cxx: true` com picolibc ou com um arquivo de specs liga o C++; sem picolibc, ou com um valor que não é booleano, é recusado. |
-| `tests/test_compiler_cxx.py::test_the_gxx_is_the_gcc_with_the_name_changed` | O `g++` sai do nome do `gcc`, ou de `toolchain.gxx`. |
-| `tests/test_compiler_cxx.py::test_cxx_flags_use_the_cpp_specs_and_linker_script` | As flags trazem o `picolibcpp.specs` e o `picolibcpp.ld`, salvo linker script do projeto. |
-| `tests/test_compiler_cxx.py::test_the_library_of_another_variant_is_refused` | A `libstdc++.a` da variante padrão que o driver devolve para outra variante não vale. |
-| `tests/test_compiler_cxx.py::test_a_variant_without_the_library_is_refused_by_name` | A recusa diz a variante e que a toolchain precisa da `libstdc++`. |
-| `tests/test_compiler_cxx.py::test_a_cxx_source_refuses_a_project_crt0` | `paths.crt0` com C++ é recusado antes de qualquer compilador. |
-| `tests/test_compiler_cxx.py::test_c_extras_drop_the_flags_only_cpp_takes` | As fontes C de um teste C++ são compiladas sem as flags só de C++. |
-| `tests/test_compiler_project_flags.py::test_cflags_must_be_a_list_of_strings` | `toolchain.cflags` e `paths.include_dirs` que não são lista de textos são recusados com a chave citada. |
-| `tests/test_compiler_project_flags.py::test_a_c_test_gets_the_cflags_and_every_include` | O teste em C e as fontes de `paths.sources` saem da mesma linha do gcc, com as `cflags` e todos os `-I`. |
-| `tests/test_compiler_project_flags.py::test_a_cxx_test_gives_the_cflags_to_its_c_extras_only` | Num teste C++, as `cflags` vão só às fontes C extras (sem as flags só de C++), e o fonte C++ fica com `cxx_options`. |
-| `tests/test_compiler_project_flags.py::test_a_project_without_the_keys_builds_the_same_line` | Sem as duas chaves, a linha do gcc só tem o `-I` do `include_dir`. |
-| `tests/test_compiler_cxx.py::test_discovery_finds_cc_and_cpp_tests` | Uma pasta com `src.cc` ou `src.cpp` é um teste. |
-| `tests/test_cxx_generate.py::test_cxx_specs_register_the_unwind_frames` | O arquivo de specs com `cxx: true` liga `crtbegin` e `crtend` e escolhe o `crt0` direto. |
-| `tests/test_cxx_generate.py::test_cxx_false_is_the_c_specs_file` | Com `cxx` falso, o arquivo de specs é idêntico ao de C. |
-| `tests/test_cxx_generate.py::test_syscalls_are_the_stubs_the_libstdcxx_needs` | `generate.syscalls` escreve `getentropy`, `read`, `open` e `close`, cada uma com `ENOSYS`. |
-| `tests/test_cxx_generate.py::test_syscalls_are_for_cxx_only` | `generate.syscalls` sem `cxx: true` em algum arquivo de specs é recusado. |
-| `tests/test_cxx_runtime.py::test_cxx_programs_run` | Construtor global, virtual com `new` e `delete`, `std::array` e `std::vector` passam no Spike em `rv32i` e `rv32im` (pulado sem uma toolchain com `libstdc++`). |
-| `tests/test_cxx_runtime.py::test_throw_and_catch_run_the_destructors` | Um `throw` é capturado e destrói os locais, pelos quadros que o `crtbegin` registra. |
-| `tests/test_cxx_runtime.py::test_no_exceptions_no_rtti_runs` | `-fno-exceptions -fno-rtti` ainda liga e roda. |
+| Comportamento verificado |
+| :--- |
+| Um teste sem cabeçalho de extensão resolve para a ISA base. |
+| Uma letra de extensão é acrescentada à base. |
+| As letras de extensão são ordenadas na ordem canônica. |
+| Cabeçalhos ausentes voltam aos padrões. |
+| `RV32_EXT`, `RV32_TEST_KIND` e `RV32_TIMEOUT_S` são todos lidos. |
+| Testes em C e assembly são encontrados e ordenados por nome. |
+| Nenhuma pasta de testes resulta em nenhum teste. |
+| Um teste C, um teste C de memória e um teste assembly compilam e entram no manifest. |
+| `--only` compila só os testes nomeados e o manifest lista apenas eles. |
+| `--only` com um nome inexistente termina com erro. |
+| Os mesmos testes compilam para simulação. |
+| `sim.hex_format: verilog` escreve o layout do `objcopy`. |
+| Uma imagem linkada em `0x800` começa em `@00000200`, sem preenchimento de zeros. |
+| Sem `toolchain.libc`, os testes linkam com `-nostdlib`. |
+| `picolibc` seleciona as specs e desliga a coleta de lixo de seções. |
+| Um valor desconhecido levanta um erro que cita a chave. |
+| Um teste que chama `strlen` linka com `picolibc` (pulado sem um GCC configurado com picolibc). |
+| O mesmo teste falha no link com `none` (pulado sem um GCC configurado com picolibc). |
+| Com um arquivo de especificação, um teste compila e linka sem `crt0` e sem linker script: o `_start` fica na base da flash e a rotina da memória de boot no endereço fixo dela. |
+| Um teste C, um teste C de memória, um que retorna de `main`, um com dados inicializados e um em assembly compilam; o Spike gera o golden a partir da imagem montada com o substituto. |
+| Os mesmos testes passam no Spike, inclusive os que retornam de `main` e o que confere `.data`, `.bss` e uma constante. |
+| A imagem de simulação começa na base da memória de instruções. |
+| `cxx: true` com picolibc ou com um arquivo de specs liga o C++; sem picolibc, ou com um valor que não é booleano, é recusado. |
+| O `g++` sai do nome do `gcc`, ou de `toolchain.gxx`. |
+| As flags trazem o `picolibcpp.specs` e o `picolibcpp.ld`, salvo linker script do projeto. |
+| A `libstdc++.a` da variante padrão que o driver devolve para outra variante não vale. |
+| A recusa diz a variante e que a toolchain precisa da `libstdc++`. |
+| `paths.crt0` com C++ é recusado antes de qualquer compilador. |
+| As fontes C de um teste C++ são compiladas sem as flags só de C++. |
+| `toolchain.cflags` e `paths.include_dirs` que não são lista de textos são recusados com a chave citada. |
+| O teste em C e as fontes de `paths.sources` saem da mesma linha do gcc, com as `cflags` e todos os `-I`. |
+| Num teste C++, as `cflags` vão só às fontes C extras (sem as flags só de C++), e o fonte C++ fica com `cxx_options`. |
+| Sem as duas chaves, a linha do gcc só tem o `-I` do `include_dir`. |
+| Uma pasta com `src.cc` ou `src.cpp` é um teste. |
+| O arquivo de specs com `cxx: true` liga `crtbegin` e `crtend` e escolhe o `crt0` direto. |
+| Com `cxx` falso, o arquivo de specs é idêntico ao de C. |
+| `generate.syscalls` escreve `getentropy`, `read`, `open` e `close`, cada uma com `ENOSYS`. |
+| `generate.syscalls` sem `cxx: true` em algum arquivo de specs é recusado. |
+| Construtor global, virtual com `new` e `delete`, `std::array` e `std::vector` passam no Spike em `rv32i` e `rv32im` (pulado sem uma toolchain com `libstdc++`). |
+| Um `throw` é capturado e destrói os locais, pelos quadros que o `crtbegin` registra. |
+| `-fno-exceptions -fno-rtti` ainda liga e roda. |
 
 ## 10. Uso
 

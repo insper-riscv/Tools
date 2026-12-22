@@ -62,25 +62,25 @@ As memórias simuladas são vetores de sinais, que o GHDL aloca na pilha. Antes 
 
 Os testes são pulados quando o GHDL não está disponível.
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_sim_runner.py::test_sim_runner_reports_pass` | Um DUT cujo teste passa é reportado como passou. |
-| `tests/test_sim_runner.py::test_sim_runner_reports_fail` | Um DUT cujo teste falha é reportado como falhou. |
-| `tests/test_sim_runner_results.py` | O `results.xml` de uma execução anterior é apagado antes de simular, então uma simulação que quebra não é reportada como passou. |
-| `tests/test_sim_runner.py::test_sim_runner_parameters_reach_ghdl` | `sim.parameters` viram generics VHDL na etapa de execução do GHDL. |
-| `tests/test_sim_runner.py::test_sim_runner_libraries_flags_run_files_and_env` | Uma biblioteca analisada à parte é encontrada, `sim.ghdl_flags` chegam a ela, `sim.run_files` caem no diretório de execução e `sim.env` chega ao módulo cocotb. |
-| `tests/test_sim_runner.py::test_sim_runner_env_reaches_the_test_module` | Um valor esperado errado em `sim.env` faz o teste falhar, então o teste anterior prova que o valor chega. |
-| `tests/test_sim_config_pkg.py::test_the_profile_copy_takes_the_place_of_the_file` | O `config_pkg` do perfil troca o `config_pkg.vhd` das fontes na mesma posição e o resto fica como está. |
-| `tests/test_sim_config_pkg.py::test_an_empty_text_keeps_the_sources` | Sem `sim.config_pkg` as fontes não mudam. |
-| `tests/test_sim_config_pkg.py::test_a_text_with_no_file_to_replace_is_refused` | Um `sim.config_pkg` sem `config_pkg.vhd` nas fontes é recusado. |
-| `tests/test_config_from_platform.py::test_the_profile_reaches_the_core_through_the_config_pkg` | A base E e as extensões do perfil saem como constantes do `sim.config_pkg`, não como `sim.parameters`. |
-| `tests/test_sim_runner_python_path.py::test_extend_python_path_adds_the_root_relative_entries_once` | As entradas de `sim.python_path` (e a raiz do projeto) entram uma vez no `sys.path`, antes do que já está lá. |
-| `tests/test_sim_runner.py::test_build_libraries_needs_the_flags_the_library_needs` | Uma biblioteca que exige `-fsynopsys` não é analisada sem ele. |
-| `tests/test_sim_runner.py::test_expand_env_replaces_variables` | `$VAR` e `${VAR}` num caminho são substituídos a partir do ambiente. |
-| `tests/test_sim_runner.py::test_expand_env_rejects_an_unset_variable` | Uma variável não definida é um erro que a nomeia. |
-| `tests/test_sim_runner.py::test_run_suite_isolates_work_directories_by_simulation_profile` | Configurações `sim` diferentes que compartilham um toplevel usam diretórios de trabalho distintos do GHDL, enquanto repetir o mesmo perfil reaproveita seu caminho estável. |
-| `tests/test_sim_memories.py` | O limite de pilha sobe até o máximo. |
-| `tests/test_config_extends.py` | O `extends:` mescla por cima da base, substitui listas, é relativo ao arquivo que o declara, rejeita um laço e deixa uma configuração sem ele inalterada. |
+| Comportamento verificado |
+| :--- |
+| Um DUT cujo teste passa é reportado como passou. |
+| Um DUT cujo teste falha é reportado como falhou. |
+| O `results.xml` de uma execução anterior é apagado antes de simular, então uma simulação que quebra não é reportada como passou. |
+| `sim.parameters` viram generics VHDL na etapa de execução do GHDL. |
+| Uma biblioteca analisada à parte é encontrada, `sim.ghdl_flags` chegam a ela, `sim.run_files` caem no diretório de execução e `sim.env` chega ao módulo cocotb. |
+| Um valor esperado errado em `sim.env` faz o teste falhar, então o teste anterior prova que o valor chega. |
+| O `config_pkg` do perfil troca o `config_pkg.vhd` das fontes na mesma posição e o resto fica como está. |
+| Sem `sim.config_pkg` as fontes não mudam. |
+| Um `sim.config_pkg` sem `config_pkg.vhd` nas fontes é recusado. |
+| A base E e as extensões do perfil saem como constantes do `sim.config_pkg`, não como `sim.parameters`. |
+| As entradas de `sim.python_path` (e a raiz do projeto) entram uma vez no `sys.path`, antes do que já está lá. |
+| Uma biblioteca que exige `-fsynopsys` não é analisada sem ele. |
+| `$VAR` e `${VAR}` num caminho são substituídos a partir do ambiente. |
+| Uma variável não definida é um erro que a nomeia. |
+| Configurações `sim` diferentes que compartilham um toplevel usam diretórios de trabalho distintos do GHDL, enquanto repetir o mesmo perfil reaproveita seu caminho estável. |
+| O limite de pilha sobe até o máximo. |
+| O `extends:` mescla por cima da base, substitui listas, é relativo ao arquivo que o declara, rejeita um laço e deixa uma configuração sem ele inalterada. |
 
 ## 6. Uso
 

@@ -16,6 +16,16 @@ from riscv_tools.cli.toolchain import (
     spike_target,
     syscalls_sources,
 )
+from riscv_tools.config_schema import (
+    Compilers,
+    toolchain_of,
+    view,
+)
+from riscv_tools.config_views import (
+    DataMemory,
+    EmulatorKeys,
+    SpikeTools,
+)
 
 
 def spike_elf(
@@ -66,7 +76,9 @@ def spike_elf(
     # - Sem nenhum dos dois, reusa build_dir/{name}.elf.
     golden_linker = optional_path(cfg, root, "golden_linker_script")
     boot_memory_src = optional_path(cfg, root, "boot_memory")
-    spike_sources = [root / s for s in cfg["emulator"].get("sources", [])]
+    spike_sources = [
+        root / s for s in view(cfg, "emulator", EmulatorKeys).sources
+    ]
     legacy_combined = golden_linker is not None and boot_memory_src is not None
     if spike_sources or legacy_combined:
         elf_path = build_dir / f"{name}.golden.elf"
@@ -86,7 +98,7 @@ def spike_elf(
                     *spike_sources,
                     *syscalls_sources(cfg, root),
                 ],
-                link_flags=list(cfg["emulator"].get("gcc_flags", [])),
+                link_flags=list(view(cfg, "emulator", EmulatorKeys).gcc_flags),
             ),
         )
         compiler_mod.compile_test(setup, src, f"{name}.golden", build_dir)
@@ -130,16 +142,16 @@ def generate_c_golden(
     elf_path = spike_elf(cfg, name, build_dir, root, test.src)
 
     addr_start, addr_end = golden_generator.symbol_range(
-        cfg["toolchain"]["nm"], elf_path, "results"
+        view(cfg, "toolchain", Compilers).nm, elf_path, "results"
     )
     golden = golden_generator.generate_golden(
         spike_target(
-            cfg, test.march, cfg["emulator"].get("entry_symbol", "_start")
+            cfg, test.march, view(cfg, "emulator", SpikeTools).entry_symbol
         ),
         elf_path,
         (addr_start, addr_end),
-        data_base=cfg["memory"]["data_base"],
-        timeout_s=cfg["emulator"]["timeout_s"],
+        data_base=view(cfg, "memory", DataMemory).data_base,
+        timeout_s=view(cfg, "emulator", SpikeTools).timeout_s,
     )
     golden_path = build_dir / f"{name}.golden.json"
     golden_generator.write_golden_json(golden, golden_path)
@@ -175,7 +187,7 @@ def write_sim_hex(
     """
     if cfg["sim"]["hex_format"] == "verilog":
         compiler_mod.elf_to_verilog_hex(
-            cfg["toolchain"], stem.with_suffix(".elf"), hex_
+            toolchain_of(cfg), stem.with_suffix(".elf"), hex_
         )
     else:
         bin_to_image.bin_to_hex(bin_, hex_, pad_words=pad_words)

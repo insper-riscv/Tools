@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from support import GCC
+from support import GCC, tc
 
 from riscv_tools.compiler import CxxLibraryMissingError, require_libstdcxx
 
@@ -52,7 +52,7 @@ def has_libstdcxx(march: str) -> bool:
         Falso sem a biblioteca ou sem o GCC.
     """
     try:
-        require_libstdcxx({"gcc": GCC}, march, "ilp32")
+        require_libstdcxx(tc({"gcc": GCC}), march, "ilp32")
     except (
         CxxLibraryMissingError,
         FileNotFoundError,

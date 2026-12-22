@@ -15,20 +15,19 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import check_equal, check_in, check_not_in
 from test_board_fit import TABLE
 
 from riscv_tools import (
     board_check,
     instruction_images,
-    memory_map,
     quartus_program,
 )
 from riscv_tools.app_api.bank_choice import entry_address
 from riscv_tools.board_inputs import InputError
 from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
-from riscv_tools.memory_map import banks as banks_of
+from riscv_tools.memory_choice import banks as banks_of
+from riscv_tools.memory_choice.memory import parse_override
 from riscv_tools.memory_map import (
     config_from_platform,
     load_platform,
@@ -36,6 +35,7 @@ from riscv_tools.memory_map import (
 )
 from riscv_tools.memory_map.parts import linked_bytes, parts
 from riscv_tools.quartus_program import core as program_core
+from riscv_tools.run_overrides import RunOverrides
 from riscv_tools.sdram_windows import windows_from_platform
 
 KIB = 1024
@@ -81,19 +81,19 @@ def _emulated_pair() -> list[dict[str, Any]]:
 def test_the_bases_left_out_follow_one_another(tmp_path: Path) -> None:
     """A primeira vem depois do boot e a segunda depois da primeira."""
     platform = load_platform(_write(tmp_path, _emulated_pair()))
-    check_equal(
-        [(p.base, p.size, p.storage_bytes) for p in parts(platform)],
-        [(0x1000, 64 * KIB, 128 * KIB), (0x11000, 32 * KIB, 32 * KIB)],
-    )
+    assert [(p.base, p.size, p.storage_bytes) for p in parts(platform)] == [
+        (0x1000, 64 * KIB, 128 * KIB),
+        (0x11000, 32 * KIB, 32 * KIB),
+    ]
     flash = platform["regions"][1]
-    check_equal((flash["base"], flash["size"]), (0x1000, 96 * KIB))
-    check_equal(map_problems(tmp_path / "platform.yaml"), "")
+    assert (flash["base"], flash["size"]) == (0x1000, 96 * KIB)
+    assert map_problems(tmp_path / "platform.yaml") == ""
 
 
 def test_one_memory_has_no_parts(tmp_path: Path) -> None:
     """O caminho de uma memória só fica o mesmo."""
     platform = load_platform(_write(tmp_path, [_first("emulated")]))
-    check_equal(parts(platform), [])
+    assert parts(platform) == []
 
 
 @pytest.mark.parametrize(
@@ -128,7 +128,7 @@ def test_a_chip_appears_once(tmp_path: Path, kind: str) -> None:
 def test_an_asic_has_one_instruction_memory(tmp_path: Path) -> None:
     """O topo ASIC não tem o decodificador."""
     path = _write(tmp_path, _emulated_pair(), target="asic")
-    check_in("an ASIC platform has one", map_problems(path))
+    assert "an ASIC platform has one" in map_problems(path)
 
 
 def test_the_ram_on_the_chip_does_not_take_the_rom_off(
@@ -136,13 +136,10 @@ def test_the_ram_on_the_chip_does_not_take_the_rom_off(
 ) -> None:
     """`--memory instr=int` não cabe com várias memórias."""
     path = _write(tmp_path, _emulated_pair())
-    platform = load_platform(path)
-    try:
-        memory_map.set_memory_override("instr=int,icache=off")
-        found = " ".join(str(p) for p in validate_platform(platform))
-    finally:
-        memory_map.set_memory_override(None)
-    check_in("instruction memories need on_bus: true", found)
+    overrides = RunOverrides(memory=parse_override("instr=int,icache=off"))
+    platform = load_platform(path, overrides)
+    found = " ".join(str(p) for p in validate_platform(platform))
+    assert "instruction memories need on_bus: true" in found
 
 
 def test_the_banks_stay_inside_the_first_memory(tmp_path: Path) -> None:
@@ -154,8 +151,8 @@ def test_the_banks_stay_inside_the_first_memory(tmp_path: Path) -> None:
     flash = {"region": "INSTR", "banks": banks}
     path = _write(tmp_path, _emulated_pair(), instr_banks=flash)
     found = " ".join(str(p) for p in banks_of.problems(load_platform(path)))
-    check_in("instruction bank B", found)
-    check_not_in("instruction bank A", found)
+    assert "instruction bank B" in found
+    assert "instruction bank A" not in found
 
 
 def _clocks(**more: int) -> dict[str, Any]:
@@ -183,9 +180,9 @@ def test_two_emulated_memories_get_the_decoder(tmp_path: Path) -> None:
         "soc_rst <= rst_sr(1) or flash_halt;",
         "rs_rdata(63 downto 32) <= em1_rdata;",
     )
-    check_equal([text for text in expected if text not in top], [])
-    check_equal(top.count("entity work.flash_jtag_shell"), 1)
-    check_in("memory 1 is loaded only", " ".join(result.warnings))
+    assert [text for text in expected if text not in top] == []
+    assert top.count("entity work.flash_jtag_shell") == 1
+    assert "memory 1 is loaded only" in " ".join(result.warnings)
 
 
 def test_a_nor_first_keeps_the_nor_backend(tmp_path: Path) -> None:
@@ -193,11 +190,11 @@ def test_a_nor_first_keeps_the_nor_backend(tmp_path: Path) -> None:
     listed = [_first("flash"), _segment("emulated", "64K")]
     path = _write(tmp_path, listed, clocks=_clocks(mem=100))
     top = top_of(generate_project(path))
-    check_in("unsigned(fx_addr) - to_unsigned(INSTR_BASE_KIB * 1024", top)
-    check_in("size_kib => (64, 64)", top)
-    check_in("rs_ready(0) <= fx_ready;", top)
-    check_in("fcmd_valid <= '0';", top)
-    check_not_in("ncmd_", top)
+    assert "unsigned(fx_addr) - to_unsigned(INSTR_BASE_KIB * 1024" in top
+    assert "size_kib => (64, 64)" in top
+    assert "rs_ready(0) <= fx_ready;" in top
+    assert "fcmd_valid <= '0';" in top
+    assert "ncmd_" not in top
 
 
 def test_a_nor_after_the_first_takes_no_commands(tmp_path: Path) -> None:
@@ -206,10 +203,10 @@ def test_a_nor_after_the_first_takes_no_commands(tmp_path: Path) -> None:
     path = _write(tmp_path, listed, clocks=_clocks(mem=100))
     result = generate_project(path)
     top = top_of(result)
-    check_in("unsigned(fx_addr) - to_unsigned(69632, 32)", top)
-    check_in("ncmd_valid <= '0';", top)
-    check_in("i_cmd_valid => ncmd_valid", top)
-    check_in("no tool writes it", " ".join(result.warnings))
+    assert "unsigned(fx_addr) - to_unsigned(69632, 32)" in top
+    assert "ncmd_valid <= '0';" in top
+    assert "i_cmd_valid => ncmd_valid" in top
+    assert "no tool writes it" in " ".join(result.warnings)
 
 
 def _emulated_and_sdram(
@@ -235,14 +232,15 @@ def test_the_sdram_segment_has_its_face_and_its_halt(
     """A SDRAM entra no decodificador como dado atrasado."""
     platform = _emulated_and_sdram(tmp_path)
     top = top_of(generate_project(tmp_path / "platform.yaml"))
-    check_in("late_rdata => (false, true)", top)
-    check_in("rs_ready(1) <= sf_ready;", top)
-    check_in("flash_halt <= em0_halt or sd_halt;", top)
-    check_in("sf_addr_c <= sf_addr;", top)
+    assert "late_rdata => (false, true)" in top
+    assert "rs_ready(1) <= sf_ready;" in top
+    assert "flash_halt <= em0_halt or sd_halt;" in top
+    assert "sf_addr_c <= sf_addr;" in top
     window = windows_from_platform(platform)["INSTR"]
-    check_equal(
-        (window.base, window.size, window.offset),
-        (0x11000, 64 * KIB, 0x11000),
+    assert (window.base, window.size, window.offset) == (
+        0x11000,
+        64 * KIB,
+        0x11000,
     )
 
 
@@ -252,11 +250,11 @@ def test_the_sdram_segment_shares_the_chip_with_the_ram(
     """Um controlador só, com os deslocamentos de cada um."""
     platform = _emulated_and_sdram(tmp_path, data="sdram")
     top = top_of(generate_project(tmp_path / "platform.yaml"))
-    check_equal(top.count("entity work.sdram_ctrl"), 1)
-    check_in("i_addr => rd_addr_c", top)
+    assert top.count("entity work.sdram_ctrl") == 1
+    assert "i_addr => rd_addr_c" in top
     windows = windows_from_platform(platform)
-    check_equal(windows["INSTR"].offset, 1024 * KIB)
-    check_equal(windows["DATA"].offset, 0)
+    assert windows["INSTR"].offset == 1024 * KIB
+    assert windows["DATA"].offset == 0
 
 
 def test_a_board_without_the_chip_is_refused(tmp_path: Path) -> None:
@@ -282,7 +280,7 @@ def test_each_emulated_memory_counts_in_the_fit(tmp_path: Path) -> None:
     _, found = board_check.fit_report(
         read_platform_file(path), "de0-cv", Catalog(boards, CHIPS)
     )
-    check_in("emulated memory needs", " ".join(str(f) for f in found))
+    assert "emulated memory needs" in " ".join(str(f) for f in found)
 
 
 def test_a_segment_bigger_than_its_chip_is_refused(tmp_path: Path) -> None:
@@ -299,12 +297,12 @@ def test_the_images_are_split_by_memory(tmp_path: Path) -> None:
     words[0x1000 // 4] = 0x11
     words[0x11000 // 4] = 0x22
     files = instruction_images.split(several, words)
-    check_equal(sorted(files), ["init.mif", "init_flash1.mif"])
-    check_in("DEPTH=32768;", files["init.mif"])
-    check_in("0400 : 00000011;", files["init.mif"])
-    check_not_in("00000022", files["init.mif"])
-    check_in("DEPTH=8192;", files["init_flash1.mif"])
-    check_in("0000 : 00000022;", files["init_flash1.mif"])
+    assert sorted(files) == ["init.mif", "init_flash1.mif"]
+    assert "DEPTH=32768;" in files["init.mif"]
+    assert "0400 : 00000011;" in files["init.mif"]
+    assert "00000022" not in files["init.mif"]
+    assert "DEPTH=8192;" in files["init_flash1.mif"]
+    assert "0000 : 00000022;" in files["init_flash1.mif"]
 
 
 def test_only_the_first_memory_is_written_at_run_time(
@@ -315,8 +313,8 @@ def test_only_the_first_memory_is_written_at_run_time(
     body = "    0000 : 00000001;\n    [0001..0007] : 00000000;"
     mif.write_text(f"DATA_RADIX=HEX;\nCONTENT BEGIN\n{body}\nEND;\n", "utf-8")
     cut = instruction_images.first_only(mif, 16)
-    check_equal(instruction_images.words_of(cut), [1, 0, 0, 0])
-    check_equal(instruction_images.first_only(mif, 32), mif)
+    assert instruction_images.words_of(cut) == [1, 0, 0, 0]
+    assert instruction_images.first_only(mif, 32) == mif
     mif.write_text(
         "DATA_RADIX=HEX;\nCONTENT BEGIN\n0005 : 00000002;\nEND;\n", "utf-8"
     )
@@ -332,7 +330,7 @@ def test_a_full_compile_splits_the_program_again(
     platform = _write(tmp_path, _emulated_pair(), config=names)
     cfg = config_from_platform(platform)
     several = instruction_images.emulated_of(cfg)
-    check_equal([p.index for p in several], [0, 1])
+    assert [p.index for p in several] == [0, 1]
     program = tmp_path / "program.mif"
     program.write_text(
         "DATA_RADIX=HEX;\nCONTENT BEGIN\n4400 : 00000022;\nEND;\n",
@@ -345,7 +343,7 @@ def test_a_full_compile_splits_the_program_again(
         quartus_program.MifInit("init.mif", program, tuple(several)),
     )
     second = (tmp_path / "init_flash1.mif").read_text("utf-8")
-    check_in("0000 : 00000022;", second)
+    assert "0000 : 00000022;" in second
 
 
 def _loose() -> list[dict[str, Any]]:
@@ -361,14 +359,14 @@ def test_later_memories_may_sit_anywhere_above(tmp_path: Path) -> None:
     """O envelope vai até a mais alta e o topo diz as bases."""
     path = _write(tmp_path, _loose())
     platform = load_platform(path)
-    check_equal([p.base for p in parts(platform)], [0x1000, 0x80000, 0x40000])
-    check_equal(platform["regions"][1]["size"], 0x88000 - 0x1000)
-    check_equal(linked_bytes(platform, 0x87000), 64 * KIB)
-    check_equal(map_problems(path), "")
+    assert [p.base for p in parts(platform)] == [0x1000, 0x80000, 0x40000]
+    assert platform["regions"][1]["size"] == 0x88000 - 0x1000
+    assert linked_bytes(platform, 0x87000) == 64 * KIB
+    assert map_problems(path) == ""
     top = top_of(generate_project(path))
-    check_in(
-        "bases_kib => (4, 512, 256), hole_wait => 3, size_kib => (64, 32, 32)",
-        top,
+    assert (
+        "bases_kib => (4, 512, 256), hole_wait => 3, size_kib => (64, 32, 32)"
+        in top
     )
 
 
@@ -376,7 +374,7 @@ def test_a_memory_above_the_ram_is_refused(tmp_path: Path) -> None:
     """A FLASH fica abaixo da RAM."""
     high = _segment("emulated", "4K", base=0x40000000)
     path = _write(tmp_path, [_first("emulated"), high])
-    check_in("overlap", map_problems(path))
+    assert "overlap" in map_problems(path)
 
 
 def test_the_linker_takes_the_whole_run_without_holes(
@@ -384,7 +382,7 @@ def test_the_linker_takes_the_whole_run_without_holes(
 ) -> None:
     """Sem buracos o linker usa todas as memórias."""
     platform = load_platform(_write(tmp_path, _emulated_pair()))
-    check_equal(linked_bytes(platform, 96 * KIB), 96 * KIB)
+    assert linked_bytes(platform, 96 * KIB) == 96 * KIB
 
 
 @pytest.mark.parametrize(("banked", "base"), [(False, 0x800), (True, 0x1000)])
@@ -403,11 +401,11 @@ def test_the_first_memory_follows_the_boot(
         platform["instr_banks"] = {"banks": [{"name": "A"}]}
     path = tmp_path / "platform.yaml"
     path.write_text(yaml.safe_dump(platform), "utf-8")
-    check_equal(load_platform(path)["regions"][1]["base"], base)
+    assert load_platform(path)["regions"][1]["base"] == base
     # Colada continua válida com os bancos.
     first["base"] = 0x800
     path.write_text(yaml.safe_dump(platform), "utf-8")
-    check_equal(load_platform(path)["regions"][1]["base"], 0x800)
+    assert load_platform(path)["regions"][1]["base"] == 0x800
     first["base"] = 0x2000
     path.write_text(yaml.safe_dump(platform), "utf-8")
     with pytest.raises(ValueError, match=rf"must be {base:#x}"):
@@ -422,4 +420,4 @@ def test_the_entry_without_a_base_is_after_the_boot() -> None:
             "instructions": [{"type": "emulated", "size": "64K"}],
         }
     }
-    check_equal(entry_address(document), "0x00001000")
+    assert entry_address(document) == "0x00001000"

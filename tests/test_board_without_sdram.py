@@ -7,7 +7,6 @@ import pytest
 import yaml
 from catalog_support import fresh_board, fresh_platform, write, write_catalog
 from multifpga_support import BOARDS, CHIPS, platform_file
-from support import check
 
 from riscv_tools.board_check import fit_report
 from riscv_tools.board_clocks import clock_plan
@@ -41,7 +40,7 @@ def test_the_fit_estimate_runs_without_the_memory(tmp_path: Path) -> None:
     platform = fresh_platform()
     platform["profile"] = "rv32i"
     report, findings = fit_report(platform, "bd", catalog)
-    check(report is not None, str(findings))
+    assert report is not None, str(findings)
 
 
 def test_the_generation_says_the_board_has_no_sdram(tmp_path: Path) -> None:

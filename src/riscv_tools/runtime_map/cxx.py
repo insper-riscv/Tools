@@ -20,6 +20,8 @@ generate:
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools.mapping_access import subdict
+
 _START = "*startfile:\ncrt0-hosted%O%s\n"
 _RENAME = "%rename link rv32imfpga_picolibc_link\n"
 _LINK = "\n*link:\n"
@@ -168,7 +170,7 @@ def render_syscalls(wanted: dict[str, Any], source: str) -> str:
         stubs são só para C++ e uma plataforma em C não os usa.
     """
     entries = [
-        cast(dict[str, Any], wanted.get("specs") or {}),
+        subdict(wanted, "specs"),
         *cast(list[dict[str, Any]], wanted.get("bank_specs") or []),
     ]
     if not any(wants_cxx(entry) for entry in entries):

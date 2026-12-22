@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check, check_equal, check_in
 
 from riscv_tools.memory_map import (
     load_platform,
@@ -96,21 +95,21 @@ def test_the_size_is_64_bytes_per_group(
 ) -> None:
     """Os grupos vêm dos pinos da placa."""
     platform = load_platform(_write(tmp_path, _leds(groups)))
-    check_equal(platform["_group_problems"], [])
+    assert not platform["_group_problems"]
     table = symbols(platform)
-    check_equal(table["LEDR.size"], 64 * count)
-    check_equal(table["LEDR.index"], 0)
+    assert table["LEDR.size"] == 64 * count
+    assert table["LEDR.index"] == 0
     window = 1 << (64 * count - 1).bit_length()
-    check_equal(table["LEDR.window"], window)
+    assert table["LEDR.window"] == window
 
 
 def test_the_runtime_header_has_the_base_of_each_group(tmp_path: Path) -> None:
     """`RV32_<NAME>_G<k>_BASE` é a base mais 64 bytes por grupo."""
     path = _write(tmp_path, _leds("pairs"))
     text = _write_runtime(tmp_path, path)
-    check_in("#define RV32_LEDR_BASE RV32_ADDRESS(0x80002000)", text)
-    check_in("#define RV32_LEDR_G0_BASE RV32_ADDRESS(0x80002000)", text)
-    check_in("#define RV32_LEDR_G4_BASE RV32_ADDRESS(0x80002100)", text)
+    assert "#define RV32_LEDR_BASE RV32_ADDRESS(0x80002000)" in text
+    assert "#define RV32_LEDR_G0_BASE RV32_ADDRESS(0x80002000)" in text
+    assert "#define RV32_LEDR_G4_BASE RV32_ADDRESS(0x80002100)" in text
 
 
 def _write_runtime(root: Path, platform: Path) -> str:
@@ -126,7 +125,7 @@ def test_a_pin_in_no_group_is_off_and_noted(tmp_path: Path) -> None:
     """A nota lista os pinos desligados por placa."""
     platform = load_platform(_write(tmp_path, _leds([[0, 1], [3]])))
     notes = memory_notes(platform)
-    check_in("pins [2, 4, 5, 6, 7, 8, 9] are off on board small", notes[0])
+    assert "pins [2, 4, 5, 6, 7, 8, 9] are off on board small" in notes[0]
 
 
 def test_roles_follow_one_another(tmp_path: Path) -> None:
@@ -140,11 +139,11 @@ def test_roles_follow_one_another(tmp_path: Path) -> None:
         }
     }
     platform = load_platform(_write(tmp_path, block))
-    check_equal(platform["_group_problems"], [])
+    assert not platform["_group_problems"]
     plan = platform["peripherals"][0]["plan"]["small"]
-    check_equal(plan["pins"], 14)
-    check_equal(plan["dirs"], [2] * 10 + [1] * 4)
-    check_equal(plan["active_low"], [False] * 10 + [True] * 4)
+    assert plan["pins"] == 14
+    assert plan["dirs"] == [2] * 10 + [1] * 4
+    assert plan["active_low"] == [False] * 10 + [True] * 4
 
 
 def test_the_display_block_has_one_group_per_digit_group(
@@ -159,8 +158,8 @@ def test_the_display_block_has_one_group_per_digit_group(
         }
     }
     platform = load_platform(_write(tmp_path, block))
-    check_equal(symbols(platform)["HEX.size"], 128)
-    check_equal(platform["peripherals"][0]["plan"]["small"]["pins"], 6)
+    assert symbols(platform)["HEX.size"] == 128
+    assert platform["peripherals"][0]["plan"]["small"]["pins"] == 6
 
 
 BAD_GROUPS: list[tuple[Any, str]] = [
@@ -206,10 +205,10 @@ def test_a_group_within_the_32_pin_limit_is_accepted(tmp_path: Path) -> None:
         boards=["big"],
     )
     platform = load_platform(path)
-    check_equal(platform["_group_problems"], [])
+    assert not platform["_group_problems"]
     platform = dict(platform)
     problems = [str(p) for p in validate_platform(platform)]
-    check_equal([p for p in problems if "G-" in p], [])
+    assert not [p for p in problems if "G-" in p]
 
 
 def test_a_role_the_board_lacks_is_refused(tmp_path: Path) -> None:
@@ -223,9 +222,8 @@ def test_a_role_the_board_lacks_is_refused(tmp_path: Path) -> None:
         }
     }
     platform = load_platform(_write(tmp_path, block, boards=["nano"]))
-    check_in(
-        "G-4 peripheral SW: board nano has no role switches",
-        str(platform["_group_problems"]),
+    assert "G-4 peripheral SW: board nano has no role switches" in str(
+        platform["_group_problems"]
     )
 
 
@@ -233,7 +231,7 @@ def test_every_board_of_the_platform_is_checked(tmp_path: Path) -> None:
     """O pino 12 só existe na placa big, e a small o recusa."""
     path = _write(tmp_path, _leds([[12]]), boards=["big", "small"])
     problems = load_platform(path)["_group_problems"]
-    check(any("G-1" in p and "10 pins" in p for p in problems), str(problems))
+    assert any("G-1" in p and "10 pins" in p for p in problems), str(problems)
 
 
 def test_boards_with_another_number_of_groups_are_refused(
@@ -242,7 +240,7 @@ def test_boards_with_another_number_of_groups_are_refused(
     """`solo` dá 18 grupos em uma placa e 10 na outra."""
     path = _write(tmp_path, _leds("solo"), boards=["big", "small"])
     problems = load_platform(path)["_group_problems"]
-    check(any("G-6" in p for p in problems), str(problems))
+    assert any("G-6" in p for p in problems), str(problems)
 
 
 def test_a_required_role_with_every_pin_off_is_a_warning(
@@ -255,7 +253,7 @@ def test_a_required_role_with_every_pin_off_is_a_warning(
         io={"leds": {"count": 10, "need": "required"}},
     )
     notes = memory_notes(load_platform(path))
-    check(any(n.startswith("warning: role leds") for n in notes), str(notes))
+    assert any(n.startswith("warning: role leds") for n in notes), str(notes)
 
 
 def test_the_size_cannot_be_written(tmp_path: Path) -> None:
@@ -289,8 +287,7 @@ def test_a_block_round_trips_through_the_test_writer(tmp_path: Path) -> None:
     """`to_layout` grava de volta o tipo, o papel e os grupos."""
     platform = load_platform(_write(tmp_path, _leds("pairs")))
     written = to_layout({"peripherals": platform["peripherals"]})
-    check_equal(
-        written["peripherals"],
+    assert written["peripherals"] == (
         {
             "LEDR": {
                 "kind": "gpio",
@@ -298,7 +295,7 @@ def test_a_block_round_trips_through_the_test_writer(tmp_path: Path) -> None:
                 "groups": "pairs",
                 "role": "leds",
             }
-        },
+        }
     )
 
 
@@ -320,7 +317,7 @@ def test_the_platform_header_of_the_tests_is_generated(tmp_path: Path) -> None:
         "#define RV32_LEDR_G4_BASE 0x80002100",
         "#define RVMODEL_HALT_PASS",
     ):
-        check_in(line, text)
+        assert line in text
 
 
 def test_the_roles_of_general_use_number_their_pins_by_group(
@@ -342,10 +339,10 @@ def test_the_roles_of_general_use_number_their_pins_by_group(
         },
     }
     platform = load_platform(_write(tmp_path, block, boards=["wide"]))
-    check_equal(platform["_group_problems"], [])
+    assert not platform["_group_problems"]
     plans = [p["plan"]["wide"] for p in platform["peripherals"]]
-    check_equal(plans[0]["pins"], 72)
-    check_equal(plans[0]["dirs"], [0] * 72)
-    check_equal(plans[1]["pins"], 21)
-    check_equal(len(plans[1]["groups"]), 11)
-    check_equal(symbols(platform)["HSMC.size"], 11 * 64)
+    assert plans[0]["pins"] == 72
+    assert plans[0]["dirs"] == [0] * 72
+    assert plans[1]["pins"] == 21
+    assert len(plans[1]["groups"]) == 11
+    assert symbols(platform)["HSMC.size"] == 11 * 64

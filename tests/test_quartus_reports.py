@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check, check_equal
 
 from riscv_tools import quartus_reports as qr
 
@@ -34,22 +33,22 @@ def read(name: str) -> str:
 def test_the_fit_summary_gives_each_resource_with_its_capacity() -> None:
     """O resumo do ajuste dá cada recurso com a capacidade."""
     usage = qr.parse_summary(read("core_fpga_sdram.fit.summary"))
-    check_equal(usage.logic_unit, "alm")
-    check_equal(usage.logic, qr.Quantity(4354, 18480))
-    check_equal(usage.ram_bits, qr.Quantity(544768, 3153920))
-    check_equal(usage.ram_blocks, qr.Quantity(72, 308))
-    check_equal(usage.multipliers, qr.Quantity(0, 66))
-    check_equal(usage.plls, qr.Quantity(1, 4))
-    check_equal(usage.pins, qr.Quantity(93, 224))
-    check_equal(usage.meta["device"], "5CEBA4F23C7")
-    check(qr.succeeded(usage))
+    assert usage.logic_unit == "alm"
+    assert usage.logic == qr.Quantity(4354, 18480)
+    assert usage.ram_bits == qr.Quantity(544768, 3153920)
+    assert usage.ram_blocks == qr.Quantity(72, 308)
+    assert usage.multipliers == qr.Quantity(0, 66)
+    assert usage.plls == qr.Quantity(1, 4)
+    assert usage.pins == qr.Quantity(93, 224)
+    assert usage.meta["device"] == "5CEBA4F23C7"
+    assert qr.succeeded(usage)
 
 
 def test_the_synthesis_summary_has_no_logic_line() -> None:
     """O resumo da síntese deixa a lógica como N/A."""
     usage = qr.parse_summary(read("core_fpga_sdram.map.summary"))
-    check(usage.logic is None)
-    check_equal(usage.pins, qr.Quantity(93, None))
+    assert usage.logic is None
+    assert usage.pins == qr.Quantity(93, None)
 
 
 def test_the_map_report_gives_the_alm_estimate() -> None:
@@ -57,29 +56,29 @@ def test_the_map_report_gives_the_alm_estimate() -> None:
     usage = qr.parse_map_report(
         read("core_fpga_sdram.map.rpt"), read("core_fpga_sdram.map.summary")
     )
-    check_equal(usage.logic, qr.Quantity(4638, None))
-    check_equal(usage.logic_unit, "alm")
-    check_equal(usage.registers, 5191)
-    check_equal(usage.plls, qr.Quantity(1, None))
-    check_equal(usage.meta["version"][:11], "25.1std.0 B")
+    assert usage.logic == qr.Quantity(4638, None)
+    assert usage.logic_unit == "alm"
+    assert usage.registers == 5191
+    assert usage.plls == qr.Quantity(1, None)
+    assert usage.meta["version"][:11] == "25.1std.0 B"
 
 
 def test_the_hierarchy_is_read_with_its_depth() -> None:
     """A hierarquia é lida com a profundidade."""
     usage = qr.parse_map_report(read("core_fpga_sdram.map.rpt"))
     top = usage.entities[0]
-    check_equal((top.name, top.depth, top.luts), ("core_fpga_sdram", 0, 5909))
+    assert (top.name, top.depth, top.luts) == ("core_fpga_sdram", 0, 5909)
     child = usage.entities[1]
-    check_equal((child.depth, child.memory_bits), (1, 16384))
+    assert (child.depth, child.memory_bits) == (1, 16384)
 
 
 def test_a_logic_element_family_is_read_too() -> None:
     """Família de elementos lógicos é lida em LE e mult. de 9 bits."""
     usage = qr.parse_summary(LE_FIT)
-    check_equal(usage.logic_unit, "le")
-    check_equal(usage.logic, qr.Quantity(22901, 22320))
-    check_equal(usage.multipliers, qr.Quantity(140, 132))
-    check_equal(usage.ram_bits, qr.Quantity(612000, 608256))
+    assert usage.logic_unit == "le"
+    assert usage.logic == qr.Quantity(22901, 22320)
+    assert usage.multipliers == qr.Quantity(140, 132)
+    assert usage.ram_bits == qr.Quantity(612000, 608256)
 
 
 def test_the_fit_report_table_is_the_fallback() -> None:
@@ -95,8 +94,8 @@ def test_the_fit_report_table_is_the_fallback() -> None:
         "+------+------+-----+\n"
     )
     usage = qr.parse_fit_report(table)
-    check_equal(usage.logic, qr.Quantity(4354, 18480))
-    check_equal(usage.pins, qr.Quantity(93, 224))
+    assert usage.logic == qr.Quantity(4354, 18480)
+    assert usage.pins == qr.Quantity(93, 224)
 
 
 @pytest.mark.parametrize("text", ["", "nothing here\n"])

@@ -5,10 +5,6 @@ from pathlib import Path
 
 import pytest
 from support import (
-    check_equal,
-    check_false,
-    check_in,
-    check_not_in,
     run_check_tree_main,
 )
 
@@ -32,7 +28,7 @@ def _purity(root: Path, kind: str = "memory") -> list[str]:
 def test_a_portable_tree_passes(tmp_path: Path) -> None:
     """Arquivo sem nome de placa, família ou primitiva fica limpo."""
     _write(tmp_path, "src/ram.vhd", "-- a RAM that obeys the contract\n")
-    check_equal(_purity(tmp_path), [])
+    assert not _purity(tmp_path)
 
 
 @pytest.mark.parametrize(
@@ -53,9 +49,9 @@ def test_a_vendor_primitive_outside_a_vendor_folder_fails(
     """Cada primitiva dos dados é relatada com arquivo e linha."""
     _write(tmp_path, "src/ram.vhd", f"entity ram is\nu: {term}\n")
     problems = _purity(tmp_path)
-    check_equal(len(problems), 1)
-    check_in("purity src/ram.vhd:2:", problems[0])
-    check_in(term.split("_", maxsplit=1)[0], problems[0])
+    assert len(problems) == 1
+    assert "purity src/ram.vhd:2:" in problems[0]
+    assert term.split("_", maxsplit=1)[0] in problems[0]
 
 
 @pytest.mark.parametrize(
@@ -67,8 +63,8 @@ def test_a_board_name_fails_in_any_spelling(
     """Caixa, hífen, sublinhado e sem separador dão a mesma placa."""
     _write(tmp_path, "src/top.vhd", f"-- for the {spelling} board\n")
     problems = _purity(tmp_path)
-    check_equal(len(problems), 1)
-    check_in("boards:", problems[0])
+    assert len(problems) == 1
+    assert "boards:" in problems[0]
 
 
 def test_a_family_a_device_and_an_idcode_fail(tmp_path: Path) -> None:
@@ -80,7 +76,7 @@ def test_a_family_a_device_and_an_idcode_fail(tmp_path: Path) -> None:
         '-- MAX 10\nconstant i : std_logic_vector := x"02B050DD";\n',
     )
     groups = [line.split(":")[2].strip() for line in _purity(tmp_path)]
-    check_equal(sorted(groups), ["devices", "families", "families", "idcodes"])
+    assert sorted(groups) == ["devices", "families", "families", "idcodes"]
 
 
 def test_a_vendor_folder_is_exempt_at_any_depth(tmp_path: Path) -> None:
@@ -89,9 +85,9 @@ def test_a_vendor_folder_is_exempt_at_any_depth(tmp_path: Path) -> None:
     _write(tmp_path, "src/block_ram/altera/ram.vhd", text)
     _write(tmp_path, "src/boards/de0-cv/top.vhd", text)
     _write(tmp_path, "src/Altera/ram.vhd", text)
-    check_equal(_purity(tmp_path), [])
+    assert not _purity(tmp_path)
     _write(tmp_path, "src/alteras/ram.vhd", text)
-    check_equal(len(_purity(tmp_path)), 3)
+    assert len(_purity(tmp_path)) == 3
 
 
 def test_a_word_that_only_looks_like_a_term_passes(tmp_path: Path) -> None:
@@ -102,7 +98,7 @@ def test_a_word_that_only_looks_like_a_term_passes(tmp_path: Path) -> None:
         "-- a alteração altera o valor do codede0 e do reade0cv2\n"
         "-- fale-de0 cyclonic\n",
     )
-    check_equal(_purity(tmp_path), [])
+    assert not _purity(tmp_path)
 
 
 def test_only_the_listed_suffixes_are_read(tmp_path: Path) -> None:
@@ -111,19 +107,18 @@ def test_only_the_listed_suffixes_are_read(tmp_path: Path) -> None:
     _write(tmp_path, "src/top.qsf", "set_global_assignment DE0-CV\n")
     _write(tmp_path, "src/pll.v", "altera_pll p();\n")
     problems = _purity(tmp_path)
-    check_equal(len(problems), 1)
-    check_in("src/pll.v:1:", problems[0])
+    assert len(problems) == 1
+    assert "src/pll.v:1:" in problems[0]
 
 
 def test_the_first_line_and_the_count_are_reported(tmp_path: Path) -> None:
     """Vários achados de um termo num arquivo dão um problema."""
     _write(tmp_path, "src/a.vhd", "x\naltpll\naltpll\nx\naltpll\n")
-    check_equal(
-        _purity(tmp_path),
+    assert _purity(tmp_path) == (
         [
-            "purity src/a.vhd:2: primitives:altpll* (3x) "
-            "outside the vendor folders"
-        ],
+            "purity src/a.vhd:2: primitives:altpll* (3x) outside the vendor "
+            "folders"
+        ]
     )
 
 
@@ -142,8 +137,8 @@ def test_an_exception_excuses_a_file_a_folder_or_a_pattern(
         "      src/gen/top_*.vhd: generated\n",
     )
     problems = _purity(tmp_path)
-    check_equal(len(problems), 1)
-    check_in("src/c.vhd", problems[0])
+    assert len(problems) == 1
+    assert "src/c.vhd" in problems[0]
 
 
 def test_an_exception_needs_a_justification_and_a_file(
@@ -159,9 +154,9 @@ def test_an_exception_needs_a_justification_and_a_file(
         "      src/gone.vhd: moved\n",
     )
     problems = _purity(tmp_path)
-    check_in("purity exception src/a.vhd has no justification", problems)
-    check_in("purity exception src/gone.vhd excuses no file", problems)
-    check_equal(len(problems), 2)
+    assert "purity exception src/a.vhd has no justification" in problems
+    assert "purity exception src/gone.vhd excuses no file" in problems
+    assert len(problems) == 2
 
 
 def test_the_repository_adds_terms_folders_and_suffixes(
@@ -171,7 +166,7 @@ def test_the_repository_adds_terms_folders_and_suffixes(
     _write(tmp_path, "src/a.vhd", "-- my-board\n")
     _write(tmp_path, "src/vendor-x/b.vhd", "altpll my-board\n")
     _write(tmp_path, "src/c.tcl", "my-board\n")
-    check_equal(len(_purity(tmp_path)), 1)
+    assert len(_purity(tmp_path)) == 1
     _write(
         tmp_path,
         "paths.yaml",
@@ -179,11 +174,11 @@ def test_the_repository_adds_terms_folders_and_suffixes(
         "    vendor_folders: [vendor-x]\n    suffixes: [.tcl]\n",
     )
     problems = _purity(tmp_path)
-    check_equal(len(problems), 2)
-    check_in("src/a.vhd", problems[0])
-    check_in("src/c.tcl", problems[1])
+    assert len(problems) == 2
+    assert "src/a.vhd" in problems[0]
+    assert "src/c.tcl" in problems[1]
     _write(tmp_path, "src/d.vhd", "altpll\n")
-    check_equal(len(_purity(tmp_path)), 3)
+    assert len(_purity(tmp_path)) == 3
 
 
 def test_the_terms_come_from_the_data_file(
@@ -201,9 +196,9 @@ def test_the_terms_come_from_the_data_file(
     _write(repo, "src/maker/b.vhd", "zebra\n")
     _write(repo, "src/z.vhd", "zebra\n")
     problems = _purity(repo)
-    check_equal(len(problems), 1)
-    check_in("boards:zebra", problems[0])
-    check_not_in("altpll", problems[0])
+    assert len(problems) == 1
+    assert "boards:zebra" in problems[0]
+    assert "altpll" not in problems[0]
 
 
 def test_a_submodule_is_left_to_its_own_repository(tmp_path: Path) -> None:
@@ -214,15 +209,15 @@ def test_a_submodule_is_left_to_its_own_repository(tmp_path: Path) -> None:
         ".gitmodules",
         '[submodule "c"]\n\tpath = src/common\n\turl = x/Common-Components\n',
     )
-    check_equal(_purity(tmp_path), [])
+    assert not _purity(tmp_path)
 
 
 def test_the_rule_is_opt_in_and_for_the_vhdl_kinds(tmp_path: Path) -> None:
     """A execução padrão a omite, e tipos sem VHDL a recusam."""
     _write(tmp_path, "src/a.vhd", "altpll\n")
-    check_not_in("purity", rule_names("memory"))
-    check_in("purity", opt_in_rules("top"))
-    check_false(check_tree(tmp_path, "memory", ["manifest"]))
+    assert "purity" not in rule_names("memory")
+    assert "purity" in opt_in_rules("top")
+    assert not check_tree(tmp_path, "memory", ["manifest"])
     with pytest.raises(ValueError, match="does not apply to tools"):
         check_tree(tmp_path, "tools", ["purity"])
 
@@ -239,9 +234,9 @@ def test_cmd_check_tree_runs_the_rule(
     )
     with pytest.raises(SystemExit) as failed:
         cmd_check_tree(args)
-    check_equal(failed.value.code, 1)
-    check_in("TREE purity src/a.vhd:1:", capsys.readouterr().err)
+    assert failed.value.code == 1
+    assert "TREE purity src/a.vhd:1:" in capsys.readouterr().err
     (tmp_path / "src/a.vhd").write_text("clean\n")
     cmd_check_tree(args)
-    check_in("rules purity", capsys.readouterr().out)
+    assert "rules purity" in capsys.readouterr().out
     run_check_tree_main(monkeypatch, tmp_path, "memory", "purity")

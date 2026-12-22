@@ -12,7 +12,6 @@ from multifpga_support import (
     top_of,
     with_platform,
 )
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.board_inputs import BoardInputs, InputError
 from riscv_tools.board_ports import build_ports
@@ -45,11 +44,11 @@ def test_each_key_is_a_port_of_the_top() -> None:
         for p in build_ports(_debug_inputs()).ports
         if p.role == "debug"
     }
-    check_equal(sorted(ports), sorted(DEBUG_PORTS))
-    check_equal(ports["jtag.tdo"].direction, "out")
-    check_equal(ports["jtag.tck"].direction, "in")
-    check(ports["trace.data"].vector, "trace.data is a vector")
-    check_equal(ports["trace.data"].width, 4)
+    assert sorted(ports) == sorted(DEBUG_PORTS)
+    assert ports["jtag.tdo"].direction == "out"
+    assert ports["jtag.tck"].direction == "in"
+    assert ports["trace.data"].vector, "trace.data is a vector"
+    assert ports["trace.data"].width == 4
 
 
 @pytest.mark.parametrize(
@@ -66,24 +65,24 @@ def test_a_debug_pin_takes_either_spelling(written: str, asked: str) -> None:
         replace(inputs, signals=signals, platform=platform)
     ).ports
     (port,) = [p for p in ports if p.role == "debug"]
-    check_equal([s.name for s in port.signals], [written])
+    assert [s.name for s in port.signals] == [written]
 
 
 def test_the_constraints_clock_tck_and_leave_the_trace_free() -> None:
     """O TCK é um relógio, e o trace não tem requisito de saída."""
     ports = build_ports(_debug_inputs()).ports
-    check_in("create_clock -name dbg_tck", "\n".join(debug_clock(ports)))
+    assert "create_clock -name dbg_tck" in "\n".join(debug_clock(ports))
     text = "\n".join(debug_section(ports, "20"))
-    check_in("set_input_delay -clock dbg_tck", text)
-    check_in("set_false_path -to [get_ports {TRC_DATA[*]}]", text)
-    check_in("set_false_path -from [get_ports {DBG_TRST_N}]", text)
+    assert "set_input_delay -clock dbg_tck" in text
+    assert "set_false_path -to [get_ports {TRC_DATA[*]}]" in text
+    assert "set_false_path -from [get_ports {DBG_TRST_N}]" in text
 
 
 def test_without_debug_pins_there_is_nothing() -> None:
     """Uma plataforma sem `debug_pins` não muda."""
     ports = build_ports(inputs_of("de0-cv")).ports
-    check_equal(debug_clock(ports), [])
-    check_equal(debug_section(ports, "20"), [])
+    assert not debug_clock(ports)
+    assert not debug_section(ports, "20")
 
 
 def test_the_top_wires_the_soc(tmp_path: Path) -> None:
@@ -105,8 +104,8 @@ def test_the_top_wires_the_soc(tmp_path: Path) -> None:
         "trace_funnel_index => TRACE_FUNNEL_INDEX",
         "soc_trace_funnel => true",
     ):
-        check_in(fragment, top)
-    check_not_in("trace_ram_index", top)
+        assert fragment in top
+    assert "trace_ram_index" not in top
 
 
 @pytest.mark.parametrize(
@@ -137,7 +136,7 @@ def test_the_windows_follow_the_parameters(
         "peripherals": [{"name": n} | _WINDOW for n in names],
     }
     found = [p.detail for p in trace_windows.problems(platform)]
-    check_equal([text.split()[0] for text in found], rules)
+    assert [text.split()[0] for text in found] == rules
 
 
 def test_a_small_window_is_refused() -> None:
@@ -150,7 +149,7 @@ def test_a_small_window_is_refused() -> None:
         ],
     }
     found = [p.detail for p in trace_windows.problems(platform)]
-    check_equal([text.split()[0] for text in found], ["V-D3"])
+    assert [text.split()[0] for text in found] == ["V-D3"]
 
 
 def test_the_virtual_jtag_is_in_the_top(tmp_path: Path) -> None:
@@ -160,16 +159,16 @@ def test_the_virtual_jtag_is_in_the_top(tmp_path: Path) -> None:
     platform["core"]["parameters"]["DBG_MODULE"] = True
     platform["core"]["extensions"].append("Sdext")
     top, _ = top_of(tmp_path, platform)
-    check_in("debug_vjtag : entity work.virtual_jtag", top)
-    check_in("instance_index => 5", top)
-    check_in("i_debug_ir_in => debug_ir_in", top)
+    assert "debug_vjtag : entity work.virtual_jtag" in top
+    assert "instance_index => 5" in top
+    assert "i_debug_ir_in => debug_ir_in" in top
 
 
 def test_the_top_ties_the_nmi_off(tmp_path: Path) -> None:
     """Sem papel de NMI na placa, o topo liga `i_nmi` a '0'."""
     platform = yaml.safe_load(platform_file("de0-cv").read_text("utf-8"))
     top, _ = top_of(tmp_path, platform)
-    check_in("i_nmi => '0'", top)
+    assert "i_nmi => '0'" in top
 
 
 @pytest.mark.parametrize("width", [2, 4])

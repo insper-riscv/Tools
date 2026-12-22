@@ -6,6 +6,8 @@ Gera o topo fino da placa, que só liga o PLL, o SoC, um backend por região e o
 
 O topo gerado não tem lógica além do reset. Ele liga, nesta ordem, as portas da placa, o PLL (módulo Verilog, instanciado por componente), a instância da entidade `soc`, a boot memory, os papéis de E/S, o console e um backend por região externa, com o anel de pinos de três estados.
 
+Os backends da memória NOR e da flash ficam em `nor_flash.py`, separados do `core.py`.
+
 ## 2. Conteúdo
 
 | Parte | Origem |
@@ -39,7 +41,7 @@ Com as memórias de instruções e de dados na SDRAM a memória é um chip só, 
 | I | Face da memória de instruções e, com `fetch`, a face de busca da memória de dados, pela ponte de instruções | A memória de instruções é `sdram`, ou a de dados é `sdram` com `fetch` |
 | B | Depuração pela JTAG | Sempre |
 
-Com as instruções na SDRAM e o `fetch` ligados, um `flash_arbiter` junta as duas origens antes da ponte de instruções, um pedido por vez e em rodízio. Sem o mestre I o topo o deixa sem pedidos. O endereço de cada origem passa pelo `offset` da região (seção 7.4 de [memory_map](memory_map.md)) antes de entrar na ponte, por uma constante nos bits altos ou por um somador de constante, e uma região sem `offset` mantém o endereço do SoC. As asserções de elaboração conferem que a região cabe no chip.
+Com as instruções na SDRAM e o `fetch` ligados, um `flash_arbiter` junta as duas origens antes da ponte de instruções, um pedido por vez e em rodízio. Sem o mestre I o topo o deixa sem pedidos. O endereço de cada origem passa pelo `offset` da região (seção 2.4 de [`memory_choice`](memory_choice.md)) antes de entrar na ponte, por uma constante nos bits altos ou por um somador de constante, e uma região sem `offset` mantém o endereço do SoC. As asserções de elaboração conferem que a região cabe no chip.
 
 Com a memória de instruções na SDRAM o topo também liga a saída `o_core_hold` do `sdram_dbg_master`, leva o nível ao relógio do núcleo por dois flip-flops e o soma ao reset do SoC, para a JTAG escrever nela com o núcleo preso. O reset do controlador depende só do travamento do PLL, e o botão de reset da placa reinicia apenas o núcleo, então o conteúdo da SDRAM sobrevive a ele. Essa plataforma não tem `FLASH_CTRL` nem a linha do PLIC dele, e o topo não instancia `flash_cmd_port`, `flash_loader` nem o armazenamento da memória de instruções emulada.
 
@@ -55,7 +57,7 @@ A memória de instruções é uma escolha da plataforma entre cinco opções que
 
 ### 2.2. Várias memórias de instrução
 
-Com várias memórias em `instructions` (seção 7.6 de [memory_map](memory_map.md)), a porta de instruções do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória do barramento, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM com a cache de instruções. Com buracos entre as memórias, fora da ordem dos endereços, ou com a primeira do barramento depois do fim da janela direta, o topo também passa o começo de cada uma em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), porque as caches copiam a linha nos quatro ciclos seguintes ao avanço e um zero imediato chegaria no meio da cópia. Cada memória do barramento fica numa face própria do decodificador, com o backend abaixo.
+Com várias memórias em `instructions` (seção 2.6 de [`memory_choice`](memory_choice.md)), a porta de instruções do SoC vai ao `mem_range_decoder` do Memory, com a janela da cache, o começo da primeira memória do barramento, o tamanho de cada uma em KiB e `late_rdata` verdadeiro só na SDRAM com a cache de instruções. Com buracos entre as memórias, fora da ordem dos endereços, ou com a primeira do barramento depois do fim da janela direta, o topo também passa o começo de cada uma em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), porque as caches copiam a linha nos quatro ciclos seguintes ao avanço e um zero imediato chegaria no meio da cópia. Cada memória do barramento fica numa face própria do decodificador, com o backend abaixo.
 
 | Memória | Backend | Endereço que recebe |
 | :--- | :--- | :--- |
@@ -68,7 +70,7 @@ O reset do SoC soma o pedido do carregador da memória de instruções emulada e
 
 ### 2.3. Várias memórias de dados
 
-Com várias memórias em `data` (seção 7.8 de [memory_map](memory_map.md)), a porta da memória de dados do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip da memória de dados só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa. Com buracos entre as memórias, ou fora da ordem dos endereços, o topo também passa o começo de cada faixa em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), como no lado de instruções; o buraco lê zero e descarta a escrita. Sem buracos e em ordem, os dois decodificadores mantêm os generics que sempre tiveram.
+Com várias memórias em `data` (seção 2.8 de [`memory_choice`](memory_choice.md)), a porta da memória de dados do SoC vai a um `mem_range_decoder` do Memory, com escrita, e a de instruções a outro, só de leitura, que existe com `fetch`. Os dois têm `late_rdata` verdadeiro em todas as faixas e `late_outside`, porque todo chip da memória de dados só troca o dado lido na borda do avanço. Cada memória recebe o endereço menos o começo da própria faixa. Com buracos entre as memórias, ou fora da ordem dos endereços, o topo também passa o começo de cada faixa em `bases_kib` e atrasa em 3 ciclos a resposta fora de faixa (`hole_wait`), como no lado de instruções; o buraco lê zero e descarta a escrita. Sem buracos e em ordem, os dois decodificadores mantêm os generics que sempre tiveram.
 
 | Memória | Ligação aos decodificadores |
 | :--- | :--- |
@@ -93,7 +95,7 @@ O hospedeiro usa a casca JTAG e o mestre de depuração da SDRAM, no índice de 
 
 ### 2.5. A primeira memória de instruções dentro do núcleo
 
-Com a primeira memória dentro do núcleo (seção 7.7 de [memory_map](memory_map.md)), ela não é escrava do decodificador. O topo dá a ela um bloco de duas portas, a de busca no relógio de busca e a de dado no do núcleo, com o carregador da JTAG, e junta a saída dele à do bloco do boot por um seletor registrado na borda do endereço. O SoC recebe os dois como uma só BOOT_MEMORY de $W$ bytes.
+Com a primeira memória dentro do núcleo (seção 2.7 de [`memory_choice`](memory_choice.md)), ela não é escrava do decodificador. O topo dá a ela um bloco de duas portas, a de busca no relógio de busca e a de dado no do núcleo, com o carregador da JTAG, e junta a saída dele à do bloco do boot por um seletor registrado na borda do endereço. O SoC recebe os dois como uma só BOOT_MEMORY de $W$ bytes.
 
 Sem a cache de instruções, a ponte de instruções da SDRAM leva `early_rdata`, que mostra a palavra lida já no ciclo do `ready`, onde a busca sem cache a toma.
 
@@ -138,11 +140,11 @@ Um backend sem entidade (`flash-interna` e `serial`) não gera instância: o top
 
 ### 3.1. Vídeo
 
-Quando a plataforma pede vídeo, o `TopSpec` carrega o `VideoPlan` e `video_generics` escreve os generics de temporização, de largura de canal e de framebuffer ([board_video](board_video.md)). O topo liga ao periférico `video` (seção 3.2) os generics da entidade (`fb_width`, `fb_height`, `channel_bits`, `pixel_format`, `scale` e a temporização), o plano de relógios ganha a saída `pixel` do PLL e o sinal `clk_pixel`, e o mapa de generics do SoC não recebe os generics do plano.
+Quando a plataforma pede vídeo, a especificação do topo carrega o plano de vídeo e `video_generics` escreve os generics de temporização, de largura de canal e de framebuffer ([board_video](board_video.md)). O topo liga ao periférico `video` (seção 3.2) os generics da entidade (`fb_width`, `fb_height`, `channel_bits`, `pixel_format`, `scale` e a temporização), o plano de relógios ganha a saída `pixel` do PLL e o sinal `clk_pixel`, e o mapa de generics do SoC não recebe os generics do plano.
 
 ### 3.2. Periféricos externos
 
-Cada entrada de `peripherals` com um `kind` externo (seção 9.6 de [memory_map](memory_map.md)) vira uma instância da entidade do `Peripherals`, com o rótulo `inst_<nome>`, ligada aos pinos do papel da placa e a um barramento externo do SoC. Sem periférico externo o topo não ganha nada, e um periférico omitido pela placa (`need: optional`) fica com a leitura e a interrupção zeradas.
+Cada entrada de `peripherals` com um `kind` externo (seção 4.6 de [memory_map](memory_map.md)) vira uma instância da entidade do `Peripherals`, com o rótulo `inst_<nome>`, ligada aos pinos do papel da placa e a um barramento externo do SoC. Sem periférico externo o topo não ganha nada, e um periférico omitido pela placa (`need: optional`) fica com a leitura e a interrupção zeradas.
 
 O contrato com o SoC é o seguinte.
 
@@ -153,7 +155,7 @@ O contrato com o SoC é o seguinte.
 | Portas de entrada | `i_ext_rdata` (32 bits por periférico) e `i_ext_irq` (um bit por periférico) |
 | Posição | `<NOME>_EXT_POS`, do pacote do mapa, escolhe a fatia de cada periférico |
 
-A instância liga `i_clk` ao relógio do núcleo e `i_rst` ao reset do SoC, e os generics de frequência recebem o relógio do núcleo em hertz. Os campos do kind (por exemplo `phy_addr`, `cs_count`, `three_wire`, `opt_flow_control`, `sample_rate`) viram generics com o mesmo nome do campo, e só os campos escritos na plataforma entram no `generic map`. Os tipos dos campos e o literal de cada um estão na seção 9.7 de [memory_map](memory_map.md).
+A instância liga `i_clk` ao relógio do núcleo e `i_rst` ao reset do SoC, e os generics de frequência recebem o relógio do núcleo em hertz. Os campos do kind (por exemplo `phy_addr`, `cs_count`, `three_wire`, `opt_flow_control`, `sample_rate`) viram generics com o mesmo nome do campo, e só os campos escritos na plataforma entram no `generic map`. Os tipos dos campos e o literal de cada um estão na seção 4.7 de [memory_map](memory_map.md).
 
 | Entidade | Pinos |
 | :--- | :--- |
@@ -177,24 +179,24 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_generate.py` | Conteúdo do topo da DE0-CV, latências, anel de pinos, polaridade e sintaxe aceita pelo GHDL |
-| `tests/test_top_generics_and_clocks.py` | A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
-| `tests/test_sdram_split_top.py` | Um controlador para as memórias de instruções e de dados nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
-| `tests/test_board_video_generate.py` | Os generics de vídeo chegam ao `TopSpec` sem alterar o topo |
-| `tests/test_top_without_cache.py` | Sem cada cache os generics dela saem do topo, o relógio de busca alinhado vale sem a cache e a NOR sem `FLASH_CTRL` tem os comandos em zero |
-| `tests/test_flash_storage.py` | O armazenamento da memória de instruções acompanha o tamanho dela, e o topo desconta a origem dos endereços só quando ela existe |
-| `tests/test_video_clocks.py` | O relógio de pixel e o relógio invertido no pino do DAC |
-| `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
-| `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
-| `tests/test_data_memories.py` | Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
-| `tests/test_data_free_base.py` | A base livre das memórias de dados, a ordem livre, o buraco no decodificador, o specs e o cabeçalho das memórias soltas, o projeto contíguo sem chaves novas e o mapa de `platform show` |
-| `tests/test_sram_memories.py` | O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
-| `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
-| `tests/test_onchip_first.py` | A primeira memória dentro do núcleo: a janela direta, os pacotes, o topo, o controlador de FLASH e a SDRAM sem cache |
-| `tests/test_io_blocks.py` | Os blocos de LEDs, chaves, botões e display chegam aos pinos sem o papel em `io` |
-| `tests/test_debug_wiring.py` | O JTAG, o trace e as janelas de trace vão do `platform.yaml` ao topo |
+| Comportamento verificado |
+| :--- |
+| Conteúdo do topo da DE0-CV, latências, anel de pinos, polaridade e sintaxe aceita pelo GHDL |
+| A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
+| Um controlador para as memórias de instruções e de dados nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
+| Os generics de vídeo chegam à especificação do topo sem alterar o topo |
+| Sem cada cache os generics dela saem do topo, o relógio de busca alinhado vale sem a cache e a NOR sem `FLASH_CTRL` tem os comandos em zero |
+| O armazenamento da memória de instruções acompanha o tamanho dela, e o topo desconta a origem dos endereços só quando ela existe |
+| O relógio de pixel e o relógio invertido no pino do DAC |
+| A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
+| A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
+| Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
+| A base livre das memórias de dados, a ordem livre, o buraco no decodificador, o specs e o cabeçalho das memórias soltas, o projeto contíguo sem chaves novas e o mapa de `platform show` |
+| O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
+| Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
+| A primeira memória dentro do núcleo: a janela direta, os pacotes, o topo, o controlador de FLASH e a SDRAM sem cache |
+| Os blocos de LEDs, chaves, botões e display chegam aos pinos sem o papel em `io` |
+| O JTAG, o trace e as janelas de trace vão do `platform.yaml` ao topo |
 
 ---
 

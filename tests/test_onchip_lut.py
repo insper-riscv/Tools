@@ -7,7 +7,6 @@ import pytest
 import yaml
 from multifpga_support import BOARDS, CHIPS, platform_file, top_of
 from several_support import generate_project, without_flash
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools import board_check, fit_estimate
 from riscv_tools.board_generate.project import targets_of
@@ -90,12 +89,12 @@ def test_the_instructions_inside_the_core_can_be_in_logic(
         [_inside("data")],
     )
     top = _top(tmp_path, platform)
-    check_in("direct_store_inst : entity work.lut_flash", top)
-    check_in('ram_style => "MLAB, no_rw_check"', top)
-    check_in("i_clk_a => clk_fetch", top)
-    check_not_in("direct_store_inst : entity work.flash ", top)
-    check_in("flash_loader_inst : entity work.flash_loader", top)
-    check_in("core_ram_inst : entity work.ram", top)
+    assert "direct_store_inst : entity work.lut_flash" in top
+    assert 'ram_style => "MLAB, no_rw_check"' in top
+    assert "i_clk_a => clk_fetch" in top
+    assert "direct_store_inst : entity work.flash " not in top
+    assert "flash_loader_inst : entity work.flash_loader" in top
+    assert "core_ram_inst : entity work.ram" in top
 
 
 def test_the_data_inside_the_core_can_be_in_logic(tmp_path: Path) -> None:
@@ -106,11 +105,11 @@ def test_the_data_inside_the_core_can_be_in_logic(tmp_path: Path) -> None:
         [_inside("data", storage="lut")],
     )
     top = _top(tmp_path, platform)
-    check_in("core_ram_inst : entity work.lut_ram", top)
-    check_in('operation_mode => "SINGLE_PORT"', top)
-    check_in("byte_lanes => 4", top)
-    check_not_in("core_ram_inst : entity work.ram ", top)
-    check_in("direct_store_inst : entity work.flash ", top)
+    assert "core_ram_inst : entity work.lut_ram" in top
+    assert 'operation_mode => "SINGLE_PORT"' in top
+    assert "byte_lanes => 4" in top
+    assert "core_ram_inst : entity work.ram " not in top
+    assert "direct_store_inst : entity work.flash " in top
 
 
 def test_the_first_of_several_inside_the_core_can_be_in_logic(
@@ -126,9 +125,9 @@ def test_the_first_of_several_inside_the_core_can_be_in_logic(
         [_bus(base=0x40000000, size="64K", cache=CACHE)],
     )
     top = _top(tmp_path, platform)
-    check_in("direct_store_inst : entity work.lut_flash", top)
-    check_in("em0_halt", top)
-    check_not_in("direct_store_inst : entity work.flash ", top)
+    assert "direct_store_inst : entity work.lut_flash" in top
+    assert "em0_halt" in top
+    assert "direct_store_inst : entity work.flash " not in top
 
 
 def test_an_onchip_among_several_data_memories_can_be_in_logic(
@@ -144,8 +143,8 @@ def test_an_onchip_among_several_data_memories_can_be_in_logic(
         ],
     )
     top = _top(tmp_path, platform)
-    check_in("dm1_store_inst : entity work.lut_ram", top)
-    check_in('operation_mode => "SINGLE_PORT"', top)
+    assert "dm1_store_inst : entity work.lut_ram" in top
+    assert 'operation_mode => "SINGLE_PORT"' in top
 
 
 def test_the_boot_memory_can_be_in_logic(tmp_path: Path) -> None:
@@ -157,10 +156,10 @@ def test_the_boot_memory_can_be_in_logic(tmp_path: Path) -> None:
         boot={"storage": "lut"},
     )
     top = _top(tmp_path, platform)
-    check_in("boot_inst : entity work.lut_ram", top)
-    check_in('operation_mode => "ROM"', top)
-    check_in('init_file => "./boot_memory_init.mif"', top)
-    check_not_in("entity work.boot_memory", top)
+    assert "boot_inst : entity work.lut_ram" in top
+    assert 'operation_mode => "ROM"' in top
+    assert 'init_file => "./boot_memory_init.mif"' in top
+    assert "entity work.boot_memory" not in top
 
 
 def test_the_blocks_are_what_omitting_storage_gives(tmp_path: Path) -> None:
@@ -174,9 +173,9 @@ def test_the_blocks_are_what_omitting_storage_gives(tmp_path: Path) -> None:
     )
     first = generate_project(_written(tmp_path / "a", plain)).files
     second = generate_project(_written(tmp_path / "b", spelled)).files
-    check_equal(second, first)
+    assert second == first
     for gone in ("lut_ram", "lut_flash"):
-        check_not_in(gone, " ".join(first.values()))
+        assert gone not in " ".join(first.values())
 
 
 def test_what_is_in_logic_is_listed_and_loads_the_components(
@@ -191,18 +190,18 @@ def test_what_is_in_logic_is_listed_and_loads_the_components(
     )
     path = _written(tmp_path, platform)
     loaded = load_platform(path)
-    check_equal(
-        lut_memories(loaded),
+    assert lut_memories(loaded) == (
         [
             LutMemory("instr", 4 * KIB),
             LutMemory("loaded", 64 * KIB),
             LutMemory("data", 64 * KIB),
-        ],
+        ]
     )
-    check_equal(
-        targets_of(path, ("soc",)),
-        ["soc", "Memory/lut_ram", "Memory/lut_flash"],
-    )
+    assert targets_of(path, ("soc",)) == [
+        "soc",
+        "Memory/lut_ram",
+        "Memory/lut_flash",
+    ]
 
 
 def test_a_board_without_mlab_builds_two_roms_and_registers(
@@ -220,12 +219,12 @@ def test_a_board_without_mlab_builds_two_roms_and_registers(
     }
     (tmp_path / "a").mkdir()
     top = _top(tmp_path / "a", platform)
-    check_in("entity work.lut_flash", top)
-    check_in('ram_style => "logic"', top)
+    assert "entity work.lut_flash" in top
+    assert 'ram_style => "logic"' in top
     found = _findings(_written(tmp_path / "b", platform))
-    check_in("has no MLAB: it is two ROMs", found)
-    check_in("memory.data storage lut cannot be reached", found)
-    check_not_in("E memory", found)
+    assert "has no MLAB: it is two ROMs" in found
+    assert "memory.data storage lut cannot be reached" in found
+    assert "E memory" not in found
 
 
 def test_more_logic_than_the_board_has_is_refused_by_the_fit(
@@ -238,7 +237,7 @@ def test_more_logic_than_the_board_has_is_refused_by_the_fit(
         [_inside("data", storage="lut")],
     )
     found = _findings(_written(tmp_path, platform))
-    check_in("MLAB blocks above", found)
+    assert "MLAB blocks above" in found
 
 
 def test_no_block_is_counted_for_a_memory_in_logic() -> None:
@@ -252,7 +251,7 @@ def test_no_block_is_counted_for_a_memory_in_logic() -> None:
     result = fit_estimate.estimate(
         spec, fit_estimate.empty_table("fam", "alm"), capacity, "x"
     )
-    check_equal(result.blocks, 0)
+    assert result.blocks == 0
 
 
 def test_a_wrong_storage_is_refused(tmp_path: Path) -> None:

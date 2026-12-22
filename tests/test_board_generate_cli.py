@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from multifpga_support import FIXTURES
-from support import check, check_equal, check_in
 
 from riscv_tools import memory_map
 from riscv_tools.board_generate import project
@@ -19,13 +18,17 @@ def _written_fixture(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     """Substitui os arquivos do mapa de memória."""
     platforms: list[Path] = []
 
-    def write_all(platform: Path, root: Path) -> list[Path]:
+    def write_all(
+        platform: Path, root: Path, _overrides: object = None
+    ) -> list[Path]:
         platforms.append(platform)
         return [root / "m.vhd"]
 
     monkeypatch.setattr(memory_map, "write_all", write_all)
 
-    def check_all(_platform: Path, _root: Path) -> tuple[int, list[Mismatch]]:
+    def check_all(
+        _platform: Path, _root: Path, _overrides: object = None
+    ) -> tuple[int, list[Mismatch]]:
         return 1, []
 
     monkeypatch.setattr(memory_map, "check_all", check_all)
@@ -69,8 +72,8 @@ def test_the_command_writes_the_project_under_the_build_folder(
     """A saída é `build/<platform>-<board>/`."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root))
-    check((root / "build" / "de0-cv-de0-cv" / "de0_cv_de0_cv.qsf").is_file())
-    check_in("project written to", capsys.readouterr().out)
+    assert (root / "build" / "de0-cv-de0-cv" / "de0_cv_de0_cv.qsf").is_file()
+    assert "project written to" in capsys.readouterr().out
 
 
 def test_the_memory_images_of_the_platform_enter_the_project(
@@ -83,7 +86,7 @@ def test_the_memory_images_of_the_platform_enter_the_project(
     cmd_board_generate(_args(root))
     folder = root / "build" / "de0-cv-de0-cv"
     for name in ("init.mif", "boot_memory_init.mif"):
-        check_equal((folder / name).read_text(), f"-- {name}\n")
+        assert (folder / name).read_text() == f"-- {name}\n"
 
 
 def test_a_platform_without_images_gets_no_mif_in_the_project(
@@ -93,8 +96,8 @@ def test_a_platform_without_images_gets_no_mif_in_the_project(
     root = _root(tmp_path)
     cmd_board_generate(_args(root))
     folder = root / "build" / "de0-cv-de0-cv"
-    check(not (folder / "init.mif").exists())
-    check(not (folder / "boot_memory_init.mif").exists())
+    assert not (folder / "init.mif").exists()
+    assert not (folder / "boot_memory_init.mif").exists()
 
 
 def test_the_check_flags_a_missing_or_stale_memory_image(
@@ -140,9 +143,9 @@ def test_the_report_flags_exit_zero_when_nothing_is_lost(
         )
     )
     out = capsys.readouterr().out
-    check_in("[pins] equivalent", out)
-    check_in("[pll] equivalent", out)
-    check_in("[sources] equivalent", out)
+    assert "[pins] equivalent" in out
+    assert "[pll] equivalent" in out
+    assert "[sources] equivalent" in out
 
 
 @pytest.mark.parametrize("given", ["hand_qsf", "hand_sdc", "hand_pll"])
@@ -153,9 +156,9 @@ def test_the_report_flags_go_together(
     root = _root(tmp_path)
     with pytest.raises(SystemExit) as caught:
         cmd_board_generate(_args(root, **{given: "hand/de0-cv.qsf"}))
-    check_equal(caught.value.code, 2)
-    check_in("go together", capsys.readouterr().err)
-    check(not (root / "build").exists())
+    assert caught.value.code == 2
+    assert "go together" in capsys.readouterr().err
+    assert not (root / "build").exists()
 
 
 def test_an_invalid_input_exits_with_status_two(tmp_path: Path) -> None:
@@ -163,7 +166,7 @@ def test_an_invalid_input_exits_with_status_two(tmp_path: Path) -> None:
     root = _root(tmp_path)
     with pytest.raises(SystemExit) as caught:
         cmd_board_generate(_args(root, select_board="de2-116"))
-    check_equal(caught.value.code, 2)
+    assert caught.value.code == 2
 
 
 def test_check_passes_after_a_write_and_fails_on_a_changed_file(
@@ -177,9 +180,9 @@ def test_check_passes_after_a_write_and_fails_on_a_changed_file(
     qsf.write_text(qsf.read_text() + "# edited by hand\n")
     with pytest.raises(SystemExit) as caught:
         cmd_board_generate(_args(root, check=True))
-    check_equal(caught.value.code, 1)
-    check_in("out of date", capsys.readouterr().err)
-    check_in("# edited by hand", qsf.read_text())
+    assert caught.value.code == 1
+    assert "out of date" in capsys.readouterr().err
+    assert "# edited by hand" in qsf.read_text()
 
 
 def test_check_reports_a_project_that_was_never_written(
@@ -189,9 +192,9 @@ def test_check_reports_a_project_that_was_never_written(
     root = _root(tmp_path)
     with pytest.raises(SystemExit) as caught:
         cmd_board_generate(_args(root, check=True))
-    check_equal(caught.value.code, 1)
-    check_in("missing", capsys.readouterr().err)
-    check(not (root / "build").exists())
+    assert caught.value.code == 1
+    assert "missing" in capsys.readouterr().err
+    assert not (root / "build").exists()
 
 
 def test_the_memory_map_goes_through_generate_memory_map(
@@ -202,10 +205,10 @@ def test_the_memory_map_goes_through_generate_memory_map(
     """Plataforma com `generate` tem o mapa feito pelo mesmo código."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root))
-    check_equal([path.name for path in written], ["de0-cv.yaml"])
-    check_in("generated: m.vhd", capsys.readouterr().out)
+    assert [path.name for path in written] == ["de0-cv.yaml"]
+    assert "generated: m.vhd" in capsys.readouterr().out
     cmd_board_generate(_args(root, check=True))
-    check_equal(len(written), 1)
+    assert len(written) == 1
 
 
 def test_the_top_field_of_the_platform_is_the_default_target(
@@ -221,14 +224,16 @@ def test_the_top_field_of_the_platform_is_the_default_target(
         seen.append(targets)
         return ()
 
-    def load_platform(_path: Path) -> dict[str, object]:
+    def load_platform(
+        _path: Path, _overrides: object = None
+    ) -> dict[str, object]:
         return {"generate": {}, "top": "my_top"}
 
     monkeypatch.setattr(project, "sources_of", sources)
     monkeypatch.setattr(memory_map, "load_platform", load_platform)
     cmd_board_generate(_args(root))
     cmd_board_generate(_args(root, target=["other"]))
-    check_equal(seen, [["my_top"], ["other"]])
+    assert seen == [["my_top"], ["other"]]
 
 
 def test_sources_start_from_the_checkout_that_holds_the_platform(
@@ -240,7 +245,7 @@ def test_sources_start_from_the_checkout_that_holds_the_platform(
     platform.parent.mkdir(parents=True)
     platform.write_text("platform: p\n")
     (repo / "paths.yaml").write_text("tree: {}\n")
-    check_equal(project.repository_root(platform, tmp_path), repo)
+    assert project.repository_root(platform, tmp_path) == repo
 
 
 def test_a_platform_in_the_workspace_keeps_the_workspace_root(
@@ -251,7 +256,7 @@ def test_a_platform_in_the_workspace_keeps_the_workspace_root(
     platform.parent.mkdir(parents=True)
     platform.write_text("platform: p\n")
     (tmp_path / "paths.yaml").write_text("tree: {}\n")
-    check_equal(project.repository_root(platform, tmp_path), tmp_path)
+    assert project.repository_root(platform, tmp_path) == tmp_path
 
 
 def test_without_a_manifest_the_workspace_root_is_the_fallback(
@@ -262,7 +267,7 @@ def test_without_a_manifest_the_workspace_root_is_the_fallback(
     platform.parent.mkdir()
     platform.write_text("platform: p\n")
     fallback = tmp_path / "workspace"
-    check_equal(project.repository_root(platform, fallback), fallback)
+    assert project.repository_root(platform, fallback) == fallback
 
 
 def test_a_consumer_root_writes_the_map_files_in_the_platform_repo(
@@ -273,7 +278,9 @@ def test_a_consumer_root_writes_the_map_files_in_the_platform_repo(
     (repo / "paths.yaml").write_text("tree: {}\n")
     roots: list[Path] = []
 
-    def write_all(_platform: Path, root: Path) -> list[Path]:
+    def write_all(
+        _platform: Path, root: Path, _overrides: object = None
+    ) -> list[Path]:
         roots.append(root)
         return []
 
@@ -287,7 +294,7 @@ def test_a_consumer_root_writes_the_map_files_in_the_platform_repo(
             chips_dir="Insper-RISC-V/Memory/chips",
         )
     )
-    check_equal(roots, [repo])
+    assert roots == [repo]
 
 
 def test_a_platform_without_the_boot_image_is_refused(
@@ -297,9 +304,9 @@ def test_a_platform_without_the_boot_image_is_refused(
     root = _root(tmp_path)
     with pytest.raises(SystemExit) as stop:
         cmd_board_generate(_args(root, no_boot_image=False))
-    check_equal(stop.value.code, 2)
-    check_in("boot_memory_init.mif is missing", capsys.readouterr().err)
-    check(not (root / "build").exists())
+    assert stop.value.code == 2
+    assert "boot_memory_init.mif is missing" in capsys.readouterr().err
+    assert not (root / "build").exists()
 
 
 def test_the_boot_image_next_to_the_platform_lets_it_go_on(
@@ -311,11 +318,11 @@ def test_the_boot_image_next_to_the_platform_lets_it_go_on(
         "DEPTH = 1;\n", encoding="utf-8"
     )
     cmd_board_generate(_args(root, no_boot_image=False))
-    check(any((root / "build").glob("*/*.qpf")))
+    assert any((root / "build").glob("*/*.qpf"))
 
 
 def test_no_boot_image_goes_on_without_the_file(tmp_path: Path) -> None:
     """A opção é o jeito explícito de dispensar a imagem."""
     root = _root(tmp_path)
     cmd_board_generate(_args(root, no_boot_image=True))
-    check(any((root / "build").glob("*/*.qpf")))
+    assert any((root / "build").glob("*/*.qpf"))

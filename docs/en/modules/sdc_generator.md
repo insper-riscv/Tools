@@ -53,7 +53,7 @@ The calculation assumes traces of equal length for clock and data on the board. 
 
 ## 5. PLL clock nodes
 
-The node name comes from the family field `pll.clock_node_pattern`, with `<instance>` and `[N]`, replaced by the PLL instance name and the output index. A family without the pattern, or with a character outside the hierarchical name (the pattern goes between Tcl braces), fails with `SdcError`; the family reader refuses the same value when it reads the YAML.
+The node name comes from the family field `pll.clock_node_pattern`, with `<instance>` and `[N]`, replaced by the PLL instance name and the output index. A family without the pattern, or with a character outside the hierarchical name (the pattern goes between Tcl braces), fails with an SDC error; the family reader refuses the same value when it reads the YAML.
 
 Two PLL outputs with the same frequency and phase are the same clock, and Quartus merges them into the one with the lowest index; the `.sdc` names the node of that output for every role involved, and the crossing between the controller and the core leaves out the domain that coincides with the controller one.
 
@@ -63,16 +63,16 @@ The `TCK` of `debug_pins` is a 10 MHz clock unrelated to those of the PLL, with 
 
 ## 7. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_sdc_domains.py` | Clocks merged by the PLL and the asynchronous groups of the Ethernet |
-| `tests/test_video_clocks.py` | The pixel clock domain, the crossings, the DAC pin clock and the output delays |
-| `tests/test_board_equivalence.py` | The generated DE0-CV `.sdc` has the constraints of the hand-written `de0-cv.sdc` |
-| `tests/test_board_generate.py` | `.sdc` of the boards with a test PLL |
-| `tests/test_top_generics_and_clocks.py` | The cast of the window tables, the floor of 6 PLIC sources, switches and keys only with a window and the node of the merged PLL clock |
-| `tests/test_eth_rgmii.py` | The RGMII Ethernet block and the crossing bound without its clocks |
-| `tests/test_external_top.py` | The MIPI camera clock and its asynchronous group, and the false paths of the Wi-Fi module and the TMDS output |
-| `tests/test_vendor_ip.py` | The ADC clock, the IP and the script in the project, the USB `dreq` and `dack`, and rule V25 |
+| Behavior checked |
+| :--- |
+| Clocks merged by the PLL and the asynchronous groups of the Ethernet |
+| The pixel clock domain, the crossings, the DAC pin clock and the output delays |
+| The generated DE0-CV `.sdc` has the constraints of the hand-written `de0-cv.sdc` |
+| `.sdc` of the boards with a test PLL |
+| The cast of the window tables, the floor of 6 PLIC sources, switches and keys only with a window and the node of the merged PLL clock |
+| The RGMII Ethernet block and the crossing bound without its clocks |
+| The MIPI camera clock and its asynchronous group, and the false paths of the Wi-Fi module and the TMDS output |
+| The ADC clock, the IP and the script in the project, the USB `dreq` and `dack`, and rule V25 |
 
 ---
 

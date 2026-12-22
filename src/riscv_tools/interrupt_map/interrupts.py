@@ -33,10 +33,10 @@ interrupts:
     - {name: UART, id: 1}
 ```
 
-Os temporizadores (`kind: timer`, veja `riscv_tools.memory_map.timers`)
-não precisam de linha em `sources`, porque cada um ganha a sua, na ordem
-de `peripherals`. Um temporizador que `sources` nomeia mantém o número
-escrito.
+Os temporizadores (`kind: timer`, veja
+`riscv_tools.interrupt_map.timers`) não precisam de linha em `sources`,
+porque cada um ganha a sua, na ordem de `peripherals`. Um temporizador
+que `sources` nomeia mantém o número escrito.
 
 O pacote VHDL então também ganha `PLIC_N_SOURCES` (o maior id de fonte),
 `PLIC_PRIORITY_BITS`, `PLIC_ADDR_WIDTH` (a janela em palavras, como
@@ -53,7 +53,7 @@ tick para o port do FreeRTOS.
 
 from typing import Any
 
-from riscv_tools.memory_map import sdram_clock
+from riscv_tools.interrupt_map.timers import auto_lines
 from riscv_tools.memory_map.core import (
     Mismatch,
     peripheral_list,
@@ -61,7 +61,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.external import line_list
-from riscv_tools.memory_map.timers import auto_lines
+from riscv_tools.sdram_clock import sdram_clock
 
 # Deslocamentos em bytes dos registradores dentro da janela de 64 KiB do
 # CLINT (o layout do CLINT da SiFive que o port do FreeRTOS espera).
@@ -369,8 +369,9 @@ def sources_of(platform: dict[str, Any]) -> list[tuple[str, int]]:
     list of tuple of (str, int)
         `(NAME, id)` na ordem do arquivo, depois uma fonte para cada
         temporizador que o arquivo não nomeia, na ordem de
-        `peripherals` (veja `riscv_tools.memory_map.timers`); vazio sem
-        `sources` e `plic`.
+        `peripherals` (veja
+        `riscv_tools.interrupt_map.timers`); vazio sem `sources` e
+        `plic`.
     """
     raw: list[dict[str, Any]] = (
         platform_dict(platform, "interrupts").get("sources") or []

@@ -33,9 +33,9 @@ tree:
 
 ## 3. Testes
 
-| Teste | O que confere |
-| :--- | :--- |
-| `tests/test_check_names.py` | Os nomes recusados, o que é tecnologia, os arquivos deixados de fora e a recusa na leitura |
+| Comportamento verificado |
+| :--- |
+| Os nomes recusados, o que é tecnologia, os arquivos deixados de fora e a recusa na leitura |
 
 ---
 

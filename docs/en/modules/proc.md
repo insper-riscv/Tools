@@ -14,7 +14,7 @@ The program is started by [`process`](process.md), under the same rules. The cal
 
 ## 2. Tests
 
-`tests/test_proc.py` covers the capture, the timeout and the end of the program.
+The tests cover the capture, the timeout and the end of the program.
 
 ---
 

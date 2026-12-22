@@ -51,7 +51,7 @@ The resulting file is a plain JSON `{hex byte address relative to the data memor
 
 ## 4. Verifying it works on your setup
 
-`tests/test_generate_golden.py` (in this package's own repo) is a real end-to-end test of this whole path: it compiles two tiny fixture programs (one C, one hand-written asm; see `tests/fixtures/htif_min/`), runs them through `generate_golden` against the installed Spike, and checks the bytes that come back are exactly right, little-endian order included. Run it yourself to confirm your Spike works before trusting a golden it produces:
+A test in this package's own repo is a real end-to-end test of this whole path: it compiles two tiny fixture programs (one C, one hand-written asm; see `tests/fixtures/htif_min/`), runs them through `generate_golden` against the installed Spike, and checks the bytes that come back are exactly right, little-endian order included. Run it yourself to confirm your Spike works before trusting a golden it produces:
 
 ```bash
 uv sync --group dev

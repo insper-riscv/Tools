@@ -3,8 +3,6 @@
 import sys
 from pathlib import Path
 
-from support import check, check_equal, check_not_in
-
 from riscv_tools.process import run_tool
 
 # Roda num processo à parte: o start redireciona a saída do processo.
@@ -26,8 +24,8 @@ def test_the_tee_is_waited_for_at_exit(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
     )
-    check_equal(done.returncode, 0, "status")
-    check_not_in("ResourceWarning", done.stdout + done.stderr)
+    assert done.returncode == 0, "status"
+    assert "ResourceWarning" not in done.stdout + done.stderr
     log = (tmp_path / "logs" / "sim" / "latest.log").read_text()
-    check(log.endswith("\nthe last line\n"))
-    check(done.stdout.endswith("\nthe last line\n"))
+    assert log.endswith("\nthe last line\n")
+    assert done.stdout.endswith("\nthe last line\n")

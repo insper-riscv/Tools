@@ -33,11 +33,13 @@ from riscv_tools.chip_package import (
     package_name,
     render_chip_package,
 )
+from riscv_tools.mapping_access import subdict
 from riscv_tools.pin_assignments import render_pins
 from riscv_tools.pll_generator import PllError, RenderedPll, generate_pll
 from riscv_tools.quartus_project import ProjectSpec, render_qpf, render_qsf
 from riscv_tools.quartus_values import assignment_line
 from riscv_tools.rtl_names import RtlNames
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 from riscv_tools.sdc_generator import render_sdc
 from riscv_tools.top_generator import TopSpec, render_top, top_name
 
@@ -147,7 +149,7 @@ def _chip_files(inputs: BoardInputs) -> tuple[dict[str, str], dict[str, str]]:
     tuple of (dict, dict)
         Os arquivos por nome e o nome do pacote por tipo de memória.
     """
-    memories = cast(dict[str, Any], inputs.board.get("memories") or {})
+    memories = subdict(inputs.board, "memories")
     files: dict[str, str] = {}
     packages: dict[str, str] = {}
     for kind in ("sdram", "sram", "nor"):
@@ -179,7 +181,7 @@ def _sdram_delays(inputs: BoardInputs, has_pin_clock: bool) -> IoDelays | None:
     IoDelays or None
         Os atrasos, ou `None` sem SDRAM de dispositivo.
     """
-    memories = cast(dict[str, Any], inputs.board.get("memories") or {})
+    memories = subdict(inputs.board, "memories")
     sdram = memories.get("sdram")
     if sdram and has_pin_clock:
         return chip_io_delays(inputs.chips[str(sdram["chip"])])
@@ -337,7 +339,7 @@ def _render_pll(
     InputError
         Se a família não declara o PLL ou ele não faz os relógios.
     """
-    pll_info = cast(dict[str, Any], inputs.family.get("pll") or {})
+    pll_info = subdict(inputs.family, "pll")
     if not pll_info:
         raise InputError(f"family {inputs.board['family']!r}: no pll section")
     try:
@@ -355,13 +357,24 @@ def _render_pll(
     return rendered
 
 
-def generate(request: GenerateRequest) -> Generated:
+def _refuse_shared_pins(inputs: BoardInputs) -> None:
+    """Recusa um pino que o trace já usa (V35)."""
+    shared = shared_pin_findings(inputs.platform)
+    if shared:
+        raise InputError("; ".join(map(str, shared)))
+
+
+def generate(
+    request: GenerateRequest, overrides: RunOverrides = NO_OVERRIDES
+) -> Generated:
     """Gera os arquivos do projeto de uma plataforma numa placa.
 
     Parameters
     ----------
     request : GenerateRequest
         O pedido.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -379,10 +392,9 @@ def generate(request: GenerateRequest) -> Generated:
         request.board,
         request.boards_dir,
         request.chips_dir,
+        overrides,
     )
-    shared = shared_pin_findings(inputs.platform)
-    if shared:
-        raise InputError("; ".join(map(str, shared)))
+    _refuse_shared_pins(inputs)
     board_name = str(inputs.board["board"])
     platform_name = str(inputs.platform["platform"])
     stem = _slug(f"{platform_name}_{board_name}")

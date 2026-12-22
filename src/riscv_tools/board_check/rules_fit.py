@@ -28,6 +28,7 @@ from riscv_tools.fit_estimate import (
 from riscv_tools.fit_estimate.lut_cost import lut_check
 from riscv_tools.fit_estimate.policy import Finding as PolicyFinding
 from riscv_tools.fit_estimate.table import CalibrationTable
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.core import platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.external import external_list
@@ -80,7 +81,7 @@ def _cache_kbit(platform: dict[str, Any], key: str) -> float | None:
         O tamanho em kbit, ou None quando a cache está desligada ou não
         existe.
     """
-    memory = cast(dict[str, Any], platform.get("memory") or {})
+    memory = subdict(platform, "memory")
     entry = cast(dict[str, Any], memory.get(key) or {})
     if not entry.get("enabled"):
         return None
@@ -125,7 +126,7 @@ def _memory_bytes(
         de palavras de 32 bits (boot, dados e on-chip).
     """
     regions = platform_list(platform, "regions")
-    memory = cast(dict[str, Any], platform.get("memory") or {})
+    memory = subdict(platform, "memory")
     words = _boot_words(regions)
     # Entre várias memórias de um lado, cada uma em blocos tem o seu.
     # As de dados e a de dentro do núcleo têm palavras de 32 bits.

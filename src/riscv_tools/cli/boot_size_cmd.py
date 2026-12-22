@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from riscv_tools import boot_size
-from riscv_tools.cli.common import platform_file, project_root
+from riscv_tools.cli.common import overrides_from, platform_file, project_root
 
 
 def cmd_check_boot_size(args: argparse.Namespace) -> None:
@@ -36,7 +36,11 @@ def cmd_check_boot_size(args: argparse.Namespace) -> None:
         build_dir = Path(args.build_dir or scratch)
         try:
             size = boot_size.measure_boot_size(
-                platform, root, build_dir, args.gcc, args.objdump
+                platform,
+                root,
+                build_dir,
+                boot_size.BootTools(args.gcc, args.objdump),
+                overrides_from(args),
             )
         except ValueError as error:
             print(f"check-boot-size: {error}", file=sys.stderr)

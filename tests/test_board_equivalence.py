@@ -1,7 +1,6 @@
 """Testes de board_equivalence (a DE0-CV gerada contra a real)."""
 
 from multifpga_support import FIXTURES, generated
-from support import check, check_equal, check_in
 
 from riscv_tools.board_equivalence import HandWritten, compare
 from riscv_tools.board_equivalence.core import Report, pins_of
@@ -39,29 +38,29 @@ def test_pins_assignments_project_constraints_and_pll_are_equivalent() -> None:
     report = _report()
     for name in ("pins", "assignments", "project", "constraints", "pll"):
         section = report.section(name)
-        check(section.equivalent, f"{name}: {section}")
-        check_equal(section.only_handwritten, [])
-        check_equal(section.changed, [])
+        assert section.equivalent, f"{name}: {section}"
+        assert not section.only_handwritten
+        assert not section.changed
 
 
 def test_the_pin_count_is_the_one_of_the_handwritten_qsf() -> None:
     """107 pinos ativos, como a conferência do pacote da placa achou."""
-    check_equal(len(pins_of(_hand().qsf)), 107)
-    check_equal(pins_of(_hand().qsf), pins_of(_generated().qsf))
+    assert len(pins_of(_hand().qsf)) == 107
+    assert pins_of(_hand().qsf) == pins_of(_generated().qsf)
 
 
 def test_the_only_extras_are_the_false_paths_of_the_new_ports() -> None:
     """O SDC gerado também libera as chaves e os botões."""
     extra = _report().section("constraints").only_generated
-    check_equal(len(extra), 2)
-    check_in("set_false_path -from [get_ports {SW[*]}]", extra)
+    assert len(extra) == 2
+    assert "set_false_path -from [get_ports {SW[*]}]" in extra
 
 
 def test_the_sources_differ_only_by_the_files_replaced() -> None:
     """Sem um fechamento, o relatório lista os fontes do topo antigo."""
     report = _report().section("sources")
-    check_in("de0-cv_top.vhd", " ".join(report.only_handwritten))
-    check_in("de0_cv_de0_cv_top.vhd", " ".join(report.only_generated))
+    assert "de0-cv_top.vhd" in " ".join(report.only_handwritten)
+    assert "de0_cv_de0_cv_top.vhd" in " ".join(report.only_generated)
 
 
 def test_a_changed_pin_is_reported() -> None:
@@ -76,11 +75,10 @@ def test_a_changed_pin_is_reported() -> None:
         HandWritten(moved, gen.sdc, gen.pll),
         {"sdram_platform_pll": f"{NAME}_pll"},
     )
-    check_equal(
-        report.section("pins").changed,
-        ["CLOCK_50: M9 / 3.3-V LVTTL -> M10 / 3.3-V LVTTL"],
-    )
-    check(not report.equivalent)
+    assert report.section("pins").changed == [
+        "CLOCK_50: M9 / 3.3-V LVTTL -> M10 / 3.3-V LVTTL"
+    ]
+    assert not report.equivalent
 
 
 def test_a_changed_phase_or_constraint_is_reported() -> None:
@@ -95,6 +93,6 @@ def test_a_changed_phase_or_constraint_is_reported() -> None:
         ),
         {"sdram_platform_pll": f"{NAME}_pll"},
     )
-    check(report.section("pll").changed)
-    check(report.section("constraints").only_handwritten)
-    check_in("[pll] DIFFERENT", report.render())
+    assert report.section("pll").changed
+    assert report.section("constraints").only_handwritten
+    assert "[pll] DIFFERENT" in report.render()

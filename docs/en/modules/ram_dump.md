@@ -29,7 +29,7 @@ Without `--region`, a data memory in the SDRAM requires `--words N`, the number 
 
 ## 4. Tests
 
-`tests/test_flash_load.py` covers reading a region and the `.bin` and `.mif` output against a model of the board. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
+The tests cover reading a region and the `.bin` and `.mif` output against a model of the board. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which is the only place this module is exercised.
 
 ## 5. Usage
 

@@ -9,11 +9,12 @@ falha quando uma constante tem outro valor em cada um.
 
 import re
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-from riscv_tools.memory_map.config_pkg import render_variant
+from riscv_tools.config_package.config_pkg import render_variant
+from riscv_tools.core_map.profile import SWITCHES
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.core import Mismatch, platform_dict
-from riscv_tools.memory_map.profile import SWITCHES
 
 # Pares do pacote do mapa e deste, com o fator do mapa em bytes.
 COHERENT_PAIRS = (
@@ -136,8 +137,8 @@ def coherence_problems(platform: dict[str, Any], root: Path) -> list[Mismatch]:
         arquivos.
     """
     wanted = platform_dict(platform, "generate")
-    map_spec = cast(dict[str, Any], wanted.get("vhdl") or {})
-    config_spec = cast(dict[str, Any], wanted.get("config_pkg") or {})
+    map_spec = subdict(wanted, "vhdl")
+    config_spec = subdict(wanted, "config_pkg")
     if "path" not in map_spec or "path" not in config_spec:
         return []
     map_path, config_path = str(map_spec["path"]), str(config_spec["path"])
@@ -184,7 +185,7 @@ def stale_problems(
         ou o arquivo não existe.
     """
     wanted_files = platform_dict(platform, "generate")
-    spec = cast(dict[str, Any], wanted_files.get("config_pkg") or {})
+    spec = subdict(wanted_files, "config_pkg")
     name = str(spec.get("path") or "")
     if not name or not (root / name).is_file():
         return []

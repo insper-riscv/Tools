@@ -5,7 +5,7 @@ from typing import Any, cast
 
 import pytest
 from certify_support import fake_sdram
-from support import build_elf, check_equal
+from support import build_elf
 
 from riscv_tools import rom_writer
 from riscv_tools.certify import board
@@ -48,4 +48,4 @@ def test_the_project_root_reaches_the_instruction_writer(
     }
     root = tmp_path / "project"
     board.run_suite_on_board(cfg, root, tmp_path / "b", cast(JtagLink, None))
-    check_equal(roots, [root])
+    assert roots == [root]

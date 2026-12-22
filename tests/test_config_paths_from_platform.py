@@ -1,22 +1,17 @@
 """Testes dos caminhos de config que o `generate` da plataforma dá."""
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
-    check_equal,
-    check_not_in,
     dump_platform,
 )
 from test_config_from_platform import MATRIX
 
 from riscv_tools.config_files import read_config
-from riscv_tools.memory_map import set_override
 
 GENERATE: dict[str, Any] = {
     "specs": {"path": "r/plain.specs", "instr": "INSTR", "data": "DATA"},
@@ -26,14 +21,6 @@ GENERATE: dict[str, Any] = {
     ],
     "boot_ld": {"path": "r/boot.ld"},
 }
-
-
-@pytest.fixture(autouse=True)
-def _no_override() -> Iterator[None]:
-    """Começa cada teste com o perfil da plataforma."""
-    set_override(None)
-    yield
-    set_override(None)
 
 
 def _write(root: Path, generate: dict[str, Any] | None) -> None:
@@ -65,8 +52,8 @@ def test_the_specs_and_the_linker_come_from_generate(tmp_path: Path) -> None:
     """Config que não cita nenhum usa os caminhos da plataforma."""
     _write(tmp_path, GENERATE)
     merged = _config(tmp_path, {})
-    check_equal(merged["toolchain"]["specs"], "r/plain.specs")
-    check_equal(merged["paths"]["boot_memory_linker_script"], "r/boot.ld")
+    assert merged["toolchain"]["specs"] == "r/plain.specs"
+    assert merged["paths"]["boot_memory_linker_script"] == "r/boot.ld"
 
 
 def test_a_flash_image_bank_picks_the_specs_of_that_bank(
@@ -75,7 +62,7 @@ def test_a_flash_image_bank_picks_the_specs_of_that_bank(
     """Programas do banco B são ligados com o specs do banco B."""
     _write(tmp_path, GENERATE)
     merged = _config(tmp_path, {"flash_image": {"bank": "B"}})
-    check_equal(merged["toolchain"]["specs"], "r/bank-b.specs")
+    assert merged["toolchain"]["specs"] == "r/bank-b.specs"
 
 
 def test_the_bank_may_come_from_the_base_config(tmp_path: Path) -> None:
@@ -85,7 +72,7 @@ def test_the_bank_may_come_from_the_base_config(tmp_path: Path) -> None:
         yaml.safe_dump({"flash_image": {"bank": "A", "version": 1}})
     )
     merged = _config(tmp_path, {"extends": "base.yaml"})
-    check_equal(merged["toolchain"]["specs"], "r/bank-a.specs")
+    assert merged["toolchain"]["specs"] == "r/bank-a.specs"
 
 
 def test_what_the_config_writes_wins_over_the_platform(
@@ -100,13 +87,13 @@ def test_what_the_config_writes_wins_over_the_platform(
             "paths": {"boot_memory_linker_script": "mine.ld"},
         },
     )
-    check_equal(merged["toolchain"]["specs"], "mine.specs")
-    check_equal(merged["paths"]["boot_memory_linker_script"], "mine.ld")
+    assert merged["toolchain"]["specs"] == "mine.specs"
+    assert merged["paths"]["boot_memory_linker_script"] == "mine.ld"
 
 
 def test_a_platform_without_generate_adds_no_paths(tmp_path: Path) -> None:
     """Nada é inventado se a plataforma não grava esses arquivos."""
     _write(tmp_path, None)
     merged = _config(tmp_path, {})
-    check_not_in("specs", merged.get("toolchain", {}))
-    check_not_in("boot_memory_linker_script", merged.get("paths", {}))
+    assert "specs" not in merged.get("toolchain", {})
+    assert "boot_memory_linker_script" not in merged.get("paths", {})

@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools.boot_size import core as boot_size
 from riscv_tools.extensions import sync
@@ -17,9 +16,9 @@ def test_an_assert_with_nested_parentheses_is_dropped() -> None:
         'ASSERT(SIZEOF(.a) <= 4, "a grew")\n'
     )
     out = boot_size.measure_script(text)
-    check_not_in("exceeds", out)
-    check_in("a grew", out)
-    check_equal(out.startswith("ASSERT(SIZEOF"), True)
+    assert "exceeds" not in out
+    assert "a grew" in out
+    assert out.startswith("ASSERT(SIZEOF") is True
 
 
 def test_an_image_without_text_is_an_error(
@@ -40,7 +39,6 @@ def test_requires_is_searched_only_in_the_component() -> None:
     text = "  A:\n    sources:\n      - a\n  B:\n    requires: [x]\n"
     with pytest.raises(ValueError, match="requires"):
         sync.update_requires(text, r"^  A:$", lambda _current: ["y"])
-    check_in(
-        "requires: [y]",
-        sync.update_requires(text, r"^  B:$", lambda _current: ["y"]),
+    assert "requires: [y]" in sync.update_requires(
+        text, r"^  B:$", lambda _current: ["y"]
     )

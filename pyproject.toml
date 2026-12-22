@@ -1,6 +1,6 @@
 [project]
 name = "riscv-tools"
-version = "2.12.10"
+version = "2.13.2"
 description = "CLI do Insper-RISC-V: Compila, simula (GHDL/cocotb), testa e certifica (ACT4) os módulos do core RISC-V RV32 a partir de manifestos YAML."
 license = "Apache-2.0"
 # Limitado a <3.15: 3.14 é a versão mais nova do Python em que o cocotb roda.
@@ -57,6 +57,9 @@ extraPaths = ["src", "tests", "src/riscv_tools/vhdl_style/local_rules"]
 # O VSG fixa os nomes que a API dele usa (oFile, lAllObjects, rule_*).
 "src/riscv_tools/vhdl_style/local_rules/*" = ["N801", "N802", "N803", "N815"]
 "stubs/**" = ["N", "D", "PLR0913"]
+# Os testes afirmam com `assert`, que o pytest reescreve para mostrar os dois
+# valores comparados, e os números comparados são o resultado esperado.
+"tests/**" = ["S101", "PLR2004"]
 
 [tool.pytest.ini_options]
 norecursedirs = ["tests/fixtures"]

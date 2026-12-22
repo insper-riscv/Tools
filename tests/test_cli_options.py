@@ -4,7 +4,6 @@ import argparse
 import sys
 
 import pytest
-from support import check_equal, check_in, check_is, check_not_in
 
 from riscv_tools.cli import parser_board_group
 from riscv_tools.cli.parser import main
@@ -35,8 +34,8 @@ def test_board_generate_takes_the_board_on_either_side(
 ) -> None:
     """`--board` nomeia a placa, nunca a pasta do catálogo."""
     args = _generate(monkeypatch, *argv)
-    check_equal(args.select_board, "de0-cv")
-    check_is(args.boards_dir, None)
+    assert args.select_board == "de0-cv"
+    assert args.boards_dir is None
 
 
 @pytest.mark.parametrize(
@@ -57,8 +56,8 @@ def test_an_option_prefix_is_refused(
     monkeypatch.setattr(sys, "argv", ["riscv-tools", *argv])
     with pytest.raises(SystemExit) as caught:
         main()
-    check_equal(caught.value.code, 2)
-    check_in("error:", capsys.readouterr().err)
+    assert caught.value.code == 2
+    assert "error:" in capsys.readouterr().err
 
 
 def _help_of(
@@ -79,8 +78,8 @@ def test_the_help_names_peripherals_that_the_command_accepts(
 ) -> None:
     """Nenhum nome da ajuda do `--peripherals` é um nome recusado."""
     out = _help_of(monkeypatch, capsys, "new-project")
-    check_in("leds, switches, keys, display", out)
-    check_not_in("ledr", out)
+    assert "leds, switches, keys, display" in out
+    assert "ledr" not in out
 
 
 def test_the_help_of_manifest_names_the_real_default(
@@ -88,8 +87,8 @@ def test_the_help_of_manifest_names_the_real_default(
 ) -> None:
     """O manifest fica em `real/` (mif) ou `sim/` (hex)."""
     out = _help_of(monkeypatch, capsys, "compile")
-    check_in("<build_dir>/real/manifest.json", out)
-    check_in("<build_dir>/sim/manifest.json", out)
+    assert "<build_dir>/real/manifest.json" in out
+    assert "<build_dir>/sim/manifest.json" in out
 
 
 def test_the_help_lists_the_commands_that_need_no_config(
@@ -101,6 +100,6 @@ def test_the_help_lists_the_commands_that_need_no_config(
     with pytest.raises(SystemExit):
         main()
     out = capsys.readouterr().out
-    check_in("calibrate, check-boards, check-boot-size", out)
-    check_in("project, sources", out)
-    check_not_in("`profile:`", out)
+    assert "calibrate, check-boards, check-boot-size" in out
+    assert "project, sources" in out
+    assert "`profile:`" not in out

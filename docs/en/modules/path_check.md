@@ -25,17 +25,17 @@ references:
 
 ## 2. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_path_check.py::test_collect_reads_a_yaml_list_relative_to_base_and_skips_env_vars` | A YAML list resolves against `base`; values with `$VARIABLE` are skipped. |
-| `tests/test_path_check.py::test_collect_walks_a_wildcard_over_a_mapping` | `*` walks the values of a mapping (`tests.json`'s `*.sources`). |
-| `tests/test_path_check.py::test_collect_defaults_base_to_the_files_directory` | Without `base`, paths are relative to the referencing file. |
-| `tests/test_path_check.py::test_check_passes_when_every_path_exists` | YAML, JSON, `.qsf` and literal references all pass when the files exist. |
-| `tests/test_path_check.py::test_check_reports_a_path_that_was_moved` | A moved file is reported once per list that names it. |
-| `tests/test_path_check.py::test_check_fails_when_a_reference_yields_nothing` | A renamed or reformatted list fails instead of passing empty. |
-| `tests/test_path_check.py::test_check_allows_an_optional_reference_to_yield_nothing` | `optional: true` allows an empty reference. |
-| `tests/test_path_check.py::test_check_reports_an_unreadable_file_and_a_bad_entry` | An absent file and a malformed entry are reported. |
-| `tests/test_path_check.py::test_cmd_check_paths_exit_status` | The command prints OK, or exits 1 listing the problems. |
+| Behavior checked |
+| :--- |
+| A YAML list resolves against `base`; values with `$VARIABLE` are skipped. |
+| `*` walks the values of a mapping (`tests.json`'s `*.sources`). |
+| Without `base`, paths are relative to the referencing file. |
+| YAML, JSON, `.qsf` and literal references all pass when the files exist. |
+| A moved file is reported once per list that names it. |
+| A renamed or reformatted list fails instead of passing empty. |
+| `optional: true` allows an empty reference. |
+| An absent file and a malformed entry are reported. |
+| The command prints OK, or exits 1 listing the problems. |
 
 ## 3. Usage
 

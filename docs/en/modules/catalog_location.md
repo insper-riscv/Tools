@@ -15,7 +15,7 @@ The catalogue lives in `boards/` in the repository of the platforms, or in `Plat
 
 ## 2. Tests
 
-`tests/test_catalog_location.py` covers both forms of the workspace.
+The tests cover both forms of the workspace.
 
 ---
 

@@ -6,7 +6,7 @@ import re
 import shutil
 import struct
 import tempfile
-from collections.abc import Container, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -14,10 +14,10 @@ import pytest
 import yaml
 
 from riscv_tools import cli
+from riscv_tools.config_schema import IsaSection, ToolchainConfig
+from riscv_tools.core_map.core_profile import legacy_to_core
 from riscv_tools.extensions.sync import edits_of
 from riscv_tools.htif import write_header
-from riscv_tools.memory_map import set_override
-from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.memory_map.layout import to_layout
 from riscv_tools.process import NO_LIMIT, run_tool
 
@@ -27,6 +27,13 @@ _ELFCLASS32 = 1
 _ELFDATA2LSB = 1
 _PHOFF, _PHENTSIZE, _SHENTSIZE = 52, 32, 40
 ISA = {"base": "i", "default_ext": "", "canonical_order": "MAFDQLCBJTPVNH"}
+ISA_SECTION = IsaSection(base="i", canonical_order="MAFDQLCBJTPVNH")
+
+
+def tc(values: dict[str, Any]) -> ToolchainConfig:
+    """Lê um mapa de `toolchain` como a seção tipada."""
+    return ToolchainConfig.from_mapping(values)
+
 
 # As regiões e as palavras reservadas de um mapa de plataforma pequeno,
 # compartilhadas pelos testes dos arquivos gerados a partir de um mapa.
@@ -286,7 +293,6 @@ def write_zicsr_platform(
     merged = yaml.safe_load(yaml.safe_dump(platform)) | changes
     path = base / "platform.yaml"
     path.write_text(dump_platform(merged))
-    set_override(None)
     return path
 
 
@@ -310,202 +316,9 @@ def run_check_tree_main(
     cli.main()
 
 
-def _detail(message: str, compared: str) -> str:
-    """Junta a mensagem escrita à mão aos valores comparados."""
-    return f"{message}: {compared}" if message else compared
-
-
-def check(condition: object, message: str = "") -> None:
-    """Falha o teste se a condição não for verdadeira.
-
-    Parameters
-    ----------
-    condition : object
-        O valor que tem de ser verdadeiro.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se a condição for falsa.
-    """
-    if not condition:
-        raise AssertionError(
-            _detail(message, f"expected a true value: {condition!r}")
-        )
-
-
-def check_false(condition: object, message: str = "") -> None:
-    """Falha o teste se a condição não for falsa.
-
-    Parameters
-    ----------
-    condition : object
-        O valor que tem de ser falso.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se a condição for verdadeira.
-    """
-    if condition:
-        raise AssertionError(
-            _detail(message, f"expected a false value: {condition!r}")
-        )
-
-
-def check_equal(actual: object, expected: object, message: str = "") -> None:
-    """Falha o teste se os dois valores não forem iguais.
-
-    Parameters
-    ----------
-    actual : object
-        O valor produzido pelo código em teste.
-    expected : object
-        O valor a que ele tem de ser igual.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se os valores forem diferentes.
-    """
-    if actual != expected:
-        raise AssertionError(_detail(message, f"{actual!r} != {expected!r}"))
-
-
-def check_not_equal(actual: object, other: object, message: str = "") -> None:
-    """Falha o teste se os dois valores não forem diferentes.
-
-    Parameters
-    ----------
-    actual : object
-        O valor produzido pelo código em teste.
-    other : object
-        O valor do qual ele tem de ser diferente.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se os valores forem iguais.
-    """
-    if actual == other:
-        raise AssertionError(_detail(message, f"{actual!r} == {other!r}"))
-
-
-def _unaligned(text: str) -> str:
+def unaligned(text: str) -> str:
     """Tira o espaço antes dos dois-pontos das declarações VHDL."""
     return re.sub(r"(constant \w+|^\w+) +:", r"\1 :", text, flags=re.M)
-
-
-def _check_text(item: str, container: str, message: str) -> None:
-    """Falha o teste se o texto não tiver o item."""
-    if item not in container:
-        raise AssertionError(
-            _detail(message, f"{item!r} not in {container!r}")
-        )
-
-
-def check_in(
-    item: object, container: Container[Any], message: str = ""
-) -> None:
-    """Falha o teste se o item não estiver no contêiner.
-
-    Parameters
-    ----------
-    item : object
-        O elemento a procurar.
-    container : Container of Any
-        A coleção que tem de contê-lo.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se o item faltar.
-    """
-    if isinstance(item, str) and isinstance(container, str):
-        # O alinhamento das declarações VHDL não é o que se confere.
-        _check_text(_unaligned(item), _unaligned(container), message)
-        return
-    if item not in container:
-        raise AssertionError(
-            _detail(message, f"{item!r} not in {container!r}")
-        )
-
-
-def check_not_in(
-    item: object, container: Container[Any], message: str = ""
-) -> None:
-    """Falha o teste se o item estiver no contêiner.
-
-    Parameters
-    ----------
-    item : object
-        O elemento que tem de faltar.
-    container : Container of Any
-        A coleção que não pode contê-lo.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se o item estiver presente.
-    """
-    if item in container:
-        raise AssertionError(_detail(message, f"{item!r} in {container!r}"))
-
-
-def check_is(actual: object, expected: object, message: str = "") -> None:
-    """Falha o teste se os dois nomes não forem o mesmo objeto.
-
-    Parameters
-    ----------
-    actual : object
-        O valor produzido pelo código em teste.
-    expected : object
-        O objeto que ele tem de ser.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se forem objetos diferentes.
-    """
-    if actual is not expected:
-        raise AssertionError(
-            _detail(message, f"{actual!r} is not {expected!r}")
-        )
-
-
-def check_is_not(actual: object, other: object, message: str = "") -> None:
-    """Falha o teste se os dois nomes forem o mesmo objeto.
-
-    Parameters
-    ----------
-    actual : object
-        O valor produzido pelo código em teste.
-    other : object
-        O objeto que ele não pode ser.
-    message : str, optional
-        A mensagem da falha.
-
-    Raises
-    ------
-    AssertionError
-        Se forem o mesmo objeto.
-    """
-    if actual is other:
-        raise AssertionError(_detail(message, f"{actual!r} is {other!r}"))
 
 
 def require_str(value: str | None, message: str = "") -> str:

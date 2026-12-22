@@ -8,7 +8,6 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check, check_equal, check_in
 
 from riscv_tools import fit_estimate as fe
 from riscv_tools import quartus_reports as qr
@@ -62,21 +61,21 @@ def fictional_table(
 )
 def test_the_policy_thresholds(used: int, expected: fe.Level) -> None:
     """Até 85 % passa, até 100 % avisa e acima é erro."""
-    check_equal(fe.classify(used, 100), expected)
+    assert fe.classify(used, 100) == expected
 
 
 def test_the_policy_has_no_option_to_force() -> None:
     """A política e o estimador não aceitam opção de forçar."""
     for func in (fe.classify, fe.estimate, fe.report_findings):
         names = inspect.signature(func).parameters
-        check(not any("force" in name for name in names), func.__name__)
+        assert not any("force" in name for name in names), func.__name__
 
 
 def test_capacity_needs_every_resource() -> None:
     """A capacidade exige todos os recursos."""
     with pytest.raises(ValueError, match="incomplete"):
         fe.capacity_from_resources({"logic": {"unit": "le"}})
-    check_equal(CAPACITY.ram_bits, 66 * 9216)
+    assert CAPACITY.ram_bits == 66 * 9216
 
 
 def test_the_terms_apply_the_isa_implications() -> None:
@@ -88,10 +87,10 @@ def test_the_terms_apply_the_isa_implications() -> None:
         )
     )
     values = fe.terms(spec)
-    check_in("extensions.Zicsr", values)
-    check_in("extensions.Zmmul", values)
-    check_in("extensions.M", values)
-    check("extras.Sscofpmf" not in values)
+    assert "extensions.Zicsr" in values
+    assert "extensions.Zmmul" in values
+    assert "extensions.M" in values
+    assert "extras.Sscofpmf" not in values
 
 
 def test_the_estimate_adds_the_terms_of_the_table() -> None:
@@ -103,8 +102,8 @@ def test_the_estimate_adds_the_terms_of_the_table() -> None:
     )
     total, missing = fe.estimate_logic(spec, fictional_table(), 9216)
     expected = 6000 + 300 + 500 + 900 + (100 + 80 + 160) + 64 + 96
-    check_equal(total, expected)
-    check_equal(missing, ())
+    assert total == expected
+    assert not missing
 
 
 def test_a_null_coefficient_is_reported_as_missing() -> None:
@@ -113,7 +112,7 @@ def test_a_null_coefficient_is_reported_as_missing() -> None:
     table.coefficients["extensions.Zicsr"] = None
     spec = fe.ProfileSpec(isa=fe.IsaSpec(extensions=frozenset({"Zicsr"})))
     _, missing = fe.estimate_logic(spec, table, 9216)
-    check_equal(missing, ("extensions.Zicsr",))
+    assert missing == ("extensions.Zicsr",)
 
 
 def test_blocks_follow_the_formula() -> None:
@@ -123,7 +122,7 @@ def test_blocks_follow_the_formula() -> None:
         memories=fe.MemorySpec(emulated_bytes=(4096, 1000), register_blocks=2),
     )
     # 32768 bits = 4 blocos de 9216 (3,55), 8000 = 1, 32768 = 4, + 2
-    check_equal(fe.blocks_needed(spec, 9216), 4 + 1 + 4 + 2)
+    assert fe.blocks_needed(spec, 9216) == 4 + 1 + 4 + 2
 
 
 def test_logic_above_capacity_is_v12_and_fails() -> None:
@@ -131,11 +130,11 @@ def test_logic_above_capacity_is_v12_and_fails() -> None:
     spec = fe.ProfileSpec(isa=fe.IsaSpec(extensions=frozenset({"M"})))
     table = fictional_table(core=25100.0)
     result = fe.estimate(spec, table, CAPACITY, "de0-nano")
-    check(not result.ok)
+    assert not result.ok
     message = result.findings[-1].message
-    check(message.startswith("E estimated logic "), message)
-    check_in("exceeds 22,320 LE on 'de0-nano'", message)
-    check_in("expected error 4%", message)
+    assert message.startswith("E estimated logic "), message
+    assert "exceeds 22,320 LE on 'de0-nano'" in message
+    assert "expected error 4%" in message
 
 
 def test_logic_between_85_and_100_percent_is_v13() -> None:
@@ -143,10 +142,10 @@ def test_logic_between_85_and_100_percent_is_v13() -> None:
     spec = fe.ProfileSpec()
     table = fictional_table(core=20400.0)
     result = fe.estimate(spec, table, CAPACITY, "de0-nano")
-    check(result.ok)
+    assert result.ok
     codes = [item.code for item in result.findings]
-    check_equal(codes, ["V13"])
-    check_in("only the fit decides", result.findings[0].message)
+    assert codes == ["V13"]
+    assert "only the fit decides" in result.findings[0].message
 
 
 def test_emulated_memory_over_the_blocks_is_v11() -> None:
@@ -154,11 +153,10 @@ def test_emulated_memory_over_the_blocks_is_v11() -> None:
     spec = fe.ProfileSpec(memories=fe.MemorySpec(emulated_bytes=(75 * 1152,)))
     result = fe.estimate(spec, fictional_table(), CAPACITY, "de0-nano")
     first = result.findings[0]
-    check_equal(first.code, "V11")
-    check_equal(
-        first.message,
+    assert first.code == "V11"
+    assert first.message == (
         "E emulated memory needs 75 blocks above the 66 available on "
-        "'de0-nano' (utilization 1.14)",
+        "'de0-nano' (utilization 1.14)"
     )
 
 
@@ -166,13 +164,12 @@ def test_an_empty_table_only_emits_v18() -> None:
     """Com a tabela vazia, o estimador só emite V18."""
     table = fe.empty_table("max-10", "le")
     result = fe.estimate(fe.ProfileSpec(), table, CAPACITY, "de10-lite")
-    check_equal([item.code for item in result.findings], ["V18"])
-    check_equal(
-        result.findings[0].message,
+    assert [item.code for item in result.findings] == ["V18"]
+    assert result.findings[0].message == (
         "W family 'max-10' has no calibration; capacity estimate skipped, "
-        "only the fit decides",
+        "only the fit decides"
     )
-    check(result.ok and result.logic is None)
+    assert result.ok and result.logic is None
 
 
 def test_an_unvalidated_family_does_not_fail_on_logic() -> None:
@@ -180,8 +177,8 @@ def test_an_unvalidated_family_does_not_fail_on_logic() -> None:
     spec = fe.ProfileSpec()
     table = fictional_table(12.0, core=25000.0)
     result = fe.estimate(spec, table, CAPACITY, "x")
-    check(result.ok)
-    check_in("V18", [item.code for item in result.findings])
+    assert result.ok
+    assert "V18" in [item.code for item in result.findings]
 
 
 def test_the_ratio_converts_the_estimate_to_the_fit() -> None:
@@ -189,7 +186,7 @@ def test_the_ratio_converts_the_estimate_to_the_fit() -> None:
     table = fictional_table()
     table.error["map_to_fit_ratio"] = 0.5
     result = fe.estimate(fe.ProfileSpec(), table, CAPACITY, "x")
-    check_equal(result.logic, 3000.0)
+    assert result.logic == 3000.0
 
 
 def test_the_report_lists_every_exceeded_resource_at_once() -> None:
@@ -204,11 +201,10 @@ def test_the_report_lists_every_exceeded_resource_at_once() -> None:
     )
     findings = fe.report_findings(usage, CAPACITY)
     errors = [item for item in findings if item.severity == "E"]
-    check_equal(len(errors), 1)
-    check_equal(
-        errors[0].message,
+    assert len(errors) == 1
+    assert errors[0].message == (
         "E fit report exceeds: logic LE 22,901/22,320; "
-        "RAM bits 612,000/608,256; multipliers 140/132",
+        "RAM bits 612,000/608,256; multipliers 140/132"
     )
 
 
@@ -219,7 +215,7 @@ def test_a_report_inside_the_capacity_passes_with_a_slack_warning() -> None:
         "Total logic elements : 20,400 / 22,320 ( 91 % )\n"
     )
     findings = fe.report_findings(usage)
-    check_equal([item.severity for item in findings], ["W"])
+    assert [item.severity for item in findings] == ["W"]
 
 
 def test_the_table_is_read_from_a_file_and_the_vocabulary_is_enforced(
@@ -235,8 +231,8 @@ def test_the_table_is_read_from_a_file_and_the_vocabulary_is_enforced(
     }
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     table = fe.load_table(path, fe.DEFAULT_VOCABULARY)
-    check_equal(table.coefficients["extensions.Zicsr"], 12.0)
-    check(table.logic_error_enabled)
+    assert table.coefficients["extensions.Zicsr"] == 12.0
+    assert table.logic_error_enabled
     data["coefficients"]["extensions"]["Zbb"] = 1
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     with pytest.raises(ValueError, match="not in the catalogs"):
@@ -249,7 +245,7 @@ def test_the_table_is_read_from_a_file_and_the_vocabulary_is_enforced(
 def test_flatten_and_nest_are_inverse() -> None:
     """Flatten e nest são inversos."""
     nested = {"core": {"rv32i": 1.0}, "cache": {"icache": {"c1": 2.0}}}
-    check_equal(fe.nest(fe.flatten(nested)), nested)
+    assert fe.nest(fe.flatten(nested)) == nested
 
 
 def test_check_fit_command_fails_on_an_exceeded_report(
@@ -268,17 +264,17 @@ def test_check_fit_command_fails_on_an_exceeded_report(
     )
     with pytest.raises(SystemExit) as raised:
         cmd_check_fit(args)
-    check_equal(raised.value.code, 1)
-    check_in(
-        "fit report exceeds: logic LE 22,901/22,320", capsys.readouterr().err
+    assert raised.value.code == 1
+    assert (
+        "fit report exceeds: logic LE 22,901/22,320" in capsys.readouterr().err
     )
 
 
 def test_a_device_without_blocks_is_reported() -> None:
     """Capacidade zero estoura, sem divisão por zero."""
     empty = replace(CAPACITY, ram_blocks=0, logic=0)
-    check_equal(blocks_finding(1, empty, "x") is not None, True)
-    check_equal(logic_finding(1, empty, "x", None) is not None, True)
+    assert (blocks_finding(1, empty, "x") is not None) is True
+    assert (logic_finding(1, empty, "x", None) is not None) is True
 
 
 def test_v18_admits_the_memories_it_still_checks() -> None:
@@ -289,5 +285,5 @@ def test_v18_admits_the_memories_it_still_checks() -> None:
     table = fe.empty_table("max-10", "le")
     result = fe.estimate(spec, table, CAPACITY, "x")
     messages = {item.code: item.message for item in result.findings}
-    check_in("V12", messages)
-    check_in("memories kept in logic are checked", messages["V18"])
+    assert "V12" in messages
+    assert "memories kept in logic are checked" in messages["V18"]

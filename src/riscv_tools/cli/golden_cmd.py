@@ -8,8 +8,15 @@ from riscv_tools import (
     golden_generator,
     htif,
 )
-from riscv_tools.cli.common import project_root
+from riscv_tools.cli.common import overrides_from, project_root
 from riscv_tools.cli.toolchain import spike_target
+from riscv_tools.config_schema import Compilers, view
+from riscv_tools.config_views import (
+    DataMemory,
+    HostMemory,
+    IncludeDir,
+    SpikeTools,
+)
 from riscv_tools.settings import load_config
 
 
@@ -29,19 +36,17 @@ def cmd_generate_header(args: argparse.Namespace) -> None:
     None
         Imprime o caminho escrito.
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     root = project_root(args)
     out_path = (
         Path(args.out)
         if args.out
-        else root / cfg["paths"]["include_dir"] / "rv32_test.h"
+        else root / view(cfg, "paths", IncludeDir).include_dir / "rv32_test.h"
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    memory = cfg["memory"]
-    htif.write_header(
-        memory["tohost_addr"], out_path, memory.get("fromhost_addr")
-    )
+    memory = view(cfg, "memory", HostMemory)
+    htif.write_header(memory.tohost_addr, out_path, memory.fromhost_addr)
     print(f"Wrote {out_path}")
 
 
@@ -80,8 +85,8 @@ def cmd_generate_golden(args: argparse.Namespace) -> None:
         )
         sys.exit(2)
 
-    cfg = load_config(args.config)
-    nm_bin = cfg["toolchain"]["nm"]
+    cfg = load_config(args.config, overrides_from(args))
+    nm_bin = view(cfg, "toolchain", Compilers).nm
     elf_path = Path(args.elf)
 
     if args.symbol:
@@ -102,11 +107,13 @@ def cmd_generate_golden(args: argparse.Namespace) -> None:
             sys.exit(2)
 
     golden = golden_generator.generate_golden(
-        spike_target(cfg, args.march, cfg["emulator"]["entry_symbol"]),
+        spike_target(
+            cfg, args.march, view(cfg, "emulator", SpikeTools).entry_symbol
+        ),
         elf_path,
         (addr_start, addr_end),
-        data_base=cfg["memory"]["data_base"],
-        timeout_s=cfg["emulator"]["timeout_s"],
+        data_base=view(cfg, "memory", DataMemory).data_base,
+        timeout_s=view(cfg, "emulator", SpikeTools).timeout_s,
     )
 
     unit = "bytes"

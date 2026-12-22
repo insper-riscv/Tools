@@ -13,6 +13,7 @@ from riscv_tools.extensions.parameters import (
     load_parameter_rules,
     load_parameters,
 )
+from riscv_tools.mapping_access import subdict
 
 TABLE_FILE = Path(__file__).resolve().parent / "table.yaml"
 SECTIONS = (
@@ -383,9 +384,7 @@ def _riscv_profile(entry: dict[str, Any]) -> RiscvProfile:
         requires=_strings(entry, "requires"),
         parameters=tuple(
             (str(key), tuple(str(v) for v in cast("list[Any]", allowed)))
-            for key, allowed in cast(
-                "dict[str, Any]", entry.get("parameters") or {}
-            ).items()
+            for key, allowed in subdict(entry, "parameters").items()
         ),
     )
 
@@ -394,7 +393,7 @@ def _shared_folders(
     raw: dict[str, Any],
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
     """Lê as pastas sem linha e o que cada uma exige."""
-    shared = cast("dict[str, Any]", raw.get("shared_folders") or {})
+    shared = subdict(raw, "shared_folders")
     return tuple((str(name), _strings(shared, name)) for name in shared)
 
 

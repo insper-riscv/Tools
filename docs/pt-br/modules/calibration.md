@@ -74,7 +74,7 @@ Sem `--work-dir`, as cópias ficam numa pasta temporária nova, privada do usuá
 
 ## 7. Testes
 
-`tests/test_calibration.py` usa um `riscv-tools` e um `quartus_sh` de mentira e cobre os nomes de perfil, a escrita do perfil no `platform.yaml`, a complementação do pacote, o hash das fontes, o registro, a retomada, o erro de síntese, o travamento e o ajuste que recupera coeficientes conhecidos.
+Os testes usam um `riscv-tools` e um `quartus_sh` de mentira e cobre os nomes de perfil, a escrita do perfil no `platform.yaml`, a complementação do pacote, o hash das fontes, o registro, a retomada, o erro de síntese, o travamento e o ajuste que recupera coeficientes conhecidos.
 
 ---
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import MEMORY_TEXT, check, check_equal, check_in
+from support import MEMORY_TEXT
 
 from riscv_tools import cli, flash_image
 from riscv_tools.flash_image import send as send_module
@@ -20,22 +20,22 @@ def test_pack_puts_the_header_page_before_the_program() -> None:
     """A imagem é a página de cabeçalho e o programa com enchimento."""
     image = flash_image.pack(PROGRAM, 7)
     payload = PROGRAM + b"\xff\xff"
-    check_equal(len(image), flash_image.HEADER_SIZE + len(payload))
-    check_equal(image[flash_image.HEADER_SIZE :], payload)
+    assert len(image) == flash_image.HEADER_SIZE + len(payload)
+    assert image[flash_image.HEADER_SIZE :] == payload
     magic, size, crc, version, header_crc = struct.unpack_from("<5I", image)
-    check_equal(magic, flash_image.MAGIC)
-    check_equal(size, len(payload))
-    check_equal(crc, zlib.crc32(payload))
-    check_equal(version, 7)
-    check_equal(header_crc, zlib.crc32(image[:16]))
-    check_equal(image[20 : flash_image.HEADER_SIZE], b"\xff" * 236)
+    assert magic == flash_image.MAGIC
+    assert size == len(payload)
+    assert crc == zlib.crc32(payload)
+    assert version == 7
+    assert header_crc == zlib.crc32(image[:16])
+    assert image[20 : flash_image.HEADER_SIZE] == b"\xff" * 236
 
 
 def test_a_packed_image_verifies() -> None:
     """O verify devolve os campos que o pack gravou."""
     header = flash_image.verify(flash_image.pack(PROGRAM, 3))
-    check_equal(header.version, 3)
-    check_equal(header.size, 12)
+    assert header.version == 3
+    assert header.size == 12
 
 
 def test_an_erased_bank_has_no_valid_header() -> None:
@@ -92,16 +92,16 @@ def test_send_gives_the_image_in_order_in_chunks() -> None:
     def reader(
         link: JtagLink, _on_bytes: Any, seconds: float, send: bytes
     ) -> bytes:
-        check_equal(link, LINK)
-        check(seconds > 0)
-        check(len(send) <= send_module.CHUNK)
+        assert link == LINK
+        assert seconds > 0
+        assert len(send) <= send_module.CHUNK
         sent.append(send)
         return b""
 
     count = flash_image.send_image(LINK, image, print, reader)
-    check_equal(count, len(image))
-    check_equal(b"".join(sent), image)
-    check_equal(len(sent), 3)
+    assert count == len(image)
+    assert b"".join(sent) == image
+    assert len(sent) == 3
 
 
 def test_the_command_packs_verifies_and_checks_the_bank(
@@ -129,7 +129,7 @@ def test_the_command_packs_verifies_and_checks_the_bank(
     ):
         monkeypatch.setattr("sys.argv", argv)
         cli.main()
-    check_in("CRC 0x", capsys.readouterr().out)
+    assert "CRC 0x" in capsys.readouterr().out
     for argv in (
         [*base, "pack", prog],
         [*base, "pack", prog, "--output", out, "--bank", "A"],
@@ -143,7 +143,7 @@ def test_the_command_packs_verifies_and_checks_the_bank(
         monkeypatch.setattr("sys.argv", argv)
         with pytest.raises(SystemExit) as raised:
             cli.main()
-        check_equal(raised.value.code, 1)
+        assert raised.value.code == 1
 
 
 BANKS_CONFIG: dict[str, Any] = {
@@ -171,7 +171,7 @@ def test_a_config_without_flash_image_leaves_the_binary_alone(
     bin_ = _compile_bin(tmp_path)
     config = {k: v for k, v in BANKS_CONFIG.items() if k != "flash_image"}
     got = flash_image.image_for_config(config, tmp_path, "t", bin_)
-    check_equal(got, (bin_, None))
+    assert got == (bin_, None)
 
 
 def test_flash_image_packs_the_binary_for_the_named_bank(
@@ -181,9 +181,9 @@ def test_flash_image_packs_the_binary_for_the_named_bank(
     packed, base = flash_image.image_for_config(
         BANKS_CONFIG, tmp_path, "t", _compile_bin(tmp_path)
     )
-    check_equal(base, 0x20000)
+    assert base == 0x20000
     header = flash_image.verify(packed.read_bytes())
-    check_equal(header.version, 4)
+    assert header.version == 4
 
 
 def test_flash_image_rejects_a_bank_the_map_lacks(tmp_path: Path) -> None:

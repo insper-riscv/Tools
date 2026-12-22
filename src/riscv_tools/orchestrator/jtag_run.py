@@ -11,7 +11,10 @@ from riscv_tools import (
     quartus_program,
     rom_writer,
 )
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import InstrOrigin
 from riscv_tools.jtag import JtagLink
+from riscv_tools.run_overrides import overrides_of
 
 
 def run_test_via_jtag(
@@ -102,7 +105,7 @@ def reconfigure_with_rom(
             target=cfg["quartus"]["instr_mif_target"],
             path=mif_path,
             emulated=tuple(instruction_images.emulated_of(cfg)),
-            origin=int(cfg.get("memory", {}).get("instr_origin") or 0),
+            origin=int(view(cfg, "memory", InstrOrigin).instr_origin or 0),
         ),
     )
 
@@ -144,6 +147,8 @@ def full_reconfigure_entry(
     generate = cfg["quartus"].get("generate")
     if generate:
         board_generate.build(
-            board_generate.request_from_config(root, generate)
+            board_generate.request_from_config(
+                root, generate, overrides=overrides_of(cfg)
+            )
         )
     reconfigure_with_rom(cfg, link, project_dir, root / entry["mif"])

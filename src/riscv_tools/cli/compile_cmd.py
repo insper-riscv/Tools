@@ -13,11 +13,18 @@ from riscv_tools import (
 )
 from riscv_tools import c_to_asm as c_to_asm_mod
 from riscv_tools import compiler as compiler_mod
-from riscv_tools.cli.common import project_root
+from riscv_tools.cli.common import overrides_from, project_root
 from riscv_tools.cli.discovery import CTest, discover_tests
 from riscv_tools.cli.project import generate_c_golden, write_sim_hex
 from riscv_tools.cli.test_names import split_test_name_groups
 from riscv_tools.cli.toolchain import build_setup
+from riscv_tools.config_schema import isa_of, toolchain_of, view
+from riscv_tools.config_views import (
+    BuildDir,
+    IncludeDir,
+    InstrMemory,
+    NorProgrammer,
+)
 from riscv_tools.settings import load_config
 
 
@@ -48,7 +55,7 @@ def cmd_compile(args: argparse.Namespace) -> None:
         não existe ou se um teste .S do tipo "memory" não tem o
         golden.json versionado.
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     root = project_root(args)
 
     sources = discover_tests(root, cfg)
@@ -67,7 +74,9 @@ def cmd_compile(args: argparse.Namespace) -> None:
 
     is_real = args.emit == "mif"
     build_dir = (
-        root / cfg["paths"]["build_dir"] / ("real" if is_real else "sim")
+        root
+        / view(cfg, "paths", BuildDir).build_dir
+        / ("real" if is_real else "sim")
     )
 
     manifest = [
@@ -81,9 +90,11 @@ def cmd_compile(args: argparse.Namespace) -> None:
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     print(f"Wrote {manifest_path} ({len(manifest)} test(s))")
-    if is_real and cfg["paths"].get("nor_programmer"):
+    if is_real and view(cfg, "paths", NorProgrammer).nor_programmer:
         built = nor_program.build_programmer(
-            cfg, root, root / cfg["paths"]["build_dir"] / "nor_programmer"
+            cfg,
+            root,
+            root / view(cfg, "paths", BuildDir).build_dir / "nor_programmer",
         )
         print(f"Wrote {built}")
 
@@ -132,18 +143,18 @@ def _compile_asm(cfg: dict[str, Any], root: Path, sources: list[Path]) -> None:
     sources : list of Path
         As fontes dos testes.
     """
-    build_dir = root / cfg["paths"]["build_dir"] / "asm"
+    build_dir = root / view(cfg, "paths", BuildDir).build_dir / "asm"
     for src in sources:
         out = build_dir / f"{src.parent.name}.s"
         if compiler_mod.is_cxx_source(src):
             asm = compiler_mod.cxx_to_asm(build_setup(cfg, root), src, out)
         else:
             asm = c_to_asm_mod.c_to_asm(
-                cfg["toolchain"],
-                cfg["isa"],
+                toolchain_of(cfg),
+                isa_of(cfg),
                 src,
                 out,
-                root / cfg["paths"]["include_dir"],
+                root / view(cfg, "paths", IncludeDir).include_dir,
             )
         print(f"Wrote {asm}")
 
@@ -247,16 +258,15 @@ def _attach_image(
     build_dir, bin_ = built
     name = entry["name"]
     bin_, flash_base = flash_image.image_for_config(cfg, build_dir, name, bin_)
-    start = (
-        flash_base if flash_base is not None else cfg["memory"]["instr_base"]
-    )
-    flash_pad_words = (start - (cfg["memory"].get("instr_origin") or 0)) // 4
+    instr = view(cfg, "memory", InstrMemory)
+    start = flash_base if flash_base is not None else instr.instr_base
+    flash_pad_words = (start - (instr.instr_origin or 0)) // 4
     if is_real:
         mif = build_dir / f"{name}.mif"
         bin_to_image.bin_to_mif(
             bin_,
             mif,
-            depth=flash_pad_words + cfg["memory"]["instr_words"],
+            depth=flash_pad_words + instr.instr_words,
             pad_words=flash_pad_words,
         )
         entry["mif"] = str(mif.relative_to(root))

@@ -1,6 +1,6 @@
 # `flash_image`
 
-Empacota um programa na imagem de uma banca da memória de instruções, confere uma imagem e a envia, pela UART JTAG, ao programa que atualiza a memória de instruções. O módulo só conhece o formato da imagem; quem apaga e grava a memória de instruções é a rotina de atualização do sistema, e o mapa das bancas vem do `platform.yaml` (ver [`memory_map`](memory_map.md)).
+Empacota um programa na imagem de uma banca da memória de instruções, confere uma imagem e a envia, pela UART JTAG, ao programa que atualiza a memória de instruções. O módulo só conhece o formato da imagem; quem apaga e grava a memória de instruções é a rotina de atualização do sistema, e o mapa das bancas vem do `platform.yaml` (ver [`memory_choice`](memory_choice.md)).
 
 ## 1. Formato da imagem
 
@@ -42,7 +42,7 @@ riscv-tools --config <config.yaml> flash-image send imagem.bin --via debug --ban
 
 ## 5. Testes
 
-`tests/test_flash_image.py` cobre o formato, os danos que a conferência precisa pegar, o envio contra um leitor substituto e o empacotamento que o `compile` faz com `flash_image` no config (a banca certa, o endereço de início da imagem e a recusa de uma banca que o mapa não tem).
+Os testes cobrem o formato, os danos que a conferência precisa pegar, o envio contra um leitor substituto e o empacotamento que o `compile` faz com `flash_image` no config (a banca certa, o endereço de início da imagem e a recusa de uma banca que o mapa não tem).
 
 ---
 

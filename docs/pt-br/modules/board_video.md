@@ -4,9 +4,9 @@ Resolve o vídeo que uma plataforma pede numa placa: escolhe o modo, confere a p
 
 ## 1. Função
 
-O pacote de placa declara o que a saída de vídeo oferece (`io.video` do `board.yaml`), o catálogo `boards/video-modes.yaml` guarda a temporização de cada modo uma só vez, e a plataforma pede o que quer em `io.video` do `platform.yaml`. Este módulo junta os três e produz um `VideoPlan`, com o modo, a largura do canal e o tamanho do framebuffer. A leitura dos três arquivos é a do [board_schema](board_schema.md).
+O pacote de placa declara o que a saída de vídeo oferece (`io.video` do `board.yaml`), o catálogo `boards/video-modes.yaml` guarda a temporização de cada modo uma só vez, e a plataforma pede o que quer em `io.video` do `platform.yaml`. Este módulo junta os três e produz um plano de vídeo, com o modo, a largura do canal e o tamanho do framebuffer. A leitura dos três arquivos é a do [board_schema](board_schema.md).
 
-O `VideoPlan` guarda o tamanho, o formato de pixel e a ampliação do framebuffer em `framebuffer` (`FramebufferPlan`), e `plan.fb_width`, `plan.scale` e os demais seguem legíveis pelo nome plano.
+O plano de vídeo guarda o tamanho, o formato de pixel e a ampliação do framebuffer em `framebuffer`, e `plan.fb_width`, `plan.scale` e os demais seguem legíveis pelo nome plano.
 
 ## 2. Escolha do modo
 
@@ -20,7 +20,7 @@ A tabela lista os pedidos em ordem de precedência.
 | `width`, `height` e `aspect` | Como `width` e `height`, e a proporção do modo tem de ser a pedida |
 | `refresh_hz` com tamanho ou proporção | Restringe os candidatos à taxa pedida |
 
-Os porches do modo resolvido podem ser trocados por `h_front_porch`, `h_back_porch`, `v_front_porch` e `v_back_porch`: a área visível, os porches e a sincronia têm de manter o total do modo, então um porch escrito sozinho faz o outro receber o resto, e uma soma diferente é um `VideoError`. Os valores chegam aos generics `h_front_porch`, `h_back_porch`, `v_front_porch` e `v_back_porch` da entidade.
+Os porches do modo resolvido podem ser trocados por `h_front_porch`, `h_back_porch`, `v_front_porch` e `v_back_porch`: a área visível, os porches e a sincronia têm de manter o total do modo, então um porch escrito sozinho faz o outro receber o resto, e uma soma diferente é um um erro de vídeo. Os valores chegam aos generics `h_front_porch`, `h_back_porch`, `v_front_porch` e `v_back_porch` da entidade.
 
 Uma plataforma que lista o periférico `VIDEO` em `peripherals` e não escreve `io.video` pede o modo padrão. A proporção de um modo é a razão entre largura e altura em termos mínimos, de modo que `1280x1024` é `5:4` e nenhuma das duas proporções aceitas o cobre.
 
@@ -61,7 +61,7 @@ O `scale` de `io.video` é a ampliação de cada pixel do framebuffer. Sem ele, 
 
 ## 4. Generics para o topo
 
-O `VideoPlan.generics()` escreve as associações abaixo, e `top_generator.video_generics` as entrega a partir do `TopSpec`. O `Generated` do `board_generate` traz o plano em `video`.
+O plano de vídeo escreve as associações abaixo, e `top_generator.video_generics` as entrega a partir da especificação do topo. O `Generated` do `board_generate` traz o plano em `video`.
 
 | Generic | Valor |
 | :--- | :--- |
@@ -91,12 +91,12 @@ A tabela lista as saídas de vídeo das placas Terasic e os modos que cada uma o
 
 ## 6. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_video.py` | Leitura do papel `video` e do catálogo de modos, o pedido da plataforma (inclusive `16:9` sem aspas), a escolha do modo, as regras V20 a V22, os generics e a conferência do catálogo |
-| `tests/test_board_video_generate.py` | O plano chega ao `Generated`, o topo gerado não muda, os generics saem do `TopSpec` e o gerador recusa um pedido impossível |
-| `tests/test_video_clocks.py` | A saída `pixel` do PLL, o sinal e a ligação no topo, o domínio no `.sdc`, a fonte da frequência e o relógio serial do `hdmi_tmds` |
-| `tests/test_external_top.py` | O periférico `video` recebe os generics da entidade, com o plano de vídeo e o formato de pixel |
+| Comportamento verificado |
+| :--- |
+| Leitura do papel `video` e do catálogo de modos, o pedido da plataforma (inclusive `16:9` sem aspas), a escolha do modo, as regras V20 a V22, os generics e a conferência do catálogo |
+| O plano chega ao `Generated`, o topo gerado não muda, os generics saem da especificação do topo e o gerador recusa um pedido impossível |
+| A saída `pixel` do PLL, o sinal e a ligação no topo, o domínio no `.sdc`, a fonte da frequência e o relógio serial do `hdmi_tmds` |
+| O periférico `video` recebe os generics da entidade, com o plano de vídeo e o formato de pixel |
 
 ---
 

@@ -21,11 +21,7 @@ from libs_build_support import (
 from multilib_support import FakeToolchain
 from support import (
     ISA,
-    check,
-    check_equal,
-    check_false,
-    check_in,
-    check_is,
+    tc,
 )
 
 from riscv_tools import cli, libs_build, multilib
@@ -53,20 +49,20 @@ def _toolchain(fake: FakeToolchain) -> multilib.Toolchain:
 
 def test_the_key_drops_what_the_libraries_ignore() -> None:
     """`Zicsr` e `Zifencei` não fazem outra biblioteca."""
-    check_equal(libs_build.library_march("rv32im_zicsr"), "rv32im")
-    check_equal(
-        libs_build.library_march("rv32imc_zicsr2p0_zca_zifencei"),
-        "rv32imc_zca",
+    assert libs_build.library_march("rv32im_zicsr") == "rv32im"
+    assert (
+        libs_build.library_march("rv32imc_zicsr2p0_zca_zifencei")
+        == "rv32imc_zca"
     )
-    check_equal(libs_build.library_march("rv32i"), "rv32i")
-    check_equal(libs_build.library_march("rv32i_zihintntl"), "rv32i")
-    check_equal(
-        libs_build.library_march("rv32im_zicclsm_zimop_zicond_zmmul"),
-        "rv32im_zicond_zmmul",
+    assert libs_build.library_march("rv32i") == "rv32i"
+    assert libs_build.library_march("rv32i_zihintntl") == "rv32i"
+    assert (
+        libs_build.library_march("rv32im_zicclsm_zimop_zicond_zmmul")
+        == "rv32im_zicond_zmmul"
     )
-    check_equal(libs_build.library_march("rv32i_zcmop"), "rv32i_zca")
-    check_equal(libs_build.library_march("rv32i_zca_zcmop"), "rv32i_zca")
-    check_equal(libs_build.width_of("rv64gc"), 64)
+    assert libs_build.library_march("rv32i_zcmop") == "rv32i_zca"
+    assert libs_build.library_march("rv32i_zca_zcmop") == "rv32i_zca"
+    assert libs_build.width_of("rv64gc") == 64
     with pytest.raises(libs_build.LibsBuildError, match="32 or 64"):
         libs_build.width_of("armv7")
 
@@ -82,9 +78,9 @@ def test_the_digest_follows_every_field() -> None:
         libs_build.CacheKey("rv32im", "ilp32", "p", "h"),
     ]
     names = {item.folder_name() for item in [key, *other]}
-    check_equal(len(names), 6)
-    check_equal(key.folder_name(), key.folder_name())
-    check(key.folder_name().startswith("rv32im-ilp32-32-"))
+    assert len(names) == 6
+    assert key.folder_name() == key.folder_name()
+    assert key.folder_name().startswith("rv32im-ilp32-32-")
 
 
 def test_the_commits_come_from_the_tag_files(
@@ -92,8 +88,8 @@ def test_the_commits_come_from_the_tag_files(
 ) -> None:
     """A 1ª linha de `.picolibc.tag` e de `.tag` chaveiam o cache."""
     fake, prefix = image
-    check_equal(libs_build.image_commits(prefix), (PICOLIBC, GCC_COMMIT))
-    check_equal(libs_build.toolchain_prefix(fake.gcc), prefix)
+    assert libs_build.image_commits(prefix) == (PICOLIBC, GCC_COMMIT)
+    assert libs_build.toolchain_prefix(fake.gcc) == prefix
     (prefix / ".tag").write_text("\n", "utf-8")
     with pytest.raises(libs_build.LibsBuildError, match="no commit"):
         libs_build.image_commits(prefix)
@@ -110,9 +106,9 @@ def test_a_variant_of_the_image_is_not_generated(
     """A variante padrão e as listadas não precisam de nada."""
     fake, _ = image
     toolchain = _toolchain(fake)
-    check(libs_build.is_prebuilt(toolchain, "rv32i", "ilp32"))
-    check(libs_build.is_prebuilt(toolchain, "rv32im", "ilp32"))
-    check_false(libs_build.is_prebuilt(toolchain, CUSTOM_MARCH, "ilp32"))
+    assert libs_build.is_prebuilt(toolchain, "rv32i", "ilp32")
+    assert libs_build.is_prebuilt(toolchain, "rv32im", "ilp32")
+    assert not libs_build.is_prebuilt(toolchain, CUSTOM_MARCH, "ilp32")
 
 
 def test_a_listed_variant_without_files_is_generated(
@@ -121,7 +117,7 @@ def test_a_listed_variant_without_files_is_generated(
     """O GCC lista a variante, mas a imagem não trouxe os arquivos."""
     fake, _ = image
     (fake.root / "lib" / "rv32im_zmmul" / "ilp32" / "libstdc++.a").unlink()
-    check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
+    assert not libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32")
 
 
 def test_a_variant_without_libgcc_is_generated(
@@ -130,7 +126,7 @@ def test_a_variant_without_libgcc_is_generated(
     """A imagem pode ter a `libc` de uma variante sem a `libgcc`."""
     fake, _ = image
     (fake.root / "lib" / "rv32im_zmmul" / "ilp32" / "libgcc.a").unlink()
-    check_false(libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32"))
+    assert not libs_build.is_prebuilt(_toolchain(fake), "rv32im", "ilp32")
 
 
 def test_the_root_libgcc_mark_changes_the_key(
@@ -139,14 +135,13 @@ def test_the_root_libgcc_mark_changes_the_key(
     """Uma pasta feita antes da marca não é reaproveitada."""
     _, prefix = image
     before = libs_build.key_of("rv32im", "ilp32", prefix)
-    check_equal(
-        before,
-        libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT),
+    assert before == libs_build.CacheKey(
+        "rv32im", "ilp32", PICOLIBC, GCC_COMMIT
     )
     (prefix / ".libgcc-root-only").touch()
     after = libs_build.key_of("rv32im", "ilp32", prefix)
-    check(after.libgcc)
-    check(before.folder_name() != after.folder_name())
+    assert after.libgcc
+    assert before.folder_name() != after.folder_name()
 
 
 @pytest.mark.parametrize("name", ["libgcc.a", "crtbegin.o", "crtend.o"])
@@ -157,13 +152,13 @@ def test_the_folder_brings_what_the_image_lacks(
     old = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     new = replace(old, libgcc=True)
     write_folder(tmp_path, "rv32im", "ilp32", 32)
-    check_equal(verify(tmp_path, old), [])
+    assert not verify(tmp_path, old)
     for other in ("libgcc.a", "crtbegin.o", "crtend.o"):
         if other != name:
             (tmp_path / other).write_text("x\n", "utf-8")
     if name != "libgcc.a":
         _record_hash(tmp_path, "libgcc.a")
-    check_equal(verify(tmp_path, new), [f"{name}: missing"])
+    assert verify(tmp_path, new) == [f"{name}: missing"]
 
 
 def _record_hash(folder: Path, name: str) -> None:
@@ -193,20 +188,19 @@ def test_a_new_variant_is_generated_once(
     request = libs_build.Request(CUSTOM_MARCH, "ilp32")
     first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     second = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
-    check(first.folder is not None and first.folder.is_dir())
-    check_equal(second.folder, first.folder)
-    check_equal(calls(tmp_path / "bin"), [f"{CUSTOM_MARCH} ilp32 32"])
-    check_equal(
-        libs_build.link_flags(first),
-        [f"-B{first.folder}/", f"-L{first.folder}"],
-    )
-    check_equal(
-        libs_build.header_flags(first),
-        [f"-isystem{first.folder}/include"],
-    )
+    assert first.folder is not None and first.folder.is_dir()
+    assert second.folder == first.folder
+    assert calls(tmp_path / "bin") == [f"{CUSTOM_MARCH} ilp32 32"]
+    assert libs_build.link_flags(first) == [
+        f"-B{first.folder}/",
+        f"-L{first.folder}",
+    ]
+    assert libs_build.header_flags(first) == [
+        f"-isystem{first.folder}/include"
+    ]
     gdbinit = (tmp_path / "cache" / "gdbinit").read_text("utf-8")
-    check_in(f"substitute-path ../../src {prefix}/libs-src", gdbinit)
-    check_equal(verify(first.folder or tmp_path, first.key), [])
+    assert f"substitute-path ../../src {prefix}/libs-src" in gdbinit
+    assert not verify(first.folder or tmp_path, first.key)
 
 
 def test_an_image_variant_leaves_the_link_line_alone(
@@ -223,11 +217,11 @@ def test_an_image_variant_leaves_the_link_line_alone(
         cache,
         libs_build.run_builder(str(builder)),
     )
-    check(found.prebuilt)
-    check_equal(found.key.march, "rv32im")
-    check_equal(libs_build.link_flags(found), [])
-    check_equal(calls(tmp_path / "bin"), [])
-    check_false((tmp_path / "cache").exists())
+    assert found.prebuilt
+    assert found.key.march == "rv32im"
+    assert not libs_build.link_flags(found)
+    assert not calls(tmp_path / "bin")
+    assert not (tmp_path / "cache").exists()
 
 
 def test_a_failed_generation_leaves_nothing(
@@ -249,7 +243,7 @@ def test_a_failed_generation_leaves_nothing(
             libs_build.run_builder(str(builder)),
         )
     left = [p for p in (tmp_path / "cache").iterdir() if p.suffix != ".lock"]
-    check_equal(left, [])
+    assert not left
 
 
 def test_a_damaged_folder_is_generated_again(
@@ -264,10 +258,10 @@ def test_a_damaged_folder_is_generated_again(
     first = libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
     folder = first.folder or tmp_path
     (folder / "libc.a").write_text("tampered", "utf-8")
-    check_in("differs", " ".join(verify(folder, first.key)))
+    assert "differs" in " ".join(verify(folder, first.key))
     libs_build.resolve(_toolchain(fake), prefix, request, cache, run)
-    check_equal(len(calls(tmp_path / "bin")), 2)
-    check_equal(verify(folder, first.key), [])
+    assert len(calls(tmp_path / "bin")) == 2
+    assert not verify(folder, first.key)
 
 
 def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
@@ -275,14 +269,13 @@ def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
     key = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     cache = libs_build.Cache(tmp_path)
     write_folder(tmp_path / "scratch", "rv32im", "ilp32", 32)
-    check_equal(
+    assert (
         cache.publish(
             key.folder_name(),
             tmp_path / "scratch",
             lambda folder: verify(folder, key),
-        ),
-        cache.folder_of(key.folder_name()),
-    )
+        )
+    ) == cache.folder_of(key.folder_name())
     old = libs_build.CacheKey("rv32im", "ilp32", "old", GCC_COMMIT)
     write_folder(tmp_path / "again", "rv32im", "ilp32", 32)
     with pytest.raises(libs_build.LibsBuildError, match="picolibc_commit"):
@@ -291,7 +284,7 @@ def test_a_stamp_of_another_key_is_refused(tmp_path: Path) -> None:
             tmp_path / "again",
             lambda folder: verify(folder, old),
         )
-    check_is(libs_build.find(cache, old), None)
+    assert libs_build.find(cache, old) is None
 
 
 def test_a_missing_library_is_refused(tmp_path: Path) -> None:
@@ -299,9 +292,9 @@ def test_a_missing_library_is_refused(tmp_path: Path) -> None:
     key = libs_build.CacheKey("rv32im", "ilp32", PICOLIBC, GCC_COMMIT)
     write_folder(tmp_path / "out", "rv32im", "ilp32", 32)
     (tmp_path / "out" / "libstdc++.a").unlink()
-    check_in("libstdc++.a", " ".join(verify(tmp_path / "out", key)))
+    assert "libstdc++.a" in " ".join(verify(tmp_path / "out", key))
     (tmp_path / "out" / "stamp.json").write_text("[]", "utf-8")
-    check_in("not a JSON mapping", " ".join(verify(tmp_path / "out", key)))
+    assert "not a JSON mapping" in " ".join(verify(tmp_path / "out", key))
 
 
 def test_two_requests_at_once_generate_once(tmp_path: Path) -> None:
@@ -335,8 +328,8 @@ def test_two_requests_at_once_generate_once(tmp_path: Path) -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    check_equal(len(count), 1)
-    check_equal(len(set(found)), 1)
+    assert len(count) == 1
+    assert len(set(found)) == 1
 
 
 def test_the_compile_flags_follow_the_cache(
@@ -346,16 +339,16 @@ def test_the_compile_flags_follow_the_cache(
     fake, _ = image
     builder = install_builder(tmp_path / "bin")
     config = {"gcc": fake.gcc, "libs_build": str(builder)}
-    check_equal(library_flags(config, CUSTOM_MARCH, "ilp32", False), [])
+    assert not library_flags(tc(config), CUSTOM_MARCH, "ilp32", False)
     config["libs_cache"] = str(tmp_path / "cache")
-    flags = library_flags(config, CUSTOM_MARCH, "ilp32", False)
+    flags = library_flags(tc(config), CUSTOM_MARCH, "ilp32", False)
     start = f"{tmp_path / 'cache'}/{CUSTOM_MARCH}-ilp32"
-    check(flags[0].startswith(f"-B{start}") and flags[1].startswith("-L"))
-    cxx = library_flags(config, CUSTOM_MARCH, "ilp32", True)
-    check(cxx[0].startswith(f"-isystem{start}"))
-    check_equal(cxx[1:], flags)
-    check_equal(library_flags(config, "rv32im", "ilp32", False), [])
-    check_equal(abi_for("rv32im"), "ilp32")
+    assert flags[0].startswith(f"-B{start}") and flags[1].startswith("-L")
+    cxx = library_flags(tc(config), CUSTOM_MARCH, "ilp32", True)
+    assert cxx[0].startswith(f"-isystem{start}")
+    assert cxx[1:] == flags
+    assert not library_flags(tc(config), "rv32im", "ilp32", False)
+    assert abi_for("rv32im") == "ilp32"
 
 
 def _run(
@@ -387,20 +380,20 @@ def test_the_command_generates_and_prints_the_flags(
     builder = install_builder(tmp_path / "bin")
     base = command_of(fake.gcc, tmp_path, builder, CUSTOM_MARCH)
     status, out = _run(monkeypatch, capfd, *base, "--dry-run")
-    check_equal(status, 0)
-    check_in("it has to be generated", out)
-    check_equal(calls(tmp_path / "bin"), [])
+    assert status == 0
+    assert "it has to be generated" in out
+    assert not calls(tmp_path / "bin")
     status, out = _run(monkeypatch, capfd, *base)
-    check_equal(status, 0)
-    check_in(f"{CUSTOM_MARCH}/ilp32: {tmp_path / 'cache'}", out)
+    assert status == 0
+    assert f"{CUSTOM_MARCH}/ilp32: {tmp_path / 'cache'}" in out
     status, out = _run(monkeypatch, capfd, *base, "--print-flags")
-    check(out.startswith(f"-isystem{tmp_path / 'cache'}/"))
+    assert out.startswith(f"-isystem{tmp_path / 'cache'}/")
     status, out = _run(monkeypatch, capfd, *base, "--json")
     document = json.loads(out)
-    check_equal(document["ok"], True)
-    check_equal(document["data"]["source"], "cache")
-    check_equal(document["data"]["picolibc_commit"], PICOLIBC)
-    check_equal(len(calls(tmp_path / "bin")), 1)
+    assert document["ok"] is True
+    assert document["data"]["source"] == "cache"
+    assert document["data"]["picolibc_commit"] == PICOLIBC
+    assert len(calls(tmp_path / "bin")) == 1
 
 
 def test_the_command_uses_the_image_when_it_can(
@@ -427,9 +420,9 @@ def test_the_command_uses_the_image_when_it_can(
         "--mabi",
         "ilp32",
     )
-    check_equal(status, 0)
-    check_in("rv32im/ilp32: the image", out)
-    check_equal(calls(tmp_path / "bin"), [])
+    assert status == 0
+    assert "rv32im/ilp32: the image" in out
+    assert not calls(tmp_path / "bin")
 
 
 def test_the_command_needs_one_request(
@@ -440,13 +433,13 @@ def test_the_command_needs_one_request(
     """Nenhum pedido, ou meio pedido, é erro de uso."""
     fake, _ = image
     status, out = _run(monkeypatch, capfd, "build-libs", "--gcc", fake.gcc)
-    check_equal(status, 1)
-    check_in("give one of", out)
+    assert status == 1
+    assert "give one of" in out
     status, out = _run(
         monkeypatch, capfd, "build-libs", "--gcc", fake.gcc, "--march", "rv32i"
     )
-    check_equal(status, 1)
-    check_in("go together", out)
+    assert status == 1
+    assert "go together" in out
 
 
 def test_a_hint_does_not_ask_for_a_new_library(
@@ -462,8 +455,8 @@ def test_a_hint_does_not_ask_for_a_new_library(
         cache,
         run,
     )
-    check(found.prebuilt)
-    check_equal(calls(tmp_path / "bin"), [])
+    assert found.prebuilt
+    assert not calls(tmp_path / "bin")
 
 
 @pytest.mark.parametrize("folders", [(), ("gcc", "picolibc")])
@@ -484,9 +477,8 @@ def test_the_compile_cache_needs_the_generator_and_its_sources(
         "paths": {"include_dir": "include"},
     }
     setup = build_setup(cfg, tmp_path)
-    check_equal(
-        setup.toolchain_cfg["libs_cache"],
-        str(tmp_path / "build" / "libs") if folders else None,
+    assert setup.toolchain.libs_cache == (
+        str(tmp_path / "build" / "libs") if folders else None
     )
 
 
@@ -500,12 +492,12 @@ def test_the_sources_are_looked_for_beside_the_compiler(
     builder = str(install_builder(tmp_path / "bin"))
     monkeypatch.delenv("LIBS_SRC", raising=False)
     monkeypatch.delenv("LIBS_PREFIX", raising=False)
-    check_false(libs_build.generator_available(builder, fake.gcc))
+    assert not libs_build.generator_available(builder, fake.gcc)
     for name in ("gcc", "picolibc"):
         (prefix / "libs-src" / name).mkdir(parents=True)
-    check(libs_build.generator_available(builder, fake.gcc))
-    check_false(libs_build.generator_available(builder, "no-such-gcc"))
-    check_false(libs_build.generator_available("no-such-build", fake.gcc))
+    assert libs_build.generator_available(builder, fake.gcc)
+    assert not libs_build.generator_available(builder, "no-such-gcc")
+    assert not libs_build.generator_available("no-such-build", fake.gcc)
 
 
 def test_a_library_without_a_hash_is_refused(tmp_path: Path) -> None:
@@ -517,7 +509,7 @@ def test_a_library_without_a_hash_is_refused(tmp_path: Path) -> None:
     del stamp["sha256"]["libc.a"]
     path.write_text(json.dumps(stamp), "utf-8")
     problems = " ".join(verify(tmp_path / "out", key))
-    check_in("libc.a: the stamp has no hash", problems)
+    assert "libc.a: the stamp has no hash" in problems
 
 
 def test_the_libgcc_on_demand_needs_its_sources(
@@ -533,9 +525,9 @@ def test_the_libgcc_on_demand_needs_its_sources(
     for name in ("gcc", "picolibc"):
         (prefix / "libs-src" / name).mkdir(parents=True)
     (prefix / ".libgcc-root-only").write_text("", "utf-8")
-    check_false(libs_build.generator_available(builder, fake.gcc))
+    assert not libs_build.generator_available(builder, fake.gcc)
     (prefix / "libs-src" / "gcc-support").mkdir()
-    check(libs_build.generator_available(builder, fake.gcc))
+    assert libs_build.generator_available(builder, fake.gcc)
 
 
 def test_a_changed_generator_makes_another_library(tmp_path: Path) -> None:
@@ -546,9 +538,9 @@ def test_a_changed_generator_makes_another_library(tmp_path: Path) -> None:
     builder = install_builder(tmp_path / "bin")
     program = str(builder)
     old = libs_build.key_of(CUSTOM_MARCH, "ilp32", prefix)
-    check_equal(
-        libs_build.key_of(CUSTOM_MARCH, "ilp32", prefix, generator=program),
-        old,
+    assert (
+        libs_build.key_of(CUSTOM_MARCH, "ilp32", prefix, generator=program)
+        == old
     )
     request = libs_build.Request(CUSTOM_MARCH, "ilp32", generator=program)
     cache = libs_build.Cache(tmp_path / "cache")
@@ -560,6 +552,6 @@ def test_a_changed_generator_makes_another_library(tmp_path: Path) -> None:
             _toolchain(fake), prefix, request, cache, run
         )
         folders.append(found.folder)
-    check_equal(folders[0], folders[1])
-    check(folders[1] != folders[2])
-    check_equal(len(calls(builder.parent)), 2)
+    assert folders[0] == folders[1]
+    assert folders[1] != folders[2]
+    assert len(calls(builder.parent)) == 2

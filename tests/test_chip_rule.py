@@ -7,7 +7,6 @@ import pytest
 import yaml
 from multifpga_support import BOARDS, CHIPS, platform_file
 from several_support import without_flash
-from support import check_equal, check_in
 
 from riscv_tools import board_check
 from riscv_tools.board_schema import Catalog
@@ -81,14 +80,14 @@ def test_the_sdram_is_split_between_data_and_instructions(
     instructions, data = _doom(60 * MIB, 4 * MIB)
     path = _written(tmp_path, "de0-cv", instructions, data)
     load_platform(path)
-    check_equal(_errors(path), "")
+    assert _errors(path) == ""
 
 
 def test_the_sdram_split_cannot_pass_the_chip(tmp_path: Path) -> None:
     """Um megabyte a mais que o chip é erro: o limite é físico."""
     instructions, data = _doom(61 * MIB, 4 * MIB)
     path = _written(tmp_path, "de0-cv", instructions, data)
-    check_in("sdram", _errors(path))
+    assert "sdram" in _errors(path)
 
 
 def test_the_sram_is_split_between_data_and_instructions(
@@ -103,7 +102,7 @@ def test_the_sram_is_split_between_data_and_instructions(
         [data[0] | {"type": "sram"}],
     )
     load_platform(path)
-    check_equal(_errors(path), "")
+    assert _errors(path) == ""
 
 
 def test_the_sram_split_cannot_pass_the_chip(tmp_path: Path) -> None:
@@ -115,7 +114,7 @@ def test_the_sram_split_cannot_pass_the_chip(tmp_path: Path) -> None:
         [instructions[0] | {"type": "sram"}],
         [data[0] | {"type": "sram"}],
     )
-    check_in("sram", _errors(path))
+    assert "sram" in _errors(path)
 
 
 def test_the_nor_holds_only_instructions(tmp_path: Path) -> None:
@@ -127,7 +126,7 @@ def test_the_nor_holds_only_instructions(tmp_path: Path) -> None:
         [_chip("sdram", 64 * MIB, 0x40000000)],
     )
     load_platform(path)
-    check_equal(_errors(path), "")
+    assert _errors(path) == ""
     wrong = _written(
         tmp_path / "data",
         "de2-115",

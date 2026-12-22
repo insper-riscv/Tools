@@ -5,14 +5,6 @@ import json
 from pathlib import Path
 
 import pytest
-from support import (
-    check,
-    check_equal,
-    check_false,
-    check_in,
-    check_is,
-    check_not_in,
-)
 
 from riscv_tools import cli
 from riscv_tools.profiles import expand, load_spec
@@ -81,28 +73,28 @@ def _write(tmp_path: Path, text: str) -> Path:
 def test_core_spec_has_thirty_six_profiles(tmp_path: Path) -> None:
     """Zicclsm x2, CSRs x3, Zifencei x2 e multiplicador x3."""
     profiles = expand(load_spec(_write(tmp_path, CORE_SPEC)))
-    check_equal(len(profiles), 36)
-    check_equal(len({p.name for p in profiles}), 36)
+    assert len(profiles) == 36
+    assert len({p.name for p in profiles}) == 36
 
 
 def test_the_names_are_exactly_the_table_of_the_plan(tmp_path: Path) -> None:
     """Os nomes são exatamente a tabela do plano."""
     names = {p.name for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))}
-    check_equal(names, set(PROFILE_NAMES))
+    assert names == set(PROFILE_NAMES)
 
 
 def test_no_profile_breaks_a_rule(tmp_path: Path) -> None:
     """Nenhum perfil fere uma regra."""
     for p in expand(load_spec(_write(tmp_path, CORE_SPEC))):
-        check_false({"M", "Zmmul"} <= set(p.extensions))
-        check_false({"Zicsr", "Zicntr"} <= set(p.extensions))
+        assert not ({"M", "Zmmul"} <= set(p.extensions))
+        assert not ({"Zicsr", "Zicntr"} <= set(p.extensions))
 
 
 def test_a_name_never_cites_zicsr_next_to_zicntr(tmp_path: Path) -> None:
     """Um nome nunca cita zicsr ao lado de zicntr."""
     for p in expand(load_spec(_write(tmp_path, CORE_SPEC))):
         if "Zicntr" in p.extensions:
-            check_not_in("zicsr", p.name)
+            assert "zicsr" not in p.name
 
 
 def test_zicntr_turns_zicsr_on(tmp_path: Path) -> None:
@@ -111,12 +103,12 @@ def test_zicntr_turns_zicsr_on(tmp_path: Path) -> None:
         p.name: p for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))
     }
     p = by_name["rv32im_zicclsm_zicntr_zifencei"]
-    check_is(p.generics["ISA_ZICNTR"], True)
-    check_is(p.generics["ISA_ZICSR"], True)
-    check_is(p.generics["ISA_M"], True)
-    check_is(p.generics["ISA_ZMMUL"], False)
+    assert p.generics["ISA_ZICNTR"] is True
+    assert p.generics["ISA_ZICSR"] is True
+    assert p.generics["ISA_M"] is True
+    assert p.generics["ISA_ZMMUL"] is False
     q = by_name["rv32i_zicsr"]
-    check(
+    assert (
         q.generics["ISA_ZICNTR"] is False and q.generics["ISA_ZICSR"] is True
     )
 
@@ -129,8 +121,8 @@ def test_the_core_without_csrs_and_without_zicclsm_is_valid(
         p.name: p for p in expand(load_spec(_write(tmp_path, CORE_SPEC)))
     }
     p = by_name["rv32i"]
-    check_is(p.generics["ISA_ZICSR"], False)
-    check_is(p.generics["ISA_ZICCLSM"], False)
+    assert p.generics["ISA_ZICSR"] is False
+    assert p.generics["ISA_ZICCLSM"] is False
 
 
 def test_the_order_of_the_specification_orders_the_profiles(
@@ -138,9 +130,8 @@ def test_the_order_of_the_specification_orders_the_profiles(
 ) -> None:
     """A ordem da especificação ordena os perfis."""
     profiles = expand(load_spec(_write(tmp_path, CORE_SPEC)))
-    check_equal(
-        [len(p.extensions) for p in profiles],
-        sorted(len(p.extensions) for p in profiles),
+    assert [len(p.extensions) for p in profiles] == sorted(
+        len(p.extensions) for p in profiles
     )
 
 
@@ -153,8 +144,8 @@ def test_an_absent_token_still_marks_a_missing_extension(
         "{name: Zicclsm,  config_key: ISA_ZICCLSM, absent_token: nozicclsm}",
     )
     names = {p.name for p in expand(load_spec(_write(tmp_path, text)))}
-    check_in("rv32i_nozicclsm", names)
-    check_in("rv32i", names, "the plain name is the one with Zicclsm")
+    assert "rv32i_nozicclsm" in names
+    assert "rv32i" in names, "the plain name is the one with Zicclsm"
 
 
 def test_a_rule_naming_an_unknown_extension_fails(tmp_path: Path) -> None:
@@ -188,13 +179,13 @@ def test_cli_prints_ghdl_generics(
     args = argparse.Namespace(spec=str(spec), format="generics", sample=None)
     cli.cmd_profiles(args)
     lines = capsys.readouterr().out.splitlines()
-    check_equal(len(lines), 36)
+    assert len(lines) == 36
     expected = (
         "rv32im_zicclsm_zicntr -gISA_ZICCLSM=true -gISA_ZICSR=true"
         " -gISA_ZICNTR=true"
         " -gISA_ZIFENCEI=false -gISA_ZMMUL=false -gISA_M=true"
     )
-    check_in(expected, lines)
+    assert expected in lines
 
 
 def test_the_command_needs_no_config(
@@ -208,7 +199,7 @@ def test_the_command_needs_no_config(
         "sys.argv", ["riscv-tools", "profiles", "--spec", str(spec)]
     )
     cli.main()
-    check_equal(len(capsys.readouterr().out.splitlines()), 36)
+    assert len(capsys.readouterr().out.splitlines()) == 36
 
 
 # A matriz do núcleo com os contadores de evento. Zihpm se junta a
@@ -223,16 +214,16 @@ HPM_SPEC = CORE_SPEC.replace(
 def test_the_matrix_with_zihpm_has_sixty_profiles(tmp_path: Path) -> None:
     """Cinco estados do bloco de CSRs dão sessenta perfis."""
     profiles = expand(load_spec(_write(tmp_path, HPM_SPEC)))
-    check_equal(len(profiles), 60)
-    check_equal(len({p.name for p in profiles}), 60)
+    assert len(profiles) == 60
+    assert len({p.name for p in profiles}) == 60
 
 
 def test_zihpm_turns_zicsr_on_and_never_cites_it(tmp_path: Path) -> None:
     """Perfil com Zihpm tem Zicsr ligado e nenhum zicsr no nome."""
     for p in expand(load_spec(_write(tmp_path, HPM_SPEC))):
         if "Zihpm" in p.extensions:
-            check_is(p.generics["ISA_ZICSR"], True)
-            check_not_in("zicsr", p.name)
+            assert p.generics["ISA_ZICSR"] is True
+            assert "zicsr" not in p.name
 
 
 def test_zicntr_and_zihpm_come_together_in_the_spec_order(
@@ -240,9 +231,9 @@ def test_zicntr_and_zihpm_come_together_in_the_spec_order(
 ) -> None:
     """Zicntr e Zihpm juntos se chamam zicntr_zihpm."""
     names = {p.name for p in expand(load_spec(_write(tmp_path, HPM_SPEC)))}
-    check_in("rv32im_zicclsm_zicntr_zihpm_zifencei", names)
-    check_in("rv32i_zihpm_zifencei_zmmul", names)
-    check_false(any("zihpm_zicntr" in n for n in names))
+    assert "rv32im_zicclsm_zicntr_zihpm_zifencei" in names
+    assert "rv32i_zihpm_zifencei_zmmul" in names
+    assert not any("zihpm_zicntr" in n for n in names)
 
 
 # A mesma matriz com as duas bases do núcleo, de 32 registradores
@@ -260,9 +251,9 @@ def test_two_bases_give_a_hundred_and_twenty_profiles(
 ) -> None:
     """Cada base recebe as sessenta combinações."""
     profiles = expand(load_spec(_write(tmp_path, TWO_BASES_SPEC)))
-    check_equal(len(profiles), 120)
-    check_equal(len({p.name for p in profiles}), 120)
-    check_equal(sum(p.base == "rv32e" for p in profiles), 60)
+    assert len(profiles) == 120
+    assert len({p.name for p in profiles}) == 120
+    assert sum(p.base == "rv32e" for p in profiles) == 60
 
 
 def test_the_rv32e_names_follow_the_rv32i_names(tmp_path: Path) -> None:
@@ -272,12 +263,11 @@ def test_the_rv32e_names_follow_the_rv32i_names(tmp_path: Path) -> None:
         b: {p.name for p in profiles if p.base == b}
         for b in ("rv32i", "rv32e")
     }
-    check_equal(
-        {n.replace("rv32e", "rv32i", 1) for n in by_base["rv32e"]},
-        by_base["rv32i"],
-    )
-    check_in("rv32em_zicclsm_zicntr_zihpm_zifencei", by_base["rv32e"])
-    check_in("rv32e", by_base["rv32e"])
+    assert {
+        n.replace("rv32e", "rv32i", 1) for n in by_base["rv32e"]
+    } == by_base["rv32i"]
+    assert "rv32em_zicclsm_zicntr_zihpm_zifencei" in by_base["rv32e"]
+    assert "rv32e" in by_base["rv32e"]
 
 
 def test_the_base_sets_num_regs(tmp_path: Path) -> None:
@@ -285,9 +275,9 @@ def test_the_base_sets_num_regs(tmp_path: Path) -> None:
     by_name = {
         p.name: p for p in expand(load_spec(_write(tmp_path, TWO_BASES_SPEC)))
     }
-    check_equal(by_name["rv32im"].generics["num_regs"], 32)
-    check_equal(by_name["rv32em"].generics["num_regs"], 16)
-    check_equal(next(iter(by_name["rv32e"].generics)), "num_regs")
+    assert by_name["rv32im"].generics["num_regs"] == 32
+    assert by_name["rv32em"].generics["num_regs"] == 16
+    assert next(iter(by_name["rv32e"].generics)) == "num_regs"
 
 
 def test_the_profiles_come_base_by_base(tmp_path: Path) -> None:
@@ -295,7 +285,7 @@ def test_the_profiles_come_base_by_base(tmp_path: Path) -> None:
     bases = [
         p.base for p in expand(load_spec(_write(tmp_path, TWO_BASES_SPEC)))
     ]
-    check_equal(bases, ["rv32i"] * 60 + ["rv32e"] * 60)
+    assert bases == ["rv32i"] * 60 + ["rv32e"] * 60
 
 
 def test_cli_prints_the_register_count_flag(
@@ -307,8 +297,8 @@ def test_cli_prints_the_register_count_flag(
         argparse.Namespace(spec=str(spec), format="generics", sample=None)
     )
     lines = capsys.readouterr().out.splitlines()
-    check_equal(len(lines), 120)
-    check_in("rv32e -gnum_regs=16 -gISA_ZICCLSM=false", lines[60])
+    assert len(lines) == 120
+    assert "rv32e -gnum_regs=16 -gISA_ZICCLSM=false" in lines[60]
 
 
 def test_base_and_bases_together_fail(tmp_path: Path) -> None:
@@ -374,11 +364,11 @@ def test_the_letter_format_gives_the_names_of_the_bases_format(
     """Os dois formatos dão os mesmos 120 nomes e generics."""
     old = _generics_of(tmp_path, HAS_E_BASES_SPEC)
     new = _generics_of(tmp_path, LETTER_SPEC)
-    check_equal(len(new), 120)
-    check_equal(new, old)
-    check_in("rv32e", new)
-    check_in("rv32em_zicclsm_zicntr_zihpm_zifencei", new)
-    check_in("rv32i_zmmul", new)
+    assert len(new) == 120
+    assert new == old
+    assert "rv32e" in new
+    assert "rv32em_zicclsm_zicntr_zihpm_zifencei" in new
+    assert "rv32i_zmmul" in new
 
 
 def test_the_letter_format_prints_the_same_generics_lines(
@@ -389,12 +379,10 @@ def test_the_letter_format_prints_the_same_generics_lines(
         sorted(_printed(tmp_path, capsys, "generics", t).splitlines())
         for t in (HAS_E_BASES_SPEC, LETTER_SPEC)
     ]
-    check_equal(lines[0], lines[1])
-    check(
-        any(
-            line.startswith("rv32e -gRVE=true -gISA_ZICCLSM=false ")
-            for line in lines[1]
-        )
+    assert lines[0] == lines[1]
+    assert any(
+        line.startswith("rv32e -gRVE=true -gISA_ZICCLSM=false ")
+        for line in lines[1]
     )
 
 
@@ -409,7 +397,7 @@ def test_the_letter_format_prints_the_same_json_names(
         }
         for t in (HAS_E_BASES_SPEC, LETTER_SPEC)
     ]
-    check_equal(seen[0], seen[1])
+    assert seen[0] == seen[1]
 
 
 def test_every_letter_profile_has_exactly_one_of_i_and_e(
@@ -417,8 +405,8 @@ def test_every_letter_profile_has_exactly_one_of_i_and_e(
 ) -> None:
     """Cada perfil tem exatamente um entre I e E."""
     for p in expand(load_spec(_write(tmp_path, LETTER_SPEC))):
-        check_equal(len({"I", "E"} & set(p.extensions)), 1)
-        check_equal(p.generics["RVE"], "E" in p.extensions)
+        assert len({"I", "E"} & set(p.extensions)) == 1
+        assert p.generics["RVE"] == ("E" in p.extensions)
 
 
 def test_without_the_requirement_a_profile_may_lack_both_letters(
@@ -427,8 +415,8 @@ def test_without_the_requirement_a_profile_may_lack_both_letters(
     """Sem `requires_any` um perfil pode não ter letra alguma."""
     text = LETTER_SPEC.replace("requires_any:\n  - [I, E]\n", "")
     names = {p.name for p in expand(load_spec(_write(tmp_path, text)))}
-    check_in("rv32", names)
-    check_equal(len(names), 180)
+    assert "rv32" in names
+    assert len(names) == 180
 
 
 def test_without_the_exclusion_a_profile_may_have_both_letters(
@@ -437,7 +425,7 @@ def test_without_the_exclusion_a_profile_may_have_both_letters(
     """Sem a exclusão o nome leva as duas letras."""
     text = LETTER_SPEC.replace("  - [I, E]\nrequires_any", "requires_any")
     names = {p.name for p in expand(load_spec(_write(tmp_path, text)))}
-    check_in("rv32ie", names)
+    assert "rv32ie" in names
 
 
 def test_an_extension_with_a_letter_may_omit_the_generic(
@@ -445,8 +433,8 @@ def test_an_extension_with_a_letter_may_omit_the_generic(
 ) -> None:
     """A extensão I não leva generic."""
     profiles = expand(load_spec(_write(tmp_path, LETTER_SPEC)))
-    check_equal(len(profiles[0].generics), 8)
-    check_not_in("I", profiles[0].generics)
+    assert len(profiles[0].generics) == 8
+    assert "I" not in profiles[0].generics
 
 
 def test_an_extension_without_config_key_or_letter_fails(
@@ -492,4 +480,4 @@ def test_the_generics_output_carries_the_config_names(
         argparse.Namespace(spec=str(spec), format="generics", sample=None)
     )
     lines = capsys.readouterr().out.splitlines()
-    check_in("rv32em -gRVE=true -gISA_M=true -gISA_ZMMUL=true", lines)
+    assert "rv32em -gRVE=true -gISA_M=true -gISA_ZMMUL=true" in lines

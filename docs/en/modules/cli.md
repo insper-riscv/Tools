@@ -6,10 +6,10 @@ The command line of `riscv-tools`: it builds the argument parser, registers ever
 
 | Piece | Role |
 | :--- | :--- |
-| `parser.py` | The `main` function, the global options and the list of subcommands that run without `--config`. |
-| `parser_*.py` | One function for each group of subcommands (table in section 3), which registers them in the argument parser. |
-| `*_cmd.py` | The `cmd_*` handler of each subcommand, which receives the parsed arguments. |
-| `common.py`, `project.py`, `toolchain.py`, `discovery.py` | What the handlers share, such as the loading of the configuration, the toolchain and the discovery of the tests. |
+| Entry point | The `main` function, the global options and the list of subcommands that run without `--config`. |
+| Group registration | One function for each group of subcommands (table in section 3), which registers them in the argument parser. |
+| Handlers | The handler of each subcommand, which receives the parsed arguments. |
+| Shared support | What the handlers share, such as the loading of the configuration, the toolchain and the discovery of the tests. |
 
 ## 2. Global options
 
@@ -20,6 +20,7 @@ The command line of `riscv-tools`: it builds the argument parser, registers ever
 | `--profile` | A core profile in place of the one the `core` block of the platform stands for. |
 | `--memory` | Memories and caches in place of the ones of the platform. |
 | `--board`, `--board-id`, `--cable` | The board, the entry of the host inventory and the JTAG cable to use (also read from `RISCV_TOOLS_BOARD`, `RISCV_TOOLS_BOARD_ID` and `RISCV_TOOLS_CABLE`). |
+| `-v`, `-q` | More or fewer diagnostic records on the error output (see [`log_setup`](log_setup.md)); `-v` counts more than once. |
 | `-V`, `--version` | Prints the installed version and exits. |
 
 An option the parser doesn't know is an error, and so is a name shortened to a prefix.
@@ -55,12 +56,12 @@ The subcommands in `_COMMANDS_WITHOUT_CONFIG` run without it, because they read 
 
 ## 5. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_cli_options.py` | `board generate` takes the board on either side, an option prefix is refused and the help lists the subcommands that need no config. |
-| `tests/test_cli_filters.py` | The `--only` and `--exclude` filters of the suites. |
-| `tests/test_cli_compile.py` | The handlers of `compile`, `spike-run` and the related ones. |
-| `tests/test_error_boundaries.py` | A known failure comes out in one line, with no traceback. |
+| Behavior checked |
+| :--- |
+| `board generate` takes the board on either side, an option prefix is refused and the help lists the subcommands that need no config. |
+| The `--only` and `--exclude` filters of the suites. |
+| The handlers of `compile`, `spike-run` and the related ones. |
+| A known failure comes out in one line, with no traceback. |
 
 ---
 

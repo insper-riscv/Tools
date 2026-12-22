@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools import display, guides
 from riscv_tools.app_api import base
@@ -37,8 +36,8 @@ def _secret(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _check_clean(env: dict[str, str]) -> None:
     """Confere que o segredo saiu e que o resto permanece."""
-    check_not_in(LEAKABLE, env)
-    check_equal(env.get("LC_KEPT_VARIABLE"), "kept")
+    assert LEAKABLE not in env
+    assert env.get("LC_KEPT_VARIABLE") == "kept"
 
 
 def test_the_tcl_scripts_get_no_secret(
@@ -49,7 +48,7 @@ def test_the_tcl_scripts_get_no_secret(
     monkeypatch.setattr(link, "run", _recorder(seen))
     link.run_tcl(LINK, "x.tcl")
     _check_clean(seen)
-    check_in("RV32_SDRAM_DEBUG_INSTANCE", seen)
+    assert "RV32_SDRAM_DEBUG_INSTANCE" in seen
 
 
 def test_the_display_script_gets_no_secret(
@@ -60,7 +59,7 @@ def test_the_display_script_gets_no_secret(
     monkeypatch.setattr("riscv_tools.display.core.run_tool", _recorder(seen))
     display.read_display(LINK)
     _check_clean(seen)
-    check_in("RV32_DISPLAY_DIGITS", seen)
+    assert "RV32_DISPLAY_DIGITS" in seen
 
 
 def test_the_git_queries_of_the_base_get_no_secret(
@@ -72,7 +71,7 @@ def test_the_git_queries_of_the_base_get_no_secret(
     (tmp_path / ".git").mkdir()
     base.commit_of(tmp_path)
     _check_clean(seen)
-    check_equal(seen["GIT_TERMINAL_PROMPT"], "0")
+    assert seen["GIT_TERMINAL_PROMPT"] == "0"
 
 
 def test_the_tools_of_the_guides_get_no_secret(
@@ -93,5 +92,5 @@ def test_the_tools_of_the_guides_get_no_secret(
     monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
     guides.check_guides(root, ["bash"])
     text = seen.read_text()
-    check_not_in("do-not-leak", text)
-    check_in("LC_KEPT_VARIABLE=kept", text)
+    assert "do-not-leak" not in text
+    assert "LC_KEPT_VARIABLE=kept" in text

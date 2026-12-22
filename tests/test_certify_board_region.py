@@ -5,7 +5,7 @@ from typing import Any, cast
 
 import pytest
 from certify_support import fake_sdram
-from support import build_elf, check_equal, check_in
+from support import build_elf
 
 from riscv_tools.certify import board, flash
 from riscv_tools.jtag import JtagLink
@@ -36,8 +36,8 @@ def test_data_after_tohost_is_loaded_and_tohost_is_cleared(
         ],
     )
     words = flash.image_words(elf, SDRAM_BASE)
-    check_equal(len(words), 11)
-    check_equal(words[8:], [0, 0, 0x02020202])
+    assert len(words) == 11
+    assert words[8:] == [0, 0, 0x02020202]
 
 
 @pytest.mark.parametrize(
@@ -81,6 +81,6 @@ def test_an_elf_outside_the_region_is_not_run(
     result = board.run_suite_on_board(
         cfg, tmp_path, tmp_path / "b", cast(JtagLink, None)
     )
-    check_equal(result, {"t": False})
-    check_equal(touched, [])
-    check_in("t: FAIL (not run:", capsys.readouterr().out)
+    assert result == {"t": False}
+    assert not touched
+    assert "t: FAIL (not run:" in capsys.readouterr().out

@@ -15,7 +15,6 @@ from ntrace_support import (
     stop,
     stream,
 )
-from support import check_equal
 
 from riscv_tools import ntrace
 from riscv_tools.ntrace import Options, Tcode
@@ -54,7 +53,7 @@ def test_spec_icnt_examples(
     messages: list[ntrace.Message], expected: list[int]
 ) -> None:
     """Os três fluxos do exemplo, em BTM e em HTM."""
-    check_equal(pcs(SPEC_CODE, [start(0x100), *messages]), expected)
+    assert pcs(SPEC_CODE, [start(0x100), *messages]) == expected
 
 
 def test_spec_address_example() -> None:
@@ -69,7 +68,7 @@ def test_spec_address_example() -> None:
         stop(2),
     ]
 
-    check_equal(pcs(code, path), [0x3FC04, 0x3F368, 0x3E100])
+    assert pcs(code, path) == [0x3FC04, 0x3F368, 0x3E100]
 
 
 @pytest.mark.parametrize(
@@ -93,9 +92,7 @@ def test_extended_address(
     )
     options = Options(xlen=xlen, extend_address=True)
 
-    check_equal(
-        pcs(Listing(plain(address)), [sync, stop(2)], options), [address]
-    )
+    assert pcs(Listing(plain(address)), [sync, stop(2)], options) == [address]
 
 
 def test_implicit_return_and_sequential_jump() -> None:
@@ -104,7 +101,7 @@ def test_implicit_return_and_sequential_jump() -> None:
 
     path = pcs(CALLS, [start(0x10), stop(12)], options)
 
-    check_equal(path, [0x10, 0x40, 0x14, 0x18, 0x84, 0x88])
+    assert path == [0x10, 0x40, 0x14, 0x18, 0x84, 0x88]
 
 
 def test_auipc_target() -> None:
@@ -117,7 +114,7 @@ def test_auipc_target() -> None:
 
     path = pcs(code, [start(0x100), stop(6)], Options(sequential_jump=True))
 
-    check_equal(path, [0x100, 0x104, 0x10F8])
+    assert path == [0x100, 0x104, 0x10F8]
 
 
 def test_return_reported_when_the_optimization_is_off() -> None:
@@ -136,7 +133,7 @@ def test_mispredicted_return_takes_the_message_address() -> None:
         CALLS, [start(0x10), back, stop(2)], Options(implicit_return=True)
     )
 
-    check_equal(path, [0x10, 0x40, 0x84])
+    assert path == [0x10, 0x40, 0x84]
 
 
 def test_coroutine_swap() -> None:
@@ -150,14 +147,14 @@ def test_coroutine_swap() -> None:
 
     path = pcs(code, [start(0x0), stop(8)], Options(implicit_return=True))
 
-    check_equal(path, [0x0, 0x8, 0x4, 0xC])
+    assert path == [0x0, 0x8, 0x4, 0xC]
 
 
 def test_absolute_jalr() -> None:
     """Um jalr com x0 de base leva ao próprio imediato."""
     code = Listing(Instruction(0x40, 0x67, 4, Kind.JUMP, 0x10), plain(0x10))
 
-    check_equal(pcs(code, [start(0x40), stop(4)]), [0x40, 0x10])
+    assert pcs(code, [start(0x40), stop(4)]) == [0x40, 0x10]
 
 
 def test_jump_table() -> None:
@@ -172,7 +169,7 @@ def test_jump_table() -> None:
     with pytest.raises(ntrace.TraceError, match="salto indireto"):
         pcs(code, [start(0x0), stop(3)])
     code.set_jvt(0x100)
-    check_equal(pcs(code, [start(0x0), stop(3)]), [0x0, 0x20])
+    assert pcs(code, [start(0x0), stop(3)]) == [0x0, 0x20]
     code.set_jvt(0x4000)
     with pytest.raises(ntrace.TraceError, match="jump table"):
         pcs(code, [start(0x0), stop(3)])
@@ -189,7 +186,7 @@ def test_all_jumps(messages: list[ntrace.Message]) -> None:
 
     path = pcs(code, [start(0x0), *messages], Options(all_jumps=True))
 
-    check_equal(path, [0x0, 0x8])
+    assert path == [0x0, 0x8]
 
 
 def test_icnt_full_and_history_full() -> None:
@@ -205,8 +202,8 @@ def test_icnt_full_and_history_full() -> None:
         stop(4, 0x1),
     ]
 
-    check_equal(pcs(SPEC_CODE, split), NEITHER)
-    check_equal(pcs(SPEC_CODE, history), TAKEN)
+    assert pcs(SPEC_CODE, split) == NEITHER
+    assert pcs(SPEC_CODE, history) == TAKEN
 
 
 def test_repeated_history_and_repeated_branch() -> None:
@@ -224,8 +221,8 @@ def test_repeated_history_and_repeated_branch() -> None:
         stop(2),
     ]
 
-    check_equal(pcs(code, repeated), [0x0, 0x0, 0x0, 0x0, 0x4])
-    check_equal(pcs(code, branches), [0x0, 0x0, 0x0, 0x0])
+    assert pcs(code, repeated) == [0x0, 0x0, 0x0, 0x0, 0x4]
+    assert pcs(code, branches) == [0x0, 0x0, 0x0, 0x0]
 
 
 def test_repeat_keeps_the_target() -> None:
@@ -238,7 +235,7 @@ def test_repeat_keeps_the_target() -> None:
         stop(2),
     ]
 
-    check_equal(pcs(code, path), [0x0, 0x40, 0x40, 0x40, 0x40])
+    assert pcs(code, path) == [0x0, 0x40, 0x40, 0x40, 0x40]
 
 
 def test_sources_context_and_time() -> None:
@@ -259,7 +256,7 @@ def test_sources_context_and_time() -> None:
         )
     )
 
-    check_equal(found, [Context(3, 5, 1005)])
+    assert found == [Context(3, 5, 1005)]
 
 
 @pytest.mark.parametrize(
@@ -276,15 +273,12 @@ def test_trap(btype: int, interrupt: bool | None) -> None:
 
     found = events(SPEC_CODE, [start(0x100), handler, stop(2)])
 
-    check_equal(
-        found,
-        (
-            [
-                Retired(0x100),
-                Trap(None, interrupt, 0, 0x102),
-                Retired(0x300),
-            ]
-        ),
+    assert found == (
+        [
+            Retired(0x100),
+            Trap(None, interrupt, 0, 0x102),
+            Retired(0x300),
+        ]
     )
 
 
@@ -301,14 +295,11 @@ def test_lost_messages_resynchronize() -> None:
         stop(2),
     ]
 
-    check_equal(
-        events(SPEC_CODE, sent),
-        (
-            [
-                Lost("encoder overflow, ECODE 0x4"),
-                Retired(0x300),
-            ]
-        ),
+    assert events(SPEC_CODE, sent) == (
+        [
+            Lost("encoder overflow, ECODE 0x4"),
+            Retired(0x300),
+        ]
     )
 
 
@@ -343,14 +334,14 @@ def test_unknown_messages_change_nothing() -> None:
 
     found = ntrace.reconstruct(ntrace.parse_stream(data), SPEC_CODE, Options())
 
-    check_equal(list(found), [Retired(0x100)])
+    assert list(found) == [Retired(0x100)]
 
 
 def test_a_jalr_of_x0_lands_on_an_even_address() -> None:
     """O bit 0 do destino é zerado."""
     code = Listing(Instruction(0x100, 0x67, 4, Kind.JUMP, 0x201), plain(0x200))
 
-    check_equal(pcs(code, [start(0x100), stop(4)]), [0x100, 0x200])
+    assert pcs(code, [start(0x100), stop(4)]) == [0x100, 0x200]
 
 
 def test_an_extended_address_without_bits_is_zero() -> None:
@@ -362,7 +353,7 @@ def test_an_extended_address_without_bits_is_zero() -> None:
     options = Options(extend_address=True)
     found = ntrace.reconstruct([sync, stop(2)], code, options)
 
-    check_equal(list(found), [Retired(0)])
+    assert list(found) == [Retired(0)]
 
 
 @pytest.mark.parametrize(
@@ -381,7 +372,7 @@ def test_sequential_jump_wraps_to_the_address_width(
 
     path = pcs(code, [start(0x100), stop(6)], options)
 
-    check_equal(path, [0x100, 0x104, address])
+    assert path == [0x100, 0x104, address]
 
 
 def test_popret_is_not_a_sequential_jump() -> None:

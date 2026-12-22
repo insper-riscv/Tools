@@ -5,7 +5,7 @@ from typing import Any, cast
 
 import pytest
 from certify_support import fake_sdram
-from support import build_elf, check_equal
+from support import build_elf
 
 from riscv_tools import rom_writer
 from riscv_tools.certify import board
@@ -65,17 +65,22 @@ def test_the_loader_releases_the_core_on_a_loaded_sdram(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """O stub vem após a primeira carga e substitui o pulso dela."""
-    check_equal(
-        _run_two_elfs(monkeypatch, tmp_path, "jtag_loader"),
-        ["load", "stub", "load", "pulse"],
-    )
+    assert _run_two_elfs(monkeypatch, tmp_path, "jtag_loader") == [
+        "load",
+        "stub",
+        "load",
+        "pulse",
+    ]
 
 
 def test_the_memory_editor_pulses_after_the_stub(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """O editor não reinicia o núcleo, então o fromhost o faz."""
-    check_equal(
-        _run_two_elfs(monkeypatch, tmp_path, "mem_edit"),
-        ["load", "stub", "pulse", "load", "pulse"],
-    )
+    assert _run_two_elfs(monkeypatch, tmp_path, "mem_edit") == [
+        "load",
+        "stub",
+        "pulse",
+        "load",
+        "pulse",
+    ]

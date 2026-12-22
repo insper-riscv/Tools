@@ -26,7 +26,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.board_schema.platform_fields import read_platform_file
-from riscv_tools.memory_map import chip_split
+from riscv_tools.config_schema import raw_section
+from riscv_tools.memory_choice import chip_split
 from riscv_tools.memory_map.core import platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import DATA, INSTR
@@ -238,7 +239,7 @@ def windows_from_config(cfg: dict[str, Any]) -> dict[str, Window]:
     dict of {str: Window}
         A tabela; vazia quando a configuração não tem SDRAM.
     """
-    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    memory = raw_section(cfg, "memory")
     table = cast("dict[str, Any] | None", memory.get("sdram_windows"))
     if table:
         return {

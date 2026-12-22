@@ -7,7 +7,6 @@ from typing import NamedTuple
 
 import pytest
 from board_support import FIXTURES
-from support import check_equal
 
 from riscv_tools.board import runtime
 from riscv_tools.board.inventory import parse_inventory
@@ -76,12 +75,10 @@ def test_select_prints_json_for_a_runner(
         "--json",
     )
     data = json.loads(capsys.readouterr().out)
-    check_equal(code, 0, "status")
-    check_equal(data["cable"], "USB-Blaster [1-2]", "cable")
-    check_equal(
-        Path(data["lock_file"]).parts,
-        ("/", "tmp", "de0cv-ws.lock"),
-        "legacy lock file",
+    assert code == 0, "status"
+    assert data["cable"] == "USB-Blaster [1-2]", "cable"
+    assert Path(data["lock_file"]).parts == ("/", "tmp", "de0cv-ws.lock"), (
+        "legacy lock file"
     )
 
 
@@ -101,8 +98,8 @@ def test_select_fails_with_the_case_on_an_ambiguity(
         "--board",
         "de0-cv",
     )
-    check_equal(code, 2, "status")
-    check_equal("case 2" in capsys.readouterr().err, True, "case")
+    assert code == 2, "status"
+    assert ("case 2" in capsys.readouterr().err) is True, "case"
 
 
 def test_select_all_lists_every_present_board(
@@ -123,11 +120,10 @@ def test_select_all_lists_every_present_board(
         "--all",
     )
     found = json.loads(capsys.readouterr().out)
-    check_equal(
-        [s["cable"] for s in found],
-        ["USB-Blaster [1-2]", "USB-Blaster [1-4]"],
-        "cables",
-    )
+    assert [s["cable"] for s in found] == [
+        "USB-Blaster [1-2]",
+        "USB-Blaster [1-4]",
+    ], "cables"
 
 
 def test_scan_save_writes_the_inventory(
@@ -146,10 +142,10 @@ def test_scan_save_writes_the_inventory(
         "--save",
     )
     out = capsys.readouterr().out
-    check_equal(code, 0, "status")
+    assert code == 0, "status"
     saved = (tmp_path / "boards.yaml").read_text()
-    check_equal("de0-cv-ws" in saved and "port:1-2" in saved, True, "entry")
-    check_equal("inventory saved" in out, True, "message")
+    assert ("de0-cv-ws" in saved and "port:1-2" in saved) is True, "entry"
+    assert ("inventory saved" in out) is True, "message"
 
 
 def test_lock_runs_the_command_under_the_lock(
@@ -178,10 +174,8 @@ def test_lock_runs_the_command_under_the_lock(
         script,
         str(out),
     )
-    check_equal(code, 7, "the status of the command")
-    check_equal(
-        out.read_text(), "USB-Blaster [1-3]", "cable in the environment"
-    )
+    assert code == 7, "the status of the command"
+    assert out.read_text() == "USB-Blaster [1-3]", "cable in the environment"
 
 
 def test_doctor_exits_one_on_a_broken_chain(
@@ -196,8 +190,8 @@ def test_doctor_exits_one_on_a_broken_chain(
     code = _run(
         monkeypatch, tmp_path, "broken", "board", "doctor", *_common(tmp_path)
     )
-    check_equal(code, 1, "status")
-    check_equal("[fail]" in capsys.readouterr().out, True, "report")
+    assert code == 1, "status"
+    assert ("[fail]" in capsys.readouterr().out) is True, "report"
 
 
 def test_the_link_of_a_project_without_jtag_device_comes_from_the_board(
@@ -219,11 +213,11 @@ def test_the_link_of_a_project_without_jtag_device_comes_from_the_board(
         }
     }
     link = jtag_link(cfg)
-    check_equal(link.hardware_name, "USB-Blaster [1-3]", "cable")
-    check_equal(
-        link.device_name, "@1: 10CL120(Y|Z)/EP3C120/.. (0x020F70DD)", "device"
+    assert link.hardware_name == "USB-Blaster [1-3]", "cable"
+    assert link.device_name == "@1: 10CL120(Y|Z)/EP3C120/.. (0x020F70DD)", (
+        "device"
     )
-    check_equal(link.sdram_instance, 1, "instance")
+    assert link.sdram_instance == 1, "instance"
 
 
 class Choice(NamedTuple):
@@ -260,9 +254,9 @@ def test_select_follows_the_global_options_and_the_environment(
         monkeypatch.setenv(name, value)
     argv = ["board", "select", *_common(tmp_path), *case.after, "--json"]
     code = _run(monkeypatch, tmp_path, "four-cables", *case.before, *argv)
-    check_equal(code, 0, "status")
+    assert code == 0, "status"
     chosen = json.loads(capsys.readouterr().out)["cable"]
-    check_equal(chosen, f"USB-Blaster {case.cable}", "cable")
+    assert chosen == f"USB-Blaster {case.cable}", "cable"
 
 
 def test_lock_takes_the_board_of_the_global_option(
@@ -271,16 +265,16 @@ def test_lock_takes_the_board_of_the_global_option(
     """`riscv-tools --board X board lock` trava a X."""
     out = tmp_path / "env.txt"
     script = (
-        "import os,sys;"
-        "open(sys.argv[1],'w').write(os.environ['RISCV_TOOLS_BOARD'])"
+        "import "
+        "os,sys;open(sys.argv[1],'w').write(os.environ['RISCV_TOOLS_BOARD'])"
     )
     command = [sys.executable, "-c", script, str(out)]
     lock = ["board", "lock", *_common(tmp_path), "--", *command]
     code = _run(
         monkeypatch, tmp_path, "four-cables", "--board", "de2-115", *lock
     )
-    check_equal(code, 0, "status")
-    check_equal(out.read_text(), "de2-115", "board")
+    assert code == 0, "status"
+    assert out.read_text() == "de2-115", "board"
 
 
 def test_the_default_lock_folder_ignores_tmpdir(
@@ -289,4 +283,4 @@ def test_the_default_lock_folder_ignores_tmpdir(
     """Todo usuário de uma placa precisa chegar à mesma pasta."""
     monkeypatch.setenv("TMPDIR", "/var/elsewhere")
     inventory = parse_inventory({}, "ws")
-    check_equal(inventory.lock_dir.parts, ("/", "tmp"), "shared folder")
+    assert inventory.lock_dir.parts == ("/", "tmp"), "shared folder"

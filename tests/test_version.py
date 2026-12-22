@@ -5,7 +5,6 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from support import check_equal
 
 import riscv_tools
 from riscv_tools.cli.parser import main
@@ -20,7 +19,7 @@ def test_package_version_matches_pyproject() -> None:
     podem se separar.
     """
     project = tomllib.loads(PYPROJECT.read_text())["project"]
-    check_equal(riscv_tools.__version__, project["version"])
+    assert riscv_tools.__version__ == project["version"]
 
 
 @pytest.mark.parametrize("flag", ["--version", "-V"])
@@ -34,5 +33,5 @@ def test_version_flag_prints_the_package_version(
     with pytest.raises(SystemExit) as stop:
         main()
     project = tomllib.loads(PYPROJECT.read_text())["project"]
-    check_equal(stop.value.code, 0)
-    check_equal(capsys.readouterr().out.strip(), project["version"])
+    assert stop.value.code == 0
+    assert capsys.readouterr().out.strip() == project["version"]

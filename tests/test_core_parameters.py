@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check_in, write_de0cv
+from support import write_de0cv
 
-from riscv_tools.memory_map.config_pkg import render_variant
+from riscv_tools.config_package.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
 
 
@@ -29,10 +29,10 @@ def test_the_platform_chooses_the_circuit(tmp_path: Path) -> None:
         "DIV_RADIX": 4,
     }
     text = _render(tmp_path, chosen)
-    check_in("constant MUL_IMPL   : mul_impl_t := ASIC_TREE;", text)
-    check_in("constant MUL_RADIX  : natural := 4;", text)
-    check_in("constant MUL_STAGES : natural := 3;", text)
-    check_in("constant DIV_RADIX  : natural := 4;", text)
+    assert "constant MUL_IMPL   : mul_impl_t := ASIC_TREE;" in text
+    assert "constant MUL_RADIX  : natural := 4;" in text
+    assert "constant MUL_STAGES : natural := 3;" in text
+    assert "constant DIV_RADIX  : natural := 4;" in text
 
 
 def test_set_wins_over_the_platform(tmp_path: Path) -> None:
@@ -40,7 +40,7 @@ def test_set_wins_over_the_platform(tmp_path: Path) -> None:
     text = _render(
         tmp_path, {"MUL_IMPL": "ASIC_TREE"}, {"MUL_IMPL": "ASIC_SYNTH"}
     )
-    check_in("constant MUL_IMPL   : mul_impl_t := ASIC_SYNTH;", text)
+    assert "constant MUL_IMPL   : mul_impl_t := ASIC_SYNTH;" in text
 
 
 @pytest.mark.parametrize(

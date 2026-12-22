@@ -50,7 +50,7 @@ $$ N_{blocks} = \sum_m \left\lceil \frac{8 s_m}{b_{block}} \right\rceil + N_{cac
 
 The implications of the ISA hold in the `terms` function: Zicntr and Zihpm imply Zicsr, M implies Zmmul, and Sscofpmf needs Zihpm and interrupts. The calibration uses the same function to fit, so the fit and the estimate do not diverge.
 
-Each external kind of the platform (section 9.6 of [memory_map](memory_map.md)) adds the term `peripherals.<ENTITY>`, with the name of the `Peripherals` entity in capitals (`PS2_KEYBOARD`, `LTC2308`, `HDMI_TX`). The table of the family may list it as `null` or not cite it at all, and both are "no measurement", a V18 warning that names the term and not an error. A term counts once for each entity, even with two instances, until it is measured.
+Each external kind of the platform (section 4.6 of [memory_map](memory_map.md)) adds the term `peripherals.<ENTITY>`, with the name of the `Peripherals` entity in capitals (`PS2_KEYBOARD`, `LTC2308`, `HDMI_TX`). The table of the family may list it as `null` or not cite it at all, and both are "no measurement", a V18 warning that names the term and not an error. A term counts once for each entity, even with two instances, until it is measured.
 
 ## 4. Functions
 
@@ -65,7 +65,7 @@ Each external kind of the platform (section 9.6 of [memory_map](memory_map.md)) 
 | `capacity_from_resources(map)`, `load_capacity(file)` | capacities from the `resources` of a `board.yaml` |
 | `load_table(file, vocabulary)`, `table_from_mapping`, `empty_table` | calibration table |
 
-The `ProfileSpec` gathers what the estimate reads in six groups: `isa` (`IsaSpec`, with `base`, `extensions` and `extras`), `hpm` (`HpmSpec`, with `counters` and `width`), `caches` (`CacheSpec`, with `icache_kbit` and `dcache_kbit`), `peripherals`, `backends` and `memories` (`MemorySpec`, with `emulated_bytes`, `register_blocks`, `word_bytes` and `lut_memories`). Each one has an empty default.
+The profile specification gathers what the estimate reads in six groups: `isa` (with `base`, `extensions` and `extras`), `hpm` (with `counters` and `width`), `caches` (with `icache_kbit` and `dcache_kbit`), `peripherals`, `backends` and `memories` (with `emulated_bytes`, `register_blocks`, `word_bytes` and `lut_memories`). Each one has an empty default.
 
 ## 5. Command
 
@@ -77,7 +77,7 @@ Lists every resource over the capacity, exits with status 1 when there is an err
 
 ## 6. Tests
 
-`tests/test_fit_estimate.py` covers the thresholds, the absence of a force option, the ISA implications, the sum over made-up tables, each V11 to V14 and V18 message, the empty table, the vocabulary validation and the `check-fit` command.
+The tests cover the thresholds, the absence of a force option, the ISA implications, the sum over made-up tables, each V11 to V14 and V18 message, the empty table, the vocabulary validation and the `check-fit` command.
 
 ---
 

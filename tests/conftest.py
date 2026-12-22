@@ -3,13 +3,12 @@
 import os
 import re
 import tempfile
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator
 from pathlib import Path
 
 import pytest
 from support import link_bare
 
-from riscv_tools.memory_map import set_override
 from riscv_tools.process import TRUSTED_DIRS_VAR
 
 
@@ -63,14 +62,6 @@ def pytest_runtest_makereport(
             f"skipped: {excinfo.value}"
         )
     return report
-
-
-@pytest.fixture(autouse=True)
-def reset_profile_override() -> Iterator[None]:
-    """Executa cada teste com o perfil que a sua plataforma nomeia."""
-    set_override(None)
-    yield
-    set_override(None)
 
 
 @pytest.fixture(autouse=True)

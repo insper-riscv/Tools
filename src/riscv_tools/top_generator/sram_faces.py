@@ -1,6 +1,6 @@
 """Liga ao subsistema da SRAM as faces do SoC ou de um decodificador."""
 
-from riscv_tools.memory_map import memory, sram_split
+from riscv_tools.memory_choice import memory, sram_split
 from riscv_tools.top_generator import backends, sram_chip
 from riscv_tools.top_generator.spec import TopSpec
 

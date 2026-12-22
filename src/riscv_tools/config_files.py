@@ -5,6 +5,7 @@ catálogo de placas leia seus arquivos sem puxar a configuração de todos
 os módulos (ver `riscv_tools.settings`).
 """
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
@@ -12,10 +13,15 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools import check_names
+from riscv_tools.config_schema import key_lines, validate_config
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.config_view import (
     config_from_platform,
     paths_from_platform,
 )
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
+
+LOG = logging.getLogger(__name__)
 
 
 def deep_merge(
@@ -151,6 +157,7 @@ def read_project_config(
     path: Path,
     chain: tuple[Path, ...],
     base_of: Callable[[Path, str], Path] = _relative_base,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> dict[str, Any]:
     """Lê um arquivo de configuração e resolve o `extends:` dele.
 
@@ -170,6 +177,9 @@ def read_project_config(
     base_of : Callable of (Path, str) to Path, optional
         Transforma o valor de `extends` no arquivo da base; por padrão,
         um caminho relativo ao arquivo que o nomeia.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando, passadas ao mapa da
+        plataforma.
 
     Returns
     -------
@@ -180,7 +190,9 @@ def read_project_config(
     Raises
     ------
     ValueError
-        A cadeia `extends` volta a um arquivo que já está nela.
+        A cadeia `extends` volta a um arquivo que já está nela, ou uma
+        chave de seção tipada tem nome ou tipo que o esquema recusa
+        (veja `riscv_tools.config_schema`).
     """
     resolved = path.resolve()
     if resolved in chain:
@@ -188,28 +200,35 @@ def read_project_config(
         raise ValueError(f"config `extends` loop: {loop}")
 
     check_names.refuse(path)
+    LOG.debug("config %s", path)
     loaded = load_yaml(path)
     if loaded is None:
         loaded = cast("dict[str, Any]", {})
     if not isinstance(loaded, dict):
         raise ValueError(f"{path}: not a YAML mapping")
     data = cast("dict[str, Any]", loaded)
+    validate_config(data, path, key_lines(path.read_text(encoding="utf-8")))
     base_ref = data.pop("extends", None)
     map_ref = data.pop("memory_map", None)
     base: dict[str, Any] = {}
     if base_ref is not None:
         base = read_project_config(
-            base_of(path, str(base_ref)), (*chain, resolved), base_of
+            base_of(path, str(base_ref)),
+            (*chain, resolved),
+            base_of,
+            overrides,
         )
     if map_ref is not None:
         platform_file = path.parent / str(map_ref)
         # O banco da imagem pode vir da base. Os caminhos do `generate`
         # do mapa valem como padrão, e o que o arquivo diz vence.
-        own = cast("dict[str, Any]", data.get("flash_image") or {})
-        inherited = cast("dict[str, Any]", base.get("flash_image") or {})
+        own = subdict(data, "flash_image")
+        inherited = subdict(base, "flash_image")
         bank = {**inherited, **own}.get("bank")
-        data = deep_merge(paths_from_platform(platform_file, bank), data)
+        data = deep_merge(
+            paths_from_platform(platform_file, bank, overrides), data
+        )
         # o mapa da plataforma é a única fonte dos endereços e tamanhos,
         # por isso vence o que este arquivo ou as bases dizem
-        data = deep_merge(data, config_from_platform(platform_file))
+        data = deep_merge(data, config_from_platform(platform_file, overrides))
     return deep_merge(base, data)

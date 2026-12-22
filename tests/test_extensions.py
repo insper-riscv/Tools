@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.cli.parser import main
 from riscv_tools.extensions import TABLE, load_table
@@ -122,39 +121,36 @@ def test_a_test_extension_enters_by_its_folder_and_the_table(
     root = _write(tmp_path / "Core", _FILES)
     table = _with_zfoo(tmp_path)
     stale = sync(root, table)
-    check_in("paths.yaml", stale)
-    check_equal(_read(root, "paths.yaml"), _PATHS)
+    assert "paths.yaml" in stale
+    assert _read(root, "paths.yaml") == _PATHS
     sync(root, table, write=True)
-    check_equal(sync(root, table), [])
+    assert not sync(root, table)
     paths = yaml.safe_load(_read(root, "paths.yaml"))
     provides = paths["provides"]
-    check_equal(provides["Zfoo"]["sources"], ["src/Zfoo/zfoo_decode.vhd"])
-    check_in("Zfoo", provides["core"]["requires"])
-    check_in("src/Zfoo/zfoo_consts.vhd", provides["constants"]["sources"])
-    check_in("src/Zfoo/boot.inc", provides["boot"]["sources"])
-    check_in("Zfoo", paths["tree"]["identifier_folders"])
+    assert provides["Zfoo"]["sources"] == ["src/Zfoo/zfoo_decode.vhd"]
+    assert "Zfoo" in provides["core"]["requires"]
+    assert "src/Zfoo/zfoo_consts.vhd" in provides["constants"]["sources"]
+    assert "src/Zfoo/boot.inc" in provides["boot"]["sources"]
+    assert "Zfoo" in paths["tree"]["identifier_folders"]
     profile = _read(root, "profiles/rv32i.yaml")
-    check(
-        profile.index("zfoo_consts.vhd") < profile.index("zfoo_decode.vhd"),
-        "the package comes before the unit that uses it",
-    )
-    check_in("name: Zfoo,", _read(root, "profiles/matrix.yaml"))
-    check_in("Zfoo/zfoo_decode.vhd", _read(root, "formal/netlist.py"))
-    check_in("-gisa_zfoo=true", _read(root, "formal/netlist.py"))
-    check_in("ISA_ZFOO=true", _read(root, "formal/configs.yaml"))
-    check_in('"Zfoo/boot.inc"', _read(root, "tests/boot/check.S"))
+    assert profile.index("zfoo_consts.vhd") < profile.index(
+        "zfoo_decode.vhd"
+    ), "the package comes before the unit that uses it"
+    assert "name: Zfoo," in _read(root, "profiles/matrix.yaml")
+    assert "Zfoo/zfoo_decode.vhd" in _read(root, "formal/netlist.py")
+    assert "-gisa_zfoo=true" in _read(root, "formal/netlist.py")
+    assert "ISA_ZFOO=true" in _read(root, "formal/configs.yaml")
+    assert '"Zfoo/boot.inc"' in _read(root, "tests/boot/check.S")
 
 
 def test_the_config_pkg_of_a_new_extension(tmp_path: Path) -> None:
     """A declaração, o nome e a dependência saem da linha nova."""
     table = _with_zfoo(tmp_path)
     text = declarations(table, "base", constant_of, lambda _: "false")
-    check_in("-- Extensão de teste; exige ISA_ZICSR.", text)
-    check_in("constant ISA_ZFOO", text)
-    check_in(
-        'add_if(ISA_ZFOO, "_zfoo");', isa_string_lines(table, constant_of)
-    )
-    check_in("not ISA_ZFOO or ISA_ZICSR", rule_asserts(table, constant_of))
+    assert "-- Extensão de teste; exige ISA_ZICSR." in text
+    assert "constant ISA_ZFOO" in text
+    assert 'add_if(ISA_ZFOO, "_zfoo");' in isa_string_lines(table, constant_of)
+    assert "not ISA_ZFOO or ISA_ZICSR" in rule_asserts(table, constant_of)
 
 
 def test_the_common_components_and_the_platform(tmp_path: Path) -> None:
@@ -176,8 +172,8 @@ def test_the_common_components_and_the_platform(tmp_path: Path) -> None:
             "src/config_pkg.vhd": regions,
         },
     )
-    check_equal(sync(common, write=True), ["src/config_pkg.vhd"])
-    check_equal(sync(common), [])
+    assert sync(common, write=True) == ["src/config_pkg.vhd"]
+    assert not sync(common)
     include = '#include "../../../Core/src/Zicsr/boot.inc"\n'
     platform = _write(
         tmp_path / "platform",
@@ -189,9 +185,8 @@ def test_the_common_components_and_the_platform(tmp_path: Path) -> None:
         },
     )
     sync(platform, write=True)
-    check_in(
-        '"../../../Core/src/Zifencei/boot.inc"',
-        _read(platform, "src/boot/boot_core.S"),
+    assert '"../../../Core/src/Zifencei/boot.inc"' in _read(
+        platform, "src/boot/boot_core.S"
     )
 
 
@@ -202,7 +197,7 @@ def test_a_folder_without_vhdl_is_not_required(tmp_path: Path) -> None:
     sync(root, table, write=True)
     provides = yaml.safe_load(_read(root, "paths.yaml"))["provides"]
     for absent in ("Sdext", "U", "Smpmp", "Smrnmi"):
-        check_not_in(absent, provides["Zicsr"]["requires"])
+        assert absent not in provides["Zicsr"]["requires"]
 
 
 def test_the_csr_folders_are_required_by_zicsr(tmp_path: Path) -> None:
@@ -214,11 +209,11 @@ def test_the_csr_folders_are_required_by_zicsr(tmp_path: Path) -> None:
     root = _write(tmp_path / "Core", _FILES | units)
     table = _with_zfoo(tmp_path)
     sync(root, table, write=True)
-    check_equal(sync(root, table), [])
+    assert not sync(root, table)
     provides = yaml.safe_load(_read(root, "paths.yaml"))["provides"]
     for name in ("U", "Smpmp", "Smrnmi"):
-        check_in(name, provides["Zicsr"]["requires"])
-        check_not_in(name, provides["core"]["requires"])
+        assert name in provides["Zicsr"]["requires"]
+        assert name not in provides["core"]["requires"]
 
 
 def test_a_shared_folder_requires_its_extension_folders(
@@ -237,10 +232,10 @@ def test_a_shared_folder_requires_its_extension_folders(
     root = _write(tmp_path / "Core", _FILES | units | {"paths.yaml": paths})
     table = _with_zfoo(tmp_path)
     sync(root, table, write=True)
-    check_equal(sync(root, table), [])
+    assert not sync(root, table)
     provides = yaml.safe_load(_read(root, "paths.yaml"))["provides"]
-    check_equal(provides["Smpmp"]["requires"], ["constants", "Smepmp"])
-    check_not_in("Smepmp", provides["core"]["requires"])
+    assert provides["Smpmp"]["requires"] == ["constants", "Smepmp"]
+    assert "Smepmp" not in provides["core"]["requires"]
 
 
 def test_every_include_block_of_the_boot_is_rewritten(
@@ -258,14 +253,14 @@ def test_every_include_block_of_the_boot_is_rewritten(
             "Core/src/Zifencei/boot.inc": "",
         },
     )
-    check_equal(sync(platform, write=True), ["src/boot/boot_core.S"])
+    assert sync(platform, write=True) == ["src/boot/boot_core.S"]
     text = _read(platform, "src/boot/boot_core.S")
-    check_in(
-        f'{near}\n#include "../../Core/src/Zifencei/boot.inc"\n#else\n', text
+    assert (
+        f'{near}\n#include "../../Core/src/Zifencei/boot.inc"\n#else\n' in text
     )
     added = '#include "../../../Core/src/Zifencei/boot.inc"'
-    check_in(f"{far}\n{added}\n#endif\n", text)
-    check_equal(sync(platform), [])
+    assert f"{far}\n{added}\n#endif\n" in text
+    assert not sync(platform)
 
 
 def test_a_missing_submodule_does_not_erase_the_includes(
@@ -296,7 +291,7 @@ def test_the_command_reports_and_rewrites(
     monkeypatch.setattr("sys.argv", args)
     with pytest.raises(SystemExit):
         main()
-    check_in("out of date", capsys.readouterr().out)
+    assert "out of date" in capsys.readouterr().out
     monkeypatch.setattr("sys.argv", [*args, "--write"])
     main()
     monkeypatch.setattr("sys.argv", args)
@@ -324,19 +319,26 @@ def test_the_table_refuses_a_name_it_does_not_have(tmp_path: Path) -> None:
 
 def test_the_derived_lists_of_the_table() -> None:
     """As listas que o Tools usa saem da tabela."""
-    check_equal(TABLE.extra_names()[:3], ("Ztso", "Zihintntl", "Zihintpause"))
-    check_equal(
-        TABLE.needing("Zicsr"),
-        ("Interrupts", "Sdext", "Sdtrig", "Smrnmi", "AccessFaults", "U"),
+    assert TABLE.extra_names()[:3] == ("Ztso", "Zihintntl", "Zihintpause")
+    assert TABLE.needing("Zicsr") == (
+        "Interrupts",
+        "Sdext",
+        "Sdtrig",
+        "Smrnmi",
+        "AccessFaults",
+        "U",
     )
-    check_in(("M", "Zmmul"), TABLE.implications())
+    assert ("M", "Zmmul") in TABLE.implications()
 
 
 def test_blocks_keep_what_is_right() -> None:
     """Um trecho que difere só no alinhamento não é reescrito."""
     text = "-- extensions:begin a\n  x   : y;\n-- extensions:end a\n"
-    check_equal(replace_region(text, "a", "  x : y;"), text)
-    check_equal(
-        merged(["keep", "m1", "m2"], ["m2", "m3"], lambda i: i[0] == "m"),
-        ["keep", "m2", "m3"],
-    )
+    assert replace_region(text, "a", "  x : y;") == text
+    assert merged(
+        ["keep", "m1", "m2"], ["m2", "m3"], lambda i: i[0] == "m"
+    ) == [
+        "keep",
+        "m2",
+        "m3",
+    ]

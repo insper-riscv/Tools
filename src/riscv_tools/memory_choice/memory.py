@@ -41,12 +41,12 @@ from typing import Any, cast
 from riscv_tools.memory_map.core import (
     Mismatch,
     address_bits,
-    peripheral_list,
     platform_dict,
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import DATA, INSTR
+from riscv_tools.run_overrides import overrides_of
 
 MIN_CACHE_BITS = 256
 DEFAULT_CACHE_BITS = 4096
@@ -84,8 +84,6 @@ _LOCATIONS = {
     "external": True,
 }
 _SWITCHES = {"on": True, "off": False}
-
-_override: list[dict[str, dict[str, Any]] | None] = [None]
 
 
 @dataclass(frozen=True)
@@ -184,22 +182,6 @@ def parse_override(text: str) -> dict[str, dict[str, Any]]:
     return out
 
 
-def set_override(text: str | None) -> None:
-    """Substitui campos do `memory` das plataformas lidas depois disto.
-
-    Parameters
-    ----------
-    text : str or None
-        O valor de `--memory`, ou None para seguir cada plataforma.
-
-    Raises
-    ------
-    ValueError
-        Se o texto não for válido (veja `parse_override`).
-    """
-    _override[0] = None if text is None else parse_override(text)
-
-
 def _merged(platform: dict[str, Any]) -> Any:
     """Aplica a substituição sobre a seção `memory` da plataforma.
 
@@ -216,7 +198,7 @@ def _merged(platform: dict[str, Any]) -> Any:
         mapeamento mesclado.
     """
     section = platform.get("memory")
-    override = _override[0]
+    override = overrides_of(platform).memory
     if override is None or not isinstance(section or {}, dict):
         return section
     merged = deepcopy(cast(dict[str, Any], section or {}))
@@ -244,7 +226,7 @@ def declared(platform: dict[str, Any]) -> bool:
     return _merged(platform) is not None
 
 
-def _problem(detail: str) -> Mismatch:
+def mismatch_of(detail: str) -> Mismatch:
     """Embrulha uma mensagem como problema da escolha de memória.
 
     Parameters
@@ -287,9 +269,9 @@ def _flag(
     if not isinstance(value, bool):
         written = f"memory.{_WRITTEN[key]}"
         found.append(
-            _problem(f"{written}.on_bus is required (true or false)")
+            mismatch_of(f"{written}.on_bus is required (true or false)")
             if field == "external"
-            else _problem(f"{written} is not declared (--memory {key}=...)")
+            else mismatch_of(f"{written} is not declared (--memory {key}=...)")
         )
         return False
     return value
@@ -322,7 +304,7 @@ def _bits(
     if value is None:
         if enabled:
             found.append(
-                _problem(
+                mismatch_of(
                     f"memory.{_WRITTEN[key]}.size_bits is required when "
                     "enabled"
                 )
@@ -335,7 +317,7 @@ def _bits(
         or value & (value - 1)
     ):
         found.append(
-            _problem(
+            mismatch_of(
                 f"memory.{_WRITTEN[key]}.size_bits ({value!r}) must be a "
                 f"power of two of at least {MIN_CACHE_BITS}"
             )
@@ -368,7 +350,7 @@ def _buffer(raw: dict[str, Any], found: list[Mismatch]) -> int:
         or not 0 <= value <= MAX_WRITE_BUFFER
     ):
         found.append(
-            _problem(
+            mismatch_of(
                 f"memory.data.cache.write_buffer ({value!r}) must be an "
                 f"integer from 0 to {MAX_WRITE_BUFFER}"
             )
@@ -391,7 +373,7 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
         Um por chave desconhecida.
     """
     found = [
-        _problem(f"memory.{key} is not a memory choice")
+        mismatch_of(f"memory.{key} is not a memory choice")
         for key in raw
         if key not in _FIELDS
     ]
@@ -399,7 +381,7 @@ def _unknown(raw: dict[str, Any]) -> list[Mismatch]:
         entry = raw.get(key)
         if isinstance(entry, dict):
             found += [
-                _problem(
+                mismatch_of(
                     f"memory.{_WRITTEN[key]}.{field} is not a field of "
                     f"memory.{_WRITTEN[key]}"
                 )
@@ -427,7 +409,7 @@ def read(platform: dict[str, Any]) -> tuple[Memory | None, list[Mismatch]]:
     if raw is None:
         return None, []
     if not isinstance(raw, dict):
-        return None, [_problem("memory must be a mapping")]
+        return None, [mismatch_of("memory must be a mapping")]
     section = cast(dict[str, Any], raw)
     found = _unknown(section)
     has_i = _flag(section, "icache", "enabled", found)
@@ -508,7 +490,7 @@ def region_span(
     return None
 
 
-def _fits(regions: list[tuple[str, int, int]], bits: int) -> bool:
+def fits_window(regions: list[tuple[str, int, int]], bits: int) -> bool:
     """Diz se toda região fica dentro de uma janela alinhada.
 
     Parameters
@@ -549,7 +531,7 @@ def window_bits(
     """
     regions = [r for r in (rom, ram) if r]
     for bits in range(MIN_WINDOW_BITS, MAX_WINDOW_BITS + 1):
-        if _fits(regions, bits):
+        if fits_window(regions, bits):
             return bits
     return None
 
@@ -577,241 +559,6 @@ def cache_window_bits(platform: dict[str, Any]) -> int:
     )
     bits = MIN_WINDOW_BITS if found is None else found
     return min(bits, address_bits(platform))
-
-
-def _window_problems(
-    memory: Memory,
-    rom: tuple[str, int, int] | None,
-    ram: tuple[str, int, int] | None,
-) -> list[Mismatch]:
-    """Confere que cada região cabe numa janela alinhada da tag."""
-    if not (memory.mem_l1i or memory.mem_l1d):
-        return []
-    if window_bits(rom, ram) is not None:
-        return []
-    return [
-        _problem(
-            f"region {name} does not fit one aligned "
-            f"{1 << (MAX_WINDOW_BITS - 20)} MiB window, "
-            "which the tag of the caches needs"
-        )
-        for name, base, size in (r for r in (rom, ram) if r)
-        if not _fits([(name, base, size)], MAX_WINDOW_BITS)
-    ]
-
-
-def _bus_problems(memory: Memory) -> list[Mismatch]:
-    """Confere que cada cache fica sobre uma memória no barramento.
-
-    Parameters
-    ----------
-    memory : Memory
-        A escolha.
-
-    Returns
-    -------
-    list of Mismatch
-        V-C1 quando a cache de instruções tem a memória de instruções
-        dentro do núcleo e V-C2 quando a cache de dados tem a memória de
-        dados dentro do núcleo, porque cada cache pertence a uma região
-        e precisa dela no barramento (`MEM_INSTR_ON_BUS`,
-        `MEM_DATA_ON_BUS`).
-    """
-    return [
-        _problem(f"{code} {name} needs memory.{side}.on_bus: true")
-        for code, name, side, wrong in (
-            (
-                "V-C1",
-                "icache",
-                "instructions",
-                memory.mem_l1i and not memory.instr_external,
-            ),
-            (
-                "V-C2",
-                "dcache",
-                "data",
-                memory.mem_l1d and not memory.data_external,
-            ),
-        )
-        if wrong
-    ]
-
-
-def _cache_problems(
-    memory: Memory,
-    rom: tuple[str, int, int] | None,
-    ram: tuple[str, int, int] | None,
-) -> list[Mismatch]:
-    """Confere o que as memórias no barramento e as tags impõem (V3).
-
-    A janela do roteador de regiões do SoC segue o fim da memória de
-    instruções, então o tamanho da memória de instruções não tem limite
-    próprio.
-
-    Parameters
-    ----------
-    memory : Memory
-        A escolha.
-    rom : tuple of (str, int, int) or None
-        A região da memória de instruções, quando nomeada.
-    ram : tuple of (str, int, int) or None
-        A região da memória de dados, quando nomeada.
-
-    Returns
-    -------
-    list of Mismatch
-        Uma cache sobre uma memória fora do barramento e uma região que
-        não cabe em nenhuma janela alinhada da tag da cache.
-    """
-    return _bus_problems(memory) + _window_problems(memory, rom, ram)
-
-
-def _host_problems(
-    memory: Memory,
-    platform: dict[str, Any],
-    ram: tuple[str, int, int] | None,
-) -> list[Mismatch]:
-    """Confere as palavras que o hospedeiro compartilha atrás da cache.
-
-    Parameters
-    ----------
-    memory : Memory
-        A escolha.
-    platform : dict of {str: Any}
-        A plataforma carregada.
-    ram : tuple of (str, int, int) or None
-        A região da memória de dados, quando nomeada.
-
-    Returns
-    -------
-    list of Mismatch
-        Uma cache precisa de `reserved.fromhost`, na última página da
-        memória de dados, que a cache contorna.
-    """
-    if not (memory.mem_l1i or memory.mem_l1d):
-        return []
-    reserved = platform_dict(platform, "reserved")
-    if "fromhost" not in reserved:
-        return [
-            _problem(
-                "a cache needs reserved.fromhost, the page it bypasses "
-                "for the words the host writes"
-            )
-        ]
-    if ram is None:
-        return []
-    last = (ram[1] + ram[2] - 1) // PAGE
-    if evaluate(reserved["fromhost"]["base"]) // PAGE != last:
-        return [
-            _problem(
-                "reserved.fromhost is not in the last 4 KiB page of the "
-                f"data memory {ram[0]}, the page a cache "
-                "bypasses"
-            )
-        ]
-    return []
-
-
-def _legacy_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Recusa as flags externas antigas de `generate.vhdl` com `memory`.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        A plataforma carregada.
-
-    Returns
-    -------
-    list of Mismatch
-        Um por `instr_external` ou `data_external` achado.
-    """
-    vhdl = cast(
-        dict[str, Any], platform_dict(platform, "generate").get("vhdl") or {}
-    )
-    return [
-        _problem(
-            f"generate.vhdl.{key} cannot sit beside memory, which derives it"
-        )
-        for key in ("instr_external", "data_external")
-        if key in vhdl
-    ]
-
-
-def _flash_ctrl_problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Recusa o controlador FLASH sobre instruções gravadas só por JTAG.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        A plataforma carregada.
-
-    Returns
-    -------
-    list of Mismatch
-        Um quando `FLASH_CTRL` é um periférico e a memória de instruções
-        é a sdram ou a sram, que o núcleo não consegue apagar nem
-        programar, então o periférico não teria chip a comandar.
-    """
-    if _rom_device(platform) not in WINDOWLESS_ROM_DEVICES:
-        return []
-    if any(p.get("name") == "FLASH_CTRL" for p in peripheral_list(platform)):
-        return [
-            _problem(
-                "FLASH_CTRL needs an instruction memory the core can "
-                "program (nor or emulated); one in the sdram or the sram "
-                "is written only through the debug port"
-            )
-        ]
-    return []
-
-
-def problems(platform: dict[str, Any]) -> list[Mismatch]:
-    """Confere a escolha de memória contra o mapa.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        A plataforma carregada.
-
-    Returns
-    -------
-    list of Mismatch
-        Vazio quando a plataforma não tem `memory` ou ela é válida.
-    """
-    memory, found = read(platform)
-    if memory is None or found:
-        return found
-    rom = region_span(platform, "instr")
-    ram = region_span(platform, "data")
-    return (
-        _legacy_problems(platform)
-        + _cache_problems(memory, rom, ram)
-        + _host_problems(memory, platform, ram)
-        + _flash_ctrl_problems(platform)
-    )
-
-
-def notes(platform: dict[str, Any]) -> list[str]:
-    """Lista as observações que a escolha merece, que não são erros.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        A plataforma carregada.
-
-    Returns
-    -------
-    list of str
-        Os pinos que nenhum grupo tem, os papéis obrigatórios sem pino e
-        o caminho que os periféricos precisam em toda combinação.
-    """
-    found = [str(note) for note in platform.get("_group_notes", [])]
-    if resolve(platform) is not None and peripheral_list(platform):
-        found.append(
-            "peripherals need the external bus path to the "
-            "interconnect in every combination"
-        )
-    return found
 
 
 def addr_width_names(platform: dict[str, Any]) -> list[str]:
@@ -967,7 +714,7 @@ def vhdl_lines(memory: Memory, window: int = MIN_WINDOW_BITS) -> str:
     )
 
 
-def _rom_device(platform: dict[str, Any]) -> str | None:
+def rom_device(platform: dict[str, Any]) -> str | None:
     """Lê o dispositivo de que a memória de instruções é feita.
 
     Parameters

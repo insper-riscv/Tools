@@ -24,9 +24,9 @@ Só os sinais das portas usadas entram na checagem, de modo que os apelidos de p
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_pin_assignments.py` | Posições e padrões, registradores de E/S e atribuições de LED derivados do papel, família sem variação de tensão lenta, V16 e pino repetido |
+| Comportamento verificado |
+| :--- |
+| Posições e padrões, registradores de E/S e atribuições de LED derivados do papel, família sem variação de tensão lenta, V16 e pino repetido |
 
 ---
 

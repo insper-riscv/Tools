@@ -10,7 +10,7 @@ Os manifestos lidos são o da própria raiz e os dos repositórios montados abai
 
 ## 2. Pacote de configuração gerado
 
-O `config_pkg.vhd` do Common-Components é o pacote padrão de constantes, e a plataforma gera outro com o mesmo nome de unidade (ver [memory_map](memory_map.md)). A lista mantém um só arquivo com esse nome, o de um repositório que não é o Common-Components, na posição em que o padrão estaria, de modo que toda unidade que o usa vem depois dele. Sem um gerado na lista, o padrão fica.
+O `config_pkg.vhd` do Common-Components é o pacote padrão de constantes, e a plataforma gera outro com o mesmo nome de unidade (ver [config_package](config_package.md)). A lista mantém um só arquivo com esse nome, o de um repositório que não é o Common-Components, na posição em que o padrão estaria, de modo que toda unidade que o usa vem depois dele. Sem um gerado na lista, o padrão fica.
 
 ## 3. Variantes
 
@@ -31,16 +31,16 @@ O comando sai com status 2 e uma linha `sources:` quando um manifesto está malf
 
 ## 6. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_manifest_sources.py::test_sources_orders_dependencies_first` | Os requisitos de outro repositório vêm antes do alvo. |
-| `tests/test_manifest_sources.py::test_sources_rejects_unknown_targets` | Componente, repositório ou manifesto ausente falha. |
-| `tests/test_manifest_sources.py::test_the_repository_name_defaults_to_the_folder` | Sem `repository`, a pasta da raiz dá o nome. |
-| `tests/test_manifest_sources.py::test_the_subcommand_prints_and_fails` | O comando imprime um caminho por linha e sai com 2 num erro. |
-| `tests/test_sources_workspace.py::test_a_top_resolves_requires_across_the_submodules` | Um topo resolve `requires` de Core e Memory, que por sua vez pedem o Common-Components, sem repetir arquivo. |
-| `tests/test_sources_workspace.py::test_a_root_with_only_the_platform_follows_its_nested_modules` | Uma raiz cujo único submódulo é o Platform monta `Platform/Core`, `Platform/Memory` e `Platform/Common-Components`. |
-| `tests/test_sources_config_pkg.py` | O `config_pkg` gerado toma o lugar do padrão, em qualquer ordem de `requires`, e sem ele o padrão fica. |
-| `tests/test_sources_workspace.py::test_a_leaf_reaches_the_common_components_at_src_common` | Um repositório que monta o Common-Components em `src/common` o encontra ali. |
+| Comportamento verificado |
+| :--- |
+| Os requisitos de outro repositório vêm antes do alvo. |
+| Componente, repositório ou manifesto ausente falha. |
+| Sem `repository`, a pasta da raiz dá o nome. |
+| O comando imprime um caminho por linha e sai com 2 num erro. |
+| Um topo resolve `requires` de Core e Memory, que por sua vez pedem o Common-Components, sem repetir arquivo. |
+| Uma raiz cujo único submódulo é o Platform monta `Platform/Core`, `Platform/Memory` e `Platform/Common-Components`. |
+| O `config_pkg` gerado toma o lugar do padrão, em qualquer ordem de `requires`, e sem ele o padrão fica. |
+| Um repositório que monta o Common-Components em `src/common` o encontra ali. |
 
 ## 7. Uso
 

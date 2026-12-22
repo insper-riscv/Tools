@@ -10,9 +10,10 @@ de E/S pela função `chip_io_delays`.
 import math
 import re
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 
 from riscv_tools.board_inputs import InputError
+from riscv_tools.mapping_access import subdict
 
 _GROUP_FROM = 100_000
 _MODE_WIDTH = 7
@@ -108,7 +109,7 @@ def chip_io_delays(chip: dict[str, Any]) -> IoDelays:
     InputError
         Se o chip não declara algum campo de `io_timing`.
     """
-    timing = cast(dict[str, Any], chip.get("io_timing") or {})
+    timing = subdict(chip, "io_timing")
     try:
         return IoDelays(
             output_max_ns=float(timing["input_setup_ns"]),
@@ -217,12 +218,12 @@ def _constants(chip: dict[str, Any], burst: int) -> list[tuple[str, str, str]]:
     InputError
         Se a SDRAM não tem um tempo obrigatório.
     """
-    timing = cast(dict[str, Any], chip.get("timing") or {})
+    timing = subdict(chip, "timing")
     kind = chip.get("kind")
     if kind == "sdram":
         _require_sdram_timing(chip, timing)
     out = _timing_constants(timing)
-    organization = cast(dict[str, Any], chip.get("organization") or {})
+    organization = subdict(chip, "organization")
     out.extend(
         (
             f"{name}|Parâmetro {key} da organização do chip.",

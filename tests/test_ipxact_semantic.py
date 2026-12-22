@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools.ipxact.component import Source, build, serialize
 from riscv_tools.ipxact.model import Entity, Generic, Port
@@ -45,7 +44,7 @@ def _write(tmp_path: Path, mutate: tuple[str, str] | None = None) -> Path:
     """Grava o componente de exemplo, trocando um texto se pedido."""
     text = serialize(build(ENTITY, SOURCE))
     if mutate is not None:
-        check_in(mutate[0], text)
+        assert mutate[0] in text
         text = text.replace(*mutate)
     path = tmp_path / "demo.1.0.0.component.xml"
     path.write_text(text)
@@ -55,8 +54,8 @@ def _write(tmp_path: Path, mutate: tuple[str, str] | None = None) -> Path:
 def test_valid_component(tmp_path: Path) -> None:
     """O documento gerado não fere regra alguma."""
     path = _write(tmp_path)
-    check_equal(schema_errors(path), [])
-    check_equal(check_component(path), [])
+    assert not schema_errors(path)
+    assert not check_component(path)
 
 
 def test_schema_rejects_a_direction(tmp_path: Path) -> None:
@@ -64,7 +63,7 @@ def test_schema_rejects_a_direction(tmp_path: Path) -> None:
     path = _write(
         tmp_path, ("<ipxact:direction>in", "<ipxact:direction>sideways")
     )
-    check(schema_errors(path))
+    assert schema_errors(path)
 
 
 @pytest.mark.parametrize(
@@ -84,7 +83,7 @@ def test_semantic_rules(
 ) -> None:
     """Cada regra que o módulo confere se nomeia quando quebrada."""
     found = " ".join(check_component(_write(tmp_path, mutate)))
-    check_in(rule, found)
+    assert rule in found
 
 
 def test_module_parameter_used_outside(tmp_path: Path) -> None:
@@ -97,14 +96,14 @@ def test_module_parameter_used_outside(tmp_path: Path) -> None:
     )
     path = tmp_path / "demo.1.0.0.component.xml"
     path.write_text(text.replace("(width - 1)", "(mp - 1)", 1))
-    check_in("SCR 5.14", " ".join(check_component(path)))
+    assert "SCR 5.14" in " ".join(check_component(path))
 
 
 def test_root_must_be_a_document(tmp_path: Path) -> None:
     """O elemento do documento tem de ser um dos tipos permitidos."""
     path = tmp_path / "x.xml"
     path.write_text("<root/>")
-    check_in("SCR 1.10", " ".join(check_component(path)))
+    assert "SCR 1.10" in " ".join(check_component(path))
 
 
 def test_a_reference_to_a_value_the_user_sets_is_not_an_error(
@@ -114,7 +113,7 @@ def test_a_reference_to_a_value_the_user_sets_is_not_an_error(
     path = _write(
         tmp_path, ("<ipxact:value>8</ipxact:value>", "<ipxact:value/>")
     )
-    check_equal(check_component(path), [])
+    assert not check_component(path)
 
 
 def _typed(tmp_path: Path, kind: str, value: str, vectors: str = "") -> str:
@@ -159,7 +158,7 @@ def test_a_value_that_does_not_fit_its_type(
     tmp_path: Path, kind: str, value: str, vectors: str
 ) -> None:
     """A SCR 5.16 compara o valor com a faixa do tipo."""
-    check_in("SCR 5.16", _typed(tmp_path, kind, value, vectors))
+    assert "SCR 5.16" in _typed(tmp_path, kind, value, vectors)
 
 
 @pytest.mark.parametrize(
@@ -176,7 +175,7 @@ def test_a_value_that_fits_its_type(
     tmp_path: Path, kind: str, value: str, vectors: str
 ) -> None:
     """Os limites de cada tipo estão dentro dele."""
-    check_equal(_typed(tmp_path, kind, value, vectors), "")
+    assert _typed(tmp_path, kind, value, vectors) == ""
 
 
 def _module_parameters(tmp_path: Path, mutate: tuple[str, str]) -> str:
@@ -187,7 +186,7 @@ def _module_parameters(tmp_path: Path, mutate: tuple[str, str]) -> str:
         ' dataType="positive">',
         1,
     )
-    check_in(mutate[0], text)
+    assert mutate[0] in text
     path = tmp_path / "demo.1.0.0.component.xml"
     path.write_text(text.replace(*mutate, 1))
     return " ".join(check_component(path))
@@ -199,7 +198,7 @@ def test_a_text_that_names_a_module_parameter_is_not_a_use(
 ) -> None:
     """Só elementos que guardam expressões podem usar um parâmetro."""
     mutate = (f">{text}<", ">mp of the block<")
-    check_equal(_module_parameters(tmp_path, mutate), "")
+    assert _module_parameters(tmp_path, mutate) == ""
 
 
 def test_a_module_parameter_of_another_instantiation(tmp_path: Path) -> None:
@@ -214,4 +213,4 @@ def test_a_module_parameter_of_another_instantiation(tmp_path: Path) -> None:
     )
     end = "</ipxact:componentInstantiation>"
     found = _module_parameters(tmp_path, (end, end + other))
-    check_in("SCR 5.14", found)
+    assert "SCR 5.14" in found

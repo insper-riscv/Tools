@@ -10,7 +10,7 @@ The manifests read are the one of the root itself and the ones of the repositori
 
 ## 2. Generated configuration package
 
-The `config_pkg.vhd` of the Common-Components is the default package of constants, and the platform generates another with the same unit name (see [memory_map](memory_map.md)). The list keeps a single file with that name, the one from a repository that is not the Common-Components, at the position where the default would be, so every unit that uses it comes after it. With no generated one in the list the default stays.
+The `config_pkg.vhd` of the Common-Components is the default package of constants, and the platform generates another with the same unit name (see [config_package](config_package.md)). The list keeps a single file with that name, the one from a repository that is not the Common-Components, at the position where the default would be, so every unit that uses it comes after it. With no generated one in the list the default stays.
 
 ## 3. Variants
 
@@ -31,16 +31,16 @@ The command exits with status 2 and a `sources:` line when a manifest is malform
 
 ## 6. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_manifest_sources.py::test_sources_orders_dependencies_first` | The requirements of another repository come before the target. |
-| `tests/test_manifest_sources.py::test_sources_rejects_unknown_targets` | A missing component, repository or manifest fails. |
-| `tests/test_manifest_sources.py::test_the_repository_name_defaults_to_the_folder` | Without `repository`, the root folder gives the name. |
-| `tests/test_manifest_sources.py::test_the_subcommand_prints_and_fails` | The command prints one path per line and exits with 2 on an error. |
-| `tests/test_sources_workspace.py::test_a_top_resolves_requires_across_the_submodules` | A top resolves `requires` of Core and Memory, which in turn need the Common-Components, with no repeated file. |
-| `tests/test_sources_workspace.py::test_a_root_with_only_the_platform_follows_its_nested_modules` | A root whose only submodule is the Platform mounts `Platform/Core`, `Platform/Memory` and `Platform/Common-Components`. |
-| `tests/test_sources_config_pkg.py` | The generated `config_pkg` takes the place of the default, in any order of `requires`, and without it the default stays. |
-| `tests/test_sources_workspace.py::test_a_leaf_reaches_the_common_components_at_src_common` | A repository that mounts the Common-Components at `src/common` finds it there. |
+| Behavior checked |
+| :--- |
+| The requirements of another repository come before the target. |
+| A missing component, repository or manifest fails. |
+| Without `repository`, the root folder gives the name. |
+| The command prints one path per line and exits with 2 on an error. |
+| A top resolves `requires` of Core and Memory, which in turn need the Common-Components, with no repeated file. |
+| A root whose only submodule is the Platform mounts `Platform/Core`, `Platform/Memory` and `Platform/Common-Components`. |
+| The generated `config_pkg` takes the place of the default, in any order of `requires`, and without it the default stays. |
+| A repository that mounts the Common-Components at `src/common` finds it there. |
 
 ## 7. Usage
 

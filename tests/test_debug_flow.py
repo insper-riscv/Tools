@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from debug_support import DEBUG_ARGS, write_debug_platform
-from support import check_equal, check_in
 
 from riscv_tools.process import NO_LIMIT, run_tool
 
@@ -119,11 +118,11 @@ def test_break_inspect_continue_and_semihosting(
         timeout=180,
     )
     output = done.stdout + done.stderr
-    check_equal(done.returncode, 0, output)
-    check_in("= 49", output)
-    check_in("in main ()", output)
-    check_in("result 49", output)
-    check_in("read from the host", output)
+    assert done.returncode == 0, output
+    assert "= 49" in output
+    assert "in main ()" in output
+    assert "result 49" in output
+    assert "read from the host" in output
 
 
 def test_a_failing_program_fails_the_session(tmp_path: Path) -> None:
@@ -157,4 +156,4 @@ def test_a_failing_program_fails_the_session(tmp_path: Path) -> None:
         check=False,
         timeout=180,
     )
-    check_equal(done.returncode, 3, done.stdout + done.stderr)
+    assert done.returncode == 3, done.stdout + done.stderr

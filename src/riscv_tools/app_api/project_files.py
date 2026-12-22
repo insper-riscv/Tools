@@ -18,6 +18,7 @@ from riscv_tools.app_api.bank_choice import (
     follow_config,
     has_banks,
 )
+from riscv_tools.mapping_access import subdict
 from riscv_tools.new_project.asic_design import section
 from riscv_tools.new_project.build import SOC
 from riscv_tools.new_project.config_text import (
@@ -118,14 +119,14 @@ def requires_update(
 
 def _ram_kind(document: dict[str, Any]) -> str:
     """Dá o tipo da memória de dados de uma plataforma."""
-    memory = cast("dict[str, Any]", document.get("memory") or {})
+    memory = subdict(document, "memory")
     listed = cast("list[dict[str, Any]]", memory.get("data") or [])
     return str(listed[0].get("type", "")) if listed else ""
 
 
 def _parameters(config: Any, root: Path, document: dict[str, Any]) -> None:
     """Liga no topo de simulação o que a plataforma lista."""
-    peripherals = cast("dict[str, Any]", document.get("peripherals") or {})
+    peripherals = subdict(document, "peripherals")
     target = load_target(root, SIMULATION)
     sim: Any = config.get("sim") or {}
     parameters: Any = sim.get("parameters") or yaml_doc.to_yaml({})

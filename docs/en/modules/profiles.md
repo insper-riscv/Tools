@@ -48,7 +48,7 @@ The letters of the name follow the order of the extensions. Each base is combine
 
 An extension with neither `base_letter` nor `absent_token` adds `_<name in lowercase>` to the profile name. A rule that names an extension that is not listed, a repeated name, or an extension with neither `config_key` nor `base_letter` fails when the specification is read. A name that the rules leave out, such as `rv32` when `requires_any` demands I or E, is not a profile.
 
-The exclusion between M and Zmmul, or between Zicsr and the counters, is about naming: each combination has one name. The `config_pkg` of a profile turns on what the chosen extension contains ([memory_map](memory_map.md)).
+The exclusion between M and Zmmul, or between Zicsr and the counters, is about naming: each combination has one name. The `config_pkg` of a profile turns on what the chosen extension contains ([config_package](config_package.md)).
 
 ## 2. Usage
 
@@ -68,31 +68,31 @@ uv run riscv-tools profiles --spec profiles/matrix.yaml --format generics --samp
 
 ## 3. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_profiles.py::test_core_spec_has_thirty_six_profiles` | A base with six extensions gives thirty-six profiles with distinct names |
-| `tests/test_profiles.py::test_no_profile_breaks_a_rule` | No profile has M and Zmmul together, or Zicsr and Zicntr |
-| `tests/test_profiles.py::test_zicntr_turns_zicsr_on` | Zicntr turns the Zicsr generic on without citing it in the name |
-| `tests/test_profiles.py::test_an_absent_token_still_marks_a_missing_extension` | A missing extension with `absent_token` adds its token to the name |
-| `tests/test_profiles.py::test_two_bases_give_a_hundred_and_twenty_profiles` | Two bases take sixty combinations each, all with distinct names |
-| `tests/test_profiles.py::test_the_rv32e_names_follow_the_rv32i_names` | Only the base name changes from `rv32i` to `rv32e` |
-| `tests/test_profiles.py::test_the_profiles_come_base_by_base` | The profiles of the first base come before those of the second |
-| `tests/test_profiles.py::test_base_and_bases_together_fail` | A specification gives `base` or `bases`, not both |
-| `tests/test_profiles.py::test_a_repeated_base_fails` | A repeated base name fails |
-| `tests/test_profiles.py::test_the_letter_format_gives_the_names_of_the_bases_format` | The letter format gives the same 120 names and generics as the base list format |
-| `tests/test_profiles.py::test_the_letter_format_prints_the_same_generics_lines` | The `generics` output carries the same flags in both formats |
-| `tests/test_profiles.py::test_the_letter_format_prints_the_same_json_names` | The `json` output lists the same names and generics in both formats |
-| `tests/test_profiles.py::test_every_letter_profile_has_exactly_one_of_i_and_e` | Each profile has exactly one of I and E, and `rve` follows E |
-| `tests/test_profiles.py::test_without_the_requirement_a_profile_may_lack_both_letters` | Without `requires_any` the profile `rv32` with neither letter exists |
-| `tests/test_profiles.py::test_without_the_exclusion_a_profile_may_have_both_letters` | Without the exclusion the profile `rv32ie` with both letters exists |
-| `tests/test_profiles.py::test_an_extension_with_a_letter_may_omit_the_generic` | The extension I adds no generic to the profile |
-| `tests/test_profiles.py::test_an_extension_without_config_key_or_letter_fails` | An extension with neither `config_key` nor `base_letter` fails |
-| `tests/test_planned.py::test_a_profile_is_checked_by_rule` | A name is checked by the rules, and a set that completes a group is valid only under the group name |
-| `tests/test_planned.py::test_a_sample_is_valid_repeatable_and_has_each_alone` | The sample is always the same, has only valid profiles and brings each extension alone |
-| `tests/test_planned.py::test_the_combinations_that_pick_a_library_are_few` | The choices that change the library (M, Zmmul and B) give six profiles per base, and each falls on the measured library |
-| `tests/test_planned.py::test_the_requests_of_a_matrix_are_a_bounded_sample` | `check-multilib --all` checks a sample of the matrix, not the hundreds of thousands of profiles |
-| `tests/test_config_from_platform.py::test_the_letter_format_picks_the_base` | The base letter follows the letter of the name in the letter format |
-| `tests/test_config_from_platform.py::test_the_letter_format_rejects_a_name_with_no_letter` | A name with neither `i` nor `e` is not a profile |
+| Behavior checked |
+| :--- |
+| A base with six extensions gives thirty-six profiles with distinct names |
+| No profile has M and Zmmul together, or Zicsr and Zicntr |
+| Zicntr turns the Zicsr generic on without citing it in the name |
+| A missing extension with `absent_token` adds its token to the name |
+| Two bases take sixty combinations each, all with distinct names |
+| Only the base name changes from `rv32i` to `rv32e` |
+| The profiles of the first base come before those of the second |
+| A specification gives `base` or `bases`, not both |
+| A repeated base name fails |
+| The letter format gives the same 120 names and generics as the base list format |
+| The `generics` output carries the same flags in both formats |
+| The `json` output lists the same names and generics in both formats |
+| Each profile has exactly one of I and E, and `rve` follows E |
+| Without `requires_any` the profile `rv32` with neither letter exists |
+| Without the exclusion the profile `rv32ie` with both letters exists |
+| The extension I adds no generic to the profile |
+| An extension with neither `config_key` nor `base_letter` fails |
+| A name is checked by the rules, and a set that completes a group is valid only under the group name |
+| The sample is always the same, has only valid profiles and brings each extension alone |
+| The choices that change the library (M, Zmmul and B) give six profiles per base, and each falls on the measured library |
+| `check-multilib --all` checks a sample of the matrix, not the hundreds of thousands of profiles |
+| The base letter follows the letter of the name in the letter format |
+| A name with neither `i` nor `e` is not a profile |
 
 ---
 

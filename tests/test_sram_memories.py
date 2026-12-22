@@ -15,7 +15,6 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools import ram_load, ram_target, ram_zero, rom_writer
 from riscv_tools.app_api.memory_support import of_board
@@ -65,12 +64,14 @@ def test_the_instructions_in_the_sram_get_the_loader(
     path = _write(
         tmp_path, [_segment("sram")], [_segment("emulated")], DATA + 64 * KIB
     )
-    check_equal(map_problems(path), "")
+    assert map_problems(path) == ""
     top = top_of(generate_project(path))
     expected = (
         "o_imem_addr => fl_addr",
-        "sxc_addr <= std_logic_vector(unsigned(fl_addr) - unsigned'(x\""
-        '00001000"));',
+        (
+            "sxc_addr <= "
+            'std_logic_vector(unsigned(fl_addr) - unsigned\'(x"00001000"));'
+        ),
         "entity work.sdram_jtag_shell generic map (instance_index => 4",
         "o_core_hold => sx_halt",
         "entity work.ram_dbg_port",
@@ -78,13 +79,15 @@ def test_the_instructions_in_the_sram_get_the_loader(
         "fl_busy <= fl_rden and not sxc_ready;",
         "sxm_wren <= '0';",
     )
-    check_equal(_missing(top, expected), [])
-    check_not_in("entity work.ram_port_arbiter", top)
+    assert not _missing(top, expected)
+    assert "entity work.ram_port_arbiter" not in top
     cfg = config_from_platform(path)
-    check_equal(
-        cfg["memory"]["sram_code"],
-        {"base": 0x1000, "size": 64 * KIB, "offset": 0, "instance": 4},
-    )
+    assert cfg["memory"]["sram_code"] == {
+        "base": 0x1000,
+        "size": 64 * KIB,
+        "offset": 0,
+        "instance": 4,
+    }
 
 
 def test_the_sram_and_the_virtual_debug_take_distinct_nodes(
@@ -100,10 +103,10 @@ def test_the_sram_and_the_virtual_debug_take_distinct_nodes(
     platform["core"]["extensions"].append("Sdext")
     path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
     top = top_of(generate_project(path))
-    check_in("debug_vjtag : entity work.virtual_jtag", top)
-    check_in("entity work.sdram_jtag_shell", top)
+    assert "debug_vjtag : entity work.virtual_jtag" in top
+    assert "entity work.sdram_jtag_shell" in top
     found = re.findall(r"instance_index => (\d+)", top)
-    check_equal(sorted(found), sorted(set(found)))
+    assert sorted(found) == sorted(set(found))
 
 
 def test_the_two_sides_share_the_chip(tmp_path: Path) -> None:
@@ -111,23 +114,24 @@ def test_the_two_sides_share_the_chip(tmp_path: Path) -> None:
     code = [_segment("sram", offset=0)]
     data = [_segment("sram", offset="1M", fetch=True)]
     path = _write(tmp_path, code, data, DATA + 64 * KIB)
-    check_equal(map_problems(path), "")
+    assert map_problems(path) == ""
     top = top_of(generate_project(path))
     expected = (
-        "sxd_addr <= std_logic_vector(unsigned(rd_addr) - unsigned'(x\""
-        '3FF00000"));',
+        (
+            "sxd_addr <= "
+            'std_logic_vector(unsigned(rd_addr) - unsigned\'(x"3FF00000"));'
+        ),
         "entity work.flash_arbiter",
         "entity work.ram_port_arbiter",
         "rd_ready <= sxd_ready;",
         "ri_ready <= sxi_ready;",
     )
-    check_equal(_missing(top, expected), [])
-    check_equal(top.count("entity work.sram_ctrl"), 1)
+    assert not _missing(top, expected)
+    assert top.count("entity work.sram_ctrl") == 1
     segments = config_from_platform(path)["memory"]["data_segments"]
-    check_equal(
-        [(s["backend"], s["instance"], s["chip_word"]) for s in segments],
-        [("sdram_debug", 4, 256 * KIB)],
-    )
+    assert [
+        (s["backend"], s["instance"], s["chip_word"]) for s in segments
+    ] == [("sdram_debug", 4, 256 * KIB)]
 
 
 @pytest.mark.parametrize(
@@ -152,7 +156,7 @@ def test_a_shared_chip_without_a_split_is_refused(
     if data_offset is not None:
         data[0]["offset"] = data_offset
     path = _write(tmp_path, code, data, DATA + 64 * KIB)
-    check_in(message, map_problems(path))
+    assert message in map_problems(path)
 
 
 def test_the_sram_serves_among_several_instruction_memories(
@@ -161,17 +165,19 @@ def test_the_sram_serves_among_several_instruction_memories(
     """A SRAM entra no decodificador como dado atrasado."""
     code = [_segment("emulated"), _segment("sram")]
     path = _write(tmp_path, code, [_segment("emulated")], DATA + 64 * KIB)
-    check_equal(map_problems(path), "")
+    assert map_problems(path) == ""
     top = top_of(generate_project(path))
     expected = (
         "late_rdata => (false, true)",
         "rs_ready(1) <= sr_ready;",
-        "sxc_addr <= std_logic_vector(unsigned(sr_addr) - unsigned'(x\""
-        '00011000"));',
+        (
+            "sxc_addr <= "
+            'std_logic_vector(unsigned(sr_addr) - unsigned\'(x"00011000"));'
+        ),
         "flash_halt <= em0_halt;",
         "soc_rst <= rst_sr(1) or flash_halt or sx_halt;",
     )
-    check_equal(_missing(top, expected), [])
+    assert not _missing(top, expected)
 
 
 def _several_data(tmp_path: Path) -> Path:
@@ -228,14 +234,13 @@ def test_the_host_reaches_each_memory_by_its_port(
     ram_target.read_words(LINK, target, words, 1)
     ram_target.write_word(LINK, target, 2 * words + 5, 1)
     ram_target.read_words(LINK, target, 2 * words - 1, 2)
-    check_equal(
-        chips.calls,
+    assert chips.calls == (
         [
             (3, "read", 0),
             (4, "write", 5),
             (3, "read", words - 1),
             (4, "read", 0),
-        ],
+        ]
     )
     with pytest.raises(ValueError, match="outside the data region"):
         ram_target.read_words(LINK, target, 3 * words, 1)
@@ -253,8 +258,8 @@ def test_zero_and_load_cross_the_memories(
 
     monkeypatch.setattr("riscv_tools.mem_edit.write_full", full)
     ram_zero.zero_ram(LINK, target, 48 * KIB)
-    check_equal(blank, [7])
-    check_equal([c[:2] for c in chips.calls], [(3, "fill"), (4, "fill")])
+    assert blank == [7]
+    assert [c[:2] for c in chips.calls] == [(3, "fill"), (4, "fill")]
     chips.calls.clear()
     segment = ram_load.Segment("x", DATA + 128 * KIB - 4, bytes(8))
     options = ram_load.LoadOptions(
@@ -262,7 +267,7 @@ def test_zero_and_load_cross_the_memories(
         target=cast("ram_target.SegmentedRam", target),
     )
     ram_load.load_ram(LINK, [segment], DATA, None, options)
-    check_equal([c[:2] for c in chips.calls], [(3, "load"), (4, "load")])
+    assert [c[:2] for c in chips.calls] == [(3, "load"), (4, "load")]
 
 
 def test_the_program_of_the_sram_goes_through_its_port(
@@ -292,24 +297,31 @@ def test_the_program_of_the_sram_goes_through_its_port(
             },
         },
     }
-    check_equal(rom_writer.write_rom_configured(LINK, cfg, mif), True)
-    check_equal(loads, [(4, 8192, 4)])
+    assert rom_writer.write_rom_configured(LINK, cfg, mif) is True
+    assert loads == [(4, 8192, 4)]
 
 
 def test_describe_lists_what_each_side_takes() -> None:
     """O app lê os tipos, o carregador e o máximo."""
     catalog = Catalog(BOARDS, CHIPS)
     found = of_board(catalog.load_board("de2-115"))
-    check_equal(found["shared_chips"], ["sdram", "sram"])
+    assert found["shared_chips"] == ["sdram", "sram"]
     sram = found["instructions"]["types"][-1]
-    check_equal(
-        (sram["type"], sram["max"], sram["loader"], sram["needs_cache"]),
-        ("sram", 1, "any", None),
+    assert (
+        sram["type"],
+        sram["max"],
+        sram["loader"],
+        sram["needs_cache"],
+    ) == (
+        "sram",
+        1,
+        "any",
+        None,
     )
     names = [t["type"] for t in found["data"]["types"]]
-    check_equal(names, ["emulated", "onchip", "sdram", "sram"])
+    assert names == ["emulated", "onchip", "sdram", "sram"]
     small = of_board(catalog.load_board("de0-cv"))
-    check_equal(small["shared_chips"], ["sdram"])
+    assert small["shared_chips"] == ["sdram"]
 
 
 def test_a_top_without_the_subsystem_gets_no_blank_line(
@@ -324,5 +336,5 @@ def test_a_top_without_the_subsystem_gets_no_blank_line(
     )
     result = generate_project(path)
     text = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
-    check_not_in("\n\n\nend architecture", text)
-    check_not_in("sram", text.lower())
+    assert "\n\n\nend architecture" not in text
+    assert "sram" not in text.lower()

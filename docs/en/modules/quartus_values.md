@@ -30,10 +30,10 @@ The list holds only settings of the device and of the pins. A name that points t
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_quartus_values.py` | Each refusal of the `.qsf`, the `.qpf`, the pins and the clock node pattern, and the lines of the real catalog |
-| `tests/test_program_arguments.py` | The `-o` of `quartus_pgm` and the revision name |
+| Behavior checked |
+| :--- |
+| Each refusal of the `.qsf`, the `.qpf`, the pins and the clock node pattern, and the lines of the real catalog |
+| The `-o` of `quartus_pgm` and the revision name |
 
 ---
 

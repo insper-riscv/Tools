@@ -4,9 +4,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal, check_in
+from support import tc
 
 from riscv_tools.c_to_asm import c_to_asm, core
+from riscv_tools.config_schema import IsaSection
 
 ISA = {"base": "i", "canonical_order": "MAFDQLCBJTPVNH"}
 
@@ -30,10 +31,10 @@ def test_an_assembly_source_is_copied_without_the_compiler(
     source = tmp_path / "a.S"
     source.write_text("  addi x1, x0, 1\n")
     target = tmp_path / "out" / "a.s"
-    result = c_to_asm({}, ISA, source, target, tmp_path)
-    check_equal(result, target)
-    check_equal(target.read_text(), "  addi x1, x0, 1\n")
-    check_equal(calls, [])
+    result = c_to_asm(tc({}), IsaSection(), source, target, tmp_path)
+    assert result == target
+    assert target.read_text() == "  addi x1, x0, 1\n"
+    assert not calls
 
 
 def test_a_c_source_is_compiled_for_the_march_of_its_header(
@@ -45,10 +46,10 @@ def test_a_c_source_is_compiled_for_the_march_of_its_header(
     source.write_text("// RV32_EXT: M\nint main(void) { return 0; }\n")
     target = tmp_path / "asm" / "a.s"
     include = tmp_path / "include"
-    c_to_asm({"gcc": "gcc"}, ISA, source, target, include)
-    check_equal(len(calls), 1)
+    c_to_asm(tc({"gcc": "gcc"}), IsaSection(), source, target, include)
+    assert len(calls) == 1
     args = calls[0]
-    check(any(a.startswith("-march=rv32im") for a in args))
-    check_in("-S", args)
-    check_in(f"-I{include}", args)
-    check_equal(args[-3:], [str(source), "-o", str(target)])
+    assert any(a.startswith("-march=rv32im") for a in args)
+    assert "-S" in args
+    assert f"-I{include}" in args
+    assert args[-3:] == [str(source), "-o", str(target)]

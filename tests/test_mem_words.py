@@ -4,7 +4,6 @@ import subprocess
 from collections.abc import Callable
 
 import pytest
-from support import check_equal
 
 from riscv_tools.jtag import JtagLink
 from riscv_tools.mem_edit import core
@@ -35,7 +34,7 @@ def test_words_come_in_address_order(
 ) -> None:
     """Palavras coladas em bits vêm da maior para a menor posição."""
     monkeypatch.setattr(core, "run_tcl", reply(text))
-    check_equal(core.read_words(LINK, 0, 0, count), words)
+    assert core.read_words(LINK, 0, 0, count) == words
 
 
 def test_a_reply_with_the_wrong_number_of_words_fails(

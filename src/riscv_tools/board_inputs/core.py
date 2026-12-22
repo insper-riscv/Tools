@@ -24,6 +24,7 @@ from riscv_tools.board_schema import (
     VideoRole,
 )
 from riscv_tools.memory_map.platform_format import normalize
+from riscv_tools.run_overrides import NO_OVERRIDES, Platform, RunOverrides
 
 # Chaves de `board.memories` que citam um chip do catálogo de tempos.
 CHIP_KEYS = ("sdram", "sram", "nor")
@@ -228,7 +229,7 @@ def resolve_board_name(platform: dict[str, Any], board: str | None) -> str:
     )
 
 
-def _read_platform(path: Path) -> dict[str, Any]:
+def _read_platform(path: Path, overrides: RunOverrides) -> dict[str, Any]:
     """Lê o `platform.yaml`.
 
     Parameters
@@ -251,7 +252,7 @@ def _read_platform(path: Path) -> dict[str, Any]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise InputError(f"{path}: not a YAML mapping")
-    platform = cast(dict[str, Any], data)
+    platform = Platform(cast(dict[str, Any], data), overrides)
     try:
         normalize(platform, path)
     except ValueError as error:
@@ -264,6 +265,7 @@ def load_inputs(
     board: str | None,
     boards_dir: Path,
     chips_dir: Path,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> BoardInputs:
     """Lê os arquivos de uma plataforma numa placa.
 
@@ -277,6 +279,8 @@ def load_inputs(
         A pasta `boards/`, com uma pasta por placa e `families/`.
     chips_dir : Path
         O catálogo de chips.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -289,7 +293,7 @@ def load_inputs(
         Se a placa, a família ou um chip não existe ou não segue o
         esquema.
     """
-    platform = _read_platform(platform_file)
+    platform = _read_platform(platform_file, overrides)
     name = resolve_board_name(platform, board)
     catalog = Catalog(boards_dir, chips_dir)
     try:

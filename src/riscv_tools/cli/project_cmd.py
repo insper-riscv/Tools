@@ -9,6 +9,7 @@ from riscv_tools import memory_map, project
 from riscv_tools.app_api import base as app_base
 from riscv_tools.app_api import envelope
 from riscv_tools.app_api.envelope import ApiError, Reply
+from riscv_tools.cli.common import overrides_from
 from riscv_tools.migrate.command import MigrateRequest, migrate
 from riscv_tools.process import NO_LIMIT, run_tool
 
@@ -179,7 +180,7 @@ def cmd_project(args: argparse.Namespace) -> None:
         _doctor(folder, manifest)
     elif args.action == "help":
         platform = memory_map.load_platform(
-            repo / manifest.platform / "platform.yaml"
+            repo / manifest.platform / "platform.yaml", overrides_from(args)
         )
         render = (
             project.render_base_help

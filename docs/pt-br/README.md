@@ -32,6 +32,11 @@
 | [`settings`](modules/settings.md) | Monta a configuração com os padrões dos módulos. |
 | [`config_files`](modules/config_files.md) | Lê os arquivos de configuração e o `extends:`. |
 | [`config_section`](modules/config_section.md) | Nomeia a chave ausente da configuração. |
+| [`config_schema`](modules/config_schema.md) | Confere o tipo e o nome de cada chave do `config.yaml`. |
+| [`config_views`](modules/config_views.md) | Lista as chaves que cada comando exige de uma seção da configuração. |
+| [`mapping_access`](modules/mapping_access.md) | Lê uma chave de um mapa de YAML como uma tabela. |
+| [`run_overrides`](modules/run_overrides.md) | Guarda as opções globais `--profile`, `--memory`, `--board`, `--board-id` e `--cable`. |
+| [`log_setup`](modules/log_setup.md) | Escolhe o nível dos registros de diagnóstico por `-v` e `-q`. |
 | [`catalog_location`](modules/catalog_location.md) | Acha o catálogo de placas. |
 | [`repo_walk`](modules/repo_walk.md) | Percorre os arquivos que são do repositório. |
 | [`rtl_names`](modules/rtl_names.md) | Lê os generics das entidades VHDL do projeto. |
@@ -112,6 +117,12 @@
 | [`quartus_project`](modules/quartus_project.md) | Gera os arquivos `.qpf` e `.qsf`. |
 | [`quartus_values`](modules/quartus_values.md) | Confere os valores entregues ao Quartus. |
 | [`memory_map`](modules/memory_map.md) | Gera e confere o mapa de memória. |
+| [`memory_choice`](modules/memory_choice.md) | Escolhe as memórias, as caches e as bancas da plataforma. |
+| [`core_map`](modules/core_map.md) | Lê o núcleo, o `-march` e o `boot_config.h` da plataforma. |
+| [`interrupt_map`](modules/interrupt_map.md) | Lê o PLIC, o CLINT e os temporizadores da plataforma. |
+| [`sdram_clock`](modules/sdram_clock.md) | Calcula o relógio da SDRAM e o do núcleo. |
+| [`runtime_map`](modules/runtime_map.md) | Gera o suporte a C++ e os arquivos do FreeRTOS. |
+| [`config_package`](modules/config_package.md) | Gera o pacote VHDL `config_pkg`. |
 | [`check_names`](modules/check_names.md) | Recusa os nomes antigos de chaves e de memórias. |
 | [`asic`](modules/asic.md) | Gera o alvo ASIC e confere a netlist. |
 

@@ -15,7 +15,7 @@ O catálogo fica em `boards/` no repositório das plataformas, ou em `Platform/b
 
 ## 2. Testes
 
-`tests/test_catalog_location.py` cobre as duas formas do espaço de trabalho.
+Os testes cobrem as duas formas do espaço de trabalho.
 
 ---
 

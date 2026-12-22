@@ -32,9 +32,9 @@ O registrador de modo é $A_{2:0} = \log_2 B$ para a rajada $B$, $A_{3} = 0$ (se
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_chip_package.py` | Nomes e valores iguais aos do `sdram_pkg.vhd`, registrador de modo por rajada, organização, NOR, tempo ausente e atrasos do `.sdc` |
+| Comportamento verificado |
+| :--- |
+| Nomes e valores iguais aos do `sdram_pkg.vhd`, registrador de modo por rajada, organização, NOR, tempo ausente e atrasos do `.sdc` |
 
 ---
 

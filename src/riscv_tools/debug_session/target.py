@@ -8,17 +8,18 @@ vezes.
 from dataclasses import dataclass
 from pathlib import Path
 
+from riscv_tools.core_map.march import (
+    extension_names,
+    march_of,
+    platform_core,
+)
 from riscv_tools.memory_map.core import (
     load_platform,
     peripheral_list,
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.march import (
-    extension_names,
-    march_of,
-    platform_core,
-)
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 
 #: Bytes, a partir do endereço 0, que o Debug Module do Spike ocupa.
 SPIKE_DEBUG_BYTES = 0x1000
@@ -71,20 +72,24 @@ class DebugTarget:
     clint: Region | None = None
 
 
-def from_platform(platform_file: Path) -> DebugTarget:
+def from_platform(
+    platform_file: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> DebugTarget:
     """Lê de uma plataforma o alvo da depuração.
 
     Parameters
     ----------
     platform_file : Path
         O YAML da plataforma.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
     DebugTarget
         O `-march`, os privilégios e o mapa.
     """
-    platform = load_platform(platform_file)
+    platform = load_platform(platform_file, overrides)
     core = platform_core(platform)
     memories = tuple(
         Region(evaluate(item["base"]), evaluate(item["size"]))

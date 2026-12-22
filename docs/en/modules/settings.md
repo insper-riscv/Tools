@@ -6,7 +6,7 @@ Builds the complete configuration that the commands use.
 
 ## 1. Order of the merge
 
-1. The defaults of each module that has a `__config__.py`.
+1. The defaults of each module that has a configuration file of its own.
 2. The `config.yaml` of the project, read by [`config_files`](config_files.md), which always wins.
 
 The result is delivered as sections of [`config_section`](config_section.md), so a key missing from a `cfg["section"]["key"]` becomes an error that names the section and the key, instead of a traceback.

@@ -93,9 +93,22 @@ jobs:
 
       - name: Run the test suite
         # DAC_OVERRIDE: o contêiner roda como root e o checkout é do usuário do runner.
+        # A cobertura vai também em XML e HTML dentro do checkout, para o passo seguinte publicá-la.
         run: >
           docker run --rm --security-opt=no-new-privileges --cap-drop all --cap-add DAC_OVERRIDE
+          -e PYTEST_ADDOPTS="--cov --cov-report=term:skip-covered --cov-report=xml:/workspace/coverage.xml --cov-report=html:/workspace/htmlcov"
           -v "$PWD:/workspace" riscv-tools-tests:ci -v
+
+      - name: Publish the coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            htmlcov
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Record the pass of these inputs
         # Only reached when every step above passed: a later run with the same key skips this gate.
@@ -169,3 +182,49 @@ jobs:
       # project environment.
       - name: Guides of the organization (Markdown, Bash, Dockerfile, VHDL, C and Rust)
         run: uv run riscv-tools --root . check-guides --lang markdown,bash,dockerfile,vhdl,c-cpp,rust
+
+  # The single status check the default-branch ruleset (Only-PR) requires. It always runs, so a job that
+  # failed, was cancelled or was skipped without a valid reuse can never leave the merge open. A skip
+  # is valid only when the reuse job itself succeeded and said so (a pass of the same tree or of the
+  # same gate inputs); when reuse fails, nothing downstream can be trusted and this job fails.
+  gate:
+    name: "CI: Gate"
+    needs: [reuse, unit-tests, python-static-analysis, repository-guides]
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Require every job to pass or to be validly reused
+        env:
+          REUSE: ${{ needs.reuse.result }}
+          REUSE_SKIP: ${{ needs.reuse.outputs.skip }}
+          UNIT: ${{ needs.unit-tests.result }}
+          LINT: ${{ needs.python-static-analysis.result }}
+          GUIDES: ${{ needs.repository-guides.result }}
+          GATES: ${{ needs.reuse.outputs.gates }}
+        run: |
+          fail=0
+          if [ "$REUSE" != success ]; then
+            echo "::error::CI: Reuse ended as '$REUSE'."
+            exit 1
+          fi
+          GATES=${GATES:-}
+          [ -n "$GATES" ] || GATES="{}"
+          unit_gate_skip=$(printf "%s" "$GATES" | jq -r ".\"unit-tests\".skip // \"false\"")
+          check() {
+            name=$1 result=$2 reused=$3
+            if [ "$result" = success ]; then
+              return
+            fi
+            if [ "$result" = skipped ] && [ "$reused" = true ]; then
+              echo "::notice::$name was skipped by a valid reuse."
+              return
+            fi
+            echo "::error::$name ended as '$result' without a valid reuse."
+            fail=1
+          }
+          check "Python: Unit-Test" "$UNIT" "$([ "$REUSE_SKIP" = true ] || [ "$unit_gate_skip" = true ] && echo true || echo false)"
+          check "Python: Lint" "$LINT" "$REUSE_SKIP"
+          check "Repository: Guides" "$GUIDES" "$REUSE_SKIP"
+          exit "$fail"

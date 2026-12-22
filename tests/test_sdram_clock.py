@@ -7,9 +7,6 @@ import pytest
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
-    check_equal,
-    check_in,
-    check_not_in,
     write_zicsr_platform,
 )
 
@@ -48,22 +45,22 @@ def _write(base: Path, **changes: Any) -> Path:
 def test_the_package_has_the_clock_and_the_period(tmp_path: Path) -> None:
     """O pacote VHDL leva a taxa e o período em ps."""
     text = render_all(_write(tmp_path), tmp_path)[tmp_path / "gen/clk_pkg.vhd"]
-    check_in("constant SDRAM_CLOCK_HZ : positive := 100000000;", text)
-    check_in("constant SDRAM_TCK_PS   : positive := 10000;", text)
+    assert "constant SDRAM_CLOCK_HZ : positive := 100000000;" in text
+    assert "constant SDRAM_TCK_PS   : positive := 10000;" in text
 
 
 def test_a_rounded_frequency_has_its_whole_period(tmp_path: Path) -> None:
     """133,333333 MHz vale o período de 7500 ps."""
     path = _write(tmp_path, clocks={"mem": {"mhz": 133.333333}})
     text = render_all(path, tmp_path)[tmp_path / "gen/clk_pkg.vhd"]
-    check_in("constant SDRAM_CLOCK_HZ : positive := 133333333;", text)
-    check_in("constant SDRAM_TCK_PS   : positive := 7500;", text)
+    assert "constant SDRAM_CLOCK_HZ : positive := 133333333;" in text
+    assert "constant SDRAM_TCK_PS   : positive := 7500;" in text
 
 
 def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
     """Sem `clocks.mem` não há constantes."""
     files = render_all(_write(tmp_path, clocks=None), tmp_path)
-    check_not_in("SDRAM_TCK_PS", files[tmp_path / "gen/clk_pkg.vhd"])
+    assert "SDRAM_TCK_PS" not in files[tmp_path / "gen/clk_pkg.vhd"]
 
 
 @pytest.mark.parametrize(
@@ -93,11 +90,11 @@ def test_the_core_phase_is_a_symbol_of_the_checks(tmp_path: Path) -> None:
     }
     path = _write(tmp_path, checks=[check])
     (tmp_path / "pll.v").write_text('.phase_shift3("7500 ps"),\n')
-    check_equal(check_memory_map(path, tmp_path)[1], [])
+    assert not check_memory_map(path, tmp_path)[1]
     (tmp_path / "pll.v").write_text('.phase_shift3("6625 ps"),\n')
-    check_equal(
-        [m.check for m in check_memory_map(path, tmp_path)[1]], ["core phase"]
-    )
+    assert [m.check for m in check_memory_map(path, tmp_path)[1]] == [
+        "core phase"
+    ]
 
 
 def test_a_check_ties_the_pll_file_to_the_section(tmp_path: Path) -> None:
@@ -113,11 +110,11 @@ def test_a_check_ties_the_pll_file_to_the_section(tmp_path: Path) -> None:
     path = _write(tmp_path, checks=checks)
     (tmp_path / "pll.v").write_text(PLL)
     count, found = check_memory_map(path, tmp_path)
-    check_equal(count, len(checks))
-    check_equal(found, [])
+    assert count == len(checks)
+    assert not found
     (tmp_path / "pll.v").write_text(PLL.replace("100", "133"))
     _, found = check_memory_map(path, tmp_path)
-    check_equal([m.check for m in found], ["frequency"])
+    assert [m.check for m in found] == ["frequency"]
 
 
 def test_the_tick_is_a_symbol_of_the_checks(tmp_path: Path) -> None:
@@ -136,8 +133,6 @@ def test_the_tick_is_a_symbol_of_the_checks(tmp_path: Path) -> None:
         checks=[check],
     )
     (tmp_path / "hdr.h").write_text("#define RV32_TICK_CYCLES 77\n")
-    check_equal(check_memory_map(path, tmp_path)[1], [])
+    assert not check_memory_map(path, tmp_path)[1]
     (tmp_path / "hdr.h").write_text("#define RV32_TICK_CYCLES 50\n")
-    check_equal(
-        [m.check for m in check_memory_map(path, tmp_path)[1]], ["tick"]
-    )
+    assert [m.check for m in check_memory_map(path, tmp_path)[1]] == ["tick"]

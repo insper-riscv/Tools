@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import ram_load, ram_target, sdram_windows
-from riscv_tools.cli.common import jtag_link
+from riscv_tools.cli.common import jtag_link, overrides_from
+from riscv_tools.config_schema import raw_section
 from riscv_tools.jtag import JtagLink
 from riscv_tools.settings import load_config
 
@@ -87,7 +88,7 @@ def _where(
         A memória de dados por partes, ou None e a palavra da SDRAM onde
         ela começa.
     """
-    if cfg.get("memory", {}).get("data_segments"):
+    if raw_section(cfg, "memory").get("data_segments"):
         target = ram_target.target_from_config(cfg, link)
         return cast("ram_target.SegmentedRam", target), 0
     window = sdram_windows.windows_from_config(cfg).get("DATA")
@@ -113,8 +114,8 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
         Sai com erro, antes de abrir o cabo, quando a memória de dados é
         mantida em lógica.
     """
-    cfg = load_config(args.config)
-    memory = cfg.get("memory", {})
+    cfg = load_config(args.config, overrides_from(args))
+    memory = raw_section(cfg, "memory")
     if memory.get("data_storage") == "lut":
         sys.exit(
             "load-data: the data memory is kept in logic (memory.data "

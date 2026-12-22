@@ -80,7 +80,7 @@ On each axis, `visible + front_porch + sync + back_porch` must equal `total`, an
 
 ### 3.2. The `buses` section
 
-The `buses` section of `board.yaml` says, for each role of an external peripheral, which signal of `pins.yaml` wires each pin of the peripheral. The key is the role (the "Board role" column of section 9.6 of [memory_map](memory_map.md), except for `video`, which stays in `io.video`) and the value is a mapping, or a list of mappings when the board has more than one copy of the role (the two PS/2 channels of the DE0-CV).
+The `buses` section of `board.yaml` says, for each role of an external peripheral, which signal of `pins.yaml` wires each pin of the peripheral. The key is the role (the "Board role" column of section 4.6 of [memory_map](memory_map.md), except for `video`, which stays in `io.video`) and the value is a mapping, or a list of mappings when the board has more than one copy of the role (the two PS/2 channels of the DE0-CV).
 
 ```yaml
 buses:
@@ -134,7 +134,7 @@ connectors:
 | Field | Rule |
 | :--- | :--- |
 | `board`, `boards` | `auto` or a board name, and the list of boards the platform is built on |
-| `memory.instructions`, `memory.data` | The segment of each memory (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), in the format of section 7 of [memory_map](memory_map.md). `latency` is only valid for the `emulated` type, `sector_bytes` only in an emulated `instructions` and `fetch` only in `data` in the `sdram` |
+| `memory.instructions`, `memory.data` | The segment of each memory (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), in the format of section 2 of [`memory_choice`](memory_choice.md). `latency` is only valid for the `emulated` type, `sector_bytes` only in an emulated `instructions` and `fetch` only in `data` in the `sdram` |
 | `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; `core` is required and `mem` is required with a `flash`, `sdram` or `sram` memory; `phase_ps` is optional. Only `mem` also takes `cas_latency` (2 or 3; without it the controller keeps 3) and `pin_phase_ps` (phase of `DRAM_CLK` that replaces the one of the board). Latency 2 requires `tck_cl2_ps` in the chip and a `mem` period not shorter than it |
 | `console` | `jtag` (default) or `pins` |
 | `io.<role>` | `{count, need}` with `need` equal to `required` or `optional` |
@@ -160,29 +160,29 @@ The `check-boards` command reads the whole catalog and checks each file against 
 
 ## 6. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_schema.py::test_a_chip_extends_another_by_name` | The extending chip keeps what it does not say and overrides the rest |
-| `tests/test_board_schema.py::test_a_chip_extends_loop_is_refused` | A cycle of `extends` fails |
-| `tests/test_board_schema.py::test_a_chip_file_must_carry_its_own_name` | The file name and the chip name match |
-| `tests/test_board_schema_groups.py::test_a_family_answers_to_the_flat_names_of_its_groups` | Each field of a group of the family reads by its flat name |
-| `tests/test_board_schema_groups.py::test_a_delegate_read_from_the_class_is_the_delegate` | The flat attribute is not a field of the record |
-| `tests/test_board_schema_groups.py::test_a_video_request_built_from_flat_names_groups_them` | `PlatformVideo.of` puts each flat name in its group |
-| `tests/test_board_schema.py::test_unknown_names_list_what_exists` | A missing board, family or chip says what exists |
-| `tests/test_board_schema.py::test_the_catalog_reads_a_board_with_its_pins` | Board, family and pins load together |
-| `tests/test_board_schema.py::test_chip_problems_are_all_reported` | Every wrong field of the chip shows at once |
-| `tests/test_board_schema.py::test_an_sdram_chip_needs_its_organization` | Banks and address bits are required for an SDRAM |
-| `tests/test_board_schema.py::test_family_types_are_checked` | A wrong type and a reversed VCO range are refused |
-| `tests/test_board_schema.py::test_a_board_must_name_exactly_one_fpga` | The chain has exactly one FPGA |
-| `tests/test_board_schema.py::test_a_board_accepts_the_fields_of_the_boards_package` | The fields of the boards package are accepted |
-| `tests/test_board_schema.py::test_a_board_rejects_a_wrong_idcode_and_unknown_key` | Malformed IDCODE and unknown key |
-| `tests/test_board_schema.py::test_pins_signals_and_conflicts` | The certainty seal of a pin is checked and `conflicts` is accepted |
-| `tests/test_io_roles.py` | The roles of general use: several groups of signals, `bidirectional` and `direction: inout`, optional `active`, the count per role, `need: optional` on the platform, the flat pin name and the `inout` ports in list order. |
-| `tests/test_board_schema.py::test_signal_groups_expand_as_the_format_says` | Expansion of buses and buses of buses |
-| `tests/test_board_schema.py::test_platform_fields_are_read_and_typed` | The new platform fields load |
-| `tests/test_board_schema.py::test_platform_field_problems` | Each invalid use of the new fields is a typed problem |
-| `tests/test_board_schema.py::test_platform_extends_is_resolved_by_the_config_reader` | A platform variant says only what changes |
-| `tests/test_board_video.py` | The `video` role, the catalog of modes and the video request of the platform |
+| Behavior checked |
+| :--- |
+| The extending chip keeps what it does not say and overrides the rest |
+| A cycle of `extends` fails |
+| The file name and the chip name match |
+| Each field of a group of the family reads by its flat name |
+| The flat attribute is not a field of the record |
+| `PlatformVideo.of` puts each flat name in its group |
+| A missing board, family or chip says what exists |
+| Board, family and pins load together |
+| Every wrong field of the chip shows at once |
+| Banks and address bits are required for an SDRAM |
+| A wrong type and a reversed VCO range are refused |
+| The chain has exactly one FPGA |
+| The fields of the boards package are accepted |
+| Malformed IDCODE and unknown key |
+| The certainty seal of a pin is checked and `conflicts` is accepted |
+| The roles of general use: several groups of signals, `bidirectional` and `direction: inout`, optional `active`, the count per role, `need: optional` on the platform, the flat pin name and the `inout` ports in list order. |
+| Expansion of buses and buses of buses |
+| The new platform fields load |
+| Each invalid use of the new fields is a typed problem |
+| A platform variant says only what changes |
+| The `video` role, the catalog of modes and the video request of the platform |
 
 ## 7. Usage
 

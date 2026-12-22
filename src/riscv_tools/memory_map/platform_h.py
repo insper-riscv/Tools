@@ -22,7 +22,8 @@ import re
 from typing import Any
 
 from riscv_tools.flash_image import MAGIC
-from riscv_tools.memory_map import chip_split, interrupts
+from riscv_tools.interrupt_map import interrupts
+from riscv_tools.memory_choice import chip_split
 from riscv_tools.memory_map.core import peripheral_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.groups import GROUP_BYTES

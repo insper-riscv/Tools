@@ -13,7 +13,7 @@ A configuração derivada de uma plataforma ganha, quando precisa:
 
 from typing import Any
 
-from riscv_tools.memory_map import chip_split, sram_split
+from riscv_tools.memory_choice import chip_split, sram_split
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import DATA
 from riscv_tools.memory_map.parts import Part, data_parts

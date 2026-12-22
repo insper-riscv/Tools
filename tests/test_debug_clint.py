@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import GCC, check, check_equal, check_in, check_not_in
+from support import GCC
 
 from riscv_tools.debug_session import clint
 from riscv_tools.debug_session.clint import (
@@ -74,18 +74,18 @@ SCRIPT = (
 
 def test_the_boot_rom_needs_its_address_free() -> None:
     """Uma memória sobre 0x1000 toma o lugar da ROM do Spike."""
-    check(covers_boot_rom([(0x1000, 0x4000)]))
-    check(covers_boot_rom([(0x0, 0x1800)]))
-    check(not covers_boot_rom([(0x2000, 0x1000), (0x40000000, 0x1000)]))
+    assert covers_boot_rom([(0x1000, 0x4000)])
+    assert covers_boot_rom([(0x0, 0x1800)])
+    assert not covers_boot_rom([(0x2000, 0x1000), (0x40000000, 0x1000)])
 
 
 def test_the_tree_keeps_only_the_clint_of_the_platform() -> None:
     """O CLINT muda de lugar e o PLIC e a UART do Spike saem."""
     text = move_clint(DTS, 0xE0000000, 0x10000)
-    check_in("clint@e0000000", text)
-    check_in("reg = <0x0 0xe0000000 0x0 0x10000>;", text)
-    check_not_in("plic@", text)
-    check_not_in("ns16550@", text)
+    assert "clint@e0000000" in text
+    assert "reg = <0x0 0xe0000000 0x0 0x10000>;" in text
+    assert "plic@" not in text
+    assert "ns16550@" not in text
 
 
 def test_a_tree_without_a_clint_is_refused() -> None:
@@ -135,7 +135,7 @@ def test_a_timer_interrupt_arrives_at_the_clint_of_the_platform(
         text=True,
         timeout=30.0,
     )
-    check_equal(done.returncode, 0, done.stderr)
+    assert done.returncode == 0, done.stderr
 
 
 @pytest.mark.parametrize("failing", ["spike", "dtc"])

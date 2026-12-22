@@ -3,10 +3,9 @@
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_in
 
 from riscv_tools import check_names
-from riscv_tools.memory_map.config_pkg import parse_overrides
+from riscv_tools.config_package.config_pkg import parse_overrides
 from riscv_tools.process import run_tool
 
 
@@ -41,7 +40,7 @@ from riscv_tools.process import run_tool
 def test_an_earlier_name_is_found(name: str, line: str) -> None:
     """Cada tipo de nome antigo é recusado."""
     found = check_names.findings(line, name)
-    check_equal(bool(found), True, line)
+    assert bool(found) is True, line
 
 
 @pytest.mark.parametrize(
@@ -64,7 +63,7 @@ def test_an_earlier_name_is_found(name: str, line: str) -> None:
 )
 def test_a_technology_is_not_a_finding(name: str, line: str) -> None:
     """Chip FLASH, bloco de memória e periférico mantêm os nomes."""
-    check_equal(check_names.findings(line, name), [])
+    assert not check_names.findings(line, name)
 
 
 def _repository(root: Path, files: dict[str, str]) -> None:
@@ -90,8 +89,8 @@ def test_the_tracked_files_are_checked_but_the_excluded(
         },
     )
     found = check_names.check(tmp_path)
-    check_equal([(f.path, f.line) for f in found], [("a.vhd", 1)])
-    check_in("use ISA_M", str(found[0]))
+    assert [(f.path, f.line) for f in found] == [("a.vhd", 1)]
+    assert "use ISA_M" in str(found[0])
 
 
 def test_a_platform_with_an_earlier_name_is_not_read(tmp_path: Path) -> None:

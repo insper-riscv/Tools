@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from support import check, check_equal, check_false
 
 from riscv_tools.etrace.data import DataDecoder, DataLayout
 from riscv_tools.etrace.protocol import decode
@@ -58,14 +57,12 @@ def test_path_matches_the_execution(stream: dict[str, Any]) -> None:
     # endereço, o que só é coerente com `iaddress_lsb_p` 0.
     options = {**_OPTIONS, "address-lsb": str(stream["address_lsb"])}
     events = list(decode(data, _program(name), TraceSettings(), options))
-    check_false([e for e in events if isinstance(e, Lost)])
-    check_equal(
-        [e.pc for e in events if isinstance(e, Retired)], _expected(name)
-    )
+    assert not [e for e in events if isinstance(e, Lost)]
+    assert [e.pc for e in events if isinstance(e, Retired)] == _expected(name)
     if name == "c":
         traps = [e for e in events if isinstance(e, Trap)]
-        check_equal({t.interrupt for t in traps}, {True, False})
-        check(all(t.epc is not None for t in traps if not t.interrupt))
+        assert {t.interrupt for t in traps} == {True, False}
+        assert all(t.epc is not None for t in traps if not t.interrupt)
 
 
 def _packets(data: bytes) -> Iterator[tuple[int, bytes]]:
@@ -96,6 +93,6 @@ def test_data_accesses_match_the_execution(record: dict[str, Any]) -> None:
         ("store" if operation else "load", address, data, 1 << size)
         for operation, address, size, data in _DATA["accesses"]
     ]
-    check_equal(
-        [(a.operation, a.address, a.value, a.size) for a in found if a], wanted
-    )
+    assert [
+        (a.operation, a.address, a.value, a.size) for a in found if a
+    ] == wanted
