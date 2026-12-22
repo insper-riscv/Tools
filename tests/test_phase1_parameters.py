@@ -6,10 +6,7 @@ from typing import Any
 import pytest
 import yaml
 from support import (
-    check,
-    check_equal,
-    check_in,
-    check_not_in,
+    unaligned,
     write_de0cv,
     write_full_matrix,
 )
@@ -60,30 +57,34 @@ def _problem(values: dict[str, str], target: str = "") -> str:
 def test_the_pair_and_smepmp_rows_are_offered(name: str) -> None:
     """Com hardware no Core, a plataforma pode ligar cada uma."""
     offered = (*TABLE.matrix_names(), *TABLE.extra_names())
-    check(name in offered, f"{name} is offered")
+    assert name in offered, f"{name} is offered"
 
 
 def test_the_pairs_keep_the_matrix_order_of_the_core() -> None:
     """A matriz do Core lista o par entre o Zcmop e o Zce."""
     names = TABLE.matrix_names()
     start = names.index("Zcmop")
-    check_equal(names[start : start + 4], ("Zcmop", "Zilsd", "Zclsd", "Zce"))
+    assert names[start : start + 4] == ("Zcmop", "Zilsd", "Zclsd", "Zce")
 
 
 def test_c_is_another_name_of_zca() -> None:
     """A letra C dá o `-march` e a biblioteca do Zca."""
-    check_equal(march_of(_core("C")), march_of(_core("Zca")))
-    check_equal(multilib_of(_core("C")), multilib_of(_core("Zca")))
-    check_equal(canonical(["C"]), ["C", "Zca"])
-    check_equal(canonical(["C", "Zcb"]), ["C", "Zcb"])
+    assert march_of(_core("C")) == march_of(_core("Zca"))
+    assert multilib_of(_core("C")) == multilib_of(_core("Zca"))
+    assert canonical(["C"]) == ["C", "Zca"]
+    assert canonical(["C", "Zcb"]) == ["C", "Zcb"]
 
 
 def test_c_turns_zca_on_in_the_package(tmp_path: Path) -> None:
     """O pacote liga as duas e confere a dependência."""
     text = _render(tmp_path, {"extensions": ["C", "Zicsr", "Interrupts"]})
-    check_in("constant ISA_C             : boolean := true;", text)
-    check_in("constant ISA_ZCA           : boolean := true;", text)
-    check_in("assert not ISA_C or ISA_ZCA", text)
+    assert unaligned(
+        "constant ISA_C             : boolean := true;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant ISA_ZCA           : boolean := true;"
+    ) in unaligned(text)
+    assert unaligned("assert not ISA_C or ISA_ZCA") in unaligned(text)
 
 
 @pytest.mark.parametrize(
@@ -92,13 +93,13 @@ def test_c_turns_zca_on_in_the_package(tmp_path: Path) -> None:
 )
 def test_the_new_extensions_reach_the_march(name: str, spelled: str) -> None:
     """Cada uma entra no `-march` pelo nome."""
-    check_in(spelled, march_of(_core(name)))
+    assert spelled in march_of(_core(name))
 
 
 def test_zclsd_takes_the_compressed_library() -> None:
     """O Zclsd liga o Zca, que escolhe a biblioteca."""
-    check_equal(march_of(_core("Zclsd")), "rv32i_zclsd")
-    check_in("_zca", multilib_of(_core("Zclsd")))
+    assert march_of(_core("Zclsd")) == "rv32i_zclsd"
+    assert "_zca" in multilib_of(_core("Zclsd"))
 
 
 @pytest.mark.parametrize(
@@ -180,8 +181,8 @@ def test_zclsd_takes_the_compressed_library() -> None:
 def test_the_debug_rules(values: dict[str, str], message: str) -> None:
     """O Tools recusa o que o `check_config` recusaria."""
     found = _problem(values)
-    check_equal(bool(found), bool(message))
-    check_in(message, found)
+    assert bool(found) == bool(message)
+    assert message in found
 
 
 @pytest.mark.parametrize(
@@ -190,18 +191,24 @@ def test_the_debug_rules(values: dict[str, str], message: str) -> None:
 def test_the_virtual_jtag_is_not_for_asic(target: str, refused: bool) -> None:
     """O transporte virtual usa primitiva de FPGA."""
     values = {"DBG_JTAG": "VIRTUAL", "DBG_MODULE": "true", "ISA_SDEXT": "true"}
-    check_equal("ASIC" in _problem(values, target), refused)
+    assert ("ASIC" in _problem(values, target)) == refused
 
 
 def test_the_package_declares_the_debug_parameters(tmp_path: Path) -> None:
     """As constantes saem no padrão, com o tipo e as regras."""
     text = _render(tmp_path, {})
-    check_in("constant DBG_MODULE : boolean := false;", text)
-    check_in("type dbg_jtag_t is (NONE, PINS, VIRTUAL);", text)
-    check_in("constant DBG_JTAG   : dbg_jtag_t := NONE;", text)
-    check_in("assert not DBG_MODULE or ISA_SDEXT", text)
-    check_in("assert DBG_TRACE_SINK /= SMEM", text)
-    check_not_in("nao serve a ASIC", text)
+    assert unaligned("constant DBG_MODULE : boolean := false;") in unaligned(
+        text
+    )
+    assert unaligned("type dbg_jtag_t is (NONE, PINS, VIRTUAL);") in unaligned(
+        text
+    )
+    assert unaligned("constant DBG_JTAG   : dbg_jtag_t := NONE;") in unaligned(
+        text
+    )
+    assert unaligned("assert not DBG_MODULE or ISA_SDEXT") in unaligned(text)
+    assert unaligned("assert DBG_TRACE_SINK /= SMEM") in unaligned(text)
+    assert unaligned("nao serve a ASIC") not in unaligned(text)
 
 
 @pytest.mark.parametrize(
@@ -229,16 +236,17 @@ def test_one_need_never_mixes_or_and_and(negated: bool, expected: str) -> None:
     }
     parameters = load_parameters(raw)
     text = assert_lines(parameters, load_parameter_rules(raw, parameters))
-    check_in(expected, text)
+    assert expected in text
 
 
 def test_no_line_of_the_asserts_is_too_long() -> None:
     """O estilo de VHDL limita a linha a 120 colunas."""
     text = assert_lines(TABLE.parameters, TABLE.parameter_rules)
     text += declaration_lines(TABLE.parameters, {})
-    check_equal(
-        [line for line in text.splitlines() if len(line) > _VHDL_COLUMNS], []
-    )
+    too_long = [
+        line for line in text.splitlines() if len(line) > _VHDL_COLUMNS
+    ]
+    assert not too_long
 
 
 def _platform_file(root: Path, parameters: dict[str, Any]) -> Path:
@@ -252,10 +260,10 @@ def test_the_platform_describes_its_trace(tmp_path: Path) -> None:
     """A leitura aceita o trace que os decodificadores usam."""
     written = {"DBG_TRACE": True, "DBG_TRACE_BPRED_BITS": 4}
     platform = load_platform(_platform_file(tmp_path, written))
-    check_equal(
-        platform["core_parameters"],
-        {"DBG_TRACE": "True", "DBG_TRACE_BPRED_BITS": "4"},
-    )
+    assert platform["core_parameters"] == {
+        "DBG_TRACE": "True",
+        "DBG_TRACE_BPRED_BITS": "4",
+    }
 
 
 @pytest.mark.parametrize(
@@ -291,7 +299,9 @@ def test_the_package_takes_the_trace(tmp_path: Path) -> None:
     )
     path.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
     text = render_variant(load_platform(path), path, tmp_path, None)
-    check_in("constant DBG_TRACE : boolean := true;", text)
+    assert unaligned("constant DBG_TRACE : boolean := true;") in unaligned(
+        text
+    )
 
 
 def test_set_checks_the_debug_parameters(tmp_path: Path) -> None:
@@ -319,7 +329,9 @@ def test_pmp_limits_the_address(
             _render(tmp_path, {}, wanted)
         return
     text = _render(tmp_path, {}, wanted)
-    check_in("assert PRIV_PMP_ENTRIES = 0 or ADDR_BITS <= pick(", text)
+    assert unaligned(
+        "assert PRIV_PMP_ENTRIES = 0 or ADDR_BITS <= pick("
+    ) in unaligned(text)
 
 
 _RVI = ("M", "Zca", "Zicsr", "Zicntr", "Zihpm", "Zifencei", "Ztso")
@@ -349,7 +361,7 @@ def test_a_complete_profile_is_accepted(
     found = TABLE.check_riscv_profile(
         profile, 32, "I", _enabled(names), chosen
     )
-    check_equal(found, profile)
+    assert found == profile
 
 
 @pytest.mark.parametrize(
@@ -388,8 +400,10 @@ def test_a_platform_declares_mc100(tmp_path: Path) -> None:
             "parameters": {"PRIV_PMP_ENTRIES": 16},
         },
     )
-    check_in('constant ISA_PROFILE : string := "MC100-32";', text)
-    check_in('report "MC100-32 exige AccessFaults"', text)
+    assert unaligned(
+        'constant ISA_PROFILE : string := "MC100-32";'
+    ) in unaligned(text)
+    assert unaligned('report "MC100-32 exige AccessFaults"') in unaligned(text)
 
 
 @pytest.mark.parametrize(

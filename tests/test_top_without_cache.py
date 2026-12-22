@@ -5,7 +5,6 @@ from typing import Any
 
 import yaml
 from multifpga_support import platform_file, top_of
-from support import check_in, check_not_in
 
 
 def _top(
@@ -27,9 +26,9 @@ def _top(
 def test_a_top_without_data_cache_has_no_bypass_page(tmp_path: Path) -> None:
     """O SoC recusa a página de desvio sem cache de dados."""
     top = _top(tmp_path, "de0-cv", uncached=("data",))
-    check_not_in("mem_l1d_bypass", top)
-    check_not_in("mem_l1d_bypass_page", top)
-    check_in("fast_mem_l1i_select => true", top)
+    assert "mem_l1d_bypass" not in top
+    assert "mem_l1d_bypass_page" not in top
+    assert "fast_mem_l1i_select => true" in top
 
 
 def test_a_top_without_instruction_cache_has_no_fast_select(
@@ -37,9 +36,9 @@ def test_a_top_without_instruction_cache_has_no_fast_select(
 ) -> None:
     """O SoC recusa a seleção rápida sem a cache."""
     top = _top(tmp_path, "de0-cv", uncached=("instructions",))
-    check_not_in("fast_mem_l1i_select", top)
-    check_not_in("early_fetch_addr", top)
-    check_in("mem_l1d_bypass => true", top)
+    assert "fast_mem_l1i_select" not in top
+    assert "early_fetch_addr" not in top
+    assert "mem_l1d_bypass => true" in top
 
 
 def test_aligned_fetch_without_instruction_cache_reads_ahead(
@@ -48,26 +47,26 @@ def test_aligned_fetch_without_instruction_cache_reads_ahead(
     """A memória de boot lê o próximo PC com ou sem cache."""
     aligned = {"core": {"mhz": 76.923077, "phase_ps": 0}}
     top = _top(tmp_path, "de0-cv", uncached=("instructions",), clocks=aligned)
-    check_in("early_fetch_addr => true", top)
-    check_not_in("fast_mem_l1i_select", top)
+    assert "early_fetch_addr => true" in top
+    assert "fast_mem_l1i_select" not in top
 
 
 def test_a_nor_without_flash_ctrl_ties_the_commands(tmp_path: Path) -> None:
     """Nenhuma entrada de comando do controlador NOR fica solta."""
     top = _top(tmp_path, "de2-115")
-    check_in("nor_ctrl_inst : entity work.nor_flash_ctrl", top)
+    assert "nor_ctrl_inst : entity work.nor_flash_ctrl" in top
     for driver in (
         "fcmd_valid <= '0';",
         "fcmd_op <= (others => '0');",
         "fcmd_addr <= (others => '0');",
         "fcmd_buf_data <= (others => '0');",
     ):
-        check_in(driver, top)
+        assert driver in top
 
 
 def test_a_nor_with_flash_ctrl_is_driven_by_the_soc(tmp_path: Path) -> None:
     """Com o controlador, só o SoC dirige os comandos."""
     ctrl = {"FLASH_CTRL": {"base": 0xB0000000, "size": 16}}
     top = _top(tmp_path, "de2-115", peripherals=ctrl)
-    check_in("o_flash_cmd_valid => fcmd_valid", top)
-    check_not_in("fcmd_valid <= '0';", top)
+    assert "o_flash_cmd_valid => fcmd_valid" in top
+    assert "fcmd_valid <= '0';" not in top

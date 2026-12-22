@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_false, link_bare
+from support import link_bare
 
 from riscv_tools.spike_exec import (
     SpikeTarget,
@@ -58,7 +58,7 @@ def test_require_spike_accepts_a_binary_without_the_overlap(
     """Um Spike sem a sobreposição é aceito."""
     fake = _fake_spike(tmp_path, "spike_patched", "some other error")
 
-    check_equal(require_spike(str(fake)), str(fake))
+    assert require_spike(str(fake)) == str(fake)
 
 
 def test_spike_command_lists_every_region_and_the_entry_point() -> None:
@@ -77,8 +77,7 @@ def test_spike_command_lists_every_region_and_the_entry_point() -> None:
         ("+signature=s.txt",),
     )
 
-    check_equal(
-        cmd,
+    assert cmd == (
         [
             "spike",
             "--isa=rv32im",
@@ -87,7 +86,7 @@ def test_spike_command_lists_every_region_and_the_entry_point() -> None:
             "--pc=0x40",
             "+signature=s.txt",
             "t.elf",
-        ],
+        ]
     )
 
 
@@ -105,12 +104,10 @@ def test_prepared_elf_adds_fromhost_and_extra_symbols(tmp_path: Path) -> None:
     with prepared_elf(
         OBJCOPY, NM, elf, "tohost", {"begin_signature": 0x80000100}
     ) as prepared:
-        check_equal(symbol_address(NM, prepared, "fromhost"), tohost + 8)
-        check_equal(
-            symbol_address(NM, prepared, "begin_signature"), 0x80000100
-        )
+        assert symbol_address(NM, prepared, "fromhost") == tohost + 8
+        assert symbol_address(NM, prepared, "begin_signature") == 0x80000100
 
-    check_false(prepared.exists())
+    assert not prepared.exists()
     with pytest.raises(RuntimeError, match="fromhost"):
         symbol_address(NM, elf, "fromhost")
 
@@ -129,7 +126,6 @@ def test_prepared_elf_aliases_a_custom_tohost_symbol(
     )
 
     with prepared_elf(OBJCOPY, NM, elf, "my_tohost") as prepared:
-        check_equal(
-            symbol_address(NM, prepared, "tohost"),
-            symbol_address(NM, elf, "my_tohost"),
+        assert symbol_address(NM, prepared, "tohost") == symbol_address(
+            NM, elf, "my_tohost"
         )

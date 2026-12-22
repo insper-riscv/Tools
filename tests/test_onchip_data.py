@@ -12,7 +12,6 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools.memory_map import load_platform
 from riscv_tools.memory_map.host_map import memory_keys
@@ -50,14 +49,14 @@ def test_onchip_sits_behind_the_decoder_of_the_data(
 ) -> None:
     """O bloco é uma memória sem espera, que a JTAG alcança."""
     path = _write(tmp_path, data, DATA + 128 * KIB)
-    check_equal(map_problems(path), "")
+    assert map_problems(path) == ""
     platform = load_platform(path)
     index = next(p.index for p in data_parts(platform) if p.kind == "onchip")
     top = top_of(generate_project(path))
-    check_in("entity work.mem_range_decoder", top)
-    check_in(f'instance_name => "RM{index}"', top)
+    assert "entity work.mem_range_decoder" in top
+    assert f'instance_name => "RM{index}"' in top
     entry = memory_keys(platform)["data_segments"][index]
-    check_equal((entry["backend"], entry["name"]), ("ismce", f"RM{index}"))
+    assert (entry["backend"], entry["name"]) == ("ismce", f"RM{index}")
 
 
 def test_the_cache_goes_to_the_first_memory_that_is_not_onchip(
@@ -70,19 +69,19 @@ def test_the_cache_goes_to_the_first_memory_that_is_not_onchip(
         load_platform(path)
     data = [_segment("onchip"), _segment("emulated", cache=CACHE)]
     platform = load_platform(_write(tmp_path, data, DATA + 128 * KIB))
-    check_equal(platform["memory"]["dcache"]["enabled"], True)
+    assert platform["memory"]["dcache"]["enabled"] is True
 
 
 def test_the_fetch_reaches_the_only_emulated_ram(tmp_path: Path) -> None:
     """Um árbitro junta as duas portas sobre o bloco."""
     data = [_segment("emulated", cache=CACHE, fetch=True)]
     path = _write(tmp_path, data, DATA + 64 * KIB)
-    check_equal(map_problems(path), "")
+    assert map_problems(path) == ""
     top = top_of(generate_project(path))
-    check_in("ram_arbiter_inst : entity work.ram_port_arbiter", top)
-    check_in("i_addr => cm_addr", top)
-    check_not_in("ri_ready <= '0';", top)
-    check_not_in("rf_served", top)
+    assert "ram_arbiter_inst : entity work.ram_port_arbiter" in top
+    assert "i_addr => cm_addr" in top
+    assert "ri_ready <= '0';" not in top
+    assert "rf_served" not in top
 
 
 def test_the_fetch_without_icache_is_delayed(tmp_path: Path) -> None:
@@ -93,5 +92,5 @@ def test_the_fetch_without_icache_is_delayed(tmp_path: Path) -> None:
     del platform["memory"]["instructions"][0]["cache"]
     path.write_text(yaml.safe_dump(platform, sort_keys=False), "utf-8")
     top = top_of(generate_project(path))
-    check_in("o_dmemi_rden => rf_rden", top)
-    check_in("ri_rden <= rf_rden and not rf_served;", top)
+    assert "o_dmemi_rden => rf_rden" in top
+    assert "ri_rden <= rf_rden and not rf_served;" in top

@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.process import (
     NO_LIMIT,
@@ -62,8 +61,8 @@ def test_a_program_that_is_not_there_is_refused() -> None:
 
 def test_the_program_is_resolved_to_an_absolute_path() -> None:
     """O caminho conferido é o que roda."""
-    check(Path(Tool(PYTHON, allowed=allow_only(PYTHON)).path).is_absolute())
-    check_equal(Tool("git").path.startswith("/"), True)
+    assert Path(Tool(PYTHON, allowed=allow_only(PYTHON)).path).is_absolute()
+    assert Tool("git").path.startswith("/") is True
 
 
 def test_an_absolute_path_needs_an_allowed_name(tmp_path: Path) -> None:
@@ -73,7 +72,7 @@ def test_an_absolute_path_needs_an_allowed_name(tmp_path: Path) -> None:
     script.chmod(0o755)
     with pytest.raises(ToolRefusedError, match="not an allowed"):
         Tool(script)
-    check_equal(Tool(script, allowed=allow_only(script)).path, str(script))
+    assert Tool(script, allowed=allow_only(script)).path == str(script)
 
 
 def test_a_nul_an_empty_and_a_wrong_type_are_refused() -> None:
@@ -95,7 +94,7 @@ def test_an_empty_argument_can_be_allowed() -> None:
     done = tool.run(
         ["-c", PRINT_ARGS, ""], timeout=30, capture_output=True, text=True
     )
-    check_equal(done.stdout.strip(), "['']")
+    assert done.stdout.strip() == "['']"
 
 
 def test_a_shell_is_refused_and_metacharacters_stay_text(
@@ -108,15 +107,15 @@ def test_a_shell_is_refused_and_metacharacters_stay_text(
         _run(executable="/bin/sh")
     marker = tmp_path / "touched"
     done = _run(f"a; touch {marker}", f"$(touch {marker})", "`id`")
-    check_in("touch", done.stdout)
-    check(not marker.exists())
+    assert "touch" in done.stdout
+    assert not marker.exists()
 
 
 def test_the_timeout_is_required_and_kills_the_program() -> None:
     """Execução sem timeout falha, e a que passa dele é morta."""
     tool = Tool(PYTHON, allowed=allow_only(PYTHON))
     required = inspect.signature(Tool.run).parameters["timeout"]
-    check_equal(required.default, inspect.Parameter.empty)
+    assert required.default == inspect.Parameter.empty
     with pytest.raises(ToolTimeoutError, match="ran past"):
         tool.run(["-c", "import time; time.sleep(30)"], timeout=0.3)
 
@@ -129,8 +128,8 @@ def test_no_limit_is_a_choice_that_runs_to_the_end() -> None:
         capture_output=True,
         text=True,
     )
-    check_equal(done.returncode, 0)
-    check_equal(done.stdout.strip(), "1")
+    assert done.returncode == 0
+    assert done.stdout.strip() == "1"
 
 
 def test_the_secrets_do_not_reach_the_program(
@@ -147,8 +146,8 @@ def test_the_secrets_do_not_reach_the_program(
         text=True,
     )
     for name in ("GH_TOKEN", "MY_SECRET", "DB_PASSWORD", "API_KEY", "SSH_X"):
-        check_not_in(name, done.stdout)
-    check_in("LC_KEPT_VARIABLE", done.stdout)
+        assert name not in done.stdout
+    assert "LC_KEPT_VARIABLE" in done.stdout
 
 
 def test_an_explicit_environment_replaces_everything() -> None:
@@ -160,9 +159,9 @@ def test_an_explicit_environment_replaces_everything() -> None:
         text=True,
         env={"ONLY": "1"},
     )
-    check_in("ONLY", done.stdout)
-    check_not_in("PATH", done.stdout)
-    check_not_in("GH_TOKEN", clean_environment({"GH_TOKEN": "a", "B": "b"}))
+    assert "ONLY" in done.stdout
+    assert "PATH" not in done.stdout
+    assert "GH_TOKEN" not in clean_environment({"GH_TOKEN": "a", "B": "b"})
 
 
 def test_only_the_variables_the_tools_need_are_passed() -> None:
@@ -179,10 +178,12 @@ def test_only_the_variables_the_tools_need_are_passed() -> None:
         "UV_PUBLISH_TOKEN": "t",
         "UNRELATED": "u",
     }
-    check_equal(
-        sorted(clean_environment(base)),
-        ["DOCKER_HOST", "LANG", "PATH", "QUARTUS_ROOTDIR"],
-    )
+    assert sorted(clean_environment(base)) == [
+        "DOCKER_HOST",
+        "LANG",
+        "PATH",
+        "QUARTUS_ROOTDIR",
+    ]
 
 
 def test_a_program_outside_the_trusted_directories_is_refused(
@@ -197,7 +198,7 @@ def test_a_program_outside_the_trusted_directories_is_refused(
     with pytest.raises(ToolRefusedError, match="trusted directory"):
         Tool(fake)
     monkeypatch.setenv(TRUSTED_DIRS_VAR, str(tmp_path))
-    check_equal(Tool(fake).path, str(fake))
+    assert Tool(fake).path == str(fake)
 
 
 def test_a_relative_path_entry_does_not_make_a_program_trusted(
@@ -220,13 +221,13 @@ def test_an_external_value_that_starts_with_a_dash_is_refused() -> None:
     with pytest.raises(ToolRefusedError, match="starts with"):
         _run(external=External(("--upload-pack=evil",)))
     done = _run(external=External(("plain", "also")))
-    check_equal(done.stdout.strip(), "['plain', 'also']")
+    assert done.stdout.strip() == "['plain', 'also']"
 
 
 def test_an_external_value_goes_after_a_double_dash_when_asked() -> None:
     """Com `dashdash` o programa lê os valores como operandos."""
     done = _run("-x", external=External(("-v", "b"), dashdash=True))
-    check_equal(done.stdout.strip(), "['-x', '--', '-v', 'b']")
+    assert done.stdout.strip() == "['-x', '--', '-v', 'b']"
 
 
 def test_the_result_is_typed_and_check_raises() -> None:
@@ -234,7 +235,7 @@ def test_the_result_is_typed_and_check_raises() -> None:
     done = run_tool(
         [PYTHON, "-c", "import sys; sys.exit(3)"], timeout=30, check=False
     )
-    check_equal(done.returncode, 3)
+    assert done.returncode == 3
     with pytest.raises(subprocess.CalledProcessError):
         run_tool(
             [PYTHON, "-c", "import sys; sys.exit(3)"], timeout=30, check=True
@@ -247,7 +248,7 @@ def test_start_tool_gives_a_process_that_can_be_waited_on() -> None:
         [PYTHON, "-c", "print('x')"], stdout=subprocess.PIPE, text=True
     ) as process:
         out, _ = process.communicate(timeout=30)
-    check_equal(out.strip(), "x")
+    assert out.strip() == "x"
     with pytest.raises(ToolRefusedError):
         start_tool(["curl", "-s"])
     with pytest.raises(ToolRefusedError, match="empty"):
@@ -256,8 +257,8 @@ def test_start_tool_gives_a_process_that_can_be_waited_on() -> None:
 
 def test_allow_only_names_the_program_that_was_chosen() -> None:
     """A configuração escolhe o programa, e `allow_only` o permite."""
-    check_equal(allow_only("/opt/x/bin/gcc"), ("gcc",))
-    check_equal(Path(PYTHON).name in allow_only(PYTHON), True)
+    assert allow_only("/opt/x/bin/gcc") == ("gcc",)
+    assert (Path(PYTHON).name in allow_only(PYTHON)) is True
 
 
 def test_allow_only_takes_the_name_literally(tmp_path: Path) -> None:
@@ -271,7 +272,7 @@ def test_allow_only_takes_the_name_literally(tmp_path: Path) -> None:
     literal = tmp_path / "x[1]"
     literal.write_text("#!/bin/sh\n")
     literal.chmod(0o755)
-    check_equal(Tool(literal, allowed=allow_only(literal)).path, str(literal))
+    assert Tool(literal, allowed=allow_only(literal)).path == str(literal)
 
 
 def test_a_path_that_climbs_with_dot_dot_is_refused(tmp_path: Path) -> None:

@@ -5,11 +5,6 @@ from pathlib import Path
 
 import pytest
 from support import (
-    check,
-    check_equal,
-    check_false,
-    check_in,
-    check_is,
     link_bare,
 )
 
@@ -50,8 +45,8 @@ def test_run_elf_reports_pass_when_tohost_is_1(tmp_path: Path) -> None:
     """A execução do ELF passa quando tohost é 1."""
     result = _run(_build(tmp_path, FIXTURES / "crt0.S", "pass"))
 
-    check(result.passed)
-    check_equal(result.exit_code, 0)
+    assert result.passed
+    assert result.exit_code == 0
 
 
 def test_run_elf_reports_fail_when_tohost_is_3(tmp_path: Path) -> None:
@@ -63,9 +58,9 @@ def test_run_elf_reports_fail_when_tohost_is_3(tmp_path: Path) -> None:
 
     result = _run(_build(tmp_path, crt0, "fail"))
 
-    check_false(result.passed)
-    check_equal(result.exit_code, 1)
-    check_in("FAILED", result.output)
+    assert not result.passed
+    assert result.exit_code == 1
+    assert "FAILED" in result.output
 
 
 def test_run_elf_times_out_when_tohost_is_never_written(
@@ -79,6 +74,6 @@ def test_run_elf_times_out_when_tohost_is_never_written(
 
     result = _run(_build(tmp_path, crt0, "hang"), timeout_s=1.0)
 
-    check_false(result.passed)
-    check_is(result.exit_code, None)
-    check_in("timed out", result.output)
+    assert not result.passed
+    assert result.exit_code is None
+    assert "timed out" in result.output

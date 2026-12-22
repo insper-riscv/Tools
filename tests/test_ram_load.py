@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check_equal
 
 from riscv_tools import ram_load
 from riscv_tools.cli import ram_load_cmd
@@ -82,10 +81,10 @@ def _word(fake: FakeSdram, address: int) -> int:
 
 def test_pack_words_pads_the_tail_with_zeros() -> None:
     """Os bytes viram palavras little-endian, com o resto em zero."""
-    check_equal(
-        ram_load.pack_words(b"\x01\x02\x03\x04\x05"),
-        [0x04030201, 0x00000005],
-    )
+    assert ram_load.pack_words(b"\x01\x02\x03\x04\x05") == [
+        0x04030201,
+        0x00000005,
+    ]
 
 
 def test_a_binary_and_a_wad_are_loaded_and_the_magic_comes_last(
@@ -99,21 +98,20 @@ def test_a_binary_and_a_wad_are_loaded_and_the_magic_comes_last(
         ram_load.Segment("wad", wad_at, b"IWAD" + bytes(range(7))),
     ]
     ram_load.load_ram(LINK, segments, BASE, GO, OPTIONS)
-    check_equal(_word(fake, BASE), 0x44332211)
-    check_equal(_word(fake, BASE + 8), 0x44332211)
-    check_equal(_word(fake, wad_at), 0x44415749)
-    check_equal(_word(fake, wad_at + 4), 0x03020100)
-    check_equal(_word(fake, wad_at + 8), 0x00060504)
-    check_equal(_word(fake, LAUNCH), MAGIC)
+    assert _word(fake, BASE) == 0x44332211
+    assert _word(fake, BASE + 8) == 0x44332211
+    assert _word(fake, wad_at) == 0x44415749
+    assert _word(fake, wad_at + 4) == 0x03020100
+    assert _word(fake, wad_at + 8) == 0x00060504
+    assert _word(fake, LAUNCH) == MAGIC
     magic_word = (LAUNCH - BASE) // 4
-    check_equal(
-        [e for e in fake.events if e[0] == "write"],
-        [("write", magic_word)] * 2,
-    )
-    check_equal(fake.events[0], ("write", magic_word))
-    check_equal(fake.events[-1], ("write", magic_word))
-    check_equal(len(fake.kinds("load")), 2)
-    check_equal(len(fake.kinds("read")), 2)
+    assert [e for e in fake.events if e[0] == "write"] == [
+        ("write", magic_word)
+    ] * 2
+    assert fake.events[0] == ("write", magic_word)
+    assert fake.events[-1] == ("write", magic_word)
+    assert len(fake.kinds("load")) == 2
+    assert len(fake.kinds("read")) == 2
 
 
 def test_a_stale_magic_is_cleared_before_the_load(
@@ -125,7 +123,7 @@ def test_a_stale_magic_is_cleared_before_the_load(
     segments = [ram_load.Segment("binary", BASE, b"abcd")]
     with pytest.raises(ram_load.VerifyError):
         ram_load.load_ram(LINK, segments, BASE, GO, OPTIONS)
-    check_equal(_word(fake, LAUNCH), 0)
+    assert _word(fake, LAUNCH) == 0
 
 
 def test_a_read_back_difference_stops_before_the_magic(
@@ -136,7 +134,7 @@ def test_a_read_back_difference_stops_before_the_magic(
     segments = [ram_load.Segment("wad", BASE, bytes(range(16)))]
     with pytest.raises(ram_load.VerifyError, match="0x40000008"):
         ram_load.load_ram(LINK, segments, BASE, GO, OPTIONS)
-    check_equal(_word(fake, LAUNCH), 0)
+    assert _word(fake, LAUNCH) == 0
 
 
 def test_no_launch_writes_no_magic(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -144,7 +142,7 @@ def test_no_launch_writes_no_magic(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _install(monkeypatch, FakeSdram())
     segments = [ram_load.Segment("binary", BASE, b"abcd")]
     ram_load.load_ram(LINK, segments, BASE, None)
-    check_equal(fake.kinds("write"), [])
+    assert not fake.kinds("write")
 
 
 def test_no_verify_skips_the_reads(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -153,7 +151,7 @@ def test_no_verify_skips_the_reads(monkeypatch: pytest.MonkeyPatch) -> None:
     segments = [ram_load.Segment("binary", BASE, b"abcd")]
     options = ram_load.LoadOptions(verify=False)
     ram_load.load_ram(LINK, segments, BASE, None, options)
-    check_equal(fake.kinds("read"), [])
+    assert not fake.kinds("read")
 
 
 @pytest.mark.parametrize(
@@ -188,7 +186,7 @@ def test_an_invalid_layout_writes_nothing(
     fake = _install(monkeypatch, FakeSdram())
     with pytest.raises(ram_load.LoadError, match=text):
         ram_load.load_ram(LINK, segments, BASE, GO, OPTIONS)
-    check_equal(fake.events, [])
+    assert not fake.events
 
 
 def test_a_wad_of_the_real_size_is_read_back_in_chunks(
@@ -202,9 +200,9 @@ def test_a_wad_of_the_real_size_is_read_back_in_chunks(
     segments = [ram_load.Segment("wad", wad_at, data)]
     ram_load.load_ram(LINK, segments, BASE, GO, OPTIONS)
     # 1.049.005 palavras em blocos de 65.536
-    check_equal(len(fake.kinds("read")), 17)
-    check_equal(
-        _word(fake, wad_at + size - 4), int.from_bytes(data[-4:], "little")
+    assert len(fake.kinds("read")) == 17
+    assert _word(fake, wad_at + size - 4) == int.from_bytes(
+        data[-4:], "little"
     )
 
 
@@ -259,10 +257,10 @@ def test_the_command_loads_a_binary_and_a_wad(
         "--wad-address",
         "0x40100000",
     )
-    check_equal(code, 0)
-    check_equal(_word(fake, BASE), 1)
-    check_equal(_word(fake, 0x40100000), 0x44415749)
-    check_equal(_word(fake, LAUNCH), MAGIC)
+    assert code == 0
+    assert _word(fake, BASE) == 1
+    assert _word(fake, 0x40100000) == 0x44415749
+    assert _word(fake, LAUNCH) == MAGIC
 
 
 def test_the_command_refuses_a_data_memory_kept_in_logic(
@@ -279,8 +277,8 @@ def test_the_command_refuses_a_data_memory_kept_in_logic(
         "--no-launch",
         extra="  data_storage: lut\n",
     )
-    check_equal(code, 1)
-    check_equal(fake.events, [])
+    assert code == 1
+    assert not fake.events
 
 
 def test_the_command_needs_the_wad_address(
@@ -291,5 +289,5 @@ def test_the_command_needs_the_wad_address(
     binary = tmp_path / "doom.bin"
     binary.write_bytes(b"abcd")
     code = _run_cli(monkeypatch, tmp_path, str(binary), "--wad", str(binary))
-    check_equal(code, 1)
-    check_equal(fake.events, [])
+    assert code == 1
+    assert not fake.events

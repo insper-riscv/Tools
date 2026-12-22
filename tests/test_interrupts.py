@@ -7,8 +7,7 @@ import pytest
 import yaml
 from support import (
     ZICSR_INTERRUPTS_PLATFORM,
-    check_in,
-    check_not_in,
+    unaligned,
     write_zicsr_platform,
 )
 
@@ -41,12 +40,22 @@ def _write(base: Path, **changes: Any) -> Path:
 def test_the_package_has_the_tick_and_the_switch(tmp_path: Path) -> None:
     """O pacote VHDL leva as taxas e `PRIV_M_INTERRUPTS`."""
     text = render_all(_write(tmp_path), tmp_path)[tmp_path / "gen/irq_pkg.vhd"]
-    check_in("constant PRIV_M_INTERRUPTS   : boolean  := true;", text)
-    check_in("constant CLOCK_HZ            : positive := 50000000;", text)
-    check_in("constant MTIME_HZ            : positive := 1000000;", text)
-    check_in("constant CLINT_TICK_CYCLES : positive := 50;", text)
-    check_in("constant CLINT_BASE : addr_st", text)
-    check_in("constant EXT_IRQ_INDEX : natural := 1;", text)
+    assert unaligned(
+        "constant PRIV_M_INTERRUPTS   : boolean  := true;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant CLOCK_HZ            : positive := 50000000;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant MTIME_HZ            : positive := 1000000;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant CLINT_TICK_CYCLES : positive := 50;"
+    ) in unaligned(text)
+    assert unaligned("constant CLINT_BASE : addr_st") in unaligned(text)
+    assert unaligned("constant EXT_IRQ_INDEX : natural := 1;") in unaligned(
+        text
+    )
 
 
 @pytest.mark.parametrize(
@@ -64,9 +73,8 @@ def test_the_header_has_the_registers_of_the_clint(
 ) -> None:
     """O header do runtime tem os registradores e a taxa do tick."""
     files = render_all(_write(tmp_path), tmp_path)
-    check_in(
-        f"#define {macro} RV32_ADDRESS({value})",
-        files[tmp_path / "gen/rv32.h"],
+    assert unaligned(f"#define {macro} RV32_ADDRESS({value})") in unaligned(
+        files[tmp_path / "gen/rv32.h"]
     )
 
 
@@ -76,8 +84,12 @@ def test_the_tick_follows_the_core_clock(tmp_path: Path) -> None:
     section = {"mtime_hz": 1000000}
     path = _write(tmp_path, clocks=clocks, interrupts=section)
     text = render_all(path, tmp_path)[tmp_path / "gen/irq_pkg.vhd"]
-    check_in("constant CLOCK_HZ            : positive := 77000000;", text)
-    check_in("constant CLINT_TICK_CYCLES : positive := 77;", text)
+    assert unaligned(
+        "constant CLOCK_HZ            : positive := 77000000;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant CLINT_TICK_CYCLES : positive := 77;"
+    ) in unaligned(text)
     stale = {"clock_hz": 50000000, "mtime_hz": 1000000}
     path = _write(tmp_path, clocks=clocks, interrupts=stale)
     with pytest.raises(ValueError, match="leave clock_hz out"):
@@ -88,8 +100,12 @@ def test_without_the_section_nothing_is_added(tmp_path: Path) -> None:
     """Sem `interrupts` não há constantes nem macros."""
     path = _write(tmp_path, interrupts=None, extras=[])
     files = render_all(path, tmp_path)
-    check_not_in("MTIME_HZ", files[tmp_path / "gen/irq_pkg.vhd"])
-    check_not_in("RV32_MTIME", files[tmp_path / "gen/rv32.h"])
+    assert unaligned("MTIME_HZ") not in unaligned(
+        files[tmp_path / "gen/irq_pkg.vhd"]
+    )
+    assert unaligned("RV32_MTIME") not in unaligned(
+        files[tmp_path / "gen/rv32.h"]
+    )
 
 
 @pytest.mark.parametrize(
@@ -134,11 +150,17 @@ def test_the_package_has_the_plic_and_its_sources(tmp_path: Path) -> None:
     text = render_all(_write(tmp_path, **PLIC_PLATFORM), tmp_path)[
         tmp_path / "gen/irq_pkg.vhd"
     ]
-    check_in("constant PLIC_N_SOURCES      : positive := 5;", text)
-    check_in("constant PLIC_PRIORITY_BITS : positive := 3;", text)
-    check_in("constant PLIC_ADDR_WIDTH     : positive := 20;", text)
-    check_in("constant IRQ_UART : positive := 1;", text)
-    check_in("constant IRQ_TIMER : positive := 5;", text)
+    assert unaligned(
+        "constant PLIC_N_SOURCES      : positive := 5;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant PLIC_PRIORITY_BITS : positive := 3;"
+    ) in unaligned(text)
+    assert unaligned(
+        "constant PLIC_ADDR_WIDTH     : positive := 20;"
+    ) in unaligned(text)
+    assert unaligned("constant IRQ_UART : positive := 1;") in unaligned(text)
+    assert unaligned("constant IRQ_TIMER : positive := 5;") in unaligned(text)
 
 
 @pytest.mark.parametrize(
@@ -159,9 +181,8 @@ def test_the_header_has_the_registers_of_the_plic(
 ) -> None:
     """O header do runtime tem os registradores do PLIC e os ids."""
     files = render_all(_write(tmp_path, **PLIC_PLATFORM), tmp_path)
-    check_in(
-        f"#define {macro} RV32_ADDRESS({value})",
-        files[tmp_path / "gen/rv32.h"],
+    assert unaligned(f"#define {macro} RV32_ADDRESS({value})") in unaligned(
+        files[tmp_path / "gen/rv32.h"]
     )
 
 

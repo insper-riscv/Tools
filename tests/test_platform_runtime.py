@@ -20,10 +20,6 @@ from support import (
     C_MEM_SOURCE,
     GCC,
     ISA,
-    check,
-    check_equal,
-    check_in,
-    check_not_equal,
     compile_args,
     has_picolibc,
     read_manifest,
@@ -167,8 +163,8 @@ def test_compile_needs_no_crt0_or_linker_script(tmp_path: Path) -> None:
     """A compilação não precisa de crt0 nem de linker script."""
     src = tmp_path / "src.c"
     src.write_text(
-        "#include <string.h>\n"
-        'int main(void) { return strlen("riscv") != 5; }\n'
+        "#include <string.h>\nint main(void) "
+        '{ return strlen("riscv") != 5; }\n'
     )
 
     setup = BuildSetup(
@@ -187,13 +183,13 @@ def test_compile_needs_no_crt0_or_linker_script(tmp_path: Path) -> None:
     )
 
     syms = _symbols(tmp_path / "build" / "strlen.elf")
-    check(bin_.is_file())
+    assert bin_.is_file()
     # O crt0 da toolchain começa na base da flash que o arquivo de specs
     # dá.
-    check_equal(syms["_start"], 0x800)
+    assert syms["_start"] == 0x800
     # A rotina da memória de boot fica no endereço fixo do arquivo de
     # specs.
-    check_equal(syms["rv32_wait_restart"], 0x100)
+    assert syms["rv32_wait_restart"] == 0x100
 
 
 def _compiled_manifest(root: Path) -> list[dict[str, Any]]:
@@ -206,8 +202,7 @@ def _compiled_manifest(root: Path) -> list[dict[str, Any]]:
 def test_cmd_compile_builds_every_kind_and_the_goldens(tmp_path: Path) -> None:
     """O comando compile monta todos os tipos e os goldens."""
     manifest = _compiled_manifest(tmp_path)
-    check_equal(
-        {e["name"] for e in manifest},
+    assert {e["name"] for e in manifest} == (
         {
             "add",
             "data",
@@ -216,46 +211,44 @@ def test_cmd_compile_builds_every_kind_and_the_goldens(tmp_path: Path) -> None:
             "raw",
             "returns",
             "wide",
-        },
+        }
     )
     mem_entry = next(e for e in manifest if e["name"] == "mem")
     # Os endereços do golden são relativos ao começo da RAM.
-    check_equal(
-        json.loads((tmp_path / mem_entry["golden"]).read_text()),
+    assert json.loads((tmp_path / mem_entry["golden"]).read_text()) == (
         {
             "0x00000000": 17,
             "0x00000001": 17,
             "0x00000002": 17,
             "0x00000003": 17,
-        },
+        }
     )
     # O linker mantém `results`, mesmo que o teste nunca o use.
     declared_entry = next(e for e in manifest if e["name"] == "declared")
-    check_equal(
-        json.loads((tmp_path / declared_entry["golden"]).read_text()),
+    assert json.loads((tmp_path / declared_entry["golden"]).read_text()) == (
         {
             "0x00000000": 0,
             "0x00000001": 0,
             "0x00000002": 0,
             "0x00000003": 0,
-        },
+        }
     )
     # A imagem que o Spike roda é o programa do teste com o substituto
     # do Spike. A imagem que o hardware carrega tem o endereço fixo da
     # rotina.
-    check_equal(
-        _symbols(tmp_path / "build" / "real" / "mem.elf")["rv32_wait_restart"],
-        0x100,
+    assert (
+        _symbols(tmp_path / "build" / "real" / "mem.elf")["rv32_wait_restart"]
+        == 0x100
     )
     spike_elf = _symbols(tmp_path / "build" / "real" / "mem.golden.elf")
-    check_not_equal(spike_elf["rv32_wait_restart"], 0x100)
-    check_in("tohost", spike_elf)
+    assert spike_elf["rv32_wait_restart"] != 0x100
+    assert "tohost" in spike_elf
     # O substituto não ocupa espaço. Uma variável tem o mesmo endereço
     # nas duas imagens, e os endereços do golden são os do hardware.
     for name in ("mem", "wide", "declared"):
         hardware = _symbols(tmp_path / "build" / "real" / f"{name}.elf")
         spike = _symbols(tmp_path / "build" / "real" / f"{name}.golden.elf")
-        check_equal(hardware["results"], spike["results"], name)
+        assert hardware["results"] == spike["results"], name
 
 
 def test_cmd_spike_run_passes_programs_that_return_from_main(
@@ -275,7 +268,7 @@ def test_cmd_spike_run_passes_programs_that_return_from_main(
 
     out = capsys.readouterr().out
     for name in ("add", "data", "declared", "mem", "raw", "returns", "wide"):
-        check_in(f"PASS  {name}", out)
+        assert f"PASS  {name}" in out
 
 
 def test_cmd_compile_hex_places_the_image_at_the_flash_base(
@@ -292,4 +285,4 @@ def test_cmd_compile_hex_places_the_image_at_the_flash_base(
     # A primeira linha de um arquivo `objcopy -O verilog` é o endereço
     # da primeira palavra, a base da flash, para onde o boot salta.
     hex_text = (tmp_path / "build" / "sim" / "returns.hex").read_text()
-    check(hex_text.startswith("@00000200\n"))
+    assert hex_text.startswith("@00000200\n")

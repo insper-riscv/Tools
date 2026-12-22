@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.ipxact.manifest import (
     exceptions,
@@ -43,21 +42,21 @@ def test_sections_are_read(tmp_path: Path) -> None:
     """Exceções, barramentos e portas soltas saem como escritos."""
     root = _paths(tmp_path, GOOD)
     found_exceptions, problems_exceptions = exceptions(root)
-    check_equal(found_exceptions, {"sdram_ctrl": "the limit calls a function"})
-    check_equal(problems_exceptions, [])
+    assert found_exceptions == {"sdram_ctrl": "the limit calls a function"}
+    assert not problems_exceptions
     found, problems = load_interfaces(root)
-    check_equal(problems, [])
+    assert not problems
     entity = found["generic_register"]
-    check_equal([bus.name for bus in entity.buses], ["clock", "data"])
-    check_equal(entity.buses[0].prefix, "i_clk")
-    check_equal(entity.buses[1].names, ("i_d", "o_d"))
-    check_equal(entity.unbound, {"i_enable": "strobe with no contract"})
+    assert [bus.name for bus in entity.buses] == ["clock", "data"]
+    assert entity.buses[0].prefix == "i_clk"
+    assert entity.buses[1].names == ("i_d", "o_d")
+    assert entity.unbound == {"i_enable": "strobe with no contract"}
 
 
 def test_absent_sections_are_fine(tmp_path: Path) -> None:
     """Um repositório sem nenhuma das seções não tem problema."""
-    check_equal(manifest_problems(_paths(tmp_path, "repository: X\n")), [])
-    check_equal(manifest_problems(tmp_path / "nowhere"), [])
+    assert not manifest_problems(_paths(tmp_path, "repository: X\n"))
+    assert not manifest_problems(tmp_path / "nowhere")
 
 
 def test_malformed_sections_are_reported(tmp_path: Path) -> None:
@@ -83,7 +82,7 @@ interfaces:
         "interfaces.e.unbound",
         "interfaces.f",
     ):
-        check_in(part, text)
+        assert part in text
 
 
 def test_tree_manifest_rule_reports_them(tmp_path: Path) -> None:
@@ -95,7 +94,7 @@ def test_tree_manifest_rule_reports_them(tmp_path: Path) -> None:
     (root / "src").mkdir()
     (root / "src" / "a.vhd").write_text("")
     found = rule_manifest(root, "core", {})
-    check(any(line.startswith("interfaces.e") for line in found), str(found))
+    assert any(line.startswith("interfaces.e") for line in found), str(found)
 
 
 def test_vendor_stub() -> None:
@@ -105,14 +104,14 @@ def test_vendor_stub() -> None:
         "entity e is\n  port (i : in bit);\nend entity;\n"
         "architecture rtl of e is\nbegin\nend architecture;\n"
     )
-    check(needs_vendor_library(text))
-    check_equal(needs_vendor_library("library ieee;\nuse ieee.all;\n"), False)
+    assert needs_vendor_library(text)
+    assert needs_vendor_library("library ieee;\nuse ieee.all;\n") is False
     reduced = entity_only(text)
-    check_equal(len(reduced.split("\n")), len(text.split("\n")))
-    check_in("-- library altera_mf;", reduced)
-    check_in("-- use altera_mf.all;", reduced)
-    check_in("end entity;", reduced)
-    check_not_in("architecture", reduced)
+    assert len(reduced.split("\n")) == len(text.split("\n"))
+    assert "-- library altera_mf;" in reduced
+    assert "-- use altera_mf.all;" in reduced
+    assert "end entity;" in reduced
+    assert "architecture" not in reduced
 
 
 @pytest.mark.parametrize(
@@ -121,13 +120,13 @@ def test_vendor_stub() -> None:
         ("{buses: null}", "`buses` is a list"),
         ("{buses: clock}", "`buses` is a list"),
         (
-            "{buses: [{name: a, contract: c, role: target,"
-            " ports: {names: null}}]}",
+            "{buses: [{name: a, contract: c, role: target, ports: {names: "
+            "null}}]}",
             "`ports.names` is a list",
         ),
         (
-            "{buses: [{name: a, contract: c, role: target,"
-            " ports: {names: i_clk}}]}",
+            "{buses: [{name: a, contract: c, role: target, ports: {names: "
+            "i_clk}}]}",
             "`ports.names` is a list",
         ),
     ],
@@ -138,5 +137,5 @@ def test_a_value_that_is_not_a_list_is_reported(
     """Nulo ou texto não quebra a leitura nem se divide em letras."""
     root = _paths(tmp_path, f"interfaces:\n  e: {body}\n")
     found, problems = load_interfaces(root)
-    check_in(part, " | ".join(problems))
-    check_equal([bus.names for bus in found["e"].buses if bus.names], [])
+    assert part in " | ".join(problems)
+    assert not [bus.names for bus in found["e"].buses if bus.names]

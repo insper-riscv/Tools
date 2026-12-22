@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from support import check, check_equal, check_false
 from trace_support import (
     BASE,
     FakeBus,
@@ -55,34 +54,32 @@ _CASES = [
 def test_decode(word: int, kind: tc.Kind, offset: int, size: int) -> None:
     """Classifica cada codificação."""
     found = tc.decode(BASE, word)
-    check_equal((found.kind, found.offset, found.size), (kind, offset, size))
+    assert (found.kind, found.offset, found.size) == (kind, offset, size)
 
 
 def test_calls_returns_and_upper_immediates() -> None:
     """Separa chamada, retorno, corrotina e `lui`/`auipc`."""
-    check(tc.decode(0, 0x000080E7).is_call)
-    check(tc.decode(0, 0x9502).is_call)
-    check(tc.decode(0, 0x8082).is_return)
-    check(tc.decode(0, 0xBE42).is_return)
-    check(tc.decode(0, 0xA082).is_call)
+    assert tc.decode(0, 0x000080E7).is_call
+    assert tc.decode(0, 0x9502).is_call
+    assert tc.decode(0, 0x8082).is_return
+    assert tc.decode(0, 0xBE42).is_return
+    assert tc.decode(0, 0xA082).is_call
     # `jalr ra, 0(t0)` troca de corrotina: nem chamada nem retorno.
     swap = tc.decode(0, 0x000280E7)
-    check_false(swap.is_call)
-    check_false(swap.is_return)
+    assert not swap.is_call
+    assert not swap.is_return
     auipc = tc.decode(0, 0x12345297)
-    check_equal(
-        (auipc.upper, auipc.rd, auipc.offset), ("auipc", 5, 0x12345000)
-    )
+    assert (auipc.upper, auipc.rd, auipc.offset) == ("auipc", 5, 0x12345000)
     lui = tc.decode(0, 0x7501)
-    check_equal((lui.upper, lui.rd, lui.offset), ("lui", 10, -0x20000))
+    assert (lui.upper, lui.rd, lui.offset) == ("lui", 10, -0x20000)
 
 
 def test_program_reads_the_executable_segment(tmp_path: Path) -> None:
     """Lê o código e recusa um endereço fora dele."""
     elf = write_elf(tmp_path / "a.elf", words(0x9002, 0x30200073))
     program = tc.load_program(elf)
-    check_equal(program.xlen, 32)
-    check_equal(program.instruction(BASE + 2).kind, tc.Kind.TRAP_RETURN)
+    assert program.xlen == 32
+    assert program.instruction(BASE + 2).kind == tc.Kind.TRAP_RETURN
     with pytest.raises(ValueError, match="no code at"):
         program.instruction(BASE + 6)
 
@@ -108,13 +105,12 @@ def test_settings_come_from_the_core_parameters(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     found = tc.load_settings(platform)
-    check_equal(
-        (found.enabled, found.protocol, found.ram_kb),
+    assert (found.enabled, found.protocol, found.ram_kb) == (
         (
             True,
             "NTRACE",
             8,
-        ),
+        )
     )
 
 
@@ -143,8 +139,8 @@ def test_settings_refuse_a_bad_value(name: str, value: object) -> None:
 def test_settings_default_to_the_extension_table() -> None:
     """Sem a chave vale o padrão da tabela, e o teto é o dela."""
     found = settings_from({})
-    check_equal((found.ram_kb, found.sink, found.pib_width), (4, "RAM", 0))
-    check_equal(settings_from({"DBG_TRACE_RAM_KB": 1024}).ram_kb, 1024)
+    assert (found.ram_kb, found.sink, found.pib_width) == (4, "RAM", 0)
+    assert settings_from({"DBG_TRACE_RAM_KB": 1024}).ram_kb == 1024
 
 
 @pytest.mark.parametrize(
@@ -191,8 +187,8 @@ def test_control_sets_the_pib_mode_of_the_width(width: int, mode: int) -> None:
     )
     tc.TraceControl(bus, 0, 0x2000, 0x3000).configure(settings)
     # O barramento falso soma o bit `empty` na leitura.
-    check_equal(bus.registers[0x2000] & ~0b1000, 1 | (mode << 4) | (3 << 16))
-    check_equal(bus.registers[0x3000], 3)
+    assert bus.registers[0x2000] & ~0b1000 == 1 | (mode << 4) | (3 << 16)
+    assert bus.registers[0x3000] == 3
 
 
 def test_control_configures_starts_and_stops() -> None:
@@ -208,15 +204,15 @@ def test_control_configures_starts_and_stops() -> None:
     )
     control.configure(settings)
     # Modo 6, E-Trace, sincronização por pacotes, sem contexto.
-    check_equal(bus.registers[0x1000], 0x00410061)
-    check_equal(bus.registers[0x1008], 1 << 4)
-    check_equal(bus.registers[0x1010], 0x00080002)
+    assert bus.registers[0x1000] == 0x00410061
+    assert bus.registers[0x1008] == 1 << 4
+    assert bus.registers[0x1010] == 0x00080002
     control.start(stop_on_wrap=True)
-    check_equal(bus.registers[0x1000] & 0b111, 0b111)
-    check_equal(bus.registers[0x2000] & ~0b1000, 0x103)
+    assert bus.registers[0x1000] & 0b111 == 0b111
+    assert bus.registers[0x2000] & ~0b1000 == 0x103
     control.stop()
-    check_equal(bus.registers[0x1000] & 0b110, 0)
-    check_false(bus.registers[0x2000] & 0b10)
+    assert bus.registers[0x1000] & 0b110 == 0
+    assert not bus.registers[0x2000] & 0b10
 
 
 def test_control_enables_the_context_the_platform_has() -> None:
@@ -224,7 +220,7 @@ def test_control_enables_the_context_the_platform_has() -> None:
     bus = FakeBus(0, 0x2000)
     settings = settings_from({"DBG_TRACE_CONTEXT_BITS": 32})
     tc.TraceControl(bus, 0, 0x2000).configure(settings)
-    check_equal(bus.registers[0], 0x00410261)
+    assert bus.registers[0] == 0x00410261
 
 
 def test_control_options_choose_mode_and_optimizations() -> None:
@@ -236,8 +232,8 @@ def test_control_options_choose_mode_and_optimizations() -> None:
         settings,
         {"mode": "btm", "sequential-jump": "true", "all-jumps": "false"},
     )
-    check_equal(bus.registers[0], 0x01410031)
-    check_equal(bus.registers[0x8], 1 << 2)
+    assert bus.registers[0] == 0x01410031
+    assert bus.registers[0x8] == 1 << 2
     with pytest.raises(ValueError, match="unknown trace option"):
         control.configure(settings, {"fast": "true"})
     btm = settings_from(
@@ -252,7 +248,7 @@ def test_control_configures_an_ntrace_history_mode() -> None:
     bus = FakeBus(0, 0x2000)
     settings = settings_from({"DBG_TRACE_FORMAT": "NTRACE"})
     tc.TraceControl(bus, 0, 0x2000).configure(settings)
-    check_equal(bus.registers[0], 0x01410061)
+    assert bus.registers[0] == 0x01410061
 
 
 @pytest.mark.parametrize(
@@ -267,8 +263,8 @@ def test_control_collects_oldest_first(
     bus.sram = [1, 2, 3, 4]
     bus.registers[0x2020] = pointer
     data, found = tc.TraceControl(bus, 0x1000, 0x2000).collect()
-    check_equal(data, b"".join(w.to_bytes(4, "little") for w in expected))
-    check_equal(found, wrapped)
+    assert data == b"".join(w.to_bytes(4, "little") for w in expected)
+    assert found == wrapped
 
 
 def test_openocd_bus_speaks_the_tcl_protocol() -> None:
@@ -286,23 +282,23 @@ def test_openocd_bus_speaks_the_tcl_protocol() -> None:
     worker = threading.Thread(target=answer)
     worker.start()
     bus = tc.OpenOcdBus(port=server.getsockname()[1])
-    check_equal(bus.read32(0x10), 42)
+    assert bus.read32(0x10) == 42
     bus.write32(0x10, 3)
     with pytest.raises(OSError, match="no target"):
         bus.read32(0)
     bus.close()
     worker.join()
     server.close()
-    check(b"read_memory 0x10 32 1" in seen[0])
-    check(b"write_memory 0x10 32 0x3" in seen[1])
+    assert b"read_memory 0x10 32 1" in seen[0]
+    assert b"write_memory 0x10 32 0x3" in seen[1]
 
 
 def test_addr2line_output_and_reports(tmp_path: Path) -> None:
     """Lê o `addr2line` e escreve a saída."""
     text = "0x80000000\nmain\n/src/a.c:7 (discriminator 1)\n"
     locations = parse(text + "0x80000002\n??\n??:?\n")
-    check_equal(locations[BASE], tc.Location("/src/a.c", 7, "main"))
-    check_equal(locations[BASE + 2].line, 0)
+    assert locations[BASE] == tc.Location("/src/a.c", 7, "main")
+    assert locations[BASE + 2].line == 0
     program = tc.load_program(write_elf(tmp_path / "a.elf", words(0x8082)))
     events: list[tc.Event] = [
         tc.Retired(BASE),
@@ -313,20 +309,20 @@ def test_addr2line_output_and_reports(tmp_path: Path) -> None:
         tc.DataAccess("load", 0x10, 1, 4),
     ]
     rows = as_text(events, locations)
-    check_equal(rows[0], "0x80000000  /src/a.c:7  main")
-    check("epc=0x80000000" in rows[1])
-    check_equal(rows[2], "-- trace lost: overflow")
-    check_equal(rows[3], "-- trap cause=- value=0x0 epc=-")
-    check("time=5" in rows[4])
-    check("load address=0x10" in rows[5])
+    assert rows[0] == "0x80000000  /src/a.c:7  main"
+    assert "epc=0x80000000" in rows[1]
+    assert rows[2] == "-- trace lost: overflow"
+    assert rows[3] == "-- trap cause=- value=0x0 epc=-"
+    assert "time=5" in rows[4]
+    assert "load address=0x10" in rows[5]
     first = as_json(events, locations, program)[0]
-    check('"insn": 32898' in first)
-    check('"line": 7' in first)
+    assert '"insn": 32898' in first
+    assert '"line": 7' in first
 
 
 def test_locate_without_addresses_runs_nothing(tmp_path: Path) -> None:
     """Sem endereços não roda nada."""
-    check_false(tc.locate(tmp_path / "a.elf", [], "missing"))
+    assert not tc.locate(tmp_path / "a.elf", [], "missing")
 
 
 def test_missing_protocol_package_is_an_error(
@@ -350,8 +346,8 @@ def test_cli_reports_a_bad_option(
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit) as stop:
         main()
-    check_equal(stop.value.code, 2)
-    check("trace:" in capsys.readouterr().err)
+    assert stop.value.code == 2
+    assert "trace:" in capsys.readouterr().err
 
 
 def test_decode_ends_quietly_on_a_closed_pipe(
@@ -386,9 +382,9 @@ def test_decode_ends_quietly_on_a_closed_pipe(
 
 def test_the_double_extension_takes_the_zcm_encoding() -> None:
     """Num programa com `D`, `0xA002` é um `c.fsdsp`, não um `cm.jt`."""
-    check_equal(instruction.decode(0, 0xA002).kind, tc.Kind.TABLE_JUMP)
+    assert instruction.decode(0, 0xA002).kind == tc.Kind.TABLE_JUMP
     found = instruction.decode(0, 0xA002, zcm=False)
-    check_equal(found.kind, tc.Kind.OTHER)
+    assert found.kind == tc.Kind.OTHER
 
 
 @pytest.mark.parametrize(
@@ -405,7 +401,7 @@ def test_the_elf_says_whether_it_has_zcm(
     """A arquitetura gravada no ELF decide a codificação."""
     path = write_elf(tmp_path / "a.elf", words(0x9002))
     add_attributes(path, arch)
-    check_equal(tc.load_program(path).zcm, zcm)
+    assert tc.load_program(path).zcm == zcm
 
 
 def _of_another_machine(data: bytes) -> bytes:
@@ -442,10 +438,7 @@ def test_program_refuses_a_cut_wide_instruction() -> None:
 def test_addr2line_keeps_a_path_with_spaces() -> None:
     """Só o discriminador sai da linha."""
     text = "0x10\nmain\n/src/Meu Projeto/main.c:7 (discriminator 1)\n"
-    check_equal(
-        parse(text)[0x10],
-        Location("/src/Meu Projeto/main.c", 7, "main"),
-    )
+    assert parse(text)[0x10] == Location("/src/Meu Projeto/main.c", 7, "main")
 
 
 def test_compare_skips_the_events_of_a_decoded_trace(tmp_path: Path) -> None:
@@ -455,7 +448,7 @@ def test_compare_skips_the_events_of_a_decoded_trace(tmp_path: Path) -> None:
         '{"event": "context", "privilege": 3}\n{"pc": 0, "insn": 19}\n',
         encoding="utf-8",
     )
-    check_equal([r.pc for r in parse_hw_trace(path)], [0])
+    assert [r.pc for r in parse_hw_trace(path)] == [0]
 
 
 def test_the_jump_table_may_be_in_read_only_data(tmp_path: Path) -> None:
@@ -466,7 +459,7 @@ def test_the_jump_table_may_be_in_read_only_data(tmp_path: Path) -> None:
     program = tc.load_program(elf)
     program.set_jvt(BASE + 0x1000 - 4 * 32)
     found = program.instruction(BASE)
-    check_equal((found.kind, found.offset), (tc.Kind.JUMP, 2))
+    assert (found.kind, found.offset) == (tc.Kind.JUMP, 2)
     with pytest.raises(ValueError, match="no code at"):
         program.instruction(BASE + 0x1000)
 
@@ -476,7 +469,7 @@ def test_only_the_attributes_say_the_architecture(tmp_path: Path) -> None:
     path = write_elf(tmp_path / "a.elf", words(0x9002))
     path.write_bytes(path.read_bytes() + b"rv32i2p1_d2p2\0")
     add_attributes(path, b"rv32i2p1_zca1p0_zcmt1p0")
-    check(tc.load_program(path).zcm)
+    assert tc.load_program(path).zcm
 
 
 def test_stop_drains_the_funnel_before_the_sink() -> None:
@@ -487,7 +480,7 @@ def test_stop_drains_the_funnel_before_the_sink() -> None:
     bus.registers[0x2000] = 0b11
     control.stop()
     order = [(a, v & 0b10) for a, v in bus.writes if a in (0x2000, 0x3000)]
-    check_equal(order, [(0x3000, 0), (0x2000, 0), (0x3000, 2)])
+    assert order == [(0x3000, 0), (0x2000, 0), (0x3000, 2)]
 
 
 @pytest.mark.parametrize("port", [0, 65536])
@@ -519,5 +512,5 @@ def test_cli_refuses_a_bad_target_argument(
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit) as stop:
         main()
-    check_equal(stop.value.code, 2)
-    check(f"argument {option}: invalid" in capsys.readouterr().err)
+    assert stop.value.code == 2
+    assert f"argument {option}: invalid" in capsys.readouterr().err

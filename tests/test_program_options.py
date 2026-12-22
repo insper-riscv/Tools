@@ -13,10 +13,6 @@ from pathlib import Path
 import pytest
 from multifpga_support import FIXTURES
 from support import (
-    check,
-    check_equal,
-    check_in,
-    check_not_in,
     write_config,
 )
 
@@ -74,7 +70,7 @@ def _tcl_log(script: Path, args: str, tmp: Path) -> list[str]:
         env={**os.environ, "ARGS": args, "SCRIPT": str(script)},
         timeout=NO_LIMIT,
     )
-    check_equal(done.returncode, 0, done.stdout + done.stderr)
+    assert done.returncode == 0, done.stdout + done.stderr
     return done.stdout.splitlines()
 
 
@@ -99,8 +95,8 @@ def test_the_compile_script_does_what_the_synth_script_does(
     shutil.copy(HAND / "de0-cv_synth.tcl", tmp_path / "de0-cv_synth.tcl")
     before = _tcl_log(tmp_path / "de0-cv_synth.tcl", old, tmp_path)
     after = _tcl_log(program_core.COMPILE_TCL, new, tmp_path)
-    check_equal(after, before)
-    check_in("project_open de0-cv", after)
+    assert after == before
+    assert "project_open de0-cv" in after
 
 
 @pytest.mark.skipif(TCLSH is None, reason="tclsh not installed")
@@ -108,16 +104,16 @@ def test_fit_and_sta_run_the_stages_in_order(tmp_path: Path) -> None:
     """`fit` soma o ajuste e `sta` soma a análise de tempo."""
     fit = _tcl_log(program_core.COMPILE_TCL, "p 5 fit", tmp_path)
     sta = _tcl_log(program_core.COMPILE_TCL, "p 5 sta", tmp_path)
-    check_equal(
-        fit[-3:-1], ["execute_module -tool map", "execute_module -tool fit"]
-    )
-    check_equal(
-        sta[-4:-1],
+    assert fit[-3:-1] == [
+        "execute_module -tool map",
+        "execute_module -tool fit",
+    ]
+    assert sta[-4:-1] == (
         [
             "execute_module -tool map",
             "execute_module -tool fit",
             "execute_module -tool sta",
-        ],
+        ]
     )
 
 
@@ -141,20 +137,24 @@ def test_the_compile_script_refuses_bad_arguments(
         },
         timeout=NO_LIMIT,
     )
-    check_equal(done.returncode, 2)
-    check_in("Erro", done.stdout)
+    assert done.returncode == 2
+    assert "Erro" in done.stdout
 
 
 def test_the_compile_command_without_options_is_the_direct_flow() -> None:
     """Sem opções novas a compilação é exatamente a de antes."""
-    check_equal(
-        compile_command("de0-cv", CompileOptions()),
-        ["quartus_sh", "--flow", "compile", "de0-cv"],
-    )
-    check_equal(
-        compile_command("de0-cv", CompileOptions(compile_only=True)),
-        ["quartus_sh", "--flow", "compile", "de0-cv"],
-    )
+    assert compile_command("de0-cv", CompileOptions()) == [
+        "quartus_sh",
+        "--flow",
+        "compile",
+        "de0-cv",
+    ]
+    assert compile_command("de0-cv", CompileOptions(compile_only=True)) == [
+        "quartus_sh",
+        "--flow",
+        "compile",
+        "de0-cv",
+    ]
 
 
 def test_the_compile_command_with_options_uses_the_script() -> None:
@@ -165,29 +165,27 @@ def test_the_compile_command_with_options_uses_the_script() -> None:
             seed=3, generics=(("HPM_WIDTH", 40),), stop_after="map"
         ),
     )
-    check_equal(
-        command[:3], ["quartus_sh", "-t", str(program_core.COMPILE_TCL)]
-    )
-    check_equal(command[3:], ["p", "3", "map", "HPM_WIDTH=40"])
-    check_equal(
-        compile_command("p", CompileOptions(stop_after="fit"))[4:6],
-        ["5", "fit"],
-    )
+    assert command[:3] == ["quartus_sh", "-t", str(program_core.COMPILE_TCL)]
+    assert command[3:] == ["p", "3", "map", "HPM_WIDTH=40"]
+    assert compile_command("p", CompileOptions(stop_after="fit"))[4:6] == [
+        "5",
+        "fit",
+    ]
 
 
 def test_generics_are_parsed_and_checked() -> None:
     """Só NOME=INTEIRO é aceito."""
-    check_equal(parse_generics(["A=1", "B_2=30"]), (("A", 1), ("B_2", 30)))
+    assert parse_generics(["A=1", "B_2=30"]) == (("A", 1), ("B_2", 30))
     with pytest.raises(ValueError, match="NAME=INTEGER"):
         parse_generics(["A=x"])
 
 
 def test_programming_follows_the_options() -> None:
     """Só compilar e qualquer ponto de parada pulam o programador."""
-    check(CompileOptions().programs)
-    check(CompileOptions(seed=4).programs)
-    check(not CompileOptions(compile_only=True).programs)
-    check(not CompileOptions(stop_after="map").programs)
+    assert CompileOptions().programs
+    assert CompileOptions(seed=4).programs
+    assert not CompileOptions(compile_only=True).programs
+    assert not CompileOptions(stop_after="map").programs
 
 
 def test_the_chain_compiles_then_programs_unless_compile_only(
@@ -200,20 +198,20 @@ def test_the_chain_compiles_then_programs_unless_compile_only(
         "USB-Blaster [1-2]", tmp_path, "de0-cv", "x.sof", []
     )
     full_reconfigure(project, None)
-    check_in("quartus_pgm", seen[-1][-1])
+    assert "quartus_pgm" in seen[-1][-1]
     full_reconfigure(project, None, options=CompileOptions(compile_only=True))
-    check_not_in("quartus_pgm", seen[-1][-1])
+    assert "quartus_pgm" not in seen[-1][-1]
     full_reconfigure(project, None, options=CompileOptions(seed=9))
-    check_in("compile.tcl de0-cv 9 full", seen[-1][-1])
-    check_in("quartus_pgm", seen[-1][-1])
+    assert "compile.tcl de0-cv 9 full" in seen[-1][-1]
+    assert "quartus_pgm" in seen[-1][-1]
 
 
 def _fake_tools(directory: Path, log: Path) -> None:
     """Põe `jtagconfig` e `quartus_pgm` de mentira à frente no PATH."""
     directory.mkdir()
     (directory / "jtagconfig").write_text(
-        "#!/bin/sh\necho '1) USB-Blaster [1-2]'\n"
-        "echo '  02B050DD   5CE(BA4|FA4)'\n"
+        "#!/bin/sh\necho '1) USB-Blaster [1-2]'\necho '  02B050DD   "
+        "5CE(BA4|FA4)'\n"
     )
     (directory / "quartus_pgm").write_text(f'#!/bin/sh\necho "$@" > {log}\n')
     for tool in directory.iterdir():
@@ -244,9 +242,9 @@ def test_program_only_runs_what_the_program_script_runs(
         "PATH", f"{tmp_path / 'bin2'}{os.pathsep}{os.environ['PATH']}"
     )
     program_only("USB-Blaster [1-2]", project, "output_files/de0-cv.sof")
-    check_equal(
-        new_log.read_text().replace(str(project) + "/", ""),
-        old_log.read_text(),
+    assert (
+        new_log.read_text().replace(str(project) + "/", "")
+        == old_log.read_text()
     )
 
 
@@ -306,10 +304,10 @@ def test_program_compile_only_needs_no_mif_and_no_cable(
         _args(tmp_path, compile_only=True, seed=4, generic=["HPM_COUNTERS=4"])
     )
     project, options = calls[0]
-    check_equal(project.hardware_name, "")
-    check_equal(project.project_dir, tmp_path / "proj")
-    check_equal(options.seed, 4)
-    check_equal(options.generics, (("HPM_COUNTERS", 4),))
+    assert project.hardware_name == ""
+    assert project.project_dir == tmp_path / "proj"
+    assert options.seed == 4
+    assert options.generics == (("HPM_COUNTERS", 4),)
 
 
 def test_program_programs_through_the_selected_cable(
@@ -327,7 +325,7 @@ def test_program_programs_through_the_selected_cable(
     monkeypatch.setattr(board_cmd, "jtag_link", link)
     monkeypatch.setattr(quartus_program, "full_reconfigure", record)
     board_cmd.cmd_program(_args(tmp_path, mif="rom.mif"))
-    check_equal(calls[0].hardware_name, "USB-Blaster [1-2]")
+    assert calls[0].hardware_name == "USB-Blaster [1-2]"
 
 
 def test_program_without_mif_or_compile_only_fails(tmp_path: Path) -> None:
@@ -367,7 +365,7 @@ def test_program_writes_the_generated_project_first(
         },
     )
     board_cmd.cmd_program(args)
-    check_equal(order, ["generate", "compile"])
-    check_equal(seen[0].platform, "plat.yaml")
-    check_equal(seen[0].out, "build")
-    check_equal(seen[0].seed, 3)
+    assert order == ["generate", "compile"]
+    assert seen[0].platform == "plat.yaml"
+    assert seen[0].out == "build"
+    assert seen[0].seed == 3

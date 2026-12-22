@@ -10,13 +10,6 @@ from new_project_support import (
     platform_source,
     workspace_of,
 )
-from support import (
-    check,
-    check_equal,
-    check_false,
-    check_in,
-    check_not_in,
-)
 
 from riscv_tools import cli
 from riscv_tools.board_generate.core import Generated, GenerateRequest
@@ -73,7 +66,7 @@ def fake_top(monkeypatch: pytest.MonkeyPatch) -> None:
     """Troca a geração do projeto de placa por um topo pequeno."""
 
     def render(request: GenerateRequest) -> Generated:
-        check(request.platform_file.is_file())
+        assert request.platform_file.is_file()
         return Generated("n", "f", {"top.vhd": TOP}, [], None)
 
     monkeypatch.setattr(build_module, "generate", render)
@@ -87,9 +80,9 @@ def _platform(root: Path, folder: Path) -> dict[str, Any]:
 
 def test_sizes_are_read_in_bytes() -> None:
     """`64K`, `1M` e números simples viram bytes."""
-    check_equal(parse_size("64K"), 65536)
-    check_equal(parse_size("1m"), 1 << 20)
-    check_equal(parse_size("4096"), 4096)
+    assert parse_size("64K") == 65536
+    assert parse_size("1m") == 1 << 20
+    assert parse_size("4096") == 4096
 
 
 @pytest.mark.parametrize("text", ["", "0", "K", "1G", "-4K", "6.5K"])
@@ -101,9 +94,9 @@ def test_a_malformed_size_is_refused(text: str) -> None:
 
 def test_caches_are_a_size_or_off() -> None:
     """`off` e `0` desligam a cache. Um número é o tamanho em bits."""
-    check_equal(parse_cache("off"), 0)
-    check_equal(parse_cache("0"), 0)
-    check_equal(parse_cache("32768"), 32768)
+    assert parse_cache("off") == 0
+    assert parse_cache("0") == 0
+    assert parse_cache("32768") == 32768
     with pytest.raises(ValueError, match="cache"):
         parse_cache("big")
 
@@ -131,57 +124,54 @@ def test_the_choices_are_checked_against_the_catalog() -> None:
 
 def test_the_host_words_sit_at_the_top_of_the_ram() -> None:
     """`stdout`, `tohost` e `fromhost` seguem o fim da RAM."""
-    check_equal(
-        reserved_bases(0x40000000, 64 * 1024),
+    assert reserved_bases(0x40000000, 64 * 1024) == (
         {
             "stdout": 0x4000FBE0,
             "tohost": 0x4000FFE8,
             "fromhost": 0x4000FFF0,
-        },
+        }
     )
 
 
 def test_the_flash_splits_into_two_banks_of_whole_sectors() -> None:
     """Bancos iguais se os setores dividem, senão A leva a sobra."""
     even = instr_banks(0x1000, 64 * 1024, 4096)
-    check_equal(
-        [(b.name, b.base, b.size) for b in even][1], ("B", 0x9000, 32768)
-    )
+    assert [(b.name, b.base, b.size) for b in even][1] == ("B", 0x9000, 32768)
     odd = instr_banks(0x1000, 60 * 1024, 4096)
-    check_equal([b.size for b in odd], [32768, 28672])
+    assert [b.size for b in odd] == [32768, 28672]
 
 
 def test_the_platform_is_written_from_the_choices(tmp_path: Path) -> None:
     """Nenhuma plataforma é lida. O arquivo segue a spec e a placa."""
     root = workspace_of(tmp_path)
     created = create_platform(root, SPEC)
-    check_equal(created.folder, Path("src/cyclone-v/demo-64k"))
+    assert created.folder == Path("src/cyclone-v/demo-64k")
     data = _platform(root, created.folder)
-    check_equal(data["boards"], ["de0-cv"])
-    check_equal(data["top"], "Project/demo_64k_board")
+    assert data["boards"] == ["de0-cv"]
+    assert data["top"] == "Project/demo_64k_board"
     instructions = data["memory"]["instructions"][0]
-    check_equal(instructions["size"], "64K")
-    check_not_in("cache", instructions)
+    assert instructions["size"] == "64K"
+    assert "cache" not in instructions
     ram = data["memory"]["data"][0]
-    check_equal((ram["type"], ram["size"]), ("sdram", "64K"))
-    check_equal(ram["cache"]["size_bits"], 16384)
-    check_equal(data["reserved"]["tohost"]["base"], 0x4000FFE8)
-    check_equal(data["clocks"]["mem"]["mhz"], 100)
-    check_equal(list(data["peripherals"]), ["UART"])
-    check_equal(data["io"], {})
-    check_not_in("interrupts", data)
-    check_not_in("Interrupts", data["core"]["extensions"])
-    check_in("bank_specs", data["generate"])
+    assert (ram["type"], ram["size"]) == ("sdram", "64K")
+    assert ram["cache"]["size_bits"] == 16384
+    assert data["reserved"]["tohost"]["base"] == 0x4000FFE8
+    assert data["clocks"]["mem"]["mhz"] == 100
+    assert list(data["peripherals"]) == ["UART"]
+    assert not data["io"]
+    assert "interrupts" not in data
+    assert "Interrupts" not in data["core"]["extensions"]
+    assert "bank_specs" in data["generate"]
     boot = root / created.folder / "runtime/boot_memory.S"
-    check_in('"../../../../Platform/src/boot/boot_core.S"', boot.read_text())
+    assert '"../../../../Platform/src/boot/boot_core.S"' in boot.read_text()
     config = yaml.safe_load(
         (root / created.folder / "config.yaml").read_text()
     )
-    check_equal(config["extends"], "../../../Platform/config/data-sdram.yaml")
-    check_equal(
-        config["paths"]["sources"],
-        ["Platform/runtime/_exit.c", "Platform/runtime/jtag/stdio.c"],
-    )
+    assert config["extends"] == "../../../Platform/config/data-sdram.yaml"
+    assert config["paths"]["sources"] == [
+        "Platform/runtime/_exit.c",
+        "Platform/runtime/jtag/stdio.c",
+    ]
 
 
 def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
@@ -194,9 +184,9 @@ def test_the_clint_brings_the_interrupts(tmp_path: Path) -> None:
     )
     data = _platform(root, create_platform(root, spec).folder)
     for name in ("Interrupts", "Sscofpmf", "AccessFaults"):
-        check_in(name, data["core"]["extensions"])
-    check_equal(data["interrupts"]["sources"][0]["name"], "UART_JTAG")
-    check_equal(list(data["peripherals"]), ["UART", "CLINT", "PLIC"])
+        assert name in data["core"]["extensions"]
+    assert data["interrupts"]["sources"][0]["name"] == "UART_JTAG"
+    assert list(data["peripherals"]) == ["UART", "CLINT", "PLIC"]
 
 
 def test_the_console_on_pins_takes_its_stdio(tmp_path: Path) -> None:
@@ -217,10 +207,10 @@ def test_the_console_on_pins_takes_its_stdio(tmp_path: Path) -> None:
     )
     folder = create_platform(root, spec).folder
     data = _platform(root, folder)
-    check_equal(data["console"], "pins")
-    check_equal(data["interrupts"]["sources"][0], {"name": "UART", "id": 1})
+    assert data["console"] == "pins"
+    assert data["interrupts"]["sources"][0] == {"name": "UART", "id": 1}
     config = yaml.safe_load((root / folder / "config.yaml").read_text())
-    check_in("Platform/runtime/pins/stdio.c", config["paths"]["sources"])
+    assert "Platform/runtime/pins/stdio.c" in config["paths"]["sources"]
 
 
 @pytest.mark.parametrize(
@@ -247,9 +237,9 @@ def test_a_core_without_csrs_has_no_interrupts(tmp_path: Path) -> None:
         peripherals=("clint", "plic"),
     )
     data = _platform(root, create_platform(root, spec).folder)
-    check_in("Zifencei", data["core"]["extensions"])
-    check_not_in("Interrupts", data["core"]["extensions"])
-    check_not_in("interrupts", data)
+    assert "Zifencei" in data["core"]["extensions"]
+    assert "Interrupts" not in data["core"]["extensions"]
+    assert "interrupts" not in data
 
 
 def test_a_hardware_project_has_no_program_files(tmp_path: Path) -> None:
@@ -257,15 +247,13 @@ def test_a_hardware_project_has_no_program_files(tmp_path: Path) -> None:
     root = workspace_of(tmp_path)
     spec = ProjectSpec(name="hw", board="de0-cv", software=False)
     folder = root / create_platform(root, spec).folder
-    check_false((folder / "config.yaml").exists())
-    check_false((folder / "runtime").exists())
+    assert not (folder / "config.yaml").exists()
+    assert not (folder / "runtime").exists()
     data = yaml.safe_load((folder / "platform.yaml").read_text())
-    check_equal(sorted(data["generate"]), ["config_pkg", "vhdl"])
+    assert sorted(data["generate"]) == ["config_pkg", "vhdl"]
     manifest = Manifest("hw", "hw", "de0-cv", ".", "src/cyclone-v/hw")
     found = check_files(root, manifest)
-    check_equal(
-        [item.name for item in found], ["src/cyclone-v/hw/platform.yaml"]
-    )
+    assert [item.name for item in found] == ["src/cyclone-v/hw/platform.yaml"]
 
 
 def test_the_components_follow_the_rendered_top(tmp_path: Path) -> None:
@@ -273,14 +261,15 @@ def test_the_components_follow_the_rendered_top(tmp_path: Path) -> None:
     root = workspace_of(tmp_path)
     create_platform(root, SPEC)
     data = yaml.safe_load((root / "paths.yaml").read_text())
-    check_equal(data["repository"], "Project")
-    check_equal(
-        data["provides"]["demo_64k_board"]["requires"],
-        ["Platform/soc", "demo_64k_map", "Memory/boot_memory"],
-    )
-    check_equal(
-        data["provides"]["demo_64k_map"]["sources"][0],
-        "src/cyclone-v/demo-64k/config_pkg.vhd",
+    assert data["repository"] == "Project"
+    assert data["provides"]["demo_64k_board"]["requires"] == [
+        "Platform/soc",
+        "demo_64k_map",
+        "Memory/boot_memory",
+    ]
+    assert (
+        data["provides"]["demo_64k_map"]["sources"][0]
+        == "src/cyclone-v/demo-64k/config_pkg.vhd"
     )
 
 
@@ -294,7 +283,7 @@ def test_a_unit_declared_by_the_files_is_not_required(
         "top.vhd": "use work.boot_memory.all;",
         "pkg.vhd": "package boot_memory is end;",
     }
-    check_equal(top_requires(root, files, ("x",)), ("x",))
+    assert top_requires(root, files, ("x",)) == ("x",)
 
 
 def test_a_second_platform_joins_the_same_paths(tmp_path: Path) -> None:
@@ -303,15 +292,15 @@ def test_a_second_platform_joins_the_same_paths(tmp_path: Path) -> None:
     create_platform(root, SPEC)
     create_platform(root, ProjectSpec(name="other", board="de0-cv"))
     data = yaml.safe_load((root / "paths.yaml").read_text())
-    check_equal(len(data["provides"]), 4)
+    assert len(data["provides"]) == 4
 
 
 def test_a_component_is_not_listed_twice() -> None:
     """Um nome já listado é recusado, e uma seção ausente também."""
     text = new_paths("Project") + "tree: {}\n"
     once = register_paths(text, (NewComponent("a_map", ()),))
-    check_in("tree: {}", once)
-    check_equal(list(yaml.safe_load(once)["provides"]), ["a_map"])
+    assert "tree: {}" in once
+    assert list(yaml.safe_load(once)["provides"]) == ["a_map"]
     with pytest.raises(FileExistsError):
         register_paths(once, (NewComponent("a_map", ()),))
     with pytest.raises(ValueError, match="provides"):
@@ -341,8 +330,8 @@ def test_nothing_is_written_when_a_choice_is_refused(
     spec = ProjectSpec(**{**SPEC.__dict__, **change})
     with pytest.raises(ValueError, match=message):
         create_platform(root, spec)
-    check_false((root / "src").exists())
-    check_false((root / "paths.yaml").exists())
+    assert not (root / "src").exists()
+    assert not (root / "paths.yaml").exists()
 
 
 def test_a_failed_rendering_leaves_no_platform(
@@ -357,8 +346,8 @@ def test_a_failed_rendering_leaves_no_platform(
     monkeypatch.setattr(build_module, "generate", fail)
     with pytest.raises(ValueError, match="no pins"):
         create_platform(root, SPEC)
-    check_false((root / "src/cyclone-v/demo-64k").exists())
-    check_false((root / "paths.yaml").exists())
+    assert not (root / "src/cyclone-v/demo-64k").exists()
+    assert not (root / "paths.yaml").exists()
 
 
 def test_the_workspace_takes_the_modules_the_platform_records(
@@ -369,15 +358,15 @@ def test_the_workspace_takes_the_modules_the_platform_records(
     target = tmp_path / "project" / "hardware"
     fetch_workspace(str(tmp_path / "remote/Platform"), target)
     for name, sha in shas.items():
-        check_equal(git(target / name, "rev-parse", "HEAD"), sha)
-        check((target / name / name).is_file())
+        assert git(target / name, "rev-parse", "HEAD") == sha
+        assert (target / name / name).is_file()
     status = git(target, "submodule", "status")
-    check_equal(len(status.splitlines()), 1 + len(MODULES))
-    check_not_in("\n-", f"\n{status}")
-    check_in("path = Platform", (target / ".gitmodules").read_text())
+    assert len(status.splitlines()) == 1 + len(MODULES)
+    assert "\n-" not in f"\n{status}"
+    assert "path = Platform" in (target / ".gitmodules").read_text()
     for name in MODULES:
-        check_false((target / "Platform" / name).exists())
-    check_equal(git(target / "Platform", "status", "--short"), "")
+        assert not (target / "Platform" / name).exists()
+    assert git(target / "Platform", "status", "--short") == ""
     with pytest.raises(FileExistsError):
         fetch_workspace(str(tmp_path / "remote/Platform"), target)
 
@@ -424,9 +413,9 @@ def test_the_command_prints_the_help(
     root = workspace_of(tmp_path / "hardware")
     _run(monkeypatch, root, NAME, "--profile", "rv32im", "--lang", lang)
     out = capsys.readouterr().out
-    check_in(heading, out)
-    check_not_in(absent, out)
-    check_in("src/cyclone-v/demo-64k/platform.yaml", out)
+    assert heading in out
+    assert absent not in out
+    assert "src/cyclone-v/demo-64k/platform.yaml" in out
 
 
 def test_the_command_writes_the_manifest_and_the_launcher(
@@ -437,18 +426,18 @@ def test_the_command_writes_the_manifest_and_the_launcher(
     _run(monkeypatch, root, "Meu Projeto Ação", "--profile", "rv32im")
     folder = root / "src/cyclone-v/meu-projeto-acao"
     text = (folder / "platform.yaml").read_text(encoding="utf-8")
-    check_in("# Platform Meu Projeto Ação (meu-projeto-acao)", text)
+    assert "# Platform Meu Projeto Ação (meu-projeto-acao)" in text
     data = yaml.safe_load((tmp_path / "project.yaml").read_text("utf-8"))
-    check_equal(data["name"], "Meu Projeto Ação")
-    check_equal(data["slug"], "meu-projeto-acao")
-    check_equal(data["repo"], "hardware")
-    check_equal(data["platform"], "src/cyclone-v/meu-projeto-acao")
+    assert data["name"] == "Meu Projeto Ação"
+    assert data["slug"] == "meu-projeto-acao"
+    assert data["repo"] == "hardware"
+    assert data["platform"] == "src/cyclone-v/meu-projeto-acao"
     readme = (tmp_path / "README.md").read_text(encoding="utf-8")
-    check_in("# Meu Projeto Ação", readme)
-    check((tmp_path / "rt").is_file())
+    assert "# Meu Projeto Ação" in readme
+    assert (tmp_path / "rt").is_file()
     config = yaml.safe_load((folder / "config.yaml").read_text())
-    check_equal(config["quartus"]["project_name"], "meu_projeto_acao_de0_cv")
-    check_equal(config["quartus"]["display_digits"], 6)
+    assert config["quartus"]["project_name"] == "meu_projeto_acao_de0_cv"
+    assert config["quartus"]["display_digits"] == 6
 
 
 @pytest.mark.parametrize(
@@ -464,10 +453,10 @@ def test_a_dangerous_name_is_refused_before_anything_is_written(
     root = workspace_of(tmp_path / "hardware")
     with pytest.raises(SystemExit) as stop:
         _run(monkeypatch, root, name)
-    check_equal(stop.value.code, 1)
-    check_in("project name", capsys.readouterr().err)
-    check_false((tmp_path / "project.yaml").exists())
-    check_false((root / "src").exists())
+    assert stop.value.code == 1
+    assert "project name" in capsys.readouterr().err
+    assert not (tmp_path / "project.yaml").exists()
+    assert not (root / "src").exists()
 
 
 @pytest.mark.parametrize(
@@ -484,8 +473,8 @@ def test_a_dangerous_name_is_refused_before_anything_is_written(
 )
 def test_a_name_gives_a_slug(title: str, slug: str) -> None:
     """Caixa, acento, espaço, sublinhado e hífen são normalizados."""
-    check_equal(slugify(title), slug)
-    check_equal(check_title(title), title.strip(" "))
+    assert slugify(title) == slug
+    assert check_title(title) == title.strip(" ")
 
 
 @pytest.mark.parametrize(
@@ -540,8 +529,8 @@ def test_an_existing_project_folder_is_refused_with_the_slug(
     monkeypatch.setattr("sys.argv", argv)
     with pytest.raises(SystemExit) as stop:
         cli.main()
-    check_equal(stop.value.code, 1)
-    check_in("'meu-projeto'", capsys.readouterr().err)
+    assert stop.value.code == 1
+    assert "'meu-projeto'" in capsys.readouterr().err
 
 
 def test_the_positional_name_is_gone(
@@ -567,34 +556,35 @@ def test_a_simulation_has_no_board_and_names_the_sim_targets(
         data_bytes=32 * 1024,
     )
     created = create_platform(root, spec)
-    check_equal(created.folder, Path("src/simulation/sim"))
+    assert created.folder == Path("src/simulation/sim")
     data = _platform(root, created.folder)
-    check_equal(data["target"], "simulation")
-    check_not_in("boards", data)
-    check_equal(data["memory"]["data"][0]["type"], "onchip")
-    check_equal(data["memory"]["data"][0]["size"], "32K")
-    check_not_in("instr_banks", data)
-    check_equal(data["interrupts"]["clock_hz"], 10000000)
-    check_not_in("bank_specs", data["generate"])
+    assert data["target"] == "simulation"
+    assert "boards" not in data
+    assert data["memory"]["data"][0]["type"] == "onchip"
+    assert data["memory"]["data"][0]["size"] == "32K"
+    assert "instr_banks" not in data
+    assert data["interrupts"]["clock_hz"] == 10000000
+    assert "bank_specs" not in data["generate"]
     config = yaml.safe_load(
         (root / created.folder / "config.yaml").read_text()
     )
-    check_equal(config["extends"], "../../../Platform/config/simulation.yaml")
-    check_equal(
-        config["sim"]["targets"],
-        ["Project/sim_map", "Platform/modular_sim_top"],
-    )
-    check_equal(
-        sorted(config["sim"]["parameters"]),
-        ["HAS_SWITCHES", "HAS_TIMER", "HAS_UART_JTAG"],
-    )
+    assert config["extends"] == "../../../Platform/config/simulation.yaml"
+    assert config["sim"]["targets"] == [
+        "Project/sim_map",
+        "Platform/modular_sim_top",
+    ]
+    assert sorted(config["sim"]["parameters"]) == [
+        "HAS_SWITCHES",
+        "HAS_TIMER",
+        "HAS_UART_JTAG",
+    ]
     boot = (root / created.folder / "runtime/boot_memory.S").read_text()
-    check_not_in("instr_banks.h", boot)
+    assert "instr_banks.h" not in boot
     paths = yaml.safe_load((root / "paths.yaml").read_text())
-    check_equal(list(paths["provides"]), ["sim_map"])
-    check_in(
-        "src/simulation/sim/modular_map_pkg.vhd",
-        paths["provides"]["sim_map"]["sources"],
+    assert list(paths["provides"]) == ["sim_map"]
+    assert (
+        "src/simulation/sim/modular_map_pkg.vhd"
+        in paths["provides"]["sim_map"]["sources"]
     )
 
 
@@ -619,11 +609,10 @@ def test_what_a_simulation_does_not_have_is_refused(
 def test_the_sim_sources_follow_the_targets(tmp_path: Path) -> None:
     """`sim.targets` se resolve nos arquivos dos componentes."""
     root = workspace_of(tmp_path)
-    check_equal(
-        sim_sources({"targets": ["Memory/boot_memory"]}, root),
-        ["Memory/boot_memory.vhd"],
-    )
-    check_equal(sim_sources({"vhdl_sources": ["a.vhd"]}, root), ["a.vhd"])
+    assert sim_sources({"targets": ["Memory/boot_memory"]}, root) == [
+        "Memory/boot_memory.vhd"
+    ]
+    assert sim_sources({"vhdl_sources": ["a.vhd"]}, root) == ["a.vhd"]
 
 
 def test_the_specs_names_do_not_state_the_core(tmp_path: Path) -> None:
@@ -633,16 +622,16 @@ def test_the_specs_names_do_not_state_the_core(tmp_path: Path) -> None:
     data = _platform(root, created.folder)
     runtime = f"{created.folder.as_posix()}/runtime"
     specs = data["generate"]["specs"]["path"]
-    check_equal(specs, f"{runtime}/rv-fpga.specs")
+    assert specs == f"{runtime}/rv-fpga.specs"
     banks = [bank["path"] for bank in data["generate"]["bank_specs"]]
-    check_equal(
-        banks,
-        [f"{runtime}/rv-fpga-bank-a.specs", f"{runtime}/rv-fpga-bank-b.specs"],
-    )
+    assert banks == [
+        f"{runtime}/rv-fpga-bank-a.specs",
+        f"{runtime}/rv-fpga-bank-b.specs",
+    ]
     config = yaml.safe_load(
         (root / created.folder / "config.yaml").read_text()
     )
-    check_equal(config["toolchain"]["specs"], banks[0])
+    assert config["toolchain"]["specs"] == banks[0]
 
 
 def test_the_board_project_is_generated_without_the_boot_image(
@@ -652,4 +641,4 @@ def test_the_board_project_is_generated_without_the_boot_image(
     root = workspace_of(tmp_path)
     created = create_platform(root, SPEC)
     steps = dict(generation_steps(root, created, SPEC.board))
-    check_equal("--no-boot-image" in steps["Quartus project"], True)
+    assert ("--no-boot-image" in steps["Quartus project"]) is True

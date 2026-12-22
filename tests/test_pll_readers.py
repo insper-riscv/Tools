@@ -3,7 +3,6 @@
 from fractions import Fraction
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools.board_clocks import ClockRole
 from riscv_tools.board_equivalence import HandWritten, compare
@@ -30,8 +29,8 @@ def _pll_of(hand: str, generated: str) -> bool:
 
 def test_a_different_altpll_frequency_is_reported() -> None:
     """O relatório não acha mais todo `altpll` equivalente."""
-    check(not _pll_of(_altpll(50), _altpll(75)))
-    check(_pll_of(_altpll(50), _altpll(50)))
+    assert not _pll_of(_altpll(50), _altpll(75))
+    assert _pll_of(_altpll(50), _altpll(50))
 
 
 def test_the_megawizard_defparam_is_read() -> None:
@@ -42,12 +41,12 @@ def test_the_megawizard_defparam_is_read() -> None:
         'altpll_component.clk0_phase_shift = "0",\n'
         "altpll_component.inclk0_input_frequency = 20000,\n"
     )
-    check(_pll_of(hand, _altpll(75)))
+    assert _pll_of(hand, _altpll(75))
 
 
 def test_an_unknown_pll_is_not_equivalent() -> None:
     """Um texto sem saída reconhecida não pode passar."""
-    check(not _pll_of("module other; endmodule\n", _altpll(50)))
+    assert not _pll_of("module other; endmodule\n", _altpll(50))
 
 
 def test_quoted_names_are_the_same_pins() -> None:
@@ -58,7 +57,7 @@ def test_quoted_names_are_the_same_pins() -> None:
         "-to LED[0]\n"
     )
     quoted = bare.replace("LED[0]", '"LED[0]"')
-    check_equal(pins_of(quoted), pins_of(bare))
+    assert pins_of(quoted) == pins_of(bare)
 
 
 def test_altpll_refuses_more_than_five_outputs() -> None:
@@ -67,4 +66,4 @@ def test_altpll_refuses_more_than_five_outputs() -> None:
     family = {**PLL, "outputs_max": 6}
     with pytest.raises(PllError, match="5 clock outputs") as raised:
         generate_pll("pll", Fraction(50), roles, family, "Cyclone IV E")
-    check_in("6", str(raised.value))
+    assert "6" in str(raised.value)

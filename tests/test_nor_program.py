@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from support import check_equal
 
 from riscv_tools import bin_to_image, cli, nor_program
 from riscv_tools.cli import board_cmd
@@ -23,15 +22,15 @@ CFG = {
 def test_the_layout_keeps_the_job_below_the_image() -> None:
     """O job fica 32 bytes antes da imagem, dentro da RAM."""
     layout = nor_program.layout_of(CFG)
-    check_equal(layout.image - layout.job, 32)
-    check_equal(layout.ram_end, 0x44000000)
-    check_equal(layout.program, 0x40100000)
+    assert layout.image - layout.job == 32
+    assert layout.ram_end == 0x44000000
+    assert layout.program == 0x40100000
 
 
 def test_the_data_of_the_programmer_ends_at_the_stdout_buffer() -> None:
     """O linker pode usar a RAM até o buffer de stdout."""
     layout = nor_program.layout_of(CFG)
-    check_equal(layout.data + layout.data_size, 0x43FFFBE0)
+    assert layout.data + layout.data_size == 0x43FFFBE0
 
 
 def test_the_bank_image_is_the_header_and_the_payload_in_whole_pages() -> None:
@@ -39,9 +38,9 @@ def test_the_bank_image_is_the_header_and_the_payload_in_whole_pages() -> None:
     words = [0] * 2048
     words[1024 : 1024 + 5] = [0x52564946, 300, 0, 1, 0]
     image = nor_program.load_bank_image(words, 0x1000)
-    check_equal(len(image), 768)
-    check_equal(image[:4], bytes.fromhex("46495652"))
-    check_equal(image[256 + 300 :], b"\xff" * (768 - 556))
+    assert len(image) == 768
+    assert image[:4] == bytes.fromhex("46495652")
+    assert image[256 + 300 :] == b"\xff" * (768 - 556)
 
 
 def test_an_image_without_header_page_is_refused() -> None:
@@ -52,9 +51,7 @@ def test_an_image_without_header_page_is_refused() -> None:
 
 def test_the_words_of_a_block_are_padded_with_ff() -> None:
     """Um bloco que acaba em meia palavra é completado com 0xFF."""
-    check_equal(
-        core.words_of(b"\x01\x02\x03\x04\x05"), [0x04030201, 0xFFFFFF05]
-    )
+    assert core.words_of(b"\x01\x02\x03\x04\x05") == [0x04030201, 0xFFFFFF05]
 
 
 def _magic_reads(monkeypatch: pytest.MonkeyPatch, word: int) -> None:
@@ -119,4 +116,4 @@ def test_write_rom_finds_the_programmer_under_the_root(
     cli.main()
 
     programmer = tmp_path / "build/nor_programmer/nor_programmer.bin"
-    check_equal(seen, [programmer])
+    assert seen == [programmer]

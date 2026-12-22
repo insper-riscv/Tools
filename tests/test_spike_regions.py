@@ -3,7 +3,6 @@
 from typing import Any
 
 import pytest
-from support import check_equal
 
 from riscv_tools.cli.toolchain import spike_target
 
@@ -33,4 +32,4 @@ def test_the_instruction_memory_is_covered_where_it_is_linked(
 ) -> None:
     """O Spike recebe a ROM no armazenamento e no endereço dela."""
     target = spike_target(_config(**instr), "rv32i")
-    check_equal(target.mem_regions, [*expected, DATA])
+    assert target.mem_regions == [*expected, DATA]
