@@ -8,6 +8,7 @@ Mudanças já integradas à `main` que ainda não têm versão publicada entram 
 
 ### 1.1. Alterado
 
+- Os testes afirmam com `assert` no lugar dos `check_*` de `tests/support.py`, com `S101` e `PLR2004` liberadas em `tests/` pelo `per-file-ignores`, e o pytest passa a mostrar os valores comparados; o CI publica o relatório de cobertura como artefato.
 - O `CODEOWNERS` passa a ter o time `@insper-riscv/maintainers` como dono, no lugar de usuários.
 
 ## 2. 2.12.9 (2026-12-21)
