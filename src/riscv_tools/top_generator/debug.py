@@ -8,7 +8,7 @@ cadeia às portas `i_debug_*`.
 from typing import Any, cast
 
 from riscv_tools.board_ports.debug import DEBUG_PORTS, ROLE
-from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
+from riscv_tools.core_map.core_profile import CORE_PARAMETERS
 from riscv_tools.top_generator.spec import TopSpec, role_ports
 
 # Índice do nó Virtual JTAG da depuração; o 0 é o carregador da memória

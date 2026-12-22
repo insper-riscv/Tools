@@ -48,7 +48,7 @@ escolha então vem de `--memory`).
 
 `offset` (opcional, só `sdram`) é o byte do chip onde o segmento começa.
 Dois segmentos que dividem o chip o dão nos dois (veja
-`riscv_tools.memory_map.chip_split`).
+`riscv_tools.memory_choice.chip_split`).
 
 A primeira memória de instruções começa onde a memória de boot termina
 (com os bancos A e B, também no próximo setor da flash), e uma `base`

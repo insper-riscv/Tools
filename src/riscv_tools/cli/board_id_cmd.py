@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+from riscv_tools import run_overrides
 from riscv_tools.board import (
     BoardBusyError,
     BoardError,
@@ -55,7 +56,7 @@ def _request(args: argparse.Namespace) -> Request:
     Cada escolha que o subcomando deixa em aberto vem da opção global ou
     da variável de ambiente dela.
     """
-    override = override_request()
+    override = override_request(run_overrides.current())
     platform = Path(args.platform) if args.platform else None
     board, allowed = platform_choice(platform)
     return Request(

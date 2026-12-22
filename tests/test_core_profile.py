@@ -5,10 +5,10 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check_equal, check_in, profile_matrix
+from support import check_equal, check_in, profile_matrix, set_override
 
-from riscv_tools.memory_map import load_platform, set_override
-from riscv_tools.memory_map.core_profile import legacy_to_core, normalize
+from riscv_tools.core_map.core_profile import legacy_to_core, normalize
+from riscv_tools.memory_map import load_platform
 
 MATRIX = profile_matrix("rv32i", "rv32e", "rv64i")
 

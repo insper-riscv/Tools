@@ -6,7 +6,7 @@ import pytest
 from support import check_equal, check_in
 
 from riscv_tools import check_names
-from riscv_tools.memory_map.config_pkg import parse_overrides
+from riscv_tools.config_package.config_pkg import parse_overrides
 from riscv_tools.process import run_tool
 
 

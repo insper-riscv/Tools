@@ -6,10 +6,10 @@ mesmo jeito, para que o que um recusa o outro também recuse.
 
 from typing import Any
 
-from riscv_tools.memory_map import interrupts
-from riscv_tools.memory_map import memory as memory_choice
+from riscv_tools.core_map.profile import xlen_of
+from riscv_tools.interrupt_map import interrupts
+from riscv_tools.memory_choice import memory as memory_choice
 from riscv_tools.memory_map.core import address_bits
-from riscv_tools.memory_map.profile import xlen_of
 
 
 def needs_profile(platform: dict[str, Any], wanted: dict[str, Any]) -> bool:

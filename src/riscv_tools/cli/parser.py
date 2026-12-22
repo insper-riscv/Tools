@@ -1,10 +1,11 @@
 """O leitor de argumentos e o ponto de entrada `main`."""
 
 import argparse
+import logging
 import sys
 from importlib.metadata import version
 
-from riscv_tools.board.runtime import set_override as set_board_override
+from riscv_tools import log_setup, run_overrides
 from riscv_tools.cli.errors import EXPECTED
 from riscv_tools.cli.parser_app import add_app_commands
 from riscv_tools.cli.parser_asic import add_asic_commands
@@ -24,9 +25,9 @@ from riscv_tools.cli.parser_project import add_project_command
 from riscv_tools.cli.parser_run import add_run_commands
 from riscv_tools.cli.parser_tools import add_tool_commands
 from riscv_tools.cli.parser_trace import add_trace_commands
-from riscv_tools.memory_map.memory import set_override as set_memory_override
-from riscv_tools.memory_map.profile import set_override as set_profile_override
+from riscv_tools.memory_choice.memory import parse_override
 from riscv_tools.quartus_root import prepend_to_path
+from riscv_tools.run_overrides import RunOverrides
 
 _COMMANDS_WITHOUT_CONFIG = frozenset(
     {
@@ -67,6 +68,8 @@ _COMMANDS_WITHOUT_CONFIG = frozenset(
     }
 )
 _WITHOUT_CONFIG_TEXT = ", ".join(sorted(_COMMANDS_WITHOUT_CONFIG))
+LOG = logging.getLogger(__name__)
+
 _DESCRIPTION = f"""Command-line entry point of ``riscv-tools``.
 
 Usage: ``riscv-tools --config <config.yaml> <subcommand> ...``.
@@ -146,6 +149,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Force the JTAG cable name; the IDCODE is still checked "
         "(RISCV_TOOLS_CABLE)",
     )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="count",
+        default=0,
+        help="Show diagnostics on stderr (twice for debug), such as the "
+        "external programs that run",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="count",
+        default=0,
+        help="Show only errors on stderr",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     add_build_commands(sub)
     add_board_commands(sub)
@@ -186,17 +204,25 @@ def main() -> None:
     prepend_to_path()
     parser = build_parser()
     args = parser.parse_args(sys.argv[1:])
-    set_profile_override(args.profile)
-    set_board_override(
-        args.select_board, args.select_board_id, args.select_cable
-    )
+    log_setup.configure(args.verbose, args.quiet)
+    LOG.debug("command %s", args.command)
     try:
-        set_memory_override(args.memory)
+        memory = None if args.memory is None else parse_override(args.memory)
     except ValueError as error:
         parser.error(str(error))
+    run_overrides.activate(
+        RunOverrides(
+            profile=args.profile,
+            memory=memory,
+            board=args.select_board,
+            board_id=args.select_board_id,
+            cable=args.select_cable,
+        )
+    )
     if args.command not in _COMMANDS_WITHOUT_CONFIG and args.config is None:
         parser.error("--config is required for this subcommand")
     try:
         args.func(args)
     except EXPECTED as error:
+        LOG.debug("command failed", exc_info=True)
         sys.exit(f"riscv-tools {args.command}: {error}")

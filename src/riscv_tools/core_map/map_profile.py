@@ -7,8 +7,8 @@ O pacote do mapa leva `RVE` e uma constante para cada extensão do core
 from pathlib import Path
 from typing import Any
 
+from riscv_tools.core_map.profile import SWITCHES, resolve, with_implied
 from riscv_tools.extensions import TABLE
-from riscv_tools.memory_map.profile import SWITCHES, resolve, with_implied
 
 _NAMES = {e.switch: e.name for e in TABLE.extensions}
 

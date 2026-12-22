@@ -6,7 +6,7 @@ from typing import Any, cast
 
 from support import check_equal
 
-from riscv_tools.memory_map.irq_lines import listed_lines
+from riscv_tools.interrupt_map.irq_lines import listed_lines
 from riscv_tools.rtl_names import RtlNames
 from riscv_tools.sim_runner.generics import to_declared
 from riscv_tools.top_generator.generics import irq_generics

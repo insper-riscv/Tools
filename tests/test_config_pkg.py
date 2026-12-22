@@ -15,20 +15,20 @@ from support import (
     check_not_in,
     dump_platform,
     profile_matrix,
+    set_override,
 )
 
 from riscv_tools import cli
+from riscv_tools.config_package.config_pkg import (
+    parse_overrides,
+    render_variant,
+)
 from riscv_tools.memory_map import (
     check_all,
     check_memory_map,
     load_platform,
     render_all,
-    set_override,
     write_all,
-)
-from riscv_tools.memory_map.config_pkg import (
-    parse_overrides,
-    render_variant,
 )
 
 REAL = Path(__file__).resolve().parent / "fixtures" / "real_platform"

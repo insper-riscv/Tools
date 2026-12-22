@@ -13,10 +13,10 @@ from support import (
     write_full_matrix,
 )
 
+from riscv_tools.config_package.config_pkg import render_variant
 from riscv_tools.extensions import TABLE, load_table
 from riscv_tools.extensions.table import TABLE_FILE
 from riscv_tools.extensions.vhdl import profile_asserts, switch_of
-from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
 
 # O que a DE0-CV precisa ligar para atender o RVI20U32.

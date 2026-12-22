@@ -48,7 +48,7 @@ As letras do nome seguem a ordem das extensões. Cada base se combina com todos 
 
 Uma extensão sem `base_letter` nem `absent_token` acrescenta `_<nome em minúsculas>` ao nome do perfil. Uma regra que cita uma extensão que não está na lista, um nome repetido ou uma extensão sem `config_key` nem `base_letter` falha ao ler a especificação. Um nome que as regras excluem, como `rv32` quando `requires_any` exige I ou E, não é um perfil.
 
-A exclusão entre M e Zmmul, ou entre Zicsr e os contadores, é de nomeação: cada combinação tem um só nome. O `config_pkg` de um perfil liga o que a extensão escolhida contém ([memory_map](memory_map.md)).
+A exclusão entre M e Zmmul, ou entre Zicsr e os contadores, é de nomeação: cada combinação tem um só nome. O `config_pkg` de um perfil liga o que a extensão escolhida contém ([config_package](config_package.md)).
 
 ## 2. Uso
 

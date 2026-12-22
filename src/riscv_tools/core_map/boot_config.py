@@ -27,11 +27,11 @@ aplicação e o ponto de espera não é montado.
 import re
 from typing import Any
 
+from riscv_tools.core_map.core_profile import EXTRAS, KNOWN
+from riscv_tools.core_map.march import extension_names, platform_core
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.combine import closure
 from riscv_tools.memory_map.core import platform_dict
-from riscv_tools.memory_map.core_profile import EXTRAS, KNOWN
-from riscv_tools.memory_map.march import extension_names, platform_core
 
 # Todas as extensões e extras que o bloco `core` aceita, na ordem em que
 # o cabeçalho as escreve.

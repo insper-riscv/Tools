@@ -22,7 +22,7 @@ O fonte de cada teste declara os requisitos de build/execução em comentários 
 | `none` (padrão) | `-nostdlib` | Funciona com qualquer toolchain. Um teste que precisa de `malloc` ou algo parecido o obtém do `paths.syscalls` do próprio projeto. |
 | `picolibc` | `--specs=picolibc.specs -Wl,--no-gc-sections` | Para um GCC configurado com picolibc, como o que o `manual/GCC_SETUP.md` do Infra compila. `strlen`, `memcpy`, `printf` e o resto vêm da picolibc. |
 
-O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. A biblioteca linkada é o multilib que o `-march` e o `-mabi` do teste selecionam (ver [`memory_map`](memory_map.md), seção 4.1). Sem um multilib para o par, ela pode usar instruções que o núcleo não tem.
+O código de startup continua sendo o `crt0.S` do próprio projeto (`-nostartfiles` nos dois casos). O `picolibc.specs` liga o `--gc-sections`, que descarta toda seção que um link script não mantém nem alcança a partir da entrada, então ele é desligado de novo. A biblioteca linkada é o multilib que o `-march` e o `-mabi` do teste selecionam (ver [`core_map`](core_map.md), seção 1.1). Sem um multilib para o par, ela pode usar instruções que o núcleo não tem.
 
 Quando o teste liga uma biblioteca C, o cache de bibliotecas está ativo (seção 5 de [`libs_build`](libs_build.md)) e a imagem não traz pré-compilada a do `-march` do teste, o `compile` a gera com [`build-libs`](libs_build.md) e passa as opções dela antes das pastas da imagem. O compile usa `-g`.
 
@@ -36,7 +36,7 @@ Quando o teste liga uma biblioteca C, o cache de bibliotecas está ativo (seçã
 | Norma | ISO/IEC 14882:2024 (C++23), `-std=gnu++23 -Wall -Wextra -Werror` |
 | Flags extras | `toolchain.cxx_options`, uma lista só para fontes C++, como `["-fno-exceptions", "-fno-rtti"]` |
 | Specs, sem `toolchain.specs` | `--specs=picolibcpp.specs --crt0=hosted`, que liga `crtbegin.o` e `crtend.o` e faz o `main` que retorna chamar `exit`, e o linker script `picolibcpp.ld` (`-T`, salvo `paths.linker_script`) |
-| Specs, com `toolchain.specs` | O arquivo gerado com `cxx: true` (ver [`memory_map`](memory_map.md)), que já traz tudo isso |
+| Specs, com `toolchain.specs` | O arquivo gerado com `cxx: true` (ver [`runtime_map`](runtime_map.md)), que já traz tudo isso |
 | Fontes C do projeto | Os de `paths.sources` são compilados à parte, como C, e ligados ao teste; as flags só de C++ de `emulator.gcc_flags` ficam fora desse compile |
 
 O `crtbegin.o` registra os quadros de desenrolamento, e o `crtend.o` termina o `.eh_frame`. O `picolibc.specs` deixa os dois de fora, e sem eles um `throw` salta para o endereço 0 ou lê lixo no fim da tabela. Por isso o `crt0` do projeto (`paths.crt0`) não vale com C++, e o compile recusa essa combinação.
@@ -45,7 +45,7 @@ O `picolibc.specs` e um arquivo de specs que já o inclui não convivem na mesma
 
 Antes de compilar, o compile confere se a toolchain tem a `libstdc++.a` da variante (`-march` e `-mabi` do teste). Sem ela o teste falha com a mensagem `toolchain.cxx is true but the toolchain has no libstdc++.a for the variant -march=... -mabi=... (folder <multidir>): the toolchain must be built with libstdc++ for it`, e não com `cannot find -lstdc++` na ligação nem com `bits/c++config.h` ausente na compilação.
 
-A `libstdc++` pede ao runtime `getentropy`, `read`, `open` e `close` (pelo `std::random_device`, que todo programa com `new` ou exceção carrega) e as streams `stdout` e `stderr` (pelo tratador de `std::terminate`). As quatro funções saem prontas do `generate.syscalls` do [`memory_map`](memory_map.md), e as streams são as do `stdio.c` da plataforma.
+A `libstdc++` pede ao runtime `getentropy`, `read`, `open` e `close` (pelo `std::random_device`, que todo programa com `new` ou exceção carrega) e as streams `stdout` e `stderr` (pelo tratador de `std::terminate`). As quatro funções saem prontas do `generate.syscalls` do [`runtime_map`](runtime_map.md), e as streams são as do `stdio.c` da plataforma.
 
 Os atômicos ficam fora do escopo. O GCC não constrói a `libatomic` para `riscv32-unknown-elf`, então um `std::atomic` de 8 bytes, e qualquer `std::atomic` numa variante sem a extensão A, fica com `__atomic_*` sem definição na ligação.
 

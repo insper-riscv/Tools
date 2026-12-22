@@ -18,7 +18,7 @@ from riscv_tools.board_schema import (
     expand_group,
     parse_debug_pins,
 )
-from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
+from riscv_tools.core_map.core_profile import CORE_PARAMETERS
 
 _JTAG_VALUES = ("NONE", "PINS", "VIRTUAL")
 _JTAG_NEEDED = ("jtag.tck", "jtag.tms", "jtag.tdi", "jtag.tdo")

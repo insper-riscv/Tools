@@ -14,7 +14,7 @@ pela JTAG e existe sempre.
 
 Com as duas origens no mestre I, um `flash_arbiter` as junta, um pedido
 por vez. O endereço de cada origem é levado ao endereço do chip pelo
-`offset` da região (ver `riscv_tools.memory_map.chip_split`): uma
+`offset` da região (ver `riscv_tools.memory_choice.chip_split`): uma
 constante nos bits altos quando o deslocamento é alinhado e um somador
 de constante caso contrário. Uma região sem `offset` mantém o endereço
 do SoC, como antes.
@@ -28,9 +28,9 @@ import re
 from typing import Any, cast
 
 from riscv_tools.board_ports import Port
-from riscv_tools.memory_map import chip_split
-from riscv_tools.memory_map import memory as memory_choice
-from riscv_tools.memory_map.chip_split import ChipWindow
+from riscv_tools.memory_choice import chip_split
+from riscv_tools.memory_choice import memory as memory_choice
+from riscv_tools.memory_choice.chip_split import ChipWindow
 from riscv_tools.memory_map.parts import (
     data_parts,
     data_sdram_part,

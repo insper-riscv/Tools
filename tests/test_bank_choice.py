@@ -15,7 +15,7 @@ from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.problems import Checked
 from riscv_tools.app_api.yaml_doc import Change
 from riscv_tools.board_generate.core import Generated, GenerateRequest
-from riscv_tools.memory_map.banks import bank_step
+from riscv_tools.memory_choice.banks import bank_step
 from riscv_tools.memory_map.config_view import config_from_platform
 from riscv_tools.new_project import ProjectSpec, create_platform
 from riscv_tools.new_project import build as build_module

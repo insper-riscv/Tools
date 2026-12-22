@@ -16,6 +16,8 @@ This document is generated from the argument parser of `riscv-tools`, and the te
 | `--board` | `SELECT_BOARD` | Board to use, in place of the `board:` of the platform (RISCV_TOOLS_BOARD) |
 | `--board-id` | `SELECT_BOARD_ID` | Entry of the host inventory to use (RISCV_TOOLS_BOARD_ID) |
 | `--cable` | `SELECT_CABLE` | Force the JTAG cable name; the IDCODE is still checked (RISCV_TOOLS_CABLE) |
+| `-v, --verbose` |  | Show diagnostics on stderr (twice for debug), such as the external programs that run |
+| `-q, --quiet` |  | Show only errors on stderr |
 
 ## 2. Commands
 

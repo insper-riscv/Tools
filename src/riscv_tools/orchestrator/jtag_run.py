@@ -11,6 +11,8 @@ from riscv_tools import (
     quartus_program,
     rom_writer,
 )
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import InstrOrigin
 from riscv_tools.jtag import JtagLink
 
 
@@ -102,7 +104,7 @@ def reconfigure_with_rom(
             target=cfg["quartus"]["instr_mif_target"],
             path=mif_path,
             emulated=tuple(instruction_images.emulated_of(cfg)),
-            origin=int(cfg.get("memory", {}).get("instr_origin") or 0),
+            origin=int(view(cfg, "memory", InstrOrigin).instr_origin or 0),
         ),
     )
 

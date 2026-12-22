@@ -15,13 +15,13 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.core_map.core_profile import LETTERS, NAME_ORDER
 from riscv_tools.fit_estimate import (
     CacheSpec,
     HpmSpec,
     IsaSpec,
     ProfileSpec,
 )
-from riscv_tools.memory_map.core_profile import LETTERS, NAME_ORDER
 
 DEFAULT_HPM_COUNTERS = 29
 DEFAULT_HPM_WIDTH = 64

@@ -3,10 +3,10 @@
 from typing import Any, cast
 
 from riscv_tools.board_clocks import ClockPlan
-from riscv_tools.memory_map import memory as memory_choice
-from riscv_tools.memory_map.irq_lines import IRQ_GENERICS, listed_lines
+from riscv_tools.interrupt_map.irq_lines import IRQ_GENERICS, listed_lines
+from riscv_tools.interrupt_map.timers import soc_timer
+from riscv_tools.memory_choice import memory as memory_choice
 from riscv_tools.memory_map.parts import direct_window
-from riscv_tools.memory_map.timers import soc_timer
 from riscv_tools.rtl_names import RtlNames
 from riscv_tools.top_generator.spec import (
     TopSpec,

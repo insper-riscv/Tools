@@ -14,6 +14,8 @@ from support import (
     write_full_matrix,
 )
 
+from riscv_tools.config_package.config_pkg import render_variant
+from riscv_tools.core_map.march import march_of, multilib_of
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.combine import canonical
 from riscv_tools.extensions.parameters import (
@@ -23,9 +25,7 @@ from riscv_tools.extensions.parameters import (
     load_parameter_rules,
     load_parameters,
 )
-from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
-from riscv_tools.memory_map.march import march_of, multilib_of
 
 # Largura de linha que o estilo de VHDL aceita.
 _VHDL_COLUMNS = 120

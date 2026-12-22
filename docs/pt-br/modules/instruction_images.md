@@ -6,7 +6,7 @@ Reparte a imagem do programa entre várias memórias de instrução.
 
 ## 1. Função
 
-Com várias memórias de instrução (seção 7.6 de [memory_map](memory_map.md)), o programa é ligado no conjunto delas e o `.mif` dele tem a palavra 0 no endereço 0 do mapa. Este módulo dá a cada bloco do FPGA o seu arquivo e limita a gravação em execução.
+Com várias memórias de instrução (seção 2.6 de [`memory_choice`](memory_choice.md)), o programa é ligado no conjunto delas e o `.mif` dele tem a palavra 0 no endereço 0 do mapa. Este módulo dá a cada bloco do FPGA o seu arquivo e limita a gravação em execução.
 
 ## 2. Imagens do projeto
 

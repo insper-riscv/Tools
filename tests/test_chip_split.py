@@ -8,7 +8,8 @@ import yaml
 from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.board_schema import SchemaError, parse_platform_fields
-from riscv_tools.memory_map import chip_split, load_platform
+from riscv_tools.memory_choice import chip_split
+from riscv_tools.memory_map import load_platform
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.sdram_windows import (

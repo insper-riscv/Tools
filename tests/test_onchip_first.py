@@ -8,12 +8,12 @@ import yaml
 from multifpga_support import platform_file, top_of
 from support import check_equal, check_in, check_not_in
 
+from riscv_tools.config_package.config_pkg import render_variant
 from riscv_tools.memory_map import (
     config_from_platform,
     load_platform,
     validate_platform,
 )
-from riscv_tools.memory_map.config_pkg import render_variant
 from riscv_tools.memory_map.generate import render_vhdl
 from riscv_tools.memory_map.parts import direct_window, parts
 from riscv_tools.memory_map.symbol_table import symbol_table

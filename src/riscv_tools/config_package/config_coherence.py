@@ -11,9 +11,9 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools.memory_map.config_pkg import render_variant
+from riscv_tools.config_package.config_pkg import render_variant
+from riscv_tools.core_map.profile import SWITCHES
 from riscv_tools.memory_map.core import Mismatch, platform_dict
-from riscv_tools.memory_map.profile import SWITCHES
 
 # Pares do pacote do mapa e deste, com o fator do mapa em bytes.
 COHERENT_PAIRS = (

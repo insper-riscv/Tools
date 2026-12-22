@@ -37,10 +37,13 @@ interna.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools.memory_map import chip_split, host_map
-from riscv_tools.memory_map import memory as memory_choice
-from riscv_tools.memory_map.banks import bank_list
-from riscv_tools.memory_map.config_pkg import render_variant
+from riscv_tools.config_package.config_pkg import render_variant
+from riscv_tools.core_map.profile import resolve
+from riscv_tools.interrupt_map.irq_lines import listed_lines
+from riscv_tools.memory_choice import chip_split
+from riscv_tools.memory_choice import memory as memory_choice
+from riscv_tools.memory_choice.banks import bank_list
+from riscv_tools.memory_map import host_map
 from riscv_tools.memory_map.core import (
     DEFAULT_ADDRESS_BITS,
     address_bits,
@@ -51,9 +54,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_storage import flash_storage
-from riscv_tools.memory_map.irq_lines import listed_lines
 from riscv_tools.memory_map.parts import data_parts, parts
-from riscv_tools.memory_map.profile import resolve
 from riscv_tools.memory_map.storage import DATA, LUT, lut_memories
 
 DEFAULT_XLEN = 32

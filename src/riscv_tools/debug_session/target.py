@@ -8,17 +8,17 @@ vezes.
 from dataclasses import dataclass
 from pathlib import Path
 
+from riscv_tools.core_map.march import (
+    extension_names,
+    march_of,
+    platform_core,
+)
 from riscv_tools.memory_map.core import (
     load_platform,
     peripheral_list,
     platform_list,
 )
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.march import (
-    extension_names,
-    march_of,
-    platform_core,
-)
 
 #: Bytes, a partir do endereço 0, que o Debug Module do Spike ocupa.
 SPIKE_DEBUG_BYTES = 0x1000
