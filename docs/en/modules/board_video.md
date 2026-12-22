@@ -4,9 +4,9 @@ Resolves the video that a platform asks for on a board: it chooses the mode and 
 
 ## 1. Purpose
 
-The board package declares what the video output offers (`io.video` of the `board.yaml`), the catalog `boards/video-modes.yaml` keeps the timing of each mode once, and the platform asks for what it wants in `io.video` of the `platform.yaml`. This module joins the three and produces a `VideoPlan`, with the mode, the channel width and the framebuffer size. The three files are read by [board_schema](board_schema.md).
+The board package declares what the video output offers (`io.video` of the `board.yaml`), the catalog `boards/video-modes.yaml` keeps the timing of each mode once, and the platform asks for what it wants in `io.video` of the `platform.yaml`. This module joins the three and produces a video plan, with the mode, the channel width and the framebuffer size. The three files are read by [board_schema](board_schema.md).
 
-The `VideoPlan` keeps the size, the pixel format and the enlargement of the framebuffer in `framebuffer` (`FramebufferPlan`), and `plan.fb_width`, `plan.scale` and the others stay readable by their flat name.
+The video plan keeps the size, the pixel format and the enlargement of the framebuffer in `framebuffer`, and `plan.fb_width`, `plan.scale` and the others stay readable by their flat name.
 
 ## 2. Mode choice
 
@@ -20,7 +20,7 @@ The table lists the requests in order of precedence.
 | `width`, `height` and `aspect` | As `width` and `height`, and the proportion of the mode must be the requested one |
 | `refresh_hz` with a size or a proportion | Narrows the candidates to the requested rate |
 
-The porches of the resolved mode can be replaced with `h_front_porch`, `h_back_porch`, `v_front_porch` and `v_back_porch`: the visible area, the porches and the synchronism must keep the total of the mode, so a porch written alone makes the other take the rest, and a sum that differs is a `VideoError`. The values reach the `h_front_porch`, `h_back_porch`, `v_front_porch` and `v_back_porch` generics of the entity.
+The porches of the resolved mode can be replaced with `h_front_porch`, `h_back_porch`, `v_front_porch` and `v_back_porch`: the visible area, the porches and the synchronism must keep the total of the mode, so a porch written alone makes the other take the rest, and a sum that differs is a a video error. The values reach the `h_front_porch`, `h_back_porch`, `v_front_porch` and `v_back_porch` generics of the entity.
 
 A platform that lists the `VIDEO` peripheral in `peripherals` and does not write `io.video` asks for the default mode. The proportion of a mode is the ratio of width to height in lowest terms, so `1280x1024` is `5:4` and neither accepted proportion covers it.
 
@@ -61,7 +61,7 @@ The `scale` of `io.video` is the enlargement of each framebuffer pixel. Without 
 
 ## 4. Generics for the top
 
-`VideoPlan.generics()` writes the associations below, and `top_generator.video_generics` hands them over from the `TopSpec`. The `Generated` of `board_generate` carries the plan in `video`.
+`VideoPlan.generics()` writes the associations below, and `top_generator.video_generics` hands them over from the top specification. The `Generated` of `board_generate` carries the plan in `video`.
 
 | Generic | Value |
 | :--- | :--- |
@@ -91,12 +91,12 @@ The table lists the video outputs of the Terasic boards and the modes each one o
 
 ## 6. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_video.py` | Reading of the `video` role and of the catalog of modes, the platform request (including `16:9` without quotes), the mode choice, the rules V20 to V22, the generics and the catalog check |
-| `tests/test_board_video_generate.py` | The plan reaches `Generated`, the generated top does not change, the generics come out of the `TopSpec` and the generator refuses an impossible request |
-| `tests/test_video_clocks.py` | The `pixel` PLL output, the signal and wiring in the top, the `.sdc` domain, the source of the frequency and the serial clock of `hdmi_tmds` |
-| `tests/test_external_top.py` | The `video` peripheral gets the generics of the entity, with the video plan and the pixel format |
+| Behavior checked |
+| :--- |
+| Reading of the `video` role and of the catalog of modes, the platform request (including `16:9` without quotes), the mode choice, the rules V20 to V22, the generics and the catalog check |
+| The plan reaches `Generated`, the generated top does not change, the generics come out of the top specification and the generator refuses an impossible request |
+| The `pixel` PLL output, the signal and wiring in the top, the `.sdc` domain, the source of the frequency and the serial clock of `hdmi_tmds` |
+| The `video` peripheral gets the generics of the entity, with the video plan and the pixel format |
 
 ---
 

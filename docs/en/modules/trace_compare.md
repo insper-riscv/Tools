@@ -61,22 +61,22 @@ A masked value taints the registers that depend on it: the address and value of 
 
 ## 5. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_trace_compare.py::test_spike_log_reads_registers_memory_and_sizes` | The Spike log reader: pc, encoding, register, access and size. |
-| `tests/test_trace_compare.py::test_first_divergence_names_the_field` | The first field that differs is named. |
-| `tests/test_trace_compare.py::test_store_value_and_load_address_are_compared` | Store value and load address. |
-| `tests/test_trace_compare.py::test_a_design_that_stops_early_is_a_length_divergence` | A short design trace. |
-| `tests/test_trace_compare.py::test_extra_records_fail_only_in_strict_length` | Extra instructions after Spike's end. |
-| `tests/test_trace_compare.py::test_masked_csr_read_and_what_depends_on_it` | The CSR mask and the taint. |
-| `tests/test_trace_compare.py::test_branch_on_a_masked_value_explains_the_pc_divergence` | The note on a branch over a masked value. |
-| `tests/test_trace_compare.py::test_masked_mmio_load_is_counted` | The peripheral mask. |
-| `tests/test_trace_compare.py::test_interrupt_handler_is_skipped_up_to_mret` | The interrupt mask. |
-| `tests/test_trace_compare.py::test_trapped_instruction_of_the_design_is_skipped` | The design's `trap` record, which Spike lacks, is skipped and counted. |
-| `tests/test_trace_compare.py::test_rvfi_file_gives_register_access_and_events` | The RVFI reader: register, size and value from the mask, `trap` and `intr`. |
-| `tests/test_trace_compare.py::test_rvfi_file_with_a_bad_line_names_the_line` | A malformed line is named. |
-| `tests/test_trace_compare.py::test_cli_reads_the_rvfi_file` | `--hw-format rvfi` on the command line. |
-| `tests/test_trace_compare.py::test_cli_exit_status` | The exit statuses of the command. |
+| Behavior checked |
+| :--- |
+| The Spike log reader: pc, encoding, register, access and size. |
+| The first field that differs is named. |
+| Store value and load address. |
+| A short design trace. |
+| Extra instructions after Spike's end. |
+| The CSR mask and the taint. |
+| The note on a branch over a masked value. |
+| The peripheral mask. |
+| The interrupt mask. |
+| The design's `trap` record, which Spike lacks, is skipped and counted. |
+| The RVFI reader: register, size and value from the mask, `trap` and `intr`. |
+| A malformed line is named. |
+| `--hw-format rvfi` on the command line. |
+| The exit statuses of the command. |
 
 ---
 

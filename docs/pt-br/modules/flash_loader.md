@@ -28,7 +28,7 @@ $$\text{soma} = \sum_{i} \left( \text{palavra}_i + \text{endereço}_i \right) \b
 
 ## 4. Testes
 
-`tests/test_flash_loader.py` roda o módulo contra um substituto do script. Na placa, a suíte de hardware da plataforma `internal-mem` passa por ele.
+Os testes rodam o módulo contra um substituto do script. Na placa, a suíte de hardware da plataforma `internal-mem` passa por ele.
 
 ---
 

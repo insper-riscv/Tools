@@ -27,11 +27,11 @@ The PLL, the `.sdc` and the top read the same plan, so every clock is decided on
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_ports.py` | DE0-CV clock plan, chip cap (V7) and unmeasured phase |
-| `tests/test_eth_rgmii.py` | The clock requests of the RGMII, with and without the shift of `GTX_CLK` |
-| `tests/test_video_clocks.py` | `pixel` and `pixel_x5` PLL outputs, minimum period without the video clocks, source of the frequency and refusal of a mismatch |
+| Behavior checked |
+| :--- |
+| DE0-CV clock plan, chip cap (V7) and unmeasured phase |
+| The clock requests of the RGMII, with and without the shift of `GTX_CLK` |
+| `pixel` and `pixel_x5` PLL outputs, minimum period without the video clocks, source of the frequency and refusal of a mismatch |
 
 ---
 

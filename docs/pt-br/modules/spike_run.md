@@ -32,13 +32,13 @@ Um projeto com `emulator.sources` (ligadas no ELF com os `emulator.gcc_flags`) r
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_spike_run.py::test_run_elf_reports_pass_when_tohost_is_1` | `tohost = 1` é um pass com status de saída 0. |
-| `tests/test_spike_run.py::test_run_elf_reports_fail_when_tohost_is_3` | `tohost = 3` é um fail com status de saída 1. |
-| `tests/test_spike_run.py::test_run_elf_times_out_when_tohost_is_never_written` | Um teste que nunca escreve `tohost` é reportado como estouro de tempo. |
-| `tests/test_cli_compile.py::test_cmd_spike_run_passes_compiled_tests` | O `spike-run` reporta PASS para testes compilados a partir de um manifest. |
-| `tests/test_cli_compile.py::test_cmd_spike_run_rejects_a_test_missing_from_the_manifest` | `--only` com um nome desconhecido termina com erro. |
+| Comportamento verificado |
+| :--- |
+| `tohost = 1` é um pass com status de saída 0. |
+| `tohost = 3` é um fail com status de saída 1. |
+| Um teste que nunca escreve `tohost` é reportado como estouro de tempo. |
+| O `spike-run` reporta PASS para testes compilados a partir de um manifest. |
+| `--only` com um nome desconhecido termina com erro. |
 
 ## 5. Uso
 

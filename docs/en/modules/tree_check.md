@@ -101,71 +101,71 @@ The `--only` option restricts the check to the listed rules. A rule that does no
 
 ## 5. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_tree_check.py::test_a_conforming_tree_has_no_problem` | A tree that meets every rule passes. |
-| `tests/test_tree_check.py::test_standard_files_reports_each_missing_file` | Each missing standard file is reported by name. |
-| `tests/test_tree_check.py::test_common_components_needs_no_formal_folder` | The kind without proofs does not need `formal/run.py`. |
-| `tests/test_tree_check.py::test_the_shell_runner_still_counts_during_the_move` | A repository that still has `formal/run.sh` passes. |
-| `tests/test_tree_check.py::test_a_formal_kind_without_any_runner_is_reported` | With neither `run.py` nor `run.sh`, the reported problem names `formal/run.py`. |
-| `tests/test_tree_check.py::test_language_pairs_reports_a_missing_half` | A `README` without its English half is reported. |
-| `tests/test_tree_check.py::test_language_pairs_reports_a_document_without_its_mirror` | A document without its mirror in the other language is reported both ways. |
-| `tests/test_tree_check.py::test_vhdl_location_reports_a_file_outside_src` | A `.vhd` outside `src/` and `tests/vhdl/` fails. |
-| `tests/test_tree_check.py::test_vhdl_location_leaves_out_build_output_and_submodules` | Build output and submodule folders are not checked. |
-| `tests/test_tree_check.py::test_common_submodule_requires_the_mount_at_src_common` | Common-Components must be declared at `src/common`. |
-| `tests/test_tree_check.py::test_common_submodule_requires_the_right_repository` | The submodule at `src/common` must be Common-Components. |
-| `tests/test_tree_check.py::test_common_submodule_is_reported_without_gitmodules` | Without `.gitmodules`, the submodule is not mounted. |
-| `tests/test_submodule_exclusion.py::test_manifest_ignores_files_of_a_submodule` | The `manifest` rule does not ask for the files of a mounted submodule. |
-| `tests/test_submodule_exclusion.py::test_manifest_ignores_a_submodule_without_git` | A copy without `.git` also leaves out the submodule of `.gitmodules`. |
-| `tests/test_submodule_exclusion.py::test_coverage_and_location_ignore_a_submodule` | `entity-coverage` and `vhdl-location` skip the files of the submodule. |
-| `tests/test_submodule_exclusion.py::test_a_folder_that_is_not_a_submodule_is_still_checked` | Only the paths of `.gitmodules` are left out. |
-| `tests/test_tree_check.py::test_folder_names_reject_space_accent_and_capitals` | Space, accent and capitals in a folder name are reported. |
-| `tests/test_tree_check.py::test_folder_names_accept_the_identifiers_listed_in_paths_yaml` | The identifiers listed in `paths.yaml` keep their capitals. |
-| `tests/test_tree_check.py::test_folder_names_leave_out_vendor_code` | Third-party code keeps the names it came with. |
-| `tests/test_tree_check.py::test_rules_depend_on_the_kind` | The VHDL rules do not apply to the other kinds. |
-| `tests/test_tree_check.py::test_an_unknown_kind_or_rule_is_an_error` | A kind or rule that does not exist or apply fails. |
-| `tests/test_tree_check.py::test_cmd_check_tree_exit_status` | The command prints OK, or exits 1 listing the problems, or 2 on an unknown rule. |
-| `tests/test_tree_check.py::test_the_subcommand_is_registered_without_a_config` | The subcommand runs without `--config`. |
-| `tests/test_entity_coverage.py::test_coverage_runs_by_default_and_style_is_opt_in` | `entity-coverage` and `manifest` run by default on the VHDL kinds, and `vhdl-style` only with `--only`. |
-| `tests/test_entity_coverage.py::test_an_entity_with_its_test_passes` | A test with the entity as `toplevel` and its file in `sources` covers it. |
-| `tests/test_entity_coverage.py::test_a_testbench_named_after_the_entity_covers_it` | The `toplevel` `<name>_tb` counts as the entity. |
-| `tests/test_entity_coverage.py::test_an_entity_without_a_test_is_reported` | A system test that only lists the file does not cover the entity. |
-| `tests/test_entity_coverage.py::test_a_test_must_list_the_file_of_the_entity` | A `toplevel` without the file in `sources` fails. |
-| `tests/test_entity_coverage.py::test_models_ips_and_vendor_are_not_rtl` | Simulation models, IPs and `vendor/` need no test. |
-| `tests/test_entity_coverage.py::test_an_exception_needs_a_justification` | An exception needs its justification and a stale one fails. |
-| `tests/test_entity_coverage.py::test_a_named_proof_needs_its_file` | Each entity of the `formal` table needs the file of its proof. |
-| `tests/test_entity_coverage.py::test_a_proof_may_follow_the_other_names_or_be_named` | `<name>_props.sv`, `<name>/props.sv` and a file named in the table count as the proof. |
-| `tests/test_entity_coverage.py::test_an_exception_excuses_the_test_but_not_the_proof` | An exception excuses the entity test and keeps the proof required. |
-| `tests/test_ipxact_manifest.py::test_tree_manifest_rule_reports_them` | The `manifest` rule reports a malformed `interfaces` section. |
-| `tests/test_manifest_sources.py::test_without_provides_the_rule_is_silent` | Without the `provides` section, the `manifest` rule checks nothing. |
-| `tests/test_manifest_sources.py::test_a_complete_manifest_passes` | Each file listed once and existing passes. |
-| `tests/test_manifest_sources.py::test_unlisted_missing_duplicate_and_unknown` | A missing file, a file listed twice, a file with no component, an unknown requirement and a cycle are reported. |
-| `tests/test_manifest_sources.py::test_a_malformed_manifest_is_reported` | A component without `sources` and without `requires` is reported. |
-| `tests/test_manifest_sources.py::test_a_component_may_only_group_others` | A component without `sources` and with `requires` only groups and passes. |
-| `tests/test_provides_required.py::test_a_vhdl_repository_without_provides_fails` | A VHDL repository without the `provides` section fails. |
-| `tests/test_provides_required.py::test_a_missing_paths_yaml_fails_too` | Without `paths.yaml` there is no section either. |
-| `tests/test_provides_required.py::test_a_repository_with_provides_passes` | Declaring the section meets the rule on every kind. |
-| `tests/test_provides_required.py::test_a_malformed_section_is_left_to_the_manifest_rule` | A malformed section is a problem for the `manifest` rule, not an absence. |
-| `tests/test_provides_required.py::test_the_tree_section_can_opt_out` | `require_provides: false` waives the section on a VHDL kind. |
-| `tests/test_provides_required.py::test_the_tree_section_can_ask_for_other_kinds` | `require_provides: true` requires the section on a non-VHDL kind. |
-| `tests/test_provides_required.py::test_a_value_that_is_not_a_boolean_is_reported` | Only `true` or `false` is accepted. |
-| `tests/test_provides_required.py::test_the_default_run_includes_the_rule` | A `check-tree` without `--only` already catches the loss. |
-| `tests/test_entity_coverage.py::test_vhdl_style_runs_through_check_tree` | Naming `vhdl-style` in `--only` reports the deviations of the guide. |
-| `tests/test_tree_purity.py::test_a_portable_tree_passes` | A file that names no board, family or primitive passes. |
-| `tests/test_tree_purity.py::test_a_vendor_primitive_outside_a_vendor_folder_fails` | Each primitive of the data is reported with file and line. |
-| `tests/test_tree_purity.py::test_a_board_name_fails_in_any_spelling` | Case, hyphen, underscore and a missing separator are the same board. |
-| `tests/test_tree_purity.py::test_a_family_a_device_and_an_idcode_fail` | Family, device and JTAG IDCODE are board names too. |
-| `tests/test_tree_purity.py::test_a_vendor_folder_is_exempt_at_any_depth` | `altera/` and `boards/` may name vendor, family and board at any depth. |
-| `tests/test_tree_purity.py::test_a_word_that_only_looks_like_a_term_passes` | The word boundary lets `alteração` and `altera o valor` through. |
-| `tests/test_tree_purity.py::test_only_the_listed_suffixes_are_read` | Documents and board files are not RTL sources. |
-| `tests/test_tree_purity.py::test_the_first_line_and_the_count_are_reported` | Many hits of one term in a file make a single problem. |
-| `tests/test_tree_purity.py::test_an_exception_excuses_a_file_a_folder_or_a_pattern` | A path, a folder and a pattern cover the files they match. |
-| `tests/test_tree_purity.py::test_an_exception_needs_a_justification_and_a_file` | An exception without justification or without a file to excuse is a problem. |
-| `tests/test_tree_purity.py::test_the_repository_adds_terms_folders_and_suffixes` | `paths.yaml` adds to the data without replacing it. |
-| `tests/test_tree_purity.py::test_the_terms_come_from_the_data_file` | Changing `purity.yaml` changes the verdict: nothing is in the code. |
-| `tests/test_tree_purity.py::test_a_submodule_is_left_to_its_own_repository` | The folders of `.gitmodules` are left out. |
-| `tests/test_tree_purity.py::test_the_rule_is_opt_in_and_for_the_vhdl_kinds` | The default run leaves it out and the kinds without VHDL reject it. |
-| `tests/test_tree_purity.py::test_cmd_check_tree_runs_the_rule` | The command exits 1 with a `TREE purity` line, or 0 when clean. |
+| Behavior checked |
+| :--- |
+| A tree that meets every rule passes. |
+| Each missing standard file is reported by name. |
+| The kind without proofs does not need `formal/run.py`. |
+| A repository that still has `formal/run.sh` passes. |
+| With neither `run.py` nor `run.sh`, the reported problem names `formal/run.py`. |
+| A `README` without its English half is reported. |
+| A document without its mirror in the other language is reported both ways. |
+| A `.vhd` outside `src/` and `tests/vhdl/` fails. |
+| Build output and submodule folders are not checked. |
+| Common-Components must be declared at `src/common`. |
+| The submodule at `src/common` must be Common-Components. |
+| Without `.gitmodules`, the submodule is not mounted. |
+| The `manifest` rule does not ask for the files of a mounted submodule. |
+| A copy without `.git` also leaves out the submodule of `.gitmodules`. |
+| `entity-coverage` and `vhdl-location` skip the files of the submodule. |
+| Only the paths of `.gitmodules` are left out. |
+| Space, accent and capitals in a folder name are reported. |
+| The identifiers listed in `paths.yaml` keep their capitals. |
+| Third-party code keeps the names it came with. |
+| The VHDL rules do not apply to the other kinds. |
+| A kind or rule that does not exist or apply fails. |
+| The command prints OK, or exits 1 listing the problems, or 2 on an unknown rule. |
+| The subcommand runs without `--config`. |
+| `entity-coverage` and `manifest` run by default on the VHDL kinds, and `vhdl-style` only with `--only`. |
+| A test with the entity as `toplevel` and its file in `sources` covers it. |
+| The `toplevel` `<name>_tb` counts as the entity. |
+| A system test that only lists the file does not cover the entity. |
+| A `toplevel` without the file in `sources` fails. |
+| Simulation models, IPs and `vendor/` need no test. |
+| An exception needs its justification and a stale one fails. |
+| Each entity of the `formal` table needs the file of its proof. |
+| `<name>_props.sv`, `<name>/props.sv` and a file named in the table count as the proof. |
+| An exception excuses the entity test and keeps the proof required. |
+| The `manifest` rule reports a malformed `interfaces` section. |
+| Without the `provides` section, the `manifest` rule checks nothing. |
+| Each file listed once and existing passes. |
+| A missing file, a file listed twice, a file with no component, an unknown requirement and a cycle are reported. |
+| A component without `sources` and without `requires` is reported. |
+| A component without `sources` and with `requires` only groups and passes. |
+| A VHDL repository without the `provides` section fails. |
+| Without `paths.yaml` there is no section either. |
+| Declaring the section meets the rule on every kind. |
+| A malformed section is a problem for the `manifest` rule, not an absence. |
+| `require_provides: false` waives the section on a VHDL kind. |
+| `require_provides: true` requires the section on a non-VHDL kind. |
+| Only `true` or `false` is accepted. |
+| A `check-tree` without `--only` already catches the loss. |
+| Naming `vhdl-style` in `--only` reports the deviations of the guide. |
+| A file that names no board, family or primitive passes. |
+| Each primitive of the data is reported with file and line. |
+| Case, hyphen, underscore and a missing separator are the same board. |
+| Family, device and JTAG IDCODE are board names too. |
+| `altera/` and `boards/` may name vendor, family and board at any depth. |
+| The word boundary lets `alteração` and `altera o valor` through. |
+| Documents and board files are not RTL sources. |
+| Many hits of one term in a file make a single problem. |
+| A path, a folder and a pattern cover the files they match. |
+| An exception without justification or without a file to excuse is a problem. |
+| `paths.yaml` adds to the data without replacing it. |
+| Changing `purity.yaml` changes the verdict: nothing is in the code. |
+| The folders of `.gitmodules` are left out. |
+| The default run leaves it out and the kinds without VHDL reject it. |
+| The command exits 1 with a `TREE purity` line, or 0 when clean. |
 
 ## 6. Usage
 

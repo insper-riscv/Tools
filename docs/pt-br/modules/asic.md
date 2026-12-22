@@ -61,9 +61,9 @@ A conferência é estrutural. O comportamento se verifica rodando programas no t
 
 ## 6. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_asic.py` | O projeto, o topo, os arquivos gerados, a variante das fontes, a leitura da netlist, os achados e a resposta do comando |
+| Comportamento verificado |
+| :--- |
+| O projeto, o topo, os arquivos gerados, a variante das fontes, a leitura da netlist, os achados e a resposta do comando |
 
 ---
 

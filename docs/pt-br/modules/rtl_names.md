@@ -10,7 +10,7 @@ Os arquivos vêm dos manifestos dos repositórios em volta da pasta informada, q
 
 ## 2. Testes
 
-`tests/test_irq_lines.py` e `tests/test_sim_runner_generics.py` leem generics de um projeto por este módulo.
+Os testes de linhas de interrupção e de generics de simulação leem generics de um projeto por este módulo.
 
 ---
 

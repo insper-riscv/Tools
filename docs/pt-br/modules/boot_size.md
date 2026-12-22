@@ -46,9 +46,9 @@ Precisa da toolchain no `PATH`, que as imagens `ci-elf` e `dev_tools` do [Infra]
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_boot_size.py` | O linker script de medida, a BOOT que cabe (tamanho e lacuna do ponto de espera), a soma de bytes por arquivo, a BOOT que estoura com o `V-B3`, a base E montada como `rv32e`, a plataforma sem `generate.boot_ld` e os status 1 e 2 do subcomando. |
+| Comportamento verificado |
+| :--- |
+| O linker script de medida, a BOOT que cabe (tamanho e lacuna do ponto de espera), a soma de bytes por arquivo, a BOOT que estoura com o `V-B3`, a base E montada como `rv32e`, a plataforma sem `generate.boot_ld` e os status 1 e 2 do subcomando. |
 
 ---
 

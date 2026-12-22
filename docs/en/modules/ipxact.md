@@ -115,12 +115,12 @@ The `manifest` rule of `check-tree` checks the shape of both sections.
 
 ## 6. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_ipxact_sv_expr.py` | The expression evaluator follows SystemVerilog precedence and refuses malformed ones |
-| `tests/test_ipxact_flow.py` | Extraction of generics and ports, function expansion, vendor library, generation, `--check`, exceptions and the command line |
-| `tests/test_ipxact_semantic.py` | Each semantic rule fails with its number when broken |
-| `tests/test_ipxact_manifest.py` | The `paths.yaml` sections, the `manifest` rule of `check-tree` and the vendor library cut |
+| Behavior checked |
+| :--- |
+| The expression evaluator follows SystemVerilog precedence and refuses malformed ones |
+| Extraction of generics and ports, function expansion, vendor library, generation, `--check`, exceptions and the command line |
+| Each semantic rule fails with its number when broken |
+| The `paths.yaml` sections, the `manifest` rule of `check-tree` and the vendor library cut |
 
 ---
 

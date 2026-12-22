@@ -30,10 +30,10 @@ O script `rt` de um projeto lê as mesmas duas variáveis, monta `QUARTUS_ROOT` 
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_quartus_root.py` | Pasta padrão, variáveis, variável vazia, ordem no `PATH`, pasta ausente e repetição |
-| `tests/test_project.py` | O `rt` usa `QUARTUS_ROOT` e `QUARTUS_VERSION` |
+| Comportamento verificado |
+| :--- |
+| Pasta padrão, variáveis, variável vazia, ordem no `PATH`, pasta ausente e repetição |
+| O `rt` usa `QUARTUS_ROOT` e `QUARTUS_VERSION` |
 
 ---
 

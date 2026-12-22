@@ -26,7 +26,7 @@ O projeto é o de `quartus.project_dir` e `quartus.project_name` da configuraç�
 
 ## 4. Testes
 
-`tests/test_timing_paths.py` cobre a leitura das linhas marcadas, o erro de linha malformada, os nomes dos registradores, a junção dos bits e a tabela.
+Os testes cobrem a leitura das linhas marcadas, o erro de linha malformada, os nomes dos registradores, a junção dos bits e a tabela.
 
 ---
 

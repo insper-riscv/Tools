@@ -6,7 +6,7 @@ Monta as portas do topo de uma placa (nome, largura, direção e pino de cada bi
 
 Transforma o relógio de referência, o reset, os papéis de E/S, o console por pinos e as memórias de dispositivo em portas. Os geradores de pinos, de `.sdc` e de topo leem as mesmas portas, de modo que nome, largura e pino de cada sinal nascem uma só vez.
 
-A `Port` guarda o `alias`, o `owner` e o `pin` em `link` (`PortLink`), e a `Placement` guarda `pins`, `reason` e `custom` em `wiring` (`PlacementPins`); cada campo segue legível pelo nome plano (`port.owner`, `place.pins`).
+A `Port` guarda o `alias`, o `owner` e o `pin` em `link`, e a `Placement` guarda `pins`, `reason` e `custom` em `wiring`; cada campo segue legível pelo nome plano (`port.owner`, `place.pins`).
 
 ## 2. Regras
 
@@ -33,9 +33,9 @@ A função `memory_clock_port` acha a porta escalar de saída cujo nome termina 
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_ports.py` | Portas da DE0-CV, nomes planos, apelido de reset, grupos com dois prefixos, SRAM, V4 a V6 e plano de relógios |
+| Comportamento verificado |
+| :--- |
+| Portas da DE0-CV, nomes planos, apelido de reset, grupos com dois prefixos, SRAM, V4 a V6 e plano de relógios |
 
 ---
 

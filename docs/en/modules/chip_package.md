@@ -32,9 +32,9 @@ The mode register is $A_{2:0} = \log_2 B$ for burst $B$, $A_{3} = 0$ (sequential
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_chip_package.py` | Names and values equal to those of `sdram_pkg.vhd`, mode register by burst, organization, NOR, missing timing and `.sdc` delays |
+| Behavior checked |
+| :--- |
+| Names and values equal to those of `sdram_pkg.vhd`, mode register by burst, organization, NOR, missing timing and `.sdc` delays |
 
 ---
 

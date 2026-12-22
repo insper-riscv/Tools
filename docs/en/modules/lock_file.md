@@ -10,10 +10,10 @@ The locks live in a shared folder, where another person can plant a link or a FI
 
 ## 2. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_lock.py` | A link and a FIFO in place of the lock and of the owner record |
-| `tests/test_calibration.py` | A link and a FIFO in place of the Quartus lock |
+| Behavior checked |
+| :--- |
+| A link and a FIFO in place of the lock and of the owner record |
+| A link and a FIFO in place of the Quartus lock |
 
 ---
 

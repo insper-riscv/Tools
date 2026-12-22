@@ -115,12 +115,12 @@ A regra `manifest` do `check-tree` confere a forma das duas seções.
 
 ## 6. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_ipxact_sv_expr.py` | O avaliador de expressões segue a precedência do SystemVerilog e recusa as malformadas |
-| `tests/test_ipxact_flow.py` | Extração de generics e portas, expansão de funções, biblioteca de fornecedor, geração, `--check`, exceções e a linha de comando |
-| `tests/test_ipxact_semantic.py` | Cada regra semântica falha com o seu número quando quebrada |
-| `tests/test_ipxact_manifest.py` | As seções do `paths.yaml`, a regra `manifest` do `check-tree` e o recorte de biblioteca de fornecedor |
+| Comportamento verificado |
+| :--- |
+| O avaliador de expressões segue a precedência do SystemVerilog e recusa as malformadas |
+| Extração de generics e portas, expansão de funções, biblioteca de fornecedor, geração, `--check`, exceções e a linha de comando |
+| Cada regra semântica falha com o seu número quando quebrada |
+| As seções do `paths.yaml`, a regra `manifest` do `check-tree` e o recorte de biblioteca de fornecedor |
 
 ---
 

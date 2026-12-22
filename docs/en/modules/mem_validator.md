@@ -14,7 +14,7 @@ None: takes the dump path and golden JSON path as direct arguments; no `config.y
 
 ## 3. Tests
 
-The `tests/test_sdram_debug.py` covers the module with the SDRAM: the golden names the words to read (`golden_word_offsets`), and a sparse dump is parsed back by `parse_mif_words` and compared with the golden by `compare`, which reports the difference. A consuming project's real-hardware run and its simulation testbench also compare the memory with goldens using this module.
+The tests cover the module with the SDRAM: the golden names the words to read (`golden_word_offsets`), and a sparse dump is parsed back by `parse_mif_words` and compared with the golden by `compare`, which reports the difference. A consuming project's real-hardware run and its simulation testbench also compare the memory with goldens using this module.
 
 ## 4. Usage
 

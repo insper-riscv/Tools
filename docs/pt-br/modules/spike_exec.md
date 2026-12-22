@@ -25,14 +25,14 @@ Prepara e dispara execuções do Spike. É a etapa compartilhada por trás do [`
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_spike_exec.py::test_require_spike_missing_binary_points_at_setup_doc` | Um Spike ausente levanta um erro que aponta o `SPIKE_SETUP.md`. |
-| `tests/test_spike_exec.py::test_require_spike_rejects_debug_module_at_address_zero` | Um Spike cujo módulo de debug se sobrepõe à memória de instruções no endereço 0 é rejeitado. |
-| `tests/test_spike_exec.py::test_require_spike_accepts_a_binary_without_the_overlap` | Um Spike sem a sobreposição é aceito. |
-| `tests/test_spike_exec.py::test_spike_command_lists_every_region_and_the_entry_point` | A linha de comando carrega todas as regiões de memória, o ponto de entrada e os argumentos extras. |
-| `tests/test_spike_exec.py::test_prepared_elf_adds_fromhost_and_extra_symbols` | `fromhost` e os símbolos pedidos são acrescentados a uma cópia temporária, e o original não é alterado. |
-| `tests/test_spike_exec.py::test_prepared_elf_aliases_a_custom_tohost_symbol` | O nome próprio de `tohost` de um projeto ganha um alias `tohost`. |
+| Comportamento verificado |
+| :--- |
+| Um Spike ausente levanta um erro que aponta o `SPIKE_SETUP.md`. |
+| Um Spike cujo módulo de debug se sobrepõe à memória de instruções no endereço 0 é rejeitado. |
+| Um Spike sem a sobreposição é aceito. |
+| A linha de comando carrega todas as regiões de memória, o ponto de entrada e os argumentos extras. |
+| `fromhost` e os símbolos pedidos são acrescentados a uma cópia temporária, e o original não é alterado. |
+| O nome próprio de `tohost` de um projeto ganha um alias `tohost`. |
 
 ---
 

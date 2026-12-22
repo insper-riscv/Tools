@@ -53,7 +53,7 @@ uv run riscv-tools --root <espaço de trabalho> --board de0-cv board generate \
 
 A lista de fontes parte do clone do repositório que contém a plataforma, a pasta mais próxima acima do `platform.yaml` que tem um `paths.yaml`. Num projeto consumidor, como o Tests, a plataforma está num submódulo, e os repositórios que os componentes pedem são submódulos dele, e não da raiz do consumidor. Os arquivos do mapa de memória também são escritos nesse clone.
 
-Sem o `boot_memory_init.mif` ao lado do `platform.yaml` o comando sai com status 2, porque a IP da BOOT_MEMORY não leria nada: o Quartus só avisa (127003) e o bitstream sai com a boot memory zerada, o que faz a placa parar na primeira busca. Gere a imagem pelo fluxo da boot memory (`gen_boot_memory_mifs.py` no repositório da plataforma) ou, para um projeto só medido (a calibração é assim) ou que recebe a imagem depois da geração (`program`, `run`), avise com `--no-boot-image`. O `program` e o `run` chamam o gerador pelo código, não pela opção, e gravam a imagem sozinhos.
+Sem o `boot_memory_init.mif` ao lado do `platform.yaml` o comando sai com status 2, porque a IP da BOOT_MEMORY não leria nada: o Quartus só avisa (127003) e o bitstream sai com a boot memory zerada, o que faz a placa parar na primeira busca. Gere a imagem pelo fluxo da boot memory (o gerador de imagens do repositório da plataforma) ou, para um projeto só medido (a calibração é assim) ou que recebe a imagem depois da geração (`program`, `run`), avise com `--no-boot-image`. O `program` e o `run` chamam o gerador pelo código, não pela opção, e gravam a imagem sozinhos.
 
 Os avisos (fase do `DRAM_CLK` não medida, papel opcional ausente, backend sem entidade) saem em `stderr`. Sai com status 2 quando uma entrada é inválida, e com status 1 quando o relatório de equivalência acha uma perda.
 
@@ -61,11 +61,11 @@ O projeto ganha o `capacity.json` (estimativa de lógica e de blocos de memória
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_generate.py` | Arquivos das seis placas (as de `altpll` com um escritor de teste), `.qsf`, determinismo e escrita |
-| `tests/test_board_generate_cli.py` | O comando escreve a pasta, imprime o relatório, sai com 2 numa entrada inválida e numa plataforma sem `boot_memory_init.mif` (salvo `--no-boot-image`) |
-| `tests/test_generator_uniqueness.py` | Cada tipo de texto gerado tem um só módulo escritor |
+| Comportamento verificado |
+| :--- |
+| Arquivos das seis placas (as de `altpll` com um escritor de teste), `.qsf`, determinismo e escrita |
+| O comando escreve a pasta, imprime o relatório, sai com 2 numa entrada inválida e numa plataforma sem `boot_memory_init.mif` (salvo `--no-boot-image`) |
+| Cada tipo de texto gerado tem um só módulo escritor |
 
 ---
 

@@ -134,11 +134,11 @@ Um programa em `tests/c/<nome>/src.c` roda no topo com `compile --emit mif` segu
 
 ## 9. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_new_project_board.py` | Dados da `Platform` e os periféricos que cada placa oferece |
-| `tests/test_new_project.py` | Escolhas, nomes, arquivos escritos, registro no `paths.yaml`, `requires`, download do espaço de trabalho e o comando |
-| `tests/test_starter_program.py` | Quando o programa inicial é escrito e que ele nunca sobrescreve um existente |
+| Comportamento verificado |
+| :--- |
+| Dados da `Platform` e os periféricos que cada placa oferece |
+| Escolhas, nomes, arquivos escritos, registro no `paths.yaml`, `requires`, download do espaço de trabalho e o comando |
+| Quando o programa inicial é escrito e que ele nunca sobrescreve um existente |
 
 ---
 

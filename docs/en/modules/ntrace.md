@@ -62,11 +62,11 @@ A trace that does not match the program stops the decoding and reports the messa
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_ntrace_messages.py` | The transport, the round trip of each message and the bytes of the specification example. |
-| `tests/test_ntrace_flow.py` | The `I-CNT`, `HIST` and address examples of the specification, each optimization and the errors. |
-| `tests/test_ntrace_protocol.py` | The options and three traces of the C reference encoder, compared address by address. |
+| Behavior checked |
+| :--- |
+| The transport, the round trip of each message and the bytes of the specification example. |
+| The `I-CNT`, `HIST` and address examples of the specification, each optimization and the errors. |
+| The options and three traces of the C reference encoder, compared address by address. |
 
 ---
 

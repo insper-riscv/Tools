@@ -72,41 +72,41 @@ A memory of 32-bit words (the BOOT_MEMORY, the data memory and an `onchip` one) 
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_check.py::test_the_base_platform_passes_without_a_message` | The base platform produces no message |
-| `tests/test_board_check.py::test_a_platform_without_a_board_is_not_checked` | Without `board` nothing is checked |
-| `tests/test_board_check.py::test_v1_unknown_board` | V1, unknown board |
-| `tests/test_board_check.py::test_v1_unknown_family` | V1, unknown family |
-| `tests/test_board_check.py::test_v1_unknown_chip` | V1, unknown chip |
-| `tests/test_board_check.py::test_v1_a_malformed_board_is_reported` | V1, board outside the schema |
-| `tests/test_board_check.py::test_v2_size_across_regions` | V2, sum of the regions above the device |
-| `tests/test_board_check.py::test_v2_needs_of_the_closure` | V2, `needs` of the closure that the board does not offer |
-| `tests/test_board_check.py::test_v2_top_that_cannot_be_resolved` | V2, top that no manifest declares |
-| `tests/test_board_check.py::test_v3_device_the_board_lacks` | V3 |
-| `tests/test_board_check.py::test_v4_console_on_pins_without_a_uart` | V4 |
-| `tests/test_board_check.py::test_v5_required_role_missing_or_short` | V5 |
-| `tests/test_board_check.py::test_v6_optional_role_missing_or_short` | V6 |
-| `tests/test_board_check.py::test_v7_clock_over_the_chip_limit` | V7, chip ceiling |
-| `tests/test_board_check.py::test_v7_clock_over_the_pll_range` | V7, PLL range |
-| `tests/test_board_check.py::test_v8_core_above_the_measured_fmax` | V8 |
-| `tests/test_board_check.py::test_v9_flash_bank_not_aligned_to_the_sector` | V9, NOR sector |
-| `tests/test_board_check.py::test_v9_emulated_sector` | V9, emulated sector |
-| `tests/test_board_check.py::test_v10_region_above_the_device` | V10 |
-| `tests/test_board_check.py::test_v15_more_clocks_than_pll_outputs` | V15 |
-| `tests/test_board_check.py::test_v16_inferred_pin_in_use` | V16, with and without the option |
-| `tests/test_debug_pins.py` | Rules V30 to V35, with each width, connector and `DBG_JTAG` |
-| `tests/test_board_check.py::test_v17_chain_that_is_not_the_boards` | V17 |
-| `tests/test_board_check.py::test_v18_family_without_calibration` | V18, family |
-| `tests/test_board_check.py::test_v18_capacity_that_is_not_known` | V18, `null` capacity |
-| `tests/test_board_check.py::test_v19_bus_width_the_backend_cannot_slice` | V19, three widths |
-| `tests/test_board_video.py` | V20 to V22 and the check of the catalog of modes |
-| `tests/test_board_fit.py` | V11 to V13 with a fictitious table, V18 of a `null` coefficient, an invalid table (V1) and the report of `capacity.json` |
-| `tests/test_board_check.py::test_the_catalog_check_finds_what_a_board_cites_wrongly` | Cited signal that does not exist and repeated pin |
-| `tests/test_board_check.py::test_the_catalog_check_passes_a_consistent_catalog` | A consistent catalog passes |
-| `tests/test_board_check.py::test_the_subcommands_exit_with_the_findings` | `check-memory-map` and `check-boards` exit with status 1 |
-| `tests/test_manifest_needs.py::test_needs_of_the_closure_are_the_union` | Only the components of the closure contribute |
-| `tests/test_manifest_needs.py::test_an_unknown_need_is_a_manifest_problem` | An unknown `needs` type is refused |
+| Behavior checked |
+| :--- |
+| The base platform produces no message |
+| Without `board` nothing is checked |
+| V1, unknown board |
+| V1, unknown family |
+| V1, unknown chip |
+| V1, board outside the schema |
+| V2, sum of the regions above the device |
+| V2, `needs` of the closure that the board does not offer |
+| V2, top that no manifest declares |
+| V3 |
+| V4 |
+| V5 |
+| V6 |
+| V7, chip ceiling |
+| V7, PLL range |
+| V8 |
+| V9, NOR sector |
+| V9, emulated sector |
+| V10 |
+| V15 |
+| V16, with and without the option |
+| Rules V30 to V35, with each width, connector and `DBG_JTAG` |
+| V17 |
+| V18, family |
+| V18, `null` capacity |
+| V19, three widths |
+| V20 to V22 and the check of the catalog of modes |
+| V11 to V13 with a fictitious table, V18 of a `null` coefficient, an invalid table (V1) and the report of `capacity.json` |
+| Cited signal that does not exist and repeated pin |
+| A consistent catalog passes |
+| `check-memory-map` and `check-boards` exit with status 1 |
+| Only the components of the closure contribute |
+| An unknown `needs` type is refused |
 
 ## 5. Usage
 

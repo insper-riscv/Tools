@@ -61,9 +61,9 @@ The check is structural. Behaviour is verified by running programs on the top, w
 
 ## 6. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_asic.py` | The project, the top, the generated files, the source variant, the netlist reading, the findings and the answer of the command |
+| Behavior checked |
+| :--- |
+| The project, the top, the generated files, the source variant, the netlist reading, the findings and the answer of the command |
 
 ---
 

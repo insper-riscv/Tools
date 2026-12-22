@@ -19,9 +19,9 @@ O módulo não escreve atribuições por pino, e uma lista de fontes só entra p
 
 ## 3. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_generate.py` | Família, dispositivo, topo, `.sdc` e fontes geradas no `.qsf` |
+| Comportamento verificado |
+| :--- |
+| Família, dispositivo, topo, `.sdc` e fontes geradas no `.qsf` |
 
 ---
 

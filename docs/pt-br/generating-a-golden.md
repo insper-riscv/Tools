@@ -51,7 +51,7 @@ O arquivo resultante é um mapa JSON simples `{endereço de byte em hex, relativ
 
 ## 4. Verificando que funciona no seu setup
 
-`tests/test_generate_golden.py` (no repositório deste pacote) é um teste de ponta a ponta de todo esse caminho: ele compila dois programas de fixture minúsculos (um em C, um em asm escrito à mão; veja `tests/fixtures/htif_min/`), passa cada um pelo `generate_golden` no Spike instalado, e confere que os bytes devolvidos estão exatamente certos, inclusive a ordem little-endian. Rode você mesmo para confirmar que o seu Spike funciona antes de confiar num golden que ele produza:
+Um teste do repositório deste pacote é um teste de ponta a ponta de todo esse caminho: ele compila dois programas de fixture minúsculos (um em C, um em asm escrito à mão; veja `tests/fixtures/htif_min/`), passa cada um pelo `generate_golden` no Spike instalado, e confere que os bytes devolvidos estão exatamente certos, inclusive a ordem little-endian. Rode você mesmo para confirmar que o seu Spike funciona antes de confiar num golden que ele produza:
 
 ```bash
 uv sync --group dev

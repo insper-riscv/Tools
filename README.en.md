@@ -96,6 +96,19 @@ cd ../demo
 
 `project doctor` prints one line per check, starting with `ok`, `FAILED` or `warning`. It exits with status 1 if a required file or tool is missing, and only warns when there is no JTAG cable. If something fails, see [troubleshooting](docs/en/troubleshooting.md).
 
+On a full installation, with the board connected, the output has this format (the Quartus path and the cable vary):
+
+```text
+ok      Platform/platform.yaml: found
+ok      Platform/config.yaml: found
+ok      quartus_sh: /opt/altera_lite/<version>/quartus/bin/quartus_sh
+ok      quartus_pgm: /opt/altera_lite/<version>/quartus/bin/quartus_pgm
+ok      jtagconfig: /opt/altera_lite/<version>/quartus/bin/jtagconfig
+ok      JTAG cable (<IDCODE>): 1) USB-Blaster [1-2] has <IDCODE>
+```
+
+Without the cable, the last line becomes `warning JTAG cable (<IDCODE>): no cable lists <IDCODE>; check the USB cable and the power of the board`, and the command still exits with status 0.
+
 To install `riscv-tools` without cloning the repository, see the [installation](docs/en/installation.md).
 
 To test `riscv-tools` itself, in the `Tools` folder:

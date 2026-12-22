@@ -12,10 +12,10 @@ Compartilha as mesmas configurações de toolchain/ISA do [`compiler`](compiler.
 
 ## 3. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_c_to_asm.py::test_an_assembly_source_is_copied_without_the_compiler` | Um `.S` é copiado sem chamar o GCC. |
-| `tests/test_c_to_asm.py::test_a_c_source_is_compiled_for_the_march_of_its_header` | O cabeçalho `RV32_EXT` define o `-march` de um `.c`. |
+| Comportamento verificado |
+| :--- |
+| Um `.S` é copiado sem chamar o GCC. |
+| O cabeçalho `RV32_EXT` define o `-march` de um `.c`. |
 
 Os testes substituem o GCC; a saída do compilador não é conferida neste repositório.
 

@@ -8,10 +8,10 @@ Resolves `..` and symbolic links and refuses a path that is the folder itself or
 
 ## 2. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_path_containment.py` | Absolute paths, `..`, escaping links and the folder itself |
-| `tests/test_fetch_safety.py` | The submodule path of a clone |
+| Behavior checked |
+| :--- |
+| Absolute paths, `..`, escaping links and the folder itself |
+| The submodule path of a clone |
 
 ---
 

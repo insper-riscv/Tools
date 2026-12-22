@@ -23,7 +23,7 @@ Clears every word of the data memory over JTAG, without reprogramming the board.
 
 ## 3. Tests
 
-Three tests call `zero_ram`: the `tests/test_sdram_debug.py` checks that the SDRAM is filled with zeros by a single call, the `tests/test_flash_load.py` checks that the word of the target with a window goes back to zero, and the `tests/test_sram_memories.py` checks that every memory of a data region in pieces is zeroed. The run on a real board happens in the hardware suite: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the suite of a consuming project (`riscv-tools run`).
+Three tests call `zero_ram`: one test checks that the SDRAM is filled with zeros by a single call, another test checks that the word of the target with a window goes back to zero, and another test checks that every memory of a data region in pieces is zeroed. The run on a real board happens in the hardware suite: a self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the suite of a consuming project (`riscv-tools run`).
 
 ## 4. Usage
 

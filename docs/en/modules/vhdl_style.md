@@ -8,7 +8,7 @@ Makes the [VSG](https://vhdl-style-guide.readthedocs.io) check the style of the 
 | :--- | :--- |
 | `vsg.yaml` | VSG configuration for the whole project, each deviation from the default justified in a comment |
 | `vsg-board.yaml` | Layer for the board top-levels, which turns the naming rules off |
-| `local_rules/` | The five local rules, one file for each, plus the `capstone_rule.py` they share |
+| `local_rules/` | The local rules, one file for each, plus the support module they share |
 | `vendor_primitives.yaml` | List of the vendor primitives that `component_900` accepts as `component`, each with its justification and, when required, the visible library |
 
 ## 2. Local rules
@@ -87,57 +87,57 @@ Each VHDL repository calls the subcommand in a step of the `VHDL: Syntax` job, a
 
 ## 7. Writing a local rule
 
-1. A file `<group>_900.py` in `local_rules/`, with a class `rule_<group>_900` that inherits from `LocalRule` and implements `find`, returning `(line, message)` pairs.
+1. A file `<group>_900` in `local_rules/`, with a rule of the same name that inherits from the local rule of the VSG and implements the search, returning `(line, message)` pairs.
 2. The message, in Portuguese, cites the section of `CONTRIBUTING.md` it enforces.
-3. The file imports only `capstone_rule`, never `riscv_tools`, because the VSG may run in an environment of its own.
-4. The rule enters `GATE_RULES` in `runner.py` when the CI starts to demand it, and gets passing and failing fixtures in `tests/test_vhdl_style.py`.
+3. The file imports only the support module, never `riscv_tools`, because the VSG may run in an environment of its own.
+4. The rule enters the list of required rules when the CI starts to demand it, and gets passing and failing fixtures in the VHDL style tests.
 
 ## 8. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_vhdl_style.py::test_a_conforming_file_has_no_violation` | A file that follows the guide passes every rule. |
-| `tests/test_vhdl_style.py::test_header_is_required` | Without the header, the deviation is on line 1. |
-| `tests/test_vhdl_style.py::test_header_needs_description_and_closing_line` | A header without description or without a closing line fails. |
-| `tests/test_vhdl_style.py::test_header_has_no_minimum_width` | Headers of 40 and 100 columns pass. |
-| `tests/test_vhdl_style.py::test_libraries_allow_only_the_two_packages` | Another IEEE package fails. |
-| `tests/test_vhdl_style.py::test_component_is_forbidden_but_not_in_comments` | `component` fails, and a comment that names it does not. |
-| `tests/test_vhdl_style.py::test_component_has_no_exception_for_generated_wrappers` | A PLL wrapper fails as well. |
-| `tests/test_vhdl_style.py::test_vendor_primitive_component_is_accepted` | `altsyncram` and `sld_virtual_jtag` as `component` pass with `library altera_mf`. |
-| `tests/test_vhdl_style.py::test_vendor_primitive_instance_without_keyword_is_accepted` | `inst_x : altsyncram` passes with `use altera_mf...` visible. |
-| `tests/test_vhdl_style.py::test_vendor_primitive_component_declaration_is_accepted` | The declaration of a listed primitive passes. |
-| `tests/test_vhdl_style.py::test_generated_pll_component_needs_no_library` | `sdram_platform_pll` passes in a file with no `altera_mf`. |
-| `tests/test_vhdl_style.py::test_vendor_primitive_needs_the_library` | Without `altera_mf` visible the primitive is reported. |
-| `tests/test_vhdl_style.py::test_component_outside_the_list_is_reported` | `meu_bloco` and `pll_0002` fail even with the library. |
-| `tests/test_vhdl_style.py::test_process_label_with_the_prefix_passes` | `proc_x` and `proc_x_proc` pass. |
-| `tests/test_vhdl_style.py::test_process_label_without_the_prefix_fails` | `x` and `p_x` fail, on the label and on `end process`. |
-| `tests/test_vhdl_style.py::test_process_without_a_label_fails` | A process with no label is reported by `process_016`. |
-| `tests/test_vhdl_style.py::test_the_other_prefix_rules_apply_their_prefix` | Ports, instances and generates apply the configured prefix. |
-| `tests/test_vhdl_style.py::test_aligned_others_arrow_is_not_reported` | The arrow aligned after `others` is not reported (`element_association_100` disabled). |
-| `tests/test_vhdl_style.py::test_component_instance_is_forbidden` | The instance `inst_x : component x` fails. |
-| `tests/test_vhdl_style.py::test_port_map_must_associate_by_name` | A positional association in a `port map` fails. |
-| `tests/test_vhdl_style.py::test_docstrings_are_needed_above_each_declaration` | A missing comment, a trailing comment and a separator fail. |
-| `tests/test_vhdl_style.py::test_docstrings_cover_generics_and_ports` | Generics and ports need a comment. |
-| `tests/test_vhdl_style.py::test_docstrings_skip_subprogram_parameters` | Function parameters are not declarations. |
-| `tests/test_vhdl_style.py::test_real_memory_signals_before_the_fix_pass` | The real signals of the Memory, with one comment for five names, pass. |
-| `tests/test_vhdl_style.py::test_real_memory_signals_after_the_fix_fail` | The four names that `--fix` split lose their comment and fail. |
-| `tests/test_vhdl_style.py::test_real_insper_signals_after_the_fix_fail` | The real signals of the Insper-RISC-V after `--fix` fail. |
-| `tests/test_vhdl_style.py::test_ports_and_names_come_from_the_vsg_rules` | Prefix, constant, type and label follow the VSG rules. |
-| `tests/test_vhdl_style.py::test_vendor_code_is_left_out` | `vendor/` is not listed. |
-| `tests/test_vhdl_style.py::test_quartus_megafunction_files_are_listed` | A file with `altera_mf` is listed. |
-| `tests/test_vhdl_style.py::test_instance_by_component_name_is_forbidden` | The instance `inst_x : name` with no `entity` fails. |
-| `tests/test_vhdl_style.py::test_paths_yaml_can_leave_out_more_files` | The globs of `paths.yaml` are left out. |
-| `tests/test_vhdl_style.py::test_the_scope_is_src_and_the_tests_folder` | Only `src/**` and `tests/vhdl/*.vhd` are listed. |
-| `tests/test_vhdl_style.py::test_submodules_are_left_out` | The files of a submodule are not listed. |
-| `tests/test_vhdl_style.py::test_board_files_are_listed_apart` | The `cyclone-v/` top-levels come only with `--board`. |
-| `tests/test_vhdl_style.py::test_the_tops_of_every_family_are_apart` | Every family folder sets the top-levels apart; `test/board/` does not. |
-| `tests/test_vhdl_style.py::test_board_files_follow_the_rules_but_not_the_naming` | A board top-level keeps its pin names and still needs a header. |
-| `tests/test_vhdl_style.py::test_the_gate_accepts_what_only_the_full_check_rejects` | A long line passes by default and fails with `--full`. |
-| `tests/test_vhdl_style.py::test_the_packaged_data_exist` | The configuration, the layer, the primitive list and the five rules are package files. |
-| `tests/test_vhdl_style.py::test_local_rule_messages_are_in_portuguese` | The message cites the `CONTRIBUTING`. |
-| `tests/test_vhdl_style.py::test_cmd_check_vhdl_style_exit_status` | The command prints OK, or exits with 1 listing. |
-| `tests/test_vhdl_style.py::test_the_vsg_subcommands_print_paths_and_files` | The subcommands print paths and files. |
-| `tests/test_vhdl_style.py::test_the_subcommands_are_registered_without_a_config` | The subcommands run without `--config`. |
+| Behavior checked |
+| :--- |
+| A file that follows the guide passes every rule. |
+| Without the header, the deviation is on line 1. |
+| A header without description or without a closing line fails. |
+| Headers of 40 and 100 columns pass. |
+| Another IEEE package fails. |
+| `component` fails, and a comment that names it does not. |
+| A PLL wrapper fails as well. |
+| `altsyncram` and `sld_virtual_jtag` as `component` pass with `library altera_mf`. |
+| `inst_x : altsyncram` passes with `use altera_mf...` visible. |
+| The declaration of a listed primitive passes. |
+| `sdram_platform_pll` passes in a file with no `altera_mf`. |
+| Without `altera_mf` visible the primitive is reported. |
+| `meu_bloco` and `pll_0002` fail even with the library. |
+| `proc_x` and `proc_x_proc` pass. |
+| `x` and `p_x` fail, on the label and on `end process`. |
+| A process with no label is reported by `process_016`. |
+| Ports, instances and generates apply the configured prefix. |
+| The arrow aligned after `others` is not reported (`element_association_100` disabled). |
+| The instance `inst_x : component x` fails. |
+| A positional association in a `port map` fails. |
+| A missing comment, a trailing comment and a separator fail. |
+| Generics and ports need a comment. |
+| Function parameters are not declarations. |
+| The real signals of the Memory, with one comment for five names, pass. |
+| The four names that `--fix` split lose their comment and fail. |
+| The real signals of the Insper-RISC-V after `--fix` fail. |
+| Prefix, constant, type and label follow the VSG rules. |
+| `vendor/` is not listed. |
+| A file with `altera_mf` is listed. |
+| The instance `inst_x : name` with no `entity` fails. |
+| The globs of `paths.yaml` are left out. |
+| Only `src/**` and `tests/vhdl/*.vhd` are listed. |
+| The files of a submodule are not listed. |
+| The `cyclone-v/` top-levels come only with `--board`. |
+| Every family folder sets the top-levels apart; `test/board/` does not. |
+| A board top-level keeps its pin names and still needs a header. |
+| A long line passes by default and fails with `--full`. |
+| The configuration, the layer, the primitive list and the five rules are package files. |
+| The message cites the `CONTRIBUTING`. |
+| The command prints OK, or exits with 1 listing. |
+| The subcommands print paths and files. |
+| The subcommands run without `--config`. |
 
 ---
 

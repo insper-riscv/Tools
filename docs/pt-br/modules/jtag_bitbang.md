@@ -45,7 +45,7 @@ O servidor escuta só no *loopback* e atende uma conexão. Um `tdo` indefinido o
 
 ## 3. Testes
 
-`tests/test_jtag_bitbang.py` confere o protocolo, os pinos e, onde há `openocd`, a leitura do IDCODE de um TAP modelado em Python por um OpenOCD de verdade.
+Os testes conferem o protocolo, os pinos e, onde há `openocd`, a leitura do IDCODE de um TAP modelado em Python por um OpenOCD de verdade.
 
 ---
 

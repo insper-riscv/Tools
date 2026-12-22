@@ -8,15 +8,15 @@ Nenhuma: recebe uma lista de caminhos de arquivos e a devolve reordenada; não t
 
 ## 2. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_vhdl_sort.py::test_topo_sort_orders_entity_dependency` | Uma entidade é colocada depois das entidades que ela instancia. |
-| `tests/test_vhdl_sort.py::test_topo_sort_orders_package_dependency` | Um pacote é colocado antes dos arquivos que o usam. |
-| `tests/test_vhdl_sort.py::test_topo_sort_ignores_package_body` | Um corpo de pacote não cria dependência. |
-| `tests/test_vhdl_sort.py::test_topo_sort_is_deterministic_for_unrelated_files` | Arquivos sem relação mantêm uma ordem estável. |
-| `tests/test_vhdl_sort.py::test_topo_sort_breaks_cycles_without_raising` | Um ciclo de dependência é quebrado em vez de levantar erro. |
-| `tests/test_vhdl_sort.py::test_topo_sort_skips_unreadable_file` | Um arquivo ilegível é pulado. |
-| `tests/test_vhdl_sort.py::test_topo_sort_ignores_dependency_outside_input_set` | Uma dependência fora do conjunto de entrada é ignorada. |
+| Comportamento verificado |
+| :--- |
+| Uma entidade é colocada depois das entidades que ela instancia. |
+| Um pacote é colocado antes dos arquivos que o usam. |
+| Um corpo de pacote não cria dependência. |
+| Arquivos sem relação mantêm uma ordem estável. |
+| Um ciclo de dependência é quebrado em vez de levantar erro. |
+| Um arquivo ilegível é pulado. |
+| Uma dependência fora do conjunto de entrada é ignorada. |
 
 ## 3. Uso
 

@@ -60,16 +60,16 @@ The board must already be programmed with the SDRAM platform, with the core park
 
 ## 5. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_certify_images.py` | The images and the jump of the boot memory |
-| `tests/test_certify_suite_elfs.py` | The choice between the target ELFs and the variant ones |
-| `tests/test_certify_sim_settings.py` | The `sim:` that `certify` passes to the simulation |
-| `tests/test_certify_board.py` | The jump in the instruction memory, the bank image, the display and the write method |
-| `tests/test_certify_board_order.py` | The order between the SDRAM load, the jump and `fromhost` |
-| `tests/test_certify_board_region.py` | The SDRAM image and the refusal of an ELF that does not fit the region |
-| `tests/test_certify_board_root.py` | `--root` reaches the instruction memory writer |
-| `tests/test_certify_elf_checks.py` | The refusal of a file that is not a little-endian ELF32 and of an undefined symbol |
+| Behavior checked |
+| :--- |
+| The images and the jump of the boot memory |
+| The choice between the target ELFs and the variant ones |
+| The `sim:` that `certify` passes to the simulation |
+| The jump in the instruction memory, the bank image, the display and the write method |
+| The order between the SDRAM load, the jump and `fromhost` |
+| The SDRAM image and the refusal of an ELF that does not fit the region |
+| `--root` reaches the instruction memory writer |
+| The refusal of a file that is not a little-endian ELF32 and of an undefined symbol |
 
 No test runs ACT4 itself.
 

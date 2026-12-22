@@ -71,9 +71,9 @@ The pending items live in `migration.yaml`, beside `platform.yaml`. While one of
 
 ## 5. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_migrate.py` | The untouched original, the items of memory, peripheral, console and video, the carried files, `--dry-run`, the refusals, the `apply` of the items, the blocked generation and the carried programs |
+| Behavior checked |
+| :--- |
+| The untouched original, the items of memory, peripheral, console and video, the carried files, `--dry-run`, the refusals, the `apply` of the items, the blocked generation and the carried programs |
 
 ---
 

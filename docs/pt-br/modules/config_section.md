@@ -13,7 +13,7 @@ Dá à configuração mesclada um erro que nomeia a chave ausente, no lugar do `
 
 ## 2. Testes
 
-`tests/test_config_section.py` cobre a mensagem na raiz e nas seções aninhadas, a dupla herança e o caminho completo por `load_config`.
+Os testes cobrem a mensagem na raiz e nas seções aninhadas, a dupla herança e o caminho completo por `load_config`.
 
 ---
 

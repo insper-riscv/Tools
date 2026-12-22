@@ -53,7 +53,7 @@ A conta supõe trilhas de mesmo comprimento entre o relógio e os dados na placa
 
 ## 5. Nó dos relógios do PLL
 
-O nome do nó vem do campo `pll.clock_node_pattern` da família, com `<instance>` e `[N]`, trocados pelo nome da instância do PLL e pelo índice da saída. Uma família sem o padrão, ou com um caractere fora do nome hierárquico (o padrão vai entre chaves no Tcl), falha com `SdcError`; o leitor da família recusa o mesmo valor ao ler o YAML.
+O nome do nó vem do campo `pll.clock_node_pattern` da família, com `<instance>` e `[N]`, trocados pelo nome da instância do PLL e pelo índice da saída. Uma família sem o padrão, ou com um caractere fora do nome hierárquico (o padrão vai entre chaves no Tcl), falha com erro de SDC; o leitor da família recusa o mesmo valor ao ler o YAML.
 
 Duas saídas do PLL com a mesma frequência e a mesma fase são o mesmo relógio, e o Quartus as funde na de menor índice; o `.sdc` cita o nó dessa saída para todos os papéis envolvidos, e o cruzamento entre o controlador e o núcleo deixa de fora o domínio que coincide com o do controlador.
 
@@ -63,16 +63,16 @@ O `TCK` de `debug_pins` é um relógio de 10 MHz, sem relação com os do PLL, c
 
 ## 7. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_sdc_domains.py` | Relógios fundidos pelo PLL e os grupos assíncronos do Ethernet |
-| `tests/test_video_clocks.py` | O domínio do relógio de pixel, os cruzamentos, o relógio do pino do DAC e os atrasos de saída |
-| `tests/test_board_equivalence.py` | O `.sdc` gerado da DE0-CV tem as restrições do `de0-cv.sdc` escrito à mão |
-| `tests/test_board_generate.py` | `.sdc` das placas com PLL de teste |
-| `tests/test_top_generics_and_clocks.py` | A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
-| `tests/test_eth_rgmii.py` | O bloco do Ethernet RGMII e o limite dos cruzamentos sem os relógios dele |
-| `tests/test_external_top.py` | O relógio da câmera MIPI e o grupo assíncrono, e os caminhos falsos do módulo Wi-Fi e da saída TMDS |
-| `tests/test_vendor_ip.py` | O relógio do ADC, o IP e o script no projeto, o `dreq` e o `dack` do USB e a regra V25 |
+| Comportamento verificado |
+| :--- |
+| Relógios fundidos pelo PLL e os grupos assíncronos do Ethernet |
+| O domínio do relógio de pixel, os cruzamentos, o relógio do pino do DAC e os atrasos de saída |
+| O `.sdc` gerado da DE0-CV tem as restrições do `de0-cv.sdc` escrito à mão |
+| `.sdc` das placas com PLL de teste |
+| A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
+| O bloco do Ethernet RGMII e o limite dos cruzamentos sem os relógios dele |
+| O relógio da câmera MIPI e o grupo assíncrono, e os caminhos falsos do módulo Wi-Fi e da saída TMDS |
+| O relógio do ADC, o IP e o script no projeto, o `dreq` e o `dack` do USB e a regra V25 |
 
 ---
 

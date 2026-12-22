@@ -76,7 +76,7 @@ Without `--work-dir`, the copies go to a new temporary folder, private to the us
 
 ## 7. Tests
 
-`tests/test_calibration.py` uses a fake `riscv-tools` and a fake `quartus_sh` and covers the profile names, writing the profile into the `platform.yaml`, completing the package, the sources hash, the record, resuming, the synthesis error, the lock and the fit that recovers known coefficients.
+The tests use a fake `riscv-tools` and a fake `quartus_sh` and covers the profile names, writing the profile into the `platform.yaml`, completing the package, the sources hash, the record, resuming, the synthesis error, the lock and the fit that recovers known coefficients.
 
 ---
 

@@ -27,9 +27,9 @@ Contra o `de0-cv.qsf`, o `de0-cv.sdc` e o `sdram_platform_pll.v` escritos à mã
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_equivalence.py` | DE0-CV gerada contra os arquivos reais (fixtures), contagem de pinos, acréscimos e detecção de pino, fase e atraso alterados |
+| Comportamento verificado |
+| :--- |
+| DE0-CV gerada contra os arquivos reais (fixtures), contagem de pinos, acréscimos e detecção de pino, fase e atraso alterados |
 
 ---
 

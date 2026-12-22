@@ -45,7 +45,7 @@ The server only listens on the loopback and serves one connection. An undefined 
 
 ## 3. Tests
 
-`tests/test_jtag_bitbang.py` checks the protocol, the pins and, where there is an `openocd`, a real OpenOCD reading the IDCODE of a TAP modelled in Python.
+The tests check the protocol, the pins and, where there is an `openocd`, a real OpenOCD reading the IDCODE of a TAP modelled in Python.
 
 ---
 
