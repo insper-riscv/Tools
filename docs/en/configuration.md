@@ -10,7 +10,7 @@ Each module ships a small set of built-in defaults. `riscv-tools` merges all of 
 
 A config file can start from another one with `extends: <path>` (relative to the file that names it). The file is merged over its base with the same rules: a section present in both is merged key by key, and any other value (including a list) replaces the base's. A variant then only lists what differs, for example a simulation profile that changes `sim:` and keeps everything else. A chain that loops back is an error.
 
-The top-level key `memory_map: <path to platform.yaml>`, relative to the file that names it, fills from the platform the addresses and sizes of `memory`, `isa.base`, `sim` parameters and, when the file does not write them, `toolchain.specs` and `paths.boot_memory_linker_script` (see [memory_map](modules/memory_map.md), section 8).
+The top-level key `memory_map: <path to platform.yaml>`, relative to the file that names it, fills from the platform the addresses and sizes of `memory`, `isa.base`, `sim` parameters and, when the file does not write them, `toolchain.specs` and `paths.boot_memory_linker_script` (see [memory_map](modules/memory_map.md), section 3).
 
 ## 2. Reference
 

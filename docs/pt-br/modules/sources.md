@@ -10,7 +10,7 @@ Os manifestos lidos são o da própria raiz e os dos repositórios montados abai
 
 ## 2. Pacote de configuração gerado
 
-O `config_pkg.vhd` do Common-Components é o pacote padrão de constantes, e a plataforma gera outro com o mesmo nome de unidade (ver [memory_map](memory_map.md)). A lista mantém um só arquivo com esse nome, o de um repositório que não é o Common-Components, na posição em que o padrão estaria, de modo que toda unidade que o usa vem depois dele. Sem um gerado na lista, o padrão fica.
+O `config_pkg.vhd` do Common-Components é o pacote padrão de constantes, e a plataforma gera outro com o mesmo nome de unidade (ver [config_package](config_package.md)). A lista mantém um só arquivo com esse nome, o de um repositório que não é o Common-Components, na posição em que o padrão estaria, de modo que toda unidade que o usa vem depois dele. Sem um gerado na lista, o padrão fica.
 
 ## 3. Variantes
 

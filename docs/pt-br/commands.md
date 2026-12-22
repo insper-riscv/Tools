@@ -37,7 +37,7 @@ uv run riscv-tools new-project --new demo --board de0-cv
 | [`compile`](modules/compiler.md) | sim | Compila os testes para `.mif`, `.hex` ou [assembly](modules/c_to_asm.md). |
 | [`generate-header`](modules/htif.md) | sim | Gera o `rv32_test.h`, o cabeçalho que um teste usa para terminar. |
 | [`generate-memory-map`](modules/memory_map.md) | não | Gera opções do ligador, script da memória de boot e pacote VHDL. |
-| [`generate-config-pkg`](modules/memory_map.md) | não | Gera o pacote VHDL de constantes de uma plataforma. |
+| [`generate-config-pkg`](modules/config_package.md) | não | Gera o pacote VHDL de constantes de uma plataforma. |
 | [`profiles`](modules/profiles.md) | não | Lista as combinações válidas de extensões do núcleo. |
 | [`check-boot-size`](modules/boot_size.md) | não | Confere se o código de boot cabe na `BOOT_MEMORY`. |
 | [`check-multilib`](modules/multilib.md) | não | Confere se as bibliotecas do GCC servem ao `-march` e ao `-mabi`. |

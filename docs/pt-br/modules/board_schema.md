@@ -80,7 +80,7 @@ Em cada eixo, `visible + front_porch + sync + back_porch` tem de ser igual a `to
 
 ### 3.2. A seção `buses`
 
-A seção `buses` do `board.yaml` diz, para cada papel de um periférico externo, que sinal do `pins.yaml` liga cada pino do periférico. A chave é o papel (a coluna "Papel da placa" da seção 9.6 de [memory_map](memory_map.md), menos o `video`, que continua em `io.video`) e o valor é um mapa, ou uma lista de mapas quando a placa tem mais de uma cópia do papel (os dois canais PS/2 da DE0-CV).
+A seção `buses` do `board.yaml` diz, para cada papel de um periférico externo, que sinal do `pins.yaml` liga cada pino do periférico. A chave é o papel (a coluna "Papel da placa" da seção 4.6 de [memory_map](memory_map.md), menos o `video`, que continua em `io.video`) e o valor é um mapa, ou uma lista de mapas quando a placa tem mais de uma cópia do papel (os dois canais PS/2 da DE0-CV).
 
 ```yaml
 buses:
@@ -134,7 +134,7 @@ connectors:
 | Campo | Regra |
 | :--- | :--- |
 | `board`, `boards` | `auto` ou um nome de placa, e a lista de placas em que a plataforma é construída |
-| `memory.instructions`, `memory.data` | O segmento de cada memória (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), no formato da seção 7 de [memory_map](memory_map.md). `latency` só vale no tipo `emulated`, `sector_bytes` só em `instructions` emulada e `fetch` só em `data` na `sdram` |
+| `memory.instructions`, `memory.data` | O segmento de cada memória (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), no formato da seção 2 de [`memory_choice`](memory_choice.md). `latency` só vale no tipo `emulated`, `sector_bytes` só em `instructions` emulada e `fetch` só em `data` na `sdram` |
 | `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; o `core` é obrigatório e o `mem` é obrigatório com uma memória `flash`, `sdram` ou `sram`; `phase_ps` é opcional. Só o `mem` aceita também `cas_latency` (2 ou 3; sem o campo vale a 3 do controlador) e `pin_phase_ps` (fase do `DRAM_CLK` que substitui a da placa). A latência 2 exige `tck_cl2_ps` no chip e um período do `mem` não menor que ele |
 | `console` | `jtag` (padrão) ou `pins` |
 | `io.<papel>` | `{count, need}` com `need` igual a `required` ou `optional` |

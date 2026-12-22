@@ -1,6 +1,6 @@
 # `flash_image`
 
-Empacota um programa na imagem de uma banca da memória de instruções, confere uma imagem e a envia, pela UART JTAG, ao programa que atualiza a memória de instruções. O módulo só conhece o formato da imagem; quem apaga e grava a memória de instruções é a rotina de atualização do sistema, e o mapa das bancas vem do `platform.yaml` (ver [`memory_map`](memory_map.md)).
+Empacota um programa na imagem de uma banca da memória de instruções, confere uma imagem e a envia, pela UART JTAG, ao programa que atualiza a memória de instruções. O módulo só conhece o formato da imagem; quem apaga e grava a memória de instruções é a rotina de atualização do sistema, e o mapa das bancas vem do `platform.yaml` (ver [`memory_choice`](memory_choice.md)).
 
 ## 1. Formato da imagem
 

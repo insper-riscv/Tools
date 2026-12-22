@@ -10,7 +10,7 @@ The manifests read are the one of the root itself and the ones of the repositori
 
 ## 2. Generated configuration package
 
-The `config_pkg.vhd` of the Common-Components is the default package of constants, and the platform generates another with the same unit name (see [memory_map](memory_map.md)). The list keeps a single file with that name, the one from a repository that is not the Common-Components, at the position where the default would be, so every unit that uses it comes after it. With no generated one in the list the default stays.
+The `config_pkg.vhd` of the Common-Components is the default package of constants, and the platform generates another with the same unit name (see [config_package](config_package.md)). The list keeps a single file with that name, the one from a repository that is not the Common-Components, at the position where the default would be, so every unit that uses it comes after it. With no generated one in the list the default stays.
 
 ## 3. Variants
 

@@ -32,6 +32,9 @@
 | [`settings`](modules/settings.md) | Builds the configuration with the defaults of the modules. |
 | [`config_files`](modules/config_files.md) | Reads the configuration files and `extends:`. |
 | [`config_section`](modules/config_section.md) | Names the missing key of the configuration. |
+| [`config_schema`](modules/config_schema.md) | Checks the type and name of each key of `config.yaml`. |
+| [`run_overrides`](modules/run_overrides.md) | Holds the global options `--profile`, `--memory`, `--board`, `--board-id` and `--cable`. |
+| [`log_setup`](modules/log_setup.md) | Sets the level of the diagnostic records from `-v` and `-q`. |
 | [`catalog_location`](modules/catalog_location.md) | Finds the board catalogue. |
 | [`repo_walk`](modules/repo_walk.md) | Walks the files that belong to the repository. |
 | [`rtl_names`](modules/rtl_names.md) | Reads the generics of the VHDL entities of the project. |
@@ -112,6 +115,12 @@
 | [`quartus_project`](modules/quartus_project.md) | Generates the `.qpf` and `.qsf` files. |
 | [`quartus_values`](modules/quartus_values.md) | Checks the values handed to the Quartus. |
 | [`memory_map`](modules/memory_map.md) | Generates and checks the memory map. |
+| [`memory_choice`](modules/memory_choice.md) | Chooses the memories, caches and banks of the platform. |
+| [`core_map`](modules/core_map.md) | Reads the core, the `-march` and the `boot_config.h` of the platform. |
+| [`interrupt_map`](modules/interrupt_map.md) | Reads the PLIC, the CLINT and the timers of the platform. |
+| [`sdram_clock`](modules/sdram_clock.md) | Computes the SDRAM clock and the core clock. |
+| [`runtime_map`](modules/runtime_map.md) | Generates the C++ support and the FreeRTOS files. |
+| [`config_package`](modules/config_package.md) | Generates the `config_pkg` VHDL package. |
 | [`check_names`](modules/check_names.md) | Refuses the earlier names of switches and memories. |
 | [`asic`](modules/asic.md) | Generates the ASIC target and checks the netlist. |
 
