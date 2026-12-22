@@ -24,7 +24,7 @@ def test_the_z_extensions_come_before_the_s_ones() -> None:
 
 
 def test_the_z_extensions_follow_the_category_order() -> None:
-    """A letra depois do `Z` segue `IMAFDQLCBKJTPVH`, e depois o nome."""
+    """A letra depois do `Z` segue `IMAFDQLCBKJTPVH`, depois o nome."""
     categories = "imafdqlcbkjtpvh"
     z_names = [name for name in _names() if name[1] == "z"]
     keys = [(categories.find(name[2]), name) for name in z_names]
