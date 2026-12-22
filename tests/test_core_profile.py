@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check_equal, check_in, profile_matrix, set_override
+from support import profile_matrix, set_override
 
 from riscv_tools.core_map.core_profile import legacy_to_core, normalize
 from riscv_tools.memory_map import load_platform
@@ -43,17 +43,17 @@ def test_the_profile_is_inferred_in_the_order_of_the_matrix(
 ) -> None:
     """A ordem e a caixa do bloco não mudam o nome."""
     platform = _load(tmp_path, _block(["zicntr", "M", "Zicclsm"]))
-    check_equal(platform["profile"], "rv32im_zicclsm_zicntr")
-    check_equal(platform["extras"], [])
+    assert platform["profile"] == "rv32im_zicclsm_zicntr"
+    assert platform["extras"] == []
     base_e = _load(tmp_path, _block([], base="e"))
-    check_equal(base_e["profile"], "rv32e")
+    assert base_e["profile"] == "rv32e"
 
 
 def test_zicsr_beside_zicntr_is_accepted(tmp_path: Path) -> None:
     """Zicntr implica Zicsr, então o nome não a cita."""
     platform = _load(tmp_path, _block(["Zicsr", "Zicntr"]))
-    check_equal(platform["profile"], "rv32i_zicntr")
-    check_equal(_load(tmp_path, _block(["Zicsr"]))["profile"], "rv32i_zicsr")
+    assert platform["profile"] == "rv32i_zicntr"
+    assert _load(tmp_path, _block(["Zicsr"]))["profile"] == "rv32i_zicsr"
 
 
 def test_the_extensions_the_matrix_lacks_are_the_extras(
@@ -62,17 +62,15 @@ def test_the_extensions_the_matrix_lacks_are_the_extras(
     """Zihintpause, Interrupts e semelhantes continuam ligadas."""
     ext = ["Interrupts", "M", "Zicsr", "Zihintpause", "AccessFaults"]
     platform = _load(tmp_path, _block(ext))
-    check_equal(platform["profile"], "rv32im_zicsr")
-    check_equal(
-        platform["extras"], ["Zihintpause", "Interrupts", "AccessFaults"]
-    )
+    assert platform["profile"] == "rv32im_zicsr"
+    assert platform["extras"] == ["Zihintpause", "Interrupts", "AccessFaults"]
 
 
 def test_profile_replaces_only_the_part_of_the_matrix(tmp_path: Path) -> None:
     """O `--profile` mantém os extras e ignora as extensões."""
     set_override("rv32i_zicsr")
     platform = _load(tmp_path, _block(["M", "Zicsr", "Interrupts"]))
-    check_equal(platform["extras"], ["Interrupts"])
+    assert platform["extras"] == ["Interrupts"]
 
 
 @pytest.mark.parametrize(
@@ -102,7 +100,7 @@ def test_a_64_bit_core_needs_an_rv64_base(tmp_path: Path) -> None:
     """O `xlen: 64` sem base rv64 na matriz é um erro."""
     with pytest.raises(ValueError, match="needs a base rv64i"):
         _load(tmp_path, _block(["M"], xlen=64), profile_matrix("rv32i"))
-    check_equal(_load(tmp_path, _block([], xlen=64))["profile"], "rv64i")
+    assert _load(tmp_path, _block([], xlen=64))["profile"] == "rv64i"
 
 
 def test_the_matrix_can_refuse_a_combination(tmp_path: Path) -> None:
@@ -122,7 +120,7 @@ def test_profile_and_extras_are_refused_with_the_migration(
     value: Any = "rv32em_zicntr" if key == "profile" else ["Interrupts"]
     with pytest.raises(ValueError, match="no longer accepted") as error:
         _load(tmp_path, _block([]), **{key: value})
-    check_in("becomes `core` with xlen 32, base", str(error.value))
+    assert "becomes `core` with xlen 32, base" in str(error.value)
 
 
 def test_the_migration_names_the_base_and_the_extensions(
@@ -133,21 +131,20 @@ def test_the_migration_names_the_base_and_the_extensions(
     path.write_text("profile: rv32em_zicntr_zihpm\nextras: [Interrupts]\n")
     with pytest.raises(ValueError, match="no longer accepted") as error:
         load_platform(path)
-    check_in(
-        "xlen 32, base E and extensions M, Zicntr, Zihpm, Interrupts",
-        str(error.value),
+    assert (
+        "xlen 32, base E and extensions M, Zicntr, Zihpm, Interrupts"
+        in str(error.value)
     )
 
 
 def test_legacy_to_core_writes_the_block() -> None:
     """Um nome de perfil e os extras dão o bloco."""
-    check_equal(
-        legacy_to_core("rv64im_zicsr", ["Interrupts"]),
+    assert legacy_to_core("rv64im_zicsr", ["Interrupts"]) == (
         {
             "xlen": 64,
             "base": "I",
             "extensions": ["M", "Zicsr", "Interrupts"],
-        },
+        }
     )
     with pytest.raises(ValueError, match="must start with"):
         legacy_to_core("arm", [])
@@ -157,4 +154,4 @@ def test_without_a_matrix_the_name_follows_the_order_of_the_core() -> None:
     """Uma plataforma sem `profiles` ainda recebe um nome."""
     data: dict[str, Any] = {"core": _block(["Zifencei", "Zicntr", "M"])}
     normalize(data, Path("platform.yaml"))
-    check_equal(data["profile"], "rv32im_zicntr_zifencei")
+    assert data["profile"] == "rv32im_zicntr_zifencei"

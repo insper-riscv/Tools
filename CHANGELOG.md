@@ -6,7 +6,11 @@ Todas as mudanças relevantes de cada versão do `riscv-tools`. O formato segue 
 
 Mudanças já integradas à `main` que ainda não têm versão publicada entram aqui, no pull request que as faz.
 
-### 1.1. Adicionado
+## 2. 2.13.1 (2026-12-22)
+
+A versão reúne as mudanças dos Issues #292 a #297 de auditoria, feitas em pull requests separados e trazidas por um pull request único.
+
+### 2.1. Adicionado
 
 - O job `CI: Gate` roda sempre e falha se o `CI: Reuse` falhar ou se um job foi pulado sem reaproveitamento válido; passa a ser o check exigido pelo ruleset.
 - O `release` só roda com o `ci` verde no commit (inclusive na execução manual), publica o `SHA256SUMS` e atesta a proveniência do wheel e do sdist; o `.github/dependabot.yml` acompanha as actions, os pacotes `uv` e o `Dockerfile`.
@@ -15,7 +19,7 @@ Mudanças já integradas à `main` que ainda não têm versão publicada entram 
 - Esquema tipado do `config.yaml` (`config_schema`), com dataclasses e erro que nomeia o arquivo, a linha e a chave.
 - Opções globais `-v` e `-q`, com diagnóstico pelo `logging` na saída de erro (`log_setup`); o que o comando imprime como resultado não muda.
 
-### 1.2. Alterado
+### 2.2. Alterado
 
 - As opções `--profile`, `--memory`, `--board`, `--board-id` e `--cable` ficam num objeto único (`run_overrides`), no lugar de uma lista de um elemento em cada módulo.
 - O pacote `memory_map` guarda só o mapa. Memórias e caches (`memory_choice`), núcleo (`core_map`), interrupções (`interrupt_map`), relógio da SDRAM (`sdram_clock`), C++ e FreeRTOS (`runtime_map`) e o `config_pkg` (`config_package`) viraram pacotes, com páginas de documentação próprias.
@@ -24,11 +28,11 @@ Mudanças já integradas à `main` que ainda não têm versão publicada entram 
 - A plataforma lida carrega as opções `--profile` e `--memory`, e a escolha da placa recebe `--board`, `--board-id` e `--cable` como parâmetro; só a fronteira da linha de comando guarda o objeto das opções, e os setters globais saíram.
 - O `CODEOWNERS` passa a ter o time `@insper-riscv/maintainers` como dono, no lugar de usuários.
 
-## 2. 2.12.9 (2026-12-21)
+## 3. 2.12.9 (2026-12-21)
 
 A versão reúne as mudanças das versões de trabalho 2.12.3 a 2.12.8, feitas em pull requests separados e trazidas por um pull request único.
 
-### 2.1. Adicionado
+### 3.1. Adicionado
 
 - `SECURITY.md`, `CODEOWNERS`, `CHANGELOG.md` e a página de publicação de versão.
 - `version` e `date-released` no `CITATION.cff`.
@@ -36,37 +40,37 @@ A versão reúne as mudanças das versões de trabalho 2.12.3 a 2.12.8, feitas e
 - Cobertura de linha e de ramo medida, com mínimo de 90%, e `RISCV_TOOLS_REQUIRE_TOOLS`, que transforma o pulo por ferramenta ausente em falha.
 - `config_section`, que nomeia a seção e a chave ausentes do `config.yaml`.
 
-### 2.2. Alterado
+### 3.2. Alterado
 
 - O `RVI20U32` exige só a base RV32I, como a especificação de perfis.
 - O programa de terceiros só roda de pasta confiável (`RISCV_TOOLS_TRUSTED_DIRS` acrescenta pastas, por exemplo para um Quartus fora das pastas padrão) e os subprocessos recebem só o ambiente da toolchain, por lista de permissão.
 - Os `check_*` dos testes mostram sempre os dois valores comparados.
 - Documentação corrigida e sem nomes internos; comandos de ferramentas divididos e parâmetros mortos removidos.
 
-### 2.3. Corrigido
+### 3.3. Corrigido
 
 - O padrão do nó de relógio do `.sdc` recusa metacaracteres de Tcl.
 - A docstring do `ipxact extract` diz os dois status de saída.
 
-## 3. 2.12.2 (2026-12-20)
+## 4. 2.12.2 (2026-12-20)
 
-### 3.1. Corrigido
+### 4.1. Corrigido
 
 - O `check_config` recusa a pilha de retorno do trace sem modo e a janela de tag fora da faixa.
 
-## 4. 2.12.1 (2026-12-20)
+## 5. 2.12.1 (2026-12-20)
 
-### 4.1. Corrigido
+### 5.1. Corrigido
 
 - Achados da auditoria da 2.12.0 e das suspeitas de bug do #288.
 - O tamanho do setor aparece no erro da memória de instruções do `new-project`.
 
-### 4.2. Alterado
+### 5.2. Alterado
 
 - Docstrings e comentários do pacote e dos testes em português, com linhas de até 72 colunas.
 - Documentação corrigida onde descrevia o código de forma errada (compilação, simulação, placa, verificação, plataforma e geradores).
 
-## 5. 2.12.0 (2026-12-20)
+## 6. 2.12.0 (2026-12-20)
 
 As mudanças desta versão estão nas [notas do release](https://github.com/insper-riscv/Tools/releases/tag/v2.12.0). As versões anteriores têm as notas em [Releases](https://github.com/insper-riscv/Tools/releases).
 

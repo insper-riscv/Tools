@@ -4,8 +4,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-from support import check_equal
-
 from riscv_tools.interrupt_map.irq_lines import listed_lines
 from riscv_tools.rtl_names import RtlNames
 from riscv_tools.sim_runner.generics import to_declared
@@ -42,28 +40,25 @@ def _spec() -> TopSpec:
 
 def test_only_the_listed_sources_give_a_line() -> None:
     """Uma fonte que a plataforma não lista fica no padrão do RTL."""
-    check_equal(
-        listed_lines(_PLATFORM),
-        {"uart_jtag_irq_id": 5, "flash_ctrl_irq_id": 6},
-    )
-    check_equal(listed_lines({}), {})
+    assert listed_lines(_PLATFORM) == {
+        "uart_jtag_irq_id": 5,
+        "flash_ctrl_irq_id": 6,
+    }
+    assert listed_lines({}) == {}
 
 
 def test_the_top_passes_what_the_soc_declares(tmp_path: Path) -> None:
     """Um SoC sem o generic não o recebe."""
     rtl = _rtl(tmp_path, "        uart_jtag_irq_id : natural := 2")
-    check_equal(
-        irq_generics(_spec(), rtl), ["uart_jtag_irq_id => IRQ_UART_JTAG"]
-    )
-    check_equal(irq_generics(_spec(), RtlNames()), [])
+    assert irq_generics(_spec(), rtl) == ["uart_jtag_irq_id => IRQ_UART_JTAG"]
+    assert irq_generics(_spec(), RtlNames()) == []
 
 
 def test_the_simulation_drops_an_undeclared_line() -> None:
     """O toplevel anterior, ou desconhecido, não recebe a linha."""
     parameters = {"flash_ctrl_irq_id": "6", "instr_addr_width": "13"}
-    check_equal(
-        to_declared(parameters, {"instr_addr_width"}),
-        {"instr_addr_width": "13"},
-    )
-    check_equal(to_declared(parameters, None), {"instr_addr_width": "13"})
-    check_equal(to_declared(parameters, {"flash_ctrl_irq_id"}), parameters)
+    assert to_declared(parameters, {"instr_addr_width"}) == {
+        "instr_addr_width": "13"
+    }
+    assert to_declared(parameters, None) == {"instr_addr_width": "13"}
+    assert to_declared(parameters, {"flash_ctrl_irq_id"}) == parameters

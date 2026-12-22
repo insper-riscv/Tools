@@ -2,8 +2,6 @@
 
 import re
 
-from support import check, check_equal
-
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.vhdl import constant_of, isa_string_lines
 
@@ -18,9 +16,9 @@ def _names() -> list[str]:
 def test_the_z_extensions_come_before_the_s_ones() -> None:
     """Nenhuma extensão `Z` aparece depois de uma `S`."""
     kinds = [name[1] for name in _names()]
-    check(kinds, "there are named extensions")
+    assert kinds, "there are named extensions"
     first_s = kinds.index("s")
-    check_equal(kinds[first_s:].count("z"), 0, "no Z after the first S")
+    assert kinds[first_s:].count("z") == 0, "no Z after the first S"
 
 
 def test_the_z_extensions_follow_the_category_order() -> None:
@@ -28,4 +26,4 @@ def test_the_z_extensions_follow_the_category_order() -> None:
     categories = "imafdqlcbkjtpvh"
     z_names = [name for name in _names() if name[1] == "z"]
     keys = [(categories.find(name[2]), name) for name in z_names]
-    check_equal(keys, sorted(keys), "Z sorted by category, then name")
+    assert keys == sorted(keys), "Z sorted by category, then name"
