@@ -138,7 +138,7 @@ Um backend sem entidade (`flash-interna` e `serial`) não gera instância: o top
 
 ### 3.1. Vídeo
 
-Quando a plataforma pede vídeo, o `TopSpec` carrega o `VideoPlan` e `video_generics` escreve os generics de temporização, de largura de canal e de framebuffer ([board_video](board_video.md)). O topo liga ao periférico `video` (seção 3.2) os generics da entidade (`fb_width`, `fb_height`, `channel_bits`, `pixel_format`, `scale` e a temporização), o plano de relógios ganha a saída `pixel` do PLL e o sinal `clk_pixel`, e o mapa de generics do SoC não recebe os generics do plano.
+Quando a plataforma pede vídeo, a especificação do topo carrega o plano de vídeo e `video_generics` escreve os generics de temporização, de largura de canal e de framebuffer ([board_video](board_video.md)). O topo liga ao periférico `video` (seção 3.2) os generics da entidade (`fb_width`, `fb_height`, `channel_bits`, `pixel_format`, `scale` e a temporização), o plano de relógios ganha a saída `pixel` do PLL e o sinal `clk_pixel`, e o mapa de generics do SoC não recebe os generics do plano.
 
 ### 3.2. Periféricos externos
 
@@ -177,24 +177,24 @@ O `video` e o `hdmi_tx` recebem o `i_pixel_clk` do sinal `clk_pixel`, declarado 
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_generate.py` | Conteúdo do topo da DE0-CV, latências, anel de pinos, polaridade e sintaxe aceita pelo GHDL |
-| `tests/test_top_generics_and_clocks.py` | A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
-| `tests/test_sdram_split_top.py` | Um controlador para as memórias de instruções e de dados nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
-| `tests/test_board_video_generate.py` | Os generics de vídeo chegam ao `TopSpec` sem alterar o topo |
-| `tests/test_top_without_cache.py` | Sem cada cache os generics dela saem do topo, o relógio de busca alinhado vale sem a cache e a NOR sem `FLASH_CTRL` tem os comandos em zero |
-| `tests/test_flash_storage.py` | O armazenamento da memória de instruções acompanha o tamanho dela, e o topo desconta a origem dos endereços só quando ela existe |
-| `tests/test_video_clocks.py` | O relógio de pixel e o relógio invertido no pino do DAC |
-| `tests/test_external_top.py` | A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
-| `tests/test_eth_rgmii.py` | A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
-| `tests/test_data_memories.py` | Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
-| `tests/test_data_free_base.py` | A base livre das memórias de dados, a ordem livre, o buraco no decodificador, o specs e o cabeçalho das memórias soltas, o projeto contíguo sem chaves novas e o mapa de `platform show` |
-| `tests/test_sram_memories.py` | O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
-| `tests/test_instruction_memories.py` | Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
-| `tests/test_onchip_first.py` | A primeira memória dentro do núcleo: a janela direta, os pacotes, o topo, o controlador de FLASH e a SDRAM sem cache |
-| `tests/test_io_blocks.py` | Os blocos de LEDs, chaves, botões e display chegam aos pinos sem o papel em `io` |
-| `tests/test_debug_wiring.py` | O JTAG, o trace e as janelas de trace vão do `platform.yaml` ao topo |
+| Comportamento verificado |
+| :--- |
+| Conteúdo do topo da DE0-CV, latências, anel de pinos, polaridade e sintaxe aceita pelo GHDL |
+| A conversão das tabelas de janelas, o piso de 6 fontes do PLIC, chaves e botões só com janela e o nó do relógio fundido do PLL |
+| Um controlador para as memórias de instruções e de dados nas divisões de 32 e 32, 48 e 16, 16 e 48 MiB, o `hold`, o reset, o `fetch` e as opções a, b, c e d da memória de instruções |
+| Os generics de vídeo chegam à especificação do topo sem alterar o topo |
+| Sem cada cache os generics dela saem do topo, o relógio de busca alinhado vale sem a cache e a NOR sem `FLASH_CTRL` tem os comandos em zero |
+| O armazenamento da memória de instruções acompanha o tamanho dela, e o topo desconta a origem dos endereços só quando ela existe |
+| O relógio de pixel e o relógio invertido no pino do DAC |
+| A instância e os pinos de cada kind externo, o open drain, o `'Z'` e o que fica fora do topo, os pinos de repouso do `wifi`, o registrador DDR e o `lanes` da `mipi`, a saída `hdmi_tmds` com o `hpd`, o relógio serial e o DDC à parte, e as restrições do `.sdc` dos três |
+| A instância do MAC RGMII, os dois relógios do PLL e o `.sdc` do Ethernet |
+| Os limites de várias memórias de dados, os dois decodificadores, os árbitros e as pontes no topo, as janelas e a recusa do acesso do hospedeiro |
+| A base livre das memórias de dados, a ordem livre, o buraco no decodificador, o specs e o cabeçalho das memórias soltas, o projeto contíguo sem chaves novas e o mapa de `platform show` |
+| O subsistema da SRAM, a divisão do chip, o acesso do hospedeiro, a gravação do programa e o `memory_support` |
+| Os limites de várias memórias de instrução, o decodificador e as faces no topo, as janelas, o cabimento e as imagens |
+| A primeira memória dentro do núcleo: a janela direta, os pacotes, o topo, o controlador de FLASH e a SDRAM sem cache |
+| Os blocos de LEDs, chaves, botões e display chegam aos pinos sem o papel em `io` |
+| O JTAG, o trace e as janelas de trace vão do `platform.yaml` ao topo |
 
 ---
 

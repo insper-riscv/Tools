@@ -31,7 +31,7 @@ O editor guarda só os quatro primeiros caracteres de um `INSTANCE_NAME`: `INSTR
 
 ## 3. Configuração
 
-Recebe um `JtagLink` (veja [`jtag`](jtag.md)), um índice de instância e caminhos/endereços como argumentos diretos; as chaves `quartus.instr_mem_names`, `quartus.data_mem_name`, `quartus.instr_mem_instances` e `quartus.data_mem_instance` são lidas por `rom_instances` e `ram_instance`. Quem o chama decide qual índice de instância e profundidade se aplicam ao próprio caso de uso.
+Recebe uma conexão JTAG (veja [`jtag`](jtag.md)), um índice de instância e caminhos/endereços como argumentos diretos; as chaves `quartus.instr_mem_names`, `quartus.data_mem_name`, `quartus.instr_mem_instances` e `quartus.data_mem_instance` são lidas por `rom_instances` e `ram_instance`. Quem o chama decide qual índice de instância e profundidade se aplicam ao próprio caso de uso.
 
 ## 4. Pré-requisitos
 

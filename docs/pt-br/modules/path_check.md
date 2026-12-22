@@ -25,17 +25,17 @@ references:
 
 ## 2. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_path_check.py::test_collect_reads_a_yaml_list_relative_to_base_and_skips_env_vars` | Uma lista YAML resolve contra `base`; valores com `$VARIAVEL` são ignorados. |
-| `tests/test_path_check.py::test_collect_walks_a_wildcard_over_a_mapping` | `*` percorre os valores de um mapeamento (o `*.sources` do `tests.json`). |
-| `tests/test_path_check.py::test_collect_defaults_base_to_the_files_directory` | Sem `base`, os caminhos são relativos ao arquivo que os referencia. |
-| `tests/test_path_check.py::test_check_passes_when_every_path_exists` | Referências YAML, JSON, `.qsf` e literais passam quando os arquivos existem. |
-| `tests/test_path_check.py::test_check_reports_a_path_that_was_moved` | Um arquivo movido é reportado uma vez por lista que o cita. |
-| `tests/test_path_check.py::test_check_fails_when_a_reference_yields_nothing` | Uma lista renomeada ou reformatada falha em vez de passar vazia. |
-| `tests/test_path_check.py::test_check_allows_an_optional_reference_to_yield_nothing` | `optional: true` aceita uma referência vazia. |
-| `tests/test_path_check.py::test_check_reports_an_unreadable_file_and_a_bad_entry` | Um arquivo ausente e uma entrada malformada são reportados. |
-| `tests/test_path_check.py::test_cmd_check_paths_exit_status` | O comando imprime OK, ou sai com 1 listando os problemas. |
+| Comportamento verificado |
+| :--- |
+| Uma lista YAML resolve contra `base`; valores com `$VARIAVEL` são ignorados. |
+| `*` percorre os valores de um mapeamento (o `*.sources` do `tests.json`). |
+| Sem `base`, os caminhos são relativos ao arquivo que os referencia. |
+| Referências YAML, JSON, `.qsf` e literais passam quando os arquivos existem. |
+| Um arquivo movido é reportado uma vez por lista que o cita. |
+| Uma lista renomeada ou reformatada falha em vez de passar vazia. |
+| `optional: true` aceita uma referência vazia. |
+| Um arquivo ausente e uma entrada malformada são reportados. |
+| O comando imprime OK, ou sai com 1 listando os problemas. |
 
 ## 3. Uso
 

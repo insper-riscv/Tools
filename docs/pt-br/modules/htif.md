@@ -32,7 +32,7 @@ Um endereço de byte pode ser convertido em offset de palavra de duas formas dif
 
 ## 5. Testes
 
-O `tests/test_header.py` cobre o cabeçalho que o módulo gera, em cinco testes: os endereços (o `fromhost` fica 8 bytes acima do `tohost`), a codificação da falha como `(código << 1) | 1` e as macros do modelo, o atributo padrão do `noreturn`, a escrita do arquivo e a compilação do cabeçalho. O `tests/test_sdram_debug.py` confere a leitura do `tohost`, o pulso do `fromhost` e a limpeza do `tohost` quando a memória de dados é a SDRAM, e o `tests/test_flash_loader.py` usa o módulo por um simulador. A leitura e o reinício pela placa só rodam na suíte de hardware real: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de um projeto consumidor (`riscv-tools run`).
+Os testes cobrem o cabeçalho que o módulo gera: os endereços (o `fromhost` fica 8 bytes acima do `tohost`), a codificação da falha como `(código << 1) | 1` e as macros do modelo, o atributo padrão do `noreturn`, a escrita do arquivo e a compilação do cabeçalho. Outro teste confere a leitura do `tohost`, o pulso do `fromhost` e a limpeza do `tohost` quando a memória de dados é a SDRAM, e outro usa o módulo por um simulador. A leitura e o reinício pela placa só rodam na suíte de hardware real: um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de um projeto consumidor (`riscv-tools run`).
 
 ## 6. Uso
 

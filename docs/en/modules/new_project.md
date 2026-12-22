@@ -134,11 +134,11 @@ A program in `tests/c/<name>/src.c` runs on the top with `compile --emit mif` fo
 
 ## 9. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_new_project_board.py` | Data of the `Platform` and the peripherals each board offers |
-| `tests/test_new_project.py` | Choices, names, written files, registration in `paths.yaml`, `requires`, workspace download and the command |
-| `tests/test_starter_program.py` | When the starter program is written and that it never overwrites an existing one |
+| Behavior checked |
+| :--- |
+| Data of the `Platform` and the peripherals each board offers |
+| Choices, names, written files, registration in `paths.yaml`, `requires`, workspace download and the command |
+| When the starter program is written and that it never overwrites an existing one |
 
 ---
 

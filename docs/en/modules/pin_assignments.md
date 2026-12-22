@@ -24,9 +24,9 @@ Only the signals of the ports in use enter the check, so the pin aliases of `con
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_pin_assignments.py` | Locations and standards, I/O registers and LED assignments derived from the role, family without slew rate, V16 and repeated pin |
+| Behavior checked |
+| :--- |
+| Locations and standards, I/O registers and LED assignments derived from the role, family without slew rate, V16 and repeated pin |
 
 ---
 

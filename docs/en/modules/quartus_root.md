@@ -30,10 +30,10 @@ The `rt` script of a project reads the same two variables, mounts `QUARTUS_ROOT`
 
 ## 5. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_quartus_root.py` | Default folder, variables, empty variable, order on the `PATH`, missing folder and repetition |
-| `tests/test_project.py` | The `rt` uses `QUARTUS_ROOT` and `QUARTUS_VERSION` |
+| Behavior checked |
+| :--- |
+| Default folder, variables, empty variable, order on the `PATH`, missing folder and repetition |
+| The `rt` uses `QUARTUS_ROOT` and `QUARTUS_VERSION` |
 
 ---
 

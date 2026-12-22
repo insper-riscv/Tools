@@ -37,7 +37,7 @@ O `write-instr` e o `run` procuram o programador em `paths.build_dir` dentro da 
 
 ## 4. Testes
 
-`tests/test_nor_program.py` cobre o mapa da gravação, o recorte da imagem e a espera pela magia, sem placa.
+Os testes cobrem o mapa da gravação, o recorte da imagem e a espera pela magia, sem placa.
 
 ## 5. Uso
 

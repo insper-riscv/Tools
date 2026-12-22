@@ -62,11 +62,11 @@ Um trace que não combina com o programa interrompe a decodificação e informa 
 
 ## 4. Testes
 
-| Teste | O que confere |
-| :--- | :--- |
-| `tests/test_ntrace_messages.py` | O transporte, cada mensagem de ida e volta e os bytes do exemplo da especificação. |
-| `tests/test_ntrace_flow.py` | Os exemplos de `I-CNT`, `HIST` e endereço da especificação, cada otimização e os erros. |
-| `tests/test_ntrace_protocol.py` | As opções e três traces do codificador em C de referência, comparados endereço a endereço. |
+| Comportamento verificado |
+| :--- |
+| O transporte, cada mensagem de ida e volta e os bytes do exemplo da especificação. |
+| Os exemplos de `I-CNT`, `HIST` e endereço da especificação, cada otimização e os erros. |
+| As opções e três traces do codificador em C de referência, comparados endereço a endereço. |
 
 ---
 

@@ -53,9 +53,9 @@ O `.mif` só é obrigatório quando a placa é programada. Com `--compile-only` 
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_program_options.py` | O `compile.tcl` registra as mesmas chamadas do `de0-cv_synth.tcl`, a cadeia de compilação e programação, o `program_only` contra o `de0-cv_program.sh` e o `cmd_program` com as opções novas |
+| Comportamento verificado |
+| :--- |
+| O `compile.tcl` registra as mesmas chamadas do `de0-cv_synth.tcl`, a cadeia de compilação e programação, o `program_only` contra o `de0-cv_program.sh` e o `cmd_program` com as opções novas |
 
 Os scripts que o `compile.tcl` substitui são fixtures dos testes (`tests/fixtures/multifpga/handwritten/`), executados em `tclsh` com os comandos do Quartus substituídos por registros.
 

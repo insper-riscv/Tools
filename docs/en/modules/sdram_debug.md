@@ -90,7 +90,7 @@ The debug master of Memory v0.6 has no `INFO`. The command line uses it with `qu
 
 ## 5. Tests
 
-`tests/test_sdram_debug.py` runs the word functions against a stand-in of the script, and `tests/test_flash_load.py` runs `capabilities`, `set_hold`, `crc32` and the burst against a model of the board that follows the contract of section 3. On the board, the `de0-cv` platform of the Insper-RISC-V runs the real hardware suite through this module.
+The tests run the word functions against a stand-in of the script, and another test runs `capabilities`, `set_hold`, `crc32` and the burst against a model of the board that follows the contract of section 3. On the board, the `de0-cv` platform of the Insper-RISC-V runs the real hardware suite through this module.
 
 ---
 

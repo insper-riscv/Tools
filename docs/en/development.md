@@ -4,7 +4,7 @@
 
 ## 1. Package organization
 
-`riscv-tools` is a Python package with one module per responsibility, all listed in the [documentation index](README.md). The modules that have defaults keep them in their `__config__.py`, and the consuming project's `config.yaml` overrides those defaults, as the [configuration reference](configuration.md) describes.
+`riscv-tools` is a Python package with one module per responsibility, all listed in the [documentation index](README.md). The modules that have defaults keep them in a configuration file of their own, and the consuming project's `config.yaml` overrides those defaults, as the [configuration reference](configuration.md) describes.
 
 The commands that use external tools run on a computer with all of them installed or in the CI Docker images of the [Infra](https://github.com/insper-riscv/Infra) repository.
 
@@ -19,7 +19,7 @@ Tests that need GHDL, the RISC-V GCC, Spike or another external tool skip when i
 
 Line and branch coverage come from `uv run pytest --cov`. A run of the whole suite fails when coverage falls below the `fail_under` minimum in `[tool.coverage.report]` of `pyproject.toml`, which only goes up. A run of a few files covers little by nature, so it takes `--no-cov`. The document of each module lists its prerequisites and the tests that cover it. The tests check the tooling of this package; the processor is verified by the consuming project's suites.
 
-`tests/test_static_analysis.py` runs `deptry` over the whole package, so it belongs to no single module. Style and types follow the configuration of the organization and are checked by `riscv-tools check-guides`.
+The tests run `deptry` over the whole package, so it belongs to no single module. Style and types follow the configuration of the organization and are checked by `riscv-tools check-guides`.
 
 ## 3. Tests in Docker
 

@@ -8,10 +8,10 @@ Resolve os `..` e os links simbólicos e recusa o caminho que é a própria past
 
 ## 2. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_path_containment.py` | Caminhos absolutos, `..`, links que escapam e a própria pasta |
-| `tests/test_fetch_safety.py` | O caminho de submódulo de um clone |
+| Comportamento verificado |
+| :--- |
+| Caminhos absolutos, `..`, links que escapam e a própria pasta |
+| O caminho de submódulo de um clone |
 
 ---
 

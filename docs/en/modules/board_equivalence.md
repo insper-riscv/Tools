@@ -27,9 +27,9 @@ Against the hand-written `de0-cv.qsf`, `de0-cv.sdc` and `sdram_platform_pll.v`, 
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_equivalence.py` | Generated DE0-CV against the real files (fixtures), pin count, additions and detection of a changed pin, phase and delay |
+| Behavior checked |
+| :--- |
+| Generated DE0-CV against the real files (fixtures), pin count, additions and detection of a changed pin, phase and delay |
 
 ---
 

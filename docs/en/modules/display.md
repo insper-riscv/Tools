@@ -29,7 +29,7 @@ With no argument the command only reads the register. With `VALUE` (six hexadeci
 
 ## 4. Tests
 
-`tests/test_display.py` covers the encoding of the numbers, the reading of the script output and the refusal of out-of-range values. `tests/test_runner_display.py` covers the use of the display by `run`.
+The tests cover the encoding of the numbers, the reading of the script output and the refusal of out-of-range values. Another test covers the use of the display by `run`.
 
 ---
 

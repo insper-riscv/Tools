@@ -2,7 +2,7 @@
 
 Identifica a conexão JTAG ativa e roda contra ela os scripts `.tcl` que acompanham este pacote. É a base compartilhada em que todo outro módulo que toca JTAG se apoia ([`mem_edit`](mem_edit.md), [`rom_writer`](rom_writer.md), [`ram_zero`](ram_zero.md), [`ram_dump`](ram_dump.md), [`htif`](htif.md), [`quartus_program`](quartus_program.md)).
 
-## 1. Identificando uma conexão: `JtagLink`
+## 1. Identificando uma conexão
 
 Os campos de uma conexão JTAG se comportam de forma diferente ao longo do tempo:
 
@@ -39,11 +39,11 @@ Os scripts que recebem um arquivo o abrem pelo caminho absoluto, então um nome 
 
 ## 6. Testes
 
-A leitura do `jtagconfig` e a escolha do cabo têm testes com fixtures em `tests/test_jtag_link.py` e `tests/test_board_*.py`. O acesso ao cabo em si não tem teste automatizado aqui; um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde este módulo é exercitado.
+A leitura do `jtagconfig` e a escolha do cabo têm testes com fixtures. O acesso ao cabo em si não tem teste automatizado aqui; um runner self-hosted preparado como no `RUNNER_SETUP.md` do Infra roda a suíte de hardware real de um projeto consumidor (`riscv-tools run`), que é o único lugar onde este módulo é exercitado.
 
 ## 7. Uso
 
-Não é um subcomando próprio da CLI: todo outro módulo que toca JTAG recebe um `JtagLink` como argumento em vez de construir um, e chama `jtag.run`/`jtag.run_tcl` para de fato invocar um script `.tcl` contra ele.
+Não é um subcomando próprio da CLI: todo outro módulo que toca JTAG recebe uma conexão JTAG como argumento em vez de construir um, e chama `jtag.run`/`jtag.run_tcl` para de fato invocar um script `.tcl` contra ele.
 
 ---
 

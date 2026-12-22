@@ -72,41 +72,41 @@ Uma memória de 32 bits (a BOOT_MEMORY, a de dados e a `onchip`) usa 8 de cada 1
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_check.py::test_the_base_platform_passes_without_a_message` | A plataforma de base não gera mensagem |
-| `tests/test_board_check.py::test_a_platform_without_a_board_is_not_checked` | Sem `board` nada é conferido |
-| `tests/test_board_check.py::test_v1_unknown_board` | V1, placa desconhecida |
-| `tests/test_board_check.py::test_v1_unknown_family` | V1, família desconhecida |
-| `tests/test_board_check.py::test_v1_unknown_chip` | V1, chip desconhecido |
-| `tests/test_board_check.py::test_v1_a_malformed_board_is_reported` | V1, placa fora do esquema |
-| `tests/test_board_check.py::test_v2_size_across_regions` | V2, soma das regiões acima do dispositivo |
-| `tests/test_board_check.py::test_v2_needs_of_the_closure` | V2, `needs` do fecho que a placa não oferece |
-| `tests/test_board_check.py::test_v2_top_that_cannot_be_resolved` | V2, topo que nenhum manifesto declara |
-| `tests/test_board_check.py::test_v3_device_the_board_lacks` | V3 |
-| `tests/test_board_check.py::test_v4_console_on_pins_without_a_uart` | V4 |
-| `tests/test_board_check.py::test_v5_required_role_missing_or_short` | V5 |
-| `tests/test_board_check.py::test_v6_optional_role_missing_or_short` | V6 |
-| `tests/test_board_check.py::test_v7_clock_over_the_chip_limit` | V7, teto do chip |
-| `tests/test_board_check.py::test_v7_clock_over_the_pll_range` | V7, faixa do PLL |
-| `tests/test_board_check.py::test_v8_core_above_the_measured_fmax` | V8 |
-| `tests/test_board_check.py::test_v9_flash_bank_not_aligned_to_the_sector` | V9, setor da NOR |
-| `tests/test_board_check.py::test_v9_emulated_sector` | V9, setor emulado |
-| `tests/test_board_check.py::test_v10_region_above_the_device` | V10 |
-| `tests/test_board_check.py::test_v15_more_clocks_than_pll_outputs` | V15 |
-| `tests/test_board_check.py::test_v16_inferred_pin_in_use` | V16, com e sem a opção |
-| `tests/test_debug_pins.py` | As regras V30 a V35, com cada largura, conector e `DBG_JTAG` |
-| `tests/test_board_check.py::test_v17_chain_that_is_not_the_boards` | V17 |
-| `tests/test_board_check.py::test_v18_family_without_calibration` | V18, família |
-| `tests/test_board_check.py::test_v18_capacity_that_is_not_known` | V18, capacidade `null` |
-| `tests/test_board_check.py::test_v19_bus_width_the_backend_cannot_slice` | V19, três larguras |
-| `tests/test_board_video.py` | V20 a V22 e a conferência do catálogo de modos |
-| `tests/test_board_fit.py` | V11 a V13 com tabela fictícia, V18 de coeficiente `null`, tabela inválida (V1) e o relatório do `capacity.json` |
-| `tests/test_board_check.py::test_the_catalog_check_finds_what_a_board_cites_wrongly` | Sinal citado que não existe e pino repetido |
-| `tests/test_board_check.py::test_the_catalog_check_passes_a_consistent_catalog` | Catálogo consistente passa |
-| `tests/test_board_check.py::test_the_subcommands_exit_with_the_findings` | `check-memory-map` e `check-boards` saem com status 1 |
-| `tests/test_manifest_needs.py::test_needs_of_the_closure_are_the_union` | Só os componentes do fecho contribuem |
-| `tests/test_manifest_needs.py::test_an_unknown_need_is_a_manifest_problem` | Um tipo de `needs` desconhecido é recusado |
+| Comportamento verificado |
+| :--- |
+| A plataforma de base não gera mensagem |
+| Sem `board` nada é conferido |
+| V1, placa desconhecida |
+| V1, família desconhecida |
+| V1, chip desconhecido |
+| V1, placa fora do esquema |
+| V2, soma das regiões acima do dispositivo |
+| V2, `needs` do fecho que a placa não oferece |
+| V2, topo que nenhum manifesto declara |
+| V3 |
+| V4 |
+| V5 |
+| V6 |
+| V7, teto do chip |
+| V7, faixa do PLL |
+| V8 |
+| V9, setor da NOR |
+| V9, setor emulado |
+| V10 |
+| V15 |
+| V16, com e sem a opção |
+| As regras V30 a V35, com cada largura, conector e `DBG_JTAG` |
+| V17 |
+| V18, família |
+| V18, capacidade `null` |
+| V19, três larguras |
+| V20 a V22 e a conferência do catálogo de modos |
+| V11 a V13 com tabela fictícia, V18 de coeficiente `null`, tabela inválida (V1) e o relatório do `capacity.json` |
+| Sinal citado que não existe e pino repetido |
+| Catálogo consistente passa |
+| `check-memory-map` e `check-boards` saem com status 1 |
+| Só os componentes do fecho contribuem |
+| Um tipo de `needs` desconhecido é recusado |
 
 ## 5. Uso
 

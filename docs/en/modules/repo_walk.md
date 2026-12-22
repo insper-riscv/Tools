@@ -17,7 +17,7 @@ The module also reads the `tree` section of `paths.yaml`, the paths and addresse
 
 ## 2. Tests
 
-The checks that use the walk exercise it in `tests/test_tree_check.py` and `tests/test_vhdl_style.py`.
+The checks that use the walk exercise it in the tree and VHDL style tests.
 
 ---
 

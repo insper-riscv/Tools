@@ -134,10 +134,10 @@ Trocar o tipo por um de setor maior recalcula as bancas, mesmo sem mudar a base 
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_app_api.py` | Edição com comentários, derivações, gravação, revisão, cópia local, documentos de `describe` e as recusas |
-| `tests/test_bank_choice.py` | Bancas desligadas e religadas num projeto criado, com o mapa gerado e conferido, o tamanho da memória de instruções mudando e os arquivos que sobram |
+| Comportamento verificado |
+| :--- |
+| Edição com comentários, derivações, gravação, revisão, cópia local, documentos de `describe` e as recusas |
+| Bancas desligadas e religadas num projeto criado, com o mapa gerado e conferido, o tamanho da memória de instruções mudando e os arquivos que sobram |
 
 ## 5. Suporte de memória no `describe`
 

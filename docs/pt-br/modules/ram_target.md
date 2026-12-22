@@ -5,9 +5,9 @@ Onde fica a memória de dados de um projeto e como o host a alcança por JTAG. `
 | Alvo | A memória de dados é | Alcançada por |
 | :--- | :--- | :--- |
 | um `int` | uma instância de memória dentro da FPGA | [`mem_edit`](mem_edit.md), pelo índice da instância |
-| `SdramDebugRam` | a SDRAM | [`sdram_debug`](sdram_debug.md) |
+| Alvo da SDRAM | a SDRAM | [`sdram_debug`](sdram_debug.md) |
 
-O `SdramDebugRam` carrega `chip_words`, a palavra do chip onde a memória de dados começa (o `offset` da janela dela sobre 4, lido de `memory.sdram_windows`), e soma esse valor a todo deslocamento de palavra, então ela funciona também num chip dividido com a memória de instruções.
+O alvo da SDRAM carrega `chip_words`, a palavra do chip onde a memória de dados começa (o `offset` da janela dela sobre 4, lido de `memory.sdram_windows`), e soma esse valor a todo deslocamento de palavra, então ela funciona também num chip dividido com a memória de instruções.
 
 `target_from_config(cfg, link)` escolhe um a partir de `quartus.data_backend` (`ismce`, o padrão, com `quartus.data_mem_name` ou, sem nome, `quartus.data_mem_instance`, ou `sdram_debug`).
 
@@ -19,7 +19,7 @@ Uma memória de dados de 64 MB não cabe num dump inteiro por JTAG, e o golden s
 
 ## 1. Testes
 
-`tests/test_sdram_debug.py` e `tests/test_flash_load.py` (o `SdramDebugRam` com a janela da memória de dados) e `tests/test_sram_memories.py` (as memórias por partes).
+Os testes cobrem o alvo da SDRAM com a janela da memória de dados e as memórias por partes.
 
 ---
 

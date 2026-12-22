@@ -28,7 +28,7 @@ $$\text{sum} = \sum_{i} \left( \text{word}_i + \text{address}_i \right) \bmod 2^
 
 ## 4. Tests
 
-`tests/test_flash_loader.py` runs the module against a stand-in for the script. On the board, the hardware suite of the `internal-mem` platform goes through it.
+The tests run the module against a stand-in for the script. On the board, the hardware suite of the `internal-mem` platform goes through it.
 
 ---
 

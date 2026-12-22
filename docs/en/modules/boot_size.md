@@ -46,9 +46,9 @@ It needs the toolchain on the `PATH`, which the `ci-elf` and `dev_tools` images 
 
 ## 5. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_boot_size.py` | The measure linker script, the BOOT that fits (size and gap of the wait point), the sum of bytes per file, the BOOT that overflows with `V-B3`, the base E assembled as `rv32e`, the platform without `generate.boot_ld` and statuses 1 and 2 of the subcommand. |
+| Behavior checked |
+| :--- |
+| The measure linker script, the BOOT that fits (size and gap of the wait point), the sum of bytes per file, the BOOT that overflows with `V-B3`, the base E assembled as `rv32e`, the platform without `generate.boot_ld` and statuses 1 and 2 of the subcommand. |
 
 ---
 

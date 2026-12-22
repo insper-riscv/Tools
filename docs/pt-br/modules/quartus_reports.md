@@ -29,11 +29,11 @@ Lê os resumos de recursos que o Quartus escreve ao fim da síntese e do ajuste.
 | `parse_quantity(texto)` | lê `8,058 / 18,480 ( 44 % )` ou `4638`; `N/A` devolve `None` |
 | `succeeded(uso)` | verdadeiro quando o estado do passo começa por `Successful` |
 
-O `ResourceUsage` devolvido guarda `logic_unit`, `logic`, `registers`, `meta` e `entities` e os grupos `ram` (`RamUsage`, com `bits` e `blocks`) e `dedicated` (`DedicatedUsage`, com `multipliers`, `plls` e `pins`). As propriedades `ram_bits`, `ram_blocks`, `multipliers`, `plls` e `pins` leem os grupos.
+O resultado devolvido guarda `logic_unit`, `logic`, `registers`, `meta` e `entities` e os grupos `ram` (com `bits` e `blocks`) e `dedicated` (com `multipliers`, `plls` e `pins`). As propriedades `ram_bits`, `ram_blocks`, `multipliers`, `plls` e `pins` leem os grupos.
 
 ## 4. Testes
 
-`tests/test_quartus_reports.py` lê os arquivos reais de uma síntese e de um ajuste da Cyclone V (`tests/fixtures/quartus_reports/cyclone-v`) e um resumo de família de elementos lógicos, e confere o erro de arquivo sem recursos.
+Os testes leem os arquivos reais de uma síntese e de um ajuste da Cyclone V (`tests/fixtures/quartus_reports/cyclone-v`) e um resumo de família de elementos lógicos, e confere o erro de arquivo sem recursos.
 
 ---
 

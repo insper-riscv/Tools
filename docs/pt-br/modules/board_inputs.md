@@ -4,7 +4,7 @@ Lê o `platform.yaml`, o `board.yaml`, o `pins.yaml`, a família e os chips que 
 
 ## 1. Função
 
-Reúne num só objeto (`BoardInputs`) os arquivos de dados de uma plataforma numa placa. A leitura e a validação de `board.yaml`, `pins.yaml`, família e chip são as do `board_schema` (`Catalog`); este módulo escolhe a placa, carrega o que a plataforma usa e entrega os registros tipados como mapas (`board_view`, `family_view`, `chip_view`) que os geradores consomem. Um erro do catálogo vira `InputError`.
+Reúne num só objeto os arquivos de dados de uma plataforma numa placa. A leitura e a validação de `board.yaml`, `pins.yaml`, família e chip são as do `board_schema`; este módulo escolhe a placa, carrega o que a plataforma usa e entrega os registros tipados como mapas (`board_view`, `family_view`, `chip_view`) que os geradores consomem. Um erro do catálogo vira `InputError`.
 
 ## 2. Arquivos lidos
 
@@ -22,9 +22,9 @@ A placa vem da linha de comando, do campo `board` da plataforma ou da única ent
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_inputs.py` | Carga das seis placas, herança de chip, chips de tempo, escolha da placa e V1 |
+| Comportamento verificado |
+| :--- |
+| Carga das seis placas, herança de chip, chips de tempo, escolha da placa e V1 |
 
 ---
 

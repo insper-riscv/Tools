@@ -26,7 +26,7 @@ The project is the one of `quartus.project_dir` and `quartus.project_name` in th
 
 ## 4. Tests
 
-`tests/test_timing_paths.py` covers the reading of the marked lines, the error of a malformed line, the register names, the folding of the bits and the table.
+The tests cover the reading of the marked lines, the error of a malformed line, the register names, the folding of the bits and the table.
 
 ---
 

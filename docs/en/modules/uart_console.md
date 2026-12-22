@@ -29,7 +29,7 @@ A program prints to the UART only once a host has scanned it, so start the conso
 
 ## 4. Tests
 
-`tests/test_uart_console.py` runs the module against a stand-in for the script. In simulation, the `de0-cv` platform of Insper-RISC-V reads its UART the same way during every program and compares the stream with the stdout buffer.
+The tests run the module against a stand-in for the script. In simulation, the `de0-cv` platform of Insper-RISC-V reads its UART the same way during every program and compares the stream with the stdout buffer.
 
 ---
 

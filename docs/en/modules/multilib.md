@@ -68,9 +68,9 @@ It needs the toolchain on `PATH`, which the `ci-elf` and `dev_tools` images of [
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_multilib.py` | The reading of the architecture, of the headers and of `readelf`, each result code with a fake GCC and `readelf`, the discovery of platforms and specifications, the modes, statuses and JSON of the command and, where there is a toolchain, the default pair and the refusal of `Q` by the real GCC. |
+| Behavior checked |
+| :--- |
+| The reading of the architecture, of the headers and of `readelf`, each result code with a fake GCC and `readelf`, the discovery of platforms and specifications, the modes, statuses and JSON of the command and, where there is a toolchain, the default pair and the refusal of `Q` by the real GCC. |
 
 ---
 

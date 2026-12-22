@@ -27,11 +27,11 @@ O PLL, o `.sdc` e o topo leem o mesmo plano, de modo que cada relógio é decidi
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_ports.py` | Plano de relógios da DE0-CV, teto do chip (V7) e fase não medida |
-| `tests/test_eth_rgmii.py` | Os pedidos de relógio do RGMII, com e sem o deslocamento do `GTX_CLK` |
-| `tests/test_video_clocks.py` | Saída `pixel` e `pixel_x5` do PLL, período mínimo sem os relógios de vídeo, fonte da frequência e recusa de divergência |
+| Comportamento verificado |
+| :--- |
+| Plano de relógios da DE0-CV, teto do chip (V7) e fase não medida |
+| Os pedidos de relógio do RGMII, com e sem o deslocamento do `GTX_CLK` |
+| Saída `pixel` e `pixel_x5` do PLL, período mínimo sem os relógios de vídeo, fonte da frequência e recusa de divergência |
 
 ---
 

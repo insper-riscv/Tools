@@ -71,9 +71,9 @@ O `platform apply` resolve uma pendência quando o pedido a cita em `resolve` ou
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_migrate.py` | O original intacto, as pendências de memória, periférico, console e vídeo, os arquivos levados, o `--dry-run`, as recusas, o `apply` das pendências, o bloqueio da geração e os programas levados |
+| Comportamento verificado |
+| :--- |
+| O original intacto, as pendências de memória, periférico, console e vídeo, os arquivos levados, o `--dry-run`, as recusas, o `apply` das pendências, o bloqueio da geração e os programas levados |
 
 ---
 

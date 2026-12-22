@@ -90,7 +90,7 @@ O mestre de depuração do Memory v0.6 não tem `INFO`. A linha de comando o usa
 
 ## 5. Testes
 
-`tests/test_sdram_debug.py` roda as funções de palavra contra um substituto do script, e `tests/test_flash_load.py` roda `capabilities`, `set_hold`, `crc32` e a rajada contra um modelo da placa que segue o contrato da seção 3. Na placa, a plataforma `de0-cv` do Insper-RISC-V roda a suíte de hardware real por este módulo.
+Os testes rodam as funções de palavra contra um substituto do script, e outro teste roda `capabilities`, `set_hold`, `crc32` e a rajada contra um modelo da placa que segue o contrato da seção 3. Na placa, a plataforma `de0-cv` do Insper-RISC-V roda a suíte de hardware real por este módulo.
 
 ---
 

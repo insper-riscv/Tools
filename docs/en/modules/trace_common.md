@@ -62,9 +62,9 @@ The program is built with `-g`. Without debug information the file comes out as 
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_trace_common.py` | The classification of instructions, the ELF, the parameters, the configuration and collection registers, the Tcl server and the output. |
+| Behavior checked |
+| :--- |
+| The classification of instructions, the ELF, the parameters, the configuration and collection registers, the Tcl server and the output. |
 
 ---
 
