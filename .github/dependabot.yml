@@ -1,0 +1,25 @@
+# Updates of the dependencies the repository declares: the GitHub Actions of the workflows, the Python
+# packages locked in uv.lock and the base image of the Dockerfile. There is no Cargo manifest here
+# (semihosting.rs is a single file, with no crate), so no cargo entry.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-packages:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
