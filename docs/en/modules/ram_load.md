@@ -41,7 +41,7 @@ With the data memory in logic (`memory.data_storage: lut`), JTAG cannot reach it
 
 ## 5. Tests
 
-`tests/test_ram_load.py` runs the module against an in-memory SDRAM in place of the script: write order (magic last), a read-back difference, invalid requests, a 4,196,020-byte WAD and the subcommand.
+The tests run the module against an in-memory SDRAM in place of the script: write order (magic last), a read-back difference, invalid requests, a 4,196,020-byte WAD and the subcommand.
 
 ## 6. Usage
 

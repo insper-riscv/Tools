@@ -105,23 +105,23 @@ With `--format json`, the report is the only text printed, an object with the fi
 
 ## 5. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_guides_parsers.py` | Each output reader (`ruff`, `pyright`, `pyrefly`, `pydocstyle`, `shellcheck`, `hadolint`, `dart`, `cargo` and the `path:line` format) gives the findings of a fixed output |
-| `tests/test_guides_adapters.py` | Each language builds the command line with the reference configuration, the standard (`gnu23`, `gnu++23`) and what the repository adds; only the formatters have `--fix` |
-| `tests/test_guides_core.py::test_a_missing_tool_is_status_3_and_is_named` | A missing tool gives code 3 and is named |
-| `tests/test_guides_core.py::test_violations_are_status_1_and_clean_is_status_0` | The result of the tools decides code 0 or 1 |
-| `tests/test_guides_core.py::test_a_local_copy_that_differs_from_the_guide_is_refused` | A local copy different from the reference gives code 2 |
-| `tests/test_guides_core.py::test_a_git_that_cannot_list_is_a_wrong_use` | A git that refuses the folder gives code 2 with the reason |
-| `tests/test_guides_core.py::test_a_repository_with_no_tracked_file_is_a_wrong_use` | A repository with no tracked file gives code 2 |
-| `tests/test_guides_adapters.py::test_pyrefly_skips_the_files_its_exclusions_name` | `project-excludes` takes the files off the `pyrefly` command |
-| `tests/test_guides_core.py::test_a_rule_set_in_pyproject_is_refused` | A rule of its own in `pyproject.toml` gives code 2 |
-| `tests/test_guides_core.py::test_a_script_longer_than_the_limit_is_reported` | The Bash limit counts after `shfmt` |
-| `tests/test_guides_adapters.py::test_bash_style_follows_the_rules_of_the_guide` | The first line, the width and the tests with double brackets |
-| `tests/test_guides_adapters.py::test_dart_analyze_reads_a_copy_and_leaves_the_tree_alone` | The analysis writes nothing in the tree, follows no link out of it and points to the originals |
-| `tests/test_guides_adapters.py::test_dart_analyze_uses_the_options_of_the_package_in_place` | A package with its own options is analyzed in place |
-| `tests/test_guides_core.py::test_fix_runs_the_formatter_before_checking` | `--fix` runs the formatter and checks again |
-| `tests/test_guides_core.py::test_the_command_prints_json_and_exits_with_the_status` | `--format json` writes the report and exits with the code |
+| Behavior checked |
+| :--- |
+| Each output reader (`ruff`, `pyright`, `pyrefly`, `pydocstyle`, `shellcheck`, `hadolint`, `dart`, `cargo` and the `path:line` format) gives the findings of a fixed output |
+| Each language builds the command line with the reference configuration, the standard (`gnu23`, `gnu++23`) and what the repository adds; only the formatters have `--fix` |
+| A missing tool gives code 3 and is named |
+| The result of the tools decides code 0 or 1 |
+| A local copy different from the reference gives code 2 |
+| A git that refuses the folder gives code 2 with the reason |
+| A repository with no tracked file gives code 2 |
+| `project-excludes` takes the files off the `pyrefly` command |
+| A rule of its own in `pyproject.toml` gives code 2 |
+| The Bash limit counts after `shfmt` |
+| The first line, the width and the tests with double brackets |
+| The analysis writes nothing in the tree, follows no link out of it and points to the originals |
+| A package with its own options is analyzed in place |
+| `--fix` runs the formatter and checks again |
+| `--format json` writes the report and exits with the code |
 
 ---
 

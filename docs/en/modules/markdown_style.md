@@ -46,22 +46,22 @@ Each finding is an `Issue` with the file, the line (0 when it applies to the who
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_markdown_style.py::test_em_dash_is_found_outside_code_only` | The dash in prose is found and the one in code is not |
-| `tests/test_markdown_style.py::test_colons_are_counted_by_sentence_and_cell` | A sentence and a cell with two colons fail, and the exceptions do not count |
-| `tests/test_markdown_style.py::test_sections_must_be_numbered_in_sequence` | A section without a number or out of order fails |
-| `tests/test_markdown_style.py::test_selector_is_asked_of_readme_and_contributing_only` | The selector is asked only of `README` and `CONTRIBUTING` |
-| `tests/test_markdown_style.py::test_footer_is_the_last_line` | The footer is the last line |
-| `tests/test_markdown_style.py::test_a_sentence_over_two_lines_is_one` | A sentence broken in lines is counted as one |
-| `tests/test_markdown_style.py::test_one_title_on_the_first_line` | A `#` off the first line, repeated or missing fails |
-| `tests/test_markdown_style.py::test_the_documents_of_the_two_languages_have_one_shape` | `docs/pt-br` and `docs/en` have one shape |
-| `tests/test_markdown_style.py::test_an_english_half_without_its_pair` | A `.en.md` without its pair fails |
-| `tests/test_markdown_style.py::test_fences_need_a_language` | Only the opening fence needs the language |
-| `tests/test_markdown_style.py::test_mirrored_pairs_report_a_missing_or_different_half` | A half is missing or the shape differs |
-| `tests/test_markdown_style.py::test_a_readme_in_a_language_folder_has_no_twin` | A README in `docs/pt-br` needs no `.en.md`. |
-| `tests/test_markdown_style.py::test_excluded_files_are_not_checked` | The globs of `exclude` leave the file out |
-| `tests/test_markdown_style.py::test_an_unknown_rule_is_an_error` | An unknown rule is refused |
+| Behavior checked |
+| :--- |
+| The dash in prose is found and the one in code is not |
+| A sentence and a cell with two colons fail, and the exceptions do not count |
+| A section without a number or out of order fails |
+| The selector is asked only of `README` and `CONTRIBUTING` |
+| The footer is the last line |
+| A sentence broken in lines is counted as one |
+| A `#` off the first line, repeated or missing fails |
+| `docs/pt-br` and `docs/en` have one shape |
+| A `.en.md` without its pair fails |
+| Only the opening fence needs the language |
+| A half is missing or the shape differs |
+| A README in `docs/pt-br` needs no `.en.md`. |
+| The globs of `exclude` leave the file out |
+| An unknown rule is refused |
 
 ---
 

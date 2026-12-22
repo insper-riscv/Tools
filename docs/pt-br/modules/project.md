@@ -57,35 +57,35 @@ Num projeto com o clone do `Insper-RISC-V`, ela explica como baixar o repositór
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_project.py::test_the_manifest_is_written_and_read_back` | Os quatro campos sobrevivem à gravação |
-| `tests/test_project.py::test_the_manifest_is_found_from_a_folder_inside` | A busca sobe de uma subpasta até o projeto |
-| `tests/test_project.py::test_a_missing_or_incomplete_manifest_is_an_error` | Sem arquivo ou sem campo, o erro diz o que fazer |
-| `tests/test_project.py::test_the_launcher_mounts_the_quartus_and_shares_the_network` | O script é executável, é shell válido e empresta o Quartus e a rede |
-| `tests/test_project.py::test_the_launcher_drops_privileges` | O contêiner não recebe capacidades nem ganha privilégios |
-| `tests/test_project.py::test_the_launcher_home_is_private_to_the_user` | O `HOME` do contêiner é uma pasta só do usuário |
-| `tests/test_project.py::test_build_stops_after_the_chosen_quartus_step` | O comando é `program --stop-after` na configuração da plataforma |
-| `tests/test_project.py::test_flash_holds_the_lock_of_the_board` | O programa roda dentro de `board lock --wait` na mesma placa, na configuração do Tests |
-| `tests/test_project.py::test_flash_needs_the_tests_to_be_prepared` | Sem a configuração do Tests, o erro manda preparar o Tests |
-| `tests/test_project.py::test_the_cable_is_found_by_the_idcode_of_the_board` | O cabo é achado pelo IDCODE da placa, mesmo com várias placas no computador |
-| `tests/test_project.py::test_the_idcode_comes_from_the_board_catalog` | O IDCODE vem da cadeia JTAG do catálogo |
-| `tests/test_project.py::test_the_launcher_takes_the_same_lock_as_the_host` | O `rt` compartilha o `/tmp` e o nome do computador, para pegar a mesma trava |
-| `tests/test_project.py::test_the_files_of_the_platform_are_checked` | Arquivo ausente reprova com o conselho |
-| `tests/test_project.py::test_the_quartus_tools_are_looked_up_on_the_path` | Ferramenta ausente reprova e indica o `./rt` |
-| `tests/test_project.py::test_a_missing_cable_is_a_warning_not_a_failure` | A falta de cabo só avisa |
-| `tests/test_project.py::test_the_header_constants_follow_the_platform` | Os valores do cabeçalho vêm do mapa |
-| `tests/test_project.py::test_the_tests_help_names_the_project_and_the_program` | O help usa os nomes do projeto nos dois idiomas |
-| `tests/test_project.py::test_the_project_command_runs_build_in_the_checkout` | O `build` roda no clone com a configuração certa |
-| `tests/test_project.py::test_flash_without_an_image_exits_with_status_one` | O `flash` exige o `.mif` |
-| `tests/test_project.py::test_the_project_command_needs_a_project` | Fora de um projeto, o erro indica o `new-project` |
-| `tests/test_project.py::test_the_project_command_prints_the_tests_help` | O `help` imprime os valores da plataforma |
-| `tests/test_platform_layout.py::test_the_help_reaches_the_tests_that_has_insper` | O trecho de git do `help` chega à versão com o submódulo, antes e depois de o `Tests` o trocar |
-| `tests/test_project.py::test_flash_on_the_platform_base_needs_no_tests` | Na base `Platform`, o `flash` usa a configuração do projeto |
-| `tests/test_project.py::test_a_project_without_a_board_cannot_flash` | Sem placa, o `flash` é recusado |
-| `tests/test_project.py::test_the_base_help_follows_the_target` | Cada alvo tem os próprios passos, sem o `Tests` |
-| `tests/test_project.py::test_the_project_command_prints_the_base_help` | Na base `Platform`, o `help` mostra como compilar |
-| `tests/test_new_project.py::test_the_command_writes_the_manifest_and_the_launcher` | O `new-project` grava o `project.yaml` e o `rt` |
+| Comportamento verificado |
+| :--- |
+| Os quatro campos sobrevivem à gravação |
+| A busca sobe de uma subpasta até o projeto |
+| Sem arquivo ou sem campo, o erro diz o que fazer |
+| O script é executável, é shell válido e empresta o Quartus e a rede |
+| O contêiner não recebe capacidades nem ganha privilégios |
+| O `HOME` do contêiner é uma pasta só do usuário |
+| O comando é `program --stop-after` na configuração da plataforma |
+| O programa roda dentro de `board lock --wait` na mesma placa, na configuração do Tests |
+| Sem a configuração do Tests, o erro manda preparar o Tests |
+| O cabo é achado pelo IDCODE da placa, mesmo com várias placas no computador |
+| O IDCODE vem da cadeia JTAG do catálogo |
+| O `rt` compartilha o `/tmp` e o nome do computador, para pegar a mesma trava |
+| Arquivo ausente reprova com o conselho |
+| Ferramenta ausente reprova e indica o `./rt` |
+| A falta de cabo só avisa |
+| Os valores do cabeçalho vêm do mapa |
+| O help usa os nomes do projeto nos dois idiomas |
+| O `build` roda no clone com a configuração certa |
+| O `flash` exige o `.mif` |
+| Fora de um projeto, o erro indica o `new-project` |
+| O `help` imprime os valores da plataforma |
+| O trecho de git do `help` chega à versão com o submódulo, antes e depois de o `Tests` o trocar |
+| Na base `Platform`, o `flash` usa a configuração do projeto |
+| Sem placa, o `flash` é recusado |
+| Cada alvo tem os próprios passos, sem o `Tests` |
+| Na base `Platform`, o `help` mostra como compilar |
+| O `new-project` grava o `project.yaml` e o `rt` |
 
 ---
 

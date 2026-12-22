@@ -4,7 +4,7 @@ Descobre qual placa está ligada ao host, escolhe a placa certa para uma platafo
 
 ## 1. Referência
 
-O módulo implementa o algoritmo de identificação, os nove casos de ambiguidade (seção 6) e a trava por placa (seção 7). As placas conhecidas vêm do catálogo lido pelo módulo `board_schema` (`Catalog`, pacotes `boards/<placa>/board.yaml` do Platform); deste módulo só a parte `jtag` é usada.
+O módulo implementa o algoritmo de identificação, os casos de ambiguidade (seção 6) e a trava por placa (seção 7). As placas conhecidas vêm do catálogo lido pelo módulo `board_schema` (`Catalog`, pacotes `boards/<placa>/board.yaml` do Platform); deste módulo só a parte `jtag` é usada.
 
 ```yaml
 board: de0-cv
@@ -126,7 +126,7 @@ O `board scan` também lista as placas que a USB mostra sem cadeia legível (`us
 
 ## 9. Integração com a configuração
 
-`riscv-tools` monta o `JtagLink` pela seleção quando `quartus.jtag_device` não está definido, ou quando `--board` ou `--board-id` é dado. Com `jtag_device` e sem essas opções, o cabo é o que lista o IDCODE dele, ou o que `--cable` força, desde que a cadeia dele liste o IDCODE. Quando nenhum cabo lista o IDCODE e não há `--cable`, fica o cabo do computador se ele for o único; com vários, o comando para com erro, porque o primeiro seria o de outra placa. As chaves `quartus.board` (identificador ou `auto`) e `quartus.boards` (lista que o `auto` pode tomar) são do `config.yaml` do projeto.
+`riscv-tools` monta a conexão JTAG pela seleção quando `quartus.jtag_device` não está definido, ou quando `--board` ou `--board-id` é dado. Com `jtag_device` e sem essas opções, o cabo é o que lista o IDCODE dele, ou o que `--cable` força, desde que a cadeia dele liste o IDCODE. Quando nenhum cabo lista o IDCODE e não há `--cable`, fica o cabo do computador se ele for o único; com vários, o comando para com erro, porque o primeiro seria o de outra placa. As chaves `quartus.board` (identificador ou `auto`) e `quartus.boards` (lista que o `auto` pode tomar) são do `config.yaml` do projeto.
 
 O comando que o `board lock` roda recebe o cabo e a placa escolhidos em `RISCV_TOOLS_CABLE` e `RISCV_TOOLS_BOARD`.
 

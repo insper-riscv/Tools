@@ -4,7 +4,7 @@ Finds out which board is plugged into the host, chooses the right board for a pl
 
 ## 1. Reference
 
-The module implements the identification algorithm, the nine ambiguity cases (section 6) and the per-board lock (section 7). The known boards come from the catalog read by the `board_schema` module (`Catalog`, packages `boards/<board>/board.yaml` of Platform); only the `jtag` part is used here.
+The module implements the identification algorithm, the ambiguity cases (section 6) and the per-board lock (section 7). The known boards come from the catalog read by the `board_schema` module (`Catalog`, packages `boards/<board>/board.yaml` of Platform); only the `jtag` part is used here.
 
 ```yaml
 board: de0-cv
@@ -126,7 +126,7 @@ The DE0-Nano-SoC has the same cable and the same HPS, and is told apart by the F
 
 ## 9. Configuration integration
 
-`riscv-tools` builds the `JtagLink` through the selection when `quartus.jtag_device` is not set, or when `--board` or `--board-id` is given. With `jtag_device` and neither option, the cable is the one that lists its IDCODE, or the one that `--cable` forces, as long as its chain lists the IDCODE. When no cable lists the IDCODE and there is no `--cable`, the cable of the computer is taken if it is the only one; with several, the command stops with an error, because the first one would belong to another board. The keys `quartus.board` (identifier or `auto`) and `quartus.boards` (list that `auto` may take) belong to the `config.yaml` of the project.
+`riscv-tools` builds the JTAG connection through the selection when `quartus.jtag_device` is not set, or when `--board` or `--board-id` is given. With `jtag_device` and neither option, the cable is the one that lists its IDCODE, or the one that `--cable` forces, as long as its chain lists the IDCODE. When no cable lists the IDCODE and there is no `--cable`, the cable of the computer is taken if it is the only one; with several, the command stops with an error, because the first one would belong to another board. The keys `quartus.board` (identifier or `auto`) and `quartus.boards` (list that `auto` may take) belong to the `config.yaml` of the project.
 
 The command that `board lock` runs receives the selected cable and board in `RISCV_TOOLS_CABLE` and `RISCV_TOOLS_BOARD`.
 

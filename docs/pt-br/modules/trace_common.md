@@ -62,9 +62,9 @@ O programa é compilado com `-g`. Sem a informação de depuração, o arquivo s
 
 ## 4. Testes
 
-| Teste | O que confere |
-| :--- | :--- |
-| `tests/test_trace_common.py` | A classificação das instruções, o ELF, os parâmetros, os registradores de configuração e coleta, o servidor Tcl e a saída. |
+| Comportamento verificado |
+| :--- |
+| A classificação das instruções, o ELF, os parâmetros, os registradores de configuração e coleta, o servidor Tcl e a saída. |
 
 ---
 

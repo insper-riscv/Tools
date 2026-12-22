@@ -30,10 +30,10 @@ A lista só tem configuração do dispositivo e dos pinos. Um nome que aponta pa
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_quartus_values.py` | Cada recusa do `.qsf`, do `.qpf`, dos pinos e do padrão do nó de relógio, e as linhas do catálogo real |
-| `tests/test_program_arguments.py` | O `-o` do `quartus_pgm` e o nome da revisão |
+| Comportamento verificado |
+| :--- |
+| Cada recusa do `.qsf`, do `.qpf`, dos pinos e do padrão do nó de relógio, e as linhas do catálogo real |
+| O `-o` do `quartus_pgm` e o nome da revisão |
 
 ---
 

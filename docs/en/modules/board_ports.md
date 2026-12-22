@@ -6,7 +6,7 @@ Builds the ports of a board top (name, width, direction and pin of each bit) fro
 
 Turns the reference clock, the reset, the I/O roles, the console on pins and the device memories into ports. The pin, `.sdc` and top generators read the same ports, so the name, width and pin of each signal are born once.
 
-A `Port` keeps `alias`, `owner` and `pin` in `link` (`PortLink`), and a `Placement` keeps `pins`, `reason` and `custom` in `wiring` (`PlacementPins`); each field stays readable by its flat name (`port.owner`, `place.pins`).
+A `Port` keeps `alias`, `owner` and `pin` in `link`, and a `Placement` keeps `pins`, `reason` and `custom` in `wiring`; each field stays readable by its flat name (`port.owner`, `place.pins`).
 
 ## 2. Rules
 
@@ -33,9 +33,9 @@ A `Port` keeps `alias`, `owner` and `pin` in `link` (`PortLink`), and a `Placeme
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_ports.py` | DE0-CV ports, flat names, reset alias, two-prefix groups, SRAM, V4 to V6 and the clock plan |
+| Behavior checked |
+| :--- |
+| DE0-CV ports, flat names, reset alias, two-prefix groups, SRAM, V4 to V6 and the clock plan |
 
 ---
 

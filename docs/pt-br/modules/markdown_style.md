@@ -46,22 +46,22 @@ Cada achado é um `Issue` com o arquivo, a linha (0 quando vale para o arquivo i
 
 ## 4. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_markdown_style.py::test_em_dash_is_found_outside_code_only` | O travessão em prosa é achado e o de código não |
-| `tests/test_markdown_style.py::test_colons_are_counted_by_sentence_and_cell` | Frase e célula com dois dois-pontos falham, e as exceções não contam |
-| `tests/test_markdown_style.py::test_sections_must_be_numbered_in_sequence` | Seção sem número ou fora de ordem falha |
-| `tests/test_markdown_style.py::test_selector_is_asked_of_readme_and_contributing_only` | O seletor é exigido só de `README` e `CONTRIBUTING` |
-| `tests/test_markdown_style.py::test_footer_is_the_last_line` | O rodapé é a última linha |
-| `tests/test_markdown_style.py::test_a_sentence_over_two_lines_is_one` | A frase quebrada em linhas é contada inteira |
-| `tests/test_markdown_style.py::test_one_title_on_the_first_line` | O `#` fora da primeira linha, repetido ou ausente falha |
-| `tests/test_markdown_style.py::test_the_documents_of_the_two_languages_have_one_shape` | `docs/pt-br` e `docs/en` têm o mesmo formato |
-| `tests/test_markdown_style.py::test_an_english_half_without_its_pair` | Um `.en.md` sem o par falha |
-| `tests/test_markdown_style.py::test_fences_need_a_language` | Só a cerca de abertura precisa da linguagem |
-| `tests/test_markdown_style.py::test_mirrored_pairs_report_a_missing_or_different_half` | Falta a metade ou o formato difere |
-| `tests/test_markdown_style.py::test_a_readme_in_a_language_folder_has_no_twin` | Um README em `docs/pt-br` não precisa de `.en.md`. |
-| `tests/test_markdown_style.py::test_excluded_files_are_not_checked` | Os globs de `exclude` deixam o arquivo de fora |
-| `tests/test_markdown_style.py::test_an_unknown_rule_is_an_error` | Uma regra desconhecida é recusada |
+| Comportamento verificado |
+| :--- |
+| O travessão em prosa é achado e o de código não |
+| Frase e célula com dois dois-pontos falham, e as exceções não contam |
+| Seção sem número ou fora de ordem falha |
+| O seletor é exigido só de `README` e `CONTRIBUTING` |
+| O rodapé é a última linha |
+| A frase quebrada em linhas é contada inteira |
+| O `#` fora da primeira linha, repetido ou ausente falha |
+| `docs/pt-br` e `docs/en` têm o mesmo formato |
+| Um `.en.md` sem o par falha |
+| Só a cerca de abertura precisa da linguagem |
+| Falta a metade ou o formato difere |
+| Um README em `docs/pt-br` não precisa de `.en.md`. |
+| Os globs de `exclude` deixam o arquivo de fora |
+| Uma regra desconhecida é recusada |
 
 ---
 

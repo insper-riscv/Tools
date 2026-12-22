@@ -37,7 +37,7 @@ uv run riscv-tools --config config.yaml load-instr --image raw.bin --address 0x1
 
 ## 5. Testes
 
-`tests/test_flash_load.py` roda o fluxo contra um modelo da placa: a rajada, o `HOLD`, a ordem do cabeçalho, o CRC, os pedidos recusados e o ELF.
+Os testes rodam o fluxo contra um modelo da placa: a rajada, o `HOLD`, a ordem do cabeçalho, o CRC, os pedidos recusados e o ELF.
 
 ---
 

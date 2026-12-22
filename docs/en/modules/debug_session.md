@@ -77,12 +77,12 @@ OpenOCD only listens on the loopback, with no telnet and no Tcl server. Spike op
 
 ## 6. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_debug_session.py` | The map, the scripts, the Spike command, the ports and the `debug` command. |
-| `tests/test_debug_exit_status.py` | The status of the program read from the OpenOCD log. |
-| `tests/test_debug_clint.py` | The tree with the CLINT of the platform, the boot ROM against the memory and a timer interrupt on Spike. |
-| `tests/test_debug_flow.py` | A real session in C and C++: stop, step, stack, console and reading a file. Runs where there are `openocd` and `spike-debug`. |
+| Behavior checked |
+| :--- |
+| The map, the scripts, the Spike command, the ports and the `debug` command. |
+| The status of the program read from the OpenOCD log. |
+| The tree with the CLINT of the platform, the boot ROM against the memory and a timer interrupt on Spike. |
+| A real session in C and C++: stop, step, stack, console and reading a file. Runs where there are `openocd` and `spike-debug`. |
 
 ---
 

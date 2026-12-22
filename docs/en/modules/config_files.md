@@ -15,7 +15,7 @@ The chip catalogue uses the same merge with its own rule to name the base.
 
 ## 2. Tests
 
-`tests/test_config_from_platform.py` and `tests/test_config_paths_from_platform.py` read configurations that name a platform.
+The tests of the configuration taken from the platform read configurations that name a platform.
 
 ---
 

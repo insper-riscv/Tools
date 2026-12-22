@@ -10,7 +10,7 @@ The files come from the manifests of the repositories around the given folder, w
 
 ## 2. Tests
 
-`tests/test_irq_lines.py` and `tests/test_sim_runner_generics.py` read the generics of a project through this module.
+The tests of interrupt lines and of simulation generics read the generics of a project through this module.
 
 ---
 

@@ -26,7 +26,7 @@ With `memory.sram_code`, the words of the instructions in the SRAM go through th
 
 ## 3. Tests
 
-`tests/test_flash_loader.py` covers the choice of the method against a stand-in for the script. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which exercises the module on the board.
+The tests cover the choice of the method against a stand-in for the script. A self-hosted runner set up as in Infra's `RUNNER_SETUP.md` runs the real-hardware suite of a consuming project (`riscv-tools run`), which exercises the module on the board.
 
 ## 4. Usage
 

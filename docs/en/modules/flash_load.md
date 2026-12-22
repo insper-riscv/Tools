@@ -37,7 +37,7 @@ uv run riscv-tools --config config.yaml load-instr --image raw.bin --address 0x1
 
 ## 5. Tests
 
-`tests/test_flash_load.py` runs the flow against a model of the board: the burst, `HOLD`, the order of the header, the CRC, the refused requests and the ELF.
+The tests run the flow against a model of the board: the burst, `HOLD`, the order of the header, the CRC, the refused requests and the ELF.
 
 ---
 

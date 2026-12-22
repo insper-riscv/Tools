@@ -105,23 +105,23 @@ Com `--format json`, o relatório é o único texto impresso, um objeto com os c
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_guides_parsers.py` | Cada leitor de saída (`ruff`, `pyright`, `pyrefly`, `pydocstyle`, `shellcheck`, `hadolint`, `dart`, `cargo` e o formato `caminho:linha`) devolve os achados de uma saída fixa |
-| `tests/test_guides_adapters.py` | Cada linguagem monta a linha de comando com a configuração de referência, o padrão (`gnu23`, `gnu++23`) e o que o repositório acrescenta; só os formatadores têm `--fix` |
-| `tests/test_guides_core.py::test_a_missing_tool_is_status_3_and_is_named` | Uma ferramenta ausente dá o código 3 e é nomeada |
-| `tests/test_guides_core.py::test_violations_are_status_1_and_clean_is_status_0` | O resultado das ferramentas decide o código 0 ou 1 |
-| `tests/test_guides_core.py::test_a_local_copy_that_differs_from_the_guide_is_refused` | Uma cópia local diferente da de referência dá o código 2 |
-| `tests/test_guides_core.py::test_a_git_that_cannot_list_is_a_wrong_use` | Um git que recusa a pasta dá o código 2 com o motivo |
-| `tests/test_guides_core.py::test_a_repository_with_no_tracked_file_is_a_wrong_use` | Um repositório sem arquivo rastreado dá o código 2 |
-| `tests/test_guides_adapters.py::test_pyrefly_skips_the_files_its_exclusions_name` | O `project-excludes` tira os arquivos da linha do `pyrefly` |
-| `tests/test_guides_core.py::test_a_rule_set_in_pyproject_is_refused` | Uma regra própria no `pyproject.toml` dá o código 2 |
-| `tests/test_guides_core.py::test_a_script_longer_than_the_limit_is_reported` | O limite do Bash conta depois do `shfmt` |
-| `tests/test_guides_adapters.py::test_bash_style_follows_the_rules_of_the_guide` | A primeira linha, a largura e os testes com colchete duplo |
-| `tests/test_guides_adapters.py::test_dart_analyze_reads_a_copy_and_leaves_the_tree_alone` | A análise não escreve na árvore, não segue link para fora e aponta para os originais |
-| `tests/test_guides_adapters.py::test_dart_analyze_uses_the_options_of_the_package_in_place` | Um pacote com opções próprias é analisado no lugar |
-| `tests/test_guides_core.py::test_fix_runs_the_formatter_before_checking` | `--fix` roda o formatador e confere de novo |
-| `tests/test_guides_core.py::test_the_command_prints_json_and_exits_with_the_status` | `--format json` escreve o relatório e sai com o código |
+| Comportamento verificado |
+| :--- |
+| Cada leitor de saída (`ruff`, `pyright`, `pyrefly`, `pydocstyle`, `shellcheck`, `hadolint`, `dart`, `cargo` e o formato `caminho:linha`) devolve os achados de uma saída fixa |
+| Cada linguagem monta a linha de comando com a configuração de referência, o padrão (`gnu23`, `gnu++23`) e o que o repositório acrescenta; só os formatadores têm `--fix` |
+| Uma ferramenta ausente dá o código 3 e é nomeada |
+| O resultado das ferramentas decide o código 0 ou 1 |
+| Uma cópia local diferente da de referência dá o código 2 |
+| Um git que recusa a pasta dá o código 2 com o motivo |
+| Um repositório sem arquivo rastreado dá o código 2 |
+| O `project-excludes` tira os arquivos da linha do `pyrefly` |
+| Uma regra própria no `pyproject.toml` dá o código 2 |
+| O limite do Bash conta depois do `shfmt` |
+| A primeira linha, a largura e os testes com colchete duplo |
+| A análise não escreve na árvore, não segue link para fora e aponta para os originais |
+| Um pacote com opções próprias é analisado no lugar |
+| `--fix` roda o formatador e confere de novo |
+| `--format json` escreve o relatório e sai com o código |
 
 ---
 

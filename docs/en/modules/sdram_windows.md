@@ -39,11 +39,11 @@ memory:
 | :--- | :--- |
 | `Window.word_address(address)` | Converts the byte address of the SoC into the word of the chip, refusing what is not a word or leaves the region |
 | `Window.contains(address, length)` | Tells whether a range of bytes fits the region |
-| `window_named(windows, name)` | Finds `INSTR` or `DATA`, case-insensitive, or raises `WindowError` |
+| `window_named(windows, name)` | Finds `INSTR` or `DATA`, case-insensitive, or raises a window error |
 
 ## 4. Tests
 
-`tests/test_chip_split.py` covers the conversion of the three splits (32 and 32, 48 and 16, 16 and 48 MiB), the table of the configuration and the error of a region outside the SDRAM.
+The tests cover the conversion of the three splits (32 and 32, 48 and 16, 16 and 48 MiB), the table of the configuration and the error of a region outside the SDRAM.
 
 ---
 

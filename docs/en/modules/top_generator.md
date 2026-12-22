@@ -138,7 +138,7 @@ A backend without an entity (`flash-interna` and `serial`) generates no instance
 
 ### 3.1. Video
 
-When the platform asks for video, the `TopSpec` carries the `VideoPlan` and `video_generics` writes the generics of timing, channel width and framebuffer ([board_video](board_video.md)). The top wires the generics of the entity to the `video` peripheral (section 3.2): `fb_width`, `fb_height`, `channel_bits`, `pixel_format`, `scale` and the timing. The clock plan gains the `pixel` output of the PLL and the `clk_pixel` signal, and the generic map of the SoC does not receive the generics of the plan.
+When the platform asks for video, the top specification carries the video plan and `video_generics` writes the generics of timing, channel width and framebuffer ([board_video](board_video.md)). The top wires the generics of the entity to the `video` peripheral (section 3.2): `fb_width`, `fb_height`, `channel_bits`, `pixel_format`, `scale` and the timing. The clock plan gains the `pixel` output of the PLL and the `clk_pixel` signal, and the generic map of the SoC does not receive the generics of the plan.
 
 ### 3.2. External peripherals
 
@@ -177,24 +177,24 @@ The `video` and the `hdmi_tx` receive `i_pixel_clk` from the `clk_pixel` signal,
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_board_generate.py` | DE0-CV top content, latencies, pin ring, polarity and syntax accepted by GHDL |
-| `tests/test_top_generics_and_clocks.py` | The cast of the window tables, the floor of 6 PLIC sources, switches and keys only with a window and the node of the merged PLL clock |
-| `tests/test_sdram_split_top.py` | One controller for the instruction and data memories in the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the `hold`, the reset, the `fetch` and the options a, b, c and d of the instruction memory |
-| `tests/test_board_video_generate.py` | The video generics reach the `TopSpec` without changing the top |
-| `tests/test_top_without_cache.py` | Without each cache its generics leave the top, the aligned fetch clock works without the cache and the NOR without `FLASH_CTRL` has its commands at zero |
-| `tests/test_flash_storage.py` | The instruction memory storage follows its size, and the top takes the origin out of the addresses only when there is one |
-| `tests/test_video_clocks.py` | The pixel clock and the inverted clock on the DAC pin |
-| `tests/test_external_top.py` | The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
-| `tests/test_eth_rgmii.py` | The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |
-| `tests/test_data_memories.py` | The limits of several data memories, the two decoders, the arbiters and the bridges in the top, the windows and the refusal of the host access |
-| `tests/test_data_free_base.py` | The free base of the data memories, the free order, the hole in the decoder, the specs and the header of the loose memories, the contiguous project without new keys and the map of `platform show` |
-| `tests/test_sram_memories.py` | The SRAM subsystem, the split of the chip, the access of the host, the write of the program and `memory_support` |
-| `tests/test_instruction_memories.py` | The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
-| `tests/test_onchip_first.py` | The first memory inside the core: the direct window, the packages, the top, the FLASH controller and the SDRAM without cache |
-| `tests/test_io_blocks.py` | The LED, switch, key and display blocks reach the pins without the role in `io` |
-| `tests/test_debug_wiring.py` | JTAG, trace and trace windows go from `platform.yaml` to the top |
+| Behavior checked |
+| :--- |
+| DE0-CV top content, latencies, pin ring, polarity and syntax accepted by GHDL |
+| The cast of the window tables, the floor of 6 PLIC sources, switches and keys only with a window and the node of the merged PLL clock |
+| One controller for the instruction and data memories in the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the `hold`, the reset, the `fetch` and the options a, b, c and d of the instruction memory |
+| The video generics reach the top specification without changing the top |
+| Without each cache its generics leave the top, the aligned fetch clock works without the cache and the NOR without `FLASH_CTRL` has its commands at zero |
+| The instruction memory storage follows its size, and the top takes the origin out of the addresses only when there is one |
+| The pixel clock and the inverted clock on the DAC pin |
+| The instance and the pins of each external kind, the open drain, the `'Z'` and what is left out of the top, the idle pins of the `wifi`, the DDR register and the `lanes` of the `mipi`, the `hdmi_tmds` output with the `hpd`, the serial clock and the separate DDC, and the `.sdc` constraints of the three |
+| The RGMII MAC instance, the two PLL clocks and the Ethernet `.sdc` |
+| The limits of several data memories, the two decoders, the arbiters and the bridges in the top, the windows and the refusal of the host access |
+| The free base of the data memories, the free order, the hole in the decoder, the specs and the header of the loose memories, the contiguous project without new keys and the map of `platform show` |
+| The SRAM subsystem, the split of the chip, the access of the host, the write of the program and `memory_support` |
+| The limits of several instruction memories, the decoder and the faces in the top, the windows, the fit and the images |
+| The first memory inside the core: the direct window, the packages, the top, the FLASH controller and the SDRAM without cache |
+| The LED, switch, key and display blocks reach the pins without the role in `io` |
+| JTAG, trace and trace windows go from `platform.yaml` to the top |
 
 ---
 

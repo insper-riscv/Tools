@@ -29,7 +29,7 @@ O `run` mostra o número do programa quando `orchestrator.board_display` é verd
 
 ## 4. Testes
 
-`tests/test_display.py` cobre a codificação dos números, a leitura da saída do script e a recusa de valores fora da faixa. `tests/test_runner_display.py` cobre o uso do display pelo `run`.
+Os testes cobrem a codificação dos números, a leitura da saída do script e a recusa de valores fora da faixa. Outro teste cobre o uso do display pelo `run`.
 
 ---
 

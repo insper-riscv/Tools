@@ -41,7 +41,7 @@ Com a memória de dados em lógica (`memory.data_storage: lut`), o JTAG não a a
 
 ## 5. Testes
 
-`tests/test_ram_load.py` roda o módulo contra uma SDRAM simulada em memória no lugar do script: ordem das escritas (magia por último), diferença na leitura de volta, pedidos inválidos, uma WAD de 4.196.020 bytes e o subcomando.
+Os testes rodam o módulo contra uma SDRAM simulada em memória no lugar do script: ordem das escritas (magia por último), diferença na leitura de volta, pedidos inválidos, uma WAD de 4.196.020 bytes e o subcomando.
 
 ## 6. Uso
 

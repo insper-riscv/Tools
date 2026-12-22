@@ -128,24 +128,24 @@ A geração roda numa pasta temporária do próprio cache e entra no lugar por r
 
 ## 8. Organização do módulo
 
-| Arquivo | Papel |
+| Parte | Papel |
 | :--- | :--- |
-| `key.py` | A chave de C e C++, a largura e a retirada das extensões neutras |
-| `image.py` | A leitura dos commits em `.tag` e `.picolibc.tag` |
-| `choice.py` | A decisão entre a imagem e a geração |
-| `stamp.py` | A leitura e a conferência do `stamp.json` e dos hashes |
-| `cache.py` | As pastas, a trava, a pasta temporária e a publicação |
-| `generate.py` | A chamada do `libs-build` e a geração única por chave |
-| `resolve.py` | O pedido inteiro de C e C++ e as opções do compilador |
-| `rust_target.py` | O alvo e as extensões de Rust |
-| `rust.py` | O `cargo -Zbuild-std`, o `sysroot` e a conferência dele |
-| `threads.py` | A escolha do modelo de threads e o resumo dos cabeçalhos |
-| `debug.py` | O `gdbinit` |
-| `integration.py` | O que o `compile` pede, uma vez por pedido |
+| Chave | A chave de C e C++, a largura e a retirada das extensões neutras |
+| Imagem | A leitura dos commits em `.tag` e `.picolibc.tag` |
+| Decisão | A decisão entre a imagem e a geração |
+| Carimbo | A leitura e a conferência do `stamp.json` e dos hashes |
+| Cache | As pastas, a trava, a pasta temporária e a publicação |
+| Geração | A chamada do `libs-build` e a geração única por chave |
+| Pedido | O pedido inteiro de C e C++ e as opções do compilador |
+| Alvo de Rust | O alvo e as extensões de Rust |
+| Rust | O `cargo -Zbuild-std`, o `sysroot` e a conferência dele |
+| Threads | A escolha do modelo de threads e o resumo dos cabeçalhos |
+| Depuração | O `gdbinit` |
+| Integração | O que o `compile` pede, uma vez por pedido |
 
 ## 9. Testes
 
-`tests/test_libs_build.py` usa um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 2.3. Verifica a chave, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando. `tests/test_libs_build_rust.py` usa um `rustc` e um `cargo` falsos para o alvo, o `sysroot`, a geração única, a falha e o comando. `tests/test_libs_build_threads.py` cobre o modelo de threads da seção 3, na chave, no `compile` e no comando. `tests/test_libs_robustness.py` cobre o `gdbinit` sob trava, a troca de uma pasta já publicada, a leitura das variantes, a normalização do `-march` e as recusas de um carimbo ou de uma especificação de alvo inválidos.
+Os testes usam um GCC falso (o de `check-multilib`) e um `libs-build` falso em bash, que segue a interface da seção 2.3. Conferem a chave, os commits, a decisão, a geração única, o hash alterado, o carimbo de outra chave, a falha do gerador, quatro pedidos ao mesmo tempo, as opções de `compile` e o comando. Outro teste usa um `rustc` e um `cargo` falsos para o alvo, o `sysroot`, a geração única, a falha e o comando. Outro teste cobre o modelo de threads da seção 3, na chave, no `compile` e no comando. Outro teste cobre o `gdbinit` sob trava, a troca de uma pasta já publicada, a leitura das variantes, a normalização do `-march` e as recusas de um carimbo ou de uma especificação de alvo inválidos.
 
 ---
 

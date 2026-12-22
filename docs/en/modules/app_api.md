@@ -134,10 +134,10 @@ Switching to a type with a larger sector recomputes the banks, even without a ch
 
 ## 4. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_app_api.py` | Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
-| `tests/test_bank_choice.py` | Banks turned off and on again in a created project, with the map generated and checked, the instruction memory size changing and the leftover files |
+| Behavior checked |
+| :--- |
+| Editing with comments, derivations, writing, revision, local copy, `describe` documents and the refusals |
+| Banks turned off and on again in a created project, with the map generated and checked, the instruction memory size changing and the leftover files |
 
 ## 5. Memory support in `describe`
 

@@ -37,7 +37,7 @@ The write fails if the BOOT_MEMORY does not consume the magic within 10 s (stuck
 
 ## 4. Tests
 
-`tests/test_nor_program.py` covers the map of the write, the slicing of the image and the wait for the magic, with no board.
+The tests cover the map of the write, the slicing of the image and the wait for the magic, with no board.
 
 ## 5. Usage
 

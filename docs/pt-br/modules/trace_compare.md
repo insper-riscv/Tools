@@ -61,22 +61,22 @@ Um valor mascarado contamina os registradores que dependem dele: o endereço e o
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_trace_compare.py::test_spike_log_reads_registers_memory_and_sizes` | O leitor do log do Spike: pc, codificação, registrador, acesso e tamanho. |
-| `tests/test_trace_compare.py::test_first_divergence_names_the_field` | O primeiro campo que difere é nomeado. |
-| `tests/test_trace_compare.py::test_store_value_and_load_address_are_compared` | Valor de escrita e endereço de carga. |
-| `tests/test_trace_compare.py::test_a_design_that_stops_early_is_a_length_divergence` | Trace curto do projeto. |
-| `tests/test_trace_compare.py::test_extra_records_fail_only_in_strict_length` | Instruções a mais depois do fim do Spike. |
-| `tests/test_trace_compare.py::test_masked_csr_read_and_what_depends_on_it` | A máscara de CSR e a contaminação. |
-| `tests/test_trace_compare.py::test_branch_on_a_masked_value_explains_the_pc_divergence` | A nota num desvio sobre valor mascarado. |
-| `tests/test_trace_compare.py::test_masked_mmio_load_is_counted` | A máscara de periféricos. |
-| `tests/test_trace_compare.py::test_interrupt_handler_is_skipped_up_to_mret` | A máscara de interrupções. |
-| `tests/test_trace_compare.py::test_trapped_instruction_of_the_design_is_skipped` | O registro `trap` do projeto, que o Spike não tem, é pulado e contado. |
-| `tests/test_trace_compare.py::test_rvfi_file_gives_register_access_and_events` | O leitor RVFI: registrador, tamanho e valor pela máscara, `trap` e `intr`. |
-| `tests/test_trace_compare.py::test_rvfi_file_with_a_bad_line_names_the_line` | Uma linha malformada é nomeada. |
-| `tests/test_trace_compare.py::test_cli_reads_the_rvfi_file` | `--hw-format rvfi` na linha de comando. |
-| `tests/test_trace_compare.py::test_cli_exit_status` | Os status de saída do comando. |
+| Comportamento verificado |
+| :--- |
+| O leitor do log do Spike: pc, codificação, registrador, acesso e tamanho. |
+| O primeiro campo que difere é nomeado. |
+| Valor de escrita e endereço de carga. |
+| Trace curto do projeto. |
+| Instruções a mais depois do fim do Spike. |
+| A máscara de CSR e a contaminação. |
+| A nota num desvio sobre valor mascarado. |
+| A máscara de periféricos. |
+| A máscara de interrupções. |
+| O registro `trap` do projeto, que o Spike não tem, é pulado e contado. |
+| O leitor RVFI: registrador, tamanho e valor pela máscara, `trap` e `intr`. |
+| Uma linha malformada é nomeada. |
+| `--hw-format rvfi` na linha de comando. |
+| Os status de saída do comando. |
 
 ---
 

@@ -77,12 +77,12 @@ O OpenOCD escuta só no *loopback*, sem telnet nem servidor Tcl. O Spike abre a 
 
 ## 6. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_debug_session.py` | O mapa, os scripts, o comando do Spike, as portas e o comando `debug`. |
-| `tests/test_debug_exit_status.py` | O status do programa lido do log do OpenOCD. |
-| `tests/test_debug_clint.py` | A árvore com o CLINT da plataforma, a recusa da ROM sobre a memória e uma interrupção de temporizador no Spike. |
-| `tests/test_debug_flow.py` | Uma sessão real em C e C++: parar, andar, pilha, console e leitura de arquivo. Roda onde há `openocd` e `spike-debug`. |
+| Comportamento verificado |
+| :--- |
+| O mapa, os scripts, o comando do Spike, as portas e o comando `debug`. |
+| O status do programa lido do log do OpenOCD. |
+| A árvore com o CLINT da plataforma, a recusa da ROM sobre a memória e uma interrupção de temporizador no Spike. |
+| Uma sessão real em C e C++: parar, andar, pilha, console e leitura de arquivo. Roda onde há `openocd` e `spike-debug`. |
 
 ---
 

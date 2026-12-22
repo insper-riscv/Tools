@@ -10,10 +10,10 @@ O [`board`](board.md) o usa na trava das placas e o [`calibration`](calibration.
 
 ## 2. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_board_lock.py` | Link e FIFO no lugar da trava e do registro do dono |
-| `tests/test_calibration.py` | Link e FIFO no lugar da trava do Quartus |
+| Comportamento verificado |
+| :--- |
+| Link e FIFO no lugar da trava e do registro do dono |
+| Link e FIFO no lugar da trava do Quartus |
 
 ---
 

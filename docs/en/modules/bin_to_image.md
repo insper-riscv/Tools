@@ -19,10 +19,10 @@ None: takes the binary path, output path and, for the `.mif`, the word depth as 
 
 No dedicated test. It is exercised through `compile`:
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_cli_compile.py::test_cmd_compile_mif_builds_every_kind` | The `.mif` of every test is written from the compiled binary. |
-| `tests/test_cli_compile.py::test_cmd_compile_hex_builds_every_kind` | The `.hex` of every test is written from the compiled binary. |
+| Behavior checked |
+| :--- |
+| The `.mif` of every test is written from the compiled binary. |
+| The `.hex` of every test is written from the compiled binary. |
 
 ## 4. Usage
 

@@ -60,10 +60,10 @@ O preditor de desvios, o cache de destinos, a exceção implícita e os pacotes 
 
 ## 4. Testes
 
-| Teste | O que confere |
-| :--- | :--- |
-| `tests/test_etrace.py` | Os vetores do `riscv-etrace`, os pacotes, o envelope, o preditor, a pilha, o cache e o trace de dados. |
-| `tests/test_etrace_reference.py` | O caminho e os acessos decodificados de fluxos gravados pelo codificador de referência. |
+| Comportamento verificado |
+| :--- |
+| Os vetores do `riscv-etrace`, os pacotes, o envelope, o preditor, a pilha, o cache e o trace de dados. |
+| O caminho e os acessos decodificados de fluxos gravados pelo codificador de referência. |
 
 ---
 

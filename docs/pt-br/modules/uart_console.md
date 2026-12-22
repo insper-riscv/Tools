@@ -29,7 +29,7 @@ Um programa só imprime na UART depois que um host a varreu, então inicie o con
 
 ## 4. Testes
 
-`tests/test_uart_console.py` roda o módulo contra um substituto do script. Em simulação, a plataforma `de0-cv` do Insper-RISC-V lê a UART do mesmo jeito durante cada programa e compara o fluxo com o buffer de stdout.
+Os testes rodam o módulo contra um substituto do script. Em simulação, a plataforma `de0-cv` do Insper-RISC-V lê a UART do mesmo jeito durante cada programa e compara o fluxo com o buffer de stdout.
 
 ---
 

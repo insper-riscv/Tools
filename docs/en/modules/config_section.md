@@ -13,7 +13,7 @@ Gives the merged configuration an error that names the missing key, in place of 
 
 ## 2. Tests
 
-`tests/test_config_section.py` covers the message at the root and in nested sections, the double inheritance and the full path through `load_config`.
+The tests cover the message at the root and in nested sections, the double inheritance and the full path through `load_config`.
 
 ---
 

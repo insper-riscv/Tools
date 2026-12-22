@@ -15,7 +15,7 @@ O catálogo de chips usa a mesma mesclagem com uma regra própria para nomear a 
 
 ## 2. Testes
 
-`tests/test_config_from_platform.py` e `tests/test_config_paths_from_platform.py` leem configurações que nomeiam uma plataforma.
+Os testes de configuração a partir da plataforma leem configurações que nomeiam uma plataforma.
 
 ---
 

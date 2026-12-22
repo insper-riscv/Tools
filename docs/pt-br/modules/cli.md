@@ -6,10 +6,10 @@ A linha de comando do `riscv-tools`: monta o analisador de argumentos, registra 
 
 | Peça | Papel |
 | :--- | :--- |
-| `parser.py` | A função `main`, as opções globais e a lista de subcomandos que rodam sem `--config`. |
-| `parser_*.py` | Uma função para cada grupo de subcomandos (tabela da seção 3), que os registra no leitor de argumentos. |
-| `*_cmd.py` | O tratador `cmd_*` de cada subcomando, que recebe os argumentos já lidos. |
-| `common.py`, `project.py`, `toolchain.py`, `discovery.py` | O que os tratadores compartilham, como a leitura da configuração, a toolchain e a descoberta dos testes. |
+| Ponto de entrada | A função `main`, as opções globais e a lista de subcomandos que rodam sem `--config`. |
+| Registro dos grupos | Uma função para cada grupo de subcomandos (tabela da seção 3), que os registra no leitor de argumentos. |
+| Tratadores | O tratador de cada subcomando, que recebe os argumentos já lidos. |
+| Apoio comum | O que os tratadores compartilham, como a leitura da configuração, a toolchain e a descoberta dos testes. |
 
 ## 2. Opções globais
 
@@ -55,12 +55,12 @@ Os subcomandos de `_COMMANDS_WITHOUT_CONFIG` rodam sem ele, porque leem só arqu
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_cli_options.py` | O `board generate` aceita a placa dos dois lados, um prefixo de opção é recusado e a ajuda lista os subcomandos que dispensam a configuração. |
-| `tests/test_cli_filters.py` | Os filtros `--only` e `--exclude` das suítes. |
-| `tests/test_cli_compile.py` | Os tratadores de `compile`, `spike-run` e afins. |
-| `tests/test_error_boundaries.py` | Uma falha conhecida sai numa linha, sem rastreamento. |
+| Comportamento verificado |
+| :--- |
+| O `board generate` aceita a placa dos dois lados, um prefixo de opção é recusado e a ajuda lista os subcomandos que dispensam a configuração. |
+| Os filtros `--only` e `--exclude` das suítes. |
+| Os tratadores de `compile`, `spike-run` e afins. |
+| Uma falha conhecida sai numa linha, sem rastreamento. |
 
 ---
 

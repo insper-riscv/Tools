@@ -14,7 +14,7 @@ O programa é iniciado por [`process`](process.md), com as mesmas regras. As cha
 
 ## 2. Testes
 
-`tests/test_proc.py` cobre a captura, o tempo esgotado e o encerramento do programa.
+Os testes cobrem a captura, o tempo esgotado e o encerramento do programa.
 
 ---
 

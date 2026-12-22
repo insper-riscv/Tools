@@ -33,9 +33,9 @@ tree:
 
 ## 3. Tests
 
-| Test | What it checks |
-| :--- | :--- |
-| `tests/test_check_names.py` | The refused names, what is a technology, the files left out and the refusal on reading |
+| Behavior checked |
+| :--- |
+| The refused names, what is a technology, the files left out and the refusal on reading |
 
 ---
 

@@ -128,24 +128,24 @@ The generation runs in a temporary folder of the cache itself and takes its plac
 
 ## 8. Module layout
 
-| File | Role |
+| Part | Role |
 | :--- | :--- |
-| `key.py` | The C and C++ key, the width and the removal of the neutral extensions |
-| `image.py` | Reading the commits in `.tag` and `.picolibc.tag` |
-| `choice.py` | The decision between the image and the generation |
-| `stamp.py` | Reading and checking the `stamp.json` and the hashes |
-| `cache.py` | The folders, the lock, the temporary folder and the publication |
-| `generate.py` | The call of `libs-build` and the single generation per key |
-| `resolve.py` | The whole C and C++ request and the compiler options |
-| `rust_target.py` | The Rust target and extensions |
-| `rust.py` | `cargo -Zbuild-std`, the `sysroot` and its check |
-| `threads.py` | The choice of the threading model and the digest of the headers |
-| `debug.py` | The `gdbinit` |
-| `integration.py` | What `compile` asks for, once per request |
+| Key | The C and C++ key, the width and the removal of the neutral extensions |
+| Image | Reading the commits in `.tag` and `.picolibc.tag` |
+| Decision | The decision between the image and the generation |
+| Stamp | Reading and checking the `stamp.json` and the hashes |
+| Cache | The folders, the lock, the temporary folder and the publication |
+| Generation | The call of `libs-build` and the single generation per key |
+| Request | The whole C and C++ request and the compiler options |
+| Rust target | The Rust target and extensions |
+| Rust | `cargo -Zbuild-std`, the `sysroot` and its check |
+| Threads | The choice of the threading model and the digest of the headers |
+| Debug | The `gdbinit` |
+| Integration | What `compile` asks for, once per request |
 
 ## 9. Tests
 
-`tests/test_libs_build.py` uses a fake GCC (the one of `check-multilib`) and a fake `libs-build` in bash that follows the interface of section 2.3. It checks the key, the commits, the decision, the single generation, a changed hash, the stamp of another key, the failure of the generator, four requests at once, the options of `compile` and the command. `tests/test_libs_build_rust.py` uses a fake `rustc` and `cargo` for the target, the `sysroot`, the single generation, the failure and the command. `tests/test_libs_build_threads.py` covers the threading model of section 3, in the key, in `compile` and in the command. `tests/test_libs_robustness.py` covers the `gdbinit` under its lock, the swap of a folder already published, the reading of the variants, the normalization of the `-march` and the refusals of an invalid stamp or target specification.
+The tests use a fake GCC (the one of `check-multilib`) and a fake `libs-build` in bash that follows the interface of section 2.3. They check the key, the commits, the decision, the single generation, a changed hash, the stamp of another key, the failure of the generator, four requests at once, the options of `compile` and the command. Another test uses a fake `rustc` and `cargo` for the target, the `sysroot`, the single generation, the failure and the command. Another test covers the threading model of section 3, in the key, in `compile` and in the command. Another test covers the `gdbinit` under its lock, the swap of a folder already published, the reading of the variants, the normalization of the `-march` and the refusals of an invalid stamp or target specification.
 
 ---
 
