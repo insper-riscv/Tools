@@ -39,15 +39,15 @@ escolhe. A imagem tem as duas larguras.
 
 from typing import Any, cast
 
-from riscv_tools.extensions import TABLE
-from riscv_tools.extensions.combine import aliased, canonical
-from riscv_tools.memory_map.core_profile import (
+from riscv_tools.core_map.core_profile import (
     IMPLYING_ZICSR,
     LETTERS,
     NAME_ORDER,
     legacy_to_core,
 )
-from riscv_tools.memory_map.profile import profile_name
+from riscv_tools.core_map.profile import profile_name
+from riscv_tools.extensions import TABLE
+from riscv_tools.extensions.combine import aliased, canonical
 
 # Extensões que o GCC aceita e que não mudam a biblioteca.
 MARCH_EXTRAS = tuple(e.name for e in TABLE.ranked() if e.march)

@@ -32,6 +32,20 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import check_names
+from riscv_tools.config_package.chip_fields import (
+    chip_fields,
+    rom_ram,
+    sizes,
+    vhdl_spec,
+)
+from riscv_tools.core_map.core_profile import CORE_PARAMETERS
+from riscv_tools.core_map.profile import (
+    RV32_XLEN,
+    RV64_XLEN,
+    SWITCHES,
+    resolve,
+    with_implied,
+)
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.parameters import (
     BOOLEAN,
@@ -47,26 +61,16 @@ from riscv_tools.extensions.vhdl import (
     rule_asserts,
     switch_of,
 )
-from riscv_tools.memory_map import chip_split
-from riscv_tools.memory_map import memory as memory_choice
-from riscv_tools.memory_map.chip_split import ChipWindow
+from riscv_tools.memory_choice import chip_split
+from riscv_tools.memory_choice import memory as memory_choice
+from riscv_tools.memory_choice.chip_split import ChipWindow
 from riscv_tools.memory_map.core import (
     address_bits,
-    platform_dict,
     platform_list,
 )
-from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.layout import DATA, INSTR
 from riscv_tools.memory_map.parts import direct_window
 from riscv_tools.memory_map.problems import platform_problems
-from riscv_tools.memory_map.profile import (
-    RV32_XLEN,
-    RV64_XLEN,
-    SWITCHES,
-    resolve,
-    with_implied,
-)
 from riscv_tools.memory_map.symbol_table import symbol_table
 
 PACKAGE = "config_pkg"
@@ -264,34 +268,6 @@ def parse_overrides(items: list[str]) -> dict[str, bool | int | str]:
     return written
 
 
-def _vhdl_spec(platform: dict[str, Any]) -> dict[str, Any]:
-    """Lê `generate.vhdl`, que nomeia as duas memórias."""
-    wanted = platform_dict(platform, "generate")
-    return cast(dict[str, Any], wanted.get("vhdl") or {})
-
-
-def _rom_ram(platform: dict[str, Any]) -> tuple[str, str]:
-    """Acha as regiões que são as duas memórias.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        A plataforma carregada, em que `generate.vhdl` ou `config` podem
-        nomeá-las.
-
-    Returns
-    -------
-    tuple of (str, str)
-        O nome da região da memória de instruções e o da região da
-        memória de dados (`INSTR` e `DATA` por padrão).
-    """
-    spec = _vhdl_spec(platform)
-    config = platform_dict(platform, "config")
-    rom = spec.get("instr") or config.get("instr") or INSTR
-    ram = spec.get("data") or config.get("data") or DATA
-    return str(rom), str(ram)
-
-
 def _flags(
     platform: dict[str, Any], generics: dict[str, bool | int]
 ) -> dict[str, bool]:
@@ -461,7 +437,7 @@ def _addresses(
     dict of {str: int}
         `INSTR_BASE`, `INSTR_END`, `DATA_BASE` e `DATA_END`.
     """
-    rom, ram = _rom_ram(platform)
+    rom, ram = rom_ram(platform)
     return {
         "INSTR_BASE": table[f"{rom}.base"],
         "INSTR_END": table[f"{rom}.end"],
@@ -645,7 +621,7 @@ def build_config(
     flags = _with_implied(_apply(_flags(platform, generics), overrides))
     boot = platform_list(platform, "regions")[0]["name"]
     flash, ram = memory_choice.externals(
-        _vhdl_spec(platform), memory_choice.resolve(platform)
+        vhdl_spec(platform), memory_choice.resolve(platform)
     )
     bad = _dependency_problem(flags, overrides) or _bus_problem(
         flags, bool(flash), bool(ram)
@@ -674,7 +650,7 @@ def build_config(
                 boot_bits=boot_bits,
                 addresses=addresses,
                 windows=chip_split.windows(platform),
-                sizes=_sizes(platform, table),
+                sizes=sizes(platform, table),
             ),
             parameters=_parameters(platform, flags, is_64=xlen == RV64_XLEN),
         ),
@@ -793,7 +769,7 @@ def render_config_pkg(
         "instr_on_bus": str(config.bus.instr_on_bus).lower(),
         "data_on_bus": str(config.bus.data_on_bus).lower(),
     }
-    fields |= _chip_fields(config)
+    fields |= chip_fields(config)
     fields |= {
         key.lower(): _address(value, bits)
         for key, value in config.memory.addresses.items()
@@ -865,123 +841,3 @@ def render_variant(
         source_name(platform_file, root),
         overrides,
     )
-
-
-def _sizes(platform: dict[str, Any], table: dict[str, int]) -> dict[str, int]:
-    """Lê os bytes da memória de instruções e da memória de dados.
-
-    Parameters
-    ----------
-    platform : dict of {str: Any}
-        A plataforma carregada.
-    table : dict of {str: int}
-        Os símbolos do mapa.
-
-    Returns
-    -------
-    dict of {str: int}
-        `INSTR` e `DATA`.
-    """
-    rom, ram = _rom_ram(platform)
-    return {INSTR: table[f"{rom}.size"], DATA: table[f"{ram}.size"]}
-
-
-_MEMORY_WORDS = {"INSTR": "memória de instruções", "DATA": "memória de dados"}
-
-
-def _chip_lines(prefix: str, window: ChipWindow | None) -> str:
-    """Escreve as constantes VHDL do lugar de uma região no chip.
-
-    Parameters
-    ----------
-    prefix : str
-        `INSTR` ou `DATA`.
-    window : ChipWindow or None
-        A janela; None quando a plataforma não dá `offset`.
-
-    Returns
-    -------
-    str
-        Quatro constantes, cada uma com o comentário, cada uma depois de
-        uma quebra de linha; vazio sem janela.
-    """
-    if window is None:
-        return ""
-    memory = _MEMORY_WORDS[prefix]
-    rows = (
-        (
-            f"Byte do chip onde a {memory} começa (0 sem `offset`).",
-            "CHIP_OFFSET",
-            "natural",
-            str(window.offset),
-        ),
-        (
-            f"Bits baixos do endereço do SoC que percorrem a {memory}.",
-            "CHIP_LOW_BITS",
-            "natural",
-            str(window.low_bits),
-        ),
-        (
-            f"A {memory} usa uma constante nos bits altos, sem somador.",
-            "CHIP_ALIGNED",
-            "boolean",
-            str(window.aligned).lower(),
-        ),
-        (
-            f"Constante dos bits altos da {memory} (vale com CHIP_ALIGNED).",
-            "CHIP_HIGH",
-            "natural",
-            str(window.fixed_high),
-        ),
-    )
-    return "\n" + "\n".join(
-        f"    -- {comment}\n"
-        f"    constant {prefix}_{name:<13} : {kind:<8} := {value};"
-        for comment, name, kind, value in rows
-    )
-
-
-def _flash_window(config: Config) -> str:
-    """Escreve a constante da janela de instruções, em KiB.
-
-    Parameters
-    ----------
-    config : Config
-        As escolhas.
-
-    Returns
-    -------
-    str
-        `INSTR_WINDOW_KIB` com o comentário, que o roteador de regiões
-        toma como janela; vazio quando a plataforma não declara
-        `offset`, para o pacote continuar o padrão.
-    """
-    if not config.memory.windows:
-        return ""
-    kib = -(-config.memory.sizes.get(INSTR, 0) // 1024)
-    return (
-        "\n    -- Janela da memória de instruções que o roteador de regiões "
-        "cobre, em KiB "
-        "(o tamanho da região).\n"
-        f"    constant INSTR_WINDOW_KIB    : natural    := {kib};"
-    )
-
-
-def _chip_fields(config: Config) -> dict[str, str]:
-    """Escreve os campos do template que levam as janelas do chip.
-
-    Parameters
-    ----------
-    config : Config
-        As escolhas.
-
-    Returns
-    -------
-    dict of {str: str}
-        `flash_chip` e `ram_chip`, vazios sem um `offset`.
-    """
-    return {
-        "flash_chip": _flash_window(config)
-        + _chip_lines("INSTR", config.memory.windows.get(INSTR)),
-        "ram_chip": _chip_lines("DATA", config.memory.windows.get(DATA)),
-    }

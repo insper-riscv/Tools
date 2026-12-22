@@ -20,7 +20,7 @@ chave que o perfil e os extras não ligam sai falsa.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import profiles
+from riscv_tools import profiles, run_overrides
 from riscv_tools.extensions import TABLE
 
 NUM_REGS = {"i": 32, "e": 16}
@@ -43,8 +43,6 @@ RV32_XLEN = 32
 RV64_XLEN = 64
 _XLEN_OF_PREFIX = {"rv32": RV32_XLEN, "rv64": RV64_XLEN}
 
-_override: list[str | None] = [None]
-
 
 def set_override(name: str | None) -> None:
     """Substitui o perfil de toda plataforma lida a partir de agora.
@@ -54,7 +52,7 @@ def set_override(name: str | None) -> None:
     name : str or None
         O perfil de `--profile`, ou None para seguir cada plataforma.
     """
-    _override[0] = name
+    run_overrides.update(profile=name)
 
 
 def _base_of(name: str) -> tuple[str, int]:
@@ -99,7 +97,9 @@ def profile_name(platform: dict[str, Any]) -> str:
         da plataforma (`rv32i` quando ela não nomeia nenhum), em
         minúsculas.
     """
-    return str(_override[0] or platform.get("profile", "rv32i")).lower()
+    return str(
+        run_overrides.current().profile or platform.get("profile", "rv32i")
+    ).lower()
 
 
 def xlen_of(platform: dict[str, Any]) -> int:
@@ -233,7 +233,7 @@ def resolve(
     name = profile_name(platform)
     spec_ref = platform.get("profiles")
     if spec_ref is None:
-        if _override[0]:
+        if run_overrides.current().profile:
             raise ValueError("--profile needs `profiles:` in the platform")
         base, xlen = _base_of(name)
         return base, {"num_regs": NUM_REGS[base]}, xlen
@@ -256,4 +256,4 @@ def profile_replaced() -> bool:
     bool
         True quando há uma substituição definida.
     """
-    return bool(_override[0])
+    return bool(run_overrides.current().profile)

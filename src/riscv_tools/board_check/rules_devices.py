@@ -11,7 +11,7 @@ from riscv_tools.board_check.context import (
 )
 from riscv_tools.board_check.findings import Finding, error, size_text
 from riscv_tools.board_schema.platform_fields import MemoryUse
-from riscv_tools.memory_map import chip_split, sram_split
+from riscv_tools.memory_choice import chip_split, sram_split
 from riscv_tools.memory_map.core import platform_dict
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.parts import parts

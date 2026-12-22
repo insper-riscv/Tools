@@ -17,12 +17,9 @@ from several_support import (
 from support import check_equal, check_in, check_not_in
 
 from riscv_tools import memory_map
-from riscv_tools.memory_map import (
-    chip_split,
-    load_platform,
-    validate_platform,
-)
-from riscv_tools.memory_map.memory import cache_window_bits
+from riscv_tools.memory_choice import chip_split
+from riscv_tools.memory_choice.memory import cache_window_bits
+from riscv_tools.memory_map import load_platform, validate_platform
 from riscv_tools.memory_map.parts import data_parts, part_devices
 from riscv_tools.sdram_windows import windows_from_platform
 

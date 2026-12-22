@@ -11,10 +11,10 @@ import pytest
 from support import GCC, check_equal, check_in
 
 from riscv_tools import profiles
+from riscv_tools.core_map.core_profile import legacy_to_core
+from riscv_tools.core_map.march import abi_of, march_of, multilib_of
 from riscv_tools.libs_build import BUILDER, generator_available
 from riscv_tools.libs_build.image import root_libgcc_only, toolchain_prefix
-from riscv_tools.memory_map.core_profile import legacy_to_core
-from riscv_tools.memory_map.march import abi_of, march_of, multilib_of
 from riscv_tools.process import NO_LIMIT, run_tool
 
 MATRIX = (

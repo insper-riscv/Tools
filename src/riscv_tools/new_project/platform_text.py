@@ -8,7 +8,7 @@ plataforma sempre lista a `uart`.
 
 from dataclasses import dataclass
 
-from riscv_tools.memory_map.core_profile import legacy_to_core
+from riscv_tools.core_map.core_profile import legacy_to_core
 from riscv_tools.new_project.layout import (
     Bank,
     instr_banks,

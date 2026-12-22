@@ -46,10 +46,10 @@ faz quando o escalonador inicia. O `_exit` do projeto (a escrita em
 from pathlib import Path
 from typing import Any, cast
 
+from riscv_tools.memory_choice.specs_ram import ram_span
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import INSTR
 from riscv_tools.memory_map.parts import linked_bytes
-from riscv_tools.memory_map.specs_ram import ram_span
 
 _ALIGN = 16
 _STACK_SHARE = 16

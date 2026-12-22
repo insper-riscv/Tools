@@ -14,6 +14,7 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools import run_overrides
 from riscv_tools.board.errors import BoardError
 from riscv_tools.board.inventory import load_inventory
 from riscv_tools.board.select import (
@@ -28,7 +29,6 @@ from riscv_tools.board_schema import Board, Catalog, SchemaError
 from riscv_tools.jtag.hardware import read_cables
 
 BOARDS_ENV = "RISCV_TOOLS_BOARDS"
-_override: dict[str, str | None] = {}
 
 
 def set_override(
@@ -41,8 +41,7 @@ def set_override(
     board, board_id, cable : str or None
         `--board`, `--board-id` e `--cable`.
     """
-    _override.clear()
-    _override.update(board=board, board_id=board_id, cable=cable)
+    run_overrides.update(board=board, board_id=board_id, cable=cable)
 
 
 def override_request() -> Request:
@@ -55,7 +54,8 @@ def override_request() -> Request:
     """
 
     def pick(key: str, env: str) -> str | None:
-        return _override.get(key) or os.environ.get(env) or None
+        value = getattr(run_overrides.current(), key)
+        return value or os.environ.get(env) or None
 
     return Request(
         cable=pick("cable", "RISCV_TOOLS_CABLE"),

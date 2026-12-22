@@ -14,10 +14,10 @@ import pytest
 import yaml
 
 from riscv_tools import cli
+from riscv_tools.core_map.core_profile import legacy_to_core
 from riscv_tools.extensions.sync import edits_of
 from riscv_tools.htif import write_header
 from riscv_tools.memory_map import set_override
-from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.memory_map.layout import to_layout
 from riscv_tools.process import NO_LIMIT, run_tool
 

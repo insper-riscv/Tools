@@ -2,8 +2,10 @@
 
 from typing import Any
 
-from riscv_tools.memory_map import banks, interrupts, sdram_clock
+from riscv_tools.interrupt_map import interrupts
+from riscv_tools.memory_choice import banks
 from riscv_tools.memory_map.core import symbols
+from riscv_tools.sdram_clock import sdram_clock
 
 
 def symbol_table(platform: dict[str, Any]) -> dict[str, int]:

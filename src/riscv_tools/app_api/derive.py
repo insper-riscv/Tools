@@ -16,8 +16,8 @@ from riscv_tools.app_api.bank_choice import (
     has_banks,
 )
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
+from riscv_tools.memory_choice.banks import bank_step
 from riscv_tools.memory_map import evaluate
-from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.new_project.layout import (
     Bank,
     instr_banks,

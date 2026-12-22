@@ -7,6 +7,8 @@ import pytest
 from support import check, check_equal, check_in
 
 from riscv_tools import profiles
+from riscv_tools.core_map.core_profile import legacy_to_core
+from riscv_tools.core_map.march import LIBRARY_CHOICES, march_of, multilib_of
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.combine import canonical
 from riscv_tools.extensions.parameters import check_values
@@ -17,8 +19,6 @@ from riscv_tools.extensions.vhdl import (
     misa_lines,
     profile_asserts,
 )
-from riscv_tools.memory_map.core_profile import legacy_to_core
-from riscv_tools.memory_map.march import LIBRARY_CHOICES, march_of, multilib_of
 from riscv_tools.multilib.requests import of_spec
 
 _MATRIX = (

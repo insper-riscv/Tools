@@ -18,6 +18,7 @@ from support import (
     dump_platform,
 )
 
+from riscv_tools.core_map.march import march_of, platform_core
 from riscv_tools.memory_map import (
     check_all,
     check_memory_map,
@@ -25,7 +26,6 @@ from riscv_tools.memory_map import (
     render_all,
     set_override,
 )
-from riscv_tools.memory_map.march import march_of, platform_core
 from riscv_tools.process import NO_LIMIT, run_tool
 
 PLATFORM: dict[str, Any] = {

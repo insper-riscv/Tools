@@ -24,9 +24,9 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.core_map.profile import profile_replaced, xlen_of
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.platform_format import normalize
-from riscv_tools.memory_map.profile import profile_replaced, xlen_of
 
 NUM_REGS = {"i": 32, "e": 16}
 DEFAULT_ADDRESS_BITS = 32

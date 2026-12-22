@@ -3,10 +3,10 @@
 import pytest
 from support import check_equal, check_in
 
+from riscv_tools.core_map import profile
+from riscv_tools.core_map.boot_config import render_boot_config
 from riscv_tools.extensions.combine import closure
 from riscv_tools.extensions.table import Extension, Table
-from riscv_tools.memory_map import profile
-from riscv_tools.memory_map.boot_config import render_boot_config
 
 
 def _row(name: str, *implies: str) -> Extension:

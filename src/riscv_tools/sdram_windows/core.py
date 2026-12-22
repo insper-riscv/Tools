@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.board_schema.platform_fields import read_platform_file
-from riscv_tools.memory_map import chip_split
+from riscv_tools.memory_choice import chip_split
 from riscv_tools.memory_map.core import platform_dict, platform_list
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import DATA, INSTR

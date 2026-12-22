@@ -27,11 +27,12 @@ pega a próxima, na ordem de `peripherals`. `need: optional` permite que
 a placa não tenha o papel, e o periférico fica então de fora do topo.
 
 Uma entidade com linha de interrupção ganha uma fonte do PLIC como um
-temporizador (veja `riscv_tools.memory_map.timers`).
+temporizador (veja `riscv_tools.interrupt_map.timers`).
 """
 
 from typing import Any
 
+from riscv_tools.interrupt_map.timers import FIXED_LINES, table, timer_list
 from riscv_tools.memory_map import kinds
 from riscv_tools.memory_map.board_gpio import board_gpio_list, io_block_list
 from riscv_tools.memory_map.core import (
@@ -40,7 +41,6 @@ from riscv_tools.memory_map.core import (
     platform_dict,
 )
 from riscv_tools.memory_map.kinds import ExternalKind, external_of
-from riscv_tools.memory_map.timers import FIXED_LINES, table, timer_list
 
 
 def external_list(platform: dict[str, Any]) -> list[dict[str, Any]]:

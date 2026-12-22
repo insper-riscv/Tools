@@ -28,7 +28,7 @@ from riscv_tools.app_api.bank_choice import entry_address
 from riscv_tools.board_inputs import InputError
 from riscv_tools.board_schema import Catalog
 from riscv_tools.board_schema.platform_fields import read_platform_file
-from riscv_tools.memory_map import banks as banks_of
+from riscv_tools.memory_choice import banks as banks_of
 from riscv_tools.memory_map import (
     config_from_platform,
     load_platform,

@@ -9,8 +9,8 @@ mapa e não entram aqui.
 
 from typing import Any
 
+from riscv_tools.interrupt_map.interrupts import has_plic
 from riscv_tools.memory_map.core import platform_dict
-from riscv_tools.memory_map.interrupts import has_plic
 
 # O generic do SoC e o nome da fonte em `interrupts.sources`.
 IRQ_GENERICS = {

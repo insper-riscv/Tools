@@ -2,15 +2,12 @@
 
 from typing import Any
 
-from riscv_tools.memory_map import (
-    banks,
-    chip_split,
-    core_checks,
-    interrupts,
-    sdram_clock,
-)
+from riscv_tools.core_map import core_checks
+from riscv_tools.interrupt_map import interrupts
+from riscv_tools.memory_choice import banks, chip_split
 from riscv_tools.memory_map.core import Mismatch
 from riscv_tools.memory_map.validation import validate_platform
+from riscv_tools.sdram_clock import sdram_clock
 
 
 def platform_problems(

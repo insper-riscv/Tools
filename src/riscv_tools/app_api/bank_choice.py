@@ -12,8 +12,8 @@ from ruamel.yaml.comments import CommentedMap
 
 from riscv_tools.app_api.envelope import ApiError
 from riscv_tools.app_api.yaml_doc import to_json, to_yaml
+from riscv_tools.memory_choice.banks import bank_step
 from riscv_tools.memory_map import evaluate
-from riscv_tools.memory_map.banks import bank_step
 from riscv_tools.memory_map.segments import instructions_start
 from riscv_tools.new_project.layout import instr_banks, size_text
 from riscv_tools.new_project.spec import ASIC, SIMULATION

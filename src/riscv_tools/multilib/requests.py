@@ -8,8 +8,8 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools import profiles
-from riscv_tools.memory_map.core_profile import infer, legacy_to_core
-from riscv_tools.memory_map.march import (
+from riscv_tools.core_map.core_profile import infer, legacy_to_core
+from riscv_tools.core_map.march import (
     LIBRARY_CHOICES,
     abi_of,
     march_of,

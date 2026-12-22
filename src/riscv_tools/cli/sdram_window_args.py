@@ -6,7 +6,8 @@ from typing import Any
 
 from riscv_tools.board_schema.platform_fields import read_platform_file
 from riscv_tools.cli.common import project_root
-from riscv_tools.memory_map import banks, evaluate
+from riscv_tools.memory_choice import banks
+from riscv_tools.memory_map import evaluate
 from riscv_tools.sdram_windows import (
     Window,
     windows_from_config,
