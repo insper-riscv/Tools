@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 import yaml
-from support import check, check_in, profile_matrix
+from support import check, check_in, profile_matrix, set_override
 
 from riscv_tools.extensions import TABLE
 from riscv_tools.extensions.sync import SECTIONS
@@ -15,7 +15,7 @@ from riscv_tools.extensions.vhdl import (
     isa_string_lines,
     rule_asserts,
 )
-from riscv_tools.memory_map import load_platform, set_override
+from riscv_tools.memory_map import load_platform
 
 
 @pytest.fixture(autouse=True)

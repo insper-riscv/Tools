@@ -94,3 +94,43 @@ def scoped(overrides: RunOverrides) -> Generator[RunOverrides]:
         yield overrides
     finally:
         _CURRENT.reset(token)
+
+
+class Platform(dict[str, Any]):
+    """Uma plataforma lida, com as opções da execução que a afetam.
+
+    É um mapa como qualquer outro. As funções que decidem o perfil e
+    as memórias leem as opções daqui, e não de um estado global, de
+    modo que a plataforma carrega o que a linha de comando pediu.
+
+    Parameters
+    ----------
+    data : dict of {str: Any}
+        O conteúdo do arquivo.
+    overrides : RunOverrides
+        As opções da execução.
+    """
+
+    def __init__(
+        self, data: dict[str, Any], overrides: RunOverrides | None = None
+    ) -> None:
+        super().__init__(data)
+        self.overrides = overrides if overrides is not None else current()
+
+
+def overrides_of(platform: dict[str, Any]) -> RunOverrides:
+    """Lê as opções da execução que uma plataforma carrega.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma carregada.
+
+    Returns
+    -------
+    RunOverrides
+        As opções, ou vazias se o mapa não veio de `load_platform`.
+    """
+    if isinstance(platform, Platform):
+        return platform.overrides
+    return RunOverrides()

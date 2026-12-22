@@ -14,7 +14,7 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import check_equal, check_in, check_not_in
+from support import check_equal, check_in, check_not_in, set_memory_override
 
 from riscv_tools import memory_map
 from riscv_tools.memory_choice import chip_split
@@ -146,12 +146,13 @@ def test_an_asic_has_one_data_memory(tmp_path: Path) -> None:
 def test_the_ram_stays_on_the_bus(tmp_path: Path) -> None:
     """`--memory data=int` não cabe com várias memórias."""
     data = [_first("emulated"), _segment("emulated", "64K")]
-    platform = load_platform(_write(tmp_path, data))
+    path = _write(tmp_path, data)
     try:
-        memory_map.set_memory_override("data=int,dcache=off")
+        set_memory_override("data=int,dcache=off")
+        platform = load_platform(path)
         found = " ".join(str(p) for p in validate_platform(platform))
     finally:
-        memory_map.set_memory_override(None)
+        set_memory_override(None)
     check_in("data memories need on_bus: true", found)
 
 

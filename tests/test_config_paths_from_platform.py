@@ -12,11 +12,11 @@ from support import (
     check_equal,
     check_not_in,
     dump_platform,
+    set_override,
 )
 from test_config_from_platform import MATRIX
 
 from riscv_tools.config_files import read_config
-from riscv_tools.memory_map import set_override
 
 GENERATE: dict[str, Any] = {
     "specs": {"path": "r/plain.specs", "instr": "INSTR", "data": "DATA"},

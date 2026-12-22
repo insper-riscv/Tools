@@ -6,10 +6,11 @@ Holds the global options of the command line that apply to the whole command, in
 
 ## 1. Behaviour
 
-1. `--profile`, `--memory`, `--board`, `--board-id` and `--cable` make up a `RunOverrides`, with one field for each.
-2. The command line activates the object at the start of the command. The modules that decide from it, the profile and the memories of [`memory_map`](memory_map.md) and the choice of the board, read it through `current`.
-3. The object lives in a `ContextVar`, not in a one-element list in each module. `scoped` activates another object during a block and restores the previous one on exit, which isolates each test.
-4. With no option active, `current` returns an empty object, and each platform follows its own profile and memories.
+1. `--profile`, `--memory`, `--board`, `--board-id` and `--cable` make up a frozen object, with one field for each.
+2. The command line builds the object once, at the start of the command.
+3. Each platform read by [`memory_map`](memory_map.md) carries the options that affect it, and the profile and the memories are decided from it. The choice of the board receives the object as a parameter.
+4. With no option, the object is empty, and each platform follows its own profile and memories.
+5. A block can swap the options and restore the previous ones on exit, which isolates each test.
 
 ## 2. Tests
 

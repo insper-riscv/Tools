@@ -15,13 +15,12 @@ from several_support import (
     top_of,
     write_platform,
 )
-from support import check_equal, check_in, check_not_in
+from support import check_equal, check_in, check_not_in, set_memory_override
 from test_board_fit import TABLE
 
 from riscv_tools import (
     board_check,
     instruction_images,
-    memory_map,
     quartus_program,
 )
 from riscv_tools.app_api.bank_choice import entry_address
@@ -136,12 +135,12 @@ def test_the_ram_on_the_chip_does_not_take_the_rom_off(
 ) -> None:
     """`--memory instr=int` não cabe com várias memórias."""
     path = _write(tmp_path, _emulated_pair())
-    platform = load_platform(path)
     try:
-        memory_map.set_memory_override("instr=int,icache=off")
+        set_memory_override("instr=int,icache=off")
+        platform = load_platform(path)
         found = " ".join(str(p) for p in validate_platform(platform))
     finally:
-        memory_map.set_memory_override(None)
+        set_memory_override(None)
     check_in("instruction memories need on_bus: true", found)
 
 

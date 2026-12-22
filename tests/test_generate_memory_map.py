@@ -15,6 +15,7 @@ from support import (
     check_in,
     check_not_in,
     dump_platform,
+    set_override,
 )
 
 from riscv_tools import cli
@@ -22,7 +23,6 @@ from riscv_tools.memory_map import (
     check_all,
     check_memory_map,
     render_all,
-    set_override,
     write_all,
 )
 

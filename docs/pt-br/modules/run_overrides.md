@@ -6,10 +6,11 @@ Guarda as opções globais da linha de comando que valem para o comando inteiro,
 
 ## 1. Comportamento
 
-1. `--profile`, `--memory`, `--board`, `--board-id` e `--cable` formam um `RunOverrides`, com um campo para cada uma.
-2. A linha de comando ativa o objeto no início do comando. Os módulos que decidem a partir dele, o perfil e as memórias do [`memory_map`](memory_map.md) e a escolha da placa, o consultam por `current`.
-3. O objeto vive numa `ContextVar`, e não numa lista de um elemento de cada módulo. `scoped` ativa outro objeto durante um bloco e restaura o anterior ao sair, o que isola cada teste.
-4. Sem nenhuma opção ativa, `current` devolve um objeto vazio, e cada plataforma segue o próprio perfil e as próprias memórias.
+1. `--profile`, `--memory`, `--board`, `--board-id` e `--cable` formam um objeto imutável, com um campo para cada uma.
+2. A linha de comando monta o objeto uma vez, no início do comando.
+3. Cada plataforma lida pelo [`memory_map`](memory_map.md) carrega as opções que a afetam, e é dela que o perfil e as memórias são decididos. A escolha da placa recebe o objeto como parâmetro.
+4. Sem nenhuma opção, o objeto é vazio, e cada plataforma segue o próprio perfil e as próprias memórias.
+5. Um bloco pode trocar as opções e restaurar as anteriores ao sair, o que isola cada teste.
 
 ## 2. Testes
 

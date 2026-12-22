@@ -20,8 +20,9 @@ chave que o perfil e os extras não ligam sai falsa.
 from pathlib import Path
 from typing import Any, cast
 
-from riscv_tools import profiles, run_overrides
+from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
+from riscv_tools.run_overrides import overrides_of
 
 NUM_REGS = {"i": 32, "e": 16}
 # Sem as extensões que ainda não têm hardware, que ninguém pode ligar.
@@ -42,17 +43,6 @@ _IMPLIED = tuple(
 RV32_XLEN = 32
 RV64_XLEN = 64
 _XLEN_OF_PREFIX = {"rv32": RV32_XLEN, "rv64": RV64_XLEN}
-
-
-def set_override(name: str | None) -> None:
-    """Substitui o perfil de toda plataforma lida a partir de agora.
-
-    Parameters
-    ----------
-    name : str or None
-        O perfil de `--profile`, ou None para seguir cada plataforma.
-    """
-    run_overrides.update(profile=name)
 
 
 def _base_of(name: str) -> tuple[str, int]:
@@ -98,7 +88,7 @@ def profile_name(platform: dict[str, Any]) -> str:
         minúsculas.
     """
     return str(
-        run_overrides.current().profile or platform.get("profile", "rv32i")
+        overrides_of(platform).profile or platform.get("profile", "rv32i")
     ).lower()
 
 
@@ -233,7 +223,7 @@ def resolve(
     name = profile_name(platform)
     spec_ref = platform.get("profiles")
     if spec_ref is None:
-        if run_overrides.current().profile:
+        if overrides_of(platform).profile:
             raise ValueError("--profile needs `profiles:` in the platform")
         base, xlen = _base_of(name)
         return base, {"num_regs": NUM_REGS[base]}, xlen
@@ -248,12 +238,17 @@ def resolve(
     return base, generics, xlen
 
 
-def profile_replaced() -> bool:
-    """Diz se `--profile` substitui o perfil das plataformas.
+def profile_replaced(platform: dict[str, Any]) -> bool:
+    """Diz se `--profile` substitui o perfil da plataforma.
+
+    Parameters
+    ----------
+    platform : dict of {str: Any}
+        A plataforma carregada.
 
     Returns
     -------
     bool
         True quando há uma substituição definida.
     """
-    return bool(run_overrides.current().profile)
+    return bool(overrides_of(platform).profile)

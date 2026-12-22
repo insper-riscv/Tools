@@ -12,12 +12,13 @@ from support import (
     check_in,
     check_not_in,
     dump_platform,
+    set_override,
 )
 from test_config_pkg import MATRIX as CONFIG_PKG_MATRIX
 from test_config_pkg import PLATFORM as CONFIG_PKG_PLATFORM
 
 from riscv_tools.config_files import read_config
-from riscv_tools.memory_map import config_from_platform, set_override
+from riscv_tools.memory_map import config_from_platform
 
 PLATFORM = {
     "regions": MAP_REGIONS,

@@ -38,7 +38,6 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, cast
 
-from riscv_tools import run_overrides
 from riscv_tools.memory_map.core import (
     Mismatch,
     address_bits,
@@ -47,6 +46,7 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.layout import DATA, INSTR
+from riscv_tools.run_overrides import overrides_of
 
 MIN_CACHE_BITS = 256
 DEFAULT_CACHE_BITS = 4096
@@ -182,22 +182,6 @@ def parse_override(text: str) -> dict[str, dict[str, Any]]:
     return out
 
 
-def set_override(text: str | None) -> None:
-    """Substitui campos do `memory` das plataformas lidas depois disto.
-
-    Parameters
-    ----------
-    text : str or None
-        O valor de `--memory`, ou None para seguir cada plataforma.
-
-    Raises
-    ------
-    ValueError
-        Se o texto não for válido (veja `parse_override`).
-    """
-    run_overrides.update(memory=None if text is None else parse_override(text))
-
-
 def _merged(platform: dict[str, Any]) -> Any:
     """Aplica a substituição sobre a seção `memory` da plataforma.
 
@@ -214,7 +198,7 @@ def _merged(platform: dict[str, Any]) -> Any:
         mapeamento mesclado.
     """
     section = platform.get("memory")
-    override = run_overrides.current().memory
+    override = overrides_of(platform).memory
     if override is None or not isinstance(section or {}, dict):
         return section
     merged = deepcopy(cast(dict[str, Any], section or {}))
