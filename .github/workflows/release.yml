@@ -3,7 +3,8 @@ name: release
 # Publishes a release when the version in pyproject.toml has no release yet, and only after the
 # workflow ci finished green on that push to main: it reads the version, and if the tag v<version>
 # does not exist, builds the wheel and the sdist and creates the release with them and the notes.
-# A manual run publishes the current main without waiting for ci.
+# A manual run publishes the current main only if the workflow ci already finished green on that commit.
+# The release carries the wheel, the sdist, SHA256SUMS and a build provenance attestation of each file.
 on:
   workflow_run:
     workflows: [ci]
@@ -26,12 +27,27 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') }}
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - uses: actions/checkout@v7
         with:
           # The commit ci validated, not the tip of main at the time this run starts.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Require a green ci on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          passed=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.head_sha == $ENV.SHA)] | length')
+          if [ "${passed:-0}" -eq 0 ]; then
+            echo "::error::The workflow ci has no green run on $SHA; publish only after it passes."
+            exit 1
+          fi
 
       - name: Read the version
         id: version
@@ -64,6 +80,20 @@ jobs:
           docker run --rm --security-opt=no-new-privileges --cap-drop all
           --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work
           ghcr.io/insper-riscv/ci-vhdl:latest uv build
+
+      - name: Write the checksums
+        if: steps.exists.outputs.exists == 'false'
+        working-directory: dist
+        run: sha256sum -- *.whl *.tar.gz > SHA256SUMS
+
+      - name: Attest the build provenance
+        if: steps.exists.outputs.exists == 'false'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
 
       - name: Create the release
         if: steps.exists.outputs.exists == 'false'
