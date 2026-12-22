@@ -117,7 +117,7 @@ No topo gerado, as portas e os generics das memórias levam o nome que a entidad
 
 ## 3. Ler a configuração do mapa
 
-Um `config.yaml` do projeto declara `memory_map: <caminho do platform.yaml>`, e o carregador de configuração troca as chaves que o mapa fixa pelas dele: `isa.base`, `memory.boot_memory_base`, `boot_memory_words`, `instr_base`, `instr_words`, `data_base`, `data_words`, `tohost_addr`, `fromhost_addr`, `launch_addr` (da palavra `reserved.launch`), `sim.env.TOHOST_ADDR`, `sim.env.STDOUT_ADDR` (o testbench lê o endereço do ambiente) e, para as memórias que a seção `config.addr_widths` do mapa lista, `sim.parameters.<memória>_addr_width`. O que o mapa fixa vale mais que o que o arquivo ou os seus `extends` dizem, então nenhum endereço nem tamanho é escrito duas vezes. Cada fonte de `interrupts.sources` que é de um periférico de instância única (`UART`, `UART_JTAG`, `SWITCHES`, `KEYS` e `FLASH`) vira `sim.parameters.<periférico>_irq_id` (`memory_map/irq_lines.py`), passado só ao toplevel que declara o generic.
+Um `config.yaml` do projeto declara `memory_map: <caminho do platform.yaml>`, e o carregador de configuração troca as chaves que o mapa fixa pelas dele: `isa.base`, `memory.boot_memory_base`, `boot_memory_words`, `instr_base`, `instr_words`, `data_base`, `data_words`, `tohost_addr`, `fromhost_addr`, `launch_addr` (da palavra `reserved.launch`), `sim.env.TOHOST_ADDR`, `sim.env.STDOUT_ADDR` (o testbench lê o endereço do ambiente) e, para as memórias que a seção `config.addr_widths` do mapa lista, `sim.parameters.<memória>_addr_width`. O que o mapa fixa vale mais que o que o arquivo ou os seus `extends` dizem, então nenhum endereço nem tamanho é escrito duas vezes. Cada fonte de `interrupts.sources` que é de um periférico de instância única (`UART`, `UART_JTAG`, `SWITCHES`, `KEYS` e `FLASH`) vira `sim.parameters.<periférico>_irq_id`, passado só ao toplevel que declara o generic.
 
 O mesmo `memory_map` dá, como padrão, `toolchain.specs` e `paths.boot_memory_linker_script`, lidos do `generate` do mapa: o arquivo `generate.specs.path` ou, quando o config tem `flash_image.bank` (no próprio arquivo ou numa base do `extends`), o `bank_specs` cujo `instr` é `BANK_<banco>_PAYLOAD`, e o `generate.boot_ld.path`. Esses dois valem só quando o config não os escreve, então um caminho escrito à mão continua vencendo.
 
@@ -258,13 +258,13 @@ Os pinos de um papel são numerados de 0, e um pino que não está em nenhum gru
 
 Os pinos desligados saem em notas (`NOTE`) do `generate-memory-map`, e um papel `required` em `io` cujos blocos não têm grupo algum sai como aviso. O pacote do mapa ganha `<NOME>_BASE`, `<NOME>_INDEX` e as entradas das tabelas `PERIPH_BASES` e `PERIPH_MASKS` como nos outros periféricos, e o `memory_map.h` ganha `RV32_<NOME>_G<k>_BASE`, a base mais $64k$ bytes.
 
-Os bancos de expansão são os blocos `gpio` cujo `roles` é só `["gpio"]`, listados por `memory_map/board_gpio.py`; o gerador do topo, as verificações da placa e as portas da placa os ligam aos pinos de expansão externos da placa.
+Os bancos de expansão são os blocos `gpio` cujo `roles` é só `["gpio"]`, listados pelo próprio mapa; o gerador do topo, as verificações da placa e as portas da placa os ligam aos pinos de expansão externos da placa.
 
 A chave `generate.platform_h` escreve o `rv32_platform.h` dos programas de teste a partir da plataforma: `RV_DATA_BASE`, `RV_DATA_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, o `RV32_<NOME>_BASE` de cada periférico, os `RV32_<NOME>_G<k>_BASE`, as bancas da memória de instruções, `RV32_TICK_CYCLES` e as macros `RVMODEL_HALT_PASS` e `RVMODEL_HALT_FAIL`.
 
 ### 4.6. Periféricos externos de `Peripherals`
 
-Uma entrada de `peripherals` com um dos `kind` externos é um periférico do repositório `Peripherals` que o topo gerado da placa instancia ao lado do SoC e liga aos pinos de um papel da placa (a seção `buses` do `board.yaml`, ver [board_schema](board_schema.md)). O registro de kinds (`memory_map/kinds.py`) é o único lugar que os lista.
+Uma entrada de `peripherals` com um dos `kind` externos é um periférico do repositório `Peripherals` que o topo gerado da placa instancia ao lado do SoC e liga aos pinos de um papel da placa (a seção `buses` do `board.yaml`, ver [board_schema](board_schema.md)). O registro de kinds é o único lugar que os lista.
 
 ```yaml
 peripherals:
@@ -363,7 +363,7 @@ A UART do console com `console: pins` continua nos pinos de `console.uart`. As c
 
 ### 4.7. Campos dos kinds
 
-Cada campo de um kind é o generic de mesmo nome da entidade, e só os campos escritos na plataforma entram no `generic map` do topo; os omitidos ficam com o padrão da entidade. O registro de campos (`memory_map/kind_fields.py`) dá a cada um destes tipos, e a leitura da plataforma recusa o valor que não serve.
+Cada campo de um kind é o generic de mesmo nome da entidade, e só os campos escritos na plataforma entram no `generic map` do topo; os omitidos ficam com o padrão da entidade. O registro de campos dá a cada um destes tipos, e a leitura da plataforma recusa o valor que não serve.
 
 | Tipo | Valor aceito | Literal no `generic map` |
 | :--- | :--- | :--- |
@@ -403,7 +403,7 @@ O `lanes` da `mipi` é o número de bits do pino `d` do papel `mipi`; omitido, o
 
 O `hdmi_tmds` não tem os campos do sequenciador do ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nem relógio do núcleo como generic. O canal DDC do conector (`SCL` e `SDA`) também fica fora da entidade, então a leitura da EDID usa um periférico `i2c` à parte, que toma a cópia do papel `i2c` ligada a esses dois pinos (campo `instance`).
 
-Cada campo de uma entrada de `peripherals` é um `FieldSpec`, com `name`, `type`, `generic`, `group`, `choices`, `only` e os `limits` (`Limits`, com `minimum` e `maximum`); as propriedades `minimum` e `maximum` do `FieldSpec` leem os `limits`.
+Cada campo de uma entrada de `peripherals` tem `name`, `type`, `generic`, `group`, `choices`, `only` e os limites `minimum` e `maximum`.
 
 ### 4.8. Janelas de trace
 

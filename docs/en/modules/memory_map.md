@@ -117,7 +117,7 @@ In the generated top, the ports and generics of the memories take the name that 
 
 ## 3. Reading the configuration from the map
 
- Each source of `interrupts.sources` that belongs to a single-instance peripheral (`UART`, `UART_JTAG`, `SWITCHES`, `KEYS` and `FLASH`) becomes `sim.parameters.<peripheral>_irq_id` (`memory_map/irq_lines.py`), passed only to a toplevel that declares the generic.
+ Each source of `interrupts.sources` that belongs to a single-instance peripheral (`UART`, `UART_JTAG`, `SWITCHES`, `KEYS` and `FLASH`) becomes `sim.parameters.<peripheral>_irq_id`, passed only to a toplevel that declares the generic.
 A project `config.yaml` declares `memory_map: <path of the platform.yaml>`, and the configuration loader replaces the keys the map fixes with the map's own: `isa.base`, `memory.boot_memory_base`, `boot_memory_words`, `instr_base`, `instr_words`, `data_base`, `data_words`, `tohost_addr`, `fromhost_addr`, `launch_addr` (from the `reserved.launch` word), `sim.env.TOHOST_ADDR`, `sim.env.STDOUT_ADDR` (the testbench reads the address from the environment) and, for the memories the `config.addr_widths` section of the map lists, `sim.parameters.<memory>_addr_width`. What the map fixes wins over what the file or its `extends` say, so no address or size is written twice.
 
 The same `memory_map` gives, as defaults, `toolchain.specs` and `paths.boot_memory_linker_script`, read from the `generate` of the map: `generate.specs.path` or, when the config has `flash_image.bank` (in the file itself or in a base of its `extends`), the `bank_specs` entry whose `instr` is `BANK_<bank>_PAYLOAD`, and `generate.boot_ld.path`. These two apply only when the config does not write them, so a path written by hand still wins.
@@ -259,13 +259,13 @@ The pins of a role are numbered from 0, and a pin that is in no group is off. Ea
 
 The off pins come out as notes (`NOTE`) of `generate-memory-map`, and a `required` role of `io` whose blocks have no group at all comes out as a warning. The map package gains `<NAME>_BASE`, `<NAME>_INDEX` and the entries of the `PERIPH_BASES` and `PERIPH_MASKS` tables as for the other peripherals, and `memory_map.h` gains `RV32_<NAME>_G<k>_BASE`, the base plus $64k$ bytes.
 
-The expansion banks are the `gpio` blocks whose `roles` is only `["gpio"]`, listed by `memory_map/board_gpio.py`; the top-level generator, the board checks and the board ports wire them to the external expansion pins of the board.
+The expansion banks are the `gpio` blocks whose `roles` is only `["gpio"]`, listed by the map itself; the top-level generator, the board checks and the board ports wire them to the external expansion pins of the board.
 
 The key `generate.platform_h` writes the `rv32_platform.h` of the test programs from the platform: `RV_DATA_BASE`, `RV_DATA_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, the `RV32_<NAME>_BASE` of each peripheral, the `RV32_<NAME>_G<k>_BASE`, the instruction memory banks, `RV32_TICK_CYCLES` and the macros `RVMODEL_HALT_PASS` and `RVMODEL_HALT_FAIL`.
 
 ### 4.6. External peripherals of `Peripherals`
 
-An entry of `peripherals` with one of the external `kind` values is a peripheral of the `Peripherals` repository that the generated top of the board instantiates next to the SoC and wires to the pins of a role of the board (the `buses` section of `board.yaml`, see [board_schema](board_schema.md)). The registry of kinds (`memory_map/kinds.py`) is the only place that lists them.
+An entry of `peripherals` with one of the external `kind` values is a peripheral of the `Peripherals` repository that the generated top of the board instantiates next to the SoC and wires to the pins of a role of the board (the `buses` section of `board.yaml`, see [board_schema](board_schema.md)). The registry of kinds is the only place that lists them.
 
 ```yaml
 peripherals:
@@ -364,7 +364,7 @@ The console UART with `console: pins` stays on the pins of `console.uart`. The c
 
 ### 4.7. Fields of the kinds
 
-Each field of a kind is the generic of the entity with the same name, and only the fields written in the platform enter the `generic map` of the top; the omitted ones keep the default of the entity. The field registry (`memory_map/kind_fields.py`) gives each one of these types, and reading the platform refuses a value that does not fit.
+Each field of a kind is the generic of the entity with the same name, and only the fields written in the platform enter the `generic map` of the top; the omitted ones keep the default of the entity. The field registry gives each one of these types, and reading the platform refuses a value that does not fit.
 
 | Type | Accepted value | Literal in the `generic map` |
 | :--- | :--- | :--- |
@@ -404,7 +404,7 @@ The `lanes` of the `mipi` is the number of bits of the pin `d` of the `mipi` rol
 
 The `hdmi_tmds` has neither the sequencer fields of the ADV7513 (`init_*`, `i2c_*`, `int_active_low`) nor the core clock as a generic. The DDC channel of the connector (`SCL` and `SDA`) is also outside the entity, so the EDID is read through a separate `i2c` peripheral that takes the copy of the `i2c` role wired to those two pins (field `instance`).
 
-Each field of an entry of `peripherals` is a `FieldSpec`, with `name`, `type`, `generic`, `group`, `choices`, `only` and the `limits` (`Limits`, with `minimum` and `maximum`); the properties `minimum` and `maximum` of the `FieldSpec` read the `limits`.
+Each field of an entry of `peripherals` has `name`, `type`, `generic`, `group`, `choices`, `only` and the limits `minimum` and `maximum`.
 
 ### 4.8. Trace windows
 

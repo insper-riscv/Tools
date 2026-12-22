@@ -24,7 +24,7 @@ The `config_pkg` is the VHDL package of constants of a platform, written from th
 
 `check_config` checks that the counters, the interrupts and the access faults have `Zicsr`, that `Sscofpmf` has `Zihpm` and interrupts, that `ADDR_BITS` goes up to `XLEN` (the core has no MMU, so the effective address never passes `XLEN` bits), that the instruction cache requires `MEM_INSTR_ON_BUS` and the data cache requires `MEM_DATA_ON_BUS`, and the order of the BOOT_MEMORY, the instruction memory and the data memory inside $2^{\text{ADDR\_BITS}}$. The entities call it once, in an `if check_config generate`.
 
-The choices the package mirrors form the `Config`, in four groups: `base` (`BaseChoice`, with `is_64`, `is_e` and `address_bits`), `flags`, `bus` (`BusChoice`, with `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (`MemoryChoice`, with `boot_bits`, `addresses`, `windows` and `sizes`).
+The choices the package mirrors form four groups: `base` (with `is_64`, `is_e` and `address_bits`), `flags`, `bus` (with `flash_on_bus`, `ram_on_bus` and `cache_window_bits`) and `memory` (with `boot_bits`, `addresses`, `windows` and `sizes`).
 
 The `config_pkg` is faithful to the ISA: the extension chosen turns on the ones it contains or requires, even when a `--set` variant writes otherwise.
 

@@ -21,7 +21,7 @@ O `toolchain.cxx` do projeto liga o lado do compilador (veja [`compiler`](compil
 
 ## 2. FreeRTOS na plataforma
 
-A chave `generate.freertos` (`memory_map/freertos.py`) escreve, a partir do mapa, os três arquivos de que um programa FreeRTOS precisa, de modo que nenhum tamanho seja digitado à mão.
+A chave `generate.freertos` escreve, a partir do mapa, os três arquivos de que um programa FreeRTOS precisa, de modo que nenhum tamanho seja digitado à mão.
 
 ```yaml
 generate:

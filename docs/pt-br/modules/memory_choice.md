@@ -31,9 +31,9 @@ O mapa recusa bancas que não estejam alinhadas ao setor da memória de instruç
 
 ## 2. As memórias e as caches da plataforma
 
-A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0, `size` e `storage`, que é opcional). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 2.6) e `data` também (seção 2.8). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `INSTR` e `DATA`). O módulo `riscv_tools.memory_map.layout` lê o bloco.
+A seção `memory` do `platform.yaml` descreve as três memórias do núcleo em blocos de nomes fixos e escolhe, por plataforma, quatro coisas independentes, e das 16 combinações 9 são válidas. O `boot` é um bloco único (`base` 0, `size` e `storage`, que é opcional). `instructions` e `data` são listas de segmentos. `instructions` aceita várias memórias (seção 2.6) e `data` também (seção 2.8). O `boot` e as `instructions` são executáveis e os `data` não, e os nomes das regiões no pacote são fixos (`BOOT_MEMORY`, `INSTR` e `DATA`).
 
-As regiões `INSTR` e `DATA` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. Com vários segmentos o envelope vai da menor `base` ao maior fim, sem `offset`, e os buracos entre as memórias ficam dentro dele (seções 7.6 e 7.8). O `riscv_tools.memory_map.segments` o calcula e recusa dois segmentos que se sobrepõem. A plataforma lida guarda as duas listas na chave `_segments`.
+As regiões `INSTR` e `DATA` são o envelope de cada lista, a faixa de endereços que os segmentos dela ocupam. Com um segmento, o envelope repete o `base`, o `size` e o `offset` como foram escritos. Com vários segmentos o envelope vai da menor `base` ao maior fim, sem `offset`, e os buracos entre as memórias ficam dentro dele (seções 2.6 e 2.8). O cálculo do envelope recusa dois segmentos que se sobrepõem.
 
 ```yaml
 memory:
@@ -64,7 +64,7 @@ memory:
 | Campo do segmento | Tipo | Significado |
 | :--- | :--- | :--- |
 | `type` | `flash`, `sdram`, `sram`, `onchip` ou `emulated` | O que a memória é: um chip NOR, a SDRAM ou a SRAM da placa, blocos de memória do FPGA, ou blocos do FPGA com a latência de um chip (`emulated`). `instructions` aceita os cinco tipos e `data` aceita todos menos `flash`, que a CPU não escreve por um acesso comum |
-| `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório e a `base` é opcional em todo segmento. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. A primeira de `data`, omitida, começa em `0x40000000` ou, se as instruções passam dele, no próximo MiB depois delas. As demais, omitidas, começam onde a anterior da lista termina; escrita, a `base` põe a memória onde se quiser (seções 7.6 e 7.8) |
+| `base`, `size` | endereço e tamanho | Onde o segmento fica. O `size` é obrigatório e a `base` é opcional em todo segmento. A primeira de `instructions` começa onde o `boot` termina, e uma `base` que deixe um buraco ali é recusada; com os bancos A e B vale também o setor de 4 KiB seguinte, que é a base calculada. A primeira de `data`, omitida, começa em `0x40000000` ou, se as instruções passam dele, no próximo MiB depois delas. As demais, omitidas, começam onde a anterior da lista termina; escrita, a `base` põe a memória onde se quiser (seções 2.6 e 2.8) |
 | `on_bus` | booleano | `false` é a memória lida direto da porta da CPU, sem passar pelo barramento, e `true` é a memória que a CPU lê pelo barramento (`MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS`). `onchip` é `on_bus: false`, e `emulated`, `sdram`, `sram` e `flash` exigem `on_bus: true`. Vale nos dois segmentos ou em nenhum, e sem ele a escolha vem do `--memory` |
 | `offset` | bytes, múltiplo de 4096 | Só com `type: sdram` ou `sram`: o byte do chip onde o segmento começa (seção 2.4) |
 | `fetch` | booleano | Só em `data` no barramento, uma memória ou, no primeiro de vários segmentos, para o lado todo: a porta de instruções do núcleo também alcança a memória de dados, para executar código dela; o padrão é `false`. A memória `onchip` que é a única memória de dados e o alvo `asic` com uma só memória não a aceitam |
@@ -124,7 +124,7 @@ uv run riscv-tools --root <projeto> --memory instr=ext,data=int,icache=on,dcache
 
 ### 2.4. Dividir um chip entre instruções e dados
 
-Um chip de SDRAM atende a memória de instruções e a de dados ao mesmo tempo, e quem escolhe o tamanho de cada uma é a plataforma: a divisão de 32 MiB e 32 MiB é um caso, e 48 e 16 MiB, ou 16 e 48 MiB, são outros. O `offset` de cada segmento diz em que byte do chip ele começa, e o módulo `riscv_tools.memory_choice.chip_split` deriva o resto.
+Um chip de SDRAM atende a memória de instruções e a de dados ao mesmo tempo, e quem escolhe o tamanho de cada uma é a plataforma: a divisão de 32 MiB e 32 MiB é um caso, e 48 e 16 MiB, ou 16 e 48 MiB, são outros. O `offset` de cada segmento diz em que byte do chip ele começa, e o mapa deriva o resto.
 
 ```yaml
 memory:
@@ -147,7 +147,7 @@ Com a memória de instruções em `[0x1000, 32 MiB)` e a de dados em `[0x4000000
 
 A validação recusa um `offset` em tipo diferente de `sdram` e `sram`, um `offset` ou um tamanho que não é múltiplo de 4096, duas regiões no mesmo chip sem `offset` nas duas, e duas regiões cujas faixas do chip se sobrepõem. Que `offset` mais tamanho caiba na capacidade do chip é a regra V10 da placa ([board_check](board_check.md)), e a soma das regiões é a V2. Sem o campo `offset` a região mantém o endereço do SoC, como antes.
 
-O pacote de constantes (`config_pkg`) e o cabeçalho `rv32_platform.h` trazem a divisão quando a plataforma declara `offset` (seções 7.5 e 10.1). Um `FLASH_CTRL` entre os periféricos com a memória de instruções na SDRAM ou na SRAM é recusado, porque o núcleo não apaga nem grava esses chips; a memória de instruções na SDRAM só é escrita pela porta de debug ([flash_load](flash_load.md)), e a plataforma não tem a linha do PLIC dela.
+O pacote de constantes (`config_pkg`) e o cabeçalho `rv32_platform.h` trazem a divisão quando a plataforma declara `offset` (seção 2.5 e seção 1.1 de [`config_package`](config_package.md)). Um `FLASH_CTRL` entre os periféricos com a memória de instruções na SDRAM ou na SRAM é recusado, porque o núcleo não apaga nem grava esses chips; a memória de instruções na SDRAM só é escrita pela porta de debug ([flash_load](flash_load.md)), e a plataforma não tem a linha do PLIC dela.
 
 ### 2.5. Constantes da divisão
 
@@ -281,7 +281,7 @@ A capacidade de cada chip é conferida contra o seu segmento, e o bloco de cada 
 
 Um segmento `onchip` entre várias é um bloco do FPGA atrás do mesmo decodificador, sem ciclos de espera: ele não é lido pela porta direta do núcleo, que só existe quando a memória de dados inteira fica dentro dele. O hospedeiro o alcança pelo editor de memória, como uma memória emulada.
 
-A configuração derivada traz `memory.data_segments`, a faixa e o caminho do hospedeiro até cada memória ([ram_target](ram_target.md)), que o `memory_map/host_map.py` deriva da plataforma.
+A configuração derivada traz `memory.data_segments`, a faixa e o caminho do hospedeiro até cada memória ([ram_target](ram_target.md)), que o mapa deriva da plataforma.
 
 #### 2.8.1. Buracos
 
@@ -330,7 +330,7 @@ memory:
        cache: {size_bits: 32768}}
 ```
 
-Com instruções na SRAM, a configuração derivada traz `memory.sram_code` (faixa no mapa, byte do chip e índice da porta), por onde o programa é gravado ([rom_writer](rom_writer.md)), também derivada pelo `memory_map/host_map.py`.
+Com instruções na SRAM, a configuração derivada traz `memory.sram_code` (faixa no mapa, byte do chip e índice da porta), por onde o programa é gravado ([rom_writer](rom_writer.md)), também derivada pelo mapa.
 
 ## 3. Testes
 

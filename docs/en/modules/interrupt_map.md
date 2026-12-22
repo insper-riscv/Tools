@@ -81,7 +81,7 @@ The rule depends only on the file, so the sources of the other peripherals keep 
 | Runtime header (`runtime`) | `RV32_<NAME>_BASE` and `RV32_IRQ_<NAME>` of each one |
 | Board top (`board generate`) | `timer_indices => TIMER_INDICES` and `timer_irq_ids => TIMER_IRQ_IDS` on the SoC, only when there is a timer |
 
-The `kind` is one of `timer`, `gpio`, `seg_display` and the external ones of section 4.6 of [`memory_map`](memory_map.md) (the list is in one place, `memory_map/kinds.py`). A timer must give `size`, which a `gpio` or `seg_display` block must not (its window comes from the groups). An unknown `kind` (V-P7), a window under 32 bytes (V-P8), a name that is not a VHDL identifier or that repeats in upper case (V-P9) and a source pinned to a fixed line (V-P10) are errors before generating. The alignment and the overlap of the windows follow the rules of the other peripherals (V-P2, V-P4 and V-P5).
+The `kind` is one of `timer`, `gpio`, `seg_display` and the external ones of section 4.6 of [`memory_map`](memory_map.md) (the list is in one place, the registry of kinds). A timer must give `size`, which a `gpio` or `seg_display` block must not (its window comes from the groups). An unknown `kind` (V-P7), a window under 32 bytes (V-P8), a name that is not a VHDL identifier or that repeats in upper case (V-P9) and a source pinned to a fixed line (V-P10) are errors before generating. The alignment and the overlap of the windows follow the rules of the other peripherals (V-P2, V-P4 and V-P5).
 
 ## 2. Tests
 

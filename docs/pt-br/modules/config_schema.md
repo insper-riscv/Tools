@@ -11,11 +11,11 @@ Confere o nome e o tipo de cada chave do `config.yaml` antes de qualquer comando
 3. Uma chave com tipo errado, como `cxx: maybe` onde se espera verdadeiro ou falso, é recusada. Um número verdadeiro ou falso não vale como inteiro.
 4. Nas seções `toolchain`, `emulator` e `run_log`, uma chave que o esquema não conhece, como um erro de digitação, também é recusada e o erro lista as chaves válidas. Em `paths`, `memory` e `isa`, outros módulos e a plataforma acrescentam chaves próprias, e só o tipo das chaves do esquema é conferido.
 5. O erro nomeia o arquivo, a linha, a chave e o que se esperava, como em `config.yaml:3: `toolchain.cxx` must be bool, got 'maybe'`, e a linha de comando o relata numa linha, sem traceback.
-6. `typed_section` devolve uma parte de uma seção da configuração mesclada como dataclass, com os padrões onde o arquivo calou.
+6. Os comandos leem a configuração por dataclasses tipadas que listam só as chaves de que precisam. Uma chave sem padrão é exigida, e a que falta é nomeada com a seção, como em ``missing config key `data_base` in `memory` ``.
 
 ## 2. Testes
 
-`tests/test_config_schema.py` cobre o tipo errado com arquivo e linha, a chave desconhecida de seção fechada, as seções abertas, o `bool` que não é `int`, o mapa de linhas e a seção tipada.
+`tests/test_config_schema.py` cobre o tipo errado com arquivo e linha, a chave desconhecida de seção fechada, as seções abertas, o `bool` que não é `int`, o mapa de linhas, a seção tipada e a chave exigida que falta.
 
 ---
 

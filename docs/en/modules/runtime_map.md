@@ -21,7 +21,7 @@ The project's `toolchain.cxx` turns on the compiler side (see [`compiler`](compi
 
 ## 2. FreeRTOS on the platform
 
-The key `generate.freertos` (`memory_map/freertos.py`) writes the three files a FreeRTOS program needs from the map, so no size is typed by hand.
+The key `generate.freertos` writes the three files a FreeRTOS program needs from the map, so no size is typed by hand.
 
 ```yaml
 generate:

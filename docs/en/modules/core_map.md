@@ -29,7 +29,7 @@ core:
 profiles: ../../../Core/profiles/matrix.yaml
 ```
 
-The keys are `xlen`, `base` and `extensions`, in lower case, and the names of the extensions are not case sensitive. The module `riscv_tools.core_map.core_profile` does the inference.
+The keys are `xlen`, `base` and `extensions`, in lower case, and the names of the extensions are not case sensitive. The inference starts from this block.
 
 | Rule | Effect |
 | :--- | :--- |
@@ -56,7 +56,7 @@ uv run riscv-tools --root <project> --profile rv32em_zicsr generate-memory-map -
 
 ### 1.1. The `-march`, the `-mabi` and the multilib
 
-The `core` block also says how a program is compiled for the core. The module `riscv_tools.core_map.march` writes the `-march` in this order.
+The `core` block also says how a program is compiled for the core. The `-march` comes out in this order.
 
 1. `rv32i` or `rv32e` (`rv64i` or `rv64e` with `xlen: 64`), with an `m` when the core has `M` and a `b` when it has `B` (`Zba`, `Zbb` and `Zbs`).
 2. The extensions of the matrix, each as `_<name>`, in the order of the matrix of the Core (`Zicclsm`, `Zicsr`, `Zicntr`, `Zihpm`, `Zifencei`, `Zimop`, `Zicond`, `Zmmul`, then the bit manipulation and the compressed ones, with `Zilsd` and `Zclsd` between `Zcmop` and `Zce`). An extension that another turns on stays out, and `Zce` takes the place of `Zca`, `Zcb`, `Zcmp` and `Zcmt`. `Zicntr`, `Zihpm` and `Zcmt` also write `_zicsr`, which the GCC wants explicit.

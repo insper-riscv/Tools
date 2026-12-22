@@ -24,7 +24,7 @@ O `map_addr_st` é `unsigned(ADDR_BITS downto 0)`, com um bit a mais para repres
 
 A `check_config` confere que os contadores, as interrupções e as falhas de acesso têm `Zicsr`, que a `Sscofpmf` tem `Zihpm` e interrupções, que `ADDR_BITS` vai até `XLEN` (o núcleo não tem MMU, então o endereço efetivo nunca passa de `XLEN` bits), que a cache de instruções exige `MEM_INSTR_ON_BUS` e a de dados exige `MEM_DATA_ON_BUS`, e a ordem da BOOT_MEMORY, da memória de instruções e da memória de dados dentro de $2^{\text{ADDR\_BITS}}$. As entidades a chamam uma vez, num `if check_config generate`.
 
-As escolhas que o pacote espelha formam o `Config`, em quatro grupos: `base` (`BaseChoice`, com `is_64`, `is_e` e `address_bits`), `flags`, `bus` (`BusChoice`, com `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (`MemoryChoice`, com `boot_bits`, `addresses`, `windows` e `sizes`).
+As escolhas que o pacote espelha formam quatro grupos: `base` (com `is_64`, `is_e` e `address_bits`), `flags`, `bus` (com `flash_on_bus`, `ram_on_bus` e `cache_window_bits`) e `memory` (com `boot_bits`, `addresses`, `windows` e `sizes`).
 
 O `config_pkg` é fiel à ISA: a extensão escolhida liga as que ela contém ou exige, inclusive quando uma variante de `--set` escreve o contrário.
 
