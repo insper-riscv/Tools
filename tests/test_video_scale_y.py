@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 import yaml
 from catalog_support import fresh_platform
-from support import check, check_equal, check_in
 from video_support import (
     ROLE,
     video_modes,
@@ -46,16 +45,16 @@ def test_scale_y_is_read_as_a_ratio() -> None:
     request = _request(
         "io: {video: {fb_width: 320, fb_height: 200, scale_y: 12/5}}"
     )
-    check_equal(request.scale_y if request else None, (12, 5))
+    assert (request.scale_y if request else None) == (12, 5)
 
 
 def test_without_scale_y_nothing_changes() -> None:
     """Sem razão os generics ficam como estavam."""
-    check_equal(PlatformVideo().scale_y, None)
+    assert PlatformVideo().scale_y is None
     plan = _plan(fb_width=320, fb_height=200)
-    check_equal(plan.scale_y, None)
-    check_equal(len(plan.entity_generics()), 15)
-    check(not any("v_scale" in line for line in plan.generics()))
+    assert plan.scale_y is None
+    assert len(plan.entity_generics()) == 15
+    assert not any("v_scale" in line for line in plan.generics())
 
 
 @pytest.mark.parametrize(
@@ -75,48 +74,47 @@ def test_a_wrong_scale_y_is_reported(text: str, message: str) -> None:
     """Cada razão malformada tem uma mensagem com o caminho."""
     with pytest.raises(SchemaError) as bad:
         _request(f"io: {{video: {{scale_y: '{text}'}}}}")
-    check(
-        any(message in problem for problem in bad.value.problems),
-        str(bad.value.problems),
+    assert any(message in problem for problem in bad.value.problems), str(
+        bad.value.problems
     )
 
 
 def test_the_doom_ratio_fills_the_visible_area() -> None:
     """320x200 a 2 em x e 12/5 em y dá 640x480, o modo todo."""
     plan = _plan(fb_width=320, fb_height=200, scale_y=(12, 5))
-    check_equal(plan.scale, 2)
-    check_equal(plan.scale_y, (12, 5))
+    assert plan.scale == 2
+    assert plan.scale_y == (12, 5)
     generics = dict(line.split(" => ") for line in plan.entity_generics())
-    check_equal(generics["v_scale_num"], "12")
-    check_equal(generics["v_scale_den"], "5")
-    check_equal(generics["scale"], "2")
-    check_equal(len(generics), 17)
+    assert generics["v_scale_num"] == "12"
+    assert generics["v_scale_den"] == "5"
+    assert generics["scale"] == "2"
+    assert len(generics) == 17
     top = dict(line.split(" => ") for line in plan.generics())
-    check_equal(top["video_v_scale_num"], "12")
-    check_equal(top["video_v_scale_den"], "5")
+    assert top["video_v_scale_num"] == "12"
+    assert top["video_v_scale_den"] == "5"
 
 
 def test_a_ratio_that_does_not_fit_is_refused() -> None:
     """A imagem tem de caber nas linhas visíveis."""
     with pytest.raises(VideoError) as bad:
         _plan(fb_width=320, fb_height=201, scale_y=(12, 5))
-    check_in("larger than the visible area", str(bad.value))
+    assert "larger than the visible area" in str(bad.value)
     with pytest.raises(VideoError) as wide:
         _plan(fb_width=320, fb_height=200, scale=3, scale_y=(12, 5))
-    check_in("larger than the visible area", str(wide.value))
+    assert "larger than the visible area" in str(wide.value)
 
 
 def test_the_check_accepts_and_refuses_scale_y(tmp_path: Path) -> None:
     """`board check` aceita a razão do doom e recusa um estouro."""
     ok = video_platform(fb_width=320, fb_height=200)
     ok["io"]["video"]["scale_y"] = "12/5"
-    check_equal(_check(tmp_path, ok), [])
+    assert not _check(tmp_path, ok)
     bad = video_platform(fb_width=320, fb_height=240)
     bad["io"]["video"]["scale_y"] = "12/5"
     found = _check(tmp_path, bad)
-    check(any("scale_y" in line for line in found), str(found))
+    assert any("scale_y" in line for line in found), str(found)
 
 
 def test_a_platform_without_video_has_no_scale_y() -> None:
     """A plataforma simples não pede vídeo algum."""
-    check_equal(read_platform_video(fresh_platform()), None)
+    assert read_platform_video(fresh_platform()) is None

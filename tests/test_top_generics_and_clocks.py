@@ -3,7 +3,6 @@
 from pathlib import Path
 
 from multifpga_support import BOARDS, CHIPS, platform_file
-from support import check_equal, check_in, check_not_in
 
 from riscv_tools.board_generate import Generated, GenerateRequest, generate
 
@@ -23,7 +22,7 @@ def _generate(
 ) -> Generated:
     """Gera a fixture de0-cv com um texto trocado."""
     text = platform_file("de0-cv").read_text(encoding="utf-8")
-    check_in(old, text)
+    assert old in text
     target = tmp_path / "platform.yaml"
     target.write_text(text.replace(old, new), encoding="utf-8")
     return generate(GenerateRequest(target, None, BOARDS, CHIPS, (), True))
@@ -39,24 +38,23 @@ def test_the_window_tables_are_cast_to_the_interconnect_type(
 ) -> None:
     """O tipo do pacote do mapa não é o que o generic do soc espera."""
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
-    check_in(
-        "periph_bases => work.interconnect_pkg.addr_array_t(PERIPH_BASES)",
-        top,
+    assert (
+        "periph_bases => work.interconnect_pkg.addr_array_t(PERIPH_BASES)"
+        in top
     )
-    check_in(
-        "periph_masks => work.interconnect_pkg.addr_array_t(PERIPH_MASKS)",
-        top,
+    assert (
+        "periph_masks => work.interconnect_pkg.addr_array_t(PERIPH_MASKS)"
+        in top
     )
 
 
 def test_the_plic_sources_have_the_floor_of_the_soc(tmp_path: Path) -> None:
     """O soc pede ao menos 6 fontes, então o topo dá um piso."""
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
-    check_in(
-        "plic_n_sources => work.interconnect_pkg.max_of(6, "
-        "(0 => PLIC_N_SOURCES))",
-        top,
-    )
+    assert (
+        "plic_n_sources => work.interconnect_pkg.max_of(6, (0 => "
+        "PLIC_N_SOURCES))"
+    ) in top
 
 
 def test_switches_and_keys_need_a_window_in_the_platform(
@@ -64,11 +62,11 @@ def test_switches_and_keys_need_a_window_in_the_platform(
 ) -> None:
     """A placa tem os pinos, mas sem janela não há papel."""
     top = " ".join(_file(_generate(tmp_path), "_top.vhd").split())
-    check_in("soc_switches => false", top)
-    check_in("soc_keys => false", top)
-    check_in("switches_width => 10", top)
-    check_in("keys_width => 4", top)
-    check_not_in("switches_index", top)
+    assert "soc_switches => false" in top
+    assert "soc_keys => false" in top
+    assert "switches_width => 10" in top
+    assert "keys_width => 4" in top
+    assert "switches_index" not in top
 
 
 def test_switches_and_keys_with_a_window_are_wired(tmp_path: Path) -> None:
@@ -77,10 +75,10 @@ def test_switches_and_keys_with_a_window_are_wired(tmp_path: Path) -> None:
         tmp_path, "peripherals:\n", "peripherals:\n" + SWITCH_WINDOWS
     )
     top = " ".join(_file(result, "_top.vhd").split())
-    check_in("soc_switches => true", top)
-    check_in("soc_keys => true", top)
-    check_in("switches_index => SWITCHES_INDEX", top)
-    check_in("keys_index => KEYS_INDEX", top)
+    assert "soc_switches => true" in top
+    assert "soc_keys => true" in top
+    assert "switches_index => SWITCHES_INDEX" in top
+    assert "keys_index => KEYS_INDEX" in top
 
 
 def test_a_merged_pll_output_is_constrained_by_the_kept_node(
@@ -91,16 +89,16 @@ def test_a_merged_pll_output_is_constrained_by_the_kept_node(
         tmp_path, FETCH_LINE, "  fetch: {mhz: 100, phase_ps: 0}\n"
     )
     sdc = _file(result, ".sdc")
-    check_not_in("general[2]", sdc)
-    check_in("general[0].gpll", sdc)
-    check_in("set clk_fetch {pll_inst|altera_pll_i|general[0]", sdc)
-    check_in("set mem_core_clocks [get_clocks [list $clk_core]]", sdc)
-    check_in("set_max_delay -from $mem_clocks -to $mem_core_clocks", sdc)
+    assert "general[2]" not in sdc
+    assert "general[0].gpll" in sdc
+    assert "set clk_fetch {pll_inst|altera_pll_i|general[0]" in sdc
+    assert "set mem_core_clocks [get_clocks [list $clk_core]]" in sdc
+    assert "set_max_delay -from $mem_clocks -to $mem_core_clocks" in sdc
 
 
 def test_distinct_phases_keep_each_output(tmp_path: Path) -> None:
     """Sem união cada saída mantém o próprio nó."""
     sdc = _file(_generate(tmp_path), ".sdc")
-    check_in("general[2].gpll", sdc)
-    check_in("set_max_delay -from $mem_clocks -to $core_clocks", sdc)
-    check_equal(sdc.count("mem_core_clocks"), 0)
+    assert "general[2].gpll" in sdc
+    assert "set_max_delay -from $mem_clocks -to $core_clocks" in sdc
+    assert sdc.count("mem_core_clocks") == 0

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import GCC, check_equal, check_in
+from support import GCC
 
 from riscv_tools import profiles
 from riscv_tools.libs_build import BUILDER, generator_available
@@ -71,8 +71,8 @@ CASES = _cases()
 
 def test_the_matrix_has_480_profiles_and_960_cases() -> None:
     """A matriz do Core se expande em 480 perfis."""
-    check_equal(len(PROFILES), 480)
-    check_equal(len(CASES), 960)
+    assert len(PROFILES) == 480
+    assert len(CASES) == 960
 
 
 def test_every_profile_has_one_of_the_six_multilibs() -> None:
@@ -80,11 +80,11 @@ def test_every_profile_has_one_of_the_six_multilibs() -> None:
     counts: Counter[str] = Counter()
     for name, core, want in CASES:
         found = multilib_of(core)
-        check_equal(found, want, f"{name} {core['extensions']}")
+        assert found == want, f"{name} {core['extensions']}"
         counts[found] += 1
-    check_equal(set(counts), set(ORACLE.values()))
+    assert set(counts) == set(ORACLE.values())
     # 80 perfis por biblioteca, vezes dois pelas extras de dica.
-    check_equal(set(counts.values()), {160})
+    assert set(counts.values()) == {160}
 
 
 def test_the_march_lists_what_the_core_has() -> None:
@@ -93,13 +93,13 @@ def test_the_march_lists_what_the_core_has() -> None:
         march = march_of(core)
         head, *tokens = march.split("_")
         base = f"rv32{core['base'].lower()}"
-        check_equal(head, base + ("m" if "M" in core["extensions"] else ""))
+        assert head == base + ("m" if "M" in core["extensions"] else "")
         for ext in core["extensions"]:
             if ext not in ("M", "Interrupts", "Sscofpmf", "AccessFaults"):
-                check_in(ext.lower(), tokens, f"{name}: {march}")
+                assert ext.lower() in tokens, f"{name}: {march}"
         wants_csr = {"Zicsr", "Zicntr", "Zihpm"} & set(core["extensions"])
-        check_equal("zicsr" in tokens, bool(wants_csr), f"{name}: {march}")
-        check_equal(len(tokens), len(set(tokens)), march)
+        assert ("zicsr" in tokens) == bool(wants_csr), f"{name}: {march}"
+        assert len(tokens) == len(set(tokens)), march
 
 
 def test_the_march_follows_the_order_of_the_matrix() -> None:
@@ -108,13 +108,12 @@ def test_the_march_follows_the_order_of_the_matrix() -> None:
         "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
         ["Zihintpause", "Zihintntl", "Interrupts", "Sscofpmf"],
     )
-    check_equal(
-        march_of(core),
-        "rv32im_zicclsm_zicsr_zicntr_zihpm_zifencei_zimop_zicond"
-        "_zihintntl_zihintpause",
+    assert march_of(core) == (
+        "rv32im_zicclsm_zicsr_zicntr_zihpm_zifencei_zimop"
+        "_zicond_zihintntl_zihintpause"
     )
-    check_equal(abi_of(core), "ilp32")
-    check_equal(multilib_of(core), "rv32im_zmmul/ilp32")
+    assert abi_of(core) == "ilp32"
+    assert multilib_of(core) == "rv32im_zmmul/ilp32"
 
 
 @pytest.mark.parametrize(
@@ -149,9 +148,9 @@ def test_march_abi_and_multilib_of_known_cores(
 ) -> None:
     """Conferências pontuais dos três valores."""
     core = legacy_to_core(profile, extras)
-    check_equal(march_of(core), march)
-    check_equal(abi_of(core), abi)
-    check_equal(multilib_of(core), multilib)
+    assert march_of(core) == march
+    assert abi_of(core) == abi
+    assert multilib_of(core) == multilib
 
 
 @pytest.mark.parametrize(
@@ -170,23 +169,23 @@ def test_the_compressed_extensions_take_the_zca_multilib(
 ) -> None:
     """Toda extensão Zc liga com a biblioteca feita com Zca."""
     core = {"xlen": 32, "base": base, "extensions": extensions}
-    check_equal(multilib_of(core), multilib)
+    assert multilib_of(core) == multilib
 
 
 def test_case_and_order_of_the_block_do_not_matter() -> None:
     """Os nomes do bloco não diferenciam maiúsculas."""
     mixed = {"xlen": 32, "base": "i", "extensions": ["ZICNTR", "m", "zicclsm"]}
-    check_equal(march_of(mixed), "rv32im_zicclsm_zicsr_zicntr")
+    assert march_of(mixed) == "rv32im_zicclsm_zicsr_zicntr"
 
 
 def test_a_64_bit_core_has_an_abi_and_a_multilib() -> None:
     """A imagem tem os multilibs RV64, nomeados como os RV32."""
     core = {"xlen": 64, "base": "I", "extensions": ["M"]}
-    check_equal(march_of(core), "rv64im")
-    check_equal(abi_of(core), "lp64")
-    check_equal(abi_of({**core, "base": "E"}), "lp64e")
-    check_equal(multilib_of(core), "rv64im_zmmul/lp64")
-    check_equal(multilib_of({**core, "base": "E"}), "rv64em_zmmul/lp64e")
+    assert march_of(core) == "rv64im"
+    assert abi_of(core) == "lp64"
+    assert abi_of({**core, "base": "E"}) == "lp64e"
+    assert multilib_of(core) == "rv64im_zmmul/lp64"
+    assert multilib_of({**core, "base": "E"}) == "rv64em_zmmul/lp64e"
 
 
 def _gcc(args: list[str]) -> str:
@@ -280,7 +279,7 @@ def test_the_compiler_has_a_multilib_for_each_of_the_960_cases() -> None:
     """O GCC aceita cada par e escolhe a biblioteca da tabela."""
     with ThreadPoolExecutor(max_workers=4) as pool:
         wrong = [bad for found in pool.map(_probe, CASES) for bad in found]
-    check_equal(wrong, [], "\n".join(wrong[:10]))
+    assert wrong == [], "\n".join(wrong[:10])
 
 
 RV64_CASES = [
@@ -300,7 +299,7 @@ RV64_CASES = [
 def test_the_compiler_has_a_multilib_for_each_rv64_core() -> None:
     """As seis bibliotecas RV64 existem e o par escolhe a certa."""
     wrong = [bad for case in RV64_CASES for bad in _probe(case)]
-    check_equal(wrong, [], "\n".join(wrong))
+    assert wrong == [], "\n".join(wrong)
 
 
 @pytest.mark.parametrize(
@@ -334,4 +333,4 @@ def test_the_letter_b_picks_the_library_with_zba_zbb_zbs(
 ) -> None:
     """Só as três extensões de B juntas mudam o multilib."""
     core = {"xlen": kind, "base": base, "extensions": extensions}
-    check_equal(multilib_of(core), multilib)
+    assert multilib_of(core) == multilib

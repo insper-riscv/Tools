@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from support import check_equal
 
 from riscv_tools import golden_generator
 from riscv_tools.cli.parser import main
@@ -16,12 +15,12 @@ BYTES = {0x10 + i: 0x11 * (i + 1) for i in range(8)}
 
 def test_group_words_joins_32_bits_little_endian() -> None:
     """O agrupamento une 4 bytes numa palavra little-endian."""
-    check_equal(group_words(BYTES, 4), {0x10: 0x44332211, 0x14: 0x88776655})
+    assert group_words(BYTES, 4) == {0x10: 0x44332211, 0x14: 0x88776655}
 
 
 def test_group_words_joins_64_bits_little_endian() -> None:
     """O agrupamento une 8 bytes numa palavra little-endian."""
-    check_equal(group_words(BYTES, 8), {0x10: 0x8877665544332211})
+    assert group_words(BYTES, 8) == {0x10: 0x8877665544332211}
 
 
 def test_group_words_rejects_an_incomplete_word() -> None:
@@ -32,9 +31,9 @@ def test_group_words_rejects_an_incomplete_word() -> None:
 
 def test_word_range_rounds_the_end_up() -> None:
     """A faixa arredonda o fim para cima em palavras inteiras."""
-    check_equal(word_range((0x10, 0x15), 4), (0x10, 0x18))
-    check_equal(word_range((0x10, 0x15), 8), (0x10, 0x18))
-    check_equal(word_range((0x10, 0x20), 8), (0x10, 0x20))
+    assert word_range((0x10, 0x15), 4) == (0x10, 0x18)
+    assert word_range((0x10, 0x15), 8) == (0x10, 0x18)
+    assert word_range((0x10, 0x20), 8) == (0x10, 0x20)
 
 
 def test_word_range_rejects_an_unaligned_start() -> None:
@@ -71,4 +70,4 @@ def test_generate_golden_starts_at_the_configured_entry_symbol(
     argv += ["--end", "0x8004", "--out", str(tmp_path / "g.json")]
     monkeypatch.setattr(sys, "argv", argv)
     main()
-    check_equal(seen, ["reset_vector"])
+    assert seen == ["reset_vector"]

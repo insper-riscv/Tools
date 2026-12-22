@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 import yaml
 from catalog_support import fresh_platform
-from support import check, check_equal, check_in
 from video_support import (
     ROLE,
     video_modes,
@@ -40,9 +39,9 @@ def test_the_porches_are_read_from_the_platform() -> None:
     request = read_platform_video(
         yaml.safe_load("io: {video: {h_front_porch: 0, h_back_porch: 64}}")
     )
-    check_equal(request.h_front_porch if request else None, 0)
-    check_equal(request.h_back_porch if request else None, 64)
-    check_equal(request.v_front_porch if request else None, None)
+    assert (request.h_front_porch if request else None) == 0
+    assert (request.h_back_porch if request else None) == 64
+    assert (request.v_front_porch if request else None) is None
 
 
 def test_a_negative_porch_is_a_schema_error() -> None:
@@ -54,42 +53,42 @@ def test_a_negative_porch_is_a_schema_error() -> None:
 def test_without_porches_the_mode_is_kept() -> None:
     """O modo 640x480@60 mantém os 16 e 48 dele."""
     generics = _generics(_plan())
-    check_equal(generics["h_front_porch"], "16")
-    check_equal(generics["h_back_porch"], "48")
+    assert generics["h_front_porch"] == "16"
+    assert generics["h_back_porch"] == "48"
 
 
 def test_the_doom_porches_reach_the_generics() -> None:
     """0 e 64 mantêm o total horizontal de 800."""
     plan = _plan(h_front_porch=0, h_back_porch=64)
     generics = _generics(plan)
-    check_equal(generics["h_front_porch"], "0")
-    check_equal(generics["h_back_porch"], "64")
-    check_equal(generics["h_sync"], "96")
-    check_equal(plan.mode.horizontal.total, 800)
+    assert generics["h_front_porch"] == "0"
+    assert generics["h_back_porch"] == "64"
+    assert generics["h_sync"] == "96"
+    assert plan.mode.horizontal.total == 800
     top = dict(line.split(" => ") for line in plan.generics())
-    check_equal(top["video_h_front_porch"], "0")
-    check_equal(top["video_h_back_porch"], "64")
-    check_equal(top["video_h_total"], "800")
+    assert top["video_h_front_porch"] == "0"
+    assert top["video_h_back_porch"] == "64"
+    assert top["video_h_total"] == "800"
 
 
 def test_one_porch_makes_the_other_keep_the_total() -> None:
     """O porch não escrito recebe o que sobra do total."""
     front = _generics(_plan(h_front_porch=0))
-    check_equal(front["h_back_porch"], "64")
+    assert front["h_back_porch"] == "64"
     back = _generics(_plan(h_back_porch=64))
-    check_equal(back["h_front_porch"], "0")
+    assert back["h_front_porch"] == "0"
     vertical = _generics(_plan(v_front_porch=1))
-    check_equal(vertical["v_back_porch"], "42")
+    assert vertical["v_back_porch"] == "42"
 
 
 def test_porches_that_do_not_add_up_are_refused() -> None:
     """Soma que muda o total, ou porch além dele, é erro."""
     with pytest.raises(VideoError) as bad:
         _plan(h_front_porch=0, h_back_porch=60)
-    check_in("must add up to 64", str(bad.value))
+    assert "must add up to 64" in str(bad.value)
     with pytest.raises(VideoError) as over:
         _plan(h_front_porch=70)
-    check_in("h_back_porch -6", str(over.value))
+    assert "h_back_porch -6" in str(over.value)
 
 
 def test_the_check_reports_wrong_porches(tmp_path: Path) -> None:
@@ -97,13 +96,13 @@ def test_the_check_reports_wrong_porches(tmp_path: Path) -> None:
     write_video_catalog(tmp_path)
     ok = video_platform(fb_width=320, fb_height=200)
     ok["io"]["video"].update({"h_front_porch": 0, "h_back_porch": 64})
-    check_equal([f"{f.rule} {f}" for f in check_platform(ok, tmp_path)], [])
+    assert not [f"{f.rule} {f}" for f in check_platform(ok, tmp_path)]
     bad = video_platform(fb_width=320, fb_height=200)
     bad["io"]["video"].update({"h_front_porch": 0, "h_back_porch": 10})
     found = [f"{f.rule} {f}" for f in check_platform(bad, tmp_path)]
-    check(any("porch" in line for line in found), str(found))
+    assert any("porch" in line for line in found), str(found)
 
 
 def test_a_platform_without_video_has_no_porches() -> None:
     """A plataforma simples não pede vídeo algum."""
-    check_equal(read_platform_video(fresh_platform()), None)
+    assert read_platform_video(fresh_platform()) is None

@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check_equal, check_in, check_is_not
 
 from riscv_tools.cli.errors import EXPECTED
 from riscv_tools.config_section import (
@@ -25,7 +24,7 @@ def test_a_missing_key_names_the_section_and_the_key() -> None:
     cfg = as_section({"toolchain": {"gcc": "gcc"}})
     with pytest.raises(ConfigKeyError) as caught:
         _read(cfg["toolchain"], "gxx")
-    check_equal(str(caught.value), "missing config key `gxx` in `toolchain`")
+    assert str(caught.value) == "missing config key `gxx` in `toolchain`"
 
 
 def test_a_missing_top_level_key_names_the_top_level() -> None:
@@ -37,20 +36,20 @@ def test_a_missing_top_level_key_names_the_top_level() -> None:
 def test_the_error_is_a_key_error_and_an_expected_failure() -> None:
     """O erro é um `KeyError` e também um `ValueError` esperado."""
     error = ConfigKeyError("missing config key `x` in the top level")
-    check_in(KeyError, type(error).__mro__)
-    check_in(ValueError, type(error).__mro__)
-    check_in(ValueError, EXPECTED)
+    assert KeyError in type(error).__mro__
+    assert ValueError in type(error).__mro__
+    assert ValueError in EXPECTED
 
 
 def test_nested_dicts_become_sections_and_other_values_stay() -> None:
     """Só os dicts viram seção; o resto passa como está."""
     source: dict[str, Any] = {"a": {"b": {"c": 1}}, "items": [1, 2]}
     cfg = as_section(source)
-    check_equal(cfg, source)
-    check_is_not(cfg["a"]["b"], source["a"]["b"])
-    check_equal(cfg["a"]["b"].path, "a.b")
-    check_equal(cfg["items"], [1, 2])
-    check_equal(ConfigSection().get("x"), None)
+    assert cfg == source
+    assert cfg["a"]["b"] is not source["a"]["b"]
+    assert cfg["a"]["b"].path == "a.b"
+    assert cfg["items"] == [1, 2]
+    assert ConfigSection().get("x") is None
 
 
 def test_load_config_reports_a_missing_key(tmp_path: Path) -> None:

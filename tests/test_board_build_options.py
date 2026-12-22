@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from multifpga_support import FIXTURES
-from support import check
 
 from riscv_tools import memory_map
 from riscv_tools.cli.board_generate_cmd import cmd_board_generate
@@ -75,7 +74,7 @@ def test_accepting_inferred_pins_reaches_the_first_pass(
 ) -> None:
     """Com a opção, uma placa com pino inferido é gerada."""
     built = _build(tmp_path, "Memory/chips", accept=True, inferred=True)
-    check(built.is_file())
+    assert built.is_file()
 
 
 def test_an_inferred_pin_without_the_option_is_refused(
@@ -88,4 +87,4 @@ def test_an_inferred_pin_without_the_option_is_refused(
 
 def test_the_chips_come_from_the_catalog_of_the_root(tmp_path: Path) -> None:
     """Um repositório de memória tem `chips/` na raiz."""
-    check(_build(tmp_path, "chips", accept=False).is_file())
+    assert _build(tmp_path, "chips", accept=False).is_file()

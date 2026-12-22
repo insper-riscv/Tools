@@ -13,7 +13,6 @@ from catalog_support import (
     write,
     write_catalog,
 )
-from support import check, check_equal, check_in
 
 from riscv_tools.board_schema import (
     Catalog,
@@ -39,11 +38,11 @@ def test_a_chip_extends_another_by_name(tmp_path: Path) -> None:
         {"chip": "SDR-B", "extends": "SDR-A", "source": "inferido"},
     )
     chip = Catalog.for_root(tmp_path).load_chip("SDR-B")
-    check_equal(chip.chip, "SDR-B")
-    check_equal(chip.source, "inferido")
-    check_equal(chip.kind, "sdram")
-    check_equal(chip.capacity_bytes, 64 * 1024 * 1024)
-    check_equal(chip.timing, SDRAM_CHIP["timing"])
+    assert chip.chip == "SDR-B"
+    assert chip.source == "inferido"
+    assert chip.kind == "sdram"
+    assert chip.capacity_bytes == 64 * 1024 * 1024
+    assert chip.timing == SDRAM_CHIP["timing"]
 
 
 def test_a_chip_extends_loop_is_refused(tmp_path: Path) -> None:
@@ -77,8 +76,8 @@ def test_unknown_names_list_what_exists(tmp_path: Path) -> None:
     ):
         with pytest.raises(NotFoundError) as caught:
             load("nope")
-        check_equal(caught.value.kind, kind)
-        check(caught.value.known)
+        assert caught.value.kind == kind
+        assert caught.value.known
 
 
 def test_the_catalog_reads_a_board_with_its_pins(tmp_path: Path) -> None:
@@ -86,10 +85,10 @@ def test_the_catalog_reads_a_board_with_its_pins(tmp_path: Path) -> None:
     write_catalog(tmp_path)
     catalog = Catalog.for_root(tmp_path)
     board = catalog.load_board("bd")
-    check_equal(board.memories["sdram"].signals, ("DRAM",))
-    check_equal(board.jtag.chain[0].idcode, "020F70DD")
-    check_equal(catalog.load_family("fam").pll.outputs_max, 3)
-    check_equal(len(catalog.load_pins("bd", board)), 13)
+    assert board.memories["sdram"].signals == ("DRAM",)
+    assert board.jtag.chain[0].idcode == "020F70DD"
+    assert catalog.load_family("fam").pll.outputs_max == 3
+    assert len(catalog.load_pins("bd", board)) == 13
 
 
 def test_chip_problems_are_all_reported() -> None:
@@ -98,13 +97,12 @@ def test_chip_problems_are_all_reported() -> None:
     del chip["timing"]
     with pytest.raises(SchemaError) as caught:
         parse_chip(chip)
-    check_equal(
-        caught.value.problems,
+    assert caught.value.problems == (
         [
             "chip.kind must be one of sdram, sram, nor, serial_flash",
             "chip.timing is required",
             "chip.typo is not a field of the schema",
-        ],
+        ]
     )
 
 
@@ -114,7 +112,7 @@ def test_an_sdram_chip_needs_its_organization() -> None:
     chip["organization"] = {"words": 1, "width": 16}
     with pytest.raises(SchemaError) as caught:
         parse_chip(chip)
-    check_in("chip.organization.banks is required", caught.value.problems)
+    assert "chip.organization.banks is required" in caught.value.problems
 
 
 def test_family_types_are_checked() -> None:
@@ -123,12 +121,11 @@ def test_family_types_are_checked() -> None:
     family["pll"] = {**FAMILY["pll"], "vco_mhz": [1300, 600]}
     with pytest.raises(SchemaError) as caught:
         parse_family(family)
-    check_equal(
-        caught.value.problems,
+    assert caught.value.problems == (
         [
             "family.pll.vco_mhz must be [min, max] with min not above max",
             "family.virtual_jtag must be true or false",
-        ],
+        ]
     )
 
 
@@ -141,7 +138,7 @@ def test_a_clock_node_pattern_with_tcl_syntax_is_refused() -> None:
     }
     with pytest.raises(SchemaError) as caught:
         parse_family(family)
-    check_in("family.pll.clock_node_pattern", caught.value.problems[0])
+    assert "family.pll.clock_node_pattern" in caught.value.problems[0]
 
 
 def test_a_board_must_name_exactly_one_fpga() -> None:
@@ -172,10 +169,10 @@ def test_a_board_accepts_the_fields_of_the_boards_package() -> None:
         "shared_with_config": True,
     }
     parsed = parse_board(board)
-    check(parsed.jtag.chain[0].hps)
-    check_equal(parsed.jtag.usb[0].usb_id, "09fb:6010")
-    check_equal(parsed.memories["sdram"].signals, ("oSDRAM", "bSDRAM"))
-    check_equal(parsed.jtag.cable_name, "DE-SoC [USB-1]")
+    assert parsed.jtag.chain[0].hps
+    assert parsed.jtag.usb[0].usb_id == "09fb:6010"
+    assert parsed.memories["sdram"].signals == ("oSDRAM", "bSDRAM")
+    assert parsed.jtag.cable_name == "DE-SoC [USB-1]"
 
 
 def test_a_board_rejects_a_wrong_idcode_and_unknown_key() -> None:
@@ -185,12 +182,11 @@ def test_a_board_rejects_a_wrong_idcode_and_unknown_key() -> None:
     board["colour"] = "red"
     with pytest.raises(SchemaError) as caught:
         parse_board(board)
-    check_equal(
-        caught.value.problems,
+    assert caught.value.problems == (
         [
             "board.jtag.chain[0].idcode must be 8 hexadecimal digits",
             "board.colour is not a field of the schema",
-        ],
+        ]
     )
 
 
@@ -212,41 +208,39 @@ def test_pins_signals_and_conflicts() -> None:
     }
     with pytest.raises(SchemaError) as caught:
         parse_pins(raw)
-    check_equal(
-        caught.value.problems,
-        ["pins.signals[0].confirmed must be one of manual, repo, inferred"],
-    )
+    assert caught.value.problems == [
+        "pins.signals[0].confirmed must be one of manual, repo, inferred"
+    ]
 
 
 def test_signal_groups_expand_as_the_format_says() -> None:
     """Um barramento, um barramento de barramentos e um sinal só."""
-    check_equal(expand_group("LEDR[2:0]"), ["LEDR[0]", "LEDR[1]", "LEDR[2]"])
-    check_equal(
-        expand_group("HEX[1:0][1:0]"),
+    assert expand_group("LEDR[2:0]") == ["LEDR[0]", "LEDR[1]", "LEDR[2]"]
+    assert expand_group("HEX[1:0][1:0]") == (
         [
             "HEX0[0]",
             "HEX0[1]",
             "HEX1[0]",
             "HEX1[1]",
-        ],
+        ]
     )
-    check_equal(expand_group("KEY[0]"), ["KEY[0]"])
-    check_equal(expand_group("CLOCK_50"), ["CLOCK_50"])
-    check_equal(group_count("HEX[5:0][6:0]"), 6)
-    check_equal(group_count("LEDR[9:0]"), 10)
-    check_equal(group_count("CLOCK_50"), 1)
+    assert expand_group("KEY[0]") == ["KEY[0]"]
+    assert expand_group("CLOCK_50") == ["CLOCK_50"]
+    assert group_count("HEX[5:0][6:0]") == 6
+    assert group_count("LEDR[9:0]") == 10
+    assert group_count("CLOCK_50") == 1
 
 
 def test_platform_fields_are_read_and_typed() -> None:
     """Os campos novos da plataforma carregam com os padrões."""
     platform = fresh_platform()
     fields = parse_platform_fields(platform)
-    check(declares_board(platform))
-    check_equal(fields.candidates(), ("bd",))
-    check_equal(fields.memories["instr"].latency, (24, 4))
-    check_equal(fields.clocks["core"].phase_ps, 8250)
-    check_equal(fields.console, "jtag")
-    check_equal(fields.io["leds"].count, 10)
+    assert declares_board(platform)
+    assert fields.candidates() == ("bd",)
+    assert fields.memories["instr"].latency == (24, 4)
+    assert fields.clocks["core"].phase_ps == 8250
+    assert fields.console == "jtag"
+    assert fields.io["leds"].count == 10
 
 
 _DELETE = object()
@@ -333,7 +327,7 @@ def test_platform_field_problems(
         node[key] = value
     with pytest.raises(SchemaError) as caught:
         parse_platform_fields(platform)
-    check_in(problem, caught.value.problems)
+    assert problem in caught.value.problems
 
 
 def test_platform_extends_is_resolved_by_the_config_reader(
@@ -346,5 +340,5 @@ def test_platform_extends_is_resolved_by_the_config_reader(
         {"extends": "base.yaml", "clocks": {"core": {"mhz": 40}}},
     )
     merged = read_platform_file(tmp_path / "variant.yaml")
-    check_equal(merged["clocks"]["core"], {"mhz": 40, "phase_ps": 8250})
-    check_equal(merged["board"], "bd")
+    assert merged["clocks"]["core"] == {"mhz": 40, "phase_ps": 8250}
+    assert merged["board"] == "bd"

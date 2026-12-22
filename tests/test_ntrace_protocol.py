@@ -13,7 +13,6 @@ from ntrace_support import (
     start,
     stream,
 )
-from support import check_equal
 
 from riscv_tools.ntrace import Options, Tcode, protocol
 from riscv_tools.ntrace.protocol import decode
@@ -62,13 +61,13 @@ def test_reference_encoder(name: str, return_mode: str) -> None:
     )
     settings = NTRACE._replace(return_mode=return_mode)
 
-    check_equal(len(program.addresses()), len(set(program.addresses())))
+    assert len(program.addresses()) == len(set(program.addresses()))
     found = decoder("NTRACE")(_trace(name), program, settings, {})
 
     text = "".join(
         f"{item.pc:x}\n" for item in found if isinstance(item, Retired)
     )
-    check_equal(hashlib.sha256(text.encode()).hexdigest(), EXPECTED)
+    assert hashlib.sha256(text.encode()).hexdigest() == EXPECTED
 
 
 def test_reference_repeat_branch() -> None:
@@ -82,15 +81,12 @@ def test_reference_repeat_branch() -> None:
 
     found = decode(_trace("repeat"), program, NTRACE, {})
 
-    check_equal(
-        [item.pc for item in found if isinstance(item, Retired)],
-        (
-            [
-                0x200,
-                0x204,
-                *[0x100, 0x104] * 4,
-            ]
-        ),
+    assert [item.pc for item in found if isinstance(item, Retired)] == (
+        [
+            0x200,
+            0x204,
+            *[0x100, 0x104] * 4,
+        ]
     )
 
 
@@ -109,7 +105,7 @@ def test_options() -> None:
         {"src-bits": "2", "source": "3", "wrapped": "true"},
     )
 
-    check_equal(list(found), [Retired(0x100)])
+    assert list(found) == [Retired(0x100)]
 
 
 @pytest.mark.parametrize(
@@ -143,4 +139,4 @@ def test_the_return_stack_has_the_depth_of_the_platform(
     monkeypatch.setattr(protocol, "reconstruct", fake)
     settings = NTRACE._replace(return_mode="FULL", return_stack=exponent)
     protocol.decode(b"", Program([]), settings, {})
-    check_equal(seen[0].stack_depth, depth)
+    assert seen[0].stack_depth == depth

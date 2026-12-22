@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 import yaml
 from multifpga_support import platform_file, top_of
-from support import check_in, check_not_in
 
 CACHE = {"size_bits": 32768}
 ROM_PORTS = (
@@ -71,15 +70,15 @@ def test_the_memories_inside_the_core_are_wired(
     for inside, texts in ((rom_inside, ROM_PORTS), (ram_inside, RAM_PORTS)):
         for text in texts:
             if inside:
-                check_in(text, top)
+                assert text in top
             elif text.startswith(("i_ram", "o_ram", "core_ram")):
-                check_not_in(text, top)
+                assert text not in top
     if not rom_inside:
-        check_not_in("direct_store_inst", top)
+        assert "direct_store_inst" not in top
 
 
 def test_the_bus_alone_has_no_core_memory(tmp_path: Path) -> None:
     """Com os dois lados no barramento nada muda no topo."""
     top = _top(tmp_path, False, False)
-    check_not_in("direct_store_inst", top)
-    check_not_in("core_ram_inst", top)
+    assert "direct_store_inst" not in top
+    assert "core_ram_inst" not in top

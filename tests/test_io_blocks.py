@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 from multifpga_support import inputs_of
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.board_clocks import clock_plan
 from riscv_tools.board_inputs import InputError
@@ -69,15 +68,15 @@ def test_the_blocks_bring_their_board_ports() -> None:
     """Sem `io`, os pinos dos papéis ainda entram no topo."""
     names = {port.name for port in _spec().ports}
     for name in ("LEDR", "SW", "HEX0", "HEX5"):
-        check_in(name, names)
-    check("KEY" not in names, "no block asks for the keys")
+        assert name in names
+    assert "KEY" not in names, "no block asks for the keys"
 
 
 def test_the_blocks_own_their_pins() -> None:
     """O SoC não dirige os pinos que um bloco usa."""
     spec = _spec()
     for role in ("leds", "switches", "display"):
-        check_equal(soc_role_ports(spec, role), [])
+        assert not soc_role_ports(spec, role)
 
 
 def test_each_block_is_an_instance_on_the_external_bus() -> None:
@@ -85,20 +84,20 @@ def test_each_block_is_an_instance_on_the_external_bus() -> None:
     spec = _spec()
     top = external_top(spec)
     body = "\n".join(top.body)
-    check_in("leds_inst : entity work.gpio", body)
-    check_in("LEDR <= leds_ledr_pad;", body)
-    check_in("switches_sw_pad <= SW;", body)
-    check_in(f'pin_dirs => "{"10" * 10}"', body)
-    check_in(f'pin_dirs => "{"01" * 10}"', body)
-    check_in("display_inst : entity work.seg_display", body)
-    check_in("active_low => true", body)
-    check_in("HEX1 <= display_segments(13 downto 7);", body)
-    check_in("i_address => ext_addr(7 downto 0)", body)
-    check_in("ext_addr_width => 8", top.generics)
+    assert "leds_inst : entity work.gpio" in body
+    assert "LEDR <= leds_ledr_pad;" in body
+    assert "switches_sw_pad <= SW;" in body
+    assert f'pin_dirs => "{"10" * 10}"' in body
+    assert f'pin_dirs => "{"01" * 10}"' in body
+    assert "display_inst : entity work.seg_display" in body
+    assert "active_low => true" in body
+    assert "HEX1 <= display_segments(13 downto 7);" in body
+    assert "i_address => ext_addr(7 downto 0)" in body
+    assert "ext_addr_width => 8" in top.generics
     constants = vhdl_lines(spec.platform)
     for name in ("LEDS", "SWITCHES", "DISPLAY"):
-        check_in(f"{name}_EXT_POS", constants)
-    check_not_in("display_hex", body)
+        assert f"{name}_EXT_POS" in constants
+    assert "display_hex" not in body
 
 
 def test_two_blocks_cannot_drive_one_role() -> None:

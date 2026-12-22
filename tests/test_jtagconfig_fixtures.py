@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from support import check_equal, fake_which
+from support import fake_which
 
 from riscv_tools.jtag import detect_jtag_hardware, jtag_chain_healthy
 
@@ -33,12 +33,12 @@ def test_every_sample_is_listed_with_its_origin() -> None:
     """Cada amostra listada existe e diz de onde veio."""
     listed = {entry["arquivo"] for entry in _manifest()}
     for name in listed:
-        check_equal((FIXTURES / name).is_file(), True, name)
+        assert (FIXTURES / name).is_file() is True, name
     for entry in _manifest():
         name = entry["arquivo"]
-        check_equal(entry["origem"] in {"medido", "inferido"}, True, name)
+        assert (entry["origem"] in {"medido", "inferido"}) is True, name
         needed = "host" if entry["origem"] == "medido" else "fonte"
-        check_equal(bool(entry.get(needed)), True, f"{name} {needed}")
+        assert bool(entry.get(needed)) is True, f"{name} {needed}"
 
 
 @pytest.mark.parametrize(
@@ -55,7 +55,7 @@ def test_the_four_cables_of_the_workstation_are_told_by_idcode(
 ) -> None:
     """Cada IDCODE da listagem medida no PC1 escolhe o próprio cabo."""
     _serve(monkeypatch, "four-cables.txt")
-    check_equal(detect_jtag_hardware(device), cable, "cable")
+    assert detect_jtag_hardware(device) == cable, "cable"
 
 
 @pytest.mark.parametrize(
@@ -68,7 +68,7 @@ def test_the_node_lines_do_not_hide_the_cable(
     _serve(monkeypatch, name)
     notebook = name.startswith("notebook")
     want = "USB-Blaster [3-6]" if notebook else "USB-Blaster [1-2]"
-    check_equal(detect_jtag_hardware("x (0x02B050DD)"), want, "cable")
+    assert detect_jtag_hardware("x (0x02B050DD)") == want, "cable"
 
 
 @pytest.mark.parametrize(
@@ -86,4 +86,4 @@ def test_a_broken_chain_is_told_from_a_healthy_one(
 ) -> None:
     """Só as amostras com o texto 'chain broken' não estão sadias."""
     _serve(monkeypatch, name)
-    check_equal(jtag_chain_healthy(), healthy, name)
+    assert jtag_chain_healthy() == healthy, name

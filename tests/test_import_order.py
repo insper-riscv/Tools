@@ -3,7 +3,6 @@
 import sys
 
 import pytest
-from support import check_equal
 
 from riscv_tools.process import NO_LIMIT, run_tool
 
@@ -30,4 +29,4 @@ def test_a_module_imports_first_in_a_fresh_interpreter(module: str) -> None:
         check=False,
         timeout=NO_LIMIT,
     )
-    check_equal(done.returncode, 0, done.stderr)
+    assert done.returncode == 0, done.stderr

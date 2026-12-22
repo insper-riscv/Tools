@@ -10,7 +10,6 @@ from typing import Any
 import pytest
 import yaml
 from etrace_support import Bits, as_report, as_support, run_case, vectors
-from support import check, check_equal, check_false
 from trace_support import BASE, add_symbol, words, write_elf
 
 from riscv_tools.etrace.data import DataDecoder, DataLayout
@@ -68,17 +67,17 @@ def test_irdepth_of_version_two_is_refused() -> None:
             payload.width,
             EncoderParameters(implicit_return=True, iret_extension=False),
         )
-    check(old["options"]["implicit_return"])
+    assert old["options"]["implicit_return"]
 
 
 def test_compressed_packet_is_sign_extended() -> None:
     """Estende o sinal de uma carga curta."""
     # Formato 2 com todos os bits altos iguais: um byte só.
     found = as_report(parse(0b11111110, 8, EncoderParameters()))
-    check_equal(found.address, 2**31 - 1)
-    check_false(found.notify)
-    check_false(found.updiscon)
-    check_false(found.irreport)
+    assert found.address == 2**31 - 1
+    assert not found.notify
+    assert not found.updiscon
+    assert not found.irreport
 
 
 def test_standard_support_packet() -> None:
@@ -91,20 +90,18 @@ def test_standard_support_packet() -> None:
     # `mmacas_ext`, `noaddr`, `nodata`, `full_daddress` e `full_data`.
     bits.add(1, 1).add(0, 1).add(1, 1).add(0, 1).add(0, 1)
     found = as_support(parse(bits.value, bits.width, EncoderParameters()))
-    check_equal(found.data, DataModes(True, False, True, False, False))
-    check_equal(
-        (found.enabled, found.status, found.data_lost), (True, 1, True)
-    )
+    assert found.data == DataModes(True, False, True, False, False)
+    assert (found.enabled, found.status, found.data_lost) == (True, 1, True)
     modes = found.parameters
-    check(modes.sequential_jump)
-    check(modes.implicit_return)
-    check(modes.branch_prediction)
-    check(modes.jump_target_cache)
-    check(modes.full_address)
-    check_false(modes.implicit_exception)
-    check_equal((modes.time_width, modes.f0s_width), (32, 1))
-    check_equal((modes.return_stack_size, modes.bpred_size), (3, 4))
-    check_equal(modes.cache_size, 5)
+    assert modes.sequential_jump
+    assert modes.implicit_return
+    assert modes.branch_prediction
+    assert modes.jump_target_cache
+    assert modes.full_address
+    assert not modes.implicit_exception
+    assert (modes.time_width, modes.f0s_width) == (32, 1)
+    assert (modes.return_stack_size, modes.bpred_size) == (3, 4)
+    assert modes.cache_size == 5
 
 
 def test_extension_packets() -> None:
@@ -118,28 +115,30 @@ def test_extension_packets() -> None:
     count = Bits().add(0, 2).add(0, 1).add(7, 32).add(2, 2)
     count.add(5, 31).add(0, 1).add(0, 1).add(0, 1).add(0, 8)
     found = as_report(parse(count.value, count.width, both))
-    check_equal(
-        (found.predicted_count, found.branch_format, found.address), (7, 2, 5)
+    assert (found.predicted_count, found.branch_format, found.address) == (
+        7,
+        2,
+        5,
     )
     index = Bits().add(0, 2).add(1, 1).add(6, 3).add(0, 5).add(0, 1)
     index.add(0, 8)
     found = as_report(parse(index.value, index.width, both))
-    check_equal((found.cache_index, found.branches), (6, None))
+    assert (found.cache_index, found.branches) == (6, None)
 
 
 def test_predictor_changes_after_two_misses() -> None:
     """Só troca de um estado forte após dois erros."""
     predictor = Predictor(EncoderParameters(bpred_size=2))
     # O estado inicial é fraco: um resultado já troca a previsão.
-    check_false(predictor.predict(BASE))
+    assert not predictor.predict(BASE)
     predictor.update(BASE, True)
-    check(predictor.predict(BASE))
+    assert predictor.predict(BASE)
     predictor.update(BASE, False)
-    check(predictor.predict(BASE))
+    assert predictor.predict(BASE)
     predictor.update(BASE, False)
-    check_false(predictor.predict(BASE))
+    assert not predictor.predict(BASE)
     predictor.clear()
-    check_false(predictor.predict(BASE))
+    assert not predictor.predict(BASE)
 
 
 def test_return_stack_and_cache() -> None:
@@ -149,12 +148,12 @@ def test_return_stack_and_cache() -> None:
     )
     for link in (4, 8, 8, 12):
         stack.push(link)
-    check_equal([stack.pop(), stack.pop()], [12, 8])
+    assert [stack.pop(), stack.pop()] == [12, 8]
     cache = TargetCache(
         EncoderParameters(cache_size=2, jump_target_cache=True)
     )
     cache.update(BASE + 2)
-    check_equal(cache.lookup(1), BASE + 2)
+    assert cache.lookup(1) == BASE + 2
     with pytest.raises(ValueError, match="empty"):
         cache.lookup(0)
 
@@ -170,10 +169,10 @@ def test_parameters_from_the_platform_and_the_command_line() -> None:
         }
     )
     found = from_settings(settings, 32)
-    check_equal((found.call_counter_size, found.return_stack_size), (3, 0))
-    check_equal(found.f0s_width, 1)
-    check_equal(override(found, "trap-vector", "0x101").trap_vector, 0x101)
-    check(override(found, "full-address", "true").full_address)
+    assert (found.call_counter_size, found.return_stack_size) == (3, 0)
+    assert found.f0s_width == 1
+    assert override(found, "trap-vector", "0x101").trap_vector == 0x101
+    assert override(found, "full-address", "true").full_address
     with pytest.raises(ValueError, match="unknown"):
         override(found, "nothing", "1")
     with pytest.raises(ValueError, match="true or false"):
@@ -191,7 +190,7 @@ def test_a_mispredicted_last_branch_takes_the_other_way() -> None:
     events = decoder.feed(Report(predicted_count=0, branch_format=0))
     events += decoder.feed(Report(address=68 >> 1))
     pcs = [e.pc - BASE for e in events if isinstance(e, ev.Retired)]
-    check_equal(pcs[-2:], [64, 68])
+    assert pcs[-2:] == [64, 68]
 
 
 def test_jalr_targets_drop_the_low_bit() -> None:
@@ -201,7 +200,7 @@ def test_jalr_targets_drop_the_low_bit() -> None:
     walker = Walker(program, EncoderParameters())
     walker.cursor.pc = BASE
     walker.step(None)
-    check_equal(walker.cursor.pc, 0x100)
+    assert walker.cursor.pc == 0x100
 
 
 def test_options_win_over_the_support_packet() -> None:
@@ -214,8 +213,8 @@ def test_options_win_over_the_support_packet() -> None:
     decoder = Decoder(program, EncoderParameters(), adjust)
     recorded = EncoderParameters(full_address=False)
     events = decoder.feed(Support(True, 0, recorded, data_lost=True))
-    check(decoder.parameters.full_address)
-    check_equal(events, [ev.Lost("the encoder dropped data packets")])
+    assert decoder.parameters.full_address
+    assert events == [ev.Lost("the encoder dropped data packets")]
 
 
 def test_the_envelope_time_is_reported() -> None:
@@ -227,7 +226,7 @@ def test_the_envelope_time_is_reported() -> None:
     options = {"time-bytes": "1"}
     found = list(decode(stamped, program, settings_from({}), options))
     contexts = [e.time for e in found if isinstance(e, ev.Context)]
-    check_equal(contexts, [5, 9])
+    assert contexts == [5, 9]
 
 
 @pytest.mark.parametrize(
@@ -250,7 +249,7 @@ def test_data_operand_is_sign_extended() -> None:
     bits = Bits().add(2, 2).add(0b1001, 4).add(2, 2).add(0, 2).add(0, 2)
     bits.add(0xFF, 8).add(0, 2).add(9, 8).add(0x400, 32)
     found = _access(DataLayout(), bits)
-    check_equal(found, ev.DataAccess("atomic", 0x1000, 9, 4, _MINUS_ONE))
+    assert found == ev.DataAccess("atomic", 0x1000, 9, 4, _MINUS_ONE)
 
 
 def test_framing_splits_source_time_and_type() -> None:
@@ -259,15 +258,15 @@ def test_framing_splits_source_time_and_type() -> None:
     body = bytes([0x07]) + bytes([0x34, 0x12]) + bytes([0b101])
     stream = b"\x00\x80" + bytes([0x81]) + body + bytes([0x05, 0x01])
     found = next(iter(packets(stream, framing)))
-    check_equal((found.source, found.time, found.kind), (7, 0x1234, 1))
-    check_equal((found.value, found.bits), (0b10, 7))
+    assert (found.source, found.time, found.kind) == (7, 0x1234, 1)
+    assert (found.value, found.bits) == (0b10, 7)
 
 
 def test_align_waits_for_a_synchronization_sequence() -> None:
     """Acha o primeiro pacote íntegro."""
     stream = b"\x07\x00\x00\x01" + bytes(31) + b"\x80\x02ab"
-    check_equal(align(stream, Framing()), 36)
-    check_equal(align(b"\x01\x02", Framing()), 2)
+    assert align(stream, Framing()) == 36
+    assert align(b"\x01\x02", Framing()) == 2
 
 
 def _trace() -> tuple[bytes, Program]:
@@ -286,8 +285,8 @@ def test_decode_rebuilds_the_loop() -> None:
     data, program = _trace()
     found = list(decode(data, program, settings_from({}), {}))
     pcs = [e.pc - BASE for e in found if isinstance(e, ev.Retired)]
-    check_equal(pcs, [0, 2, 4, 2, 4, 2, 4, 6])
-    check_equal(found[0], ev.Context(3, 0, None))
+    assert pcs == [0, 2, 4, 2, 4, 2, 4, 6]
+    assert found[0] == ev.Context(3, 0, None)
 
 
 def test_decode_skips_until_a_synchronization() -> None:
@@ -296,11 +295,9 @@ def test_decode_skips_until_a_synchronization() -> None:
     lost = bytes([0x01, 0x02]) + bytes(31) + data
     options = {"wrapped": "true"}
     found = list(decode(lost, program, settings_from({}), options))
-    check_equal(sum(isinstance(e, ev.Retired) for e in found), 8)
+    assert sum(isinstance(e, ev.Retired) for e in found) == 8
     found = list(decode(b"\x01\x02" + data, program, settings_from({}), {}))
-    check_equal(
-        found[0], ev.Lost("1 packets before the first synchronization")
-    )
+    assert found[0] == ev.Lost("1 packets before the first synchronization")
 
 
 def test_decode_names_the_packet_that_does_not_match() -> None:
@@ -308,7 +305,7 @@ def test_decode_names_the_packet_that_does_not_match() -> None:
     data, program = _trace()
     with pytest.raises(ValueError, match="packet 1"):
         list(decode(data, Program([(BASE, words(0x9002))]), _NONE, {}))
-    check_equal(program.xlen, 32)
+    assert program.xlen == 32
 
 
 _NONE = settings_from({})
@@ -328,12 +325,12 @@ def test_data_store_then_differential_load() -> None:
     store = Bits().add(0, 2).add(2, 2).add(2, 2).add(0, 2).add(1, 2)
     store.add(0x1234, 16).add(0x400, 32)
     found = decoder.feed(int.from_bytes(store.payload(), "little"), 64)
-    check_equal(found, ev.DataAccess("store", 0x1000, 0x1234, 4))
+    assert found == ev.DataAccess("store", 0x1000, 0x1234, 4)
     load = Bits().add(0, 2).add(0, 2).add(2, 2).add(1, 2).add(0, 2)
     load.add(0x01, 8).add(1, 32)
     value = int.from_bytes(load.payload(), "little")
     found = decoder.feed(value, 8 * len(load.payload()))
-    check_equal(found, ev.DataAccess("load", 0x1004, 0x1235, 4))
+    assert found == ev.DataAccess("load", 0x1004, 0x1235, 4)
 
 
 def test_data_multiple_access_reads_like_a_single_one() -> None:
@@ -350,12 +347,11 @@ def test_data_multiple_access_reads_like_a_single_one() -> None:
         )
         for bits in (first, second)
     ]
-    check_equal(
-        found,
+    assert found == (
         [
             ev.DataAccess("store", 0x1000, 0x1234, 4),
             ev.DataAccess("store", 0x0FFC, 0x05 ^ 0x1234, 4),
-        ],
+        ]
     )
 
 
@@ -363,10 +359,10 @@ def test_data_address_only_and_data_only() -> None:
     """Lê os dois modos parciais."""
     bits = Bits().add(0, 2).add(1, 2).add(1, 2).add(0, 1).add(0x1003, 32)
     found = _access(DataLayout(no_data=True), bits)
-    check_equal(found, ev.DataAccess("load", 0x1003, None, 2))
+    assert found == ev.DataAccess("load", 0x1003, None, 2)
     bits = Bits().add(0, 2).add(2, 2).add(0, 2).add(0, 2).add(0x80, 32)
     found = _access(DataLayout(no_address=True), bits)
-    check_equal(found, ev.DataAccess("store", None, 0x80, 1))
+    assert found == ev.DataAccess("store", None, 0x80, 1)
 
 
 def test_data_csr_access() -> None:
@@ -374,15 +370,15 @@ def test_data_csr_access() -> None:
     bits = Bits().add(2, 2).add(0b0100, 4).add(0, 2).add(0, 2).add(5, 8)
     bits.add(0x300 >> 6, 6).add(0, 2).add(7, 8).add(0x300, 6)
     found = _access(DataLayout(), bits)
-    check_equal(found, ev.DataAccess("csr", 0x300, 5, 0, 7))
+    assert found == ev.DataAccess("csr", 0x300, 5, 0, 7)
     # Um CSR só de leitura não tem operando.
     bits = Bits().add(2, 2).add(0b0101, 4).add(0, 2).add(0, 2).add(5, 8)
     bits.add(0xC00 >> 6, 6).add(0xC00, 6)
     found = _access(DataLayout(), bits)
-    check_equal(found, ev.DataAccess("csr", 0xC00, 5, 0, None))
+    assert found == ev.DataAccess("csr", 0xC00, 5, 0, None)
     bits = Bits().add(2, 2).add(0b0110, 4).add(0, 1).add(0xC, 6).add(1, 6)
     found = _access(DataLayout(no_data=True), bits)
-    check_equal(found, ev.DataAccess("csr", 0x301, None, 0))
+    assert found == ev.DataAccess("csr", 0x301, None, 0)
 
 
 def test_data_atomic_and_failures() -> None:
@@ -390,14 +386,14 @@ def test_data_atomic_and_failures() -> None:
     bits = Bits().add(2, 2).add(0b1001, 4).add(2, 2).add(0, 2).add(0, 2)
     bits.add(3, 8).add(0, 2).add(9, 8).add(0x400, 32)
     found = _access(DataLayout(), bits)
-    check_equal(found, ev.DataAccess("atomic", 0x1000, 9, 4, 3))
+    assert found == ev.DataAccess("atomic", 0x1000, 9, 4, 3)
     bits = Bits().add(2, 2).add(0b0111, 4).add(2, 2).add(0, 2).add(0, 2)
     bits.add(3, 8).add(0x400, 32)
     found = _access(DataLayout(), bits)
-    check_equal(found, ev.DataAccess("cas-failure", 0x1000, None, 4, 3))
+    assert found == ev.DataAccess("cas-failure", 0x1000, None, 4, 3)
     bits = Bits().add(2, 2).add(0b1111, 4).add(2, 2).add(0, 1).add(4, 32)
     found = _access(DataLayout(no_data=True), bits)
-    check_equal(found, ev.DataAccess("cas-failure", 16, None, 4))
+    assert found == ev.DataAccess("cas-failure", 16, None, 4)
 
 
 def test_data_split_load() -> None:
@@ -406,14 +402,14 @@ def test_data_split_load() -> None:
     request = Bits().add(0, 2).add(0, 2).add(2, 2).add(1, 2).add(0, 1)
     request.add(0x400, 32)
     value = int.from_bytes(request.payload(), "little")
-    check_equal(decoder.feed(value, 8 * len(request.payload())), None)
+    assert decoder.feed(value, 8 * len(request.payload())) is None
     answer = Bits().add(3, 2).add(2, 2).add(1, 2).add(2, 2).add(42, 32)
     value = int.from_bytes(answer.payload(), "little")
     found = decoder.feed(value, 8 * len(answer.payload()))
-    check_equal(found, ev.DataAccess("load", 0x1000, 42, 4))
+    assert found == ev.DataAccess("load", 0x1000, 42, 4)
     error = Bits().add(3, 2).add(2, 2).add(1, 2).add(0, 2)
     found = decoder.feed(int.from_bytes(error.payload(), "little"), 8)
-    check_equal(found, ev.DataAccess("load", None, None, 4))
+    assert found == ev.DataAccess("load", None, None, 4)
 
 
 def test_data_split_atomic_of_the_old_header_is_refused() -> None:
@@ -442,7 +438,7 @@ def test_address_lsb_follows_the_compressed_extension(
         yaml.safe_dump({"core": {"extensions": extensions}}), encoding="utf-8"
     )
     found = from_settings(load_settings(platform), 32)
-    check_equal(found.address_lsb, lsb)
+    assert found.address_lsb == lsb
 
 
 def test_decode_without_compressed_instructions() -> None:
@@ -454,20 +450,20 @@ def test_decode_without_compressed_instructions() -> None:
     settings = settings_from({})._replace(compressed=False)
     found = decode(start.packet() + end.packet(), program, settings, {})
     pcs = [e.pc - BASE for e in found if isinstance(e, ev.Retired)]
-    check_equal(pcs, [0, 4])
+    assert pcs == [0, 4]
 
 
 def test_context_width_comes_from_the_platform() -> None:
     """A sincronização leva o contexto que a plataforma declara."""
     settings = settings_from({"DBG_TRACE_CONTEXT_BITS": 32})
-    check_equal(from_settings(settings, 32).context_width, 32)
-    check_equal(from_settings(settings_from({}), 32).context_width, 0)
+    assert from_settings(settings, 32).context_width == 32
+    assert from_settings(settings_from({}), 32).context_width == 0
     program = Program([(BASE, words(0x9002))])
     start = Bits().add(3, 2).add(0, 2).add(1, 1).add(3, 2).add(0x1234, 32)
     start.add(BASE >> 1, 31)
     found = list(decode(start.packet(), program, settings, {}))
-    check_equal(found[0], ev.Context(3, 0x1234, None))
-    check_equal(found[1], ev.Retired(BASE))
+    assert found[0] == ev.Context(3, 0x1234, None)
+    assert found[1] == ev.Retired(BASE)
 
 
 def _support_packet(*modes: int) -> Bits:
@@ -518,7 +514,7 @@ def test_data_modes_come_from_the_support_packet(
     program = Program([(BASE, words(0x9002))])
     data = _typed(_support_packet(*modes), 0) + _typed(packet, _DATA_TYPE)
     settings = settings_from({"DBG_TRACE_DATA": True})
-    check_equal(list(decode(data, program, settings, {})), [access])
+    assert list(decode(data, program, settings, {})) == [access]
 
 
 @pytest.mark.parametrize("diff", [1, 3])
@@ -533,7 +529,7 @@ def test_data_full_modes_ignore_the_previous_values(diff: int) -> None:
         found = decoder.feed(
             int.from_bytes(payload, "little"), 8 * len(payload)
         )
-        check_equal(found, ev.DataAccess("store", address << 2, value, 4))
+        assert found == ev.DataAccess("store", address << 2, value, 4)
 
 
 def test_a_table_jump_is_inferred_from_the_elf(tmp_path: Path) -> None:
@@ -543,16 +539,14 @@ def test_a_table_jump_is_inferred_from_the_elf(tmp_path: Path) -> None:
     code += (BASE + 4).to_bytes(4, "little")
     elf = write_elf(tmp_path / "table.elf", code)
     unknown = load_program(elf)
-    check_equal(unknown.instruction(BASE).kind, Kind.TABLE_JUMP)
+    assert unknown.instruction(BASE).kind == Kind.TABLE_JUMP
     add_symbol(elf, b"__jvt_base$", BASE + 8 - 4 * 32)
     found = load_program(elf).instruction(BASE)
-    check_equal(
-        (found.kind, found.offset, found.is_call), (Kind.JUMP, 4, True)
-    )
+    assert (found.kind, found.offset, found.is_call) == (Kind.JUMP, 4, True)
     walker = Walker(load_program(elf), EncoderParameters())
     walker.cursor.pc = BASE
-    check_false(walker.step(None))
-    check_equal(walker.cursor.pc, BASE + 4)
+    assert not walker.step(None)
+    assert walker.cursor.pc == BASE + 4
     walker = Walker(unknown, EncoderParameters())
     walker.cursor.pc = BASE
     with pytest.raises(ValueError, match="jump table"):
@@ -574,7 +568,7 @@ def test_an_implicit_return_stays_out_of_the_target_cache() -> None:
     walker.arrive()
     walker.step(None)
     walker.step(None)
-    check_equal(walker.cursor.pc, BASE + 2)
+    assert walker.cursor.pc == BASE + 2
     with pytest.raises(ValueError, match="empty"):
         walker.cache.lookup(walker.cache.index(BASE + 2))
 
@@ -608,7 +602,7 @@ def test_a_return_past_the_stack_is_not_taken_for_the_predicted_one() -> None:
     decoder, start = _recursion()
     events = decoder.feed(start) + decoder.feed(_UNPREDICTED)
     events += decoder.feed(Report(address=-5))
-    check_equal(_retired(events), [*_DESCENT, 12, 12, 12, 12, 2])
+    assert _retired(events) == [*_DESCENT, 12, 12, 12, 12, 2]
 
 
 def test_a_trap_keeps_the_stop_at_the_predicted_return() -> None:
@@ -617,7 +611,7 @@ def test_a_trap_keeps_the_stop_at_the_predicted_return() -> None:
     events = decoder.feed(start) + decoder.feed(_UNPREDICTED)
     trap = Synchronization(1, cause=11, handler=True, address=(BASE + 4) >> 1)
     events += decoder.feed(trap)
-    check_equal(_retired(events), [*_DESCENT, 12, 12, 4])
+    assert _retired(events) == [*_DESCENT, 12, 12, 4]
 
 
 def _predicted_run() -> tuple[Decoder, list[ev.Event]]:
@@ -637,9 +631,9 @@ def test_a_reported_address_on_a_predicted_branch_keeps_the_prediction() -> (
     report = Report(
         predicted_count=0, branch_format=2, address=62 >> 1, notify=True
     )
-    check_equal(_retired(decoder.feed(report))[-1], 62)
+    assert _retired(decoder.feed(report))[-1] == 62
     events = decoder.feed(Report(branches=1, branch_map=1, address=6 >> 1))
-    check_equal(_retired(events), [64, 66, 68])
+    assert _retired(events) == [64, 66, 68]
 
 
 def test_a_reported_address_on_a_mispredicted_branch_takes_the_other_way() -> (
@@ -651,9 +645,9 @@ def test_a_reported_address_on_a_mispredicted_branch_takes_the_other_way() -> (
     report = Report(
         predicted_count=0, branch_format=3, address=64 >> 1, notify=True
     )
-    check_equal(_retired(decoder.feed(report))[-1], 64)
+    assert _retired(decoder.feed(report))[-1] == 64
     events = decoder.feed(Report(address=4 >> 1))
-    check_equal(_retired(events), [66, 68])
+    assert _retired(events) == [66, 68]
 
 
 def test_csr_of_a_64_bit_hart_has_wider_lengths() -> None:
@@ -663,16 +657,13 @@ def test_csr_of_a_64_bit_hart_has_wider_lengths() -> None:
     bits.add(0x1122334455667788, 64).add(0x300 >> 6, 6).add(0, 3)
     bits.add(0xFF, 8).add(0x300, 6)
     found = decoder.feed(bits.value, bits.width)
-    check_equal(
-        found,
-        ev.DataAccess("csr", 0x300, 0x1122334455667788, 0, 2**64 - 1),
+    assert found == ev.DataAccess(
+        "csr", 0x300, 0x1122334455667788, 0, 2**64 - 1
     )
     bits = Bits().add(2, 2).add(0b0101, 4).add(3, 2).add(0, 3).add(1, 8)
     bits.add(0xC00 >> 6, 6).add(0xC00, 6)
     found = decoder.feed(bits.value, bits.width)
-    check_equal(
-        found, ev.DataAccess("csr", 0xC00, 0x1122334455667789, 0, None)
-    )
+    assert found == ev.DataAccess("csr", 0xC00, 0x1122334455667789, 0, None)
 
 
 def test_csr_width_follows_the_program() -> None:
@@ -682,7 +673,7 @@ def test_csr_width_follows_the_program() -> None:
     bits.add(0x1_0000_0000, 40).add(0xC00 >> 6, 6).add(0xC00, 6)
     settings = settings_from({"DBG_TRACE_DATA": True})
     found = list(decode(_typed(bits, _DATA_TYPE), program, settings, {}))
-    check_equal(found, [ev.DataAccess("csr", 0xC00, 0x1_0000_0000, 0, None)])
+    assert found == [ev.DataAccess("csr", 0xC00, 0x1_0000_0000, 0, None)]
 
 
 @pytest.mark.parametrize(
@@ -702,7 +693,7 @@ def test_data_atomic_without_address(
     if access.value is not None:
         bits.add(access.value, 32)
     decoder = DataDecoder(DataLayout(no_address=True))
-    check_equal(decoder.feed(bits.value, bits.width), access)
+    assert decoder.feed(bits.value, bits.width) == access
 
 
 @pytest.mark.parametrize(
@@ -726,8 +717,8 @@ def test_only_a_register_jump_is_sequential(code: bytes) -> None:
     walker.cursor.pc = BASE + 4
     walker.cursor.last_pc = BASE
     walker.cursor.address = 0x100
-    check(walker.step(None))
-    check_equal(walker.cursor.pc, 0x100)
+    assert walker.step(None)
+    assert walker.cursor.pc == 0x100
 
 
 @pytest.mark.parametrize(("disabled", "kept"), [(False, 0), (True, 1)])
@@ -745,7 +736,7 @@ def test_a_synchronization_empties_the_target_cache(
     decoder.feed(Synchronization(1, handler=True, address=BASE >> 1))
     index = decoder.walker.cache.index(BASE)
     if kept:
-        check_equal(decoder.walker.cache.lookup(index), BASE)
+        assert decoder.walker.cache.lookup(index) == BASE
         return
     with pytest.raises(ValueError, match="empty"):
         decoder.walker.cache.lookup(index)
@@ -764,8 +755,8 @@ def test_a_jump_to_itself_at_the_top_of_memory_stops() -> None:
     program = Program([(top, words(0xFFC00067))])
     walker = Walker(program, EncoderParameters())
     walker.cursor.pc = top
-    check(walker.step(None))
-    check_equal(walker.cursor.pc, top)
+    assert walker.step(None)
+    assert walker.cursor.pc == top
 
 
 def test_a_sequential_jump_wraps_to_the_address_width() -> None:
@@ -776,5 +767,5 @@ def test_a_sequential_jump_wraps_to_the_address_width() -> None:
     walker.cursor.pc = BASE + 4
     walker.cursor.last_pc = BASE
     # O destino não tem código: o passo sem chegada só corta o PC.
-    check_false(walker.step(None, trap=True))
-    check_equal(walker.cursor.pc, 0x80000000)
+    assert not walker.step(None, trap=True)
+    assert walker.cursor.pc == 0x80000000

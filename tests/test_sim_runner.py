@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal, check_is, check_not_equal
 
 from riscv_tools import sim_runner
 
@@ -90,7 +89,7 @@ def test_sim_runner_reports_pass(tmp_path: Path, dummy_hex: Path) -> None:
         test_name="test_pass",
         build_dir=tmp_path / "pass_build",
     )
-    check_is(passed, True)
+    assert passed is True
 
 
 def test_sim_runner_reports_fail(tmp_path: Path, dummy_hex: Path) -> None:
@@ -104,7 +103,7 @@ def test_sim_runner_reports_fail(tmp_path: Path, dummy_hex: Path) -> None:
         test_name="test_fail",
         build_dir=tmp_path / "fail_build",
     )
-    check_is(passed, False)
+    assert passed is False
 
 
 def test_sim_runner_parameters_reach_ghdl(
@@ -127,7 +126,7 @@ def test_sim_runner_parameters_reach_ghdl(
         build_dir=tmp_path / "params_build",
         parameters={"cycles": "50"},
     )
-    check_is(passed, False)
+    assert passed is False
 
 
 def _run_lib_test(
@@ -170,16 +169,16 @@ def test_sim_runner_libraries_flags_run_files_and_env(
     # que só analisa com -fsynopsys. EXPECTED chega ao módulo cocotb
     # como variável de ambiente.
     """Bibliotecas, flags, arquivos e ambiente chegam ao sim_runner."""
-    check_is(_run_lib_test(tmp_path, dummy_hex, flags=["-fsynopsys"]), True)
+    assert _run_lib_test(tmp_path, dummy_hex, flags=["-fsynopsys"]) is True
 
 
 def test_sim_runner_env_reaches_the_test_module(
     tmp_path: Path, dummy_hex: Path
 ) -> None:
     """O ambiente do sim_runner chega ao módulo de teste."""
-    check_is(
-        _run_lib_test(tmp_path, dummy_hex, flags=["-fsynopsys"], expected=99),
-        False,
+    assert (
+        _run_lib_test(tmp_path, dummy_hex, flags=["-fsynopsys"], expected=99)
+        is False
     )
 
 
@@ -202,10 +201,8 @@ def test_expand_env_replaces_variables(
     """A expansão de ambiente substitui as variáveis."""
     monkeypatch.setenv("SIM_TEST_DIR", "/opt/quartus")
 
-    check_equal(sim_runner.expand_env("$SIM_TEST_DIR/eda"), "/opt/quartus/eda")
-    check_equal(
-        sim_runner.expand_env("${SIM_TEST_DIR}/eda"), "/opt/quartus/eda"
-    )
+    assert sim_runner.expand_env("$SIM_TEST_DIR/eda") == "/opt/quartus/eda"
+    assert sim_runner.expand_env("${SIM_TEST_DIR}/eda") == "/opt/quartus/eda"
 
 
 def test_expand_env_rejects_an_unset_variable(
@@ -262,11 +259,11 @@ def test_run_suite_isolates_work_directories_by_simulation_profile(
     sim_runner.run_suite(config(["-frelaxed"]), manifest, tmp_path, base)
     sim_runner.run_suite(config([]), manifest, tmp_path, base)
 
-    check_equal(len(work_dirs), 3)
+    assert len(work_dirs) == 3
     first, second, repeated = work_dirs[0], work_dirs[1], work_dirs[2]
-    check_equal(first, repeated)
-    check_not_equal(first, second)
-    check(first.name == second.name == "same-test")
-    check(first.parent.parent == second.parent.parent == base)
-    check(first.parent.name.startswith("core-sim-"))
-    check(second.parent.name.startswith("core-sim-"))
+    assert first == repeated
+    assert first != second
+    assert first.name == second.name == "same-test"
+    assert first.parent.parent == second.parent.parent == base
+    assert first.parent.name.startswith("core-sim-")
+    assert second.parent.name.startswith("core-sim-")

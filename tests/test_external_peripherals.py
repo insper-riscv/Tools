@@ -8,10 +8,6 @@ import yaml
 from peripherals_support import EXAMPLES, FIXTURES, catalog, request
 from support import (
     ZICSR_INTERRUPTS_PLATFORM,
-    check,
-    check_equal,
-    check_in,
-    check_not_in,
     write_zicsr_platform,
 )
 
@@ -73,9 +69,9 @@ def test_every_kind_has_an_example_platform() -> None:
     """Os exemplos são exatamente os kinds externos do registro."""
     # O exemplo `eth_rgmii` é o modo RGMII do `eth`, não outro kind.
     kinds = (set(EXAMPLES) - {"eth_rgmii"}) | {"sd_native"}
-    check_equal(sorted(EXTERNAL), sorted(kinds))
-    check_in("gpio", KINDS)
-    check_in("timer", KINDS)
+    assert sorted(EXTERNAL) == sorted(kinds)
+    assert "gpio" in KINDS
+    assert "timer" in KINDS
 
 
 def test_an_unknown_kind_is_refused_with_the_known_ones(
@@ -86,7 +82,7 @@ def test_an_unknown_kind_is_refused_with_the_known_ones(
     with pytest.raises(ValueError, match="kind must be one of") as raised:
         load_platform(path)
     for kind in ("ps2", "sd_spi", "adc", "gpio", "timer"):
-        check_in(kind, str(raised.value))
+        assert kind in str(raised.value)
 
 
 @pytest.mark.parametrize("kind", EXAMPLES)
@@ -100,35 +96,32 @@ def test_the_example_platform_is_valid(kind: str, tmp_path: Path) -> None:
         for name, value in data["peripherals"].items()
         if name not in ("CLINT", "PLIC")
     ]
-    check_equal(_problems(tmp_path, items), [])
+    assert not _problems(tmp_path, items)
 
 
 def test_a_window_under_the_registers_is_refused(tmp_path: Path) -> None:
     """V-P11: os registradores da entidade não cabem."""
     found = _problems(tmp_path, [_entry("SD", "sd_spi", 0x80008000, size=16)])
-    check(any("V-P11" in text and "32 bytes" in text for text in found))
+    assert any("V-P11" in text and "32 bytes" in text for text in found)
 
 
 def test_the_window_defaults_to_the_registers(tmp_path: Path) -> None:
     """`size` é opcional e toma os registradores da entidade."""
     path = _platform(tmp_path, [_entry("ETH0", "eth", 0x80008100)])
     text = render_all(path, tmp_path)[tmp_path / "gen/ext_map_pkg.vhd"]
-    check_in("constant ETH0_BASE : addr_st", text)
+    assert "constant ETH0_BASE : addr_st" in text
 
 
 def test_a_variant_field_is_checked(tmp_path: Path) -> None:
     """V-P12: o chip de um ADC é obrigatório e precisa ser conhecido."""
     missing = _problems(tmp_path, [_entry("A", "adc", 0x80010000)])
-    check(
-        any(
-            "V-P12" in text and "`chip` is required" in text
-            for text in missing
-        )
+    assert any(
+        "V-P12" in text and "`chip` is required" in text for text in missing
     )
     wrong = _problems(
         tmp_path, [_entry("A", "adc", 0x80010000, chip="ads1115")]
     )
-    check(any("V-P12" in text and "must be one of" in text for text in wrong))
+    assert any("V-P12" in text and "must be one of" in text for text in wrong)
 
 
 def test_two_peripherals_on_one_instance_are_refused(tmp_path: Path) -> None:
@@ -140,7 +133,7 @@ def test_two_peripherals_on_one_instance_are_refused(tmp_path: Path) -> None:
             _entry("B", "i2c", 0x80010100, instance=0),
         ],
     )
-    check(any("V-P13" in text for text in found))
+    assert any("V-P13" in text for text in found)
 
 
 def test_a_pinned_line_cannot_be_a_fixed_one(tmp_path: Path) -> None:
@@ -152,7 +145,7 @@ def test_a_pinned_line_cannot_be_a_fixed_one(tmp_path: Path) -> None:
         sources=[{"name": "IR", "id": 3}],
     )
     found = [str(p) for p in validate_platform(load_platform(path))]
-    check(any("V-P10" in text for text in found))
+    assert any("V-P10" in text for text in found)
 
 
 def test_a_field_of_another_kind_is_refused(tmp_path: Path) -> None:
@@ -176,12 +169,12 @@ def test_each_peripheral_with_a_line_gets_a_source(tmp_path: Path) -> None:
         ],
     )
     text = render_all(path, tmp_path)[tmp_path / "gen/ext_map_pkg.vhd"]
-    check_in("constant IRQ_KBD : positive := 5;", text)
-    check_in("constant IRQ_SD : positive := 7;", text)
-    check_in("constant IRQ_T0 : positive := 8;", text)
-    check_not_in("IRQ_VIDEO", text)
-    check_in("constant EXT_COUNT : natural := 3;", text)
-    check_in("constant SD_EXT_POS : natural := 1;", text)
+    assert "constant IRQ_KBD : positive := 5;" in text
+    assert "constant IRQ_SD : positive := 7;" in text
+    assert "constant IRQ_T0 : positive := 8;" in text
+    assert "IRQ_VIDEO" not in text
+    assert "constant EXT_COUNT : natural := 3;" in text
+    assert "constant SD_EXT_POS : natural := 1;" in text
 
 
 def test_a_platform_without_external_peripherals_has_no_table(
@@ -191,14 +184,14 @@ def test_a_platform_without_external_peripherals_has_no_table(
     text = render_all(_platform(tmp_path, []), tmp_path)[
         tmp_path / "gen/ext_map_pkg.vhd"
     ]
-    check_not_in("EXT_COUNT", text)
+    assert "EXT_COUNT" not in text
 
 
 def test_the_catalog_of_the_example_board_is_clean(tmp_path: Path) -> None:
     """O `check-boards` lê os papéis de `buses` e acha todo sinal."""
     catalog(tmp_path)
     found = check_catalog(Catalog.for_root(tmp_path))
-    check_equal(found, [])
+    assert not found
 
 
 def test_a_bus_role_that_cites_a_missing_signal_is_a_problem(
@@ -210,7 +203,7 @@ def test_a_bus_role_that_cites_a_missing_signal_is_a_problem(
     text = path.read_text(encoding="utf-8")
     path.write_text(text.replace("IRDA_RXD}", "IRDA_NONE}"), encoding="utf-8")
     found = check_catalog(Catalog.for_root(tmp_path))
-    check(any("IRDA_NONE" in text and "buses.ir[0]" in text for text in found))
+    assert any("IRDA_NONE" in text and "buses.ir[0]" in text for text in found)
 
 
 def test_the_board_schema_refuses_a_bad_bus_role(tmp_path: Path) -> None:
@@ -239,7 +232,7 @@ def test_the_example_checks_clean_against_the_board(
     normalize(platform, req.platform_file)
     found = check_platform(platform, tmp_path, accept_inferred_pins=True)
     errors = [str(f) for f in found if f.level == "E"]
-    check_equal(errors, [])
+    assert not errors
 
 
 def test_the_ports_of_the_example_are_the_pins_of_the_role(
@@ -251,11 +244,11 @@ def test_the_ports_of_the_example_are_the_pins_of_the_role(
         req.platform_file, None, req.boards_dir, req.chips_dir
     )
     ports = {p.name: p for p in build_ports(inputs).ports if p.owner}
-    check_equal(sorted(ports), ["SD_CLK", "SD_CMD", "SD_DAT"])
-    check_equal(ports["SD_DAT"].width, 4)
-    check_equal(ports["SD_CMD"].direction, "inout")
-    check_equal(ports["SD_CLK"].owner, "SD")
-    check_equal(ports["SD_CLK"].pin, "clk")
+    assert sorted(ports) == ["SD_CLK", "SD_CMD", "SD_DAT"]
+    assert ports["SD_DAT"].width == 4
+    assert ports["SD_CMD"].direction == "inout"
+    assert ports["SD_CLK"].owner == "SD"
+    assert ports["SD_CLK"].pin == "clk"
 
 
 def test_a_required_peripheral_the_board_lacks_is_an_error(
@@ -288,10 +281,12 @@ def test_an_optional_peripheral_the_board_lacks_is_omitted(
         req.platform_file, None, req.boards_dir, req.chips_dir
     )
     plan = build_ports(inputs)
-    check_equal(
-        [p.name for p in plan.ports if p.owner], ["SD_CLK", "SD_CMD", "SD_DAT"]
-    )
-    check(any("SDN" in w and "omitted" in w for w in plan.warnings))
+    assert [p.name for p in plan.ports if p.owner] == [
+        "SD_CLK",
+        "SD_CMD",
+        "SD_DAT",
+    ]
+    assert any("SDN" in w and "omitted" in w for w in plan.warnings)
 
 
 def _checked(tmp_path: Path, kind: str, accept: bool = True) -> list[str]:
@@ -308,8 +303,8 @@ def test_an_inferred_pin_of_a_peripheral_needs_the_flag(
 ) -> None:
     """V16 alcança os pinos dos papéis de barramento em uso."""
     found = _checked(tmp_path, "ir", accept=False)
-    check(any(text.startswith("V16") and "IRDA_RXD" in text for text in found))
-    check_equal([t for t in found if t.startswith("V16")][1:], [])
+    assert any(text.startswith("V16") and "IRDA_RXD" in text for text in found)
+    assert not [t for t in found if t.startswith("V16")][1:]
 
 
 def test_a_board_without_the_role_gets_v23(tmp_path: Path) -> None:
@@ -324,7 +319,7 @@ def test_a_board_without_the_role_gets_v23(tmp_path: Path) -> None:
     normalize(platform, req.platform_file)
     found = check_platform(platform, tmp_path, accept_inferred_pins=True)
     texts = [f"{f.rule} {f.level} {f.text}" for f in found if f.rule == "V23"]
-    check(any("E" in t and "no bus role ps2" in t for t in texts))
+    assert any("E" in t and "no bus role ps2" in t for t in texts)
     optional = text.replace(
         "kind: ps2, device: keyboard,",
         "kind: ps2, need: optional, device: keyboard,",
@@ -335,20 +330,19 @@ def test_a_board_without_the_role_gets_v23(tmp_path: Path) -> None:
     platform = yaml.safe_load(optional)
     normalize(platform, req.platform_file)
     found = check_platform(platform, tmp_path, accept_inferred_pins=True)
-    check(
-        all(f.level == "W" for f in found if f.rule == "V23"),
-        "an optional peripheral is only a warning",
+    assert all(f.level == "W" for f in found if f.rule == "V23"), (
+        "an optional peripheral is only a warning"
     )
 
 
 def test_the_external_entities_are_terms_of_the_calibration() -> None:
     """A tabela de ocupação aceita um termo para cada entidade."""
     names = {f"peripherals.{t}" for t in EXTERNAL_TERMS}
-    check_in("PS2_KEYBOARD", EXTERNAL_TERMS)
-    check_in("LTC2308", EXTERNAL_TERMS)
-    check_in("peripherals.HDMI_TX", names)
-    check_in(
-        "peripherals.HDMI_TX", allowed_paths(DEFAULT_VOCABULARY) or set[str]()
+    assert "PS2_KEYBOARD" in EXTERNAL_TERMS
+    assert "LTC2308" in EXTERNAL_TERMS
+    assert "peripherals.HDMI_TX" in names
+    assert "peripherals.HDMI_TX" in (
+        allowed_paths(DEFAULT_VOCABULARY) or set[str]()
     )
 
 
@@ -367,16 +361,16 @@ def test_an_entity_without_measure_is_a_warning_not_an_error(
     table = req.boards_dir / "calibration" / "cyclone-iv-e.yaml"
     table.parent.mkdir()
     table.write_text(
-        "family: cyclone-iv-e\nunit: le\n"
-        "coefficients:\n  core: {rv32i: 1000}\n",
+        "family: cyclone-iv-e\nunit: le\ncoefficients:\n  core: {rv32i: "
+        "1000}\n",
         encoding="utf-8",
     )
     platform = yaml.safe_load(req.platform_file.read_text(encoding="utf-8"))
     normalize(platform, req.platform_file)
     found = check_platform(platform, tmp_path, accept_inferred_pins=True)
     v18 = [f for f in found if f.rule == "V18" and "I2C_MASTER" in f.text]
-    check_equal([f.level for f in v18], ["W"])
-    check_equal([f for f in found if f.level == "E"], [])
+    assert [f.level for f in v18] == ["W"]
+    assert not [f for f in found if f.level == "E"]
 
 
 def test_lanes_that_differ_from_the_pin_width_are_error_v24(
@@ -391,10 +385,8 @@ def test_lanes_that_differ_from_the_pin_width_are_error_v24(
     normalize(platform, req.platform_file)
     found = check_platform(platform, tmp_path, accept_inferred_pins=True)
     texts = [f"{f.rule} {f.level} {f.text}" for f in found if f.rule == "V24"]
-    check(
-        any(
-            "E" in t and "lanes 4 differs from the 2 lanes" in t for t in texts
-        )
+    assert any(
+        "E" in t and "lanes 4 differs from the 2 lanes" in t for t in texts
     )
 
 
@@ -424,4 +416,4 @@ def test_a_tmds_role_with_the_wrong_pair_count_is_error_v24(
     normalize(platform, req.platform_file)
     found = check_platform(platform, tmp_path, accept_inferred_pins=True)
     texts = [f"{f.rule} {f.level} {f.text}" for f in found if f.rule == "V24"]
-    check(any("E" in t and "tmds has 2 pairs" in t for t in texts))
+    assert any("E" in t and "tmds has 2 pairs" in t for t in texts)

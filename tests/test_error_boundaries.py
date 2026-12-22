@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal, check_false, check_in
 
 from riscv_tools import cli, flash_load
 from riscv_tools.app_api import base, edit, envelope, project_files
@@ -34,7 +33,7 @@ def test_a_jtagconfig_that_cannot_run_is_an_unhealthy_chain(
 ) -> None:
     """A consulta periódica recebe False, não uma exceção."""
     monkeypatch.setattr(hardware, "run_tool", _raiser(error))
-    check_false(hardware.jtag_chain_healthy())
+    assert not hardware.jtag_chain_healthy()
 
 
 def test_the_doctor_says_that_jtagconfig_is_missing(
@@ -42,7 +41,7 @@ def test_the_doctor_says_that_jtagconfig_is_missing(
 ) -> None:
     """`project doctor` não mostra traceback sem o Quartus."""
     monkeypatch.setattr(doctor, "run_tool", _raiser(FAILURES[0]))
-    check_in("jtagconfig did not run", doctor.probe_jtag())
+    assert "jtagconfig did not run" in doctor.probe_jtag()
 
 
 @pytest.mark.parametrize("error", FAILURES)
@@ -52,7 +51,7 @@ def test_a_git_query_that_cannot_run_gives_none(
     """A base responde que não sabe."""
     (tmp_path / ".git").mkdir()
     monkeypatch.setattr(base, "run_tool", _raiser(error))
-    check(base.commit_of(tmp_path) is None)
+    assert base.commit_of(tmp_path) is None
 
 
 @pytest.mark.parametrize("text", ["a: [1\n", "- a\n- b\n"])
@@ -86,7 +85,7 @@ def test_requires_that_is_not_a_list_is_a_value_error(requires: str) -> None:
 def test_an_empty_requires_is_an_empty_list() -> None:
     """Uma chave sem valor não lista nada."""
     text = "provides:\n  x_board:\n    requires:\n"
-    check_equal(project_files.listed_requires(text, "x_board"), [])
+    assert not project_files.listed_requires(text, "x_board")
 
 
 def test_a_broken_yaml_stays_inside_the_envelope(
@@ -100,8 +99,8 @@ def test_a_broken_yaml_stays_inside_the_envelope(
 
     with pytest.raises(SystemExit) as stop:
         envelope.run("platform.show", action)
-    check_equal(stop.value.code, 1)
-    check_in('"code": "invalid_request"', capsys.readouterr().out)
+    assert stop.value.code == 1
+    assert '"code": "invalid_request"' in capsys.readouterr().out
 
 
 def test_the_command_line_reports_a_failure_in_one_line(
@@ -114,8 +113,8 @@ def test_the_command_line_reports_a_failure_in_one_line(
     monkeypatch.setattr(sys, "argv", ["riscv-tools", *words])
     with pytest.raises(SystemExit) as stop:
         cli.main()
-    check_in("riscv-tools compile:", str(stop.value.code))
-    check_in("config.yaml", str(stop.value.code))
+    assert "riscv-tools compile:" in str(stop.value.code)
+    assert "config.yaml" in str(stop.value.code)
 
 
 def _segment(address: int, size: int) -> flash_load.ElfSegment:
@@ -136,9 +135,9 @@ def test_segments_far_apart_are_refused_before_the_padding() -> None:
         flash_load.flat_binary(far)
     with pytest.raises(flash_load.ElfError, match="limit"):
         flash_load.flat_binary([_segment(0, 4), _segment(16, 4)], 8)
-    check_equal(
-        flash_load.flat_binary([_segment(4, 2), _segment(8, 2)], 6),
-        (4, bytes(6)),
+    assert flash_load.flat_binary([_segment(4, 2), _segment(8, 2)], 6) == (
+        4,
+        bytes(6),
     )
 
 
@@ -161,12 +160,12 @@ def test_a_write_that_fails_keeps_every_file(
     monkeypatch.setattr(Path, "write_text", fail_on_b)
     with pytest.raises(OSError, match="disk full"):
         edit.write_files({first: "new a", second: "new b"})
-    check_equal(first.read_text(), "old a")
-    check_equal(sorted(p.name for p in tmp_path.rglob("*")), ["a", "b", "sub"])
+    assert first.read_text() == "old a"
+    assert sorted(p.name for p in tmp_path.rglob("*")) == ["a", "b", "sub"]
     monkeypatch.undo()
     edit.write_files({first: "new a", second: "new b"})
-    check_equal((first.read_text(), second.read_text()), ("new a", "new b"))
-    check_equal(first.stat().st_mode & 0o777, 0o755)
+    assert (first.read_text(), second.read_text()) == ("new a", "new b")
+    assert first.stat().st_mode & 0o777 == 0o755
 
 
 def _same(folder: Path) -> Path:
@@ -202,4 +201,4 @@ def test_a_failed_update_restores_the_old_base(
     monkeypatch.setattr(Path, "rename", fail_new)
     with pytest.raises(OSError, match="cannot rename"):
         base.update(copy)
-    check_equal((copy / "mark").read_text(), "old")
+    assert (copy / "mark").read_text() == "old"

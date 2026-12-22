@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 import yaml
 from multifpga_support import BOARDS, CHIPS, platform_file
-from support import check, check_equal, check_in
 from video_support import video_modes
 
 from riscv_tools.board_clocks import ClockPlan
@@ -47,7 +46,7 @@ def _copy(tmp_path: Path, request: dict[str, Any] | None) -> GenerateRequest:
 def test_a_platform_without_video_resolves_none(tmp_path: Path) -> None:
     """As plataformas existentes geram como antes, sem vídeo."""
     result = generate(_copy(tmp_path, None))
-    check_equal(result.video, None)
+    assert result.video is None
 
 
 def test_the_resolved_video_reaches_the_generated_result(
@@ -58,16 +57,16 @@ def test_the_resolved_video_reaches_the_generated_result(
     video = result.video
     if video is None:
         pytest.fail("the platform asked for video")
-    check_equal(video.mode.name, "640x480@60")
-    check_equal(video.channel_bits, 4)
-    check_equal((video.fb_width, video.fb_height), (320, 200))
+    assert video.mode.name == "640x480@60"
+    assert video.channel_bits == 4
+    assert (video.fb_width, video.fb_height) == (320, 200)
 
 
 def test_the_video_does_not_change_the_generated_top(tmp_path: Path) -> None:
     """O periférico não é instanciado, e os arquivos são iguais."""
     plain = generate(_copy(tmp_path / "a", None))
     with_video = generate(_copy(tmp_path / "b", {}))
-    check_equal(with_video.files, plain.files)
+    assert with_video.files == plain.files
 
 
 def test_the_generics_are_available_to_the_top() -> None:
@@ -78,8 +77,8 @@ def test_the_generics_are_available_to_the_top() -> None:
     empty = TopSpec(
         {}, ClockPlan("CLK", Fraction(50), ()), (), "pll", "top", {}
     )
-    check_equal(video_generics(empty), [])
-    check(generate(request).video is None)
+    assert not video_generics(empty)
+    assert generate(request).video is None
 
 
 def test_the_generics_of_a_resolved_video(tmp_path: Path) -> None:
@@ -95,11 +94,11 @@ def test_the_generics_of_a_resolved_video(tmp_path: Path) -> None:
         video,
     )
     lines = video_generics(spec)
-    check_in('video_kind => "vga"', lines)
-    check_in("video_h_total => 800", lines)
-    check_in("video_v_total => 525", lines)
-    check_in("video_h_sync_positive => false", lines)
-    check_in("video_fb_width => 640", lines)
+    assert 'video_kind => "vga"' in lines
+    assert "video_h_total => 800" in lines
+    assert "video_v_total => 525" in lines
+    assert "video_h_sync_positive => false" in lines
+    assert "video_fb_width => 640" in lines
 
 
 @pytest.mark.parametrize(
@@ -117,5 +116,5 @@ def test_an_unsatisfiable_request_stops_the_generation(
     """O gerador recusa com a mesma mensagem do validador."""
     with pytest.raises(InputError) as bad:
         generate(_copy(tmp_path, request_fields))
-    check_in(message, str(bad.value))
-    check(str(bad.value).startswith("E io.video"))
+    assert message in str(bad.value)
+    assert str(bad.value).startswith("E io.video")

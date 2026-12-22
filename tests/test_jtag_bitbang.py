@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from typing import override
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools import jtag_bitbang
 from riscv_tools.jtag_bitbang import BitbangServer, JtagPins, Read, Write
@@ -88,13 +87,12 @@ class _Tap:
 
 def test_the_characters_become_pin_commands() -> None:
     """O dígito leva TCK, TMS e TDI. O LED é descartado."""
-    check_equal(jtag_bitbang.decode(b"B5Rb"), [Write(1, 0, 1), Read()])
-    check_equal(
-        jtag_bitbang.decode(b"tQ"),
+    assert jtag_bitbang.decode(b"B5Rb") == [Write(1, 0, 1), Read()]
+    assert jtag_bitbang.decode(b"tQ") == (
         [
             jtag_bitbang.Reset(trst=True, srst=False),
             jtag_bitbang.Quit(),
-        ],
+        ]
     )
 
 
@@ -102,16 +100,16 @@ def test_the_commands_move_the_pins() -> None:
     """Escrever põe entradas, ler amostra TDO e TRST é ativo em 0."""
     tap = _Tap()
     replies: list[int] = []
-    check(jtag_bitbang.apply(tap.pins, Write(1, 0, 1), replies))
-    check_equal((tap.pins.tck.value, tap.pins.tdi.value), (1, 1))
+    assert jtag_bitbang.apply(tap.pins, Write(1, 0, 1), replies)
+    assert (tap.pins.tck.value, tap.pins.tdi.value) == (1, 1)
     tap.pins.tdo.value = 1
-    check(not jtag_bitbang.apply(tap.pins, Read(), replies))
-    check_equal(replies, [1])
+    assert not jtag_bitbang.apply(tap.pins, Read(), replies)
+    assert replies == [1]
     reset = jtag_bitbang.Reset(trst=True, srst=False)
-    check(jtag_bitbang.apply(tap.pins, reset, replies))
-    check_equal(tap.pins.trst_n.value, 0)
+    assert jtag_bitbang.apply(tap.pins, reset, replies)
+    assert tap.pins.trst_n.value == 0
     no_trst = JtagPins(_level(), _level(), _level(), _level())
-    check(not jtag_bitbang.apply(no_trst, reset, replies))
+    assert not jtag_bitbang.apply(no_trst, reset, replies)
 
 
 def _serve(server: BitbangServer, tap: _Tap) -> None:
@@ -134,8 +132,8 @@ def test_the_server_answers_a_host_until_it_quits() -> None:
         host.connect(("127.0.0.1", server.port))
         host.sendall(b"RRQ")
         _serve(server, tap)
-        check_equal(host.recv(16), b"11")
-        check(server.closed)
+        assert host.recv(16) == b"11"
+        assert server.closed
 
 
 def test_a_host_that_hangs_up_ends_the_service() -> None:
@@ -145,7 +143,7 @@ def test_a_host_that_hangs_up_ends_the_service() -> None:
         with socket.socket() as host:
             host.connect(("127.0.0.1", server.port))
         _serve(server, tap)
-        check(server.closed)
+        assert server.closed
 
 
 @pytest.mark.skipif(
@@ -183,7 +181,7 @@ def test_openocd_reads_the_idcode_of_the_model(tmp_path: Path) -> None:
             finally:
                 openocd.kill()
     text = log.read_text(encoding="utf-8")
-    check_in(f"tap/device found: {IDCODE:#010x}", text, text)
+    assert f"tap/device found: {IDCODE:#010x}" in text, text
 
 
 def test_nothing_runs_after_the_host_quits() -> None:
@@ -193,7 +191,7 @@ def test_nothing_runs_after_the_host_quits() -> None:
         host.connect(("127.0.0.1", server.port))
         host.sendall(b"Q7")
         _serve(server, tap)
-    check_equal((tap.pins.tck.value, tap.pins.tdi.value), (0, 0))
+    assert (tap.pins.tck.value, tap.pins.tdi.value) == (0, 0)
 
 
 def test_an_undefined_tdo_reads_as_zero() -> None:
@@ -202,7 +200,7 @@ def test_an_undefined_tdo_reads_as_zero() -> None:
     pins.tdo.value = "U"
     replies: list[int] = []
     jtag_bitbang.apply(pins, Read(), replies)
-    check_equal(replies, [0])
+    assert replies == [0]
 
 
 class _QuietServer(BitbangServer):
@@ -232,7 +230,7 @@ def test_an_idle_host_is_polled_at_the_longer_wait() -> None:
 
     with _QuietServer(70) as server:
         asyncio.run(jtag_bitbang.serve(server, _pins(), short, long))
-    check_equal(waits, ["short"] * 64 + ["long"] * 6)
+    assert waits == ["short"] * 64 + ["long"] * 6
 
 
 def test_a_refused_port_closes_the_listener(
@@ -255,4 +253,4 @@ def test_a_refused_port_closes_the_listener(
         monkeypatch.setattr(socket, "socket", Recorded)
         with pytest.raises(OSError, match="in use"):
             BitbangServer(other.getsockname()[1])
-    check_equal([item.fileno() for item in made], [-1])
+    assert [item.fileno() for item in made] == [-1]

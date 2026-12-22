@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from support import check_equal
 
 from riscv_tools.mem_validator import parse_mif_words
 
@@ -29,7 +28,7 @@ def test_the_addresses_follow_their_radix(
     mif = tmp_path / "a.mif"
     body = f"{address} : AB;\n[{address}..{address}] : AB;\n"
     mif.write_text(_MIF.format(radix=radix, body=body))
-    check_equal(parse_mif_words(mif), {word: 0xAB})
+    assert parse_mif_words(mif) == {word: 0xAB}
 
 
 def test_a_line_with_several_values_fills_consecutive_words(
@@ -39,10 +38,16 @@ def test_a_line_with_several_values_fills_consecutive_words(
     mif = tmp_path / "a.mif"
     body = "0 : 1 2\n  3; 8 : 4; 9 : 5; -- fim\n[C..E] : 6 7;\n"
     mif.write_text(_MIF.format(radix="", body=body))
-    check_equal(
-        parse_mif_words(mif),
-        {0: 1, 1: 2, 2: 3, 8: 4, 9: 5, 12: 6, 13: 7, 14: 6},
-    )
+    assert parse_mif_words(mif) == {
+        0: 1,
+        1: 2,
+        2: 3,
+        8: 4,
+        9: 5,
+        12: 6,
+        13: 7,
+        14: 6,
+    }
 
 
 def test_an_unknown_address_radix_is_refused(tmp_path: Path) -> None:

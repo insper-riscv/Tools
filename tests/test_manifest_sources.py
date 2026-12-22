@@ -4,7 +4,6 @@ import argparse
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_false, check_in
 
 from riscv_tools.cli.sources_cmd import cmd_sources
 from riscv_tools.sources import SourcesError, ordered_sources
@@ -41,7 +40,7 @@ def _manifest(root: Path) -> list[str]:
 def test_without_provides_the_rule_is_silent(tmp_path: Path) -> None:
     """Um repositório que nada declara não tem o que conferir."""
     _write(tmp_path, "src/a.vhd")
-    check_false(_manifest(tmp_path))
+    assert not _manifest(tmp_path)
 
 
 def test_a_complete_manifest_passes(tmp_path: Path) -> None:
@@ -56,7 +55,7 @@ def test_a_complete_manifest_passes(tmp_path: Path) -> None:
     )
     for name in ("leaf", "leaf_pkg", "top"):
         _write(tmp_path, f"src/{name}.vhd")
-    check_equal(_manifest(tmp_path), [])
+    assert not _manifest(tmp_path)
 
 
 def test_unlisted_missing_duplicate_and_unknown(tmp_path: Path) -> None:
@@ -79,15 +78,14 @@ def test_unlisted_missing_duplicate_and_unknown(tmp_path: Path) -> None:
         "manifest a: requires R/zzz, which is not a component here",
         "manifest a: is part of a requires cycle",
     ):
-        check_in(expected, problems)
+        assert expected in problems
 
 
 def test_a_malformed_manifest_is_reported(tmp_path: Path) -> None:
     """Um componente sem fontes é um problema."""
     _write(tmp_path, "paths.yaml", "provides:\n  a:\n    requires: []\n")
-    check_in(
-        "manifest a: `sources` is a non-empty list of paths",
-        _manifest(tmp_path),
+    assert "manifest a: `sources` is a non-empty list of paths" in _manifest(
+        tmp_path
     )
 
 
@@ -100,7 +98,7 @@ def test_a_component_may_only_group_others(tmp_path: Path) -> None:
         "provides:\n  a:\n    requires: []\n    sources: [src/a.vhd]\n"
         "  group:\n    requires: [a]\n    sources: []\n",
     )
-    check_equal(_manifest(tmp_path), [])
+    assert not _manifest(tmp_path)
 
 
 def test_the_repository_name_defaults_to_the_folder(tmp_path: Path) -> None:
@@ -108,7 +106,7 @@ def test_the_repository_name_defaults_to_the_folder(tmp_path: Path) -> None:
     root = tmp_path / "Mine"
     _write(root, "paths.yaml", "provides:\n  a:\n    sources: [src/a.vhd]\n")
     _write(root, "src/a.vhd")
-    check_equal(ordered_sources(root, ["Mine/a"]), ["src/a.vhd"])
+    assert ordered_sources(root, ["Mine/a"]) == ["src/a.vhd"]
 
 
 def test_sources_orders_dependencies_first(tmp_path: Path) -> None:
@@ -116,14 +114,13 @@ def test_sources_orders_dependencies_first(tmp_path: Path) -> None:
     _write(tmp_path, "paths.yaml", UPPER)
     _write(tmp_path, ".gitmodules", "")
     _write(tmp_path, "src/common/paths.yaml", LOWER)
-    check_equal(
-        ordered_sources(tmp_path, ["top"]),
+    assert ordered_sources(tmp_path, ["top"]) == (
         [
             "src/common/src/base.vhd",
             "src/leaf.vhd",
             "src/leaf_pkg.vhd",
             "src/top.vhd",
-        ],
+        ]
     )
 
 
@@ -145,11 +142,11 @@ def test_the_subcommand_prints_and_fails(
     _write(tmp_path, "paths.yaml", LOWER)
     args = argparse.Namespace(root=str(tmp_path), target=["base"])
     cmd_sources(args)
-    check_equal(capsys.readouterr().out, "src/base.vhd\n")
+    assert capsys.readouterr().out == "src/base.vhd\n"
     args = argparse.Namespace(root=str(tmp_path), target=["nope"])
     with pytest.raises(SystemExit) as caught:
         cmd_sources(args)
-    check_equal(caught.value.code, 2)
+    assert caught.value.code == 2
 
 
 def test_a_file_twice_in_a_component_and_unlisted_in_base_src(
@@ -159,15 +156,14 @@ def test_a_file_twice_in_a_component_and_unlisted_in_base_src(
     _write(
         tmp_path,
         "paths.yaml",
-        "repository: R\nprovides:\n"
-        "  a:\n    sources: [src/a.vhd, src/a.vhd]\n",
+        "repository: R\nprovides:\n  a:\n    sources: [src/a.vhd, "
+        "src/a.vhd]\n",
     )
     _write(tmp_path, "src/a.vhd")
     _write(tmp_path, "base/src/b.vhd")
-    check_equal(
-        _manifest(tmp_path),
+    assert _manifest(tmp_path) == (
         [
             "manifest src/a.vhd is listed twice by a",
             "manifest base/src/b.vhd is listed by no component",
-        ],
+        ]
     )

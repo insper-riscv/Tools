@@ -9,7 +9,6 @@ from multifpga_support import (
     CHIPS,
     platform_file,
 )
-from support import check, check_equal, check_in, check_not_in
 
 from riscv_tools.board_clocks import ClockPlan
 from riscv_tools.board_generate import GenerateRequest, generate
@@ -51,8 +50,8 @@ def test_the_sram_ram_gets_the_controller_and_its_pins(
 ) -> None:
     """A porta de dados chega aos pinos do chip pelo `sram_ctrl`."""
     top, _, warnings = _generate(tmp_path)
-    check_equal([w for w in warnings if "no entity" in w], [])
-    check_in("sram_ctrl_inst : entity work.sram_ctrl", top)
+    assert not [w for w in warnings if "no entity" in w]
+    assert "sram_ctrl_inst : entity work.sram_ctrl" in top
     for pin in (
         "o_sram_addr => SRAM_ADDR",
         "o_sram_ce_n => SRAM_CE_N",
@@ -61,22 +60,21 @@ def test_the_sram_ram_gets_the_controller_and_its_pins(
         "o_sram_lb_n => SRAM_LB_N",
         "o_sram_ub_n => SRAM_UB_N",
     ):
-        check_in(pin, top)
-    check_in("o_d => SRAM_DQ(i)", top)
-    check_in("sram_dq_in <= SRAM_DQ;", top)
-    check_not_in("sdram_ctrl_inst", top)
+        assert pin in top
+    assert "o_d => SRAM_DQ(i)" in top
+    assert "sram_dq_in <= SRAM_DQ;" in top
+    assert "sdram_ctrl_inst" not in top
 
 
 def test_the_only_sram_has_the_loader_of_the_host(tmp_path: Path) -> None:
     """A porta de debug fica na frente do chip, sem segurar."""
     top, _, _ = _generate(tmp_path)
-    check_in("sram_dbg_port_inst : entity work.ram_dbg_port", top)
-    check_in("sram_jtag_inst : entity work.sdram_jtag_shell", top)
-    check_in("o_core_hold => open", top)
-    check_in("sxd_rden <= rd_rden;", top)
+    assert "sram_dbg_port_inst : entity work.ram_dbg_port" in top
+    assert "sram_jtag_inst : entity work.sdram_jtag_shell" in top
+    assert "o_core_hold => open" in top
+    assert "sxd_rden <= rd_rden;" in top
     keys = memory_keys(load_platform(tmp_path / "platform.yaml"))
-    check_equal(
-        keys["data_segments"],
+    assert keys["data_segments"] == (
         [
             {
                 "base": 0x40000000,
@@ -85,14 +83,14 @@ def test_the_only_sram_has_the_loader_of_the_host(tmp_path: Path) -> None:
                 "instance": 4,
                 "chip_word": 0,
             }
-        ],
+        ]
     )
 
 
 def test_the_sram_size_comes_from_the_chip_package(tmp_path: Path) -> None:
     """A janela do chip é o tamanho do encapsulamento dele."""
     top, _, _ = _generate(tmp_path)
-    check_in("size_bytes => work.chip_is61wv102416bll_10_pkg.SIZE_BYTES", top)
+    assert "size_bytes => work.chip_is61wv102416bll_10_pkg.SIZE_BYTES" in top
 
 
 def test_the_sram_pins_are_free_of_timing_requirements(
@@ -100,8 +98,8 @@ def test_the_sram_pins_are_free_of_timing_requirements(
 ) -> None:
     """O controlador conta os ciclos do chip, com false paths."""
     _, sdc, _ = _generate(tmp_path)
-    check_in("set_false_path -from [get_ports {SRAM_DQ[*]}]", sdc)
-    check_in("set_false_path -to   [get_ports {SRAM_ADDR[*]}]", sdc)
+    assert "set_false_path -from [get_ports {SRAM_DQ[*]}]" in sdc
+    assert "set_false_path -to   [get_ports {SRAM_ADDR[*]}]" in sdc
 
 
 def test_a_board_without_the_sram_pins_warns() -> None:
@@ -109,8 +107,8 @@ def test_a_board_without_the_sram_pins_warns() -> None:
     plan = ClockPlan("CLOCK_50", Fraction(50), ())
     spec = TopSpec({}, plan, (), "pll", "top", {})
     notes: list[str] = []
-    check_equal(chip_fields(spec, notes), {})
-    check(len(notes) == 1 and "no SRAM backend" in notes[0])
+    assert not chip_fields(spec, notes)
+    assert len(notes) == 1 and "no SRAM backend" in notes[0]
 
 
 def test_a_fetch_from_the_sram_without_icache_is_delayed(
@@ -127,6 +125,6 @@ def test_a_fetch_from_the_sram_without_icache_is_delayed(
     )
     text = next(t for n, t in result.files.items() if n.endswith("_top.vhd"))
     top = " ".join(text.split())
-    check_in("o_dmemi_rden => rf_rden", top)
-    check_in("ri_rden <= rf_rden and not rf_served;", top)
-    check_in("sxi_adv <= ri_adv;", top)
+    assert "o_dmemi_rden => rf_rden" in top
+    assert "ri_rden <= rf_rden and not rf_served;" in top
+    assert "sxi_adv <= ri_adv;" in top

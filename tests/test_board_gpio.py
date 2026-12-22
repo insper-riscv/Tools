@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 from multifpga_support import inputs_of
-from support import check, check_equal, check_in
 
 from riscv_tools.board_clocks import clock_plan
 from riscv_tools.board_inputs import InputError
@@ -65,22 +64,22 @@ def make_spec(
 def test_board_exports_expansion_ports_and_register_bank() -> None:
     """O banco de registradores deve acionar portas físicas de GPIO."""
     spec = make_spec()
-    check(
-        any(p.name == "GPIO_0" and p.direction == "inout" for p in spec.ports)
+    assert any(
+        p.name == "GPIO_0" and p.direction == "inout" for p in spec.ports
     )
     top = external_top(spec)
     body = "\n".join(top.body)
-    check_in("entity work.gpio", body)
-    check_in('group_sizes => x"0202"', body)
-    check_in('group_members => x"03010200"', body)
-    check_in("io_gpio_pins(3 downto 0) => GPIO_0", body)
-    check_in("ext_we(MOTOR_EXT_POS)", body)
-    check_in(
-        "ext_rdata(32 * MOTOR_EXT_POS + 31 downto 32 * MOTOR_EXT_POS)", body
+    assert "entity work.gpio" in body
+    assert 'group_sizes => x"0202"' in body
+    assert 'group_members => x"03010200"' in body
+    assert "io_gpio_pins(3 downto 0) => GPIO_0" in body
+    assert "ext_we(MOTOR_EXT_POS)" in body
+    assert (
+        "ext_rdata(32 * MOTOR_EXT_POS + 31 downto 32 * MOTOR_EXT_POS)" in body
     )
-    check_in("ext_addr_width => 5", top.generics)
-    check_in("MOTOR_INDEX", vhdl_lines(spec.platform))
-    check_in("MOTOR_EXT_POS", vhdl_lines(spec.platform))
+    assert "ext_addr_width => 5" in top.generics
+    assert "MOTOR_INDEX" in vhdl_lines(spec.platform)
+    assert "MOTOR_EXT_POS" in vhdl_lines(spec.platform)
 
 
 def test_out_of_range_pin_is_rejected() -> None:
@@ -100,11 +99,11 @@ def test_disjoint_banks_share_one_physical_port_without_duplicate_ports() -> (
 ):
     """Bancos MMIO disjuntos dividem uma só declaração de porta."""
     spec = make_spec([[0, 1]], [[2, 3]])
-    check_equal(sum(p.name == "GPIO_0" for p in spec.ports), 1)
+    assert sum(p.name == "GPIO_0" for p in spec.ports) == 1
     body = "\n".join(external_top(spec).body)
-    check_in("motor_gpio_inst", body)
-    check_in("second_gpio_inst", body)
-    check_in("ext_we(SECOND_EXT_POS)", body)
+    assert "motor_gpio_inst" in body
+    assert "second_gpio_inst" in body
+    assert "ext_we(SECOND_EXT_POS)" in body
 
 
 def _loose_pins() -> TopSpec:
@@ -146,17 +145,18 @@ def test_scalar_and_input_only_pins_join_the_bank() -> None:
     """Portas escalares ligam bit a bit e as entradas só são lidas."""
     spec = _loose_pins()
     found = {p.name: p.direction for p in spec.ports if p.role == "gpio"}
-    check_equal(
-        found,
-        {"bMKR_D_12": "inout", "bPEX_PIN6": "inout", "iPEX_PIN11": "in"},
-    )
+    assert found == {
+        "bMKR_D_12": "inout",
+        "bPEX_PIN6": "inout",
+        "iPEX_PIN11": "in",
+    }
     top = external_top(spec)
     body = "\n".join(top.body)
-    check_in("io_gpio_pins(0) => bMKR_D_12", body)
-    check_in("io_gpio_pins(2) => pex_ipex_pin11_pad", body)
-    check_in("pex_ipex_pin11_pad <= iPEX_PIN11;", body)
-    check_in('pin_dirs => "010000"', body)
-    check_in("signal pex_ipex_pin11_pad : std_logic;", "\n".join(top.signals))
+    assert "io_gpio_pins(0) => bMKR_D_12" in body
+    assert "io_gpio_pins(2) => pex_ipex_pin11_pad" in body
+    assert "pex_ipex_pin11_pad <= iPEX_PIN11;" in body
+    assert 'pin_dirs => "010000"' in body
+    assert "signal pex_ipex_pin11_pad : std_logic;" in "\n".join(top.signals)
 
 
 def _shared_pin(groups: list[list[int]]) -> TopSpec:
@@ -209,11 +209,11 @@ def test_a_pin_of_a_peripheral_leaves_the_bank() -> None:
     """O banco mantém a numeração e não aciona aquele pino."""
     spec = _shared_pin([[0, 1], [3]])
     held = {p.name: p.alias for p in spec.ports if p.role == "gpio"}
-    check_equal(held["GPIO_0_2"], "open")
-    check_equal(held["GPIO_0_3"], "")
+    assert held["GPIO_0_2"] == "open"
+    assert held["GPIO_0_3"] == ""
     body = "\n".join(external_top(spec).body)
-    check_in("io_gpio_pins(3) => GPIO_0_3", body)
-    check_in("io_gpio_pins(2) => bank_gpio_0_2_pad", body)
-    check_in('pin_dirs => "00010000"', body)
+    assert "io_gpio_pins(3) => GPIO_0_3" in body
+    assert "io_gpio_pins(2) => bank_gpio_0_2_pad" in body
+    assert 'pin_dirs => "00010000"' in body
     with pytest.raises(InputError, match="used by an external peripheral"):
         external_top(_shared_pin([[0, 1, 2]]))

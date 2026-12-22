@@ -4,8 +4,6 @@ import json
 from pathlib import Path
 from typing import Any, Self, cast
 
-from support import check_equal
-
 from riscv_tools.etrace.decoder import Decoder
 from riscv_tools.etrace.parameters import EncoderParameters
 from riscv_tools.etrace.payload import Report, Support, Synchronization
@@ -264,13 +262,11 @@ def run_case(case: dict[str, Any], items: list[list[Any]]) -> None:
         else:
             packet = _report(raw)
         events = decoder.feed(packet)
-        check_equal(
-            [e.pc for e in events if isinstance(e, Retired)], step["pcs"]
-        )
+        assert [e.pc for e in events if isinstance(e, Retired)] == step["pcs"]
         # O `epc` de uma interrupção não sai do trace.
         if step["traps"] and not raw.get("interrupt"):
             epcs = [e.epc for e in events if isinstance(e, Trap)]
-            check_equal(epcs, step["traps"])
+            assert epcs == step["traps"]
 
 
 def vectors() -> dict[str, Any]:

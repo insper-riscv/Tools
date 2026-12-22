@@ -4,7 +4,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools import profiles
 from riscv_tools.extensions import TABLE
@@ -69,14 +68,14 @@ def test_a_planned_extension_is_never_offered() -> None:
     rows = tuple(_marked(e) for e in TABLE.extensions)
     table = replace(TABLE, extensions=rows)
     offered = set(table.matrix_names()) | set(table.extra_names())
-    check_equal(offered & set(_PLANNED), set[str]())
+    assert offered & set(_PLANNED) == set[str]()
 
 
 def test_zcmt_and_zce_are_delivered() -> None:
     """O Zcmt e o Zce têm hardware e entram na matriz."""
     for name in _PLANNED:
-        check(not TABLE.get(name).planned, f"{name} is delivered")
-        check(name in TABLE.matrix_names(), f"{name} is in the matrix")
+        assert not TABLE.get(name).planned, f"{name} is delivered"
+        assert name in TABLE.matrix_names(), f"{name} is in the matrix"
 
 
 @pytest.mark.parametrize(
@@ -93,7 +92,7 @@ def test_zcmt_and_zce_are_delivered() -> None:
 )
 def test_the_canonical_names(given: list[str], expected: list[str]) -> None:
     """Grupos completos viram o grupo e o implícito sai."""
-    check_equal(canonical(given), expected)
+    assert canonical(given) == expected
 
 
 @pytest.mark.parametrize(
@@ -109,15 +108,15 @@ def test_the_canonical_names(given: list[str], expected: list[str]) -> None:
 def test_the_march_of_the_new_names(extensions: list[str], march: str) -> None:
     """A letra B e o Zce entram no `-march` no lugar dos membros."""
     core = {"xlen": 32, "base": "I", "extensions": extensions}
-    check_equal(march_of(core), march)
+    assert march_of(core) == march
 
 
 def test_the_misa_has_c_b_and_u() -> None:
     """C vem do Zca, B dos três Zb e U do modo usuário."""
     text = misa_lines(TABLE)
-    check_in("misa(MISA_BIT_C) := to_sl(ISA_ZCA);", text)
-    check_in("misa(MISA_BIT_B) := to_sl(CAP_B);", text)
-    check_in("misa(MISA_BIT_U) := to_sl(ISA_U);", text)
+    assert "misa(MISA_BIT_C) := to_sl(ISA_ZCA);" in text
+    assert "misa(MISA_BIT_B) := to_sl(CAP_B);" in text
+    assert "misa(MISA_BIT_U) := to_sl(ISA_U);" in text
 
 
 def test_a_profile_is_checked_by_rule(tmp_path: Path) -> None:
@@ -127,9 +126,9 @@ def test_a_profile_is_checked_by_rule(tmp_path: Path) -> None:
     found = profiles.find(spec, name)
     if found is None:
         pytest.fail(f"{name} not found")
-    check(found.generics["ISA_ZCE"] is True, "Zce is on")
-    check(found.generics["ISA_ZCA"] is True, "Zca comes with Zce")
-    check(found.generics["ISA_ZBA"] is True, "Zba comes with B")
+    assert found.generics["ISA_ZCE"] is True, "Zce is on"
+    assert found.generics["ISA_ZCA"] is True, "Zca comes with Zce"
+    assert found.generics["ISA_ZBA"] is True, "Zba comes with B"
     for refused in (
         "rv32i_zba_zbb_zbs",
         "rv32i_zcb_zcmp_zcmt",
@@ -137,7 +136,7 @@ def test_a_profile_is_checked_by_rule(tmp_path: Path) -> None:
         "rv32i_zca_zcb",
         "rv32i_zfoo",
     ):
-        check(profiles.find(spec, refused) is None, refused)
+        assert profiles.find(spec, refused) is None, refused
 
 
 def test_a_sample_is_valid_repeatable_and_has_each_alone(
@@ -146,13 +145,13 @@ def test_a_sample_is_valid_repeatable_and_has_each_alone(
     """A amostra do CI traz cada extensão sozinha."""
     spec = _spec(tmp_path, _all_delivered())
     found = profiles.sample(spec, _SAMPLE)
-    check_equal(len(found), _SAMPLE)
-    check_equal(found, profiles.sample(spec, _SAMPLE))
+    assert len(found) == _SAMPLE
+    assert found == profiles.sample(spec, _SAMPLE)
     names = {p.name for p in found}
     for name in ("rv32i", "rv32ib", "rv32i_zce", "rv32i_zbkx"):
-        check_in(name, names)
+        assert name in names
     for profile in found:
-        check(profiles.find(spec, profile.name) == profile, profile.name)
+        assert profiles.find(spec, profile.name) == profile, profile.name
 
 
 @pytest.mark.parametrize(
@@ -170,8 +169,8 @@ def test_a_sample_is_valid_repeatable_and_has_each_alone(
 def test_the_parameter_rules(values: dict[str, str], message: str) -> None:
     """A conferência do Tools é a do `check_config`."""
     found = check_values(TABLE.parameters, TABLE.parameter_rules, values)
-    check_equal(bool(found), bool(message))
-    check_in(message, found)
+    assert bool(found) == bool(message)
+    assert message in found
 
 
 def test_a_riscv_profile_may_ask_for_a_parameter() -> None:
@@ -187,12 +186,12 @@ def test_a_riscv_profile_may_ask_for_a_parameter() -> None:
     with pytest.raises(ValueError, match="PRIV_PMP_ENTRIES 16 or 64"):
         table.check_riscv_profile("Test32", 32, "I", {"Zicsr"})
     chosen = {"PRIV_PMP_ENTRIES": "16"}
-    check_equal(
-        table.check_riscv_profile("Test32", 32, "I", {"Zicsr"}, chosen),
-        "Test32",
+    assert (
+        table.check_riscv_profile("Test32", 32, "I", {"Zicsr"}, chosen)
+        == "Test32"
     )
     text = profile_asserts(table, constant_of, "RV64", "RVE")
-    check_in("(PRIV_PMP_ENTRIES = 16 or PRIV_PMP_ENTRIES = 64)", text)
+    assert "(PRIV_PMP_ENTRIES = 16 or PRIV_PMP_ENTRIES = 64)" in text
 
 
 def test_the_combinations_that_pick_a_library_are_few(tmp_path: Path) -> None:
@@ -201,11 +200,10 @@ def test_the_combinations_that_pick_a_library_are_few(tmp_path: Path) -> None:
     found = profiles.combinations(spec, LIBRARY_CHOICES)
     names = {p.name for p in found}
     # Uma base, M e Zmmul (excludentes) e B ligada ou não: 3 x 2.
-    check_equal(len(found), 6)
+    assert len(found) == 6
     for name in ("rv32i", "rv32ib", "rv32im", "rv32imb", "rv32i_zmmul"):
-        check_in(name, names)
-    check_equal(
-        {multilib_of(_core(p)) for p in found if p.base == "rv32i"},
+        assert name in names
+    assert {multilib_of(_core(p)) for p in found if p.base == "rv32i"} == (
         {
             ".",
             "rv32i_zmmul/ilp32",
@@ -213,7 +211,7 @@ def test_the_combinations_that_pick_a_library_are_few(tmp_path: Path) -> None:
             "rv32i_zba_zbb_zbs/ilp32",
             "rv32i_zmmul_zba_zbb_zbs/ilp32",
             "rv32im_zmmul_zba_zbb_zbs/ilp32",
-        },
+        }
     )
 
 
@@ -227,12 +225,11 @@ def test_the_requests_of_a_matrix_are_a_bounded_sample(
 ) -> None:
     """O `-march` de uma matriz confere uma amostra, não todos."""
     spec = _spec(tmp_path, _all_delivered())
-    check(
-        len(profiles.expand(spec)) > _SAMPLE_BOUND,
-        "the matrix is larger than the sample",
+    assert len(profiles.expand(spec)) > _SAMPLE_BOUND, (
+        "the matrix is larger than the sample"
     )
     found = of_spec(tmp_path / "profiles/matrix.yaml", "matrix")
-    check(len(found) <= _SAMPLE_BOUND, f"{len(found)} requests")
+    assert len(found) <= _SAMPLE_BOUND, f"{len(found)} requests"
     marches = {request.march for request in found}
     for march in ("rv32imb", "rv32ib", "rv32i_zbc", "rv32i_zbkx"):
-        check_in(march, marches)
+        assert march in marches

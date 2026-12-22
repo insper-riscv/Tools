@@ -9,9 +9,6 @@ from support import (
     GCC,
     MAP_REGIONS,
     MAP_RESERVED,
-    check_equal,
-    check_in,
-    check_not_in,
     dump_platform,
 )
 
@@ -94,48 +91,46 @@ def test_the_measure_script_drops_only_the_end_assert() -> None:
         'ASSERT(. <= ORIGIN(m) + LENGTH(m),\n  "exceeds")\n'
     )
     out = measure_script(text)
-    check_in("a grew", out)
-    check_not_in("exceeds", out)
-    check_in("LENGTH = 0x10000000", out)
+    assert "a grew" in out
+    assert "exceeds" not in out
+    assert "LENGTH = 0x10000000" in out
 
 
 @needs_toolchain
 def test_a_boot_memory_that_fits_is_measured(tmp_path: Path) -> None:
     """O tamanho é onde a imagem termina, com a lacuna incluída."""
     size = _measure(tmp_path, _project(tmp_path, 16))
-    check_equal(size.limit, 2048)
-    check_equal(size.base, "rv32i")
-    check_equal(size.used, RESERVED + 4 + 64)
-    check_equal(size.fits, True)
-    check_in(
-        "boot size OK: 324 of 2048 bytes (rv32i)", boot_size_message(size)
-    )
+    assert size.limit == 2048
+    assert size.base == "rv32i"
+    assert size.used == RESERVED + 4 + 64
+    assert size.fits is True
+    assert "boot size OK: 324 of 2048 bytes (rv32i)" in boot_size_message(size)
 
 
 @needs_toolchain
 def test_the_bytes_are_counted_by_source_file(tmp_path: Path) -> None:
     """As instruções são atribuídas ao arquivo que as escreveu."""
     size = _measure(tmp_path, _project(tmp_path, 16))
-    check_equal(size.by_file, {"out/fragment.inc": 64, "out/boot_memory.S": 8})
+    assert size.by_file == {"out/fragment.inc": 64, "out/boot_memory.S": 8}
 
 
 @needs_toolchain
 def test_a_boot_memory_that_is_too_big_is_reported(tmp_path: Path) -> None:
     """O estouro é medido em vez de recusado pelo linker."""
     size = _measure(tmp_path, _project(tmp_path, 800))
-    check_equal(size.used, RESERVED + 4 + 3200)
-    check_equal(size.fits, False)
+    assert size.used == RESERVED + 4 + 3200
+    assert size.fits is False
     text = boot_size_message(size)
-    check_in("V-B3 the boot memory of platform.yaml assembles to 3460", text)
-    check_in("the BOOT_MEMORY has 2048, 1412 bytes over", text)
-    check_in("out/fragment.inc", text)
+    assert "V-B3 the boot memory of platform.yaml assembles to 3460" in text
+    assert "the BOOT_MEMORY has 2048, 1412 bytes over" in text
+    assert "out/fragment.inc" in text
 
 
 @needs_toolchain
 def test_a_base_e_core_is_built_for_rv32e(tmp_path: Path) -> None:
     """A base do núcleo é o `-march` do build."""
     platform = _project(tmp_path, 2, profile="rv32e")
-    check_equal(_measure(tmp_path, platform).base, "rv32e")
+    assert _measure(tmp_path, platform).base == "rv32e"
 
 
 def test_a_platform_without_a_boot_linker_script_is_refused(
@@ -161,11 +156,11 @@ def test_the_subcommand_exits_one_when_the_boot_is_too_big(
     )
     with pytest.raises(SystemExit) as caught:
         main()
-    check_equal(caught.value.code, 1)
-    check_in("V-B3", capsys.readouterr().err)
+    assert caught.value.code == 1
+    assert "V-B3" in capsys.readouterr().err
     _project(tmp_path, 16)
     main()
-    check_in("boot size OK", capsys.readouterr().out)
+    assert "boot size OK" in capsys.readouterr().out
 
 
 def test_the_subcommand_exits_two_without_a_toolchain(
@@ -190,5 +185,5 @@ def test_the_subcommand_exits_two_without_a_toolchain(
     )
     with pytest.raises(SystemExit) as caught:
         main()
-    check_equal(caught.value.code, 2)
-    check_in("no-such-gcc", capsys.readouterr().err)
+    assert caught.value.code == 2
+    assert "no-such-gcc" in capsys.readouterr().err

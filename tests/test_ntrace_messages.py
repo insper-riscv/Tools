@@ -2,7 +2,6 @@
 
 import pytest
 from ntrace_support import message
-from support import check, check_equal, check_false
 
 from riscv_tools import ntrace
 from riscv_tools.ntrace import Tcode
@@ -14,12 +13,15 @@ def test_spec_byte_example() -> None:
 
     (found,) = list(ntrace.parse_stream(data))
 
-    check_equal(found.tcode, Tcode.INDIRECT_BRANCH_HIST)
-    check_equal(
-        found.fields, {"btype": 0, "icnt": 0x7D, "uaddr": 7, "hist": 0xFFE}
-    )
-    check(found.tstamp is None)
-    check_equal(ntrace.build_message(found), data[1:-1])
+    assert found.tcode == Tcode.INDIRECT_BRANCH_HIST
+    assert found.fields == {
+        "btype": 0,
+        "icnt": 0x7D,
+        "uaddr": 7,
+        "hist": 0xFFE,
+    }
+    assert found.tstamp is None
+    assert ntrace.build_message(found) == data[1:-1]
 
 
 ROUND_TRIPS = [
@@ -61,10 +63,8 @@ def test_round_trip(
 
     (found,) = list(ntrace.parse_stream(data, src_bits))
 
-    check_equal(
-        (found.tcode, dict(found.fields)), (wanted.tcode, wanted.fields)
-    )
-    check_equal((found.src, found.tstamp), (source, tstamp))
+    assert (found.tcode, dict(found.fields)) == (wanted.tcode, wanted.fields)
+    assert (found.src, found.tstamp) == (source, tstamp)
 
 
 def test_truncated_ends_are_dropped() -> None:
@@ -74,7 +74,7 @@ def test_truncated_ends_are_dropped() -> None:
 
     found = ntrace.parse_stream(data, wrapped=True)
 
-    check_equal([item.fields["icnt"] for item in found], [200])
+    assert [item.fields["icnt"] for item in found] == [200]
 
 
 def test_reserved_mseo() -> None:
@@ -103,5 +103,5 @@ def test_vendor_message() -> None:
     """Um código do fabricante passa sem campos."""
     (found,) = list(ntrace.parse_stream(bytes([56 << 2, 3])))
 
-    check_equal(found.name, "TCODE_56")
-    check_false(found.fields)
+    assert found.name == "TCODE_56"
+    assert not found.fields

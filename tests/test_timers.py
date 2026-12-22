@@ -7,9 +7,6 @@ from typing import Any, cast
 import pytest
 from support import (
     ZICSR_INTERRUPTS_PLATFORM,
-    check_equal,
-    check_in,
-    check_not_in,
     write_zicsr_platform,
 )
 
@@ -75,32 +72,32 @@ def _three(tmp_path: Path) -> Path:
 def test_three_timers_get_a_window_and_a_line_each(tmp_path: Path) -> None:
     """As tabelas listam os timers na ordem de `peripherals`."""
     text = render_all(_three(tmp_path), tmp_path)[tmp_path / "gen/map_pkg.vhd"]
-    check_in("constant TIMER0_BASE : addr_st", text)
-    check_in("constant TIMER2_INDEX : natural := 3;", text)
-    check_in("constant TIMER_COUNT : natural := 3;", text)
-    check_in("0 => TIMER0_INDEX,\n\t\t1 => TIMER1_INDEX,", text)
-    check_in(
-        "0 => IRQ_TIMER0,\n\t\t1 => IRQ_TIMER1,\n\t\t2 => IRQ_TIMER2", text
+    assert "constant TIMER0_BASE : addr_st" in text
+    assert "constant TIMER2_INDEX : natural := 3;" in text
+    assert "constant TIMER_COUNT : natural := 3;" in text
+    assert "0 => TIMER0_INDEX,\n\t\t1 => TIMER1_INDEX," in text
+    assert (
+        "0 => IRQ_TIMER0,\n\t\t1 => IRQ_TIMER1,\n\t\t2 => IRQ_TIMER2" in text
     )
-    check_in("constant IRQ_TIMER0 : positive := 5;", text)
-    check_in("constant IRQ_TIMER1 : positive := 7;", text)
-    check_in("constant IRQ_TIMER2 : positive := 8;", text)
-    check_in("constant PLIC_N_SOURCES     : positive := 8;", text)
+    assert "constant IRQ_TIMER0 : positive := 5;" in text
+    assert "constant IRQ_TIMER1 : positive := 7;" in text
+    assert "constant IRQ_TIMER2 : positive := 8;" in text
+    assert "constant PLIC_N_SOURCES     : positive := 8;" in text
 
 
 def test_the_header_names_each_timer(tmp_path: Path) -> None:
     """O header do runtime tem a base e a linha de cada timer."""
     header = render_all(_three(tmp_path), tmp_path)[tmp_path / "gen/rv32.h"]
-    check_in("#define RV32_TIMER1_BASE RV32_ADDRESS(0x80006100)", header)
-    check_in("#define RV32_IRQ_TIMER0 RV32_ADDRESS(0x00000005)", header)
-    check_in("#define RV32_IRQ_TIMER2 RV32_ADDRESS(0x00000008)", header)
+    assert "#define RV32_TIMER1_BASE RV32_ADDRESS(0x80006100)" in header
+    assert "#define RV32_IRQ_TIMER0 RV32_ADDRESS(0x00000005)" in header
+    assert "#define RV32_IRQ_TIMER2 RV32_ADDRESS(0x00000008)" in header
 
 
 def test_the_package_has_no_timer_constant(tmp_path: Path) -> None:
     """Os timers não viram constante do config_pkg."""
     path = _three(tmp_path)
     text = render_variant(load_platform(path), path, tmp_path)
-    check_not_in("HAS_TIMER", text)
+    assert "HAS_TIMER" not in text
 
 
 def test_no_timer_gives_empty_tables(tmp_path: Path) -> None:
@@ -108,9 +105,9 @@ def test_no_timer_gives_empty_tables(tmp_path: Path) -> None:
     platform = _platform([UART, CLINT, PLIC], [{"name": "UART", "id": 1}])
     path = write_zicsr_platform(tmp_path, platform)
     text = render_all(path, tmp_path)[tmp_path / "gen/map_pkg.vhd"]
-    check_in("constant TIMER_COUNT : natural := 0;", text)
-    check_in("TIMER_INDICES : integer_vector(0 to TIMER_COUNT - 1)", text)
-    check_not_in("TIMER0", text)
+    assert "constant TIMER_COUNT : natural := 0;" in text
+    assert "TIMER_INDICES : integer_vector(0 to TIMER_COUNT - 1)" in text
+    assert "TIMER0" not in text
 
 
 def test_the_name_timer_is_still_a_timer(tmp_path: Path) -> None:
@@ -121,10 +118,10 @@ def test_the_name_timer_is_still_a_timer(tmp_path: Path) -> None:
         tmp_path, _platform([timer, UART, CLINT, PLIC], sources)
     )
     text = render_all(path, tmp_path)[tmp_path / "gen/map_pkg.vhd"]
-    check_in("constant TIMER_COUNT : natural := 1;", text)
-    check_in("0 => TIMER_INDEX", text)
-    check_in("0 => IRQ_TIMER\n", text)
-    check_in("constant IRQ_TIMER : positive := 5;", text)
+    assert "constant TIMER_COUNT : natural := 1;" in text
+    assert "0 => TIMER_INDEX" in text
+    assert "0 => IRQ_TIMER\n" in text
+    assert "constant IRQ_TIMER : positive := 5;" in text
 
 
 def test_a_timer_without_a_source_takes_the_old_line(tmp_path: Path) -> None:
@@ -134,7 +131,7 @@ def test_a_timer_without_a_source_takes_the_old_line(tmp_path: Path) -> None:
         tmp_path,
         _platform([timer, UART, CLINT, PLIC], [{"name": "UART", "id": 1}]),
     )
-    check_equal(sources_of(load_platform(path)), [("UART", 1), ("TIMER", 5)])
+    assert sources_of(load_platform(path)) == [("UART", 1), ("TIMER", 5)]
 
 
 @pytest.mark.parametrize("count", [0, 1, 3, 8])
@@ -150,9 +147,9 @@ def test_the_other_sources_never_move(tmp_path: Path, count: int) -> None:
         tmp_path, _platform([*timers, CLINT, PLIC], listed)
     )
     found = sources_of(load_platform(path))
-    check_equal(found[:3], [(s["name"], s["id"]) for s in listed])
+    assert found[:3] == [(s["name"], s["id"]) for s in listed]
     lines = [ident for _, ident in found[3:]]
-    check_equal(lines, [5, 7, 8, 9, 10, 11, 12, 13][:count])
+    assert lines == [5, 7, 8, 9, 10, 11, 12, 13][:count]
 
 
 def test_timers_without_a_plic_have_no_line(tmp_path: Path) -> None:
@@ -160,12 +157,10 @@ def test_timers_without_a_plic_have_no_line(tmp_path: Path) -> None:
     platform = _platform([_timer("T0", 0x80006000), CLINT], None)
     path = write_zicsr_platform(tmp_path, platform)
     text = render_all(path, tmp_path)[tmp_path / "gen/map_pkg.vhd"]
-    check_in("constant TIMER_COUNT : natural := 1;", text)
-    check_in(
-        "TIMER_IRQ_IDS : integer_vector(0 to TIMER_COUNT - 1) := (\n"
-        "\t\t0 => 0",
-        text,
-    )
+    assert "constant TIMER_COUNT : natural := 1;" in text
+    assert (
+        "TIMER_IRQ_IDS : integer_vector(0 to TIMER_COUNT - 1) := (\n\t\t0 => 0"
+    ) in text
 
 
 @pytest.mark.parametrize(
@@ -219,24 +214,24 @@ def _spec(platform: dict[str, Any]) -> TopSpec:
 def test_the_board_top_passes_the_timer_tables(tmp_path: Path) -> None:
     """O topo gerado dá ao SoC um timer por linha da tabela."""
     platform = load_platform(_three(tmp_path))
-    check_equal(
-        timer_generics(_spec(platform)),
-        ["timer_indices => TIMER_INDICES", "timer_irq_ids => TIMER_IRQ_IDS"],
-    )
+    assert timer_generics(_spec(platform)) == [
+        "timer_indices => TIMER_INDICES",
+        "timer_irq_ids => TIMER_IRQ_IDS",
+    ]
 
 
 def test_the_board_top_without_timers_is_unchanged() -> None:
     """Uma plataforma sem timer não soma generic ao topo."""
-    check_equal(timer_generics(_spec({"peripherals": []})), [])
+    assert not timer_generics(_spec({"peripherals": []}))
 
 
 def test_the_file_uses_the_block_format(tmp_path: Path) -> None:
     """A plataforma tem blocos `memory` e periféricos por nome."""
     text = _three(tmp_path).read_text()
-    check_in("memory:\n  boot:", text)
-    check_in("peripherals:\n  UART:", text)
-    check_in("  TIMER1:\n    base: '0x80006100'\n    kind: timer\n", text)
-    check_not_in("- name:", text)
+    assert "memory:\n  boot:" in text
+    assert "peripherals:\n  UART:" in text
+    assert "  TIMER1:\n    base: '0x80006100'\n    kind: timer\n" in text
+    assert "- name:" not in text
 
 
 def test_a_timer_must_give_its_size(tmp_path: Path) -> None:

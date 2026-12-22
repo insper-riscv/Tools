@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from support import GCC, ISA, check, check_equal, has_picolibc
+from support import GCC, ISA, has_picolibc
 
 from riscv_tools.compiler import (
     BuildSetup,
@@ -23,19 +23,18 @@ needs_picolibc = pytest.mark.skipif(
 
 def test_libc_flags_defaults_to_no_libc() -> None:
     """As flags de libc têm como padrão não usar libc."""
-    check_equal(libc_flags({}), ["-nostdlib"])
+    assert libc_flags({}) == ["-nostdlib"]
 
 
 def test_libc_flags_picolibc_keeps_sections_the_script_does_not_reach() -> (
     None
 ):
     """Com picolibc ficam as seções que o script não alcança."""
-    check_equal(
-        libc_flags({"libc": "picolibc"}),
+    assert libc_flags({"libc": "picolibc"}) == (
         [
             "--specs=picolibc.specs",
             "-Wl,--no-gc-sections",
-        ],
+        ]
     )
 
 
@@ -76,7 +75,7 @@ def _compile(tmp_path: Path, libc: str) -> Path:
 @needs_picolibc
 def test_picolibc_provides_libc_functions(tmp_path: Path) -> None:
     """A picolibc fornece as funções da libc."""
-    check(_compile(tmp_path, "picolibc").is_file())
+    assert _compile(tmp_path, "picolibc").is_file()
 
 
 @needs_picolibc
