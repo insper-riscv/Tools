@@ -9,6 +9,7 @@ Mudanças já integradas à `main` que ainda não têm versão publicada entram 
 ### 1.1. Alterado
 
 - O job `CI: Gate` roda sempre e falha se o `CI: Reuse` falhar ou se um job foi pulado sem reaproveitamento válido; passa a ser o check exigido pelo ruleset.
+- O `release` só roda com o `ci` verde no commit (inclusive na execução manual), publica o `SHA256SUMS` e atesta a proveniência do wheel e do sdist; o `.github/dependabot.yml` acompanha as actions, os pacotes `uv` e o `Dockerfile`.
 - O `CODEOWNERS` passa a ter o time `@insper-riscv/maintainers` como dono, no lugar de usuários.
 
 ## 2. 2.12.9 (2026-12-21)
