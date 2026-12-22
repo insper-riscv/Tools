@@ -40,6 +40,7 @@ from typing import Any, cast
 from riscv_tools.config_package.config_pkg import render_variant
 from riscv_tools.core_map.profile import resolve
 from riscv_tools.interrupt_map.irq_lines import listed_lines
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_choice import chip_split
 from riscv_tools.memory_choice import memory as memory_choice
 from riscv_tools.memory_choice.banks import bank_list
@@ -56,6 +57,7 @@ from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.flash_storage import flash_storage
 from riscv_tools.memory_map.parts import data_parts, parts
 from riscv_tools.memory_map.storage import DATA, LUT, lut_memories
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 
 DEFAULT_XLEN = 32
 
@@ -230,13 +232,22 @@ def _sdram_windows(
     }
 
 
-def config_from_platform(platform_file: Path) -> dict[str, Any]:
+def _with_windows(memory: dict[str, Any], windows: Any) -> dict[str, Any]:
+    """Junta as janelas da SDRAM à seção `memory`, quando há."""
+    return {**memory, "sdram_windows": windows} if windows else memory
+
+
+def config_from_platform(
+    platform_file: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> dict[str, Any]:
     """Monta as chaves da config que o mapa da plataforma fixa.
 
     Parameters
     ----------
     platform_file : Path
         O YAML da plataforma.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -245,7 +256,7 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
         quando a plataforma divide o chip de SDRAM) e `sim` (o `env` das
         palavras do hospedeiro e os `parameters` do topo de simulação).
     """
-    platform = load_platform(platform_file)
+    platform = load_platform(platform_file, overrides)
     table = symbols(platform)
     memory = _memory(platform, table)
     base, _, xlen = resolve(platform, platform_file)
@@ -263,9 +274,8 @@ def config_from_platform(platform_file: Path) -> dict[str, Any]:
     config_pkg = _config_pkg(platform, platform_file)
     if config_pkg:
         sim["config_pkg"] = config_pkg
-    windows = _sdram_windows(platform)
     config: dict[str, Any] = {
-        "memory": {**memory, "sdram_windows": windows} if windows else memory,
+        "memory": _with_windows(memory, _sdram_windows(platform)),
         "isa": {"base": base},
         "sim": sim,
     }
@@ -333,7 +343,9 @@ def _bank_specs(generate: dict[str, Any], bank: str) -> str | None:
 
 
 def paths_from_platform(
-    platform_file: Path, bank: str | None
+    platform_file: Path,
+    bank: str | None,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> dict[str, Any]:
     """Dá os caminhos da config que a plataforma já nomeia.
 
@@ -350,6 +362,8 @@ def paths_from_platform(
         O banco de `flash_image.bank` quando os programas são
         empacotados como uma imagem da memória de instruções; o arquivo
         specs deles é o daquele banco.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -358,9 +372,11 @@ def paths_from_platform(
         `paths.boot_memory_linker_script`, sem o que a plataforma não
         gera.
     """
-    generate = platform_dict(load_platform(platform_file), "generate")
-    plain = cast("dict[str, Any]", generate.get("specs") or {})
-    boot_ld = cast("dict[str, Any]", generate.get("boot_ld") or {})
+    generate = platform_dict(
+        load_platform(platform_file, overrides), "generate"
+    )
+    plain = subdict(generate, "specs")
+    boot_ld = subdict(generate, "boot_ld")
     specs = _bank_specs(generate, bank) if bank else plain.get("path")
     linker = boot_ld.get("path")
     found: dict[str, Any] = {}

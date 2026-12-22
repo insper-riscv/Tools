@@ -18,13 +18,17 @@ def _written_fixture(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     """Substitui os arquivos do mapa de memória."""
     platforms: list[Path] = []
 
-    def write_all(platform: Path, root: Path) -> list[Path]:
+    def write_all(
+        platform: Path, root: Path, _overrides: object = None
+    ) -> list[Path]:
         platforms.append(platform)
         return [root / "m.vhd"]
 
     monkeypatch.setattr(memory_map, "write_all", write_all)
 
-    def check_all(_platform: Path, _root: Path) -> tuple[int, list[Mismatch]]:
+    def check_all(
+        _platform: Path, _root: Path, _overrides: object = None
+    ) -> tuple[int, list[Mismatch]]:
         return 1, []
 
     monkeypatch.setattr(memory_map, "check_all", check_all)
@@ -220,7 +224,9 @@ def test_the_top_field_of_the_platform_is_the_default_target(
         seen.append(targets)
         return ()
 
-    def load_platform(_path: Path) -> dict[str, object]:
+    def load_platform(
+        _path: Path, _overrides: object = None
+    ) -> dict[str, object]:
         return {"generate": {}, "top": "my_top"}
 
     monkeypatch.setattr(project, "sources_of", sources)
@@ -272,7 +278,9 @@ def test_a_consumer_root_writes_the_map_files_in_the_platform_repo(
     (repo / "paths.yaml").write_text("tree: {}\n")
     roots: list[Path] = []
 
-    def write_all(_platform: Path, root: Path) -> list[Path]:
+    def write_all(
+        _platform: Path, root: Path, _overrides: object = None
+    ) -> list[Path]:
         roots.append(root)
         return []
 

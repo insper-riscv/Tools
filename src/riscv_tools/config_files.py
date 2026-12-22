@@ -14,10 +14,12 @@ import yaml
 
 from riscv_tools import check_names
 from riscv_tools.config_schema import key_lines, validate_config
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.config_view import (
     config_from_platform,
     paths_from_platform,
 )
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 
 LOG = logging.getLogger(__name__)
 
@@ -155,6 +157,7 @@ def read_project_config(
     path: Path,
     chain: tuple[Path, ...],
     base_of: Callable[[Path, str], Path] = _relative_base,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> dict[str, Any]:
     """Lê um arquivo de configuração e resolve o `extends:` dele.
 
@@ -174,6 +177,9 @@ def read_project_config(
     base_of : Callable of (Path, str) to Path, optional
         Transforma o valor de `extends` no arquivo da base; por padrão,
         um caminho relativo ao arquivo que o nomeia.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando, passadas ao mapa da
+        plataforma.
 
     Returns
     -------
@@ -207,17 +213,22 @@ def read_project_config(
     base: dict[str, Any] = {}
     if base_ref is not None:
         base = read_project_config(
-            base_of(path, str(base_ref)), (*chain, resolved), base_of
+            base_of(path, str(base_ref)),
+            (*chain, resolved),
+            base_of,
+            overrides,
         )
     if map_ref is not None:
         platform_file = path.parent / str(map_ref)
         # O banco da imagem pode vir da base. Os caminhos do `generate`
         # do mapa valem como padrão, e o que o arquivo diz vence.
-        own = cast("dict[str, Any]", data.get("flash_image") or {})
-        inherited = cast("dict[str, Any]", base.get("flash_image") or {})
+        own = subdict(data, "flash_image")
+        inherited = subdict(base, "flash_image")
         bank = {**inherited, **own}.get("bank")
-        data = deep_merge(paths_from_platform(platform_file, bank), data)
+        data = deep_merge(
+            paths_from_platform(platform_file, bank, overrides), data
+        )
         # o mapa da plataforma é a única fonte dos endereços e tamanhos,
         # por isso vence o que este arquivo ou as bases dizem
-        data = deep_merge(data, config_from_platform(platform_file))
+        data = deep_merge(data, config_from_platform(platform_file, overrides))
     return deep_merge(base, data)

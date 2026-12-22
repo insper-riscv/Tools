@@ -22,6 +22,7 @@ from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.symbol_table import symbol_table
 from riscv_tools.memory_map.validation import hex_text
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 
 
 def _read_values(check: dict[str, Any], path: Path) -> list[str]:
@@ -63,7 +64,9 @@ def _check_name(check: dict[str, Any]) -> str:
     return str(check.get("name") or f"{check['file']}: {check['expect']}")
 
 
-def skipped_checks(platform_path: Path, root: Path) -> list[Mismatch]:
+def skipped_checks(
+    platform_path: Path, root: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> list[Mismatch]:
     """Lista as checagens opcionais não rodadas por faltar o arquivo.
 
     Parameters
@@ -72,6 +75,8 @@ def skipped_checks(platform_path: Path, root: Path) -> list[Mismatch]:
         O YAML da plataforma.
     root : Path
         A raiz do projeto a que os arquivos das checagens são relativos.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -80,7 +85,9 @@ def skipped_checks(platform_path: Path, root: Path) -> list[Mismatch]:
     """
     return [
         Mismatch(_check_name(c), c["file"], "optional file not found")
-        for c in platform_list(load_platform(platform_path), "checks")
+        for c in platform_list(
+            load_platform(platform_path, overrides), "checks"
+        )
         if c.get("optional") and not (root / c["file"]).is_file()
     ]
 
@@ -198,7 +205,11 @@ def _profile_problems(
 
 
 def check_memory_map(
-    platform_path: Path, root: Path, *, require_optional: bool = False
+    platform_path: Path,
+    root: Path,
+    *,
+    require_optional: bool = False,
+    overrides: RunOverrides = NO_OVERRIDES,
 ) -> tuple[int, list[Mismatch]]:
     """Valida o mapa de uma plataforma e confere cada cópia contra ele.
 
@@ -215,6 +226,8 @@ def check_memory_map(
     require_optional : bool, optional
         Faz falhar uma checagem opcional cujo arquivo falta, em vez de
         pulá-la, por padrão False.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -222,7 +235,7 @@ def check_memory_map(
         Quantas checagens rodaram e as divergências (vazio quando tudo
         concorda).
     """
-    platform = load_platform(platform_path)
+    platform = load_platform(platform_path, overrides)
     problems = _profile_problems(platform, platform_path)
     if problems:
         return 0, problems

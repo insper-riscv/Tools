@@ -13,7 +13,7 @@ from riscv_tools import (
 )
 from riscv_tools import c_to_asm as c_to_asm_mod
 from riscv_tools import compiler as compiler_mod
-from riscv_tools.cli.common import project_root
+from riscv_tools.cli.common import overrides_from, project_root
 from riscv_tools.cli.discovery import CTest, discover_tests
 from riscv_tools.cli.project import generate_c_golden, write_sim_hex
 from riscv_tools.cli.test_names import split_test_name_groups
@@ -55,7 +55,7 @@ def cmd_compile(args: argparse.Namespace) -> None:
         não existe ou se um teste .S do tipo "memory" não tem o
         golden.json versionado.
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     root = project_root(args)
 
     sources = discover_tests(root, cfg)

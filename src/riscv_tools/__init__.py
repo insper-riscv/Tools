@@ -1,3 +1,3 @@
 """Ferramentas de build e JTAG para testes RV32IM bare-metal."""
 
-__version__ = "2.13.1"
+__version__ = "2.13.2"

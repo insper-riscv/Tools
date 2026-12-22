@@ -9,6 +9,7 @@ from typing import Any, cast
 
 from riscv_tools.board_ports.debug import DEBUG_PORTS, ROLE
 from riscv_tools.core_map.core_profile import CORE_PARAMETERS
+from riscv_tools.mapping_access import subdict
 from riscv_tools.top_generator.spec import TopSpec, role_ports
 
 # Índice do nó Virtual JTAG da depuração; o 0 é o carregador da memória
@@ -30,8 +31,8 @@ _CHAIN = (
 def _virtual(spec: TopSpec) -> bool:
     """Diz se a plataforma pede o transporte virtual."""
     loaded = cast(dict[str, Any], spec.platform.get(CORE_PARAMETERS) or {})
-    core = cast(dict[str, Any], spec.platform.get("core") or {})
-    written = cast(dict[str, Any], core.get("parameters") or {})
+    core = subdict(spec.platform, "core")
+    written = subdict(core, "parameters")
     return (written | loaded).get("DBG_JTAG") == "VIRTUAL"
 
 

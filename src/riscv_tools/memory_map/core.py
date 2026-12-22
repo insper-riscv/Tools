@@ -27,7 +27,7 @@ import yaml
 from riscv_tools.core_map.profile import profile_replaced, xlen_of
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.platform_format import normalize
-from riscv_tools.run_overrides import Platform
+from riscv_tools.run_overrides import NO_OVERRIDES, Platform, RunOverrides
 
 NUM_REGS = {"i": 32, "e": 16}
 DEFAULT_ADDRESS_BITS = 32
@@ -68,13 +68,18 @@ class Mismatch:
         return f"{self.check}{where}: {self.detail}"
 
 
-def load_platform(path: Path) -> Platform:
+def load_platform(
+    path: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> Platform:
     """Lê o arquivo YAML de uma plataforma.
 
     Parameters
     ----------
     path : Path
         O arquivo da plataforma.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando, que a plataforma passa a
+        carregar.
 
     Returns
     -------
@@ -90,7 +95,7 @@ def load_platform(path: Path) -> Platform:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError(f"{path}: not a YAML mapping")
-    platform = Platform(cast(dict[str, Any], data))
+    platform = Platform(cast(dict[str, Any], data), overrides)
     normalize(platform, path, replaced=profile_replaced(platform))
     return platform
 

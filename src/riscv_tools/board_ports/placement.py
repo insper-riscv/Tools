@@ -10,6 +10,7 @@ from typing import Any, ClassVar, cast
 
 from riscv_tools.board_schema import expand_group
 from riscv_tools.board_schema.delegate import Delegate
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map import external
 from riscv_tools.memory_map.kinds import EXTERNAL, ExternalKind, Variant
 
@@ -92,7 +93,7 @@ def custom_pins(item: dict[str, Any]) -> dict[str, tuple[str, ...]]:
         Por pino do papel, os sinais do `pins.yaml` do bit 0 em diante;
         vazio sem `pins`.
     """
-    chosen = cast("dict[str, Any]", item.get("pins") or {})
+    chosen = subdict(item, "pins")
     found: dict[str, tuple[str, ...]] = {}
     for pin, value in chosen.items():
         listed = (

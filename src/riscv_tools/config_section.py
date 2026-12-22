@@ -8,6 +8,8 @@ qual seção.
 
 from typing import Any, cast, override
 
+from riscv_tools.run_overrides import NO_OVERRIDES
+
 
 class ConfigKeyError(KeyError, ValueError):
     """Uma chave que o comando exige não está na configuração.
@@ -34,6 +36,7 @@ class ConfigSection(dict[str, Any]):
     def __init__(self, path: str = "") -> None:
         super().__init__()
         self.path = path
+        self.overrides = NO_OVERRIDES
 
     def __missing__(self, key: str) -> Any:
         """Recusa uma chave ausente dizendo onde ela devia estar.

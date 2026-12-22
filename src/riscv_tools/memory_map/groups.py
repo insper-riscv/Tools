@@ -44,6 +44,7 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools.catalog_location import find_boards_folder
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.kinds import is_group_block
 
 ROLES = (
@@ -292,7 +293,7 @@ def role_pins(catalog: Path, board: str) -> dict[str, tuple[int, str]]:
         raise ValueError(f"board {board!r} has no board.yaml in {catalog}")
     data = cast("dict[str, Any]", yaml.safe_load(path.read_text()) or {})
     out: dict[str, tuple[int, str]] = {}
-    for role, entry in cast("dict[str, Any]", data.get("io") or {}).items():
+    for role, entry in subdict(data, "io").items():
         fields = cast("dict[str, Any]", entry)
         specs = fields.get("signals", "")
         listed = cast(
@@ -471,7 +472,7 @@ def _required(
     list of str
         Um aviso por papel obrigatório que nenhum bloco usa na placa.
     """
-    io = cast("dict[str, Any]", data.get("io") or {})
+    io = subdict(data, "io")
     used = {
         role
         for entry in entries

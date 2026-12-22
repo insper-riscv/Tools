@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import ram_load, ram_target, sdram_windows
-from riscv_tools.cli.common import jtag_link
+from riscv_tools.cli.common import jtag_link, overrides_from
 from riscv_tools.config_schema import raw_section
 from riscv_tools.jtag import JtagLink
 from riscv_tools.settings import load_config
@@ -114,7 +114,7 @@ def cmd_load_ram(args: argparse.Namespace) -> None:
         Sai com erro, antes de abrir o cabo, quando a memória de dados é
         mantida em lógica.
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     memory = raw_section(cfg, "memory")
     if memory.get("data_storage") == "lut":
         sys.exit(

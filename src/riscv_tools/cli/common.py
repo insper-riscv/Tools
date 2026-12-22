@@ -8,12 +8,12 @@ from typing import Any, NamedTuple
 
 from riscv_tools import (
     run_log,
-    run_overrides,
 )
 from riscv_tools.board.runtime import override_request, select_for_config
 from riscv_tools.config_schema import RunLogSection, view
 from riscv_tools.config_views import BuildDir
 from riscv_tools.jtag import JtagLink, detect_jtag_hardware
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides, overrides_of
 from riscv_tools.settings import load_config
 
 
@@ -41,10 +41,10 @@ def jtag_link(cfg: dict[str, Any]) -> JtagLink:
     """
     quartus = cfg["quartus"]
     protocol = quartus.get("sdram_debug_protocol", "capabilities")
-    request = override_request(run_overrides.current())
+    request = override_request(overrides_of(cfg))
     named = request.board_id or request.board
     if quartus["jtag_device"] is None or named:
-        selection = select_for_config(cfg, Path.cwd(), run_overrides.current())
+        selection = select_for_config(cfg, Path.cwd(), overrides_of(cfg))
         return JtagLink(
             hardware_name=selection.cable,
             device_name=selection.device,
@@ -80,7 +80,7 @@ def start_run(
     tuple[dict[str, Any], Path]
         A configuração carregada e a raiz do projeto.
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     root = project_root(args)
     run_log.start(root, kind, view(cfg, "run_log", RunLogSection).logs_dir)
     return cfg, root
@@ -212,3 +212,20 @@ def platform_file(args: argparse.Namespace, root: Path) -> Path:
     """
     platform = Path(args.platform)
     return platform if platform.is_absolute() else root / platform
+
+
+def overrides_from(args: argparse.Namespace) -> RunOverrides:
+    """Lê as opções globais que a linha de comando montou.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Os argumentos do subcomando.
+
+    Returns
+    -------
+    RunOverrides
+        As opções globais, ou vazias se os argumentos não as trazem.
+    """
+    found = getattr(args, "overrides", NO_OVERRIDES)
+    return found if isinstance(found, RunOverrides) else NO_OVERRIDES

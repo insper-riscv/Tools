@@ -11,7 +11,6 @@ from support import (
     MAP_REGIONS,
     MAP_RESERVED,
     dump_platform,
-    set_override,
     unaligned,
 )
 
@@ -22,6 +21,7 @@ from riscv_tools.memory_map import (
     render_all,
     write_all,
 )
+from riscv_tools.run_overrides import RunOverrides
 
 PLATFORM: dict[str, Any] = {
     "regions": MAP_REGIONS,
@@ -81,7 +81,6 @@ def _profiled(profile: str, **changes: Any) -> dict[str, Any]:
     """Copia a plataforma com um perfil de ``matrix.yaml``."""
     platform = yaml.safe_load(yaml.safe_dump(PLATFORM))
     platform |= {"profile": profile, "profiles": "matrix.yaml", **changes}
-    set_override(None)
     return platform
 
 
@@ -256,9 +255,9 @@ def test_the_profile_gives_the_registers_and_the_switches(
         "constant RVE                 : boolean  := true;",
         "constant ISA_M               : boolean  := true;",
     )
-    set_override("rv32i")
-    files = render_all(_write(tmp_path, small), tmp_path)
-    set_override(None)
+    files = render_all(
+        _write(tmp_path, small), tmp_path, RunOverrides(profile="rv32i")
+    )
     text = files[tmp_path / "out/map_pkg.vhd"]
     _has(
         text,
@@ -289,10 +288,7 @@ def test_the_profile_flag_reaches_the_generated_package(
             "platform.yaml",
         ],
     )
-    try:
-        cli.main()
-    finally:
-        set_override(None)
+    cli.main()
     text = (tmp_path / "out/map_pkg.vhd").read_text()
     assert unaligned(
         "constant RVE                 : boolean  := true;"
@@ -374,7 +370,6 @@ def test_the_tables_hold_a_base_and_a_mask_per_peripheral(
         {"name": "A", "base": "0xB0000000", "size": "4M"},
         {"name": "B", "base": "0xF0000100", "size": "20"},
     ]
-    set_override(None)
     text = _map_package(tmp_path, plat)
     _has(
         text,

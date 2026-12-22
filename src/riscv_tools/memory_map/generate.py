@@ -96,6 +96,7 @@ from riscv_tools.memory_map.parts import direct_vhdl_lines, linked_bytes
 from riscv_tools.memory_map.platform_h import render_platform_h
 from riscv_tools.memory_map.problems import platform_problems
 from riscv_tools.memory_map.symbol_table import symbol_table
+from riscv_tools.run_overrides import NO_OVERRIDES, RunOverrides
 from riscv_tools.runtime_map import cxx as cxx_runtime
 from riscv_tools.runtime_map.freertos import freertos_files
 from riscv_tools.sdram_clock import sdram_clock
@@ -841,7 +842,9 @@ def _generated_files(
     return out
 
 
-def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
+def render_all(
+    platform_file: Path, root: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> dict[Path, str]:
     """Gera todos os arquivos que a plataforma pede.
 
     Parameters
@@ -850,6 +853,8 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
         O YAML da plataforma.
     root : Path
         A raiz do projeto a que os caminhos de `generate` são relativos.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -862,7 +867,7 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
         Se o mapa for inconsistente ou um endereço não for um número
         inteiro de KiB.
     """
-    platform = load_platform(platform_file)
+    platform = load_platform(platform_file, overrides)
     wanted = platform_dict(platform, "generate")
     generics = None
     if needs_profile(platform, wanted):
@@ -897,7 +902,9 @@ def render_all(platform_file: Path, root: Path) -> dict[Path, str]:
     )
 
 
-def write_all(platform_file: Path, root: Path) -> list[Path]:
+def write_all(
+    platform_file: Path, root: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> list[Path]:
     """Escreve os arquivos gerados.
 
     Parameters
@@ -906,20 +913,24 @@ def write_all(platform_file: Path, root: Path) -> list[Path]:
         O YAML da plataforma.
     root : Path
         A raiz do projeto.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
     list of Path
         Os arquivos escritos.
     """
-    files = render_all(platform_file, root)
+    files = render_all(platform_file, root, overrides)
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
     return list(files)
 
 
-def check_all(platform_file: Path, root: Path) -> tuple[int, list[Mismatch]]:
+def check_all(
+    platform_file: Path, root: Path, overrides: RunOverrides = NO_OVERRIDES
+) -> tuple[int, list[Mismatch]]:
     """Compara os arquivos gerados com o que está no disco.
 
     Parameters
@@ -928,6 +939,8 @@ def check_all(platform_file: Path, root: Path) -> tuple[int, list[Mismatch]]:
         O YAML da plataforma.
     root : Path
         A raiz do projeto.
+    overrides : RunOverrides, optional
+        As opções globais da linha de comando (`--profile`, `--memory`).
 
     Returns
     -------
@@ -935,7 +948,7 @@ def check_all(platform_file: Path, root: Path) -> tuple[int, list[Mismatch]]:
         Quantos arquivos foram conferidos e os que faltam ou estão
         desatualizados.
     """
-    files = render_all(platform_file, root)
+    files = render_all(platform_file, root, overrides)
     problems = [
         Mismatch(
             "generate-memory-map",

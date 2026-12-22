@@ -1,16 +1,13 @@
 """Testes dos caminhos de config que o `generate` da plataforma dá."""
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
     dump_platform,
-    set_override,
 )
 from test_config_from_platform import MATRIX
 
@@ -24,14 +21,6 @@ GENERATE: dict[str, Any] = {
     ],
     "boot_ld": {"path": "r/boot.ld"},
 }
-
-
-@pytest.fixture(autouse=True)
-def _no_override() -> Iterator[None]:
-    """Começa cada teste com o perfil da plataforma."""
-    set_override(None)
-    yield
-    set_override(None)
 
 
 def _write(root: Path, generate: dict[str, Any] | None) -> None:

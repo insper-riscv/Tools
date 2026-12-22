@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from riscv_tools import debug_session
-from riscv_tools.cli.common import platform_file, project_root
+from riscv_tools.cli.common import overrides_from, platform_file, project_root
 
 
 def _options(
@@ -144,7 +144,9 @@ def cmd_debug(args: argparse.Namespace) -> None:
     try:
         if not elf.is_file():
             raise ValueError(f"{elf} is not a file")
-        target = debug_session.from_platform(platform_file(args, root))
+        target = debug_session.from_platform(
+            platform_file(args, root), overrides_from(args)
+        )
         if args.march:
             target = replace(target, march=args.march)
         with tempfile.TemporaryDirectory(prefix="riscv-tools-debug-") as tmp:

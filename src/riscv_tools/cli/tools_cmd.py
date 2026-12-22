@@ -15,7 +15,8 @@ from riscv_tools import (
 )
 from riscv_tools import timing_paths as timing_paths_mod
 from riscv_tools.board_schema import SchemaError, read_platform_video
-from riscv_tools.cli.common import platform_file, project_root
+from riscv_tools.cli.common import overrides_from, platform_file, project_root
+from riscv_tools.run_overrides import RunOverrides
 from riscv_tools.settings import load_config
 
 
@@ -185,7 +186,10 @@ def cmd_check_memory_map(args: argparse.Namespace) -> None:
     root = project_root(args)
     platform = platform_file(args, root)
     count, problems = memory_map.check_memory_map(
-        platform, root, require_optional=args.require_optional_checks
+        platform,
+        root,
+        require_optional=args.require_optional_checks,
+        overrides=overrides_from(args),
     )
     findings = board_check.check_platform_file(
         platform, root, accept_inferred_pins=args.accept_inferred_pins
@@ -199,12 +203,16 @@ def cmd_check_memory_map(args: argparse.Namespace) -> None:
         total = len(problems) + len(errors)
         print(f"{total} disagreement(s)", file=sys.stderr)
         sys.exit(1)
-    _report_passed(platform, root, count)
+    _report_passed(platform, root, count, overrides_from(args))
 
 
-def _report_passed(platform: Path, root: Path, count: int) -> None:
+def _report_passed(
+    platform: Path, root: Path, count: int, overrides: RunOverrides
+) -> None:
     """Diz quantas conferências rodaram e nomeia as puladas."""
-    skipped = memory_map.skipped_checks(platform, root) if count else []
+    skipped = (
+        memory_map.skipped_checks(platform, root, overrides) if count else []
+    )
     for check in skipped:
         print(f"SKIPPED {check}", file=sys.stderr)
     note = (
@@ -239,18 +247,20 @@ def cmd_generate_memory_map(args: argparse.Namespace) -> None:
     if not platform.is_absolute():
         platform = root / platform
     try:
-        loaded = _load_checked(platform)
+        loaded = _load_checked(platform, overrides_from(args))
         for note in memory_map.memory_notes(loaded):
             print(f"NOTE {note}", file=sys.stderr)
         if args.check:
-            count, problems = memory_map.check_all(platform, root)
+            count, problems = memory_map.check_all(
+                platform, root, overrides_from(args)
+            )
             if problems:
                 for problem in problems:
                     print(f"MISMATCH {problem}", file=sys.stderr)
                 sys.exit(1)
             print(f"generated files OK: {count} from {platform.name}")
             return
-        written = memory_map.write_all(platform, root)
+        written = memory_map.write_all(platform, root, overrides_from(args))
     except ValueError as error:
         print(f"ERROR {error}", file=sys.stderr)
         sys.exit(1)
@@ -258,7 +268,7 @@ def cmd_generate_memory_map(args: argparse.Namespace) -> None:
         print(f"generated: {path.relative_to(root)}")
 
 
-def _load_checked(platform: Path) -> dict[str, Any]:
+def _load_checked(platform: Path, overrides: RunOverrides) -> dict[str, Any]:
     """Carrega um `platform.yaml` e confere o pedido `io.video` dele.
 
     Parameters
@@ -276,7 +286,7 @@ def _load_checked(platform: Path) -> dict[str, Any]:
     ValueError
         Se o arquivo não é válido ou o pedido de vídeo está errado.
     """
-    loaded = memory_map.load_platform(platform)
+    loaded = memory_map.load_platform(platform, overrides)
     try:
         read_platform_video(loaded)
     except SchemaError as bad:
@@ -302,7 +312,7 @@ def cmd_timing_paths(args: argparse.Namespace) -> None:
     None
         Imprime a tabela e a escreve em args.out quando dado.
     """
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, overrides_from(args))
     root = project_root(args)
     paths = timing_paths_mod.run_timing_paths(
         root / cfg["quartus"]["project_dir"],

@@ -27,6 +27,7 @@ from typing import Any, cast
 from riscv_tools.board_clocks import PLL_INSTANCE
 from riscv_tools.board_inputs import InputError
 from riscv_tools.board_ports import Port
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_choice import sram_split
 from riscv_tools.memory_map.flash_storage import (
     flash_storage,
@@ -134,8 +135,8 @@ def _package(platform: dict[str, Any]) -> str:
     ValueError
         Se a plataforma não declara o pacote.
     """
-    generate = cast(dict[str, Any], platform.get("generate") or {})
-    vhdl = cast(dict[str, Any], generate.get("vhdl") or {})
+    generate = subdict(platform, "generate")
+    vhdl = subdict(generate, "vhdl")
     if "package" not in vhdl:
         raise ValueError("platform: generate.vhdl.package is required")
     return str(vhdl["package"])
@@ -661,7 +662,7 @@ def _region_backend(
     """
     backend, device = external(spec)[region]
     fields = cast(dict[str, Any], spec.platform["memory"][region])
-    latency = cast(dict[str, Any], fields.get("latency") or {})
+    latency = subdict(fields, "latency")
     if region == "instr" and backend == "emulado":
         return flash_backend(spec, fields, latency)
     if region == "data" and backend == "emulado":

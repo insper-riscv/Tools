@@ -12,6 +12,7 @@ from typing import Any, cast
 
 from riscv_tools.board_clocks.eth import eth_requests
 from riscv_tools.board_inputs import BoardInputs, InputError
+from riscv_tools.mapping_access import subdict
 from riscv_tools.memory_map.parts import part_devices
 
 # Nome único da instância do PLL em todos os topos gerados; o `.sdc`
@@ -191,7 +192,7 @@ def _device_memories(inputs: BoardInputs) -> list[str]:
     list of str
         Os valores de `device` dos backends `dispositivo`.
     """
-    memory = cast(dict[str, Any], inputs.platform.get("memory") or {})
+    memory = subdict(inputs.platform, "memory")
     out: list[str] = []
     for region in memory.values():
         if isinstance(region, dict):
@@ -308,7 +309,7 @@ def _mem_roles(
     roles = [ClockRole("mem", mem, 0)]
     if "sdram" in devices:
         _check_cas_latency(inputs, mem, wanted["mem"].get("cas_latency"))
-        memories = cast(dict[str, Any], inputs.board.get("memories") or {})
+        memories = subdict(inputs.board, "memories")
         if "sdram" not in memories:
             raise InputError(
                 "E the platform uses SDRAM and the board has none"
@@ -378,7 +379,7 @@ def clock_plan(
     InputError
         Se falta `clocks.core` ou um relógio passa do limite do chip.
     """
-    wanted = cast(dict[str, Any], inputs.platform.get("clocks") or {})
+    wanted = subdict(inputs.platform, "clocks")
     if "core" not in wanted:
         raise InputError("platform: clocks.core is required")
     board_clocks = cast(dict[str, Any], inputs.board["clocks"])
