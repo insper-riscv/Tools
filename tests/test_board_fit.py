@@ -10,7 +10,6 @@ from catalog_support import (
     write,
     write_catalog,
 )
-from support import check, check_equal
 
 from riscv_tools.board_check import Finding, check_platform, fit_report
 from riscv_tools.board_schema import Catalog
@@ -73,59 +72,57 @@ def _texts(findings: list[Finding]) -> list[str]:
 
 def test_a_reduced_profile_that_fits_gives_no_message(tmp_path: Path) -> None:
     """531 LEs e 35 blocos estão longe da capacidade."""
-    check_equal(_run(tmp_path, _fit_platform(), _board()), [])
+    assert not _run(tmp_path, _fit_platform(), _board())
 
 
 def test_blocks_above_the_capacity_are_an_error(tmp_path: Path) -> None:
     """As memórias e as caches pedem mais do que o dispositivo tem."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(blocks=30)))
-    check_equal(
-        found,
+    assert found == (
         [
             "E emulated memory needs 35 blocks above the 30 available on"
             " 'bd' (utilization 1.17)"
-        ],
+        ]
     )
 
 
 def test_blocks_between_85_and_100_percent_warn(tmp_path: Path) -> None:
     """Perto da capacidade, só o fit decide."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(blocks=40)))
-    check_equal(
-        found,
+    assert found == (
         [
             "W emulated memory needs 35 blocks, 88% of the 40 available on"
             " 'bd'; only the fit decides"
-        ],
+        ]
     )
 
 
 def test_logic_above_the_capacity_is_an_error(tmp_path: Path) -> None:
     """Os termos são 450 + 2 * 8 + 4 * 8 + 33 blocos = 531 LEs."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(logic=400)))
-    check_equal(len(found), 1)
-    check(found[0].startswith("E estimated logic 531 LE exceeds 400 LE"))
+    assert len(found) == 1
+    assert found[0].startswith("E estimated logic 531 LE exceeds 400 LE")
 
 
 def test_logic_near_the_capacity_warns(tmp_path: Path) -> None:
     """531 LEs de 620 são 86 %."""
     found = _texts(_run(tmp_path, _fit_platform(), _board(logic=620)))
-    check_equal(len(found), 1)
-    check(found[0].startswith("W estimated logic 531 LE is 86%"))
+    assert len(found) == 1
+    assert found[0].startswith("W estimated logic 531 LE is 86%")
 
 
 def test_a_platform_without_profile_is_not_estimated(tmp_path: Path) -> None:
     """Plataformas anteriores ao campo profile seguem passando."""
     platform = _fit_platform()
     del platform["profile"]
-    check_equal(_run(tmp_path, platform, _board(logic=1, blocks=1)), [])
+    assert not _run(tmp_path, platform, _board(logic=1, blocks=1))
 
 
 def test_an_invalid_table_is_a_v1_error(tmp_path: Path) -> None:
     """Uma tabela sem a unidade é recusada, não ignorada."""
     found = _run(tmp_path, _fit_platform(), _board(), {"family": "fam"})
-    check_equal([item.rule for item in found], ["V1"])
-    check("calibration of family 'fam'" in found[0].text)
+    assert [item.rule for item in found] == ["V1"]
+    assert "calibration of family 'fam'" in found[0].text
 
 
 @pytest.mark.parametrize("blocks", [100, 30])
@@ -138,13 +135,14 @@ def test_the_capacity_report(tmp_path: Path, blocks: int) -> None:
     )
     if report is None:
         raise AssertionError("no report")
-    check_equal(report["ram_blocks"]["estimated"], 35)
-    check_equal(report["ram_blocks"]["total"], blocks)
-    check_equal(
-        report["logic"],
-        {"estimated": 531, "total": 1000, "utilization": 0.531},
-    )
-    check_equal(len(report["findings"]), len(found))
+    assert report["ram_blocks"]["estimated"] == 35
+    assert report["ram_blocks"]["total"] == blocks
+    assert report["logic"] == {
+        "estimated": 531,
+        "total": 1000,
+        "utilization": 0.531,
+    }
+    assert len(report["findings"]) == len(found)
 
 
 @pytest.mark.parametrize(
@@ -162,8 +160,8 @@ def test_a_zero_capacity_has_no_utilization(
     )
     if report is None:
         raise AssertionError("no report")
-    check_equal(report[resource]["utilization"], None)
-    check_equal([item.level for item in found], ["E"])
+    assert report[resource]["utilization"] is None
+    assert [item.level for item in found] == ["E"]
 
 
 @pytest.mark.parametrize("base", ["rv64i", "rv64e"])
@@ -172,14 +170,14 @@ def test_a_rv64_profile_is_a_lower_bound(tmp_path: Path, base: str) -> None:
     platform = _fit_platform()
     platform["profile"] = f"{base}_zicsr"
     found = _run(tmp_path, platform, _board())
-    check_equal([(item.rule, item.level) for item in found], [("V18", "W")])
-    check(f"no measurement for core.{base};" in found[0].text, found[0].text)
+    assert [(item.rule, item.level) for item in found] == [("V18", "W")]
+    assert f"no measurement for core.{base};" in found[0].text, found[0].text
     report, _ = fit_report(platform, "bd", Catalog.for_root(tmp_path))
     if report is None:
         raise AssertionError("no report")
-    check_equal(report["missing"], [f"core.{base}"])
+    assert report["missing"] == [f"core.{base}"]
     # Os 531 do perfil RV32I menos os 400 do núcleo.
-    check_equal(report["logic"]["estimated"], 131)
+    assert report["logic"]["estimated"] == 131
 
 
 def test_no_report_without_the_table(tmp_path: Path) -> None:
@@ -189,5 +187,5 @@ def test_no_report_without_the_table(tmp_path: Path) -> None:
     report, found = fit_report(
         _fit_platform(), "bd", Catalog.for_root(tmp_path)
     )
-    check_equal(report, None)
-    check_equal(found, [])
+    assert report is None
+    assert not found

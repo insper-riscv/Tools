@@ -16,7 +16,6 @@ from cxx_support import MEMORY_MAP, RUNTIME, SPECS, has_libstdcxx
 from support import (
     GCC,
     ISA,
-    check_equal,
     dump_platform,
     has_picolibc,
 )
@@ -293,7 +292,7 @@ def _run(
 )
 def test_cxx_programs_run(tmp_path: Path, name: str, variant: str) -> None:
     """Construtores, chamadas virtuais, new, delete e os contêineres."""
-    check_equal(_run(tmp_path, name, variant), 0)
+    assert _run(tmp_path, name, variant) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
@@ -301,18 +300,17 @@ def test_throw_and_catch_run_the_destructors(
     tmp_path: Path, variant: str
 ) -> None:
     """O unwinder acha os frames que os objetos de partida registram."""
-    check_equal(_run(tmp_path, "throw_catch", variant), 0)
+    assert _run(tmp_path, "throw_catch", variant) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_no_exceptions_no_rtti_runs(tmp_path: Path, variant: str) -> None:
     """Com as opções que economizam espaço, ainda linka e roda."""
-    check_equal(
+    assert (
         _run(
             tmp_path, "no_exceptions", variant, "-fno-exceptions", "-fno-rtti"
-        ),
-        0,
-    )
+        )
+    ) == 0
 
 
 def test_a_variant_without_libstdcxx_is_refused() -> None:
@@ -326,10 +324,7 @@ def test_a_variant_without_libstdcxx_is_refused() -> None:
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_cxx_links_without_a_specs_file(tmp_path: Path, variant: str) -> None:
     """Só com `libc: picolibc` e `cxx` a exceção também é capturada."""
-    check_equal(
-        _run(tmp_path, "throw_catch", variant, own_specs=False),
-        0,
-    )
+    assert _run(tmp_path, "throw_catch", variant, own_specs=False) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
@@ -341,18 +336,17 @@ def test_an_allocation_beyond_the_ram_fails_as_cxx_says(
     tmp_path: Path, name: str, variant: str
 ) -> None:
     """`new` lança, `nothrow` dá nulo e `malloc` define ENOMEM."""
-    check_equal(_run(tmp_path, name, variant), 0)
+    assert _run(tmp_path, name, variant) == 0
 
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_the_heap_ends_with_the_ram(tmp_path: Path, variant: str) -> None:
     """Uma RAM de 64 KiB dá alguns blocos de 1 KiB, menos de 64."""
-    check_equal(
+    assert (
         _run(
             tmp_path,
             "heap_ends_with_the_ram",
             variant,
             platform=_small_ram(),
-        ),
-        0,
-    )
+        )
+    ) == 0

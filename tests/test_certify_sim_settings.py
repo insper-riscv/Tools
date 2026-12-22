@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal
 
 from riscv_tools import sim_runner
 from riscv_tools.certify import core
@@ -77,16 +76,15 @@ def test_the_sim_section_reaches_the_certification_run(
         run_files={"init.hex": "{hex_path}"},
         env={"BOOT": "{boot_memory_hex_path}", "MIF": "{mif_path}"},
     )
-    check_equal(
-        seen["vhdl_sources"], [str(tmp_path / "vendor_dir" / "top.vhd")]
-    )
-    check_equal(seen["ghdl_flags"], ["-fsynopsys"])
-    check(list(Path(seen["libraries_dir"]).glob("vendor_lib*.cf")))
-    check_equal(seen["run_files"], {"init.hex": tmp_path / "a.instr.hex"})
-    check_equal(
-        seen["extra_env"], {"BOOT": str(tmp_path / "a.boot.hex"), "MIF": ""}
-    )
-    check_equal(seen["parameters"], {"KEPT": str(tmp_path / "a.instr.hex")})
+    assert seen["vhdl_sources"] == [str(tmp_path / "vendor_dir" / "top.vhd")]
+    assert seen["ghdl_flags"] == ["-fsynopsys"]
+    assert list(Path(seen["libraries_dir"]).glob("vendor_lib*.cf"))
+    assert seen["run_files"] == {"init.hex": tmp_path / "a.instr.hex"}
+    assert seen["extra_env"] == {
+        "BOOT": str(tmp_path / "a.boot.hex"),
+        "MIF": "",
+    }
+    assert seen["parameters"] == {"KEPT": str(tmp_path / "a.instr.hex")}
 
 
 def test_a_run_file_of_an_image_act4_does_not_write_is_refused(

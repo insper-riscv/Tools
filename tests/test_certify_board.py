@@ -6,7 +6,7 @@ from typing import Any, cast
 
 import pytest
 from certify_support import fake_sdram
-from support import build_elf, check_equal, check_in
+from support import build_elf
 
 from riscv_tools import flash_image, rom_writer
 from riscv_tools.certify import board, flash
@@ -19,9 +19,9 @@ SDRAM_BASE = 0x40000000
 def test_flash_stub_words() -> None:
     """Palavras do stub da FLASH."""
     fence_i, lui_t0, jr_t0 = flash.flash_stub_words(SDRAM_BASE)
-    check_equal(fence_i, 0x0000100F)
-    check_equal(lui_t0, 0x400002B7)  # lui t0, 0x40000
-    check_equal(jr_t0, 0x00028067)  # jalr x0, 0(t0)
+    assert fence_i == 0x0000100F
+    assert lui_t0 == 0x400002B7  # lui t0, 0x40000
+    assert jr_t0 == 0x00028067  # jalr x0, 0(t0)
 
 
 def test_flash_stub_rejects_an_unaligned_base() -> None:
@@ -35,8 +35,8 @@ def test_elf_symbol(tmp_path: Path) -> None:
     elf = tmp_path / "t.elf"
     symbols = {"tohost": 0x400FFFE0, "main": 0x40000010}
     elf.write_bytes(build_elf([(SDRAM_BASE, bytes(8))], symbols))
-    check_equal(elf_symbol(elf, "tohost"), 0x400FFFE0)
-    check_equal(elf_symbol(elf, "main"), 0x40000010)
+    assert elf_symbol(elf, "tohost") == 0x400FFFE0
+    assert elf_symbol(elf, "main") == 0x40000010
     with pytest.raises(KeyError):
         elf_symbol(elf, "absent")
 
@@ -49,7 +49,7 @@ def test_image_words_stop_before_tohost(tmp_path: Path) -> None:
     segments = [(SDRAM_BASE, code), (SDRAM_BASE + 0x20, htif)]
     elf.write_bytes(build_elf(segments, {"tohost": SDRAM_BASE + 0x20}))
     # o segmento HTIF começa em tohost e fica fora da imagem
-    check_equal(flash.image_words(elf, SDRAM_BASE), [0x03020100, 0x07060504])
+    assert flash.image_words(elf, SDRAM_BASE) == [0x03020100, 0x07060504]
 
 
 def test_display_follows_each_elf(
@@ -103,11 +103,11 @@ def test_display_follows_each_elf(
     result = board.run_suite_on_board(
         cfg, tmp_path, tmp_path / "b", cast(JtagLink, None), build=False
     )
-    check_equal(result, {"a": True, "b": False, "c": None})
-    check_equal(writes, [0xAC0001, 0xAC0002, 0xAC0003])
+    assert result == {"a": True, "b": False, "c": None}
+    assert writes == [0xAC0001, 0xAC0002, 0xAC0003]
     # limpa no início, depois ligada pelo ELF que falhou e pelo que
     # estourou o tempo
-    check_equal(flags, [False, True, True])
+    assert flags == [False, True, True]
 
 
 def test_flash_stub_sits_at_rom_base(
@@ -136,8 +136,8 @@ def test_flash_stub_sits_at_rom_base(
         )
     }
     first = flash.flash_stub_words(SDRAM_BASE)[0]
-    check_equal(data[0x800 // 4], first)
-    check_equal(data.get(0, 0), 0)
+    assert data[0x800 // 4] == first
+    assert data.get(0, 0) == 0
 
 
 def _written_as(
@@ -179,21 +179,20 @@ def test_run_elf_flash_follows_the_write_method(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """O editor de memória exige o pulso de fromhost e o loader não."""
-    check_equal(
-        _written_as(monkeypatch, tmp_path, "mem_edit"),
-        ["write:mem_edit", "pulse"],
-    )
-    check_equal(
-        _written_as(monkeypatch, tmp_path, "jtag_loader"),
-        ["write:jtag_loader"],
-    )
+    assert _written_as(monkeypatch, tmp_path, "mem_edit") == [
+        "write:mem_edit",
+        "pulse",
+    ]
+    assert _written_as(monkeypatch, tmp_path, "jtag_loader") == [
+        "write:jtag_loader"
+    ]
 
 
 def test_bank_stub_words_jump_to_the_entry() -> None:
     """O payload do banco é lui t0 e jalr x0 para a entrada."""
-    check_equal(flash.bank_stub_words(0x1200), [0x000012B7, 0x20028067])
+    assert flash.bank_stub_words(0x1200) == [0x000012B7, 0x20028067]
     # parte baixa com o bit de sinal ligado gera carry na parte alta
-    check_equal(flash.bank_stub_words(0x1800), [0x000022B7, 0x80028067])
+    assert flash.bank_stub_words(0x1800) == [0x000022B7, 0x80028067]
 
 
 def test_bank_image_wraps_the_code_in_a_valid_bank() -> None:
@@ -204,16 +203,15 @@ def test_bank_image_wraps_the_code_in_a_valid_bank() -> None:
         }
     }
     image, base = flash.bank_image(cfg, b"\xaa" * 8, 0x1200)
-    check_equal(base, 0x1000)
-    check_equal(len(image), 0x200 + 8)
-    check_equal(image[0x200:], b"\xaa" * 8)
+    assert base == 0x1000
+    assert len(image) == 0x200 + 8
+    assert image[0x200:] == b"\xaa" * 8
     header = flash_image.parse_header(image[:0x100])
-    check_equal(header.size, 8)
-    check_equal(
-        image[0x100:0x108],
+    assert header.size == 8
+    assert image[0x100:0x108] == (
         b"".join(
             w.to_bytes(4, "little") for w in flash.bank_stub_words(0x1200)
-        ),
+        )
     )
 
 
@@ -248,9 +246,9 @@ def test_flash_code_of_a_bank_starts_at_the_storage_origin(
         },
     }
     image = board.flash_code(cfg, elf, SDRAM_BASE)
-    check_equal(len(image), 0x1200 + 16)
-    check_equal(image[0x1200:], code)
-    check_equal(image[:0x1000], bytes(0x1000))
+    assert len(image) == 0x1200 + 16
+    assert image[0x1200:] == code
+    assert image[:0x1000] == bytes(0x1000)
 
 
 def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
@@ -287,10 +285,10 @@ def test_an_elf_over_the_flash_fails_and_the_suite_goes_on(
     result = board.run_suite_on_board(
         cfg, tmp_path, tmp_path / "b", cast(JtagLink, None)
     )
-    check_equal(result, {"big": False, "small": True})
+    assert result == {"big": False, "small": True}
     out = capsys.readouterr().out
-    check_in("big: FAIL (not run:", out)
-    check_in("small: PASS", out)
+    assert "big: FAIL (not run:" in out
+    assert "small: PASS" in out
 
 
 def test_flash_stub_counts_from_the_storage_origin(
@@ -312,4 +310,4 @@ def test_flash_stub_counts_from_the_storage_origin(
         }
     }
     flash.write_flash_stub(cast(JtagLink, None), cfg, tmp_path, SDRAM_BASE)
-    check_in("DEPTH=4;", written[0].read_text())
+    assert "DEPTH=4;" in written[0].read_text()

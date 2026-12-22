@@ -186,8 +186,8 @@ def project_of(root: Path, platform: str = PLATFORM) -> Path:
     write(workspace / "Platform/paths.yaml", "repository: Platform\n")
     write(
         root / "project.yaml",
-        "name: X\nslug: x\nboard: de2-115\nrepo: hardware\n"
-        f"platform: {FOLDER}\n",
+        f"name: X\nslug: x\nboard: de2-115\nrepo: hardware\nplatform: "
+        f"{FOLDER}\n",
     )
     write(root / "README.md", "Projeto criado por `riscv-tools new-project`.")
     write(

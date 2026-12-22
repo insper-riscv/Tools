@@ -399,7 +399,7 @@ def check_not_equal(actual: object, other: object, message: str = "") -> None:
         raise AssertionError(_detail(message, f"{actual!r} == {other!r}"))
 
 
-def _unaligned(text: str) -> str:
+def unaligned(text: str) -> str:
     """Tira o espaço antes dos dois-pontos das declarações VHDL."""
     return re.sub(r"(constant \w+|^\w+) +:", r"\1 :", text, flags=re.M)
 
@@ -433,7 +433,7 @@ def check_in(
     """
     if isinstance(item, str) and isinstance(container, str):
         # O alinhamento das declarações VHDL não é o que se confere.
-        _check_text(_unaligned(item), _unaligned(container), message)
+        _check_text(unaligned(item), unaligned(container), message)
         return
     if item not in container:
         raise AssertionError(

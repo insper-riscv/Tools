@@ -8,9 +8,6 @@ import yaml
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
-    check_equal,
-    check_in,
-    check_not_in,
     dump_platform,
 )
 from test_config_pkg import MATRIX as CONFIG_PKG_MATRIX
@@ -68,8 +65,7 @@ def _platform(root: Path) -> Path:
 def test_memory_and_widths_come_from_the_map(tmp_path: Path) -> None:
     """Palavras, bases, palavras HTIF e larguras são derivadas."""
     config = config_from_platform(_platform(tmp_path))
-    check_equal(
-        config["memory"],
+    assert config["memory"] == (
         {
             "boot_memory_base": 0,
             "boot_memory_words": 512,
@@ -79,25 +75,23 @@ def test_memory_and_widths_come_from_the_map(tmp_path: Path) -> None:
             "data_words": 40960,
             "tohost_addr": 0x2FFE8,
             "fromhost_addr": 0x2FFF0,
-        },
+        }
     )
-    check_equal(config["isa"], {"base": "i"})
-    check_equal(
-        config["sim"]["env"],
+    assert config["isa"] == {"base": "i"}
+    assert config["sim"]["env"] == (
         {
             "TOHOST_ADDR": "0x0002FFE8",
             "STDOUT_ADDR": "0x0002FBE0",
-        },
+        }
     )
-    check_equal(
-        config["sim"]["parameters"],
+    assert config["sim"]["parameters"] == (
         {
             "boot_memory_addr_width": "9",
             "instr_addr_width": "13",
             "data_addr_width": "16",
-        },
+        }
     )
-    check_not_in("config_pkg", config["sim"])
+    assert "config_pkg" not in config["sim"]
 
 
 def test_the_map_wins_over_what_the_config_says(tmp_path: Path) -> None:
@@ -116,9 +110,9 @@ def test_the_map_wins_over_what_the_config_says(tmp_path: Path) -> None:
         )
     )
     merged = read_config(tmp_path / "config.yaml")
-    check_equal(merged["memory"]["data_words"], 40960)
-    check_equal(merged["memory"]["other"], 7)
-    check_not_in("memory_map", merged)
+    assert merged["memory"]["data_words"] == 40960
+    assert merged["memory"]["other"] == 7
+    assert "memory_map" not in merged
 
 
 def test_the_override_replaces_the_profile_of_the_platform(
@@ -128,9 +122,9 @@ def test_the_override_replaces_the_profile_of_the_platform(
     path = _platform(tmp_path)
     set_override("rv32e")
     config = config_from_platform(path)
-    check_equal(config["isa"], {"base": "e"})
+    assert config["isa"] == {"base": "e"}
     for generic in ("HAS_E", "ISA_M"):
-        check_not_in(generic, config["sim"]["parameters"])
+        assert generic not in config["sim"]["parameters"]
 
 
 def test_a_name_outside_the_specification_is_rejected(
@@ -178,8 +172,8 @@ def test_the_letter_format_picks_the_base(tmp_path: Path) -> None:
     ):
         set_override(name)
         config = config_from_platform(path)
-        check_equal(config["isa"], {"base": base})
-        check_not_in("HAS_E", config["sim"]["parameters"])
+        assert config["isa"] == {"base": base}
+        assert "HAS_E" not in config["sim"]["parameters"]
 
 
 def test_the_profile_reaches_the_core_through_the_config_pkg(
@@ -196,8 +190,8 @@ def test_the_profile_reaches_the_core_through_the_config_pkg(
     ):
         set_override(name)
         text = config_from_platform(path)["sim"]["config_pkg"]
-        check_in(f"constant RVE : boolean := {base_e};", text)
-        check_in("constant ISA_M             : boolean := true;", text)
+        assert f"constant RVE : boolean := {base_e};" in text
+        assert "constant ISA_M             : boolean := true;" in text
 
 
 def test_the_letter_format_rejects_a_name_with_no_letter(
@@ -224,18 +218,17 @@ def test_the_flash_banks_of_the_map_reach_the_config(tmp_path: Path) -> None:
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(platform))
     config = config_from_platform(path)
-    check_equal(
-        config["instr_banks"]["banks"],
+    assert config["instr_banks"]["banks"] == (
         [
             {"name": "A", "base": 0x1000, "size": 124 * 1024},
             {"name": "B", "base": 0x20000, "size": 128 * 1024},
-        ],
+        ]
     )
 
 
 def test_a_map_without_banks_adds_no_flash_key(tmp_path: Path) -> None:
     """Uma plataforma de imagem única não tem `flash` no config."""
-    check_not_in("instr_banks", config_from_platform(_platform(tmp_path)))
+    assert "instr_banks" not in config_from_platform(_platform(tmp_path))
 
 
 def test_a_flash_at_a_high_address_gives_its_storage_origin(
@@ -254,5 +247,5 @@ def test_a_flash_at_a_high_address_gives_its_storage_origin(
     changes = {"regions": [boot, moved, high], "reserved": words}
     path.write_text(dump_platform(PLATFORM | changes))
     config = config_from_platform(path)
-    check_equal(config["memory"]["instr_origin"], 0x800)
-    check_equal(config["sim"]["parameters"]["INSTR_STORAGE_ORIGIN_KIB"], "2")
+    assert config["memory"]["instr_origin"] == 0x800
+    assert config["sim"]["parameters"]["INSTR_STORAGE_ORIGIN_KIB"] == "2"

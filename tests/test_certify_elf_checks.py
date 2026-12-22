@@ -4,7 +4,7 @@ import struct
 from pathlib import Path
 
 import pytest
-from support import build_elf, check_equal
+from support import build_elf
 
 from riscv_tools.certify.segments import load_segments
 from riscv_tools.certify.symbols import elf_symbol
@@ -64,4 +64,4 @@ def test_a_defined_symbol_is_still_read(tmp_path: Path) -> None:
     """A verificação não muda um ELF válido."""
     elf = tmp_path / "t.elf"
     elf.write_bytes(build_elf([(0, b"\0")], {"tohost": 8}))
-    check_equal(elf_symbol(elf, "tohost"), 8)
+    assert elf_symbol(elf, "tohost") == 8

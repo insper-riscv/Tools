@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 import yaml
 from debug_support import write_debug_platform
-from support import check_equal, check_in, write_de0cv, write_full_matrix
+from support import write_de0cv, write_full_matrix
 from trace_support import BASE, words, write_elf
 
 from riscv_tools.memory_map.config_pkg import render_variant
@@ -67,7 +67,7 @@ def test_the_debug_session_accepts_the_parameters(tmp_path: Path) -> None:
         "platform.yaml",
         "--files-only",
     )
-    check_equal(done.returncode, 0, done.stderr)
+    assert done.returncode == 0, done.stderr
 
 
 def test_the_decoder_accepts_the_parameters(tmp_path: Path) -> None:
@@ -89,8 +89,8 @@ def test_the_decoder_accepts_the_parameters(tmp_path: Path) -> None:
         "--input",
         "trace.bin",
     )
-    check_equal(done.returncode, 0, done.stderr)
-    check_in(f"{BASE:#x}", done.stdout)
+    assert done.returncode == 0, done.stderr
+    assert f"{BASE:#x}" in done.stdout
 
 
 @pytest.mark.parametrize(

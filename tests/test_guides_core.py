@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import check, check_equal, check_in
 
 from riscv_tools import guides
 from riscv_tools.cli.parser import main
@@ -60,16 +59,16 @@ def _bin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_a_folder_without_git_is_a_wrong_use(tmp_path: Path) -> None:
     """Sem `.git` o status é 2 e o motivo é dito."""
     report = guides.check_guides(tmp_path)
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in("not a git repository", report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert "not a git repository" in report.problems[0]
 
 
 def test_an_unknown_language_is_a_wrong_use(tmp_path: Path) -> None:
     """Um nome fora da lista de linguagens dá status 2."""
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     report = guides.check_guides(root, ["cobol"])
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in("cobol", report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert "cobol" in report.problems[0]
 
 
 def test_a_missing_tool_is_status_3_and_is_named(
@@ -79,9 +78,9 @@ def test_a_missing_tool_is_status_3_and_is_named(
     del bin_dir
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     report = guides.check_guides(root)
-    check_equal(report.status, guides.EXIT_MISSING_TOOL)
-    check_in("shellcheck (needed by bash)", " ".join(report.problems))
-    check_in("shfmt (needed by bash)", " ".join(report.problems))
+    assert report.status == guides.EXIT_MISSING_TOOL
+    assert "shellcheck (needed by bash)" in " ".join(report.problems)
+    assert "shfmt (needed by bash)" in " ".join(report.problems)
 
 
 def test_a_language_the_repository_lacks_needs_no_tool(
@@ -91,7 +90,7 @@ def test_a_language_the_repository_lacks_needs_no_tool(
     del bin_dir
     root = _repository(tmp_path / "r", {"notes.txt": "x\n"})
     report = guides.check_guides(root)
-    check_equal(report.status, guides.EXIT_OK)
+    assert report.status == guides.EXIT_OK
 
 
 def test_violations_are_status_1_and_clean_is_status_0(
@@ -104,13 +103,12 @@ def test_violations_are_status_1_and_clean_is_status_0(
     _shfmt(bin_dir, "exit 0")
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     report = guides.check_guides(root)
-    check_equal(report.status, guides.EXIT_VIOLATIONS)
-    check_equal(
-        [(v.tool, v.path, v.line, v.code) for v in report.violations],
-        [("shellcheck", "a.sh", 1, "SC2086")],
-    )
+    assert report.status == guides.EXIT_VIOLATIONS
+    assert [(v.tool, v.path, v.line, v.code) for v in report.violations] == [
+        ("shellcheck", "a.sh", 1, "SC2086")
+    ]
     _tool(bin_dir, "shellcheck", "exit 0")
-    check_equal(guides.check_guides(root).status, guides.EXIT_OK)
+    assert guides.check_guides(root).status == guides.EXIT_OK
 
 
 def test_a_tool_that_fails_with_no_known_line_keeps_its_tail(
@@ -121,8 +119,8 @@ def test_a_tool_that_fails_with_no_known_line_keeps_its_tail(
     _shfmt(bin_dir, "exit 0")
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     report = guides.check_guides(root)
-    check_equal(report.violations[0].code, "exit")
-    check_equal(report.violations[0].message, "boom")
+    assert report.violations[0].code == "exit"
+    assert report.violations[0].message == "boom"
 
 
 def test_a_script_longer_than_the_limit_is_reported(
@@ -137,7 +135,7 @@ def test_a_script_longer_than_the_limit_is_reported(
     )
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     found = guides.check_guides(root).violations
-    check_equal([(v.tool, v.code) for v in found], [("bash-length", "length")])
+    assert [(v.tool, v.code) for v in found] == [("bash-length", "length")]
 
 
 def test_fix_runs_the_formatter_before_checking(
@@ -150,8 +148,8 @@ def test_fix_runs_the_formatter_before_checking(
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     guides.check_guides(root, fix=True)
     calls = log.read_text().splitlines()
-    check_in("-w a.sh", calls[0])
-    check_in("-l a.sh", calls[1])
+    assert "-w a.sh" in calls[0]
+    assert "-l a.sh" in calls[1]
 
 
 def test_list_shows_the_tools_without_running_them(
@@ -161,9 +159,9 @@ def test_list_shows_the_tools_without_running_them(
     del bin_dir
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     report = guides.check_guides(root, only_list=True)
-    check_equal(report.tools, {"bash": BASH_TOOLS})
-    check_in("missing shellcheck", " ".join(report.problems))
-    check_equal(report.violations, [])
+    assert report.tools == {"bash": BASH_TOOLS}
+    assert "missing shellcheck" in " ".join(report.problems)
+    assert not report.violations
 
 
 def test_markdown_runs_in_process_without_any_tool(
@@ -173,8 +171,8 @@ def test_markdown_runs_in_process_without_any_tool(
     del bin_dir
     root = _repository(tmp_path / "r", {"docs/a.md": "# T — x\n"})
     report = guides.check_guides(root, ["markdown"])
-    check_equal(report.status, guides.EXIT_VIOLATIONS)
-    check_in("no-em-dash", {v.code for v in report.violations})
+    assert report.status == guides.EXIT_VIOLATIONS
+    assert "no-em-dash" in {v.code for v in report.violations}
 
 
 def test_third_party_files_are_left_out(tmp_path: Path) -> None:
@@ -188,7 +186,7 @@ def test_third_party_files_are_left_out(tmp_path: Path) -> None:
         },
     )
     report = guides.check_guides(root, ["markdown"])
-    check_equal(report.status, guides.EXIT_OK)
+    assert report.status == guides.EXIT_OK
 
 
 def test_a_local_copy_that_differs_from_the_guide_is_refused(
@@ -200,8 +198,8 @@ def test_a_local_copy_that_differs_from_the_guide_is_refused(
         {".clang-format": "BasedOnStyle: LLVM\n", "a.c": "int x;\n"},
     )
     report = guides.check_guides(root)
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in(".clang-format differs", report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert ".clang-format differs" in report.problems[0]
 
 
 def test_a_local_copy_equal_to_the_guide_is_accepted(tmp_path: Path) -> None:
@@ -213,7 +211,7 @@ def test_a_local_copy_equal_to_the_guide_is_accepted(tmp_path: Path) -> None:
         {".clang-format": reference.read_text(), "a.c": "int x;\n"},
     )
     report = guides.check_guides(root, only_list=True)
-    check_equal(report.status, guides.EXIT_OK)
+    assert report.status == guides.EXIT_OK
 
 
 def test_a_rule_set_in_pyproject_is_refused(tmp_path: Path) -> None:
@@ -226,10 +224,8 @@ def test_a_rule_set_in_pyproject_is_refused(tmp_path: Path) -> None:
         tmp_path / "r", {"pyproject.toml": text, "a.py": "x = 1\n"}
     )
     report = guides.check_guides(root)
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_equal(
-        report.problems, ["pyproject.toml [tool.ruff.lint] sets select"]
-    )
+    assert report.status == guides.EXIT_USAGE
+    assert report.problems == ["pyproject.toml [tool.ruff.lint] sets select"]
 
 
 def test_the_environment_chooses_the_folder_of_the_guides(
@@ -238,16 +234,16 @@ def test_the_environment_chooses_the_folder_of_the_guides(
     """`ORG_GUIDES_DIR` vale mais; sem ela, a cópia do pacote."""
     (tmp_path / "referencias").mkdir()
     monkeypatch.setenv(config.ENVIRONMENT, str(tmp_path))
-    check_equal(config.guides_folder(), (tmp_path, False))
+    assert config.guides_folder() == (tmp_path, False)
     monkeypatch.setenv(config.ENVIRONMENT, str(tmp_path / "none"))
-    check_equal(config.guides_folder(), (config.PACKAGED, True))
+    assert config.guides_folder() == (config.PACKAGED, True)
 
 
 def test_shfmt_options_come_from_the_editorconfig() -> None:
     """O `.editorconfig` de referência dá `-i 2 -ln bash -ci -bn`."""
     guide, _packaged = config.guides_folder()
     flags = bash.shfmt_flags(guide / "referencias" / "bash" / ".editorconfig")
-    check_equal(flags, ["-i", "2", "-ln", "bash", "-ci", "-bn"])
+    assert flags == ["-i", "2", "-ln", "bash", "-ci", "-bn"]
 
 
 def test_the_command_prints_json_and_exits_with_the_status(
@@ -264,11 +260,11 @@ def test_the_command_prints_json_and_exits_with_the_status(
     monkeypatch.setattr(sys, "argv", ["riscv-tools", f"--root={root}", *words])
     with pytest.raises(SystemExit) as stop:
         main()
-    check_equal(stop.value.code, guides.EXIT_VIOLATIONS)
+    assert stop.value.code == guides.EXIT_VIOLATIONS
     data = json.loads(capsys.readouterr().err)
-    check_equal(data["status"], 1)
-    check_in("markdown/markdown-style", data["summary"])
-    check(data["packaged"])
+    assert data["status"] == 1
+    assert "markdown/markdown-style" in data["summary"]
+    assert data["packaged"]
 
 
 def test_a_git_that_cannot_list_is_a_wrong_use(
@@ -282,8 +278,8 @@ def test_a_git_that_cannot_list_is_a_wrong_use(
     refuse.chmod(0o755)
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
     report = guides.check_guides(root, ["markdown"])
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in("dubious ownership", report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert "dubious ownership" in report.problems[0]
 
 
 def test_a_repository_with_no_tracked_file_is_a_wrong_use(
@@ -292,8 +288,8 @@ def test_a_repository_with_no_tracked_file_is_a_wrong_use(
     """Não haver o que conferir é dito, não contado como sucesso."""
     root = _repository(tmp_path / "r", {})
     report = guides.check_guides(root)
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in("tracks no file", report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert "tracks no file" in report.problems[0]
 
 
 def test_the_ci_folder_is_covered_and_other_hidden_ones_are_not(
@@ -311,13 +307,12 @@ def test_the_ci_folder_is_covered_and_other_hidden_ones_are_not(
         },
     )
     found = guide_files(root)
-    check_equal(
-        found["bash"],
+    assert found["bash"] == (
         [
             ".github/actions/plan/plan.sh",
             ".github/scripts/ci.sh",
             "scripts/run.sh",
-        ],
+        ]
     )
 
 
@@ -337,8 +332,8 @@ def test_clippy_runs_with_the_reference_folder(
         tmp_path / "r", {"a.rs": "fn main() {}\n", "Cargo.toml": ""}
     )
     report = guides.check_guides(root, ["rust"])
-    check_equal(report.status, guides.EXIT_OK)
-    check_in("referencias/rust", seen.read_text())
+    assert report.status == guides.EXIT_OK
+    assert "referencias/rust" in seen.read_text()
 
 
 def test_the_list_in_json_is_only_json(
@@ -356,7 +351,7 @@ def test_the_list_in_json_is_only_json(
     with pytest.raises(SystemExit):
         main()
     data = json.loads(capsys.readouterr().out)
-    check_equal(data["tools"], {"bash": BASH_TOOLS})
+    assert data["tools"] == {"bash": BASH_TOOLS}
 
 
 def test_vhdl_violations_are_told_one_by_one(tmp_path: Path) -> None:
@@ -371,8 +366,8 @@ def test_vhdl_violations_are_told_one_by_one(tmp_path: Path) -> None:
         },
     )
     found = guides.check_guides(root, ["vhdl"]).violations
-    check_equal({v.path for v in found}, {"src/a.vhd"})
-    check(all(v.line > 0 and v.code != "exit" for v in found))
+    assert {v.path for v in found} == {"src/a.vhd"}
+    assert all(v.line > 0 and v.code != "exit" for v in found)
 
 
 @pytest.mark.parametrize(
@@ -402,8 +397,8 @@ def test_every_local_copy_that_differs_is_refused(
         tmp_path / "r", {name: "own = 1\n", sources[name]: "x\n"}
     )
     report = guides.check_guides(root)
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in(f"{name} differs", report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert f"{name} differs" in report.problems[0]
 
 
 def test_a_listing_of_shfmt_counts_even_with_status_0(
@@ -414,7 +409,7 @@ def test_a_listing_of_shfmt_counts_even_with_status_0(
     _shfmt(bin_dir, 'case "$*" in *" -l "*) echo a.sh;; esac')
     root = _repository(tmp_path / "r", {"a.sh": SCRIPT})
     found = guides.check_guides(root).violations
-    check_equal([(v.tool, v.path) for v in found], [("shfmt", "a.sh")])
+    assert [(v.tool, v.path) for v in found] == [("shfmt", "a.sh")]
 
 
 def test_dart_tools_run_without_a_time_limit(
@@ -430,8 +425,8 @@ def test_dart_tools_run_without_a_time_limit(
     monkeypatch.setattr(dart, "run_tool", record)
     _tool(bin_dir, "dart", "exit 0")
     root = _repository(tmp_path / "r", {"pubspec.yaml": "name: a\n"})
-    check_equal(guides.check_guides(root, ["dart"]).status, guides.EXIT_OK)
-    check_equal(limits, [NO_LIMIT])
+    assert guides.check_guides(root, ["dart"]).status == guides.EXIT_OK
+    assert limits == [NO_LIMIT]
 
 
 def test_a_vhdl_file_outside_the_sources_is_checked(tmp_path: Path) -> None:
@@ -446,7 +441,7 @@ def test_a_vhdl_file_outside_the_sources_is_checked(tmp_path: Path) -> None:
         },
     )
     found = guides.check_guides(root, ["vhdl"]).violations
-    check_equal({v.path for v in found}, {"rtl/a.vhd"})
+    assert {v.path for v in found} == {"rtl/a.vhd"}
 
 
 def test_the_vsg_reads_the_configuration_of_the_guides(
@@ -462,13 +457,13 @@ def test_the_vsg_reads_the_configuration_of_the_guides(
     text = "entity foo is\n  port (i_a : in bit);\nend entity;\n"
     root = _repository(tmp_path / "r", {"src/a.vhd": text})
     seen = guides.check_guides(root, ["vhdl"]).violations
-    check(any("zz_" in v.message for v in seen))
+    assert any("zz_" in v.message for v in seen)
     other = _repository(
         tmp_path / "o", {"src/a.vhd": text, "vsg.yaml": "rule: {}\n"}
     )
     report = guides.check_guides(other, ["vhdl"])
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in("vsg.yaml differs", report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert "vsg.yaml differs" in report.problems[0]
 
 
 @pytest.mark.parametrize(
@@ -486,8 +481,8 @@ def test_a_manifest_that_cannot_be_accepted_is_a_wrong_use(
         tmp_path / "r", {"a.py": "x = 1\n", "pyproject.toml": manifest}
     )
     report = guides.check_guides(root, ["python"])
-    check_equal(report.status, guides.EXIT_USAGE)
-    check_in(problem, report.problems[0])
+    assert report.status == guides.EXIT_USAGE
+    assert problem in report.problems[0]
 
 
 def test_arguments_for_a_check_without_a_command_are_refused(
@@ -503,4 +498,4 @@ def test_arguments_for_a_check_without_a_command_are_refused(
         },
     )
     report = guides.check_guides(root, ["markdown"])
-    check_equal(report.status, guides.EXIT_USAGE)
+    assert report.status == guides.EXIT_USAGE

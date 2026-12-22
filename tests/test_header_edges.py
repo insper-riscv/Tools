@@ -4,7 +4,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from support import check_equal, check_in
 
 from riscv_tools.compiler.build import C_STANDARD_FLAGS
 from riscv_tools.htif import generate_header, write_header
@@ -16,14 +15,14 @@ TOHOST = 0x0002FFF0
 def test_fromhost_comes_from_the_config() -> None:
     """Um fromhost separado do tohost é o que vai no cabeçalho."""
     text = generate_header(TOHOST, 0x00030000)
-    check_in("RV32_FROMHOST_ADDR ((volatile unsigned int *)0x00030000)", text)
+    assert "RV32_FROMHOST_ADDR ((volatile unsigned int *)0x00030000)" in text
 
 
 def test_the_written_header_has_that_fromhost(tmp_path: Path) -> None:
     """O `write_header` repassa o endereço."""
     out = tmp_path / "rv32_test.h"
     write_header(TOHOST, out, 0x00030000)
-    check_in("*)0x00030000)", out.read_text(encoding="utf-8"))
+    assert "*)0x00030000)" in out.read_text(encoding="utf-8")
 
 
 @pytest.mark.skipif(
@@ -65,4 +64,4 @@ def test_a_large_failure_code_is_not_a_pass(tmp_path: Path, code: str) -> None:
         allowed=allow_only(binary),
         timeout=NO_LIMIT,
     )
-    check_equal(done.stdout, str(0xFFFFFFFF))
+    assert done.stdout == str(0xFFFFFFFF)

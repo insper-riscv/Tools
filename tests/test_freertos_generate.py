@@ -8,9 +8,6 @@ from freertos_support import SECTION, freertos_platform
 from support import (
     MAP_REGIONS,
     MAP_RESERVED,
-    check_equal,
-    check_in,
-    check_not_in,
     dump_platform,
 )
 
@@ -34,10 +31,13 @@ def _ld(tmp_path: Path, **section: Any) -> str:
 def test_the_section_writes_the_three_files(tmp_path: Path) -> None:
     """O linker script, o código de partida e as chamadas atômicas."""
     files = _render(tmp_path)
-    check_equal(
-        sorted(path.name for path in files if path.parent.name == "out"),
-        ["atomics.c", "crt0.S", "freertos.ld"],
-    )
+    assert sorted(
+        path.name for path in files if path.parent.name == "out"
+    ) == [
+        "atomics.c",
+        "crt0.S",
+        "freertos.ld",
+    ]
 
 
 def test_only_the_files_named_are_written(tmp_path: Path) -> None:
@@ -50,20 +50,20 @@ def test_only_the_files_named_are_written(tmp_path: Path) -> None:
         "generate": {"freertos": {"atomics": "out/atomics.c"}},
     }
     path.write_text(dump_platform(platform))
-    check_equal(list(render_all(path, tmp_path)), [tmp_path / "out/atomics.c"])
+    assert list(render_all(path, tmp_path)) == [tmp_path / "out/atomics.c"]
 
 
 def test_the_memories_come_from_the_platform(tmp_path: Path) -> None:
     """A ROM e a RAM do script são as do mapa."""
     text = _ld(tmp_path)
-    check_in("instr (rx!w) : ORIGIN = 0x800, LENGTH = 0x7800", text)
-    check_in(f"data (w!rx) : ORIGIN = 0x8000, LENGTH = 0x{RAM_SIZE:X}", text)
+    assert "instr (rx!w) : ORIGIN = 0x800, LENGTH = 0x7800" in text
+    assert f"data (w!rx) : ORIGIN = 0x8000, LENGTH = 0x{RAM_SIZE:X}" in text
 
 
 def test_the_ram_follows_the_limit(tmp_path: Path) -> None:
     """Sem `data_limit`, a RAM vai até o fim da região."""
     text = _ld(tmp_path, data_limit=None)
-    check_in("data (w!rx) : ORIGIN = 0x8000, LENGTH = 0x28000", text)
+    assert "data (w!rx) : ORIGIN = 0x8000, LENGTH = 0x28000" in text
 
 
 def test_the_stack_is_a_sixteenth_of_the_ram_by_default(
@@ -71,24 +71,23 @@ def test_the_stack_is_a_sixteenth_of_the_ram_by_default(
 ) -> None:
     """O tamanho padrão vem da RAM, alinhado a 16 bytes."""
     want = -(-(RAM_SIZE // 16) // 16) * 16
-    check_in(f"__stack_size = 0x{want:X};", _ld(tmp_path))
+    assert f"__stack_size = 0x{want:X};" in _ld(tmp_path)
 
 
 def test_the_stack_size_can_be_asked(tmp_path: Path) -> None:
     """O `stack_size` aceita um número ou uma expressão."""
-    check_in("__stack_size = 0x2000;", _ld(tmp_path, stack_size="8K"))
+    assert "__stack_size = 0x2000;" in _ld(tmp_path, stack_size="8K")
 
 
 def test_the_heap_is_what_lies_below_the_stack(tmp_path: Path) -> None:
     """Sem `heap_size`, o heap termina onde a pilha começa."""
-    check_in("__heap_end = __stack_bottom;", _ld(tmp_path))
+    assert "__heap_end = __stack_bottom;" in _ld(tmp_path)
 
 
 def test_the_heap_size_can_be_asked(tmp_path: Path) -> None:
     """O `heap_size` limita o heap a partir do início dele."""
-    check_in(
-        "__heap_end = __heap_start + 0x4000;",
-        _ld(tmp_path, heap_size="16K"),
+    assert "__heap_end = __heap_start + 0x4000;" in _ld(
+        tmp_path, heap_size="16K"
     )
 
 
@@ -114,7 +113,7 @@ def test_the_script_defines_the_symbols_of_the_runtime(
         "__tdata_size",
         "__tbss_size",
     ):
-        check_in(name, text)
+        assert name in text
 
 
 def test_the_crt0_sets_what_the_boot_memory_does_not(tmp_path: Path) -> None:
@@ -129,23 +128,23 @@ def test_the_crt0_sets_what_the_boot_memory_does_not(tmp_path: Path) -> None:
         "call    main",
         "sw      s0, 0(t0)",
     ):
-        check_in(line, text)
-    check_not_in("mtvec", text.replace("installs no mtvec", ""))
+        assert line in text
+    assert "mtvec" not in text.replace("installs no mtvec", "")
 
 
 def test_tls_false_leaves_the_thread_pointer_alone(tmp_path: Path) -> None:
     """Sem TLS, o crt0 não chama `_set_tls`."""
     text = _render(tmp_path, tls=False)[tmp_path / "out/crt0.S"]
-    check_not_in("_set_tls", text)
+    assert "_set_tls" not in text
 
 
 def test_the_atomic_calls_switch_the_interrupts_off(tmp_path: Path) -> None:
     """Cada chamada roda entre limpar e restaurar o mstatus.MIE."""
     text = _render(tmp_path)[tmp_path / "out/atomics.c"]
-    check_in("csrrci %0, mstatus, 8", text)
-    check_in("csrsi mstatus, 8", text)
-    check_in("ATOMIC_SIZED(4, unsigned int)", text)
-    check_in("RV32_ATOMICS_SPINLOCK", text)
+    assert "csrrci %0, mstatus, 8" in text
+    assert "csrsi mstatus, 8" in text
+    assert "ATOMIC_SIZED(4, unsigned int)" in text
+    assert "RV32_ATOMICS_SPINLOCK" in text
 
 
 def test_an_unknown_key_is_refused(tmp_path: Path) -> None:
@@ -192,14 +191,14 @@ def test_a_platform_without_the_section_writes_nothing(
     path = tmp_path / "platform.yaml"
     path.write_text(dump_platform(platform))
     names = {p.name for p in render_all(path, tmp_path)}
-    check_equal(names, {"x.specs"})
+    assert names == {"x.specs"}
 
 
 def test_check_compares_the_written_files(tmp_path: Path) -> None:
     """Um script alterado falha no `check` e um regenerado passa."""
     _render(tmp_path)
     write_all(tmp_path / "platform.yaml", tmp_path)
-    check_equal(check_all(tmp_path / "platform.yaml", tmp_path)[1], [])
+    assert not check_all(tmp_path / "platform.yaml", tmp_path)[1]
     script = tmp_path / "out" / "freertos.ld"
     script.write_text(script.read_text() + "/* hand edit */\n")
-    check_equal(len(check_all(tmp_path / "platform.yaml", tmp_path)[1]), 1)
+    assert len(check_all(tmp_path / "platform.yaml", tmp_path)[1]) == 1
