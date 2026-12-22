@@ -20,9 +20,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
 from riscv_tools.boot_memory import boot_gcc_args
+from riscv_tools.core_map.march import abi_of, platform_core
 from riscv_tools.memory_map import core as map_core
 from riscv_tools.memory_map.expressions import evaluate
-from riscv_tools.memory_map.march import abi_of, platform_core
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
 # Bytes de uma instrução da BOOT, que é só da base (sem a extensão C).

@@ -26,27 +26,18 @@ from riscv_tools.board.select import (
 from riscv_tools.board.usb import port_path
 from riscv_tools.board_schema import Board, Catalog, SchemaError
 from riscv_tools.jtag.hardware import read_cables
+from riscv_tools.run_overrides import RunOverrides
 
 BOARDS_ENV = "RISCV_TOOLS_BOARDS"
-_override: dict[str, str | None] = {}
 
 
-def set_override(
-    board: str | None, board_id: str | None, cable: str | None
-) -> None:
-    """Guarda as opções globais de escolha da linha de comando.
+def override_request(overrides: RunOverrides) -> Request:
+    """Retorna as opções de escolha desta execução.
 
     Parameters
     ----------
-    board, board_id, cable : str or None
-        `--board`, `--board-id` e `--cable`.
-    """
-    _override.clear()
-    _override.update(board=board, board_id=board_id, cable=cable)
-
-
-def override_request() -> Request:
-    """Retorna as opções de escolha desta execução.
+    overrides : RunOverrides
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -55,7 +46,8 @@ def override_request() -> Request:
     """
 
     def pick(key: str, env: str) -> str | None:
-        return _override.get(key) or os.environ.get(env) or None
+        value = getattr(overrides, key)
+        return value or os.environ.get(env) or None
 
     return Request(
         cable=pick("cable", "RISCV_TOOLS_CABLE"),
@@ -174,7 +166,9 @@ def build_environment(
     )
 
 
-def select_for_config(cfg: dict[str, Any], root: Path) -> Selection:
+def select_for_config(
+    cfg: dict[str, Any], root: Path, overrides: RunOverrides
+) -> Selection:
     """Escolhe a placa da configuração de um projeto, para o JTAG.
 
     Parameters
@@ -184,6 +178,8 @@ def select_for_config(cfg: dict[str, Any], root: Path) -> Selection:
         `quartus.boards`.
     root : Path
         A raiz do projeto.
+    overrides : RunOverrides
+        As opções globais da linha de comando.
 
     Returns
     -------
@@ -191,7 +187,7 @@ def select_for_config(cfg: dict[str, Any], root: Path) -> Selection:
         A placa escolhida.
     """
     quartus = cfg["quartus"]
-    request = override_request()
+    request = override_request(overrides)
     env = build_environment(boards_directories([], root))
     return select_board(
         env,

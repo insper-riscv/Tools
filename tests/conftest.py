@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from support import link_bare
 
-from riscv_tools.memory_map import set_override
 from riscv_tools.process import TRUSTED_DIRS_VAR
+from riscv_tools.run_overrides import RunOverrides, scoped
 
 
 @pytest.fixture
@@ -66,11 +66,10 @@ def pytest_runtest_makereport(
 
 
 @pytest.fixture(autouse=True)
-def reset_profile_override() -> Iterator[None]:
-    """Executa cada teste com o perfil que a sua plataforma nomeia."""
-    set_override(None)
-    yield
-    set_override(None)
+def isolate_run_overrides() -> Iterator[None]:
+    """Executa cada teste sem as opções globais de outro."""
+    with scoped(RunOverrides()):
+        yield
 
 
 @pytest.fixture(autouse=True)

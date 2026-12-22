@@ -39,7 +39,7 @@ shared_folders:
 
 A lista `rules` diz o que cada combinação exige. Com qualquer extensão de `when` ligada, todas as de `requires` também estão. Cada regra é um `assert` do `check_config`, e o Tools a confere ao montar o pacote de uma plataforma.
 
-A lista `riscv_profiles` da mesma tabela diz o que cada perfil RISC-V obriga: `xlen`, `base` e `requires`. Dela saem a conferência de `core.riscv_profile` ([memory_map](memory_map.md)) e os `assert` de `ISA_PROFILE` no `config_pkg`.
+A lista `riscv_profiles` da mesma tabela diz o que cada perfil RISC-V obriga: `xlen`, `base` e `requires`. Dela saem a conferência de `core.riscv_profile` ([core_map](core_map.md)) e os `assert` de `ISA_PROFILE` no `config_pkg`.
 
 Uma linha com `planned: true` fica fora da matriz de perfis, do bloco `core`, dos extras e do `--set`, e o `config_pkg` a traz sempre `false`. Quem entrega o hardware apaga a chave, e uma extensão com hardware não pode ligar uma sem.
 

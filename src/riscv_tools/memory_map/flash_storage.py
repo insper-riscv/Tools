@@ -9,8 +9,8 @@ config chama de `memory.instr_origin`.
 
 from typing import Any
 
+from riscv_tools.memory_choice.memory import region_span
 from riscv_tools.memory_map.flash_origin import FlashStorage, flash_storage
-from riscv_tools.memory_map.memory import region_span
 
 
 def storage_of(platform: dict[str, Any]) -> FlashStorage:

@@ -10,7 +10,7 @@ Cada módulo traz um pequeno conjunto de padrões embutidos. O `riscv-tools` mes
 
 Um arquivo de configuração pode partir de outro com `extends: <caminho>` (relativo ao arquivo que o declara). O arquivo é mesclado por cima da sua base com as mesmas regras: uma seção presente nos dois é mesclada chave a chave, e qualquer outro valor (inclusive uma lista) substitui o da base. Uma variante lista só o que muda, por exemplo um perfil de simulação que altera o `sim:` e mantém o resto. Uma cadeia que volta a si mesma é um erro.
 
-A chave de topo `memory_map: <caminho do platform.yaml>`, relativa ao arquivo que a declara, preenche a partir da plataforma os endereços e tamanhos de `memory`, `isa.base`, parâmetros de `sim` e, quando o arquivo não os escreve, `toolchain.specs` e `paths.boot_memory_linker_script` (ver [memory_map](modules/memory_map.md), seção 8).
+A chave de topo `memory_map: <caminho do platform.yaml>`, relativa ao arquivo que a declara, preenche a partir da plataforma os endereços e tamanhos de `memory`, `isa.base`, parâmetros de `sim` e, quando o arquivo não os escreve, `toolchain.specs` e `paths.boot_memory_linker_script` (ver [memory_map](modules/memory_map.md), seção 3).
 
 ## 2. Referência
 

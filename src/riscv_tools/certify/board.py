@@ -40,6 +40,8 @@ from riscv_tools.certify.flash import (
 )
 from riscv_tools.certify.segments import load_segments, region_image
 from riscv_tools.certify.symbols import elf_symbol
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import InstrOrigin
 from riscv_tools.jtag import JtagLink
 
 _DEFAULT_REGION_BYTES = 0x100000
@@ -152,7 +154,7 @@ def flash_code(cfg: dict[str, Any], elf: Path, sdram_base: int) -> bytes:
     image, base = bank_image(cfg, code, entry, cfg["act"]["flash_bank"])
     # O armazenamento é endereçado cru, com a palavra 0 em
     # memory.instr_origin.
-    origin = int(cfg.get("memory", {}).get("instr_origin") or 0)
+    origin = int(view(cfg, "memory", InstrOrigin).instr_origin or 0)
     return bytes(base - origin) + image
 
 

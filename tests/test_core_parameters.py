@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from support import write_de0cv
 
-from riscv_tools.memory_map.config_pkg import render_variant
+from riscv_tools.config_package.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
 
 

@@ -20,6 +20,8 @@ from riscv_tools.cli.common import (
 )
 from riscv_tools.cli.spike_cmd import print_run_summary
 from riscv_tools.cli.test_names import split_test_name_groups
+from riscv_tools.config_schema import IsaSection, raw_section, view
+from riscv_tools.config_views import BootSource, BootWords, BuildDir
 from riscv_tools.orchestrator.context import RunContext, SuiteOptions
 
 
@@ -301,12 +303,14 @@ def cmd_sim(args: argparse.Namespace) -> None:
         resta escolhido ou algum teste falhou.
     """
     cfg, root = start_run(args, "sim")
-    build_dir = root / cfg["paths"]["build_dir"] / "sim"
+    build_dir = root / view(cfg, "paths", BuildDir).build_dir / "sim"
     # sim.image "mif" simula as mesmas imagens que o hardware carrega,
     # que o `compile --emit mif` escreve (e lista) em build/real.
     use_mif = cfg["sim"]["image"] == "mif"
     manifest_dir = (
-        root / cfg["paths"]["build_dir"] / ("real" if use_mif else "sim")
+        root
+        / view(cfg, "paths", BuildDir).build_dir
+        / ("real" if use_mif else "sim")
     )
     manifest_path, manifest = load_manifest(
         args, manifest_dir, "mif" if use_mif else "hex"
@@ -325,15 +329,16 @@ def cmd_sim(args: argparse.Namespace) -> None:
     # instruções (paths.boot_memory definido), senão é pulada.
     boot_memory_hex_path = None
     boot_memory_mif_path = None
-    if cfg.get("paths", {}).get("boot_memory"):
+    if view(cfg, "paths", BootSource).boot_memory:
         boot_memory_dir = build_dir / "boot_memory"
         boot_memory_hex_path = boot_memory.build_boot_memory(
-            cfg["toolchain"],
-            cfg["paths"],
+            raw_section(cfg, "toolchain"),
+            raw_section(cfg, "paths"),
             root,
             boot_memory_dir,
             boot_memory.BootMemoryOptions(
-                hex_format=cfg["sim"]["hex_format"], base=cfg["isa"]["base"]
+                hex_format=cfg["sim"]["hex_format"],
+                base=view(cfg, "isa", IsaSection).base,
             ),
         )
         if use_mif:
@@ -341,7 +346,7 @@ def cmd_sim(args: argparse.Namespace) -> None:
             bin_to_image.bin_to_mif(
                 boot_memory_dir / "boot_memory.bin",
                 boot_memory_mif_path,
-                depth=cfg["memory"]["boot_memory_words"],
+                depth=view(cfg, "memory", BootWords).boot_memory_words,
             )
 
     results = sim_runner.run_suite(

@@ -6,9 +6,9 @@ from typing import Any
 
 from support import MAP_REGIONS
 
-from riscv_tools.memory_map import banks
-from riscv_tools.memory_map.config_coherence import coherence_problems
-from riscv_tools.memory_map.core_checks import boot_size_problems
+from riscv_tools.config_package.config_coherence import coherence_problems
+from riscv_tools.core_map.core_checks import boot_size_problems
+from riscv_tools.memory_choice import banks
 
 
 def test_a_zero_sector_is_a_problem_of_the_banks() -> None:

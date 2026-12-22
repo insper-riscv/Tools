@@ -8,6 +8,8 @@ Transforma o relógio de referência, o reset, os papéis de E/S, o console por 
 
 A `Port` guarda o `alias`, o `owner` e o `pin` em `link`, e a `Placement` guarda `pins`, `reason` e `custom` em `wiring`; cada campo segue legível pelo nome plano (`port.owner`, `place.pins`).
 
+O modelo da porta e os auxiliares comuns ficam em `model.py`, e as portas de barramento, de depuração e de vídeo em `buses.py`; `core.py` monta o plano.
+
 ## 2. Regras
 
 | Regra | Efeito |

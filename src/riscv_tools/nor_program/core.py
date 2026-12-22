@@ -18,6 +18,13 @@ from typing import Any
 
 from riscv_tools import htif, ram_target, sdram_debug
 from riscv_tools.compiler.build import C_STANDARD_FLAGS, elf_to_bin, run_gcc
+from riscv_tools.config_schema import raw_section, view
+from riscv_tools.config_views import (
+    DataLayoutKeys,
+    DataMemory,
+    NorBuild,
+    SpecsAndNm,
+)
 from riscv_tools.jtag import JtagLink
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
@@ -83,16 +90,16 @@ def layout_of(cfg: dict[str, Any]) -> Layout:
     Layout
         Os endereços.
     """
-    memory = cfg["memory"]
-    base = int(memory["data_base"])
-    stdout = int(memory["tohost_addr"]) - _STDOUT_BYTES
+    memory = view(cfg, "memory", DataLayoutKeys)
+    base = int(memory.data_base)
+    stdout = int(memory.tohost_addr) - _STDOUT_BYTES
     return Layout(
         program=base + _PROGRAM_OFFSET,
         data=base + _DATA_OFFSET,
         data_size=stdout - (base + _DATA_OFFSET),
         job=base + _JOB_OFFSET,
         image=base + _IMAGE_OFFSET,
-        ram_end=base + int(memory["data_words"]) * _WORD,
+        ram_end=base + int(memory.data_words) * _WORD,
     )
 
 
@@ -116,8 +123,9 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
         O `.bin` do programador.
     """
     layout = layout_of(cfg)
-    toolchain = cfg["toolchain"]
-    paths = cfg["paths"]
+    toolchain = raw_section(cfg, "toolchain")
+    nor = view(cfg, "paths", NorBuild)
+    tools = view(cfg, "toolchain", SpecsAndNm)
     build_dir.mkdir(parents=True, exist_ok=True)
     elf = build_dir / "nor_programmer.elf"
     run_gcc(
@@ -127,8 +135,8 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
             "-mabi=ilp32",
             "-Os",
             *C_STANDARD_FLAGS,
-            f"--specs={root / toolchain['specs']}",
-            f"-I{root / paths['include_dir']}",
+            f"--specs={root / tools.specs}",
+            f"-I{root / nor.include_dir}",
             f"-DNOR_JOB_ADDR={layout.job:#x}u",
             f"-DNOR_IMAGE_ADDR={layout.image:#x}u",
             # o último --defsym vale: estes trocam a memória de
@@ -138,8 +146,8 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
             f"-Wl,--defsym=__flash_size={layout.data - layout.program:#x}",
             f"-Wl,--defsym=__ram={layout.data:#x}",
             f"-Wl,--defsym=__ram_size={layout.data_size:#x}",
-            *[str(root / source) for source in paths["sources"]],
-            str(root / paths["nor_programmer"]),
+            *[str(root / source) for source in nor.sources],
+            str(root / nor.nor_programmer),
             "-o",
             str(elf),
         ],
@@ -147,11 +155,11 @@ def build_programmer(cfg: dict[str, Any], root: Path, build_dir: Path) -> Path:
     binary = elf.with_suffix(".bin")
     elf_to_bin(toolchain, elf, binary)
     entry = run_tool(
-        [toolchain["nm"], str(elf)],
+        [tools.nm, str(elf)],
         capture_output=True,
         text=True,
         check=True,
-        allowed=allow_only(toolchain["nm"]),
+        allowed=allow_only(tools.nm),
         timeout=NO_LIMIT,
     )
     start = next(
@@ -276,8 +284,7 @@ def program_bank(
     """
     image, dest = job
     layout = layout_of(cfg)
-    memory = cfg["memory"]
-    base = int(memory["data_base"])
+    base = int(view(cfg, "memory", DataMemory).data_base)
     entry = json.loads(
         programmer.with_suffix(".json").read_text(encoding="utf-8")
     )["entry"]

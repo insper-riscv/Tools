@@ -9,7 +9,8 @@ Reads the configuration files and resolves the `extends:` chain, without loading
 1. `extends` names the base file, by a path relative to the one that writes it.
 2. The file is merged over the base: mappings combine key by key and any other value replaces the previous one.
 3. `memory_map` names the map of the platform, whose addresses and sizes win over what the files say.
-4. A chain that returns to a file already read, an invalid YAML or a document that is not a mapping are errors.
+4. Each file read is checked against the typed schema of [`config_schema`](config_schema.md), and the error names the line and the key.
+5. A chain that returns to a file already read, an invalid YAML or a document that is not a mapping are errors.
 
 The chip catalogue uses the same merge with its own rule to name the base.
 

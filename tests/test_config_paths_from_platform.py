@@ -10,11 +10,11 @@ from support import (
     MAP_REGIONS,
     MAP_RESERVED,
     dump_platform,
+    set_override,
 )
 from test_config_from_platform import MATRIX
 
 from riscv_tools.config_files import read_config
-from riscv_tools.memory_map import set_override
 
 GENERATE: dict[str, Any] = {
     "specs": {"path": "r/plain.specs", "instr": "INSTR", "data": "DATA"},

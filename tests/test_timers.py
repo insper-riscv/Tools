@@ -10,9 +10,9 @@ from support import (
     write_zicsr_platform,
 )
 
+from riscv_tools.config_package.config_pkg import render_variant
+from riscv_tools.interrupt_map.interrupts import sources_of
 from riscv_tools.memory_map import load_platform, render_all
-from riscv_tools.memory_map.config_pkg import render_variant
-from riscv_tools.memory_map.interrupts import sources_of
 from riscv_tools.top_generator.generics import timer_generics
 from riscv_tools.top_generator.spec import TopSpec
 

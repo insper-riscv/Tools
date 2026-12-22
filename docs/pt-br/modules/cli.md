@@ -20,6 +20,7 @@ A linha de comando do `riscv-tools`: monta o analisador de argumentos, registra 
 | `--profile` | Um perfil de núcleo no lugar do que o bloco `core` da plataforma representa. |
 | `--memory` | Memórias e caches no lugar das da plataforma. |
 | `--board`, `--board-id`, `--cable` | A placa, a entrada do inventário do hospedeiro e o cabo JTAG a usar (lidos também de `RISCV_TOOLS_BOARD`, `RISCV_TOOLS_BOARD_ID` e `RISCV_TOOLS_CABLE`). |
+| `-v`, `-q` | Mais ou menos registros de diagnóstico na saída de erro (veja [`log_setup`](log_setup.md)); `-v` conta mais de uma vez. |
 | `-V`, `--version` | Mostra a versão instalada e sai. |
 
 Uma opção que o analisador não conhece é um erro, e um nome abreviado até um prefixo também.

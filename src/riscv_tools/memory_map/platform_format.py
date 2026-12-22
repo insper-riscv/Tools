@@ -2,7 +2,7 @@
 
 Um arquivo de plataforma descreve em blocos o core (`core`), as memórias
 (`memory`) e os periféricos (`peripherals`). O `normalize` deriva deles
-o perfil e os extras (ver `riscv_tools.memory_map.core_profile`) e as
+o perfil e os extras (ver `riscv_tools.core_map.core_profile`) e as
 regiões, as quatro escolhas de memória e a lista de periféricos (ver
 `riscv_tools.memory_map.layout`), e recusa as chaves que eles
 substituem.
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from riscv_tools import check_names
-from riscv_tools.memory_map.core_profile import normalize as normalize_core
+from riscv_tools.core_map.core_profile import normalize as normalize_core
 from riscv_tools.memory_map.groups import resolve as resolve_groups
 from riscv_tools.memory_map.layout import normalize_layout
 

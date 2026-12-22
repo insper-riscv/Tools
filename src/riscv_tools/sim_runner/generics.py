@@ -8,15 +8,15 @@ runner deixa de fora um parâmetro que está desligado e que o toplevel
 não declara. Um parâmetro ligado é sempre passado, e um não declarado
 falha no GHDL com a mensagem dele.
 
-Uma linha do PLIC (`riscv_tools.memory_map.irq_lines`) fica de fora, a
-menos que o toplevel declare o generic dela, porque um topo mais antigo
-tem a linha fixa.
+Uma linha do PLIC (`riscv_tools.interrupt_map.irq_lines`) fica de
+fora, a menos que o toplevel declare o generic dela, porque um topo
+mais antigo tem a linha fixa.
 """
 
 from collections.abc import Mapping
 from typing import Any
 
-from riscv_tools.memory_map.irq_lines import IRQ_GENERICS
+from riscv_tools.interrupt_map.irq_lines import IRQ_GENERICS
 from riscv_tools.rtl_names import declared_generics
 
 __all__ = [

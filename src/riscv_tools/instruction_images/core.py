@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools import bin_to_image, mem_validator
+from riscv_tools.config_schema import raw_section
 from riscv_tools.memory_map.parts import Extent, Part
 
 FIRST_IMAGE = "init.mif"
@@ -100,7 +101,7 @@ def emulated_of(cfg: dict[str, Any]) -> list[Part]:
     list of Part
         As memórias; vazia com uma só memória de instruções.
     """
-    memory = cast("dict[str, Any]", cfg.get("memory") or {})
+    memory = raw_section(cfg, "memory")
     listed = cast("list[dict[str, int]]", memory.get("instr_emulated") or [])
     return [
         Part(

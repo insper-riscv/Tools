@@ -7,8 +7,8 @@ from pathlib import Path
 from riscv_tools import multilib
 from riscv_tools.app_api.envelope import ApiError, Problem, Reply, run
 from riscv_tools.cli.common import project_root
+from riscv_tools.core_map.core_profile import infer, legacy_to_core
 from riscv_tools.libs_build.image import generator_available
-from riscv_tools.memory_map.core_profile import infer, legacy_to_core
 from riscv_tools.multilib.report import result_data, text_report
 from riscv_tools.multilib.requests import of_core
 

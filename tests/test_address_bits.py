@@ -10,13 +10,13 @@ from support import (
     MAP_RESERVED,
     dump_platform,
     profile_matrix,
+    set_override,
 )
 
 from riscv_tools.memory_map import (
     config_from_platform,
     load_platform,
     resolve,
-    set_override,
     validate_platform,
 )
 from riscv_tools.memory_map.core import address_bits

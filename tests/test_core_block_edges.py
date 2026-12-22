@@ -2,7 +2,7 @@
 
 import pytest
 
-from riscv_tools.memory_map.core_profile import infer, legacy_to_core
+from riscv_tools.core_map.core_profile import infer, legacy_to_core
 
 
 def test_an_absent_token_is_not_an_extension() -> None:

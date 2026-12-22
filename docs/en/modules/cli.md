@@ -20,6 +20,7 @@ The command line of `riscv-tools`: it builds the argument parser, registers ever
 | `--profile` | A core profile in place of the one the `core` block of the platform stands for. |
 | `--memory` | Memories and caches in place of the ones of the platform. |
 | `--board`, `--board-id`, `--cable` | The board, the entry of the host inventory and the JTAG cable to use (also read from `RISCV_TOOLS_BOARD`, `RISCV_TOOLS_BOARD_ID` and `RISCV_TOOLS_CABLE`). |
+| `-v`, `-q` | More or fewer diagnostic records on the error output (see [`log_setup`](log_setup.md)); `-v` counts more than once. |
 | `-V`, `--version` | Prints the installed version and exits. |
 
 An option the parser doesn't know is an error, and so is a name shortened to a prefix.

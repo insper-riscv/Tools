@@ -42,7 +42,7 @@ Em `describe`, `profiles.valid` é uma amostra de perfis válidos, até 512: cad
 
 Em `describe`, `limits.emulated_storage`, `limits.onchip_storage` e `limits.boot_storage` listam onde a base guarda uma memória `emulated`, uma `onchip` e a BOOT_MEMORY: `block`, e também `lut` quando o Memory dela traz a memória em lógica e a memória de instruções em lógica. O que cada placa aceita é conferido por `platform check` e `platform apply`.
 
-O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 9.6.1).
+O `describe` traz o que é preciso para escolher os pinos de um periférico ([memory_map.md](memory_map.md), seção 4.6.1).
 
 | Campo | Conteúdo |
 | :--- | :--- |
@@ -147,13 +147,13 @@ Trocar o tipo por um de setor maior recalcula as bancas, mesmo sem mudar a base 
 | :--- | :--- |
 | `features` | O que há além do contrato inicial; `project.migrate` é o comando `project migrate` ([migrate.md](migrate.md)) |
 | `limits.bank_step_bytes` | O setor das bancas numa memória que não se apaga (seção 3.2) |
-| `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` ([memory_map.md](memory_map.md), seção 9.6.1) |
+| `limits.peripheral_pins` | Verdadeiro quando um periférico externo aceita `pins` ([memory_map.md](memory_map.md), seção 4.6.1) |
 | `limits.emulated_storage` | `["block"]`, ou `["block", "lut"]` quando o Memory da base traz a memória em lógica |
 | `limits.onchip_storage` | O mesmo para a memória `onchip`, de instruções ou de dados, dentro do núcleo |
 | `limits.boot_storage` | O mesmo para a BOOT_MEMORY (`memory.boot.storage`) |
 | `limits.onchip_first_with_bus` | Verdadeiro quando a primeira memória de instruções pode ser `onchip` com as seguintes no barramento |
 | `limits.data_free_base` | Verdadeiro: cada memória de `memory.data` aceita `base` (omitida, segue a anterior) e pode ficar em qualquer ordem, desde que acima das instruções e sem sobreposição |
-| `limits.data_holes` | Verdadeiro: o que fica entre duas memórias de dados é um buraco que lê zero e descarta a escrita ([memory_map.md](memory_map.md), seção 7.8.1) |
+| `limits.data_holes` | Verdadeiro: o que fica entre duas memórias de dados é um buraco que lê zero e descarta a escrita ([memory_choice.md](memory_choice.md), seção 2.8.1) |
 | `boards[].memory_support` | Os tipos de memória de cada lado numa placa (seção 5.2) |
 
 Em `platform show`, `resolved` traz o mapa já calculado de cada memória, para o app não somar tamanhos.

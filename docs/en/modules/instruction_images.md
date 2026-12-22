@@ -6,7 +6,7 @@ Splits the program image among several instruction memories.
 
 ## 1. Purpose
 
-With several instruction memories (section 7.6 of [memory_map](memory_map.md)), the program is linked over the whole set and its `.mif` has word 0 at address 0 of the map. This module gives each block of the FPGA its file and bounds the writes at run time.
+With several instruction memories (section 2.6 of [`memory_choice`](memory_choice.md)), the program is linked over the whole set and its `.mif` has word 0 at address 0 of the map. This module gives each block of the FPGA its file and bounds the writes at run time.
 
 ## 2. Images of the project
 

@@ -8,6 +8,8 @@ Turns the reference clock, the reset, the I/O roles, the console on pins and the
 
 A `Port` keeps `alias`, `owner` and `pin` in `link`, and a `Placement` keeps `pins`, `reason` and `custom` in `wiring`; each field stays readable by its flat name (`port.owner`, `place.pins`).
 
+The port model and the shared helpers live in `model.py`, and the bus, debug and video ports in `buses.py`; `core.py` builds the plan.
+
 ## 2. Rules
 
 | Rule | Effect |

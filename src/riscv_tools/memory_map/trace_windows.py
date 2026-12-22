@@ -19,8 +19,8 @@ sem mudar o mapa. O `soc` confere as janelas obrigatórias na elaboração.
 
 from typing import Any, cast
 
+from riscv_tools.core_map.core_profile import CORE_PARAMETERS
 from riscv_tools.memory_map.core import Mismatch
-from riscv_tools.memory_map.core_profile import CORE_PARAMETERS
 from riscv_tools.memory_map.expressions import evaluate
 
 ENCODER = "TRACE_ENCODER"

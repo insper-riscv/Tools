@@ -13,11 +13,11 @@ from typing import Any, cast
 import pytest
 import yaml
 
-from riscv_tools import cli
+from riscv_tools import cli, run_overrides
+from riscv_tools.core_map.core_profile import legacy_to_core
 from riscv_tools.extensions.sync import edits_of
 from riscv_tools.htif import write_header
-from riscv_tools.memory_map import set_override
-from riscv_tools.memory_map.core_profile import legacy_to_core
+from riscv_tools.memory_choice.memory import parse_override
 from riscv_tools.memory_map.layout import to_layout
 from riscv_tools.process import NO_LIMIT, run_tool
 
@@ -465,3 +465,13 @@ def write_de0cv(root: Path, core: dict[str, Any]) -> Path:
     data["core"].update(core)
     path.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
     return path
+
+
+def set_override(name: str | None) -> None:
+    """Ativa o perfil de `--profile` (None volta ao da plataforma)."""
+    run_overrides.update(profile=name)
+
+
+def set_memory_override(text: str | None) -> None:
+    """Ativa as memórias de `--memory` (None volta às da plataforma)."""
+    run_overrides.update(memory=None if text is None else parse_override(text))

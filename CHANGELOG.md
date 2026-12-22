@@ -6,12 +6,22 @@ Todas as mudanças relevantes de cada versão do `riscv-tools`. O formato segue 
 
 Mudanças já integradas à `main` que ainda não têm versão publicada entram aqui, no pull request que as faz.
 
-### 1.1. Alterado
+### 1.1. Adicionado
 
 - O job `CI: Gate` roda sempre e falha se o `CI: Reuse` falhar ou se um job foi pulado sem reaproveitamento válido; passa a ser o check exigido pelo ruleset.
 - O `release` só roda com o `ci` verde no commit (inclusive na execução manual), publica o `SHA256SUMS` e atesta a proveniência do wheel e do sdist; o `.github/dependabot.yml` acompanha as actions, os pacotes `uv` e o `Dockerfile`.
 - A ordem das extensões nomeadas no `isa_string` segue a seção de nomenclatura da especificação (as `Z` por categoria e em ordem alfabética, depois as `S`), e o `config_pkg` gerado concorda com o do Common-Components.
 - Os testes afirmam com `assert` no lugar dos `check_*` de `tests/support.py`, com `S101` e `PLR2004` liberadas em `tests/` pelo `per-file-ignores`, e o pytest passa a mostrar os valores comparados; o CI publica o relatório de cobertura como artefato.
+- Esquema tipado do `config.yaml` (`config_schema`), com dataclasses e erro que nomeia o arquivo, a linha e a chave.
+- Opções globais `-v` e `-q`, com diagnóstico pelo `logging` na saída de erro (`log_setup`); o que o comando imprime como resultado não muda.
+
+### 1.2. Alterado
+
+- As opções `--profile`, `--memory`, `--board`, `--board-id` e `--cable` ficam num objeto único (`run_overrides`), no lugar de uma lista de um elemento em cada módulo.
+- O pacote `memory_map` guarda só o mapa. Memórias e caches (`memory_choice`), núcleo (`core_map`), interrupções (`interrupt_map`), relógio da SDRAM (`sdram_clock`), C++ e FreeRTOS (`runtime_map`) e o `config_pkg` (`config_package`) viraram pacotes, com páginas de documentação próprias.
+- Os arquivos `top_generator/core.py`, `board_ports/core.py`, `memory_choice/memory.py` e `config_package/config_pkg.py` foram divididos para ficar longe do limite de linhas.
+- Os comandos leem `memory`, `paths`, `toolchain`, `isa`, `emulator` e `run_log` por dataclasses tipadas (`config_views`), em que uma chave exigida que falta é nomeada com a seção.
+- A plataforma lida carrega as opções `--profile` e `--memory`, e a escolha da placa recebe `--board`, `--board-id` e `--cable` como parâmetro; só a fronteira da linha de comando guarda o objeto das opções, e os setters globais saíram.
 - O `CODEOWNERS` passa a ter o time `@insper-riscv/maintainers` como dono, no lugar de usuários.
 
 ## 2. 2.12.9 (2026-12-21)

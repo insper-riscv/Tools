@@ -1,6 +1,6 @@
 # `flash_image`
 
-Packs a program into the image of a bank of the instruction memory, checks an image and sends it, over the JTAG UART, to the program that updates the instruction memory. The module knows only the image format; the update routine of the system erases and writes the instruction memory, and the map of the banks comes from the `platform.yaml` (see [`memory_map`](memory_map.md)).
+Packs a program into the image of a bank of the instruction memory, checks an image and sends it, over the JTAG UART, to the program that updates the instruction memory. The module knows only the image format; the update routine of the system erases and writes the instruction memory, and the map of the banks comes from the `platform.yaml` (see [`memory_choice`](memory_choice.md)).
 
 ## 1. Image format
 

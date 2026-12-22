@@ -11,8 +11,8 @@ from riscv_tools.app_api.envelope import Problem, Reply
 from riscv_tools.board_ports.overrides import ACCEPTED
 from riscv_tools.board_schema import Board, Catalog, pin_uses, role_count
 from riscv_tools.catalog_location import PLATFORM_FOLDER
+from riscv_tools.core_map.core_profile import EXTRAS
 from riscv_tools.extensions import TABLE
-from riscv_tools.memory_map.core_profile import EXTRAS
 from riscv_tools.memory_map.kinds import (
     EXTERNAL,
     GROUP_KINDS,

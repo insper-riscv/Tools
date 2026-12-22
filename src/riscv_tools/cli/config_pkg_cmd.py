@@ -5,8 +5,11 @@ import sys
 from pathlib import Path
 
 from riscv_tools.cli.common import project_root
+from riscv_tools.config_package.config_pkg import (
+    parse_overrides,
+    render_variant,
+)
 from riscv_tools.memory_map import load_platform
-from riscv_tools.memory_map.config_pkg import parse_overrides, render_variant
 
 
 def cmd_generate_config_pkg(args: argparse.Namespace) -> None:

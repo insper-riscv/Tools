@@ -39,7 +39,7 @@ With the instruction and data memories in the SDRAM the memory is a single chip,
 | I | Face of the instruction memory and, with `fetch`, the fetch face of the data memory, through the instruction bridge | The instruction memory is `sdram`, or the data memory is `sdram` with `fetch` |
 | B | Debug through the JTAG | Always |
 
-With the instructions in the SDRAM and `fetch` both on, a `flash_arbiter` joins the two origins before the instruction bridge, one request at a time and in round robin. Without master I the top leaves it without requests. The address of each origin goes through the `offset` of the region (section 7.4 of [memory_map](memory_map.md)) before it enters the bridge, by a constant in the high bits or by a constant adder, and a region without `offset` keeps the address of the SoC. The elaboration assertions check that the region fits the chip.
+With the instructions in the SDRAM and `fetch` both on, a `flash_arbiter` joins the two origins before the instruction bridge, one request at a time and in round robin. Without master I the top leaves it without requests. The address of each origin goes through the `offset` of the region (section 2.4 of [`memory_choice`](memory_choice.md)) before it enters the bridge, by a constant in the high bits or by a constant adder, and a region without `offset` keeps the address of the SoC. The elaboration assertions check that the region fits the chip.
 
 With the instruction memory in the SDRAM the top also wires the `o_core_hold` output of `sdram_dbg_master`, takes the level to the core clock through two flip-flops and adds it to the reset of the SoC, so that the JTAG writes it with the core held. The reset of the controller depends only on the PLL lock, and the reset button of the board restarts only the core, so the content of the SDRAM survives it. That platform has no `FLASH_CTRL` nor its PLIC line, and the top does not instantiate `flash_cmd_port`, `flash_loader` nor the storage of the emulated instruction memory.
 
@@ -55,7 +55,7 @@ The instruction memory is a choice of the platform among five options that coexi
 
 ### 2.2. Several instruction memories
 
-With several memories in `instructions` (section 7.6 of [memory_map](memory_map.md)), the instruction port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory on the bus, the size of each one in KiB and `late_rdata` true only for the SDRAM with the instruction cache. With holes between the memories, out of address order, or with the first one on the bus after the end of the direct window, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory on the bus sits on its own face of the decoder, with the backend below.
+With several memories in `instructions` (section 2.6 of [`memory_choice`](memory_choice.md)), the instruction port of the SoC goes to the `mem_range_decoder` of the Memory, with the window of the cache, the start of the first memory on the bus, the size of each one in KiB and `late_rdata` true only for the SDRAM with the instruction cache. With holes between the memories, out of address order, or with the first one on the bus after the end of the direct window, the top also passes the start of each one in `bases_kib` and delays the out-of-range answer by 3 cycles (`hole_wait`), because the caches copy the line in the four cycles after the advance and an immediate zero would arrive in the middle of the copy. Each memory on the bus sits on its own face of the decoder, with the backend below.
 
 | Memory | Backend | Address it receives |
 | :--- | :--- | :--- |
@@ -68,7 +68,7 @@ The reset of the SoC adds the request of the loader of the emulated instruction 
 
 ### 2.3. Several data memories
 
-With several memories in `data` (section 7.8 of [memory_map](memory_map.md)), the data memory port of the SoC goes to a `mem_range_decoder` of the Memory, with writes, and the instruction port to another, read only, which exists with `fetch`. Both have `late_rdata` true in every range and `late_outside`, because every data memory chip only changes the read data on the edge of the advance. Each memory receives the address minus the start of its own range. With holes between the memories, or out of the order of the addresses, the top also passes the start of each range in `bases_kib` and delays by 3 cycles the answer outside every range (`hole_wait`), as on the instruction side; the hole reads zero and drops the write. Without holes and in order the two decoders keep the generics they always had.
+With several memories in `data` (section 2.8 of [`memory_choice`](memory_choice.md)), the data memory port of the SoC goes to a `mem_range_decoder` of the Memory, with writes, and the instruction port to another, read only, which exists with `fetch`. Both have `late_rdata` true in every range and `late_outside`, because every data memory chip only changes the read data on the edge of the advance. Each memory receives the address minus the start of its own range. With holes between the memories, or out of the order of the addresses, the top also passes the start of each range in `bases_kib` and delays by 3 cycles the answer outside every range (`hole_wait`), as on the instruction side; the hole reads zero and drops the write. Without holes and in order the two decoders keep the generics they always had.
 
 | Memory | Wiring to the decoders |
 | :--- | :--- |
@@ -93,7 +93,7 @@ The host uses the JTAG shell and the debug master of the SDRAM, at instance inde
 
 ### 2.5. The first instruction memory inside the core
 
-With the first memory inside the core (section 7.7 of [memory_map](memory_map.md)), it is not a slave of the decoder. The top gives it a dual-port block, the fetch port on the fetch clock and the data port on the core clock, with the JTAG loader, and joins its output to the one of the boot block through a selector registered on the edge of the address. The SoC receives both as one BOOT_MEMORY of $W$ bytes.
+With the first memory inside the core (section 2.7 of [`memory_choice`](memory_choice.md)), it is not a slave of the decoder. The top gives it a dual-port block, the fetch port on the fetch clock and the data port on the core clock, with the JTAG loader, and joins its output to the one of the boot block through a selector registered on the edge of the address. The SoC receives both as one BOOT_MEMORY of $W$ bytes.
 
 Without the instruction cache, the instruction bridge of the SDRAM takes `early_rdata`, which shows the read word in the cycle of `ready`, where the fetch without a cache takes it.
 
@@ -142,7 +142,7 @@ When the platform asks for video, the top specification carries the video plan a
 
 ### 3.2. External peripherals
 
-Each entry of `peripherals` with an external `kind` (section 9.6 of [memory_map](memory_map.md)) becomes an instance of the `Peripherals` entity, labelled `inst_<name>`, wired to the pins of the board role and to an external bus of the SoC. Without an external peripheral the top gets nothing, and a peripheral the board omits (`need: optional`) has its read data and its interrupt tied to zero.
+Each entry of `peripherals` with an external `kind` (section 4.6 of [memory_map](memory_map.md)) becomes an instance of the `Peripherals` entity, labelled `inst_<name>`, wired to the pins of the board role and to an external bus of the SoC. Without an external peripheral the top gets nothing, and a peripheral the board omits (`need: optional`) has its read data and its interrupt tied to zero.
 
 The contract with the SoC is the following.
 
@@ -153,7 +153,7 @@ The contract with the SoC is the following.
 | Input ports | `i_ext_rdata` (32 bits per peripheral) and `i_ext_irq` (one bit per peripheral) |
 | Position | `<NAME>_EXT_POS`, from the map package, picks the slice of each peripheral |
 
-The instance wires `i_clk` to the core clock and `i_rst` to the SoC reset, and the frequency generics receive the core clock in hertz. The fields of the kind (for example `phy_addr`, `cs_count`, `three_wire`, `opt_flow_control`, `sample_rate`) become generics with the same name as the field, and only the fields written in the platform enter the `generic map`. The types of the fields and the literal of each one are in section 9.7 of [memory_map](memory_map.md).
+The instance wires `i_clk` to the core clock and `i_rst` to the SoC reset, and the frequency generics receive the core clock in hertz. The fields of the kind (for example `phy_addr`, `cs_count`, `three_wire`, `opt_flow_control`, `sample_rate`) become generics with the same name as the field, and only the fields written in the platform enter the `generic map`. The types of the fields and the literal of each one are in section 4.7 of [memory_map](memory_map.md).
 
 | Entity | Pins |
 | :--- | :--- |

@@ -26,8 +26,8 @@ import yaml
 
 from riscv_tools.calibration.profiles import ProfileDef, ProfileList
 from riscv_tools.contained_path import contained
+from riscv_tools.core_map.core_profile import legacy_to_core
 from riscv_tools.lock_file import open_lock
-from riscv_tools.memory_map.core_profile import legacy_to_core
 from riscv_tools.process import (
     NO_LIMIT,
     QUICK,

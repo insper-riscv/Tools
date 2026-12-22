@@ -16,7 +16,7 @@ from debug_support import write_debug_platform
 from support import write_de0cv, write_full_matrix
 from trace_support import BASE, words, write_elf
 
-from riscv_tools.memory_map.config_pkg import render_variant
+from riscv_tools.config_package.config_pkg import render_variant
 from riscv_tools.memory_map.core import load_platform
 from riscv_tools.process import NO_LIMIT, run_tool
 

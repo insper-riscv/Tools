@@ -4,6 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from riscv_tools.config_schema import view
+from riscv_tools.config_views import SourceDirs
+
 
 @dataclass(frozen=True)
 class CTest:
@@ -51,8 +54,9 @@ def discover_tests(root: Path, cfg: dict[str, Any]) -> list[Path]:
         pastas `.off`), ordenado por nome de teste (o da pasta pai). Os
         nomes de pasta precisam ser únicos entre c_dir e asm_dir.
     """
-    c_dir = root / cfg["paths"]["c_dir"]
-    asm_dir = root / cfg["paths"]["asm_dir"]
+    folders = view(cfg, "paths", SourceDirs)
+    c_dir = root / folders.c_dir
+    asm_dir = root / folders.asm_dir
     sources = [
         *c_dir.glob("*/src.c"),
         *c_dir.glob("*/src.cc"),

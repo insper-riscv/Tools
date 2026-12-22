@@ -6,10 +6,12 @@ from typing import Any, cast
 
 import yaml
 
-from riscv_tools.memory_map.config_coherence import (
+from riscv_tools.config_package.config_coherence import (
     coherence_problems,
     stale_problems,
 )
+from riscv_tools.core_map.profile import resolve
+from riscv_tools.core_map.profile_need import needs_profile
 from riscv_tools.memory_map.core import (
     Mismatch,
     load_platform,
@@ -18,8 +20,6 @@ from riscv_tools.memory_map.core import (
 )
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.problems import platform_problems
-from riscv_tools.memory_map.profile import resolve
-from riscv_tools.memory_map.profile_need import needs_profile
 from riscv_tools.memory_map.symbol_table import symbol_table
 from riscv_tools.memory_map.validation import hex_text
 

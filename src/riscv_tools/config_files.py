@@ -5,6 +5,7 @@ catálogo de placas leia seus arquivos sem puxar a configuração de todos
 os módulos (ver `riscv_tools.settings`).
 """
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
@@ -12,10 +13,13 @@ from typing import Any, cast
 import yaml
 
 from riscv_tools import check_names
+from riscv_tools.config_schema import key_lines, validate_config
 from riscv_tools.memory_map.config_view import (
     config_from_platform,
     paths_from_platform,
 )
+
+LOG = logging.getLogger(__name__)
 
 
 def deep_merge(
@@ -180,7 +184,9 @@ def read_project_config(
     Raises
     ------
     ValueError
-        A cadeia `extends` volta a um arquivo que já está nela.
+        A cadeia `extends` volta a um arquivo que já está nela, ou uma
+        chave de seção tipada tem nome ou tipo que o esquema recusa
+        (veja `riscv_tools.config_schema`).
     """
     resolved = path.resolve()
     if resolved in chain:
@@ -188,12 +194,14 @@ def read_project_config(
         raise ValueError(f"config `extends` loop: {loop}")
 
     check_names.refuse(path)
+    LOG.debug("config %s", path)
     loaded = load_yaml(path)
     if loaded is None:
         loaded = cast("dict[str, Any]", {})
     if not isinstance(loaded, dict):
         raise ValueError(f"{path}: not a YAML mapping")
     data = cast("dict[str, Any]", loaded)
+    validate_config(data, path, key_lines(path.read_text(encoding="utf-8")))
     base_ref = data.pop("extends", None)
     map_ref = data.pop("memory_map", None)
     base: dict[str, Any] = {}

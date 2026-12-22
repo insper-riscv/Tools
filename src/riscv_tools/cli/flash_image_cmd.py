@@ -7,7 +7,8 @@ from pathlib import Path
 from riscv_tools import flash_image, flash_load, sdram_windows
 from riscv_tools.cli.common import jtag_link, project_root
 from riscv_tools.cli.sdram_window_args import banks_of, windows_of
-from riscv_tools.memory_map import banks, evaluate, load_platform
+from riscv_tools.memory_choice import banks
+from riscv_tools.memory_map import evaluate, load_platform
 from riscv_tools.settings import load_config
 
 

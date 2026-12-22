@@ -22,7 +22,7 @@ A test's own source file declares its build/run requirements in comments at the 
 | `none` (default) | `-nostdlib` | Works with any toolchain. A test that needs `malloc` or similar gets it from the project's own `paths.syscalls`. |
 | `picolibc` | `--specs=picolibc.specs -Wl,--no-gc-sections` | For a GCC configured with picolibc, such as the one Infra's `manual/GCC_SETUP.md` builds (and its `ci-elf` image carries). `strlen`, `memcpy`, `printf` and the rest come from picolibc. |
 
-The startup code stays the project's own `crt0.S` (`-nostartfiles` in both cases). `picolibc.specs` turns on `--gc-sections`, which drops every section a link script neither keeps nor reaches from its entry, so it is switched off again. The library linked is the multilib that the test's `-march` and `-mabi` select (see [`memory_map`](memory_map.md), section 4.1). Without a multilib for the pair, it may use instructions the core lacks.
+The startup code stays the project's own `crt0.S` (`-nostartfiles` in both cases). `picolibc.specs` turns on `--gc-sections`, which drops every section a link script neither keeps nor reaches from its entry, so it is switched off again. The library linked is the multilib that the test's `-march` and `-mabi` select (see [`core_map`](core_map.md), section 1.1). Without a multilib for the pair, it may use instructions the core lacks.
 
 When the test links a C library, the library cache is active (section 5 of [`libs_build`](libs_build.md)) and the image does not carry the one of the test's `-march` prebuilt, `compile` generates it with [`build-libs`](libs_build.md) and passes its options before the folders of the image. The compile uses `-g`.
 
@@ -36,7 +36,7 @@ When the test links a C library, the library cache is active (section 5 of [`lib
 | Standard | ISO/IEC 14882:2024 (C++23), `-std=gnu++23 -Wall -Wextra -Werror` |
 | Extra flags | `toolchain.cxx_options`, a list for C++ sources only, such as `["-fno-exceptions", "-fno-rtti"]` |
 | Specs, without `toolchain.specs` | `--specs=picolibcpp.specs --crt0=hosted`, which links `crtbegin.o` and `crtend.o` and makes a returning `main` call `exit`, and the `picolibcpp.ld` linker script (`-T`, unless `paths.linker_script`) |
-| Specs, with `toolchain.specs` | The file generated with `cxx: true` (see [`memory_map`](memory_map.md)), which already carries all of it |
+| Specs, with `toolchain.specs` | The file generated with `cxx: true` (see [`runtime_map`](runtime_map.md)), which already carries all of it |
 | The project's C sources | Those of `paths.sources` are compiled apart, as C, and linked into the test; the C++-only flags of `emulator.gcc_flags` stay out of that compile |
 
 `crtbegin.o` registers the unwind frames and `crtend.o` ends `.eh_frame`. `picolibc.specs` leaves both out, and without them a `throw` jumps to address 0 or reads garbage at the end of the table. So the project's own `crt0` (`paths.crt0`) does not work with C++, and the compile refuses that combination.

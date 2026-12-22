@@ -39,7 +39,7 @@ shared_folders:
 
 The `rules` list says what each combination requires. With any extension of `when` on, all of `requires` are on too. Each rule is an `assert` of `check_config`, and the Tools check it when they build the package of a platform.
 
-The `riscv_profiles` list of the same table says what each RISC-V profile requires: `xlen`, `base` and `requires`. From it come the check of `core.riscv_profile` ([memory_map](memory_map.md)) and the `assert`s of `ISA_PROFILE` in the `config_pkg`.
+The `riscv_profiles` list of the same table says what each RISC-V profile requires: `xlen`, `base` and `requires`. From it come the check of `core.riscv_profile` ([core_map](core_map.md)) and the `assert`s of `ISA_PROFILE` in the `config_pkg`.
 
 A row with `planned: true` stays out of the profile matrix, the `core` block, the extras and `--set`, and the `config_pkg` always has it `false`. Whoever delivers the hardware deletes the key, and an extension with hardware cannot turn on one without.
 

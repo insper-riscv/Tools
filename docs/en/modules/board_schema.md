@@ -80,7 +80,7 @@ On each axis, `visible + front_porch + sync + back_porch` must equal `total`, an
 
 ### 3.2. The `buses` section
 
-The `buses` section of `board.yaml` says, for each role of an external peripheral, which signal of `pins.yaml` wires each pin of the peripheral. The key is the role (the "Board role" column of section 9.6 of [memory_map](memory_map.md), except for `video`, which stays in `io.video`) and the value is a mapping, or a list of mappings when the board has more than one copy of the role (the two PS/2 channels of the DE0-CV).
+The `buses` section of `board.yaml` says, for each role of an external peripheral, which signal of `pins.yaml` wires each pin of the peripheral. The key is the role (the "Board role" column of section 4.6 of [memory_map](memory_map.md), except for `video`, which stays in `io.video`) and the value is a mapping, or a list of mappings when the board has more than one copy of the role (the two PS/2 channels of the DE0-CV).
 
 ```yaml
 buses:
@@ -134,7 +134,7 @@ connectors:
 | Field | Rule |
 | :--- | :--- |
 | `board`, `boards` | `auto` or a board name, and the list of boards the platform is built on |
-| `memory.instructions`, `memory.data` | The segment of each memory (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), in the format of section 7 of [memory_map](memory_map.md). `latency` is only valid for the `emulated` type, `sector_bytes` only in an emulated `instructions` and `fetch` only in `data` in the `sdram` |
+| `memory.instructions`, `memory.data` | The segment of each memory (`type`, `on_bus`, `latency`, `sector_bytes`, `fetch`), in the format of section 2 of [`memory_choice`](memory_choice.md). `latency` is only valid for the `emulated` type, `sector_bytes` only in an emulated `instructions` and `fetch` only in `data` in the `sdram` |
 | `clocks.core`, `clocks.fetch`, `clocks.mem` | `{mhz, phase_ps}`; `core` is required and `mem` is required with a `flash`, `sdram` or `sram` memory; `phase_ps` is optional. Only `mem` also takes `cas_latency` (2 or 3; without it the controller keeps 3) and `pin_phase_ps` (phase of `DRAM_CLK` that replaces the one of the board). Latency 2 requires `tck_cl2_ps` in the chip and a `mem` period not shorter than it |
 | `console` | `jtag` (default) or `pins` |
 | `io.<role>` | `{count, need}` with `need` equal to `required` or `optional` |

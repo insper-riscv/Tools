@@ -24,9 +24,10 @@ from typing import Any, cast
 
 import yaml
 
+from riscv_tools.core_map.profile import profile_replaced, xlen_of
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.platform_format import normalize
-from riscv_tools.memory_map.profile import profile_replaced, xlen_of
+from riscv_tools.run_overrides import Platform
 
 NUM_REGS = {"i": 32, "e": 16}
 DEFAULT_ADDRESS_BITS = 32
@@ -67,7 +68,7 @@ class Mismatch:
         return f"{self.check}{where}: {self.detail}"
 
 
-def load_platform(path: Path) -> dict[str, Any]:
+def load_platform(path: Path) -> Platform:
     """Lê o arquivo YAML de uma plataforma.
 
     Parameters
@@ -77,8 +78,9 @@ def load_platform(path: Path) -> dict[str, Any]:
 
     Returns
     -------
-    dict of {str: Any}
-        O mapa e as checagens já lidos.
+    Platform
+        O mapa e as checagens já lidos, com as opções da execução
+        (`--profile` e `--memory`) que valem para ele.
 
     Raises
     ------
@@ -88,8 +90,8 @@ def load_platform(path: Path) -> dict[str, Any]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError(f"{path}: not a YAML mapping")
-    platform = cast(dict[str, Any], data)
-    normalize(platform, path, replaced=profile_replaced())
+    platform = Platform(cast(dict[str, Any], data))
+    normalize(platform, path, replaced=profile_replaced(platform))
     return platform
 
 

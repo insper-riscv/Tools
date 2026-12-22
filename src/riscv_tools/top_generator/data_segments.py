@@ -14,7 +14,7 @@ Todo chip de RAM só troca o dado lido na borda do avanço, então os
 decodificadores têm `late_rdata` em todas as faixas e `late_outside`.
 """
 
-from riscv_tools.memory_map import memory, sram_split
+from riscv_tools.memory_choice import memory, sram_split
 from riscv_tools.memory_map.expressions import evaluate
 from riscv_tools.memory_map.parts import Part, contiguous, data_parts
 from riscv_tools.top_generator import backends, lut
