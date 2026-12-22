@@ -85,11 +85,9 @@ The `kind` is one of `timer`, `gpio`, `seg_display` and the external ones of sec
 
 ## 2. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_interrupts.py` | The package has `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`, the header has the registers of the CLINT and the rate of `mtime`, and an inconsistent section (rate, missing CLINT, profile without the interrupts) is rejected. |
-| `tests/test_timers.py` | Zero, one, three and eight timers give the tables, the lines and the header, the sources of the other peripherals never move, the name `TIMER` stays valid, and a wrong kind, size, name, alignment, overlap or fixed line is rejected. |
-| `tests/test_irq_lines.py` | Only the listed sources become `*_irq_id`, and the generic only reaches a SoC or toplevel that declares it. |
+- The package has `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` and `CLINT_TICK_CYCLES`, the header has the registers of the CLINT and the rate of `mtime`, and an inconsistent section (rate, missing CLINT, profile without the interrupts) is rejected.
+- Zero, one, three and eight timers give the tables, the lines and the header, the sources of the other peripherals never move, the name `TIMER` stays valid, and a wrong kind, size, name, alignment, overlap or fixed line is rejected.
+- Only the listed sources become `*_irq_id`, and the generic only reaches a SoC or toplevel that declares it.
 
 ---
 

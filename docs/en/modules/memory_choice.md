@@ -334,10 +334,8 @@ With instructions in the SRAM, the derived configuration carries `memory.sram_co
 
 ## 3. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_memory_choice.py` | The `memory` section and the `--memory` option generate the 9 valid combinations as 9 different packages and refuse the 7 invalid ones, the constants and the simulation parameters come from the choice, and the rules of section 2.2 fail with a clear message. |
-| `tests/test_chip_split.py` | The `offset` of the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the overlap and the missing `offset` in the same chip, `FLASH_CTRL` over the instruction memory of the SDRAM, `data` without `flash` and with the other types, `instructions` with the five, the `on_bus` of each type, `fetch`, the constants of the header and the window table of the host |
+- The `memory` section and the `--memory` option generate the 9 valid combinations as 9 different packages and refuse the 7 invalid ones, the constants and the simulation parameters come from the choice, and the rules of section 2.2 fail with a clear message.
+- The `offset` of the splits of 32 and 32, 48 and 16, 16 and 48 MiB, the overlap and the missing `offset` in the same chip, `FLASH_CTRL` over the instruction memory of the SDRAM, `data` without `flash` and with the other types, `instructions` with the five, the `on_bus` of each type, `fetch`, the constants of the header and the window table of the host
 
 ---
 

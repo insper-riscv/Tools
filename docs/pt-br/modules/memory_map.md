@@ -417,30 +417,28 @@ Os componentes de trace do `soc` são janelas de `peripherals` com nome fixo, co
 
 ## 5. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_memory_map.py::test_evaluate_number_notations` | Hex, VHDL, `K`, sufixo `u` e aritmética. |
-| `tests/test_memory_map.py::test_evaluate_symbols_and_log2` | Símbolos em expressões, `log2`/`clog2`, e `log2` rejeitando não potências de dois. |
-| `tests/test_memory_map.py::test_evaluate_rejects_unknown_symbol_inexact_division_and_code` | Símbolo desconhecido, divisão inexata e código arbitrário são rejeitados. |
-| `tests/test_memory_map.py::test_symbols_flattens_regions_reserved_boot_and_peripherals` | A tabela de símbolos. |
-| `tests/test_memory_map.py::test_the_reference_platform_is_consistent` | Um mapa consistente não tem problemas. |
-| `tests/test_memory_map.py::test_validate_platform_reports_an_inconsistent_map` | Sobreposições, reservado fora da memória de dados, entradas de boot e ids de periférico errados. |
-| `tests/test_memory_map.py::test_check_passes_when_every_copy_agrees` | Cinco cópias em cinco formatos concordam. |
-| `tests/test_memory_map.py::test_check_fails_when_one_copy_diverges` | Alterar qualquer cópia faz falhar exatamente o seu check. |
-| `tests/test_memory_map.py::test_check_reports_every_divergent_match_of_one_pattern` | Cada casamento divergente é reportado. |
-| `tests/test_memory_map.py::test_check_fails_when_a_copy_no_longer_matches_the_pattern` | Uma cópia reformatada é notada. |
-| `tests/test_memory_map.py::test_check_fails_on_a_missing_file_unless_optional` | Arquivo ausente falha, salvo `optional`. |
-| `tests/test_memory_map.py::test_check_stops_at_an_inconsistent_map` | Nenhuma cópia é lida se o próprio mapa é inconsistente. |
-| `tests/test_memory_map.py::test_load_platform_rejects_a_non_mapping` | Um arquivo que não é mapeamento é rejeitado. |
-| `tests/test_memory_map.py::test_cmd_check_memory_map_exit_status` | O comando imprime OK, ou sai com 1 listando as divergências. |
-| `tests/test_memory_map.py::test_cmd_check_memory_map_names_a_skipped_check` | O comando nomeia a verificação pulada, e com `--require-optional-checks` ela falha. |
-| `tests/test_groups.py` | Os blocos `gpio` e `seg_display`: o tamanho de 64 bytes por grupo para `solo`, `all`, `pairs`, `trios` e a lista explícita, os pinos desligados, `roles`, as regras G-0 a G-6 contra cada placa, o tamanho que não se escreve, o `RV32_<NOME>_G<k>_BASE` e o `rv32_platform.h` gerado. |
-| `tests/test_layout.py` | O bloco `memory` vira as regiões e as quatro escolhas, um chip repetido nos dados é recusado, as chaves antigas (`regions`, `memory.rom`, `kind`, `exec`) são recusadas com a migração, e `on_bus` vem nos dois segmentos ou em nenhum. O `tests/test_peripheral_offsets.py` prova que a ordem dos periféricos no arquivo é a ordem dos índices. |
-| `tests/test_peripheral_offsets.py` | A janela derivada do `size`, os símbolos `base`, `size`, `window` e `index`, uma rejeição para cada V-P1 a V-P5, a recusa de `id`, `offset` e `padding` com a mensagem de migração, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, a V-S1 e a `STRICT_PERIPH` no pacote do mapa. |
-| `tests/test_address_bits.py` | O campo `address_bits`, uma rejeição para cada V-A1 a V-A6, a recusa de `periph_window` (V-P6), `resolve` com os perfis `rv64`, o `--profile` e as chaves novas do `config.yaml`. |
-| `tests/test_phase1_parameters.py` | As linhas `C`, `Zilsd`, `Zclsd`, `Smepmp`, `Ztso` e `Sdtrig`, os perfis, a V-A7 e as regras dos parâmetros `DBG_*`. |
-| `tests/test_generate_memory_map.py` | Specs, linker script e pacote VHDL saem do mapa; `--check` pega arquivo ausente ou editado; endereço fora de KiB, janela de periférico sobre uma região e chave removida são rejeitados; o comando escreve e confere. |
-| `tests/test_config_from_platform.py` | As chaves de `memory`, o ambiente do `tohost` e do `stdout` e as larguras de endereço saem do mapa, e o mapa vale mais que o arquivo e os seus `extends`. |
+- Hex, VHDL, `K`, sufixo `u` e aritmética.
+- Símbolos em expressões, `log2`/`clog2`, e `log2` rejeitando não potências de dois.
+- Símbolo desconhecido, divisão inexata e código arbitrário são rejeitados.
+- A tabela de símbolos.
+- Um mapa consistente não tem problemas.
+- Sobreposições, reservado fora da memória de dados, entradas de boot e ids de periférico errados.
+- Cinco cópias em cinco formatos concordam.
+- Alterar qualquer cópia faz falhar exatamente o seu check.
+- Cada casamento divergente é reportado.
+- Uma cópia reformatada é notada.
+- Arquivo ausente falha, salvo `optional`.
+- Nenhuma cópia é lida se o próprio mapa é inconsistente.
+- Um arquivo que não é mapeamento é rejeitado.
+- O comando imprime OK, ou sai com 1 listando as divergências.
+- O comando nomeia a verificação pulada, e com `--require-optional-checks` ela falha.
+- Os blocos `gpio` e `seg_display`: o tamanho de 64 bytes por grupo para `solo`, `all`, `pairs`, `trios` e a lista explícita, os pinos desligados, `roles`, as regras G-0 a G-6 contra cada placa, o tamanho que não se escreve, o `RV32_<NOME>_G<k>_BASE` e o `rv32_platform.h` gerado.
+- O bloco `memory` vira as regiões e as quatro escolhas, um chip repetido nos dados é recusado, as chaves antigas (`regions`, `memory.rom`, `kind`, `exec`) são recusadas com a migração, e `on_bus` vem nos dois segmentos ou em nenhum. A ordem dos periféricos no arquivo é a ordem dos índices.
+- A janela derivada do `size`, os símbolos `base`, `size`, `window` e `index`, uma rejeição para cada V-P1 a V-P5, a recusa de `id`, `offset` e `padding` com a mensagem de migração, as tabelas `PERIPH_BASES` e `PERIPH_MASKS`, a V-S1 e a `STRICT_PERIPH` no pacote do mapa.
+- O campo `address_bits`, uma rejeição para cada V-A1 a V-A6, a recusa de `periph_window` (V-P6), `resolve` com os perfis `rv64`, o `--profile` e as chaves novas do `config.yaml`.
+- As linhas `C`, `Zilsd`, `Zclsd`, `Smepmp`, `Ztso` e `Sdtrig`, os perfis, a V-A7 e as regras dos parâmetros `DBG_*`.
+- Specs, linker script e pacote VHDL saem do mapa; `--check` pega arquivo ausente ou editado; endereço fora de KiB, janela de periférico sobre uma região e chave removida são rejeitados; o comando escreve e confere.
+- As chaves de `memory`, o ambiente do `tohost` e do `stdout` e as larguras de endereço saem do mapa, e o mapa vale mais que o arquivo e os seus `extends`.
 ## 6. Uso
 
 ```bash

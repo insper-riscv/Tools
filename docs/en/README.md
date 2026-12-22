@@ -33,6 +33,8 @@
 | [`config_files`](modules/config_files.md) | Reads the configuration files and `extends:`. |
 | [`config_section`](modules/config_section.md) | Names the missing key of the configuration. |
 | [`config_schema`](modules/config_schema.md) | Checks the type and name of each key of `config.yaml`. |
+| [`config_views`](modules/config_views.md) | Lists the keys each command requires from a section of the configuration. |
+| [`mapping_access`](modules/mapping_access.md) | Reads a key of a YAML mapping as a table. |
 | [`run_overrides`](modules/run_overrides.md) | Holds the global options `--profile`, `--memory`, `--board`, `--board-id` and `--cable`. |
 | [`log_setup`](modules/log_setup.md) | Sets the level of the diagnostic records from `-v` and `-q`. |
 | [`catalog_location`](modules/catalog_location.md) | Finds the board catalogue. |

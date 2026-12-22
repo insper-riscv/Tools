@@ -85,11 +85,9 @@ O `kind` é um entre `timer`, `gpio`, `seg_display` e os externos da seção 4.6
 
 ## 2. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_interrupts.py` | O pacote traz `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES`, o cabeçalho traz os registradores do CLINT e a taxa do `mtime`, e uma seção inconsistente (taxa, CLINT ausente, perfil sem as interrupções) é rejeitada. |
-| `tests/test_timers.py` | Zero, um, três e oito temporizadores dão as tabelas, as linhas e o cabeçalho, as fontes dos outros periféricos nunca mudam, o nome `TIMER` continua válido, e um tipo, tamanho, nome, alinhamento, sobreposição ou linha fixa errados é rejeitado. |
-| `tests/test_irq_lines.py` | Só as fontes listadas viram `*_irq_id`, e o generic só chega ao SoC ou ao toplevel que o declara. |
+- O pacote traz `PRIV_M_INTERRUPTS`, `CLOCK_HZ`, `MTIME_HZ` e `CLINT_TICK_CYCLES`, o cabeçalho traz os registradores do CLINT e a taxa do `mtime`, e uma seção inconsistente (taxa, CLINT ausente, perfil sem as interrupções) é rejeitada.
+- Zero, um, três e oito temporizadores dão as tabelas, as linhas e o cabeçalho, as fontes dos outros periféricos nunca mudam, o nome `TIMER` continua válido, e um tipo, tamanho, nome, alinhamento, sobreposição ou linha fixa errados é rejeitado.
+- Só as fontes listadas viram `*_irq_id`, e o generic só chega ao SoC ou ao toplevel que o declara.
 
 ---
 

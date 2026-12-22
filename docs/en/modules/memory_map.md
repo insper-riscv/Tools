@@ -418,30 +418,28 @@ The trace components of the `soc` are windows of `peripherals` with fixed names,
 
 ## 5. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_memory_map.py::test_evaluate_number_notations` | Hex, VHDL-based, `K`, `u` suffix and arithmetic. |
-| `tests/test_memory_map.py::test_evaluate_symbols_and_log2` | Symbols in expressions, `log2`/`clog2`, and `log2` rejecting non powers of two. |
-| `tests/test_memory_map.py::test_evaluate_rejects_unknown_symbol_inexact_division_and_code` | Unknown symbols, inexact division and arbitrary code are rejected. |
-| `tests/test_memory_map.py::test_symbols_flattens_regions_reserved_boot_and_peripherals` | The symbol table. |
-| `tests/test_memory_map.py::test_the_reference_platform_is_consistent` | A consistent map has no problems. |
-| `tests/test_memory_map.py::test_validate_platform_reports_an_inconsistent_map` | Overlaps, reserved outside the data memory, bad boot entries and peripheral ids. |
-| `tests/test_memory_map.py::test_check_passes_when_every_copy_agrees` | Five copies in five formats agree. |
-| `tests/test_memory_map.py::test_check_fails_when_one_copy_diverges` | Changing any one copy fails exactly its check. |
-| `tests/test_memory_map.py::test_check_reports_every_divergent_match_of_one_pattern` | Each divergent match is reported. |
-| `tests/test_memory_map.py::test_check_fails_when_a_copy_no_longer_matches_the_pattern` | A reformatted copy is noticed. |
-| `tests/test_memory_map.py::test_check_fails_on_a_missing_file_unless_optional` | Missing file fails unless `optional`. |
-| `tests/test_memory_map.py::test_check_stops_at_an_inconsistent_map` | No copy is read when the map itself is inconsistent. |
-| `tests/test_memory_map.py::test_load_platform_rejects_a_non_mapping` | A non-mapping file is rejected. |
-| `tests/test_memory_map.py::test_cmd_check_memory_map_exit_status` | The command prints OK, or exits 1 listing the mismatches. |
-| `tests/test_memory_map.py::test_cmd_check_memory_map_names_a_skipped_check` | The command names a skipped check, and `--require-optional-checks` makes it fail. |
-| `tests/test_config_from_platform.py` | The `memory` keys, the `tohost` and `stdout` environment and the address widths come from the map, and the map wins over the file and its `extends`. |
-| `tests/test_groups.py` | The `gpio` and `seg_display` blocks: the size of 64 bytes per group for `solo`, `all`, `pairs`, `trios` and the explicit list, the off pins, `roles`, rules G-0 to G-6 against each board, the size that is not written, `RV32_<NAME>_G<k>_BASE` and the generated `rv32_platform.h`. |
-| `tests/test_layout.py` | The `memory` block becomes the regions and the four choices, a repeated chip in the data is refused, the old keys (`regions`, `memory.rom`, `kind`, `exec`) are refused with the migration, and `on_bus` comes in both segments or in none. `tests/test_peripheral_offsets.py` proves that the order of the peripherals in the file is the order of the indexes. |
-| `tests/test_peripheral_offsets.py` | The window derived from `size`, the `base`, `size`, `window` and `index` symbols, one rejection for each V-P1 to V-P5, the refusal of `id`, `offset` and `padding` with the migration message, the `PERIPH_BASES` and `PERIPH_MASKS` tables, V-S1 and `STRICT_PERIPH` in the map package. |
-| `tests/test_address_bits.py` | The `address_bits` field, one rejection for each V-A1 to V-A6, the refusal of `periph_window` (V-P6), `resolve` with the `rv64` profiles, `--profile` and the new keys of `config.yaml`. |
-| `tests/test_phase1_parameters.py` | The `C`, `Zilsd`, `Zclsd`, `Smepmp`, `Ztso` and `Sdtrig` rows, the profiles, V-A7 and the rules of the `DBG_*` parameters. |
-| `tests/test_generate_memory_map.py` | The specs, the linker script and the VHDL package come out of the map; `--check` catches a missing or edited file; an address off a KiB, a peripheral window over a region and a removed key are rejected; the command writes and checks. |
+- Hex, VHDL-based, `K`, `u` suffix and arithmetic.
+- Symbols in expressions, `log2`/`clog2`, and `log2` rejecting non powers of two.
+- Unknown symbols, inexact division and arbitrary code are rejected.
+- The symbol table.
+- A consistent map has no problems.
+- Overlaps, reserved outside the data memory, bad boot entries and peripheral ids.
+- Five copies in five formats agree.
+- Changing any one copy fails exactly its check.
+- Each divergent match is reported.
+- A reformatted copy is noticed.
+- Missing file fails unless `optional`.
+- No copy is read when the map itself is inconsistent.
+- A non-mapping file is rejected.
+- The command prints OK, or exits 1 listing the mismatches.
+- The command names a skipped check, and `--require-optional-checks` makes it fail.
+- The `memory` keys, the `tohost` and `stdout` environment and the address widths come from the map, and the map wins over the file and its `extends`.
+- The `gpio` and `seg_display` blocks: the size of 64 bytes per group for `solo`, `all`, `pairs`, `trios` and the explicit list, the off pins, `roles`, rules G-0 to G-6 against each board, the size that is not written, `RV32_<NAME>_G<k>_BASE` and the generated `rv32_platform.h`.
+- The `memory` block becomes the regions and the four choices, a repeated chip in the data is refused, the old keys (`regions`, `memory.rom`, `kind`, `exec`) are refused with the migration, and `on_bus` comes in both segments or in none. The order of the peripherals in the file is the order of the indexes.
+- The window derived from `size`, the `base`, `size`, `window` and `index` symbols, one rejection for each V-P1 to V-P5, the refusal of `id`, `offset` and `padding` with the migration message, the `PERIPH_BASES` and `PERIPH_MASKS` tables, V-S1 and `STRICT_PERIPH` in the map package.
+- The `address_bits` field, one rejection for each V-A1 to V-A6, the refusal of `periph_window` (V-P6), `resolve` with the `rv64` profiles, `--profile` and the new keys of `config.yaml`.
+- The `C`, `Zilsd`, `Zclsd`, `Smepmp`, `Ztso` and `Sdtrig` rows, the profiles, V-A7 and the rules of the `DBG_*` parameters.
+- The specs, the linker script and the VHDL package come out of the map; `--check` catches a missing or edited file; an address off a KiB, a peripheral window over a region and a removed key are rejected; the command writes and checks.
 ## 6. Usage
 
 ```bash

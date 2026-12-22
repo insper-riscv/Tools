@@ -19,7 +19,7 @@ Chooses how many diagnostic records the command line shows.
 
 ## 2. Tests
 
-`tests/test_log_setup.py` covers the level of each combination of options and the level of the package logger.
+The tests cover the level of each combination of options and the level of the package logger.
 
 ---
 

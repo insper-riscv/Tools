@@ -116,9 +116,7 @@ Algumas plataformas precisam de uma declaração a mais para que o `config_pkg` 
 
 ## 2. Testes
 
-| Teste | O que verifica |
-| :--- | :--- |
-| `tests/test_config_pkg.py` | O `config_pkg` para 32, 24 e 40 bits, a base E, as variantes e o que elas recusam, as constantes dos periféricos do núcleo, `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS`, a regra de cache (V-C1 e V-C2), a ordem do mapa do núcleo (V-M), a escrita com o mapa e o `--check`, a coerência entre os dois pacotes, o comando e a prova de que o pacote do mapa e o `config_pkg` do DE0-CV não mudam. |
+- O `config_pkg` para 32, 24 e 40 bits, a base E, as variantes e o que elas recusam, as constantes dos periféricos do núcleo, `MEM_INSTR_ON_BUS` e `MEM_DATA_ON_BUS`, a regra de cache (V-C1 e V-C2), a ordem do mapa do núcleo (V-M), a escrita com o mapa e o `--check`, a coerência entre os dois pacotes, o comando e a prova de que o pacote do mapa e o `config_pkg` do DE0-CV não mudam.
 
 ---
 

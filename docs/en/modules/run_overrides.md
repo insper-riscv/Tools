@@ -7,14 +7,14 @@ Holds the global options of the command line that apply to the whole command, in
 ## 1. Behaviour
 
 1. `--profile`, `--memory`, `--board`, `--board-id` and `--cable` make up a frozen object, with one field for each.
-2. The command line builds the object once, at the start of the command.
-3. Each platform read by [`memory_map`](memory_map.md) carries the options that affect it, and the profile and the memories are decided from it. The choice of the board receives the object as a parameter.
+2. The command line builds the object once, at the start of the command, and hands it to each subcommand.
+3. Reading the configuration and the platform takes the object. The platform read by [`memory_map`](memory_map.md) and the configuration carry the options that affect them, and the profile, the memories and the choice of the board are decided from them.
 4. With no option, the object is empty, and each platform follows its own profile and memories.
-5. A block can swap the options and restore the previous ones on exit, which isolates each test.
+5. There is no global state: two reads with different options, in the same run, do not affect each other.
 
 ## 2. Tests
 
-`tests/test_run_overrides.py` covers the empty object, the change of a single field and the restore on leaving the block.
+The tests cover the empty object, the change of a single field and the restore on leaving the block.
 
 ---
 

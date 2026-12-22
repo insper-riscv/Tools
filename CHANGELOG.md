@@ -6,6 +6,13 @@ Todas as mudanças relevantes de cada versão do `riscv-tools`. O formato segue 
 
 Mudanças já integradas à `main` que ainda não têm versão publicada entram aqui, no pull request que as faz.
 
+### 1.1. Alterado
+
+- O compilador, o `c_to_asm`, a memória de boot e as bibliotecas sob demanda recebem as seções `toolchain` e `isa` tipadas (`ToolchainConfig` e `IsaSection`), e a memória de boot recebe os caminhos tipados, no lugar de mapas lidos por chave.
+- As opções `--profile`, `--memory`, `--board`, `--board-id` e `--cable` deixam de viver numa `ContextVar`: a linha de comando monta o objeto e o passa, por parâmetro, à leitura da configuração e da plataforma, que o carregam; a escolha da placa o recebe como parâmetro. Os setters e o estado global saem.
+- A leitura de uma sub-tabela de um mapa de YAML passa a um só ponto (`mapping_access`), no lugar de um `cast` repetido em 27 módulos.
+- As tabelas de testes dos documentos de módulo viram listas do que se verifica, sem nomes de arquivo de teste.
+
 ## 2. 2.13.1 (2026-12-22)
 
 A versão reúne as mudanças dos Issues #292 a #297 de auditoria, feitas em pull requests separados e trazidas por um pull request único.

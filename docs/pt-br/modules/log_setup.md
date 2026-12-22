@@ -19,7 +19,7 @@ Escolhe quantos registros de diagnóstico a linha de comando mostra.
 
 ## 2. Testes
 
-`tests/test_log_setup.py` cobre o nível de cada combinação de opções e o nível do logger do pacote.
+Os testes cobrem o nível de cada combinação de opções e o nível do logger do pacote.
 
 ---
 

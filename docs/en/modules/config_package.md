@@ -116,9 +116,7 @@ Some platforms need one more declaration so that the generated `config_pkg` refl
 
 ## 2. Tests
 
-| Test | What it verifies |
-| :--- | :--- |
-| `tests/test_config_pkg.py` | The `config_pkg` for 32, 24 and 40 bits, the E base, the variants and what they refuse, the constants of the peripherals of the core, `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_BUS`, the cache rule (V-C1 and V-C2), the order of the map of the core (V-M), writing with the map and `--check`, the coherence between the two packages, the command and the proof that the map package and the `config_pkg` of the DE0-CV do not change. |
+- The `config_pkg` for 32, 24 and 40 bits, the E base, the variants and what they refuse, the constants of the peripherals of the core, `MEM_INSTR_ON_BUS` and `MEM_DATA_ON_BUS`, the cache rule (V-C1 and V-C2), the order of the map of the core (V-M), writing with the map and `--check`, the coherence between the two packages, the command and the proof that the map package and the `config_pkg` of the DE0-CV do not change.
 
 ---
 
